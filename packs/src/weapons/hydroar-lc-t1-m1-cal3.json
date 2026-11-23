@@ -40,13 +40,36 @@
 				"value": 0.5
 			},
 			{
-				"kind": "note",
-				"scope": "attack",
+				"id": "unlit",
+				"kind": "effect",
+				"key": "damageTypes",
+				"value": [
+					"stress"
+				],
 				"when": {
-					"item": true
+					"item": true,
+					"weapon": {
+						"trained": true
+					},
+					"ask": true
 				},
-				"text": "With the Tactical proficiency you may spray unlit fuel and set it alight later; anyone in the soaked area takes stress damage equal to the weapon's base damage.",
-				"id": "soak"
+				"box": "unlit",
+				"text": "Spray the fuel unlit: stress damage, and the doused square can be set alight later"
+			},
+			{
+				"id": "unlitSpray",
+				"kind": "effect",
+				"key": "unlitSpray",
+				"value": true,
+				"when": {
+					"item": true,
+					"weapon": {
+						"trained": true
+					},
+					"ask": true
+				},
+				"box": "unlit",
+				"text": "Spray the fuel unlit: stress damage, and the doused square can be set alight later"
 			},
 			{
 				"id": "target",
@@ -54,7 +77,7 @@
 				"text": "An attacker who scores a threat against you may spend 4 action dice to have the critical strike this flamethrower instead of you. Destroyed, it explodes for explosive damage equal to the shots left in it (10-ft. blast increment), and its wearer gets no Reflex save."
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "f70a42b444e1c753",

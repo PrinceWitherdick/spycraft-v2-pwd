@@ -198,6 +198,9 @@ export const CONDITIONS = Object.freeze({
 	// Not a condition the book names: firing a weapon on a vehicle's firmpoint exposes the gunner at ½ cover until the
 	// start of their next Initiative Count (p295). Attacks read it as cover (module/actions/attack.js targetSituation).
 	firmpointGunner: { img: "icons/svg/target.svg", notCondition: true },
+	// Not a condition the book names: a passenger who shoots out through a vehicle's firing ports keeps near-total cover,
+	// read as ¾, until the start of their next Initiative Count (p297; M146, Q20).
+	portGunner: { img: "icons/svg/target.svg", notCondition: true },
 	// Not conditions the book names: standing in smoke, by Table 5.14's light, moderate and dense fog or smoke.
 	// Vision checks suffer, and an attack into or out of the cloud meets its Defense bonus once, at the thickest
 	// smoke either side stands in (p353).

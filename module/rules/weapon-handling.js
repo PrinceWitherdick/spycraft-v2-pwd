@@ -130,6 +130,50 @@ export function afterGather({ name, quantity }) {
 	return { quantity: count, name: count > 1 ? `${bare} (×${count})` : bare };
 }
 
+/**
+ * Whether a thrown boomerang comes back (p307; M146): on a miss that isn't an error. A hit, an error, or a throw with
+ * no result to miss by (no one targeted) leaves it where it fell.
+ * @param {{success?: boolean|null, error?: boolean}} outcome An attack card's (module/rules/check-card.js cardOutcome).
+ * @returns {boolean}
+ */
+export const boomerangReturns = (outcome) => outcome?.success === false && !outcome.error;
+
+/**
+ * Whether a boomerang that's coming back is back yet (p307; M146): it reaches the thrower's square at the end of the
+ * round it was thrown in, so in a fight not before that fight's round has moved on. Thrown outside a fight, or in a fight
+ * that's over or gone, it's back at once.
+ * @param {{combat?: string, round?: number}} thrown The fight and round it was thrown in, as its card keeps them.
+ * @param {{combat: string, round: number}|null} now That fight now, or null when it's over or gone.
+ * @returns {boolean}
+ */
+export function boomerangBack(thrown, now) {
+	if (!thrown?.combat || !now || now.combat !== thrown.combat) return true;
+	return Number(now.round) > Number(thrown.round);
+}
+
+/**
+ * A boomerang out of the thrower's hand once thrown (p307; M146): one of a stack leaves the stack one fewer, as a
+ * grenade's does (afterThrow); the last one lies where it fell (dropped), so it can be caught or picked up again.
+ * @param {{name: string, quantity: number}} item
+ * @returns {{ready?: "dropped", quantity?: number, name?: string}} The item's changes.
+ */
+export function afterBoomerang({ name, quantity }) {
+	const count = Math.trunc(Number(quantity)) || 1;
+	if (count <= 1) return { ready: "dropped" };
+	const left = afterThrow({ name, quantity: count });
+	return { quantity: left.quantity, name: left.name };
+}
+
+/**
+ * A boomerang caught as it comes back (p307; M146): a free action that puts it in hand again, or 1 back in its stack.
+ * @param {{name: string, quantity: number, ready?: string}} item
+ * @returns {{ready?: "drawn", quantity?: number, name?: string}} The item's changes.
+ */
+export function caughtBoomerang({ name, quantity, ready }) {
+	if (ready === "dropped") return { ready: "drawn" };
+	return afterGather({ name, quantity });
+}
+
 /** Actor flag: the scene count a character failed a save against caltrops in, which slows them to its end. */
 export const CALTROPS_SPEED_FLAG = "caltropsSpeed";
 

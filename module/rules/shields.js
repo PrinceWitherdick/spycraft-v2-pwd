@@ -1,0 +1,57 @@
+/**
+ * M146: a shield as a weapon (p287). Pure parts; module/actions/shield-bash.js is the Foundry side.
+ *
+ * Any shield may strike as a melee weapon: 1d4 subdual damage, an error range of 1–2, no threat range and the
+ * inaccurate (–2) quality. The page names no proficiency for it, so it's attacked with as a blunt weapon (Q18). Once
+ * the shield has been used to attack, its wielder loses its DR for 1 full round; its Defense bonus stays.
+ */
+
+/** A shield's statistics as it strikes (p287), as a weapon's columns. */
+export const SHIELD_BASH = Object.freeze({
+	category: "blunt", subCategory: "", damage: "1d4 subdual", errorThreat: "1–2/—", qualities: "INA (–2)", ammo: "", range: "", recoil: "", sizeHands: ""
+});
+
+/** The item flag on a shield that struck: the combat, round and turn of the attack (shieldDrLost). */
+export const SHIELD_BASH_FLAG = "shieldBashed";
+
+/**
+ * Whether an item is a shield: armor or protective gear worn in the shield slot (Tables 4.13–4.14, p234–235).
+ * @param {{type?: string, system?: {slot?: string}}|null|undefined} item
+ * @returns {boolean}
+ */
+export const isShield = (item) => ["armor", "upgrade"].includes(item?.type) && item.system?.slot === "shield";
+
+/**
+ * A shield's data as the weapon it strikes with (p287): the bash's statistics, with the shield's own weight, Caliber and
+ * where it came from. It's in hand already, being worn.
+ * @param {object} system The shield's system data.
+ * @returns {object} Weapon system data.
+ */
+export function bashingShield(system) {
+	const kept = Object.fromEntries(["weight", "quantity", "caliber", "source", "streetValue", "complexity", "condition"]
+		.filter((key) => system?.[key] !== undefined).map((key) => [key, system[key]]));
+	return { ...kept, ...SHIELD_BASH, carried: true, ready: "drawn", upgrades: 0, installedIn: "", rules: [] };
+}
+
+/**
+ * Where a fight stands, for a shield's DR: the combat's id, its round and whose turn it is (the turn's index).
+ * @typedef {{combat: string, round: number, turn: number}} CombatClock
+ */
+
+/**
+ * Whether a shield that struck has its DR still lost (p287): for 1 full round from the attack, so until the same turn
+ * of the next round. Only in the fight it struck in: outside one there are no rounds to count, so nothing is lost.
+ * @param {CombatClock|null|undefined} bash When it struck.
+ * @param {CombatClock|null|undefined} now
+ * @returns {boolean}
+ */
+export function shieldDrLost(bash, now) {
+	if (!bash?.combat || !now?.combat || bash.combat !== now.combat) return false;
+	const round = Number(bash.round) || 0;
+	const turn = Number(bash.turn) || 0;
+	const nowRound = Number(now.round) || 0;
+	const nowTurn = Number(now.turn) || 0;
+	const begun = nowRound > round || (nowRound === round && nowTurn >= turn);
+	const ended = nowRound > round + 1 || (nowRound === round + 1 && nowTurn >= turn);
+	return begun && !ended;
+}

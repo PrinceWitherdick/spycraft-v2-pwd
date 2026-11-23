@@ -42,16 +42,18 @@ export const EVENT_KEYS = Object.freeze(Object.keys(GC_EVENTS));
 /**
  * What an event costs the GC (p401): the dice chosen, 1 fewer if any of its
  * triggers has happened (only 1 fewer however many have), never below 0.
- * Prompted by a Subplot or another rule, it costs nothing.
+ * Prompted by a Subplot or another rule, it costs nothing. `adjust` is what a rule of its own adds or takes off, as a
+ * weapon does to a Wanted event (module/rules/resource-picks.js wantedWeaponChange; M146).
  * @param {number} dice
  * @param {object} [options]
  * @param {boolean} [options.triggered=false]
  * @param {boolean} [options.prompted=false]
+ * @param {number} [options.adjust=0]
  * @returns {number}
  */
-export function eventCost(dice, { triggered = false, prompted = false } = {}) {
+export function eventCost(dice, { triggered = false, prompted = false, adjust = 0 } = {}) {
 	if (prompted) return 0;
-	return Math.max(0, wholeNumber(dice) - (triggered ? 1 : 0));
+	return Math.max(0, wholeNumber(dice) - (triggered ? 1 : 0) + (Math.trunc(Number(adjust)) || 0));
 }
 
 /* -------------------------------------------- */

@@ -38,7 +38,12 @@ import {
 	coverDefense,
 	outOfRange,
 	// An attack from hiding on a target unaware of any enemy (p344; M142).
-	unawareChoice
+	unawareChoice,
+	// Cruise missiles in flight, and laser guidance's painter (p300, p302; M146).
+	CRUISE_MISSILE,
+	cruiseRounds,
+	isCruiseMissile,
+	isLaserGuided
 } from "../../rules/combat.js";
 import { doublesDice } from "../../rules/classes.js";
 import { parseDamage } from "../../rules/damage.js";
@@ -61,10 +66,12 @@ import { convertsToSubdual } from "../../rules/condition-play.js";
 import { sneakCounts } from "../../rules/close-combat.js";
 import { targetKind } from "../damage.js";
 import { actorSize, isGrappling, pinning, startClobber, startGrapple } from "../grapple.js";
-import { delayAttack } from "../hang-time.js";
+import { delayAttack, missileInFlight } from "../hang-time.js";
 import { attackBarred } from "../attack-bars.js";
 import { attackStepFields, runAttackSteps } from "../attack-steps.js";
 import { clubStandIn, fireOrClub } from "../holds.js";
+import { shieldStandIn } from "../shield-bash.js";
+import { isShield } from "../../rules/shields.js";
 import { coupAllowed, coverHitIgnored } from "../../rules/guarding.js";
 import { raisedCover } from "../../rules/cover-feats.js";
 import { coverRulesOf } from "../cover-feats.js";
@@ -262,11 +269,14 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		if (!situations.has(key)) situations.set(key, targetSituation(actor, target, from));
 		return situations.get(key);
 	};
+	// A worn shield strikes as a melee weapon of its own (p287; M146).
+	const bash = isShield(owned);
+	if (bash && !owned.system.worn) return warn("spycraft.shieldBash.notWorn", { shield: owned.name });
 	// This… is my Boom Stick!: a readied shotgun may club an opponent in reach, as a heavy club (p185; M90).
-	const way = owned && !preset && !opposed && !charge && !command
+	const way = owned && !bash && !preset && !opposed && !charge && !command
 		? await fireOrClub(actor, owned, () => clubReach(actor, currentTargets()[0] ?? null, situationOf)) : "fire";
 	if (!way) return null;
-	const weapon = way === "club" ? clubStandIn(actor, owned) : owned;
+	const weapon = bash ? shieldStandIn(actor, owned) : way === "club" ? clubStandIn(actor, owned) : owned;
 	const system = weapon?.system;
 	const category = system?.category ?? "unarmed";
 	// A weapon its own rules fire, though its category is a melee one (the ranged stun gun, p252; M137).
@@ -303,7 +313,9 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	const weaponContext = {
 		...weaponDescriptor(system, { name: weapon?.name ?? "", id: weapon?.id ?? null, category, qualityList }),
 		// A weapon not drawn yet is drawn before the attack (p358), so it's readied by the time it's made.
-		readied: true, improvised: undefined
+		readied: true, improvised: undefined,
+		// Trained in its proficiency, for rules only the trained may use (a flamethrower's unlit spray, p315; M146).
+		trained: Boolean(sighted?.trained)
 	};
 	const roller = rollerContext(actor);
 	// The attacker's rules, the vehicle they're aboard's among them (aboardVehicleRules), read once until the dialog
@@ -335,7 +347,10 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	// A Disarm's opposed check and a charge's setting check are made against no target, range or cover, and draw
 	// nothing first (p314, p358). A Disarm chosen in the dialog is still aimed at its target until its contest starts.
 	const untargeted = Boolean(opposed || charge);
-	const targets = untargeted ? [] : currentTargets();
+	// A cruise missile in flight shot at from its note: Defense 20, and no one on the map is the target (p300; M146).
+	const missile = preset?.missile ? missileInFlight(preset.missile) : null;
+	if (preset?.missile && !missile) return warn("spycraft.attack.missileGone");
+	const targets = untargeted || missile ? [] : currentTargets();
 	const target = targets[0] ?? null;
 	// Caltrops attack a square, never a character (p307): with someone targeted, the user clears the target first.
 	if (target && earlyEffects("standardAttack").squareOnly) return warn("spycraft.weaponHandling.squareOnly", { weapon: weapon.name });
@@ -361,7 +376,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	const lock = guidance && target ? findLock(actor, weapon, target.actor) : null;
 	// An area attack with no one targeted is thrown or fired at a spot on the map, aimed before the check;
 	// that gives its distance, and where a hit goes off or a miss deviates from (p331, p345, p348).
-	const areaDamage = !target && !untargeted && weapon ? standardDamage(actor, weapon) : null;
+	const areaDamage = !target && !untargeted && !missile && weapon ? standardDamage(actor, weapon) : null;
 	const aimSpot = areaDamage?.area?.kind ? await aimArea(weapon.name, areaDamage.area, areaDamage.formula) : null;
 	// What the map and the round already say, for the dialog to start from; the player may change any of it.
 	const situation = situationOf(target);
@@ -487,7 +502,11 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		sneak: target && (flanks || targetOpen(target.actor)) ? actor.system.sneakAttack ?? 0 : 0,
 		weapon: weapon?.name ?? t("spycraft.attack.unarmed"),
 		target: target?.actor.name ?? "",
-		aimedAt: aimSpot ? t("spycraft.attack.aimedAt", { feet: aimFeet ?? "?" }) : "",
+		aimedAt: missile ? t("spycraft.attack.missileAimedAt", { weapon: missile.weapon, defense: CRUISE_MISSILE.defense })
+			: aimSpot ? t("spycraft.attack.aimedAt", { feet: aimFeet ?? "?" }) : "",
+		// A cruise missile flies for the rounds the GC says (p300; M146).
+		cruise: Boolean(weapon) && isCruiseMissile(weapon.name) && !missile,
+		cruiseRounds: CRUISE_MISSILE.rounds,
 		distance: distance ?? "",
 		chaseRange: chase ? t("spycraft.attack.chaseRange", chase) : "",
 		ranged: kind !== "melee" && kind !== "unarmed",
@@ -523,6 +542,8 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		indirectUntrained: Boolean(outOfSight && !outOfSight.trained),
 		ammoLine: ammo ? t("spycraft.attack.ammoLoaded", { loaded: ammo.loaded, capacity: ammo.capacity, code: ammo.code }) : "",
 		ammoName: profile.item?.name ?? "",
+		// Hot-loaded rounds widen the error range (p319; M146).
+		ammoError: profile.error ? t("spycraft.ammo.loadError", { error: profile.error }) : "",
 		maxVolleys: Math.max(1, volleyLimit),
 		firearm,
 		strafe: actions.includes("strafe"),
@@ -864,10 +885,16 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	const aim = Boolean(form.aim) && action !== "finalAttack";
 	const twoHands = Boolean(form.twoHands) && system?.hands === 1;
 	// A weapon with hang time fired 2 or more increments out makes its check rounds later (Table 4.79, p302).
-	const delay = ranged && hasHangTime({ category, subCategory: system?.subCategory ?? "", indirect, name: weapon?.name ?? "" })
-		? hangTime(reachRange.increments) : 0;
+	// A cruise missile has none, but flies as many rounds as the GC says, held on a note it may be shot down from (p300; M146).
+	const cruise = Boolean(weapon) && isCruiseMissile(weapon.name) && !missile;
+	const delay = missile ? 0 : cruise ? cruiseRounds(form.cruiseRounds)
+		: ranged && hasHangTime({ category, subCategory: system?.subCategory ?? "", indirect, name: weapon?.name ?? "" }) ? hangTime(reachRange.increments) : 0;
 	// A terminal-guided attack must be aimed, and aimed again each round of its hang time (p302); the note counts those.
-	const guided = isTerminalGuided(qualityList) ? { aimed: aim && action === "standardAttack", range: sightedRange(actor, reachRange.penalty), rounds: delay } : null;
+	// A laser-guided one's Aims may be taken by whoever paints the target with a designator (p302; M146).
+	const guided = isTerminalGuided(qualityList) ? {
+		aimed: aim && action === "standardAttack", range: sightedRange(actor, reachRange.penalty), rounds: delay,
+		...(isLaserGuided(qualityList) ? { laser: true } : {})
+	} : null;
 	// Overheat: Full Auto fire in rounds running widens the error range until the weapon cools (p304).
 	const overheats = has("OVH") && Boolean(weapon);
 	const heatNow = { combat: game.combat?.started ? game.combat.id : "", round: game.combat?.started ? game.combat.round : 0, scene: epochs().scene };
@@ -931,7 +958,9 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 				// A chase target's Defense Advantage chosen more than once widens the error range against it (p369).
 				+ (chase?.edge?.error ?? 0)
 				// A Black Cat's curse (p191).
-				+ conditionCosts(actor.system.conditionEffects).error,
+				+ conditionCosts(actor.system.conditionEffects).error
+				// Hot-loaded rounds (p319; M146).
+				+ (weapon ? profile.error ?? 0 : 0),
 			// Both Guns Blazing takes a handgun's final attack penalty away (p86).
 			finalPenalty: finalFrom && !effects.noFinalPenalty ? FINAL_ATTACK[finalFrom].penalty : 0,
 			// Adjusted fire's morale with an indirect attack at the same target (p302).
@@ -1021,7 +1050,8 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	const aimItem = purpose === "attack" && action === "standardAttack" && target && form.aimItem ? target.actor.items.get(form.aimItem) ?? null : null;
 	// A Strafe's card shows each target's own DC; its overall DC is the easiest of them.
 	// A Disarm's opposed checks and a charge's setting check meet no Defense (p314, p358).
-	const defense = purpose !== "attack" ? null : aimItem ? carriedDefense(aimItem, actor, defenseOf(target.actor)) : action === "strafe"
+	// A cruise missile in flight has Defense 20 (p300; M146).
+	const defense = purpose !== "attack" ? null : missile ? CRUISE_MISSILE.defense : aimItem ? carriedDefense(aimItem, actor, defenseOf(target.actor)) : action === "strafe"
 		? Math.min(...strafeHits(-Infinity, strafeTargets, { step: effects.strafeStep ?? undefined }).map((entry) => entry.dc)) - cover
 		// An indirect attack, or an area attack thrown or fired at an empty square, meets the square's Defense of 15 (p302, p331).
 		: indirect ? SQUARE_DEFENSE : lockCheck && guide?.defense ? guide.defense
@@ -1104,7 +1134,9 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 				id: weapon?.id ?? null, name: weapon?.name ?? t("spycraft.attack.unarmed"), category,
 				...(weapon ? { proficiency: system?.proficiency ?? "", hands: system?.hands ?? 1 } : {}),
 				// A shotgun clubbing keeps the shotgun's id; its damage is the club's (p185; M90).
-				...(weapon?.clubbing ? { clubbing: true } : {})
+				...(weapon?.clubbing ? { clubbing: true } : {}),
+				// So does a shield striking, as its bash (p287; M146).
+				...(weapon?.shieldBash ? { shieldBash: true } : {})
 			},
 			// An attack, a Disarm's opposed check or a charge's setting check.
 			purpose,
@@ -1135,6 +1167,8 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 			...(aimSpot ? { aim: aimSpot } : {}),
 			// The carried item it's aimed at, whose Damage save the hit calls for instead (p331; M117).
 			...(aimItem ? { aimItem: { uuid: aimItem.uuid, name: aimItem.name } } : {}),
+			// The cruise missile in flight it's fired at, whose Damage save the hit calls for (p300; M146).
+			...(missile ? { missile: { note: missile.note, weapon: missile.weapon } } : {}),
 			finalFrom,
 			band,
 			// The weapon as feats read it, for reactions offered on the card (module/actions/feat-rules.js).
@@ -1220,7 +1254,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		};
 	};
 	let message;
-	if (delay > 0) message = await delayAttack(actor, card, { rounds: delay, weapon: weapon.name, guided });
+	if (delay > 0) message = await delayAttack(actor, card, { rounds: delay, weapon: weapon.name, guided, cruise });
 	else {
 		// One in a Million makes it a natural 20 (p51), or it's rolled twice keeping the better (Million Dollar Skill, p82),
 		// whose card names both rolls as a check's does (`rolledTwice`, module/actions/check-feats.js).

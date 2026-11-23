@@ -34,13 +34,10 @@
 		"installedIn": "",
 		"rules": [
 			{
-				"kind": "note",
-				"scope": "attack",
-				"when": {
-					"item": true
-				},
-				"text": "Grenades fire in the order you loaded them; firing one out of order takes 1 half action to turn the cylinder.",
-				"id": "cylinder"
+				"id": "cylinder",
+				"kind": "effect",
+				"key": "cylinder",
+				"value": true
 			}
 		],
 		"rulesVersion": 1

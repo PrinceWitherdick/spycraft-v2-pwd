@@ -286,6 +286,21 @@ as data"). These are how the system reads the book:
   - Upgrades change weight with `weightScale` and `weightRoundUp`.
   - Fitted grips and stocks mark rules `fitted: "owner"` or `"other"`. The upgrade's `fittedTo` is set when it's
     installed.
+  - **Made for one wearer (M146, p286–287):** the `fittedWearer` effect. Personal tailoring is fitted as it's installed;
+    on anyone else it gives none of its Defense and armor check changes, though its −5% weight (Table 4.14, p235,
+    rounded down to the pound) stays, since the armor is lighter whoever wears it. A hobbyist's plate harness is made
+    for whoever first has it (armor's own `fittedTo`), and on anyone else it gives no protection, with a warning. The
+    book's 5% and 10% of height or weight aren't on record, so "anyone else" is any other character, and the GC may
+    clear or change the Fitted to select.
+- **Shield bash (M146, p287; Q18):** any worn shield strikes from its In play part as a blunt weapon (the page names
+  no proficiency): 1d4 subdual, error 1–2, no threat range, inaccurate (−2). In a fight its DR is then lost for 1 full
+  round, to the same turn of the next round; its Defense bonus stays. Out of a fight there are no rounds to count, so
+  nothing is lost.
+- **Composite (M146, p303):** a metal detector meets someone whose every carried weapon is composite with
+  Notice/Awareness at its Power Rating × 2 against their Sleight of Hand/Stash Item (Person), instead of tripping. Anyone
+  with another weapon, or none, trips it as before; any other metal they carry is the GC's.
+- **Wanted (M146, p285, p319):** the event's dialog names a team weapon that brought it on: a full auto adjustment the
+  police know of takes 1 die off the cost (on top of a trigger's), an unmarked weapon adds 1.
 - A timed item's on/off state is kept for its battery (M33), but its rules apply whether it's on or off, until its
   power runs dry.
 - **How M52 reads fit:**

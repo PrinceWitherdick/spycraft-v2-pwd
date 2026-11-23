@@ -1,9 +1,10 @@
-import { appendControls, flagState, flaggedMessages, postCard, renderCard } from "../chat/cards.js";
+import { appendControls, flagState, flaggedMessages, postCard, postNote, renderCard } from "../chat/cards.js";
 import { cardState } from "../chat/check-card.js";
 import { t, warn } from "../i18n.js";
 import { askActiveGm } from "../queries.js";
 import {
 	CLUSTER,
+	HOT_CASING,
 	INCENDIARY,
 	RICOCHET_SAVE,
 	SQUARE_FEET,
@@ -15,6 +16,7 @@ import {
 	blastRings,
 	blastSquares,
 	blastStunRounds,
+	casingHot,
 	circleRing,
 	clusterLeap,
 	coneRing,
@@ -24,6 +26,7 @@ import {
 	deviationDie,
 	explosiveSaves,
 	groundZero,
+	hotCasing,
 	ricochetDistance,
 	smothered,
 	splashDamage,
@@ -34,6 +37,7 @@ import { contagion, contagionIds } from "../rules/contagions.js";
 import { SQUARE_DEFENSE, parseRange, rangePenalty } from "../rules/combat.js";
 import { ACID_SHED, acidShed, damageSaveDc } from "../rules/damage.js";
 import { ATTENTION_BLAST } from "../rules/events.js";
+import { upgradeEffects } from "../rules/gear-rules.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { refundRollerDice, spendRollerDice } from "./action-dice.js";
 import { RINGS_FLAG, registerAreaRings, shapeCenter } from "./area-rings.js";
@@ -71,7 +75,7 @@ const HALF_FLAG = "halfSaves";
 const REGION_QUERY = `${SYSTEM_ID}.region`;
 
 /** Region colors by kind; "aim" is the marker that follows the mouse while aiming a cone. */
-const COLORS = Object.freeze({ blast: "#ff6a00", cone: "#ff6a00", cluster: "#ff3300", gas: "#9aa0a6", fire: "#ff3d00", light: "#ffe082", aim: "#ffffff" });
+const COLORS = Object.freeze({ blast: "#ff6a00", cone: "#ff6a00", cluster: "#ff3300", gas: "#9aa0a6", fire: "#ff3d00", light: "#ffe082", aim: "#ffffff", doused: "#c9a227" });
 
 /* -------------------------------------------- */
 /*  Where things are                             */
@@ -290,8 +294,14 @@ export function squareMiddle(region) {
  * @param {{scene: string, data: object}} input
  * @returns {Promise<string|null>}
  */
-async function onRegionQuery({ scene, data }) {
+async function onRegionQuery({ scene, data, remove = null }) {
 	const document = game.scenes.get(scene);
+	// A doused square set alight goes (M146); no other Region may be removed this way.
+	if (document && remove) {
+		const region = document.regions.get(remove);
+		if (region?.getFlag(SYSTEM_ID, "doused")) await region.delete();
+		return null;
+	}
 	if (!document || !data?.flags?.[SYSTEM_ID]) return null;
 	const [region] = await document.createEmbeddedDocuments("Region", [data]);
 	return region?.uuid ?? null;
@@ -484,9 +494,18 @@ export function attackArea({ weapon, qualities, profile, types, formula = "", ef
 		incendiary,
 		burn: found?.kind === "light" ? formula : "",
 		// Thermite's fire, which nothing lowers, and white phosphorus', which rolling doesn't (p307, p315; M81).
-		lasting: found?.fire ? weapon?.system.quirks?.lastingFire ?? "" : ""
+		lasting: found?.fire ? weapon?.system.quirks?.lastingFire ?? "" : "",
+		// A smoke or white phosphorus grenade's casing, hot for a round after it goes off (p306–307; M146).
+		...(casingOf(weapon) ? { casing: casingOf(weapon) } : {})
 	};
 }
+
+/**
+ * A grenade's hot casing, from its own rules' `hotCasing` effect (p306–307; M146).
+ * @param {Item|null} weapon
+ * @returns {{dice: string, rounds: number}|null}
+ */
+const casingOf = (weapon) => (weapon?.system?.rules?.length ? hotCasing(upgradeEffects([], { own: weapon.system.rules }).hotCasing) : null);
 
 /* -------------------------------------------- */
 /*  The area card                                */
@@ -744,9 +763,12 @@ export async function placeArea({
 	if (area.kind === "gas") {
 		const at = fixed ? point : await pickPoint(name, area.increment / 2);
 		if (!at) return null;
-		return startGas({
+		const released = await startGas({
 			scene, name, point: snapToZero(scene, at, area.increment), increment: area.increment, smoke: area.smoke, contagion: area.contagion, aimed
 		});
+		// A smoke grenade's casing is hot for a round where it lands (p306; M146).
+		if (area.casing) await postCasing(actor, name, area.casing);
+		return released;
 	}
 
 	// A character may smother a blast with their body, if its dice are known (p345).
@@ -831,7 +853,134 @@ export async function placeArea({
 		applied: false,
 		targets: []
 	};
-	return postArea(actor, state, region, rolls);
+	const card = await postArea(actor, state, region, rolls);
+	// A white phosphorus grenade's casing burns hot as it releases (p307; M146).
+	if (area.casing) await postCasing(actor, name, area.casing);
+	return card;
+}
+
+/* -------------------------------------------- */
+/*  Hot casings (p306–307; M146)                 */
+/* -------------------------------------------- */
+
+/** Chat flag on a hot casing's note: {weapon, dice, rounds, combat, round, time}. */
+const CASING_FLAG = "casing";
+
+/**
+ * When something happens, for casingHot: the started fight's round, and the game clock.
+ * @returns {{combat: string|null, round: number|null, time: number}}
+ */
+function casingNow() {
+	const combat = game.combat?.started ? game.combat : null;
+	return { combat: combat?.id ?? null, round: combat?.round ?? null, time: game.time.worldTime };
+}
+
+/**
+ * Post the note of a grenade's hot casing, whose GC button burns whoever touches it while it's hot.
+ * @param {Actor|null} actor The thrower.
+ * @param {string} weapon
+ * @param {{dice: string, rounds: number}} casing
+ * @returns {Promise<ChatMessage>}
+ */
+async function postCasing(actor, weapon, casing) {
+	return postNote(actor, t("spycraft.area.casingNote", { weapon, formula: casing.dice }), {
+		flags: { [CASING_FLAG]: { weapon, dice: casing.dice, rounds: casing.rounds, ...casingNow() } }
+	});
+}
+
+/**
+ * The casing burns the targeted token: a fire damage card for the GC to apply (p306–307).
+ * @param {ChatMessage} message The casing's note.
+ */
+async function burnFromCasing(message) {
+	const casing = flagState(message, CASING_FLAG);
+	if (!casing) return;
+	if (!casingHot(casing, casingNow())) return warn("spycraft.area.casingCold", { weapon: casing.weapon });
+	const target = game.user.targets.first()?.actor ?? null;
+	if (!target) return warn("spycraft.area.casingPick");
+	const formula = Roll.validate(casing.dice) ? casing.dice : HOT_CASING.dice;
+	const roll = await new Roll(formula).evaluate();
+	const { postDamageCard } = await import("../chat/damage-card.js");
+	return postDamageCard(null, {
+		target: target.uuid, targetName: game.user.targets.first()?.name ?? target.name, weapon: t("spycraft.area.casingName", { weapon: casing.weapon }),
+		formula, hits: [{ total: Math.max(0, roll.total), boosted: false }], types: [...HOT_CASING.types], against: "melee"
+	}, [roll]);
+}
+
+/**
+ * The GC's Casing button on a hot casing's note, while it's hot.
+ * @param {ChatMessage} message
+ * @param {HTMLElement} html
+ */
+function activateCasing(message, html) {
+	const casing = flagState(message, CASING_FLAG);
+	if (!casing || !game.user.isGM || !casingHot(casing, casingNow())) return;
+	appendControls(html, [{ action: "casing", label: t("spycraft.area.casingButton", { formula: casing.dice }), icon: "fa-solid fa-temperature-high" }],
+		"areaAction", () => burnFromCasing(game.messages.get(message.id) ?? message));
+}
+
+/* -------------------------------------------- */
+/*  Doused squares (p315; M146)                  */
+/* -------------------------------------------- */
+
+/** Region flag on a doused square: {weapon, formula, attacker, card}. */
+const DOUSED_FLAG = "doused";
+
+/**
+ * The square a damage card's hit landed in: its target's, or the spot it was aimed at.
+ * @param {object} state
+ * @returns {{x: number, y: number}|null} In pixels.
+ */
+function hitPoint(state) {
+	const token = actorToken(state.target ? fromUuidSync(state.target) : null);
+	if (token && token.parent === canvas.scene) return tokenCenter(token);
+	return aimedPoint(canvas.scene, state.aim);
+}
+
+/**
+ * Douse the square of a flamethrower's unlit spray (p315): a Region on it, which the damage card can then set alight.
+ * @param {ChatMessage} message The damage card.
+ */
+async function douse(message) {
+	const state = flagState(message, "damage");
+	if (!state?.unlit || !canvas.ready) return;
+	const point = hitPoint(state);
+	if (!point) return warn("spycraft.damage.noTargets");
+	const scene = canvas.scene;
+	const size = scene.grid.size;
+	const corner = scene.grid.getTopLeftPoint(point);
+	const uuid = await createRegion(scene, {
+		name: t("spycraft.area.dousedName", { weapon: state.weapon }),
+		color: COLORS.doused,
+		shapes: [{ type: "rectangle", x: corner.x, y: corner.y, width: size, height: size }],
+		visibility: CONST.REGION_VISIBILITY.ALWAYS,
+		displayMeasurements: false,
+		flags: { [SYSTEM_ID]: { [DOUSED_FLAG]: { weapon: state.weapon, formula: state.fireFormula ?? state.formula, attacker: state.attacker, card: message.id } } }
+	});
+	if (!uuid) return warn("spycraft.area.noRegion");
+	if (message.isOwner) await message.setFlag(SYSTEM_ID, DOUSED_FLAG, { region: uuid, lit: false });
+	await postNote(state.attacker ? fromUuidSync(state.attacker) : null, t("spycraft.area.doused", { weapon: state.weapon }));
+}
+
+/**
+ * Set a doused square alight at once (p315): the weapon's fire in that square, its damage the weapon's dice rolled now.
+ * @param {ChatMessage} message The damage card.
+ */
+async function ignite(message) {
+	const doused = message.getFlag(SYSTEM_ID, DOUSED_FLAG);
+	const region = doused?.region ? fromUuidSync(doused.region) : null;
+	if (!region) return warn("spycraft.area.dousedGone");
+	const fuel = region.getFlag(SYSTEM_ID, DOUSED_FLAG) ?? {};
+	const formula = Roll.validate(fuel.formula ?? "") ? fuel.formula : "1d6";
+	const roll = await new Roll(formula).evaluate();
+	const scene = region.parent;
+	const shape = region.shapes[0];
+	const square = { x: Math.floor(shape.x / scene.grid.size), y: Math.floor(shape.y / scene.grid.size) };
+	if (message.isOwner) await message.setFlag(SYSTEM_ID, DOUSED_FLAG, { ...doused, lit: true });
+	await postNote(fuel.attacker ? fromUuidSync(fuel.attacker) : null, t("spycraft.area.ignited", { weapon: fuel.weapon ?? "" }), { rolls: [roll] });
+	await startFire({ scene, name: fuel.weapon ?? region.name, squares: [square], damage: Math.max(1, roll.total) });
+	if (region.isOwner || game.user.isGM) await region.delete();
+	else await askActiveGm(REGION_QUERY, { scene: scene.id, remove: region.id });
 }
 
 /* -------------------------------------------- */
@@ -1422,10 +1571,16 @@ function activateDamageCard(message, html) {
 	if (state.types.includes("contagion") && game.user.isGM) {
 		controls.push({ action: "expose", label: t("spycraft.area.exposeButton"), icon: "fa-solid fa-biohazard" });
 	}
+	// A flamethrower's unlit spray douses the square, which may then be set alight at once (p315; M146).
+	const doused = message.getFlag(SYSTEM_ID, DOUSED_FLAG);
+	if (state.unlit && mine && !doused) controls.push({ action: "douse", label: t("spycraft.area.douse"), icon: "fa-solid fa-droplet" });
+	if (state.unlit && mine && doused && !doused.lit) controls.push({ action: "ignite", label: t("spycraft.area.igniteFuel"), icon: "fa-solid fa-fire" });
 	if (!controls.length) return;
 	appendControls(html, controls, "areaAction", async (button) => {
 		switch (button.dataset.areaAction) {
 			case "place": return placeFromDamage(message);
+			case "douse": return douse(message);
+			case "ignite": return ignite(message);
 			case "expose": return exposeFromDamage(message);
 			case "splash": return splash(message);
 			case "incendiary": return incendiary(message);
@@ -1467,6 +1622,7 @@ function activateAreaCard(message, html) {
  * @param {HTMLElement} html
  */
 function activateCards(message, html) {
+	if (flagState(message, CASING_FLAG)) return activateCasing(message, html);
 	if (areaState(message)) return activateAreaCard(message, html);
 	if (flagState(message, "damage")) return activateDamageCard(message, html);
 	if (cardState(message)?.attack) return activateAttackCard(message, html);

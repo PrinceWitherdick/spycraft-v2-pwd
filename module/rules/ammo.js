@@ -378,6 +378,21 @@ export function loadDamage(load, cartridge) {
 	return { damage: row.subsonic, allowed: row.subsonic !== null || Boolean(row.natural) };
 }
 
+/** A weapon firing hot-loaded rounds errs on 1 more (p319; M146). */
+export const HOT_LOAD_ERROR = 1;
+
+/**
+ * What a round's load adds to the error range of an attack made with it (p319; M146): hot-loaded rounds widen it by 1.
+ * A cartridge Table 4.81 doesn't list can't be hot-loaded (loadDamage's `allowed`), so its rounds fire as standard.
+ * @param {string} load "", "hot" or "subsonic".
+ * @param {object} [options]
+ * @param {boolean} [options.allowed=true] The cartridge can be loaded that way (loadDamage).
+ * @returns {number}
+ */
+export function loadError(load, { allowed = true } = {}) {
+	return load === "hot" && allowed ? HOT_LOAD_ERROR : 0;
+}
+
 /**
  * Armor-piercing after ammunition (p322–323): armor-piercing and sabot rounds
  * give it or add to it; blank, frangible and hollow-point rounds take it away.
@@ -476,4 +491,85 @@ export function ammoColumns(ammunition) {
  */
 export function matchGradeBonus({ calculated, aim, brace, action, wisMod }) {
 	return calculated && aim && brace && action === "standardAttack" ? Math.max(0, wisMod) : 0;
+}
+
+/* -------------------------------------------- */
+/*  M146: a set loading order                    */
+/* -------------------------------------------- */
+
+/**
+ * The magazines or tubes an ammo code prints: "6+6S40" is two of 6 (the Truvelo Neostead, p312; M146), anything else
+ * one of all its shots.
+ * @param {AmmoOption|null} option
+ * @returns {number[]}
+ */
+export function ammoTubes(option) {
+	if (!option) return [];
+	const match = String(option.code ?? "").match(/^(\d+(?:\+\d+)+)/);
+	return match ? match[1].split("+").map(Number) : [option.shots];
+}
+
+/**
+ * Switching between a twin-magazine weapon's magazines (p312; M146): a free action with the weapon's proficiency, a
+ * half action without.
+ * @param {boolean} trained
+ * @returns {"free"|"half"}
+ */
+export const magazineSwitchTime = (trained) => (trained ? "free" : "half");
+
+/** Turning a revolving grenade launcher's cylinder to fire a round out of its order takes a half action (p316; M146). */
+export const CYLINDER_TURN = "half";
+
+/**
+ * The rounds in a cylinder, the next to fire first (p316; M146). The order is kept as loaded, and firing only counts the
+ * shots down, so the rounds left are the last `loaded` of it; a cylinder loaded before its order was kept (or full as it
+ * came) has the weapon's one loaded kind in the chambers the order doesn't cover.
+ * @param {string[]|null|undefined} chambers The order as stored: each round's stockpile, "" for the one it came with.
+ * @param {number} loaded The shots in it now.
+ * @param {string} [fallback=""] The stockpile of a round the order doesn't cover.
+ * @returns {string[]}
+ */
+export function cylinderRounds(chambers, loaded, fallback = "") {
+	const count = Math.max(0, Math.trunc(Number(loaded) || 0));
+	if (!count) return [];
+	const kept = (chambers ?? []).map((id) => String(id ?? "")).slice(-count);
+	return [...Array(count - kept.length).fill(String(fallback ?? "")), ...kept];
+}
+
+/**
+ * Rounds of one stockpile loaded behind those already in the cylinder (p316; M146): a mixed cylinder isn't emptied to
+ * load another kind.
+ * @param {string[]} rounds cylinderRounds'.
+ * @param {string} id The stockpile loaded from.
+ * @param {number} added Shots put in.
+ * @returns {string[]}
+ */
+export function loadCylinder(rounds, id, added) {
+	return [...(rounds ?? []), ...Array(Math.max(0, Math.trunc(Number(added) || 0))).fill(String(id ?? ""))];
+}
+
+/**
+ * Turn a cylinder so the first round of a stockpile fires next (p316; M146), the rest keeping their order around it.
+ * @param {string[]} rounds cylinderRounds'.
+ * @param {string} id
+ * @returns {string[]|null} Null when no round of it is loaded, or it's next already.
+ */
+export function turnCylinder(rounds, id) {
+	const index = (rounds ?? []).indexOf(String(id ?? ""));
+	if (index <= 0) return null;
+	return [...rounds.slice(index), ...rounds.slice(0, index)];
+}
+
+/**
+ * A cylinder's rounds as runs of one stockpile, in firing order, for a sheet: [{id, count}].
+ * @param {string[]} rounds
+ * @returns {{id: string, count: number}[]}
+ */
+export function cylinderRuns(rounds) {
+	const runs = [];
+	for (const id of rounds ?? []) {
+		if (runs.length && runs.at(-1).id === id) runs.at(-1).count += 1;
+		else runs.push({ id, count: 1 });
+	}
+	return runs;
 }

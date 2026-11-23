@@ -1077,6 +1077,198 @@ describe("layout", () => {
 		expect(measured, "M145's pieces measured").toBeGreaterThan(5);
 	}, BUILDING);
 
+	// What M146's areas and hang time add: a held laser-guided cruise note's Aim or paint, Roll and Shoot it down buttons,
+	// a damage card's Douse the square, Ignite the fuel and Damage the missile, a hot casing's note, and the attack
+	// dialog's Rounds in flight for a cruise missile.
+	it("the held attack's paint and Shoot it down, the unlit spray's Douse and Ignite, a hot casing and Rounds in flight (M146)", async () => {
+		const { giveItems } = await import("./harness.js");
+		const { SYSTEM_ID } = await import("../../module/system-id.js");
+		const { postNote } = await import("../../module/chat/cards.js");
+		const { postDamageCard } = await import("../../module/chat/damage-card.js");
+		const { rollAttack } = await import("../../module/actions/attack.js");
+		const { cardElement, newMessage, rendered } = await import("./helpers.js");
+		const findings = [];
+		let measured = 0;
+		const audit = (where, element) => {
+			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
+			measured += auditLayout(element, { all: true }).length;
+		};
+		const card = async (act, flag, selector) => {
+			const count = game.messages.size;
+			await act();
+			const message = await newMessage(count, (entry) => entry.flags?.[SYSTEM_ID]?.[flag], flag);
+			await rendered(message, (element) => element.querySelector(selector));
+			return message;
+		};
+		const agent = await makeActor("agent", { name: "Layout Painter", prototypeToken: { actorLink: true }, system: { proficiencies: ["guided"] } });
+		const state = { actor: agent.uuid, bonus: 0, modifiers: [], attack: { weapon: { name: "Layout missile" }, target: null } };
+		const note = await card(() => postNote(agent, "Layout held missile", {
+			flags: {
+				hangTime: {
+					state, combat: null, combatant: null, round: null, rolled: false,
+					guided: { aimed: false, range: 0, rounds: 1, aims: [], laser: true, painter: null },
+					missile: { weapon: "Layout missile", defense: 20, save: 7 }
+				}
+			}
+		}), "hangTime", "[data-hang-time=shoot]");
+		expect(cardElement(note).querySelector("[data-hang-time=aim]"), "the paint button").toBeTruthy();
+		audit("the held attack's note", cardElement(note));
+		const hit = { weapon: "Layout flamethrower", formula: "2d6", hits: [{ total: 5, boosted: false }], types: ["stress"], unlit: true, fireFormula: "2d6" };
+		const douse = await card(() => postDamageCard(agent, { ...hit, missile: { note: note.id, weapon: "Layout missile" } }), "damage", "[data-area-action=douse]");
+		expect(cardElement(douse).querySelector("[data-damage-extra=hitMissile]"), "Damage the missile").toBeTruthy();
+		audit("the unlit spray's damage card", cardElement(douse));
+		const lit = await card(async () => {
+			const message = await postDamageCard(agent, hit);
+			await message.setFlag(SYSTEM_ID, "doused", { region: "Region.layout", lit: false });
+		}, "damage", "[data-area-action=ignite]");
+		audit("the doused square's damage card", cardElement(lit));
+		const casing = await card(() => postNote(agent, "Layout casing", {
+			flags: { casing: { weapon: "Layout grenade", dice: "1d6", rounds: 1, combat: null, round: null, time: game.time.worldTime } }
+		}), "casing", "[data-area-action=casing]");
+		audit("the hot casing's note", cardElement(casing));
+		// The attack dialog's Rounds in flight, fired at a targeted vehicle (with no one targeted it's aimed on the map first).
+		const { tokenOf, tokensDrawn, viewScene } = await import("./helpers.js");
+		const [launcher] = await giveItems(agent, "upgrades", "Missile launcher, high explosive cruise missile");
+		const vehicle = await makeActor("vehicle", { system: { sizeCategory: "H" } });
+		await viewScene([{ actor: agent, x: 2, y: 2 }, { actor: vehicle, x: 12, y: 2 }]);
+		await tokensDrawn(agent, vehicle);
+		tokenOf(vehicle).setTarget(true, { releaseOthers: true });
+		let rounds = null;
+		answerDialog((_dialog, element) => {
+			rounds = element.querySelector("[name=cruiseRounds]");
+			if (rounds) audit("Rounds in flight", rounds.closest(".form-group"));
+		});
+		await rollAttack(agent, { weapon: launcher.id });
+		expect(rounds, "the Rounds in flight field").toBeTruthy();
+		expect(findings, listed(findings)).toEqual([]);
+		expect(measured, "M146's areas pieces measured").toBeGreaterThan(5);
+	}, BUILDING);
+
+	// What M146's armor items add: a worn shield's In play part with its Strike with it button, personal tailoring's
+	// Fitted to select, and the Wanted event dialog's weapon select.
+	it("the shield's Strike button, tailoring's Fitted to and the Wanted event's weapon (M146)", async () => {
+		const { answerDialog, giveItems } = await import("./harness.js");
+		const { makePlayer } = await import("./helpers.js");
+		const { promptEvent } = await import("../../module/actions/events.js");
+		const findings = [];
+		let measured = 0;
+		const audit = (where, element) => {
+			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
+			measured += auditLayout(element, { all: true }).length;
+		};
+		const player = await makePlayer();
+		const agent = await makeActor("agent", { name: "Layout Wearer", ownership: { [player.id]: CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER } });
+		const [shield, suit] = [...await giveItems(agent, "armor", ["Shield, tactical"]), ...await giveItems(agent, "armor", ["Military flight suit"])];
+		await shield.update({ "system.worn": true });
+		const shieldSheet = await renderSheet(shield);
+		audit("the shield's In play", await waitFor(() => shieldSheet.element.querySelector("[data-play=shieldBash]")?.closest(".spycraft-gear-play"), { message: "the Strike button" }));
+		await shieldSheet.close();
+		const [tailoring] = await giveItems(agent, "upgrades", ["Personal tailoring"]);
+		await tailoring.update({ "system.installedIn": suit.id });
+		const tailoringSheet = await renderSheet(tailoring);
+		const fitted = await waitFor(() => tailoringSheet.element.querySelector("select[name='system.fittedTo']"), { message: "the Fitted to select" });
+		audit("tailoring's Fitted to", fitted.closest("label") ?? fitted.parentElement);
+		await tailoringSheet.close();
+		const [glock] = await giveItems(agent, "weapons", ["Glock 17, 9mm P"]);
+		const [adjustment] = await giveItems(agent, "upgrades", ["Full auto, adjustment"]);
+		await adjustment.update({ "system.installedIn": glock.id });
+		answerDialog((_dialog, element) => {
+			audit("the Wanted event's weapon", element);
+			expect(element.querySelector("select[name=weapon]"), "the weapon select").toBeTruthy();
+			element.querySelector("input[name=prompted]").checked = true;
+		});
+		await promptEvent("wanted");
+		expect(findings, listed(findings)).toEqual([]);
+		expect(measured, "M146's armor pieces measured").toBeGreaterThan(2);
+	}, BUILDING);
+
+	// What M146's weapons add: the twin-magazine shotgun's Switch magazine, a mixed cylinder's Turn button, the day/night
+	// sight's eyepiece button on its rifle, and a boomerang's Catch button on its attack card.
+	it("the Switch magazine, Turn the cylinder and eyepiece buttons, and a boomerang's Catch (M146)", async () => {
+		const { giveItems } = await import("./harness.js");
+		const { cardElement, rendered } = await import("./helpers.js");
+		const { postCheckCard } = await import("../../module/chat/check-card.js");
+		const { PLAIN_CHECK } = await import("../../module/rules/check-card.js");
+		const findings = [];
+		let measured = 0;
+		const audit = (where, element) => {
+			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
+			measured += auditLayout(element, { all: true }).length;
+		};
+		const agent = await makeActor("agent", { name: "Layout Grenadier" });
+		const [shotgun, launcher, rifle, boomerang] = await giveItems(agent, "weapons", [
+			"Truvelo Neostead, 12 gauge (shot)", "Milkor MGL Mk. 1, 40mm", "Colt M16A1, 5.56x45mm NATO", "Boomerang"
+		]);
+		const [smoke] = await giveItems(agent, "upgrades", ["40mm smoke"]);
+		const [sight] = await giveItems(agent, "upgrades", ["Sight, day/night (4.1×–8×)"]);
+		await agent.updateEmbeddedDocuments("Item", [
+			{ _id: smoke.id, "system.weapon": launcher.id }, { _id: sight.id, "system.installedIn": rifle.id },
+			{ _id: launcher.id, "system.shots": 6, "system.chambers": ["", "", "", "", smoke.id, smoke.id] }
+		]);
+		const plays = [[shotgun, "switchMagazine"], [launcher, "turnCylinder"], [rifle, "switchOperation"]];
+		for (const [item, play] of plays) {
+			const sheet = await renderSheet(agent.items.get(item.id));
+			const section = await waitFor(() => sheet.element.querySelector(`[data-play=${play}]`)?.closest(".spycraft-gear-play"), { message: `${item.name}'s In play` });
+			audit(`${item.name}'s In play`, section);
+			await sheet.close();
+		}
+		const card = await postCheckCard(agent, {
+			...PLAIN_CHECK, actor: agent.uuid, attribute: "dex", natural: 10, bonus: 0, modifiers: [], dc: 30, boosts: [], threatDice: 0, errorDice: 0,
+			attack: { purpose: "attack", weapon: { id: boomerang.id, name: boomerang.name }, returns: {}, damage: { types: [] } }
+		});
+		await rendered(card, (element) => element.querySelector("[data-card-extra=catchBoomerang]"));
+		audit("the boomerang's card", cardElement(card));
+		expect(findings, listed(findings)).toEqual([]);
+		expect(measured, "M146's weapon pieces measured").toBeGreaterThan(3);
+	}, BUILDING);
+
+	// What M146's vehicles add: the vehicle sheets' Firing ports tick, a crash card's Eject buttons and a damage card's
+	// Through the partition button.
+	it("the Firing ports tick, the crash card's Eject buttons and the partition button (M146)", async () => {
+		const { giveItems } = await import("./harness.js");
+		const { cardElement, newMessage, onModern, rendered } = await import("./helpers.js");
+		const { crashVehicle } = await import("../../module/actions/vehicles.js");
+		const { postDamageCard } = await import("../../module/chat/damage-card.js");
+		const { SYSTEM_ID } = await import("../../module/system-id.js");
+		const findings = [];
+		let measured = 0;
+		const audit = (where, element) => {
+			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
+			measured += auditLayout(element, { all: true }).length;
+		};
+		const pilot = await makeActor("agent", { name: "Layout Pilot" });
+		const rider = await makeActor("agent", { name: "Layout Rider" });
+		const ifv = await makeActor("vehicle", {
+			name: "Layout IFV", system: { vehicleType: "heavyGround", size: "L", accelerationTurning: "2/1", mph: "30/45", defenseSave: "9/+25", qualities: "TRK", firingPorts: true }
+		});
+		const classic = await renderSheet(ifv);
+		audit("the Classic sheet's ticks", await waitFor(() => classic.element.querySelector("input[name='system.firingPorts']")?.closest("p"), { message: "the Firing ports tick" }));
+		await classic.close();
+		await onModern(ifv);
+		const modern = await renderSheet(ifv);
+		audit("the Modern sheet's ticks", await waitFor(() => modern.element.querySelector("input[name='system.firingPorts']")?.closest("section"), { message: "the Modern tick" }));
+		await modern.close();
+		const jet = await makeActor("vehicle", { name: "Layout jet", system: { vehicleType: "performanceAir", size: "M", qualities: "EJS", driver: pilot.uuid, occupants: [rider.uuid] } });
+		const count = game.messages.size;
+		await crashVehicle(jet, { mph: 400 });
+		const crash = await newMessage(count, (entry) => entry.flags?.[SYSTEM_ID]?.crash, "the crash card");
+		await rendered(crash, (element) => element.querySelector("[data-crash-action=eject]"));
+		audit("the crash card", cardElement(crash));
+		const officer = await makeActor("agent", { name: "Layout Officer" });
+		const prisoner = await makeActor("agent", { name: "Layout Prisoner" });
+		const cruiser = await makeActor("vehicle", { name: "Layout cruiser", system: { vehicleType: "standardGround", size: "L", driver: officer.uuid, occupants: [prisoner.uuid] } });
+		await giveItems(cruiser, "upgrades", ["Emergency service package (police), kit"]);
+		await waitFor(() => cruiser.system.partitionDr === 9, { message: "the seat shield" });
+		const card = await postDamageCard(prisoner, {
+			attacker: prisoner.uuid, attackerName: prisoner.name, target: officer.uuid, targetName: officer.name, weapon: "Layout shiv",
+			formula: "4", hits: [{ total: 4, boosted: true }], types: ["lethal"]
+		});
+		await rendered(card, (element) => element.querySelector("[data-damage-extra=partition]"));
+		audit("the partition card", cardElement(card));
+		expect(findings, listed(findings)).toEqual([]);
+		expect(measured, "M146's vehicle pieces measured").toBeGreaterThan(3);
+	}, BUILDING);
+
 	// The dialogs the Intel Phase and a briefing raise: who a briefing is sent to, with a player's tick drawn, and which
 	// category pays for a kit.
 	it("the Transmit and kit category dialogs", async () => {

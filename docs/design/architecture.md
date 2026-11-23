@@ -4245,7 +4245,8 @@ feats'.
   - tripping on Trip, and hook on Disarm;
   - ornamented on Impress;
   - an extended collapsible stock's Recoil, asked;
-  - reminders for sure grip, composite, an integral suppressor and safe action.
+  - reminders for sure grip, an integral suppressor and safe action (composite's became the metal detector's check
+    in M146).
 - New conditions: `item`, `ammo` (the round's kind), `within` (feet) and `increments` (range increments), which the
   attack and its estimate put in their context from the round's range.
 
@@ -5368,8 +5369,7 @@ A muscle-powered vehicle's Ratings and MPH come from the actors aboard (`muscleP
 
 **Readings:** see `docs/rules/gear.md` ("Vehicle upgrades and qualities").
 
-**Still left to the GC:**
-- race tires' Turning by surface, and snow tires' off-road in snow;
+**Still left to the GC** (race tires' Turning by surface and snow tires' off-road in snow are built since M146):
 - factory-only upgrades, convertibles' car types and Rough-field capability;
 - comfortable and uncomfortable overland travel, dual controls, life support and living quarters;
 - sensors' searches, wind power and permanent weapons (WPN) (gliding's multiplier is on the sheet since M145);
@@ -6992,6 +6992,62 @@ damage; rain putting out flames; a volcano's sight and hearing fractions; lightn
 **Left to the GC:** which computer a TEMPEST interceptor tunes into when no one is targeted; whether the surface a
 laser microphone is aimed at is what the player says; the light a flashlight throws; how far a glider actually
 descends.
+
+## Weapons, armor and vehicles in the packs (M146)
+
+- **Ammunition.** `ammoProfile` (`actions/ammo.js`) returns `error` from `loadError` (rules/ammo.js), which
+  `rollAttack` adds to `errorIncrease` beside an upgrade's `errorChange`; the attack dialog's hint shows it.
+- **Two magazines and a cylinder.** The `twinMagazines` effect becomes quirk `twin`: `ammoTubes` splits a "6+6S40"
+  code, the gear model stores the other magazine (`secondShots`, `secondAmmo`, `secondMagazine`, derived
+  `otherMagazine`), and `switchMagazine` (`actions/weapon-quirks.js`) swaps them at `magazineSwitchTime`. The
+  `cylinder` effect becomes quirk `cylinder`: `chambers` holds the rounds in loaded order, `cylinderRounds` takes the
+  last `loaded` of them (so firing and card refunds are unchanged), Reload calls `loadCylinder`, `loadedAmmoItem` reads
+  the next round, and `turnWeaponCylinder` rotates (`turnCylinder`, `CYLINDER_TURN`) with a new magazine id so a later
+  refund can't land in the wrong stockpile. `refillUpdates` resets all of them.
+- **Fitted to one wearer.** The `fittedWearer` effect sets `system.fitsOne` (`deriveArmorColumns`); `ArmorModel`
+  stores `fittedTo` (set in `_preCreate` for armor, at install for upgrades as M52's grips). `inventoryEntry.misfit`
+  makes `upgradedPiece` skip a misfit upgrade's changes and `deriveLoadout` give misfit armor nothing, with the
+  `madeForOther` warning.
+- **Shield bash.** `actions/shield-bash.js` (`registerShieldBash`) adds the `shieldBash` play section, an attack step
+  that sets `shieldBashed` {combat, round, turn}, and `updateCombat`/`deleteCombat` hooks that re-prepare the struck
+  actors. `rollAttack` swaps the shield for `shieldStandIn` (as the Boom Stick's club); `inventoryEntry.drLost`
+  (`shieldDrLost`) makes `deriveLoadout` give DR 0/0 and keep the Defense.
+- **Held only while holstered.** A `holstered` rule is kept by `heldGear` only while the host weapon is `stowed`.
+- **Composite weapons.** `senseCharacter` (`actions/security.js`) runs `rollSensing` against
+  `previewCheck(sleightOfHand, stashItemPerson)` at the detector's PR × 2 (`compositeAwareness`) when `compositeOnly`
+  holds for every carried weapon (not set aside, installed or a vehicle's).
+- **Wanted.** The Wanted dialog's weapon select lists team weapons with `wantedDiscount` or the Unmarked flag
+  (`UNMARKED_FLAG`, now exported); `bringEvent` passes `wantedWeaponChange` to `eventCost` as `adjust` (never below 0).
+- **Chases.** `capitalScaleLoser(conflict)` (`conflict/actions-check.js`) applies `capitalScaleRound` after
+  `sureRound` when both sides roll Maneuver checks (`maneuverCrewedVehicle` counts). `turningOf(vehicle)`
+  (`actions/vehicle-qualities.js`, with `raceTireTurning`) feeds vehicle Defense and chase setup.
+- **Crashes and partitions.** The crash card's state gains `eject`; `data-crash-action=eject` rolls the save with the
+  EJS aboard rule ticked and `postEjection` posts `ejectionDamage`. `partitionControls` (`registerDamageControls`)
+  calls `applyThroughBarrier(message, dr)`; `applyTo` takes `barrierDr` as it takes `closeDr`. `upgradedVehicle`
+  returns `partitionDr` and `snowTires` into `system`.
+- **Snow.** `vehicleHazardsAt` returns `snow` (`inSnow`), and `vehicleHazards` reads the off-road column for a
+  snow-tired vehicle in it; the sheet's `[data-tires]` span says so.
+- **Firing ports.** The vehicle actor stores `firingPorts`. The `portGunner` attack step (order 61, `firesThroughPort`)
+  adds the status, which `aboardCoverOf` reads into `aboardCoverStep`'s `port` and `expireSmashDefense` ends.
+- **Unlit fuel.** The attack's weapon context gains `trained` (a `WEAPON_CONDITION_KEYS` entry), so the asked
+  `unlitSpray` + stress box is offered only with the proficiency. `damageFor` gives the part `unlit` and
+  `fireFormula`; Douse the square (`area.js`) places a Region flagged `doused`, and Ignite the fuel calls `startFire`
+  and deletes it. `onRegionQuery` removes a doused Region for a player.
+- **Casings.** `attackArea` reads `hotCasing`; `placeArea` posts a note flagged `casing` {weapon, dice, rounds,
+  combat, round, time} for the cloud or blast, whose button refuses once `casingHot` fails.
+- **Cruise missiles and painting.** `delayAttack` (`hang-time.js`) takes `cruise` and stores `missile` on the note.
+  Shoot it down runs `rollAttack` with `preset: {missile}` (no map target, Defense 20, no hang time); the damage card's
+  Damage the missile calls `damageCarriedItem(null, …)` and a failure sets `shotDown` and drops the AMMO flag. A
+  laser-guided note stores `guided.laser` and `guided.painter`; Aim or paint checks `paintRefusal` and `nextAim`, and
+  the query `${SYSTEM_ID}.hangTime` writes notes the user doesn't own.
+- **Boomerangs.** The `boomerang` attack step (order 51) stores `attack.returns` {token, x, y, combat, round};
+  `afterBoomerang` drops it; `catchBoomerang` is a card control gated by `boomerangBack` and the square.
+
+**Readings of the book to know about:**
+- A cartridge Table 4.81 doesn't list can't be hot-loaded (p318 *), so it gets no +1 error either.
+- A cruise missile prints no Size, so one failed Damage save breaks it, and a broken item can't be used (p226).
+- "Paved road" is terrain with no Maneuver penalty, as race tires' traction damage already reads it.
+- An IFV's "near-total cover" is ¾ (Q20); race tires' unnumbered decrease is −1 (Q19); a shield bash is Blunt (Q18).
 
 ## Complex Tasks (M12)
 

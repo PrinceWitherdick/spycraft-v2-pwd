@@ -47,11 +47,13 @@
 			},
 			{
 				"id": "fitted",
-				"kind": "note",
+				"kind": "effect",
+				"key": "fittedWearer",
+				"value": true,
 				"text": "Fitted to 1 wearer (4d6 weeks to make); nobody more than 10% off that wearer's height or weight can wear it."
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "8eef15e3be2ab612",

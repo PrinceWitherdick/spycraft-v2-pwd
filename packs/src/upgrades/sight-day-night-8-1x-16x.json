@@ -55,14 +55,27 @@
 		"installedIn": "",
 		"rules": [
 			{
+				"id": "eyepiece",
+				"kind": "effect",
+				"key": "operationSwitch",
+				"value": {
+					"to": "night",
+					"halves": 2
+				}
+			},
+			{
 				"id": "sights",
 				"kind": "effect",
 				"key": "sights",
 				"value": [
 					"nightVision"
-				]
+				],
+				"when": {
+					"switched": true
+				}
 			},
 			{
+				"id": "day",
 				"kind": "effect",
 				"key": "ignoredIncrements",
 				"value": [
@@ -72,24 +85,38 @@
 				],
 				"when": {
 					"item": true,
-					"aimed": true
+					"aimed": true,
+					"switched": false
 				}
 			},
 			{
-				"kind": "note",
-				"scope": "attack",
+				"id": "night",
+				"kind": "effect",
+				"key": "ignoredIncrements",
+				"value": [
+					3,
+					5,
+					7
+				],
 				"when": {
-					"item": true
+					"item": true,
+					"aimed": true,
+					"switched": true,
+					"light": [
+						"none",
+						"faint"
+					]
 				},
-				"text": "Night vision sight: no low-light vision penalties while there's at least dim light; useless in twilight or brighter."
+				"text": "Night eyepiece working: faint light or darker"
 			},
 			{
 				"kind": "note",
 				"scope": "attack",
 				"when": {
-					"item": true
+					"item": true,
+					"switched": true
 				},
-				"text": "Day/night sight: swapping between day and night eyepieces takes 2 half actions."
+				"text": "Night vision sight: no low-light vision penalties while there's at least dim light; useless in twilight or brighter."
 			}
 		],
 		"rulesVersion": 2

@@ -67,8 +67,9 @@
 			},
 			{
 				"id": "shield",
-				"kind": "note",
-				"text": "A clear shield between the front and rear seats gives DR 9/— against attacks through it."
+				"kind": "effect",
+				"key": "partitionDr",
+				"value": 9
 			}
 		],
 		"rulesVersion": 1

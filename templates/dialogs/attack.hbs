@@ -4,6 +4,7 @@
 		{{#if untrained}} · <strong>{{localize "spycraft.check.untrained"}}</strong>{{/if}}
 		{{#if ammoLine}} · {{ammoLine}}{{/if}}
 		{{#if ammoName}} · {{ammoName}}{{/if}}
+		{{#if ammoError}} · {{ammoError}}{{/if}}
 	</p>
 	{{#if drawFirst}}<p class="hint"><i class="fa-solid fa-hand" inert></i> {{localize "spycraft.readiness.drawFirst"}}</p>{{/if}}
 	{{#if charge.noKit}}<p class="hint"><i class="fa-solid fa-toolbox" inert></i> {{localize "spycraft.explosives.noKitHint"}}</p>{{/if}}
@@ -36,6 +37,16 @@
 			<select id="spycraft-attack-aim-item" name="aimItem"><option value="">{{localize "spycraft.itemDefense.aimHolder"}}</option>{{selectOptions aimItems valueAttr="value" labelAttr="label"}}</select>
 		</div>
 		<p class="hint">{{localize "spycraft.itemDefense.aimHint"}}</p>
+	</div>
+	{{/if}}
+
+	{{#if cruise}}
+	<div class="form-group">
+		<label for="spycraft-attack-cruise">{{localize "spycraft.attack.cruiseRounds"}}</label>
+		<div class="form-fields">
+			<input id="spycraft-attack-cruise" type="number" name="cruiseRounds" value="{{cruiseRounds}}" min="0" step="1">
+		</div>
+		<p class="hint">{{localize "spycraft.attack.cruiseHint"}}</p>
 	</div>
 	{{/if}}
 

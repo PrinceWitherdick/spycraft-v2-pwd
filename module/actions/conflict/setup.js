@@ -33,6 +33,7 @@ import { organizationOf } from "../membership.js";
 import { ruleEffects } from "../../rules/feat-rules.js";
 import { actorRules, targetContext } from "../feat-rules.js";
 import { documentOf as actorOf, sideDriving } from "../vehicle-feats.js";
+import { turningOf } from "../vehicle-qualities.js";
 import { SETUP } from "./constants.js";
 import { conflictRoundLength, heldIceMan, knowersOf, levelsOf } from "./reading.js";
 import { coverItemsOf, hackParties } from "./changes.js";
@@ -70,7 +71,8 @@ function buildSide(type, { actors = [], roller = "", label = "", bonus = 0 }) {
 		const system = vehicle.system;
 		Object.assign(stats, {
 			acceleration: system.acceleration ?? null,
-			turning: system.turning ?? null,
+			// Race tires change it by the ground the vehicle stands on as the chase begins (p298; M146).
+			turning: turningOf(vehicle),
 			top: system.top ?? null,
 			chaseClass: CHASE_CLASS_BY_VEHICLE[system.vehicleType] ?? "standardGround",
 			// Crewed and capital scale vehicles maneuver with Tactics (p294).

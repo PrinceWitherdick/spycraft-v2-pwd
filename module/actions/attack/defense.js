@@ -7,7 +7,7 @@ import { effectsToward, statusFocus } from "../conditions.js";
 import { anticipatedBy } from "../combat-actions.js";
 import { roundDefenses } from "../stance-moves.js";
 import { baitedBy, rollRules, rollerContext } from "../feat-rules.js";
-import { driverOf } from "../vehicle-qualities.js";
+import { driverOf, turningOf } from "../vehicle-qualities.js";
 import { movementOf } from "../../rules/vehicles.js";
 import { chaseRange } from "../conflict.js";
 import { actorToken } from "../scene.js";
@@ -117,7 +117,8 @@ export function defenseAgainst(target, {
 			base: system.defense ?? 10,
 			moving: system.moving,
 			driverDex: driver?.system.attributes?.dex?.mod ?? 0,
-			vehicle: { acceleration: system.acceleration, turning: system.turning },
+			// Race tires change its Turning Rating by the ground it's on (p298; M146).
+			vehicle: { acceleration: system.acceleration, turning: turningOf(target) },
 			// An attacker on foot rates their Str and Dex modifiers (p366), unless their effects set both (Flight, p281).
 			attacker: footRatings(attributes.str?.mod ?? 0, attributes.dex?.mod ?? 0, { rating: attacker.system.conditionEffects?.footRatings }),
 			antiAircraft: antiAircraft && movementOf(system.vehicleType) === "air"

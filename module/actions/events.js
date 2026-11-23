@@ -63,6 +63,9 @@ import { collisionDamage } from "../rules/collisions.js";
 import { SIZE_ORDER } from "../rules/gear-codes.js";
 import { accomplishmentDc, accomplishmentOf, accomplishmentWhen, pushLimit, standingKey, standingValue } from "../rules/mission.js";
 import { MISSION_SOURCES } from "../rules/gear.js";
+import { upgradeEffects } from "../rules/gear-rules.js";
+import { wantedWeaponChange } from "../rules/resource-picks.js";
+import { UNMARKED_FLAG } from "./resource-picks.js";
 import { gradeBonus } from "../rules/npc-tables.js";
 import { caliberNumeral } from "../rules/wealth.js";
 import { SETTINGS, getSetting, setSetting } from "../settings.js";
@@ -334,6 +337,8 @@ export async function promptEvent(preset, { target = null, prompted = false, bud
 		agentOptions: agents.map((actor) => ({ value: actor.id, label: actor.name })),
 		agent: selected?.id ?? "",
 		itemGroups: items,
+		// The team's weapons that change a Wanted event's cost: unmarked ones, and those converted to full auto (p285, p319; M146).
+		wantedWeapons: event === "wanted" ? wantedWeaponGroups(agents) : [],
 		hazardOptions: HAZARD_KINDS.map((key) => ({ value: key, label: t(`spycraft.events.hazards.${key}`) })),
 		// A runaway vehicle's Size, for its collision damage (Table 5.6, p337; M144).
 		vehicleSizeOptions: SIZE_ORDER.filter((size) => !["N", "F", "D"].includes(size)).map((size) => ({ value: size, label: t(`spycraft.sizes.${size}`) })),
@@ -348,6 +353,45 @@ export async function promptEvent(preset, { target = null, prompted = false, bud
 	if (!form) return null;
 	// Dice set aside for the event pay for it, not the GC's pool.
 	return bringEvent(event, budget == null ? form : { ...form, prompted: true }, { budget });
+}
+
+/**
+ * What a weapon makes a Wanted event cost (p285, p319; M146): unmarked by an Unmarked Weapon pick, or with upgrades whose
+ * `wantedDiscount` takes dice off (a full auto adjustment).
+ * @param {Item} weapon
+ * @returns {{unmarked: boolean, discount: number, change: number}}
+ */
+function wantedWeaponOf(weapon) {
+	const unmarked = Boolean(weapon.getFlag(SYSTEM_ID, UNMARKED_FLAG));
+	const discount = Math.max(0, Number(upgradeEffects(weapon.system.installedUpgrades ?? [], { caliber: weapon.system.caliber }).wantedDiscount) || 0);
+	return { unmarked, discount, change: wantedWeaponChange({ unmarked, discount }) };
+}
+
+/**
+ * The team's weapons that change a Wanted event's cost, by agent, for the event's form (p285, p319; M146).
+ * @param {Actor[]} agents
+ * @returns {{label: string, options: {value: string, label: string}[]}[]}
+ */
+function wantedWeaponGroups(agents) {
+	return agents.map((actor) => ({
+		label: actor.name,
+		options: actor.items.filter((item) => item.type === "weapon").map((weapon) => ({ weapon, ...wantedWeaponOf(weapon) }))
+			.filter((entry) => entry.change).map((entry) => ({
+				value: `${actor.id}.${entry.weapon.id}`,
+				label: t(entry.change < 0 ? "spycraft.events.fields.wantedCheaper" : "spycraft.events.fields.wantedDearer", { weapon: entry.weapon.name, dice: Math.abs(entry.change) })
+			}))
+	})).filter((group) => group.options.length);
+}
+
+/**
+ * The weapon a Wanted event's form names, as "actorId.itemId", with what it does to the cost.
+ * @param {string} [value]
+ * @returns {{weapon: Item, change: number}|null}
+ */
+function wantedWeaponNamed(value) {
+	const [actorId, itemId] = String(value ?? "").split(".");
+	const weapon = itemId ? game.actors.get(actorId)?.items.get(itemId) : null;
+	return weapon?.type === "weapon" ? { weapon, change: wantedWeaponOf(weapon).change } : null;
 }
 
 /**
@@ -390,10 +434,18 @@ export async function bringEvent(event, form, { budget = null } = {}) {
 	if (dice < 1) return warn("spycraft.events.tooFewDice", { min: 1 });
 	const target = game.actors.get(form.agent) ?? null;
 	if (event === "underReview" && currentReview().dice) return warn("spycraft.events.alreadyReviewed", { dice: currentReview().dice });
-	const cost = eventCost(dice, { triggered: Boolean(form.triggered), prompted: Boolean(form.prompted) });
+	// A weapon the GC names for a Wanted event: unmarked, 1 die more; converted to full auto and known to the police, 1 less
+	// (p285, p319; M146).
+	const named = event === "wanted" ? wantedWeaponNamed(form.weapon) : null;
+	const cost = eventCost(dice, { triggered: Boolean(form.triggered), prompted: Boolean(form.prompted), adjust: named?.change ?? 0 });
 	if (cost && !(await spendGcDice(cost))) return null;
 	const state = { event, dice, cost, target: target?.uuid ?? null, lines: [], controls: [], rolls: [] };
 	await EFFECTS[event](state, form, target);
+	if (named?.change && !form.prompted) {
+		state.lines.push(toneLine(t(named.change < 0 ? "spycraft.events.lines.wantedCheaper" : "spycraft.events.lines.wantedDearer", {
+			weapon: named.weapon.name, dice: Math.abs(named.change)
+		})));
+	}
 	// The NPCs the event brings, for the GC's Bring them in (p401–406; M125).
 	state.castInput = castInput(event, form, state);
 	state.cast = eventCast(event, state.castInput);

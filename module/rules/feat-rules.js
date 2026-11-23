@@ -195,6 +195,8 @@ export const EFFECTS = Object.freeze({
 	// p190), and a multiplier on the damage (Turning Punch's triple, p187); one below 1 scales the whole damage, rounded up.
 	unarmedDamage: { scope: "attack", merge: "last" },
 	damageTypes: { scope: "attack", merge: "set" },
+	// A flamethrower's fuel sprayed unlit, which douses the square for lighting later (p315; M146; module/actions/area.js).
+	unlitSpray: { scope: "attack", merge: "any" },
 	// Two multipliers above 1 add, less 1 (p331): Trick Shot's ×2 with a double-barrel's ×2 is ×3.
 	damageScale: { scope: "attack", merge: "multiplier" },
 	// Initiative (module/actions/initiative.js): roll twice and keep the better.
@@ -303,6 +305,12 @@ export const EFFECTS = Object.freeze({
 	// its own way (thermite and white phosphorus, p307, p315).
 	springWind: { scope: "item", merge: "any" },
 	operationSwitch: { scope: "item", merge: "last" },
+	// M146: two magazines that may hold different rounds, switched between (the Truvelo Neostead, p312); a cylinder
+	// loaded with rounds of several kinds in a set order (the revolving grenade launchers, p316); and a thrown weapon that
+	// comes back on a miss that isn't an error (a boomerang, p307).
+	twinMagazines: { scope: "item", merge: "any" },
+	cylinder: { scope: "item", merge: "any" },
+	returns: { scope: "item", merge: "any" },
 	// A weapon attacked with by another proficiency, key attribute and untrained penalty than its category's, and for a
 	// `ranged` one at its range increment, `maxIncrements` at most (pepper spray, the ranged stun gun, p252; M137).
 	attackAs: { scope: "item", merge: "last" },
@@ -311,6 +319,9 @@ export const EFFECTS = Object.freeze({
 	slowSingleShot: { scope: "item", merge: "any" },
 	subsonicSuppressor: { scope: "item", merge: "any" },
 	lastingFire: { scope: "item", merge: "last" },
+	// A grenade whose casing burns whatever touches it for a while after it goes off, {dice, rounds} (smoke and white
+	// phosphorus, p306–307; M146; module/rules/areas.js casingHot).
+	hotCasing: { scope: "item", merge: "last" },
 	// M119: an error the 1d6 may keep from becoming a critical failure (Clockwork Action, p318); the rounds a duckbill takes
 	// (p318); how much an integral suppressor muffles, {normal, subsonic} (the SR25's −3 and −5, p311); a flamethrower's
 	// field fuel, its error range and range increment (p315; the Hydroar has no error, p316); a step in Size (a retractable
@@ -426,6 +437,12 @@ export const EFFECTS = Object.freeze({
 	// An item's weight as an upgrade leaves it: a multiple, rounded down to the pound unless it says up (p287, p318–321).
 	weightScale: { scope: "item", merge: "product" },
 	weightRoundUp: { scope: "item", merge: "any" },
+	// M146: armor made for one wearer, whom `fittedTo` names: nobody else can wear a hobbyist's plate harness (p286), and
+	// personal tailoring's columns are for its wearer alone (p287; module/rules/gear.js deriveLoadout). And a weapon whose
+	// conversion, once the police hear of it, makes the GC's Wanted event cost this many dice less (full auto adjustment,
+	// p319; module/actions/events.js).
+	fittedWearer: { scope: "item", merge: "any" },
+	wantedDiscount: { scope: "item", merge: "sum" },
 	// What a vehicle upgrade does to its vehicle (module/rules/vehicle-upgrades.js upgradedVehicle, p298–299): the
 	// Acceleration and Turning Ratings (a ground vehicle's only, for groundTurning), top MPH by a percentage, fuel range in hours, the Damage save bonus by points
 	// or a percentage, firmpoints added, a hidden turret's hardpoints (p283), the Turning a punctured tire costs
@@ -443,6 +460,10 @@ export const EFFECTS = Object.freeze({
 	hiddenHardpoints: { scope: "item", merge: "sum" },
 	tireTurning: { scope: "item", merge: "min" },
 	raceTires: { scope: "item", merge: "any" },
+	// M146: snow tires count as off-road in snow (p299), and a police package's seat shield gives DR/— between the
+	// front and rear seats (p298).
+	snowTires: { scope: "item", merge: "any" },
+	partitionDr: { scope: "item", merge: "max" },
 	accelerationBoost: { scope: "item", merge: "any" },
 	// The action dice it costs to activate an error on the check, beyond the usual 1 (a dependable, unreliable or
 	// forgiving vehicle's Maneuver checks, p294–297).

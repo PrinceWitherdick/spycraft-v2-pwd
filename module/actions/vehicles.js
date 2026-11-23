@@ -1,11 +1,12 @@
 import { appendControls, flagState, postCard, postNote, renderCard } from "../chat/cards.js";
 import { cardState, linkedCheckCards } from "../chat/check-card.js";
-import { postDamageCard } from "../chat/damage-card.js";
+import { applyThroughBarrier, postDamageCard, registerDamageControls } from "../chat/damage-card.js";
 import { money, t, warn } from "../i18n.js";
 import { cardOutcome } from "../rules/check-card.js";
 import { MANEUVER_CHECKS } from "../rules/athletics.js";
 import { hasQuality, qualityValue } from "../rules/gear-codes.js";
-import { FIRE_SUPPRESSION, OPEN_CRASH_DAMAGE, crashDcFor, openCover } from "../rules/vehicle-qualities.js";
+import { FIRE_SUPPRESSION, OPEN_CRASH_DAMAGE, crashDcFor, ejectionDamage, openCover } from "../rules/vehicle-qualities.js";
+import { boxRef } from "../rules/feat-rules.js";
 import { harmOf } from "../rules/vehicle-damage.js";
 import {
 	BAIL_OUT_DC,
@@ -34,7 +35,7 @@ import { SYSTEM_ID } from "../system-id.js";
 import { PILOT_MULTITASK_FLAG } from "../rules/weapon-handling.js";
 import { askNumber, chooseOption, confirm, registerCheckSituation, rollSkillCheck } from "./check.js";
 import { cashOf, recordCash } from "./cash.js";
-import { fuelLoadsIn, refuelCost } from "../rules/vehicle-upgrades.js";
+import { fuelLoadsIn, partitionDrBetween, refuelCost } from "../rules/vehicle-upgrades.js";
 import { registerAttackStep } from "./attack-steps.js";
 import { actionUpdate } from "./combat-actions.js";
 import { addStatuses } from "./conditions.js";
@@ -44,7 +45,7 @@ import { registerDroneLinks } from "./drone-links.js";
 import { combatantOf, onRoundStart } from "./initiative.js";
 import { rollSave } from "./save.js";
 import { actorsInPlay } from "./scene.js";
-import { driverOf, hazardsOf, speedsOf, vehicleAboard } from "./vehicle-qualities.js";
+import { aboardVehicleRules, driverOf, hazardsOf, speedsOf, vehicleAboard } from "./vehicle-qualities.js";
 import { vehicleCritical } from "./vehicle-damage.js";
 import { registerVehicleSensors } from "./vehicle-sensors.js";
 import { registerVehicleTravel } from "./vehicle-travel.js";
@@ -641,6 +642,8 @@ async function postAboardSaves(vehicle, { kind, reason = "", mph, damage, formul
 		// Uncomfortable makes the save harder unless it's open; a passenger trap adds 1 a die (p296).
 		ap, dc: crashDcFor(crashSaveDc(damage), qualities), protection: qualityValue(qualities, "APP") ?? 0,
 		trap: hasQuality(qualities, "PTP"),
+		// Ejection seats help escape a crashing vehicle, and hurt whoever uses one (p294; M146).
+		eject: kind === "crash" && hasQuality(qualities, "EJS"),
 		occupants: ridersOf(vehicle).map((actor) => ({ uuid: actor.uuid, name: actor.name }))
 	};
 	const message = await postCard(vehicle, await renderCrashCard(state), { rolls, flags: { [CRASH_FLAG]: state } });
@@ -669,7 +672,8 @@ function renderCrashCard(state) {
 				: t("spycraft.crash.noDamage", { name: state.name, mph: state.mph }),
 		...(state.damage > 0 && state.occupants.length ? [t("spycraft.crash.save", { dc: state.dc, half: Math.floor(state.damage / 2) })] : []),
 		...(state.damage > 0 && state.protection ? [t("spycraft.crash.protection", { dr: state.protection })] : []),
-		...(state.damage > 0 && state.trap ? [t("spycraft.vehicleUpgrades.passengerTrap", { dice: state.dice })] : [])
+		...(state.damage > 0 && state.trap ? [t("spycraft.vehicleUpgrades.passengerTrap", { dice: state.dice })] : []),
+		...(state.damage > 0 && state.eject && state.occupants.length ? [t("spycraft.crash.ejectLine", { formula: ejectionDamage(state.mph).formula, type: t(`spycraft.damageTypes.${ejectionDamage(state.mph).type}`) })] : [])
 	];
 	return renderCard("round-summary", { title: crashTitle(state), lines });
 }
@@ -687,12 +691,18 @@ function activateCrashCard(message, html) {
 	const controls = state.occupants.flatMap((entry) => {
 		const actor = fromUuidSync(entry.uuid);
 		if (!actor?.isOwner || rolled(entry.uuid)) return [];
-		return [{ action: "save", icon: "fa-solid fa-person-falling-burst", label: t("spycraft.crash.roll", { name: entry.name, dc: state.dc }), data: { uuid: entry.uuid } }];
+		return [
+			{ action: "save", icon: "fa-solid fa-person-falling-burst", label: t("spycraft.crash.roll", { name: entry.name, dc: state.dc }), data: { uuid: entry.uuid } },
+			// An ejection seat's +6 is ticked for this save, and its damage follows (p294; M146).
+			...(state.eject ? [{ action: "eject", icon: "fa-solid fa-parachute-box", label: t("spycraft.crash.eject", { name: entry.name, dc: state.dc }), data: { uuid: entry.uuid } }] : [])
+		];
 	});
 	if (!controls.length) return;
 	appendControls(html, controls, "crashAction", async (button) => {
 		const actor = fromUuidSync(button.dataset.uuid);
 		if (!actor) return;
+		const ejecting = button.dataset.crashAction === "eject";
+		const seat = ejecting ? aboardVehicleRules(actor).find((rule) => rule.ref?.endsWith("/vehicle-EJS")) : null;
 		await rollSave(actor, "reflex", {
 			dc: state.dc,
 			reason: crashTitle(state),
@@ -700,9 +710,27 @@ function activateCrashCard(message, html) {
 				type: "crash", kind: state.kind ?? "crash", damage: state.damage, dice: state.dice, ap: state.ap, protection: state.protection, trap: Boolean(state.trap),
 				name: state.name
 			},
+			ticked: new Set(seat ? [boxRef(seat)] : []),
 			cardExtra: { [CRASH_FLAG]: { message: message.id } }
 		});
+		if (ejecting) await postEjection(actor, state);
 	});
+}
+
+/**
+ * Riding an ejection seat out (p294; M146): a damage card for the GC or the character's owner to apply, 2d6 subdual,
+ * or 3d6 lethal from a vehicle travelling faster than 750 MPH.
+ * @param {Actor} actor
+ * @param {{name: string, mph: number}} state The crash card's.
+ * @returns {Promise<ChatMessage>}
+ */
+export async function postEjection(actor, state) {
+	const { formula, type } = ejectionDamage(state.mph);
+	const roll = await new Roll(formula).evaluate();
+	return postDamageCard(null, {
+		target: actor.uuid, targetName: actor.name, weapon: t("spycraft.crash.ejected", { name: state.name }),
+		formula, hits: [{ total: roll.total, boosted: true }], types: [type]
+	}, [roll]);
 }
 
 /**
@@ -816,7 +844,7 @@ export async function expireSmashDefense(actor, round) {
 	const aboard = vehicleAboard(actor);
 	const stale = (holder, status) => holder.effects.filter((effect) => effect.statuses.has(status) && (effect.getFlag(SYSTEM_ID, "round") ?? 0) < round);
 	for (const holder of [actor, aboard?.driver ? aboard.vehicle : null].filter(Boolean)) {
-		const ended = [...stale(holder, "smashDefense"), ...(holder === actor ? stale(holder, "firmpointGunner") : [])];
+		const ended = [...stale(holder, "smashDefense"), ...(holder === actor ? [...stale(holder, "firmpointGunner"), ...stale(holder, "portGunner")] : [])];
 		if (ended.length && holder.isOwner) await holder.deleteEmbeddedDocuments("ActiveEffect", ended.map((effect) => effect.id));
 	}
 }
@@ -846,9 +874,80 @@ export async function markFirmpointGunner(actor, weapon) {
 	if (!actor?.isOwner || !onFirmpoint(actor, weapon)) return;
 	const combat = combatantOf(actor)?.combat;
 	if (!combat?.started) return;
-	const held = actor.effects.find((effect) => effect.statuses.has("firmpointGunner"));
-	if (held) await held.setFlag(SYSTEM_ID, "round", combat.round);
-	else await addStatuses(actor, ["firmpointGunner"], { flags: { round: combat.round } });
+	await markExposure(actor, "firmpointGunner", combat.round);
+}
+
+/**
+ * Hold a gunner's exposure status for the round, or mark it with the round again.
+ * @param {Actor} actor
+ * @param {"firmpointGunner"|"portGunner"} status
+ * @param {number} round
+ */
+async function markExposure(actor, status, round) {
+	const held = actor.effects.find((effect) => effect.statuses.has(status));
+	if (held) await held.setFlag(SYSTEM_ID, "round", round);
+	else await addStatuses(actor, [status], { flags: { round } });
+}
+
+/**
+ * Whether an attack is a passenger's shot out through their vehicle's firing ports (p297; M146): someone aboard but not
+ * driving a vehicle that has them, with a weapon of their own, not one installed in a vehicle.
+ * @param {Actor} actor
+ * @param {Item|null} weapon
+ * @returns {boolean}
+ */
+export function firesThroughPort(actor, weapon) {
+	if (weapon?.type !== "weapon" || weapon.system.installedIn) return false;
+	const aboard = vehicleAboard(actor);
+	return Boolean(aboard && !aboard.driver && aboard.vehicle.system.firingPorts);
+}
+
+/**
+ * A passenger shooting out through firing ports keeps near-total cover, ¾ (p297; M146, Q20), until their next Initiative
+ * Count starts (expireSmashDefense): the portGunner status, in a started combat, marked with the round.
+ * @param {Actor} actor
+ * @param {Item|null} weapon
+ */
+export async function markPortGunner(actor, weapon) {
+	if (!actor?.isOwner || !firesThroughPort(actor, weapon)) return;
+	const combat = combatantOf(actor)?.combat;
+	if (!combat?.started) return;
+	await markExposure(actor, "portGunner", combat.round);
+}
+
+// ---------- A seat shield (p298; M146) ----------
+
+/**
+ * The DR a seat shield puts between a damage card's attacker and target, both aboard the same vehicle (p298; M146).
+ * @param {object} state The damage card's.
+ * @returns {{dr: number, vehicle: Actor}|null}
+ */
+export function partitionFor(state) {
+	const attacker = state?.attacker ? fromUuidSync(state.attacker) : null;
+	const target = state?.target ? fromUuidSync(state.target) : null;
+	const theirs = target ? vehicleAboard(target)?.vehicle : null;
+	const mine = attacker ? vehicleAboard(attacker)?.vehicle : null;
+	const dr = partitionDrBetween({ attacker: mine?.uuid, target: theirs?.uuid, dr: theirs?.system.partitionDr ?? 0 });
+	return dr > 0 ? { dr, vehicle: theirs } : null;
+}
+
+/**
+ * The damage card's "Through the partition" button, for the GC (p298; M146): a hit between two characters aboard a
+ * vehicle with a seat shield may have come through it, whose DR/— then adds to the target's. Which seats they're in
+ * isn't on record, so the GC presses it or applies the hit as usual.
+ * @param {object} state
+ * @param {ChatMessage} message
+ * @returns {object[]}
+ */
+function partitionControls(state, message) {
+	if (!game.user.isGM || state.aimItem || state.cover || state.area || state.applied?.some((entry) => entry.uuid === state.target)) return [];
+	const partition = partitionFor(state);
+	if (!partition) return [];
+	return [{
+		action: "partition", icon: "fa-solid fa-car-side",
+		label: t("spycraft.damage.throughPartition", { name: state.targetName || "", dr: partition.dr }),
+		run: () => applyThroughBarrier(message, partition.dr)
+	}];
 }
 
 // ---------- Watching for trouble ----------
@@ -929,6 +1028,8 @@ export function registerVehicles() {
 	Hooks.on("renderChatMessageHTML", activateControlCard);
 	Hooks.on("renderChatMessageHTML", activateCrashCard);
 	registerSaveConsequence("crash", resolveCrash);
+	// A police package's seat shield between those aboard (p298; M146).
+	registerDamageControls(partitionControls);
 	registerSaveConsequence("bailOut", resolveBailOut);
 	// Fuel burned as the clock moves, and journeys (p227); drones' control links (p294, p297).
 	registerVehicleTravel();
@@ -941,6 +1042,13 @@ export function registerVehicles() {
 		order: 60,
 		after: async ({ actor, weapon, purpose }) => {
 			if (purpose === "attack") await markFirmpointGunner(actor, weapon);
+		}
+	});
+	// A passenger's shot out through firing ports keeps them at ¾ cover until their next count (p297; M146).
+	registerAttackStep("portGunner", {
+		order: 61,
+		after: async ({ actor, weapon, purpose }) => {
+			if (purpose === "attack") await markPortGunner(actor, weapon);
 		}
 	});
 }

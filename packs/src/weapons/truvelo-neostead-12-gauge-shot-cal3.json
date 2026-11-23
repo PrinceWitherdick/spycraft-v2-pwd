@@ -50,13 +50,10 @@
 				"text": "First Intimidate check this combat, pump-action shotgun in hand"
 			},
 			{
-				"kind": "note",
-				"scope": "attack",
-				"when": {
-					"item": true
-				},
-				"text": "Switching between its 2 magazines is a free action with the weapon's proficiency, or a half action without.",
-				"id": "magazines"
+				"id": "magazines",
+				"kind": "effect",
+				"key": "twinMagazines",
+				"value": true
 			}
 		],
 		"rulesVersion": 1

@@ -1,5 +1,5 @@
 import { ARMOR_SLOTS, ATTRIBUTES, CATEGORY_LETTERS, PROFICIENCIES, UPGRADE_TARGETS, VEHICLE_TYPES } from "../config.js";
-import { AMMO_KINDS, AMMO_LOADS, ammoKind, ammoState, chosenAmmo, npcStockpiles } from "../rules/ammo.js";
+import { AMMO_KINDS, AMMO_LOADS, ammoKind, ammoState, ammoTubes, chosenAmmo, cylinderRounds, npcStockpiles } from "../rules/ammo.js";
 import { AMMO_PAYMENTS, ARMOR_TYPES, PICK_MODES, PICK_SOURCES, defaultPickCategory } from "../rules/gear.js";
 import {
 	parseAmmo,
@@ -99,7 +99,11 @@ function deriveArmorColumns(system) {
 	system.acp = parseNumber(system.armorCheckPenalty) ?? 0;
 	system.speedModifier = parseNumber(system.speed) ?? 0;
 	// DR that counts only against attacks at the eyes or head (tactical glasses, p235, p287; M137).
-	system.drOnly = upgradeEffects([], { own: system.rules ?? [] }).drOnly?.against === "calledShot" ? "calledShot" : "";
+	const own = upgradeEffects([], { own: system.rules ?? [] });
+	system.drOnly = own.drOnly?.against === "calledShot" ? "calledShot" : "";
+	// Made for one wearer: a hobbyist's plate harness, personal tailoring (p286–287; M146). Who it was made for is
+	// `fittedTo`, and the loadout reads it (module/rules/gear.js deriveLoadout).
+	system.fitsOne = Boolean(own.fittedWearer);
 }
 
 /**
@@ -678,6 +682,13 @@ export class WeaponModel extends GearItemModel {
 			// On an agent: a new id each time the weapon is reloaded or refilled, so an attack card
 			// deleted later gives its shots back only to the magazine they came from.
 			magazine: textField(),
+			// On an agent (M146): a twin-magazine weapon's other magazine, as the first three are kept (the Truvelo
+			// Neostead, p312), switched in by swapping them; and a revolving launcher's rounds in the order they were loaded,
+			// each by its stockpile ("" the one it came with), of which the last `shots` are still in it (p316).
+			secondShots: ammoLeftField(),
+			secondAmmo: textField(),
+			secondMagazine: textField(),
+			chambers: new fields.ArrayField(new fields.StringField({ required: true, blank: true, initial: "" })),
 			// On an agent: an owned ammunition item saying what the first stockpile is, when it isn't
 			// standard, e.g. a pistol's non-lethal rounds or a launcher's HE (p322).
 			stockpileAmmo: textField(),
@@ -813,6 +824,17 @@ export class WeaponModel extends GearItemModel {
 		this.handling = weaponHandling(effects);
 		// Its one-off rules: a spring to wind, a pump action, slow Single-Shot fire, a suppressor, a lasting fire (M81).
 		this.quirks = weaponQuirks(effects);
+		// Two magazines, each holding its share of the code's shots, switched between (p312; M146); a cylinder's rounds,
+		// the next first (p316; M146).
+		this.otherMagazine = null;
+		if (this.quirks.twin && this.ammoState?.tracked) {
+			const option = chosenAmmo(this.ammoOptions, this.ammoChoice);
+			const [first, second = first] = ammoTubes(option);
+			this.ammoState = ammoState({ ...option, shots: first }, { shots: this.shots, reloads: this.reloads, partials: this.partials, stockpiles });
+			const other = ammoState({ ...option, shots: second }, { shots: this.secondShots, reloads: this.reloads, partials: this.partials, stockpiles });
+			this.otherMagazine = { loaded: other.loaded, capacity: other.capacity, ammo: this.secondAmmo };
+		}
+		this.cylinder = this.quirks.cylinder && this.ammoState?.tracked ? cylinderRounds(this.chambers, this.ammoState.loaded, this.loadedAmmo) : null;
 		applyUpgradeWeight(this, effects);
 		// A launcher's missiles, rockets or grenades weigh apart from it, as its own rules say (its roundWeight effect): those
 		// loaded and in the stockpile it came with (p272–273; M119).
@@ -860,8 +882,29 @@ export class ArmorModel extends GearItemModel {
 			breach: countField(),
 			airUsed: new fields.NumberField({ required: true, nullable: false, min: 0, initial: 0 }),
 			// On an agent: unbuckled by an opponent's Manipulate Opponent's Gear, until a half action adjusts it (p359).
-			unbuckled: new fields.BooleanField({ required: true, initial: false })
+			unbuckled: new fields.BooleanField({ required: true, initial: false }),
+			// On an agent: the character armor made for one wearer was made for, which nobody else can wear (a hobbyist's
+			// plate harness, p286; M146). Blank fits anyone.
+			fittedTo: textField()
 		};
+	}
+
+	/** Made for one wearer, and that's not the character holding it (p286; M146). */
+	get foreign() {
+		const holder = this.parent?.parent;
+		return Boolean(this.fittedTo && holder && this.fittedTo !== holder.id);
+	}
+
+	/**
+	 * Armor made for one wearer is made for whoever first has it, unless it was made for someone already (p286; M146).
+	 * @override
+	 */
+	async _preCreate(data, options, user) {
+		if ((await super._preCreate(data, options, user)) === false) return false;
+		const holder = this.parent?.parent;
+		if (holder?.type === "agent" && !this._source.fittedTo && upgradeEffects([], { own: this._source.rules ?? [] }).fittedWearer) {
+			this.updateSource({ fittedTo: holder.id });
+		}
 	}
 
 	/** @override */
@@ -1095,7 +1138,9 @@ export function deriveVehicleStats(system, upgrades = [], columns = system) {
 		upgradedQualities: upgrades.length && upgraded.qualities !== qualitiesText(printed) ? upgraded.qualities : "",
 		// Weapon spots by Size, hardpoints (a hidden turret's apart), firmpoints (p283, p295–296, p299).
 		mounts: vehicleMounts({ size, qualities: upgraded.qualityList, hidden: upgraded.hidden }),
-		tireTurning: upgraded.tireTurning, raceTires: upgraded.raceTires, hasBoost: upgraded.accelerationBoost
+		tireTurning: upgraded.tireTurning, raceTires: upgraded.raceTires, hasBoost: upgraded.accelerationBoost,
+		// Snow tires and a police package's seat shield (p298–299; M146).
+		snowTires: upgraded.snowTires, partitionDr: upgraded.partitionDr
 	});
 }
 

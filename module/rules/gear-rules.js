@@ -164,7 +164,8 @@ function bindItem(rule, id) {
  * - ornamented adds to Impress checks while it can be seen;
  * - a collapsible stock may be extended for less Recoil;
  * - anti-aircraft takes an aircraft's Acceleration lead out of its Defense (the antiAircraft effect);
- * - composite, an integral suppressor and safe action are reminders.
+ * - an integral suppressor muffles the shot, and safe action is a reminder; composite is the metal detector's to
+ *   judge (module/actions/security.js).
  * @param {GearEntry} weapon
  * @param {object} [options]
  * @param {boolean} [options.trained=false] The holder has the weapon's proficiency.
@@ -199,7 +200,7 @@ export function qualityRules(weapon, { trained = false } = {}) {
 		});
 	}
 	if (has("AIR")) add("AIR", { kind: "effect", key: "antiAircraft", value: true, when: { item: weapon.id } });
-	if (has("CMP")) add("CMP", { kind: "note", text: "Composite: a metal detector must make a Notice check (bonus = its Power Rating × 2) against Sleight of Hand/Stash Item to spot it." });
+	// Composite is played where a metal detector senses its carrier (module/actions/security.js; p303, M146).
 	// An integral suppressor (p303; M119): Notice and Search checks to hear the shot fired this round take −10, −15 with
 	// subsonic rounds, or what the weapon's own rules say (the SR25's −3 and −5, p311).
 	if (has("INS")) {
@@ -236,6 +237,9 @@ export function heldGear(items, { proficiencies = [] } = {}) {
 		const own = (entry.rules ?? []).map((rule) => (weaponId ? bindItem(rule, weaponId) : rule))
 			// A rule marked `drawn` holds only while the item is in hand (a parabolic microphone in use, p279).
 			.filter((rule) => !rule.drawn || entry.ready === "drawn")
+			// One marked `holstered` holds only while the weapon it's installed in is put away in it, not drawn or dropped
+			// (a tactical holster's strap, p319; M146).
+			.filter((rule) => !rule.holstered || (host?.type === "weapon" && (host.ready ?? "stowed") === "stowed"))
 			// What an upgrade does to its weapon is the weapon's now (upgradedWeapon), not the character's.
 			.filter((rule) => rule.kind !== "effect" || !ITEM_EFFECTS.has(rule.key));
 		const qualities = entry.type === "weapon" ? qualityRules(entry, { trained: proficiencies.includes(entry.proficiency) }) : [];

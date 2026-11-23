@@ -48,6 +48,7 @@
 		<p class="spycraft-hint">{{localize "spycraft.vehicle.occupantsHint"}} {{entryHint}}</p>
 		<label data-tooltip="{{localize 'spycraft.vehicle.draftAnimalsHint'}}">{{localize "spycraft.vehicle.draftAnimals"}} <input type="number" name="system.draftAnimals" value="{{system.draftAnimals}}" min="0" step="1"></label>
 		<label><input type="checkbox" name="system.moving" {{checked system.moving}}> {{localize "spycraft.vehicle.moving"}}</label>
+		{{#if (or editMode system.firingPorts)}}<label data-tooltip="{{localize 'spycraft.vehicle.firingPortsHint'}}"><input type="checkbox" name="system.firingPorts" {{checked system.firingPorts}}> {{localize "spycraft.vehicle.firingPorts"}}</label>{{/if}}
 		<label data-tooltip="{{localize 'spycraft.vehicle.speedHint'}}">{{localize "spycraft.vehicle.speed"}} <input type="number" name="system.speed" value="{{system.speed}}" min="0" step="1"></label>
 		{{#if wind}}
 		<label data-tooltip="{{localize 'spycraft.vehicle.wind.speedHint'}}">{{localize "spycraft.vehicle.wind.speed"}} <input type="number" name="system.wind.speed" value="{{wind.speed}}" min="0" step="1"></label>

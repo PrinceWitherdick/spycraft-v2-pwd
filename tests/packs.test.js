@@ -840,8 +840,10 @@ describe("gear as data (module/rules/gear-rules.js)", () => {
 		const vehicleRule = (rule) => VEHICLE_UPGRADE_EFFECTS.includes(rule.key) || rule.key === "gainQualities";
 		// Armor upgrades may change their armor's weight (Weight reduction, p287).
 		const weightRule = (doc, rule) => doc.type === "upgrade" && doc.system.target === "armor" && ["weightScale", "weightRoundUp"].includes(rule.key);
-		// Worn gear may count its DR only against Called Shots (tactical glasses, p235; M137).
-		const armorRule = (doc, rule) => (doc.type === "armor" || (doc.type === "upgrade" && doc.system.target === "armor")) && rule.key === "drOnly";
+		// Worn gear may count its DR only against Called Shots (tactical glasses, p235; M137), or be made for one wearer (a
+		// plate harness, personal tailoring, p286–287; M146).
+		const armorRule = (doc, rule) => (doc.type === "armor" || (doc.type === "upgrade" && doc.system.target === "armor"))
+			&& ["drOnly", "fittedWearer"].includes(rule.key);
 		const misplaced = withRules.filter((doc) => !weaponish(doc))
 			.filter((doc) => doc.system.rules.some((rule) => rule.when?.item !== undefined
 				|| (itemScoped.has(rule.key) && !(vehicleish(doc) && vehicleRule(rule)) && !weightRule(doc, rule) && !armorRule(doc, rule))))

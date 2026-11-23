@@ -168,6 +168,7 @@ import { registerKeptResults } from "./module/actions/kept-results.js";
 import { registerSureSuccess } from "./module/actions/sure-success.js";
 import { registerGuarding } from "./module/actions/guarding.js";
 import { registerWeaponQuirks } from "./module/actions/weapon-quirks.js";
+import { registerShieldBash } from "./module/actions/shield-bash.js";
 import { registerSurveillance } from "./module/actions/surveillance.js";
 import { registerCloseCombat } from "./module/actions/close-combat.js";
 import { registerWorkshop } from "./module/actions/workshop.js";
@@ -361,6 +362,8 @@ Hooks.once("init", () => {
 	registerGuarding();
 	// One-off weapon rules: springs, pump action, slow fire, suppressors, thermite (M81).
 	registerWeaponQuirks();
+	// A shield striking as a melee weapon, and the DR it costs (p287; M146).
+	registerShieldBash();
 	registerSurveillance();
 	// Sneak attacks, stances and close-quarters reactions (M83).
 	registerCloseCombat();

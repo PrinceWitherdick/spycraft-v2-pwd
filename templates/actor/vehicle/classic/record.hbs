@@ -167,6 +167,7 @@
 		<div class="spycraft-vehicle-record__play">
 			<p class="spycraft-vehicle-record__ticks">
 				<label class="spycraft-tick-label"><input type="checkbox" name="system.moving" {{checked system.moving}}> <span>{{localize "spycraft.vehicle.moving"}}</span></label>
+				{{#if (or editMode system.firingPorts)}}<label class="spycraft-tick-label" data-tooltip="{{localize 'spycraft.vehicle.firingPortsHint'}}"><input type="checkbox" name="system.firingPorts" {{checked system.firingPorts}}> <span>{{localize "spycraft.vehicle.firingPorts"}}</span></label>{{/if}}
 			</p>
 			{{#if seatsLine}}<p class="spycraft-hint{{#if seatsOver}} spycraft-hint--bad{{/if}}" data-seats data-tooltip="{{localize 'spycraft.vehicle.seats.hint'}}">{{seatsLine}}</p>{{/if}}
 			{{#if wind}}<p class="spycraft-hint{{#if wind.bad}} spycraft-hint--bad{{/if}}" data-wind>{{wind.line}}{{#if wind.scene}} {{wind.scene}}{{/if}}</p>{{/if}}

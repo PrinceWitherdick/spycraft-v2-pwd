@@ -2,7 +2,7 @@ import { GEAR_TYPES, VEHICLE_TYPES } from "../config.js";
 import { t, warn } from "../i18n.js";
 import { hasQuality } from "../rules/gear-codes.js";
 import { fuelShown } from "../rules/vehicle-damage.js";
-import { driverOf, hazardsOf, launchCountermeasures, launchedThisRound, sceneWindOf, signatureOf, speedsOf } from "../actions/vehicle-qualities.js";
+import { driverOf, hazardsOf, launchCountermeasures, launchedThisRound, sceneWindOf, signatureOf, speedsOf, turningOf } from "../actions/vehicle-qualities.js";
 import { refillBoost, toggleJamming, triggerBoost, trimVtl } from "../actions/vehicle-upgrades.js";
 import { REMINDER_QUALITIES, glideMultiplier, jammingPower, vehicleSensors } from "../rules/vehicle-qualities.js";
 import { upgradeMisfits } from "../rules/vehicle-upgrades.js";
@@ -139,7 +139,9 @@ export class VehicleSheet extends EditModeMixin(HandlebarsApplicationMixin(Actor
 				error: hazards.error,
 				impassable: hazards.impassable,
 				damage: hazards.damage,
-				slow: hazards.slow
+				slow: hazards.slow,
+				// Race tires' Turning and snow tires' off-road column where it stands (p298–299; M146).
+				tires: this.#tiresHere(hazards)
 			},
 			...this.#upgradesContext(),
 			...this.#loadContext(),
@@ -259,6 +261,21 @@ export class VehicleSheet extends EditModeMixin(HandlebarsApplicationMixin(Actor
 				.map((code) => (code === "UNP" ? this.#glideReminder(qualities) : null)
 					?? t(`spycraft.vehicleUpgrades.reminders.${code}`, { param: qualities.find((quality) => quality.code === code).param ?? "" }))
 		};
+	}
+
+	/**
+	 * What its tires do where it stands (p298–299; M146): race tires' Turning Rating there, and snow tires reading the
+	 * off-road column in snow. "" for neither.
+	 * @param {import("../rules/vehicles.js").HazardReading} hazards
+	 * @returns {string}
+	 */
+	#tiresHere(hazards) {
+		const system = this.actor.system;
+		const ground = movementOf(system.vehicleType) === "ground";
+		return [
+			ground && system.raceTires && Number.isFinite(system.turning) ? t("spycraft.vehicleHazards.raceTires", { turning: turningOf(this.actor, hazards) }) : "",
+			ground && system.snowTires && hazards.snowTires ? t("spycraft.vehicleHazards.snowTires") : ""
+		].filter(Boolean).join(" ");
 	}
 
 	/**

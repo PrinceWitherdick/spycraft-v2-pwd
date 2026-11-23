@@ -49,6 +49,10 @@ const LAY_DOWN = Object.freeze(["coverFire", "suppressiveFire"]);
  * @property {string[]} ammoOnly The only ammunition kinds it may fire (a duckbill's, p318; M119); [] for any.
  * @property {{normal: number, subsonic: number}|null} reportMuffle What its integral suppressor takes off checks to hear it,
  *   in place of the standard −10/−15 (the SR25, p311; M119).
+ * @property {boolean} twin      Two magazines that may hold different rounds (the Truvelo Neostead, p312; M146).
+ * @property {boolean} cylinder  A cylinder whose rounds may be mixed in a set order (the Hawk MM-1, Milkor MGL, p316; M146).
+ * @property {boolean} returns   Thrown, it comes back on a miss that isn't an error (a boomerang, p307; M146).
+ * @property {number} switchHalves The half actions its switch takes: 1, or a day/night sight's 2 (p318; M146).
  */
 
 /**
@@ -69,6 +73,11 @@ export function weaponQuirks(effects = {}) {
 		errorGuard: Boolean(effects.errorGuard),
 		suppressed: Boolean(effects.suppressed),
 		ammoOnly: [...(effects.ammoOnly ?? [])].map(String),
+		// M146 (p307, p312, p316).
+		twin: Boolean(effects.twinMagazines),
+		cylinder: Boolean(effects.cylinder),
+		returns: Boolean(effects.returns),
+		switchHalves: Math.max(1, Math.trunc(Number(effects.operationSwitch?.halves) || 1)),
 		reportMuffle: muffle && Number.isFinite(Number(muffle.normal)) ? { normal: Number(muffle.normal), subsonic: Number(muffle.subsonic ?? muffle.normal) } : null
 	};
 }

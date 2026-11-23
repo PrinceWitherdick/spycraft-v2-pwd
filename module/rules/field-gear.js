@@ -21,11 +21,12 @@ import { TIME_UNITS } from "./time.js";
  *   looked through, not worn, so they don't change what the character sees;
  * - the medical gear that changes a character at once or for a time, and acid (p285);
  * - the grapple gun, its winch model, and the flare gun (p285);
- * - the flashlight, shone in someone's eyes (p214; M145).
+ * - the flashlight, shone in someone's eyes (p214; M145);
+ * - the laser designator, which paints a target for a laser-guided attack's Aims (p279, p302; M146).
  */
 export const FIELD_GEAR_KINDS = Object.freeze([
 	"goggles", "atropine", "antibiotic", "antivenin", "stimulant", "bloodExpander", "liquidSkin", "acid", "grappleGun", "grappleWinch", "flareGun",
-	"flashlight"
+	"flashlight", "laserDesignator"
 ]);
 
 /** Each field gear kind's name as the packs print it, the winch model ahead of the standard grapple gun. */
@@ -41,7 +42,8 @@ const FIELD_GEAR_NAMES = Object.freeze([
 	["grappleWinch", /^grapple gun\b.*\bwinch/i],
 	["grappleGun", /^grapple gun\b/i],
 	["flareGun", /^flare gun\b/i],
-	["flashlight", /^flashlight\b/i]
+	["flashlight", /^flashlight\b/i],
+	["laserDesignator", /^laser designator\b/i]
 ]);
 
 /**

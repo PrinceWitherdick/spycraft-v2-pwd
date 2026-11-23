@@ -13,7 +13,7 @@ import { DEFAULT_WALL_SAVE, xRaySees } from "../rules/gadgets.js";
 import { nightVisual } from "../rules/senses.js";
 import { LISTEN_FLAG, listeningHolds, lookingThrough } from "../rules/surveillance.js";
 import { inFight } from "../rules/team.js";
-import { HAZARD_GROUND, HAZARD_WEATHER, WEATHER_GROUPS } from "../rules/vehicles.js";
+import { HAZARD_GROUND, HAZARD_WEATHER, WEATHER_GROUPS, inSnow } from "../rules/vehicles.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { safeSetting } from "../settings.js";
 import { tokenCenter, tokenSquares } from "./area.js";
@@ -256,15 +256,20 @@ export function terrainAtPoint(scene, point) {
 
 /**
  * What Table 4.76 reads where a vehicle is (p294–295): the terrain, the ground's terrain modifier (the first Region
- * there that names one, else the scene's) and the scene's weather.
+ * there that names one, else the scene's) and the scene's weather; and whether there's snow there, for snow tires.
  * @param {Scene|null} scene
  * @param {{x: number, y: number}|null} point Null for the scene as a whole.
- * @returns {{terrain: string, ground: string, weather: Record<string, string>}}
+ * @returns {{terrain: string, ground: string, weather: Record<string, string>, snow: boolean}}
  */
 export function vehicleHazardsAt(scene, point) {
 	const terrain = point ? terrainAtPoint(scene, point) : scene?.getFlag(SYSTEM_ID, "terrain") ?? "";
 	const ground = (point ? regionFlagAt(scene, point, "vehicleGround") : "") || (scene?.getFlag(SYSTEM_ID, "vehicleGround") ?? "");
-	return { terrain, ground: ground in HAZARD_GROUND ? ground : "", weather: sceneWeather(scene) };
+	const weather = sceneWeather(scene);
+	// Snow underfoot or falling, for snow tires (p299; M146).
+	const surface = point ? surfaceAtPoint(scene, point) : scene?.getFlag(SYSTEM_ID, "surface") ?? "";
+	const known = ground in HAZARD_GROUND ? ground : "";
+	const snow = inSnow({ surface, terrain, ground: known, weather, fall: scene?.getFlag(SYSTEM_ID, "weather.fall") ?? "" });
+	return { terrain, ground: known, weather, snow };
 }
 
 /**

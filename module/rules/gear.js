@@ -1474,13 +1474,19 @@ export function deriveLoadout({
 		type: item.armorType ?? "", dr: item.dr, resistances: item.resistances, defense: item.defense, acp: item.acp,
 		speed: item.speed, helmet: item.slot === "helmet", drOnly: item.drOnly ?? ""
 	});
-	const installed = (host) => inventory.filter((item) => item.type === "upgrade" && !item.slot && item.installedIn === host.id);
-	// Unbuckled armor protects with ½ its DR as worn, the upgrades built into it included, rounded down (p359).
+	// Personal tailoring fitted to someone else gives them none of its columns (p287; M146).
+	const installed = (host) => inventory.filter((item) => item.type === "upgrade" && !item.slot && item.installedIn === host.id && !item.misfit);
+	// Unbuckled armor protects with ½ its DR as worn, the upgrades built into it included, rounded down (p359). A shield
+	// that struck gives no DR for 1 full round after, though its Defense bonus stays (p287; M146).
 	const asWorn = (item) => {
 		const whole = upgradedPiece(piece(item), installed(item).map(piece));
+		if (item.drLost) return { ...whole, dr: { melee: 0, ranged: 0 } };
 		return item.unbuckled && whole.dr ? { ...whole, dr: unbuckledDr(whole.dr) } : whole;
 	};
-	const protection = wornProtection(worn.map(asWorn), load);
+	// Armor made for one wearer can't be worn by anyone else: a hobbyist's plate harness (p286; M146).
+	const misfits = worn.filter((item) => item.type === "armor" && item.misfit);
+	for (const item of misfits) warning("spycraft.warnings.madeForOther", { name: item.name ?? "" });
+	const protection = wornProtection(worn.filter((item) => !misfits.includes(item)).map(asWorn), load);
 	if (load !== "light") warning("spycraft.warnings.encumbered", { load });
 
 	// The best kit of each kind (p215), and which item it is, for a shoddy kit's error range (p405). A worthless one

@@ -797,3 +797,44 @@ export function areaKind({ ammo = "standard", types = [], blast = false, name = 
 	const smoke = ammo === "whitePhosphorus" || /white phosphorus/i.test(name);
 	return { kind: "blast", smoke, contagion: null, fire };
 }
+
+/* -------------------------------------------- */
+/*  Hot casings and doused squares (M146)        */
+/* -------------------------------------------- */
+
+/**
+ * A smoke or white phosphorus grenade's casing (p306–307): for 1 full round after the grenade goes off it deals 1d6
+ * fire damage to anything touching it. White phosphorus' burns "while releasing its contents", which isn't timed; it
+ * takes the smoke grenade's round.
+ */
+export const HOT_CASING = Object.freeze({ dice: "1d6", rounds: 1, types: ["fire"] });
+
+/**
+ * What a grenade's own `hotCasing` effect says of its casing, or null for a grenade with none.
+ * @param {{dice?: string, rounds?: number}|null|undefined} effect
+ * @returns {{dice: string, rounds: number}|null}
+ */
+export function hotCasing(effect) {
+	if (!effect || typeof effect !== "object") return null;
+	const rounds = Math.trunc(Number(effect.rounds));
+	return { dice: typeof effect.dice === "string" && effect.dice ? effect.dice : HOT_CASING.dice, rounds: rounds > 0 ? rounds : HOT_CASING.rounds };
+}
+
+/** A round's seconds on the game clock. */
+const ROUND_SECONDS = 60 / ROUNDS_PER_MINUTE;
+
+/**
+ * Whether a casing is still hot (p306–307): through the round it went off in and the full rounds after it. In a
+ * started fight that's counted in its rounds; outside one, on the game clock, a round being 6 seconds.
+ * @param {{combat: string|null, round: number|null, time: number, rounds?: number}} thrown When it went off.
+ * @param {{combat: string|null, round: number|null, time: number}} now
+ * @returns {boolean}
+ */
+export function casingHot(thrown, now) {
+	const rounds = Math.max(1, Math.trunc(Number(thrown.rounds)) || HOT_CASING.rounds);
+	if (thrown.combat && now.combat === thrown.combat && Number.isFinite(thrown.round) && Number.isFinite(now.round)) {
+		return now.round - thrown.round <= rounds;
+	}
+	const since = (Number(now.time) || 0) - (Number(thrown.time) || 0);
+	return since >= 0 && since <= (rounds + 1) * ROUND_SECONDS;
+}

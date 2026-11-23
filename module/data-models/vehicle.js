@@ -40,6 +40,8 @@ export class VehicleModel extends foundry.abstract.TypeDataModel {
 			cargoAboard: textField(),
 			draftAnimals: new fields.NumberField({ required: false, nullable: true, initial: null, integer: true, min: 0 }),
 			moving: new fields.BooleanField({ initial: false }),
+			// Firing ports, as an IFV has (p297; M146): its passengers shoot their own weapons out and keep ¾ cover.
+			firingPorts: new fields.BooleanField({ initial: false }),
 			// Its speed in MPH while moving; none recorded reads as its cruising speed (module/rules/vehicles.js).
 			speed: new fields.NumberField({ required: false, nullable: true, initial: null, integer: true, min: 0 }),
 			// Minutes of fuel burned since it was last refuelled: one a combat or chase round, and its travel as the clock

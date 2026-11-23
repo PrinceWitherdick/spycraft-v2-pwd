@@ -5,6 +5,7 @@ import { findStrategy } from "../../rules/conflict-strategies.js";
 import { CONFLICT_TYPES, PACES, ROLES, SIDES, crisisPrompts, otherSide, roleOf, sideOf, smashAfter, strategyUseRule } from "../../rules/conflicts.js";
 import { sureRound } from "../../rules/sure-success.js";
 import { PHOTO_FINISH, calledPenalty, greatEscape, photoFinished } from "../../rules/vehicle-feats.js";
+import { capitalScaleLoses, capitalScaleRound } from "../../rules/vehicle-qualities.js";
 import { SETTINGS, getSetting, setSetting } from "../../settings.js";
 import { actorRules, spendRuleUses, usesLeftFor } from "../feat-rules.js";
 import { documentOf as actorOf } from "../vehicle-feats.js";
@@ -30,6 +31,22 @@ import { leadEnding, markEnded, postEnding } from "./endings.js";
 import { buildPairs, conflictEffects, suggestedLead } from "./setup.js";
 import { HANDLERS } from "./handlers.js";
 import { PATCH_RULES, altitudeWithSmash } from "./chases.js";
+
+/**
+ * The role whose capital-scale vehicle loses this chase round's opposed Maneuver check outright (p294; M146): both
+ * sides roll Maneuver checks, each from a vehicle, and only one of them is capital scale. Null otherwise.
+ * @param {object} conflict
+ * @returns {"predator"|"prey"|null}
+ */
+function capitalScaleLoser(conflict) {
+	if (conflict.type !== "chase" || !SIDES.every((side) => isManeuverCheck(conflict, side))) return null;
+	const qualities = Object.fromEntries(SIDES.map((side) => {
+		const vehicle = actorOf(conflict.sides[side]?.vehicle);
+		return [side, vehicle?.type === "vehicle" ? vehicle.system.qualityList ?? [] : null];
+	}));
+	const side = SIDES.find((key) => capitalScaleLoses(qualities[key], qualities[otherSide(key)]));
+	return side ? roleOf(conflict, side) : null;
+}
 
 // ---------- The actions ----------
 
@@ -304,8 +321,10 @@ Object.assign(HANDLERS, {
 				const side = sideOf(conflict, role);
 				return [role, { ...rolls[side], rollOff: conflict.rollOff[side], tieBonus: flightTieBonus(conflict, side, rolls[side]) }];
 			}));
-			// Long Con's set result, a loser who wins anyway and Behind Closed Doors' Advantage (p34, p70, p79).
-			const round = sureRound(byRole);
+			// Long Con's set result, a loser who wins anyway and Behind Closed Doors' Advantage (p34, p70, p79); then a
+			// capital-scale vehicle's driver, who loses an opposed Maneuver check whatever the totals (p294; M146).
+			const capitalLoser = capitalScaleLoser(conflict);
+			const round = capitalScaleRound(sureRound(byRole), capitalLoser);
 			if (round.needsRollOff) return { warning: "spycraft.conflict.needsRollOff" };
 			conflict.results = round.declared ? { ...rolls, [sideOf(conflict, round.declared)]: round.rolls[round.declared] } : rolls;
 			if (conflict.type === "chase") {
@@ -333,7 +352,8 @@ Object.assign(HANDLERS, {
 				used ? t(used.more ? "spycraft.conflict.strategyUseMore" : "spycraft.conflict.strategyUse", { name: sideName(conflict, winner), ability: used.name, count: used.more }) : "",
 				round.declared ? t("spycraft.sureSuccess.conflictDeclared", { name: sideName(conflict, sideOf(conflict, round.declared)), result: round.rolls[round.declared].result }) : "",
 				round.rescued ? t("spycraft.sureSuccess.conflictRescued", { name: sideName(conflict, winner) }) : "",
-				round.moreAdvantages ? t("spycraft.sureSuccess.conflictMoreAdvantages", { name: sideName(conflict, winner), count: round.moreAdvantages }) : ""
+				round.moreAdvantages ? t("spycraft.sureSuccess.conflictMoreAdvantages", { name: sideName(conflict, winner), count: round.moreAdvantages }) : "",
+				round.capitalLoser ? t("spycraft.conflict.capitalScaleLoses", { name: sideName(conflict, sideOf(conflict, round.capitalLoser)) }) : ""
 			].filter(Boolean);
 			conflict.lead += round.shift;
 			conflict.step = "advantages";

@@ -353,6 +353,33 @@ export function sensorContest(sensor, character) {
 }
 
 /**
+ * A metal detector against composite weapons (p303; M146): it doesn't spot them automatically, but makes a
+ * Notice/Awareness check with a bonus of its Power Rating × 2, opposed by the carrier's Sleight of Hand/Stash Item
+ * (Person) check; on the carrier's success the weapon slips through.
+ */
+export const COMPOSITE_SENSING = Object.freeze({ awareness: 2, skill: "sleightOfHand", check: "stashItemPerson", attribute: "dex" });
+
+/**
+ * Whether a metal detector meets a character only with its composite check (p303; M146): every weapon they carry has
+ * the composite quality, as their upgrades leave it. Anyone carrying another weapon, or none, trips it as Table 7.9's
+ * ∆∆ has it; what other metal someone carries is the GC's.
+ * @param {string} key The device's key.
+ * @param {{code: string}[][]} weapons Each carried weapon's qualities.
+ * @returns {boolean}
+ */
+export function compositeOnly(key, weapons) {
+	if (key !== "metalDetector" || !weapons?.length) return false;
+	return weapons.every((qualities) => (qualities ?? []).some((quality) => quality.code === "CMP"));
+}
+
+/**
+ * A metal detector's Awareness bonus against composite weapons (p303): its Power Rating × 2.
+ * @param {number} pr
+ * @returns {number}
+ */
+export const compositeAwareness = (pr) => rating(pr) * COMPOSITE_SENSING.awareness;
+
+/**
  * A trap's attack (p439): a Standard Attack whose error range is 1 and whose
  * threat range is 20, or half its PR for a ranged trap (∞∞). It hits on its
  * Defense or more, never on an error; a threat that hits is a threat.

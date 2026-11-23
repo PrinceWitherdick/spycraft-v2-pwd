@@ -471,6 +471,7 @@ export const HAZARD_SLOW = 0.75;
  * @property {boolean} damage    A Damage result each round faster than half its cruising MPH (††).
  * @property {boolean} slow      Its cruising and top MPH fall 25% (∆).
  * @property {boolean} terrainPenalty The terrain or ground, not the weather, costs its Maneuver checks (race tires, p298).
+ * @property {boolean} snowTires  Snow tires put it in the off-road column here, in snow (p299; M146).
  * @property {{key: string, value: number}[]} parts What each hazard gives, for the sheet.
  */
 
@@ -487,16 +488,22 @@ export const HAZARD_SLOW = 0.75;
  * @param {string} [input.terrain] A HAZARD_TERRAINS key.
  * @param {string} [input.ground]  A HAZARD_GROUND key.
  * @param {Partial<Record<string, string>>} [input.weather] A level for each WEATHER_GROUPS key that has one.
+ * @param {boolean} [input.snowTires=false] Snow tires: off-road in snow only (p299; M146).
+ * @param {boolean} [input.snow=false] It stands in snow (inSnow).
  * @returns {HazardReading}
  */
-export function vehicleHazards({ movement, qualities = [], size = "M", terrain = "", ground = "", weather = {} }) {
-	const column = hasQuality(qualities, "TRK") ? 2 : hasQuality(qualities, "ORD") ? 1 : 0;
+export function vehicleHazards({ movement, qualities = [], size = "M", terrain = "", ground = "", weather = {}, snowTires = false, snow = false }) {
+	// Snow tires read the off-road column in snow, as if the vehicle had the quality there (p299; M146).
+	const offRoad = hasQuality(qualities, "ORD") || (snowTires && snow);
+	const column = hasQuality(qualities, "TRK") ? 2 : offRoad ? 1 : 0;
 	const immune = qualities.filter((quality) => quality.code === "ENV").map((quality) => plain(quality.param ?? "").toLowerCase().replace(/\s+/g, ""));
 	// "ENV (desert)" names the hazard by its row: a terrain, a terrain modifier or a kind of weather.
 	const isImmune = (key) => immune.includes(key.split(".").pop().toLowerCase());
 	const pick = (row) => (movement === "ground" ? (Array.isArray(row.ground) ? row.ground[column] : row.ground) : row[movement]);
 	const parts = [];
-	const reading = { modifier: 0, error: 0, impassable: false, damage: false, slow: false, terrainPenalty: false, parts };
+	// Whether snow tires put it in the off-road column here, which it wouldn't be in otherwise.
+	const snowTired = snowTires && snow && !hasQuality(qualities, "ORD") && !hasQuality(qualities, "TRK");
+	const reading = { modifier: 0, error: 0, impassable: false, damage: false, slow: false, terrainPenalty: false, snowTires: snowTired, parts };
 	const stabilized = hasQuality(qualities, "STB");
 	const add = (key, row, shrinks = false, weather = false) => {
 		if (!row || isImmune(key)) return;
@@ -520,6 +527,28 @@ export function vehicleHazards({ movement, qualities = [], size = "M", terrain =
 	}
 	if (movement !== "water" && reading.modifier < 0) reading.error = Math.floor(-reading.modifier / 3);
 	return reading;
+}
+
+/** The weather that falls as snow whatever the GC says falls (Table 4.76's storms, p295). */
+const SNOW_STORMS = Object.freeze(["blizzard", "snowstorm"]);
+
+/**
+ * Whether a vehicle stands in snow, for snow tires (p299; M146): snow on the ground where it stands (Table 5.3's
+ * shallow or deep snow, p327, or Table 4.76's shifting ground in arctic terrain, p295, where it can only be deep snow
+ * and not powdery sand), or snow falling there: rain or snow the GC says falls as snow, a blizzard or a snowstorm.
+ * Arctic terrain alone isn't snow: it may be ice or tundra.
+ * @param {object} input
+ * @param {string} [input.surface] A SURFACES key (module/rules/movement.js) where it stands.
+ * @param {string} [input.terrain] A HAZARD_TERRAINS key.
+ * @param {string} [input.ground] A HAZARD_GROUND key.
+ * @param {Partial<Record<string, string>>} [input.weather] The scene's weather, by group.
+ * @param {string} [input.fall] "snow" when the rain or snow falls as snow.
+ * @returns {boolean}
+ */
+export function inSnow({ surface = "", terrain = "", ground = "", weather = {}, fall = "" } = {}) {
+	if (surface === "snowShallow" || surface === "snowDeep") return true;
+	if (terrain === "arctic" && ground === "shifting") return true;
+	return Boolean(weather?.precipitation && fall === "snow") || SNOW_STORMS.includes(weather?.storm);
 }
 
 /**

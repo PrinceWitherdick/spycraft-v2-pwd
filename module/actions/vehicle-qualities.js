@@ -5,7 +5,7 @@ import { hasQuality } from "../rules/gear-codes.js";
 import {
 	aboardCoverStep, aboardRules, jammingGrowth, jammingPower, maneuverErrorCost, openCover, untrainedDriver, untrainedManeuver, visibilityRules
 } from "../rules/vehicle-qualities.js";
-import { BOOST_MANEUVER_ERROR } from "../rules/vehicle-upgrades.js";
+import { BOOST_MANEUVER_ERROR, raceTireTurning } from "../rules/vehicle-upgrades.js";
 import { FAMILIAR_FLAG, familiarWith, halvedPenalty } from "../rules/vehicle-feats.js";
 import { SYSTEM_ID } from "../system-id.js";
 import {
@@ -192,8 +192,22 @@ function readHazards(vehicle) {
 	}
 	return vehicleHazards({
 		movement: movementOf(system.vehicleType), qualities: hazardQualities(vehicle, driverOf(vehicle)), size: system.sizeCategory || "M",
+		// Snow tires read the off-road column in snow (p299; M146).
+		snowTires: Boolean(system.snowTires),
 		...vehicleHazardsAt(scene, point)
 	});
+}
+
+/**
+ * A vehicle's Turning Rating where it stands (M146): race tires' +1 on a paved road and −1 anywhere else (p298).
+ * @param {Actor} vehicle
+ * @param {import("../rules/vehicles.js").HazardReading} [hazards]
+ * @returns {number|null}
+ */
+export function turningOf(vehicle, hazards) {
+	const system = vehicle.system;
+	if (!system.raceTires) return system.turning ?? null;
+	return raceTireTurning(system.turning, { movement: movementOf(system.vehicleType), terrainPenalty: (hazards ?? hazardsOf(vehicle)).terrainPenalty });
 }
 
 /**
@@ -238,7 +252,8 @@ export function signatureOf(vehicle, kind, { room = null, speeds = speedsOf(vehi
 
 /**
  * The cover a character has from where they ride (p295–296), in quarters: ½ while exposed firing a firmpoint's weapon
- * (the firmpointGunner status), else an open vehicle's cover for its occupants.
+ * (the firmpointGunner status), else an open vehicle's cover for its occupants, or ¾ for a passenger who has shot out
+ * through its firing ports (the portGunner status, p297; M146).
  * @param {Actor|null|undefined} actor
  * @returns {number}
  */
@@ -246,7 +261,8 @@ export function aboardCoverOf(actor) {
 	if (!actor) return 0;
 	const gunner = Boolean(actor.statuses?.has("firmpointGunner"));
 	const vehicle = gunner ? null : vehicleAboard(actor)?.vehicle;
-	return aboardCoverStep({ gunner, open: vehicle ? openCover(vehicle.system.qualityList ?? []) : null });
+	const port = Boolean(vehicle?.system.firingPorts && actor.statuses?.has("portGunner"));
+	return aboardCoverStep({ gunner, open: vehicle ? openCover(vehicle.system.qualityList ?? []) : null, port });
 }
 
 /**
