@@ -1,3 +1,4 @@
+import { MISSION_START_ORDER, registerMissionStart } from "./mission-steps.js";
 import { postCard, postNote, renderCard } from "../chat/cards.js";
 import { t, warn } from "../i18n.js";
 import {
@@ -318,6 +319,8 @@ async function onShiftQuery({ npc, toward, steps, lasts = null, team = false, ca
 
 /** Called during init. */
 export function registerDisposition() {
+	// Each NPC's disposition may move 2 grades again this mission (p459).
+	registerMissionStart(() => startMissionDispositions(), { order: MISSION_START_ORDER.resets });
 	CONFIG.queries[SHIFT_QUERY] = onShiftQuery;
 	// An action that shifts the targeted NPC's disposition with no check, as Charm does (module/actions/feat-rules.js
 	// useFeatAction): refused before anything is spent when the target can't take one.

@@ -101,7 +101,7 @@ export function missionPickState(actor) {
 		},
 		status: () => [
 			...picks.categories.filter((entry) => entry.class || entry.spent).map((entry) => ({
-				label: t("spycraft.intelPhase.categoryLine", { category: categoryLabel(entry.key), left: Math.max(0, entry.class - entry.spent), class: entry.class }),
+				label: t("spycraft.intelPhase.categoryLine", { category: categoryLabel(entry.key), left: pickRoom(picks, entry.key).class, class: entry.class }),
 				over: entry.over > 0
 			})),
 			...(picks.charisma.bonus ? [{
@@ -184,7 +184,7 @@ export async function chooseMissionGear(actor, entry, { source, itemId, pressed 
  * @param {Actor} actor
  * @returns {import("../GearPicker.js").GearPickerHost}
  */
-export function missionGearHost(actor) {
+function missionGearHost(actor) {
 	return {
 		id: `intel-${actor.id}`,
 		get title() {

@@ -993,22 +993,28 @@ const roundWrites = () => ({ Region: { update: [], delete: [] }, AmbientLight: {
  * @param {RoundWrites} writes
  */
 async function writeRoundEnds(scene, writes) {
-	for (const [type, { update, delete: gone }] of Object.entries(writes)) {
+	// Each document type's writes are their own; within one, the updates go before the deletions.
+	await Promise.all(Object.entries(writes).map(async ([type, { update, delete: gone }]) => {
 		if (update.length) await scene.updateEmbeddedDocuments(type, update);
 		if (gone.length) await scene.deleteEmbeddedDocuments(type, gone);
-	}
+	}));
 }
+
+/**
+ * @param {Scene} scene
+ * @returns {RegionDocument[]} Its smoke clouds.
+ */
+const smokeClouds = (scene) => regionsOf(scene, "gas").filter((region) => region.getFlag(SYSTEM_ID, FLAG).smoke);
 
 /**
  * Give a token the status of the densest smoke it stands in, and take off the
  * others, so overlapping clouds don't add up (p353).
  * @param {TokenDocument} token
+ * @param {RegionDocument[]} [smoke] The scene's smoke clouds, if already found.
  */
-async function followSmoke(token) {
-	const scene = token.parent;
+async function followSmoke(token, smoke = smokeClouds(token.parent)) {
 	const actor = token.actor;
-	const clouds = targetKind(actor) === "item" ? []
-		: regionsOf(scene, "gas").filter((region) => region.getFlag(SYSTEM_ID, FLAG).smoke && inCloud(token, region));
+	const clouds = targetKind(actor) === "item" ? [] : smoke.filter((region) => inCloud(token, region));
 	const densest = Object.keys(SMOKE_DENSITY).findLast((density) => clouds.some((region) => region.getFlag(SYSTEM_ID, FLAG).smoke === density));
 	const drop = Object.entries(SMOKE_STATUSES).filter(([density]) => density !== densest).map(([, id]) => id)
 		.filter((id) => actor.statuses.has(id));
@@ -1285,7 +1291,8 @@ export async function advanceHazards(scene, combat = null) {
 	const lines = [...(await fireRoundEnds(scene, rolls, writes)), ...gasRoundEnds(scene, writes), ...lightRoundEnds(scene, writes)];
 	await writeRoundEnds(scene, writes);
 	// Smoke's statuses follow the clouds as they now stand.
-	for (const token of hurtableTokens(scene)) await followSmoke(token);
+	const smoke = smokeClouds(scene);
+	for (const token of hurtableTokens(scene)) await followSmoke(token, smoke);
 	const combatTokens = new Set(combat?.combatants.filter((combatant) => combatant.sceneId === scene.id).map((combatant) => combatant.tokenId));
 	const atCount = (token) => combatTokens.has(token.id);
 	const fires = regionsOf(scene, "fire");

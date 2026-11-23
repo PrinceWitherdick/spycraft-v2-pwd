@@ -117,7 +117,10 @@ export class GearPicker extends HandlebarsApplicationMixin(ApplicationV2) {
 	/** @type {string} The uuid of the row whose details show. */
 	#selected = "";
 
-	/** @type {{entries: GearPickerEntry[], states: Map<string, GearPickerState>, byUuid: Map<string, GearPickerEntry>}|null} What the last drawing read. */
+	/**
+	 * What the last drawing read.
+	 * @type {{entries: GearPickerEntry[], states: Map<string, GearPickerState>, byUuid: Map<string, GearPickerEntry>, pick: object}|null}
+	 */
 	#view = null;
 
 	/** Whether the next drawing scrolls the chosen row into view (showEntry). */
@@ -175,14 +178,19 @@ export class GearPicker extends HandlebarsApplicationMixin(ApplicationV2) {
 	}
 
 	/**
-	 * Each tab's count of the entries the filters show, in one pass.
-	 * @returns {Map<string, number>}
+	 * The entries the filters show, and each tab's count of them, in one pass.
+	 * @returns {{shown: Set<string>, counts: Map<string, number>}} The shown entries' uuids, and the counts by tab.
 	 */
-	#tabCounts() {
+	#filterPass() {
 		const { entries, states } = this.#view;
+		const shown = new Set();
 		const counts = new Map();
-		for (const entry of entries) if (this.#shows(entry, states)) counts.set(entry.tab, (counts.get(entry.tab) ?? 0) + 1);
-		return counts;
+		for (const entry of entries) {
+			if (!this.#shows(entry, states)) continue;
+			shown.add(entry.uuid);
+			counts.set(entry.tab, (counts.get(entry.tab) ?? 0) + 1);
+		}
+		return { shown, counts };
 	}
 
 	/** The chosen entry's details, from the entries and states last drawn. */
@@ -198,11 +206,15 @@ export class GearPicker extends HandlebarsApplicationMixin(ApplicationV2) {
 		if (this.#view && options.parts?.length === 1 && options.parts[0] === "detail") {
 			return Object.assign(context, { detail: await this.#selectedDetail() });
 		}
-		const entries = await this.host.catalog();
-		const pick = this.host.state();
-		const states = new Map(entries.map((entry) => [entry.uuid, pick.stateOf(entry)]));
-		this.#view = { entries, states, byUuid: new Map(entries.map((entry) => [entry.uuid, entry])) };
-		const counts = this.#tabCounts();
+		// Changing tabs changes nothing held, so it redraws from the entries and states already read.
+		if (!(this.#view && options.sameView)) {
+			const entries = await this.host.catalog();
+			const pick = this.host.state();
+			const states = new Map(entries.map((entry) => [entry.uuid, pick.stateOf(entry)]));
+			this.#view = { entries, states, byUuid: new Map(entries.map((entry) => [entry.uuid, entry])), pick };
+		}
+		const { entries, states, pick } = this.#view;
+		const { shown, counts } = this.#filterPass();
 		const tab = GEAR_PICKER_TABS.find((entry) => entry.key === this.#tab);
 		const inTab = entries.filter((entry) => entry.tab === tab.key);
 		const active = this.#filterFor(tab.key).active;
@@ -222,7 +234,7 @@ export class GearPicker extends HandlebarsApplicationMixin(ApplicationV2) {
 			fitsOnly: this.#fitsOnly,
 			searchLabel: t("spycraft.gearPicker.search", { tab: tabLabel }),
 			tabLabel,
-			rows: inTab.map((entry) => this.#rowContext(entry, states.get(entry.uuid), !this.#shows(entry, states))),
+			rows: inTab.map((entry) => this.#rowContext(entry, states.get(entry.uuid), !shown.has(entry.uuid))),
 			detail: await this.#selectedDetail()
 		});
 	}
@@ -298,13 +310,12 @@ export class GearPicker extends HandlebarsApplicationMixin(ApplicationV2) {
 	/** Show and hide rows, mark the chosen chips and count each tab again, without redrawing. */
 	#applyFilters() {
 		if (!this.#view) return;
-		const { states, byUuid } = this.#view;
+		const { byUuid } = this.#view;
 		markFilters(this.element, this.#filterFor(this.#tab).active);
+		const { shown, counts } = this.#filterPass();
 		for (const element of this.element.querySelectorAll(CONTROLS.row)) {
-			const entry = byUuid.get(element.dataset.uuid);
-			element.hidden = Boolean(entry) && !this.#shows(entry, states);
+			element.hidden = byUuid.has(element.dataset.uuid) && !shown.has(element.dataset.uuid);
 		}
-		const counts = this.#tabCounts();
 		for (const count of this.element.querySelectorAll(".spycraft-gear-picker__tab-count")) count.textContent = String(counts.get(count.dataset.tab) ?? 0);
 		this.#updateCount();
 	}
@@ -328,7 +339,7 @@ export class GearPicker extends HandlebarsApplicationMixin(ApplicationV2) {
 
 	/** @this {GearPicker} */
 	static #onPickTab(_event, target) {
-		if (this.selectTab(target.dataset.tab)) this.render();
+		if (this.selectTab(target.dataset.tab)) this.render({ sameView: true });
 	}
 
 	/** @this {GearPicker} */

@@ -30,15 +30,10 @@ import { SYSTEM_ID } from "../system-id.js";
 import { activeAgents, agentDice, missionThreatLevel, playerAgents, rollRollerDice, spendRollerDice } from "./action-dice.js";
 import { refillUpdates } from "./ammo.js";
 import { healedAttributes } from "./attribute-damage.js";
-import { clearCakewalkPicks, reviveFallen } from "./campaign-play.js";
 import { recordCash } from "./cash.js";
 import { pickItemFlag } from "./pick-items.js";
 import { refundTeammates, teammatesPay } from "./request-dice.js";
 import { chooseMany, confirm, formDialog } from "./check.js";
-import { startMissionContacts } from "./contacts.js";
-import { startMissionDispositions } from "./disposition.js";
-import { startMissionIntel } from "./intel.js";
-import { startMissionNpcs } from "./npc-play.js";
 import { organizationOf } from "./membership.js";
 import { MISSION_END_ORDER, MISSION_START_ORDER, registerMissionEnd, registerMissionStart, runMissionSteps } from "./mission-steps.js";
 import { actorsInPlay } from "./scene.js";
@@ -895,10 +890,10 @@ async function resetAtMissionEnd({ agents }) {
 /** End Mission refills every NPC's weapons, world actors and each scene's unlinked tokens alike (p447; M125). */
 async function refillNpcs() {
 	const npcs = new Set([...game.actors.filter((actor) => actor.type === "npc"), ...actorsInPlay({ allScenes: true, type: "npc" })]);
-	for (const npc of npcs) {
+	await Promise.all([...npcs].map((npc) => {
 		const updates = refillUpdates(npc);
-		if (updates.length) await npc.updateEmbeddedDocuments("Item", updates);
-	}
+		return updates.length ? npc.updateEmbeddedDocuments("Item", updates) : null;
+	}));
 }
 
 /**
@@ -938,17 +933,8 @@ export function registerMissionGear() {
 	registerMissionStart(async ({ carried }) => {
 		for (const { actor, amount } of carried) if (amount) await recordCash(actor, amount, t("spycraft.cash.reasons.carried"));
 	}, { order: MISSION_START_ORDER.carriedCash });
-	// Each NPC's disposition may move 2 grades again this mission (p459), and every contact may be called again (p461).
-	// Promotions, NPCs' Reputation and presence saves last a mission (p400, p448, p454), as do silhouettes, Conspiracies,
-	// Access Points and Free Time (p375, p379).
-	for (const step of [startMissionDispositions, rollLiquidations, startMissionContacts, startMissionNpcs, startMissionIntel]) {
-		registerMissionStart(() => step(), { order: MISSION_START_ORDER.resets });
-	}
-	// Revolving door brings the fallen back, and cakewalk's picks are made afresh each Intel Phase (p408, p410).
-	registerMissionStart(async () => {
-		await reviveFallen();
-		await clearCakewalkPicks();
-	}, { order: MISSION_START_ORDER.revive });
+	// A targeted agent risks a Marked for Death event (p442), as the other features' resets run (MISSION_START_ORDER).
+	registerMissionStart(() => rollLiquidations(), { order: MISSION_START_ORDER.resets });
 }
 
 /**

@@ -1,3 +1,4 @@
+import { SCENE_END_ORDER, registerSceneEnd } from "./mission-steps.js";
 import { appendControls, flagState, postNote } from "../chat/cards.js";
 import { cardState } from "../chat/check-card.js";
 import { t, warn } from "../i18n.js";
@@ -17,7 +18,7 @@ import {
 	rageTargets,
 	sightCount
 } from "../rules/condition-play.js";
-import { conditionModifiers } from "../rules/conditions.js";
+import { SCENE_END_STATUSES, conditionModifiers } from "../rules/conditions.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { BURIED_FLAG, addStatus, hasCondition, heldConditions, hiddenFrom, hideFrom, ownStatuses, removeStatuses, statusFocus } from "./conditions.js";
 import { combatantOf, onRoundStart } from "./initiative.js";
@@ -453,6 +454,16 @@ export function finalAttackBlock(actor, action) {
 
 /** Called during init. */
 export function registerConditionPlay() {
+	registerSceneEnd(async ({ actors }) => {
+		// Rage, fixation and fear end with the scene (p343–344).
+		const calmed = await endSceneConditions(actors);
+		if (calmed.length) await postNote(null, t("spycraft.conditions.play.sceneEnds", { names: calmed.join(", ") }), { mode: "gm" });
+		// So do the statuses that last a scene, such as a Cheap Shot's weakness (p357). An actor may be listed once per token.
+		for (const actor of new Set(actors)) {
+			const held = SCENE_END_STATUSES.filter((id) => actor.statuses?.has(id));
+			if (held.length) await removeStatuses(actor, held);
+		}
+	}, { order: SCENE_END_ORDER.conditions });
 	Hooks.on("createActiveEffect", (effect) => {
 		offerCalming(effect).catch((error) => console.error(error));
 		dropHeld(effect).catch((error) => console.error(error));

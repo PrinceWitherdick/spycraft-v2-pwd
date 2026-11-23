@@ -48,7 +48,7 @@ const pair = (from, to) => ({ text: from === to ? `${to}` : `${from} → ${to}`,
  * @param {number} to
  * @returns {object} The threat-card template's context.
  */
-export function threatChangeContext(from, to) {
+function threatChangeContext(from, to) {
 	const team = missionThreatLevel(activeAgents());
 	const change = threatChange({
 		defaultLevel: team.default,

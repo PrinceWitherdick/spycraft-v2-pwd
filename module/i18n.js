@@ -22,6 +22,31 @@ let collator = null;
 export const compareText = (a, b) => (collator ??= new Intl.Collator(globalThis.game?.i18n?.lang)).compare(a, b);
 
 /**
+ * Compare two things with names for sorting by name, in the game's language.
+ * @param {{name: string}} a
+ * @param {{name: string}} b
+ * @returns {number}
+ */
+export const byName = (a, b) => compareText(a.name, b.name);
+
+/** How formatWhen writes a moment: `clock` the time of day, `stamp` a date and a time. */
+const WHEN_FORMATS = Object.freeze({
+	clock: { hour: "2-digit", minute: "2-digit" },
+	stamp: { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }
+});
+
+/** @type {Record<string, Intl.DateTimeFormat>} Each made on first use, like the collator. */
+const whenFormatters = {};
+
+/**
+ * A moment as this browser writes it, in the game's language.
+ * @param {number} at ms.
+ * @param {keyof WHEN_FORMATS} format
+ * @returns {string}
+ */
+export const formatWhen = (at, format) => (whenFormatters[format] ??= new Intl.DateTimeFormat(game.i18n.lang, WHEN_FORMATS[format])).format(at);
+
+/**
  * Localize a message a rules plan returns (module/rules/hits.js), and any messages in its data.
  * @param {{key: string, data?: object}} entry
  * @returns {string}

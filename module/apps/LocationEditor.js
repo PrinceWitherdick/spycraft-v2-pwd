@@ -2,7 +2,7 @@ import { confirm } from "../actions/check.js";
 import { countryOf, currentLocation, findImages, hideLocation, imageRoom, loadAtlas, openLocator, setMissionLocation } from "../actions/locator.js";
 import { playCue } from "../audio/synth.js";
 import { t, warn } from "../i18n.js";
-import { formatCoordinates, searchPlaces, wrapLon } from "../rules/globe.js";
+import { clamp, formatCoordinates, searchPlaces, wrapLon } from "../rules/globe.js";
 import { MAX_IMAGES, SITE_SCALE, normalizeLocation, safeSource } from "../rules/locator.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { SingletonApp } from "./SingletonApp.js";
@@ -157,7 +157,7 @@ export class LocationEditor extends SingletonApp {
 			from = { x: event.clientX, y: event.clientY };
 			// A drag carries the ground under the pointer with it.
 			const perPx = 180 / Math.PI / this.#renderer.radius(this.camera.scale);
-			this.camera.lat = Math.min(89, Math.max(-89, this.camera.lat + dy * perPx));
+			this.camera.lat = clamp(this.camera.lat + dy * perPx, -89, 89);
 			this.camera.lon = wrapLon(this.camera.lon - dx * perPx / Math.max(0.2, Math.cos(this.camera.lat * Math.PI / 180)));
 			this.#drawSoon();
 		});
@@ -174,7 +174,7 @@ export class LocationEditor extends SingletonApp {
 		canvas.addEventListener("pointercancel", release);
 		canvas.addEventListener("wheel", (event) => {
 			event.preventDefault();
-			this.camera.scale = Math.min(SITE_SCALE, Math.max(1, this.camera.scale * Math.exp(-event.deltaY * 0.0015)));
+			this.camera.scale = clamp(this.camera.scale * Math.exp(-event.deltaY * 0.0015), 1, SITE_SCALE);
 			this.#drawSoon();
 		}, { passive: false });
 		this.#draw();
@@ -201,10 +201,12 @@ export class LocationEditor extends SingletonApp {
 	 * Pin a place, and light the country it's in.
 	 * @param {number} lat
 	 * @param {number} lon
+	 * @param {object} [options]
+	 * @param {boolean} [options.follow=false] Whether the globe turns to face the pin.
 	 */
-	#pin(lat, lon) {
+	#pin(lat, lon, { follow = false } = {}) {
 		const { draft } = this;
-		draft.lat = Math.round(Math.min(90, Math.max(-90, lat)) * 10000) / 10000;
+		draft.lat = Math.round(clamp(lat, -90, 90) * 10000) / 10000;
 		draft.lon = Math.round(wrapLon(lon) * 10000) / 10000;
 		this.placed = true;
 		if (this.#atlas) {
@@ -226,6 +228,7 @@ export class LocationEditor extends SingletonApp {
 		const line = root.querySelector("[data-country-line]");
 		if (line) line.textContent = this.#countryLine();
 		for (const button of root.querySelectorAll("[data-needs-pin]")) button.disabled = false;
+		if (follow) Object.assign(this.camera, { lat: draft.lat, lon: draft.lon });
 		this.#draw();
 	}
 
@@ -258,9 +261,7 @@ export class LocationEditor extends SingletonApp {
 				const lat = Number(this.element.querySelector("[name=lat]")?.value);
 				const lon = Number(this.element.querySelector("[name=lon]")?.value);
 				if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
-				this.#pin(lat, lon);
-				Object.assign(this.camera, { lat: draft.lat, lon: draft.lon });
-				this.#draw();
+				this.#pin(lat, lon, { follow: true });
 				break;
 			}
 		}

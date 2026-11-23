@@ -110,6 +110,7 @@ New markup uses the look's own pieces:
 | `spycraft-ops__button--danger` | One that takes something away. |
 | `spycraft-ops__rows` | A list whose even rows carry the amber band. |
 | `spycraft-ops__row` | A centred row of entries with a dotted rule under it. |
+| `spycraft-ops__bar` | A wrapping row of buttons or chips, centred, spaced with a gap. |
 | `spycraft-ops__grow` | The entry of a row that takes the spare room, and trims with an ellipsis. |
 | `spycraft-ops__fact` | A name, a dotted leader and a value. |
 | `spycraft-ops__fact-name`, `spycraft-ops__leader`, `spycraft-ops__fact-value` | Its three parts. |

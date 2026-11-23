@@ -1,4 +1,4 @@
-import { appendControls, flagState, postCard, postNote, renderCard } from "../chat/cards.js";
+import { appendControls, flagState, postCard, postNote, renderCard, whisperTo } from "../chat/cards.js";
 import { t, warn } from "../i18n.js";
 import { wholeNumber } from "../rules/modifiers.js";
 import { SYSTEM_ID } from "../system-id.js";
@@ -8,7 +8,7 @@ import { ANY_CHECK, askFields, registerCheckDialogPart, registerCheckSituation, 
 import { automaticShift } from "./disposition.js";
 import { DISPOSITION_ORDER } from "../rules/disposition.js";
 import { actorRules, epochs, registerActionPart } from "./feat-rules.js";
-import { targetedActor } from "./scene.js";
+import { currentTargets, targetedActor } from "./scene.js";
 
 /**
  * Abilities whose answers are the GC's, given the state to keep (M126):
@@ -66,8 +66,7 @@ async function runColdRead(actor, rule, target) {
 	const questions = wholeNumber(rule.value, { min: 1 });
 	const state = { kind: "coldRead", by: actor.uuid, target: target.uuid, questions, refused: 0 };
 	// The GCs, the asker and the target's owners: the target's player refuses questions from it (p36).
-	const whisper = [...new Set([game.user.id, ...game.users.filter((user) => user.isGM || target.testUserPermission(user, "OWNER")).map((user) => user.id)])];
-	return postCard(actor, await renderCard("tagged-card", askedCard(state)), { mode: "gm", whisper, flags: { [FLAG]: state } });
+	return postAskedCard(actor, state, { mode: "gm", whisper: whisperTo({ owners: target }) });
 }
 
 /**
@@ -120,7 +119,7 @@ const askOneLine = (kind, icon, field) => async () => {
  */
 async function runIntercept(actor, _rule, place) {
 	const state = { kind: "intercept", by: actor.uuid, place, delivered: false };
-	return postCard(actor, await renderCard("tagged-card", askedCard(state)), { mode: "gm", flags: { [FLAG]: state } });
+	return postAskedCard(actor, state, { mode: "gm" });
 }
 
 /* -------------------------------------------- */
@@ -149,7 +148,7 @@ async function swayTargets(actor, { level = 1, already = [] } = {}) {
 	const neutral = DISPOSITION_ORDER.indexOf("neutral");
 	// Its stored grade toward the Advocate, or its starting disposition without one.
 	const gradeOf = (npc) => npc.system.dispositionToward?.(actor.id) ?? "neutral";
-	const targets = [...(game.user.targets ?? [])].map((token) => token.actor).filter((npc) => npc?.type === "npc" && !npc.system.special
+	const targets = currentTargets().map(({ actor: npc }) => npc).filter((npc) => npc.type === "npc" && !npc.system.special
 		&& !already.includes(npc.uuid) && DISPOSITION_ORDER.indexOf(gradeOf(npc)) <= neutral).slice(0, room);
 	const swayed = [];
 	for (const npc of targets) if (await automaticShift(npc, actor, RALLY.steps, { lasts: "scene" })) swayed.push(npc.uuid);
@@ -168,7 +167,7 @@ async function runTrueBeliever(actor, rule) {
 	const rally = { until: game.time.worldTime + minutes * 60, swayed, skills: byAnyMeansSkills(actor), level };
 	await actor.setFlag(SYSTEM_ID, RALLY_FLAG, rally);
 	const state = { kind: "trueBeliever", by: actor.uuid, minutes };
-	return postCard(actor, await renderCard("tagged-card", askedCard(state, swayed)), { flags: { [FLAG]: state } });
+	return postAskedCard(actor, state, {}, swayed);
 }
 
 /**
@@ -178,11 +177,12 @@ async function runTrueBeliever(actor, rule) {
  */
 function rallyOf(actor) {
 	const now = game.time.worldTime;
+	let team = null;
 	for (const advocate of game.actors.filter((entry) => entry.type === "agent")) {
 		const rally = advocate.getFlag(SYSTEM_ID, RALLY_FLAG);
 		if (!rally || rally.until < now) continue;
-		const team = playerAgents().includes(actor) && playerAgents().includes(advocate);
-		if (actor === advocate || team || rally.swayed?.includes(actor.uuid) || rally.swayed?.includes(actor.token?.baseActor?.uuid)) return { advocate, rally };
+		team ??= new Set(playerAgents());
+		if (actor === advocate || (team.has(actor) && team.has(advocate)) || rally.swayed?.includes(actor.uuid) || rally.swayed?.includes(actor.token?.baseActor?.uuid)) return { advocate, rally };
 	}
 	return null;
 }
@@ -218,7 +218,7 @@ async function runCoverUp(actor, rule, event) {
 	const kept = (actor.getFlag(SYSTEM_ID, COVER_UP_FLAG) ?? []).filter((entry) => entry.session === session);
 	await actor.setFlag(SYSTEM_ID, COVER_UP_FLAG, [...kept, { event, dc, session }]);
 	const state = { kind: "coverUp", by: actor.uuid, event, dc };
-	return postCard(actor, await renderCard("tagged-card", askedCard(state)), { mode: "gm", flags: { [FLAG]: state } });
+	return postAskedCard(actor, state, { mode: "gm" });
 }
 
 /** This session's cover-ups, everyone's: [{event, dc, by}]. */
@@ -277,6 +277,18 @@ function askedCard(state, swayed = []) {
 }
 
 /**
+ * Post a card, keeping its state.
+ * @param {Actor} actor
+ * @param {object} state
+ * @param {object} [options] As for postCard.
+ * @param {string[]} [swayed]
+ * @returns {Promise<ChatMessage>}
+ */
+async function postAskedCard(actor, state, options = {}, swayed = []) {
+	return postCard(actor, await renderCard("tagged-card", askedCard(state, swayed)), { ...options, flags: { [FLAG]: state } });
+}
+
+/**
  * Draw a card again with its new state.
  * @param {ChatMessage} message
  * @param {object} next
@@ -321,9 +333,8 @@ function activateAskedCard(message, html) {
 					fields: [{ name: "text", label: t("spycraft.askedAbilities.intercept.message"), text: true }, { name: "from", label: t("spycraft.askedAbilities.intercept.from"), text: true }]
 				});
 				if (!form) return null;
-				const owners = game.users.filter((user) => by && by.testUserPermission(user, "OWNER")).map((user) => user.id);
 				await postNote(null, t("spycraft.askedAbilities.intercept.received", { place: current.place, text: form.text, from: form.from }), {
-					whisper: [...new Set([...owners, ...game.users.filter((user) => user.isGM).map((user) => user.id)])]
+					whisper: whisperTo({ self: false, owners: by })
 				});
 				return rewriteAskedCard(message, { ...current, delivered: true });
 			}

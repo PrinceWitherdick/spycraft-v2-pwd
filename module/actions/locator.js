@@ -12,7 +12,7 @@ import {
 	retryWait
 } from "../rules/locator.js";
 import { INTEL_PHASE_HOOK, MISSION_HOOK } from "../settings.js";
-import { SYSTEM_PATH } from "../system-id.js";
+import { SYSTEM_ID, SYSTEM_PATH } from "../system-id.js";
 import { currentMission } from "./campaign.js";
 import { changeBoard, currentBoard } from "./intel-phase.js";
 
@@ -197,10 +197,8 @@ export function registerLocator() {
 		if (fresh && currentLocation()) openLocator({ animate: true }).catch((error) => console.error(error));
 	});
 	// The place changed, or went: an open globe shows what's there now, found.
-	Hooks.on(MISSION_HOOK, async () => {
-		const { LocatorViewer } = await import("../apps/LocatorViewer.js");
-		LocatorViewer.instance?.locationChanged();
-	});
+	// The open window is looked up by its id, so a ledger change doesn't load the globe for a client that never opens it.
+	Hooks.on(MISSION_HOOK, () => foundry.applications.instances.get(`${SYSTEM_ID}-locator`)?.locationChanged());
 	Hooks.once("ready", () => {
 		known = currentBoard().located?.id ?? "";
 	});

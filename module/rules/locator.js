@@ -378,10 +378,10 @@ export function statusKey(frame) {
 /* -------------------------------------------- */
 
 /** Wikipedia's API, which any page may read (`origin=*`). */
-export const WIKI_API = "https://en.wikipedia.org/w/api.php";
+const WIKI_API = "https://en.wikipedia.org/w/api.php";
 
 /** How wide a picture is asked for (px). */
-export const IMAGE_WIDTH = 960;
+const IMAGE_WIDTH = 960;
 
 /** Lead pictures that aren't views of a place, by their file's name. */
 const NOT_A_VIEW = /\.svg$|flag|coat[ _]of[ _]arms|\bseal\b|logo|locator|[ _]map\b|\bmap[ _]|emblem|icon|symbol/i;

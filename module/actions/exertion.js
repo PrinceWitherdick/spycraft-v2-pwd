@@ -1,4 +1,4 @@
-import { postNote } from "../chat/cards.js";
+import { postNote, whisperTo } from "../chat/cards.js";
 import { t } from "../i18n.js";
 import { moveKind } from "../rules/areas.js";
 import { MOVEMENT_STATUSES, afterMovementAction, exerted, squaresMoved } from "../rules/bleeding.js";
@@ -210,7 +210,7 @@ function flightPath(token, movement) {
 async function noteFlightTurn(token) {
 	const text = t("spycraft.npc.flightTurn", { name: token.name });
 	ui.notifications.warn(text);
-	if (!game.user.isGM) await postNote(token.actor, text, { whisper: game.users.filter((user) => user.isGM).map((user) => user.id) });
+	if (!game.user.isGM) await postNote(token.actor, text, { whisper: whisperTo({ self: false }) });
 }
 
 /**
@@ -227,7 +227,7 @@ async function noteGadgetTurns(token, flight) {
 		? t("spycraft.gadgets.flight.tooSharp", { name: token.name, most: GADGET_FLIGHT.maxTurn })
 		: t("spycraft.gadgets.flight.sharp", { name: token.name, count: sharp, dc: GADGET_FLIGHT.dc, turn: GADGET_FLIGHT.sharpTurn });
 	ui.notifications.warn(text);
-	await postNote(token.actor, text, game.user.isGM ? {} : { whisper: [game.user.id, ...game.users.filter((user) => user.isGM).map((user) => user.id)] });
+	await postNote(token.actor, text, game.user.isGM ? {} : { whisper: whisperTo() });
 }
 
 /**
@@ -249,8 +249,7 @@ async function noteSurfaces(token, surfaces, { feet, speed }) {
 		const path = effect === "balance" && balance ? balance : `spycraft.mapReading.surfaceEffects.${effect}`;
 		return t(path, { name: token.name, surface: t(`spycraft.mapReading.surfaces.${key}`) });
 	}).join(" ");
-	const whisper = [...new Set([game.user.id, ...game.users.filter((user) => user.isGM).map((user) => user.id)])];
-	await postNote(token.actor, text, { whisper });
+	await postNote(token.actor, text, { whisper: whisperTo() });
 	await rollSurfaces(token, surfaces);
 }
 

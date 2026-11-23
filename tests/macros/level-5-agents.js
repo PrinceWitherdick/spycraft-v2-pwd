@@ -734,7 +734,7 @@ async function writeBriefings(agents, examples, players, notes) {
 			if (record) {
 				// As if the players' browsers had told the GC's they opened it, or read it to the end.
 				await changeIntelFiles((files) => briefing.send.receipts
-					.reduce((next, [index, stage]) => addReceipt(next, record.id, userId(index), stage, game.time.serverTime).state, files));
+					.reduce((next, [index, stage]) => addReceipt(next, record.id, userId(index), stage, game.time.serverTime), files));
 				const read = briefing.send.receipts.filter(([, stage]) => stage === "finished").length;
 				state = `sent to ${to.length} test players, ${briefing.send.receipts.length} opened it, ${read} read it all`;
 			} else {

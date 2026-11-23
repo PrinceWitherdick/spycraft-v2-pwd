@@ -1,3 +1,4 @@
+import { postNote } from "../chat/cards.js";
 import { registerCardControls } from "../chat/check-card.js";
 import { MISSION_END_ORDER, registerMissionEnd } from "./mission-steps.js";
 import { GEAR_TYPES } from "../config.js";
@@ -5,9 +6,10 @@ import { t, warn } from "../i18n.js";
 import { cardOutcome } from "../rules/check-card.js";
 import { stashFinds } from "../rules/detection.js";
 import { STASH_FINDERS, stashesReached } from "../rules/scenery-stash.js";
+import { lifestyleBenefits } from "../rules/wealth.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { createSquareRegion, pickPoint, squareMiddle, tokenCenter } from "./area.js";
-import { registerActionPart } from "./feat-rules.js";
+import { createSquareRegion, flaggedSquares, pickPoint, tokenCenter } from "./area.js";
+import { epochs, registerActionPart } from "./feat-rules.js";
 import { chooseItem, registerCheckSituation } from "./check.js";
 import { postResult } from "./check-results.js";
 import { sightWalled } from "./map-reading.js";
@@ -39,14 +41,9 @@ function stashesAround(actor) {
 	const scene = token?.parent;
 	if (!scene) return [];
 	const from = tokenCenter(token);
-	return scene.regions.filter((region) => Number.isFinite(region.getFlag(SYSTEM_ID, REGION_FLAG)?.result)).map((region) => {
-		const flag = region.getFlag(SYSTEM_ID, REGION_FLAG);
-		const to = squareMiddle(region);
-		return {
-			uuid: region.uuid, name: flag.name, result: flag.result,
-			distance: scene.grid.measurePath([from, to]).distance, seen: !sightWalled(scene, from, to)
-		};
-	});
+	return flaggedSquares(scene, from, REGION_FLAG, (flag) => Number.isFinite(flag.result)).map(({ region, flag, to, distance }) => ({
+		uuid: region.uuid, name: flag.name, result: flag.result, distance, seen: !sightWalled(scene, from, to)
+	}));
 }
 
 /**
@@ -143,13 +140,10 @@ const SAFE_HOUSE_FLAG = "safeHouses";
  * @param {Actor} actor
  */
 async function runSafeHouse(actor) {
-	const { epochs } = await import("./feat-rules.js");
-	const { lifestyleBenefits } = await import("../rules/wealth.js");
 	const lifestyle = Math.max(1, (Number(actor.system.wealth?.lifestyle?.value ?? actor.system.wealth?.lifestyle) || 1) - 2);
 	const { mission, scene } = epochs();
 	const kept = (actor.getFlag(SYSTEM_ID, SAFE_HOUSE_FLAG) ?? []).filter((entry) => entry.mission === mission);
 	await actor.setFlag(SYSTEM_ID, SAFE_HOUSE_FLAG, [...kept, { mission, scene, lifestyle }]);
-	const { postNote } = await import("../chat/cards.js");
 	await postNote(actor, t("spycraft.safeHouse.card", { name: actor.name, lifestyle, housing: lifestyleBenefits(lifestyle).housing }));
 }
 
@@ -158,17 +152,18 @@ async function runSafeHouse(actor) {
  * @param {Actor} actor
  * @returns {object|null}
  */
-export const clearSafeHouses = (actor) => (actor.getFlag(SYSTEM_ID, SAFE_HOUSE_FLAG)?.length ? { [`flags.${SYSTEM_ID}.-=${SAFE_HOUSE_FLAG}`]: null } : null);
+const clearSafeHouses = (actor) => (actor.getFlag(SYSTEM_ID, SAFE_HOUSE_FLAG)?.length ? { [`flags.${SYSTEM_ID}.-=${SAFE_HOUSE_FLAG}`]: null } : null);
 
 /** Called during init. */
 export function registerSceneryStash() {
 	registerActionPart({ field: "safeHouse", posts: true, run: runSafeHouse });
 	// Every safe house is gone once the mission ends (Safe House, p211; M126).
 	registerMissionEnd(async ({ agents }) => {
-		for (const actor of agents) {
+		const updates = agents.flatMap((actor) => {
 			const cleared = clearSafeHouses(actor);
-			if (cleared) await actor.update(cleared);
-		}
+			return cleared ? [{ _id: actor.id, ...cleared }] : [];
+		});
+		if (updates.length) await Actor.implementation.updateDocuments(updates);
 	}, { order: MISSION_END_ORDER.safeHouses });
 	for (const key of Object.keys(STASH_FINDERS)) registerCheckSituation(key, finderSituation, { everyRoll: true, quick: true });
 	registerCardControls(stashControls);

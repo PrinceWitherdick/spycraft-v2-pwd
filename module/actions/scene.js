@@ -1,11 +1,10 @@
 import { postNote } from "../chat/cards.js";
 import { t } from "../i18n.js";
-import { SCENE_END_STATUSES } from "../rules/conditions.js";
 import { SETTINGS, getSetting, setSetting } from "../settings.js";
 import { removeStatuses } from "./conditions.js";
-import { endSceneContacts } from "./contacts.js";
 import { endSceneDispositionUpdate } from "./disposition.js";
 import { endDramaticScene } from "./dramatic.js";
+import { SCENE_END_ORDER, runMissionSteps } from "./mission-steps.js";
 
 /**
  * The end of a scene (p333–335): standard NPCs lose all their damage,
@@ -242,32 +241,9 @@ export async function endScene() {
 	if (worldUpdates.length) tokenUpdates.push(Actor.implementation.updateDocuments(worldUpdates));
 	await Promise.all(tokenUpdates);
 	await Promise.all(bleeding.map((actor) => removeStatuses(actor, ["bleeding"])));
-	// Bonus dice that last the scene, or a fight in it, are gone (Adrenaline Junkie, Bait and Switch, p70, p83).
-	const { expireBonusDice } = await import("./bonus-dice.js");
-	await expireBonusDice(actorsInPlay({ allScenes: true, type: "agent" }), "scene");
-	// Contacts out of reach for the scene come back, and people summoned but not directed withdraw (p146, p461).
-	await endSceneContacts();
-	// A Debt's collectors harass the agent at each scene's end (p57), and the Intel Phase is over once a scene is (p219).
-	const { endSceneSubplots } = await import("./subplot-play.js");
-	await endSceneSubplots();
-	// An infiltrator a Convert won over may try to break free at each scene's end (p379).
-	const { endSceneConverted } = await import("./conflict-scenes.js");
-	await endSceneConverted();
-	const { setIntelPhase, startScriptedScene } = await import("./mission.js");
-	await setIntelPhase(false);
-	// The next scene may be scripted dramatic in the ledger's scene list, and starts so, free (p426, p432; M125).
-	await startScriptedScene();
-	// Rage, fixation and fear end with the scene (p343–344).
-	const { endSceneConditions } = await import("./condition-play.js");
-	const calmed = await endSceneConditions(actors);
-	if (calmed.length) await postNote(null, t("spycraft.conditions.play.sceneEnds", { names: calmed.join(", ") }), { mode: "gm" });
-	// So do the statuses that last a scene, such as a Cheap Shot's weakness (p357). An actor may be listed once per token.
-	for (const actor of new Set(actors)) {
-		const held = SCENE_END_STATUSES.filter((id) => actor.statuses?.has(id));
-		if (held.length) await removeStatuses(actor, held);
-	}
+	// Then what each feature registered (module/actions/mission-steps.js), with the GC's note between.
+	const context = { actors, ended };
+	await runMissionSteps("scene", context, { to: SCENE_END_ORDER.report });
 	await postNote(null, t("spycraft.combat.sceneEnded", { npcs, injuries }), { mode: "gm" });
-	// A scene the Caliber rose in ends with a gear swap (p224).
-	const { offerGearSwap } = await import("./field-picks.js");
-	await offerGearSwap(ended);
+	await runMissionSteps("scene", context, { from: SCENE_END_ORDER.report });
 }

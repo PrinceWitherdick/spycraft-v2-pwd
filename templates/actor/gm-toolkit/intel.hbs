@@ -60,7 +60,7 @@
 								<ul class="spycraft-list spycraft-file__sendings">
 									{{#each sendings}}
 									<li class="spycraft-file__sending" data-sending="{{id}}">
-										<p class="spycraft-file__sending-line"><i class="fa-solid fa-tower-broadcast" inert></i><span>{{line}}</span></p>
+										<p class="spycraft-ops__bar spycraft-file__sending-line"><i class="fa-solid fa-tower-broadcast" inert></i><span>{{line}}</span></p>
 										{{#if receipts.length}}
 										<ul class="spycraft-list spycraft-ops__rows spycraft-file__receipts">
 											{{#each receipts}}
@@ -78,7 +78,7 @@
 								{{else}}
 								<p class="spycraft-placeholder">{{localize "spycraft.intelFiles.notSent"}}</p>
 								{{/if}}
-								<div class="spycraft-file__actions">
+								<div class="spycraft-ops__bar spycraft-file__actions">
 									<button type="button" class="spycraft-ops__button" data-action="previewBriefing"><i class="fa-solid fa-eye" inert></i> {{localize "spycraft.intelPhase.preview"}}</button>
 									<button type="button" class="spycraft-ops__button spycraft-ops__button--primary" data-action="transmitBriefing"><i class="fa-solid fa-tower-broadcast" inert></i> {{localize "spycraft.intelPhase.transmit"}}</button>
 									<button type="button" class="spycraft-ops__button" data-action="openBriefingPage"><i class="fa-solid fa-pen" inert></i> {{localize "spycraft.intelFiles.openPage"}}</button>

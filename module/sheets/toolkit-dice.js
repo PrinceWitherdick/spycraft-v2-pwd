@@ -1,7 +1,7 @@
 import { gcDice } from "../actions/action-dice.js";
 import { extraDice, extraLabel } from "../actions/bonus-dice.js";
 import { heldGoalDice } from "../actions/membership.js";
-import { compareText, t } from "../i18n.js";
+import { byName, t } from "../i18n.js";
 import { GC_DICE } from "../rules/action-dice.js";
 import { diceIn } from "../rules/bonus-dice.js";
 import { SETTINGS, getSetting } from "../settings.js";
@@ -83,7 +83,6 @@ function conflictDice() {
  */
 export function toolkitDiceContext() {
 	const actors = game.actors?.contents ?? [];
-	const byName = (a, b) => compareText(a.name, b.name);
 	const npcs = actors.filter((actor) => actor.type === "npc");
 	const agents = actors.filter((actor) => actor.type === "agent").sort(byName);
 	const partners = new Map();

@@ -8362,7 +8362,6 @@
           "label": "Bundle",
           "todo": "The mission bundle is offered: accept it or refuse it (p219).",
           "done": "The mission bundle is answered.",
-          "warn": "The mission bundle needs a look.",
           "skip": "No mission bundle is offered."
         },
         "picks": {
@@ -8376,15 +8375,12 @@
           "label": "Items",
           "todo": "{left} Common Items still to choose (p221).",
           "done": "This mission's Common Items are chosen.",
-          "warn": "{over} more Common Items than you may take.",
-          "skip": "No Common Items this mission."
+          "warn": "{over} more Common Items than you may take."
         },
         "load": {
           "label": "Load",
-          "todo": "Check your carrying capacity (p220).",
           "done": "A light load.",
-          "warn": "A {load} load: check your carrying capacity (p220).",
-          "skip": "Nothing to carry."
+          "warn": "A {load} load: check your carrying capacity (p220)."
         },
         "reserve": {
           "label": "Reserve",
@@ -8397,8 +8393,7 @@
           "label": "Ready",
           "todo": "Tick Ready when you're done.",
           "done": "Ready.",
-          "warn": "{lost} picks or Common Items are neither chosen nor held in Reserve, and will be lost (p221).",
-          "skip": "Nothing to do."
+          "warn": "{lost} picks or Common Items are neither chosen nor held in Reserve, and will be lost (p221)."
         }
       }
     },
@@ -8545,8 +8540,6 @@
       "openPage": "Open the page",
       "open": "Intel files",
       "nextUp": "Next up",
-      "sentThisMission": "Sent this mission",
-      "nothingSent": "Nothing sent yet this mission.",
       "allShown": "Every briefing on file has been shown."
     },
     "threat": {

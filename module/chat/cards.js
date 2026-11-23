@@ -110,6 +110,18 @@ export function cardData(actor, content, { rolls = [], mode, flags, whisper } = 
 }
 
 /**
+ * Who sees a whispered card: the GCs, this user unless `self` is false, and an actor's owners.
+ * @param {object} [options]
+ * @param {boolean} [options.self=true] Whether this user sees it.
+ * @param {Actor|null} [options.owners] An actor whose owners see it.
+ * @returns {string[]} User ids.
+ */
+export function whisperTo({ self = true, owners = null } = {}) {
+	const ids = game.users.filter((user) => user.isGM || owners?.testUserPermission(user, "OWNER")).map((user) => user.id);
+	return [...new Set(self ? [game.user.id, ...ids] : ids)];
+}
+
+/**
  * Post a one-line note, such as who rolled what, as a chat card.
  * @param {Actor|null} actor
  * @param {string} text

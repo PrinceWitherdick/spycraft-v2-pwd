@@ -1,3 +1,4 @@
+import { SCENE_END_ORDER, registerSceneEnd } from "./mission-steps.js";
 import { postNote } from "../chat/cards.js";
 import { cardState, registerCardControls, registerDiceReserve } from "../chat/check-card.js";
 import { t, warn } from "../i18n.js";
@@ -409,6 +410,8 @@ async function tradeDie(message, holder) {
 
 /** Hook up the query (a Grunt's pass asked of their player), the card's buttons and a fight's end. Called during init. */
 export function registerBonusDice() {
+	// Bonus dice that last the scene, or a fight in it, are gone (Adrenaline Junkie, Bait and Switch, p70, p83).
+	registerSceneEnd(({ actors }) => expireBonusDice(actors, "scene"), { order: SCENE_END_ORDER.bonusDice });
 	CONFIG.queries[QUERY] = answerPass;
 	registerCardControls(claimControls);
 	registerDiceReserve("held", HELD_RESERVE);

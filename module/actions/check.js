@@ -161,6 +161,9 @@ const NO_FOCUS = "";
  */
 const SITUATIONS = new Map();
 
+/** situationEntries's lists, by skill, check and stand-in; cleared as a situation is registered. */
+const SITUATION_ENTRIES = new Map();
+
 /** The key of a situation that counts for every check (registerCheckSituation). */
 export const ANY_CHECK = "*";
 
@@ -205,6 +208,7 @@ export function registerCheckInstead(key, instead) {
 export function registerCheckSituation(key, situation, { everyRoll = false, quick = false, untyped = false, preview = false, order = 0 } = {}) {
 	const entries = [...(SITUATIONS.get(key) ?? []), { situation, everyRoll, quick, untyped, preview, order }];
 	SITUATIONS.set(key, entries.sort((a, b) => a.order - b.order));
+	SITUATION_ENTRIES.clear();
 }
 
 /**
@@ -266,6 +270,20 @@ const SITUATIONS_TAKEN = Object.freeze({
  *   fallback?: string|null}[]}
  */
 function situationEntries(skill, check, standIn) {
+	const memo = `${skill}|${check ?? ""}|${standIn ?? ""}`;
+	let entries = SITUATION_ENTRIES.get(memo);
+	if (!entries) SITUATION_ENTRIES.set(memo, entries = Object.freeze(gatherSituations(skill, check, standIn)));
+	return entries;
+}
+
+/**
+ * situationEntries's lists, worked out: they change only as situations are registered.
+ * @param {string} skill
+ * @param {string|null} check
+ * @param {string|null|undefined} standIn
+ * @returns {ReturnType<typeof situationEntries>}
+ */
+function gatherSituations(skill, check, standIn) {
 	const key = check ? `${skill}.${check}` : null;
 	const keyed = (entries, entryKey, more = {}) => (entries ?? []).map((entry) => ({ ...entry, key: entryKey, ...more }));
 	const own = [...(key ? keyed(SITUATIONS.get(key), key) : []), ...keyed(SITUATIONS.get(skillChecks(skill)), key)];

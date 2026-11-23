@@ -25,6 +25,16 @@ export const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 const dotAt = (points, at, v) => points[at] * v[0] + points[at + 1] * v[1] + points[at + 2] * v[2];
 
 /**
+ * Whether a circle on the globe comes within an angle of a point: its middle is that near, give or take its own radius.
+ * @param {{centre: ArrayLike<number>, cos: number}} circle Its middle, and the cosine of its radius.
+ * @param {ArrayLike<number>} vector The point.
+ * @param {number} reach The angle, in radians.
+ * @returns {boolean}
+ */
+export const circleWithin = ({ centre, cos }, vector, reach) =>
+	Math.acos(clamp(dotAt(centre, 0, vector), -1, 1)) <= reach + Math.acos(clamp(cos, -1, 1));
+
+/**
  * Whether a step from (x0, y0) to (x, y) crosses the half-line that runs east from the view's axis, and which way:
  * +1 going north, −1 south, 0 for no crossing.
  */
@@ -311,9 +321,10 @@ function polygonHolds(polygon, m, vector) {
 function nearestCorner(polygons, vector, cos = -Infinity, reach = Infinity) {
 	let best = null;
 	for (let polygon = 0; polygon < polygons.length; polygon++) {
-		const { points, centre, cos: cap } = polygons[polygon][0];
+		const outline = polygons[polygon][0];
+		const { points } = outline;
 		// Too far from the outline's circle for any corner to be in reach.
-		if (reach < Infinity && Math.acos(clamp(dotAt(centre, 0, vector), -1, 1)) > Math.acos(clamp(cap, -1, 1)) + reach) continue;
+		if (reach < Infinity && !circleWithin(outline, vector, reach)) continue;
 		for (let at = 0; at < points.length; at += 3) {
 			const near = dotAt(points, at, vector);
 			if (near > cos) {

@@ -29,7 +29,7 @@ import { currentMission, inIntelPhase } from "./campaign.js";
  */
 
 /** The query players' votes and Ready ticks reach the GC by. */
-export const INTEL_PHASE_QUERY = `${SYSTEM_ID}.intelPhase`;
+const INTEL_PHASE_QUERY = `${SYSTEM_ID}.intelPhase`;
 
 /** Changes to the board queued on this client: each reads it, then saves its copy, so they go one at a time. */
 const boardWrites = serialQueue();
@@ -61,7 +61,7 @@ export function changeBoard(change) {
  * Change the bundle in the mission ledger, in turn with the ledger's other changes (changeMission). GM only.
  * @param {(bundle: import("../rules/intel-phase.js").Bundle) => void} change
  */
-export async function changeBundle(change) {
+async function changeBundle(change) {
 	if (!game.user.isGM) return;
 	const { changeMission } = await import("./mission.js");
 	await changeMission((ledger) => {
@@ -243,7 +243,7 @@ async function decideNow(status) {
  * no longer offered. GM only.
  * @returns {Promise<"accepted"|"refused"|null>} The team's answer, if they gave one.
  */
-export function settleBundle() {
+function settleBundle() {
 	if (!game.user.isGM) return Promise.resolve(null);
 	return bundleGear(async () => {
 		const bundle = currentBundle();
@@ -304,22 +304,16 @@ async function handOutBundle() {
 	// An entry whose holder or item has since been deleted waits with the rest, and is counted among them.
 	const going = ready.filter((entry) => entry.kind === "common" || sources.get(entry.id));
 	if (going.length < waiting.length) warn("spycraft.bundle.cantIssue", { count: waiting.length - going.length });
-	/** @type {Map<Actor, {commons: {entry: object, name: string}[], picks: {entry: object, data: object}[]}>} */
-	const holders = new Map();
-	going.forEach((entry) => {
-		const source = sources.get(entry.id);
-		const actor = game.actors.get(entry.holder);
-		if (!holders.has(actor)) holders.set(actor, { commons: [], picks: [] });
-		const load = holders.get(actor);
-		if (entry.kind === "common") load.commons.push({ entry, name: entry.name || t("spycraft.bundle.commonItem") });
-		else {
+	const holders = Map.groupBy(going, (entry) => game.actors.get(entry.holder));
+	const issued = new Map();
+	const results = await Promise.allSettled([...holders].map(async ([actor, entries]) => {
+		const commons = entries.filter((entry) => entry.kind === "common").map((entry) => ({ entry, name: entry.name || t("spycraft.bundle.commonItem") }));
+		const picks = entries.filter((entry) => entry.kind !== "common").map((entry) => {
+			const source = sources.get(entry.id);
 			// Its id is chosen here, so it's matched to its entry even if a hook keeps another item from being made.
 			const data = { ...ownedCopy(source, { source: "bundle", category: source.type === "kit" ? entry.category : "" }), _id: foundry.utils.randomID() };
-			load.picks.push({ entry, data });
-		}
-	});
-	const issued = new Map();
-	const results = await Promise.allSettled([...holders].map(async ([actor, { commons, picks }]) => {
+			return { entry, data };
+		});
 		if (commons.length) {
 			await actor.update({ "system.gear.bundleItems": [...actor.system.gear.bundleItems, ...commons.map(({ name }) => name)] });
 			for (const { entry, name } of commons) issued.set(entry.id, { actor: actor.id, item: name });
@@ -349,14 +343,7 @@ async function handOutBundle() {
  * @param {import("../rules/intel-phase.js").BundleEntry[]} entries
  */
 async function reclaimEntries(entries) {
-	/** @type {Map<Actor, import("../rules/intel-phase.js").BundleEntry[]>} */
-	const holders = new Map();
-	for (const entry of entries) {
-		const actor = game.actors.get(entry.issued?.actor ?? "");
-		if (!actor) continue;
-		if (!holders.has(actor)) holders.set(actor, []);
-		holders.get(actor).push(entry);
-	}
+	const holders = Map.groupBy(entries.filter((entry) => game.actors.has(entry.issued?.actor ?? "")), (entry) => game.actors.get(entry.issued.actor));
 	const { removeGear } = await import("./gear.js");
 	await Promise.all([...holders].map(async ([actor, held]) => {
 		const commons = held.filter((entry) => entry.kind === "common");

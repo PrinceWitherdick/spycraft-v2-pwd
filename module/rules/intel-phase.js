@@ -1,5 +1,6 @@
 import { CATEGORY_LETTERS, MAX_CALIBER } from "../config.js";
 import { TEAM_PICK_SIZE, bundleXpCost } from "./gear.js";
+import { text } from "./intel-files.js";
 import { normalizeShowing } from "./locator.js";
 import { wholeNumber } from "./modifiers.js";
 
@@ -13,10 +14,10 @@ import { wholeNumber } from "./modifiers.js";
  * Where a mission bundle stands (p219): the GC builds it as a draft, offers it, and records the team's answer. The
  * players' votes only advise: the characters may refuse it, and the GC confirms what the team decided.
  */
-export const BUNDLE_STATUSES = Object.freeze(["draft", "offered", "accepted", "refused"]);
+const BUNDLE_STATUSES = Object.freeze(["draft", "offered", "accepted", "refused"]);
 
 /** What a bundle entry is: any gear pick, or a Common Item (p431). */
-export const BUNDLE_KINDS = Object.freeze(["pick", "common"]);
+const BUNDLE_KINDS = Object.freeze(["pick", "common"]);
 
 /** The votes an agent may cast on an offered bundle. */
 export const BUNDLE_VOTES = Object.freeze(["accept", "refuse"]);
@@ -41,8 +42,6 @@ export const BUNDLE_VOTES = Object.freeze(["accept", "refuse"]);
  * @property {"draft"|"offered"|"accepted"|"refused"} status
  * @property {Record<string, "accept"|"refuse">} votes By actor id.
  */
-
-const text = (value) => (typeof value === "string" ? value : "");
 
 /**
  * One stored bundle entry with anything missing filled in.
