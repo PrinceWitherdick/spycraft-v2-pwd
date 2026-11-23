@@ -10,9 +10,12 @@
  * - `voiceMask`: a voice modulator, which masks its user's voice until 3 clues unmask it (p280).
  * - `mediaSafe` ({user}): a Media-safe Mechanism; with `user`, recording checks of its user take −10 to their result
  *   cap (p230–231, p282).
- * - `tapLine` ({dc}): a tap on a phone line; each minute of a call, each caller's Notice/Awareness check to hear it
- *   click is made at the DC (p280). The cellular interceptor's `dc` is null: it can't be heard.
+ * - `tapLine` ({dc, setUpMinutes}): a tap on a phone line; each minute of a call, each caller's Notice/Awareness check
+ *   to hear it click is made at the DC (p280). The cellular interceptor's `dc` is null: it can't be heard; its
+ *   `setUpMinutes` are the 10 it takes to set up (p279; M145).
  * - `tapDetector` (a number): a tap detector on a caller's phone lowers that DC by it (p280).
+ * - `tempestTap`: a TEMPEST interceptor, which shows one computer's screen after an Electronics check (p280; M145).
+ * - `laserListen`: a laser microphone, which moves the user's hearing to a surface it's aimed at (p279; M145).
  * The two that take objects do so because a rule's string value is read as a formula. A check effect,
  * `visualIncrement`, sets the visual range increment while its box is ticked (the fiberscope's 5 ft., p288).
  */
@@ -200,4 +203,62 @@ export function tapHearingDc(dc, detector = 0) {
 export function lookingThrough(increments, visualIncrement) {
 	if (!(visualIncrement > 0) || increments.visual === null) return increments;
 	return { ...increments, visual: visualIncrement };
+}
+
+/* -------------------------------------------- */
+/*  M145: interceptors and the laser microphone   */
+/* -------------------------------------------- */
+
+/**
+ * The seconds a tap takes to set up (the cellular interceptor's 10 minutes, p279; M145): 0 for one ready at once.
+ * @param {{setUpMinutes?: number}|null|undefined} tap The item's `tapLine`.
+ * @returns {number}
+ */
+export const tapSetUpSeconds = (tap) => Math.max(0, Math.trunc(Number(tap?.setUpMinutes) || 0)) * 60;
+
+/**
+ * Tuning a TEMPEST interceptor into a computer in range (p280; M145): a 1-minute Electronics (Int) check at DC 30,
+ * with the Concentration and Gear (TEMPEST Interceptor) tags.
+ */
+export const TEMPEST = Object.freeze({ skill: "electronics", attribute: "int", dc: 30, seconds: 60, tags: Object.freeze(["CNC", "GER"]) });
+
+/**
+ * Why a TEMPEST interceptor can't tune into a computer (p280; M145), or null when it can.
+ * @param {object} input
+ * @param {boolean} [input.hardened=false] The computer, or the vehicle it's in, is EMP-hardened: it can't be targeted.
+ * @param {number|null} [input.feet] How far off it is; null when it isn't known.
+ * @param {number|null} [input.range] The interceptor's range in feet (its Range column's 500 ft.).
+ * @returns {"hardened"|"far"|null}
+ */
+export function tempestRefusal({ hardened = false, feet = null, range = null } = {}) {
+	if (hardened) return "hardened";
+	if (Number.isFinite(feet) && Number.isFinite(range) && feet > range) return "far";
+	return null;
+}
+
+/** The actor flag holding a laser microphone's listening point: {scene, point: {x, y}, at: {x, y}, item} (M145). */
+export const LISTEN_FLAG = "listeningPoint";
+
+/** The surfaces a laser microphone may be aimed at (p279; M145): up to 1 in. thick, with a Damage save of +6 or less. */
+export const LASER_MIC = Object.freeze({ inches: 1, save: 6 });
+
+/**
+ * Whether a laser microphone may be aimed at a surface (p279; M145).
+ * @param {{inches: number, save: number}} surface Its thickness in inches and its Damage save bonus.
+ * @returns {boolean}
+ */
+export const laserMicFits = ({ inches, save }) => Number(inches) > 0 && Number(inches) <= LASER_MIC.inches && Number(save) <= LASER_MIC.save;
+
+/**
+ * Whether a laser microphone's listening point still holds (p279; M145): its user stays still, so their token is where
+ * it was when they aimed, and in a fight they're still concentrating.
+ * @param {{scene: string, at: {x: number, y: number}}|null} point The actor's listening point.
+ * @param {{scene: string|null, x: number, y: number}|null} token Where the user's token stands now.
+ * @param {{fighting: boolean, concentrating: boolean}} state
+ * @returns {boolean}
+ */
+export function listeningHolds(point, token, { fighting = false, concentrating = false } = {}) {
+	if (!point || !token || point.scene !== token.scene) return false;
+	if (point.at?.x !== token.x || point.at?.y !== token.y) return false;
+	return !fighting || concentrating;
 }

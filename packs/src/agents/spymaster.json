@@ -275,6 +275,7 @@
 			"Baroque poetry",
 			"Collecting old books"
 		],
+		"interestsGivenUp": 0,
 		"languages": [],
 		"interestUses": 0,
 		"featUses": [],
@@ -1804,6 +1805,7 @@
 				"damageSave": "+1",
 				"reputation": "",
 				"reputationOnly": false,
+				"perTeam": false,
 				"rules": [
 					{
 						"id": "record",
@@ -1832,8 +1834,10 @@
 					"depleted": false,
 					"rolls": 0,
 					"dry": false,
-					"offSince": null
+					"offSince": null,
+					"plugged": false
 				},
+				"ready": "stowed",
 				"gearKind": "",
 				"runsOn": "",
 				"powerLost": 0,
@@ -1944,6 +1948,20 @@
 				"drop": 0,
 				"immune": false,
 				"npc": "",
+				"doom": {
+					"form": "force",
+					"contagion": "",
+					"deadline": null,
+					"stake": "",
+					"contact": "",
+					"lost": false,
+					"stakePaid": false,
+					"timeUp": false,
+					"lastActive": "",
+					"savedIn": ""
+				},
+				"hides": "",
+				"hidden": false,
 				"completed": false,
 				"failed": false,
 				"awarded": false
@@ -1988,6 +2006,7 @@
 				"damageSave": "+1",
 				"reputation": "",
 				"reputationOnly": false,
+				"perTeam": false,
 				"rules": [
 					{
 						"kind": "modifier",
@@ -2032,8 +2051,10 @@
 					"depleted": false,
 					"rolls": 0,
 					"dry": false,
-					"offSince": null
+					"offSince": null,
+					"plugged": false
 				},
+				"ready": "stowed",
 				"gearKind": "",
 				"runsOn": "",
 				"powerLost": 0,
@@ -2087,6 +2108,7 @@
 				"damageSave": "",
 				"reputation": "",
 				"reputationOnly": false,
+				"perTeam": false,
 				"includedWith": "",
 				"awaySince": null,
 				"failedSaves": 0,
@@ -2105,8 +2127,10 @@
 					"depleted": false,
 					"rolls": 0,
 					"dry": false,
-					"offSince": null
+					"offSince": null,
+					"plugged": false
 				},
+				"ready": "stowed",
 				"gearKind": "",
 				"runsOn": "",
 				"powerLost": 0,

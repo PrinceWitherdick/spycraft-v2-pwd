@@ -492,8 +492,8 @@ describe("the sample Common Items with rules (p214)", () => {
 			expect(doc.system.caliber, doc.name).toBe(0);
 			expect(isPickable(doc), doc.name).toBe(false);
 			expect(doc.system.source, doc.name).toBe("Spycraft 2.0 Rulebook p214");
-			// None of them is read as a pick the rules single out.
-			expect(gearKindOf(doc.system.gearKind ?? "", doc.name).itemKind, doc.name).toBe("");
+			// None of them is read as a pick the rules single out, but the flashlight, shone in the eyes (p214; M145).
+			expect(gearKindOf(doc.system.gearKind ?? "", doc.name).itemKind, doc.name).toBe(doc.name === "Flashlight" ? "flashlight" : "");
 		}
 	});
 
@@ -552,7 +552,8 @@ describe("the sample Common Items with rules (p214)", () => {
 	});
 
 	it("leave the flashlight's and the torch's light as notes", () => {
-		expect(rules("Flashlight").map((rule) => rule.kind)).toEqual(["note", "note"]);
+		// The flashlight's attack is its field gear play (module/actions/field-gear.js, M145).
+		expect(rules("Flashlight").map((rule) => rule.kind)).toEqual(["note"]);
 		expect(rules("Torch").map((rule) => rule.kind)).toEqual(["note"]);
 		expect(rules("Tactical/headset radio, basic")).toEqual([]);
 	});

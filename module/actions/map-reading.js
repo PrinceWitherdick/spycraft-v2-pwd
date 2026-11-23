@@ -11,9 +11,9 @@ import {
 import { SIGHTS, bestLight } from "../rules/field-gear.js";
 import { DEFAULT_WALL_SAVE, xRaySees } from "../rules/gadgets.js";
 import { nightVisual } from "../rules/senses.js";
-import { lookingThrough } from "../rules/surveillance.js";
+import { LISTEN_FLAG, listeningHolds, lookingThrough } from "../rules/surveillance.js";
 import { inFight } from "../rules/team.js";
-import { HAZARD_GROUND, HAZARD_WEATHER, WEATHER_GROUPS } from "../rules/vehicles.js";
+import { HAZARD_GROUND, HAZARD_WEATHER, WEATHER_GROUPS, inSnow } from "../rules/vehicles.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { safeSetting } from "../settings.js";
 import { tokenCenter, tokenSquares } from "./area.js";
@@ -256,15 +256,20 @@ export function terrainAtPoint(scene, point) {
 
 /**
  * What Table 4.76 reads where a vehicle is (p294–295): the terrain, the ground's terrain modifier (the first Region
- * there that names one, else the scene's) and the scene's weather.
+ * there that names one, else the scene's) and the scene's weather; and whether there's snow there, for snow tires.
  * @param {Scene|null} scene
  * @param {{x: number, y: number}|null} point Null for the scene as a whole.
- * @returns {{terrain: string, ground: string, weather: Record<string, string>}}
+ * @returns {{terrain: string, ground: string, weather: Record<string, string>, snow: boolean}}
  */
 export function vehicleHazardsAt(scene, point) {
 	const terrain = point ? terrainAtPoint(scene, point) : scene?.getFlag(SYSTEM_ID, "terrain") ?? "";
 	const ground = (point ? regionFlagAt(scene, point, "vehicleGround") : "") || (scene?.getFlag(SYSTEM_ID, "vehicleGround") ?? "");
-	return { terrain, ground: ground in HAZARD_GROUND ? ground : "", weather: sceneWeather(scene) };
+	const weather = sceneWeather(scene);
+	// Snow underfoot or falling, for snow tires (p299; M146).
+	const surface = point ? surfaceAtPoint(scene, point) : scene?.getFlag(SYSTEM_ID, "surface") ?? "";
+	const known = ground in HAZARD_GROUND ? ground : "";
+	const snow = inSnow({ surface, terrain, ground: known, weather, fall: scene?.getFlag(SYSTEM_ID, "weather.fall") ?? "" });
+	return { terrain, ground: known, weather, snow };
 }
 
 /**
@@ -569,7 +574,41 @@ export function senseModifier(actor, { tags, aimedAt = null, range = true, skill
 	const halveVisualRange = skill === "notice" && halvesSense(actor, "noticeRange");
 	// Looking through a device that sets its own increment, the check is made by sight alone (a fiberscope, p288).
 	const senses = visualIncrement > 0 ? tags.filter((tag) => tag !== "HER") : tags;
-	return { ...senseCheck({ tags: senses, conditions, increments, feet, light: light?.check ?? 0, halveVisualRange, ignoredVisual }), feet };
+	// A laser microphone's listening point: hearing is measured from there (p279; M145).
+	const listen = other && senses.includes("HER") ? listeningPoint(actor) : null;
+	const hearingFeet = listen ? distanceBetween(listen, other) : undefined;
+	return { ...senseCheck({ tags: senses, conditions, increments, feet, light: light?.check ?? 0, halveVisualRange, ignoredVisual, hearingFeet }), feet };
+}
+
+/**
+ * Where a character hears from, when it isn't where they stand (p279; M145): a laser microphone's listening point on the
+ * scene the canvas shows, while its user keeps still (their token where it was as they aimed) and, in a fight, keeps
+ * concentrating, with the microphone still theirs. Null otherwise.
+ * @param {Actor|null} actor
+ * @returns {{x: number, y: number}|null}
+ */
+export function listeningPoint(actor) {
+	const point = actor?.getFlag?.(SYSTEM_ID, LISTEN_FLAG);
+	if (!point || !canvas?.ready || point.scene !== canvas.scene?.id || !actor.items?.has(point.item)) return null;
+	const token = tokenFor(actor);
+	const document = token?.document ?? token;
+	const fighting = Boolean(combatantOf(actor)?.combat?.started);
+	const holds = listeningHolds(point, document ? { scene: document.parent?.id ?? null, x: document.x, y: document.y } : null, {
+		fighting, concentrating: Boolean(actor.statuses?.has("concentrating"))
+	});
+	return holds ? { x: point.point.x, y: point.point.y } : null;
+}
+
+/**
+ * Whether sound reaches a token from a point on the canvas: no wall that blocks sound between them (a laser
+ * microphone's listening point, p279; M145).
+ * @param {{x: number, y: number}} point
+ * @param {Token|TokenDocument} to
+ * @returns {boolean}
+ */
+export function heardAt(point, to) {
+	if (!point || !onCanvas(to)) return false;
+	return !walled(point, tokenCenter(docOf(to)), "sound");
 }
 
 /**

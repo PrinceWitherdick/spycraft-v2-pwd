@@ -4,7 +4,9 @@ import { t, warn } from "../i18n.js";
 import { askOrRun } from "../queries.js";
 import { PLAIN_CHECK, cardOutcome } from "../rules/check-card.js";
 import { MANEUVERS, sizeModifiers } from "../rules/maneuvers.js";
-import { CALTROPS, CALTROPS_SPEED_FLAG, afterGather, afterThrow, bareName, caltropsGathered, readiedSingly } from "../rules/weapon-handling.js";
+import {
+	CALTROPS, CALTROPS_SPEED_FLAG, afterBoomerang, afterGather, afterThrow, bareName, boomerangBack, boomerangReturns, caltropsGathered, caughtBoomerang, readiedSingly
+} from "../rules/weapon-handling.js";
 import { PERIOD_HOOK } from "../settings.js";
 import { SYSTEM_ID, packId } from "../system-id.js";
 import { registerAttackStep } from "./attack-steps.js";
@@ -422,6 +424,85 @@ async function answerGather(data) {
 }
 
 /* -------------------------------------------- */
+/*  A boomerang comes back (M146)               */
+/* -------------------------------------------- */
+
+/**
+ * Where a boomerang was thrown from, for its card (p307; M146): the thrower's token on the map now, if there is one.
+ * @param {Actor} actor
+ * @returns {{token: string, x: number, y: number}|{}}
+ */
+function throwSquare(actor) {
+	const token = actor?.getActiveTokens?.()[0]?.document ?? null;
+	// In a fight, the round it was thrown in: it's back at that round's end (p307).
+	const combat = combatantOf(actor)?.combat;
+	return {
+		...(token ? { token: token.uuid, x: token.x, y: token.y } : {}),
+		...(combat?.started ? { combat: combat.id, round: combat.round } : {})
+	};
+}
+
+/**
+ * Catch a boomerang that came back (p307; M146): a free action, while the thrower is still in the square it was thrown
+ * from. It's in hand again, or 1 more in the stack.
+ * @param {ChatMessage} message The attack card.
+ * @param {Actor} actor
+ */
+async function catchBoomerang(message, actor) {
+	const state = cardState(message);
+	const back = state?.attack?.returns ?? {};
+	// Still in the air until the end of the round it was thrown in (p307).
+	const fight = back.combat ? game.combats.get(back.combat) : null;
+	const now = fight?.started ? { combat: fight.id, round: fight.round } : null;
+	if (!boomerangBack(back, now)) return warn("spycraft.weaponHandling.boomerangInFlight", { weapon: state.attack.weapon?.name ?? "" });
+	const token = back.token ? fromUuidSync(back.token) : null;
+	if (token && (token.x !== back.x || token.y !== back.y)) return warn("spycraft.weaponHandling.boomerangMoved", { name: actor.name, weapon: state.attack.weapon?.name ?? "" });
+	const weapon = actor.items.get(state.attack.weapon?.id ?? "");
+	if (!weapon) return warn("spycraft.weaponHandling.boomerangGone", { weapon: state.attack.weapon?.name ?? "" });
+	const caught = caughtBoomerang({ name: weapon.name, quantity: weapon.system.quantity, ready: weapon.system.ready });
+	await weapon.update({
+		...(caught.ready ? { "system.ready": caught.ready } : {}),
+		...(caught.quantity ? { name: caught.name, "system.quantity": caught.quantity } : {})
+	});
+	await message.setFlag(SYSTEM_ID, HIT_FLAG, { ...(message.getFlag(SYSTEM_ID, HIT_FLAG) ?? {}), caught: true });
+	return postNote(actor, t("spycraft.weaponHandling.boomerangCaught", { name: actor.name, weapon: weapon.name }));
+}
+
+/**
+ * The attack card's button for a boomerang that missed without an error: the thrower's owner (or the GC) catches it
+ * as it comes back at the round's end (p307; M146).
+ * @param {ChatMessage} message
+ * @param {object} state
+ * @returns {object[]}
+ */
+function returnControls(message, state) {
+	const attack = state?.attack;
+	if (!attack?.returns || attack.purpose !== "attack" || !message.isContentVisible) return [];
+	if (message.getFlag(SYSTEM_ID, HIT_FLAG)?.caught || !boomerangReturns(cardOutcome(state))) return [];
+	const actor = fromUuidSync(state.actor ?? "");
+	if (!actor || !(message.isOwner && (actor.isOwner || game.user.isGM))) return [];
+	return [{
+		action: "catchBoomerang", icon: "fa-solid fa-hand",
+		label: t("spycraft.weaponHandling.boomerangCatch", { weapon: attack.weapon?.name ?? "" }),
+		run: () => catchBoomerang(message, actor)
+	}];
+}
+
+/**
+ * Once a boomerang is thrown it's out of the hand (p307; M146): the last of a stack lies where it fell until it's caught
+ * or picked up, and one of a stack leaves it one fewer.
+ * @param {Item|null} weapon
+ */
+async function afterBoomerangThrown(weapon) {
+	if (!weapon?.isOwner || !weapon.system.quirks?.returns) return;
+	const left = afterBoomerang({ name: weapon.name, quantity: weapon.system.quantity });
+	await weapon.update({
+		...(left.ready ? { "system.ready": left.ready } : {}),
+		...(left.quantity ? { name: left.name, "system.quantity": left.quantity } : {})
+	});
+}
+
+/* -------------------------------------------- */
 
 /**
  * Give a hit's target its statuses (a net's held): the query a player sends the
@@ -457,6 +538,15 @@ export function registerWeaponHandling() {
 		order: 50,
 		after: async ({ actor, weapon, purpose }) => {
 			if (purpose === "attack" && readiedSingly(weapon?.system)) await afterThrown(actor, weapon);
+		}
+	});
+	// A boomerang's card keeps the square it was thrown from, and the boomerang leaves the hand (p307; M146).
+	registerCardControls(returnControls);
+	registerAttackStep("boomerang", {
+		order: 51,
+		card: ({ actor, weapon, purpose }) => (purpose === "attack" && weapon?.system?.quirks?.returns ? { returns: throwSquare(actor) } : undefined),
+		after: async ({ weapon, purpose }) => {
+			if (purpose === "attack") await afterBoomerangThrown(weapon);
 		}
 	});
 }

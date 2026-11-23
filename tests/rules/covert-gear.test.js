@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-	COVERT_KINDS, POISON_PICK, SECURITY_DRONE, agentDeviceLimit, agentDevices, antidoteWorks, covertKind, deviceCatches,
-	poisonOf, poisonStock, unmaskTask
+	COVERT_KINDS, DART_POISON, DART_POISON_TEXT, POISON_PICK, SECURITY_DRONE, agentDeviceLimit, agentDevices, antidoteWorks, covertKind,
+	dartPoisonOptions, dartPoisonUpgrades, deviceCatches, poisonOf, poisonStock, unmaskTask
 } from "../../module/rules/covert-gear.js";
 import { kindFromName, gearKindOf } from "../../module/rules/gear-kinds.js";
 
@@ -77,5 +77,33 @@ describe("unmasking a cover identity (p288)", () => {
 	it("lowers the Power Rating by a dossier's", () => {
 		expect(unmaskTask(4, 3)).toEqual({ power: 1, challenges: 1, dc: 15 });
 		expect(unmaskTask(2, 5)).toEqual({ power: 0, challenges: 1, dc: 10 });
+	});
+});
+
+describe("a dart gun's poison (p257, p265; M145)", () => {
+	const entries = [
+		{ uuid: "a", name: "Basic poison, knockout", caliber: 2 },
+		{ uuid: "b", name: "Basic poison, fear", caliber: 1 },
+		{ uuid: "c", name: "Improved poison, fear", caliber: 3 },
+		{ uuid: "d", name: "Bag full of guns", caliber: 1 }
+	];
+
+	it("comes as 12 doses with no antidotes", () => {
+		expect(DART_POISON).toMatchObject({ doses: 12, antidotes: 0 });
+		expect(poisonStock({ doses: DART_POISON.doses, antidotes: DART_POISON.antidotes })).toEqual({ doses: 12, antidotes: 0 });
+		expect(DART_POISON_TEXT.test("12 doses of any Caliber I poison")).toBe(true);
+	});
+
+	it("may be any Caliber I poison, or a Caliber II one for the gun's upgrade", () => {
+		expect(dartPoisonOptions(entries)).toEqual([
+			{ uuid: "b", name: "Basic poison, fear", caliber: 1, upgrade: false },
+			{ uuid: "a", name: "Basic poison, knockout", caliber: 2, upgrade: true }
+		]);
+	});
+
+	it("spends the gun's 1 upgrade only on a Caliber II poison", () => {
+		expect(dartPoisonUpgrades(1)).toBe(0);
+		expect(dartPoisonUpgrades(2)).toBe(1);
+		expect(dartPoisonUpgrades(undefined)).toBe(0);
 	});
 });

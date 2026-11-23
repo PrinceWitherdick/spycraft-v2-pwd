@@ -55,12 +55,25 @@
 		"installedIn": "",
 		"rules": [
 			{
+				"id": "strap",
+				"kind": "modifier",
+				"roll": "against",
+				"value": -4,
+				"holstered": true,
+				"when": {
+					"check": [
+						"sleightOfHand.concealAction"
+					]
+				},
+				"text": "Lifting a weapon from its tactical holster without the wearer's consent"
+			},
+			{
 				"kind": "note",
 				"scope": "attack",
 				"when": {
 					"item": true
 				},
-				"text": "Tactical holster: readying from it takes 1 half action; taking the weapon without your consent is at −4."
+				"text": "Tactical holster: readying from it takes 1 half action."
 			}
 		],
 		"rulesVersion": 1

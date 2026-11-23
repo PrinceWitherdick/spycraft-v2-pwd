@@ -132,6 +132,20 @@
 		<label for="spycraft-event-escapes">{{localize "spycraft.events.fields.escapes"}}</label>
 		<div class="form-fields"><input id="spycraft-event-escapes" type="number" name="escapes" value="0" min="0" step="1"></div>
 	</div>
+	{{#if wantedWeapons.length}}
+	<div class="form-group">
+		<label for="spycraft-event-weapon">{{localize "spycraft.events.fields.wantedWeapon"}}</label>
+		<div class="form-fields">
+			<select id="spycraft-event-weapon" name="weapon">
+				<option value="">{{localize "spycraft.events.fields.wantedWeaponNone"}}</option>
+				{{#each wantedWeapons}}
+				<optgroup label="{{label}}">{{#each options}}<option value="{{value}}">{{label}}</option>{{/each}}</optgroup>
+				{{/each}}
+			</select>
+		</div>
+		<p class="hint">{{localize "spycraft.events.fields.wantedWeaponHint"}}</p>
+	</div>
+	{{/if}}
 	{{/if}}
 
 	{{#if budget}}<p class="hint">{{budget}}</p>{{/if}}

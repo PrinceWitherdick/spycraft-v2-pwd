@@ -6,6 +6,7 @@
  * Pure: no Foundry globals. Page numbers are PDF page indexes (printed page + 2).
  */
 
+import { advantageCount } from "./conflicts.js";
 import { MILE, jammingCut, signalReception } from "./electronics.js";
 import { hasQuality, plain } from "./gear-codes.js";
 
@@ -69,6 +70,34 @@ export function confusedByCountermeasures(guidance, launched, now) {
 export const capitalScaleBlocks = (qualities, kind) => hasQuality(qualities, "CAP") && ["unarmed", "melee", "firearm"].includes(kind);
 
 /**
+ * Whether a capital-scale vehicle's driver loses an opposed Maneuver check outright (p294; M146): the vehicle has the
+ * quality and the other side's vehicle hasn't. Two capital-scale vehicles roll as usual, and so does one against a
+ * side with no vehicle, since the page names "another vehicle".
+ * @param {{code: string}[]|null|undefined} mine The side's vehicle's qualities; null for a side with no vehicle.
+ * @param {{code: string}[]|null|undefined} theirs The other side's; null for a side with no vehicle.
+ * @returns {boolean}
+ */
+export const capitalScaleLoses = (mine, theirs) => Array.isArray(mine) && Array.isArray(theirs) && hasQuality(mine, "CAP") && !hasQuality(theirs, "CAP");
+
+/**
+ * A conflict round's result once capital scale settles it (p294; M146): the role that loses outright loses whatever the
+ * totals. If it lost on the rolls too the round stands; otherwise (a win or a tie) the other role wins at the lowest
+ * grade, with no margin, no Lead shift and the one Advantage, as a loser who wins anyway does (p34). A round nobody
+ * wins (both sides' help went wrong, p93) stays so.
+ * @template {{winner: string|null, margin: number, advantages: number, shift: number, needsRollOff?: boolean, noContest?: boolean}} Round
+ * @param {Round} round sureRound's.
+ * @param {"predator"|"prey"|null} loser The role whose capital-scale vehicle loses, or null.
+ * @returns {Round & {capitalLoser?: string}}
+ */
+export function capitalScaleRound(round, loser) {
+	if (!loser || round.noContest) return round;
+	const winner = loser === "predator" ? "prey" : "predator";
+	if (round.winner === winner) return { ...round, capitalLoser: loser };
+	const { rescued: _rescued, moreAdvantages: _more, ...rest } = round;
+	return { ...rest, winner, margin: 0, advantages: advantageCount(0), shift: 0, needsRollOff: false, capitalLoser: loser };
+}
+
+/**
  * What flammable does to a fire hit on a vehicle (p295): its damage doubled and its Damage save at −5.
  * @param {{code: string}[]} qualities
  * @param {string} type The damage type.
@@ -113,6 +142,19 @@ export function aboardRules(qualities, { driver, name }) {
 		add("LUX", { kind: "modifier", roll: "skill", value: 2, when: { skill: "impress", ask: true }, text: `Taken for the owner of ${name}, inside it` });
 	}
 	return rules;
+}
+
+/** Above this speed an ejection seat's damage is lethal (p294: supersonic). */
+export const EJECTION_SUPERSONIC_MPH = 750;
+
+/**
+ * What using an ejection seat does to whoever rides it out (p294; M146): 2d6 subdual damage, or 3d6 lethal damage
+ * when the vehicle travels faster than 750 MPH.
+ * @param {number} mph The vehicle's speed.
+ * @returns {{formula: string, type: "subdual"|"lethal"}}
+ */
+export function ejectionDamage(mph) {
+	return Number(mph) > EJECTION_SUPERSONIC_MPH ? { formula: "3d6", type: "lethal" } : { formula: "2d6", type: "subdual" };
 }
 
 /**
@@ -394,18 +436,25 @@ const COVER_STEPS = Object.freeze({ none: 0, quarter: 1, half: 2, threeQuarters:
 /** Whoever fires a weapon on a firmpoint is exposed at ½ cover (p295). */
 export const FIRMPOINT_COVER = COVER_STEPS.half;
 
+/** A passenger shooting out through firing ports keeps "near-total cover" (p297), read as ¾ (Q20; M146). */
+export const FIRING_PORT_COVER = COVER_STEPS.threeQuarters;
+
 /**
  * The cover a character aboard a vehicle has against an attack (p295–296), in quarters: ½ while they're exposed
  * firing a firmpoint's weapon, which is the cover they have whatever the vehicle; otherwise an open vehicle's cover
- * (openCover's bracket). 0 for anyone else: an enclosed vehicle's occupants are attacked through it, which the GC rules.
+ * (openCover's bracket); a passenger who has shot out through a vehicle's firing ports keeps near-total cover, read as
+ * ¾ (p297; M146, Q20), or the open vehicle's when that's better. 0 for anyone else: an enclosed vehicle's occupants are
+ * attacked through it, which the GC rules.
  * @param {object} input
  * @param {boolean} [input.gunner=false] Fired a firmpoint's weapon since their last Initiative Count.
  * @param {"none"|"quarter"|"half"|"threeQuarters"|null} [input.open=null] openCover's for their vehicle.
+ * @param {boolean} [input.port=false] Attacked out through its firing ports since their last Initiative Count.
  * @returns {number}
  */
-export function aboardCoverStep({ gunner = false, open = null }) {
+export function aboardCoverStep({ gunner = false, open = null, port = false }) {
 	if (gunner) return FIRMPOINT_COVER;
-	return COVER_STEPS[open] ?? 0;
+	const vehicle = COVER_STEPS[open] ?? 0;
+	return port ? Math.max(vehicle, FIRING_PORT_COVER) : vehicle;
 }
 
 /**
@@ -413,6 +462,39 @@ export function aboardCoverStep({ gunner = false, open = null }) {
  * sensors and wind power play themselves (M121).
  */
 export const REMINDER_QUALITIES = Object.freeze(["DUC", "FMP", "GEV", "LSP", "LVQ", "UNP", "WPN"]);
+
+// ---------- Gliding (p297, p195; M145) ----------
+
+/**
+ * How far an unpowered air vehicle glides sideways for each foot it descends (p297): 8 times, 6 for a service aircraft
+ * and 4 for a performance aircraft.
+ */
+export const GLIDE_MULTIPLIERS = Object.freeze({ serviceAir: 6, performanceAir: 4, air: 8 });
+
+/** The air vehicle types (Tables 4.21–4.24). */
+const AIR_TYPES = Object.freeze(["personalAir", "rotaryWing", "performanceAir", "serviceAir"]);
+
+/**
+ * An unpowered air vehicle's gliding multiplier (p297), with what its pilot's options add (Wind Rider's 2, p195). Null
+ * for a vehicle that doesn't glide: one with an engine, or not an air vehicle.
+ * @param {object} input
+ * @param {{code: string}[]} [input.qualities] The vehicle's qualities.
+ * @param {string} input.vehicleType
+ * @param {number} [input.bonus=0] The pilot's `glideMultiplier`.
+ * @returns {number|null}
+ */
+export function glideMultiplier({ qualities = [], vehicleType, bonus = 0 }) {
+	if (!hasQuality(qualities, "UNP") || !AIR_TYPES.includes(vehicleType)) return null;
+	return (GLIDE_MULTIPLIERS[vehicleType] ?? GLIDE_MULTIPLIERS.air) + Math.max(0, Math.trunc(Number(bonus) || 0));
+}
+
+/**
+ * How far a glide carries sideways (p297): up to the height lost times the multiplier.
+ * @param {number} feet Height lost.
+ * @param {number|null} multiplier glideMultiplier's.
+ * @returns {number}
+ */
+export const glideDistance = (feet, multiplier) => (multiplier ? Math.max(0, Number(feet) || 0) * multiplier : 0);
 
 // ---------- Sensors (p278, p293, p296; M121) ----------
 

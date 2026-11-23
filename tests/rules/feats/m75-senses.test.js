@@ -195,7 +195,9 @@ describe("M75 senses the feats sharpen (p195, p208–209, p353)", () => {
 		expect(at(true, ["HER"])).toBe(-14);
 		const rules = rulesOf(["wind-rider"]);
 		expect(effectsOf(rules, "actor", {}).senseHalved).toEqual(["noticeRange"]);
-		expect(notes(rules)).toEqual(["Gliding's lateral distance multiplier is 2 higher."]);
+		// The gliding multiplier is played since M145 (module/rules/vehicle-qualities.js glideMultiplier).
+		expect(notes(rules)).toEqual([]);
+		expect(effectsOf(rules, "actor", {}).glideMultiplier).toBe(2);
 	});
 
 	it("raises the rulesVersion of every entry whose rules changed, so owned copies take them (syncRules)", () => {

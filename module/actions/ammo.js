@@ -7,7 +7,9 @@ import {
 	ammoState,
 	cartridgeOf,
 	chosenAmmo,
+	loadCylinder,
 	loadDamage,
+	loadError,
 	reload,
 	reloadHalves,
 	roundEffects,
@@ -109,7 +111,9 @@ export function reloadSources(actor, weapon) {
  * @returns {Item|null}
  */
 export function loadedAmmoItem(actor, weapon) {
-	const id = weapon?.system.loadedAmmo || weapon?.system.stockpileAmmo;
+	// A cylinder fires its rounds in the order they were loaded (p316; M146).
+	const next = weapon?.system.cylinder?.length ? weapon.system.cylinder[0] : weapon?.system.loadedAmmo;
+	const id = next || weapon?.system.stockpileAmmo;
 	const item = id ? actor?.items.get(id) : null;
 	return item?.type === "ammunition" ? item : null;
 }
@@ -165,7 +169,9 @@ export async function reloadWeapon(actor, weapon) {
 	}
 
 	const state = weapon.system.ammoState;
-	const same = chosen.id === currentId;
+	// A revolving launcher's cylinder takes another kind behind what's in it, in a set order (p316; M146).
+	const rounds = weapon.system.cylinder;
+	const same = chosen.id === currentId || Boolean(rounds);
 	// What's loaded goes back to its own stockpile; one that's gone takes it with it.
 	const current = same ? null : (all.find((entry) => entry.id === currentId)?.source ?? { reloads: 0, partials: [] });
 	const result = reload({ feed: state.feed, capacity: state.capacity, loaded: state.loaded, from: chosen.source, current, speedloader: Boolean(weapon.system.speedloader) });
@@ -173,7 +179,8 @@ export async function reloadWeapon(actor, weapon) {
 
 	// A spring-driven weapon must be wound again before it fires (the Striker, p312; M81).
 	const updates = new Map([[weapon.id, {
-		_id: weapon.id, "system.shots": result.loaded, "system.loadedAmmo": chosen.id, "system.magazine": foundry.utils.randomID(), ...reloadQuirks(weapon)
+		_id: weapon.id, "system.shots": result.loaded, "system.loadedAmmo": chosen.id, "system.magazine": foundry.utils.randomID(), ...reloadQuirks(weapon),
+		...(rounds ? { "system.chambers": loadCylinder(rounds, chosen.id, result.loaded - state.loaded) } : {})
 	}]]);
 	const merge = (update) => {
 		if (update) updates.set(update._id, { ...(updates.get(update._id) ?? {}), ...update });
@@ -241,9 +248,12 @@ async function onDeleteMessage(message, options, userId) {
 export function refillUpdates(actor, deleted = new Set()) {
 	return actor.items.filter((item) => !deleted.has(item.id)).flatMap((item) => {
 		const system = item.system;
-		if (item.type === "weapon" && ((system.shots !== null) || (system.reloads !== null) || system.loadedAmmo || system.partials.length)) {
+		// A twin-magazine weapon's other magazine and a cylinder's order are refilled too (M146).
+		const extra = (system.secondShots ?? null) !== null || system.secondAmmo || system.chambers?.length;
+		if (item.type === "weapon" && ((system.shots !== null) || (system.reloads !== null) || system.loadedAmmo || system.partials.length || extra)) {
 			return [{
-				_id: item.id, "system.shots": null, "system.reloads": null, "system.partials": [], "system.loadedAmmo": "", "system.magazine": foundry.utils.randomID()
+				_id: item.id, "system.shots": null, "system.reloads": null, "system.partials": [], "system.loadedAmmo": "", "system.magazine": foundry.utils.randomID(),
+				...(extra ? { "system.secondShots": null, "system.secondAmmo": "", "system.secondMagazine": "", "system.chambers": [] } : {})
 			}];
 		}
 		if (item.type === "ammunition" && (system.reloads !== null || system.partials.length)) {
@@ -271,6 +281,7 @@ export function shotsLabel(weapon) {
  * @property {object} effects        The AMMO_KINDS entry.
  * @property {string|null} damage    Damage in place of the weapon's: the round's own column, or Table 4.81's.
  * @property {string|null} errorThreat The round's own error/threat column.
+ * @property {number} error          What the round's load adds to the error range: 1 hot-loaded (p319; M146).
  * @property {string|null} qualities The round's own qualities column, added to the weapon's.
  * @property {string[]} reminders    Rules left to the table, as keys of spycraft.ammo.reminders.
  */
@@ -299,6 +310,8 @@ export function ammoProfile(actor, weapon) {
 		// A round that prints its own damage wins; then a hot-load or subsonic one from Table 4.81.
 		damage: columns.damage ?? loaded.damage,
 		errorThreat: columns.errorThreat,
+		// Hot-loaded rounds widen the error range by 1 (p319; M146).
+		error: loadError(load, { allowed: loaded.allowed }),
 		qualities: columns.qualities,
 		reminders
 	};

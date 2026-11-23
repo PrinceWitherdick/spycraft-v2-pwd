@@ -44,7 +44,7 @@ import { wholeNumber } from "../rules/modifiers.js";
 /** Flags: an agent in hospital, a trace's successes, the weapon an Unmarked Weapon stripped, and that weapon's mark. */
 const HOSPITAL_FLAG = "hospital";
 const TRACE_FLAG = "phoneTrace";
-const UNMARKED_FLAG = "unmarked";
+export const UNMARKED_FLAG = "unmarked";
 /** M120: who a Detention pick holds and since when, and the cover identity put up for a lodging. */
 const DETAINED_FLAG = "detained";
 const LODGING_COVER_FLAG = "lodgingCover";

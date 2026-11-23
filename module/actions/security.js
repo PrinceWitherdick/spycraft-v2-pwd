@@ -8,8 +8,8 @@ import { attackDefense } from "../rules/combat.js";
 import { contagion, contagionIds } from "../rules/contagions.js";
 import { damageSaveDc } from "../rules/damage.js";
 import {
-	DELAY, DETECT_CHECKS, DISABLE_CHECK, SECURITY_DEVICES, deviceDisable, deviceNumbers, disableChallenges, doorBound, findDevice, lockDamage, sensorContest, trapAttack, trapSaveDamage,
-	turnsArea
+	COMPOSITE_SENSING, DELAY, DETECT_CHECKS, DISABLE_CHECK, SECURITY_DEVICES, compositeAwareness, compositeOnly, deviceDisable, deviceNumbers, disableChallenges, doorBound,
+	findDevice, lockDamage, sensorContest, trapAttack, trapSaveDamage, turnsArea
 } from "../rules/security.js";
 import { deviceCatches } from "../rules/covert-gear.js";
 import { SYSTEM_ID } from "../system-id.js";
@@ -381,6 +381,8 @@ function renderDevice(state) {
 	line(t(`spycraft.security.status.${state.status}`), { disabled: "good", open: "good", triggered: "bad", broken: "good" }[state.status]);
 	if (state.placedBy) line(t("spycraft.security.agentsDevice", { name: fromUuidSync(state.placedBy)?.name ?? "—" }));
 	if (numbers.group === "sensors") line(t(`spycraft.security.trips.${numbers.trips}`, { skills: numbers.opposed.map((skill) => t(`spycraft.skills.${skill}`)).join(", "), dc: numbers.saveDc }));
+	// Composite weapons get past a metal detector on a check (p303; M146).
+	if (state.key === "metalDetector") line(t("spycraft.security.compositeRule", { bonus: signed(compositeAwareness(numbers.pr)) }));
 	if (numbers.group === "locks") line(t("spycraft.security.opensWith", { checks: numbers.opens.map(openLabel).join(", ") }));
 	if (numbers.breakOnly) line(t("spycraft.security.breakOnly"));
 	if (numbers.group === "traps") line(t("spycraft.security.trapRule"));
@@ -459,7 +461,15 @@ async function senseCharacter(message, actor) {
 		if (pr <= 0) return updateDevice(message, {}, t("spycraft.gadgets.masked", { name: actor.name }));
 		numbers = deviceNumbers(state.key, pr, { dice: state.dice, hidden: state.hidden, perDie: state.perDie ?? 0 });
 	}
-	if (numbers.trips === "save") {
+	// A metal detector doesn't spot composite weapons by itself: someone whose every weapon is composite meets its
+	// Awareness check instead (p303; M146).
+	if (compositeOnly(state.key, carriedWeapons(actor).map((weapon) => weapon.system.qualityList ?? []))) {
+		const contest = await compositeSensing(numbers, actor);
+		await postNote(null, t(contest.tripped ? "spycraft.security.compositeSensed" : "spycraft.security.compositeUnsensed", {
+			name: actor.name, device: name, sensor: contest.sensor, character: contest.character
+		}), { rolls: contest.rolls, mode: "gm" });
+		if (!contest.tripped) return updateDevice(message, {}, t("spycraft.security.avoided", { name: actor.name }));
+	} else if (numbers.trips === "save") {
 		const card = await rollSave(actor, "reflex", { dc: numbers.saveDc, reason: name });
 		if (card && cardOutcome(cardState(card)).success === true) return updateDevice(message, {}, t("spycraft.security.avoided", { name: actor.name }));
 	} else if (numbers.trips === "opposed") {
@@ -488,6 +498,16 @@ async function opposedSensing(state, numbers, actor) {
 	const skills = numbers.opposed.filter((skill) => actor.system.skills?.[skill]);
 	const armor = actor.system.armorCheckPenalty ?? 0;
 	const characterBonus = Math.max(...skills.map((skill) => previewCheck(actor, skill, null, "dex").bonus), skills.length ? -Infinity : 0) + armor;
+	return rollSensing(sensorBonus, characterBonus);
+}
+
+/**
+ * A sensor's check against a character's, rolled again on a tie of results and bonuses (p439).
+ * @param {number} sensorBonus
+ * @param {number} characterBonus
+ * @returns {Promise<{tripped: boolean, sensor: number, character: number, rolls: Roll[]}>}
+ */
+async function rollSensing(sensorBonus, characterBonus) {
 	const rolls = [];
 	for (let tries = 0; tries < 5; tries++) {
 		const sensor = await new Roll(`1d20 + ${sensorBonus}`).evaluate();
@@ -497,6 +517,27 @@ async function opposedSensing(state, numbers, actor) {
 		if (result !== "again") return { tripped: result === "tripped", sensor: sensor.total, character: character.total, rolls };
 	}
 	return { tripped: true, sensor: 0, character: 0, rolls };
+}
+
+/**
+ * The weapons a character carries past a metal detector (p303): carried, not set aside, and not a vehicle's.
+ * @param {Actor} actor
+ * @returns {Item[]}
+ */
+const carriedWeapons = (actor) => actor.items.filter((item) => item.type === "weapon" && item.system.carried !== false && !item.system.setAside
+	&& !item.system.installedIn && item.system.category !== "vehicle");
+
+/**
+ * A metal detector's composite check against a character whose every weapon is composite (p303; M146): Notice/Awareness
+ * at its Power Rating × 2 against their Sleight of Hand/Stash Item.
+ * @param {object} numbers The detector's, its Power Rating as a Sensor mask leaves it.
+ * @param {Actor} actor
+ * @returns {Promise<{tripped: boolean, sensor: number, character: number, rolls: Roll[]}>}
+ */
+function compositeSensing(numbers, actor) {
+	const { skill, check, attribute } = COMPOSITE_SENSING;
+	const bonus = actor.system.skills?.[skill] ? previewCheck(actor, skill, check, attribute).bonus : actor.system.attributes?.[attribute]?.mod ?? 0;
+	return rollSensing(compositeAwareness(numbers.pr), bonus);
 }
 
 /**

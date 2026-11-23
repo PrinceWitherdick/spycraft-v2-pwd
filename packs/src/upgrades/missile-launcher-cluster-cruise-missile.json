@@ -38,14 +38,9 @@
 				"kind": "effect",
 				"key": "hardpointsEach",
 				"value": 2
-			},
-			{
-				"id": "inFlight",
-				"kind": "note",
-				"text": "While it travels to its target, the missile can be attacked: Defense 20, Damage save +7."
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "86f39c58ff0fe000",

@@ -50,7 +50,7 @@ describe("what a gear pick works as (p278–279, p283–290)", () => {
 			.filter(([, kind]) => FIELD_GEAR_KINDS.includes(kind));
 		expect(Object.fromEntries(named)).toEqual({
 			"Acid, commercial": "acid", "Acid, concentrated": "acid", "Acid, corrosive": "acid", "Acid, industrial": "acid", "Acid, mild": "acid",
-			"Flare gun": "flareGun", Goggles: "goggles", "Grapple gun, standard": "grappleGun", "Grapple gun, winch": "grappleWinch",
+			"Flare gun": "flareGun", Flashlight: "flashlight", Goggles: "goggles", "Laser designator": "laserDesignator", "Grapple gun, standard": "grappleGun", "Grapple gun, winch": "grappleWinch",
 			"Medical gear, atropine shot (×3)": "atropine", "Medical gear, blood expander (×3)": "bloodExpander",
 			"Medical gear, liquid skin patch (×3)": "liquidSkin", "Medical gear, antibiotic shot (×3)": "antibiotic",
 			"Medical gear, antivenin shot (×3)": "antivenin", "Medical gear, stimulant shot (×3)": "stimulant"

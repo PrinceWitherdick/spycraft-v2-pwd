@@ -75,15 +75,13 @@
 				]
 			},
 			{
-				"kind": "note",
-				"scope": "attack",
-				"when": {
-					"item": true
-				},
+				"kind": "effect",
+				"key": "wantedDiscount",
+				"value": 1,
 				"text": "Full auto adjustment: illegal; if the police learn of it, the GC's Wanted event costs 1 action die less."
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "f41febdd62042efa",

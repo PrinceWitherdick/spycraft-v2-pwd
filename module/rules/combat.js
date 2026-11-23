@@ -1266,6 +1266,32 @@ export function hangTime(increments) {
 	return row.rounds;
 }
 
+/**
+ * A cruise missile (p300): no hang time, but it flies to its target as a vehicle travels, and may be attacked on the
+ * way at Defense 20, with a +7 Damage save. Its speed isn't printed, so the rounds it flies are the GC's to say; 1 when
+ * they aren't said (M146).
+ */
+export const CRUISE_MISSILE = Object.freeze({ defense: 20, save: 7, rounds: 1 });
+
+/**
+ * Whether a weapon fires cruise missiles (p300), as the vehicle missile launchers' names say.
+ * @param {string} [name]
+ * @returns {boolean}
+ */
+export const isCruiseMissile = (name = "") => /cruise/i.test(String(name ?? ""));
+
+/**
+ * The rounds a cruise missile flies before it strikes (p300; M146): the whole rounds typed, none below 0, or
+ * CRUISE_MISSILE.rounds when nothing usable is.
+ * @param {unknown} value
+ * @returns {number}
+ */
+export function cruiseRounds(value) {
+	if (value === "" || value == null) return CRUISE_MISSILE.rounds;
+	const rounds = Math.trunc(Number(value));
+	return Number.isFinite(rounds) && rounds >= 0 ? rounds : CRUISE_MISSILE.rounds;
+}
+
 /** Personal weapon categories whose every attack has hang time (p314–315). */
 const HANG_TIME_CATEGORIES = Object.freeze(["grenadeLauncher", "missileLauncher", "mortar", "rocketLauncher"]);
 
@@ -1284,7 +1310,7 @@ const HANG_TIME_VEHICLE = Object.freeze(["bomb", "torpedo", "grenadeLauncher", "
  * @returns {boolean}
  */
 export function hasHangTime({ category, subCategory = "", indirect = false, name = "" }) {
-	if (/cruise/i.test(name)) return false;
+	if (isCruiseMissile(name)) return false;
 	if (category === "vehicle") return HANG_TIME_VEHICLE.includes(subCategory) || (subCategory === "artillery" && indirect);
 	return HANG_TIME_CATEGORIES.includes(category);
 }
@@ -1421,6 +1447,63 @@ export function guidanceModifier({ aimed, aims = 0, rounds = 0, range = 0 }) {
 	const taken = Math.max(0, Math.trunc(aims));
 	const penalty = aimed && taken >= rounds ? 0 : GUIDANCE_PENALTY;
 	return penalty + Math.min(-Math.min(0, range), 2 * taken);
+}
+
+/**
+ * Whether a weapon is laser guided (p302), whose Aims anyone painting the target with a laser designator may take.
+ * @param {{code: string, param?: string}[]} qualities
+ * @returns {boolean}
+ */
+export function isLaserGuided(qualities) {
+	return String(qualities.find((quality) => quality.code === "GUI")?.param ?? "").toLowerCase().includes("laser");
+}
+
+/** A laser designator paints a target this far away (p279; the designator's Range, 3,000 ft.). */
+export const LASER_DESIGNATOR = Object.freeze({ feet: 3000 });
+
+/**
+ * Why a character may not take a terminal-guided attack's Aim (p302; M146), or null when they may. The same character
+ * takes every Aim, the first included. With television or wire guidance that's the attacker; with laser guidance it may be
+ * anyone painting the target with a laser designator that's switched on (a timed battery runs while it's on), within
+ * its range of the target.
+ * @param {object} input
+ * @param {string} input.painter   Who would take it, by uuid.
+ * @param {string} input.attacker  Who fired, by uuid.
+ * @param {string|null} [input.recorded] Who took the Aims so far, if anyone.
+ * @param {boolean} [input.laser=false]
+ * @param {{on: boolean, range?: number}|null} [input.designator] The painter's designator, if they carry one.
+ * @param {number|null} [input.feet] The painter's distance to the target, when the map knows it.
+ * @returns {"otherPainter"|"notLaser"|"noDesignator"|"designatorOff"|"outOfRange"|null}
+ */
+export function paintRefusal({ painter, attacker, recorded = null, laser = false, designator = null, feet = null }) {
+	if (recorded && recorded !== painter) return "otherPainter";
+	if (painter === attacker) return null;
+	if (!laser) return "notLaser";
+	if (!designator) return "noDesignator";
+	if (!designator.on) return "designatorOff";
+	const range = Number(designator.range) > 0 ? Number(designator.range) : LASER_DESIGNATOR.feet;
+	return Number.isFinite(feet) && feet > range ? "outOfRange" : null;
+}
+
+/**
+ * What a guided attack's next Aim is (p302; M146): the first one, when the attack was fired unaimed and a painter
+ * takes it in the round it was fired (or with no rounds to count), or one of the hang time's, once a round in the rounds
+ * after the one it was fired in.
+ * @param {object} input
+ * @param {boolean} input.aimed   The attack has had its first Aim.
+ * @param {(number|null)[]} input.aims The rounds the hang time's Aims were taken in.
+ * @param {number} input.rounds   Rounds of hang time.
+ * @param {number|null} input.round This round, null outside a combat.
+ * @param {number|null} input.fired The round it was fired in, null outside a combat.
+ * @param {boolean} [input.painted=false] A painter other than the attacker takes it.
+ * @returns {{first: boolean}|{refusal: "guidanceDone"|"guidanceTwice"|"guidanceEarly"}}
+ */
+export function nextAim({ aimed, aims, rounds, round, fired, painted = false }) {
+	if (!aimed && painted && (round == null || round === fired)) return { first: true };
+	if (aims.length >= rounds) return { refusal: "guidanceDone" };
+	if (round != null && aims.includes(round)) return { refusal: "guidanceTwice" };
+	if (round != null && fired != null && round <= fired) return { refusal: "guidanceEarly" };
+	return { first: false };
 }
 
 /**

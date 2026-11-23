@@ -2796,8 +2796,9 @@ the Foundry side:
 **Recordings, taps and listening gear (M82).** `module/rules/surveillance.js` holds the pure parts,
 `module/actions/surveillance.js` the Foundry side:
 - Items mark themselves with "item" effects read off their own rules: `records` ({grade, media}), `voiceMask`,
-  `mediaSafe` ({user}), `tapLine` ({dc}, null for the cellular interceptor) and `tapDetector`. The packs test lets
-  gear and Mechanisms hold these, as it lets armor hold `airSupply`.
+  `mediaSafe` ({user}), `tapLine` ({dc, setUpMinutes}, `dc` null for the cellular interceptor) and `tapDetector`;
+  since M145 also `tempestTap` and `laserListen`. The packs test lets gear and Mechanisms hold these, as it lets
+  armor hold `airSupply`.
 - The gear sheet's `surveillance` play section: `record` rolls Search/Perception with `cardExtra.recording`, whose
   situation adds the device's Cap column, Media-safe's −10 against an aimed-at user, and a masked voice
   (`state.recordingMade`). The card's `keepRecording` button writes `makeRecording` into the device's `recordings`
@@ -4076,7 +4077,7 @@ the `split3` pick mode, `tradeDownUpgrades`, `ARMOR_TRADE_DOWN_UPGRADES`, `isTra
 
 **Left to the GC (M120):** Table 4.5's delivery of a battleship, and whether a Faction would part with one; the
 trailers' own statistics and cargo (the entries are in the Trailers folder); what a Common Item counts against (its
-name is still listed on the sheet); the flashlight's attack and how long its penalty lasts, and any light on the map;
+name is still listed on the sheet); any light a flashlight throws on the map (its attack came in M145);
 who looks into a lodging's booking and when; whether a prisoner is a "known criminal or enemy", and their release.
 
 **Vehicles (M121).** The pure parts are `cargoPounds`, `cargoOnRecord`, `fittedToVehicle`, `vehicleSeats`,
@@ -4244,7 +4245,8 @@ feats'.
   - tripping on Trip, and hook on Disarm;
   - ornamented on Impress;
   - an extended collapsible stock's Recoil, asked;
-  - reminders for sure grip, composite, an integral suppressor and safe action.
+  - reminders for sure grip, an integral suppressor and safe action (composite's became the metal detector's check
+    in M146).
 - New conditions: `item`, `ammo` (the round's kind), `within` (feet) and `increments` (range increments), which the
   attack and its estimate put in their context from the round's range.
 
@@ -5367,11 +5369,10 @@ A muscle-powered vehicle's Ratings and MPH come from the actors aboard (`muscleP
 
 **Readings:** see `docs/rules/gear.md` ("Vehicle upgrades and qualities").
 
-**Still left to the GC:**
-- race tires' Turning by surface, and snow tires' off-road in snow;
+**Still left to the GC** (race tires' Turning by surface and snow tires' off-road in snow are built since M146):
 - factory-only upgrades, convertibles' car types and Rough-field capability;
 - comfortable and uncomfortable overland travel, dual controls, life support and living quarters;
-- sensors' searches, wind power, gliding and permanent weapons (WPN);
+- sensors' searches, wind power and permanent weapons (WPN) (gliding's multiplier is on the sheet since M145);
 - a firmpoint gunner's 1/2 cover;
 - when a hidden hardpoint's weapon gives itself away.
 
@@ -6938,6 +6939,115 @@ gives each side's share of a round.
 **Left to the GC:** where the wind or a flood pushes a character; whether a wire-fu character stands on something
 stable up there; which of the tokens a seeking animal smells holds what it's trained to find; a blizzard's hourly cold
 damage; rain putting out flames; a volcano's sight and hearing fractions; lightning's one-round sight and hearing.
+
+## Gear in the packs (M145)
+
+- **Team picks.** The gear model gains `perTeam`, which `scripts/parse/gear.js` sets from Table 4.9's † footnote
+  (`TEAM_GEAR`, "to each team member") on every marked row but the laptops (Q16). `giveArrivals`
+  (`actions/gear-arrivals.js`) counts out any `perTeam` mission pick, not only vehicles.
+- **A kit that is two kits.** The item effect `alsoKit` ({kit, grade}) is read in `KitModel.prepareDerivedData` into
+  `system.alsoKit`, carried by `inventoryEntry`, and `deriveLoadout`'s kit pass counts the item under both names, so
+  `kits` and `kitItems` name First Aid Kit III for "Surgery Kit" too (a real Surgery Kit II still wins).
+- **A dart gun's poison.** `giveArrivals` leaves the "12 doses of any Caliber I poison" inclusion (`DART_POISON_TEXT`)
+  to a note flagged `dartPoisonNote: {actor, weapon}`; its Choose the poison button (`chooseDartPoison`) offers
+  `dartPoisonOptions` (Caliber I, and Caliber II marked as spending the upgrade), creates the Poison pick with
+  `includedWith` the gun and `poisonStock` `{doses: 12, antidotes: 0}`, and sets the gun's `dartPoison: {caliber}`
+  flag first. `inventoryEntry` turns that into `poisonUpgrades` (`dartPoisonUpgrades`), which `deriveLoadout` charges
+  to the gun. A dart's hit carries a dose as before: the Poison pick's Dose loads it on the weapon.
+- **Gear in use.** The gear model gains `ready` (as weapons have), since `heldGear` keeps a rule marked `drawn` only
+  while `entry.ready === "drawn"`, and no gear could get there: the parabolic microphone's hearing never applied in
+  play. The `fieldGear` play section gives any gear with a `drawn` rule Use / Put away (`useGear`, a half action in a
+  fight). Field glasses' note is now `senseVisionPerWis` 100, `drawn`.
+- **The flashlight.** `fieldGearKind` knows it (`flashlight`); `shineFlashlight` spends a half action, rolls
+  `1d20 + rangedBonus` against the target's `attackDefense` (`flashlightHits`, as the grapple gun rolls), and a hit
+  gives the `dazzled` status (`notCondition`, `tags: {VIS: -1}`) for `FLASHLIGHT.rounds`, through the field-gear query
+  for a target the user doesn't own.
+- **The interceptors and the laser microphone** (`actions/surveillance.js`). A tap with `setUpMinutes` shows Set up
+  (`setUpTap`: `advanceClockFor`, then the item's `tapSetUp` flag) and nothing else until it's done.
+  `tuneTempest` rolls an untyped Electronics (Int) check at `TEMPEST.dc` with `TEMPEST.tags` and the item as Made
+  with; with a target it picks one of `computersOf(target)` not in `empHardenedOn(target)` (now exported from
+  `actions/gadgets.js`) and within `rangeFeet(range)` (`tempestRefusal`), and spends its minute on the clock.
+  `aimLaser` asks the surface's thickness and Damage save (`laserMicFits`), picks a point (`pickPoint`), and stores the
+  actor flag `listeningPoint: {scene, point, at, item}`, adding `concentrating` in a started fight; `stopListening`
+  clears both.
+- **A second hearing origin.** `listeningPoint(actor)` (`actions/map-reading.js`) returns the point while
+  `listeningHolds` (the token still where it was, concentrating in a fight). `senseCheck` takes `hearingFeet` and
+  `perceives` takes `heardFrom: {feet, walled}`, used for the hearing side only; `senseModifier` and `perceivesToken`
+  measure them from the point, with `heardAt` testing sound walls from it.
+- **Gliding.** `glideMultiplier` and `glideDistance` (`rules/vehicle-qualities.js`): an unpowered (UNP) air vehicle
+  glides 8×, a service aircraft 6× and a performance aircraft 4× the height lost (p297), plus the pilot's
+  `glideMultiplier` effect (Wind Rider's 2, p195). The vehicle sheet's UNP reminder gives this vehicle's number, and the
+  driver's when it's higher.
+
+**Readings of the book to know about:**
+- Table 4.15's ** says the field glasses' "Wis × 100" range is a flat maximum distance, not an increment, while
+  their entry says they raise the base visual range "as shown". Like the parabolic microphone's Wis × 30 (the same
+  **), it's read as the base visual range increment.
+- The flashlight's −1 has no duration on the page; it lasts 1 round.
+- The TEMPEST check has no table row, so its 1 minute is spent on the clock by the button, not by the check, and
+  the Concentration tag doesn't start the `concentrating` status (concentration.js reads table rows only).
+- An unpowered vehicle "may glide 8×… (if an air vehicle)": parachutes and hang gliders, being personal air vehicles
+  with UNP, glide 8× too.
+
+**Left to the GC:** which computer a TEMPEST interceptor tunes into when no one is targeted; whether the surface a
+laser microphone is aimed at is what the player says; the light a flashlight throws; how far a glider actually
+descends.
+
+## Weapons, armor and vehicles in the packs (M146)
+
+- **Ammunition.** `ammoProfile` (`actions/ammo.js`) returns `error` from `loadError` (rules/ammo.js), which
+  `rollAttack` adds to `errorIncrease` beside an upgrade's `errorChange`; the attack dialog's hint shows it.
+- **Two magazines and a cylinder.** The `twinMagazines` effect becomes quirk `twin`: `ammoTubes` splits a "6+6S40"
+  code, the gear model stores the other magazine (`secondShots`, `secondAmmo`, `secondMagazine`, derived
+  `otherMagazine`), and `switchMagazine` (`actions/weapon-quirks.js`) swaps them at `magazineSwitchTime`. The
+  `cylinder` effect becomes quirk `cylinder`: `chambers` holds the rounds in loaded order, `cylinderRounds` takes the
+  last `loaded` of them (so firing and card refunds are unchanged), Reload calls `loadCylinder`, `loadedAmmoItem` reads
+  the next round, and `turnWeaponCylinder` rotates (`turnCylinder`, `CYLINDER_TURN`) with a new magazine id so a later
+  refund can't land in the wrong stockpile. `refillUpdates` resets all of them.
+- **Fitted to one wearer.** The `fittedWearer` effect sets `system.fitsOne` (`deriveArmorColumns`); `ArmorModel`
+  stores `fittedTo` (set in `_preCreate` for armor, at install for upgrades as M52's grips). `inventoryEntry.misfit`
+  makes `upgradedPiece` skip a misfit upgrade's changes and `deriveLoadout` give misfit armor nothing, with the
+  `madeForOther` warning.
+- **Shield bash.** `actions/shield-bash.js` (`registerShieldBash`) adds the `shieldBash` play section, an attack step
+  that sets `shieldBashed` {combat, round, turn}, and `updateCombat`/`deleteCombat` hooks that re-prepare the struck
+  actors. `rollAttack` swaps the shield for `shieldStandIn` (as the Boom Stick's club); `inventoryEntry.drLost`
+  (`shieldDrLost`) makes `deriveLoadout` give DR 0/0 and keep the Defense.
+- **Held only while holstered.** A `holstered` rule is kept by `heldGear` only while the host weapon is `stowed`.
+- **Composite weapons.** `senseCharacter` (`actions/security.js`) runs `rollSensing` against
+  `previewCheck(sleightOfHand, stashItemPerson)` at the detector's PR × 2 (`compositeAwareness`) when `compositeOnly`
+  holds for every carried weapon (not set aside, installed or a vehicle's).
+- **Wanted.** The Wanted dialog's weapon select lists team weapons with `wantedDiscount` or the Unmarked flag
+  (`UNMARKED_FLAG`, now exported); `bringEvent` passes `wantedWeaponChange` to `eventCost` as `adjust` (never below 0).
+- **Chases.** `capitalScaleLoser(conflict)` (`conflict/actions-check.js`) applies `capitalScaleRound` after
+  `sureRound` when both sides roll Maneuver checks (`maneuverCrewedVehicle` counts). `turningOf(vehicle)`
+  (`actions/vehicle-qualities.js`, with `raceTireTurning`) feeds vehicle Defense and chase setup.
+- **Crashes and partitions.** The crash card's state gains `eject`; `data-crash-action=eject` rolls the save with the
+  EJS aboard rule ticked and `postEjection` posts `ejectionDamage`. `partitionControls` (`registerDamageControls`)
+  calls `applyThroughBarrier(message, dr)`; `applyTo` takes `barrierDr` as it takes `closeDr`. `upgradedVehicle`
+  returns `partitionDr` and `snowTires` into `system`.
+- **Snow.** `vehicleHazardsAt` returns `snow` (`inSnow`), and `vehicleHazards` reads the off-road column for a
+  snow-tired vehicle in it; the sheet's `[data-tires]` span says so.
+- **Firing ports.** The vehicle actor stores `firingPorts`. The `portGunner` attack step (order 61, `firesThroughPort`)
+  adds the status, which `aboardCoverOf` reads into `aboardCoverStep`'s `port` and `expireSmashDefense` ends.
+- **Unlit fuel.** The attack's weapon context gains `trained` (a `WEAPON_CONDITION_KEYS` entry), so the asked
+  `unlitSpray` + stress box is offered only with the proficiency. `damageFor` gives the part `unlit` and
+  `fireFormula`; Douse the square (`area.js`) places a Region flagged `doused`, and Ignite the fuel calls `startFire`
+  and deletes it. `onRegionQuery` removes a doused Region for a player.
+- **Casings.** `attackArea` reads `hotCasing`; `placeArea` posts a note flagged `casing` {weapon, dice, rounds,
+  combat, round, time} for the cloud or blast, whose button refuses once `casingHot` fails.
+- **Cruise missiles and painting.** `delayAttack` (`hang-time.js`) takes `cruise` and stores `missile` on the note.
+  Shoot it down runs `rollAttack` with `preset: {missile}` (no map target, Defense 20, no hang time); the damage card's
+  Damage the missile calls `damageCarriedItem(null, …)` and a failure sets `shotDown` and drops the AMMO flag. A
+  laser-guided note stores `guided.laser` and `guided.painter`; Aim or paint checks `paintRefusal` and `nextAim`, and
+  the query `${SYSTEM_ID}.hangTime` writes notes the user doesn't own.
+- **Boomerangs.** The `boomerang` attack step (order 51) stores `attack.returns` {token, x, y, combat, round};
+  `afterBoomerang` drops it; `catchBoomerang` is a card control gated by `boomerangBack` and the square.
+
+**Readings of the book to know about:**
+- A cartridge Table 4.81 doesn't list can't be hot-loaded (p318 *), so it gets no +1 error either.
+- A cruise missile prints no Size, so one failed Damage save breaks it, and a broken item can't be used (p226).
+- "Paved road" is terrain with no Maneuver penalty, as race tires' traction damage already reads it.
+- An IFV's "near-total cover" is ¾ (Q20); race tires' unnumbered decrease is −1 (Q19); a shield bash is Blunt (Q18).
 
 ## Complex Tasks (M12)
 

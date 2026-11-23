@@ -43,15 +43,15 @@
 			},
 			{
 				"id": "casing",
-				"kind": "note",
-				"scope": "attack",
-				"when": {
-					"item": true
-				},
-				"text": "While it’s releasing, its casing deals 1d6 fire damage to anything touching it."
+				"kind": "effect",
+				"key": "hotCasing",
+				"value": {
+					"dice": "1d6",
+					"rounds": 1
+				}
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "3c7359e412c633bb",

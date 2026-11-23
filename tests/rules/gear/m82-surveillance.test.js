@@ -116,7 +116,7 @@ describe("recordings, taps and listening gear (M82)", () => {
 	it("a tap clicks at DC 20 or 30, 5 lower with a detector, and the cellular interceptor's can't be heard (p279–280)", () => {
 		expect(ownEffects(GEAR, "tap-physical-cal2").tapLine).toEqual({ dc: 20 });
 		expect(ownEffects(GEAR, "tap-wireless-cal4").tapLine).toEqual({ dc: 30 });
-		expect(ownEffects(GEAR, "cellular-interceptor-cal4").tapLine).toEqual({ dc: null });
+		expect(ownEffects(GEAR, "cellular-interceptor-cal4").tapLine).toEqual({ dc: null, setUpMinutes: 10 });
 		for (const file of ["tap-physical-cal2", "tap-wireless-cal4", "tap-detector-physical-cal2", "tap-detector-wireless-cal4"]) {
 			expect(notesOf(GEAR, file), file).toEqual([]);
 		}

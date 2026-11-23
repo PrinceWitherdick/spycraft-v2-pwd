@@ -28,19 +28,15 @@
 		"damageSave": "",
 		"reputation": "",
 		"reputationOnly": false,
+		"perTeam": false,
 		"rules": [
 			{
 				"id": "light",
 				"kind": "note",
 				"text": "Flashlight: helps you see in dim light or darkness."
-			},
-			{
-				"id": "dazzle",
-				"kind": "note",
-				"text": "Flashlight: a half-action ranged attack that hits may give the target −1 with every action that has the Vision tag."
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "6e6cd32930a9fd93",

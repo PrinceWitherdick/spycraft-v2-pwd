@@ -1424,6 +1424,7 @@
       "reserveOver": "More picks and Common Items are held in reserve than the {limit} the Wisdom modifier allows.",
       "upgradesOver": "More upgrades are installed than available in: {categories}.",
       "wornTwice": "Only one armor, one helmet and one shield can be worn at a time.",
+      "madeForOther": "{name} was made for someone else, so it can't be worn and gives no protection (p286).",
       "encumbered": "The agent's load slows them down. See Carrying on the Gear tab.",
       "housingsOver": "{count} gadget housing(s) hold more Mechanisms than their Size allows.",
       "housingsUnsized": "{count} gadget housing(s) have no Size. Choose one on a Mechanism in it.",
@@ -2378,6 +2379,7 @@
         "bounceMode": "may Bounce",
         "unarmedDamage": "unarmed damage {value}",
         "damageTypes": "deals {value} damage",
+        "unlitSpray": "sprays its fuel unlit, dousing the square",
         "damageScale": "damage ×{value}",
         "explodeWide": "action dice explode on their two highest faces",
         "refundOnOne": "a lone boosting die back on a natural 1",
@@ -2437,6 +2439,8 @@
         "hiddenHardpoints": "+{value} hidden hardpoints",
         "tireTurning": "a punctured tire costs {value} Turning",
         "raceTires": "race tires",
+        "snowTires": "snow tires (off-road in snow)",
+        "partitionDr": "seat shield DR",
         "accelerationBoost": "an acceleration boost to trigger",
         "errorCost": "+{value} action dice to activate an error",
         "threatCostCut": "{value} fewer action dice to activate a threat",
@@ -2594,11 +2598,15 @@
         "assemblyActions": "{value} half actions to assemble or take apart",
         "springWind": "the spring wound after each reload before it fires",
         "operationSwitch": "switched to its other way of working with a half action",
+        "twinMagazines": "two magazines that may hold different rounds, switched between",
+        "cylinder": "a cylinder whose rounds may be mixed, fired in the order loaded",
+        "returns": "comes back to the thrower's square on a miss that isn't an error",
         "attackAs": "attacked with by a proficiency and key attribute of its own",
         "drOnly": "its DR counts only against Called Shots",
         "slowSingleShot": "Single-Shot once every other round",
         "subsonicSuppressor": "a round that isn't subsonic destroys its suppressor",
         "lastingFire": "a fire that lasts in its own way",
+        "hotCasing": "its casing burns whatever touches it for a round",
         "records": "makes a recording with a Search/Perception check",
         "voiceMask": "masks its user's voice on recordings",
         "mediaSafe": "hidden from recordings",
@@ -2608,6 +2616,9 @@
         "ignoredVisualIncrements": "no penalty from visual range increments {value}",
         "rechargeOff": "recharges fully in {value} hours switched off",
         "rechargePlugged": "recharges free from a ready power source in 1/4 of its battery life",
+        "alsoKit": "serves as another kit too",
+        "tempestTap": "shows a computer's screen after an Electronics check",
+        "laserListen": "moves your hearing to a surface it's aimed at",
         "fuelLoads": "{value} full loads of fuel, which Refuel spends first",
         "bruiseSpared": "no subdual when DR stops {value}",
         "swimLighter": "load {value} lbs. lighter for Athletics/Swim",
@@ -2628,6 +2639,8 @@
         "hardpointsEach": "{value} hardpoints for each missile",
         "weightScale": "weight ×{value}",
         "weightRoundUp": "weight rounded up",
+        "fittedWearer": "made for one wearer",
+        "wantedDiscount": "a Wanted event costs {value} die less once the police know",
         "actionTime": "Some actions cost less",
         "sideCountsDouble": "Your side counts double for numerical advantage",
         "sideNeverOutnumbered": "Your side can't be outnumbered",
@@ -2714,6 +2727,7 @@
         "surgeTeammate": "Surge of Speed also gives a teammate a free half action",
         "surgeFinal": "Surge of Speed's extra action may be a final attack",
         "handsOnPenalty": "a Hands-On check with 1 hand costs you only {value}",
+        "glideMultiplier": "adds to the gliding multiplier",
         "senseHalved": "some of your sense penalties fall to half",
         "closeSight": "never blinded against a target within {value} ft., unless deafened",
         "halfStressFrom": "half the stress from some damage types",
@@ -3651,6 +3665,8 @@
       "grappleGun": "Grapple gun",
       "grappleWinch": "Grapple gun, winch",
       "flareGun": "Flare gun",
+      "flashlight": "Flashlight",
+      "laserDesignator": "Laser designator",
       "antibiotic": "Medical gear, antibiotic shot",
       "antivenin": "Medical gear, antivenin shot",
       "stimulant": "Medical gear, stimulant shot"
@@ -3757,6 +3773,7 @@
       "fittedNobody": "No one yet: whoever installs it",
       "fittedOther": "Someone else ({name})",
       "fittedToHint": "A custom grip or stock helps only the character it was fitted to. Anyone else using the weapon takes its penalty (p318). Installing it fits it to whoever has it.",
+      "fittedWearerHint": "Made to one wearer's measurements. Nobody else can wear a hobbyist's plate harness (p286), and personal tailoring gives anyone else none of its Defense and armor check changes (p287). It's fitted to whoever first has it, or installs it.",
       "mountedOn": "Mount on",
       "mountedOnHint": "The rifle this underbarrel launcher is attached to: only those it fits are listed. Mounted, it lowers the rifle's Recoil by its weight in pounds, and fires.",
       "notMounted": "Not mounted",
@@ -4286,6 +4303,35 @@
       "guidanceTwice": "An Aim was already taken in round {round}.",
       "guidanceEarly": "The hang time's Aims start the round after the attack was fired.",
       "guidanceLast": "{name}'s guided attack lands this turn: take this round's Aim on its note to roll it, or roll it without.",
+      "paintNote": "Laser guided: anyone painting the target with a switched-on laser designator within its range may take the Aims, but the same character must take every one.",
+      "paintAim": "Aim or paint the target",
+      "paintPick": "Select the token of the character taking the Aim.",
+      "paintedBy": "Aims taken by {name}.",
+      "paintedFirst": "{painter} paints the target for {name}'s {weapon}: the attack's first Aim (+1).",
+      "painted": "{painter} paints the target for {name}'s {weapon}.",
+      "paintRefusal": {
+        "otherPainter": "{painter} can't take this Aim: {recorded} has taken this attack's Aims, and the same character must take every one (p302).",
+        "notLaser": "Only {name}, who fired it, can aim a television- or wire-guided attack (p302).",
+        "noDesignator": "{painter} carries no laser designator to paint the target with.",
+        "designatorOff": "{painter}'s {item} isn't switched on.",
+        "outOfRange": "The target is {feet} ft. from {painter}, beyond the {item}'s {range} ft."
+      },
+      "cruiseRounds": "Rounds in flight",
+      "cruiseHint": "A cruise missile flies to its target as a vehicle travels, and may be shot down on the way (Defense 20, Damage save +7). Its speed isn't printed: the GC says how many rounds it flies.",
+      "cruiseNote": "{name} launches {weapon}. It flies for {rounds} round(s) and strikes on {name}'s turn in round {round}. In flight it may be attacked: Defense {defense}, Damage save +{save}.",
+      "missileShoot": "Shoot it down",
+      "missilePickShooter": "Select the token of the character shooting at the missile.",
+      "missileNoWeapon": "{name} has no weapon to shoot at the missile with.",
+      "missileWeapon": "Shoot with",
+      "missileTitle": "Shoot at {weapon}",
+      "missileGone": "The missile has already struck or been shot down.",
+      "missileAimedAt": "At {weapon} in flight (Defense {defense})",
+      "missileHit": "Damage the missile",
+      "missileReport": "{weapon} in flight",
+      "missileHolds": "The missile's Damage save holds ({result} against DC {dc}).",
+      "missileFails": "The missile fails its Damage save ({result} against DC {dc}).",
+      "missileDown": "{weapon} is shot down: its attack never lands.",
+      "missileShotDown": "Shot down.",
       "indirectLegend": "Indirect fire",
       "indirect": "Out of sight (indirect fire)",
       "indirectHint": "Fired at a 5-ft. square the attacker can't see. It uses the Indirect proficiency with Int, and the square's Defense of 15. Artillery fired this way has hang time.",
@@ -4515,6 +4561,7 @@
       "partials": "Part-used",
       "partialsHint": "Partly used magazines, belts or drums set aside, by the shots left in each. Reload takes a full one first.",
       "fromName": "From the name: {kind}",
+      "loadError": "Hot-loaded: error range +{error}",
       "kinds": {
         "standard": "Standard (FMJ, slug)",
         "armorPiercing": "Armor-piercing",
@@ -4953,6 +5000,7 @@
       "surrender": "Surrender",
       "smashDefense": "Smash Defense",
       "firmpointGunner": "Firing from a firmpoint (½ cover)",
+      "portGunner": "Firing through a firing port (¾ cover)",
       "cheapShotStr": "Cheap Shot (Strength)",
       "cheapShotDex": "Cheap Shot (Dexterity)",
       "cheapShotCon": "Cheap Shot (Constitution)",
@@ -4977,7 +5025,8 @@
       "euphoric": "Euphoric",
       "revealedShooter": "Revealed by tracers",
       "taunted": "Taunted",
-      "quaking": "Shaken by an earthquake"
+      "quaking": "Shaken by an earthquake",
+      "dazzled": "Dazzled by a flashlight"
     },
     "appraise": {
       "apply": "Give the actual value",
@@ -5106,6 +5155,7 @@
       "ignoreDrHint": "For harm that armor doesn't stop.",
       "drDoubled": "DR doubled",
       "throughCover": "Through the cover to {name}",
+      "throughPartition": "Through the partition to {name} (DR {dr}/—)",
       "coverTitle": "Hitting the cover",
       "coverTitleOf": {
         "personal": "Hitting the personal cover",
@@ -5219,6 +5269,17 @@
       "fireCone": "Fire the cone anyway",
       "splash": "Shot's splash",
       "splashButton": "Half to the rest of the square",
+      "douse": "Douse the square",
+      "dousedName": "{weapon}: unlit fuel",
+      "doused": "{weapon}'s unlit fuel soaks the square. It can be set alight at once.",
+      "igniteFuel": "Ignite the fuel",
+      "ignited": "{weapon}'s fuel goes up: the doused square burns.",
+      "dousedGone": "The doused square is gone from the map.",
+      "casingNote": "{weapon}'s casing burns hot for 1 full round after it goes off: anything touching it takes {formula} fire damage.",
+      "casingButton": "Casing: {formula} fire",
+      "casingCold": "{weapon}'s casing has cooled.",
+      "casingPick": "Target the token touching the casing.",
+      "casingName": "{weapon}'s casing",
       "noSplash": "Nobody else shares the target's square.",
       "incendiary": "Incendiary: 1 die for fire",
       "acidSaves": "Reflex saves against the acid",
@@ -6160,6 +6221,8 @@
       "noDriver": "No driver. Drop an actor on the sheet.",
       "clearDriver": "Clear the driver",
       "moving": "Moving",
+      "firingPorts": "Firing ports",
+      "firingPortsHint": "Passengers may shoot their own weapons out through firing ports, keeping ¾ cover until their next Initiative Count (p297).",
       "defenseHint": "While it moves, the driver's Dex modifier adds to its Defense, and so does any lead in Acceleration or Turning over an attacker.",
       "statistics": "Statistics",
       "failedSaves": "Failed saves",
@@ -6735,6 +6798,7 @@
       "roundLength": "This round takes {length}.",
       "flatRolled": "{name} rolls {total}.",
       "rolledOff": "Roll-off: {a} rolls {aRoll}, {b} rolls {bRoll}.",
+      "capitalScaleLoses": "{name} maneuvers a capital-scale vehicle and loses the opposed Maneuver check outright (p294).",
       "promptRolled": "{name} rolls {total} against DC {dc}.",
       "resolutionTitle": "Round {round}: Advantages",
       "wonRound": "{name} wins the round by {margin}.",
@@ -11002,6 +11066,8 @@
         "LSP": "Life support: {param} (p296).",
         "LVQ": "Living quarters: sleeping, cooking and sanitary facilities (p296).",
         "UNP": "Unpowered: glides up to 8 × (service aircraft 6 ×, performance 4 ×) the distance it descends (p297).",
+        "glide": "Unpowered: glides sideways up to {multiplier} × the height it loses (p297).",
+        "glidePilot": "Unpowered: glides sideways up to {base} × the height it loses, {multiplier} × with {name} at the controls (p195, p297).",
         "WPN": "Permanent weapons: {param} (p297)."
       }
     },
@@ -11012,6 +11078,8 @@
       "noGo": "It can't travel here.",
       "slow": "Its cruising and top MPH are cut by 25% here.",
       "rough": "Above half its cruising MPH, it takes a Vehicle Damage result each round.",
+      "raceTires": "Race tires: Turning {turning} here.",
+      "snowTires": "Snow tires: off-road in this snow.",
       "impassable": "{name} can't travel over this ground (Table 4.76).",
       "damaged": "{name} takes a Vehicle Damage result from the ground it's crossing so fast (Table 4.76).",
       "weatherHint": "The weather over the whole scene: vehicles' Maneuver checks feel it (Table 4.76, p295), and so do sight, hearing and Defense (Table 5.14, p353).",
@@ -11114,7 +11182,10 @@
       "save": "Everyone aboard makes a Reflex save (DC {dc}). Anyone who fails takes {half} collision damage (p367).",
       "protection": "Advanced passenger protection gives each of them DR {dr}/— against it.",
       "roll": "{name}: Reflex save (DC {dc})",
-      "hurt": "{name} takes {amount} from the crash."
+      "hurt": "{name} takes {amount} from the crash.",
+      "eject": "Eject: {name}'s Reflex save (DC {dc})",
+      "ejectLine": "Ejection seats give +6 on the save to escape, and deal {formula} {type} damage to whoever ejects (p294).",
+      "ejected": "Ejecting from {name}"
     },
     "collision": {
       "title": "{name} collides",
@@ -11228,6 +11299,11 @@
         "offerJoin": "Join them, for Reputation or Net Worth",
         "retries": "Times it has failed before",
         "escapes": "Violent escapes so far",
+        "wantedWeapon": "Brought on by a weapon",
+        "wantedWeaponNone": "None of these",
+        "wantedWeaponHint": "An unmarked weapon whose use set it off costs 1 die more (p285). A full auto adjustment the police have heard of costs 1 die less (p319).",
+        "wantedCheaper": "{weapon}: the police know of its conversion ({dice} less)",
+        "wantedDearer": "{weapon}: unmarked ({dice} more)",
         "cost": "Cost",
         "triggered": "A trigger has happened (1 die fewer)",
         "prompted": "Another rule brings it (free)",
@@ -11358,7 +11434,9 @@
         "review": "The team is under review: gear picks at Caliber {caliber} at most, {modifier} and {error} more error range on Accomplishment checks, and a Tier III observer along. It ends after {objectives} objectives met in a row.",
         "attention": "Someone threatens to expose the team: {challenges} Challenges at DC {dcs}. Failure costs each character {reputation} Reputation or {netWorth}.",
         "wanted": "A Tier {tier} police detective hunts the team for the rest of the mission, with {officers} Tier II officers when they close in.",
-        "wantedAgain": "Hunt {wave}: Tier {tier} officers who shoot at the first provocation; taken now, the mission ends."
+        "wantedAgain": "Hunt {wave}: Tier {tier} officers who shoot at the first provocation; taken now, the mission ends.",
+        "wantedCheaper": "The police know {weapon} was converted to full auto, so it cost {dice} die less (p319).",
+        "wantedDearer": "{weapon} is unmarked, so it cost {dice} die more (p285)."
       },
       "fury": {
         "earthquake": {
@@ -11626,6 +11704,9 @@
       "avoided": "{name} got past it.",
       "sensed": "{device} senses {name}: {sensor} against {character}.",
       "unsensed": "{name} slips past {device}: {sensor} against {character}.",
+      "compositeSensed": "{device} spots {name}'s composite weapon: its Awareness {sensor} against Sleight of Hand/Stash Item {character} (p303).",
+      "compositeUnsensed": "{name}'s composite weapon slips past {device}: its Awareness {sensor} against Sleight of Hand/Stash Item {character} (p303). Any other metal they carry is the GC's to judge.",
+      "compositeRule": "Someone whose every weapon is composite isn't spotted automatically: it rolls Awareness at {bonus} against their Sleight of Hand/Stash Item (p303).",
       "tripped": "Set off by {name}.",
       "alert": "{device} raises the alert: {name} set it off.",
       "alarm": "{device} sounds the alarm.",
@@ -13965,42 +14046,48 @@
         "telescopic": "{name} takes the {weapon}'s 6× telescopic sight in place of its advanced combat sight.",
         "folded": "{name} folds the {weapon}: it's 1 Size smaller.",
         "collapsed": "{name} collapses the {weapon}: it's Medium, and readying it takes a half action.",
-        "fired": "{name} will fire the {weapon}: Handgun proficiency, Dex, untrained −4, 4 range increments at most."
+        "fired": "{name} will fire the {weapon}: Handgun proficiency, Dex, untrained −4, 4 range increments at most.",
+        "night": "{name} swaps the {weapon}'s eyepiece for its night one: a night vision sight, magnified as before."
       },
       "switchedBack": {
         "pump": "{name} switches the {weapon} back to semi-automatic.",
         "telescopic": "{name} takes the {weapon}'s advanced combat sight again.",
         "folded": "{name} unfolds the {weapon}.",
         "collapsed": "{name} extends the {weapon}.",
-        "fired": "{name} will use the {weapon} in melee: Blunt proficiency, Dex, untrained −4."
+        "fired": "{name} will use the {weapon} in melee: Blunt proficiency, Dex, untrained −4.",
+        "night": "{name} swaps the {weapon}'s eyepiece back to its day one: a telescopic sight."
       },
       "switchedLine": {
         "pump": "Switched to pump action: manual action (−2), error range 1 less.",
         "telescopic": "Factory sight: the 6× telescopic sight.",
         "folded": "Folded: 1 Size smaller. Unfolding takes a half action with it held ready.",
         "collapsed": "Collapsed: Medium, and readying it takes a half action.",
-        "fired": "Fired: Handgun proficiency, Dex, untrained −4, 4 range increments at most."
+        "fired": "Fired: Handgun proficiency, Dex, untrained −4, 4 range increments at most.",
+        "night": "Night eyepiece: a night vision sight, whose magnification works only while it does, in faint light or darker. Swapping back takes 2 half actions."
       },
       "unswitchedLine": {
         "pump": "Semi-automatic. Switching to pump action takes a half action with it held ready.",
         "telescopic": "Factory sight: the advanced combat sight. Its buyer may take a 6× telescopic sight instead, at no cost.",
         "folded": "Unfolded. Folding it, 1 Size smaller, takes a half action with it held ready.",
         "collapsed": "Extended. Collapsing it takes a half action with it held ready.",
-        "fired": "In melee: Blunt proficiency, Dex, untrained −4. It may be fired instead."
+        "fired": "In melee: Blunt proficiency, Dex, untrained −4. It may be fired instead.",
+        "night": "Day eyepiece: a telescopic sight. Swapping to the night eyepiece takes 2 half actions."
       },
       "switchTo": {
         "pump": "Switch to pump action",
         "telescopic": "Take the 6× telescopic sight",
         "folded": "Fold it",
         "collapsed": "Collapse it",
-        "fired": "Fire it"
+        "fired": "Fire it",
+        "night": "Fit the night eyepiece"
       },
       "switchBack": {
         "pump": "Switch back to semi-automatic",
         "telescopic": "Take the advanced combat sight",
         "folded": "Unfold it",
         "collapsed": "Extend it",
-        "fired": "Use it in melee"
+        "fired": "Use it in melee",
+        "night": "Fit the day eyepiece"
       },
       "unwoundLine": "The spring needs winding before it fires: {needed} full action(s) (2 below Strength {strength}).",
       "woundLine": "The spring is wound. Each reload unwinds it.",
@@ -14030,6 +14117,24 @@
         "standalone": "Its detachable stock is fitted: it fires on its own.",
         "unmounted": "An underbarrel launcher: it fires only mounted on a rifle that takes it (Mount on, below).",
         "recoil": "The underbarrel launcher mounted on it lowers its Recoil by {cut}."
+      },
+      "magazines": {
+        "line": "In use: {ammo}, {loaded} shots. Other magazine: {other}, {otherLoaded}/{capacity}. Switching is free with the weapon's proficiency, a half action without; Reload fills the one in use.",
+        "switch": "Switch magazine",
+        "switched": "{name} switches the {weapon} to its other magazine (a half action without the weapon's proficiency): {ammo}, {loaded} shots.",
+        "switchedFree": "{name} switches the {weapon} to its other magazine (free action): {ammo}, {loaded} shots."
+      },
+      "cylinder": {
+        "line": "Cylinder, next first: {rounds}. Firing out of this order takes a half action to turn it; Reload puts rounds in behind these.",
+        "empty": "The cylinder is empty. Each Reload puts rounds in behind those already loaded, so kinds may be mixed.",
+        "run": "{ammo} ×{count}",
+        "turn": "Turn the cylinder",
+        "title": "Turn the {weapon}'s cylinder",
+        "next": "Fire next",
+        "hint": "A half action in a fight. The cylinder turns to the first round of this kind; the rest keep their order around it.",
+        "option": "{ammo} ({count} loaded)",
+        "oneKind": "The {weapon}'s cylinder holds only one kind of round: there's nothing to turn to.",
+        "turned": "{name} turns the {weapon}'s cylinder: {ammo} fires next."
       }
     },
     "fieldGear": {
@@ -14081,6 +14186,18 @@
       "anchoredLine": "Anchored. Going up: Climb DC {climbUp}. Going across: Climb DC {climbAcross} or Balance DC {balanceAcross}.",
       "fireGrapple": "Fire",
       "grappleRoll": "{name} fires the grapple: {total} against DC {dc}.",
+      "inUseLine": "In use: its rules that need it in hand or set up hold.",
+      "putAwayLine": "Put away: its rules that need it in hand or set up don't hold.",
+      "use": "Use",
+      "putAway": "Put away",
+      "inUseDone": "{name} puts {item} to use.",
+      "putAwayDone": "{name} puts {item} away.",
+      "flashlightLine": "Shone in the eyes of the character targeted (a half-action ranged attack), a hit gives them {penalty} with Vision-tagged checks for {rounds} round.",
+      "shine": "Shine in their eyes",
+      "shineTarget": "Target the character to shine the flashlight at.",
+      "shineHit": "{name} shines the flashlight in {target}'s eyes: {total} against Defense {defense}, a hit.",
+      "shineMiss": "{name} shines the flashlight at {target}: {total} against Defense {defense}, a miss.",
+      "dazzled": "{name} is dazzled: {penalty} with Vision-tagged checks for {rounds} round.",
       "grappleAnchored": "It catches. Climbing up the rope is DC {climbUp}; crossing it is Climb DC {climbAcross} or Balance DC {balanceAcross}.",
       "grappleMissed": "It doesn't catch.",
       "reel": "Reel in ({actions} full)",
@@ -14606,7 +14723,12 @@
       "gather": "Gather the caltrops ({spent} of {needed} rounds)",
       "caltropsGathering": "{name} gathers the {weapon}: {spent} of {needed} full rounds.",
       "caltropsThisRound": "{name} has already spent this round gathering the {weapon}; each of the full rounds it takes is a round of its own.",
-      "caltropsGathered": "{name} gathers up the {weapon}: the square is clear, and the set is back with them."
+      "caltropsGathered": "{name} gathers up the {weapon}: the square is clear, and the set is back with them.",
+      "boomerangCatch": "Catch the {weapon} (free action)",
+      "boomerangCaught": "{name} catches the {weapon} as it comes back.",
+      "boomerangMoved": "{name} has left the square the {weapon} was thrown from, so it comes down there instead: pick it up.",
+      "boomerangGone": "{weapon}: the thrower no longer has it.",
+      "boomerangInFlight": "The {weapon} is still in the air: it comes back at the end of the round it was thrown in."
     },
     "talk": {
       "time": {
@@ -14854,6 +14976,15 @@
       "perTeam": "{item} comes one per team member: {count} in all.",
       "given": "{item} comes with {items}.",
       "byHand": "{item} also comes with {items}: add them by hand."
+    },
+    "dartPoison": {
+      "note": "{weapon} comes with {doses} doses of any Caliber I poison. Choose it below.",
+      "button": "Choose the poison",
+      "label": "Poison",
+      "hint": "{doses} doses, no antidotes. A Caliber II poison spends the gun's upgrade.",
+      "upgraded": "{name} (Caliber II: spends the upgrade)",
+      "chosen": "{weapon}'s {doses} doses are {poison}.",
+      "none": "No Caliber I or II poison is in the gear compendium."
     },
     "requested": {
       "quantity": "{item} comes {count} strong ({names}).",
@@ -15197,6 +15328,30 @@
       "examine": "Examine a recording",
       "whichRecording": "Recording",
       "tapSilent": "This tap can't be heard on the line: no caller's check finds it.",
+      "setUpLine": "It takes {minutes} minutes to set up before it taps anything.",
+      "setUp": "Set up",
+      "setUpDone": "{name} spends {minutes} minutes setting it up: it's ready.",
+      "setUpTook": "{name} sets it up, which takes {minutes} minutes: it's ready.",
+      "tempestLine": "Tuning into a computer within {range} takes a 1-minute Electronics (Int) check at DC {dc}, with the Concentration and Gear tags. It can't target an EMP-hardened device or vehicle.",
+      "tuneTempest": "Tune in",
+      "tempest": {
+        "hardened": "{item} can't target {name}'s computers: they're EMP-hardened.",
+        "far": "{name} is out of {item}'s range.",
+        "noComputer": "{name} has no computer to tune into.",
+        "which": "Computer",
+        "reason": "Tuning into {name}'s {computer}",
+        "reasonAny": "Tuning into a computer in range"
+      },
+      "laserLine": "Aimed at a surface no more than {inches} in. thick with a Damage save of +{save} or less, you hear as though you stood there while you keep still and concentrate.",
+      "laserListening": "Listening at the point it's aimed at: hearing is measured from there while you keep still.",
+      "aimLaser": "Aim",
+      "stopListening": "Stop listening",
+      "laserHint": "The surface must be no more than {inches} in. thick, with a Damage save of +{save} or less. Then pick the spot on the map.",
+      "laserInches": "Thickness (in.)",
+      "laserSave": "Damage save bonus",
+      "laserRefused": "A laser microphone needs a surface no more than {inches} in. thick, with a Damage save of +{save} or less.",
+      "laserAimed": "{name} aims the laser microphone and listens there.",
+      "laserStopped": "{name} stops listening through the laser microphone.",
       "tapLine": "Each minute of a call on the line, each caller may make a Notice/Awareness check (DC {dc}, {cut} lower with a tap detector) to hear it click.",
       "tapCall": "A minute of a call",
       "callersHint": "Who is on the call? Each one picked makes a Notice/Awareness check against DC {dc} to hear the tap click, 5 lower with a working tap detector.",
@@ -15252,6 +15407,15 @@
     "coverFeats": {
       "targetToggles": "The target's cover",
       "hunkerEnds": "{name} has no cover left, so Superior Cover's DR ends."
+    },
+    "shieldBash": {
+      "name": "{shield} (bash)",
+      "button": "Strike with it",
+      "line": "Strikes as a melee weapon with the Blunt proficiency: {damage}, error/threat {errorThreat}, {qualities}. In a fight, its DR is lost for 1 full round after (p287).",
+      "drLost": "It struck, so its DR is lost until this turn in round {round}. Its Defense bonus stays.",
+      "wearFirst": "Wear it to strike with it.",
+      "notWorn": "{shield} has to be worn to strike with it (p287).",
+      "cardNote": "Struck with a shield: its DR is lost for 1 full round (p287)."
     },
     "holds": {
       "clobber": "Clobber",

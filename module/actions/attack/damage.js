@@ -171,6 +171,8 @@ export function damageFor(actor, {
 		sneak: sneak > 0,
 		// A flamethrower's hit burns everyone in the target's square (p315).
 		...(weapon?.system.category === "flamethrower" ? { square: true } : {}),
+		// Its fuel sprayed unlit: stress damage, and the square doused for lighting later (p315; M146).
+		...(weapon && effects.unlitSpray ? { unlit: true, fireFormula: spec.formula } : {}),
 		// The flat part of the sneak damage, beside its flavored dice, and the damage without any of it (Hand of God, p190).
 		...(sneak > 0 ? { sneakBonus, plainFormula: plain } : {}),
 		min: effects.blank ? 0 : spec.min,

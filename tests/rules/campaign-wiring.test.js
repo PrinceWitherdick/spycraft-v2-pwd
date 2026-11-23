@@ -76,6 +76,13 @@ describe("deriveAgent with campaign qualities", () => {
 		expect(agent(1, undefined, { gearItems: [{ ...mic, ready: "drawn" }] }).senses.hearing).toBe(300);
 	});
 
+	it("sees in Wis × 100 ft. increments with field glasses set up, not stowed (Table 4.15, p236, p288; M145)", () => {
+		const glasses = { id: "glasses", type: "gear", name: "Field glasses", carried: true, ready: "stowed",
+			rules: [{ id: "vision", kind: "effect", key: "senseVisionPerWis", value: 100, drawn: true }] };
+		expect(agent(1, undefined, { gearItems: [glasses] }).senses.vision).toBe(0);
+		expect(agent(1, undefined, { gearItems: [{ ...glasses, ready: "drawn" }] }).senses.vision).toBe(1000);
+	});
+
 	it("leaves the abilities that count starting action dice alone (p31, p408)", () => {
 		const origins = [{ id: "t", name: "Persistent", rules: [{ id: "retry", kind: "effect", key: "freeRetry", value: true, when: { retry: true },
 			text: "Retry", uses: { per: "session", max: "@startingDice" } }] }];

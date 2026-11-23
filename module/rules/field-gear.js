@@ -20,10 +20,13 @@ import { TIME_UNITS } from "./time.js";
  * - goggles, worn hands-free with their optics (p279). Field glasses and cameras take the same optics, but they're
  *   looked through, not worn, so they don't change what the character sees;
  * - the medical gear that changes a character at once or for a time, and acid (p285);
- * - the grapple gun, its winch model, and the flare gun (p285).
+ * - the grapple gun, its winch model, and the flare gun (p285);
+ * - the flashlight, shone in someone's eyes (p214; M145);
+ * - the laser designator, which paints a target for a laser-guided attack's Aims (p279, p302; M146).
  */
 export const FIELD_GEAR_KINDS = Object.freeze([
-	"goggles", "atropine", "antibiotic", "antivenin", "stimulant", "bloodExpander", "liquidSkin", "acid", "grappleGun", "grappleWinch", "flareGun"
+	"goggles", "atropine", "antibiotic", "antivenin", "stimulant", "bloodExpander", "liquidSkin", "acid", "grappleGun", "grappleWinch", "flareGun",
+	"flashlight", "laserDesignator"
 ]);
 
 /** Each field gear kind's name as the packs print it, the winch model ahead of the standard grapple gun. */
@@ -38,7 +41,9 @@ const FIELD_GEAR_NAMES = Object.freeze([
 	["acid", /^acid\b/i],
 	["grappleWinch", /^grapple gun\b.*\bwinch/i],
 	["grappleGun", /^grapple gun\b/i],
-	["flareGun", /^flare gun\b/i]
+	["flareGun", /^flare gun\b/i],
+	["flashlight", /^flashlight\b/i],
+	["laserDesignator", /^laser designator\b/i]
 ]);
 
 /**
@@ -343,6 +348,20 @@ export const GRAPPLE_GUN = Object.freeze({ dc: 20, climbUp: 15, climbAcross: 20,
  * @returns {number}
  */
 export const reelActions = (kind) => (kind === "grappleWinch" ? 1 : 2);
+
+/**
+ * A flashlight shone in someone's eyes (p214; M145): a half-action ranged attack, and a hit costs the target 1 with
+ * every action that has the Vision tag. The page gives no time it lasts; it's taken as 1 round, as the light must be
+ * shone again to keep it up.
+ */
+export const FLASHLIGHT = Object.freeze({ time: "half", vision: -1, rounds: 1 });
+
+/**
+ * Whether a flashlight's attack hits (p214; M145): a natural 1 misses, as any attack does.
+ * @param {{natural: number, total: number, defense: number}} roll
+ * @returns {boolean}
+ */
+export const flashlightHits = ({ natural, total, defense }) => natural > 1 && total >= defense;
 
 /**
  * The flare gun (p285): fired into the night sky, a flare lights a 250 ft. × 250 ft. area as daylight for 1 minute. As

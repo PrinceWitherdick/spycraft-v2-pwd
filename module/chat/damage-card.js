@@ -213,6 +213,8 @@ async function applyTo(message, actors, options) {
 		// And against an attack with a weapon of the proficiencies Foibles names (p51; M80), added the same way.
 		const foibles = state.attacker ? weaponDrAgainst(actor.system.featEffects?.weaponDr, { proficiency: state.proficiency }) : 0;
 		if (near + foibles) dealt.closeDr = near + foibles;
+		// A barrier the hit came through, added the same way: a police package's seat shield (p298; M146).
+		if (options?.barrierDr > 0) dealt.closeDr = (dealt.closeDr ?? 0) + options.barrierDr;
 		const health = () => (actor.system.vitality?.value ?? 0) + (actor.system.wounds?.value ?? 0);
 		const before = health();
 		const prior = { wounds: actor.system.wounds?.value ?? 0, statuses: [...actor.statuses], total };
@@ -594,6 +596,20 @@ export function registerDamageControls(provider) {
  * @returns {object|null}
  */
 export const damageCardState = damageState;
+
+/**
+ * Apply a damage card to its target through a barrier between them, whose DR/— adds to theirs (a police package's seat
+ * shield, p298; M146), for the modules that add the card's buttons.
+ * @param {ChatMessage} message
+ * @param {number} dr
+ * @returns {Promise<void>}
+ */
+export async function applyThroughBarrier(message, dr) {
+	const state = damageState(message);
+	const target = state?.target ? fromUuidSync(state.target) : null;
+	if (!target) return void warn("spycraft.damage.noTargets");
+	return applyTo(message, [target], { barrierDr: Math.max(0, Math.trunc(Number(dr) || 0)) });
+}
 
 /**
  * Change a damage card's state and draw it again, as its owner (the GC for any card). Used for what another module's

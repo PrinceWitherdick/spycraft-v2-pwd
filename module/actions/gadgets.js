@@ -574,7 +574,7 @@ const electronic = (item) => item.type === "mechanism"
  * @param {Actor} actor
  * @returns {Set<string>}
  */
-function hardenedOn(actor) {
+export function empHardenedOn(actor) {
 	const shielded = new Set(actor.items.filter((item) => kindOf(item)?.key === "empHardening" && item.system.condition === "intact" && item.system.choice)
 		.map((item) => item.system.choice));
 	for (const item of actor.items) if (item.type === "mechanism" && shielded.has(item.system.housing)) shielded.add(item.id);
@@ -613,7 +613,7 @@ async function pulseGadget(item) {
 			vehicles.push(target.name);
 			continue;
 		}
-		const hardened = hardenedOn(target);
+		const hardened = empHardenedOn(target);
 		for (const device of target.items.filter((entry) => entry.id !== item.id && electronic(entry) && entry.system.condition === "intact")) {
 			const power = Number.isFinite(device.system.powerValue) ? device.system.powerValue : null;
 			let roll;

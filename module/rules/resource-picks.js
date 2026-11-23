@@ -268,6 +268,19 @@ export const PHONE_DUMP_SHIELD = 2;
 /** A Wanted event an unmarked weapon's use sets off costs the GC 1 more action die (p285). */
 export const UNMARKED_WANTED = 1;
 
+/**
+ * What a weapon the GC names makes a Wanted event cost (p285, p319; M146): 1 action die more when its use set the event
+ * off and it's unmarked, and less by its upgrades' `wantedDiscount` when the police have heard of it (a full auto
+ * adjustment's 1, p319).
+ * @param {object} weapon
+ * @param {boolean} [weapon.unmarked=false]
+ * @param {number} [weapon.discount=0]
+ * @returns {number} The dice added to the cost, less than 0 to take dice off.
+ */
+export function wantedWeaponChange({ unmarked = false, discount = 0 } = {}) {
+	return (unmarked ? UNMARKED_WANTED : 0) - Math.max(0, Math.trunc(Number(discount)) || 0);
+}
+
 /** The weapon proficiencies each Unmarked Weapon pick covers (Table 4.11's three rows). */
 const MELEE = ["blunt", "edged", "exoticBlunt", "exoticEdged", "unarmed"];
 export const UNMARKED_COVERS = Object.freeze({

@@ -352,11 +352,14 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 				(id) => (id ? item.parent.items.get(id)?.name ?? id : t("spycraft.gear.notMounted")), "spycraft.gear.mountedOnHint"));
 		}
 		// A custom grip or stock helps the one it was fitted to; anyone else takes a penalty with it (p318).
-		if (item.type === "upgrade" && (system.rules ?? []).some((rule) => rule.fitted)) {
+		// Armor made for one wearer, and personal tailoring, serve only the one they were fitted to (p286–287; M146).
+		const grip = item.type === "upgrade" && (system.rules ?? []).some((rule) => rule.fitted);
+		if (grip || (["armor", "upgrade"].includes(item.type) && system.fitsOne)) {
 			const holder = item.parent;
 			const values = [...new Set(["", holder.id, system.fittedTo])];
 			selects.push(entry("system.fittedTo", "spycraft.gear.fittedTo", system.fittedTo, values, (id) => (!id ? t("spycraft.gear.fittedNobody")
-				: id === holder.id ? holder.name : t("spycraft.gear.fittedOther", { name: game.actors.get(id)?.name ?? "?" })), "spycraft.gear.fittedToHint"));
+				: id === holder.id ? holder.name : t("spycraft.gear.fittedOther", { name: game.actors.get(id)?.name ?? "?" })),
+			grip ? "spycraft.gear.fittedToHint" : "spycraft.gear.fittedWearerHint"));
 		}
 		// A tractor-trailer's sleeper cab and the trailers it tows, each for 1 of its upgrades (Table 4.19 *, p240; M120).
 		if (item.type === "vehicle" && system.optionRows?.length) {

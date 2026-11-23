@@ -62,8 +62,9 @@
 			},
 			{
 				"id": "snow",
-				"kind": "note",
-				"text": "The vehicle counts as off-road in snow only; the GC reads the hazards with the off-road column there."
+				"kind": "effect",
+				"key": "snowTires",
+				"value": true
 			}
 		],
 		"rulesVersion": 1

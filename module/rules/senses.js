@@ -50,11 +50,16 @@ export function senseReaches(feet, increment) {
  * @param {number|null} [input.visual=null]  The viewer's visual range increment in feet; null when not measured.
  * @param {number|null} [input.hearing=null] Their hearing range increment.
  * @param {number} [input.scent=0]           Their keen scent range in feet, 0 for none (smells; M100).
+ * @param {{feet: number|null, walled: boolean}|null} [input.heardFrom=null] Hearing measured from somewhere else: a laser
+ *   microphone's listening point, how far it is from the other and whether a wall blocks sound between (p279; M145).
  * @returns {boolean}
  */
-export function perceives({ blind = false, deaf = false, unseen = false, sightWalled = false, soundWalled = false, feet = null, visual = null, hearing = null, scent = 0 } = {}) {
+export function perceives({
+	blind = false, deaf = false, unseen = false, sightWalled = false, soundWalled = false, feet = null, visual = null, hearing = null, scent = 0,
+	heardFrom = null
+} = {}) {
 	const sees = !blind && !unseen && !sightWalled && senseReaches(feet, visual);
-	const hears = !deaf && !soundWalled && senseReaches(feet, hearing);
+	const hears = !deaf && !(heardFrom ? heardFrom.walled : soundWalled) && senseReaches(heardFrom ? heardFrom.feet : feet, hearing);
 	return sees || hears || smells({ scent, walled: soundWalled, feet });
 }
 

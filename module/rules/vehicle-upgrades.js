@@ -191,7 +191,8 @@ function addCount(list, code, amount) {
  * @param {VehicleColumns & {vehicleType?: string}} vehicle Its type tells whether ground-only changes apply.
  * @param {InstalledUpgrade[]} [upgrades]
  * @returns {VehicleColumns & {qualities: string, hidden: number, tireTurning: number|null, raceTires: boolean,
- *   accelerationBoost: boolean}}
+ *   snowTires: boolean, partitionDr: number, accelerationBoost: boolean}} Snow tires and a seat shield's DR (M146) are
+ *   read where the vehicle stands and between those aboard (module/rules/vehicles.js vehicleHazards, the damage card).
  */
 export function upgradedVehicle(vehicle, upgrades = []) {
 	let { acceleration, turning, cruise, top, save, range } = vehicle;
@@ -199,6 +200,8 @@ export function upgradedVehicle(vehicle, upgrades = []) {
 	let hidden = 0;
 	let tireTurning = null;
 	let raceTires = false;
+	let snowTires = false;
+	let partitionDr = 0;
 	let accelerationBoost = false;
 	const add = (value, change) => (value === null || value === undefined || !change ? value ?? null : Math.max(0, value + change));
 	for (const { effects = {}, choice = "" } of upgrades) {
@@ -222,13 +225,15 @@ export function upgradedVehicle(vehicle, upgrades = []) {
 		hidden += Math.max(0, effects.hiddenHardpoints ?? 0);
 		if (effects.tireTurning) tireTurning = Math.min(tireTurning ?? Infinity, effects.tireTurning);
 		raceTires ||= Boolean(effects.raceTires);
+		snowTires ||= Boolean(effects.snowTires);
+		partitionDr = Math.max(partitionDr, Math.trunc(Number(effects.partitionDr) || 0));
 		accelerationBoost ||= Boolean(effects.accelerationBoost);
 	}
 	if (hasQuality(list, "UNP") && acceleration !== null && acceleration !== undefined) acceleration = Math.min(acceleration, UNPOWERED_MAX_ACCELERATION);
 	if (cruise !== null && cruise !== undefined && top !== null && top !== undefined) cruise = Math.min(cruise, top);
 	return {
 		acceleration, turning, cruise, top, save, range, qualityList: list, qualities: qualitiesText(list), hidden,
-		tireTurning: Number.isFinite(tireTurning) ? tireTurning : null, raceTires, accelerationBoost
+		tireTurning: Number.isFinite(tireTurning) ? tireTurning : null, raceTires, snowTires, partitionDr, accelerationBoost
 	};
 }
 
@@ -244,6 +249,44 @@ export function fuelRangeAfter(range, hours) {
 	if (!/^\d+(\.\d+)?\s*(hrs?\.?|hours?)?$/i.test(text)) return range ?? "";
 	const value = parseNumber(text);
 	return String(Math.max(1, value + hours));
+}
+
+// ---------- Race tires (p298; M146) ----------
+
+/** Race tires' change to a ground vehicle's Turning Rating: +1 on a paved road, −1 on any other surface (Q19). */
+export const RACE_TIRES_TURNING = Object.freeze({ paved: 1, other: -1 });
+
+/**
+ * A ground vehicle's Turning Rating on race tires where it stands (p298; M146): 1 more on a paved road, 1 less on any
+ * other surface (the page says only "decreases"; Q19's −1). The map has no roads, so a paved road is read as ground
+ * whose terrain costs Maneuver checks nothing, as the tires' traction damage reads it (vehicleRound); weather doesn't
+ * change it. Never below 0. Any other vehicle, or one with no Turning Rating, keeps its own.
+ * @param {number|null|undefined} turning Its Turning Rating as it stands.
+ * @param {object} where
+ * @param {string} where.movement movementOf's.
+ * @param {boolean} where.terrainPenalty vehicleHazards' `terrainPenalty` where it stands.
+ * @returns {number|null}
+ */
+export function raceTireTurning(turning, { movement, terrainPenalty }) {
+	if (turning === null || turning === undefined || movement !== "ground") return turning ?? null;
+	return Math.max(0, turning + (terrainPenalty ? RACE_TIRES_TURNING.other : RACE_TIRES_TURNING.paved));
+}
+
+// ---------- A police package's seat shield (p298; M146) ----------
+
+/**
+ * The DR/— a seat shield (a police emergency service package's clear partition between the front and rear seats)
+ * puts between an attacker and a target (p298; M146): its DR when both are aboard the same vehicle that has one, else
+ * 0. Which seats they're in isn't on record, so the GC says whether the hit came through it.
+ * @param {object} input
+ * @param {string|null|undefined} input.attacker The vehicle the attacker is aboard, by UUID.
+ * @param {string|null|undefined} input.target  The vehicle the target is aboard.
+ * @param {number} [input.dr=0] That vehicle's `partitionDr`.
+ * @returns {number}
+ */
+export function partitionDrBetween({ attacker, target, dr = 0 }) {
+	const value = Math.max(0, Math.trunc(Number(dr) || 0));
+	return attacker && target && attacker === target ? value : 0;
 }
 
 // ---------- Acceleration boost (p298) ----------
@@ -489,7 +532,7 @@ export function optionedColumns(columns, options = [], { sleeperCab = false, tra
  */
 export const VEHICLE_UPGRADE_EFFECTS = Object.freeze([
 	"vehicleAcceleration", "vehicleTurning", "groundTurning", "vehicleTopPercent", "vehicleFuelHours", "vehicleSave", "vehicleSavePercent",
-	"firmpoints", "hiddenHardpoints", "tireTurning", "raceTires", "accelerationBoost", "fuelLoads"
+	"firmpoints", "hiddenHardpoints", "tireTurning", "raceTires", "snowTires", "partitionDr", "accelerationBoost", "fuelLoads"
 ]);
 
 /**

@@ -117,8 +117,8 @@ describe("one-off weapon rules (M81)", () => {
 			expect(notesOf(file).filter((text) => !text.startsWith("Bipod:")), file).toEqual([]);
 		}
 		expect(quirksOf("grenade-white-phosphorus-x2-cal3").lastingFire).toBe("phosphorus");
-		// The hot casing stays a note.
-		expect(notesOf("grenade-white-phosphorus-x2-cal3")).toEqual([expect.stringMatching(/casing deals 1d6 fire/)]);
+		// The hot casing is its own effect since M146 (p307; tests/rules/m146-areas.test.js).
+		expect(notesOf("grenade-white-phosphorus-x2-cal3")).toEqual([]);
 		for (const method of ["water", "blanket", "extinguisher", "roll"]) {
 			expect(lowersFire("thermite", method), method).toBe(false);
 			expect(lowersFire("", method), method).toBe(true);

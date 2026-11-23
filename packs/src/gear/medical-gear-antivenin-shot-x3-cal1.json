@@ -28,6 +28,7 @@
 		"damageSave": "+2",
 		"reputation": "",
 		"reputationOnly": false,
+		"perTeam": false,
 		"rules": [],
 		"rulesVersion": 2
 	},

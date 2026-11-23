@@ -265,6 +265,7 @@
 			"Free climbing",
 			"Motorcycle racing"
 		],
+		"interestsGivenUp": 0,
 		"languages": [],
 		"interestUses": 0,
 		"featUses": [],
@@ -290,7 +291,7 @@
 			"leader": false,
 			"goalDice": []
 		},
-		"reputation": 2,
+		"reputation": -8,
 		"netWorth": 100000,
 		"wealth": {
 			"lifestyle": 2,
@@ -1696,7 +1697,7 @@
 					"mode": "",
 					"delayed": false
 				},
-				"carried": false,
+				"carried": true,
 				"kit": "Climbing Kit",
 				"grade": 2,
 				"size": "Medium",
@@ -1746,7 +1747,7 @@
 					"mode": "",
 					"delayed": false
 				},
-				"carried": false,
+				"carried": true,
 				"category": "S",
 				"powerRating": "",
 				"cap": "",
@@ -1756,6 +1757,7 @@
 				"damageSave": "+8",
 				"reputation": "",
 				"reputationOnly": false,
+				"perTeam": false,
 				"rules": [
 					{
 						"kind": "note",
@@ -1779,8 +1781,10 @@
 					"depleted": false,
 					"rolls": 0,
 					"dry": false,
-					"offSince": null
+					"offSince": null,
+					"plugged": false
 				},
+				"ready": "stowed",
 				"gearKind": "",
 				"runsOn": "",
 				"powerLost": 0,
@@ -1943,10 +1947,24 @@
 				"progress": 0,
 				"challenges": 0,
 				"challengeCards": [],
-				"target": 0,
-				"drop": 0,
+				"target": 2,
+				"drop": 10,
 				"immune": false,
 				"npc": "",
+				"doom": {
+					"form": "force",
+					"contagion": "",
+					"deadline": null,
+					"stake": "",
+					"contact": "",
+					"lost": false,
+					"stakePaid": false,
+					"timeUp": false,
+					"lastActive": "",
+					"savedIn": ""
+				},
+				"hides": "",
+				"hidden": false,
 				"completed": false,
 				"failed": false,
 				"awarded": false
@@ -2028,7 +2046,9 @@
 				"rules": [],
 				"rulesVersion": 0,
 				"choice": "",
-				"fittedTo": ""
+				"fittedTo": "",
+				"materialsLost": null,
+				"loadsUsed": 0
 			},
 			"effects": [],
 			"folder": null,
@@ -2045,161 +2065,6 @@
 			"_key": "!actors.items!923ca6a844098070.07ec411abde46d0d",
 			"_stats": {
 				"compendiumSource": "Compendium.spycraft-v2-pwd.upgrades.Item.0c3fcc9ac77d66cd"
-			}
-		},
-		{
-			"name": "Mechanics Kit I",
-			"type": "kit",
-			"img": "icons/containers/bags/pack-simple-leather.webp",
-			"system": {
-				"description": "<p><strong>Small, 30 lbs.</strong> A toolbox of hand tools, a car jack, gauges and markers, tape, glue and wire, lubricants and cleaners, gaskets, tubing and clamps, a tap and die set, safety gear, a tarp, and a jerry can with 1 hour's fuel.</p>",
-				"source": "Spycraft 2.0 Rulebook p217",
-				"caliber": 1,
-				"weight": 30,
-				"quantity": 1,
-				"complexity": "",
-				"year": "",
-				"streetValue": "",
-				"includes": [],
-				"pick": {
-					"source": "mission",
-					"category": "G",
-					"mode": "",
-					"delayed": false
-				},
-				"carried": true,
-				"kit": "Mechanics Kit",
-				"grade": 1,
-				"size": "Small",
-				"portable": true,
-				"includedWith": "",
-				"awaySince": null,
-				"failedSaves": 0,
-				"shoddy": 0,
-				"sabotage": null,
-				"repairBarred": false,
-				"disabled": false,
-				"optimized": null,
-				"fault": null,
-				"rules": [],
-				"rulesVersion": 0
-			},
-			"effects": [],
-			"folder": null,
-			"flags": {},
-			"ownership": {
-				"default": 0
-			},
-			"_id": "2f490ca8fd205069",
-			"sort": 0,
-			"_key": "!actors.items!923ca6a844098070.2f490ca8fd205069",
-			"_stats": {
-				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.5e5a32732c51e08b"
-			}
-		},
-		{
-			"name": "Fiberscope",
-			"type": "gear",
-			"img": "icons/tools/tech/camera.webp",
-			"system": {
-				"description": "<p>Thread this device's 10-ft. fiber-optic cable through a hole as narrow as 1/4 in. to look into the space on the other side. While you're looking through it, you suffer the result cap penalty and the Notice/Awareness and Search/Perception range penalties listed in the pick's table entry.</p>",
-				"source": "Spycraft 2.0 Rulebook p236",
-				"caliber": 1,
-				"weight": 4,
-				"quantity": 1,
-				"complexity": "25/+1",
-				"year": "1980s",
-				"streetValue": "$150",
-				"includes": [],
-				"pick": {
-					"source": "mission",
-					"category": "",
-					"mode": "",
-					"delayed": false
-				},
-				"carried": true,
-				"category": "T",
-				"powerRating": "",
-				"cap": "–5",
-				"range": "5 ft.",
-				"sizeHands": "S/2h",
-				"battery": "8 hrs.",
-				"damageSave": "+4",
-				"reputation": "",
-				"reputationOnly": false,
-				"rules": [
-					{
-						"kind": "modifier",
-						"roll": "skill",
-						"field": "cap",
-						"value": -5,
-						"when": {
-							"skill": [
-								"notice",
-								"search"
-							],
-							"ask": true
-						},
-						"text": "Looking through the fiberscope",
-						"id": "cap",
-						"box": "scope"
-					},
-					{
-						"id": "range",
-						"kind": "effect",
-						"key": "visualIncrement",
-						"value": 5,
-						"box": "scope",
-						"when": {
-							"skill": [
-								"notice",
-								"search"
-							],
-							"ask": true
-						},
-						"text": "Looking through the fiberscope"
-					}
-				],
-				"rulesVersion": 2,
-				"includedWith": "",
-				"awaySince": null,
-				"failedSaves": 0,
-				"shoddy": 0,
-				"sabotage": null,
-				"repairBarred": false,
-				"disabled": false,
-				"optimized": null,
-				"fault": null,
-				"power": {
-					"on": false,
-					"since": null,
-					"used": 0,
-					"depleted": false,
-					"rolls": 0,
-					"dry": false,
-					"offSince": null
-				},
-				"gearKind": "",
-				"runsOn": "",
-				"powerLost": 0,
-				"viruses": [],
-				"foreign": [],
-				"poweredDown": false,
-				"optics": [],
-				"trainingRanks": [],
-				"trainingFeat": ""
-			},
-			"effects": [],
-			"folder": null,
-			"flags": {},
-			"ownership": {
-				"default": 0
-			},
-			"_id": "d6fb723750988485",
-			"sort": 0,
-			"_key": "!actors.items!923ca6a844098070.d6fb723750988485",
-			"_stats": {
-				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.c9b1dd6a291bf44d"
 			}
 		}
 	],

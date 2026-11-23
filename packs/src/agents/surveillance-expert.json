@@ -267,6 +267,7 @@
 			"Jazz saxophone",
 			"Audio equipment"
 		],
+		"interestsGivenUp": 0,
 		"languages": [],
 		"interestUses": 0,
 		"featUses": [],
@@ -1588,6 +1589,7 @@
 				"damageSave": "+6",
 				"reputation": "",
 				"reputationOnly": false,
+				"perTeam": false,
 				"rules": [
 					{
 						"id": "hearing",
@@ -1615,8 +1617,10 @@
 					"depleted": false,
 					"rolls": 0,
 					"dry": false,
-					"offSince": null
+					"offSince": null,
+					"plugged": false
 				},
+				"ready": "stowed",
 				"gearKind": "",
 				"runsOn": "",
 				"powerLost": 0,
@@ -1720,6 +1724,7 @@
 				"damageSave": "+2",
 				"reputation": "",
 				"reputationOnly": false,
+				"perTeam": false,
 				"includedWith": "",
 				"awaySince": null,
 				"failedSaves": 0,
@@ -1738,8 +1743,10 @@
 					"depleted": false,
 					"rolls": 0,
 					"dry": false,
-					"offSince": null
+					"offSince": null,
+					"plugged": false
 				},
+				"ready": "stowed",
 				"gearKind": "",
 				"runsOn": "",
 				"powerLost": 0,
@@ -1793,6 +1800,16 @@
 				"damageSave": "+5",
 				"reputation": "",
 				"reputationOnly": false,
+				"perTeam": true,
+				"rules": [
+					{
+						"id": "plugged",
+						"kind": "effect",
+						"key": "rechargePlugged",
+						"value": true
+					}
+				],
+				"rulesVersion": 1,
 				"includedWith": "",
 				"awaySince": null,
 				"failedSaves": 0,
@@ -1802,8 +1819,6 @@
 				"disabled": false,
 				"optimized": null,
 				"fault": null,
-				"rules": [],
-				"rulesVersion": 0,
 				"power": {
 					"on": false,
 					"since": null,
@@ -1811,8 +1826,10 @@
 					"depleted": false,
 					"rolls": 0,
 					"dry": false,
-					"offSince": null
+					"offSince": null,
+					"plugged": false
 				},
+				"ready": "stowed",
 				"gearKind": "",
 				"runsOn": "",
 				"powerLost": 0,
@@ -1866,6 +1883,7 @@
 				"damageSave": "+1",
 				"reputation": "",
 				"reputationOnly": false,
+				"perTeam": false,
 				"rules": [
 					{
 						"id": "record",
@@ -1894,8 +1912,10 @@
 					"depleted": false,
 					"rolls": 0,
 					"dry": false,
-					"offSince": null
+					"offSince": null,
+					"plugged": false
 				},
+				"ready": "stowed",
 				"gearKind": "",
 				"runsOn": "",
 				"powerLost": 0,
@@ -2006,6 +2026,20 @@
 				"drop": 0,
 				"immune": false,
 				"npc": "",
+				"doom": {
+					"form": "force",
+					"contagion": "",
+					"deadline": null,
+					"stake": "",
+					"contact": "",
+					"lost": false,
+					"stakePaid": false,
+					"timeUp": false,
+					"lastActive": "",
+					"savedIn": ""
+				},
+				"hides": "",
+				"hidden": false,
 				"completed": false,
 				"failed": false,
 				"awarded": false
@@ -2050,6 +2084,7 @@
 				"damageSave": "+4",
 				"reputation": "",
 				"reputationOnly": false,
+				"perTeam": false,
 				"rules": [
 					{
 						"kind": "modifier",
@@ -2100,8 +2135,10 @@
 					"depleted": false,
 					"rolls": 0,
 					"dry": false,
-					"offSince": null
+					"offSince": null,
+					"plugged": false
 				},
+				"ready": "stowed",
 				"gearKind": "",
 				"runsOn": "",
 				"powerLost": 0,

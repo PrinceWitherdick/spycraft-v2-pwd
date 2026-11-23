@@ -6,6 +6,7 @@ import {
 	subsonicRound, suppressorBurns, windActions, windProgress, wrongAmmo
 } from "../rules/weapon-quirks.js";
 import { parseDamage } from "../rules/damage.js";
+import { CYLINDER_TURN, cylinderRuns, magazineSwitchTime, turnCylinder } from "../rules/ammo.js";
 import { button, registerGearPlay } from "../sheets/gear-play.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { postResult } from "./check-results.js";
@@ -211,11 +212,73 @@ async function switchOperation(weapon) {
 		if (combatantOf(actor)?.combat?.started) return warn("spycraft.quirks.choiceInFight", { weapon: weapon.name });
 	} else {
 		if (!readyToUse(weapon)) return warn("spycraft.quirks.switchReady", { weapon: weapon.name });
-		await spend(actor, SWITCH_TIME);
+		// A day/night sight's eyepieces take 2 half actions to swap, spent together (p318; M146).
+		await spend(actor, weapon.system.quirks.switchHalves > 1 ? "full" : SWITCH_TIME);
 	}
 	const switched = !weapon.system.switched;
 	await weapon.update({ "system.switched": switched });
 	return postResult(actor, weapon.name, [t(switched ? `spycraft.quirks.switched.${way}` : `spycraft.quirks.switchedBack.${way}`, { name: actor.name, weapon: weapon.name })]);
+}
+
+/**
+ * What a stockpile of a weapon is called on its sheet: the ammunition item, or the one it came with (M146).
+ * @param {Actor} actor
+ * @param {Item} weapon
+ * @param {string} id "" for the stockpile it came with.
+ * @returns {string}
+ */
+function stockpileName(actor, weapon, id) {
+	const item = actor?.items?.get(id || weapon.system.stockpileAmmo);
+	return item?.type === "ammunition" ? item.name : t("spycraft.ammo.included");
+}
+
+/**
+ * Switch a twin-magazine weapon to its other magazine (p312; M146): a free action with its proficiency, a half action
+ * without. The two magazines' shots, rounds and ids swap places, so the attack and the Reload read the one switched to.
+ * @param {Item} weapon
+ */
+async function switchMagazine(weapon) {
+	const actor = weapon.parent;
+	const system = weapon.system;
+	if (!actor?.isOwner || !system.quirks?.twin || !system.otherMagazine) return;
+	const { basicsFor } = await import("./attack/weapons.js");
+	const time = magazineSwitchTime(basicsFor(actor, weapon).trained);
+	if (time !== "free") await spend(actor, time);
+	await weapon.update({
+		"system.shots": system.otherMagazine.loaded, "system.loadedAmmo": system.secondAmmo, "system.magazine": system.secondMagazine,
+		"system.secondShots": system.ammoState.loaded, "system.secondAmmo": system.loadedAmmo, "system.secondMagazine": system.magazine
+	});
+	return postResult(actor, weapon.name, [t(`spycraft.quirks.magazines.switched${time === "free" ? "Free" : ""}`, {
+		name: actor.name, weapon: weapon.name, ammo: stockpileName(actor, weapon, system.secondAmmo), loaded: system.otherMagazine.loaded
+	})]);
+}
+
+/**
+ * Turn a revolving launcher's cylinder so a round of another kind fires next (p316; M146): a half action in a fight.
+ * With more than one other kind loaded, the user picks it.
+ * @param {Item} weapon
+ */
+async function turnWeaponCylinder(weapon) {
+	const actor = weapon.parent;
+	const rounds = weapon.system.cylinder;
+	if (!actor?.isOwner || !rounds?.length) return;
+	const kinds = [...new Set(rounds)].filter((id) => id !== rounds[0]);
+	if (!kinds.length) return warn("spycraft.quirks.cylinder.oneKind", { weapon: weapon.name });
+	let id = kinds[0];
+	if (kinds.length > 1) {
+		const { formDialog } = await import("./check.js");
+		const form = await formDialog("turn-cylinder", {
+			options: kinds.map((value) => ({ value, label: t("spycraft.quirks.cylinder.option", { ammo: stockpileName(actor, weapon, value), count: rounds.filter((round) => round === value).length }) }))
+		}, t("spycraft.quirks.cylinder.title", { weapon: weapon.name }), { label: t("spycraft.quirks.cylinder.turn"), icon: "fa-solid fa-arrows-spin", okIcon: "fa-solid fa-arrows-spin", width: 360 });
+		if (!form) return;
+		id = kinds.includes(form.next ?? "") ? form.next : kinds[0];
+	}
+	const turned = turnCylinder(rounds, id);
+	if (!turned) return;
+	await spend(actor, CYLINDER_TURN);
+	// A new magazine id: shots given back by a card deleted from before the turn would go in the wrong chambers.
+	await weapon.update({ "system.chambers": turned, "system.magazine": foundry.utils.randomID() });
+	return postResult(actor, weapon.name, [t("spycraft.quirks.cylinder.turned", { name: actor.name, weapon: weapon.name, ammo: stockpileName(actor, weapon, id) })]);
 }
 
 /**
@@ -251,12 +314,27 @@ function quirksPlay(item, { actor, editable }) {
 			: t(item.system.mayFire ? "spycraft.quirks.launcher.standalone" : "spycraft.quirks.launcher.unmounted"));
 	}
 	if (item.system.launcherRecoilCut) lines.push(t("spycraft.quirks.launcher.recoil", { cut: item.system.launcherRecoilCut }));
+	// M146: the other magazine, and the cylinder's rounds in the order they fire (p312, p316).
+	const other = item.system.otherMagazine;
+	if (quirks.twin && other) {
+		lines.push(t("spycraft.quirks.magazines.line", {
+			ammo: stockpileName(actor, item, item.system.loadedAmmo), loaded: item.system.ammoState.loaded,
+			other: stockpileName(actor, item, other.ammo), otherLoaded: other.loaded, capacity: other.capacity
+		}));
+		if (editable) buttons.push(button("switchMagazine", "spycraft.quirks.magazines.switch", "fa-solid fa-right-left"));
+	}
+	const rounds = item.system.cylinder;
+	if (quirks.cylinder && rounds) {
+		const runs = cylinderRuns(rounds).map((run) => t("spycraft.quirks.cylinder.run", { ammo: stockpileName(actor, item, run.id), count: run.count }));
+		lines.push(runs.length ? t("spycraft.quirks.cylinder.line", { rounds: runs.join(", ") }) : t("spycraft.quirks.cylinder.empty"));
+		if (editable && new Set(rounds).size > 1) buttons.push(button("turnCylinder", "spycraft.quirks.cylinder.turn", "fa-solid fa-arrows-spin"));
+	}
 	return lines.length || buttons.length ? { lines, buttons } : null;
 }
 
 /** Called during init. */
 export function registerWeaponQuirks() {
-	registerGearPlay("weaponQuirks", { order: 85, context: quirksPlay, actions: { windSpring, switchOperation } });
+	registerGearPlay("weaponQuirks", { order: 85, context: quirksPlay, actions: { windSpring, switchOperation, switchMagazine, turnCylinder: turnWeaponCylinder } });
 	// A threat may strike a target's flamethrower instead (p316; M119).
 	registerItemDefense();
 	// The attack's steps (module/actions/attack-steps.js). A duckbill fed anything but shot, flechette or rock salt: the

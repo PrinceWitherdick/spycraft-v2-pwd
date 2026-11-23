@@ -28,6 +28,7 @@
 		"damageSave": "+5",
 		"reputation": "",
 		"reputationOnly": false,
+		"perTeam": true,
 		"rules": [
 			{
 				"id": "plugged",

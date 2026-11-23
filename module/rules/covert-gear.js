@@ -117,6 +117,37 @@ export function poisonStock(stored) {
 }
 
 /**
+ * A dart gun's poison (the Distinject and the Dan-Inject, p257, p265; M145): it comes with 12 doses of any Caliber I
+ * poison, and its 1 upgrade may make that a Caliber II one. The doses come with no antidotes.
+ */
+export const DART_POISON = Object.freeze({ doses: 12, antidotes: 0, caliber: 1, upgradedCaliber: 2, upgradeCost: 1 });
+
+/** The weapon flag a dart gun's chosen poison leaves: {caliber}, the Caliber its doses were chosen at. */
+export const DART_POISON_FLAG = "dartPoison";
+
+/** The `includes` line that names a dart gun's poison (scripts/parse/gear.js writes it from the footnote). */
+export const DART_POISON_TEXT = /^12 doses of any Caliber I poison$/i;
+
+/**
+ * The Poison picks a dart gun's doses may be (p257, p265; M145): those of Caliber I, and, for its upgrade, Caliber II.
+ * @param {{uuid: string, name: string, caliber: number}[]} entries Gear entries.
+ * @returns {{uuid: string, name: string, caliber: number, upgrade: boolean}[]} Caliber I first, then by name.
+ */
+export function dartPoisonOptions(entries) {
+	return (entries ?? [])
+		.filter((entry) => poisonOf(entry.name) && [DART_POISON.caliber, DART_POISON.upgradedCaliber].includes(Number(entry.caliber)))
+		.map((entry) => ({ uuid: entry.uuid, name: entry.name, caliber: Number(entry.caliber), upgrade: Number(entry.caliber) > DART_POISON.caliber }))
+		.sort((a, b) => a.caliber - b.caliber || a.name.localeCompare(b.name));
+}
+
+/**
+ * What a dart gun's chosen poison costs of the gun's upgrades (p257, p265; M145): its 1 upgrade for a Caliber II poison.
+ * @param {number} caliber The chosen poison's Caliber, 0 when none is chosen.
+ * @returns {number}
+ */
+export const dartPoisonUpgrades = (caliber) => (Number(caliber) > DART_POISON.caliber ? DART_POISON.upgradeCost : 0);
+
+/**
  * Whether an antidote from a pick works on a running contagion (p290): only on the pick's own poison.
  * @param {string} pickPoison The pick's contagion id.
  * @param {string} running The running contagion's id.

@@ -28,6 +28,7 @@
 		"damageSave": "",
 		"reputation": "10/$500,000",
 		"reputationOnly": true,
+		"perTeam": false,
 		"rules": [],
 		"rulesVersion": 1
 	},

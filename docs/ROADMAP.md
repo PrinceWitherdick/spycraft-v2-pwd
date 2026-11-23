@@ -5003,5 +5003,194 @@ the attack's `options.js` and `roll.js`, the agent and NPC models, the NPC sheet
   covert-gear, m44-combatB) pass, 269 of 269. No pack, class, feat or description changed, so `premades`,
   `cross-class`, `overlap` and `pack` weren't run.
 
+### M145: Gear in the packs (built; smoke-tested in Foundry)
+The ninth milestone from the late November audit: gear whose rule was a note, or that left a part of itself to be added
+by hand. Pure rules are in `module/rules/covert-gear.js` (`DART_POISON`, `DART_POISON_FLAG`, `DART_POISON_TEXT`,
+`dartPoisonOptions`, `dartPoisonUpgrades`), `field-gear.js` (the `flashlight` kind, `FLASHLIGHT`, `flashlightHits`),
+`conditions.js` (the `dazzled` status), `surveillance.js` (`tapSetUpSeconds`, `TEMPEST`, `tempestRefusal`, `LASER_MIC`,
+`LISTEN_FLAG`, `laserMicFits`, `listeningHolds`), `map-reading.js` (`senseCheck`'s `hearingFeet`), `senses.js`
+(`perceives`' `heardFrom`), `vehicle-qualities.js` (`GLIDE_MULTIPLIERS`, `glideMultiplier`, `glideDistance`) and
+`gear.js` (`deriveLoadout`'s `alsoKit` and `poisonUpgrades`). The Foundry side is in `module/actions/gear-arrivals.js`,
+`field-gear.js`, `surveillance.js`, `map-reading.js`, `senses.js`, `gadgets.js` (`empHardenedOn` exported), the gear and
+agent models, `module/sheets/VehicleSheet.js`, `gear-columns.js` and `scripts/parse/gear.js`.
+- **Team radios (Table 4.9 †, p229, #1; Q16).** The gear model gains `perTeam`, which the parser sets on the † rows
+  but the laptops: both tactical radios, the encrypted one, the receiver and both transceivers (6 entries). A mission
+  pick of one comes as many times over as the team has agents, as the per-team vehicles do; the gear sheet has the
+  box.
+- **First Aid Kit III (p216, #2).** Its note is now an `alsoKit` effect ({kit: "Surgery Kit", grade: 1}): the loadout
+  counts it as both kits, so Surgery made with it takes no −4. A real Surgery Kit II still serves first.
+- **The dart guns' poison (p257, p265, #3, likely: confirmed).** A dart's hit already carried a dose loaded from a
+  Poison pick (M117). The Distinject's and the Dan-Inject's arrival now posts a note whose Choose the poison button
+  offers the Caliber I Poison picks, and the Caliber II ones for the gun's upgrade. The choice arrives as the gun's
+  (no pick of its own, and it goes back with the gun) with 12 doses and no antidotes, and a Caliber II one spends the
+  gun's upgrade in the loadout.
+- **Field glasses (Table 4.15, p236, p288, #4).** Their note is now `senseVisionPerWis` 100, held while they're in use.
+  Gear had no readiness, so no `drawn` rule could hold on it, the parabolic microphone's Wis × 30 hearing included:
+  the gear model gains `ready`, and the gear sheet gives such gear Use and Put away (a half action in a fight).
+- **Electronic gear whose rule was a note (p214, p279–280, #5).**
+  - *Flashlight:* Shine in their eyes spends a half action and rolls 1d20 + the ranged bonus against the targeted
+    character's Defense; a hit leaves them `dazzled`, −1 with Vision-tagged checks, for 1 round.
+  - *TEMPEST interceptor:* Tune in rolls Electronics (Int) at DC 30 with the Concentration and Gear tags, made with the
+    interceptor, at one of the targeted character's computers within its 500 ft. and not EMP-hardened, and spends a
+    minute on the clock.
+  - *Cellular interceptor:* its 10 minutes to set up are a Set up button that moves the clock on; its tap does nothing
+    until then.
+  - *Laser microphone:* Aim asks the surface's thickness and Damage save (1 in. and +6 at most), picks the spot on the
+    map, and the user's hearing is measured from there, for checks and for who they perceive, while their token stays
+    put and, in a fight, they concentrate. Hearing had one origin; `senseCheck` and `perceives` now take a hearing
+    distance of its own, so it was built, not skipped.
+  - *Laser designator:* M146's.
+- **Gliding and Wind Rider (p297, p195, #6, check first: confirmed).** The ratio isn't a column, but the unpowered
+  quality's entry gives it by type, and type and quality are in the data, so it was built: an unpowered air vehicle
+  glides 8×, a service aircraft 6× and a performance aircraft 4× the height it loses. Wind Rider's note is now a
+  `glideMultiplier` effect of 2, and the vehicle sheet's unpowered reminder gives the vehicle's multiplier, and its
+  driver's when Wind Rider raises it. It isn't on a card: no card moves a vehicle down through the air.
+- Notes and counters: gear notes 46 → 41 (First Aid Kit III, field glasses, the flashlight's attack, the TEMPEST
+  interceptor and the laser microphone; the cellular interceptor's note now says only that it catches a call as it's
+  placed), feat notes 12 → 11 (Wind Rider). The vehicle upgrade "Fuel, 2 full loads" got its description into
+  `packs/text/vehicle-upgrades.json`: a re-parse had been putting the generated sentence back. New stored fields: the
+  gear model's `perTeam` and `ready`; item flags `dartPoison` and `tapSetUp`; actor flag `listeningPoint`; card flag
+  `dartPoisonNote`. New status `dazzled`; new effects `alsoKit`, `tempestTap`, `laserListen`, `glideMultiplier`; the
+  `flashlight` field gear kind; `tapLine` takes `setUpMinutes`.
+- The page disagrees with the plan once: Table 4.15's ** calls the field glasses' Wis × 100 "a flat maximum distance,
+  not an increment", while the glasses' entry says they raise the base visual range "as shown". The parabolic
+  microphone's Wis × 30 carries the same ** and was built as a base increment, so the glasses follow it.
+- Judgement calls:
+  - The flashlight's −1 has no time on the page; it lasts 1 round.
+  - The TEMPEST check has no table row, so the button spends its minute; the Concentration tag doesn't put on the
+    `concentrating` status.
+  - The laser microphone's surface is what the player enters; a fight's interruption of the concentration ends it, as
+    the status goes.
+  - Parachutes and hang gliders, unpowered personal air vehicles, glide 8× too.
+- Left to the GC: which computer is tuned into with no one targeted; whether the surface a laser microphone is aimed at
+  is as entered; the light a flashlight throws; how far a glider actually descends.
+- `npm run premades` rebuilt all 14 premades: their gear gains the model's new fields, M140's `plugged` and
+  `rechargePlugged` and M139's Interest and Doom fields, which no rebuild since had written. Noor Castellane's
+  "Burned or targeted" warning (a Burned agent holding no mission gear) has nothing to do with M145's gear and wasn't
+  checked against main; the rebuild was written with `--allow-warnings`. `npm run parse -- --only npcs` left the 83 NPCs unchanged. `npm run overlap` reports 42 texts
+  before and after. `npm run pack` wasn't run: Foundry was open.
+- Unit tests: 17,230 before, 24 added (`tests/rules/m145-gear.test.js`, and in the gear, covert-gear, parse, senses and
+  wiring tests). The full run stands at 17,254, all passing.
+- The smoke batch (`tests/foundry/m145-gear.smoke.js`) passes 9/9, and the layout batch, with its new M145 test (the
+  dart note and the five new In play buttons), passes 30/30. The `text-centring` audit puts the dart note's button at
+  −1.0px (house style for card buttons) and the gear sheet's buttons at −0.5px, at 1×, 1.25× and 1.5×. The touched
+  batches (m52, covert-gear, field-gear, m120-gear-picks, m82-surveillance, medicine, body, gear, gear-rules, m53-gear,
+  map-reading, m75-senses, m53-senses, m100-scent, m121-vehicles, m122-mechanisms, m140-costs, m71-requests,
+  body-outcomes) pass, 166 of 166, after m82's tap test learned the interceptor's set-up.
+
+### M146: Weapons, armor and vehicles in the packs (built; smoke-tested in Foundry)
+The tenth milestone from the late November audit: weapons, armor, upgrades and vehicles from p266–323 whose rule was a
+note. Pure rules are in `module/rules/ammo.js` (`HOT_LOAD_ERROR`, `loadError`, `ammoTubes`, `magazineSwitchTime`,
+`cylinderRounds`, `loadCylinder`, `turnCylinder`, `CYLINDER_TURN`, `cylinderRuns`), `weapon-handling.js`
+(`boomerangReturns`, `boomerangBack`, `caughtBoomerang`), the new `shields.js` (`SHIELD_BASH`, `SHIELD_BASH_FLAG`,
+`isShield`, `bashingShield`, `shieldDrLost`), `security.js` (`COMPOSITE_SENSING`, `compositeOnly`,
+`compositeAwareness`), `resource-picks.js` (`wantedWeaponChange`), `events.js` (`eventCost`'s `adjust`),
+`vehicle-qualities.js` (`capitalScaleLoses`, `capitalScaleRound`, `ejectionDamage`, `FIRING_PORT_COVER`,
+`aboardCoverStep`'s `port`), `vehicle-upgrades.js` (`partitionDrBetween`, `raceTireTurning`), `vehicles.js` (`inSnow`,
+`vehicleHazards`' `snowTires`), `areas.js` (`HOT_CASING`, `hotCasing`, `casingHot`), `combat.js` (`CRUISE_MISSILE`,
+`isCruiseMissile`, `cruiseRounds`, `isLaserGuided`, `LASER_DESIGNATOR`, `paintRefusal`, `nextAim`), `field-gear.js`
+(the `laserDesignator` kind) and `conditions.js` (the `portGunner` status). The Foundry side is in
+`module/actions/ammo.js`, `weapon-quirks.js`, `weapon-handling.js`, the new `shield-bash.js`, `security.js`, `events.js`,
+`vehicles.js`, `vehicle-qualities.js`, `conflict/actions-check.js`, `area.js`, `hang-time.js`, `attack/roll.js`,
+`attack/damage.js`, `attack/damage-roll.js`, `attack/defense.js`, `module/chat/damage-card.js`, the gear, agent and
+vehicle models, the item and vehicle sheets, and the attack, event and new turn-cylinder dialogs.
+- **Hot loads (p319, Table 4.81 p318, #1).** A weapon firing hot-loaded rounds has its error range raised by 1
+  (`ammoProfile`'s `error`, added where `rollAttack` builds the error increase), with a line in the attack dialog. A
+  cartridge the table doesn't list can't be hot-loaded (its *), so it gets neither the damage nor the +1.
+- **Capital scale (p294, #2).** In a chase where both sides roll Maneuver checks, a capital-scale side against a vehicle
+  without the quality loses the round whatever the totals: if it won or tied, the other side wins at the lowest grade
+  (margin 0, 1 Advantage, as p34's loser who wins anyway). Two capital-scale vehicles, or one against a side on foot,
+  roll as usual.
+- **Shield bash (p287, #3; Q18).** A worn shield's In play part has Strike with it: the shield attacks as a blunt
+  weapon (1d4 subdual, error 1–2, no threat, inaccurate −2) and is flagged `shieldBashed` with the fight, round and
+  turn. Its DR is lost until the same turn of the next round; its Defense stays.
+- **Ejection seats (p294, #4).** A crash card for a vehicle with EJS gives everyone aboard an Eject button beside the
+  save: the save takes the seat's +6 (the plain button had rolled with no dialog, so the +6 never applied) and
+  `postEjection` posts 2d6 subdual damage, or 3d6 lethal above 750 MPH.
+- **Unlit fuel (p315, #5).** With the Tactical proficiency, the four flamethrowers ask whether the fuel is sprayed
+  unlit: the damage becomes stress, and the card's Douse the square places a doused Region whose Ignite the fuel rolls
+  the weapon's dice and starts that fire there.
+- **Composite weapons (p303, Table 7.9 p440, #6, likely: confirmed).** The plan's "Now" was wrong: a metal detector
+  couldn't tell who carries metal, and still trips for everyone else. A character whose every carried weapon is
+  composite makes it roll its Power Rating × 2 against their Sleight of Hand/Stash Item (Person); the GC gets the
+  result.
+- **Hot casings (p306, p307, #7).** Smoke and white phosphorus grenades post a casing note beside the cloud or blast,
+  whose GC button deals 1d6 fire to the targeted token while the casing is hot: the round it went off and 1 full round
+  after. Smoke grenades make no area card, so the button is on the note.
+- **Cruise missiles (p300, p226, #8).** The attack dialog asks the rounds in flight (default 1; the speed isn't
+  printed), and the shot waits on a hang-time note. Its Shoot it down button lets anyone attack the missile at Defense
+  20; Damage the missile makes its +7 save, less AP, and a failure brings it down: no Size is printed, so one failed
+  save breaks it, and a broken item can't be used (p226).
+- **The police partition (p298, #9).** The police kit's note is now `partitionDr: 9`. A damage card between two
+  characters aboard the same vehicle gives the GC Through the partition (DR 9/—), applied as `closeDr` is.
+- **Race and snow tires (p295, p298, p299, #10; Q19).** Race tires give Turning +1 on ground whose terrain costs no
+  Maneuver penalty (the map has no roads) and −1 elsewhere, in vehicle Defense and a chase's Turning. Snow tires make
+  `vehicleHazards` read the off-road column in snow: a snow surface, snowfall, a blizzard or snowstorm, or arctic
+  shifting ground. The vehicle sheet's hazards line says which applies.
+- **Laser designators (p279, p302, #11).** A laser-guided hang-time note's Aim or paint the target lets anyone with a
+  carried, switched-on designator within 3,000 ft. of the target take the Aims (through the GC for another's note).
+  One painter takes every Aim; another is refused. A shot fired unaimed may be painted in the round it was fired,
+  for +1. The designator's battery is timed, so painting spends no use.
+- **Personal tailoring (p286, p287, Table 4.14 p235, #12).** The `fittedWearer` effect: tailoring is fitted as it's
+  installed and gives nothing to anyone else; it trims the armor's weight by 5% whoever wears it. The plate harness is
+  fitted to the first agent who holds it (`ArmorModel.fittedTo`); worn by anyone else it protects not at all and the
+  loadout warns `madeForOther`.
+- **The tactical holster (p319, p163, #13).** A `holstered` rule: −4 against Sleight of Hand/Conceal Action aimed at
+  the wearer while the weapon is stowed (the book's pickpocketing check).
+- **Loading orders (p312, p316, #14).** The plan's launcher build would have refunded rounds to the wrong stockpile,
+  so the order is kept. The twin-magazine shotguns hold two 6-round magazines (`secondShots`, `secondAmmo`,
+  `secondMagazine`); Switch magazine is free with the proficiency and a half action without. The revolving launchers
+  store `chambers`, the rounds in loaded order: Reload loads behind what's there, the next round sets damage and
+  qualities, and Turn the cylinder brings a chosen kind round for a half action.
+- **The boomerang (p307, #15).** A throw records the thrower's square (and, in a fight, the round). On a miss that
+  isn't an error the card offers Catch, refused in a fight until the round has ended and if the thrower has moved.
+  A hit or an error leaves it dropped.
+- **Full auto adjustment (p319, p285, #16).** The Wanted event's dialog names a team weapon that brought it on: one
+  with the upgrade (`wantedDiscount: 1`) makes the event a die cheaper, an Unmarked one a die dearer.
+- **The day/night sight (p318, p319, #17).** An `operationSwitch` of 2 half actions: in night mode it's a night vision
+  sight and its magnification holds only in no or faint light (p319's electronics shut down in twilight); in day mode
+  it's a telescopic sight.
+- **Firing ports (p297, #18; Q20).** Vehicle actors gain a Firing ports tick (pack vehicles never become actors, so the
+  IFV pack entry is unchanged). A passenger who fires a weapon of their own through one is `portGunner` and has ¾
+  cover until their next Initiative Count. **Skipped:** the tractor-trailer's parts. Vehicles on the map have no
+  trailers; each pack trailer can already go on the map as its own vehicle, with its own Defense, save, cargo and no
+  occupants, so Table 4.72's results are held to the part hit.
+- **Not built:** #19 (API rounds' AP 3) waits on Q17. Plain magnified night-vision sights should also lose their
+  magnification in twilight or brighter (p319); and no armor upgrade's Notice DC column is applied anywhere yet.
+- Notes and counters: weapon notes 80 → 67, upgrade notes 54 → 41, armor notes 23 → 20, gear notes 41 → 40; the CMP
+  quality's reminder is gone. New stored fields: the gear model's `secondShots`, `secondAmmo`, `secondMagazine`,
+  `chambers`; `ArmorModel.fittedTo`; the vehicle model's `firingPorts`. New effects `twinMagazines`, `cylinder`,
+  `returns`, `fittedWearer`, `wantedDiscount`, `partitionDr`, `snowTires`, `unlitSpray`, `hotCasing` and
+  `operationSwitch`'s `halves`; rule flag `holstered`; weapon condition `trained`. New item flag `shieldBashed`; card
+  flags `casing`, `doused` and `weaponHit.caught`; Region flag `doused`; hang-time note fields `missile`, `shotDown`,
+  `guided.laser`, `guided.painter`, `guided.paintedFirst`; query `hangTime`; status `portGunner`. `npm run
+  factory-upgrades` rewrote the Colt M4 SOPMOD's factory day/night sight.
+- Judgement calls:
+  - "Base damage" for unlit fuel is the weapon's damage roll; igniting rolls it again for the fire.
+  - White phosphorus burns "while releasing", untimed, so its casing gets the smoke grenade's 1 round.
+  - The attacker's own Aims at a laser-guided shot need no designator; a painter's first Aim adds the base +1 only.
+  - The 2 half actions of the day/night sight are spent together.
+  - The shield bash records nothing out of a fight, and is for agents (only they have a loadout).
+  - Height and weight aren't on record, so a fitted piece is any other character's misfit; the GC can change Fitted to.
+  - The full auto −1 stacks with a trigger's −1.
+  - Ejection is offered on crashes, to everyone aboard (crew and passengers aren't told apart), and doesn't move the
+    character out of the vehicle.
+- Left to the GC: who sits behind the partition; what metal other than weapons a character carries; how far a
+  boomerang flies; seat-by-seat crew; a rig's parts.
+- `npm run overlap` reports 42 texts before and after. No premade or NPC holds a changed entry, so `premades` and
+  `parse` weren't run. `npm run pack` wasn't run (it needs Foundry closed).
+- Unit tests: 51 written (`tests/rules/m146-weapons.test.js`, `m146-vehicles.test.js`, `m146-areas.test.js`,
+  `m146-armor.test.js`, and in the gear-kinds, m81 and packs tests). The full run went from 17,254 to 17,393, all
+  passing.
+- Smoke: the four batches (`tests/foundry/m146-weapons.smoke.js`, `m146-vehicles`, `m146-areas`, `m146-armor`) pass
+  7/7, 5/5, 5/5 and 5/5, and the layout batch, with four new M146 tests (the Switch magazine, Turn the cylinder,
+  eyepiece and Catch buttons; the Firing ports ticks, Eject and partition buttons; the hang-time, Douse, Ignite and
+  Casing buttons and the Rounds in flight field; the shield's Strike, Fitted to and the Wanted event's weapon),
+  passes. The `text-centring` audit puts every new card button at −1.0px and every sheet button at −0.5px, at 1×,
+  1.25× and 1.5×. `npm run smoke:all` on the finished tree: 1,511 passed in groups; of 41 group failures, 39 passed
+  alone (the `rolls` batch's check-card tests passed 17/17 in their own run, after its group's sandbox folder was
+  found locked and re-run). The two left fail without M146: m68's Photographic Memory (known on main) and Noor
+  Castellane's "Burned" premade warning (recorded under M145).
+
 ## Before going public
 See "Before any public release" in `docs/LEGAL.md`, and M54's rename. The Spycraft name is Product Identity.

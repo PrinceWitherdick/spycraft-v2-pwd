@@ -34,13 +34,10 @@
 		"installedIn": "",
 		"rules": [
 			{
-				"kind": "note",
-				"scope": "attack",
-				"when": {
-					"item": true
-				},
-				"text": "A miss that isn't an error brings it back to the square you threw it from at the end of the round; catch it there with 1 free action.",
-				"id": "return"
+				"id": "return",
+				"kind": "effect",
+				"key": "returns",
+				"value": true
 			}
 		],
 		"rulesVersion": 1

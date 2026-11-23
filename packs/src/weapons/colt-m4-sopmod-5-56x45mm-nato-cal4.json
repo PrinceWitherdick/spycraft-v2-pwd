@@ -36,13 +36,25 @@
 			{
 				"id": "upg-sightDayNight15x4x-1",
 				"kind": "effect",
-				"key": "sights",
-				"value": [
-					"nightVision"
-				]
+				"key": "operationSwitch",
+				"value": {
+					"to": "night",
+					"halves": 2
+				}
 			},
 			{
 				"id": "upg-sightDayNight15x4x-2",
+				"kind": "effect",
+				"key": "sights",
+				"value": [
+					"nightVision"
+				],
+				"when": {
+					"switched": true
+				}
+			},
+			{
+				"id": "upg-sightDayNight15x4x-3",
 				"kind": "effect",
 				"key": "ignoredIncrements",
 				"value": [
@@ -50,26 +62,37 @@
 				],
 				"when": {
 					"item": true,
-					"aimed": true
+					"aimed": true,
+					"switched": false
 				}
 			},
 			{
-				"id": "upg-sightDayNight15x4x-3",
-				"kind": "note",
-				"scope": "attack",
+				"id": "upg-sightDayNight15x4x-4",
+				"kind": "effect",
+				"key": "ignoredIncrements",
+				"value": [
+					2
+				],
 				"when": {
-					"item": true
+					"item": true,
+					"aimed": true,
+					"switched": true,
+					"light": [
+						"none",
+						"faint"
+					]
 				},
-				"text": "Night vision sight: no low-light vision penalties while there's at least dim light; useless in twilight or brighter."
+				"text": "Night eyepiece working: faint light or darker"
 			},
 			{
-				"id": "upg-sightDayNight15x4x-4",
+				"id": "upg-sightDayNight15x4x-5",
 				"kind": "note",
 				"scope": "attack",
 				"when": {
-					"item": true
+					"item": true,
+					"switched": true
 				},
-				"text": "Day/night sight: swapping between day and night eyepieces takes 2 half actions."
+				"text": "Night vision sight: no low-light vision penalties while there's at least dim light; useless in twilight or brighter."
 			},
 			{
 				"id": "upg-laserSightInfrared-1",
@@ -178,7 +201,7 @@
 				"value": -1
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "cf8ba9d411267c6a",

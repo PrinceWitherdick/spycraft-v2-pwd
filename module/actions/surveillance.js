@@ -4,14 +4,18 @@ import { cardOutcome, resultTier } from "../rules/check-card.js";
 import { parseNumber } from "../rules/gear-codes.js";
 import { upgradeEffects } from "../rules/gear-rules.js";
 import {
-	MEDIA_SAFE_CAP, UNMASK_CLUES, ENHANCE_DC, examineResult, examineSetup, hasSound, makeRecording, mayCountMedia, recordingDevice,
-	recordingView, tapHearingDc
+	LASER_MIC, LISTEN_FLAG, MEDIA_SAFE_CAP, TEMPEST, UNMASK_CLUES, ENHANCE_DC, examineResult, examineSetup, hasSound, laserMicFits, makeRecording,
+	mayCountMedia, recordingDevice, recordingView, tapHearingDc, tapSetUpSeconds, tempestRefusal
 } from "../rules/surveillance.js";
+import { rangeFeet } from "../rules/electronics.js";
 import { button, registerGearPlay } from "../sheets/gear-play.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { batteryOf } from "./battery.js";
-import { chooseMany, chooseOption, registerCheckSituation, rollQuickCheck, rollSkillCheck } from "./check.js";
+import { askFields, chooseItem, chooseMany, chooseOption, registerCheckSituation, rollQuickCheck, rollSkillCheck } from "./check.js";
 import { postResult } from "./check-results.js";
+import { addStatus, removeStatuses } from "./conditions.js";
+import { combatantOf } from "./initiative.js";
+import { actorToken, distanceBetween, targetedActor } from "./scene.js";
 
 /**
  * M82: recordings, taps and listening gear, the Foundry side (module/rules/surveillance.js).
@@ -25,12 +29,21 @@ import { postResult } from "./check-results.js";
  * - A tap's sheet has the GC's button for each minute of a call: each caller picked rolls Notice/Awareness to hear it
  *   click, 5 easier with a tap detector (p280). The cellular interceptor's tap can't be heard (p279).
  * The fiberscope's visual increment is read by module/actions/map-reading.js senseModifier.
+ * M145:
+ * - The cellular interceptor's Set up button spends its 10 minutes on the clock (p279); its tap works from then on.
+ * - A TEMPEST interceptor's Tune in button makes the 1-minute Electronics (Int) check at DC 30 with the Concentration
+ *   and Gear tags (p280), at the computer of the character targeted within its range: not an EMP-hardened one.
+ * - A laser microphone's Aim button puts its user's hearing at a point on the map (p279): a surface no more than 1 in.
+ *   thick with a Damage save of +6 or less. Map reading measures their hearing from there while they keep still and,
+ *   in a fight, concentrate (module/actions/map-reading.js listeningPoint).
  *
  * Flags: a device's `recordings` (Recording[]); a recording card's `recordingKept` and an examining card's
  * `mediaCounted`.
  */
 
 const RECORDINGS_FLAG = "recordings";
+/** Item flag: a tap that takes time to set up is set up (the cellular interceptor, p279; M145). */
+const SET_UP_FLAG = "tapSetUp";
 const KEPT_FLAG = "recordingKept";
 const COUNTED_FLAG = "mediaCounted";
 const RECORD_CHECK = "search.perception";
@@ -95,6 +108,13 @@ const tapDcOf = (item) => {
 };
 
 /**
+ * The seconds a tap still needs to be set up: 0 once it's set up, or for one ready at once (p279; M145).
+ * @param {Item} item
+ * @returns {number}
+ */
+const setUpLeft = (item) => (item.getFlag(SYSTEM_ID, SET_UP_FLAG) ? 0 : tapSetUpSeconds(ownEffects(item).tapLine));
+
+/**
  * What a working tap detector on a caller's phone takes off the DC (p280).
  * @param {Actor} actor
  * @returns {number}
@@ -141,13 +161,131 @@ function surveillancePlay(item, { editable }) {
 		}
 		return { lines, buttons };
 	}
+	const effects = item.type === "gear" ? ownEffects(item) : {};
+	if (effects.tempestTap) {
+		return {
+			lines: [t("spycraft.surveillance.tempestLine", { dc: TEMPEST.dc, range: item.system.range || "—" })],
+			buttons: editable ? [button("tuneTempest", "spycraft.surveillance.tuneTempest", "fa-solid fa-display")] : []
+		};
+	}
+	if (effects.laserListen) {
+		const listening = Boolean(item.parent?.getFlag(SYSTEM_ID, LISTEN_FLAG)?.item === item.id);
+		return {
+			lines: [t(listening ? "spycraft.surveillance.laserListening" : "spycraft.surveillance.laserLine", { inches: LASER_MIC.inches, save: LASER_MIC.save })],
+			buttons: editable ? [listening
+				? button("stopListening", "spycraft.surveillance.stopListening", "fa-solid fa-ear-deaf")
+				: button("aimLaser", "spycraft.surveillance.aimLaser", "fa-solid fa-ear-listen")] : []
+		};
+	}
 	const dc = tapDcOf(item);
 	if (dc === undefined) return null;
+	// A tap that takes time to set up does nothing until it's set up (the cellular interceptor's 10 minutes, p279; M145).
+	const left = setUpLeft(item);
+	if (left) {
+		return {
+			lines: [t("spycraft.surveillance.setUpLine", { minutes: left / 60 })],
+			buttons: editable ? [button("setUpTap", "spycraft.surveillance.setUp", "fa-solid fa-satellite-dish")] : []
+		};
+	}
 	if (dc === null) return { lines: [t("spycraft.surveillance.tapSilent")], buttons: [] };
 	return {
 		lines: [t("spycraft.surveillance.tapLine", { dc, cut: 5 })],
 		buttons: game.user.isGM ? [button("tapCall", "spycraft.surveillance.tapCall", "fa-solid fa-phone")] : []
 	};
+}
+
+/**
+ * Set up a tap that takes time to (the cellular interceptor's 10 minutes, p279; M145): the clock moves on by it, through
+ * the GC's client, outside a fight.
+ * @param {Item} item
+ */
+async function setUpTap(item) {
+	const actor = item.parent;
+	const seconds = setUpLeft(item);
+	if (!actor?.isOwner || !seconds) return null;
+	const { advanceClockFor } = await import("./class-dice.js");
+	const moved = await advanceClockFor(actor, seconds);
+	await item.setFlag(SYSTEM_ID, SET_UP_FLAG, true);
+	return postResult(actor, item.name, [t(moved ? "spycraft.surveillance.setUpDone" : "spycraft.surveillance.setUpTook", { name: actor.name, minutes: seconds / 60 })]);
+}
+
+/**
+ * Tune a TEMPEST interceptor into a computer (p280; M145): one of the targeted character's, or a vehicle's, within the
+ * interceptor's range and not EMP-hardened; with no one targeted, the GC says which. A 1-minute Electronics (Int) check
+ * at DC 30 with the Concentration and Gear tags, its minute on the clock outside a fight.
+ * @param {Item} item
+ */
+async function tuneTempest(item) {
+	const actor = item.parent;
+	if (!actor?.isOwner) return null;
+	if (!working(item)) return warn("spycraft.surveillance.notWorking", { item: item.name });
+	const target = targetedActor();
+	let computer = null;
+	if (target && target !== actor) {
+		const { computersOf } = await import("./electronics.js");
+		const { empHardenedOn } = await import("./gadgets.js");
+		const hardened = empHardenedOn(target);
+		const computers = computersOf(target);
+		const open = computers.filter((machine) => !hardened.has(machine.id));
+		const feet = distanceBetween(actorToken(actor), actorToken(target));
+		const refusal = tempestRefusal({ hardened: computers.length > 0 && !open.length, feet, range: rangeFeet(item.system.range) });
+		if (refusal) return warn(`spycraft.surveillance.tempest.${refusal}`, { item: item.name, name: target.name });
+		if (!computers.length) return warn("spycraft.surveillance.tempest.noComputer", { name: target.name });
+		computer = open.length > 1 ? await chooseItem({ title: item.name, label: t("spycraft.surveillance.tempest.which"), items: open, actor: target }) : open[0];
+		if (!computer) return null;
+	}
+	const message = await rollSkillCheck(actor, TEMPEST.skill, {
+		check: "", attribute: TEMPEST.attribute, dc: TEMPEST.dc, tags: [...TEMPEST.tags], item: item.id,
+		cardExtra: { reason: t(computer ? "spycraft.surveillance.tempest.reason" : "spycraft.surveillance.tempest.reasonAny", { computer: computer?.name ?? "", name: target?.name ?? "" }) }
+	});
+	if (message) {
+		const { advanceClockFor } = await import("./class-dice.js");
+		await advanceClockFor(actor, TEMPEST.seconds);
+	}
+	return message;
+}
+
+/**
+ * Aim a laser microphone at a surface (p279; M145): the user says how thick it is and its Damage save, picks the spot on
+ * the map, and hears from there while they keep still. In a fight they're concentrating while they listen.
+ * @param {Item} item
+ */
+async function aimLaser(item) {
+	const actor = item.parent;
+	const token = actorToken(actor);
+	if (!actor?.isOwner) return null;
+	if (!token?.parent || token.parent !== canvas.scene) return warn("spycraft.gadgets.noToken", { name: actor.name });
+	if (!working(item)) return warn("spycraft.surveillance.notWorking", { item: item.name });
+	const form = await askFields({
+		title: item.name, icon: "fa-solid fa-ear-listen", hint: t("spycraft.surveillance.laserHint", { inches: LASER_MIC.inches, save: LASER_MIC.save }),
+		fields: [
+			{ name: "inches", label: t("spycraft.surveillance.laserInches"), value: 0.25, min: 0 },
+			{ name: "save", label: t("spycraft.surveillance.laserSave"), value: 2 }
+		],
+		ok: t("spycraft.surveillance.aimLaser")
+	});
+	if (!form) return null;
+	if (!laserMicFits({ inches: Number(form.inches), save: Number(form.save) })) {
+		return warn("spycraft.surveillance.laserRefused", { inches: LASER_MIC.inches, save: LASER_MIC.save });
+	}
+	const { pickPoint } = await import("./area.js");
+	const point = await pickPoint(item.name, 0.5, "light");
+	if (!point) return null;
+	await actor.setFlag(SYSTEM_ID, LISTEN_FLAG, { scene: token.parent.id, point: { x: point.x, y: point.y }, at: { x: token.x, y: token.y }, item: item.id });
+	if (combatantOf(actor)?.combat?.started) await addStatus(actor, "concentrating");
+	return postResult(actor, item.name, [t("spycraft.surveillance.laserAimed", { name: actor.name })]);
+}
+
+/**
+ * Stop listening through a laser microphone: hearing goes back to where its user stands.
+ * @param {Item} item
+ */
+async function stopListening(item) {
+	const actor = item.parent;
+	if (!actor?.isOwner || actor.getFlag(SYSTEM_ID, LISTEN_FLAG)?.item !== item.id) return null;
+	await actor.unsetFlag(SYSTEM_ID, LISTEN_FLAG);
+	if (actor.statuses?.has("concentrating")) await removeStatuses(actor, ["concentrating"]);
+	return postResult(actor, item.name, [t("spycraft.surveillance.laserStopped", { name: actor.name })]);
 }
 
 /**
@@ -380,7 +518,9 @@ function surveillanceNotes(state, outcome) {
 
 /** Hook up the sheets' buttons, the checks' situations and the cards. Called during init. */
 export function registerSurveillance() {
-	registerGearPlay("surveillance", { order: 66, context: surveillancePlay, actions: { record, examineRecording, tapCall } });
+	registerGearPlay("surveillance", {
+		order: 66, context: surveillancePlay, actions: { record, examineRecording, tapCall, setUpTap, tuneTempest, aimLaser, stopListening }
+	});
 	registerCheckSituation(RECORD_CHECK, recordingSituation);
 	// After the Chapter 2 table, so an enhancement's DC stands whatever the table's picks give.
 	registerCheckSituation(EXAMINE_CHECK, examineSituation, { order: 10 });

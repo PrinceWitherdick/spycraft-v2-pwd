@@ -354,15 +354,18 @@ export function penaltyWithout({ penalty, increments }, ignored = []) {
  *   Rider's Notice checks, p195; M75).
  * @param {number[]} [input.ignoredVisual] Visual range increments whose penalty doesn't count: binoculars' 2nd and 4th
  *   (p214; M120).
+ * @param {number|null} [input.hearingFeet] How far the one aimed at is from where the roller hears, when that isn't
+ *   where they stand (a laser microphone's listening point, p279; M145); undefined to use `feet`.
  * @returns {{modifier: number, out: boolean, sense: "vision"|"hearing"|null}}
  */
-export function senseCheck({ tags = [], conditions, increments = null, feet = null, light = 0, halveVisualRange = false, ignoredVisual = [] }) {
+export function senseCheck({ tags = [], conditions, increments = null, feet = null, light = 0, halveVisualRange = false, ignoredVisual = [], hearingFeet }) {
 	const sides = [];
 	const side = (sense, modifier, increment, halve = false, ignored = []) => {
-		const known = feet !== null && feet !== undefined;
-		const range = !known || increment === null || increment === undefined ? null : senseRange(feet, increment);
+		const distance = sense === "hearing" && hearingFeet !== undefined ? hearingFeet : feet;
+		const known = distance !== null && distance !== undefined;
+		const range = !known || increment === null || increment === undefined ? null : senseRange(distance, increment);
 		// Shrunk to nothing, the sense reaches no one who isn't right there.
-		const gone = known && increment === 0 && feet > 0;
+		const gone = known && increment === 0 && distance > 0;
 		const penalty = range ? penaltyWithout(range, ignored) : 0;
 		sides.push({ sense, modifier: modifier + (halve ? halvedPenalty(penalty) : penalty), out: gone || Boolean(range?.out) });
 	};

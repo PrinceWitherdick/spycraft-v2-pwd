@@ -2,9 +2,9 @@ import { GEAR_TYPES, VEHICLE_TYPES } from "../config.js";
 import { t, warn } from "../i18n.js";
 import { hasQuality } from "../rules/gear-codes.js";
 import { fuelShown } from "../rules/vehicle-damage.js";
-import { driverOf, hazardsOf, launchCountermeasures, launchedThisRound, sceneWindOf, signatureOf, speedsOf } from "../actions/vehicle-qualities.js";
+import { driverOf, hazardsOf, launchCountermeasures, launchedThisRound, sceneWindOf, signatureOf, speedsOf, turningOf } from "../actions/vehicle-qualities.js";
 import { refillBoost, toggleJamming, triggerBoost, trimVtl } from "../actions/vehicle-upgrades.js";
-import { REMINDER_QUALITIES, jammingPower, vehicleSensors } from "../rules/vehicle-qualities.js";
+import { REMINDER_QUALITIES, glideMultiplier, jammingPower, vehicleSensors } from "../rules/vehicle-qualities.js";
 import { upgradeMisfits } from "../rules/vehicle-upgrades.js";
 import {
 	accelerateVehicle, bailOut, boardVehicle, cargoOf, collideVehicle, crashVehicle, fittingsOf, headsAboard, leaveVehicle, refuelVehicle,
@@ -139,7 +139,9 @@ export class VehicleSheet extends EditModeMixin(HandlebarsApplicationMixin(Actor
 				error: hazards.error,
 				impassable: hazards.impassable,
 				damage: hazards.damage,
-				slow: hazards.slow
+				slow: hazards.slow,
+				// Race tires' Turning and snow tires' off-road column where it stands (p298–299; M146).
+				tires: this.#tiresHere(hazards)
 			},
 			...this.#upgradesContext(),
 			...this.#loadContext(),
@@ -256,8 +258,41 @@ export class VehicleSheet extends EditModeMixin(HandlebarsApplicationMixin(Actor
 			jamming: power ? { on: system.jamming, power } : null,
 			vtl: hasQuality(qualities, "VTL") ? { shift: system.vtlShift ?? 0 } : null,
 			reminders: REMINDER_QUALITIES.filter((code) => hasQuality(qualities, code))
-				.map((code) => t(`spycraft.vehicleUpgrades.reminders.${code}`, { param: qualities.find((quality) => quality.code === code).param ?? "" }))
+				.map((code) => (code === "UNP" ? this.#glideReminder(qualities) : null)
+					?? t(`spycraft.vehicleUpgrades.reminders.${code}`, { param: qualities.find((quality) => quality.code === code).param ?? "" }))
 		};
+	}
+
+	/**
+	 * What its tires do where it stands (p298–299; M146): race tires' Turning Rating there, and snow tires reading the
+	 * off-road column in snow. "" for neither.
+	 * @param {import("../rules/vehicles.js").HazardReading} hazards
+	 * @returns {string}
+	 */
+	#tiresHere(hazards) {
+		const system = this.actor.system;
+		const ground = movementOf(system.vehicleType) === "ground";
+		return [
+			ground && system.raceTires && Number.isFinite(system.turning) ? t("spycraft.vehicleHazards.raceTires", { turning: turningOf(this.actor, hazards) }) : "",
+			ground && system.snowTires && hazards.snowTires ? t("spycraft.vehicleHazards.snowTires") : ""
+		].filter(Boolean).join(" ");
+	}
+
+	/**
+	 * An unpowered air vehicle's glide (p297; M145): so many feet sideways for each foot of height lost, with what its
+	 * pilot's options add (Wind Rider, p195). Null for one that doesn't glide, which keeps the plain reminder.
+	 * @param {{code: string}[]} qualities
+	 * @returns {string|null}
+	 */
+	#glideReminder(qualities) {
+		const vehicleType = this.actor.system.vehicleType;
+		const base = glideMultiplier({ qualities, vehicleType });
+		if (!base) return null;
+		const driver = driverOf(this.actor);
+		const multiplier = glideMultiplier({ qualities, vehicleType, bonus: driver?.system?.featEffects?.glideMultiplier ?? 0 });
+		return multiplier > base
+			? t("spycraft.vehicleUpgrades.reminders.glidePilot", { base, multiplier, name: driver.name })
+			: t("spycraft.vehicleUpgrades.reminders.glide", { multiplier: base });
 	}
 
 	/**

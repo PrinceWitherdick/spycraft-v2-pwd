@@ -8,6 +8,7 @@ import { animateHits } from "../animations.js";
 import { askText, chooseOption } from "../check.js";
 import { firstRound } from "../feat-rules.js";
 import { clubStandIn } from "../holds.js";
+import { shieldStandIn } from "../shield-bash.js";
 
 /** Rolling a hit's damage from its attack card and posting the damage cards (p331, p363). */
 
@@ -115,6 +116,10 @@ function postHits(state, { formula, rolls, target, criticalDice, source, as = nu
 		saveDcBonus: damage.saveDcBonus ?? 0,
 		takedownDcBonus: damage.takedownDcBonus ?? 0,
 		square: Boolean(damage.square),
+		// A flamethrower's unlit spray, whose square may be doused and lit later with its own dice (p315; M146).
+		...(damage.unlit && !as ? { unlit: true, fireFormula: damage.fireFormula ?? formula } : {}),
+		// A cruise missile in flight it was fired at (p300; M146; module/actions/hang-time.js).
+		...(attack.missile && !as ? { missile: attack.missile } : {}),
 		sneak: damage.sneak,
 		strength: damage.strength,
 		muscle: damage.muscle,
@@ -271,7 +276,8 @@ export async function rollDamage(message, state) {
 	const attacker = fromUuidSync(state.actor);
 	const owned = attack.weapon.id ? attacker?.items.get(attack.weapon.id) : null;
 	// A shotgun that clubbed animates as the club it was (This… is my Boom Stick!, p185).
-	const weapon = owned && attack.weapon.clubbing ? clubStandIn(attacker, owned) : owned;
+	const weapon = owned && attack.weapon.clubbing ? clubStandIn(attacker, owned)
+		: owned && attack.weapon.shieldBash ? shieldStandIn(attacker, owned) : owned;
 	// A weapon deleted since the attack has nothing left to animate.
 	if (weapon !== undefined) animateHits(attacker, weapon, volleys.map((volley) => volley.target?.uuid).filter(Boolean), cards[0]);
 }

@@ -125,7 +125,7 @@ describe("gear pack rules (packs/src/gear)", () => {
 	});
 
 	it("an item the system can't apply shows its notes on the sheet", () => {
-		const notes = ruleNotes(carrying(["field-glasses-cal1"]), null);
-		expect(notes).toEqual([{ name: "Field glasses", text: expect.stringContaining("Wis × 100") }]);
+		const notes = ruleNotes(carrying(["flare-gun-cal1"]), null);
+		expect(notes).toEqual([{ name: "Flare gun", text: expect.stringContaining("250") }]);
 	});
 });

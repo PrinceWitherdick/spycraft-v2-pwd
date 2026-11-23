@@ -27,7 +27,8 @@
 		"battery": "48 hrs.",
 		"damageSave": "+5",
 		"reputation": "",
-		"reputationOnly": false
+		"reputationOnly": false,
+		"perTeam": false
 	},
 	"effects": [],
 	"folder": "cf3c2bc7a531112e",

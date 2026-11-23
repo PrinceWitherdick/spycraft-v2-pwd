@@ -1010,6 +1010,9 @@ export const UPGRADE_CATEGORIES = Object.freeze(["S", "V", "W"]);
  * @property {string} [stockpileAmmo] A weapon's: the owned ammunition its first stockpile was turned into.
  * @property {string} [kit]       A kit's name, e.g. "Forensics Kit".
  * @property {number} [grade]
+ * @property {number} [poisonUpgrades] A dart gun's: upgrades spent making its poison Caliber II (p257, p265; M145).
+ * @property {{kit: string, grade: number}|null} [alsoKit] Another kit it serves as (First Aid Kit III's Surgery Kit I,
+ *   p216; M145).
  * @property {boolean} [portable]
  * @property {string} [installedIn] The owned item an upgrade is installed in.
  * @property {string} [includedWith] The owned item it came with, as one of its `includes`: no pick or Caliber limit of its own.
@@ -1342,6 +1345,8 @@ export function deriveLoadout({
 		if (item.type === "vehicle" && item.optionUpgrades > 0) charges.push({ host: item.id, category: item.category, cost: item.optionUpgrades });
 		// A melee weapon scaled for a Large character costs 1 more upgrade (p302).
 		if (item.type === "weapon" && item.scale === "large") charges.push({ host: item.id, category: item.category, cost: LARGE_SCALE_UPGRADES });
+		// A dart gun whose poison was made Caliber II spends its upgrade on it (p257, p265; M145).
+		if (item.type === "weapon" && item.poisonUpgrades > 0) charges.push({ host: item.id, category: item.category, cost: item.poisonUpgrades });
 	}
 
 	// Common Items and the Reserve (p219–221). Under Long-Term Gear there are no Gear checks, so every Common Item is
@@ -1469,25 +1474,34 @@ export function deriveLoadout({
 		type: item.armorType ?? "", dr: item.dr, resistances: item.resistances, defense: item.defense, acp: item.acp,
 		speed: item.speed, helmet: item.slot === "helmet", drOnly: item.drOnly ?? ""
 	});
-	const installed = (host) => inventory.filter((item) => item.type === "upgrade" && !item.slot && item.installedIn === host.id);
-	// Unbuckled armor protects with ½ its DR as worn, the upgrades built into it included, rounded down (p359).
+	// Personal tailoring fitted to someone else gives them none of its columns (p287; M146).
+	const installed = (host) => inventory.filter((item) => item.type === "upgrade" && !item.slot && item.installedIn === host.id && !item.misfit);
+	// Unbuckled armor protects with ½ its DR as worn, the upgrades built into it included, rounded down (p359). A shield
+	// that struck gives no DR for 1 full round after, though its Defense bonus stays (p287; M146).
 	const asWorn = (item) => {
 		const whole = upgradedPiece(piece(item), installed(item).map(piece));
+		if (item.drLost) return { ...whole, dr: { melee: 0, ranged: 0 } };
 		return item.unbuckled && whole.dr ? { ...whole, dr: unbuckledDr(whole.dr) } : whole;
 	};
-	const protection = wornProtection(worn.map(asWorn), load);
+	// Armor made for one wearer can't be worn by anyone else: a hobbyist's plate harness (p286; M146).
+	const misfits = worn.filter((item) => item.type === "armor" && item.misfit);
+	for (const item of misfits) warning("spycraft.warnings.madeForOther", { name: item.name ?? "" });
+	const protection = wornProtection(worn.filter((item) => !misfits.includes(item)).map(asWorn), load);
 	if (load !== "light") warning("spycraft.warnings.encumbered", { load });
 
 	// The best kit of each kind (p215), and which item it is, for a shoddy kit's error range (p405). A worthless one
-	// is no kit at all.
+	// is no kit at all. A kit that serves as another too counts as both (First Aid Kit III's Surgery Kit I, p216; M145).
 	const kits = {};
 	const kitItems = {};
 	for (const item of inventory) {
-		if (item.type !== "kit" || !item.kit || (item.shoddy ?? 0) >= WORTHLESS) continue;
-		const grade = item.grade ?? 1;
-		if (grade > (kits[item.kit] ?? 0) || (grade === kits[item.kit] && (item.shoddy ?? 0) < (byId.get(kitItems[item.kit])?.shoddy ?? 0))) {
-			kits[item.kit] = grade;
-			kitItems[item.kit] = item.id;
+		if (item.type !== "kit" || (item.shoddy ?? 0) >= WORTHLESS) continue;
+		const serves = [{ kit: item.kit, grade: item.grade ?? 1 }, ...(item.alsoKit?.kit ? [item.alsoKit] : [])];
+		for (const { kit, grade = 1 } of serves) {
+			if (!kit) continue;
+			if (grade > (kits[kit] ?? 0) || (grade === kits[kit] && (item.shoddy ?? 0) < (byId.get(kitItems[kit])?.shoddy ?? 0))) {
+				kits[kit] = grade;
+				kitItems[kit] = item.id;
+			}
 		}
 	}
 
