@@ -8,6 +8,7 @@
 			<span class="spycraft-conflict__buttons">
 				{{#if canRoll}}
 				{{#if saves}}{{#each saves}}<button type="button" data-action="promptRoll" data-prompt="{{../id}}" data-save="{{key}}">{{label}}</button>{{/each}}
+				{{else if checks}}{{#each checks}}<button type="button" data-action="promptRoll" data-prompt="{{../id}}" data-check="{{index}}">{{label}}</button>{{/each}}
 				{{else}}<button type="button" data-action="promptRoll" data-prompt="{{id}}" aria-label="{{localize 'spycraft.conflict.roll'}}" data-tooltip="{{localize 'spycraft.conflict.roll'}}"><i class="fa-solid fa-dice-d20" inert></i></button>{{/if}}
 				{{/if}}
 				{{#if canSkip}}<button type="button" data-action="promptSkip" data-prompt="{{id}}">{{localize "spycraft.conflict.skip"}}</button>{{/if}}

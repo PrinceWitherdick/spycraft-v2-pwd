@@ -4082,7 +4082,8 @@
       "cashCard": "{name} asks for money",
       "site": "Site",
       "noSite": "No Site",
-      "siteHint": "An operational Site of your organization adds +4 and halves the delivery time for the requests it handles.",
+      "siteHint": "An operational Site of your organization adds +4 and halves the delivery time for its own kind of request only. The item you then add must be one it handles.",
+      "siteLine": "{site} helps (+{bonus}, half the time) with {requests} alone: the item added must be one.",
       "outsideTools": "{name}'s Tools don't reach that Caliber: {category} stops at Caliber {caliber}.",
       "siteCategory": "That Site doesn't handle {category} requests, so it doesn't help.",
       "aboveCaliber": "Caliber {caliber} is above the mission's. Only a free Request that ignores the mission's Caliber reaches it.",
@@ -6513,6 +6514,8 @@
         "startFight": "Start the fight.",
         "settleFight": "Settle the fight once it's over.",
         "waitingFight": "Waiting for the fight.",
+        "settleRaid": "The Predator raided a Site and must get out: say whether they escaped or were caught.",
+        "waitingRaid": "Waiting for the Predator's escape from the Raid.",
         "waitingQuick": "Settling it the quick way: see the chat card."
       },
       "hand": {
@@ -6682,6 +6685,9 @@
       "favorHint": "The opponent does the favor, and the Lead moves 1 in their favor.",
       "favorTitle": "A Favor is called in",
       "favorCalled": "{name} calls in a Favor (penalty up to {penalty}).",
+      "favorTime": "The favor takes {time}, which is added to this round: {round} now.",
+      "favorTimeHint": "This favor was won with a Strategy whose favor takes its own time (Table 6.17 **, p390). How long does it take? It's added to this round.",
+      "favorMinutes": "Minutes the favor takes",
       "noCombat": "None",
       "withCombat": "This chase runs alongside the combat: Strategies before the first Initiative Count, the opposed check at the Predator's.",
       "combatChoose": "{name}: a new combat round. Choose Strategies for round {round} before the first Initiative Count.",
@@ -6819,6 +6825,11 @@
         "fight": {
           "showdown": "A Showdown is under way.",
           "confront": "A Confront is under way."
+        },
+        "raid": "After the Raid, the Predator must get out.",
+        "involvement": {
+          "whole": "{name} must be there for all of this round.",
+          "part": "{name} must be there for at least {time} of this round."
         }
       },
       "modifiers": {
@@ -7356,6 +7367,10 @@
       "fightPredator": "The Predator won the fight",
       "fightPrey": "The Prey won the fight",
       "fightNone": "Neither won",
+      "raidEscaped": "Escaped",
+      "raidEscapedHint": "The Predator got out after the Raid: the infiltration ends with nobody winning, and no cover is blown (p380).",
+      "raidCaught": "Caught",
+      "raidCaughtHint": "The Predator was caught getting out: the Prey wins the infiltration (p380).",
       "quickVersion": "Quick version",
       "quickVersionHint": "Settle it without rounds: a hack or manhunt as a Complex Task, an interrogation as one Intimidate check (p373, p382, p384).",
       "singleCheck": "One opposed check",
@@ -7402,7 +7417,7 @@
         "actTorture": "An act of torture",
         "qualifies": "That's enough: the duress is now {act}.",
         "short": "Not yet enough for {name}'s duress: {amount} of the {needed} lethal damage it takes.",
-        "exposure": "Most acts of violence and torture expose those who commit them, and some honour codes forbid them (p435). The GC sets the exposure."
+        "exposure": "Torture is brutal force under an honor code, and violence against a bystander is harm (Table 7.7, p438). With exposure flags on, the GC gets the interrogator's to charge."
       },      "inflictAct": "Inflict",
       "inflictActHint": "An act of violence or torture on the Prey: post its lethal damage, and once it's enough the duress is set (p382).",
       "freeToLeave": "The Prey may willingly leave, so they never submit to an act of violence or torture (p383).",
@@ -7446,6 +7461,8 @@
       "addNoteHint": "Write down something agents learned.",
       "known": "What's known",
       "nothingKnown": "Nothing found out yet.",
+      "publicRecord": "Public record",
+      "publicRecordHint": "The organization's Image leaves this On Record or higher, so anyone with an interest in it knows (p394).",
       "effectsHeading": "Lasting effects",
       "noEffects": "Nothing outlasts a conflict yet.",
       "thisMission": "This mission",
@@ -9229,6 +9246,14 @@
       "gone": "That organization is gone.",
       "founded": "The organization is founded, with 1 in every Rating.",
       "raised": "{rating} rises to {value}.",
+      "growth": {
+        "due": "Three months of game time have passed for {name}. As the agents' organization grows, consider raising one of its Ratings by 1: every 3–6 months, so the GC may wait (p397).",
+        "title": "{name} grows",
+        "label": "Rating to raise by 1",
+        "raise": "Raise a Rating",
+        "raised": "{name} grows: {rating} rises to {value}.",
+        "full": "Every one of {name}'s Ratings is already 10."
+      },
       "lowered": "{rating} drops to {value}.",
       "charged": "{name}'s Net Worth pays {amount}.",
       "spinOff": "Spin off a subsidiary",
@@ -11622,7 +11647,8 @@
       "teammate": "{name} attacked {target}, a teammate.",
       "hurt": "{name} hurt {target}, who looks like a bystander.",
       "killed": "{name} killed {target}, who looks like a bystander.",
-      "failedObjective": "The critical objective \"{objective}\" was failed."
+      "failedObjective": "The critical objective \"{objective}\" was failed.",
+      "interrogation": "{name}, interrogating {target}: {act}."
     },
     "battery": {
       "hours": "{count} hr.",
@@ -14696,6 +14722,11 @@
       "romanceBegins": "{name} sets out to win {target}'s heart. The seduction plays one round each mission the Subplot is active.",
       "smashNeedsAircraft": "Only the pilot of a powered air vehicle gains Smash.",
       "fightFirst": "Settle the fight first.",
+      "raidFirst": "Say how the Raid's escape went first.",
+      "raidEnds": {
+        "escaped": "The Predator got out after the Raid. Nobody wins: no cover is blown and nothing bars another try.",
+        "caught": "The Predator was caught getting out after the Raid."
+      },
       "snapped": "{name} snaps under the strain.",
       "roundsGiven": "{count} more round(s) of the seduction.",
       "convertName": "Converting: {name}",

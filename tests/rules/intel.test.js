@@ -31,12 +31,19 @@ import {
 	revealFacts
 } from "../../module/rules/intel.js";
 
-/** A small organization, as its sheet stores it: two goals, a turning point, two Sites and a spare Site past its Rating. */
+/** An Image that hides every facet, so nothing is public record (p394; M143). */
+const SECRET = { goals: "secretive", methods: "secretive", leaders: "secretive", members: "secretive", sites: "secretive" };
+
+/**
+ * A small organization, as its sheet stores it: two goals, a turning point, two Sites and a spare Site past its Rating.
+ * Its Image keeps every facet secret, so only what's found out is known.
+ */
 const org = () => ({
 	ratings: { goals: 2, history: 1, image: 2, sites: 2, tools: 3 },
 	goals: [{ key: "anarchy", means: "" }, { key: "conquest", means: "" }, { key: "counter", means: "" }],
 	turningPoints: [{ key: "allies", check: "", details: "" }],
 	sites: [{ key: "armory", name: "" }, { key: "harbor", name: "" }, { key: "prison", name: "" }],
+	image: { ...SECRET },
 	known: emptyKnown()
 });
 

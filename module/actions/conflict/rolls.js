@@ -3,7 +3,7 @@ import { synergyBoost } from "../../chat/group-card.js";
 import { t, warn } from "../../i18n.js";
 import { cardOutcome } from "../../rules/check-card.js";
 import { sideHelp } from "../../rules/conflict-play.js";
-import { PROMPT_TAGS, crisisCheck, promptModifiers, roleOf, sidePowerItems } from "../../rules/conflicts.js";
+import { PROMPT_TAGS, crisisCheck, promptCheck, promptModifiers, roleOf, sidePowerItems } from "../../rules/conflicts.js";
 import { rollSkillCheck } from "../check.js";
 import { rollSave } from "../save.js";
 import { documentOf as actorOf } from "../vehicle-feats.js";
@@ -179,8 +179,9 @@ export async function rollForHelper(conflict, side, uuid) {
  * @param {object} conflict
  * @param {object} prompt
  * @param {string} [save] For a brainwashing Crisis: "fortitude" or "will".
+ * @param {number|string} [pick] For a prompt with a choice of checks (a Profile's): its index in PROMPT_CHECKS.
  */
-export async function rollForPrompt(conflict, prompt, save) {
+export async function rollForPrompt(conflict, prompt, save, pick = 0) {
 	// A Crisis is each participant's own (p369, p372; M123); the rest, the side's roller's.
 	const actor = actorOf((prompt.kind === "crisis" && prompt.actor) || conflict.sides[prompt.side].roller);
 	if (!actor) return conflictAction("promptFlat", { id: conflict.id, prompt: prompt.id });
@@ -205,12 +206,7 @@ export async function rollForPrompt(conflict, prompt, save) {
 		const request = { message: "", dc: prompt.dc, hideDc: false, threat: 0, error: prompt.error ?? 0, modifier: prompt.modifier ?? 0, mode: "", reason };
 		return rollSkillCheck(actor, prompt.skill, { check: "", attribute: prompt.attribute, dc: prompt.dc, conflict: { ...link, tags }, request });
 	}
-	const checks = {
-		trace: { skill: "computers", attribute: "int" },
-		probe: { skill: "computers", attribute: "int" },
-		conspiracy: { skill: "impress", attribute: "cha" },
-		profile: { skill: "investigation", check: "canvassArea", attribute: null }
-	};
-	const { skill, check = null, attribute } = checks[prompt.kind];
+	// A Profile's check is Canvass Area or Perception, the roller's pick (p387; M143).
+	const { skill, check, attribute } = promptCheck(prompt.kind, pick);
 	return rollSkillCheck(actor, skill, { check: check ?? "", attribute, dc: prompt.dc, conflict: { ...link, tags: PROMPT_TAGS[prompt.kind] ?? null, ...every(false) } });
 }

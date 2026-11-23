@@ -887,6 +887,71 @@ describe("layout", () => {
 		expect(measured, "the pieces measured").toBeGreaterThan(5);
 	}, BUILDING);
 
+	// What M143 adds: a Raid's Escaped and Caught, a Profile's two check buttons, the board's involvement facts, the
+	// Intel window's Public record tags and the Agency's growth card.
+	it("the Raid's buttons, a Profile's checks, the involvement facts, the public record and the growth card (M143)", async () => {
+		const { conflictAction, getConflict } = await import("../../module/actions/conflict.js");
+		const { ConflictTracker } = await import("../../module/apps/ConflictTracker.js");
+		const { IntelApp } = await import("../../module/apps/IntelApp.js");
+		const { offerGrowth } = await import("../../module/actions/organization.js");
+		const { SYSTEM_ID } = await import("../../module/system-id.js");
+		const { cardElement, makePlayer, newMessage, rendered, setSetting, setting } = await import("./helpers.js");
+		const findings = [];
+		let measured = 0;
+		const audit = (where, element) => {
+			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
+			measured += auditLayout(element, { all: true }).length;
+		};
+		const start = async (type, a, b) => getConflict((await game.system.api.startConflict({ type, name: `Layout ${type}`, sides: { a: { actors: [a.uuid] }, b: { actors: [b.uuid] } } })).id);
+		const force = async (id, changes) => {
+			const all = foundry.utils.deepClone(setting("conflicts"));
+			all[id] = foundry.utils.mergeObject(all[id], changes, { inplace: false });
+			await setSetting("conflicts", all);
+		};
+		const shown = async (id, selector) => {
+			await ConflictTracker.show(id);
+			return waitFor(() => {
+				const app = foundry.applications.instances.get(`${SYSTEM_ID}-conflicts`);
+				return app?.rendered && app.selected === id && app.element?.querySelector(selector) ? app : null;
+			}, { message: selector });
+		};
+		const player = await makePlayer();
+		const organization = await makeActor("organization", {
+			name: "Layout Agency",
+			system: { ratings: { goals: 1, history: 1, image: 1, sites: 1, tools: 1 }, goals: [{ key: "anarchy", means: "" }], sites: [{ key: "armory", name: "Layout depot" }] }
+		});
+		const [mole, hunter, quarry] = await Promise.all([
+			makeActor("agent", { ownership: { [player.id]: CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER }, system: { organization: { id: organization.id, leader: false } } }),
+			makeActor("agent"), makeActor("agent")
+		]);
+		const infiltration = await start("infiltration", mole, organization);
+		await force(infiltration.id, { step: "outside", setup: { approach: "high" }, duration: 4 * 3600, raid: { status: "pending", round: 1 } });
+		let app = await shown(infiltration.id, "[data-action=raidCaught]");
+		audit("the Raid's buttons", app.element.querySelector(".spycraft-conflict__stage-foot"));
+		audit("the involvement facts", app.element.querySelector(".spycraft-conflict__facts"));
+		const manhunt = await start("manhunt", hunter, quarry);
+		await force(manhunt.id, { step: "prompts", prompts: [{ id: "layoutProfile", kind: "profile", side: "a", dc: 15, status: "", flat: null }] });
+		app = await shown(manhunt.id, "[data-action=promptRoll][data-check='1']");
+		audit("a Profile's checks", app.element.querySelector(".spycraft-conflict__prompts"));
+		await conflictAction("end", { id: infiltration.id, winner: "none" });
+		await app.close({ animate: false });
+		await IntelApp.open();
+		const intel = await waitFor(() => {
+			const found = foundry.applications.instances.get(`${SYSTEM_ID}-intel`);
+			return found?.rendered && found.element.querySelector(`[data-uuid="${organization.uuid}"] .spycraft-tag`) ? found : null;
+		}, { message: "the public record" });
+		audit("the public record", intel.element.querySelector(`[data-uuid="${organization.uuid}"]`));
+		await intel.close({ animate: false });
+		const count = game.messages.size;
+		await offerGrowth();
+		await organization.update({ "system.grownAt": game.time.worldTime - 91 * 86400 });
+		await offerGrowth();
+		const card = await newMessage(count, (message) => message.flags?.[SYSTEM_ID]?.organizationGrowth, "the growth card");
+		await rendered(card, (element) => element.querySelector("[data-organization-growth]"));
+		audit("the growth card", cardElement(card));
+		expect(findings, listed(findings)).toEqual([]);
+		expect(measured, "M143's pieces measured").toBeGreaterThan(6);
+	}, BUILDING);
 
 	// What M141 adds to cards: the Skydiving card's spotting button, the Concentration prompt's Situations button and the
 	// GC's note that an observer is due to look at a façade again.

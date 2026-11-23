@@ -78,12 +78,12 @@ export const knowerNames = (knowers) => (knowers ?? []).map((uuid) => actorOf(uu
 
 /**
  * An organization's members, as the rules sort them: player characters,
- * special, standard and animal NPCs (p379–381).
+ * special, standard and animal NPCs (p379–381), and whether each leads it, for its Image's public record (p394; M143).
  * @param {Actor} organization
- * @returns {{id: string, kind: string}[]}
+ * @returns {{id: string, kind: string, leader: boolean}[]}
  */
 export const memberKinds = (organization) => membersOf(organization)
-	.map((actor) => ({ id: actor.id, kind: actor.type === "agent" ? "agent" : actor.system.category }));
+	.map((actor) => ({ id: actor.id, kind: actor.type === "agent" ? "agent" : actor.system.category, leader: Boolean(actor.system.organization?.leader) }));
 
 /** @param {Actor} organization @returns {object} What the rules read: the stored data, with what's known. */
 const orgData = (organization) => organization.system._source;

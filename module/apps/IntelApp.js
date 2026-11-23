@@ -79,18 +79,21 @@ export class IntelApp extends SingletonApp {
 			.map((organization) => {
 				const view = knowledgeOf(organization.system._source, memberKinds(organization), knowers);
 				if (view.empty) return null;
-				const fact = (id, list, extra) => {
+				// What its Image leaves public record (p394; M143) shows a player only an organization they've met: one they
+				// can see, or have learned something of.
+				if (!isGM && !view.learned && !organization.visible) return null;
+				const fact = (id, list, extra, open = false) => {
 					const described = describeFact(organization, id, extra);
-					return described ? { id, ...described, who: who(list) } : null;
+					return described ? { id, ...described, who: open ? "" : who(list), public: open } : null;
 				};
 				const facts = [
 					...view.ratings.map((entry) => fact(entry.id, entry.knowers)),
-					...view.goals.map((entry) => fact(entry.id, entry.knowers)),
+					...view.goals.map((entry) => fact(entry.id, entry.knowers, undefined, entry.public)),
 					view.history ? fact("history", view.history) : null,
-					...view.sites.map((entry) => fact(entry.id, entry.knowers ?? entry.located, { located: Boolean(entry.located) })),
+					...view.sites.map((entry) => fact(entry.id, entry.knowers ?? entry.located, { located: entry.public || Boolean(entry.located) }, entry.public)),
 					view.hq ? fact("hq", view.hq) : null,
 					...view.characters.flatMap((entry) => ["codeName", "profile", "stats"].filter((kind) => entry[kind])
-						.map((kind) => fact(`${kind}-${entry.actor}`, entry[kind])))
+						.map((kind) => (entry[kind] === "public" ? fact(`${kind}-${entry.actor}`, null, undefined, true) : fact(`${kind}-${entry.actor}`, entry[kind]))))
 				].filter(Boolean);
 				return { uuid: organization.uuid, id: organization.id, name: organization.name, canOpen: organization.testUserPermission(game.user, "OBSERVER"), facts };
 			})

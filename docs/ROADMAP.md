@@ -4853,3 +4853,72 @@ and `conditions.js` (the `taunted` status). The Foundry side is in the new
   The rest (core-commands, gc, gear, m51, social, resource-picks, mission-tools, m47-subplots, combat-rules, m63-time,
   m62-stances, m90-holds) pass, but for m63-time's two Networking tests and m90's lost Clobber (the known `Canvas.ping`)
   in the group run, which pass alone. `npm run pack` and `overlap` weren't run: no pack or description changed.
+
+### M143: Conflicts and organizations (built; smoke-tested in Foundry)
+The seventh milestone from the late November audit: conflict and organization rules the tracker and the organization
+code printed or left to the GC. Pure rules are in `module/rules/conflict-scenes.js` (`raidEnding`, `raidPending`),
+`conflicts.js` (`favorTimed`, `favorSeconds`, `favorTimeThisRound`, `demandFavor`'s minutes, `PROMPT_CHECKS`,
+`promptCheck`, `INVOLVEMENT`, `involvement`, `actInfraction`), `conflict-view.js` (`facts.raid`, `involvementFacts`),
+`intel.js` (`PUBLIC_LEVELS`, `publicKinds`, `factIsPublic`, `hiddenFacts` and `knowledgeOf` over them), the new
+`site-requests.js` (`siteServes`, `siteCategories`, `weaponRequestKind`) and `organizations.js` (`GROWTH_DAYS`,
+`growthDue`, `growableRatings`). The Foundry side is in `module/actions/conflict/actions-advantages.js`,
+`actions-next.js`, `actions-endings.js`, `rolls.js`, `module/actions/intel.js`, `gear.js`, `pick-items.js`,
+`organization.js`, the organization model, the Dramatic Conflicts and Intel windows, and `templates/apps/intel.hbs` and
+`conflict/checks.hbs`.
+- **A Raid (p380, #1):** after the Prey's dice are given, the infiltration waits on the Predator's escape: the GC's
+  Escaped ends it with nobody winning, no cover blown and no bar; Caught gives the Prey the win (Q11). Next round is
+  refused until then.
+- **A favor's time (p390, #2):** a favor won with one of the five Strategies Table 6.17 marks ** (Show of Good Faith,
+  Hard Sell, We Had Some Good Times, It's Not You It's Me, Tell Me More) asks its minutes when it's called in, adds
+  them to that round's length, and says so on the card. The table's marks and the cards' agree.
+- **A Profile's check (p387, #3):** Investigation/Canvass Area or Search/Perception, a button each, as a brainwashing
+  Crisis offers its saves.
+- **Public Image (p394, #4):** each facet On Record, Prominent or Renowned is known to anyone with an interest: the
+  goals, the Sites and where they are, and who the leaders and members are (Q12, Alex's answer): each is known as a
+  learned one would be, by profile, stat block and code name as their kind has them, since code names and proxies are
+  what secret leaders use (p395). A public stat block's entry shows it; the NPC's sheet opens only to those who learned
+  it. Secretive and Mysterious facets stay hidden. They're never hidden facts (so no
+  Advantage offers them, and public Sites count as found, leaving Transfer the HQ), and the Intel window lists them
+  tagged Public record, with no Forget. A player sees an organization's public record only once they can see it or
+  have learned something of it. Ratings and history stay hidden. The page says On Record; the more public levels are
+  read as known too, as the plan has it.
+- **Sites (p395–396, #5):** each Site serves only its own kind of Request. A Site of another category is no help, as
+  before; a granted pick a Site helped brings only an item it serves, and the card names the Site. Close-range weapons
+  are the melee and hurled tables, firearms those a handgun, rifle, shotgun or SMG proficiency fires (the SAW too),
+  heavy weapons the rest; aircraft, watercraft and ground vehicles go by how they move. The page disagrees with itself
+  on one row: Table 6.21 lists the Media Studio's invitations under Resources, but invitations are Security picks
+  (Table 4.12, p233), so the Studio serves the Security invitations. The dialog still lists every operational Site,
+  since the item is chosen after the roll; the plan's "only the Sites that serve the item" became "only items the Site
+  serves".
+- **Being there (p370, p373, p377, p382, p385, p389, #6):** the board says how much of each round each side must give:
+  brainwashing's Predator half (its Prey all), a hack's sides half rounded down to combat rounds (1 at least), an
+  infiltration's Predator all and its Prey half, an interrogation's and a seduction's sides half rounded up, a
+  manhunt's sides 4 hours a day. A chase sets none. Nothing enforces it.
+- **The Agency's growth (p397, #7):** an organization with a player's agent among its members starts counting game
+  time (`grownAt`) the first time the clock moves; after three months the GC gets a card whose Raise a Rating raises the
+  one picked by 1, and the count starts again. The book says the GC "should consider" it every three to six months, and
+  the card says every 3–6 months, so the GC may wait.
+- **Interrogation exposure (p383, p438, #8, checked: the gap was real):** an act of torture that qualifies flags the
+  interrogator (the Predator's agent) for brutal force under the honor code; an act of violence flags harm only when the
+  Prey's token is neutral, a bystander as the other hit flags judge it. The plan's p435 is the printed page; Table 7.7
+  is on PDF p438.
+- Notes and counters: none changed (no pack data). New stored fields: the organization's `grownAt`; a conflict's
+  `raid` and `favorTime`, and a favor's `timed`; a pick card's `site`.
+- Judgement calls:
+  - Three months is 90 days of game time, the short end of three to six; the card is posted once each period, raised or
+    not.
+  - A half the page doesn't round (brainwashing, infiltration) is rounded up to the minute.
+  - Gadget Mechanisms count at the Advanced Garage and the Advanced Lab both; the Housing is chosen once the Mechanism
+    arrives.
+  - Ammunition, which no compendium lists as a pick, counts at the Firing Range and the Military Depot.
+- Left to the GC: how a Raid's escape is played out; the Housing a Garage's or Lab's Gadget goes in; whether an act was
+  intended, and violence against a Prey who isn't a neutral token; whether to grow the Agency when asked.
+- The smoke batch (`tests/foundry/m143-conflicts.smoke.js`) passes 9/9, and the layout batch's new M143 test (the
+  Raid's buttons, a Profile's checks, the involvement facts, the Public record tags and the growth card) passes. The
+  `text-centring` audit puts Escaped, Caught and the Profile's buttons at −0.5px, and the Public record tags and Raise a
+  Rating at −1.0px (house style for tags and card buttons), at 1×, 1.25× and 1.5×. The touched batches (m123-endings, m50-conflicts, m63-conflicts, intel, m124-hacking, conflict, m61-intel, leftovers,
+  gear, m71-requests, m106-actions, m44-wiring, m79-sure-success, mission-tools, m120-gear-picks, gc, m63-time, layout)
+  pass, 173 of 173. The intel and leftovers batches' organizations now keep every facet secret, since an On Record one
+  is no longer found out. After Alex's Q12 answer (public leaders and members known whole), m143-conflicts, intel,
+  leftovers, m50-conflicts, m123-endings and layout pass, 68 of 68, and the Public record tag on a profile's summary
+  measures −1.0px at 1×, 1.25× and 1.5×, as the others do. No pack, class or feat changed, so `premades`, `cross-class`, `overlap` and `pack` weren't run.

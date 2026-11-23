@@ -4,6 +4,7 @@ import { pickCatalog } from "../apps/pack-entries.js";
 import { sourcesKindOf } from "../rules/back-channels.js";
 import { gearKindOf } from "../rules/gear-kinds.js";
 import { pickAllowedNow } from "../rules/resources.js";
+import { siteServes } from "../rules/site-requests.js";
 import { caliberNumeral } from "../rules/wealth.js";
 import { inIntelPhase } from "./campaign.js";
 import { SYSTEM_ID } from "../system-id.js";
@@ -24,25 +25,31 @@ export const PICK_ITEM_FLAG = "pickItem";
 /**
  * The flag a delivery card carries for its item.
  * @param {Actor} actor
- * @param {{category: string, caliber: number, source: string, kinds?: string[], anyTime?: boolean, uuid?: string}} pick The
- *   category letter ("" for any), the Caliber, and the pick source the item comes from; the kinds it may be (Sources'
+ * @param {{category: string, caliber: number, source: string, kinds?: string[], anyTime?: boolean, uuid?: string, site?: string}} pick
+ *   The category letter ("" for any), the Caliber, and the pick source the item comes from; the kinds it may be (Sources'
  *   dossier, skill training or legal immunity, p47; none for any), and whether skill training may come outside the Intel
  *   Phase. `uuid` names the very item, when the pick was for one: what only Reputation or Net Worth buys (p227; M120).
+ *   `site` is the organization Site whose help the Request took: the item must be one it serves (Table 6.21, p396; M143).
  * @returns {object} For postCard's `flags`.
  */
-export function pickItemFlag(actor, { category, caliber, source, kinds = [], anyTime = false, uuid = "" }) {
-	return { [PICK_ITEM_FLAG]: { actor: actor.uuid, category: category ?? "", caliber, source, item: "", kinds, anyTime, ...(uuid ? { uuid } : {}) } };
+export function pickItemFlag(actor, { category, caliber, source, kinds = [], anyTime = false, uuid = "", site = "" }) {
+	return {
+		[PICK_ITEM_FLAG]: {
+			actor: actor.uuid, category: category ?? "", caliber, source, item: "", kinds, anyTime, ...(uuid ? { uuid } : {}), ...(site ? { site } : {})
+		}
+	};
 }
 
 /**
  * What a pick may bring: gear of its category (a kit from any) at its Caliber or lower, the highest Calibers first. A
  * pick that names kinds brings only those (Sources, p47; module/rules/back-channels.js). Skill training may be gained only
- * in the Intel Phase (p284; module/rules/resources.js), save where the pick says otherwise (Sources II).
- * @param {{category: string, caliber: number, kinds?: string[], anyTime?: boolean}} pick
+ * in the Intel Phase (p284; module/rules/resources.js), save where the pick says otherwise (Sources II). A Request a
+ * Site helped brings only what that Site serves (Table 6.21, p396; M143).
+ * @param {{category: string, caliber: number, kinds?: string[], anyTime?: boolean, site?: string}} pick
  * @returns {Promise<{uuid: string, name: string, caliber: number}[]>}
  */
-async function choicesFor({ category, caliber, kinds = [], anyTime = false }) {
-	const catalog = await pickCatalog({ world: true });
+async function choicesFor({ category, caliber, kinds = [], anyTime = false, site = "" }) {
+	const catalog = (await pickCatalog({ world: true, fields: ["system.vehicleType"] })).filter((entry) => !site || siteServes(site, entry));
 	const intelPhase = inIntelPhase();
 	// Without kinds, in the Intel Phase or any time, no entry's kind can keep it out.
 	const kindMatters = Boolean(kinds?.length) || !(intelPhase || anyTime);

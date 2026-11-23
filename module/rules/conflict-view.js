@@ -4,7 +4,7 @@
  * play. Pure, with no Foundry globals: words come back as localization keys,
  * or through a `format(key, data)` the caller passes in.
  */
-import { advantageNumbers } from "./conflicts.js";
+import { ROLES, advantageNumbers, durationMessage, involvement } from "./conflicts.js";
 
 /** The stages the window steps through each round, in order. */
 export const STAGES = Object.freeze(["choose", "reveal", "roll", "advantages", "checks", "next"]);
@@ -60,6 +60,7 @@ export function stepStrip(stage) {
  * @param {boolean} [facts.settled] Every prompted check has an answer.
  * @param {string} [facts.ended] Who won, in words, once it's over.
  * @param {{kind: string, status: string}|null} [facts.fight] A Showdown's or Confront's fight still to settle (p380, p387).
+ * @param {boolean} [facts.raid] A Raid's escape still to settle (p380; M143).
  * @param {string} [facts.lasting] A held seduction's kind: "convert" or "romance".
  * @returns {{key: string, data: object, tone: "act"|"wait"|"done", icon: string}}
  */
@@ -108,10 +109,33 @@ export function callToAction(facts) {
 			return wait("waitingChecks");
 		default:
 			if (facts.fight) return fight();
+			// A Raid's escape, which the GC settles (p380; M143).
+			if (facts.raid) return gm ? act("settleRaid", "fa-solid fa-person-running") : wait("waitingRaid");
 			if (!gm) return wait("waitingNext");
 			if (facts.grouped) return act("useGroup", "fa-solid fa-layer-group");
 			return facts.paused ? act("passPause", "fa-solid fa-forward-step") : act("nextRound", "fa-solid fa-forward-step");
 	}
+}
+
+/**
+ * The facts the board shows of how much of this round each side must be there for (p370, p373, p377, p382, p385,
+ * p389; M143), Predator first: a localization key and its data, with the time as a message of its own (durationMessage).
+ * Nothing enforces it.
+ * @param {object} conflict
+ * @param {Record<string, string>} names Each role's side, in words.
+ * @returns {{key: string, data: {name: string}, time: {key: string, data: object}|null}[]}
+ */
+export function involvementFacts(conflict, names) {
+	if (conflict?.status !== "active") return [];
+	return ROLES.flatMap((role) => {
+		const need = involvement(conflict, role, conflict.duration);
+		if (!need) return [];
+		return [{
+			key: `spycraft.conflict.info.involvement.${need.whole ? "whole" : "part"}`,
+			data: { name: names?.[role] ?? "" },
+			time: need.whole ? null : durationMessage(need.seconds)
+		}];
+	});
 }
 
 /** The icons of a finished conflict's ending moves (p369, p372, p381, p388). */
@@ -145,6 +169,11 @@ export function stageActions(facts) {
 		button("fightPredator", "fa-solid fa-trophy", "fightPredator"),
 		button("fightPrey", "fa-solid fa-trophy", "fightPrey"),
 		...(facts.fight.kind === "confront" ? [button("fightNone", "fa-solid fa-equals", "fightNone")] : [])
+	] : [];
+	// A Raid's escape: the Predator got out, or was caught (p380; M143).
+	const raid = facts.raid ? [
+		button("raidEscaped", "fa-solid fa-person-running", "raidEscaped", { tooltip: "spycraft.conflict.raidEscapedHint" }),
+		button("raidCaught", "fa-solid fa-handcuffs", "raidCaught", { tooltip: "spycraft.conflict.raidCaughtHint" })
 	] : [];
 	const leap = [
 		...(facts.leap ? [button("leapAboard", "fa-solid fa-person-falling", "leapAboard", { tooltip: "spycraft.conflict.leapAboardHint" })] : []),
@@ -187,7 +216,8 @@ export function stageActions(facts) {
 				...leap,
 				...tools,
 				...fight,
-				...(own && !facts.fight ? [button("nextRound", "fa-solid fa-forward-step", facts.paused ? "passPause" : "nextRound")] : [])
+				...raid,
+				...(own && !facts.fight && !facts.raid ? [button("nextRound", "fa-solid fa-forward-step", facts.paused ? "passPause" : "nextRound")] : [])
 			];
 		// An infiltrator who stayed inside seeks a benefit or slips away (p381; M123).
 		case "held":

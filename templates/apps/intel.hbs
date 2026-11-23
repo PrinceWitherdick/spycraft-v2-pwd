@@ -17,14 +17,15 @@
 				<li class="spycraft-intel__fact" data-fact="{{id}}">
 					{{#if block}}
 					<details>
-						<summary><strong>{{label}}</strong>{{#if who}} <span class="spycraft-muted">· {{who}}</span>{{/if}}</summary>
+						<summary><strong>{{label}}</strong>{{#if who}} <span class="spycraft-muted">· {{who}}</span>{{/if}}{{#if public}} <span class="spycraft-tag" data-tooltip="{{localize 'spycraft.intel.publicRecordHint'}}">{{localize "spycraft.intel.publicRecord"}}</span>{{/if}}</summary>
 						<p class="spycraft-intel__block">{{detail}}</p>
 						{{#if sheet}}<p><button type="button" class="spycraft-button" data-action="openSheet" data-sheet="{{sheet}}"><i class="fa-solid fa-id-card" inert></i> {{localize "spycraft.intel.openSheet"}}</button></p>{{/if}}
 					</details>
 					{{else}}
-					<span><strong>{{label}}</strong>{{#if detail}}: {{detail}}{{/if}}{{#if who}} <span class="spycraft-muted">· {{who}}</span>{{/if}}</span>
+					<span><strong>{{label}}</strong>{{#if detail}}: {{detail}}{{/if}}{{#if who}} <span class="spycraft-muted">· {{who}}</span>{{/if}}{{#if public}} <span class="spycraft-tag" data-tooltip="{{localize 'spycraft.intel.publicRecordHint'}}">{{localize "spycraft.intel.publicRecord"}}</span>{{/if}}</span>
 					{{/if}}
-					{{#if @root.isGM}}<button type="button" class="spycraft-icon-button" data-action="forget" aria-label="{{localize 'spycraft.intel.forget'}}" data-tooltip="{{localize 'spycraft.intel.forget'}}"><i class="fa-solid fa-eraser" inert></i></button>{{/if}}
+					{{!-- Public record isn't anyone's to forget (p394; M143). --}}
+					{{#if @root.isGM}}{{#unless public}}<button type="button" class="spycraft-icon-button" data-action="forget" aria-label="{{localize 'spycraft.intel.forget'}}" data-tooltip="{{localize 'spycraft.intel.forget'}}"><i class="fa-solid fa-eraser" inert></i></button>{{/unless}}{{/if}}
 				</li>
 				{{/each}}
 			</ul>

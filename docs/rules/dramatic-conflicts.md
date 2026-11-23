@@ -91,13 +91,18 @@ Trace, Victory.
 - **Image** (p394–395, Table 6.20): each of 5 facets (goals, methods, leaders, members, Sites) is
   Renowned, Prominent, On Record, Secretive or Mysterious, costing 2/1/0/1/2 Image. The level sets
   the DC and error range modifiers of Canvass Area and Research checks aimed at the facet, and the
-  Power Rating of a bonus cover identity or legal immunity for leaders and members.
+  Power Rating of a bonus cover identity or legal immunity for leaders and members. A facet On Record or more
+  public is known to anyone with an interest: the goals, the Sites and where they are, and who the leaders and members
+  are (p394–395; M143). Secret and mysterious leaders and members go by code names and proxies.
 - **Sites** (p395–396, Table 6.21): up to the Sites Rating, from 20. While operational, a Site gives
-  members +4 with its Request checks and halves the time.
+  members +4 with its own kind of Request only (a Prison's detention, a Firing Range's firearms) and halves the time.
+  The Media Studio's invitations are Security picks, though the table lists Resources.
 - **Tools** (p396): members reach Caliber II in each of the 7 categories, and each point raises 2
   categories by one. A Faction character can't have gear outside it (p221).
 - **Table 6.22** (p396): an Agency's total Ratings, 11–20, 21–30, 31–40 or 41+, describe its reach.
   The four sample Agencies (p396–397) total 18, 25, 32 and 43.
+- **Growth** (p397): the GC should consider raising one of the Agency's Ratings by 1 every three to six months of game
+  time; an organization with a player's agent asks the GC at three months (M143).
 - **Building one** (p152, Table 2.39): the Science (Economy) check. $100,000 a check plus up to
   $100,000 extra for +4 to +10. The DC and error range come from the market value ($20,000 × the
   total Ratings): 15 to found one, then 20/30/40/50. Success adds 1 to a Rating. At 5 in every
@@ -185,6 +190,10 @@ for the readings and simplifications.
 - Showdown and Confront are fights whose end decides the conflict (p380, p387).
 - Raid, a lost Showdown and a failed late return give the Prey dice as many as the Lead, for a
   Surprise Chase, Surprise Combat or Wanted event on the Predator (p379–380).
+- A Raid's Predator must then escape: the infiltration waits for the GC's Escaped (nobody wins, no cover blown) or
+  Caught (the Prey wins) (p380; M143).
+- A Profile's Predator rolls Investigation/Canvass Area or Search/Perception on arriving (p387).
+- A seduction favor won with a Strategy Table 6.17 marks ** adds the time it takes to that round (p390).
 - Smash comes from altitude: a powered aircraft 200 ft. above holds a point for each Lead point's
   distance (p367). In Step 4, drivers, pilots and runners take 1 half action (p367).
 
@@ -260,6 +269,9 @@ What a computer's legitimate users do without a check, and a hacker who owns it 
   participant did. In a chase, each vehicle's driver makes it for the vehicle.
 - **Time** (p367–389): each round takes its length on the game clock unless a combat runs alongside (the
   `conflictAdvancesTime` world setting, on by default).
+- **Being there** (p370–389; M143): a brainwashing's Predator gives at least half of each round (its Prey all of it);
+  a hack's sides half, rounded down, 1 combat round at least; an infiltration's Predator all of it, its Prey half; an
+  interrogation's and a seduction's sides half, rounded up; a manhunt's sides 4 hours a day. The board says so.
 
 ## Hacking and interrogation (M124)
 
@@ -268,6 +280,7 @@ What a computer's legitimate users do without a check, and a hacker who owns it 
 - **File transfers** (p375–376): full rounds by the Complexity DC over the lower Power Rating, after any Research for
   an unknown file; −4 on the hacker's check while it outlasts the round.
 - **Violence and torture** (p382): an act of violence needs at least 5 lethal damage or 1/4 the target's wounds,
-  whichever is lower; torture a critical injury, or 10 or 1/3. Most such acts expose (p435).
+  whichever is lower; torture a critical injury, or 10 or 1/3. Most such acts expose (p437–438): torture is brutal
+  force under an honor code, and violence against a bystander is harm, flagged for the GC (M143).
 - **Incentives stack** (Table 6.11, p383). Duress is one choice. A Prey free to leave refuses the daggered acts and,
   as the dagger stands on the Incentive heading, every incentive.

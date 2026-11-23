@@ -16,10 +16,14 @@ import { expectClean } from "./sheet-checks.js";
 
 const INTEL_ID = `${SYSTEM_ID}-intel`;
 
-/** An organization with two goals, a turning point and two Sites, one at its HQ's city. */
+/**
+ * An organization with two goals, a turning point and two Sites, one at its HQ's city. Its Image keeps every facet
+ * secret, so nothing is public record (p394; M143) and everything must be found out.
+ */
 const makeOrganization = () => makeActor("organization", {
 	system: {
 		ratings: { goals: 2, history: 1, image: 1, sites: 2, tools: 1 },
+		image: { goals: "secretive", methods: "secretive", leaders: "secretive", members: "secretive", sites: "secretive" },
 		goals: [{ key: "anarchy", means: "Smoke shell companies" }, { key: "conquest", means: "" }],
 		turningPoints: [{ key: "allies", check: "", details: "" }],
 		sites: [{ key: "armory", name: "Smoke warehouse" }, { key: "harbor", name: "Smoke docks" }],

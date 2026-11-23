@@ -466,6 +466,34 @@ export function raiseRating(ratings, key) {
 	return { ...ratings, [key]: (ratings[key] ?? 0) + 1 };
 }
 
+/** Seconds in a day of game time. */
+const DAY_SECONDS = 24 * 60 * 60;
+
+/**
+ * How often the GC is asked to grow the Agency (p397; M143): one Rating by 1 every three to six months of game time,
+ * asked at the shorter, three months of 30 days.
+ */
+export const GROWTH_DAYS = 90;
+
+/**
+ * Whether an organization the players belong to is due to grow (p397; M143): three months of game time since it last
+ * grew, or since the clock first saw it. A clock turned back before then isn't time passed.
+ * @param {number|null|undefined} grownAt World time, in seconds, it last grew (or was first seen); null for never.
+ * @param {number} now World time, in seconds.
+ * @returns {boolean}
+ */
+export function growthDue(grownAt, now) {
+	if (!Number.isFinite(grownAt) || !Number.isFinite(now)) return false;
+	return now - grownAt >= GROWTH_DAYS * DAY_SECONDS;
+}
+
+/**
+ * The Ratings the GC may raise as the Agency grows (p397): any below 10.
+ * @param {Record<string, number>} ratings
+ * @returns {string[]}
+ */
+export const growableRatings = (ratings) => RATINGS.filter((key) => raiseRating(ratings ?? {}, key));
+
 /**
  * Raise different Ratings by 1 each, as a successful (1) or critically
  * successful (2) Economy check does (p152). No Rating goes up by 2.

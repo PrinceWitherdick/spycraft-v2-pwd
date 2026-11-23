@@ -1,5 +1,5 @@
 import { advantageNumbers } from "./conflicts.js";
-import { RATINGS } from "./organizations.js";
+import { RATINGS, imageLevelOrDefault } from "./organizations.js";
 
 /**
  * What a side learns in a Dramatic Conflict, and what outlasts one.
@@ -9,6 +9,10 @@ import { RATINGS } from "./organizations.js";
  * are), its headquarters, and its characters' profiles, stat blocks and code
  * names (p372, p379–381). "Who" is a list of knowers: the UUIDs of the
  * characters on the side that learned it, and its organization's.
+ *
+ * What an organization's Image leaves On Record, Prominent or Renowned is known to anyone with an interest in it
+ * (p394; M143): its goals, its Sites and where they are, and its leaders' and members' code names. Those are never
+ * hidden facts, and the Intel window lists them as public record.
  *
  * Some Advantages leave something behind the conflict: a back door in a
  * computer and a hacker's silhouette (p375), and an infiltrator's Access
@@ -104,6 +108,49 @@ function activeParts(org) {
 	};
 }
 
+/** The awareness levels at which the public knows a facet of an organization: On Record and above (Table 6.20, p394). */
+export const PUBLIC_LEVELS = Object.freeze(["recorded", "prominent", "renowned"]);
+
+/**
+ * What anyone with an interest in an organization knows from its Image (p394; M143). Each facet is On Record unless
+ * the organization spends Image to change it. The goals facet makes its goals known; the Sites facet its Sites and
+ * where they are; the leaders' and members' facets who they are (Q12): each such leader or member is known as one
+ * learned would be, by profile, stat block and code name as their kind has them. Only secret and mysterious leaders and
+ * members hide behind code names (p395). The methods facet has no fact of its own here. Ratings and history are never
+ * public.
+ * @param {Record<string, string>|undefined} image Each facet's awareness level; one not set is On Record.
+ * @returns {string[]} Some of "goal", "site", "leaders" and "members".
+ */
+export function publicKinds(image) {
+	const open = (facet) => PUBLIC_LEVELS.includes(imageLevelOrDefault(image?.[facet]));
+	return [
+		...(open("goals") ? ["goal"] : []),
+		...(open("sites") ? ["site"] : []),
+		...(open("leaders") ? ["leaders"] : []),
+		...(open("members") ? ["members"] : [])
+	];
+}
+
+/** The facts about an organization's people (p379–381): a profile, a stat block, a code name. */
+const CHARACTER_FACTS = Object.freeze(["profile", "stats", "codeName"]);
+
+/**
+ * Whether a fact is public record (p394; M143): one publicKinds names. A Site's location goes with its Site.
+ * @param {string[]} kinds publicKinds'.
+ * @param {{kind: string, actor?: string}} fact
+ * @param {{id: string, kind: string, leader?: boolean}[]} members
+ * @returns {boolean}
+ */
+export function factIsPublic(kinds, fact, members) {
+	if (fact.kind === "goal") return kinds.includes("goal");
+	if (fact.kind === "site" || fact.kind === "location") return kinds.includes("site");
+	if (CHARACTER_FACTS.includes(fact.kind)) {
+		const member = members.find((entry) => entry.id === fact.actor);
+		return Boolean(member) && kinds.includes(member.leader ? "leaders" : "members");
+	}
+	return false;
+}
+
 /**
  * The characters a fact about the organization's people can be about.
  * Player and special characters have profiles and code names; standard ones
@@ -124,9 +171,10 @@ function membersFor(members, kind) {
 /**
  * The facts of the kinds asked for that none of the knowers has found out yet.
  * A Site's location can only be found once it's known; when every Site has
- * been found, the next location found is the HQ's (p381).
- * @param {object} org The organization's data: ratings, goals, turningPoints, sites and known.
- * @param {{id: string, kind: string}[]} members
+ * been found, the next location found is the HQ's (p381). What the Image makes
+ * public record is never hidden (p394; M143).
+ * @param {object} org The organization's data: ratings, goals, turningPoints, sites, image and known.
+ * @param {{id: string, kind: string, leader?: boolean}[]} members
  * @param {string[]} knowers
  * @param {string[]} kinds
  * @returns {{id: string, kind: string, index?: number, rating?: string, actor?: string}[]}
@@ -135,8 +183,9 @@ export function hiddenFacts(org, members, knowers, kinds) {
 	const want = new Set(kinds);
 	const known = org.known ?? emptyKnown();
 	const { goals, turningPoints, sites } = activeParts(org);
+	const open = publicKinds(org.image);
 	const facts = [];
-	if (want.has("goal")) {
+	if (want.has("goal") && !open.includes("goal")) {
 		goals.forEach((goal, index) => {
 			if (!overlaps(goal.known, knowers)) facts.push({ id: `goal-${index}`, kind: "goal", index });
 		});
@@ -145,20 +194,24 @@ export function hiddenFacts(org, members, knowers, kinds) {
 	if (want.has("rating")) {
 		for (const rating of RATINGS) if (!overlaps(known.ratings?.[rating], knowers)) facts.push({ id: `rating-${rating}`, kind: "rating", rating });
 	}
-	if (want.has("site")) {
+	// Public Sites are known, and found where they are, by everyone.
+	const sitesOpen = open.includes("site");
+	if (want.has("site") && !sitesOpen) {
 		sites.forEach((site, index) => {
 			if (!overlaps(site.known, knowers)) facts.push({ id: `site-${index}`, kind: "site", index });
 		});
 	}
 	if (want.has("location")) {
-		const unlocated = sites.map((site, index) => ({ site, index })).filter(({ site }) => overlaps(site.known, knowers) && !overlaps(site.located, knowers));
+		const unlocated = sitesOpen ? [] : sites.map((site, index) => ({ site, index }))
+			.filter(({ site }) => overlaps(site.known, knowers) && !overlaps(site.located, knowers));
 		for (const { index } of unlocated) facts.push({ id: `location-${index}`, kind: "location", index });
-		const allFound = sites.every((site) => overlaps(site.located, knowers));
+		const allFound = sitesOpen || sites.every((site) => overlaps(site.located, knowers));
 		if (!unlocated.length && allFound && !overlaps(known.hq, knowers)) facts.push({ id: "hq", kind: "hq" });
 	}
 	for (const kind of ["profile", "stats", "codeName"]) {
 		if (!want.has(kind)) continue;
 		for (const actor of membersFor(members, kind)) {
+			if (factIsPublic(open, { kind, actor }, members)) continue;
 			if (!overlaps(characterEntry(known, actor)?.[kind], knowers)) facts.push({ id: `${kind}-${actor}`, kind, actor });
 		}
 	}
@@ -296,31 +349,52 @@ export function relocateSites(sites, knowers, indexes) {
 /**
  * What's known about an organization: each fact someone knows, with who
  * knows it. With `knowers`, only what they know, and only they are named.
+ * What its Image makes public record is known to everyone (p394; M143): such an
+ * entry is marked `public`, with no knowers, and a public leader's or member's facts are "public" in place of knowers
+ * (`profile: "public"` and so on).
  * @param {object} org
- * @param {{id: string, kind: string}[]} members
+ * @param {{id: string, kind: string, leader?: boolean}[]} members
  * @param {string[]|null} [knowers] Null for everyone.
- * @returns {{ratings: object[], goals: object[], history: string[]|null, sites: object[], hq: string[]|null, characters: object[], empty: boolean}}
+ * @returns {{ratings: object[], goals: object[], history: string[]|null, sites: object[], hq: string[]|null, characters: object[],
+ *   empty: boolean, learned: boolean}} `learned`: something beyond the public record is known.
  */
 export function knowledgeOf(org, members, knowers = null) {
 	const known = org.known ?? emptyKnown();
 	const { goals, turningPoints, sites } = activeParts(org);
+	const open = publicKinds(org.image);
 	const who = (list) => {
 		const ids = (list ?? []).filter((id) => !knowers || knowers.includes(id));
 		return ids.length ? ids : null;
 	};
 	const ratings = RATINGS.map((key) => ({ key, id: `rating-${key}`, knowers: who(known.ratings?.[key]) })).filter((entry) => entry.knowers);
-	const goalList = goals.map((goal, index) => ({ index, id: `goal-${index}`, knowers: who(goal.known) })).filter((entry) => entry.knowers);
-	const siteList = sites.map((site, index) => ({ index, id: `site-${index}`, knowers: who(site.known), located: who(site.located) }))
-		.filter((entry) => entry.knowers || entry.located);
+	const goalList = goals.map((goal, index) => (open.includes("goal")
+		? { index, id: `goal-${index}`, knowers: null, public: true }
+		: { index, id: `goal-${index}`, knowers: who(goal.known) })).filter((entry) => entry.public || entry.knowers);
+	const siteList = sites.map((site, index) => (open.includes("site")
+		? { index, id: `site-${index}`, knowers: null, located: null, public: true }
+		: { index, id: `site-${index}`, knowers: who(site.known), located: who(site.located) }))
+		.filter((entry) => entry.public || entry.knowers || entry.located);
 	const memberIds = new Set(members.map((member) => member.id));
-	const characters = (known.characters ?? []).filter((entry) => memberIds.has(entry.actor)).map((entry) => ({
+	const byActor = new Map((known.characters ?? []).filter((entry) => memberIds.has(entry.actor)).map((entry) => [entry.actor, {
 		actor: entry.actor,
 		profile: who(entry.profile),
 		stats: who(entry.stats),
 		codeName: who(entry.codeName)
-	})).filter((entry) => entry.profile || entry.stats || entry.codeName);
+	}]));
+	// Public leaders and members, known as learned ones are (p394–395; Q12).
+	for (const kind of CHARACTER_FACTS) {
+		for (const actor of membersFor(members, kind)) {
+			if (!factIsPublic(open, { kind, actor }, members)) continue;
+			const entry = byActor.get(actor) ?? { actor, profile: null, stats: null, codeName: null };
+			byActor.set(actor, { ...entry, [kind]: "public" });
+		}
+	}
+	const characters = [...byActor.values()].filter((entry) => entry.profile || entry.stats || entry.codeName);
 	const history = turningPoints.length ? who(known.history) : null;
 	const hq = who(known.hq);
+	const learned = ratings.length > 0 || goalList.some((entry) => !entry.public) || Boolean(history)
+		|| siteList.some((entry) => !entry.public) || Boolean(hq)
+		|| characters.some((entry) => CHARACTER_FACTS.some((kind) => entry[kind] && entry[kind] !== "public"));
 	return {
 		ratings,
 		goals: goalList,
@@ -328,7 +402,8 @@ export function knowledgeOf(org, members, knowers = null) {
 		sites: siteList,
 		hq,
 		characters,
-		empty: !ratings.length && !goalList.length && !history && !siteList.length && !hq && !characters.length
+		empty: !ratings.length && !goalList.length && !history && !siteList.length && !hq && !characters.length,
+		learned
 	};
 }
 

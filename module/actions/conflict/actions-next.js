@@ -1,7 +1,9 @@
 import { t } from "../../i18n.js";
 import { pairsReached } from "../../rules/conflict-play.js";
-import { edgeLapsed, nextLasting } from "../../rules/conflict-scenes.js";
-import { FREE_TO_LEAVE, SIDES, actQualifies, demandFavor, sideOf, tortureThreshold, transferSeconds, violenceThreshold } from "../../rules/conflicts.js";
+import { edgeLapsed, nextLasting, raidPending } from "../../rules/conflict-scenes.js";
+import {
+	FREE_TO_LEAVE, SIDES, actInfraction, actQualifies, demandFavor, sideOf, tortureThreshold, transferSeconds, violenceThreshold
+} from "../../rules/conflicts.js";
 import { documentOf as actorOf } from "../vehicle-feats.js";
 import { transferRounds } from "../../rules/core-commands.js";
 import { accessPointLeft } from "../../rules/intel.js";
@@ -9,7 +11,7 @@ import { removeStatuses } from "../conditions.js";
 import { burnFuel } from "../vehicles.js";
 import { DAILY_MODIFIERS } from "./constants.js";
 import { conflictRoundLength, controlsSide, getConflict, groupPairs } from "./reading.js";
-import { commandsLeft, postConflictCard, save, sideName } from "./run.js";
+import { commandsLeft, durationLabel, postConflictCard, save, sideName } from "./run.js";
 import { leadEnding, markEnded, passRoundTime, postEnding } from "./endings.js";
 import { freshRound } from "./setup.js";
 import { HANDLERS } from "./handlers.js";
@@ -30,6 +32,8 @@ Object.assign(HANDLERS, {
 			if (conflict.status !== "active" || !["outside", "paused"].includes(conflict.step)) return { warning: "spycraft.conflict.notNow" };
 			// A Showdown or Confront is fought out before the conflict goes on (p380, p387).
 			if (conflict.fight && ["pending", "running"].includes(conflict.fight.status)) return { warning: "spycraft.conflictScenes.fightFirst" };
+			// A Raid's escape is settled before the infiltration goes on (p380; M143).
+			if (raidPending(conflict)) return { warning: "spycraft.conflictScenes.raidFirst" };
 			const checked = Boolean(conflict.outcome);
 			// The round ends: a Prey who chose Long Gone through Bail Out! crashes (p193), and its time passes (M123).
 			await crashBailedOut(conflict);
@@ -147,6 +151,16 @@ Object.assign(HANDLERS, {
 			}
 			if (qualifies) conflict.setup.duress = act === "torture" ? "actTorture" : "actViolence";
 			await save(conflict);
+			// What the act costs the interrogator in exposure waits in the ledger for the GC (Table 7.7, p438; M143). The
+			// Prey is a bystander when its token is neutral, as a hit is judged (module/actions/exposure-flags.js).
+			const infraction = qualifies ? actInfraction(act, { bystander: (prey.token ?? prey.getActiveTokens(false, true)[0])?.disposition === CONST.TOKEN_DISPOSITIONS.NEUTRAL }) : null;
+			const interrogator = infraction ? actorOf(conflict.sides[sideOf(conflict, "predator")].roller) : null;
+			if (interrogator) {
+				const { flagInfraction } = await import("../exposure-flags.js");
+				await flagInfraction(interrogator, infraction.group, infraction.key, t("spycraft.exposureFlags.interrogation", {
+					name: interrogator.name, target: prey.name, act: t(`spycraft.conflict.inflict.${actKey}`)
+				}));
+			}
 			const needed = act === "torture" ? tortureThreshold(wounds) : violenceThreshold(wounds);
 			await postConflictCard(conflict, {
 				title: t(`spycraft.conflict.inflict.${actKey}`),
@@ -200,24 +214,26 @@ Object.assign(HANDLERS, {
 		}
 	},
 
-	/** A side calls in a Favor it's owed, giving its opponent a point of Lead (p389). */
+	/**
+	 * A side calls in a Favor it's owed, giving its opponent a point of Lead (p389). A favor won with a Strategy Table 6.17
+	 * marks adds the minutes it takes to this round (p390; M143).
+	 */
 	demandFavor: {
-		async run(conflict, { side }, user) {
+		async run(conflict, { side, minutes = 0 }, user) {
 			if (!SIDES.includes(side) || !controlsSide(conflict, side, user)) return { warning: "spycraft.conflict.notYourSide" };
 			if (conflict.status !== "active") return { warning: "spycraft.conflict.notNow" };
-			const result = demandFavor(conflict, side);
+			const result = demandFavor(conflict, side, { minutes });
 			if (!result) return null;
 			const next = result.conflict;
 			const ending = leadEnding(next);
 			if (ending) markEnded(next, ending.winner);
 			await save(next);
-			await postConflictCard(next, {
-				title: t("spycraft.conflict.favorTitle"),
-				lines: [
-					{ text: t("spycraft.conflict.favorCalled", { name: sideName(next, side), penalty: result.favor.penalty }) },
-					{ text: t("spycraft.conflict.leadMoved", { from: conflict.lead, to: next.lead }) }
-				]
-			});
+			const lines = [
+				{ text: t("spycraft.conflict.favorCalled", { name: sideName(next, side), penalty: result.favor.penalty }) },
+				{ text: t("spycraft.conflict.leadMoved", { from: conflict.lead, to: next.lead }) }
+			];
+			if (result.seconds) lines.push({ text: t("spycraft.conflict.favorTime", { time: durationLabel(result.seconds), round: durationLabel(next.duration) }) });
+			await postConflictCard(next, { title: t("spycraft.conflict.favorTitle"), lines });
 			if (ending) await postEnding(next, ending);
 		}
 	},

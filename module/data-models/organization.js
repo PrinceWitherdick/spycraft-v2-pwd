@@ -101,6 +101,9 @@ export class OrganizationModel extends foundry.abstract.TypeDataModel {
 			parent: textField(),
 			// Whether the leaders have granted this session's goal dice (p391).
 			goalDiceGranted: new fields.BooleanField({ initial: false }),
+			// World time it last grew, or the clock first saw it with a player among its members: the GC is asked to raise
+			// a Rating every three months of game time after (p397; M143). Null until then.
+			grownAt: new fields.NumberField({ required: false, nullable: true, initial: null }),
 			notes: htmlField(),
 			source: textField()
 		};

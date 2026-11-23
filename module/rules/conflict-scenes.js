@@ -6,6 +6,7 @@
  * - Convert (p379) and a Romance Subplot (p60) are lasting seductions, which play only the rounds given to them.
  * - Showdown (p380) and Confront (p387) are fights that decide the conflict they came from.
  * - Raid, a lost Showdown and a failed Free Time Bluff give the Prey action dice for the Predator alone (p379–380).
+ * - A Raid holds the infiltration until the Predator escapes or is caught (p380; M143).
  * - Altitude gives Smash to a powered aircraft 200 ft. above the rest of a chase (p367).
  * - In Step 4 of a chase run with a combat, its drivers, pilots and runners get 1 half action (p367).
  * - An interrogation's end leaves a later one between the pair easier, or barred (p384).
@@ -179,6 +180,27 @@ export function fightOutcome(kind, { predatorOut, preyOut }) {
 	if (predatorOut === preyOut) return { winner: null, lead: 0, dice: false };
 	return { winner: preyOut ? "predator" : "prey", lead: 0, dice: false };
 }
+
+/* -------------------------------------------- */
+/*  A Raid's escape (p380; M143)                 */
+/* -------------------------------------------- */
+
+/**
+ * How a Raid leaves the infiltration (p380): the Predator takes or wrecks a Site's benefit and must then get out, so the
+ * infiltration waits on the escape. Getting out ends it with nobody winning: no cover is blown and nothing bars another
+ * try. Caught, the infiltrator is unmasked and the Prey wins (Q11's default). The Prey's dice for the Predator are given
+ * either way, as the Raid is chosen.
+ * @param {boolean} caught The GC's word that the Predator was caught.
+ * @returns {{winner: "prey"|null, reason: string}} `reason` names the ending (spycraft.conflictScenes.raidEnds.*).
+ */
+export const raidEnding = (caught) => (caught ? { winner: "prey", reason: "caught" } : { winner: null, reason: "escaped" });
+
+/**
+ * Whether a Raid's escape still holds the infiltration (p380): it waits until the GC says how the escape went.
+ * @param {object} conflict
+ * @returns {boolean}
+ */
+export const raidPending = (conflict) => conflict?.status === "active" && conflict.raid?.status === "pending";
 
 /* -------------------------------------------- */
 /*  Dice for the Predator alone                  */

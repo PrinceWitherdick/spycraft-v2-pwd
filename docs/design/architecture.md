@@ -5819,11 +5819,12 @@ infiltration it came from (`parent`) or the Subplot it plays out (`subplot`, `gr
 - Smash is a point for each Lead point's distance (Table 6.2) of altitude above the other side, at least 1 once 200
   ft. above. Every Smash change is a change of altitude, so the holder's altitude follows it.
 - A Convert's seduction pauses don't use up its rounds.
-- A Raid gives its dice and leaves the infiltration running: the Predator's escape is the GC's.
+- A Raid gives its dice and holds the infiltration until the GC says how the escape went (M143).
 
 **Left to the GC:** the mastermind only after a transfer to the
-HQ, a Showdown's location and its squad's size, a Confront's Possessions only, a Raid's escape, a converted
-infiltrator's service, and the Romance NPC's appearance each mission.
+HQ, a Showdown's location and its squad's size, a Confront's Possessions only, how a Raid's escape is played out (its
+result is the GC's Escaped or Caught since M143), a converted infiltrator's service, and the Romance NPC's appearance
+each mission.
 
 ## Vehicle, gadget and senses leftovers (M53)
 
@@ -6809,6 +6810,62 @@ Pure rules: `module/rules/conflict-endings.js` (`ENDING_MOVES`, `endingMovesFor`
   `hitFrom` carries them; `afterHit` puts them on the lingering acid entry (`items`), and `characterRound` saves them
   against each round's acid (`acidOnItems`), counting failures on the item. Nothing saves as the acid lands.
 
+## Conflicts and organizations (M143)
+
+- **A Raid's escape.** `raidEnding(caught)` and `raidPending` (`module/rules/conflict-scenes.js`). The `advantages`
+  handler sets `conflict.raid = {status: "pending", round}` beside the earmarked dice; `nextRound` refuses while it
+  waits (`spycraft.conflictScenes.raidFirst`). `callToAction` and `stageActions` read `facts.raid`: the GC's Escaped
+  and Caught (`raidEscaped`, `raidCaught`) replace Next round. Both run `settleRaid`, which `finish`es with "none"
+  (no winner, so `endingChanges` blows no cover and `conflictBar` sets no bar) or the Prey's side.
+- **A favor's time.** `favorTimed(conflict, side)` marks a favor `timed` when the winner's Strategy has `favorTime`
+  (Table 6.17's **). `demandFavor(conflict, side, {minutes})` adds `favorSeconds` to `duration` and to
+  `favorTime: {round, seconds}`, which `roundLength` adds back (`favorTimeThisRound`), so a length worked out again at
+  the reveal keeps it. The tracker's Call in a Favor asks the minutes only for a timed favor.
+- **A Profile's check.** `PROMPT_CHECKS` and `promptCheck(kind, pick)` (`module/rules/conflicts.js`) replace
+  `rollForPrompt`'s table; the Profile has two. `#promptContext` gives `checks` when a kind has more than one, and
+  `checks.hbs` draws a button each (`data-check`), as it does a brainwashing Crisis's saves.
+- **Public Image.** `PUBLIC_LEVELS`, `publicKinds(image)` and `factIsPublic` (`module/rules/intel.js`). `hiddenFacts`
+  never offers a public goal, Site, location, or a public leader's or member's profile, stat block or code name (public
+  Sites count as found, so Transfer goes for the HQ), and `knowledgeOf` lists them for every knower with `public: true`
+  (a public leader's or member's facts as `"public"` in place of knowers) and returns `learned` for whether anything
+  more is known. `memberKinds` now carries `leader`, which picks the facet. The Intel window tags them
+  Public record, has no Forget for them, and shows a player an organization's public record only when the player can
+  see the actor or has learned something of it.
+- **Sites.** `siteServes(key, entry)`, `siteCategories` and `weaponRequestKind` (`module/rules/site-requests.js`, kept
+  apart from `organizations.js` because `gear-kinds.js` reaches `rules/gear.js`, which imports it). The Request dialog
+  checks `siteCategories`; a granted pick's flag carries `site`, and `choicesFor` (`module/actions/pick-items.js`)
+  lists only what the Site serves (the catalog now indexes `system.vehicleType`). The card says which Site helped.
+- **Involvement.** `INVOLVEMENT` and `involvement(conflict, role, seconds)` (`module/rules/conflicts.js`);
+  `involvementFacts` (`module/rules/conflict-view.js`) gives the board one fact a role. Nothing enforces it.
+- **The Agency's growth.** `GROWTH_DAYS`, `growthDue` and `growableRatings` (`module/rules/organizations.js`); a new
+  stored `grownAt` (world seconds, null until the clock first sees the organization). `offerGrowth`
+  (`module/actions/organization.js`, an `onClockTick` listener) runs for organizations with a player's agent among the
+  members: it starts the count, and once due posts a GC note flagged `organizationGrowth` and starts it again. The
+  note's Raise a Rating (`growOrganization`) asks which Rating, raises it with `raiseRating` and marks the card.
+- **Interrogation exposure.** `actInfraction(act, {bystander})` (`module/rules/conflicts.js`). `inflict` flags the
+  Predator's roller with `flagInfraction` once the act qualifies: torture as `honorCode.brutality`, violence as
+  `honorCode.harm` only when the Prey's token is neutral, as a hit on a bystander is judged.
+
+**Readings of the book to know about:**
+- A Raid's escape ends the infiltration (Q11): got out, nobody wins; caught, the Prey wins.
+- Only Table 6.17's ** marks are followed; they match the five Strategies the cards print the note on.
+- On Record and above are public (p394 names On Record; Prominent and Renowned are more widely known). The methods
+  facet has no fact of its own. A public leader or member is known as one learned would be (Q12, Alex's answer): an
+  agent's or special NPC's profile, a special NPC's code name, a standard NPC's or animal's stat block. Code names and
+  proxies are what secret leaders use (p395). A public stat block's entry shows it, but its sheet is opened only to
+  those who learned it (`shareStatBlocks`).
+- Table 6.21 puts the Media Studio's Invitation requests under Resources, but invitations are Security picks (Table
+  4.12, p233), so it serves those. Close-range weapons are the melee and hurled tables; firearms are those a handgun,
+  rifle, shotgun or SMG proficiency fires (the SAW too); heavy weapons are the rest (GPMG, HMG, flamethrowers,
+  explosives, mortars, launchers). Vehicle weapons aren't gear picks. Ammunition counts as either.
+- An unrounded half (brainwashing, infiltration) is taken to the minute, rounded up, as the pages that round say; a
+  hack's is rounded down to whole combat rounds.
+- Growth is offered at three months (30-day months), the short end of three to six; the card says the GC may wait.
+
+**Left to the GC:** which Housing a Garage's or Lab's Gadget goes in (the card names it); whether an interrogation act
+was intended, and violence against a Prey who isn't a neutral token; whether to grow the Agency when asked; who really
+gives each side's share of a round.
+
 ## Complex Tasks (M12)
 
 **Rules** (pure, in `module/rules/complex-tasks.js`, p101–102):
@@ -6999,7 +7056,8 @@ agent can be prepared before its organization is loaded.
   Tools can raise one. The GC can unlock them from the Assets tab; they lock again when next all
   given out.
 - *Sites* (p396): the Request dialog offers the organization's operational Sites. One that handles
-  the category adds +4 and halves the delivery time, rounded up, after any other divisor.
+  the category adds +4 and halves the delivery time, rounded up, after any other divisor. Since M143 the item the
+  granted pick then brings must be one the Site serves (`siteServes`, `module/rules/site-requests.js`).
 - *Turning points* (p392): a member's boost on a check one supports adds +2 to each die.
 - *Goals* (p391): once a session the GC grants one member 2 action dice per goal. The member holds
   them apart from its pool, by goal; an NPC's are the GC's to spend. The check card offers them when

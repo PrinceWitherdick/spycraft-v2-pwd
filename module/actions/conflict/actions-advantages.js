@@ -74,6 +74,8 @@ Object.assign(HANDLERS, {
 			// A Showdown or Confront becomes a fight that decides the conflict (p380, p387).
 			const fight = Object.keys(FIGHTS).find((key) => counts[key] && FIGHTS[key].conflict === conflict.type);
 			if (fight) next.fight = { kind: fight, status: "pending", combat: "", fighters: null, round: conflict.round };
+			// A Raid holds the infiltration until the Predator gets out or is caught, the GC's word (p380; M143).
+			if (counts.raid && conflict.type === "infiltration") next.raid = { status: "pending", round: conflict.round };
 			// An Impact between vehicles lets the winner's people leap aboard, with the GC's permission (p369).
 			if (counts.impact && conflict.type === "chase") next.leap = impactLeap(conflict, winnerSide, impactTarget);
 			next.step = next.prompts.length ? "prompts" : "outside";

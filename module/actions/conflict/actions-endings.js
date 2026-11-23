@@ -3,7 +3,7 @@ import { t } from "../../i18n.js";
 import {
 	COMPELLED_PENALTY, FORGOTTEN_HOURS, KEEP_TABS_LEAD, LEGAL_ACTION, SLOW_AMBUSH_DICE, STAY_INSIDE_LEAD, STRING_ALONG, stringAlongState
 } from "../../rules/conflict-endings.js";
-import { FIGHTS, fightOutcome, romanceDue, startLasting } from "../../rules/conflict-scenes.js";
+import { FIGHTS, fightOutcome, raidEnding, raidPending, romanceDue, startLasting } from "../../rules/conflict-scenes.js";
 import { ROLES, SIDES, holdLead, otherSide, sideOf } from "../../rules/conflicts.js";
 import { INFILTRATION_WIN } from "../../rules/intel.js";
 import { SETTINGS, getSetting, setSetting } from "../../settings.js";
@@ -409,6 +409,21 @@ Object.assign(HANDLERS, {
 			await postConflictCard(conflict, { title: t(`spycraft.conflict.advantages.${fight.kind}`), lines });
 			if (outcome.dice) await earmarkDice(conflict, "spycraft.conflictScenes.fromShowdown");
 			if (ending) await postEnding(conflict, ending);
+			return null;
+		}
+	},
+
+	/**
+	 * How a Raid's escape went (p380; M143): out, the infiltration ends with nobody winning, covers kept; caught, the Prey
+	 * wins it (Q11). The GC's word, since what the escape takes is played outside the conflict.
+	 */
+	settleRaid: {
+		gm: true,
+		async run(conflict, { caught = false }) {
+			if (!raidPending(conflict)) return { warning: "spycraft.conflict.notNow" };
+			const ending = raidEnding(Boolean(caught));
+			conflict.raid = { ...conflict.raid, status: "over", caught: Boolean(caught) };
+			await finish(conflict, ending.winner ? sideOf(conflict, ending.winner) : "none", `spycraft.conflictScenes.raidEnds.${ending.reason}`);
 			return null;
 		}
 	},

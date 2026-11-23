@@ -81,7 +81,11 @@ describe("leftovers", () => {
 	it("a known stat block opens the NPC's sheet to the players who know it, until it's forgotten", async () => {
 		const agent = await makeActor("agent");
 		await givePlayer(agent);
-		const organization = await makeActor("organization", { system: { ratings: { goals: 1, history: 1, image: 1, sites: 1, tools: 1 } } });
+		// Its members are secret, so the guard's stat block is something to learn, not public record (p394–395; M143).
+		const secret = "secretive";
+		const organization = await makeActor("organization", {
+			system: { ratings: { goals: 1, history: 1, image: 1, sites: 1, tools: 1 }, image: { goals: secret, methods: secret, leaders: secret, members: secret, sites: secret } }
+		});
 		const guard = await makeActor("npc", { system: { category: "standard", organization: { id: organization.id, leader: false } } });
 		expect(guard.testUserPermission(game.users.get(PLAYER_ID), "LIMITED"), "hidden at first").toBe(false);
 		await revealIntel(organization, [agent.uuid], { kinds: ["stats"], all: true, title: "Smoke reveal" });

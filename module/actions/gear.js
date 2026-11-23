@@ -21,7 +21,8 @@ import {
 import { KEPT_SOURCE, atMissionEnd, carriedCash, longTermGearApplies } from "../rules/long-term-gear.js";
 import { liquidationTarget, standingKey, standingValue } from "../rules/mission.js";
 import { activeCampaign, inIntelPhase } from "./campaign.js";
-import { SITES, SITE_REQUEST_BONUS, siteDeliveryTime, toolLimit } from "../rules/organizations.js";
+import { SITE_REQUEST_BONUS, siteDeliveryTime, toolLimit } from "../rules/organizations.js";
+import { siteCategories } from "../rules/site-requests.js";
 import { caliberNumeral, withBonus } from "../rules/wealth.js";
 import { freeRequestCalibers, freeRequestReaches, freeRequestSure } from "../rules/sure-success.js";
 import { SETTINGS, getSetting, setSetting } from "../settings.js";
@@ -432,8 +433,10 @@ export async function requestCheck(actor) {
 		return null;
 	}
 	if (!cash && !withinTools(actor, category, caliber)) return null;
+	// A Site helps only its own kind of Request (Table 6.21, p396; M143): one of another category is no help, and the
+	// item a granted pick brings must be one the Site serves (module/actions/pick-items.js).
 	let site = cash || !form.site ? null : (sites[Number(form.site)] ?? null);
-	if (site && !SITES[site.key].includes(category)) {
+	if (site && !siteCategories(site.key).includes(category)) {
 		warn("spycraft.request.siteCategory", { category: categoryLabel(category) });
 		site = null;
 	}
@@ -521,6 +524,11 @@ export async function requestCheck(actor) {
 	if (dcCaliber !== caliber) lines.push(t("spycraft.request.codeLine", { names: named(codeKind === "software" ? "softwareRequestCut" : "codeRequestCut"), caliber: caliberNumeral(dcCaliber) }));
 	if (bought) lines.push(t("spycraft.request.boughtLine", { names: named("gearAutoSuccess"), dice: bought }));
 	if (success && !cash && after.effects.requestDeliveryHalf) lines.push(t("spycraft.request.halfDelivery", { names: named("requestDeliveryHalf") }));
+	if (site) {
+		lines.push(t("spycraft.request.siteLine", {
+			site: site.name || t(`spycraft.organization.sites.${site.key}`), requests: t(`spycraft.organization.siteRequests.${site.key}`), bonus: SITE_REQUEST_BONUS
+		}));
+	}
 	if (teamPaid.length) {
 		lines.push(t("spycraft.request.teammatesPaid", { names: teamPaid.map((entry) => `${entry.actor.name} (${entry.count})`).join(", ") }));
 	}
@@ -536,7 +544,7 @@ export async function requestCheck(actor) {
 		success
 	});
 	// A granted pick's item is added from its card (module/actions/pick-items.js).
-	const flags = success && !cash ? pickItemFlag(actor, { category, caliber, source: "request" }) : undefined;
+	const flags = success && !cash ? pickItemFlag(actor, { category, caliber, source: "request", site: site?.key ?? "" }) : undefined;
 	return postCard(actor, content, { rolls: [...rolls, ...(delivery?.roll ? [delivery.roll] : [])], flags });
 }
 

@@ -688,6 +688,20 @@ export function actQualifies(act, { damage, wounds, critical = false }) {
 }
 
 /**
+ * The exposure an act that qualifies commits (Table 6.11 †, p383; Table 7.7, p438; M143), as an honor code infraction
+ * for the interrogator: torture is brutal force, whatever the reason; an act of violence harms the Prey, which the honor
+ * code counts only when the Prey is a bystander. Whether it was intended is the GC's call, as for every flag.
+ * @param {"violence"|"torture"} act
+ * @param {{bystander?: boolean}} [options]
+ * @returns {{group: "honorCode", key: string}|null}
+ */
+export function actInfraction(act, { bystander = false } = {}) {
+	if (act === "torture") return { group: "honorCode", key: "brutality" };
+	if (act === "violence" && bystander) return { group: "honorCode", key: "harm" };
+	return null;
+}
+
+/**
  * The incentives an interrogation's setup offers (Table 6.11, p383; M124): they stack, so the setup holds a set of them
  * (`incentives`, an object of ticks or a list). A setup from before keeps one `incentive`, "none" for none.
  * @param {object} setup
@@ -859,8 +873,16 @@ export function roundLength(conflict, { predatorStrategy = null, iceMan = null }
 	}
 	if (seconds == null) return null;
 	for (let step = 0; step < (conflict.haste ?? 0); step++) seconds = Math.max(Math.min(seconds, HASTE_FLOOR), Math.floor(seconds / 2));
-	return pacedLength(seconds, conflict);
+	return pacedLength(seconds, conflict) + favorTimeThisRound(conflict);
 }
+
+/**
+ * What favors called in this round add to its length (p390; M143): `conflict.favorTime`, kept for the round it was
+ * called in, so a length worked out again after the reveal keeps it.
+ * @param {object} conflict
+ * @returns {number} Seconds.
+ */
+export const favorTimeThisRound = (conflict) => (conflict.favorTime?.round === (conflict.round ?? 1) ? wholeNumber(conflict.favorTime.seconds) : 0);
 
 /** What Breaking Points and Hold Out do to a round's length: half or twice as long (p210–211). */
 export const PACES = Object.freeze({ halve: 0.5, double: 2 });
@@ -905,6 +927,44 @@ export function splitDuration(seconds) {
 	if (seconds >= MINUTE) return { count: Math.round((seconds / MINUTE) * 10) / 10, unit: "minutes" };
 	if (seconds >= ROUND_SECONDS && seconds % ROUND_SECONDS === 0) return { count: seconds / ROUND_SECONDS, unit: "rounds" };
 	return { count: seconds, unit: "seconds" };
+}
+
+/**
+ * How much of each round a side must be present and involved for, by conflict and role (p370, p373, p377, p382,
+ * p385, p389; M143): `whole` for all of it, `half` for at least half, or a fixed number of seconds. A brainwashing's
+ * Prey is there for all of it by its nature. A chase's participants act through the round (p367), which sets none.
+ */
+export const INVOLVEMENT = Object.freeze({
+	brainwashing: Object.freeze({ predator: "half", prey: "whole" }),
+	// Rounded down to whole combat rounds, at least 1 (p373).
+	hacking: Object.freeze({ predator: "half", prey: "half", rounds: true }),
+	infiltration: Object.freeze({ predator: "whole", prey: "half" }),
+	interrogation: Object.freeze({ predator: "half", prey: "half" }),
+	// 4 hours of each 1-day round (p385).
+	manhunt: Object.freeze({ predator: 4 * HOUR, prey: 4 * HOUR }),
+	seduction: Object.freeze({ predator: "half", prey: "half" })
+});
+
+/**
+ * The time a side must be present and involved for in a round of this length (p370, p373, p377, p382, p385, p389;
+ * M143). Half a round is rounded up to the minute (the pages that round say up, and the rest print whole hours and
+ * days), but a hack's half is rounded down to whole combat rounds, at least 1. Nothing enforces it: the GC sees it.
+ * @param {object} conflict
+ * @param {"predator"|"prey"} role
+ * @param {number|null} seconds The round's length.
+ * @returns {{seconds: number, whole: boolean}|null} Null when the conflict sets none or the length isn't known yet.
+ */
+export function involvement(conflict, role, seconds) {
+	const rule = INVOLVEMENT[conflict?.type]?.[role];
+	const length = Number(seconds);
+	if (!rule || seconds == null || !Number.isFinite(length) || length <= 0) return null;
+	if (rule === "whole") return { seconds: length, whole: true };
+	if (typeof rule === "number") return { seconds: Math.min(rule, length), whole: rule >= length };
+	const half = length / 2;
+	const part = INVOLVEMENT[conflict.type].rounds
+		? Math.max(ROUND_SECONDS, Math.floor(half / ROUND_SECONDS) * ROUND_SECONDS)
+		: Math.ceil(half / MINUTE) * MINUTE;
+	return { seconds: Math.min(part, length), whole: part >= length };
 }
 
 /**
@@ -1188,6 +1248,34 @@ export function conflictTags(type, role, { alternate = false } = {}) {
 	const tags = CONFLICT_TYPES[type]?.tags;
 	if (!tags) return null;
 	return alternate ? [] : [...tags[role]];
+}
+
+/**
+ * The checks a Trace, Probe, Conspiracy or Profile calls for (p375–378, p387): each a skill, its check key when it's
+ * one check of the skill, and its attribute (null for the check's own). A Profile's Predator, once on the scene, makes
+ * an Investigation/Canvass Area or a Search/Perception check, their pick (p387; M143).
+ */
+export const PROMPT_CHECKS = Object.freeze({
+	trace: Object.freeze([{ skill: "computers", check: null, attribute: "int" }]),
+	probe: Object.freeze([{ skill: "computers", check: null, attribute: "int" }]),
+	conspiracy: Object.freeze([{ skill: "impress", check: null, attribute: "cha" }]),
+	profile: Object.freeze([
+		{ skill: "investigation", check: "canvassArea", attribute: null },
+		{ skill: "search", check: "perception", attribute: null }
+	])
+});
+
+/**
+ * The check a prompt calls for: the one picked of its choices, else its first.
+ * @param {string} kind A key of PROMPT_CHECKS.
+ * @param {number|string|null} [pick] An index into the kind's choices.
+ * @returns {{skill: string, check: string|null, attribute: string|null}|null}
+ */
+export function promptCheck(kind, pick = 0) {
+	const choices = PROMPT_CHECKS[kind];
+	if (!choices) return null;
+	const index = Math.trunc(Number(pick));
+	return choices[Number.isInteger(index) && index >= 0 && index < choices.length ? index : 0];
 }
 
 /** The tags of the checks a Trace, Probe or Conspiracy calls for (p375–376, p378). */
@@ -1513,10 +1601,14 @@ export function applyAdvantages(conflict, {
 		if (instead) setup.smash = setup.smash.points - instead > 0 ? { side: loserSide, points: setup.smash.points - instead } : { side: null, points: 0 };
 	}
 	if (count("room") && next.type === "chase" && room && roomChoices(setup.room, count("room")).includes(room)) setup.room = room;
-	// A Favor is owed until the winner calls it in, which costs a point of Lead (p389).
+	// A Favor is owed until the winner calls it in, which costs a point of Lead (p389). One won with a Strategy Table
+	// 6.17 marks ** adds the favor's own time to the round it's done in (p390; M143).
 	if (count("favor")) {
 		const favors = next.sides[winnerSide].favors ?? [];
-		next.sides[winnerSide].favors = [...favors, { penalty: advantageNumbers(next.type, "favor", count("favor")).penalty, round: next.round ?? 1 }];
+		const timed = favorTimed(next, winnerSide);
+		next.sides[winnerSide].favors = [...favors, {
+			penalty: advantageNumbers(next.type, "favor", count("favor")).penalty, round: next.round ?? 1, ...(timed ? { timed } : {})
+		}];
 	}
 	// Splinter turns the Prey group's next checks into team checks at its lowest bonus (p372).
 	if (count("splinter")) next.sides[loserSide].splinter = { from: (next.round ?? 1) + 1, rounds: count("splinter") };
@@ -1629,20 +1721,51 @@ export function applyAdvantages(conflict, {
 }
 
 /**
+ * Whether a Favor the side won this round takes its own time on the clock (p390, Table 6.17 **; M143): the side's
+ * Strategy this round is one of the five the table marks. The table's marks are followed, not the cards'.
+ * @param {object} conflict
+ * @param {string} side
+ * @returns {boolean}
+ */
+export function favorTimed(conflict, side) {
+	return conflict.type === "seduction" && Boolean(findStrategy("seduction", conflict.strategies?.[side])?.favorTime);
+}
+
+/**
+ * The seconds a favor adds to the round it's done in (p390; M143): the time it takes, in minutes as the GC gives it,
+ * for a favor won with a marked Strategy; none for any other.
+ * @param {{timed?: boolean}|null} favor
+ * @param {number} minutes
+ * @returns {number}
+ */
+export const favorSeconds = (favor, minutes) => (favor?.timed ? wholeNumber(minutes) * MINUTE : 0);
+
+/**
  * Call in a Favor a side is owed (p389): the loser does the favor, and the
- * Lead moves 1 toward the side that owed it.
+ * Lead moves 1 toward the side that owed it. A favor that takes its own time adds it to this round's length (p390),
+ * kept in `favorTime` for roundLength.
  * @param {object} conflict
  * @param {string} side The side calling it in.
- * @returns {{conflict: object, favor: {penalty: number, round: number}}|null} Null when none is owed.
+ * @param {object} [options]
+ * @param {number} [options.minutes=0] How long a timed favor takes (favorSeconds).
+ * @returns {{conflict: object, favor: {penalty: number, round: number, timed?: boolean}, seconds: number}|null} Null when
+ *   none is owed. `seconds` is what the round grew by.
  */
-export function demandFavor(conflict, side) {
+export function demandFavor(conflict, side, { minutes = 0 } = {}) {
 	const favors = conflict.sides[side]?.favors ?? [];
 	if (!favors.length) return null;
 	const next = structuredClone(conflict);
 	const [favor, ...rest] = favors;
 	next.sides[side].favors = rest;
 	next.lead += inFavorOf(otherRole(roleOf(next, side)), 1);
-	return { conflict: next, favor };
+	const seconds = favorSeconds(favor, minutes);
+	if (seconds) {
+		const round = next.round ?? 1;
+		next.favorTime = { round, seconds: favorTimeThisRound(next) + seconds };
+		// A round whose length isn't known yet (the Predator hasn't picked) takes it when it is (roundLength).
+		if (Number.isFinite(next.duration)) next.duration += seconds;
+	}
+	return { conflict: next, favor, seconds };
 }
 
 /**

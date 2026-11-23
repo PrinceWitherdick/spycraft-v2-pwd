@@ -52,6 +52,7 @@ import {
 	LEAD_MAX,
 	MANHUNT_MODIFIERS,
 	MANHUNT_RADIUS,
+	PROMPT_CHECKS,
 	PUBLICITY,
 	ROLES,
 	ROOM_GRADES,
@@ -67,7 +68,8 @@ import {
 	sideOf,
 	splintered
 } from "../rules/conflicts.js";
-import { activeHand, callToAction, handOrder, stageActions, stageOf, stepStrip } from "../rules/conflict-view.js";
+import { activeHand, callToAction, handOrder, involvementFacts, stageActions, stageOf, stepStrip } from "../rules/conflict-view.js";
+import { raidPending } from "../rules/conflict-scenes.js";
 import { CONFLICT_HOOK } from "../settings.js";
 import { documentOf as getActor } from "../actions/vehicle-feats.js";
 import { aboardOf } from "../actions/vehicles.js";
@@ -345,6 +347,8 @@ export class ConflictTracker extends SingletonApp {
 			fightPredator: ConflictTracker.#onFight,
 			fightPrey: ConflictTracker.#onFight,
 			fightNone: ConflictTracker.#onFight,
+			raidEscaped: ConflictTracker.#onRaid,
+			raidCaught: ConflictTracker.#onRaid,
 			groupReveal: ConflictTracker.#onSimple,
 			groupResolve: ConflictTracker.#onSimple,
 			groupNext: ConflictTracker.#onSimple,
@@ -460,6 +464,8 @@ export class ConflictTracker extends SingletonApp {
 			settled: view.prompts.every((prompt) => prompt.status),
 			chase: conflict.type === "manhunt" && (conflict.applied?.choices?.chase ?? 0) > 0,
 			fight: conflict.status === "active" && ["pending", "running"].includes(conflict.fight?.status) ? { kind: conflict.fight.kind, status: conflict.fight.status } : null,
+			// A Raid's escape still to settle (p380; M143).
+			raid: raidPending(conflict),
 			lasting: conflict.lasting?.kind ?? "",
 			// An infiltrator who stayed inside (p381; M123).
 			inside: Boolean(conflict.inside),
@@ -787,6 +793,9 @@ export class ConflictTracker extends SingletonApp {
 			roll: roll?.result ?? "",
 			canRoll: controls && !status && !roll,
 			saves: saves ? saves.map((key) => ({ key, label: t(`spycraft.saves.${key}`) })) : null,
+			// A Profile's Canvass Area or Perception, the roller's pick (p387; M143).
+			checks: !saves && (PROMPT_CHECKS[prompt.kind]?.length ?? 0) > 1
+				? PROMPT_CHECKS[prompt.kind].map((entry, index) => ({ index, label: checkTitle(entry.skill, entry.check) })) : null,
 			canSkip: controls && !status && ["crisis", "trace", "probe"].includes(prompt.kind),
 			isGM: game.user.isGM
 		};
@@ -819,6 +828,10 @@ export class ConflictTracker extends SingletonApp {
 		// A lasting seduction's rounds still to play (p60, p379).
 		if (conflict.lasting) lines.push(t(`spycraft.conflict.info.lasting.${conflict.lasting.kind}`, { left: conflict.lasting.left ?? 0 }));
 		if (conflict.fight && conflict.status === "active" && conflict.fight.status !== "over") lines.push(t(`spycraft.conflict.info.fight.${conflict.fight.kind}`));
+		if (raidPending(conflict)) lines.push(t("spycraft.conflict.info.raid"));
+		// How much of the round each side must be there for (p370–389; M143).
+		const names = Object.fromEntries(ROLES.map((role) => [role, sideName(conflict, sideOf(conflict, role))]));
+		for (const fact of involvementFacts(conflict, names)) lines.push(t(fact.key, { ...fact.data, time: fact.time ? localizeMessage(fact.time) : "" }));
 		if (conflict.type === "manhunt") {
 			const limit = publicityLimit(setup.authority, setup.notoriety);
 			lines.push(t("spycraft.conflict.info.publicity", { publicity: setup.publicity ?? 0, limit: limit ?? "∞" }));
@@ -1016,6 +1029,11 @@ export class ConflictTracker extends SingletonApp {
 		if (outcome) await conflictAction("settleFight", { id: this.selected, ...outcome });
 	}
 
+	/** How a Raid's escape went (p380; M143): the Predator got out, or was caught. */
+	static async #onRaid(_event, target) {
+		await conflictAction("settleRaid", { id: this.selected, caught: target.dataset.action === "raidCaught" });
+	}
+
 	static async #onRoll(_event, target) {
 		const conflict = getConflict(this.selected);
 		if (!conflict) return;
@@ -1088,8 +1106,21 @@ export class ConflictTracker extends SingletonApp {
 		await conflictAction("leapAboard", { id: conflict.id, actors });
 	}
 
+	/** Call in a Favor (p389). One won with a Strategy Table 6.17 marks asks how long it takes, for the round (p390; M143). */
 	static async #onDemandFavor(_event, target) {
-		await conflictAction("demandFavor", { id: this.selected, side: target.dataset.side });
+		const side = target.dataset.side;
+		const favor = getConflict(this.selected)?.sides[side]?.favors?.[0];
+		let minutes = 0;
+		if (favor?.timed) {
+			const form = await askFields({
+				title: t("spycraft.conflict.favorTitle"), icon: "fa-solid fa-clock", hint: t("spycraft.conflict.favorTimeHint"),
+				fields: [{ name: "minutes", label: t("spycraft.conflict.favorMinutes"), value: 10, min: 0 }],
+				ok: t("spycraft.conflict.demandFavor")
+			});
+			if (!form) return;
+			minutes = form.minutes;
+		}
+		await conflictAction("demandFavor", { id: this.selected, side, minutes });
 	}
 
 	static async #onSettleChange(_event, target) {
@@ -1099,7 +1130,7 @@ export class ConflictTracker extends SingletonApp {
 	static async #onPromptRoll(_event, target) {
 		const conflict = getConflict(this.selected);
 		const prompt = conflict?.prompts.find((entry) => entry.id === target.dataset.prompt);
-		if (prompt) await rollForPrompt(conflict, prompt, target.dataset.save);
+		if (prompt) await rollForPrompt(conflict, prompt, target.dataset.save, target.dataset.check);
 	}
 
 	static async #onPromptSkip(_event, target) {
