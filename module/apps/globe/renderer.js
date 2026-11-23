@@ -1,5 +1,5 @@
 import { seededRandom } from "../../rules/briefing.js";
-import { EARTH_KM, circleWithin, clamp, discLine, discRing, placesNear, toVector, turn, unproject, viewMatrix } from "../../rules/globe.js";
+import { EARTH_KM, circleWithin, clampBetween, discLine, discRing, placesNear, toVector, turn, unproject, viewMatrix } from "../../rules/globe.js";
 import { CITY_SCALE, GLOBE_FILL } from "../../rules/locator.js";
 
 /**
@@ -312,7 +312,7 @@ export class GlobeRenderer {
 		// A ring closing on the country as it's marked.
 		const ringAt = view.ring ? this.locate(view.ring.lat, view.ring.lon) : null;
 		if (ringAt?.shown) {
-			const closed = clamp(view.ring.amount, 0, 1);
+			const closed = clampBetween(view.ring.amount, 0, 1);
 			const size = 30 + (1 - closed) * Math.min(width, height) * 0.45;
 			context.strokeStyle = colours.mark;
 			context.lineWidth = line(1.4);
@@ -331,7 +331,7 @@ export class GlobeRenderer {
 		}
 
 		const pin = view.pin ? this.locate(view.pin.lat, view.pin.lon) : null;
-		const pinned = pin?.shown ? clamp(view.pin.amount ?? 1, 0, 1) : 0;
+		const pinned = pin?.shown ? clampBetween(view.pin.amount ?? 1, 0, 1) : 0;
 
 		// The cities of a close view, for its bearings.
 		if ((view.cities ?? true) && scale >= 4 && this.places.length) {

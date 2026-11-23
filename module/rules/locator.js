@@ -7,7 +7,7 @@
 /** How many pictures a location shows. */
 export const MAX_IMAGES = 6;
 
-import { clamp, wrapLon } from "./globe.js";
+import { clampBetween, wrapLon } from "./globe.js";
 
 const text = (value, max = 120) => (typeof value === "string" ? value.trim().slice(0, max) : "");
 
@@ -82,7 +82,7 @@ export function normalizeLocation(stored) {
 		name: text(stored.name),
 		region: text(stored.region),
 		country: text(stored.country),
-		lat: clamp(lat, -90, 90),
+		lat: clampBetween(lat, -90, 90),
 		// Brought into −180…180 only when it's outside, so a longitude inside keeps its digits.
 		lon: lon >= -180 && lon <= 180 ? lon : wrapLon(lon),
 		images
@@ -101,19 +101,13 @@ export const locationLine = (location) => [location?.name, location?.region].fil
 /* -------------------------------------------- */
 
 /**
- * @typedef {object} Showing The GC showing the team where the mission is: the Intel Phase board keeps the last one.
- * @property {string} id
- * @property {number} at When (ms).
- * @property {string} by The GC's user id.
- */
-
-/**
+ * The GC showing the team where the mission is: the Intel Phase board keeps the last one's id, so each browser plays a
+ * new showing once.
  * @param {unknown} stored
- * @returns {Showing|null}
+ * @returns {string|null}
  */
 export function normalizeShowing(stored) {
-	if (!stored || typeof stored !== "object" || !stored.id) return null;
-	return { id: String(stored.id), at: Number(stored.at) || 0, by: text(stored.by, 40) };
+	return typeof stored === "string" && stored ? stored.slice(0, 40) : null;
 }
 
 /* -------------------------------------------- */
@@ -150,7 +144,7 @@ export function locatorStages({ reach = null } = {}) {
 	// The country fills four-fifths of the view. A country wider than the globe's face stays a little way in, and a
 	// tiny one stops at half the city's view.
 	const fit = hasCountry && reach < 90 && reach > 0 ? 0.8 / Math.sin(reach * Math.PI / 180) : hasCountry && reach >= 90 ? 1 : Infinity;
-	const first = hasCountry ? { key: "country", scale: Math.round(clamp(fit, 1.8, CITY_SCALE / 2) * 100) / 100 } : { key: "region", scale: REGION_SCALE };
+	const first = hasCountry ? { key: "country", scale: Math.round(clampBetween(fit, 1.8, CITY_SCALE / 2) * 100) / 100 } : { key: "region", scale: REGION_SCALE };
 	return [first, { key: "city", scale: CITY_SCALE }, { key: "site", scale: SITE_SCALE }];
 }
 
@@ -289,13 +283,13 @@ const easeOut = (p) => 1 - (1 - p) ** 3;
  * @returns {Frame}
  */
 export function sampleTimeline(timeline, time) {
-	const t = clamp(Number(time) || 0, 0, timeline.duration);
+	const t = clampBetween(Number(time) || 0, 0, timeline.duration);
 	const done = t >= timeline.duration;
 	const frame = { beat: done ? "done" : "lead", progress: done ? 1 : 0, turn: timeline.reduced ? 1 : 0, scale: 1, blocks: 1, glitch: 0, country: 0, ring: 0, pin: 0, stage: 0, enhancing: false, locked: done, images: 0, done };
 	frame.images = timeline.images.filter((at) => at <= t).length;
 	for (const beat of timeline.beats) {
 		if (t < beat.start) break;
-		const progress = beat.end > beat.start ? clamp((t - beat.start) / (beat.end - beat.start), 0, 1) : 1;
+		const progress = beat.end > beat.start ? clampBetween((t - beat.start) / (beat.end - beat.start), 0, 1) : 1;
 		const current = t < beat.end && !done;
 		if (current) Object.assign(frame, { beat: beat.kind, progress });
 		switch (beat.kind) {
@@ -322,7 +316,7 @@ export function sampleTimeline(timeline, time) {
 					break;
 				}
 				// It closes in, the picture breaking into blocks; then the blocks resolve, a size at a time.
-				const zoom = clamp(progress / ZOOM_PART, 0, 1);
+				const zoom = clampBetween(progress / ZOOM_PART, 0, 1);
 				frame.scale = beat.from * (beat.to / beat.from) ** easeInOut(zoom);
 				if (progress < ZOOM_PART) frame.blocks = 1 + Math.round((RESOLVE_BLOCKS[0] - 1) * zoom);
 				else frame.blocks = RESOLVE_BLOCKS[Math.min(RESOLVE_BLOCKS.length - 1, Math.floor((progress - ZOOM_PART) / (1 - ZOOM_PART) * RESOLVE_BLOCKS.length))];

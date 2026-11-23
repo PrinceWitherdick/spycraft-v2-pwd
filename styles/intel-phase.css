@@ -92,24 +92,6 @@ chips at its far end. */
 	background: var(--spycraft-ops-panel);
 }
 
-.spycraft-intel-phase .spycraft-bundle-status--accepted,
-.spycraft-intel-phase .spycraft-intel-vote--accept {
-	border-color: var(--spycraft-good);
-	color: var(--spycraft-good);
-}
-
-.spycraft-intel-phase .spycraft-bundle-status--refused,
-.spycraft-intel-phase .spycraft-intel-vote--refuse {
-	border-color: var(--spycraft-bad);
-	color: var(--spycraft-bad);
-}
-
-.spycraft-intel-phase .spycraft-bundle-status--offered {
-	border-color: var(--spycraft-selected);
-	background: color-mix(in srgb, var(--spycraft-selected) 12%, transparent);
-	color: var(--spycraft-selected);
-}
-
 /* The team's cards, as many to a row as fit. */
 .spycraft-intel-phase .spycraft-intel-phase__cards {
 	display: grid;

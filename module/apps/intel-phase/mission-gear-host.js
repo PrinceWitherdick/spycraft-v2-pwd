@@ -3,6 +3,7 @@ import { formDialog } from "../../actions/check.js";
 import { playerAgents } from "../../actions/action-dice.js";
 import { CATEGORY_LETTERS } from "../../config.js";
 import { t, warn } from "../../i18n.js";
+import { takeTeamPick } from "../../actions/intel-phase.js";
 import { ownedCopy } from "../../actions/pick-items.js";
 import { anotherButton, heldByKey, heldKey, pickButton } from "../../rules/gear-picker.js";
 import { missionPickFit, missionPicksHeld, pickRoom, sumUpRoom, teamPickPool } from "../../rules/intel-phase.js";
@@ -173,6 +174,8 @@ export async function chooseMissionGear(actor, entry, { source, itemId, pressed 
 		category = await kitCategory(entry, actor, source, state);
 		if (!category) return false;
 	}
+	// A player's team pick is made on the GC's client, so two players can't both take it.
+	if (source === "team" && !game.user.isGM) return takeTeamPick(actor, { uuid: entry.uuid, itemId, category });
 	// An item the agent already holds from elsewhere moves to this pick instead of being made twice.
 	const existing = itemId ? actor.items.get(itemId) : null;
 	if (existing) return Boolean(await existing.update({ "system.pick.source": source, ...(category ? { "system.pick.category": category } : {}) }));

@@ -50,18 +50,13 @@ describe("the mission bundle (p219, p431)", () => {
 		expect(input("refused", { projected: true })).toEqual(none);
 	});
 
-	it("turns an old ledger's counts into entries with fixed ids, accepted, at the same cost", () => {
-		const old = { calibers: [1, 2, 2], commonItems: 3 };
-		const bundle = normalizeBundle(old);
-		expect(bundle.status).toBe("accepted");
-		expect(bundle.items.map((entry) => entry.id)).toEqual(["legacy-pick-0", "legacy-pick-1", "legacy-pick-2", "legacy-common-0", "legacy-common-1", "legacy-common-2"]);
-		expect(bundleCost(bundle).xp).toBe(53);
-		expect(normalizeBundle(old)).toEqual(bundle);
-		expect(normalizeBundle({ calibers: [], commonItems: 0 }).status).toBe("draft");
+	it("reads a bundle with no items as an empty draft", () => {
+		expect(normalizeBundle({})).toEqual({ items: [], status: "draft", votes: {} });
+		expect(normalizeBundle(null)).toEqual({ items: [], status: "draft", votes: {} });
 	});
 
 	it("keeps the ledger's XP reading the bundle as before", () => {
-		const ledger = normalizeMission({ ...emptyMission(), bundle: { calibers: [3, 2], commonItems: 4 } });
+		const ledger = normalizeMission({ ...emptyMission(), bundle: { items: [pick(3), pick(2), ...Array.from({ length: 4 }, () => ({ kind: "common" }))], status: "accepted" } });
 		expect(missionXp(ledgerInput(ledger)).bundle).toBe(-54);
 		const refused = normalizeMission({ ...emptyMission(), bundle: { items: [pick(3)], status: "refused" } });
 		expect(missionXp(ledgerInput(refused)).bundle).toBe(-0);

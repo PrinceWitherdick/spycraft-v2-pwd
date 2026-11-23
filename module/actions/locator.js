@@ -111,7 +111,7 @@ export async function showLocation() {
 		return false;
 	}
 	await changeBoard((board) => {
-		board.located = { id: foundry.utils.randomID(), at: game.time.serverTime, by: game.user.id };
+		board.located = foundry.utils.randomID();
 	});
 	return true;
 }
@@ -191,7 +191,7 @@ let known = "";
 /** Called during init. The globe opens for everyone when the GC shows the place, and keeps up with the ledger. */
 export function registerLocator() {
 	Hooks.on(INTEL_PHASE_HOOK, () => {
-		const id = currentBoard().located?.id ?? "";
+		const id = currentBoard().located ?? "";
 		const fresh = id && id !== known;
 		known = id;
 		if (fresh && currentLocation()) openLocator({ animate: true }).catch((error) => console.error(error));
@@ -200,6 +200,6 @@ export function registerLocator() {
 	// The open window is looked up by its id, so a ledger change doesn't load the globe for a client that never opens it.
 	Hooks.on(MISSION_HOOK, () => foundry.applications.instances.get(`${SYSTEM_ID}-locator`)?.locationChanged());
 	Hooks.once("ready", () => {
-		known = currentBoard().located?.id ?? "";
+		known = currentBoard().located ?? "";
 	});
 }

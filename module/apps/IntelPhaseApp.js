@@ -1,5 +1,5 @@
 import { activeAgents, missionThreatLevel, playerAgents } from "../actions/action-dice.js";
-import { briefingPages, briefingStyleLabel, createBriefing, currentIntelFiles, onBriefingPage, onJournalChange, openTransmitDialog, playTransmission, previewBriefing, readTally, seenHere } from "../actions/briefing.js";
+import { briefingPages, briefingStyleLabel, createBriefing, currentIntelFiles, onBriefingPage, onJournalChange, openBriefingPage, openTransmitDialog, playTransmission, previewBriefing, readTally, seenHere } from "../actions/briefing.js";
 import { currentMission, currentReview, inIntelPhase } from "../actions/campaign.js";
 import { confirm } from "../actions/check.js";
 import { openLocationEditor, openLocator, showLocation } from "../actions/locator.js";
@@ -40,6 +40,7 @@ import { categoryLabel, categoryOptions } from "../sheets/gear-labels.js";
 import { gearPicksContext } from "../sheets/gear-picks-context.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { SingletonApp } from "./SingletonApp.js";
+import { RedrawIfChanged } from "./redraw-if-changed.js";
 import { bundleContext } from "./intel-phase/bundle-context.js";
 import { missionPickersOpen, openMissionPicker, refreshMissionPickers } from "./intel-phase/mission-gear-host.js";
 import { applyOpsMotion, bootOps, decodeText, flashOps } from "./ops/motion.js";
@@ -105,7 +106,7 @@ const onGear = (run) => async (_event, target) => {
  *  - the GC's controls: the countdown, New Mission, and starting or ending the phase.
  * It opens for players when the phase starts or a bundle is offered.
  */
-export class IntelPhaseApp extends SingletonApp {
+export class IntelPhaseApp extends RedrawIfChanged(SingletonApp) {
 	static DEFAULT_OPTIONS = {
 		id: `${SYSTEM_ID}-intel-phase`,
 		// The ops look is dark in both of Foundry's themes (styles/ops.css).
@@ -118,7 +119,7 @@ export class IntelPhaseApp extends SingletonApp {
 			transmit: onBriefingPage(briefingOf, openTransmitDialog),
 			preview: onBriefingPage(briefingOf, previewBriefing),
 			newBriefing: () => createBriefing(),
-			openPage: onBriefingPage(briefingOf, (page) => page.parent?.sheet?.render({ force: true, pageId: page.id })),
+			openPage: onBriefingPage(briefingOf, openBriefingPage),
 			// The GC's Intel files, where every briefing is kept (the GC Toolkit's page).
 			openIntelFiles: () => game.system.api.openGmToolkit("intel"),
 			// The mission's place: the globe, the GC's form for it, and showing it to the team.
@@ -181,12 +182,6 @@ export class IntelPhaseApp extends SingletonApp {
 	 */
 	#now = null;
 
-	/** @type {string|null} The board's cards as last drawn, as JSON, so a redraw that changes none of them is skipped. */
-	#drawnBoard = null;
-
-	/** @type {object[]|null} The board's cards worked out for this render (_renderHTML). */
-	#cards = null;
-
 	/** @type {string} The agent just marked ready here, whose card flares when the board next draws. */
 	#flare = "";
 
@@ -228,8 +223,9 @@ export class IntelPhaseApp extends SingletonApp {
 			// Entries still to be handed out that no one carries yet.
 			context.needsHolders = bundle.items.some((entry) => !entry.issued && !game.actors.has(entry.holder));
 		}
-		// _renderHTML works the cards out first, whenever the board part is drawn.
-		if (partId === "board") context.agents = this.#cards;
+		// An agent's actor and items change often in play (damage, ammo, action dice), and most of it doesn't show on
+		// the board: those redraws (registerIntelPhaseApp) leave it as drawn when its cards come out the same.
+		if (partId === "board") this._signPart(partId, context.agents = this.#boardCards());
 		if (partId === "gc") {
 			context.timerOn = Boolean(board.timer);
 			context.minutes = board.timer?.minutes ?? PLANNING_MINUTES;
@@ -460,24 +456,6 @@ export class IntelPhaseApp extends SingletonApp {
 	#boardCards() {
 		const { board, mission } = this.#now;
 		return playerAgents().map((actor) => this.#agentCard(actor, board, mission.bundle));
-	}
-
-	/**
-	 * An agent's actor and items change often in play (damage, ammo, action dice), and most of it doesn't show on the
-	 * board. For those redraws (`boardIfChanged`, registerIntelPhaseApp) its cards are worked out first, and the part is
-	 * left as drawn when they come out the same. Any other render draws it.
-	 * @override
-	 */
-	async _renderHTML(context, options) {
-		this.#cards = null;
-		if (options.parts.includes("board")) {
-			const cards = this.#boardCards();
-			const key = JSON.stringify(cards);
-			if (options.boardIfChanged && !options.isFirstRender && key === this.#drawnBoard) options.parts = options.parts.filter((part) => part !== "board");
-			this.#drawnBoard = key;
-			this.#cards = cards;
-		}
-		return super._renderHTML(context, options);
 	}
 
 	/** @override */
@@ -772,7 +750,7 @@ export function registerIntelPhaseApp() {
 		}
 		// Only the GC has the last part (_configureRenderParts).
 		const drawn = [...parts].filter((part) => part !== "gc" || game.user.isGM);
-		if (drawn.length) IntelPhaseApp.refresh({ parts: drawn, boardIfChanged: true });
+		if (drawn.length) IntelPhaseApp.refresh({ parts: drawn, ifChanged: true });
 		if (allPickers) refreshMissionPickers();
 		else for (const id of pickers) refreshMissionPickers(id);
 		parts.clear();

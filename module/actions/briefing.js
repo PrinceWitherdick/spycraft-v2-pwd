@@ -446,6 +446,12 @@ export function readTally(sending) {
 }
 
 /**
+ * Open a briefing's journal entry at its page, as the Intel Phase window and the GC Toolkit's Intel files do.
+ * @param {JournalEntryPage} page
+ */
+export const openBriefingPage = (page) => page.parent?.sheet?.render({ force: true, pageId: page.id });
+
+/**
  * Show the GC a briefing as the players will see it, without sending it.
  * @param {JournalEntryPage} page
  * @returns {Promise<import("../apps/BriefingViewer.js").BriefingViewer>}

@@ -67,24 +67,13 @@ export function normalizeEntry(entry, fallbackId) {
 }
 
 /**
- * A stored bundle, old or new. A ledger from before the bundle held items kept only its picks' Calibers and a count of
- * Common Items: they become entries with nothing chosen, with ids fixed by their place so that reading the ledger
- * twice gives the same ids, and since its cost was already counted it stays accepted.
+ * A stored bundle.
  * @param {object} [stored]
  * @returns {Bundle}
  */
 export function normalizeBundle(stored) {
 	const value = stored && typeof stored === "object" ? stored : {};
-	if (!Array.isArray(value.items)) {
-		const calibers = Array.isArray(value.calibers) ? value.calibers.map((caliber) => wholeNumber(caliber, { min: 1 })) : [];
-		const commons = wholeNumber(value.commonItems);
-		const items = [
-			...calibers.map((caliber, index) => normalizeEntry({ kind: "pick", caliber }, `legacy-pick-${index}`)),
-			...Array.from({ length: commons }, (_unused, index) => normalizeEntry({ kind: "common" }, `legacy-common-${index}`))
-		];
-		return { items, status: items.length ? "accepted" : "draft", votes: {} };
-	}
-	const items = value.items.map((entry, index) => normalizeEntry(entry, `entry-${index}`));
+	const items = (Array.isArray(value.items) ? value.items : []).map((entry, index) => normalizeEntry(entry, `entry-${index}`));
 	const votes = Object.fromEntries(Object.entries(value.votes && typeof value.votes === "object" ? value.votes : {})
 		.filter(([, vote]) => BUNDLE_VOTES.includes(vote)));
 	return { items, status: BUNDLE_STATUSES.includes(value.status) ? value.status : "draft", votes };
@@ -222,7 +211,7 @@ export const MAX_TRANSMISSIONS = 10;
  * @property {Transmission[]} transmissions
  * @property {Record<string, boolean>} ready By actor id.
  * @property {PlanningTimer|null} timer The planning countdown, while one runs or has just run out.
- * @property {import("./locator.js").Showing|null} located The last time the GC showed the team where the mission is
+ * @property {string|null} located The id of the GC's last showing of where the mission is
  *   (module/actions/locator.js). Until then the players' window keeps the place to itself.
  */
 

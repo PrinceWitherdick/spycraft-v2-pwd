@@ -12,8 +12,8 @@ const RAD = Math.PI / 180;
 /** The Earth's mean radius, km. */
 export const EARTH_KM = 6371;
 
-/** @param {number} value @param {number} min @param {number} max */
-export const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+/** @param {number} value @param {number} min @param {number} max @returns {number} The value, kept from min to max (modifiers.js clamp takes a range). */
+export const clampBetween = (value, min, max) => Math.min(max, Math.max(min, value));
 
 /**
  * The dot product of a point in a list of vectors (three numbers a point) with another vector.
@@ -32,7 +32,7 @@ const dotAt = (points, at, v) => points[at] * v[0] + points[at + 1] * v[1] + poi
  * @returns {boolean}
  */
 export const circleWithin = ({ centre, cos }, vector, reach) =>
-	Math.acos(clamp(dotAt(centre, 0, vector), -1, 1)) <= reach + Math.acos(clamp(cos, -1, 1));
+	Math.acos(clampBetween(dotAt(centre, 0, vector), -1, 1)) <= reach + Math.acos(clampBetween(cos, -1, 1));
 
 /**
  * Whether a step from (x0, y0) to (x, y) crosses the half-line that runs east from the view's axis, and which way:
@@ -67,7 +67,7 @@ export function toVector(lat, lon) {
  * @returns {{lat: number, lon: number}} Degrees.
  */
 export function toLatLon([x, y, z]) {
-	return { lat: Math.asin(clamp(y, -1, 1)) / RAD, lon: Math.atan2(x, z) / RAD };
+	return { lat: Math.asin(clampBetween(y, -1, 1)) / RAD, lon: Math.atan2(x, z) / RAD };
 }
 
 /**
@@ -76,7 +76,7 @@ export function toLatLon([x, y, z]) {
  * @param {ArrayLike<number>} b
  * @returns {number}
  */
-export const angleBetween = (a, b) => Math.acos(clamp(a[0] * b[0] + a[1] * b[1] + a[2] * b[2], -1, 1)) / RAD;
+export const angleBetween = (a, b) => Math.acos(clampBetween(a[0] * b[0] + a[1] * b[1] + a[2] * b[2], -1, 1)) / RAD;
 
 /**
  * The distance between two places along the ground, in km.
@@ -380,7 +380,7 @@ export function reachFrom(polygon, lat, lon) {
 	const { points } = polygon[0];
 	let cos = 1;
 	for (let at = 0; at < points.length; at += 3) cos = Math.min(cos, dotAt(points, at, vector));
-	return Math.acos(clamp(cos, -1, 1)) / RAD;
+	return Math.acos(clampBetween(cos, -1, 1)) / RAD;
 }
 
 /**
