@@ -37,8 +37,8 @@ const UNITS = Object.freeze(["minute", "hour", "day", "month"]);
 /**
  * @typedef {object} RestPart Something resting looks after besides healing, such as sleep, food and water
  *   (module/actions/needs.js).
- * @property {(actor: Actor) => {boxes?: {name: string, label: string, hint?: string}[], hint?: string}|null} dialog
- *   The boxes and the hint line it adds to the Rest dialog, or null for none.
+ * @property {(actor: Actor) => {boxes?: {name: string, label: string, hint?: string}[], hint?: string}|null} [dialog]
+ *   The boxes and the hint line it adds to the Rest dialog, or null (or none given) for none.
  * @property {(actor: Actor, rest: RestDone) => {update?: object, after?: () => Promise<string[]>}|null} rested
  *   What the rest does: changes written with the healing, in the same update, then anything after, which gives
  *   lines for the card.
@@ -78,7 +78,7 @@ export async function rest(actor) {
 	if (inCombat(actor)) return warn("spycraft.rest.inCombat", { name: actor.name });
 	// A Treatment check today sets the day's healing rate itself (p145).
 	const rate = treatmentRate(actor);
-	const parts = REST_PARTS.map((part) => part.dialog(actor)).filter(Boolean);
+	const parts = REST_PARTS.map((part) => part.dialog?.(actor)).filter(Boolean);
 	const boxes = parts.flatMap((part) => part.boxes ?? []);
 	const form = await formDialog("rest", {
 		unitOptions: UNITS.map((value) => ({ value, label: t(`spycraft.rest.units.${value}`) })),

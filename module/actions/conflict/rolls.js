@@ -135,6 +135,7 @@ export async function rollForSide(conflict, side, twist = null) {
 	if (!actor) return conflictAction("flatRoll", { id: conflict.id, side });
 	const { skill, check, attribute, tags } = sideCheck(conflict, side, twist);
 	const { modifier, error } = sideModifiers(conflict, side);
+	const powerItems = sidePowerItems(conflict, side);
 	return rollSkillCheck(actor, skill, {
 		check: check ?? "",
 		attribute,
@@ -145,7 +146,7 @@ export async function rollForSide(conflict, side, twist = null) {
 			synergy: sideHelpers(conflict, side).length ? ["tactics"] : []
 		},
 		// A hacking side's computer, whose Power Rating the check uses: an optimized one saves after it (p129; M141).
-		...(sidePowerItems(conflict, side).length ? { cardExtra: { powerItems: sidePowerItems(conflict, side) } } : {})
+		...(powerItems.length ? { cardExtra: { powerItems } } : {})
 	});
 }
 

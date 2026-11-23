@@ -1,4 +1,5 @@
-import { appendControls, flagState, postCard, postNote, renderCard } from "../chat/cards.js";
+import { postCard, postNote, renderCard } from "../chat/cards.js";
+import { registerNoteAction } from "../chat/note-actions.js";
 import { commitCheckChange, registerCardAction } from "../chat/check-card.js";
 import { money, signed, t, warn } from "../i18n.js";
 import { cardOutcome } from "../rules/check-card.js";
@@ -448,22 +449,31 @@ export function registerOrganizations() {
 	});
 	// The Agency grows with game time (p397; M143).
 	onClockTick(offerGrowth);
-	Hooks.on("renderChatMessageHTML", activateGrowthCard);
+	registerNoteAction({
+		flag: GROWTH_FLAG, query: GROWTH_QUERY, owner: (state) => state.organization, offered: () => game.user.isGM,
+		button: { action: "raise", icon: "fa-solid fa-arrow-trend-up", label: () => t("spycraft.organization.growth.raise") },
+		run: raiseFromCard
+	});
 }
 
 /* -------------------------------------------- */
 /*  The Agency's growth (p397; M143)             */
 /* -------------------------------------------- */
 
-/** The flag on the GC's growth card: `{organization, raised}`, the organization's UUID and the Rating raised. */
+/** The flag on the GC's growth card: `{organization, used}`, the organization's UUID and whether a Rating was raised. */
 const GROWTH_FLAG = "organizationGrowth";
 
+/** The query that marks a growth card used, on the active GM's client. */
+const GROWTH_QUERY = `${SYSTEM_ID}.organizationGrown`;
+
 /**
- * Whether an organization has a player's agent among its members, the Agency the book means (p397).
- * @param {Actor} organization
- * @returns {boolean}
+ * The ids of the organizations a player's agent belongs to, the Agency the book means (p397).
+ * @returns {Set<string>}
  */
-const hasPlayerMembers = (organization) => membersOf(organization).some((actor) => actor.type === "agent" && actor.hasPlayerOwner);
+const playerOrganizationIds = () => new Set(game.actors
+	.filter((actor) => actor.type === "agent" && actor.hasPlayerOwner)
+	.map((actor) => actor.system?.organization?.id)
+	.filter(Boolean));
 
 /**
  * Each clock tick, on the active GC's client (p397; M143): an organization with player members starts counting the
@@ -472,17 +482,15 @@ const hasPlayerMembers = (organization) => membersOf(organization).some((actor) 
  */
 export async function offerGrowth() {
 	const now = game.time.worldTime;
-	for (const organization of game.actors.filter((actor) => actor.type === "organization" && hasPlayerMembers(actor))) {
+	const agencies = playerOrganizationIds();
+	for (const organization of game.actors.filter((actor) => actor.type === "organization" && agencies.has(actor.id))) {
 		const grownAt = organization.system.grownAt;
-		if (!Number.isFinite(grownAt) || grownAt > now) {
-			await organization.update({ "system.grownAt": now });
-			continue;
-		}
-		if (!growthDue(grownAt, now)) continue;
+		// A count not yet started (or ahead of a clock set back) starts now; a due one starts again from the card.
+		const fresh = !Number.isFinite(grownAt) || grownAt > now;
+		const due = !fresh && growthDue(grownAt, now);
+		if (!fresh && !due) continue;
 		await organization.update({ "system.grownAt": now });
-		await postNote(null, t("spycraft.organization.growth.due", { name: organization.name }), {
-			mode: "gm", flags: { [GROWTH_FLAG]: { organization: organization.uuid, raised: "" } }
-		});
+		if (due) await postNote(null, t("spycraft.organization.growth.due", { name: organization.name }), { mode: "gm", flags: { [GROWTH_FLAG]: { organization: organization.uuid } } });
 	}
 }
 
@@ -491,7 +499,7 @@ export async function offerGrowth() {
  * @param {Actor} organization
  * @returns {Promise<string|null>} The Rating raised.
  */
-export async function growOrganization(organization) {
+async function growOrganization(organization) {
 	if (!game.user.isGM || organization?.type !== "organization") return null;
 	const label = (key) => t(`spycraft.organization.ratings.${key}`);
 	const ratings = organization.system.ratings;
@@ -511,17 +519,12 @@ export async function growOrganization(organization) {
 }
 
 /**
- * The growth card's button, for the GC until a Rating is raised.
- * @param {ChatMessage} message
- * @param {HTMLElement} html
+ * The growth card's button's work, for the GC until a Rating is raised.
+ * @param {ChatMessage} _message
+ * @param {object} state
+ * @returns {Promise<string|null>} The Rating raised.
  */
-function activateGrowthCard(message, html) {
-	const state = flagState(message, GROWTH_FLAG);
-	if (!state?.organization || state.raised || !game.user.isGM) return;
-	appendControls(html, [{ action: "raise", icon: "fa-solid fa-arrow-trend-up", label: t("spycraft.organization.growth.raise") }], "organizationGrowth", async () => {
-		const organization = fromUuidSync(state.organization);
-		if (!organization) return warn("spycraft.organization.gone");
-		const raised = await growOrganization(organization);
-		if (raised) await message.update({ [`flags.${SYSTEM_ID}.${GROWTH_FLAG}.raised`]: raised });
-	});
+function raiseFromCard(_message, state) {
+	const organization = fromUuidSync(state.organization);
+	return organization ? growOrganization(organization) : warn("spycraft.organization.gone");
 }

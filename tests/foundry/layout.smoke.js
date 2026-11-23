@@ -879,7 +879,7 @@ describe("layout", () => {
 			attacker: agent.uuid, target: target.uuid, targetName: target.name, formula: "12", hits: [{ total: 12, boosted: false }], types: ["acid"],
 			acidThreat: true, cover: { total: false, parts: { personal: 2, scenery: 1 } }
 		});
-		for (const [where, message, selector] of [["split note", split, "[data-split-check]"], ["surface note", surface, "[data-surface-check]"], ["acid card", acid, "[data-damage-action=acidItems]"]]) {
+		for (const [where, message, selector] of [["split note", split, "[data-note-action=finish]"], ["surface note", surface, "[data-surface-check]"], ["acid card", acid, "[data-damage-action=acidItems]"]]) {
 			await rendered(message, (element) => element.querySelector(selector));
 			audit(where, cardElement(message));
 		}
@@ -947,7 +947,7 @@ describe("layout", () => {
 		await organization.update({ "system.grownAt": game.time.worldTime - 91 * 86400 });
 		await offerGrowth();
 		const card = await newMessage(count, (message) => message.flags?.[SYSTEM_ID]?.organizationGrowth, "the growth card");
-		await rendered(card, (element) => element.querySelector("[data-organization-growth]"));
+		await rendered(card, (element) => element.querySelector("[data-note-action=raise]"));
 		audit("the growth card", cardElement(card));
 		expect(findings, listed(findings)).toEqual([]);
 		expect(measured, "M143's pieces measured").toBeGreaterThan(6);
@@ -1025,7 +1025,7 @@ describe("layout", () => {
 		audit("the runaway card", runaway);
 		expect(eventState(game.messages.get(runaway.dataset.messageId))?.runaway?.size).toBe("L");
 		audit("the halfway note", await card(() => postNote(null, "Layout halfway", { mode: "gm", flags: { furyHalfway: { kind: "wind", key: "severe", done: false } } }), "furyHalfway", "[data-fury-halfway]"));
-		audit("the wire fu note", await card(() => postNote(agent, "Layout wire fu", { mode: "gm", flags: { wireFuFall: { actor: agent.uuid, feet: 20, done: false } } }), "wireFuFall", "[data-wire-fu]"));
+		audit("the wire fu note", await card(() => postNote(agent, "Layout wire fu", { mode: "gm", flags: { wireFuFall: { actor: agent.uuid, feet: 20 } } }), "wireFuFall", "[data-note-action=fall]"));
 		const combat = await fight([tokenOf(agent)]);
 		audit("the join card", await card(() => offerJoinRolls(combat), "joinCombat", "[data-join-combat]"));
 		// The event dialog's hazard fields, with the runaway vehicle's Size and speed.

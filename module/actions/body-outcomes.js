@@ -33,6 +33,7 @@ import { failedSaveUpdate, saveBonusOf } from "./repair.js";
 import { rollSave } from "./save.js";
 import { askScenery } from "./scenery.js";
 import { actorsInPlay, actorToken, shownName } from "./scene.js";
+import { mountRiddenBy } from "./npc-situation.js";
 import { vehicleAboard } from "./vehicle-qualities.js";
 
 /**
@@ -439,7 +440,7 @@ async function applySmash(message, state, tier) {
  */
 function mountOf(actor, kind) {
 	if (kind === "foot") return null;
-	if (kind === "animal") return actorsInPlay({ type: "npc" }).find((npc) => npc.system.rider?.includes?.(actor.id)) ?? null;
+	if (kind === "animal") return mountRiddenBy(actor);
 	return vehicleAboard(actor)?.vehicle ?? null;
 }
 

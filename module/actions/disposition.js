@@ -441,7 +441,7 @@ const JOIN_FLAG = "joinCombat";
  * @param {Combat} combat
  * @returns {Promise<Actor[]>}
  */
-export async function joinCandidates(combat) {
+async function joinCandidates(combat) {
 	const scene = combat.scene ?? canvas.scene;
 	if (!scene) return [];
 	const { perceivesToken } = await import("./senses.js");

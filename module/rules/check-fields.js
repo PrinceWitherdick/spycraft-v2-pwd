@@ -7,6 +7,7 @@
 
 import { succeeded } from "./check-card.js";
 import { CHECK_UNIT_SECONDS } from "./check-time.js";
+import { HEALING_SECONDS } from "./healing.js";
 import { TIME_UNITS } from "./time.js";
 
 /** A retry whose Retry entry says the check grows harder widens the error range by 2 a try (p104, Table 2.9). */
@@ -71,12 +72,6 @@ export function trySeconds(time) {
 	return count * CHECK_UNIT_SECONDS[time.unit];
 }
 
-/** Table 3.1's restart points as seconds of work before False Start's check begins again (p202). */
-export const RESTART_SECONDS = Object.freeze({
-	round: TIME_UNITS.round, minute: TIME_UNITS.minute, tenMinutes: 10 * TIME_UNITS.minute, hour: TIME_UNITS.hour,
-	day: TIME_UNITS.day, week: TIME_UNITS.week, month: TIME_UNITS.month
-});
-
 /**
  * How long a failed try held up a retry (p104, p202; M141): its own time, or, stopped mid-way under False Start, only
  * the work up to Table 3.1's restart point.
@@ -86,7 +81,8 @@ export const RESTART_SECONDS = Object.freeze({
  */
 export function waitedSeconds(time, restart = null) {
 	const full = trySeconds(time);
-	return restart && RESTART_SECONDS[restart] ? Math.min(full, RESTART_SECONDS[restart]) : full;
+	// Table 3.1's restart points (p202) are units of the clock, ten minutes among them.
+	return restart && HEALING_SECONDS[restart] ? Math.min(full, HEALING_SECONDS[restart]) : full;
 }
 
 /**

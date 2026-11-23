@@ -110,6 +110,16 @@ export function cardData(actor, content, { rolls = [], mode, flags, whisper } = 
 }
 
 /**
+ * Whisper recipients for something only the GCs and a character's players see: every GC, and each user who owns one of
+ * the characters.
+ * @param {...Actor} actors
+ * @returns {string[]} The users' ids.
+ */
+export const ownersAndGms = (...actors) => game.users
+	.filter((user) => user.isGM || actors.some((actor) => actor?.testUserPermission(user, "OWNER")))
+	.map((user) => user.id);
+
+/**
  * Post a one-line note, such as who rolled what, as a chat card.
  * @param {Actor|null} actor
  * @param {string} text

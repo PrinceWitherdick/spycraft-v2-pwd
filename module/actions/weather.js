@@ -15,21 +15,17 @@ import { SYSTEM_ID } from "../system-id.js";
 export const windOf = (scene) => scene?.getFlag?.(SYSTEM_ID, "weather.wind") ?? "";
 
 /**
- * The scene a character stands on: an unlinked token's own, else the scene on the canvas when it holds the actor's
- * linked token. Null off the map.
- * @param {Actor|null|undefined} actor
- * @returns {Scene|null}
- */
-export function sceneOfActor(actor) {
-	if (!actor) return null;
-	if (actor.isToken) return actor.token?.parent ?? null;
-	const scene = globalThis.canvas?.scene;
-	return scene?.tokens?.some?.((token) => token.actorLink && token.actorId === actor.id) ? scene : null;
-}
-
-/**
- * The wind where a character stands, or "".
+ * The wind where a character stands, or "": an unlinked token's own scene's, else the canvas scene's when it holds the
+ * actor's linked token. Derivation calls this for every actor, so the scene's wind is read before its tokens are
+ * searched: a calm scene costs no scan.
  * @param {Actor|null|undefined} actor
  * @returns {string}
  */
-export const actorWind = (actor) => windOf(sceneOfActor(actor));
+export function actorWind(actor) {
+	if (!actor) return "";
+	if (actor.isToken) return windOf(actor.token?.parent);
+	const scene = globalThis.canvas?.scene;
+	const wind = windOf(scene);
+	if (!wind) return "";
+	return scene.tokens?.some?.((token) => token.actorLink && token.actorId === actor.id) ? wind : "";
+}

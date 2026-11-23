@@ -152,11 +152,11 @@ Object.assign(HANDLERS, {
 			if (qualifies) conflict.setup.duress = act === "torture" ? "actTorture" : "actViolence";
 			await save(conflict);
 			// What the act costs the interrogator in exposure waits in the ledger for the GC (Table 7.7, p438; M143). The
-			// Prey is a bystander when its token is neutral, as a hit is judged (module/actions/exposure-flags.js).
-			const infraction = qualifies ? actInfraction(act, { bystander: (prey.token ?? prey.getActiveTokens(false, true)[0])?.disposition === CONST.TOKEN_DISPOSITIONS.NEUTRAL }) : null;
+			// Prey is a bystander as a hit is judged.
+			const { flagInfraction, isBystander } = qualifies ? await import("../exposure-flags.js") : {};
+			const infraction = qualifies ? actInfraction(act, { bystander: isBystander(prey) }) : null;
 			const interrogator = infraction ? actorOf(conflict.sides[sideOf(conflict, "predator")].roller) : null;
 			if (interrogator) {
-				const { flagInfraction } = await import("../exposure-flags.js");
 				await flagInfraction(interrogator, infraction.group, infraction.key, t("spycraft.exposureFlags.interrogation", {
 					name: interrogator.name, target: prey.name, act: t(`spycraft.conflict.inflict.${actKey}`)
 				}));

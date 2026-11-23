@@ -61,7 +61,7 @@ export function movedThisRound(actor) {
 export function npcSituation(actor, { conflict = null } = {}) {
 	const system = actor.system;
 	// The first of its riders (p447; M144).
-	const rider = system.rider?.[0] ? game.actors.get(system.rider[0]) : null;
+	const rider = system.rider[0] ? game.actors.get(system.rider[0]) : null;
 	return {
 		moved: movedThisRound(actor),
 		dark: isDark(sceneOf(actor)),
@@ -76,14 +76,21 @@ export function npcSituation(actor, { conflict = null } = {}) {
 }
 
 /**
+ * The mount a character rides: the NPC in play whose riders name them (p450; M144).
+ * @param {Actor} actor
+ * @returns {Actor|null}
+ */
+export const mountRiddenBy = (actor) => actorsInPlay({ type: "npc" }).find((npc) => npc.system.rider.includes(actor.id)) ?? null;
+
+/**
  * The animal an agent rides, or failing that the one they target.
  * @param {Actor} agent
  * @returns {Actor|null}
  */
 function mountOf(agent) {
 	const animal = (actor) => actor?.type === "npc" && actor.system.animal;
-	const ridden = actorsInPlay().find((actor) => animal(actor) && actor.system.rider?.includes?.(agent.id));
-	if (ridden) return ridden;
+	const ridden = mountRiddenBy(agent);
+	if (animal(ridden)) return ridden;
 	const targeted = targetedActor();
 	return animal(targeted) ? targeted : null;
 }

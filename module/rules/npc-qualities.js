@@ -16,6 +16,7 @@
  * (the attribute scores), and skilled (the NPC's skill list).
  */
 
+import { stashFits } from "./detection.js";
 import { SIZE_ORDER } from "./gear-codes.js";
 import { wholeNumber } from "./modifiers.js";
 import { BASE_THREAT } from "./skills.js";
@@ -589,6 +590,9 @@ export function mountHolds(mountSize, riderSizes) {
 	return load <= 1 + 1e-9;
 }
 
+/** A trained animal carries or fetches items at least 2 Size categories smaller than itself (p448, p452). */
+const ERRAND_STEPS = 2;
+
 /**
  * The largest item a trained animal may carry or fetch (p448, p452; M144): its Size less 2 categories, or null when
  * that's smaller than any.
@@ -596,7 +600,7 @@ export function mountHolds(mountSize, riderSizes) {
  * @returns {string|null}
  */
 export function errandLimit(animalSize) {
-	const index = SIZE_ORDER.indexOf(animalSize) - 2;
+	const index = SIZE_ORDER.indexOf(animalSize) - ERRAND_STEPS;
 	return index >= 0 ? SIZE_ORDER[index] : null;
 }
 
@@ -609,8 +613,7 @@ export function errandLimit(animalSize) {
  */
 export function errandFits(animalSize, itemSize) {
 	if (!itemSize || !SIZE_ORDER.includes(itemSize)) return true;
-	const limit = errandLimit(animalSize);
-	return limit !== null && SIZE_ORDER.indexOf(itemSize) <= SIZE_ORDER.indexOf(limit);
+	return stashFits(itemSize, animalSize, ERRAND_STEPS);
 }
 
 /** Guard on command's reach, in feet (p449). */

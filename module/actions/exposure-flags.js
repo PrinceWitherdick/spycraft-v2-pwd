@@ -175,15 +175,21 @@ function attackerOf(source) {
 }
 
 /**
+ * Whether a character is a bystander, as Table 7.7's honor code judges one: their token is neutral.
+ * @param {Actor} actor
+ * @returns {boolean}
+ */
+export const isBystander = (actor) => actorToken(actor)?.disposition === CONST.TOKEN_DISPOSITIONS.NEUTRAL;
+
+/**
  * A hit on a bystander, a character whose token is neutral: harm, or a kill if it leaves them dead (Table 7.7's honor
  * code). Whether it was intended is the GC's call.
  * @param {Actor} actor The one hit.
  * @param {object} hit
  */
 async function onHit(actor, hit) {
-	if (!flagging() || isAgent(actor) || actor.type === "vehicle") return;
+	if (!flagging() || isAgent(actor) || actor.type === "vehicle" || !isBystander(actor)) return;
 	const token = actorToken(actor);
-	if (token?.disposition !== CONST.TOKEN_DISPOSITIONS.NEUTRAL) return;
 	const attacker = attackerOf(hit.source);
 	if (!isAgent(attacker) || !playerAgents().includes(attacker)) return;
 	const killed = actor.statuses?.has("dead");

@@ -167,7 +167,7 @@ export function attackOptions(actor, {
  * @param {{kind: string, category: string}} attack
  * @returns {boolean}
  */
-export const hurledAttack = ({ kind, category }) => ["hurled", "exoticHurled"].includes(category) || kind === "hurled" || kind === "melee" || kind === "unarmed";
+const hurledAttack = ({ kind, category }) => ["hurled", "exoticHurled"].includes(category) || kind === "hurled" || kind === "melee" || kind === "unarmed";
 
 /**
  * The wind's penalty with a ranged attack where the attacker stands (Table 7.3, p404; M144), as a modifier for the
@@ -176,7 +176,7 @@ export const hurledAttack = ({ kind, category }) => ["hurled", "exoticHurled"].i
  * @param {{ranged: boolean, kind: string, category: string}} attack
  * @returns {object[]}
  */
-export function windModifiers(actor, { ranged, kind, category }) {
+function windModifiers(actor, { ranged, kind, category }) {
 	const level = actorWind(actor);
 	const { modifier } = windAttack(level, { ranged, hurled: hurledAttack({ kind, category }) });
 	return modifier ? [{ label: "feat", name: t("spycraft.events.weather.windAttack", { wind: t(`spycraft.vehicleHazards.weather.wind.${level}`) }), value: modifier }] : [];

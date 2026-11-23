@@ -1,8 +1,8 @@
-import { postCard, renderCard } from "../chat/cards.js";
 import { t } from "../i18n.js";
 import { healthConditions } from "../rules/damage.js";
 import { HEALING_SECONDS, REST_RECOVERY, downtimeIncrements, healInjuries, recoveryLocks, restRecovery } from "../rules/healing.js";
 import { SYSTEM_ID } from "../system-id.js";
+import { postResult } from "./check-results.js";
 import { addStatus, removeStatuses } from "./conditions.js";
 import { targetKind } from "./damage.js";
 import { inExposure } from "./environment.js";
@@ -26,16 +26,13 @@ import { registerRestPart } from "./rest.js";
 /** Effect flag: seconds an untimed knockout still has to run before rest wakes the character. */
 const WAKE_FLAG = "wakeAfter";
 
-/** Seconds in a round, for a knockout counted in rounds. */
-const ROUND = HEALING_SECONDS.round;
-
 /**
  * Heal a character's critical injuries by some increments, curing those that reach 0 (Table 5.5, p334).
  * @param {Actor} actor
  * @param {number} increments
  * @returns {Promise<string[]>} Lines naming what healed and what's left.
  */
-export async function healInjuriesOn(actor, increments) {
+async function healInjuriesOn(actor, increments) {
 	const injuries = actor?.system?.injuries ?? [];
 	const result = healInjuries(injuries, increments);
 	if (!result.changed || !actor.isOwner) return [];
@@ -68,7 +65,7 @@ export async function healMissionInjuries() {
 	const lines = [];
 	for (const actor of game.actors.filter(healsWithTime)) lines.push(...(await healInjuriesOn(actor, 1)));
 	if (!lines.length) return;
-	await postCard(null, await renderCard("round-summary", { title: t("spycraft.recovery.missionTitle"), lines }), { mode: "gm" });
+	await postResult(null, t("spycraft.recovery.missionTitle"), lines, [], { mode: "gm" });
 }
 
 /**
@@ -82,7 +79,7 @@ async function knockoutLeft(effect) {
 	if (Number.isFinite(kept)) return kept;
 	// An effect with no time of its own reads as an endless duration.
 	const { value, units } = effect.duration ?? {};
-	if (Number.isFinite(value) && value > 0) return units === "rounds" ? value * ROUND : units === "minutes" ? value * 60 : value;
+	if (Number.isFinite(value) && value > 0) return units === "rounds" ? value * HEALING_SECONDS.round : units === "minutes" ? value * HEALING_SECONDS.minute : value;
 	const { knockout, unit } = REST_RECOVERY.unconscious;
 	return (await new Roll(knockout).evaluate()).total * unit;
 }
@@ -134,6 +131,6 @@ function restedInjuries(actor, { seconds }) {
 
 /** Called during init. */
 export function registerRecovery() {
-	registerRestPart({ dialog: () => null, rested: restedInjuries });
-	registerRestPart({ dialog: () => null, rested: restedConditions });
+	registerRestPart({ rested: restedInjuries });
+	registerRestPart({ rested: restedConditions });
 }

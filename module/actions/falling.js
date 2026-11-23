@@ -1,4 +1,5 @@
 import { appendControls, flagState, postCard, postNote, renderCard } from "../chat/cards.js";
+import { registerNoteAction } from "../chat/note-actions.js";
 import { wireFuFalls } from "../rules/campaign-qualities.js";
 import { cardState, linkedCheckCards, registerCardControls } from "../chat/check-card.js";
 import { t, warn } from "../i18n.js";
@@ -197,8 +198,11 @@ export function fallSelected() {
 	return openFall(actors);
 }
 
-/** Flag on the GC's note that a wire-fu move ended in the air: {actor, feet, done}. */
+/** Flag on the GC's note that a wire-fu move ended in the air: {actor, feet, used}. */
 const WIRE_FU_FLAG = "wireFuFall";
+
+/** The query that marks a wire-fu note used, on the active GM's client. */
+const WIRE_FU_QUERY = `${SYSTEM_ID}.wireFuUsed`;
 
 /**
  * A wire-fu move that ends in the air (p410; M144): with the map's flight reading on, a player or special character
@@ -220,24 +224,19 @@ async function onWireFuMove(token, movement, operation, user) {
 		elevation: feet, from: movement?.origin?.elevation ?? null, flightSpeed: actor.system?.flightSpeed ?? 0
 	});
 	if (!falls) return;
-	await postNote(actor, t("spycraft.fall.wireFu", { name: token.name, feet }), { mode: "gm", flags: { [WIRE_FU_FLAG]: { actor: actor.uuid, feet, done: false } } });
+	await postNote(actor, t("spycraft.fall.wireFu", { name: token.name, feet }), { mode: "gm", flags: { [WIRE_FU_FLAG]: { actor: actor.uuid, feet } } });
 }
 
 /**
- * The wire-fu note's Fall button, for the GC: the Fall tool from the height the move ended at.
- * @param {ChatMessage} message
- * @param {HTMLElement} html
+ * The wire-fu note's Fall button's work: the Fall tool from the height the move ended at.
+ * @param {ChatMessage} _message
+ * @param {object} state
+ * @returns {Promise<ChatMessage|null>}
  */
-function activateWireFu(message, html) {
-	const state = flagState(message, WIRE_FU_FLAG);
-	if (!state || state.done || !game.user.isGM) return;
-	appendControls(html, [{ action: "fall", icon: "fa-solid fa-person-falling", label: t("spycraft.fall.button") }], "wireFu", async () => {
-		const actor = fromUuidSync(state.actor);
-		if (!actor) return warn("spycraft.check.gone");
-		const card = await openFall([actor], { feet: state.feet });
-		if (card) await message.setFlag(SYSTEM_ID, WIRE_FU_FLAG, { ...state, done: true });
-		return card;
-	});
+async function wireFuFall(_message, state) {
+	const actor = fromUuidSync(state.actor);
+	if (!actor) return warn("spycraft.check.gone");
+	return openFall([actor], { feet: state.feet });
 }
 
 /** Called during init. */
@@ -246,5 +245,9 @@ export function registerFalling() {
 	registerCardControls(fallControls);
 	// Wire fu's moves up through the air (p410; M144).
 	Hooks.on("moveToken", (token, movement, operation, user) => onWireFuMove(token, movement, operation, user).catch((error) => console.error(error)));
-	Hooks.on("renderChatMessageHTML", activateWireFu);
+	registerNoteAction({
+		flag: WIRE_FU_FLAG, query: WIRE_FU_QUERY, owner: (state) => state.actor, offered: () => game.user.isGM,
+		button: { action: "fall", icon: "fa-solid fa-person-falling", label: () => t("spycraft.fall.button") },
+		run: wireFuFall
+	});
 }

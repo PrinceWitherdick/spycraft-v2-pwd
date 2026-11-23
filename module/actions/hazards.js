@@ -437,6 +437,7 @@ export async function afterHit(actor, hit, landed) {
  */
 async function acidOnItems(actor, items, damage) {
 	const lines = [];
+	const updates = [];
 	for (const { id, name, save } of items) {
 		const item = actor.items.get(id);
 		if (!item || item.system.condition === "destroyed") continue;
@@ -445,9 +446,10 @@ async function acidOnItems(actor, items, damage) {
 			lines.push(t("spycraft.ownGear.itemSpared", { name }));
 			continue;
 		}
-		if (result.failures && item.isOwner) await item.update({ "system.failedSaves": (item.system.failedSaves ?? 0) + result.failures });
+		if (result.failures) updates.push({ _id: id, "system.failedSaves": (item.system.failedSaves ?? 0) + result.failures });
 		lines.push(t(result.failures ? "spycraft.area.acidItemFails" : "spycraft.area.acidItemHolds", { name, result: result.total, dc: result.dc }));
 	}
+	if (updates.length && actor.isOwner) await actor.updateEmbeddedDocuments("Item", updates);
 	return lines;
 }
 

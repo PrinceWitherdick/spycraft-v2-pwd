@@ -1,6 +1,6 @@
-import { postCard, postNote, renderCard } from "../chat/cards.js";
+import { postNote } from "../chat/cards.js";
 import { cardState, cardsLinkedTo, registerCardControls, registerCardNotes } from "../chat/check-card.js";
-import { checkTitle, t } from "../i18n.js";
+import { checkName, t } from "../i18n.js";
 import {
 	BINDINGS,
 	ESCAPE_ERROR_GROWTH,
@@ -40,7 +40,7 @@ import { grantSurprise } from "./ambush.js";
 import { actorRef, harmTracks, patientOf, postResult, refuse, registerResult, sceneEpoch, tierOf } from "./check-results.js";
 import { addStatuses, removeStatuses } from "./conditions.js";
 import { applyDamage } from "./damage.js";
-import { actorsInPlay } from "./scene.js";
+import { actorsInPlay, sceneCharacters } from "./scene.js";
 
 /**
  * What Athletics and Acrobatics checks of the body do (p109–119): Bind ties
@@ -508,13 +508,13 @@ async function spotSkydiver(message, state) {
 	const diver = fromUuidSync(state.actor ?? "");
 	const dive = cardReading(state, "skydiving")?.picks.find((pick) => pick.group === "dive")?.row ?? "standard";
 	const spotting = skydiveSpotting(dive);
-	const tokens = (canvas.ready ? canvas.tokens.placeables : []).filter((token) => token.actor && token.actor !== diver && ["agent", "npc"].includes(token.actor.type));
+	const tokens = sceneCharacters((token) => token.actor !== diver);
 	const form = await askFields({
 		title: t("spycraft.skydive.spotTitle", { name: diver?.name ?? "" }), icon: "fa-solid fa-binoculars",
 		hint: t("spycraft.skydive.spotHint", { dc: spotting.dc }),
 		fields: [{
 			name: "check", label: t("spycraft.facade.check"),
-			options: ["notice.awareness", "search.perception"].map((key) => ({ value: key, label: checkTitle(...key.split(".")) }))
+			options: ["notice.awareness", "search.perception"].map((key) => ({ value: key, label: checkName(key) }))
 		}],
 		ok: t("spycraft.skydive.spotRoll")
 	});
@@ -533,9 +533,7 @@ async function spotSkydiver(message, state) {
 		rolls.push(roll);
 		open = t(`spycraft.skydive.open.${spotting.open.unit}`, { count: roll.total });
 	}
-	await postCard(diver, await renderCard("round-summary", {
-		title: t("spycraft.skydive.spotTitle", { name: diver?.name ?? "" }), lines: [open, t("spycraft.skydive.spotDc", { dc: spotting.dc })]
-	}), { rolls, mode: "gm" });
+	await postResult(diver, t("spycraft.skydive.spotTitle", { name: diver?.name ?? "" }), [open, t("spycraft.skydive.spotDc", { dc: spotting.dc })], rolls, { mode: "gm" });
 	const [skill, check] = form.check.split(".");
 	const attribute = findCheck(skill, check)?.attributes[0] ?? "wis";
 	for (const token of tokens.filter((each) => picked.has(each.id))) {

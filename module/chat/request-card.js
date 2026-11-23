@@ -5,7 +5,7 @@ import { checkLabel, saveTitle, t, warn } from "../i18n.js";
 import { cardOutcome } from "../rules/check-card.js";
 import { mayRollRequest, requestMode, requestRows } from "../rules/roll-requests.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { appendControls, flagState, postCard, renderCard } from "./cards.js";
+import { appendControls, flagState, ownersAndGms, postCard, renderCard } from "./cards.js";
 import { cardState, commitCheckChange, linkedCheckCards, privateCard, watchLinkedChecks } from "./check-card.js";
 import { spycraftDialog } from "../dialogs.js";
 
@@ -146,15 +146,6 @@ function renderRequestCard(state, cards) {
 	});
 }
 
-/**
- * Whisper recipients for a request only its agents' players see: their
- * owners, and every GC.
- * @param {Actor[]} actors
- * @returns {string[]}
- */
-function recipients(actors) {
-	return game.users.filter((user) => user.isGM || actors.some((actor) => actor.testUserPermission(user, "OWNER"))).map((user) => user.id);
-}
 
 /**
  * Show each agent's player the pop-up, without waiting for them. An agent
@@ -184,7 +175,7 @@ export async function postRequestCard(state, { whisper = false, popup = true } =
 	const message = await postCard(null, await renderRequestCard(state, new Map()), {
 		mode: "public",
 		flags: { [FLAG]: { ...state, rolled: [], dcApplied: [] } },
-		...(whisper ? { whisper: recipients(actors) } : {})
+		...(whisper ? { whisper: ownersAndGms(...actors) } : {})
 	});
 	if (popup && message) sendPopups(message, actors);
 	return message;

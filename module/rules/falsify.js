@@ -7,6 +7,7 @@
 import { DC_TABLES, readTable } from "./dc-tables.js";
 import { succeeded } from "./check-card.js";
 import { clamp } from "./modifiers.js";
+import { TIME_UNITS } from "./time.js";
 
 /**
  * The two kinds of façade (p131–132), each read from its own table in Chapter 2's DC tables, and the time an observer spends in one's presence before checking again: a
@@ -123,7 +124,7 @@ export function watchAfter(watch, { tier, seen, now = null, unit = null }) {
 export const recheckAfter = (checks) => 2 ** Math.max(0, Math.trunc(checks) - 1);
 
 /** A façade's recheck units in seconds of world time (p132). */
-export const FACADE_UNIT_SECONDS = Object.freeze({ hour: 3600, day: 86400 });
+export const FACADE_UNIT_SECONDS = Object.freeze({ hour: TIME_UNITS.hour, day: TIME_UNITS.day });
 
 /**
  * Whether an observer is due to look at a façade again (p132; M141): one who bought it, once the clock reaches the time

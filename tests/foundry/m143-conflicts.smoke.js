@@ -252,9 +252,9 @@ describe("m143-conflicts", () => {
 		const card = await newMessage(count, (message) => flagOf(message, "organizationGrowth")?.organization === organization.uuid, "the growth card");
 		expect(organization.system.grownAt, "the count starts again").toBe(game.time.worldTime);
 		fillNext({ choice: "tools" });
-		await clickCard(card, "[data-organization-growth=raise]");
+		await clickCard(card, "[data-note-action=raise]");
 		await waitFor(() => organization.system.ratings.tools === 3, { message: "Tools raised" });
-		await waitFor(() => flagOf(game.messages.get(card.id), "organizationGrowth")?.raised === "tools", { message: "the card done" });
+		await waitFor(() => flagOf(game.messages.get(card.id), "organizationGrowth")?.used, { message: "the card done" });
 	}, SLOW);
 
 	it("torture in an interrogation flags the interrogator's brutal force for the GC (p383, p438)", async () => {

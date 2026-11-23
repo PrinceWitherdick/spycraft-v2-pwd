@@ -1,4 +1,4 @@
-import { appendControls, flagState, postCard, postNote, renderCard, toneLine } from "../chat/cards.js";
+import { appendControls, flagState, ownersAndGms, postCard, postNote, renderCard, toneLine } from "../chat/cards.js";
 import { cardState, cardsLinkedTo, registerErrorActivators, watchLinkedChecks } from "../chat/check-card.js";
 import { postTaskCard, registerTaskKind, taskState } from "../chat/task-card.js";
 import { checkLabel, t, warn } from "../i18n.js";
@@ -432,7 +432,7 @@ const DECIPHER_TASK = {
 	async onError(state, actor) {
 		const maker = fromUuidSync(state.decipher?.maker ?? "");
 		if (!maker || maker === actor) return;
-		const whisper = game.users.filter((user) => user.isGM || maker.testUserPermission(user, "OWNER")).map((user) => user.id);
+		const whisper = ownersAndGms(maker);
 		await postNote(maker, t("spycraft.code.makerHears", { name: actor?.name ?? "—", code: state.decipher.name, maker: maker.name, dice: CODE_ACTIVATION_DICE }), { mode: "gm", whisper });
 	},
 	async onComplete(state) {

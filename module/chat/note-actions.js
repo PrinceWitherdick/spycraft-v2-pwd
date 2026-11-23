@@ -14,7 +14,7 @@ import { appendControls, flagState } from "./cards.js";
  * @param {string} kind.flag The flag the note's state is under.
  * @param {string} kind.query The query that marks it used, on the active GM's client.
  * @param {(state: object) => string} kind.owner The UUID of the character whose owners use the button.
- * @param {{action: string, icon: string, label: () => string}} kind.button
+ * @param {{action: string, icon: string, label: (state: object) => string}} kind.button
  * @param {(message: ChatMessage, state: object) => Promise<unknown>} kind.run The button's work: something truthy once
  *   it's done, which spends the note.
  * @param {(state: object) => boolean} [kind.offered] Whether the note offers its button at all.
@@ -35,7 +35,7 @@ export function registerNoteAction({ flag, query, owner, button, run, offered = 
 	Hooks.on("renderChatMessageHTML", (message, html) => {
 		const state = flagState(message, flag);
 		if (!state || state.used || !offered(state) || !fromUuidSync(owner(state))?.isOwner) return;
-		appendControls(html, [{ action: button.action, icon: button.icon, label: button.label() }], "noteAction", async () => {
+		appendControls(html, [{ action: button.action, icon: button.icon, label: button.label(state) }], "noteAction", async () => {
 			const done = await run(message, flagState(message, flag));
 			if (done) await askOrRun(query, markUsed, { messageId: message.id }, { warning: "" });
 			return done;

@@ -36,6 +36,7 @@ import { actorToken, distanceBetween, sceneCharacters } from "./scene.js";
 import { shotClock } from "./initiative.js";
 import { camouflageReady, noteCamouflaged } from "./close-combat.js";
 import { pickTableRows, pickerGroups } from "./table-picker.js";
+import { actorSize } from "./grapple.js";
 
 /**
  * Escaping detection in play (p120–122, p161–165): a Blend/Stealth,
@@ -118,9 +119,6 @@ function detectionPickerGroups(key) {
 		: `spycraft.detection.rows.${group}.${row}`));
 }
 
-/** A character's Size, Medium unless told (Table 5.13). */
-const sizeOf = (actor) => actor?.system?.sizeCategory || actor?.system?.size || "M";
-
 /**
  * The situation of a covert check (registerCheckSituation): the table's rows and the observers. What earlier Stealth
  * and Hide checks this scene left, and a critical failure's bar, are the "stealth" lingering group's
@@ -133,7 +131,7 @@ function detectionSituation(key) {
 		// What Size of item fits: one stashed on a person at least 1 Size smaller than them, one a Conceal Action involves
 		// 2 smaller than the one acting; in the scenery, any (p161–163; M141).
 		const carrier = key === "sleightOfHand.stashItemPerson" && aimedAt && aimedAt !== actor && ["agent", "npc"].includes(aimedAt.type) ? aimedAt : actor;
-		const carrierSize = sizeOf(carrier);
+		const carrierSize = actorSize(carrier);
 		const fits = STASH_STEPS[key] ? stashSizes(carrierSize, STASH_STEPS[key]) : SIZE_ORDER;
 		if (covert.item && !fits.length) return refuse("spycraft.detection.nothingFits", { name: carrier.name });
 		const itemSizes = covert.item ? fits : covert.action && fits.length ? ["", ...fits] : [];
@@ -190,7 +188,7 @@ function detectionSituation(key) {
 			});
 		// The covert character's own Size, or the stashed item's (Table 5.13), smaller on a character with Concealed Carry (p195).
 		const itemSize = key === "sleightOfHand.stashItemPerson" ? stashedSize(chosenSize || "S", ruleEffects.stashSizeSteps ?? 0) : chosenSize || "S";
-		const size = covert.item ? sizeHideModifier(itemSize) : covert.character ? sizeHideModifier(actor.system.sizeCategory || actor.system.size || "M") : 0;
+		const size = covert.item ? sizeHideModifier(itemSize) : covert.character ? sizeHideModifier(actorSize(actor)) : 0;
 		const tableModifier = reading.modifier + size;
 		const lines = [t("spycraft.detection.reason", {
 			table: detectionTable(key).table,

@@ -11527,7 +11527,7 @@
         "tornado": "{name} is pulled into the tornado for {rounds} rounds ({damage} lethal damage), then thrown {miles} miles to fall from {feet} ft.",
         "noScene": "View the scene the weather comes to first.",
         "fall": "It falls as",
-        "set": "{name} comes to {scene} for {count} {unit}: sight, hearing, vehicles and the wind read it until the clock runs out.",
+        "set": "{name} comes to {scene} for {time}: sight, hearing, vehicles and the wind read it until the clock runs out.",
         "halfway": "{name} on {scene} is halfway through: roll whether it worsens (p403–404).",
         "ended": "{name} on {scene} has passed, and its weather is cleared.",
         "strikeWhom": "Target (or select) whom it hits first.",

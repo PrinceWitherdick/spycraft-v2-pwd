@@ -374,11 +374,15 @@ export const CLIMB_SPEED = Object.freeze({ success: 0.25, critical: 0.5, rappel:
  */
 export function liftOnClimb(speed, heavy) {
 	const feet = (share) => Math.floor(Math.max(0, Number(speed) || 0) * share);
-	return { pounds: Number.isFinite(heavy) ? heavy * LOAD_TIMES : null, feet: feet(CLIMB_SPEED.success), helped: feet(CLIMB_SPEED.critical) };
+	return { pounds: twiceHeavy(heavy), feet: feet(CLIMB_SPEED.success), helped: feet(CLIMB_SPEED.critical) };
 }
 
-/** Lifting on a climb or towing in the water takes up to twice the maximum heavy load (p116, p120). */
-const LOAD_TIMES = 2;
+/**
+ * Lifting on a climb or towing in the water takes up to twice the maximum heavy load (p116, p120).
+ * @param {number|null|undefined} heavy In pounds.
+ * @returns {number|null}
+ */
+const twiceHeavy = (heavy) => (Number.isFinite(heavy) ? heavy * 2 : null);
 
 /* -------------------------------------------- */
 /*  Swim (p119–120)                              */
@@ -410,7 +414,7 @@ export function swimFeet(tier, speed, { towing = false } = {}) {
  * @param {number|null|undefined} heavy In pounds.
  * @returns {number|null}
  */
-export const towLimit = (heavy) => (Number.isFinite(heavy) ? heavy * LOAD_TIMES : null);
+export const towLimit = twiceHeavy;
 
 /** A rappel down a vertical surface is a Climb check at DC 10, with a climbing kit (p115). */
 export const RAPPEL_DC = 10;

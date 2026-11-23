@@ -19,7 +19,8 @@ import { postContest, postSweep, registerContestKind, runAction, sweepTitle } fr
 import { applyDamage } from "./damage.js";
 import { actorRules, rollerContext } from "./feat-rules.js";
 import { combatRound, combatantOf } from "./initiative.js";
-import { actorToken, actorsInPlay, currentTargets, shownName } from "./scene.js";
+import { actorToken, currentTargets, shownName } from "./scene.js";
+import { mountRiddenBy } from "./npc-situation.js";
 import { vehicleAboard } from "./vehicle-qualities.js";
 import { findCheck } from "../rules/checks-table.js";
 import { maneuverCheck } from "../rules/vehicles.js";
@@ -324,7 +325,7 @@ function mountedSwap(actor) {
 		const system = aboard.vehicle.system;
 		return bullRushSwap(maneuverCheck(system.vehicleType, system.qualityList ?? []), findCheck);
 	}
-	const mount = actorsInPlay({ type: "npc" }).find((npc) => npc.system.rider?.includes?.(actor.id));
+	const mount = mountRiddenBy(actor);
 	return mount ? bullRushSwap({ skill: "survival", check: "maneuverAnimal" }, findCheck) : null;
 }
 

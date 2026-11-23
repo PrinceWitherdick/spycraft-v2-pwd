@@ -25,6 +25,7 @@ import { TAUNTER_DROPS, tauntProblem } from "../rules/maneuvers.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { BURIED_FLAG, addStatus, addStatuses, hasCondition, heldConditions, hiddenFrom, hideFrom, ownStatuses, removeStatuses, statusFocus } from "./conditions.js";
 import { combatantOf, onRoundStart } from "./initiative.js";
+import { tokenCenter } from "./area.js";
 import { inSight, readsMap, sceneWeather } from "./map-reading.js";
 import { drawnWeapons, dropWeapon, fittedWeapon } from "./readiness.js";
 import { actingActor, actorToken, actorsInPlay, distanceBetween, onClockTick, shownName } from "./scene.js";
@@ -570,8 +571,7 @@ function closerToSource(actor, combatant) {
 	const sourceActor = source ? fromUuidSync(source) : null;
 	const sourceToken = sourceActor ? actorToken(sourceActor) : null;
 	if (!from || !to || !sourceToken || sourceToken.parent !== combatant.token?.parent) return null;
-	const size = sourceToken.parent.grid.size;
-	const centre = { x: sourceToken.x + (sourceToken.width * size) / 2, y: sourceToken.y + (sourceToken.height * size) / 2 };
+	const centre = tokenCenter(sourceToken);
 	return Math.hypot(to.x - centre.x, to.y - centre.y) < Math.hypot(from.x - centre.x, from.y - centre.y);
 }
 

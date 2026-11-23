@@ -7,6 +7,8 @@
  * Foundry dependency. Page numbers are PDF page indexes (printed page + 2).
  */
 
+import { TIME_UNITS } from "./time.js";
+
 /** The five Power Ratings, in the book's order (p391). */
 export const RATINGS = Object.freeze(["goals", "history", "image", "sites", "tools"]);
 
@@ -467,8 +469,6 @@ export function raiseRating(ratings, key) {
 }
 
 /** Seconds in a day of game time. */
-const DAY_SECONDS = 24 * 60 * 60;
-
 /**
  * How often the GC is asked to grow the Agency (p397; M143): one Rating by 1 every three to six months of game time,
  * asked at the shorter, three months of 30 days.
@@ -484,7 +484,7 @@ export const GROWTH_DAYS = 90;
  */
 export function growthDue(grownAt, now) {
 	if (!Number.isFinite(grownAt) || !Number.isFinite(now)) return false;
-	return now - grownAt >= GROWTH_DAYS * DAY_SECONDS;
+	return now - grownAt >= GROWTH_DAYS * TIME_UNITS.day;
 }
 
 /**

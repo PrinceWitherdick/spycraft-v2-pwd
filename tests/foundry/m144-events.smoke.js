@@ -242,7 +242,7 @@ describe("m144-events", () => {
 			expect(flagOf(climbed, "wireFuFall").feet, "no note for the move along the roof").toBe(30);
 			const before = game.messages.size;
 			fillNext({});
-			await clickCard(note, "[data-wire-fu=fall]");
+			await clickCard(note, "[data-note-action=fall]");
 			const fall = await newMessage(before, (message) => flagOf(message, "fall"), "the fall card");
 			expect(flagOf(fall, "fall").feet).toBe(20);
 		} finally {

@@ -7,6 +7,7 @@
 
 import { CONTAGIONS } from "./contagions.js";
 import { wholeNumber } from "./modifiers.js";
+import { TIME_UNITS } from "./time.js";
 
 /** The most dice one event usually costs; an extremely dangerous disease breaks the limit (Table 7.2 *). */
 export const EVENT_DICE_LIMIT = 4;
@@ -338,7 +339,7 @@ export function furyWeather(intensity, { snow = false } = {}) {
 export const furyAsksFall = (kind, intensity) => kind === "rainSnow" && Boolean(intensity?.weather) && !intensity.snow;
 
 /** Seconds in each unit a Nature's Fury duration is given in (Table 7.3). */
-const FURY_UNITS = Object.freeze({ round: 6, minute: 60, hour: 3600 });
+const FURY_UNITS = Object.freeze({ round: TIME_UNITS.round, minute: TIME_UNITS.minute, hour: TIME_UNITS.hour });
 
 /**
  * When weather the GC set ends, and its halfway point (Table 7.3, p403–404): from the time it's set, its rolled

@@ -1,4 +1,4 @@
-import { appendControls, flagState, flaggedMessages, postCard, postNote, renderCard, toneLine } from "../chat/cards.js";
+import { appendControls, flagState, flaggedMessages, ownersAndGms, postCard, postNote, renderCard, toneLine } from "../chat/cards.js";
 import { cardState } from "../chat/check-card.js";
 import { postDamageCard } from "../chat/damage-card.js";
 import { checkTitle, signed, skillLabel, t, warn } from "../i18n.js";
@@ -780,7 +780,7 @@ async function tripLinked(message, actor) {
  * @param {object} device
  */
 async function fooledLine(actor, device) {
-	const whisper = [...game.users.filter((user) => user.isGM || actor.testUserPermission(user, "OWNER")).map((user) => user.id)];
+	const whisper = ownersAndGms(actor);
 	await postNote(actor, t("spycraft.security.looksDisabled", { name: actor.name, device: deviceName(device) }), { mode: "gm", whisper });
 }
 

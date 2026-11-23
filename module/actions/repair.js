@@ -1,4 +1,4 @@
-import { postNote } from "../chat/cards.js";
+import { ownersAndGms, postNote } from "../chat/cards.js";
 import { cardState, registerErrorActivators } from "../chat/check-card.js";
 import { checkTitle, money, t } from "../i18n.js";
 import { cardOutcome } from "../rules/check-card.js";
@@ -447,7 +447,7 @@ const TAMPER_FLAG = "tamperTell";
  * @param {"sabotage"|"disable"} kind
  */
 async function fooledLine(actor, item, kind) {
-	const whisper = game.users.filter((user) => user.isGM || actor.testUserPermission(user, "OWNER")).map((user) => user.id);
+	const whisper = ownersAndGms(actor);
 	await postNote(actor, t(`spycraft.repair.looksDone.${kind}`, { name: actor.name, item: item.name }), { mode: "gm", whisper });
 }
 
@@ -493,7 +493,7 @@ async function afterItemUse(message) {
 		const tell = item.getFlag(SYSTEM_ID, TAMPER_FLAG);
 		if (tell && tell.by !== roller.uuid) {
 			await item.unsetFlag(SYSTEM_ID, TAMPER_FLAG);
-			const whisper = game.users.filter((user) => user.isGM || roller.testUserPermission(user, "OWNER")).map((user) => user.id);
+			const whisper = ownersAndGms(roller);
 			await postNote(roller, t("spycraft.repair.tampered", { name: roller.name, item: item.name }), { whisper });
 		}
 		await afterOptimizedUse(item);

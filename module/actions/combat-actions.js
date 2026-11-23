@@ -1,3 +1,4 @@
+import { registerNoteAction } from "../chat/note-actions.js";
 import { appendControls, flagState, outcomeTracker, postCard, postNote, renderCard } from "../chat/cards.js";
 import { cardState, commitCheckChange, registerCardAction } from "../chat/check-card.js";
 import { t, warn } from "../i18n.js";
@@ -1356,6 +1357,9 @@ export async function setUpSurprise(combat) {
 /** Note flag: a full-action skill check started with the round's last half action (p326; M142). */
 const SPLIT_FLAG = "splitCheck";
 
+/** The query that marks a split check's note used, on the active GM's client. */
+const SPLIT_QUERY = `${SYSTEM_ID}.splitCheckUsed`;
+
 /**
  * A full-action skill check made with only a half action left (p326): the character may start it now and finish it
  * with the first half action of their next count, where it's rolled. Asked as the check is rolled; a yes spends the
@@ -1392,35 +1396,25 @@ async function splitSituation(actor, context) {
 async function finishSplitCheck(message) {
 	const state = flagState(message, SPLIT_FLAG);
 	const actor = state ? fromUuidSync(state.actor) : null;
-	if (!actor || state.done) return warn("spycraft.check.gone");
+	if (!actor) return warn("spycraft.check.gone");
 	const combatant = combatantOf(actor);
 	const combat = combatant?.combat;
 	// Its second half is the first of the character's next count: in the same fight, a later round, on their turn.
 	const due = combat?.started && combat.id === state.combat && combat.round > state.round && combat.combatant?.id === combatant.id;
 	if (combat?.id === state.combat && !due) return warn("spycraft.combat.split.notYet", { name: actor.name });
-	// Done only once it's rolled: a closed dialog leaves the button to try again (the button is disabled while it runs).
-	const rolled = await rollSkillCheck(actor, state.skill, { check: state.check, attribute: state.attribute, cardExtra: { [SPLIT_FLAG]: true } });
-	if (rolled) await message.update({ [`flags.${SYSTEM_ID}.${SPLIT_FLAG}.done`]: true });
-	return rolled;
-}
-
-/**
- * A split check's note: its button, for the character's owners, until it's rolled.
- * @param {ChatMessage} message
- * @param {HTMLElement} html
- */
-function activateSplitCheck(message, html) {
-	const state = flagState(message, SPLIT_FLAG);
-	const actor = state && !state.done ? fromUuidSync(state.actor) : null;
-	if (!actor?.isOwner) return;
-	appendControls(html, [{ action: "finish", icon: "fa-solid fa-dice-d20", label: t("spycraft.combat.split.finish", { check: t(`spycraft.checks.${state.check}`) }) }],
-		"splitCheck", () => finishSplitCheck(message));
+	// Spent only once it's rolled: a closed dialog leaves the button to try again (the button is disabled while it runs).
+	return rollSkillCheck(actor, state.skill, { check: state.check, attribute: state.attribute, cardExtra: { [SPLIT_FLAG]: true } });
 }
 
 /** Called during init. */
 export function registerCombatActions() {
 	registerCheckSituation(ANY_CHECK, splitSituation);
-	Hooks.on("renderChatMessageHTML", activateSplitCheck);
+	// A split check's note: its button, for the character's owners, until it's rolled.
+	registerNoteAction({
+		flag: SPLIT_FLAG, query: SPLIT_QUERY, owner: (state) => state.actor,
+		button: { action: "finish", icon: "fa-solid fa-dice-d20", label: (state) => t("spycraft.combat.split.finish", { check: t(`spycraft.checks.${state.check}`) }) },
+		run: finishSplitCheck
+	});
 	// A drunk character on their feet staggers 5 ft. somewhere as each round starts (p343).
 	onRoundStart(driftDrunks);
 	registerContestKind("diversion", {

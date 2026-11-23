@@ -1653,6 +1653,10 @@ export async function rollSkillCheck(actor, skill, {
 	// (nor is one made for something new each time, lastFailure).
 	// A stand-in, or a check the rules call for afresh (catching yourself in a fall, p116), is never a retry.
 	const failed = standIn || fresh ? null : lastFailure(actor, skill);
+	// Whether a retry waits out the failed try's time (p104; M141): a Retry entry that sets its own terms, and a Complex
+	// Task's Challenges, which keep their own time, aren't held to it.
+	const retryWaits = Boolean(failed) && !complexTask && !failed.task && findCheck(skill, failed.check)?.retry !== "special";
+	const waitHint = retryWaits ? retryWaitText(failed) : "";
 	// Feats', class abilities' and origins' rules (module/actions/feat-rules.js): those the dialog can't decide are boxes.
 	// Whether it's a retry is known once the dialog says (Persistent, p22); with no failure to retry, it isn't.
 	// The items it may be made with (Favored Gear, Clean and Polished, Field Test, Assembly; module/actions/check-item.js).
@@ -1757,8 +1761,7 @@ export async function rollSkillCheck(actor, skill, {
 			hint: [
 				t("spycraft.check.retry.hint", { check: checkTitle(skill, failed.check), tier: t(`spycraft.check.retry.tiers.${failed.tier}`) }),
 				// Not until the failed try's time has passed (p104; M141).
-				...(!complexTask && !failed.task && findCheck(skill, failed.check)?.retry !== "special" && retryWaitText(failed)
-					? [t("spycraft.check.retry.wait", { time: retryWaitText(failed) })] : [])
+				...(waitHint ? [t("spycraft.check.retry.wait", { time: waitHint })] : [])
 			].join(" ")
 		} : null,
 		bribeOptions: bribeable ? [
@@ -1802,11 +1805,11 @@ export async function rollSkillCheck(actor, skill, {
 	const attempts = form.retry && row ? attemptsAt(actor, skill, row.key, aimedUuid) : { failures: 0, criticalFailure: false };
 	const refused = retryCheck(row, attempts);
 	if (!refused.allowed) return refuseRoll(`spycraft.check.retry.${refused.reason}`, { check: checkTitle(skill, row.key) });
-	// Too soon: the failed try's time hasn't passed (p104; M141). The GC may overrule; a player waits. A Retry entry
-	// that sets its own terms, and a Complex Task's Challenges, which keep their own time, aren't held to it.
-	const waits = !complexTask && !failed?.task && row?.retry !== "special";
-	if (waits && attempts.failures && failed && failed.check === row.key && failed.target === aimedUuid && retryWaitText(failed)) {
-		const data = { check: checkTitle(skill, row.key), time: retryWaitText(failed) };
+	// Too soon: the failed try's time hasn't passed (p104; M141). The GC may overrule; a player waits. The clock may
+	// have moved while the dialog was open, so the wait is read again.
+	const wait = retryWaits && attempts.failures && failed.check === row.key && failed.target === aimedUuid ? retryWaitText(failed) : "";
+	if (wait) {
+		const data = { check: checkTitle(skill, row.key), time: wait };
 		if (!game.user.isGM) return refuseRoll("spycraft.check.retry.tooSoon", data);
 		if (!(await confirm(t("spycraft.check.retry.tooSoonTitle"), t("spycraft.check.retry.overrule", data)))) return refuseRoll("spycraft.check.retry.tooSoon", data);
 	}

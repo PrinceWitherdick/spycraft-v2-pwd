@@ -4,7 +4,7 @@ import { postDamageCard } from "../chat/damage-card.js";
 import { postTaskCard, registerTaskKind } from "../chat/task-card.js";
 import { wholeNumber } from "../rules/modifiers.js";
 import { GEAR_TYPES } from "../config.js";
-import { money, signed, t, warn } from "../i18n.js";
+import { money, signed, t, unitText, warn } from "../i18n.js";
 import { cardOutcome } from "../rules/check-card.js";
 import { attackDefense, attackKind } from "../rules/combat.js";
 import {
@@ -337,6 +337,8 @@ export async function promptEvent(preset, { target = null, prompted = false, bud
 		hazardOptions: HAZARD_KINDS.map((key) => ({ value: key, label: t(`spycraft.events.hazards.${key}`) })),
 		// A runaway vehicle's Size, for its collision damage (Table 5.6, p337; M144).
 		vehicleSizeOptions: SIZE_ORDER.filter((size) => !["N", "F", "D"].includes(size)).map((size) => ({ value: size, label: t(`spycraft.sizes.${size}`) })),
+		runawaySize: RUNAWAY_SIZE,
+		runawayMph: RUNAWAY_MPH,
 		furyGroups: FURY_KINDS.map((kind) => ({
 			label: t(`spycraft.events.fury.${kind}.name`),
 			options: NATURES_FURY[kind].filter((entry) => entry.dice).map((entry) => ({
@@ -1194,7 +1196,7 @@ async function furyOn(actor, fury, { lines, rolls }) {
 /* -------------------------------------------- */
 
 /** Scene flag holding the weather a Nature's Fury card set: {kind, key, weather, snow, fall, start, halfway, ends, halfwayDone}. */
-export const WEATHER_FLAG = "furyWeather";
+const WEATHER_FLAG = "furyWeather";
 
 /** The scene the canvas last drew, whose linked actors read its wind. */
 let viewedScene = null;
@@ -1253,25 +1255,35 @@ export async function setWeather(message, state) {
 	}
 	const weather = furyWeather(intensity, { snow: Boolean(snow) });
 	const duration = state.duration ?? { count: (await new Roll(intensity.duration.formula).evaluate()).total, unit: intensity.duration.unit };
-	const update = {};
 	// What the last card set here gives way, where nobody has changed it since.
-	const before = scene.getFlag(SYSTEM_ID, WEATHER_FLAG);
-	for (const [group, level] of Object.entries(before?.weather ?? {})) {
-		if (!(group in weather) && scene.getFlag(SYSTEM_ID, `weather.${group}`) === level) update[`flags.${SYSTEM_ID}.weather.${group}`] = "";
-	}
+	const update = releaseWeather(scene, scene.getFlag(SYSTEM_ID, WEATHER_FLAG));
 	for (const [group, level] of Object.entries(weather)) update[`flags.${SYSTEM_ID}.weather.${group}`] = level;
 	// Whether it falls as rain or snow, kept with what the card set so it goes when the weather does.
 	const fall = kind === "rainSnow" ? (snow ? "snow" : "rain") : "";
 	if (fall) update[`flags.${SYSTEM_ID}.weather.fall`] = fall;
-	else if (before?.fall && scene.getFlag(SYSTEM_ID, "weather.fall") === before.fall) update[`flags.${SYSTEM_ID}.weather.fall`] = "";
 	const clock = furyClock({ start: game.time.worldTime, count: duration.count, unit: duration.unit });
 	update[`flags.${SYSTEM_ID}.${WEATHER_FLAG}`] = { kind, key, weather, snow: Boolean(snow), fall, ...clock, halfwayDone: false };
 	await scene.update(update);
 	// The halfway roll reads whether it fell as snow.
 	if (message && snow != null) await message.setFlag(SYSTEM_ID, FLAG, { ...state, snow: Boolean(snow) });
-	rederiveScene(scene);
-	await postNote(null, t("spycraft.events.weather.set", { name, scene: scene.name, count: duration.count, unit: t(`spycraft.time.${duration.unit}`) }), { mode: "gm" });
+	await postNote(null, t("spycraft.events.weather.set", { name, scene: scene.name, time: unitText(duration.count, duration.unit) }), { mode: "gm" });
 	return scene;
+}
+
+/**
+ * The scene update that unsets each weather flag a Nature's Fury card set and that still holds what it set. The
+ * `updateScene` hook works the scene's actors out again once it's written.
+ * @param {Scene} scene
+ * @param {object|undefined} held The scene's WEATHER_FLAG.
+ * @returns {object}
+ */
+function releaseWeather(scene, held) {
+	const update = {};
+	const set = { ...held?.weather, ...(held?.fall ? { fall: held.fall } : {}) };
+	for (const [group, level] of Object.entries(set)) {
+		if (scene.getFlag(SYSTEM_ID, `weather.${group}`) === level) update[`flags.${SYSTEM_ID}.weather.${group}`] = "";
+	}
+	return update;
 }
 
 /**
@@ -1280,13 +1292,7 @@ export async function setWeather(message, state) {
  * @param {object} held The scene's WEATHER_FLAG.
  */
 async function clearWeather(scene, held) {
-	const update = { [`flags.${SYSTEM_ID}.-=${WEATHER_FLAG}`]: null };
-	for (const [group, level] of Object.entries(held.weather ?? {})) {
-		if (scene.getFlag(SYSTEM_ID, `weather.${group}`) === level) update[`flags.${SYSTEM_ID}.weather.${group}`] = "";
-	}
-	if (held.fall && scene.getFlag(SYSTEM_ID, "weather.fall") === held.fall) update[`flags.${SYSTEM_ID}.weather.fall`] = "";
-	await scene.update(update);
-	rederiveScene(scene);
+	await scene.update({ ...releaseWeather(scene, held), [`flags.${SYSTEM_ID}.-=${WEATHER_FLAG}`]: null });
 }
 
 /**

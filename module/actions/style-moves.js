@@ -1,4 +1,4 @@
-import { postNote } from "../chat/cards.js";
+import { ownersAndGms, postNote } from "../chat/cards.js";
 import { registerNoteAction } from "../chat/note-actions.js";
 import { t, warn } from "../i18n.js";
 import { opposedSides } from "../rules/combat.js";
@@ -211,7 +211,7 @@ async function onMoveToken(token, movement, operation) {
 		if (!cameNear(before, after, squareOf(other))) continue;
 		const [rule] = approachReactions(holder);
 		if (!rule) continue;
-		const owners = game.users.filter((user) => user.isGM || holder.testUserPermission(user, "OWNER")).map((user) => user.id);
+		const owners = ownersAndGms(holder);
 		await postNote(holder, t("spycraft.styleMoves.approached", { name: other.name, mover: token.name, rule: rule.text }), {
 			whisper: owners,
 			flags: { [APPROACH_FLAG]: { holder: holder.uuid, mover: token.actor.uuid, token: token.uuid, ref: rule.ref, used: false } }

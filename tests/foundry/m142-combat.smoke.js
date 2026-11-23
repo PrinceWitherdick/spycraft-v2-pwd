@@ -184,17 +184,17 @@ describe("m142-combat", () => {
 		const note = await rollSkillCheck(agent, "search", { check: "perception" });
 		expect(flagOf(note, "splitCheck")?.check).toBe("perception");
 		await waitFor(() => combatant.system.spent === 2 && combatant.getFlag(SYSTEM_ID, "forfeitHalves") === 1, { message: "the half spent, and the next count's ahead" });
-		const early = await warnedBy(() => clickCard(note, "[data-split-check=finish]"));
+		const early = await warnedBy(() => clickCard(note, "[data-note-action=finish]"));
 		expect(early).toContain(loc("spycraft.combat.split.notYet", { name: agent.name }));
 		stage("the next round");
 		await combat.nextRound();
 		await waitFor(() => combat.combatant?.id === combatant.id && combatant.system.spent === 1, { message: "the next count, its first half given" });
 		const count = game.messages.size;
 		fillNext({});
-		await clickCard(game.messages.get(note.id), "[data-split-check=finish]");
+		await clickCard(game.messages.get(note.id), "[data-note-action=finish]");
 		const card = await newMessage(count, (message) => cardState(message)?.check === "perception", "the check rolled");
 		expect(cardState(card).splitCheck).toBe(true);
-		await waitFor(() => flagOf(game.messages.get(note.id), "splitCheck")?.done, { message: "the note used" });
+		await waitFor(() => flagOf(game.messages.get(note.id), "splitCheck")?.used, { message: "the note used" });
 	}, SLOW);
 
 	it("an enraged or fixated character's count ends with a note of what they didn't do (p343)", async () => {
