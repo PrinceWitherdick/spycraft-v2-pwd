@@ -85,7 +85,7 @@ import { MISSION_END_ORDER, MISSION_START_ORDER, registerMissionEnd, registerMis
 import { rollSave } from "./save.js";
 import { onRoundStart } from "./initiative.js";
 import { actorToken, onClockTick, rederiveActors } from "./scene.js";
-import { windOf } from "./weather.js";
+import { windOf, windyScenes } from "./weather.js";
 
 /**
  * GC events in play (p401–406): the GC Toolkit's Event button picks one,
@@ -1250,24 +1250,12 @@ async function furyOn(actor, fury, { lines, rolls }) {
 /** Scene flag holding the weather a Nature's Fury card set: {kind, key, weather, snow, fall, start, halfway, ends, halfwayDone}. */
 const WEATHER_FLAG = "furyWeather";
 
-/** The scene the canvas last drew, whose linked actors read its wind. */
-let viewedScene = null;
-
 /**
- * Once the canvas draws a scene, work out again the actors that read the wind of the scene it left or the one it shows.
- */
-function rederiveViewedWind() {
-	const scenes = new Set([viewedScene, canvas.scene].filter((scene) => scene && windOf(scene)));
-	viewedScene = canvas.scene ?? null;
-	for (const scene of scenes) rederiveScene(scene);
-}
-
-/**
- * A linked token put on or taken off the scene being viewed, in wind: its actor's Speed reads that wind or stops.
+ * A linked token put on or taken off a scene in wind: its actor's Speed reads that wind or stops.
  * @param {TokenDocument} token
  */
 function rederiveTokenWind(token) {
-	if (token.actorLink && token.actor && token.parent === canvas.scene && windOf(token.parent)) rederiveActors([token.actor]);
+	if (token.actorLink && token.actor && windOf(token.parent)) rederiveActors([token.actor]);
 }
 
 /** Flag on the GC's halfway note: {kind, key, snow, done}. */
@@ -1779,13 +1767,16 @@ export function registerEvents() {
 	Hooks.on("renderChatMessageHTML", activateHalfway);
 	onClockTick(tickWeather);
 	onRoundStart(quakeRound);
+	// A linked actor reads the wind of a scene that holds its token, the active one first (module/actions/weather.js):
+	// worked out again as a scene's wind or the active scene changes, and as its token comes onto or off a windy scene.
+	// Actors are first prepared before the scenes are, so those in wind are worked out once the world is ready.
 	Hooks.on("updateScene", (scene, changed) => {
-		if (foundry.utils.hasProperty(changed, `flags.${SYSTEM_ID}.weather`)) rederiveScene(scene);
+		if (foundry.utils.hasProperty(changed, `flags.${SYSTEM_ID}.weather`) || ("active" in changed && windOf(scene))) rederiveScene(scene);
 	});
-	// A linked actor reads the wind of the scene on the canvas, so it's worked out again as the canvas changes scene
-	// (actors are first prepared before any canvas is drawn) and as its token comes onto or off the scene.
-	Hooks.on("canvasReady", rederiveViewedWind);
 	for (const hook of ["createToken", "deleteToken"]) Hooks.on(hook, rederiveTokenWind);
+	Hooks.once("ready", () => {
+		for (const scene of windyScenes()) rederiveScene(scene);
+	});
 	onHitLanded((actor) => onResponsibilityHit(actor));
 	Hooks.on("createChatMessage", recordError);
 	registerCheckSituation("profession.accomplishment", accomplishmentSituation);

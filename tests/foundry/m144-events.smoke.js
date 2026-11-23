@@ -81,16 +81,21 @@ describe("m144-events", () => {
 		expect(windBars(agent, { ranged: true, kind: "firearm", category: "handgun" }), "firearms may fire").toBe(false);
 	}, SLOW);
 
-	it("a linked agent's Speed follows the wind of the scene on the canvas (p404)", async () => {
+	it("a linked agent's Speed follows the wind of the scene their token stands on, whichever scene is viewed (p404)", async () => {
 		const agent = await ownedAgent();
 		const speed = agent.system.speed;
 		const windy = await viewScene([{ actor: agent }]);
 		await windy.update({ [`flags.${SYSTEM_ID}.weather.wind`]: "strong" });
 		await waitFor(() => agent.system.speed === speed - 10, { message: "Speed 10 ft. lower in the wind" });
-		// Another scene on the canvas: the agent isn't standing in the wind any more.
+		// Another scene on the canvas: the agent still stands in the wind, as every client sees it.
 		await viewScene([]);
+		expect(agent.system.speed, "still in the wind").toBe(speed - 10);
+		// Their token taken off the windy scene, they're out of it; put back, in it again.
+		const token = windy.tokens.find((each) => each.actorId === agent.id);
+		const data = token.toObject();
+		await token.delete();
 		await waitFor(() => agent.system.speed === speed, { message: "Speed back off the windy scene" });
-		await windy.view();
+		await windy.createEmbeddedDocuments("Token", [data]);
 		await waitFor(() => agent.system.speed === speed - 10, { message: "Speed lower again back on it" });
 	}, SLOW);
 

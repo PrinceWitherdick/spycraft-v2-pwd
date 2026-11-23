@@ -13,7 +13,7 @@ import { registerAttackStep } from "./attack-steps.js";
 import { actorSize } from "./grapple.js";
 import { chooseOption, confirm } from "./check.js";
 import { addStatusFor, addStatusWithAdds } from "./conditions.js";
-import { answerTaunt, tauntBlock, tauntBy } from "./condition-play.js";
+import { answerTaunt, tauntAllows, tauntBy } from "./condition-play.js";
 import { undermineHold } from "../rules/hit-triggers.js";
 import { postContest, postSweep, registerContestKind, runAction, sweepTitle } from "./contest.js";
 import { applyDamage } from "./damage.js";
@@ -109,12 +109,8 @@ export async function startManeuver(actor, key, { free = false, against = null, 
 		}
 	}
 	if (!target) return void warn("spycraft.maneuvers.noTarget");
-	// A taunted character's next action must be an attack on the taunter (p363; M142): a player is stopped, the GC told.
-	const taunted = free ? null : tauntBlock(actor, { attack: ACTIONS[key]?.group === "attack", target: target.actor });
-	if (taunted) {
-		warn(taunted.key, taunted.data);
-		if (!game.user.isGM) return null;
-	}
+	// A taunted character's next action must be an attack on the taunter (p363; M142).
+	if (!free && !tauntAllows(actor, { attack: ACTIONS[key]?.group === "attack", target: target.actor })) return null;
 	if (!animalMay(actor, key)) return void warn("spycraft.npc.animalCantAct", { name: actor.name, action: t(`spycraft.maneuvers.names.${key}`) });
 	if (maneuver.sized && !sizeAllows(actorSize(actor), actorSize(target.actor))) return void warn("spycraft.maneuvers.tooBig", { name: target.token.name });
 	// A Threaten humiliates only an opponent within CQB Range whom the character's attacks have hurt, unless Glint of
@@ -151,6 +147,8 @@ export async function startManeuver(actor, key, { free = false, against = null, 
 		if (ACTIONS[key]?.group === "attack") await answerTaunt(actor, target.actor);
 		await takeAction(actor, time, {
 			action: key,
+			// Its Taunt was settled as it began.
+			tauntHeld: true,
 			only: (rule) => {
 				if (!spentOn(rule)) return true;
 				ui.notifications.info(t("spycraft.closeCombat.onceSpent", { rule: rule.name, name: target.token.name }));

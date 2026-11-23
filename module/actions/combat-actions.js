@@ -207,13 +207,16 @@ export async function actionTimeFor(actor, action, time, { weapon = null, only =
  * @param {boolean} [options.untrained=false] A Proficiency action taken without the proficiency: its time doubles, and
  *   no feat makes it cheaper (Table 5.15, p354).
  * @param {boolean} [options.attack=false] It's an attack, whatever `action` says (a grapple's), which a Taunt allows.
+ * @param {boolean} [options.tauntHeld=false] The action was held to a Taunt as it began (tauntAllows), so it isn't
+ *   warned of again.
  * @returns {Promise<string>} The time charged.
  */
-export async function takeAction(actor, time, { combatant = combatantOf(actor), action = null, weapon = null, only = null, used = null, untrained = false, attack = false } = {}) {
-	// A taunted character's next action must be an attack on the taunter (p363; M142): anything else is warned of.
-	if (time !== "free" && combatant?.combat?.started) {
+export async function takeAction(actor, time, { combatant = combatantOf(actor), action = null, weapon = null, only = null, used = null, untrained = false, attack = false, tauntHeld = false } = {}) {
+	// A taunted character's next action must be an attack on the taunter (p363; M142): any other kind is warned of. Whom
+	// an attack is aimed at was settled as it began.
+	if (time !== "free" && !tauntHeld && combatant?.combat?.started) {
 		const taunted = tauntBlock(actor, { attack: attack || ACTIONS[action]?.group === "attack" });
-		if (taunted?.key === "spycraft.conditions.play.tauntedAction") warn(taunted.key, taunted.data);
+		if (taunted?.problem === "tauntedAction") warn(taunted.key, taunted.data);
 	}
 	const charged = untrained ? doubledTime(time) : await actionTimeFor(actor, action, time, { weapon, only, used });
 	const update = actionUpdate(combatant, charged);

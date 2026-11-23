@@ -227,6 +227,15 @@ describe("what each Site serves (Table 6.21, p395–396)", () => {
 		expect(siteServes("recordsOffice", gear("Detention", "T"))).toBe(false);
 	});
 
+	it("goes by a gear kind entered on the pick before its name", () => {
+		const kinded = (name, category, gearKind) => ({ type: "gear", name, category, gearKind, system: {} });
+		expect(siteServes("lawOffices", kinded("Pardon from the Minister", "T", "pardon")), "a renamed pardon").toBe(true);
+		expect(siteServes("lawOffices", kinded("Legal help, pardon", "T", "none")), "a pardon said to be none").toBe(false);
+		expect(siteServes("recordsOffice", kinded("Dossier", "T", "none"))).toBe(false);
+		expect(siteServes("comsecCenter", kinded("Code book", "T", "coverIdentity"))).toBe(false);
+		expect(siteServes("mediaStudio", kinded("Invitation, local gathering", "S", "none"))).toBe(false);
+	});
+
 	it("follows invitations to the Security picks for the Media Studio (Table 4.12, p233)", () => {
 		expect(siteCategories("mediaStudio")).toEqual(["S"]);
 		expect(siteServes("mediaStudio", gear("Invitation, regional gathering", "S"))).toBe(true);

@@ -43,11 +43,20 @@ export function weaponRequestKind(category) {
 	return FIREARM_PROFICIENCIES.includes(row.proficiency) ? "firearm" : "heavy";
 }
 
-/** @param {string} name @param {string} start @returns {boolean} Whether a pick's name begins with the word. */
-const named = (name, start) => new RegExp(`^\\s*${start}\\b`, "i").test(String(name ?? ""));
+/** @param {{gearKind?: string, system?: object}} entry @returns {string} The gear kind entered on a pick, "" for none. */
+const storedKind = (entry) => entry.gearKind ?? entry.system?.gearKind ?? "";
+
+/**
+ * Whether a gear pick no gear kind covers (codes, dossiers, invitations, warrants) is one by its name: the name as the
+ * packs print it, unless a kind is entered on the pick, which says what it is instead (module/rules/gear-kinds.js).
+ * @param {{type: string, name?: string, gearKind?: string}} entry
+ * @param {string} start The words the name begins with.
+ * @returns {boolean}
+ */
+const namedPick = (entry, start) => entry.type === "gear" && !storedKind(entry) && new RegExp(`^\\s*${start}\\b`, "i").test(String(entry.name ?? ""));
 
 /** @param {{name?: string, gearKind?: string}} entry @returns {object} What the pick works as (gearKindOf). */
-const kinds = (entry) => (entry.type === "gear" ? gearKindOf(entry.gearKind ?? entry.system?.gearKind ?? "", entry.name) : {});
+const kinds = (entry) => (entry.type === "gear" ? gearKindOf(storedKind(entry), entry.name) : {});
 
 /**
  * What each Site's requests are, as a test of a pick (Table 6.21). Ammunition, which no compendium lists, counts with
@@ -60,19 +69,20 @@ const SERVES = Object.freeze({
 	armory: (entry) => entry.type === "armor",
 	classroom: (entry) => kinds(entry).resourceKind === "skillTraining",
 	cloningLab: (entry) => kinds(entry).pickKind === "bodies" && supportVariant("bodies", entry.name) === "clone",
-	comsecCenter: (entry) => entry.type === "gear" && named(entry.name, "code"),
+	comsecCenter: (entry) => namedPick(entry, "code"),
 	dojo: (entry) => entry.type === "weapon" && weaponRequestKind(entry.system?.category) === "closeRange",
 	firingRange: (entry) => entry.type === "ammunition" || (entry.type === "weapon" && weaponRequestKind(entry.system?.category) === "firearm"),
 	harbor: (entry) => entry.type === "vehicle" && movementOf(entry.system?.vehicleType) === "water",
 	hospital: (entry) => kinds(entry).pickKind === "medicalAssistance",
 	// Contagions: the poisons and diseases of Table 4.70 (p289–290).
 	hotLab: (entry) => ["poison", "diseaseSample"].includes(kinds(entry).pickKind),
-	lawOffices: (entry) => entry.type === "gear" && named(entry.name, "legal help"),
-	mediaStudio: (entry) => entry.type === "gear" && named(entry.name, "invitation"),
+	// Legal help: a pardon or immunity by its kind (p288), a warrant, which has none, by its name.
+	lawOffices: (entry) => ["pardon", "immunity"].includes(kinds(entry).resourceKind) || namedPick(entry, "legal help"),
+	mediaStudio: (entry) => namedPick(entry, "invitation"),
 	militaryDepot: (entry) => entry.type === "ammunition" || (entry.type === "weapon" && weaponRequestKind(entry.system?.category) === "heavy"),
 	motorPool: (entry) => entry.type === "vehicle" && movementOf(entry.system?.vehicleType) === "ground",
 	prison: (entry) => kinds(entry).pickKind === "detention",
-	recordsOffice: (entry) => entry.type === "gear" && named(entry.name, "dossier"),
+	recordsOffice: (entry) => namedPick(entry, "dossier"),
 	satelliteNetwork: (entry) => kinds(entry).pickKind === "reconnaissance",
 	trainingGround: (entry) => kinds(entry).resourceKind === "featTraining"
 });

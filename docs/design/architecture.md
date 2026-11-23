@@ -6881,11 +6881,15 @@ gives each side's share of a round.
   flagged `furyHalfway` whose button runs `rollWorsen`; at the end, `clearWeather`. Table 5.14's senses and Table
   4.76's vehicle hazards read the flags as before.
 - **The wind.** `WIND`, `windAttack`, `windSlows` and `windFireSave` (`rules/events.js`) read the scene's
-  `weather.wind`. `module/actions/weather.js` (`windOf`, `sceneOfActor`, `actorWind`) is kept free of heavy imports so
-  the agent and NPC models can add `windSlows(actorWind(actor))` to `hampered`. `attackOptions` adds `windModifiers`
-  to the feats list (so the targeting readout sees it too), `rollAttack` refuses a tornado's hurled attacks to a
-  player (`windBars`), and `fireRoundEnds` (`actions/hazards.js`) takes `windFireSave` off a fire's save. An
-  `updateScene` hook works the scene's actors out again when a weather flag changes.
+  `weather.wind`. `module/actions/weather.js` (`windOf`, `windyScenes`, `actorWind`) is kept free of heavy imports so
+  the agent and NPC models can add `windSlows(actorWind(actor))` to `hampered`. An unlinked token reads its own
+  scene's wind; a linked actor the first scene in wind that holds its token, the active scene first. It's read from
+  the scenes' tokens, never the scene a client views, so every client derives the same Speed. `attackOptions` adds
+  `windModifiers` to the feats list (so the targeting readout sees it too), `rollAttack` refuses a tornado's hurled
+  attacks to a player (`windBars`), and `fireRoundEnds` (`actions/hazards.js`) takes `windFireSave` off a fire's save.
+  The scene's actors are worked out again when a weather flag or a windy scene's `active` changes, a linked token
+  comes onto or off a windy scene (`createToken`/`deleteToken`), and once at `ready`, since actors are prepared before
+  the scenes are.
 - **The rest of Table 7.3.** `furyOn(actor, fury, report)` holds one character's save, damage and condition; on a
   failed save it adds a `push` (`pushedBy`: feet and lethal dice) or a tornado's pull (`TORNADO`: rounds of 1d10, then
   `openFall` from the rolled height; `openFall` now takes `{feet}`), and it exposes the `contagion` (a flash freeze's

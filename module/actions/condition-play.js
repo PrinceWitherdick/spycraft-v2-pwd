@@ -486,18 +486,32 @@ export async function tauntBy(target, taunter) {
 
 /**
  * What a taunted character's action breaks, if anything (p363): an attack on anyone but the taunter, or another kind of
- * action. A taunter who has dropped frees them. The caller warns; the GC may go on, as for an enraged character.
+ * action. A taunter who has dropped frees them.
  * @param {Actor} actor
  * @param {object} action
  * @param {boolean} action.attack It's an attack (or an attack action such as a maneuver).
  * @param {Actor|null} [action.target] Whom it's aimed at.
- * @returns {{key: string, data: object}|null}
+ * @returns {{problem: "tauntedTarget"|"tauntedAction", key: string, data: object}|null}
  */
 export function tauntBlock(actor, { attack, target = null }) {
 	const taunter = taunterOf(actor);
 	if (!taunter) return null;
 	const problem = tauntProblem({ attack, atTaunter: Boolean(target) && target.uuid === taunter.uuid });
-	return problem ? { key: `spycraft.conditions.play.${problem}`, data: { name: shownName(actor), taunter: shownName(taunter) } } : null;
+	return problem ? { problem, key: `spycraft.conditions.play.${problem}`, data: { name: shownName(actor), taunter: shownName(taunter) } } : null;
+}
+
+/**
+ * Hold a taunted character to their Taunt as an attack or maneuver begins (p363; M142): what it breaks is warned of,
+ * and a player is stopped; the GC may go on, as for a character who physically can't.
+ * @param {Actor} actor
+ * @param {{attack: boolean, target?: Actor|null}} action As for tauntBlock.
+ * @returns {boolean} Whether the action may go on.
+ */
+export function tauntAllows(actor, action) {
+	const taunted = tauntBlock(actor, action);
+	if (!taunted) return true;
+	warn(taunted.key, taunted.data);
+	return game.user.isGM;
 }
 
 /**

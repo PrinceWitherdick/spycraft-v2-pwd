@@ -61,7 +61,7 @@ import { rangeBand } from "../../rules/campaign-qualities.js";
 import { coverOptions, formDialog, modifierFields, naturalD20, num, steadyAttributeMod } from "../check.js";
 import { CHEAP_SHOT_WEAKNESSES, UNDERWATER, attackBlock, conditionCosts } from "../../rules/conditions.js";
 import { hasCondition, hiddenFrom, removeStatuses } from "../conditions.js";
-import { answerTaunt, finalAttackBlock, rageBlock, tauntBlock } from "../condition-play.js";
+import { answerTaunt, finalAttackBlock, rageBlock, tauntAllows } from "../condition-play.js";
 import { convertsToSubdual } from "../../rules/condition-play.js";
 import { sneakCounts } from "../../rules/close-combat.js";
 import { targetKind } from "../damage.js";
@@ -648,13 +648,8 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		warn(rage.key, rage.data);
 		if (!game.user.isGM) return null;
 	}
-	// A taunted character must attack the taunter (p363; M142): a player is stopped; the GC is told, and may go on, as
-	// for a character who physically can't.
-	const taunted = tauntBlock(actor, { attack: true, target: untargeted ? null : target?.actor ?? null });
-	if (taunted) {
-		warn(taunted.key, taunted.data);
-		if (!game.user.isGM) return null;
-	}
+	// A taunted character must attack the taunter (p363; M142).
+	if (!tauntAllows(actor, { attack: true, target: untargeted ? null : target?.actor ?? null })) return null;
 	const featTrick = featTricks.find((rule) => rule.key === form.trick && trickActionsOf(rule).includes(action)) ?? null;
 	const trick = (action === "standardAttack" && tricks.includes(form.trick)) || featTrick ? form.trick : "none";
 	const mode = action === "autofire" || action === "strafe" ? "F" : trick === "burst" ? "B" : "S";
