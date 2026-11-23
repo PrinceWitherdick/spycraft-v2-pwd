@@ -231,11 +231,13 @@ const SURFACE_FOOT = 5;
 /**
  * What a surface's effect has the mover roll (Table 5.3, p327): razor wire's Reflex save at DC 15 against 1d6 lethal;
  * a small window's free Tumble check at DC 15, whose success gets through for only 5 ft. of Speed; and a closed
- * window's 1d2 lethal, which the same Tumble check avoids. The rest are the GC's to call for.
+ * window's 1d2 lethal, which the same Tumble check avoids. Ice and knee-deep water call for an Acrobatics/Balance
+ * check, and a step of more than 5 ft. an Athletics/Climb check, at the DC their own tables give (p106, p113; M142):
+ * the mover opens the check from the note. A ladder or stairs is diagonal movement (surfaceCost).
  * @param {string} key A SURFACES key.
  * @returns {{kind: "save", save: string, dc: number, harm: Record<string, string>}
- *   |{kind: "tumble", dc: number, refund: number, harm: Record<string, string>|null}|null} `refund`: feet of Speed the
- *   success gives back.
+ *   |{kind: "tumble", dc: number, refund: number, harm: Record<string, string>|null}
+ *   |{kind: "check", skill: string, check: string}|null} `refund`: feet of Speed the success gives back.
  */
 export function surfaceRoll(key) {
 	switch (SURFACES[key]?.effect) {
@@ -243,6 +245,8 @@ export function surfaceRoll(key) {
 		case "tumble": return { kind: "tumble", dc: SURFACE_DC, refund: SURFACE_FOOT, harm: null };
 		case "tumbleClosed": return { kind: "tumble", dc: SURFACE_DC, refund: SURFACE_FOOT, harm: { lethal: "1d2" } };
 		case "windowClosed": return { kind: "tumble", dc: SURFACE_DC, refund: 0, harm: { lethal: "1d2" } };
+		case "balance": return { kind: "check", skill: "acrobatics", check: "balance" };
+		case "climb": return { kind: "check", skill: "athletics", check: "climb" };
 		default: return null;
 	}
 }
@@ -277,24 +281,34 @@ export function tumbleLeft(tumbling, { combat, round }) {
  * @param {number} [options.step=5] One square, in feet.
  * @param {string|null} [options.from=null] The surface of the square the move starts in.
  * @param {boolean[]} [options.diagonal=[]] Whether each step into those squares is a diagonal one.
- * @returns {{extra: number, slowed: boolean, effects: string[]}} `effects` lists each surface stepped onto with an
- *   effect once.
+ * A ladder or stairs climbed as part of a move is diagonal movement (Table 5.3, p327; M142): a step onto one counts in
+ * the 5/10 rule's tally, and as an even-numbered diagonal it costs a square more than the map's distance gave it.
+ * The map can't tell going up from coming down, so every step onto one counts.
+ * @returns {{extra: number, slowed: boolean, effects: string[], surfaces: string[]}} `effects` lists each surface
+ *   stepped onto with an effect once, and `surfaces` every special surface the move entered, once each.
  */
 export function surfaceCost(entered, { step = SURFACE_FOOT, from = null, diagonal = [] } = {}) {
 	let extra = 0;
+	let climbed = 0;
 	let diagonals = 0;
 	const effects = [];
+	const surfaces = [];
 	let previous = from;
 	for (const [index, key] of (entered ?? []).entries()) {
-		const squares = diagonal[index] ? (++diagonals % 2 === 0 ? 2 : 1) : 1;
 		const surface = SURFACES[key];
+		const asDiagonal = Boolean(diagonal[index]) || surface?.effect === "diagonal";
+		const squares = asDiagonal ? (++diagonals % 2 === 0 ? 2 : 1) : 1;
 		const onto = key !== previous;
 		previous = key;
 		if (!surface) continue;
+		if (!surfaces.includes(key)) surfaces.push(key);
 		if (surface.cost) extra += Math.max(0, (surface.cost / SURFACE_FOOT - 1) * step * squares);
+		// A straight step up a ladder or stairs the map counted as one square, which the 5/10 rule may make two.
+		if (surface.effect === "diagonal" && !diagonal[index] && squares === 2) climbed += step;
 		if (surface.effect && onto && !effects.includes(key)) effects.push(key);
 	}
-	return { extra, slowed: extra > 0, effects };
+	// Only a surface's own cost slows the move (Table 5.2's −2, p326); the 5/10 rule's square doesn't.
+	return { extra: extra + climbed, slowed: extra > 0, effects, surfaces };
 }
 
 /**

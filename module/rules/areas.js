@@ -609,6 +609,35 @@ export function fireIgnites(damage) {
 }
 
 /**
+ * Acid on carried items (p335): on a threat or critical, the attacker may spend up to 3 action dice to have the acid hit
+ * as many items the target carries. Each saves against the acid's damage at the start of every round until it's washed
+ * off (M142).
+ */
+export const ACID_ITEMS = Object.freeze({ most: 3 });
+
+/**
+ * How many items an acid hit takes for the dice spent (p335): one a die, at most 3.
+ * @param {number} dice
+ * @returns {number}
+ */
+export const acidItemCount = (dice) => Math.max(0, Math.min(ACID_ITEMS.most, Math.trunc(Number(dice) || 0)));
+
+/** A character this many feet or more above a fire is immune to it (p339; M142). */
+export const ABOVE_FIRE = 10;
+
+/**
+ * Whether a character stands high enough above a fire to be immune to it (p339): 10 ft. or more over where it burns.
+ * @param {number|null|undefined} tokenElevation The character's elevation, in feet.
+ * @param {number|null|undefined} fireElevation Where the fire burns, in feet; at the ground (0) when unknown.
+ * @returns {boolean}
+ */
+export function aboveFire(tokenElevation, fireElevation) {
+	const own = Number.isFinite(tokenElevation) ? tokenElevation : 0;
+	const fire = Number.isFinite(fireElevation) ? fireElevation : 0;
+	return own - fire >= ABOVE_FIRE;
+}
+
+/**
  * The fire's Damage save at the end of a round (p339), against its own
  * damage with the lowest Damage save bonus next to its edge: succeeding by 5
  * or more halves it; failing spreads it 1 square, and 1 more per 5 it failed

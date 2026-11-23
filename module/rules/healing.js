@@ -186,3 +186,108 @@ export function passTime({
 		}
 	};
 }
+
+/* -------------------------------------------- */
+/*  Critical injuries healing (Table 5.5, p334)  */
+/* -------------------------------------------- */
+
+/** A full month of downtime heals 1 increment of each critical injury (Table 5.5, p334). */
+export const INJURY_MONTH = TIME_UNITS.month;
+
+/**
+ * The increments a stretch of downtime heals critical injuries by (Table 5.5, p334): 1 for each full month.
+ * @param {number} seconds
+ * @returns {number}
+ */
+export const downtimeIncrements = (seconds) => Math.max(0, Math.floor((Number(seconds) || 0) / INJURY_MONTH));
+
+/**
+ * Critical injuries healing naturally (Table 5.5, p334): each heals 1 increment before every mission starts and 1 for
+ * each full month of downtime, and heals once its increments reach 0. An injury that heals with the scene (bleeding,
+ * 0 increments) is left to the scene's end.
+ * @param {{key: string, missions: number}[]} injuries
+ * @param {number} increments
+ * @returns {{injuries: object[], healed: number[], changed: boolean}} Every injury with its increments left (the
+ *   healed ones at 0), the indexes of those that heal now, and whether any changed.
+ */
+export function healInjuries(injuries, increments) {
+	const steps = Math.max(0, Math.trunc(Number(increments) || 0));
+	const healed = [];
+	let changed = false;
+	const next = (injuries ?? []).map((injury, index) => {
+		const left = Math.max(0, Math.trunc(Number(injury.missions) || 0));
+		if (!steps || left <= 0) return { ...injury };
+		changed = true;
+		const missions = Math.max(0, left - steps);
+		if (missions <= 0) healed.push(index);
+		return { ...injury, missions };
+	});
+	return { injuries: next, healed, changed };
+}
+
+/* -------------------------------------------- */
+/*  What rest ends (p343–344)                    */
+/* -------------------------------------------- */
+
+/**
+ * The conditions rest or sleep ends (p343–344): fatigued after 8 hours of inactive rest, exhausted after 1 full hour of
+ * sleep, drunk after 4, and unconscious after 2d4 full hours (`knockout`, rolled for a knockout with no time of its own).
+ * Exhausted clears outright (Q10).
+ */
+export const REST_RECOVERY = Object.freeze({
+	fatigued: Object.freeze({ seconds: 8 * HOUR, by: "rest" }),
+	exhausted: Object.freeze({ seconds: HOUR, by: "sleep" }),
+	drunk: Object.freeze({ seconds: 4 * HOUR, by: "sleep" }),
+	unconscious: Object.freeze({ knockout: "2d4", unit: HOUR })
+});
+
+/**
+ * Which conditions a rest ends (p343–344): fatigued after 8 hours resting (light activity only), exhausted after an
+ * hour's sleep, drunk after 4 hours' sleep, and unconscious once the time out has passed. A condition its cause still
+ * holds (`locks`: fatigue from 0 vitality or lost wounds, starvation, thirst, cold or heat, p333, p336, p340, p351; an
+ * unconscious character at 0 wounds or below) stays.
+ * @param {object} input
+ * @param {number} input.seconds   How long the rest lasted.
+ * @param {number} [input.sleptSeconds=0] How much of it was sleep.
+ * @param {boolean} [input.resting=false] Light activity only, the whole time.
+ * @param {Iterable<string>} input.statuses The character's own statuses.
+ * @param {Iterable<string>} [input.locks] The conditions a cause still holds.
+ * @param {number|null} [input.knockoutLeft=null] Seconds an unconscious character has still to sleep off.
+ * @returns {{lift: string[], knockoutLeft: number|null}} The conditions it ends, and what's left of the knockout.
+ */
+export function restRecovery({ seconds, sleptSeconds = 0, resting = false, statuses, locks = [], knockoutLeft = null }) {
+	const held = new Set(statuses ?? []);
+	const locked = new Set(locks ?? []);
+	const time = Math.max(0, Number(seconds) || 0);
+	const slept = Math.min(time, Math.max(0, Number(sleptSeconds) || 0));
+	const lift = [];
+	for (const id of ["fatigued", "exhausted", "drunk"]) {
+		const rule = REST_RECOVERY[id];
+		const spent = rule.by === "sleep" ? slept : resting ? time : 0;
+		if (held.has(id) && !locked.has(id) && spent >= rule.seconds) lift.push(id);
+	}
+	let left = knockoutLeft;
+	if (held.has("unconscious") && !locked.has("unconscious") && Number.isFinite(knockoutLeft)) {
+		left = Math.max(0, knockoutLeft - time);
+		if (left <= 0) lift.push("unconscious");
+	}
+	return { lift, knockoutLeft: Number.isFinite(left) ? left : null };
+}
+
+/**
+ * The conditions a character's state still holds in place through a rest (p333, p336, p340, p351): fatigue while
+ * vitality is gone or wounds are down, or while going without food, water or sleep, or the cold or heat, still does;
+ * unconscious while wounds are at 0 or below.
+ * @param {object} input
+ * @param {string[]} input.health healthConditions() for the character after the rest's healing.
+ * @param {boolean} [input.needs=false] Going without food, water or sleep still fatigues them.
+ * @param {boolean} [input.exposed=false] They're still in the cold or heat.
+ * @param {boolean} [input.sleepKnockout=false] Sleep deprivation's knockout, which its own clock ends.
+ * @returns {string[]}
+ */
+export function recoveryLocks({ health = [], needs = false, exposed = false, sleepKnockout = false }) {
+	const locks = [];
+	if (health.includes("fatigued") || needs || exposed) locks.push("fatigued");
+	if (["unconscious", "dying", "dead", "destroyed"].some((id) => health.includes(id)) || sleepKnockout) locks.push("unconscious");
+	return locks;
+}

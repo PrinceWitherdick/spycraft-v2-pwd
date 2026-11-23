@@ -18,6 +18,7 @@ import { registerElectronics } from "./module/actions/electronics.js";
 import { registerCoreCommands } from "./module/actions/core-commands.js";
 import { registerSealed } from "./module/actions/sealed.js";
 import { registerNeeds } from "./module/actions/needs.js";
+import { registerRecovery } from "./module/actions/recovery.js";
 import { registerEnvironment } from "./module/actions/environment.js";
 import { registerRepair } from "./module/actions/repair.js";
 import { registerResources } from "./module/actions/resources.js";
@@ -464,6 +465,7 @@ Hooks.once("init", () => {
 	registerCoreCommands();
 	registerSealed();
 	registerNeeds();
+	registerRecovery();
 	registerEnvironment();
 	registerRepair();
 	registerResources();

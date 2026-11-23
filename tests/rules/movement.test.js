@@ -11,6 +11,7 @@ import {
 	nearSquare,
 	stopsAdjacent,
 	surfaceCost,
+	surfaceRoll,
 	terrainPenalties,
 	touching,
 	walkedSquares
@@ -113,22 +114,22 @@ describe("special surfaces (Tables 5.2–5.3, p326–327)", () => {
 	});
 
 	it("charges each square entered its surface's Speed past the 5 ft. walked", () => {
-		expect(surfaceCost([null, "cluttered", "cluttered"])).toEqual({ extra: 10, slowed: true, effects: [] });
+		expect(surfaceCost([null, "cluttered", "cluttered"])).toEqual({ extra: 10, slowed: true, effects: [], surfaces: ["cluttered"] });
 		expect(surfaceCost(["mudWaist"]).extra).toBe(25);
 		expect(surfaceCost(["mudKnee"], { step: 10 }).extra).toBe(20);
-		expect(surfaceCost([null, null])).toEqual({ extra: 0, slowed: false, effects: [] });
+		expect(surfaceCost([null, null])).toEqual({ extra: 0, slowed: false, effects: [], surfaces: [] });
 	});
 
 	it("doesn't slow on 5-ft. surfaces, but names what they call for once each", () => {
-		expect(surfaceCost(["ice", "ice", "waterKnee", "snowShallow"])).toEqual({ extra: 0, slowed: false, effects: ["ice", "waterKnee"] });
-		expect(surfaceCost(["wire", "stepHigh"])).toEqual({ extra: 10, slowed: true, effects: ["wire", "stepHigh"] });
+		expect(surfaceCost(["ice", "ice", "waterKnee", "snowShallow"])).toEqual({ extra: 0, slowed: false, effects: ["ice", "waterKnee"], surfaces: ["ice", "waterKnee", "snowShallow"] });
+		expect(surfaceCost(["wire", "stepHigh"])).toEqual({ extra: 10, slowed: true, effects: ["wire", "stepHigh"], surfaces: ["wire", "stepHigh"] });
 	});
 
 	it("names what a surface calls for only as the move steps onto it", () => {
 		expect(surfaceCost(["stairs", "stairs"], { from: "stairs" }).effects).toEqual([]);
 		expect(surfaceCost(["stairs"], { from: null }).effects).toEqual(["stairs"]);
 		expect(surfaceCost([null, "wire"], { from: "wire" }).effects).toEqual(["wire"]);
-		expect(surfaceCost(["wire"], { from: "wire" })).toEqual({ extra: 10, slowed: true, effects: [] });
+		expect(surfaceCost(["wire"], { from: "wire" })).toEqual({ extra: 10, slowed: true, effects: [], surfaces: ["wire"] });
 	});
 
 	it("charges a diagonal step its 5/10 rule share of the surface (p327)", () => {
@@ -137,6 +138,24 @@ describe("special surfaces (Tables 5.2–5.3, p326–327)", () => {
 		// A straight step between diagonals doesn't reset the count.
 		expect(surfaceCost([null, null, "cluttered"], { diagonal: [true, false, true] }).extra).toBe(10);
 		expect(surfaceCost(["cluttered", null, "cluttered"], { diagonal: [true, true, true] }).extra).toBe(10);
+	});
+
+	it("counts a ladder or stairs as diagonal movement (Table 5.3, p327; M142)", () => {
+		// Up four squares of stairs: the 5/10 rule makes the second and fourth cost 10 ft., so 10 ft. more than walked.
+		expect(surfaceCost(["stairs", "stairs", "stairs", "stairs"])).toEqual({ extra: 10, slowed: false, effects: ["stairs"], surfaces: ["stairs"] });
+		// A ladder rung after a diagonal step is the second diagonal, so it costs a square more.
+		expect(surfaceCost([null, "ladder"], { diagonal: [true, false] }).extra).toBe(5);
+		// A diagonal step onto the stairs already counts as one; the map measured it.
+		expect(surfaceCost(["stairs", "stairs"], { diagonal: [true, true] }).extra).toBe(0);
+	});
+
+	it("names the check ice, knee-deep water and a high step call for (Table 5.3, p327; M142)", () => {
+		expect(surfaceRoll("ice")).toEqual({ kind: "check", skill: "acrobatics", check: "balance" });
+		expect(surfaceRoll("waterKnee")).toEqual({ kind: "check", skill: "acrobatics", check: "balance" });
+		expect(surfaceRoll("stepHigh")).toEqual({ kind: "check", skill: "athletics", check: "climb" });
+		expect(surfaceRoll("ladder")).toBeNull();
+		expect(surfaceRoll("mudKnee")).toBeNull();
+		expect(surfaceRoll("wire").kind).toBe("save");
 	});
 
 	it("turns a 5-ft. step into mud into a Standard Move", () => {

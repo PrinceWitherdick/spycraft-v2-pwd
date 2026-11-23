@@ -1,5 +1,5 @@
-import { postNote } from "../chat/cards.js";
-import { t } from "../i18n.js";
+import { appendControls, flagState, postNote } from "../chat/cards.js";
+import { t, warn } from "../i18n.js";
 import { moveKind } from "../rules/areas.js";
 import { MOVEMENT_STATUSES, afterMovementAction, exerted, squaresMoved } from "../rules/bleeding.js";
 import { movementBlock } from "../rules/conditions.js";
@@ -14,6 +14,7 @@ import { spendTumble, tumbleFeetLeft } from "./body-outcomes.js";
 import { combatantOf, fluidUpdate } from "./initiative.js";
 import { tokenCenter } from "./area.js";
 import { hiddenFrom } from "./conditions.js";
+import { revealInvisible } from "./condition-play.js";
 import { currentStance } from "./feat-rules.js";
 import { isGrappling } from "./grapple.js";
 import { moveSurfaces, readsMap, terrainAtPoint } from "./map-reading.js";
@@ -113,11 +114,13 @@ export function combatantExerted(combatant) {
 async function onMoveToken(token, movement, operation, user) {
 	if (!user?.isSelf || !characterMoved(movement, operation)) return;
 	const combatant = ownCombatant(token.actor);
-	if (!combatant) return;
 	// Special surfaces use more Speed than the distance walked (Table 5.3, p327).
-	const squares = moveSquares(token, movement);
+	const squares = combatant || token.actor?.statuses?.has("invisible") ? moveSquares(token, movement) : null;
 	const walked = squares && walkedSquares(squares);
-	const surfaces = moveSurfaces(token, walked);
+	const surfaces = squares ? moveSurfaces(token, walked) : null;
+	// An invisible character moving through rain, snowfall or deep snow loses the condition, in a fight or not (p344; M142).
+	await revealInvisible(token, { feet: Math.round(movement.passed?.distance ?? 0), surfaces: surfaces?.surfaces ?? [] });
+	if (!combatant) return;
 	const covered = Math.max(0, Math.round((movement.passed?.distance ?? 0) + (surfaces?.extra ?? 0)));
 	// A successful Tumble's feet are its own half action's, not the round's movement (p111).
 	const tumbled = Math.min(covered, tumbleFeetLeft(token.actor, combatant.combat));
@@ -233,7 +236,7 @@ async function noteGadgetTurns(token, flight) {
 /**
  * Tell the mover and the GC what the special surfaces a move crossed call for (Table 5.3, p327): razor wire's Reflex
  * save, an Acrobatics/Balance or Athletics/Climb check, a small window's Acrobatics/Tumble check, or a ladder or stairs
- * climbed as diagonal movement. They're the GC's to call for.
+ * climbed as diagonal movement. The Balance and Climb checks open from the note's buttons (M142).
  * A precarious surface crossed faster than half the Speed takes two Balance checks, or one with Equilibrium Basics
  * (p108, p196).
  * @param {TokenDocument} token
@@ -250,8 +253,38 @@ async function noteSurfaces(token, surfaces, { feet, speed }) {
 		return t(path, { name: token.name, surface: t(`spycraft.mapReading.surfaces.${key}`) });
 	}).join(" ");
 	const whisper = [...new Set([game.user.id, ...game.users.filter((user) => user.isGM).map((user) => user.id)])];
-	await postNote(token.actor, text, { whisper });
+	// The checks the GC would call for (ice, knee-deep water, a high step) open from the note's buttons (M142).
+	const checks = surfaces.map((key) => ({ surface: key, roll: surfaceRoll(key) })).filter(({ roll }) => roll?.kind === "check")
+		.map(({ surface, roll }) => ({ surface, skill: roll.skill, check: roll.check }));
+	const flags = checks.length && token.actor ? { [SURFACE_CHECK_FLAG]: { actor: token.actor.uuid, checks } } : undefined;
+	await postNote(token.actor, text, { whisper, ...(flags ? { flags } : {}) });
 	await rollSurfaces(token, surfaces);
+}
+
+/** Note flag: the checks a move's surfaces call for, each opened by a button (Table 5.3, p327; M142). */
+const SURFACE_CHECK_FLAG = "surfaceChecks";
+
+/**
+ * A surface note's buttons, for the mover's owners: each opens the check the surface calls for, its DC and outcomes
+ * the check's own (p106, p113).
+ * @param {ChatMessage} message
+ * @param {HTMLElement} html
+ */
+function activateSurfaceChecks(message, html) {
+	const state = flagState(message, SURFACE_CHECK_FLAG);
+	const actor = state ? fromUuidSync(state.actor) : null;
+	if (!actor?.isOwner || !state.checks?.length) return;
+	const checks = [...new Map(state.checks.map((entry) => [`${entry.skill}.${entry.check}`, entry])).values()];
+	appendControls(html, checks.map((entry) => ({
+		action: `${entry.skill}.${entry.check}`, icon: "fa-solid fa-dice-d20",
+		label: t("spycraft.mapReading.surfaceCheck", { check: t(`spycraft.checks.${entry.check}`), surface: t(`spycraft.mapReading.surfaces.${entry.surface}`) })
+	})), "surfaceCheck", async (button) => {
+		const entry = checks.find((each) => `${each.skill}.${each.check}` === button.dataset.surfaceCheck);
+		const roller = fromUuidSync(state.actor);
+		if (!entry || !roller) return warn("spycraft.check.gone");
+		const { rollSkillCheck } = await import("./check.js");
+		return rollSkillCheck(roller, entry.skill, { check: entry.check, fresh: true });
+	});
 }
 
 /**
@@ -266,7 +299,8 @@ async function rollSurfaces(token, surfaces) {
 	if (!actor?.isOwner) return;
 	for (const key of surfaces) {
 		const roll = surfaceRoll(key);
-		if (!roll) continue;
+		// A Balance or Climb check is opened from the note's button, at the DC its table gives (activateSurfaceChecks).
+		if (!roll || roll.kind === "check") continue;
 		const reason = t(`spycraft.mapReading.surfaces.${key}`);
 		if (roll.kind === "save") {
 			const { rollSave } = await import("./save.js");
@@ -491,6 +525,7 @@ export function stoppingSquares(token) {
 export function registerExertion() {
 	Hooks.on("preMoveToken", onPreMoveToken);
 	Hooks.on("moveToken", onMoveToken);
+	Hooks.on("renderChatMessageHTML", activateSurfaceChecks);
 	Hooks.on("createActiveEffect", (effect, _options, userId) => onStatusChange(effect, userId, "gained"));
 	Hooks.on("deleteActiveEffect", (effect, _options, userId) => onStatusChange(effect, userId, "lost"));
 }

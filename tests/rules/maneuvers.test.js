@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { MANEUVERS as TAUNT_MANEUVERS, TAUNTER_DROPS, tauntProblem } from "../../module/rules/maneuvers.js";
 import {
 	MANEUVERS, bullRushSquares, maneuverEffects, maneuverTricks, nextAttackUntil, nextAttacksAfter, nextAttacksAgainst,
 	sizeAllows, sizeModifiers, sparedEffects, withNextAttack
@@ -127,5 +128,21 @@ describe("next-attack bonuses (p359, p363)", () => {
 		expect(nextAttacksAfter(entries, "Actor.a", 4).map((entry) => entry.source)).toEqual(["threaten"]);
 		// The same source gives its bonus once.
 		expect(withNextAttack(entries, { source: "feint", opponent: "Actor.a", value: 2, until: 5 })).toHaveLength(3);
+	});
+});
+
+describe("a won Taunt (p363; M142)", () => {
+	it("leaves the loser taunted, still printing that they must attack", () => {
+		expect(TAUNT_MANEUVERS.taunt.win).toEqual([{ to: "target", note: "mustAttack", taunted: true }]);
+	});
+
+	it("allows only an attack on the taunter", () => {
+		expect(tauntProblem({ attack: true, atTaunter: true })).toBeNull();
+		expect(tauntProblem({ attack: true, atTaunter: false })).toBe("tauntedTarget");
+		expect(tauntProblem({ attack: false })).toBe("tauntedAction");
+	});
+
+	it("ends when the taunter drops", () => {
+		expect(TAUNTER_DROPS).toEqual(["unconscious", "dying", "dead", "destroyed"]);
 	});
 });

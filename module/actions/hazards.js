@@ -13,6 +13,7 @@ import {
 	SMOKE_DENSITY,
 	SMOKE_INHALATION,
 	WIND,
+	aboveFire,
 	breathSaveDc,
 	burningDamage,
 	circleRing,
@@ -47,6 +48,7 @@ import { onClockTick } from "./scene.js";
 import { wholeNumber } from "../rules/modifiers.js";
 import { THERMITE, fadesByDie, lowersFire, thermiteFade } from "../rules/weapon-quirks.js";
 import { contagionKeptOut, onWornAir } from "./sealed.js";
+import { damageCarriedItem } from "./item-damage.js";
 
 /**
  * Harm that lasts (p335–340, p348, p351, p337): gas and smoke clouds that
@@ -84,6 +86,8 @@ export const keyOf = (uuid) => uuid.replaceAll(".", "_");
  *   `breath.noose`: whose Tighten the Noose chokes the character (p181; M90), or Breathtaking Hold, with `breath.pin`
  *   (p190; M110). `vacuum`: the vacuum they're in, its dice, the rounds and damage so far (p342; M115). `bends`: they
  *   came up too fast from a long, deep dive and suffer until decompressed (p351; M115, module/actions/environment.js).
+ *   Each `acid` entry may hold the carried `items` it hit, `{id, name, save}`, which save at every round's start (p335;
+ *   M142).
  */
 export function hazardsOf(actor) {
 	const stored = actor?.getFlag(SYSTEM_ID, FLAG) ?? {};
@@ -409,7 +413,9 @@ export async function afterHit(actor, hit, landed) {
 	const acid = hit.amounts.reduce((sum, raw) => sum + shotAmount(raw, hit.half), 0);
 	if (landed && acid > 0 && hit.types?.includes("acid")) {
 		const hazards = hazardsOf(actor);
-		hazards.acid.push({ id: foundry.utils.randomID(), damage: acid, total: acid, ap: hit.ap ?? null, reason: hit.reason ?? "" });
+		// The carried items the attacker's dice had the acid hit save at the start of each round it lingers (p335; M142).
+		const items = (hit.acidItems ?? []).map(({ id, name, save }) => ({ id, name, save: Math.trunc(Number(save)) || 0 }));
+		hazards.acid.push({ id: foundry.utils.randomID(), damage: acid, total: acid, ap: hit.ap ?? null, reason: hit.reason ?? "", ...(items.length ? { items } : {}) });
 		await saveHazards(actor, hazards);
 		if (acid >= SCARRING.threshold) await injurySave(actor, "acid", SCARRING);
 	}
@@ -417,6 +423,30 @@ export async function afterHit(actor, hit, landed) {
 	if (hit.types?.includes("fire") && fireIgnites(fire) && !actor.statuses.has("burning")) {
 		await catchFire(actor, burnOf({ damage: fire, reason: hit.reason, lasting: hit.lasting, ap: hit.ap }));
 	}
+}
+
+/**
+ * The carried items acid hit make their Damage saves against it (p335; M142), each failure counted on the item as any
+ * Damage save's is (p226). An item gone from the character is passed over.
+ * @param {Actor} actor
+ * @param {{id: string, name: string, save: number}[]} items
+ * @param {number} damage The acid's damage now.
+ * @returns {Promise<string[]>} A line for each.
+ */
+async function acidOnItems(actor, items, damage) {
+	const lines = [];
+	for (const { id, name, save } of items) {
+		const item = actor.items.get(id);
+		if (!item || item.system.condition === "destroyed") continue;
+		const result = await damageCarriedItem(item, damage, { types: ["acid"], bonus: save });
+		if (result.spared) {
+			lines.push(t("spycraft.ownGear.itemSpared", { name }));
+			continue;
+		}
+		if (result.failures && item.isOwner) await item.update({ "system.failedSaves": (item.system.failedSaves ?? 0) + result.failures });
+		lines.push(t(result.failures ? "spycraft.area.acidItemFails" : "spycraft.area.acidItemHolds", { name, result: result.total, dc: result.dc }));
+	}
+	return lines;
 }
 
 /**
@@ -1172,12 +1202,14 @@ async function characterRound(token, fires, { atCount = false } = {}) {
 		entry.total += entry.damage;
 		if (scars(before, entry.total)) await injurySave(actor, "acid", SCARRING);
 		lines.push(t("spycraft.area.acidEats", { name: actor.name, damage: entry.damage }));
+		if (entry.items?.length) lines.push(...(await acidOnItems(actor, entry.items, entry.damage)));
 	}
 	if (acidic) patch.acid = hazards.acid;
 
-	// Fire where the character stands, and on them (p339). Anyone 10 ft. above a fire is left to the GM.
+	// Fire where the character stands, and on them (p339). Anyone 10 ft. or more above a fire is immune to it (M142).
 	const squares = tokenSquares(token).map(({ x, y }) => `${x},${y}`);
-	const underfoot = fires.map((region) => region.getFlag(SYSTEM_ID, FLAG)).filter((fire) => {
+	const reached = fires.filter((region) => !aboveFire(token.elevation, region.elevation?.bottom));
+	const underfoot = reached.map((region) => region.getFlag(SYSTEM_ID, FLAG)).filter((fire) => {
 		const burning = fireSquares(fire);
 		return squares.some((square) => burning.has(square));
 	});

@@ -130,6 +130,7 @@ export function flanking(attacker, target, { melee, reach, hidden = false, inCqb
  * @property {boolean} outOfMelee    The attacker is engaged in melee (p330).
  * @property {number} coverStep      The target's cover in quarters, from a hostage, walls, their side and the vehicle
  *   they ride (p344, p347, p295–296).
+ * @property {{personal: number, scenery: number}} coverParts That cover's personal and scenery parts, in quarters (p347).
  * @property {number} ignoredCover   The quarters of their side's cover that ignore the attacks hitting it (Horde Basics,
  *   p176; M80), when it's the only cover there (ignoredCoverOf).
  * @property {{rises: number, offered: object[]}} coverRules What makes the target's cover ¼ better (Aquatic Training,
@@ -185,6 +186,8 @@ export function targetSituation(actor, target, from, { inCqb, holders } = {}) {
 		intoMelee: Boolean(target && engagedInMelee(target.token)),
 		outOfMelee: engagedInMelee(from),
 		coverStep: cover.steps,
+		// Its personal and scenery parts, in quarters, for which a hit on the cover strikes (p347; M142).
+		coverParts: { personal: cover.personal, scenery: cover.scenery },
 		// Only when it's the only cover there; beside other cover the GC rolls which was hit (p347).
 		ignoredCover: ignoredCoverOf({ ignored: cover.side.ignored, personal: Math.max(cover.hostage, cover.side.other), scenery: cover.scenery }),
 		// The target's cover may be ¼ better (Aquatic Training, Home Turf, p208–209; M89).

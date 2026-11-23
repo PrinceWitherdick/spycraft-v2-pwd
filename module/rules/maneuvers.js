@@ -67,7 +67,8 @@ export const MANEUVERS = Object.freeze({
 		time: "half", error: 0, page: 363,
 		actor: { skill: "manipulate", attribute: "cha", tags: ["HEA", "LNG"] },
 		opponent: { skill: "senseMotive", attribute: "wis", tags: ["HEA", "LNG"] },
-		win: [{ to: "target", note: "mustAttack" }],
+		// The loser must attack the taunter with their next available action (the `taunted` status, M142).
+		win: [{ to: "target", note: "mustAttack", taunted: true }],
 		critWin: [{ to: "target", status: "enraged", rounds: "2d4" }],
 		lose: [{ to: "target", note: "tauntPlusOne", nextAttack: { value: 1, lasts: "combat" } }],
 		critLose: [{ to: "target", note: "tauntPlusTwo", nextAttack: { value: 2, lasts: "combat" } }],
@@ -127,6 +128,25 @@ export function maneuverEffects(key, { actorWon, critical }) {
 	}
 	if (!critical) return maneuver.lose;
 	return maneuver.critLoseReplaces ? maneuver.critLose ?? maneuver.lose : [...maneuver.lose, ...(maneuver.critLose ?? [])];
+}
+
+/**
+ * Conditions that drop a taunter, so the taunted character no longer has to attack them (p363; M142).
+ */
+export const TAUNTER_DROPS = Object.freeze(["unconscious", "dying", "dead", "destroyed"]);
+
+/**
+ * What a taunted character's action breaks, if anything (p363): they must attack the taunter with their next
+ * available action, so an attack on anyone else, or another kind of action, is out unless they physically can't (the
+ * GC's call).
+ * @param {object} input
+ * @param {boolean} input.attack The action is an attack.
+ * @param {boolean} [input.atTaunter=false] It's aimed at the taunter.
+ * @returns {"tauntedTarget"|"tauntedAction"|null}
+ */
+export function tauntProblem({ attack, atTaunter = false }) {
+	if (!attack) return "tauntedAction";
+	return atTaunter ? null : "tauntedTarget";
 }
 
 /**

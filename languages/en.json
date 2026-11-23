@@ -1985,7 +1985,8 @@
       "units": {
         "minute": "Minutes",
         "hour": "Hours",
-        "day": "Days"
+        "day": "Days",
+        "month": "Months"
       },
       "resting": "resting",
       "active": "active",
@@ -2003,10 +2004,17 @@
       "inCombat": "{name} is in a combat: nothing wears off, and nobody rests, until it ends.",
       "treatedToday": "A Treatment check today sets the day's natural healing to ×{rate}.",
       "untreatableToday": "A Treatment error stops natural healing for the rest of today.",
-      "slept": "Slept an hour or more",
-      "sleptHint": "Sleep heals the subdual damage that Speed Push, Power Lifting and Forced March checks cost (p116–119). Without it, that subdual stays.",
+      "slept": "Asleep the whole time",
+      "sleptHint": "Sleep heals the subdual damage that Speed Push, Power Lifting and Forced March checks cost (p116–119); without it, that subdual stays. An hour asleep ends exhausted, and 4 hours end drunk (p343).",
       "unslept": "{amount} subdual from pushing the body heals only after an hour's sleep.",
       "construct": "{name} is a construct: only a Mechanics (Int) check by the First Aid or Surgery rules heals it."
+    },
+    "recovery": {
+      "missionTitle": "Critical injuries heal before the mission",
+      "injuryHealed": "{name}'s {injury} has healed.",
+      "injuryLeft": "{name}'s {injury}: {count} increment(s) left to heal.",
+      "lifted": "{name} is no longer {condition}.",
+      "stillFatigued": "{name} is still fatigued: what tired them still does."
     },
     "dice": {
       "intelPhase": "Intel Phase",
@@ -4180,6 +4188,8 @@
       "braceHint": "+1 with Standard Attacks and Autofire, and +2 Str against recoil.",
       "flanking": "Flanking",
       "flankingHint": "+2 in melee, +1 at range, when a teammate stands directly opposite your target. Ticked when the tokens stand that way.",
+      "unaware": "Unaware of any enemy",
+      "unawareHint": "Attacking from hiding, a target who doesn't know any enemy is present is vulnerable for this attack: no Dex or dodge bonus to Defense (p344). Ticked outside a fight.",
       "intoMelee": "Target is in melee",
       "intoMeleeHint": "−4 and +2 error range for firing at someone engaged in melee.",
       "outOfMelee": "I'm in melee",
@@ -4798,6 +4808,13 @@
       "fightDefensivelyLate": "{name} has already acted this turn: Fight Defensively is declared at the start of the count.",
       "divertBackfireLabel": "Diversion backfired",
       "forfeitedHalves": "{name} gives up {count} half action(s) of this count, as agreed earlier.",
+      "split": {
+        "title": "Split {check}?",
+        "ask": "{name} has only a half action left. Start {check} now and finish it with the first half action of their next count, when it's rolled (p326)?",
+        "started": "{name} starts {check} with their last half action, and finishes it with the first of their next count (p326).",
+        "finish": "Finish {check}",
+        "notYet": "{name} finishes the check with the first half action of their next count."
+      },
       "proneBraced": "{name} braces while prone (free action).",
       "braceFacing": "Which way does the brace face?",
       "injuryLimb": "{injury} ({limb})",
@@ -4859,7 +4876,15 @@
         "rageNearest": "{name} is enraged and must attack the nearest opponent: {nearest} (p343).",
         "frenziedNearest": "{name} is frenzied and must attack the nearest character: {nearest} (p344).",
         "finalAttackSpent": "{name} is nauseated and has made their {count} final attack this round (p344).",
-        "actionBarred": "{name}'s condition rules out {action}."
+        "actionBarred": "{name}'s condition rules out {action}.",
+        "tauntedTarget": "{name} was taunted and must attack {taunter} with their next action, unless they physically can't (p363).",
+        "tauntedAction": "{name} was taunted and must attack {taunter} with their next action, unless they physically can't (p363).",
+        "invisibleRevealed": "{name} disturbs the rain or snow as they move, and is no longer invisible (p344).",
+        "compulsion": {
+          "enraged": "{name} is enraged and neither attacked nor ran toward the nearest opponent this round (p343).",
+          "frenzied": "{name} is frenzied and neither attacked nor ran toward the nearest character this round (p344).",
+          "fixated": "{name} is fixated and made no Standard Move toward what holds them this round (p343)."
+        }
       },
       "baffled": "Baffled",
       "bleeding": "Bleeding",
@@ -4949,7 +4974,8 @@
       "treading": "Treading water",
       "stimulated": "Stimulated",
       "euphoric": "Euphoric",
-      "revealedShooter": "Revealed by tracers"
+      "revealedShooter": "Revealed by tracers",
+      "taunted": "Taunted"
     },
     "appraise": {
       "apply": "Give the actual value",
@@ -5079,6 +5105,23 @@
       "drDoubled": "DR doubled",
       "throughCover": "Through the cover to {name}",
       "coverTitle": "Hitting the cover",
+      "coverTitleOf": {
+        "personal": "Hitting the personal cover",
+        "scenery": "Hitting the scenery cover"
+      },
+      "coverStruck": {
+        "personal": "Stacked cover: {roll} on 1d6, the personal cover is hit (p347).",
+        "scenery": "Stacked cover: {roll} on 1d6, the scenery cover is hit (p347).",
+        "both": "Stacked cover: {roll} on 1d6, both are hit, the scenery first (p347)."
+      },
+      "acidItems": {
+        "button": "Acid on items (1–{most} dice)",
+        "title": "Acid on {name}'s items",
+        "hint": "On a threat or critical, spend 1 action die for each item the acid hits, at most {most}. Each makes a Damage save at the start of every round until the acid is washed off (p335).",
+        "ok": "Spend the dice",
+        "tooMany": "The acid hits at most {most} items.",
+        "picked": "The acid hits {name}'s {items} ({count} action dice)."
+      },
       "coverHint": "The cover makes a Damage save against each shot, and only those it fails let through. Select a token first if a character is the cover, such as a hostage.",
       "coverSave": "The cover's Damage save bonus",
       "coverRoll": "Roll the cover's saves",
@@ -5189,6 +5232,8 @@
       "panics": "{name} panics in the flames.",
       "burns": "{name} burns for {damage}.",
       "acidEats": "Acid eats {name} for {damage}.",
+      "acidItemHolds": "{name} holds against the acid ({result} against DC {dc}).",
+      "acidItemFails": "{name} fails its Damage save against the acid ({result} against DC {dc}).",
       "exposedTo": "{name} is exposed to {contagion}.",
       "cured": "{name} shrugs off {contagion}.",
       "contagionStrikes": "{contagion} strikes {name}: {effect}",
@@ -9659,6 +9704,7 @@
         "windowClosed": "{name} went through {surface}: 1d2 lethal damage, unless an Acrobatics/Tumble check (DC 15, free action) succeeds."
       },
       "slowedLabel": "Special surface",
+      "surfaceCheck": "{check} check ({surface})",
       "settings": {
         "cover": {
           "name": "Map reading: cover from walls",

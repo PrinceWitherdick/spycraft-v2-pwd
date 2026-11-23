@@ -463,13 +463,26 @@ async function applyStabilize(message, state, tier) {
  * @param {number} index Into system.injuries.
  */
 export async function cureInjury(patient, index) {
-	const injuries = foundry.utils.deepClone(patient.system.injuries ?? []);
-	const key = injuries[index]?.key;
-	const left = injuries.filter((_, other) => other !== index);
+	await cureInjuries(patient, [index]);
+}
+
+/**
+ * Cure several of a character's critical injuries at once, as their healing time runs out (Table 5.5, p334; M142). The
+ * conditions they brought go, unless an injury left still brings one; a limb or attribute they cost comes back with
+ * them, as the data model reads those from the injuries held.
+ * @param {Actor} patient
+ * @param {number[]} indexes Into system.injuries.
+ * @param {object[]} [injuries] The injuries to cure them from, when the caller has changed them (healInjuries').
+ */
+export async function cureInjuries(patient, indexes, injuries = patient.system.injuries ?? []) {
+	const all = foundry.utils.deepClone(injuries);
+	const cured = new Set(indexes);
+	const left = all.filter((_, index) => !cured.has(index));
 	await patient.update({ "system.injuries": left });
 	const conditionOf = (injury) => TABLE_OF_OUCH.find((row) => row.key === injury)?.condition;
-	const condition = conditionOf(key);
-	if (condition && !left.some((other) => conditionOf(other.key) === condition)) await removeStatuses(patient, [condition]);
+	const gone = [...new Set(all.filter((_, index) => cured.has(index)).map((injury) => conditionOf(injury.key)).filter(Boolean))];
+	const drop = gone.filter((condition) => !left.some((other) => conditionOf(other.key) === condition));
+	if (drop.length) await removeStatuses(patient, drop);
 }
 
 /** Surgery on an attribute or a critical injury, and the days sickened after (p144–145). */

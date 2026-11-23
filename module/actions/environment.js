@@ -56,6 +56,14 @@ const MOST_DOSES = 100;
 const flagOf = (actor, flag) => actor?.getFlag(SYSTEM_ID, flag) ?? null;
 
 /**
+ * Whether a character is still in the cold or heat (p336, p340), which keeps the fatigue it gave them through any rest
+ * (module/actions/recovery.js; M142).
+ * @param {Actor} actor
+ * @returns {boolean}
+ */
+export const inExposure = (actor) => ["cold", "heat"].includes(flagOf(actor, EXPOSURE_FLAG)?.kind);
+
+/**
  * Fortitude saves come due against a hazard (module/actions/hazards.js hazardSave): a special character's on cards,
  * whose Apply the GC settles through the save consequence; a standard NPC's rolled at once, a failure carried out by
  * the same consequence's registered handler.

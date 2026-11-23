@@ -6,7 +6,8 @@ import { deviationStep, inCone } from "../rules/areas.js";
 import { COMPASS } from "../rules/explosives.js";
 import { cardOutcome } from "../rules/check-card.js";
 import { ranThisMove } from "../rules/bleeding.js";
-import { ACTIONS, TERMINAL, dispositionSide, strafeHits } from "../rules/combat.js";
+import { ACTIONS, TERMINAL, canSplit, dispositionSide, strafeHits } from "../rules/combat.js";
+import { findCheck } from "../rules/checks-table.js";
 import { actionBarred, freeOfConditions } from "../rules/conditions.js";
 import {
 	DIVERSION,
@@ -34,8 +35,9 @@ import { SYSTEM_ID } from "../system-id.js";
 import { refundRollerDice, rollRollerDice, spendRollerDice } from "./action-dice.js";
 import { activeCampaign } from "./campaign.js";
 import { ambushOf } from "./ambush.js";
-import { chooseMany, confirm, rollQuickCheck } from "./check.js";
+import { ANY_CHECK, chooseMany, confirm, registerCheckSituation, rollQuickCheck, rollSkillCheck } from "./check.js";
 import { addStatus, hasCondition, heldConditions, removeStatuses, stabilize } from "./conditions.js";
+import { tauntBlock } from "./condition-play.js";
 import { postContest, postSweep, registerContestKind, sweepTitle } from "./contest.js";
 import { chaseOperators } from "./conflict.js";
 import { applyDamage } from "./damage.js";
@@ -203,9 +205,15 @@ export async function actionTimeFor(actor, action, time, { weapon = null, only =
  * @param {(rule: object) => void} [options.used] Told of the cheaper rule taken (actionTimeFor).
  * @param {boolean} [options.untrained=false] A Proficiency action taken without the proficiency: its time doubles, and
  *   no feat makes it cheaper (Table 5.15, p354).
+ * @param {boolean} [options.attack=false] It's an attack, whatever `action` says (a grapple's), which a Taunt allows.
  * @returns {Promise<string>} The time charged.
  */
-export async function takeAction(actor, time, { combatant = combatantOf(actor), action = null, weapon = null, only = null, used = null, untrained = false } = {}) {
+export async function takeAction(actor, time, { combatant = combatantOf(actor), action = null, weapon = null, only = null, used = null, untrained = false, attack = false } = {}) {
+	// A taunted character's next action must be an attack on the taunter (p363; M142): anything else is warned of.
+	if (time !== "free" && combatant?.combat?.started) {
+		const taunted = tauntBlock(actor, { attack: attack || ACTIONS[action]?.group === "attack" });
+		if (taunted?.key === "spycraft.conditions.play.tauntedAction") warn(taunted.key, taunted.data);
+	}
 	const charged = untrained ? doubledTime(time) : await actionTimeFor(actor, action, time, { weapon, only, used });
 	const update = actionUpdate(combatant, charged);
 	if (update && combatant.isOwner) await combatant.update(update);
@@ -1341,8 +1349,78 @@ export async function setUpSurprise(combat) {
 	if (picked) await combat.setSurpriseList([...picked]);
 }
 
+/* -------------------------------------------- */
+/*  A full-action check split over two rounds    */
+/* -------------------------------------------- */
+
+/** Note flag: a full-action skill check started with the round's last half action (p326; M142). */
+const SPLIT_FLAG = "splitCheck";
+
+/**
+ * A full-action skill check made with only a half action left (p326): the character may start it now and finish it
+ * with the first half action of their next count, where it's rolled. Asked as the check is rolled; a yes spends the
+ * half now and the next count's first half ahead (forfeitNextHalves), and posts a note whose button rolls the check
+ * then. Attacks never come here, as checks; the surprise round's full action can't be split (p325).
+ * @param {Actor} actor
+ * @param {object} context The check's situation context.
+ * @returns {Promise<{rolledInstead: ChatMessage}|null>}
+ */
+async function splitSituation(actor, context) {
+	if (context.quick || context.preview || context.cardExtra?.[SPLIT_FLAG] || context.complexTask) return null;
+	const combatant = combatantOf(actor);
+	const combat = combatant?.combat;
+	if (!combat?.started || combat.combatant?.id !== combatant.id || !combatant.isOwner) return null;
+	// A feat that makes the check a half or free action leaves nothing to split (p36, p177).
+	if (context.ruleEffects?.checkTimeHalf || context.ruleEffects?.checkTimeFree) return null;
+	const row = findCheck(context.skill, context.check);
+	const left = combatantBudget(combatant).halves - (combatant.system.spent ?? 0);
+	if (!canSplit({ time: row?.time, left, surprise: Boolean(combat.isSurpriseRound), take: Number(context.form?.take) || 0 })) return null;
+	const check = t(`spycraft.checks.${context.check}`);
+	if (!(await confirm(t("spycraft.combat.split.title", { check }), t("spycraft.combat.split.ask", { name: actor.name, check })))) return null;
+	await takeAction(actor, "half", { combatant });
+	await forfeitNextHalves(actor, 1);
+	const card = await postNote(actor, t("spycraft.combat.split.started", { name: actor.name, check }), {
+		flags: { [SPLIT_FLAG]: { actor: actor.uuid, skill: context.skill, check: context.check, attribute: context.attribute, combat: combat.id, round: combat.round } }
+	});
+	return { rolledInstead: card };
+}
+
+/**
+ * Finish a split check (p326): on the character's next count, its first half action (given up ahead), and roll it.
+ * @param {ChatMessage} message
+ */
+async function finishSplitCheck(message) {
+	const state = flagState(message, SPLIT_FLAG);
+	const actor = state ? fromUuidSync(state.actor) : null;
+	if (!actor || state.done) return warn("spycraft.check.gone");
+	const combatant = combatantOf(actor);
+	const combat = combatant?.combat;
+	// Its second half is the first of the character's next count: in the same fight, a later round, on their turn.
+	const due = combat?.started && combat.id === state.combat && combat.round > state.round && combat.combatant?.id === combatant.id;
+	if (combat?.id === state.combat && !due) return warn("spycraft.combat.split.notYet", { name: actor.name });
+	// Done only once it's rolled: a closed dialog leaves the button to try again (the button is disabled while it runs).
+	const rolled = await rollSkillCheck(actor, state.skill, { check: state.check, attribute: state.attribute, cardExtra: { [SPLIT_FLAG]: true } });
+	if (rolled) await message.update({ [`flags.${SYSTEM_ID}.${SPLIT_FLAG}.done`]: true });
+	return rolled;
+}
+
+/**
+ * A split check's note: its button, for the character's owners, until it's rolled.
+ * @param {ChatMessage} message
+ * @param {HTMLElement} html
+ */
+function activateSplitCheck(message, html) {
+	const state = flagState(message, SPLIT_FLAG);
+	const actor = state && !state.done ? fromUuidSync(state.actor) : null;
+	if (!actor?.isOwner) return;
+	appendControls(html, [{ action: "finish", icon: "fa-solid fa-dice-d20", label: t("spycraft.combat.split.finish", { check: t(`spycraft.checks.${state.check}`) }) }],
+		"splitCheck", () => finishSplitCheck(message));
+}
+
 /** Called during init. */
 export function registerCombatActions() {
+	registerCheckSituation(ANY_CHECK, splitSituation);
+	Hooks.on("renderChatMessageHTML", activateSplitCheck);
 	// A drunk character on their feet staggers 5 ft. somewhere as each round starts (p343).
 	onRoundStart(driftDrunks);
 	registerContestKind("diversion", {

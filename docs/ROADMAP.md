@@ -4781,3 +4781,75 @@ The fifth milestone from the late November audit: what a skill check does around
 - Alex's follow-ups (Concentration, the hacking computer's save): m141-checks now passes 14/14, and body, m124-hacking,
   conflict, m63-conflicts, repair and core-commands pass, 60 of 60. The `text-centring` audit puts the prompt's new
   Distractions button at −1px at 1×, 1.25× and 1.5×, as Roll Concentration beside it.
+
+### M142: Combat, injuries and conditions (built; smoke-tested in Foundry)
+The sixth milestone from the late November audit: injuries, rest, combat actions and conditions the book plays and the
+system only printed or left to the GC. Pure rules are in `module/rules/healing.js` (`healInjuries`, `downtimeIncrements`,
+`REST_RECOVERY`, `restRecovery`, `recoveryLocks`), `maneuvers.js` (`tauntProblem`, `TAUNTER_DROPS`), `combat.js`
+(`canSplit`, `coverStruck`, `unawareChoice`), `condition-play.js` (`rageMissed`, `fixationMissed`, `invisibleRevealed`),
+`movement.js` (`surfaceRoll`'s checks, `surfaceCost`'s ladders and stairs), `areas.js` (`aboveFire`, `acidItemCount`)
+and `conditions.js` (the `taunted` status). The Foundry side is in the new
+`module/actions/recovery.js`, `rest.js`, `mission.js`, `medicine.js` (`cureInjuries`), `needs.js`, `environment.js`,
+`condition-play.js`, `combat-actions.js`, `maneuvers.js`, `exertion.js`, `hazards.js`, the attack's `roll.js`,
+`defense.js`, `situation.js` and `damage-roll.js`, the damage card and the combat's `_onEndTurn`.
+- **Critical injuries heal (Table 5.5, p334, #1):** New Mission heals every agent's and special NPC's injuries 1
+  increment (a new `injuries` start step), and a rest of a month or more 1 for each full month (the Rest dialog gained
+  Months). One at 0 is cured as Surgery cures it, so its condition, limb or −2 goes with it (Q9); one GC card names what
+  healed and what's left.
+- **What rest ends (p343–344, #2):** fatigued after 8 hours resting, exhausted after an hour asleep (cleared outright,
+  Q10), drunk after 4 hours asleep, unconscious after 2d4 hours (rolled once for a knockout with no time of its own, and
+  kept on its effect). Fatigue that 0 vitality, lost wounds, going without food, water or sleep, or the cold or heat
+  still gives stays, and so does a knockout at 0 wounds or sleep deprivation's. Each lifted condition has a line.
+- **Taunt (p363, #3):** a won Taunt leaves the loser `taunted`, naming the taunter. An attack or maneuver at anyone
+  else is refused to a player and warned to the GC, who may go on (as for one who physically can't); another kind of
+  action is warned of. The first attack at the taunter, the taunter dropping, or the combat's end ends it.
+- **Split checks (p325–326, #4):** a typed full-action skill check made on the roller's own count with 1 half action
+  left asks to start now; yes spends the half and the next count's first half ahead, and the note's Finish button rolls
+  it on that count. Never an attack (checks only), a check taken 10 or 20, a surprise round's, or a task's.
+- **Compulsions (p343–344, #5):** as an enraged or frenzied character's count ends without an attack or a Run, or a
+  fixated one's without a move that the map shows ended nearer the source, the GC gets a note.
+- **Invisibility lost (p344, #6):** an invisible character moving more than 5 ft. through moderate or heavier rain or
+  snowfall (or a storm holding them) or deep snow loses the condition, in a fight or not: the invisible status comes
+  off, and they stay visible until something makes them invisible again. Being hidden is its own condition and stays.
+  (First built as a round-long reveal, as the plan had it; Alex asked for the page's "this condition is lost".) The
+  system's token class skips the invisible filter on a token with no mesh: core put one on the move's preview tokens,
+  and data preparation failed.
+- **Surfaces (Table 5.3, p327, #7):** ice's and knee-deep water's Balance check and a high step's Climb check open
+  from the surface note's button, at their own tables' DCs and with their own outcomes. A ladder or stairs counts in the
+  5/10 rule's tally, so every other square of it costs 10 ft.
+- **Unaware targets (p344, #8):** hidden from a target within Reach, the attack dialog offers "Unaware of any enemy",
+  ticked when no started combat holds the target; ticked, the target is vulnerable to that attack. Sneak attack dice
+  already joined, since hiding within Melee Range flanks.
+- **Fire and height (p339, #9):** a token 10 ft. or more above a fire's Region is neither burned nor set alight by it.
+- **Stacked cover (p347, #10):** a hit on cover that's both personal and scenery, as the map read it, rolls the page's
+  1d6 (1–2 personal, 3–4 scenery, 5–6 both); both runs the scenery's saves, then the personal cover's on what got
+  through.
+- **Acid on items (p335, #11, checked first: items saved once, by hand, through Items' saves):** a damage card from an
+  acid threat or critical offers "Acid on items (1–3 dice)": the attacker ticks up to 3 of the target's carried items
+  and spends a die each. They save at the start of every round it lingers, until it's washed off, and not as it lands,
+  since the page names no save then. It's a card button, not a critical choice, since the dice are the attacker's own
+  spend on a threat.
+- Notes and counters: none changed (no pack was touched). New status `taunted`; effect flag `wakeAfter`; card flags `splitCheck` and `surfaceChecks`; damage card `acidThreat` and `acidItems`; cover
+  `parts`; New Mission step `injuries` (35); rest parts get `resting`.
+- Judgement calls:
+  - "On the team" for New Mission is every agent and special NPC in the world, alive and not a construct.
+  - "Slept" in the Rest dialog means asleep the whole rest (its words now say so), as the shots' and needs' parts read
+    it; an unconscious character's whole rest counts toward the knockout.
+  - Exhausted cleared while its cause still fatigues leaves them fatigued.
+  - A split check charges its first half and the next count's first; checks charge no other action time.
+  - A dust storm doesn't disturb an invisible character's passing; the map has no leaves surface.
+  - Stacked cover rolls only when the dialog's cover is the map's; cover typed by hand stays one layer.
+- Left to the GC: whether a taunted character physically can't attack the taunter; which way a Run went; the leaves
+  that disturb an invisible character; whether a target knows an enemy is present (the tick); cover typed by hand.
+- Unit tests: 16,950 before (one leak-guard timeout under load, passing alone), 27 added for M142. The full run now
+  stands at 17,110, all passing (with M141's and M143's tests beside these).
+- The smoke batch (`tests/foundry/m142-combat.smoke.js`) passes 12/12, and the layout batch, with its new M142 test
+  (the unaware tick, the split and surface notes' buttons, the acid card), passes. The `text-centring` audit puts the new
+  card buttons at −1.0px and the tick at −0.7px at 1×, 1.25× and 1.5×. The touched batches (m64-maneuvers,
+  m46-conditions, map-reading, m114-bodies, combat, areas, medicine, environment, m89-cover, m115-environment,
+  m116-lingering, m44-combatA, m44-combatB, m57-combat, m78-hiding, m83-close-combat, explosives, weapon-qualities)
+  pass, but for combat's fire test (core's `Canvas.ping` long-press error) and m114's Bull Rush, which pass alone, and
+  medicine's Therapy retry, stopped by M141's new "Retry too soon" dialog.
+  The rest (core-commands, gc, gear, m51, social, resource-picks, mission-tools, m47-subplots, combat-rules, m63-time,
+  m62-stances, m90-holds) pass, but for m63-time's two Networking tests and m90's lost Clobber (the known `Canvas.ping`)
+  in the group run, which pass alone. `npm run pack` and `overlap` weren't run: no pack or description changed.

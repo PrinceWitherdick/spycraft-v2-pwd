@@ -287,6 +287,24 @@ export const ATTACK_ACTIONS = Object.freeze([
 ]);
 
 /**
+ * Whether a full-action skill check may be split across two rounds (p325–326): started as the character's last half
+ * action this round and finished, and rolled, as the first of the next. Attacks can't be split, nor a full action in a
+ * surprise round, and a check that takes longer than a full action (taken 10 or 20) isn't one.
+ * @param {object} input
+ * @param {{count: number, unit: string}|string|null|undefined} input.time The check's time (a checks-table row's).
+ * @param {number} input.left Half actions the character has left this round.
+ * @param {string|null} [input.action] A combat action's key (ACTIONS), when it is one.
+ * @param {boolean} [input.surprise=false] It's the surprise round.
+ * @param {number} [input.take=0] Taking 10 or 20.
+ * @returns {boolean}
+ */
+export function canSplit({ time, left, action = null, surprise = false, take = 0 }) {
+	if (action && (ATTACK_ACTIONS.includes(action) || ACTIONS[action]?.group === "attack")) return false;
+	const full = time === "full" || (time?.unit === "full" && time.count === 1);
+	return full && left === 1 && !surprise && !(Number(take) > 0);
+}
+
+/**
  * Coup de Grace (p358): against 1 adjacent helpless opponent, either knock them out, or deal an automatic
  * critical hit at no action die cost; a target who survives that makes a Fortitude save (DC 10 + the damage)
  * or dies.
@@ -1115,6 +1133,39 @@ export function attackDefense(defense, {
  */
 export function exposedDex(defense) {
 	return -Math.max(0, defense?.mod ?? 0);
+}
+
+/**
+ * Which of a character's stacked cover a hit on it strikes (p347): the GC rolls, the page's example a d6 with 1–2 the
+ * personal cover, 3–4 the scenery and 5–6 both, the damage then passing the scenery before the personal cover.
+ */
+export const COVER_STRUCK = Object.freeze({ die: "1d6", personal: 2, scenery: 4 });
+
+/**
+ * The cover a hit on stacked cover strikes, in the order the damage meets it (p347).
+ * @param {number} roll The d6.
+ * @returns {("scenery"|"personal")[]}
+ */
+export function coverStruck(roll) {
+	if (roll <= COVER_STRUCK.personal) return ["personal"];
+	if (roll <= COVER_STRUCK.scenery) return ["scenery"];
+	return ["scenery", "personal"];
+}
+
+/**
+ * The "unaware of any enemy" choice an attack from hiding offers (p344; M142): an attacker hidden from a target within
+ * their Reach has them flanked, and a target who doesn't know any enemy is present is vulnerable for that attack too.
+ * Whether the target knows is the GC's call; the box starts ticked when no started combat holds the target, since a
+ * fight under way means they know.
+ * @param {object} input
+ * @param {boolean} input.hidden The attacker is hidden from the target.
+ * @param {boolean} input.withinReach The target stands within the attacker's Reach.
+ * @param {boolean} [input.fighting=false] A started combat holds the target.
+ * @returns {{shown: boolean, ticked: boolean}}
+ */
+export function unawareChoice({ hidden, withinReach, fighting = false }) {
+	const shown = Boolean(hidden) && Boolean(withinReach);
+	return { shown, ticked: shown && !fighting };
 }
 
 /**

@@ -1,5 +1,6 @@
 import { EXTRA_SURPRISE_FLAG, claimAmbush } from "../actions/ambush.js";
 import { addStatus, addStatuses, removeStatuses } from "../actions/conditions.js";
+import { noteCompulsions } from "../actions/condition-play.js";
 import { applyDamage } from "../actions/damage.js";
 import { registerExertion } from "../actions/exertion.js";
 import { advanceHazards, hazardsAtCount } from "../actions/hazards.js";
@@ -465,13 +466,15 @@ export class SpycraftCombat extends foundry.documents.Combat {
 
 	/**
 	 * Reeling costs the character their next 2 half actions: once that turn
-	 * has passed, it's over (p344).
+	 * has passed, it's over (p344). An enraged or fixated character's compulsion is checked (M142).
 	 * @override
 	 */
 	async _onEndTurn(combatant, context) {
 		await super._onEndTurn(combatant, context);
 		if (context.skipped) return;
 		if (combatant.actor?.statuses.has("reeling")) await removeStatuses(combatant.actor, ["reeling"]);
+		// What an enraged, frenzied or fixated character had to do and didn't, for the GC (p343–344; M142).
+		await noteCompulsions(combatant).catch((error) => console.error(error));
 	}
 }
 

@@ -4,6 +4,7 @@
  * p338, special ammunition p322–323.
  */
 import { describe, expect, it } from "vitest";
+import { ABOVE_FIRE, ACID_ITEMS, aboveFire, acidItemCount } from "../../module/rules/areas.js";
 import {
 	CLUSTER,
 	areaKind,
@@ -375,5 +376,25 @@ describe("suffocation (p351)", () => {
 		expect(suffocation({ special: false, stage: "failed" })).toEqual({ status: "unconscious" });
 		expect(suffocation({ special: true, stage: "stillAirless" })).toEqual({ wounds: 0, status: "dying" });
 		expect(suffocation({ special: false, stage: "stillAirless" })).toEqual({ status: "dying" });
+	});
+});
+
+describe("height above a fire (p339; M142)", () => {
+	it("leaves anyone 10 ft. or more above a fire immune to it", () => {
+		expect(ABOVE_FIRE).toBe(10);
+		expect(aboveFire(10, 0)).toBe(true);
+		expect(aboveFire(9, 0)).toBe(false);
+		expect(aboveFire(30, 25)).toBe(false);
+		expect(aboveFire(35, 25)).toBe(true);
+		// A fire with no elevation of its own burns at the ground.
+		expect(aboveFire(10, null)).toBe(true);
+		expect(aboveFire(undefined, null)).toBe(false);
+	});
+});
+
+describe("acid on carried items (p335; M142)", () => {
+	it("hits one item a die spent, at most 3", () => {
+		expect(ACID_ITEMS.most).toBe(3);
+		expect([0, 1, 2, 3, 4].map(acidItemCount)).toEqual([0, 1, 2, 3, 3]);
 	});
 });

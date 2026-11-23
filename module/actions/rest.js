@@ -22,13 +22,14 @@ import { hospitalStay } from "./resource-picks.js";
  * the end of each scene instead (the GC's panel).
  */
 
-/** The units a rest is measured in. */
-const UNITS = Object.freeze(["minute", "hour", "day"]);
+/** The units a rest is measured in: a month of downtime heals critical injuries too (Table 5.5, p334; M142). */
+const UNITS = Object.freeze(["minute", "hour", "day", "month"]);
 
 /**
  * @typedef {object} RestDone A rest as it ends, for the parts that look after more than healing.
  * @property {number} seconds
  * @property {boolean} slept   An hour or more of it was sleep.
+ * @property {boolean} resting Light activity only, with no combat (p335).
  * @property {Record<string, boolean>} choices The parts' boxes in the Rest dialog, by name.
  * @property {number} endsAt  The world time the rest ends.
  */
@@ -136,7 +137,7 @@ export async function passTimeFor(actor, { seconds, resting, treated = false, in
 		con: system.subdualThreshold ?? system.attributes.con.value,
 		held: stressConditionRow(actor.statuses)
 	});
-	const plans = REST_PARTS.map((part) => part.rested(actor, { seconds, slept, choices, endsAt })).filter(Boolean);
+	const plans = REST_PARTS.map((part) => part.rested(actor, { seconds, slept, resting, choices, endsAt })).filter(Boolean);
 	await actor.update({
 		...Object.assign({}, ...plans.map((plan) => plan.update ?? {})),
 		...system.healthUpdate("vitality", result.vitality),

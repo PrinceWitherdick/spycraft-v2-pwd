@@ -843,6 +843,49 @@ describe("layout", () => {
 		expect(measured - sheets, "the dialog's pieces measured").toBeGreaterThan(0);
 	}, BUILDING);
 
+	// What M142 adds: the attack dialog's "Unaware of any enemy" tick, a split check's and a surface's buttons, and a
+	// damage card's Acid on items beside its cover button.
+	it("the attack dialog's unaware tick, the split and surface notes' buttons and the acid card (M142)", async () => {
+		const { postNote } = await import("../../module/chat/cards.js");
+		const { postDamageCard } = await import("../../module/chat/damage-card.js");
+		const { hideFrom } = await import("../../module/actions/conditions.js");
+		const { rollAttack } = await import("../../module/actions/attack.js");
+		const { cardElement, linked, rendered, tokenOf, tokensDrawn, viewScene } = await import("./helpers.js");
+		const findings = [];
+		let measured = 0;
+		const audit = (where, element) => {
+			expect(element, where).toBeTruthy();
+			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
+			measured += auditLayout(element, { all: true }).length;
+		};
+		const agent = await makeActor("agent", { ...linked, name: "Layout sneak" });
+		const target = await makeActor("agent", { ...linked, name: "Layout mark" });
+		await viewScene([{ actor: agent, x: 5, y: 5 }, { actor: target, x: 6, y: 5, disposition: CONST.TOKEN_DISPOSITIONS.HOSTILE }]);
+		await tokensDrawn(agent, target);
+		tokenOf(target).setTarget(true, { releaseOthers: true });
+		await hideFrom(agent, []);
+		let tick = 0;
+		answerDialog((_dialog, element) => {
+			const box = element.querySelector("input[name=unaware]");
+			tick = box ? 1 : 0;
+			audit("attack options", box?.closest("fieldset"));
+		});
+		await rollAttack(agent);
+		expect(tick, "the unaware tick drawn").toBe(1);
+		const flagged = (flags, text) => postNote(agent, text, { flags });
+		const split = await flagged({ splitCheck: { actor: agent.uuid, skill: "search", check: "perception", attribute: "int", combat: "", round: 1 } }, "Layout splits a check.");
+		const surface = await flagged({ surfaceChecks: { actor: agent.uuid, checks: [{ surface: "ice", skill: "acrobatics", check: "balance" }] } }, "Layout crossed ice.");
+		const acid = await postDamageCard(agent, {
+			attacker: agent.uuid, target: target.uuid, targetName: target.name, formula: "12", hits: [{ total: 12, boosted: false }], types: ["acid"],
+			acidThreat: true, cover: { total: false, parts: { personal: 2, scenery: 1 } }
+		});
+		for (const [where, message, selector] of [["split note", split, "[data-split-check]"], ["surface note", surface, "[data-surface-check]"], ["acid card", acid, "[data-damage-action=acidItems]"]]) {
+			await rendered(message, (element) => element.querySelector(selector));
+			audit(where, cardElement(message));
+		}
+		expect(findings, listed(findings)).toEqual([]);
+		expect(measured, "the pieces measured").toBeGreaterThan(5);
+	}, BUILDING);
 
 
 	// What M141 adds to cards: the Skydiving card's spotting button, the Concentration prompt's Situations button and the

@@ -135,6 +135,49 @@ export function convertsToSubdual({ action, command = null, convert = false, typ
 export const invisibleHides = ({ movedLast, feet, step = 5 }) => Boolean(movedLast) && Number.isFinite(feet) && feet >= step;
 
 /**
+ * What disturbs an invisible character's passing (p344): moderate or heavier rain or snowfall (and the storms that hold
+ * them), and more than 2 ft. of snow underfoot. The page names leaves too, which the map has no surface for; mud and
+ * water it doesn't name, so they don't count.
+ */
+export const DISTURBING = Object.freeze({
+	precipitation: Object.freeze(["moderate", "heavy"]),
+	storm: Object.freeze(["blizzard", "hurricane", "snowstorm", "thunderstorm"]),
+	surfaces: Object.freeze(["snowDeep"])
+});
+
+/**
+ * Whether an invisible character is seen as they move (p344): more than 5 ft. through surroundings their passing
+ * disturbs.
+ * @param {object} move
+ * @param {number} move.feet Feet moved.
+ * @param {Record<string, string>} [move.weather] The scene's weather, by group (sceneWeather).
+ * @param {string[]} [move.surfaces] The surfaces the move entered (Table 5.3 keys).
+ * @param {number} [move.step=5]
+ * @returns {boolean}
+ */
+export function invisibleRevealed({ feet, weather = {}, surfaces = [], step = 5 }) {
+	if (!(Number(feet) > step)) return false;
+	const sky = DISTURBING.precipitation.includes(weather.precipitation) || DISTURBING.storm.includes(weather.storm);
+	return sky || (surfaces ?? []).some((key) => DISTURBING.surfaces.includes(key));
+}
+
+/**
+ * Whether an enraged or frenzied character's round went without what the condition demands (p343–344): at least one
+ * attack, or else a Run toward the nearest opponent. The map can't say which way a Run went, so any Run counts.
+ * @param {{attacked: boolean, moveKind: string}} round The combatant's round: `moveKind` "full" for a Run.
+ * @returns {boolean}
+ */
+export const rageMissed = ({ attacked, moveKind }) => !attacked && moveKind !== "full";
+
+/**
+ * Whether a fixated character's round went without a Standard Move toward the source of their fixation (p343): no
+ * move at all, or one the map shows ended no nearer (`closer` false). Null for `closer` is a move the map can't judge.
+ * @param {{moveKind: string, closer?: boolean|null}} round
+ * @returns {boolean}
+ */
+export const fixationMissed = ({ moveKind, closer = null }) => !moveKind || moveKind === "none" || closer === false;
+
+/**
  * Buried (p342): the air pockets around a buried character last twice their Constitution score in minutes; after
  * that they hold their breath and suffocate (p351). Freeing oneself is an Athletics/Smash check at −8 (p118).
  */

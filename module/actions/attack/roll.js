@@ -36,7 +36,9 @@ import {
 	selfGuidance,
 	// Shared with the targeting readout's estimate (module/actions/attack-estimate.js).
 	coverDefense,
-	outOfRange
+	outOfRange,
+	// An attack from hiding on a target unaware of any enemy (p344; M142).
+	unawareChoice
 } from "../../rules/combat.js";
 import { doublesDice } from "../../rules/classes.js";
 import { parseDamage } from "../../rules/damage.js";
@@ -54,7 +56,7 @@ import { rangeBand } from "../../rules/campaign-qualities.js";
 import { coverOptions, formDialog, modifierFields, naturalD20, num, steadyAttributeMod } from "../check.js";
 import { CHEAP_SHOT_WEAKNESSES, UNDERWATER, attackBlock, conditionCosts } from "../../rules/conditions.js";
 import { hasCondition, hiddenFrom, removeStatuses } from "../conditions.js";
-import { finalAttackBlock, rageBlock } from "../condition-play.js";
+import { answerTaunt, finalAttackBlock, rageBlock, tauntBlock } from "../condition-play.js";
 import { convertsToSubdual } from "../../rules/condition-play.js";
 import { sneakCounts } from "../../rules/close-combat.js";
 import { targetKind } from "../damage.js";
@@ -368,6 +370,11 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	const { aimed, chase } = situation;
 	// Reach quality adds its feet (p304); flanking needs a teammate opposite, or hiding (p343–344).
 	const { reach, melee, flanks } = weaponSituation(situation, { qualityList, trained: sighted.trained, kind, size: actorSize(actor) }, target);
+	// Hidden from a target within Reach, the attacker may count them unaware of any enemy, and so vulnerable (p344).
+	const unaware = unawareChoice({
+		hidden: Boolean(target) && situation.hidden, withinReach: Boolean(target) && (situation.edge != null ? situation.edge <= reach : melee),
+		fighting: Boolean(target && combatantOf(target.actor)?.combat?.started)
+	});
 	const armor = combatOf(target?.actor);
 	const firearm = kind === "firearm";
 	// A Disarm's opposed check, a commanded Disarm (p448, p358) and a charge's setting check have one action each.
@@ -539,6 +546,8 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		flanks,
 		// A target that can't be flanked (p84, p86) leaves the box off, and it can't be ticked.
 		unflankable: situation.unflankable,
+		unawareShown: unaware.shown,
+		unawareTicked: unaware.ticked,
 		// Firing into melee, or while in it (p330), as the tokens stand.
 		intoMelee: situation.intoMelee,
 		outOfMelee: situation.outOfMelee,
@@ -618,6 +627,13 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		warn(rage.key, rage.data);
 		if (!game.user.isGM) return null;
 	}
+	// A taunted character must attack the taunter (p363; M142): a player is stopped; the GC is told, and may go on, as
+	// for a character who physically can't.
+	const taunted = tauntBlock(actor, { attack: true, target: untargeted ? null : target?.actor ?? null });
+	if (taunted) {
+		warn(taunted.key, taunted.data);
+		if (!game.user.isGM) return null;
+	}
 	const featTrick = featTricks.find((rule) => rule.key === form.trick && trickActionsOf(rule).includes(action)) ?? null;
 	const trick = (action === "standardAttack" && tricks.includes(form.trick)) || featTrick ? form.trick : "none";
 	const mode = action === "autofire" || action === "strafe" ? "F" : trick === "burst" ? "B" : "S";
@@ -657,7 +673,8 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		const posted = featTrick?.clobber ? await startClobber(actor, grappling)
 			: await startGrapple(actor, { ...grappling, convert: Boolean(form.convert), anyHands: grappleWith });
 		// Grapple has the Proficiency tag: untrained, it takes the round, which nothing shortens (Table 5.15, p354).
-		if (posted) await takeAction(actor, ACTIONS.grapple.time, { untrained: !sighted.trained });
+		if (posted) await takeAction(actor, ACTIONS.grapple.time, { untrained: !sighted.trained, attack: true });
+		if (posted) await answerTaunt(actor, target?.actor ?? null);
 		return posted;
 	}
 	// Underwater, only unarmed, melee and explosive attacks can be made without special gear (p351).
@@ -954,7 +971,11 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	/** @param {Actor} actorTarget @returns {number} The target's Defense against this attack. */
 	// What the attacker sees the dark with, the same against every target.
 	const sights = sightsOf(actor, weapon);
-	const defenseOf = (actorTarget) => defenseFor(actorTarget, actor, { ignoreDodge, effects, ranged, rules: defenseRules(actorTarget), weapon, sights });
+	// The target the attacker counts unaware of any enemy is vulnerable to it (p344; M142).
+	const unawareOf = (actorTarget) => unaware.shown && Boolean(form.unaware) && actorTarget === target?.actor;
+	const defenseOf = (actorTarget) => defenseFor(actorTarget, actor, {
+		ignoreDodge, effects, ranged, rules: defenseRules(actorTarget), weapon, sights, unaware: unawareOf(actorTarget)
+	});
 	/**
 	 * What a critical against one target takes: threats against a henchman or mastermind need a higher roll and
 	 * cost more to activate (p449–450), as a vehicle's Size and heavy armor do (p226, p296); none of that adds to
@@ -1099,7 +1120,10 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 			// Its cover may be Horde Basics' personal cover, which ignores the attacks that hit it (p176; M80).
 			target: action === "strafe" ? null : target ? {
 				uuid: target.actor.uuid, name: target.token.name, cover, adjacent: Boolean(adjacent) && feet <= 5,
-				...(coverHitIgnored(num(form.cover), situation.ignoredCover) ? { coverIgnored: true } : {})
+				...(coverHitIgnored(num(form.cover), situation.ignoredCover) ? { coverIgnored: true } : {}),
+				// Personal and scenery cover both there, as the map read them: a hit on the cover rolls which (p347; M142).
+				...(num(form.cover) === situation.coverStep && situation.coverParts?.personal > 0 && situation.coverParts?.scenery > 0
+					? { coverParts: situation.coverParts } : {})
 			} : null,
 			targets: action === "strafe" ? strafeTargets : null,
 			// The spot on the map it was aimed at, with no one targeted (module/actions/area.js).
@@ -1247,6 +1271,8 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	// The features' steps once the attack is made: a Feint used up, a stance left, a weapon quirk's record, tracers, a
 	// thrown grenade gone and a firmpoint's gunner exposed.
 	if (message) await runAttackSteps("after", { ...stepContext, message, opposed });
+	// The first attack at the taunter answers a Taunt (p363; M142).
+	if (message) await answerTaunt(actor, target?.actor ?? null);
 	// An attacker is no longer hidden from their target once the attack is made (p344).
 	if (actor.statuses.has("hidden")) await removeStatuses(actor, ["hidden"]);
 	// Whoever moves through suppressive fire takes −4 with attacks and skills for a round (p363).

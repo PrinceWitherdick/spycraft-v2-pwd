@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { COVER_STRUCK, canSplit, coverStruck, unawareChoice } from "../../module/rules/combat.js";
 import {
 	ACTIONS,
 	ATTACK_ACTIONS,
@@ -746,5 +747,47 @@ describe("combining multipliers (M137, p331)", () => {
 	it("puts Impale's bonus before the multiplier", () => {
 		const parts = { core: "1d8", scale: 2, after: " + 1d6" };
 		expect(marginDamage("(1d8) * 2 + 1d6", 4, { perMargin: 2, ...parts })).toBe("(1d8 + 2) * 2 + 1d6");
+	});
+});
+
+describe("a full-action check split over two rounds (p325–326; M142)", () => {
+	const FULL = { count: 1, unit: "full" };
+
+	it("splits a full-action skill check with one half action left", () => {
+		expect(canSplit({ time: FULL, left: 1 })).toBe(true);
+		expect(canSplit({ time: "full", left: 1 })).toBe(true);
+	});
+
+	it("needs a full action and exactly one half left", () => {
+		expect(canSplit({ time: FULL, left: 2 })).toBe(false);
+		expect(canSplit({ time: FULL, left: 0 })).toBe(false);
+		expect(canSplit({ time: { count: 1, unit: "half" }, left: 1 })).toBe(false);
+		expect(canSplit({ time: { count: 2, unit: "full" }, left: 1 })).toBe(false);
+		expect(canSplit({ time: null, left: 1 })).toBe(false);
+	});
+
+	it("never splits an attack, a surprise round's full action, or a check taken 10 or 20", () => {
+		expect(canSplit({ time: FULL, left: 1, action: "autofire" })).toBe(false);
+		expect(canSplit({ time: FULL, left: 1, action: "coupDeGrace" })).toBe(false);
+		expect(canSplit({ time: FULL, left: 1, surprise: true })).toBe(false);
+		expect(canSplit({ time: FULL, left: 1, take: 10 })).toBe(false);
+	});
+});
+
+describe("which of stacked cover a hit strikes (p347; M142)", () => {
+	it("rolls the page's 1d6: 1–2 personal, 3–4 scenery, 5–6 both, scenery first", () => {
+		expect(COVER_STRUCK.die).toBe("1d6");
+		expect([1, 2, 3, 4, 5, 6].map(coverStruck)).toEqual([
+			["personal"], ["personal"], ["scenery"], ["scenery"], ["scenery", "personal"], ["scenery", "personal"]
+		]);
+	});
+});
+
+describe("an attack from hiding on an unaware target (p344; M142)", () => {
+	it("offers the choice when hidden from a target within Reach, ticked outside a fight", () => {
+		expect(unawareChoice({ hidden: true, withinReach: true })).toEqual({ shown: true, ticked: true });
+		expect(unawareChoice({ hidden: true, withinReach: true, fighting: true })).toEqual({ shown: true, ticked: false });
+		expect(unawareChoice({ hidden: false, withinReach: true })).toEqual({ shown: false, ticked: false });
+		expect(unawareChoice({ hidden: true, withinReach: false })).toEqual({ shown: false, ticked: false });
 	});
 });

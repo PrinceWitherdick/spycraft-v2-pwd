@@ -137,6 +137,7 @@
 		{{!-- Match-grade rounds add Wis on a Standard Attack that's aimed and braced (p323). --}}
 		{{#if matchGrade}}<label data-show-action="standardAttack" data-tooltip="{{localize 'spycraft.attack.calculatedHint'}}"><input type="checkbox" name="calculated"> {{localize "spycraft.attack.calculated"}}</label>{{/if}}
 		<label data-tooltip="{{localize 'spycraft.attack.flankingHint'}}"><input type="checkbox" name="flanking" {{checked flanks}} {{disabled unflankable}}> {{localize "spycraft.attack.flanking"}}</label>
+		{{#if unawareShown}}<label data-tooltip="{{localize 'spycraft.attack.unawareHint'}}"><input type="checkbox" name="unaware" {{checked unawareTicked}}> {{localize "spycraft.attack.unaware"}}</label>{{/if}}
 		{{#if (or ranged melee)}}
 		{{!-- A thrown melee weapon is a ranged attack, and may fire into or out of melee (p303, p330). --}}
 		<label {{#unless ranged}}data-show-thrown {{/unless}}data-tooltip="{{localize 'spycraft.attack.intoMeleeHint'}}"><input type="checkbox" name="intoMelee" {{checked intoMelee}}> {{localize "spycraft.attack.intoMelee"}}</label>

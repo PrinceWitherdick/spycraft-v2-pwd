@@ -55,12 +55,15 @@ export function defenseRulesFor(target, { weapon, band, action, trick, attacker 
  * @param {Item|null} [input.weapon] The weapon attacking, whose night vision or thermal sight counts against the dark.
  * @param {object|null} [input.chaseEdge] chaseRange(attacker, target).edge, when the caller already has it.
  * @param {string[]} [input.sights] sightsOf(attacker, weapon), when read once for many targets.
+ * @param {boolean} [input.unaware=false] The target, unaware of any enemy, is vulnerable to this attack from hiding (p344;
+ *   M142).
  * @returns {number}
  */
-export function defenseFor(target, attacker, { ignoreDodge, effects, ranged, rules, weapon = null, chaseEdge, sights = null }) {
+export function defenseFor(target, attacker, { ignoreDodge, effects, ranged, rules, weapon = null, chaseEdge, sights = null, unaware = false }) {
 	const theirs = target.system.conditionEffects ?? null;
-	// A fixated target is vulnerable to all but their focus, which their own Defense doesn't count (p343).
-	const exposed = !theirs?.vulnerable && Boolean(effectsToward(target, attacker)?.vulnerable);
+	// A fixated target is vulnerable to all but their focus, which their own Defense doesn't count (p343), and one unaware
+	// of any enemy to an attack from hiding (p344).
+	const exposed = !theirs?.vulnerable && (unaware || Boolean(effectsToward(target, attacker)?.vulnerable));
 	// An Anticipate's dodge, or a hit's or a feat's for 1 full round (p187, p189): the better, as dodge bonuses don't add up.
 	const round = roundDefenses(target, attacker);
 	const extraDodge = theirs?.vulnerable || exposed ? 0 : Math.max(anticipatedBy(target, attacker).dodge, round.dodge);

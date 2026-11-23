@@ -178,13 +178,16 @@ what they do.
   character flat-footed, or at 0 wounds and sprawled; the massive damage save counts only what was suffered.
 - A single hit of 25 or more calls for a Fortitude save (DC half the damage). A failure rolls
   1d20 + the damage on the **Table of Ouch**; at 50 or more wounds also drop to −9. Those injuries
-  take whole missions to heal. The 50+ save applies to a hit "of any type", subdual and stress
+  take whole missions to heal: each heals 1 increment before every mission and 1 for each full month of downtime, and
+  heals at 0, with its condition, limb or −2 (p334; New Mission and a month's Rest play it, M142). The 50+ save applies to a hit "of any type", subdual and stress
   included. A broken or maimed limb (36–40, 46–50) is an arm or a leg, the GC's pick: an arm can't hold anything, so
   a 2-handed weapon is used one-handed at −4; a leg costs 20 ft. of Speed (p334).
 - Electrical damage's critical injuries (p338): 25 or more from one attack calls for a Fortitude save (DC 15) or 1
   point of Dex is lost for good; 50 or more calls for a second (DC 15) or paralysis for 2d6 rounds.
 - Acid (p335): before the Reflex save, the character may give up 1 or both half actions of their next count to take
-  off their armor or 1 item, +1 with the save for each. Armor taken off gives no DR against the acid.
+  off their armor or 1 item, +1 with the save for each. Armor taken off gives no DR against the acid. On a threat or
+  critical the attacker may spend up to 3 action dice to have the acid hit as many carried items, which save against it
+  at the start of every round until it's washed off.
 - A dying character rolls d% against Con at the end of each round, in a fight or not (p343).
 - A Small or smaller character dies sooner (−7 when Small, p351).
 
@@ -295,7 +298,17 @@ Points that are easy to miss:
 - **Buried:** the air lasts 2 × Con minutes, then suffocation. Others dig the character out with
   Athletics/Smash, or they dig themselves out at −8.
 - **Invisible:** the attacker counts as blinded (+8 to the target's Defense), as does anyone aiming a
-  skill check at them. Ending a round with a move of 5 ft. or more hides them again.
+  skill check at them. Ending a round with a move of 5 ft. or more hides them again. Moving more than 5 ft. through
+  moderate or heavier rain or snowfall, or more than 2 ft. of snow, loses the condition.
+- **Ending with rest (p343–344):** fatigued after 8 hours of inactive rest, exhausted after an hour's sleep (it clears
+  outright, Q10), drunk after 4 hours' sleep, unconscious after 2d4 hours. Fatigue from 0 vitality, lost wounds,
+  starvation, thirst, cold or heat stays while its cause does.
+- **Enraged** and **fixated** compulsions: an enraged character must attack at least once a round or Run toward the
+  nearest opponent; a fixated one must make a Standard Move toward the source. The GC gets a note when they don't.
+- **Taunted** (p363): the loser of a Taunt must attack the taunter with their next available action, unless they
+  physically can't.
+- **Attacking from hiding** (p344): within Melee Range the target is flanked, and one unaware of any enemy is
+  vulnerable for the attack.
 - **Frightened:** a character who can't flee becomes sickened.
 - **First Aid:** a check of 20 or more stops bleeding.
 - **Smoke** between attacker and target adds its Defense bonus once, at its thickest (Table 5.14).
@@ -337,6 +350,11 @@ Points that are easy to miss:
   A shot that misses only because of cover hits the cover instead, and behind total cover even a
   hit must get through the cover first. The cover makes a Damage save against the damage; a
   character used as cover saves with their Con score. Only damage that penetrates reaches the target.
+  With personal and scenery cover stacked, the GC rolls which was hit (the page's 1d6: 1–2 personal, 3–4 scenery, 5–6
+  both, the scenery first; p347).
+- **Splitting a full action (p326):** a full-action skill check may start as the last half action of a round and
+  finish as the first of the next, rolled then. Never an attack, nor in the surprise round.
+- **Fire and height (p339):** anyone 10 ft. or more above a fire is immune to it.
   A character smothering a blast takes the dice's maximum, and the blast spreads with their Con less.
 - **Special rules (p345+):** blast (with blast increments), damage conversion, deviation, gas
   spread, size, suffocation, underwater, vision and hearing, and terminal situations.

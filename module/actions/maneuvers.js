@@ -13,6 +13,7 @@ import { registerAttackStep } from "./attack-steps.js";
 import { actorSize } from "./grapple.js";
 import { chooseOption, confirm } from "./check.js";
 import { addStatusFor, addStatusWithAdds } from "./conditions.js";
+import { answerTaunt, tauntBlock, tauntBy } from "./condition-play.js";
 import { undermineHold } from "../rules/hit-triggers.js";
 import { postContest, postSweep, registerContestKind, runAction, sweepTitle } from "./contest.js";
 import { applyDamage } from "./damage.js";
@@ -107,6 +108,12 @@ export async function startManeuver(actor, key, { free = false, against = null, 
 		}
 	}
 	if (!target) return void warn("spycraft.maneuvers.noTarget");
+	// A taunted character's next action must be an attack on the taunter (p363; M142): a player is stopped, the GC told.
+	const taunted = free ? null : tauntBlock(actor, { attack: ACTIONS[key]?.group === "attack", target: target.actor });
+	if (taunted) {
+		warn(taunted.key, taunted.data);
+		if (!game.user.isGM) return null;
+	}
 	if (!animalMay(actor, key)) return void warn("spycraft.npc.animalCantAct", { name: actor.name, action: t(`spycraft.maneuvers.names.${key}`) });
 	if (maneuver.sized && !sizeAllows(actorSize(actor), actorSize(target.actor))) return void warn("spycraft.maneuvers.tooBig", { name: target.token.name });
 	// A Threaten humiliates only an opponent within CQB Range whom the character's attacks have hurt, unless Glint of
@@ -139,6 +146,8 @@ export async function startManeuver(actor, key, { free = false, against = null, 
 	const spentOn = (rule) => Boolean(rule.oncePerOpponent && theirs?.combat?.started && theirs.system.maneuvered?.[opponentOnceKey(rule.ref, actor.id)]);
 	let once = null;
 	if (!free) {
+		// An attack action at the taunter answers a Taunt (p363; M142).
+		if (ACTIONS[key]?.group === "attack") await answerTaunt(actor, target.actor);
 		await takeAction(actor, time, {
 			action: key,
 			only: (rule) => {
@@ -315,7 +324,7 @@ function mountedSwap(actor) {
 		const system = aboard.vehicle.system;
 		return bullRushSwap(maneuverCheck(system.vehicleType, system.qualityList ?? []), findCheck);
 	}
-	const mount = actorsInPlay({ type: "npc" }).find((npc) => npc.system.rider && npc.system.rider === actor.id);
+	const mount = actorsInPlay({ type: "npc" }).find((npc) => npc.system.rider?.includes?.(actor.id));
 	return mount ? bullRushSwap({ skill: "survival", check: "maneuverAnimal" }, findCheck) : null;
 }
 
@@ -456,6 +465,8 @@ async function resolveManeuver(message, state, summary) {
 			lines.push(...await stepBack(who, other, names));
 			continue;
 		}
+		// A won Taunt: the loser must attack the taunter with their next available action (p363; M142).
+		if (effect.taunted && other) await tauntBy(who, other);
 		if (effect.status) {
 			await addStatusFor(who, effect.status, effect.rounds);
 			lines.push(t("spycraft.maneuvers.status", { name: names[effect.to], status: t(`spycraft.conditions.${effect.status}`) }));

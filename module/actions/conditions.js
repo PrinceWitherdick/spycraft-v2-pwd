@@ -24,6 +24,25 @@ export function registerStatusEffects() {
 	Object.assign(CONFIG.specialStatusEffects, { DEFEATED: "dead", BLIND: "blinded", INVISIBLE: "invisible" });
 	// A condition that runs out is gone, rather than lingering as an expired effect.
 	CONFIG.ActiveEffect.expiryAction = "delete";
+	CONFIG.Token.objectClass = filterSafeToken(CONFIG.Token.objectClass);
+}
+
+/**
+ * A token class whose invisible filter skips a token with no mesh. Core's actor data preparation hands a changed
+ * invisible status to every drawn token of the actor, which puts a filter on the token's mesh. A movement preview token,
+ * or one still being drawn, has no mesh, and the preparation failed (`Cannot read properties of undefined (reading
+ * 'filters')`) when invisibility was gained or lost mid-move (p344; M142). A token drawn later sets its filters itself.
+ * @param {typeof foundry.canvas.placeables.Token} Base
+ * @returns {typeof foundry.canvas.placeables.Token}
+ */
+function filterSafeToken(Base) {
+	return class SpycraftToken extends Base {
+		/** @override */
+		_configureFilterEffect(statusId, active) {
+			if (!this.mesh) return;
+			super._configureFilterEffect(statusId, active);
+		}
+	};
 }
 
 /**

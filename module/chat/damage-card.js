@@ -6,10 +6,11 @@ import { closeDrAgainst } from "../actions/style-moves.js";
 import { weaponDrAgainst } from "../rules/guarding.js";
 import { afterHit, spreadByTouch } from "../actions/hazards.js";
 import { t, warn } from "../i18n.js";
-import { footprintsOverlap, injuryPrice } from "../rules/combat.js";
+import { COVER_STRUCK, coverStruck, footprintsOverlap, injuryPrice } from "../rules/combat.js";
 import { actorToken } from "../actions/scene.js";
 import { footprint } from "../actions/attack/situation.js";
 import { DAMAGE_KINDS, damageSaveDc, itemSaveBonus, parseDamage, sneakTaken } from "../rules/damage.js";
+import { ACID_ITEMS, acidItemCount } from "../rules/areas.js";
 import { formulaDice } from "../rules/falling.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { appendControls, flagState, postCard, postNote, renderCard, showDice } from "./cards.js";
@@ -20,6 +21,7 @@ import { damageAimedItem } from "../actions/item-defense.js";
 import { afterDamageApplied } from "../actions/hit-triggers.js";
 import { hurtPrior, noteHurt } from "../actions/standing.js";
 import { spycraftDialog } from "../dialogs.js";
+import { chooseMany } from "../actions/check.js";
 
 /**
  * The damage card: a hit's rolled damage, one total per shot, with buttons
@@ -164,7 +166,9 @@ function hitFrom(message, state, { half = false, critical = "wounds", amounts = 
 		dice: formulaDice(state.formula),
 		attack: Boolean(state.attacker),
 		// Incorporeal characters affect each other normally (p282).
-		fromIncorporeal: Boolean(state.attacker && fromUuidSync(state.attacker)?.system?.featEffects?.incorporeal)
+		fromIncorporeal: Boolean(state.attacker && fromUuidSync(state.attacker)?.system?.featEffects?.incorporeal),
+		// The carried items the acid hit, which save every round it lingers (p335; M142).
+		...(state.acidItems?.length ? { acidItems: state.acidItems } : {})
 	};
 }
 
@@ -329,7 +333,9 @@ async function hitAimedItem(message) {
  * save against each shot, as an item does (p224), and only the shots that
  * get through reach the target. A selected token is the cover instead, such
  * as a hostage: they take the damage themselves, saving with their Con
- * score if special, their Damage save if standard. GM only.
+ * score if special, their Damage save if standard. With personal and scenery
+ * cover both there, a d6 says which the hit struck, or both, the scenery
+ * first (coverStruck; M142). GM only.
  * @param {ChatMessage} message
  */
 async function applyThroughCover(message) {
@@ -337,38 +343,51 @@ async function applyThroughCover(message) {
 	const target = state?.target ? fromUuidSync(state.target) : null;
 	if (!state?.cover || !target) return warn("spycraft.damage.noTargets");
 	const shield = canvas.tokens?.controlled.find((token) => token.actor && token.actor !== target)?.actor ?? null;
-	let bonus;
-	if (shield) bonus = targetKind(shield) === "special" ? shield.system.attributes?.con?.value ?? 10 : shield.system.damageSaveTotal ?? 0;
-	else {
-		const form = await spycraftDialog.input({
-			window: { title: t("spycraft.damage.coverTitle"), icon: "fa-solid fa-shield-halved" },
-			content: `<p class="hint">${t("spycraft.damage.coverHint")}</p><div class="form-group"><label>${t("spycraft.damage.coverSave")}</label>`
-				+ `<div class="form-fields"><input type="number" name="bonus" value="0" step="1" autofocus></div></div>`,
-			ok: { label: t("spycraft.damage.coverRoll"), icon: "fa-solid fa-dice-d20" },
-			rejectClose: false
-		});
-		if (!form) return;
-		bonus = Math.trunc(Number(form.bonus)) || 0;
-	}
-	if (shield) await applyDamage(shield, { ...hitFrom(message, state), criticalDice: 0, reason: t("spycraft.damage.asCover", { name: target.name }) });
-	const save = itemSaveBonus({ bonus, ap: state.ap, muscle: state.muscle, strength: state.strength });
-	const through = [];
 	const lines = [];
 	const rolls = [];
-	let firstThrough = false;
-	for (const [index, hit] of state.hits.entries()) {
-		const dc = damageSaveDc(hit.total);
-		const roll = await new Roll(`1d20 + ${save}`).evaluate();
-		rolls.push(roll);
-		const penetrates = roll.total < dc;
-		if (penetrates) through.push(hit);
-		if (penetrates && index === 0) firstThrough = true;
-		lines.push(t(penetrates ? "spycraft.damage.coverPierced" : "spycraft.damage.coverHeld", { amount: hit.total, result: roll.total, dc }));
+	// Which of stacked cover the hit struck (p347).
+	let layers = [null];
+	if (state.cover.parts?.personal > 0 && state.cover.parts?.scenery > 0) {
+		const die = await new Roll(COVER_STRUCK.die).evaluate();
+		rolls.push(die);
+		layers = coverStruck(die.total);
+		lines.push(t(`spycraft.damage.coverStruck.${layers.length > 1 ? "both" : layers[0]}`, { roll: die.total }));
+	}
+	let hits = state.hits;
+	for (const layer of layers) {
+		// A hostage or other token selected is the personal cover; scenery saves with the bonus the GC gives it.
+		const by = layer === "scenery" ? null : shield;
+		let bonus;
+		if (by) bonus = targetKind(by) === "special" ? by.system.attributes?.con?.value ?? 10 : by.system.damageSaveTotal ?? 0;
+		else {
+			const form = await spycraftDialog.input({
+				window: { title: t(layer ? `spycraft.damage.coverTitleOf.${layer}` : "spycraft.damage.coverTitle"), icon: "fa-solid fa-shield-halved" },
+				content: `<p class="hint">${t("spycraft.damage.coverHint")}</p><div class="form-group"><label>${t("spycraft.damage.coverSave")}</label>`
+					+ `<div class="form-fields"><input type="number" name="bonus" value="0" step="1" autofocus></div></div>`,
+				ok: { label: t("spycraft.damage.coverRoll"), icon: "fa-solid fa-dice-d20" },
+				rejectClose: false
+			});
+			if (!form) return;
+			bonus = Math.trunc(Number(form.bonus)) || 0;
+		}
+		if (by) await applyDamage(by, { ...hitFrom(message, state, { amounts: hits.map((hit) => hit.total) }), criticalDice: 0, reason: t("spycraft.damage.asCover", { name: target.name }) });
+		const save = itemSaveBonus({ bonus, ap: state.ap, muscle: state.muscle, strength: state.strength });
+		const through = [];
+		for (const hit of hits) {
+			const dc = damageSaveDc(hit.total);
+			const roll = await new Roll(`1d20 + ${save}`).evaluate();
+			rolls.push(roll);
+			const penetrates = roll.total < dc;
+			if (penetrates) through.push(hit);
+			lines.push(t(penetrates ? "spycraft.damage.coverPierced" : "spycraft.damage.coverHeld", { amount: hit.total, result: roll.total, dc }));
+		}
+		hits = through;
+		if (!hits.length) break;
 	}
 	await postCard(null, await renderCard("damage-report", { title: t("spycraft.damage.coverTitle"), reason: state.weapon, lines }), { rolls });
 	// The critical rides on the first shot, so it's lost with that shot if the cover stops it.
 	// The hits past it keep their sneak attack share, which the target may resist (p174, p187, p190).
-	if (through.length) await applyTo(message, [target], { hits: through, ...(firstThrough ? {} : { criticalDice: 0 }) });
+	if (hits.length) await applyTo(message, [target], { hits, ...(hits.includes(state.hits[0]) ? {} : { criticalDice: 0 }) });
 	else {
 		state.applied.push({ uuid: target.uuid, name: target.name });
 		await saveState(message, state);
@@ -397,6 +416,33 @@ async function boostHit(message, index) {
 	}
 	fresh.hits[index] = { ...fresh.hits[index], total: fresh.hits[index].total + total, boosted: true };
 	await saveState(message, fresh);
+}
+
+/**
+ * Acid on a threat or critical (p335; M142): the attacker spends up to 3 action dice to have the acid hit as many of the
+ * target's carried items, picked before the hit is applied. Each saves at the start of every round the acid lingers
+ * (module/actions/hazards.js).
+ * @param {ChatMessage} message
+ */
+async function pickAcidItems(message) {
+	const state = damageState(message);
+	const target = state?.target ? fromUuidSync(state.target) : null;
+	if (!state?.acidThreat || !target || state.applied.length || state.acidItems?.length) return warn("spycraft.damage.noTargets");
+	const units = saveUnits(target);
+	if (!units.length) return warn("spycraft.damage.noItems", { name: target.name });
+	const picked = await chooseMany({
+		title: t("spycraft.damage.acidItems.title", { name: target.name }), icon: "fa-solid fa-flask",
+		hint: t("spycraft.damage.acidItems.hint", { most: ACID_ITEMS.most }),
+		entries: units.map(({ item, name }) => ({ id: item.id, label: name })), ok: t("spycraft.damage.acidItems.ok")
+	});
+	if (!picked?.size) return;
+	if (picked.size > ACID_ITEMS.most) return warn("spycraft.damage.acidItems.tooMany", { most: ACID_ITEMS.most });
+	const count = acidItemCount(picked.size);
+	const attacker = state.attacker ? fromUuidSync(state.attacker) : null;
+	if (attacker && (await spendRollerDice(attacker, count)) === false) return;
+	const items = units.filter(({ item }) => picked.has(item.id)).map(({ item, name, save }) => ({ id: item.id, name, save }));
+	await saveState(message, { ...damageState(message), acidItems: items });
+	await postNote(attacker ?? null, t("spycraft.damage.acidItems.picked", { name: target.name, items: items.map((item) => item.name).join(", "), count }));
 }
 
 /**
@@ -449,6 +495,8 @@ async function onAction(message, button) {
 			return applyThroughCover(message);
 		case "itemSaves":
 			return itemSaves(message);
+		case "acidItems":
+			return pickAcidItems(message);
 		case "aimItem":
 			return hitAimedItem(message);
 		case "selected":
@@ -509,6 +557,10 @@ function controlsFor(state, message) {
 	// A flamethrower's hit burns everyone else in the target's square too (p315).
 	if (state.square && game.user.isGM && hitAlready(target) && squareMates(state).some((actor) => !hitAlready(actor))) {
 		controls.push({ action: "square", icon: "fa-solid fa-fire", label: t("spycraft.damage.applySquare", { name: state.targetName || target.name }) });
+	}
+	// Acid on a threat or critical may hit up to 3 carried items, for the attacker's action dice (p335; M142).
+	if (state.acidThreat && target && !state.applied.length && !state.acidItems?.length && (game.user.isGM || attacker?.isOwner)) {
+		controls.push({ action: "acidItems", icon: "fa-solid fa-flask", label: t("spycraft.damage.acidItems.button", { most: ACID_ITEMS.most }) });
 	}
 	// Fire and acid make the target's items save (p335, p339).
 	if (game.user.isGM && state.types.some((type) => type === "fire" || type === "acid")) {

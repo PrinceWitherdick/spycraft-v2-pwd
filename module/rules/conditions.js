@@ -242,6 +242,9 @@ export const CONDITIONS = Object.freeze({
 	// Fake It's 10 minutes of a skill feigned, +20 with Bluff/Deception to pass as having it (p36; M106).
 	fakeIt: { img: "icons/svg/mystery-man.svg", notCondition: true },
 	undermined: { img: "icons/svg/sun.svg", notCondition: true, effects: { noDice: true } },
+	// Not a condition the book names: beaten by a Taunt, the character must attack the taunter with their next available
+	// action (p363; M142). Its `source` flag names the taunter; module/actions/condition-play.js plays it.
+	taunted: { img: "icons/svg/sound.svg", notCondition: true },
 	// Not a condition the book names (M68; module/actions/black-cat.js): a Black Cat's curse, 2 more error range with
 	// every check until the scene ends (p191). Its effect's `adds` carry Tough Luck's dearer threats (p193), and its
 	// `by` flag the curser, since nobody bears 2 Black Cats at once.

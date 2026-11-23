@@ -12,18 +12,22 @@ import {
 	SCENE_ENDS,
 	buriedAirMinutes,
 	calmingCheck,
+	fixationMissed,
 	invisibleHides,
+	invisibleRevealed,
 	rageAttackProblem,
+	rageMissed,
 	rageTargets,
 	sightCount
 } from "../rules/condition-play.js";
 import { conditionModifiers } from "../rules/conditions.js";
+import { TAUNTER_DROPS, tauntProblem } from "../rules/maneuvers.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { BURIED_FLAG, addStatus, hasCondition, heldConditions, hiddenFrom, hideFrom, ownStatuses, removeStatuses, statusFocus } from "./conditions.js";
+import { BURIED_FLAG, addStatus, addStatuses, hasCondition, heldConditions, hiddenFrom, hideFrom, ownStatuses, removeStatuses, statusFocus } from "./conditions.js";
 import { combatantOf, onRoundStart } from "./initiative.js";
-import { inSight, readsMap } from "./map-reading.js";
+import { inSight, readsMap, sceneWeather } from "./map-reading.js";
 import { drawnWeapons, dropWeapon, fittedWeapon } from "./readiness.js";
-import { actingActor, actorToken, distanceBetween, onClockTick, shownName } from "./scene.js";
+import { actingActor, actorToken, actorsInPlay, distanceBetween, onClockTick, shownName } from "./scene.js";
 
 /**
  * Conditions in play, second pass (M46, p342–344; the rules are in module/rules/condition-play.js):
@@ -451,13 +455,159 @@ export function finalAttackBlock(actor, action) {
 	return { key: "spycraft.conditions.play.finalAttackSpent", data: { name: shownName(actor), count: limit } };
 }
 
+/* -------------------------------------------- */
+/*  Taunted (p363; M142)                         */
+/* -------------------------------------------- */
+
+/**
+ * The taunter a taunted character must attack, while they can still be attacked (p363): null when the status names
+ * no one, or the taunter has dropped.
+ * @param {Actor} actor
+ * @returns {Actor|null}
+ */
+function taunterOf(actor) {
+	if (!actor?.statuses?.has("taunted")) return null;
+	const source = statusFocus(actor, "taunted", "source");
+	const taunter = source ? fromUuidSync(source) : null;
+	return taunter && !TAUNTER_DROPS.some((id) => hasCondition(taunter, id)) ? taunter : null;
+}
+
+/**
+ * A won Taunt: the loser must attack the taunter with their next available action (p363). One taunter at a time; the
+ * latest takes the place of any before.
+ * @param {Actor} target The loser.
+ * @param {Actor} taunter
+ */
+export async function tauntBy(target, taunter) {
+	if (target.statuses.has("taunted") && statusFocus(target, "taunted", "source") !== taunter.uuid) await removeStatuses(target, ["taunted"]);
+	await addStatuses(target, ["taunted"], { flags: { source: taunter.uuid }, swap: false });
+}
+
+/**
+ * What a taunted character's action breaks, if anything (p363): an attack on anyone but the taunter, or another kind of
+ * action. A taunter who has dropped frees them. The caller warns; the GC may go on, as for an enraged character.
+ * @param {Actor} actor
+ * @param {object} action
+ * @param {boolean} action.attack It's an attack (or an attack action such as a maneuver).
+ * @param {Actor|null} [action.target] Whom it's aimed at.
+ * @returns {{key: string, data: object}|null}
+ */
+export function tauntBlock(actor, { attack, target = null }) {
+	const taunter = taunterOf(actor);
+	if (!taunter) return null;
+	const problem = tauntProblem({ attack, atTaunter: Boolean(target) && target.uuid === taunter.uuid });
+	return problem ? { key: `spycraft.conditions.play.${problem}`, data: { name: shownName(actor), taunter: shownName(taunter) } } : null;
+}
+
+/**
+ * The first attack at the taunter answers the Taunt (p363): the status goes.
+ * @param {Actor} actor
+ * @param {Actor|null} target
+ */
+export async function answerTaunt(actor, target) {
+	if (!actor?.statuses?.has("taunted") || !target || statusFocus(actor, "taunted", "source") !== target.uuid) return;
+	await removeStatuses(actor, ["taunted"]);
+}
+
+/**
+ * A taunter who drops frees everyone they taunted (p363). Active GM.
+ * @param {ActiveEffect} effect
+ */
+async function freeTaunted(effect) {
+	const taunter = effect.parent;
+	if (!game.user.isActiveGM || !(taunter instanceof Actor) || !TAUNTER_DROPS.some((id) => effect.statuses.has(id))) return;
+	for (const actor of actorsInPlay()) {
+		if (actor.statuses?.has("taunted") && statusFocus(actor, "taunted", "source") === taunter.uuid) await removeStatuses(actor, ["taunted"]);
+	}
+}
+
+/**
+ * A combat's end ends every Taunt in it (p363). Active GM.
+ * @param {Combat} combat
+ */
+async function endTaunts(combat) {
+	if (!game.user.isActiveGM) return;
+	for (const actor of new Set(combat.combatants.map((combatant) => combatant.actor).filter(Boolean))) {
+		if (actor.statuses?.has("taunted")) await removeStatuses(actor, ["taunted"]);
+	}
+}
+
+/* -------------------------------------------- */
+/*  Compulsions (p343–344; M142)                 */
+/* -------------------------------------------- */
+
+/**
+ * As a character's count ends, the GC is told what an enraged, frenzied or fixated condition had them do and they
+ * didn't (p343–344): an attack (or a Run toward the nearest opponent), or a Standard Move toward the source. A note, not
+ * a forced move. Active GM.
+ * @param {Combatant} combatant
+ */
+export async function noteCompulsions(combatant) {
+	const actor = combatant?.actor;
+	if (!game.user.isActiveGM || !actor || !combatant.combat?.started) return;
+	const system = combatant.system;
+	const lines = [];
+	const name = shownName(actor);
+	if (hasCondition(actor, "enraged") && rageMissed({ attacked: system.attacked, moveKind: system.moveKind })) {
+		lines.push(t(`spycraft.conditions.play.compulsion.${hasCondition(actor, "frenzied") ? "frenzied" : "enraged"}`, { name }));
+	}
+	if (hasCondition(actor, "fixated") && fixationMissed({ moveKind: system.moveKind, closer: closerToSource(actor, combatant) })) {
+		lines.push(t("spycraft.conditions.play.compulsion.fixated", { name }));
+	}
+	for (const line of lines) await postNote(actor, line, { mode: "gm" });
+}
+
+/**
+ * Whether a fixated character's move this round ended nearer the source of the fixation than it began, as the map
+ * shows it; null when it can't tell.
+ * @param {Actor} actor
+ * @param {Combatant} combatant
+ * @returns {boolean|null}
+ */
+function closerToSource(actor, combatant) {
+	const source = statusFocus(actor, "fixated", "source");
+	const { moveFrom: from, moveTo: to } = combatant.system;
+	const sourceActor = source ? fromUuidSync(source) : null;
+	const sourceToken = sourceActor ? actorToken(sourceActor) : null;
+	if (!from || !to || !sourceToken || sourceToken.parent !== combatant.token?.parent) return null;
+	const size = sourceToken.parent.grid.size;
+	const centre = { x: sourceToken.x + (sourceToken.width * size) / 2, y: sourceToken.y + (sourceToken.height * size) / 2 };
+	return Math.hypot(to.x - centre.x, to.y - centre.y) < Math.hypot(from.x - centre.x, from.y - centre.y);
+}
+
+/* -------------------------------------------- */
+/*  Invisibility disturbed (p344; M142)          */
+/* -------------------------------------------- */
+
+/**
+ * An invisible character moving more than 5 ft. through surroundings their passing disturbs (moderate or heavier rain
+ * or snowfall, or deep snow) loses the condition (p344): the invisible status comes off, and they stay visible until
+ * something makes them invisible again. Being hidden is a condition of its own, so it stays. The mover's client, in a
+ * fight or not.
+ * @param {TokenDocument} token
+ * @param {object} move
+ * @param {number} move.feet Feet moved.
+ * @param {string[]} move.surfaces The surfaces it entered.
+ * @returns {Promise<boolean>} Whether they lost it.
+ */
+export async function revealInvisible(token, { feet, surfaces }) {
+	const actor = token?.actor;
+	if (!actor?.isOwner || !actor.statuses.has("invisible")) return false;
+	if (!invisibleRevealed({ feet, weather: sceneWeather(token.parent), surfaces })) return false;
+	await removeStatuses(actor, ["invisible"]);
+	await postNote(actor, t("spycraft.conditions.play.invisibleRevealed", { name: shownName(actor) }));
+	return true;
+}
+
 /** Called during init. */
 export function registerConditionPlay() {
 	Hooks.on("createActiveEffect", (effect) => {
 		offerCalming(effect).catch((error) => console.error(error));
 		dropHeld(effect).catch((error) => console.error(error));
 		startBuried(effect).catch((error) => console.error(error));
+		freeTaunted(effect).catch((error) => console.error(error));
 	});
+	Hooks.on("deleteCombat", (combat) => endTaunts(combat).catch((error) => console.error(error)));
 	Hooks.on("deleteActiveEffect", (effect) => {
 		endBuried(effect).catch((error) => console.error(error));
 		clearUnseen(effect).catch((error) => console.error(error));

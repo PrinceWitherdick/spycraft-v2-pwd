@@ -1166,7 +1166,8 @@ and each only starts things off: the dialogs stay editable.
   movement action the round takes (`terrainPenalties`, the combatant's `slowedMoves`), counted again on every move, as
   a later move on plain ground may add the movement action an earlier slowed one needs. Stepping onto wire, ice,
   knee-deep water, a step over 5 ft., a small window, a ladder or stairs posts a note to the mover and the GC with the
-  save or check the surface calls for; going on across it doesn't post another.
+  save or check the surface calls for; going on across it doesn't post another. Ice's and knee-deep water's Balance
+  check and a high step's Climb check open from the note's button (`surfaceChecks` flag, M142).
 - *Light* (Table 5.14, p353): the scene's darkness and the light sources reaching a point set the ambient light;
   Vision-tagged checks take its modifier, and a target's Defense its bonus, which low-light vision ignores but in
   pitch black. The `light` condition reads it too.
@@ -1229,8 +1230,8 @@ Settings page), turns it off.
   - **Diagonals:** the system's grid counts them by the 5/10 rule (`system.json`'s `grid.diagonals`,
     ALTERNATING_1, p327), each token move starting the count afresh as one move action would.
     - A world that saved its own diagonal rule keeps it.
-    - Foundry counts a step that rises in elevation as it moves a square as a diagonal, which covers going up stairs.
-      Climbing a ladder straight up isn't counted as one, and the checks surfaces call for stay the GC's.
+    - Foundry counts a step that rises in elevation as it moves a square as a diagonal. A straight step onto a ladder
+      or stairs square counts in the 5/10 tally too (`surfaceCost`, M142), so every other one costs a square more.
   - Terrain's −2 comes from the special surfaces Regions or the scene name (see "Special surfaces" above).
   - Whether a terrified character can flee is read from conditions that hold them in place, and from the map
     when the GC lets it (M22).
@@ -6748,6 +6749,65 @@ Pure rules: `module/rules/conflict-endings.js` (`ENDING_MOVES`, `endingMovesFor`
   situation kind (see Concentration under M26's readings); `module/actions/concentration.js` passes the record's GC
   picks (`pickSituations`, the prompt's Distractions button) or the weather's row (`situationsOf`), and the card's
   reason names them.
+
+## Combat, injuries and conditions (M142)
+
+- **Critical injuries healing.** `healInjuries(injuries, increments)` and `downtimeIncrements`
+  (`module/rules/healing.js`). `healMissionInjuries` (`module/actions/recovery.js`) is New Mission's `injuries` step
+  (35, `mission-steps.js`): every world actor with `damageKind` special, not a construct or dead, heals 1 increment,
+  and one GC card lists what healed and what's left. A rest of a month or more heals 1 a full month (a rest part). An
+  injury at 0 goes through `cureInjuries` (`medicine.js`, which `cureInjury` now calls), so the conditions it alone
+  brought go; the limb and the −2 are read from the injuries held, so they lift with it (Q9). Injuries at 0 that heal
+  with the scene (bleeding) are left to the scene's end. The Rest dialog gained a Months unit.
+- **What rest ends.** `restRecovery` and `recoveryLocks` (`module/rules/healing.js`), the rest part `restedConditions`
+  in `recovery.js`, read after the rest's healing is written. Rest parts now get `resting`. "Slept" is read as asleep
+  the whole rest, as the shots' and needs' parts already read it; the box's words say so now. Locks: `healthConditions`
+  after the rest, `needsHold` (`needs.js`: going without still fatigues, or sleep deprivation's knockout, which its own
+  clock ends) and `inExposure` (`environment.js`, cold or heat). An unconscious effect with no time of its own rolls
+  2d4 hours once and keeps what's left on its `wakeAfter` flag; a timed one counts its duration. Exhausted cleared
+  while a lock holds fatigue gives fatigued back.
+- **Taunted.** The `taunted` status (`notCondition`), its `source` flag the taunter, given by `tauntBy` from the
+  Taunt's win effect (`taunted: true`). `tauntBlock` (`module/actions/condition-play.js`, over `tauntProblem` in
+  `module/rules/maneuvers.js`) stops a player's attack on anyone else, or a maneuver, as `rageBlock` does, and warns
+  the GC; `takeAction` warns on a non-attack action that isn't free (its new `attack` option marks a grapple's). The
+  first attack or attack-group maneuver at the taunter (`answerTaunt`), the taunter gaining one of `TAUNTER_DROPS`, or
+  the combat's deletion takes it off.
+- **Split checks.** `canSplit` (`module/rules/combat.js`) and an `ANY_CHECK` check situation in `combat-actions.js`: on
+  the roller's own count with 1 half action left, a typed check whose row takes 1 full action (not taken 10 or 20, not
+  made a half or free action by a feat, not a task's) asks; yes charges the half, `forfeitNextHalves(actor, 1)`, and
+  returns a `splitCheck` note as `rolledInstead`. Its Finish button rolls the check (marked `splitCheck` on its card,
+  so it isn't asked again) once a later round's count of the roller comes in the same fight. Checks charge no other
+  action time, so nothing else changes.
+- **Compulsions.** `rageMissed` and `fixationMissed` (`module/rules/condition-play.js`), read by `noteCompulsions` in
+  the combat's `_onEndTurn`: the combatant's `attacked` and `moveKind` ("full" for a Run), and for a fixation whether
+  `moveTo` ended nearer the source's token than `moveFrom` (null off the map, which counts). A GC note each.
+- **Invisibility lost.** `invisibleRevealed` and `DISTURBING` (`module/rules/condition-play.js`). `revealInvisible`
+  runs on every move of an invisible character or a combatant (`exertion.js`, before its combat-only part; `surfaceCost`
+  now returns every surface entered as `surfaces`) and takes the invisible status off, as the page's "this condition
+  is lost" says. A source that keeps it in step (the Invisibility Mechanism) puts it back only when it next syncs.
+  Hidden stays. Core hands a changed invisible status to every drawn token of the actor, and a movement preview token
+  (or one still drawing) has no mesh to filter, so the change mid-move threw in data preparation; `registerStatusEffects`
+  now sets `CONFIG.Token.objectClass` to a subclass whose `_configureFilterEffect` skips a token with no mesh.
+- **Surfaces.** `surfaceRoll`'s `{kind: "check"}` for balance and climb effects; `rollSurfaces` passes them over and
+  the note's `surfaceChecks` buttons open `rollSkillCheck` with the check. Ladder and stairs ("diagonal" effect)
+  squares count in `surfaceCost`'s diagonal tally; an even one stepped straight onto adds a square to `extra`, which
+  doesn't set `slowed`.
+- **Unaware targets.** `unawareChoice` (`module/rules/combat.js`) shows the attack dialog's `unaware` tick when the
+  attacker is hidden from the target and its edge distance is within Reach, ticked when no started combat holds the
+  target. `defenseFor`'s new `unaware` makes the target `exposed` (no Dex or dodge), only for the one targeted. Sneak
+  attack dice already join, since hiding within Reach flanks.
+- **Fire and height.** `aboveFire` (`module/rules/areas.js`): `characterRound` passes over fire Regions whose
+  `elevation.bottom` (0 when unset) is 10 ft. or more below the token's elevation, for the burn and the catch-fire
+  save.
+- **Stacked cover.** `coverStruck` and `COVER_STRUCK` (`module/rules/combat.js`). `targetSituation` gives
+  `coverParts`; an attack whose cover is the map's, with both parts above 0, puts them on its target, and the damage
+  card's `cover` carries `parts`. `applyThroughCover` rolls the d6 and runs the saves for each layer in turn (scenery
+  first), a selected token standing in only for the personal cover.
+- **Acid on items.** `ACID_ITEMS` and `acidItemCount` (`module/rules/areas.js`). A damage card from an acid threat or
+  critical has `acidThreat`; its "Acid on items" button (the attacker's owner or the GC, before it's applied) ticks up
+  to 3 of the target's `saveUnits`, spends that many of the attacker's dice and stores `acidItems` (`{id, name, save}`).
+  `hitFrom` carries them; `afterHit` puts them on the lingering acid entry (`items`), and `characterRound` saves them
+  against each round's acid (`acidOnItems`), counting failures on the item. Nothing saves as the acid lands.
 
 ## Complex Tasks (M12)
 

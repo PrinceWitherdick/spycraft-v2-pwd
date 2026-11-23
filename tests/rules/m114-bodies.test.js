@@ -84,12 +84,13 @@ describe("Table 5.3's surfaces (p327)", () => {
 		expect(surfaceRoll("windowSmallClosed")).toEqual({ kind: "tumble", dc: 15, refund: 5, harm: { lethal: "1d2" } });
 		expect(surfaceRoll("windowLargeClosed")).toEqual({ kind: "tumble", dc: 15, refund: 0, harm: { lethal: "1d2" } });
 		expect(surfaceRoll("windowLarge")).toBe(null);
-		expect(surfaceRoll("ice")).toBe(null);
+		// Ice calls for a Balance check the mover opens from the note (M142).
+		expect(surfaceRoll("ice")).toEqual({ kind: "check", skill: "acrobatics", check: "balance" });
 	});
 
 	it("charges a closed window as the open one", () => {
-		expect(surfaceCost(["windowSmallClosed"])).toEqual({ extra: 5, slowed: true, effects: ["windowSmallClosed"] });
-		expect(surfaceCost(["windowLargeClosed"])).toEqual({ extra: 0, slowed: false, effects: ["windowLargeClosed"] });
+		expect(surfaceCost(["windowSmallClosed"])).toEqual({ extra: 5, slowed: true, effects: ["windowSmallClosed"], surfaces: ["windowSmallClosed"] });
+		expect(surfaceCost(["windowLargeClosed"])).toEqual({ extra: 0, slowed: false, effects: ["windowLargeClosed"], surfaces: ["windowLargeClosed"] });
 	});
 });
 

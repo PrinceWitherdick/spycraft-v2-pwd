@@ -65,7 +65,8 @@ function sneakShare(roll, damage) {
  * @param {{formula: string, types: string[], min?: number, turned?: boolean}} [input.as] A follow-up's own formula
  *   and types, such as rock salt's stress, or a missed hit turned on its attacker (`turned`, Hand of God): plain
  *   damage with none of the weapon's extras, nor the roller's own boosts to its dice.
- * @param {{total: boolean}|null} [input.cover] The hit lands on the target's cover first (p347).
+ * @param {{total: boolean, parts?: {personal: number, scenery: number}}|null} [input.cover] The hit lands on the target's
+ *   cover first (p347), with its personal and scenery parts when both are there.
  * @returns {Promise<ChatMessage|null>}
  */
 function postHits(state, { formula, rolls, target, criticalDice, source, as = null, cover = null }) {
@@ -129,6 +130,8 @@ function postHits(state, { formula, rolls, target, criticalDice, source, as = nu
 		touch: attack.kind === "unarmed",
 		// Gun-Fu: what the target's last hit on the attacker dealt, which this hit may deal instead (p86).
 		...(attack.vengeance > 0 && !as ? { vengeance: attack.vengeance } : {}),
+		// Acid on a threat or critical: the attacker may spend up to 3 action dice to hit that many carried items (p335; M142).
+		...(!as && damage.types.includes("acid") && threatened(state) ? { acidThreat: true } : {}),
 		source,
 		applied: []
 	};
@@ -197,7 +200,8 @@ export async function rollDamage(message, state) {
 	const attack = state.attack;
 	const cover = attack.target?.cover ?? 0;
 	// Damage cards that land on the cover know whether it's total cover, which only damage past it gets through.
-	const coverCard = coverHit ? { total: totalCover(cover) } : null;
+	// With personal and scenery cover both there, the card rolls which the hit struck (p347; M142).
+	const coverCard = coverHit ? { total: totalCover(cover), ...(attack.target?.coverParts ? { parts: attack.target.coverParts } : {}) } : null;
 	let formula = attack.damage.formula;
 	if (!formula) {
 		formula = await askText({ title: t("spycraft.attack.damageFormula") });

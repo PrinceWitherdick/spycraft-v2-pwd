@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { DISTURBING, fixationMissed, invisibleRevealed, rageMissed } from "../../module/rules/condition-play.js";
 import {
 	BURIED,
 	CALMED_BY,
@@ -174,5 +175,39 @@ describe("invisible and buried (p342, p344)", () => {
 		expect(buriedAirMinutes(12)).toBe(24);
 		expect(buriedAirMinutes(0)).toBe(0);
 		expect(BURIED.freeSelf).toBe(-8);
+	});
+});
+
+describe("enraged and fixated compulsions (p343–344; M142)", () => {
+	it("asks an enraged character for an attack, or a Run toward the nearest opponent", () => {
+		expect(rageMissed({ attacked: true, moveKind: "none" })).toBe(false);
+		expect(rageMissed({ attacked: false, moveKind: "full" })).toBe(false);
+		expect(rageMissed({ attacked: false, moveKind: "half" })).toBe(true);
+		expect(rageMissed({ attacked: false, moveKind: "none" })).toBe(true);
+	});
+
+	it("asks a fixated character for a Standard Move toward the source", () => {
+		expect(fixationMissed({ moveKind: "half", closer: true })).toBe(false);
+		// A move the map can't judge counts.
+		expect(fixationMissed({ moveKind: "half", closer: null })).toBe(false);
+		expect(fixationMissed({ moveKind: "full", closer: false })).toBe(true);
+		expect(fixationMissed({ moveKind: "none" })).toBe(true);
+	});
+});
+
+describe("invisibility disturbed (p344; M142)", () => {
+	it("is lost moving more than 5 ft. through moderate or heavier rain or snowfall", () => {
+		expect(invisibleRevealed({ feet: 10, weather: { precipitation: "moderate" } })).toBe(true);
+		expect(invisibleRevealed({ feet: 10, weather: { precipitation: "heavy" } })).toBe(true);
+		expect(invisibleRevealed({ feet: 10, weather: { precipitation: "light" } })).toBe(false);
+		expect(invisibleRevealed({ feet: 10, weather: { storm: "thunderstorm" } })).toBe(true);
+		expect(invisibleRevealed({ feet: 10, weather: { storm: "dustStorm" } })).toBe(false);
+		expect(invisibleRevealed({ feet: 5, weather: { precipitation: "heavy" } })).toBe(false);
+	});
+
+	it("is lost through more than 2 ft. of snow, not mud or water", () => {
+		expect(DISTURBING.surfaces).toEqual(["snowDeep"]);
+		expect(invisibleRevealed({ feet: 10, surfaces: ["snowDeep"] })).toBe(true);
+		expect(invisibleRevealed({ feet: 10, surfaces: ["snowShallow", "mudKnee", "waterWaist"] })).toBe(false);
 	});
 });

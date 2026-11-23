@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { DOUBLED, HEALING_SECONDS, passTime, restHealing, stressAfter, stressConditionRow, stressStatuses, wearOff, wearOffRow } from "../../module/rules/healing.js";
+import {
+	DOUBLED, HEALING_SECONDS, INJURY_MONTH, REST_RECOVERY, downtimeIncrements, healInjuries, passTime, recoveryLocks, restHealing, restRecovery, stressAfter,
+	stressConditionRow, stressStatuses, wearOff, wearOffRow
+} from "../../module/rules/healing.js";
 
 const MINUTE = HEALING_SECONDS.minute;
 const HOUR = HEALING_SECONDS.hour;
@@ -120,5 +123,85 @@ describe("Treatment's rate and sleep (M26: p116–119, p145)", () => {
 		};
 		expect(passTime(input).subdual).toBe(6);
 		expect(passTime({ ...input, slept: true }).subdual).toBe(0);
+	});
+});
+
+describe("critical injuries healing on their own (Table 5.5, p334)", () => {
+	const injuries = [{ key: "bleeding", missions: 0 }, { key: "brokenLimb", missions: 1, limb: "arm" }, { key: "maimedLimb", missions: 4 }];
+
+	it("takes 1 increment off each before a mission, healing those that reach 0", () => {
+		const result = healInjuries(injuries, 1);
+		expect(result.injuries.map((injury) => injury.missions)).toEqual([0, 0, 3]);
+		expect(result.healed).toEqual([1]);
+		expect(result.changed).toBe(true);
+		// The rest of the entry is kept, such as the limb a broken one took.
+		expect(result.injuries[1].limb).toBe("arm");
+	});
+
+	it("leaves an injury that heals with the scene to the scene's end", () => {
+		expect(healInjuries([{ key: "bleeding", missions: 0 }], 2)).toEqual({ injuries: [{ key: "bleeding", missions: 0 }], healed: [], changed: false });
+	});
+
+	it("heals several increments at once, never below 0", () => {
+		const result = healInjuries(injuries, 5);
+		expect(result.injuries.map((injury) => injury.missions)).toEqual([0, 0, 0]);
+		expect(result.healed).toEqual([1, 2]);
+	});
+
+	it("does nothing for no increments", () => {
+		expect(healInjuries(injuries, 0).changed).toBe(false);
+		expect(healInjuries([], 3)).toEqual({ injuries: [], healed: [], changed: false });
+	});
+
+	it("counts 1 increment for each full month of downtime", () => {
+		expect(INJURY_MONTH).toBe(30 * HEALING_SECONDS.day);
+		expect(downtimeIncrements(29 * HEALING_SECONDS.day)).toBe(0);
+		expect(downtimeIncrements(INJURY_MONTH)).toBe(1);
+		expect(downtimeIncrements(2.5 * INJURY_MONTH)).toBe(2);
+	});
+});
+
+describe("what rest ends (p343–344)", () => {
+	const HOUR = HEALING_SECONDS.hour;
+
+	it("keeps the book's times", () => {
+		expect(REST_RECOVERY.fatigued.seconds).toBe(8 * HOUR);
+		expect(REST_RECOVERY.exhausted.seconds).toBe(HOUR);
+		expect(REST_RECOVERY.drunk.seconds).toBe(4 * HOUR);
+		expect(REST_RECOVERY.unconscious.knockout).toBe("2d4");
+	});
+
+	it("ends fatigued after 8 hours of inactive rest, not 8 active ones", () => {
+		expect(restRecovery({ seconds: 8 * HOUR, resting: true, statuses: ["fatigued"] }).lift).toEqual(["fatigued"]);
+		expect(restRecovery({ seconds: 7 * HOUR, resting: true, statuses: ["fatigued"] }).lift).toEqual([]);
+		expect(restRecovery({ seconds: 8 * HOUR, resting: false, statuses: ["fatigued"] }).lift).toEqual([]);
+	});
+
+	it("ends exhausted after an hour's sleep, and drunk after 4", () => {
+		expect(restRecovery({ seconds: HOUR, sleptSeconds: HOUR, statuses: ["exhausted", "drunk"] }).lift).toEqual(["exhausted"]);
+		expect(restRecovery({ seconds: 5 * HOUR, sleptSeconds: 4 * HOUR, statuses: ["exhausted", "drunk"] }).lift).toEqual(["exhausted", "drunk"]);
+		// Awake, neither goes; sleep can't be longer than the rest.
+		expect(restRecovery({ seconds: 5 * HOUR, statuses: ["exhausted", "drunk"] }).lift).toEqual([]);
+		expect(restRecovery({ seconds: HOUR, sleptSeconds: 4 * HOUR, statuses: ["drunk"] }).lift).toEqual([]);
+	});
+
+	it("keeps fatigue its cause still holds", () => {
+		expect(restRecovery({ seconds: 9 * HOUR, resting: true, statuses: ["fatigued"], locks: ["fatigued"] }).lift).toEqual([]);
+	});
+
+	it("wakes the unconscious once the knockout's time has passed", () => {
+		expect(restRecovery({ seconds: 3 * HOUR, statuses: ["unconscious"], knockoutLeft: 5 * HOUR })).toEqual({ lift: [], knockoutLeft: 2 * HOUR });
+		expect(restRecovery({ seconds: 3 * HOUR, statuses: ["unconscious"], knockoutLeft: 2 * HOUR })).toEqual({ lift: ["unconscious"], knockoutLeft: 0 });
+		// At 0 wounds or below, they stay out.
+		expect(restRecovery({ seconds: 3 * HOUR, statuses: ["unconscious"], locks: ["unconscious"], knockoutLeft: HOUR }).lift).toEqual([]);
+	});
+
+	it("names what holds fatigue and unconsciousness in place", () => {
+		expect(recoveryLocks({ health: [] })).toEqual([]);
+		expect(recoveryLocks({ health: ["fatigued"] })).toEqual(["fatigued"]);
+		expect(recoveryLocks({ health: [], needs: true })).toEqual(["fatigued"]);
+		expect(recoveryLocks({ health: [], exposed: true })).toEqual(["fatigued"]);
+		expect(recoveryLocks({ health: ["fatigued", "unconscious"] })).toEqual(["fatigued", "unconscious"]);
+		expect(recoveryLocks({ health: [], sleepKnockout: true })).toEqual(["unconscious"]);
 	});
 });

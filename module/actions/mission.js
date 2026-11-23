@@ -1,5 +1,6 @@
 import { appendControls, flagState, postCard, postNote, renderCard } from "../chat/cards.js";
 import { MISSION_START_ORDER, registerMissionStart } from "./mission-steps.js";
+import { healMissionInjuries } from "./recovery.js";
 import { money, qualityName, signed, t, warn } from "../i18n.js";
 import { CAMPAIGN_QUALITIES, qualityConflicts } from "../rules/campaign-qualities.js";
 import {
@@ -170,6 +171,8 @@ export function registerMission() {
 			ledger.sumUp = null;
 		});
 	}, { order: MISSION_START_ORDER.intelPhase });
+	// Each agent's and special NPC's critical injuries heal 1 increment before the mission starts (Table 5.5, p334; M142).
+	registerMissionStart(() => healMissionInjuries(), { order: MISSION_START_ORDER.injuries });
 	Hooks.on("preUpdateActor", standingBeforeUpdate);
 	Hooks.on("updateActor", standingAfterUpdate);
 }

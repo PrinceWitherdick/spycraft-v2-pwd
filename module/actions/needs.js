@@ -68,6 +68,18 @@ export function needsSummary(actor) {
 const tired = (needs) => needs.sleep.fatigued || !mayShedFatigue(needs);
 
 /**
+ * Whether going without sleep, food or water still fatigues an agent (p351), so a rest doesn't end it (M142), and
+ * whether sleep deprivation's knockout, which its own clock ends, holds them unconscious.
+ * @param {Actor} actor
+ * @returns {{fatigue: boolean, knockout: boolean}}
+ */
+export function needsHold(actor) {
+	if (actor?.type !== "agent" || !trackingNeeds()) return { fatigue: false, knockout: false };
+	const needs = needsOf(actor);
+	return { fatigue: tired(needs), knockout: needs.waking != null };
+}
+
+/**
  * Meet some of an agent's needs: sleep (4 hours or more of it), a day's food, or a day's fluids (p351). Their count
  * starts over, and the fatigue going without gave goes once nothing else holds it.
  * @param {Actor} actor
