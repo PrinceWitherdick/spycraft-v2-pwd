@@ -989,6 +989,62 @@ describe("layout", () => {
 		expect(measured, "M141's pieces measured").toBeGreaterThan(2);
 	}, BUILDING);
 
+	// What M144 adds: Nature's Fury's Set the weather, Lightning strike and Volcanic bomb buttons, a runaway vehicle's Ram
+	// and the event dialog's vehicle fields, the join card's rolls, the weather's halfway note, wire fu's fall note and a
+	// mount's riders on the NPC sheet.
+	it("the fury card's weather buttons, the runaway vehicle, the join card, the halfway and wire fu notes, and a mount's riders (M144)", async () => {
+		const { bringEvent, bringWeather, eventState } = await import("../../module/actions/events.js");
+		const { offerJoinRolls } = await import("../../module/actions/disposition.js");
+		const { postNote } = await import("../../module/chat/cards.js");
+		const { SYSTEM_ID } = await import("../../module/system-id.js");
+		const { cardElement, fight, makePlayer, newMessage, onModern, rendered, setSetting, tokenOf, viewScene } = await import("./helpers.js");
+		const findings = [];
+		let measured = 0;
+		const audit = (where, element) => {
+			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
+			measured += auditLayout(element, { all: true }).length;
+		};
+		const card = async (act, flag, selector) => {
+			const count = game.messages.size;
+			await act();
+			const message = await newMessage(count, (entry) => entry.flags?.[SYSTEM_ID]?.[flag], flag);
+			await rendered(message, (element) => element.querySelector(selector));
+			return cardElement(message);
+		};
+		const player = await makePlayer();
+		const agent = await makeActor("agent", { name: "Layout Rider", ownership: { [player.id]: CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER }, prototypeToken: { actorLink: true } });
+		const horse = await makeActor("npc", {
+			name: "Layout Horse", system: { category: "animal", qualities: [{ key: "mount", rank: 1, choice: "" }, { key: "hulking", rank: 1, choice: "" }], rider: [agent.id] }
+		});
+		await viewScene([{ actor: agent }, { actor: horse }]);
+		await setSetting("gcActionDice", 6);
+		audit("the wind's card", await card(() => bringWeather("wind", "severe", { source: "Layout" }), "gcEvent", "[data-event-action=setWeather]"));
+		audit("the lightning card", await card(() => bringWeather("lightning", "direct", { source: "Layout" }), "gcEvent", "[data-event-action=strike]"));
+		audit("the volcano's card", await card(() => bringWeather("volcano", "gentle", { source: "Layout" }), "gcEvent", "[data-event-action=bomb]"));
+		const runaway = await card(() => bringEvent("hazard", { hazard: "runawayVehicle", dice: 1, agent: agent.id, vehicleSize: "L", mph: 30 }), "gcEvent", "[data-event-action=runaway]");
+		audit("the runaway card", runaway);
+		expect(eventState(game.messages.get(runaway.dataset.messageId))?.runaway?.size).toBe("L");
+		audit("the halfway note", await card(() => postNote(null, "Layout halfway", { mode: "gm", flags: { furyHalfway: { kind: "wind", key: "severe", done: false } } }), "furyHalfway", "[data-fury-halfway]"));
+		audit("the wire fu note", await card(() => postNote(agent, "Layout wire fu", { mode: "gm", flags: { wireFuFall: { actor: agent.uuid, feet: 20, done: false } } }), "wireFuFall", "[data-wire-fu]"));
+		const combat = await fight([tokenOf(agent)]);
+		audit("the join card", await card(() => offerJoinRolls(combat), "joinCombat", "[data-join-combat]"));
+		// The event dialog's hazard fields, with the runaway vehicle's Size and speed.
+		const { promptEvent } = await import("../../module/actions/events.js");
+		const opened = promptEvent("hazard");
+		const dialog = await waitFor(() => [...foundry.applications.instances.values()].find((app) => app.element?.querySelector?.("[name=vehicleSize]")), { message: "the event dialog" });
+		audit("the event dialog", dialog.element);
+		await dialog.close();
+		await opened;
+		// A mount's riders, on the NPC's sheet.
+		await onModern(horse);
+		const sheet = await renderSheet(horse);
+		await openTab(sheet, "combat");
+		const riders = await waitFor(() => sheet.element.querySelector("select[name='system.rider']"), { message: "the riders field" });
+		expect(riders.multiple, "a list of riders").toBe(true);
+		audit("the mount's riders", riders.closest(".spycraft-npc__grid") ?? sheet.element);
+		expect(findings, listed(findings)).toEqual([]);
+		expect(measured, "M144's pieces measured").toBeGreaterThan(6);
+	}, BUILDING);
 
 	// The dialogs the Intel Phase and a briefing raise: who a briefing is sent to, with a player's tick drawn, and which
 	// category pays for a kit.

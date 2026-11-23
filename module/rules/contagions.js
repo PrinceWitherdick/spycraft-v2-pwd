@@ -220,13 +220,33 @@ export const STRIKE_POISONS = Object.freeze({
 });
 
 /**
+ * Contagions Nature's Fury brings, shaped as Table 4.70's rows are (M144). A volcano's poison gas (Table 7.3, p404):
+ * primary onset 1d4 rounds, Fortitude DC 15, 1d2 Con damage and fatigued; secondary onset 1d4 minutes, DC 20, 1d4 Con
+ * damage and fatigued.
+ * @type {Readonly<Record<string, Contagion>>}
+ */
+export const NATURE_CONTAGIONS = Object.freeze({
+	"nature.volcanicGas": Object.freeze({
+		key: "volcanicGas", group: "nature", complexity: "", contagious: false, once: false,
+		primary: Object.freeze({
+			onset: Object.freeze(parseTime("1d4 rounds")), dc: 15, text: "1d2 Con, fatigued",
+			effect: Object.freeze({ ...parseEffect("1d2 Con"), conditions: [{ id: "fatigued", duration: null, unit: null }] })
+		}),
+		secondary: Object.freeze({
+			onset: Object.freeze(parseTime("1d4 minutes")), dc: 20, text: "1d4 Con, fatigued",
+			effect: Object.freeze({ ...parseEffect("1d4 Con"), conditions: [{ id: "fatigued", duration: null, unit: null }] })
+		})
+	})
+});
+
+/**
  * A contagion by id, with the blinding variant of the blister agent.
  * @param {string} id `group.key`, or "gas.blisterAgent" for the blinding variant.
  * @returns {Contagion|null}
  */
 export function contagion(id) {
 	if (id === "gas.blisterAgent") return blindingBlister();
-	return CONTAGIONS[id] ?? STRIKE_POISONS[id] ?? INVENTED.get(id) ?? null;
+	return CONTAGIONS[id] ?? STRIKE_POISONS[id] ?? NATURE_CONTAGIONS[id] ?? INVENTED.get(id) ?? null;
 }
 
 /**

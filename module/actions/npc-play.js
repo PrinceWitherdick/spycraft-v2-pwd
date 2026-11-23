@@ -9,6 +9,8 @@ import {
 	COMMAND_ERROR,
 	GUARD_RADIUS,
 	PRESENCE_QUALITIES,
+	errandFits,
+	errandLimit,
 	presenceDue,
 	presenceScope,
 	swarmMultiplier
@@ -25,6 +27,7 @@ import { markNpcDefeated } from "./mission.js";
 import { rollSave } from "./save.js";
 import { actorToken, actorsInPlay, distanceBetween } from "./scene.js";
 import { SYSTEM_ID } from "../system-id.js";
+import { SIZE_ORDER, itemSize } from "../rules/gear-codes.js";
 import { spycraftDialog } from "../dialogs.js";
 
 /**
@@ -189,8 +192,57 @@ export async function commandAnimal(animal, quality) {
 			return say("guard");
 		}
 		default:
+			// A carried or fetched item is no bigger than the animal's Size less 2 (p448, p452; M144); a seek reaches as far
+			// as its nose (p452).
+			if (quality === "carryOnCommand" || quality === "retrieveOnCommand") {
+				const fits = await errandItemFits(animal);
+				if (fits === null) return null;
+				if (!fits) return warn("spycraft.npc.commands.tooBig", { name: animal.name, size: t(`spycraft.sizes.${errandLimit(animal.system.size ?? "M") ?? "N"}`) });
+			}
+			if (quality === "seekOnCommand") return seekWithin(animal, say);
 			return say(quality);
 	}
+}
+
+/**
+ * Ask the item a carry or fetch command is for (p448, p452; M144): one of the trainer's or the commander's gear with
+ * a printed Size, or a Size given outright. Whether it fits is the animal's Size less 2.
+ * @param {Actor} animal
+ * @returns {Promise<boolean|null>} Null when the question was closed.
+ */
+async function errandItemFits(animal) {
+	const trainer = game.actors.get(animal.system.trainer) ?? (game.user.character?.type === GM_TOOLKIT_TYPE ? null : game.user.character);
+	const items = (trainer?.items.contents ?? []).map((item) => ({ item, size: itemSize(item) })).filter((entry) => entry.size);
+	const size = animal.system.size ?? "M";
+	const picked = await chooseOption({
+		title: t("spycraft.npc.commands.whichItem", { name: animal.name }), label: t("spycraft.npc.commands.item"),
+		hint: t("spycraft.npc.commands.itemHint", { size: t(`spycraft.sizes.${errandLimit(size) ?? "N"}`) }),
+		options: [
+			...items.map(({ item, size: letter }) => ({ value: letter, label: `${item.name} (${t(`spycraft.sizes.${letter}`)})` })),
+			...SIZE_ORDER.map((letter) => ({ value: letter, label: t("spycraft.npc.commands.sizedItem", { size: t(`spycraft.sizes.${letter}`) }) }))
+		]
+	});
+	if (!picked) return null;
+	return errandFits(size, picked);
+}
+
+/**
+ * Seek on command (p452; M144): what lies within the animal's scent range, by the tokens on its scene, for the GC to
+ * say which hold what it's trained to find.
+ * @param {Actor} animal
+ * @param {(key: string) => Promise<ChatMessage>} say Posts the command's own card.
+ * @returns {Promise<ChatMessage|null>}
+ */
+async function seekWithin(animal, say) {
+	await say("seekOnCommand");
+	const token = actorToken(animal);
+	const range = Number(animal.system.senses?.scent) || 0;
+	if (!token?.object || !range) return postNote(animal, t("spycraft.npc.commands.seekNoRange", { name: animal.name }), { mode: "gm" });
+	const near = token.parent.tokens.contents.filter((other) => other !== token && other.object
+		&& (distanceBetween(token.object, other.object) ?? Infinity) <= range).map((other) => other.name);
+	return postNote(animal, near.length
+		? t("spycraft.npc.commands.seekFinds", { name: animal.name, feet: range, names: near.join(", ") })
+		: t("spycraft.npc.commands.seekNothing", { name: animal.name, feet: range }), { mode: "gm" });
 }
 
 /**

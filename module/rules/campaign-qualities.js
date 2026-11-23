@@ -261,6 +261,8 @@ export const PROGRESSIONS = Object.freeze({
  * @property {number} leadAdvantage      Added to each Lead Advantage in a Dramatic Conflict.
  * @property {number} complexChallenges  Added to the Challenges each Complex Task needs.
  * @property {number} fallingDamage      Falling damage multiplier for player and special characters.
+ * @property {boolean} freeMovement      Player and special characters move in any direction, straight up through the air
+ *   included, and fall when a move doesn't end on a stable surface (wire fu, p410; M144).
  * @property {number} money              The multiplier on Net Worth amounts: Historical money's, over the GC's scale (p442).
  * @property {string[]} featTrees        Trees any feat choice may be spent on.
  * @property {number} natureBonus        Black and white's bonus against a character of the opposite nature.
@@ -359,6 +361,7 @@ export function campaignEffects(keys, { year = null, netWorthScale = 1 } = {}) {
 		leadAdvantage: pick([["speedFrame", 1], ["thriller", -1]], 0),
 		complexChallenges: pick([["speedFrame", -1], ["thriller", 1]], 0),
 		fallingDamage: has("wireFu") ? 0.5 : 1,
+		freeMovement: has("wireFu"),
 		money: netWorthMoney(has("historical") ? historicalMultiplier(year) : 1, netWorthScale),
 		featTrees: active.map((key) => CAMPAIGN_QUALITIES[key].feats).filter(Boolean),
 		natureBonus: has("blackAndWhite") ? 2 : 0,
@@ -609,6 +612,22 @@ export function campaignHit(effects, hit, { player = false, special = false } = 
 	}
 	return hit;
 }
+
+/**
+ * Whether a move under wire fu ends in a fall (p410; M144): a player or special character moving freely whose move
+ * ends above the ground, with no flying Speed to hold them there, is subject to the falling rules. Whether they stand
+ * on something stable up there (a roof, a ledge) is the GC's, so this only says the GC should ask. A move that stays at
+ * the height it started from (along a roof the GC already let stand) asks nothing new.
+ * @param {object} move
+ * @param {boolean} move.freeMovement The campaign's (wire fu).
+ * @param {boolean} move.eligible     A player or special character.
+ * @param {number} move.elevation     Where the move ended, in feet above the ground.
+ * @param {number|null} [move.from=null] Where it started, when known.
+ * @param {number} [move.flightSpeed=0]
+ * @returns {boolean}
+ */
+export const wireFuFalls = ({ freeMovement, eligible, elevation, from = null, flightSpeed = 0 }) => Boolean(freeMovement && eligible)
+	&& Number(elevation) > 0 && !(Number(flightSpeed) > 0) && (from == null || Number(from) !== Number(elevation));
 
 /**
  * The Challenges a Complex Task needs (p101, p410): speed-frame takes one off

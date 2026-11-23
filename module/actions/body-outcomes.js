@@ -439,7 +439,7 @@ async function applySmash(message, state, tier) {
  */
 function mountOf(actor, kind) {
 	if (kind === "foot") return null;
-	if (kind === "animal") return actorsInPlay({ type: "npc" }).find((npc) => npc.system.rider && npc.system.rider === actor.id) ?? null;
+	if (kind === "animal") return actorsInPlay({ type: "npc" }).find((npc) => npc.system.rider?.includes?.(actor.id)) ?? null;
 	return vehicleAboard(actor)?.vehicle ?? null;
 }
 

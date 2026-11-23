@@ -4544,10 +4544,11 @@ to the GC, with a button to show it to players. What each does:
 - *Hazards:* an explosion rolls Ground Zero's distance, asks for the point (or uses the character for 4 dice) and
   places the blast; random fire rolls a grade's attack at the Threat Level against the character's Defense and posts
   the damage given; a contagion picks from its level and exposes the selected characters; security offers to place
-  a device of its Power Rating; a runaway vehicle rolls its targets.
+  a device of its Power Rating; a runaway vehicle rolls its targets, and its Ram the selected rolls at each (M144).
 - *Nature's Fury* rolls the duration and describes the intensity. "Apply to selected" rolls each selected
   character's save and deals the damage and condition `furyOutcome` gives; "Halfway roll" rolls the d10 and posts
-  the worse intensity's card.
+  the worse intensity's card. Since M144 the card also sets the weather on the scene, strikes with lightning and
+  drops a volcanic bomb (see "GC events and NPCs (M144)").
 - *Mistaken Identity* and *Undesired Attention* post task cards (`postTaskCard`'s `dcStep`, and for the latter
   `team` and `anyCheck`). A team task's Challenge is rolled by any player's agent; an any-check task asks for the
   check and refuses the last one or one used for half the Challenges (`attentionLimits`). When the task fails for
@@ -4604,8 +4605,9 @@ villains; the use isn't spent when it's refused.
 - The reach of a search (30 ft.) and of a disabling or opening check (10 ft.) is the system's.
 
 **Still left to the GC:** whether an infraction was public or intended, who escaped (the chase and combat
-triggers), felonies, the team's gear brought home, the lightning strike on one character, a pushed character's fall,
-vision and hearing changes, the observer, the assassin, pursuers and thief themselves, and the Wanted manhunt.
+triggers), felonies, the team's gear brought home, where a pushed character lands, the round's vision and hearing
+changes from lightning and a volcano's, the observer, the assassin, pursuers and thief themselves, and the Wanted
+manhunt.
 
 ## Electronics and the environment (M33)
 
@@ -6865,6 +6867,77 @@ Pure rules: `module/rules/conflict-endings.js` (`ENDING_MOVES`, `endingMovesFor`
 **Left to the GC:** which Housing a Garage's or Lab's Gadget goes in (the card names it); whether an interrogation act
 was intended, and violence against a Prey who isn't a neutral token; whether to grow the Agency when asked; who really
 gives each side's share of a round.
+
+## GC events and NPCs (M144)
+
+- **Nature's Fury's weather.** Each lasting intensity of `NATURES_FURY` (`module/rules/events.js`) carries `weather`,
+  the scene flags it sets by group (`HAZARD_WEATHER`'s fog, precipitation, storm and wind); `furyWeather(intensity,
+  {snow})` turns a thunderstorm to a snowstorm, and a hurricane, blizzard and dust storm set their wind too.
+  `describeFury` keeps the rolled `duration` on the card and adds Set the weather (`setWeather`, `actions/events.js`):
+  on the viewed scene it writes the flags (and `weather.fall`, asked for rain or snow, `furyAsksFall`), clears what an
+  earlier card set there if it still holds, and stores `furyWeather: {kind, key, weather, snow, start, halfway, ends,
+  halfwayDone}` (`furyClock`). `tickWeather` (an `onClockTick` listener) reads `furyClockDue`: halfway, a GC note
+  flagged `furyHalfway` whose button runs `rollWorsen`; at the end, `clearWeather`. Table 5.14's senses and Table
+  4.76's vehicle hazards read the flags as before.
+- **The wind.** `WIND`, `windAttack`, `windSlows` and `windFireSave` (`rules/events.js`) read the scene's
+  `weather.wind`. `module/actions/weather.js` (`windOf`, `sceneOfActor`, `actorWind`) is kept free of heavy imports so
+  the agent and NPC models can add `windSlows(actorWind(actor))` to `hampered`. `attackOptions` adds `windModifiers`
+  to the feats list (so the targeting readout sees it too), `rollAttack` refuses a tornado's hurled attacks to a
+  player (`windBars`), and `fireRoundEnds` (`actions/hazards.js`) takes `windFireSave` off a fire's save. An
+  `updateScene` hook works the scene's actors out again when a weather flag changes.
+- **The rest of Table 7.3.** `furyOn(actor, fury, report)` holds one character's save, damage and condition; on a
+  failed save it adds a `push` (`pushedBy`: feet and lethal dice) or a tornado's pull (`TORNADO`: rounds of 1d10, then
+  `openFall` from the rolled height; `openFall` now takes `{feet}`), and it exposes the `contagion` (a flash freeze's
+  `disease.cold`, a volcano's `nature.volcanicGas` from `NATURE_CONTAGIONS` in `rules/contagions.js`). An
+  earthquake's Apply gives the `quaking` status (`notCondition`) with `quakeAdds(penalty)` as its adds, its `fury`
+  flag and the rolled rounds; `quakeRound` (an `onRoundStart` listener) runs `furyOn` again for intensities marked
+  `each`. `strike` (`lightningStrike`, once a card) and `bomb` (`volcanicBombOn` and `volcanicBomb`, spending the
+  GC's dice each time) hit the targeted actor, else the first selected.
+- **A runaway vehicle.** The hazard form gains `vehicleSize` and `mph`; the card keeps `runaway: {count, bonus, size,
+  mph, grade}` and Ram the selected (`runawayRam`): each selected (else targeted) character up to the count is rolled
+  at `1d20 + bonus` against `attackDefense` (`runawayHits`, Q13), and a hit posts `collisionDamage` as a damage card
+  with its AP and takedown. Once a card.
+- **Joining a fight.** `joinOffered` (`rules/disposition.js`); `joinCandidates(combat)` and `offerJoinRolls`
+  (`actions/disposition.js`, a `combatStart` hook on the GC's client) post one GC note flagged `joinCombat` listing
+  the scene's NPCs out of the fight, not villains, not out of action, that `perceivesToken` one of the combatants;
+  each button runs `rollJoinCombat` once.
+- **A Responsibility.** `bringCast` makes the responsibility friendly, flags every cast actor's `eventCast.role`, and
+  logs `responsibilities: [{actor, name, untilScene}]` in the event log (`responsibilityUntil`). End Scene calls
+  `endSceneResponsibilities(ended)`, which posts and drops those `responsibilityLeaves` says are gone. An
+  `onHitLanded` listener flags every player agent `honorCode.allowHarm` once a scene when the Responsibility is hit
+  (its actor flag `responsibilityHurt` holds the scene).
+- **Wire fu.** `campaignEffects` gains `freeMovement`; `wireFuFalls` (`rules/campaign-qualities.js`). A `moveToken`
+  hook in `actions/falling.js` (the mover's client, with the flight map reading on) posts a GC note flagged
+  `wireFuFall` when a player or special character's move ends above the ground with no flying Speed; its Fall opens
+  the Fall tool at that height. The halving was already `campaignHit`'s.
+- **Mounts.** An NPC's `rider` is now a list of actor ids (`migrateData` reads an old single id); `mountCapacity` and
+  `mountHolds` (`rules/npc-qualities.js`) let riders of mixed Sizes share the mount's back, and the model's
+  `_preUpdate` drops riders past it with a warning. What read the rider reads `rider.includes(id)`, and Morale's
+  trained-animal cap the first rider (`npcSituation`). The Modern NPC sheet's Riders field is a multiple select, and
+  a mount's play lines say how many it carries.
+- **Trained animals' errands.** `errandLimit` and `errandFits` (`rules/npc-qualities.js`): `commandAnimal`'s carry and
+  retrieve ask which item (the trainer's gear with a printed Size, or a Size) and refuse one bigger than the animal's
+  Size less 2; seek posts the tokens within `senses.scent`.
+
+**Readings of the book to know about:**
+- Table 7.3's moderate wind gives −4 with hearing Awareness and Perception checks; Table 5.14 gives a moderate wind
+  −2. The scene's wind flag drives Table 5.14's row, so −2 stands.
+- A hurricane is "per severe wind" and a blizzard "per strong wind": their save, sprawl and push come with them, which
+  the table's data didn't hold before.
+- A flash freeze's "cold contagion (see page 231)" is read as Table 4.70's cold, the only contagion of that name; the
+  page reference matches neither page numbering.
+- A thrown melee or unarmed weapon counts as a hurled attack for the wind.
+- A tornado's "only move possible is 5-ft. bonus step" leaves Speed at 0.
+- An earthquake's status lasts its rolled rounds; out of combat they don't run down.
+- A runaway vehicle the GC gives no Size or speed is a Large one at 30 MPH.
+- Riders of mixed Sizes share a mount's back in proportion (a Large horse: 2 Medium, or 1 Medium and 2 Small).
+- Extended training (Q14, built at Alex's word): each application is a proficiency and a Drive focus together, so
+  `parseStatBlock` ranks it with `extendedTrainingRank` (the larger count). Fleet's "maximum 60 ft." (Q15) caps its
+  increase (`NPC_QUALITIES.fleet.max: 6`); `SPEED_LIMITS` no longer caps Speed, since the race horse prints +50 ft.
+
+**Left to the GC:** where the wind or a flood pushes a character; whether a wire-fu character stands on something
+stable up there; which of the tokens a seeking animal smells holds what it's trained to find; a blizzard's hourly cold
+damage; rain putting out flames; a volcano's sight and hearing fractions; lightning's one-round sight and hearing.
 
 ## Complex Tasks (M12)
 

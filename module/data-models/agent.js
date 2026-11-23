@@ -8,6 +8,7 @@ import { lentInForce } from "../rules/lent-feats.js";
 import { LENT_TRAINING_FLAG, lentTrainingInForce } from "../rules/team-marks.js";
 import { exertionBonuses } from "../rules/athletics.js";
 import { CALTROPS_SPEED_FLAG, caltropsSpeed } from "../rules/weapon-handling.js";
+import { actorWind } from "../actions/weather.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { drivingOf } from "../actions/vehicle-feats.js";
 import { activeCampaign, missionGearRules } from "../actions/campaign.js";
@@ -32,7 +33,7 @@ import { membershipField } from "./organization.js";
 import { natureField, personalShiftsField } from "./campaign-fields.js";
 import { gearEntryOf } from "../rules/gear-rules.js";
 import { historicalCaliber } from "../rules/campaign-qualities.js";
-import { reviewCaliber } from "../rules/events.js";
+import { reviewCaliber, windSlows } from "../rules/events.js";
 import { missionLedger } from "../rules/cash.js";
 import { LIMITED_SOURCES, caliberRecord } from "../rules/gear.js";
 import { prepareOwnedGear } from "./gear.js";
@@ -544,7 +545,8 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 			// Speed Push and Power Lifting in force (p118–119).
 			exertion: exertionBonuses(this.parent.flags?.[SYSTEM_ID]?.exertion, game.time?.worldTime ?? 0),
 			// Caltrops slow whoever failed their save to the end of the scene (p307).
-			hampered: caltropsSpeed(this.parent.flags?.[SYSTEM_ID]?.[CALTROPS_SPEED_FLAG], now.scene),
+			// The wind where they stand slows them too (Table 7.3, p404; M144): a tornado to the 5-ft. step alone.
+			hampered: caltropsSpeed(this.parent.flags?.[SYSTEM_ID]?.[CALTROPS_SPEED_FLAG], now.scene) + windSlows(actorWind(this.parent)),
 			stress: this.stress,
 			subdual: this.subdual,
 			injuries: this.injuries,

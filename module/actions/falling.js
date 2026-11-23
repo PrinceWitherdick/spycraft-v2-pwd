@@ -1,4 +1,5 @@
-import { appendControls, flagState, postCard, renderCard } from "../chat/cards.js";
+import { appendControls, flagState, postCard, postNote, renderCard } from "../chat/cards.js";
+import { wireFuFalls } from "../rules/campaign-qualities.js";
 import { cardState, linkedCheckCards, registerCardControls } from "../chat/check-card.js";
 import { t, warn } from "../i18n.js";
 import { cardOutcome, resultTier, succeeded } from "../rules/check-card.js";
@@ -26,14 +27,17 @@ const FLAG = "fall";
 /**
  * Ask how far and onto what, then post a fall card for some characters. GM only.
  * @param {Actor[]} actors
+ * @param {object} [options]
+ * @param {number} [options.feet] The height the dialog starts from (a tornado's throw, a wire-fu leap; M144).
  * @returns {Promise<ChatMessage|null>}
  */
-export async function openFall(actors) {
+export async function openFall(actors, { feet: from = null } = {}) {
 	if (!game.user.isGM) return null;
 	const fallers = [...new Set(actors.filter(isCharacter))];
 	if (!fallers.length) return warn("spycraft.fall.noFallers");
 	const form = await formDialog("fall", {
 		names: fallers.map((actor) => actor.name).join(", "),
+		feet: from > 0 ? Math.trunc(from) : 10,
 		surfaceOptions: SURFACES.map((value) => ({ value, label: t(`spycraft.fall.surfaces.${value}`) }))
 	}, t("spycraft.fall.title"), { label: t("spycraft.fall.ok"), icon: "fa-solid fa-person-falling", okIcon: "fa-solid fa-person-falling" });
 	if (!form) return null;
@@ -193,8 +197,54 @@ export function fallSelected() {
 	return openFall(actors);
 }
 
+/** Flag on the GC's note that a wire-fu move ended in the air: {actor, feet, done}. */
+const WIRE_FU_FLAG = "wireFuFall";
+
+/**
+ * A wire-fu move that ends in the air (p410; M144): with the map's flight reading on, a player or special character
+ * whose move ends above the ground, with no flying Speed, may be falling. The GC gets a note whose Fall button opens
+ * the Fall tool from that height; whether they're on something stable up there is the GC's. Runs on the mover's client.
+ * @param {TokenDocument} token
+ * @param {object} movement The TokenMovementOperation.
+ * @param {object} operation
+ * @param {User} user
+ */
+async function onWireFuMove(token, movement, operation, user) {
+	const actor = token.actor;
+	if (!user?.isSelf || !actor) return;
+	const [{ characterMoved }, { readsMap }, { activeCampaign }] = await Promise.all([import("./exertion.js"), import("./map-reading.js"), import("./campaign.js")]);
+	if (!characterMoved(movement, operation) || !readsMap("flight")) return;
+	const feet = Math.trunc(Number(movement?.destination?.elevation ?? token.elevation) || 0);
+	const falls = wireFuFalls({
+		freeMovement: activeCampaign().freeMovement, eligible: actor.type === "agent" || Boolean(actor.system?.special),
+		elevation: feet, from: movement?.origin?.elevation ?? null, flightSpeed: actor.system?.flightSpeed ?? 0
+	});
+	if (!falls) return;
+	await postNote(actor, t("spycraft.fall.wireFu", { name: token.name, feet }), { mode: "gm", flags: { [WIRE_FU_FLAG]: { actor: actor.uuid, feet, done: false } } });
+}
+
+/**
+ * The wire-fu note's Fall button, for the GC: the Fall tool from the height the move ended at.
+ * @param {ChatMessage} message
+ * @param {HTMLElement} html
+ */
+function activateWireFu(message, html) {
+	const state = flagState(message, WIRE_FU_FLAG);
+	if (!state || state.done || !game.user.isGM) return;
+	appendControls(html, [{ action: "fall", icon: "fa-solid fa-person-falling", label: t("spycraft.fall.button") }], "wireFu", async () => {
+		const actor = fromUuidSync(state.actor);
+		if (!actor) return warn("spycraft.check.gone");
+		const card = await openFall([actor], { feet: state.feet });
+		if (card) await message.setFlag(SYSTEM_ID, WIRE_FU_FLAG, { ...state, done: true });
+		return card;
+	});
+}
+
 /** Called during init. */
 export function registerFalling() {
 	Hooks.on("renderChatMessageHTML", activateFallCard);
 	registerCardControls(fallControls);
+	// Wire fu's moves up through the air (p410; M144).
+	Hooks.on("moveToken", (token, movement, operation, user) => onWireFuMove(token, movement, operation, user).catch((error) => console.error(error)));
+	Hooks.on("renderChatMessageHTML", activateWireFu);
 }

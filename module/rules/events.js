@@ -163,7 +163,24 @@ export function hazardContagions(dice) {
  * @property {{max: number, to: string, or?: string[]}[]} [worsen] Halfway through, the GC's d10 at or under `max` brings `to`,
  *   or one of `or` as suits the place (a severe wind's dust storm or tornado).
  * @property {number} [penalty]   Attack and Dex-based skill checks, for an earthquake.
+ * @property {Record<string, string>} [weather] The scene's weather flags it sets while it lasts (M144), by group
+ *   (module/rules/vehicles.js WEATHER_GROUPS): the groups Table 5.14 and the wind's penalties read.
+ * @property {{formula: string, step: number, per: number}} [push] A failed save blows the character `formula` × `step`
+ *   ft., with 1d6 lethal damage for each full `per` ft. (M144).
+ * @property {{formula: string, types: string[], sprawls?: boolean}} [strike] A lightning strike on one target (M144).
+ * @property {string} [contagion] The contagion it exposes each character to (M144).
+ * @property {boolean} [tornado] Pulls in those who fail its save (M144; TORNADO).
+ * @property {boolean} [snow] It falls as snow.
  */
+
+/** A near or direct lightning strike (Table 7.3, p403): 4d10+20 electrical and fire damage to one object or character. */
+const LIGHTNING_STRIKE = Object.freeze({ formula: "4d10 + 20", types: ["electrical", "fire"] });
+
+/** A strong wind's push (p404): 1d6 × 5 ft., 1d6 lethal per 10 ft. */
+const STRONG_PUSH = Object.freeze({ formula: "1d6", step: 5, per: 10 });
+
+/** A severe wind's push (p404): 1d6 × 10 ft., 1d6 lethal per 10 ft. */
+const SEVERE_PUSH = Object.freeze({ formula: "1d6", step: 10, per: 10 });
 
 /**
  * Table 7.3: Nature's Fury (p403–404), each kind's intensities at the
@@ -181,9 +198,9 @@ export const NATURES_FURY = Object.freeze({
 		{ key: "major", dice: 4, duration: { formula: "3d4", unit: "round" }, penalty: -8, each: true, save: { key: "reflex", dc: 25 }, damage: { formula: "1d4", types: ["lethal", "stress"] }, condition: "sprawled" }
 	],
 	fog: [
-		{ key: "light", dice: 1, duration: { formula: "1d4", unit: "hour" }, worsen: [{ max: 1, to: "moderate" }] },
-		{ key: "moderate", dice: 2, duration: { formula: "2d4", unit: "hour" }, worsen: [{ max: 1, to: "dense" }] },
-		{ key: "dense", dice: 3, duration: { formula: "3d4", unit: "hour" } }
+		{ key: "light", dice: 1, duration: { formula: "1d4", unit: "hour" }, worsen: [{ max: 1, to: "moderate" }], weather: { fog: "light" } },
+		{ key: "moderate", dice: 2, duration: { formula: "2d4", unit: "hour" }, worsen: [{ max: 1, to: "dense" }], weather: { fog: "moderate" } },
+		{ key: "dense", dice: 3, duration: { formula: "3d4", unit: "hour" }, weather: { fog: "dense" } }
 	],
 	landslide: [
 		{ key: "indirectSlide", dice: 1, duration: null, save: { key: "reflex", dc: 15 }, damage: { formula: "3d6", types: ["lethal", "stress"] }, condition: "buried" },
@@ -194,33 +211,34 @@ export const NATURES_FURY = Object.freeze({
 	lightning: [
 		{ key: "distant", dice: 1, duration: null },
 		{ key: "local", dice: 2, duration: null, damage: { formula: "1d6", types: ["stress"] } },
-		{ key: "near", dice: 3, duration: null, save: { key: "fortitude", dc: 10 }, damage: { formula: "2d6", types: ["flash", "bang", "stress"] }, condition: "sprawled", damageAlways: true },
-		{ key: "direct", dice: 4, duration: null, save: { key: "fortitude", dc: 20 }, damage: { formula: "3d6", types: ["flash", "bang", "stress"] }, condition: "sprawled", damageAlways: true }
+		{ key: "near", dice: 3, duration: null, save: { key: "fortitude", dc: 10 }, damage: { formula: "2d6", types: ["flash", "bang", "stress"] }, condition: "sprawled", damageAlways: true, strike: LIGHTNING_STRIKE },
+		{ key: "direct", dice: 4, duration: null, save: { key: "fortitude", dc: 20 }, damage: { formula: "3d6", types: ["flash", "bang", "stress"] }, condition: "sprawled", damageAlways: true, strike: { ...LIGHTNING_STRIKE, sprawls: true } }
 	],
 	rainSnow: [
-		{ key: "light", dice: 1, duration: { formula: "3d20", unit: "minute" }, worsen: [{ max: 1, to: "moderate" }] },
-		{ key: "moderate", dice: 2, duration: { formula: "1d4", unit: "hour" }, worsen: [{ max: 1, to: "heavy" }] },
-		{ key: "heavy", dice: 3, duration: { formula: "2d4", unit: "hour" }, worsen: [{ max: 1, to: "storm" }] },
-		{ key: "storm", dice: 4, duration: { formula: "3d4", unit: "hour" }, worsen: [{ max: 1, to: "hurricane" }, { max: 2, to: "flashFlood" }] },
-		{ key: "flashFlood", dice: null, duration: null, save: { key: "reflex", dc: 15 }, damage: { formula: "3d6", types: ["subdual"] }, condition: "sprawled", damageAlways: true },
-		{ key: "flashFreeze", dice: null, duration: null, damage: { formula: "3d6", types: ["cold"] } },
-		{ key: "hurricane", dice: null, duration: { formula: "3d4", unit: "hour" }, worsen: [{ max: 4, to: "flashFlood" }] },
-		{ key: "blizzard", dice: null, duration: { formula: "3d4", unit: "hour" }, worsen: [{ max: 4, to: "flashFreeze" }] }
+		{ key: "light", dice: 1, duration: { formula: "3d20", unit: "minute" }, worsen: [{ max: 1, to: "moderate" }], weather: { precipitation: "light" } },
+		{ key: "moderate", dice: 2, duration: { formula: "1d4", unit: "hour" }, worsen: [{ max: 1, to: "heavy" }], weather: { precipitation: "moderate" } },
+		{ key: "heavy", dice: 3, duration: { formula: "2d4", unit: "hour" }, worsen: [{ max: 1, to: "storm" }], weather: { precipitation: "heavy" } },
+		{ key: "storm", dice: 4, duration: { formula: "3d4", unit: "hour" }, worsen: [{ max: 1, to: "hurricane" }, { max: 2, to: "flashFlood" }], weather: { storm: "thunderstorm" } },
+		{ key: "flashFlood", dice: null, duration: null, save: { key: "reflex", dc: 15 }, damage: { formula: "3d6", types: ["subdual"] }, condition: "sprawled", damageAlways: true, push: { formula: "3d6", step: 10, per: 30 } },
+		{ key: "flashFreeze", dice: null, duration: null, damage: { formula: "3d6", types: ["cold"] }, contagion: "disease.cold" },
+		// Per severe wind (p404): its save, fall and push come with it; per strong wind for a blizzard.
+		{ key: "hurricane", dice: null, duration: { formula: "3d4", unit: "hour" }, save: { key: "fortitude", dc: 20 }, condition: "sprawled", push: SEVERE_PUSH, worsen: [{ max: 4, to: "flashFlood" }], weather: { storm: "hurricane", wind: "severe" } },
+		{ key: "blizzard", dice: null, duration: { formula: "3d4", unit: "hour" }, save: { key: "fortitude", dc: 15 }, condition: "sprawled", push: STRONG_PUSH, worsen: [{ max: 4, to: "flashFreeze" }], weather: { storm: "blizzard", wind: "strong" }, snow: true }
 	],
 	volcano: [
 		{ key: "gentle", dice: 1, duration: { formula: "1d6", unit: "hour" }, save: { key: "fortitude", dc: 10 }, damage: { formula: "1d6", types: ["stress"] }, condition: "deafened", damageAlways: true, bomb: 1 },
 		{ key: "minor", dice: 2, duration: { formula: "2d6", unit: "hour" }, save: { key: "fortitude", dc: 15 }, damage: { formula: "2d6", types: ["stress"] }, condition: "deafened", damageAlways: true, bomb: 2 },
 		{ key: "moderate", dice: 3, duration: { formula: "3d6", unit: "hour" }, save: { key: "fortitude", dc: 20 }, damage: { formula: "3d6", types: ["stress"] }, condition: "deafened", damageAlways: true, bomb: 3, worsen: [{ max: 1, to: "poisonGas" }] },
 		{ key: "major", dice: 4, duration: { formula: "4d6", unit: "hour" }, damage: { formula: "4d6", types: ["stress"] }, bomb: 4, worsen: [{ max: 1, to: "poisonGas" }] },
-		{ key: "poisonGas", dice: null, duration: null }
+		{ key: "poisonGas", dice: null, duration: null, contagion: "nature.volcanicGas" }
 	],
 	wind: [
-		{ key: "light", dice: 1, duration: { formula: "3d20", unit: "minute" }, worsen: [{ max: 1, to: "moderate" }] },
-		{ key: "moderate", dice: 2, duration: { formula: "1d4", unit: "hour" }, worsen: [{ max: 1, to: "strong" }] },
-		{ key: "strong", dice: 3, duration: { formula: "2d4", unit: "hour" }, save: { key: "fortitude", dc: 15 }, condition: "sprawled", worsen: [{ max: 1, to: "severe" }] },
-		{ key: "severe", dice: 4, duration: { formula: "3d4", unit: "hour" }, save: { key: "fortitude", dc: 20 }, condition: "sprawled", worsen: [{ max: 1, to: "dustStorm", or: ["tornado"] }] },
-		{ key: "dustStorm", dice: null, duration: { formula: "3d4", unit: "hour" }, save: { key: "fortitude", dc: 20 }, condition: "sprawled" },
-		{ key: "tornado", dice: null, duration: { formula: "1d12", unit: "minute" }, save: { key: "fortitude", dc: 30 } }
+		{ key: "light", dice: 1, duration: { formula: "3d20", unit: "minute" }, worsen: [{ max: 1, to: "moderate" }], weather: { wind: "light" } },
+		{ key: "moderate", dice: 2, duration: { formula: "1d4", unit: "hour" }, worsen: [{ max: 1, to: "strong" }], weather: { wind: "moderate" } },
+		{ key: "strong", dice: 3, duration: { formula: "2d4", unit: "hour" }, save: { key: "fortitude", dc: 15 }, condition: "sprawled", push: STRONG_PUSH, worsen: [{ max: 1, to: "severe" }], weather: { wind: "strong" } },
+		{ key: "severe", dice: 4, duration: { formula: "3d4", unit: "hour" }, save: { key: "fortitude", dc: 20 }, condition: "sprawled", push: SEVERE_PUSH, worsen: [{ max: 1, to: "dustStorm", or: ["tornado"] }], weather: { wind: "severe" } },
+		{ key: "dustStorm", dice: null, duration: { formula: "3d4", unit: "hour" }, save: { key: "fortitude", dc: 20 }, condition: "sprawled", push: SEVERE_PUSH, weather: { storm: "dustStorm", wind: "severe" } },
+		{ key: "tornado", dice: null, duration: { formula: "1d12", unit: "minute" }, save: { key: "fortitude", dc: 30 }, tornado: true, weather: { wind: "tornado" } }
 	]
 });
 
@@ -286,6 +304,187 @@ export function furyOutcome(intensity, saved) {
 		condition: Boolean(intensity.condition) && (intensity.always || !saved)
 	};
 }
+
+/* -------------------------------------------- */
+/*  Nature's Fury in play (M144)                 */
+/* -------------------------------------------- */
+
+/** What the snow makes of a storm's weather (Table 5.14, p353): a thunderstorm falls as a snowstorm. */
+const SNOW_STORMS = Object.freeze({ thunderstorm: "snowstorm" });
+
+/**
+ * The scene's weather flags an intensity sets while it lasts (Table 7.3, p403–404; Table 5.14, p353), by group: fog,
+ * rain or snow, a storm and the wind. A storm falling as snow is a snowstorm; a hurricane and a dust storm blow as a
+ * severe wind, a blizzard as a strong one, a tornado as its own wind row. Lightning, an earthquake, a landslide and a
+ * volcano set none: their senses' changes are a round's, or the card's text.
+ * @param {FuryIntensity|null} intensity
+ * @param {object} [options]
+ * @param {boolean} [options.snow=false] It falls as snow.
+ * @returns {Record<string, string>}
+ */
+export function furyWeather(intensity, { snow = false } = {}) {
+	const weather = { ...(intensity?.weather ?? {}) };
+	if (snow && weather.storm in SNOW_STORMS) weather.storm = SNOW_STORMS[weather.storm];
+	return weather;
+}
+
+/**
+ * Whether an intensity's weather is set as rain or snow, for the GC to say which (Table 7.3, p403): every rain or snow
+ * row that sets the sky, but a blizzard, which is snow.
+ * @param {string} kind
+ * @param {FuryIntensity|null} intensity
+ * @returns {boolean}
+ */
+export const furyAsksFall = (kind, intensity) => kind === "rainSnow" && Boolean(intensity?.weather) && !intensity.snow;
+
+/** Seconds in each unit a Nature's Fury duration is given in (Table 7.3). */
+const FURY_UNITS = Object.freeze({ round: 6, minute: 60, hour: 3600 });
+
+/**
+ * When weather the GC set ends, and its halfway point (Table 7.3, p403–404): from the time it's set, its rolled
+ * duration, and half that (rounded down to the second) for the GC's d10.
+ * @param {object} input
+ * @param {number} input.start The world time it's set.
+ * @param {number} input.count The duration rolled.
+ * @param {string} input.unit  "round", "minute" or "hour".
+ * @returns {{start: number, halfway: number, ends: number}}
+ */
+export function furyClock({ start, count, unit }) {
+	const seconds = Math.max(0, Math.trunc(Number(count) || 0)) * (FURY_UNITS[unit] ?? 0);
+	return { start, halfway: start + Math.floor(seconds / 2), ends: start + seconds };
+}
+
+/**
+ * What the clock has reached in set weather (Table 7.3): its halfway point, once, when it may worsen, and its end.
+ * @param {{halfway: number, ends: number, halfwayDone?: boolean}} clock
+ * @param {number} now
+ * @param {boolean} [worsens=true] The intensity has a halfway roll.
+ * @returns {{halfway: boolean, ended: boolean}}
+ */
+export const furyClockDue = (clock, now, worsens = true) => ({
+	halfway: worsens && !clock.halfwayDone && now >= clock.halfway,
+	ended: now >= clock.ends
+});
+
+/**
+ * The wind's effects at the characters' location (Table 7.3, p404), by the scene's wind level: the penalty with
+ * hurled attack checks (null: none may be made), with every other ranged attack check, with the Damage saves that
+ * keep a fire from spreading, and to Speed (null: only the 5-ft. bonus step). A hurricane and a dust storm blow as a
+ * severe wind, a blizzard as a strong one, so they set those levels too.
+ */
+export const WIND = Object.freeze({
+	light: Object.freeze({ hurled: -2, ranged: 0, fire: -2, speed: 0 }),
+	moderate: Object.freeze({ hurled: -4, ranged: 0, fire: -4, speed: -5 }),
+	strong: Object.freeze({ hurled: -6, ranged: -2, fire: -6, speed: -10 }),
+	severe: Object.freeze({ hurled: -8, ranged: -4, fire: -8, speed: -15 }),
+	tornado: Object.freeze({ hurled: null, ranged: -8, fire: 0, speed: null })
+});
+
+/**
+ * What the wind does to an attack check (Table 7.3, p404): a hurled one (a thrown weapon, a hurled weapon) takes the
+ * hurled penalty, and in a tornado can't be made; any other ranged attack takes the other penalty. A melee or unarmed
+ * attack takes none.
+ * @param {string} level The scene's wind ("" for none).
+ * @param {object} attack
+ * @param {boolean} attack.ranged
+ * @param {boolean} attack.hurled Thrown or a hurled weapon.
+ * @returns {{modifier: number, barred: boolean}}
+ */
+export function windAttack(level, { ranged, hurled }) {
+	const wind = WIND[level];
+	if (!wind || !ranged) return { modifier: 0, barred: false };
+	if (hurled) return wind.hurled === null ? { modifier: 0, barred: true } : { modifier: wind.hurled, barred: false };
+	return { modifier: wind.ranged, barred: false };
+}
+
+/**
+ * The Speed the wind takes (Table 7.3, p404), in feet, as a positive number: a tornado leaves only the 5-ft. bonus
+ * step, so it takes all of it.
+ * @param {string} level
+ * @returns {number}
+ */
+export function windSlows(level) {
+	const wind = WIND[level];
+	if (!wind) return 0;
+	return wind.speed === null ? Infinity : Math.abs(wind.speed);
+}
+
+/**
+ * The wind's penalty with the Damage saves that keep a fire from spreading (Table 7.3, p404).
+ * @param {string} level
+ * @returns {number}
+ */
+export const windFireSave = (level) => WIND[level]?.fire ?? 0;
+
+/**
+ * How far a failed save against the wind or a flash flood pushes a character, and the lethal dice it deals (p403–404):
+ * the roll times the step, and 1d6 for each full `per` ft.
+ * @param {{step: number, per: number}} push
+ * @param {number} roll What the push's formula rolled.
+ * @returns {{feet: number, dice: number}}
+ */
+export function pushedBy(push, roll) {
+	const feet = Math.max(0, Math.trunc(Number(roll) || 0)) * push.step;
+	return { feet, dice: Math.floor(feet / push.per) };
+}
+
+/**
+ * A tornado's pull (p404): within 100 ft., failing its Fortitude save draws a character in for 2d6 rounds at 1d10
+ * lethal damage a round, then throws them 1d4 miles to fall from 2d20+20 ft. (p336).
+ */
+export const TORNADO = Object.freeze({ reach: 100, rounds: "2d6", damage: "1d10", miles: "1d4", height: "2d20 + 20" });
+
+/**
+ * An earthquake's penalty as its status holds it (Table 7.3, p403): with every attack check and every Dex-based skill
+ * check.
+ * @param {number} penalty The intensity's.
+ * @returns {{attack: number, skillAttributes: {dex: number}}}
+ */
+export const quakeAdds = (penalty) => ({ attack: Math.min(0, Number(penalty) || 0), skillAttributes: { dex: Math.min(0, Number(penalty) || 0) } });
+
+/**
+ * A volcanic bomb (Table 7.3, p404): the GC spends as many action dice as the eruption's intensity to hit 1 character
+ * with 1d10 fire and stress damage a die (a gentle eruption's 1 die, 1d10).
+ * @param {number} dice The intensity's bomb dice.
+ * @returns {{dice: number, formula: string, types: string[]}}
+ */
+export const volcanicBomb = (dice) => ({ dice: wholeNumber(dice, { min: 1 }), formula: `${wholeNumber(dice, { min: 1 })}d10`, types: ["fire", "stress"] });
+
+/* -------------------------------------------- */
+/*  A runaway vehicle (Table 7.2, p402; M144)    */
+/* -------------------------------------------- */
+
+/**
+ * A runaway vehicle's roll at one character (Table 7.2, p402; Q13): the d20 and the grade's NPC skill bonus against
+ * their Defense, as a ram. A natural 1 misses.
+ * @param {object} input
+ * @param {number} input.natural The d20.
+ * @param {number} input.total   With the bonus.
+ * @param {number} input.defense
+ * @returns {boolean} Whether it hits.
+ */
+export const runawayHits = ({ natural, total, defense }) => natural > 1 && total >= defense;
+
+/* -------------------------------------------- */
+/*  A Responsibility's scenes (p402; M144)       */
+/* -------------------------------------------- */
+
+/**
+ * The last scene a Responsibility lingers (p402): 1 scene a die spent so, at least 1, counting the scene it's brought
+ * into.
+ * @param {number} scene The scene count it arrives in.
+ * @param {number} scenes The dice spent on its scenes.
+ * @returns {number}
+ */
+export const responsibilityUntil = (scene, scenes) => Number(scene) + Math.max(1, Math.trunc(Number(scenes)) || 0) - 1;
+
+/**
+ * Whether a Responsibility leaves as a scene ends (p402): that scene was its last.
+ * @param {{untilScene: number}} entry
+ * @param {number} ended The scene count that ended.
+ * @returns {boolean}
+ */
+export const responsibilityLeaves = (entry, ended) => Number(ended) >= Number(entry?.untilScene);
 
 /* -------------------------------------------- */
 /*  The other events (p401–406)                  */

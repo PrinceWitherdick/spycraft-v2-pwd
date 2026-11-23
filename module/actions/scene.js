@@ -250,6 +250,9 @@ export async function endScene() {
 	// A Debt's collectors harass the agent at each scene's end (p57), and the Intel Phase is over once a scene is (p219).
 	const { endSceneSubplots } = await import("./subplot-play.js");
 	await endSceneSubplots();
+	// A Responsibility whose scenes are over leaves the story (p402; M144).
+	const { endSceneResponsibilities } = await import("./events.js");
+	await endSceneResponsibilities(ended);
 	// An infiltrator a Convert won over may try to break free at each scene's end (p379).
 	const { endSceneConverted } = await import("./conflict-scenes.js");
 	await endSceneConverted();

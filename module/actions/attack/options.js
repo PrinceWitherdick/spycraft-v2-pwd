@@ -26,6 +26,8 @@ import { chasePilotOf } from "../conflict.js";
 import { usesLeftFor } from "../feat-rules.js";
 import { attackQualityEffects } from "../npc-situation.js";
 import { combatOf } from "./weapons.js";
+import { windAttack } from "../../rules/events.js";
+import { actorWind } from "../weather.js";
 
 /** What an attack adds up from the weapon, the map and the attacker's choices, shared with the targeting readout. */
 
@@ -151,11 +153,42 @@ export function attackOptions(actor, {
 		feats: [
 			...rules.modifiers,
 			// A chase round's Attack Advantage, against the other chase participants for 1 full round (p369).
-			...(chaseEdge?.attack ? [{ label: "feat", name: t("spycraft.conflictScenes.chaseAttack"), value: chaseEdge.attack }] : [])
+			...(chaseEdge?.attack ? [{ label: "feat", name: t("spycraft.conflictScenes.chaseAttack"), value: chaseEdge.attack }] : []),
+			// The wind where the attacker stands (Table 7.3, p404; M144).
+			...windModifiers(actor, { ranged, kind, category })
 		],
 		effects
 	};
 }
+
+/**
+ * Whether a ranged attack is a hurled one, for the wind (Table 7.3, p404; M144): a hurled weapon's, or a melee or
+ * unarmed weapon thrown.
+ * @param {{kind: string, category: string}} attack
+ * @returns {boolean}
+ */
+export const hurledAttack = ({ kind, category }) => ["hurled", "exoticHurled"].includes(category) || kind === "hurled" || kind === "melee" || kind === "unarmed";
+
+/**
+ * The wind's penalty with a ranged attack where the attacker stands (Table 7.3, p404; M144), as a modifier for the
+ * attack's feats list.
+ * @param {Actor} actor
+ * @param {{ranged: boolean, kind: string, category: string}} attack
+ * @returns {object[]}
+ */
+export function windModifiers(actor, { ranged, kind, category }) {
+	const level = actorWind(actor);
+	const { modifier } = windAttack(level, { ranged, hurled: hurledAttack({ kind, category }) });
+	return modifier ? [{ label: "feat", name: t("spycraft.events.weather.windAttack", { wind: t(`spycraft.vehicleHazards.weather.wind.${level}`) }), value: modifier }] : [];
+}
+
+/**
+ * Whether the wind rules a ranged attack out (a tornado's hurled ones, Table 7.3, p404; M144).
+ * @param {Actor} actor
+ * @param {{ranged: boolean, kind: string, category: string}} attack
+ * @returns {boolean}
+ */
+export const windBars = (actor, { ranged, kind, category }) => windAttack(actorWind(actor), { ranged, hurled: hurledAttack({ kind, category }) }).barred;
 
 /**
  * What an attack is sure to cost before it's made (M121): the weapon's own time for it (a full action for a launcher's

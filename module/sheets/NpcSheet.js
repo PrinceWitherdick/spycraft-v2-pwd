@@ -25,10 +25,12 @@ import {
 	PRESENCE_QUALITIES,
 	SEEK_TARGETS,
 	TERRAINS,
+	mountCapacity,
 	naturalAttack,
 	qualityXp,
 	squadSize
 } from "../rules/npc-qualities.js";
+import { SIZE_ORDER } from "../rules/gear-codes.js";
 import { TIER_OFFSETS, gradeHealth, gradeNumeral, skillGradeBonus } from "../rules/npc-tables.js";
 import { formatQuality, formatStatBlock } from "../rules/stat-block.js";
 import { REGIONS } from "../rules/talk.js";
@@ -412,6 +414,11 @@ export class NpcSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplication
 		}
 		if (traits.has("alternateIdentity") || system.alternateForm) lines.push(t("spycraft.npc.play.alternateIdentity", { dc: ALTERNATE_IDENTITY.dc, rounds: ALTERNATE_IDENTITY.swapRounds }));
 		if (system.guard?.scene) lines.push(t("spycraft.npc.play.guarding"));
+		// What a mount carries (p450; M144): 2 a Size smaller, 4 two smaller, and so on.
+		if (traits.has("mount")) {
+			const smaller = SIZE_ORDER[SIZE_ORDER.indexOf(system.size ?? "M") - 1];
+			if (smaller) lines.push(t("spycraft.npc.play.mountCarries", { count: mountCapacity(system.size ?? "M", smaller), size: t(`spycraft.sizes.${smaller}`) }));
+		}
 		return {
 			buttons,
 			lines,
@@ -425,6 +432,9 @@ export class NpcSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplication
 			inCombat: Boolean(combat?.started),
 			animal: system.animal,
 			agentOptions: agents,
+			// Its riders, as many as it carries (p450; M144).
+			riderOptions: party.map((agent) => ({ value: agent.id, label: agent.name, selected: (system.rider ?? []).includes(agent.id) })),
+			riderRows: Math.min(4, Math.max(2, party.length)),
 			construct: system.constructCondition !== null && system.constructCondition !== undefined,
 			constructState: system.constructCondition ? t(`spycraft.damage.item.${system.constructCondition}`) : "",
 			reputation: system.reputationCosts.map((entry, index) => ({

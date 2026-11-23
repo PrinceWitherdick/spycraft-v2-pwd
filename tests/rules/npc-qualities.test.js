@@ -57,8 +57,11 @@ describe("the quality catalog (p448–453)", () => {
 		expect(featLimit(["mastermind"])).toBe(15);
 	});
 
-	it("keeps Speed within 10–60 ft. and ignores movement-limited fleet", () => {
-		expect(qualityEffects([{ key: "fleet", rank: 5 }]).speed).toBe(60);
+	it("keeps Speed at 10 ft. or more, lets fleet add up to 60 ft., and ignores movement-limited fleet (p449, p458; M144)", () => {
+		// The race horse's +50 ft. (p458): the 60 ft. caps fleet's increase, not the Speed.
+		expect(qualityEffects([{ key: "fleet", rank: 5 }]).speed).toBe(80);
+		expect(qualityEffects([{ key: "fleet", rank: 6 }]).speed).toBe(90);
+		expect(qualityEffects([{ key: "fleet", rank: 7 }]).speed).toBe(90);
 		expect(qualityEffects([{ key: "sluggish", rank: 2 }]).speed).toBe(10);
 		expect(qualityEffects([{ key: "fleet", rank: 1, choice: "swimming" }]).speed).toBe(30);
 		expect(qualityEffects([{ key: "flight", rank: 3 }]).flightSpeed).toBe(60);

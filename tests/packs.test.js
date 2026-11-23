@@ -478,9 +478,8 @@ describe("sample NPCs and animals (p455–458), and the gear's NPCs (p285, p291)
 		"Bear, Polar": ["tooManySkills"],
 		Tiger: ["tooManySkills"],
 		// Five skills, one an animal can't have (Sleight of Hand), and Int 14.
-		Monkey: ["animalInt", "animalSkill", "tooManySkills"],
-		// Fleet +50 ft.; Speed tops out at 60 ft. (p449).
-		"Horse, Race": ["overMax"]
+		Monkey: ["animalInt", "animalSkill", "tooManySkills"]
+		// The race horse's fleet +50 ft. is within fleet's +60 ft. (p449, p458; M144), so it has none.
 	};
 
 	it("take only qualities the catalog has, and build without warnings", () => {

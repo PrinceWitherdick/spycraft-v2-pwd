@@ -267,7 +267,11 @@ export const CONDITIONS = Object.freeze({
 	// check succeeds (p108, p116, p120). A failed Tumble's lost Dex bonus to Defense, until the tumbler's next
 	// Initiative Count starts (p111).
 	frozen: { img: "icons/svg/frozen.svg", notCondition: true, effects: { immobile: true, attackLimits: [{ only: [], reason: "frozen" }] } },
-	tumbleFailed: { img: "icons/svg/falling.svg", notCondition: true, effects: { loseDex: true } }
+	tumbleFailed: { img: "icons/svg/falling.svg", notCondition: true, effects: { loseDex: true } },
+	// Not a condition the book names: an earthquake's penalty with attack checks and Dex-based skill checks while it
+	// lasts (Table 7.3, p403; M144). Its effect's `adds` hold the intensity's numbers (quakeAdds), its `fury` flag the
+	// intensity, whose save comes again each round (module/actions/events.js).
+	quaking: { img: "icons/svg/obelisk.svg", notCondition: true }
 });
 
 /** Shaken I–IV by numeral (p344). */

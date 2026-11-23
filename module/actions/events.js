@@ -46,28 +46,43 @@ import {
 	loggedRecently,
 	springPrice,
 	thiefTrigger,
-	wantedWave
+	wantedWave,
+	TORNADO,
+	furyAsksFall,
+	furyClock,
+	furyClockDue,
+	furyWeather,
+	pushedBy,
+	quakeAdds,
+	responsibilityLeaves,
+	responsibilityUntil,
+	runawayHits,
+	volcanicBomb
 } from "../rules/events.js";
+import { collisionDamage } from "../rules/collisions.js";
+import { SIZE_ORDER } from "../rules/gear-codes.js";
 import { accomplishmentDc, accomplishmentOf, accomplishmentWhen, pushLimit, standingKey, standingValue } from "../rules/mission.js";
 import { MISSION_SOURCES } from "../rules/gear.js";
 import { gradeBonus } from "../rules/npc-tables.js";
 import { caliberNumeral } from "../rules/wealth.js";
 import { SETTINGS, getSetting, setSetting } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { ANSWER_TIMEOUT, askAnswerer } from "../queries.js";
+import { ANSWER_TIMEOUT, askAnswerer, askOrRun } from "../queries.js";
 import { activeAgents, missionThreatLevel, playerAgents, spendGcDice } from "./action-dice.js";
 import { pickPoint, placeBlast, tokenCenter } from "./area.js";
 import { activeCampaign, currentMission, currentReview, inIntelPhase } from "./campaign.js";
 import { askNumber, chooseOption, confirm, formDialog, registerCheckSituation } from "./check.js";
 import { missionEpoch, sceneEpoch, tierOf } from "./check-results.js";
-import { addStatus } from "./conditions.js";
+import { addStatus, addStatusWithAdds } from "./conditions.js";
 import { BRIBE_FLAG } from "./contacts.js";
-import { applyDamage } from "./damage.js";
+import { applyDamage, onHitLanded } from "./damage.js";
 import { changeStanding, standingAmount } from "./gear.js";
 import { contagionName, exposeTo } from "./hazards.js";
 import { MISSION_END_ORDER, MISSION_START_ORDER, registerMissionEnd, registerMissionStart } from "./mission-steps.js";
 import { rollSave } from "./save.js";
-import { actorToken } from "./scene.js";
+import { onRoundStart } from "./initiative.js";
+import { actorToken, onClockTick, rederiveActors } from "./scene.js";
+import { windOf } from "./weather.js";
 
 /**
  * GC events in play (p401–406): the GC Toolkit's Event button picks one,
@@ -320,6 +335,8 @@ export async function promptEvent(preset, { target = null, prompted = false, bud
 		agent: selected?.id ?? "",
 		itemGroups: items,
 		hazardOptions: HAZARD_KINDS.map((key) => ({ value: key, label: t(`spycraft.events.hazards.${key}`) })),
+		// A runaway vehicle's Size, for its collision damage (Table 5.6, p337; M144).
+		vehicleSizeOptions: SIZE_ORDER.filter((size) => !["N", "F", "D"].includes(size)).map((size) => ({ value: size, label: t(`spycraft.sizes.${size}`) })),
 		furyGroups: FURY_KINDS.map((kind) => ({
 			label: t(`spycraft.events.fury.${kind}.name`),
 			options: NATURES_FURY[kind].filter((entry) => entry.dice).map((entry) => ({
@@ -396,7 +413,7 @@ function castInput(event, form, state) {
 		case "surpriseChase":
 		case "surpriseCombat": return { dice: wholeNumber(form.dice, { min: 1 }), raise: wholeNumber(form.raise) };
 		case "thief": return { tier: wholeNumber(form.tierDice) };
-		case "responsibility": return { hunters: wholeNumber(form.hunters) };
+		case "responsibility": return { hunters: wholeNumber(form.hunters), scenes: wholeNumber(form.scenes) };
 		case "endangeredBystanders": return { dice: wholeNumber(form.dice), lower: wholeNumber(form.lower), count: state.endangered };
 		default: return { dice: state.dice };
 	}
@@ -432,9 +449,19 @@ async function bringCast(state) {
 			}
 		}
 		if (!group.each) leaders = count;
-		const actor = await makeSampleNpc({ npc, tier: group.tier, near: target, count, folder: CAST_FOLDER, flag: "events", flags: { eventCast: { event: state.event } } });
+		// A Responsibility is the team's to keep, so it stands on their side, and its role marks it (p402; M144).
+		const ward = group.role === "responsibility";
+		const actor = await makeSampleNpc({
+			npc, tier: group.tier, near: target, count, folder: CAST_FOLDER, flag: "events", flags: { eventCast: { event: state.event, role: group.role } },
+			...(ward ? { disposition: CONST.TOKEN_DISPOSITIONS.FRIENDLY } : {})
+		});
 		if (!actor) continue;
 		made.push(actor);
+		// It lingers 1 scene a die (p402; M144).
+		if (ward) {
+			await logResponsibility(actor, state.castInput?.scenes ?? 1);
+			lines.push(toneLine(t("spycraft.events.responsibility.lingers", { name: actor.name, scenes: Math.max(1, wholeNumber(state.castInput?.scenes)) })));
+		}
 		lines.push(toneLine(t("spycraft.events.cast.line", { count, name: actor.name, tier: caliberNumeral(group.tier) })));
 		if (group.note) lines.push(toneLine(t(`spycraft.events.cast.notes.${group.note}`)));
 	}
@@ -559,9 +586,17 @@ const EFFECTS = {
 		if (kind === "runawayVehicle") {
 			const roll = await new Roll(row.targets).evaluate();
 			state.rolls.push(roll);
+			const bonus = gradeBonus("competence", row.grade, threatLevel());
 			state.lines.push(toneLine(t("spycraft.events.lines.runaway", {
-				count: roll.total, bonus: signed(gradeBonus("competence", row.grade, threatLevel())), grade: caliberNumeral(row.grade), caliber: caliberNumeral(row.caliber)
+				count: roll.total, bonus: signed(bonus), grade: caliberNumeral(row.grade), caliber: caliberNumeral(row.caliber)
 			})));
+			// Each character in its path is rolled against as a ram (Q13; M144): the vehicle's Size and speed set the
+			// collision's damage (Table 5.6, p337).
+			const size = SIZE_ORDER.includes(form.vehicleSize) ? form.vehicleSize : RUNAWAY_SIZE;
+			const mph = Math.max(0, Math.trunc(Number(form.mph)) || 0) || RUNAWAY_MPH;
+			state.runaway = { count: roll.total, bonus, size, mph, grade: row.grade };
+			state.lines.push(toneLine(t("spycraft.events.runaway.vehicle", { size: t(`spycraft.sizes.${size}`), mph })));
+			state.controls.push("runaway");
 			return;
 		}
 		state.pr = row.pr;
@@ -912,6 +947,117 @@ async function randomFire(state, row, target, formula) {
 	}
 }
 
+/** A runaway vehicle the GC gives no Size or speed for: a Large car at 30 MPH (Table 5.6, p337; M144). */
+const RUNAWAY_SIZE = "L";
+const RUNAWAY_MPH = 30;
+
+/**
+ * A runaway vehicle (Table 7.2, p402; M144): each character the GC selects (else targets), up to the 1d4 the card
+ * rolled, is rolled against with 1d20 + the grade's NPC skill bonus against their Defense, as a ram (Q13). A hit posts
+ * the vehicle's collision damage (Table 5.6, p337) for the GC to apply. Once a card.
+ * @param {ChatMessage} message
+ * @param {object} state
+ */
+async function runawayRam(message, state) {
+	const runaway = state.runaway;
+	const victims = chosenActors().filter((actor) => actor.system.defense).slice(0, runaway?.count ?? 0);
+	if (!runaway || !victims.length) return warn("spycraft.events.selectCharacters");
+	const lines = [];
+	const rolls = [];
+	const hit = collisionDamage({ size: runaway.size, mph: runaway.mph });
+	for (const actor of victims) {
+		const roll = await new Roll(`1d20 + ${runaway.bonus}`).evaluate();
+		rolls.push(roll);
+		const defense = attackDefense(actor.system.defense);
+		const hits = runawayHits({ natural: roll.dice[0]?.total ?? 0, total: roll.total, defense });
+		lines.push(t(hits ? "spycraft.events.runaway.hit" : "spycraft.events.runaway.miss", { name: actor.name, result: roll.total, defense }));
+		if (!hits || !hit) continue;
+		const damage = await new Roll(hit.formula).evaluate();
+		await postDamageCard(null, {
+			target: actor.uuid, targetName: actor.name, weapon: t("spycraft.events.hazards.runawayVehicle"), formula: hit.formula,
+			hits: [{ total: damage.total, boosted: true }], types: hit.types, ap: hit.ap || null, qualities: hit.takedown ? ["TKD"] : []
+		}, [damage]);
+	}
+	await message.setFlag(SYSTEM_ID, FLAG, { ...state, controls: (state.controls ?? []).filter((action) => action !== "runaway") });
+	await postNote(null, lines.join(" "), { mode: "gm", rolls });
+	return true;
+}
+
+/* -------------------------------------------- */
+/*  A Responsibility's scenes (p402; M144)       */
+/* -------------------------------------------- */
+
+/**
+ * Keep a Responsibility brought in, for the scenes it lingers (p402): its actor and the last scene it stays for.
+ * @param {Actor} actor
+ * @param {number} scenes The dice spent on its scenes.
+ */
+async function logResponsibility(actor, scenes) {
+	if (!game.user.isGM) return;
+	const log = getSetting(SETTINGS.eventLog) ?? {};
+	const entry = { actor: actor.uuid, name: actor.name, untilScene: responsibilityUntil(sceneEpoch(), scenes) };
+	await setSetting(SETTINGS.eventLog, { ...log, responsibilities: [...(log.responsibilities ?? []).slice(-19), entry] });
+}
+
+/**
+ * End Scene lets go of each Responsibility whose scenes are over (p402; M144): the GC is told it leaves the story.
+ * GM only.
+ * @param {number|string} ended The scene count that ended.
+ */
+export async function endSceneResponsibilities(ended) {
+	if (!game.user.isGM) return;
+	const log = getSetting(SETTINGS.eventLog) ?? {};
+	const all = log.responsibilities ?? [];
+	const leaving = all.filter((entry) => responsibilityLeaves(entry, Number(ended)));
+	if (!leaving.length) return;
+	await setSetting(SETTINGS.eventLog, { ...log, responsibilities: all.filter((entry) => !leaving.includes(entry)) });
+	await postNote(null, leaving.map((entry) => t("spycraft.events.responsibility.leaves", { name: fromUuidSync(entry.actor)?.name ?? entry.name })).join(" "), { mode: "gm" });
+}
+
+/** Actor flag marking the scene a Responsibility's hurt was last flagged in. */
+const RESPONSIBILITY_HURT_FLAG = "responsibilityHurt";
+
+/**
+ * A hit on a Responsibility (p402, p438; M144): letting it be harmed, caught or destroyed usually brings exposure, so
+ * each player's agent is flagged for allowing harm under the honor code, once a scene, the card naming it. The GC
+ * charges it or lets it go.
+ * @param {Actor} actor The one hit.
+ */
+async function onResponsibilityHit(actor) {
+	if (actor.getFlag(SYSTEM_ID, "eventCast")?.role !== "responsibility") return;
+	// The GC's client keeps the once-a-scene mark, which a player who doesn't own the Responsibility couldn't write.
+	await askOrRun(RESPONSIBILITY_QUERY, flagResponsibilityHurt, { actor: actor.uuid });
+}
+
+/** The query that has the active GM flag a Responsibility's hurt. */
+const RESPONSIBILITY_QUERY = `${SYSTEM_ID}.responsibilityHurt`;
+
+/** Responsibilities being flagged now, by UUID and scene, so hits that land together flag once. */
+const HURT_PENDING = new Set();
+
+/**
+ * The GC's side of onResponsibilityHit: mark the scene on the Responsibility and flag each player's agent.
+ * @param {{actor: string}} data
+ * @returns {Promise<boolean>} Whether it was flagged.
+ */
+async function flagResponsibilityHurt({ actor: uuid }) {
+	const actor = fromUuidSync(uuid);
+	if (!(actor instanceof Actor)) return false;
+	const scene = String(sceneEpoch());
+	const pending = `${actor.uuid}|${scene}`;
+	if (HURT_PENDING.has(pending) || String(actor.getFlag(SYSTEM_ID, RESPONSIBILITY_HURT_FLAG) ?? "") === scene) return false;
+	HURT_PENDING.add(pending);
+	try {
+		await actor.setFlag(SYSTEM_ID, RESPONSIBILITY_HURT_FLAG, scene);
+		const { flagInfraction } = await import("./exposure-flags.js");
+		const name = actorToken(actor)?.name ?? actor.name;
+		for (const agent of playerAgents()) await flagInfraction(agent, "honorCode", "allowHarm", t("spycraft.events.responsibility.hurt", { name }));
+	} finally {
+		HURT_PENDING.delete(pending);
+	}
+	return true;
+}
+
 /**
  * Nature's Fury (Table 7.3): the duration rolled, what it does, and the
  * controls that apply it to the selected characters and roll the halfway
@@ -929,10 +1075,17 @@ async function describeFury(state, kind, key) {
 	if (intensity.duration) {
 		const roll = await new Roll(intensity.duration.formula).evaluate();
 		state.rolls.push(roll);
+		// Kept for the weather's clock and an earthquake's status (M144).
+		state.duration = { count: roll.total, unit: intensity.duration.unit };
 		state.lines.push(toneLine(t("spycraft.events.lines.duration", { count: roll.total, unit: t(`spycraft.time.${intensity.duration.unit}`) })));
 	}
 	state.lines.push(toneLine(t(`spycraft.events.fury.${kind}.${key}.text`)));
-	if (intensity.save || intensity.damage || intensity.condition) state.controls.push("applyFury");
+	if (intensity.save || intensity.damage || intensity.condition || intensity.penalty || intensity.contagion) state.controls.push("applyFury");
+	// Weather that lasts goes on the scene, which Table 5.14 and the wind's penalties read, until the clock ends it (M144).
+	if (intensity.weather && intensity.duration) state.controls.push("setWeather");
+	// A near or direct lightning strike, and a volcanic bomb (Table 7.3, p403–404; M144).
+	if (intensity.strike) state.controls.push("strike");
+	if (intensity.bomb) state.controls.push("bomb");
 	if (intensity.worsen) state.controls.push("worsen");
 }
 
@@ -952,29 +1105,289 @@ export function chosenActors() {
 
 /**
  * Nature's Fury on the selected characters (Table 7.3): each makes the save,
- * then takes the damage and the condition its outcome brings.
+ * then takes the damage and the condition its outcome brings. An earthquake also
+ * leaves its penalty on them for its duration, its save coming again each round
+ * for the intensities that say so (M144); a tornado pulls in those who fail.
  * @param {object} state
  */
 async function applyFury(state) {
 	const intensity = furyIntensity(state.fury.kind, state.fury.key);
 	const actors = chosenActors().filter((actor) => actor.system.saves);
 	if (!intensity || !actors.length) return warn("spycraft.events.selectCharacters");
-	const reason = t(`spycraft.events.fury.${state.fury.kind}.${state.fury.key}.name`);
+	const lines = [];
+	const rolls = [];
+	const falls = [];
 	for (const actor of actors) {
-		let saved = null;
-		if (intensity.save) {
-			const card = await rollSave(actor, intensity.save.key, { dc: intensity.save.dc, reason });
-			saved = card ? cardOutcome(cardState(card)).success === true : false;
+		// An earthquake's −2 to −8 with attacks and Dex-based skill checks, as long as it lasts (p403; M144).
+		if (intensity.penalty) {
+			const rounds = state.duration?.count || 1;
+			await addStatusWithAdds(actor, "quaking", quakeAdds(intensity.penalty), { rounds, flags: { fury: { ...state.fury } } });
+			lines.push(t("spycraft.events.weather.quaking", { name: actor.name, penalty: intensity.penalty, rounds }));
 		}
-		const outcome = furyOutcome(intensity, saved);
-		if (outcome.damage && intensity.damage) {
-			const roll = await new Roll(intensity.damage.formula).evaluate();
-			const amount = outcome.half ? Math.floor(roll.total / 2) : roll.total;
-			await applyDamage(actor, { amounts: [amount], types: intensity.damage.types, reason, source: `fury-${actor.id}` });
-		}
-		if (outcome.condition && intensity.condition) await addStatus(actor, intensity.condition);
+		const result = await furyOn(actor, state.fury, { lines, rolls });
+		if (result.fall) falls.push(result.fall);
+	}
+	if (lines.length) await postNote(null, lines.join(" "), { mode: "gm", rolls });
+	// Thrown from a tornado, each falls from their own height (p404, p336).
+	if (falls.length) {
+		const { openFall } = await import("./falling.js");
+		for (const { actor, feet } of falls) await openFall([actor], { feet });
 	}
 	return true;
+}
+
+/**
+ * What one intensity does to one character (Table 7.3, p403–404): the save, the damage and condition its outcome
+ * brings, and on a failed save a wind's or flood's push (M144) or a tornado's pull. The contagion it brings (a volcano's
+ * gas, a flash freeze's cold) comes whatever the save.
+ * @param {Actor} actor
+ * @param {{kind: string, key: string}} fury
+ * @param {{lines: string[], rolls: Roll[]}} report Lines and rolls for the GC's note.
+ * @returns {Promise<{saved: boolean|null, fall: {actor: Actor, feet: number}|null}>}
+ */
+async function furyOn(actor, fury, { lines, rolls }) {
+	const intensity = furyIntensity(fury.kind, fury.key);
+	const reason = t(`spycraft.events.fury.${fury.kind}.${fury.key}.name`);
+	let saved = null;
+	if (intensity.save) {
+		const card = await rollSave(actor, intensity.save.key, { dc: intensity.save.dc, reason });
+		saved = card ? cardOutcome(cardState(card)).success === true : false;
+	}
+	const outcome = furyOutcome(intensity, saved);
+	if (outcome.damage && intensity.damage) {
+		const roll = await new Roll(intensity.damage.formula).evaluate();
+		const amount = outcome.half ? Math.floor(roll.total / 2) : roll.total;
+		await applyDamage(actor, { amounts: [amount], types: intensity.damage.types, reason, source: `fury-${actor.id}` });
+	}
+	if (outcome.condition && intensity.condition) await addStatus(actor, intensity.condition);
+	let fall = null;
+	if (saved === false && intensity.push) {
+		// Blown away (p403–404): the roll times the step, and 1d6 lethal for each full step of the push's damage.
+		const roll = await new Roll(intensity.push.formula).evaluate();
+		rolls.push(roll);
+		const pushed = pushedBy(intensity.push, roll.total);
+		lines.push(t("spycraft.events.weather.pushed", { name: actor.name, feet: pushed.feet }));
+		if (pushed.dice) {
+			const damage = await new Roll(`${pushed.dice}d6`).evaluate();
+			rolls.push(damage);
+			await applyDamage(actor, { amounts: [damage.total], types: ["lethal"], reason, source: `fury-push-${actor.id}` });
+		}
+	}
+	if (saved === false && intensity.tornado) {
+		// Pulled in for 2d6 rounds at 1d10 lethal a round, then thrown 1d4 miles from 2d20+20 ft. (p404).
+		const [time, miles, height] = await Promise.all([TORNADO.rounds, TORNADO.miles, TORNADO.height].map((formula) => new Roll(formula).evaluate()));
+		const damage = await new Roll(`${time.total}${TORNADO.damage.slice(1)}`).evaluate();
+		rolls.push(time, miles, height, damage);
+		await applyDamage(actor, { amounts: [damage.total], types: ["lethal"], reason, source: `fury-tornado-${actor.id}` });
+		lines.push(t("spycraft.events.weather.tornado", { name: actor.name, rounds: time.total, damage: damage.total, miles: miles.total, feet: height.total }));
+		fall = { actor, feet: height.total };
+	}
+	if (intensity.contagion) {
+		const line = await exposeTo(actor, intensity.contagion, reason);
+		if (line) lines.push(line);
+	}
+	return { saved, fall };
+}
+
+/* -------------------------------------------- */
+/*  Nature's Fury's weather (M144)               */
+/* -------------------------------------------- */
+
+/** Scene flag holding the weather a Nature's Fury card set: {kind, key, weather, snow, fall, start, halfway, ends, halfwayDone}. */
+export const WEATHER_FLAG = "furyWeather";
+
+/** The scene the canvas last drew, whose linked actors read its wind. */
+let viewedScene = null;
+
+/**
+ * Once the canvas draws a scene, work out again the actors that read the wind of the scene it left or the one it shows.
+ */
+function rederiveViewedWind() {
+	const scenes = new Set([viewedScene, canvas.scene].filter((scene) => scene && windOf(scene)));
+	viewedScene = canvas.scene ?? null;
+	for (const scene of scenes) rederiveScene(scene);
+}
+
+/**
+ * A linked token put on or taken off the scene being viewed, in wind: its actor's Speed reads that wind or stops.
+ * @param {TokenDocument} token
+ */
+function rederiveTokenWind(token) {
+	if (token.actorLink && token.actor && token.parent === canvas.scene && windOf(token.parent)) rederiveActors([token.actor]);
+}
+
+/** Flag on the GC's halfway note: {kind, key, snow, done}. */
+const HALFWAY_FLAG = "furyHalfway";
+
+/**
+ * Work out again the actors of a scene's tokens, whose Speed and attacks read its wind.
+ * @param {Scene} scene
+ */
+function rederiveScene(scene) {
+	rederiveActors(new Set(scene.tokens.contents.map((token) => token.actor).filter(Boolean)));
+}
+
+/**
+ * Set a Nature's Fury card's weather on the scene being viewed (Table 7.3, p403–404; Table 5.14, p353): its fog, rain
+ * or snow, storm and wind flags, which the senses, the vehicle hazards and the wind's penalties read, and when it ends
+ * and turns halfway. Weather an earlier card set there, and still holding, gives way. Rain or snow asks which. GM only.
+ * @param {ChatMessage|null} message
+ * @param {object} state
+ * @returns {Promise<Scene|null>}
+ */
+export async function setWeather(message, state) {
+	const scene = canvas.scene;
+	if (!game.user.isGM || !scene) return warn("spycraft.events.weather.noScene");
+	const { kind, key } = state.fury ?? {};
+	const intensity = furyIntensity(kind, key);
+	if (!intensity?.weather) return null;
+	const name = t(`spycraft.events.fury.${kind}.${key}.name`);
+	let snow = intensity.snow ? true : state.snow;
+	if (snow == null && furyAsksFall(kind, intensity)) {
+		const fall = await chooseOption({
+			title: name, label: t("spycraft.events.weather.fall"),
+			options: ["rain", "snow"].map((value) => ({ value, label: t(`spycraft.mapReading.falls.${value}`) }))
+		});
+		if (!fall) return null;
+		snow = fall === "snow";
+	}
+	const weather = furyWeather(intensity, { snow: Boolean(snow) });
+	const duration = state.duration ?? { count: (await new Roll(intensity.duration.formula).evaluate()).total, unit: intensity.duration.unit };
+	const update = {};
+	// What the last card set here gives way, where nobody has changed it since.
+	const before = scene.getFlag(SYSTEM_ID, WEATHER_FLAG);
+	for (const [group, level] of Object.entries(before?.weather ?? {})) {
+		if (!(group in weather) && scene.getFlag(SYSTEM_ID, `weather.${group}`) === level) update[`flags.${SYSTEM_ID}.weather.${group}`] = "";
+	}
+	for (const [group, level] of Object.entries(weather)) update[`flags.${SYSTEM_ID}.weather.${group}`] = level;
+	// Whether it falls as rain or snow, kept with what the card set so it goes when the weather does.
+	const fall = kind === "rainSnow" ? (snow ? "snow" : "rain") : "";
+	if (fall) update[`flags.${SYSTEM_ID}.weather.fall`] = fall;
+	else if (before?.fall && scene.getFlag(SYSTEM_ID, "weather.fall") === before.fall) update[`flags.${SYSTEM_ID}.weather.fall`] = "";
+	const clock = furyClock({ start: game.time.worldTime, count: duration.count, unit: duration.unit });
+	update[`flags.${SYSTEM_ID}.${WEATHER_FLAG}`] = { kind, key, weather, snow: Boolean(snow), fall, ...clock, halfwayDone: false };
+	await scene.update(update);
+	// The halfway roll reads whether it fell as snow.
+	if (message && snow != null) await message.setFlag(SYSTEM_ID, FLAG, { ...state, snow: Boolean(snow) });
+	rederiveScene(scene);
+	await postNote(null, t("spycraft.events.weather.set", { name, scene: scene.name, count: duration.count, unit: t(`spycraft.time.${duration.unit}`) }), { mode: "gm" });
+	return scene;
+}
+
+/**
+ * Take a scene's Nature's Fury weather off: each flag it set that still holds what it set, and its clock.
+ * @param {Scene} scene
+ * @param {object} held The scene's WEATHER_FLAG.
+ */
+async function clearWeather(scene, held) {
+	const update = { [`flags.${SYSTEM_ID}.-=${WEATHER_FLAG}`]: null };
+	for (const [group, level] of Object.entries(held.weather ?? {})) {
+		if (scene.getFlag(SYSTEM_ID, `weather.${group}`) === level) update[`flags.${SYSTEM_ID}.weather.${group}`] = "";
+	}
+	if (held.fall && scene.getFlag(SYSTEM_ID, "weather.fall") === held.fall) update[`flags.${SYSTEM_ID}.weather.fall`] = "";
+	await scene.update(update);
+	rederiveScene(scene);
+}
+
+/**
+ * As the game clock moves, set weather runs its course (Table 7.3, p403–404; M144): at its halfway point the GC gets a
+ * note whose button rolls whether it worsens, and once its duration is over it clears. The active GC's client.
+ */
+async function tickWeather() {
+	const now = game.time.worldTime;
+	for (const scene of game.scenes.contents) {
+		const held = scene.getFlag(SYSTEM_ID, WEATHER_FLAG);
+		if (!held?.ends) continue;
+		const intensity = furyIntensity(held.kind, held.key);
+		const due = furyClockDue(held, now, Boolean(intensity?.worsen));
+		const name = t(`spycraft.events.fury.${held.kind}.${held.key}.name`);
+		// Weather that's over by the time the clock gets there has no halfway roll left to make.
+		if (due.halfway && !due.ended) {
+			await scene.setFlag(SYSTEM_ID, WEATHER_FLAG, { ...held, halfwayDone: true });
+			await postNote(null, t("spycraft.events.weather.halfway", { name, scene: scene.name }), {
+				mode: "gm", flags: { [HALFWAY_FLAG]: { kind: held.kind, key: held.key, snow: held.snow, done: false } }
+			});
+		}
+		if (due.ended) {
+			await clearWeather(scene, held);
+			await postNote(null, t("spycraft.events.weather.ended", { name, scene: scene.name }), { mode: "gm" });
+		}
+	}
+}
+
+/**
+ * The halfway note's button, for the GC: the d10 that may worsen the weather (rollWorsen), once.
+ * @param {ChatMessage} message
+ * @param {HTMLElement} html
+ */
+function activateHalfway(message, html) {
+	const state = flagState(message, HALFWAY_FLAG);
+	if (!state || state.done || !game.user.isGM) return;
+	appendControls(html, [{ action: "worsen", icon: CONTROL_ICONS.worsen, label: t("spycraft.events.controls.worsen") }], "furyHalfway", async () => {
+		const current = flagState(game.messages.get(message.id) ?? message, HALFWAY_FLAG);
+		if (!current || current.done) return null;
+		await message.setFlag(SYSTEM_ID, HALFWAY_FLAG, { ...current, done: true });
+		return rollWorsen(message, { fury: { kind: current.kind, key: current.key }, snow: current.snow });
+	});
+}
+
+/**
+ * The object or character a lightning strike or a volcanic bomb hits: the one the GC targets, else the first selected.
+ * @returns {Actor|null}
+ */
+const struckActor = () => [...(game.user.targets ?? [])][0]?.actor ?? chosenActors()[0] ?? null;
+
+/**
+ * A near or direct lightning strike (Table 7.3, p403; M144): 4d10+20 electrical and fire damage to the object or
+ * character the GC targets (else the first selected), and a direct strike leaves a character sprawled. Once a card.
+ * @param {ChatMessage} message
+ * @param {object} state
+ */
+async function lightningStrike(message, state) {
+	const intensity = furyIntensity(state.fury?.kind, state.fury?.key);
+	const target = struckActor();
+	if (!intensity?.strike || !target) return warn("spycraft.events.weather.strikeWhom");
+	const roll = await new Roll(intensity.strike.formula).evaluate();
+	await applyDamage(target, { amounts: [roll.total], types: intensity.strike.types, reason: t("spycraft.events.controls.strike"), source: `fury-strike-${target.id}` });
+	if (intensity.strike.sprawls && target.system?.saves) await addStatus(target, "sprawled");
+	await message.setFlag(SYSTEM_ID, FLAG, { ...state, controls: (state.controls ?? []).filter((action) => action !== "strike") });
+	const key = intensity.strike.sprawls ? "spycraft.events.weather.struckDown" : "spycraft.events.weather.struck";
+	await postNote(null, t(key, { name: target.name, damage: roll.total }), { mode: "gm", rolls: [roll] });
+	return true;
+}
+
+/**
+ * A volcanic bomb (Table 7.3, p404; M144): the GC spends the eruption's dice to hit the character targeted (else the
+ * first selected) with 1d10 fire and stress damage a die. Each bomb costs its dice again.
+ * @param {object} state
+ */
+async function volcanicBombOn(state) {
+	const intensity = furyIntensity(state.fury?.kind, state.fury?.key);
+	const target = struckActor();
+	if (!intensity?.bomb || !target) return warn("spycraft.events.weather.strikeWhom");
+	const bomb = volcanicBomb(intensity.bomb);
+	if (!(await spendGcDice(bomb.dice))) return null;
+	const roll = await new Roll(bomb.formula).evaluate();
+	await applyDamage(target, { amounts: [roll.total], types: bomb.types, reason: t("spycraft.events.controls.bomb"), source: `fury-bomb-${target.id}` });
+	await postNote(null, t("spycraft.events.weather.bombed", { name: target.name, damage: roll.total, dice: bomb.dice }), { mode: "gm", rolls: [roll] });
+	return true;
+}
+
+/**
+ * An earthquake's save comes again as each round starts while it lasts (Table 7.3, p403; M144): every combatant still
+ * quaking from an intensity whose save comes each round makes it, with its damage and fall. The active GC's client.
+ * @param {Combat} combat
+ */
+async function quakeRound(combat) {
+	if (!game.user.isActiveGM) return;
+	const lines = [];
+	const rolls = [];
+	for (const actor of new Set(combat.combatants.contents.map((combatant) => combatant.actor).filter(Boolean))) {
+		const fury = actor.effects.find((effect) => effect.active && effect.statuses.has("quaking"))?.getFlag(SYSTEM_ID, "fury");
+		if (!fury || !furyIntensity(fury.kind, fury.key)?.each) continue;
+		await furyOn(actor, fury, { lines, rolls });
+	}
+	if (lines.length) await postNote(null, lines.join(" "), { mode: "gm", rolls });
 }
 
 /**
@@ -1050,6 +1463,12 @@ function activateEventCard(message, html) {
 		const now = eventState(current);
 		switch (button.dataset.eventAction) {
 			case "applyFury": return applyFury(now);
+			// Nature's Fury's weather, a lightning strike and a volcanic bomb (Table 7.3, p403–404; M144).
+			case "setWeather": return setWeather(current, now);
+			case "strike": return lightningStrike(current, now);
+			case "bomb": return volcanicBombOn(now);
+			// A runaway vehicle's rams (Table 7.2, p402; M144).
+			case "runaway": return runawayRam(current, now);
 			case "worsen": return rollWorsen(current, now);
 			case "expose": return exposeChosen(now);
 			case "placeDevice": {
@@ -1074,6 +1493,10 @@ function activateEventCard(message, html) {
 /** Icons for the event card's buttons. */
 const CONTROL_ICONS = Object.freeze({
 	applyFury: "fa-solid fa-cloud-bolt",
+	setWeather: "fa-solid fa-cloud-sun-rain",
+	strike: "fa-solid fa-bolt",
+	bomb: "fa-solid fa-volcano",
+	runaway: "fa-solid fa-car-burst",
 	worsen: "fa-solid fa-dice-d10",
 	expose: "fa-solid fa-biohazard",
 	placeDevice: "fa-solid fa-shield-halved",
@@ -1286,12 +1709,26 @@ export async function eventTaskFailed(task) {
 /** Called during init. */
 export function registerEvents() {
 	CONFIG.queries[RIVAL_QUERY] = answerRival;
+	CONFIG.queries[RESPONSIBILITY_QUERY] = flagResponsibilityHurt;
 	// What the team brings home, for the next Under Review; and a Wanted hunt ends with the mission (p406; M125).
 	registerMissionEnd(logGearHome, { order: MISSION_END_ORDER.gearHome });
 	registerMissionStart(settleWanted, { order: MISSION_START_ORDER.wanted });
 	Hooks.on("renderChatMessageHTML", activateEventCard);
 	Hooks.on("renderChatMessageHTML", activatePrompt);
 	Hooks.on("renderChatMessageHTML", activateBudget);
+	// Nature's Fury's weather runs on the clock, an earthquake's save comes each round, and the scene's wind is read
+	// again when its flags change (Table 7.3, p403–404; M144). A Responsibility hurt flags its exposure (p402).
+	Hooks.on("renderChatMessageHTML", activateHalfway);
+	onClockTick(tickWeather);
+	onRoundStart(quakeRound);
+	Hooks.on("updateScene", (scene, changed) => {
+		if (foundry.utils.hasProperty(changed, `flags.${SYSTEM_ID}.weather`)) rederiveScene(scene);
+	});
+	// A linked actor reads the wind of the scene on the canvas, so it's worked out again as the canvas changes scene
+	// (actors are first prepared before any canvas is drawn) and as its token comes onto or off the scene.
+	Hooks.on("canvasReady", rederiveViewedWind);
+	for (const hook of ["createToken", "deleteToken"]) Hooks.on(hook, rederiveTokenWind);
+	onHitLanded((actor) => onResponsibilityHit(actor));
 	Hooks.on("createChatMessage", recordError);
 	registerCheckSituation("profession.accomplishment", accomplishmentSituation);
 	for (const hook of ["createChatMessage", "updateChatMessage"]) {

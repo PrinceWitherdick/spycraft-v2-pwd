@@ -330,6 +330,19 @@ export function loyaltyChoice(sides, rolls) {
 export const joinsCombat = (grade, roll) => roll <= DISPOSITIONS[dispositionOrNeutral(grade)].combat.join;
 
 /**
+ * Whether an NPC on the map is offered the roll to join a fight as it starts (p459; M144): not in it already, not a
+ * villain (villains ignore disposition), not dead or out of action, and able to see or hear it (`perceives` false only
+ * when the map reader says it can't).
+ * @param {object} npc
+ * @param {boolean} npc.fighting  A combatant already.
+ * @param {boolean} npc.immune    A villain.
+ * @param {boolean} npc.out       Dead, unconscious or otherwise unable to act.
+ * @param {boolean} [npc.perceives=true]
+ * @returns {boolean}
+ */
+export const joinOffered = ({ fighting, immune, out, perceives = true }) => !fighting && !immune && !out && perceives !== false;
+
+/**
  * The strongest feeling in a list of grades: the one furthest from neutral,
  * the better one on a tie.
  * @param {string[]} grades

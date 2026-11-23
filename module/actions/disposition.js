@@ -1,4 +1,4 @@
-import { postCard, postNote, renderCard } from "../chat/cards.js";
+import { appendControls, flagState, postCard, postNote, renderCard } from "../chat/cards.js";
 import { t, warn } from "../i18n.js";
 import {
 	DISPOSITIONS,
@@ -8,6 +8,7 @@ import {
 	dispositionOrNeutral,
 	dispositionSteps,
 	endSceneDisposition,
+	joinOffered,
 	joinsCombat,
 	loyaltyChoice,
 	moveDisposition,
@@ -22,7 +23,7 @@ import { playerAgents } from "./action-dice.js";
 import { activeCampaign } from "./campaign.js";
 import { missionEpoch } from "./check-results.js";
 import { registerActionPart } from "./feat-rules.js";
-import { targetedActor } from "./scene.js";
+import { actorToken, targetedActor } from "./scene.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { spycraftDialog } from "../dialogs.js";
 
@@ -319,6 +320,9 @@ async function onShiftQuery({ npc, toward, steps, lasts = null, team = false, ca
 /** Called during init. */
 export function registerDisposition() {
 	CONFIG.queries[SHIFT_QUERY] = onShiftQuery;
+	// A fight starting offers the GC the join roll for the NPCs on its scene (p459; M144).
+	Hooks.on("combatStart", (combat) => offerJoinRolls(combat).catch((error) => console.error(error)));
+	Hooks.on("renderChatMessageHTML", activateJoinCard);
 	// An action that shifts the targeted NPC's disposition with no check, as Charm does (module/actions/feat-rules.js
 	// useFeatAction): refused before anything is spent when the target can't take one.
 	// With nothing targeted, the shift is on a character the GC has no actor for, such as one made up on the spot: the
@@ -425,6 +429,77 @@ export async function rollJoinCombat(npc) {
 		target: DISPOSITIONS[grade].combat.join,
 		roll: result
 	}), { rolls: [roll], mode: "gm" });
+}
+
+/** Flag on the GC's card offering the join roll as a fight starts: {combat, npcs: [{uuid, name, rolled}]}. */
+const JOIN_FLAG = "joinCombat";
+
+/**
+ * The NPCs on a fight's scene offered the roll to join it (p459; M144): every NPC token that isn't a combatant, a
+ * villain, or dead or out of action, and that sees or hears one of the combatants as the map reader has it (with the
+ * sight reading off, any does).
+ * @param {Combat} combat
+ * @returns {Promise<Actor[]>}
+ */
+export async function joinCandidates(combat) {
+	const scene = combat.scene ?? canvas.scene;
+	if (!scene) return [];
+	const { perceivesToken } = await import("./senses.js");
+	const fighting = combat.combatants.contents.map((combatant) => combatant.token).filter(Boolean);
+	const ids = new Set(fighting.map((token) => token.id));
+	const seen = new Set();
+	const listed = [];
+	for (const token of scene.tokens.contents) {
+		const npc = token.actor;
+		if (npc?.type !== "npc" || seen.has(npc.uuid)) continue;
+		const out = ["dead", "unconscious", "helpless"].some((id) => npc.statuses?.has(id)) || Boolean(npc.system.conditionEffects?.noActions);
+		const offered = joinOffered({
+			fighting: ids.has(token.id) || combat.combatants.some((combatant) => combatant.actor === npc),
+			immune: Boolean(npc.system.dispositionImmune), out,
+			perceives: fighting.some((other) => perceivesToken(token, other))
+		});
+		if (!offered) continue;
+		seen.add(npc.uuid);
+		listed.push(npc);
+	}
+	return listed;
+}
+
+/**
+ * As a fight starts, the GC gets one card listing the NPCs on its scene who might join it, each with its roll (p459;
+ * M144). GM only, on the client that starts it.
+ * @param {Combat} combat
+ * @returns {Promise<ChatMessage|null>}
+ */
+export async function offerJoinRolls(combat) {
+	if (!game.user.isGM || !combat) return null;
+	const npcs = await joinCandidates(combat);
+	if (!npcs.length) return null;
+	return postNote(null, t("spycraft.disposition.joinCard", { names: npcs.map((npc) => actorToken(npc)?.name ?? npc.name).join(", ") }), {
+		mode: "gm", flags: { [JOIN_FLAG]: { combat: combat.id, npcs: npcs.map((npc) => ({ uuid: npc.uuid, name: actorToken(npc)?.name ?? npc.name, rolled: false })) } }
+	});
+}
+
+/**
+ * The join card's buttons, for the GC: each NPC not yet rolled for.
+ * @param {ChatMessage} message
+ * @param {HTMLElement} html
+ */
+function activateJoinCard(message, html) {
+	const state = flagState(message, JOIN_FLAG);
+	if (!state || !game.user.isGM) return;
+	const controls = state.npcs.filter((entry) => !entry.rolled).map((entry) => ({
+		action: "join", icon: "fa-solid fa-dice-d20", label: t("spycraft.disposition.rollToJoin", { name: entry.name }), data: { uuid: entry.uuid }
+	}));
+	if (!controls.length) return;
+	appendControls(html, controls, "joinCombat", async (button) => {
+		const current = flagState(game.messages.get(message.id) ?? message, JOIN_FLAG);
+		const entry = current?.npcs.find((npc) => npc.uuid === button.dataset.uuid);
+		const npc = entry && !entry.rolled ? fromUuidSync(entry.uuid) : null;
+		if (!npc) return null;
+		await message.setFlag(SYSTEM_ID, JOIN_FLAG, { ...current, npcs: current.npcs.map((npc) => (npc === entry ? { ...npc, rolled: true } : npc)) });
+		return rollJoinCombat(npc);
+	});
 }
 
 /**

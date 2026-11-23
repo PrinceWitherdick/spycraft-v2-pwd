@@ -13,7 +13,7 @@
 
 import { ATTRIBUTES, SKILLS } from "../config.js";
 import { EQUIPMENT_KINDS, NPC_CATEGORIES, countedGrades } from "./npc.js";
-import { NATURAL_ATTACKS, NPC_QUALITIES, RESOLVE_STEP, SEEK_TARGETS, TERRAINS, entryRank } from "./npc-qualities.js";
+import { NATURAL_ATTACKS, NPC_QUALITIES, RESOLVE_STEP, SEEK_TARGETS, TERRAINS, entryRank, extendedTrainingRank } from "./npc-qualities.js";
 import { gradeNumeral, numeralGrade } from "./npc-tables.js";
 import { DAMAGE_KINDS } from "./damage.js";
 import { SIZES, SIZE_ORDER } from "./gear-codes.js";
@@ -236,7 +236,8 @@ export function parseQualities(text) {
 				}
 				break;
 			case "extendedTraining":
-				add(key, times ? Number(times[1]) : Math.max(1, splitOutside(listed, ",").length), listed);
+				// Each application is 1 proficiency and 1 Drive focus together, so the rank is the larger count (p449; M144).
+				add(key, times ? Number(times[1]) : extendedTrainingRank(listed), listed);
 				break;
 			case "camouflaged": {
 				// "forest or jungle" is one terrain of the GC's choosing.

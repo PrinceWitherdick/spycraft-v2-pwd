@@ -5,6 +5,8 @@ import { lentInForce } from "../rules/lent-feats.js";
 import { LENT_TRAINING_FLAG, lentTrainingInForce } from "../rules/team-marks.js";
 import { exertionBonuses } from "../rules/athletics.js";
 import { CALTROPS_SPEED_FLAG, caltropsSpeed } from "../rules/weapon-handling.js";
+import { windSlows } from "../rules/events.js";
+import { actorWind } from "../actions/weather.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { drivingOf } from "../actions/vehicle-feats.js";
 import { classAbilityDefinition } from "../actions/class-abilities.js";
@@ -14,7 +16,7 @@ import { ATTRIBUTES, CALIBERS, GEAR_TYPES, ORIGIN_TYPES, SKILLS } from "../confi
 import { DEFAULT_DISPOSITION, DISPOSITION_ORDER, dispositionOrNeutral, friendlyStartSteps, startingDisposition } from "../rules/disposition.js";
 import { ANIMAL_INT, EQUIPMENT_KINDS, NPC_ATTRIBUTE, NPC_CATEGORIES, NPC_GRADES, XP_ADJUSTMENT_LIMIT, deriveNpc, shiftedEquipment } from "../rules/npc.js";
 import { activeCampaign } from "../actions/campaign.js";
-import { NPC_QUALITIES, PRESENCE_QUALITIES } from "../rules/npc-qualities.js";
+import { NPC_QUALITIES, NPC_SIZE, PRESENCE_QUALITIES, mountHolds } from "../rules/npc-qualities.js";
 import { EXPOSURE } from "../rules/mission.js";
 import { REGIONS } from "../rules/talk.js";
 import { featCountByTree } from "../rules/feat-rules.js";
@@ -140,9 +142,10 @@ export class NpcModel extends foundry.abstract.TypeDataModel {
 			})),
 			// The combat it last raged in, for feral (p449).
 			feralCombat: textField(),
-			// An animal's trainer, who gives its commands, and its rider (p447–453), by actor id.
+			// An animal's trainer, who gives its commands, and its riders (p447–453), by actor id: a mount carries 2 a Size
+			// smaller, 4 two smaller and so on (p450; M144). The first rides it, and their Charisma feeds its Morale.
 			trainer: textField(),
-			rider: textField(),
+			rider: new fields.ArrayField(new fields.StringField({ required: true, blank: false })),
 			// The agent whose animal partner it is, by actor id (Animal Partner, p203; M96): a special character at their
 			// career level − 2, its vitality grade a step higher, spending their action dice.
 			partner: textField(),
@@ -214,6 +217,8 @@ export class NpcModel extends foundry.abstract.TypeDataModel {
 	static migrateData(source) {
 		if (typeof source.special === "boolean" && !source.category) source.category = source.special ? "special" : "standard";
 		if (source.stats && !source.grades) source.threatLevel = 0;
+		// One rider's id, before a mount carried several (M144).
+		if (typeof source.rider === "string") source.rider = source.rider ? [source.rider] : [];
 		if (!Array.isArray(source.qualities) && ("kind" in source || "tough" in source || "dr" in source)) {
 			const qualities = [];
 			if (["minion", "henchman", "mastermind"].includes(source.kind)) qualities.push({ key: source.kind, rank: 1, choice: "" });
@@ -285,6 +290,8 @@ export class NpcModel extends foundry.abstract.TypeDataModel {
 	async _preUpdate(changes, options, user) {
 		const allowed = await super._preUpdate(changes, options, user);
 		if (allowed === false) return false;
+		// Riders past what the mount carries are refused, the first ones kept (p450; M144).
+		if (foundry.utils.hasProperty(changes, "system.rider")) foundry.utils.setProperty(changes, "system.rider", this.#ridersThatFit(foundry.utils.getProperty(changes, "system.rider")));
 		const category = changes.system?.category;
 		if (!category || category === this.category) return allowed;
 		const toAnimal = category === "animal";
@@ -301,6 +308,26 @@ export class NpcModel extends foundry.abstract.TypeDataModel {
 			}
 		}
 		return allowed;
+	}
+
+	/**
+	 * The riders a change names, each once, as many as the mount carries (mountHolds, p450): those past it are dropped
+	 * with a warning.
+	 * @param {string|string[]} value
+	 * @returns {string[]}
+	 */
+	#ridersThatFit(value) {
+		const ids = [...new Set([].concat(value ?? []).filter(Boolean))];
+		const sizeOf = (id) => game.actors?.get(id)?.system?.size ?? NPC_SIZE;
+		const kept = [];
+		for (const id of ids) {
+			if (!mountHolds(this.size ?? NPC_SIZE, [...kept, id].map(sizeOf))) {
+				ui.notifications?.warn(game.i18n.format("spycraft.npc.play.tooManyRiders", { name: this.parent.name, rider: game.actors?.get(id)?.name ?? id }));
+				continue;
+			}
+			kept.push(id);
+		}
+		return kept;
 	}
 
 	/** @override */
@@ -371,7 +398,8 @@ export class NpcModel extends foundry.abstract.TypeDataModel {
 			// Speed Push and Power Lifting in force (p118–119).
 			exertion: exertionBonuses(this.parent.flags?.[SYSTEM_ID]?.exertion, game.time?.worldTime ?? 0),
 			// Caltrops slow whoever failed their save to the end of the scene (p307).
-			hampered: caltropsSpeed(this.parent.flags?.[SYSTEM_ID]?.[CALTROPS_SPEED_FLAG], now.scene),
+			// The wind where they stand slows them too (Table 7.3, p404; M144): a tornado to the 5-ft. step alone.
+			hampered: caltropsSpeed(this.parent.flags?.[SYSTEM_ID]?.[CALTROPS_SPEED_FLAG], now.scene) + windSlows(actorWind(this.parent)),
 			stress: this.stress,
 			subdual: this.subdual,
 			injuries: this.injuries,

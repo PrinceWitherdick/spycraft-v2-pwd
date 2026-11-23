@@ -93,7 +93,8 @@ export const NPC_QUALITIES = Object.freeze({
 	feat: { xp: 2, derived: true, page: 449 },
 	feral: { xp: 2, page: 449 },
 	// +10 ft. per rank, to at most 60 ft. (p449).
-	fleet: { xp: 3, xpRule: "limited", limitedXp: 1, rank: "tenFeet", max: 3, choice: "text", page: 449 },
+	// Up to +60 ft. of increase (p449, M144): the race horse prints +50 ft. (p458), so the 60 ft. caps the rise, not Speed.
+	fleet: { xp: 3, xpRule: "limited", limitedXp: 1, rank: "tenFeet", max: 6, choice: "text", page: 449 },
 	// 20 ft. of flying Speed per rank, at most 100 ft. (p449).
 	flight: { xp: 4, rank: "twentyFeet", max: 5, page: 449 },
 	// Costs its decision modifier, –5 to +5 (p449).
@@ -265,8 +266,11 @@ export function qualityWarnings(entries, context) {
 export const NPC_SIZE = "M";
 export const NPC_SPEED = 30;
 
-/** Fleet stops at 60 ft., sluggish at 10 ft., flight at 100 ft. (p449, p452). */
-export const SPEED_LIMITS = Object.freeze({ max: 60, min: 10, flight: 100 });
+/**
+ * Sluggish stops Speed at 10 ft., flight at 100 ft. (p449, p452). Fleet's "maximum 60 ft." is the most it adds (6
+ * applications, its `max`), not a cap on Speed: the race horse's +50 ft. (p458) only fits that reading (M144).
+ */
+export const SPEED_LIMITS = Object.freeze({ min: 10, flight: 100 });
 
 /** Feet of Speed per rank of fleet or sluggish, and of flying Speed per rank of flight (p449, p452). */
 export const SPEED_STEP = 10;
@@ -360,8 +364,8 @@ export function qualityEffects(entries, { threatLevel = 1 } = {}) {
 
 	const sizeIndex = SIZE_ORDER.indexOf(NPC_SIZE) + ranks("hulking") - ranks("undersized");
 	const size = SIZE_ORDER[Math.min(SIZE_ORDER.length - 1, Math.max(0, sizeIndex))];
-	const speed = Math.min(SPEED_LIMITS.max, Math.max(SPEED_LIMITS.min,
-		NPC_SPEED + SPEED_STEP * (Math.min(NPC_QUALITIES.fleet.max, unlimited("fleet")) - Math.min(NPC_QUALITIES.sluggish.max, unlimited("sluggish")))));
+	const speed = Math.max(SPEED_LIMITS.min,
+		NPC_SPEED + SPEED_STEP * (Math.min(NPC_QUALITIES.fleet.max, unlimited("fleet")) - Math.min(NPC_QUALITIES.sluggish.max, unlimited("sluggish"))));
 	const resistances = {};
 	for (const entry of entries) {
 		if (entry.key !== "damageResistance" || !entry.choice) continue;
@@ -554,6 +558,60 @@ export const ANIMAL_COMMANDS = Object.freeze({
  * action, whose +2 comes with it (ACTIONS.disarm, module/rules/combat.js).
  */
 export const COMMAND_ERROR = Object.freeze({ diversion: 1 });
+
+/**
+ * How many riders of a Size a mount carries (p450; M144): 2 one Size smaller, 4 two smaller, 8 three smaller, doubling
+ * on; none of its own Size or bigger.
+ * @param {string} mountSize A SIZE_ORDER letter.
+ * @param {string} riderSize
+ * @returns {number}
+ */
+export function mountCapacity(mountSize, riderSize) {
+	const steps = SIZE_ORDER.indexOf(mountSize) - SIZE_ORDER.indexOf(riderSize);
+	return SIZE_ORDER.includes(mountSize) && SIZE_ORDER.includes(riderSize) && steps >= 1 ? 2 ** steps : 0;
+}
+
+/**
+ * Whether riders of these Sizes fit on a mount together (p450; M144): each takes its share of the mount's back, 1 of
+ * the capacity for its Size, so riders of mixed Sizes share it (a Large horse carries 2 Medium riders, or 1 Medium and
+ * 2 Small).
+ * @param {string} mountSize
+ * @param {string[]} riderSizes
+ * @returns {boolean}
+ */
+export function mountHolds(mountSize, riderSizes) {
+	let load = 0;
+	for (const size of riderSizes) {
+		const capacity = mountCapacity(mountSize, size);
+		if (!capacity) return false;
+		load += 1 / capacity;
+	}
+	return load <= 1 + 1e-9;
+}
+
+/**
+ * The largest item a trained animal may carry or fetch (p448, p452; M144): its Size less 2 categories, or null when
+ * that's smaller than any.
+ * @param {string} animalSize
+ * @returns {string|null}
+ */
+export function errandLimit(animalSize) {
+	const index = SIZE_ORDER.indexOf(animalSize) - 2;
+	return index >= 0 ? SIZE_ORDER[index] : null;
+}
+
+/**
+ * Whether a trained animal may carry or fetch an item of a Size (p448, p452; M144): no larger than its Size less 2.
+ * An item of no known Size is the GC's call, and allowed.
+ * @param {string} animalSize
+ * @param {string} itemSize "" when unknown.
+ * @returns {boolean}
+ */
+export function errandFits(animalSize, itemSize) {
+	if (!itemSize || !SIZE_ORDER.includes(itemSize)) return true;
+	const limit = errandLimit(animalSize);
+	return limit !== null && SIZE_ORDER.indexOf(itemSize) <= SIZE_ORDER.indexOf(limit);
+}
 
 /** Guard on command's reach, in feet (p449). */
 export const GUARD_RADIUS = 20;
@@ -806,14 +864,41 @@ export function extendedTraining(entries) {
 	const focuses = new Set();
 	for (const entry of entries ?? []) {
 		if (entry.key !== "extendedTraining") continue;
-		for (const part of String(entry.choice ?? "").split(/[,;/]/).map((word) => word.trim()).filter(Boolean)) {
-			const words = part.toLowerCase().replace(/[’']/g, "").split(/[^a-z0-9]+/).filter(Boolean);
-			const key = words.map((word, index) => (index ? word[0].toUpperCase() + word.slice(1) : word)).join("");
-			if (PROFICIENCY_WORDS[key]) proficiencies.add(PROFICIENCY_WORDS[key]);
-			else focuses.add(part);
-		}
+		const parts = trainingParts(entry.choice);
+		for (const key of parts.proficiencies) proficiencies.add(key);
+		for (const focus of parts.focuses) focuses.add(focus);
 	}
 	return { proficiencies: [...proficiencies], focuses: [...focuses] };
+}
+
+/**
+ * One extended training choice's names, sorted (p449): a name that's a weapon proficiency is one, anything else a
+ * Drive focus.
+ * @param {string} choice "Hurled, Rotor-Wing Air Vehicles".
+ * @returns {{proficiencies: string[], focuses: string[]}}
+ */
+function trainingParts(choice) {
+	const proficiencies = [];
+	const focuses = [];
+	for (const part of String(choice ?? "").split(/[,;/]/).map((word) => word.trim()).filter(Boolean)) {
+		const words = part.toLowerCase().replace(/[’']/g, "").split(/[^a-z0-9]+/).filter(Boolean);
+		const key = words.map((word, index) => (index ? word[0].toUpperCase() + word.slice(1) : word)).join("");
+		if (PROFICIENCY_WORDS[key]) proficiencies.push(PROFICIENCY_WORDS[key]);
+		else focuses.push(part);
+	}
+	return { proficiencies, focuses };
+}
+
+/**
+ * How many times extended training is applied for the names it lists (p449; M144): each application gives 1 weapon
+ * proficiency and 1 Drive focus, so the rank is the larger count, at least 1. "Hurled, Rotor-Wing Air Vehicles" is 1;
+ * "Explosives, Hurled, Motor-Powered Water Vehicles, Rotor-Wing Air Vehicles" is 2 (p455).
+ * @param {string} choice
+ * @returns {number}
+ */
+export function extendedTrainingRank(choice) {
+	const { proficiencies, focuses } = trainingParts(choice);
+	return Math.max(1, proficiencies.length, focuses.length);
 }
 
 /**

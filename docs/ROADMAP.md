@@ -4922,3 +4922,86 @@ code printed or left to the GC. Pure rules are in `module/rules/conflict-scenes.
   is no longer found out. After Alex's Q12 answer (public leaders and members known whole), m143-conflicts, intel,
   leftovers, m50-conflicts, m123-endings and layout pass, 68 of 68, and the Public record tag on a profile's summary
   measures −1.0px at 1×, 1.25× and 1.5×, as the others do. No pack, class or feat changed, so `premades`, `cross-class`, `overlap` and `pack` weren't run.
+
+### M144: GC events and NPCs (built; smoke-tested in Foundry)
+The eighth milestone from the late November audit: GC events that only posted their numbers, and NPC rules the sheet
+held without playing. Pure rules are in `module/rules/events.js` (`NATURES_FURY`'s `weather`, `push`, `strike`,
+`contagion` and `tornado`; `furyWeather`, `furyAsksFall`, `furyClock`, `furyClockDue`, `WIND`, `windAttack`,
+`windSlows`, `windFireSave`, `pushedBy`, `TORNADO`, `quakeAdds`, `volcanicBomb`, `runawayHits`, `responsibilityUntil`,
+`responsibilityLeaves`), `contagions.js` (`NATURE_CONTAGIONS`), `conditions.js` (the `quaking` status),
+`npc-qualities.js` (`mountCapacity`, `mountHolds`, `errandLimit`, `errandFits`), `disposition.js` (`joinOffered`) and
+`campaign-qualities.js` (`freeMovement`, `wireFuFalls`). The Foundry side is in `module/actions/events.js`, the new
+`weather.js`, `disposition.js`, `falling.js`, `npc-play.js`, `scene.js` (End Scene), `hazards.js` (the fire's save),
+the attack's `options.js` and `roll.js`, the agent and NPC models, the NPC sheet and `templates/dialogs/gc-event.hbs`,
+`fall.hbs` and `actor/npc/combat.hbs`.
+- **Nature's Fury (Table 7.3, p403–404, #1).**
+  - *Part A, the weather:* a fog, rain or snow, storm or wind card has Set the weather. It writes the viewed scene's
+    weather flags, which Table 5.14's senses and the vehicle hazards already read, asking rain or snow for rain. It
+    replaces what an earlier card set there, and keeps when it ends and its halfway point. As the clock passes halfway
+    the GC gets a note whose Halfway roll rolls the d10; at the end the flags clear. The wind costs hurled attacks −2
+    to −8 and other ranged attacks −2 to −8 (a tornado bars hurled ones to players), Speed 5 to 15 ft. (a tornado
+    leaves Speed 0), and a fire's spreading save −2 to −8.
+  - *Part B:* an earthquake's Apply leaves the `quaking` status for its rolled rounds (−2 to −8 with attacks and
+    Dex-based skill checks), and the minor to major quakes' save comes again as each round starts. A strong or severe
+    wind's, a hurricane's, a blizzard's, a dust storm's and a flash flood's failed save blows the character so many
+    feet with its lethal dice. Near and direct lightning have Lightning strike (4d10+20 electrical and fire to the
+    target, sprawled on a direct strike). Each eruption has Volcanic bomb, which spends its dice. Poison gas is a
+    contagion (`nature.volcanicGas`), and a flash freeze exposes to the cold. A tornado's failed save pulls the
+    character in for 2d6 rounds of 1d10 lethal, then opens the Fall tool at 2d20+20 ft.
+  - The page disagrees with itself once: Table 7.3's moderate wind gives −4 with hearing checks, Table 5.14 −2; the
+    scene's wind drives Table 5.14's row, so −2 stands. A hurricane and a blizzard, "per severe/strong wind", now carry
+    that wind's save, sprawl and push, which the data lacked. "Cold contagion (see page 231)" matches neither page
+    numbering; it's read as Table 4.70's cold.
+- **Runaway Vehicle (Table 7.2, p402, #2):** the hazard form takes the vehicle's Size and speed (a Large one at 30 MPH
+  by default). Ram the selected rolls 1d20 + the grade's NPC skill bonus against each selected character's Defense,
+  up to the 1d4 rolled, as a ram (Q13). A hit posts Table 5.6's collision damage with its AP and takedown.
+- **Joining a fight (Table 7.14, p459, #3):** as a fight starts, the GC gets one card listing the scene's NPCs who
+  aren't in it, aren't villains, aren't out of action and can see or hear a combatant by the map reader, each with
+  "Roll for …" once.
+- **A Responsibility's scenes (p402, #4):** Bring them in makes the responsibility a friendly token, marks it, and logs
+  the last scene it lingers (1 a die). End Scene says when it leaves. A hit on it flags each player's agent for allowing
+  harm under the honor code (Table 7.7's `allowHarm`), once a scene, the card naming it.
+- **Wire fu (p410, #5, likely: confirmed):** with the flight map reading on, a player or special character's move that
+  ends above the ground with no flying Speed posts the GC a note whose Fall opens the Fall tool from that height. The
+  half damage was already played.
+- **Mounts (p450, #6):** an NPC's `rider` is a list (an old single id still loads). A mount carries 2 riders a Size
+  smaller, 4 two smaller and so on; mixed Sizes share it. The sheet's Riders field is a multiple select, and a rider
+  past capacity is dropped with a warning. The first rider's Charisma feeds Morale.
+- **Trained animals' errands (p448, p452, #7, likely: confirmed):** carry and retrieve ask which item (the trainer's
+  gear with a printed Size, or a Size) and refuse one bigger than the animal's Size less 2. Seek posts the tokens within
+  its scent range.
+- **Extended training (p449, p455, #8; Q14, Alex: build it):** each application is 1 weapon proficiency and 1 Drive
+  focus together, so the stat-block reader ranks it at the larger of the two counts (`extendedTrainingRank`), not
+  one a name. Re-parsed, two samples changed: the Special Forces Trooper's "(Hurled, Rotor-Wing Air Vehicles)" is
+  rank 1 (was 2), its XP adjustment 0 → +1; the Terrorist's four names are rank 2 (was 4), its adjustment +8 → +10,
+  the GC's limit. Both printed totals are still met; the new reading leaves them 1 and 10 XP above what their entries
+  add up to, where the old count left 0 and 8.
+- **Fleet's cap (p449, p458, #9; Q15, Alex: build it):** fleet adds 10 ft. an application up to +60 ft. (`max: 6`),
+  and the 60-ft. cap on the resulting Speed is gone: the race horse's +50 ft. derives 80 ft. with no warning. Its pack
+  entry didn't change (it was already rank 5).
+- Notes and counters: none changed. The npcs pack changed only in the two samples above. New status `quaking`; new stored fields: an NPC's `rider` as
+  a list; the scene flag `furyWeather`; the event log's `responsibilities`; card flags `furyHalfway`, `joinCombat`,
+  `wireFuFall`, and the event card's `duration`, `runaway` and `snow`; actor flags `eventCast.role` and
+  `responsibilityHurt`; the contagion `nature.volcanicGas`.
+- Judgement calls:
+  - A thrown melee or unarmed weapon counts as hurled for the wind.
+  - An earthquake's status lasts its rolled rounds, which run down only in a fight.
+  - A strike or bomb hits the targeted token, else the first selected.
+  - A wire-fu prompt, not an automatic fall: whether the character stands on something stable is the GC's.
+  - Riders of mixed Sizes share a mount's back in proportion.
+- Left to the GC: where a push lands someone; whether a wire-fu character is on stable footing; which smelled token
+  holds a seek's target; a blizzard's hourly cold damage; rain putting out flames; a volcano's sight and hearing
+  fractions; lightning's one-round sight and hearing.
+- Unit tests: 17,111 before (with M141's in progress), 23 added for M144 (`tests/rules/m144-events.test.js`). The full
+  run stands at 17,173, all passing.
+- The smoke batch (`tests/foundry/m144-events.smoke.js`) passes 12/12, and the layout batch, with its new M144 test
+  (the weather, strike, bomb and Ram buttons, the event dialog's vehicle fields, the halfway, wire fu and join notes,
+  and a mount's Riders field), passes 28/28. The `text-centring` audit puts every new card button at −1.0px at 1×,
+  1.25× and 1.5×, house style for card buttons. The touched batches (mission-tools, m125-events, gc, npc,
+  npc-leftovers, m122-mechanisms, map-reading, check-dcs, areas, m64-maneuvers, body-outcomes, m57-combat, combat,
+  environment, m75-senses, m100-scent, targeting, m46-conditions, m121-vehicles, m115-environment, medicine,
+  covert-gear, m44-combatB) pass, 269 of 269. No pack, class, feat or description changed, so `premades`,
+  `cross-class`, `overlap` and `pack` weren't run.
+
+## Before going public
+See "Before any public release" in `docs/LEGAL.md`, and M54's rename. The Spycraft name is Product Identity.

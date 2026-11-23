@@ -48,6 +48,8 @@ import { onClockTick } from "./scene.js";
 import { wholeNumber } from "../rules/modifiers.js";
 import { THERMITE, fadesByDie, lowersFire, thermiteFade } from "../rules/weapon-quirks.js";
 import { contagionKeptOut, onWornAir } from "./sealed.js";
+import { windOf } from "./weather.js";
+import { windFireSave } from "../rules/events.js";
 import { damageCarriedItem } from "./item-damage.js";
 
 /**
@@ -631,7 +633,8 @@ export function contagionName(id) {
 	// An invented contagion keeps the name its inventor gave it (Table 2.41).
 	if (entry.name) return entry.name;
 	const name = t(`spycraft.area.contagions.${entry.key}`);
-	return entry.group === "disease" ? name : t("spycraft.area.contagionGrade", { name, grade: t(`spycraft.area.contagionGroups.${entry.group}`) });
+	// A disease, and Nature's Fury's poison gas (M144), has no grade to name.
+	return ["disease", "nature"].includes(entry.group) ? name : t("spycraft.area.contagionGrade", { name, grade: t(`spycraft.area.contagionGroups.${entry.group}`) });
 }
 
 /* -------------------------------------------- */
@@ -1069,7 +1072,9 @@ async function fireRoundEnds(scene, rolls, writes) {
 			} else writes.Region.update.push({ _id: region.id, [`flags.${SYSTEM_ID}.${FLAG}`]: fire });
 			continue;
 		}
-		const save = await new Roll(`1d20 + ${fire.saveBonus ?? 0}`).evaluate();
+		// The wind's penalty with saves against a fire spreading (Table 7.3, p404; M144).
+		const wind = windFireSave(windOf(scene));
+		const save = await new Roll(`1d20 + ${fire.saveBonus ?? 0}${wind ? ` - ${-wind}` : ""}`).evaluate();
 		rolls.push(save);
 		const outcome = fireRoundEnd({ damage: fire.damage, result: save.total });
 		fire.damage = outcome.damage;

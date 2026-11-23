@@ -92,7 +92,7 @@ import { reachGap } from "../../rules/strikes.js";
 import { defenseFor, defenseRulesFor } from "./defense.js";
 import { adjustmentsOn, findLock, guidedBlind, guidedSignature, tooSmallToGuide } from "./guidance.js";
 import { carrierMph, combatOf, fireBasics, installedModifiers, weaponRange } from "./weapons.js";
-import { attackOptions, attackerStanding, barredUnderwater, pilotMultitask, sightedRange, sureAttackTime, withMultitask } from "./options.js";
+import { attackOptions, attackerStanding, barredUnderwater, pilotMultitask, sightedRange, sureAttackTime, windBars, withMultitask } from "./options.js";
 import { layDownFire, suppress } from "./lay-down-fire.js";
 import { convertedToSubdual, damageFor, damageTypes, standardDamage } from "./damage.js";
 import { carriedDefense, carriedItems } from "../item-defense.js";
@@ -715,6 +715,11 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	// (p357). The GC may go on.
 	if (trick === "calledShot" && !(ranged ? Boolean(form.aim) : nextTo)) {
 		warn(ranged ? "spycraft.attack.calledShotAim" : "spycraft.attack.calledShotAdjacent", { name: target?.token.name ?? "" });
+		if (!game.user.isGM) return null;
+	}
+	// A tornado makes hurled attacks impossible (Table 7.3, p404; M144). The GC may go on.
+	if (windBars(actor, { ranged, kind, category })) {
+		warn("spycraft.events.weather.noHurled");
 		if (!game.user.isGM) return null;
 	}
 	// An overloaded character can't throw anything (Table 4.4, p220); a lighter load shortens the throw's increment.

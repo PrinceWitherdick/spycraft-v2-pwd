@@ -34,7 +34,7 @@
 			{{/if}}
 			{{#if play.animal}}
 			<label>{{localize "spycraft.npc.play.trainer"}} <select name="system.trainer">{{selectOptions play.agentOptions selected=system.trainer valueAttr="value" labelAttr="label"}}</select></label>
-			<label data-tooltip="{{localize 'spycraft.npc.play.riderHint'}}">{{localize "spycraft.npc.play.rider"}} <select name="system.rider">{{selectOptions play.agentOptions selected=system.rider valueAttr="value" labelAttr="label"}}</select></label>
+			<label data-tooltip="{{localize 'spycraft.npc.play.riderHint'}}">{{localize "spycraft.npc.play.rider"}} <select name="system.rider" multiple size="{{play.riderRows}}">{{#each play.riderOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></label>
 			{{/if}}
 			{{#if play.construct}}
 			<label data-tooltip="{{localize 'spycraft.npc.play.failedSavesHint'}}">{{localize "spycraft.npc.play.failedSaves"}}

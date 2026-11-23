@@ -4976,7 +4976,8 @@
       "stimulated": "Stimulated",
       "euphoric": "Euphoric",
       "revealedShooter": "Revealed by tracers",
-      "taunted": "Taunted"
+      "taunted": "Taunted",
+      "quaking": "Shaken by an earthquake"
     },
     "appraise": {
       "apply": "Give the actual value",
@@ -5369,7 +5370,8 @@
         "radiationPoison": "Radiation poison",
         "truthSerum": "Truth serum",
         "weakeningPoison": "Weakening poison",
-        "blackPalm": "Black Palm poison"
+        "blackPalm": "Black Palm poison",
+        "volcanicGas": "Volcanic gas"
       },
       "smother": "{name} smothers it",
       "smotherHint": "They take the dice's maximum, and the blast spreads with their Con score less.",
@@ -5607,8 +5609,10 @@
         "moved": "Moved this round",
         "movedHint": "Clumsy widens its error range by 2 this round. Moving its token ticks this; untick it if the move didn't count.",
         "trainer": "Trainer",
-        "rider": "Rider",
-        "riderHint": "With 2 or more trained qualities, its Morale result cap rises by twice its rider's Cha modifier.",
+        "rider": "Riders",
+        "riderHint": "With 2 or more trained qualities, its Morale result cap rises by twice its first rider's Cha modifier. A mount carries 2 riders a Size smaller, 4 two smaller, and so on (p450).",
+        "tooManyRiders": "{name} can't carry {rider} as well: a mount carries 2 riders a Size smaller, 4 two smaller, and so on (p450).",
+        "mountCarries": "Carries up to {count} {size} riders (p450).",
         "failedSaves": "Failed Damage saves",
         "failedSavesHint": "A construct saves as an item: failures break it, then destroy it, by Size. Repairs bring this down.",
         "cheatFate": "Cheat fate",
@@ -5635,7 +5639,15 @@
         "rescue": "{trainer} sends {name} to drag {target} to safety.",
         "seekOnCommand": "{trainer} has {name} seek within its scent range: {choice}.",
         "noTarget": "someone",
-        "noToken": "{name} needs a token on the scene to guard."
+        "noToken": "{name} needs a token on the scene to guard.",
+        "whichItem": "{name}: what to carry",
+        "item": "Item",
+        "itemHint": "It may be no bigger than {size} (its Size less 2, p448, p452).",
+        "sizedItem": "Another {size} item",
+        "tooBig": "{name} can carry or fetch nothing bigger than {size} (p448, p452).",
+        "seekFinds": "Within {name}'s {feet} ft. of scent: {names}. The GC says which hold what it's trained to find (p452).",
+        "seekNothing": "Nothing stands within {name}'s {feet} ft. of scent (p452).",
+        "seekNoRange": "{name} has no scent range on the map to seek within (p452)."
       },
       "swarm": {
         "title": "{name}: swarm attack",
@@ -7987,6 +7999,8 @@
       "limited": "{name}'s disposition can't move more than 2 grades this mission.",
       "spurned": "{name} spurned {agent}'s seduction, so their disposition toward them can't rise this mission (p390).",
       "rollJoin": "Roll to join a fight",
+      "joinCard": "A fight starts. These NPCs may join it on their own (p459): {names}.",
+      "rollToJoin": "Roll for {name}",
       "joins": "{name} ({grade} toward {toward}) rolled {roll} against {target}: joins the fight.",
       "staysOut": "{name} ({grade} toward {toward}) rolled {roll} against {target}: stays out of the fight.",
       "villain": "{name} is a villain, and villains ignore disposition.",
@@ -10085,7 +10099,8 @@
       "damageCut": "{name} takes {total} falling damage ({reduced} cut by the Falling check).",
       "stress": "The long fall also deals {amount} stress.",
       "sprawled": "{name} lands sprawled.",
-      "shorter": "{name} counts the fall as {feet} ft. (Equilibrium Basics)."
+      "shorter": "{name} counts the fall as {feet} ft. (Equilibrium Basics).",
+      "wireFu": "{name}'s move ends {feet} ft. up (wire fu, p410). Off a stable surface, they fall, at half damage."
     },
     "climb": {
       "liftLine": "Lifting others, a full action: up to {pounds} lbs., {feet} ft. a round, {helped} ft. if they help.",
@@ -11191,6 +11206,9 @@
         "hazardHint": "Contagion may take up to 8 dice, past 4 only for the plot. The other hazards take up to 4.",
         "damage": "Firearm damage",
         "damageHint": "Random fire only: the damage of the firearm you picked, posted on a hit.",
+        "vehicleSize": "Vehicle's Size",
+        "mph": "Vehicle's speed (MPH)",
+        "runawayHint": "Runaway vehicle only: what its collision damage is worked out from (Table 5.6, p337).",
         "item": "Item",
         "itemHint": "Personal or mission gear, or anything picked up this mission.",
         "fury": "Kind and intensity",
@@ -11224,6 +11242,10 @@
       },
       "controls": {
         "applyFury": "Apply to selected",
+        "setWeather": "Set the weather",
+        "strike": "Lightning strike",
+        "bomb": "Volcanic bomb",
+        "runaway": "Ram the selected",
         "worsen": "Halfway roll",
         "expose": "Expose selected",
         "placeDevice": "Place the device",
@@ -11496,6 +11518,32 @@
             "text": "Puts out every unprotected flame; no hurled attacks; −8 with other ranged attacks; only a 5-ft. step. Within 100 ft., Fortitude DC 30 or be pulled in for 2d6 rounds at 1d10 lethal a round, then thrown 1d4 miles and dropped from 2d20+20 ft. (p336)."
           }
         }
+      },
+      "weather": {
+        "windAttack": "{wind} wind",
+        "noHurled": "A tornado makes hurled attacks impossible (p404).",
+        "quaking": "{name} is shaken by the quake: {penalty} with attacks and Dex-based skill checks for {rounds} rounds.",
+        "pushed": "{name} is blown {feet} ft. (p403–404); move their token the way the wind blows.",
+        "tornado": "{name} is pulled into the tornado for {rounds} rounds ({damage} lethal damage), then thrown {miles} miles to fall from {feet} ft.",
+        "noScene": "View the scene the weather comes to first.",
+        "fall": "It falls as",
+        "set": "{name} comes to {scene} for {count} {unit}: sight, hearing, vehicles and the wind read it until the clock runs out.",
+        "halfway": "{name} on {scene} is halfway through: roll whether it worsens (p403–404).",
+        "ended": "{name} on {scene} has passed, and its weather is cleared.",
+        "strikeWhom": "Target (or select) whom it hits first.",
+        "struck": "Lightning strikes {name}: {damage} electrical and fire damage.",
+        "struckDown": "Lightning strikes {name}: {damage} electrical and fire damage, and they fall sprawled.",
+        "bombed": "A volcanic bomb hits {name}: {damage} fire and stress damage ({dice} dice spent)."
+      },
+      "runaway": {
+        "vehicle": "The vehicle: {size}, at {mph} MPH. Select those in its path and press Ram the selected.",
+        "hit": "The runaway vehicle hits {name} ({result} against Defense {defense}).",
+        "miss": "The runaway vehicle misses {name} ({result} against Defense {defense})."
+      },
+      "responsibility": {
+        "lingers": "{name} lingers {scenes} scenes; End Scene says when it leaves.",
+        "leaves": "{name}'s scenes are over: the Responsibility leaves the story (p402).",
+        "hurt": "{name}, the team's Responsibility, was hurt (p402)."
       },
       "pushLuck": {
         "title": "Pushing Your Luck",
