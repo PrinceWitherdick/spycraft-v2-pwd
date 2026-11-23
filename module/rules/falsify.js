@@ -93,20 +93,26 @@ export const seesThrough = (observer, facade) => observer.result > facade.result
  * @property {number} checks  The checks they've made against it.
  * @property {boolean} seen   They saw through it.
  * @property {boolean} fooled A critical failure: they never check again (p132).
+ * @property {string} [observer] The observer's UUID, which the action layer keeps beside the record.
  */
 
 /**
- * An observer's record after a check against a façade.
+ * An observer's record after a check against a façade. Given the world time and the façade's unit, one who bought it
+ * is due to look again after recheckAfter's count of that unit (p132; M141).
  * @param {Watch|null} watch
- * @param {{tier: string, seen: boolean}} check
- * @returns {Watch}
+ * @param {{tier: string, seen: boolean, now?: number|null, unit?: "hour"|"day"|null}} check
+ * @returns {Watch & {dueAt?: number}}
  */
-export function watchAfter(watch, { tier, seen }) {
-	return {
+export function watchAfter(watch, { tier, seen, now = null, unit = null }) {
+	const next = {
 		checks: (watch?.checks ?? 0) + 1,
 		seen: Boolean(watch?.seen) || seen,
 		fooled: Boolean(watch?.fooled) || (tier === "criticalFailure" && !seen)
 	};
+	if (!next.seen && !next.fooled && Number.isFinite(now) && FACADE_UNIT_SECONDS[unit]) {
+		next.dueAt = now + recheckAfter(next.checks) * FACADE_UNIT_SECONDS[unit];
+	}
+	return next;
 }
 
 /**
@@ -115,6 +121,47 @@ export function watchAfter(watch, { tier, seen }) {
  * @returns {number}
  */
 export const recheckAfter = (checks) => 2 ** Math.max(0, Math.trunc(checks) - 1);
+
+/** A façade's recheck units in seconds of world time (p132). */
+export const FACADE_UNIT_SECONDS = Object.freeze({ hour: 3600, day: 86400 });
+
+/**
+ * Whether an observer is due to look at a façade again (p132; M141): one who bought it, once the clock reaches the time
+ * their record names, and not yet put to the GC. Whether they were in its presence all that time is the GC's call.
+ * @param {(Watch & {dueAt?: number, prompted?: boolean})|null|undefined} watch
+ * @param {number} now The world time.
+ * @returns {boolean}
+ */
+export const recheckDue = (watch, now) => Boolean(watch && !watch.seen && !watch.fooled && !watch.prompted
+	&& Number.isFinite(watch.dueAt) && now >= watch.dueAt);
+
+/* -------------------------------------------- */
+/*  Authenticate (p112)                          */
+/* -------------------------------------------- */
+
+/** The most questions an Authenticate critical success asks about an item's maker (p112). */
+export const AUTHENTICATE_MOST_QUESTIONS = 5;
+
+/**
+ * What an Authenticate check tells its examiner (p112; M141). A success finds the item genuine or fake, as it is; a
+ * failure can't tell. An error, and the critical failure that adds to one, finds the opposite of the truth, and the
+ * examiner can't know (the critical failure's +3 error range is the "authenticate" lingering group's). A threat asks
+ * one question about whoever made the item; a critical success one more for each action die spent on it, 5 at most.
+ * @param {string|null} tier The check's tier, or "failure" for a forgery the result doesn't see through.
+ * @param {{fake: boolean, dice?: number}} input Whether the item is a forgery, and the dice spent on a critical success.
+ * @returns {{verdict: "genuine"|"fake"|null, wrong: boolean, questions: number}|null} The verdict the examiner
+ *   believes (null: they can't tell), whether it's wrong, and the questions they may ask. Null while unsettled.
+ */
+export function authenticateResult(tier, { fake, dice = 0 }) {
+	if (!tier) return null;
+	const truth = fake ? "fake" : "genuine";
+	if (tier === "error" || tier === "criticalFailure") return { verdict: fake ? "genuine" : "fake", wrong: true, questions: 0 };
+	if (!succeeded(tier)) return { verdict: null, wrong: false, questions: 0 };
+	const questions = tier === "criticalSuccess"
+		? Math.min(AUTHENTICATE_MOST_QUESTIONS, 1 + Math.max(0, Math.trunc(Number(dice) || 0)))
+		: tier === "threat" ? 1 : 0;
+	return { verdict: truth, wrong: false, questions };
+}
 
 /* -------------------------------------------- */
 /*  Cover Up (p131)                              */

@@ -1,6 +1,6 @@
-import { postNote } from "../chat/cards.js";
+import { postCard, postNote, renderCard } from "../chat/cards.js";
 import { cardState, cardsLinkedTo, registerCardControls, registerCardNotes } from "../chat/check-card.js";
-import { t } from "../i18n.js";
+import { checkTitle, t } from "../i18n.js";
 import {
 	BINDINGS,
 	ESCAPE_ERROR_GROWTH,
@@ -11,7 +11,10 @@ import {
 	JUMP_DC,
 	RESTRAINTS,
 	WATCHED_ESCAPES,
+	RUN_UP_FEET,
+	TOW_MOST,
 	bindingFrom,
+	canRunJump,
 	climbFeet,
 	escapeTime,
 	exertionDue,
@@ -19,14 +22,20 @@ import {
 	exertionPicks,
 	jumpDistance,
 	jumpMishap,
+	liftOnClimb,
 	overlandRates,
 	overlandTravel,
+	skydiveSpotting,
+	swimFeet,
+	towLimit,
 	watchedEscapeSurprise
 } from "../rules/athletics.js";
 import { cardOutcome, succeeded } from "../rules/check-card.js";
 import { cardReading } from "../rules/dc-tables.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { askNumber, chooseMany, chooseOption, registerCheckSituation, rollSkillCheck } from "./check.js";
+import { askFields, askNumber, chooseMany, chooseOption, registerCheckSituation, rollQuickCheck, rollSkillCheck } from "./check.js";
+import { storedTable } from "./dc-tables.js";
+import { findCheck } from "../rules/checks-table.js";
 import { grantSurprise } from "./ambush.js";
 import { actorRef, harmTracks, patientOf, postResult, refuse, registerResult, sceneEpoch, tierOf } from "./check-results.js";
 import { addStatuses, removeStatuses } from "./conditions.js";
@@ -354,8 +363,16 @@ async function tickExertion() {
 /*  Jump (p109)                                  */
 /* -------------------------------------------- */
 
-/** Jump (p109): DC 10, the jumper's Speed for the distances, and a failure's skid to apply (p110). */
-async function jumpSituation(actor) {
+/**
+ * Jump (p109): DC 10, the jumper's Speed for the distances, and a failure's skid to apply (p110). A running jump or
+ * running high jump picked from Table 2.11 is refused under a heavy load or in heavy armor (M141).
+ */
+async function jumpSituation(actor, { form } = {}) {
+	const kind = storedTable(form?.dcTable)?.picks.find((pick) => pick.group === "kind")?.row;
+	if (kind && JUMPS[kind]?.runUp) {
+		const run = canRunJump({ load: actor.system.loadout?.carrying?.load ?? "light", armor: actor.system.combat?.armorType ?? "" });
+		if (!run.allowed) return refuse(`spycraft.jump.noRun.${run.reason}`, { name: actor.name, jump: t(`spycraft.jump.kinds.${kind}`) });
+	}
 	return {
 		dc: JUMP_DC,
 		state: {
@@ -365,8 +382,17 @@ async function jumpSituation(actor) {
 				unbounded: Boolean(actor.system.featEffects?.jumpUnbounded)
 			},
 			apply: { kind: "jump", by: "owner", onFailure: true, patient: actorRef(actor) }
-		}
+		},
+		...(kind && JUMPS[kind]?.runUp ? { reason: t("spycraft.jump.runUp", { feet: RUN_UP_FEET }) } : {})
 	};
+}
+
+/** A character's maximum heavy load, in pounds, if it's known (Table 4.3). */
+const heavyLoadOf = (actor) => actor.system.loadout?.carrying?.capacity?.heavy ?? null;
+
+/** Swim (p119–120): the swimmer's Speed and heaviest load, so the card says how far it carries and what they may tow. */
+async function swimSituation(actor) {
+	return { state: { swim: { speed: actor.system.speed ?? 30, heavy: heavyLoadOf(actor) } } };
 }
 
 /**
@@ -376,7 +402,7 @@ async function jumpSituation(actor) {
 async function climbSituation(actor, { cardExtra }) {
 	if (cardExtra?.catchFall) return null;
 	const effects = actor.system.featEffects ?? {};
-	return { state: { climb: { speed: actor.system.speed ?? 30, up: effects.climbUp ?? 0, down: effects.climbDown ?? 0 } } };
+	return { state: { climb: { speed: actor.system.speed ?? 30, up: effects.climbUp ?? 0, down: effects.climbDown ?? 0, heavy: heavyLoadOf(actor) } } };
 }
 
 /** After a critical failure, whether the jump was across a gap or over solid ground (p110). */
@@ -439,13 +465,88 @@ function bodyNotes(state, outcome) {
 		const rappel = Boolean(cardReading(state, "climb")?.picks.some((pick) => pick.row === "rappel"));
 		const feet = climbFeet(tierOf(state), state.climb.speed, { ...state.climb, rappel });
 		if (feet && rappel) return [t("spycraft.climb.lineRappel", feet)];
-		if (feet) return [t(feet.up === feet.down && feet.down === feet.across ? "spycraft.climb.line" : "spycraft.climb.lineSpider", feet)];
+		// Lifting others from the surface, a full action of its own (p116; M141).
+		if (feet) return [t(feet.up === feet.down && feet.down === feet.across ? "spycraft.climb.line" : "spycraft.climb.lineSpider", feet), liftLine(state.climb)];
+	}
+	if (state.swim && outcome.success) {
+		// ¼ the Speed, ½ on a critical success; towing up to 2 people, ⅛ (p119–120; M141).
+		const tier = tierOf(state);
+		const tow = towLimit(state.swim.heavy);
+		return [
+			t("spycraft.swim.line", { feet: swimFeet(tier, state.swim.speed) }),
+			t(tow ? "spycraft.swim.towLine" : "spycraft.swim.towLineUnweighed", { feet: swimFeet(tier, state.swim.speed, { towing: true }), most: TOW_MOST, pounds: tow ?? 0 })
+		];
 	}
 	if (state.apply?.kind === "escape" && state.dc != null) {
 		const time = escapeTime(state.apply.restraint, tierOf(state) ?? "failure", outcome.result - state.dc);
 		return time ? [t("spycraft.escape.takes", { time: timeLabel(time) })] : [];
 	}
 	return [];
+}
+
+/**
+ * A Climb card's line for lifting others: up to twice the heaviest load, ¼ the Speed a round, ½ when they help (p116).
+ * @param {{speed: number, heavy: number|null}} climb
+ * @returns {string}
+ */
+function liftLine({ speed, heavy }) {
+	const lift = liftOnClimb(speed, heavy);
+	return t(lift.pounds ? "spycraft.climb.liftLine" : "spycraft.climb.liftLineUnweighed", lift);
+}
+
+/* -------------------------------------------- */
+/*  Skydiving's spotters (p111)                  */
+/* -------------------------------------------- */
+
+/**
+ * The Skydiving card's GC button (Table 2.12, p111; M141): roll how long the parachute was open, then one Notice or
+ * Search check for each observer the GC picks on the ground, at the dive's DC.
+ * @param {ChatMessage} message
+ * @param {object} state
+ */
+async function spotSkydiver(message, state) {
+	const diver = fromUuidSync(state.actor ?? "");
+	const dive = cardReading(state, "skydiving")?.picks.find((pick) => pick.group === "dive")?.row ?? "standard";
+	const spotting = skydiveSpotting(dive);
+	const tokens = (canvas.ready ? canvas.tokens.placeables : []).filter((token) => token.actor && token.actor !== diver && ["agent", "npc"].includes(token.actor.type));
+	const form = await askFields({
+		title: t("spycraft.skydive.spotTitle", { name: diver?.name ?? "" }), icon: "fa-solid fa-binoculars",
+		hint: t("spycraft.skydive.spotHint", { dc: spotting.dc }),
+		fields: [{
+			name: "check", label: t("spycraft.facade.check"),
+			options: ["notice.awareness", "search.perception"].map((key) => ({ value: key, label: checkTitle(...key.split(".")) }))
+		}],
+		ok: t("spycraft.skydive.spotRoll")
+	});
+	if (!form) return;
+	const picked = tokens.length ? await chooseMany({
+		title: t("spycraft.skydive.spotTitle", { name: diver?.name ?? "" }), icon: "fa-solid fa-binoculars",
+		entries: tokens.map((token) => ({ id: token.id, label: token.name, checked: false })),
+		ok: t("spycraft.skydive.spotRoll")
+	}) : new Set();
+	if (!picked) return;
+	// The open time, rolled where everyone sees it.
+	const rolls = [];
+	let open = t("spycraft.skydive.openRound");
+	if (spotting.open) {
+		const roll = await new Roll(spotting.open.dice).evaluate();
+		rolls.push(roll);
+		open = t(`spycraft.skydive.open.${spotting.open.unit}`, { count: roll.total });
+	}
+	await postCard(diver, await renderCard("round-summary", {
+		title: t("spycraft.skydive.spotTitle", { name: diver?.name ?? "" }), lines: [open, t("spycraft.skydive.spotDc", { dc: spotting.dc })]
+	}), { rolls, mode: "gm" });
+	const [skill, check] = form.check.split(".");
+	const attribute = findCheck(skill, check)?.attributes[0] ?? "wis";
+	for (const token of tokens.filter((each) => picked.has(each.id))) {
+		await rollQuickCheck(token.actor, { skill, check, attribute, dc: spotting.dc, reason: t("spycraft.skydive.spotReason", { name: diver?.name ?? "" }) });
+	}
+}
+
+/** The Skydiving card's spotting button, for the GC. */
+function skydiveControls(message, state) {
+	if (!game.user.isGM || state?.skill !== "acrobatics" || state.check !== "skydiving") return [];
+	return [{ action: "spotSkydiver", icon: "fa-solid fa-binoculars", label: t("spycraft.skydive.spot"), run: () => spotSkydiver(message, state) }];
 }
 
 /**
@@ -506,6 +607,8 @@ function escapeControls(message, state) {
 /** Called during init. */
 export function registerBodyChecks() {
 	registerCardControls(escapeControls);
+	registerCardControls(skydiveControls);
+	registerCheckSituation("athletics.swim", swimSituation);
 	registerCheckSituation("athletics.bind", bindSituation);
 	registerCheckSituation("athletics.escape", escapeSituation);
 	for (const kind of Object.keys(EXERTION)) registerCheckSituation(`athletics.${kind}`, exertionSituation(kind));

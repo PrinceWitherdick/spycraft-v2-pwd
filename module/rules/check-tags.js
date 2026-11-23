@@ -38,6 +38,8 @@ export function remotePenalty(softer) {
  * @property {"failure"|"success"|"next"|"period"} [ends] What ends it before the period does: a failed check, a
  *   successful one, the next check made (used or not), or nothing.
  * @property {boolean} [barred]  No more of these checks until the period ends.
+ * @property {number} [reach]    It also ends once the character is more than this many feet from where the check
+ *   was made (a Stealth or Hide threat's 30 ft., p122, p163; M141).
  */
 
 /**
@@ -81,9 +83,10 @@ export const LINGERING_GROUPS = Object.freeze({
 	// A friend among an area's dealers, or their wariness, for the mission; a critical failure's bar is LINGERING_BARS' (p165).
 	blackMarket: { checks: ["streetwise.blackMarket"], scope: "area", period: "mission", pages: [165],
 		tiers: { threat: FOCUSED, error: RATTLED } },
-	// Stealth and Hide share their threats and errors; a critical failure's bar is LINGERING_BARS' (p122, p163).
+	// Stealth and Hide share their threats and errors; a critical failure's bar is LINGERING_BARS' (p122, p163). A
+	// threat's edge also ends once the character moves more than 30 ft. from where it was scored (M141).
 	stealth: { checks: ["blend.stealth", "sneak.hide"], scope: "all", period: "scene", pages: [122, 163],
-		tiers: { threat: { cap: 5, error: -1, ends: "failure" }, error: { modifier: -4, error: 1, ends: "success" } } },
+		tiers: { threat: { cap: 5, error: -1, ends: "failure", reach: 30 }, error: { modifier: -4, error: 1, ends: "success" } } },
 	maneuverPersonalVehicle: { checks: ["acrobatics.maneuverPersonalVehicle"], scope: "vehicle", period: "scene", pages: [110], tiers: MANEUVER },
 	maneuverFoot: { checks: ["athletics.maneuverFoot"], scope: "all", period: "scene", pages: [117], tiers: MANEUVER },
 	maneuverVehicle: { checks: ["drive.maneuverVehicle"], scope: "vehicle", period: "scene", pages: [128], tiers: MANEUVER },
@@ -196,20 +199,34 @@ const endsOn = (effect, tier) => effect.ends === "next"
 	|| (effect.ends === "success" && succeeded(tier));
 
 /**
+ * Whether an effect with a reach has ended because the character moved on (p122, p163; M141): more than its reach
+ * from where the check was made.
+ * @param {LingeringEffect|undefined} effect
+ * @param {number|null|undefined} feet How far the character is now from where the check was made; null when unknown.
+ * @returns {boolean}
+ */
+export const movedPast = (effect, feet) => Boolean(effect?.reach) && Number.isFinite(feet) && feet > effect.reach;
+
+/**
  * What a run of earlier checks still leaves on the next one: each tier's effect, until the next check it lasts to,
- * a failure or a success ends it. A new effect of the same tier replaces the old one, so they never stack.
+ * a failure or a success ends it. A new effect of the same tier replaces the old one, so they never stack. An entry
+ * may say the character has since moved on from where its check was made (`moved`), which ends an effect with a reach.
  * @param {LingeringGroup} group
- * @param {(string|null)[]} tiers The earlier checks' tiers in scope this period, oldest first; null for unsettled.
+ * @param {(string|null|{tier: string|null, moved?: boolean})[]} tiers The earlier checks' tiers in scope this period,
+ *   oldest first; null for unsettled.
  * @returns {{from: string[], error: number, dc: number, cap: number, modifier: number, barred: boolean}}
  */
 export function lingeringEffects(group, tiers) {
 	const active = new Map();
 	let barred = false;
-	for (const tier of tiers) {
+	for (const entry of tiers) {
+		const tier = entry && typeof entry === "object" ? entry.tier : entry;
 		if (!tier) continue;
 		for (const [from, effect] of active) if (endsOn(effect, tier)) active.delete(from);
 		const effect = group.tiers[tier];
 		if (effect?.barred) barred = true;
+		// Moved on past its reach, it's gone, and with it the older one of its tier it replaced.
+		else if (effect?.reach && entry?.moved) active.delete(tier);
 		else if (effect) active.set(tier, effect);
 	}
 	const effects = [...active.values()];

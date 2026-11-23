@@ -1,4 +1,4 @@
-import { recordCheckChange, registerCardAction } from "../chat/check-card.js";
+import { recordCheckChange, registerCardAction, registerCardFields } from "../chat/check-card.js";
 import { checkName, signed, t, warn } from "../i18n.js";
 import {
 	HANDS_ON_PENALTY,
@@ -7,6 +7,7 @@ import {
 	LINGERING_GROUPS,
 	lingeringEffects,
 	lingeringGroupOf,
+	movedPast,
 	placeKey,
 	placeName,
 	remotePenalty
@@ -20,7 +21,7 @@ import { addStatus } from "./conditions.js";
 import { actorSize } from "./grapple.js";
 import { inCombat } from "./initiative.js";
 import { drawnWeapons } from "./readiness.js";
-import { targetedActor } from "./scene.js";
+import { actorToken, distanceBetween, targetedActor } from "./scene.js";
 import { needsCommunication } from "./talk.js";
 
 /**
@@ -140,6 +141,51 @@ async function barredByCard(actor, name, key, { target, place }) {
 	return true;
 }
 
+/** Whether a group has an effect that ends once the character moves on (a Stealth or Hide threat's 30 ft.). */
+const reaches = (group) => Object.values(group.tiers).some((effect) => effect?.reach);
+
+/**
+ * Where the character's token stands, for a check whose effect ends once they move on (p122, p163; M141).
+ * @param {Actor} actor
+ * @returns {{scene: string, x: number, y: number}|null}
+ */
+function standingAt(actor) {
+	const token = actorToken(actor);
+	return token?.parent?.id ? { scene: token.parent.id, x: token.x, y: token.y } : null;
+}
+
+/**
+ * Each earlier card's tier, and whether the character has moved past the reach of its effect since (p122, p163;
+ * M141): measured from the place on the card to their token now, or asked once when either is missing.
+ * @param {Actor} actor
+ * @param {import("../rules/check-tags.js").LingeringGroup} group
+ * @param {object[]} cards
+ * @param {boolean} quick A check rolled without a dialog, which asks nothing: an unmeasured effect holds.
+ * @returns {Promise<{tier: string|null, moved: boolean}[]>}
+ */
+async function tiersWithPlace(actor, group, cards, quick) {
+	const now = standingAt(actor);
+	const entries = cards.map((state) => {
+		const tier = tierOf(state);
+		const effect = tier ? group.tiers[tier] : null;
+		if (!effect?.reach) return { tier, moved: false };
+		const then = state.scoredAt;
+		const feet = then && now && then.scene === now.scene ? distanceBetween(then, now) : null;
+		return { tier, moved: movedPast(effect, feet), unknown: feet === null };
+	});
+	// Unmeasured, and the edge would still hold: the player says (the plan's "movedThirty" question).
+	// Asked only when an unmeasured card's own effect is among those in force: its tier's, and no later card's of the
+	// same tier, which would have replaced it.
+	const open = entries.filter((entry) => entry.unknown);
+	const inForce = lingeringEffects(group, entries).from;
+	const asked = open.find((entry) => inForce.includes(entry.tier) && entries.findLast((other) => other.tier === entry.tier) === entry);
+	if (!quick && asked) {
+		const moved = await confirm(t("spycraft.lingering.movedTitle"), t("spycraft.lingering.confirm.threatMoved", { name: actor.name, feet: group.tiers[asked.tier].reach }));
+		for (const entry of open) entry.moved = moved;
+	}
+	return entries.map(({ tier, moved }) => ({ tier, moved }));
+}
+
 /**
  * The situation of a check whose earlier threats and errors linger (registerCheckSituation). On a check rolled
  * without a dialog, only the scopes the system can tell count, and a bar calls it off unasked: the callers check
@@ -173,7 +219,7 @@ function lingeringSituation(name, key) {
 			cards = all.filter((state) => placeKey(state.lingering?.place) === placeKey(place));
 		} else cards = groupCards(actor, group.checks, { scope: group.scope, period: group.period, target, task });
 		if (quick ? barringCards(actor, name, target).length : await barredByCard(actor, name, key, { target, place })) return false;
-		const effects = lingeringEffects(group, cards.map(tierOf));
+		const effects = lingeringEffects(group, reaches(group) ? await tiersWithPlace(actor, group, cards, quick) : cards.map(tierOf));
 		const data = { name: actor.name, check: checkName(key), target: aimedAt?.name ?? "", period: t(`spycraft.lingering.periods.${group.period}`) };
 		if (effects.barred) return refuse(group.scope === "target" && target ? "spycraft.lingering.barredTarget" : "spycraft.lingering.barred", data);
 		const where = place ? { reason: t(`spycraft.lingering.areas.${name}.line`, { place }), state: { lingering: { place } } } : null;
@@ -311,4 +357,11 @@ export function registerCheckTags() {
 		// Before the check's own prompts, so a bar calls it off first.
 		for (const key of group.checks) registerCheckSituation(key, lingeringSituation(name, key), { quick: true, order: -2 });
 	}
+	// Where a check whose effect ends once the character moves on was made: a Stealth or Hide threat's (p122, p163; M141).
+	const placed = Object.values(LINGERING_GROUPS).filter(reaches).flatMap((group) => group.checks);
+	registerCardFields((actor, state) => {
+		if (!placed.includes(`${state.skill}.${state.check}`)) return {};
+		const at = standingAt(actor);
+		return at ? { scoredAt: at } : {};
+	});
 }

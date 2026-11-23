@@ -18,6 +18,8 @@ import {
 	pointedOut,
 	readDetection,
 	sizeHideModifier,
+	STASH_STEPS,
+	stashSizes,
 	stashedSize,
 	stationaryMinutes,
 	successStreak
@@ -28,7 +30,7 @@ import { chooseMany, registerCheckSituation, rollQuickCheck } from "./check.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { lingeringBarred } from "./check-tags.js";
 import { sceneTiers } from "./check-fields.js";
-import { actorRef, postResult, registerResult } from "./check-results.js";
+import { actorRef, postResult, refuse, registerResult } from "./check-results.js";
 import { addStatus, hideFrom, removeStatuses, statusFocus } from "./conditions.js";
 import { actorToken, distanceBetween, sceneCharacters } from "./scene.js";
 import { shotClock } from "./initiative.js";
@@ -116,6 +118,9 @@ function detectionPickerGroups(key) {
 		: `spycraft.detection.rows.${group}.${row}`));
 }
 
+/** A character's Size, Medium unless told (Table 5.13). */
+const sizeOf = (actor) => actor?.system?.sizeCategory || actor?.system?.size || "M";
+
 /**
  * The situation of a covert check (registerCheckSituation): the table's rows and the observers. What earlier Stealth
  * and Hide checks this scene left, and a critical failure's bar, are the "stealth" lingering group's
@@ -124,7 +129,15 @@ function detectionPickerGroups(key) {
  */
 function detectionSituation(key) {
 	const covert = COVERT_CHECKS[key];
-	return async (actor, { ruleEffects = {} } = {}) => {
+	return async (actor, { ruleEffects = {}, aimedAt = null } = {}) => {
+		// What Size of item fits: one stashed on a person at least 1 Size smaller than them, one a Conceal Action involves
+		// 2 smaller than the one acting; in the scenery, any (p161–163; M141).
+		const carrier = key === "sleightOfHand.stashItemPerson" && aimedAt && aimedAt !== actor && ["agent", "npc"].includes(aimedAt.type) ? aimedAt : actor;
+		const carrierSize = sizeOf(carrier);
+		const fits = STASH_STEPS[key] ? stashSizes(carrierSize, STASH_STEPS[key]) : SIZE_ORDER;
+		if (covert.item && !fits.length) return refuse("spycraft.detection.nothingFits", { name: carrier.name });
+		const itemSizes = covert.item ? fits : covert.action && fits.length ? ["", ...fits] : [];
+		const pickedSize = covert.item ? (fits.includes("S") ? "S" : fits.at(-1)) : "";
 		// The covert character's feats: rows they change, a crowd they melt into (Ghost and Mingling feats, p197).
 		const changes = ruleEffects.tableRows ?? [];
 		const crowd = covert.character && Boolean(ruleEffects.crowdSynergy || ruleEffects.crowdInvisible);
@@ -138,8 +151,8 @@ function detectionSituation(key) {
 			picked: shots.length ? gunfirePicks(shots, nearestObserverFeet(actor)) : [],
 			hint: t(covert.character ? "spycraft.detection.hintCharacter" : "spycraft.detection.hintItem"),
 			extra: `${covert.character ? `<label class="checkbox"><input type="checkbox" name="moving"> ${escape(t("spycraft.detection.moving"))}</label>` : ""}`
-				+ `${covert.item ? `<div class="form-group"><label>${escape(t("spycraft.detection.itemSize"))}</label><div class="form-fields"><select name="itemSize">`
-					+ SIZE_ORDER.map((size) => `<option value="${size}"${size === "S" ? " selected" : ""}>${escape(t(`spycraft.sizes.${size}`))}</option>`).join("")
+				+ `${itemSizes.length ? `<div class="form-group"><label>${escape(t(covert.item ? "spycraft.detection.itemSize" : "spycraft.detection.actionItemSize"))}</label><div class="form-fields"><select name="itemSize">`
+					+ itemSizes.map((size) => `<option value="${size}"${size === pickedSize ? " selected" : ""}>${escape(size ? t(`spycraft.sizes.${size}`) : t("spycraft.detection.noItem"))}</option>`).join("")
 					+ "</select></div></div>" : ""}`
 				+ `${crowd ? `<div class="form-group"><label>${escape(t("spycraft.detection.crowdPeople"))}</label><div class="form-fields">`
 					+ "<input type=\"number\" name=\"crowdPeople\" min=\"0\" step=\"1\" value=\"0\"></div></div>" : ""}`
@@ -156,6 +169,11 @@ function detectionSituation(key) {
 			ok: t("spycraft.check.roll")
 		});
 		if (!result) return false;
+		// A Size too big for the stash or the action is refused (p161–162; M141).
+		const chosenSize = String(result.form.itemSize ?? pickedSize);
+		if (STASH_STEPS[key] && chosenSize && !fits.includes(chosenSize)) {
+			return refuse("spycraft.detection.tooBig", { size: t(`spycraft.sizes.${chosenSize}`), name: carrier.name, steps: STASH_STEPS[key] });
+		}
 		const reading = readDetection(key, result.picks, { moving: Boolean(result.form.moving), changes });
 		const observers = possibleObservers(actor)
 			.filter((token) => result.form[`obs__${token.id}`])
@@ -171,7 +189,7 @@ function detectionSituation(key) {
 				};
 			});
 		// The covert character's own Size, or the stashed item's (Table 5.13), smaller on a character with Concealed Carry (p195).
-		const itemSize = key === "sleightOfHand.stashItemPerson" ? stashedSize(String(result.form.itemSize || "S"), ruleEffects.stashSizeSteps ?? 0) : String(result.form.itemSize || "S");
+		const itemSize = key === "sleightOfHand.stashItemPerson" ? stashedSize(chosenSize || "S", ruleEffects.stashSizeSteps ?? 0) : chosenSize || "S";
 		const size = covert.item ? sizeHideModifier(itemSize) : covert.character ? sizeHideModifier(actor.system.sizeCategory || actor.system.size || "M") : 0;
 		const tableModifier = reading.modifier + size;
 		const lines = [t("spycraft.detection.reason", {

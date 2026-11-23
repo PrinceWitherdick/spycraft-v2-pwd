@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-	SPOT_CHECKS, SPOT_REACH, itemSkills, complexityOf, disableOutcome, modifyCharge, modifyComplexity, modifyOutcome, optimizeDc, optimizeOutcome, optimizeSaveDc, optimizedBoost, repairErrorDc, repairOutcome, repairable,
-	sabotageError, sabotageOutcome, workingPower
+	SPOT_CHECKS, SPOT_REACH, itemSkills, complexityOf, disableOutcome, modifyCharge, modifyComplexity, modifyOutcome, optimizeDc, optimizeOutcome, optimizeSaveDc, optimizedBoost, optimizedSaveDue, repairErrorDc, repairOutcome, repairable,
+	sabotageError, sabotageOutcome, tamperTell, workingPower
 } from "../../module/rules/repair.js";
 
 describe("Complexity (p226)", () => {
@@ -166,5 +166,36 @@ describe("modifyCharge (p129, p142; M140)", () => {
 		expect(modifyCharge(1500, modifyOutcome("criticalFailure", { errorDice: 2 }).cost)).toBeNull();
 		expect(modifyCharge(null, 0.5)).toBeNull();
 		expect(modifyCharge(0, 1)).toBeNull();
+	});
+});
+
+describe("an optimized item's save after each use (p122, p129, p142; M141)", () => {
+	it("is due after a check at the boosted Power Rating this scene", () => {
+		expect(optimizedSaveDue({ boost: 1, scene: "3", noSaves: false, saved: false }, "3")).toBe(true);
+		// A boost from an earlier scene has gone.
+		expect(optimizedSaveDue({ boost: 1, scene: "2", noSaves: false, saved: false }, "3")).toBe(false);
+		expect(optimizedSaveDue(null, "3")).toBe(false);
+	});
+
+	it("stops for the scene once the no-more-saves benefit has a save passed", () => {
+		expect(optimizedSaveDue({ boost: 1, scene: "3", noSaves: true, saved: false }, "3")).toBe(true);
+		expect(optimizedSaveDue({ boost: 1, scene: "3", noSaves: true, saved: true }, "3")).toBe(false);
+		// Without the benefit a pass spares nothing.
+		expect(optimizedSaveDue({ boost: 2, scene: "3", noSaves: false, saved: true }, "3")).toBe(true);
+	});
+});
+
+describe("what a failed Sabotage or Disable gives away (p128–130, p141–143; M141)", () => {
+	it("makes a Sabotage error plain to the next opponent who uses the item", () => {
+		expect(tamperTell("sabotage", "error")).toBe("opponent");
+		// A Disable error only spares the item its save.
+		expect(tamperTell("disable", "error")).toBe(null);
+	});
+
+	it("fools the character on a critical failure of either", () => {
+		expect(tamperTell("sabotage", "criticalFailure")).toBe("fooled");
+		expect(tamperTell("disable", "criticalFailure")).toBe("fooled");
+		expect(tamperTell("sabotage", "failure")).toBe(null);
+		expect(tamperTell("disable", "success")).toBe(null);
 	});
 });

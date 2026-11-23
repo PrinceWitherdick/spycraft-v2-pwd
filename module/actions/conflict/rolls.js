@@ -3,7 +3,7 @@ import { synergyBoost } from "../../chat/group-card.js";
 import { t, warn } from "../../i18n.js";
 import { cardOutcome } from "../../rules/check-card.js";
 import { sideHelp } from "../../rules/conflict-play.js";
-import { PROMPT_TAGS, crisisCheck, promptModifiers, roleOf } from "../../rules/conflicts.js";
+import { PROMPT_TAGS, crisisCheck, promptModifiers, roleOf, sidePowerItems } from "../../rules/conflicts.js";
 import { rollSkillCheck } from "../check.js";
 import { rollSave } from "../save.js";
 import { documentOf as actorOf } from "../vehicle-feats.js";
@@ -143,7 +143,9 @@ export async function rollForSide(conflict, side, twist = null) {
 			// A seductive NPC's +4 in a seduction (p452).
 			type: conflict.type,
 			synergy: sideHelpers(conflict, side).length ? ["tactics"] : []
-		}
+		},
+		// A hacking side's computer, whose Power Rating the check uses: an optimized one saves after it (p129; M141).
+		...(sidePowerItems(conflict, side).length ? { cardExtra: { powerItems: sidePowerItems(conflict, side) } } : {})
 	});
 }
 

@@ -1672,3 +1672,16 @@ export function conflictWinner(conflict) {
 	}
 	return null;
 }
+
+/**
+ * The items whose Power Rating a side's round check uses (p129, p373; M141): in a hacking conflict, the computer the
+ * side hacks with or defends, whose rating its Strategies and Table 6.6 read. An optimized one makes its Damage save
+ * after each such check (module/actions/repair.js).
+ * @param {{type?: string, sides?: Record<string, {computer?: string}>}} conflict
+ * @param {string} side
+ * @returns {string[]} Item UUIDs.
+ */
+export function sidePowerItems(conflict, side) {
+	const computer = conflict?.type === "hacking" ? conflict.sides?.[side]?.computer : "";
+	return computer ? [computer] : [];
+}

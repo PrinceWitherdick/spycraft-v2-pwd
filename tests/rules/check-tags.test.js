@@ -7,7 +7,8 @@ import {
 	LINGERING_GROUPS,
 	lingeringEffects,
 	lingeringGroupOf,
-	mediationBarPeriod
+	mediationBarPeriod,
+	movedPast
 } from "../../module/rules/check-tags.js";
 import { CHECKS } from "../../module/rules/checks-table.js";
 
@@ -121,5 +122,27 @@ describe("lingering threats and errors (p108–170)", () => {
 		expect(lasts("moderate")).toBe("scene");
 		expect(lasts("minor")).toBe("mission");
 		expect(LINGERING_BARS.mediation.lasts({})).toBe("mission");
+	});
+});
+
+describe("a Stealth or Hide threat's edge ends past 30 ft. (p122, p163; M141)", () => {
+	const group = LINGERING_GROUPS.stealth;
+
+	it("keeps the threat's +5 cap and −1 error range while the character stays within 30 ft.", () => {
+		const effects = lingeringEffects(group, [{ tier: "threat", moved: false }]);
+		expect(effects.from).toEqual(["threat"]);
+		expect([effects.cap, effects.error]).toEqual([5, -1]);
+	});
+
+	it("drops it once they've moved more than 30 ft. from where it was scored", () => {
+		expect(movedPast(group.tiers.threat, 35)).toBe(true);
+		expect(movedPast(group.tiers.threat, 30)).toBe(false);
+		expect(movedPast(group.tiers.threat, null)).toBe(false);
+		// An error's penalty has no reach, so moving doesn't end it.
+		expect(movedPast(group.tiers.error, 100)).toBe(false);
+		expect(lingeringEffects(group, [{ tier: "threat", moved: true }]).from).toEqual([]);
+		// An older threat it replaced goes with it, and the success still ends an error.
+		expect(lingeringEffects(group, ["threat", { tier: "threat", moved: true }]).from).toEqual([]);
+		expect(lingeringEffects(group, ["error", { tier: "threat", moved: true }]).from).toEqual([]);
 	});
 });

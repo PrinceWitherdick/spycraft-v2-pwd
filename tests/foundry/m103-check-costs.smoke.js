@@ -23,6 +23,9 @@ function endorse(agent, { remote }) {
 		expect(box, "the Remote box").toBeTruthy();
 		expect(box.hidden, "the Remote box shown").toBe(false);
 		fill(element, { dc: "10", remote });
+		// Each is an endorsement of its own, not a retry of the last, which would wait out its hour (p104; M141).
+		const retry = element.querySelector("[name=retry]");
+		if (retry) retry.checked = false;
 	});
 	return withDice([[12, 20]], () => rollSkillCheck(agent, "networking", { check: "endorsement" }));
 }

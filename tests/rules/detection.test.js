@@ -11,7 +11,10 @@ import {
 	modeRow,
 	readDetection,
 	sizeHideModifier,
+	STASH_STEPS,
 	stashFinds,
+	stashFits,
+	stashSizes,
 	stationaryMinutes,
 	successStreak
 } from "../../module/rules/detection.js";
@@ -159,5 +162,22 @@ describe("finding stashed items (stashFinds, p162)", () => {
 		const { found, missed } = stashFinds(items, 14);
 		expect(found.map((item) => item.name)).toEqual(["pick", "card"]);
 		expect(missed.map((item) => item.name)).toEqual(["gun"]);
+	});
+});
+
+describe("what Size of item a stash or Conceal Action takes (p161–162; M141)", () => {
+	it("stashes on a person only what's at least 1 Size smaller than them", () => {
+		expect(STASH_STEPS["sleightOfHand.stashItemPerson"]).toBe(1);
+		expect(stashFits("S", "M", 1)).toBe(true);
+		expect(stashFits("M", "M", 1)).toBe(false);
+		expect(stashFits("M", "L", 1)).toBe(true);
+	});
+
+	it("conceals an action with an item only 2 Sizes smaller than the one acting", () => {
+		expect(STASH_STEPS["sleightOfHand.concealAction"]).toBe(2);
+		expect(stashFits("T", "M", 2)).toBe(true);
+		expect(stashFits("S", "M", 2)).toBe(false);
+		expect(stashSizes("M", 2)).toEqual(["N", "F", "D", "T"]);
+		expect(stashFits("X", "M", 1)).toBe(false);
 	});
 });

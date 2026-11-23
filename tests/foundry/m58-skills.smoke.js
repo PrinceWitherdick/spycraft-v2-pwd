@@ -35,16 +35,17 @@ describe("M58 skill-check side rules", () => {
 		expect(modifier(card, "surprise")?.value).toBe(agent.system.surprise);
 	});
 
-	it("posing as a profession uses the Profession bonus for Bluff/Deception (p148)", async () => {
+	it("posing as a profession uses the Profession bonus for Falsify/Disguise (p148)", async () => {
 		// A plain test agent has no Career Levels, so no ranks: give it 3 Soldier levels first.
 		const agent = await agentWithGear([]);
 		// A misc bonus too, so Profession's bonus differs from Bluff's.
 		await agent.update({ "system.skills.profession.bought": [4], "system.skills.profession.misc": 3 });
 		await waitFor(() => agent.system.skills.profession.ranks >= 1, { message: "the Profession ranks" });
+		// The Disguise check that makes the disguise; Deception takes it only once one is worn (M141, m141-checks).
 		fillNext({ professionPose: true });
-		const card = await withDice(everyDie(10), () => rollSkillCheck(agent, "bluff", { check: "deception" }));
+		const card = await withDice(everyDie(10), () => rollSkillCheck(agent, "falsify", { check: "disguise" }));
 		const profession = Math.max(...agent.system.skills.profession.bonuses.map((entry) => entry.total));
-		const own = agent.system.skills.bluff.bonuses.find((entry) => entry.attribute === "cha").total;
+		const own = agent.system.skills.falsify.bonuses.find((entry) => entry.attribute === "wis").total;
 		expect(modifier(card, "profession")?.value).toBe(profession - own);
 	});
 

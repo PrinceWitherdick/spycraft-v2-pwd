@@ -1,9 +1,9 @@
 import { postCheckCard } from "../chat/check-card.js";
 import { SKILLS } from "../config.js";
-import { checkTitle, parseDc, signed, t, warn } from "../i18n.js";
+import { checkTitle, parseDc, signed, t, unitText, warn } from "../i18n.js";
 import { assembleCheck, assembleKnowledgeCheck, automaticSynergy, canTake, capTooLow, checkModeFor, checkTime } from "../rules/checks.js";
 import {
-	BRIBE_SKILLS, CROSS_CHECK_TIME, INVESTMENT_SIZE_MULTIPLIERS, crossCheckFor, investmentCharge, investmentMultiplier, retryCheck, tagsCrossCheck,
+	BRIBE_SKILLS, CROSS_CHECK_TIME, INVESTMENT_SIZE_MULTIPLIERS, crossCheckFor, investmentCharge, investmentMultiplier, retryCheck, retryReadyAt, retryWait, tagsCrossCheck,
 	withoutTags
 } from "../rules/check-fields.js";
 import { checksFor, findCheck } from "../rules/checks-table.js";
@@ -911,6 +911,16 @@ function wireCheckDialog(actor, skill, parts, extraTags, { roller, ...preview })
  */
 
 /**
+ * How long a retry of a failed try must still wait, as words, or "" when it may be made now (p104; M141).
+ * @param {{at: number|null, seconds: number}} failed lastFailure's.
+ * @returns {string}
+ */
+function retryWaitText(failed) {
+	const wait = retryWait(retryReadyAt(failed), game.time.worldTime);
+	return wait ? unitText(wait.count, wait.unit) : "";
+}
+
+/**
  * Whether a requested roll may no longer be made, now its dialog has closed.
  * @param {RollRequest|null|undefined} request
  * @returns {boolean}
@@ -1744,7 +1754,12 @@ export async function rollSkillCheck(actor, skill, {
 		// Ticked when the last failure was this check against this target; the count is the chosen check's.
 		retry: failed ? {
 			checked: failed.target === aimedUuid && (!preselected || failed.check === preselected.key),
-			hint: t("spycraft.check.retry.hint", { check: checkTitle(skill, failed.check), tier: t(`spycraft.check.retry.tiers.${failed.tier}`) })
+			hint: [
+				t("spycraft.check.retry.hint", { check: checkTitle(skill, failed.check), tier: t(`spycraft.check.retry.tiers.${failed.tier}`) }),
+				// Not until the failed try's time has passed (p104; M141).
+				...(!complexTask && !failed.task && findCheck(skill, failed.check)?.retry !== "special" && retryWaitText(failed)
+					? [t("spycraft.check.retry.wait", { time: retryWaitText(failed) })] : [])
+			].join(" ")
 		} : null,
 		bribeOptions: bribeable ? [
 			{ value: "", label: t("spycraft.check.bribeInsteadNone") },
@@ -1787,6 +1802,14 @@ export async function rollSkillCheck(actor, skill, {
 	const attempts = form.retry && row ? attemptsAt(actor, skill, row.key, aimedUuid) : { failures: 0, criticalFailure: false };
 	const refused = retryCheck(row, attempts);
 	if (!refused.allowed) return refuseRoll(`spycraft.check.retry.${refused.reason}`, { check: checkTitle(skill, row.key) });
+	// Too soon: the failed try's time hasn't passed (p104; M141). The GC may overrule; a player waits. A Retry entry
+	// that sets its own terms, and a Complex Task's Challenges, which keep their own time, aren't held to it.
+	const waits = !complexTask && !failed?.task && row?.retry !== "special";
+	if (waits && attempts.failures && failed && failed.check === row.key && failed.target === aimedUuid && retryWaitText(failed)) {
+		const data = { check: checkTitle(skill, row.key), time: retryWaitText(failed) };
+		if (!game.user.isGM) return refuseRoll("spycraft.check.retry.tooSoon", data);
+		if (!(await confirm(t("spycraft.check.retry.tooSoonTitle"), t("spycraft.check.retry.overrule", data)))) return refuseRoll("spycraft.check.retry.tooSoon", data);
+	}
 	if (refused.needsApproval) ui.notifications.info(t("spycraft.check.retry.needsApproval"));
 	// A Cross-Check made actively takes triple the time (p103); the player asks for it, since it's usually secret.
 	const crossCheck = !forceMode && Boolean(form.crossCheck) && crossCheckFor(row, earlyRules.effects, group) && !row.modes.includes("active");

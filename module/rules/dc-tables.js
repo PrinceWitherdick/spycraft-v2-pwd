@@ -157,12 +157,14 @@ export const DC_TABLES = named({
 				pick: "one",
 				required: true,
 				rows: [
-					// `deviation`: the landing's base deviation, in d20s of feet (skydiveDeviationDice).
-					{ key: "standard", dc: 15, deviation: 8, time: true, note: true },
-					{ key: "tier1", dc: 20, deviation: 5, time: true, note: true },
-					{ key: "tier2", dc: 25, deviation: 4, time: true, note: true },
-					{ key: "tier3", dc: 30, deviation: 3, time: true, note: true },
-					{ key: "tier4", dc: 40, deviation: 2, time: true, note: true }
+					// `deviation`: the landing's base deviation, in d20s of feet (skydiveDeviationDice); `spotDc`: the base
+					// Notice or Search DC to spot the diver while the parachute is open, and `open` how long it's open
+					// past the fall, as dice of a unit (null: until the round ends) (skydiveSpotting; M141).
+					{ key: "standard", dc: 15, deviation: 8, spotDc: 20, open: { dice: "3d4", unit: "minute" }, time: true, note: true },
+					{ key: "tier1", dc: 20, deviation: 5, spotDc: 30, open: { dice: "3d4", unit: "round" }, time: true, note: true },
+					{ key: "tier2", dc: 25, deviation: 4, spotDc: 35, open: { dice: "2d4", unit: "round" }, time: true, note: true },
+					{ key: "tier3", dc: 30, deviation: 3, spotDc: 40, open: { dice: "1d4", unit: "round" }, time: true, note: true },
+					{ key: "tier4", dc: 40, deviation: 2, spotDc: 50, open: null, time: true, note: true }
 				]
 			},
 			{

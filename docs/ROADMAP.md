@@ -4703,5 +4703,81 @@ whose money isn't tracked, sees the cost line only.
   pass, 202 of 202, m63-time on a rerun after the fix above. No markup or CSS changed, so the layout
   batch wasn't run. `npm run overlap` finds none of the new text. `npm run pack` wasn't run: Foundry was open.
 
-## Before going public
-See "Before any public release" in `docs/LEGAL.md`, and M54's rename. The Spycraft name is Product Identity.
+### M141: Skill-check side rules (built; smoke-tested in Foundry)
+The fifth milestone from the late November audit: what a skill check does around its result. Pure rules are in
+`module/rules/falsify.js` (`authenticateResult`, `watchAfter`'s `dueAt`, `recheckDue`), `repair.js` (`optimizedSaveDue`,
+`tamperTell`), `athletics.js` (`canRunJump`, `swimFeet`, `towLimit`, `liftOnClimb`, `skydiveSpotting`), `dc-tables.js`
+(Table 2.12's `spotDc` and `open`), `check-fields.js` (`trySeconds`, `retryReadyAt`, `retryWait`), `check-tags.js`
+(an effect's `reach`, `movedPast`), `detection.js` (`STASH_STEPS`, `stashFits`, `stashSizes`), `skills.js`
+(`professionPoseInPlay`) and `initiative.js` (`actionBudget`'s `surpriseActions`). The Foundry side is in
+`module/actions/falsify.js`, `repair.js`, `check-item.js`, `codes.js`, `body-checks.js`, `check.js`, `check-fields.js`,
+`check-tags.js`, `detection.js`, `check-side-rules.js`, `combat-actions.js` (one line, M142's file) and
+`module/apps/FluidInitiativeApp.js`.
+- **Authenticate (p112, #1):** against something genuine the check reads Table 2.15's DC and its GC Apply tells the
+  examiner the verdict they believe: genuine or fake on a success, nothing on a failure, the opposite of the truth on an
+  error or critical failure. The GC's card gives the truth and the questions about the maker (1 on a threat, 1 more per
+  die on a critical success, 5 at most). Against a forgery the see-through Apply does the same. A player's check, which
+  can't be told whether a forgery is in play, lets the GC name one on Apply.
+- **An optimized item's save (p122, p129, p142, #2):** a check or attack card made with an item optimized this scene
+  makes its Damage save once, on the active GC's client, until a save passes with the no-more-saves benefit. The item is
+  the attack's weapon, the check's kit or its Made with item, which now offers an item optimized this scene; a code's
+  Mathematics checks carry its computer, and cracking a code with one saves once. A hacking side's round check carries
+  the side's computer, so an optimized one saves after each (Alex's follow-up). The sheet button stays.
+- **Sabotage and Disable tells (p128–130, p141–143, #3):** a Sabotage error leaves a tell on the item, and the next user
+  who isn't the saboteur is whispered that it was tampered with. A Sabotage or Disable critical failure whispers the
+  roller that it worked. The page gives a Disable error no tell (it only spares the item's save), so it has none; the
+  plan named both.
+- **Running jumps (Table 2.11, p109, #4):** a running jump or running high jump picked from the table is refused with a
+  heavy load or worse, or in full armor, and the card notes the 20-ft. run up. Height caps stay text (Q7).
+- **Swim, towing and lifting (p116, p119–120, #5):** a Swim card gives ¼ the Speed (½ on a critical success) and the tow:
+  up to 2 people within twice the heaviest load at ⅛ the Speed. A Climb card gives the lift: twice the heaviest load,
+  ¼ the Speed a round, ½ if the one lifted helps.
+- **Spotting a skydiver (Table 2.12, p111, #6):** each dive row has its spotting DC (20, 30, 35, 40, 50) and open time
+  (3d4 minutes, 3d4, 2d4 or 1d4 rounds, or to the round's end; the plan left out the last). The Skydiving card's GC
+  button rolls the open time and a Notice or Search check for each observer the GC ticks.
+- **Retry timing (p104, #7):** every skill card keeps the world time. A retry of the same check and target before the
+  failed try's time has passed is refused for a player and asked of the GC, and the dialog's retry hint says how long is
+  left. Combat-action times (free, half, full), times that vary, a Retry entry that sets its own terms and a Complex
+  Task's Challenges aren't waited out. A try False Start stopped (p202) waits only to Table 3.1's restart point.
+- **Stealth's 30 ft. (p122, p163, #8):** a Stealth or Hide card keeps its token's place, and a threat's +5 cap and −1
+  error range end once the character is more than 30 ft. from it. With no token then or now, the player is asked.
+- **Stash Sizes (p161–162, #9):** a stash on a person lists only items at least 1 Size smaller than that person, and a
+  Conceal Action an optional item at least 2 smaller than the roller; a bigger one is refused.
+- **Profession in a disguise (p148, #10):** M58 had already built the stand-in (the roll dialog's Profession box). M141
+  holds it to the page: always on the Disguise check, on Deception only in a disguise or cover identity, and on Notice,
+  Search and Detect Lie only against someone in one (or from a disguise's card). The card's reason names it.
+- **A façade's next look (p132, #11):** an observer who buys a disguise is due again after 1, 2, 4… hours on the clock,
+  a forgery after as many days. The GC is whispered a prompt with the "Someone checks it" button set to that observer.
+- **An Ambush critical success (p170, #12):** the ambushers' budget in the surprise round is 2 free or half actions, and
+  the Fluid window tags the count.
+- **Concentration (p149, Table 2.37, #13; Alex's answer to Q8):** "several DC and error range modifiers may apply", so
+  they add up: the worst row of each condition family (shaken I–IV is one condition at one level; exhausted supersedes
+  fatigued; bleeding and drunk are rows of their own), and one row of each kind of situation (motion or weather,
+  shouting, a blast or fire). Before, only the worst condition counted and no situation was ever passed. The
+  Concentration prompt has a GC Distractions button for the three; until it's used, the Motion/Weather row is read from
+  the scene's weather (moderate rain mild, heavy rain moderate, a storm extreme, a hurricane or tornado violent).
+- Notes and counters: none changed. New flags: an item's `tamperTell`, the GC prompt's `facadeRecheck`; new card fields
+  `rolledAt` (every skill check), `scoredAt` (Stealth, Hide) and `powerItems`; a code card's `computer`; a façade
+  watch's `dueAt` and `prompted`.
+- Judgement calls:
+  - "Heavy armor" for a running jump is full armor, the heaviest of p286's classes, which name no "heavy" one.
+  - Towing moves ⅛ the Speed whatever the tier, the one figure the page gives.
+  - A disguise is due again only on the clock; the time "in its presence" is the GC's, so it's a prompt, not a roll.
+  - An optimized item saves once per card. Uses that aren't a check by its owner (a defense system deployed, an
+    investigator's check against a cover's Power Rating, a core command) don't call for it.
+  - A retry's wait counts minute times and longer; a round-long check is the fight's to pace.
+- Left to the GC: whether the profession posed as matches a focus; the Motion/Weather row for motion (a cockpit's
+  Maneuver) and for weather Table 2.37 doesn't name; what the maker questions are answered with; who of the observers saw the diver.
+- Existing tests changed: medicine's Therapy retry now advances the clock 4 hours first, m84's False Start retry 10
+  minutes, m103's two endorsements untick the retry box (each is a task of its own), and m58's Profession pose test
+  uses Falsify/Disguise (Deception now needs a disguise worn).
+- The smoke batch (`tests/foundry/m141-checks.smoke.js`) passed 12/12 before the follow-ups, and the layout batch's new test (the Fluid
+  window's surprise actions tag) passes. The `text-centring` audit puts the tag at −1px at 1×, 1.25× and 1.5×.
+  The touched batches (repair, falsify, body-outcomes, check-tags, m116-lingering, m78-hiding, m63-ambush,
+  m117-fights-devices, combat, m44-against, social-checks, check-fields, environment, origins, m63-time,
+  m103-check-costs, check-dcs, m70-outdoors, m58-skills, m84-workshop, medicine) pass; combat's fire test failed once
+  on core's `Canvas.ping` long-press error and passed on the rerun, and m103's Remote test was fixed as above. No pack, class or feat changed, so `premades`, `cross-class`, `pack` and `overlap` weren't run.
+- Unit tests 16950 → 17183 over the whole tree; 30 are M141's, the rest M142's and M143's, built alongside.
+- Alex's follow-ups (Concentration, the hacking computer's save): m141-checks now passes 14/14, and body, m124-hacking,
+  conflict, m63-conflicts, repair and core-commands pass, 60 of 60. The `text-centring` audit puts the prompt's new
+  Distractions button at −1px at 1×, 1.25× and 1.5×, as Roll Concentration beside it.

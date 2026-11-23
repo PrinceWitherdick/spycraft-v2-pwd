@@ -149,7 +149,7 @@ describe("Smash from altitude (p367)", () => {
 
 describe("a chase's Step 4 alongside combat (p367)", () => {
 	it("leaves drivers, pilots and runners 1 half action", () => {
-		expect(actionBudget({ chasing: true })).toEqual({ halves: 1, oneAction: false });
+		expect(actionBudget({ chasing: true })).toEqual({ halves: 1, oneAction: false, surpriseActions: 0 });
 		expect(actionBudget({ chasing: true, pressed: true }).halves).toBe(1);
 		expect(actionBudget({ chasing: true, reeling: true }).halves).toBe(0);
 	});

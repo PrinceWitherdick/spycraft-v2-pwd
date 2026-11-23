@@ -33,6 +33,7 @@ import { FIRST_STRIKE_MARK } from "../rules/class-abilities.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { refundRollerDice, rollRollerDice, spendRollerDice } from "./action-dice.js";
 import { activeCampaign } from "./campaign.js";
+import { ambushOf } from "./ambush.js";
 import { chooseMany, confirm, rollQuickCheck } from "./check.js";
 import { addStatus, hasCondition, heldConditions, removeStatuses, stabilize } from "./conditions.js";
 import { postContest, postSweep, registerContestKind, sweepTitle } from "./contest.js";
@@ -91,7 +92,9 @@ export function combatantBudget(combatant, operators = chaseOperators(combatant.
 		reeling: statuses.has("reeling"),
 		nauseated: statuses.has("nauseated"),
 		surprise: Boolean(combatant.combat?.isSurpriseRound),
-		chasing: Boolean(combatant.actor) && operators.has(combatant.actor.uuid)
+		chasing: Boolean(combatant.actor) && operators.has(combatant.actor.uuid),
+		// An Ambush critical success's 2 free or half actions in the surprise round (p170; M141).
+		surpriseActions: ambushOf(combatant.actor)?.actions ?? 1
 	});
 }
 

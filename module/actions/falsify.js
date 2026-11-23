@@ -1,7 +1,8 @@
-import { flaggedMessages } from "../chat/cards.js";
+import { flaggedMessages, postNote } from "../chat/cards.js";
+import { registerNoteAction } from "../chat/note-actions.js";
 import { registerCardControls } from "../chat/check-card.js";
 import { checkTitle, signed, t, warn } from "../i18n.js";
-import { cardOutcome } from "../rules/check-card.js";
+import { cardOutcome, succeeded } from "../rules/check-card.js";
 import { DC_TABLES, cardReading } from "../rules/dc-tables.js";
 import {
 	COVER_UP,
@@ -9,6 +10,7 @@ import {
 	FACADES,
 	OBSERVER_GROUPS,
 	SEE_THROUGH,
+	authenticateResult,
 	coverTask,
 	coverUpEffects,
 	facadeEdge,
@@ -16,6 +18,7 @@ import {
 	forgeryForm,
 	observerRows,
 	recheckAfter,
+	recheckDue,
 	seesThrough,
 	seesThroughForm,
 	watchAfter
@@ -27,7 +30,10 @@ import { SYSTEM_ID } from "../system-id.js";
 import { amendTask, registerTaskPart, taskState } from "../chat/task-card.js";
 import { askFields, chooseOption, registerCheckSituation, rollSkillCheck } from "./check.js";
 import { storedTable } from "./dc-tables.js";
-import { sceneCharacters } from "./scene.js";
+import { coverIdentityInUse } from "./feat-rules.js";
+import { professionPoseInPlay } from "../rules/skills.js";
+import { onClockTick, sceneCharacters } from "./scene.js";
+
 import { actorRef, missionEpoch, patientOf, postResult, refuse, registerResult } from "./check-results.js";
 import { keyOf } from "./hazards.js";
 
@@ -40,6 +46,14 @@ import { keyOf } from "./hazards.js";
  *   Media with a forgery picked. The players never see the prompt.
  * - A Cover Up against an open Forensics task (module/chat/task-card.js) spends its margin on more Challenges, a
  *   higher DC or a wider error range there, and an error's sloppy effects take them away.
+ *
+ * - Authenticate against something genuine reads Table 2.15's DC, and its Apply tells the examiner the verdict they
+ *   believe, reversed on an error, with a threat's and critical success's questions about the maker (p112; M141). A
+ *   player's check leaves the GC to say, on Apply, whether it was a forgery after all.
+ * - An observer who bought a façade is due to look again after 1, 2, 4… hours (days for a forgery) on the clock: the GC
+ *   is whispered a prompt with the "Someone checks it" button set to them (p132; M141).
+ * - inDisguise tells module/actions/check-side-rules.js whether a check is made in or against a disguise, for the
+ *   Profession bonus in its place (p148; M141).
  *
  * Flags: a character's `disguise` (the façade they wear, for the mission), and a forger's `forgeries`, by the id of
  * the card that made each. Each façade keeps a record of the observers who've checked it.
@@ -100,12 +114,21 @@ function disguiseOn(actor) {
 }
 
 /**
+ * Every character in the world that may keep a façade: the world's actors and every scene's unlinked tokens' own.
+ * @returns {Actor[]}
+ */
+const worldCharacters = () => [
+	...game.actors.contents,
+	...game.scenes.contents.flatMap((scene) => scene.tokens.filter((token) => !token.actorLink && token.actor).map((token) => token.actor))
+];
+
+/**
  * Every forgery in the world of a form a check may see through.
  * @param {string} key "skill.check".
  * @returns {{ref: FacadeRef, facade: Facade, holder: Actor}[]}
  */
 function forgeriesFor(key) {
-	return game.actors.contents.flatMap((actor) => Object.values(actor.getFlag(SYSTEM_ID, FORGERIES_FLAG) ?? {})
+	return worldCharacters().flatMap((actor) => Object.values(actor.getFlag(SYSTEM_ID, FORGERIES_FLAG) ?? {})
 		.filter((facade) => facade?.id && seesThroughForm(key, facade.form))
 		.map((facade) => ({ ref: { kind: "forgery", holder: actor.uuid, id: facade.id }, facade, holder: actor })));
 }
@@ -225,7 +248,9 @@ function seeThroughSituation(key) {
 		const ref = await facadeFor(actor, key, context);
 		if (ref === false) return false;
 		const found = facadeAt(ref);
-		if (!found) return null;
+		// Authenticate against something genuine, or against what a player can't know: Table 2.15's DC, and the verdict
+		// on Apply, where the GC says whether a player's item was a forgery (p112; M141).
+		if (!found) return key === AUTHENTICATE ? { state: { apply: { kind: "authenticate", by: "gm", patient: actorRef(actor), ...(game.user.isGM ? {} : { askFake: true }) } } } : null;
 		const { facade, holder } = found;
 		const name = facadeName(facade, holder);
 		const watch = facade.watches?.[keyOf(actor.uuid)];
@@ -270,18 +295,153 @@ async function applySeeThrough(message, state, tier) {
 	const { facade, holder } = found;
 	const outcome = cardOutcome(state);
 	const seen = seesThrough({ result: outcome.result, bonus: outcome.bonus }, facade);
-	const watch = watchAfter(facade.watches?.[keyOf(observer.uuid)] ?? null, { tier, seen });
-	await saveFacade(state.apply.facade, holder, { ...facade, watches: { ...(facade.watches ?? {}), [keyOf(observer.uuid)]: watch } });
-	const name = facadeName(facade, holder);
-	const lines = [];
-	if (seen) lines.push(t("spycraft.facade.seen", { name: observer.name, facade: name }));
-	else if (watch.fooled) lines.push(t("spycraft.facade.fooled", { name: observer.name, facade: name }));
-	else {
-		const after = recheckAfter(watch.checks);
-		lines.push(t("spycraft.facade.bought", { name: observer.name, facade: name }));
-		lines.push(t(`spycraft.facade.recheck.${FACADES[facade.kind].unit}`, { count: after }));
-	}
+	const lines = await watchFacade(state.apply.facade, { facade, holder }, observer, { tier, seen });
+	// An Authenticate check tells the examiner what they believe of it (p112; M141).
+	if (`${state.skill}.${state.check}` === AUTHENTICATE) lines.push(...(await tellVerdict(observer, state, seen ? tier : succeeded(tier) ? "failure" : tier, true)));
 	await postResult(observer, t(`spycraft.facade.checkTitle.${facade.kind}`, { name: observer.name }), lines, [], { mode: "gm" });
+}
+
+/**
+ * Record an observer's check against a façade, with when they're due to look again (p132; M141).
+ * @param {FacadeRef} ref
+ * @param {{facade: Facade, holder: Actor}} found
+ * @param {Actor} observer
+ * @param {{tier: string, seen: boolean}} check
+ * @returns {Promise<string[]>} The GC's lines.
+ */
+async function watchFacade(ref, { facade, holder }, observer, { tier, seen }) {
+	const unit = FACADES[facade.kind].unit;
+	// The observer's UUID is kept with the record, since a token actor's key can't be turned back into one.
+	const watch = { ...watchAfter(facade.watches?.[keyOf(observer.uuid)] ?? null, { tier, seen, now: game.time.worldTime, unit }), observer: observer.uuid };
+	await saveFacade(ref, holder, { ...facade, watches: { ...(facade.watches ?? {}), [keyOf(observer.uuid)]: watch } });
+	const name = facadeName(facade, holder);
+	if (seen) return [t("spycraft.facade.seen", { name: observer.name, facade: name })];
+	if (watch.fooled) return [t("spycraft.facade.fooled", { name: observer.name, facade: name })];
+	return [t("spycraft.facade.bought", { name: observer.name, facade: name }), t(`spycraft.facade.recheck.${unit}`, { count: recheckAfter(watch.checks) })];
+}
+
+/* -------------------------------------------- */
+/*  Authenticate (p112)                          */
+/* -------------------------------------------- */
+
+const AUTHENTICATE = "analysis.authenticate";
+
+/**
+ * Whisper an Authenticate check's examiner the verdict they believe, and give the GC the truth and the questions
+ * (p112; M141). The examiner's owners never learn that an error reversed it.
+ * @param {Actor} examiner
+ * @param {object} state The card's.
+ * @param {string} tier The tier to read the verdict at: a success that didn't see through a forgery as a failure.
+ * @param {boolean} fake
+ * @returns {Promise<string[]>} The GC's lines.
+ */
+async function tellVerdict(examiner, state, tier, fake) {
+	const result = authenticateResult(tier, { fake, dice: state.threatDice ?? 0 });
+	if (!result) return [];
+	const believed = result.verdict ?? "unsure";
+	const whisper = game.users.filter((user) => user.isGM || examiner.testUserPermission(user, "OWNER")).map((user) => user.id);
+	await postNote(examiner, t(`spycraft.authenticate.believes.${believed}`, { name: examiner.name }), { whisper });
+	const lines = [t(fake ? "spycraft.authenticate.truth.fake" : "spycraft.authenticate.truth.genuine", { name: examiner.name, believes: t(`spycraft.authenticate.verdicts.${believed}`) })];
+	if (result.wrong) lines.push(t("spycraft.authenticate.wrong"));
+	if (result.questions) lines.push(t("spycraft.authenticate.questions", { name: examiner.name, count: result.questions }));
+	return lines;
+}
+
+/**
+ * For a player's Authenticate check, the GC says what was examined: something genuine, or one of the forgeries this
+ * check may see through (p112). The GC's own check asked before it was rolled.
+ * @returns {Promise<{facade: FacadeRef|null}|null>}
+ */
+async function askAuthenticate(message, state) {
+	const examiner = fromUuidSync(state.apply.patient?.uuid ?? "");
+	if (!state.apply.askFake || !examiner) return { facade: null };
+	const forgeries = forgeriesFor(AUTHENTICATE).filter((entry) => entry.facade.by !== examiner.uuid);
+	if (!forgeries.length) return { facade: null };
+	const choice = await chooseOption({
+		title: t("spycraft.facade.pickTitle", { check: checkTitle("analysis", "authenticate") }), label: t("spycraft.facade.pick"),
+		options: [
+			{ value: "", label: t("spycraft.facade.genuine") },
+			...forgeries.map((entry) => ({ value: entry.ref.id, label: facadeName(entry.facade, entry.holder) }))
+		]
+	});
+	if (choice === null) return null;
+	return { facade: forgeries.find((entry) => entry.ref.id === choice)?.ref ?? null };
+}
+
+/**
+ * Authenticate's Apply against something genuine, or what the GC says a player examined (p112; M141): against a
+ * forgery the check's result opposes the forger's, ties going to the higher bonus.
+ */
+async function applyAuthenticate(message, state, tier, { facade: ref }) {
+	const examiner = patientOf(state);
+	if (!examiner) return;
+	const found = ref ? facadeAt(ref) : null;
+	const lines = [];
+	let read = tier;
+	if (found) {
+		const outcome = cardOutcome(state);
+		const seen = seesThrough({ result: outcome.result, bonus: outcome.bonus }, found.facade);
+		lines.push(...(await watchFacade(ref, found, examiner, { tier, seen })));
+		read = seen ? tier : succeeded(tier) ? "failure" : tier;
+	}
+	lines.push(...(await tellVerdict(examiner, state, read, Boolean(found))));
+	await postResult(examiner, t("spycraft.authenticate.cardTitle", { name: examiner.name }), lines, [], { mode: "gm" });
+}
+
+/* -------------------------------------------- */
+/*  A façade's next look (p132)                  */
+/* -------------------------------------------- */
+
+/** The flag on the GC's prompt that an observer is due to look at a façade again. */
+const RECHECK_FLAG = "facadeRecheck";
+
+/**
+ * Every façade kept in the world, with where it's kept.
+ * @returns {{ref: FacadeRef, facade: Facade, holder: Actor}[]}
+ */
+function everyFacade() {
+	const disguises = worldCharacters().map(disguiseOn).filter(Boolean).map((ref) => ({ ref, ...facadeAt(ref) }));
+	// Notice/Awareness may see through any forgery, so it lists them all.
+	return [...disguises, ...forgeriesFor("notice.awareness")];
+}
+
+/**
+ * Each clock tick, whisper the GC about each observer due to look at a façade again (p132; M141): a prompt, since
+ * whether they spent the time in its presence is the GC's call.
+ */
+async function promptRechecks() {
+	const now = game.time.worldTime;
+	for (const { ref, facade, holder } of everyFacade()) {
+		const due = Object.entries(facade.watches ?? {}).filter(([, watch]) => recheckDue(watch, now));
+		if (!due.length) continue;
+		const watches = { ...facade.watches };
+		for (const [key, watch] of due) {
+			watches[key] = { ...watch, prompted: true };
+			const observer = (watch.observer ? fromUuidSync(watch.observer) : null)
+				?? game.actors.contents.find((actor) => keyOf(actor.uuid) === key) ?? null;
+			await postNote(holder, t(`spycraft.facade.due.${FACADES[facade.kind].unit}`, { name: observer?.name ?? "—", facade: facadeName(facade, holder) }), {
+				mode: "gm", flags: { [RECHECK_FLAG]: { ref, observer: observer?.uuid ?? "", used: false } }
+			});
+		}
+		await saveFacade(ref, holder, { ...facade, watches });
+	}
+}
+
+/**
+ * Whether a check is made in, or against, a disguise or cover identity, for Profession to stand in for its bonus
+ * (p148; M141): the Disguise check itself; Deception by someone in a disguise or cover identity; an observer's check
+ * started from a disguise's card, or aimed at someone in one.
+ * @param {Actor} actor
+ * @param {string} key "skill.check".
+ * @param {{aimedAt?: Actor|null, cardExtra?: object|null}} context
+ * @returns {boolean}
+ */
+export function inDisguise(actor, key, { aimedAt = null, cardExtra = null } = {}) {
+	const other = aimedAt && aimedAt !== actor ? aimedAt : null;
+	return professionPoseInPlay(key, {
+		wearing: Boolean(disguiseOn(actor)) || coverIdentityInUse(actor),
+		facing: cardExtra?.facade?.kind === "disguise" || Boolean(other && (disguiseOn(other) || coverIdentityInUse(other)))
+	});
 }
 
 /** The checks a façade may be seen through with, as options. */
@@ -293,16 +453,20 @@ const seeThroughOptions = (facade) => Object.keys(SEE_THROUGH)
  * The façade card's GC button: pick an observer on the scene and the check, and roll it against the façade.
  * @param {FacadeRef} ref
  */
-async function startSeeThrough(ref) {
+async function startSeeThrough(ref, { observer: preset = "" } = {}) {
 	const found = facadeAt(ref);
 	if (!found) return warn("spycraft.facade.gone");
 	const { facade, holder } = found;
 	const tokens = sceneCharacters((token) => token.actor.uuid !== holder.uuid && token.actor.uuid !== facade.by);
-	if (!tokens.length) return warn("spycraft.facade.noObservers");
+	// One due to look again may be off this scene: they're offered all the same (p132; M141).
+	const options = tokens.map((token) => ({ value: token.actor.uuid, label: token.name }));
+	const due = preset && !options.some((option) => option.value === preset) ? fromUuidSync(preset) : null;
+	if (due) options.unshift({ value: due.uuid, label: due.name });
+	if (!options.length) return warn("spycraft.facade.noObservers");
 	const form = await askFields({
 		title: t("spycraft.facade.startTitle", { facade: facadeName(facade, holder) }), icon: "fa-solid fa-eye",
 		fields: [
-			{ name: "observer", label: t("spycraft.facade.observer"), options: tokens.map((token) => ({ value: token.actor.uuid, label: token.name })) },
+			{ name: "observer", label: t("spycraft.facade.observer"), options, value: preset || options[0].value },
 			{ name: "check", label: t("spycraft.facade.check"), options: seeThroughOptions(facade) }
 		],
 		ok: t("spycraft.check.roll")
@@ -438,6 +602,15 @@ export function registerFalsify() {
 	for (const key of Object.keys(SEE_THROUGH)) registerCheckSituation(key, seeThroughSituation(key));
 	registerResult("facade", { label: "spycraft.facade.apply", run: applyFacade });
 	registerResult("seeThrough", { label: "spycraft.facade.applySee", run: applySeeThrough });
+	registerResult("authenticate", { label: "spycraft.authenticate.apply", ask: askAuthenticate, run: applyAuthenticate });
+	// An observer due to look at a façade again: the GC's prompt, and its button (p132; M141).
+	onClockTick(promptRechecks);
+	registerNoteAction({
+		flag: RECHECK_FLAG, query: `${SYSTEM_ID}.facadeRecheck`, owner: (state) => state.ref?.holder ?? "",
+		offered: () => game.user.isGM,
+		button: { action: "seeThrough", icon: "fa-solid fa-eye", label: () => t("spycraft.facade.start") },
+		run: async (_message, state) => Boolean(await startSeeThrough(state.ref, { observer: state.observer }))
+	});
 	registerResult("coverUp", { label: "spycraft.coverUp.apply", ask: askCoverUp, run: applyCoverUp });
 	// A Cover Up's changes to a Forensics mystery: a line on its card, and the wider error range on its Challenges (p131).
 	registerTaskPart("coverUp", {

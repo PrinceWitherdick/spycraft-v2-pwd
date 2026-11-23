@@ -151,6 +151,8 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 			// The round's half actions, spent and left (p325); the owner or GM may correct them.
 			pips: Array.from({ length: halves }, (_, index) => ({ index: index + 1, spent: index < system.spent, extra: index >= budget.halves })),
 			oneAction: budget.oneAction,
+			// An Ambush critical success's actions in the surprise round (p170; M141).
+			surpriseActions: budget.surpriseActions > 1 ? budget.surpriseActions : 0,
 			canPress: fluid && !system.pressed && Number.isFinite(count) && count >= PRESS_MINIMUM,
 			mustPress: fluid && system.mustPress,
 			// Bleeding hurts more after attacking or moving (p342); the owner or GM may correct what was recorded.

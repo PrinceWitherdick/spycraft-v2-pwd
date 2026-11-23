@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { concentrationDc, concentrationRounds, interrupts, recentDamage } from "../../module/rules/concentration.js";
+import { concentrationDc, concentrationRounds, interrupts, recentDamage, weatherDistraction } from "../../module/rules/concentration.js";
 
 describe("Concentration (p103, p149)", () => {
 	it("is interrupted by 5 vitality or any wounds", () => {
@@ -14,9 +14,29 @@ describe("Concentration (p103, p149)", () => {
 		expect(concentrationDc({ rounds: 2, damage: 25 }).dc).toBe(45);
 	});
 
-	it("adds the worst combat condition and the GC's situation (Table 2.37)", () => {
-		expect(concentrationDc({ statuses: ["bleeding", "exhausted"] })).toEqual({ dc: 25, error: 2 });
-		expect(concentrationDc({ statuses: ["shaken4"], situation: "moderate" })).toEqual({ dc: 40, error: 4 });
+	it("adds up Table 2.37's modifiers, one row of each condition family (p149; M141)", () => {
+		// Bleeding +5 and exhausted +15/+2: several modifiers apply.
+		expect(concentrationDc({ statuses: ["bleeding", "exhausted"] })).toEqual({ dc: 30, error: 2 });
+		// Exhausted supersedes fatigued; drunk and shaken add their own rows.
+		expect(concentrationDc({ statuses: ["fatigued", "exhausted", "drunk", "shaken2"] })).toEqual({ dc: 40, error: 3 });
+		expect(concentrationDc({ statuses: ["shaken4"], situations: ["moderate"] })).toEqual({ dc: 40, error: 4 });
+	});
+
+	it("adds one row of each kind of situation: motion or weather, shouting, a blast or fire (p149; M141)", () => {
+		expect(concentrationDc({ situations: ["mild", "crowdShouting", "majorBlast"] })).toEqual({ dc: 45, error: 4 });
+		// Two rows of one kind: only the worse counts.
+		expect(concentrationDc({ situations: ["mild", "violent"] })).toEqual({ dc: 30, error: 3 });
+		expect(concentrationDc({ situations: "oneShouting" })).toEqual({ dc: 15, error: 0 });
+	});
+
+	it("reads the Motion/Weather row from the weather Table 2.37 names (p149; M141)", () => {
+		expect(weatherDistraction({ precipitation: "moderate" })).toBe("mild");
+		expect(weatherDistraction({ precipitation: "heavy" })).toBe("moderate");
+		expect(weatherDistraction({ storm: "thunderstorm" })).toBe("extreme");
+		expect(weatherDistraction({ storm: "hurricane", precipitation: "heavy" })).toBe("violent");
+		expect(weatherDistraction({ wind: "tornado" })).toBe("violent");
+		expect(weatherDistraction({ precipitation: "light", fog: "dense" })).toBe("none");
+		expect(weatherDistraction()).toBe("none");
 	});
 
 	it("counts the last minute's damage, or only the latest after a threat", () => {

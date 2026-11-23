@@ -1397,7 +1397,7 @@ started, gives its roller the `concentrating` status. It implies flat-footed and
 A new such check replaces the old. `onDamaged` in `module/actions/damage.js` reports the vitality and wounds
 each hit takes. Losing 5 vitality or any wounds posts a card for the owner to roll Resolve/Concentration,
 whose situation sets the DC: 10, +5 per consecutive round interrupted before, +1 per point of damage in
-the last minute, and the worst Table 2.37 condition held. The status's flags keep the hits, the
+the last minute, and Table 2.37's rows added up (M141). The status's flags keep the hits, the
 interruptions and what a threat (only the latest hit counts) or critical success (no more interruptions)
 earned. An error adds 2 error range until a success or the scene's end (`concentrationError`). The GC
 applies the result: failure ends the status.
@@ -1409,8 +1409,11 @@ applies the result: failure ends the status.
   recovery time is halved only on a plain threat and doubled only on a plain error.
 - R&R reads the error range from Table 2.34 as Therapy does, since both name the table.
 - A First Aid patient already treated this scene may still be helped to stop bleeding (p342), with no healing.
-- Table 2.37's combat conditions don't stack: only the worst one held counts. The motion, weather and
-  distraction rows are the GC's to add on the card.
+- Table 2.37's modifiers add up (M141, Alex's answer to Q8): the worst row of each condition family
+  (`CONCENTRATION_CONDITION_FAMILIES`: bleeding, drunk, shaken, fatigued or exhausted) and of each kind of situation
+  (`CONCENTRATION_SITUATION_KINDS`: motion or weather, shouting, a blast or fire). The prompt card's GC Distractions
+  button keeps the picks on the status's record (`situations`); until then `weatherDistraction(sceneWeather(scene))`
+  gives the Motion/Weather row.
 - Concentration counts the damage taken since the work began, within the last minute, not damage from
   before it began.
 - A Falling check's error makes every Fortitude save the fall calls for 2 harder (the hit's `saveDcBonus`),
@@ -4498,7 +4501,7 @@ sensors came in M121 (the sheet's Sensor sweep).
   the time and money, per Challenge for a Complex Task.
 - *Crowds (CWD):* a check without the tag aimed at a crowd says it reaches one person, not the crowd.
 
-**Still left to the GC:** waiting out the previous try's time before a retry, Knowledge checks' retry limits,
+**Still left to the GC:** Knowledge checks' retry limits,
 spending the investment's money, and the restriction a virtual feat passes on.
 
 ## Mission tools for the GC (M32)
@@ -4799,7 +4802,7 @@ the rows' text from pages 462–463 of the user's PDF into `book-text.json` as `
 in order; `bookTable(name)` reads it back. `module/actions/possessions.js` rolls (`rollPossessions`, and the GC dice
 panel's Pockets button for the selected NPCs) and whispers the GC the imported text, or the result to look up.
 
-**Still left to the GC:** Stealth's 30 ft. limit on a threat; an Engineering error's extra materials; the other
+**Still left to the GC:** an Engineering error's extra materials; the other
 effects of rows marked with notes (Balance's second check, Skydiving's deviation, Appraise's estimate); and selling
 restricted items. M36 took bluffing, cheating and the lingering Gambling and Black Market results.
 
@@ -6685,6 +6688,66 @@ Pure rules: `module/rules/conflict-endings.js` (`ENDING_MOVES`, `endingMovesFor`
   Modify card's reason and the installed upgrade's In Play line. `upgradeMisfit`'s new "factory" reason needs the
   target's `requested`, which the agent's inventory sets from the vehicle's pick source (`LIMITED_SOURCES`) when it has
   one.
+
+## Skill-check side rules (M141)
+
+- **Authenticate.** `authenticateResult(tier, {fake, dice})` (`module/rules/falsify.js`) is the verdict the examiner
+  believes (reversed on an error or critical failure) and the maker questions (threat 1, critical success 1 + dice, 5 at
+  most). `seeThroughSituation("analysis.authenticate")` with no forgery picked now leaves `apply.kind: "authenticate"`
+  (GC) at Table 2.15's DC; a player's check carries `askFake`, so the Apply's `ask` lets the GC name a forgery after
+  all. `tellVerdict` whispers the examiner's owners the believed verdict and gives the GC's card the truth, `wrong` and
+  the questions; `applySeeThrough` adds it for an Authenticate against a forgery, reading a success that doesn't beat
+  the forger (ties to the higher bonus) as a failure. The critical failure's +3 stays the `authenticate` lingering group's.
+- **An optimized item's save.** `optimizedSaveDue(optimized, scene)` (`module/rules/repair.js`). `afterItemUse`
+  (`module/actions/repair.js`, a `createChatMessage` hook on the active GC, beside `spotSabotage`) reads a check or
+  attack card's items (`itemsUsed`: the attack's weapon, `kitItem`, `madeWithId`, and a new `powerItems` field, never
+  the item a check is aimed at) and makes each due item's `optimizedSave` once. The Made with drop-down now offers an
+  item optimized this scene (`checkItemChoices`). Codes: a code card keeps its `computer`, whose id each linked
+  Mathematics check carries in `powerItems`; a crack posts its task and calls `afterOptimizedUse` once. A hacking side's
+  round check (`rollForSide`) carries `sidePowerItems` (`module/rules/conflicts.js`): the side's computer by UUID,
+  which `itemsUsed` resolves even when the roller doesn't own it.
+- **Sabotage and Disable tells.** `tamperTell(kind, tier)`. A Sabotage error sets the item flag `tamperTell` ({by,
+  name}); `afterItemUse` whispers the next user who isn't the saboteur (`spycraft.repair.tampered`) and clears it. A
+  critical failure of either whispers the roller's owners and the GC that it worked (`fooledLine`, as security.js's).
+- **Running jumps.** `canRunJump({load, armor})` (`module/rules/athletics.js`): a heavy load or worse, or full armor
+  (the book's "heavy armor" names no class; full is the heaviest). `jumpSituation` reads the dialog's Table 2.11 pick
+  and refuses the two running rows; the reason names the 20-ft. run up (`RUN_UP_FEET`). Height caps stay text (Q7).
+- **Swim, towing and lifting.** `swimFeet(tier, speed, {towing})`, `towLimit`, `liftOnClimb`. `swimSituation` and
+  `climbSituation` put the Speed and the heaviest load (`loadout.carrying.capacity.heavy`) on the card; `bodyNotes`
+  prints the swim and tow distances and the Climb card's lifting line.
+- **Spotting a skydiver.** Table 2.12's rows have `spotDc` and `open` (`module/rules/dc-tables.js`);
+  `skydiveSpotting(dive)`. The Skydiving card's GC button (`skydiveControls`, `spotSkydiver` in
+  `module/actions/body-checks.js`) asks Notice or Search and the observers, rolls the open time on a GC card, then a
+  quick check for each at the DC.
+- **Retry timing.** Every skill card gets `rolledAt` (a card field in `module/actions/check-fields.js`).
+  `lastFailure` adds `at` and `seconds` (`trySeconds`: minute units and longer only); `retryReadyAt` and `retryWait`
+  (`module/rules/check-fields.js`) give the wait. The roll dialog's retry hint says it, and a retry of the same check and
+  target too soon is refused for a player and asked of the GC (`spycraft.check.retry.overrule`). Not for a Retry entry
+  of its own terms, a Complex Task's Challenge (`lastFailure`'s `task`), or a combat action's time; a try False Start
+  stopped waits only to its restart point (`waitedSeconds`, `RESTART_SECONDS`).
+- **Stealth's 30 ft.** A lingering effect may have a `reach`; the Stealth group's threat has 30. `lingeringEffects`
+  takes `{tier, moved}` entries, a moved one dropping its tier. Stealth and Hide cards keep `scoredAt` (the token's
+  scene and x, y; a card field in `module/actions/check-tags.js`), and `tiersWithPlace` measures it to the token now
+  (`distanceBetween`), asking `spycraft.lingering.confirm.threatMoved` when either is missing and the edge would hold.
+- **Stash Sizes.** `STASH_STEPS`, `stashFits` and `stashSizes` (`module/rules/detection.js`). `detectionSituation`
+  lists only the Sizes that fit (on a person: the aimed-at character's or the roller's Size, 1 smaller; Conceal Action
+  an optional item 2 smaller than the roller) and refuses a bigger one. Concealed Carry's smaller Size still counts
+  only for the frisk's modifier.
+- **Profession in a disguise.** M58's pose box (`module/actions/check-side-rules.js`) now counts only when
+  `inDisguise` (`module/actions/falsify.js`, over `professionPoseInPlay` in `module/rules/skills.js`) holds: always for
+  the Disguise check, Deception while the roller wears a disguise or cover identity, the spotting checks against one
+  (or from a disguise's card). Otherwise the box is passed over with a note; the card's reason names the stand-in.
+- **A façade's next look.** `watchAfter` takes `now` and the façade's unit and sets `dueAt`; `recheckDue`.
+  `promptRechecks` (an `onClockTick` listener in `module/actions/falsify.js`) whispers the GC a note flagged
+  `facadeRecheck` for each due observer and marks the watch `prompted`; its button (`registerNoteAction`) opens
+  `startSeeThrough` with the observer preset, offered even off the scene.
+- **Ambush's two actions.** `actionBudget({surpriseActions})` (`module/rules/initiative.js`) returns `surpriseActions`
+  (0 outside a surprise round) and clears `oneAction` past 1; `spendAction` holds 2 to free or half actions.
+  `combatantBudget` reads `ambushOf(actor).actions`, and the Fluid window tags the count.
+- **Concentration's Table 2.37.** `concentrationDc` takes `situations` and adds one row of each condition family and
+  situation kind (see Concentration under M26's readings); `module/actions/concentration.js` passes the record's GC
+  picks (`pickSituations`, the prompt's Distractions button) or the weather's row (`situationsOf`), and the card's
+  reason names them.
 
 ## Complex Tasks (M12)
 

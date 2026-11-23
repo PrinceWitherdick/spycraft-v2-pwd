@@ -1,7 +1,9 @@
 import { findCheck } from "../rules/checks-table.js";
 import { PROFESSION_POSE, professionPoseApplies, professionPoseModifier } from "../rules/skills.js";
+import { t } from "../i18n.js";
 import { activeCampaign } from "./campaign.js";
 import { registerCheckDialogPart, registerCheckSituation, skillBonusWith, skillChecks } from "./check.js";
+import { inDisguise } from "./falsify.js";
 
 /**
  * M58's skill-check side rules that bring a check a bonus from the roll dialog: the Profession bonus in place of a
@@ -63,11 +65,18 @@ const SURPRISE_BOX = {
 /** Called during init. */
 export function registerCheckSideRules() {
 	registerCheckDialogPart(POSE_BOX);
-	// Posing as a profession, or spotting a pose, with the box ticked (p148).
+	// Posing as a profession, or spotting a pose, with the box ticked (p148): only in a disguise or cover identity, or
+	// against someone in one (M141), and named on the card.
 	for (const key of [...PROFESSION_POSE.pose, ...PROFESSION_POSE.spot]) {
-		registerCheckSituation(key, (actor, { form, skill, check, attribute }) => {
-			const value = form?.professionPose ? professionPoseValue(actor, skill, check, attribute) : 0;
-			return value ? { modifiers: [{ label: "profession", value }] } : null;
+		registerCheckSituation(key, (actor, context) => {
+			const { form, skill, check, attribute } = context;
+			if (!form?.professionPose) return null;
+			if (!inDisguise(actor, key, context)) {
+				ui.notifications.info(t(PROFESSION_POSE.pose.includes(key) ? "spycraft.check.professionPoseNotWearing" : "spycraft.check.professionPoseNotFacing"));
+				return null;
+			}
+			const value = professionPoseValue(actor, skill, check, attribute);
+			return value ? { modifiers: [{ label: "profession", value }], reason: t("spycraft.check.professionPoseLine") } : null;
 		}, { everyRoll: true });
 	}
 	registerCheckDialogPart(SURPRISE_BOX);

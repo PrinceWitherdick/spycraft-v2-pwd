@@ -29,6 +29,26 @@
     }
   },
   "spycraft": {
+    "authenticate": {
+      "apply": "Apply",
+      "cardTitle": "{name} authenticates an item",
+      "believes": {
+        "genuine": "{name} finds the item genuine.",
+        "fake": "{name} finds the item a fake.",
+        "unsure": "{name} can't tell whether the item is genuine."
+      },
+      "verdicts": {
+        "genuine": "genuine",
+        "fake": "a fake",
+        "unsure": "can't tell"
+      },
+      "truth": {
+        "genuine": "The item is genuine. {name}'s verdict: {believes}.",
+        "fake": "The item is a forgery. {name}'s verdict: {believes}."
+      },
+      "wrong": "An error reversed the verdict, and the examiner can't tell.",
+      "questions": "{name} may ask {count} question(s) about whoever made the item."
+    },
     "briefing": {
       "viewerTitle": "Briefing",
       "controls": "Briefing controls",
@@ -1597,6 +1617,9 @@
       "description": "Description"
     },
     "check": {
+      "professionPoseNotWearing": "Profession stands in for this check only while in a disguise or cover identity (p148), so it wasn't used.",
+      "professionPoseNotFacing": "Profession stands in for this check only against someone in a disguise or cover identity (p148), so it wasn't used.",
+      "professionPoseLine": "Profession bonus in place of the check's own (p148)",
       "title": "{skill} check",
       "roll": "Roll",
       "rollKnowledge": "Roll a Knowledge check",
@@ -1632,6 +1655,10 @@
       "bribeInsteadUntagged": "{check} has no Bribe tag, so a Bribe check can't stand in for it.",
       "bribeInsteadLine": "A Bribe in place of {check} (p103).",
       "retry": {
+        "wait": "It can't be tried again for {time}, the time the failed try took.",
+        "tooSoon": "{check} can't be tried again for {time}: the failed try's time hasn't passed (p104).",
+        "tooSoonTitle": "Retry too soon",
+        "overrule": "{check} can't be tried again for {time}, the time the failed try took (p104). Allow the retry anyway?",
         "label": "A retry of a failed try",
         "hint": "Last failed this scene: {check} ({tier}). Untick this for a different task with the same check.",
         "tiers": {
@@ -4525,6 +4552,7 @@
       }
     },
     "combat": {
+      "surpriseActions": "{count} actions",
       "attacks": "Attacks",
       "savesAndHarm": "Saves, stress and subdual",
       "stress": "Stress",
@@ -9927,6 +9955,11 @@
       "apply": "Apply the boost"
     },
     "jump": {
+      "noRun": {
+        "load": "{name} can't make a {jump} with a heavy load (p109).",
+        "armor": "{name} can't make a {jump} in heavy armor (p109)."
+      },
+      "runUp": "Needs {feet} ft. of movement first",
       "line": "Distance if successful: {distances}.",
       "distance": "{jump} {feet} ft. (at most {height} × height)",
       "distanceUnbounded": "{jump} {feet} ft.",
@@ -9984,11 +10017,35 @@
       "shorter": "{name} counts the fall as {feet} ft. (Equilibrium Basics)."
     },
     "climb": {
+      "liftLine": "Lifting others, a full action: up to {pounds} lbs., {feet} ft. a round, {helped} ft. if they help.",
+      "liftLineUnweighed": "Lifting others, a full action: up to twice the heaviest load, {feet} ft. a round, {helped} ft. if they help.",
       "line": "Climbing up, down or across: up to {up} ft.",
       "lineSpider": "Climbing: up to {up} ft. up, {down} ft. down or {across} ft. across.",
       "lineRappel": "Rappelling down: up to {down} ft."
     },
     "concentration": {
+      "situationsButton": "Distractions",
+      "situationsTitle": "{name}'s distractions",
+      "situationsHint": "Table 2.37 (p149): one row of each kind adds to the Concentration DC. Motion and weather start from the scene's weather.",
+      "situationsOk": "Keep",
+      "situationLine": "Distractions: {situations}",
+      "kinds": {
+        "motion": "Motion or weather",
+        "shouting": "Shouting within 20 ft.",
+        "blast": "Blast or fire nearby"
+      },
+      "situations": {
+        "none": "None",
+        "mild": "Mildly distracting",
+        "moderate": "Moderately distracting",
+        "extreme": "Extremely distracting",
+        "violent": "Violently distracting",
+        "oneShouting": "One person shouting",
+        "crowdShouting": "Two or more shouting",
+        "minorBlast": "Minor blast or fire",
+        "moderateBlast": "Moderate blast or fire",
+        "majorBlast": "Major blast or fire"
+      },
       "interrupted": "{name}'s concentration is interrupted. A Resolve/Concentration check (DC {dc}) keeps the work going.",
       "roll": "Roll Concentration",
       "reason": "Concentration after an interruption.",
@@ -11695,6 +11752,11 @@
       }
     },
     "repair": {
+      "looksDone": {
+        "sabotage": "{name}'s tests say the sabotage of {item} worked.",
+        "disable": "{name}'s tests say {item} is disabled."
+      },
+      "tampered": "{name} sees that someone has tampered with {item}.",
       "title": "{skill}: what to repair",
       "sabotageTitle": "{skill}: what to sabotage",
       "item": "Item",
@@ -11909,6 +11971,10 @@
       "needsKit": "This can only be done with {gear}."
     },
     "detection": {
+      "nothingFits": "Nothing can be stashed on {name}: no Size is small enough (p161).",
+      "tooBig": "A {size} item is too big: it must be at least {steps} Size(s) smaller than {name} (p161).",
+      "actionItemSize": "Item involved (Size)",
+      "noItem": "No item",
       "title": "{check} (Table {table})",
       "hintCharacter": "Pick what applies, then who might notice. Those you escape lose sight of you; those who notice you learn where you are.",
       "hintItem": "Pick what applies, then who might notice the action or item.",
@@ -13668,6 +13734,7 @@
       "noLanguageLine": "No shared language (Language): result cap {cap}"
     },
     "lingering": {
+      "movedTitle": "Moved on?",
       "line": "From earlier checks: {effects}",
       "tiers": {
         "threat": "threat",
@@ -13711,6 +13778,7 @@
       "barred": "{name} can't make another {check} check {period}.",
       "barredTarget": "{name} can't make another {check} check against {target} {period}.",
       "confirm": {
+        "threatMoved": "{name}'s Stealth or Hide threat this scene lasts until they move more than {feet} ft. from where they scored it. Have they?",
         "tenMiles": "{name} critically failed a Tracking check this scene, and can't track within 10 miles of where it happened. Are they more than 10 miles from there now?",
         "outOfSight": "{name} critically failed a Stealth or Hide check this scene, and can't try again until they're out of everyone's sight and hearing. Are they?",
         "hundredMiles": "{name} critically failed a Black Market check this mission, and can't search within 100 miles of {places}. Is {place} that far away?",
@@ -13721,6 +13789,17 @@
       "unopposed": "{name} can't make another {check} check against {target} this scene, so the check goes unopposed."
     },
     "skydive": {
+      "spot": "Spotting checks",
+      "spotTitle": "Spotting {name}'s parachute",
+      "spotHint": "Each person or group on the ground with line of sight makes one check against DC {dc}. Tick them next.",
+      "spotRoll": "Roll",
+      "openRound": "The parachute is open only until the end of the round.",
+      "open": {
+        "minute": "The parachute is open for {count} minutes past the fall.",
+        "round": "The parachute is open for {count} rounds past the fall."
+      },
+      "spotDc": "Notice or Search DC {dc} to spot it.",
+      "spotReason": "Spotting {name}'s parachute",
       "apply": "Land",
       "title": "{name} lands",
       "heightTitle": "Skydiving",
@@ -13744,6 +13823,9 @@
       "finalAttacksAny": "Each adjacent enemy gets a final attack."
     },
     "swim": {
+      "line": "Swims {feet} ft. up, down or through the water.",
+      "towLine": "Towing up to {most} people (within {pounds} lbs.): {feet} ft.",
+      "towLineUnweighed": "Towing up to {most} people (within twice the heaviest load): {feet} ft.",
       "apply": "Swim",
       "title": "{name} swims",
       "noProgress": "{name} makes no progress (a 5-ft. step toward the surface is still allowed).",
@@ -14054,6 +14136,10 @@
       "untrainable": "{name} can never learn another trained quality."
     },
     "facade": {
+      "due": {
+        "hour": "{name} is due to look at {facade} again, if they've spent the time in its presence.",
+        "day": "{name} is due to look at {facade} again, if it's been with them all that time."
+      },
       "apply": "Keep the façade",
       "applySee": "Apply",
       "disguiseOf": "{name}'s disguise",

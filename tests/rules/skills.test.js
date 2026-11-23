@@ -4,6 +4,7 @@ import {
 	distributeRanks,
 	levelSpending,
 	professionPoseApplies,
+	professionPoseInPlay,
 	professionPoseModifier,
 	ranksHeld,
 	setRanksAt,
@@ -124,5 +125,24 @@ describe("bonusWith", () => {
 		expect(bonusWith([], "int")).toBeNull();
 		expect(bonusWith(undefined)).toBeNull();
 		expect(bonusWith([{ attribute: "int", total: "x" }], "int")).toBeNull();
+	});
+});
+
+describe("Profession in place of a check only in or against a disguise (p148; M141)", () => {
+	it("always lets the Disguise check that makes the disguise take it", () => {
+		expect(professionPoseInPlay("falsify.disguise")).toBe(true);
+	});
+
+	it("lets Deception take it only while the character wears a disguise or cover identity", () => {
+		expect(professionPoseInPlay("bluff.deception", { wearing: true })).toBe(true);
+		expect(professionPoseInPlay("bluff.deception", { facing: true })).toBe(false);
+	});
+
+	it("lets the spotting checks take it only against someone in one", () => {
+		for (const key of ["notice.awareness", "search.perception", "senseMotive.detectLie"]) {
+			expect(professionPoseInPlay(key, { facing: true })).toBe(true);
+			expect(professionPoseInPlay(key, { wearing: true })).toBe(false);
+		}
+		expect(professionPoseInPlay("athletics.climb", { wearing: true, facing: true })).toBe(false);
 	});
 });

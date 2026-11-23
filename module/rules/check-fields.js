@@ -6,6 +6,8 @@
  */
 
 import { succeeded } from "./check-card.js";
+import { CHECK_UNIT_SECONDS } from "./check-time.js";
+import { TIME_UNITS } from "./time.js";
 
 /** A retry whose Retry entry says the check grows harder widens the error range by 2 a try (p104, Table 2.9). */
 export const RETRY_ERROR_GROWTH = 2;
@@ -52,6 +54,65 @@ export function retryCheck(row, { failures = 0, criticalFailure = false } = {}) 
 		errorIncrease: rules.includes("errorGrows") ? RETRY_ERROR_GROWTH * failures : 0,
 		payAgain: rules.includes("payAgain")
 	};
+}
+
+/** The check times a retry waits out (p104; M141): a minute or longer. A combat action's is the fight's to pace. */
+const WAITED_UNITS = Object.freeze(["minute", "hour", "day", "month"]);
+
+/**
+ * How long a check took, in seconds of world time, for a retry to wait out (p104; M141): none for a combat action's
+ * time (free, half or full, a round at most) or a time that varies.
+ * @param {{count: number|null, unit: string}|null|undefined} time A card's `time`.
+ * @returns {number}
+ */
+export function trySeconds(time) {
+	const count = Number(time?.count);
+	if (!WAITED_UNITS.includes(time?.unit) || !Number.isFinite(count) || count <= 0) return 0;
+	return count * CHECK_UNIT_SECONDS[time.unit];
+}
+
+/** Table 3.1's restart points as seconds of work before False Start's check begins again (p202). */
+export const RESTART_SECONDS = Object.freeze({
+	round: TIME_UNITS.round, minute: TIME_UNITS.minute, tenMinutes: 10 * TIME_UNITS.minute, hour: TIME_UNITS.hour,
+	day: TIME_UNITS.day, week: TIME_UNITS.week, month: TIME_UNITS.month
+});
+
+/**
+ * How long a failed try held up a retry (p104, p202; M141): its own time, or, stopped mid-way under False Start, only
+ * the work up to Table 3.1's restart point.
+ * @param {{count: number|null, unit: string}|null|undefined} time
+ * @param {string|null} [restart] falseStartPoint's, when False Start stopped it.
+ * @returns {number}
+ */
+export function waitedSeconds(time, restart = null) {
+	const full = trySeconds(time);
+	return restart && RESTART_SECONDS[restart] ? Math.min(full, RESTART_SECONDS[restart]) : full;
+}
+
+/**
+ * When a failed check may be tried again (p104; M141): not until the time the failed try took has passed, "unless
+ * stated otherwise", which leaves the GC to overrule.
+ * @param {{at?: number|null, seconds?: number}|null|undefined} failure The failed try's world time and length.
+ * @returns {number|null} The world time, or null when there's nothing to wait out.
+ */
+export function retryReadyAt(failure) {
+	const { at, seconds } = failure ?? {};
+	if (!Number.isFinite(at) || !(seconds > 0)) return null;
+	return at + seconds;
+}
+
+/**
+ * How long a retry has still to wait (p104; M141), in the largest unit it fills, rounded up: days, hours, minutes or
+ * rounds.
+ * @param {number|null} readyAt retryReadyAt's.
+ * @param {number} now The world time.
+ * @returns {{count: number, unit: "day"|"hour"|"minute"|"round"}|null} Null when it may be tried now.
+ */
+export function retryWait(readyAt, now) {
+	const left = Number.isFinite(readyAt) ? readyAt - now : 0;
+	if (!(left > 0)) return null;
+	const unit = ["day", "hour", "minute"].find((key) => left >= TIME_UNITS[key]) ?? "round";
+	return { count: Math.ceil(left / TIME_UNITS[unit]), unit };
 }
 
 /** The skills a Bribe check is made with in place of a Bribe-tagged check: Bureaucracy in a corporate or government setting, otherwise Streetwise (p103). */

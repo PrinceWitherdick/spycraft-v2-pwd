@@ -379,20 +379,25 @@ export const ACTION_HALVES = Object.freeze({ free: 0, half: 1, full: 2, round: 2
  * (it costs the next 2), and only 1 half action while nauseated, or while
  * driving, piloting or running in a chase run alongside the fight (p367). In
  * a surprise round a character takes a single action: a free, half or full
- * one, which can't be split.
+ * one, which can't be split. An Ambush critical success gives the ambushers
+ * 2 free or half actions in it instead (p170; M141).
  * @param {object} [input]
  * @param {boolean} [input.pressed=false]
  * @param {boolean} [input.reeling=false]
  * @param {boolean} [input.nauseated=false]
  * @param {boolean} [input.surprise=false]
  * @param {boolean} [input.chasing=false] A chase participant operating a vehicle or on foot (p367).
- * @returns {{halves: number, oneAction: boolean}}
+ * @param {number} [input.surpriseActions=1] The actions the character takes in a surprise round: 2 from an Ambush
+ *   critical success's edge.
+ * @returns {{halves: number, oneAction: boolean, surpriseActions: number}} `surpriseActions` is 0 outside a surprise
+ *   round.
  */
-export function actionBudget({ pressed = false, reeling = false, nauseated = false, surprise = false, chasing = false } = {}) {
+export function actionBudget({ pressed = false, reeling = false, nauseated = false, surprise = false, chasing = false, surpriseActions = 1 } = {}) {
 	let halves = 2 + (pressed ? 1 : 0);
 	if (reeling) halves = Math.max(0, halves - 2);
 	if (nauseated || chasing) halves = Math.min(1, halves);
-	return { halves, oneAction: surprise };
+	const actions = surprise ? Math.max(1, Math.trunc(Number(surpriseActions)) || 1) : 0;
+	return { halves, oneAction: surprise && actions === 1, surpriseActions: actions };
 }
 
 /**
@@ -403,13 +408,16 @@ export function actionBudget({ pressed = false, reeling = false, nauseated = fal
  * @param {number} input.spent    Half actions spent this round.
  * @param {number} [input.actions=0] Actions taken this round, for a surprise round's one.
  * @param {"free"|"half"|"full"|"round"} input.time
- * @param {{halves: number, oneAction: boolean}} input.budget
+ * @param {{halves: number, oneAction: boolean, surpriseActions?: number}} input.budget
  * @returns {{spent: number, actions: number, over: boolean}}
  */
 export function spendAction({ spent, actions = 0, time, budget }) {
 	const halves = ACTION_HALVES[time] ?? 0;
 	const next = spent + halves;
-	const over = next > budget.halves || (budget.oneAction && actions >= 1) || (time === "round" && spent > 0);
+	// Two surprise round actions are each free or half (p170): a second after a full one, or a full one second, is over.
+	const many = (budget.surpriseActions ?? 0) > 1;
+	const pairOver = many && (actions >= budget.surpriseActions || (actions >= 1 && (halves > 1 || spent > 1)));
+	const over = next > budget.halves || (budget.oneAction && actions >= 1) || pairOver || (time === "round" && spent > 0);
 	return { spent: next, actions: actions + 1, over };
 }
 

@@ -135,12 +135,12 @@ describe("compareInitiative", () => {
 
 describe("the round's actions", () => {
 	it("gives 2 half actions, 1 more after a Press, none while reeling and 1 while nauseated (p325, p342–344, p360)", () => {
-		expect(actionBudget()).toEqual({ halves: 2, oneAction: false });
+		expect(actionBudget()).toEqual({ halves: 2, oneAction: false, surpriseActions: 0 });
 		expect(actionBudget({ pressed: true }).halves).toBe(3);
 		expect(actionBudget({ reeling: true }).halves).toBe(0);
 		expect(actionBudget({ reeling: true, pressed: true }).halves).toBe(1);
 		expect(actionBudget({ nauseated: true, pressed: true }).halves).toBe(1);
-		expect(actionBudget({ surprise: true })).toEqual({ halves: 2, oneAction: true });
+		expect(actionBudget({ surprise: true })).toEqual({ halves: 2, oneAction: true, surpriseActions: 1 });
 	});
 
 	it("counts half, full and full-round actions against it, and says when it's over", () => {
@@ -152,6 +152,22 @@ describe("the round's actions", () => {
 		expect(spendAction({ spent: 1, actions: 1, time: "round", budget }).over).toBe(true);
 		// A surprise round's single action, even a free one, is all there is.
 		expect(spendAction({ spent: 0, actions: 1, time: "free", budget: actionBudget({ surprise: true }) }).over).toBe(true);
+	});
+
+	it("gives an Ambush critical success's ambushers 2 free or half actions in the surprise round (p170)", () => {
+		const budget = actionBudget({ surprise: true, surpriseActions: 2 });
+		expect(budget).toEqual({ halves: 2, oneAction: false, surpriseActions: 2 });
+		// Outside the surprise round the edge changes nothing.
+		expect(actionBudget({ surpriseActions: 2 })).toEqual({ halves: 2, oneAction: false, surpriseActions: 0 });
+		expect(spendAction({ spent: 0, actions: 0, time: "half", budget }).over).toBe(false);
+		expect(spendAction({ spent: 1, actions: 1, time: "half", budget }).over).toBe(false);
+		expect(spendAction({ spent: 0, actions: 1, time: "free", budget }).over).toBe(false);
+		// A third, or a full action beside another, is past it.
+		expect(spendAction({ spent: 1, actions: 2, time: "free", budget }).over).toBe(true);
+		expect(spendAction({ spent: 1, actions: 1, time: "full", budget }).over).toBe(true);
+		expect(spendAction({ spent: 2, actions: 1, time: "free", budget }).over).toBe(true);
+		// One full action alone is still the standard surprise round's.
+		expect(spendAction({ spent: 0, actions: 0, time: "full", budget }).over).toBe(false);
 	});
 });
 

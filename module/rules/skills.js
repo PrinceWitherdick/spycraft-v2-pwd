@@ -478,3 +478,19 @@ export function professionPoseApplies(skill, check, professionRanks) {
 	const key = `${skill}.${check}`;
 	return [...PROFESSION_POSE.pose, ...PROFESSION_POSE.spot].includes(key) && professionRanks >= PROFESSION_POSE.ranks;
 }
+
+/**
+ * Whether the Profession bonus may stand in for a check now (p148; M141): the page gives it "when you assume a disguise
+ * or cover identity" as a member of the profession, and to someone detecting one. The Disguise check makes the
+ * disguise, so it always may; Deception only while the character wears a disguise or cover identity; the spotting
+ * checks only against someone who does. Whether the profession matches the one posed as is the GC's call.
+ * @param {string} key "skill.check".
+ * @param {{wearing?: boolean, facing?: boolean}} input Whether the roller is in a disguise or cover identity, and
+ *   whether the check is against someone who is.
+ * @returns {boolean}
+ */
+export function professionPoseInPlay(key, { wearing = false, facing = false } = {}) {
+	if (key === "falsify.disguise") return true;
+	if (PROFESSION_POSE.pose.includes(key)) return Boolean(wearing);
+	return PROFESSION_POSE.spot.includes(key) && Boolean(facing);
+}

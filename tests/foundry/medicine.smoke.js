@@ -241,6 +241,8 @@ describe("medicine", () => {
 		await applyResult(first);
 		await waitFor(() => medicineOf(patient).therapy, { message: "the try counted" });
 		stage("the retry");
+		// Not until the failed try's 4 hours have passed (p104; M141).
+		await advanceClock(4 * 3600);
 		const second = await rollGcCheck(healer, "medicine", "therapy", { more: [{ choice: "stress" }], natural: 15 });
 		expect(current(second).error - current(first).error, "+2 for the retry").toBe(2);
 		await setDc(second, 1);

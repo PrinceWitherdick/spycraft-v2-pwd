@@ -12,7 +12,7 @@ import { actorRules, usesLeftFor } from "../../module/actions/feat-rules.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { cardOutcome } from "../../module/rules/check-card.js";
 import { describe, expect, giveItems, it, makeActor, waitFor } from "./harness.js";
-import { FUNDED, SLOW, clickCard, everyDie, fillNext, giveFeats, loc, newMessage, rendered, rollGcCheck, withDice } from "./helpers.js";
+import { FUNDED, SLOW, advanceClock, clickCard, everyDie, fillNext, giveFeats, loc, newMessage, rendered, rollGcCheck, withDice } from "./helpers.js";
 
 /** An agent with levels in one compendium class. */
 async function classAgent(name, levels, data = {}) {
@@ -132,6 +132,8 @@ describe("m84 fixing, building and taking things apart", () => {
 		const failed = await roll(5, 30);
 		expect(cardOutcome(current(failed)).success).toBe(false);
 		expect(textOf(failed), "1 hour restarts at the next 10 minutes").toContain(line);
+		// Begun again at the restart point: the retry waits 10 minutes, not the hour (p104, p202; M141).
+		await advanceClock(600);
 		const passed = await roll(19, 5);
 		expect(textOf(passed)).not.toContain(line);
 	}, SLOW);

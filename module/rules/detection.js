@@ -298,6 +298,36 @@ export function stashedSize(size, steps) {
 }
 
 /**
+ * How many Size categories smaller than the character an item must be (p161–162; M141): one stashed on a person at
+ * least 1 smaller than that person, one a Conceal Action involves at least 2 smaller than the one acting.
+ */
+export const STASH_STEPS = Object.freeze({ "sleightOfHand.stashItemPerson": 1, "sleightOfHand.concealAction": 2 });
+
+/**
+ * Whether an item is small enough for a stash on a person or a Conceal Action (p161–162; M141): at least `steps` Size
+ * categories smaller than the character, by its real Size. Concealed Carry's smaller Size counts only when someone
+ * frisks its owner (p195), not here.
+ * @param {string} itemSize
+ * @param {string} carrierSize
+ * @param {number} steps
+ * @returns {boolean}
+ */
+export function stashFits(itemSize, carrierSize, steps) {
+	const item = SIZE_ORDER.indexOf(itemSize);
+	const carrier = SIZE_ORDER.indexOf(carrierSize || "M");
+	if (item < 0 || carrier < 0) return false;
+	return item <= carrier - Math.max(0, Math.trunc(steps) || 0);
+}
+
+/**
+ * The Sizes of item that fit a stash or Conceal Action (stashFits), smallest first.
+ * @param {string} carrierSize
+ * @param {number} steps
+ * @returns {string[]}
+ */
+export const stashSizes = (carrierSize, steps) => SIZE_ORDER.filter((size) => stashFits(size, carrierSize, steps));
+
+/**
  * How a detection reading settles the sighting without a check, if it does. A shooter who fired tracers this round is
  * found by every Notice or Search check made to locate them (p323; M119), whatever the table says.
  * @param {import("./dc-tables.js").TableReading|null} reading As readDetection gives it.

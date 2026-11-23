@@ -273,6 +273,25 @@ export const JUMPS = Object.freeze({
 	backward: { min: 1, interval: 8, maxHeight: 1, error: 1, runUp: false }
 });
 
+/** A running jump's run up, in feet (Table 2.11, p109). */
+export const RUN_UP_FEET = 20;
+
+/** The loads too heavy for a running jump (Table 2.11, p109): a heavy load or worse (Table 4.3's order). */
+const RUN_BARRING_LOADS = Object.freeze(["heavy", "extreme", "overloaded"]);
+
+/**
+ * Whether a character may make a running jump or running high jump (Table 2.11, p109; M141): not with a heavy load,
+ * nor in heavy armor. The armor chapter names no "heavy" class (p286), so the heaviest, full armor, is read as it.
+ * @param {{load?: string|null, armor?: string|null}} input The load carried (Table 4.3's key) and the heaviest armor
+ *   type worn ("P", "M", "F" or "").
+ * @returns {{allowed: boolean, reason: "load"|"armor"|null}}
+ */
+export function canRunJump({ load = "light", armor = "" } = {}) {
+	if (RUN_BARRING_LOADS.includes(load)) return { allowed: false, reason: "load" };
+	if (armor === "F") return { allowed: false, reason: "armor" };
+	return { allowed: true, reason: null };
+}
+
 /** Table 2.11 assumes a Speed of 30 ft. (p109). */
 export const JUMP_SPEED = 30;
 
@@ -346,6 +365,53 @@ export function climbFeet(tier, speed, { up = 0, down = 0, rappel = false } = {}
 /** A Climb check moves at this share of the Speed, or more on a critical success (p115–116). */
 export const CLIMB_SPEED = Object.freeze({ success: 0.25, critical: 0.5, rappel: 1 });
 
+/**
+ * Lifting others on a climb (p116; M141): as a full action, people or cargo up to twice the maximum heavy load, raised
+ * or lowered ¼ the Speed a round (rounded down), or ½ when the one lifted helps.
+ * @param {number} speed
+ * @param {number|null|undefined} heavy The lifter's maximum heavy load, in pounds.
+ * @returns {{pounds: number|null, feet: number, helped: number}}
+ */
+export function liftOnClimb(speed, heavy) {
+	const feet = (share) => Math.floor(Math.max(0, Number(speed) || 0) * share);
+	return { pounds: Number.isFinite(heavy) ? heavy * LOAD_TIMES : null, feet: feet(CLIMB_SPEED.success), helped: feet(CLIMB_SPEED.critical) };
+}
+
+/** Lifting on a climb or towing in the water takes up to twice the maximum heavy load (p116, p120). */
+const LOAD_TIMES = 2;
+
+/* -------------------------------------------- */
+/*  Swim (p119–120)                              */
+/* -------------------------------------------- */
+
+/** A Swim check moves at this share of the Speed, more on a critical success, and less towing others (p119–120). */
+export const SWIM_SPEED = Object.freeze({ success: 0.25, critical: 0.5, towing: 0.125 });
+
+/** The most people a swimmer tows (p120). */
+export const TOW_MOST = 2;
+
+/**
+ * How far a successful Swim check carries, up, down or through the water (p119–120; M141): ¼ the Speed, rounded down,
+ * or ½ on a critical success. Towing up to 2 people, it drags them ⅛ the Speed, the figure the page gives for towing
+ * whatever the tier.
+ * @param {string|null} tier
+ * @param {number} speed
+ * @param {{towing?: boolean}} [options]
+ * @returns {number|null} Feet, or null when the check made no progress.
+ */
+export function swimFeet(tier, speed, { towing = false } = {}) {
+	if (!succeeded(tier ?? "")) return null;
+	const share = towing ? SWIM_SPEED.towing : tier === "criticalSuccess" ? SWIM_SPEED.critical : SWIM_SPEED.success;
+	return Math.floor(Math.max(0, Number(speed) || 0) * share);
+}
+
+/**
+ * The most weight a swimmer tows, the people and their gear together (p120): twice the maximum heavy load.
+ * @param {number|null|undefined} heavy In pounds.
+ * @returns {number|null}
+ */
+export const towLimit = (heavy) => (Number.isFinite(heavy) ? heavy * LOAD_TIMES : null);
+
 /** A rappel down a vertical surface is a Climb check at DC 10, with a climbing kit (p115). */
 export const RAPPEL_DC = 10;
 
@@ -363,6 +429,19 @@ const DIVES = DC_TABLES.skydiving.groups.find((group) => group.key === "dive").r
  * @returns {number}
  */
 export const skydiveDeviationDice = (dive, dropped = 0) => Math.max(1, (DIVES.find((row) => row.key === dive) ?? DIVES[0]).deviation - Math.max(0, dropped));
+
+/**
+ * Spotting a skydiver (Table 2.12, p111; M141): while the parachute is open, each person or group on the ground with
+ * line of sight makes one Notice or Search check against the dive's DC (20 for a standard dive to 50 for the lowest
+ * opening). It opens for 3d4 minutes past the fall on a standard dive, 3d4, 2d4 or 1d4 rounds on the lower ones, and
+ * only to the end of the round on the lowest.
+ * @param {string} dive A Table 2.12 row key.
+ * @returns {{dc: number, open: {dice: string, unit: "minute"|"round"}|null}}
+ */
+export function skydiveSpotting(dive) {
+	const row = DIVES.find((entry) => entry.key === dive) ?? DIVES[0];
+	return { dc: row.spotDc, open: row.open ? { ...row.open } : null };
+}
 
 /**
  * The landing (p111). Success takes 1d6 subdual and 1 stress per 1,000 ft. fallen; a threat halves the deviation; a

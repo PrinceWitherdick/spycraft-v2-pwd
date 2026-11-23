@@ -286,3 +286,28 @@ export function workingPower(power, { boost = 0, lost = 0 } = {}) {
 	const boosted = boost ? Math.min(OPTIMIZE_MAX, power + boost) : power;
 	return Math.max(Math.min(0, power), boosted - Math.max(0, lost));
 }
+
+/**
+ * Whether a check or attack made with an optimized item calls for its Damage save (p122, p129, p142; M141): after each
+ * one made at the boosted Power Rating this scene, until a save is passed with the benefit that spares the rest.
+ * @param {{boost?: number, scene?: string, noSaves?: boolean, saved?: boolean}|null|undefined} optimized The item's
+ *   `system.optimized`.
+ * @param {string} scene The current scene's epoch.
+ * @returns {boolean}
+ */
+export const optimizedSaveDue = (optimized, scene) => optimizedBoost(optimized, scene) > 0 && !(optimized.noSaves && optimized.saved);
+
+/**
+ * What a failed Sabotage or Disable check gives away (p128–130, p141–143; M141). A Sabotage error is plain to any
+ * opponent who next uses the item ("opponent"); a Disable error only spares the item its save, and tells no one. A
+ * critical failure of either fails, and the character's own tests say it worked until an opponent uses the item or
+ * the scene ends ("fooled"). Anything else tells nothing more than the GC's card.
+ * @param {"sabotage"|"disable"} kind
+ * @param {string|null} tier
+ * @returns {"opponent"|"fooled"|null}
+ */
+export function tamperTell(kind, tier) {
+	if (tier === "criticalFailure") return "fooled";
+	if (tier === "error" && kind === "sabotage") return "opponent";
+	return null;
+}

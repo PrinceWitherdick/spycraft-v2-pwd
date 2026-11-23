@@ -2,6 +2,13 @@ import { describe, expect, it } from "vitest";
 import {
 	FORCED_MARCH_LOADS,
 	RESTRAINTS,
+	RUN_UP_FEET,
+	TOW_MOST,
+	canRunJump,
+	liftOnClimb,
+	skydiveSpotting,
+	swimFeet,
+	towLimit,
 	bindingFrom,
 	escapeTime,
 	exertionBonuses,
@@ -97,5 +104,54 @@ describe("Jump (p109)", () => {
 		expect(jumpDistance("running", { result: 60, height: 6 })).toEqual({ feet: 36, max: 36 });
 		expect(jumpDistance("runningHigh", { result: 30, height: 5 }).max).toBe(8);
 		expect(jumpDistance("backward", { result: 9 })).toBeNull();
+	});
+});
+
+describe("running jumps under a load or in armor (Table 2.11, p109; M141)", () => {
+	it("needs a 20-ft. run up, and can't be made with a heavy load or worse", () => {
+		expect(RUN_UP_FEET).toBe(20);
+		expect(canRunJump({ load: "medium", armor: "M" })).toEqual({ allowed: true, reason: null });
+		expect(canRunJump({ load: "heavy" })).toEqual({ allowed: false, reason: "load" });
+		expect(canRunJump({ load: "overloaded" }).allowed).toBe(false);
+	});
+
+	it("can't be made in full armor, the heaviest class", () => {
+		expect(canRunJump({ load: "light", armor: "F" })).toEqual({ allowed: false, reason: "armor" });
+		expect(canRunJump({ load: "light", armor: "P" }).allowed).toBe(true);
+		expect(canRunJump().allowed).toBe(true);
+	});
+});
+
+describe("Swim's distance, towing and lifting on a climb (p116, p119–120; M141)", () => {
+	it("swims ¼ the Speed, ½ on a critical success, rounded down, and nothing on a failure", () => {
+		expect(swimFeet("success", 30)).toBe(7);
+		expect(swimFeet("threat", 40)).toBe(10);
+		expect(swimFeet("criticalSuccess", 30)).toBe(15);
+		expect(swimFeet("failure", 30)).toBe(null);
+		expect(swimFeet(null, 30)).toBe(null);
+	});
+
+	it("tows up to 2 people within twice the heaviest load at ⅛ the Speed", () => {
+		expect(TOW_MOST).toBe(2);
+		expect(swimFeet("success", 30, { towing: true })).toBe(3);
+		expect(swimFeet("criticalSuccess", 40, { towing: true })).toBe(5);
+		expect(towLimit(200)).toBe(400);
+		expect(towLimit(undefined)).toBe(null);
+	});
+
+	it("lifts twice the heaviest load ¼ the Speed a round, ½ when the one lifted helps", () => {
+		expect(liftOnClimb(30, 150)).toEqual({ pounds: 300, feet: 7, helped: 15 });
+		expect(liftOnClimb(30, null).pounds).toBe(null);
+	});
+});
+
+describe("spotting a skydiver (Table 2.12, p111; M141)", () => {
+	it("gives each dive's Notice or Search DC and the parachute's open time", () => {
+		expect(skydiveSpotting("standard")).toEqual({ dc: 20, open: { dice: "3d4", unit: "minute" } });
+		expect(skydiveSpotting("tier1")).toEqual({ dc: 30, open: { dice: "3d4", unit: "round" } });
+		expect(skydiveSpotting("tier2")).toEqual({ dc: 35, open: { dice: "2d4", unit: "round" } });
+		expect(skydiveSpotting("tier3")).toEqual({ dc: 40, open: { dice: "1d4", unit: "round" } });
+		// The lowest opening is open only to the round's end.
+		expect(skydiveSpotting("tier4")).toEqual({ dc: 50, open: null });
 	});
 });

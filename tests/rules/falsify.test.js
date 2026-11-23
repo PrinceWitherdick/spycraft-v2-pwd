@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+	AUTHENTICATE_MOST_QUESTIONS,
 	COVER_UP,
+	FACADE_UNIT_SECONDS,
+	authenticateResult,
 	coverTask,
 	coverUpEffects,
 	facadeEdge,
@@ -8,6 +11,7 @@ import {
 	forgeryForm,
 	observerRows,
 	recheckAfter,
+	recheckDue,
 	seesThrough,
 	seesThroughForm,
 	watchAfter
@@ -99,5 +103,49 @@ describe("Cover Up (p131)", () => {
 		const task = { need: 2, dc: 15, baseError: 1, coverUp: { challenges: 0, dc: 0, error: 1 } };
 		const sloppy = coverTask(task, { challenges: -3, dc: -2, error: -3 });
 		expect(sloppy).toEqual({ need: 1, dc: 10, baseError: 1, coverUp: { challenges: -1, dc: -5, error: 0 } });
+	});
+});
+
+describe("Authenticate's verdict and questions (p112; M141)", () => {
+	it("finds a genuine item genuine and a fake fake on a success, and can't tell on a failure", () => {
+		expect(authenticateResult("success", { fake: false })).toEqual({ verdict: "genuine", wrong: false, questions: 0 });
+		expect(authenticateResult("success", { fake: true })).toEqual({ verdict: "fake", wrong: false, questions: 0 });
+		expect(authenticateResult("failure", { fake: true })).toEqual({ verdict: null, wrong: false, questions: 0 });
+		expect(authenticateResult(null, { fake: false })).toBe(null);
+	});
+
+	it("reverses the verdict on an error or critical failure, which the examiner can't know", () => {
+		expect(authenticateResult("error", { fake: false })).toEqual({ verdict: "fake", wrong: true, questions: 0 });
+		expect(authenticateResult("criticalFailure", { fake: true })).toEqual({ verdict: "genuine", wrong: true, questions: 0 });
+	});
+
+	it("asks 1 question about the maker on a threat, and 1 more per die on a critical success, 5 at most", () => {
+		expect(authenticateResult("threat", { fake: false }).questions).toBe(1);
+		expect(authenticateResult("criticalSuccess", { fake: true, dice: 2 }).questions).toBe(3);
+		expect(authenticateResult("criticalSuccess", { fake: false, dice: 9 }).questions).toBe(AUTHENTICATE_MOST_QUESTIONS);
+		expect(AUTHENTICATE_MOST_QUESTIONS).toBe(5);
+	});
+});
+
+describe("a façade's next look on the clock (p132; M141)", () => {
+	it("makes an observer who bought a disguise due again 1, 2 and 4 hours on, and a forgery's in days", () => {
+		const first = watchAfter(null, { tier: "failure", seen: false, now: 1000, unit: "hour" });
+		expect(first.dueAt).toBe(1000 + 3600);
+		const second = watchAfter(first, { tier: "failure", seen: false, now: 5000, unit: "hour" });
+		expect(second.dueAt).toBe(5000 + 2 * 3600);
+		const third = watchAfter(second, { tier: "failure", seen: false, now: 0, unit: "day" });
+		expect(third.dueAt).toBe(4 * FACADE_UNIT_SECONDS.day);
+		// One who saw through it, or was fooled for good, never looks again.
+		expect(watchAfter(first, { tier: "success", seen: true, now: 0, unit: "hour" }).dueAt).toBeUndefined();
+		expect(watchAfter(first, { tier: "criticalFailure", seen: false, now: 0, unit: "hour" }).dueAt).toBeUndefined();
+	});
+
+	it("is due once the clock reaches the time, and only once", () => {
+		const watch = { checks: 1, seen: false, fooled: false, dueAt: 3600 };
+		expect(recheckDue(watch, 3599)).toBe(false);
+		expect(recheckDue(watch, 3600)).toBe(true);
+		expect(recheckDue({ ...watch, prompted: true }, 9000)).toBe(false);
+		expect(recheckDue({ ...watch, seen: true }, 9000)).toBe(false);
+		expect(recheckDue({ checks: 1, seen: false, fooled: false }, 9000)).toBe(false);
 	});
 });

@@ -9,7 +9,11 @@ import {
 	investmentCharge,
 	projectInvestment,
 	retryCheck,
+	retryReadyAt,
+	retryWait,
 	tagsCrossCheck,
+	trySeconds,
+	waitedSeconds,
 	withoutTags
 } from "../../module/rules/check-fields.js";
 import { checkMode, checkTime } from "../../module/rules/checks.js";
@@ -165,5 +169,42 @@ describe("withoutTags (p197-198)", () => {
 		expect(withoutTags(row, ["DSP"])).toBe(row);
 		expect(withoutTags(row, undefined)).toBe(row);
 		expect(withoutTags(null, ["HDO"])).toBeNull();
+	});
+});
+
+describe("a retry waits out the failed try's time (p104; M141)", () => {
+	it("counts a minute or longer, and nothing for a combat action's time or one that varies", () => {
+		expect(trySeconds({ count: 1, unit: "minute" })).toBe(60);
+		expect(trySeconds({ count: 2, unit: "hour" })).toBe(7200);
+		expect(trySeconds({ count: 1, unit: "full" })).toBe(0);
+		expect(trySeconds({ count: 1, unit: "half" })).toBe(0);
+		expect(trySeconds({ count: null, unit: "minute" })).toBe(0);
+		expect(trySeconds(null)).toBe(0);
+	});
+
+	it("may be tried again once that time has passed since the try", () => {
+		expect(retryReadyAt({ at: 100, seconds: 60 })).toBe(160);
+		expect(retryReadyAt({ at: 100, seconds: 0 })).toBe(null);
+		expect(retryReadyAt({ at: null, seconds: 60 })).toBe(null);
+		expect(retryReadyAt(null)).toBe(null);
+	});
+});
+
+describe("how long a retry still waits (p104; M141)", () => {
+	it("says the time left in the largest unit it fills, rounded up, and nothing once it's passed", () => {
+		expect(retryWait(160, 100)).toEqual({ count: 1, unit: "minute" });
+		expect(retryWait(100 + 7300, 100)).toEqual({ count: 3, unit: "hour" });
+		expect(retryWait(130, 100)).toEqual({ count: 5, unit: "round" });
+		expect(retryWait(160, 160)).toBe(null);
+		expect(retryWait(null, 100)).toBe(null);
+	});
+});
+
+describe("False Start's restart cuts a retry's wait (p202; M141)", () => {
+	it("waits only up to Table 3.1's restart point", () => {
+		expect(waitedSeconds({ count: 1, unit: "hour" }, "tenMinutes")).toBe(600);
+		expect(waitedSeconds({ count: 1, unit: "hour" })).toBe(3600);
+		expect(waitedSeconds({ count: 4, unit: "hour" }, "hour")).toBe(3600);
+		expect(waitedSeconds({ count: 1, unit: "full" }, "round")).toBe(0);
 	});
 });

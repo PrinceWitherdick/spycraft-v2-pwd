@@ -2,11 +2,16 @@ import { appendControls, flagState, postNote } from "../chat/cards.js";
 import { cardState } from "../chat/check-card.js";
 import { checkName, checkTitle, t } from "../i18n.js";
 import { CHECKS, findCheck } from "../rules/checks-table.js";
-import { CONCENTRATION_ERROR_GROWTH, concentrationDc, concentrationRounds, interrupts, multitaskLong, recentDamage } from "../rules/concentration.js";
+import {
+	CONCENTRATION_ERROR_GROWTH, CONCENTRATION_SITUATION_KINDS, concentrationDc, concentrationRounds, interrupts, multitaskLong, recentDamage,
+	weatherDistraction
+} from "../rules/concentration.js";
 import { succeeded } from "../rules/check-card.js";
 import { CONCENTRATION_TAG } from "../rules/checks.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { ANY_CHECK, confirm, registerCheckSituation, rollSkillCheck } from "./check.js";
+import { ANY_CHECK, askFields, confirm, registerCheckSituation, rollSkillCheck } from "./check.js";
+import { sceneWeather } from "./map-reading.js";
+import { actorToken } from "./scene.js";
 import { actorRef, postResult, refuse, registerResult, sceneEpoch } from "./check-results.js";
 import { addStatus, removeStatuses } from "./conditions.js";
 import { onDamaged } from "./damage.js";
@@ -21,7 +26,11 @@ import { combatantOf, inCombat } from "./initiative.js";
  * the hits taken. The GC applies its result: the work goes on, or must start
  * again. The status's flags hold the hits, the interruptions and what a
  * threat or critical success has earned; the actor's `concentrationError`
- * flag holds what errors add until a success or the scene's end.
+ * flag holds what errors add until a success or the scene's end. Table 2.37's
+ * modifiers add up (M141): each condition family held, and one row of each
+ * kind of situation, which the GC picks from the prompt card (the record's
+ * `situations`). Until then the Motion/Weather row is read from the scene's
+ * weather.
  */
 
 /** The status, and the chat flag on the card that asks for the check. */
@@ -107,6 +116,20 @@ async function onHurt(actor, lost) {
 }
 
 /**
+ * The situations a concentrating character's check counts (Table 2.37, p149; M141): the GC's picks, or with none yet
+ * the Motion/Weather row the scene's weather reads as.
+ * @param {Actor} actor
+ * @param {ActiveEffect} effect
+ * @returns {{motion: string, shouting: string, blast: string}}
+ */
+function situationsOf(actor, effect) {
+	const picked = recordOf(effect).situations;
+	if (picked) return { motion: "none", shouting: "none", blast: "none", ...picked };
+	const scene = actorToken(actor)?.parent ?? canvas?.scene ?? null;
+	return { motion: weatherDistraction(sceneWeather(scene)), shouting: "none", blast: "none" };
+}
+
+/**
  * A concentrating character's Concentration DC and error range now (p149, Table 2.37).
  * @param {Actor} actor
  * @param {ActiveEffect} effect
@@ -117,7 +140,8 @@ function concentrationNow(actor, effect) {
 	const { dc, error } = concentrationDc({
 		rounds: record.interrupted?.count ?? 0,
 		damage: recentDamage(record.hits, game.time.worldTime, Boolean(record.blinders)),
-		statuses: actor.statuses
+		statuses: actor.statuses,
+		situations: Object.values(situationsOf(actor, effect))
 	});
 	return { dc, error: error + errorGrowth(actor) };
 }
@@ -127,7 +151,33 @@ async function concentrationSituation(actor) {
 	const effect = concentrationOf(actor);
 	if (!effect) return null;
 	const { dc, error } = concentrationNow(actor, effect);
-	return { dc, error, reason: t("spycraft.concentration.reason"), state: { apply: { kind: "concentration", by: "gm", patient: actorRef(actor) } } };
+	const named = Object.values(situationsOf(actor, effect)).filter((key) => key !== "none")
+		.map((key) => t(`spycraft.concentration.situations.${key}`));
+	const reason = [t("spycraft.concentration.reason"), ...(named.length ? [t("spycraft.concentration.situationLine", { situations: named.join(", ") })] : [])].join(" · ");
+	return { dc, error, reason, state: { apply: { kind: "concentration", by: "gm", patient: actorRef(actor) } } };
+}
+
+/**
+ * The GC's pick of Table 2.37's situations for a concentrating character (p149; M141): one row of each kind, the
+ * Motion/Weather row starting from the scene's weather.
+ * @param {Actor} actor
+ */
+async function pickSituations(actor) {
+	const effect = concentrationOf(actor);
+	if (!effect) return;
+	const now = situationsOf(actor, effect);
+	const form = await askFields({
+		title: t("spycraft.concentration.situationsTitle", { name: actor.name }), icon: "fa-solid fa-wind",
+		hint: t("spycraft.concentration.situationsHint"),
+		fields: Object.entries(CONCENTRATION_SITUATION_KINDS).map(([kind, rows]) => ({
+			name: kind, label: t(`spycraft.concentration.kinds.${kind}`), value: now[kind],
+			options: [{ value: "none", label: t("spycraft.concentration.situations.none") }, ...rows.map((key) => ({ value: key, label: t(`spycraft.concentration.situations.${key}`) }))]
+		})),
+		ok: t("spycraft.concentration.situationsOk")
+	});
+	if (!form) return;
+	const situations = Object.fromEntries(Object.entries(CONCENTRATION_SITUATION_KINDS).map(([kind, rows]) => [kind, rows.includes(form[kind]) ? form[kind] : "none"]));
+	await effect.setFlag(SYSTEM_ID, "concentration", { ...recordOf(effect), situations });
 }
 
 /** The work goes on, or must start again (p149). */
@@ -162,8 +212,13 @@ function activatePrompt(message, html) {
 	const state = flagState(message, PROMPT_FLAG);
 	const actor = state ? fromUuidSync(state.actor) : null;
 	if (!actor?.isOwner || !concentrationOf(actor)) return;
-	appendControls(html, [{ action: "roll", icon: "fa-solid fa-brain", label: t("spycraft.concentration.roll") }], "concentrationAction",
-		() => rollSkillCheck(actor, "resolve", { check: "concentration" }));
+	// The GC picks Table 2.37's situations before the roll (M141).
+	const controls = [
+		{ action: "roll", icon: "fa-solid fa-brain", label: t("spycraft.concentration.roll") },
+		...(game.user.isGM ? [{ action: "situations", icon: "fa-solid fa-wind", label: t("spycraft.concentration.situationsButton") }] : [])
+	];
+	appendControls(html, controls, "concentrationAction",
+		(button) => (button.dataset.concentrationAction === "situations" ? pickSituations(actor) : rollSkillCheck(actor, "resolve", { check: "concentration" })));
 }
 
 /**

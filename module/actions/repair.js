@@ -20,9 +20,11 @@ import {
 	optimizeOutcome,
 	optimizeSaveDc,
 	optimizedBoost,
+	optimizedSaveDue,
 	repairOutcome,
 	repairable,
-	sabotageOutcome
+	sabotageOutcome,
+	tamperTell
 } from "../rules/repair.js";
 import { movementOf } from "../rules/vehicles.js";
 import { printedDollars, vehicleUpgradeTerms } from "../rules/vehicle-upgrades.js";
@@ -38,6 +40,7 @@ import { weaponFocusDc } from "./workshop.js";
 import { graspTouch } from "./item-defense.js";
 import { spycraftDialog } from "../dialogs.js";
 import { recordCash } from "./cash.js";
+import { SYSTEM_ID } from "../system-id.js";
 
 /**
  * Repair and Sabotage checks aimed at items (module/rules/repair.js, p129–130,
@@ -49,6 +52,10 @@ import { recordCash } from "./cash.js";
  * the result and records what took. Sabotage taken widens the error range of
  * what's made with the item, until someone spots it with a Notice/Awareness or
  * Search/Perception check at the Sabotage result and reverses it with Repair.
+ *
+ * Each check or attack made with an item (M141): an optimized one makes its Damage save (p122, p129, p142), and a
+ * Sabotage error's tell shows the next opponent who uses it (p130, p143). A critical failure of Sabotage or Disable
+ * whispers the roller that it seems to have worked (p128, p130, p141, p143).
  */
 
 /**
@@ -307,8 +314,11 @@ async function applySabotage(_message, state, tier) {
 	const rolls = [];
 	if (tier === "criticalFailure") {
 		lines.push(t("spycraft.repair.sabotageCritical", { item: item.name }));
+		if (saboteur) await fooledLine(saboteur, item, "sabotage");
 	} else if (tier === "error") {
 		lines.push(t("spycraft.repair.sabotageError", { item: item.name }));
+		// The next opponent who uses it sees what was tried (p130, p143; M141).
+		if (tamperTell("sabotage", tier) === "opponent") await item.setFlag(SYSTEM_ID, TAMPER_FLAG, { by: saboteur?.uuid ?? "", name: saboteur?.name ?? "" });
 	} else {
 		const save = await itemSave(item, damageSaveDc(result));
 		rolls.push(save.roll);
@@ -421,6 +431,73 @@ async function applyDisable(_message, state, tier) {
 	if (outcome.disabled) await item.update({ "system.disabled": true });
 	const key = tier === "criticalFailure" ? "disableCritical" : tier === "error" ? "disableError" : outcome.disabled ? "disabledBy" : "disableSaved";
 	await postResult(item.parent, t("spycraft.repair.disableCard", { item: item.name }), [t(`spycraft.repair.${key}`, { item: item.name, dc: outcome.dc, save: save ?? "—" })], rolls, { mode: "gm" });
+	// A critical failure's own tests say it worked (p128, p141; M141).
+	const roller = fromUuidSync(state.actor ?? "");
+	if (roller && tamperTell("disable", tier) === "fooled") await fooledLine(roller, item, "disable");
+}
+
+/** An item flag: a Sabotage error left plain to the next opponent who uses the item (p130, p143; M141). */
+const TAMPER_FLAG = "tamperTell";
+
+/**
+ * After a Sabotage or Disable critical failure, the character's own tests say it worked (p128, p130, p141, p143;
+ * M141): their owners and the GC are whispered so, as a placed device's Disable is (module/actions/security.js).
+ * @param {Actor} actor
+ * @param {Item} item
+ * @param {"sabotage"|"disable"} kind
+ */
+async function fooledLine(actor, item, kind) {
+	const whisper = game.users.filter((user) => user.isGM || actor.testUserPermission(user, "OWNER")).map((user) => user.id);
+	await postNote(actor, t(`spycraft.repair.looksDone.${kind}`, { name: actor.name, item: item.name }), { mode: "gm", whisper });
+}
+
+/**
+ * The items a check or attack card was made with: the attack's weapon, the check's kit or the item it was made with,
+ * and any whose Power Rating fed it (`powerItems`).
+ * @param {object} state
+ * @param {Actor} roller
+ * @returns {Item[]}
+ */
+function itemsUsed(state, roller) {
+	const ids = [state.attack?.weapon?.id, state.kitItem, state.madeWithId, ...(state.powerItems ?? [])].filter(Boolean);
+	// `powerItems` may name an item by UUID, one the roller doesn't own: a hacking side's computer (M141).
+	const itemOf = (id) => (id.includes(".") ? fromUuidSync(id) : roller.items.get(id));
+	// A check made on the item itself (its Repair, Optimize or Sabotage) isn't one made with it.
+	return [...new Map([...new Set(ids)].map(itemOf).filter((item) => item?.documentName === "Item").map((item) => [item.uuid, item])).values()]
+		.filter((item) => item.uuid !== state.apply?.item);
+}
+
+/**
+ * Once an optimized item has been used at its boosted Power Rating, its Damage save (p122, p129, p142; M141), on its
+ * owner's client. Uses that aren't a check card (a code made with a computer, a defense system deployed) call this.
+ * @param {Item|null} item
+ * @returns {Promise<boolean|null>} Whether it saved, or null when no save was due.
+ */
+export async function afterOptimizedUse(item) {
+	if (!item?.isOwner || !optimizedSaveDue(item.system?.optimized, sceneEpoch())) return null;
+	return optimizedSave(item);
+}
+
+/**
+ * What a check or attack made with an item sets off, once per card on the active GC's client (M141): an optimized
+ * item's Damage save, and a Sabotage error's tell to the opponent who uses the item, which is then spent.
+ * @param {ChatMessage} message
+ */
+async function afterItemUse(message) {
+	if (game.user !== game.users.activeGM) return;
+	const state = cardState(message);
+	if (!state || state.save || (!state.skill && !state.attack)) return;
+	const roller = fromUuidSync(state.actor ?? "");
+	if (!roller?.items) return;
+	for (const item of itemsUsed(state, roller)) {
+		const tell = item.getFlag(SYSTEM_ID, TAMPER_FLAG);
+		if (tell && tell.by !== roller.uuid) {
+			await item.unsetFlag(SYSTEM_ID, TAMPER_FLAG);
+			const whisper = game.users.filter((user) => user.isGM || roller.testUserPermission(user, "OWNER")).map((user) => user.id);
+			await postNote(roller, t("spycraft.repair.tampered", { name: roller.name, item: item.name }), { whisper });
+		}
+		await afterOptimizedUse(item);
+	}
 }
 
 /**
@@ -859,6 +936,7 @@ export function registerRepair() {
 	registerResult("modify", { label: "spycraft.repair.applyModify", ask: askModify, run: applyModify });
 	registerResult("optimize", { label: "spycraft.repair.applyOptimize", ask: askOptimize, run: applyOptimize });
 	Hooks.on("createChatMessage", (message) => spotSabotage(message).catch((error) => console.error(error)));
+	Hooks.on("createChatMessage", (message) => afterItemUse(message).catch((error) => console.error(error)));
 	// An Optimize boost lasts the scene (p129): when a new one starts, work out the items holding one again.
 	Hooks.on(PERIOD_HOOK, () => rederiveActors(actorsInPlay({ allScenes: true }).filter((actor) => actor.items.some((item) => item.system.optimized))));
 }

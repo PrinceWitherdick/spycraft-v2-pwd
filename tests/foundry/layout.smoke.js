@@ -843,6 +843,45 @@ describe("layout", () => {
 		expect(measured - sheets, "the dialog's pieces measured").toBeGreaterThan(0);
 	}, BUILDING);
 
+
+
+	// What M141 adds to cards: the Skydiving card's spotting button, the Concentration prompt's Situations button and the
+	// GC's note that an observer is due to look at a façade again.
+	it("the Skydiving card, the Concentration prompt and the façade recheck note (M141)", async () => {
+		const { addStatus } = await import("../../module/actions/conditions.js");
+		const { postNote } = await import("../../module/chat/cards.js");
+		const { SYSTEM_ID } = await import("../../module/system-id.js");
+		const { cardElement, linked, newMessage, rendered, rollGcCheck, viewScene } = await import("./helpers.js");
+		const findings = [];
+		let measured = 0;
+		const audit = (where, element) => {
+			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
+			measured += auditLayout(element, { all: true }).length;
+		};
+		const note = async (actor, flags, selector) => {
+			const count = game.messages.size;
+			await postNote(actor, "Layout note", { mode: "gm", flags });
+			const message = await newMessage(count, (entry) => Object.keys(flags).every((key) => entry.flags?.[SYSTEM_ID]?.[key]), "the note");
+			await rendered(message, (element) => element.querySelector(selector));
+			return cardElement(message);
+		};
+		const diver = await makeActor("agent", { name: "Layout Diver", ...linked });
+		const watcher = await makeActor("npc", { name: "Layout Watcher", ...linked });
+		await viewScene([{ actor: diver, x: 2, y: 2 }, { actor: watcher, x: 8, y: 2 }]);
+		const picks = [{ group: "dive", row: "tier1" }];
+		const dive = await rollGcCheck(diver, "acrobatics", "skydiving", { values: { dc: 20, dcTable: JSON.stringify({ name: "skydiving", picks }) }, natural: 15 });
+		await rendered(dive, (element) => element.querySelector("[data-card-extra=spotSkydiver]"));
+		audit("the Skydiving card", cardElement(dive));
+		await addStatus(diver, "concentrating");
+		await waitFor(() => diver.statuses.has("concentrating"), { message: "concentrating" });
+		audit("the Concentration prompt", await note(diver, { concentrationPrompt: { actor: diver.uuid } }, "[data-concentration-action=situations]"));
+		const ref = { kind: "disguise", holder: diver.uuid, id: "layoutDisguise" };
+		audit("the façade recheck note", await note(diver, { facadeRecheck: { ref, observer: watcher.uuid, used: false } }, "[data-note-action=seeThrough]"));
+		expect(findings, listed(findings)).toEqual([]);
+		expect(measured, "M141's pieces measured").toBeGreaterThan(2);
+	}, BUILDING);
+
+
 	// The dialogs the Intel Phase and a briefing raise: who a briefing is sent to, with a player's tick drawn, and which
 	// category pays for a kit.
 	it("the Transmit and kit category dialogs", async () => {
@@ -1038,4 +1077,26 @@ describe("layout", () => {
 		expect(views, "views at the minimum width").toBe(4 * 2 + 5 * 2 + 3 * 2 + 2 * 2 + 1);
 		expect(measured, "pieces measured").toBeGreaterThan(200);
 	}, BUILDING);
+
+	// The Fluid window in an Ambush critical success's surprise round, whose tag counts the ambusher's 2 actions (M141).
+	it("the Fluid window's surprise round actions tag", async () => {
+		const { FluidInitiativeApp } = await import("../../module/apps/FluidInitiativeApp.js");
+		const { sceneEpoch } = await import("../../module/actions/check-results.js");
+		const { SYSTEM_ID } = await import("../../module/system-id.js");
+		const { fight, tokensDrawn, viewScene } = await import("./helpers.js");
+		const agent = await makeActor("agent", { prototypeToken: { actorLink: true } });
+		const mark = await makeActor("npc", { name: "Smoke Mark", prototypeToken: { actorLink: true } });
+		await agent.setFlag(SYSTEM_ID, "ambush", { scene: sceneEpoch(), combat: null, side: "ambushers", initiative: 0, sneak: 0, actions: 2 });
+		await viewScene([{ actor: agent, x: 2, y: 2 }, { actor: mark, x: 6, y: 2 }]);
+		const combat = await fight(await tokensDrawn(agent, mark), [20, 10]);
+		await combat.startCombat();
+		await waitFor(() => combat.isSurpriseRound, { message: "the surprise round" });
+		const app = await FluidInitiativeApp.open(combat.combatants.find((combatant) => combatant.actor === agent));
+		const tag = await waitFor(() => [...app.element.querySelectorAll(".spycraft-tag")].find((entry) => entry.textContent.includes("2")), { message: "the 2 actions tag" });
+		expect(tag).toBeTruthy();
+		const findings = auditLayout(app.element);
+		expect(findings, listed(findings)).toEqual([]);
+		expect(auditLayout(app.element, { all: true }).some((entry) => entry.kind === "chip" && entry.text?.includes("2")), "the tag measured").toBe(true);
+		await app.close({ animate: false });
+	});
 });

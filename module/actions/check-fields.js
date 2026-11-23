@@ -1,7 +1,8 @@
-import { cardState, registerCardNotes } from "../chat/check-card.js";
+import { cardState, registerCardFields, registerCardNotes } from "../chat/check-card.js";
 import { checkTitle, money, signed, t } from "../i18n.js";
-import { INVESTMENT_SIZE_MULTIPLIERS, failedAttempts, projectInvestment } from "../rules/check-fields.js";
-import { succeeded } from "../rules/check-card.js";
+import { INVESTMENT_SIZE_MULTIPLIERS, failedAttempts, projectInvestment, waitedSeconds } from "../rules/check-fields.js";
+import { falseStartDue, falseStartPoint } from "../rules/workshop.js";
+import { cardOutcome, succeeded } from "../rules/check-card.js";
 import { findCheck } from "../rules/checks-table.js";
 import { missionEpoch, sceneEpoch, tierOf } from "./check-results.js";
 
@@ -100,17 +101,24 @@ export function attemptsAt(actor, skill, check, target) {
 /**
  * The character's last failed check with a skill this scene (or mission, as attemptsAt), for the roll dialog's retry
  * box. A check made for something new each time (Table 2.9's `newEachTime`, such as a round of Gambling, or a bluff
- * made in place of one) is never retried.
+ * made in place of one) is never retried. With it, the world time it was rolled at and the seconds it took, which a
+ * retry waits out (p104; M141).
  * @param {Actor} actor
  * @param {string} skill
- * @returns {{check: string, target: string, tier: string}|null}
+ * @returns {{check: string, target: string, tier: string, at: number|null, seconds: number, task: boolean}|null}
  */
 export function lastFailure(actor, skill) {
 	const last = skillCards(actor, skill).map((state) => ({ state, tier: tierOf(state) })).filter(({ tier }) => tier).at(-1);
 	if (!last || succeeded(last.tier)) return null;
 	const [rowSkill, rowCheck] = (last.state.standIn ?? `${skill}.${last.state.check}`).split(".");
 	if (findCheck(rowSkill, rowCheck)?.retryRules?.includes("newEachTime")) return null;
-	return { check: last.state.check, target: last.state.target?.uuid ?? "", tier: last.tier };
+	return {
+		check: last.state.check, target: last.state.target?.uuid ?? "", tier: last.tier,
+		at: Number.isFinite(last.state.rolledAt) ? last.state.rolledAt : null,
+		// Stopped mid-way under False Start, only the work to the restart point (p202).
+		seconds: waitedSeconds(last.state.time, falseStartDue(last.state, cardOutcome(last.state)) ? falseStartPoint(last.state.time) : null),
+		task: Boolean(last.state.complexTask)
+	};
 }
 
 /**
@@ -164,4 +172,6 @@ function fieldNotes(state) {
 /** Called during init. */
 export function registerCheckFields() {
 	registerCardNotes(fieldNotes);
+	// Every skill check card keeps the world time it was rolled at, for a retry's wait (p104; M141).
+	registerCardFields((actor, state) => (state.skill && !state.attack && !state.save ? { rolledAt: game.time.worldTime } : {}));
 }

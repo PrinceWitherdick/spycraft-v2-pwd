@@ -17,8 +17,8 @@ export const INTERRUPTION = Object.freeze({ vitality: 5, wounds: 1 });
 export const interrupts = (lost) => (lost?.vitality ?? 0) >= INTERRUPTION.vitality || (lost?.wounds ?? 0) >= INTERRUPTION.wounds;
 
 /**
- * Table 2.37's combat conditions (p149): the DC and error range each adds.
- * Only the worst one held counts.
+ * Table 2.37's combat conditions (p149): the DC and error range each adds. "Several DC and error range modifiers may
+ * apply", so they add up, one row from each family (CONCENTRATION_CONDITION_FAMILIES; M141).
  */
 export const CONCENTRATION_CONDITIONS = Object.freeze({
 	bleeding: { dc: 5, error: 0 },
@@ -29,6 +29,17 @@ export const CONCENTRATION_CONDITIONS = Object.freeze({
 	exhausted: { dc: 15, error: 2 },
 	shaken3: { dc: 15, error: 2 },
 	shaken4: { dc: 20, error: 3 }
+});
+
+/**
+ * The conditions that can't stack with each other, so one row of each counts (p149; M141): shaken is one condition at
+ * one level, and exhausted supersedes fatigued. Bleeding and drunk are rows of their own.
+ */
+export const CONCENTRATION_CONDITION_FAMILIES = Object.freeze({
+	bleeding: Object.freeze(["bleeding"]),
+	drunk: Object.freeze(["drunk"]),
+	shaken: Object.freeze(["shaken1", "shaken2", "shaken3", "shaken4"]),
+	fatigue: Object.freeze(["fatigued", "exhausted"])
 });
 
 /**
@@ -50,6 +61,33 @@ export const CONCENTRATION_SITUATIONS = Object.freeze({
 	majorBlast: { dc: 20, error: 3 }
 });
 
+/**
+ * Table 2.37's three kinds of situation, one row of each (p149; M141): motion or weather, shouting within 20 ft., and a
+ * nearby blast or fire.
+ */
+export const CONCENTRATION_SITUATION_KINDS = Object.freeze({
+	motion: Object.freeze(["mild", "moderate", "extreme", "violent"]),
+	shouting: Object.freeze(["oneShouting", "crowdShouting"]),
+	blast: Object.freeze(["minorBlast", "moderateBlast", "majorBlast"])
+});
+
+/**
+ * The Motion/Weather row a scene's weather reads as (Table 2.37, p149; M141), where the table's examples name it:
+ * moderate rain is mild, heavy rain moderate, a storm extreme, a hurricane or tornado violent. Other weather leaves it
+ * to the GC.
+ * @param {Partial<Record<string, string>>} [weather] sceneWeather's groups and levels.
+ * @returns {"none"|"mild"|"moderate"|"extreme"|"violent"}
+ */
+export function weatherDistraction(weather = {}) {
+	const rows = [];
+	if (weather.precipitation === "moderate") rows.push("mild");
+	if (weather.precipitation === "heavy") rows.push("moderate");
+	if (weather.storm) rows.push(weather.storm === "hurricane" ? "violent" : "extreme");
+	if (weather.wind === "tornado") rows.push("violent");
+	const order = CONCENTRATION_SITUATION_KINDS.motion;
+	return rows.sort((a, b) => order.indexOf(b) - order.indexOf(a))[0] ?? "none";
+}
+
 /** A Concentration check is DC 10, +5 for each consecutive round interrupted before (p149). */
 export const CONCENTRATION_DC = Object.freeze({ base: 10, perRound: 5 });
 
@@ -57,24 +95,36 @@ export const CONCENTRATION_DC = Object.freeze({ base: 10, perRound: 5 });
 export const CONCENTRATION_ERROR_GROWTH = 2;
 
 /**
- * A Concentration check's DC and error range increase (p149, Table 2.37): 10,
- * +5 per consecutive round interrupted before this one, +1 per point of
- * damage in the last minute, and the worst combat condition held, plus the
- * situation the GC names.
+ * The worst row held of each family (or kind), by DC.
+ * @param {Readonly<Record<string, readonly string[]>>} families
+ * @param {Set<string>} keys
+ * @param {Readonly<Record<string, {dc: number, error: number}>>} rows
+ * @returns {{dc: number, error: number}[]}
+ */
+const worstOfEach = (families, keys, rows) => Object.values(families).map((family) => family.filter((key) => keys.has(key)).map((key) => rows[key])
+	.reduce((best, row) => (row.dc > best.dc ? row : best), { dc: 0, error: 0 }));
+
+/**
+ * A Concentration check's DC and error range increase (p149, Table 2.37): 10, +5 per consecutive round interrupted
+ * before this one, +1 per point of damage in the last minute, and the table's modifiers, which add up (M141): the worst
+ * row held of each condition family (bleeding, drunk, shaken, fatigued or exhausted), and one row of each kind of
+ * situation the GC names (motion or weather, shouting, a blast or fire).
  * @param {object} input
  * @param {number} [input.rounds=0]   Consecutive rounds interrupted before this one.
  * @param {number} [input.damage=0]   Damage suffered in the last minute.
  * @param {Iterable<string>} [input.statuses]
- * @param {string} [input.situation="none"] A key of CONCENTRATION_SITUATIONS.
+ * @param {Iterable<string>|string} [input.situations] Keys of CONCENTRATION_SITUATIONS; the worst of each kind counts.
  * @returns {{dc: number, error: number}}
  */
-export function concentrationDc({ rounds = 0, damage = 0, statuses = [], situation = "none" }) {
-	const held = [...statuses].map((id) => CONCENTRATION_CONDITIONS[id]).filter(Boolean);
-	const worst = held.reduce((best, row) => (row.dc > best.dc ? row : best), { dc: 0, error: 0 });
-	const extra = CONCENTRATION_SITUATIONS[situation] ?? CONCENTRATION_SITUATIONS.none;
+export function concentrationDc({ rounds = 0, damage = 0, statuses = [], situations = [] }) {
+	const parts = [
+		...worstOfEach(CONCENTRATION_CONDITION_FAMILIES, new Set(statuses), CONCENTRATION_CONDITIONS),
+		...worstOfEach(CONCENTRATION_SITUATION_KINDS, new Set([situations].flat()), CONCENTRATION_SITUATIONS)
+	];
+	const sum = (name) => parts.reduce((total, row) => total + row[name], 0);
 	return {
-		dc: CONCENTRATION_DC.base + CONCENTRATION_DC.perRound * Math.max(0, rounds) + Math.max(0, damage) + worst.dc + extra.dc,
-		error: worst.error + extra.error
+		dc: CONCENTRATION_DC.base + CONCENTRATION_DC.perRound * Math.max(0, rounds) + Math.max(0, damage) + sum("dc"),
+		error: sum("error")
 	};
 }
 

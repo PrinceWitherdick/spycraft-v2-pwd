@@ -17,6 +17,7 @@ import { SUCCEED_OVER, skipCheckReaches } from "../rules/sure-success.js";
 import { postResult, sceneEpoch } from "./check-results.js";
 import { encryptedRadios, encryptionDc, runningComputers } from "./electronics.js";
 import { giveTeamGear } from "./team-gear.js";
+import { afterOptimizedUse } from "./repair.js";
 
 /**
  * Codes (module/rules/codes.js, p113, p155–156). A Science (Mathematics) check made outside a code offers to start
@@ -113,9 +114,10 @@ function renderCodeCard(state, progress) {
  * @param {{name: string, power: number|null}} input
  * @returns {Promise<ChatMessage|null>}
  */
-async function postCodeCard(actor, { name, power = null }) {
+async function postCodeCard(actor, { name, power = null, computer = "" }) {
 	if (!actor?.isOwner) return null;
-	const state = { actor: actor.uuid, name, power, closed: false, code: null };
+	// The computer it's made with, whose Power Rating every Mathematics check of it uses (an optimized one's save, M141).
+	const state = { actor: actor.uuid, name, power, closed: false, code: null, ...(computer ? { computer } : {}) };
 	const progress = codeProgress([], { power: writeLimit(state) });
 	return postCard(actor, await renderCodeCard(state, progress), { mode: "public", flags: { [FLAG]: { ...state, progress } } });
 }
@@ -269,7 +271,12 @@ async function mathematicsSituation(actor, { complexTask, cardExtra }) {
 		const message = game.messages.get(link.message);
 		if (!codeState(message)) return null;
 		const progress = progressOf(message);
-		return { error: progress.errorIncrease, reason: t(link.kind === "retry" ? "spycraft.code.retryReason" : "spycraft.code.newReason", { name: codeState(message).name }) };
+		const computer = codeState(message).computer;
+		return {
+			error: progress.errorIncrease, reason: t(link.kind === "retry" ? "spycraft.code.retryReason" : "spycraft.code.newReason", { name: codeState(message).name }),
+			// The check uses the computer's Power Rating, so an optimized one saves after it (p129; M141).
+			...(computer ? { state: { powerItems: [computer] } } : {})
+		};
 	}
 	if (complexTask) return null;
 	const choice = await offerInstead({
@@ -292,7 +299,7 @@ async function mathematicsSituation(actor, { complexTask, cardExtra }) {
 	});
 	if (!form) return false;
 	const computer = computers.find((option) => option.value === form.computer);
-	await postCodeCard(actor, { name: form.name.trim() || t("spycraft.code.unnamed"), power: computer?.card ?? null });
+	await postCodeCard(actor, { name: form.name.trim() || t("spycraft.code.unnamed"), power: computer?.card ?? null, computer: form.computer || "" });
 	return false;
 }
 
@@ -350,6 +357,8 @@ async function decipherSituation(actor, { complexTask, aimedAt, cardExtra }) {
 		// The code sets the base error range (p113), which the check's own default stands in for until here.
 		data: { code: form.code, name: code.name, error: code.error, time: decipherTime(power, codePower), maker: code.maker, done: false }
 	});
+	// Its Challenges' time is the computer's Power Rating's, so an optimized one saves once for the task (p129; M141).
+	if (form.computer) await afterOptimizedUse(actor.items.get(form.computer) ?? null);
 	return false;
 }
 
