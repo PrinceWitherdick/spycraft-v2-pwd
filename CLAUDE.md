@@ -30,6 +30,9 @@ Full details are in `docs/LEGAL.md`.
   `Data/` folder on purpose, because Foundry serves `Data/` to players.
 - **Extracting text:** `npm run extract -- --pages a-b [--layout]` writes cleaned page text to
   `.extract/pages/`. See `docs/extraction.md`.
+- **Cloud sessions** have no PDF. A SessionStart hook clones the cleaned text into `.extract/` from a private
+  repo of its own (`npm run book:pull`). After extracting on the PDF machine, run `npm run book:push`. See
+  `docs/extraction.md`.
 - **Page numbers:** code and docs cite **PDF page = printed page + 2**.
 - **Where to look first:** `docs/rules/` summarizes every chapter with page ranges. Verify numbers
   on the cited page before encoding them.
@@ -45,6 +48,8 @@ npm run lint      # eslint flat config
 npm run build     # esbuild bundle to dist/ (CI checks it builds)
 npm run release   # dist/release laid out for a zip, after build and pack (--version x.y.z)
 npm run extract   # rulebook -> .extract/pages (local only)
+npm run book:push # .extract -> the private book repo, after checking for the watermark (PDF machine only)
+npm run book:pull # the private book repo -> .extract (cloud sessions do this in a SessionStart hook)
 npm run parse     # .extract -> packs/src; keeps written descriptions and grants, gear text from packs/text
 npm run overlap   # flag descriptions that share long runs of words with the book
 npm run icons     # redraw the NPC pictures in assets/icons/npcs from game-icons.net (needs network)

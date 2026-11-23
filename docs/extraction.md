@@ -45,6 +45,29 @@ npm run extract -- --pages 32-87 --table     # one table row per line → .extra
 - `tests/legal/no-book-leaks.test.js` fails if a PDF, anything in `.extract/`, or a
   watermark-shaped line is ever committed.
 
+## The text in cloud sessions
+
+Cloud sessions have no PDF. They get the extracted text from a **private** repo of its own,
+`<owner>/<system id>-book`. `.extract/` is a checkout of it, and this repo's `.gitignore` still keeps
+`.extract/` out of here.
+
+- **Updating it:** after `npm run extract` on the machine with the PDF, run `npm run book:push`. It
+  reads the watermark from the PDF, then refuses to push if any file holds the `(Order #…)` shape, the
+  buyer's name or the order number, or is anything but `.txt`, `.json` or `.md`.
+- **Getting it:** `.claude/settings.json` has a SessionStart hook that runs
+  `node scripts/book.js pull --cloud`. It does nothing unless `CLAUDE_CODE_REMOTE` is `true`, so local
+  sessions skip it. In a cloud session it clones the text into `.extract/`, or pulls if a resumed
+  session already has it. A failure prints one line and doesn't stop the session. `npm run book:pull`
+  does the same by hand anywhere.
+- **Access:** the pull tries a plain clone first, which the cloud's GitHub proxy allows if the Claude
+  GitHub App is installed on the book repo. Failing that, it sends `SPYCRAFT_BOOK_TOKEN` from the cloud
+  environment's variables: a fine-grained GitHub token with read-only Contents on the book repo alone.
+  The token goes in a one-off header, never in `.git/config`, and error messages leave it out. The
+  environment's setup script can't do this, because the environment's variables aren't set yet when it
+  runs.
+- **Cost:** a page is about 1–1.5k tokens, and nothing is read until a session opens a page. Find the
+  page in `docs/rules/` first instead of grepping the whole folder.
+
 ## Page numbers
 
 **PDF page = printed page + 2**, throughout the book. The docs and code cite PDF pages.

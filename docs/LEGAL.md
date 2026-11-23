@@ -36,8 +36,10 @@ Two more things are off limits for practical reasons, not license ones:
 
 - **The PDF itself.** It's a purchased copy.
 - **Raw extracted text.** Every page carries a purchase watermark with the buyer's name and order
-  number. `scripts/extract.js` strips it, and `.extract/` is gitignored, but raw pages still stay
-  local.
+  number. `scripts/extract.js` strips it, and `.extract/` is gitignored here. Raw pages stay local. The
+  cleaned pages also live in a separate **private** repo, so cloud sessions can read them
+  (`docs/extraction.md`). `npm run book:push` checks them for the watermark, the buyer's name and the
+  order number before every push. That repo must never be made public or shared outside the group.
 
 ## The hybrid approach
 
