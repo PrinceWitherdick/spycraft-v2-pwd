@@ -361,7 +361,7 @@ describe("situational modifiers", () => {
 	});
 
 	it("adds up the interrogation table (Table 6.11)", () => {
-		const setup = { situation: "counsel", hope: "hopeless", duress: "actTorture", incentive: "money", moneyDoublings: 2 };
+		const setup = { situation: "counsel", hope: "hopeless", duress: "actTorture", incentives: { money: true }, moneyDoublings: 2 };
 		const interrogation = conflict("interrogation", { setup });
 		expect(situationModifiers(interrogation, "predator")).toEqual([
 			{ label: "situation", value: -6, error: 2 },

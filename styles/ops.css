@@ -111,14 +111,12 @@
 	color: var(--spycraft-ops-text);
 }
 
-/* Ticks: an edge-green square, phosphor once ticked. The longer selectors outrank spycraft.css's dark-theme ticks, for
-a window in the look and for a page in it inside another window. */
-.spycraft-ops input:is([type="checkbox"], [type="radio"]):not(:disabled, [readonly]),
-.spycraft.spycraft-ops.application.themed.theme-dark input:is([type="checkbox"], [type="radio"]):not(:disabled, [readonly]),
-.spycraft.application .spycraft-ops.themed.theme-dark input:is([type="checkbox"], [type="radio"]):not(:disabled, [readonly]) {
-	--checkbox-background-color: var(--spycraft-ops-edge);
-	--checkbox-checked-color: var(--spycraft-ops-phosphor);
-	--checkbox-checkmark-color: var(--spycraft-ops-on-bright);
+/* Ticks: an edge-green square, phosphor once ticked (the tick tokens, styles/spycraft.css), for a window in the look and
+for a page in it inside another window. */
+.spycraft-ops {
+	--spycraft-tick-bg: var(--spycraft-ops-edge);
+	--spycraft-tick-checked: var(--spycraft-ops-phosphor);
+	--spycraft-tick-mark: var(--spycraft-ops-on-bright);
 }
 
 .spycraft-ops a {

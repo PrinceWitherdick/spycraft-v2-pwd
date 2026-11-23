@@ -21,12 +21,14 @@ import { claimEnding, endingMoves } from "./actions-closing.js";
 import { earmarkDice, finish, giveRounds, leadEnding, markEnded, postEnding } from "./endings.js";
 import { buildConflict, freshRound } from "./setup.js";
 import { HANDLERS } from "./handlers.js";
+import { conflictKind } from "./kinds.js";
 
 // ---------- The endings a winner picks one of (p372, p381, p388; M123) ----------
 
 /**
  * Open a finished conflict again, as an ending that goes on does (p381, p388): no winner, a fresh round at the Lead
- * given, and the moves open again for its next end. Out-in-the-Cold minutes start from none.
+ * given, and the moves open again for its next end. The round starts as its type has it (an infiltration's
+ * Out-in-the-Cold minutes from none).
  * @param {object} conflict
  * @param {object} changes
  * @param {number} changes.lead
@@ -36,7 +38,7 @@ function reopen(conflict, { lead, step = "choose" }) {
 	Object.assign(conflict, freshRound(), { status: "active", winner: "", lead, step, ending: {} });
 	conflict.round += 1;
 	conflict.duration = conflictRoundLength(conflict);
-	if (conflict.type === "infiltration") conflict.setup.contactMinutes = 0;
+	conflictKind(conflict.type).newRound?.(conflict);
 }
 
 /**
@@ -58,6 +60,22 @@ async function takeEnding(conflict, move, act) {
 
 /** The conflicts whose infiltrator is learning now, so updates during the reveal don't start another. */
 const LEARNING = new Set();
+
+/**
+ * The Tools of the organizations a character is inside, staying in after winning an infiltration (p381; M123): a
+ * source of borrowed Tools for a Request (module/actions/gear.js registerToolSource).
+ * @param {Actor} actor
+ * @returns {Record<string, number>[]}
+ */
+export function insideTools(actor) {
+	return Object.values(getSetting(SETTINGS.conflicts) ?? {})
+		.filter((conflict) => conflict?.type === "infiltration" && conflict.status === "active" && conflict.inside)
+		.filter((conflict) => (conflict.sides?.[sideOf(conflict, "predator")]?.actors ?? []).includes(actor.uuid))
+		.map((conflict) => conflict.sides[sideOf(conflict, "prey")]?.organization)
+		.filter(Boolean)
+		.map((uuid) => fromUuidSync(uuid)?.system?.tools)
+		.filter(Boolean);
+}
 
 /**
  * An infiltrator inside learns of the organization's new goals, henchmen and Site benefits as they come (p381; M123):
@@ -118,7 +136,7 @@ Object.assign(HANDLERS, {
 	/**
 	 * The infiltrator stays inside (p381): no rounds run until they seek a new benefit, and they may slip away at any
 	 * time. Meanwhile they learn of the organization's new goals, henchmen and Site benefits, make outside contact with
-	 * no Out-in-the-Cold penalty, and Request with its Tools (module/actions/gear.js withinTools).
+	 * no Out-in-the-Cold penalty, and Request with its Tools (insideTools).
 	 */
 	endStayInside: {
 		gm: true,

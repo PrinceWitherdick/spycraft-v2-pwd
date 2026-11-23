@@ -187,6 +187,11 @@ Checkboxes in Classic tables are drawn as the same square, in place of Foundry's
 
 **`.spycraft-tick-label`** is a tick and its label in a row. The box sits on the middle of the label's capitals.
 
+Every other checkbox and radio in the system takes its colours from three tokens in `styles/spycraft.css`:
+`--spycraft-tick-bg` (the square), `--spycraft-tick-checked` (ticked) and `--spycraft-tick-mark` (the mark). Each theme
+sets them at no specificity. A look or a panel gives its ticks other colours by setting the tokens on itself, as
+`.spycraft-ops` does, never with a longer selector on the input.
+
 ### Pill and tag
 
 ```html

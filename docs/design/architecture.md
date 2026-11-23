@@ -1484,6 +1484,11 @@ Applying a failure picks the effect by the shortfall (`moraleEffect`):
 A success clears the effect. A threat narrows the error range, an error widens it, and a critical success makes
 the character unflappable for the scene.
 
+`moraleExemption(actor)` says why a character makes no Morale check now: a construct never does (p449), an
+unflappable one not this scene, and any other a feature registers with `registerMoraleExemption` (True Believer's
+rally, p33). The sheet's roll (`moraleSituation`), the GC's button and the round's card (`rollMorale`) and the round's
+list (`moraleDue`) all read it, so an exemption holds however the check is rolled.
+
 **Rally** (Table 2.49, p171): the roller must be free of morale effects. The targets are the user's targets under
 an effect. Each target's DC is 10 + its Morale bonus (`previewCheck`; a crowd's is Table 2.7's) + its effect's.
 The card shows the lowest. Applying compares the result with each target's DC (`rallyEffect`):
@@ -4141,10 +4146,11 @@ pack entry changed: a sensor's Power Ratings were already in each vehicle's qual
   certainly apply, and `pilotMultitask` the penalties when a vehicle weapon still costs a full action.
   `withMultitask` folds them into the attack's `rollRules` for both `rollAttack` and the targeting estimate, as a
   feat's would be: the synergy penalty among the modifiers, the error range, and the threat's price as a `critCost`.
-  `rollAttack` notes it on the card, charges the pilot's one half action, and marks the combatant's round
-  (`recordAttack`'s `multitasked`). `pilotMultitasks`, a situation on the four vehicle Maneuver checks, ticks the
-  roll's Multi-tasking for that round. The mark is the combatant's, so a chase run without a combat has none: the
-  shot still takes its penalties, and the later checks are the player's to tick.
+  `rollAttack` notes it on the card, charges the pilot's one half action, and marks the round: the combatant's in a
+  combat (`recordAttack`'s `multitasked`), or the pilot's with the chase's own round (`markPilotMultitask`) in a
+  chase run without one. `pilotRound` (vehicles.js) says which, for the mark and for its reading.
+  `pilotMultitasks`, a situation on the four vehicle Maneuver checks, returns `multitasking: true` for that round,
+  which `mergeSituations` carries to the check's choices as the dialog's Multi-tasking would.
 
 **Readings of the book to know about (M121):** see `docs/rules/gear.md` ("Vehicles: seats, cargo, sensors and the
 wind"). The ones that change numbers: those aboard fill crew positions first; Sizes compare in Table 4.8's order; a
@@ -6284,7 +6290,7 @@ briefing (p425).
 | What | Where | Written by |
 |---|---|---|
 | The place: `{name, region, country, lat, lon, images}` | the mission ledger (`ledger.location`) | the GC, through `setMissionLocation` |
-| The last showing: `{id, at, by}` | the Intel Phase board (`board.located`) | the GC, through `showLocation` and `hideLocation` |
+| The last showing's id | the Intel Phase board (`board.located`) | the GC, through `showLocation` and `hideLocation` |
 
 - **Rules** (`module/rules/locator.js`, pure): `normalizeLocation` (coordinates held to the globe; each picture's
   `src` passed by `safeSource`, which takes a web address or a path and refuses any other scheme; at most
@@ -6415,10 +6421,16 @@ Pure rules: `module/rules/conflict-endings.js` (`ENDING_MOVES`, `endingMovesFor`
   "active", no winner, a fresh round at the Lead given, `ending` cleared so the next end offers the moves again.
   String along counts `strungAlong`, which `situationModifiers` turns into the infiltrator's error range, and adds 2
   dice to the Prey's `reserve`.
+- **Conflict kinds** (`conflict/kinds.js`): a type registers its own `endRound`, `newRound` and `infoLines` hooks
+  with `registerConflictKind`. `nextRound` runs `endRound` (a manhunt's daily rows, a chase's fuel and Smash Defense, a
+  hack's transfers and Access Point hours) and `newRound` (an infiltration's outside minutes, also run when an ending
+  reopens the conflict); the tracker shows a type's `infoLines` (`conflict/info.js`) before the shared lines. The
+  tracker runs any button whose action it has no handler for as the conflict action of that name (`HANDLERS`).
 - **Stay inside** reuses the "held" step a lasting seduction waits in, with `conflict.inside` (the old winner): it's
   active for every reader, so its stress stays held, but no round runs. Seek a benefit goes to "choose" at Lead 2;
-  Slip away ends it as it had, with no second set of ending changes. `withinTools` (`gear.js`) takes the better of
-  the agent's organization's Tools and those of any it's inside (`insideTools`), and `learnInside` re-runs
+  Slip away ends it as it had, with no second set of ending changes. `withinTools` (`gear.js`) takes the best of
+  the agent's organization's Tools and any a registered source lends (`registerToolSource`); the conflict code
+  registers `insideTools`, the Tools of any organization the agent is inside. And `learnInside` re-runs
   `revealIntel` with `all` as the organization or a member changes.
 - **Eject, the ambushes and the brainwash's picks** are cards and existing helpers: `legalAction` through the
   agent's standing, `grantAmbush` (`ambush.js`), `stealChanges` (Raid's `site` change and the highest cover blown),
@@ -6459,7 +6471,7 @@ Pure rules: `module/rules/conflict-endings.js` (`ENDING_MOVES`, `endingMovesFor`
   opens the user's Falsify/Forgery check on their own client. The lock-out list is the computer's `lockedOut` flag,
   which `mayUse` reads (`lockedOutOf`) for anyone but the GC.
 - **Acts and incentives.** `inflict` posts a damage card and, when `actQualifies`, sets `setup.duress` to the act.
-  `incentivesOf` reads `setup.incentives` (ticks by key) or an older single `incentive`; `situationModifiers` sums
+  `incentivesOf` reads `setup.incentives` (ticks by key); `situationModifiers` sums
   them into one row, money's doublings added. `refusedByFreePrey` drops the daggered acts and every incentive when the
   situation is "leave", and the drawer disables those ticks with a hint.
 
@@ -6531,8 +6543,9 @@ Pure rules: `module/rules/conflict-endings.js` (`ENDING_MOVES`, `endingMovesFor`
 - **Subplot pacing.** A paced Subplot keeps its tries in `challengeAttempts` ({mission, scene, card}); `rollSubplot`
   reads each card's outcome and `challengeRefusal` decides.
 - **Asked abilities** (`module/actions/gc-asked-abilities.js`) keep their state on their cards (`askedAbility`), and
-  True Believer's rally on the Advocate (`trueBeliever`: {until, swayed, skills, level}), which an `ANY_CHECK`
-  situation reads for Morale immunity and synergy.
+  True Believer's rally on the Advocate (`trueBeliever`: {until, swayed, skills, level}). The rally's Morale
+  immunity is a `registerMoraleExemption` (module/actions/morale.js), and its synergy an `ANY_CHECK` situation
+  registered `quick`, so both reach a Morale check rolled with no dialog too.
 - **The harness.** `deleteCreated` waits on `subplotCardsSettled` after deleting a test's messages, so a Subplot card's
   update can't reach the server after its agent is gone (found in M125's group runs).
 

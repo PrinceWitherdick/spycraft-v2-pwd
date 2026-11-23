@@ -128,6 +128,7 @@ import { registerNpcPlay } from "./module/actions/npc-play.js";
 import { registerDramatic } from "./module/actions/dramatic.js";
 import { rollSave } from "./module/actions/save.js";
 import { rederiveActors } from "./module/actions/scene.js";
+import { registerThreatAdjust } from "./module/actions/threat-adjust.js";
 import { registerThreatLevel } from "./module/actions/threat-level.js";
 import { registerCombatWindow } from "./module/apps/combat-window.js";
 import { SpycraftCombatTracker } from "./module/apps/CombatTracker.js";
@@ -431,6 +432,7 @@ Hooks.once("init", () => {
 	registerNewAgentMacro();
 	registerActorPartials();
 	registerThreatLevel();
+	registerThreatAdjust();
 	registerConflicts();
 	registerConflictScenes();
 	registerConflictEndings();

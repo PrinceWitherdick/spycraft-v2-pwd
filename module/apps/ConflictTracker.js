@@ -2,6 +2,9 @@ import { openCoreCommands } from "../actions/core-commands.js";
 import { ROUND_GRANTS } from "../rules/core-commands.js";
 import { askFields, chooseMany, formDialog, previewCheck } from "../actions/check.js";
 import { endingMoves } from "../actions/conflict/actions-closing.js";
+import { HANDLERS } from "../actions/conflict/handlers.js";
+import { conflictKind } from "../actions/conflict/kinds.js";
+import "../actions/conflict/info.js";
 import { currentThreatLevel } from "../actions/threat-level.js";
 import { QUICK_VERSIONS, quickHack, quickInterrogation, quickManhunt, quickOpen } from "../rules/conflict-endings.js";
 import { RATINGS } from "../rules/organizations.js";
@@ -57,11 +60,9 @@ import {
 	ROOM_GRADES,
 	chaseDistance,
 	closingIn,
-	chaseSpeed,
 	crisisCheck,
 	hackWipes,
 	otherSide,
-	publicityLimit,
 	roleOf,
 	roomChoices,
 	sideOf,
@@ -311,43 +312,14 @@ export class ConflictTracker extends SingletonApp {
 			showHand: ConflictTracker.#onShowHand,
 			viewStrategy: ConflictTracker.#onViewStrategy,
 			stepAdvantage: ConflictTracker.#onStepAdvantage,
-			reveal: ConflictTracker.#onSimple,
-			resolve: ConflictTracker.#onSimple,
-			rollOff: ConflictTracker.#onSimple,
-			resolvePrompts: ConflictTracker.#onSimple,
-			nextRound: ConflictTracker.#onSimple,
-			useSuggestedLead: ConflictTracker.#onSimple,
-			startChase: ConflictTracker.#onSimple,
-			startFight: ConflictTracker.#onSimple,
-			endSurprise: ConflictTracker.#onSimple,
-			endImpact: ConflictTracker.#onSimple,
-			endCrisis: ConflictTracker.#onSimple,
-			// The endings an infiltration's, manhunt's or brainwashing's winner picks one of, and an infiltrator inside (M123).
-			endStayInside: ConflictTracker.#onSimple,
-			endStealBenefit: ConflictTracker.#onSimple,
-			endSetAmbush: ConflictTracker.#onSimple,
-			endEject: ConflictTracker.#onSimple,
-			endStringAlong: ConflictTracker.#onSimple,
-			endSlowAmbush: ConflictTracker.#onSimple,
-			endMoveIn: ConflictTracker.#onSimple,
-			endKeepTabs: ConflictTracker.#onSimple,
-			endForget: ConflictTracker.#onSimple,
-			endCompel: ConflictTracker.#onSimple,
-			seekBenefit: ConflictTracker.#onSimple,
-			huntTraced: ConflictTracker.#onSimple,
 			startTransfer: ConflictTracker.#onTransfer,
 			inflict: ConflictTracker.#onInflict,
-			slipAway: ConflictTracker.#onSimple,
-			singleCheck: ConflictTracker.#onSimple,
 			quickVersion: ConflictTracker.#onQuick,
 			leapAboard: ConflictTracker.#onLeap,
 			fightRead: ConflictTracker.#onFight,
 			fightPredator: ConflictTracker.#onFight,
 			fightPrey: ConflictTracker.#onFight,
 			fightNone: ConflictTracker.#onFight,
-			groupReveal: ConflictTracker.#onSimple,
-			groupResolve: ConflictTracker.#onSimple,
-			groupNext: ConflictTracker.#onSimple,
 			roll: ConflictTracker.#onRoll,
 			helperRoll: ConflictTracker.#onHelperRoll,
 			demandFavor: ConflictTracker.#onDemandFavor,
@@ -793,42 +765,16 @@ export class ConflictTracker extends SingletonApp {
 	}
 
 	/**
-	 * Lines about the state of play: distance, speed, fuel and Smash in a
-	 * chase; publicity in a manhunt; back doors, old and new, and silhouettes in a hack.
+	 * Lines about the state of play: what the conflict's type shows (module/actions/conflict/info.js), then a lasting
+	 * seduction's rounds, a fight to come and a pause.
 	 * @param {object} conflict
 	 * @returns {string[]}
 	 */
 	#infoLines(conflict) {
-		const lines = [];
-		const setup = conflict.setup;
-		if (conflict.type === "chase") {
-			const { feet, mismatched } = chaseDistance(["a", "b"].map((side) => conflict.sides[side].stats.chaseClass), closingIn(conflict));
-			lines.push(t("spycraft.conflict.info.distance", { feet: feet * Math.max(0, conflict.lead), per: feet }));
-			if (mismatched) lines.push(t("spycraft.conflict.info.mismatched"));
-			const speed = chaseSpeed(setup.room, ["a", "b"].map((side) => conflict.sides[side].stats.top));
-			if (speed != null) lines.push(t("spycraft.conflict.info.speed", { speed }));
-			lines.push(t("spycraft.conflict.info.fuel", { minutes: conflict.round - (conflict.step === "choose" ? 1 : 0) }));
-			if (setup.smash?.side) lines.push(t("spycraft.conflict.info.smash", { name: conflict.sides[setup.smash.side].label, points: setup.smash.points }));
-			// Attack and Defense won last round still count against the other participants (p369).
-			for (const side of ["a", "b"]) {
-				const edge = conflict.sides[side].edge;
-				if (edge?.attack) lines.push(t("spycraft.conflict.info.attackEdge", { name: conflict.sides[side].label, bonus: edge.attack, threat: edge.threat }));
-				if (edge?.defense) lines.push(t("spycraft.conflict.info.defenseEdge", { name: conflict.sides[side].label, bonus: edge.defense, error: edge.error }));
-			}
-		}
+		const lines = [...(conflictKind(conflict.type).infoLines?.(conflict) ?? [])];
 		// A lasting seduction's rounds still to play (p60, p379).
 		if (conflict.lasting) lines.push(t(`spycraft.conflict.info.lasting.${conflict.lasting.kind}`, { left: conflict.lasting.left ?? 0 }));
 		if (conflict.fight && conflict.status === "active" && conflict.fight.status !== "over") lines.push(t(`spycraft.conflict.info.fight.${conflict.fight.kind}`));
-		if (conflict.type === "manhunt") {
-			const limit = publicityLimit(setup.authority, setup.notoriety);
-			lines.push(t("spycraft.conflict.info.publicity", { publicity: setup.publicity ?? 0, limit: limit ?? "∞" }));
-		}
-		if (conflict.type === "hacking") {
-			// What earlier hacks left: a back door to start from and the defender's silhouettes (p371, p375).
-			if (setup.priorBackDoor != null) lines.push(t("spycraft.conflict.info.priorBackDoor", { lead: setup.priorBackDoor }));
-			if (setup.silhouettes) lines.push(t("spycraft.conflict.info.silhouettes", { count: setup.silhouettes, name: conflict.sides[sideOf(conflict, "predator")].label }));
-			if (setup.backDoor != null) lines.push(t("spycraft.conflict.info.backDoor", { lead: setup.backDoor }));
-		}
 		if (conflict.paused) lines.push(t("spycraft.conflict.info.paused", { rounds: conflict.paused }));
 		return lines;
 	}
@@ -966,6 +912,16 @@ export class ConflictTracker extends SingletonApp {
 	}
 
 	/** Buttons whose action needs only the conflict. */
+	/**
+	 * A move with no handler of its own above runs as the conflict's action of that name (module/actions/conflict/
+	 * handlers.js), so a new move needs only its handler and its button.
+	 * @override
+	 */
+	_onClickAction(event, target) {
+		if (Object.hasOwn(HANDLERS, target.dataset.action)) return ConflictTracker.#onSimple.call(this, event, target);
+		return super._onClickAction(event, target);
+	}
+
 	static async #onSimple(_event, target) {
 		const answer = await conflictAction(target.dataset.action, { id: this.selected });
 		if (answer?.id) ConflictTracker.show(answer.id);

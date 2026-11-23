@@ -36,19 +36,27 @@ body.theme-dark .spycraft.application:not(.theme-light),
 
 /*
  * Black-and-white checkboxes in place of Foundry's orange, like ticks on the
- * printed sheet. Disabled and read-only boxes keep Foundry's grey.
+ * printed sheet. Disabled and read-only boxes keep Foundry's grey. A tick reads
+ * its colours from the --spycraft-tick-* tokens, set here for each theme at no
+ * specificity, so a look or a panel (styles/ops.css, styles/intel-files.css)
+ * only gives the tokens its own values, and its ticks inherit them.
  */
-.spycraft input:is([type="checkbox"], [type="radio"]):not(:disabled, [readonly]) {
-	--checkbox-background-color: var(--color-dark-1, #111);
-	--checkbox-checked-color: var(--color-dark-1, #111);
-	--checkbox-checkmark-color: #fff;
+:where(.spycraft) {
+	--spycraft-tick-bg: var(--color-dark-1, #111);
+	--spycraft-tick-checked: var(--color-dark-1, #111);
+	--spycraft-tick-mark: #fff;
 }
 
-body.theme-dark .spycraft.application:not(.theme-light) input:is([type="checkbox"], [type="radio"]):not(:disabled, [readonly]),
-.spycraft.application.theme-dark input:is([type="checkbox"], [type="radio"]):not(:disabled, [readonly]) {
-	--checkbox-background-color: color-mix(in srgb, var(--color-light-1, #f7f3e8) 30%, transparent);
-	--checkbox-checked-color: var(--color-light-1, #f7f3e8);
-	--checkbox-checkmark-color: var(--color-dark-1, #111);
+:where(body.theme-dark .spycraft.application:not(.theme-light), .spycraft.application.theme-dark) {
+	--spycraft-tick-bg: color-mix(in srgb, var(--color-light-1, #f7f3e8) 30%, transparent);
+	--spycraft-tick-checked: var(--color-light-1, #f7f3e8);
+	--spycraft-tick-mark: var(--color-dark-1, #111);
+}
+
+.spycraft input:is([type="checkbox"], [type="radio"]):not(:disabled, [readonly]) {
+	--checkbox-background-color: var(--spycraft-tick-bg);
+	--checkbox-checked-color: var(--spycraft-tick-checked);
+	--checkbox-checkmark-color: var(--spycraft-tick-mark);
 }
 
 /*

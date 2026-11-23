@@ -2,7 +2,6 @@ import { postCard, postNote, renderCard } from "../chat/cards.js";
 import { CALIBERS, CATEGORY_LETTERS } from "../config.js";
 import { AgentModel } from "../data-models/agent.js";
 import { money, signed, t, warn } from "../i18n.js";
-import { sideOf } from "../rules/conflicts.js";
 import { requestDc } from "../rules/core-tables.js";
 import { matchWhen } from "../rules/feat-conditions.js";
 import { appliedNames, ruleEffects } from "../rules/feat-rules.js";
@@ -27,7 +26,7 @@ import { freeRequestCalibers, freeRequestReaches, freeRequestSure } from "../rul
 import { SETTINGS, getSetting, setSetting } from "../settings.js";
 import { categoryLabel } from "../sheets/gear-labels.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { activeAgents, agentDice, missionThreatLevel, playerAgents, rollRollerDice, spendRollerDice } from "./action-dice.js";
+import { agentDice, playerAgents, rollRollerDice, spendRollerDice } from "./action-dice.js";
 import { refillUpdates } from "./ammo.js";
 import { healedAttributes } from "./attribute-damage.js";
 import { recordCash } from "./cash.js";
@@ -106,19 +105,16 @@ export function hasMissionAccess(actor) {
 	return false;
 }
 
+/** @type {((actor: Actor) => Record<string, number>[])[]} Where Tools a character may borrow come from. */
+const TOOL_SOURCES = [];
+
 /**
- * The Tools of the organizations a character is inside, staying in after winning an infiltration (p381; M123).
- * @param {Actor} actor
- * @returns {Record<string, number>[]}
+ * Register a source of Tools a character may Request with beside their own organization's, such as an organization an
+ * infiltrator stays inside (module/actions/conflict/actions-endings.js). The best of them counts (withinTools).
+ * @param {(actor: Actor) => Record<string, number>[]} source The Tools the character may borrow, by category.
  */
-export function insideTools(actor) {
-	const conflicts = Object.values(getSetting(SETTINGS.conflicts) ?? {});
-	return conflicts.filter((conflict) => conflict?.type === "infiltration" && conflict.status === "active" && conflict.inside)
-		.filter((conflict) => (conflict.sides?.[sideOf(conflict, "predator")]?.actors ?? []).includes(actor.uuid))
-		.map((conflict) => conflict.sides[sideOf(conflict, "prey")]?.organization)
-		.filter(Boolean)
-		.map((uuid) => fromUuidSync(uuid)?.system?.tools)
-		.filter(Boolean);
+export function registerToolSource(source) {
+	TOOL_SOURCES.push(source);
 }
 
 /**
@@ -129,8 +125,9 @@ export function insideTools(actor) {
  * @returns {boolean}
  */
 export function withinTools(actor, category, caliber) {
-	// An infiltrator staying inside may Request with the organization's Tools (p381; M123), the better of the two.
-	const limit = Math.max(toolLimit(actor.system.toolLimits, category), ...insideTools(actor).map((tools) => toolLimit(tools, category)));
+	// Borrowed Tools, such as those of an organization an infiltrator stays inside (p381; M123), count where better.
+	const borrowed = TOOL_SOURCES.flatMap((source) => source(actor));
+	const limit = Math.max(toolLimit(actor.system.toolLimits, category), ...borrowed.map((tools) => toolLimit(tools, category)));
 	if (caliber <= limit) return true;
 	warn("spycraft.request.outsideTools", { name: organizationOf(actor)?.name ?? "", category: categoryLabel(category), caliber: caliberNumeral(limit) });
 	return false;
@@ -928,23 +925,12 @@ export function registerMissionGear() {
 	// Under Long-Term Gear, a Freelance agent keeps the rest (p224).
 	registerMissionEnd(({ agents }) => Promise.all(agents.map(keepMissionGear)), { order: MISSION_END_ORDER.keepGear });
 	registerMissionEnd(resetAtMissionEnd, { order: MISSION_END_ORDER.reset });
-	registerMissionStart(startMissionThreat, { order: MISSION_START_ORDER.threat });
 	// The new mission's Spending Cash comes on top of what was carried (p224).
 	registerMissionStart(async ({ carried }) => {
 		for (const { actor, amount } of carried) if (amount) await recordCash(actor, amount, t("spycraft.cash.reasons.carried"));
 	}, { order: MISSION_START_ORDER.carriedCash });
 	// A targeted agent risks a Marked for Death event (p442), as the other features' resets run (MISSION_START_ORDER).
 	registerMissionStart(() => rollLiquidations(), { order: MISSION_START_ORDER.resets });
-}
-
-/**
- * The team's Threat Level is worked out at the start of each mission (p425), so the GC's step on the last one ends with
- * it. The GC is told, since that step moved NPCs, DCs and rewards.
- */
-async function startMissionThreat() {
-	if (!getSetting(SETTINGS.threatAdjustment)) return;
-	await setSetting(SETTINGS.threatAdjustment, 0);
-	await postNote(null, t("spycraft.threat.newMission", { level: missionThreatLevel(activeAgents()).default }), { mode: "gm" });
 }
 
 /**

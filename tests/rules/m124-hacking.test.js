@@ -101,11 +101,8 @@ describe("interrogation incentives stack (Table 6.11, p383)", () => {
 		expect(rows.find((row) => row.label === "incentive")).toEqual({ label: "incentive", value: 2 + 2 + 6, error: 2 });
 	});
 
-	it("reads an older conflict's single incentive as a list of one, and 'none' as none", () => {
-		expect(incentivesOf({ incentive: "money" })).toEqual(["money"]);
-		expect(incentivesOf({ incentive: "none" })).toEqual([]);
-		expect(incentivesOf({ incentives: ["immunity", "none", "bogus"] })).toEqual(["immunity"]);
-		const old = situationModifiers(interrogation({ incentive: "money" }), "predator");
-		expect(old.find((row) => row.label === "incentive")?.value).toBe(2);
+	it("reads the ticked incentives, leaving out 'none', unticked and unknown keys", () => {
+		expect(incentivesOf({ incentives: { immunity: true, none: true, bogus: true, money: false } })).toEqual(["immunity"]);
+		expect(incentivesOf({})).toEqual([]);
 	});
 });

@@ -76,7 +76,7 @@ export const MISSION_END_ORDER = Object.freeze({
 });
 
 export const MISSION_START_ORDER = Object.freeze({
-	threat: 10, // module/actions/gear.js: the GC's Threat Level step ends (p425)
+	threat: 10, // module/actions/threat-adjust.js: the GC's Threat Level step ends (p425)
 	carriedCash: 20, // module/actions/gear.js: carried cash comes on top of Spending Cash (p224)
 	resets: 30, // disposition.js, gear.js, contacts.js, npc-play.js, intel.js: dispositions, liquidations, contacts, NPCs, intel (p375–461)
 	wanted: 40, // module/actions/events.js: a Wanted hunt ends (p406)
