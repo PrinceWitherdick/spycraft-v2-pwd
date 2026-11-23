@@ -101,6 +101,8 @@ const NO_FOCUS = "";
  * @property {number} [synergy]   A synergy bonus it gives, such as a crowd's Size Rating to Stealth (Mingling Basics, p197).
  * @property {string} [reason]    A line for the card saying where the DC came from.
  * @property {object} [state]     More for the card's state, such as its `apply` part.
+ * @property {boolean} [multitasking] The check is made multi-tasking whatever the dialog says, with its penalties (p100),
+ *   such as a pilot's Maneuver checks in a round they fired by multi-tasking (module/actions/vehicles.js).
  * @property {boolean} [retryHandled] The situation counts the check's retries itself (a social check's, Therapy's).
  * @property {number} [retryError] What those retries add to the error range, kept apart from `error` because Persistent
  *   takes it away (p22).
@@ -237,6 +239,7 @@ function mergeSituations(parts) {
 		synergy: Math.max(0, ...parts.map((part) => part.synergy ?? 0)),
 		reason: parts.map((part) => part.reason).filter(Boolean).join(" · "),
 		state: Object.assign({}, ...parts.map((part) => part.state ?? {})),
+		multitasking: parts.some((part) => part.multitasking),
 		retryHandled: parts.some((part) => part.retryHandled),
 		retryError: sum("retryError"),
 		commits: parts.map((part) => part.commit).filter(Boolean),
@@ -1780,7 +1783,8 @@ export async function rollSkillCheck(actor, skill, {
 	// An attribute picked in place of the check's own spends a use of the rule that allows it, as the card posts (p81; M107).
 	const ownAttributes = row ? row.attributes : untypedAttributes(skill, extraAttribute);
 	const substituted = substitutes && !ownAttributes.includes(attribute) ? substitutes.rules.filter((rule) => [rule.value].flat().includes(attribute)) : [];
-	// A construct never makes Resolve/Morale checks (p449).
+	// A construct never makes Resolve/Morale checks (p449), a group helper's or a conflict's no more than one from the
+	// sheet; Morale's other exemptions are module/actions/morale.js moraleExemption's.
 	if (row?.key === "morale" && actor.system.noMorale) return refuseRoll("spycraft.npc.constructMorale", { name: actor.name });
 	// A stance may rule out a check (Guard Stance's Acrobatics/Tumble, p190).
 	const stance = currentStance(actor, held);
@@ -1910,7 +1914,7 @@ export async function rollSkillCheck(actor, skill, {
 		morale: num(form.morale),
 		extraSynergy: num(form.extraSynergy),
 		unnamed: num(form.unnamed) + (situation?.modifier ?? 0),
-		multitasking: Boolean(form.multitasking),
+		multitasking: Boolean(form.multitasking) || Boolean(situation?.multitasking),
 		resolveRanks: actor.system.skills.resolve.ranks,
 		hailMary: { untrained: Boolean(form.hailMaryUntrained), noCap: Boolean(form.hailMaryNoCap), active: Boolean(form.hailMaryActive) },
 		take,

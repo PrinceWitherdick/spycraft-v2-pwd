@@ -827,33 +827,49 @@ async function afterUpdate(actor, _changes, options, userId) {
 const PILOT_CHECKS = Object.freeze(Object.keys(MANEUVER_CHECKS).filter((key) => MANEUVER_CHECKS[key] !== "foot"));
 
 /**
- * A pilot who fired a vehicle weapon by multi-tasking this round (module/actions/attack/roll.js) makes the round's
- * Maneuver checks multi-tasking too (p100: every check made while multi-tasking takes its penalties): the roll dialog's
- * Multi-tasking counts as ticked, and the card says why.
+ * Where a pilot's multi-tasked shot this round is marked (p100, p299): on their combatant, with the combat's round, when
+ * a combat counts the rounds; otherwise on the pilot, with the chase's own round ("chase id:round").
  * @param {Actor} actor
- * @param {{form?: object}} context
- * @returns {{reason: string}|null}
+ * @returns {{holder: Combatant|Actor, round: number|string}|null} Null for anyone neither in a combat nor piloting in a chase.
  */
-function pilotMultitasks(actor, { form } = {}) {
-	if (!form) return null;
+function pilotRound(actor) {
 	const combatant = combatantOf(actor);
-	const marked = combatant?.combat?.started
-		? combatant.getFlag(SYSTEM_ID, PILOT_MULTITASK_FLAG) === combatant.combat.round
-		: Boolean(chasePilotRound(actor)) && actor.getFlag(SYSTEM_ID, PILOT_MULTITASK_FLAG) === chasePilotRound(actor);
-	if (!marked) return null;
-	form.multitasking = true;
-	return { reason: t("spycraft.attack.chaseMultitaskManeuver") };
+	if (combatant?.combat?.started) return { holder: combatant, round: combatant.combat.round };
+	const round = chasePilotRound(actor);
+	return round ? { holder: actor, round } : null;
 }
 
 /**
- * Mark a pilot's multi-tasked shot in a chase run without a combat (p100, p299): recordAttack marks the combatant
- * when a combat counts the rounds, and otherwise the pilot is marked with the chase's own round.
+ * Whether a pilot fired a vehicle weapon by multi-tasking this round.
+ * @param {Actor} actor
+ * @returns {boolean}
+ */
+function multitaskedThisRound(actor) {
+	const at = pilotRound(actor);
+	return Boolean(at) && at.holder.getFlag(SYSTEM_ID, PILOT_MULTITASK_FLAG) === at.round;
+}
+
+/**
+ * Mark a pilot's multi-tasked shot this round. In a combat, recordAttack (module/actions/combat-actions.js) marks the
+ * combatant in the attack's own update, so this marks only a chase run without a combat.
  * @param {Actor} actor
  */
-export async function markChaseMultitask(actor) {
-	if (combatantOf(actor)?.combat?.started || !actor?.isOwner) return;
-	const round = chasePilotRound(actor);
-	if (round) await actor.setFlag(SYSTEM_ID, PILOT_MULTITASK_FLAG, round);
+export async function markPilotMultitask(actor) {
+	const at = pilotRound(actor);
+	if (at?.holder === actor && actor.isOwner) await actor.setFlag(SYSTEM_ID, PILOT_MULTITASK_FLAG, at.round);
+}
+
+/**
+ * A pilot who fired a vehicle weapon by multi-tasking this round (module/actions/attack/roll.js) makes the round's
+ * Maneuver checks multi-tasking too (p100: every check made while multi-tasking takes its penalties): the check counts
+ * as multi-tasking whatever the dialog says, and the card says why.
+ * @param {Actor} actor
+ * @param {{form?: object}} context
+ * @returns {{multitasking: true, reason: string}|null}
+ */
+function pilotMultitasks(actor, { form } = {}) {
+	if (!form || !multitaskedThisRound(actor)) return null;
+	return { multitasking: true, reason: t("spycraft.attack.chaseMultitaskManeuver") };
 }
 
 /** Called during init. */

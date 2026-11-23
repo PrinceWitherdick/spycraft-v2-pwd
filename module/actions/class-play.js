@@ -15,7 +15,6 @@ import { wholeNumber } from "../rules/modifiers.js";
 import { specialCharacter } from "../rules/sizing-up.js";
 import { TIME_UNITS } from "../rules/time.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { tokenCenter } from "./area.js";
 import { registerAttackBar } from "./attack-bars.js";
 import { registerAttackStep } from "./attack-steps.js";
 import { heldProficiencies } from "./attack/weapons.js";
@@ -25,6 +24,7 @@ import { canAct, combatantBudget } from "./combat-actions.js";
 import { removeStatuses } from "./conditions.js";
 import { applyDamage, isCharacter } from "./damage.js";
 import { armedOf, epochs, registerActionPart, ruleWithUse, spendFor } from "./feat-rules.js";
+import { tokensAdjacent } from "./grapple.js";
 import { combatantOf, onRoundStart } from "./initiative.js";
 import { rollSave } from "./save.js";
 import { actorToken, shownName, targetedActor } from "./scene.js";
@@ -503,7 +503,6 @@ async function answer(data) {
 
 /* -------------------------------------------- */
 
-/** Called during init. */
 /**
  * The Grunts this user plays who may roll beside a teammate's Power Lifting or Forced March check ("Put Your Backs Into
  * It!", p74; M126): agents holding the rule, adjacent to the roller, other than the roller.
@@ -513,12 +512,11 @@ async function answer(data) {
 function backsBeside(roller) {
 	const token = actorToken(roller);
 	if (!token?.parent) return [];
-	const scene = token.parent;
-	const reach = scene.grid.distance * 1.5;
 	return game.actors.filter((actor) => actor.type === "agent" && actor.isOwner && actor !== roller && actor.system.featEffects?.backsInto)
 		.filter((actor) => {
+			// tokensAdjacent leaves tokens apart from each other's scene to the table; here they must share the map.
 			const other = actorToken(actor);
-			return other?.parent === scene && scene.grid.measurePath([tokenCenter(token), tokenCenter(other)]).distance <= reach;
+			return other?.parent === token.parent && tokensAdjacent(token, other);
 		});
 }
 

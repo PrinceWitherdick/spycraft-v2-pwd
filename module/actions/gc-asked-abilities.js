@@ -9,6 +9,7 @@ import { automaticShift } from "./disposition.js";
 import { DISPOSITION_ORDER } from "../rules/disposition.js";
 import { actorRules, epochs, registerActionPart } from "./feat-rules.js";
 import { currentTargets, targetedActor } from "./scene.js";
+import { registerMoraleExemption } from "./morale.js";
 
 /**
  * Abilities whose answers are the GC's, given the state to keep (M126):
@@ -188,19 +189,24 @@ function rallyOf(actor) {
 }
 
 /**
- * A rallied character is immune to Morale checks and takes +4 synergy with the By Any Means skills (p33).
+ * A rallied character is immune to Morale checks (p33), however the check is rolled (module/actions/morale.js).
  * @param {Actor} actor
- * @param {{skill: string, check: string}} context
- * @returns {object|false|null}
+ * @returns {import("./morale.js").MoraleExemption|null}
  */
-function rallySituation(actor, { skill, check }) {
+function rallyExemption(actor) {
 	const caught = rallyOf(actor);
-	if (!caught) return null;
-	if (skill === "resolve" && check === "morale") {
-		warn("spycraft.askedAbilities.trueBeliever.immune", { name: actor.name, by: caught.advocate.name });
-		return false;
-	}
-	return caught.rally.skills?.includes(skill) ? { synergy: 4, reason: t("spycraft.askedAbilities.trueBeliever.synergy", { by: caught.advocate.name }) } : null;
+	return caught ? { key: "spycraft.askedAbilities.trueBeliever.immune", data: { name: actor.name, by: caught.advocate.name } } : null;
+}
+
+/**
+ * A rallied character takes +4 synergy with the By Any Means skills (p33).
+ * @param {Actor} actor
+ * @param {{skill: string}} context
+ * @returns {object|null}
+ */
+function rallySituation(actor, { skill }) {
+	const caught = rallyOf(actor);
+	return caught?.rally.skills?.includes(skill) ? { synergy: 4, reason: t("spycraft.askedAbilities.trueBeliever.synergy", { by: caught.advocate.name }) } : null;
 }
 
 /* -------------------------------------------- */
@@ -356,7 +362,8 @@ export function registerAskedAbilities() {
 	registerActionPart({ field: "intercept", posts: true, prepare: askOneLine("intercept", "fa-solid fa-tower-broadcast", "place"), run: runIntercept });
 	registerActionPart({ field: "rally", posts: true, run: runTrueBeliever });
 	registerActionPart({ field: "coverUp", posts: true, prepare: askOneLine("coverUp", "fa-solid fa-user-secret", "event"), run: runCoverUp });
-	registerCheckSituation(ANY_CHECK, rallySituation);
+	registerMoraleExemption(rallyExemption);
+	registerCheckSituation(ANY_CHECK, rallySituation, { quick: true });
 	registerCheckDialogPart(COVER_UP_BOX);
 	for (const skill of LEARNING_SKILLS) registerCheckSituation(skillChecks(skill), coverUpSituation);
 	CONFIG.queries[REFUSE_QUERY] = onRefuseQuery;
