@@ -1,4 +1,4 @@
-# Weapon animations and effects, audited: M155–M162
+# Weapon animations and effects, audited: M155–M163
 
 An audit of how the system plays JB2A's animations for weapons, with the work it leaves, written 2026-11-24. It was made
 by reading code, not by watching anything play: no Foundry ran in that session. Line numbers are hints, so grep for the
@@ -14,7 +14,7 @@ What was read:
 - **Cyberpunk RED Core** (`gitlab.com/cyberpunk-red-team/fvtt-cyberpunk-red-core`, `master` and `dev`).
 
 The house rules are in `CLAUDE.md`, `docs/LEGAL.md` and `docs/testing.md`. Build the milestones in order; M155 and M156
-are fixes to what's there, and the rest add to it.
+are fixes to what's there, and the rest add to it. M163 is numbered last but is built after M158 (see its brief).
 
 ## 1. What Cyberpunk RED does
 
@@ -114,9 +114,17 @@ Numbered for the milestones below. "Now" facts were read from the code named.
 
 ## 4. The approach
 
-Keep A-A for token-to-token attacks: GCs know its menus and can edit our entries there. Add **a small Sequencer
-layer of our own** for what A-A can't aim at or can't be told: a point on the map, a Region the system already drew,
-a miss's deviation, an outcome mark.
+Alex's call (2026-11-24): **support both setups.** With A-A, token-to-token attacks play through it, since GCs know
+its menus and can edit our entries there. Without A-A, but with Sequencer and a JB2A, the same attacks play through
+**a small Sequencer layer of our own** (M163). That layer also does, in either setup, what A-A can't aim at or can't be
+told: a point on the map, a Region the system already drew, a miss's deviation, an outcome mark.
+
+- **One table, two outputs.** So the two setups can't drift apart, each weapon kind is one row in
+  `module/rules/effect-catalogue.js` holding both its A-A database key and its Sequencer path. `animation-preset.js`
+  builds A-A's entries from the rows, and `effects.js` plays from the same rows. Set this up in M156, when the kinds are
+  being rewritten anyway, even though M163 is what first plays from them.
+- **Never both at once.** One function decides who plays an attack: A-A when it's active, ours otherwise. The parts
+  A-A never does (blasts, cones, marks, lingering effects) are always ours.
 
 - A-A 7 does take a Region as its "template" (`templateData`, and a `proToTemp` preset: projectile, explosion,
   after-image). Don't route blasts through it. Our blast is a polygon outlined along the grid with its origin at
@@ -128,7 +136,8 @@ a miss's deviation, an outcome mark.
   Each row gives a Sequencer database path for the free JB2A and, where better, one for the Patreon. A test checks
   every free path against a list of the free JB2A's paths (see M155 item 4).
 - A failure is logged and never thrown, as `play` does now.
-- The order of work is fixes, then blasts (the biggest gap), then the rest.
+- The order of work is fixes, then blasts (the biggest gap), then flash and impact, then attacks without A-A, then
+  the rest.
 
 Things to know about the modules:
 
@@ -339,8 +348,9 @@ Finding 24. S–M.
 1. A "Weapon effects" settings group: when to animate (M155), marks (M158), lingering effects and shake (M157),
    sounds (M160), and a button, "Reset the system's Automated Animations entries", that puts back the shipped set
    after asking.
-2. The welcome card's animations row says what's working at each level: nothing without Sequencer and a JB2A; blasts
-   and marks with those two; weapon attacks too with A-A.
+2. The welcome card's animations row says what's working at each level: nothing without Sequencer and a JB2A;
+   everything with those two; and with A-A as well, weapon attacks play through its menus, where the GC can edit them.
+   A-A stops being required for the feature to read "Working".
    `module/rules/recommended-modules.js` holds the feature rows.
 3. `wiki/`: a page on animations. What plays when, the modules, the free and Patreon differences, how to change one
    weapon's animation in A-A (the item's header button), how to change a whole kind (the "Spycraft …" entries), how
@@ -360,12 +370,45 @@ system already has. S each.
 - A set charge's countdown: a blinking marker on its square for those who can see it.
 - Falling damage on landing; breaking a door or scenery (`jb2a.impact.ground_crack`).
 
+### M163: Attacks without Automated Animations
+
+Alex's call: both setups are supported. Build this **after M158**, so the flash, impact and movement rows exist, and
+before M159, whose ammunition looks then have to work in both. L.
+
+1. **Who plays.** S.
+   - **Build:** in `animations.js`, `play` chooses: A-A active → as now; else Sequencer and a JB2A active →
+     `effects.js`; else nothing. Unit-test all three, and that an attack never reaches both.
+2. **Ranged attacks.** M.
+   - **Build:** `shot(from, targets, row, { rounds, hits })` in `effects.js`: the row's projectile from the attacker's
+     token, `stretchTo` each target, `repeats` for a burst (same cap of 6), `.missed()` for a target not hit, random
+     mirror, the entry's delay between rounds. Then the row's explosion at the target where the kind has one and no
+     blast Region will be drawn (M157 draws those).
+3. **Melee attacks.** M.
+   - **Build:** `swing(from, targets, row, { reach, hits })`: the row's melee file at the attacker, rotated toward the
+     target, sized by the attacker's token as A-A does (token width in squares × 5 for weapon swings). Past reach,
+     the row's thrown file if it has one, else the swing moved toward the target. Read A-A's `meleeAnimation.js` for
+     the anchor and size it uses, so a swing looks the same in both setups.
+4. **Flash, impact, movement, marks.** S.
+   - **Build:** the same rows M158 put into A-A's `source`, `target` and `motion` sections, played by `effects.js`.
+     Motion needs `Sequencer.MotionManager`; skip it when it's absent.
+5. **What the GC loses without A-A, said plainly.** S.
+   - No menu to change one weapon's or one kind's animation. Give one escape hatch: a weapon's optional
+     `system.animation` key (M156 item 1) may name any kind, set from the item sheet. Say so on the wiki page (M161).
+   - Per-item A-A settings on a weapon are ignored in this setup; that's expected.
+6. **Test.** M.
+   - Unit: a fake `Sequence` records the calls for one kind of each sort (bullet, burst, thrown, launched with
+     explosion, melee in reach, melee past reach, unarmed), hits and misses.
+   - Unit: every row has both an A-A key and a free Sequencer path, and the path is in the fixture (M155 item 4).
+   - Smoke: a second run of the animations batch **without** `autoanimations` in `--modules`
+     (`--modules sequencer,socketlib,JB2A_DnD5e`). Split `animations.smoke.js` so each test says which setup it needs;
+     today the whole file returns early without A-A. The pistol, knife, unarmed, burst and miss tests each get a
+     twin that reads `Sequencer.EffectManager.effects` instead of `aa.preAnimationStart`.
+   - Add both runs to `docs/testing.md`.
+
 ## 7. Open questions for Alex
 
 1. **Sound** (M160): ship our own files, or leave slots empty?
-2. **Is a JB2A plus Sequencer, with no A-A, a setup worth supporting?** Section 4 makes blasts and marks work with
-   just those two. Going further, so that ordinary attacks also play without A-A, would mean a second copy of the 25
-   kinds in our own catalogue. This plan doesn't do that.
+2. ~~Is a JB2A plus Sequencer, with no A-A, a setup worth supporting?~~ **Answered: yes, support both** (M163).
 3. **Lingering fire and smoke loops** cost frames on a big map. Default on or off?
 4. **Where "Spycraft" shows in A-A's menus**: the labels carry the name M54's rename will change. The updater from
    M155 item 2 can relabel them then; say if they should be neutral now ("Agent Pistol"?) instead.
