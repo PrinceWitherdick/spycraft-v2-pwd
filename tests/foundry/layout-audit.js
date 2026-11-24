@@ -6,7 +6,8 @@
  *  - a tick row: a checkbox or radio beside its words, as in the builder's proficiency grid;
  *  - a mixed line: the entries of one flex or grid row whose words share a line, whatever their class, so
  *    a muted "Forte" is held to the same middle as the proficiency beside it;
- *  - a field's neighbours: a button or select beside a text field, in one flex row, is the field's height.
+ *  - a field's neighbours: a button or select beside a text field, in one flex row, is the field's height, if it
+ *    draws a box (a bare icon button has no height to match).
  *
  * Each finding is { kind, path, text, off }, with `off` in CSS pixels and + meaning the words sit low. Words
  * are centred on their capitals (or on the x-height, for all-lowercase words), found from the font's own
@@ -73,6 +74,15 @@ function path(el) {
 		parts.unshift(node.tagName.toLowerCase() + [...node.classList].filter((name) => !name.startsWith("theme")).slice(0, 2).map((name) => `.${name}`).join(""));
 	}
 	return parts.join(" > ");
+}
+
+/** Whether an element draws a box of its own: a border, or a fill unlike its parent's. A bare icon or link button
+draws none, so it has no height to hold to a field's. */
+function boxed(el) {
+	const style = getComputedStyle(el);
+	const edged = parseFloat(style.borderTopWidth) > 0 && style.borderTopStyle !== "none" && !/rgba?\(.*,\s*0\)$|transparent/.test(style.borderTopColor);
+	const filled = style.backgroundColor !== "rgba(0, 0, 0, 0)" && style.backgroundColor !== getComputedStyle(el.parentElement).backgroundColor;
+	return edged || filled;
 }
 
 /** A chip: a one-line box with its own edge, a border or a fill, and rounded corners. */
@@ -234,7 +244,7 @@ export function auditLayout(root, { all = false } = {}) {
 		for (const field of entries.filter((child) => child.matches(FIELD))) {
 			const f = field.getBoundingClientRect();
 			for (const control of entries) {
-				if (control === field || !control.matches(CONTROL) || control.matches(GLYPH)) continue;
+				if (control === field || !control.matches(CONTROL) || control.matches(GLYPH) || !boxed(control)) continue;
 				const c = control.getBoundingClientRect();
 				if (c.bottom <= f.top || c.top >= f.bottom) continue;
 				const text = (control.textContent.trim() || control.getAttribute("aria-label") || control.tagName.toLowerCase()).slice(0, 30);

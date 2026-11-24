@@ -102,7 +102,8 @@ against the next entry in a row. The rules are in `docs/design/classic-style.md`
   never `width`/`height`: Foundry draws the square at `--checkbox-size`, whatever the box.
 - **Rows** set `align-items: center` and space entries with `gap`. Zero Foundry's margin under list entries.
 - **A field and its buttons stand one height.** A button, chip, select or other control beside a text field in a row
-  is exactly the field's height (1px leeway), so the row reads as one bar, like a search box and its filters. Size both
+  is exactly the field's height (1px leeway), so the row reads as one bar, like a search box and its filters. A bare icon or link button, with no border or fill,
+  is left out. Size both
   from one custom property, and trim the control's words to their capitals so they still sit in its middle. The layout
   audit's `field` check measures it.
 - The batch measures at 1×. For a new chip or button, also run the `text-centring` skill at 1.25× and 1.5×.
