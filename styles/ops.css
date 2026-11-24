@@ -70,8 +70,7 @@
  * The paper file: the same pieces on white, for a surface that offers it (the agent file's theme). Graphite metal for
  * the frame, so the words on it stay light as they are on a lit button; ink for text and values, steel blue for headings
  * and what's good, ochre for the chosen state, and typed numbers in place of the terminal's. No glows and no scanlines.
- * The window carries
- * `theme-light` in place of `theme-dark`.
+ * The window carries `theme-light` in place of `theme-dark`.
  */
 .spycraft-ops.spycraft-ops--paper {
 	--spycraft-ops-void: #ffffff;
