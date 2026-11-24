@@ -4456,6 +4456,9 @@ first; the rest are independent.
 - **M146: Weapons, armor and vehicles in the packs.** Hot loads, capital scale, shield bash, ejection, flamethrower
   fuel and the rest of p266–323.
 - **M147: Class abilities left as counters.** The Switcheroo, Crowd Control and Doppelganger, only if Alex says yes.
+- **M148: The feat graph, and a tree view in the builder.** Planned in `docs/plans/m148-m149-feat-tree.md`: each feat
+  tree drawn as chains with connectors, on the builder's Feats step.
+- **M149: The feat tree as its own window.** Planned in the same file: opened from the sheet, the catalog and a feat.
 
 ### M137: Fixes against the book (built; smoke-tested in Foundry)
 The first milestone from the late November audit: numbers and conditions that disagreed with the page. Pure rules are
