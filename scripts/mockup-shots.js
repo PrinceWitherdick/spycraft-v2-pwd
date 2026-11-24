@@ -18,7 +18,7 @@
  */
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { createServer } from "node:http";
-import { extname, join, normalize } from "node:path";
+import { extname, join, normalize, sep } from "node:path";
 import { chromium } from "playwright-core";
 import { ROOT } from "./files.js";
 
@@ -65,7 +65,8 @@ function serve({ awesome }) {
 		const fa = "/docs/design/mockups/fontawesome/";
 		const base = path.startsWith(fa) && awesome ? awesome : ROOT;
 		const file = join(base, normalize(base === ROOT ? path : path.slice(fa.length)));
-		if (!file.startsWith(base)) return response.writeHead(403).end();
+		// Inside the folder itself: a sibling whose name only starts the same isn't.
+		if (file !== base && !file.startsWith(base + sep)) return response.writeHead(403).end();
 		if (!existsSync(file)) return response.writeHead(404).end();
 		response.writeHead(200, { "content-type": TYPES[extname(file)] ?? "application/octet-stream" });
 		response.end(readFileSync(file));
