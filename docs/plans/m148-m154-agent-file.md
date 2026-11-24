@@ -79,8 +79,11 @@ Made here; tell Alex if one turns out wrong rather than quietly doing otherwise.
    tabs, `<details>`, `hidden` and CSS. Don't drop markup from play mode, and don't render a row's text lazily.
    Keep every `data-action` name, every field `name`, `data-item-id`, `data-skill`, `data-save`, `data-ref`,
    `data-condition` and the tab ids `main`, `career`, `gear`, `wealth`, `dossier`, `notes`.
-5. **The look is the ops look**, extended for a sheet (§5). The window carries `spycraft-ops themed theme-dark`, so
-   it's dark in both Foundry themes, like the Intel Phase window.
+5. **The look is the ops look**, extended for a sheet (§5), in two themes (Alex, 2026-11-24, at M148's gate): the
+   **terminal** (green on dark, `spycraft-ops themed theme-dark`, like the Intel Phase window) and the **paper file**
+   (the same pieces on white, `spycraft-ops spycraft-ops--paper themed theme-light`). Both have the same layout and
+   markup; the paper file is a second set of token values in `styles/ops.css`, plus a few sheet rules in
+   `styles/agent-file.css` under `.spycraft-ops--paper`. Each browser picks one (M149 item 1).
 6. **Default size 920 × 860**, usable down to 720 wide. Below about 760 the rail moves above the tabs as a strip
    (a container query, as the Modern sheet uses now).
 7. **No new stored data until M153.** Pins are the only new field. Open/closed sections and the skills filter are
@@ -272,11 +275,17 @@ only as trim), redo items 1–3 before going on; the layout in §6 doesn't depen
 
 1. **The window.** S.
    - **Now:** `ModernAgentSheet.DEFAULT_OPTIONS` has `classes: ["spycraft-agent-modern"]`, width 960.
-   - **Build:** add `spycraft-ops`, `themed`, `theme-dark`; position `{ width: 920, height: 860 }`. In
+   - **Build:** add `spycraft-ops` and `themed`; position `{ width: 920, height: 860 }`. The theme: a client setting
+     `agentFileTheme` (`terminal` or `paper`; ask Alex which is the default before building), with its key in the
+     Settings page's "This browser" group beside `agentSheet`. `_onFirstRender` and a change of the setting put
+     `theme-dark` or `theme-light`, and `spycraft-ops--paper` for paper, on the window; a change redraws open agent
+     files. Dialogs raised from the sheet take its classes (`dialogClasses(this)`): check a paper sheet's Rest dialog
+     comes up light, and that the ops dialog rules read right on paper. In
      `_onFirstRender` call `applyOpsMotion(this.element)` then `bootOps(this.element)` (`module/apps/ops/motion.js`).
      Check how the Intel Phase window does it and copy the order. Dialogs raised from the sheet already take its
      scheme (`dialogClasses(this)`); check one (Rest) comes up dark.
-   - **Test:** `agent.smoke.js`: the window has the three classes and `data-ops-motion`.
+   - **Test:** `agent.smoke.js`: the window has its classes in each theme, switching the setting turns an open sheet,
+     and `data-ops-motion` is set. Layout and a11y batches in both themes.
 
 2. **Parts and grid.** M.
    - **Now:** `PARTS` is `header`, `tabs`, then one part per tab.
@@ -596,8 +605,8 @@ Only after Alex has played on it and says so.
   `rule-buttons`, `point-buy`, `skill-spending`, `bonus-dice`, `warnings` and every `panels/` partial are Classic's
   too. Wrap them; if one must change, add a parameter that leaves Classic's output byte-for-byte the same, and run
   the `classic-sheet` batch.
-- **Always dark.** Some players will want a light sheet. That's what Classic is. If Alex wants a light agent file as
-  well, it's a second set of token values under a class, which the token rule makes possible; it isn't in this plan.
+- **Two themes.** Every piece is drawn twice. Each smoke picture, layout run and a11y run is taken in both themes, and
+  a new colour is a token with a value in each (`docs/design/ops-style.md`, "The paper file").
 - **The rail's height.** Meters, four tiles, dice, three saves, conditions and pins must fit 860px without the rail
   scrolling for a typical agent. M148's pictures settle this before any template is written.
 - **VT323 is narrow and low-contrast at small sizes.** Readouts stay at 1rem or more; anything smaller is Signika.
