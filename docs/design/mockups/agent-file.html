@@ -10,7 +10,8 @@
 
 	The agent is invented for this page, in our own words. No setting name, organization or code name from the book.
 
-	Query: ?w=920&h=860 sizes the window; &filter=all shows every skill; &edit=1 turns edit mode on.
+	Query: ?w=920&h=860 sizes the window; &filter=all shows every skill; &edit=1 turns edit mode on; &theme=paper draws
+	the paper file (white) in place of the terminal (green).
 	npm run mockup takes its pictures (scripts/mockup-shots.js).
 
 	Core's variables the system's stylesheets read (grep of spycraft.css, classic.css and ops.css for var(--color-,
@@ -33,6 +34,28 @@
 			--font-awesome: "Font Awesome 6 Free";
 			--font-size-14: 14px;
 			color-scheme: dark;
+		}
+
+		.theme-light {
+			--background: #f7f7f5;
+			--color-border: #b9b9b4;
+			--color-text-primary: #191813;
+			--color-text-secondary: #4b4a44;
+			--color-scrollbar: #9b9b96;
+			--color-scrollbar-track: transparent;
+			--color-level-error: #c0392b;
+			--color-level-success: #2e7d32;
+			--color-level-warning: #b8860b;
+			--color-warm-1: #ee9b3a;
+			--color-warm-2: #c9593f;
+			--color-dark-1: #111;
+			--color-light-1: #f7f3e8;
+			--input-background-color: rgb(0 0 0 / 5%);
+			--input-border-color: #9b9b96;
+			--input-text-color: #191813;
+			--button-background-color: rgb(0 0 0 / 5%);
+			--button-border-color: #9b9b96;
+			--button-text-color: #191813;
 		}
 
 		.theme-dark {
@@ -471,6 +494,11 @@
 	const sign = (n) => (n < 0 ? `−${-n}` : `+${n}`);
 	const params = new URLSearchParams(location.search);
 	const sheet = document.getElementById("sheet");
+	// The paper file: white in place of the terminal's green, under core's light theme.
+	if (params.get("theme") === "paper") {
+		sheet.classList.replace("theme-dark", "theme-light");
+		sheet.classList.add("spycraft-ops--paper");
+	}
 	sheet.style.width = `${params.get("w") ?? 920}px`;
 	sheet.style.height = `${params.get("h") ?? 860}px`;
 

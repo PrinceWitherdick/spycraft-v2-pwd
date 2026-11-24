@@ -16,9 +16,10 @@ The Classic sheets and the rest of the GC Toolkit keep the Classic look (`docs/d
 - **Every colour is a token in `styles/ops.css`.** The other ops stylesheets (`styles/intel-phase.css`,
   `styles/intel-files.css`, `styles/locator.css`, `styles/agent-file.css`) name no colour. A new colour is a new token, added to the table
   below. A canvas reads the tokens off its own element (`globeColours` in `module/apps/globe/renderer.js`).
-- **Always dark.** An ops surface carries `spycraft-ops themed theme-dark`, on its window
+- **Always dark, but for the paper file.** An ops surface carries `spycraft-ops themed theme-dark`, on its window
   (`classes` in `DEFAULT_OPTIONS`) or, for a page inside another window, on the page's own element with
-  `spycraft-ops--surface`. Core's dark variables then apply under it in either Foundry theme.
+  `spycraft-ops--surface`. Core's dark variables then apply under it in either Foundry theme. A surface that offers the
+  paper file (only the agent file) carries `spycraft-ops spycraft-ops--paper themed theme-light` instead.
 - **Never set a Classic token** (`--spycraft-ink` and the rest of `styles/classic.css`). The look remaps only
   the plain shared tokens: `--spycraft-rule`, `--spycraft-faint`, `--spycraft-good`, `--spycraft-bad`,
   `--spycraft-warn` and `--spycraft-selected`.
@@ -126,7 +127,23 @@ New markup uses the look's own pieces:
 | `spycraft-ops__countdown--urgent`, `spycraft-ops__countdown--over` | Its last minute, in amber and beating; run out, in red and blinking. |
 | `spycraft-ops__meter` | A track: its name and its value over its maximum on one line (`spycraft-ops__meter-head`, `spycraft-ops__meter-label`, `spycraft-ops__meter-value`), a segmented bar under them (`spycraft-ops__meter-bar`). The bar fills to `--meter` (0 to 1); `--meter-extra` adds a cyan slice past it. The value may be a field that reads as a readout. Give it `role="meter"` and its `aria-value*`. |
 | `spycraft-ops__meter--amber`, `spycraft-ops__meter--alert`, `spycraft-ops__meter--thin`, `spycraft-ops__meter--quiet` | Its fill in amber or the alert colour; a lower bar for a track that matters now and then; dimmed, with nothing on it. |
+| `spycraft-ops--paper` | The paper file: the look on white (above). |
 | `spycraft-ops__tile` | A small label over a big readout (`spycraft-ops__tile-label`, `spycraft-ops__tile-value`, a smaller `spycraft-ops__tile-sub` under it). A `button` tile rolls what it shows; `spycraft-ops__tile-roll` is a small roll button beside a value. |
+
+## The paper file
+
+`spycraft-ops--paper` beside `spycraft-ops` draws the same pieces on white: a second set of values for the tokens
+above, in `styles/ops.css`, and nothing else changes in the markup. It's the agent file's second theme.
+
+- Graphite metal for the frame (`--spycraft-ops-chrome-*`), so `--spycraft-ops-on-bright` stays white, on the metal and
+  on a lit button alike.
+- Ink text, steel-blue headings and "good" (`--spycraft-ops-phosphor`), ochre values (`--spycraft-ops-amber`).
+- No light: the glows, scanlines and grid are `transparent`.
+- Typed numbers: `--spycraft-ops-font-readout` is Spycraft Courier Prime. It runs wider than VT323, so on paper a chip's
+  words are the body font's capitals, and the sheet sets its typed numbers a step smaller, in their bold face.
+- Every pair checked at 4.5:1 or better on white and on the panel.
+
+A new token needs a value in both sets.
 
 ## On a sheet
 

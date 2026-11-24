@@ -25,7 +25,8 @@ const PIECES = [
 	"spycraft-ops__countdown", "spycraft-ops__countdown--urgent", "spycraft-ops__countdown--over",
 	"spycraft-ops__meter", "spycraft-ops__meter-head", "spycraft-ops__meter-label", "spycraft-ops__meter-value", "spycraft-ops__meter-bar",
 	"spycraft-ops__meter--amber", "spycraft-ops__meter--alert", "spycraft-ops__meter--thin", "spycraft-ops__meter--quiet",
-	"spycraft-ops__tile", "spycraft-ops__tile-label", "spycraft-ops__tile-value", "spycraft-ops__tile-sub", "spycraft-ops__tile-roll"
+	"spycraft-ops__tile", "spycraft-ops__tile-label", "spycraft-ops__tile-value", "spycraft-ops__tile-sub", "spycraft-ops__tile-roll",
+	"spycraft-ops--paper"
 ];
 
 /** The agent file's own pieces (styles/agent-file.css), each named in the guide's "On a sheet". */
@@ -138,6 +139,16 @@ describe("the ops look", () => {
 			}
 		}
 		expect(offenders).toEqual([]);
+	});
+
+	it("gives the paper file a value for every colour token the terminal has", () => {
+		const blocks = rules(read(SHARED));
+		const terminal = blocks.find(({ selectors }) => selectors.length === 1 && selectors[0] === ".spycraft-ops");
+		const paper = blocks.find(({ selectors }) => selectors.length === 1 && selectors[0] === ".spycraft-ops.spycraft-ops--paper");
+		const colours = terminal.declarations.filter(({ property, value }) => property.startsWith("--spycraft-ops-") && rawColours(value)).map(({ property }) => property);
+		const set = new Set(paper.declarations.map(({ property }) => property));
+		const manila = /manila|stamp/;
+		expect(colours.filter((token) => !manila.test(token) && !set.has(token))).toEqual([]);
 	});
 
 	it("styles each shared piece in ops.css", () => {

@@ -64,6 +64,49 @@
 	color: var(--spycraft-ops-text);
 }
 
+/*
+ * The paper file: the same pieces on white, for a surface that offers it (the agent file's theme). Graphite metal for
+ * the frame, so the words on it stay light as they are on a lit button; ink for text, steel blue for headings and what's
+ * good, ochre for values, and typed numbers in place of the terminal's. No glows and no scanlines. The window carries
+ * `theme-light` in place of `theme-dark`.
+ */
+.spycraft-ops.spycraft-ops--paper {
+	--spycraft-ops-void: #ffffff;
+	--spycraft-ops-panel: #f3f4f5;
+	--spycraft-ops-panel-raised: #fbfbfc;
+	--spycraft-ops-row-alt: rgb(0 0 0 / 3%);
+	--spycraft-ops-navy: #eaf0f7;
+	--spycraft-ops-navy-raised: #f6f9fc;
+	--spycraft-ops-navy-edge: #6d8fbf;
+	--spycraft-ops-text: #1d2327;
+	--spycraft-ops-dim: #5a646c;
+	--spycraft-ops-phosphor: #1c5d99;
+	--spycraft-ops-amber: #8a4b00;
+	--spycraft-ops-alert: #b3261e;
+	--spycraft-ops-cyan: #0b7fa6;
+	--spycraft-ops-on-bright: #ffffff;
+	--spycraft-ops-chrome-hi: #5d676e;
+	--spycraft-ops-chrome: #3b4349;
+	--spycraft-ops-chrome-lo: #22282c;
+	--spycraft-ops-edge: #8e9aa4;
+	--spycraft-ops-edge-dim: #d5dadf;
+	--spycraft-ops-glow: transparent;
+	--spycraft-ops-glow-amber: transparent;
+	--spycraft-ops-scan: transparent;
+	--spycraft-ops-grid: transparent;
+	--spycraft-ops-tint: rgb(28 93 153 / 5%);
+	--spycraft-ops-tint-strong: rgb(28 93 153 / 12%);
+	--spycraft-ops-font-readout: "Spycraft Courier Prime", ui-monospace, monospace;
+}
+
+/* On paper, a chip's words are the body font's capitals: typed capitals run too wide for a chip. */
+.spycraft-ops.spycraft-ops--paper :where(.spycraft-pill.spycraft-tag, .spycraft-ops__chip) {
+	font-family: var(--font-body);
+	font-size: 0.75rem;
+	font-weight: 700;
+	letter-spacing: 0.06em;
+}
+
 /* ---------- The window ---------- */
 
 /* The frame: brushed metal across the title bar, and the void behind the panels, ruled with a faint grid. */
@@ -714,6 +757,10 @@ other, wrapping under them when the room runs out. */
 
 .spycraft-ops .spycraft-ops__meter--thin .spycraft-ops__meter-value > :is(input, .spycraft-ops__meter-now) {
 	font-size: 1.1rem;
+}
+
+.spycraft-ops .spycraft-ops__meter--thin .spycraft-ops__meter-value > input {
+	width: 2.75ch;
 }
 
 /* A meter at rest, with nothing on it: dimmed, its value too. */

@@ -5253,7 +5253,7 @@ because Alex answered Q1 yes. Pure rules are in the new `module/rules/class-extr
 The on-hold Modern agent sheet rebuilt around how the game is played, in the ops look. The plan and each milestone's
 brief are in `docs/plans/m148-m154-agent-file.md`.
 
-### M148: The look, on a static page (built; waiting at the gate for Alex)
+### M148: The look, on a static page (built; Alex approved it at the gate and asked for a paper theme beside it)
 - `docs/design/mockups/agent-file.html`: the Field tab drawn without Foundry, under the real stylesheets in
   system.json's order, with an invented agent in our own words: the rail (meters, readouts, action dice, saves,
   conditions, pins), the file card, the attributes, 30 skills with the Trained/All filter and search, four weapon cards,
@@ -5272,6 +5272,10 @@ brief are in `docs/plans/m148-m154-agent-file.md`.
   `tests/ops-style.test.js` checks the new pieces, the scope and the guide.
 - One change from the plan: the plan named the tile `spycraft-ops__readout`, which ops.css already uses for a line in
   the terminal's type, so the tile is `spycraft-ops__tile`.
+- The paper file (Alex, at the gate): the green terminal stays as one theme, and the same layout on white is the other.
+  `spycraft-ops--paper` in `styles/ops.css` is a second set of token values: graphite metal, ink text, steel-blue
+  headings, ochre values, typed numbers, no glows. `styles/agent-file.css` adds the few sheet rules it needs. The
+  mock-up takes `?theme=paper`, and `npm run mockup` draws both. Picking the theme per browser is M149's first item.
 - Not run: `npm run overlap` (the book text isn't in this session). No Foundry batch applies yet.
 
 ## Planned: weapon animations and effects (M155–M163)

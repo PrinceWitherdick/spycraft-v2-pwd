@@ -22,13 +22,17 @@ import { ROOT } from "./files.js";
 const OUT = join(ROOT, ".smoke", "mockups");
 const PAGE = "docs/design/mockups/agent-file.html";
 
-/** The pictures: the plan's three sizes, then every skill and edit mode at the default size. */
+/** The pictures: the plan's three sizes, then every skill and edit mode at the default size; then the paper theme's. */
 export const SHOTS = [
 	{ name: "field-920", width: 920, height: 860 },
 	{ name: "field-720", width: 720, height: 860 },
 	{ name: "field-1400", width: 1400, height: 900 },
 	{ name: "field-920-all", width: 920, height: 860, query: "filter=all" },
-	{ name: "field-920-edit", width: 920, height: 860, query: "edit=1&filter=all" }
+	{ name: "field-920-edit", width: 920, height: 860, query: "edit=1&filter=all" },
+	{ name: "paper-920", width: 920, height: 860, query: "theme=paper" },
+	{ name: "paper-720", width: 720, height: 860, query: "theme=paper" },
+	{ name: "paper-1400", width: 1400, height: 900, query: "theme=paper" },
+	{ name: "paper-920-edit", width: 920, height: 860, query: "theme=paper&edit=1&filter=all" }
 ];
 
 const TYPES = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml", ".woff": "font/woff", ".woff2": "font/woff2", ".ttf": "font/ttf", ".png": "image/png", ".webp": "image/webp" };
