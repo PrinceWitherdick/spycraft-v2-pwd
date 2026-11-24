@@ -658,6 +658,7 @@ the manila's shade. */
 /* ---------- Filter bar ---------- */
 
 .spycraft-agent-modern .spycraft-list-tools {
+	--spycraft-list-tools-height: 1.75rem;
 	display: flex;
 	flex-direction: row;
 	align-items: center;
@@ -665,10 +666,19 @@ the manila's shade. */
 	margin: 0;
 }
 
+/*
+ * A field's buttons stand its height (CLAUDE.md, "Layout"). Each chip is trimmed to its capitals, so its padding is
+ * what's left of the field's height, split over and under them: its words sit in its middle in either theme's font.
+ */
+.spycraft-agent-modern .spycraft-list-tools > .spycraft-ops__chip {
+	height: var(--spycraft-list-tools-height);
+	padding-block: calc((var(--spycraft-list-tools-height) - 2px - 1cap) / 2);
+}
+
 .spycraft-agent-modern .spycraft-list-tools > input[type="search"] {
 	flex: 1 1 auto;
 	min-width: 0;
-	height: 1.75rem;
+	height: var(--spycraft-list-tools-height);
 	padding: 0 0.5rem;
 	border: 1px solid var(--spycraft-ops-edge-dim);
 	border-radius: 2px;

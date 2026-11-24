@@ -538,6 +538,13 @@ other, wrapping under them when the room runs out. */
 	text-transform: uppercase;
 }
 
+/* A fact's name and value, trimmed to their capitals, so the two faces share a middle. */
+@supports (text-box: trim-both cap alphabetic) {
+	.spycraft-ops :is(.spycraft-ops__fact-name, .spycraft-ops__fact-value) {
+		text-box: trim-both cap alphabetic;
+	}
+}
+
 /* A status light beside its words. Named an icon, so the layout audit measures the row it makes. */
 .spycraft-ops .spycraft-ops__led-icon {
 	flex: none;

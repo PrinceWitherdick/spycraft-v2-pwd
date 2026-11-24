@@ -36,6 +36,8 @@ The Classic sheets and the rest of the GC Toolkit keep the Classic look (`docs/d
 - **Words sit in the middle** (`CLAUDE.md`). A chip is an `inline-block` trimmed to its capitals. A row sets
   `align-items: center` and spaces its entries with `gap`. Give a chip its 2px corner radius: the layout audit
   only counts a box with rounded corners as a chip (`tests/foundry/layout-audit.js`).
+- **A field and its buttons stand one height** (`CLAUDE.md`, "Layout"). The agent file's filter bar sizes its search
+  field and its chips from `--spycraft-list-tools-height`, each chip padded to that height around its trimmed capitals.
 
 ## Type
 
@@ -232,6 +234,8 @@ redraw (`GmToolkitSheet`).
 ## Checking a change
 
 1. `npm test` runs `tests/ops-style.test.js`.
-2. `npm run smoke -- --batch layout` measures every chip, tick row, icon row and row of entries in the ops
+2. `npm run smoke -- --batch layout` measures every chip, tick row, icon row, row of entries and field's buttons in the ops
    windows, the globe's among them. Add what you build to `tests/foundry/layout.smoke.js`, with enough content that it is drawn.
 3. For a new chip or button, run the `text-centring` skill at 1.25× and 1.5× as well.
+4. For the agent file's mock-up, `npm run mockup` runs the same audit on every picture, in both themes, and fails on a
+   finding.

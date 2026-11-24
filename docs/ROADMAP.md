@@ -5276,7 +5276,12 @@ brief are in `docs/plans/m148-m154-agent-file.md`.
   `spycraft-ops--paper` in `styles/ops.css` is a second set of token values: graphite metal, ink text, steel-blue
   headings, values in ink, ochre for the chosen state, typed numbers, no glows. `styles/agent-file.css` adds the few sheet rules it needs. The
   mock-up takes `?theme=paper`, and `npm run mockup` draws both. Picking the theme per browser is M149's first item.
-- Not run: `npm run overlap` (the book text isn't in this session). No Foundry batch applies yet.
+- A new layout rule (Alex): a field and the controls beside it stand one height. The layout audit's new `field` check
+  (`tests/foundry/layout-audit.js`) holds a button, chip or select on a text field's line in a flex row to the field's
+  height, within 1px. `npm run mockup` now runs the whole audit on each picture and fails on a finding; both themes
+  pass. The audit's armor-line slip (1px) is fixed by trimming `spycraft-ops__fact`'s name and value to their capitals.
+- Not run: `npm run overlap` (the book text isn't in this session), and the layout batch in Foundry with the new
+  `field` check, which may find windows built before the rule. Run `npm run smoke -- --batch layout` and fix them.
 
 ## Planned: weapon animations and effects (M155–M163)
 
