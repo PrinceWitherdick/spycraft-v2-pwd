@@ -3,8 +3,9 @@
 A Foundry VTT **v14** game system for Spycraft 2.0. The repo is private. This folder is the git
 checkout, and Foundry loads it from `Data/systems/spycraft-v2-pwd`.
 
-Milestones M1–M53 and M55–M147 are built (`docs/ROADMAP.md`; the last audit's briefs are in `docs/plans/m137-m147.md`).
-Planned and not built: the agent file (`docs/plans/m148-m154-agent-file.md`) and weapon effects (`docs/plans/m155-m163-weapon-effects.md`).
+Milestones M1–M53 and M55–M148 are built (`docs/ROADMAP.md`; the last audit's briefs are in `docs/plans/m137-m147.md`).
+The agent file (`docs/plans/m148-m154-agent-file.md`) has M148 built and waits at its gate for Alex. Planned and
+not built: M149–M154 and weapon effects (`docs/plans/m155-m163-weapon-effects.md`).
 Nothing has been released yet. M54's release tooling is in place, but the rename the Spycraft name needs waits on the
 IP owners, and Alex handles that.
 
@@ -62,6 +63,7 @@ npm run premades  # rebuild packs/src/agents, one agent per archetype, in a sand
 npm run cross-class  # copy the cross-class abilities' data into the Pointman and Schemer (--check only reports)
 npm run wiki      # wiki/ + the Guides pages -> dist/wiki (HTML site and GitHub-wiki tree; --publish later)
 npm run wiki:shots  # the wiki's screenshots (wiki/shots.json) into wiki/images, in a sandbox (--only a,b)
+npm run mockup    # the agent file's static mock-up (docs/design/mockups) into .smoke/mockups, no Foundry (--fonts dir)
 npm run pack      # packs/src -> packs (run with Foundry closed)
 npm run unpack    # packs -> packs/src
 ```

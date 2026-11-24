@@ -5248,6 +5248,32 @@ because Alex answered Q1 yes. Pure rules are in the new `module/rules/class-extr
   on the three new card buttons before calling it smoke-tested, and `npm run premades -- --check`.
 - Unit tests: 13 written (`tests/rules/m147-class-abilities.test.js`). The full run is 17,455, all passing.
 
+## The agent file: the Modern sheet rebuilt (M148–M154)
+
+The on-hold Modern agent sheet rebuilt around how the game is played, in the ops look. The plan and each milestone's
+brief are in `docs/plans/m148-m154-agent-file.md`.
+
+### M148: The look, on a static page (built; waiting at the gate for Alex)
+- `docs/design/mockups/agent-file.html`: the Field tab drawn without Foundry, under the real stylesheets in
+  system.json's order, with an invented agent in our own words: the rail (meters, readouts, action dice, saves,
+  conditions, pins), the file card, the attributes, 30 skills with the Trained/All filter and search, four weapon cards,
+  the actions row and armor in a line. `?filter=all` and `?edit=1` show every skill and edit mode. `docs/` isn't in a
+  release.
+- `styles/agent-file.css` (after `modern-sheet.css` in system.json): the sheet's pieces, every rule under
+  `.spycraft-agent-modern`, naming no colour. Nothing draws it in Foundry yet: the Modern sheet's window doesn't carry
+  `spycraft-ops` until M149.
+- `styles/ops.css`: the meter (`spycraft-ops__meter`) and the tile (`spycraft-ops__tile`), and three tokens: the meter's
+  `--spycraft-ops-meter-fill` and `--spycraft-ops-meter-glow`, and two deeper stamp inks for a manila card
+  (`--spycraft-ops-stamp-card`, `--spycraft-ops-stamp-good`), since the stamp ink was 2.7:1 on it.
+- `npm run mockup` (`scripts/mockup-shots.js`): the pictures, into `.smoke/mockups/`, at 920 × 860, 720 × 860 and
+  1400 × 900, plus every skill and edit mode at 920. `--fonts <node_modules>` serves Font Awesome and Signika when
+  there's no Foundry; `CHROMIUM_PATH` picks the browser.
+- `docs/design/ops-style.md`: the agent file is an ops surface; "On a sheet" holds its rules and pieces.
+  `tests/ops-style.test.js` checks the new pieces, the scope and the guide.
+- One change from the plan: the plan named the tile `spycraft-ops__readout`, which ops.css already uses for a line in
+  the terminal's type, so the tile is `spycraft-ops__tile`.
+- Not run: `npm run overlap` (the book text isn't in this session). No Foundry batch applies yet.
+
 ## Planned: weapon animations and effects (M155–M163)
 
 An audit of the JB2A weapon animations against Automated Animations 7, Sequencer 10, the free JB2A and what Cyberpunk

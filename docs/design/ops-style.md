@@ -1,19 +1,20 @@
 # The ops look
 
-The Intel Phase window, the mission globe and its form, the GC Toolkit's Intel files page and the Transmit dialog are
-drawn as a field terminal:
+The Intel Phase window, the mission globe and its form, the GC Toolkit's Intel files page, the Transmit dialog and the
+agent file (the Modern agent sheet, on hold while it's rebuilt; `docs/plans/m148-m154-agent-file.md`) are drawn as a
+field terminal:
 brushed metal around dark green panels, phosphor headings, amber highlights and navy cards. The mood and palette
 follow the rulebook's pages. The shapes are our own: the book's page layout is Product Identity
 (`docs/LEGAL.md`), so nothing here copies its frames, furniture or art.
 
-The agent sheets and the rest of the GC Toolkit keep the Classic look (`docs/design/classic-style.md`).
+The Classic sheets and the rest of the GC Toolkit keep the Classic look (`docs/design/classic-style.md`).
 
 `tests/ops-style.test.js` checks the rules below, and that this guide names every token and shared piece.
 
 ## Rules
 
 - **Every colour is a token in `styles/ops.css`.** The other ops stylesheets (`styles/intel-phase.css`,
-  `styles/intel-files.css`, `styles/locator.css`) name no colour. A new colour is a new token, added to the table
+  `styles/intel-files.css`, `styles/locator.css`, `styles/agent-file.css`) name no colour. A new colour is a new token, added to the table
   below. A canvas reads the tokens off its own element (`globeColours` in `module/apps/globe/renderer.js`).
 - **Always dark.** An ops surface carries `spycraft-ops themed theme-dark`, on its window
   (`classes` in `DEFAULT_OPTIONS`) or, for a page inside another window, on the page's own element with
@@ -76,6 +77,8 @@ The agent sheets and the rest of the GC Toolkit keep the Classic look (`docs/des
 | `--spycraft-ops-manila-lo` | A folder's card, in shade |
 | `--spycraft-ops-manila-ink` | Writing on a folder |
 | `--spycraft-ops-stamp` | A rubber stamp's ink |
+| `--spycraft-ops-stamp-card` | A stamp's ink on a manila card, deep enough to read on it |
+| `--spycraft-ops-stamp-good` | A stamp's ink on a manila card, for good standing |
 | `--spycraft-ops-chamfer` | A panel's cut corner |
 | `--spycraft-ops-chamfer-small` | A card's cut corner |
 | `--spycraft-ops-font-readout` | The terminal's type |
@@ -86,6 +89,8 @@ The agent sheets and the rest of the GC Toolkit keep the Classic look (`docs/des
 | `--spycraft-ops-cut` | Set on a panel: how deep its corners are cut |
 | `--spycraft-ops-panel-edge` | Set on a panel: its edge colour |
 | `--spycraft-ops-panel-fill` | Set on a panel: its fill |
+| `--spycraft-ops-meter-fill` | Set on a meter: its bar's and value's colour |
+| `--spycraft-ops-meter-glow` | Set on a meter: its bar's light |
 
 ## Shared pieces
 
@@ -119,6 +124,41 @@ New markup uses the look's own pieces:
 | `spycraft-ops__stamp` | A rubber stamp, struck askew. Turned, so the layout audit leaves it out. |
 | `spycraft-ops__countdown` | A countdown's digits on a dark plate, a chip trimmed to its capitals. |
 | `spycraft-ops__countdown--urgent`, `spycraft-ops__countdown--over` | Its last minute, in amber and beating; run out, in red and blinking. |
+| `spycraft-ops__meter` | A track: its name and its value over its maximum on one line (`spycraft-ops__meter-head`, `spycraft-ops__meter-label`, `spycraft-ops__meter-value`), a segmented bar under them (`spycraft-ops__meter-bar`). The bar fills to `--meter` (0 to 1); `--meter-extra` adds a cyan slice past it. The value may be a field that reads as a readout. Give it `role="meter"` and its `aria-value*`. |
+| `spycraft-ops__meter--amber`, `spycraft-ops__meter--alert`, `spycraft-ops__meter--thin`, `spycraft-ops__meter--quiet` | Its fill in amber or the alert colour; a lower bar for a track that matters now and then; dimmed, with nothing on it. |
+| `spycraft-ops__tile` | A small label over a big readout (`spycraft-ops__tile-label`, `spycraft-ops__tile-value`, a smaller `spycraft-ops__tile-sub` under it). A `button` tile rolls what it shows; `spycraft-ops__tile-roll` is a small roll button beside a value. |
+
+## On a sheet
+
+The agent file is read for hours, not glanced at, so it keeps the terminal to its frame and its numbers. Its own
+pieces are in `styles/agent-file.css`, every rule under `.spycraft-agent-modern`
+(`docs/design/mockups/agent-file.html` draws them without Foundry; `npm run mockup` takes its pictures).
+
+- **Body text is the body font** in `--spycraft-ops-text`, at 0.75rem or larger. Phosphor is for headings and lit
+  edges only; amber for values.
+- **Numbers that are rolled or tracked are readouts:** the terminal's type, amber, 1rem or larger. Anything smaller
+  is the body font.
+- **The file card is typed** in Spycraft Courier Prime, in `--spycraft-ops-manila-ink` on the manila. Only the card,
+  its stamp and the Dossier's profile use manila. The stamp's words are our own: `--spycraft-ops-stamp-card` for
+  trouble, `--spycraft-ops-stamp-good` for an agent in good standing, at 1.25rem so it's large text at 3:1 or better.
+- **No ink bars and no filled table heads.** A section head is tracked phosphor capitals over a 1px rule. A list's
+  captions are one dim line, drawn once; its rows are split by 1px `--spycraft-ops-edge-dim` rules.
+- **One accent per state:** amber is chosen or held (a stance on, a condition held, a die in the pool); phosphor is
+  good or ready; the alert colour is bad.
+
+| Class | What it is |
+|---|---|
+| `spycraft-file-rail` | The rail down the left, on every tab: meters, readouts, dice, saves, conditions, pins. A strip over the card under 760px of window. |
+| `spycraft-file-card` | The manila card: the clipped photo, the code name large, the name and class line typed, and a stamp. |
+| `spycraft-file-head` | A section head: phosphor capitals over a rule, with an optional dim end (`spycraft-file-head__end`). |
+| `spycraft-dice-tray` | Action dice as dice, lit while in the pool; the live count; the three buttons that spend one. |
+| `spycraft-file-attrs` | The six attributes as tiles across the Field tab, the modifier big. |
+| `spycraft-list` | A light list: `spycraft-list__head` (the caption line), `spycraft-list__row`, `spycraft-list__name` (a `button` when it rolls), `spycraft-list__cell` and `spycraft-list__more` (a row's text, opened). |
+| `spycraft-list-tools` | A search field and filter chips over a list. |
+| `spycraft-weapon-card` | A weapon on two lines: attack, name and numbers; then its ammunition, shots as `spycraft-shot-pips`, reloads and qualities. |
+| `spycraft-file-actions` | Every button the agent's abilities and feats give, in one wrapping row. |
+| `spycraft-armor-line` | Armor worn, on one line of labelled readouts. |
+| `spycraft-file-more` | A section that opens, its summary a dim capital row. |
 
 ## The Intel Phase window
 
