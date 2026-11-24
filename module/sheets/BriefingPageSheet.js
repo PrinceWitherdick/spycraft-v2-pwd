@@ -1,6 +1,6 @@
-import { briefingHtml, openTransmitDialog, previewBriefing } from "../actions/briefing.js";
+import { briefingHtml, briefingStyleLabel, briefingStyleOptions, openTransmitDialog, previewBriefing } from "../actions/briefing.js";
 import { t } from "../i18n.js";
-import { BRIEFING_SPEEDS, BRIEFING_STYLES, CLASSIFICATIONS, STAMPS } from "../rules/briefing.js";
+import { BRIEFING_SPEEDS, CLASSIFICATIONS, STAMPS } from "../rules/briefing.js";
 import { templatePath } from "../system-id.js";
 
 const { JournalEntryPageProseMirrorSheet } = foundry.applications.sheets.journal;
@@ -36,7 +36,7 @@ export class BriefingPageSheet extends JournalEntryPageProseMirrorSheet {
 			const system = this.page.system;
 			context.text.enriched = await briefingHtml(this.page, { forPlayers: !this.page.isOwner });
 			context.briefing = {
-				styleLine: t("spycraft.briefing.styleLine", { style: t(`spycraft.briefing.styles.${system.style}`) }),
+				styleLine: t("spycraft.briefing.styleLine", { style: briefingStyleLabel(system.style) }),
 				gc: game.user.isGM
 			};
 		}
@@ -50,7 +50,7 @@ export class BriefingPageSheet extends JournalEntryPageProseMirrorSheet {
 		return {
 			briefing: {
 				system,
-				styles: options(BRIEFING_STYLES, "styles"),
+				styles: briefingStyleOptions(),
 				classifications: options(CLASSIFICATIONS, "classifications"),
 				stamps: STAMPS.map((key) => ({ key, label: t(`spycraft.briefing.stamps.${key}`), checked: system.stamps.has(key) })),
 				speeds: BRIEFING_SPEEDS,

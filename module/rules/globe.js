@@ -12,8 +12,8 @@ const RAD = Math.PI / 180;
 /** The Earth's mean radius, km. */
 export const EARTH_KM = 6371;
 
-/** @param {number} value @param {number} min @param {number} max */
-export const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+/** @param {number} value @param {number} min @param {number} max @returns {number} The value, kept from min to max (modifiers.js clamp takes a range). */
+export const clampBetween = (value, min, max) => Math.min(max, Math.max(min, value));
 
 /**
  * The dot product of a point in a list of vectors (three numbers a point) with another vector.
@@ -23,6 +23,16 @@ export const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
  * @returns {number}
  */
 const dotAt = (points, at, v) => points[at] * v[0] + points[at + 1] * v[1] + points[at + 2] * v[2];
+
+/**
+ * Whether a circle on the globe comes within an angle of a point: its middle is that near, give or take its own radius.
+ * @param {{centre: ArrayLike<number>, cos: number}} circle Its middle, and the cosine of its radius.
+ * @param {ArrayLike<number>} vector The point.
+ * @param {number} reach The angle, in radians.
+ * @returns {boolean}
+ */
+export const circleWithin = ({ centre, cos }, vector, reach) =>
+	Math.acos(clampBetween(dotAt(centre, 0, vector), -1, 1)) <= reach + Math.acos(clampBetween(cos, -1, 1));
 
 /**
  * Whether a step from (x0, y0) to (x, y) crosses the half-line that runs east from the view's axis, and which way:
@@ -57,7 +67,7 @@ export function toVector(lat, lon) {
  * @returns {{lat: number, lon: number}} Degrees.
  */
 export function toLatLon([x, y, z]) {
-	return { lat: Math.asin(clamp(y, -1, 1)) / RAD, lon: Math.atan2(x, z) / RAD };
+	return { lat: Math.asin(clampBetween(y, -1, 1)) / RAD, lon: Math.atan2(x, z) / RAD };
 }
 
 /**
@@ -66,7 +76,7 @@ export function toLatLon([x, y, z]) {
  * @param {ArrayLike<number>} b
  * @returns {number}
  */
-export const angleBetween = (a, b) => Math.acos(clamp(a[0] * b[0] + a[1] * b[1] + a[2] * b[2], -1, 1)) / RAD;
+export const angleBetween = (a, b) => Math.acos(clampBetween(a[0] * b[0] + a[1] * b[1] + a[2] * b[2], -1, 1)) / RAD;
 
 /**
  * The distance between two places along the ground, in km.
@@ -311,9 +321,10 @@ function polygonHolds(polygon, m, vector) {
 function nearestCorner(polygons, vector, cos = -Infinity, reach = Infinity) {
 	let best = null;
 	for (let polygon = 0; polygon < polygons.length; polygon++) {
-		const { points, centre, cos: cap } = polygons[polygon][0];
+		const outline = polygons[polygon][0];
+		const { points } = outline;
 		// Too far from the outline's circle for any corner to be in reach.
-		if (reach < Infinity && Math.acos(clamp(dotAt(centre, 0, vector), -1, 1)) > Math.acos(clamp(cap, -1, 1)) + reach) continue;
+		if (reach < Infinity && !circleWithin(outline, vector, reach)) continue;
 		for (let at = 0; at < points.length; at += 3) {
 			const near = dotAt(points, at, vector);
 			if (near > cos) {
@@ -369,7 +380,7 @@ export function reachFrom(polygon, lat, lon) {
 	const { points } = polygon[0];
 	let cos = 1;
 	for (let at = 0; at < points.length; at += 3) cos = Math.min(cos, dotAt(points, at, vector));
-	return Math.acos(clamp(cos, -1, 1)) / RAD;
+	return Math.acos(clampBetween(cos, -1, 1)) / RAD;
 }
 
 /**

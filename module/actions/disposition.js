@@ -1,3 +1,4 @@
+import { MISSION_START_ORDER, registerMissionStart } from "./mission-steps.js";
 import { appendControls, flagState, postCard, postNote, renderCard } from "../chat/cards.js";
 import { t, warn } from "../i18n.js";
 import {
@@ -319,6 +320,8 @@ async function onShiftQuery({ npc, toward, steps, lasts = null, team = false, ca
 
 /** Called during init. */
 export function registerDisposition() {
+	// Each NPC's disposition may move 2 grades again this mission (p459).
+	registerMissionStart(() => startMissionDispositions(), { order: MISSION_START_ORDER.resets });
 	CONFIG.queries[SHIFT_QUERY] = onShiftQuery;
 	// A fight starting offers the GC the join roll for the NPCs on its scene (p459; M144).
 	Hooks.on("combatStart", (combat) => offerJoinRolls(combat).catch((error) => console.error(error)));

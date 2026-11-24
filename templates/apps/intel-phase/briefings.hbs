@@ -20,7 +20,7 @@
 	<p class="spycraft-placeholder">{{localize "spycraft.intelPhase.noBriefings"}}</p>
 	{{/if}}
 	{{#if gm}}
-	<div class="spycraft-intel-phase__actions spycraft-intel-phase__next">
+	<div class="spycraft-ops__bar spycraft-intel-phase__actions spycraft-intel-phase__next">
 		{{#if briefings.next}}
 		<span class="spycraft-intel-phase__subhead">{{localize "spycraft.intelFiles.nextUp"}}</span>
 		<a class="spycraft-ops__grow" data-action="openPage" data-uuid="{{briefings.next.uuid}}">{{briefings.next.name}}</a>

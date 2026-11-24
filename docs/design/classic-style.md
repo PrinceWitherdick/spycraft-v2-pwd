@@ -261,6 +261,11 @@ It is at least a target square, the tick drawn in its middle, and in a table it 
 the cell ticks it. Don't reach past a tick with its own `::before`: Chrome cuts a field's pseudo-element off short of
 the square.
 
+Every other checkbox and radio in the system takes its colours from three tokens in `styles/spycraft.css`:
+`--spycraft-tick-bg` (the square), `--spycraft-tick-checked` (ticked) and `--spycraft-tick-mark` (the mark). Each theme
+sets them at no specificity. A look or a panel gives its ticks other colours by setting the tokens on itself, as
+`.spycraft-ops` does, never with a longer selector on the input.
+
 ### Pill and tag
 
 ```html

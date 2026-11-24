@@ -29,7 +29,7 @@ import { currentMission, inIntelPhase } from "./campaign.js";
  */
 
 /** The query players' votes and Ready ticks reach the GC by. */
-export const INTEL_PHASE_QUERY = `${SYSTEM_ID}.intelPhase`;
+const INTEL_PHASE_QUERY = `${SYSTEM_ID}.intelPhase`;
 
 /** Changes to the board queued on this client: each reads it, then saves its copy, so they go one at a time. */
 const boardWrites = serialQueue();
@@ -61,7 +61,7 @@ export function changeBoard(change) {
  * Change the bundle in the mission ledger, in turn with the ledger's other changes (changeMission). GM only.
  * @param {(bundle: import("../rules/intel-phase.js").Bundle) => void} change
  */
-export async function changeBundle(change) {
+async function changeBundle(change) {
 	if (!game.user.isGM) return;
 	const { changeMission } = await import("./mission.js");
 	await changeMission((ledger) => {
@@ -243,7 +243,7 @@ async function decideNow(status) {
  * no longer offered. GM only.
  * @returns {Promise<"accepted"|"refused"|null>} The team's answer, if they gave one.
  */
-export function settleBundle() {
+function settleBundle() {
 	if (!game.user.isGM) return Promise.resolve(null);
 	return bundleGear(async () => {
 		const bundle = currentBundle();
@@ -304,22 +304,16 @@ async function handOutBundle() {
 	// An entry whose holder or item has since been deleted waits with the rest, and is counted among them.
 	const going = ready.filter((entry) => entry.kind === "common" || sources.get(entry.id));
 	if (going.length < waiting.length) warn("spycraft.bundle.cantIssue", { count: waiting.length - going.length });
-	/** @type {Map<Actor, {commons: {entry: object, name: string}[], picks: {entry: object, data: object}[]}>} */
-	const holders = new Map();
-	going.forEach((entry) => {
-		const source = sources.get(entry.id);
-		const actor = game.actors.get(entry.holder);
-		if (!holders.has(actor)) holders.set(actor, { commons: [], picks: [] });
-		const load = holders.get(actor);
-		if (entry.kind === "common") load.commons.push({ entry, name: entry.name || t("spycraft.bundle.commonItem") });
-		else {
+	const holders = Map.groupBy(going, (entry) => game.actors.get(entry.holder));
+	const issued = new Map();
+	const results = await Promise.allSettled([...holders].map(async ([actor, entries]) => {
+		const commons = entries.filter((entry) => entry.kind === "common").map((entry) => ({ entry, name: entry.name || t("spycraft.bundle.commonItem") }));
+		const picks = entries.filter((entry) => entry.kind !== "common").map((entry) => {
+			const source = sources.get(entry.id);
 			// Its id is chosen here, so it's matched to its entry even if a hook keeps another item from being made.
 			const data = { ...ownedCopy(source, { source: "bundle", category: source.type === "kit" ? entry.category : "" }), _id: foundry.utils.randomID() };
-			load.picks.push({ entry, data });
-		}
-	});
-	const issued = new Map();
-	const results = await Promise.allSettled([...holders].map(async ([actor, { commons, picks }]) => {
+			return { entry, data };
+		});
 		if (commons.length) {
 			await actor.update({ "system.gear.bundleItems": [...actor.system.gear.bundleItems, ...commons.map(({ name }) => name)] });
 			for (const { entry, name } of commons) issued.set(entry.id, { actor: actor.id, item: name });
@@ -349,14 +343,7 @@ async function handOutBundle() {
  * @param {import("../rules/intel-phase.js").BundleEntry[]} entries
  */
 async function reclaimEntries(entries) {
-	/** @type {Map<Actor, import("../rules/intel-phase.js").BundleEntry[]>} */
-	const holders = new Map();
-	for (const entry of entries) {
-		const actor = game.actors.get(entry.issued?.actor ?? "");
-		if (!actor) continue;
-		if (!holders.has(actor)) holders.set(actor, []);
-		holders.get(actor).push(entry);
-	}
+	const holders = Map.groupBy(entries.filter((entry) => game.actors.has(entry.issued?.actor ?? "")), (entry) => game.actors.get(entry.issued.actor));
 	const { removeGear } = await import("./gear.js");
 	await Promise.all([...holders].map(async ([actor, held]) => {
 		const commons = held.filter((entry) => entry.kind === "common");
@@ -502,6 +489,23 @@ const HANDLERS = {
 		await settleBundle().catch((error) => console.error(error));
 		return { done: true };
 	},
+	/**
+	 * The team pick (p221), made or moved here so that two players can't both take it: the first to ask has it, and a
+	 * later one is told it's gone. The player's client has already checked it fits.
+	 */
+	async teamPick(actor, { uuid, itemId, category = "" }) {
+		const existing = itemId ? actor.items.get(itemId) ?? null : null;
+		const document = existing ? null : await fromUuid(uuid ?? "");
+		if (!existing && document?.documentName !== "Item") return { done: false };
+		if (teamPickTaken(actor, existing)) {
+			await postNote(actor, t("spycraft.intelPhase.teamPickTaken", { name: actor.name, item: (existing ?? document).name }));
+			return { done: false };
+		}
+		const pick = { source: "team", ...(category ? { category: String(category) } : {}) };
+		if (existing) await existing.update({ "system.pick.source": pick.source, ...(pick.category ? { "system.pick.category": pick.category } : {}) });
+		else await actor.createEmbeddedDocuments("Item", [ownedCopy(document, { source: "team", category: pick.category ?? "" })]);
+		return { done: true };
+	},
 	/** An agent's Ready tick, while the Intel Phase lasts. */
 	async ready(actor, data) {
 		if (!inIntelPhase()) return { warning: "spycraft.intelPhase.over" };
@@ -545,9 +549,28 @@ async function intelPhaseAction(action, data) {
 /* -------------------------------------------- */
 
 /**
- * Keep the team to one team pick. Players make their own agents' items (module/apps/intel-phase/mission-gear-host.js),
- * each from their own view of the team, so two may take the pick at once. The GC's client sees the items arrive one
- * after another: the first stands, and a later one goes back. What the GC hands out is left alone.
+ * Whether the team has its team pick already, other than `item`.
+ * @param {Actor} actor The agent taking it, who may not be one of the players' agents yet.
+ * @param {Item|null} item
+ * @returns {boolean}
+ */
+const teamPickTaken = (actor, item) => [...new Set([...playerAgents(), actor])]
+	.some((agent) => agent.items.some((other) => other !== item && other.system.pick?.source === "team"));
+
+/**
+ * Take the team pick for an agent the user owns, on the GC's client (HANDLERS.teamPick).
+ * @param {Actor} actor
+ * @param {{uuid?: string, itemId?: string, category?: string}} data The entry's document, or an item the agent holds.
+ * @returns {Promise<boolean>} Whether it was taken.
+ */
+export async function takeTeamPick(actor, data) {
+	return Boolean((await intelPhaseAction("teamPick", { ...data, actor: actor.id }))?.done);
+}
+
+/**
+ * Keep the team to one team pick when a player makes one some other way than the picker, such as by a sheet's source
+ * list: the GC's client sees the items arrive one after another, the first stands, and a later one goes back. The
+ * picker asks the GC first (takeTeamPick), so its picks arrive made by the GC. What the GC hands out is left alone.
  * @param {Item} item An item just made, or moved to another pick.
  * @param {string} userId Who did it.
  * @param {boolean} moved Whether it was held already, as a mission pick.
@@ -556,9 +579,7 @@ async function settleTeamPick(item, userId, moved) {
 	if (game.user !== game.users.activeGM || game.users.get(userId)?.isGM) return;
 	const actor = item.parent;
 	if (actor?.type !== "agent" || item.system.pick?.source !== "team") return;
-	const isTeamItem = (other) => other !== item && other.system.pick?.source === "team";
-	const agents = new Set([...playerAgents(), actor]);
-	if (![...agents].some((agent) => agent.items.some(isTeamItem))) return;
+	if (!teamPickTaken(actor, item)) return;
 	const name = item.name;
 	if (moved) await item.update({ "system.pick.source": "mission" });
 	else {

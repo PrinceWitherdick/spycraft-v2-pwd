@@ -5,7 +5,7 @@
 <section class="spycraft-panel spycraft-intel-phase__bundle"{{#if gm}} data-bundle-drop{{/if}}>
 	<h2 class="spycraft-heading">{{localize "spycraft.mission.bundle"}} <span class="spycraft-muted">{{localize "spycraft.bundle.hint"}}</span></h2>
 	<ul class="spycraft-list spycraft-intel-phase__chips">
-		<li class="spycraft-pill spycraft-tag spycraft-bundle-status--{{bundle.status}}">{{bundle.statusLabel}}</li>
+		<li class="spycraft-pill spycraft-tag {{bundle.statusTone}}">{{bundle.statusLabel}}</li>
 		<li class="spycraft-pill spycraft-tag">{{bundle.costLabel}}</li>
 		{{#if bundle.offered}}<li class="spycraft-pill spycraft-tag">{{bundle.tally.line}}</li>{{/if}}
 	</ul>
@@ -38,7 +38,7 @@
 	{{/if}}
 	{{#if gm}}{{#if bundle.draft}}
 	{{!-- The GC adds to a bundle not yet offered: a pick to choose later, or a Common Item by name. --}}
-	<div class="spycraft-intel-phase__actions spycraft-intel-phase__build">
+	<div class="spycraft-ops__bar spycraft-intel-phase__actions spycraft-intel-phase__build">
 		<select data-new-bundle-caliber aria-label="{{localize 'spycraft.bundle.pickCaliber'}}">{{selectOptions caliberOptions selected=missionCaliber valueAttr="value" labelAttr="label"}}</select>
 		<button type="button" class="spycraft-button" data-action="addBundlePick" data-tooltip="{{localize 'spycraft.bundle.addPickHint'}}"><i class="fa-solid fa-plus" inert></i> {{localize "spycraft.bundle.addPick"}}</button>
 		<input type="text" data-new-bundle-common placeholder="{{localize 'spycraft.bundle.commonPlaceholder'}}" aria-label="{{localize 'spycraft.bundle.commonItem'}}">
@@ -55,7 +55,7 @@
 			<button type="button" class="spycraft-button spycraft-button--toggle" data-action="vote" data-actor="{{id}}" data-vote="accept" aria-pressed="{{#if accepted}}true{{else}}false{{/if}}"{{#unless @root.canAsk}} disabled data-tooltip="{{localize 'spycraft.intelPhase.gcAwayHint'}}"{{/unless}}><i class="fa-solid fa-check" inert></i> {{localize "spycraft.bundle.accept"}}</button>
 			<button type="button" class="spycraft-button spycraft-button--toggle" data-action="vote" data-actor="{{id}}" data-vote="refuse" aria-pressed="{{#if refused}}true{{else}}false{{/if}}"{{#unless @root.canAsk}} disabled data-tooltip="{{localize 'spycraft.intelPhase.gcAwayHint'}}"{{/unless}}><i class="fa-solid fa-xmark" inert></i> {{localize "spycraft.bundle.refuse"}}</button>
 			{{else}}
-			<span class="spycraft-pill spycraft-tag{{#if vote}} spycraft-intel-vote--{{vote}}{{else}} spycraft-tag--muted{{/if}}">{{voteLabel}}</span>
+			<span class="spycraft-pill spycraft-tag {{tone}}">{{voteLabel}}</span>
 			{{/if}}
 		</li>
 		{{/each}}
@@ -63,7 +63,7 @@
 	<p class="spycraft-muted spycraft-intel-phase__note">{{localize "spycraft.bundle.settles"}}</p>
 	{{/if}}
 	{{#if gm}}
-	<div class="spycraft-intel-phase__actions">
+	<div class="spycraft-ops__bar spycraft-intel-phase__actions">
 		{{#if bundle.draft}}
 		<button type="button" class="spycraft-button spycraft-ops__button--primary" data-action="offer"{{#if bundle.empty}} disabled{{/if}}><i class="fa-solid fa-hand-holding" inert></i> {{localize "spycraft.bundle.offer"}}</button>
 		{{/if}}

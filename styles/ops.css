@@ -111,14 +111,12 @@
 	color: var(--spycraft-ops-text);
 }
 
-/* Ticks: an edge-green square, phosphor once ticked. The longer selectors outrank spycraft.css's dark-theme ticks, for
-a window in the look and for a page in it inside another window. */
-.spycraft-ops input:is([type="checkbox"], [type="radio"]):not(:disabled, [readonly]),
-.spycraft.spycraft-ops.application.themed.theme-dark input:is([type="checkbox"], [type="radio"]):not(:disabled, [readonly]),
-.spycraft.application .spycraft-ops.themed.theme-dark input:is([type="checkbox"], [type="radio"]):not(:disabled, [readonly]) {
-	--checkbox-background-color: var(--spycraft-ops-edge);
-	--checkbox-checked-color: var(--spycraft-ops-phosphor);
-	--checkbox-checkmark-color: var(--spycraft-ops-on-bright);
+/* Ticks: an edge-green square, phosphor once ticked (the tick tokens, styles/spycraft.css), for a window in the look and
+for a page in it inside another window. */
+.spycraft-ops {
+	--spycraft-tick-bg: var(--spycraft-ops-edge);
+	--spycraft-tick-checked: var(--spycraft-ops-phosphor);
+	--spycraft-tick-mark: var(--spycraft-ops-on-bright);
 }
 
 .spycraft-ops a {
@@ -340,8 +338,9 @@ other, wrapping under them when the room runs out. */
 
 /* ---------- Buttons ---------- */
 
-/* A button: core's centred flex row of an icon and its words, in this look's plate. */
-.spycraft-ops :is(.spycraft-button, .spycraft-ops__button) {
+/* A button's plate and type in this look: the look's own buttons, and a dialog foot's (Dialogs, below). */
+.spycraft-ops :is(.spycraft-button, .spycraft-ops__button),
+.spycraft-ops.application .form-footer > button {
 	--button-background-color: var(--spycraft-ops-tint);
 	--button-border-color: var(--spycraft-ops-edge);
 	--button-text-color: var(--spycraft-ops-text);
@@ -349,19 +348,23 @@ other, wrapping under them when the room runs out. */
 	--button-hover-border-color: var(--spycraft-ops-phosphor);
 	--button-hover-text-color: var(--spycraft-ops-phosphor);
 	--button-focus-outline-color: var(--spycraft-ops-phosphor);
+	border-radius: 2px;
+	font-size: 0.8rem;
+	font-weight: 700;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+}
+
+/* A button: core's centred flex row of an icon and its words, in this look's plate. */
+.spycraft-ops :is(.spycraft-button, .spycraft-ops__button) {
 	flex: none;
 	gap: 0.375rem;
 	width: auto;
 	height: auto;
 	padding: 0.3rem 0.625rem;
 	border: 1px solid var(--button-border-color);
-	border-radius: 2px;
 	background: var(--button-background-color);
 	color: var(--button-text-color);
-	font-size: 0.8rem;
-	font-weight: 700;
-	letter-spacing: 0.06em;
-	text-transform: uppercase;
 	white-space: nowrap;
 	transition: border-color var(--spycraft-ops-fast), background-color var(--spycraft-ops-fast), color var(--spycraft-ops-fast), box-shadow var(--spycraft-ops-fast);
 }
@@ -387,8 +390,9 @@ other, wrapping under them when the room runs out. */
 	color: var(--spycraft-ops-amber);
 }
 
-/* The one a panel wants pressed: lit. */
-.spycraft-ops .spycraft-ops__button--primary:not(:disabled) {
+/* The one a panel wants pressed, and a dialog's OK: lit. */
+.spycraft-ops .spycraft-ops__button--primary:not(:disabled),
+.spycraft-ops.application .form-footer > button[data-action="ok"] {
 	--button-background-color: var(--spycraft-ops-edge);
 	--button-border-color: var(--spycraft-ops-phosphor);
 	--button-text-color: var(--spycraft-ops-on-bright);
@@ -426,6 +430,16 @@ other, wrapping under them when the room runs out. */
 	margin: 0;
 	padding: 0.25rem 0.375rem;
 	border-bottom: 1px dotted var(--spycraft-ops-edge-dim);
+}
+
+/* A bar of entries that wraps: centred, spaced by its gap, such as a panel's buttons. */
+.spycraft-ops .spycraft-ops__bar {
+	display: flex;
+	flex-direction: row;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+	margin: 0;
 }
 
 .spycraft-ops .spycraft-ops__rows > :nth-child(even) {
@@ -574,30 +588,7 @@ other, wrapping under them when the room runs out. */
 
 /* ---------- Dialogs ---------- */
 
-/* A dialog in this look: its foot's buttons are ops buttons, the one that acts lit. */
-.spycraft-ops.application .form-footer > button {
-	--button-background-color: var(--spycraft-ops-tint);
-	--button-border-color: var(--spycraft-ops-edge);
-	--button-text-color: var(--spycraft-ops-text);
-	--button-hover-background-color: var(--spycraft-ops-tint-strong);
-	--button-hover-border-color: var(--spycraft-ops-phosphor);
-	--button-hover-text-color: var(--spycraft-ops-phosphor);
-	--button-focus-outline-color: var(--spycraft-ops-phosphor);
-	border-radius: 2px;
-	font-size: 0.8rem;
-	font-weight: 700;
-	letter-spacing: 0.06em;
-	text-transform: uppercase;
-}
-
-.spycraft-ops.application .form-footer > button[data-action="ok"] {
-	--button-background-color: var(--spycraft-ops-edge);
-	--button-border-color: var(--spycraft-ops-phosphor);
-	--button-text-color: var(--spycraft-ops-on-bright);
-	--button-hover-background-color: var(--spycraft-ops-phosphor);
-	--button-hover-text-color: var(--spycraft-ops-on-bright);
-}
-
+/* A dialog in this look. Its foot's buttons wear the ops plate, the one that acts lit (Buttons, above). */
 .spycraft-ops .form-group > label,
 .spycraft-ops fieldset > legend {
 	color: var(--spycraft-ops-phosphor);

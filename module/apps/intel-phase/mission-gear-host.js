@@ -3,6 +3,7 @@ import { formDialog } from "../../actions/check.js";
 import { playerAgents } from "../../actions/action-dice.js";
 import { CATEGORY_LETTERS } from "../../config.js";
 import { t, warn } from "../../i18n.js";
+import { takeTeamPick } from "../../actions/intel-phase.js";
 import { ownedCopy } from "../../actions/pick-items.js";
 import { anotherButton, heldByKey, heldKey, pickButton } from "../../rules/gear-picker.js";
 import { missionPickFit, missionPicksHeld, pickRoom, sumUpRoom, teamPickPool } from "../../rules/intel-phase.js";
@@ -101,7 +102,7 @@ export function missionPickState(actor) {
 		},
 		status: () => [
 			...picks.categories.filter((entry) => entry.class || entry.spent).map((entry) => ({
-				label: t("spycraft.intelPhase.categoryLine", { category: categoryLabel(entry.key), left: Math.max(0, entry.class - entry.spent), class: entry.class }),
+				label: t("spycraft.intelPhase.categoryLine", { category: categoryLabel(entry.key), left: pickRoom(picks, entry.key).class, class: entry.class }),
 				over: entry.over > 0
 			})),
 			...(picks.charisma.bonus ? [{
@@ -173,6 +174,8 @@ export async function chooseMissionGear(actor, entry, { source, itemId, pressed 
 		category = await kitCategory(entry, source, state);
 		if (!category) return false;
 	}
+	// A player's team pick is made on the GC's client, so two players can't both take it.
+	if (source === "team" && !game.user.isGM) return takeTeamPick(actor, { uuid: entry.uuid, itemId, category });
 	// An item the agent already holds from elsewhere moves to this pick instead of being made twice.
 	const existing = itemId ? actor.items.get(itemId) : null;
 	if (existing) return Boolean(await existing.update({ "system.pick.source": source, ...(category ? { "system.pick.category": category } : {}) }));
@@ -184,7 +187,7 @@ export async function chooseMissionGear(actor, entry, { source, itemId, pressed 
  * @param {Actor} actor
  * @returns {import("../GearPicker.js").GearPickerHost}
  */
-export function missionGearHost(actor) {
+function missionGearHost(actor) {
 	return {
 		id: `intel-${actor.id}`,
 		get title() {

@@ -92,6 +92,43 @@ export const moraleEffectOf = (actor) => [...MORALE_STATUSES].reverse().find((id
 const makesMorale = (actor) => Boolean(actor?.system?.skills?.resolve) && !actor.system.noMorale;
 
 /**
+ * What else may spare a character their Morale checks for now, as features register it (registerMoraleExemption).
+ * @type {((actor: Actor) => MoraleExemption|null)[]}
+ */
+const EXEMPTIONS = [];
+
+/**
+ * @typedef {object} MoraleExemption
+ * @property {string} key The warning that says why.
+ * @property {object} data Its words.
+ */
+
+/**
+ * Spare characters their Morale checks while something holds, such as a True Believer's rally (p33). Called during init.
+ * @param {(actor: Actor) => MoraleExemption|null} exempt
+ */
+export function registerMoraleExemption(exempt) {
+	EXEMPTIONS.push(exempt);
+}
+
+/**
+ * Why a character makes no Morale check now, if they don't: a construct never does (p449), one unflappable this scene
+ * doesn't (p150), and nor does one a registered exemption spares. Every Morale check reads it, the GC's and the
+ * round's as well as one rolled from the sheet.
+ * @param {Actor} actor
+ * @returns {MoraleExemption|null}
+ */
+export function moraleExemption(actor) {
+	if (!makesMorale(actor)) return { key: "spycraft.npc.constructMorale", data: { name: actor?.name ?? "" } };
+	if (moraleOf(actor).unflappable) return { key: "spycraft.morale.unflappable", data: { name: actor.name } };
+	for (const exempt of EXEMPTIONS) {
+		const found = exempt(actor);
+		if (found) return found;
+	}
+	return null;
+}
+
+/**
  * An NPC's superior (`system.leader`, an actor id), as they stand on the canvas when their token is there.
  * @param {Actor} actor
  * @returns {Actor|null}
@@ -186,7 +223,8 @@ export function moraleSetup(actor, { trigger = "outnumbered", leader = null, dc 
  */
 export async function rollMorale(actor, input = {}) {
 	if (!makesMorale(actor)) return null;
-	if (moraleOf(actor).unflappable) return warn("spycraft.morale.unflappable", { name: actor.name });
+	const exempt = moraleExemption(actor);
+	if (exempt) return warn(exempt.key, exempt.data);
 	const setup = moraleSetup(actor, input);
 	return rollQuickCheck(actor, {
 		skill: "resolve", check: "morale", attribute: "wis", dc: setup.dc, errorIncrease: setup.error,
@@ -227,8 +265,9 @@ async function askMorale({ npcs, together = false, trigger = null, leader = null
 
 /** The Morale check's situation, when a character rolls it from their sheet (registerCheckSituation). */
 async function moraleSituation(actor) {
-	if (moraleOf(actor).unflappable) {
-		warn("spycraft.morale.unflappable", { name: actor.name });
+	const exempt = moraleExemption(actor);
+	if (exempt) {
+		warn(exempt.key, exempt.data);
 		return false;
 	}
 	// The fight on the map picks the trigger, and an NPC's superior their disposition; the dialog may change both (M117).
@@ -250,7 +289,7 @@ export async function moraleSelected() {
 	const leaders = [...new Set(actors.map(leaderDisposition).filter(Boolean))];
 	const asked = await askMorale({ npcs, together: npcs && actors.length > 1, trigger: worstTrigger(actors), leader: leaders.length === 1 ? leaders[0] : null });
 	if (!asked) return;
-	const steady = actors.filter((actor) => !moraleOf(actor).unflappable);
+	const steady = actors.filter((actor) => !moraleExemption(actor));
 	if (asked.together && steady.length) return rollMorale(steady[0], { ...asked, patients: steady });
 	for (const actor of actors) await rollMorale(actor, asked);
 }
@@ -479,7 +518,7 @@ export function moraleDue(combat) {
 	const seen = new Set();
 	for (const combatant of combat.combatants) {
 		const actor = combatant.actor;
-		if (!actor || seen.has(actor.uuid) || combatant.defeated || !makesMorale(actor) || !inFight(actor.statuses) || moraleOf(actor).unflappable) continue;
+		if (!actor || seen.has(actor.uuid) || combatant.defeated || !inFight(actor.statuses) || moraleExemption(actor)) continue;
 		seen.add(actor.uuid);
 		const trigger = suggestedTrigger(combatant.token);
 		if (trigger) rows.push({ uuid: actor.uuid, name: combatant.name, trigger, leader: leaderDisposition(actor) });

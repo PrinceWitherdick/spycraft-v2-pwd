@@ -1,5 +1,5 @@
 import { appendControls, flagState, postCard, postNote, renderCard } from "../chat/cards.js";
-import { MISSION_START_ORDER, registerMissionStart } from "./mission-steps.js";
+import { MISSION_START_ORDER, SCENE_END_ORDER, registerMissionStart, registerSceneEnd } from "./mission-steps.js";
 import { healMissionInjuries } from "./recovery.js";
 import { money, qualityName, signed, t, warn } from "../i18n.js";
 import { CAMPAIGN_QUALITIES, qualityConflicts } from "../rules/campaign-qualities.js";
@@ -162,6 +162,12 @@ function activateBurned(message, html) {
 /** Called during init. */
 export function registerMission() {
 	Hooks.on("renderChatMessageHTML", activateBurned);
+	// The Intel Phase is over once a scene is (p219), and the next scene may be scripted dramatic in the ledger's scene
+	// list, and starts so, free (p426, p432; M125).
+	registerSceneEnd(async () => {
+		await setIntelPhase(false);
+		await startScriptedScene();
+	}, { order: SCENE_END_ORDER.intelPhase });
 	// A new mission opens with its Intel Phase (p219, p400), and a Compulsion's or Fear's immunity is over (p56–57). Its
 	// scenes in the field are counted from when this Intel Phase ends (module/rules/mission.js missionScene).
 	registerMissionStart(async () => {

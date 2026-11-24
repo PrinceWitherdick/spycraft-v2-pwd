@@ -1,3 +1,4 @@
+import { MISSION_START_ORDER, registerMissionStart } from "./mission-steps.js";
 import { postNote } from "../chat/cards.js";
 import { postDamageCard } from "../chat/damage-card.js";
 import { t, warn } from "../i18n.js";
@@ -495,6 +496,8 @@ async function checkGuards(token) {
 
 /** Called during init. */
 export function registerNpcPlay() {
+	// Promotions, NPCs' Reputation and presence saves last a mission (p400, p448, p454).
+	registerMissionStart(() => startMissionNpcs(), { order: MISSION_START_ORDER.resets });
 	Hooks.on("updateToken", (token, changes) => {
 		if ("x" in changes || "y" in changes) checkGuards(token);
 	});

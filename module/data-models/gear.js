@@ -201,20 +201,25 @@ function gearSchema() {
 	};
 }
 
+/** The Mechanisms that name an item of their owner's, by the key of the map that holds them. */
+const NAMING_MECHANISMS = Object.freeze({ gearPickMiniature: "miniatures", proteusModification: "proteus" });
+
 /**
- * An actor's miniature gear pick Mechanisms that aren't lost, by the id of the item each names (p281), read from
- * source data since the items may not be prepared yet.
+ * An actor's Mechanisms that aren't lost and name one of its items, by the id of the item each names, read from
+ * source data since the items may not be prepared yet: its miniature gear picks (p281) and Proteus modifications
+ * (p282). The first of each kind naming an item counts.
  * @param {Iterable<Item>} items
- * @returns {Map<string, Item>}
+ * @returns {{miniatures: Map<string, Item>, proteus: Map<string, Item>}}
  */
-export function miniatureMechanisms(items) {
-	const map = new Map();
+export function namingMechanisms(items) {
+	const maps = { miniatures: new Map(), proteus: new Map() };
 	for (const entry of items) {
 		const system = entry._source?.system ?? {};
-		if (entry.type !== "mechanism" || !system.choice || system.lost || map.has(system.choice)) continue;
-		if (mechanismKind(entry.name)?.key === "gearPickMiniature") map.set(system.choice, entry);
+		if (entry.type !== "mechanism" || !system.choice || system.lost) continue;
+		const map = maps[NAMING_MECHANISMS[mechanismKind(entry.name)?.key]];
+		if (map && !map.has(system.choice)) map.set(system.choice, entry);
 	}
-	return map;
+	return maps;
 }
 
 /**
@@ -230,7 +235,7 @@ function miniatureOf(model) {
 	if (!items || !item.id) return null;
 	const source = (entry) => entry._source?.system ?? {};
 	// The actor maps them once as it prepares its items (module/documents/actor.js); an item prepared alone looks itself.
-	const mechanism = (item.parent.miniatures ?? miniatureMechanisms(items)).get(item.id);
+	const mechanism = (item.parent.miniatures ?? namingMechanisms(items).miniatures).get(item.id);
 	if (!mechanism) return null;
 	const housingId = source(mechanism).housing;
 	const housing = housingId ? items.get(housingId) : null;
@@ -253,8 +258,7 @@ function applyProteus(model) {
 	const items = item?.parent?.items;
 	model.proteusOf = "";
 	if (!items || !item.id) return;
-	const proteus = items.find((entry) => entry.type === "mechanism" && !entry._source?.system?.lost && entry._source?.system?.choice === item.id
-		&& mechanismKind(entry.name)?.key === "proteusModification");
+	const proteus = (item.parent.proteusMechanisms ?? namingMechanisms(items).proteus).get(item.id);
 	if (!proteus) return;
 	// The gadget's Housing it stands in for (module/actions/gadgets.js gadgetOf).
 	model.proteusOf = proteus._source.system.housing ?? "";

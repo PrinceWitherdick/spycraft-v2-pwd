@@ -1,6 +1,6 @@
 {{!-- The GC's controls for the Intel Phase (p219, p425): the team's planning countdown, a new mission, and starting or
       ending the phase. Once it ends, gear comes by Request check. --}}
-<footer class="spycraft-intel-phase__gc">
+<footer class="spycraft-ops__bar spycraft-intel-phase__gc">
 	<span class="spycraft-muted spycraft-ops__grow">{{#if inPhase}}{{localize "spycraft.intelPhase.endHint"}}{{else}}{{localize "spycraft.intelPhase.overHint"}}{{/if}}</span>
 	{{#if inPhase}}
 	<label class="spycraft-intel-phase__minutes" data-tooltip="{{localize 'spycraft.intelPhase.timer.minutesHint'}}"><span class="spycraft-intel-phase__subhead">{{localize "spycraft.intelPhase.timer.minutes"}}</span><input type="number" data-timer-minutes value="{{minutes}}" min="1" max="{{maxMinutes}}" step="1" aria-label="{{localize 'spycraft.intelPhase.timer.minutes'}}"></label>

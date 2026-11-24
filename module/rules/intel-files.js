@@ -46,9 +46,12 @@ export const UNFILED = "";
  * @property {Record<string, IntelFile>} files By the briefing page's uuid.
  */
 
-const text = (value) => (typeof value === "string" ? value : "");
-const ids = (value) => (Array.isArray(value) ? [...new Set(value.map(String).filter(Boolean))] : []);
-const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+/** @returns {string} A stored string, or "" for anything else. */
+export const text = (value) => (typeof value === "string" ? value : "");
+/** @returns {string[]} A stored list of ids, without empties or repeats. */
+export const ids = (value) => (Array.isArray(value) ? [...new Set(value.map(String).filter(Boolean))] : []);
+/** @returns {boolean} Whether a stored value is a plain record (not null, not a list). */
+export const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 
 /** @returns {IntelFile} A file with nothing recorded. */
 export const emptyFile = () => ({ shown: false, shownAt: 0, shownMission: 0, shownBy: "", sent: [] });
@@ -145,26 +148,25 @@ export function markShown(state, uuid, on, { at = 0, mission = 0 } = {}) {
  * @param {string} userId
  * @param {"opened"|"finished"} stage
  * @param {number} at When (ms).
- * @returns {{state: IntelFiles, known: boolean, changed: boolean}} `known`: the transmission was sent to this user.
+ * @returns {IntelFiles} The files, the same object when nothing changed.
  */
 export function addReceipt(state, transmissionId, userId, stage, at) {
-	const none = { state, known: false, changed: false };
-	if (!RECEIPT_STAGES.includes(stage) || !transmissionId || !userId) return none;
+	if (!RECEIPT_STAGES.includes(stage) || !transmissionId || !userId) return state;
 	for (const [uuid, file] of Object.entries(state.files)) {
 		const sending = file.sent.find((entry) => entry.id === transmissionId);
 		if (!sending) continue;
-		if (!sending.audience.includes(userId)) return none;
+		if (!sending.audience.includes(userId)) return state;
 		const before = sending.receipts[userId] ?? { opened: 0, finished: 0 };
 		const time = Math.max(1, wholeNumber(at));
 		const after = {
 			opened: before.opened || time,
 			finished: before.finished || (stage === "finished" ? time : 0)
 		};
-		if (after.opened === before.opened && after.finished === before.finished) return { state, known: true, changed: false };
+		if (after.opened === before.opened && after.finished === before.finished) return state;
 		const sent = file.sent.map((entry) => (entry === sending ? { ...sending, receipts: { ...sending.receipts, [userId]: after } } : entry));
-		return { state: { files: { ...state.files, [uuid]: { ...file, sent } } }, known: true, changed: true };
+		return { files: { ...state.files, [uuid]: { ...file, sent } } };
 	}
-	return none;
+	return state;
 }
 
 /**

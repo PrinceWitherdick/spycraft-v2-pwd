@@ -20,8 +20,6 @@ export const SETTINGS = Object.freeze({
 	threatAdjustment: "threatAdjustment",
 	// A fixed Threat Level for tests and macros, which the adjustment's controls clear; 0 means none.
 	threatLevel: "threatLevel",
-	// Set once a world's fixed Threat Level from before the adjustment has been turned into one (module/actions/threat-level.js).
-	threatAdjustmentConverted: "threatAdjustmentConverted",
 	dramaticScene: "dramaticScene",
 	// Fluid Initiative, or the static variant (p327).
 	initiativeMode: "initiativeMode",
@@ -250,7 +248,6 @@ export function registerSettings() {
 		default: "",
 		onChange: () => Hooks.callAll(RULEBOOK_HOOK)
 	});
-	game.settings.register(SYSTEM_ID, SETTINGS.threatAdjustmentConverted, { scope: "world", config: false, type: Boolean, default: false });
 	game.settings.register(SYSTEM_ID, SETTINGS.bookMacroSeeded, { scope: "world", config: false, type: Boolean, default: false });
 	game.settings.register(SYSTEM_ID, SETTINGS.toolkitMacroSeeded, { scope: "world", config: false, type: Boolean, default: false });
 	game.settings.register(SYSTEM_ID, SETTINGS.requestMacroSeeded, { scope: "world", config: false, type: Boolean, default: false });

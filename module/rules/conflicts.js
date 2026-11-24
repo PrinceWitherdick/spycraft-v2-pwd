@@ -702,17 +702,14 @@ export function actInfraction(act, { bystander = false } = {}) {
 }
 
 /**
- * The incentives an interrogation's setup offers (Table 6.11, p383; M124): they stack, so the setup holds a set of them
- * (`incentives`, an object of ticks or a list). A setup from before keeps one `incentive`, "none" for none.
+ * The incentives an interrogation's setup offers (Table 6.11, p383; M124): they stack, so the setup holds them as ticks
+ * by key (`incentives`).
  * @param {object} setup
  * @returns {string[]} Keys of INTERROGATION_MODIFIERS.incentive.
  */
 export function incentivesOf(setup) {
-	const known = (key) => key !== "none" && Object.hasOwn(INTERROGATION_MODIFIERS.incentive, key);
-	const held = setup?.incentives;
-	if (Array.isArray(held)) return held.filter(known);
-	if (held && typeof held === "object") return Object.keys(held).filter((key) => held[key] && known(key));
-	return known(setup?.incentive) ? [setup.incentive] : [];
+	const held = setup?.incentives ?? {};
+	return Object.keys(held).filter((key) => held[key] && key !== "none" && Object.hasOwn(INTERROGATION_MODIFIERS.incentive, key));
 }
 
 /**

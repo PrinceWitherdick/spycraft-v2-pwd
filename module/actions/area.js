@@ -290,6 +290,25 @@ export function squareMiddle(region) {
 }
 
 /**
+ * The Regions on a scene that carry a system flag, such as scenery stashes and spoiled squares, each with its flag,
+ * its square's middle and its feet from a point.
+ * @param {Scene} scene
+ * @param {{x: number, y: number}|null} from In pixels; with none, every distance is Infinity.
+ * @param {string} key The flag.
+ * @param {(flag: object) => boolean} keep Which flags count.
+ * @returns {{region: RegionDocument, flag: object, to: {x: number, y: number}|null, distance: number}[]}
+ */
+export function flaggedSquares(scene, from, key, keep) {
+	return scene.regions.reduce((found, region) => {
+		const flag = region.getFlag(SYSTEM_ID, key);
+		if (!flag || !keep(flag)) return found;
+		const to = squareMiddle(region);
+		found.push({ region, flag, to, distance: from && to ? scene.grid.measurePath([from, to]).distance : Infinity });
+		return found;
+	}, []);
+}
+
+/**
  * The GM's side of createRegion. Players may only place the system's own areas.
  * @param {{scene: string, data: object}} input
  * @returns {Promise<string|null>}

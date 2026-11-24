@@ -1,10 +1,11 @@
-import { createBriefing, onBriefingPage, onJournalChange, openTransmitDialog, previewBriefing, setBriefingShown } from "../actions/briefing.js";
+import { createBriefing, onBriefingPage, onJournalChange, openBriefingPage, openTransmitDialog, previewBriefing, setBriefingShown } from "../actions/briefing.js";
 import { adjustThreatLevel } from "../actions/threat-adjust.js";
 import { CrossroadsApp } from "../apps/CrossroadsApp.js";
 import { GcDicePanel } from "../apps/GcDicePanel.js";
 import { IntelPhaseApp } from "../apps/IntelPhaseApp.js";
 import { RollRequestApp } from "../apps/RollRequestApp.js";
 import { applyOpsMotion, bootOps, flashOps } from "../apps/ops/motion.js";
+import { RedrawIfChanged } from "../apps/redraw-if-changed.js";
 import { playCue } from "../audio/synth.js";
 import { t } from "../i18n.js";
 import { openRulebookOrSetup } from "../rulebook/RulebookSetup.js";
@@ -49,7 +50,7 @@ const intelSignature = (intel) => JSON.stringify(intel, (key, value) => (key ===
  * in a filing cabinet, with whether each has been shown and who has read it (module/sheets/toolkit-intel.js); the
  * Settings page holds the world's and the GM's own settings. Only GMs open it.
  */
-export class GmToolkitSheet extends RailSheetMixin(SettingsTabMixin(HandlebarsApplicationMixin(ActorSheetV2))) {
+export class GmToolkitSheet extends RailSheetMixin(SettingsTabMixin(RedrawIfChanged(HandlebarsApplicationMixin(ActorSheetV2)))) {
 	static DEFAULT_OPTIONS = {
 		classes: [SYSTEM_ID, "spycraft", "spycraft-actor-window", "spycraft-gm-toolkit"],
 		position: { width: 820, height: 660 },
@@ -75,7 +76,7 @@ export class GmToolkitSheet extends RailSheetMixin(SettingsTabMixin(HandlebarsAp
 			transmitBriefing: onBriefingPage(briefingOf, async (page) => {
 				if (await openTransmitDialog(page)) playCue("chirp");
 			}),
-			openBriefingPage: onBriefingPage(briefingOf, (page) => page.sheet?.render({ force: true }))
+			openBriefingPage: onBriefingPage(briefingOf, openBriefingPage)
 		}
 	};
 
@@ -116,13 +117,11 @@ export class GmToolkitSheet extends RailSheetMixin(SettingsTabMixin(HandlebarsAp
 	#intelView = { closed: new Set(), file: "", filter: FILE_FILTERS[0] };
 
 	/**
-	 * The pages weighed only while in sight, by part: how each builds its context and compares it, the context as last
-	 * drawn, and whether something changed while it was out of sight, to catch up when the GC turns to it (changeTab).
+	 * The pages redrawn only while in sight and only if what they show has changed (RedrawIfChanged): those that
+	 * something changed for while out of sight, to catch up when the GC turns to them (changeTab).
+	 * @type {Set<"dice"|"intel">}
 	 */
-	#pages = {
-		dice: { context: () => toolkitDiceContext(), signature: JSON.stringify, drawn: "", stale: false },
-		intel: { context: () => toolkitIntelContext(this.#intelView), signature: intelSignature, drawn: "", stale: false }
-	};
+	#stale = new Set();
 
 	/** @type {string} The briefing just marked shown, whose stamp is struck when the page next draws. */
 	#struck = "";
@@ -159,29 +158,22 @@ export class GmToolkitSheet extends RailSheetMixin(SettingsTabMixin(HandlebarsAp
 			context.threat = toolkitThreatContext();
 			this.#drawnThreat = JSON.stringify(context.threat);
 		}
-		const page = this.#pages[partId];
-		if (page) {
-			context[partId] = page.context();
-			page.drawn = page.signature(context[partId]);
-			page.stale = false;
-		}
+		if (partId === "dice") this._signPart(partId, context.dice = toolkitDiceContext());
+		if (partId === "intel") this._signPart(partId, intelSignature(context.intel = toolkitIntelContext(this.#intelView)));
+		this.#stale.delete(partId);
 		return context;
 	}
 
 	/**
-	 * Whether a page weighed only in sight needs redrawing for what changed. Out of sight it isn't weighed, only marked,
-	 * and catches up when the GC turns to it (changeTab).
+	 * Whether a page redrawn only in sight is in sight, to be redrawn if what it shows changed. Out of sight it isn't
+	 * weighed, only marked, and catches up when the GC turns to it (changeTab).
 	 * @param {"dice"|"intel"} part
 	 * @returns {boolean}
 	 */
-	#pageChanged(part) {
-		const page = this.#pages[part];
-		if (this.tabGroups.primary !== part) {
-			page.stale = true;
-			return false;
-		}
-		page.stale = false;
-		return page.signature(page.context()) !== page.drawn;
+	#inSight(part) {
+		if (this.tabGroups.primary === part) return true;
+		this.#stale.add(part);
+		return false;
 	}
 
 	/** @returns {HTMLElement|null} The Intel files page. */
@@ -191,7 +183,7 @@ export class GmToolkitSheet extends RailSheetMixin(SettingsTabMixin(HandlebarsAp
 
 	/** Redraw the Intel files page if what it shows has changed; out of sight, it's only marked to catch up. */
 	#redrawIntel = foundry.utils.debounce(() => {
-		if (this.rendered && this.#pageChanged("intel")) this.render({ parts: ["intel"] });
+		if (this.rendered && this.#inSight("intel")) this.render({ parts: ["intel"], ifChanged: true });
 	}, 50);
 
 	/** @override */
@@ -220,7 +212,7 @@ export class GmToolkitSheet extends RailSheetMixin(SettingsTabMixin(HandlebarsAp
 		if (group !== "primary") return;
 		// The cabinet powers up each time the GC turns to it.
 		if (tab === "intel" && from !== "intel") bootOps(this.#intelPage, ".spycraft-intel-files__head, .spycraft-drawer");
-		if (this.#pages[tab]?.stale && this.#pageChanged(tab)) this.render({ parts: [tab] });
+		if (this.#stale.has(tab)) this.render({ parts: [tab], ifChanged: true });
 	}
 
 	/** @override */
@@ -246,8 +238,8 @@ export class GmToolkitSheet extends RailSheetMixin(SettingsTabMixin(HandlebarsAp
 			all = false;
 			threatMoved = false;
 			changed.clear();
-			const parts = [shows ? "main" : "", this.#pageChanged("dice") ? "dice" : ""].filter(Boolean);
-			if (parts.length && this.rendered) this.render({ parts });
+			const parts = [shows ? "main" : "", this.rendered && this.#inSight("dice") ? "dice" : ""].filter(Boolean);
+			if (parts.length && this.rendered) this.render({ parts, ifChanged: true });
 		}, 50);
 		const redrawAll = (actor) => {
 			if (!actor || actor.type === "agent") all = true;

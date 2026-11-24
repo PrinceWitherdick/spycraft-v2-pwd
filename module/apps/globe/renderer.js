@@ -1,5 +1,5 @@
 import { seededRandom } from "../../rules/briefing.js";
-import { EARTH_KM, discLine, discRing, placesNear, toVector, turn, unproject, viewMatrix } from "../../rules/globe.js";
+import { EARTH_KM, circleWithin, clampBetween, discLine, discRing, placesNear, toVector, turn, unproject, viewMatrix } from "../../rules/globe.js";
 import { CITY_SCALE, GLOBE_FILL } from "../../rules/locator.js";
 
 /**
@@ -28,7 +28,7 @@ const TOKENS = Object.freeze({
  * @param {Element} element Something inside an ops surface.
  * @returns {Record<keyof typeof TOKENS, string>}
  */
-export function globeColours(element) {
+function globeColours(element) {
 	const style = getComputedStyle(element);
 	return Object.fromEntries(Object.entries(TOKENS).map(([key, token]) => [key, style.getPropertyValue(token).trim()]));
 }
@@ -196,10 +196,7 @@ export class GlobeRenderer {
 		const sight = corner >= radius ? Math.PI / 2 : Math.asin(corner / radius);
 		const facing = toVector(view.lat, view.lon);
 		/** Whether a circle on the globe might show: its middle is within sight, give or take its own radius. */
-		const inSight = ({ centre, cos }) => {
-			const to = Math.acos(Math.min(1, Math.max(-1, centre[0] * facing[0] + centre[1] * facing[1] + centre[2] * facing[2])));
-			return to <= sight + Math.acos(Math.min(1, Math.max(-1, cos)));
-		};
+		const inSight = (circle) => circleWithin(circle, facing, sight);
 		const moveOrLine = (x, y, start) => (start ? context.moveTo(cx + x * radius, cy - y * radius) : context.lineTo(cx + x * radius, cy - y * radius));
 		const disc = () => context.arc(cx, cy, radius, 0, Math.PI * 2);
 
@@ -315,7 +312,7 @@ export class GlobeRenderer {
 		// A ring closing on the country as it's marked.
 		const ringAt = view.ring ? this.locate(view.ring.lat, view.ring.lon) : null;
 		if (ringAt?.shown) {
-			const closed = Math.min(1, Math.max(0, view.ring.amount));
+			const closed = clampBetween(view.ring.amount, 0, 1);
 			const size = 30 + (1 - closed) * Math.min(width, height) * 0.45;
 			context.strokeStyle = colours.mark;
 			context.lineWidth = line(1.4);
@@ -334,7 +331,7 @@ export class GlobeRenderer {
 		}
 
 		const pin = view.pin ? this.locate(view.pin.lat, view.pin.lon) : null;
-		const pinned = pin?.shown ? Math.min(1, Math.max(0, view.pin.amount ?? 1)) : 0;
+		const pinned = pin?.shown ? clampBetween(view.pin.amount ?? 1, 0, 1) : 0;
 
 		// The cities of a close view, for its bearings.
 		if ((view.cities ?? true) && scale >= 4 && this.places.length) {

@@ -10,6 +10,7 @@ import { familiarTo } from "../../module/actions/drivers.js";
 import { rollSubplot } from "../../module/actions/dossier.js";
 import { rollSkillCheck } from "../../module/actions/check.js";
 import { useFeatAction } from "../../module/actions/feat-rules.js";
+import { rollMorale } from "../../module/actions/morale.js";
 import { cardState, errorActivatorsOf } from "../../module/chat/check-card.js";
 import { cardOutcome } from "../../module/rules/check-card.js";
 import { abilityKey } from "../../module/rules/classes.js";
@@ -220,6 +221,10 @@ describe("m126-long-tail", () => {
 		await waitFor(() => ["friendly", "supportive", "helpful", "intrigued"].includes(crowd.system.dispositions?.find((entry) => entry.actor === advocate.id)?.grade), { message: "friendlier" });
 		const refused = await rollSkillCheck(crowd, "resolve", { check: "morale" });
 		expect(refused ?? null, "immune to Morale").toBeNull();
+		// A Morale check rolled with no dialog, as the GC's button and the round's card do, is refused too.
+		const before = game.messages.size;
+		await warnedBy(() => rollMorale(crowd, { trigger: "outnumbered" }), "the quick Morale check refused");
+		expect(game.messages.size, "no Morale card").toBe(before);
 		releaseTargets();
 	}, SLOW);
 });
