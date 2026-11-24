@@ -132,7 +132,16 @@ function push() {
 	}
 	const pages = readdirSync(join(EXTRACT, "pages")).length;
 	git(["commit", "-q", "-m", `Extracted text: ${pages} pages`], { cwd: EXTRACT });
-	git([...auth(), "push", "-q", "-u", "origin", "main"], { cwd: EXTRACT, stdio: "inherit" });
+	const send = () => git([...auth(), "push", "-q", "-u", "origin", "main"], { cwd: EXTRACT, stdio: "inherit" });
+	if (!auth().length) send();
+	else {
+		try {
+			send();
+		} catch {
+			// The failed command's message would print the header, so the token: say only what failed.
+			throw new Error(`git push to ${repo} failed (see git's message above).`);
+		}
+	}
 	console.log(`Pushed .extract/ to ${repo}.`);
 }
 

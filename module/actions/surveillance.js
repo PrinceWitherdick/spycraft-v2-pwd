@@ -227,7 +227,9 @@ async function tuneTempest(item) {
 		const hardened = empHardenedOn(target);
 		const computers = computersOf(target);
 		const open = computers.filter((machine) => !hardened.has(machine.id));
-		const feet = distanceBetween(actorToken(actor), actorToken(target));
+		// Between the tokens' middles on the canvas, as every other range is measured.
+		const [own, theirs] = [actorToken(actor), actorToken(target)];
+		const feet = distanceBetween(own?.object ?? own, theirs?.object ?? theirs);
 		const refusal = tempestRefusal({ hardened: computers.length > 0 && !open.length, feet, range: rangeFeet(item.system.range) });
 		if (refusal) return warn(`spycraft.surveillance.tempest.${refusal}`, { item: item.name, name: target.name });
 		if (!computers.length) return warn("spycraft.surveillance.tempest.noComputer", { name: target.name });

@@ -60,7 +60,7 @@ async function trackingSituation(actor, { aimedAt, typedDc }) {
 	if (cover) {
 		situation.dc = cover.result;
 		situation.state = { trailCover: cover };
-		reasons.push(t("spycraft.hiding.trailCovered", { name: aimedAt.name, result: cover.result }));
+		reasons.push(t("spycraft.hiding.trailCovered", { target: aimedAt.name, result: cover.result }));
 	}
 	// A retry needs more searching first (p169).
 	if (streak.failures) reasons.push(t("spycraft.hiding.trailRetry", { outdoors: TRAIL_RETRY_MINUTES.outdoors, indoors: TRAIL_RETRY_MINUTES.indoors, count: streak.failures }));

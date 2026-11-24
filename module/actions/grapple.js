@@ -183,7 +183,7 @@ export async function startGrapple(actor, { target, weapon, convert = false, dis
 	if (!ongoing && grappleOf(target.actor).heldBy.length) {
 		const choice = await chooseOption({
 			title: t("spycraft.grapple.joinOrAlone", { target: target.token.name }),
-			options: [{ value: "join", label: t("spycraft.grapple.joinHelp") }, { value: "alone", label: t("spycraft.grapple.joinAlone") }]
+			options: [{ value: "join", label: t("spycraft.grapple.joinHelp") }, { value: "alone", label: t("spycraft.grapple.joinAlone", { target: target.token.name }) }]
 		});
 		if (!choice) return null;
 		if (choice === "join") return joinHold(actor, target.actor, target.token.name);

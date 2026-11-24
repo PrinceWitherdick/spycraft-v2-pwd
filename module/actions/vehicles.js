@@ -703,7 +703,7 @@ function activateCrashCard(message, html) {
 		if (!actor) return;
 		const ejecting = button.dataset.crashAction === "eject";
 		const seat = ejecting ? aboardVehicleRules(actor).find((rule) => rule.ref?.endsWith("/vehicle-EJS")) : null;
-		await rollSave(actor, "reflex", {
+		const card = await rollSave(actor, "reflex", {
 			dc: state.dc,
 			reason: crashTitle(state),
 			consequence: {
@@ -713,7 +713,8 @@ function activateCrashCard(message, html) {
 			ticked: new Set(seat ? [boxRef(seat)] : []),
 			cardExtra: { [CRASH_FLAG]: { message: message.id } }
 		});
-		if (ejecting) await postEjection(actor, state);
+		// Only once the save is rolled: a dialog closed without rolling ejects nobody.
+		if (ejecting && card) await postEjection(actor, state);
 	});
 }
 

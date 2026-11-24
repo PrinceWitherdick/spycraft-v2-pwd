@@ -150,7 +150,7 @@ function main() {
 		"|---|---:|",
 		`| 53 \`<a data-action>\` without an \`href\`, \`role\` or \`tabindex\` | ${distinct(allViews, (entry) => entry.tag === "a" && entry.action && !entry.focusable && !entry.role)} |`,
 		`| 15 \`a.spycraft-icon\` with no \`aria-label\` | ${distinct(allViews, (entry) => entry.iconOnly && entry.tag === "a" && /spycraft-icon/.test(entry.path) && !entry.name)} |`,
-		`| 11 actions on a \`span\`, \`img\`, \`li\` or the like | ${distinct(allViews, (entry) => entry.action && !/^(a|button|input|select|textarea)/.test(entry.tag))} |`,
+		`| 11 actions on a \`span\`, \`img\`, \`li\` or the like | ${distinct(allViews, (entry) => entry.action && !/^(a|button|input|select|textarea)(\[|$)/.test(entry.tag))} |`,
 		""
 	);
 	const out = args.out ? join(ROOT, args.out) : join(dir, "summary.md");
