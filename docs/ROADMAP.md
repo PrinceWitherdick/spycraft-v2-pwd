@@ -3933,7 +3933,8 @@ weapons gained the weapons' new `criticalsTaken` count (19 weapons) and nothing 
   - A character's critical hit from a blast weapon, which only vehicles and other items take through the area card.
   - A submarine's dive against radar and thermal sensors, structures' signatures, and the multi-role fighter's
     sensors, which Table 4.22 prints with no Power Rating (the sweep asks for one).
-  - The wind's direction on the map, and a wind of 76–99 MPH, which the book doesn't name and is read as a tornado's.
+  - A wind of 76–99 MPH, which the book doesn't name and is read as a tornado's. (The wind's direction on the map came
+    later, with M144's wind direction: a sailing vehicle's heading now follows its token there.)
   - A sailing vehicle is held to the top MPH it prints, and keeps its printed Acceleration until a wind is given.
   - A pilot's Maneuver check rolled before the shot in the same round, and a personal launcher fired from the
     driver's seat. In a chase run without a combat nothing counts rounds, so the shot takes its penalties and the
@@ -4948,6 +4949,13 @@ the attack's `options.js` and `roll.js`, the agent and NPC models, the NPC sheet
     target, sprawled on a direct strike). Each eruption has Volcanic bomb, which spends its dice. Poison gas is a
     contagion (`nature.volcanicGas`), and a flash freeze exposes to the cold. A tornado's failed save pulls the
     character in for 2d6 rounds of 1d10 lethal, then opens the Fall tool at 2d20+20 ft.
+  - *The wind's direction (added after M144 was built, at Alex's request):* the scene keeps which way its wind blows
+    (`weather.windTo`, one of eight compass points, north at the top of the map). Set the weather asks for it once a
+    wind blows, the way it blows now first, or rolls it on a d8; the scene's config shows it, and it clears with the
+    weather. From a moderate wind up, the first that slows anyone, every user sees an arrow over the map the way it
+    blows, with the wind's level and, on hover, what it costs. A failed save's push names the way, and a sailing
+    vehicle's heading (with, across or against, p297) follows the way its token travels: within 45° of the wind's way
+    is with it, within 45° of straight into it against it.
   - The page disagrees with itself once: Table 7.3's moderate wind gives −4 with hearing checks, Table 5.14 −2; the
     scene's wind drives Table 5.14's row, so −2 stands. A hurricane and a blizzard, "per severe/strong wind", now carry
     that wind's save, sprawl and push, which the data lacked. "Cold contagion (see page 231)" matches neither page
@@ -4989,7 +4997,7 @@ the attack's `options.js` and `roll.js`, the agent and NPC models, the NPC sheet
   - A strike or bomb hits the targeted token, else the first selected.
   - A wire-fu prompt, not an automatic fall: whether the character stands on something stable is the GC's.
   - Riders of mixed Sizes share a mount's back in proportion.
-- Left to the GC: where a push lands someone; whether a wire-fu character is on stable footing; which smelled token
+- Left to the GC: where a push lands someone, the line naming the way a wind blows them; whether a wire-fu character is on stable footing; which smelled token
   holds a seek's target; a blizzard's hourly cold damage; rain putting out flames; a volcano's sight and hearing
   fractions; lightning's one-round sight and hearing.
 - Unit tests: 17,111 before (with M141's in progress), 23 added for M144 (`tests/rules/m144-events.test.js`). The full

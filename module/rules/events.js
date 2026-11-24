@@ -6,6 +6,7 @@
  */
 
 import { CONTAGIONS } from "./contagions.js";
+import { COMPASS } from "./explosives.js";
 import { wholeNumber } from "./modifiers.js";
 import { TIME_UNITS } from "./time.js";
 
@@ -410,6 +411,55 @@ export function windSlows(level) {
 	const wind = WIND[level];
 	if (!wind) return 0;
 	return wind.speed === null ? Infinity : Math.abs(wind.speed);
+}
+
+/* -------------------------------------------- */
+/*  The wind's direction (p297, p403–404)        */
+/* -------------------------------------------- */
+
+/**
+ * The ways the wind may blow, toward which it carries what it blows (M144): the compass points in COMPASS's order
+ * (module/rules/explosives.js), north at the top of the map. Table 7.3 gives the wind no direction; it matters to a
+ * wind-powered vehicle's heading (p297) and to which way a failed save blows a character (p403–404).
+ */
+export const WIND_DIRECTIONS = Object.freeze(["n", "ne", "e", "se", "s", "sw", "w", "nw"]);
+
+/**
+ * The canvas angle the wind blows toward (0° east, 90° south), or null for no direction.
+ * @param {string} direction A WIND_DIRECTIONS key.
+ * @returns {number|null}
+ */
+export function windAngle(direction) {
+	const index = WIND_DIRECTIONS.indexOf(direction);
+	return index < 0 ? null : COMPASS[index];
+}
+
+/**
+ * A direction rolled on a d8, for a GC who leaves it to chance: 1 north, then clockwise.
+ * @param {number} roll 1–8.
+ * @returns {string}
+ */
+export const rolledWindDirection = (roll) => WIND_DIRECTIONS[(Math.trunc(Number(roll) || 1) - 1 + 8) % 8];
+
+/**
+ * Whether the scene shows its wind's arrow (M144): from a moderate wind up, the first that slows a character (Table 7.3,
+ * p404). A light wind only costs hurled attacks and a fire's save.
+ * @param {string} level
+ * @returns {boolean}
+ */
+export const windArrowShown = (level) => Boolean(WIND[level]) && WIND[level].speed !== 0;
+
+/**
+ * How a wind-powered vehicle heads against the wind from the way it travels (p297; M144): within 45° of the way the
+ * wind blows it goes with it, within 45° of straight into it against it, and across it otherwise.
+ * @param {number} wind The canvas angle the wind blows toward.
+ * @param {number} travel The canvas angle the vehicle travels.
+ * @returns {"with"|"across"|"against"}
+ */
+export function windHeading(wind, travel) {
+	const apart = Math.abs((((Number(travel) - Number(wind)) % 360) + 540) % 360 - 180);
+	if (apart <= 45) return "with";
+	return apart >= 135 ? "against" : "across";
 }
 
 /**

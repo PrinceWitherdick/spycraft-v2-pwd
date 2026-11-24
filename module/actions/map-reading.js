@@ -13,6 +13,7 @@ import { DEFAULT_WALL_SAVE, xRaySees } from "../rules/gadgets.js";
 import { nightVisual } from "../rules/senses.js";
 import { LISTEN_FLAG, listeningHolds, lookingThrough } from "../rules/surveillance.js";
 import { inFight } from "../rules/team.js";
+import { WIND_DIRECTIONS } from "../rules/events.js";
 import { HAZARD_GROUND, HAZARD_WEATHER, WEATHER_GROUPS, inSnow } from "../rules/vehicles.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { safeSetting } from "../settings.js";
@@ -869,6 +870,11 @@ function addWeatherFields(scene, html) {
 	}
 	// Rain or snow: only rain drowns out sound (Table 5.14, p353).
 	addFlagSelect(scene, html, { key: "weather.fall", keys: ["rain", "snow"], label: (key) => t(`spycraft.mapReading.falls.${key}`), hint: "spycraft.mapReading.fallHint" });
+	// Which way the wind blows (M144).
+	addFlagSelect(scene, html, {
+		key: "weather.windTo", keys: WIND_DIRECTIONS,
+		label: (key) => t("spycraft.events.weather.toward", { direction: t(`spycraft.events.weather.directions.${key}`) })
+	});
 }
 
 /**

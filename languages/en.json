@@ -9877,7 +9877,9 @@
         "precipitation": "Rain or snow",
         "storm": "Storm",
         "wind": "Wind",
-        "fall": "Rain or snow is"
+        "fall": "Rain or snow is",
+        "windTo": "Wind blows toward",
+        "windToHint": "Which way the wind above blows, north at the top of the map: the arrow on the map, which way it blows a character, and how a wind-powered vehicle heads (p297, p403–404)."
       },
       "falls": {
         "rain": "Rain",
@@ -11602,6 +11604,27 @@
         "noHurled": "A tornado makes hurled attacks impossible (p404).",
         "quaking": "{name} is shaken by the quake: {penalty} with attacks and Dex-based skill checks for {rounds} rounds.",
         "pushed": "{name} is blown {feet} ft. (p403–404); move their token the way the wind blows.",
+        "pushedToward": "{name} is blown {feet} ft. toward the {direction} (p403–404); move their token that way.",
+        "windTo": "The wind blows",
+        "toward": "Toward the {direction}",
+        "keepDirection": "{direction}, as it blows now",
+        "rollDirection": "Roll a d8 (1 north, then clockwise)",
+        "rolledDirection": "The {name}'s wind blows {direction}.",
+        "directions": {
+          "n": "north",
+          "ne": "northeast",
+          "e": "east",
+          "se": "southeast",
+          "s": "south",
+          "sw": "southwest",
+          "w": "west",
+          "nw": "northwest"
+        },
+        "arrow": "{wind}, blowing toward the {direction}",
+        "arrowNoDirection": "{wind}, its direction not set",
+        "arrowHint": "Speed {speed} ft., hurled attacks {hurled}, other ranged attacks {ranged} (Table 7.3, p404).",
+        "arrowTornado": "Only the 5-ft. bonus step, no hurled attacks, other ranged attacks {ranged} (Table 7.3, p404).",
+        "headingSet": "{name}'s heading: {heading} (p297).",
         "tornado": "{name} is pulled into the tornado for {rounds} rounds ({damage} lethal damage), then thrown {miles} miles to fall from {feet} ft.",
         "noScene": "View the scene the weather comes to first.",
         "fall": "It falls as",

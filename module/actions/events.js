@@ -56,6 +56,8 @@ import {
 	quakeAdds,
 	responsibilityLeaves,
 	responsibilityUntil,
+	WIND_DIRECTIONS,
+	rolledWindDirection,
 	runawayHits,
 	volcanicBomb
 } from "../rules/events.js";
@@ -1220,7 +1222,11 @@ async function furyOn(actor, fury, { lines, rolls }) {
 		const roll = await new Roll(intensity.push.formula).evaluate();
 		rolls.push(roll);
 		const pushed = pushedBy(intensity.push, roll.total);
-		lines.push(t("spycraft.events.weather.pushed", { name: actor.name, feet: pushed.feet }));
+		// A wind blows them the way it blows, where the scene says which (M144); a flood's way is the GC's.
+		const windTo = intensity.weather?.wind ? (actorToken(actor)?.parent ?? canvas.scene)?.getFlag(SYSTEM_ID, "weather.windTo") : "";
+		lines.push(WIND_DIRECTIONS.includes(windTo)
+			? t("spycraft.events.weather.pushedToward", { name: actor.name, feet: pushed.feet, direction: t(`spycraft.events.weather.directions.${windTo}`) })
+			: t("spycraft.events.weather.pushed", { name: actor.name, feet: pushed.feet }));
 		if (pushed.dice) {
 			const damage = await new Roll(`${pushed.dice}d6`).evaluate();
 			rolls.push(damage);
@@ -1294,20 +1300,49 @@ export async function setWeather(message, state) {
 		snow = fall === "snow";
 	}
 	const weather = furyWeather(intensity, { snow: Boolean(snow) });
+	// The way a wind blows, asked once it blows (p297, p403–404).
+	const windTo = weather.wind ? await askWindDirection(scene, name) : "";
+	if (windTo === null) return null;
 	const duration = state.duration ?? { count: (await new Roll(intensity.duration.formula).evaluate()).total, unit: intensity.duration.unit };
 	// What the last card set here gives way, where nobody has changed it since.
 	const update = releaseWeather(scene, scene.getFlag(SYSTEM_ID, WEATHER_FLAG));
 	for (const [group, level] of Object.entries(weather)) update[`flags.${SYSTEM_ID}.weather.${group}`] = level;
-	// Whether it falls as rain or snow, kept with what the card set so it goes when the weather does.
+	// Whether it falls as rain or snow, and the wind's way, kept with what the card set so they go when the weather does.
 	const fall = kind === "rainSnow" ? (snow ? "snow" : "rain") : "";
 	if (fall) update[`flags.${SYSTEM_ID}.weather.fall`] = fall;
+	if (windTo) update[`flags.${SYSTEM_ID}.weather.windTo`] = windTo;
 	const clock = furyClock({ start: game.time.worldTime, count: duration.count, unit: duration.unit });
-	update[`flags.${SYSTEM_ID}.${WEATHER_FLAG}`] = { kind, key, weather, snow: Boolean(snow), fall, ...clock, halfwayDone: false };
+	update[`flags.${SYSTEM_ID}.${WEATHER_FLAG}`] = { kind, key, weather, snow: Boolean(snow), fall, windTo, ...clock, halfwayDone: false };
 	await scene.update(update);
 	// The halfway roll reads whether it fell as snow.
 	if (message && snow != null) await message.setFlag(SYSTEM_ID, FLAG, { ...state, snow: Boolean(snow) });
 	await postNote(null, t("spycraft.events.weather.set", { name, scene: scene.name, time: unitText(duration.count, duration.unit) }), { mode: "gm" });
 	return scene;
+}
+
+/**
+ * Ask the GC which way a wind blows (M144): the way the scene's wind already blows, kept first (a worsening card's), then
+ * a d8 roll, then each compass point.
+ * @param {Scene} scene
+ * @param {string} name The card's intensity, for the title.
+ * @returns {Promise<string|null>} A WIND_DIRECTIONS key, or null if closed.
+ */
+async function askWindDirection(scene, name) {
+	const label = (direction) => t("spycraft.events.weather.toward", { direction: t(`spycraft.events.weather.directions.${direction}`) });
+	const current = scene.getFlag(SYSTEM_ID, "weather.windTo");
+	const choice = await chooseOption({
+		title: name, label: t("spycraft.events.weather.windTo"),
+		options: [
+			...(WIND_DIRECTIONS.includes(current) ? [{ value: current, label: t("spycraft.events.weather.keepDirection", { direction: label(current) }) }] : []),
+			{ value: "roll", label: t("spycraft.events.weather.rollDirection") },
+			...WIND_DIRECTIONS.map((value) => ({ value, label: label(value) }))
+		]
+	});
+	if (choice !== "roll") return choice;
+	const roll = await new Roll("1d8").evaluate();
+	const direction = rolledWindDirection(roll.total);
+	await postNote(null, t("spycraft.events.weather.rolledDirection", { name, direction: label(direction) }), { mode: "gm", rolls: [roll] });
+	return direction;
 }
 
 /**
@@ -1319,7 +1354,7 @@ export async function setWeather(message, state) {
  */
 function releaseWeather(scene, held) {
 	const update = {};
-	const set = { ...held?.weather, ...(held?.fall ? { fall: held.fall } : {}) };
+	const set = { ...held?.weather, ...(held?.fall ? { fall: held.fall } : {}), ...(held?.windTo ? { windTo: held.windTo } : {}) };
 	for (const [group, level] of Object.entries(set)) {
 		if (scene.getFlag(SYSTEM_ID, `weather.${group}`) === level) update[`flags.${SYSTEM_ID}.weather.${group}`] = "";
 	}

@@ -905,7 +905,9 @@ How the system reads these:
   sheet says. Uncomfortable's subdual is dealt in an open vehicle too: open spares only the crash save.
   The rest a comfortable vehicle gives is vitality alone, at the rate a rest would give that character that day.
 - **A sailing vehicle** never goes past the top MPH it prints, as no vehicle does (p227), and until the GC gives a
-  wind speed its printed Acceleration stands. A wind of 76–99 MPH, which the book doesn't name, is a tornado's.
+  wind speed its printed Acceleration stands. On a scene whose wind has a direction (M144), its heading follows the way
+  its token travels: within 45° of the way the wind blows is with it, within 45° of straight into it against it, and
+  across it otherwise. Off the map, or with no direction set, the GC sets it on the sheet. A wind of 76–99 MPH, which the book doesn't name, is a tornado's.
 - **"A vehicle weapon that requires 1 full action to use"** is any attack with one that costs a full action: the
   heavy weapons' Standard Attack, and Autofire or Strafe with a machine gun. The pilot's Maneuver checks later in the
   same round are multi-tasked too, as p100 says of every check made while multi-tasking.
@@ -914,5 +916,5 @@ Still left to the GC: which vehicles are "bulk cargo vehicles" (any that lists a
 in an agent's own vehicle pick, which isn't the vehicle on the map; a Mechanics/Repair check on a vehicle on the map
 (the sheet's Repair button follows it); a submarine's dive against radar and thermal sensors; structures' signatures;
 the multi-role fighter's sensors, which print no Power Rating (the sweep asks for one); a rest taken with the clock
-moved on while riding a comfortable vehicle, which would heal twice; the wind's own direction on the map; and a
+moved on while riding a comfortable vehicle, which would heal twice; and a
 pilot's Maneuver check rolled before the shot in the same round.

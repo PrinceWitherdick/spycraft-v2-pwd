@@ -992,7 +992,7 @@ describe("layout", () => {
 	// What M144 adds: Nature's Fury's Set the weather, Lightning strike and Volcanic bomb buttons, a runaway vehicle's Ram
 	// and the event dialog's vehicle fields, the join card's rolls, the weather's halfway note, wire fu's fall note and a
 	// mount's riders on the NPC sheet.
-	it("the fury card's weather buttons, the runaway vehicle, the join card, the halfway and wire fu notes, and a mount's riders (M144)", async () => {
+	it("the wind's arrow, the fury card's weather buttons, the runaway vehicle, the join card, the halfway and wire fu notes, and a mount's riders (M144)", async () => {
 		const { bringEvent, bringWeather, eventState } = await import("../../module/actions/events.js");
 		const { offerJoinRolls } = await import("../../module/actions/disposition.js");
 		const { postNote } = await import("../../module/chat/cards.js");
@@ -1016,8 +1016,12 @@ describe("layout", () => {
 		const horse = await makeActor("npc", {
 			name: "Layout Horse", system: { category: "animal", qualities: [{ key: "mount", rank: 1, choice: "" }, { key: "hulking", rank: 1, choice: "" }], rider: [agent.id] }
 		});
-		await viewScene([{ actor: agent }, { actor: horse }]);
+		const windy = await viewScene([{ actor: agent }, { actor: horse }]);
 		await setSetting("gcActionDice", 6);
+		// The wind's arrow over the map (M144): an icon and its words in one row.
+		await windy.update({ [`flags.${SYSTEM_ID}.weather.wind`]: "strong", [`flags.${SYSTEM_ID}.weather.windTo`]: "ne" });
+		audit("the wind's arrow", await waitFor(() => document.getElementById(`${SYSTEM_ID}-wind-arrow`), { message: "the wind's arrow" }));
+		await windy.update({ [`flags.${SYSTEM_ID}.weather.wind`]: "", [`flags.${SYSTEM_ID}.weather.windTo`]: "" });
 		audit("the wind's card", await card(() => bringWeather("wind", "severe", { source: "Layout" }), "gcEvent", "[data-event-action=setWeather]"));
 		audit("the lightning card", await card(() => bringWeather("lightning", "direct", { source: "Layout" }), "gcEvent", "[data-event-action=strike]"));
 		audit("the volcano's card", await card(() => bringWeather("volcano", "gentle", { source: "Layout" }), "gcEvent", "[data-event-action=bomb]"));

@@ -6890,6 +6890,14 @@ gives each side's share of a round.
   The scene's actors are worked out again when a weather flag or a windy scene's `active` changes, a linked token
   comes onto or off a windy scene (`createToken`/`deleteToken`), and once at `ready`, since actors are prepared before
   the scenes are.
+- **The wind's direction.** The scene's `weather.windTo` is a `WIND_DIRECTIONS` key (`rules/events.js`: the compass
+  points in `COMPASS`'s order, `windAngle` the canvas angle, `rolledWindDirection` a d8). `setWeather` asks for it
+  (`askWindDirection`) once a wind blows and keeps it in `furyWeather.windTo`, so `releaseWeather` clears it with the
+  rest; the scene config adds its select (`addWeatherFields`). `module/actions/wind.js` draws the arrow: a badge in
+  `#interface` (`spycraft-wind-arrow`, styled in `spycraft.css`) for the canvas scene when `windArrowShown` (a wind
+  that takes Speed), redrawn on `canvasReady` and on the scene's weather flags changing. Its `moveToken` hook sets a
+  wind-powered vehicle's `system.wind.heading` from the way its token travelled (`windHeading`), on the mover's
+  client. `furyOn` names the way in a wind's push line (`pushedToward`).
 - **The rest of Table 7.3.** `furyOn(actor, fury, report)` holds one character's save, damage and condition; on a
   failed save it adds a `push` (`pushedBy`: feet and lethal dice) or a tornado's pull (`TORNADO`: rounds of 1d10, then
   `openFall` from the rolled height; `openFall` now takes `{feet}`), and it exposes the `contagion` (a flash freeze's

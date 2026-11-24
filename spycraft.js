@@ -9,6 +9,7 @@ import { awardMission, chargeExposure, registerMission } from "./module/actions/
 import { registerMissionGear } from "./module/actions/gear.js";
 import { registerDisposition, setDisposition } from "./module/actions/disposition.js";
 import { promptEvent, registerEvents } from "./module/actions/events.js";
+import { registerWind } from "./module/actions/wind.js";
 import { registerSubplotPlay } from "./module/actions/subplot-play.js";
 import { registerImpendingDoom } from "./module/actions/impending-doom.js";
 import { registerExposureFlags } from "./module/actions/exposure-flags.js";
@@ -455,6 +456,7 @@ Hooks.once("init", () => {
 	registerMission();
 	registerMissionGear();
 	registerEvents();
+	registerWind();
 	registerSubplotPlay();
 	registerImpendingDoom();
 	registerSecurity();
