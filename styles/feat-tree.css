@@ -6,8 +6,10 @@
  */
 
 .spycraft .spycraft-feat-tree {
+	/* A node is as wide as its words, between these, so a chain's short step names make a narrow band. */
+	--spycraft-feat-node-min: 6.5rem;
 	--spycraft-feat-node-width: 11rem;
-	--spycraft-feat-col-gap: 1.5rem;
+	--spycraft-feat-col-gap: 2rem;
 	--spycraft-feat-link: var(--spycraft-rule);
 	--spycraft-feat-traced: var(--spycraft-selected);
 	container-type: inline-size;
@@ -22,7 +24,7 @@
 
 .spycraft .spycraft-feat-tree__body {
 	display: grid;
-	grid-template-columns: minmax(0, 1fr) minmax(14rem, 18rem);
+	grid-template-columns: minmax(0, 1fr) minmax(13rem, 16rem);
 	align-items: start;
 	gap: var(--spycraft-space-lg, 0.75rem);
 }
@@ -45,19 +47,43 @@
 	min-width: 0;
 }
 
+/* Bands sit side by side where they fit, largest first, so a tree of short chains packs into fewer rows. */
+.spycraft .spycraft-feat-tree__bands {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	gap: var(--spycraft-space-lg, 0.75rem);
+}
+
 /* A band draws no box: the space between bands groups them. It scrolls sideways when it must, and its 3px of padding
    keeps the focus ring inside (classic-style.md, Keyboard and focus). */
 .spycraft .spycraft-feat-tree__band {
+	flex: 0 1 auto;
+	min-width: 0;
+	max-width: 100%;
 	overflow-x: auto;
 	overflow-y: hidden;
 	padding: 3px;
 	scroll-padding: 3px;
 }
 
+/* The chain the band's feats share, named once over them ("Fire-Team"), lined up with the pills' words. */
+.spycraft .spycraft-feat-tree__chain {
+	margin: 0 0 var(--spycraft-space-xs, 0.2rem);
+	padding: 0 0 0 var(--spycraft-space-lg, 0.75rem);
+	border: none;
+	color: var(--spycraft-muted);
+	font-size: var(--spycraft-font-xs, 0.75rem);
+	font-weight: var(--spycraft-weight-bold, bold);
+	letter-spacing: 0.06em;
+	line-height: 1.3;
+	text-transform: uppercase;
+}
+
 .spycraft .spycraft-feat-tree__grid {
 	position: relative;
 	display: grid;
-	grid-template-columns: repeat(var(--spycraft-feat-cols), var(--spycraft-feat-node-width));
+	grid-template-columns: repeat(var(--spycraft-feat-cols), minmax(var(--spycraft-feat-node-min), max-content));
 	grid-template-rows: repeat(var(--spycraft-feat-rows), auto);
 	align-items: center;
 	gap: var(--spycraft-space-sm, 0.35rem) var(--spycraft-feat-col-gap);
@@ -78,6 +104,16 @@
 	stroke-width: 1.5px;
 }
 
+/* A link from a feat taken is lit; one into a feat still locked fades back. */
+.spycraft .spycraft-feat-tree__link--lit {
+	stroke: var(--spycraft-good);
+	stroke-width: 2px;
+}
+
+.spycraft .spycraft-feat-tree__link--locked {
+	stroke-opacity: 0.55;
+}
+
 .spycraft .spycraft-feat-tree__link--alt {
 	stroke-dasharray: 4 3;
 }
@@ -94,6 +130,7 @@
 	justify-content: flex-start;
 	gap: var(--spycraft-space-sm, 0.35rem);
 	width: 100%;
+	max-width: var(--spycraft-feat-node-width);
 	min-height: var(--spycraft-target, 24px);
 	height: auto;
 	margin: 0;
@@ -164,6 +201,36 @@
 	font-size: var(--spycraft-font-xs, 0.75rem);
 }
 
+/* The name, and beside it the Bonus tag when there is one; the tag wraps under a long name. */
+.spycraft .spycraft-feat-tree__name-line {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.1rem var(--spycraft-space-sm, 0.35rem);
+}
+
+/* A feat an open bonus pick can take: a small tag, ink on a tint of the selected colour so it holds its contrast. */
+.spycraft .spycraft-feat-tree__bonus {
+	flex: none;
+	padding: 0 0.35rem;
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--spycraft-selected) 22%, transparent);
+	font-size: var(--spycraft-font-xs, 0.75rem);
+	font-weight: var(--spycraft-weight-bold, bold);
+	letter-spacing: 0.04em;
+	line-height: 1.4;
+	text-transform: uppercase;
+}
+
+/* A tab whose tree an open bonus pick takes; its tooltip says so in words. */
+.spycraft .spycraft-feat-tree__slot {
+	flex: none;
+	width: 0.45rem;
+	height: 0.45rem;
+	border-radius: 50%;
+	background: var(--spycraft-selected);
+}
+
 .spycraft .spycraft-feat-tree__gates > span + span::before {
 	content: " · ";
 	color: var(--spycraft-muted);
@@ -209,6 +276,7 @@
 .spycraft .spycraft-feat-tree__loose .spycraft-feat-tree__node {
 	grid-column: auto;
 	grid-row: auto;
+	max-width: none;
 }
 
 /* ---------- The detail panel ---------- */

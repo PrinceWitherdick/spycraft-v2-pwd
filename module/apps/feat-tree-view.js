@@ -10,7 +10,7 @@
 
 import { FEAT_TREES } from "../config.js";
 import { t } from "../i18n.js";
-import { featPath, layoutFeatTree, nodeState } from "../rules/feat-tree.js";
+import { bandChain, featPath, layoutFeatTree, nameInChain, nodeState } from "../rules/feat-tree.js";
 import { featTreeLabel } from "../sheets/feat-labels.js";
 import { templatePath } from "../system-id.js";
 import { featShown } from "./agent-builder/feat-sort.js";
@@ -54,16 +54,19 @@ export const DEFAULT_FEAT_TREE = "basicCombat";
  * @param {{search?: string, available?: boolean}} [options.filter]  Nodes that don't match are dimmed, never hidden.
  * @param {string} [options.selected]        The uuid of the feat in the detail panel.
  * @param {string} [options.idPrefix]        Makes the requirement lines' ids unique in the page.
+ * @param {string[]} [options.slotTrees]     Trees an open bonus feat pick takes: their tabs get a mark, and their feats
+ *                                           that can be taken a Bonus tag.
  * @returns {object}
  */
-export function featTreeContext({ rows, graph, tree, filter = {}, selected = "", idPrefix = "spycraft-feat-tree" }) {
+export function featTreeContext({ rows, graph, tree, filter = {}, selected = "", idPrefix = "spycraft-feat-tree", slotTrees = [] }) {
+	const slots = new Set(slotTrees);
 	const byUuid = new Map(rows.map((row) => [row.uuid, row]));
 	const state = (row) => nodeState({ met: row.met, unknown: row.unknown, taken: row.taken });
 	const dimFilter = { search: filter.search ?? "", available: Boolean(filter.available), tree: "" };
 	let index = 0;
 
-	/** A node's own words and marks. */
-	const node = (id, place = {}) => {
+	/** A node's own words and marks. `chain` is its band's chain, which its shown name leaves out. */
+	const node = (id, place = {}, chain = "") => {
 		const row = byUuid.get(id);
 		const entry = graph.nodes.get(id);
 		if (!row || !entry) return null;
@@ -71,13 +74,16 @@ export function featTreeContext({ rows, graph, tree, filter = {}, selected = "",
 		const current = state(row);
 		const path = featPath(graph, id);
 		const gates = entry.gates.map((text) => ({ text, unmet: status.get(text) === "unmet" }));
+		const bonus = !place.stub && slots.has(entry.tree) && ["available", "unknown"].includes(current);
 		return {
 			uuid: id,
 			name: row.name,
+			shownName: place.stub ? row.name : nameInChain(row.name, chain),
+			bonus,
 			tree: entry.tree,
 			state: current,
 			icon: STATE_ICONS[current],
-			label: `${row.name}${place.stub ? ` (${featTreeLabel(entry.tree)})` : ""}: ${t(`spycraft.featTree.states.${current}`)}`,
+			label: `${row.name}${place.stub ? ` (${featTreeLabel(entry.tree)})` : ""}: ${t(`spycraft.featTree.states.${current}`)}${bonus ? `. ${t("spycraft.featTree.bonusHint")}` : ""}`,
 			gates,
 			hasGates: gates.length > 0,
 			lineId: `${idPrefix}-line-${index++}`,
@@ -94,12 +100,22 @@ export function featTreeContext({ rows, graph, tree, filter = {}, selected = "",
 	};
 
 	const layout = layoutFeatTree(graph, tree);
-	const bands = layout.bands.map((band) => ({
-		cols: band.cols,
-		rows: band.rows,
-		nodes: band.nodes.map((place) => node(place.id, place)).filter(Boolean),
-		edges: JSON.stringify(band.edges.map(({ from, to, alt }) => ({ from, to, alt })))
-	}));
+	const bands = layout.bands.map((band) => {
+		const chain = bandChain(band.nodes.filter((place) => !place.stub).map((place) => graph.nodes.get(place.id)?.name ?? ""));
+		const nodes = band.nodes.map((place) => node(place.id, place, chain)).filter(Boolean);
+		const stateOf = new Map(nodes.map((entry) => [entry.uuid, entry.state]));
+		return {
+			cols: band.cols,
+			rows: band.rows,
+			chain,
+			nodes,
+			// A link is lit once the feat it comes from is taken, and faint while the feat it leads to is still locked.
+			edges: JSON.stringify(band.edges.map(({ from, to, alt }) => ({
+				from, to, alt,
+				kind: stateOf.get(from) === "taken" ? "lit" : stateOf.get(to) === "locked" ? "locked" : "open"
+			})))
+		};
+	});
 	const loose = layout.loose.map((id) => node(id)).filter(Boolean);
 
 	const tabs = FEAT_TREES.map((key) => {
@@ -113,7 +129,8 @@ export function featTreeContext({ rows, graph, tree, filter = {}, selected = "",
 			taken,
 			open,
 			count: `${taken}/${open}`,
-			tooltip: t("spycraft.featTree.tabCounts", { taken, open })
+			slot: slots.has(key),
+			tooltip: `${t("spycraft.featTree.tabCounts", { taken, open })}${slots.has(key) ? `. ${t("spycraft.featTree.slotTab")}` : ""}`
 		};
 	});
 
@@ -167,7 +184,7 @@ function parseEdges(text) {
 const SVG = "http://www.w3.org/2000/svg";
 
 /**
- * Draw each band's connectors: one elbow path per edge, from the parent's right middle to the child's left middle,
+ * Draw each band's connectors: one curved path per edge, from the parent's right middle to the child's left middle,
  * measured from the nodes as they're laid out now. Call again whenever the nodes may have moved.
  * @param {HTMLElement} root The tree, or anything holding it.
  */
@@ -183,7 +200,7 @@ export function drawConnectors(root) {
 		svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
 		svg.replaceChildren();
 		const nodes = new Map([...band.querySelectorAll("[data-feat-node]")].map((element) => [element.dataset.uuid, element]));
-		for (const { from, to, alt } of edges) {
+		for (const { from, to, alt, kind = "open" } of edges) {
 			const a = nodes.get(from);
 			const b = nodes.get(to);
 			if (!a || !b) continue;
@@ -192,10 +209,11 @@ export function drawConnectors(root) {
 			const y1 = a.offsetTop + (a.offsetHeight / 2);
 			const x2 = b.offsetLeft;
 			const y2 = b.offsetTop + (b.offsetHeight / 2);
-			const mid = Math.round((x1 + x2) / 2);
+			// A smooth S from end to end, its bend halfway across the gap, to suit the pills' round ends.
+			const bend = (x2 - x1) / 2;
 			const path = document.createElementNS(SVG, "path");
-			path.setAttribute("d", `M ${x1} ${y1} H ${mid} V ${y2} H ${x2}`);
-			path.setAttribute("class", `spycraft-feat-tree__link${alt ? " spycraft-feat-tree__link--alt" : ""}`);
+			path.setAttribute("d", `M ${x1} ${y1} C ${x1 + bend} ${y1}, ${x2 - bend} ${y2}, ${x2} ${y2}`);
+			path.setAttribute("class", `spycraft-feat-tree__link spycraft-feat-tree__link--${kind}${alt ? " spycraft-feat-tree__link--alt" : ""}`);
 			path.dataset.from = from;
 			path.dataset.to = to;
 			svg.append(path);

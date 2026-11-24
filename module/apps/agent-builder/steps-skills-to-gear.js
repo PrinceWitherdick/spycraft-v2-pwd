@@ -215,7 +215,7 @@ export async function featsContext(app) {
 	const onShownRow = new Set(treeView ? [] : catalog.filter((entry) => entry.heldId && !entry.hidden).map((entry) => entry.heldId));
 	return {
 		treeView,
-		featTree: treeView ? await featTreeStep(app, catalog, open) : null,
+		featTree: treeView ? await featTreeStep(app, catalog, open, slotTrees(app, open, campaign, owned)) : null,
 		featLine: t("spycraft.agent.taken", system.allowances.feats),
 		// Temporary feats may be held on top of the choices, as the rules' own warning allows.
 		featsOver: system.allowances.feats.taken > system.allowances.feats.allowed + system.allowances.feats.temporary,
@@ -255,14 +255,30 @@ export async function featsContext(app) {
 }
 
 /**
+ * The trees an open pick can take a feat from: a class bonus feat slot not yet filled (a campaign quality may open
+ * more trees, featFitsChoice), or the Specialty's feat of a tree not yet chosen (p22–28, p38).
+ * @param {object} app
+ * @param {object[]} open The class bonus feat slots still open.
+ * @param {object} campaign
+ * @param {object[]} owned The draft's feats.
+ * @returns {string[]}
+ */
+function slotTrees(app, open, campaign, owned) {
+	const filled = new Set(owned.map((feat) => feat.system.choiceTree).filter(Boolean));
+	const origin = app.preview.system.origin.feats.map(originFeatTree).filter((tree) => tree && !filled.has(tree));
+	return FEAT_TREES.filter((tree) => origin.includes(tree) || open.some((slot) => slot.trees.some((key) => featFitsChoice(campaign, tree, key))));
+}
+
+/**
  * The tree view's context for the Feats step: the tree chosen, else one an open bonus slot takes, and the detail
  * panel's description, enriched once.
  * @param {object} app
  * @param {object[]} rows The feat table's rows.
  * @param {object[]} open The class bonus feat slots still open.
+ * @param {string[]} slots The trees an open pick takes (slotTrees).
  * @returns {Promise<object>}
  */
-async function featTreeStep(app, rows, open) {
+async function featTreeStep(app, rows, open, slots) {
 	const kit = internals(app);
 	const filter = kit.featFilter;
 	const context = featTreeContext({
@@ -271,7 +287,8 @@ async function featTreeStep(app, rows, open) {
 		tree: shownFeatTree(filter.tree, open),
 		filter,
 		selected: filter.node,
-		idPrefix: `${app.id}-feat-tree`
+		idPrefix: `${app.id}-feat-tree`,
+		slotTrees: slots
 	});
 	if (context.detail) {
 		const entry = kit.catalog.feat.find((feat) => feat.uuid === context.detail.uuid);

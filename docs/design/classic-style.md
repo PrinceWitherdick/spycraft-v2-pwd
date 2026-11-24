@@ -360,10 +360,16 @@ The builder's Feats step in its tree view (M164; `templates/apps/feat-tree.hbs`,
 - Taken has the good colour's border on a light tint of it, selected (`aria-pressed`) the selected colour's border
   at twice the weight, drawn inside, and a stub from another tree a dashed border on `--spycraft-faint`. Available is
   an open ring (`fa-regular`), so the eye goes to what's taken and what's locked.
-- Bands draw no box of their own; the space between them groups them.
+- Bands draw no box of their own; the space between them groups them. They wrap side by side where they fit.
+- A band whose feats share a chain (`bandChain`) is labelled with it once, in small capitals, and its feats show
+  only their step ("Basics", "Mastery"); the full name stays in `data-name` and the accessible name.
+- Nodes are as wide as their words, between `--spycraft-feat-node-min` and `--spycraft-feat-node-width`.
+- A feat an open bonus pick can take carries a Bonus tag beside its name, ink on a tint of `--spycraft-selected`; its
+  tree's tab carries a dot in that colour, and both say so in words to a screen reader.
 - The detail panel is sections parted by rules: the head (name, tree and state, the buttons), then Needs, Rests on
   and Opens under small capitals, each mark in a column of its own, then the description.
-- Connectors are an inert SVG behind the nodes, 1.5px of `--spycraft-rule`, dashed for an "or". A trace fades what's
+- Connectors are smooth S-curves in an inert SVG behind the nodes, 1.5px of `--spycraft-rule`, dashed for an "or",
+  2px of `--spycraft-good` from a feat taken, and faded into a feat still locked. A trace fades what's
   off the path to 45% and draws the path in `--spycraft-selected`. A filter fades a node the same way and never hides
   it. Both only fade, so neither needs the Motion gate.
 - The tabs are the Catalog Browser's (`spycraft-catalog__source`). The detail panel sits beside the tree and drops

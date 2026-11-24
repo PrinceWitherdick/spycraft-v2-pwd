@@ -5453,6 +5453,10 @@ The briefs are in `docs/plans/m164-m165-feat-tree.md`.
     risk); a longer band scrolls sideways in its own box. Below 44rem of room the panel drops under the tree.
   - The panel sticks to the top of the step while the tree beside it scrolls.
   - The tabs reuse the Catalog Browser's (`spycraft-catalog__source`), as the plan asked.
+  - Added after review with Alex: curved connectors, green from a feat taken; a chain's band labelled once with its
+    feats named by step (`bandChain`, `nameInChain`); bands wrapping side by side when the window has room (at the
+    builder's opening width the two-feat bands are just too wide to pair); and a Bonus tag on feats an open class
+    bonus or Specialty pick can take, with a dot on their trees' tabs (`slotTrees` in the Feats step).
 - **Checked off Foundry:** the partial was drawn with Handlebars over the real packs and screenshotted in Chromium
   (Basic Combat, Chase, Style and Unarmed Combat, at the builder's width and a narrow one): every link laid out had a
   drawn path with length, and the trace lit the hovered path.

@@ -3,7 +3,7 @@
  * in the book's prerequisite shorthand (p173).
  */
 import { describe, expect, it } from "vitest";
-import { featGraph, featPath, layoutFeatTree, nodeState } from "../../module/rules/feat-tree.js";
+import { bandChain, featGraph, featPath, layoutFeatTree, nameInChain, nodeState } from "../../module/rules/feat-tree.js";
 import { featNamed, parsePrerequisites } from "../../module/rules/prerequisites.js";
 
 /** Feats from `[id, name, tree, prerequisites]`. */
@@ -153,5 +153,22 @@ describe("nodeState", () => {
 		expect(nodeState({ met: false, unknown: true })).toBe("locked");
 		expect(nodeState({ met: true, unknown: true })).toBe("unknown");
 		expect(nodeState({ met: true })).toBe("available");
+	});
+});
+
+describe("bandChain and nameInChain", () => {
+	it("labels a band with the chain two or more of its feats share", () => {
+		expect(bandChain(["Kick Basics", "Kick Moves", "Kick Supremacy"])).toBe("Kick");
+		expect(bandChain(["Cleave Basics", "Cleave Mastery", "Great Cleave"])).toBe("Cleave");
+		expect(bandChain(["Combat Mobility", "Mobile Defense"])).toBe("");
+		expect(bandChain(["Kick Basics", "Elbow Basics"])).toBe("");
+		// The Skill Mastery feats aren't a combat chain (featChain).
+		expect(bandChain(["Basic Skill Mastery", "Advanced Skill Mastery"])).toBe("");
+	});
+
+	it("names a chain's feats by their step, and leaves the rest whole", () => {
+		expect(nameInChain("Fire-Team Mastery", "Fire-Team")).toBe("Mastery");
+		expect(nameInChain("Great Cleave", "Cleave")).toBe("Great Cleave");
+		expect(nameInChain("Kick Basics", "")).toBe("Kick Basics");
 	});
 });

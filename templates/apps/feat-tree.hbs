@@ -10,7 +10,10 @@
 	<i class="{{icon}} spycraft-feat-tree__state" inert></i>
 	<span class="spycraft-feat-tree__words">
 		{{#if stub}}<span class="spycraft-feat-tree__from">{{fromLabel}}</span>{{/if}}
-		<span class="spycraft-feat-tree__name">{{name}}</span>
+		<span class="spycraft-feat-tree__name-line">
+			<span class="spycraft-feat-tree__name">{{shownName}}</span>
+			{{#if bonus}}<span class="spycraft-feat-tree__bonus">{{localize "spycraft.featTree.bonus"}}</span>{{/if}}
+		</span>
 		{{#if hasGates}}<span class="spycraft-feat-tree__gates" id="{{lineId}}">{{#each gates}}<span{{#if unmet}} class="spycraft-hint--bad"{{/if}}>{{text}}</span>{{/each}}</span>{{/if}}
 	</span>
 </button>
@@ -33,6 +36,7 @@
 		<button type="button" class="spycraft-catalog__source{{#if active}} active{{/if}}" data-action="pickFeatTree" data-tree="{{key}}"
 		        role="tab" aria-selected="{{#if active}}true{{else}}false{{/if}}" data-tooltip="{{tooltip}}" aria-description="{{tooltip}}">
 			<span>{{label}}</span>
+			{{#if slot}}<span class="spycraft-feat-tree__slot" inert></span>{{/if}}
 			<span class="spycraft-catalog__source-count">{{count}}</span>
 		</button>
 		{{/each}}
@@ -40,14 +44,20 @@
 
 	<div class="spycraft-feat-tree__body">
 		<div class="spycraft-feat-tree__main" role="tabpanel" aria-label="{{treeLabel}}">
+			{{!-- Bands sit side by side where they fit, each as wide as its own feats. --}}
+			{{#if bands.length}}
+			<div class="spycraft-feat-tree__bands">
 			{{#each bands}}
 			<div class="spycraft-feat-tree__band">
+				{{#if chain}}<h5 class="spycraft-feat-tree__chain">{{chain}}</h5>{{/if}}
 				<div class="spycraft-feat-tree__grid" data-edges="{{edges}}" style="--spycraft-feat-cols: {{cols}}; --spycraft-feat-rows: {{rows}}">
 					<svg class="spycraft-feat-tree__links" inert aria-hidden="true"></svg>
 					{{#each nodes}}{{> spycraft-feat-tree-node}}{{/each}}
 				</div>
 			</div>
 			{{/each}}
+			</div>
+			{{/if}}
 			{{#if loose.length}}
 			<h4 class="spycraft-caption spycraft-feat-tree__loose-head">{{localize "spycraft.featTree.loose"}}</h4>
 			<div class="spycraft-feat-tree__loose">

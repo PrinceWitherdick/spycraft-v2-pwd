@@ -363,7 +363,10 @@
       "needs": "Needs",
       "restsOn": "Rests on",
       "opens": "Opens",
-      "empty": "This tree has no feats."
+      "empty": "This tree has no feats.",
+      "bonus": "Bonus",
+      "bonusHint": "It can fill an open bonus feat pick",
+      "slotTab": "An open bonus feat pick can take a feat from this tree"
     },
     "feat": {
       "tree": "Feat tree",

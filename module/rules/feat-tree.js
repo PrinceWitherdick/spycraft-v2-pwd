@@ -10,7 +10,7 @@
  * feats under them.
  */
 
-import { featNamed } from "./prerequisites.js";
+import { featChain, featNamed } from "./prerequisites.js";
 
 /**
  * @typedef {object} FeatNode
@@ -217,4 +217,30 @@ export function nodeState({ met, unknown = false, taken = false }) {
 	if (taken) return "taken";
 	if (!met) return "locked";
 	return unknown ? "unknown" : "available";
+}
+
+/**
+ * The chain a band holds, when two or more of its feats share one ("Fire-Team Basics", "Fire-Team Mastery"), so the
+ * band can be labelled once and its feats named by their step alone (p173).
+ * @param {string[]} names The band's own feats, stubs left out.
+ * @returns {string} The chain's name, or blank.
+ */
+export function bandChain(names) {
+	const counts = new Map();
+	for (const name of names) {
+		const chain = featChain(name)?.chain;
+		if (chain) counts.set(chain, (counts.get(chain) ?? 0) + 1);
+	}
+	const [best] = [...counts].filter(([, count]) => count >= 2).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+	return best?.[0] ?? "";
+}
+
+/**
+ * A feat's name inside a band labelled with its chain: the step ("Mastery") for a feat of that chain, else the name.
+ * @param {string} name
+ * @param {string} chain From bandChain.
+ * @returns {string}
+ */
+export function nameInChain(name, chain) {
+	return chain && featChain(name)?.chain === chain ? name.slice(chain.length).trim() : name;
 }
