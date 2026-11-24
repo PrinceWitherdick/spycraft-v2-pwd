@@ -19,20 +19,24 @@ const actor = (id) => ({ token: tokenDoc(id) });
  * Foundry's globals as the animations code reads them.
  * @param {object} [options]
  * @param {boolean} [options.active=true]  Whether Automated Animations is active.
- * @param {boolean} [options.onDamage=false] Its "Play on damage" setting.
+ * @param {boolean} [options.onDamage=false] The system's "Animate weapons on" setting set to the damage roll.
  * @param {boolean} [options.diceSoNice=false]
  * @param {boolean} [options.patreon=false]  Whether the Patreon JB2A is active.
  * @param {boolean} [options.gm=true]        Whether this user is the active GM.
- * @param {number} [options.preset=0]        The preset version the world has.
+ * @param {number} [options.preset=0]        The preset version the world has, as version 1 recorded it.
+ * @param {number} [options.aaVersion=5]     The version of A-A's menus.
  */
-function installWorld({ active = true, onDamage = false, diceSoNice = false, patreon = false, gm = true, preset = 0 } = {}) {
+function installWorld({ active = true, onDamage = false, diceSoNice = false, patreon = false, gm = true, preset = 0, aaVersion = 5 } = {}) {
 	const playAnimation = vi.fn(async () => {});
-	const mergeMenus = vi.fn(async () => {});
+	const menus = { melee: [], range: [], ontoken: [] };
+	const setMenu = vi.fn(async (menu, entries) => (menus[menu] = entries));
+	let ids = 0;
+	const readEntry = (entry) => ({ toObject: () => ({ id: `aa${++ids}`, ...structuredClone(entry) }) });
 	const waitFor3DAnimationByMessageID = vi.fn(async () => {});
 	const hooks = {};
 	const actors = { "Actor.target": actor("target"), "Actor.other": actor("other") };
 	const user = { id: "me" };
-	const systemSettings = { [SETTINGS.animationPreset]: preset };
+	const systemSettings = { [SETTINGS.animationPreset]: preset, [SETTINGS.animationEntries]: {}, [SETTINGS.animateOn]: onDamage ? "damage" : "attack" };
 	const set = vi.fn(async (module, key, value) => (systemSettings[key] = value));
 	Object.assign(globalThis, {
 		game: {
@@ -42,7 +46,7 @@ function installWorld({ active = true, onDamage = false, diceSoNice = false, pat
 				["jb2a_patreon", { active: patreon }]
 			]),
 			settings: {
-				get: (module, key) => (module === SYSTEM_ID ? systemSettings[key] : module === "autoanimations" && key === "playonDamage" && onDamage),
+				get: (module, key) => (module === SYSTEM_ID ? systemSettings[key] : undefined),
 				set
 			},
 			user,
@@ -50,17 +54,21 @@ function installWorld({ active = true, onDamage = false, diceSoNice = false, pat
 			i18n: { localize: (key) => key, format: (key) => key },
 			dice3d: { waitFor3DAnimationByMessageID }
 		},
-		AutomatedAnimations: { playAnimation, AutorecManager: { mergeMenus, getAutorecEntries: () => ({ version: 6 }) } },
+		AutomatedAnimations: {
+			playAnimation,
+			AutorecManager: { getMenu: (menu) => menus[menu], setMenu, getAutorecEntries: () => ({ ...menus, version: aaVersion }) },
+			DataModels: { readEntry }
+		},
 		Hooks: { on: (name, fn) => (hooks[name] = fn), once: (name, fn) => (hooks[name] = fn) },
 		Item: { implementation: class { constructor(data) { Object.assign(this, data); } } },
 		canvas: { dimensions: { distance: 5 } },
 		fromUuidSync: (uuid) => actors[uuid] ?? null
 	});
-	return { playAnimation, mergeMenus, set, waitFor3DAnimationByMessageID, hooks };
+	return { playAnimation, menus, setMenu, set, waitFor3DAnimationByMessageID, hooks, systemSettings };
 }
 
-/** The options the system passes A-A for a weapon of no known kind, at a Medium character's reach. */
-const baseOptions = (targets) => ({ targets, playOnMiss: false, extraNames: [], reach: 0, [WORKFLOW_MARK]: true });
+/** The options the system passes A-A for a weapon of no known kind, at a Medium character's reach, all targets hit. */
+const baseOptions = (targets) => ({ targets, playOnMiss: true, hitTargets: targets, extraNames: [], reach: 0, [WORKFLOW_MARK]: true });
 
 /** Let the fire-and-forget animation run. */
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -117,7 +125,18 @@ describe("animateAttack", () => {
 		expect(playAnimation).toHaveBeenCalledOnce();
 	});
 
-	it("leaves a hit's animation to the damage roll when A-A plays on damage", async () => {
+	it("sends a shot past the targets it missed", async () => {
+		const { playAnimation } = installWorld();
+		const hit = { id: "a", actor: { uuid: "Actor.a" } };
+		const missed = { id: "b", actor: { uuid: "Actor.b" } };
+		animateAttack(actor("shooter"), { name: "Pistol" }, [hit, missed], { hits: ["Actor.a"] });
+		animateAttack(actor("shooter"), { name: "Pistol" }, [missed], { hits: [] });
+		await settle();
+		expect(playAnimation.mock.calls[0][2]).toMatchObject({ playOnMiss: true, hitTargets: [hit] });
+		expect(playAnimation.mock.calls[1][2].hitTargets).toEqual([]);
+	});
+
+	it("leaves a hit's animation to the damage roll when the setting says so", async () => {
 		const { playAnimation } = installWorld({ onDamage: true });
 		animateAttack(actor("shooter"), { name: "Pistol" }, []);
 		animateAttack(actor("shooter"), { name: "Pistol" }, [], { damage: false });
@@ -148,7 +167,7 @@ describe("animateAttack", () => {
 });
 
 describe("animateHits", () => {
-	it("plays on the targets hit when A-A plays on damage", async () => {
+	it("plays on the targets hit when the setting says to animate on damage", async () => {
 		const { playAnimation } = installWorld({ onDamage: true });
 		animateHits(actor("shooter"), { name: "Pistol" }, ["Actor.target", "Actor.gone"], null);
 		await settle();
@@ -178,36 +197,55 @@ describe("A-A's chat message fallback", () => {
 });
 
 describe("installAnimationPreset", () => {
-	it("merges the system's entries into A-A's menus once A-A is ready, and records the version", async () => {
-		const { hooks, mergeMenus, set } = installWorld();
+	const labels = (menus) => Object.values(menus).flat().map((entry) => entry.label);
+
+	it("adds the system's entries to A-A's menus once A-A is ready, and records what it added", async () => {
+		const { hooks, menus, set } = installWorld();
 		registerAnimations();
 		await hooks["aa.initialize"]();
-		expect(mergeMenus).toHaveBeenCalledOnce();
-		const [menu, options] = mergeMenus.mock.calls[0];
-		expect(options).toEqual({ melee: true, range: true, ontoken: true });
-		expect(menu.version).toBe(6);
-		expect(menu.range.map((entry) => entry.label)).toContain(`${LABEL_PREFIX} Pistol`);
-		expect(set).toHaveBeenCalledWith(SYSTEM_ID, SETTINGS.animationPreset, PRESET_VERSION);
+		expect(labels(menus)).toContain(`${LABEL_PREFIX} Pistol`);
+		const pistol = menus.range.find((entry) => entry.label === `${LABEL_PREFIX} Pistol`);
+		expect(pistol.id).toMatch(/^aa/);
+		expect(pistol.metaData).toMatchObject({ name: LABEL_PREFIX, version: PRESET_VERSION });
+		expect(pistol.metaData.hash).toBeTruthy();
+		const [, key, record] = set.mock.calls[0];
+		expect(key).toBe(SETTINGS.animationEntries);
+		expect(record.version).toBe(PRESET_VERSION);
+		expect(record.labels).toEqual(expect.arrayContaining(labels(menus)));
 	});
 
 	it("picks the Patreon JB2A's grenade when it's there", async () => {
-		const { mergeMenus } = installWorld({ patreon: true });
+		const { menus } = installWorld({ patreon: true });
 		await installAnimationPreset();
-		const grenade = mergeMenus.mock.calls[0][0].range.find((entry) => entry.label === `${LABEL_PREFIX} Grenade`);
+		const grenade = menus.range.find((entry) => entry.label === `${LABEL_PREFIX} Grenade`);
 		expect(grenade.primary.video.animation).toBe("grenade");
 	});
 
 	it("leaves a world that has the set, other GMs and players, and worlds without A-A alone", async () => {
-		for (const world of [{ preset: PRESET_VERSION }, { gm: false }, { active: false }]) {
-			const { mergeMenus } = installWorld(world);
+		for (const world of [{ gm: false }, { active: false }]) {
+			const { setMenu } = installWorld(world);
 			await installAnimationPreset();
-			expect(mergeMenus, JSON.stringify(world)).not.toHaveBeenCalled();
+			expect(setMenu, JSON.stringify(world)).not.toHaveBeenCalled();
 		}
+		const { setMenu, systemSettings } = installWorld();
+		systemSettings[SETTINGS.animationEntries] = { version: PRESET_VERSION, labels: [] };
+		await installAnimationPreset();
+		expect(setMenu).not.toHaveBeenCalled();
 	});
 
-	it("logs a failed merge and tries again next time", async () => {
-		const { mergeMenus, set } = installWorld();
-		mergeMenus.mockRejectedValueOnce(new Error("bad menu"));
+	it("adds nothing, and records nothing, to menus of a version it wasn't written for", async () => {
+		const { setMenu, set } = installWorld({ aaVersion: 6 });
+		const warning = vi.spyOn(console, "warn").mockImplementation(() => {});
+		await installAnimationPreset();
+		expect(setMenu).not.toHaveBeenCalled();
+		expect(set).not.toHaveBeenCalled();
+		expect(warning).toHaveBeenCalledOnce();
+		warning.mockRestore();
+	});
+
+	it("logs a failed write and tries again next time", async () => {
+		const { setMenu, set } = installWorld();
+		setMenu.mockRejectedValueOnce(new Error("bad menu"));
 		const error = vi.spyOn(console, "error").mockImplementation(() => {});
 		await installAnimationPreset();
 		expect(error).toHaveBeenCalledOnce();

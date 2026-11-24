@@ -6043,6 +6043,12 @@
         "name": "Open the Combat Window When Combat Starts",
         "hint": "When a combat starts on the scene you're looking at, the combat tracker opens in a window of its own, and the window closes when the combat ends. If you close it, it stays closed until the next combat. Turn this off to keep combat in the sidebar: right-clicking the Combat tab still opens the window. Only affects this browser."
       },
+      "animateOn": {
+        "name": "Animate Weapons On",
+        "hint": "With Automated Animations, Sequencer and a JB2A module active, a weapon's animation plays as the attack is made, or waits for its damage roll and plays at the targets hit.",
+        "attack": "The attack",
+        "damage": "The damage roll"
+      },
       "initiativeMode": {
         "name": "Initiative",
         "hint": "Fluid Initiative moves every count each round. The static variant sets counts once and only Regroup changes them (p327).",

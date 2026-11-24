@@ -835,17 +835,29 @@ attacker's token to its target, or every Strafe target, after Dice So Nice lands
   weapons by sub-category (knife, sword, axe, club, hammer, staff, flail, whip, spear, polearm,
   bow, thrown, grenade); explosive; unarmed (personal defense weapons too). Vehicle weapons go by
   their type.
-- **The entries.** The first time the active GC loads a world with A-A, one entry per kind is merged
-  into A-A's menus, labelled "Spycraft Pistol" and so on. No weapon's name contains such a label,
-  so only the kind reaches them. The GC may edit them in A-A's menu like any other, and a label the
-  menu already has is never overwritten. The `animationPreset` setting records the set added;
-  raising `PRESET_VERSION` adds new kinds on the next load, and one the GC deleted stays deleted
-  until then. Grenades and launched grenades use the Patreon JB2A's animations when it's active,
+- **The entries.** The first time the active GC loads a world with A-A, one entry per kind is added
+  to A-A's menus, labelled "Spycraft Pistol" and so on. No weapon's name contains such a label,
+  so only the kind reaches them. They have exactly the keys A-A 7's data models give an entry
+  (`AA_SCHEMA_VERSION`, 5). Each is stamped `metaData: {name: "Spycraft", version, hash}`, the hash
+  being of what it plays, after A-A's `readEntry` has filled it in. When `PRESET_VERSION` rises, the
+  next load adds new kinds and replaces the system's older entries whose hash still matches what
+  they shipped as (`planPresetUpdate`); version 1's entries carry no hash, so they're matched against
+  `module/rules/animation-preset-v1.js`, its builder frozen as it shipped. An entry a GC edited, or
+  made under the same label, is left alone, and one they deleted stays deleted. The
+  `animationEntries` setting records `{version, labels}`; version 1's `animationPreset` number is read
+  once to build it. With A-A's menus at another version, nothing is added or recorded and a warning
+  is logged. Grenades and launched grenades use the Patreon JB2A's animations when it's active,
   and a thrown bomb otherwise. Launched and thrown charges explode where they land.
 - **How much.** A burst or Autofire repeats a ranged animation per round fired (up to 6), and Cover
   Fire its 5. A reach weapon's reach keeps A-A from treating a target in reach as out of it.
-- **When.** With A-A's "Play on damage" setting on, a hit's animation waits for the damage roll and
-  plays on the targets hit. Cover Fire animates at its target, and a held check's weapon animates
+- **Hits and misses.** A-A is told which targets the card hit (`hitTargets`, with `playOnMiss`), so
+  a shot at a target it missed flies past it. Each Strafe target is hit or missed by its own DC
+  (`hitUuids`). A flurry's or a split trick's extra attacks each animate against their own card. A
+  held check, Cover Fire and anything without an attack roll count as hits. A later boost or Chance
+  feat doesn't replay the animation.
+- **When.** With the system's "Animate weapons on" setting (`animateOn`) at "The damage roll", a
+  hit's animation waits for the damage roll and plays on the targets hit. (A-A's own "Play on
+  damage" is registered only for other systems.) Cover Fire animates at its target, and a held check's weapon animates
   when fired. Suppressive Fire doesn't animate, since it targets a square rather than a token.
 - A-A's chat message fallback, which guesses an item from any "Item." uuid in a message's flags, is
   stopped on the system's cards, so nothing animates twice.

@@ -64,8 +64,13 @@ export const SETTINGS = Object.freeze({
 	testMacrosSeeded: "testMacrosSeeded",
 	// Set once the world's agents have had their tokens linked (module/actions/link-agents.js).
 	agentsLinked: "agentsLinked",
-	// The version of the weapon animations last added to Automated Animations' menus (module/actions/animations.js).
+	// Version 1's record of the weapon animations added to Automated Animations' menus: its number. Read once to build
+	// animationEntries below (module/rules/animation-preset.js installedPreset).
 	animationPreset: "animationPreset",
+	// What the system has put in Automated Animations' menus since version 2: {version, labels} (module/actions/animations.js).
+	animationEntries: "animationEntries",
+	// Whether weapons animate as the attack is made or as its damage is rolled (module/actions/animations.js).
+	animateOn: "animateOn",
 	// Set once the GCs have been whispered the welcome card naming the recommended modules (module/chat/welcome-card.js).
 	welcomePosted: "welcomePosted",
 	// What the agents have invented (Tables 2.40–2.41, module/actions/inventions.js): {contagions: {key: record}}.
@@ -255,6 +260,18 @@ export function registerSettings() {
 	game.settings.register(SYSTEM_ID, SETTINGS.testMacrosSeeded, { scope: "world", config: false, type: Array, default: [] });
 	game.settings.register(SYSTEM_ID, SETTINGS.agentsLinked, { scope: "world", config: false, type: Boolean, default: false });
 	game.settings.register(SYSTEM_ID, SETTINGS.animationPreset, { scope: "world", config: false, type: Number, default: 0 });
+	game.settings.register(SYSTEM_ID, SETTINGS.animationEntries, { scope: "world", config: false, type: Object, default: {} });
+	game.settings.register(SYSTEM_ID, SETTINGS.animateOn, {
+		name: "spycraft.settings.animateOn.name",
+		hint: "spycraft.settings.animateOn.hint",
+		scope: "world",
+		config: true,
+		type: new foundry.data.fields.StringField({
+			required: true,
+			initial: "attack",
+			choices: { attack: "spycraft.settings.animateOn.attack", damage: "spycraft.settings.animateOn.damage" }
+		})
+	});
 	game.settings.register(SYSTEM_ID, SETTINGS.welcomePosted, { scope: "world", config: false, type: Boolean, default: false });
 
 	game.settings.register(SYSTEM_ID, SETTINGS.wanted, { scope: "world", config: false, type: Object, default: {} });

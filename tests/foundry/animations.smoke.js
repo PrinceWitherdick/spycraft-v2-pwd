@@ -4,10 +4,12 @@
  *
  *   npm run smoke -- --batch animations --modules sequencer,socketlib,autoanimations,JB2A_DnD5e
  */
-import { LABEL_PREFIX, PRESET_VERSION } from "../../module/rules/animation-preset.js";
-import { animateAttack } from "../../module/actions/animations.js";
+import { LABEL_PREFIX, PRESET_VERSION, entryHash, presetEntries } from "../../module/rules/animation-preset.js";
+import { v1Entries } from "../../module/rules/animation-preset-v1.js";
+import { animateAttack, installAnimationPreset } from "../../module/actions/animations.js";
 import { rollAttack } from "../../module/actions/attack.js";
 import { SETTINGS } from "../../module/settings.js";
+import { SYSTEM_ID } from "../../module/system-id.js";
 import { describe, expect, giveItems, it, makeActor, stage, waitFor } from "./harness.js";
 import { pause, setting, tokenOf, viewScene } from "./helpers.js";
 
@@ -79,7 +81,46 @@ describe("animations", () => {
 		expect(labels("range")).toContain(`${LABEL_PREFIX} Pistol`);
 		expect(labels("melee")).toContain(`${LABEL_PREFIX} Knife`);
 		expect(labels("ontoken")).toContain(`${LABEL_PREFIX} Explosive`);
-		expect(setting(SETTINGS.animationPreset)).toBe(PRESET_VERSION);
+		expect(setting(SETTINGS.animationEntries).version).toBe(PRESET_VERSION);
+	});
+
+	it("ship entries A-A's data models take as they are", () => {
+		const { validateEntry, readEntry } = globalThis.AutomatedAnimations.DataModels;
+		for (const entry of presetEntries({ patreon: Boolean(game.modules.get("jb2a_patreon")?.active) })) {
+			// Strict validation throws on a wrong type or value; filling it in changes nothing but the id A-A adds.
+			const valid = validateEntry(entry);
+			expect(entryHash(valid), entry.label).toBe(entryHash(entry));
+			expect(entryHash(readEntry(entry).toObject()), entry.label).toBe(entryHash(entry));
+		}
+	});
+
+	it("replace a version 1 entry no one edited, and keep one a GC edited", async () => {
+		const manager = globalThis.AutomatedAnimations.AutorecManager;
+		const { readEntry } = globalThis.AutomatedAnimations.DataModels;
+		const before = { range: manager.getMenu("range"), melee: manager.getMenu("melee") };
+		const saved = { entries: setting(SETTINGS.animationEntries), legacy: setting(SETTINGS.animationPreset) };
+		try {
+			const v1 = Object.fromEntries(v1Entries(false).map((entry) => [entry.label, readEntry(entry).toObject()]));
+			const pistol = v1[`${LABEL_PREFIX} Pistol`];
+			const knife = v1[`${LABEL_PREFIX} Knife`];
+			knife.primary.video.color = "green";
+			const without = (menu) => before[menu].filter((entry) => ![pistol.label, knife.label].includes(entry.label));
+			await manager.setMenu("range", [...without("range"), pistol]);
+			await manager.setMenu("melee", [...without("melee"), knife]);
+			await game.settings.set(SYSTEM_ID, SETTINGS.animationEntries, {});
+			await game.settings.set(SYSTEM_ID, SETTINGS.animationPreset, 1);
+			await installAnimationPreset();
+			const found = (menu, label) => manager.getMenu(menu).find((entry) => entry.label === label);
+			expect(found("range", pistol.label).metaData.version).toBe(PRESET_VERSION);
+			expect(found("range", pistol.label).id).toBe(pistol.id);
+			expect(found("melee", knife.label).primary.video.color).toBe("green");
+			expect(setting(SETTINGS.animationEntries).version).toBe(PRESET_VERSION);
+		} finally {
+			await manager.setMenu("range", before.range);
+			await manager.setMenu("melee", before.melee);
+			await game.settings.set(SYSTEM_ID, SETTINGS.animationEntries, saved.entries);
+			await game.settings.set(SYSTEM_ID, SETTINGS.animationPreset, saved.legacy);
+		}
 	});
 
 	it("fire a pistol's bullet at the target, found by the weapon's kind", async () => {
@@ -95,6 +136,24 @@ describe("animations", () => {
 		const knife = shooter.items.find((item) => item.type === "weapon");
 		expect((await animatedAttack(shooter, knife.id)).primary.video.animation).toBe("dagger");
 		expect((await animatedAttack(shooter, null)).primary.video.animation).toBe("unarmedstrike");
+	});
+
+	it("send a missed shot past the target", async () => {
+		const { shooter, target } = await range(["Beretta 92, 9mm P"]);
+		const weapon = shooter.items.find((item) => item.type === "weapon");
+		const watch = watchAnimations();
+		// A-A's handler, which holds who was hit, goes to the hook before it's sanitized.
+		const handlers = [];
+		const id = Hooks.on("aa.preDataSanitize", (handler) => handlers.push(handler));
+		try {
+			animateAttack(shooter, weapon, [...game.user.targets], { hits: [] });
+			await watch.finished();
+			expect(handlers[0].playOnMiss).toBe(true);
+			expect(handlers[0].hitTargetsId).not.toContain(tokenOf(target).id);
+		} finally {
+			Hooks.off("aa.preDataSanitize", id);
+			watch.stop();
+		}
 	});
 
 	it("repeat a burst's rounds", async () => {
