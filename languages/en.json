@@ -15744,6 +15744,23 @@
         "name": "{name}'s order",
         "box": "Supports the order “{order}” (+{bonus} synergy)"
       },
+      "crowd": {
+        "none": "Target the crowd first: standard NPCs who can see or hear you.",
+        "npcsOnly": "{name} works only on NPCs: target them alone.",
+        "special": "Crowd Control commands only standard NPCs (p71).",
+        "fighting": "Crowd Control commands only non-combatants: someone targeted is in a fight (p71).",
+        "many": "Only {count} people at a time, 10 × your Charisma score (a crowd counts each person in it).",
+        "ask": "Orders",
+        "hint": "One clear, brief set of orders for the whole crowd, with no attack in them, that can be carried out in 1 round (p71).",
+        "give": "Shout them",
+        "said": "{name} ordered: \"{order}\".",
+        "conflictAsk": "Some of these NPCs have orders for the same round already. {said} Do your orders (\"{order}\") conflict with them? If they do, every set is cancelled, yours too, and the uses stay spent (p71).",
+        "nextRound": "next round",
+        "thisScene": "as soon as they can, which the GC plays out",
+        "given": "{name} shouts orders at {count} people ({names}): \"{order}\". They follow them {when} (p71).",
+        "cancelled": "These orders conflict with {others}'s, so all of them cancel out (p71).",
+        "barred": "{name} is following {by}'s orders this round (\"{order}\"), and Crowd Control's orders hold no attack (p71)."
+      },
       "diplomacy": {
         "npcsOnly": "{name} works only on NPCs: target them alone.",
         "onceScene": "{name} has been used this scene already (p79).",
@@ -15816,6 +15833,36 @@
       },
       "coolCustomer": {
         "noDramatic": "A Cool Customer made this a standard scene, and nothing can make it dramatic (p70)."
+      },
+      "switcheroo": {
+        "ask": "What the decoy stood in for",
+        "hint": "Your cargo was taken or destroyed without your consent, and it was a convincing decoy all along: a forgery, a duplicate, a mannequin or a disguised NPC (p85).",
+        "reveal": "Reveal the decoy",
+        "revealed": "{name} reveals that the {cargo} that was lost was a decoy all along. Seeing through it takes an Analysis (Wis) check (DC {dc}), no sooner than a minute from now; the real one is an hour away to fetch (p85).",
+        "spot": "Spot the decoy",
+        "fetch": "Fetch the cargo",
+        "tooSoon": "The decoy can't be seen through for another {seconds} seconds of game time (p85).",
+        "selectExaminer": "Select the token of the character who examines the decoy first.",
+        "fetched": "{name} spends an hour fetching the real {cargo} from where it was hidden (p85).",
+        "fetchedInFight": "{name} sets off to fetch the real {cargo}: it takes an hour, which the combat's clock doesn't move (p85)."
+      },
+      "doppelganger": {
+        "copy": "{name} is a Doppelganger's copy, and a copy's Doppelganger can't be used (p37).",
+        "already": "{name} is playing a persona with its own sheet already.",
+        "noPersona": "{name} needs a 1,000 Faces persona to play first: add one with 1,000 Faces (p37).",
+        "noSheet": "{name} plays a 1,000 Faces persona with its character's own sheet, and none of yours was made from a character with a sheet. Target the character as you add the persona (p37).",
+        "gone": "The character {persona} was made from is gone, so there's no sheet to play.",
+        "species": "{name} is another species, so Doppelganger can't copy them (p37).",
+        "failed": "{name} couldn't take on {persona}'s sheet: the GC needs to be logged in.",
+        "made": "{name} plays {persona} with their own sheet, as {copy}, until the mission ends (p37).",
+        "gadgets": "{count} of their items are left off: gadgets, and anything built into their body (augmented, a natural attack), can't be copied unless {name} has the same, which the GC gives back (p37).",
+        "capped": "{persona} is level {level}, above the Faceman's class level of {classLevel}: the persona drops to level {classLevel}, and the GC strikes what the higher levels give from the copy (p37).",
+        "copyName": "{name} (Doppelganger)",
+        "stepOut": "Step out of the persona",
+        "ends": {
+          "stepped": "{name} is put away: the Faceman stops playing the persona.",
+          "mission": "{name} is put away as the mission ends (p37)."
+        }
       },
       "thousandFaces": {
         "targetSelf": "You can't take your own identity ({action}): target the special character you've disguised yourself as, or clear your targets to describe one.",

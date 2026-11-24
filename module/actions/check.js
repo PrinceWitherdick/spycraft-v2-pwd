@@ -672,12 +672,14 @@ export async function askNumber({ title, label = title, hint = "", value = "", m
  * @param {string} [input.icon]    The window's.
  * @param {{label: string, icon?: string}} [input.ok]
  * @param {string[]} [input.classes] The window's, such as a sheet's dialog classes (module/sheets/actor-sheets.js).
+ * @param {string} [input.value]   The text it starts with.
  * @returns {Promise<string>} The text trimmed; empty if closed.
  */
-export async function askText({ title, label = title, hint = "", icon, ok, classes }) {
+export async function askText({ title, label = title, hint = "", icon, ok, classes, value = "" }) {
+	const start = value ? ` value="${foundry.utils.escapeHTML(String(value))}"` : "";
 	const form = await inputDialog({
 		title, icon, classes, ok,
-		content: `${hintLine(hint)}${formGroup(label, `<input type="text" name="text" autofocus autocomplete="off">`)}`
+		content: `${hintLine(hint)}${formGroup(label, `<input type="text" name="text"${start} autofocus autocomplete="off">`)}`
 	});
 	return String(form?.text ?? "").trim();
 }

@@ -1,9 +1,14 @@
+import { appendControls, flagState, postNote } from "../chat/cards.js";
 import { t, warn } from "../i18n.js";
+import { SWITCHEROO, SWITCHEROO_CARD, switcherooWait } from "../rules/class-extras.js";
 import { fieldParts } from "../rules/expertise.js";
 import { SKILLS } from "../config.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { ANY_CHECK, defaultCheck, previewCheck, registerCheckSituation, rollSkillCheck, skillChecks } from "./check.js";
+import { ANY_CHECK, askText, defaultCheck, previewCheck, registerCheckSituation, rollSkillCheck, skillChecks } from "./check.js";
+import { advanceClockFor } from "./class-dice.js";
 import { epochs, registerActionPart } from "./feat-rules.js";
+import { cargoOf } from "./guarding.js";
+import { documentOf as resolved } from "./vehicle-feats.js";
 
 /**
  * Two class abilities M126 gives handlers (module/rules/class-extras.js):
@@ -12,6 +17,12 @@ import { epochs, registerActionPart } from "./feat-rules.js";
  *   skill checks, so the GC adds it to one by hand.
  * - Nimble's Acrobatics (Raptor, p79): for 1 action die, once a round, a half-action Acrobatics check as a free action.
  *   The action pays the die and opens the check.
+ *
+ * M147 adds the Switcheroo (Transporter, p85), an action rule's `switcheroo`: once a session, the cargo the Transporter
+ * lost was a decoy. The player says what it stood in for (the cargo Protect the Package named, by default), and its
+ * card (`switcheroo` flag) gives the GC "Spot the decoy", an Analysis (Wis) DC 15 check by the selected character,
+ * refused until a minute of game time has passed; and the Transporter's players and the GC "Fetch the cargo", which
+ * moves the clock on an hour (in a started fight the clock is the combat's, so the card only says so).
  */
 
 /** The flag holding a readied Breakthrough: {scene}. */
@@ -106,10 +117,90 @@ function spiderSurpriseSituation(actor, { form }) {
 	return value ? { modifiers: [{ label: "spiderSurprise", name: t("spycraft.classAbilities.spiderSurprise"), type: "morale", value: -value }] } : null;
 }
 
+/* -------------------------------------------- */
+/*  The Switcheroo (p85; M147)                   */
+/* -------------------------------------------- */
+
+/**
+ * What the decoy stood in for: the player's words, the named cargo's name to start with. Closing the dialog spends
+ * nothing.
+ * @param {Actor} actor
+ * @param {object} rule
+ * @returns {Promise<{cargo: string}|false>}
+ */
+async function prepareSwitcheroo(actor, rule) {
+	const cargo = await askText({
+		title: rule.label || rule.text, label: t("spycraft.classAbilities.switcheroo.ask"), icon: "fa-solid fa-people-arrows",
+		hint: t("spycraft.classAbilities.switcheroo.hint"), value: cargoOf(actor)?.name ?? "",
+		ok: { label: t("spycraft.classAbilities.switcheroo.reveal"), icon: "fa-solid fa-check" }
+	});
+	return cargo ? { cargo } : false;
+}
+
+/**
+ * Post the reveal, with its buttons.
+ * @param {Actor} actor
+ * @param {object} _rule
+ * @param {{cargo: string}} state
+ */
+async function runSwitcheroo(actor, _rule, { cargo }) {
+	await postNote(actor, t("spycraft.classAbilities.switcheroo.revealed", { name: actor.name, cargo, dc: SWITCHEROO.dc }), {
+		flags: { [SWITCHEROO_CARD]: { holder: actor.uuid, cargo, at: game.time.worldTime, fetched: false } }
+	});
+}
+
+/**
+ * The GC's check to see through the decoy (p85): Analysis (Wis) DC 15, by the character the GC has selected, no sooner
+ * than a minute after the reveal.
+ * @param {ChatMessage} message
+ */
+async function spotDecoy(message) {
+	const state = flagState(message, SWITCHEROO_CARD);
+	const wait = switcherooWait(state.at, game.time.worldTime);
+	if (wait > 0) return warn("spycraft.classAbilities.switcheroo.tooSoon", { seconds: wait });
+	const examiner = canvas?.tokens?.controlled?.[0]?.actor ?? null;
+	if (!examiner) return warn("spycraft.classAbilities.switcheroo.selectExaminer");
+	return rollSkillCheck(examiner, SWITCHEROO.skill, { check: "", attribute: SWITCHEROO.attribute, dc: SWITCHEROO.dc, fresh: true });
+}
+
+/**
+ * An hour fetching the real cargo (p85): the clock moves on, and the card loses its buttons.
+ * @param {ChatMessage} message
+ */
+async function fetchCargo(message) {
+	const state = flagState(message, SWITCHEROO_CARD);
+	const holder = resolved(state.holder);
+	if (!holder || state.fetched) return;
+	const moved = await advanceClockFor(holder, SWITCHEROO.fetch);
+	await message.setFlag(SYSTEM_ID, SWITCHEROO_CARD, { ...state, fetched: true });
+	await postNote(holder, t(moved ? "spycraft.classAbilities.switcheroo.fetched" : "spycraft.classAbilities.switcheroo.fetchedInFight", {
+		name: holder.name, cargo: state.cargo
+	}));
+}
+
+/**
+ * The reveal's buttons, until the cargo is fetched: Spot the decoy for the GC, Fetch the cargo for the GC and the
+ * player who revealed it.
+ * @param {ChatMessage} message
+ * @param {HTMLElement} html
+ */
+function activateSwitcheroo(message, html) {
+	const state = flagState(message, SWITCHEROO_CARD);
+	if (!state || state.fetched) return;
+	const controls = [
+		...(game.user.isGM ? [{ action: "spot", icon: "fa-solid fa-magnifying-glass", label: t("spycraft.classAbilities.switcheroo.spot") }] : []),
+		...(game.user.isGM || message.isAuthor ? [{ action: "fetch", icon: "fa-solid fa-box-open", label: t("spycraft.classAbilities.switcheroo.fetch") }] : [])
+	];
+	if (!controls.length) return;
+	appendControls(html, controls, "switcheroo", (button) => (button.dataset.switcheroo === "spot" ? spotDecoy(message) : fetchCargo(message)));
+}
+
 /** Called during init. */
 export function registerClassExtras() {
 	for (const skill of ["blend", "sneak"]) registerCheckSituation(skillChecks(skill), spiderSurpriseSituation, { everyRoll: true });
 	registerActionPart({ field: "breakthrough", prepare: prepareBreakthrough, run: runBreakthrough });
 	registerCheckSituation(ANY_CHECK, breakthroughSituation);
 	registerActionPart({ field: "acrobaticsCheck", posts: true, run: runNimbleAcrobatics });
+	registerActionPart({ field: "switcheroo", posts: true, prepare: prepareSwitcheroo, run: runSwitcheroo });
+	Hooks.on("renderChatMessageHTML", activateSwitcheroo);
 }

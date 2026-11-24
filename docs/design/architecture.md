@@ -7061,6 +7061,26 @@ descends.
 - "Paved road" is terrain with no Maneuver penalty, as race tires' traction damage already reads it.
 - An IFV's "near-total cover" is ¾ (Q20); race tires' unnumbered decrease is −1 (Q19); a shield bash is Blunt (Q18).
 
+## Class abilities left as counters (M147)
+
+- **The Switcheroo.** `registerClassExtras` adds the `switcheroo` action part (`prepareSwitcheroo` asks with
+  `askText`, starting from `cargoOf`) and a `renderChatMessageHTML` hook for its card's `switcheroo` flag {holder,
+  cargo, at, fetched}. Spot is GC-only and checks `switcherooWait` against `game.time.worldTime`, then rolls
+  `rollSkillCheck(analysis, wis, DC 15)` for the first controlled token's actor. Fetch is for the GC and the card's
+  author: `advanceClockFor(holder, SWITCHEROO.fetch)`, then `fetched: true` on the card, which redraws without buttons.
+- **Crowd Control.** `registerClassOptions` adds the `crowd` part. `prepareCrowd` checks `crowdTargets` (a target is
+  `fighting` when it's a combatant of a started combat), asks for the orders, and looks for `crowdRivals` on the
+  targets for the round `crowdFollowed` gives, confirming whether they conflict. `runCrowd` posts the card with its
+  `crowd` flag; the active GC's `createChatMessage` hook (`crowdFrom`) writes `withCrowdOrders` to each target's
+  `crowdOrders`, once per card, keeping only `crowdOrdersNow`. Attack bar `crowd` stands while the attacker holds orders
+  for the started combat's current round.
+- **Doppelganger.** `actions/doppelganger.js` (`registerDoppelganger`) adds the `doppelganger` part, query
+  `doppelganger` (op `make` or `end`, owner-checked against the Faceman), a mission-end step at
+  `MISSION_END_ORDER.doppelganger` (5, before every other step) and the card's `doppelgangerCard` {copy} button.
+  `doppelgangerData` builds the copy from `source.toObject()`; embedded ids are kept, so attachments still point at
+  their hosts. `isDoppelganger` reads the `doppelganger` flag; `action-dice.js`'s `teamAgent` and `endMission` read it
+  directly to avoid an import cycle through `companions.js`.
+
 ## Complex Tasks (M12)
 
 **Rules** (pure, in `module/rules/complex-tasks.js`, p101–102):

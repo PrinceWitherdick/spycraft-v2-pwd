@@ -71,6 +71,7 @@ import { registerRedHerrings } from "./module/actions/red-herrings.js";
 import { registerJinx } from "./module/actions/jinx.js";
 import { registerSceneryStash } from "./module/actions/scenery-stash.js";
 import { registerClassExtras } from "./module/actions/class-extras.js";
+import { registerDoppelganger } from "./module/actions/doppelganger.js";
 import { registerAskedAbilities } from "./module/actions/gc-asked-abilities.js";
 import { registerCash } from "./module/actions/cash.js";
 import { registerFieldPicks } from "./module/actions/field-picks.js";
@@ -534,6 +535,7 @@ Hooks.once("init", () => {
 	registerJinx();
 	registerSceneryStash();
 	registerClassExtras();
+	registerDoppelganger();
 	registerAskedAbilities();
 	registerBookText();
 	// After the old text is forgotten, so the window reads the new.

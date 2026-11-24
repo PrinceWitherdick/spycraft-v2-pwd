@@ -2,6 +2,7 @@ import { postCard, postNote, renderCard } from "../chat/cards.js";
 import { CALIBERS, CATEGORY_LETTERS } from "../config.js";
 import { AgentModel } from "../data-models/agent.js";
 import { money, signed, t, warn } from "../i18n.js";
+import { DOPPELGANGER_FLAG } from "../rules/class-extras.js";
 import { sideOf } from "../rules/conflicts.js";
 import { requestDc } from "../rules/core-tables.js";
 import { matchWhen } from "../rules/feat-conditions.js";
@@ -868,7 +869,8 @@ function clearedGear() {
  * @returns {Promise<number|null>} Items removed, or null if cancelled.
  */
 export async function endMission() {
-	const gear = game.actors.filter((actor) => actor.type === "agent").map((actor) => ({ actor, ...missionGearOf(actor) }));
+	// A Doppelganger's copy goes at End Mission's first step, so its gear isn't counted (p37; module/actions/doppelganger.js).
+	const gear = game.actors.filter((actor) => actor.type === "agent" && !actor.flags?.[SYSTEM_ID]?.[DOPPELGANGER_FLAG]).map((actor) => ({ actor, ...missionGearOf(actor) }));
 	const count = gear.reduce((sum, { ids }) => sum + ids.length, 0);
 	const confirmed = await spycraftDialog.confirm({
 		window: { title: t("spycraft.dice.endMission") },

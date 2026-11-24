@@ -4455,7 +4455,7 @@ first; the rest are independent.
 - **M145: Gear in the packs.** Team radios, kits that double, dart poison, field glasses, electronic gear.
 - **M146: Weapons, armor and vehicles in the packs.** Hot loads, capital scale, shield bash, ejection, flamethrower
   fuel and the rest of p266–323.
-- **M147: Class abilities left as counters.** The Switcheroo, Crowd Control and Doppelganger, only if Alex says yes.
+- **M147: Class abilities left as counters.** The Switcheroo, Crowd Control and Doppelganger, which Alex asked for.
 
 ### M137: Fixes against the book (built; smoke-tested in Foundry)
 The first milestone from the late November audit: numbers and conditions that disagreed with the page. Pure rules are
@@ -5199,6 +5199,53 @@ vehicle models, the item and vehicle sheets, and the attack, event and new turn-
   alone (the `rolls` batch's check-card tests passed 17/17 in their own run, after its group's sandbox folder was
   found locked and re-run). The two left fail without M146: m68's Photographic Memory (known on main) and Noor
   Castellane's "Burned" premade warning (recorded under M145).
+
+### M147: Class abilities left as counters (built; smoke tests written, not yet run in Foundry)
+The last milestone from the late November audit: the three class abilities M126 left to the GC as counters, built
+because Alex answered Q1 yes. Pure rules are in the new `module/rules/class-extras.js` (`SWITCHEROO`,
+`SWITCHEROO_CARD`, `switcherooWait`; `CROWD_FLAG`, `CROWD_PER_CHARISMA`, `crowdLimit`, `crowdTargets`,
+`crowdFollowed`, `crowdOrdersNow`, `crowdRivals`, `withCrowdOrders`; `DOPPELGANGER_FLAG`, `doppelgangerDropped`,
+`doppelgangerBar`, `doppelgangerCapped`, `doppelgangerData`). The Foundry side is in `module/actions/class-extras.js`
+(the Switcheroo), `class-options.js` (Crowd Control) and the new `doppelganger.js`.
+
+- **The Switcheroo (Transporter, p85).** The action rule's `switcheroo` asks what the decoy stood in for (the cargo
+  Protect the Package named, to start with) and posts the reveal. Its card gives the GC "Spot the decoy", an Analysis
+  (Wis) DC 15 check by the selected token's character, refused until a minute of game time has passed; and the GC and
+  the revealing player "Fetch the cargo", which moves the clock an hour (`advanceClockFor`; in a started fight only the
+  card says so) and takes the buttons away.
+- **Crowd Control (Counter-Terrorist, p71).** The action rule's `crowd`: a full action at the targeted standard NPCs who
+  aren't in a started fight, up to 10 × the Charisma score of people (a crowd counts each). The player gives the
+  orders; the GC's client keeps them on each NPC (`crowdOrders` flag) for the next round of the fight, or outside one
+  for the scene. An NPC following them is warned as it attacks in that round (attack bar `crowd`). Orders to NPCs that
+  another character ordered for the same round are asked about, and when the player says they conflict, every one of
+  those sets is cancelled and the uses stay spent.
+- **Doppelganger (Faceman, p37).** The action rule's `doppelganger` picks one of the Faceman's 1,000 Faces personas made
+  from a character with an actor, and the GC's client copies that character for the Faceman's players, into the
+  Doppelgangers folder and beside the Faceman's token, its tokens named as the character. Gadgets (Mechanisms, their
+  Housings and what's built into them), what's built into the body (Test Subject's augmented items and natural attacks,
+  the `fitted` flag), the character's conditions and the system's flags are left off. An animal, another copy, and a
+  second copy while one is in play are refused. A character above the Faceman's class level gets a GC line to strike
+  what the higher levels give. The copy goes at End Mission (step `doppelganger`, first) or from its card's "Step out of
+  the persona", and `playerAgents`, `activeAgents` and End Mission's gear leave it out.
+- Small changes: `askText` takes a starting `value`; `companions.js` exports `placeBeside`.
+- The packs: `switcheroo`, `crowd` and `doppelganger` on the three rules (and on the two premades holding
+  Doppelganger, by hand, since `npm run premades` needs Foundry); `COUNTERS` in `tests/rules/packs/action-rules.test.js`
+  is empty.
+- Judgement calls:
+  - Whether two sets of orders conflict is the second player's to say, asked as they give theirs.
+  - "Non-combatant" is read as not in a started fight; the orders' "no attack actions" is the player's, and the attack
+    bar warns of an attack in the ordered round.
+  - The copy keeps the character's other gear and its vitality and wounds as they are, but not their conditions.
+  - The Faceman's own built-in items or gadgets aren't given to the copy; the GC adds them back.
+  - "Another species" is an animal; the core book has no other.
+- Left to the GC: what the crowd does with its orders outside a fight; who examines the decoy; what the higher levels
+  give a capped persona.
+- Not run here: this was built in a cloud session with no Foundry and no book text (the SessionStart hook couldn't
+  clone it), so the numbers follow the plan's brief and the pack descriptions, not a fresh read of p37, p71 and p85;
+  and the smoke batch (`tests/foundry/m147-class-abilities.smoke.js`, 4 tests) and the layout batch's new M147 test
+  are written but haven't run. Run `npm run smoke -- --batch m147-class-abilities,layout` and the `text-centring` skill
+  on the three new card buttons before calling it smoke-tested, and `npm run premades -- --check`.
+- Unit tests: 13 written (`tests/rules/m147-class-abilities.test.js`). The full run is 17,455, all passing.
 
 ## Before going public
 See "Before any public release" in `docs/LEGAL.md`, and M54's rename. The Spycraft name is Product Identity.
