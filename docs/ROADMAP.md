@@ -5417,12 +5417,58 @@ M155, M156 and M157 are built; the rest isn't.
 - **Looks to check by eye:** blast sizes against the shading (JB2A's explosion files don't fill their frames), the
   shake's strength, the cone spray, the gas tint, and the flames' density on a big fire.
 
-## Planned: the feat tree view (M164–M165)
+## The feat tree view (M164–M165)
 The briefs are in `docs/plans/m164-m165-feat-tree.md`.
 
-- **M164: The feat graph, and a tree view in the builder.** Each feat tree drawn as chains with connectors on the
-  builder's Feats step, beside the list, with the same Select buttons.
-- **M165: The feat tree as its own window.** Opened from the sheet, the Catalog Browser and a feat; built after M164.
+### M164: The feat graph, and a tree view in the builder (built; smoke tests written, not yet run in Foundry)
+
+- **The graph** (`module/rules/feat-tree.js`, pure). `featGraph` joins feats by the feats their prerequisites name; a
+  feat inside an "or" is a dashed link, and every other term (BAB, ranks, "2 Unarmed Combat feats", the chosen Basic
+  Skill feat, a name that isn't a feat) stays on the feat as a gate, a line of words. `featNamed` in
+  `prerequisites.js` resolves a term's feat, dropping "(any)" and falling back to the bare feat of an option name.
+  `featPath` gives every feat a feat rests on and opens.
+- **The layout.** `layoutFeatTree` lays one tree out as bands, one per connected group of its feats: a feat one column
+  right of its deepest parent, rows by the parents' average row then by name, a parent from another tree as a stub one
+  column left of its child (the band shifting right for it), bands largest first, and the feats with no links A to Z
+  in a grid under them. `nodeState` reads taken, available, can't tell or locked from the table's own check.
+- **In the builder.** A List/Tree switch heads the Feats step's Add feat panel, remembered per player in a client
+  setting (`featView`, default list: Q1's default). The tree view replaces the tree select with a tab per tree, each
+  counting feats taken and open, and shows the tree chosen, else the first an open bonus slot takes, else Basic
+  Combat. Level-up uses the same step, so it has the view too.
+- **One set of rows.** The feat table's rows now carry every term's status (`terms`) and whether some can't be checked
+  (`unknown`), and the tree view is built from those same rows (`featTreeContext`, `module/apps/feat-tree-view.js`), so
+  boosts, Intense Study and campaign qualities reach both views alike. The graph is read once with the catalog.
+- **Nodes and the panel.** A node is a button: its state icon, its name, and its gates with each unmet one in red.
+  A click selects it and fills the detail panel (its terms marked met, unmet or can't tell, the feats it rests on and
+  opens as jumps, the pack's own description, and the table's Select, Selected and Take again buttons). Taking stays a
+  second press (Q2's default). A stub, or a jump to another tree's feat, switches tree and selects it.
+- **Connectors and tracing** are done in place: one inert SVG per band, drawn from the nodes' own boxes after render
+  and again on resize or once fonts load (`drawConnectors`, `activateFeatTree`); hovering or focusing a node marks its
+  whole path and dims the rest. The search box and the "only available" tick dim nodes rather than hide them.
+- **Judgement calls:**
+  - `featShown` moved from the Feats step to `feat-sort.js`, so the tree's dimming and the table's hiding share it.
+  - In the tree view every feat taken keeps its trash can in the owned list, since a feat of another tree has no node
+    on show.
+  - Nodes are 10.5rem wide so three steps fit beside the panel in the builder's opening width (the plan's crowded-tree
+    risk); a longer band scrolls sideways in its own box. Below 44rem of room the panel drops under the tree.
+  - The panel sticks to the top of the step while the tree beside it scrolls.
+  - The tabs reuse the Catalog Browser's (`spycraft-catalog__source`), as the plan asked.
+- **Checked off Foundry:** the partial was drawn with Handlebars over the real packs and screenshotted in Chromium
+  (Basic Combat, Chase, Style and Unarmed Combat, at the builder's width and a narrow one): every link laid out had a
+  drawn path with length, and the trace lit the hovered path.
+- Not run here: this was built in a cloud session with no Foundry. Written and not yet run: the `feat-tree` batch
+  (`tests/foundry/feat-tree.smoke.js`, 2 tests: links drawn in every tree, a locked feat's unmet term, taking and
+  putting back a chain's first feat, a stub, dimming, the view kept across windows, and level mode), and new tests in
+  the `layout` and `a11y` batches on the Style tree (`featTreeBuilder` in `helpers.js`). Run
+  `npm run smoke -- --batch feat-tree,builder,feats`, `--batch layout` and `--batch a11y`, and the `text-centring` skill
+  at 1×, 1.25× and 1.5× on the nodes, tabs, view switch and panel buttons, before calling it smoke-tested.
+- No pack entry changed, so `overlap`, `premades` and `pack` weren't needed.
+- Unit tests: 35 new (`tests/rules/feat-tree.test.js`, `tests/rules/packs/feat-tree.test.js`, which lays out all 314
+  pack feats and holds the plan's counts, and `tests/rules/feat-tree-view.test.js`). The full run is 17,587, all
+  passing.
+
+### M165: The feat tree as its own window (planned)
+Opened from the sheet, the Catalog Browser and a feat; built after M164 passes its smoke run.
 
 ## Before going public
 See "Before any public release" in `docs/LEGAL.md`, and M54's rename. The Spycraft name is Product Identity.

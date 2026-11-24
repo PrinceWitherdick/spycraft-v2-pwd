@@ -23,6 +23,9 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
     learning about an event harder.
   - Secret Weapon warns when its gear feats don't share one melee or hurled weapon type, and Spider Supremacy's climb
     gives opponents' surprise checks their morale penalty.
+- The builder's Feats step can show the feats as a tree, one feat tree at a time: chains drawn with their links,
+  what each feat needs and opens, the path lit on hover, and Select and Selected in a panel beside it. The list or
+  the tree is remembered for each player (M164).
 - Agents have a home region, chosen in the builder and on the Profile panel: the Level 1 Cultures focus must be it,
   and Communication checks made to the agent read it (M126).
 - Hide an item here keeps a scenery stash for later searches to find, and Safe House records the mission's safe house

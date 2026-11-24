@@ -4,7 +4,7 @@
  * CLAUDE.md asks for a window to be added here when its layout is added or restyled.
  */
 import { answerDialog, describe, expect, importFromPack, it, makeActor, renderSheet, waitFor } from "./harness.js";
-import { BUILDING, builderWindow, change, click, openTab, openWindow, redraw } from "./helpers.js";
+import { BUILDING, builderWindow, change, click, featTreeBuilder, openTab, openWindow, redraw } from "./helpers.js";
 import { auditLayout } from "./layout-audit.js";
 import { windowId } from "../../module/apps/AgentBuilder.js";
 import { CatalogBrowser } from "../../module/apps/CatalogBrowser.js";
@@ -71,6 +71,28 @@ describe("layout", () => {
 		await redraw(builder, () => row().querySelector("[data-action=addFeat]").click());
 		await redraw(builder, () => row().querySelector("[data-action=addFeat]").click());
 		await waitFor(() => !row()?.querySelector("[data-action=addFeat]"), { message: "no Take again at 3 copies" });
+	}, BUILDING);
+
+	// The feat tree view (M164): the Style tree's bands with their stubs, its loose feats, a taken feat selected and the
+	// panel's buttons, the tabs, and the List/Tree switch.
+	it("the builder's feat tree view", async () => {
+		const { builder, restore } = await featTreeBuilder();
+		try {
+			const findings = auditLayout(builder.element).map((finding) => ({ ...finding, path: `feat tree: ${finding.path}` }));
+			expect(findings, listed(findings)).toEqual([]);
+			const tree = builder.element.querySelector(".spycraft-feat-tree");
+			expect(tree.querySelector(".spycraft-feat-tree__node--stub"), "a stub drawn").toBeTruthy();
+			expect(tree.querySelector(".spycraft-feat-tree__detail [data-action=removeItem]"), "the panel's Selected button").toBeTruthy();
+			// A pass means something: the nodes, the tabs and the panel's rows were measured, not skipped.
+			const measured = auditLayout(tree, { all: true });
+			const inside = (selector) => measured.filter(({ path }) => path.includes(selector)).length;
+			expect(measured.length, "the tree measured").toBeGreaterThan(tree.querySelectorAll("[data-feat-node]").length);
+			expect(inside("spycraft-feat-tree__node"), "nodes measured").toBeGreaterThan(10);
+			expect(inside("spycraft-catalog__source"), "tabs measured").toBeGreaterThanOrEqual(13);
+			expect(auditLayout(builder.element.querySelector(".spycraft-builder__views"), { all: true }).length, "the view switch measured").toBeGreaterThan(0);
+		} finally {
+			await restore();
+		}
 	}, BUILDING);
 
 	// The Back's Interests given up with its button, the GC's Hidden tags on the Dossier, and the builder's Discredited

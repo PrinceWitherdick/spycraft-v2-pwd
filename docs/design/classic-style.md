@@ -337,6 +337,33 @@ Each use sets only its padding and font size. **`[aria-pressed="true"]` is the o
 - On the worksheets, `.spycraft-worksheet__top` holds the row, and the box takes the rest of the width.
 - It stays an `img` when it can be changed, since core's `editImage` action takes only an image. It's a button to the keyboard and a screen reader through its role, its Tab stop and its name, and Enter or Space presses it (`keyboardRail`, `actor-sheets.js`).
 
+### Feat tree
+
+```html
+<button type="button" class="spycraft-feat-tree__node" data-feat-node data-action="pickFeatNode" data-state="locked"
+	aria-pressed="false" aria-label="Armor Mastery: Prerequisites not met" aria-describedby="…-line-3"
+	style="--spycraft-feat-col: 2; --spycraft-feat-row: 1">
+	<i class="fa-solid fa-lock spycraft-feat-tree__state" inert></i>
+	<span class="spycraft-feat-tree__words"><span class="spycraft-feat-tree__name">Armor Mastery</span>
+		<span class="spycraft-feat-tree__gates" id="…-line-3"><span class="spycraft-hint--bad">BDB +3</span></span></span>
+</button>
+```
+
+The builder's Feats step in its tree view (M164; `templates/apps/feat-tree.hbs`, `styles/feat-tree.css`).
+- A tree's chains are bands, each a grid of fixed-width nodes (`--spycraft-feat-node-width`) placed by inline
+  `--spycraft-feat-col` and `--spycraft-feat-row`. A band scrolls sideways in its own box, with 3px of padding for the
+  focus ring.
+- A node is a button: a state icon (taken, available, can't tell, locked: each its own icon, so colour isn't the only
+  sign), the name, and its other prerequisites in `--spycraft-muted`, each unmet one `.spycraft-hint--bad`. Its
+  accessible name is the name and state, and the requirements line describes it.
+- Taken has the good colour's bar on its left, selected (`aria-pressed`) the selected colour's ring, and a stub
+  from another tree a dashed border on `--spycraft-faint`.
+- Connectors are an inert SVG behind the nodes, 1.5px of `--spycraft-rule`, dashed for an "or". A trace fades what's
+  off the path to 45% and draws the path in `--spycraft-selected`. A filter fades a node the same way and never hides
+  it. Both only fade, so neither needs the Motion gate.
+- The tabs are the Catalog Browser's (`spycraft-catalog__source`). The detail panel sits beside the tree and drops
+  under it below 44rem (a container query).
+
 ## Keyboard and focus
 
 Every control on a Classic sheet can be reached with Tab and pressed with Enter or Space. `tests/templates.test.js` ("Classic controls") holds the line over the Classic templates.

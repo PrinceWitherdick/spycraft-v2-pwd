@@ -6,7 +6,8 @@ checkout, and Foundry loads it from `Data/systems/spycraft-v2-pwd`.
 Milestones M1–M53, M55–M148 and M155–M157 are built (`docs/ROADMAP.md`; the last audit's briefs are in `docs/plans/m137-m147.md`).
 The agent file (`docs/plans/m148-m154-agent-file.md`) has M148 built and approved, in two themes (green terminal and
 white paper). Planned and not built: M149–M154 and the rest of weapon effects, M158–M163 (`docs/plans/m155-m163-weapon-effects.md`).
-Also planned: the feat tree view, M164–M165 (`docs/plans/m164-m165-feat-tree.md`).
+The feat tree view (`docs/plans/m164-m165-feat-tree.md`): M164 built, its smoke tests written and not yet run in
+Foundry; M165 planned.
 Nothing has been released yet. M54's release tooling is in place, but the rename the Spycraft name needs waits on the
 IP owners, and Alex handles that.
 

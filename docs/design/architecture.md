@@ -7744,6 +7744,21 @@ are in `docs/ROADMAP.md`.
   level's own skill points and feats, which can't qualify for it (p67). Master classes are offered
   from Career Level 10 like the tier's rules say, though the book has none yet (p87).
 
+**The feat tree view (M164).** The Feats step shows its feats as a table or as one tree at a time, by the player's
+`featView` client setting. The tree is drawn from the table's own rows, so both agree on what's available.
+- `module/rules/feat-tree.js` (pure): `featGraph` turns the catalog's parsed prerequisites into nodes and edges (a feat
+  term is an edge, resolved by `featNamed`; everything else stays on the node as a gate), `layoutFeatTree` lays one
+  tree out as bands of columns and rows plus loose feats, and `featPath` gives a node's ancestors and descendants.
+  The builder builds the graph once in `#loadCatalog`, keyed by the catalog's uuids.
+- `module/apps/feat-tree-view.js` holds no builder state, so M165's window can share it. `featTreeContext({rows,
+  graph, tree, filter, selected})` makes the tabs, bands, loose nodes and detail panel. `activateFeatTree` wires the
+  drawn tree: connectors drawn from the nodes' offsets into one SVG per band (redrawn on a `ResizeObserver` and once
+  fonts load), and tracing on `pointerover`/`focusin`, all in place. The builder calls it from `_onRender` and stops it
+  before the next render and on close. The partial `spycraft-feat-tree` (`templates/apps/feat-tree.hbs`) is
+  registered with the builder's step templates.
+- The tree's actions (`pickFeatView`, `pickFeatTree`, `pickFeatNode`) draw only the step part. `pickFeatNode` keeps
+  each band's sideways scroll and returns focus to the node. Taking and putting back reuse `addFeat` and `removeItem`.
+
 ## Archetypes (M35)
 
 Ready-made agent concepts that fill the builder's draft (M10) the way a player would. An archetype is data, and every
