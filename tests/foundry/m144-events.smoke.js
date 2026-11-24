@@ -13,9 +13,9 @@ import { applyDamage } from "../../module/actions/damage.js";
 import { clockSettled, endScene } from "../../module/actions/scene.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
-import { answerDialog, describe, expect, it, makeActor, messagesSince, waitFor } from "./harness.js";
+import { answerDialog, describe, expect, it, makeActor, messagesSince, stage, waitFor } from "./harness.js";
 import {
-	clickCard, everyDie, fight, fillNext, flagOf, linked, makePlayer, newMessage, releaseTargets, setSetting, setting, tokenOf, tokensDrawn,
+	clickCard, everyDie, fight, fillNext, flagOf, linked, loc, makePlayer, newMessage, releaseTargets, setSetting, setting, tokenOf, tokensDrawn,
 	viewScene, warnedBy, withDice, SLOW
 } from "./helpers.js";
 
@@ -35,6 +35,9 @@ async function furyCard(fury) {
 	return eventCard(count);
 }
 
+/** The wind's arrow over the map, if it's drawn. */
+const windArrow = () => document.getElementById(`${SYSTEM_ID}-wind-arrow`);
+
 /** The save cards posted since `count`. */
 const savesSince = (count) => messagesSince(count).filter((message) => cardState(message)?.save);
 
@@ -52,8 +55,10 @@ describe("m144-events", () => {
 		const speed = agent.system.speed;
 		const card = await furyCard("wind.strong");
 		expect(eventState(card).controls).toContain("setWeather");
+		fillNext({ choice: "e" });
 		await clickCard(card, "[data-event-action=setWeather]");
 		await waitFor(() => scene.getFlag(SYSTEM_ID, "weather.wind") === "strong", { message: "the strong wind on the scene" });
+		expect(scene.getFlag(SYSTEM_ID, "weather.windTo"), "blowing east").toBe("e");
 		await waitFor(() => agent.system.speed === speed - 10, { message: "Speed 10 ft. lower" });
 		expect(hurledFeats(agent).map((modifier) => modifier.value)).toContain(-6);
 		const held = scene.getFlag(SYSTEM_ID, "furyWeather");
@@ -67,6 +72,8 @@ describe("m144-events", () => {
 		await game.time.advance(held.ends - game.time.worldTime + 1);
 		await clockSettled();
 		await waitFor(() => !scene.getFlag(SYSTEM_ID, "weather.wind") && !scene.getFlag(SYSTEM_ID, "furyWeather"), { message: "the wind cleared" });
+		expect(scene.getFlag(SYSTEM_ID, "weather.windTo"), "its direction cleared with it").toBeFalsy();
+		expect(windArrow(), "no arrow once it's gone").toBe(null);
 		await waitFor(() => agent.system.speed === speed, { message: "Speed back" });
 		expect(hurledFeats(agent).some((modifier) => modifier.value === -6), "no wind penalty").toBe(false);
 	}, SLOW);
@@ -97,6 +104,42 @@ describe("m144-events", () => {
 		await waitFor(() => agent.system.speed === speed, { message: "Speed back off the windy scene" });
 		await windy.createEmbeddedDocuments("Token", [data]);
 		await waitFor(() => agent.system.speed === speed - 10, { message: "Speed lower again back on it" });
+	}, SLOW);
+
+	it("the wind's arrow points the way it blows, a failed save blows a character that way, and a sailing vehicle's heading follows its token (p297, p403–404)", async () => {
+		const agent = await ownedAgent();
+		const boat = await makeActor("vehicle", {
+			...linked, name: "Smoke sloop", system: { vehicleType: "standardWater", size: "L (1×3, D 3 ft.)", occupancy: "1+3", mph: "6/50", accelerationTurning: "4/3", qualities: "WND" }
+		});
+		const scene = await viewScene([{ actor: agent }, { actor: boat, x: 12, y: 10 }]);
+		const card = await furyCard("wind.strong");
+		fillNext({ choice: "e" });
+		await clickCard(card, "[data-event-action=setWeather]");
+		await waitFor(() => scene.getFlag(SYSTEM_ID, "weather.windTo") === "e", { message: "the wind blowing east" });
+		// Every user sees the arrow: east, the canvas's 0°, is the up arrow turned a quarter.
+		const arrow = await waitFor(() => windArrow(), { message: "the wind's arrow" });
+		expect(arrow.querySelector(".spycraft-wind-arrow__icon").style.transform).toBe("rotate(90deg)");
+		expect(arrow.textContent).toContain(loc("spycraft.events.weather.directions.e"));
+		expect(arrow.dataset.tooltip).toContain("−10");
+
+		stage("a failed save blows them east");
+		tokenOf(agent).control({ releaseOthers: true });
+		const count = game.messages.size;
+		await withDice(everyDie(1), () => clickCard(card, "[data-event-action=applyFury]"));
+		await waitFor(() => messagesSince(count).some((message) => message.content.includes(`${loc("spycraft.events.weather.directions.e")} (p403–404)`)), { message: "the push names the way" });
+
+		stage("the sloop's heading follows its token");
+		const token = tokenOf(boat);
+		await token.update({ x: token.x + 300 });
+		await waitFor(() => boat.system.wind.heading === "with", { message: "sailing east, with the wind" });
+		await token.update({ x: token.x - 600 });
+		await waitFor(() => boat.system.wind.heading === "against", { message: "sailing west, against it" });
+		await token.update({ y: token.y + 300 });
+		await waitFor(() => boat.system.wind.heading === "across", { message: "sailing south, across it" });
+
+		stage("a light wind shows no arrow");
+		await scene.update({ [`flags.${SYSTEM_ID}.weather.wind`]: "light" });
+		await waitFor(() => !windArrow(), { message: "the arrow gone in a light wind" });
 	}, SLOW);
 
 	it("rain set as snow worsens toward a blizzard, and fog sets Table 5.14's fog (p403)", async () => {

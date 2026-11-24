@@ -3,6 +3,7 @@ import {
 	NATURES_FURY,
 	TORNADO,
 	WIND,
+	WIND_DIRECTIONS,
 	furyAsksFall,
 	furyClock,
 	furyClockDue,
@@ -15,8 +16,12 @@ import {
 	responsibilityUntil,
 	runawayHits,
 	volcanicBomb,
+	rolledWindDirection,
+	windAngle,
+	windArrowShown,
 	windAttack,
 	windFireSave,
+	windHeading,
 	windSlows
 } from "../../module/rules/events.js";
 import { NATURE_CONTAGIONS, contagion } from "../../module/rules/contagions.js";
@@ -90,6 +95,38 @@ describe("the wind (Table 7.3, p404; M144)", () => {
 	it("costs the saves that stop a fire spreading 2 a level", () => {
 		expect(["light", "moderate", "strong", "severe"].map(windFireSave)).toEqual([-2, -4, -6, -8]);
 		expect(WIND.tornado.fire).toBe(0);
+	});
+});
+
+describe("the wind's direction (p297, p403–404; M144)", () => {
+	it("names the eight compass points as canvas angles, north at the top", () => {
+		expect(WIND_DIRECTIONS).toEqual(["n", "ne", "e", "se", "s", "sw", "w", "nw"]);
+		expect(WIND_DIRECTIONS.map(windAngle)).toEqual([270, 315, 0, 45, 90, 135, 180, 225]);
+		expect(windAngle("")).toBe(null);
+		expect(windAngle("up")).toBe(null);
+	});
+
+	it("rolls a direction on a d8, 1 north and on clockwise", () => {
+		expect([1, 2, 3, 4, 5, 6, 7, 8].map(rolledWindDirection)).toEqual(WIND_DIRECTIONS);
+	});
+
+	it("shows the arrow from a moderate wind up, the first that slows anyone", () => {
+		expect(["light", "moderate", "strong", "severe", "tornado"].map(windArrowShown)).toEqual([false, true, true, true, true]);
+		expect(windArrowShown("")).toBe(false);
+	});
+
+	it("heads a sailing vehicle with, across or against the wind by the way it travels (p297)", () => {
+		// The wind blows east (0°).
+		expect(windHeading(0, 0)).toBe("with");
+		expect(windHeading(0, 45)).toBe("with");
+		expect(windHeading(0, -45)).toBe("with");
+		expect(windHeading(0, 90)).toBe("across");
+		expect(windHeading(0, 270)).toBe("across");
+		expect(windHeading(0, 135)).toBe("against");
+		expect(windHeading(0, 180)).toBe("against");
+		// Angles past a full turn read the same.
+		expect(windHeading(270, -90)).toBe("with");
+		expect(windHeading(315, 135)).toBe("against");
 	});
 });
 

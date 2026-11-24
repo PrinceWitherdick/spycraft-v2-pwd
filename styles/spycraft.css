@@ -536,3 +536,46 @@ first paragraph's would stack on it. */
 	justify-content: flex-start;
 	gap: 0.35rem;
 }
+
+/*
+ * The wind's arrow over the map (module/actions/wind.js; M144): a round-ended badge at the top of the screen, from a
+ * moderate wind up, with an arrow the way the wind blows and the wind's level beside it. It sits in Foundry's interface,
+ * not a window, so it takes the interface's own theme colours.
+ */
+.spycraft-wind-arrow {
+	--spycraft-wind-arrow-paper: var(--color-cool-5-90, rgb(11 10 19 / 90%));
+	--spycraft-wind-arrow-ink: var(--color-light-1, #f0f0e0);
+	position: fixed;
+	top: 0.75rem;
+	left: 50%;
+	z-index: var(--z-index-ui, 30);
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	padding: 0.375rem 0.75rem;
+	border: 1px solid var(--spycraft-rule);
+	border-radius: 999px;
+	background: var(--spycraft-wind-arrow-paper);
+	color: var(--spycraft-wind-arrow-ink);
+	font-size: var(--font-size-14, 14px);
+	transform: translateX(-50%);
+	pointer-events: auto;
+}
+
+.spycraft-wind-arrow .spycraft-wind-arrow__icon {
+	flex: 0 0 auto;
+	font-size: 1.125rem;
+	line-height: 1;
+}
+
+.spycraft-wind-arrow .spycraft-wind-arrow__label {
+	display: block;
+	line-height: 1;
+	white-space: nowrap;
+}
+
+@supports (text-box: trim-both cap alphabetic) {
+	.spycraft-wind-arrow .spycraft-wind-arrow__label {
+		text-box: trim-both cap alphabetic;
+	}
+}
