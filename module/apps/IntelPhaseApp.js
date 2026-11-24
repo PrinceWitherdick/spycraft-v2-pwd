@@ -1,8 +1,8 @@
 import { activeAgents, missionThreatLevel, playerAgents } from "../actions/action-dice.js";
-import { briefingPages, createBriefing, currentIntelFiles, onBriefingPage, onJournalChange, openTransmitDialog, playTransmission, previewBriefing, readTally, seenHere } from "../actions/briefing.js";
+import { briefingPages, briefingStyleLabel, createBriefing, currentIntelFiles, onBriefingPage, onJournalChange, openBriefingPage, openTransmitDialog, playTransmission, previewBriefing, readTally, seenHere } from "../actions/briefing.js";
 import { currentMission, currentReview, inIntelPhase } from "../actions/campaign.js";
 import { confirm } from "../actions/check.js";
-import { canSeeLocation, currentLocation, locationShown, openLocationEditor, openLocator, showLocation } from "../actions/locator.js";
+import { openLocationEditor, openLocator, showLocation } from "../actions/locator.js";
 import {
 	addBundleEntry,
 	addBundleItem,
@@ -25,7 +25,7 @@ import {
 } from "../actions/intel-phase.js";
 import { playCue } from "../audio/synth.js";
 import { CALIBERS } from "../config.js";
-import { compareText, money, t } from "../i18n.js";
+import { byName, formatWhen, money, t } from "../i18n.js";
 import { MISSION_SOURCES, mayDelayDetails } from "../rules/gear.js";
 import { KEPT_SOURCE } from "../rules/long-term-gear.js";
 import { nextUnshown } from "../rules/intel-files.js";
@@ -40,6 +40,7 @@ import { categoryLabel, categoryOptions } from "../sheets/gear-labels.js";
 import { gearPicksContext } from "../sheets/gear-picks-context.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { SingletonApp } from "./SingletonApp.js";
+import { RedrawIfChanged } from "./redraw-if-changed.js";
 import { bundleContext } from "./intel-phase/bundle-context.js";
 import { missionPickersOpen, openMissionPicker, refreshMissionPickers } from "./intel-phase/mission-gear-host.js";
 import { applyOpsMotion, bootOps, decodeText, flashOps } from "./ops/motion.js";
@@ -63,24 +64,25 @@ function countdownNow(timer, inPhase) {
 	return left && { ...left, label: left.over ? t("spycraft.intelPhase.timer.up") : left.text };
 }
 
-/** @type {Intl.DateTimeFormat|null} Hours and minutes, made on first use: game.i18n isn't ready when modules load. */
-let clock = null;
-
 /** @param {number} at ms. @returns {string} The time of day, as this browser writes it. */
-const timeOfDay = (at) => (clock ??= new Intl.DateTimeFormat(game.i18n.lang, { hour: "2-digit", minute: "2-digit" })).format(at);
+const timeOfDay = (at) => formatWhen(at, "clock");
 
 /** @param {HTMLElement} target A control on a briefing's row. @returns {Promise<JournalEntryPage|null>} */
 const briefingOf = (target) => fromUuid(target.dataset.uuid);
+
+/**
+ * The agent whose card a control is on.
+ * @param {HTMLElement} target
+ * @returns {Actor|undefined}
+ */
+const actorOf = (target) => game.actors.get(target.closest("[data-actor-id]")?.dataset.actorId ?? "");
 
 /**
  * The gear a control on an agent's card belongs to.
  * @param {HTMLElement} target
  * @returns {Item|null}
  */
-function gearOf(target) {
-	const actor = game.actors.get(target.closest("[data-actor-id]")?.dataset.actorId ?? "");
-	return actor?.items.get(target.closest("[data-item-id]")?.dataset.itemId ?? "") ?? null;
-}
+const gearOf = (target) => actorOf(target)?.items.get(target.closest("[data-item-id]")?.dataset.itemId ?? "") ?? null;
 
 /**
  * A window action on the gear a control belongs to, with the gear actions (module/actions/gear.js) loaded.
@@ -104,7 +106,7 @@ const onGear = (run) => async (_event, target) => {
  *  - the GC's controls: the countdown, New Mission, and starting or ending the phase.
  * It opens for players when the phase starts or a bundle is offered.
  */
-export class IntelPhaseApp extends SingletonApp {
+export class IntelPhaseApp extends RedrawIfChanged(SingletonApp) {
 	static DEFAULT_OPTIONS = {
 		id: `${SYSTEM_ID}-intel-phase`,
 		// The ops look is dark in both of Foundry's themes (styles/ops.css).
@@ -117,7 +119,7 @@ export class IntelPhaseApp extends SingletonApp {
 			transmit: onBriefingPage(briefingOf, openTransmitDialog),
 			preview: onBriefingPage(briefingOf, previewBriefing),
 			newBriefing: () => createBriefing(),
-			openPage: onBriefingPage(briefingOf, (page) => page.parent?.sheet?.render({ force: true, pageId: page.id })),
+			openPage: onBriefingPage(briefingOf, openBriefingPage),
 			// The GC's Intel files, where every briefing is kept (the GC Toolkit's page).
 			openIntelFiles: () => game.system.api.openGmToolkit("intel"),
 			// The mission's place: the globe, the GC's form for it, and showing it to the team.
@@ -174,17 +176,11 @@ export class IntelPhaseApp extends SingletonApp {
 	#ticker = null;
 
 	/**
-	 * What every part reads, read once a render: the mission ledger, the board, whether the phase is on, and the
-	 * mission's Caliber.
-	 * @type {{mission: object, board: import("../rules/intel-phase.js").Board, inPhase: boolean, caliber: number}|null}
+	 * What every part reads, read once a render: the mission ledger (whose `intelPhase` says whether the phase is on),
+	 * the board, and the mission's Caliber.
+	 * @type {{mission: object, board: import("../rules/intel-phase.js").Board, caliber: number}|null}
 	 */
 	#now = null;
-
-	/** @type {string|null} The board's cards as last drawn, as JSON, so a redraw that changes none of them is skipped. */
-	#drawnBoard = null;
-
-	/** @type {object[]|null} The board's cards worked out for this render (_renderHTML). */
-	#cards = null;
 
 	/** @type {string} The agent just marked ready here, whose card flares when the board next draws. */
 	#flare = "";
@@ -202,7 +198,7 @@ export class IntelPhaseApp extends SingletonApp {
 		const context = await super._prepareContext(options);
 		const gm = game.user.isGM;
 		const mission = currentMission();
-		this.#now = { mission, board: currentBoard(), inPhase: mission.intelPhase, caliber: getSetting(SETTINGS.missionCaliber) };
+		this.#now = { mission, board: currentBoard(), caliber: getSetting(SETTINGS.missionCaliber) };
 		// Votes and Ready ticks are sent to the GC's browser, so a player needs one logged in to make them.
 		return Object.assign(context, { gm, inPhase: mission.intelPhase, canAsk: gm || Boolean(game.users.activeGM) });
 	}
@@ -216,7 +212,7 @@ export class IntelPhaseApp extends SingletonApp {
 		const { mission, board, caliber } = this.#now;
 		if (partId === "header") Object.assign(context, this.#headerContext());
 		if (partId === "facts") context.facts = this.#factsContext();
-		if (partId === "location") context.location = IntelPhaseApp.#locationContext();
+		if (partId === "location") context.location = this.#locationContext();
 		if (partId === "briefings") context.briefings = this.#briefingsContext(board);
 		if (partId === "bundle") {
 			const { bundle } = mission;
@@ -227,7 +223,9 @@ export class IntelPhaseApp extends SingletonApp {
 			// Entries still to be handed out that no one carries yet.
 			context.needsHolders = bundle.items.some((entry) => !entry.issued && !game.actors.has(entry.holder));
 		}
-		if (partId === "board") context.agents = this.#cards ?? this.#boardCards();
+		// An agent's actor and items change often in play (damage, ammo, action dice), and most of it doesn't show on
+		// the board: those redraws (registerIntelPhaseApp) leave it as drawn when its cards come out the same.
+		if (partId === "board") this._signPart(partId, context.agents = this.#boardCards());
 		if (partId === "gc") {
 			context.timerOn = Boolean(board.timer);
 			context.minutes = board.timer?.minutes ?? PLANNING_MINUTES;
@@ -240,7 +238,8 @@ export class IntelPhaseApp extends SingletonApp {
 	 * The head of the window: the mission, whether the phase is on, how many agents are ready, and the countdown.
 	 */
 	#headerContext() {
-		const { mission, board, inPhase, caliber } = this.#now;
+		const { mission, board, caliber } = this.#now;
+		const inPhase = mission.intelPhase;
 		const agents = playerAgents();
 		const ready = agents.filter((actor) => board.ready[actor.id]).length;
 		const left = countdownNow(board.timer, inPhase);
@@ -305,13 +304,15 @@ export class IntelPhaseApp extends SingletonApp {
 	 * Where the mission is, for whoever is let see it: the GC, and the players once they've been shown.
 	 * @returns {{line: string, coordinates: string, shown: boolean}|null}
 	 */
-	static #locationContext() {
-		const location = canSeeLocation() ? currentLocation() : null;
-		if (!location) return null;
+	#locationContext() {
+		const { mission, board } = this.#now;
+		const { location } = mission;
+		const shown = Boolean(board.located);
+		if (!location || !(game.user.isGM || shown)) return null;
 		return {
 			line: locationLine(location) || t("spycraft.locator.unnamed"),
 			coordinates: formatCoordinates(location.lat, location.lon, 2),
-			shown: locationShown()
+			shown
 		};
 	}
 
@@ -322,16 +323,16 @@ export class IntelPhaseApp extends SingletonApp {
 	 */
 	#briefingsContext(board) {
 		const gm = game.user.isGM;
-		const styleLabel = (style) => (style ? t(`spycraft.briefing.styles.${style}`) : "");
+		const styleLabel = (style) => (style ? briefingStyleLabel(style) : "");
 		const files = gm ? currentIntelFiles() : null;
-		const sendings = new Map(Object.values(files?.files ?? {}).flatMap((file) => file.sent).map((sending) => [sending.id, sending]));
+		const sendingOf = (record) => files?.files[record.page]?.sent.find((sending) => sending.id === record.id);
 		const seen = gm ? [] : seenHere();
 		const sent = transmissionsFor(board, game.user.id, gm).map((record) => ({
 			...record,
 			styleLabel: styleLabel(record.style),
 			when: timeOfDay(record.at),
 			audience: record.to.length ? record.to.map((id) => game.users.get(id)?.name ?? "").filter(Boolean).join(", ") : t("spycraft.intelPhase.everyone"),
-			...readTally(sendings.get(record.id)),
+			...readTally(sendingOf(record)),
 			unread: !gm && !seen.includes(record.id)
 		}));
 		const pages = gm ? briefingPages() : [];
@@ -346,7 +347,7 @@ export class IntelPhaseApp extends SingletonApp {
 	#steps(input) {
 		const steps = intelSteps(input);
 		// The first step still to do or to look at is where the agent is now.
-		const now = this.#now.inPhase ? steps.find((step) => step.state === "todo" || step.state === "warn")?.key : "";
+		const now = this.#now.mission.intelPhase ? steps.find((step) => step.state === "todo" || step.state === "warn")?.key : "";
 		return steps.map((step, index) => ({
 			key: step.key,
 			state: step.state,
@@ -371,8 +372,7 @@ export class IntelPhaseApp extends SingletonApp {
 		const picks = gearPicksContext(actor);
 		const { loadout, gear } = actor.system;
 		const owner = actor.isOwner;
-		const { inPhase } = this.#now;
-		const byName = (a, b) => compareText(a.name, b.name);
+		const inPhase = this.#now.mission.intelPhase;
 		const items = actor.items.filter((item) => MISSION_SOURCES.includes(item.system.pick?.source))
 			.sort(byName)
 			.map((item) => ({
@@ -458,24 +458,6 @@ export class IntelPhaseApp extends SingletonApp {
 		return playerAgents().map((actor) => this.#agentCard(actor, board, mission.bundle));
 	}
 
-	/**
-	 * An agent's actor and items change often in play (damage, ammo, action dice), and most of it doesn't show on the
-	 * board. For those redraws (`boardIfChanged`, registerIntelPhaseApp) its cards are worked out first, and the part is
-	 * left as drawn when they come out the same. Any other render draws it.
-	 * @override
-	 */
-	async _renderHTML(context, options) {
-		this.#cards = null;
-		if (options.parts.includes("board")) {
-			const cards = this.#boardCards();
-			const key = JSON.stringify(cards);
-			if (options.boardIfChanged && !options.isFirstRender && key === this.#drawnBoard) options.parts = options.parts.filter((part) => part !== "board");
-			this.#drawnBoard = key;
-			this.#cards = cards;
-		}
-		return super._renderHTML(context, options);
-	}
-
 	/** @override */
 	async _onRender(context, options) {
 		await super._onRender(context, options);
@@ -540,7 +522,7 @@ export class IntelPhaseApp extends SingletonApp {
 		clearTimeout(this.#ticker);
 		this.#ticker = null;
 		const digits = this.element?.querySelector("[data-countdown]");
-		const left = digits && this.#now ? countdownNow(this.#now.board.timer, this.#now.inPhase) : null;
+		const left = digits && this.#now ? countdownNow(this.#now.board.timer, this.#now.mission.intelPhase) : null;
 		if (!left) return;
 		if (digits.textContent !== left.label) digits.textContent = left.label;
 		digits.classList.toggle("spycraft-ops__countdown--urgent", left.urgent);
@@ -567,7 +549,7 @@ export class IntelPhaseApp extends SingletonApp {
 	 * @param {HTMLElement} target
 	 */
 	static #saveGearField(target) {
-		const actor = game.actors.get(target.closest("[data-actor-id]")?.dataset.actorId ?? "");
+		const actor = actorOf(target);
 		if (!actor?.isOwner) return;
 		const value = target.tagName === "STRING-TAGS" ? target.value
 			: target.type === "number" ? wholeNumber(target.value)
@@ -645,9 +627,9 @@ export class IntelPhaseApp extends SingletonApp {
 	 * @this {IntelPhaseApp}
 	 */
 	static async #onStep(_event, target) {
-		const actor = game.actors.get(target.closest("[data-actor-id]")?.dataset.actorId ?? "");
-		if (!actor?.isOwner) return;
 		const card = target.closest("[data-actor-id]");
+		const actor = actorOf(target);
+		if (!actor?.isOwner) return;
 		switch (target.dataset.step) {
 			case "bundle": {
 				const panel = this.element.querySelector(".spycraft-intel-phase__bundle");
@@ -768,7 +750,7 @@ export function registerIntelPhaseApp() {
 		}
 		// Only the GC has the last part (_configureRenderParts).
 		const drawn = [...parts].filter((part) => part !== "gc" || game.user.isGM);
-		if (drawn.length) IntelPhaseApp.refresh({ parts: drawn, boardIfChanged: true });
+		if (drawn.length) IntelPhaseApp.refresh({ parts: drawn, ifChanged: true });
 		if (allPickers) refreshMissionPickers();
 		else for (const id of pickers) refreshMissionPickers(id);
 		parts.clear();

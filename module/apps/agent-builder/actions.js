@@ -16,6 +16,8 @@ import { POINT_BUY_MAX, POINT_BUY_MIN, draftItems, newId, setRanks } from "./sha
 import { originShown } from "./steps-concept-to-class.js";
 import { rankLevelIndex, skillRanks } from "./steps-skills-to-gear.js";
 import { dialogClasses, spycraftDialog } from "../../dialogs.js";
+import { SETTINGS, setSetting } from "../../settings.js";
+import { rememberTreeScroll } from "../feat-tree-view.js";
 
 /**
  * The character builder's (module/apps/AgentBuilder.js) step buttons: its
@@ -278,6 +280,38 @@ export async function onRemoveItem(_event, target) {
 		draft.items = draft.items.filter((entry) => entry._id !== id);
 		if (item?.type === "class") draft.system.advancement = draft.system.advancement.filter((entry) => entry.class !== id);
 	});
+}
+
+/** Switch the Feats step between the list and the tree (M164), remembering the choice for this player. */
+export async function onPickFeatView(_event, target) {
+	const view = target.dataset.view === "tree" ? "tree" : "list";
+	internals(this).featFilter.view = view;
+	await setSetting(SETTINGS.featView, view);
+	await this.render({ parts: ["step"] });
+}
+
+/** Show another feat tree in the tree view; the list's tree filter follows it. */
+export async function onPickFeatTree(_event, target) {
+	internals(this).featFilter.tree = target.dataset.tree ?? "";
+	await this.render({ parts: ["step"] });
+}
+
+/**
+ * Select a feat in the tree view, filling the detail panel. A stub or a link to another tree's feat shows that tree.
+ * Taking it stays a second, deliberate press of the panel's button. Only the step is drawn again, and each band's
+ * sideways scroll is kept.
+ */
+export async function onPickFeatNode(_event, target) {
+	const filter = internals(this).featFilter;
+	const { uuid, tree } = target.dataset;
+	const switching = Boolean(tree) && tree !== filter.tree;
+	filter.node = uuid ?? "";
+	if (switching) filter.tree = tree;
+	const restore = switching ? () => {} : rememberTreeScroll(this.element);
+	await this.render({ parts: ["step"] });
+	restore();
+	// Focus comes back to the node, where the keyboard left it.
+	this.element.querySelector(`.spycraft-feat-tree [data-feat-node][data-uuid="${CSS.escape(filter.node)}"]`)?.focus({ preventScroll: !switching });
 }
 
 /** Show a compendium or world item's own sheet, to read it. */

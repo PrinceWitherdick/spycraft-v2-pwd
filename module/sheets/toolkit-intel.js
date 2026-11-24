@@ -1,6 +1,5 @@
-import { briefingHeading, briefingPages, currentIntelFiles, readTally } from "../actions/briefing.js";
-import { compareText, t } from "../i18n.js";
-import { briefingStyle } from "../rules/briefing.js";
+import { briefingHeading, briefingPages, briefingStyleLabel, currentIntelFiles, readTally } from "../actions/briefing.js";
+import { compareText, formatWhen, t } from "../i18n.js";
 import { FILE_FILTERS, UNFILED, fileCabinet, receiptStage } from "../rules/intel-files.js";
 
 /**
@@ -25,15 +24,12 @@ const STAGE_CHIPS = Object.freeze({
 	finished: "spycraft-ops__chip--good"
 });
 
-/** @type {Intl.DateTimeFormat|null} Made on first use: game.i18n isn't ready when modules load. */
-let dateTime = null;
-
 /**
  * When something happened, as the GC's browser writes a date and a time.
  * @param {number} at ms.
  * @returns {string}
  */
-const when = (at) => (at ? (dateTime ??= new Intl.DateTimeFormat(game.i18n.lang, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })).format(at) : "");
+const when = (at) => (at ? formatWhen(at, "stamp") : "");
 
 /**
  * One sending as the page shows it: when and to whom, and each player's receipt.
@@ -89,7 +85,7 @@ export function toolkitIntelContext({ closed = new Set(), file: openFile = "", f
 			drawerName: folder?.name ?? unfiled,
 			subject: system.subject ?? "",
 			...briefingHeading(system),
-			styleLabel: t(`spycraft.briefing.styles.${briefingStyle(system.style)}`)
+			styleLabel: briefingStyleLabel(system.style)
 		};
 	});
 	const drawers = fileCabinet(pages, state, { filter })

@@ -38,6 +38,8 @@ import { SQUARE_DEFENSE, parseRange, rangePenalty } from "../rules/combat.js";
 import { ACID_SHED, acidShed, damageSaveDc } from "../rules/damage.js";
 import { ATTENTION_BLAST } from "../rules/events.js";
 import { upgradeEffects } from "../rules/gear-rules.js";
+import { weaponKind } from "../rules/animation-preset.js";
+import { blastLookKey, coneLookKey } from "../rules/effect-catalogue.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { refundRollerDice, spendRollerDice } from "./action-dice.js";
 import { RINGS_FLAG, registerAreaRings, shapeCenter } from "./area-rings.js";
@@ -53,6 +55,7 @@ import { actorToken } from "./scene.js";
 import { hurtPrior, noteHurt } from "./standing.js";
 import { blastCover, blastMoves, shieldedFrom } from "./map-reading.js";
 import { ownCover } from "./cover-feats.js";
+import { EFFECT_FLAG } from "./effects.js";
 import { cachedHolders } from "./team-rules.js";
 
 /**
@@ -287,6 +290,25 @@ export function createSquareRegion(scene, point, { name, color, flags }) {
 export function squareMiddle(region) {
 	const shape = region.shapes[0];
 	return shape ? { x: shape.x + (shape.width ?? 0) / 2, y: shape.y + (shape.height ?? 0) / 2 } : null;
+}
+
+/**
+ * The Regions on a scene that carry a system flag, such as scenery stashes and spoiled squares, each with its flag,
+ * its square's middle and its feet from a point.
+ * @param {Scene} scene
+ * @param {{x: number, y: number}|null} from In pixels; with none, every distance is Infinity.
+ * @param {string} key The flag.
+ * @param {(flag: object) => boolean} keep Which flags count.
+ * @returns {{region: RegionDocument, flag: object, to: {x: number, y: number}|null, distance: number}[]}
+ */
+export function flaggedSquares(scene, from, key, keep) {
+	return scene.regions.reduce((found, region) => {
+		const flag = region.getFlag(SYSTEM_ID, key);
+		if (!flag || !keep(flag)) return found;
+		const to = squareMiddle(region);
+		found.push({ region, flag, to, distance: from && to ? scene.grid.measurePath([from, to]).distance : Infinity });
+		return found;
+	}, []);
 }
 
 /**
@@ -749,11 +771,13 @@ export async function placeBlast({ name, point, formula, increment }) {
  *   cyclone attack's spin isn't an explosion.
  * @param {{target: string, dice: number}|null} [input.critical] A critical hit's dice and the actor it was scored on,
  *   which a vehicle or other item hit takes with the blast (p226, p291; M121).
+ * @param {string|null} [input.effectKind] The weapon's kind (module/rules/animation-preset.js weaponKind), for what a
+ *   deviated miss bounces as on the map (module/actions/effects.js).
  * @returns {Promise<ChatMessage|null>}
  */
 export async function placeArea({
 	actor, area, damage, amount, name, point, fixed = false, source = "", attackBonus = 0, deviation = null, rolls = [], origin: from = null, noReflex = [],
-	aimed = null, saveDcBonus = 0, spare = [], fullRings = 1, ask = true, critical = null
+	aimed = null, saveDcBonus = 0, spare = [], fullRings = 1, ask = true, critical = null, effectKind = null
 }) {
 	if (!canvas.ready) return warn("spycraft.area.noScene");
 	const scene = canvas.scene;
@@ -796,6 +820,12 @@ export async function placeArea({
 		full += extra.total;
 	}
 
+	// What the map shows as it goes down (module/actions/effects.js): by its look, and by its dice at their highest, so
+	// a pipe bomb and a satchel charge differ in more than their radius.
+	const types = area.kind === "cluster" ? [...CLUSTER.types] : damage.types ?? [];
+	const maximum = damage?.formula && Roll.validate(damage.formula) ? (await new Roll(damage.formula).evaluate({ maximize: true })).total : full;
+	const effect = (look) => ({ [EFFECT_FLAG]: { look, maximum: Math.max(full, maximum), ...(effectKind ? { kind: effectKind } : {}) } });
+
 	let regionUuid;
 	if (area.kind === "cone") {
 		// A beehive round spreads like a directional mine, from the weapon toward the target (p322).
@@ -804,27 +834,29 @@ export async function placeArea({
 		if (!origin) return null;
 		const rotation = (Math.atan2(toward.y - origin.y, toward.x - origin.x) * 180) / Math.PI;
 		regionUuid = await createRegion(scene, regionData({
-			scene, name, kind: "cone", center: origin, radius: (blastRings(full) + 1) * increment, rotation, flags: { [AREA_FLAG]: true }
+			scene, name, kind: "cone", center: origin, radius: (blastRings(full) + 1) * increment, rotation, flags: { [AREA_FLAG]: true, ...effect(coneLookKey(types)) }
 		}));
 	} else if (area.kind === "cluster") {
 		const radius = (area.feet ?? 5) / 5;
 		const at = fixed ? point : await pickPoint(name, radius);
 		if (!at) return null;
-		regionUuid = await createRegion(scene, regionData({ scene, name, kind: area.kind, center: at, radius, flags: { [AREA_FLAG]: true }, aimed }));
+		regionUuid = await createRegion(scene, regionData({
+			scene, name, kind: area.kind, center: at, radius, flags: { [AREA_FLAG]: true, ...effect(blastLookKey(area, types)) }, aimed
+		}));
 	} else {
 		// The squares a blast reaches, ring by ring, as the diagrams draw them (p346).
 		const rings = blastRings(full, wholeRings);
 		const at = fixed ? point : await pickBlast(name, increment, rings, { amount: full });
 		if (!at) return null;
 		regionUuid = await createRegion(scene, blastRegionData({
-			scene, name, kind: area.kind, center: snapToZero(scene, at, increment), increment, rings, amount: full, flags: { [AREA_FLAG]: true }, aimed,
+			scene, name, kind: area.kind, center: snapToZero(scene, at, increment), increment, rings, amount: full,
+			flags: { [AREA_FLAG]: true, ...effect(blastLookKey(area, types)) }, aimed,
 			fullRings: wholeRings
 		}));
 	}
 	const region = regionUuid ? fromUuidSync(regionUuid) : null;
 	if (!region) return warn("spycraft.area.noRegion");
 
-	const types = area.kind === "cluster" ? [...CLUSTER.types] : damage.types;
 	const state = {
 		kind: area.kind,
 		name,
@@ -1244,9 +1276,10 @@ async function deviateMiss(message, { hit = false } = {}) {
 	}
 	amount ??= await areaAmount(attack, rolls);
 	if (amount === null) return;
+	const thrown = actor.items.get(attack.weapon.id);
 	await placeArea({
 		actor, area, damage: attack.damage, amount, name: attack.weapon.name, point, fixed: true, source: message.id,
-		attackBonus: state.bonus ?? 0, deviation, rolls, aimed: deviation ? aimed : null
+		attackBonus: state.bonus ?? 0, deviation, rolls, aimed: deviation ? aimed : null, effectKind: thrown ? weaponKind(thrown.system) : null
 	});
 }
 

@@ -21,10 +21,8 @@ const GENERIC = ["mark", "status", "finalAttack", "extraHalf", "gainDice", "ends
  * listed here whose rules all have a handler fails the test.
  */
 const COUNTERS = {
-	// Listed for M108 by M106, but no Strategy: each is the GC's to play out (M126 confirmed it).
-	doppelganger: "the GC: a persona's own character sheet is the table's to run",
-	crowdControl: "the GC: what a crowd does with its orders is the GC's to play",
-	switcheroo: "the GC: which cargo was a decoy is the player's story to tell"
+	// None left: M147 gave the Switcheroo, Crowd Control and Doppelganger their parts (module/actions/class-extras.js,
+	// class-options.js, doppelganger.js).
 };
 
 /** Every .js file under a folder. */

@@ -36,3 +36,15 @@ export function featSortHeadings({ sort, descending } = {}) {
 		return [key, { state, icon: SORT_ICONS[state] }];
 	}));
 }
+
+/**
+ * Whether the feat list shows a feat under its filter.
+ * @param {{name: string, tree: string, met: boolean, taken: boolean}} feat
+ * @param {{search: string, tree: string, available: boolean}} filter
+ * @returns {boolean}
+ */
+export function featShown(feat, filter) {
+	if (filter.tree && feat.tree !== filter.tree) return false;
+	if (filter.available && (!feat.met || feat.taken)) return false;
+	return !filter.search || feat.name.toLowerCase().includes(filter.search.toLowerCase());
+}

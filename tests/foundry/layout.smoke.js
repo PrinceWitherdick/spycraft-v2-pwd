@@ -4,7 +4,7 @@
  * CLAUDE.md asks for a window to be added here when its layout is added or restyled.
  */
 import { answerDialog, describe, expect, importFromPack, it, makeActor, renderSheet, waitFor } from "./harness.js";
-import { BUILDING, builderWindow, change, click, openTab, openWindow, redraw } from "./helpers.js";
+import { BUILDING, builderWindow, change, click, featTreeBuilder, openTab, openWindow, redraw } from "./helpers.js";
 import { auditLayout } from "./layout-audit.js";
 import { windowId } from "../../module/apps/AgentBuilder.js";
 import { CatalogBrowser } from "../../module/apps/CatalogBrowser.js";
@@ -71,6 +71,28 @@ describe("layout", () => {
 		await redraw(builder, () => row().querySelector("[data-action=addFeat]").click());
 		await redraw(builder, () => row().querySelector("[data-action=addFeat]").click());
 		await waitFor(() => !row()?.querySelector("[data-action=addFeat]"), { message: "no Take again at 3 copies" });
+	}, BUILDING);
+
+	// The feat tree view (M164): the Style tree's bands with their stubs, its loose feats, a taken feat selected and the
+	// panel's buttons, the tabs, and the List/Tree switch.
+	it("the builder's feat tree view", async () => {
+		const { builder, restore } = await featTreeBuilder();
+		try {
+			const findings = auditLayout(builder.element).map((finding) => ({ ...finding, path: `feat tree: ${finding.path}` }));
+			expect(findings, listed(findings)).toEqual([]);
+			const tree = builder.element.querySelector(".spycraft-feat-tree");
+			expect(tree.querySelector(".spycraft-feat-tree__node--stub"), "a stub drawn").toBeTruthy();
+			expect(tree.querySelector(".spycraft-feat-tree__detail [data-action=removeItem]"), "the panel's Selected button").toBeTruthy();
+			// A pass means something: the nodes, the tabs and the panel's rows were measured, not skipped.
+			const measured = auditLayout(tree, { all: true });
+			const inside = (selector) => measured.filter(({ path }) => path.includes(selector)).length;
+			expect(measured.length, "the tree measured").toBeGreaterThan(tree.querySelectorAll("[data-feat-node]").length);
+			expect(inside("spycraft-feat-tree__node"), "nodes measured").toBeGreaterThan(10);
+			expect(inside("spycraft-catalog__source"), "tabs measured").toBeGreaterThanOrEqual(13);
+			expect(auditLayout(builder.element.querySelector(".spycraft-builder__views"), { all: true }).length, "the view switch measured").toBeGreaterThan(0);
+		} finally {
+			await restore();
+		}
 	}, BUILDING);
 
 	// The Back's Interests given up with its button, the GC's Hidden tags on the Dossier, and the builder's Discredited
@@ -1271,6 +1293,40 @@ describe("layout", () => {
 		audit("the partition card", cardElement(card));
 		expect(findings, listed(findings)).toEqual([]);
 		expect(measured, "M146's vehicle pieces measured").toBeGreaterThan(3);
+	}, BUILDING);
+
+	// What M147 adds: the Switcheroo's card with its Spot the decoy and Fetch the cargo buttons, and a Doppelganger's
+	// card with its Step out of the persona button.
+	it("the Switcheroo's Spot and Fetch buttons and the Doppelganger's Step out (M147)", async () => {
+		const { SYSTEM_ID } = await import("../../module/system-id.js");
+		const { postNote } = await import("../../module/chat/cards.js");
+		const { cardElement, newMessage, rendered } = await import("./helpers.js");
+		const findings = [];
+		let measured = 0;
+		const audit = (where, element) => {
+			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
+			measured += auditLayout(element, { all: true }).length;
+		};
+		const card = async (act, flag, selector) => {
+			const count = game.messages.size;
+			await act();
+			const message = await newMessage(count, (entry) => entry.flags?.[SYSTEM_ID]?.[flag], flag);
+			await rendered(message, (element) => element.querySelector(selector));
+			return message;
+		};
+		const transporter = await makeActor("agent", { name: "Layout Transporter", prototypeToken: { actorLink: true } });
+		const decoy = await card(() => postNote(transporter, "Layout decoy revealed", {
+			flags: { switcheroo: { holder: transporter.uuid, cargo: "Layout briefcase", at: game.time.worldTime, fetched: false } }
+		}), "switcheroo", "[data-switcheroo=fetch]");
+		expect(cardElement(decoy).querySelector("[data-switcheroo=spot]"), "Spot the decoy").toBeTruthy();
+		audit("the Switcheroo's card", cardElement(decoy));
+		const faceman = await makeActor("agent", { name: "Layout Faceman", prototypeToken: { actorLink: true } });
+		const copy = await makeActor("npc", { name: "Layout Persona (Doppelganger)", flags: { [SYSTEM_ID]: { doppelganger: { faceman: faceman.uuid, source: "", persona: "", mission: "1" } } } });
+		const played = await card(() => postNote(faceman, "Layout persona played", { flags: { doppelgangerCard: { copy: copy.uuid } } }),
+			"doppelgangerCard", "[data-doppelganger=end]");
+		audit("the Doppelganger's card", cardElement(played));
+		expect(findings, listed(findings)).toEqual([]);
+		expect(measured, "M147's pieces measured").toBeGreaterThan(1);
 	}, BUILDING);
 
 	// The dialogs the Intel Phase and a briefing raise: who a briefing is sent to, with a player's tick drawn, and which

@@ -2,7 +2,7 @@ import { registerErrorActivators } from "../chat/check-card.js";
 import { t, warn } from "../i18n.js";
 import { EXAMINE_CHECKS, RED_HERRING_DC, SPOIL_REACH, nearestSpoil } from "../rules/red-herrings.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { createSquareRegion, pickPoint, squareMiddle, tokenCenter } from "./area.js";
+import { createSquareRegion, flaggedSquares, pickPoint, tokenCenter } from "./area.js";
 import { registerCheckDialogPart, registerCheckSituation } from "./check.js";
 import { registerActionPart } from "./feat-rules.js";
 import { actorToken } from "./scene.js";
@@ -26,12 +26,8 @@ function spoilsNear(actor) {
 	const token = actorToken(actor);
 	const scene = token?.parent ?? canvas?.scene ?? null;
 	if (!scene) return [];
-	const from = token ? tokenCenter(token) : null;
-	return scene.regions.filter((region) => region.getFlag(SYSTEM_ID, FLAG)?.by).map((region) => {
-		const middle = squareMiddle(region);
-		const distance = from && middle ? scene.grid.measurePath([from, middle]).distance : Infinity;
-		return { by: region.getFlag(SYSTEM_ID, FLAG).by, distance };
-	});
+	return flaggedSquares(scene, token ? tokenCenter(token) : null, FLAG, (flag) => flag.by)
+		.map(({ flag, distance }) => ({ by: flag.by, distance }));
 }
 
 /**

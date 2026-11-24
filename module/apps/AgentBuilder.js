@@ -14,16 +14,18 @@ import { CREATION_STEPS, LEVEL_STEPS, creationSteps, levelSteps, levelUpRefusal 
 import { PICKED_TYPES } from "../rules/gear.js";
 import { heldKey } from "../rules/gear-picker.js";
 import { checkPrerequisites, parsePrerequisites } from "../rules/prerequisites.js";
+import { featGraph } from "../rules/feat-tree.js";
 import { startingNetWorth } from "../rules/wealth.js";
 import { SETTINGS, getSetting } from "../settings.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { enrichOnce } from "./enrich-once.js";
+import { FEAT_TREE_PARTIALS, activateFeatTree } from "./feat-tree-view.js";
 import { GearPicker, gearPickerCatalog } from "./GearPicker.js";
 import { packEntries, pickCatalog } from "./pack-entries.js";
 import {
 	onAddContact, onAddEntry, onAddFeat, onAddForte, onAddSubplot, onAdjustAttribute, onAdjustSkill, onBack, onChooseArchetype,
 	onChooseClass, onChooseLevelClass, onChooseOrigin, onFilterOrigins, onGoStep, onNext, onRemoveEntry, onRemoveForte, onRemoveItem, onRollAge, onRollHeight,
-	onRollLevelVitality, onSortFeats, onViewItem, toggleGear
+	onPickFeatNode, onPickFeatTree, onPickFeatView, onRollLevelVitality, onSortFeats, onViewItem, toggleGear
 } from "./agent-builder/actions.js";
 import { windowContext } from "./agent-builder/context.js";
 import { loadDraft, serialize } from "./agent-builder/draft.js";
@@ -101,6 +103,9 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 			adjustSkill: onAdjustSkill,
 			addFeat: onAddFeat,
 			sortFeats: onSortFeats,
+			pickFeatView: onPickFeatView,
+			pickFeatTree: onPickFeatTree,
+			pickFeatNode: onPickFeatNode,
 			openGearPicker: AgentBuilder.#onOpenGearPicker,
 			removeItem: onRemoveItem,
 			viewItem: onViewItem,
@@ -137,8 +142,15 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 	/** Descriptions already enriched, by item id; an item replaced in the draft has a new id. */
 	#enriched = new Map();
 
-	/** The feat list's filter and sorted column ("name" or "tree", FEAT_SORTS), kept across renders. */
-	#featFilter = { search: "", tree: "", available: false, sort: "", descending: false };
+	/**
+	 * The feat list's filter and sorted column ("name" or "tree", FEAT_SORTS), kept across renders. `view` is "list" or
+	 * "tree" (blank until the Feats step first reads the player's setting), and `node` the uuid of the feat the tree's
+	 * detail panel shows (M164).
+	 */
+	#featFilter = { search: "", tree: "", available: false, sort: "", descending: false, view: "", node: "" };
+
+	/** Stops the drawn feat tree's watchers (activateFeatTree), before the next render and on close. */
+	#featTreeOff = null;
 
 	/** The Origin step's filter: the kind (ORIGIN_CATEGORIES) each half shows, "" for every kind. */
 	#originFilter = { talent: "", specialty: "" };
@@ -664,6 +676,8 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 			catalog[type] = catalog[type].map((entry) => ({ ...entry, requirements: parsePrerequisites(entry.system.prerequisites ?? "") }));
 		}
 		catalog.featsByName = new Map(catalog.feat.map((entry) => [entry.name.toLowerCase(), entry]));
+		// The feat tree view's links, read once; each render lays out only the tree it shows (M164).
+		catalog.featGraph = featGraph(catalog.feat.map((entry) => ({ id: entry.uuid, name: entry.name, tree: entry.system.tree ?? "", requirements: entry.requirements })));
 		this.#catalog = catalog;
 	}
 
@@ -721,6 +735,8 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 	/** @override */
 	async _onRender(context, options) {
 		await super._onRender(context, options);
+		this.#featTreeOff?.();
+		this.#featTreeOff = activateFeatTree(this.element);
 		for (const details of this.element.querySelectorAll("details[data-keep-open]")) {
 			details.open = this.#openDetails.get(details.dataset.keepOpen) ?? false;
 			details.addEventListener("toggle", () => this.#openDetails.set(details.dataset.keepOpen, details.open));
@@ -730,6 +746,8 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 	/** @override */
 	async _onClose(options) {
 		await super._onClose(options);
+		this.#featTreeOff?.();
+		this.#featTreeOff = null;
 		// The picker chooses for this build only.
 		if (this.#gearPicker?.rendered) await this.#gearPicker.close();
 		await this.#saveDraft();
@@ -809,5 +827,5 @@ export async function registerAgentBuilder() {
 			for (const app of foundry.applications.instances.values()) if (app instanceof AgentBuilder) app.gearChanged();
 		});
 	}
-	await foundry.applications.handlebars.loadTemplates(AgentBuilder.STEP_TEMPLATES);
+	await foundry.applications.handlebars.loadTemplates({ ...AgentBuilder.STEP_TEMPLATES, ...FEAT_TREE_PARTIALS });
 }

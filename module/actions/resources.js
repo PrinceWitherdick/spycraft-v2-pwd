@@ -1,5 +1,5 @@
 import { SKILLS } from "../config.js";
-import { appendControls, flagState, flaggedMessages, postCard, renderCard } from "../chat/cards.js";
+import { appendControls, flagState, flaggedMessages, postCard, renderCard, whisperTo } from "../chat/cards.js";
 import { t, warn } from "../i18n.js";
 import { SQUARE_FEET } from "../rules/areas.js";
 import { TIME_UNITS } from "../rules/time.js";
@@ -238,8 +238,7 @@ export async function callStrike(resource) {
 		scene: canvas.scene?.id ?? "", point, due: game.time.worldTime + delay, hours: immediate ? Math.round((timing.total / 60) * 10) / 10 : hours,
 		status: "called", attackRoll: null
 	};
-	const gm = game.users.filter((user) => user.isGM).map((user) => user.id);
-	return postCard(actor, await renderStrike(state), { rolls: timing ? [timing] : [], whisper: [...new Set([game.user.id, ...gm])], flags: { [STRIKE_FLAG]: state } });
+	return postCard(actor, await renderStrike(state), { rolls: timing ? [timing] : [], whisper: whisperTo(), flags: { [STRIKE_FLAG]: state } });
 }
 
 /**

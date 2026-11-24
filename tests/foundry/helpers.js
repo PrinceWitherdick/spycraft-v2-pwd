@@ -4,10 +4,11 @@
  * harness.js.
  */
 import { rollSkillCheck } from "../../module/actions/check.js";
+import { AgentBuilder, windowId } from "../../module/apps/AgentBuilder.js";
 import { endScene } from "../../module/actions/scene.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { OPERATED_FLAG, addOperated } from "../../module/rules/drivers.js";
-import { getSetting, setSetting as setSettingOf } from "../../module/settings.js";
+import { SETTINGS, getSetting, setSetting as setSettingOf } from "../../module/settings.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, expect, giveItems, makeActor, messagesSince, renderSheet, sceneWithTokens, stage, waitFor } from "./harness.js";
 import { openWindow } from "./dom.js";
@@ -312,6 +313,44 @@ export const BUILDING = { timeout: 240_000 };
 
 /** A builder window by id, once drawn. The first one reads the compendiums, which is slow on a busy machine. */
 export const builderWindow = (id) => openWindow(id, { timeout: 60_000 });
+
+/**
+ * Run `act`, which draws only a builder's step part again (the feat tree's own actions, M164), and wait for that part.
+ * @param {object} builder
+ * @param {() => unknown} act
+ */
+export async function redrawStep(builder, act) {
+	const part = () => builder.element.querySelector("[data-application-part=step]");
+	part().dataset.smokeStale = "1";
+	await act();
+	await waitFor(() => builder.rendered && part() && !part().dataset.smokeStale, { message: "the step to redraw", timeout: 15_000 });
+	await pause(150);
+}
+
+/**
+ * A Level 1 Soldier's builder on the Feats step in the feat tree view (M164), showing the Style tree, whose bands have
+ * stubs and which has loose feats, with one of its loose feats taken and selected, so the panel shows its buttons.
+ * The view is the player's setting: call `restore` when done.
+ * @returns {Promise<{builder: object, restore: () => Promise<void>}>}
+ */
+export async function featTreeBuilder() {
+	const before = getSetting(SETTINGS.featView);
+	await setSettingOf(SETTINGS.featView, "tree");
+	const restore = () => setSettingOf(SETTINGS.featView, before);
+	const actor = await makeActor("agent", { system: { attributes: { int: { base: 14 }, wis: { base: 14 }, cha: { base: 14 } } } });
+	const [soldier] = await giveItems(actor, "classes", "Soldier");
+	await actor.update({ "system.advancement": [{ class: soldier.id, vitality: 12, attribute: "" }] });
+	AgentBuilder.open(actor);
+	const builder = await builderWindow(windowId(actor));
+	await redraw(builder, () => click(builder, "[data-action=goStep][data-step=feats]"));
+	await redrawStep(builder, () => click(builder, "[data-action=pickFeatTree][data-tree=style]"));
+	const loose = await waitFor(() => builder.element.querySelector(".spycraft-feat-tree__loose [data-feat-node][data-state=available]"), { message: "a Style feat to take" });
+	const { uuid } = loose.dataset;
+	await redrawStep(builder, () => loose.click());
+	await redraw(builder, () => click(builder, ".spycraft-feat-tree__detail [data-action=addFeat]"));
+	await waitFor(() => builder.element.querySelector(`[data-feat-node][data-uuid="${CSS.escape(uuid)}"][data-state=taken]`), { message: "the Style feat taken" });
+	return { builder, restore };
+}
 
 /** Drop a document on an element, as a drag from the sidebar would. */
 export function drop(element, document) {

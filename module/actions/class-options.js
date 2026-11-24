@@ -3,6 +3,7 @@ import { cardState, registerCardNotes } from "../chat/check-card.js";
 import { t } from "../i18n.js";
 import { baitEarned } from "../rules/bonus-dice.js";
 import { cardOutcome } from "../rules/check-card.js";
+import { CROWD_FLAG, crowdFollowed, crowdOrdersNow, crowdRivals, crowdTargets, withCrowdOrders } from "../rules/class-extras.js";
 import {
 	BAIT_PENALTY, DIPLOMACY_FLAG, ORDERS_FLAG, PLACATED_FLAG, STATUS_QUO_TAGS, cardBaited, diplomacyDc, diplomacyTargets, everyonePlacated, orderAllies,
 	ordersOf, placatedCount, placatedNow, placatedTargets, statusQuoDc, statusQuoReading, statusQuoTargets, withBaited, withOrder, withoutOrder
@@ -11,7 +12,7 @@ import { spentRecords } from "../rules/feat-uses.js";
 import { TIME_UNITS } from "../rules/time.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { refuse } from "./check-results.js";
-import { askText, rollSkillCheck } from "./check.js";
+import { askText, confirm, rollSkillCheck } from "./check.js";
 import { BAITED_FLAG, epochs, refundRuleUses, registerActionPart } from "./feat-rules.js";
 import { registerAttackBar } from "./attack-bars.js";
 import { isOpponent } from "./dramatic.js";
@@ -38,6 +39,13 @@ import { documentOf as resolved } from "./vehicle-feats.js";
  * minutes (`placated` flag). Their attacks warn, and an attack on one of them breaks it: the team gains a surprise round
  * and the Politico can't talk that one down again. Once every opponent in a running fight is placated, the GC's note
  * offers to end the combat.
+ *
+ * M147 adds Crowd Control (Counter-Terrorist, p71), an action rule's `crowd`: a full action shouting one set of orders
+ * at the targeted standard NPCs who aren't in a started fight, up to 10 × the Charisma score of them. Its card (`crowd`
+ * flag) has the GC's client keep the orders on each NPC (`crowdOrders` flag) for the round after (outside a fight, the
+ * scene). An NPC following them warns as it attacks in that round, since the orders may hold no attack. Orders given to
+ * NPCs another character ordered for the same round are asked about: when the player says they conflict, every one of
+ * those sets is cancelled, the new one too, and their uses stay spent.
  */
 
 
@@ -46,6 +54,9 @@ const DIPLOMACY_END = "diplomacyEnd";
 
 /** The flag on an order's card: {holder, id}. */
 const ORDER_CARD = "orderCard";
+
+/** The flag on Crowd Control's card: {by, byName, order, targets, conflicts, combat, round, scene}. */
+const CROWD_CARD = "crowd";
 
 /* -------------------------------------------- */
 /*  Bait and Switch (p70)                        */
@@ -307,6 +318,104 @@ function activateOrderCard(message, html) {
 }
 
 /* -------------------------------------------- */
+/*  Crowd Control (p71; M147)                    */
+/* -------------------------------------------- */
+
+/**
+ * The fight and round now, and the scene, for when orders are followed.
+ * @returns {{combat: string|null, round: number, scene: string}}
+ */
+function crowdNow() {
+	const combat = game.combat?.started ? game.combat : null;
+	return { combat: combat?.id ?? null, round: combat?.round ?? 0, scene: epochs().scene };
+}
+
+/**
+ * Whether a character is in a fight that has started: Crowd Control commands only non-combatants (p71).
+ * @param {Actor} actor
+ * @returns {boolean}
+ */
+const fighting = (actor) => game.combats.some((combat) => combat.started && combat.combatants.some((combatant) => combatant.actor === actor));
+
+/**
+ * The NPCs the user targets, the orders, and whose orders they conflict with. Spends nothing.
+ * @param {Actor} actor
+ * @param {object} rule
+ * @returns {Promise<object|false>}
+ */
+async function prepareCrowd(actor, rule) {
+	const targets = [...game.user.targets].map((token) => token.actor).filter((other) => other && other !== actor);
+	const { count, limit, problem } = crowdTargets(targets.map((other) => ({
+		npc: other.type === "npc", special: other.system.damageKind === "special", fighting: fighting(other), crowd: other.system.crowd
+	})), actor.system.attributes?.cha?.value);
+	if (problem) return refuse(`spycraft.classOptions.crowd.${problem}`, { count: limit, name: rule.label || rule.text });
+	const order = await askText({
+		title: rule.label || rule.text, label: t("spycraft.classOptions.crowd.ask"), hint: t("spycraft.classOptions.crowd.hint"),
+		icon: "fa-solid fa-bullhorn", ok: { label: t("spycraft.classOptions.crowd.give"), icon: "fa-solid fa-check" }
+	});
+	if (!order) return false;
+	// Orders another character gave the same NPCs for the same round: the player says whether these conflict (p71).
+	const now = crowdNow();
+	const followed = crowdFollowed(now);
+	const rivals = targets.flatMap((other) => crowdRivals(other.getFlag(SYSTEM_ID, CROWD_FLAG), actor.uuid, now))
+		.filter((entry) => (entry.combat ?? null) === followed.combat && (followed.combat ? entry.round === followed.round : true));
+	const givers = [...new Map(rivals.map((entry) => [entry.by, entry])).values()];
+	let conflicts = [];
+	if (givers.length) {
+		const said = givers.map((entry) => t("spycraft.classOptions.crowd.said", { name: entry.byName, order: entry.order })).join(" ");
+		if (await confirm(rule.label || rule.text, t("spycraft.classOptions.crowd.conflictAsk", { said, order }))) conflicts = givers.map((entry) => entry.by);
+	}
+	return { order, count, conflicts, conflictNames: givers.filter((entry) => conflicts.includes(entry.by)).map((entry) => entry.byName), followed,
+		targets: targets.map((other) => ({ uuid: other.uuid, name: shownName(other) })) };
+}
+
+/**
+ * Post the orders, which the GC's client keeps on the NPCs.
+ * @param {Actor} actor
+ * @param {object} _rule
+ * @param {object} state
+ */
+async function runCrowd(actor, _rule, { order, count, conflicts, conflictNames, followed, targets }) {
+	const names = targets.map((entry) => entry.name).join(", ");
+	const when = t(followed.combat ? "spycraft.classOptions.crowd.nextRound" : "spycraft.classOptions.crowd.thisScene");
+	const lines = [t("spycraft.classOptions.crowd.given", { name: actor.name, count, names, order, when })];
+	if (conflicts.length) lines.push(t("spycraft.classOptions.crowd.cancelled", { others: conflictNames.join(", ") }));
+	await postNote(actor, lines.join(" "), {
+		flags: { [CROWD_CARD]: { by: actor.uuid, byName: actor.name, order, targets: targets.map((entry) => entry.uuid), conflicts, ...followed } }
+	});
+}
+
+/**
+ * Keep a Crowd Control card's orders on its NPCs, once a card, cancelling those they conflict with. Active GC only, as
+ * the card is made.
+ * @param {ChatMessage} message
+ */
+async function crowdFrom(message) {
+	if (!game.users.activeGM?.isSelf) return;
+	const state = flagState(message, CROWD_CARD);
+	if (!state?.by) return;
+	const entry = { by: state.by, byName: state.byName, order: state.order, combat: state.combat ?? null, round: state.round ?? null, scene: String(state.scene), card: message.id };
+	for (const target of (state.targets ?? []).map(resolved).filter(Boolean)) {
+		const kept = target.getFlag(SYSTEM_ID, CROWD_FLAG) ?? [];
+		if (kept.some((other) => other?.card === message.id)) continue;
+		// Only what's still to be followed is kept, so the list doesn't grow.
+		const current = crowdOrdersNow(kept, crowdNow());
+		await target.setFlag(SYSTEM_ID, CROWD_FLAG, withCrowdOrders(current, entry, { conflicts: state.conflicts ?? [] }));
+	}
+}
+
+/**
+ * The orders an NPC follows in the round of a started fight now, if any (p71).
+ * @param {Actor} actor
+ * @returns {object|null}
+ */
+function followingNow(actor) {
+	const combat = game.combat?.started ? game.combat : null;
+	if (!combat) return null;
+	return (actor?.getFlag?.(SYSTEM_ID, CROWD_FLAG) ?? []).find((entry) => entry && !entry.cancelled && entry.combat === combat.id && entry.round === combat.round) ?? null;
+}
+
+/* -------------------------------------------- */
 
 /** Called during init. */
 export function registerClassOptions() {
@@ -336,5 +445,16 @@ export function registerClassOptions() {
 		standing: (attacker) => placatedNow(attacker.getFlag?.(SYSTEM_ID, PLACATED_FLAG), game.time.worldTime),
 		warning: "spycraft.classOptions.diplomacy.barred",
 		warningData: (attacker) => ({ name: shownName(attacker), politico: attacker.getFlag(SYSTEM_ID, PLACATED_FLAG)?.byName ?? "" })
+	});
+	// Crowd Control (p71; M147).
+	registerActionPart({ field: "crowd", posts: true, prepare: prepareCrowd, run: runCrowd });
+	Hooks.on("createChatMessage", (message) => {
+		crowdFrom(message).catch((error) => console.error(error));
+	});
+	// Orders followed this round hold no attack (p71); the GC may still go on.
+	registerAttackBar("crowd", {
+		standing: (attacker) => Boolean(followingNow(attacker)),
+		warning: "spycraft.classOptions.crowd.barred",
+		warningData: (attacker) => ({ name: shownName(attacker), by: followingNow(attacker)?.byName ?? "", order: followingNow(attacker)?.order ?? "" })
 	});
 }

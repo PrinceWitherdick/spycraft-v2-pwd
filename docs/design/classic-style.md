@@ -261,6 +261,11 @@ It is at least a target square, the tick drawn in its middle, and in a table it 
 the cell ticks it. Don't reach past a tick with its own `::before`: Chrome cuts a field's pseudo-element off short of
 the square.
 
+Every other checkbox and radio in the system takes its colours from three tokens in `styles/spycraft.css`:
+`--spycraft-tick-bg` (the square), `--spycraft-tick-checked` (ticked) and `--spycraft-tick-mark` (the mark). Each theme
+sets them at no specificity. A look or a panel gives its ticks other colours by setting the tokens on itself, as
+`.spycraft-ops` does, never with a longer selector on the input.
+
 ### Pill and tag
 
 ```html
@@ -331,6 +336,44 @@ Each use sets only its padding and font size. **`[aria-pressed="true"]` is the o
   - the vehicle's whole Vehicle box.
 - On the worksheets, `.spycraft-worksheet__top` holds the row, and the box takes the rest of the width.
 - It stays an `img` when it can be changed, since core's `editImage` action takes only an image. It's a button to the keyboard and a screen reader through its role, its Tab stop and its name, and Enter or Space presses it (`keyboardRail`, `actor-sheets.js`).
+
+### Feat tree
+
+```html
+<button type="button" class="spycraft-feat-tree__node" data-feat-node data-action="pickFeatNode" data-state="locked"
+	aria-pressed="false" aria-label="Armor Mastery: Prerequisites not met" aria-describedby="…-line-3"
+	style="--spycraft-feat-col: 2; --spycraft-feat-row: 1">
+	<i class="fa-solid fa-lock spycraft-feat-tree__state" inert></i>
+	<span class="spycraft-feat-tree__words"><span class="spycraft-feat-tree__name">Armor Mastery</span>
+		<span class="spycraft-feat-tree__gates" id="…-line-3"><span class="spycraft-hint--bad">BDB +3</span></span></span>
+</button>
+```
+
+The builder's Feats step in its tree view (M164; `templates/apps/feat-tree.hbs`, `styles/feat-tree.css`).
+- A tree's chains are bands, each a grid of fixed-width nodes (`--spycraft-feat-node-width`) placed by inline
+  `--spycraft-feat-col` and `--spycraft-feat-row`. A band scrolls sideways in its own box, with 3px of padding for the
+  focus ring.
+- A node is a pill (`border-radius: 999px`), with more padding on the sides than above so the words keep clear of
+  its round ends. It is a button: a state icon (taken, available, can't tell, locked: each its own icon, so colour isn't the only
+  sign), the name, and its other prerequisites in `--spycraft-muted`, each unmet one `.spycraft-hint--bad`. Its
+  accessible name is the name and state, and the requirements line describes it.
+- Taken has the good colour's border on a light tint of it, selected (`aria-pressed`) the selected colour's border
+  at twice the weight, drawn inside, and a stub from another tree a dashed border on `--spycraft-faint`. Available is
+  an open ring (`fa-regular`), so the eye goes to what's taken and what's locked.
+- Bands draw no box of their own; the space between them groups them. They wrap side by side where they fit.
+- A band whose feats share a chain (`bandChain`) is labelled with it once, in small capitals, and its feats show
+  only their step ("Basics", "Mastery"); the full name stays in `data-name` and the accessible name.
+- Nodes are as wide as their words, between `--spycraft-feat-node-min` and `--spycraft-feat-node-width`.
+- A feat an open bonus pick can take carries a Bonus tag beside its name, ink on a tint of `--spycraft-selected`; its
+  tree's tab carries a dot in that colour, and both say so in words to a screen reader.
+- The detail panel is sections parted by rules: the head (name, tree and state, the buttons), then Needs, Rests on
+  and Opens under small capitals, each mark in a column of its own, then the description.
+- Connectors are smooth S-curves in an inert SVG behind the nodes, 1.5px of `--spycraft-rule`, dashed for an "or",
+  2px of `--spycraft-good` from a feat taken, and faded into a feat still locked. A trace fades what's
+  off the path to 45% and draws the path in `--spycraft-selected`. A filter fades a node the same way and never hides
+  it. Both only fade, so neither needs the Motion gate.
+- The tabs are the Catalog Browser's (`spycraft-catalog__source`). The detail panel sits beside the tree and drops
+  under it below 44rem (a container query).
 
 ## Keyboard and focus
 
@@ -411,6 +454,9 @@ too. `--spycraft-bad` is core's error red, lightened in the dark theme (`spycraf
 
 - The worksheets' boxes keep their full height and the tab scrolls, so a short window never clips a box's rows.
 - Rows laid out across use `gap`, never margins.
+- A field and the controls beside it in a row stand one height: a button, chip or select on a text field's line is
+  the field's height, within 1px. Size both from one custom property; trim the control's words to their capitals so
+  they stay in its middle. The layout audit's `field` check measures it.
 - A panel's direct children have no block margin of their own, so its gap alone spaces them. A class rule can still give one a margin.
 - A list the system lays out takes `.spycraft-list`: no bullets, and no framework margin under its entries. Lists in rich text (descriptions, journals, briefings) never carry it and keep their margins.
 
@@ -444,8 +490,8 @@ A new worksheet uses `EditModeMixin`.
 4. Use tokens for colours, borders, radii and heights, and the scales for sizes, gaps and weights. Fade words with
    `--spycraft-soft` or `--spycraft-muted`, never opacity.
 5. Run `npm test` and `npm run lint`.
-6. Add the sheet to `tests/foundry/layout.smoke.js` and run `npm run smoke -- --batch layout`. The batch measures chips, tick rows, icon rows and rows of entries at 1× (`tests/foundry/layout-audit.js`).
-   - No chip or row of entries may sit more than 1px off its middle.
+6. Add the sheet to `tests/foundry/layout.smoke.js` and run `npm run smoke -- --batch layout`. The batch measures chips, tick rows, icon rows, rows of entries and the controls beside a field at 1× (`tests/foundry/layout-audit.js`).
+   - No chip or row of entries may sit more than 1px off its middle, and no control beside a field may stand more than 1px off its height.
    - No tick row or icon row may be more than 1.5px off.
    - Then run the `text-centring` audit at 1.25× and 1.5× on the new markup.
 7. Run the sheet's smoke batch. The worksheets' smoke tests check chips and boxes stand level (`expectPairsLevel`, `tests/foundry/helpers.js`).

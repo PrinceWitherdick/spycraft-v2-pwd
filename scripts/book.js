@@ -179,7 +179,15 @@ else if (command === "pull") {
 		try {
 			pull();
 		} catch (error) {
-			console.log(`Couldn't fetch the rulebook text into .extract/ (${error.message.split("\n")[0]}). Rules work will lack the book; see docs/extraction.md.`);
+			// The book repo is usually just missing from the session's GitHub scope: attaching it and pulling again fixes it.
+			let repo = "the book repo";
+			try {
+				repo = bookRepo();
+			} catch {
+				// Named generically when origin can't be read either.
+			}
+			console.log(`Couldn't fetch the rulebook text into .extract/ (${error.message.split("\n")[0]}). `
+				+ `Attach ${repo} to this session with the add_repo tool, then run \`npm run book:pull\`; see docs/extraction.md.`);
 		}
 	}
 } else {

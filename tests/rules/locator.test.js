@@ -97,10 +97,11 @@ describe("a mission's location (module/rules/locator.js)", () => {
 		expect(normalizeMission({ location: DUBAI }).location).toEqual({ ...DUBAI, images: [] });
 		expect(normalizeMission({ location: "Dubai" }).location).toBeNull();
 		expect(normalizeShowing(null)).toBeNull();
-		expect(normalizeShowing({ at: 5 })).toBeNull();
-		expect(normalizeShowing({ id: 7, at: "12", by: "gm" })).toEqual({ id: "7", at: 12, by: "gm" });
-		const board = { mission: 2, located: { id: "s1", at: 100, by: "gm" } };
-		expect(normalizeBoard(board, 2).located).toEqual({ id: "s1", at: 100, by: "gm" });
+		expect(normalizeShowing("")).toBeNull();
+		expect(normalizeShowing({ id: "s1" })).toBeNull();
+		expect(normalizeShowing("s1")).toBe("s1");
+		const board = { mission: 2, located: "s1" };
+		expect(normalizeBoard(board, 2).located).toBe("s1");
 		// A new mission's board has shown nothing.
 		expect(normalizeBoard(board, 3).located).toBeNull();
 	});

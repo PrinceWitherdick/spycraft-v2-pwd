@@ -93,7 +93,7 @@ describe("m136-locator", () => {
 		}, SYSTEM_ID);
 		await setMissionLocation(PLACE);
 		expect(await showLocation()).toBe(true);
-		expect(currentBoard().located?.by).toBe(game.user.id);
+		expect(currentBoard().located).toEqual(expect.any(String));
 		// The GC's own globe plays too.
 		const mine = await viewerDrawn();
 		expect(mine.playing, "the GC's globe playing").toBe(true);

@@ -541,6 +541,12 @@
 	text-align: center;
 }
 
+/* The − and + buttons are the count's height, still square (CLAUDE.md, "Layout"). */
+.spycraft-conflicts .spycraft-conflict__counter > .spycraft-icon-button {
+	width: var(--input-height, 1.75rem);
+	height: var(--input-height, 1.75rem);
+}
+
 .spycraft-conflicts .spycraft-conflict__picker label {
 	display: flex;
 	align-items: center;

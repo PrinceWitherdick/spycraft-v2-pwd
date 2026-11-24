@@ -4,6 +4,10 @@ import { bundleXpCost } from "../../rules/gear.js";
 import { caliberNumeral } from "../../rules/wealth.js";
 import { categoryLabel } from "../../sheets/gear-labels.js";
 
+/** The shared tag tone of each bundle status and vote: offered is lit amber in the ops look, and plain elsewhere. */
+const STATUS_TONES = Object.freeze({ accepted: "spycraft-tag--good", refused: "spycraft-tag--bad", offered: "spycraft-ops__chip--amber" });
+const VOTE_TONES = Object.freeze({ accept: "spycraft-tag--good", refuse: "spycraft-tag--bad" });
+
 /**
  * The mission bundle as the ledger (module/apps/MissionLedger.js) and the Intel Phase window
  * (module/apps/IntelPhaseApp.js) show it: each entry's name, Caliber and category, what it costs, who carries it, and
@@ -22,6 +26,7 @@ export function bundleContext(bundle, { missionCaliber, agents = null }) {
 	return {
 		status: bundle.status,
 		statusLabel: t(`spycraft.bundle.status.${bundle.status}`),
+		statusTone: STATUS_TONES[bundle.status] ?? "",
 		offered: bundle.status === "offered",
 		accepted: bundle.status === "accepted",
 		refused: bundle.status === "refused",
@@ -69,6 +74,7 @@ function votingContext(bundle, agents) {
 				img: actor.img,
 				vote,
 				voteLabel: t(vote ? `spycraft.bundle.vote.${vote}` : "spycraft.bundle.vote.waiting"),
+				tone: VOTE_TONES[vote] ?? "spycraft-tag--muted",
 				// The GC owns every agent, and may vote for a player who's away.
 				mine: actor.isOwner,
 				accepted: vote === "accept",

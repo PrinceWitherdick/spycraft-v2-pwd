@@ -98,17 +98,11 @@ describe("m124-hacking", () => {
 		expect(situationModifiers(getConflict(interrogation.id), "prey").find((row) => row.label === "duress"), "refused while free to leave").toBe(undefined);
 	}, SLOW);
 
-	it("interrogation incentives stack, and an older conflict's single incentive still reads (p383)", async () => {
+	it("interrogation incentives stack (p383)", async () => {
 		const [cop, suspect] = await Promise.all([makeActor("agent"), makeActor("agent")]);
 		const interrogation = await start("interrogation", side(cop), side(suspect));
 		const both = await force(interrogation.id, { setup: { incentives: { money: true, protection: true }, moneyDoublings: 1 } });
 		expect(situationModifiers(both, "predator").find((row) => row.label === "incentive")).toEqual({ label: "incentive", value: 2 + 6 + 2, error: 2 });
-		const all = foundry.utils.deepClone(setting("conflicts"));
-		delete all[interrogation.id].setup.incentives;
-		all[interrogation.id].setup.incentive = "money";
-		await setSetting("conflicts", all);
-		const old = await until(interrogation.id, (entry) => entry.setup.incentive === "money", "the older conflict");
-		expect(situationModifiers(old, "predator").find((row) => row.label === "incentive")?.value).toBe(2 + 2);
 	}, SLOW);
 
 	it("the owner's core commands read pages a round, search by Table 2.33, and Restrict User locks a user out (p376)", async () => {

@@ -248,6 +248,21 @@ export function referencedFeats(terms) {
 }
 
 /**
+ * The feat a `feat` term names, among those given: the name with a trailing "(any)" dropped (the `(same)` one is
+ * already dropped by parseTerm), else for a name with an option ("Extra Gear (Electronics)"), the bare feat.
+ * @param {{type: string, name: string, base?: string}} term From parsePrerequisites.
+ * @param {{name: string}[]} feats
+ * @returns {object|null} The first feat that matches, or null for a name that isn't one of them.
+ */
+export function featNamed(term, feats) {
+	if (term?.type !== "feat") return null;
+	const name = String(term.name).trim();
+	const bare = name.toLowerCase().endsWith(` ${ANY}`) ? name.slice(0, -ANY.length - 1) : name;
+	const find = (wanted) => feats.find((feat) => featMatches(wanted, feat.name)) ?? null;
+	return find(bare) ?? (term.base ? find(term.base) : null);
+}
+
+/**
  * The trees a prerequisite list counts feats from ("2 Unarmed Combat feats"), including inside "or" terms.
  * @param {object[]} terms
  * @returns {string[]}

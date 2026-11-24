@@ -27,6 +27,7 @@
 		"range": "60 ft. × 2",
 		"sizeHands": "D/1h",
 		"qualities": "INJ (ammo)",
+		"animation": "crossbow",
 		"subCategory": "TW",
 		"upgrades": 0,
 		"upgradeCost": 0,

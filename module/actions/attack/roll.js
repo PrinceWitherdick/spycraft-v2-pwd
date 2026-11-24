@@ -2,6 +2,7 @@ import { postNote } from "../../chat/cards.js";
 import { cardState, postCheckCard } from "../../chat/check-card.js";
 import { t, warn } from "../../i18n.js";
 import { fireShots } from "../../rules/ammo.js";
+import { hitUuids } from "../../rules/animation-preset.js";
 import { cardOutcome } from "../../rules/check-card.js";
 import { thrownIncrement } from "../../rules/gear.js";
 import {
@@ -52,7 +53,7 @@ import { anticipatedThreat, attackFluid, massiveFluid } from "../../rules/initia
 import { ALL_THUMBS_ERROR, villainCheck } from "../../rules/npc-qualities.js";
 import { BASE_THREAT } from "../../rules/skills.js";
 import { spendRollerDice } from "../action-dice.js";
-import { animateAttack } from "../animations.js";
+import { animateAttack, animateSweep, animateThrow } from "../animations.js";
 import { ammoProfile, firedRecord, tracksAmmo } from "../ammo.js";
 import { aimArea } from "../area.js";
 import { activeCampaign, cqbRangeOf } from "../campaign.js";
@@ -89,7 +90,6 @@ import { actorToken, currentTargets, distanceBetween, shownName } from "../scene
 import { isCornered, sightsOf } from "../map-reading.js";
 import { drawnWeapons, isImprovised, readyForAttack, readyToUse } from "../readiness.js";
 import { handsFor, heldOneHanded } from "../../rules/readiness.js";
-import { weaponAttackTime } from "../../rules/weapon-handling.js";
 import { manualCost } from "../weapon-quirks.js";
 import { startDisarm } from "../disarm.js";
 import { disarmInRange } from "../../rules/disarm.js";
@@ -99,11 +99,11 @@ import { reachGap } from "../../rules/strikes.js";
 import { defenseFor, defenseRulesFor } from "./defense.js";
 import { adjustmentsOn, findLock, guidedBlind, guidedSignature, tooSmallToGuide } from "./guidance.js";
 import { carrierMph, combatOf, fireBasics, installedModifiers, weaponRange } from "./weapons.js";
-import { attackOptions, attackerStanding, barredUnderwater, pilotMultitask, sightedRange, sureAttackTime, windBars, withMultitask } from "./options.js";
+import { attackOptions, attackTime, attackerStanding, barredUnderwater, pilotMultitask, sightedRange, sureAttackTime, windBars, withMultitask } from "./options.js";
 import { layDownFire, suppress } from "./lay-down-fire.js";
 import { convertedToSubdual, damageFor, damageTypes, standardDamage } from "./damage.js";
 import { carriedDefense, carriedItems } from "../item-defense.js";
-import { markChaseMultitask } from "../vehicles.js";
+import { markPilotMultitask } from "../vehicles.js";
 
 /** The attack dialog, and the attack check rolled and posted from it. */
 
@@ -793,9 +793,11 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	// In a chase, whoever drives or pilots has 1 half action a round, and fires a vehicle weapon whose attack takes a full
 	// action by multi-tasking (p299, p367, p100; M121): a synergy penalty, 3 more error range, and 1 more die a threat.
 	// An ability that makes the attack a half action needs none (Gunnery, p53).
+	const attackAt = { category, subCategory: system?.subCategory ?? "", action };
+	// What the attack's action costs, unless a preset or trick sets it: the weapon's or the action's own (attackTime).
+	const setTime = preset?.time ?? featTrick?.time;
 	const multitask = purpose === "attack" ? pilotMultitask(actor, {
-		category,
-		time: preset?.time ?? featTrick?.time ?? sureAttackTime(actor, { category, subCategory: system?.subCategory ?? "", action, rules, context: finalContext })
+		category, time: setTime ?? sureAttackTime(actor, { ...attackAt, rules, context: finalContext })
 	}) : null;
 	// Counted as the attack's rules are; the card's note says what it cost.
 	withMultitask(attackRules, multitask);
@@ -1249,6 +1251,8 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		};
 	};
 	let message;
+	// The extra attacks one action makes (a flurry, a kick at another opponent), each with its card and its target's token.
+	const extraCards = [];
 	if (delay > 0) message = await delayAttack(actor, card, { rounds: delay, weapon: weapon.name, guided, cruise });
 	else {
 		// One in a Million makes it a natural 20 (p51), or it's rolled twice keeping the better (Million Dollar Skill, p82),
@@ -1264,7 +1268,8 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 			// A Hurricane Kick at another opponent meets their own Defense and critical range (p188; M74).
 			const aimedAt = kickTargets?.[extra - 1];
 			const elsewhere = aimedAt && aimedAt.actor !== target?.actor ? kickAt(aimedAt) : { attack: { ...card.attack, fired: null } };
-			await postCheckCard(actor, { ...card, ruleUses: undefined, ...elsewhere, natural: again.total }, again);
+			const extraCard = await postCheckCard(actor, { ...card, ruleUses: undefined, ...elsewhere, natural: again.total }, again);
+			extraCards.push({ message: extraCard, token: aimedAt && aimedAt.actor !== target?.actor ? aimedAt.token : target?.token });
 		}
 	}
 	// Any error with an improvised weapon destroys it (p349).
@@ -1274,10 +1279,23 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	}
 	// A held check's weapon is fired now; its note has no dice to wait for.
 	// A burst or Autofire fires round after round at its target; a Strafe, one at each.
+	// Each card animates against its own outcome, a miss going past the target; a held check's counts as a hit.
 	if (!charge && !opposed?.free) {
+		const hitsOn = (posted) => {
+			const state = posted ? cardState(posted) : null;
+			return state ? hitUuids(state, cardOutcome(state)) : null;
+		};
+		// A shotgun firing shot sprays it; a slug is one round (module/rules/ammo.js).
+		const shot = Boolean(effects.shot);
 		animateAttack(actor, weapon, action === "strafe" ? strafed.map((entry) => entry.token) : [target?.token], {
-			message, rounds: action === "strafe" ? 1 : assembled.shots, reach
+			message, rounds: action === "strafe" ? 1 : assembled.shots, reach, hits: hitsOn(message), shot
 		});
+		for (const extra of extraCards) {
+			animateAttack(actor, weapon, [extra.token], { message: extra.message, rounds: assembled.shots, reach, hits: hitsOn(extra.message), shot });
+		}
+		// What A-A can't aim at: a charge thrown at a square, and the squares a Strafe sweeps between its targets (M157).
+		if (aimSpot && !target?.token) animateThrow(actor, weapon, aimSpot, message);
+		if (action === "strafe") animateSweep(actor, weapon, strafed, message);
 	}
 	// The action's time against the round (Table 5.15; a final attack is free, p331), that the character attacked,
 	// which makes bleeding hurt more (p342), and an untrained weapon's once-a-round cost.
@@ -1286,7 +1304,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	const nextSpent = message && nextBonus.length ? nextAttacksSpent(actor, target.actor) : null;
 	if (!opposed?.free) {
 		// A launcher's or heavy vehicle weapon's Standard Attack takes a full action (p299–300, p316–317).
-		const time = preset?.time ?? featTrick?.time ?? weaponAttackTime({ category, subCategory: system?.subCategory ?? "", action }) ?? ACTIONS[action]?.time ?? "half";
+		const time = setTime ?? attackTime(attackAt);
 		// A pilot's multi-tasked shot goes in the chase's one half action, with nothing left to make cheaper (p367; M121).
 		await recordAttack(actor, charge ? "round" : multitask ? "half" : time, {
 			untrained: fluid.some((entry) => entry.event === "untrained") ? weaponKey : null,
@@ -1300,7 +1318,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 			doubled: !charge && proficiencyAction(action, trick) && !basics.trained
 		});
 		// With no combat, the chase's own round marks the pilot's multi-tasking for the Maneuver checks (p100).
-		if (multitask) await markChaseMultitask(actor);
+		if (multitask) await markPilotMultitask(actor);
 	} else if (nextSpent) await combatantOf(actor).update(nextSpent, { turnEvents: false });
 	// The features' steps once the attack is made: a Feint used up, a stance left, a weapon quirk's record, tracers, a
 	// thrown grenade gone and a firmpoint's gunner exposed.

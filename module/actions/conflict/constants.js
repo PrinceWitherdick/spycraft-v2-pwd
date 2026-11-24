@@ -17,7 +17,7 @@ export const SETUP = Object.freeze({
 	// Where a Transfer has posted the infiltrator: only at the HQ may a Showdown be with the mastermind (p380–381; M123).
 	infiltration: { approach: "low", contactMinutes: 0, posting: "site" },
 	interrogation: {
-		// Incentives stack, as ticks by key (Table 6.11, p383; M124); an older conflict's single `incentive` still reads.
+		// Incentives stack, as ticks by key (Table 6.11, p383; M124).
 		force: "mental", risk: "moderate", repeat: false, situation: "imprisoned", hope: "none", duress: "none", incentives: {},
 		moneyDoublings: 0, clues: 0
 	},
