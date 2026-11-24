@@ -44,6 +44,8 @@
 	--spycraft-ops-stamp: #c23a2e;
 	--spycraft-ops-stamp-card: #9a2419;
 	--spycraft-ops-stamp-good: #24477f;
+	/* A number read off the sheet: amber on the terminal. */
+	--spycraft-ops-value: var(--spycraft-ops-amber);
 	/* Shapes and type. */
 	--spycraft-ops-chamfer: 0.75rem;
 	--spycraft-ops-chamfer-small: 0.375rem;
@@ -66,8 +68,9 @@
 
 /*
  * The paper file: the same pieces on white, for a surface that offers it (the agent file's theme). Graphite metal for
- * the frame, so the words on it stay light as they are on a lit button; ink for text, steel blue for headings and what's
- * good, ochre for values, and typed numbers in place of the terminal's. No glows and no scanlines. The window carries
+ * the frame, so the words on it stay light as they are on a lit button; ink for text and values, steel blue for headings
+ * and what's good, ochre for the chosen state, and typed numbers in place of the terminal's. No glows and no scanlines.
+ * The window carries
  * `theme-light` in place of `theme-dark`.
  */
 .spycraft-ops.spycraft-ops--paper {
@@ -82,6 +85,7 @@
 	--spycraft-ops-dim: #5a646c;
 	--spycraft-ops-phosphor: #1c5d99;
 	--spycraft-ops-amber: #8a4b00;
+	--spycraft-ops-value: #1d2327;
 	--spycraft-ops-alert: #b3261e;
 	--spycraft-ops-cyan: #0b7fa6;
 	--spycraft-ops-on-bright: #ffffff;
@@ -527,7 +531,7 @@ other, wrapping under them when the room runs out. */
 .spycraft-ops .spycraft-ops__fact-value {
 	flex: 0 1 auto;
 	min-width: 0;
-	color: var(--spycraft-ops-amber);
+	color: var(--spycraft-ops-value);
 	font-family: var(--spycraft-ops-font-readout);
 	font-size: 1.15rem;
 	line-height: 1;
@@ -810,7 +814,7 @@ other, wrapping under them when the room runs out. */
 	align-items: center;
 	justify-content: center;
 	gap: 0.3rem;
-	color: var(--spycraft-ops-amber);
+	color: var(--spycraft-ops-value);
 	font-family: var(--spycraft-ops-font-readout);
 	font-size: 1.6rem;
 	line-height: 1;

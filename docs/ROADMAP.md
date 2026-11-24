@@ -5274,7 +5274,7 @@ brief are in `docs/plans/m148-m154-agent-file.md`.
   the terminal's type, so the tile is `spycraft-ops__tile`.
 - The paper file (Alex, at the gate): the green terminal stays as one theme, and the same layout on white is the other.
   `spycraft-ops--paper` in `styles/ops.css` is a second set of token values: graphite metal, ink text, steel-blue
-  headings, ochre values, typed numbers, no glows. `styles/agent-file.css` adds the few sheet rules it needs. The
+  headings, values in ink, ochre for the chosen state, typed numbers, no glows. `styles/agent-file.css` adds the few sheet rules it needs. The
   mock-up takes `?theme=paper`, and `npm run mockup` draws both. Picking the theme per browser is M149's first item.
 - Not run: `npm run overlap` (the book text isn't in this session). No Foundry batch applies yet.
 

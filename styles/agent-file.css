@@ -254,7 +254,7 @@
 	padding: 0 0.15rem;
 	border-color: transparent;
 	background: transparent;
-	color: var(--spycraft-ops-amber);
+	color: var(--spycraft-ops-value);
 	font-family: var(--spycraft-ops-font-readout);
 	font-size: 1.35rem;
 	text-align: right;
@@ -554,7 +554,7 @@ the manila's shade. */
 
 /* A value in a list, in the terminal's type. */
 .spycraft-agent-modern .spycraft-list__value {
-	color: var(--spycraft-ops-amber);
+	color: var(--spycraft-ops-value);
 	font-family: var(--spycraft-ops-font-readout);
 	font-size: 1.25rem;
 	line-height: 1;
@@ -758,7 +758,7 @@ the manila's shade. */
 
 .spycraft-agent-modern .spycraft-weapon-card__stat > dd {
 	margin: 0;
-	color: var(--spycraft-ops-amber);
+	color: var(--spycraft-ops-value);
 	font-family: var(--spycraft-ops-font-readout);
 	font-size: 1.25rem;
 	line-height: 1;
@@ -956,6 +956,11 @@ the manila's shade. */
 
 .spycraft-agent-modern.spycraft-ops--paper .spycraft-ops__meter--thin .spycraft-ops__meter-value > input {
 	font-size: 1rem;
+}
+
+/* A meter's number in ink, like every value on paper; the bar keeps its colour. */
+.spycraft-agent-modern.spycraft-ops--paper .spycraft-ops__meter-value > input {
+	color: var(--spycraft-ops-value);
 }
 
 /* Subdual's name fits beside its typed value. */

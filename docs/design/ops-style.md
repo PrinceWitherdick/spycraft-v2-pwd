@@ -59,7 +59,8 @@ The Classic sheets and the rest of the GC Toolkit keep the Classic look (`docs/d
 | `--spycraft-ops-text` | Body text |
 | `--spycraft-ops-dim` | Hints, labels, placeholders |
 | `--spycraft-ops-phosphor` | Headings, lit edges, "good" |
-| `--spycraft-ops-amber` | Values, the chosen state, warnings |
+| `--spycraft-ops-amber` | The chosen state, warnings; values on the terminal |
+| `--spycraft-ops-value` | A number read off a sheet or panel: amber on the terminal, ink on paper |
 | `--spycraft-ops-alert` | "Bad", danger |
 | `--spycraft-ops-cyan` | Links |
 | `--spycraft-ops-on-bright` | Text on a lit button, on metal, on a tick |
@@ -137,7 +138,8 @@ above, in `styles/ops.css`, and nothing else changes in the markup. It's the age
 
 - Graphite metal for the frame (`--spycraft-ops-chrome-*`), so `--spycraft-ops-on-bright` stays white, on the metal and
   on a lit button alike.
-- Ink text, steel-blue headings and "good" (`--spycraft-ops-phosphor`), ochre values (`--spycraft-ops-amber`).
+- Ink text and values (`--spycraft-ops-value`), steel-blue headings and "good" (`--spycraft-ops-phosphor`), ochre for the
+  chosen state (`--spycraft-ops-amber`).
 - No light: the glows, scanlines and grid are `transparent`.
 - Typed numbers: `--spycraft-ops-font-readout` is Spycraft Courier Prime. It runs wider than VT323, so on paper a chip's
   words are the body font's capitals, and the sheet sets its typed numbers a step smaller, in their bold face.
