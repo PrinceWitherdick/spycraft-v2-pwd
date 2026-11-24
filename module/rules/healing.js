@@ -241,6 +241,26 @@ export const REST_RECOVERY = Object.freeze({
 	unconscious: Object.freeze({ knockout: "2d4", unit: HOUR })
 });
 
+/** An effect's duration units, in seconds each: a combat turn counts as a whole round. */
+const EFFECT_UNITS = Object.freeze({
+	seconds: 1, turns: HEALING_SECONDS.round, rounds: HEALING_SECONDS.round, minutes: HEALING_SECONDS.minute,
+	hours: HEALING_SECONDS.hour, days: HEALING_SECONDS.day, weeks: HEALING_SECONDS.week, months: HEALING_SECONDS.month,
+	years: HEALING_SECONDS.year
+});
+
+/**
+ * An effect's duration in seconds, as an unconscious one's time to run (p344), or null when it has none, or none in a
+ * unit known here (the knockout's 2d4 hours are rolled then).
+ * @param {number} value
+ * @param {string} [units="seconds"]
+ * @returns {number|null}
+ */
+export function effectSeconds(value, units = "seconds") {
+	const count = Number(value);
+	const each = EFFECT_UNITS[units || "seconds"];
+	return Number.isFinite(count) && count > 0 && each ? count * each : null;
+}
+
 /**
  * Which conditions a rest ends (p343–344): fatigued after 8 hours resting (light activity only), exhausted after an
  * hour's sleep, drunk after 4 hours' sleep, and unconscious once the time out has passed. A condition its cause still

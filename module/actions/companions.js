@@ -269,7 +269,7 @@ export function mayBoard(vehicle, { user, owner, resource }) {
  * @param {Actor} actor
  * @param {Actor|null} owner
  */
-async function placeBeside(actor, owner) {
+export async function placeBeside(actor, owner) {
 	const token = owner ? actorToken(owner) : null;
 	const scene = token?.parent ?? null;
 	if (!scene) return;

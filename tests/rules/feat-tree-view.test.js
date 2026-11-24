@@ -1,0 +1,135 @@
+/**
+ * M164: the feat tree view's context (module/apps/feat-tree-view.js), built from the same rows as the builder's feat
+ * table. Localization is stubbed to echo its keys, so the test reads which words were asked for.
+ */
+import { beforeAll, describe, expect, it, vi } from "vitest";
+import { featGraph } from "../../module/rules/feat-tree.js";
+import { parsePrerequisites } from "../../module/rules/prerequisites.js";
+
+let view;
+beforeAll(async () => {
+	vi.stubGlobal("game", {
+		i18n: {
+			lang: "en",
+			localize: (key) => key,
+			format: (key, data) => `${key} ${JSON.stringify(data)}`
+		}
+	});
+	view = await import("../../module/apps/feat-tree-view.js");
+});
+
+const FEATS = [
+	["u:kick", "Kick Basics", "unarmedCombat", "Str 13"],
+	["u:kick2", "Kick Mastery", "unarmedCombat", "Kick Basics, BAB +3"],
+	["c:fly", "Flying Kick", "chase", "Kick Basics, Acrobatics 4"],
+	["c:fly2", "Flying Kick Mastery", "chase", "Flying Kick"],
+	["c:loose", "Lone Runner", "chase", ""]
+];
+const GRAPH = featGraph(FEATS.map(([id, name, tree, text]) => ({ id, name, tree, requirements: parsePrerequisites(text) })));
+
+/** Rows as featsContext makes them: Kick Basics taken, Flying Kick met, its Mastery locked. */
+const ROWS = [
+	{ uuid: "u:kick", name: "Kick Basics", tree: "unarmedCombat", met: true, taken: true, heldId: "held1", terms: [{ text: "Str 13", status: "met" }] },
+	{ uuid: "u:kick2", name: "Kick Mastery", tree: "unarmedCombat", met: false, terms: [{ text: "Kick Basics", status: "met" }, { text: "BAB +3", status: "unmet" }] },
+	{ uuid: "c:fly", name: "Flying Kick", tree: "chase", met: true, terms: [{ text: "Kick Basics", status: "met" }, { text: "Acrobatics 4", status: "met" }] },
+	{ uuid: "c:fly2", name: "Flying Kick Mastery", tree: "chase", met: false, terms: [{ text: "Flying Kick", status: "unmet" }] },
+	{ uuid: "c:loose", name: "Lone Runner", tree: "chase", met: true, unknown: true, terms: [] }
+];
+
+describe("featTreeContext", () => {
+	it("draws the tree's band with the other tree's parent as a stub, and loose feats under it", () => {
+		const context = view.featTreeContext({ rows: ROWS, graph: GRAPH, tree: "chase" });
+		expect(context.bands).toHaveLength(1);
+		const [band] = context.bands;
+		expect(band.nodes.map((node) => [node.name, node.col, node.row, node.stub])).toEqual([
+			["Kick Basics", 1, 1, true], ["Flying Kick", 2, 1, false], ["Flying Kick Mastery", 3, 1, false]
+		]);
+		expect(band.nodes[0].fromLabel).toContain("spycraft.featTree.from");
+		expect(JSON.parse(band.edges)).toEqual([
+			{ from: "u:kick", to: "c:fly", alt: false, kind: "lit" }, { from: "c:fly", to: "c:fly2", alt: false, kind: "locked" }
+		]);
+		expect(context.loose.map((node) => node.name)).toEqual(["Lone Runner"]);
+	});
+
+	it("marks each node's state and icon, and its unmet requirements", () => {
+		const { bands, loose } = view.featTreeContext({ rows: ROWS, graph: GRAPH, tree: "chase" });
+		const byName = Object.fromEntries([...bands[0].nodes, ...loose].map((node) => [node.name, node]));
+		expect(byName["Kick Basics"]).toMatchObject({ state: "taken", icon: "fa-solid fa-circle-check" });
+		expect(byName["Flying Kick"]).toMatchObject({ state: "available", icon: "fa-regular fa-circle", gates: [{ text: "Acrobatics 4", unmet: false }] });
+		expect(byName["Flying Kick Mastery"]).toMatchObject({ state: "locked", icon: "fa-solid fa-lock" });
+		expect(byName["Lone Runner"]).toMatchObject({ state: "unknown", icon: "fa-regular fa-circle-question" });
+		// A node's path is itself, what it rests on and what it opens.
+		expect(byName["Flying Kick"].path.split(" ").sort()).toEqual(["c:fly", "c:fly2", "u:kick"]);
+		const ids = [...bands[0].nodes, ...loose].map((node) => node.lineId);
+		expect(new Set(ids).size).toBe(ids.length);
+	});
+
+	it("dims what the search and the available tick leave out, without hiding it", () => {
+		const { bands } = view.featTreeContext({ rows: ROWS, graph: GRAPH, tree: "chase", filter: { search: "mastery", available: false } });
+		expect(bands[0].nodes.map((node) => node.dim)).toEqual([true, true, false]);
+		const available = view.featTreeContext({ rows: ROWS, graph: GRAPH, tree: "chase", filter: { available: true } });
+		expect(available.bands[0].nodes.map((node) => node.dim)).toEqual([true, false, true]);
+	});
+
+	it("counts each tree's feats taken and open on its tab", () => {
+		const { tabs } = view.featTreeContext({ rows: ROWS, graph: GRAPH, tree: "chase" });
+		expect(tabs.find((tab) => tab.key === "chase")).toMatchObject({ active: true, taken: 0, open: 2 });
+		expect(tabs.find((tab) => tab.key === "unarmedCombat")).toMatchObject({ active: false, taken: 1, open: 0 });
+		expect(tabs).toHaveLength(13);
+	});
+
+	it("fills the detail panel with every term marked and both directions", () => {
+		const { detail } = view.featTreeContext({ rows: ROWS, graph: GRAPH, tree: "unarmedCombat", selected: "u:kick2" });
+		expect(detail.terms.map(({ text, status, icon }) => [text, status, icon])).toEqual([["Kick Basics", "met", "fa-solid fa-check"], ["BAB +3", "unmet", "fa-solid fa-xmark"]]);
+		expect(detail.needs.map((link) => link.name)).toEqual(["Kick Basics"]);
+		const kick = view.featTreeContext({ rows: ROWS, graph: GRAPH, tree: "unarmedCombat", selected: "u:kick" }).detail;
+		expect(kick).toMatchObject({ taken: true, heldId: "held1" });
+		expect(kick.opens.map((link) => [link.name, link.elsewhere])).toEqual([["Kick Mastery", false], ["Flying Kick", true]]);
+		expect(view.featTreeContext({ rows: ROWS, graph: GRAPH, tree: "chase" }).detail).toBeNull();
+	});
+});
+
+describe("featTreeContext's chains, links and bonus picks", () => {
+	const CHAIN = [
+		["u:b", "Kick Basics", "unarmedCombat", ""],
+		["u:m", "Kick Moves", "unarmedCombat", "Kick Basics"],
+		["u:s", "Kick Supremacy", "unarmedCombat", "Kick Moves"]
+	];
+	const graph = featGraph(CHAIN.map(([id, name, tree, text]) => ({ id, name, tree, requirements: parsePrerequisites(text) })));
+	const rows = [
+		{ uuid: "u:b", name: "Kick Basics", tree: "unarmedCombat", met: true, taken: true },
+		{ uuid: "u:m", name: "Kick Moves", tree: "unarmedCombat", met: true },
+		{ uuid: "u:s", name: "Kick Supremacy", tree: "unarmedCombat", met: false }
+	];
+
+	it("labels a chain's band once and names its feats by their step, keeping the full name for search and speech", () => {
+		const [band] = view.featTreeContext({ rows, graph, tree: "unarmedCombat" }).bands;
+		expect(band.chain).toBe("Kick");
+		expect(band.nodes.map((node) => node.shownName)).toEqual(["Basics", "Moves", "Supremacy"]);
+		expect(band.nodes[1].name).toBe("Kick Moves");
+		expect(band.nodes[1].label).toContain("Kick Moves");
+	});
+
+	it("lights a link from a feat taken and fades one into a locked feat", () => {
+		const [band] = view.featTreeContext({ rows, graph, tree: "unarmedCombat" }).bands;
+		expect(JSON.parse(band.edges).map((edge) => edge.kind)).toEqual(["lit", "locked"]);
+	});
+
+	it("marks the tabs and the feats an open bonus pick can take", () => {
+		const context = view.featTreeContext({ rows, graph, tree: "unarmedCombat", slotTrees: ["unarmedCombat"] });
+		expect(context.tabs.find((tab) => tab.key === "unarmedCombat").slot).toBe(true);
+		expect(context.tabs.find((tab) => tab.key === "chase").slot).toBe(false);
+		// Only a feat that can be taken now: not one taken, not one locked.
+		expect(context.bands[0].nodes.map((node) => node.bonus)).toEqual([false, true, false]);
+		expect(context.bands[0].nodes[1].label).toContain("spycraft.featTree.bonusHint");
+		expect(view.featTreeContext({ rows, graph, tree: "unarmedCombat" }).bands[0].nodes.some((node) => node.bonus)).toBe(false);
+	});
+});
+
+describe("shownFeatTree", () => {
+	it("shows the tree chosen, else one an open bonus slot takes, else Basic Combat", () => {
+		expect(view.shownFeatTree("chase", [{ trees: ["gear"] }])).toBe("chase");
+		expect(view.shownFeatTree("", [{ trees: ["gear"] }])).toBe("gear");
+		expect(view.shownFeatTree("", [])).toBe("basicCombat");
+	});
+});

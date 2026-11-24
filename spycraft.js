@@ -1,5 +1,6 @@
 import { registerAmmo } from "./module/actions/ammo.js";
 import { registerAnimations } from "./module/actions/animations.js";
+import { registerEffects } from "./module/actions/effects.js";
 import { registerAreas } from "./module/actions/area.js";
 import { registerEffectRegistry } from "./module/actions/effect-registry.js";
 import { registerAttacks, rollAttack } from "./module/actions/attack.js";
@@ -71,6 +72,7 @@ import { registerRedHerrings } from "./module/actions/red-herrings.js";
 import { registerJinx } from "./module/actions/jinx.js";
 import { registerSceneryStash } from "./module/actions/scenery-stash.js";
 import { registerClassExtras } from "./module/actions/class-extras.js";
+import { registerDoppelganger } from "./module/actions/doppelganger.js";
 import { registerAskedAbilities } from "./module/actions/gc-asked-abilities.js";
 import { registerCash } from "./module/actions/cash.js";
 import { registerFieldPicks } from "./module/actions/field-picks.js";
@@ -132,6 +134,7 @@ import { registerNpcPlay } from "./module/actions/npc-play.js";
 import { registerDramatic } from "./module/actions/dramatic.js";
 import { rollSave } from "./module/actions/save.js";
 import { rederiveActors } from "./module/actions/scene.js";
+import { registerThreatAdjust } from "./module/actions/threat-adjust.js";
 import { registerThreatLevel } from "./module/actions/threat-level.js";
 import { registerCombatWindow } from "./module/apps/combat-window.js";
 import { SpycraftCombatTracker } from "./module/apps/CombatTracker.js";
@@ -378,6 +381,8 @@ Hooks.once("init", () => {
 	registerDamageCard();
 	registerAttacks();
 	registerAnimations();
+	// Blasts, cones and what they leave, drawn with Sequencer whether or not A-A is on (M157).
+	registerEffects();
 	// The GCs are told once which free modules the system makes use of.
 	registerWelcomeCard();
 	registerAmmo();
@@ -438,6 +443,7 @@ Hooks.once("init", () => {
 	registerNewAgentMacro();
 	registerActorPartials();
 	registerThreatLevel();
+	registerThreatAdjust();
 	registerConflicts();
 	registerConflictScenes();
 	registerConflictEndings();
@@ -534,6 +540,7 @@ Hooks.once("init", () => {
 	registerJinx();
 	registerSceneryStash();
 	registerClassExtras();
+	registerDoppelganger();
 	registerAskedAbilities();
 	registerBookText();
 	// After the old text is forgotten, so the window reads the new.

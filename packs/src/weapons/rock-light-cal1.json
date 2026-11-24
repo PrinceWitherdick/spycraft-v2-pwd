@@ -27,6 +27,7 @@
 		"range": "15 ft. × 6",
 		"sizeHands": "F/1h",
 		"qualities": "",
+		"animation": "rock",
 		"subCategory": "TW",
 		"upgrades": 0,
 		"upgradeCost": 0,

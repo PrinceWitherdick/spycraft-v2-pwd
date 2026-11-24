@@ -1842,6 +1842,7 @@
 				"range": "",
 				"sizeHands": "D/1h",
 				"qualities": "FIN",
+				"animation": "stunGun",
 				"subCategory": "PD",
 				"upgrades": 0,
 				"upgradeCost": 0,

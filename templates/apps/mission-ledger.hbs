@@ -209,7 +209,7 @@
 	<section class="spycraft-panel spycraft-ledger__drop" data-bundle-drop>
 		<h2 class="spycraft-heading">{{localize "spycraft.mission.bundle"}} <span class="spycraft-muted">{{localize "spycraft.bundle.ledgerHint"}}</span></h2>
 		<div class="spycraft-ledger__row">
-			<span class="spycraft-tag spycraft-bundle-status spycraft-bundle-status--{{bundle.status}}">{{bundle.statusLabel}}</span>
+			<span class="spycraft-tag {{bundle.statusTone}}">{{bundle.statusLabel}}</span>
 			<span class="spycraft-tag">{{bundle.costLabel}}</span>
 			<button type="button" data-action="openIntelPhase"><i class="fa-solid fa-satellite-dish" inert></i> {{localize "spycraft.intelPhase.open"}}</button>
 		</div>

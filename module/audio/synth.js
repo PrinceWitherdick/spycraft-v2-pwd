@@ -1,3 +1,4 @@
+import { clamp } from "../rules/modifiers.js";
 import { SETTINGS, safeSetting } from "../settings.js";
 
 /**
@@ -7,9 +8,6 @@ import { SETTINGS, safeSetting } from "../settings.js";
  * volume and the global mute. Each player can turn them off (SETTINGS.briefingSound). Until the player's first click
  * or key press the browser keeps audio locked, and they stay silent.
  */
-
-/** The cues there are. */
-export const CUES = Object.freeze(["key", "strike", "ding", "return", "beep", "thump", "chirp", "swish"]);
 
 /** The least time between two of the cues that come with every few letters (ms). */
 const THROTTLE = Object.freeze({ key: 35, strike: 35, chirp: 60 });
@@ -106,6 +104,9 @@ const MAKERS = {
 	swish: (context, start, volume) => burst(context, { start, length: 0.32, peak: 0.07 * volume, frequency: 700, to: 3200, q: 0.7 })
 };
 
+/** The cues there are. */
+export const CUES = Object.freeze(Object.keys(MAKERS));
+
 /**
  * Play a cue, if this player hears briefings and the audio is unlocked. Cues that come with the letters are kept to
  * one every few dozen ms.
@@ -127,7 +128,7 @@ export function playCue(name, { volume = 1, delay = 0 } = {}) {
 	if (!context) return false;
 	lastPlayed.set(name, now);
 	try {
-		make(context, context.currentTime + Math.max(0, delay), Math.max(0, Math.min(1, volume)));
+		make(context, context.currentTime + Math.max(0, delay), clamp(volume, { min: 0, max: 1 }));
 		return true;
 	} catch (error) {
 		console.warn(error);

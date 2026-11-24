@@ -1,17 +1,21 @@
 /**
- * What End Mission and New Mission do (p224, p429; module/actions/gear.js endMission, newMission). Each feature
- * registers its own step during init, so neither function names the features that reset with a mission. Steps run
- * lowest order first, one after another; steps sharing an order run together.
+ * What End Mission, New Mission and End Scene do (p224, p429; module/actions/gear.js endMission, newMission;
+ * module/actions/scene.js endScene). Each feature registers its own step during init, so none of them names the
+ * features that reset with a mission or a scene. Steps run lowest order first, one after another; steps sharing an
+ * order run together.
  *
  * End Mission's steps get `{agents}`, every agent in the world. New Mission's get `{caliber, carried}`: the Caliber
- * set, and the cash each Freelance agent carries over under Long-Term Gear (p224).
+ * set, and the cash each Freelance agent carries over under Long-Term Gear (p224). End Scene's get `{actors, ended}`:
+ * every actor in play on any scene, and the number of the scene that ended.
  */
 
-/** @type {Record<"end"|"start", {order: number, step: (context: object) => unknown}[]>} */
-const STEPS = { end: [], start: [] };
+/** @typedef {"end"|"start"|"scene"} StepKind */
+
+/** @type {Record<StepKind, {order: number, step: (context: object) => unknown}[]>} */
+const STEPS = { end: [], start: [], scene: [] };
 
 /**
- * @param {"end"|"start"} kind
+ * @param {StepKind} kind
  * @param {(context: object) => unknown} step
  * @param {number} order
  */
@@ -35,12 +39,20 @@ export const registerMissionEnd = (step, { order }) => addStep("end", step, orde
 export const registerMissionStart = (step, { order }) => addStep("start", step, order);
 
 /**
- * Run End Mission's or New Mission's steps in order.
- * @param {"end"|"start"} kind
- * @param {object} context
+ * A step End Scene takes, once the actors' scene-long damage, shifts and injuries are reset.
+ * @param {(context: {actors: Actor[], ended: string}) => unknown} step
+ * @param {{order: number}} options
  */
-export async function runMissionSteps(kind, context) {
-	const steps = STEPS[kind];
+export const registerSceneEnd = (step, { order }) => addStep("scene", step, order);
+
+/**
+ * Run End Mission's, New Mission's or End Scene's steps in order: those from `from` up to, not including, `to`.
+ * @param {StepKind} kind
+ * @param {object} context
+ * @param {{from?: number, to?: number}} [range]
+ */
+export async function runMissionSteps(kind, context, { from = -Infinity, to = Infinity } = {}) {
+	const steps = STEPS[kind].filter(({ order }) => order >= from && order < to);
 	for (let i = 0; i < steps.length;) {
 		const { order } = steps[i];
 		const together = [];
@@ -53,6 +65,7 @@ export async function runMissionSteps(kind, context) {
  * The orders the steps take, in one place so they can be read in sequence.
  */
 export const MISSION_END_ORDER = Object.freeze({
+	doppelganger: 5, // module/actions/doppelganger.js: a Doppelganger's copy goes first, so no later step sees it (p37; M147)
 	gearHome: 10, // module/actions/events.js: what the team brings home against its gear picks (p406)
 	returnGear: 20, // module/actions/gear.js: mission gear goes back, weapons kept start loaded
 	refillNpcs: 30, // module/actions/gear.js: NPCs' weapons refilled (p447)
@@ -65,13 +78,25 @@ export const MISSION_END_ORDER = Object.freeze({
 });
 
 export const MISSION_START_ORDER = Object.freeze({
-	threat: 10, // module/actions/gear.js: the GC's Threat Level step ends (p425)
+	threat: 10, // module/actions/threat-adjust.js: the GC's Threat Level step ends (p425)
 	carriedCash: 20, // module/actions/gear.js: carried cash comes on top of Spending Cash (p224)
-	resets: 30, // module/actions/gear.js: dispositions, liquidations, contacts, NPCs, intel (p375–461)
+	resets: 30, // disposition.js, gear.js, contacts.js, npc-play.js, intel.js: dispositions, liquidations, contacts, NPCs, intel (p375–461)
 	injuries: 35, // module/actions/mission.js: critical injuries heal an increment before the mission (p334; M142)
 	wanted: 40, // module/actions/events.js: a Wanted hunt ends (p406)
-	revive: 50, // module/actions/gear.js: revolving door, cakewalk picks (p408, p410)
+	revive: 50, // module/actions/campaign-play.js: revolving door, cakewalk picks (p408, p410)
 	intelPhase: 60, // module/actions/mission.js: the Intel Phase opens (p219)
 	bundle: 70, // module/actions/intel-phase.js: the mission bundle is offered afresh (p219)
 	subplots: 80 // module/actions/subplot-play.js: Subplots start afresh
+});
+
+export const SCENE_END_ORDER = Object.freeze({
+	bonusDice: 10, // module/actions/bonus-dice.js: bonus dice that last the scene are gone (p70, p83)
+	contacts: 20, // module/actions/contacts.js: contacts out of reach come back, the undirected withdraw (p146, p461)
+	subplots: 30, // module/actions/subplot-play.js: a Debt's collectors harass the agent (p57)
+	responsibilities: 35, // module/actions/events.js: a Responsibility whose scenes are over leaves the story (p402; M144)
+	converted: 40, // module/actions/conflict-scenes.js: a Convert's infiltrator may try to break free (p379)
+	intelPhase: 50, // module/actions/mission.js: the Intel Phase is over, and the next scene may start scripted (p219, p426)
+	conditions: 60, // module/actions/condition-play.js: rage, fixation, fear and the scene's statuses end (p343–344, p357)
+	report: 80, // module/actions/scene.js: the GC's note of what the scene's end reset, between the steps before and after
+	gearSwap: 90 // module/actions/field-picks.js: a scene the Caliber rose in ends with a gear swap (p224)
 });

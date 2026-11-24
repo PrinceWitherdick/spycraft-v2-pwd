@@ -95,9 +95,10 @@ async function markBashed(actor, weapon) {
 	if (!shield?.isOwner) return;
 	const { combatantOf } = await import("./initiative.js");
 	const combatant = combatantOf(actor);
-	const clock = combatClock(combatant?.combat?.id);
-	// Who struck, so the round ends at their turn wherever the order has put it by then.
-	if (clock) await shield.setFlag(SYSTEM_ID, SHIELD_BASH_FLAG, { ...clock, combatant: combatant.id });
+	// Who struck, and where they stood in the order as they did (`own`), so a bash on their own turn ends at their
+	// turn wherever the order has put it by then, and one on someone else's turn a full round on.
+	const clock = combatClock(combatant?.combat?.id, combatant?.id ?? null);
+	if (clock) await shield.setFlag(SYSTEM_ID, SHIELD_BASH_FLAG, { own: null, ...clock, combatant: combatant.id });
 }
 
 /**

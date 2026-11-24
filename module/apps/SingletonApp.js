@@ -8,6 +8,28 @@ const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 const opening = new WeakMap();
 
 /**
+ * @param {typeof SingletonApp} cls
+ * @returns {SingletonApp} The open or opening window, or a new one.
+ */
+const windowOf = (cls) => cls.instance ?? opening.get(cls) ?? new cls();
+
+/**
+ * Render a window, and hold it as opening until its first render is done.
+ * @param {typeof SingletonApp} cls
+ * @param {SingletonApp} app
+ * @param {object} [options] More render options.
+ */
+function renderOpen(cls, app, options) {
+	const rendered = app.render({ ...options, force: true });
+	if (!cls.instance) {
+		opening.set(cls, app);
+		const done = () => opening.get(cls) === app && opening.delete(cls);
+		rendered.then(done, done);
+	}
+	return rendered;
+}
+
+/**
  * A window there's only ever one of, found by the `id` in its DEFAULT_OPTIONS.
  */
 export class SingletonApp extends HandlebarsApplicationMixin(ApplicationV2) {
@@ -18,14 +40,7 @@ export class SingletonApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
 	/** Open the window, or bring it forward if it's open. */
 	static open() {
-		const app = this.instance ?? opening.get(this) ?? new this();
-		const rendered = app.render({ force: true });
-		if (!this.instance) {
-			opening.set(this, app);
-			const done = () => opening.get(this) === app && opening.delete(this);
-			rendered.then(done, done);
-		}
-		return rendered;
+		return renderOpen(this, windowOf(this));
 	}
 
 	/**
@@ -43,6 +58,31 @@ export class SingletonApp extends HandlebarsApplicationMixin(ApplicationV2) {
  * playing is all shown, skipped, closed or replaced. A skip key shows it all at once, unless a control has the key.
  */
 export class PlayingApp extends SingletonApp {
+	static DEFAULT_OPTIONS = {
+		actions: {
+			/** @this {PlayingApp} */
+			skip() {
+				this.skip();
+			},
+			/** @this {PlayingApp} */
+			replay() {
+				return this.replay();
+			}
+		}
+	};
+
+	/**
+	 * Open the window to play something, in place of what it was playing, and bring it forward.
+	 * @param {(app: PlayingApp) => object|void} configure Sets what to play on the window; returns any more render options.
+	 * @returns {Promise<PlayingApp>}
+	 */
+	static async play(configure) {
+		const app = windowOf(this);
+		await renderOpen(this, app, configure(app));
+		app.bringToFront?.();
+		return app;
+	}
+
 	/** The keys that skip to the end. */
 	static SKIP_KEYS = Object.freeze([" "]);
 
@@ -71,6 +111,9 @@ export class PlayingApp extends SingletonApp {
 
 	/** Show it all now. */
 	skip() {}
+
+	/** Play it again. */
+	replay() {}
 
 	/**
 	 * A key pressed in the window, before the skip keys.

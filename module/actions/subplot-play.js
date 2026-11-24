@@ -1,5 +1,5 @@
 import { packEntries } from "../apps/pack-entries.js";
-import { MISSION_START_ORDER, registerMissionStart } from "./mission-steps.js";
+import { MISSION_START_ORDER, SCENE_END_ORDER, registerMissionStart, registerSceneEnd } from "./mission-steps.js";
 import { appendControls, flagState, postNote } from "../chat/cards.js";
 import { cardState } from "../chat/check-card.js";
 import { queueSubplotCard, subplotCardUpdate } from "../chat/task-card.js";
@@ -677,6 +677,8 @@ export async function revealSubplot(item) {
 /** Called during init. */
 export function registerSubplotPlay() {
 	registerMissionStart(() => startMissionSubplots(), { order: MISSION_START_ORDER.subplots });
+	// A Debt's collectors harass the agent at each scene's end (p57).
+	registerSceneEnd(() => endSceneSubplots(), { order: SCENE_END_ORDER.subplots });
 	registerSaveConsequence("subplot", resolveSubplotSave);
 	Hooks.on("createChatMessage", (message) => queueSubplotSave(message));
 	Hooks.on("updateChatMessage", (message) => queueSubplotSave(message));

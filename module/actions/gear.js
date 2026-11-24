@@ -2,7 +2,7 @@ import { postCard, postNote, renderCard } from "../chat/cards.js";
 import { CALIBERS, CATEGORY_LETTERS } from "../config.js";
 import { AgentModel } from "../data-models/agent.js";
 import { money, signed, t, warn } from "../i18n.js";
-import { sideOf } from "../rules/conflicts.js";
+import { DOPPELGANGER_FLAG } from "../rules/class-extras.js";
 import { requestDc } from "../rules/core-tables.js";
 import { matchWhen } from "../rules/feat-conditions.js";
 import { appliedNames, ruleEffects } from "../rules/feat-rules.js";
@@ -28,19 +28,14 @@ import { freeRequestCalibers, freeRequestReaches, freeRequestSure } from "../rul
 import { SETTINGS, getSetting, setSetting } from "../settings.js";
 import { categoryLabel } from "../sheets/gear-labels.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { activeAgents, agentDice, missionThreatLevel, playerAgents, rollRollerDice, spendRollerDice } from "./action-dice.js";
+import { agentDice, playerAgents, rollRollerDice, spendRollerDice } from "./action-dice.js";
 import { refillUpdates } from "./ammo.js";
 import { healedAttributes } from "./attribute-damage.js";
 import { doomHeldDamage } from "./hazards.js";
-import { clearCakewalkPicks, reviveFallen } from "./campaign-play.js";
 import { recordCash } from "./cash.js";
 import { pickItemFlag } from "./pick-items.js";
 import { refundTeammates, teammatesPay } from "./request-dice.js";
 import { chooseMany, confirm, formDialog } from "./check.js";
-import { startMissionContacts } from "./contacts.js";
-import { startMissionDispositions } from "./disposition.js";
-import { startMissionIntel } from "./intel.js";
-import { startMissionNpcs } from "./npc-play.js";
 import { organizationOf } from "./membership.js";
 import { MISSION_END_ORDER, MISSION_START_ORDER, registerMissionEnd, registerMissionStart, runMissionSteps } from "./mission-steps.js";
 import { actorsInPlay } from "./scene.js";
@@ -113,19 +108,16 @@ export function hasMissionAccess(actor) {
 	return false;
 }
 
+/** @type {((actor: Actor) => Record<string, number>[])[]} Where Tools a character may borrow come from. */
+const TOOL_SOURCES = [];
+
 /**
- * The Tools of the organizations a character is inside, staying in after winning an infiltration (p381; M123).
- * @param {Actor} actor
- * @returns {Record<string, number>[]}
+ * Register a source of Tools a character may Request with beside their own organization's, such as an organization an
+ * infiltrator stays inside (module/actions/conflict/actions-endings.js). The best of them counts (withinTools).
+ * @param {(actor: Actor) => Record<string, number>[]} source The Tools the character may borrow, by category.
  */
-export function insideTools(actor) {
-	const conflicts = Object.values(getSetting(SETTINGS.conflicts) ?? {});
-	return conflicts.filter((conflict) => conflict?.type === "infiltration" && conflict.status === "active" && conflict.inside)
-		.filter((conflict) => (conflict.sides?.[sideOf(conflict, "predator")]?.actors ?? []).includes(actor.uuid))
-		.map((conflict) => conflict.sides[sideOf(conflict, "prey")]?.organization)
-		.filter(Boolean)
-		.map((uuid) => fromUuidSync(uuid)?.system?.tools)
-		.filter(Boolean);
+export function registerToolSource(source) {
+	TOOL_SOURCES.push(source);
 }
 
 /**
@@ -136,8 +128,9 @@ export function insideTools(actor) {
  * @returns {boolean}
  */
 export function withinTools(actor, category, caliber) {
-	// An infiltrator staying inside may Request with the organization's Tools (p381; M123), the better of the two.
-	const limit = Math.max(toolLimit(actor.system.toolLimits, category), ...insideTools(actor).map((tools) => toolLimit(tools, category)));
+	// Borrowed Tools, such as those of an organization an infiltrator stays inside (p381; M123), count where better.
+	const borrowed = TOOL_SOURCES.flatMap((source) => source(actor));
+	const limit = Math.max(toolLimit(actor.system.toolLimits, category), ...borrowed.map((tools) => toolLimit(tools, category)));
 	if (caliber <= limit) return true;
 	warn("spycraft.request.outsideTools", { name: organizationOf(actor)?.name ?? "", category: categoryLabel(category), caliber: caliberNumeral(limit) });
 	return false;
@@ -868,7 +861,8 @@ function clearedGear() {
  * @returns {Promise<number|null>} Items removed, or null if cancelled.
  */
 export async function endMission() {
-	const gear = game.actors.filter((actor) => actor.type === "agent").map((actor) => ({ actor, ...missionGearOf(actor) }));
+	// A Doppelganger's copy goes at End Mission's first step, so its gear isn't counted (p37; module/actions/doppelganger.js).
+	const gear = game.actors.filter((actor) => actor.type === "agent" && !actor.flags?.[SYSTEM_ID]?.[DOPPELGANGER_FLAG]).map((actor) => ({ actor, ...missionGearOf(actor) }));
 	const count = gear.reduce((sum, { ids }) => sum + ids.length, 0);
 	const confirmed = await spycraftDialog.confirm({
 		window: { title: t("spycraft.dice.endMission") },
@@ -909,10 +903,10 @@ async function resetAtMissionEnd({ agents }) {
 /** End Mission refills every NPC's weapons, world actors and each scene's unlinked tokens alike (p447; M125). */
 async function refillNpcs() {
 	const npcs = new Set([...game.actors.filter((actor) => actor.type === "npc"), ...actorsInPlay({ allScenes: true, type: "npc" })]);
-	for (const npc of npcs) {
+	await Promise.all([...npcs].map((npc) => {
 		const updates = refillUpdates(npc);
-		if (updates.length) await npc.updateEmbeddedDocuments("Item", updates);
-	}
+		return updates.length ? npc.updateEmbeddedDocuments("Item", updates) : null;
+	}));
 }
 
 /**
@@ -947,32 +941,12 @@ export function registerMissionGear() {
 	// Under Long-Term Gear, a Freelance agent keeps the rest (p224).
 	registerMissionEnd(({ agents }) => Promise.all(agents.map(keepMissionGear)), { order: MISSION_END_ORDER.keepGear });
 	registerMissionEnd(resetAtMissionEnd, { order: MISSION_END_ORDER.reset });
-	registerMissionStart(startMissionThreat, { order: MISSION_START_ORDER.threat });
 	// The new mission's Spending Cash comes on top of what was carried (p224).
 	registerMissionStart(async ({ carried }) => {
 		for (const { actor, amount } of carried) if (amount) await recordCash(actor, amount, t("spycraft.cash.reasons.carried"));
 	}, { order: MISSION_START_ORDER.carriedCash });
-	// Each NPC's disposition may move 2 grades again this mission (p459), and every contact may be called again (p461).
-	// Promotions, NPCs' Reputation and presence saves last a mission (p400, p448, p454), as do silhouettes, Conspiracies,
-	// Access Points and Free Time (p375, p379).
-	for (const step of [startMissionDispositions, rollLiquidations, startMissionContacts, startMissionNpcs, startMissionIntel]) {
-		registerMissionStart(() => step(), { order: MISSION_START_ORDER.resets });
-	}
-	// Revolving door brings the fallen back, and cakewalk's picks are made afresh each Intel Phase (p408, p410).
-	registerMissionStart(async () => {
-		await reviveFallen();
-		await clearCakewalkPicks();
-	}, { order: MISSION_START_ORDER.revive });
-}
-
-/**
- * The team's Threat Level is worked out at the start of each mission (p425), so the GC's step on the last one ends with
- * it. The GC is told, since that step moved NPCs, DCs and rewards.
- */
-async function startMissionThreat() {
-	if (!getSetting(SETTINGS.threatAdjustment)) return;
-	await setSetting(SETTINGS.threatAdjustment, 0);
-	await postNote(null, t("spycraft.threat.newMission", { level: missionThreatLevel(activeAgents()).default }), { mode: "gm" });
+	// A targeted agent risks a Marked for Death event (p442), as the other features' resets run (MISSION_START_ORDER).
+	registerMissionStart(() => rollLiquidations(), { order: MISSION_START_ORDER.resets });
 }
 
 /**

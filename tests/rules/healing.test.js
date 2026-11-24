@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-	DOUBLED, HEALING_SECONDS, INJURY_MONTH, REST_RECOVERY, downtimeIncrements, healInjuries, passTime, recoveryLocks, restHealing, restRecovery, stressAfter,
+	DOUBLED, HEALING_SECONDS, INJURY_MONTH, REST_RECOVERY, downtimeIncrements, effectSeconds, healInjuries, passTime, recoveryLocks, restHealing, restRecovery, stressAfter,
 	stressConditionRow, stressStatuses, wearOff, wearOffRow
 } from "../../module/rules/healing.js";
 
@@ -203,5 +203,23 @@ describe("what rest ends (p343–344)", () => {
 		expect(recoveryLocks({ health: [], exposed: true })).toEqual(["fatigued"]);
 		expect(recoveryLocks({ health: ["fatigued", "unconscious"] })).toEqual(["fatigued", "unconscious"]);
 		expect(recoveryLocks({ health: [], sleepKnockout: true })).toEqual(["unconscious"]);
+	});
+});
+
+describe("an unconscious effect's own time (p344)", () => {
+	it("reads every duration unit in seconds", () => {
+		expect(effectSeconds(3, "hours")).toBe(3 * HEALING_SECONDS.hour);
+		expect(effectSeconds(2, "rounds")).toBe(2 * HEALING_SECONDS.round);
+		expect(effectSeconds(2, "turns")).toBe(2 * HEALING_SECONDS.round);
+		expect(effectSeconds(5, "minutes")).toBe(5 * HEALING_SECONDS.minute);
+		expect(effectSeconds(1, "days")).toBe(HEALING_SECONDS.day);
+		expect(effectSeconds(40, "seconds")).toBe(40);
+		expect(effectSeconds(40)).toBe(40);
+	});
+
+	it("gives null for no time or an unknown unit, so the knockout is rolled", () => {
+		expect(effectSeconds(0, "hours")).toBeNull();
+		expect(effectSeconds(null, "hours")).toBeNull();
+		expect(effectSeconds(3, "fortnights")).toBeNull();
 	});
 });

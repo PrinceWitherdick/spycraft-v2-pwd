@@ -37,12 +37,26 @@
 </section>
 
 <section class="spycraft-panel">
-	<h3 class="spycraft-caption">{{localize "spycraft.agent.addFeat"}}</h3>
+	<div class="spycraft-builder__add-head">
+		<h3 class="spycraft-caption">{{localize "spycraft.agent.addFeat"}}</h3>
+		{{!-- The list or the tree (M164); the choice is the player's own setting. --}}
+		<div class="spycraft-builder__views" role="group" aria-label="{{localize 'spycraft.featTree.view'}}">
+			<button type="button" class="spycraft-button spycraft-button--toggle" data-action="pickFeatView" data-view="list" aria-pressed="{{#if treeView}}false{{else}}true{{/if}}">
+				<i class="fa-solid fa-list" inert></i> {{localize "spycraft.featTree.views.list"}}
+			</button>
+			<button type="button" class="spycraft-button spycraft-button--toggle" data-action="pickFeatView" data-view="tree" aria-pressed="{{#if treeView}}true{{else}}false{{/if}}">
+				<i class="fa-solid fa-sitemap" inert></i> {{localize "spycraft.featTree.views.tree"}}
+			</button>
+		</div>
+	</div>
 	<div class="spycraft-builder__filters">
 		<input type="search" data-feat-filter="search" value="{{filter.search}}" placeholder="{{localize 'spycraft.builder.searchFeats'}}" aria-label="{{localize 'spycraft.builder.searchFeats'}}" autocomplete="off">
-		<select data-feat-filter="tree" aria-label="{{localize 'spycraft.builder.featTree'}}">{{selectOptions treeOptions selected=filter.tree valueAttr="value" labelAttr="label"}}</select>
+		{{#unless treeView}}<select data-feat-filter="tree" aria-label="{{localize 'spycraft.builder.featTree'}}">{{selectOptions treeOptions selected=filter.tree valueAttr="value" labelAttr="label"}}</select>{{/unless}}
 		<label><input type="checkbox" data-feat-filter="available" {{checked filter.available}}> {{localize "spycraft.builder.onlyAvailable"}}</label>
 	</div>
+	{{#if treeView}}
+	{{> spycraft-feat-tree featTree}}
+	{{else}}
 	<table class="spycraft-table spycraft-builder__table spycraft-builder__feats">
 		<thead>
 			<tr>
@@ -74,4 +88,5 @@
 			{{/each}}
 		</tbody>
 	</table>
+	{{/if}}
 </section>

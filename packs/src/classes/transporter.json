@@ -294,7 +294,8 @@
 						"uses": {
 							"per": "session",
 							"max": 1
-						}
+						},
+						"switcheroo": true
 					}
 				]
 			}

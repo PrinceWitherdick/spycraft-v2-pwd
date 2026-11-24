@@ -3,7 +3,8 @@
 		"allow": [
 			"Bash(git add *)",
 			"Bash(git commit *)",
-			"Bash(git push *)"
+			"Bash(git push -u origin develop)",
+			"Bash(git push origin develop)"
 		]
 	},
 	"hooks": {

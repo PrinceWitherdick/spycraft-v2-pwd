@@ -29,6 +29,7 @@
 		"range": "10 ft.",
 		"sizeHands": "D/1h",
 		"qualities": "BLK, INJ, INS",
+		"animation": "dart",
 		"subCategory": "",
 		"upgrades": 1,
 		"upgradeCost": 0,

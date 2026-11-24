@@ -1,0 +1,443 @@
+/*
+ * The feat tree view (M164; templates/apps/feat-tree.hbs). A tab per tree, then the tree's chains as bands: each band a
+ * grid whose columns are steps, its connectors one inert SVG drawn behind the nodes (drawConnectors in
+ * module/apps/feat-tree-view.js), and the feats with no links in a grid under them. The detail panel sits beside the
+ * tree, and drops under it in a narrow window. Tokens are classic.css's; docs/design/classic-style.md has the piece.
+ */
+
+.spycraft .spycraft-feat-tree {
+	/* A node is as wide as its words, between these, so a chain's short step names make a narrow band. */
+	--spycraft-feat-node-min: 6.5rem;
+	--spycraft-feat-node-width: 11rem;
+	--spycraft-feat-col-gap: 2rem;
+	--spycraft-feat-link: var(--spycraft-rule);
+	--spycraft-feat-traced: var(--spycraft-selected);
+	container-type: inline-size;
+	display: flex;
+	flex-direction: column;
+	gap: var(--spycraft-space-md, 0.5rem);
+}
+
+.spycraft .spycraft-feat-tree__tabs {
+	padding-inline: 0;
+}
+
+.spycraft .spycraft-feat-tree__body {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(13rem, 16rem);
+	align-items: start;
+	gap: var(--spycraft-space-lg, 0.75rem);
+}
+
+/* A narrow window puts the panel under the tree. */
+@container (width < 44rem) {
+	.spycraft .spycraft-feat-tree__body {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.spycraft .spycraft-feat-tree__detail {
+		position: static;
+	}
+}
+
+.spycraft .spycraft-feat-tree__main {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spycraft-space-lg, 0.75rem);
+	min-width: 0;
+}
+
+/* Bands sit side by side where they fit, largest first, so a tree of short chains packs into fewer rows. */
+.spycraft .spycraft-feat-tree__bands {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	gap: var(--spycraft-space-lg, 0.75rem);
+}
+
+/* A band draws no box: the space between bands groups them. It scrolls sideways when it must, and its 3px of padding
+   keeps the focus ring inside (classic-style.md, Keyboard and focus). */
+.spycraft .spycraft-feat-tree__band {
+	flex: 0 1 auto;
+	min-width: 0;
+	max-width: 100%;
+	overflow-x: auto;
+	overflow-y: hidden;
+	padding: 3px;
+	scroll-padding: 3px;
+}
+
+/* The chain the band's feats share, named once over them ("Fire-Team"), lined up with the pills' words. */
+.spycraft .spycraft-feat-tree__chain {
+	margin: 0 0 var(--spycraft-space-xs, 0.2rem);
+	padding: 0 0 0 var(--spycraft-space-lg, 0.75rem);
+	border: none;
+	color: var(--spycraft-muted);
+	font-size: var(--spycraft-font-xs, 0.75rem);
+	font-weight: var(--spycraft-weight-bold, bold);
+	letter-spacing: 0.06em;
+	line-height: 1.3;
+	text-transform: uppercase;
+}
+
+.spycraft .spycraft-feat-tree__grid {
+	position: relative;
+	display: grid;
+	grid-template-columns: repeat(var(--spycraft-feat-cols), minmax(var(--spycraft-feat-node-min), max-content));
+	grid-template-rows: repeat(var(--spycraft-feat-rows), auto);
+	align-items: center;
+	gap: var(--spycraft-space-sm, 0.35rem) var(--spycraft-feat-col-gap);
+	width: max-content;
+}
+
+.spycraft .spycraft-feat-tree__links {
+	position: absolute;
+	inset: 0 auto auto 0;
+	z-index: 0;
+	overflow: visible;
+	pointer-events: none;
+}
+
+.spycraft .spycraft-feat-tree__link {
+	fill: none;
+	stroke: var(--spycraft-feat-link);
+	stroke-width: 1.5px;
+}
+
+/* A link from a feat taken is lit; one into a feat still locked fades back. */
+.spycraft .spycraft-feat-tree__link--lit {
+	stroke: var(--spycraft-good);
+	stroke-width: 2px;
+}
+
+.spycraft .spycraft-feat-tree__link--locked {
+	stroke-opacity: 0.55;
+}
+
+.spycraft .spycraft-feat-tree__link--alt {
+	stroke-dasharray: 4 3;
+}
+
+/* ---------- A node ---------- */
+
+.spycraft .spycraft-feat-tree__node {
+	position: relative;
+	z-index: 1;
+	grid-column: var(--spycraft-feat-col);
+	grid-row: var(--spycraft-feat-row);
+	display: flex;
+	align-items: center;
+	justify-content: flex-start;
+	gap: var(--spycraft-space-sm, 0.35rem);
+	width: 100%;
+	max-width: var(--spycraft-feat-node-width);
+	min-height: var(--spycraft-target, 24px);
+	height: auto;
+	margin: 0;
+	/* A pill: the ends are half circles, so the words keep clear of the curve with the wider side padding. */
+	padding: var(--spycraft-space-sm, 0.35rem) var(--spycraft-space-xl, 1rem) var(--spycraft-space-sm, 0.35rem) var(--spycraft-space-lg, 0.75rem);
+	border: 1px solid var(--spycraft-rule);
+	border-radius: 999px;
+	background: var(--spycraft-box-fill, var(--background, #fff));
+	box-shadow: none;
+	color: inherit;
+	font-size: var(--spycraft-font-sm, 0.85rem);
+	line-height: 1.2;
+	text-align: start;
+	white-space: normal;
+	transition: opacity 120ms ease, border-color 120ms ease;
+}
+
+.spycraft .spycraft-feat-tree__node:hover {
+	border-color: var(--spycraft-ink, currentColor);
+}
+
+.spycraft .spycraft-feat-tree__node--stub {
+	border-style: dashed;
+	background: var(--spycraft-faint);
+}
+
+.spycraft .spycraft-feat-tree__node[data-state="taken"] {
+	border-color: var(--spycraft-good);
+	background: color-mix(in srgb, var(--spycraft-good) 10%, var(--spycraft-box-fill, var(--background, #fff)));
+}
+
+.spycraft .spycraft-feat-tree__node[data-state="locked"] .spycraft-feat-tree__name {
+	color: var(--spycraft-soft, inherit);
+}
+
+/* Selected: the same border, twice as heavy, drawn inside so nothing moves. */
+.spycraft .spycraft-feat-tree__node[aria-pressed="true"] {
+	border-color: var(--spycraft-selected);
+	box-shadow: inset 0 0 0 1px var(--spycraft-selected);
+}
+
+.spycraft .spycraft-feat-tree__state {
+	flex: none;
+	width: 1em;
+	text-align: center;
+}
+
+.spycraft .spycraft-feat-tree__node[data-state="taken"] .spycraft-feat-tree__state,
+.spycraft .spycraft-feat-tree__title[data-state="taken"] .spycraft-feat-tree__state {
+	color: var(--spycraft-good);
+}
+
+.spycraft .spycraft-feat-tree__words {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+
+.spycraft .spycraft-feat-tree__name {
+	font-weight: var(--spycraft-weight-bold, bold);
+	overflow-wrap: anywhere;
+}
+
+.spycraft .spycraft-feat-tree__from,
+.spycraft .spycraft-feat-tree__gates {
+	margin-top: 0.1rem;
+	color: var(--spycraft-muted);
+	font-size: var(--spycraft-font-xs, 0.75rem);
+}
+
+/* The name, and beside it the Bonus tag when there is one; the tag wraps under a long name. */
+.spycraft .spycraft-feat-tree__name-line {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.1rem var(--spycraft-space-sm, 0.35rem);
+}
+
+/* A feat an open bonus pick can take: a small tag, ink on a tint of the selected colour so it holds its contrast. */
+.spycraft .spycraft-feat-tree__bonus {
+	flex: none;
+	padding: 0 0.35rem;
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--spycraft-selected) 22%, transparent);
+	font-size: var(--spycraft-font-xs, 0.75rem);
+	font-weight: var(--spycraft-weight-bold, bold);
+	letter-spacing: 0.04em;
+	line-height: 1.4;
+	text-transform: uppercase;
+}
+
+/* A tab whose tree an open bonus pick takes; its tooltip says so in words. */
+.spycraft .spycraft-feat-tree__slot {
+	flex: none;
+	width: 0.45rem;
+	height: 0.45rem;
+	border-radius: 50%;
+	background: var(--spycraft-selected);
+}
+
+.spycraft .spycraft-feat-tree__gates > span + span::before {
+	content: " · ";
+	color: var(--spycraft-muted);
+}
+
+/* A filter dims what it leaves out; a trace dims what's off the path. Neither hides a node. */
+.spycraft .spycraft-feat-tree__node[data-dim] {
+	opacity: 0.45;
+}
+
+.spycraft .spycraft-feat-tree.is-tracing .spycraft-feat-tree__node:not(.is-traced) {
+	opacity: 0.45;
+}
+
+.spycraft .spycraft-feat-tree.is-tracing .spycraft-feat-tree__node.is-traced {
+	opacity: 1;
+	border-color: var(--spycraft-feat-traced);
+}
+
+.spycraft .spycraft-feat-tree.is-tracing .spycraft-feat-tree__link:not(.is-traced) {
+	opacity: 0.35;
+}
+
+.spycraft .spycraft-feat-tree__link.is-traced {
+	stroke: var(--spycraft-feat-traced);
+	stroke-width: 2px;
+}
+
+/* ---------- Loose feats ---------- */
+
+.spycraft .spycraft-feat-tree__loose-head {
+	margin: 0;
+}
+
+.spycraft .spycraft-feat-tree__loose {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(var(--spycraft-feat-node-width), 1fr));
+	align-items: stretch;
+	gap: var(--spycraft-space-sm, 0.35rem);
+	padding: 3px;
+}
+
+.spycraft .spycraft-feat-tree__loose .spycraft-feat-tree__node {
+	grid-column: auto;
+	grid-row: auto;
+	max-width: none;
+}
+
+/* ---------- The detail panel ---------- */
+
+/* Beside the tree, the panel stays in view as the step scrolls; under it, it scrolls with the rest. Its parts are
+   sections parted by rules: the head (name, tree and state, the buttons), then Needs, Rests on, Opens, the description. */
+.spycraft .spycraft-feat-tree__detail {
+	position: sticky;
+	top: 0;
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	padding: var(--spycraft-space-lg, 0.75rem) var(--spycraft-space-xl, 1rem);
+	border: 1px solid var(--spycraft-rule);
+	border-radius: var(--spycraft-radius, 4px);
+	background: var(--spycraft-box-fill, var(--background, #fff));
+}
+
+.spycraft .spycraft-feat-tree__detail > * {
+	margin: 0;
+}
+
+.spycraft .spycraft-feat-tree__head {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spycraft-space-xs, 0.2rem);
+	padding-bottom: var(--spycraft-space-lg, 0.75rem);
+}
+
+.spycraft .spycraft-feat-tree__title {
+	display: flex;
+	align-items: center;
+	gap: var(--spycraft-space-sm, 0.35rem);
+	margin: 0;
+	padding: 0;
+	border: none;
+	font-size: var(--spycraft-font-lg, 1.1rem);
+	font-weight: var(--spycraft-weight-bold, bold);
+	line-height: 1.25;
+}
+
+.spycraft .spycraft-feat-tree__title .spycraft-link-button {
+	font-weight: inherit;
+}
+
+.spycraft .spycraft-feat-tree__meta {
+	margin: 0;
+	color: var(--spycraft-muted);
+	font-size: var(--spycraft-font-sm, 0.85rem);
+}
+
+.spycraft .spycraft-feat-tree__actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--spycraft-space-sm, 0.35rem);
+	margin-top: var(--spycraft-space-sm, 0.35rem);
+}
+
+.spycraft .spycraft-feat-tree__section {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spycraft-space-xs, 0.2rem);
+	padding-block: var(--spycraft-space-md, 0.5rem);
+	border-top: 1px solid var(--spycraft-rule);
+}
+
+.spycraft .spycraft-feat-tree__subhead {
+	margin: 0;
+	padding: 0;
+	border: none;
+	color: var(--spycraft-muted);
+	font-size: var(--spycraft-font-xs, 0.75rem);
+	font-weight: var(--spycraft-weight-bold, bold);
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+}
+
+.spycraft .spycraft-feat-tree__terms,
+.spycraft .spycraft-feat-tree__jumps {
+	display: flex;
+	flex-direction: column;
+	margin: 0;
+	padding: 0;
+	font-size: var(--spycraft-font-sm, 0.85rem);
+}
+
+.spycraft .spycraft-feat-tree__terms > li,
+.spycraft .spycraft-feat-tree__jumps > li {
+	display: flex;
+	align-items: center;
+	gap: var(--spycraft-space-sm, 0.35rem);
+	min-height: var(--spycraft-target, 24px);
+	margin: 0;
+	padding: 0;
+}
+
+/* Each mark sits in a column of its own, so the words line up. */
+.spycraft .spycraft-feat-tree__mark {
+	flex: none;
+	width: 1em;
+	text-align: center;
+}
+
+.spycraft .spycraft-feat-tree__terms > li[data-status="met"] > .spycraft-feat-tree__mark {
+	color: var(--spycraft-good);
+}
+
+.spycraft .spycraft-feat-tree__jumps .spycraft-link-button {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--spycraft-space-sm, 0.35rem);
+	min-width: 0;
+}
+
+.spycraft .spycraft-feat-tree__jumps .spycraft-link-button:hover {
+	text-decoration: underline;
+}
+
+.spycraft .spycraft-feat-tree__jumps [data-state="taken"] > .spycraft-feat-tree__mark {
+	color: var(--spycraft-good);
+}
+
+.spycraft .spycraft-feat-tree__description {
+	padding-top: var(--spycraft-space-md, 0.5rem);
+	border-top: 1px solid var(--spycraft-rule);
+	font-size: var(--spycraft-font-sm, 0.85rem);
+	line-height: 1.45;
+}
+
+.spycraft .spycraft-feat-tree__description > :first-child {
+	margin-top: 0;
+}
+
+.spycraft .spycraft-feat-tree__description > :last-child {
+	margin-bottom: 0;
+}
+
+/* ---------- The Feats step's view switch ---------- */
+
+.spycraft-builder .spycraft-builder__add-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--spycraft-space-md, 0.5rem);
+}
+
+.spycraft-builder .spycraft-builder__add-head > .spycraft-caption {
+	margin: 0;
+}
+
+.spycraft-builder .spycraft-builder__views {
+	display: flex;
+	align-items: center;
+	gap: var(--spycraft-space-xs, 0.2rem);
+}
+
+.spycraft-builder .spycraft-builder__views .spycraft-button {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--spycraft-space-sm, 0.35rem);
+	min-height: var(--spycraft-target, 24px);
+}

@@ -5,7 +5,7 @@ import { askActiveGm } from "../../queries.js";
 import { fireShots } from "../../rules/ammo.js";
 import { ACTIONS, coverFireDc, shotsUsed } from "../../rules/combat.js";
 import { SYSTEM_ID } from "../../system-id.js";
-import { animateAttack } from "../animations.js";
+import { animateAttack, animateZone } from "../animations.js";
 import { AMMO_FLAG, firedRecord } from "../ammo.js";
 import { addStatus } from "../conditions.js";
 import { ZONE_FLAG, feetTo, newZone, pickSquare, squareOccupied } from "../suppression.js";
@@ -101,8 +101,10 @@ export async function layDownFire(actor, weapon, action, { target, feet, categor
 			...(zone ? { [ZONE_FLAG]: zone } : {})
 		} : undefined
 	});
-	// Suppressive fire goes into a square, which A-A can't aim at; there's no damage roll to wait for either way.
-	animateAttack(actor, weapon, action === "coverFire" ? [target.token] : [], { damage: false, rounds: shots });
+	// There's no damage roll to wait for either way. Suppressive fire goes into a square, which A-A can't aim at, so the
+	// system draws its rounds itself (module/actions/effects.js, M157).
+	if (action === "coverFire") animateAttack(actor, weapon, [target.token], { damage: false, rounds: shots });
+	else if (zone) animateZone(actor, weapon, zone.square, shots);
 	await recordAttack(actor, ACTIONS[action].time, { action });
 	// Its shots count for manual action and a Hecate II's suppressor, as any attack's do; never as Single-Shot (p304, p311; M81).
 	await afterQuirkAttack(actor, weapon, { mode: "", action, load });

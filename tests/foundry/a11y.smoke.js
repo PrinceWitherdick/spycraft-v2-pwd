@@ -19,7 +19,7 @@
  */
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { describe, expect, importFromPack, it, makeActor, renderSheet, stage, waitFor } from "./harness.js";
-import { click, editToggle, openTab, setEditMode } from "./helpers.js";
+import { click, editToggle, featTreeBuilder, openTab, setEditMode } from "./helpers.js";
 import { THRESHOLDS, auditText, changed, fieldLooks, overflows, stillness, walkFocus } from "./a11y-audit.js";
 
 const LONG = { timeout: 900_000 };
@@ -360,6 +360,29 @@ describe("a11y", () => {
 		await press(portrait, " ");
 		await shut(await waitFor(() => pickers()[0], { message: "Space on the portrait opens the file picker" }));
 		await sheet.close({ animate: false });
+	}, LONG);
+
+	// The builder's Feats step in the feat tree view (M164): every node named, reached by Tab in band order, ringed.
+	it("the builder's feat tree view", async () => {
+		let made = null;
+		const open = async () => {
+			if (made?.builder.rendered) return made.builder;
+			made = await featTreeBuilder();
+			return made.builder;
+		};
+		try {
+			const views = await auditWindow("feat-tree", open, { tabs: ["feats"] });
+			expectMeasured(views, SCHEMES.length);
+			expectKeyboard(views);
+			expectReadable(views);
+			for (const view of views) {
+				const nodes = view.order.filter((stop) => stop.path.includes("spycraft-feat-tree__node"));
+				expect(nodes.length, `${view.scheme}: nodes reached by Tab`).toBeGreaterThan(10);
+				expect(nodes.filter((stop) => !stop.name), `${view.scheme}: nodes with no name`).toEqual([]);
+			}
+		} finally {
+			await made?.restore();
+		}
 	}, LONG);
 
 	it("the Gear Picks window", async () => {

@@ -59,8 +59,11 @@ Cloud sessions have no PDF. They get the extracted text from a **private** repo 
   sessions skip it. In a cloud session it clones the text into `.extract/`, or pulls if a resumed
   session already has it. A failure prints one line and doesn't stop the session. `npm run book:pull`
   does the same by hand anywhere.
-- **Access:** the pull tries a plain clone first, which the cloud's GitHub proxy allows if the Claude
-  GitHub App is installed on the book repo. Failing that, it sends `SPYCRAFT_BOOK_TOKEN` from the cloud
+- **Access:** the book repo is `PrinceWitherdick/spycraft-v2-pwd-book`. A cloud session's GitHub scope may
+  hold only this repo, and then the hook's clone fails. Attach the book repo with the session's `add_repo` tool
+  (owner `PrinceWitherdick`, repo `spycraft-v2-pwd-book`) and run `npm run book:pull`, which clones into
+  `.extract/` where the scripts look for it (not the separate folder `add_repo` suggests). The pull tries a plain
+  clone first, which the cloud's GitHub proxy allows if the Claude GitHub App is installed on the book repo. Failing that, it sends `SPYCRAFT_BOOK_TOKEN` from the cloud
   environment's variables: a fine-grained GitHub token with read-only Contents on the book repo alone.
   The token goes in a one-off header, never in `.git/config`, and error messages leave it out. The
   environment's setup script can't do this, because the environment's variables aren't set yet when it

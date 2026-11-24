@@ -69,32 +69,30 @@ describe("the GC's Intel files", () => {
 	it("records each player's receipt once, at its first time", () => {
 		const sent = addSending(EMPTY, PAGE, sending("t1"));
 		const opened = addReceipt(sent, "t1", "ann", "opened", 1100);
-		expect(opened).toMatchObject({ known: true, changed: true });
-		expect(fileOf(opened.state, PAGE).sent[0].receipts.ann).toEqual({ opened: 1100, finished: 0 });
-		const again = addReceipt(opened.state, "t1", "ann", "opened", 1500);
-		expect(again).toMatchObject({ known: true, changed: false });
-		expect(again.state).toBe(opened.state);
-		const finished = addReceipt(opened.state, "t1", "ann", "finished", 1900);
-		expect(fileOf(finished.state, PAGE).sent[0].receipts.ann).toEqual({ opened: 1100, finished: 1900 });
+		expect(opened).not.toBe(sent);
+		expect(fileOf(opened, PAGE).sent[0].receipts.ann).toEqual({ opened: 1100, finished: 0 });
+		expect(addReceipt(opened, "t1", "ann", "opened", 1500)).toBe(opened);
+		const finished = addReceipt(opened, "t1", "ann", "finished", 1900);
+		expect(fileOf(finished, PAGE).sent[0].receipts.ann).toEqual({ opened: 1100, finished: 1900 });
 	});
 
 	it("takes a browser that finished without opening to have opened then", () => {
 		const sent = addSending(EMPTY, PAGE, sending("t1"));
-		const { state } = addReceipt(sent, "t1", "bob", "finished", 1700);
+		const state = addReceipt(sent, "t1", "bob", "finished", 1700);
 		expect(fileOf(state, PAGE).sent[0].receipts.bob).toEqual({ opened: 1700, finished: 1700 });
 	});
 
 	it("refuses a receipt from someone it wasn't sent to, for a transmission it doesn't know, or of no known stage", () => {
 		const sent = addSending(EMPTY, PAGE, sending("t1"));
 		for (const result of [addReceipt(sent, "t1", "eve", "opened", 5), addReceipt(sent, "nope", "ann", "opened", 5), addReceipt(sent, "t1", "ann", "skimmed", 5)]) {
-			expect(result).toEqual({ state: sent, known: false, changed: false });
+			expect(result).toBe(sent);
 		}
 	});
 
 	it("tallies who opened and who read to the end", () => {
 		let state = addSending(EMPTY, PAGE, sending("t1", { audience: ["ann", "bob", "cy"] }));
-		state = addReceipt(state, "t1", "ann", "finished", 10).state;
-		state = addReceipt(state, "t1", "bob", "opened", 11).state;
+		state = addReceipt(state, "t1", "ann", "finished", 10);
+		state = addReceipt(state, "t1", "bob", "opened", 11);
 		const [entry] = fileOf(state, PAGE).sent;
 		expect(receiptTally(entry)).toEqual({ audience: 3, opened: 2, finished: 1 });
 		expect(["ann", "bob", "cy"].map((id) => receiptStage(entry, id))).toEqual(["finished", "opened", "sent"]);

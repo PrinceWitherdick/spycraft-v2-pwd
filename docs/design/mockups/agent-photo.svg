@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 76 84">
+	<!-- A stand-in photo for the agent-file mock-up: a figure in a coat against a grey wall, drawn for this page. -->
+	<rect width="76" height="84" fill="#7d8488"/>
+	<rect y="60" width="76" height="24" fill="#5f666a"/>
+	<path d="M8 84c2-16 12-24 30-24s28 8 30 24z" fill="#2a2e31"/>
+	<path d="M30 60l8 14 8-14z" fill="#d8dcde"/>
+	<path d="M35 62l3 9 3-9z" fill="#3b2a2a"/>
+	<rect x="32" y="48" width="12" height="12" fill="#b9a594"/>
+	<ellipse cx="38" cy="36" rx="12" ry="15" fill="#c9b5a3"/>
+	<path d="M25 33c0-11 6-17 13-17s13 6 13 17c-3-6-8-8-13-8s-10 2-13 8z" fill="#2b2522"/>
+</svg>

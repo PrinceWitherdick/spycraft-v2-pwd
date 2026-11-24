@@ -4455,7 +4455,7 @@ first; the rest are independent.
 - **M145: Gear in the packs.** Team radios, kits that double, dart poison, field glasses, electronic gear.
 - **M146: Weapons, armor and vehicles in the packs.** Hot loads, capital scale, shield bash, ejection, flamethrower
   fuel and the rest of p266–323.
-- **M147: Class abilities left as counters.** The Switcheroo, Crowd Control and Doppelganger, only if Alex says yes.
+- **M147: Class abilities left as counters.** The Switcheroo, Crowd Control and Doppelganger, which Alex asked for.
 
 ### M137: Fixes against the book (built; smoke-tested in Foundry)
 The first milestone from the late November audit: numbers and conditions that disagreed with the page. Pure rules are
@@ -5199,6 +5199,280 @@ vehicle models, the item and vehicle sheets, and the attack, event and new turn-
   alone (the `rolls` batch's check-card tests passed 17/17 in their own run, after its group's sandbox folder was
   found locked and re-run). The two left fail without M146: m68's Photographic Memory (known on main) and Noor
   Castellane's "Burned" premade warning (recorded under M145).
+
+### M147: Class abilities left as counters (built; smoke tests written, not yet run in Foundry)
+The last milestone from the late November audit: the three class abilities M126 left to the GC as counters, built
+because Alex answered Q1 yes. Pure rules are in the new `module/rules/class-extras.js` (`SWITCHEROO`,
+`SWITCHEROO_CARD`, `switcherooWait`; `CROWD_FLAG`, `CROWD_PER_CHARISMA`, `crowdLimit`, `crowdTargets`,
+`crowdFollowed`, `crowdOrdersNow`, `crowdRivals`, `withCrowdOrders`; `DOPPELGANGER_FLAG`, `doppelgangerDropped`,
+`doppelgangerBar`, `doppelgangerCapped`, `doppelgangerData`). The Foundry side is in `module/actions/class-extras.js`
+(the Switcheroo), `class-options.js` (Crowd Control) and the new `doppelganger.js`.
+
+- **The Switcheroo (Transporter, p85).** The action rule's `switcheroo` asks what the decoy stood in for (the cargo
+  Protect the Package named, to start with) and posts the reveal. Its card gives the GC "Spot the decoy", an Analysis
+  (Wis) DC 15 check by the selected token's character, refused until a minute of game time has passed; and the GC and
+  the revealing player "Fetch the cargo", which moves the clock an hour (`advanceClockFor`; in a started fight only the
+  card says so) and takes the buttons away.
+- **Crowd Control (Counter-Terrorist, p71).** The action rule's `crowd`: a full action at the targeted standard NPCs who
+  aren't in a started fight, up to 10 × the Charisma score of people (a crowd counts each). The player gives the
+  orders; the GC's client keeps them on each NPC (`crowdOrders` flag) for the next round of the fight, or outside one
+  for the scene. An NPC following them is warned as it attacks in that round (attack bar `crowd`). Orders to NPCs that
+  another character ordered for the same round are asked about, and when the player says they conflict, every one of
+  those sets is cancelled and the uses stay spent.
+- **Doppelganger (Faceman, p37).** The action rule's `doppelganger` picks one of the Faceman's 1,000 Faces personas made
+  from a character with an actor, and the GC's client copies that character for the Faceman's players, into the
+  Doppelgangers folder and beside the Faceman's token, its tokens named as the character. Gadgets (Mechanisms, their
+  Housings and what's built into them), what's built into the body (Test Subject's augmented items and natural attacks,
+  the `fitted` flag), the character's conditions and the system's flags are left off. An animal, another copy, and a
+  second copy while one is in play are refused. A character above the Faceman's class level gets a GC line to strike
+  what the higher levels give. The copy goes at End Mission (step `doppelganger`, first) or from its card's "Step out of
+  the persona", and `playerAgents`, `activeAgents` and End Mission's gear leave it out.
+- Small changes: `askText` takes a starting `value`; `companions.js` exports `placeBeside`.
+- The packs: `switcheroo`, `crowd` and `doppelganger` on the three rules (and on the two premades holding
+  Doppelganger, by hand, since `npm run premades` needs Foundry); `COUNTERS` in `tests/rules/packs/action-rules.test.js`
+  is empty.
+- Judgement calls:
+  - Whether two sets of orders conflict is the second player's to say, asked as they give theirs.
+  - "Non-combatant" is read as not in a started fight; the orders' "no attack actions" is the player's, and the attack
+    bar warns of an attack in the ordered round.
+  - The copy keeps the character's other gear and its vitality and wounds as they are, but not their conditions.
+  - The Faceman's own built-in items or gadgets aren't given to the copy; the GC adds them back.
+  - "Another species" is an animal; the core book has no other.
+- Left to the GC: what the crowd does with its orders outside a fight; who examines the decoy; what the higher levels
+  give a capped persona.
+- Checked against the book (p37, p71, p85) once the book repo was attached: DC 15, the 1 minute and 1 hour, 10 × the
+  Charisma score, the following round and the cancelling all match.
+- Not run here: this was built in a cloud session with no Foundry, so the smoke batch
+  (`tests/foundry/m147-class-abilities.smoke.js`, 4 tests) and the layout batch's new M147 test are written but haven't
+  run. Run `npm run smoke -- --batch m147-class-abilities,layout` and the `text-centring` skill
+  on the three new card buttons before calling it smoke-tested, and `npm run premades -- --check`.
+- Unit tests: 13 written (`tests/rules/m147-class-abilities.test.js`). The full run is 17,455, all passing.
+
+## The agent file: the Modern sheet rebuilt (M148–M154)
+
+The on-hold Modern agent sheet rebuilt around how the game is played, in the ops look. The plan and each milestone's
+brief are in `docs/plans/m148-m154-agent-file.md`.
+
+### M148: The look, on a static page (built; Alex approved it at the gate and asked for a paper theme beside it)
+- `docs/design/mockups/agent-file.html`: the Field tab drawn without Foundry, under the real stylesheets in
+  system.json's order, with an invented agent in our own words: the rail (meters, readouts, action dice, saves,
+  conditions, pins), the file card, the attributes, 30 skills with the Trained/All filter and search, four weapon cards,
+  the actions row and armor in a line. `?filter=all` and `?edit=1` show every skill and edit mode. `docs/` isn't in a
+  release.
+- `styles/agent-file.css` (after `modern-sheet.css` in system.json): the sheet's pieces, every rule under
+  `.spycraft-agent-modern`, naming no colour. Nothing draws it in Foundry yet: the Modern sheet's window doesn't carry
+  `spycraft-ops` until M149.
+- `styles/ops.css`: the meter (`spycraft-ops__meter`) and the tile (`spycraft-ops__tile`), and three tokens: the meter's
+  `--spycraft-ops-meter-fill` and `--spycraft-ops-meter-glow`, and two deeper stamp inks for a manila card
+  (`--spycraft-ops-stamp-card`, `--spycraft-ops-stamp-good`), since the stamp ink was 2.7:1 on it.
+- `npm run mockup` (`scripts/mockup-shots.js`): the pictures, into `.smoke/mockups/`, at 920 × 860, 720 × 860 and
+  1400 × 900, plus every skill and edit mode at 920. `--fonts <node_modules>` serves Font Awesome and Signika when
+  there's no Foundry; `CHROMIUM_PATH` picks the browser.
+- `docs/design/ops-style.md`: the agent file is an ops surface; "On a sheet" holds its rules and pieces.
+  `tests/ops-style.test.js` checks the new pieces, the scope and the guide.
+- One change from the plan: the plan named the tile `spycraft-ops__readout`, which ops.css already uses for a line in
+  the terminal's type, so the tile is `spycraft-ops__tile`.
+- The paper file (Alex, at the gate): the green terminal stays as one theme, and the same layout on white is the other.
+  `spycraft-ops--paper` in `styles/ops.css` is a second set of token values: graphite metal, ink text, steel-blue
+  headings, values in ink, ochre for the chosen state, typed numbers, no glows. `styles/agent-file.css` adds the few sheet rules it needs. The
+  mock-up takes `?theme=paper`, and `npm run mockup` draws both. Picking the theme per browser is M149's first item.
+- A new layout rule (Alex): a field and the controls beside it stand one height. The layout audit's new `field` check
+  (`tests/foundry/layout-audit.js`) holds a button, chip or select on a text field's line in a flex row to the field's
+  height, within 1px. `npm run mockup` now runs the whole audit on each picture and fails on a finding; both themes
+  pass. The audit's armor-line slip (1px) is fixed by trimming `spycraft-ops__fact`'s name and value to their capitals.
+- The rule's first sweep: a scan of every template for a field and a boxed control in one row found six that sized
+  the control on its own. Each now takes the field's height: the vehicle's upgrade remove button, the Classic NPC
+  record's skill delete button (from `--spycraft-row-height`, as its fields are), the conflict window's advantage
+  − and +, the builder's steppers, the catalog's filter chips beside a dropdown, and, in the ops look, any button or
+  chip in a `spycraft-ops__row` or `spycraft-ops__bar` that holds a field (the Intel Phase bundle and the location
+  editor). The rest take Foundry's `--input-height`. Bare icon and link buttons are left out of the check.
+- Not run: `npm run overlap` (the book text isn't in this session), and the layout batch in Foundry with the new
+  `field` check, which may find windows built before the rule. Run `npm run smoke -- --batch layout` and fix them.
+
+## Planned: weapon animations and effects (M155–M163)
+
+An audit of the JB2A weapon animations against Automated Animations 7, Sequencer 10, the free JB2A and what Cyberpunk
+RED's players get (2026-11-24). The findings and each milestone's brief are in `docs/plans/m155-m163-weapon-effects.md`.
+M155, M156 and M157 are built; the rest isn't.
+
+- **M155:** fix what's there: entries in A-A 7's shape and updatable, our own "animate on damage" setting, misses that
+  miss. Built; see below.
+- **M156:** the right animation for each weapon: new kinds, grenades by what they do, shot against slug, rockets.
+  Built; see below.
+- **M157:** blasts, cones and things that land, through a small Sequencer layer of our own; what a blast leaves behind.
+  Built; see below.
+- **M158:** muzzle flash, impact, token movement, and marks for critical hits and errors.
+- **M159:** ammunition that changes the look.
+- **M160:** sound (waits on Alex's answer about shipping files).
+- **M161:** the GC's settings, the welcome card and a wiki page.
+- **M162:** everything else that could animate.
+- **M163:** attacks without Automated Animations, through Sequencer and a JB2A alone; built after M158. Both setups are
+  supported (Alex, 2026-11-24).
+
+### M155: Fix what's there (built; smoke tests written, not yet run in Foundry)
+
+- **Entries in A-A 7's shape.** `entry()` in `module/rules/animation-preset.js` gives each entry exactly the keys
+  Automated Animations 7.0.0's data models have (`src/data/entries.js`, `fields.js`): `isReturning`, empty strings
+  for unset text, `playWhen: "0"`, `advanced`, `motion`, `screenShake`, the tint keys, lower-case colours and
+  levels3d cut to the schema. A burst's shots keep 250 ms between them (A-A 7's default of 1 ms would fire them as
+  one). The unit test holds the key lists, read from A-A 7.0.0.
+- **Entries that can be updated.** `mergeMenus` is gone. `installAnimationPreset` reads each menu with `getMenu`,
+  plans with `planPresetUpdate` and writes with `setMenu`. Each entry is stamped with a hash of what it plays
+  (`entryHash`, after A-A's `readEntry`). A newer `PRESET_VERSION` replaces the system's older entries whose hash
+  still matches and keeps their ids. Version 1's entries carry no hash, so they're compared with
+  `module/rules/animation-preset-v1.js`, version 1's builder frozen. Edited, home-made and deleted entries are kept
+  as they are. The record is a new world setting, `animationEntries: {version, labels}`, built once from version 1's
+  `animationPreset` number (`installedPreset`). `PRESET_VERSION` is 2.
+- **No false install.** With A-A's menus at a version other than `AA_SCHEMA_VERSION` (5), one warning is logged and
+  nothing is added or recorded.
+- **The free JB2A's paths.** `tests/fixtures/jb2a-free-paths.json`: JB2A_DnD5e 0.9.4's 1,343 paths folded to 1,105.
+  A test checks every custom path the entries name (today the flamethrower's fire jet). `docs/testing.md` has the
+  refresh line.
+- **"Animate weapons on"**, a world setting (`animateOn`: "attack" or "damage"), takes the place of A-A's
+  "Play on damage", which A-A registers only for sfrpg and sw5e.
+- **Misses miss.** `play` passes `playOnMiss: true` and `hitTargets`. `hitUuids` reads the card: the target when it
+  succeeded, each Strafe target its result beat. A held check, a delayed attack's note and Cover Fire count as hits.
+  A flurry's and a split trick's extra attacks each animate against their own card and target. Before, the first card
+  animated alone.
+- Not run here: this was built in a cloud session with no Foundry. Three smoke tests were added to
+  `tests/foundry/animations.smoke.js`: strict validation of every entry, a version 1 upgrade, and a miss. Nothing in
+  the batch has run against A-A 7. Run it before calling M155 smoke-tested:
+  `npm run smoke -- --batch animations --modules sequencer,socketlib,autoanimations,JB2A_DnD5e`.
+
+### M156: The right animation for each weapon (built; smoke tests written, not yet run in Foundry)
+
+- **The catalogue.** `module/rules/effect-catalogue.js` holds one row per kind (43 now): the A-A database pick for
+  the free JB2A and, where it has better, the Patreon one; a custom Sequencer path where neither database has the
+  look, with a fallback; the free JB2A's Sequencer path for the same look, for M163; what lands where a charge goes
+  off; and a melee weapon's throw. `animation-preset.js` builds the A-A entries from it. `PRESET_VERSION` is 3.
+- **New kinds:** dart (blowgun, dart, the two dart guns: the Patreon dart, the free bolt), crossbow (bolt), rock
+  (the free boulder toss, the Patreon boulder), boomerang (returns: the Patreon chakram, the free dagger), javelin
+  and atlatl, throwing axe, spray (a short cone, tinted), stun gun (static on the target), garrote (a small mark on
+  the target), chainsaw (a slash three times), scythe, whip (a swing's trail with no weapon in it).
+- **`system.animation`**, a new weapon field, names a kind where the category can't. It's set in `packs/src` on 22
+  weapons and one premade's copy, and like `rules` it's written only where set: the packs test allows it, checks it
+  names a kind, and a re-parse keeps it. A key that names no kind is ignored.
+- **Grenades by what they do**, from data: fire is incendiary (a Molotov for `MG`), a flash is a flash/bang, the
+  Smoke quality is smoke, else fragmentation, or a pipe bomb for `MG`. Tear gas has no data that says so and is
+  keyed `gasGrenade`. Concussion grenades look like fragmentation ones. Each lands differently (an explosion, a
+  blue flash, a smoke puff, a fire burst); M157 draws the blast itself.
+- **Shot against slug.** The round decides (`effects.shot`, module/rules/ammo.js), passed from `roll.js` to
+  `animationNames(system, { shot })`. Shot is four small rounds with `randomOffset`; a slug is one heavy round.
+- **Rockets and missiles** fly as `jb2a.throwable.launch.missile.01.blue`, falling back on the fire bolt when the
+  installed JB2A lacks it (`hasPath`, checked at install with `Sequencer.Database.entryExists`). The flamethrower's
+  fire jet falls back the same way.
+- **Melee switch:** `"custom"` with a real throw for a knife (and an axe, hammer or spear on Patreon), `"off"` for the
+  rest.
+- **Tests:** every category and sub-category pair in the packs against a hand list (a new pair fails), the keyed
+  weapons, grenades and bombs by name, shot and slug, the melee switch, the fallbacks, and every row's and custom
+  path against the free JB2A fixture.
+- **Looks to check by eye:** the spray's cone stretched to the target, the garrote's mark, the chainsaw's slash and
+  the whip's trail are best guesses from the free JB2A's list; no Foundry ran.
+- Not run here: two smoke tests were added to `tests/foundry/animations.smoke.js` (a Molotov and a blowgun, a
+  shotgun's shot). Run the animations batch with its modules.
+
+### M157: Blasts, cones and things that land (built; smoke tests written, not yet run in Foundry)
+
+- **The layer.** `module/actions/effects.js` is the only code that uses Sequencer: `projectile`, `burst`, `cone`,
+  `mark` and `linger`, in pixels and squares, behind Sequencer and a JB2A module (not A-A). What plays is data in
+  `module/rules/effect-catalogue.js` (`BLAST_LOOKS`, `CONE_LOOKS`, `LINGER_LOOKS`, and pure helpers for sizes and
+  points), every path checked against the free JB2A's list.
+- **A charge thrown at a square** flies from the thrower to the spot (`animateThrow`), as its kind's projectile.
+- **The blast goes off where its Region goes down.** `placeArea` flags each blast, cluster and cone Region with its
+  look and its dice's highest roll, and every client plays it on `createRegion`, for itself: an explosion, a
+  fireball, a flash/bang's flash, or a cluster's bomblets, at Ground Zero and sized to its rings. A deviated miss
+  bounces from where it was aimed first, as the weapon it was. Every caller of `placeArea` and `placeBlast` gets it
+  (demolition, traps, the GC's explosion hazard, set charges). A Region moved later doesn't play again.
+- **Scale by damage:** small to 40 at most, large to 60, huge past that; large and huge shake the screen, huge leaves
+  scorched earth for a few seconds.
+- **Cones:** a beehive round's or a directional mine's cone sprays 7 rounds across its 90°, and a fire cone plays one
+  jet, along the Region's rotation and length.
+- **Shake, with a way out:** a client setting, "Shake and Flash for Blasts" (`effectsMotion`), and Foundry's
+  photosensitive mode whatever it says, turn the shake off and show a flash/bang as smoke. Every client plays the
+  blast for itself so each viewer's choice holds.
+- **Suppressive Fire and a Strafe's empty squares:** Suppressive Fire's 5 rounds fly into its square, spread over it;
+  a Strafe's rounds fly into each empty square between its targets (`strafeGaps`), while A-A plays the targets.
+- **What's left behind:** fire loops flames in each square, smoke a plume and gas a tinted fog across its cloud,
+  persisted by the active GM and named after the Region; replayed when a fire spreads or a cloud grows, ended when
+  the Region goes (and on `canvasReady` for one deleted while no GM was on). A smoke or gas cloud puffs as it's
+  released. A world setting, "Animate Fire, Smoke and Gas" (`lingeringEffects`, on by default), turns them off.
+- **A-A's entries, preset version 4:** no entry explodes on arrival any more, since the blast is drawn where its
+  Region goes down and would otherwise go off twice. The rows keep what a charge lets out for M163. The Explosive
+  entry is a detonator's small flash.
+- **Skipped from the brief, with the reason:**
+  - The flamethrower's A-A entry stays a fire jet. A flamethrower attacks a character or a square, and a hit burns
+    everything in that square (p315); no flamethrower attack makes a cone Region, so there's no cone to play and the
+    jet is the right picture.
+  - Lingering effects aren't masked to the Region's shape: whether Sequencer 10 masks to a Region wasn't checked.
+    Fire is drawn square by square and a cloud as its circle, which match the shapes the system makes.
+  - A mortar shell's hang time: JB2A's throw and launch files carry their own arcs; no extra delay was added.
+- **Tests:** `tests/rules/effect-catalogue.test.js` (scale, looks, reach, cone points, scatter, Strafe gaps, linger
+  spots, every path in the free JB2A), `tests/effects.test.js` (a fake `Sequence` records each verb, the calm viewer,
+  the hop, the hooks: a blast plays once and not when moved, a cloud puffs and lingers until deleted, the GM-only
+  linger), and `tests/animations.test.js` (throws, zones and sweeps).
+- Not run here: six smoke tests were added to `tests/foundry/animations.smoke.js` under "weapon effects", which need
+  Sequencer and a JB2A only (a throw to a square, a blast and its move, scorched earth, a cone, Suppressive Fire,
+  fire's flames). They read `Sequencer.EffectManager.effects`. Run the batch with its modules, and once more without
+  `autoanimations`: `npm run smoke -- --batch animations --modules sequencer,socketlib,JB2A_DnD5e`.
+- **Looks to check by eye:** blast sizes against the shading (JB2A's explosion files don't fill their frames), the
+  shake's strength, the cone spray, the gas tint, and the flames' density on a big fire.
+
+## The feat tree view (M164–M165)
+The briefs are in `docs/plans/m164-m165-feat-tree.md`.
+
+### M164: The feat graph, and a tree view in the builder (built; smoke tests written, not yet run in Foundry)
+
+- **The graph** (`module/rules/feat-tree.js`, pure). `featGraph` joins feats by the feats their prerequisites name; a
+  feat inside an "or" is a dashed link, and every other term (BAB, ranks, "2 Unarmed Combat feats", the chosen Basic
+  Skill feat, a name that isn't a feat) stays on the feat as a gate, a line of words. `featNamed` in
+  `prerequisites.js` resolves a term's feat, dropping "(any)" and falling back to the bare feat of an option name.
+  `featPath` gives every feat a feat rests on and opens.
+- **The layout.** `layoutFeatTree` lays one tree out as bands, one per connected group of its feats: a feat one column
+  right of its deepest parent, rows by the parents' average row then by name, a parent from another tree as a stub one
+  column left of its child (the band shifting right for it), bands largest first, and the feats with no links A to Z
+  in a grid under them. `nodeState` reads taken, available, can't tell or locked from the table's own check.
+- **In the builder.** A List/Tree switch heads the Feats step's Add feat panel, remembered per player in a client
+  setting (`featView`, default list: Q1's default). The tree view replaces the tree select with a tab per tree, each
+  counting feats taken and open, and shows the tree chosen, else the first an open bonus slot takes, else Basic
+  Combat. Level-up uses the same step, so it has the view too.
+- **One set of rows.** The feat table's rows now carry every term's status (`terms`) and whether some can't be checked
+  (`unknown`), and the tree view is built from those same rows (`featTreeContext`, `module/apps/feat-tree-view.js`), so
+  boosts, Intense Study and campaign qualities reach both views alike. The graph is read once with the catalog.
+- **Nodes and the panel.** A node is a button: its state icon, its name, and its gates with each unmet one in red.
+  A click selects it and fills the detail panel (its terms marked met, unmet or can't tell, the feats it rests on and
+  opens as jumps, the pack's own description, and the table's Select, Selected and Take again buttons). Taking stays a
+  second press (Q2's default). A stub, or a jump to another tree's feat, switches tree and selects it.
+- **Connectors and tracing** are done in place: one inert SVG per band, drawn from the nodes' own boxes after render
+  and again on resize or once fonts load (`drawConnectors`, `activateFeatTree`); hovering or focusing a node marks its
+  whole path and dims the rest. The search box and the "only available" tick dim nodes rather than hide them.
+- **Judgement calls:**
+  - `featShown` moved from the Feats step to `feat-sort.js`, so the tree's dimming and the table's hiding share it.
+  - In the tree view every feat taken keeps its trash can in the owned list, since a feat of another tree has no node
+    on show.
+  - Nodes are pills 11rem wide so three steps fit beside the panel in the builder's opening width (the plan's crowded-tree
+    risk); a longer band scrolls sideways in its own box. Below 44rem of room the panel drops under the tree.
+  - The panel sticks to the top of the step while the tree beside it scrolls.
+  - The tabs reuse the Catalog Browser's (`spycraft-catalog__source`), as the plan asked.
+  - Added after review with Alex: curved connectors, green from a feat taken; a chain's band labelled once with its
+    feats named by step (`bandChain`, `nameInChain`); bands wrapping side by side when the window has room (at the
+    builder's opening width the two-feat bands are just too wide to pair); and a Bonus tag on feats an open class
+    bonus or Specialty pick can take, with a dot on their trees' tabs (`slotTrees` in the Feats step).
+- **Checked off Foundry:** the partial was drawn with Handlebars over the real packs and screenshotted in Chromium
+  (Basic Combat, Chase, Style and Unarmed Combat, at the builder's width and a narrow one): every link laid out had a
+  drawn path with length, and the trace lit the hovered path.
+- Not run here: this was built in a cloud session with no Foundry. Written and not yet run: the `feat-tree` batch
+  (`tests/foundry/feat-tree.smoke.js`, 2 tests: links drawn in every tree, a locked feat's unmet term, taking and
+  putting back a chain's first feat, a stub, dimming, the view kept across windows, and level mode), and new tests in
+  the `layout` and `a11y` batches on the Style tree (`featTreeBuilder` in `helpers.js`). Run
+  `npm run smoke -- --batch feat-tree,builder,feats`, `--batch layout` and `--batch a11y`, and the `text-centring` skill
+  at 1×, 1.25× and 1.5× on the nodes, tabs, view switch and panel buttons, before calling it smoke-tested.
+- No pack entry changed, so `overlap`, `premades` and `pack` weren't needed.
+- Unit tests: 35 new (`tests/rules/feat-tree.test.js`, `tests/rules/packs/feat-tree.test.js`, which lays out all 314
+  pack feats and holds the plan's counts, and `tests/rules/feat-tree-view.test.js`). The full run is 17,587, all
+  passing.
+
+### M165: The feat tree as its own window (planned)
+Opened from the sheet, the Catalog Browser and a feat; built after M164 passes its smoke run.
 
 ## Before going public
 See "Before any public release" in `docs/LEGAL.md`, and M54's rename. The Spycraft name is Product Identity.

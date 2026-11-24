@@ -83,7 +83,7 @@ import { BRIBE_FLAG } from "./contacts.js";
 import { applyDamage, onHitLanded } from "./damage.js";
 import { changeStanding, standingAmount } from "./gear.js";
 import { contagionName, exposeTo } from "./hazards.js";
-import { MISSION_END_ORDER, MISSION_START_ORDER, registerMissionEnd, registerMissionStart } from "./mission-steps.js";
+import { MISSION_END_ORDER, MISSION_START_ORDER, SCENE_END_ORDER, registerMissionEnd, registerMissionStart, registerSceneEnd } from "./mission-steps.js";
 import { rollSave } from "./save.js";
 import { onRoundStart } from "./initiative.js";
 import { actorToken, onClockTick, rederiveActors } from "./scene.js";
@@ -1794,6 +1794,8 @@ export function registerEvents() {
 	// What the team brings home, for the next Under Review; and a Wanted hunt ends with the mission (p406; M125).
 	registerMissionEnd(logGearHome, { order: MISSION_END_ORDER.gearHome });
 	registerMissionStart(settleWanted, { order: MISSION_START_ORDER.wanted });
+	// A Responsibility whose scenes are over leaves the story (p402; M144).
+	registerSceneEnd(({ ended }) => endSceneResponsibilities(ended), { order: SCENE_END_ORDER.responsibilities });
 	Hooks.on("renderChatMessageHTML", activateEventCard);
 	Hooks.on("renderChatMessageHTML", activatePrompt);
 	Hooks.on("renderChatMessageHTML", activateBudget);

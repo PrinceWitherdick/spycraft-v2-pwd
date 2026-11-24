@@ -5,17 +5,24 @@
  * additions the skill's copy can't see:
  *  - a tick row: a checkbox or radio beside its words, as in the builder's proficiency grid;
  *  - a mixed line: the entries of one flex or grid row whose words share a line, whatever their class, so
- *    a muted "Forte" is held to the same middle as the proficiency beside it.
+ *    a muted "Forte" is held to the same middle as the proficiency beside it;
+ *  - a field's neighbours: a button or select beside a text field, in one flex row, is the field's height, if it
+ *    draws a box (a bare icon button has no height to match).
  *
  * Each finding is { kind, path, text, off }, with `off` in CSS pixels and + meaning the words sit low. Words
  * are centred on their capitals (or on the x-height, for all-lowercase words), found from the font's own
  * metrics, not from the line box: the eye reads a word's middle there.
  */
 
-/** How far off each kind may sit, in CSS pixels (the skill's limits; docs/design/classic-style.md). */
-export const LIMITS = { chip: 1, row: 1.5, tick: 1.5, line: 1 };
+/** How far off each kind may sit, in CSS pixels (the skill's limits; docs/design/classic-style.md). A field's
+neighbour is held to its height, + meaning the neighbour is taller. */
+export const LIMITS = { chip: 1, row: 1.5, tick: 1.5, line: 1, field: 1 };
 
 const GLYPH = "i[class*='fa-'], svg, img, [class*=icon]:empty";
+/** A field typed into on one line. */
+const FIELD = "input:not([type=checkbox], [type=radio], [type=range], [type=color], [type=hidden], [type=button], [type=submit], [type=reset], [type=image], [type=file]), select:not([multiple], [size])";
+/** A control that may stand beside a field. */
+const CONTROL = "button, select, input[type=button], input[type=submit], input[type=reset], [role=button]";
 const TICK = "input[type=checkbox], input[type=radio]";
 
 const canvas = document.createElement("canvas").getContext("2d");
@@ -67,6 +74,15 @@ function path(el) {
 		parts.unshift(node.tagName.toLowerCase() + [...node.classList].filter((name) => !name.startsWith("theme")).slice(0, 2).map((name) => `.${name}`).join(""));
 	}
 	return parts.join(" > ");
+}
+
+/** Whether an element draws a box of its own: a border, or a fill unlike its parent's. A bare icon or link button
+draws none, so it has no height to hold to a field's. */
+function boxed(el) {
+	const style = getComputedStyle(el);
+	const edged = parseFloat(style.borderTopWidth) > 0 && style.borderTopStyle !== "none" && !/rgba?\(.*,\s*0\)$|transparent/.test(style.borderTopColor);
+	const filled = style.backgroundColor !== "rgba(0, 0, 0, 0)" && style.backgroundColor !== getComputedStyle(el.parentElement).backgroundColor;
+	return edged || filled;
 }
 
 /** A chip: a one-line box with its own edge, a border or a fill, and rounded corners. */
@@ -216,6 +232,24 @@ export function auditLayout(root, { all = false } = {}) {
 			const [first] = line;
 			const worst = line.reduce((a, b) => (Math.abs(b.middle - first.middle) > Math.abs(a.middle - first.middle) ? b : a));
 			if (worst !== first) report("line", worst.child, `${worst.text}" against "${first.text}`, worst.middle - first.middle);
+		}
+	}
+	// A field and the buttons beside it: in a flex row, a control on the field's line is the field's height, so the
+	// row reads as one bar (CLAUDE.md, "Layout"). Only the row's own entries are held to it.
+	for (const row of root.querySelectorAll("*")) {
+		if (!visible(row)) continue;
+		const style = getComputedStyle(row);
+		if (!/flex/.test(style.display) || style.flexDirection.startsWith("column")) continue;
+		const entries = [...row.children].filter(visible);
+		for (const field of entries.filter((child) => child.matches(FIELD))) {
+			const f = field.getBoundingClientRect();
+			for (const control of entries) {
+				if (control === field || !control.matches(CONTROL) || control.matches(GLYPH) || !boxed(control)) continue;
+				const c = control.getBoundingClientRect();
+				if (c.bottom <= f.top || c.top >= f.bottom) continue;
+				const text = (control.textContent.trim() || control.getAttribute("aria-label") || control.tagName.toLowerCase()).slice(0, 30);
+				report("field", control, `${text}" beside a field of ${round(f.height)}px`, c.height - f.height);
+			}
 		}
 	}
 	return found;

@@ -236,10 +236,12 @@ on its line as the others are, with an arrow after them. */
 	gap: 0.25rem;
 }
 
+/* The − and + buttons are the field's height, still square (CLAUDE.md, "Layout"). */
 .spycraft-builder .spycraft-builder__stepper button {
 	flex: none;
-	width: 1.75rem;
-	height: 1.75rem;
+	width: var(--input-height, 1.75rem);
+	height: var(--input-height, 1.75rem);
+	min-height: 0;
 	padding: 0;
 }
 

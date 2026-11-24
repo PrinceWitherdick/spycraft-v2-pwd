@@ -1,6 +1,6 @@
 import { t } from "../i18n.js";
 import { healthConditions } from "../rules/damage.js";
-import { HEALING_SECONDS, REST_RECOVERY, downtimeIncrements, healInjuries, recoveryLocks, restRecovery } from "../rules/healing.js";
+import { REST_RECOVERY, effectSeconds, downtimeIncrements, healInjuries, recoveryLocks, restRecovery } from "../rules/healing.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { postResult } from "./check-results.js";
 import { addStatus, removeStatuses } from "./conditions.js";
@@ -57,11 +57,12 @@ const healsWithTime = (actor) => targetKind(actor) === "special" && !actor.syste
 
 /**
  * New Mission's step: every agent and special NPC heals 1 increment of each critical injury (Table 5.5, p334), and one
- * card says what healed. Active GC.
+ * card says what healed. On the client of the GC who starts the mission, where its steps run (any GM, not only the
+ * active one).
  * @returns {Promise<void>}
  */
 export async function healMissionInjuries() {
-	if (!game.user.isActiveGM) return;
+	if (!game.user.isGM) return;
 	const lines = [];
 	for (const actor of game.actors.filter(healsWithTime)) lines.push(...(await healInjuriesOn(actor, 1)));
 	if (!lines.length) return;
@@ -70,7 +71,7 @@ export async function healMissionInjuries() {
 
 /**
  * How long an unconscious character's knockout still has to run (p344): what its effect has kept, else the time it was
- * given in rounds or seconds, else 2d4 hours rolled now. Null when nothing ends it with time.
+ * given in any unit, else 2d4 hours rolled now. Null when nothing ends it with time.
  * @param {ActiveEffect} effect
  * @returns {Promise<number>}
  */
@@ -79,7 +80,8 @@ async function knockoutLeft(effect) {
 	if (Number.isFinite(kept)) return kept;
 	// An effect with no time of its own reads as an endless duration.
 	const { value, units } = effect.duration ?? {};
-	if (Number.isFinite(value) && value > 0) return units === "rounds" ? value * HEALING_SECONDS.round : units === "minutes" ? value * HEALING_SECONDS.minute : value;
+	const given = effectSeconds(value, units);
+	if (given !== null) return given;
 	const { knockout, unit } = REST_RECOVERY.unconscious;
 	return (await new Roll(knockout).evaluate()).total * unit;
 }

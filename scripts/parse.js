@@ -268,12 +268,13 @@ function parseGear(values, drafts) {
 
 	const packs = gearDocuments(entries);
 	for (const pack of new Set(GEAR_TABLES.map((table) => table.pack))) {
-		// What an entry does, as data, is written by hand (module/rules/gear-rules.js); a re-parse keeps it.
+		// What an entry does, as data, is written by hand (module/rules/gear-rules.js), and so is the animation a weapon
+		// names (module/rules/effect-catalogue.js); a re-parse keeps both.
 		const before = readPack(pack);
 		for (const { file, document } of packs.get(pack) ?? []) {
 			const existing = before.get(file)?.system;
 			if (!existing || !document.system) continue;
-			for (const key of GEAR_RULE_FIELDS) if (existing[key] !== undefined) document.system[key] = existing[key];
+			for (const key of [...GEAR_RULE_FIELDS, "animation"]) if (existing[key] !== undefined) document.system[key] = existing[key];
 		}
 		writePack(pack, packs.get(pack) ?? [], values);
 	}

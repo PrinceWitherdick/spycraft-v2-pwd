@@ -37,13 +37,16 @@ const isDoom = (item) => item?.type === "subplot" && item.system.kind === "impen
 
 /**
  * Put an Impending Doom's contagion on its agent, or take an old one off, as the Subplot's form and contagion now
- * stand (p57). Active GM only.
+ * stand (p57). The active GM, as an item changes; at the mission's end, the GM who ends it (`endingMission`), since
+ * the mission's steps run on that GM's client alone.
  * @param {Item} item
+ * @param {object} [options]
+ * @param {boolean} [options.endingMission=false]
  * @returns {Promise<void>}
  */
-async function settleDoomContagion(item) {
+async function settleDoomContagion(item, { endingMission = false } = {}) {
 	const actor = item.parent;
-	if (!game.user.isActiveGM || actor?.type !== "agent") return;
+	if (!(endingMission ? game.user.isGM : game.user.isActiveGM) || actor?.type !== "agent") return;
 	const record = doomRecord(actor, item.uuid);
 	const wanted = item.system.doomHolds ? item.system.doom.contagion : "";
 	if (record && record.contagion !== wanted) {
@@ -69,7 +72,7 @@ async function endMissionDooms({ agents }) {
 		for (const item of actor.items.filter((entry) => isDoom(entry) && entry.system.doomHolds)) {
 			const doom = item.system.doom;
 			if (doom.savedIn === mission || !(item.system.active || doom.lastActive === mission)) continue;
-			await settleDoomContagion(item);
+			await settleDoomContagion(item, { endingMission: true });
 			await item.update({ "system.doom.savedIn": mission });
 			const lines = await rollDoomSave(actor, item.uuid);
 			if (lines.length) await postNote(actor, lines.join(" "), { mode: "gm" });

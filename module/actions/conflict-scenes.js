@@ -1,3 +1,4 @@
+import { SCENE_END_ORDER, registerSceneEnd } from "./mission-steps.js";
 import { cardState } from "../chat/check-card.js";
 import { t, warn } from "../i18n.js";
 import { cardOutcome, succeeded } from "../rules/check-card.js";
@@ -365,7 +366,8 @@ export async function playRomance(item) {
 
 /** Called during init. */
 export function registerConflictScenes() {
-
+	// An infiltrator a Convert won over may try to break free at each scene's end (p379).
+	registerSceneEnd(() => endSceneConverted(), { order: SCENE_END_ORDER.converted });
 	Hooks.on("deleteCombat", onCombatDeleted);
 	registerResult(FREE_TIME_RESULT, { label: "spycraft.conflictScenes.settleLate", run: settleLateReturn });
 	registerSaveConsequence(CONVERTED_SAVE, resolveConverted);
