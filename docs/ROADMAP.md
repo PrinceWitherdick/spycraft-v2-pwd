@@ -5449,7 +5449,7 @@ The briefs are in `docs/plans/m164-m165-feat-tree.md`.
   - `featShown` moved from the Feats step to `feat-sort.js`, so the tree's dimming and the table's hiding share it.
   - In the tree view every feat taken keeps its trash can in the owned list, since a feat of another tree has no node
     on show.
-  - Nodes are 10.5rem wide so three steps fit beside the panel in the builder's opening width (the plan's crowded-tree
+  - Nodes are pills 11rem wide so three steps fit beside the panel in the builder's opening width (the plan's crowded-tree
     risk); a longer band scrolls sideways in its own box. Below 44rem of room the panel drops under the tree.
   - The panel sticks to the top of the step while the tree beside it scrolls.
   - The tabs reuse the Catalog Browser's (`spycraft-catalog__source`), as the plan asked.

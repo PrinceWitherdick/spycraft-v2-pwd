@@ -353,7 +353,8 @@ The builder's Feats step in its tree view (M164; `templates/apps/feat-tree.hbs`,
 - A tree's chains are bands, each a grid of fixed-width nodes (`--spycraft-feat-node-width`) placed by inline
   `--spycraft-feat-col` and `--spycraft-feat-row`. A band scrolls sideways in its own box, with 3px of padding for the
   focus ring.
-- A node is a button: a state icon (taken, available, can't tell, locked: each its own icon, so colour isn't the only
+- A node is a pill (`border-radius: 999px`), with more padding on the sides than above so the words keep clear of
+  its round ends. It is a button: a state icon (taken, available, can't tell, locked: each its own icon, so colour isn't the only
   sign), the name, and its other prerequisites in `--spycraft-muted`, each unmet one `.spycraft-hint--bad`. Its
   accessible name is the name and state, and the requirements line describes it.
 - Taken has the good colour's border on a light tint of it, selected (`aria-pressed`) the selected colour's border

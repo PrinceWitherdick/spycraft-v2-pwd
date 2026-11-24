@@ -6,7 +6,7 @@
  */
 
 .spycraft .spycraft-feat-tree {
-	--spycraft-feat-node-width: 10.5rem;
+	--spycraft-feat-node-width: 11rem;
 	--spycraft-feat-col-gap: 1.5rem;
 	--spycraft-feat-link: var(--spycraft-rule);
 	--spycraft-feat-traced: var(--spycraft-selected);
@@ -97,9 +97,10 @@
 	min-height: var(--spycraft-target, 24px);
 	height: auto;
 	margin: 0;
-	padding: var(--spycraft-space-sm, 0.35rem) var(--spycraft-space-md, 0.5rem);
+	/* A pill: the ends are half circles, so the words keep clear of the curve with the wider side padding. */
+	padding: var(--spycraft-space-sm, 0.35rem) var(--spycraft-space-xl, 1rem) var(--spycraft-space-sm, 0.35rem) var(--spycraft-space-lg, 0.75rem);
 	border: 1px solid var(--spycraft-rule);
-	border-radius: var(--spycraft-radius, 4px);
+	border-radius: 999px;
 	background: var(--spycraft-box-fill, var(--background, #fff));
 	box-shadow: none;
 	color: inherit;
