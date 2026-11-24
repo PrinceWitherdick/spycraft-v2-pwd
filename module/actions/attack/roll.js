@@ -1285,11 +1285,13 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 			const state = posted ? cardState(posted) : null;
 			return state ? hitUuids(state, cardOutcome(state)) : null;
 		};
+		// A shotgun firing shot sprays it; a slug is one round (module/rules/ammo.js).
+		const shot = Boolean(effects.shot);
 		animateAttack(actor, weapon, action === "strafe" ? strafed.map((entry) => entry.token) : [target?.token], {
-			message, rounds: action === "strafe" ? 1 : assembled.shots, reach, hits: hitsOn(message)
+			message, rounds: action === "strafe" ? 1 : assembled.shots, reach, hits: hitsOn(message), shot
 		});
 		for (const extra of extraCards) {
-			animateAttack(actor, weapon, [extra.token], { message: extra.message, rounds: assembled.shots, reach, hits: hitsOn(extra.message) });
+			animateAttack(actor, weapon, [extra.token], { message: extra.message, rounds: assembled.shots, reach, hits: hitsOn(extra.message), shot });
 		}
 	}
 	// The action's time against the round (Table 5.15; a final attack is free, p331), that the character attacked,

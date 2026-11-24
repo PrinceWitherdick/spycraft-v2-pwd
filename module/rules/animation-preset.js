@@ -10,6 +10,7 @@
  */
 
 import { strafeHits } from "./combat.js";
+import { EFFECT_KINDS, EFFECT_ROWS, clip, kindLook } from "./effect-catalogue.js";
 
 /** Starts every label the system adds to A-A's menus. */
 export const LABEL_PREFIX = "Spycraft";
@@ -18,7 +19,7 @@ export const LABEL_PREFIX = "Spycraft";
  * Bumped whenever the entries change. A world with an older set gets the new entries, and its older ones a GC hasn't
  * edited are replaced (planPresetUpdate).
  */
-export const PRESET_VERSION = 2;
+export const PRESET_VERSION = 3;
 
 /** The version of A-A's menus (its SCHEMA_VERSION, Automated Animations 7.0.0) these entries were written for. */
 export const AA_SCHEMA_VERSION = 5;
@@ -65,7 +66,7 @@ const SUB_CATEGORY_KINDS = Object.freeze({
 	WP: "whip",
 	SP: "spear",
 	PA: "polearm",
-	// Personal defense: knuckles, garrotes, sprays and stun guns land like a blow.
+	// Personal defense: knuckles and punch gloves land like a blow; sprays, stun guns and garrotes name their own kind.
 	PD: "unarmed",
 	BW: "bow",
 	TW: "thrown",
@@ -97,96 +98,57 @@ const VEHICLE_KINDS = Object.freeze({
 });
 
 /**
- * The kind a weapon animates as.
- * @param {{category?: string, subCategory?: string}|null|undefined} system A weapon's system data; null for unarmed.
- * @returns {string|null} A key of KINDS, or null for none.
+ * A hurled grenade's or bomb's kind from what it does: fire, a flash, smoke, or a blast. Tear gas and concussion
+ * grenades carry no data of their own that says so; tear gas names its kind (`system.animation`).
+ * @param {{subCategory?: string, damage?: string, qualities?: string}} system
+ * @returns {string}
+ */
+function charge(system) {
+	const damage = String(system.damage ?? "").toLowerCase();
+	if (/\bfire\b/.test(damage)) return system.subCategory === "MG" ? "molotov" : "incendiaryGrenade";
+	if (/\bflash\b/.test(damage)) return "flashbang";
+	if (/\bsmoke\b/i.test(system.qualities ?? "")) return "smokeGrenade";
+	return system.subCategory === "MG" ? "pipeBomb" : "grenade";
+}
+
+/**
+ * The kind a weapon animates as: its own `animation` key when it names one (set in the packs where the category
+ * can't tell, a blowgun from a bola), else its category and sub-category.
+ * @param {{category?: string, subCategory?: string, animation?: string, damage?: string, qualities?: string}|null|undefined} system
+ *   A weapon's system data; null for unarmed.
+ * @returns {string|null} A key of EFFECT_ROWS, or null for none.
  */
 export function weaponKind(system) {
 	if (!system) return "unarmed";
+	if (system.animation && EFFECT_ROWS[system.animation]) return system.animation;
 	const category = system.category ?? "";
 	const sub = system.subCategory ?? "";
 	if (category === "vehicle") return VEHICLE_KINDS[sub] ?? null;
+	if (category.endsWith("urled") && (sub === "HG" || sub === "MG")) return charge(system);
 	return CATEGORY_KINDS[category] ?? SUB_CATEGORY_KINDS[sub] ?? MELEE_FALLBACK[category] ?? null;
 }
 
 /**
  * The names A-A tries after a weapon's own: its kind's entry.
- * @param {{category?: string, subCategory?: string}|null|undefined} system
+ * @param {{category?: string, subCategory?: string, animation?: string}|null|undefined} system
+ * @param {object} [options]
+ * @param {boolean} [options.shot=false] Whether the round fired is shot (module/rules/ammo.js), which a shotgun sprays.
  * @returns {string[]}
  */
-export function animationNames(system) {
+export function animationNames(system, { shot = false } = {}) {
 	const kind = weaponKind(system);
-	return kind ? [kindLabel(kind)] : [];
+	if (!kind) return [];
+	return [kindLabel(kind === "shotgun" && shot ? "shotgunShot" : kind)];
 }
 
 /**
  * @param {string} kind
  * @returns {string} The label of a kind's entry.
  */
-const kindLabel = (kind) => `${LABEL_PREFIX} ${KINDS[kind].label}`;
-
-/**
- * A JB2A animation as A-A's database names it.
- * @param {string} dbSection
- * @param {string} menuType
- * @param {string} animation
- * @param {string} variant
- * @param {string} color
- */
-const clip = (dbSection, menuType, animation, variant, color) => ({ dbSection, menuType, animation, variant, color, enableCustom: false, customPath: "" });
-
-/** The explosion a launched or thrown charge ends in; the free and Patreon JB2A both have it. */
-const EXPLOSION = clip("static", "generic", "explosion", "01", "orange");
-
-/**
- * Each kind: its label, A-A menu, the animation (a function of whether the
- * Patreon JB2A is installed, where the free one lacks it), and any options
- * beyond the menu's defaults. Grenades and launched grenades are Patreon's
- * alone; the free JB2A throws a bomb instead.
- */
-const KINDS = Object.freeze({
-	pistol: { label: "Pistol", menu: "range", video: () => clip("range", "weapon", "bullet", "1", "orange") },
-	smg: { label: "SMG", menu: "range", video: () => clip("range", "weapon", "bullet", "1", "orange") },
-	rifle: { label: "Rifle", menu: "range", video: () => clip("range", "weapon", "bullet", "2", "orange") },
-	sniperRifle: { label: "Sniper Rifle", menu: "range", video: (patreon) => clip("range", "weapon", "snipe", "01", patreon ? "orange" : "blue") },
-	shotgun: { label: "Shotgun", menu: "range", video: () => clip("range", "weapon", "bullet", "2", "orange"), options: { repeat: 2, repeatDelay: 60 } },
-	machineGun: { label: "Machine Gun", menu: "range", video: () => clip("range", "weapon", "bullet", "2", "orange"), options: { repeat: 3, repeatDelay: 120 } },
-	flamethrower: {
-		label: "Flamethrower", menu: "range",
-		video: () => ({ ...clip("range", "weapon", "bullet", "1", "orange"), enableCustom: true, customPath: "jb2a.fire_jet.orange" })
-	},
-	grenadeLauncher: {
-		label: "Grenade Launcher", menu: "range", explodes: true,
-		video: (patreon) => (patreon ? clip("range", "weapon", "grenadelaunch", "01", "green") : clip("range", "weapon", "bomb", "01", "black"))
-	},
-	rocketLauncher: { label: "Rocket Launcher", menu: "range", explodes: true, video: () => clip("range", "spell", "firebolt", "01", "orange") },
-	artillery: { label: "Artillery", menu: "range", explodes: true, video: () => clip("range", "weapon", "cannonball", "01", "black") },
-	grenade: {
-		label: "Grenade", menu: "range", explodes: true,
-		video: (patreon) => (patreon ? clip("range", "weapon", "grenade", "01", "green") : clip("range", "weapon", "bomb", "01", "black"))
-	},
-	explosive: { label: "Explosive", menu: "ontoken", video: () => EXPLOSION, options: { size: 2 } },
-	thrown: { label: "Thrown Weapon", menu: "range", video: () => clip("range", "weapon", "dagger", "01", "white") },
-	bow: { label: "Bow", menu: "range", video: () => clip("range", "weapon", "arrow", "regular", "regular") },
-	knife: { label: "Knife", menu: "melee", video: () => clip("melee", "weapon", "dagger", "01", "white") },
-	sword: { label: "Sword", menu: "melee", video: () => clip("melee", "weapon", "sword", "01", "white") },
-	axe: { label: "Axe", menu: "melee", video: () => clip("melee", "weapon", "handaxe", "01", "white") },
-	club: { label: "Club", menu: "melee", video: () => clip("melee", "weapon", "club", "01", "white") },
-	hammer: { label: "Hammer", menu: "melee", video: () => clip("melee", "weapon", "hammer", "01", "white") },
-	// The free JB2A's quarterstaff is catalogued oddly in A-A's database; its great club swings the same way.
-	staff: {
-		label: "Staff", menu: "melee",
-		video: (patreon) => (patreon ? clip("melee", "weapon", "quarterstaff", "01", "white") : clip("melee", "weapon", "greatclub", "01", "white"))
-	},
-	flail: { label: "Flail", menu: "melee", video: () => clip("melee", "weapon", "mace", "01", "white") },
-	whip: { label: "Whip", menu: "melee", video: () => clip("melee", "weapon", "mace", "02", "white") },
-	spear: { label: "Spear", menu: "melee", video: () => clip("melee", "weapon", "spear", "01", "white") },
-	polearm: { label: "Polearm", menu: "melee", video: () => clip("melee", "weapon", "halberd", "01", "white") },
-	unarmed: { label: "Unarmed", menu: "melee", video: () => clip("melee", "weapon", "unarmedstrike", "physical", "blue") }
-});
+const kindLabel = (kind) => `${LABEL_PREFIX} ${EFFECT_ROWS[kind].label}`;
 
 /** The kinds, for tests. */
-export const ANIMATION_KINDS = Object.freeze(Object.keys(KINDS));
+export const ANIMATION_KINDS = EFFECT_KINDS;
 
 // Every entry below has exactly the keys A-A 7's data models give it (src/data/entries.js and fields.js), with their
 // defaults where we don't set them, so the menu opens and saves them unchanged. Colours are lower case, as Foundry's
@@ -253,10 +215,12 @@ const levels3d = () => ({
  * One kind's A-A entry, without the `id` A-A gives it.
  * @param {string} kind
  * @param {boolean} patreon
+ * @param {(path: string) => boolean} hasPath
  * @returns {object}
  */
-function entry(kind, patreon) {
-	const { menu, video, options = {}, explodes = false } = KINDS[kind];
+function entry(kind, patreon, hasPath) {
+	const { menu, options = {} } = EFFECT_ROWS[kind];
+	const look = kindLook(kind, { patreon, hasPath });
 	return {
 		label: kindLabel(kind),
 		menu,
@@ -266,16 +230,17 @@ function entry(kind, patreon) {
 		motion: { source: motionSide("lunge"), target: motionSide("shake", { onlyOnHit: true }) },
 		screenShake: { enable: false, strength: 20, duration: 250, delay: 0 },
 		metaData: { name: LABEL_PREFIX, version: PRESET_VERSION },
-		primary: { video: video(patreon), sound: sound(), options: { ...PRIMARY_OPTIONS[menu](), ...options } },
+		primary: { video: look.video, sound: sound(), options: { ...PRIMARY_OPTIONS[menu](), ...options } },
 		source: section("source"),
-		// A launched or thrown charge explodes where it lands.
-		secondary: section("secondary", explodes ? EXPLOSION : null),
+		// A launched or thrown charge goes off where it lands.
+		secondary: section("secondary", look.secondary),
 		target: section("target"),
 		...(menu === "melee" ? {
-			// A thrown knife switches to the ranged dagger past reach; A-A does that by the animation's name.
+			// Past reach, a weapon that can be thrown flies at the target as itself; any other keeps its swing, so a club
+			// never turns into an arrow.
 			meleeSwitch: {
-				video: clip("range", "weapon", "arrow", "regular", "regular"), sound: sound(),
-				options: { detect: "automatic", range: 2, isReturning: false, switchType: "on" }
+				video: look.thrown ?? clip("range", "weapon", "arrow", "regular", "regular"), sound: sound(),
+				options: { detect: "automatic", range: 2, isReturning: false, switchType: look.thrown ? "custom" : "off" }
 			}
 		} : {}),
 		levels3d: levels3d()
@@ -286,10 +251,12 @@ function entry(kind, patreon) {
  * The system's entries, one per kind.
  * @param {object} options
  * @param {boolean} options.patreon Whether the Patreon JB2A is installed.
+ * @param {(path: string) => boolean} [options.hasPath] Whether the installed JB2A has a Sequencer path; a custom
+ *   path it lacks gives way to the row's fallback.
  * @returns {object[]}
  */
-export function presetEntries({ patreon }) {
-	return ANIMATION_KINDS.map((kind) => entry(kind, patreon));
+export function presetEntries({ patreon, hasPath = () => true }) {
+	return ANIMATION_KINDS.map((kind) => entry(kind, patreon, hasPath));
 }
 
 /** The menus the system's entries go in. */

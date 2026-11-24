@@ -665,6 +665,9 @@ export class WeaponModel extends GearItemModel {
 			sizeHands: textField(),
 			// e.g. "AP (2), TRP (+2)" (p303–304).
 			qualities: textField(),
+			// The kind of animation it plays, where its category can't tell (a blowgun from a bola): a key of EFFECT_ROWS
+			// (module/rules/effect-catalogue.js), or blank for its category's.
+			animation: textField(),
 			// Melee and hurled sub-category, e.g. "KN" for knife (p227). A vehicle weapon's
 			// type instead, which sets its proficiency and untrained penalty (VEHICLE_WEAPON_TYPES).
 			subCategory: textField(),

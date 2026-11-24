@@ -6,6 +6,7 @@ import {
 	stampEntry, weaponKind
 } from "../../module/rules/animation-preset.js";
 import { v1Entries } from "../../module/rules/animation-preset-v1.js";
+import { EFFECT_KINDS, EFFECT_ROWS } from "../../module/rules/effect-catalogue.js";
 import { VEHICLE_WEAPON_TYPES, WEAPON_CATEGORIES } from "../../module/rules/weapons.js";
 import { ROOT, readPack } from "../../scripts/files.js";
 
@@ -92,7 +93,10 @@ describe("presetMenu", () => {
 
 	it("explodes launched and thrown charges where they land", () => {
 		const exploding = free.filter((entry) => entry.secondary.enable).map((entry) => entry.label.slice(LABEL_PREFIX.length + 1));
-		expect(exploding.sort()).toEqual(["Artillery", "Grenade", "Grenade Launcher", "Rocket Launcher"]);
+		expect(exploding.sort()).toEqual([
+			"Artillery", "Flash-Bang", "Gas Grenade", "Grenade", "Grenade Launcher", "Incendiary Grenade", "Molotov", "Pipe Bomb", "Rocket Launcher",
+			"Smoke Grenade"
+		]);
 	});
 
 	it("marks each entry as the system's, of this version", () => {
@@ -206,11 +210,13 @@ describe("planPresetUpdate", () => {
 		expect(plan.labels).toHaveLength(ANIMATION_KINDS.length);
 	});
 
-	it("replaces version 1's entries a GC hasn't touched, keeping their ids", () => {
+	it("replaces version 1's entries a GC hasn't touched, keeping their ids, and adds the kinds since", () => {
 		for (const flag of [false, true]) {
 			const stored = v1Stored(flag);
 			const plan = planPresetUpdate({ menus: byMenu(stored), installed: installedPreset(1, {}, stored.map((e) => e.label)), shipped, v1Hashes });
-			expect(plan.replaced).toHaveLength(ANIMATION_KINDS.length);
+			expect(plan.replaced).toHaveLength(stored.length);
+			expect(plan.added).toHaveLength(ANIMATION_KINDS.length - stored.length);
+			expect(plan.added).toContain(`${LABEL_PREFIX} Molotov`);
 			const pistol = find(plan, `${LABEL_PREFIX} Pistol`);
 			expect(pistol.id).toBe(stored.find((e) => e.label === pistol.label).id);
 			expect(pistol.metaData.version).toBe(PRESET_VERSION);
@@ -228,7 +234,7 @@ describe("planPresetUpdate", () => {
 
 	it("keeps one a GC edited after a hashed version shipped it", () => {
 		const edited = shipped.map((entry) => ({ ...structuredClone(entry), metaData: { ...entry.metaData, version: 1 } }));
-		edited[0].primary.options.size = 3;
+		edited[0].primary.options.opacity = 0.5;
 		const plan = planPresetUpdate({ menus: byMenu(edited), installed: { version: 1, labels: edited.map((e) => e.label) }, shipped, v1Hashes });
 		expect(plan.replaced).not.toContain(edited[0].label);
 		expect(plan.replaced).toHaveLength(ANIMATION_KINDS.length - 1);
@@ -237,7 +243,7 @@ describe("planPresetUpdate", () => {
 	it("keeps one deleted deleted", () => {
 		const stored = v1Stored().filter((e) => e.label !== `${LABEL_PREFIX} Whip`);
 		const plan = planPresetUpdate({ menus: byMenu(stored), installed: installedPreset(1, {}, v1Entries(false).map((e) => e.label)), shipped, v1Hashes });
-		expect(plan.added).toEqual([]);
+		expect(plan.added).not.toContain(`${LABEL_PREFIX} Whip`);
 		expect(find(plan, `${LABEL_PREFIX} Whip`)).toBeUndefined();
 	});
 
@@ -298,5 +304,113 @@ describe("the free JB2A's paths", () => {
 			.filter((part) => part?.video.enableCustom).map((part) => part.video.customPath);
 		expect(custom.length).toBeGreaterThan(0);
 		for (const path of custom) expect(inFreeJb2a(path), path).toBe(true);
+	});
+});
+
+// The kind each category and sub-category pair in the packs animates as, before a weapon's own `animation` key.
+// Listed by hand, so a pair new to the packs fails until it's given one here.
+const PAIR_KINDS = {
+	"assaultRifle/": "rifle", "backupPistol/": "pistol", "backupRevolver/": "pistol", "blunt/CL": "club", "blunt/HM": "hammer", "blunt/PD": "unarmed",
+	"boltActionRifle/": "sniperRifle", "breakActionShotgun/": "shotgun", "edged/AX": "axe", "edged/KN": "knife", "edged/SW": "sword",
+	"exoticBlunt/FL": "flail", "exoticBlunt/ST": "staff", "exoticBlunt/WP": "whip", "exoticEdged/KN": "knife", "exoticEdged/PA": "polearm",
+	"exoticEdged/SP": "spear", "exoticEdged/SW": "sword", "exoticHurled/BW": "bow", "exoticHurled/TW": "thrown", "explosive/": "explosive",
+	"flamethrower/": "flamethrower", "gpmg/": "machineGun", "grenadeLauncher/": "grenadeLauncher", "heavySmg/": "smg", "hmg/": "machineGun",
+	"holdoutPistol/": "pistol", "huntingRevolver/": "pistol", "hurled/HG": "grenade", "hurled/MG": "pipeBomb", "hurled/TW": "thrown",
+	"lightSmg/": "smg", "missileLauncher/": "rocketLauncher", "mortar/": "artillery", "pumpActionShotgun/": "shotgun", "rocketLauncher/": "rocketLauncher",
+	"saw/": "machineGun", "semiAutoRifle/": "rifle", "semiAutoShotgun/": "shotgun", "servicePistol/": "pistol", "serviceRevolver/": "pistol",
+	"vehicle/artillery": "artillery", "vehicle/bomb": "explosive", "vehicle/cannon": "artillery", "vehicle/flamethrower": "flamethrower",
+	"vehicle/grenadeLauncher": "grenadeLauncher", "vehicle/machineGun": "machineGun", "vehicle/missileLauncher": "rocketLauncher",
+	"vehicle/rocketLauncher": "rocketLauncher", "vehicle/torpedo": "explosive"
+};
+
+describe("weaponKind for M156's kinds", () => {
+	const named = (name) => weapons.find((weapon) => weapon.name === name);
+
+	it("gives every category and sub-category pair in the packs its kind", () => {
+		const pairs = new Map();
+		for (const weapon of weapons) {
+			const pair = `${weapon.system.category}/${weapon.system.subCategory ?? ""}`;
+			if (!pairs.has(pair) && !weapon.system.animation && !["HG", "MG"].includes(weapon.system.subCategory)) pairs.set(pair, weapon);
+		}
+		for (const [pair, weapon] of pairs) expect(weaponKind(weapon.system), `${pair} (${weapon.name})`).toBe(PAIR_KINDS[pair]);
+		expect(pairs.size).toBeGreaterThanOrEqual(48);
+	});
+
+	it("reads a weapon's own animation key first, and ignores one that names no kind", () => {
+		for (const [name, kind] of [
+			["Blowgun", "dart"], ["Dan-Inject IM, 13mm dart", "dart"], ["Crossbow, light", "crossbow"], ["Rock, light", "rock"],
+			["Boomerang", "boomerang"], ["Atlatl", "javelin"], ["Axe, throwing", "throwingAxe"], ["Pepper spray", "spray"],
+			["Stun gun, ranged", "stunGun"], ["Garrote", "garrote"], ["Chainsaw, heavy", "chainsaw"], ["Scythe", "scythe"]
+		]) expect(weaponKind(named(name).system), name).toBe(kind);
+		expect(weaponKind({ category: "edged", subCategory: "KN", animation: "laserSword" })).toBe("knife");
+	});
+
+	it("tells grenades and bombs apart by what they do", () => {
+		for (const [name, kind] of [
+			["Grenade, fragmentation (×3)", "grenade"], ["Grenade, concussive (×3)", "grenade"], ["Grenade, flash/bang (×3)", "flashbang"],
+			["Grenade, smoke (×5)", "smokeGrenade"], ["Grenade, tear gas (×3)", "gasGrenade"], ["Grenade, thermite (×2)", "incendiaryGrenade"],
+			["Grenade, white phosphorus (×2)", "incendiaryGrenade"], ["Molotov cocktail (×2)", "molotov"], ["Bomb, pipe (×4)", "pipeBomb"],
+			["Bomb, propane", "pipeBomb"]
+		]) expect(weaponKind(named(name).system), name).toBe(kind);
+	});
+
+	it("sprays a shotgun's shot and fires its slug as one round", () => {
+		expect(animationNames({ category: "pumpActionShotgun" }, { shot: true })).toEqual([`${LABEL_PREFIX} Shotgun (shot)`]);
+		expect(animationNames({ category: "pumpActionShotgun" })).toEqual([`${LABEL_PREFIX} Shotgun`]);
+		expect(animationNames({ category: "servicePistol" }, { shot: true })).toEqual([`${LABEL_PREFIX} Pistol`]);
+		const shot = free.find((entry) => entry.label === `${LABEL_PREFIX} Shotgun (shot)`);
+		expect(shot.primary.options).toMatchObject({ repeat: 4, randomOffset: true });
+		expect(free.find((entry) => entry.label === `${LABEL_PREFIX} Shotgun`).primary.options.repeat).toBe(1);
+	});
+});
+
+describe("presetEntries for M156's kinds", () => {
+	const find = (list, label) => list.find((entry) => entry.label === `${LABEL_PREFIX} ${label}`);
+
+	it("throws a knife past reach, and keeps a club's swing", () => {
+		expect(find(free, "Knife").meleeSwitch.options.switchType).toBe("custom");
+		expect(find(free, "Knife").meleeSwitch.video.animation).toBe("dagger");
+		for (const label of ["Club", "Sword", "Axe", "Unarmed"]) expect(find(free, label).meleeSwitch.options.switchType, label).toBe("off");
+		// The Patreon JB2A can throw an axe, a hammer and a spear.
+		for (const label of ["Axe", "Hammer", "Spear"]) {
+			expect(find(patreon, label).meleeSwitch.options.switchType, label).toBe("custom");
+			expect(find(patreon, label).meleeSwitch.video.dbSection, label).toBe("range");
+		}
+	});
+
+	it("flies a rocket as a missile, or a fire bolt where the installed JB2A has none", () => {
+		expect(find(free, "Rocket Launcher").primary.video.customPath).toBe("jb2a.throwable.launch.missile.01.blue");
+		const without = presetEntries({ patreon: false, hasPath: () => false });
+		expect(find(without, "Rocket Launcher").primary.video).toMatchObject({ enableCustom: false, animation: "firebolt" });
+		// Every custom path has somewhere to fall back to.
+		for (const entry of without) expect(entry.primary.video.enableCustom, entry.label).toBe(false);
+	});
+
+	it("throws a Molotov as a flask, and lets smoke out of a smoke grenade", () => {
+		expect(find(free, "Molotov").primary.video.animation).toBe("flask");
+		expect(find(free, "Smoke Grenade").secondary.video.customPath).toMatch(/^jb2a\.smoke\./);
+		expect(find(free, "Grenade").secondary.video.animation).toBe("explosion");
+	});
+
+	it("brings a boomerang back", () => {
+		expect(find(free, "Boomerang").primary.options.isReturning).toBe(true);
+		expect(find(patreon, "Boomerang").primary.video.animation).toBe("chakram");
+	});
+});
+
+describe("the effect catalogue", () => {
+	it("gives every kind a free JB2A Sequencer path", () => {
+		for (const kind of EFFECT_KINDS) expect(inFreeJb2a(EFFECT_ROWS[kind].path), `${kind}: ${EFFECT_ROWS[kind].path}`).toBe(true);
+	});
+
+	it("names only custom paths the free JB2A has, in every section", () => {
+		const paths = Object.values(EFFECT_ROWS).flatMap((row) => [row.free, row.patreon, row.fallback, row.secondary, row.thrown?.free, row.thrown?.patreon])
+			.filter((part) => part?.enableCustom).map((part) => part.customPath);
+		for (const path of paths) expect(inFreeJb2a(path), path).toBe(true);
+	});
+
+	it("keeps no kind's free clip to the Patreon JB2A", () => {
+		const patreonOnly = ["grenade", "grenadelaunch", "quarterstaff", "dart", "boulder", "chakram", "javelin"];
+		for (const kind of EFFECT_KINDS) expect(patreonOnly, kind).not.toContain(EFFECT_ROWS[kind].free.animation);
 	});
 });

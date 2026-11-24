@@ -27,6 +27,7 @@
 		"range": "5 ft.",
 		"sizeHands": "D/1h",
 		"qualities": "",
+		"animation": "stunGun",
 		"subCategory": "PD",
 		"upgrades": 0,
 		"upgradeCost": 0,

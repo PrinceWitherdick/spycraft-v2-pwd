@@ -27,6 +27,7 @@
 		"range": "10 ft. × 4",
 		"sizeHands": "T/1h",
 		"qualities": "AP (2), INJ",
+		"animation": "throwingAxe",
 		"subCategory": "TW",
 		"upgrades": 0,
 		"upgradeCost": 0,
