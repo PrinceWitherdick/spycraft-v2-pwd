@@ -356,8 +356,12 @@ The builder's Feats step in its tree view (M164; `templates/apps/feat-tree.hbs`,
 - A node is a button: a state icon (taken, available, can't tell, locked: each its own icon, so colour isn't the only
   sign), the name, and its other prerequisites in `--spycraft-muted`, each unmet one `.spycraft-hint--bad`. Its
   accessible name is the name and state, and the requirements line describes it.
-- Taken has the good colour's bar on its left, selected (`aria-pressed`) the selected colour's ring, and a stub
-  from another tree a dashed border on `--spycraft-faint`.
+- Taken has the good colour's border on a light tint of it, selected (`aria-pressed`) the selected colour's border
+  at twice the weight, drawn inside, and a stub from another tree a dashed border on `--spycraft-faint`. Available is
+  an open ring (`fa-regular`), so the eye goes to what's taken and what's locked.
+- Bands draw no box of their own; the space between them groups them.
+- The detail panel is sections parted by rules: the head (name, tree and state, the buttons), then Needs, Rests on
+  and Opens under small capitals, each mark in a column of its own, then the description.
 - Connectors are an inert SVG behind the nodes, 1.5px of `--spycraft-rule`, dashed for an "or". A trace fades what's
   off the path to 45% and draws the path in `--spycraft-selected`. A filter fades a node the same way and never hides
   it. Both only fade, so neither needs the Motion gate.

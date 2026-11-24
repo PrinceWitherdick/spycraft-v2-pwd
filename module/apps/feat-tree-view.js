@@ -18,16 +18,16 @@ import { featShown } from "./agent-builder/feat-sort.js";
 /** The view's template, registered as a partial: the builder's Feats step draws it, and M165's window will. */
 export const FEAT_TREE_PARTIALS = Object.freeze({ "spycraft-feat-tree": templatePath("apps/feat-tree.hbs") });
 
-/** Each state's icon, so colour isn't the only sign of it. */
+/** Each state's icon, style and all, so colour isn't the only sign of it: an open ring for a feat that can be taken. */
 export const STATE_ICONS = Object.freeze({
-	taken: "fa-circle-check",
-	available: "fa-circle",
-	unknown: "fa-circle-question",
-	locked: "fa-lock"
+	taken: "fa-solid fa-circle-check",
+	available: "fa-regular fa-circle",
+	unknown: "fa-regular fa-circle-question",
+	locked: "fa-solid fa-lock"
 });
 
 /** Each prerequisite term's mark in the detail panel, by its status from checkPrerequisites. */
-const TERM_ICONS = Object.freeze({ met: "fa-check", unmet: "fa-xmark", unknown: "fa-question" });
+const TERM_ICONS = Object.freeze({ met: "fa-solid fa-check", unmet: "fa-solid fa-xmark", unknown: "fa-solid fa-question" });
 
 /** The tree shown when none is chosen. */
 export const DEFAULT_FEAT_TREE = "basicCombat";

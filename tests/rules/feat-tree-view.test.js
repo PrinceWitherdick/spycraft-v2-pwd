@@ -52,10 +52,10 @@ describe("featTreeContext", () => {
 	it("marks each node's state and icon, and its unmet requirements", () => {
 		const { bands, loose } = view.featTreeContext({ rows: ROWS, graph: GRAPH, tree: "chase" });
 		const byName = Object.fromEntries([...bands[0].nodes, ...loose].map((node) => [node.name, node]));
-		expect(byName["Kick Basics"]).toMatchObject({ state: "taken", icon: "fa-circle-check" });
-		expect(byName["Flying Kick"]).toMatchObject({ state: "available", icon: "fa-circle", gates: [{ text: "Acrobatics 4", unmet: false }] });
-		expect(byName["Flying Kick Mastery"]).toMatchObject({ state: "locked", icon: "fa-lock" });
-		expect(byName["Lone Runner"]).toMatchObject({ state: "unknown", icon: "fa-circle-question" });
+		expect(byName["Kick Basics"]).toMatchObject({ state: "taken", icon: "fa-solid fa-circle-check" });
+		expect(byName["Flying Kick"]).toMatchObject({ state: "available", icon: "fa-regular fa-circle", gates: [{ text: "Acrobatics 4", unmet: false }] });
+		expect(byName["Flying Kick Mastery"]).toMatchObject({ state: "locked", icon: "fa-solid fa-lock" });
+		expect(byName["Lone Runner"]).toMatchObject({ state: "unknown", icon: "fa-regular fa-circle-question" });
 		// A node's path is itself, what it rests on and what it opens.
 		expect(byName["Flying Kick"].path.split(" ").sort()).toEqual(["c:fly", "c:fly2", "u:kick"]);
 		const ids = [...bands[0].nodes, ...loose].map((node) => node.lineId);
@@ -78,7 +78,7 @@ describe("featTreeContext", () => {
 
 	it("fills the detail panel with every term marked and both directions", () => {
 		const { detail } = view.featTreeContext({ rows: ROWS, graph: GRAPH, tree: "unarmedCombat", selected: "u:kick2" });
-		expect(detail.terms.map(({ text, status, icon }) => [text, status, icon])).toEqual([["Kick Basics", "met", "fa-check"], ["BAB +3", "unmet", "fa-xmark"]]);
+		expect(detail.terms.map(({ text, status, icon }) => [text, status, icon])).toEqual([["Kick Basics", "met", "fa-solid fa-check"], ["BAB +3", "unmet", "fa-solid fa-xmark"]]);
 		expect(detail.needs.map((link) => link.name)).toEqual(["Kick Basics"]);
 		const kick = view.featTreeContext({ rows: ROWS, graph: GRAPH, tree: "unarmedCombat", selected: "u:kick" }).detail;
 		expect(kick).toMatchObject({ taken: true, heldId: "held1" });

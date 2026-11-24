@@ -7,7 +7,7 @@
         data-uuid="{{uuid}}"{{#if stub}} data-tree="{{tree}}"{{/if}} data-state="{{state}}" data-name="{{name}}" data-met="{{met}}" data-taken="{{taken}}"
         data-path="{{path}}" aria-pressed="{{#if selected}}true{{else}}false{{/if}}" aria-label="{{label}}"{{#if hasGates}} aria-describedby="{{lineId}}"{{/if}}
         {{#if dim}}data-dim{{/if}} style="--spycraft-feat-col: {{col}}; --spycraft-feat-row: {{row}}">
-	<i class="fa-solid {{icon}} spycraft-feat-tree__state" inert></i>
+	<i class="{{icon}} spycraft-feat-tree__state" inert></i>
 	<span class="spycraft-feat-tree__words">
 		{{#if stub}}<span class="spycraft-feat-tree__from">{{fromLabel}}</span>{{/if}}
 		<span class="spycraft-feat-tree__name">{{name}}</span>
@@ -19,8 +19,8 @@
 <ul class="spycraft-list spycraft-feat-tree__jumps">
 	{{#each links}}
 	<li>
-		<button type="button" class="spycraft-plain-button spycraft-link-button" data-action="pickFeatNode" data-uuid="{{uuid}}" data-tree="{{tree}}">
-			<i class="fa-solid {{icon}}" inert></i><span class="sr-only">{{stateLabel}}:</span> {{name}}
+		<button type="button" class="spycraft-plain-button spycraft-link-button" data-action="pickFeatNode" data-uuid="{{uuid}}" data-tree="{{tree}}" data-state="{{state}}">
+			<i class="{{icon}} spycraft-feat-tree__mark" inert></i><span class="sr-only">{{stateLabel}}:</span><span>{{name}}</span>
 		</button>
 		{{#if elsewhere}}<span class="spycraft-muted">{{treeLabel}}</span>{{/if}}
 	</li>
@@ -59,37 +59,43 @@
 
 		<aside class="spycraft-feat-tree__detail" aria-label="{{localize 'spycraft.featTree.detail'}}">
 			{{#with detail}}
-			<h4 class="spycraft-feat-tree__title" data-state="{{state}}">
-				<i class="fa-solid {{icon}} spycraft-feat-tree__state" inert></i>
-				<button type="button" class="spycraft-plain-button spycraft-link-button" data-action="viewItem" data-uuid="{{uuid}}" data-tooltip="{{localize 'spycraft.builder.view'}}">{{name}}</button>
-			</h4>
-			<p class="spycraft-muted">{{treeLabel}} · {{stateLabel}}</p>
-			<div class="spycraft-feat-tree__actions">
-				{{!-- The table's own buttons: Selected puts it back (onRemoveItem), Take again takes another copy (p173; M138). --}}
-				{{#if heldId}}
-				<button type="button" class="spycraft-button" data-action="removeItem" data-item-id="{{heldId}}" aria-pressed="true" data-tooltip="{{localize 'spycraft.builder.unchoose'}}">{{localize "spycraft.builder.selected"}}</button>
-				{{#if againHint}}<button type="button" class="spycraft-button" data-action="addFeat" data-uuid="{{uuid}}" data-tooltip="{{againHint}}">{{localize "spycraft.builder.takeAgain"}}</button>{{/if}}
-				{{else}}
-				<button type="button" class="spycraft-button" data-action="addFeat" data-uuid="{{uuid}}" aria-pressed="false">{{localize "spycraft.builder.select"}}</button>
-				{{/if}}
+			<div class="spycraft-feat-tree__head">
+				<h4 class="spycraft-feat-tree__title" data-state="{{state}}">
+					<i class="{{icon}} spycraft-feat-tree__state" inert></i>
+					<button type="button" class="spycraft-plain-button spycraft-link-button" data-action="viewItem" data-uuid="{{uuid}}" data-tooltip="{{localize 'spycraft.builder.view'}}">{{name}}</button>
+				</h4>
+				<p class="spycraft-feat-tree__meta">{{treeLabel}} · {{stateLabel}}</p>
+				<div class="spycraft-feat-tree__actions">
+					{{!-- The table's own buttons: Selected puts it back (onRemoveItem), Take again takes another copy (p173; M138). --}}
+					{{#if heldId}}
+					<button type="button" class="spycraft-button" data-action="removeItem" data-item-id="{{heldId}}" aria-pressed="true" data-tooltip="{{localize 'spycraft.builder.unchoose'}}">{{localize "spycraft.builder.selected"}}</button>
+					{{#if againHint}}<button type="button" class="spycraft-button" data-action="addFeat" data-uuid="{{uuid}}" data-tooltip="{{againHint}}">{{localize "spycraft.builder.takeAgain"}}</button>{{/if}}
+					{{else}}
+					<button type="button" class="spycraft-button" data-action="addFeat" data-uuid="{{uuid}}" aria-pressed="false">{{localize "spycraft.builder.select"}}</button>
+					{{/if}}
+				</div>
 			</div>
 			{{#if terms.length}}
-			<h5 class="spycraft-feat-tree__subhead">{{localize "spycraft.featTree.needs"}}</h5>
-			<ul class="spycraft-list spycraft-feat-tree__terms">
-				{{#each terms}}
-				<li data-status="{{status}}"{{#if (eq status "unmet")}} class="spycraft-hint--bad"{{/if}}>
-					<i class="fa-solid {{icon}}" inert></i><span class="sr-only">{{label}}:</span> {{text}}
-				</li>
-				{{/each}}
-			</ul>
+			<section class="spycraft-feat-tree__section">
+				<h5 class="spycraft-feat-tree__subhead">{{localize "spycraft.featTree.needs"}}</h5>
+				<ul class="spycraft-list spycraft-feat-tree__terms">
+					{{#each terms}}
+					<li data-status="{{status}}"{{#if (eq status "unmet")}} class="spycraft-hint--bad"{{/if}}><i class="{{icon}} spycraft-feat-tree__mark" inert></i><span class="sr-only">{{label}}:</span><span>{{text}}</span></li>
+					{{/each}}
+				</ul>
+			</section>
 			{{/if}}
 			{{#if needs.length}}
-			<h5 class="spycraft-feat-tree__subhead">{{localize "spycraft.featTree.restsOn"}}</h5>
-			{{> spycraft-feat-tree-links links=needs}}
+			<section class="spycraft-feat-tree__section">
+				<h5 class="spycraft-feat-tree__subhead">{{localize "spycraft.featTree.restsOn"}}</h5>
+				{{> spycraft-feat-tree-links links=needs}}
+			</section>
 			{{/if}}
 			{{#if opens.length}}
-			<h5 class="spycraft-feat-tree__subhead">{{localize "spycraft.featTree.opens"}}</h5>
-			{{> spycraft-feat-tree-links links=opens}}
+			<section class="spycraft-feat-tree__section">
+				<h5 class="spycraft-feat-tree__subhead">{{localize "spycraft.featTree.opens"}}</h5>
+				{{> spycraft-feat-tree-links links=opens}}
+			</section>
 			{{/if}}
 			{{#if description}}<div class="spycraft-feat-tree__description">{{{description}}}</div>{{/if}}
 			{{else}}
