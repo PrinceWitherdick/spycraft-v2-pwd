@@ -3,9 +3,9 @@
 A Foundry VTT **v14** game system for Spycraft 2.0. The repo is private. This folder is the git
 checkout, and Foundry loads it from `Data/systems/spycraft-v2-pwd`.
 
-Milestones M1–M53 and M55–M148 are built (`docs/ROADMAP.md`; the last audit's briefs are in `docs/plans/m137-m147.md`).
+Milestones M1–M53, M55–M148 and M155 are built (`docs/ROADMAP.md`; the last audit's briefs are in `docs/plans/m137-m147.md`).
 The agent file (`docs/plans/m148-m154-agent-file.md`) has M148 built and waits at its gate for Alex. Planned and
-not built: M149–M154 and weapon effects (`docs/plans/m155-m163-weapon-effects.md`).
+not built: M149–M154 and the rest of weapon effects, M156–M163 (`docs/plans/m155-m163-weapon-effects.md`).
 Nothing has been released yet. M54's release tooling is in place, but the rename the Spycraft name needs waits on the
 IP owners, and Alex handles that.
 

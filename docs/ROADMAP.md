@@ -5278,9 +5278,10 @@ brief are in `docs/plans/m148-m154-agent-file.md`.
 
 An audit of the JB2A weapon animations against Automated Animations 7, Sequencer 10, the free JB2A and what Cyberpunk
 RED's players get (2026-11-24). The findings and each milestone's brief are in `docs/plans/m155-m163-weapon-effects.md`.
-Not built.
+M155 is built; the rest isn't.
 
-- **M155:** fix what's there: entries in A-A 7's shape and updatable, our own "animate on damage" setting, misses that miss.
+- **M155:** fix what's there: entries in A-A 7's shape and updatable, our own "animate on damage" setting, misses that
+  miss. Built; see below.
 - **M156:** the right animation for each weapon: new kinds, grenades by what they do, shot against slug, rockets.
 - **M157:** blasts, cones and things that land, through a small Sequencer layer of our own; what a blast leaves behind.
 - **M158:** muzzle flash, impact, token movement, and marks for critical hits and errors.
@@ -5290,6 +5291,36 @@ Not built.
 - **M162:** everything else that could animate.
 - **M163:** attacks without Automated Animations, through Sequencer and a JB2A alone; built after M158. Both setups are
   supported (Alex, 2026-11-24).
+
+### M155: Fix what's there (built; smoke tests written, not yet run in Foundry)
+
+- **Entries in A-A 7's shape.** `entry()` in `module/rules/animation-preset.js` gives each entry exactly the keys
+  Automated Animations 7.0.0's data models have (`src/data/entries.js`, `fields.js`): `isReturning`, empty strings
+  for unset text, `playWhen: "0"`, `advanced`, `motion`, `screenShake`, the tint keys, lower-case colours and
+  levels3d cut to the schema. A burst's shots keep 250 ms between them (A-A 7's default of 1 ms would fire them as
+  one). The unit test holds the key lists, read from A-A 7.0.0.
+- **Entries that can be updated.** `mergeMenus` is gone. `installAnimationPreset` reads each menu with `getMenu`,
+  plans with `planPresetUpdate` and writes with `setMenu`. Each entry is stamped with a hash of what it plays
+  (`entryHash`, after A-A's `readEntry`). A newer `PRESET_VERSION` replaces the system's older entries whose hash
+  still matches and keeps their ids. Version 1's entries carry no hash, so they're compared with
+  `module/rules/animation-preset-v1.js`, version 1's builder frozen. Edited, home-made and deleted entries are kept
+  as they are. The record is a new world setting, `animationEntries: {version, labels}`, built once from version 1's
+  `animationPreset` number (`installedPreset`). `PRESET_VERSION` is 2.
+- **No false install.** With A-A's menus at a version other than `AA_SCHEMA_VERSION` (5), one warning is logged and
+  nothing is added or recorded.
+- **The free JB2A's paths.** `tests/fixtures/jb2a-free-paths.json`: JB2A_DnD5e 0.9.4's 1,343 paths folded to 1,105.
+  A test checks every custom path the entries name (today the flamethrower's fire jet). `docs/testing.md` has the
+  refresh line.
+- **"Animate weapons on"**, a world setting (`animateOn`: "attack" or "damage"), takes the place of A-A's
+  "Play on damage", which A-A registers only for sfrpg and sw5e.
+- **Misses miss.** `play` passes `playOnMiss: true` and `hitTargets`. `hitUuids` reads the card: the target when it
+  succeeded, each Strafe target its result beat. A held check, a delayed attack's note and Cover Fire count as hits.
+  A flurry's and a split trick's extra attacks each animate against their own card and target. Before, the first card
+  animated alone.
+- Not run here: this was built in a cloud session with no Foundry. Three smoke tests were added to
+  `tests/foundry/animations.smoke.js`: strict validation of every entry, a version 1 upgrade, and a miss. Nothing in
+  the batch has run against A-A 7. Run it before calling M155 smoke-tested:
+  `npm run smoke -- --batch animations --modules sequencer,socketlib,autoanimations,JB2A_DnD5e`.
 
 ## Before going public
 See "Before any public release" in `docs/LEGAL.md`, and M54's rename. The Spycraft name is Product Identity.

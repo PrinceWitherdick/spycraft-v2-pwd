@@ -2,7 +2,10 @@ import { diceSoNice } from "../chat/cards.js";
 import { t } from "../i18n.js";
 import { SETTINGS, getSetting, setSetting } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { PRESET_VERSION, animationNames, presetMenu } from "../rules/animation-preset.js";
+import {
+	AA_SCHEMA_VERSION, PRESET_MENUS, PRESET_VERSION, animationNames, entryHash as entryHashOf, installedPreset, planPresetUpdate, presetEntries, stampEntry
+} from "../rules/animation-preset.js";
+import { v1Entries } from "../rules/animation-preset-v1.js";
 import { actorToken } from "./scene.js";
 
 /**
@@ -29,14 +32,11 @@ function animations() {
 	return game.modules.get(MODULE)?.active ? globalThis.AutomatedAnimations ?? null : null;
 }
 
-/** @returns {boolean} Whether A-A plays on the damage roll rather than the attack (its "Play on damage" setting). */
-function playsOnDamage() {
-	try {
-		return Boolean(game.settings.get(MODULE, "playonDamage"));
-	} catch {
-		return false;
-	}
-}
+/**
+ * @returns {boolean} Whether attacks animate as their damage is rolled rather than as they're made (the system's
+ *   "Animate weapons on" setting; A-A's own "Play on damage" is registered for other systems only).
+ */
+const playsOnDamage = () => getSetting(SETTINGS.animateOn) === "damage";
 
 /**
  * The token on the canvas that stands for an actor; none when it's on another scene.
@@ -64,8 +64,10 @@ const animatedItem = (weapon) => weapon ?? new Item.implementation({ name: t("sp
  * @param {ChatMessage|null} options.message The card whose dice to wait for.
  * @param {number} [options.rounds=1] Rounds fired at each target, which a ranged animation repeats.
  * @param {number} [options.reach=SQUARE] The attacker's reach in feet, within which a melee animation doesn't switch to ranged.
+ * @param {string[]|null} [options.hits=null] The uuids of the actors hit; a target whose actor isn't one is missed.
+ *   null when every target counts as hit.
  */
-async function play(actor, weapon, targets, { message, rounds = 1, reach = SQUARE }) {
+async function play(actor, weapon, targets, { message, rounds = 1, reach = SQUARE, hits = null }) {
 	const api = animations();
 	const source = tokenOf(actor);
 	if (!api || !source) return;
@@ -73,7 +75,9 @@ async function play(actor, weapon, targets, { message, rounds = 1, reach = SQUAR
 		if (message?.rolls.length) await diceSoNice()?.waitFor3DAnimationByMessageID?.(message.id);
 		await api.playAnimation(source, animatedItem(weapon), {
 			targets,
-			playOnMiss: false,
+			// A target not among those hit sees the shot go past it (Sequencer's missed()).
+			playOnMiss: true,
+			hitTargets: hits ? targets.filter((token) => hits.includes(token.actor?.uuid)) : targets,
 			extraNames: animationNames(weapon ? weapon.system ?? {} : null),
 			// A-A reads a count of 1 as none, and falls back to the entry's own repeat (a machine gun's 3).
 			...(rounds > 1 ? { overrideRepeat: Math.min(rounds, MAX_ROUNDS) } : {}),
@@ -88,7 +92,7 @@ async function play(actor, weapon, targets, { message, rounds = 1, reach = SQUAR
 
 /**
  * Animate an attack as it's made. One whose hit rolls damage waits for that
- * roll instead when A-A is set to play on damage.
+ * roll instead when the system's setting says to animate on damage.
  * @param {Actor} actor
  * @param {Item|null} weapon
  * @param {Token[]} targets
@@ -97,15 +101,16 @@ async function play(actor, weapon, targets, { message, rounds = 1, reach = SQUAR
  * @param {boolean} [options.damage=true] Whether a hit rolls damage from the card.
  * @param {number} [options.rounds=1]     As for play.
  * @param {number} [options.reach]        As for play.
+ * @param {string[]|null} [options.hits]   As for play.
  */
-export function animateAttack(actor, weapon, targets, { message = null, damage = true, rounds = 1, reach = SQUARE } = {}) {
+export function animateAttack(actor, weapon, targets, { message = null, damage = true, rounds = 1, reach = SQUARE, hits = null } = {}) {
 	if (damage && playsOnDamage()) return;
-	void play(actor, weapon, targets.filter(Boolean), { message, rounds, reach });
+	void play(actor, weapon, targets.filter(Boolean), { message, rounds, reach, hits });
 }
 
 /**
- * Animate an attack's hits as their damage is rolled, when A-A is set to play
- * on damage.
+ * Animate an attack's hits as their damage is rolled, when the system's
+ * setting says to animate on damage.
  * @param {Actor|null} actor
  * @param {Item|null} weapon
  * @param {string[]} targets The uuids of the actors hit.
@@ -118,17 +123,33 @@ export function animateHits(actor, weapon, targets, message) {
 }
 
 /**
- * Add the system's entries to A-A's menus, once a world and again when the
- * set grows. Entries whose labels the menus already have are left as the GM
- * made them, and one the GM deletes stays deleted until the next set.
+ * Bring A-A's menus up to the system's entries, once a world and again each time they change: new entries are
+ * added, the system's older ones a GC hasn't edited are replaced, and one a GC edited or deleted is left as it is
+ * (planPresetUpdate). Nothing is done, or recorded, when A-A's menus are of a version the entries weren't written for.
  */
 export async function installAnimationPreset() {
-	const manager = animations()?.AutorecManager;
-	if (!manager || game.users.activeGM !== game.user || getSetting(SETTINGS.animationPreset) >= PRESET_VERSION) return;
+	const api = animations();
+	const manager = api?.AutorecManager;
+	if (!manager || game.users.activeGM !== game.user) return;
+	const installed = installedPreset(getSetting(SETTINGS.animationPreset), getSetting(SETTINGS.animationEntries), v1Entries(false).map((entry) => entry.label));
+	if (installed.version >= PRESET_VERSION) return;
 	try {
-		const menu = presetMenu({ patreon: Boolean(game.modules.get("jb2a_patreon")?.active), version: manager.getAutorecEntries().version });
-		await manager.mergeMenus(menu, { melee: true, range: true, ontoken: true });
-		await setSetting(SETTINGS.animationPreset, PRESET_VERSION);
+		const version = manager.getAutorecEntries().version;
+		if (version !== AA_SCHEMA_VERSION) {
+			console.warn(`${SYSTEM_ID} | Automated Animations' menus are version ${version}; the weapon animations were written for ${AA_SCHEMA_VERSION}, so none were added`);
+			return;
+		}
+		// What A-A stores for an entry: its data model filled in, with an id.
+		const normalize = (entry) => api.DataModels.readEntry(entry).toObject();
+		const patreon = Boolean(game.modules.get("jb2a_patreon")?.active);
+		const plan = planPresetUpdate({
+			menus: Object.fromEntries(PRESET_MENUS.map((menu) => [menu, manager.getMenu(menu)])),
+			installed,
+			shipped: presetEntries({ patreon }).map((entry) => stampEntry(normalize(entry))),
+			v1Hashes: new Set([false, true].flatMap((flag) => v1Entries(flag).map((entry) => entryHashOf(normalize(entry)))))
+		});
+		for (const [menu, entries] of Object.entries(plan.menus)) await manager.setMenu(menu, entries);
+		await setSetting(SETTINGS.animationEntries, { version: PRESET_VERSION, labels: plan.labels });
 	} catch (error) {
 		console.error(`${SYSTEM_ID} | Couldn't add the weapon animations to Automated Animations' menus`, error);
 	}
