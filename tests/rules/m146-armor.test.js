@@ -104,6 +104,20 @@ describe("a shield as a weapon (p287)", () => {
 		expect(shieldDrLost(bash, { combat: "c1", round: 3, turn: 0, own: 1 })).toBe(true);
 	});
 
+	it("gives a bash made on someone else's turn a full round by the order's places", () => {
+		// The striker acts at index 0 and bashes as a reaction on index 3's turn.
+		const bash = { combat: "c1", round: 2, turn: 3, combatant: "x", own: 0 };
+		expect(shieldDrLost(bash, { combat: "c1", round: 3, turn: 0, own: 0 }), "the striker's own turn, too soon").toBe(true);
+		expect(shieldDrLost(bash, { combat: "c1", round: 3, turn: 2, own: 0 })).toBe(true);
+		expect(shieldDrLost(bash, { combat: "c1", round: 3, turn: 3, own: 0 }), "a full round on").toBe(false);
+		// The striker acting later than the bash doesn't stretch it.
+		const late = { combat: "c1", round: 2, turn: 1, combatant: "x", own: 4 };
+		expect(shieldDrLost(late, { combat: "c1", round: 3, turn: 1, own: 4 })).toBe(false);
+		// Struck on their own turn, it still follows the striker.
+		const own = { combat: "c1", round: 2, turn: 3, combatant: "x", own: 3 };
+		expect(shieldDrLost(own, { combat: "c1", round: 3, turn: 3, own: 4 })).toBe(true);
+	});
+
 	it("leaves the shield's DR out of the loadout while lost, keeping its Defense bonus", () => {
 		// p287: it loses its DR benefits; the personal cover bonus to Defense stays.
 		const vest = item({ name: "vest", slot: "armor", armorType: "P", worn: true, dr: { melee: 4, ranged: 4 }, defense: -1, acp: -1, speed: 0 });
