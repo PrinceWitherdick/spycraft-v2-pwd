@@ -839,7 +839,8 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
   an example organization, subsidiary, NPCs and vehicles, tied to the agents it builds. It also stages a test
   mission for the Intel Phase, with a place on the mission globe, objectives, NPCs and a draft bundle. Four briefings
   go with it, one in each look. Two are transmitted to the test players, with read receipts as if some had read them.
-  They're sent quietly, so they don't play on the GC's screen as the macro runs.
+  They're sent quietly, so they don't play on the GC's screen as the macro runs. It also arms McGunz, a GC-owned
+  Soldier carrying one weapon of every kind that animates differently, for trying the weapon animations out.
 
 ### Under the hood
 - Every confirmation and question the system asks now opens in its own dialog look, in the colour scheme of the
