@@ -5240,10 +5240,11 @@ because Alex answered Q1 yes. Pure rules are in the new `module/rules/class-extr
   - "Another species" is an animal; the core book has no other.
 - Left to the GC: what the crowd does with its orders outside a fight; who examines the decoy; what the higher levels
   give a capped persona.
-- Not run here: this was built in a cloud session with no Foundry and no book text (the SessionStart hook couldn't
-  clone it), so the numbers follow the plan's brief and the pack descriptions, not a fresh read of p37, p71 and p85;
-  and the smoke batch (`tests/foundry/m147-class-abilities.smoke.js`, 4 tests) and the layout batch's new M147 test
-  are written but haven't run. Run `npm run smoke -- --batch m147-class-abilities,layout` and the `text-centring` skill
+- Checked against the book (p37, p71, p85) once the book repo was attached: DC 15, the 1 minute and 1 hour, 10 × the
+  Charisma score, the following round and the cancelling all match.
+- Not run here: this was built in a cloud session with no Foundry, so the smoke batch
+  (`tests/foundry/m147-class-abilities.smoke.js`, 4 tests) and the layout batch's new M147 test are written but haven't
+  run. Run `npm run smoke -- --batch m147-class-abilities,layout` and the `text-centring` skill
   on the three new card buttons before calling it smoke-tested, and `npm run premades -- --check`.
 - Unit tests: 13 written (`tests/rules/m147-class-abilities.test.js`). The full run is 17,455, all passing.
 

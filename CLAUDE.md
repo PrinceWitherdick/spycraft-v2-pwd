@@ -30,9 +30,12 @@ Full details are in `docs/LEGAL.md`.
   `Data/` folder on purpose, because Foundry serves `Data/` to players.
 - **Extracting text:** `npm run extract -- --pages a-b [--layout]` writes cleaned page text to
   `.extract/pages/`. See `docs/extraction.md`.
-- **Cloud sessions** have no PDF. A SessionStart hook clones the cleaned text into `.extract/` from a private
-  repo of its own (`npm run book:pull`). After extracting on the PDF machine, run `npm run book:push`. See
-  `docs/extraction.md`.
+- **Cloud sessions** have no PDF. The cleaned text, already extracted, lives in the private repo
+  `PrinceWitherdick/spycraft-v2-pwd-book`, and a SessionStart hook clones it into `.extract/` (`npm run book:pull`).
+  If the hook says it couldn't fetch it, the repo isn't in the session's GitHub scope yet: attach it with the
+  `add_repo` tool (owner `PrinceWitherdick`, repo `spycraft-v2-pwd-book`), then run `npm run book:pull`. Do this
+  before any rules work; don't fall back on the plan's or the packs' numbers. After extracting on the PDF machine,
+  run `npm run book:push`. See `docs/extraction.md`.
 - **Page numbers:** code and docs cite **PDF page = printed page + 2**.
 - **Where to look first:** `docs/rules/` summarizes every chapter with page ranges. Verify numbers
   on the cited page before encoding them.
