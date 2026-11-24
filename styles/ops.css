@@ -480,6 +480,21 @@ other, wrapping under them when the room runs out. */
 	border-bottom: 1px dotted var(--spycraft-ops-edge-dim);
 }
 
+/*
+ * A row or bar holding a field: its buttons and chips are the field's height (CLAUDE.md, "Layout"), Foundry's
+ * --input-height. A button centres its words itself; a chip, trimmed to its capitals, is padded to the height.
+ */
+.spycraft-ops :is(.spycraft-ops__row, .spycraft-ops__bar):has(> :is(input:is([type="text"], [type="number"], [type="search"]), select)) > :is(.spycraft-button, .spycraft-ops__button) {
+	height: var(--input-height, 1.75rem);
+	min-height: 0;
+	padding-block: 0;
+}
+
+.spycraft-ops :is(.spycraft-ops__row, .spycraft-ops__bar):has(> :is(input:is([type="text"], [type="number"], [type="search"]), select)) > button.spycraft-ops__chip {
+	height: var(--input-height, 1.75rem);
+	padding-block: calc((var(--input-height, 1.75rem) - 2px - 1cap) / 2);
+}
+
 /* A bar of entries that wraps: centred, spaced by its gap, such as a panel's buttons. */
 .spycraft-ops .spycraft-ops__bar {
 	display: flex;

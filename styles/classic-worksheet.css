@@ -159,6 +159,12 @@ would otherwise shrink to fit and cut its rows off. */
 	flex: none;
 }
 
+/* Beside a cell's fields, its button is their height, still square (CLAUDE.md, "Layout"). */
+.spycraft-worksheet-sheet .spycraft-worksheet__table .spycraft-worksheet__cell:has(> :is(input, select)) > .spycraft-icon-button {
+	width: calc(var(--spycraft-row-height) - 0.3rem);
+	height: calc(var(--spycraft-row-height) - 0.3rem);
+}
+
 /* A label cell beside a line: Organization name and concept, Headquarters, Answers to. */
 .spycraft-worksheet-sheet .spycraft-worksheet__labels {
 	width: 100%;

@@ -5280,6 +5280,12 @@ brief are in `docs/plans/m148-m154-agent-file.md`.
   (`tests/foundry/layout-audit.js`) holds a button, chip or select on a text field's line in a flex row to the field's
   height, within 1px. `npm run mockup` now runs the whole audit on each picture and fails on a finding; both themes
   pass. The audit's armor-line slip (1px) is fixed by trimming `spycraft-ops__fact`'s name and value to their capitals.
+- The rule's first sweep: a scan of every template for a field and a boxed control in one row found six that sized
+  the control on its own. Each now takes the field's height: the vehicle's upgrade remove button, the Classic NPC
+  record's skill delete button (from `--spycraft-row-height`, as its fields are), the conflict window's advantage
+  − and +, the builder's steppers, the catalog's filter chips beside a dropdown, and, in the ops look, any button or
+  chip in a `spycraft-ops__row` or `spycraft-ops__bar` that holds a field (the Intel Phase bundle and the location
+  editor). The rest take Foundry's `--input-height`. Bare icon and link buttons are left out of the check.
 - Not run: `npm run overlap` (the book text isn't in this session), and the layout batch in Foundry with the new
   `field` check, which may find windows built before the rule. Run `npm run smoke -- --batch layout` and fix them.
 
