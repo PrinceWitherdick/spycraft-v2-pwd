@@ -27,6 +27,7 @@
 		"range": "30 ft. × 4",
 		"sizeHands": "S/1h",
 		"qualities": "",
+		"animation": "javelin",
 		"subCategory": "TW",
 		"upgrades": 0,
 		"upgradeCost": 0,

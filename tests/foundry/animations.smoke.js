@@ -138,6 +138,21 @@ describe("animations", () => {
 		expect((await animatedAttack(shooter, null)).primary.video.animation).toBe("unarmedstrike");
 	});
 
+	it("throw a Molotov as a flask, and a blowgun's dart by its own animation key", async () => {
+		const { shooter } = await range(["Molotov cocktail (×2)", "Blowgun"]);
+		const weapon = (name) => shooter.items.find((item) => item.name === name);
+		expect((await animatedAttack(shooter, weapon("Molotov cocktail (×2)").id)).primary.video.animation).toBe("flask");
+		const patreon = Boolean(game.modules.get("jb2a_patreon")?.active);
+		expect((await animatedAttack(shooter, weapon("Blowgun").id)).primary.video.animation).toBe(patreon ? "dart" : "bolt");
+	});
+
+	it("spray a shotgun's shot", async () => {
+		const { shooter } = await range(["Remington Model 870, 12 gauge (shot)"]);
+		const weapon = shooter.items.find((item) => item.type === "weapon");
+		const data = await animatedAttack(shooter, weapon.id);
+		expect(data.primary.options.randomOffset).toBe(true);
+	});
+
 	it("send a missed shot past the target", async () => {
 		const { shooter, target } = await range(["Beretta 92, 9mm P"]);
 		const weapon = shooter.items.find((item) => item.type === "weapon");

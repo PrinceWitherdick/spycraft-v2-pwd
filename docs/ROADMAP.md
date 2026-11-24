@@ -5282,11 +5282,12 @@ brief are in `docs/plans/m148-m154-agent-file.md`.
 
 An audit of the JB2A weapon animations against Automated Animations 7, Sequencer 10, the free JB2A and what Cyberpunk
 RED's players get (2026-11-24). The findings and each milestone's brief are in `docs/plans/m155-m163-weapon-effects.md`.
-M155 is built; the rest isn't.
+M155 and M156 are built; the rest isn't.
 
 - **M155:** fix what's there: entries in A-A 7's shape and updatable, our own "animate on damage" setting, misses that
   miss. Built; see below.
 - **M156:** the right animation for each weapon: new kinds, grenades by what they do, shot against slug, rockets.
+  Built; see below.
 - **M157:** blasts, cones and things that land, through a small Sequencer layer of our own; what a blast leaves behind.
 - **M158:** muzzle flash, impact, token movement, and marks for critical hits and errors.
 - **M159:** ammunition that changes the look.
@@ -5325,6 +5326,38 @@ M155 is built; the rest isn't.
   `tests/foundry/animations.smoke.js`: strict validation of every entry, a version 1 upgrade, and a miss. Nothing in
   the batch has run against A-A 7. Run it before calling M155 smoke-tested:
   `npm run smoke -- --batch animations --modules sequencer,socketlib,autoanimations,JB2A_DnD5e`.
+
+### M156: The right animation for each weapon (built; smoke tests written, not yet run in Foundry)
+
+- **The catalogue.** `module/rules/effect-catalogue.js` holds one row per kind (43 now): the A-A database pick for
+  the free JB2A and, where it has better, the Patreon one; a custom Sequencer path where neither database has the
+  look, with a fallback; the free JB2A's Sequencer path for the same look, for M163; what lands where a charge goes
+  off; and a melee weapon's throw. `animation-preset.js` builds the A-A entries from it. `PRESET_VERSION` is 3.
+- **New kinds:** dart (blowgun, dart, the two dart guns: the Patreon dart, the free bolt), crossbow (bolt), rock
+  (the free boulder toss, the Patreon boulder), boomerang (returns: the Patreon chakram, the free dagger), javelin
+  and atlatl, throwing axe, spray (a short cone, tinted), stun gun (static on the target), garrote (a small mark on
+  the target), chainsaw (a slash three times), scythe, whip (a swing's trail with no weapon in it).
+- **`system.animation`**, a new weapon field, names a kind where the category can't. It's set in `packs/src` on 22
+  weapons and one premade's copy, and like `rules` it's written only where set: the packs test allows it, checks it
+  names a kind, and a re-parse keeps it. A key that names no kind is ignored.
+- **Grenades by what they do**, from data: fire is incendiary (a Molotov for `MG`), a flash is a flash/bang, the
+  Smoke quality is smoke, else fragmentation, or a pipe bomb for `MG`. Tear gas has no data that says so and is
+  keyed `gasGrenade`. Concussion grenades look like fragmentation ones. Each lands differently (an explosion, a
+  blue flash, a smoke puff, a fire burst); M157 draws the blast itself.
+- **Shot against slug.** The round decides (`effects.shot`, module/rules/ammo.js), passed from `roll.js` to
+  `animationNames(system, { shot })`. Shot is four small rounds with `randomOffset`; a slug is one heavy round.
+- **Rockets and missiles** fly as `jb2a.throwable.launch.missile.01.blue`, falling back on the fire bolt when the
+  installed JB2A lacks it (`hasPath`, checked at install with `Sequencer.Database.entryExists`). The flamethrower's
+  fire jet falls back the same way.
+- **Melee switch:** `"custom"` with a real throw for a knife (and an axe, hammer or spear on Patreon), `"off"` for the
+  rest.
+- **Tests:** every category and sub-category pair in the packs against a hand list (a new pair fails), the keyed
+  weapons, grenades and bombs by name, shot and slug, the melee switch, the fallbacks, and every row's and custom
+  path against the free JB2A fixture.
+- **Looks to check by eye:** the spray's cone stretched to the target, the garrote's mark, the chainsaw's slash and
+  the whip's trail are best guesses from the free JB2A's list; no Foundry ran.
+- Not run here: two smoke tests were added to `tests/foundry/animations.smoke.js` (a Molotov and a blowgun, a
+  shotgun's shot). Run the animations batch with its modules.
 
 ## Before going public
 See "Before any public release" in `docs/LEGAL.md`, and M54's rename. The Spycraft name is Product Identity.

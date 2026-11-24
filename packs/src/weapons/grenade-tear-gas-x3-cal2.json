@@ -27,6 +27,7 @@
 		"range": "15 ft. × 4",
 		"sizeHands": "F/1h",
 		"qualities": "BLS (10 ft.)",
+		"animation": "gasGrenade",
 		"subCategory": "HG",
 		"upgrades": 0,
 		"upgradeCost": 0,

@@ -829,12 +829,24 @@ Automated Animations active, an attack plays a JB2A animation (through Sequencer
 attacker's token to its target, or every Strafe target, after Dice So Nice lands the card's roll.
 - **Which animation.** A-A looks for, in order: the A-A settings on the item, an entry in its
   Automatic Recognition menus matching the weapon's name, then the entry for the weapon's kind.
-  The kind comes from the category and sub-category (`weaponKind`): every handgun is a pistol,
-  whatever it fires; SMG, rifle, sniper rifle (bolt-action), shotgun, machine gun, flamethrower,
-  grenade launcher, rocket launcher (missiles too), artillery (mortars, cannon); melee and hurled
-  weapons by sub-category (knife, sword, axe, club, hammer, staff, flail, whip, spear, polearm,
-  bow, thrown, grenade); explosive; unarmed (personal defense weapons too). Vehicle weapons go by
-  their type.
+  The kind comes from the weapon's own `system.animation` key where it names one, set in the packs
+  for weapons the category can't tell apart (a blowgun's dart, a crossbow, a rock, a boomerang, a
+  javelin, a throwing axe, pepper spray, a stun gun, a garrote, a chainsaw, a scythe, tear gas).
+  Otherwise it comes from the category and sub-category (`weaponKind`). Every handgun is a pistol,
+  whatever it fires. The other kinds: SMG, rifle, sniper rifle (bolt-action), shotgun (a slug; a
+  round of shot sprays as "Shotgun (shot)"), machine gun, flamethrower, grenade launcher, rocket
+  launcher (missiles too), artillery (mortars, cannon). Melee and hurled weapons go by sub-category
+  (knife, sword, axe, club, hammer, staff, flail, whip, spear, polearm, bow, thrown). Hurled
+  grenades and bombs go by what they do: fragmentation and concussion, flash/bang, smoke, gas,
+  incendiary (fire), a Molotov, a pipe bomb. Then explosive, and unarmed (knuckles too). Vehicle
+  weapons go by their type.
+- **The catalogue** (`module/rules/effect-catalogue.js`). Each kind is one row: its A-A database
+  pick for the free JB2A and, where better, the Patreon one; a custom Sequencer path where neither
+  database has the look, with a fallback used when `Sequencer.Database.entryExists` says the
+  installed JB2A lacks it; the free JB2A's Sequencer path for the same look (for M163); what a
+  charge does where it lands; and a melee weapon's throw past reach. Only a weapon that can be
+  thrown switches (a knife on either JB2A; an axe, hammer or spear on the Patreon one). Any other
+  keeps its swing (`switchType: "off"`), so a club never turns into an arrow.
 - **The entries.** The first time the active GC loads a world with A-A, one entry per kind is added
   to A-A's menus, labelled "Spycraft Pistol" and so on. No weapon's name contains such a label,
   so only the kind reaches them. They have exactly the keys A-A 7's data models give an entry

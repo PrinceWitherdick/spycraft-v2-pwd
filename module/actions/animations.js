@@ -66,8 +66,9 @@ const animatedItem = (weapon) => weapon ?? new Item.implementation({ name: t("sp
  * @param {number} [options.reach=SQUARE] The attacker's reach in feet, within which a melee animation doesn't switch to ranged.
  * @param {string[]|null} [options.hits=null] The uuids of the actors hit; a target whose actor isn't one is missed.
  *   null when every target counts as hit.
+ * @param {boolean} [options.shot=false] Whether the round fired is shot, which a shotgun sprays.
  */
-async function play(actor, weapon, targets, { message, rounds = 1, reach = SQUARE, hits = null }) {
+async function play(actor, weapon, targets, { message, rounds = 1, reach = SQUARE, hits = null, shot = false }) {
 	const api = animations();
 	const source = tokenOf(actor);
 	if (!api || !source) return;
@@ -78,7 +79,7 @@ async function play(actor, weapon, targets, { message, rounds = 1, reach = SQUAR
 			// A target not among those hit sees the shot go past it (Sequencer's missed()).
 			playOnMiss: true,
 			hitTargets: hits ? targets.filter((token) => hits.includes(token.actor?.uuid)) : targets,
-			extraNames: animationNames(weapon ? weapon.system ?? {} : null),
+			extraNames: animationNames(weapon ? weapon.system ?? {} : null, { shot }),
 			// A-A reads a count of 1 as none, and falls back to the entry's own repeat (a machine gun's 3).
 			...(rounds > 1 ? { overrideRepeat: Math.min(rounds, MAX_ROUNDS) } : {}),
 			// Reach past the first square, in grid squares.
@@ -102,10 +103,11 @@ async function play(actor, weapon, targets, { message, rounds = 1, reach = SQUAR
  * @param {number} [options.rounds=1]     As for play.
  * @param {number} [options.reach]        As for play.
  * @param {string[]|null} [options.hits]   As for play.
+ * @param {boolean} [options.shot]         As for play.
  */
-export function animateAttack(actor, weapon, targets, { message = null, damage = true, rounds = 1, reach = SQUARE, hits = null } = {}) {
+export function animateAttack(actor, weapon, targets, { message = null, damage = true, rounds = 1, reach = SQUARE, hits = null, shot = false } = {}) {
 	if (damage && playsOnDamage()) return;
-	void play(actor, weapon, targets.filter(Boolean), { message, rounds, reach, hits });
+	void play(actor, weapon, targets.filter(Boolean), { message, rounds, reach, hits, shot });
 }
 
 /**
@@ -145,7 +147,9 @@ export async function installAnimationPreset() {
 		const plan = planPresetUpdate({
 			menus: Object.fromEntries(PRESET_MENUS.map((menu) => [menu, manager.getMenu(menu)])),
 			installed,
-			shipped: presetEntries({ patreon }).map((entry) => stampEntry(normalize(entry))),
+			// A custom path the installed JB2A lacks gives way to its row's fallback.
+			shipped: presetEntries({ patreon, hasPath: (path) => Boolean(globalThis.Sequencer?.Database?.entryExists(path)) })
+				.map((entry) => stampEntry(normalize(entry))),
 			v1Hashes: new Set([false, true].flatMap((flag) => v1Entries(flag).map((entry) => entryHashOf(normalize(entry)))))
 		});
 		for (const [menu, entries] of Object.entries(plan.menus)) await manager.setMenu(menu, entries);

@@ -27,6 +27,7 @@
 		"range": "15 ft. × 4",
 		"sizeHands": "D/1h",
 		"qualities": "",
+		"animation": "boomerang",
 		"subCategory": "TW",
 		"upgrades": 0,
 		"upgradeCost": 0,
