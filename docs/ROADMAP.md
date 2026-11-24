@@ -5248,5 +5248,20 @@ because Alex answered Q1 yes. Pure rules are in the new `module/rules/class-extr
   on the three new card buttons before calling it smoke-tested, and `npm run premades -- --check`.
 - Unit tests: 13 written (`tests/rules/m147-class-abilities.test.js`). The full run is 17,455, all passing.
 
+## Planned: weapon animations and effects (M155–M162)
+
+An audit of the JB2A weapon animations against Automated Animations 7, Sequencer 10, the free JB2A and what Cyberpunk
+RED's players get (2026-11-24). The findings and each milestone's brief are in `docs/plans/m155-m162-weapon-effects.md`.
+Not built.
+
+- **M155:** fix what's there: entries in A-A 7's shape and updatable, our own "animate on damage" setting, misses that miss.
+- **M156:** the right animation for each weapon: new kinds, grenades by what they do, shot against slug, rockets.
+- **M157:** blasts, cones and things that land, through a small Sequencer layer of our own; what a blast leaves behind.
+- **M158:** muzzle flash, impact, token movement, and marks for critical hits and errors.
+- **M159:** ammunition that changes the look.
+- **M160:** sound (waits on Alex's answer about shipping files).
+- **M161:** the GC's settings, the welcome card and a wiki page.
+- **M162:** everything else that could animate.
+
 ## Before going public
 See "Before any public release" in `docs/LEGAL.md`, and M54's rename. The Spycraft name is Product Identity.
