@@ -13,9 +13,11 @@ import { SUBPLOT_KINDS, discreditedDrop } from "../../rules/subplots.js";
 import { WEALTH_STATS, caliberNumeral } from "../../rules/wealth.js";
 import { featStatus, featTreeLabel } from "../../sheets/feat-labels.js";
 import { describeGrant, grantChoiceOptions } from "../../sheets/grant-labels.js";
-import { featSortHeadings, sortFeats } from "./feat-sort.js";
+import { featShown, featSortHeadings, sortFeats } from "./feat-sort.js";
 import { internals } from "./internals.js";
 import { draftItems } from "./shared.js";
+import { featTreeContext, shownFeatTree } from "../feat-tree-view.js";
+import { SETTINGS, safeSetting } from "../../settings.js";
 
 /**
  * What the character builder's (module/apps/AgentBuilder.js) steps from the
@@ -152,8 +154,11 @@ function fortesLine({ fortesGranted: count, fortesOpen: open, forteLimits: limit
 	return t("spycraft.builder.fortesGranted", { count, open });
 }
 
-/** Step 5: feats (p172–211): Level 1's, the Specialty's and any class bonus feats, with their prerequisites. */
-export function featsContext(app) {
+/**
+ * Step 5: feats (p172–211): Level 1's, the Specialty's and any class bonus feats, with their prerequisites. They're
+ * offered as a table or as a picture of one tree at a time (M164), both from the same rows.
+ */
+export async function featsContext(app) {
 	const kit = internals(app);
 	const system = app.preview.system;
 	const facts = system.prerequisiteFacts;
@@ -195,14 +200,22 @@ export function featsContext(app) {
 			prerequisites: prerequisites || "—",
 			met: check.met,
 			unmet: check.met ? "" : t("spycraft.agent.requirementsUnmet", { list: check.unmet.join(", ") }),
+			// The tree view's marks: every term's status, and whether some can't be checked (sneak attack dice).
+			terms: check.terms,
+			unknown: check.unknown.length > 0,
 			taken,
 			heldId: ownedIds.get(entry.name.toLowerCase()) ?? "",
 			againHint: again ? t("spycraft.builder.takeAgainHint", { held, max: maxTimes == null ? "" : t("spycraft.builder.takeAgainMax", { max: maxTimes }) }) : "",
 			hidden: !featShown({ name: entry.name, tree, met: check.met, taken }, filter)
 		};
 	});
-	const onShownRow = new Set(catalog.filter((entry) => entry.heldId && !entry.hidden).map((entry) => entry.heldId));
+	filter.view ||= safeSetting(SETTINGS.featView, "list") === "tree" ? "tree" : "list";
+	const treeView = filter.view === "tree";
+	// The tree view shows one tree and puts a feat back only from the detail panel, so every feat taken keeps its trash can.
+	const onShownRow = new Set(treeView ? [] : catalog.filter((entry) => entry.heldId && !entry.hidden).map((entry) => entry.heldId));
 	return {
+		treeView,
+		featTree: treeView ? await featTreeStep(app, catalog, open) : null,
 		featLine: t("spycraft.agent.taken", system.allowances.feats),
 		// Temporary feats may be held on top of the choices, as the rules' own warning allows.
 		featsOver: system.allowances.feats.taken > system.allowances.feats.allowed + system.allowances.feats.temporary,
@@ -242,16 +255,31 @@ export function featsContext(app) {
 }
 
 /**
- * Whether the feat list shows a feat under its filter.
- * @param {{name: string, tree: string, met: boolean, taken: boolean}} feat
- * @param {{search: string, tree: string, available: boolean}} filter
- * @returns {boolean}
+ * The tree view's context for the Feats step: the tree chosen, else one an open bonus slot takes, and the detail
+ * panel's description, enriched once.
+ * @param {object} app
+ * @param {object[]} rows The feat table's rows.
+ * @param {object[]} open The class bonus feat slots still open.
+ * @returns {Promise<object>}
  */
-export function featShown(feat, filter) {
-	if (filter.tree && feat.tree !== filter.tree) return false;
-	if (filter.available && (!feat.met || feat.taken)) return false;
-	return !filter.search || feat.name.toLowerCase().includes(filter.search.toLowerCase());
+async function featTreeStep(app, rows, open) {
+	const kit = internals(app);
+	const filter = kit.featFilter;
+	const context = featTreeContext({
+		rows,
+		graph: kit.catalog.featGraph,
+		tree: shownFeatTree(filter.tree, open),
+		filter,
+		selected: filter.node,
+		idPrefix: `${app.id}-feat-tree`
+	});
+	if (context.detail) {
+		const entry = kit.catalog.feat.find((feat) => feat.uuid === context.detail.uuid);
+		context.detail.description = await kit.enrich(`feat-tree:${context.detail.uuid}`, entry?.system.description ?? "");
+	}
+	return context;
 }
+
 /** Step 6: Interests (p55), which the GC agrees to. */
 export function interestsContext(app) {
 	const system = app.preview.system;

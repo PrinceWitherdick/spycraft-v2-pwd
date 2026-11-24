@@ -337,6 +337,34 @@
       "terrain": "Terrain",
       "tradecraft": "Tradecraft"
     },
+    "featTree": {
+      "view": "How feats are shown",
+      "views": {
+        "list": "List",
+        "tree": "Tree"
+      },
+      "trees": "Feat trees",
+      "tabCounts": "{taken} taken, {open} you can take",
+      "states": {
+        "taken": "Taken",
+        "available": "You can take it",
+        "unknown": "Can't tell: some prerequisites can't be checked",
+        "locked": "Prerequisites not met"
+      },
+      "terms": {
+        "met": "Met",
+        "unmet": "Not met",
+        "unknown": "Can't tell"
+      },
+      "from": "From {tree}",
+      "loose": "Feats with no feat prerequisites",
+      "detail": "The feat selected",
+      "pick": "Select a feat to read it and see what it needs and opens.",
+      "needs": "Needs",
+      "restsOn": "Rests on",
+      "opens": "Opens",
+      "empty": "This tree has no feats."
+    },
     "feat": {
       "tree": "Feat tree",
       "chain": "Step {step} of the {chain} chain",

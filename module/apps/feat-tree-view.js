@@ -1,0 +1,284 @@
+/**
+ * The feat tree view (M164): one feat tree at a time as bands of chains, with a detail panel for the feat selected.
+ * The builder's Feats step draws it (templates/apps/feat-tree.hbs), and M165's window will too, so nothing here reaches
+ * into the builder: it takes the same rows the feat table shows, so the two views can't disagree about what's
+ * available, and the graph read once from the catalog (module/rules/feat-tree.js).
+ *
+ * `featTreeContext` is what the template needs. `drawConnectors` and `activateFeatTree` work on the drawn tree in
+ * place: the lines between nodes, measured from the nodes' own boxes, and the path a hovered or focused node rests on.
+ */
+
+import { FEAT_TREES } from "../config.js";
+import { t } from "../i18n.js";
+import { featPath, layoutFeatTree, nodeState } from "../rules/feat-tree.js";
+import { featTreeLabel } from "../sheets/feat-labels.js";
+import { templatePath } from "../system-id.js";
+import { featShown } from "./agent-builder/feat-sort.js";
+
+/** The view's template, registered as a partial: the builder's Feats step draws it, and M165's window will. */
+export const FEAT_TREE_PARTIALS = Object.freeze({ "spycraft-feat-tree": templatePath("apps/feat-tree.hbs") });
+
+/** Each state's icon, so colour isn't the only sign of it. */
+export const STATE_ICONS = Object.freeze({
+	taken: "fa-circle-check",
+	available: "fa-circle",
+	unknown: "fa-circle-question",
+	locked: "fa-lock"
+});
+
+/** Each prerequisite term's mark in the detail panel, by its status from checkPrerequisites. */
+const TERM_ICONS = Object.freeze({ met: "fa-check", unmet: "fa-xmark", unknown: "fa-question" });
+
+/** The tree shown when none is chosen. */
+export const DEFAULT_FEAT_TREE = "basicCombat";
+
+/**
+ * @typedef {object} FeatTreeRow  A feat table row (featsContext), with what the tree reads of it.
+ * @property {string} uuid
+ * @property {string} name
+ * @property {string} tree
+ * @property {boolean} met
+ * @property {boolean} [unknown]   Met, but with terms the sheet can't check.
+ * @property {boolean} [taken]
+ * @property {string} [heldId]     The draft item that holds it, which the Selected button puts back.
+ * @property {string} [againHint]  Set when another copy may be taken.
+ * @property {{text: string, status: "met"|"unmet"|"unknown"}[]} [terms]
+ */
+
+/**
+ * What the feat tree template draws for one tree.
+ * @param {object} options
+ * @param {FeatTreeRow[]} options.rows       Every feat the catalog offers.
+ * @param {import("../rules/feat-tree.js").FeatGraph} options.graph  Keyed by the rows' uuids.
+ * @param {string} options.tree              The tree shown, a FEAT_TREES key.
+ * @param {{search?: string, available?: boolean}} [options.filter]  Nodes that don't match are dimmed, never hidden.
+ * @param {string} [options.selected]        The uuid of the feat in the detail panel.
+ * @param {string} [options.idPrefix]        Makes the requirement lines' ids unique in the page.
+ * @returns {object}
+ */
+export function featTreeContext({ rows, graph, tree, filter = {}, selected = "", idPrefix = "spycraft-feat-tree" }) {
+	const byUuid = new Map(rows.map((row) => [row.uuid, row]));
+	const state = (row) => nodeState({ met: row.met, unknown: row.unknown, taken: row.taken });
+	const dimFilter = { search: filter.search ?? "", available: Boolean(filter.available), tree: "" };
+	let index = 0;
+
+	/** A node's own words and marks. */
+	const node = (id, place = {}) => {
+		const row = byUuid.get(id);
+		const entry = graph.nodes.get(id);
+		if (!row || !entry) return null;
+		const status = new Map((row.terms ?? []).map((term) => [term.text, term.status]));
+		const current = state(row);
+		const path = featPath(graph, id);
+		const gates = entry.gates.map((text) => ({ text, unmet: status.get(text) === "unmet" }));
+		return {
+			uuid: id,
+			name: row.name,
+			tree: entry.tree,
+			state: current,
+			icon: STATE_ICONS[current],
+			label: `${row.name}${place.stub ? ` (${featTreeLabel(entry.tree)})` : ""}: ${t(`spycraft.featTree.states.${current}`)}`,
+			gates,
+			hasGates: gates.length > 0,
+			lineId: `${idPrefix}-line-${index++}`,
+			col: (place.col ?? 0) + 1,
+			row: (place.row ?? 0) + 1,
+			stub: Boolean(place.stub),
+			fromLabel: place.stub ? t("spycraft.featTree.from", { tree: featTreeLabel(entry.tree) }) : "",
+			selected: id === selected,
+			met: row.met,
+			taken: Boolean(row.taken),
+			dim: !featShown({ name: row.name, tree: "", met: row.met, taken: Boolean(row.taken) }, dimFilter),
+			path: [id, ...path.needs, ...path.opens].join(" ")
+		};
+	};
+
+	const layout = layoutFeatTree(graph, tree);
+	const bands = layout.bands.map((band) => ({
+		cols: band.cols,
+		rows: band.rows,
+		nodes: band.nodes.map((place) => node(place.id, place)).filter(Boolean),
+		edges: JSON.stringify(band.edges.map(({ from, to, alt }) => ({ from, to, alt })))
+	}));
+	const loose = layout.loose.map((id) => node(id)).filter(Boolean);
+
+	const tabs = FEAT_TREES.map((key) => {
+		const own = rows.filter((row) => row.tree === key);
+		const taken = own.filter((row) => row.taken).length;
+		const open = own.filter((row) => ["available", "unknown"].includes(state(row))).length;
+		return {
+			key,
+			label: featTreeLabel(key),
+			active: key === tree,
+			taken,
+			open,
+			count: `${taken}/${open}`,
+			tooltip: t("spycraft.featTree.tabCounts", { taken, open })
+		};
+	});
+
+	return { tree, treeLabel: featTreeLabel(tree), tabs, bands, loose, detail: detailContext(byUuid, graph, selected, state), empty: !bands.length && !loose.length };
+}
+
+/**
+ * The detail panel's data for the feat selected: its terms, marked, and the feats it rests on and opens.
+ * The description is the caller's to enrich.
+ * @returns {object|null}
+ */
+function detailContext(byUuid, graph, selected, state) {
+	const row = byUuid.get(selected);
+	const entry = graph.nodes.get(selected);
+	if (!row || !entry) return null;
+	const link = (id) => {
+		const other = byUuid.get(id);
+		if (!other) return null;
+		const linkState = state(other);
+		return { uuid: id, name: other.name, tree: other.tree, treeLabel: featTreeLabel(other.tree), elsewhere: other.tree !== entry.tree,
+			state: linkState, icon: STATE_ICONS[linkState], stateLabel: t(`spycraft.featTree.states.${linkState}`) };
+	};
+	const detailState = state(row);
+	return {
+		uuid: selected,
+		name: row.name,
+		tree: entry.tree,
+		treeLabel: featTreeLabel(entry.tree),
+		state: detailState,
+		icon: STATE_ICONS[detailState],
+		stateLabel: t(`spycraft.featTree.states.${detailState}`),
+		terms: (row.terms ?? []).map(({ text, status }) => ({ text, status, icon: TERM_ICONS[status], label: t(`spycraft.featTree.terms.${status}`) })),
+		needs: entry.parents.map(link).filter(Boolean),
+		opens: entry.children.map(link).filter(Boolean),
+		taken: Boolean(row.taken),
+		heldId: row.heldId ?? "",
+		againHint: row.againHint ?? ""
+	};
+}
+
+/** A band's edges, as featTreeContext wrote them in its `data-edges`. */
+function parseEdges(text) {
+	try {
+		return JSON.parse(text || "[]");
+	} catch {
+		return [];
+	}
+}
+
+/** The namespace the connectors are drawn in. */
+const SVG = "http://www.w3.org/2000/svg";
+
+/**
+ * Draw each band's connectors: one elbow path per edge, from the parent's right middle to the child's left middle,
+ * measured from the nodes as they're laid out now. Call again whenever the nodes may have moved.
+ * @param {HTMLElement} root The tree, or anything holding it.
+ */
+export function drawConnectors(root) {
+	for (const band of root.querySelectorAll(".spycraft-feat-tree__grid")) {
+		const svg = band.querySelector(".spycraft-feat-tree__links");
+		if (!svg) continue;
+		const edges = parseEdges(band.dataset.edges);
+		const width = band.scrollWidth;
+		const height = band.scrollHeight;
+		svg.setAttribute("width", width);
+		svg.setAttribute("height", height);
+		svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+		svg.replaceChildren();
+		const nodes = new Map([...band.querySelectorAll("[data-feat-node]")].map((element) => [element.dataset.uuid, element]));
+		for (const { from, to, alt } of edges) {
+			const a = nodes.get(from);
+			const b = nodes.get(to);
+			if (!a || !b) continue;
+			// Offsets are from the grid, its nodes' offset parent, so a scrolled band draws the same.
+			const x1 = a.offsetLeft + a.offsetWidth;
+			const y1 = a.offsetTop + (a.offsetHeight / 2);
+			const x2 = b.offsetLeft;
+			const y2 = b.offsetTop + (b.offsetHeight / 2);
+			const mid = Math.round((x1 + x2) / 2);
+			const path = document.createElementNS(SVG, "path");
+			path.setAttribute("d", `M ${x1} ${y1} H ${mid} V ${y2} H ${x2}`);
+			path.setAttribute("class", `spycraft-feat-tree__link${alt ? " spycraft-feat-tree__link--alt" : ""}`);
+			path.dataset.from = from;
+			path.dataset.to = to;
+			svg.append(path);
+		}
+	}
+}
+
+/**
+ * Mark the path of one node: every feat it rests on and opens, and the links between them. Everything else dims.
+ * @param {HTMLElement} tree The `.spycraft-feat-tree` element.
+ * @param {HTMLElement|null} node The node, or null to clear.
+ */
+function trace(tree, node) {
+	const ids = new Set(node?.dataset.path?.split(" ").filter(Boolean) ?? []);
+	tree.classList.toggle("is-tracing", ids.size > 0);
+	for (const element of tree.querySelectorAll("[data-feat-node]")) element.classList.toggle("is-traced", ids.has(element.dataset.uuid));
+	for (const path of tree.querySelectorAll(".spycraft-feat-tree__link")) {
+		path.classList.toggle("is-traced", ids.has(path.dataset.from) && ids.has(path.dataset.to));
+	}
+}
+
+/**
+ * Wire a drawn tree: its connectors, redrawn when its box changes size, and tracing on hover and focus, all in place.
+ * @param {HTMLElement} root What holds the tree.
+ * @returns {() => void} Stops watching; call before the next render and on close.
+ */
+export function activateFeatTree(root) {
+	const tree = root.querySelector(".spycraft-feat-tree");
+	if (!tree) return () => {};
+	drawConnectors(tree);
+	const observer = new ResizeObserver(() => drawConnectors(tree));
+	observer.observe(tree);
+	for (const grid of tree.querySelectorAll(".spycraft-feat-tree__grid")) observer.observe(grid);
+	// A font arriving late moves the nodes without resizing the tree's box.
+	document.fonts?.ready?.then(() => tree.isConnected && drawConnectors(tree));
+	const enter = (event) => {
+		const node = event.target.closest?.("[data-feat-node]");
+		if (node && tree.contains(node)) trace(tree, node);
+	};
+	const leave = (event) => {
+		const next = event.relatedTarget?.closest?.("[data-feat-node]");
+		trace(tree, next && tree.contains(next) ? next : null);
+	};
+	tree.addEventListener("pointerover", enter);
+	tree.addEventListener("pointerout", leave);
+	tree.addEventListener("focusin", enter);
+	tree.addEventListener("focusout", leave);
+	return () => {
+		observer.disconnect();
+		tree.removeEventListener("pointerover", enter);
+		tree.removeEventListener("pointerout", leave);
+		tree.removeEventListener("focusin", enter);
+		tree.removeEventListener("focusout", leave);
+	};
+}
+
+/**
+ * Dim the nodes that don't match the search or the "only available" tick, in place, as the table hides rows.
+ * @param {HTMLElement} root
+ * @param {{search?: string, available?: boolean}} filter
+ */
+export function dimFeatNodes(root, filter) {
+	const dimFilter = { search: filter.search ?? "", available: Boolean(filter.available), tree: "" };
+	for (const element of root.querySelectorAll("[data-feat-node]")) {
+		const { name, met, taken } = element.dataset;
+		element.toggleAttribute("data-dim", !featShown({ name, tree: "", met: met === "true", taken: taken === "true" }, dimFilter));
+	}
+}
+
+/**
+ * Each band's sideways scroll, to put back after a render redraws them.
+ * @param {HTMLElement} root
+ * @returns {() => void} Puts the scroll back.
+ */
+export function rememberTreeScroll(root) {
+	const scrolls = [...root.querySelectorAll(".spycraft-feat-tree__band")].map((band) => band.scrollLeft);
+	return () => [...root.querySelectorAll(".spycraft-feat-tree__band")].forEach((band, index) => {
+		band.scrollLeft = scrolls[index] ?? 0;
+	});
+}
+
+/** The tree first shown: the one chosen, else the first an open bonus slot takes, else Basic Combat. */
+export function shownFeatTree(chosen, openSlots = []) {
+	if (FEAT_TREES.includes(chosen)) return chosen;
+	return openSlots.flatMap((slot) => slot.trees ?? []).find((tree) => FEAT_TREES.includes(tree)) ?? DEFAULT_FEAT_TREE;
+}

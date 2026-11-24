@@ -29,6 +29,8 @@ export const SETTINGS = Object.freeze({
 	conflicts: "conflicts",
 	// Strategies picked but not yet revealed: the GM's record of every side's, a player's of their own. It's per client, so no player can read another's.
 	conflictPicks: "conflictPicks",
+	// Which view the builder's Feats step opens on, "list" or "tree" (M164), remembered per player.
+	featView: "featView",
 	// What sides learned and what outlasts a conflict: {log, effects} (module/actions/intel.js), kept by the GC.
 	intel: "intel",
 	// The season's campaign qualities and the historical year (module/actions/campaign.js).
@@ -216,6 +218,7 @@ export function registerSettings() {
 	game.settings.register(SYSTEM_ID, SETTINGS.briefingsSeen, { scope: "client", config: false, type: Array, default: [] });
 	game.settings.register(SYSTEM_ID, SETTINGS.briefingReceiptsPending, { scope: "client", config: false, type: Array, default: [] });
 	game.settings.register(SYSTEM_ID, SETTINGS.conflictPicks, { scope: "client", config: false, type: Object, default: {} });
+	game.settings.register(SYSTEM_ID, SETTINGS.featView, { scope: "client", config: false, type: String, default: "list" });
 	game.settings.register(SYSTEM_ID, SETTINGS.campaign, {
 		scope: "world",
 		config: false,

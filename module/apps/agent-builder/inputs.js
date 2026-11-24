@@ -2,7 +2,8 @@ import { ageYears, contactMerges, mergedContact, sizeForAge } from "../../rules/
 import { withOriginPick } from "../../rules/origin-options.js";
 import { internals } from "./internals.js";
 import { setRanks } from "./shared.js";
-import { featShown } from "./steps-skills-to-gear.js";
+import { featShown } from "./feat-sort.js";
+import { dimFeatNodes } from "../feat-tree-view.js";
 
 /**
  * The character builder's (module/apps/AgentBuilder.js) inputs: each saved to
@@ -76,6 +77,8 @@ export function onFilterInput(app, event) {
 		row.hidden = !featShown({ name, tree, met: met === "true", taken: taken === "true" }, kit.featFilter);
 		if (heldId) app.element.querySelector(`[data-feat-remove="${heldId}"]`)?.toggleAttribute("hidden", !row.hidden);
 	}
+	// The tree view dims what doesn't match rather than hiding it, which would break its chains (M164).
+	dimFeatNodes(app.element, kit.featFilter);
 }
 
 /**
