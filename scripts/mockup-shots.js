@@ -11,6 +11,9 @@
  * Signika comes from Google Fonts, or from @fontsource/signika in --fonts when it's there. Without
  * them the page still draws, in a fallback face and with no icons.
  *
+ * Each picture's window is also run through the layout audit (tests/foundry/layout-audit.js), as the
+ * layout batch does in Foundry; the script lists what it finds and exits non-zero.
+ *
  * Options: --only name,name (shots by name) and --fonts <dir>. CHROMIUM_PATH picks the browser.
  */
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
@@ -90,6 +93,7 @@ async function main() {
 	// CHROMIUM_PATH points at a Chromium of its own when playwright-core's own build isn't installed (a cloud session's is
 	// /opt/pw-browsers/chromium).
 	const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
+	const findings = [];
 	try {
 		for (const shot of shots) {
 			const page = await browser.newPage({ viewport: { width: shot.width + 80, height: shot.height + 32 }, deviceScaleFactor: 2 });
@@ -103,12 +107,21 @@ async function main() {
 			const path = join(OUT, `${shot.name}.png`);
 			await page.screenshot({ path });
 			console.log(`Wrote ${path}`);
+			const found = await page.evaluate(async () => {
+				const { auditLayout } = await import("/tests/foundry/layout-audit.js");
+				const sheet = document.getElementById("sheet");
+				return { findings: auditLayout(sheet), measured: auditLayout(sheet, { all: true }).length };
+			});
+			console.log(`  ${found.measured} measured, ${found.findings.length} off`);
+			findings.push(...found.findings.map((finding) => ({ shot: shot.name, ...finding })));
 			await page.close();
 		}
 	} finally {
 		await browser.close();
 		server.close();
 	}
+	for (const { shot, kind, path, text, off } of findings) console.log(`${shot} ${kind} ${off}px: ${path} "${text}"`);
+	if (findings.length) process.exitCode = 1;
 }
 
 await main();

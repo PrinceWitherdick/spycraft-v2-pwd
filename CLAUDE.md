@@ -93,7 +93,7 @@ Off-centre words are bugs: words high or low in a chip, button or table head, be
 against the next entry in a row. The rules are in `docs/design/classic-style.md`.
 
 - **After adding or restyling any window's markup or CSS,** run `npm run smoke -- --batch layout`. It draws
-  the window with real content and measures every chip, tick row, icon row and row of entries
+  the window with real content and measures every chip, tick row, icon row, row of entries and field's buttons
   (`tests/foundry/layout-audit.js`). Fix every finding. Don't raise the limits.
 - **Cover what you add.** If a window or step isn't in `tests/foundry/layout.smoke.js` yet, add it, with
   enough content that the new rows are drawn. The batch counts what it measured, so a skipped piece can't pass.
@@ -101,6 +101,10 @@ against the next entry in a row. The rules are in `docs/design/classic-style.md`
   label holding one a centred row. Put a tick and its words in one `label`. Size a tick with `--checkbox-size`,
   never `width`/`height`: Foundry draws the square at `--checkbox-size`, whatever the box.
 - **Rows** set `align-items: center` and space entries with `gap`. Zero Foundry's margin under list entries.
+- **A field and its buttons stand one height.** A button, chip, select or other control beside a text field in a row
+  is exactly the field's height (1px leeway), so the row reads as one bar, like a search box and its filters. Size both
+  from one custom property, and trim the control's words to their capitals so they still sit in its middle. The layout
+  audit's `field` check measures it.
 - The batch measures at 1×. For a new chip or button, also run the `text-centring` skill at 1.25× and 1.5×.
 
 ## Releases
