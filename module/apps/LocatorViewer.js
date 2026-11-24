@@ -26,8 +26,6 @@ export class LocatorViewer extends PlayingApp {
 		window: { title: "spycraft.locator.title", icon: "fa-solid fa-earth-americas", resizable: true },
 		position: { width: 980, height: 680 },
 		actions: {
-			replay: LocatorViewer.#onReplay,
-			skip: LocatorViewer.#onSkip,
 			showTeam: () => showLocation(),
 			edit: () => openLocationEditor(),
 			enlarge: LocatorViewer.#onEnlarge,
@@ -85,13 +83,11 @@ export class LocatorViewer extends PlayingApp {
 	 * @param {object|null} [options.location] A place to preview in the mission's stead.
 	 * @returns {Promise<LocatorViewer>}
 	 */
-	static async show({ animate = true, location = null } = {}) {
-		const app = this.instance ?? new this();
-		app.preview = location ? normalizeLocation(location) : null;
-		app.animate = animate;
-		await app.render({ force: true });
-		app.bringToFront?.();
-		return app;
+	static show({ animate = true, location = null } = {}) {
+		return this.play((app) => {
+			app.preview = location ? normalizeLocation(location) : null;
+			app.animate = animate;
+		});
 	}
 
 	/** @returns {import("../rules/locator.js").MissionLocation|null} The place on show. */
@@ -348,16 +344,6 @@ export class LocatorViewer extends PlayingApp {
 		this.#run++;
 		this.#stop();
 		await super._onClose(options);
-	}
-
-	/** @this {LocatorViewer} */
-	static #onReplay() {
-		return this.replay();
-	}
-
-	/** @this {LocatorViewer} */
-	static #onSkip() {
-		this.skip();
 	}
 
 	/** @this {LocatorViewer} */

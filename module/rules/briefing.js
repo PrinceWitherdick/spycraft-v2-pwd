@@ -18,7 +18,7 @@ export const STAMPS = Object.freeze(["topSecret", "classified", "eyesOnly", "urg
 export const BRIEFING_SPEEDS = Object.freeze({ min: 0.5, max: 3 });
 
 /** The speeds the viewer's control bar steps through. */
-export const VIEWER_SPEEDS = Object.freeze([1, 2, 4]);
+const VIEWER_SPEEDS = Object.freeze([1, 2, 4]);
 
 /**
  * How each style plays: characters a second at normal speed, the pause at the end of each block (ms), how long its

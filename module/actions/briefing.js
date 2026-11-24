@@ -1,12 +1,12 @@
 import { bootOps } from "../apps/ops/motion.js";
-import { t, warn } from "../i18n.js";
+import { compareText, t, warn } from "../i18n.js";
 import { serialQueue } from "../queries.js";
 import { BRIEFING_STYLES, REDACT_PATTERN, briefingStyle, redactable, redactionFiller } from "../rules/briefing.js";
 import { RECEIPT_STAGES, addReceipt, addSending, markShown, normalizeIntelFiles, pruneFiles, receiptTally } from "../rules/intel-files.js";
 import { missedTransmission, sentTo, transmissionsFor } from "../rules/intel-phase.js";
 import { INTEL_PHASE_HOOK, SETTINGS, getSetting, safeSetting, setSetting } from "../settings.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
-import { storeEntry } from "../world-store.js";
+import { isStoreEntry } from "../world-store.js";
 import { currentBoard, recordTransmission } from "./intel-phase.js";
 import { spycraftDialog } from "../dialogs.js";
 
@@ -31,7 +31,7 @@ export const BRIEFING_TYPE = "briefing";
 const SEEN_KEPT = 50;
 
 /** The query a player's browser tells the GC's by that it opened a briefing, or showed all of it. */
-export const BRIEFING_RECEIPT_QUERY = `${SYSTEM_ID}.briefingReceipt`;
+const BRIEFING_RECEIPT_QUERY = `${SYSTEM_ID}.briefingReceipt`;
 
 /** How many receipts a browser holds for a GC who isn't logged in. */
 const RECEIPTS_HELD = 40;
@@ -51,7 +51,7 @@ let allBriefings = null;
 /** @returns {JournalEntryPage[]} The world's briefings this user can see, in the Journal's order. */
 export function briefingPages() {
 	allBriefings ??= game.journal.contents
-		.sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0) || a.name.localeCompare(b.name))
+		.sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0) || compareText(a.name, b.name))
 		.flatMap((entry) => entry.pages.contents.filter(isBriefing).sort((a, b) => a.sort - b.sort));
 	return game.user.isGM ? [...allBriefings] : allBriefings.filter((page) => page.testUserPermission(game.user, "OBSERVER"));
 }
@@ -66,7 +66,7 @@ export function briefingPages() {
 export function onJournalChange(listener) {
 	const changed = (document) => {
 		if (document.documentName === "Folder" && document.type !== "JournalEntry") return;
-		if (document !== storeEntry()) listener();
+		if (!isStoreEntry(document)) listener();
 	};
 	const hooks = [];
 	for (const type of ["JournalEntry", "JournalEntryPage", "Folder"]) {
@@ -76,6 +76,16 @@ export function onJournalChange(listener) {
 		for (const [event, id] of hooks) Hooks.off(event, id);
 	};
 }
+
+/**
+ * A briefing style's name; an unknown style reads as the first.
+ * @param {string} style
+ * @returns {string}
+ */
+export const briefingStyleLabel = (style) => t(`spycraft.briefing.styles.${briefingStyle(style)}`);
+
+/** @returns {{value: string, label: string}[]} The briefing styles, for a select. */
+export const briefingStyleOptions = () => BRIEFING_STYLES.map((value) => ({ value, label: briefingStyleLabel(value) }));
 
 /**
  * A briefing's classification and memo lines in words, as its viewer and the GC's Intel files show them.
@@ -212,7 +222,7 @@ async function answerReceipts(data, { user }) {
 	const receipts = data.receipts.filter((entry) => entry?.id && RECEIPT_STAGES.includes(entry.stage));
 	// A transmission the files don't know (one from before they were kept, or sent to others) has nowhere to go.
 	if (receipts.length) {
-		await changeIntelFiles((state) => receipts.reduce((files, { id, stage }) => addReceipt(files, String(id), user.id, stage, game.time.serverTime).state, state));
+		await changeIntelFiles((state) => receipts.reduce((files, { id, stage }) => addReceipt(files, String(id), user.id, stage, game.time.serverTime), state));
 	}
 	return { done: true };
 }
@@ -258,7 +268,7 @@ export function sendReceipt(id, stage) {
 }
 
 /** Send the receipts this browser held while no GC was logged in. */
-export function sendHeldReceipts() {
+function sendHeldReceipts() {
 	if (game.user.isGM) return Promise.resolve();
 	return receiptSends(async () => {
 		const held = receiptsHeld();
@@ -369,7 +379,7 @@ export async function openTransmitDialog(page) {
 	const content = await foundry.applications.handlebars.renderTemplate(templatePath("dialogs/transmit-briefing.hbs"), {
 		players,
 		readers: [{ value: "", label: t("spycraft.briefing.noReader") }, ...game.users.map((user) => ({ value: user.id, label: user.name }))],
-		styles: BRIEFING_STYLES.map((key) => ({ value: key, label: t(`spycraft.briefing.styles.${key}`) })),
+		styles: briefingStyleOptions(),
 		style: page.system.style
 	});
 	const form = await spycraftDialog.input({
@@ -434,6 +444,12 @@ export function readTally(sending) {
 	if (!tally?.audience) return { tally: "", allRead: false };
 	return { tally: t("spycraft.intelFiles.read", tally), allRead: tally.finished === tally.audience };
 }
+
+/**
+ * Open a briefing's journal entry at its page, as the Intel Phase window and the GC Toolkit's Intel files do.
+ * @param {JournalEntryPage} page
+ */
+export const openBriefingPage = (page) => page.parent?.sheet?.render({ force: true, pageId: page.id });
 
 /**
  * Show the GC a briefing as the players will see it, without sending it.

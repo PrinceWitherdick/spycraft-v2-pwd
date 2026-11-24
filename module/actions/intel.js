@@ -1,3 +1,4 @@
+import { MISSION_START_ORDER, registerMissionStart } from "./mission-steps.js";
 import { postCard, renderCard } from "../chat/cards.js";
 import { ATTRIBUTES, ORIGIN_TYPES } from "../config.js";
 import { t, warn } from "../i18n.js";
@@ -497,6 +498,8 @@ export async function startMissionIntel() {
 
 /** Called during init: what's known changes with the organizations, and who's in them. */
 export function registerIntel() {
+	// Silhouettes, Conspiracies, Access Points and Free Time last a mission (p375, p379).
+	registerMissionStart(() => startMissionIntel(), { order: MISSION_START_ORDER.resets });
 	Hooks.on("updateActor", (actor, changes) => {
 		if (actor.type === "organization" || foundry.utils.hasProperty(changes, "system.organization")) Hooks.callAll(INTEL_HOOK);
 	});

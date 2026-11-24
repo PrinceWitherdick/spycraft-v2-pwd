@@ -20,8 +20,6 @@ export const SETTINGS = Object.freeze({
 	threatAdjustment: "threatAdjustment",
 	// A fixed Threat Level for tests and macros, which the adjustment's controls clear; 0 means none.
 	threatLevel: "threatLevel",
-	// Set once a world's fixed Threat Level from before the adjustment has been turned into one (module/actions/threat-level.js).
-	threatAdjustmentConverted: "threatAdjustmentConverted",
 	dramaticScene: "dramaticScene",
 	// Fluid Initiative, or the static variant (p327).
 	initiativeMode: "initiativeMode",
@@ -66,8 +64,17 @@ export const SETTINGS = Object.freeze({
 	testMacrosSeeded: "testMacrosSeeded",
 	// Set once the world's agents have had their tokens linked (module/actions/link-agents.js).
 	agentsLinked: "agentsLinked",
-	// The version of the weapon animations last added to Automated Animations' menus (module/actions/animations.js).
+	// Version 1's record of the weapon animations added to Automated Animations' menus: its number. Read once to build
+	// animationEntries below (module/rules/animation-preset.js installedPreset).
 	animationPreset: "animationPreset",
+	// What the system has put in Automated Animations' menus since version 2: {version, labels} (module/actions/animations.js).
+	animationEntries: "animationEntries",
+	// Whether weapons animate as the attack is made or as its damage is rolled (module/actions/animations.js).
+	animateOn: "animateOn",
+	// Whether a blast shakes this user's screen and a flash/bang flashes on it (module/actions/effects.js, M157).
+	effectsMotion: "effectsMotion",
+	// Whether fire, smoke and gas on the map show a looping effect while they last (module/actions/effects.js, M157).
+	lingeringEffects: "lingeringEffects",
 	// Set once the GCs have been whispered the welcome card naming the recommended modules (module/chat/welcome-card.js).
 	welcomePosted: "welcomePosted",
 	// What the agents have invented (Tables 2.40–2.41, module/actions/inventions.js): {contagions: {key: record}}.
@@ -250,7 +257,6 @@ export function registerSettings() {
 		default: "",
 		onChange: () => Hooks.callAll(RULEBOOK_HOOK)
 	});
-	game.settings.register(SYSTEM_ID, SETTINGS.threatAdjustmentConverted, { scope: "world", config: false, type: Boolean, default: false });
 	game.settings.register(SYSTEM_ID, SETTINGS.bookMacroSeeded, { scope: "world", config: false, type: Boolean, default: false });
 	game.settings.register(SYSTEM_ID, SETTINGS.toolkitMacroSeeded, { scope: "world", config: false, type: Boolean, default: false });
 	game.settings.register(SYSTEM_ID, SETTINGS.requestMacroSeeded, { scope: "world", config: false, type: Boolean, default: false });
@@ -258,6 +264,36 @@ export function registerSettings() {
 	game.settings.register(SYSTEM_ID, SETTINGS.testMacrosSeeded, { scope: "world", config: false, type: Array, default: [] });
 	game.settings.register(SYSTEM_ID, SETTINGS.agentsLinked, { scope: "world", config: false, type: Boolean, default: false });
 	game.settings.register(SYSTEM_ID, SETTINGS.animationPreset, { scope: "world", config: false, type: Number, default: 0 });
+	game.settings.register(SYSTEM_ID, SETTINGS.animationEntries, { scope: "world", config: false, type: Object, default: {} });
+	game.settings.register(SYSTEM_ID, SETTINGS.animateOn, {
+		name: "spycraft.settings.animateOn.name",
+		hint: "spycraft.settings.animateOn.hint",
+		scope: "world",
+		config: true,
+		type: new foundry.data.fields.StringField({
+			required: true,
+			initial: "attack",
+			choices: { attack: "spycraft.settings.animateOn.attack", damage: "spycraft.settings.animateOn.damage" }
+		})
+	});
+	game.settings.register(SYSTEM_ID, SETTINGS.effectsMotion, {
+		name: "spycraft.settings.effectsMotion.name",
+		hint: "spycraft.settings.effectsMotion.hint",
+		scope: "client",
+		config: true,
+		type: Boolean,
+		default: true
+	});
+	game.settings.register(SYSTEM_ID, SETTINGS.lingeringEffects, {
+		name: "spycraft.settings.lingeringEffects.name",
+		hint: "spycraft.settings.lingeringEffects.hint",
+		scope: "world",
+		config: true,
+		type: Boolean,
+		default: true,
+		// Turned off, what's showing goes too; turned on, what's on the map starts again.
+		onChange: () => import("./actions/effects.js").then(({ refreshLingering }) => refreshLingering())
+	});
 	game.settings.register(SYSTEM_ID, SETTINGS.welcomePosted, { scope: "world", config: false, type: Boolean, default: false });
 
 	game.settings.register(SYSTEM_ID, SETTINGS.wanted, { scope: "world", config: false, type: Object, default: {} });

@@ -261,6 +261,11 @@ It is at least a target square, the tick drawn in its middle, and in a table it 
 the cell ticks it. Don't reach past a tick with its own `::before`: Chrome cuts a field's pseudo-element off short of
 the square.
 
+Every other checkbox and radio in the system takes its colours from three tokens in `styles/spycraft.css`:
+`--spycraft-tick-bg` (the square), `--spycraft-tick-checked` (ticked) and `--spycraft-tick-mark` (the mark). Each theme
+sets them at no specificity. A look or a panel gives its ticks other colours by setting the tokens on itself, as
+`.spycraft-ops` does, never with a longer selector on the input.
+
 ### Pill and tag
 
 ```html
@@ -411,6 +416,9 @@ too. `--spycraft-bad` is core's error red, lightened in the dark theme (`spycraf
 
 - The worksheets' boxes keep their full height and the tab scrolls, so a short window never clips a box's rows.
 - Rows laid out across use `gap`, never margins.
+- A field and the controls beside it in a row stand one height: a button, chip or select on a text field's line is
+  the field's height, within 1px. Size both from one custom property; trim the control's words to their capitals so
+  they stay in its middle. The layout audit's `field` check measures it.
 - A panel's direct children have no block margin of their own, so its gap alone spaces them. A class rule can still give one a margin.
 - A list the system lays out takes `.spycraft-list`: no bullets, and no framework margin under its entries. Lists in rich text (descriptions, journals, briefings) never carry it and keep their margins.
 
@@ -444,8 +452,8 @@ A new worksheet uses `EditModeMixin`.
 4. Use tokens for colours, borders, radii and heights, and the scales for sizes, gaps and weights. Fade words with
    `--spycraft-soft` or `--spycraft-muted`, never opacity.
 5. Run `npm test` and `npm run lint`.
-6. Add the sheet to `tests/foundry/layout.smoke.js` and run `npm run smoke -- --batch layout`. The batch measures chips, tick rows, icon rows and rows of entries at 1× (`tests/foundry/layout-audit.js`).
-   - No chip or row of entries may sit more than 1px off its middle.
+6. Add the sheet to `tests/foundry/layout.smoke.js` and run `npm run smoke -- --batch layout`. The batch measures chips, tick rows, icon rows, rows of entries and the controls beside a field at 1× (`tests/foundry/layout-audit.js`).
+   - No chip or row of entries may sit more than 1px off its middle, and no control beside a field may stand more than 1px off its height.
    - No tick row or icon row may be more than 1.5px off.
    - Then run the `text-centring` audit at 1.25× and 1.5× on the new markup.
 7. Run the sheet's smoke batch. The worksheets' smoke tests check chips and boxes stand level (`expectPairsLevel`, `tests/foundry/helpers.js`).

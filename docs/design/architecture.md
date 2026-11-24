@@ -829,26 +829,77 @@ Automated Animations active, an attack plays a JB2A animation (through Sequencer
 attacker's token to its target, or every Strafe target, after Dice So Nice lands the card's roll.
 - **Which animation.** A-A looks for, in order: the A-A settings on the item, an entry in its
   Automatic Recognition menus matching the weapon's name, then the entry for the weapon's kind.
-  The kind comes from the category and sub-category (`weaponKind`): every handgun is a pistol,
-  whatever it fires; SMG, rifle, sniper rifle (bolt-action), shotgun, machine gun, flamethrower,
-  grenade launcher, rocket launcher (missiles too), artillery (mortars, cannon); melee and hurled
-  weapons by sub-category (knife, sword, axe, club, hammer, staff, flail, whip, spear, polearm,
-  bow, thrown, grenade); explosive; unarmed (personal defense weapons too). Vehicle weapons go by
-  their type.
-- **The entries.** The first time the active GC loads a world with A-A, one entry per kind is merged
-  into A-A's menus, labelled "Spycraft Pistol" and so on. No weapon's name contains such a label,
-  so only the kind reaches them. The GC may edit them in A-A's menu like any other, and a label the
-  menu already has is never overwritten. The `animationPreset` setting records the set added;
-  raising `PRESET_VERSION` adds new kinds on the next load, and one the GC deleted stays deleted
-  until then. Grenades and launched grenades use the Patreon JB2A's animations when it's active,
-  and a thrown bomb otherwise. Launched and thrown charges explode where they land.
+  The kind comes from the weapon's own `system.animation` key where it names one, set in the packs
+  for weapons the category can't tell apart (a blowgun's dart, a crossbow, a rock, a boomerang, a
+  javelin, a throwing axe, pepper spray, a stun gun, a garrote, a chainsaw, a scythe, tear gas).
+  Otherwise it comes from the category and sub-category (`weaponKind`). Every handgun is a pistol,
+  whatever it fires. The other kinds: SMG, rifle, sniper rifle (bolt-action), shotgun (a slug; a
+  round of shot sprays as "Shotgun (shot)"), machine gun, flamethrower, grenade launcher, rocket
+  launcher (missiles too), artillery (mortars, cannon). Melee and hurled weapons go by sub-category
+  (knife, sword, axe, club, hammer, staff, flail, whip, spear, polearm, bow, thrown). Hurled
+  grenades and bombs go by what they do: fragmentation and concussion, flash/bang, smoke, gas,
+  incendiary (fire), a Molotov, a pipe bomb. Then explosive, and unarmed (knuckles too). Vehicle
+  weapons go by their type.
+- **The catalogue** (`module/rules/effect-catalogue.js`). Each kind is one row: its A-A database
+  pick for the free JB2A and, where better, the Patreon one; a custom Sequencer path where neither
+  database has the look, with a fallback used when `Sequencer.Database.entryExists` says the
+  installed JB2A lacks it; the free JB2A's Sequencer path for the same look (for M163); what a
+  charge does where it lands; and a melee weapon's throw past reach. Only a weapon that can be
+  thrown switches (a knife on either JB2A; an axe, hammer or spear on the Patreon one). Any other
+  keeps its swing (`switchType: "off"`), so a club never turns into an arrow.
+- **The entries.** The first time the active GC loads a world with A-A, one entry per kind is added
+  to A-A's menus, labelled "Spycraft Pistol" and so on. No weapon's name contains such a label,
+  so only the kind reaches them. They have exactly the keys A-A 7's data models give an entry
+  (`AA_SCHEMA_VERSION`, 5). Each is stamped `metaData: {name: "Spycraft", version, hash}`, the hash
+  being of what it plays, after A-A's `readEntry` has filled it in. When `PRESET_VERSION` rises, the
+  next load adds new kinds and replaces the system's older entries whose hash still matches what
+  they shipped as (`planPresetUpdate`); version 1's entries carry no hash, so they're matched against
+  `module/rules/animation-preset-v1.js`, its builder frozen as it shipped. An entry a GC edited, or
+  made under the same label, is left alone, and one they deleted stays deleted. The
+  `animationEntries` setting records `{version, labels}`; version 1's `animationPreset` number is read
+  once to build it. With A-A's menus at another version, nothing is added or recorded and a warning
+  is logged. Grenades and launched grenades use the Patreon JB2A's animations when it's active,
+  and a thrown bomb otherwise. Since preset version 4 no entry explodes on arrival: the blast is
+  drawn where its Region goes down (below), and a set charge's entry is only its detonator's flash.
 - **How much.** A burst or Autofire repeats a ranged animation per round fired (up to 6), and Cover
   Fire its 5. A reach weapon's reach keeps A-A from treating a target in reach as out of it.
-- **When.** With A-A's "Play on damage" setting on, a hit's animation waits for the damage roll and
-  plays on the targets hit. Cover Fire animates at its target, and a held check's weapon animates
-  when fired. Suppressive Fire doesn't animate, since it targets a square rather than a token.
+- **Hits and misses.** A-A is told which targets the card hit (`hitTargets`, with `playOnMiss`), so
+  a shot at a target it missed flies past it. Each Strafe target is hit or missed by its own DC
+  (`hitUuids`). A flurry's or a split trick's extra attacks each animate against their own card. A
+  held check, Cover Fire and anything without an attack roll count as hits. A later boost or Chance
+  feat doesn't replay the animation.
+- **When.** With the system's "Animate weapons on" setting (`animateOn`) at "The damage roll", a
+  hit's animation waits for the damage roll and plays on the targets hit. (A-A's own "Play on
+  damage" is registered only for other systems.) Cover Fire animates at its target, and a held check's weapon animates
+  when fired. Suppressive Fire's rounds go into its square through the system's own layer (below).
 - A-A's chat message fallback, which guesses an item from any "Item." uuid in a message's flags, is
   stopped on the system's cards, so nothing animates twice.
+
+**Weapon effects** (`module/actions/effects.js`, the "M157" half of `module/rules/effect-catalogue.js`). The
+system's own Sequencer layer, for what A-A can't aim at or isn't told. It needs Sequencer and a JB2A module, not A-A,
+and is the only code that uses Sequencer. Each verb takes points in pixels and sizes in squares, never a Region:
+`projectile`, `burst`, `cone`, `mark` and `linger`. A failure is logged, never thrown.
+- **To a spot.** A charge aimed at a square with no token (`aimArea`) flies there from the thrower
+  (`animateThrow` in `animations.js`), as its kind's projectile (`projectilePath`). Suppressive Fire's 5 rounds fly
+  into its square, spread over it (`animateZone`), and a Strafe's into the empty squares between its targets
+  (`animateSweep`, `strafeGaps`), while A-A plays the targets themselves.
+- **Where a blast goes down.** `placeArea` stamps each blast, cluster and cone Region with an `effect` flag: its look
+  (`blastLookKey`: explosion, fire, flash or cluster; `coneLookKey`: fire or shrapnel), its dice at their highest,
+  and for a deviated miss the weapon's kind. On `createRegion` every client plays it for itself (Sequencer's
+  `locally()`): a blast at Ground Zero sized to its rings (`blastReach`), a cluster's bomblets scattered across it,
+  a cone's jet or spray along it. A deviated miss first bounces from where it was aimed (the Region's `aimed` flag).
+  A Region moved or redrawn later plays nothing. Every blast goes through `placeArea`, so demolitions, traps, the
+  GC's explosion hazard and set charges burst too.
+- **Scale.** By the dice's highest roll (`blastScale`): small to 40 (a fragmentation grenade), large to 60 (a
+  satchel charge), huge past that. Large and huge explosions shake the viewer's screen; huge ones leave scorched
+  earth for 8 seconds. The client setting "Shake and Flash for Blasts" (`effectsMotion`), or Foundry's
+  photosensitive mode whatever ours says, turns shaking off and shows a flash/bang as smoke.
+- **What's left behind.** A fire's squares loop flames, and a smoke or gas cloud a drifting plume or tinted fog
+  across its circle, persisted on the scene and named `<system id>-linger-<Region id>`. The active GM plays them,
+  again when a fire spreads or a cloud grows (`updateRegion` with new shapes), and ends them when the Region is
+  deleted. On `canvasReady` the GM ends any whose Region is gone. A smoke or gas cloud's release also puffs where
+  it lands. The world setting "Animate Fire, Smoke and Gas" (`lingeringEffects`) turns them off, and what's showing
+  goes with it. The effects aren't masked to a Region's shape: a fire is drawn square by square, a cloud as one circle.
 
 **Welcome card** (`module/chat/welcome-card.js`, `module/rules/recommended-modules.js`). The first
 time the active GC loads a world, the GCs are whispered a card naming the free modules the system
@@ -1487,6 +1538,11 @@ Applying a failure picks the effect by the shortfall (`moraleEffect`):
 
 A success clears the effect. A threat narrows the error range, an error widens it, and a critical success makes
 the character unflappable for the scene.
+
+`moraleExemption(actor)` says why a character makes no Morale check now: a construct never does (p449), an
+unflappable one not this scene, and any other a feature registers with `registerMoraleExemption` (True Believer's
+rally, p33). The sheet's roll (`moraleSituation`), the GC's button and the round's card (`rollMorale`) and the round's
+list (`moraleDue`) all read it, so an exemption holds however the check is rolled.
 
 **Rally** (Table 2.49, p171): the roller must be free of morale effects. The targets are the user's targets under
 an effect. Each target's DC is 10 + its Morale bonus (`previewCheck`; a crowd's is Table 2.7's) + its effect's.
@@ -4146,10 +4202,11 @@ pack entry changed: a sensor's Power Ratings were already in each vehicle's qual
   certainly apply, and `pilotMultitask` the penalties when a vehicle weapon still costs a full action.
   `withMultitask` folds them into the attack's `rollRules` for both `rollAttack` and the targeting estimate, as a
   feat's would be: the synergy penalty among the modifiers, the error range, and the threat's price as a `critCost`.
-  `rollAttack` notes it on the card, charges the pilot's one half action, and marks the combatant's round
-  (`recordAttack`'s `multitasked`). `pilotMultitasks`, a situation on the four vehicle Maneuver checks, ticks the
-  roll's Multi-tasking for that round. The mark is the combatant's, so a chase run without a combat has none: the
-  shot still takes its penalties, and the later checks are the player's to tick.
+  `rollAttack` notes it on the card, charges the pilot's one half action, and marks the round: the combatant's in a
+  combat (`recordAttack`'s `multitasked`), or the pilot's with the chase's own round (`markPilotMultitask`) in a
+  chase run without one. `pilotRound` (vehicles.js) says which, for the mark and for its reading.
+  `pilotMultitasks`, a situation on the four vehicle Maneuver checks, returns `multitasking: true` for that round,
+  which `mergeSituations` carries to the check's choices as the dialog's Multi-tasking would.
 
 **Readings of the book to know about (M121):** see `docs/rules/gear.md` ("Vehicles: seats, cargo, sensors and the
 wind"). The ones that change numbers: those aboard fill crew positions first; Sizes compare in Table 4.8's order; a
@@ -6293,7 +6350,7 @@ briefing (p425).
 | What | Where | Written by |
 |---|---|---|
 | The place: `{name, region, country, lat, lon, images}` | the mission ledger (`ledger.location`) | the GC, through `setMissionLocation` |
-| The last showing: `{id, at, by}` | the Intel Phase board (`board.located`) | the GC, through `showLocation` and `hideLocation` |
+| The last showing's id | the Intel Phase board (`board.located`) | the GC, through `showLocation` and `hideLocation` |
 
 - **Rules** (`module/rules/locator.js`, pure): `normalizeLocation` (coordinates held to the globe; each picture's
   `src` passed by `safeSource`, which takes a web address or a path and refuses any other scheme; at most
@@ -6424,10 +6481,16 @@ Pure rules: `module/rules/conflict-endings.js` (`ENDING_MOVES`, `endingMovesFor`
   "active", no winner, a fresh round at the Lead given, `ending` cleared so the next end offers the moves again.
   String along counts `strungAlong`, which `situationModifiers` turns into the infiltrator's error range, and adds 2
   dice to the Prey's `reserve`.
+- **Conflict kinds** (`conflict/kinds.js`): a type registers its own `endRound`, `newRound` and `infoLines` hooks
+  with `registerConflictKind`. `nextRound` runs `endRound` (a manhunt's daily rows, a chase's fuel and Smash Defense, a
+  hack's transfers and Access Point hours) and `newRound` (an infiltration's outside minutes, also run when an ending
+  reopens the conflict); the tracker shows a type's `infoLines` (`conflict/info.js`) before the shared lines. The
+  tracker runs any button whose action it has no handler for as the conflict action of that name (`HANDLERS`).
 - **Stay inside** reuses the "held" step a lasting seduction waits in, with `conflict.inside` (the old winner): it's
   active for every reader, so its stress stays held, but no round runs. Seek a benefit goes to "choose" at Lead 2;
-  Slip away ends it as it had, with no second set of ending changes. `withinTools` (`gear.js`) takes the better of
-  the agent's organization's Tools and those of any it's inside (`insideTools`), and `learnInside` re-runs
+  Slip away ends it as it had, with no second set of ending changes. `withinTools` (`gear.js`) takes the best of
+  the agent's organization's Tools and any a registered source lends (`registerToolSource`); the conflict code
+  registers `insideTools`, the Tools of any organization the agent is inside. And `learnInside` re-runs
   `revealIntel` with `all` as the organization or a member changes.
 - **Eject, the ambushes and the brainwash's picks** are cards and existing helpers: `legalAction` through the
   agent's standing, `grantAmbush` (`ambush.js`), `stealChanges` (Raid's `site` change and the highest cover blown),
@@ -6468,7 +6531,7 @@ Pure rules: `module/rules/conflict-endings.js` (`ENDING_MOVES`, `endingMovesFor`
   opens the user's Falsify/Forgery check on their own client. The lock-out list is the computer's `lockedOut` flag,
   which `mayUse` reads (`lockedOutOf`) for anyone but the GC.
 - **Acts and incentives.** `inflict` posts a damage card and, when `actQualifies`, sets `setup.duress` to the act.
-  `incentivesOf` reads `setup.incentives` (ticks by key) or an older single `incentive`; `situationModifiers` sums
+  `incentivesOf` reads `setup.incentives` (ticks by key); `situationModifiers` sums
   them into one row, money's doublings added. `refusedByFreePrey` drops the daggered acts and every incentive when the
   situation is "leave", and the drawer disables those ticks with a hint.
 
@@ -6540,8 +6603,9 @@ Pure rules: `module/rules/conflict-endings.js` (`ENDING_MOVES`, `endingMovesFor`
 - **Subplot pacing.** A paced Subplot keeps its tries in `challengeAttempts` ({mission, scene, card}); `rollSubplot`
   reads each card's outcome and `challengeRefusal` decides.
 - **Asked abilities** (`module/actions/gc-asked-abilities.js`) keep their state on their cards (`askedAbility`), and
-  True Believer's rally on the Advocate (`trueBeliever`: {until, swayed, skills, level}), which an `ANY_CHECK`
-  situation reads for Morale immunity and synergy.
+  True Believer's rally on the Advocate (`trueBeliever`: {until, swayed, skills, level}). The rally's Morale
+  immunity is a `registerMoraleExemption` (module/actions/morale.js), and its synergy an `ANY_CHECK` situation
+  registered `quick`, so both reach a Morale check rolled with no dialog too.
 - **The harness.** `deleteCreated` waits on `subplotCardsSettled` after deleting a test's messages, so a Subplot card's
   update can't reach the server after its agent is gone (found in M125's group runs).
 
@@ -7060,6 +7124,26 @@ descends.
 - A cruise missile prints no Size, so one failed Damage save breaks it, and a broken item can't be used (p226).
 - "Paved road" is terrain with no Maneuver penalty, as race tires' traction damage already reads it.
 - An IFV's "near-total cover" is ¾ (Q20); race tires' unnumbered decrease is −1 (Q19); a shield bash is Blunt (Q18).
+
+## Class abilities left as counters (M147)
+
+- **The Switcheroo.** `registerClassExtras` adds the `switcheroo` action part (`prepareSwitcheroo` asks with
+  `askText`, starting from `cargoOf`) and a `renderChatMessageHTML` hook for its card's `switcheroo` flag {holder,
+  cargo, at, fetched}. Spot is GC-only and checks `switcherooWait` against `game.time.worldTime`, then rolls
+  `rollSkillCheck(analysis, wis, DC 15)` for the first controlled token's actor. Fetch is for the GC and the card's
+  author: `advanceClockFor(holder, SWITCHEROO.fetch)`, then `fetched: true` on the card, which redraws without buttons.
+- **Crowd Control.** `registerClassOptions` adds the `crowd` part. `prepareCrowd` checks `crowdTargets` (a target is
+  `fighting` when it's a combatant of a started combat), asks for the orders, and looks for `crowdRivals` on the
+  targets for the round `crowdFollowed` gives, confirming whether they conflict. `runCrowd` posts the card with its
+  `crowd` flag; the active GC's `createChatMessage` hook (`crowdFrom`) writes `withCrowdOrders` to each target's
+  `crowdOrders`, once per card, keeping only `crowdOrdersNow`. Attack bar `crowd` stands while the attacker holds orders
+  for the started combat's current round.
+- **Doppelganger.** `actions/doppelganger.js` (`registerDoppelganger`) adds the `doppelganger` part, query
+  `doppelganger` (op `make` or `end`, owner-checked against the Faceman), a mission-end step at
+  `MISSION_END_ORDER.doppelganger` (5, before every other step) and the card's `doppelgangerCard` {copy} button.
+  `doppelgangerData` builds the copy from `source.toObject()`; embedded ids are kept, so attachments still point at
+  their hosts. `isDoppelganger` reads the `doppelganger` flag; `action-dice.js`'s `teamAgent` and `endMission` read it
+  directly to avoid an import cycle through `companions.js`.
 
 ## Complex Tasks (M12)
 

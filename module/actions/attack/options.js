@@ -205,9 +205,18 @@ export const windBars = (actor, { ranged, kind, category }) => windAttack(actorW
  * @returns {string} free, half, full or round.
  */
 export function sureAttackTime(actor, { category, subCategory = "", action, rules, context }) {
-	const time = weaponAttackTime({ category, subCategory, action }) ?? ACTIONS[action]?.time ?? "half";
-	return certainTime(rules, action, time, { matches: (rule) => matchWhen(rule.when, { ...context, action }), left: usesLeftFor(actor) });
+	return certainTime(rules, action, attackTime({ category, subCategory, action }), {
+		matches: (rule) => matchWhen(rule.when, { ...context, action }), left: usesLeftFor(actor)
+	});
 }
+
+/**
+ * What an attack's action costs before the attacker's rules (Table 5.15): a launcher's or heavy vehicle weapon's
+ * Standard Attack takes a full action (p299–300, p316–317), and any other the action's own time.
+ * @param {{category: string, subCategory?: string, action: string}} attack
+ * @returns {string} free, half, full or round.
+ */
+export const attackTime = ({ category, subCategory = "", action }) => weaponAttackTime({ category, subCategory, action }) ?? ACTIONS[action]?.time ?? "half";
 
 /**
  * What multi-tasking costs an attack (p299, p367, p100; M121). In a chase, whoever drives or pilots a vehicle has 1

@@ -29,11 +29,9 @@ export class BriefingViewer extends PlayingApp {
 		window: { title: "spycraft.briefing.viewerTitle", icon: "fa-solid fa-satellite-dish", resizable: true },
 		position: { width: 720, height: 780 },
 		actions: {
-			skip: BriefingViewer.#onSkip,
-			replay: BriefingViewer.#onReplay,
 			speed: BriefingViewer.#onSpeed,
 			sound: BriefingViewer.#onSound,
-			showNow: BriefingViewer.#onShowNow
+			showNow: PlayingApp.DEFAULT_OPTIONS.actions.replay
 		}
 	};
 
@@ -73,20 +71,19 @@ export class BriefingViewer extends PlayingApp {
 	 * @param {boolean} [options.preview=false]
 	 * @returns {Promise<BriefingViewer>}
 	 */
-	static async show(source, { animate = true, preview = false } = {}) {
-		const app = this.instance ?? new this();
-		const page = isBriefing(source) ? source : null;
-		app.record = page ? null : source;
-		app.page = page ?? null;
-		app.animate = animate;
-		app.preview = preview || Boolean(page);
-		app.speed = 1;
-		const reader = app.record?.reader ?? "";
-		app.waiting = Boolean(reader) && reader !== game.user.id && !game.user.isGM && animate;
-		// The header keeps the last briefing's name unless it's given the new one.
-		await app.render({ force: true, window: { title: app.title } });
-		app.bringToFront?.();
-		return app;
+	static show(source, { animate = true, preview = false } = {}) {
+		return this.play((app) => {
+			const page = isBriefing(source) ? source : null;
+			app.record = page ? null : source;
+			app.page = page;
+			app.animate = animate;
+			app.preview = preview || Boolean(page);
+			app.speed = 1;
+			const reader = app.record?.reader ?? "";
+			app.waiting = Boolean(reader) && reader !== game.user.id && !game.user.isGM && animate;
+			// The header keeps the last briefing's name unless it's given the new one.
+			return { window: { title: app.title } };
+		});
 	}
 
 	/** @override */
@@ -109,7 +106,6 @@ export class BriefingViewer extends PlayingApp {
 		if (!isBriefing(page)) return { ...context, ...controls, missing: true };
 		const system = page.system;
 		const style = briefingStyle(this.record?.style || system.style);
-		this.style = style;
 		const { classification, memo } = briefingHeading(system);
 		const boot = {
 			terminal: [system.preamble || t("spycraft.briefing.boot.terminal"), t("spycraft.briefing.boot.terminalLink")],
@@ -262,16 +258,6 @@ export class BriefingViewer extends PlayingApp {
 	}
 
 	/** @this {BriefingViewer} */
-	static #onSkip() {
-		this.skip();
-	}
-
-	/** @this {BriefingViewer} */
-	static #onReplay() {
-		return this.replay();
-	}
-
-	/** @this {BriefingViewer} */
 	static #onSpeed() {
 		this.setSpeed(nextSpeed(this.speed));
 	}
@@ -284,10 +270,5 @@ export class BriefingViewer extends PlayingApp {
 		target.querySelector("i")?.classList.replace(on ? "fa-volume-xmark" : "fa-volume-high", on ? "fa-volume-high" : "fa-volume-xmark");
 		const label = target.querySelector("span");
 		if (label) label.textContent = t(on ? "spycraft.briefing.soundOn" : "spycraft.briefing.soundOff");
-	}
-
-	/** @this {BriefingViewer} */
-	static #onShowNow() {
-		return this.replay();
 	}
 }

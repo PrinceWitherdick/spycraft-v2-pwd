@@ -3,7 +3,7 @@
       form that sets it, and the button that shows it. --}}
 <section class="spycraft-panel spycraft-intel-phase__location">
 	<h2 class="spycraft-heading">{{localize "spycraft.locator.panel"}} <span class="spycraft-muted">{{#if gm}}{{localize "spycraft.locator.panelHintGc"}}{{else}}{{localize "spycraft.locator.panelHint"}}{{/if}}</span></h2>
-	<div class="spycraft-intel-phase__actions spycraft-intel-phase__location-line">
+	<div class="spycraft-ops__bar spycraft-intel-phase__actions spycraft-intel-phase__location-line">
 		{{#if location}}
 		<i class="fa-solid fa-location-crosshairs" inert></i>
 		<strong class="spycraft-ops__grow" data-location-name>{{location.line}}</strong>

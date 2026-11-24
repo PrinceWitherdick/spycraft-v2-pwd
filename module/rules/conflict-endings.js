@@ -95,7 +95,7 @@ export const FORGOTTEN_HOURS = 24;
 export const LEAP_FEET = 5;
 
 /** Leaping between two moving surfaces is at −4 (p109). */
-export const LEAP_PENALTY = -4;
+const LEAP_PENALTY = -4;
 
 /**
  * Whether an Acrobatics/Jump check clears the gap between two vehicles (p369, p109): a standing long jump, since a
@@ -265,7 +265,7 @@ export const mayRestoreMemories = (effect, mission) => effect?.failedMission !==
 /* -------------------------------------------- */
 
 /** Outside a chase, a vehicle defense system reaches 25 ft. × its Power Rating behind the vehicle (p283). */
-export const DEFENSE_SYSTEM_FEET = 25;
+const DEFENSE_SYSTEM_FEET = 25;
 
 /**
  * How far behind the vehicle the obstacle reaches outside a chase (p283).

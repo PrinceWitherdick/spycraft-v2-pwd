@@ -1,4 +1,4 @@
-# The feat tree view: M148–M149
+# The feat tree view: M164–M165
 
 A picture of each feat tree, so a player can see what a feat needs and what it opens, and take feats from it. Written
 2026-11-24 for a builder who hasn't seen the conversation. The house rules are in `CLAUDE.md`, `docs/LEGAL.md`,
@@ -88,7 +88,7 @@ batch pass; the layout batch measures the new pieces (its counts go up) with no 
 test`, `lint` and `build` pass; the ROADMAP and `docs/design/architecture.md` entries are written; `CLAUDE.md`'s
 milestone line and `docs/ROADMAP.md`'s range are moved on.
 
-## 4. M148: The feat graph, and a tree view in the builder
+## 4. M164: The feat graph, and a tree view in the builder
 
 Size L. Items 1–2 are pure rules and can be finished and tested before any markup.
 
@@ -141,7 +141,7 @@ Size L. Items 1–2 are pure rules and can be finished and tested before any mar
    - Build the graph once per catalog load (cache it on the kit beside `featsByName`, in `#loadCatalog` near
      `AgentBuilder.js:656`), and lay out only the shown tree on each render.
    - Put the view's context in a new `module/apps/feat-tree-view.js`: `featTreeContext({rows, graph, tree, filter,
-     selected})` returns tabs, bands, loose nodes and the detail panel's data. M149's window calls it too, so it must
+     selected})` returns tabs, bands, loose nodes and the detail panel's data. M165's window calls it too, so it must
      not reach into the builder.
 
 5. **The markup and styles.** L.
@@ -194,18 +194,20 @@ Size L. Items 1–2 are pure rules and can be finished and tested before any mar
    `docs/design/architecture.md`; a "Feat tree" piece in `docs/design/classic-style.md`'s Pieces section; a
    CHANGELOG line under the unreleased heading.
 
-## 5. M149: The feat tree as its own window
+## 5. M165: The feat tree as its own window
 
-Size M. Build only after M148 passes. It lets a player or GC look at the trees without a builder open.
+Size M. Build only after M164 passes. It lets a player or GC look at the trees without a builder open.
 
 1. **`module/apps/FeatTreeApp.js`** on `SingletonApp`, id `spycraft-feat-tree`, with an optional actor (`open({actor,
    tree, feat})`). It loads feats the way `CatalogBrowser` does (`loadRows` / `module/apps/pack-entries.js`, so world
-   feats count too) and builds rows with the same shape as M148 item 4: with an actor, from `boostedFacts(actor
+   feats count too) and builds rows with the same shape as M164 item 4: with an actor, from `boostedFacts(actor
    .system.prerequisiteFacts, tree, actor.system.prerequisiteBoosts)` and the actor's feats; with none, every node is
    plain, with no state. Move the row-building out of `featsContext` into a shared function first if that keeps the
    two from drifting.
 2. **Ways in.** A button in the agent sheet's Feats panel head (`templates/actor/agent/panels/feats.hbs`, beside the
-   add button), opening on that agent; a "Tree" button in the Catalog Browser when the Feats source shows; and a
+   add button), opening on that agent, and the same button wherever else feats are listed by then (grep the
+   `templates/actor/agent` folder for the feats panel; the agent file of `docs/plans/m148-m154-agent-file.md` plans
+   an Abilities tab); a "Tree" button in the Catalog Browser when the Feats source shows; and a
    line in each feat item sheet's prerequisites ("Show in tree") that opens on that feat.
 3. **Taking a feat from it.** Nodes are draggable with the standard `{type: "Item", uuid}` drag data, so they drop
    on a sheet as a compendium row does. The panel's "Add to {name}" button, shown to an owner of the actor, must go
@@ -227,8 +229,8 @@ Each has a default so the builder isn't blocked. Alex's answer overrides it.
 |---|---|---|
 | Q1 | Which view opens first on the Feats step, the list or the tree? | The list, until the tree has been played with; the choice is remembered per player. |
 | Q2 | Should a click on an available node take the feat at once, with no panel step? | No. Click selects, the panel's button takes. |
-| Q3 | May the M149 window add feats to an agent outside the builder, or only show them? | Add, for owners, by the sheet's own drop path. |
-| Q4 | Expert and master classes have prerequisites too (`cls.requirements`, some naming feats). Draw a "path to this class" view from the same graph? | Not in these milestones. Record it as M150 if Alex wants it. |
+| Q3 | May the M165 window add feats to an agent outside the builder, or only show them? | Add, for owners, by the sheet's own drop path. |
+| Q4 | Expert and master classes have prerequisites too (`cls.requirements`, some naming feats). Draw a "path to this class" view from the same graph? | Not in these milestones. Record it as M166 if Alex wants it. |
 | Q5 | Feats with no links fill a grid under the bands. Hide them behind a "Show unlinked feats" tick instead? | Show them; they're a fifth of all feats and still need picking. |
 
 ## 7. Risks

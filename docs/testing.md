@@ -59,6 +59,15 @@ without it:
 npm run smoke -- --batch animations --modules sequencer,socketlib,autoanimations,JB2A_DnD5e
 ```
 
+The unit tests check the Sequencer paths the entries name against `tests/fixtures/jb2a-free-paths.json`, the free
+JB2A's path list with the stretched files' range suffixes folded. To refresh it for a new JB2A, save the module's
+`dev/dist/animations_flat.json` and run, then update the version in the file and in
+`tests/rules/animation-preset.test.js`:
+
+```sh
+node -e 'const f=require(process.argv[1]);const p=[...new Set(f.map((s)=>s.replace(/\.\d+ft$/,"")))].sort();require("fs").writeFileSync("tests/fixtures/jb2a-free-paths.json",JSON.stringify({jb2a:"x.y.z",read:new Date().toISOString().slice(0,10),paths:p},null,"\t")+"\n")' ./animations_flat.json
+```
+
 Each run builds a throwaway sandbox under `Z:\tmp\spycraft-smoke\p<port>`, so your own worlds are
 never touched and Foundry can stay open. The sandbox holds:
 
@@ -267,7 +276,12 @@ it stays deleted. To add another test macro, put its script in `tests/macros/` a
   from the compendium, which every agent joins (the first leads it and holds its goal dice), an
   Isolated Cell under it, five NPCs (Crime Lord, Hitman and Bodyguard join the cell; Cyborg and a
   work dog don't), and four vehicles: a sedan, a helicopter and a recon drone crewed by agents, and an
-  uncrewed motorcycle. The whisper links each of them too.
+  uncrewed motorcycle. The whisper links each of them too. It also arms **McGunz**, a Level 5 Soldier
+  owned by the GC and proficient in everything, with one weapon of each kind that animates differently
+  (`EFFECT_ROWS` in `module/rules/effect-catalogue.js`): a slug and a shot shotgun, every kind of
+  grenade, a launcher, a rocket, a set charge, each melee and hurled kind. Put his token on a scene
+  with a target and attack with each in turn to watch the animations. The whisper lists his weapons by
+  kind. He stays out of the Agency and the vehicles.
 
   It also stages a test mission for the Intel Phase: Operation Glass Harbor in the mission ledger, with
   Lisbon set for the mission globe, four objectives (three told to the team, one kept back), the Bodyguard,

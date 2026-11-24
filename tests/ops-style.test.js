@@ -12,7 +12,7 @@ const read = (path) => readFileSync(join(ROOT, path), "utf8");
 
 const SHARED = "styles/ops.css";
 /** The stylesheets that draw ops surfaces. */
-const OPS = [SHARED, "styles/intel-phase.css", "styles/intel-files.css", "styles/locator.css"].filter((path) => existsSync(join(ROOT, path)));
+const OPS = [SHARED, "styles/intel-phase.css", "styles/intel-files.css", "styles/locator.css", "styles/agent-file.css"].filter((path) => existsSync(join(ROOT, path)));
 const GUIDE = "docs/design/ops-style.md";
 
 /** The shared pieces ops.css styles, each by its class. */
@@ -22,7 +22,18 @@ const PIECES = [
 	"spycraft-ops__chip--bad", "spycraft-ops__chip--amber", "spycraft-ops__chip--muted", "spycraft-ops__button", "spycraft-ops__button--primary",
 	"spycraft-ops__button--danger", "spycraft-ops__row", "spycraft-ops__rows", "spycraft-ops__grow", "spycraft-ops__fact", "spycraft-ops__fact-name",
 	"spycraft-ops__leader", "spycraft-ops__fact-value", "spycraft-ops__led-icon", "spycraft-ops__readout", "spycraft-ops__stamp",
-	"spycraft-ops__countdown", "spycraft-ops__countdown--urgent", "spycraft-ops__countdown--over"
+	"spycraft-ops__countdown", "spycraft-ops__countdown--urgent", "spycraft-ops__countdown--over",
+	"spycraft-ops__meter", "spycraft-ops__meter-head", "spycraft-ops__meter-label", "spycraft-ops__meter-value", "spycraft-ops__meter-bar",
+	"spycraft-ops__meter--amber", "spycraft-ops__meter--alert", "spycraft-ops__meter--thin", "spycraft-ops__meter--quiet",
+	"spycraft-ops__tile", "spycraft-ops__tile-label", "spycraft-ops__tile-value", "spycraft-ops__tile-sub", "spycraft-ops__tile-roll",
+	"spycraft-ops--paper"
+];
+
+/** The agent file's own pieces (styles/agent-file.css), each named in the guide's "On a sheet". */
+const SHEET_PIECES = [
+	"spycraft-file-card", "spycraft-file-rail", "spycraft-file-head", "spycraft-dice-tray", "spycraft-list", "spycraft-list__head",
+	"spycraft-list__row", "spycraft-list__name", "spycraft-list__cell", "spycraft-list__more", "spycraft-list-tools", "spycraft-file-attrs",
+	"spycraft-weapon-card", "spycraft-shot-pips", "spycraft-file-actions", "spycraft-armor-line", "spycraft-file-more"
 ];
 
 /** The windows and dialogs in the look: each carries the class and core's dark theme. */
@@ -130,6 +141,16 @@ describe("the ops look", () => {
 		expect(offenders).toEqual([]);
 	});
 
+	it("gives the paper file a value for every colour token the terminal has", () => {
+		const blocks = rules(read(SHARED));
+		const terminal = blocks.find(({ selectors }) => selectors.length === 1 && selectors[0] === ".spycraft-ops");
+		const paper = blocks.find(({ selectors }) => selectors.length === 1 && selectors[0] === ".spycraft-ops.spycraft-ops--paper");
+		const colours = terminal.declarations.filter(({ property, value }) => property.startsWith("--spycraft-ops-") && rawColours(value)).map(({ property }) => property);
+		const set = new Set(paper.declarations.map(({ property }) => property));
+		const manila = /manila|stamp/;
+		expect(colours.filter((token) => !manila.test(token) && !set.has(token))).toEqual([]);
+	});
+
 	it("styles each shared piece in ops.css", () => {
 		const css = read(SHARED);
 		for (const piece of PIECES) expect(css, piece).toMatch(new RegExp(`\\.${piece}(?![\\w-])`));
@@ -149,5 +170,17 @@ describe("the ops look", () => {
 		const guide = read(GUIDE);
 		for (const token of tokens()) expect(guide, token).toContain(`\`${token}\``);
 		for (const piece of PIECES) expect(guide, piece).toContain(`\`${piece}\``);
+	});
+
+	it("styles the agent file's pieces in its own stylesheet, scoped to the sheet, and names each in the guide", () => {
+		const css = read("styles/agent-file.css");
+		const guide = read(GUIDE);
+		for (const piece of SHEET_PIECES) {
+			expect(css, piece).toMatch(new RegExp(`\\.${piece}(?![\\w-])`));
+			expect(guide, piece).toContain(`\`${piece}\``);
+		}
+		for (const { selectors } of rules(css)) {
+			for (const selector of selectors) expect(selector, selector).toMatch(/^\.spycraft-agent-modern(?![\w-])/);
+		}
 	});
 });

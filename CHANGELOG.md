@@ -582,6 +582,12 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
     Tumble check, and a closed window is its own surface.
   - A load shortens a throw's range increment, and an overloaded character can't throw. The sheet shows the pushes in
     good and poor conditions and the rubble cleared a minute.
+- With Sequencer and a JB2A module, blasts go off on the map where their area goes down, sized to their rings and
+  scaled by their dice: explosions, fireballs, flash/bangs and cluster bomblets, a deviated miss bouncing first, and
+  scorched earth after the biggest. Cones spray along their area, a charge thrown at a square flies there, and
+  Suppressive Fire and a Strafe's empty squares get their rounds. Fire, smoke and gas loop flames or a cloud while
+  they last. A player setting turns off screen shake and flashes, as Foundry's photosensitive mode does, and a world
+  setting turns off the lingering effects (M157).
 
 ### Checks and conflicts (November 2026 audit)
 - Skill-check side rules (M58): footing while balancing, climbing or swimming; surprise bonuses on surprise checks;
@@ -833,7 +839,8 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
   an example organization, subsidiary, NPCs and vehicles, tied to the agents it builds. It also stages a test
   mission for the Intel Phase, with a place on the mission globe, objectives, NPCs and a draft bundle. Four briefings
   go with it, one in each look. Two are transmitted to the test players, with read receipts as if some had read them.
-  They're sent quietly, so they don't play on the GC's screen as the macro runs.
+  They're sent quietly, so they don't play on the GC's screen as the macro runs. It also arms McGunz, a GC-owned
+  Soldier carrying one weapon of every kind that animates differently, for trying the weapon animations out.
 
 ### Under the hood
 - Every confirmation and question the system asks now opens in its own dialog look, in the colour scheme of the

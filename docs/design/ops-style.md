@@ -1,23 +1,25 @@
 # The ops look
 
-The Intel Phase window, the mission globe and its form, the GC Toolkit's Intel files page and the Transmit dialog are
-drawn as a field terminal:
+The Intel Phase window, the mission globe and its form, the GC Toolkit's Intel files page, the Transmit dialog and the
+agent file (the Modern agent sheet, on hold while it's rebuilt; `docs/plans/m148-m154-agent-file.md`) are drawn as a
+field terminal:
 brushed metal around dark green panels, phosphor headings, amber highlights and navy cards. The mood and palette
 follow the rulebook's pages. The shapes are our own: the book's page layout is Product Identity
 (`docs/LEGAL.md`), so nothing here copies its frames, furniture or art.
 
-The agent sheets and the rest of the GC Toolkit keep the Classic look (`docs/design/classic-style.md`).
+The Classic sheets and the rest of the GC Toolkit keep the Classic look (`docs/design/classic-style.md`).
 
 `tests/ops-style.test.js` checks the rules below, and that this guide names every token and shared piece.
 
 ## Rules
 
 - **Every colour is a token in `styles/ops.css`.** The other ops stylesheets (`styles/intel-phase.css`,
-  `styles/intel-files.css`, `styles/locator.css`) name no colour. A new colour is a new token, added to the table
+  `styles/intel-files.css`, `styles/locator.css`, `styles/agent-file.css`) name no colour. A new colour is a new token, added to the table
   below. A canvas reads the tokens off its own element (`globeColours` in `module/apps/globe/renderer.js`).
-- **Always dark.** An ops surface carries `spycraft-ops themed theme-dark`, on its window
+- **Always dark, but for the paper file.** An ops surface carries `spycraft-ops themed theme-dark`, on its window
   (`classes` in `DEFAULT_OPTIONS`) or, for a page inside another window, on the page's own element with
-  `spycraft-ops--surface`. Core's dark variables then apply under it in either Foundry theme.
+  `spycraft-ops--surface`. Core's dark variables then apply under it in either Foundry theme. A surface that offers the
+  paper file (only the agent file) carries `spycraft-ops spycraft-ops--paper themed theme-light` instead.
 - **Never set a Classic token** (`--spycraft-ink` and the rest of `styles/classic.css`). The look remaps only
   the plain shared tokens: `--spycraft-rule`, `--spycraft-faint`, `--spycraft-good`, `--spycraft-bad`,
   `--spycraft-warn` and `--spycraft-selected`.
@@ -34,6 +36,8 @@ The agent sheets and the rest of the GC Toolkit keep the Classic look (`docs/des
 - **Words sit in the middle** (`CLAUDE.md`). A chip is an `inline-block` trimmed to its capitals. A row sets
   `align-items: center` and spaces its entries with `gap`. Give a chip its 2px corner radius: the layout audit
   only counts a box with rounded corners as a chip (`tests/foundry/layout-audit.js`).
+- **A field and its buttons stand one height** (`CLAUDE.md`, "Layout"). The agent file's filter bar sizes its search
+  field and its chips from `--spycraft-list-tools-height`, each chip padded to that height around its trimmed capitals.
 
 ## Type
 
@@ -57,7 +61,8 @@ The agent sheets and the rest of the GC Toolkit keep the Classic look (`docs/des
 | `--spycraft-ops-text` | Body text |
 | `--spycraft-ops-dim` | Hints, labels, placeholders |
 | `--spycraft-ops-phosphor` | Headings, lit edges, "good" |
-| `--spycraft-ops-amber` | Values, the chosen state, warnings |
+| `--spycraft-ops-amber` | The chosen state, warnings; values on the terminal |
+| `--spycraft-ops-value` | A number read off a sheet or panel: amber on the terminal, ink on paper |
 | `--spycraft-ops-alert` | "Bad", danger |
 | `--spycraft-ops-cyan` | Links |
 | `--spycraft-ops-on-bright` | Text on a lit button, on metal, on a tick |
@@ -76,6 +81,8 @@ The agent sheets and the rest of the GC Toolkit keep the Classic look (`docs/des
 | `--spycraft-ops-manila-lo` | A folder's card, in shade |
 | `--spycraft-ops-manila-ink` | Writing on a folder |
 | `--spycraft-ops-stamp` | A rubber stamp's ink |
+| `--spycraft-ops-stamp-card` | A stamp's ink on a manila card, deep enough to read on it |
+| `--spycraft-ops-stamp-good` | A stamp's ink on a manila card, for good standing |
 | `--spycraft-ops-chamfer` | A panel's cut corner |
 | `--spycraft-ops-chamfer-small` | A card's cut corner |
 | `--spycraft-ops-font-readout` | The terminal's type |
@@ -86,6 +93,8 @@ The agent sheets and the rest of the GC Toolkit keep the Classic look (`docs/des
 | `--spycraft-ops-cut` | Set on a panel: how deep its corners are cut |
 | `--spycraft-ops-panel-edge` | Set on a panel: its edge colour |
 | `--spycraft-ops-panel-fill` | Set on a panel: its fill |
+| `--spycraft-ops-meter-fill` | Set on a meter: its bar's and value's colour |
+| `--spycraft-ops-meter-glow` | Set on a meter: its bar's light |
 
 ## Shared pieces
 
@@ -110,6 +119,7 @@ New markup uses the look's own pieces:
 | `spycraft-ops__button--danger` | One that takes something away. |
 | `spycraft-ops__rows` | A list whose even rows carry the amber band. |
 | `spycraft-ops__row` | A centred row of entries with a dotted rule under it. |
+| `spycraft-ops__bar` | A wrapping row of buttons or chips, centred, spaced with a gap. |
 | `spycraft-ops__grow` | The entry of a row that takes the spare room, and trims with an ellipsis. |
 | `spycraft-ops__fact` | A name, a dotted leader and a value. |
 | `spycraft-ops__fact-name`, `spycraft-ops__leader`, `spycraft-ops__fact-value` | Its three parts. |
@@ -118,6 +128,58 @@ New markup uses the look's own pieces:
 | `spycraft-ops__stamp` | A rubber stamp, struck askew. Turned, so the layout audit leaves it out. |
 | `spycraft-ops__countdown` | A countdown's digits on a dark plate, a chip trimmed to its capitals. |
 | `spycraft-ops__countdown--urgent`, `spycraft-ops__countdown--over` | Its last minute, in amber and beating; run out, in red and blinking. |
+| `spycraft-ops__meter` | A track: its name and its value over its maximum on one line (`spycraft-ops__meter-head`, `spycraft-ops__meter-label`, `spycraft-ops__meter-value`), a segmented bar under them (`spycraft-ops__meter-bar`). The bar fills to `--meter` (0 to 1); `--meter-extra` adds a cyan slice past it. The value may be a field that reads as a readout. Give it `role="meter"` and its `aria-value*`. |
+| `spycraft-ops__meter--amber`, `spycraft-ops__meter--alert`, `spycraft-ops__meter--thin`, `spycraft-ops__meter--quiet` | Its fill in amber or the alert colour; a lower bar for a track that matters now and then; dimmed, with nothing on it. |
+| `spycraft-ops--paper` | The paper file: the look on white (above). |
+| `spycraft-ops__tile` | A small label over a big readout (`spycraft-ops__tile-label`, `spycraft-ops__tile-value`, a smaller `spycraft-ops__tile-sub` under it). A `button` tile rolls what it shows; `spycraft-ops__tile-roll` is a small roll button beside a value. |
+
+## The paper file
+
+`spycraft-ops--paper` beside `spycraft-ops` draws the same pieces on white: a second set of values for the tokens
+above, in `styles/ops.css`, and nothing else changes in the markup. It's the agent file's second theme.
+
+- Graphite metal for the frame (`--spycraft-ops-chrome-*`), so `--spycraft-ops-on-bright` stays white, on the metal and
+  on a lit button alike.
+- Ink text and values (`--spycraft-ops-value`), steel-blue headings and "good" (`--spycraft-ops-phosphor`), ochre for the
+  chosen state (`--spycraft-ops-amber`).
+- No light: the glows, scanlines and grid are `transparent`.
+- Typed numbers: `--spycraft-ops-font-readout` is Spycraft Courier Prime. It runs wider than VT323, so on paper a chip's
+  words are the body font's capitals, and the sheet sets its typed numbers a step smaller, in their bold face.
+- Every pair checked at 4.5:1 or better on white and on the panel.
+
+A new token needs a value in both sets.
+
+## On a sheet
+
+The agent file is read for hours, not glanced at, so it keeps the terminal to its frame and its numbers. Its own
+pieces are in `styles/agent-file.css`, every rule under `.spycraft-agent-modern`
+(`docs/design/mockups/agent-file.html` draws them without Foundry; `npm run mockup` takes its pictures).
+
+- **Body text is the body font** in `--spycraft-ops-text`, at 0.75rem or larger. Phosphor is for headings and lit
+  edges only; amber for values.
+- **Numbers that are rolled or tracked are readouts:** the terminal's type, amber, 1rem or larger. Anything smaller
+  is the body font.
+- **The file card is typed** in Spycraft Courier Prime, in `--spycraft-ops-manila-ink` on the manila. Only the card,
+  its stamp and the Dossier's profile use manila. The stamp's words are our own: `--spycraft-ops-stamp-card` for
+  trouble, `--spycraft-ops-stamp-good` for an agent in good standing, at 1.25rem so it's large text at 3:1 or better.
+- **No ink bars and no filled table heads.** A section head is tracked phosphor capitals over a 1px rule. A list's
+  captions are one dim line, drawn once; its rows are split by 1px `--spycraft-ops-edge-dim` rules.
+- **One accent per state:** amber is chosen or held (a stance on, a condition held, a die in the pool); phosphor is
+  good or ready; the alert colour is bad.
+
+| Class | What it is |
+|---|---|
+| `spycraft-file-rail` | The rail down the left, on every tab: meters, readouts, dice, saves, conditions, pins. A strip over the card under 760px of window. |
+| `spycraft-file-card` | The manila card: the clipped photo, the code name large, the name and class line typed, and a stamp. |
+| `spycraft-file-head` | A section head: phosphor capitals over a rule, with an optional dim end (`spycraft-file-head__end`). |
+| `spycraft-dice-tray` | Action dice as dice, lit while in the pool; the live count; the three buttons that spend one. |
+| `spycraft-file-attrs` | The six attributes as tiles across the Field tab, the modifier big. |
+| `spycraft-list` | A light list: `spycraft-list__head` (the caption line), `spycraft-list__row`, `spycraft-list__name` (a `button` when it rolls), `spycraft-list__cell` and `spycraft-list__more` (a row's text, opened). |
+| `spycraft-list-tools` | A search field and filter chips over a list. |
+| `spycraft-weapon-card` | A weapon on two lines: attack, name and numbers; then its ammunition, shots as `spycraft-shot-pips`, reloads and qualities. |
+| `spycraft-file-actions` | Every button the agent's abilities and feats give, in one wrapping row. |
+| `spycraft-armor-line` | Armor worn, on one line of labelled readouts. |
+| `spycraft-file-more` | A section that opens, its summary a dim capital row. |
 
 ## The Intel Phase window
 
@@ -172,6 +234,8 @@ redraw (`GmToolkitSheet`).
 ## Checking a change
 
 1. `npm test` runs `tests/ops-style.test.js`.
-2. `npm run smoke -- --batch layout` measures every chip, tick row, icon row and row of entries in the ops
+2. `npm run smoke -- --batch layout` measures every chip, tick row, icon row, row of entries and field's buttons in the ops
    windows, the globe's among them. Add what you build to `tests/foundry/layout.smoke.js`, with enough content that it is drawn.
 3. For a new chip or button, run the `text-centring` skill at 1.25× and 1.5× as well.
+4. For the agent file's mock-up, `npm run mockup` runs the same audit on every picture, in both themes, and fails on a
+   finding.

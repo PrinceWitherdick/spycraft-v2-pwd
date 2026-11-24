@@ -88,8 +88,15 @@ export function storeChanges(before, after, remove) {
 
 // ---------- The store's document ----------
 
+/**
+ * Whether a document is the store's JournalEntry, by its marker flag.
+ * @param {foundry.abstract.Document} document
+ * @returns {boolean}
+ */
+export const isStoreEntry = (document) => Boolean(document.flags?.[SYSTEM_ID]?.[MARK_FLAG]);
+
 /** @returns {JournalEntry|undefined} */
-export const storeEntry = () => game.journal?.find((entry) => entry.flags?.[SYSTEM_ID]?.[MARK_FLAG]);
+export const storeEntry = () => game.journal?.find(isStoreEntry);
 
 /** Decoded values, until the store's document next changes. */
 const cache = new Map();
@@ -173,20 +180,19 @@ export function registerStoreHooks(onChange) {
 	const announce = (keys) => {
 		for (const key of keys) onChange[key]?.(getStored(key));
 	};
-	const isStore = (entry) => Boolean(entry.flags?.[SYSTEM_ID]?.[MARK_FLAG]);
 	Hooks.on("createJournalEntry", (entry) => {
-		if (!isStore(entry)) return;
+		if (!isStoreEntry(entry)) return;
 		cache.clear();
 		announce(Object.keys(STORE_DEFAULTS));
 	});
 	Hooks.on("updateJournalEntry", (entry, changed) => {
-		if (!isStore(entry)) return;
+		if (!isStoreEntry(entry)) return;
 		const keys = changedKeys(changed);
 		for (const key of keys) cache.delete(key);
 		announce(keys);
 	});
 	Hooks.on("deleteJournalEntry", (entry) => {
-		if (!isStore(entry)) return;
+		if (!isStoreEntry(entry)) return;
 		cache.clear();
 		announce(Object.keys(STORE_DEFAULTS));
 	});

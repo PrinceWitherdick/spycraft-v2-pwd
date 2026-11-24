@@ -15,10 +15,60 @@ import { commandsLeft, durationLabel, postConflictCard, save, sideName } from ".
 import { leadEnding, markEnded, passRoundTime, postEnding } from "./endings.js";
 import { freshRound } from "./setup.js";
 import { HANDLERS } from "./handlers.js";
+import { conflictKind, registerConflictKind } from "./kinds.js";
 import { needsGroup } from "./actions-check.js";
 import { chaseSideVehicles, smashHolder } from "./chases.js";
 import { crashBailedOut } from "../drivers.js";
 import { wholeNumber } from "../../rules/modifiers.js";
+
+// ---------- What each type does between rounds ----------
+
+// A manhunt's Prey-actions rows cover the last 24 hours, so they clear each round (Table 6.14).
+registerConflictKind("manhunt", {
+	endRound(conflict) {
+		for (const key of DAILY_MODIFIERS) delete conflict.setup.modifiers?.[key];
+	}
+});
+
+// A chase round on its own burns a minute of fuel, and ends a Smash Defense bonus; alongside a combat, the combat's
+// rounds see to both (p367).
+registerConflictKind("chase", {
+	async endRound(conflict) {
+		if (conflict.combat) return;
+		await burnFuel(chaseSideVehicles(conflict));
+		for (const side of SIDES) {
+			const holder = smashHolder(conflict.sides[side]);
+			if (holder?.statuses.has("smashDefense")) await removeStatuses(holder, ["smashDefense"]);
+		}
+	}
+});
+
+// Out in the cold, the minutes spent talking to the outside count each round from none (p377).
+registerConflictKind("infiltration", {
+	newRound(conflict) {
+		conflict.setup.contactMinutes = 0;
+	}
+});
+
+registerConflictKind("hacking", {
+	endRound(conflict) {
+		// A file transfer counts down with each round's time; one done is gone (p375; M124).
+		if (conflict.setup.transfers) {
+			for (const key of SIDES) {
+				const left = (conflict.setup.transfers[key]?.seconds ?? 0) - (conflict.duration ?? 0);
+				if (left > 0) conflict.setup.transfers[key].seconds = left;
+				else delete conflict.setup.transfers[key];
+			}
+		}
+		// An Access Point gives only so many hours at the terminal; then the hacker goes on from their own computer
+		// with External Access (p379).
+		const point = conflict.setup.access === "internal" ? conflict.setup.accessPoint : null;
+		if (!point || accessPointLeft(point.hours, conflict.elapsed) > 0) return [];
+		conflict.setup.access = "external";
+		conflict.sides[conflict.predator].stats.computer = point.own ?? null;
+		return [{ text: t("spycraft.conflict.accessPointOver") }];
+	}
+});
 
 // ---------- The actions: the next round, groups, commands, Favors and set-aside dice ----------
 
@@ -46,33 +96,10 @@ Object.assign(HANDLERS, {
 				// A Twist lasts until the side's next opposed check.
 				if (checked && entry.twist && entry.twist < conflict.round) entry.twist = 0;
 			}
-			if (conflict.type === "manhunt") for (const key of DAILY_MODIFIERS) delete conflict.setup.modifiers?.[key];
-			// A chase round on its own burns a minute of fuel, and ends a Smash Defense bonus; alongside a combat, the
-			// combat's rounds see to both (p367).
-			if (conflict.type === "chase" && !conflict.combat) {
-				await burnFuel(chaseSideVehicles(conflict));
-				for (const side of SIDES) {
-					const holder = smashHolder(conflict.sides[side]);
-					if (holder?.statuses.has("smashDefense")) await removeStatuses(holder, ["smashDefense"]);
-				}
-			}
-			if (conflict.type === "infiltration") conflict.setup.contactMinutes = 0;
-			// A file transfer counts down with each round's time; one done is gone (p375; M124).
-			if (conflict.type === "hacking" && conflict.setup.transfers) {
-				for (const key of SIDES) {
-					const left = (conflict.setup.transfers[key]?.seconds ?? 0) - (conflict.duration ?? 0);
-					if (left > 0) conflict.setup.transfers[key].seconds = left;
-					else delete conflict.setup.transfers[key];
-				}
-			}
-			// An Access Point gives only so many hours at the terminal; then the hacker goes on from their own computer
-			// with External Access (p379).
-			const point = conflict.type === "hacking" && conflict.setup.access === "internal" ? conflict.setup.accessPoint : null;
-			const lapsed = Boolean(point) && accessPointLeft(point.hours, conflict.elapsed) <= 0;
-			if (lapsed) {
-				conflict.setup.access = "external";
-				conflict.sides[conflict.predator].stats.computer = point.own ?? null;
-			}
+			// What the conflict's type does as its round ends, and as the next starts (registerConflictKind below).
+			const kind = conflictKind(conflict.type);
+			const notes = (await kind.endRound?.(conflict)) ?? [];
+			kind.newRound?.(conflict);
 			// Last round's Strategies, and the locks on this one's (Ghost in the Machine, Shortest Way to the Heart, p39, p70).
 			if (checked) conflict.previous = { ...conflict.strategies };
 			conflict.locks = conflict.lockNext ?? {};
@@ -99,7 +126,7 @@ Object.assign(HANDLERS, {
 				conflict.duration = conflictRoundLength(conflict);
 			}
 			await save(conflict);
-			if (lapsed) await postConflictCard(conflict, { title: t("spycraft.conflict.roundTitle", { round: conflict.round }), lines: [{ text: t("spycraft.conflict.accessPointOver") }] });
+			if (notes.length) await postConflictCard(conflict, { title: t("spycraft.conflict.roundTitle", { round: conflict.round }), lines: notes });
 		}
 	},
 

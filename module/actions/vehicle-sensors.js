@@ -8,7 +8,7 @@ import { actorRef, patientOf, postResult, registerResult } from "./check-results
 import { chaseRange } from "./conflict.js";
 import { vehicleJammers } from "./drone-links.js";
 import { jammersOnPath } from "./electronics.js";
-import { actorToken, actorsInPlay, distanceBetween } from "./scene.js";
+import { actorToken, actorsInPlay, currentTargets, distanceBetween } from "./scene.js";
 import { signatureOf } from "./vehicle-qualities.js";
 import { aboardOf } from "./vehicles.js";
 
@@ -100,7 +100,7 @@ export async function sweepWithSensors(vehicle) {
 	// The vehicles it might look for, the one the user targets first; one that isn't among them is looked for by the
 	// signature DC typed in.
 	const others = sweepTargets(vehicle);
-	const aimed = [...game.user.targets].map((token) => token.actor).find((actor) => others.includes(actor)) ?? null;
+	const aimed = currentTargets().map(({ actor }) => actor).find((actor) => others.includes(actor)) ?? null;
 	const targets = aimed ? [aimed, ...others.filter((other) => other !== aimed)] : others;
 	const kindName = (kind) => t(`spycraft.vehicle.signatureKinds.${kind}`);
 	const none = { value: "", label: t("spycraft.electronics.noInterference") };

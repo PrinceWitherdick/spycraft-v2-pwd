@@ -1,0 +1,564 @@
+<!doctype html>
+<!--
+	The agent file's Field tab, drawn without Foundry (docs/plans/m148-m154-agent-file.md, M148).
+
+	A design tool, not shipped: scripts/release.js copies no part of docs/ into a release. It links the system's real
+	stylesheets, in system.json's order, under the classes the window will carry, so what it shows is what the sheet's
+	CSS draws. Foundry's own stylesheet isn't here: the block below stands in for the few core rules and variables the
+	system's stylesheets lean on, at core's dark values. The markup uses the class names M149 and M150 lift into
+	templates/actor/agent/modern/.
+
+	The agent is invented for this page, in our own words. No setting name, organization or code name from the book.
+
+	Query: ?w=920&h=860 sizes the window; &filter=all shows every skill; &edit=1 turns edit mode on; &theme=paper draws
+	the paper file (white) in place of the terminal (green).
+	npm run mockup takes its pictures (scripts/mockup-shots.js).
+
+	Core's variables the system's stylesheets read (grep of spycraft.css, classic.css and ops.css for var(--color-,
+	--background and --font-): --background, --color-border, --color-text-primary, --color-text-secondary,
+	--color-scrollbar, --color-scrollbar-track, --color-level-error, --color-level-success, --color-level-warning,
+	--color-warm-1, --color-warm-2, --color-cool-5-90, --color-dark-1, --color-light-1, --color-shadow-primary,
+	--font-body, --font-awesome, --font-size-14, and the input variables core's fields read.
+-->
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Agent file mock-up</title>
+	<link rel="stylesheet" href="fontawesome/css/all.min.css">
+	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Signika:wght@300..700&display=swap">
+	<style>
+		/* ---------- Stand-ins for Foundry core, at its dark theme's values ---------- */
+		:root {
+			--font-body: "Signika", sans-serif;
+			--font-awesome: "Font Awesome 6 Free";
+			--font-size-14: 14px;
+			color-scheme: dark;
+		}
+
+		.theme-light {
+			--background: #f7f7f5;
+			--color-border: #b9b9b4;
+			--color-text-primary: #191813;
+			--color-text-secondary: #4b4a44;
+			--color-scrollbar: #9b9b96;
+			--color-scrollbar-track: transparent;
+			--color-level-error: #c0392b;
+			--color-level-success: #2e7d32;
+			--color-level-warning: #b8860b;
+			--color-warm-1: #ee9b3a;
+			--color-warm-2: #c9593f;
+			--color-dark-1: #111;
+			--color-light-1: #f7f3e8;
+			--input-background-color: rgb(0 0 0 / 5%);
+			--input-border-color: #9b9b96;
+			--input-text-color: #191813;
+			--button-background-color: rgb(0 0 0 / 5%);
+			--button-border-color: #9b9b96;
+			--button-text-color: #191813;
+		}
+
+		.theme-dark {
+			--background: #0b0a13;
+			--color-border: #302831;
+			--color-text-primary: #efe6d8;
+			--color-text-secondary: #a19c97;
+			--color-scrollbar: #6a6566;
+			--color-scrollbar-track: transparent;
+			--color-level-error: #c0392b;
+			--color-level-success: #2e7d32;
+			--color-level-warning: #b8860b;
+			--color-warm-1: #ee9b3a;
+			--color-warm-2: #c9593f;
+			--color-dark-1: #111;
+			--color-light-1: #f7f3e8;
+			--color-shadow-primary: #ff0000;
+			--input-background-color: rgb(0 0 0 / 30%);
+			--input-border-color: #6a6566;
+			--input-text-color: #efe6d8;
+			--button-background-color: rgb(255 255 255 / 8%);
+			--button-border-color: #6a6566;
+			--button-text-color: #efe6d8;
+		}
+
+		html, body {
+			margin: 0;
+			background: #1a1c1f;
+			font-family: var(--font-body);
+			font-size: 14px;
+		}
+
+		body {
+			padding: 16px 64px 16px 16px;
+		}
+
+		* { box-sizing: border-box; }
+
+		.application {
+			position: relative;
+			display: flex;
+			flex-direction: column;
+			border: 1px solid var(--color-border);
+			border-radius: 6px;
+			background: var(--background);
+			z-index: 1;
+			box-shadow: 0 0 20px #000;
+			color: var(--color-text-primary);
+		}
+
+		.application > .window-header {
+			display: flex;
+			flex: none;
+			align-items: center;
+			gap: 0.5rem;
+			height: 36px;
+			padding: 0 0.5rem;
+			border-radius: 6px 6px 0 0;
+			font-size: 14px;
+		}
+
+		.application > .window-header .window-title {
+			flex: 1;
+			margin: 0;
+			font-size: 14px;
+			line-height: 1;
+		}
+
+		.application > .window-header .header-control {
+			width: 24px;
+			height: 24px;
+			padding: 0;
+			border: none;
+			background: none;
+			font-size: 14px;
+		}
+
+		.window-content {
+			flex: 1;
+			min-height: 0;
+			overflow: hidden;
+		}
+
+		.tab:not(.active) { display: none; }
+
+		button {
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			gap: 0.25rem;
+			height: 28px;
+			border: 1px solid var(--button-border-color);
+			border-radius: 4px;
+			background: var(--button-background-color);
+			color: var(--button-text-color);
+			font-family: var(--font-body);
+			cursor: pointer;
+		}
+
+		input[type="text"], input[type="number"], input[type="search"], select {
+			height: 28px;
+			border: 1px solid var(--input-border-color);
+			border-radius: 4px;
+			background: var(--input-background-color);
+			color: var(--input-text-color);
+			font-family: var(--font-body);
+			font-size: 14px;
+		}
+
+		input:focus { outline: 2px solid var(--input-focus-outline-color, #ff6400); outline-offset: -1px; }
+
+		.sr-only {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip: rect(0 0 0 0);
+			white-space: nowrap;
+		}
+
+		ul, ol { margin: 0; padding: 0; }
+		h1, h2, h3, p { margin: 0; }
+	</style>
+	<!-- The system's stylesheets, in system.json's order, with the agent file's after the Modern sheet's. -->
+	<link rel="stylesheet" href="../../../styles/spycraft.css">
+	<link rel="stylesheet" href="../../../styles/classic.css">
+	<link rel="stylesheet" href="../../../styles/ops.css">
+	<link rel="stylesheet" href="../../../styles/agent-sheet.css">
+	<link rel="stylesheet" href="../../../styles/agent-sheet-sections.css">
+	<link rel="stylesheet" href="../../../styles/modern-sheet.css">
+	<link rel="stylesheet" href="../../../styles/agent-file.css">
+	<link rel="stylesheet" href="../../../styles/briefing.css">
+</head>
+<body>
+<form class="application sheet actor spycraft spycraft-actor-window spycraft-agent spycraft-agent-modern spycraft-ops themed theme-dark" id="sheet" data-ops-motion="off" style="width: 920px; height: 860px;">
+	<header class="window-header">
+		<label class="spycraft-edit-toggle" data-tooltip="Edit mode">
+			<input type="checkbox" aria-label="Edit mode" id="edit-toggle">
+			<span class="spycraft-edit-toggle__track"><span class="spycraft-edit-toggle__thumb"><i class="fa-solid fa-wrench" inert></i></span></span>
+		</label>
+		<h1 class="window-title">Mara Venn</h1>
+		<button type="button" class="header-control icon fa-solid fa-ellipsis-vertical" aria-label="Toggle controls"></button>
+		<button type="button" class="header-control icon fa-solid fa-xmark" aria-label="Close window"></button>
+	</header>
+
+	<section class="window-content">
+		<!-- ===== The rail (rail.hbs, M149): what's needed every round, on every tab. ===== -->
+		<aside class="spycraft-ops__panel spycraft-file-rail" aria-label="Status">
+			<section class="spycraft-file-section spycraft-file-rail__meters" aria-label="Health">
+				<div class="spycraft-ops__meter" role="meter" aria-label="Vitality" aria-valuemin="0" aria-valuenow="38" aria-valuemax="52" style="--meter: 0.73; --meter-extra: 0.08;" data-tooltip="Temporary vitality: 4">
+					<p class="spycraft-ops__meter-head">
+						<span class="spycraft-ops__meter-label">Vitality</span>
+						<span class="spycraft-ops__meter-value"><input type="text" inputmode="numeric" data-delta name="system.vitality.value" value="38" aria-label="Vitality"> / 52</span>
+					</p>
+					<span class="spycraft-ops__meter-bar"></span>
+				</div>
+				<div class="spycraft-ops__meter spycraft-ops__meter--amber" role="meter" aria-label="Wounds" aria-valuemin="0" aria-valuenow="11" aria-valuemax="14" style="--meter: 0.79;">
+					<p class="spycraft-ops__meter-head">
+						<span class="spycraft-ops__meter-label">Wounds</span>
+						<span class="spycraft-ops__meter-value"><input type="text" inputmode="numeric" data-delta name="system.wounds.value" value="11" aria-label="Wounds"> / 14</span>
+					</p>
+					<span class="spycraft-ops__meter-bar"></span>
+				</div>
+				<div class="spycraft-file-rail__tracks">
+					<div class="spycraft-ops__meter spycraft-ops__meter--thin spycraft-ops__meter--quiet" role="meter" aria-label="Subdual" aria-valuemin="0" aria-valuenow="0" aria-valuemax="14" style="--meter: 0;" data-tooltip="Next threshold: 14">
+						<p class="spycraft-ops__meter-head">
+							<span class="spycraft-ops__meter-label">Subdual</span>
+							<span class="spycraft-ops__meter-value"><input type="text" inputmode="numeric" data-delta name="system.subdual.value" value="0" aria-label="Subdual"></span>
+						</p>
+						<span class="spycraft-ops__meter-bar"></span>
+					</div>
+					<div class="spycraft-ops__meter spycraft-ops__meter--thin spycraft-ops__meter--amber" role="meter" aria-label="Stress" aria-valuemin="0" aria-valuenow="3" aria-valuemax="10" style="--meter: 0.3;" data-tooltip="Next threshold: 10">
+						<p class="spycraft-ops__meter-head">
+							<span class="spycraft-ops__meter-label">Stress</span>
+							<span class="spycraft-ops__meter-value"><input type="text" inputmode="numeric" data-delta name="system.stress.value" value="3" aria-label="Stress"></span>
+						</p>
+						<span class="spycraft-ops__meter-bar"></span>
+					</div>
+				</div>
+			</section>
+
+			<section class="spycraft-file-section" aria-label="Combat">
+				<div class="spycraft-file-rail__tiles">
+					<div class="spycraft-ops__tile" data-tooltip="17 = 10 + 3 Dex + 5 class − 1 armor">
+						<span class="spycraft-ops__tile-label">Defense</span>
+						<span class="spycraft-ops__tile-value">17</span>
+					</div>
+					<div class="spycraft-ops__tile" data-tooltip="+7 = 3 Dex + 4 class. Surprise: none">
+						<span class="spycraft-ops__tile-label">Initiative</span>
+						<span class="spycraft-ops__tile-value">+7 <button type="button" class="spycraft-ops__tile-roll" data-action="initiative" aria-label="Roll initiative" data-tooltip="Roll initiative"><i class="fa-solid fa-dice-d20" inert></i></button></span>
+					</div>
+					<div class="spycraft-ops__tile" data-tooltip="30 ft − 5 ft armor">
+						<span class="spycraft-ops__tile-label">Speed</span>
+						<span class="spycraft-ops__tile-value">25 <span class="spycraft-ops__tile-sub">ft</span></span>
+					</div>
+					<div class="spycraft-ops__tile" data-tooltip="Damage reduction: 4 against melee, 2 against ranged">
+						<span class="spycraft-ops__tile-label">DR</span>
+						<span class="spycraft-ops__tile-value">4/2</span>
+					</div>
+				</div>
+			</section>
+
+			<section class="spycraft-file-section spycraft-dice-tray" aria-label="Action dice" data-tooltip="Spend one to boost a check, heal or raise Defense">
+				<h2 class="spycraft-file-head">Action dice <span class="spycraft-file-head__end">d6</span></h2>
+				<div class="spycraft-dice-tray__pool">
+					<ol class="spycraft-dice-tray__dice" aria-hidden="true">
+						<li class="spycraft-dice-tray__die spycraft-dice-tray__die--lit"></li>
+						<li class="spycraft-dice-tray__die spycraft-dice-tray__die--lit"></li>
+						<li class="spycraft-dice-tray__die spycraft-dice-tray__die--lit"></li>
+						<li class="spycraft-dice-tray__die"></li>
+					</ol>
+					<label class="spycraft-dice-tray__count"><input type="text" inputmode="numeric" name="system.actionDice.value" value="3" aria-label="Action dice"> / 4</label>
+				</div>
+				<div class="spycraft-dice-tray__spend">
+					<button type="button" class="spycraft-ops__button" data-action="healVitality"><i class="fa-solid fa-heart-pulse" inert></i> Heal vitality</button>
+					<button type="button" class="spycraft-ops__button" data-action="healWounds"><i class="fa-solid fa-kit-medical" inert></i> Heal wounds</button>
+					<button type="button" class="spycraft-ops__button" data-action="boostDefense"><i class="fa-solid fa-shield-halved" inert></i> Boost Defense</button>
+				</div>
+			</section>
+
+			<section class="spycraft-file-section" aria-label="Saves">
+				<h2 class="spycraft-file-head">Saves</h2>
+				<div class="spycraft-file-rail__saves">
+					<button type="button" class="spycraft-ops__tile" data-action="rollSave" data-save="fortitude" data-tooltip="+6 = 4 class + 2 Con">
+						<span class="spycraft-ops__tile-label">Fort</span>
+						<span class="spycraft-ops__tile-value">+6</span>
+					</button>
+					<button type="button" class="spycraft-ops__tile" data-action="rollSave" data-save="reflex" data-tooltip="+4 = 1 class + 3 Dex">
+						<span class="spycraft-ops__tile-label">Ref</span>
+						<span class="spycraft-ops__tile-value">+4</span>
+					</button>
+					<button type="button" class="spycraft-ops__tile" data-action="rollSave" data-save="will" data-tooltip="+2 = 1 class + 1 Wis">
+						<span class="spycraft-ops__tile-label">Will</span>
+						<span class="spycraft-ops__tile-value">+2</span>
+					</button>
+				</div>
+			</section>
+
+			<section class="spycraft-file-section spycraft-conditions" aria-label="Conditions">
+				<h2 class="spycraft-file-head">Conditions</h2>
+				<ul class="spycraft-file-conditions">
+					<li><span class="spycraft-ops__chip spycraft-ops__chip--bad" data-condition="bleeding">Bleeding</span></li>
+					<li><span class="spycraft-ops__chip spycraft-ops__chip--amber" data-condition="flanked">Flanked</span></li>
+					<li><span class="spycraft-ops__chip spycraft-ops__chip--amber" data-condition="shaken1">Shaken I</span></li>
+					<li><button type="button" class="spycraft-ops__chip" data-action="pickCondition" aria-label="Add condition" data-tooltip="Add condition"><i class="fa-solid fa-plus" inert></i></button></li>
+				</ul>
+			</section>
+
+			<section class="spycraft-file-section spycraft-file-pins-section" aria-label="Pins">
+				<h2 class="spycraft-file-head">Pins</h2>
+				<p class="spycraft-file-pins__empty">Pin a skill, weapon or action to keep it here.</p>
+			</section>
+		</aside>
+
+		<!-- ===== The file card (header.hbs, M149): who this is. ===== -->
+		<header class="spycraft-file-card">
+			<figure class="spycraft-file-card__photo">
+				<img class="spycraft-header__img" src="agent-photo.svg" alt="" data-action="editImage" data-edit="img">
+			</figure>
+			<div class="spycraft-file-card__lines">
+				<p class="spycraft-file-card__kind">Personnel file · Field agent</p>
+				<h2 class="spycraft-file-card__code spycraft-play-only">Kestrel</h2>
+				<input class="spycraft-header__codename spycraft-edit-only" type="text" name="system.details.codeName" value="Kestrel" aria-label="Code name" autocomplete="off">
+				<p class="spycraft-file-card__name spycraft-play-only">Mara Venn</p>
+				<input class="spycraft-header__name spycraft-edit-only" type="text" name="name" value="Mara Venn" aria-label="Character name" autocomplete="off">
+				<p class="spycraft-file-card__meta">Soldier 5 · Career Level 5 · Disciplined · Serviceman <span class="spycraft-file-card__badge" data-tooltip="Next level at 120 XP">Level earned</span></p>
+			</div>
+			<span class="spycraft-ops__stamp spycraft-file-card__stamp spycraft-file-card__stamp--good">Active</span>
+		</header>
+
+		<nav class="sheet-tabs tabs spycraft-tab-rail" role="tablist" aria-orientation="vertical" aria-label="Sheet tabs">
+			<a class="item active" data-tab="main" role="tab" aria-selected="true" tabindex="0" aria-label="Field"><i class="fa-solid fa-crosshairs" inert></i></a>
+			<a class="item" data-tab="abilities" role="tab" aria-selected="false" tabindex="-1" aria-label="Abilities"><i class="fa-solid fa-bolt" inert></i></a>
+			<a class="item" data-tab="gear" role="tab" aria-selected="false" tabindex="-1" aria-label="Gear"><i class="fa-solid fa-toolbox" inert></i></a>
+			<a class="item" data-tab="dossier" role="tab" aria-selected="false" tabindex="-1" aria-label="Dossier"><i class="fa-solid fa-address-card" inert></i></a>
+			<a class="item" data-tab="wealth" role="tab" aria-selected="false" tabindex="-1" aria-label="Wealth"><i class="fa-solid fa-briefcase" inert></i></a>
+			<a class="item" data-tab="career" role="tab" aria-selected="false" tabindex="-1" aria-label="Career"><i class="fa-solid fa-stairs" inert></i></a>
+			<a class="item" data-tab="notes" role="tab" aria-selected="false" tabindex="-1" aria-label="Notes"><i class="fa-solid fa-book-open" inert></i></a>
+		</nav>
+
+		<!-- ===== The Field tab (main.hbs, M150). ===== -->
+		<section class="tab spycraft-tab active" data-tab="main" data-group="primary">
+			<ul class="spycraft-file-attrs" aria-label="Attributes" id="attributes"></ul>
+
+			<div class="spycraft-field">
+				<section class="spycraft-file-section spycraft-field__skills" aria-label="Skills">
+					<h2 class="spycraft-file-head">Skills <span class="spycraft-file-head__end edit-points">Skill points 4 left</span></h2>
+					<div class="spycraft-list-tools">
+						<input type="search" placeholder="Find a skill" aria-label="Find a skill" id="skill-search">
+						<button type="button" class="spycraft-ops__chip" aria-pressed="true" data-skill-filter="trained">Trained</button>
+						<button type="button" class="spycraft-ops__chip" aria-pressed="false" data-skill-filter="all">All</button>
+					</div>
+					<ol class="spycraft-list spycraft-skills" id="skills">
+						<li class="spycraft-list__head" aria-hidden="true">
+							<span class="spycraft-list__name">Skill</span>
+							<span class="spycraft-list__cell spycraft-list__cell--edit">Ranks</span>
+							<span class="spycraft-list__cell spycraft-list__cell--edit">Misc</span>
+							<span class="spycraft-list__cell spycraft-list__cell--edit">Cap</span>
+							<span class="spycraft-list__cell">Bonus</span>
+						</li>
+					</ol>
+				</section>
+
+				<div class="spycraft-field__column">
+					<section class="spycraft-file-section" aria-label="Weapons">
+						<h2 class="spycraft-file-head" data-tooltip="Target a token to attack it">Weapons</h2>
+						<ol class="spycraft-list spycraft-weapons">
+							<li class="spycraft-weapon-card" data-item-id="pistol">
+								<div class="spycraft-weapon-card__line">
+									<span class="spycraft-weapon-card__title">
+										<button type="button" class="spycraft-weapon-card__attack" data-action="rollAttack" aria-label="Attack with the service pistol" data-tooltip="Attack"><i class="fa-solid fa-crosshairs" inert></i></button>
+										<a class="spycraft-weapon-card__name" data-action="editItem">Pistol, service</a>
+									</span>
+									<dl class="spycraft-weapon-card__numbers">
+										<div class="spycraft-weapon-card__stat spycraft-weapon-card__stat--attack" data-tooltip="+8 = 5 base + 3 Dex"><dt>Atk</dt><dd>+8</dd></div>
+										<div class="spycraft-weapon-card__stat"><dt>Dmg</dt><dd>1d10</dd></div>
+										<div class="spycraft-weapon-card__stat"><dt>Err/Thr</dt><dd>1/20</dd></div>
+										<div class="spycraft-weapon-card__stat"><dt>Range</dt><dd>20 ft</dd></div>
+									</dl>
+								</div>
+								<div class="spycraft-weapon-card__line spycraft-weapon-card__ammo">
+									<span>9mm · Hollow point</span>
+									<ol class="spycraft-shot-pips" aria-label="5 of 8 shots">
+										<li class="spycraft-shot-pips__on"></li><li class="spycraft-shot-pips__on"></li><li class="spycraft-shot-pips__on"></li><li class="spycraft-shot-pips__on"></li><li class="spycraft-shot-pips__on"></li><li></li><li></li><li></li>
+									</ol>
+									<span>2 magazines</span>
+									<button type="button" class="spycraft-weapon-card__reload" data-action="reloadWeapon" aria-label="Reload" data-tooltip="Reload"><i class="fa-solid fa-rotate" inert></i></button>
+									<span class="spycraft-weapon-card__tags"><span class="spycraft-ops__chip spycraft-ops__chip--muted">Compact</span></span>
+								</div>
+							</li>
+							<li class="spycraft-weapon-card" data-item-id="carbine">
+								<div class="spycraft-weapon-card__line">
+									<span class="spycraft-weapon-card__title">
+										<button type="button" class="spycraft-weapon-card__attack" data-action="rollAttack" aria-label="Attack with the carbine" data-tooltip="Attack"><i class="fa-solid fa-crosshairs" inert></i></button>
+										<a class="spycraft-weapon-card__name" data-action="editItem">Carbine, 5.56mm</a>
+									</span>
+									<dl class="spycraft-weapon-card__numbers">
+										<div class="spycraft-weapon-card__stat spycraft-weapon-card__stat--attack"><dt>Atk</dt><dd>+8</dd></div>
+										<div class="spycraft-weapon-card__stat"><dt>Dmg</dt><dd>2d6</dd></div>
+										<div class="spycraft-weapon-card__stat"><dt>Err/Thr</dt><dd>1-2/19</dd></div>
+										<div class="spycraft-weapon-card__stat"><dt>Range</dt><dd>60 ft</dd></div>
+									</dl>
+								</div>
+								<div class="spycraft-weapon-card__line spycraft-weapon-card__ammo">
+									<span>5.56mm · Armor piercing</span>
+									<span class="spycraft-list__value">22/30</span>
+									<span class="spycraft-weapon-card__reloads--out">No magazines left</span>
+									<button type="button" class="spycraft-weapon-card__reload" data-action="reloadWeapon" aria-label="Reload" data-tooltip="Reload"><i class="fa-solid fa-rotate" inert></i></button>
+									<span class="spycraft-weapon-card__tags"><span class="spycraft-ops__chip spycraft-ops__chip--muted">AP 4</span><span class="spycraft-ops__chip spycraft-ops__chip--muted">Burst</span></span>
+								</div>
+							</li>
+							<li class="spycraft-weapon-card" data-item-id="knife">
+								<div class="spycraft-weapon-card__line">
+									<span class="spycraft-weapon-card__title">
+										<button type="button" class="spycraft-weapon-card__attack" data-action="rollAttack" aria-label="Attack with the combat knife" data-tooltip="Attack"><i class="fa-solid fa-crosshairs" inert></i></button>
+										<a class="spycraft-weapon-card__name" data-action="editItem">Knife, combat</a>
+									</span>
+									<dl class="spycraft-weapon-card__numbers">
+										<div class="spycraft-weapon-card__stat spycraft-weapon-card__stat--attack"><dt>Atk</dt><dd>+7</dd></div>
+										<div class="spycraft-weapon-card__stat"><dt>Dmg</dt><dd>1d6+2</dd></div>
+										<div class="spycraft-weapon-card__stat"><dt>Err/Thr</dt><dd>1/19</dd></div>
+										<div class="spycraft-weapon-card__stat"><dt>Range</dt><dd>—</dd></div>
+									</dl>
+								</div>
+							</li>
+							<li class="spycraft-weapon-card" data-item-id="">
+								<div class="spycraft-weapon-card__line">
+									<span class="spycraft-weapon-card__title">
+										<button type="button" class="spycraft-weapon-card__attack" data-action="rollAttack" aria-label="Attack unarmed" data-tooltip="Attack"><i class="fa-solid fa-hand-fist" inert></i></button>
+										<span class="spycraft-weapon-card__name">Unarmed</span>
+									</span>
+									<dl class="spycraft-weapon-card__numbers">
+										<div class="spycraft-weapon-card__stat spycraft-weapon-card__stat--attack"><dt>Atk</dt><dd>+7</dd></div>
+										<div class="spycraft-weapon-card__stat"><dt>Dmg</dt><dd>1d3+2</dd></div>
+										<div class="spycraft-weapon-card__stat"><dt>Err/Thr</dt><dd>1/20</dd></div>
+										<div class="spycraft-weapon-card__stat"><dt>Range</dt><dd>—</dd></div>
+									</dl>
+								</div>
+							</li>
+						</ol>
+						<details class="spycraft-file-more" data-keep-open="baseAttacks">
+							<summary>Base attacks</summary>
+							<ol class="spycraft-list">
+								<li class="spycraft-list__row"><span class="spycraft-list__name">Unarmed</span><span class="spycraft-list__value">+7</span></li>
+								<li class="spycraft-list__row"><span class="spycraft-list__name">Melee</span><span class="spycraft-list__value">+7</span></li>
+								<li class="spycraft-list__row"><span class="spycraft-list__name">Ranged</span><span class="spycraft-list__value">+8</span></li>
+							</ol>
+						</details>
+					</section>
+
+					<section class="spycraft-file-section" aria-label="Actions">
+						<h2 class="spycraft-file-head">Actions</h2>
+						<div class="spycraft-file-actions">
+							<button type="button" class="spycraft-ops__button" data-action="featAction" data-ref="fortunesOfWar" data-tooltip="Action · from Fortunes of War"><i class="fa-solid fa-shield" inert></i> Double DR</button>
+							<button type="button" class="spycraft-ops__button" data-action="featStance" data-ref="fencing" aria-pressed="true" data-tooltip="Stance · from Fencing Basics"><i class="fa-solid fa-person-rays" inert></i> Fencing stance</button>
+							<button type="button" class="spycraft-ops__button" data-action="featAction" data-ref="portableCover" data-tooltip="Action · from Portable Cover"><i class="fa-solid fa-person-shelter" inert></i> Take cover</button>
+							<button type="button" class="spycraft-ops__button" data-action="featAction" data-ref="aim" data-tooltip="Action · from Basic Combat"><i class="fa-solid fa-bullseye" inert></i> Aim</button>
+						</div>
+					</section>
+
+					<section class="spycraft-file-section" aria-label="Armor">
+						<h2 class="spycraft-file-head">Armor</h2>
+						<p class="spycraft-armor-line" data-item-id="vest">
+							<a class="spycraft-armor-line__name" data-action="editItem">Vest, tactical</a>
+							<span class="spycraft-ops__fact"><span class="spycraft-ops__fact-name">DR</span><span class="spycraft-ops__fact-value">4/2</span></span>
+							<span class="spycraft-ops__fact"><span class="spycraft-ops__fact-name">Def</span><span class="spycraft-ops__fact-value">−1</span></span>
+							<span class="spycraft-ops__fact"><span class="spycraft-ops__fact-name">ACP</span><span class="spycraft-ops__fact-value">−2</span></span>
+							<span class="spycraft-ops__fact"><span class="spycraft-ops__fact-name">Speed</span><span class="spycraft-ops__fact-value">−5 ft</span></span>
+						</p>
+					</section>
+				</div>
+			</div>
+		</section>
+	</section>
+</form>
+
+<script>
+	// The sample agent, invented for this page. Each skill: its key attributes, ranks, misc, class skill or not.
+	const MODS = { str: 2, dex: 3, con: 2, int: 1, wis: 1, cha: 0 };
+	const ATTRIBUTES = [
+		["str", "Str", 14], ["dex", "Dex", 16], ["con", "Con", 14], ["int", "Int", 12], ["wis", "Wis", 13], ["cha", "Cha", 10]
+	];
+	const SKILLS = [
+		["Acrobatics", ["str", "dex"], 0], ["Analysis", ["int", "wis"], 0], ["Athletics", ["str", "con"], 6, true],
+		["Blend", ["dex", "cha"], 0], ["Bluff", ["cha"], 0], ["Bureaucracy", ["int", "cha"], 0], ["Computers", ["int"], 0],
+		["Cultures", ["int"], 0, false, true], ["Drive", ["dex"], 4, true, true], ["Electronics", ["int", "wis"], 0],
+		["Falsify", ["int", "wis"], 0], ["Impress", ["cha"], 0], ["Intimidate", ["str", "wis"], 2, true],
+		["Investigation", ["wis", "cha"], 0], ["Manipulate", ["wis", "cha"], 0], ["Mechanics", ["int", "wis"], 0],
+		["Medicine", ["int", "wis"], 2], ["Networking", ["wis", "cha"], 0], ["Notice", ["wis"], 8, true],
+		["Profession", ["cha"], 2, true, true], ["Resolve", ["wis", "con"], 4, true], ["Science", ["int"], 0, false, true],
+		["Search", ["int"], 3, true], ["Security", ["int"], 0], ["Sense Motive", ["wis", "cha"], 0],
+		["Sleight of Hand", ["dex"], 0], ["Sneak", ["dex", "cha"], 3], ["Streetwise", ["wis", "cha"], 0],
+		["Survival", ["wis", "cha"], 2, true], ["Tactics", ["wis", "cha"], 6, true]
+	];
+	const FOCUSES = { Drive: 2, Profession: 1 };
+	const sign = (n) => (n < 0 ? `−${-n}` : `+${n}`);
+	const params = new URLSearchParams(location.search);
+	const sheet = document.getElementById("sheet");
+	// The paper file: white in place of the terminal's green, under core's light theme.
+	if (params.get("theme") === "paper") {
+		sheet.classList.replace("theme-dark", "theme-light");
+		sheet.classList.add("spycraft-ops--paper");
+	}
+	sheet.style.width = `${params.get("w") ?? 920}px`;
+	sheet.style.height = `${params.get("h") ?? 860}px`;
+
+	document.getElementById("attributes").innerHTML = ATTRIBUTES.map(([key, abbr, score]) => `
+		<li><div class="spycraft-ops__tile" data-tooltip="${abbr} ${score}">
+			<span class="spycraft-ops__tile-label">${abbr}</span>
+			<span class="spycraft-ops__tile-value">${sign(MODS[key])}</span>
+			<span class="spycraft-ops__tile-sub">${score}</span>
+		</div></li>`).join("");
+
+	const skills = document.getElementById("skills");
+	skills.insertAdjacentHTML("beforeend", `
+		<li class="spycraft-list__row" data-ranked="true">
+			<span class="spycraft-list__mark spycraft-list__mark--on" aria-hidden="true"></span>
+			<button type="button" class="spycraft-list__name spycraft-skill-name" data-action="rollKnowledge">Knowledge</button>
+			<span class="spycraft-list__cell spycraft-list__cell--dim spycraft-list__cell--attrs">Int</span>
+			<span class="spycraft-list__cell spycraft-list__cell--edit"></span><span class="spycraft-list__cell spycraft-list__cell--edit"></span><span class="spycraft-list__cell spycraft-list__cell--edit"></span>
+			<span class="spycraft-list__cell spycraft-list__value">+6</span>
+		</li>`);
+	for (const [name, attrs, ranks, classSkill = false, focus = false] of SKILLS) {
+		const mod = Math.max(...attrs.map((key) => MODS[key]));
+		const bonus = ranks + mod;
+		const focusChip = FOCUSES[name] ? `<span class="spycraft-ops__chip spycraft-ops__chip--muted spycraft-list__count">${FOCUSES[name]} ${FOCUSES[name] === 1 ? "focus" : "focuses"}</span>` : "";
+		skills.insertAdjacentHTML("beforeend", `
+			<li class="spycraft-list__row${ranks ? "" : " spycraft-list__row--dim"}" data-ranked="${ranks > 0}" data-name="${name.toLowerCase()}">
+				<span class="spycraft-list__mark${classSkill ? " spycraft-list__mark--on" : ""}" aria-label="${classSkill ? "Class skill" : "Cross-class skill"}" data-tooltip="${classSkill ? "Class skill" : "Cross-class skill"}"></span>
+				<button type="button" class="spycraft-list__name spycraft-skill-name" data-action="rollSkill" data-skill="${name}">${name}</button>
+				${focusChip}
+				<span class="spycraft-list__cell spycraft-list__cell--dim spycraft-list__cell--attrs">${attrs.map((key) => key[0].toUpperCase() + key.slice(1)).join("/")}</span>
+				<span class="spycraft-list__cell spycraft-list__cell--edit"><input type="text" value="${ranks}" aria-label="${name} ranks"></span>
+				<span class="spycraft-list__cell spycraft-list__cell--edit"><input type="text" name="system.skills.${name}.misc" value="0" aria-label="${name} misc"></span>
+				<span class="spycraft-list__cell spycraft-list__cell--edit spycraft-list__cell--dim">${classSkill ? 8 : 4}</span>
+				<span class="spycraft-list__cell spycraft-list__value">${sign(bonus)}</span>
+			</li>`);
+	}
+
+	// The filter bar: Trained shows ranked skills; the search narrows either view.
+	const search = document.getElementById("skill-search");
+	let filter = params.get("filter") === "all" ? "all" : "trained";
+	function applyFilter() {
+		const text = search.value.trim().toLowerCase();
+		for (const row of skills.querySelectorAll(".spycraft-list__row")) {
+			const matches = !text || (row.dataset.name ?? "knowledge").includes(text);
+			row.hidden = !matches || (filter === "trained" && row.dataset.ranked !== "true");
+		}
+		for (const chip of document.querySelectorAll("[data-skill-filter]")) chip.setAttribute("aria-pressed", String(chip.dataset.skillFilter === filter));
+	}
+	for (const chip of document.querySelectorAll("[data-skill-filter]")) {
+		chip.addEventListener("click", () => { filter = chip.dataset.skillFilter; applyFilter(); });
+	}
+	search.addEventListener("input", applyFilter);
+	applyFilter();
+
+	// Edit mode, as the title bar's switch sets it.
+	const toggle = document.getElementById("edit-toggle");
+	const setEditing = (on) => { sheet.classList.toggle("spycraft-editing", on); toggle.checked = on; };
+	toggle.addEventListener("change", () => setEditing(toggle.checked));
+	setEditing(params.get("edit") === "1");
+	sheet.addEventListener("submit", (event) => event.preventDefault());
+	document.querySelectorAll(".edit-points").forEach((node) => node.classList.add("spycraft-edit-only"));
+</script>
+</body>
+</html>

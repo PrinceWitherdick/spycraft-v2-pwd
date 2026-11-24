@@ -122,8 +122,21 @@ export function searchIndex(...parts) {
  * @param {string} query What was typed.
  */
 export function matchesSearch(search, query) {
-	const words = String(query ?? "").toLowerCase().split(/\s+/).filter(Boolean);
-	return words.every((word) => search.includes(word));
+	return searchWords(query).every((word) => search.includes(word));
+}
+
+/** The last query split, as a filter pass tests every row against the same one. */
+let lastQuery = "";
+let lastWords = [];
+
+/** @param {string} query @returns {string[]} Its lowercase words. */
+function searchWords(query) {
+	const text = String(query ?? "");
+	if (text !== lastQuery) {
+		lastQuery = text;
+		lastWords = text.toLowerCase().split(/\s+/).filter(Boolean);
+	}
+	return lastWords;
 }
 
 const ENTITIES = { amp: "&", lt: "<", gt: ">", quot: "\"", apos: "'", nbsp: " ", "#39": "'" };

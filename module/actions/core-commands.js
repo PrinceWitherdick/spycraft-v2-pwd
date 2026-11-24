@@ -1,4 +1,4 @@
-import { t, warn } from "../i18n.js";
+import { byName, t, warn } from "../i18n.js";
 import {
 	CORE_COMMANDS, POWER_UP, REMOTE_PENALTY, ROUND_GRANTS, SEARCH_TIMES, STOP_PROGRAM, commandsFor, foreignProgram, lockedOutOf, offeredCommands, pagesPerRound,
 	programDc, purgeOutcome, transferRounds
@@ -175,7 +175,7 @@ async function askCommand(keys, state, actor, grant) {
 function lockCandidates(state, actor) {
 	const locked = new Set(state.lockedOut ?? []);
 	return game.actors.filter((entry) => entry.system?.isCharacter && entry !== actor)
-		.sort((a, b) => Number(locked.has(b.uuid)) - Number(locked.has(a.uuid)) || a.name.localeCompare(b.name))
+		.sort((a, b) => Number(locked.has(b.uuid)) - Number(locked.has(a.uuid)) || byName(a, b))
 		.map((entry) => ({ value: entry.uuid, label: locked.has(entry.uuid) ? t("spycraft.coreCommand.lockedName", { name: entry.name }) : entry.name }));
 }
 

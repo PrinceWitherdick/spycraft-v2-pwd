@@ -27,6 +27,7 @@
 		"range": "5 ft. × 4",
 		"sizeHands": "D/2h",
 		"qualities": "",
+		"animation": "rock",
 		"subCategory": "TW",
 		"upgrades": 0,
 		"upgradeCost": 0,

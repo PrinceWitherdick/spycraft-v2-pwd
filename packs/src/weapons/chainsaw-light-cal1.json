@@ -27,6 +27,7 @@
 		"range": "",
 		"sizeHands": "S/1h",
 		"qualities": "BLD",
+		"animation": "chainsaw",
 		"subCategory": "SW",
 		"upgrades": 0,
 		"upgradeCost": 0,

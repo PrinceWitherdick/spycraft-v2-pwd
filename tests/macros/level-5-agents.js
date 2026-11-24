@@ -14,6 +14,11 @@
  * and holding its goal dice), a subsidiary cell under it, NPCs who join the
  * cell, and vehicles with agents at the wheel and aboard.
  *
+ * Then McGunz, a Level 5 Soldier carrying one weapon of every kind that animates differently (the rows of
+ * module/rules/effect-catalogue.js, M155–M157), proficient in all of them, for trying the weapon animations out:
+ * a pistol, a slug and a shot shotgun, each kind of grenade, a rocket launcher, a set charge, a whip and so on.
+ * Unarmed needs no weapon. The chat card lists what each weapon animates as.
+ *
  * Then a test mission for the Intel Phase (M127–M136), in the mission ledger: its name, a place on the mission globe,
  * objectives (some told to the team, one kept back), the example NPCs, a gear restriction, security, a time limit and a
  * draft bundle, with the Intel Phase started. Four briefings go with it, one in each look, in the "Level 5 test
@@ -49,13 +54,15 @@ const [
 	{ originFeatTree, startingXp }, { checkPrerequisites }, { defaultPickCategory, isPickable }, { WEAPON_CATEGORIES }, { goalDiceGrant, toolLimit },
 	{ boostedFacts },
 	{ BRIEFING_TYPE, changeIntelFiles, setBriefingShown, transmitBriefing }, { addReceipt }, { bundleEntryFor, changeBoard },
-	{ addNpc, saveMission }, { emptyMission }, { normalizeEntry }, { normalizeLocation }, { SETTINGS, getSetting }
+	{ addNpc, saveMission }, { emptyMission }, { normalizeEntry }, { normalizeLocation }, { SETTINGS, getSetting },
+	{ weaponKind }, { EFFECT_KINDS, EFFECT_ROWS }
 ] = await Promise.all([
 	load("config.js"), load("rules/core-tables.js"), load("actions/campaign.js"), load("rules/grants.js"),
 	load("sheets/grant-labels.js"), load("rules/creation.js"), load("rules/prerequisites.js"), load("rules/gear.js"),
 	load("rules/weapons.js"), load("rules/organizations.js"), load("rules/feat-picks.js"),
 	load("actions/briefing.js"), load("rules/intel-files.js"), load("actions/intel-phase.js"),
-	load("actions/mission.js"), load("rules/mission.js"), load("rules/intel-phase.js"), load("rules/locator.js"), load("settings.js")
+	load("actions/mission.js"), load("rules/mission.js"), load("rules/intel-phase.js"), load("rules/locator.js"), load("settings.js"),
+	load("rules/animation-preset.js"), load("rules/effect-catalogue.js")
 ]);
 
 /** Marks the actors a run makes, so the next run can replace them. */
@@ -558,6 +565,84 @@ async function buildAgent(cls, { bases, talents, specialties, feats, gear, folde
 	return { actor, name: classLine, origin: `${talent.name} ${specialty.name}`, player: player.name, warnings, notes };
 }
 
+/** The agent who carries a weapon of every animated kind. */
+const ARSENAL = { name: "McGunz", codeName: "Arsenal", class: "Soldier" };
+/** Marks McGunz among the test agents. */
+const ARSENAL_FLAG = "testArsenal";
+/** The weapon McGunz carries for a kind, where the first by name isn't the clearest example. */
+const ARSENAL_PICKS = {
+	pistol: "Beretta 92, 9mm P",
+	rifle: "Colt M4A1, 5.56x45mm NATO",
+	// The M203 and the other underbarrel launchers fire only mounted on a rifle (p272); the M79 fires alone.
+	grenadeLauncher: "Colt M79, 40mm",
+	javelin: "Javelin (×2)",
+	grenade: "Grenade, fragmentation (×3)",
+	incendiaryGrenade: "Grenade, thermite (×2)",
+	explosive: "Charge, satchel",
+	knife: "Knife, survival (dagger)",
+	sword: "Machete",
+	thrown: "Knife, throwing"
+};
+
+/**
+ * A weapon's kind as it animates: its kind, or for a shotgun loaded with shot, the spray of shot (module/rules/ammo.js).
+ * @param {Item} weapon
+ * @returns {string|null}
+ */
+const animatedKind = (weapon) => {
+	const kind = weaponKind(weapon.system);
+	return kind === "shotgun" && /\(shot\)/i.test(weapon.name) ? "shotgunShot" : kind;
+};
+
+/**
+ * McGunz: a Level 5 Soldier with one weapon of every kind that animates differently, proficient in all of them, so
+ * each animation can be tried from one sheet. A kind's weapon is its ARSENAL_PICKS entry, else the first personal
+ * weapon by name, else a vehicle weapon.
+ * @returns {Promise<{actor: Actor, carried: {kind: string, weapon: string}[], missing: string[]}>}
+ */
+async function buildArsenal({ classes, weapons, folder, campaign }) {
+	const soldier = classes.find((cls) => cls.name === ARSENAL.class) ?? classes.find((cls) => cls.system.tier === "base");
+	const byKind = new Map();
+	const sorted = [...weapons].sort((a, b) => (a.system.category === "vehicle") - (b.system.category === "vehicle") || a.name.localeCompare(b.name));
+	for (const weapon of sorted) {
+		const kind = animatedKind(weapon);
+		if (!kind) continue;
+		if (!byKind.has(kind) || ARSENAL_PICKS[kind] === weapon.name) byKind.set(kind, weapon);
+	}
+	// Unarmed attacks animate without a weapon in hand.
+	const kinds = EFFECT_KINDS.filter((kind) => kind !== "unarmed");
+	const carried = kinds.filter((kind) => byKind.has(kind)).map((kind) => ({ kind, weapon: byKind.get(kind) }));
+	const priority = PRIORITIES[soldier.name] ?? [...ATTRIBUTES];
+	const actor = await Actor.create({
+		name: ARSENAL.name,
+		type: "agent",
+		folder: folder.id,
+		ownership: { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.NONE },
+		flags: { [game.system.id]: { [FLAG]: true, [ARSENAL_FLAG]: true } },
+		system: {
+			attributes: Object.fromEntries(priority.map((key, index) => [key, { base: SPREAD[index] }])),
+			xp: startingXp(LEVEL, campaign.xpScale),
+			details: { codeName: ARSENAL.codeName },
+			// Trained in everything, so no weapon is refused or penalized for want of a proficiency.
+			proficiencies: [...PROFICIENCIES]
+		},
+		items: [soldier.toObject(), ...carried.map(({ weapon }) => weapon.toObject())]
+	});
+	const held = actor.items.find((item) => item.type === "class");
+	await actor.update({
+		"system.advancement": Array.from({ length: LEVEL }, (_, index) => ({
+			class: held.id,
+			vitality: index === 0 ? 0 : Math.ceil((held.system.vitalityDie + 1) / 2),
+			attribute: campaign.levels.attributes.includes(index + 1) ? priority[2] : ""
+		}))
+	});
+	return {
+		actor,
+		carried: carried.map(({ kind, weapon }) => ({ kind, weapon: weapon.name })),
+		missing: kinds.filter((kind) => !byKind.has(kind))
+	};
+}
+
 /** A compendium document by name. */
 async function fromPack(name, entry) {
 	const source = game.packs.get(`${game.system.id}.${name}`);
@@ -734,7 +819,7 @@ async function writeBriefings(agents, examples, players, notes) {
 			if (record) {
 				// As if the players' browsers had told the GC's they opened it, or read it to the end.
 				await changeIntelFiles((files) => briefing.send.receipts
-					.reduce((next, [index, stage]) => addReceipt(next, record.id, userId(index), stage, game.time.serverTime).state, files));
+					.reduce((next, [index, stage]) => addReceipt(next, record.id, userId(index), stage, game.time.serverTime), files));
 				const read = briefing.send.receipts.filter(([, stage]) => stage === "finished").length;
 				state = `sent to ${to.length} test players, ${briefing.send.receipts.length} opened it, ${read} read it all`;
 			} else {
@@ -818,7 +903,22 @@ async function main() {
 		return `<li>${title}${issues.length ? `<ul>${issues.map((issue) => `<li>${issue}</li>`).join("")}</ul>` : " ✔"}</li>`;
 	});
 
+	ui.notifications.info(`Arming ${ARSENAL.name} with a weapon of every animated kind…`);
+	let arsenalHtml;
+	try {
+		const arsenal = await buildArsenal({ classes, weapons: gearPacks[3].filter((item) => item.type === "weapon"), folder, campaign });
+		const lines = arsenal.carried.map(({ kind, weapon }) => `<li>${EFFECT_ROWS[kind].label}: ${weapon}</li>`);
+		arsenalHtml = `<h3>Animation test agent</h3><p>@UUID[${arsenal.actor.uuid}]{${arsenal.actor.name}} carries ${arsenal.carried.length}`
+			+ ` weapons, one of each kind that animates differently (unarmed needs none). Put the token on a scene with a target.</p>`
+			+ `<ul>${lines.join("")}</ul>`
+			+ (arsenal.missing.length ? `<p><em>No weapon in the compendium for: ${arsenal.missing.join(", ")}</em></p>` : "");
+	} catch (error) {
+		console.error(`Level ${LEVEL} test agents | ${ARSENAL.name}`, error);
+		arsenalHtml = `<h3>Animation test agent</h3><p><em>${ARSENAL.name} failed: ${error.message}</em></p>`;
+	}
+
 	ui.notifications.info("Building the example organizations, NPCs and vehicles…");
+	// McGunz stays out of the Agency and the vehicles: he's for trying weapons, not one of the team.
 	const examples = await buildExamples(results.map((result) => result.actor).filter(Boolean), folder);
 	const exampleRows = examples.map(({ actor, label, notes }) => (actor
 		? `<li>@UUID[${actor.uuid}]{${actor.name}} <em>(${label})</em></li>`
@@ -854,7 +954,7 @@ async function main() {
 		+ " The GC Toolkit's Intel files hold the briefings.</p>";
 
 	await ChatMessage.create({
-		content: `<h3>Level ${LEVEL} test agents</h3><ul>${rows.join("")}</ul><h3>Example sheets</h3><ul>${exampleRows.join("")}</ul>${missionHtml}`,
+		content: `<h3>Level ${LEVEL} test agents</h3><ul>${rows.join("")}</ul>${arsenalHtml}<h3>Example sheets</h3><ul>${exampleRows.join("")}</ul>${missionHtml}`,
 		whisper: [game.user.id]
 	});
 	ui.notifications.info(`Built ${results.filter((result) => result.actor).length} of ${building.length} Level ${LEVEL} agents,`

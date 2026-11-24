@@ -1,3 +1,4 @@
+import { MISSION_START_ORDER, SCENE_END_ORDER, registerMissionStart, registerSceneEnd } from "./mission-steps.js";
 import { cardState, postCheckCard, recordCheckChange, registerCardAction, registerCardNotes } from "../chat/check-card.js";
 import { appendControls, flagState, postCard, renderCard, showDice } from "../chat/cards.js";
 import { money, parseDc, signed, t, warn } from "../i18n.js";
@@ -379,6 +380,10 @@ function feeNotes(state) {
 
 /** Called during init. */
 export function registerContacts() {
+	// Every contact may be called again each mission (p461).
+	registerMissionStart(() => startMissionContacts(), { order: MISSION_START_ORDER.resets });
+	// Contacts out of reach for the scene come back, and people summoned but not directed withdraw (p146, p461).
+	registerSceneEnd(() => endSceneContacts(), { order: SCENE_END_ORDER.contacts });
 	registerCardAction("consultantPaid", {
 		icon: "fa-solid fa-money-bill",
 		label: (state) => (state.consultantFee?.amount == null ? t("spycraft.contacts.fee.payAny") : t("spycraft.contacts.fee.payButton", { amount: money(state.consultantFee.amount) })),

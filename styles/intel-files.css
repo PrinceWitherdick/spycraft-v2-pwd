@@ -253,11 +253,11 @@ every colour: this file names none. Drawers and folders open in place, without a
 	cursor: pointer;
 }
 
-/* The tick on the card: dark ink, stamp-red once ticked. Its selector outranks the look's own ticks (styles/ops.css). */
-.spycraft.application .spycraft-intel-files.themed.theme-dark .spycraft-file__shown > input:is([type="checkbox"]):not(:disabled, [readonly]) {
-	--checkbox-background-color: var(--spycraft-ops-manila-ink);
-	--checkbox-checked-color: var(--spycraft-ops-stamp);
-	--checkbox-checkmark-color: var(--spycraft-ops-chrome-hi);
+/* The tick on the card: dark ink, stamp-red once ticked (the tick tokens, styles/spycraft.css). */
+.spycraft-intel-files .spycraft-file__shown {
+	--spycraft-tick-bg: var(--spycraft-ops-manila-ink);
+	--spycraft-tick-checked: var(--spycraft-ops-stamp);
+	--spycraft-tick-mark: var(--spycraft-ops-chrome-hi);
 }
 
 /* The folder laid open: the same sliding row as a drawer's body. */
@@ -313,15 +313,6 @@ every colour: this file names none. Drawers and folders open in place, without a
 .spycraft-intel-files .spycraft-file__receipts {
 	gap: 0;
 	padding-inline-start: 1.5rem;
-}
-
-.spycraft-intel-files :is(.spycraft-file__sending-line, .spycraft-file__actions) {
-	display: flex;
-	flex-direction: row;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 0.5rem;
-	margin: 0;
 }
 
 .spycraft-intel-files .spycraft-file__sending-line {

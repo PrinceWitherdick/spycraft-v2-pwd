@@ -1,11 +1,12 @@
-import { postCard, renderCard } from "../chat/cards.js";
+import { postCard, postNote, renderCard } from "../chat/cards.js";
 import { money, signed, t } from "../i18n.js";
 import { adjustedThreatLevel } from "../rules/action-dice.js";
 import { threatChange } from "../rules/threat-level.js";
-import { SETTINGS, setSetting } from "../settings.js";
+import { SETTINGS, getSetting, setSetting } from "../settings.js";
 import { activeAgents, countsAsPlayerCharacter, missionThreatLevel, playerAgents } from "./action-dice.js";
 import { activeCampaign } from "./campaign.js";
 import { formatReward } from "./mission.js";
+import { MISSION_START_ORDER, registerMissionStart } from "./mission-steps.js";
 import { actorsInPlay } from "./scene.js";
 import { spycraftDialog } from "../dialogs.js";
 
@@ -48,7 +49,7 @@ const pair = (from, to) => ({ text: from === to ? `${to}` : `${from} → ${to}`,
  * @param {number} to
  * @returns {object} The threat-card template's context.
  */
-export function threatChangeContext(from, to) {
+function threatChangeContext(from, to) {
 	const team = missionThreatLevel(activeAgents());
 	const change = threatChange({
 		defaultLevel: team.default,
@@ -113,4 +114,19 @@ export async function adjustThreatLevel(adjustment) {
 	]);
 	await postCard(null, card);
 	return true;
+}
+
+/**
+ * The team's Threat Level is worked out at the start of each mission (p425), so the GC's step on the last one ends with
+ * it. The GC is told, since that step moved NPCs, DCs and rewards.
+ */
+async function startMissionThreat() {
+	if (!getSetting(SETTINGS.threatAdjustment)) return;
+	await setSetting(SETTINGS.threatAdjustment, 0);
+	await postNote(null, t("spycraft.threat.newMission", { level: missionThreatLevel(activeAgents()).default }), { mode: "gm" });
+}
+
+/** Called during init: New Mission ends the GC's Threat Level step. */
+export function registerThreatAdjust() {
+	registerMissionStart(startMissionThreat, { order: MISSION_START_ORDER.threat });
 }

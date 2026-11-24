@@ -14,6 +14,7 @@ import { IMPORT_MACRO_COMMAND, IMPORT_MACRO_IMG } from "../module/importer/macro
 import { ARMOR_SLOTS, ATTRIBUTES, FEAT_TREES, GRANT_TYPES, ORIGIN_CATEGORIES, ORIGIN_TYPES, SKILLS, UPGRADE_TARGETS, VEHICLE_TYPES } from "../module/config.js";
 import { CHECKS } from "../module/rules/checks-table.js";
 import { ARCHETYPES } from "../module/archetypes/index.js";
+import { EFFECT_KINDS } from "../module/rules/effect-catalogue.js";
 import { abilityKey, abilityLevels, maxClassLevel } from "../module/rules/classes.js";
 import { unknownQualities } from "../module/rules/gear-codes.js";
 import { grantKeys, totalGrants, upgradeOriginGrants } from "../module/rules/grants.js";
@@ -161,6 +162,7 @@ describe("classes (p32–87)", () => {
  * Each gear type's `system` fields, as module/data-models/gear.js defines
  * them. The models need Foundry to load, so the lists are kept here; a field
  * added to a model needs adding here and to the parser (scripts/parse/gear.js).
+ * A weapon's `animation` is written by hand where it's set, and kept by a re-parse.
  */
 const GEAR_BASE = ["description", "source", "caliber", "weight", "quantity", "complexity", "year", "streetValue", "includes", "pick", "carried"];
 const GEAR_FIELDS = {
@@ -218,7 +220,9 @@ describe("gear (p213–323)", () => {
 			// Rules are written only for the entries that have them (module/rules/gear-rules.js), with their version.
 			const written = GEAR_RULE_FIELDS.filter((key) => key in doc.system);
 			expect(written.length === 0 || written.length === GEAR_RULE_FIELDS.length, `${doc.name}: rules and rulesVersion`).toBe(true);
-			const keys = Object.keys(doc.system).filter((key) => !GEAR_RULE_FIELDS.includes(key));
+			// So is the animation a weapon names where its category can't tell (module/rules/effect-catalogue.js).
+			if ("animation" in doc.system) expect(doc.type === "weapon" && EFFECT_KINDS.includes(doc.system.animation), `${doc.name}: animation`).toBe(true);
+			const keys = Object.keys(doc.system).filter((key) => !GEAR_RULE_FIELDS.includes(key) && key !== "animation");
 			expect(keys.sort(), `${doc.name} (${doc.type})`).toEqual([...GEAR_FIELDS[doc.type]].sort());
 			expect(Object.keys(doc.system.pick).sort()).toEqual(["category", "source"]);
 		}

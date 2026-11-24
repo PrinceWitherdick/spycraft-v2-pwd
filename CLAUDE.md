@@ -3,8 +3,10 @@
 A Foundry VTT **v14** game system for Spycraft 2.0. The repo is private. This folder is the git
 checkout, and Foundry loads it from `Data/systems/spycraft-v2-pwd`.
 
-Milestones M1–M53 and M55–M146 are built (`docs/ROADMAP.md`); M147 is planned (`docs/plans/m137-m147.md`), and
-M148–M149 (`docs/plans/m148-m149-feat-tree.md`).
+Milestones M1–M53, M55–M148 and M155–M157 are built (`docs/ROADMAP.md`; the last audit's briefs are in `docs/plans/m137-m147.md`).
+The agent file (`docs/plans/m148-m154-agent-file.md`) has M148 built and approved, in two themes (green terminal and
+white paper). Planned and not built: M149–M154 and the rest of weapon effects, M158–M163 (`docs/plans/m155-m163-weapon-effects.md`).
+Also planned: the feat tree view, M164–M165 (`docs/plans/m164-m165-feat-tree.md`).
 Nothing has been released yet. M54's release tooling is in place, but the rename the Spycraft name needs waits on the
 IP owners, and Alex handles that.
 
@@ -31,9 +33,12 @@ Full details are in `docs/LEGAL.md`.
   `Data/` folder on purpose, because Foundry serves `Data/` to players.
 - **Extracting text:** `npm run extract -- --pages a-b [--layout]` writes cleaned page text to
   `.extract/pages/`. See `docs/extraction.md`.
-- **Cloud sessions** have no PDF. A SessionStart hook clones the cleaned text into `.extract/` from a private
-  repo of its own (`npm run book:pull`). After extracting on the PDF machine, run `npm run book:push`. See
-  `docs/extraction.md`.
+- **Cloud sessions** have no PDF. The cleaned text, already extracted, lives in the private repo
+  `PrinceWitherdick/spycraft-v2-pwd-book`, and a SessionStart hook clones it into `.extract/` (`npm run book:pull`).
+  If the hook says it couldn't fetch it, the repo isn't in the session's GitHub scope yet: attach it with the
+  `add_repo` tool (owner `PrinceWitherdick`, repo `spycraft-v2-pwd-book`), then run `npm run book:pull`. Do this
+  before any rules work; don't fall back on the plan's or the packs' numbers. After extracting on the PDF machine,
+  run `npm run book:push`. See `docs/extraction.md`.
 - **Page numbers:** code and docs cite **PDF page = printed page + 2**.
 - **Where to look first:** `docs/rules/` summarizes every chapter with page ranges. Verify numbers
   on the cited page before encoding them.
@@ -59,6 +64,7 @@ npm run premades  # rebuild packs/src/agents, one agent per archetype, in a sand
 npm run cross-class  # copy the cross-class abilities' data into the Pointman and Schemer (--check only reports)
 npm run wiki      # wiki/ + the Guides pages -> dist/wiki (HTML site and GitHub-wiki tree; --publish later)
 npm run wiki:shots  # the wiki's screenshots (wiki/shots.json) into wiki/images, in a sandbox (--only a,b)
+npm run mockup    # the agent file's static mock-up (docs/design/mockups) into .smoke/mockups, no Foundry (--fonts dir)
 npm run pack      # packs/src -> packs (run with Foundry closed)
 npm run unpack    # packs -> packs/src
 ```
@@ -88,7 +94,7 @@ Off-centre words are bugs: words high or low in a chip, button or table head, be
 against the next entry in a row. The rules are in `docs/design/classic-style.md`.
 
 - **After adding or restyling any window's markup or CSS,** run `npm run smoke -- --batch layout`. It draws
-  the window with real content and measures every chip, tick row, icon row and row of entries
+  the window with real content and measures every chip, tick row, icon row, row of entries and field's buttons
   (`tests/foundry/layout-audit.js`). Fix every finding. Don't raise the limits.
 - **Cover what you add.** If a window or step isn't in `tests/foundry/layout.smoke.js` yet, add it, with
   enough content that the new rows are drawn. The batch counts what it measured, so a skipped piece can't pass.
@@ -96,6 +102,11 @@ against the next entry in a row. The rules are in `docs/design/classic-style.md`
   label holding one a centred row. Put a tick and its words in one `label`. Size a tick with `--checkbox-size`,
   never `width`/`height`: Foundry draws the square at `--checkbox-size`, whatever the box.
 - **Rows** set `align-items: center` and space entries with `gap`. Zero Foundry's margin under list entries.
+- **A field and its buttons stand one height.** A button, chip, select or other control beside a text field in a row
+  is exactly the field's height (1px leeway), so the row reads as one bar, like a search box and its filters. A bare icon or link button, with no border or fill,
+  is left out. Size both
+  from one custom property, and trim the control's words to their capitals so they still sit in its middle. The layout
+  audit's `field` check measures it.
 - The batch measures at 1×. For a new chip or button, also run the `text-centring` skill at 1.25× and 1.5×.
 
 ## Releases
@@ -114,6 +125,6 @@ against the next entry in a row. The rules are in `docs/design/classic-style.md`
 - `docs/design/classic-style.md`: the Classic sheets' style guide (tokens and shared pieces in `styles/classic.css`).
 - `docs/design/ops-style.md`: the ops look's style guide, for the Intel Phase window, the mission globe and the
   Toolkit's Intel files (tokens and shared pieces in `styles/ops.css`).
-- `docs/ROADMAP.md`: milestones M0–M149.
+- `docs/ROADMAP.md`: milestones M0–M165.
 - `CHANGELOG.md`: what each release holds.
 - `docs/LEGAL.md`: the OGL and Product Identity rules.

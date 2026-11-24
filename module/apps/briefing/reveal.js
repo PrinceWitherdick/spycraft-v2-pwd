@@ -268,7 +268,8 @@ export class Reveal {
 		} else if (this.options.mode === "strike") {
 			unit.pending.before(unit.node.ownerDocument.createTextNode(text));
 		} else {
-			unit.node.data = unit.full.slice(0, next);
+			// The shown node always holds what's shown so far, so the frame's letters are only added to its end.
+			unit.node.appendData(text);
 		}
 		unit.shown = next;
 		if (unit.shown >= unit.full.length) {
@@ -277,7 +278,8 @@ export class Reveal {
 			if (this.options.reduced) unit.node.parentElement?.classList.add("spycraft-briefing__faded");
 		} else {
 			// A cipher block's glyphs are redrawn by #rescramble after each frame's landing.
-			if (this.options.mode !== "scramble") unit.pending.textContent = unit.full.slice(next);
+			// What's still hidden loses the letters just shown from its start, in place.
+			if (this.options.mode !== "scramble") unit.pending.firstChild?.deleteData(0, text.length);
 			if (this.cursor) unit.pending.before(this.cursor);
 		}
 	}

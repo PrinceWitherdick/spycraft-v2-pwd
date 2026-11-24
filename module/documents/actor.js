@@ -1,6 +1,6 @@
 import { FOCUSED_STATUSES, addStatuses, askStatusFocus } from "../actions/conditions.js";
 import { GM_TOOLKIT_TYPE, offersGmToolkit } from "../actions/gm-toolkit.js";
-import { miniatureMechanisms } from "../data-models/gear.js";
+import { namingMechanisms } from "../data-models/gear.js";
 import { dialogClasses } from "../dialogs.js";
 import { SYSTEM_PATH } from "../system-id.js";
 
@@ -22,12 +22,12 @@ const DEFAULT_IMAGES = Object.freeze({ agent: AGENT_IMAGE, npc: NPC_IMAGE });
  */
 export class SpycraftActor extends foundry.documents.Actor {
 	/**
-	 * Its miniature gear pick Mechanisms, mapped once each preparation before its items derive, so each item looks
-	 * itself up rather than searching the rest (module/data-models/gear.js).
+	 * Its miniature gear pick and Proteus Mechanisms, mapped once each preparation before its items derive, so each item
+	 * looks itself up rather than searching the rest (module/data-models/gear.js).
 	 * @override
 	 */
 	prepareEmbeddedDocuments() {
-		this.miniatures = miniatureMechanisms(this.items);
+		({ miniatures: this.miniatures, proteus: this.proteusMechanisms } = namingMechanisms(this.items));
 		super.prepareEmbeddedDocuments();
 	}
 

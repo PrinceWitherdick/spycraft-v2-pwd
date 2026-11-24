@@ -621,7 +621,8 @@
 						"uses": {
 							"per": "mission",
 							"max": "@cell.uses"
-						}
+						},
+						"doppelganger": true
 					}
 				]
 			}

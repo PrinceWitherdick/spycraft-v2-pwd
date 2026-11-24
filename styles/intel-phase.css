@@ -17,17 +17,6 @@ the shared pill and tag, as readout chips. */
 	flex: none;
 }
 
-.spycraft-intel-phase .spycraft-intel-phase__actions,
-.spycraft-intel-phase .spycraft-intel-phase__gc,
-.spycraft-intel-phase .spycraft-intel-card__head {
-	display: flex;
-	flex-direction: row;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 0.5rem;
-	margin: 0;
-}
-
 /* The head (the shared ops head, styles/ops.css): the mission's name over the phase's status line, and the readout
 chips at its far end. */
 .spycraft-intel-phase .spycraft-intel-phase__status {
@@ -108,24 +97,6 @@ chips at its far end. */
 	border: 1px solid var(--spycraft-ops-edge-dim);
 	border-radius: 2px;
 	background: var(--spycraft-ops-panel);
-}
-
-.spycraft-intel-phase .spycraft-bundle-status--accepted,
-.spycraft-intel-phase .spycraft-intel-vote--accept {
-	border-color: var(--spycraft-good);
-	color: var(--spycraft-good);
-}
-
-.spycraft-intel-phase .spycraft-bundle-status--refused,
-.spycraft-intel-phase .spycraft-intel-vote--refuse {
-	border-color: var(--spycraft-bad);
-	color: var(--spycraft-bad);
-}
-
-.spycraft-intel-phase .spycraft-bundle-status--offered {
-	border-color: var(--spycraft-selected);
-	background: color-mix(in srgb, var(--spycraft-selected) 12%, transparent);
-	color: var(--spycraft-selected);
 }
 
 /* The team's cards, as many to a row as fit. */

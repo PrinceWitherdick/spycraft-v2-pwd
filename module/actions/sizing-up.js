@@ -1,7 +1,7 @@
-import { appendControls, flagState, postNote } from "../chat/cards.js";
+import { appendControls, flagState, postNote, whisperTo } from "../chat/cards.js";
 import { registerCardNotes } from "../chat/check-card.js";
 import { GEAR_TYPES, SKILLS } from "../config.js";
-import { signed, t, warn } from "../i18n.js";
+import { compareText, signed, t, warn } from "../i18n.js";
 import { askAnswerer } from "../queries.js";
 import { MISSION_SOURCES } from "../rules/gear.js";
 import {
@@ -40,7 +40,7 @@ const HIDE_TIMEOUT = 2 * 60_000;
  * Who sees what sizing up tells: the user who took the action, and the GC.
  * @returns {string[]} User ids.
  */
-const sizerAndGc = () => [...new Set([game.user.id, ...game.users.filter((user) => user.isGM).map((user) => user.id)])];
+const sizerAndGc = () => whisperTo();
 
 /**
  * A character's total bonus with a skill, with each of its attributes (module/actions/check.js defaultCheck), as Mark
@@ -124,7 +124,7 @@ async function prepareSkills(actor, rule) {
  */
 function markFields() {
 	const options = [{ value: "", label: "—" }, ...Object.keys(SKILLS).map((key) => ({ value: key, label: t(`spycraft.skills.${key}`) }))
-		.sort((a, b) => a.label.localeCompare(b.label))];
+		.sort((a, b) => compareText(a.label, b.label))];
 	return Array.from({ length: MARK_SKILLS }, (_, index) => ({ name: `skill${index}`, label: t("spycraft.sizingUp.mark.skill", { number: index + 1 }), options }));
 }
 

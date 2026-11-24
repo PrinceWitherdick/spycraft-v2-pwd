@@ -5,6 +5,8 @@
 import { currentIntelFiles } from "../../module/actions/briefing.js";
 import { currentMission } from "../../module/actions/campaign.js";
 import { currentBoard } from "../../module/actions/intel-phase.js";
+import { weaponKind } from "../../module/rules/animation-preset.js";
+import { EFFECT_KINDS } from "../../module/rules/effect-catalogue.js";
 import { fileOf, receiptTally } from "../../module/rules/intel-files.js";
 import { describe, expect, it, waitFor } from "./harness.js";
 
@@ -21,7 +23,13 @@ describe("test-macros", () => {
 	it("builds a Level 5 agent for each base class, each with gear", async () => {
 		await runMacro("level-5-agents.js", { replaceMission: true });
 		const folder = game.folders.find((entry) => entry.type === "Actor" && entry.name === "Level 5 test agents");
-		const agents = folder.contents.filter((actor) => actor.type === "agent");
+		// McGunz, who carries a weapon of every animated kind, is checked on his own below.
+		const agents = folder.contents.filter((actor) => actor.type === "agent" && !actor.getFlag(game.system.id, "testArsenal"));
+		const mcgunz = folder.contents.find((actor) => actor.getFlag(game.system.id, "testArsenal"));
+		expect(mcgunz?.name, "the animation test agent").toBe("McGunz");
+		const kinds = new Set(mcgunz.items.filter((item) => item.type === "weapon").map((item) => weaponKind(item.system)));
+		for (const kind of EFFECT_KINDS.filter((entry) => !["unarmed", "shotgunShot"].includes(entry))) expect(kinds.has(kind), `McGunz's ${kind}`).toBe(true);
+		expect(mcgunz.items.some((item) => item.type === "weapon" && /\(shot\)/.test(item.name)), "McGunz's shotgun firing shot").toBe(true);
 		const bases = (await game.packs.get(`${game.system.id}.classes`).getDocuments()).filter((cls) => cls.system.tier === "base");
 		expect(agents.length, "an agent per base class").toBe(bases.length);
 		// Mission picks, Possessions and the Lifestyle's vehicle (p217–221).
@@ -102,8 +110,8 @@ describe("test-macros", () => {
 		await runMacro("level-5-agents.js", { classes: [first.name], replaceMission: true });
 		expect(agents.some((actor) => game.actors.has(actor.id)), "the first run's agents gone").toBe(false);
 		const flagged = game.actors.filter((actor) => actor.getFlag(game.system.id, "testAgent"));
-		expect(flagged.filter((actor) => actor.type === "agent").length, "the second run's one agent").toBe(1);
-		expect(flagged.length, "one set of test actors").toBe(1 + 2 + 5 + 4);
+		expect(flagged.filter((actor) => actor.type === "agent").length, "the second run's one agent, and McGunz").toBe(2);
+		expect(flagged.length, "one set of test actors").toBe(1 + 1 + 2 + 5 + 4);
 		expect(pages.some((entry) => game.journal.has(entry.parent.id)), "the first run's briefings gone").toBe(false);
 		expect(briefings().length, "one set of briefings").toBe(4);
 		expect(sent(pages).length, "the first run's transmissions gone").toBe(0);

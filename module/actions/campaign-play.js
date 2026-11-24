@@ -1,3 +1,4 @@
+import { MISSION_START_ORDER, registerMissionStart } from "./mission-steps.js";
 import { postNote } from "../chat/cards.js";
 import { commitCheckChange, recordCheckChange, registerCardAction, registerCardFields, rolledFromDialog } from "../chat/check-card.js";
 import { personalShiftToward } from "../data-models/campaign-fields.js";
@@ -435,6 +436,11 @@ function complexShiftField(_actor, state, context) {
 
 /** Called during init. */
 export function registerCampaignPlay() {
+	// Revolving door brings the fallen back, and cakewalk's picks are made afresh each Intel Phase (p408, p410).
+	registerMissionStart(async () => {
+		await reviveFallen();
+		await clearCakewalkPicks();
+	}, { order: MISSION_START_ORDER.revive });
 	registerCardFields(complexShiftField);
 	registerCardAction("declineCritical", {
 		icon: "fa-solid fa-hand",

@@ -25,7 +25,8 @@
     "wiki:shots": "node scripts/wiki-shots.js",
     "smoke": "node scripts/smoke.js",
     "smoke:all": "node scripts/smoke-all.js",
-    "a11y:report": "node scripts/a11y-report.js"
+    "a11y:report": "node scripts/a11y-report.js",
+    "mockup": "node scripts/mockup-shots.js"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

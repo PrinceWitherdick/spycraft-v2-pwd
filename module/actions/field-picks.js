@@ -1,3 +1,4 @@
+import { SCENE_END_ORDER, registerSceneEnd } from "./mission-steps.js";
 import { appendControls, flagState, postNote } from "../chat/cards.js";
 import { CALIBERS, CATEGORY_LETTERS, MAX_CALIBER } from "../config.js";
 import { compareText, t, warn } from "../i18n.js";
@@ -98,7 +99,7 @@ export async function lowerCaliber() {
 
 /**
  * At the end of a scene the Caliber rose in, offer the agents a gear swap with their Faction or network (p224, p400).
- * Called by endScene (module/actions/scene.js) once the next scene has begun.
+ * An End Scene step (module/actions/scene.js endScene), once the next scene has begun.
  * @param {string} ended The scene that ended.
  * @returns {Promise<ChatMessage|null>}
  */
@@ -342,5 +343,7 @@ function activateCards(message, html) {
 
 /** Called during init. */
 export function registerFieldPicks() {
+	// A scene the Caliber rose in ends with a gear swap (p224), once the next scene has begun.
+	registerSceneEnd(({ ended }) => offerGearSwap(ended), { order: SCENE_END_ORDER.gearSwap });
 	Hooks.on("renderChatMessageHTML", activateCards);
 }

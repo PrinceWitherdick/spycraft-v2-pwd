@@ -245,6 +245,12 @@ the agent sheet does, so the window mustn't clip it. */
 	width: auto;
 }
 
+/* Beside the choice field, the remove button is the field's height, still square (CLAUDE.md, "Layout"). */
+.spycraft-vehicle .spycraft-vehicle__upgrades > li:has(> input[type="text"]) > .spycraft-icon-button {
+	width: var(--input-height, 1.75rem);
+	height: var(--input-height, 1.75rem);
+}
+
 /* Membership, Structure and Headquarters: each caption above its field, like the sheet's other labels. */
 :is(.spycraft-npc, .spycraft-organization) .spycraft-lines {
 	display: grid;
