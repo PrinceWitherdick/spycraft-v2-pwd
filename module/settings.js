@@ -71,6 +71,10 @@ export const SETTINGS = Object.freeze({
 	animationEntries: "animationEntries",
 	// Whether weapons animate as the attack is made or as its damage is rolled (module/actions/animations.js).
 	animateOn: "animateOn",
+	// Whether a blast shakes this user's screen and a flash/bang flashes on it (module/actions/effects.js, M157).
+	effectsMotion: "effectsMotion",
+	// Whether fire, smoke and gas on the map show a looping effect while they last (module/actions/effects.js, M157).
+	lingeringEffects: "lingeringEffects",
 	// Set once the GCs have been whispered the welcome card naming the recommended modules (module/chat/welcome-card.js).
 	welcomePosted: "welcomePosted",
 	// What the agents have invented (Tables 2.40–2.41, module/actions/inventions.js): {contagions: {key: record}}.
@@ -271,6 +275,24 @@ export function registerSettings() {
 			initial: "attack",
 			choices: { attack: "spycraft.settings.animateOn.attack", damage: "spycraft.settings.animateOn.damage" }
 		})
+	});
+	game.settings.register(SYSTEM_ID, SETTINGS.effectsMotion, {
+		name: "spycraft.settings.effectsMotion.name",
+		hint: "spycraft.settings.effectsMotion.hint",
+		scope: "client",
+		config: true,
+		type: Boolean,
+		default: true
+	});
+	game.settings.register(SYSTEM_ID, SETTINGS.lingeringEffects, {
+		name: "spycraft.settings.lingeringEffects.name",
+		hint: "spycraft.settings.lingeringEffects.hint",
+		scope: "world",
+		config: true,
+		type: Boolean,
+		default: true,
+		// Turned off, what's showing goes too; turned on, what's on the map starts again.
+		onChange: () => import("./actions/effects.js").then(({ refreshLingering }) => refreshLingering())
 	});
 	game.settings.register(SYSTEM_ID, SETTINGS.welcomePosted, { scope: "world", config: false, type: Boolean, default: false });
 

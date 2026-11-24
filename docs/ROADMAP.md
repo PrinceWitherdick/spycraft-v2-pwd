@@ -5282,13 +5282,14 @@ brief are in `docs/plans/m148-m154-agent-file.md`.
 
 An audit of the JB2A weapon animations against Automated Animations 7, Sequencer 10, the free JB2A and what Cyberpunk
 RED's players get (2026-11-24). The findings and each milestone's brief are in `docs/plans/m155-m163-weapon-effects.md`.
-M155 and M156 are built; the rest isn't.
+M155, M156 and M157 are built; the rest isn't.
 
 - **M155:** fix what's there: entries in A-A 7's shape and updatable, our own "animate on damage" setting, misses that
   miss. Built; see below.
 - **M156:** the right animation for each weapon: new kinds, grenades by what they do, shot against slug, rockets.
   Built; see below.
 - **M157:** blasts, cones and things that land, through a small Sequencer layer of our own; what a blast leaves behind.
+  Built; see below.
 - **M158:** muzzle flash, impact, token movement, and marks for critical hits and errors.
 - **M159:** ammunition that changes the look.
 - **M160:** sound (waits on Alex's answer about shipping files).
@@ -5358,6 +5359,52 @@ M155 and M156 are built; the rest isn't.
   the whip's trail are best guesses from the free JB2A's list; no Foundry ran.
 - Not run here: two smoke tests were added to `tests/foundry/animations.smoke.js` (a Molotov and a blowgun, a
   shotgun's shot). Run the animations batch with its modules.
+
+### M157: Blasts, cones and things that land (built; smoke tests written, not yet run in Foundry)
+
+- **The layer.** `module/actions/effects.js` is the only code that uses Sequencer: `projectile`, `burst`, `cone`,
+  `mark` and `linger`, in pixels and squares, behind Sequencer and a JB2A module (not A-A). What plays is data in
+  `module/rules/effect-catalogue.js` (`BLAST_LOOKS`, `CONE_LOOKS`, `LINGER_LOOKS`, and pure helpers for sizes and
+  points), every path checked against the free JB2A's list.
+- **A charge thrown at a square** flies from the thrower to the spot (`animateThrow`), as its kind's projectile.
+- **The blast goes off where its Region goes down.** `placeArea` flags each blast, cluster and cone Region with its
+  look and its dice's highest roll, and every client plays it on `createRegion`, for itself: an explosion, a
+  fireball, a flash/bang's flash, or a cluster's bomblets, at Ground Zero and sized to its rings. A deviated miss
+  bounces from where it was aimed first, as the weapon it was. Every caller of `placeArea` and `placeBlast` gets it
+  (demolition, traps, the GC's explosion hazard, set charges). A Region moved later doesn't play again.
+- **Scale by damage:** small to 40 at most, large to 60, huge past that; large and huge shake the screen, huge leaves
+  scorched earth for a few seconds.
+- **Cones:** a beehive round's or a directional mine's cone sprays 7 rounds across its 90°, and a fire cone plays one
+  jet, along the Region's rotation and length.
+- **Shake, with a way out:** a client setting, "Shake and Flash for Blasts" (`effectsMotion`), and Foundry's
+  photosensitive mode whatever it says, turn the shake off and show a flash/bang as smoke. Every client plays the
+  blast for itself so each viewer's choice holds.
+- **Suppressive Fire and a Strafe's empty squares:** Suppressive Fire's 5 rounds fly into its square, spread over it;
+  a Strafe's rounds fly into each empty square between its targets (`strafeGaps`), while A-A plays the targets.
+- **What's left behind:** fire loops flames in each square, smoke a plume and gas a tinted fog across its cloud,
+  persisted by the active GM and named after the Region; replayed when a fire spreads or a cloud grows, ended when
+  the Region goes (and on `canvasReady` for one deleted while no GM was on). A smoke or gas cloud puffs as it's
+  released. A world setting, "Animate Fire, Smoke and Gas" (`lingeringEffects`, on by default), turns them off.
+- **A-A's entries, preset version 4:** no entry explodes on arrival any more, since the blast is drawn where its
+  Region goes down and would otherwise go off twice. The rows keep what a charge lets out for M163. The Explosive
+  entry is a detonator's small flash.
+- **Skipped from the brief, with the reason:**
+  - The flamethrower's A-A entry stays a fire jet. A flamethrower attacks a character or a square, and a hit burns
+    everything in that square (p315); no flamethrower attack makes a cone Region, so there's no cone to play and the
+    jet is the right picture.
+  - Lingering effects aren't masked to the Region's shape: whether Sequencer 10 masks to a Region wasn't checked.
+    Fire is drawn square by square and a cloud as its circle, which match the shapes the system makes.
+  - A mortar shell's hang time: JB2A's throw and launch files carry their own arcs; no extra delay was added.
+- **Tests:** `tests/rules/effect-catalogue.test.js` (scale, looks, reach, cone points, scatter, Strafe gaps, linger
+  spots, every path in the free JB2A), `tests/effects.test.js` (a fake `Sequence` records each verb, the calm viewer,
+  the hop, the hooks: a blast plays once and not when moved, a cloud puffs and lingers until deleted, the GM-only
+  linger), and `tests/animations.test.js` (throws, zones and sweeps).
+- Not run here: six smoke tests were added to `tests/foundry/animations.smoke.js` under "weapon effects", which need
+  Sequencer and a JB2A only (a throw to a square, a blast and its move, scorched earth, a cone, Suppressive Fire,
+  fire's flames). They read `Sequencer.EffectManager.effects`. Run the batch with its modules, and once more without
+  `autoanimations`: `npm run smoke -- --batch animations --modules sequencer,socketlib,JB2A_DnD5e`.
+- **Looks to check by eye:** blast sizes against the shading (JB2A's explosion files don't fill their frames), the
+  shake's strength, the cone spray, the gas tint, and the flames' density on a big fire.
 
 ## Before going public
 See "Before any public release" in `docs/LEGAL.md`, and M54's rename. The Spycraft name is Product Identity.

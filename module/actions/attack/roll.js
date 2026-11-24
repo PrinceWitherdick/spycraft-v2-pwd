@@ -53,7 +53,7 @@ import { anticipatedThreat, attackFluid, massiveFluid } from "../../rules/initia
 import { ALL_THUMBS_ERROR, villainCheck } from "../../rules/npc-qualities.js";
 import { BASE_THREAT } from "../../rules/skills.js";
 import { spendRollerDice } from "../action-dice.js";
-import { animateAttack } from "../animations.js";
+import { animateAttack, animateSweep, animateThrow } from "../animations.js";
 import { ammoProfile, firedRecord, tracksAmmo } from "../ammo.js";
 import { aimArea } from "../area.js";
 import { activeCampaign, cqbRangeOf } from "../campaign.js";
@@ -1293,6 +1293,9 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		for (const extra of extraCards) {
 			animateAttack(actor, weapon, [extra.token], { message: extra.message, rounds: assembled.shots, reach, hits: hitsOn(extra.message), shot });
 		}
+		// What A-A can't aim at: a charge thrown at a square, and the squares a Strafe sweeps between its targets (M157).
+		if (aimSpot && !target?.token) animateThrow(actor, weapon, aimSpot, message);
+		if (action === "strafe") animateSweep(actor, weapon, strafed, message);
 	}
 	// The action's time against the round (Table 5.15; a final attack is free, p331), that the character attacked,
 	// which makes bleeding hurt more (p342), and an untrained weapon's once-a-round cost.

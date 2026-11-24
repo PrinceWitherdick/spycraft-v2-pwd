@@ -19,7 +19,7 @@ export const LABEL_PREFIX = "Spycraft";
  * Bumped whenever the entries change. A world with an older set gets the new entries, and its older ones a GC hasn't
  * edited are replaced (planPresetUpdate).
  */
-export const PRESET_VERSION = 3;
+export const PRESET_VERSION = 4;
 
 /** The version of A-A's menus (its SCHEMA_VERSION, Automated Animations 7.0.0) these entries were written for. */
 export const AA_SCHEMA_VERSION = 5;
@@ -232,8 +232,9 @@ function entry(kind, patreon, hasPath) {
 		metaData: { name: LABEL_PREFIX, version: PRESET_VERSION },
 		primary: { video: look.video, sound: sound(), options: { ...PRIMARY_OPTIONS[menu](), ...options } },
 		source: section("source"),
-		// A launched or thrown charge goes off where it lands.
-		secondary: section("secondary", look.secondary),
+		// A launched or thrown charge goes off where its blast's Region goes down, which the system draws itself
+		// (module/actions/effects.js, M157), sized to the blast; A-A's explosion on arrival would be a second one.
+		secondary: section("secondary"),
 		target: section("target"),
 		...(menu === "melee" ? {
 			// Past reach, a weapon that can be thrown flies at the target as itself; any other keeps its swing, so a club

@@ -1,16 +1,23 @@
 /**
- * Weapon animations through Automated Animations (module/actions/animations.js). A-A only runs when
- * the suite is started with its modules, so without them the batch has nothing to test:
+ * Weapon animations through Automated Animations (module/actions/animations.js), and the blasts, cones and lingering
+ * effects the system draws itself with Sequencer (module/actions/effects.js, M157). Both only run when the suite is
+ * started with their modules, so without them the batch has nothing to test:
  *
  *   npm run smoke -- --batch animations --modules sequencer,socketlib,autoanimations,JB2A_DnD5e
+ *
+ * The "weapon effects" tests need Sequencer and a JB2A only, and run without autoanimations too.
  */
 import { LABEL_PREFIX, PRESET_VERSION, entryHash, presetEntries } from "../../module/rules/animation-preset.js";
 import { v1Entries } from "../../module/rules/animation-preset-v1.js";
-import { animateAttack, installAnimationPreset } from "../../module/actions/animations.js";
+import { animateAttack, animateThrow, animateZone, installAnimationPreset } from "../../module/actions/animations.js";
+import { placeArea, placeBlast } from "../../module/actions/area.js";
+import { effectsReady } from "../../module/actions/effects.js";
+import { startFire } from "../../module/actions/hazards.js";
+import { BLAST_LOOKS, CONE_LOOKS, LINGER_LOOKS } from "../../module/rules/effect-catalogue.js";
 import { rollAttack } from "../../module/actions/attack.js";
 import { SETTINGS } from "../../module/settings.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
-import { describe, expect, giveItems, it, makeActor, stage, waitFor } from "./harness.js";
+import { answerDialog, describe, expect, giveItems, it, makeActor, stage, waitFor } from "./harness.js";
 import { pause, setting, tokenOf, viewScene } from "./helpers.js";
 
 /**
@@ -182,5 +189,114 @@ describe("animations", () => {
 		} finally {
 			watch.stop();
 		}
+	});
+});
+
+/**
+ * Record every Sequencer effect that starts on this client while `act` runs, by its file, polling the effect
+ * manager, then wait for the short ones to finish so none outlives the test's scene.
+ * @param {() => Promise<void>} act
+ * @param {object} [options]
+ * @param {string} [options.until] A file to wait for.
+ * @returns {Promise<{file: string, name: string|null}[]>}
+ */
+async function effectsDuring(act, { until = null } = {}) {
+	const seen = new Map();
+	const look = () => {
+		for (const effect of globalThis.Sequencer.EffectManager.effects) {
+			if (!seen.has(effect.id)) seen.set(effect.id, { file: String(effect.data?.file ?? ""), name: effect.data?.name ?? null });
+		}
+	};
+	const timer = setInterval(look, 25);
+	try {
+		await act();
+		if (until) await waitFor(() => (look(), [...seen.values()].some((entry) => entry.file.startsWith(until))), { message: `an effect playing ${until}` });
+		else await pause(1500);
+		// Persisted effects stay; the rest play out.
+		await waitFor(() => globalThis.Sequencer.EffectManager.effects.every((effect) => effect.data?.persist), { message: "the effects to finish", timeout: 20_000 });
+	} finally {
+		clearInterval(timer);
+		look();
+	}
+	return [...seen.values()];
+}
+
+/** Whether an effect's file is the Sequencer path, or one of its stretched or numbered files. */
+const plays = (entries, path) => entries.some((entry) => entry.file === path || entry.file.startsWith(`${path}.`) || entry.file.includes(path.replaceAll(".", "/")));
+
+describe("weapon effects", () => {
+	if (!effectsReady()) {
+		it("have nothing to test without Sequencer and a JB2A (run the batch with --modules)", () => {});
+		return;
+	}
+
+	it("fly a grenade thrown at an empty square to that square", async () => {
+		const { shooter } = await range(["Grenade, fragmentation (×3)"]);
+		const grenade = shooter.items.find((item) => item.type === "weapon");
+		const spot = { x: tokenOf(shooter).center.x + 400, y: tokenOf(shooter).center.y, scene: canvas.scene.id };
+		const seen = await effectsDuring(async () => animateThrow(shooter, grenade, spot), { until: "jb2a.throwable.throw.bomb" });
+		expect(plays(seen, "jb2a.throwable.throw.bomb.01.black")).toBe(true);
+	});
+
+	it("burst a blast where its Region goes down, and not again when it's moved", async () => {
+		const { shooter, target } = await range();
+		const at = tokenOf(target).center;
+		answerDialog(() => undefined);
+		const seen = await effectsDuring(() => placeArea({
+			actor: shooter, area: { kind: "blast", increment: 2, feet: 10 }, damage: { formula: "4d10", types: ["explosive"], ap: null, qualities: [] },
+			amount: 20, name: "Smoke grenade burst", point: at, fixed: true
+		}), { until: "jb2a.explosion" });
+		expect(plays(seen, BLAST_LOOKS.explosion.path), "the explosion").toBe(true);
+		expect(plays(seen, "jb2a.scorched_earth.black"), "a grenade leaves no scorch").toBe(false);
+		const region = canvas.scene.regions.find((entry) => entry.name === "Smoke grenade burst");
+		expect(region.getFlag(SYSTEM_ID, "effect")).toMatchObject({ look: "explosion", maximum: 40 });
+		stage("moving it");
+		const shape = region.toObject().shapes[0];
+		const again = await effectsDuring(() => region.update({ shapes: [{
+			...shape, points: shape.points.map((value) => value + 200), origin: { x: shape.origin.x + 200, y: shape.origin.y + 200 }
+		}] }));
+		expect(plays(again, BLAST_LOOKS.explosion.path), "no second blast").toBe(false);
+	});
+
+	it("leave scorched earth after a huge blast, as a demolished building's or a hazard's does", async () => {
+		await range();
+		answerDialog(() => undefined);
+		const seen = await effectsDuring(() => placeBlast({ name: "Smoke bomb", point: canvas.scene.dimensions.sceneRect.center, formula: "20d6", increment: 2 }),
+			{ until: "jb2a.scorched_earth" });
+		expect(plays(seen, "jb2a.scorched_earth.black")).toBe(true);
+	});
+
+	it("spray a beehive round's cone along its Region", async () => {
+		const { shooter, target } = await range();
+		answerDialog(() => undefined);
+		const seen = await effectsDuring(() => placeArea({
+			actor: shooter, area: { kind: "cone", increment: 1, feet: 5 }, damage: { types: ["lethal"], ap: null, qualities: [] },
+			amount: 10, name: "Smoke beehive", point: tokenOf(target).center, fixed: true
+		}), { until: CONE_LOOKS.shrapnel.path });
+		expect(seen.filter((entry) => entry.file.includes("bullet")).length).toBeGreaterThanOrEqual(CONE_LOOKS.shrapnel.count);
+	});
+
+	it("fire Suppressive Fire's rounds into its square", async () => {
+		const { shooter } = await range(["German State Arsenal MP-40, 9mm P"]);
+		const weapon = shooter.items.find((item) => item.type === "weapon");
+		const square = canvas.grid.getOffset({ x: tokenOf(shooter).center.x + 300, y: tokenOf(shooter).center.y });
+		const seen = await effectsDuring(async () => animateZone(shooter, weapon, square, 5), { until: "jb2a.bullet" });
+		expect(seen.filter((entry) => entry.file.includes("bullet")).length).toBe(5);
+	});
+
+	it("keep flames on a fire while its Region lasts, and end them with it", async () => {
+		const { shooter } = await range();
+		const center = tokenOf(shooter).center;
+		const square = { x: Math.floor(center.x / 100) + 3, y: Math.floor(center.y / 100) };
+		answerDialog(() => undefined);
+		await startFire({ scene: canvas.scene, name: "Smoke blaze", squares: [square], damage: 4 });
+		const region = await waitFor(() => canvas.scene.regions.find((entry) => entry.name === "Smoke blaze"), { message: "the fire's Region" });
+		const name = `${SYSTEM_ID}-linger-${region.id}`;
+		const named = () => globalThis.Sequencer.EffectManager.effects.filter((effect) => effect.data?.name === name);
+		await waitFor(() => named().length === 1, { message: "the fire's flames" });
+		expect(named()[0].data.persist, "kept on the scene").toBe(true);
+		expect(LINGER_LOOKS.fire.perSquare).toBe(true);
+		await region.delete();
+		await waitFor(() => !named().length, { message: "the flames to go with the Region" });
 	});
 });

@@ -6,7 +6,7 @@ import {
 	stampEntry, weaponKind
 } from "../../module/rules/animation-preset.js";
 import { v1Entries } from "../../module/rules/animation-preset-v1.js";
-import { EFFECT_KINDS, EFFECT_ROWS } from "../../module/rules/effect-catalogue.js";
+import { EFFECT_KINDS, EFFECT_ROWS, kindLook } from "../../module/rules/effect-catalogue.js";
 import { VEHICLE_WEAPON_TYPES, WEAPON_CATEGORIES } from "../../module/rules/weapons.js";
 import { ROOT, readPack } from "../../scripts/files.js";
 
@@ -91,12 +91,12 @@ describe("presetMenu", () => {
 		expect(grenade.primary.video.animation).toBe("grenade");
 	});
 
-	it("explodes launched and thrown charges where they land", () => {
-		const exploding = free.filter((entry) => entry.secondary.enable).map((entry) => entry.label.slice(LABEL_PREFIX.length + 1));
-		expect(exploding.sort()).toEqual([
-			"Artillery", "Flash-Bang", "Gas Grenade", "Grenade", "Grenade Launcher", "Incendiary Grenade", "Molotov", "Pipe Bomb", "Rocket Launcher",
-			"Smoke Grenade"
-		]);
+	it("leaves a charge's explosion to the blast the system draws where its Region goes down (M157)", () => {
+		for (const entry of free) expect(entry.secondary.enable, entry.label).toBe(false);
+		// A set charge's entry is only its detonator's flash.
+		const explosive = free.find((entry) => entry.label === `${LABEL_PREFIX} Explosive`);
+		expect(explosive.primary.video.customPath).toBe("jb2a.impact.fire.01.orange");
+		expect(explosive.primary.options.size).toBe(0.5);
 	});
 
 	it("marks each entry as the system's, of this version", () => {
@@ -386,10 +386,10 @@ describe("presetEntries for M156's kinds", () => {
 		for (const entry of without) expect(entry.primary.video.enableCustom, entry.label).toBe(false);
 	});
 
-	it("throws a Molotov as a flask, and lets smoke out of a smoke grenade", () => {
+	it("throws a Molotov as a flask, and keeps what each charge lets out where it lands, for M163", () => {
 		expect(find(free, "Molotov").primary.video.animation).toBe("flask");
-		expect(find(free, "Smoke Grenade").secondary.video.customPath).toMatch(/^jb2a\.smoke\./);
-		expect(find(free, "Grenade").secondary.video.animation).toBe("explosion");
+		expect(kindLook("smokeGrenade", { patreon: false }).secondary.customPath).toMatch(/^jb2a\.smoke\./);
+		expect(kindLook("grenade", { patreon: false }).secondary.animation).toBe("explosion");
 	});
 
 	it("brings a boomerang back", () => {

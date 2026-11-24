@@ -3,8 +3,11 @@ import { t } from "../i18n.js";
 import { SETTINGS, getSetting, setSetting } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
 import {
-	AA_SCHEMA_VERSION, PRESET_MENUS, PRESET_VERSION, animationNames, entryHash as entryHashOf, installedPreset, planPresetUpdate, presetEntries, stampEntry
+	AA_SCHEMA_VERSION, PRESET_MENUS, PRESET_VERSION, animationNames, entryHash as entryHashOf, installedPreset, planPresetUpdate, presetEntries, stampEntry,
+	weaponKind
 } from "../rules/animation-preset.js";
+import { EFFECT_ROWS, ZONE_ROUNDS, projectilePath, scatter, strafeGaps } from "../rules/effect-catalogue.js";
+import { projectile } from "./effects.js";
 import { v1Entries } from "../rules/animation-preset-v1.js";
 import { actorToken } from "./scene.js";
 
@@ -122,6 +125,76 @@ export function animateHits(actor, weapon, targets, message) {
 	if (!actor || !playsOnDamage()) return;
 	const tokens = targets.map((uuid) => tokenOf(fromUuidSync(uuid))).filter(Boolean);
 	void play(actor, weapon, tokens, { message });
+}
+
+/* -------------------------------------------- */
+/*  What A-A can't aim at (M157)                 */
+/* -------------------------------------------- */
+
+/** What flies into a square when the weapon has no projectile of its own (a melee weapon's Strafe). */
+const ROUND_PATH = EFFECT_ROWS.pistol.path;
+
+/**
+ * The projectile the system flies for a weapon itself, through module/actions/effects.js.
+ * @param {Item|null} weapon
+ * @returns {string}
+ */
+const projectileOf = (weapon) => projectilePath(weaponKind(weapon?.system ?? null)) ?? ROUND_PATH;
+
+/**
+ * Fly from the attacker's token to points on the map, once any Dice So Nice roll on the card has landed.
+ * @param {Actor} actor
+ * @param {Item|null} weapon
+ * @param {{x: number, y: number}[]} points In pixels.
+ * @param {ChatMessage|null} message
+ */
+async function flyTo(actor, weapon, points, message) {
+	const source = tokenOf(actor);
+	if (!source || !points.length) return;
+	try {
+		if (message?.rolls.length) await diceSoNice()?.waitFor3DAnimationByMessageID?.(message.id);
+	} catch {
+		// The animation doesn't wait for dice that can't be waited for.
+	}
+	await projectile(source.center, points, projectileOf(weapon));
+}
+
+/**
+ * A charge thrown or launched at a spot on the map (aimArea), which A-A can't aim at: it flies to where it was
+ * aimed. A hit goes off there and a miss bounces on from there when its Region goes down (module/actions/effects.js).
+ * @param {Actor} actor
+ * @param {Item|null} weapon
+ * @param {{x: number, y: number, scene: string}} spot
+ * @param {ChatMessage|null} [message]
+ */
+export function animateThrow(actor, weapon, spot, message = null) {
+	if (!spot || spot.scene !== canvas?.scene?.id) return;
+	void flyTo(actor, weapon, [{ x: spot.x, y: spot.y }], message);
+}
+
+/**
+ * Suppressive Fire's rounds going into its square (p363), spread over it.
+ * @param {Actor} actor
+ * @param {Item} weapon
+ * @param {{i: number, j: number}} square
+ * @param {number} rounds
+ */
+export function animateZone(actor, weapon, square, rounds) {
+	if (!square || !canvas?.ready) return;
+	const center = canvas.grid.getCenterPoint(square);
+	void flyTo(actor, weapon, scatter(center, canvas.grid.size * 0.35, Math.min(Math.max(1, rounds), ZONE_ROUNDS)), null);
+}
+
+/**
+ * A Strafe's rounds into the squares between its targets (p363); A-A animates those at the targets.
+ * @param {Actor} actor
+ * @param {Item|null} weapon
+ * @param {{token: Token, square: number}[]} strafed
+ * @param {ChatMessage|null} [message]
+ */
+export function animateSweep(actor, weapon, strafed, message = null) {
+	const gaps = strafeGaps(strafed.filter((entry) => entry.token?.center).map((entry) => ({ point: entry.token.center, square: entry.square })));
+	if (gaps.length) void flyTo(actor, weapon, gaps, message);
 }
 
 /**

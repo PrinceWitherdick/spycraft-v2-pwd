@@ -859,7 +859,8 @@ attacker's token to its target, or every Strafe target, after Dice So Nice lands
   `animationEntries` setting records `{version, labels}`; version 1's `animationPreset` number is read
   once to build it. With A-A's menus at another version, nothing is added or recorded and a warning
   is logged. Grenades and launched grenades use the Patreon JB2A's animations when it's active,
-  and a thrown bomb otherwise. Launched and thrown charges explode where they land.
+  and a thrown bomb otherwise. Since preset version 4 no entry explodes on arrival: the blast is
+  drawn where its Region goes down (below), and a set charge's entry is only its detonator's flash.
 - **How much.** A burst or Autofire repeats a ranged animation per round fired (up to 6), and Cover
   Fire its 5. A reach weapon's reach keeps A-A from treating a target in reach as out of it.
 - **Hits and misses.** A-A is told which targets the card hit (`hitTargets`, with `playOnMiss`), so
@@ -870,9 +871,35 @@ attacker's token to its target, or every Strafe target, after Dice So Nice lands
 - **When.** With the system's "Animate weapons on" setting (`animateOn`) at "The damage roll", a
   hit's animation waits for the damage roll and plays on the targets hit. (A-A's own "Play on
   damage" is registered only for other systems.) Cover Fire animates at its target, and a held check's weapon animates
-  when fired. Suppressive Fire doesn't animate, since it targets a square rather than a token.
+  when fired. Suppressive Fire's rounds go into its square through the system's own layer (below).
 - A-A's chat message fallback, which guesses an item from any "Item." uuid in a message's flags, is
   stopped on the system's cards, so nothing animates twice.
+
+**Weapon effects** (`module/actions/effects.js`, the "M157" half of `module/rules/effect-catalogue.js`). The
+system's own Sequencer layer, for what A-A can't aim at or isn't told. It needs Sequencer and a JB2A module, not A-A,
+and is the only code that uses Sequencer. Each verb takes points in pixels and sizes in squares, never a Region:
+`projectile`, `burst`, `cone`, `mark` and `linger`. A failure is logged, never thrown.
+- **To a spot.** A charge aimed at a square with no token (`aimArea`) flies there from the thrower
+  (`animateThrow` in `animations.js`), as its kind's projectile (`projectilePath`). Suppressive Fire's 5 rounds fly
+  into its square, spread over it (`animateZone`), and a Strafe's into the empty squares between its targets
+  (`animateSweep`, `strafeGaps`), while A-A plays the targets themselves.
+- **Where a blast goes down.** `placeArea` stamps each blast, cluster and cone Region with an `effect` flag: its look
+  (`blastLookKey`: explosion, fire, flash or cluster; `coneLookKey`: fire or shrapnel), its dice at their highest,
+  and for a deviated miss the weapon's kind. On `createRegion` every client plays it for itself (Sequencer's
+  `locally()`): a blast at Ground Zero sized to its rings (`blastReach`), a cluster's bomblets scattered across it,
+  a cone's jet or spray along it. A deviated miss first bounces from where it was aimed (the Region's `aimed` flag).
+  A Region moved or redrawn later plays nothing. Every blast goes through `placeArea`, so demolitions, traps, the
+  GC's explosion hazard and set charges burst too.
+- **Scale.** By the dice's highest roll (`blastScale`): small to 40 (a fragmentation grenade), large to 60 (a
+  satchel charge), huge past that. Large and huge explosions shake the viewer's screen; huge ones leave scorched
+  earth for 8 seconds. The client setting "Shake and Flash for Blasts" (`effectsMotion`), or Foundry's
+  photosensitive mode whatever ours says, turns shaking off and shows a flash/bang as smoke.
+- **What's left behind.** A fire's squares loop flames, and a smoke or gas cloud a drifting plume or tinted fog
+  across its circle, persisted on the scene and named `<system id>-linger-<Region id>`. The active GM plays them,
+  again when a fire spreads or a cloud grows (`updateRegion` with new shapes), and ends them when the Region is
+  deleted. On `canvasReady` the GM ends any whose Region is gone. A smoke or gas cloud's release also puffs where
+  it lands. The world setting "Animate Fire, Smoke and Gas" (`lingeringEffects`) turns them off, and what's showing
+  goes with it. The effects aren't masked to a Region's shape: a fire is drawn square by square, a cloud as one circle.
 
 **Welcome card** (`module/chat/welcome-card.js`, `module/rules/recommended-modules.js`). The first
 time the active GC loads a world, the GCs are whispered a card naming the free modules the system

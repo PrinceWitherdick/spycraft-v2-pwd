@@ -1,5 +1,6 @@
 import { registerAmmo } from "./module/actions/ammo.js";
 import { registerAnimations } from "./module/actions/animations.js";
+import { registerEffects } from "./module/actions/effects.js";
 import { registerAreas } from "./module/actions/area.js";
 import { registerEffectRegistry } from "./module/actions/effect-registry.js";
 import { registerAttacks, rollAttack } from "./module/actions/attack.js";
@@ -380,6 +381,8 @@ Hooks.once("init", () => {
 	registerDamageCard();
 	registerAttacks();
 	registerAnimations();
+	// Blasts, cones and what they leave, drawn with Sequencer whether or not A-A is on (M157).
+	registerEffects();
 	// The GCs are told once which free modules the system makes use of.
 	registerWelcomeCard();
 	registerAmmo();

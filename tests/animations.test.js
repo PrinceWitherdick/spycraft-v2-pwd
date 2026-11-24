@@ -1,11 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LABEL_PREFIX, PRESET_VERSION } from "../module/rules/animation-preset.js";
-import { animateAttack, animateHits, installAnimationPreset, registerAnimations } from "../module/actions/animations.js";
+import { animateAttack, animateHits, animateSweep, animateThrow, animateZone, installAnimationPreset, registerAnimations } from "../module/actions/animations.js";
+import { projectile } from "../module/actions/effects.js";
 import { SETTINGS } from "../module/settings.js";
 import { SYSTEM_ID } from "../module/system-id.js";
 
 // scene.js brings in the data models, which need Foundry to load.
 vi.mock("../module/actions/scene.js", () => ({ actorToken: (actor) => actor?.token ?? null }));
+// The Sequencer layer is tested in tests/effects.test.js; here, what it's asked to fly.
+vi.mock("../module/actions/effects.js", () => ({ projectile: vi.fn(async () => {}) }));
 
 const WORKFLOW_MARK = `${SYSTEM_ID}Workflow`;
 
@@ -251,5 +254,51 @@ describe("installAnimationPreset", () => {
 		expect(error).toHaveBeenCalledOnce();
 		expect(set).not.toHaveBeenCalled();
 		error.mockRestore();
+	});
+});
+
+describe("what A-A can't aim at (M157)", () => {
+	/** An actor whose token stands at a point. */
+	const thrower = () => ({ token: { object: { id: "thrower", center: { x: 50, y: 50 } } } });
+
+	afterEach(() => projectile.mockClear());
+
+	it("flies a charge thrown at a spot to that spot, as the weapon's kind", async () => {
+		installWorld();
+		globalThis.canvas.scene = { id: "here" };
+		const grenade = { name: "Grenade, fragmentation", system: { category: "hurled", subCategory: "HG", damage: "4d10 explosive" } };
+		animateThrow(thrower(), grenade, { x: 400, y: 300, scene: "here" });
+		await settle();
+		expect(projectile).toHaveBeenCalledWith({ x: 50, y: 50 }, [{ x: 400, y: 300 }], "jb2a.throwable.throw.bomb.01.black");
+	});
+
+	it("flies nothing to a spot on another scene", async () => {
+		installWorld();
+		globalThis.canvas.scene = { id: "here" };
+		animateThrow(thrower(), null, { x: 400, y: 300, scene: "elsewhere" });
+		await settle();
+		expect(projectile).not.toHaveBeenCalled();
+	});
+
+	it("fires Suppressive Fire's rounds into its square", async () => {
+		installWorld();
+		Object.assign(globalThis.canvas, { ready: true, grid: { size: 100, getCenterPoint: ({ i, j }) => ({ x: j * 100 + 50, y: i * 100 + 50 }) } });
+		animateZone(thrower(), { name: "M249", system: { category: "saw" } }, { i: 2, j: 3 }, 5);
+		await settle();
+		const [from, points, path] = projectile.mock.calls[0];
+		expect(from).toEqual({ x: 50, y: 50 });
+		expect(points).toHaveLength(5);
+		for (const point of points) expect(Math.hypot(point.x - 350, point.y - 250)).toBeLessThanOrEqual(35);
+		expect(path).toBe("jb2a.bullet.02.orange");
+	});
+
+	it("sweeps a Strafe's rounds through the empty squares between its targets", async () => {
+		installWorld();
+		const strafed = [{ token: { center: { x: 100, y: 0 } }, square: 1 }, { token: { center: { x: 400, y: 0 } }, square: 4 }];
+		animateSweep(thrower(), { name: "MP5", system: { category: "lightSmg" } }, strafed);
+		animateSweep(thrower(), null, [{ token: { center: { x: 100, y: 0 } }, square: 1 }, { token: { center: { x: 200, y: 0 } }, square: 2 }]);
+		await settle();
+		expect(projectile).toHaveBeenCalledTimes(1);
+		expect(projectile.mock.calls[0][1]).toEqual([{ x: 200, y: 0 }, { x: 300, y: 0 }]);
 	});
 });

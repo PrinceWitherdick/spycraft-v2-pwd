@@ -6049,6 +6049,14 @@
         "attack": "The attack",
         "damage": "The damage roll"
       },
+      "effectsMotion": {
+        "name": "Shake and Flash for Blasts",
+        "hint": "With Sequencer and a JB2A module active, a big blast shakes your screen and a flash/bang flashes. Off, or with Foundry's photosensitive mode on, neither happens and a flash/bang shows as smoke. This setting is yours alone."
+      },
+      "lingeringEffects": {
+        "name": "Animate Fire, Smoke and Gas",
+        "hint": "With Sequencer and a JB2A module active, fire, smoke and gas on the map show flames or a drifting cloud while they last. Turn it off on slow machines or big maps."
+      },
       "initiativeMode": {
         "name": "Initiative",
         "hint": "Fluid Initiative moves every count each round. The static variant sets counts once and only Regroup changes them (p327).",

@@ -60,7 +60,8 @@ const meleeWeapon = (animation, variant = "01") => clip("melee", "weapon", anima
  * @property {object} [fallback]  What plays when a custom path isn't in the installed JB2A.
  * @property {string} path        The free JB2A's Sequencer path for the same look.
  * @property {object} [options]   The primary section's options past A-A's defaults.
- * @property {object} [secondary] What plays where a launched or thrown charge lands.
+ * @property {object} [secondary] What plays where a launched or thrown charge lands, when no blast Region is drawn there
+ *   (M163; A-A's entries leave it off, since the system draws the blast where its Region goes down, M157).
  * @property {{free?: object, patreon?: object}} [thrown] A melee weapon's throw past reach; none keeps the swing.
  */
 
@@ -100,7 +101,11 @@ export const EFFECT_ROWS = Object.freeze({
 		label: "Artillery", menu: "range", free: clip("range", "weapon", "cannonball", "01", "black"), path: "jb2a.throwable.launch.cannon_ball.01.black",
 		secondary: EXPLOSION
 	},
-	explosive: { label: "Explosive", menu: "ontoken", free: EXPLOSION, path: "jb2a.explosion.01.orange", options: { size: 2 } },
+	// A set charge's detonator: the blast itself goes off where its Region goes down (M157), sized to the charge.
+	explosive: {
+		label: "Explosive", menu: "ontoken", free: custom("static", "jb2a.impact.fire.01.orange"), fallback: EXPLOSION, path: "jb2a.impact.fire.01.orange",
+		options: { size: 0.5 }
+	},
 
 	// Grenades and bombs, by what they do where they land (M157 draws the blast itself).
 	grenade: {
@@ -218,3 +223,207 @@ export function kindLook(kind, { patreon, hasPath = () => true }) {
 		thrown: pick(row.thrown)
 	};
 }
+
+/* -------------------------------------------- */
+/*  What the system draws itself (M157)          */
+/* -------------------------------------------- */
+
+// What A-A can't aim at or isn't told: a blast where its Region goes down, a cone along its Region, the shots that
+// go into a square, and the fire, smoke and gas a blast leaves. module/actions/effects.js plays these with Sequencer
+// and the free JB2A's paths (tests/fixtures/jb2a-free-paths.json), in either setup.
+
+/**
+ * A blast's size by its dice's highest roll, so a pipe bomb and a satchel charge differ in more than their radius.
+ * A fragmentation grenade (4d10, p254) is small; a satchel charge (5d10) large; past 60, huge.
+ */
+export const BLAST_SCALES = Object.freeze([
+	{ scale: "small", upTo: 40 },
+	{ scale: "large", upTo: 60 },
+	{ scale: "huge", upTo: Infinity }
+]);
+
+/**
+ * @param {number} maximum The blast's dice at their highest; its rolled damage when the dice aren't known.
+ * @returns {"small"|"large"|"huge"}
+ */
+export function blastScale(maximum) {
+	const most = Math.max(0, Number(maximum) || 0);
+	return BLAST_SCALES.find((band) => most <= band.upTo).scale;
+}
+
+/** How hard a blast shakes the screen, by its scale; a small one doesn't. */
+const SHAKE = Object.freeze({ small: 0, large: 8, huge: 16 });
+
+/** What's left on the ground after a huge blast, and for how long, in ms. */
+const SCORCH = Object.freeze({ path: "jb2a.scorched_earth.black", duration: 8000 });
+
+/** A blast's picture by what it is. `flash` marks one that's only light, which a photosensitive viewer sees as smoke. */
+export const BLAST_LOOKS = Object.freeze({
+	explosion: { path: "jb2a.explosion.01.orange" },
+	fire: { path: "jb2a.fireball.explosion.orange" },
+	smoke: { path: "jb2a.smoke.puff.centered.grey" },
+	gas: { path: "jb2a.smoke.puff.centered.grey", tint: "#c8d6a0" },
+	flash: { path: "jb2a.explosion.04.blue", flash: true },
+	// A cluster's bomblets: several small explosions across its radius.
+	cluster: { path: "jb2a.explosion.01.orange", count: 6 }
+});
+
+/**
+ * Which blast look an area is (module/actions/area.js attackArea): fire for one that leaves fire, a flash for a
+ * flash/bang's light, else an explosion. Smoke and gas come from module/actions/hazards.js's clouds.
+ * @param {{kind?: string, fire?: boolean}} area
+ * @param {string[]} [types] The damage types.
+ * @returns {string} A key of BLAST_LOOKS.
+ */
+export function blastLookKey(area, types = []) {
+	if (area?.kind === "cluster") return "cluster";
+	if (area?.fire || types.includes("fire")) return "fire";
+	if (types.includes("flash")) return "flash";
+	return "explosion";
+}
+
+/**
+ * Everything a blast plays.
+ * @param {object} input
+ * @param {string} input.look A key of BLAST_LOOKS.
+ * @param {number} input.maximum As for blastScale.
+ * @param {boolean} [input.calm=false] The viewer wants no shaking or flashes (their setting, or photosensitive mode).
+ * @returns {{path: string, tint: string|null, count: number, shake: number, scorch: {path: string, duration: number}|null}}
+ */
+export function blastPlan({ look, maximum, calm = false }) {
+	const row = BLAST_LOOKS[look] ?? BLAST_LOOKS.explosion;
+	// Light alone, for a viewer who wants none, is the smoke it leaves.
+	const shown = calm && row.flash ? BLAST_LOOKS.smoke : row;
+	const scale = blastScale(maximum);
+	const explodes = look === "explosion" || look === "fire";
+	return {
+		path: shown.path,
+		tint: shown.tint ?? null,
+		count: shown.count ?? 1,
+		shake: calm || !explodes ? 0 : SHAKE[scale],
+		scorch: explodes && scale === "huge" ? { ...SCORCH } : null
+	};
+}
+
+/**
+ * How far a blast's picture reaches past Ground Zero's middle, in squares: Ground Zero is an increment across and
+ * each ring adds an increment (p346), so the picture matches the shaded squares.
+ * @param {number} increment Squares.
+ * @param {number} rings The last ring it reaches.
+ * @returns {number}
+ */
+export const blastReach = (increment, rings) => Math.max(0.5, Math.max(1, increment) * (Math.max(0, rings) + 0.5));
+
+/** A cone's picture: fire as one jet, anything else (a beehive round, a directional mine) as a spray of rounds. */
+export const CONE_LOOKS = Object.freeze({
+	fire: { path: "jb2a.breath_weapons.fire.cone.orange.01", count: 1 },
+	shrapnel: { path: "jb2a.bullet.01.orange", count: 7 }
+});
+
+/**
+ * @param {string[]} [types] The cone's damage types.
+ * @returns {string} A key of CONE_LOOKS.
+ */
+export const coneLookKey = (types = []) => (types.includes("fire") ? "fire" : "shrapnel");
+
+/**
+ * Where a cone's picture aims: one point at its far edge straight ahead for a single jet, or points spread evenly
+ * across its 90° for a spray (p322).
+ * @param {{x: number, y: number}} origin In pixels.
+ * @param {number} rotation Degrees, as Foundry's cone shape takes it (0 east, clockwise on the canvas).
+ * @param {number} length In pixels.
+ * @param {number} count
+ * @returns {{x: number, y: number}[]}
+ */
+export function conePoints(origin, rotation, length, count) {
+	const total = Math.max(1, Math.trunc(count));
+	return Array.from({ length: total }, (_, index) => {
+		const angle = ((rotation + (total === 1 ? 0 : -45 + (90 * index) / (total - 1))) * Math.PI) / 180;
+		return { x: origin.x + Math.cos(angle) * length, y: origin.y + Math.sin(angle) * length };
+	});
+}
+
+/**
+ * Points spread over a square or circle, for rounds fired into a zone and a cluster's bomblets. Given the same
+ * random numbers, the same points.
+ * @param {{x: number, y: number}} center In pixels.
+ * @param {number} reach Half the square's side, or the circle's radius, in pixels.
+ * @param {number} count
+ * @param {() => number} [random=Math.random]
+ * @returns {{x: number, y: number}[]}
+ */
+export function scatter(center, reach, count, random = Math.random) {
+	return Array.from({ length: Math.max(0, Math.trunc(count)) }, () => {
+		const angle = random() * Math.PI * 2;
+		const distance = Math.sqrt(random()) * reach;
+		return { x: center.x + Math.cos(angle) * distance, y: center.y + Math.sin(angle) * distance };
+	});
+}
+
+/**
+ * The squares a Strafe sweeps between its targets (p363): for each pair of targets in a row, a point in each square
+ * between them, spread evenly along the line.
+ * @param {{point: {x: number, y: number}, square: number}[]} targets In the order strafed, each with the square it's in.
+ * @returns {{x: number, y: number}[]}
+ */
+export function strafeGaps(targets) {
+	const sorted = [...targets].sort((a, b) => a.square - b.square);
+	const gaps = [];
+	for (let index = 1; index < sorted.length; index++) {
+		const from = sorted[index - 1];
+		const to = sorted[index];
+		const between = Math.max(0, Math.trunc(to.square - from.square) - 1);
+		for (let step = 1; step <= between; step++) {
+			const share = step / (between + 1);
+			gaps.push({ x: from.point.x + (to.point.x - from.point.x) * share, y: from.point.y + (to.point.y - from.point.y) * share });
+		}
+	}
+	return gaps;
+}
+
+/** The most rounds drawn going into a zone; Suppressive Fire's 5 (p363) are all shown. */
+export const ZONE_ROUNDS = 5;
+
+/** What a fire, smoke or gas Region shows while it lasts. */
+export const LINGER_LOOKS = Object.freeze({
+	fire: { path: "jb2a.flames.04.loop.orange", perSquare: true },
+	smoke: { path: "jb2a.smoke.plumes_loop.01.grey", perSquare: false, opacity: 0.8 },
+	gas: { path: "jb2a.fog_cloud.01.white", perSquare: false, opacity: 0.7, tint: "#c8d6a0" }
+});
+
+/**
+ * Where a lingering effect plays on a Region: one in each square of a fire's rectangles, one across a cloud's circle.
+ * Sizes are in squares.
+ * @param {object[]} shapes The Region's shapes, in pixels.
+ * @param {number} gridSize Pixels in a square.
+ * @param {boolean} perSquare
+ * @returns {{x: number, y: number, size: number}[]}
+ */
+export function lingerSpots(shapes, gridSize, perSquare) {
+	const size = gridSize || 1;
+	return (shapes ?? []).flatMap((shape) => {
+		if (shape.type === "rectangle" && perSquare) {
+			const spots = [];
+			for (let x = shape.x; x < shape.x + shape.width - 1; x += size) {
+				for (let y = shape.y; y < shape.y + shape.height - 1; y += size) spots.push({ x: x + size / 2, y: y + size / 2, size: 1 });
+			}
+			return spots;
+		}
+		if (shape.type === "rectangle") return [{ x: shape.x + shape.width / 2, y: shape.y + shape.height / 2, size: Math.max(shape.width, shape.height) / size }];
+		if (shape.type === "circle") return [{ x: shape.x, y: shape.y, size: (shape.radius * 2) / size }];
+		return [];
+	});
+}
+
+/**
+ * A weapon kind's projectile for the system to fly itself: to a spot on the map or into a square.
+ * @param {string|null} kind A key of EFFECT_ROWS.
+ * @returns {string|null} A free JB2A Sequencer path.
+ */
+export const projectilePath = (kind) => {
+	const row = EFFECT_ROWS[kind];
+	return row && row.menu === "range" ? row.path : null;
+};
+
+/** What a deviated miss bounces as, from where it was aimed to where it went off, when its weapon isn't known. */
+export const HOP_PATH = "jb2a.throwable.throw.bomb.01.black";
