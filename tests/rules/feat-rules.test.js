@@ -200,6 +200,17 @@ describe("applying rules", () => {
 		expect(ruleEffects(rules, "attack", { weapon: { kind: "hurled" } }).effects).toEqual({ rangeScale: 2 });
 	});
 
+	it("combine damage multipliers the same way whatever their order (p331)", () => {
+		const scale = (value, ref) => ({ ref, name: ref, kind: "effect", key: "damageScale", value });
+		const half = scale(0.5, "half");
+		const twice = scale(2, "twice");
+		const again = scale(2, "again");
+		// ×2 and ×2 make ×3, and the ½ scales that: ×1.5 in every order.
+		for (const order of [[half, twice, again], [twice, half, again], [twice, again, half]]) {
+			expect(ruleEffects(order, "attack", {}).effects.damageScale).toBe(1.5);
+		}
+	});
+
 	it("gather every part of a roll in one pass, as each part alone would", () => {
 		const context = { skill: "bluff", check: "fastTalk", braced: true };
 		for (const roll of ["skill", "attack"]) {

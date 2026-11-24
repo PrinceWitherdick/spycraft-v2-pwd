@@ -1554,3 +1554,34 @@ export function deriveLoadout({
 		warnings
 	};
 }
+
+/* -------------------------------------------- */
+/*  Gear fitted to its wearer, on a copied agent  */
+/* -------------------------------------------- */
+
+/**
+ * The ids a copied actor had before it was copied (M146): the last part of the duplicate's, compendium's or export's
+ * source UUID, as its `_stats` keep them. Gear fitted to its wearer names them by id, so a copy's own gear still names
+ * the original.
+ * @param {{duplicateSource?: string|null, compendiumSource?: string|null, exportSource?: {uuid?: string}|null}|null|undefined} stats
+ * @returns {string[]}
+ */
+export function copiedFromIds(stats) {
+	const uuids = [stats?.duplicateSource, stats?.compendiumSource, stats?.exportSource?.uuid];
+	return [...new Set(uuids.filter((uuid) => typeof uuid === "string" && uuid).map((uuid) => uuid.split(".").at(-1)).filter(Boolean))];
+}
+
+/**
+ * The updates that keep a copied agent's fitted gear fitted to them (p286–287, p318; M146): armor made for one wearer,
+ * personal tailoring and grips or stocks fitted as they went in name their wearer by id, so those that named the
+ * original now name the copy. Gear fitted to someone else stays theirs.
+ * @param {{_id: string, system?: {fittedTo?: string}}[]} items The copy's items.
+ * @param {string[]} formerIds copiedFromIds'.
+ * @param {string} id The copy's id.
+ * @returns {{_id: string, "system.fittedTo": string}[]}
+ */
+export function refittedGear(items, formerIds, id) {
+	if (!id || !formerIds?.length) return [];
+	return (items ?? []).filter((item) => item.system?.fittedTo && item.system.fittedTo !== id && formerIds.includes(item.system.fittedTo))
+		.map((item) => ({ _id: item._id, "system.fittedTo": id }));
+}

@@ -8,8 +8,7 @@
  * - `springWind`: the spring must be wound after each reload before it fires (the Reutech Striker, p312);
  * - `operationSwitch` ({to}): a second way of working it, switched to with a half action while it's held ready,
  *   whose own rules say `when: {switched: true}` (the SPAS-12's and SPAS-15's pump action, p312); `free` for one that
- *   takes no action (the ranged stun gun, used in melee or fired, p252; M137); `free` for one that
- *   takes no action (the ranged stun gun used in melee or fired, p252; M137);
+ *   takes no action (the ranged stun gun, used in melee or fired, p252; M137);
  * - `slowSingleShot`: it fires in Single-Shot mode once every other round (the Browning M2hB, p313);
  * - `subsonicSuppressor`: firing a round that isn't subsonic destroys the suppressor fitted to it (the Hecate II, p310);
  * - `lastingFire` ({fire}): its fire lasts in its own way ("thermite", p307 and p315; "phosphorus", p307).

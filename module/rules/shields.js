@@ -34,15 +34,18 @@ export function bashingShield(system) {
 }
 
 /**
- * Where a fight stands, for a shield's DR: the combat's id, its round and whose turn it is (the turn's index).
- * @typedef {{combat: string, round: number, turn: number}} CombatClock
+ * Where a fight stands, for a shield's DR: the combat's id, its round and whose turn it is (the turn's index). A bash
+ * also keeps who struck (`combatant`); a clock read for it now gives that combatant's place in the order as it stands
+ * (`own`), which delays and late arrivals may have moved since.
+ * @typedef {{combat: string, round: number, turn: number, combatant?: string, own?: number|null}} CombatClock
  */
 
 /**
- * Whether a shield that struck has its DR still lost (p287): for 1 full round from the attack, so until the same turn
- * of the next round. Only in the fight it struck in: outside one there are no rounds to count, so nothing is lost.
+ * Whether a shield that struck has its DR still lost (p287): for 1 full round from the attack, so until the striker's
+ * turn comes round in the next round, wherever it stands in the order by then. Only in the fight it struck in: outside
+ * one there are no rounds to count, so nothing is lost.
  * @param {CombatClock|null|undefined} bash When it struck.
- * @param {CombatClock|null|undefined} now
+ * @param {CombatClock|null|undefined} now Now, with the striker's place now as `own` when it's known.
  * @returns {boolean}
  */
 export function shieldDrLost(bash, now) {
@@ -51,7 +54,9 @@ export function shieldDrLost(bash, now) {
 	const turn = Number(bash.turn) || 0;
 	const nowRound = Number(now.round) || 0;
 	const nowTurn = Number(now.turn) || 0;
+	// The striker's turn as the order stands now; the bash's own index when the striker isn't in it any more.
+	const own = Number.isInteger(now.own) && now.own >= 0 ? now.own : turn;
 	const begun = nowRound > round || (nowRound === round && nowTurn >= turn);
-	const ended = nowRound > round + 1 || (nowRound === round + 1 && nowTurn >= turn);
+	const ended = nowRound > round + 1 || (nowRound === round + 1 && nowTurn >= own);
 	return begun && !ended;
 }

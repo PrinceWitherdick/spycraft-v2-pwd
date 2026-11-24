@@ -56,7 +56,7 @@
 import { likelyWhen, matchWhen } from "./feat-conditions.js";
 import { abilityKey, countPicks, readAbility } from "./classes.js";
 import { readFormula } from "./formula.js";
-import { attackKind } from "./combat.js";
+import { attackKind, combineMultipliers } from "./combat.js";
 import { WEAPON_CATEGORIES } from "./weapons.js";
 import { readyWeapon } from "./readiness.js";
 
@@ -2020,13 +2020,9 @@ function mergeEffect(effects, key, value) {
 	const current = effects[key];
 	switch (merge) {
 		case "product": effects[key] = (current ?? 1) * Number(value || 1); break;
-		// Multipliers above 1 add, less 1 for each past the first (p331); a fraction still scales.
-		case "multiplier": {
-			const before = current ?? 1;
-			const next = Number(value || 1);
-			effects[key] = before > 1 && next > 1 ? before + next - 1 : before * next;
-			break;
-		}
+		// Multipliers above 1 add, less 1 for each past the first (p331); a fraction still scales. ruleEffects gathers a
+		// key's values and combines them at once, so the order they come in doesn't matter; one merged alone is the same.
+		case "multiplier": effects[key] = combineMultipliers([current ?? 1, Number(value || 1)]); break;
 		case "max": effects[key] = Math.max(current ?? -Infinity, Number(value) || 0); break;
 		case "min": effects[key] = Math.min(current ?? Infinity, Number(value) || 0); break;
 		case "any": effects[key] = Boolean(current) || Boolean(value ?? true); break;
@@ -2052,8 +2048,15 @@ export function ruleEffects(rules, scope, context, { base = {}, ...options } = {
 	const effects = { ...base };
 	/** @type {Map<string, Map<string, number>>} Each "bestSource" key's product so far, by source. */
 	const bySource = new Map();
+	/** @type {Map<string, number[]>} Each "multiplier" key's values, combined once they're all in (p331). */
+	const multipliers = new Map();
 	for (const rule of applied) {
 		const value = "value" in rule ? rule.value : true;
+		if (EFFECTS[rule.key]?.merge === "multiplier") {
+			const list = multipliers.get(rule.key) ?? multipliers.set(rule.key, [effects[rule.key] ?? 1]).get(rule.key);
+			list.push(Number(value || 1));
+			continue;
+		}
 		if (EFFECTS[rule.key]?.merge !== "bestSource") {
 			mergeEffect(effects, rule.key, value);
 			continue;
@@ -2063,6 +2066,7 @@ export function ruleEffects(rules, scope, context, { base = {}, ...options } = {
 		sources.set(source, (sources.get(source) ?? 1) * Number(value || 1));
 	}
 	for (const [key, sources] of bySource) effects[key] = Math.min(effects[key] ?? Infinity, ...sources.values());
+	for (const [key, list] of multipliers) effects[key] = combineMultipliers(list);
 	return { effects, offered, applied };
 }
 

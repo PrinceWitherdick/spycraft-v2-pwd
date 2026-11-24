@@ -468,7 +468,6 @@ export function raiseRating(ratings, key) {
 	return { ...ratings, [key]: (ratings[key] ?? 0) + 1 };
 }
 
-/** Seconds in a day of game time. */
 /**
  * How often the GC is asked to grow the Agency (p397; M143): one Rating by 1 every three to six months of game time,
  * asked at the shorter, three months of 30 days.

@@ -6,7 +6,7 @@
  */
 import fs from "node:fs";
 import { describe, expect, it } from "vitest";
-import { deriveLoadout } from "../../module/rules/gear.js";
+import { copiedFromIds, deriveLoadout, refittedGear } from "../../module/rules/gear.js";
 import { upgradeEffects } from "../../module/rules/gear-rules.js";
 import { SHIELD_BASH, bashingShield, isShield, shieldDrLost } from "../../module/rules/shields.js";
 import { COMPOSITE_SENSING, compositeAwareness, compositeOnly, deviceNumbers } from "../../module/rules/security.js";
@@ -77,6 +77,31 @@ describe("a shield as a weapon (p287)", () => {
 		expect(shieldDrLost(bash, { combat: "c2", round: 2, turn: 3 }), "another fight").toBe(false);
 		expect(shieldDrLost(bash, null), "the fight over").toBe(false);
 		expect(shieldDrLost(null, { combat: "c1", round: 2, turn: 3 })).toBe(false);
+	});
+
+	it("keeps a copied agent's fitted gear fitted to them", () => {
+		expect(copiedFromIds({ duplicateSource: "Actor.old1", compendiumSource: "Compendium.x.agents.Actor.old2", exportSource: null })).toEqual(["old1", "old2"]);
+		expect(copiedFromIds({ exportSource: { uuid: "Actor.old3" } })).toEqual(["old3"]);
+		expect(copiedFromIds(null)).toEqual([]);
+		const items = [
+			{ _id: "a", system: { fittedTo: "old1" } },
+			{ _id: "b", system: { fittedTo: "someoneElse" } },
+			{ _id: "c", system: { fittedTo: "" } },
+			{ _id: "d", system: {} }
+		];
+		// The original's own gear follows the copy; gear made for someone else stays theirs.
+		expect(refittedGear(items, ["old1"], "new")).toEqual([{ _id: "a", "system.fittedTo": "new" }]);
+		expect(refittedGear(items, [], "new")).toEqual([]);
+	});
+
+	it("gives the DR back at the striker's turn, wherever the order has moved it", () => {
+		// Struck at index 3; by the next round a late arrival puts the striker at index 4.
+		const bash = { combat: "c1", round: 2, turn: 3, combatant: "x" };
+		expect(shieldDrLost(bash, { combat: "c1", round: 3, turn: 3, own: 4 }), "someone else's turn at the old index").toBe(true);
+		expect(shieldDrLost(bash, { combat: "c1", round: 3, turn: 4, own: 4 }), "the striker's turn").toBe(false);
+		// Moved earlier by a delay, it comes back sooner, at their own turn.
+		expect(shieldDrLost(bash, { combat: "c1", round: 3, turn: 1, own: 1 })).toBe(false);
+		expect(shieldDrLost(bash, { combat: "c1", round: 3, turn: 0, own: 1 })).toBe(true);
 	});
 
 	it("leaves the shield's DR out of the loadout while lost, keeping its Defense bonus", () => {

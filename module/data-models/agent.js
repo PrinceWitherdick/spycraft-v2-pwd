@@ -11,8 +11,8 @@ import { CALTROPS_SPEED_FLAG, caltropsSpeed } from "../rules/weapon-handling.js"
 import { actorWind } from "../actions/weather.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { DART_POISON_FLAG, dartPoisonUpgrades } from "../rules/covert-gear.js";
-import { SHIELD_BASH_FLAG, isShield, shieldDrLost } from "../rules/shields.js";
-import { combatClock } from "../actions/shield-bash.js";
+import { isShield } from "../rules/shields.js";
+import { shieldDrLostNow } from "../actions/shield-bash.js";
 import { drivingOf } from "../actions/vehicle-feats.js";
 import { activeCampaign, missionGearRules } from "../actions/campaign.js";
 import { organizationById } from "../actions/membership.js";
@@ -38,7 +38,7 @@ import { gearEntryOf } from "../rules/gear-rules.js";
 import { historicalCaliber } from "../rules/campaign-qualities.js";
 import { reviewCaliber, windSlows } from "../rules/events.js";
 import { missionLedger } from "../rules/cash.js";
-import { LIMITED_SOURCES, caliberRecord } from "../rules/gear.js";
+import { LIMITED_SOURCES, caliberRecord, copiedFromIds, refittedGear } from "../rules/gear.js";
 import { prepareOwnedGear } from "./gear.js";
 import { TAKEN_AT_FLAG, partnerKind, lieutenantLevel, lieutenantTiesWarnings } from "../rules/partners.js";
 import { fieldWarnings } from "../rules/expertise.js";
@@ -354,6 +354,19 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 		const stored = data.system?.netWorth;
 		const unscaledImport = Boolean(data._stats?.compendiumSource) && Number(stored) === STARTING_NET_WORTH;
 		if (scale !== 1 && (stored === undefined || unscaledImport)) this.parent.updateSource({ "system.netWorth": startingNetWorth(scale) });
+	}
+
+	/**
+	 * A copied agent (duplicated, imported from a compendium or a file) keeps the gear fitted to them fitted to them:
+	 * it named the original by id (p286–287, p318; M146). On the creating user's client.
+	 * @override
+	 */
+	_onCreate(data, options, userId) {
+		super._onCreate?.(data, options, userId);
+		if (userId !== game.user.id) return;
+		const actor = this.parent;
+		const updates = refittedGear(actor.items.map((item) => ({ _id: item.id, system: { fittedTo: item.system.fittedTo } })), copiedFromIds(actor._stats), actor.id);
+		if (updates.length) actor.updateEmbeddedDocuments("Item", updates).catch((error) => console.error(error));
 	}
 
 	/**
@@ -738,7 +751,7 @@ function inventoryEntry(item) {
 		// Made for one wearer and fitted to someone else: a plate harness can't be worn, personal tailoring gives nothing
 		// (p286–287; M146). A shield that struck has lost its DR for 1 full round (p287; M146).
 		misfit: Boolean(system.fitsOne && system.foreign),
-		drLost: isShield(item) && shieldDrLost(item.getFlag(SYSTEM_ID, SHIELD_BASH_FLAG), combatClock(item.getFlag(SYSTEM_ID, SHIELD_BASH_FLAG)?.combat)),
+		drLost: isShield(item) && shieldDrLostNow(item),
 		resistances: system.resistanceList,
 		defense: system.defense,
 		acp: system.acp,

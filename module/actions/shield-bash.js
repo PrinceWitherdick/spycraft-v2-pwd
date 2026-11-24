@@ -13,17 +13,32 @@ import { registerAttackStep } from "./attack-steps.js";
  * loadout leaves the shield's DR out for 1 full round from then (module/rules/gear.js deriveLoadout). As the rounds
  * turn, the wielders of shields that struck are prepared again, so their DR comes back on time.
  *
- * Kept light: the agent's data model imports combatClock from here.
+ * Kept light: the agent's data model imports shieldDrLostNow from here.
  */
 
 /**
- * Where a combat stands now, for a shield's DR: its id, round and turn, while it's under way.
+ * Where a combat stands now, for a shield's DR: its id, round and turn, while it's under way. With a combatant, also
+ * where that combatant stands in the order now (`own`), so a bash's round ends at the striker's turn even after the
+ * order has moved.
  * @param {string|null|undefined} id A combat's id.
+ * @param {string|null} [combatant] A combatant's id.
  * @returns {import("../rules/shields.js").CombatClock|null}
  */
-export function combatClock(id) {
+export function combatClock(id, combatant = null) {
 	const combat = id ? globalThis.game?.combats?.get?.(id) : null;
-	return combat?.started ? { combat: combat.id, round: combat.round, turn: combat.turn ?? 0 } : null;
+	if (!combat?.started) return null;
+	const own = combatant ? (combat.turns ?? []).findIndex((entry) => entry.id === combatant) : -1;
+	return { combat: combat.id, round: combat.round, turn: combat.turn ?? 0, ...(own >= 0 ? { own } : {}) };
+}
+
+/**
+ * Whether a shield's DR is lost now, from its flag (p287).
+ * @param {Item} item
+ * @returns {boolean}
+ */
+export function shieldDrLostNow(item) {
+	const bash = item?.getFlag?.(SYSTEM_ID, SHIELD_BASH_FLAG);
+	return shieldDrLost(bash, combatClock(bash?.combat, bash?.combatant ?? null));
 }
 
 /**
@@ -52,7 +67,7 @@ function shieldPlay(item, { actor, editable }) {
 	if (actor?.type !== "agent" || !isShield(item)) return null;
 	const lines = [t("spycraft.shieldBash.line", { damage: SHIELD_BASH.damage, errorThreat: SHIELD_BASH.errorThreat, qualities: SHIELD_BASH.qualities })];
 	const bash = item.getFlag(SYSTEM_ID, SHIELD_BASH_FLAG);
-	if (shieldDrLost(bash, combatClock(bash?.combat))) lines.push(t("spycraft.shieldBash.drLost", { round: (Number(bash.round) || 0) + 1 }));
+	if (shieldDrLostNow(item)) lines.push(t("spycraft.shieldBash.drLost", { round: (Number(bash.round) || 0) + 1 }));
 	const buttons = editable && item.system.worn ? [button("shieldBash", "spycraft.shieldBash.button", "fa-solid fa-shield-halved")] : [];
 	if (!item.system.worn) lines.push(t("spycraft.shieldBash.wearFirst"));
 	return { lines, buttons };
@@ -79,8 +94,10 @@ async function markBashed(actor, weapon) {
 	const shield = weapon?.shieldBash ? actor.items.get(weapon.shieldBash.shield) : null;
 	if (!shield?.isOwner) return;
 	const { combatantOf } = await import("./initiative.js");
-	const clock = combatClock(combatantOf(actor)?.combat?.id);
-	if (clock) await shield.setFlag(SYSTEM_ID, SHIELD_BASH_FLAG, clock);
+	const combatant = combatantOf(actor);
+	const clock = combatClock(combatant?.combat?.id);
+	// Who struck, so the round ends at their turn wherever the order has put it by then.
+	if (clock) await shield.setFlag(SYSTEM_ID, SHIELD_BASH_FLAG, { ...clock, combatant: combatant.id });
 }
 
 /**
