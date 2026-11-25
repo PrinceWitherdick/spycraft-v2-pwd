@@ -5283,5 +5283,23 @@ built rules as written. The findings and judgement calls are in `docs/plans/m148
   `m57-combat.smoke.js`, `npm run premades` (premades holding the Scientist or Virtuoso), `npm run pack` and the layout
   batch. Generous on a damage card uses the card's usual button.
 
+## Planned: the combat audit (2026-11-25)
+Five auditors read the combat system on 2026-11-25: p325–363 against the code, every combat option by whether the fight
+applies it, a fight walked click by click, and the combat code for faults. The rules are nearly all there. What's left is
+about 25 small rules, a handful of faults in a fight's state, and a good deal of friction at the table. The briefs, the
+order and the open questions are in `docs/plans/m149-m156.md`. Nothing is built.
+
+- **M149: A fight's state.** The round's end played twice, old cards charging Initiative again, statuses and grapples
+  that outlive a fight or a token, two hits losing one.
+- **M150: Actions and conditions against the book.** One gate for maneuvers, held and paralyzed characters, error
+  ranges on action checks, Bull Rush, stance changes, incidental actions, late arrivals.
+- **M151: Boxes the system can tick.** Ten asked conditions, and card notes that repeat what's applied.
+- **M152: Applying hits.** Players apply their own, the GC's waiting list, undo, fewer save cards.
+- **M153: Your turn.** The turn panel, quick attacks, a movement ruler, Press and Delay taken back.
+- **M154: Running a crowd.** Group Initiative by default, attacking with a group, passing over those who can't act,
+  health at a glance.
+- **M155: Conditions at a glance.** The token HUD, tooltips, rounds left.
+- **M156: Round and fight bookends, and the dials.** Players' own harm, the wrap-up card, automation settings.
+
 ## Before going public
 See "Before any public release" in `docs/LEGAL.md`, and M54's rename. The Spycraft name is Product Identity.
