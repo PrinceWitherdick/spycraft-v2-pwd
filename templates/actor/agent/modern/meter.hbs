@@ -1,0 +1,10 @@
+{{!-- A meter on the agent file (the ops look's, styles/ops.css): the rail's vitality, wounds, subdual and stress, whose
+field takes "+5" and "-7" (data-delta), and the Gear tab's load, which has no field (no `name`). `extraClass` is the
+caller's own class. --}}
+<div class="spycraft-ops__meter{{#if extraClass}} {{extraClass}}{{/if}}{{#if amber}} spycraft-ops__meter--amber{{/if}}{{#if alert}} spycraft-ops__meter--alert{{/if}}{{#if thin}} spycraft-ops__meter--thin{{/if}}{{#if quiet}} spycraft-ops__meter--quiet{{/if}}" role="meter" aria-label="{{label}}" aria-valuemin="0" aria-valuenow="{{value}}" aria-valuemax="{{max}}" style="--meter: {{meter}};{{#if extra}} --meter-extra: {{extra}};{{/if}}"{{#if tooltip}} data-tooltip="{{tooltip}}"{{/if}}>
+	<p class="spycraft-ops__meter-head">
+		<span class="spycraft-ops__meter-label">{{label}}</span>
+		<span class="spycraft-ops__meter-value">{{#if name}}<input type="text" inputmode="numeric" data-delta="{{delta}}" name="{{name}}" value="{{value}}" aria-label="{{label}}" data-tooltip="{{localize 'spycraft.agent.file.meterHint'}}" autocomplete="off"{{#unless @root.editable}} disabled{{/unless}}>{{else}}<span class="spycraft-ops__meter-now">{{value}}</span>{{/if}}{{#unless thin}} / {{max}}{{/unless}}</span>
+	</p>
+	<span class="spycraft-ops__meter-bar"></span>
+</div>

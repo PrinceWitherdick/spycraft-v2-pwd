@@ -1,222 +1,140 @@
-{{!-- The Agent tab: the attributes and the numbers rolled in play as tiles, each one's sum in its tooltip, with the
-class abilities beside them, then the weapons, armor and vehicles, conditions and critical injuries, and the skills. --}}
-{{!-- A tile for one total: its label, a roll button when it has an action, and the total. --}}
-{{#*inline "spycraft-modern-tile"}}
-<div class="spycraft-stat" data-tooltip="{{breakdown}}">
-	<span class="spycraft-stat__label">{{#if short}}{{short}}{{else}}{{label}}{{/if}}</span>
-	<span class="spycraft-stat__value">
-		{{#if action}}<button type="button" class="spycraft-roll" data-action="{{action}}"{{#each data}} data-{{@key}}="{{this}}"{{/each}} data-tooltip="{{tooltip}}" aria-label="{{tooltip}}"><i class="fa-solid fa-dice-d20" inert></i></button>{{/if}}
-		{{total}}
-	</span>
-</div>
-{{/inline}}
-
-{{!-- A weapon's row: the roll button and name, with its ammunition under the name, then its numbers. --}}
-{{#*inline "spycraft-modern-weapon"}}
-<tr data-item-id="{{id}}">
-	<th scope="row">
-		<span class="spycraft-weapon-name">
-			{{> spycraft-attack-button}}
-			<a data-action="editItem" data-tooltip="{{name}}">{{name}}</a>
-			{{#if mount}}<span class="spycraft-muted">{{mount}}</span>{{/if}}
-		</span>
-		{{#if ammo}}
-		<span class="spycraft-ammo-line" data-tooltip="{{ammo.sourcesHint}}">
-			<span>{{ammo.code}}{{#if ammo.special}} · {{ammo.special}}{{/if}}</span>
-			<span class="spycraft-ammo__shots">{{> spycraft-shots}}</span>
-			<span class="{{#if ammo.noReloads}}spycraft-hint--bad{{else}}spycraft-muted{{/if}}">{{ammo.reloadsLabel}}</span>
-			{{#if @root.editable}}<button type="button" class="spycraft-icon-button" data-action="reloadWeapon" data-tooltip="{{localize 'spycraft.ammo.reloadHint'}}" aria-label="{{localize 'spycraft.ammo.reload'}}"><i class="fa-solid fa-rotate" inert></i></button>{{/if}}
-		</span>
-		{{/if}}
-	</th>
-	{{> spycraft-attack-cell}}
-	<td>{{damage}}</td>
-	<td>{{errorThreat}}</td>
-	<td>{{range}}</td>
-	<td class="spycraft-weapons__qualities">{{> spycraft-quality-tags}}</td>
-</tr>
-{{/inline}}
-
-{{#*inline "spycraft-modern-weapon-heads"}}
-<thead>
-	<tr>
-		<th scope="col"><span class="sr-only">{{localize "spycraft.sheet.name"}}</span></th>
-		<th scope="col">{{localize "spycraft.loadout.attack"}}</th>
-		<th scope="col">{{localize "spycraft.gearColumns.damage"}}</th>
-		<th scope="col">{{localize "spycraft.gearColumns.errorThreat"}}</th>
-		<th scope="col">{{localize "spycraft.gearColumns.range"}}</th>
-		<th scope="col">{{localize "spycraft.gearColumns.qualities"}}</th>
-	</tr>
-</thead>
-{{/inline}}
-
+{{!-- The agent file's Field tab (M150): the attributes as the modifiers rolled, then the skills as one list at the left,
+and the weapons, the actions and the armor worn at the right. The saves, Initiative, Speed, the health tracks, the
+conditions and injuries are on the rail (rail.hbs); the class abilities on the Abilities tab; the Request and Gear checks,
+the armor table and the vehicles on the Gear tab; the focuses on the Career tab. --}}
 <section class="tab spycraft-tab {{tabs.main.cssClass}}" data-tab="main" data-group="primary">
-	<div class="spycraft-core">
-		<section class="spycraft-panel" aria-label="{{localize 'spycraft.sheet.attributes'}}">
-			<h2 class="spycraft-heading">{{localize "spycraft.sheet.attributes"}}</h2>
-			<div class="spycraft-stats spycraft-stats--attributes">
-				{{#each attributes}}
-				<div class="spycraft-stat" data-tooltip="{{label}}{{#if conditions}}. {{localize 'spycraft.agent.tempHint'}}{{/if}}">
-					<span class="spycraft-stat__label">{{abbr}}</span>
-					<span class="spycraft-stat__value">{{permanent}} <span class="spycraft-stat__of">{{permanentModLabel}}</span></span>
-					{{#if conditions}}<span class="spycraft-stat__temp">{{localize "spycraft.agent.tempLine" score=tempValue mod=tempModLabel}}</span>{{/if}}
-				</div>
-				{{/each}}
+	<ul class="spycraft-file-attrs" aria-label="{{localize 'spycraft.sheet.attributes'}}">
+		{{#each field.attributes}}
+		<li>
+			<div class="spycraft-ops__tile{{#if conditions}} spycraft-ops__tile--temp{{/if}}" data-attribute="{{key}}" data-tooltip="{{tooltip}}">
+				<span class="spycraft-ops__tile-label">{{abbr}}</span>
+				<span class="spycraft-ops__tile-value">{{modLabel}}</span>
+				<span class="spycraft-ops__tile-sub">{{score}}</span>
 			</div>
-		</section>
-
-		<div class="spycraft-stat-groups">
-			<section class="spycraft-panel">
-				<h2 class="spycraft-heading">{{localize "spycraft.agent.savingThrows"}}</h2>
-				<div class="spycraft-stats">{{#each saves.rows}}{{> spycraft-modern-tile}}{{/each}}</div>
-			</section>
-			<section class="spycraft-panel">
-				<h2 class="spycraft-heading">{{localize "spycraft.agent.checksTitle"}}</h2>
-				<div class="spycraft-stats">{{#each checks}}{{> spycraft-modern-tile}}{{/each}}</div>
-			</section>
-			<section class="spycraft-panel">
-				<h2 class="spycraft-heading">{{localize "spycraft.agent.baseAttacks"}}</h2>
-				<div class="spycraft-stats">{{#each attacks.rows}}{{> spycraft-modern-tile}}{{/each}}</div>
-			</section>
-		</div>
-
-		{{#if hasAbilities}}
-		<div class="spycraft-core__abilities">{{> spycraft-agent-class-abilities}}</div>
-		{{/if}}
-	</div>
-
-	{{!-- The point buy goes under both columns, as it's too wide for the attributes' own. --}}
+		</li>
+		{{/each}}
+	</ul>
+	{{!-- The point buy, under the strip in edit mode only (the partial is edit-only). --}}
 	{{> spycraft-point-buy tableClass="spycraft-table"}}
 
-	<section class="spycraft-panel">
-		<h2 class="spycraft-heading">{{localize "spycraft.agent.combatTitle"}}</h2>
-		<div class="spycraft-stats">
-			{{> spycraft-modern-tile initiative}}
-			<div class="spycraft-stat">
-				<span class="spycraft-stat__label">{{localize "spycraft.agent.speed"}}</span>
-				<span class="spycraft-stat__value">{{speed}}</span>
+	<div class="spycraft-field">
+		<section class="spycraft-file-section spycraft-field__skills spycraft-agent-skills" aria-label="{{localize 'spycraft.agent.skillsTitle'}}">
+			<h2 class="spycraft-file-head">
+				{{localize "spycraft.agent.skillsTitle"}}
+				<span class="spycraft-file-head__end spycraft-edit-only{{#if (lt system.skillPoints.remaining 0)}} spycraft-hint--bad{{/if}}"{{#if skillPointsHint}} data-tooltip="{{skillPointsHint}}"{{/if}}>{{localize "spycraft.agent.skillPoints" spent=system.skillPoints.spent budget=system.skillPoints.budget}} · <span data-tooltip="{{localize 'spycraft.agent.maxRanksHint'}}">{{localize "spycraft.agent.maxRanksShort"}} {{system.maxRanks}}</span></span>
+			</h2>
+			{{!-- Each Career Level's points buy ranks at its own class's prices (p66). Shown in edit mode. --}}
+			{{> spycraft-skill-spending}}
+			{{!-- The filter bar: a search, and Trained or All. Neither submits (ModernAgentSheet#bindSkillFilter). --}}
+			<div class="spycraft-ops__bar spycraft-list-tools">
+				<input type="search" data-skill-search value="{{field.skillSearch}}" placeholder="{{localize 'spycraft.agent.file.findSkill'}}" aria-label="{{localize 'spycraft.agent.file.findSkill'}}" autocomplete="off">
+				<button type="button" class="spycraft-ops__chip" data-skill-filter="trained" aria-pressed="{{#if (eq field.skillFilter 'trained')}}true{{else}}false{{/if}}" data-tooltip="{{localize 'spycraft.agent.file.trainedHint'}}">{{localize "spycraft.agent.file.trained"}}</button>
+				<button type="button" class="spycraft-ops__chip" data-skill-filter="all" aria-pressed="{{#if (eq field.skillFilter 'all')}}true{{else}}false{{/if}}">{{localize "spycraft.agent.file.all"}}</button>
 			</div>
-			<label class="spycraft-stat" data-tooltip="{{combat.subdual.label}}">
-				<span class="spycraft-stat__label">{{localize "spycraft.combat.subdual"}}</span>
-				<span class="spycraft-stat__value">
-					<input type="number" name="system.subdual" value="{{combat.subdual.value}}" min="0" step="1">
-					<span class="spycraft-stat__of" data-tooltip="{{localize 'spycraft.combat.nextThreshold'}}">/ {{combat.subdual.next}}</span>
-				</span>
-			</label>
-			<label class="spycraft-stat" data-tooltip="{{combat.stress.label}}">
-				<span class="spycraft-stat__label">{{localize "spycraft.combat.stress"}}</span>
-				<span class="spycraft-stat__value">
-					<input type="number" name="system.stress" value="{{combat.stress.value}}" min="0" step="1">
-					<span class="spycraft-stat__of" data-tooltip="{{localize 'spycraft.combat.nextThreshold'}}">/ {{combat.stress.next}}</span>
-				</span>
-			</label>
-			{{#if surprise}}
-			<div class="spycraft-stat">
-				<span class="spycraft-stat__label">{{localize "spycraft.agent.surprise"}}</span>
-				<span class="spycraft-stat__value">{{surprise}}</span>
-			</div>
+			<ol class="spycraft-list spycraft-skills">
+				<li class="spycraft-list__head" aria-hidden="true">
+					<span class="spycraft-list__mark spycraft-list__mark--blank"></span>
+					<span class="spycraft-list__name">{{localize "spycraft.agent.skill"}}</span>
+					<span class="spycraft-list__cell spycraft-list__cell--edit">{{localize "spycraft.agent.ranks"}}</span>
+					<span class="spycraft-list__cell spycraft-list__cell--edit" data-tooltip="{{localize 'spycraft.agent.miscHint'}}">{{localize "spycraft.agent.misc"}}</span>
+					<span class="spycraft-list__cell spycraft-list__cell--edit" data-tooltip="{{localize 'spycraft.agent.capHint'}}">{{localize "spycraft.agent.cap"}}</span>
+					<span class="spycraft-list__cell">{{localize "spycraft.agent.bonus"}}</span>
+				</li>
+				{{!-- The Knowledge check, rolled like a skill (p89). --}}
+				{{#with field.knowledge}}
+				<li class="spycraft-list__row draggable" data-ranked="true" data-search="{{search}}" data-pinned="{{pinned}}" data-pin-drag data-pin-kind="{{pinKind}}" data-pin-ref="{{pinRef}}">
+					<span class="spycraft-list__mark spycraft-list__mark--blank"></span>
+					<button type="button" class="spycraft-list__name spycraft-skill-name" data-action="{{action}}" data-tooltip="{{tooltip}}">{{short}}</button>
+					{{> spycraft-file-pin name=short}}
+					<span class="spycraft-list__cell spycraft-list__cell--dim spycraft-list__cell--attrs">{{localize "spycraft.attributesAbbr.int"}}</span>
+					<span class="spycraft-list__cell spycraft-list__cell--edit"></span>
+					<span class="spycraft-list__cell spycraft-list__cell--edit"></span>
+					<span class="spycraft-list__cell spycraft-list__cell--edit"></span>
+					<span class="spycraft-list__cell spycraft-list__value" data-tooltip="{{breakdown}}">{{total}}</span>
+				</li>
+				{{/with}}
+				{{#each field.skills}}
+				<li class="spycraft-list__row draggable{{#if untrained}} spycraft-list__row--dim spycraft-skill--untrained{{/if}}" data-skill-row="{{key}}" data-ranked="{{ranked}}" data-search="{{search}}" data-pinned="{{pinned}}" data-pin-drag data-pin-kind="{{pinKind}}" data-pin-ref="{{pinRef}}">
+					<span class="spycraft-list__mark{{#if classSkill}} spycraft-list__mark--on{{/if}}" role="img"
+						aria-label="{{#if classSkill}}{{localize 'spycraft.agent.classSkill'}}{{else}}{{localize 'spycraft.agent.crossSkill'}}{{/if}}"
+						data-tooltip="{{#if classSkill}}{{localize 'spycraft.agent.classSkillHint'}}{{else}}{{localize 'spycraft.agent.crossSkillHint'}}{{/if}}"></span>
+					{{!-- The name rolls the check, and fills the row. --}}
+					<button type="button" class="spycraft-list__name spycraft-skill-name" data-action="rollSkill" data-skill="{{key}}" data-tooltip="{{hint}}">{{label}}</button>
+					{{> spycraft-file-pin name=label}}
+					{{#if focusCount}}<span class="spycraft-ops__chip spycraft-ops__chip--muted spycraft-list__count" data-tooltip="{{localize 'spycraft.agent.focusSkillHint'}}">{{focusCount}}</span>{{/if}}
+					<span class="spycraft-list__cell spycraft-list__cell--dim spycraft-list__cell--attrs" data-tooltip="{{localize 'spycraft.agent.keyAttributes'}}">{{attributes}}</span>
+					<span class="spycraft-list__cell spycraft-list__cell--edit{{#if overMax}} spycraft-hint--bad{{/if}}" data-ranks>{{ranks}}</span>
+					<span class="spycraft-list__cell spycraft-list__cell--edit"><input type="text" inputmode="numeric" data-delta="set" name="system.skills.{{key}}.misc" value="{{misc}}" aria-label="{{label}}: {{localize 'spycraft.agent.misc'}}" autocomplete="off"></span>
+					<span class="spycraft-list__cell spycraft-list__cell--edit spycraft-list__cell--dim">{{resultCap}}</span>
+					<span class="spycraft-list__cell spycraft-list__value" data-tooltip="{{bonusTooltip}}">{{bonus}}</span>
+				</li>
+				{{#if focuses.length}}
+				{{!-- The focuses known, and which are fortes, as text; they're chosen on the Career tab. --}}
+				<li class="spycraft-list__focuses">
+					<details class="spycraft-file-more" data-keep-open="focuses:{{key}}">
+						<summary>{{localize "spycraft.agent.file.focusesOf" skill=label}}</summary>
+						<ul class="spycraft-list__more">
+							{{#each focuses}}<li>{{label}}{{#if forte}} <span class="spycraft-ops__chip spycraft-ops__chip--muted">{{localize "spycraft.agent.forte"}}</span>{{/if}}</li>{{/each}}
+						</ul>
+					</details>
+				</li>
+				{{/if}}
+				{{/each}}
+			</ol>
+		</section>
+
+		<div class="spycraft-field__column">
+			<section class="spycraft-file-section" aria-label="{{localize 'spycraft.loadout.groups.weapon'}}">
+				<h2 class="spycraft-file-head" data-tooltip="{{localize 'spycraft.attack.targetHint'}}">{{localize "spycraft.loadout.groups.weapon"}}</h2>
+				<ol class="spycraft-list spycraft-weapons">
+					{{#each field.weapons}}{{> spycraft-file-weapon}}{{/each}}
+					{{!-- Unarmed, the one attack with no weapon to pick. --}}
+					{{#with field.unarmed}}
+					<li class="spycraft-weapon-card spycraft-weapon-card--unarmed">
+						<div class="spycraft-weapon-card__line">
+							<span class="spycraft-weapon-card__title">
+								{{#if action}}<button type="button" class="spycraft-roll" data-action="{{action}}" data-tooltip="{{tooltip}}" aria-label="{{tooltip}}"><i class="fa-solid fa-hand-fist" inert></i></button>{{/if}}
+								<span class="spycraft-weapon-card__name">{{label}}</span>
+							</span>
+							<dl class="spycraft-weapon-card__numbers">
+								<div class="spycraft-weapon-card__stat spycraft-weapon-card__stat--attack" data-tooltip="{{breakdown}}"><dt>{{localize "spycraft.agent.file.weaponStats.attack"}}</dt><dd>{{total}}</dd></div>
+							</dl>
+						</div>
+					</li>
+					{{/with}}
+				</ol>
+				{{!-- The base attack bonuses are in each weapon's attack already: one click away, closed. --}}
+				<details class="spycraft-file-more" data-keep-open="baseAttacks">
+					<summary>{{localize "spycraft.agent.baseAttacks"}}</summary>
+					<ol class="spycraft-list">
+						{{#each attacks.rows}}
+						<li class="spycraft-list__row"><span class="spycraft-list__name">{{label}}</span><span class="spycraft-list__cell spycraft-list__value" data-tooltip="{{breakdown}}">{{total}}</span></li>
+						{{/each}}
+					</ol>
+				</details>
+			</section>
+
+			{{#if field.actions.length}}
+			<section class="spycraft-file-section" aria-label="{{localize 'spycraft.agent.file.actions'}}">
+				<h2 class="spycraft-file-head">{{localize "spycraft.agent.file.actions"}}</h2>
+				{{!-- Every stance and action the class abilities, feats, Talent and Specialty give, in one row. --}}
+				<div class="spycraft-ops__bar spycraft-file-actions">
+					{{#each field.actions}}<span class="spycraft-file-actions__item">{{> spycraft-file-action}}{{> spycraft-file-pin name=label}}</span>{{/each}}
+				</div>
+			</section>
+			{{/if}}
+
+			{{#if field.armor.length}}
+			<section class="spycraft-file-section" aria-label="{{localize 'spycraft.loadout.groups.armor'}}">
+				<h2 class="spycraft-file-head">{{localize "spycraft.loadout.groups.armor"}}</h2>
+				{{#each field.armor}}
+				<p class="spycraft-armor-line" data-item-id="{{id}}"{{#if tooltip}} data-tooltip="{{tooltip}}"{{/if}}>
+					<button type="button" class="spycraft-armor-line__name" data-action="editItem">{{name}}</button>
+					{{#each facts}}<span class="spycraft-ops__fact"><span class="spycraft-ops__fact-name">{{label}}</span><span class="spycraft-ops__fact-value">{{value}}</span></span>{{/each}}
+				</p>
+				{{/each}}
+			</section>
 			{{/if}}
 		</div>
-	</section>
-
-	<section class="spycraft-panel">
-		<h2 class="spycraft-heading">{{localize "spycraft.loadout.groups.weapon"}}</h2>
-		{{#if weapons.length}}
-		<table class="spycraft-table spycraft-weapons">
-			{{> spycraft-modern-weapon-heads}}
-			<tbody>
-				{{#each weapons}}{{> spycraft-modern-weapon}}{{/each}}
-			</tbody>
-		</table>
-		<p class="spycraft-hint">{{localize "spycraft.attack.targetHint"}}</p>
-		{{else}}
-		<p class="spycraft-placeholder">{{localize "spycraft.agent.noWeapons"}}</p>
-		{{/if}}
-	</section>
-
-	<section class="spycraft-panel">
-		<h2 class="spycraft-heading">
-			{{localize "spycraft.loadout.groups.armor"}}
-			{{#if armor.length}}<span class="spycraft-muted" data-tooltip="{{localize 'spycraft.agent.drHint'}}">{{localize "spycraft.agent.dr"}} {{dr}}</span>{{/if}}
-		</h2>
-		{{#if armor.length}}
-		<table class="spycraft-table spycraft-armor">
-			<thead>
-				<tr>
-					<th scope="col"><span class="sr-only">{{localize "spycraft.sheet.name"}}</span></th>
-					<th scope="col" data-tooltip="{{localize 'spycraft.agent.record.drHint'}}">{{localize "spycraft.gearColumns.damageReduction"}}</th>
-					<th scope="col">{{localize "spycraft.gearColumns.resistances"}}</th>
-					<th scope="col" data-tooltip="{{localize 'spycraft.agent.record.defensePenaltyHint'}}">{{localize "spycraft.gearColumns.defensePenalty"}}</th>
-					<th scope="col" data-tooltip="{{localize 'spycraft.agent.record.acpHint'}}">{{localize "spycraft.agent.record.acp"}}</th>
-					<th scope="col" data-tooltip="{{localize 'spycraft.agent.record.speedPenaltyHint'}}">{{localize "spycraft.gearColumns.speed"}}</th>
-					<th scope="col">{{localize "spycraft.gearColumns.noticeDc"}}</th>
-				</tr>
-			</thead>
-			<tbody>
-				{{#each armor}}
-				<tr data-item-id="{{id}}">
-					<th scope="row">
-						<a data-action="editItem" data-tooltip="{{name}}">{{name}}</a>
-						{{#if special}}<span class="spycraft-muted" data-tooltip="{{localize 'spycraft.agent.specialHint'}}">{{special}}</span>{{/if}}
-					</th>
-					{{#each stats}}<td>{{this}}</td>{{/each}}
-				</tr>
-				{{/each}}
-			</tbody>
-		</table>
-		{{else}}
-		<p class="spycraft-placeholder">{{localize "spycraft.agent.noArmor"}}</p>
-		{{/if}}
-	</section>
-
-	{{#if hasVehicles}}
-	<section class="spycraft-panel">
-		<h2 class="spycraft-heading">{{localize "spycraft.loadout.groups.vehicle"}}</h2>
-		{{#if vehicles.length}}
-		<table class="spycraft-table spycraft-vehicle-list">
-			<thead>
-				<tr>
-					<th scope="col"><span class="sr-only">{{localize "spycraft.sheet.name"}}</span></th>
-					{{#each @root.vehicleHeads.head}}{{> spycraft-col}}{{/each}}
-					{{#each @root.vehicleHeads.band}}{{> spycraft-col}}{{/each}}
-				</tr>
-			</thead>
-			<tbody>
-				{{#each vehicles}}
-				<tr data-item-id="{{id}}">
-					<th scope="row">
-						<a data-action="editItem" data-tooltip="{{name}}">{{name}}</a>
-						{{#if qualities.length}}<span class="spycraft-muted">{{> spycraft-quality-tags}}</span>{{/if}}
-					</th>
-					{{#each columns}}<td>{{this}}</td>{{/each}}
-					{{#each band}}<td>{{this}}</td>{{/each}}
-				</tr>
-				{{/each}}
-			</tbody>
-		</table>
-		{{/if}}
-		{{#if vehicleWeapons.length}}
-		<h3 class="spycraft-subheading">{{localize "spycraft.agent.vehicleWeapons"}}</h3>
-		<table class="spycraft-table spycraft-weapons spycraft-weapons--vehicle">
-			{{> spycraft-modern-weapon-heads}}
-			<tbody>
-				{{#each vehicleWeapons}}{{> spycraft-modern-weapon}}{{/each}}
-			</tbody>
-		</table>
-		{{/if}}
-	</section>
-	{{/if}}
-
-	<div class="spycraft-pair">
-		<section class="spycraft-panel">
-			<h2 class="spycraft-heading">{{localize "spycraft.combat.conditions"}}</h2>
-			{{> spycraft-conditions}}
-		</section>
-		<section class="spycraft-panel">
-			<h2 class="spycraft-heading">{{localize "spycraft.combat.injuries"}}</h2>
-			{{> spycraft-injuries}}
-		</section>
 	</div>
-
-	{{> spycraft-modern-skills}}
 </section>

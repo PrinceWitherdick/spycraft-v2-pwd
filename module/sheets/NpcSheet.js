@@ -35,7 +35,7 @@ import { TIER_OFFSETS, gradeHealth, gradeNumeral, skillGradeBonus } from "../rul
 import { formatQuality, formatStatBlock } from "../rules/stat-block.js";
 import { REGIONS } from "../rules/talk.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
-import { RailSheetMixin, actorSheetActions, enrichNotes, healthFormData, interestsFormData, languagesContext, listFormData } from "./actor-sheets.js";
+import { RailSheetMixin, actorSheetActions, enrichNotes, healthFormData, interestsFormData, languagesContext, listFormData, typedDeltaFormData } from "./actor-sheets.js";
 import { DICE_CONTROLS, bindConditionSearch, combatActions, combatContext } from "./combat-context.js";
 import { EditModeMixin } from "./edit-mode.js";
 import { membershipContext } from "./membership-context.js";
@@ -631,6 +631,8 @@ export class NpcSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplication
 	 * @override
 	 */
 	_processFormData(event, form, formData) {
+		// A `data-delta` field takes "+5" and "-7", as the agent file's meters do.
+		typedDeltaFormData(this.actor, form, formData);
 		// Interests are typed on one line, separated by commas, as an agent's are.
 		return interestsFormData(listFormData(this.actor, healthFormData(this.actor, super._processFormData(event, form, formData)), ENTRY_LISTS));
 	}

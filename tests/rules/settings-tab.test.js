@@ -15,8 +15,8 @@ describe("the Settings page's groups", () => {
 		expect(offersSetting("vehicleCrewCard", false)).toBe(true);
 		expect(offersSetting("targetReadoutDefense", true)).toBe(true);
 		expect(offersSetting("targetReadoutDefense", false)).toBe(false);
-		// Hidden while the Modern sheet is on hold.
-		expect(offersSetting("agentSheet", false)).toBe(false);
+		expect(offersSetting("agentSheet", false)).toBe(true);
+		expect(offersSetting("agentFileTheme", false)).toBe(true);
 		expect(offersSetting("gcActionDice", true)).toBe(false);
 		expect(offersSetting("testMacros", true)).toBe(true);
 		expect(offersSetting("testMacros", false)).toBe(false);

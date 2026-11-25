@@ -1,0 +1,63 @@
+{{!-- The focuses and fortes, on the agent file's Career tab (M150): they're chosen at level-up and read rarely. The Field
+tab's skills list shows the known ones under a focus skill's row. --}}
+<section class="spycraft-panel">
+	<h2 class="spycraft-heading">
+		{{localize "spycraft.agent.focusesTitle"}}
+		<span class="spycraft-muted {{#if (lt system.focusPool.remaining 0)}}spycraft-hint--bad{{/if}}">{{localize "spycraft.agent.focusPool" remaining=system.focusPool.remaining total=system.focusPool.total}}</span>
+	</h2>
+	{{!-- Each focus skill's focuses: a box for each the book lists, ticked once it's known, and a Forte box beside a
+	known one (p99–100). A typed focus is known while it's listed, so its box only shows it. --}}
+	<div class="spycraft-focus-groups">
+		{{#each focusColumns}}
+		{{#each this}}
+		<section class="spycraft-focus-group">
+			<h3 class="spycraft-subheading">
+				{{label}}
+				<span class="spycraft-muted" data-tooltip="{{localize 'spycraft.agent.focusCountHint'}}">{{count}}</span>
+			</h3>
+			{{#if typed}}
+			<string-tags name="system.skills.{{key}}.focuses" value="{{focuses}}" placeholder="{{localize 'spycraft.agent.addFocus'}}"></string-tags>
+			{{/if}}
+			<ul class="spycraft-tick-list spycraft-focus-list">
+				{{#each rows}}
+				<li class="spycraft-focus-row">
+					<label class="spycraft-focus-row__name">
+						{{#if ../typed}}
+						<input type="checkbox" checked disabled aria-label="{{name}}">
+						{{else}}
+						<input type="checkbox" data-toggle-set="system.skills.{{../key}}.focuses" value="{{name}}" {{checked known}} aria-label="{{name}}">
+						{{/if}}
+						{{label}}
+					</label>
+					{{#if known}}
+					<label class="spycraft-focus-row__forte" data-tooltip="{{localize 'spycraft.agent.forteHint'}}">
+						<input type="checkbox" data-forte-toggle="{{../key}}" value="{{name}}" {{checked forte}} aria-label="{{name}}: {{localize 'spycraft.agent.forte'}}">
+						{{localize "spycraft.agent.forte"}}
+					</label>
+					{{/if}}
+					{{#each fortes}}
+					<span class="spycraft-forte">
+						<input type="text" class="spycraft-inline-edit" data-forte-detail="{{../../key}}" data-index="{{index}}" value="{{detail}}" placeholder="{{localize 'spycraft.agent.forteDetail'}}" aria-label="{{../name}}: {{localize 'spycraft.agent.forteDetail'}}" autocomplete="off">
+						{{#if @root.editable}}<a class="spycraft-icon spycraft-edit-only" data-action="deleteForte" data-skill="{{../../key}}" data-index="{{index}}" data-tooltip="{{localize 'spycraft.agent.delete'}}"><i class="fa-solid fa-xmark" inert></i></a>{{/if}}
+					</span>
+					{{/each}}
+					{{#if forte}}{{#if @root.editable}}<a class="spycraft-icon spycraft-edit-only" data-action="addForte" data-skill="{{../key}}" data-focus="{{name}}" data-tooltip="{{localize 'spycraft.agent.addForte'}}"><i class="fa-solid fa-plus" inert></i></a>{{/if}}{{/if}}
+				</li>
+				{{/each}}
+				{{#each loose}}
+				<li class="spycraft-focus-row">
+					<select class="spycraft-inline-edit" data-forte-focus="{{../key}}" data-index="{{index}}" aria-label="{{localize 'spycraft.agent.forteFocus'}}" data-tooltip="{{localize 'spycraft.agent.forteFocusHint'}}">
+						{{selectOptions ../focusChoices selected=focus valueAttr="value" labelAttr="label"}}
+					</select>
+					<span class="spycraft-forte">
+						<input type="text" class="spycraft-inline-edit" data-forte-detail="{{../key}}" data-index="{{index}}" value="{{detail}}" placeholder="{{localize 'spycraft.agent.forteDetail'}}" autocomplete="off">
+						{{#if @root.editable}}<a class="spycraft-icon spycraft-edit-only" data-action="deleteForte" data-skill="{{../key}}" data-index="{{index}}" data-tooltip="{{localize 'spycraft.agent.delete'}}"><i class="fa-solid fa-xmark" inert></i></a>{{/if}}
+					</span>
+				</li>
+				{{/each}}
+			</ul>
+		</section>
+		{{/each}}
+		{{/each}}
+	</div>
+</section>

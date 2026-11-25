@@ -1,0 +1,102 @@
+{{!-- The agent file's rail (ModernAgentSheet): what's needed every round, on every tab, in the order it's reached for.
+The meters' fields are always live and take "+5" and "-7" (data-delta); the dice tray spends a die on healing or
+Defense; the saves roll from their tiles; the conditions held, with a window to pick another. --}}
+<aside class="spycraft-ops__panel spycraft-file-rail" aria-label="{{localize 'spycraft.agent.file.status'}}">
+	<section class="spycraft-file-section spycraft-file-rail__meters" aria-label="{{localize 'spycraft.agent.file.health'}}">
+		{{#each file.meters.health}}{{> spycraft-file-meter}}{{/each}}
+		<div class="spycraft-file-rail__tracks">
+			{{#each file.meters.tracks}}{{> spycraft-file-meter}}{{/each}}
+		</div>
+	</section>
+
+	<section class="spycraft-file-section" aria-label="{{localize 'spycraft.agent.file.combat'}}">
+		<div class="spycraft-file-rail__tiles">
+			<div class="spycraft-ops__tile" data-tooltip="{{defense.breakdown}}">
+				<span class="spycraft-ops__tile-label">{{defense.label}}</span>
+				<span class="spycraft-ops__tile-value">{{defense.total}}</span>
+			</div>
+			<div class="spycraft-ops__tile" data-tooltip="{{initiative.breakdown}}{{#if surprise}}. {{localize 'spycraft.agent.surprise'}} {{surprise}}{{/if}}">
+				<span class="spycraft-ops__tile-label">{{initiative.label}}</span>
+				<span class="spycraft-ops__tile-value">{{initiative.total}} <button type="button" class="spycraft-ops__tile-roll" data-action="rollInitiative" aria-label="{{initiative.tooltip}}" data-tooltip="{{initiative.tooltip}}"><i class="fa-solid fa-dice-d20" inert></i></button></span>
+			</div>
+			<div class="spycraft-ops__tile">
+				<span class="spycraft-ops__tile-label">{{localize "spycraft.agent.speed"}}</span>
+				<span class="spycraft-ops__tile-value">{{file.speed}} <span class="spycraft-ops__tile-sub">{{localize "spycraft.agent.file.feet"}}</span></span>
+			</div>
+			{{#if armor.length}}
+			<div class="spycraft-ops__tile" data-tooltip="{{localize 'spycraft.agent.drHint'}}">
+				<span class="spycraft-ops__tile-label">{{localize "spycraft.agent.dr"}}</span>
+				<span class="spycraft-ops__tile-value">{{dr}}</span>
+			</div>
+			{{/if}}
+		</div>
+	</section>
+
+	<section class="spycraft-file-section spycraft-dice-tray" aria-label="{{localize 'spycraft.agent.actionDice'}}" data-tooltip="{{actionDice.hint}}">
+		<h2 class="spycraft-file-head">{{localize "spycraft.agent.actionDice"}} <span class="spycraft-file-head__end"{{#if actionDice.insight}} data-tooltip="{{localize 'spycraft.agent.actionDiceInsight'}}: {{actionDice.insight}}"{{/if}}>{{file.dice.die}}</span></h2>
+		<div class="spycraft-dice-tray__pool">
+			{{#if file.dice.dice.length}}
+			<ol class="spycraft-dice-tray__dice" aria-hidden="true">
+				{{#each file.dice.dice}}<li class="spycraft-dice-tray__die{{#if lit}} spycraft-dice-tray__die--lit{{/if}}"></li>{{/each}}
+			</ol>
+			{{else}}
+			<span class="spycraft-dice-tray__more" aria-hidden="true">{{file.dice.more}}</span>
+			{{/if}}
+			<label class="spycraft-dice-tray__count"><input type="text" inputmode="numeric" data-delta="min0" name="system.actionDice.value" value="{{file.dice.value}}" aria-label="{{file.dice.label}}" autocomplete="off"{{#unless editable}} disabled{{/unless}}> / {{file.dice.start}}</label>
+		</div>
+		{{#if editable}}
+		<div class="spycraft-dice-tray__spend">
+			<button type="button" class="spycraft-ops__button" data-action="healVitality"><i class="fa-solid fa-heart-pulse" inert></i> {{localize "spycraft.dice.healVitality"}}</button>
+			<button type="button" class="spycraft-ops__button" data-action="healWounds"><i class="fa-solid fa-kit-medical" inert></i> {{localize "spycraft.dice.healWounds"}}</button>
+			<button type="button" class="spycraft-ops__button" data-action="boostDefense"><i class="fa-solid fa-shield-halved" inert></i> {{localize "spycraft.agent.file.boostDefense"}}</button>
+		</div>
+		{{/if}}
+		{{> spycraft-bonus-dice}}
+	</section>
+
+	<section class="spycraft-file-section" aria-label="{{localize 'spycraft.agent.savingThrows'}}">
+		<h2 class="spycraft-file-head">{{localize "spycraft.agent.file.saves"}}</h2>
+		<div class="spycraft-file-rail__saves">
+			{{#each file.saves}}
+			<button type="button" class="spycraft-ops__tile" data-action="rollSave" data-save="{{key}}" aria-label="{{label}} {{total}}" data-tooltip="{{breakdown}}. {{tooltip}}">
+				<span class="spycraft-ops__tile-label">{{short}}</span>
+				<span class="spycraft-ops__tile-value">{{total}}</span>
+			</button>
+			{{/each}}
+		</div>
+	</section>
+
+	<section class="spycraft-file-section spycraft-file-rail__conditions" aria-label="{{localize 'spycraft.combat.conditions'}}">
+		<h2 class="spycraft-file-head">{{localize "spycraft.combat.conditions"}}</h2>
+		{{> spycraft-conditions noHint=true picker=true}}
+	</section>
+
+	<section class="spycraft-file-section spycraft-file-rail__injuries{{#unless file.anyInjury}} spycraft-file-rail__injuries--none{{/unless}}" aria-label="{{localize 'spycraft.combat.injuries'}}">
+		<h2 class="spycraft-file-head">{{localize "spycraft.combat.injuries"}}</h2>
+		{{> spycraft-injuries}}
+	</section>
+
+	{{!-- The pins (M153): what the player chose to keep in sight, each a button that does it, with its readout. The pin
+	beside each takes it off. An empty well says how to pin, to an owner only. --}}
+	{{#if (or pins.length editable)}}
+	<section class="spycraft-file-section spycraft-file-pins-section{{#unless pins.length}} spycraft-file-pins-section--empty{{/unless}}" aria-label="{{localize 'spycraft.agent.file.pins'}}">
+		<h2 class="spycraft-file-head">{{localize "spycraft.agent.file.pins"}}{{#if pins.length}} <span class="spycraft-file-head__end">{{localize "spycraft.agent.file.pinsCount" count=pins.length cap=pinCap}}</span>{{/if}}</h2>
+		{{#if pins.length}}
+		<ol class="spycraft-file-pins">
+			{{#each pins}}
+			<li class="spycraft-file-pin" data-pin="{{kind}}:{{ref}}"{{#if itemId}} data-item-id="{{itemId}}"{{/if}}>
+				<button type="button" class="spycraft-file-pin__do{{#if active}} spycraft-active{{/if}}" data-action="{{action}}"{{#if skill}} data-skill="{{skill}}"{{/if}}{{#if (eq kind "action")}} data-ref="{{ref}}"{{/if}}{{#if (eq action "featStance")}} aria-pressed="{{#if active}}true{{else}}false{{/if}}"{{/if}}{{#if tooltip}} data-tooltip="{{tooltip}}"{{/if}}{{#if disabled}} disabled{{/if}}>
+					<i class="{{icon}}" inert></i>
+					<span class="spycraft-file-pin__label">{{label}}</span>
+					{{#if value}}<span class="spycraft-file-pin__value">{{value}}</span>{{/if}}
+				</button>
+				{{> spycraft-file-pin pinKind=kind pinRef=ref pinned=true name=label}}
+			</li>
+			{{/each}}
+		</ol>
+		{{else}}
+		<p class="spycraft-file-pins__empty">{{localize "spycraft.agent.file.pinsEmpty"}}</p>
+		{{/if}}
+	</section>
+	{{/if}}
+</aside>

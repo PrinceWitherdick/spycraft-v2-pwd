@@ -5,6 +5,7 @@ import { HEALTH_TRACKS } from "../data-models/fields.js";
 import { dialogClasses } from "../dialogs.js";
 import { t } from "../i18n.js";
 import { startingLanguages } from "../rules/talk.js";
+import { applyDelta } from "../rules/typed-delta.js";
 import { templatePath } from "../system-id.js";
 
 /**
@@ -38,14 +39,23 @@ const PARTIALS = Object.freeze({
 	"spycraft-wealth-actions": "actor/agent/parts/wealth-actions.hbs",
 	"spycraft-lifestyle-facts": "actor/agent/parts/lifestyle-facts.hbs",
 	"spycraft-possession-items": "actor/agent/parts/possession-items.hbs",
-	// The Modern sheet's skills, focuses and fortes, on its Agent tab.
-	"spycraft-modern-skills": "actor/agent/modern/skills.hbs",
+	// The agent file's focuses and fortes (its Career tab) and its weapon cards (the Field tab, a vehicle's on Gear).
+	"spycraft-file-focuses": "actor/agent/modern/focuses.hbs",
+	"spycraft-file-weapon": "actor/agent/modern/weapon-card.hbs",
+	// A stance or action, on the Field tab's Actions row and the Abilities tab's rows.
+	"spycraft-file-action": "actor/agent/modern/action-button.hbs",
+	// The toggle that pins a skill, weapon or action to the rail (M153).
+	"spycraft-file-pin": "actor/agent/modern/pin-toggle.hbs",
+	// A meter: the rail's health tracks, and the Gear tab's load.
+	"spycraft-file-meter": "actor/agent/modern/meter.hbs",
 	// The Career, Gear and Dossier tabs' panels, which the Classic sheet's Back lays out in two columns.
 	"spycraft-agent-classes": "actor/agent/panels/classes.hbs",
 	"spycraft-agent-levels": "actor/agent/panels/levels.hbs",
 	"spycraft-agent-origin": "actor/agent/panels/origin.hbs",
 	"spycraft-agent-proficiencies": "actor/agent/panels/proficiencies.hbs",
 	"spycraft-agent-class-abilities": "actor/agent/panels/class-abilities.hbs",
+	// A class ability's text, on that panel and the agent file's Abilities tab.
+	"spycraft-ability-text": "actor/agent/parts/ability-text.hbs",
 	"spycraft-agent-feats": "actor/agent/panels/feats.hbs",
 	"spycraft-agent-profile": "actor/agent/panels/profile.hbs",
 	"spycraft-agent-subplots": "actor/agent/panels/subplots.hbs",
@@ -63,7 +73,7 @@ const PARTIALS = Object.freeze({
 	"spycraft-attack-cell": "actor/attack-cell.hbs",
 	"spycraft-combat": "actor/combat.hbs",
 	"spycraft-conditions": "actor/conditions.hbs",
-	// Vitality and wounds, in the Modern agent sheet's header and a special NPC's.
+	// Vitality and wounds, in a special NPC's header (the agent file draws them as meters, modern/rail.hbs).
 	"spycraft-health-stats": "actor/health-stats.hbs",
 	// Dice held apart from the action dice pool, under it on both agent sheets (M85).
 	"spycraft-bonus-dice": "actor/agent/bonus-dice.hbs",
@@ -188,6 +198,30 @@ export function interestsFormData(data) {
 		if (typeof typed === "string") data.system[key] = [...new Set(typed.split(",").map((entry) => entry.trim()).filter(Boolean))];
 	}
 	return data;
+}
+
+/**
+ * A number field marked `data-delta` takes "+5", "-7" and "=-3" as well as a number (module/rules/typed-delta.js): each
+ * is resolved against what the document holds now. `data-delta="min0"` keeps the result at 0 or more, and
+ * `data-delta="set"` takes what's typed as the value, signed or not ("+2", "−2"), never as a change. Anything that isn't a
+ * whole number keeps what's there. The field shows what it resolved to at once: one that comes to what's held already
+ * saves nothing, so no redraw would clear the "-3" typed into a track at 0. For a sheet's _processFormData, before the
+ * data is expanded.
+ * @param {foundry.abstract.Document} doc
+ * @param {HTMLFormElement} form
+ * @param {FormDataExtended} formData Changed in place.
+ */
+export function typedDeltaFormData(doc, form, formData) {
+	for (const input of form.querySelectorAll("input[data-delta][name]")) {
+		const typed = formData.object[input.name];
+		if (typed === undefined) continue;
+		const current = Number(foundry.utils.getProperty(doc, input.name)) || 0;
+		const { delta } = input.dataset;
+		const min = delta === "min0" ? 0 : -Infinity;
+		const value = applyDelta(current, delta === "set" && typeof typed === "string" ? `=${typed}` : typed, { min });
+		formData.object[input.name] = value;
+		input.value = String(value);
+	}
 }
 
 /**

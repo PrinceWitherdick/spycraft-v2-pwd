@@ -1,31 +1,25 @@
-<div class="spycraft-agent-top">
-	{{!-- Who the agent is, their classes and origin, and the numbers most used in play. --}}
-	<header class="spycraft-header">
-		<img class="spycraft-header__img" src="{{actor.img}}" alt="" {{#if editable}}data-action="editImage" data-edit="img"{{/if}}>
-		<div class="spycraft-header__text">
-			<input class="spycraft-header__name" type="text" name="name" value="{{actor.name}}" aria-label="{{localize 'spycraft.agent.characterName'}}" autocomplete="off">
-			<p class="spycraft-header__type">
+{{!-- The agent's file card (ModernAgentSheet): the photo clipped on, the code name large since it's what the table
+calls the agent (the name in its place when there's none), the name, classes and origin under it, and a stamp with the
+agent's state. The names are words in play and fields in edit mode; both are always in the DOM. Then the build offer
+and the sheet's warnings. --}}
+<div class="spycraft-agent-top spycraft-file-top">
+	<header class="spycraft-file-card">
+		<figure class="spycraft-file-card__photo">
+			<img class="spycraft-header__img" src="{{actor.img}}" alt="" {{#if editable}}data-action="editImage" data-edit="img" role="button" tabindex="0" aria-label="{{localize 'spycraft.sheet.editPortrait'}}"{{/if}}>
+		</figure>
+		<div class="spycraft-file-card__lines">
+			<p class="spycraft-file-card__kind">{{localize "spycraft.agent.file.kind"}}</p>
+			<h2 class="spycraft-file-card__code spycraft-play-only">{{#if file.codeName}}{{file.codeName}}{{else}}{{actor.name}}{{/if}}</h2>
+			<input class="spycraft-header__codename spycraft-edit-only" type="text" name="system.details.codeName" value="{{system.details.codeName}}" placeholder="{{localize 'spycraft.agent.details.codeName'}}" aria-label="{{localize 'spycraft.agent.details.codeName'}}" data-tooltip="{{localize 'spycraft.agent.details.codeName'}}" autocomplete="off">
+			{{#if file.codeName}}<p class="spycraft-file-card__name spycraft-play-only">{{actor.name}}</p>{{/if}}
+			<input class="spycraft-header__name spycraft-edit-only" type="text" name="name" value="{{actor.name}}" aria-label="{{localize 'spycraft.agent.characterName'}}" autocomplete="off">
+			<p class="spycraft-file-card__meta spycraft-header__type">
 				{{#if header.classLine}}{{header.classLine}}{{else}}{{localize "spycraft.agent.noClass"}}{{/if}} · {{localize "spycraft.agent.careerLevel"}} {{system.careerLevel}}{{#if talent}} · {{talent.name}}{{/if}}{{#if specialty}} · {{specialty.name}}{{/if}}
-				{{#if header.levelEarned}}<span class="spycraft-badge" data-tooltip="{{localize 'spycraft.agent.nextXp'}}: {{header.nextXp}}">{{localize "spycraft.agent.levelEarned"}}</span>{{/if}}
+				{{#if header.levelEarned}}<span class="spycraft-file-card__badge" data-tooltip="{{localize 'spycraft.agent.nextXp'}}: {{header.nextXp}}">{{localize "spycraft.agent.levelEarned"}}</span>{{/if}}
 			</p>
-			<input class="spycraft-header__codename" type="text" name="system.details.codeName" value="{{system.details.codeName}}" placeholder="{{localize 'spycraft.agent.details.codeName'}}" aria-label="{{localize 'spycraft.agent.details.codeName'}}" data-tooltip="{{localize 'spycraft.agent.details.codeName'}}" autocomplete="off">
 		</div>
-		<div class="spycraft-header__stats">
-			{{> spycraft-health-stats}}
-			<div class="spycraft-stat" data-tooltip="{{defense.tooltip}}">
-				<span class="spycraft-stat__label">{{defense.label}}</span>
-				<span class="spycraft-stat__value">{{defense.total}}</span>
-			</div>
-			<label class="spycraft-stat" data-tooltip="{{actionDice.hint}}">
-				<span class="spycraft-stat__label">{{localize "spycraft.agent.actionDice"}}</span>
-				<span class="spycraft-stat__value">
-					<input type="number" name="system.actionDice.value" value="{{system.actionDice.value}}" min="0" step="1">
-					<span class="spycraft-stat__of"{{#if actionDice.insight}} data-tooltip="{{localize 'spycraft.agent.actionDiceInsight'}}: {{actionDice.insight}}"{{/if}}>/ {{actionDice.start}} · {{actionDice.die}}</span>
-				</span>
-			</label>
-		</div>
+		<span class="spycraft-ops__stamp spycraft-file-card__stamp{{#if file.stamp.good}} spycraft-file-card__stamp--good{{/if}}">{{file.stamp.label}}</span>
 	</header>
-	{{> spycraft-bonus-dice}}
 	{{#if header.build}}
 	<p class="spycraft-build-offer">
 		<button type="button" class="spycraft-button" data-action="openBuilder" data-tooltip="{{localize 'spycraft.builder.buildHint'}}">

@@ -77,7 +77,8 @@ import { COMMUNICATION_TIMES, REGIONS, mediationResult } from "../module/rules/t
 import { BRIEFING_STYLES, CLASSIFICATIONS, STAMPS } from "../module/rules/briefing.js";
 
 // The agent sheets' tabs; the sheets themselves need Foundry to import. Classic's Settings tab brings its own label.
-const ModernAgentSheetTabs = ["main", "career", "gear", "wealth", "dossier", "notes"];
+// The agent file's tabs (ModernAgentSheet.TABS, labelPrefix spycraft.agent.fileTabs).
+const AgentFileTabs = ["main", "abilities", "gear", "dossier", "wealth", "career", "notes"];
 const ClassicAgentSheetTabs = ["front", "back", "notes"];
 const NpcSheetTabs = ["combat", "skills", "build", "disposition", "notes"];
 const ClassicNpcSheetTabs = ["record", "combat", "build", "disposition", "notes"];
@@ -177,8 +178,8 @@ describe("localization", () => {
 		...under("tiers", CLASS_TIERS),
 		...under("wealth", WEALTH_STATS),
 		...under("classTable", CLASS_TABLE_NUMBERS),
-		...under("agent.tabs", ModernAgentSheetTabs),
 		...under("agent.classicTabs", ClassicAgentSheetTabs),
+		...under("agent.fileTabs", AgentFileTabs),
 		...under("agent.details", AGENT_DETAILS),
 		...under("agent.contactGrades", CONTACT_GRADES),
 		...under("agent", ["vitality", "wounds", "unarmed", "melee", "ranged"]),
@@ -489,7 +490,7 @@ describe("localization", () => {
 
 	// Quoted keys that name a group of keys, such as a tab label prefix.
 	const prefixes = new Set([
-		"spycraft.agent.tabs", "spycraft.agent.classicTabs", "spycraft.npc.tabs", "spycraft.npc.classicTabs", "spycraft.vehicle.classicTabs", "spycraft.damageTypes", "spycraft.npc.terrains", "spycraft.npc.seekTargets",
+		"spycraft.agent.classicTabs", "spycraft.agent.fileTabs", "spycraft.npc.tabs", "spycraft.npc.classicTabs", "spycraft.vehicle.classicTabs", "spycraft.damageTypes", "spycraft.npc.terrains", "spycraft.npc.seekTargets",
 		"spycraft.npc.naturalAttacks", "spycraft.conflict.types", "spycraft.conflict.room", "spycraft.conflict.approaches",
 		"spycraft.conflict.access", "spycraft.conflict.posting", "spycraft.conflict.force", "spycraft.conflict.risk", "spycraft.conflict.radius", "spycraft.conflict.authority",
 		"spycraft.conflict.notoriety", "spycraft.conflict.chaseClasses", "spycraft.conflict.modes", "spycraft.conflict.pursuits", "spycraft.organization.tabs", "spycraft.organization.classicTabs",
@@ -582,22 +583,43 @@ const hasAttr = (attrs, name) => new RegExp(String.raw`(?:\s|\}\})${name}=`).tes
 /** Whether a control's contents are only icons: no words, no expression that prints any, nothing but `<i>` and blanks. */
 const iconOnly = (inner) => !inner.replace(/<i\b[^>]*><\/i>/g, "").replace(/\{\{[#/!^][^}]*\}\}|\{\{else\}\}/g, "").trim();
 
-describe("Classic controls", () => {
-	const controls = CLASSIC_TEMPLATES.flatMap((file) => openingTags(readFileSync(file, "utf8"))
-		.filter(({ attrs }) => hasAttr(attrs, "data-action"))
-		.map((control) => ({ ...control, where: `${relative(root, file)}:${control.line}` })));
+/** Every control (anything with a `data-action`) in some templates, each with where it is. */
+const controlsIn = (files) => files.flatMap((file) => openingTags(readFileSync(file, "utf8"))
+	.filter(({ attrs }) => hasAttr(attrs, "data-action"))
+	.map((control) => ({ ...control, where: `${relative(root, file)}:${control.line}` })));
+
+/**
+ * The agent file's templates (docs/plans/m148-m154-agent-file.md) that its milestones have rewritten, which take the
+ * Classic sheets' keyboard and target rules too: every one but the Wealth tab, which M152 only restyled, and the
+ * focuses, which keep the Classic Back's markup. A new template is in unless it's named here.
+ */
+const AGENT_FILE_RESTYLED_ONLY = new Set(["wealth.hbs", "focuses.hbs"]);
+const AGENT_FILE_TEMPLATES = templates.filter((file) => {
+	const path = relative(join(root, "templates"), file).replaceAll("\\", "/");
+	return path.startsWith("actor/agent/modern/") && !AGENT_FILE_RESTYLED_ONLY.has(path.slice("actor/agent/modern/".length));
+});
+
+/*
+ * The same keyboard rules on both: the Classic sheets may also act from a link with an href, or a tab on the rail; the
+ * agent file has neither.
+ */
+describe.each([
+	{ name: "Agent file", files: AGENT_FILE_TEMPLATES, links: false, roles: "button", least: { files: 10, controls: 5 } },
+	{ name: "Classic", files: CLASSIC_TEMPLATES, links: true, roles: "tab|button", least: { files: 60, controls: 150 } }
+])("$name controls", ({ files, links, roles, least }) => {
+	const controls = controlsIn(files);
 
 	it("finds the controls", () => {
-		expect(CLASSIC_TEMPLATES.length).toBeGreaterThan(60);
-		expect(controls.length).toBeGreaterThan(150);
+		expect(files.length).toBeGreaterThan(least.files);
+		expect(controls.length).toBeGreaterThan(least.controls);
 	});
 
-	it("puts every action on a button, a link with an href, or a keyboard widget (a tab, or the portrait)", () => {
+	it("puts every action on a button, a keyboard widget (the portrait, a tab) or, on the Classic sheets, a link", () => {
 		const bare = controls.filter(({ tag, attrs }) => {
 			if (/^(button|input|select|textarea)$/.test(tag)) return false;
-			if (tag === "a" && hasAttr(attrs, "href")) return false;
+			if (links && tag === "a" && hasAttr(attrs, "href")) return false;
 			// A tab on the rail, or the portrait core's editImage needs as an img: a role, and a Tab stop.
-			return !(hasAttr(attrs, "role") && /role="(tab|button)"/.test(attrs) && hasAttr(attrs, "tabindex"));
+			return !(new RegExp(`role="(${roles})"`).test(attrs) && hasAttr(attrs, "tabindex"));
 		});
 		expect(bare.map(({ where, tag }) => `${where} <${tag}>`)).toEqual([]);
 	});
@@ -613,5 +635,14 @@ describe("Classic controls", () => {
 			return tag === "img" || (/^(a|button)$/.test(tag) && iconOnly(inner));
 		});
 		expect(unnamed.map(({ where }) => where)).toEqual([]);
+	});
+});
+
+describe("Agent file folds", () => {
+	it("puts nothing pressable in a summary", () => {
+		const pressable = AGENT_FILE_TEMPLATES.flatMap((file) => openingTags(readFileSync(file, "utf8"))
+			.filter(({ tag, inner }) => tag === "summary" && /<(button|a|input|select)\b|data-action=/.test(inner))
+			.map(({ line }) => `${relative(root, file)}:${line}`));
+		expect(pressable).toEqual([]);
 	});
 });

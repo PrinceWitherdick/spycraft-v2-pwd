@@ -1,7 +1,7 @@
 <section class="spycraft-panel spycraft-panel--flush">
 	<h2 class="spycraft-heading">{{localize "spycraft.loadout.carryingCapacity"}}</h2>
 	{{#if gear.sizeLine}}<p class="spycraft-hint">{{gear.sizeLine}}</p>{{/if}}
-	<table class="spycraft-table spycraft-grid-table spycraft-loads spycraft-capacity">
+	<table class="spycraft-table {{#if tableClass}}{{tableClass}}{{else}}spycraft-grid-table spycraft-loads{{/if}} spycraft-capacity">
 		<caption class="sr-only">{{localize "spycraft.loadout.capacityCaption"}}</caption>
 		<thead>
 			<tr>{{#each gear.loads}}<th scope="col">{{label}}</th>{{/each}}</tr>
@@ -10,7 +10,7 @@
 			<tr>{{#each gear.loads}}<td class="{{#if current}}spycraft-load--current{{/if}}">{{limit}}</td>{{/each}}</tr>
 		</tbody>
 	</table>
-	<table class="spycraft-table spycraft-grid-table spycraft-loads spycraft-capacity">
+	<table class="spycraft-table {{#if tableClass}}{{tableClass}}{{else}}spycraft-grid-table spycraft-loads{{/if}} spycraft-capacity">
 		<thead>
 			<tr>
 				<th scope="col">{{localize "spycraft.loadout.liftOverHead"}}</th>

@@ -527,7 +527,7 @@ describe("classic-sheet", () => {
 		expectClean(box(), "the conditions");
 	});
 
-	// The harness runs the suite with the hidden setting at "modern", so each test puts it back.
+	// The harness runs the suite with the setting at "modern", so each test puts it back.
 	it("opens agents in the style this browser picks, and switches open sheets", async () => {
 		const agent = await makeActor("agent");
 		try {
@@ -536,7 +536,7 @@ describe("classic-sheet", () => {
 			const classic = await renderSheet(agent);
 			expect(classic.constructor.name, "the sheet with Classic picked").toBe("ClassicAgentSheet");
 
-			stage("modern, through the hidden setting");
+			stage("modern");
 			await setSetting("agentSheet", "modern");
 			const modern = await waitFor(() => agent.sheet?.rendered && agent.sheet.constructor.name === "ModernAgentSheet" && agent.sheet,
 				{ message: "the open sheet reopened as Modern" });
@@ -551,7 +551,7 @@ describe("classic-sheet", () => {
 		}
 	});
 
-	it("opens Classic by default while Modern is on hold, even in a world that chose Modern", async () => {
+	it("opens Classic by default, and Modern in a world that made it the default", async () => {
 		const defaults = game.settings.get("core", "sheetClasses");
 		const agent = await makeActor("agent");
 		try {
@@ -560,17 +560,19 @@ describe("classic-sheet", () => {
 			expect((await renderSheet(agent)).constructor.name, "the registered default").toBe("ClassicAgentSheet");
 			await agent.sheet.close();
 
-			stage("Modern can't be picked or made the default");
+			stage("both can be picked and made the default");
 			const { sheetClasses, defaultClasses } = foundry.applications.apps.DocumentSheetConfig.getSheetClassesForSubType("Actor", "agent");
-			expect(Object.keys(sheetClasses), "Configure Sheet's choices").toEqual([`${SYSTEM_ID}.ClassicAgentSheet`]);
-			expect(Object.keys(defaultClasses), "the world default's choices").toEqual([`${SYSTEM_ID}.ClassicAgentSheet`]);
+			const both = [`${SYSTEM_ID}.ClassicAgentSheet`, `${SYSTEM_ID}.ModernAgentSheet`];
+			expect(Object.keys(sheetClasses).sort(), "Configure Sheet's choices").toEqual(both);
+			expect(Object.keys(defaultClasses).sort(), "the world default's choices").toEqual(both);
+			expect(game.settings.settings.get(`${SYSTEM_ID}.agentSheet`).config, "the setting in Configure Settings").toBe(true);
 
-			stage("a world that made Modern its default before");
+			stage("a world that made Modern its default");
 			await game.settings.set("core", "sheetClasses", foundry.utils.mergeObject(foundry.utils.deepClone(defaults),
 				{ Actor: { agent: `${SYSTEM_ID}.ModernAgentSheet` } }));
 			await setSetting("agentSheet", "classic");
 			await setSetting("agentSheet", "");
-			expect((await renderSheet(agent)).constructor.name, "the world's old default").toBe("ClassicAgentSheet");
+			expect((await renderSheet(agent)).constructor.name, "the world's default").toBe("ModernAgentSheet");
 		} finally {
 			await game.settings.set("core", "sheetClasses", defaults);
 			await setSetting("agentSheet", "modern");

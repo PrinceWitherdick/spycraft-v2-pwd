@@ -17,16 +17,7 @@
 					<span class="spycraft-muted">{{localize "spycraft.agent.gainedAt" levels=levels}}</span>
 					{{#if legacy}}<span class="spycraft-tag">{{legacy}}</span>{{/if}}
 				</summary>
-				{{#if book}}
-				<div class="spycraft-ability__text spycraft-ability__text--book">
-					{{#if book.flavor}}<p class="spycraft-ability__flavor">{{book.flavor}}</p>{{/if}}
-					{{#each book.paragraphs}}
-					<p>{{#if label}}<strong>{{label}}:</strong> {{/if}}{{text}}</p>
-					{{/each}}
-				</div>
-				{{else}}
-				<div class="spycraft-ability__text">{{{description}}}</div>
-				{{/if}}
+				{{> spycraft-ability-text}}
 			</details>
 			{{else}}
 			<span class="spycraft-ability__name">{{text}}</span>

@@ -1,10 +1,221 @@
-<section class="tab spycraft-tab {{tabs.gear.cssClass}}" data-tab="gear" data-group="primary">
-	{{!-- Each panel is its own partial (panels/), which the Classic sheet's Back lays out in the record sheet's columns. --}}
-	{{> spycraft-agent-mission-gear}}
-	{{> spycraft-agent-gear-picks}}
-	{{> spycraft-agent-reserve}}
-	{{> spycraft-agent-common-items}}
-	{{> spycraft-agent-possessions}}
-	{{> spycraft-agent-carrying-capacity}}
-	{{> spycraft-agent-inventory}}
+{{!-- The agent file's Gear tab (M152), in the order it's reached for on a mission: the Request and Gear checks and the
+load carried; the gear this mission gave; the picks by category; the armor and the vehicles, their weapons as the Field
+tab's cards; then the Reserve, Common Items, Possessions, carrying capacity and the whole inventory, each closed until
+opened (p220–224). The rows are the sheet's own: in play a row's rare actions are in its ⋮ menu
+(ModernAgentSheet#bindGearMenu), and edit mode shows them as its own buttons and source dropdown. An empty section isn't
+drawn in play. The Classic sheet's Back lays out the shared panels (panels/) instead. --}}
+{{#*inline "spycraft-file-gear-row"}}
+{{!-- A gear row: its line holds the picture, the name and every control, its details set under it. --}}
+<li class="spycraft-file-row spycraft-file-gear-row{{#if overCaliber}} spycraft-item--unmet{{/if}}{{#if unassigned}} spycraft-item--unassigned{{/if}}" data-item-id="{{id}}" data-source="{{source}}"{{#if inventory}} data-inventory{{/if}}>
+	<div class="spycraft-list__row">
+		<img class="spycraft-file-gear-row__img" src="{{img}}" alt="">
+		<button type="button" class="spycraft-file-row-name" data-action="editItem">{{name}}</button>
+		{{#if quantity}}<span class="spycraft-file-row-note">×{{quantity}}</span>{{/if}}
+		{{#if delayed}}<span class="spycraft-file-row-note" data-tooltip="{{localize 'spycraft.delayedDetails.hint'}}">{{localize "spycraft.delayedDetails.note"}}</span>{{/if}}
+		{{#if ready}}<span class="spycraft-ready-group">{{> spycraft-ready-buttons}}</span>{{/if}}
+		<span class="spycraft-list__cell spycraft-list__value spycraft-inventory__caliber" data-tooltip="{{#if overCaliber}}{{localize 'spycraft.loadout.overCaliber'}}{{else}}{{localize 'spycraft.gearColumns.caliber'}}{{/if}}">{{caliber}}</span>
+		{{#if @root.editable}}
+		{{#if inventory}}
+		{{#if wearable}}<label class="spycraft-file-gear-row__tick" data-tooltip="{{localize 'spycraft.gear.worn'}}"><input type="checkbox" data-item-field="system.worn" {{checked worn}} aria-label="{{localize 'spycraft.gear.worn'}}: {{name}}"><i class="fa-solid fa-shirt" inert></i></label>{{/if}}
+		<label class="spycraft-file-gear-row__tick" data-tooltip="{{localize 'spycraft.gear.carried'}}"><input type="checkbox" data-item-field="system.carried" {{checked carried}} aria-label="{{localize 'spycraft.gear.carried'}}: {{name}}"><i class="fa-solid fa-suitcase" inert></i></label>
+		{{/if}}
+		<select class="spycraft-inline-edit spycraft-edit-only" data-item-field="system.pick.source" aria-label="{{localize 'spycraft.gear.source'}}: {{name}}" data-tooltip="{{localize 'spycraft.gear.sourceHint'}}">
+			{{selectOptions sourceOptions selected=source valueAttr="value" labelAttr="label"}}
+		</select>
+		{{#if inventory}}
+		<button type="button" class="spycraft-plain-button spycraft-icon spycraft-edit-only" data-action="deleteItem" data-tooltip="{{localize 'spycraft.agent.delete'}}" aria-label="{{localize 'spycraft.agent.delete'}}: {{name}}"><i class="fa-solid fa-trash" inert></i></button>
+		{{/if}}
+		<button type="button" class="spycraft-plain-button spycraft-icon spycraft-play-only spycraft-file-gear-row__menu" data-gear-menu aria-haspopup="menu" aria-label="{{localize 'spycraft.agent.file.rowMenu' name=name}}" data-tooltip="{{localize 'spycraft.agent.file.rowMenuHint'}}"><i class="fa-solid fa-ellipsis-vertical" inert></i></button>
+		{{/if}}
+	</div>
+	{{#if inventory}}
+	{{#if (or info qualities.length)}}<p class="spycraft-list__more spycraft-file-gear-row__info">{{info}}{{#if qualities.length}}{{#if info}} · {{/if}}{{> spycraft-quality-tags}}{{/if}}</p>{{/if}}
+	{{else if category}}
+	<p class="spycraft-list__more spycraft-file-gear-row__info">{{category}}</p>
+	{{/if}}
+</li>
+{{/inline}}
+
+<section class="tab spycraft-tab spycraft-file-gear {{tabs.gear.cssClass}}" data-tab="gear" data-group="primary">
+	{{!-- The two checks a mission's gear is got with (p222–223), and the load carried. --}}
+	<div class="spycraft-file-gear__top">
+		{{!-- Drawn for everyone, so a viewer sees the bonuses too; only an owner rolls them. --}}
+		<button type="button" class="spycraft-ops__tile spycraft-file-gear__check" data-action="requestCheck" aria-label="{{localize 'spycraft.loadout.requestCheck'}} {{gear.requestBonus}}"{{#unless editable}} disabled{{/unless}}>
+			<span class="spycraft-ops__tile-label">{{localize "spycraft.loadout.requestCheck"}}</span>
+			<span class="spycraft-ops__tile-value">{{gear.requestBonus}}</span>
+		</button>
+		<button type="button" class="spycraft-ops__tile spycraft-file-gear__check" data-action="gearCheck" aria-label="{{localize 'spycraft.loadout.gearCheck'}} {{gear.gearCheckBonus}}"{{#unless editable}} disabled{{/unless}}>
+			<span class="spycraft-ops__tile-label">{{localize "spycraft.loadout.gearCheck"}}</span>
+			<span class="spycraft-ops__tile-value">{{gear.gearCheckBonus}}</span>
+		</button>
+		{{#with kit.load}}{{> spycraft-file-meter extraClass="spycraft-file-gear__load"}}{{/with}}
+	</div>
+
+	<section class="spycraft-file-section{{#unless gear.missionGear.length}} spycraft-file-section--empty{{/unless}}" aria-label="{{localize 'spycraft.loadout.mission'}}">
+		<h2 class="spycraft-file-head">
+			{{localize "spycraft.loadout.mission"}}
+			<span class="spycraft-file-head__end{{#if gear.picks.over}} spycraft-hint--bad{{/if}}">{{gear.totalLine}}</span>
+		</h2>
+		{{#if gear.missionGear.length}}
+		<ol class="spycraft-list spycraft-mission-gear">
+			{{#each gear.missionGear}}{{> spycraft-file-gear-row}}{{/each}}
+		</ol>
+		{{#if gear.missionUnassigned}}<p class="spycraft-hint">{{localize "spycraft.loadout.unassignedHint"}}</p>{{/if}}
+		{{else}}
+		<p class="spycraft-placeholder">{{localize "spycraft.loadout.noMissionGear"}}</p>
+		{{/if}}
+	</section>
+
+	{{!-- The picks by category, the team pick and the trades: set as the mission starts, so closed until then. The panel
+	is the Classic sheet's Gear Picks window's (panels/gear-picks.hbs); the fold's summary stands for its heading. --}}
+	<details class="spycraft-file-fold spycraft-file-fold--picks" data-keep-open="gear:picks">
+		<summary class="spycraft-file-head">
+			{{localize "spycraft.loadout.gearPicks"}}
+			<span class="spycraft-file-head__end{{#if gear.picks.over}} spycraft-hint--bad{{/if}}">{{gear.totalLine}}</span>
+		</summary>
+		{{> spycraft-agent-gear-picks}}
+	</details>
+
+	{{#if armor.length}}
+	<section class="spycraft-file-section" aria-label="{{localize 'spycraft.loadout.groups.armor'}}">
+		<h2 class="spycraft-file-head">
+			{{localize "spycraft.loadout.groups.armor"}}
+			<span class="spycraft-file-head__end" data-tooltip="{{localize 'spycraft.agent.drHint'}}">{{localize "spycraft.agent.dr"}} {{dr}}</span>
+		</h2>
+		<table class="spycraft-table spycraft-file-table spycraft-armor">
+			<thead>
+				<tr>
+					<th scope="col"><span class="sr-only">{{localize "spycraft.sheet.name"}}</span></th>
+					<th scope="col" data-tooltip="{{localize 'spycraft.agent.record.drHint'}}">{{localize "spycraft.gearColumns.damageReduction"}}</th>
+					<th scope="col">{{localize "spycraft.gearColumns.resistances"}}</th>
+					<th scope="col" data-tooltip="{{localize 'spycraft.agent.record.defensePenaltyHint'}}">{{localize "spycraft.gearColumns.defensePenalty"}}</th>
+					<th scope="col" data-tooltip="{{localize 'spycraft.agent.record.acpHint'}}">{{localize "spycraft.agent.record.acp"}}</th>
+					<th scope="col" data-tooltip="{{localize 'spycraft.agent.record.speedPenaltyHint'}}">{{localize "spycraft.gearColumns.speed"}}</th>
+					<th scope="col">{{localize "spycraft.gearColumns.noticeDc"}}</th>
+				</tr>
+			</thead>
+			<tbody>
+				{{#each armor}}
+				<tr data-item-id="{{id}}">
+					<th scope="row">
+						<button type="button" class="spycraft-file-row-name" data-action="editItem">{{name}}</button>
+						{{#if special}}<span class="spycraft-file-row-note" data-tooltip="{{localize 'spycraft.agent.specialHint'}}">{{special}}</span>{{/if}}
+					</th>
+					{{#with facts}}<td>{{dr}}</td><td>{{resistances}}</td><td>{{defense}}</td><td>{{acp}}</td><td>{{speed}}</td><td>{{notice}}</td>{{/with}}
+				</tr>
+				{{/each}}
+			</tbody>
+		</table>
+	</section>
+	{{/if}}
+
+	{{#if hasVehicles}}
+	<section class="spycraft-file-section" aria-label="{{localize 'spycraft.loadout.groups.vehicle'}}">
+		<h2 class="spycraft-file-head">{{localize "spycraft.loadout.groups.vehicle"}}</h2>
+		{{#if vehicles.length}}
+		<table class="spycraft-table spycraft-file-table spycraft-vehicle-list">
+			<thead>
+				<tr>
+					<th scope="col"><span class="sr-only">{{localize "spycraft.sheet.name"}}</span></th>
+					{{#each @root.vehicleHeads.head}}{{> spycraft-col}}{{/each}}
+					{{#each @root.vehicleHeads.band}}{{> spycraft-col}}{{/each}}
+				</tr>
+			</thead>
+			<tbody>
+				{{#each vehicles}}
+				<tr data-item-id="{{id}}">
+					<th scope="row">
+						<button type="button" class="spycraft-file-row-name" data-action="editItem">{{name}}</button>
+						{{#if qualities.length}}<span class="spycraft-file-row-note">{{> spycraft-quality-tags}}</span>{{/if}}
+					</th>
+					{{#each columns}}<td>{{this}}</td>{{/each}}
+					{{#each band}}<td>{{this}}</td>{{/each}}
+				</tr>
+				{{/each}}
+			</tbody>
+		</table>
+		{{/if}}
+		{{#if field.vehicleWeapons.length}}
+		<h3 class="spycraft-file-subhead">{{localize "spycraft.agent.vehicleWeapons"}}</h3>
+		<ol class="spycraft-list spycraft-weapons spycraft-weapons--vehicle">
+			{{#each field.vehicleWeapons}}{{> spycraft-file-weapon}}{{/each}}
+		</ol>
+		{{/if}}
+	</section>
+	{{/if}}
+
+	{{!-- The Reserve: what's held back for Request and Gear checks (p222–223), and a pick bought with standing (p223). --}}
+	<details class="spycraft-file-fold" data-keep-open="gear:reserve">
+		<summary class="spycraft-file-head">
+			{{localize "spycraft.loadout.reserveTitle"}}
+			<span class="spycraft-file-head__end{{#if gear.reserveOver}} spycraft-hint--bad{{/if}}">{{gear.reserveLine}}</span>
+		</summary>
+		<div class="spycraft-file-gear__reserve">
+			<label class="spycraft-ops__tile">
+				<span class="spycraft-ops__tile-label">{{localize "spycraft.loadout.reserveItems"}}</span>
+				<input type="number" class="spycraft-file-tile-field" name="system.gear.reserve.items" value="{{system.gear.reserve.items}}" min="0" step="1">
+			</label>
+			<label class="spycraft-ops__tile" data-tooltip="{{localize 'spycraft.loadout.bonusHint'}}">
+				<span class="spycraft-ops__tile-label">{{localize "spycraft.loadout.bonusPicks"}}</span>
+				<input type="number" class="spycraft-file-tile-field" name="system.gear.reserve.bonusPicks" value="{{system.gear.reserve.bonusPicks}}" min="0" step="1">
+			</label>
+			<label class="spycraft-ops__tile" data-tooltip="{{localize 'spycraft.loadout.bonusHint'}}">
+				<span class="spycraft-ops__tile-label">{{localize "spycraft.loadout.bonusItems"}}</span>
+				<input type="number" class="spycraft-file-tile-field" name="system.gear.reserve.bonusItems" value="{{system.gear.reserve.bonusItems}}" min="0" step="1">
+			</label>
+		</div>
+		{{#if editable}}
+		<div class="spycraft-ops__bar spycraft-file-actions">
+			<button type="button" class="spycraft-ops__button" data-action="standingPick"><i class="fa-solid fa-handshake" inert></i> {{gear.standingPickLabel}}</button>
+		</div>
+		{{/if}}
+	</details>
+
+	<details class="spycraft-file-fold" data-keep-open="gear:common">
+		<summary class="spycraft-file-head" data-tooltip="{{localize 'spycraft.loadout.commonItemsHint'}}">
+			{{localize "spycraft.loadout.commonItems"}}
+			<span class="spycraft-file-head__end{{#if (or gear.personalOver gear.missionOver)}} spycraft-hint--bad{{/if}}">{{kit.commonLine}}</span>
+		</summary>
+		{{> spycraft-agent-common-items}}
+	</details>
+
+	<details class="spycraft-file-fold" data-keep-open="gear:possessions">
+		<summary class="spycraft-file-head">
+			{{localize "spycraft.loadout.possessions"}}
+			<span class="spycraft-file-head__end">{{system.wealth.possessionPicks}}</span>
+		</summary>
+		<p class="spycraft-hint{{#if gear.possessionsOver}} spycraft-hint--bad{{/if}}">{{gear.possessions}}</p>
+	</details>
+
+	{{!-- Table 4.3's row for the agent's Strength, the load carried now marked, and what can be lifted (p219–220). --}}
+	<details class="spycraft-file-fold" data-keep-open="gear:capacity">
+		<summary class="spycraft-file-head">
+			{{localize "spycraft.loadout.carryingCapacity"}}
+			<span class="spycraft-file-head__end{{#if gear.encumbered}} spycraft-hint--bad{{/if}}">{{localize "spycraft.loadout.carryingLoad" weight=gear.weight load=gear.load}}</span>
+		</summary>
+		{{> spycraft-agent-carrying-capacity tableClass="spycraft-file-table spycraft-file-table--even"}}
+	</details>
+
+	{{!-- Everything the agent owns, by kind: where each came from, and whether it's worn and carried. --}}
+	<details class="spycraft-file-fold{{#unless gear.hasItems}} spycraft-file-section--empty{{/unless}}" data-keep-open="gear:inventory">
+		<summary class="spycraft-file-head">
+			{{localize "spycraft.loadout.inventory"}}
+			<span class="spycraft-file-head__end">{{kit.itemsLine}}</span>
+		</summary>
+		{{#unless gear.hasItems}}<p class="spycraft-placeholder">{{localize "spycraft.loadout.empty"}}</p>{{/unless}}
+		{{!-- An empty group isn't drawn in play; edit mode keeps it, for its Add button. --}}
+		{{#each gear.groups}}
+		<section class="spycraft-file-group{{#unless items.length}} spycraft-file-section--empty{{/unless}}" aria-label="{{label}}">
+			<h3 class="spycraft-file-subhead">
+				{{label}}
+				{{#if @root.editable}}<button type="button" class="spycraft-plain-button spycraft-icon spycraft-edit-only" data-action="createItem" data-type="{{type}}" data-tooltip="{{localize 'spycraft.loadout.create'}}" aria-label="{{localize 'spycraft.loadout.create'}}: {{label}}"><i class="fa-solid fa-plus" inert></i></button>{{/if}}
+			</h3>
+			{{#if items.length}}
+			<ol class="spycraft-list spycraft-inventory">
+				{{#each items}}{{> spycraft-file-gear-row inventory=true}}{{/each}}
+			</ol>
+			{{/if}}
+		</section>
+		{{/each}}
+	</details>
 </section>

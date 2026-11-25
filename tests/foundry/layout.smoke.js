@@ -36,6 +36,48 @@ async function filledBuilder() {
 /** A premade agent from the compendium, imported into the world. */
 const premadeAgent = () => importFromPack("agents");
 
+/**
+ * Audit an agent file (M148–M153) in both looks, at the default width and at 720 (where the rail is a strip over the
+ * card), in play and in edit mode, the look put back after.
+ * @param {Actor} actor An agent on the agent file (onModern).
+ * @param {{tabs?: (string|null)[], prepare?: (tab: HTMLElement) => void, parts?: (sheet: object, tab: HTMLElement) => HTMLElement[]}} [options]
+ *   The tabs to open (null: as the sheet opens), what to do to each once open, and what to measure in it (the tab).
+ * @returns {Promise<{findings: object[], measured: Map<string|null, number>}>} Each tab's count of pieces measured.
+ */
+async function sweepAgentFile(actor, { tabs = [null], prepare, parts = (_sheet, tab) => [tab] } = {}) {
+	const { setEditMode, setSetting } = await import("./helpers.js");
+	const findings = [];
+	const measured = new Map();
+	try {
+		for (const theme of ["paper", "terminal"]) {
+			await setSetting("agentFileTheme", theme);
+			const sheet = await renderSheet(actor);
+			expect(sheet.element.classList.contains(theme === "paper" ? "spycraft-ops--paper" : "theme-dark"), `the sheet in the ${theme} look`).toBe(true);
+			// The panels power up as the sheet opens; the audit reads them once they're all lit.
+			await waitFor(() => !sheet.element.classList.contains("spycraft-ops--boot"), { message: "the sheet powered up" });
+			for (const id of tabs) {
+				const tab = id ? await openTab(sheet, id) : sheet.element;
+				prepare?.(tab);
+				for (const width of [920, 720]) {
+					sheet.setPosition({ width });
+					for (const editing of [false, true]) {
+						await setEditMode(sheet, editing);
+						await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+						const where = [theme, id, width, editing ? "edit" : "play"].filter(Boolean).join(" ");
+						for (const part of parts(sheet, tab)) {
+							findings.push(...auditLayout(part).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
+							measured.set(id, (measured.get(id) ?? 0) + auditLayout(part, { all: true }).length);
+						}
+					}
+				}
+			}
+			await sheet.close({ animate: false });
+		}
+	} finally {
+		await setSetting("agentFileTheme", "paper");
+	}
+	return { findings, measured };
+}
 
 /** A readable list of findings, for the failure message. */
 const listed = (findings) => findings.map(({ kind, path, text, off }) => `${kind} ${off > 0 ? "+" : ""}${off}px "${text}" (${path})`).join("\n");
@@ -212,6 +254,82 @@ describe("layout", () => {
 			expect(measured, "pieces measured").toBeGreaterThan(20);
 		}, BUILDING);
 	}
+
+	// The agent file's rail, card and Field tab (M149, M150), with three conditions and an injury, a firearm, armor worn
+	// and a stance feat so every row is drawn: both looks, at the default width and at 720 (where the rail is a strip over
+	// the card), in play and in edit mode. The skills list shows All, so every row is measured.
+	it("the agent file's rail, card and Field tab, in both looks", async () => {
+		const { giveFeats, onModern } = await import("./helpers.js");
+		const { giveItems } = await import("./harness.js");
+		const { addStatus } = await import("../../module/actions/conditions.js");
+		const actor = await onModern(await premadeAgent());
+		await actor.update({ "system.details.codeName": "Kestrel", "system.stress": 3, "system.injuries": [{ key: "brokenLimb", limb: "arm", missions: 2 }] });
+		for (const id of ["fatigued", "flanked", "shaken1"]) await addStatus(actor, id, { swap: false });
+		const [pistol] = await giveItems(actor, "weapons", "Beretta 92, 9mm P");
+		const [vest] = await giveItems(actor, "armor", "Tactical vest");
+		await vest.update({ "system.worn": true });
+		await giveFeats(actor, ["Vital Points Basics"]);
+		await waitFor(() => actor.system.rules.some((rule) => rule.kind === "stance"), { message: "the feat's stance" });
+		// The rail's pins (M153): a skill, the weapon and the stance, so each kind of pin is drawn and measured.
+		const stance = actor.system.rules.find((rule) => rule.kind === "stance");
+		await actor.update({ "system.pins": [{ kind: "skill", ref: "athletics" }, { kind: "item", ref: pistol.id }, { kind: "action", ref: stance.ref }] });
+		const { findings, measured } = await sweepAgentFile(actor, {
+			prepare: (root) => root.querySelector("[data-skill-filter=all]").click(),
+			parts: (sheet) => [".spycraft-file-rail", ".spycraft-file-top", ".tab[data-tab=main]"].map((selector) => sheet.element.querySelector(selector))
+		});
+		expect(findings, listed(findings)).toEqual([]);
+		// The Field tab's filter bar, skill rows, weapon card, actions and armor line added well over a hundred (M150).
+		expect(measured.get(null), "pieces measured").toBeGreaterThan(200);
+	}, BUILDING);
+	// The agent file's Abilities tab (M151): a premade's class abilities, feats, Talent and Specialty, with a stance feat
+	// and proficiencies held, and an ability and a feat opened, so every row, fold and pill is drawn: both looks, at the
+	// default width and at 720, in play and in edit mode (where the proficiencies' ticks show).
+	it("the agent file's Abilities tab, in both looks", async () => {
+		const { giveFeats, onModern } = await import("./helpers.js");
+		const actor = await onModern(await premadeAgent());
+		await actor.update({ "system.proficiencies": ["handgun", "rifle", "blunt"], "system.proficiencyFortes": ["handgun"] });
+		await giveFeats(actor, ["Vital Points Basics", "Iron Will"]);
+		await waitFor(() => actor.system.rules.some((rule) => rule.kind === "stance"), { message: "the feat's stance" });
+		const { findings, measured } = await sweepAgentFile(actor, {
+			tabs: ["abilities"],
+			prepare: (tab) => {
+				for (const fold of [tab.querySelector("details.spycraft-ability"), tab.querySelector(".spycraft-feat details")]) if (fold) fold.open = true;
+			}
+		});
+		expect(findings, listed(findings)).toEqual([]);
+		// The rows, their stances, the pills and edit mode's ticks.
+		expect(measured.get("abilities"), "pieces measured").toBeGreaterThan(100);
+	}, BUILDING);
+
+	// The agent file's Gear, Dossier, Wealth, Career and Notes tabs (M152): a premade with mission gear, armor worn, a car
+	// with a gun on it, a Subplot and a contact who knows someone, every fold open, so each row, table, tile and button is
+	// drawn: both looks, at the default width and at 720, in play and in edit mode.
+	it("the agent file's Gear, Dossier, Wealth, Career and Notes tabs, in both looks", async () => {
+		const { onModern } = await import("./helpers.js");
+		const { giveItems } = await import("./harness.js");
+		const actor = await onModern(await premadeAgent());
+		const [pistol] = await giveItems(actor, "weapons", "Beretta 92, 9mm P");
+		await pistol.update({ "system.pick.source": "mission" });
+		const [vest] = await giveItems(actor, "armor", "Tactical vest");
+		await vest.update({ "system.worn": true });
+		const [car] = await giveItems(actor, "vehicles", "Car, compact");
+		const [gun] = await giveItems(actor, "upgrades", "Machine gun, general purpose");
+		await gun.update({ "system.installedIn": car.id });
+		await actor.createEmbeddedDocuments("Item", [
+			{ name: "Layout double", type: "subplot", system: { kind: "amnesia" } },
+			{ name: "Layout fixer", type: "contact", system: { people: [{ kind: "consultant", grade: "acquaintance", name: "Doc", skill: "analysis" }] } }
+		]);
+		const { findings, measured } = await sweepAgentFile(actor, {
+			tabs: ["gear", "dossier", "wealth", "career", "notes"],
+			prepare: (tab) => {
+				for (const fold of tab.querySelectorAll("details.spycraft-file-fold")) fold.open = true;
+			}
+		});
+		expect(findings, listed(findings)).toEqual([]);
+		// Each tab's rows, chips, tiles and buttons were measured, not skipped.
+		const counts = JSON.stringify(Object.fromEntries(measured));
+		for (const [id, least] of [["gear", 100], ["dossier", 40], ["wealth", 20], ["career", 20]]) expect(measured.get(id) ?? 0, `${id} pieces measured (${counts})`).toBeGreaterThan(least);
+	}, BUILDING);
 
 	// The Settings page runs each group down two columns where it's wide enough, as on the agent sheet, and keeps to one
 	// in the GC Toolkit's narrower window. The every-tab sweeps above measure its rows at both widths.

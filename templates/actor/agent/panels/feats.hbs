@@ -56,7 +56,7 @@ the end for the fold's arrow. --}}
 			reader and a hidden copy of the row for its height, and the real row lies over it from outside, in the same
 			grid cell. A press between the row's buttons falls through to the fold. --}}
 			<div class="spycraft-feat__row spycraft-feat__over">{{> spycraft-feat-row fold=true}}</div>
-			<details data-keep-open="feat.{{id}}"{{#if open}} open{{/if}}>
+			<details data-keep-open="feat.{{id}}">
 				<summary class="spycraft-feat__row"><span class="sr-only">{{name}}</span><span class="spycraft-feat__ghost" aria-hidden="true">{{> spycraft-feat-row ghost=true}}</span></summary>
 				<div class="spycraft-ability__text">{{{description}}}</div>
 				{{> spycraft-rule-buttons}}

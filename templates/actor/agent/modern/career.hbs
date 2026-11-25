@@ -1,8 +1,12 @@
-<section class="tab spycraft-tab {{tabs.career.cssClass}}" data-tab="career" data-group="primary">
-	{{!-- Each panel is its own partial (panels/), which the Classic sheet's Back lays out in the record sheet's columns. --}}
+{{!-- The agent file's Career tab (M152): the classes with Level up and Gain a level, then the Career Levels. The
+focuses and fortes are chosen at level-up, so they're here in edit mode only; in play the Field tab's skills list shows
+the known ones under a focus skill's row. The point buy and the skill-point spending are on the Field tab in edit mode,
+beside what they change. The Talent and Specialty, the proficiencies and the feats are on the Abilities tab (M151). The
+panels are the Classic sheet's Back's too (panels/). --}}
+<section class="tab spycraft-tab spycraft-file-career {{tabs.career.cssClass}}" data-tab="career" data-group="primary">
 	{{> spycraft-agent-classes}}
 	{{> spycraft-agent-levels}}
-	{{> spycraft-agent-origin}}
-	{{> spycraft-agent-proficiencies}}
-	{{> spycraft-agent-feats}}
+	<div class="spycraft-edit-only spycraft-file-career__focuses">
+		{{> spycraft-file-focuses}}
+	</div>
 </section>

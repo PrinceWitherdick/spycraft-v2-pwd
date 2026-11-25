@@ -177,6 +177,9 @@
 		}
 
 		ul, ol { margin: 0; padding: 0; }
+		/* Core's media rules, which a sheet's own must undo. */
+		img { max-width: 100%; }
+		figure { width: 100%; margin: 1rem 0; }
 		h1, h2, h3, p { margin: 0; }
 	</style>
 	<!-- The system's stylesheets, in system.json's order, with the agent file's after the Modern sheet's. -->
@@ -185,12 +188,11 @@
 	<link rel="stylesheet" href="../../../styles/ops.css">
 	<link rel="stylesheet" href="../../../styles/agent-sheet.css">
 	<link rel="stylesheet" href="../../../styles/agent-sheet-sections.css">
-	<link rel="stylesheet" href="../../../styles/modern-sheet.css">
 	<link rel="stylesheet" href="../../../styles/agent-file.css">
 	<link rel="stylesheet" href="../../../styles/briefing.css">
 </head>
 <body>
-<form class="application sheet actor spycraft spycraft-actor-window spycraft-agent spycraft-agent-modern spycraft-ops themed theme-dark" id="sheet" data-ops-motion="off" style="width: 920px; height: 860px;">
+<form class="application sheet actor spycraft spycraft-actor-window spycraft-agent spycraft-agent-modern spycraft-ops spycraft-file--field themed theme-dark" id="sheet" data-ops-motion="off" style="width: 920px; height: 860px;">
 	<header class="window-header">
 		<label class="spycraft-edit-toggle" data-tooltip="Edit mode">
 			<input type="checkbox" aria-label="Edit mode" id="edit-toggle">
@@ -311,6 +313,7 @@
 		</aside>
 
 		<!-- ===== The file card (header.hbs, M149): who this is. ===== -->
+		<div class="spycraft-agent-top spycraft-file-top">
 		<header class="spycraft-file-card">
 			<figure class="spycraft-file-card__photo">
 				<img class="spycraft-header__img" src="agent-photo.svg" alt="" data-action="editImage" data-edit="img">
@@ -325,6 +328,7 @@
 			</div>
 			<span class="spycraft-ops__stamp spycraft-file-card__stamp spycraft-file-card__stamp--good">Active</span>
 		</header>
+		</div>
 
 		<nav class="sheet-tabs tabs spycraft-tab-rail" role="tablist" aria-orientation="vertical" aria-label="Sheet tabs">
 			<a class="item active" data-tab="main" role="tab" aria-selected="true" tabindex="0" aria-label="Field"><i class="fa-solid fa-crosshairs" inert></i></a>
@@ -343,7 +347,7 @@
 			<div class="spycraft-field">
 				<section class="spycraft-file-section spycraft-field__skills" aria-label="Skills">
 					<h2 class="spycraft-file-head">Skills <span class="spycraft-file-head__end edit-points">Skill points 4 left</span></h2>
-					<div class="spycraft-list-tools">
+					<div class="spycraft-ops__bar spycraft-list-tools">
 						<input type="search" placeholder="Find a skill" aria-label="Find a skill" id="skill-search">
 						<button type="button" class="spycraft-ops__chip" aria-pressed="true" data-skill-filter="trained">Trained</button>
 						<button type="button" class="spycraft-ops__chip" aria-pressed="false" data-skill-filter="all">All</button>
@@ -448,7 +452,7 @@
 
 					<section class="spycraft-file-section" aria-label="Actions">
 						<h2 class="spycraft-file-head">Actions</h2>
-						<div class="spycraft-file-actions">
+						<div class="spycraft-ops__bar spycraft-file-actions">
 							<button type="button" class="spycraft-ops__button" data-action="featAction" data-ref="fortunesOfWar" data-tooltip="Action · from Fortunes of War"><i class="fa-solid fa-shield" inert></i> Double DR</button>
 							<button type="button" class="spycraft-ops__button" data-action="featStance" data-ref="fencing" aria-pressed="true" data-tooltip="Stance · from Fencing Basics"><i class="fa-solid fa-person-rays" inert></i> Fencing stance</button>
 							<button type="button" class="spycraft-ops__button" data-action="featAction" data-ref="portableCover" data-tooltip="Action · from Portable Cover"><i class="fa-solid fa-person-shelter" inert></i> Take cover</button>

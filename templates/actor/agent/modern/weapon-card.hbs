@@ -1,0 +1,33 @@
+{{!-- A weapon on the agent file (M150): its attack button, name and numbers on one line, its ammunition, shots, reloads
+and qualities under them. The shots stay a field; the pips beside it are for the eye. Used for the agent's weapons on the
+Field tab and a vehicle's on the Gear tab. --}}
+<li class="spycraft-weapon-card draggable" data-item-id="{{id}}" data-pin-drag data-pin-kind="{{pinKind}}" data-pin-ref="{{pinRef}}">
+	<div class="spycraft-weapon-card__line">
+		<span class="spycraft-weapon-card__title">
+			{{> spycraft-attack-button}}
+			<button type="button" class="spycraft-weapon-card__name" data-action="editItem" data-tooltip="{{name}}">{{name}}</button>
+			{{#if mount}}<span class="spycraft-weapon-card__mount">{{mount}}</span>{{/if}}
+			{{> spycraft-file-pin}}
+		</span>
+		<dl class="spycraft-weapon-card__numbers">
+			<div class="spycraft-weapon-card__stat spycraft-weapon-card__stat--attack{{#if untrained}} spycraft-weapon-card__stat--bad{{/if}}"{{#if untrained}} data-tooltip="{{localize 'spycraft.check.untrained'}}"{{/if}}><dt>{{localize "spycraft.agent.file.weaponStats.attack"}}</dt><dd>{{attack}}</dd></div>
+			<div class="spycraft-weapon-card__stat"><dt>{{localize "spycraft.agent.file.weaponStats.damage"}}</dt><dd>{{damage}}</dd></div>
+			<div class="spycraft-weapon-card__stat"><dt>{{localize "spycraft.agent.file.weaponStats.errorThreat"}}</dt><dd>{{errorThreat}}</dd></div>
+			<div class="spycraft-weapon-card__stat"><dt>{{localize "spycraft.agent.file.weaponStats.range"}}</dt><dd>{{#if range}}{{range}}{{else}}—{{/if}}</dd></div>
+		</dl>
+	</div>
+	{{#if (or ammo qualities.length)}}
+	<div class="spycraft-weapon-card__line spycraft-weapon-card__ammo"{{#if ammo}} data-tooltip="{{ammo.sourcesHint}}"{{/if}}>
+		{{#if ammo}}
+		<span>{{ammo.code}}{{#if ammo.special}} · {{ammo.special}}{{/if}}</span>
+		{{#if pips.length}}
+		<ol class="spycraft-shot-pips" aria-hidden="true">{{#each pips}}<li{{#if on}} class="spycraft-shot-pips__on"{{/if}}></li>{{/each}}</ol>
+		{{/if}}
+		<span class="spycraft-weapon-card__shots">{{> spycraft-shots}}</span>
+		<span{{#if ammo.noReloads}} class="spycraft-weapon-card__reloads--out"{{/if}}>{{ammo.reloadsLabel}}</span>
+		{{#if @root.editable}}<button type="button" class="spycraft-weapon-card__reload" data-action="reloadWeapon" data-tooltip="{{localize 'spycraft.ammo.reloadHint'}}" aria-label="{{localize 'spycraft.ammo.reload'}}: {{name}}"><i class="fa-solid fa-rotate" inert></i></button>{{/if}}
+		{{/if}}
+		{{#if qualities.length}}<span class="spycraft-weapon-card__tags">{{> spycraft-quality-tags}}</span>{{/if}}
+	</div>
+	{{/if}}
+</li>

@@ -42,6 +42,7 @@ import { LIMITED_SOURCES, caliberRecord, copiedFromIds, refittedGear } from "../
 import { prepareOwnedGear } from "./gear.js";
 import { TAKEN_AT_FLAG, partnerKind, lieutenantLevel, lieutenantTiesWarnings } from "../rules/partners.js";
 import { fieldWarnings } from "../rules/expertise.js";
+import { PIN_KINDS } from "../rules/pins.js";
 
 const fields = foundry.data.fields;
 
@@ -307,6 +308,12 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 			// theirs, and it has 32 attribute points, 1 action die, and no Wealth, mission gear, core abilities, contacts,
 			// Interests or Subplots.
 			lieutenant: textField(),
+			// What the player keeps on the agent file's rail (M153, module/rules/pins.js): a skill's key, an item's id or a
+			// rule button's ref, in the order pinned. The sheet drops those whose target has gone as it draws them.
+			pins: new fields.ArrayField(new fields.SchemaField({
+				kind: new fields.StringField({ required: true, initial: "skill", choices: PIN_KINDS }),
+				ref: new fields.StringField({ required: true, blank: false })
+			})),
 			notes: htmlField()
 		};
 	}

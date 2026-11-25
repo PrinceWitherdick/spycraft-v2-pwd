@@ -1,0 +1,13 @@
+{{!-- A class ability's text, opened under its name: the book's paragraphs, each with its label, or the description
+written for it. On the Classic sheet's Class Abilities panel and the agent file's Abilities tab, which passes its own
+`moreClass` for the block under a row. --}}
+{{#if book}}
+<div class="{{#if moreClass}}{{moreClass}} {{/if}}spycraft-ability__text spycraft-ability__text--book">
+	{{#if book.flavor}}<p class="spycraft-ability__flavor">{{book.flavor}}</p>{{/if}}
+	{{#each book.paragraphs}}
+	<p>{{#if label}}<strong>{{label}}:</strong> {{/if}}{{text}}</p>
+	{{/each}}
+</div>
+{{else}}
+<div class="{{#if moreClass}}{{moreClass}} {{/if}}spycraft-ability__text">{{{description}}}</div>
+{{/if}}

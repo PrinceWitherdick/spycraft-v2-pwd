@@ -1,69 +1,75 @@
-{{!-- The Dossier tab: who the agent is and their Interests, their organization, then the Subplots and contacts they
-have (p55–61, p146). The profile and organization panels are the Classic sheet's Back's too. --}}
-<section class="tab spycraft-tab {{tabs.dossier.cssClass}}" data-tab="dossier" data-group="primary">
-	{{> spycraft-agent-profile}}
+{{!-- The agent file's Dossier tab (M152): who the agent is, typed on a manila card (the file's only manila beside the
+card at the top), and their organization; then the Subplots and contacts they have, as lists whose rows hold their
+buttons (p55–61, p146). The profile and organization panels are the Classic sheet's Back's too. An empty list isn't
+drawn in play. --}}
+<section class="tab spycraft-tab spycraft-file-dossier {{tabs.dossier.cssClass}}" data-tab="dossier" data-group="primary">
+	<div class="spycraft-file-dossier__card">
+		{{> spycraft-agent-profile}}
+	</div>
 	{{> spycraft-membership}}
 
-	<section class="spycraft-panel">
-		<h2 class="spycraft-heading">
+	<section class="spycraft-file-section{{#unless dossier.subplots.length}} spycraft-file-section--empty{{/unless}}" aria-label="{{localize 'spycraft.agent.subplotsTitle'}}">
+		<h2 class="spycraft-file-head">
 			{{localize "spycraft.agent.subplotsTitle"}}
-			<span class="spycraft-muted{{#if dossier.subplotsOver}} spycraft-hint--bad{{/if}}">{{dossier.subplotLine}}</span>
-			{{#if editable}}<a class="spycraft-icon spycraft-edit-only" data-action="createItem" data-type="subplot" data-tooltip="{{localize 'spycraft.agent.addSubplot'}}" aria-label="{{localize 'spycraft.agent.addSubplot'}}"><i class="fa-solid fa-plus" inert></i></a>{{/if}}
+			<span class="spycraft-file-head__end{{#if dossier.subplotsOver}} spycraft-hint--bad{{/if}}">{{dossier.subplotLine}}</span>
+			{{#if editable}}<button type="button" class="spycraft-plain-button spycraft-icon spycraft-edit-only" data-action="createItem" data-type="subplot" data-tooltip="{{localize 'spycraft.agent.addSubplot'}}" aria-label="{{localize 'spycraft.agent.addSubplot'}}"><i class="fa-solid fa-plus" inert></i></button>{{/if}}
 		</h2>
 		{{#if dossier.subplots.length}}
-		<ul class="spycraft-items spycraft-subplots">
+		<ol class="spycraft-list spycraft-subplots">
 			{{#each dossier.subplots}}
-			<li class="spycraft-item" data-item-id="{{id}}">
-				<span class="spycraft-item__text">
-					<span>
-						<a class="spycraft-strong" data-action="editItem">{{name}}</a> <span class="spycraft-muted">({{kind}})</span>
-						{{> spycraft-subplot-tags}}
-					</span>
-					<span class="spycraft-muted spycraft-subplots__summary">{{summary}}</span>
-				</span>
-				{{#if rollable}}<a class="spycraft-icon" data-action="rollSubplot" data-tooltip="{{rollLabel}}" aria-label="{{rollLabel}}"><i class="{{rollIcon}}" inert></i></a>{{/if}}
-				<label class="spycraft-subplots__done">
-					<input type="checkbox" data-item-field="system.completed" {{checked completed}}{{#unless @root.editable}} disabled{{/unless}}>
-					{{localize "spycraft.agent.completed"}}
-				</label>
-				{{#if @root.editable}}<a class="spycraft-icon spycraft-edit-only" data-action="deleteItem" data-tooltip="{{localize 'spycraft.agent.delete'}}" aria-label="{{localize 'spycraft.agent.delete'}}"><i class="fa-solid fa-trash" inert></i></a>{{/if}}
+			<li class="spycraft-file-row spycraft-file-subplot" data-item-id="{{id}}">
+				<div class="spycraft-list__row">
+					<button type="button" class="spycraft-file-row-name" data-action="editItem">{{name}}</button>
+					<span class="spycraft-file-row-note">{{kind}}</span>
+					<span class="spycraft-file-subplot__tags">{{> spycraft-subplot-tags}}</span>
+					{{#if rollable}}<button type="button" class="spycraft-plain-button spycraft-icon" data-action="rollSubplot" data-tooltip="{{rollLabel}}" aria-label="{{rollLabel}}"><i class="{{rollIcon}}" inert></i></button>{{/if}}
+					<label class="spycraft-subplots__done">
+						<input type="checkbox" data-item-field="system.completed" {{checked completed}}{{#unless @root.editable}} disabled{{/unless}}>
+						{{localize "spycraft.agent.completed"}}
+					</label>
+					{{#if @root.editable}}<button type="button" class="spycraft-plain-button spycraft-icon spycraft-edit-only" data-action="deleteItem" data-tooltip="{{localize 'spycraft.agent.delete'}}" aria-label="{{localize 'spycraft.agent.delete'}}: {{name}}"><i class="fa-solid fa-trash" inert></i></button>{{/if}}
+				</div>
+				{{#if summary}}<p class="spycraft-list__more spycraft-subplots__summary">{{summary}}</p>{{/if}}
 			</li>
 			{{/each}}
-		</ul>
+		</ol>
 		{{else}}
 		<p class="spycraft-placeholder">{{localize "spycraft.agent.noSubplots"}}</p>
 		{{/if}}
 	</section>
 
-	<section class="spycraft-panel">
-		<h2 class="spycraft-heading">
+	<section class="spycraft-file-section{{#unless dossier.contacts.length}} spycraft-file-section--empty{{/unless}}" aria-label="{{localize 'spycraft.agent.contacts'}}">
+		<h2 class="spycraft-file-head">
 			{{localize "spycraft.agent.contacts"}}
-			<span class="spycraft-muted{{#if dossier.contactsOver}} spycraft-hint--bad{{/if}}" data-tooltip="{{localize 'spycraft.agent.contactsHint'}}">{{dossier.contactLine}}</span>
-			{{#if editable}}<a class="spycraft-icon spycraft-edit-only" data-action="createItem" data-type="contact" data-tooltip="{{localize 'spycraft.agent.addContact'}}" aria-label="{{localize 'spycraft.agent.addContact'}}"><i class="fa-solid fa-plus" inert></i></a>{{/if}}
+			<span class="spycraft-file-head__end{{#if dossier.contactsOver}} spycraft-hint--bad{{/if}}" data-tooltip="{{localize 'spycraft.agent.contactsHint'}}">{{dossier.contactLine}}</span>
+			{{#if editable}}<button type="button" class="spycraft-plain-button spycraft-icon spycraft-edit-only" data-action="createItem" data-type="contact" data-tooltip="{{localize 'spycraft.agent.addContact'}}" aria-label="{{localize 'spycraft.agent.addContact'}}"><i class="fa-solid fa-plus" inert></i></button>{{/if}}
 		</h2>
-		{{!-- Each contact with the people it has introduced, each person's grade before them. --}}
-		{{#each dossier.contacts}}
-		<div class="spycraft-contact-entry" data-item-id="{{id}}">
-			<div class="spycraft-item">
-				<span class="spycraft-item__text">
-					<a class="spycraft-strong" data-action="editItem">{{name}}</a>
-					<span class="spycraft-muted">{{grade}}{{#if circle}} · {{circle}}{{/if}}{{#if status}} · <span class="spycraft-hint--bad">{{status}}</span>{{/if}}</span>
-				</span>
-				{{#if @root.editable}}<a class="spycraft-icon spycraft-edit-only" data-action="deleteItem" data-tooltip="{{localize 'spycraft.agent.delete'}}" aria-label="{{localize 'spycraft.agent.delete'}}"><i class="fa-solid fa-trash" inert></i></a>{{/if}}
-			</div>
-			{{#if people.length}}
-			<ul class="spycraft-contact-people">
-				{{#each people}}
-				<li class="spycraft-contact__person">
-					<span data-tooltip="{{tooltip}}"><span class="spycraft-muted">{{grade}}:</span> {{label}}</span>
-					{{> spycraft-contact-actions}}
-				</li>
-				{{/each}}
-			</ul>
-			{{/if}}
-		</div>
+		{{!-- Each contact with the people it has introduced, each person's grade before them, and their Call or Direct. --}}
+		{{#if dossier.contacts.length}}
+		<ol class="spycraft-list spycraft-contacts">
+			{{#each dossier.contacts}}
+			<li class="spycraft-file-row spycraft-contact-entry" data-item-id="{{id}}">
+				<div class="spycraft-list__row">
+					<button type="button" class="spycraft-file-row-name" data-action="editItem">{{name}}</button>
+					<span class="spycraft-file-row-note">{{grade}}{{#if circle}} · {{circle}}{{/if}}</span>
+					{{#if status}}<span class="spycraft-file-row-note spycraft-hint--bad">{{status}}</span>{{/if}}
+					{{#if @root.editable}}<button type="button" class="spycraft-plain-button spycraft-icon spycraft-edit-only" data-action="deleteItem" data-tooltip="{{localize 'spycraft.agent.delete'}}" aria-label="{{localize 'spycraft.agent.delete'}}: {{name}}"><i class="fa-solid fa-trash" inert></i></button>{{/if}}
+				</div>
+				{{#if people.length}}
+				<ul class="spycraft-contact-people">
+					{{#each people}}
+					<li class="spycraft-contact__person">
+						<span class="spycraft-contact__who" data-tooltip="{{tooltip}}"><span class="spycraft-file-row-note">{{grade}}</span> {{label}}</span>
+						{{> spycraft-contact-actions}}
+					</li>
+					{{/each}}
+				</ul>
+				{{/if}}
+			</li>
+			{{/each}}
+		</ol>
 		{{else}}
 		<p class="spycraft-placeholder">{{localize "spycraft.agent.noContacts"}}</p>
-		{{/each}}
+		{{/if}}
 	</section>
 </section>

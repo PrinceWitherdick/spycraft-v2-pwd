@@ -211,6 +211,7 @@ import { ClassicVehicleSheet } from "./module/sheets/ClassicVehicleSheet.js";
 import { ModernAgentSheet } from "./module/sheets/ModernAgentSheet.js";
 import { registerActorPartials } from "./module/sheets/actor-sheets.js";
 import { applyAgentSheetStyle, registerAgentSheetSetting } from "./module/sheets/agent-sheet-style.js";
+import { registerAgentFileThemeSetting } from "./module/sheets/agent-file-theme.js";
 import { GmToolkitSheet } from "./module/sheets/GmToolkitSheet.js";
 import { NpcSheet } from "./module/sheets/NpcSheet.js";
 import { OrganizationSheet } from "./module/sheets/OrganizationSheet.js";
@@ -303,12 +304,9 @@ Hooks.once("init", () => {
 		makeDefault: true,
 		label: "spycraft.agent.sheets.classic"
 	});
-	// The Modern sheet is on hold: registered so its code keeps working, but kept out of Configure
-	// Sheet. Only the hidden agentSheet setting opens it (module/sheets/agent-sheet-style.js).
+	// Configure Sheet and the agentSheet setting offer Modern too (module/sheets/agent-sheet-style.js).
 	DocumentSheetConfig.registerSheet(Actor, SYSTEM_ID, ModernAgentSheet, {
 		types: ["agent"],
-		canBeDefault: false,
-		canConfigure: false,
 		label: "spycraft.agent.sheets.modern"
 	});
 	// NPCs and animals open the Classic sheet, the book's NPC/Animal Record Sheet (p495); vehicles theirs, after the
@@ -340,8 +338,10 @@ Hooks.once("init", () => {
 	});
 
 	registerSettings();
-	// Which agent sheet this browser opens, hidden while the Modern sheet is on hold (module/sheets/agent-sheet-style.js).
+	// Which agent sheet this browser opens (module/sheets/agent-sheet-style.js).
 	registerAgentSheetSetting();
+	// The Modern sheet's look in this browser, paper or terminal (module/sheets/agent-file-theme.js).
+	registerAgentFileThemeSetting();
 	registerDice();
 	registerStatusEffects();
 	registerCombat();

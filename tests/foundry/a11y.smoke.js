@@ -313,6 +313,31 @@ describe("a11y", () => {
 		}, LONG);
 	}
 
+	// The agent file (the Modern sheet, M149–M151): its rail, file card, Field tab and Abilities tab, in each look, in each
+	// of Foundry's schemes. Its other tabs are measured as M152 rewrites them.
+	it("the agent file's rail, card, Field and Abilities tabs", async () => {
+		const { setSetting } = await import("./helpers.js");
+		const agent = await importFromPack("agents");
+		await classic(agent, "ModernAgentSheet");
+		const views = [];
+		try {
+			for (const look of ["paper", "terminal"]) {
+				await setSetting("agentFileTheme", look);
+				const open = async () => {
+					const sheet = await renderSheet(agent);
+					expect(sheet.element.classList.contains(look === "paper" ? "spycraft-ops--paper" : "theme-dark"), `the sheet in the ${look} look`).toBe(true);
+					return sheet;
+				};
+				views.push(...await auditWindow(`agent-file-${look}`, open, { tabs: ["main", "abilities"] }));
+				await agent.sheet.close({ animate: false });
+			}
+		} finally {
+			await setSetting("agentFileTheme", "paper");
+		}
+		expectMeasured(views, 2 * SCHEMES.length * 2 * 2);
+		expectKeyboard(views);
+		expectReadable(views);
+	}, LONG);
 	it("the rail's tabs and the portrait answer the keyboard", async () => {
 		const agent = await importFromPack("agents");
 		await classic(agent, "ClassicAgentSheet");

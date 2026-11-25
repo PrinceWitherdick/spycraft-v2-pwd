@@ -332,8 +332,7 @@ describe("gm-toolkit", () => {
 		sheet.changeTab("settings", "primary", { force: true });
 		const page = await waitFor(() => sheet.element.querySelector(".tab[data-tab=settings].active"), { message: "the Settings page" });
 		expectClean(page, "the Settings page");
-		for (const key of ["initiativeMode", "startingLevel", "restoreOpenSheets", "testMacros"]) find(page, `[data-setting="${key}"]`);
-		expect(page.querySelector('[data-setting="agentSheet"]'), "no sheet pick while Modern is on hold").toBe(null);
+		for (const key of ["initiativeMode", "startingLevel", "agentSheet", "restoreOpenSheets", "testMacros"]) find(page, `[data-setting="${key}"]`);
 		for (const menu of ["campaignMenu", "rulebookMenu", "importerMenu"]) find(page, `[data-menu="${menu}"]`);
 	});
 

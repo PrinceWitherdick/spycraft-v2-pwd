@@ -33,7 +33,8 @@ const PIECES = [
 const SHEET_PIECES = [
 	"spycraft-file-card", "spycraft-file-rail", "spycraft-file-head", "spycraft-dice-tray", "spycraft-list", "spycraft-list__head",
 	"spycraft-list__row", "spycraft-list__name", "spycraft-list__cell", "spycraft-list__more", "spycraft-list-tools", "spycraft-file-attrs",
-	"spycraft-weapon-card", "spycraft-shot-pips", "spycraft-file-actions", "spycraft-armor-line", "spycraft-file-more"
+	"spycraft-weapon-card", "spycraft-shot-pips", "spycraft-file-actions", "spycraft-armor-line", "spycraft-file-more",
+	"spycraft-file-fold", "spycraft-file-gear-row", "spycraft-file-table"
 ];
 
 /** The windows and dialogs in the look: each carries the class and core's dark theme. */

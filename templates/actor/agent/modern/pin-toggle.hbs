@@ -1,0 +1,3 @@
+{{!-- The toggle that pins a skill, weapon or action to the agent file's rail (M153), or takes it off: shown on its row's
+hover and focus, and always while it's on. Owners only. Takes the row's pinKind, pinRef and pinned, and `name` for its label. --}}
+{{#if @root.editable}}<button type="button" class="spycraft-pin-toggle" data-action="togglePin" data-pin-kind="{{pinKind}}" data-pin-ref="{{pinRef}}" aria-pressed="{{#if pinned}}true{{else}}false{{/if}}" aria-label="{{localize 'spycraft.agent.file.pinLabel' name=name}}" data-tooltip="{{#if pinned}}{{localize 'spycraft.agent.file.unpin'}}{{else}}{{localize 'spycraft.agent.file.pin'}}{{/if}}"><i class="fa-solid fa-thumbtack" inert></i></button>{{/if}}

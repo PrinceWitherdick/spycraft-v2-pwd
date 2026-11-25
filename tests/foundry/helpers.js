@@ -167,9 +167,9 @@ export function pickHeaderControl(app, action) {
 }
 
 /** Each actor type's Modern sheet, which Configure Sheet offers beside its Classic one. */
-const MODERN_SHEETS = Object.freeze({ organization: "OrganizationSheet", npc: "NpcSheet", vehicle: "VehicleSheet" });
+const MODERN_SHEETS = Object.freeze({ agent: "ModernAgentSheet", organization: "OrganizationSheet", npc: "NpcSheet", vehicle: "VehicleSheet" });
 
-/** Put an organization, NPC or vehicle on its Modern sheet; they open the Classic one otherwise. */
+/** Put an agent, organization, NPC or vehicle on its Modern sheet (the agent's is the file, M148). */
 export async function onModern(actor) {
 	await actor.update({ "flags.core.sheetClass": `${SYSTEM_ID}.${MODERN_SHEETS[actor.type]}` });
 	return actor;

@@ -36,7 +36,7 @@ import { standingKey } from "../rules/mission.js";
 import { HOME_SLOTS, WEALTH_STATS, caliberNumeral, lifestyleBenefits } from "../rules/wealth.js";
 import { SETTINGS, getSetting } from "../settings.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
-import { RailSheetMixin, actorSheetActions, enrichNotes, healthFormData, interestsFormData, languagesContext } from "./actor-sheets.js";
+import { RailSheetMixin, actorSheetActions, enrichNotes, healthFormData, interestsFormData, languagesContext, typedDeltaFormData } from "./actor-sheets.js";
 import { DICE_CONTROLS, bindConditionSearch, combatActions, readyControl, statusContext, weaponRow } from "./combat-context.js";
 import { armorInfo, categoryLabel, isWearable, kitSummary, pickSourceOptions } from "./gear-labels.js";
 import { gearPicksContext } from "./gear-picks-context.js";
@@ -481,7 +481,7 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 				[health("wounds"), buildUp("spycraft.agent.record.stressDamage", "stress", system.stressThreshold)]
 			],
 			defenses: [defenseRow, initiativeRow],
-			// The Modern sheet draws Defense in its header and Initiative among the Agent tab's combat tiles.
+			// The Modern sheet draws Defense and Initiative on its rail (modern/rail.hbs).
 			defense: defenseRow,
 			initiative: initiativeRow,
 			checks: [
@@ -527,7 +527,7 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 				start: system.actionDice.count * (system.actionDice.perGain || 1),
 				die: `d${system.actionDice.die}`,
 				insight: system.actionDice.insight ? signed(system.actionDice.insight) : "",
-				// The Spent box's tooltip keeps the pool in sight; the Modern sheet's header edits it.
+				// The Spent box's tooltip keeps the pool in sight; the Modern sheet's rail edits it.
 				left: t("spycraft.agent.actionDiceLeft", { count: system.actionDice.value }),
 				hint: [
 					t("spycraft.agent.actionDiceHint", { start: system.actionDice.count * (system.actionDice.perGain || 1) }),
@@ -549,9 +549,13 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 				// Special: the upgrades built into it (Table 4.14).
 				const special = actor.items.filter((other) => other.type === "upgrade" && other.system.installedIn === item.id)
 					.map((other) => other.name).join(", ");
-				const stats = [armor.damageReduction, armor.resistances, armor.defensePenalty, armor.armorCheckPenalty, armor.speed, armor.noticeDc];
-				// The Classic sheet's columns, and the Modern sheet's, which leave the weight to the Gear tab and the upgrades under the name.
-				return { id: item.id, name: item.name, columns: [...stats, pounds(armor.weight), special], stats, special };
+				const facts = {
+					dr: armor.damageReduction, resistances: armor.resistances, defense: armor.defensePenalty,
+					acp: armor.armorCheckPenalty, speed: armor.speed, notice: armor.noticeDc
+				};
+				// The Classic sheet's columns, in the record sheet's order; the agent file names each fact.
+				const columns = [facts.dr, facts.resistances, facts.defense, facts.acp, facts.speed, facts.notice, pounds(armor.weight), special];
+				return { id: item.id, name: item.name, columns, facts, special };
 			}),
 			dr: `${system.loadout.protection.dr.melee}/${system.loadout.protection.dr.ranged}`,
 			...this.#vehiclesContext()
@@ -735,6 +739,8 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 		}));
 		const half = Math.ceil(options.length / 2);
 		return {
+			// In the book's order; the Classic sheet lays them out in two columns, down the left first.
+			proficiencies: options,
 			proficiencyColumns: [0, 1],
 			proficiencyRows: options.slice(0, half).map((left, index) => [left, options[half + index]].filter(Boolean))
 		};
@@ -986,7 +992,6 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 			treeLabel: featTreeLabel(feat.system.tree),
 			holdLabel: featHoldLabel(feat.system.held),
 			...featStatus(this.actor.system.featChecks[feat.id]),
-			open: this.#openDetails.get(`feat.${feat.id}`) ?? false,
 			description: description && await this.#enrich(feat, description)
 		};
 	}
@@ -1187,6 +1192,9 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 	async _onRender(context, options) {
 		await super._onRender(context, options);
 		for (const details of this.element.querySelectorAll("details[data-keep-open]")) {
+			// One the user opened or closed stays that way; templates draw only the default (the point buy open while invalid).
+			const kept = this.#openDetails.get(details.dataset.keepOpen);
+			if (kept !== undefined) details.open = kept;
 			// Drawing a <details> already open fires a toggle too; only the user's own opening or closing is kept.
 			const drawnOpen = details.open;
 			details.addEventListener("toggle", () => {
@@ -1292,11 +1300,12 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 	}
 
 	/**
-	 * The current vitality and wounds are derived, so store what's typed as damage taken.
-	 * Interests are typed on one line, separated by commas.
+	 * The current vitality and wounds are derived, so store what's typed as damage taken; a `data-delta` field takes
+	 * "+5" and "-7" first. Interests are typed on one line, separated by commas.
 	 * @override
 	 */
 	_processFormData(event, form, formData) {
+		typedDeltaFormData(this.actor, form, formData);
 		return interestsFormData(healthFormData(this.actor, super._processFormData(event, form, formData)));
 	}
 

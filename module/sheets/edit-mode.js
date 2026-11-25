@@ -52,10 +52,18 @@ export const EditModeMixin = (Base) => class extends Base {
 				this.#editMode = on;
 				frame.classList.toggle("spycraft-editing", on);
 				if (this.constructor.EDIT_MODE_REDRAWS) this.render();
+				else this._onEditModeShown(on);
 			}
 		});
 		return frame;
 	}
+
+	/**
+	 * After the switch flips on a sheet that doesn't redraw for it, with the window's class already changed: for what
+	 * depends on which parts show, such as a search's "no match".
+	 * @param {boolean} _on Whether edit mode is now on.
+	 */
+	_onEditModeShown(_on) {}
 
 	/** @override */
 	async _prepareContext(options) {

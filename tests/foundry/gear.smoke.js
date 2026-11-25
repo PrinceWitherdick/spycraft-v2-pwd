@@ -8,9 +8,23 @@ import { SYSTEM_ID } from "../../module/system-id.js";
 import { grantCaliberRise } from "../../module/actions/gear.js";
 import { previewCheck } from "../../module/actions/check.js";
 import { answerDialog, describe, expect, giveItems, it, makeActor, renderSheet, waitFor } from "./harness.js";
-import { change, fillNext, find, loc, makePlayer, pause, redraw, rendered, setSetting, setting, sheetOn, warnedBy, warningKeys, withDice } from "./helpers.js";
+import { change, fillNext, find, loc, makePlayer, pause, redraw, rendered, setSetting, setting, sheetOn as sheetOnTab, warnedBy, warningKeys, withDice } from "./helpers.js";
 import { checkSheet, expectClean } from "./sheet-checks.js";
 
+/**
+ * A sheet open on a tab. On the agent file's Gear tab every fold is opened, as a player reading the Reserve, Common
+ * Items, carrying capacity or inventory would have it (they start closed, M152), and the sheet keeps them open.
+ */
+async function sheetOn(actor, tab) {
+	const sheet = await sheetOnTab(actor, tab);
+	const folds = [...sheet.element.querySelectorAll(".tab[data-tab=gear] details.spycraft-file-fold:not([open])")];
+	// The sheet records each fold's toggle, which fires after this task; its listener was bound first, so it has run by
+	// the time this one does.
+	const toggled = folds.map((fold) => new Promise((resolve) => fold.addEventListener("toggle", resolve, { once: true })));
+	for (const fold of folds) fold.open = true;
+	await Promise.all(toggled);
+	return sheet;
+}
 /**
  * A Soldier agent (Soldier 1 picks 1W; Soldier 3 picks 1W, 1S, p51) with Wisdom 12, so one
  * Reserve pick or Item may be held back (p221).
@@ -105,8 +119,9 @@ describe("gear", () => {
 		expect(system.loadout.protection.dr).toEqual({ melee: 4, ranged: 1 });
 		expect(system.loadout.protection.armorType).toBe("M");
 		expect(find(sheet, ".tab[data-tab=gear] .spycraft-capacity__footer").innerText).toContain("4/1");
-		sheet.changeTab("main", "primary", { force: true });
-		expect(find(sheet, `.spycraft-armor tr[data-item-id="${armor.id}"]`)).toBeTruthy();
+		// Worn: a line on the Field tab, and a row of the Gear tab's armor table.
+		find(sheet, `.tab[data-tab=main] .spycraft-armor-line[data-item-id="${armor.id}"]`);
+		find(sheet, `.tab[data-tab=gear] .spycraft-armor tr[data-item-id="${armor.id}"]`);
 
 		// A shield's Defense bonus adds (p286); two suits of armor at once are flagged.
 		const [shield] = await giveItems(actor, "armor", "Shield, hobbyist’s");

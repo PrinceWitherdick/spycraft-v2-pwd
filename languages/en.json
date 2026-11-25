@@ -420,14 +420,6 @@
       "editPortrait": "Change the portrait"
     },
     "agent": {
-      "tabs": {
-        "main": "Agent",
-        "career": "Career",
-        "gear": "Gear",
-        "wealth": "Wealth",
-        "dossier": "Dossier",
-        "notes": "Notes"
-      },
       "sheets": {
         "modern": "Modern",
         "classic": "Classic",
@@ -437,6 +429,90 @@
         "front": "Front",
         "back": "Back",
         "notes": "Notes"
+      },
+      "fileTabs": {
+        "main": "Field",
+        "abilities": "Abilities",
+        "career": "Career",
+        "gear": "Gear",
+        "wealth": "Wealth",
+        "dossier": "Dossier",
+        "notes": "Notes"
+      },
+      "file": {
+        "kind": "Personnel file",
+        "status": "Status",
+        "health": "Health",
+        "combat": "Combat",
+        "saves": "Saves",
+        "savesShort": {
+          "fortitude": "Fort",
+          "reflex": "Ref",
+          "will": "Will"
+        },
+        "meterHint": "Type a number to set it, +5 or -7 to change it by that much, or =-3 for a value below 0",
+        "diceMore": "×{count}",
+        "diceCount": "{count} of {start} action dice",
+        "boostDefense": "Boost Defense",
+        "pins": "Pins",
+        "pinsCount": "{count} of {cap}",
+        "pinsEmpty": "Pin a skill, weapon or action to keep it here, or drag one onto the rail.",
+        "pin": "Pin to the rail",
+        "unpin": "Take off the rail",
+        "pinLabel": "Pin {name} to the rail",
+        "pinsFull": "The rail holds {count} pins at most. Take one off first.",
+        "feet": "ft",
+        "noAbilities": "No class abilities, feats, Talent, Specialty or proficiencies yet.",
+        "feats": "Feats",
+        "otherFeats": "Other feats",
+        "findAbility": "Find an ability, feat or proficiency",
+        "noMatch": "Nothing here matches.",
+        "stamp": {
+          "deceased": "Deceased",
+          "critical": "Critical",
+          "pending": "Pending approval",
+          "freelance": "Freelance",
+          "active": "Active"
+        },
+        "themes": {
+          "paper": "Paper file",
+          "terminal": "Terminal"
+        },
+        "findSkill": "Find a skill",
+        "trained": "Trained",
+        "trainedHint": "Only the skills with ranks",
+        "all": "All",
+        "focusCount": "{count} focuses",
+        "focusCountOne": "1 focus",
+        "focusesOf": "{skill} focuses",
+        "actions": "Actions",
+        "actionFrom": "{kind} · from {source}",
+        "actionKinds": {
+          "stance": "Stance",
+          "action": "Action",
+          "move": "Move"
+        },
+        "attributeTemp": "Without conditions: {score} ({mod})",
+        "armorFacts": {
+          "dr": "DR",
+          "defense": "Def",
+          "acp": "ACP",
+          "speed": "Speed"
+        },
+        "weaponStats": {
+          "attack": "Atk",
+          "damage": "Dmg",
+          "errorThreat": "Err/Thr",
+          "range": "Range"
+        },
+        "shots": "{loaded} of {capacity} shots",
+        "load": "Load: {load}",
+        "loadHint": "Weight carried, against the most that's still a Light load ({light} lbs.)",
+        "itemCount": "{count} items",
+        "itemCountOne": "1 item",
+        "rowMenu": "More for {name}",
+        "rowMenuHint": "Open, delete, or say where it came from",
+        "moveTo": "Came from: {source}"
       },
       "start": {
         "lead": "How would you like to make this agent?",
@@ -734,10 +810,7 @@
       "liquidated": "Liquidated",
       "liquidatedHint": "Wealth points given up: liquidated in the field, lost selling the home, vehicle, Possessions or Common Items, or lost moving Wealth. They stay lost until levels earn Wealth back.",
       "liquidatedLine": "{count} liquidated",
-      "combatTitle": "Combat",
-      "checksTitle": "Checks",
-      "vehicleWeapons": "Vehicle weapons",
-      "tempLine": "Now {score} ({mod})"
+      "vehicleWeapons": "Vehicle weapons"
     },
     "interests": {
       "giveUp": "Give up",
@@ -6070,6 +6143,10 @@
         "name": "Agent Sheet",
         "hint": "Open agents on the Modern sheet, the Classic one laid out like the book's record sheet, or whichever the GC made the world's default in Configure Sheet. Only affects this browser. An agent given its own sheet from its header keeps it."
       },
+      "agentFileTheme": {
+        "name": "Modern Sheet Look",
+        "hint": "Draw the Modern agent sheet as a paper file (dark ink on white) or a field terminal (green on dark). Only affects this browser."
+      },
       "combatWindowAuto": {
         "name": "Open the Combat Window When Combat Starts",
         "hint": "When a combat starts on the scene you're looking at, the combat tracker opens in a window of its own, and the window closes when the combat ends. If you close it, it stays closed until the next combat. Turn this off to keep combat in the sidebar: right-clicking the Combat tab still opens the window. Only affects this browser."
@@ -7532,14 +7609,18 @@
         "act": "Act",
         "damage": "Lethal damage dealt",
         "critical": "A critical injury",
-        "criticalChoice": { "no": "No", "yes": "Yes" },
+        "criticalChoice": {
+          "no": "No",
+          "yes": "Yes"
+        },
         "ok": "Inflict",
         "actViolence": "An act of violence",
         "actTorture": "An act of torture",
         "qualifies": "That's enough: the duress is now {act}.",
         "short": "Not yet enough for {name}'s duress: {amount} of the {needed} lethal damage it takes.",
         "exposure": "Torture is brutal force under an honor code, and violence against a bystander is harm (Table 7.7, p438). With exposure flags on, the GC gets the interrogator's to charge."
-      },      "inflictAct": "Inflict",
+      },
+      "inflictAct": "Inflict",
       "inflictActHint": "An act of violence or torture on the Prey: post its lethal damage, and once it's enough the duress is set (p382).",
       "freeToLeave": "The Prey may willingly leave, so they never submit to an act of violence or torture (p383).",
       "huntTraced": "Hunt them down",
@@ -8683,7 +8764,7 @@
       "notYours": "You can only answer for your own agents.",
       "teamPickTaken": "The team pick was already taken, so {name}'s {item} isn't one.",
       "openHint": "The briefings, the mission bundle and the team's gear picks, in one window everyone can open (p219–221).",
-      "start":"Start the Intel Phase",
+      "start": "Start the Intel Phase",
       "startHint": "Open the Intel Phase again without starting a new mission.",
       "newMissionHint": "Set the Caliber and begin a new mission, which opens with its Intel Phase.",
       "gcAway": "GC offline",
@@ -11400,7 +11481,8 @@
         "escaped": "The team escaped. Wave {wave} comes next, at Tier {tier}.",
         "custody": "The team is in custody. Before the next mission, its backers spring each agent for {reputation} Reputation or {netWorth}.",
         "sprung": "{name} is sprung from custody for {cost}."
-      },      "cast": {
+      },
+      "cast": {
         "hint": "Who the event brings depends on the team: whether it's armed, or whether it drives and how many each pursuing vehicle seats (p405).",
         "foes": "The team",
         "foeKinds": {
@@ -11409,7 +11491,10 @@
           "brawler": "Unarmed: a street brawler and street fighters"
         },
         "driving": "The team drives",
-        "yesNo": { "yes": "Yes", "no": "No" },
+        "yesNo": {
+          "yes": "Yes",
+          "no": "No"
+        },
         "seats": "Passengers each pursuing vehicle seats",
         "sample": "Which sample, at Tier {tier}",
         "line": "{count} × {name} (Tier {tier}) brought in.",
