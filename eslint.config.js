@@ -34,7 +34,7 @@ const bareDialog = {
 };
 
 export default [
-	{ ignores: ["node_modules/**", "dist/**", "coverage/**", ".extract/**"] },
+	{ ignores: ["node_modules/**", "dist/**", "coverage/**", ".extract/**", ".smoke/**"] },
 	js.configs.recommended,
 	{
 		files: ["**/*.js"],
