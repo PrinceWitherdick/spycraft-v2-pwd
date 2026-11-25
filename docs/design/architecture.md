@@ -7064,6 +7064,25 @@ descends.
 - "Paved road" is terrain with no Maneuver penalty, as race tires' traction damage already reads it.
 - An IFV's "near-total cover" is ¾ (Q20); race tires' unnumbered decrease is −1 (Q19); a shield bash is Blunt (Q18).
 
+## Class abilities left as counters (M147)
+
+- **Action parts.** `switcheroo` and `crowdControl` (`module/actions/class-extras.js`) and `doppelganger`
+  (`module/actions/doppelganger.js`, registered from `registerIdentities`). The pure rules are
+  `module/rules/class-extras.js` (`decoyWait`, `crowdTargets`, `crowdRound`, `crowdClash`, `followsCrowdOrders`) and
+  `module/rules/doppelganger.js` (`doppelgangerRefusal`, `portrayalLevel`, `cappedAgentData`, `cappedThreatLevel`,
+  `copiedParts`). `COUNTERS` in `tests/rules/packs/action-rules.test.js` is empty.
+- **Card flags.** `switcherooCard` {holder, at, cargo}; `crowdCard` {by, byName, text, targets, combat, round, at};
+  the GC's `crowdClash` {cards, targets} and `crowdRound` {combat, round}. Actor flags: `switcheroo` on the
+  Transporter, `crowdControl` (a list) on each instructed NPC, `doppelganger` {of, from, persona, mission} on a copy.
+- **Clocks.** The decoy's minute reads `game.time.worldTime`; the fetch's hour goes through `advanceClockFor`. Crowd
+  Control's "next round" is the combat's next round, or a round's seconds (`CONFIG.time.roundTime`) out of combat.
+- **Doppelganger copies** are world actors made on the GC's client through a query. An agent's copy is capped by
+  draining an in-memory copy to read the feats it forfeits, then storing it undrained at the level played. Copies
+  share the Faceman's action dice (`updateActor`, `mirrorDice`), are left out of `playerAgents`/`activeAgents`, and go
+  at End Mission (order 85).
+- **Rules as written (M147).** `featRefusal` and `AgentSheet._onDropItem` (Q2); `upgradePrice` charges picked upgrades
+  (Q5); `heightFeet` caps jumps (Q7); `lastingInjuryDamage` (Q9); radio-only `perTeam` (Q16); `AMMO_KINDS.api` (Q17).
+
 ## Complex Tasks (M12)
 
 **Rules** (pure, in `module/rules/complex-tasks.js`, p101–102):

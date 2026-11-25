@@ -6,7 +6,9 @@ import {
 import { calculatedGain } from "../rules/check-feats.js";
 import { addExtra, fleetingTaken, fortuneDice, gainedDice, refundFleeting } from "../rules/bonus-dice.js";
 import { actionDice as careerDice } from "../rules/core-tables.js";
+import { isDoppelgangerCopy } from "../rules/doppelganger.js";
 import { SETTINGS, getSetting, setSetting } from "../settings.js";
+import { SYSTEM_ID } from "../system-id.js";
 import { dramaticScene } from "./dramatic.js";
 import { gainPoolDice } from "./bonus-dice.js";
 import { askNumber } from "./check.js";
@@ -409,12 +411,19 @@ export function startingDice(own, threatLevel, teamLevels) {
 	return sessionDice({ count: own.count, threatLevel, teamLevels }) * (own.perGain ?? 1);
 }
 
+/**
+ * Whether an actor is an agent of the team, which a Doppelganger copy is not: it's the Faceman's portrayal (p37; M147).
+ * @param {Actor} actor
+ * @returns {boolean}
+ */
+const teamAgent = (actor) => actor.type === "agent" && !isDoppelgangerCopy(actor.flags?.[SYSTEM_ID]);
+
 /** @returns {Actor[]} Every agent a player owns, logged in or not: the team. */
-export const playerAgents = () => game.actors.filter((actor) => actor.type === "agent" && actor.hasPlayerOwner);
+export const playerAgents = () => game.actors.filter((actor) => teamAgent(actor) && actor.hasPlayerOwner);
 
 /** @returns {Actor[]} The agents owned by players who are logged in. */
 export function activeAgents() {
-	return game.actors.filter((actor) => actor.type === "agent"
+	return game.actors.filter((actor) => teamAgent(actor)
 		&& game.users.some((user) => user.active && !user.isGM && actor.testUserPermission(user, "OWNER")));
 }
 

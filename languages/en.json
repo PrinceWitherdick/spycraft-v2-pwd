@@ -15856,6 +15856,20 @@
         "made": "{name} adds {persona} as an extra persona until the mission ends: Profession ({focus}), Interests {interests}.",
         "untargetedHint": "No one is targeted. If the character has a token, close this and target it, and the system reads their focus and Interests. If not, give the persona their name, Profession focus and Interests here.",
         "untargetedGc": "With no one targeted, the GC confirms that {name} is a special character. Only a special character can be a 1,000 Faces persona (p36)."
+      },
+      "doppelganger": {
+        "notInPersona": "{name} isn't in a 1,000 Faces persona. Get into the persona you want to play first (p37).",
+        "noActor": "{persona} was made with no character to copy, so Doppelganger has no sheet to play. The GC may give its character an actor and make the persona again.",
+        "gone": "The character {persona} was made from is gone, so Doppelganger has no sheet to copy.",
+        "self": "{name} can't play their own sheet as a Doppelganger.",
+        "species": "{persona} is a character of another species, which Doppelganger can't copy (p37).",
+        "copyName": "{name} (Doppelganger)",
+        "made": "{name} plays {source} on their own sheet: {copy}, with their attribute scores, feats and skills.",
+        "capped": "{source} is career level {from}, higher than the Faceman's, so the portrayal is played at level {level}, without what the higher levels gave: their statistics, abilities, skill ranks and feats ({feats} feats). {source} keeps their own levels.",
+        "stripped": "Implanted gear and modifications the Faceman doesn't have are left off: {items}.",
+        "noAbility": "The copy has no Doppelganger ability of its own.",
+        "until": "Play the copy while in the persona. It shares the Faceman's harm at the start and an agent's action dice throughout, and it's gone when the mission ends.",
+        "notMade": "The copy of {name}'s persona couldn't be made. A GC must be logged in."
       }
     },
     "running": {

@@ -4455,7 +4455,7 @@ first; the rest are independent.
 - **M145: Gear in the packs.** Team radios, kits that double, dart poison, field glasses, electronic gear.
 - **M146: Weapons, armor and vehicles in the packs.** Hot loads, capital scale, shield bash, ejection, flamethrower
   fuel and the rest of p266–323.
-- **M147: Class abilities left as counters.** The Switcheroo, Crowd Control and Doppelganger, only if Alex says yes.
+- **M147: Class abilities left as counters.** The Switcheroo, Crowd Control and Doppelganger (Alex said yes, Q1).
 
 ### M137: Fixes against the book (built; smoke-tested in Foundry)
 The first milestone from the late November audit: numbers and conditions that disagreed with the page. Pure rules are
@@ -5199,6 +5199,62 @@ vehicle models, the item and vehicle sheets, and the attack, event and new turn-
   alone (the `rolls` batch's check-card tests passed 17/17 in their own run, after its group's sandbox folder was
   found locked and re-run). The two left fail without M146: m68's Photographic Memory (known on main) and Noor
   Castellane's "Burned" premade warning (recorded under M145).
+
+### M147: Class abilities left as counters (built; not yet smoke-tested in Foundry)
+The last three action rules that only counted uses, which M126 left to the GC. On 2026-11-25 Alex said to build them
+and to settle the audit's remaining open questions as close to the rules as written as possible. Pure rules are in
+`module/rules/class-extras.js` and `module/rules/doppelganger.js`; the Foundry side is in `module/actions/class-extras.js`
+and `module/actions/doppelganger.js`.
+- **The Switcheroo (Transporter, p85).** The action rule's `switcheroo` posts a card saying the cargo was a decoy. The
+  cargo is the one named with Protect the Package, or, for an item the table has no actor for, the one the player names.
+  The card's Spot the decoy button (the GC's, or any other player's) rolls Analysis (Wis) at DC 15 for each controlled
+  character, and is refused until a minute has passed on the game clock (`decoyWait`). The Transporter's Fetch the cargo
+  moves the clock on an hour through the GC's client (`advanceClockFor`); in a started fight it only says so. The
+  Transporter keeps a `switcheroo` flag {card, at, cargo, fetched}.
+- **Crowd Control (Counter-Terrorist, p71).** The action rule's `crowdControl` takes the targeted NPCs. Each must be a
+  standard NPC with the Non-Combatant quality (p450) who can see or hear the Counter-Terrorist (`perceivesToken`), and
+  together, crowds counted by their members, no more than 10 × the Charisma score (`crowdTargets`). The player writes the
+  one set of instructions. The GC's client keeps them on each NPC (`crowdControl` flag, a list), and as the next round
+  starts a GC note names who follows them (`followsCrowdOrders`). Instructions another Counter-Terrorist gave the same
+  NPCs in the same round (out of combat, within a round's seconds) put a cancel button on a GC note; if the two
+  contradict, it marks both cancelled, the uses spent (`crowdClash`).
+- **Doppelganger (Faceman, p37).** The action rule's `doppelganger` needs the Faceman in a 1,000 Faces persona whose
+  source actor still exists. The GC's client makes a world actor copying that source (attributes, feats, skills,
+  gear), owned as the Faceman is, flagged `doppelganger` {of, from, persona, mission}, and opens it for the player.
+  - When the source's career level is higher than the Faceman's, the copy plays at the Faceman's class level
+    (`portrayalLevel`). An agent's copy drops the feats a drain would forfeit and has its advancement and skill ranks cut
+    to that level (`cappedAgentData`). A special NPC's Threat Level is lowered by the levels lost (`cappedThreatLevel`).
+  - Built-in items (`fitted`, `naturalAttack`) and augmented qualities don't come along unless the Faceman holds the same
+    (`copiedParts`). Neither does any Doppelganger rule. An animal can't be copied (another species).
+  - The copy shares the Faceman's action dice and wears their harm. `playerAgents` and `activeAgents` skip copies. End
+    Mission deletes every copy and its tokens (`MISSION_END_ORDER.doppelganger`, 85).
+- **Q17:** API rounds lose AP 3 (`AMMO_KINDS.api` is `{}`, p322).
+- **The open questions, rules as written** (`docs/plans/m137-m147.md` section 6):
+  - Q2: a second copy of a feat that may not repeat, or one past its most, is refused on the agent sheet
+    (`featRefusal`, `AgentSheet._onDropItem`).
+  - Q5: a picked upgrade's Modify error costs half its street value (`upgradePrice`).
+  - Q7: jumps are capped by the height on the sheet (`heightFeet`).
+  - Q9: an internal rupture's or brain damage's −2 becomes 2 points of permanent attribute damage as the injury heals
+    (`lastingInjuryDamage`).
+  - Q16: only the radio rows come one per team member (3 pack entries changed).
+  - Q3, Q4, Q6, Q10 and Q11 already followed the page. Q13 stays open: p402 doesn't say what the skill bonus rolls
+    against.
+- Judgement calls:
+  - "Non-combatant" is read as the Non-Combatant NPC quality.
+  - Doppelganger's cap compares the source's career level with the Faceman's career level, and caps at the class
+    level, as p37 words it.
+  - The core rules hold no "powers", so none are stripped. Only an animal counts as another species.
+- Left to the GC: whether instructions are clear, brief and possible in a round; whether two sets contradict; the
+  cargo's being taken without consent; swapping the Faceman's token for the copy's.
+- Counters: 3 → 0 (`COUNTERS` in `tests/rules/packs/action-rules.test.js` is empty). Class `rulesVersion`s: Transporter
+  11, Counter-Terrorist 10, Faceman 15.
+- Unit tests: 17,393 before; 17,460 after, all passing (`tests/rules/m147-class-extras.test.js`,
+  `m147-rules-as-written.test.js`, `feats/m147-doppelganger.test.js`, and in the ammo, m145-gear and action-rules tests).
+  `npm run lint`, `npm run build` and `npm run cross-class -- --check` pass. `npm run overlap` reports 42 texts before
+  and after.
+- **Not run (no Foundry in the cloud session):** the smoke batches `m147-class-extras` and `m147-doppelganger`, the
+  updated `m140-costs` test (Q5), the layout batch's new M147 test, `npm run premades` (the Gentleman Spy and Deep Cover
+  premades hold the Faceman's older rule), `npm run pack` and `npm run smoke -- --bundle --batch boot`.
 
 ## Before going public
 See "Before any public release" in `docs/LEGAL.md`, and M54's rename. The Spycraft name is Product Identity.

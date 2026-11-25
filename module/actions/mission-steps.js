@@ -61,6 +61,7 @@ export const MISSION_END_ORDER = Object.freeze({
 	keepGear: 50, // module/actions/gear.js: Long-Term Gear keeps the rest (p224)
 	doom: 55, // module/actions/impending-doom.js: an Impending Doom's contagion save, before attribute damage heals (p57)
 	reset: 60, // module/actions/gear.js: leftovers reset, sales charged, attribute damage healed (p19, p224)
+	doppelganger: 85, // module/actions/doppelganger.js: Doppelganger's copies go, after every step on the agents and before the drain's cards (p37)
 	drain: 90 // module/actions/drain.js: a drained character may roll to recover (p343)
 });
 
