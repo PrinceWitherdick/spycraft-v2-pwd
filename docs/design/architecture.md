@@ -27,23 +27,66 @@ document classes: Create Actor/Item and the delete "Are you sure?" (`SpycraftAct
 **The agent sheet comes in layouts.** `module/sheets/AgentSheet.js` isn't registered. It holds what
 every layout shares: the context, the actions, the edit switch, the form handling, the size and the
 `spycraft-agent` CSS class. Each layout is a subclass that sets its own `PARTS` and `TABS`:
-- `ModernAgentSheet` is on hold (see below). It uses the system's own tabs (Agent, Career, Gear, Wealth,
-  Dossier, Notes) in the plain style of the NPC sheet: headings over stat tiles, light tables and
-  lists. Its templates are in `templates/actor/agent/modern/`:
-  - the header has the portrait, name, a line of classes and origin, the code name, and tiles for
-    Vitality, Wounds, Defense and action dice;
-  - the Agent tab has tiles for the attributes, then for Initiative, Speed, subdual and stress, then
-    for the saves, base attacks and checks, each with its roll button. Each derived total's
-    "total = parts" sum is in its tile's tooltip (`breakdown` in the context). The Class Abilities
-    sit in a third column beside the attributes, saves, checks and base attacks, and scroll past
-    their height (under them in a narrow window);
-  - after the tiles come one table of the agent's weapons, each with its ammunition under its name,
-    then the armor worn, the vehicles and their weapons, conditions and critical injuries, and the
-    skills, focuses and fortes (`modern/skills.hbs`);
-  - the Career and Gear tabs draw the shared panels below as they are;
-  - the Wealth and Dossier tabs list only what the agent has. There are no blank Subplot cells or
-    contact blocks (`subplots` and `contacts` in `dossier-context.js`, beside the Classic sheet's padded
-    `subplotRows` and `contactSlots`).
+- `ModernAgentSheet` is the agent file (`docs/plans/m148-m154-agent-file.md`, being rebuilt in M149–M154): the ops look
+  (`styles/agent-file.css`; `docs/design/ops-style.md`, "On a sheet") as a paper file or a field terminal, by this
+  browser's `agentFileTheme` setting (`module/sheets/agent-file-theme.js`). Its templates are in
+  `templates/actor/agent/modern/`, and its window's content is a grid:
+  - the rail (`modern/rail.hbs`), down the left on every tab: vitality, wounds, subdual and stress as meters whose
+    fields take `+5`, `-7` and `=-3` (`module/rules/typed-delta.js`, in `ModernAgentSheet._processFormData`); Defense,
+    Initiative, Speed and DR; the action dice tray with its healing and Defense buttons and the held bonus dice; the
+    saves; the conditions held, with a window to pick another; the critical injuries; then the pins (M153): the
+    skills, weapons and actions the player chose, from `system.pins` (`{ kind, ref }`, at most 12;
+    `module/rules/pins.js`), each a button that does the thing with its readout. `ModernAgentSheet#pinsContext` leaves
+    out a pin whose target isn't on the sheet (a weapon deleted, a feat given up, an action shown only while a status is
+    held) without writing; the next pin or unpin writes the list without it. A pin goes on by its toggle
+    (`modern/pin-toggle.hbs`, `data-action="togglePin"`) on a skill row, weapon card or Actions button, or by dragging a
+    skill row or weapon card onto the rail (`ModernAgentSheet#bindPinDrag`; a weapon's drag carries core's Item data
+    too). Trained shows a pinned skill even without ranks;
+  - the file card (`modern/header.hbs`) over the open tab: photo, code name, name, classes and origin, and a stamp
+    with the agent's state. Off the Field tab it's one line, by the window's `spycraft-file--field` class;
+  - the tabs: Field (`main`), Abilities, Gear, Dossier, Wealth, Career and Notes, their words under
+    `spycraft.agent.fileTabs`. The Field tab (`modern/main.hbs`, M150; `field` in the context, from
+    `ModernAgentSheet#fieldContext`) has the attributes as modifiers; the skills as one list with Knowledge at its top,
+    a filter bar (Trained or All, and a search, kept on the sheet instance across redraws and never submitted) and a
+    count chip under each focus skill that opens to its known focuses; the weapons as cards
+    (`modern/weapon-card.hbs`, `spycraft-file-weapon`) ending with Unarmed, the base attacks closed under them; every
+    stance and action the class abilities, feats, Talent and Specialty give, gathered into one Actions row (each
+    button stays in its own row too); and a line for each armor worn. Each total's "total = parts" sum is in its
+    tooltip (`breakdown`). What left the Field tab, and where it went: the saves, Initiative, Speed, subdual, stress,
+    conditions and injuries to the rail (M149); the class abilities to the Abilities tab (M149); the Request and Gear
+    checks (the Reserve panel's buttons), the armor table and the vehicles with their weapons (as cards) to the Gear
+    tab; the focuses and fortes to the Career tab (`modern/focuses.hbs`). The Abilities tab (`modern/abilities.hbs`,
+    M151; `powers` in the context, from `ModernAgentSheet#abilitiesContext`) draws its own lists from the context the
+    shared panels read: the class abilities by class (each opening to its text, kept open by
+    `ability:<class id>:<ability key>`, with a class's open-all arrow), the feats by tree (the line lies over its fold,
+    as `panels/feats.hbs` does), the Talent and Specialty with their grants and reminders, and the weapon proficiencies
+    (pills in play, ticks in edit mode). Each row's stances and actions sit under it (`modern/action-button.hbs`,
+    `spycraft-file-action`, the Field tab's Actions row's button too). A search over the tab hides the rows that don't
+    match and the groups and sections it empties, kept across redraws like the skills search; an empty section isn't
+    drawn in play. So the Career tab no longer draws the origin, proficiencies or feats panels.
+    The Gear tab (`modern/gear.hbs`, M152; `kit` in the context, from `ModernAgentSheet#gearTabContext`) draws its own
+    rows from the base sheet's `gear` context: the Request and Gear checks as tiles and the load carried as a meter to a
+    Light load's top (p220) over the tab; the mission's gear; then the Gear Picks panel, the armor table and the vehicles
+    with their weapons as cards; then the Reserve, Common Items, Possessions, carrying capacity and inventory, each a
+    closed fold (`spycraft-file-fold`, `data-keep-open="gear:…"`) with its count in its summary. A gear row's line holds
+    its picture, name, draw and drop buttons, Caliber, worn and carried ticks; in play its `⋮` opens core's
+    `ContextMenu` (`ModernAgentSheet#bindGearMenu`, bound once to the window's element in `_onFirstRender`) with Edit,
+    Delete and where it came from, and edit mode shows the row's own source dropdown and Delete instead. An empty
+    inventory group isn't drawn in play. The Career tab (`modern/career.hbs`) is the classes with Level up and Gain a
+    level, then the Career Levels; the focuses and fortes (`modern/focuses.hbs`) are there in edit mode only, read in
+    play under a focus skill's row on the Field tab. The point buy and the skill-point spending stay on the Field tab in
+    edit mode, beside what they change (drawing them twice would put each field's name in the form twice). The
+    Dossier tab (`modern/dossier.hbs`) types the profile on a manila card and lists the Subplots and contacts as
+    `spycraft-file-row`s with their buttons. The Wealth and Notes tabs are restyled only.
+    The other tabs still draw some shared panels (`panels/`); on the file they're flat (no box, the heading a section
+    head over a rule), their tables have the light caption line, their plain buttons the look's plate
+    (`styles/agent-file.css`, "The other tabs"). None of `classic.css`'s ink table heads reach the file: every one is
+    under `.spycraft-classic` or `.spycraft-agent-classic`.
+    The file powers up as it opens (`bootOps`), putting in order only the rail and the open tab's panels.
+    Every `<details data-keep-open>` keeps the user's opening or closing across redraws, whether or not its template
+    reads the map (`AgentSheet._onRender`). The Wealth and Dossier tabs list only what the agent has:
+    there are no blank Subplot cells or contact blocks (`subplots` and `contacts` in `dossier-context.js`, beside
+    the Classic sheet's padded `subplotRows` and `contactSlots`).
 - `ClassicAgentSheet` is the default. It follows the book's record sheet (p501–502). It has Front and Back tabs, Notes, and
   the GC Toolkit's Settings page, which it gets through `SettingsTabMixin`. Its templates are in
   `templates/actor/agent/classic/`.
@@ -68,22 +111,19 @@ The CSS has three scopes, after the pieces every Classic sheet shares (`.spycraf
 - `.spycraft-agent-classic` holds the agent's record-sheet layout: underlined lines with captions, the
   record's grid, and the weapon, armor and skills boxes. It's on the Classic sheet and on its Gear
   Picks window (`GearPicksApp`).
-- `.spycraft-agent-modern` holds the Modern sheet's few rules of its own. Otherwise it takes the plain
-  shared styles the NPC sheet uses.
+- `.spycraft-agent-modern.spycraft-ops` holds the agent file's own rules (`styles/agent-file.css`), on top of the ops
+  look's shared pieces (`styles/ops.css`). The old Modern sheet's `styles/modern-sheet.css` is gone (M152): what the
+  file still needed from it (the Wealth tab's tiles and pair of panels, the profile's lines, the focuses' Forte box,
+  the point buy's table) moved into `styles/agent-file.css`.
 
 Each browser's layout comes from the `agentSheet` client setting (`module/sheets/agent-sheet-style.js`).
 It defaults to "World default", which follows the sheet the GC set as the world's default in core's
 Configure Sheet (Classic if none). At ready, and whenever it changes, the chosen layout is marked as
 the agents' default, and any open agent sheet reopens in it. An agent given a sheet of its own from its
-Sheet Configuration keeps that sheet.
-
-**The Modern sheet is on hold.** It's still registered, but with `canConfigure` and `canBeDefault` off,
-so Configure Sheet doesn't offer it and a world that chose it before gets Classic. The `agentSheet`
-setting is hidden (`config: false`, and not on the GC Toolkit's Settings page), so nobody can pick
-Modern. The smoke harness sets the setting to `modern` for the run, because most of the suite was
-written on the Modern sheet. To bring Modern back, register it as one that can be picked, set the
-setting's `config: true`, and put `agentSheet` back in the Settings page's "This browser" group
-(`module/rules/settings-tab.js`).
+Sheet Configuration keeps that sheet. The setting is in Foundry's Configure Settings and first in the
+GC Toolkit's Settings page's "This browser" group (`module/rules/settings-tab.js`), and Configure Sheet
+offers both layouts. The smoke harness sets the setting to `modern` for the run, because most of the
+suite was written on the Modern sheet.
 
 **Windows reopen after a reload** (`module/sheets/restore-open-sheets.js`, ported from
 `mythic-bastionland-pwd`). Every actor, item and journal sheet a user has open is saved to a
@@ -482,7 +522,7 @@ gives Table 5.13's modifier to Defense and attacks, as an NPC's does.
 gear with no source yet, which is drawn fainter since it counts against nothing. A piece installed
 in another item is left to its host. Each line has its own source select. The picks by category,
 the team pick and the trades are the Gear Picks panel (`panels/gear-picks.hbs`, context from
-`module/sheets/gear-picks-context.js`). The Modern Gear tab draws it under Mission Gear. The Classic
+`module/sheets/gear-picks-context.js`). The agent file's Gear tab draws it in a fold under Mission Gear. The Classic
 Back has no room for it, so a button in the Mission Gear banner opens it in `GearPicksApp`
 (`module/apps/GearPicksApp.js`), a document sheet over the agent that saves each change and redraws
 with it. It reopens after a reload like the other windows.
@@ -495,7 +535,7 @@ with it. It reopens after a reload like the other windows.
   (Grade II) and +5 to the cap (Grade III) (p103, p215).
 - Checks with the ACP tag take the armor check penalty, and checks with the Vision tag a helmet's.
   A group check's preview counts both, and the agent's own kit, when it picks a team's roller.
-- **Request checks** and **Gear checks** roll from the Gear tab, the Modern Agent tab's check tiles or the Classic Front's check rows (`module/actions/gear.js`). They
+- **Request checks** and **Gear checks** roll from the agent file's Gear tab (the tiles over it) or the Classic Front's check rows (`module/actions/gear.js`). They
   spend the Reserve and, for Requests, action dice; roll the delivery time from Table 4.5; and post
   a card.
 

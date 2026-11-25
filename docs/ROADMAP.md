@@ -5289,6 +5289,186 @@ brief are in `docs/plans/m148-m154-agent-file.md`.
 - Not run: `npm run overlap` (the book text isn't in this session), and the layout batch in Foundry with the new
   `field` check, which may find windows built before the rule. Run `npm run smoke -- --batch layout` and fix them.
 
+### M149: The frame, the file card and the rail (built; smoke-tested in the agent, classic-sheet, builder, m112-origins, combat, gm-toolkit, rolls, explosives and gear batches, and its own layout and a11y tests)
+
+- **The window.** `ModernAgentSheet` carries `spycraft-ops` and opens at 920 × 860. Its look is the client setting
+  `agentFileTheme` (`module/sheets/agent-file-theme.js`): the paper file (`theme-light spycraft-ops--paper`), the
+  default (Alex, 2026-11-24), or the terminal (`theme-dark`). It's in Configure Settings and on the GC Toolkit's
+  Settings page beside `agentSheet`. The window is born in the look, in place of core's per-document sheet theme, takes
+  it again each time it opens, and turns while open when the setting changes. `bootOps` runs as it opens and
+  `applyOpsMotion` on every render.
+- **Parts and grid.** `rail`, `header`, `tabs`, then a part per tab, with a new **Abilities** tab after the Field. The
+  tabs' words come from `spycraft.agent.fileTabs` ("Field" for `main`), so Classic's don't change. The rail is column 1
+  across both rows; the card is over the open tab. Under 760px of window the rail is a strip over the card. A new
+  agent's start page stands alone, out of the grid.
+- **The file card** (`modern/header.hbs`): the photo clipped on, the code name large (the name when there's none, and
+  it decodes once as the sheet opens), the name, the class line with Talent and Specialty, the level-earned badge, and
+  a stamp: Deceased, Critical (0 wounds or fewer), Pending approval, Freelance or Active. The names are words in play
+  and fields in edit mode, both always in the DOM. Off the Field tab the card is one line (code name and class line),
+  by a class on the window (`spycraft-file--field`), not a redraw.
+- **The rail** (`modern/rail.hbs`): vitality and wounds as meters (wounds alert below half; temporary vitality as a
+  second slice), subdual and stress as thin meters toward the next threshold, quiet at 0. Every meter's field and the
+  action dice take `+5`, `-7` or `=-3` (`applyDelta`, `module/rules/typed-delta.js`, resolved in
+  `ModernAgentSheet._processFormData` before vitality and wounds become damage). Then Defense, Initiative (Surprise in
+  its tooltip) with its roll, Speed and DR while armor is worn; the dice tray with a die per starting or held die (a
+  count past 8), and Heal vitality, Heal wounds and Boost Defense, the header menu's own handlers; the held bonus dice;
+  the saves as tiles that roll; the conditions held, with Add a condition's picker window; and the injuries, their
+  heading only when there's one.
+- **The Field tab** loses the saves, the combat tiles, the conditions and injuries (now on the rail) and the class
+  abilities (now on the Abilities tab). M150 rewrites the rest.
+- **Tests.** `tests/rules/typed-delta.test.js`; `tests/templates.test.js` checks the file tabs' words and gives the
+  rewritten Modern templates the Classic keyboard rules (actions on buttons, icon-only controls named, nothing pressable
+  in a summary). Smoke: `agent.smoke.js` (the look and its switch, reopening in it, the card and its stamp, deltas in
+  the meters, the dice tray and its Heal vitality), `layout.smoke.js` (the rail and card in both looks, at 920 and 720,
+  in play and edit), `a11y.smoke.js` (the rail and card on the Field tab, both looks, both Foundry schemes; the tab's
+  old body is hidden while measured, until M150). The conditions-search test moved to the NPC sheet, which still has
+  the search box.
+- **Found on the way.** Core gives every `figure` `width: 100%`, which stretched the photo across the card in Foundry
+  but not in the mock-up; the mock-up now has core's figure rule too.
+- **Already in the tree when M149 started** (uncommitted, not M149's): the Modern sheet off hold, pickable in
+  Configure Sheet and through `agentSheet` (M154's first item).
+- **Not done.** Dialogs opened through `formDialog`, `askNumber` and the like (Rest, Heal vitality) take the page's
+  colour scheme, not the sheet's, so a paper file in a dark Foundry raises dark dialogs; only those given
+  `dialogClasses(sheet)` (the condition picker, delete) follow the sheet.
+- **Not run:** `npm run smoke:all`. The layout batch's other failures (the builder, the gear picker, the catalog, the
+  Fluid window, the Intel Phase window, the Classic sheets at their minimum widths) are in windows M149 doesn't touch,
+  most from the new `field` check; the a11y batch's Classic sheet and feat-tree failures likewise. M164's feat-tree
+  test times out in both batches. The `text-centring` measurement on the new buttons, chips, tiles and stamp: within
+  0.2px at 1×, 1.25× and 1.5× in both looks.
+### M150: The Field tab (built; smoke-tested in the agent, layout and a11y batches)
+
+- **The attributes** (`modern/main.hbs`): six tiles across the top, the modifier big and the score small; a temporary
+  score shows its modifier in the temporary colour, the permanent one in the tooltip. The point buy is under them in
+  edit mode.
+- **The skills as one list** (`spycraft-list`): a mark for a class skill, the name as the roll button filling the row,
+  the key attributes, the bonus with its sum, error and threat in its tooltip; Knowledge as the first row. Edit mode
+  adds ranks, Misc and the result cap, the skill points and the spending panel. The filter bar: Trained (ranked
+  skills, the default once there are ranks) or All, and a search; both outlast a redraw and neither submits. A focus
+  skill's row has a count chip, and its known focuses, fortes marked, open under it.
+- **The weapons as cards** (`modern/weapon-card.hbs`): the attack button, the name, the mount, then attack, damage,
+  error/threat and range; under them the ammunition, the shots as pips up to 12 beside their field, the reloads
+  (alert when none are left), Reload and the qualities. Unarmed is the last card; the base attacks are closed under
+  the list.
+- **Actions:** every stance and action of the class abilities, feats, Talent and Specialty in one row, each saying in its
+  tooltip what it is and where it's from; a stance that's on is pressed. Not drawn when there are none.
+- **Armor in a line:** DR, Defense, ACP and Speed as labelled readouts; resistances, Notice DC and upgrades in the
+  tooltip. Not drawn when nothing is worn.
+- **Moved off the Field tab now, not in M152:** the armor table and the vehicles (their weapons as cards) to the Gear tab,
+  and the focuses and fortes to the Career tab (`modern/focuses.hbs`; `modern/skills.hbs` is gone), so nothing was
+  lost in between. The Request and Gear checks were already on the Gear tab's Reserve panel. M152 still lays those tabs
+  out.
+- `AgentSheet._onRender` now puts every `<details data-keep-open>` back the way the user left it, whether or not its
+  template reads the map. The Classic sheet's templates already read it, so it draws the same.
+- **Tests.** `agent.smoke.js`: the Field tab's pieces, the skills filter and search through a redraw, a new agent on All,
+  weapon cards with their pips and an attack from one, a stance from the Actions row lighting both copies, the
+  vehicles on the Gear tab, the focuses ticked on Career and listed on the Field; the old table tests rewritten to the
+  new markup. `layout.smoke.js` audits the Field tab with the rail and card (a firearm, armor, a stance feat, All
+  skills) in both looks, at 920 and 720, in play and edit; `a11y.smoke.js` no longer hides the Field tab.
+  `tests/templates.test.js` gives `main.hbs` and `weapon-card.hbs` the keyboard rules.
+
+### M151: The Abilities tab (built; smoke-tested in the agent, origins, m112-origins and feats batches, and its own layout and a11y tests)
+
+- **One tab for what the agent can do** (`modern/abilities.hbs`, `ModernAgentSheet#abilitiesContext`), drawn from the
+  context the shared panels read, which are left as they are: the class abilities by class, each opening to its text
+  (the book's when it's imported) and kept open through redraws, with the class's open-all arrow; the feats by tree, each
+  line its name (shown in chat, or opened in edit mode), how it's held and what's wrong with it, opening to its
+  description and reminders; the Talent and Specialty with their grants and reminders (edit mode's drop hints where
+  there's none); and the weapon proficiencies, as pills in play (a forte in amber) and ticks in edit mode. Every row's
+  stances and actions sit under it, the same buttons as the Field tab's Actions row (`modern/action-button.hbs`, now
+  shared by both). The Career tab no longer draws the origin, proficiencies or feats, so each is on the sheet once.
+- **Search:** a field over the tab that hides the rows that don't match, and the groups and sections left empty, says
+  when nothing does, never submits, and outlasts a redraw. An empty section isn't drawn in play; a new agent's tab says
+  it has nothing yet.
+- **Tests.** `agent.smoke.js`: a Soldier 10 with a Talent, two feats and two proficiencies lists each ability and feat
+  once and none of them on Career; an ability opened stays open through a redraw; a feat's stance works from its row;
+  the search hides rows and emptied sections and is kept through a redraw; a new agent's tab is empty in play and shows
+  the drop hints and ticks in edit mode. The origin, feat-prerequisite, lapsed-feat and proficiency tests moved to the
+  Abilities tab. `layout.smoke.js` audits the tab in both looks, at 920 and 720, in play and edit, with a fold of each kind
+  open; `a11y.smoke.js` measures it beside the Field tab. `tests/templates.test.js` gives `action-button.hbs` the keyboard
+  rules.
+- **Found on the way, on the Field tab too.** The a11y test, which now reaches its pressing checks, found names, ticks,
+  the class arrow, Add a feat, the point buy's summary and the shots field under 24px to press; each is 24px now. The open
+  tab clipped focus rings at its edge by 1px, so it takes 3px of room as Classic's does, and a tick shows a ring. The
+  layout test found the skill and armor names 1.2–1.3px off their readouts; the names and the list's readouts are now
+  trimmed to their capitals. The `text-centring` measurement on the Field and Abilities tabs, both looks, play and edit:
+  within 0.6px at 1×, 1.25× and 1.5×.
+- **Not run:** `npm run smoke:all`. The layout and a11y batches' other failures are in windows M151 doesn't touch, as
+  M149 lists (the builder, gear picker, catalog, ledger, Intel Phase, Transmit dialog, Fluid window, Classic sheets), and
+  M164's feat-tree test times out in both.
+
+### M152: Gear, Dossier, Wealth, Career, Notes (built; smoke-tested in the agent, layout, a11y, gear, m120-gear-picks, m121-vehicles, vehicles, builder, building, m58-skills, m47-subplots, m139-subplots, talk, gc, explosives, wealth, classic-sheet, origins, feats and 13 more Gear-tab batches)
+
+- **The shared panels under the look.** On the file a shared panel (`templates/actor/agent/panels/`) has no box and its
+  heading is a section head over a rule, as on the Field tab; a subheading is a dim group head; every table has the light
+  caption line and hairline rows; a panel's plain buttons (Sell, Call, Give up) take the look's plate; hints, Common
+  Items' rows and the notes read in the body's words. No Classic ink head reaches the file: each is scoped to
+  `.spycraft-classic` or `.spycraft-agent-classic`. The list is in `docs/design/architecture.md` and the guide.
+- **Gear** (`modern/gear.hbs`, `ModernAgentSheet#gearTabContext`): the Request and Gear checks as tiles and the load
+  carried as a meter toward a Light load's top (p220) over the tab; the mission's gear; the Gear Picks, the armor table
+  and the vehicles with their weapons as cards; then the Reserve, Common Items, Possessions, carrying capacity and
+  inventory, each closed until opened, with its count in its summary, and kept as left. A gear row's line holds its
+  picture, name, draw and drop, Caliber and worn and carried ticks. In play its `⋮` opens core's context menu (Edit,
+  Delete, where it came from); edit mode shows its source dropdown and Delete instead. An empty group isn't drawn in
+  play.
+- **Career** (`modern/career.hbs`): the classes with Level up and Gain a level, then the Career Levels; the focuses and
+  fortes in edit mode only.
+- **Dossier** (`modern/dossier.hbs`): the profile typed on a manila card, its fields lines on the card's rule; the
+  Subplots and contacts as list rows holding their buttons; an empty list isn't drawn in play.
+- **Wealth and Notes:** restyled. The notes are a well edged like a field, in both looks, reading and editing.
+- **`styles/modern-sheet.css` retired.** What the file still used moved into `styles/agent-file.css`; the file is out
+  of `system.json` and the mock-up. Nothing in it styled an NPC, vehicle or organization sheet.
+- **Changed from the plan, for Alex:**
+  - The Gear Picks are a closed fold under the Mission Gear, not an open panel, and the top row has no "Open gear
+    picks" button: the panel is on the tab already, and it's read as a mission starts, not every round.
+  - The point buy and the skill-point spending stay on the Field tab in edit mode (where M150 put them, beside what
+    they change), not on Career: drawn twice, every field's name would be in the form twice.
+- **Found on the way.** The file's boot (`bootOps`) numbered every panel on the sheet, hidden tabs too, so a tab opened
+  in the first two seconds sat blank, its panels waiting their turn at opacity 0. Only the rail and the open tab's panels
+  are put in order now.
+- **Tests.** `agent.smoke.js`: the Gear tab's checks first over the tab, its load meter, the folds closed and kept open
+  through a redraw, empty groups hidden in play and shown in edit mode, a row's menu setting where an item came from,
+  and Career's focuses in edit mode only. `layout.smoke.js` audits the Gear, Dossier, Wealth, Career and Notes tabs in
+  both looks, at 920 and 720, in play and edit, every fold open. `tests/templates.test.js` gives `gear.hbs`,
+  `career.hbs` and `dossier.hbs` the keyboard rules; `tests/ops-style.test.js` names the new pieces. `gear.smoke.js` opens the Gear tab's folds where it opens the tab, since it reads what a player reads in them.
+- **The `text-centring` measurement** on the Gear, Dossier, Wealth and Career tabs, both looks, play and edit: chips within 1px and icon rows within 0.5px at 1×, 1.25× and 1.5×.
+- **Not run:** `npm run smoke:all`. The layout and a11y batches' other failures are the ones M149 and M151 list, in windows M152 doesn't touch (the Classic sheets, the builder and its feat tree and gear picker, the catalog, the ledger, the Intel Phase window, the Fluid window).
+
+### M153: Pins (built; smoke-tested in the agent, layout and a11y batches)
+
+- **Data.** `system.pins` on the agent: `{ kind, ref }`, a skill's key (or `knowledge`), a weapon's id, or a stance's or
+  action's rule ref, in the order pinned, at most 12. `module/rules/pins.js` (`togglePin`, `prunePins`, the cap) with
+  `tests/rules/pins.test.js`. The sheet leaves out a pin whose target isn't drawn as it draws, without writing. A pin or
+  unpin keeps those, so an action shown only while a status is held gets its pin back with the status; it drops only a
+  deleted item's pin, and the others not drawn give up their places only when the rail is full. A pin dropped on the
+  rail goes on only when it's this agent's own: another agent's weapon is copied here as any dropped item is.
+- **On the sheet.** A pin toggle (`modern/pin-toggle.hbs`, `aria-pressed`, named for what it pins) on every skill row and
+  Knowledge, every weapon card (a vehicle's on the Gear tab too) and every button on the Field tab's Actions row; hidden
+  until its row is hovered or holds the focus, always shown and amber while on. Owners only. The rail's Pins section at
+  its foot: each pin a one-line button that rolls the skill, attacks with the weapon or takes the action, its readout at
+  the right (the bonus, the attack, an action's uses), a stance pressed while it's on, and its pin to take it off; "4 of
+  12" in the head. An owner with no pins sees a well that says how to pin; an observer sees nothing. The narrow strip
+  keeps the pins and drops the empty well. Dragging a skill row or a weapon card onto the rail pins it too (a weapon's
+  drag carries core's Item data, so it still drops on the hotbar). Trained shows a pinned skill without ranks.
+- **Changed from the plan, for Alex:**
+  - No gear row has a use to pin (a gear row only opens, draws or drops), so gear rows have no pin; weapons do, as cards.
+  - A skill row had no width for a 24px toggle beside a focus count (the Drive row's name fell under a full press), so
+    in a skill row the toggle takes the class-skill mark's place: the dot shows until the row is hovered or focused, and
+    a pinned row shows its pin in the dot's place. The dot's words stay for a screen reader.
+  - A weapon card's title grows by the toggle's width, so in the terminal look the numbers go under the name rather than
+    cut it short.
+- **Found on the way.** M150's skills-list test changed vitality with `system.vitality.value`, which isn't stored (the
+  damage is), so the update changed nothing and its redraw timed out; it uses `healthUpdate` now.
+- **Tests.** `agent.smoke.js`: a skill pinned by its toggle shows under Trained without ranks and rolls from the rail; a
+  weapon dragged onto the rail attacks from it; a stance pinned from the Actions row is taken and left from the rail and
+  shows pressed there; a deleted weapon's pin isn't drawn and the next toggle drops it; unpinning from the rail; no
+  thirteenth pin; a pin not drawn kept through a toggle and given up for a thirteenth; another agent's weapon dropped on
+  the rail copied, not pinned. `layout.smoke.js` draws the rail with a skill, a weapon and a stance pinned, both looks, 920 and 720,
+  play and edit. `tests/templates.test.js` gives `pin-toggle.hbs` the keyboard rules.
+- **The `text-centring` measurement** on the rail with pins of each kind and the Field tab, both looks, play and edit:
+  the pins within 0.1px, everything measured within 0.5px, at 1×, 1.25× and 1.5×.
+- **Not run:** `npm run smoke:all`. The layout and a11y batches' other failures are the ones M149–M152 list, in windows
+  M153 doesn't touch.
+
 ## Planned: weapon animations and effects (M155–M163)
 
 An audit of the JB2A weapon animations against Automated Animations 7, Sequencer 10, the free JB2A and what Cyberpunk

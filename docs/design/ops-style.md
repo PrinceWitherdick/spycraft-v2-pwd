@@ -1,7 +1,7 @@
 # The ops look
 
 The Intel Phase window, the mission globe and its form, the GC Toolkit's Intel files page, the Transmit dialog and the
-agent file (the Modern agent sheet, on hold while it's rebuilt; `docs/plans/m148-m154-agent-file.md`) are drawn as a
+agent file (the Modern agent sheet, being rebuilt; `docs/plans/m148-m154-agent-file.md`) are drawn as a
 field terminal:
 brushed metal around dark green panels, phosphor headings, amber highlights and navy cards. The mood and palette
 follow the rulebook's pages. The shapes are our own: the book's page layout is Product Identity
@@ -136,7 +136,9 @@ New markup uses the look's own pieces:
 ## The paper file
 
 `spycraft-ops--paper` beside `spycraft-ops` draws the same pieces on white: a second set of values for the tokens
-above, in `styles/ops.css`, and nothing else changes in the markup. It's the agent file's second theme.
+above, in `styles/ops.css`, and nothing else changes in the markup. It's one of the agent file's two looks, and the
+default: each browser picks with the `agentFileTheme` setting (`module/sheets/agent-file-theme.js`), which puts
+`theme-light spycraft-ops--paper` or `theme-dark` on the window whatever Foundry's own theme.
 
 - Graphite metal for the frame (`--spycraft-ops-chrome-*`), so `--spycraft-ops-on-bright` stays white, on the metal and
   on a lit button alike.
@@ -152,7 +154,7 @@ A new token needs a value in both sets.
 ## On a sheet
 
 The agent file is read for hours, not glanced at, so it keeps the terminal to its frame and its numbers. Its own
-pieces are in `styles/agent-file.css`, every rule under `.spycraft-agent-modern`
+pieces are in `styles/agent-file.css`, every rule under `.spycraft-agent-modern.spycraft-ops`, the Modern sheet's window
 (`docs/design/mockups/agent-file.html` draws them without Foundry; `npm run mockup` takes its pictures).
 
 - **Body text is the body font** in `--spycraft-ops-text`, at 0.75rem or larger. Phosphor is for headings and lit
@@ -176,10 +178,25 @@ pieces are in `styles/agent-file.css`, every rule under `.spycraft-agent-modern`
 | `spycraft-file-attrs` | The six attributes as tiles across the Field tab, the modifier big. |
 | `spycraft-list` | A light list: `spycraft-list__head` (the caption line), `spycraft-list__row`, `spycraft-list__name` (a `button` when it rolls), `spycraft-list__cell` and `spycraft-list__more` (a row's text, opened). |
 | `spycraft-list-tools` | A search field and filter chips over a list. |
-| `spycraft-weapon-card` | A weapon on two lines: attack, name and numbers; then its ammunition, shots as `spycraft-shot-pips`, reloads and qualities. |
+| `spycraft-weapon-card` | A weapon on two lines: attack, name and numbers; then its ammunition, shots as `spycraft-shot-pips`, reloads and qualities. Its attack is the shared `attack-button.hbs` (`spycraft-roll`), which the card draws as a lit square; the name that opens the item is a button. The shots stay a field beside the pips. |
 | `spycraft-file-actions` | Every button the agent's abilities and feats give, in one wrapping row. |
 | `spycraft-armor-line` | Armor worn, on one line of labelled readouts. |
 | `spycraft-file-more` | A section that opens, its summary a dim capital row. |
+| `spycraft-file-subhead` | A group's head inside a section (a class, a feat tree): dim capitals, no rule. |
+| `spycraft-file-row` | A list row that opens (an `li`): its line, its text while open, its own stances and actions (`spycraft-file-row-actions`) under them, the hairline under all. A feat's line (`spycraft-feat__over`) lies over its fold's summary, both one height. Its name (`spycraft-file-row-name`) is a button only as wide as its words. |
+| `spycraft-file-pills` | A row of chips: the proficiencies held, a forte in amber. |
+| `spycraft-file-ticks` | Every proficiency to tick, in edit mode: its name, then Proficient and Forte, each tick in its label. |
+| `spycraft-file-fold` | A section that opens, its summary a section head (`spycraft-file-head`) holding its count or line at the end, closed until opened and kept the way it was left (`data-keep-open`). The Gear tab's Gear Picks, Reserve, Common Items, Possessions, carrying capacity and inventory. A shared panel inside one has its own heading hidden: the summary stands for it. |
+| `spycraft-file-gear-row` | A gear row in a `spycraft-list`: the picture, the name (a `spycraft-file-row-name`) over a dim line, the draw and drop buttons, the Caliber as a readout, worn and carried as ticks, and a `⋮` button that opens core's context menu (Edit, Delete, where it came from). Edit mode swaps the menu for the row's own source dropdown and Delete. |
+| `spycraft-file-table` | A table on the file: dim captions over a rule, hairline rows, the name at the left and the numbers in the terminal's type. `spycraft-file-table--even` spreads its columns evenly (Table 4.3's row). |
+| `spycraft-file-pins` | The rail's pins (M153): each `spycraft-file-pin` a one-line plate button (`spycraft-file-pin__do`) with its icon, its words (`__label`) and its readout (`__value`), both trimmed to their capitals, then its pin. A stance that's on is amber. With none, an owner sees a dashed well that says how to pin; the narrow strip leaves the well out. |
+| `spycraft-pin-toggle` | The pin that puts a skill, weapon or action on the rail or takes it off: a bare icon, a full press, `aria-pressed`. Hidden until its row is hovered or holds the focus; always shown, amber, while on. In a skill row it takes the class-skill mark's place, over the row's start, since the row has no width to spare; in a weapon card it follows the name; on the Actions row each action and its pin are one `spycraft-file-actions__item`. |
+
+**The other tabs** (Gear, Dossier, Wealth, Career, Notes) still draw some of the Classic sheet's shared panels
+(`templates/actor/agent/panels/`). On the file a `spycraft-panel` has no box and its `spycraft-heading` is a section head
+over a rule, so every tab reads like the Field tab; a `spycraft-subheading` is a group head. Every `spycraft-table` there
+has the light caption line. A panel's plain buttons take the look's plate. The Dossier's profile is typed on a second
+manila card (`spycraft-file-dossier__card`), its fields lines on the card's rule. The notes are a well edged like a field.
 
 ## The Intel Phase window
 
