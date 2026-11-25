@@ -810,9 +810,9 @@ describe("gear as data (module/rules/gear-rules.js)", () => {
 	// M120: the hours switched off in which a battery recharges by itself (the security drone's, p233).
 	// M140: recharging free from a ready power source (Table 4.9 †, p229).
 	// M145: a kit serving as another too (First Aid Kit III's Surgery Kit I, p216), a TEMPEST interceptor (p280) and a
-	// laser microphone (p279).
+	// laser microphone (p279). A diving hardsuit's weight underwater, which the loadout reads off the suit (p286).
 	const OWN_GEAR_EFFECTS = new Set(["airSupply", "records", "voiceMask", "mediaSafe", "tapLine", "tapDetector", "rechargeOff", "rechargePlugged", "alsoKit",
-		"tempestTap", "laserListen"]);
+		"tempestTap", "laserListen", "underwaterWeight"]);
 	const itemScoped = new Set(Object.entries(EFFECTS).filter(([key, effect]) => effect.scope === "item" && !OWN_GEAR_EFFECTS.has(key)).map(([key]) => key));
 	/** Weapon upgrades the ammunition rules already carry out (Table 4.81, module/rules/ammo.js). */
 	const BY_AMMO = new Set(["Ammunition, hot-loaded", "Ammunition, subsonic"]);

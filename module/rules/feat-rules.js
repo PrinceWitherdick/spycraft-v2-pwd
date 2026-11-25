@@ -538,6 +538,11 @@ export const EFFECTS = Object.freeze({
 	// Attribute scores worn gear puts in place of the character's own, by key: a diving hardsuit's joints' Str 16 and
 	// Dex 8 (p286). Read by module/rules/agent.js; conditions still change the score.
 	attributeSet: { scope: "actor", merge: "last" },
+	// A worn diving hardsuit's thrusters (p286): while the wearer is underwater, their Speed is this many feet in place
+	// of their own, moved without Swim checks (module/rules/athletics.js thrusterSpeed, read by module/rules/agent.js),
+	// and the suit weighs this many pounds in their load (module/rules/gear.js underwaterWeightOf, deriveLoadout).
+	underwaterSpeed: { scope: "actor", merge: "max" },
+	underwaterWeight: { scope: "item", merge: "min" },
 	// Every opponent within the character's CQB Range counts as flanked by them (Tac-Squad Supremacy, p177).
 	flankInCqb: { scope: "actor", merge: "any" },
 	// An adjacent opponent with a teammate adjacent too is flanked (Wolf Pack Mastery, p178); one whose square the

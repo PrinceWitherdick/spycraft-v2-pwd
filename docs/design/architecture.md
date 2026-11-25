@@ -7083,6 +7083,15 @@ descends.
 - **Rules as written (M147).** `featRefusal` and `AgentSheet._onDropItem` (Q2); `upgradePrice` charges picked upgrades
   (Q5); `heightFeet` caps jumps (Q7); `lastingInjuryDamage` (Q9); radio-only `perTeam` (Q16); `AMMO_KINDS.api` (Q17).
 
+## The seventh gap audit (M148)
+
+- **Effects.** `depthImmune` (actor, max), `stealthDex` (actor, any), `underwaterSpeed` (actor), `underwaterWeight`
+  (item), and `airSupply`'s `onDemand`. Gear models derive `airOnDemand`.
+- **Generous** on damage: `hitBoostable` and `generousHit` in `module/chat/damage-card.js`. The query
+  `generousDamage` saves the die to a card the helper doesn't own. A Generous hit is marked `generous` (the helper's uuid)
+  and `boosted`.
+- **Spectacle** (p409–410) moves the Triumph line of skill checks only. Attack Triumphs stay at 75 (`resolveAttack`).
+
 ## Complex Tasks (M12)
 
 **Rules** (pure, in `module/rules/complex-tasks.js`, p101–102):

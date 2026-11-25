@@ -393,9 +393,16 @@ async function jumpSituation(actor, { form } = {}) {
 /** A character's maximum heavy load, in pounds, if it's known (Table 4.3). */
 const heavyLoadOf = (actor) => actor.system.loadout?.carrying?.capacity?.heavy ?? null;
 
-/** Swim (p119–120): the swimmer's Speed and heaviest load, so the card says how far it carries and what they may tow. */
+/**
+ * Swim (p119–120): the swimmer's Speed and heaviest load, so the card says how far it carries and what they may tow.
+ * A diving hardsuit's thrusters carry their wearer underwater with no Swim check (p286), which the card says.
+ */
 async function swimSituation(actor) {
-	return { state: { swim: { speed: actor.system.speed ?? 30, heavy: heavyLoadOf(actor) } } };
+	const thrusters = actor.system.thrusterSpeed ?? null;
+	return {
+		state: { swim: { speed: actor.system.speed ?? 30, heavy: heavyLoadOf(actor) } },
+		...(thrusters ? { reason: t("spycraft.swim.thrusters", { name: actor.name, feet: thrusters }) } : {})
+	};
 }
 
 /**

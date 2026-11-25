@@ -3,7 +3,7 @@
 A Foundry VTT **v14** game system for Spycraft 2.0. The repo is private. This folder is the git
 checkout, and Foundry loads it from `Data/systems/spycraft-v2-pwd`.
 
-Milestones M1–M53 and M55–M147 are built (`docs/ROADMAP.md`; briefs in `docs/plans/m137-m147.md`).
+Milestones M1–M53 and M55–M148 are built (`docs/ROADMAP.md`; briefs in `docs/plans/m137-m147.md` and `m148.md`).
 Nothing has been released yet. M54's release tooling is in place, but the rename the Spycraft name needs waits on the
 IP owners, and Alex handles that.
 
@@ -113,6 +113,6 @@ against the next entry in a row. The rules are in `docs/design/classic-style.md`
 - `docs/design/classic-style.md`: the Classic sheets' style guide (tokens and shared pieces in `styles/classic.css`).
 - `docs/design/ops-style.md`: the ops look's style guide, for the Intel Phase window, the mission globe and the
   Toolkit's Intel files (tokens and shared pieces in `styles/ops.css`).
-- `docs/ROADMAP.md`: milestones M0–M147.
+- `docs/ROADMAP.md`: milestones M0–M148.
 - `CHANGELOG.md`: what each release holds.
 - `docs/LEGAL.md`: the OGL and Product Identity rules.

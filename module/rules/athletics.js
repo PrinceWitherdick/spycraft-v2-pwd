@@ -410,6 +410,19 @@ export function swimFeet(tier, speed, { towing = false } = {}) {
 }
 
 /**
+ * A worn diving hardsuit's thrusters (p286): underwater, they replace the wearer's Speed with 15 ft. of underwater
+ * movement, which carries the wearer without the Swim check a swimmer makes for each move (p119). Out of the water
+ * they do nothing.
+ * @param {number|undefined} underwaterSpeed The `underwaterSpeed` effect, in feet.
+ * @param {Iterable<string>} statuses The character's statuses.
+ * @returns {number|null} The Speed in feet, or null when the thrusters don't apply.
+ */
+export function thrusterSpeed(underwaterSpeed, statuses) {
+	const feet = Math.max(0, Math.trunc(Number(underwaterSpeed) || 0));
+	return feet > 0 && [...(statuses ?? [])].includes("underwater") ? feet : null;
+}
+
+/**
  * The most weight a swimmer tows, the people and their gear together (p120): twice the maximum heavy load.
  * @param {number|null|undefined} heavy In pounds.
  * @returns {number|null}

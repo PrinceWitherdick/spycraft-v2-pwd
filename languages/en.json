@@ -2329,6 +2329,8 @@
         "sneakImmune": "no sneak attack damage taken",
         "flankAdjacent": "adjacent opponents are flanked when a teammate is adjacent to them too",
         "attributeSet": "attribute scores in place of the wearer's",
+        "underwaterSpeed": "underwater, Speed {value} ft. in place of the wearer's, with no Swim checks",
+        "underwaterWeight": "counts as {value} lbs. for encumbrance underwater",
         "deviceDefense": "+{value} Defense against security devices' attacks",
         "requestCaliberUp": "Request checks treat the Caliber as {value} higher, at most IV",
         "halfFluidLoss": "others' attacks and effects take only half as much off the Initiative Count",
@@ -14055,6 +14057,7 @@
       "finalAttacksAny": "Each adjacent enemy gets a final attack."
     },
     "swim": {
+      "thrusters": "{name}'s suit thrusters move them {feet} ft. underwater with no Swim check needed",
       "line": "Swims {feet} ft. up, down or through the water.",
       "towLine": "Towing up to {most} people (within {pounds} lbs.): {feet} ft.",
       "towLineUnweighed": "Towing up to {most} people (within twice the heaviest load): {feet} ft.",

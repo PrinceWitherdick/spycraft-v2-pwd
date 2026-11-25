@@ -5256,5 +5256,32 @@ and `module/actions/doppelganger.js`.
   updated `m140-costs` test (Q5), the layout batch's new M147 test, `npm run premades` (the Gentleman Spy and Deep Cover
   premades hold the Faceman's older rule), `npm run pack` and `npm run smoke -- --bundle --batch boot`.
 
+### M148: The seventh gap audit (built; not yet smoke-tested in Foundry)
+Three auditors read PDF p13–493 against the code on 2026-11-25. They found ten gaps, nine of them real, and all nine are
+built rules as written. The findings and judgement calls are in `docs/plans/m148.md`.
+- **Diving hardsuit (p286).** `depthImmune` 2,000: `depthShielded` (`module/rules/diving.js`) lets the minutes pass
+  with no pressure save or euphoria, and the ascent needs no time. The thrusters set the wearer's Speed underwater to
+  15 ft. (`underwaterSpeed`, `thrusterSpeed`) and the suit's weight to 8 lbs. (`underwaterWeight`, `carriedWeightOf`).
+- **Military flight suit (p287).** 15 minutes of air, `onDemand`, drawn only while the wearer has the air-supply
+  status. The status comes off when the bottle is empty (`airOnDemand`, `module/actions/sealed.js`).
+- **Desert Training (p208).** Its insight, surprise and ambush rules cover plains too.
+- **Generous (p41, p63).** One Generous die a roll, however many Pointmen are on the team (`changeCard`). A
+  Generous button on damage cards, saved through the GC's client (`generousHit`, query `generousDamage`), takes the
+  hit's one die.
+- **Class-ability class skills (p32, p41, p66, p87).** `module/rules/ability-class-skills.js`: Versatility's and By
+  Any Means' skills are class skills only in that class's levels, from the level gained; Virtuoso's in every class
+  (`everyClass` on the grant).
+- **10-Second Solution (p45).** Not in a Complex Task (`complexTask: ""`) or Dramatic Conflict (`conflict: false`).
+- **Stealth's key attribute (p120).** On the map, Dex in a 30-ft. square holding fewer than 10 people and Cha in a more
+  crowded one (`stealthAttributes`, `stealthAttributeSituation`). Mingling Basics' note became `stealthDex`.
+- **Checked and sound:** the spectacle qualities' Triumph line names skill checks only (p409–410), so attacks keep 75.
+- Class `rulesVersion`s: Scientist 11, Virtuoso as the agent left it; pack items: Desert Training, Mingling Basics,
+  the hardsuit (5) and the flight suit (3).
+- Unit tests: 17,460 before; 17,487 after, all passing (`tests/rules/m148-audit.test.js`, `ability-class-skills.test.js`,
+  `diving-hardsuit.test.js`, and the check-card test). `npm run lint` and `npm run build` pass.
+- **Not run (no Foundry in the cloud session):** `tests/foundry/m148-audit.smoke.js`, the thruster test in
+  `m57-combat.smoke.js`, `npm run premades` (premades holding the Scientist or Virtuoso), `npm run pack` and the layout
+  batch. Generous on a damage card uses the card's usual button.
+
 ## Before going public
 See "Before any public release" in `docs/LEGAL.md`, and M54's rename. The Spycraft name is Product Identity.

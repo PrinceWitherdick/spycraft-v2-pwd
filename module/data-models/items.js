@@ -141,7 +141,10 @@ function grantsField() {
 		max: countField(),
 		featOption: textField(),
 		// One copy for each option chosen, its key in place of "@option" (Field of Expertise's key skill, p86).
-		eachOption: new fields.BooleanField({ required: true, initial: false })
+		eachOption: new fields.BooleanField({ required: true, initial: false }),
+		// A class ability's class skill that prices every class's levels from when it came, not only its own class's
+		// (the Virtuoso's "class skills for you", p87; module/rules/ability-class-skills.js).
+		everyClass: new fields.BooleanField({ required: true, initial: false })
 	}));
 }
 

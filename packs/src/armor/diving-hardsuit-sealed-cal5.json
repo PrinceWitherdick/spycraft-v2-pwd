@@ -56,8 +56,22 @@
 			},
 			{
 				"id": "thrusters",
+				"kind": "effect",
+				"key": "underwaterSpeed",
+				"value": 15,
+				"text": "Its thrusters: underwater, your Speed is 15 ft. in place of your own, with no Swim checks"
+			},
+			{
+				"id": "thrusterWeight",
+				"kind": "effect",
+				"key": "underwaterWeight",
+				"value": 8,
+				"text": "Underwater, it counts as 8 lbs. for encumbrance"
+			},
+			{
+				"id": "inside",
 				"kind": "note",
-				"text": "Its thrusters give you an underwater Speed of 15 ft. in place of your own, and underwater it counts as 8 lbs. for encumbrance. Holds up to 30 lbs. of gear inside, none larger than Small."
+				"text": "Holds up to 30 lbs. of gear inside, none larger than Small."
 			},
 			{
 				"id": "sealed",
@@ -65,7 +79,7 @@
 				"text": "Sealed: while it's intact you're immune to the damage types its resistances mark \"all\". Losing vitality or wounds to a physical attack breaches it: it loses 1d8 minutes of air each round, and until re-sealed its DR counts for nothing against bang, contagion, electric or vacuum damage, and for half (round down) against anything else. Re-sealing: a full action and a Resolve (Wis) check against the damage dealt (Concentration, Flat-Footed, Gear Only, Grasp, Hands-On)."
 			}
 		],
-		"rulesVersion": 4
+		"rulesVersion": 5
 	},
 	"effects": [],
 	"folder": "7d4c9043f110f909",

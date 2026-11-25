@@ -834,6 +834,29 @@ export function thrownIncrement(base, load = "light") {
 }
 
 /**
+ * The pounds an item counts for encumbrance underwater: its `underwaterWeight` effect (a diving hardsuit's 8 lbs., p286).
+ * @param {object[]} rules The item's rules.
+ * @returns {number|null} Null when it has none.
+ */
+export function underwaterWeightOf(rules) {
+	const values = (rules ?? []).filter((rule) => rule.kind === "effect" && rule.key === "underwaterWeight")
+		.map((rule) => Number(rule.value)).filter((value) => Number.isFinite(value) && value >= 0);
+	return values.length ? Math.min(...values) : null;
+}
+
+/**
+ * What one of an item weighs in the load (p219): its own weight, or, worn underwater, its `underwaterWeight` (a diving
+ * hardsuit's thrusters, p286).
+ * @param {{weight: number, worn?: boolean, underwaterWeight?: number|null}} item
+ * @param {boolean} underwater The carrier is underwater.
+ * @returns {number}
+ */
+export function carriedWeightOf(item, underwater) {
+	const lighter = item.underwaterWeight;
+	return underwater && item.worn && typeof lighter === "number" && Number.isFinite(lighter) ? lighter : item.weight;
+}
+
+/**
  * The load a weight makes for a Strength score.
  * @param {number} strength
  * @param {number} weight Pounds carried.
@@ -1017,6 +1040,7 @@ export const UPGRADE_CATEGORIES = Object.freeze(["S", "V", "W"]);
  * @property {string} [installedIn] The owned item an upgrade is installed in.
  * @property {string} [includedWith] The owned item it came with, as one of its `includes`: no pick or Caliber limit of its own.
  * @property {boolean} [worn]     Armor, or an armor upgrade with a slot, being worn, with the numbers read from its columns below.
+ * @property {number|null} [underwaterWeight] Pounds it counts in the load while worn underwater (a diving hardsuit, p286).
  * @property {string} [slot]      An armor slot; an armor upgrade without one is installed in another piece.
  * @property {string} [armorType]
  * @property {{melee: number, ranged: number}} [dr]
@@ -1193,11 +1217,13 @@ export function raisedPickUpgrades(allowed = [], startingDice = 0) {
  * @param {{netWorth: number}|null} [input.longTerm=null] Set for a Freelance agent under Long-Term Gear (p224,
  *   module/rules/long-term-gear.js): the picks brought are held to their total alone, with no Caliber limit; every
  *   Common Item is gained in the Intel Phase; and the gear kept is held to the Net Worth in street value.
+ * @param {boolean} [input.underwater=false] The carrier is underwater: worn gear with an `underwaterWeight` counts that
+ *   (a diving hardsuit's 8 lbs., p286).
  */
 export function deriveLoadout({
 	inventory, stored, classPicks: tablePicks, strength, size = "M", wisdom, wisMod, chaMod, allegiance, missionCaliber, possessions, lifestyle = null,
 	toolLimits = null, pickCaliber = missionCaliber, peakCaliber = missionCaliber, caliberFellAt = 0, restrictions = null, burned = false,
-	noMissionGear = false, featPicks = null, startingDice = 0, extraMechanisms = 0, longTerm = null
+	noMissionGear = false, featPicks = null, startingDice = 0, extraMechanisms = 0, longTerm = null, underwater = false
 }) {
 	const warnings = [];
 	const warning = (key, data = {}) => warnings.push({ key, data });
@@ -1459,9 +1485,10 @@ export function deriveLoadout({
 		}
 	}
 
-	// Weight and load (p219–220). Vehicles and kits that stay put aren't carried.
+	// Weight and load (p219–220). Vehicles and kits that stay put aren't carried. Underwater, a worn diving hardsuit counts
+	// only 8 lbs. (p286).
 	const carriedItems = inventory.filter((item) => item.carried && item.type !== "vehicle" && item.portable !== false);
-	const weight = Math.round(carriedItems.reduce((sum, item) => sum + item.weight * item.quantity, 0) * 10) / 10;
+	const weight = Math.round(carriedItems.reduce((sum, item) => sum + carriedWeightOf(item, underwater) * item.quantity, 0) * 10) / 10;
 	const load = loadFor(strength, weight, size);
 
 	// Worn armor and protective gear, Table 4.14's included, each with the
