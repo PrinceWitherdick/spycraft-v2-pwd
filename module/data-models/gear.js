@@ -926,6 +926,7 @@ export class ArmorModel extends GearItemModel {
 		this.sealed = sealed.sealed;
 		this.airMinutes = sealed.air;
 		this.airLeft = sealed.airLeft;
+		this.airOnDemand = sealed.onDemand;
 		if (sealed.breached) Object.assign(this, { dr: sealed.dr, resistanceList: sealed.resistanceList });
 		// Unbuckled in a grapple, it protects with ½ its DR, rounded down (p359). `buckledDr` is what it gives once
 		// adjusted: the loadout halves that together with the upgrades built into it (module/rules/gear.js).

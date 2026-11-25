@@ -31,6 +31,11 @@ describe("changeCard (p63–64)", () => {
 
 	it("won't boost a roll that can't be boosted", () => {
 		expect(changeCard(card({ boostable: false }), { type: "boost", total: 6 })).toBeNull();
+		// Generous boosts a roll only once, even with several Pointmen (p41; M148).
+		const helped = changeCard(card(), { type: "boost", total: 4, helper: "Actor.a" });
+		expect(helped.helpers).toEqual(["Actor.a"]);
+		expect(changeCard(helped, { type: "boost", total: 5, helper: "Actor.b" })).toBeNull();
+		expect(changeCard(helped, { type: "boost", total: 5 }).boosts).toEqual([4, 5]);
 	});
 
 	it("activates a threat for its price, then takes more dice", () => {

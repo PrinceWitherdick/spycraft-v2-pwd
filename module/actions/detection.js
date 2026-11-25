@@ -25,6 +25,7 @@ import {
 	successStreak
 } from "../rules/detection.js";
 import { crowdRow } from "../rules/social.js";
+import { STEALTH_AREA, stealthAttributes } from "../rules/detection.js";
 import { LAST_FIRED_FLAG, firedThisRound } from "../rules/weapon-quirks.js";
 import { chooseMany, registerCheckSituation, rollQuickCheck } from "./check.js";
 import { SYSTEM_ID } from "../system-id.js";
@@ -371,8 +372,45 @@ const OWN_TIER_TEXT = Object.freeze(["concealAction", "stashItemPerson", "stashI
  */
 export const tierTextKey = (check, tier) => (OWN_TIER_TEXT.includes(check) ? `spycraft.detection.checkTiers.${check}.${tier}` : `spycraft.detection.tiers.${tier}`);
 
+/**
+ * The people in the 30-ft. square around a character on the scene shown, themself included, a crowd token counting as
+ * its members (p120); null off the map.
+ * @param {Actor} actor
+ * @returns {number|null}
+ */
+function peopleAround(actor) {
+	const own = actorToken(actor);
+	if (!canvas?.ready || !own?.object || own.parent !== canvas.scene) return null;
+	const perFoot = canvas.dimensions.size / canvas.dimensions.distance;
+	const reach = (STEALTH_AREA.feet / 2) * perFoot;
+	const center = own.object.center;
+	return sceneCharacters((token) => Boolean(token.object) && Math.abs(token.object.center.x - center.x) <= reach
+		&& Math.abs(token.object.center.y - center.y) <= reach)
+		.reduce((sum, token) => sum + Math.max(1, Math.trunc(Number(token.actor?.system?.crowd)) || 1), 0);
+}
+
+/**
+ * Stealth's key attribute by how crowded the character's area is (p120; M148): Dexterity among fewer than 10 people,
+ * Charisma among more, Dexterity always with Mingling Basics (`stealthDex`, p197). Read from the map; off it, the
+ * player's choice stands.
+ * @param {Actor} actor
+ * @param {{attribute?: string}} context
+ * @returns {false|null}
+ */
+function stealthAttributeSituation(actor, { attribute } = {}) {
+	if (!attribute) return null;
+	const people = peopleAround(actor);
+	if (people === null) return null;
+	const allowed = stealthAttributes(people, { alwaysDex: Boolean(actor.system.featEffects?.stealthDex) });
+	if (allowed.includes(attribute)) return null;
+	return refuse("spycraft.detection.stealthAttribute", {
+		name: actor.name, people, attribute: t(`spycraft.attributesAbbr.${allowed[0]}`)
+	});
+}
+
 /** Called during init. */
 export function registerDetection() {
+	registerCheckSituation("blend.stealth", stealthAttributeSituation);
 	for (const key of Object.keys(COVERT_CHECKS)) registerCheckSituation(key, detectionSituation(key));
 	registerResult("detection", { label: "spycraft.detection.apply", run: applyDetection });
 	// After the Apply, a button for each observer who spotted the character, to point them out to others (M116).

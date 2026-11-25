@@ -845,7 +845,9 @@
 						"key": "autoNatural20",
 						"value": true,
 						"when": {
-							"attribute": "int"
+							"attribute": "int",
+							"complexTask": "",
+							"conflict": false
 						},
 						"uses": {
 							"per": "session",
@@ -862,7 +864,9 @@
 						"value": 0.5,
 						"box": "twenty",
 						"when": {
-							"attribute": "int"
+							"attribute": "int",
+							"complexTask": "",
+							"conflict": false
 						},
 						"uses": {
 							"per": "session",
@@ -874,7 +878,7 @@
 				]
 			}
 		],
-		"rulesVersion": 10
+		"rulesVersion": 11
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

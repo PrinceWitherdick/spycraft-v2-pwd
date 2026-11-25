@@ -288,6 +288,10 @@ export const EFFECTS = Object.freeze({
 	bailOut: { scope: "actor", merge: "any" },
 	// Minutes of air an item holds: a sealed suit's or a SCUBA tank's (module/rules/sealed.js, p286–287).
 	airSupply: { scope: "item", merge: "max" },
+	// Feet of depth worn gear lets its wearer ignore: a diving hardsuit's 2,000 (p286; M148, module/rules/diving.js).
+	depthImmune: { scope: "actor", merge: "max" },
+	// Dexterity always serves as Blend/Stealth's key attribute, however crowded (Mingling Basics, p197; M148).
+	stealthDex: { scope: "actor", merge: "any" },
 	// Gear in the field (module/rules/field-gear.js weaponHandling, M49). With a weapon: readying it from where it's
 	// carried takes a half action (1) or a full one (2), changes the Initiative Count each time or the first time each
 	// combat (holsters, slings and grips, p318–321); the sights that see in the dark it carries (p319–321); Brace free

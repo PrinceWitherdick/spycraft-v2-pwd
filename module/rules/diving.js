@@ -110,6 +110,17 @@ export function ascentSeconds(dive, now) {
 }
 
 /**
+ * Whether what a diver wears shields them from the dive's depth (p286; M148): a diving hardsuit lets its wearer ignore
+ * every effect of depth down to 2,000 ft., so pressure, euphoria and the bends pass them by while the dive has gone no
+ * deeper than that.
+ * @param {Dive|null} dive
+ * @param {number|null|undefined} limit The feet the worn gear holds out to (`depthImmune`), or none.
+ * @returns {boolean}
+ */
+export const depthShielded = (dive, limit) => Boolean(dive) && Number(limit) > 0
+	&& Math.max(feetOf(dive.depth), feetOf(dive.deepest)) <= Number(limit);
+
+/**
  * Whether an ascent brings on the bends (p351): it took less time than the dive calls for.
  * @param {Dive} dive
  * @param {number} now When the ascent began.

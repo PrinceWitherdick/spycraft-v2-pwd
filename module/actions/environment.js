@@ -5,7 +5,7 @@ import { EXPOSURE_MEDIUMS, EXPOSURE_SURVIVAL, exposureInterval, nextExposure } f
 import { VACUUM } from "../rules/areas.js";
 import { LONG_SWIM, swimFatigueDue, treadSavesDue } from "../rules/athletics.js";
 import { cardOutcome } from "../rules/check-card.js";
-import { DEPTH, ascentSeconds, bendsFrom, diveAt, euphoriaDue, euphoriaSeconds, pressureSavesDue } from "../rules/diving.js";
+import { DEPTH, ascentSeconds, bendsFrom, depthShielded, diveAt, euphoriaDue, euphoriaSeconds, pressureSavesDue } from "../rules/diving.js";
 import { SHOTS, stimulantCrashDue, stimulantShot } from "../rules/field-gear.js";
 import { restfulSleep } from "../rules/needs.js";
 import { TIME_UNITS } from "../rules/time.js";
@@ -378,6 +378,11 @@ async function tickDive(actor, now) {
 	if (!dive) return;
 	const lines = [];
 	const due = pressureSavesDue(dive, now);
+	// A diving hardsuit's wearer ignores the depth (p286): the minutes pass with no save and no euphoria.
+	if (depthShielded(dive, actor.system.featEffects?.depthImmune)) {
+		if (due.length) await actor.setFlag(SYSTEM_ID, DIVE_FLAG, { ...dive, pressure: { ...dive.pressure, counted: (dive.pressure.counted ?? 0) + due.length } });
+		return;
+	}
 	if (euphoriaDue(dive, now)) {
 		dive.euphoric = true;
 		const seconds = euphoriaSeconds(dive.deepest);
@@ -416,7 +421,8 @@ async function ascend(actor) {
 	const dive = flagOf(actor, DIVE_FLAG);
 	if (!dive) return;
 	const now = game.time.worldTime;
-	const needed = ascentSeconds(dive, now);
+	// A diving hardsuit's wearer ignores the depth, the bends included (p286).
+	const needed = depthShielded(dive, actor.system.featEffects?.depthImmune) ? 0 : ascentSeconds(dive, now);
 	const { askNumber } = await import("./check.js");
 	const minutes = await askNumber({
 		title: t("spycraft.environment.dive.ascendTitle", { name: actor.name }),
@@ -425,7 +431,7 @@ async function ascend(actor) {
 		value: needed / TIME_UNITS.minute, min: 0
 	});
 	if (minutes === null) return;
-	const bent = bendsFrom(dive, now, minutes * TIME_UNITS.minute);
+	const bent = needed > 0 && bendsFrom(dive, now, minutes * TIME_UNITS.minute);
 	await actor.unsetFlag(SYSTEM_ID, DIVE_FLAG);
 	if (actor.statuses.has("underwater")) await removeStatuses(actor, ["underwater"]);
 	if (bent) await giveBends(actor);

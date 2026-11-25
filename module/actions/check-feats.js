@@ -65,7 +65,8 @@ async function rewardError(message, changed) {
 
 /**
  * The button that lets a teammate boost a roll with one of their own action dice (Generous, p41): offered to the user
- * whose agent holds it, on another agent's card that may still be boosted, once a roll, while the roller can see or
+ * whose agent holds it, on another agent's card that may still be boosted and that no Pointman has boosted yet (once a
+ * roll, however many there are; M148), while the roller can see or
  * hear them (module/actions/senses.js; M75). The die is theirs, rolled with their own action die bonus, never the
  * roller's.
  * @param {ChatMessage} message
@@ -77,7 +78,7 @@ function generousControls(message, state) {
 	const roller = fromUuidSync(state?.actor ?? "");
 	if (!helper?.isOwner || helper.type !== "agent" || !roller || roller === helper || roller.type !== "agent") return [];
 	if (!helper.system.featEffects?.boostOthers || !message.isContentVisible || !perceivesActor(roller, helper)) return [];
-	if ((state.helpers ?? []).includes(helper.uuid) || !cardOutcome(state).canBoost) return [];
+	if ((state.helpers ?? []).length || !cardOutcome(state).canBoost) return [];
 	return [{
 		action: "generous",
 		icon: "fa-solid fa-hand-holding-heart",

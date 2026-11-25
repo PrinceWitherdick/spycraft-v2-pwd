@@ -1,5 +1,7 @@
 import { forceHitSaves } from "../actions/feat-rules.js";
-import { refundRollerDice, rollBoost, spendRollerDice } from "../actions/action-dice.js";
+import { refundRollerDice, rollBoost, rollRollerDice, rollerDice, spendRollerDice } from "../actions/action-dice.js";
+import { perceivesActor } from "../actions/senses.js";
+import { askOrRun } from "../queries.js";
 import { savedHalf, shedArmor } from "../actions/area.js";
 import { applyDamage, targetKind } from "../actions/damage.js";
 import { closeDrAgainst } from "../actions/style-moves.js";
@@ -420,6 +422,55 @@ async function boostHit(message, index) {
 	await saveState(message, fresh);
 }
 
+/** The GC's query saving a teammate's Generous boost to a card they don't own. */
+const GENEROUS_QUERY = `${SYSTEM_ID}.generousDamage`;
+
+/**
+ * Whether a hit on a card may still take a boost: nothing applied, a kind that may be boosted, and no die on it yet
+ * (only 1 action die boosts each damage result, p63).
+ * @param {object} state
+ * @param {number} index
+ * @returns {boolean}
+ */
+const hitBoostable = (state, index) => Boolean(state?.hits?.[index]) && !state.hits[index].boosted && !state.heldInstead
+	&& !state.applied.length && boostable(state.types);
+
+/**
+ * Save a teammate's Generous die to a hit, on the GC's client (or the card's owner's). Refused once the hit has a die.
+ * @param {{message: string, index: number, total: number, helper: string}} data
+ * @param {{user: User}} context
+ * @returns {Promise<boolean>}
+ */
+async function answerGenerous({ message: id, index, total, helper }, { user }) {
+	const message = game.messages.get(id);
+	const state = damageState(message);
+	const holder = fromUuidSync(helper ?? "");
+	if (!message?.isOwner || !holder?.testUserPermission(user, "OWNER") || !hitBoostable(state, index) || !Number.isFinite(total)) return false;
+	state.hits[index] = { ...state.hits[index], total: state.hits[index].total + total, boosted: true, generous: helper };
+	await saveState(message, state);
+	return true;
+}
+
+/**
+ * A Pointman's Generous die on a teammate's damage (p41; M148): spent and rolled from their own dice, with their own
+ * action die modifiers, and handed back if the hit took a die meanwhile.
+ * @param {ChatMessage} message
+ * @param {number} index
+ */
+async function generousHit(message, index) {
+	const helper = game.user.character;
+	if (!helper || !hitBoostable(damageState(message), index)) return;
+	const spent = await spendRollerDice(helper, 1);
+	if (spent === false) return;
+	const roll = await rollRollerDice(helper, 1);
+	await showDice(roll, message);
+	const saved = await askOrRun(GENEROUS_QUERY, answerGenerous, { message: message.id, index, total: roll.total, helper: helper.uuid },
+		{ local: message.isOwner });
+	if (saved) return;
+	warn("spycraft.check.changeRefused");
+	await refundRollerDice(helper, spent);
+}
+
 /**
  * Acid on a threat or critical (p335; M142): the attacker spends up to 3 action dice to have the acid hit as many of the
  * target's carried items, picked before the hit is applied. Each saves at the start of every round the acid lingers
@@ -483,6 +534,8 @@ async function onAction(message, button) {
 	switch (button.dataset.damageAction) {
 		case "boost":
 			return boostHit(message, Number(button.dataset.hit));
+		case "generous":
+			return generousHit(message, Number(button.dataset.hit));
 		case "vengeance":
 			return dealVengeance(message);
 		case "apply":
@@ -528,6 +581,18 @@ function controlsFor(state, message) {
 			controls.push({
 				action: "boost", icon: "fa-solid fa-dice", data: { hit: String(index) },
 				label: state.hits.length > 1 ? t("spycraft.damage.boostHit", { hit: index + 1 }) : t("spycraft.damage.boost")
+			});
+		});
+	}
+	// Generous: a Pointman the attacker can see or hear may boost the damage with a die of their own (p41; M148).
+	const helper = game.user.character;
+	if (helper?.isOwner && helper.type === "agent" && helper.system.featEffects?.boostOthers && attacker && attacker !== helper
+		&& attacker.type === "agent" && perceivesActor(attacker, helper)) {
+		state.hits.forEach((_hit, index) => {
+			if (!hitBoostable(state, index)) return;
+			controls.push({
+				action: "generous", icon: "fa-solid fa-hand-holding-heart", data: { hit: String(index) },
+				label: t("spycraft.featRules.generous", { name: helper.name, die: rollerDice(helper).die })
 			});
 		});
 	}
@@ -673,5 +738,6 @@ export async function dealDamage(form) {
 
 /** Called during init. */
 export function registerDamageCard() {
+	CONFIG.queries[GENEROUS_QUERY] = answerGenerous;
 	Hooks.on("renderChatMessageHTML", activateDamageCard);
 }

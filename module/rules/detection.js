@@ -433,3 +433,18 @@ export function stashFinds(items, result, { threat = false } = {}) {
 	const sorted = [...(items ?? [])].sort((a, b) => a.result - b.result);
 	return { found: sorted.filter((item) => stashFound(item, result, threat)), missed: sorted.filter((item) => !stashFound(item, result, threat)) };
 }
+
+/** The area Stealth counts heads in, in feet a side, and the people from which it's Charisma's (p120; M148). */
+export const STEALTH_AREA = Object.freeze({ feet: 30, crowded: 10 });
+
+/**
+ * Stealth's key attribute (p120; M148): Dexterity in a 30-ft. square holding fewer than 10 people, Charisma in a more
+ * crowded one. Mingling Basics lets Dexterity always serve (p197).
+ * @param {number} people Everyone in the area, the character included.
+ * @param {{alwaysDex?: boolean}} [options]
+ * @returns {string[]} The attributes the check may use.
+ */
+export function stealthAttributes(people, { alwaysDex = false } = {}) {
+	if ((Math.trunc(Number(people)) || 0) < STEALTH_AREA.crowded) return ["dex"];
+	return alwaysDex ? ["cha", "dex"] : ["cha"];
+}

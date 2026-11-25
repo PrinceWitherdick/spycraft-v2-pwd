@@ -33,11 +33,13 @@
 			},
 			{
 				"id": "note",
-				"kind": "note",
+				"kind": "effect",
+				"key": "stealthDex",
+				"value": true,
 				"text": "Stealth may always use Dex, however crowded it is."
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "e3bfb02f4e3a6a6d",

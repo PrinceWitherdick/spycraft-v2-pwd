@@ -34,6 +34,13 @@
 		"worn": false,
 		"rules": [
 			{
+				"id": "airSupply",
+				"kind": "effect",
+				"key": "airSupply",
+				"value": 15,
+				"onDemand": true
+			},
+			{
 				"id": "aircraftTieCon",
 				"kind": "effect",
 				"key": "aircraftTieCon",
@@ -42,10 +49,10 @@
 			{
 				"id": "tie",
 				"kind": "note",
-				"text": "When you tie an opposed Maneuver check piloting an aircraft, add your Constitution modifier (if positive) to your result. 15 minutes of emergency oxygen."
+				"text": "When you tie an opposed Maneuver check piloting an aircraft, add your Constitution modifier (if positive) to your result."
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "8eef15e3be2ab612",

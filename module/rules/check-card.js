@@ -578,8 +578,8 @@ export function changeCard(state, change) {
 	switch (change.type) {
 		case "boost":
 			if (!outcome.canBoost || !Number.isFinite(change.total)) return null;
-			// A teammate's own die boosts a roll once from each of them (Generous, p41).
-			if (change.helper && (state.helpers ?? []).includes(change.helper)) return null;
+			// A teammate's own die boosts a roll only once, however many Pointmen are on the team (Generous, p41; M148).
+			if (change.helper && (state.helpers ?? []).length) return null;
 			return { ...state, boosts: [...state.boosts, change.total], ...(change.helper ? { helpers: [...(state.helpers ?? []), change.helper] } : {}) };
 		case "threat": {
 			if (!outcome.canActivateThreat || !Number.isInteger(change.dice)) return null;

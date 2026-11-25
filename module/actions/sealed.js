@@ -5,7 +5,7 @@ import { registerGearPlay } from "../sheets/gear-play.js";
 import { rollSkillCheck } from "./check.js";
 import { postResult, registerResult } from "./check-results.js";
 import { takeAction } from "./combat-actions.js";
-import { addStatus } from "./conditions.js";
+import { addStatus, removeStatuses } from "./conditions.js";
 import { onHitLanded } from "./damage.js";
 import { combatantOf, onRoundStart } from "./initiative.js";
 import { onClockTick } from "./scene.js";
@@ -42,7 +42,9 @@ export function onWornAir(actor) {
  * @returns {Item|null}
  */
 const wornAir = (actor) => actor?.items?.find((item) => item.type === "armor" && item.system.worn && item.system.airMinutes != null
-	&& !item.system.breach && item.system.condition === "intact" && item.system.airLeft > 0) ?? null;
+	&& !item.system.breach && item.system.condition === "intact" && item.system.airLeft > 0
+	// An emergency bottle is drawn on only while its wearer breathes from a mask or air supply (p287; M148).
+	&& (!item.system.airOnDemand || actor.statuses?.has("airSupply"))) ?? null;
 
 /**
  * As the game clock moves, the air supply each character breathes from runs down by the minutes passed: a SCUBA
@@ -56,7 +58,10 @@ async function tickWornAir({ inPlay, elapsed }) {
 		if (!item?.isOwner) continue;
 		const airUsed = Math.min(item.system.airMinutes, (item.system.airUsed ?? 0) + elapsed / 60);
 		await item.update({ "system.airUsed": airUsed });
-		if (!(item.system.airLeft > 0)) await postResult(actor, item.name, [t("spycraft.sealed.airOut", { name: actor.name, suit: item.name })]);
+		if (item.system.airLeft > 0) continue;
+		await postResult(actor, item.name, [t("spycraft.sealed.airOut", { name: actor.name, suit: item.name })]);
+		// An emptied emergency bottle leaves its wearer breathing what's around them again.
+		if (item.system.airOnDemand) await removeStatuses(actor, ["airSupply"]);
 	}
 }
 

@@ -5483,7 +5483,7 @@ M44 wrote the 102 feats and 109 class abilities that were only notes. Each area 
 `module/actions/check-feats.js` handles what happens on the card:
 - it rolls a card's `freeBoost` die into it (…I Know What I'm Doing);
 - it gives `errorDie` dice when an opponent activates the roller's error (School of Hard Knocks);
-- it offers a Generous teammate a boost button (`boostOthers`), paid from their own dice, once per roll per helper.
+- it offers a Generous teammate a boost button (`boostOthers`), paid from their own dice, once a roll however many Pointmen there are (p41; M148), on check cards and damage cards.
   The GC's change query takes such a boost only from the asker's own agent holding it, on an agent's card the helper
   can see.
 
