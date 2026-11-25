@@ -35,6 +35,7 @@ import { MAX_RAISE } from "../rules/subplots.js";
 import { standingKey } from "../rules/mission.js";
 import { HOME_SLOTS, WEALTH_STATS, caliberNumeral, lifestyleBenefits } from "../rules/wealth.js";
 import { SETTINGS, getSetting } from "../settings.js";
+import { featRefusal } from "../rules/agent.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { RailSheetMixin, actorSheetActions, enrichNotes, healthFormData, interestsFormData, languagesContext } from "./actor-sheets.js";
 import { DICE_CONTROLS, bindConditionSearch, combatActions, readyControl, statusContext, weaponRow } from "./combat-context.js";
@@ -252,6 +253,27 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 		for (const part of content.querySelectorAll(":scope > [data-application-part]")) {
 			if ((part.dataset.applicationPart === "start") !== this.#onStartPage) part.remove();
 		}
+	}
+
+	/**
+	 * A feat may not be gained twice unless it repeats, nor more often than it may (p173; Q2, M147): such a drop is
+	 * refused. One that only repeats another's option is kept and left idle until changed (repeatedFeats).
+	 * @override
+	 */
+	async _onDropItem(event, item) {
+		if (item?.type === "feat" && item.parent !== this.actor) {
+			const asHeld = (feat) => ({
+				id: feat.id, name: feat.name, held: feat.system.held, repeatable: feat.system.repeatable,
+				maxTimes: feat.system.maxTimes ?? null, repeatsDiffer: feat.system.repeatsDiffer, choice: feat.system.choice, pick: feat.system.pick,
+				created: feat._stats?.createdTime ?? 0
+			});
+			const reason = featRefusal(this.actor.itemTypes.feat.map(asHeld), asHeld(item));
+			if (reason) {
+				warn(`spycraft.warnings.featRefused.${reason}`, { name: item.name });
+				return null;
+			}
+		}
+		return super._onDropItem(event, item);
 	}
 
 	/** @override */

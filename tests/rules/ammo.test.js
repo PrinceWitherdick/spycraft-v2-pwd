@@ -165,6 +165,11 @@ describe("special ammunition (p322–323)", () => {
 		expect(ammoAp(2, AMMO_KINDS.standard)).toBe(2);
 	});
 
+	it("gives armor-piercing incendiary no armor-piercing of its own (p322; Q17)", () => {
+		expect(ammoAp(null, AMMO_KINDS.api)).toBeNull();
+		expect(ammoAp(4, AMMO_KINDS.api)).toBe(4);
+	});
+
 	it("scales a blank's damage with distance", () => {
 		expect([0, 5, 10, 15].map(blankFraction)).toEqual([1, 0.5, 0.25, 0]);
 	});

@@ -288,18 +288,19 @@
 						"id": "switcheroo",
 						"kind": "action",
 						"key": "switcheroo",
-						"text": "Reveal your lost cargo was a decoy",
+						"text": "Reveal your lost cargo was a decoy: Analysis (Wis) DC 15 sees through it after 1 minute, and fetching the real one takes 1 hour",
 						"label": "Reveal a decoy",
 						"time": "free",
 						"uses": {
 							"per": "session",
 							"max": 1
-						}
+						},
+						"switcheroo": true
 					}
 				]
 			}
 		],
-		"rulesVersion": 10
+		"rulesVersion": 11
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

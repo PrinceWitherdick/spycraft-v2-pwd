@@ -1472,6 +1472,10 @@
       "featContactMissing": "A Contacts feat's contact isn't on the Dossier yet: {names}. The feat's button adds it.",
       "originContactsOver": "Contacts from the origin come to {held}, but the Talent and Specialty give {granted}.",
       "featChoice": "{count} feat(s) still need their option or pick chosen, on the feat's sheet.",
+      "featRefused": {
+        "repeated": "{name} may not be taken more than once, and this agent has it already.",
+        "tooMany": "This agent holds {name} as often as it may be taken."
+      },
       "featRepeated": "Feats held more often than they may be taken, or with a copy that repeats another's option, whose extra copies do nothing: {names}.",
       "burned": "Burned or targeted: no mission gear or resources ({count} mission items held, p442).",
       "picksRestricted": "The mission's gear restrictions take {count} picks (Table 7.8).",
@@ -10114,6 +10118,7 @@
       "line": "Distance if successful: {distances}.",
       "distance": "{jump} {feet} ft. (at most {height} × height)",
       "distanceUnbounded": "{jump} {feet} ft.",
+      "distanceCapped": "{jump} {feet} ft. (at most {max} ft., {height} × height)",
       "kinds": {
         "running": "running",
         "standing": "standing",
@@ -12050,7 +12055,7 @@
       "modifyCriticalLost": "The materials are destroyed, to be paid for again in full",
       "modifyCriticalFault": "The item is faulty: +{error} error range until it's repaired",
       "modifyOwed": "{cost}, half of its cost, is owed to go on, which cash on hand can't cover.",
-      "modifyNoPrice": "{upgrade} has no price on record (it came as a gear pick), so nothing is charged; the GC may charge for it.",
+      "modifyNoPrice": "{upgrade} has no price on record, so nothing is charged; the GC may charge for it.",
       "modifyLedger": "Modify: materials for {upgrade}",
       "modifyPrice": "Its street value here is {value}.",
       "materialsOwed": "{cost} is owed before {upgrade} can be tried again.",
@@ -15760,6 +15765,32 @@
       }
     },
     "classAbilities": {
+      "switcheroo": {
+        "which": "What was the cargo?",
+        "used": "The Switcheroo: {name}'s {cargo} was a decoy all along (a forgery, duplicate or stand-in). Analysis (Wis) DC 15 sees through it, but not for a minute. Fetching the real one takes 1 hour.",
+        "spot": "Spot the decoy",
+        "fetch": "Fetch the cargo",
+        "tooSoon": "The decoy can't be seen through for another {seconds} seconds.",
+        "noSpotter": "Select the characters who look the decoy over.",
+        "fetched": "{name} spends an hour fetching the real {cargo} from its hiding place.",
+        "fetchedFight": "{name} sets off to fetch the real {cargo}: it takes 1 hour, so move the clock on once the fight is over."
+      },
+      "crowdControl": {
+        "npcsOnly": "{name} instructs NPCs only.",
+        "none": "Target the NPCs to instruct.",
+        "special": "{name} instructs standard NPCs only.",
+        "combatant": "{name} instructs non-combatant NPCs only (the Non-Combatant quality).",
+        "unaware": "{name} instructs only NPCs who can see or hear you.",
+        "many": "{name} reaches at most {count} NPCs (10 × your Charisma score).",
+        "ask": "Instructions",
+        "hint": "One set for the whole crowd: clear, brief, done within 1 round, and no attacks.",
+        "give": "Give the instructions",
+        "given": "Crowd Control: {name} instructs {names}: \"{order}\". They follow it during the next round.",
+        "clash": "Another Counter-Terrorist instructed some of the same NPCs this round as {name}. If the instructions contradict, every one is spent and none takes hold.",
+        "cancel": "They contradict: cancel both",
+        "cancelled": "Crowd Control: the contradictory instructions cancel out.",
+        "follow": "{names} follow {name}'s instructions this round: \"{order}\"."
+      },
       "deadToRights": {
         "button": "Dead to Rights (+{dice} to wounds)",
         "who": "Whose wounds take it?",

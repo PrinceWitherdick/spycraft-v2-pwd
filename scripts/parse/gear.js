@@ -618,8 +618,9 @@ function buildRow(config, row, notes, state) {
 				reputation: reputationOnly ? v.streetValue ?? "" : v.reputation ?? "",
 				// The section after Caliber V: bought only that way, Resources too (p227, p232; M120).
 				reputationOnly: key === "rep",
-				// One to each team member (Table 4.9 †, p229; Q16: not the laptop, M145).
-				perTeam: notes.some((note) => note.field === "name" && TEAM_GEAR.test(note.text)) && !/laptop/i.test(row.name)
+				// One to each team member (Table 4.9 †, p229): the note gives "1 radio" each, so only the radio rows, not the
+				// laptops, receivers or transceivers its free recharge also covers (Q16; M145, M147).
+				perTeam: notes.some((note) => note.field === "name" && TEAM_GEAR.test(note.text)) && /^radio\b/i.test(row.name)
 			};
 			return { entries: [{ ...common, name: row.name, type: "gear", icon: config.icon, system }] };
 		}

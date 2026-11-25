@@ -1148,6 +1148,38 @@ describe("layout", () => {
 		expect(measured, "M146's areas pieces measured").toBeGreaterThan(5);
 	}, BUILDING);
 
+	// What M147 adds: the Switcheroo card's Spot the decoy and Fetch the cargo buttons, and the GC's note offering to
+	// cancel contradictory Crowd Control instructions.
+	it("the Switcheroo's Spot and Fetch buttons and Crowd Control's cancel (M147)", async () => {
+		const { SYSTEM_ID } = await import("../../module/system-id.js");
+		const { postNote } = await import("../../module/chat/cards.js");
+		const { SWITCHEROO_FLAG } = await import("../../module/rules/class-extras.js");
+		const { cardElement, newMessage, rendered } = await import("./helpers.js");
+		const findings = [];
+		let measured = 0;
+		const audit = (where, element) => {
+			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
+			measured += auditLayout(element, { all: true }).length;
+		};
+		const agent = await makeActor("agent", { name: "Layout Transporter", prototypeToken: { actorLink: true } });
+		let count = game.messages.size;
+		const at = game.time.worldTime;
+		await postNote(agent, "Layout decoy", { flags: { switcherooCard: { holder: agent.uuid, at, cargo: "Layout case" } } });
+		const decoy = await newMessage(count, (entry) => entry.flags?.[SYSTEM_ID]?.switcherooCard, "the Switcheroo card");
+		await agent.setFlag(SYSTEM_ID, SWITCHEROO_FLAG, { card: decoy.id, at, cargo: "Layout case", fetched: false });
+		ui.chat?.updateMessage?.(decoy);
+		await rendered(decoy, (element) => element.querySelector("[data-switcheroo=fetch]"));
+		expect(cardElement(decoy).querySelector("[data-switcheroo=spot]"), "Spot the decoy").toBeTruthy();
+		audit("the Switcheroo card", cardElement(decoy));
+		count = game.messages.size;
+		await postNote(null, "Layout clash", { mode: "gm", flags: { crowdClash: { cards: [], targets: [] } } });
+		const clash = await newMessage(count, (entry) => entry.flags?.[SYSTEM_ID]?.crowdClash, "the clash note");
+		await rendered(clash, (element) => element.querySelector("[data-crowd-clash=cancel]"));
+		audit("the Crowd Control clash note", cardElement(clash));
+		expect(findings, listed(findings)).toEqual([]);
+		expect(measured, "M147's pieces measured").toBeGreaterThan(1);
+	}, BUILDING);
+
 	// What M146's armor items add: a worn shield's In play part with its Strike with it button, personal tailoring's
 	// Fitted to select, and the Wanted event dialog's weapon select.
 	it("the shield's Strike button, tailoring's Fitted to and the Wanted event's weapon (M146)", async () => {

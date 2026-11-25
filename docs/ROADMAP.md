@@ -5163,7 +5163,7 @@ vehicle models, the item and vehicle sheets, and the attack, event and new turn-
   cover until their next Initiative Count. **Skipped:** the tractor-trailer's parts. Vehicles on the map have no
   trailers; each pack trailer can already go on the map as its own vehicle, with its own Defense, save, cargo and no
   occupants, so Table 4.72's results are held to the part hit.
-- **Not built:** #19 (API rounds' AP 3) waits on Q17. Plain magnified night-vision sights should also lose their
+- **Not built:** #19 (API rounds' AP 3) waited on Q17 (built under M147). Plain magnified night-vision sights should also lose their
   magnification in twilight or brighter (p319); and no armor upgrade's Notice DC column is applied anywhere yet.
 - Notes and counters: weapon notes 80 → 67, upgrade notes 54 → 41, armor notes 23 → 20, gear notes 41 → 40; the CMP
   quality's reminder is gone. New stored fields: the gear model's `secondShots`, `secondAmmo`, `secondMagazine`,

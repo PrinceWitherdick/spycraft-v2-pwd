@@ -155,7 +155,8 @@
 						"uses": {
 							"per": "session",
 							"max": "@startingDice"
-						}
+						},
+						"crowdControl": true
 					}
 				]
 			},
@@ -396,7 +397,7 @@
 				]
 			}
 		],
-		"rulesVersion": 9
+		"rulesVersion": 10
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

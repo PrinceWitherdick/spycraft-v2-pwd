@@ -568,14 +568,13 @@ const upgradeTime = (upgrade, item) => (item.type === "vehicle" && upgrade.syste
 
 /**
  * What an upgrade cost, for a Modify error's or critical failure's money (p129, p142; M140): its street value, a vehicle
- * upgrade's worked out for the vehicle (Table 4.28). Null for one that came as a gear pick (Q5), a price per tire, or
- * none on record.
+ * upgrade's worked out for the vehicle (Table 4.28), whether it was bought or came as a gear pick (Q5: the page charges
+ * half "the cost of the upgrade", which a pick has too). Null for a price per tire, or none on record.
  * @param {Item} upgrade
  * @param {Item} item
  * @returns {number|null}
  */
 function upgradePrice(upgrade, item) {
-	if (upgrade.system.pick?.source) return null;
 	if (upgrade.system.target === "vehicle" && item.type === "vehicle") {
 		const terms = upgradeTerms(upgrade, item);
 		return terms.per === "tire" ? null : terms.value;

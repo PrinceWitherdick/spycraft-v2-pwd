@@ -6663,7 +6663,7 @@ Pure rules: `module/rules/conflict-endings.js` (`ENDING_MOVES`, `endingMovesFor`
   Optimize's situation sets `investmentDc` from the item's Complexity, as Weapon Focus's does, so the money isn't read
   at the Power Rating's DC. A kept result pays nothing.
 - **Modify's money.** `modifyCharge(cost, share)` (`module/rules/repair.js`). `upgradePrice` is the upgrade's street
-  value, a vehicle upgrade's worked for the vehicle, or null for a gear pick (Q5) or a price per tire. The error's half
+  value, a vehicle upgrade's worked for the vehicle, bought or a gear pick alike (Q5, M147), or null for a price per tire. The error's half
   is paid at the Apply. A critical failure with dice on it asks the GC (`askModify`, the result's `ask`): lost materials
   set the upgrade's new `materialsLost` (the price, 0 with none), which `modifySituation` leaves out until the In Play
   section's Pay (owner), Materials replaced (no price) or Waive (GC) clears it. Before M140 any dice meant a fault, so
@@ -6716,7 +6716,8 @@ Pure rules: `module/rules/conflict-endings.js` (`ENDING_MOVES`, `endingMovesFor`
   critical failure of either whispers the roller's owners and the GC that it worked (`fooledLine`, as security.js's).
 - **Running jumps.** `canRunJump({load, armor})` (`module/rules/athletics.js`): a heavy load or worse, or full armor
   (the book's "heavy armor" names no class; full is the heaviest). `jumpSituation` reads the dialog's Table 2.11 pick
-  and refuses the two running rows; the reason names the 20-ft. run up (`RUN_UP_FEET`). Height caps stay text (Q7).
+  and refuses the two running rows; the reason names the 20-ft. run up (`RUN_UP_FEET`). Each jump is capped at its multiple of the height typed on the sheet when `heightFeet`
+  (`module/rules/creation.js`) reads it; otherwise the cap stays text (Q7, M147).
 - **Swim, towing and lifting.** `swimFeet(tier, speed, {towing})`, `towLimit`, `liftOnClimb`. `swimSituation` and
   `climbSituation` put the Speed and the heaviest load (`loadout.carrying.capacity.heavy`) on the card; `bodyNotes`
   prints the swim and tow distances and the Climb card's lifting line.
@@ -6761,7 +6762,9 @@ Pure rules: `module/rules/conflict-endings.js` (`ENDING_MOVES`, `endingMovesFor`
   (35, `mission-steps.js`): every world actor with `damageKind` special, not a construct or dead, heals 1 increment,
   and one GC card lists what healed and what's left. A rest of a month or more heals 1 a full month (a rest part). An
   injury at 0 goes through `cureInjuries` (`medicine.js`, which `cureInjury` now calls), so the conditions it alone
-  brought go; the limb and the −2 are read from the injuries held, so they lift with it (Q9). Injuries at 0 that heal
+  brought go; the limb is read from the injuries held, so it comes back with it. An internal rupture's or brain damage's −2 is
+  permanent: as the injury heals, `lastingInjuryDamage` (`module/rules/damage.js`) turns it into 2 points of permanent
+  attribute damage, for Surgery to heal (p19, p144; Q9, M147). Injuries at 0 that heal
   with the scene (bleeding) are left to the scene's end. The Rest dialog gained a Months unit.
 - **What rest ends.** `restRecovery` and `recoveryLocks` (`module/rules/healing.js`), the rest part `restedConditions`
   in `recovery.js`, read after the rest's healing is written. Rest parts now get `resting`. "Slept" is read as asleep
@@ -6955,7 +6958,7 @@ damage; rain putting out flames; a volcano's sight and hearing fractions; lightn
 ## Gear in the packs (M145)
 
 - **Team picks.** The gear model gains `perTeam`, which `scripts/parse/gear.js` sets from Table 4.9's † footnote
-  (`TEAM_GEAR`, "to each team member") on every marked row but the laptops (Q16). `giveArrivals`
+  (`TEAM_GEAR`, "to each team member") on the marked radio rows only (Q16, M147). `giveArrivals`
   (`actions/gear-arrivals.js`) counts out any `perTeam` mission pick, not only vehicles.
 - **A kit that is two kits.** The item effect `alsoKit` ({kit, grade}) is read in `KitModel.prepareDerivedData` into
   `system.alsoKit`, carried by `inventoryEntry`, and `deriveLoadout`'s kit pass counts the item under both names, so

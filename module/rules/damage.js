@@ -321,6 +321,23 @@ export const TABLE_OF_OUCH = Object.freeze([
 ]);
 
 /**
+ * The permanent attribute damage healed critical injuries leave behind (Table 5.5, p334; Q9, M147): an internal
+ * rupture's or brain damage's −2 is permanent, so it outlasts the injury's healing time as permanent damage (p19),
+ * which only Surgery heals (p144).
+ * @param {{key: string, attribute?: string}[]} injuries The injuries healed.
+ * @returns {Record<string, number>} Points of permanent damage, by attribute.
+ */
+export function lastingInjuryDamage(injuries) {
+	const damage = {};
+	for (const injury of injuries ?? []) {
+		const rule = TABLE_OF_OUCH.find((row) => row.key === injury?.key)?.attribute;
+		if (!rule || !rule.from.includes(injury.attribute)) continue;
+		damage[injury.attribute] = (damage[injury.attribute] ?? 0) - rule.value;
+	}
+	return damage;
+}
+
+/**
  * Electrical damage's two critical injuries (p338): each time a character suffers 25 or more points of it from one
  * attack, a Fortitude save (DC 15) or 1 point of Dex lost for good (nerve damage); 50 or more calls for a second
  * Fortitude save (DC 15) or paralysis for 2d6 rounds.

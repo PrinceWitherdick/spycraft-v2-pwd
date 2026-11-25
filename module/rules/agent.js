@@ -348,6 +348,20 @@ export function repeatedFeats(feats) {
 }
 
 /**
+ * Why a feat dropped on an agent may not be gained at all (p173; Q2, M147): a feat that may not repeat and is held
+ * already, or one held as often as it may be. A copy that only repeats another's option can't be known until it's
+ * chosen, so repeatedFeats leaves that one idle instead. Temporary feats are never refused here.
+ * @param {object[]} held The agent's feats, as repeatedFeats takes them.
+ * @param {object} incoming The dropped feat, the same way.
+ * @returns {"repeated"|"tooMany"|null}
+ */
+export function featRefusal(held, incoming) {
+	if (!incoming || heldAs(incoming) === "temporary") return null;
+	const reason = repeatedFeats([...(held ?? []), { ...incoming, id: "\u0000incoming", created: Infinity }]).get("\u0000incoming");
+	return reason === "repeated" || reason === "tooMany" ? reason : null;
+}
+
+/**
  * deriveAgent with some feats and classes known to have lapsed.
  * @param {AgentInput} input
  * @param {{feats: Set<string>, classes: Set<string>}} lapsed Their ids.
