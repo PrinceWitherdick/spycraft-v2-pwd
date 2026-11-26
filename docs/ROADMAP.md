@@ -5301,5 +5301,23 @@ order and the open questions are in `docs/plans/m149-m156.md`. Nothing is built.
 - **M155: Conditions at a glance.** The token HUD, tooltips, rounds left.
 - **M156: Round and fight bookends, and the dials.** Players' own harm, the wrap-up card, automation settings.
 
+## Planned: the chase and Dramatic Conflict audit (2026-11-26)
+Five auditors read p365–390 against the code, the conflict window as played, and the conflict code for faults and for
+what a player's client can write. The engine and its 137 Strategies are sound and brainwashing has no gap. Chases have
+gaps where they meet vehicles and attacks, a few queries trust the asker, and the window asks a lot of clicks and keeps
+no record. The briefs and open questions are in `docs/plans/m157-m162.md`. Nothing is built.
+
+- **M157: A conflict's state.** Dice a player can mint, prompts skipped after failing, End and Start Chase run twice,
+  combats deleted or stepped back, Fade above 7, a seduction's end undone.
+- **M158: Chases against the book.** Car against car, moving, out of the chase, several vehicles a side, Ratings that
+  follow the vehicle.
+- **M159: The other conflicts against the book.** Seize Control, a won system, personal shifts, the quick
+  interrogation, dossiers.
+- **M160: The round at the table.** Your move, reveal and resolve by themselves, a hand you can read, the winner's
+  ending.
+- **M161: Starting and keeping conflicts.** Sides from the map, setup in the dialog, a chase out of a fight, ended and
+  slow conflicts.
+- **M162: The record, undo and teaching.** Round history, undo the last step, help in the window.
+
 ## Before going public
 See "Before any public release" in `docs/LEGAL.md`, and M54's rename. The Spycraft name is Product Identity.
