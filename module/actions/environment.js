@@ -19,6 +19,7 @@ import { chosenActors } from "./events.js";
 import { giveBends, hazardSave, startDrowning, startVacuum } from "./hazards.js";
 import { registerRestPart } from "./rest.js";
 import { onClockTick } from "./scene.js";
+import { HAZARD_AGAINST } from "../rules/known-boxes.js";
 
 /**
  * The environment on the clock (M115), as the needs tracker keeps sleep, food and water: the active GC's client acts
@@ -73,13 +74,15 @@ export const inExposure = (actor) => ["cold", "heat"].includes(flagOf(actor, EXP
  * @param {string} options.reason
  * @param {(save: object) => object} options.consequence The consequence a save carries.
  * @param {boolean} [options.stopOnFail=false] A rolled failure ends the run (no more saves are owed).
+ * @param {string|string[]} [options.against] What the saves are against, for the rules that read it (Rough Living's
+ *   underwater dangers, p45; M151).
  * @returns {Promise<{lines: string[], rolls: Roll[]}>} The rolled saves' failures' lines, and the rolls, saves included.
  */
-async function hazardSaves(actor, saves, { reason, consequence, stopOnFail = false }) {
+async function hazardSaves(actor, saves, { reason, consequence, stopOnFail = false, against = "" }) {
 	const lines = [];
 	const rolls = [];
 	for (const save of saves) {
-		const result = await hazardSave(actor, "fortitude", { dc: save.dc, reason, consequence: consequence(save) });
+		const result = await hazardSave(actor, "fortitude", { dc: save.dc, reason, against, consequence: consequence(save) });
 		if (result.onCard) continue;
 		rolls.push(result.roll, ...result.rolls);
 		lines.push(...result.lines);
@@ -394,7 +397,9 @@ async function tickDive(actor, now) {
 	if (due.length || lines.length) await actor.setFlag(SYSTEM_ID, DIVE_FLAG, dive);
 	const pressed = await hazardSaves(actor, due, {
 		reason: t("spycraft.environment.dive.pressureReason", { depth: dive.depth }),
-		consequence: (save) => ({ type: "pressure", damage: save.damage })
+		consequence: (save) => ({ type: "pressure", damage: save.damage }),
+		// The depth's pressure is an underwater danger (p45, p351; M151).
+		against: HAZARD_AGAINST.underwater
 	});
 	await postEnvironmentCard(actor, t("spycraft.environment.dive.title"), [...lines, ...pressed.lines], { kind: "dive" }, pressed.rolls);
 }

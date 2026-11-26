@@ -88,6 +88,7 @@ import { rollSave } from "./save.js";
 import { onRoundStart } from "./initiative.js";
 import { actorToken, onClockTick, rederiveActors } from "./scene.js";
 import { windOf, windyScenes } from "./weather.js";
+import { HAZARD_AGAINST } from "../rules/known-boxes.js";
 
 /**
  * GC events in play (p401–406): the GC Toolkit's Event button picks one,
@@ -1206,7 +1207,8 @@ async function furyOn(actor, fury, { lines, rolls }) {
 	const reason = t(`spycraft.events.fury.${fury.kind}.${fury.key}.name`);
 	let saved = null;
 	if (intensity.save) {
-		const card = await rollSave(actor, intensity.save.key, { dc: intensity.save.dc, reason });
+		// Nature's fury, which Rough Living reads (p45, p402; M151).
+		const card = await rollSave(actor, intensity.save.key, { dc: intensity.save.dc, reason, against: HAZARD_AGAINST.fury });
 		saved = card ? cardOutcome(cardState(card)).success === true : false;
 	}
 	const outcome = furyOutcome(intensity, saved);

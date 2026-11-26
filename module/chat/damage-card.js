@@ -25,7 +25,7 @@ import { saveUnits } from "../actions/gadgets.js";
 import { damageCarriedItem } from "../actions/item-damage.js";
 import { damageAimedItem } from "../actions/item-defense.js";
 import { afterDamageApplied } from "../actions/hit-triggers.js";
-import { hurtPrior, noteHurt } from "../actions/standing.js";
+import { hurtPrior, noteHurt, noteMeleeHurt } from "../actions/standing.js";
 import { spycraftDialog } from "../dialogs.js";
 import { chooseMany } from "../actions/check.js";
 
@@ -267,6 +267,8 @@ async function applyTo(message, actors, options) {
 	for (const { actor, prior } of landedOn) await afterDamageApplied(message, state, actor, prior);
 	// An attack that costs 5 vitality or a wound opens its target to the attacker's Threaten (p363).
 	if (state.attacker) for (const { actor, hurtFrom } of landedOn) await noteHurt(actor, state.attacker, hurtFrom);
+	// A melee weapon's damage counts for its attacker's Unbeatable Stance for the rest of the fight (p182; M151).
+	if (state.attacker && state.attackKind === "melee") for (const { actor, hurtFrom } of landedOn) await noteMeleeHurt(actor, state.attacker, hurtFrom);
 }
 
 /** The d6 results on which acid hits armor of each type rather than the clothes (p335). */

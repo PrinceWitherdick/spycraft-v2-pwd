@@ -144,6 +144,8 @@ export class CombatantModel extends foundry.abstract.TypeDataModel {
 			// M65 (module/rules/hit-triggers.js). Opponents this combatant's attacks have dropped this combat, for Stone
 			// Cold's Intimidate bonus (p207), and the Overrun final attacks its team has made from its Overrun (p46).
 			drops: countField(),
+			// M151: the round it last dropped an opponent, until Stare Down's free Threaten spends the drop (p68).
+			dropRound: roundField(),
 			overrunUsed: countField(),
 			// Autofire Mastery's marks: teammates' ranged attacks on the opponent gain the value for 1 full round, until this
 			// combatant's count comes round again; `round` is the round it was given, once a round per opponent (p182).

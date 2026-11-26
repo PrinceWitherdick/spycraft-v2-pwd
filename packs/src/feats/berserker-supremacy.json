@@ -39,7 +39,10 @@
 				"value": 4,
 				"when": {
 					"mark": "berserk",
-					"ask": true
+					"against": [
+						"enraged",
+						"frenzied"
+					]
 				},
 				"text": "Resisting becoming frenzied while raging"
 			},

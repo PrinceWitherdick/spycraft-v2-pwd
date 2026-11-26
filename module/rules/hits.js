@@ -48,6 +48,7 @@ import { FLUID_EVENTS, failedSaveFluid, woundFluid } from "./initiative.js";
 import { CONSTRUCT_DAMAGE_IMMUNITIES, CONSTRUCT_INTERNAL_DAMAGE, animalStress, internalDamageAttribute } from "./npc-qualities.js";
 import { rideOnConditions } from "./vehicle-feats.js";
 import { absorbTemporary } from "./teamwork.js";
+import { hitHazards, joinAgainst } from "./known-boxes.js";
 
 /**
  * @typedef {object} Hit
@@ -146,7 +147,7 @@ function scaleStress(target, amount) {
  * @property {"fortitude"|"reflex"|"will"} key
  * @property {number} dc
  * @property {Message} reason
- * @property {string} [against]
+ * @property {string|string[]} [against] What it's against: "stress", and cold, fire or heat from the damage (M151).
  * @property {object} consequence What failing does (module/actions/damage.js).
  * @property {{unnamed?: number}} [modifiers] Modifiers to the save, such as armor's against heat (p339).
  */
@@ -692,6 +693,9 @@ export async function planSpecialHit(target, hit, dice) {
 		...save, reason: message(`spycraft.damage.electricInjury.${injury}`, { amount: electricSuffered })
 	})));
 	if (hit.saveDcBonus) plan.saves = plan.saves.map((save) => (save.key === "fortitude" ? { ...save, dc: save.dc + hit.saveDcBonus } : save));
+	// The saves cold, fire or heat damage calls for are against it, which Rough Living reads (p45; M151).
+	const hazards = hitHazards(hit.types);
+	if (hazards.length) plan.saves = plan.saves.map((save) => ({ ...save, against: joinAgainst(save.against, hazards) }));
 	return finishSpecial(target, state, plan, { stress: added.stress, critical: stressCritical });
 }
 

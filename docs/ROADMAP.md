@@ -5456,6 +5456,54 @@ The first of the combat audit's milestones (`docs/plans/m149-m156.md` §4). Faul
   card and the tracker's rows) and the `text-centring` skill at 1.25× and 1.5×. Also unread: v14's combatant row menu
   arguments, which the menu reads from whichever argument is an element.
 
+### M151: Boxes the system can tick (built; not yet smoke-tested in Foundry)
+`docs/plans/m149-m156.md` §4, M151's ten rows, "Card notes that repeat what's applied" and "Stray hits". Every entry's
+page was read in `.extract/pages/` first; none of the auditors' readings was wrong. Pure rules in
+`module/rules/known-boxes.js`; each box stays asked where there's no fight or no map to read it from.
+- **1. Safe action (p304).** `criticalMissOptions(…, {safe})` drops the chamber explosion row; the attack card carries
+  `safeAction`; the SAF note is gone.
+- **2, 4, 5. Saves that know what they're against.** Still Standing reads the takedown save's own consequence
+  (`against: "takedown"`). Uncanny Dodge III (p35, p41) reads `securityDevice`, which `security.js`'s saves now pass.
+  Rough Living (p45) reads cold, fire, heat, starvation, thirst, underwater and naturesFury: a special character's hit
+  saves get the hit's cold, fire or heat (hits.js), catching fire passes fire, held breath passes underwater while the
+  character is, a dive's pressure saves underwater, food and water saves starvation and thirst, nature's fury its own.
+  Firefighter Training (p208) is two rules now, Reflex against `ignite` and Fortitude against `smoke`. Berserker
+  Supremacy (p186) reads the berserk mark and a save against enraged or frenzied (the "check" in the brief: becoming
+  frenzied is gaining enraged while enraged, p343). A save that names nothing, as the sheet's, leaves `against` unknown,
+  so these rules are asked there rather than left out.
+- **3. Stare Down (p68).** The combatant's `dropRound`, stamped as a drop is settled (M65) and cleared when the free
+  Threaten is taken (one Threaten a drop). The book sets no round limit; "this round" is the plan's reading. The drop
+  note's line no longer says to tick a box.
+- **6. Unbeatable Stance (p182).** A melee weapon's damage that cost anything, applied in a fight, keeps the attacker on
+  the target (`meleeHurtBy`, as the Threaten's `hurtBy`); read as `targetMeleeHurt`. Damage, not a hit, as p182 says.
+- **7. Circling Stance (p181).** `emptyBeside`, read from the attacker's square as its after-attack step reads it (no
+  token, no wall between).
+- **8. Opportunist (p177).** `featFinalAttack`'s `finalRule`: the action's key when its button opens the attack, ""
+  otherwise; unknown (asked) only for a feat's final attack picked by hand in the dialog. Halving already rounds up.
+- **9. Snake Strike (p177).** The draw rule's `keepsDraw` keeps the drawn weapon (`snakeDraw` flag), and the Snake Strike
+  Feint keeps it on its entry; the sneak die needs that weapon this round and no hit yet (`snakeSpent`, set and taken
+  back as the card's outcome changes). The free draw stays asked: it's once per opponent, so whether to spend it, and on
+  a weapon unused this combat, are the player's (the combat-wide record of weapons used isn't kept).
+- **10. Flurries (p306–307; the weapons' source is the table, p254).** A dart's or shuriken's attacks go through
+  `splitKicks` when others are targeted. Each later attack meets its own target's Defense, cover read from the map and
+  critical range; the attack bonus, range penalty included, stays the first's, as Hurricane Kick's.
+- **Notes.** Bipod, tripod, holsters, sheaths, slings and custom grips: their effect keys (`bipodBrace`, `tripodBrace`,
+  `readyTime`, `readyCount`, `firstReadyCount`) apply, so their notes lose `scope: "attack"` and show on the sheets
+  only. The sights' `sights` key applies only while the GC lets the map's light be read, so their notes carry
+  `mapLight: false`. The tracer's line goes in a fight, where its step reveals the shooter (p323).
+- **Stray hits (p332).** There was no picker (the GC had to target someone). `strayPick`: the GC's target, else a
+  choice of the tokens within the row's 5 or 30 ft. of the attack's target, nearest first, and the attacker; with no
+  map, the old warning.
+- Unit tests: 17,750 before; 17,784 after, all passing (`tests/rules/m151-boxes.test.js`; M111's Snake Strike test now
+  expects the die once the weapon is known). `npm run lint`, `npm run build` and `npm run overlap` (no new findings)
+  pass. The packs' sources changed (classes, feats, upgrades, weapons, NPCs and four premade agents by hand, since
+  `npm run premades` needs Foundry); `npm run cross-class -- --check` is current.
+- **Not run (no Foundry in the cloud session):** `tests/foundry/m151-boxes.smoke.js` (the safe-action card, a save
+  that names its hazard and the sheet's that asks, Stare Down's drop, Unbeatable Stance's damage, Circling Stance's
+  squares, Opportunist's button, a dart's second target, the bipod's note), the layout batch's new M151 test (the stray
+  pick and a shuriken's split, both existing dialogs) and the `text-centring` skill. Uncanny Dodge III, Rough Living's
+  hazards and the stray hit's damage aren't in the smoke batch.
+
 ## Planned: the combat audit (2026-11-25)
 Five auditors read the combat system on 2026-11-25: p325–363 against the code, every combat option by whether the fight
 applies it, a fight walked click by click, and the combat code for faults. The rules are nearly all there. What's left is

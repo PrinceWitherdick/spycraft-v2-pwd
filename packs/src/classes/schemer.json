@@ -1607,7 +1607,7 @@
 								"value": 4,
 								"when": {
 									"save": "reflex",
-									"ask": true
+									"against": "securityDevice"
 								},
 								"text": "Avoiding a security device",
 								"minStage": 3
@@ -2171,7 +2171,7 @@
 								"value": 4,
 								"when": {
 									"save": "reflex",
-									"ask": true
+									"against": "securityDevice"
 								},
 								"text": "Avoiding a security device",
 								"minStage": 3
@@ -2634,7 +2634,15 @@
 								"roll": "save",
 								"value": "@cell.bonus",
 								"when": {
-									"ask": true
+									"against": [
+										"cold",
+										"fire",
+										"heat",
+										"starvation",
+										"thirst",
+										"underwater",
+										"naturesFury"
+									]
 								},
 								"text": "Against cold, fire or heat, starvation, thirst, underwater hazards or nature's fury"
 							}

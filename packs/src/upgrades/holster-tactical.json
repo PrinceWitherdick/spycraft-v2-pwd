@@ -69,7 +69,6 @@
 			},
 			{
 				"kind": "note",
-				"scope": "attack",
 				"when": {
 					"item": true
 				},

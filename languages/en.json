@@ -2510,7 +2510,12 @@
         "increments": "within (range increments)",
         "groupRole": "in a group check as",
         "retry": "retrying",
-        "field": "in your field of expertise"
+        "field": "in your field of expertise",
+      "dropped": "you dropped an opponent this round",
+      "emptyBeside": "a square beside you is empty",
+      "finalRule": "a final attack from",
+      "targetMeleeHurt": "target your melee weapons have damaged this combat",
+      "mapLight": "the map's light is read"
       },
       "effects": {
         "rangeScale": "Range increment ×{value}",
@@ -15426,7 +15431,7 @@
       "backhand": "Backhand",
       "dropped": "{attacker} drops {target}.",
       "stoneColdNow": "Stone Cold: {name} now has +{value} with Intimidate checks until the combat ends.",
-      "freeThreaten": "{rule}: {name} may Threaten as a free action (tick it in the dialog).",
+      "freeThreaten": "{rule}: {name} may Threaten another opponent within CQB Range as a free action this round.",
       "dropReaction": "{rule}: {name} may Threaten another opponent as a free action, from the attack card's button (target them first).",
       "overrunOffered": "{scout} is overrunning: {name} may make a final attack with the same weapon on another opponent ({left} left).",
       "overrunButton": "Overrun: final attack",
@@ -16460,6 +16465,15 @@
         "foot3": "3 ft. thick",
         "foot4": "4 ft. or more thick"
       }
+    },
+    "knownBoxes": {
+      "flurrySplitHint": "The {count} attacks: how many go to each other opponent you target? {name} takes the rest, at least 1.",
+      "flurryTooMany": "{name} must take at least 1 of the {count} attacks.",
+      "strayTitle": "Where the stray hit lands",
+      "strayLabel": "Hits",
+      "strayHint": "Anyone within {feet} ft. of {name}, or the attacker. To hit someone else, close this, target them and apply it again.",
+      "strayAttacker": "{name} (the attacker)",
+      "strayOption": "{name} ({feet} ft. from the target)"
     }
   }
 }

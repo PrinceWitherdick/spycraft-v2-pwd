@@ -23,6 +23,7 @@ import { actorToken, panToPoint, regionHolds, targetedActor } from "./scene.js";
 import { wholeNumber } from "../rules/modifiers.js";
 import { maskedPower } from "../rules/gadgets.js";
 import { sensorMaskAgainst } from "./gadgets.js";
+import { DEVICE_AGAINST } from "../rules/known-boxes.js";
 
 /**
  * Security devices in play (Table 7.9, p439–441). The GC places a lock,
@@ -470,7 +471,7 @@ async function senseCharacter(message, actor) {
 		}), { rolls: contest.rolls, mode: "gm" });
 		if (!contest.tripped) return updateDevice(message, {}, t("spycraft.security.avoided", { name: actor.name }));
 	} else if (numbers.trips === "save") {
-		const card = await rollSave(actor, "reflex", { dc: numbers.saveDc, reason: name });
+		const card = await rollSave(actor, "reflex", { dc: numbers.saveDc, reason: name, against: DEVICE_AGAINST });
 		if (card && cardOutcome(cardState(card)).success === true) return updateDevice(message, {}, t("spycraft.security.avoided", { name: actor.name }));
 	} else if (numbers.trips === "opposed") {
 		const contest = await opposedSensing(state, numbers, actor);
@@ -629,7 +630,7 @@ async function springTrap(message, actor, { now = false } = {}) {
 		if (numbers.condition) await addStatus(actor, numbers.condition);
 		if (state.contagion && numbers.special === "contagion") await exposeTo(actor, state.contagion, name);
 	} else if (numbers.saveDc) {
-		const card = await rollSave(actor, "reflex", { dc: numbers.saveDc, reason: name });
+		const card = await rollSave(actor, "reflex", { dc: numbers.saveDc, reason: name, against: DEVICE_AGAINST });
 		const saved = Boolean(card) && cardOutcome(cardState(card)).success === true;
 		if (numbers.cage) {
 			if (!saved) await postNote(null, t("spycraft.security.caged", { name: actor.name, save: signed(numbers.cage.save), dc: numbers.cage.disable }), { mode: "gm" });

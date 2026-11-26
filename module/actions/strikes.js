@@ -129,22 +129,26 @@ async function onSurgeQuery({ combat: combatId, combatant: id }) {
  * @param {object} rule The trick.
  * @param {{token: Token, actor: Actor}} first The opponent the attack is aimed at.
  * @param {{token: Token, actor: Actor}[]} others The other targeted opponents within reach.
+ * @param {object} [options]
+ * @param {string} [options.hint] The question's hint, a localization key: a dart's or shuriken's attacks (M151) ask
+ *   the same way.
+ * @param {string} [options.tooMany] The warning's key when the first opponent is left none.
  * @returns {Promise<({token: Token, actor: Actor}[])|false>} The opponent of each attack after the first, in order;
  *   false when the player closed the question or asked for too many.
  */
-export async function splitKicks(rule, first, others) {
+export async function splitKicks(rule, first, others, { hint = "spycraft.strikes.splitHint", tooMany = "spycraft.strikes.splitTooMany" } = {}) {
 	const total = Math.max(1, Number(rule.attacks) || 1);
 	if (!others.length) return Array(total - 1).fill(first);
 	const { askFields } = await import("./check.js");
 	const answer = await askFields({
 		title: rule.text,
-		hint: t("spycraft.strikes.splitHint", { count: total, name: first.token.name }),
+		hint: t(hint, { count: total, name: first.token.name }),
 		fields: others.map((entry, index) => ({ name: `kicks-${index}`, label: entry.token.name, type: "number", value: 0, min: 0, max: total - 1 }))
 	});
 	if (!answer) return false;
 	const counts = splitAttacks(total, others.map((_entry, index) => answer[`kicks-${index}`]));
 	if (!counts) {
-		warn("spycraft.strikes.splitTooMany", { count: total, name: first.token.name });
+		warn(tooMany, { count: total, name: first.token.name });
 		return false;
 	}
 	const order = [first, ...others].flatMap((entry, index) => Array(counts[index]).fill(entry));

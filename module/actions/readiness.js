@@ -126,7 +126,13 @@ async function chargeHandling(actor, weapon = null, { readying = false, stowed =
 	// Drawing, picking up or holstering, for the feats that make it cheaper (Quick Draw, Knife Basics, Gun-Fu; p85, p177,
 	// p181), which may ask what the weapon is.
 	const action = readying ? (picking ? "pickUp" : "draw") : "holster";
-	const charged = await takeAction(actor, time, { action, weapon: weapon ? weaponOf(weapon) : null });
+	// Snake Strike's free draw keeps the weapon for the Feint that follows (p177; M151).
+	const used = async (rule) => {
+		if (!rule.keepsDraw || action !== "draw") return;
+		const { recordSnakeDraw } = await import("./opponent-facts.js");
+		await recordSnakeDraw(actor, rule, weapon?.id);
+	};
+	const charged = await takeAction(actor, time, { action, weapon: weapon ? weaponOf(weapon) : null, used });
 	const marks = {
 		...(time === incidental.time && !joins && !full && !(readying && readiedSingly(weapon?.system)) ? incidental.fields : {}),
 		...(oneHanded ? { drawOpen: !joins } : {})
