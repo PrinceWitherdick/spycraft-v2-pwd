@@ -96,6 +96,24 @@ function walled(from, to, type = "sight") {
 	}
 }
 
+/** Scenes this client has been told it can't read, being on another (offCanvas). */
+const toldOffCanvas = new Set();
+
+/**
+ * Whether a scene isn't the one on this client's canvas, whose walls and squares are the only ones it can read (M149).
+ * The first time for a scene, the user is told the walls there were left out.
+ * @param {Scene|null|undefined} scene
+ * @returns {boolean}
+ */
+export function offCanvas(scene) {
+	if (!scene || (canvas.ready && canvas.scene === scene)) return false;
+	if (!toldOffCanvas.has(scene.id)) {
+		toldOffCanvas.add(scene.id);
+		ui.notifications.info(t("spycraft.combat.offCanvas", { scene: scene.name }));
+	}
+	return true;
+}
+
 /**
  * Whether a wall stops movement between two points on a scene. Only the scene on the canvas has walls to test.
  * @param {Scene} scene

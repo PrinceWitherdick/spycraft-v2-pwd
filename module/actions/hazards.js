@@ -1,7 +1,7 @@
 import { appendControls, flagState, postCard, renderCard } from "../chat/cards.js";
 import { cardState } from "../chat/check-card.js";
 import { t, unitText, warn } from "../i18n.js";
-import { askActiveGm } from "../queries.js";
+import { askActiveGm, mayPlaceOn } from "../queries.js";
 import {
 	FIRE,
 	FIRE_AP_BANDS,
@@ -24,6 +24,7 @@ import {
 	gasState,
 	groundZero,
 	halve,
+	safeHazardArgs,
 	scars,
 	smokeDc,
 	spreadFire,
@@ -241,14 +242,17 @@ async function viaGm(action, args) {
 /**
  * The GM's side of viaGm.
  * @param {{action: string, args: object}} data
+ * @param {{user: User}} [context]
  * @returns {Promise<boolean>}
  */
-async function onHazardQuery({ action, args }) {
-	const scene = game.scenes.get(args.scene);
-	if (!scene) return false;
+async function onHazardQuery({ action, args }, { user } = {}) {
+	const scene = game.scenes.get(args?.scene);
+	// Only someone with a token on the scene, and only the fields each hazard takes, held to sense (M149).
+	if (!mayPlaceOn(user, scene)) return false;
 	const run = { gas: startGas, fire: startFire, light: startLight }[action];
-	if (!run) return false;
-	await run({ ...args, scene });
+	const clean = safeHazardArgs(action, args);
+	if (!run || !clean) return false;
+	await run({ ...clean, scene });
 	return true;
 }
 

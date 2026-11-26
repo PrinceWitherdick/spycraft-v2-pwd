@@ -21,6 +21,7 @@ import {
 	jointActionPlan,
 	readyCount,
 	refreshHealing,
+	refundCharge,
 	regroupGain,
 	spendAction
 } from "../rules/initiative.js";
@@ -33,7 +34,7 @@ import { animalAllows } from "../rules/npc.js";
 import { matchWhen } from "../rules/feat-conditions.js";
 import { FIRST_STRIKE_MARK } from "../rules/class-abilities.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { refundRollerDice, rollRollerDice, spendRollerDice } from "./action-dice.js";
+import { rollRollerDice, spendRollerDice } from "./action-dice.js";
 import { activeCampaign } from "./campaign.js";
 import { ambushOf } from "./ambush.js";
 import { ANY_CHECK, chooseMany, confirm, registerCheckSituation, rollQuickCheck, rollSkillCheck } from "./check.js";
@@ -44,6 +45,7 @@ import { chaseOperators } from "./conflict.js";
 import { applyDamage } from "./damage.js";
 import { initiativeCount, isOpponent } from "./dramatic.js";
 import { characterMoved } from "./exertion.js";
+import { offCanvas } from "./map-reading.js";
 import { QUIET_OPTION, combatantOf, fluidCostLine, fluidUpdate, initiativeBonus, initiativeMode, onRoundStart } from "./initiative.js";
 import { rollSave } from "./save.js";
 import { actorToken, currentTargets } from "./scene.js";
@@ -241,14 +243,17 @@ export async function takeAction(actor, time, { combatant = combatantOf(actor), 
  *   doubles, and no feat makes it cheaper (Table 5.15, p354).
  * @param {boolean} [options.multitasked=false] A pilot's vehicle weapon fired by multi-tasking in a chase (p299; M121):
  *   the round is marked, since the Maneuver checks they make in it are multi-tasked too (p100).
+ * @returns {Promise<import("../rules/initiative.js").AttackCharge|null>} What it charged, for its card to keep
+ *   (ATTACK_CHARGE_FLAG); null outside a fight or for a combatant this user doesn't own.
  */
 export async function recordAttack(actor, time, { untrained = null, action = null, weapon = null, also = null, doubled = false, multitasked = false } = {}) {
 	const combatant = combatantOf(actor);
-	if (!combatant?.combat?.started) return;
+	if (!combatant?.combat?.started) return null;
 	const system = combatant.system;
 	const charged = doubled ? doubledTime(time) : await actionTimeFor(actor, action, time, { weapon });
+	const spent = actionUpdate(combatant, charged);
 	const update = {
-		...actionUpdate(combatant, charged), ...(system.attacked ? {} : { "system.attacked": true }), ...also,
+		...spent, ...(system.attacked ? {} : { "system.attacked": true }), ...also,
 		...(multitasked ? { [`flags.${SYSTEM_ID}.${PILOT_MULTITASK_FLAG}`]: combatant.combat.round } : {})
 	};
 	if (untrained && !system.untrained.has(untrained)) update["system.untrained"] = [...system.untrained, untrained];
@@ -256,7 +261,44 @@ export async function recordAttack(actor, time, { untrained = null, action = nul
 	if (action === "finalAttack") update["system.finalAttacks"] = (system.finalAttacks ?? 0) + 1;
 	// Which weapon it was, for Two-Weapon Basics' weapon attacked with less this round (p178; M74).
 	if (weapon?.id) update["system.weaponAttacks"] = [...(system.weaponAttacks ?? []), weapon.id];
-	if (combatant.isOwner && !foundry.utils.isEmpty(update)) await combatant.update(update);
+	if (!combatant.isOwner) return null;
+	if (!foundry.utils.isEmpty(update)) await combatant.update(update);
+	return {
+		combat: combatant.combat.id,
+		round: combatant.combat.round,
+		combatant: combatant.id,
+		spent: spent ? spent["system.spent"] - system.spent : 0,
+		actions: spent ? spent["system.actions"] - system.actions : 0,
+		attacked: !system.attacked,
+		weapon: weapon?.id ?? "",
+		finalAttack: action === "finalAttack",
+		untrained: update["system.untrained"] ? untrained : ""
+	};
+}
+
+/** A message flag: what an attack card charged its attacker's round (recordAttack), given back if it's deleted (M149). */
+export const ATTACK_CHARGE_FLAG = "attackCharge";
+
+/**
+ * A deleted attack or check card gives back what it cost the round (M149): the Table 5.2 modifiers it filed, and an
+ * attack's half actions and the rest recordAttack charged, while the fight and round it was made in are still under
+ * way. Ammunition and feat uses come back by their own hooks (module/actions/ammo.js, feat-rules.js); the target's side
+ * is left alone. Runs on the deleting client, which needs to own the combatant.
+ * @param {ChatMessage} message
+ * @param {object} options
+ * @param {string} userId
+ */
+async function onCardDeleted(message, options, userId) {
+	if (userId !== game.user.id || options?.deleteAll) return;
+	const actor = fromUuidSync(cardState(message)?.actor ?? "");
+	const combatant = actor ? combatantOf(actor) : null;
+	if (!combatant?.combat?.started || !combatant.isOwner) return;
+	const update = { ...fluidUpdate(combatant, message.id, []) };
+	const charge = message.getFlag(SYSTEM_ID, ATTACK_CHARGE_FLAG);
+	if (charge && charge.combatant === combatant.id && charge.combat === combatant.combat.id && charge.round === combatant.combat.round) {
+		for (const [key, value] of Object.entries(refundCharge(combatant.system, charge))) update[`system.${key}`] = value;
+	}
+	if (!foundry.utils.isEmpty(update)) await combatant.update(update, { turnEvents: false, [QUIET_OPTION]: true });
 }
 
 /**
@@ -716,16 +758,29 @@ async function claimRefresh(message) {
 }
 
 /**
+ * Hand a claimed Refresh card back, when its die couldn't be paid after all (M149).
+ * @param {ChatMessage} message
+ */
+async function releaseRefresh(message) {
+	if (message.isOwner) await message.update({ [`flags.${SYSTEM_ID}.${REFRESH_FLAG}.used`]: false });
+	else await askActiveGm(REFRESH_QUERY, { messageId: message.id, release: true });
+}
+
+/**
  * The GM's side of claimRefresh: the asking user must own the character the card heals.
  * @param {{messageId: string}} data
  * @param {{user: User}} context
  * @returns {Promise<boolean>}
  */
-async function onRefreshQuery({ messageId }, { user }) {
+async function onRefreshQuery({ messageId, release = false }, { user }) {
 	const message = game.messages.get(messageId);
 	const state = flagState(message, REFRESH_FLAG);
 	const actor = state && fromUuidSync(state.actor);
 	if (!actor?.testUserPermission(user, "OWNER")) return false;
+	if (release) {
+		await message.update({ [`flags.${SYSTEM_ID}.${REFRESH_FLAG}.used`]: false });
+		return true;
+	}
 	return markRefreshUsed(message);
 }
 
@@ -739,10 +794,11 @@ async function spendRefresh(message, choice) {
 	const state = flagState(message, REFRESH_FLAG);
 	const actor = state && fromUuidSync(state.actor);
 	if (!actor?.isOwner || state.used) return;
+	// A Refresh gives one roll (p361): the card is claimed first, so a claim that fails or goes unanswered costs no die
+	// (M149), and handed back if the die can't be paid.
+	if (!(await claimRefresh(message))) return;
 	const spent = await spendRollerDice(actor, 1);
-	if (spent === false) return;
-	// A Refresh gives one roll (p361): the card is claimed once the die is paid, and the die handed back if it's gone.
-	if (!(await claimRefresh(message))) return refundRollerDice(actor, spent);
+	if (spent === false) return releaseRefresh(message);
 	// An NPC's die is the GC's, which explodes on its lowest face too in a dramatic scene (p426).
 	const roll = await rollRollerDice(actor, 1);
 	const healing = refreshHealing({ kind: state.kind, die: roll.total, choice });
@@ -1292,7 +1348,9 @@ export async function driftDrunks(combat) {
 	for (const combatant of combat.combatants) {
 		const token = combatant.token;
 		const actor = combatant.actor;
-		if (!token || token.parent !== canvas.scene || !actor?.statuses.has("drunk")) continue;
+		if (!token || !actor?.statuses.has("drunk")) continue;
+		// Only the viewed scene's squares can be read; the GC is told once (M149).
+		if (offCanvas(token.parent)) continue;
 		// Not when lying down, or held where they are (sprawled counts as that).
 		if (actor.system.conditionEffects?.immobile || hasCondition(actor, "prone")) continue;
 		const step = deviationStep((await new Roll("1d8").evaluate()).total, token.rotation ?? 0);
@@ -1442,6 +1500,7 @@ export function registerCombatActions() {
 	CONFIG.queries[FORFEIT_QUERY] = answerForfeit;
 	Hooks.on("createChatMessage", (message) => watchCards(message, true));
 	Hooks.on("updateChatMessage", (message) => watchCards(message, false));
+	Hooks.on("deleteChatMessage", (message, options, userId) => onCardDeleted(message, options, userId).catch((error) => console.error(error)));
 	Hooks.on("renderChatMessageHTML", activateRefresh);
 	Hooks.on("renderChatMessageHTML", activateDying);
 	Hooks.on("moveToken", onMoveToken);

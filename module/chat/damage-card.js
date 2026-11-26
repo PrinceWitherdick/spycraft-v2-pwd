@@ -1,7 +1,7 @@
 import { forceHitSaves } from "../actions/feat-rules.js";
 import { refundRollerDice, rollBoost, rollRollerDice, rollerDice, spendRollerDice } from "../actions/action-dice.js";
 import { perceivesActor } from "../actions/senses.js";
-import { askOrRun } from "../queries.js";
+import { askOrRun, serialQueue } from "../queries.js";
 import { savedHalf, shedArmor } from "../actions/area.js";
 import { applyDamage, targetKind } from "../actions/damage.js";
 import { closeDrAgainst } from "../actions/style-moves.js";
@@ -200,6 +200,13 @@ async function applyTo(message, actors, options) {
 	// A Reflex save rolled against acid halves it (p335); acid and fire then linger (module/actions/hazards.js).
 	// The targets hit, as they stood before, for what a drop gives once the card records them (M65).
 	const landedOn = [];
+	// Each target is recorded as its hit is dealt, not once all are, so a failure on one doesn't leave Apply live over
+	// those already hit (M149). The saves go one after another, each with everyone recorded so far.
+	const saves = serialQueue();
+	const record = (actor) => {
+		state.applied.push({ uuid: actor.uuid, name: actor.name });
+		return saves(() => saveState(message, state));
+	};
 	await Promise.all(hit.map(async (actor) => {
 		// The target's own resistance to sneak attack damage takes it off each hit (p174, p187, p190).
 		const hits = options?.hits ?? state.hits;
@@ -221,7 +228,12 @@ async function applyTo(message, actors, options) {
 		const before = health();
 		const prior = { wounds: actor.system.wounds?.value ?? 0, statuses: [...actor.statuses], total };
 		const hurtFrom = hurtPrior(actor);
-		const landed = await applyDamage(actor, dealt);
+		let landed;
+		try {
+			landed = await applyDamage(actor, dealt);
+		} finally {
+			await record(actor);
+		}
 		if (landed) landedOn.push({ actor, prior, hurtFrom });
 		await afterHit(actor, dealt, landed);
 		// A trick's or feat's saves on a hit, at the damage dealt (module/actions/feat-rules.js). Some need the hit to have cost
@@ -232,8 +244,6 @@ async function applyTo(message, actors, options) {
 		// An unarmed hit passes contagious diseases each way (p337).
 		if (state.touch && state.attacker) await spreadByTouch(fromUuidSync(state.attacker), actor);
 	}));
-	state.applied.push(...hit.map((actor) => ({ uuid: actor.uuid, name: actor.name })));
-	await saveState(message, state);
 	// An opponent dropped (Stone Cold, Overrun), and a hit a Triggerman may deal back (p46, p86, p207).
 	for (const { actor, prior } of landedOn) await afterDamageApplied(message, state, actor, prior);
 	// An attack that costs 5 vitality or a wound opens its target to the attacker's Threaten (p363).

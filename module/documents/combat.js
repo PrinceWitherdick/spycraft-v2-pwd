@@ -14,11 +14,11 @@ import { grantStartDice, noteRoundInitiative, roundInitiativeBonuses } from "../
 import { grantTemporaryVitality } from "../actions/teamwork.js";
 import { cardData, notesData, renderCard } from "../chat/cards.js";
 import { signed, t, warn } from "../i18n.js";
-import { askActiveGm } from "../queries.js";
+import { askActiveGm, noteNoGm } from "../queries.js";
 import { ROUNDS_PER_MINUTE } from "../rules/areas.js";
 import { BLEED, bleedDamage } from "../rules/bleeding.js";
-import { ROUND_END_STATUSES, costsInitiative, roundConditionFluid } from "../rules/conditions.js";
-import { compareInitiative, endRound, roundEndReset, turnStartReset } from "../rules/initiative.js";
+import { FIGHT_END_STATUSES, ROUND_END_STATUSES, costsInitiative, roundConditionFluid } from "../rules/conditions.js";
+import { alreadyRun, compareInitiative, endRound, roundEndReset, turnStartReset } from "../rules/initiative.js";
 import { FLIGHT } from "../rules/movement.js";
 import { fullRoundMarksKept } from "../rules/strikes.js";
 import { SYSTEM_ID } from "../system-id.js";
@@ -30,6 +30,13 @@ const ROUND_QUERY = `${SYSTEM_ID}.nextRound`;
 /** Combat flags: who may act in the surprise round, and which round it is (p325). */
 const SURPRISE_FLAG = "surprise";
 const SURPRISE_ROUND_FLAG = "surpriseRound";
+
+/**
+ * Combat flags: the last round whose end was settled, and the last whose start ran. Foundry lets the GC step the
+ * tracker back a round and on again; the same round's end or start mustn't run twice (M149).
+ */
+const SETTLED_ROUND_FLAG = "settledRound";
+const STARTED_ROUND_FLAG = "startedRound";
 
 /** Stances that last one full round, to the start of the character's next Initiative Count (p348). */
 const ONE_ROUND_STANCES = Object.freeze(["fightDefensively", "totalDefense"]);
@@ -51,12 +58,11 @@ const countedBonuses = (combat, bonuses) => new Map([...bonuses].filter(([id]) =
  */
 export class SpycraftCombat extends foundry.documents.Combat {
 	/**
-	 * Combatants the end of the round sent reeling. The statuses go on as the
-	 * next round starts, after the old round's last turn has ended, so that
-	 * turn's end doesn't take them straight off again.
-	 * @type {Set<string>}
+	 * The round's end under way on this client, so a second Next Round clicked before it's done waits on it rather than
+	 * settling the round again (M149).
+	 * @type {Promise<unknown>|null}
 	 */
-	#reeling = new Set();
+	#ending = null;
 
 	/**
 	 * Joint Action members sort with their leader in the round it's for
@@ -263,7 +269,9 @@ export class SpycraftCombat extends foundry.documents.Combat {
 	 */
 	async nextRound() {
 		if (!this.started) return super.nextRound();
-		if (!game.user.isGM) {
+		// The round's end runs on the active GM's client, where the turn events run too; a player, or a second GC, asks
+		// it (M149).
+		if (!game.users.activeGM?.isSelf) {
 			try {
 				const done = await askActiveGm(ROUND_QUERY, { combat: this.id });
 				if (done === false) warn("spycraft.combat.notYourRound");
@@ -272,10 +280,51 @@ export class SpycraftCombat extends foundry.documents.Combat {
 			}
 			return this;
 		}
-		// The new counts mustn't move the turn off whoever went last, or their turn's end lands on someone else.
-		await this.keepTurn(() => this.#endRound());
-		await this.#openExtraSurprise();
-		return super.nextRound();
+		if (this.#ending) {
+			await this.#ending;
+			return this;
+		}
+		this.#ending = (async () => {
+			// The new counts mustn't move the turn off whoever went last, or their turn's end lands on someone else.
+			await this.keepTurn(() => this.#endRound());
+			await this.#openExtraSurprise();
+			return super.nextRound();
+		})();
+		try {
+			await this.#ending;
+		} finally {
+			this.#ending = null;
+		}
+		return this;
+	}
+
+	/**
+	 * Stepping back doesn't undo a round's end: its bleeding, costs and counts stand, and it won't be settled again
+	 * (M149). The GC hears so.
+	 * @override
+	 */
+	async previousRound() {
+		const before = this.round;
+		await super.previousRound();
+		this.#noteSteppedBack(before);
+		return this;
+	}
+
+	/** @override */
+	async previousTurn() {
+		const before = this.round;
+		await super.previousTurn();
+		this.#noteSteppedBack(before);
+		return this;
+	}
+
+	/**
+	 * Tell the GC that stepping back over a settled round's end leaves it as it was.
+	 * @param {number} before The round before stepping back.
+	 */
+	#noteSteppedBack(before) {
+		if (!game.user.isGM || !(this.round < before)) return;
+		if (alreadyRun(this.getFlag(SYSTEM_ID, SETTLED_ROUND_FLAG), this.round)) ui.notifications.info(t("spycraft.combat.steppedBack"));
 	}
 
 	/**
@@ -299,6 +348,8 @@ export class SpycraftCombat extends foundry.documents.Combat {
 	async #endRound() {
 		const mode = initiativeMode();
 		const round = this.round;
+		// Stepped back to a round already settled and on again (M149).
+		if (alreadyRun(this.getFlag(SYSTEM_ID, SETTLED_ROUND_FLAG), round)) return;
 		const updates = [];
 		const lines = [];
 		// Each player's own line, as a notice and a whisper, by combatant id.
@@ -306,73 +357,18 @@ export class SpycraftCombat extends foundry.documents.Combat {
 		// What a side's abilities add to its counts as the next round starts, beyond Table 5.2's ±10 (Stratagem, p83).
 		const bonuses = roundInitiativeBonuses(this);
 		for (const combatant of this.combatants) {
-			const actor = combatant.actor;
-			const system = combatant.system;
-			// Anyone burning still makes the round's save to act (p339), and anyone whose count was passed over the save against smoke (p351).
-			if (actor) await hazardsAtCount(combatant, { smoke: !system.counted }).catch((error) => console.error(error));
-			if (actor) lines.push(...(await this.#endOfRoundHarm(actor, combatant)));
-			// A round in Intense Stance with no attack check readies its bonus for the next round (p182; M111).
-			const idle = actor ? await idleStanceMarks(actor, combatant, this).catch((error) => console.error(error)) : null;
-			if (idle) lines.push(idle);
-			// Statuses that last until the round ends, such as Ready Stance's −2 (p187).
-			if (actor && ROUND_END_STATUSES.some((id) => actor.statuses.has(id))) await removeStatuses(actor, ROUND_END_STATUSES);
-			const counted = Number.isFinite(combatant.initiative);
-			const rested = systemFields(roundEndReset(system, round, { counted }));
-			if (!counted) {
-				updates.push({ _id: combatant.id, ...rested });
-				continue;
+			try {
+				await this.#settleCombatant(combatant, { mode, round, bonuses, updates, lines, own });
+			} catch (error) {
+				// One combatant failing doesn't stop the round: the rest settle, and the GC hears whose didn't (M149).
+				console.error(error);
+				lines.push(t("spycraft.combat.roundFailed", { name: combatant.name }));
 			}
-			const statuses = [...(actor?.statuses ?? [])];
-			const seen = [...new Set([...system.seen, ...statuses])];
-			// Guts shrugs off fatigued's −3 (p176).
-			const conditionModifiers = mode === "static" ? []
-				: roundConditionFluid(seen, { shrugFatigue: Boolean(actor?.system?.featEffects?.shrugFatigue) }).map((entry) => entry.value);
-			// A readied action's trigger at a lower count sets where the count starts from (p361); the static variant moves
-			// no count but by Regroup and character options (p327). A rise that lasted only the round goes (Synchronized, p39).
-			const start = combatant.initiative - system.roundRise;
-			const count = system.readyAt === null || mode === "static" ? start : Math.min(start, system.readyAt);
-			const result = endRound({
-				count,
-				modifiers: [...system.pendingEntries.map((entry) => entry.value), ...conditionModifiers],
-				bonus: initiativeBonus(actor).total,
-				electrical: system.pendingEntries.some((entry) => entry.event === "electrical"),
-				mode
-			});
-			const cleared = Object.fromEntries(Object.keys(system.pending)
-				.map((key) => [`system.pending.${key}`, new foundry.data.operators.ForcedDeletion()]));
-			// The side's bonus is noted on its own below, but the lines give the count the tracker shows. An opponent's Horde
-			// Supremacy halves a rise while they see the character with a 2-to-1 advantage (p176).
-			const sight = countInSight(combatant, result.count + (bonuses.get(combatant.id)?.value ?? 0));
-			const to = sight.count;
-			updates.push({
-				_id: combatant.id,
-				initiative: to,
-				...cleared,
-				...rested,
-				"system.mustPress": result.mustPress,
-				// Conditions still held carry into the next round's costs.
-				"system.seen": statuses.filter(costsInitiative)
-			});
-			const change = to - combatant.initiative;
-			if (change || result.reeling || result.knockout || result.mustPress) {
-				const notes = [
-					result.knockout ? t("spycraft.combat.roundShocked", { minutes: result.knockout })
-						: result.reeling ? t("spycraft.combat.roundReeling") : "",
-					result.mustPress ? t("spycraft.combat.roundMustPress") : "",
-					sight.sources.length ? t("spycraft.senses.riseHalved", { names: sight.sources.join(", ") }) : ""
-				].filter(Boolean).join(" ");
-				const data = { name: combatant.name, from: combatant.initiative, to, change: signed(change), notes, round };
-				lines.push(t("spycraft.combat.roundLine", data));
-				if (!combatant.hidden && combatant.players.length) {
-					own.set(combatant.id, { line: t("spycraft.combat.roundOwnLine", data).trim(), actor, players: combatant.players });
-				}
-			}
-			if (result.knockout && actor) await addStatus(actor, "unconscious", { rounds: result.knockout * ROUNDS_PER_MINUTE });
-			else if (result.reeling && actor) this.#reeling.add(combatant.id);
 		}
 		// Each player hears what the round did to their own count; the GC has the summary.
 		const notices = Object.fromEntries([...own].map(([id, { line }]) => [id, { round: line }]));
 		if (updates.length) await this.updateEmbeddedDocuments("Combatant", updates, { turnEvents: false, [QUIET_OPTION]: true, [NOTICE_OPTION]: notices });
+		await this.setFlag(SYSTEM_ID, SETTLED_ROUND_FLAG, round);
 		const raised = countedBonuses(this, bonuses);
 		if (raised.size) await noteRoundInitiative(this, raised);
 		// The GC's summary, then each player's own line, in one go.
@@ -384,6 +380,85 @@ export class SpycraftCombat extends foundry.documents.Combat {
 			messages.unshift(cardData(null, content, { mode: "gm" }));
 		}
 		if (messages.length) await ChatMessage.implementation.createDocuments(messages);
+	}
+
+	/**
+	 * One combatant's part of the round's end: its harm and hazards, and its new count (p326, p343).
+	 * @param {Combatant} combatant
+	 * @param {object} settling The round's end so far, which this adds to.
+	 * @param {"fluid"|"static"} settling.mode
+	 * @param {number} settling.round The round ending.
+	 * @param {Map<string, {value: number}>} settling.bonuses A side's bonuses, by combatant id.
+	 * @param {object[]} settling.updates The combatants' updates.
+	 * @param {string[]} settling.lines The GC's summary.
+	 * @param {Map<string, object>} settling.own Each player's own line, by combatant id.
+	 */
+	async #settleCombatant(combatant, { mode, round, bonuses, updates, lines, own }) {
+		const actor = combatant.actor;
+		const system = combatant.system;
+		// Anyone burning still makes the round's save to act (p339), and anyone whose count was passed over the save against smoke (p351).
+		if (actor) await hazardsAtCount(combatant, { smoke: !system.counted }).catch((error) => console.error(error));
+		if (actor) lines.push(...(await this.#endOfRoundHarm(actor, combatant)));
+		// A round in Intense Stance with no attack check readies its bonus for the next round (p182; M111).
+		const idle = actor ? await idleStanceMarks(actor, combatant, this).catch((error) => console.error(error)) : null;
+		if (idle) lines.push(idle);
+		// Statuses that last until the round ends, such as Ready Stance's −2 (p187).
+		if (actor && ROUND_END_STATUSES.some((id) => actor.statuses.has(id))) await removeStatuses(actor, ROUND_END_STATUSES);
+		const counted = Number.isFinite(combatant.initiative);
+		const rested = systemFields(roundEndReset(system, round, { counted }));
+		if (!counted) {
+			updates.push({ _id: combatant.id, ...rested });
+			return;
+		}
+		const statuses = [...(actor?.statuses ?? [])];
+		const seen = [...new Set([...system.seen, ...statuses])];
+		// Guts shrugs off fatigued's −3 (p176).
+		const conditionModifiers = mode === "static" ? []
+			: roundConditionFluid(seen, { shrugFatigue: Boolean(actor?.system?.featEffects?.shrugFatigue) }).map((entry) => entry.value);
+		// A readied action's trigger at a lower count sets where the count starts from (p361); the static variant moves
+		// no count but by Regroup and character options (p327). A rise that lasted only the round goes (Synchronized, p39).
+		const start = combatant.initiative - system.roundRise;
+		const count = system.readyAt === null || mode === "static" ? start : Math.min(start, system.readyAt);
+		const result = endRound({
+			count,
+			modifiers: [...system.pendingEntries.map((entry) => entry.value), ...conditionModifiers],
+			bonus: initiativeBonus(actor).total,
+			electrical: system.pendingEntries.some((entry) => entry.event === "electrical"),
+			mode
+		});
+		const cleared = Object.fromEntries(Object.keys(system.pending)
+			.map((key) => [`system.pending.${key}`, new foundry.data.operators.ForcedDeletion()]));
+		// The side's bonus is noted on its own below, but the lines give the count the tracker shows. An opponent's Horde
+		// Supremacy halves a rise while they see the character with a 2-to-1 advantage (p176).
+		const sight = countInSight(combatant, result.count + (bonuses.get(combatant.id)?.value ?? 0));
+		const to = sight.count;
+		updates.push({
+			_id: combatant.id,
+			initiative: to,
+			...cleared,
+			...rested,
+			"system.mustPress": result.mustPress,
+			// Reeling goes on as the next round starts, after this round's last turn has ended, so that turn's end
+			// doesn't take it straight off again.
+			"system.reelingNext": Boolean(actor && result.reeling && !result.knockout),
+			// Conditions still held carry into the next round's costs.
+			"system.seen": statuses.filter(costsInitiative)
+		});
+		const change = to - combatant.initiative;
+		if (change || result.reeling || result.knockout || result.mustPress) {
+			const notes = [
+				result.knockout ? t("spycraft.combat.roundShocked", { minutes: result.knockout })
+					: result.reeling ? t("spycraft.combat.roundReeling") : "",
+				result.mustPress ? t("spycraft.combat.roundMustPress") : "",
+				sight.sources.length ? t("spycraft.senses.riseHalved", { names: sight.sources.join(", ") }) : ""
+			].filter(Boolean).join(" ");
+			const data = { name: combatant.name, from: combatant.initiative, to, change: signed(change), notes, round };
+			lines.push(t("spycraft.combat.roundLine", data));
+			if (!combatant.hidden && combatant.players.length) {
+				own.set(combatant.id, { line: t("spycraft.combat.roundOwnLine", data).trim(), actor, players: combatant.players });
+			}
+		}
+		if (result.knockout && actor) await addStatus(actor, "unconscious", { rounds: result.knockout * ROUNDS_PER_MINUTE });
 	}
 
 	/**
@@ -423,11 +498,16 @@ export class SpycraftCombat extends foundry.documents.Combat {
 	 */
 	async _onStartRound(context) {
 		await super._onStartRound(context);
-		const reeling = [...this.#reeling];
-		this.#reeling.clear();
-		for (const id of reeling) {
-			const actor = this.combatants.get(id)?.actor;
-			if (actor) await addStatuses(actor, ["reeling", "flatFooted"]);
+		// A round whose start already ran, reached again by stepping back and on (M149).
+		if (alreadyRun(this.getFlag(SYSTEM_ID, STARTED_ROUND_FLAG), context.round)) return;
+		await this.setFlag(SYSTEM_ID, STARTED_ROUND_FLAG, context.round);
+		const reeling = this.combatants.filter((combatant) => combatant.system?.reelingNext);
+		if (reeling.length) {
+			await this.updateEmbeddedDocuments("Combatant", reeling.map((combatant) => ({ _id: combatant.id, "system.reelingNext": false })),
+				{ turnEvents: false, [QUIET_OPTION]: true });
+		}
+		for (const combatant of reeling) {
+			if (combatant.actor) await addStatuses(combatant.actor, ["reeling", "flatFooted"]);
 		}
 		// The scene's fires, clouds and lights move on, and harm those in them, before the round's first turn.
 		if (context.round > 1) await advanceHazards(this.scene ?? canvas.scene, this).catch((error) => console.error(error));
@@ -447,11 +527,14 @@ export class SpycraftCombat extends foundry.documents.Combat {
 		await super._onStartTurn(combatant, context);
 		const actor = combatant.actor;
 		if (!actor || context.skipped) return;
+		// A turn stepped back to and on again, or a delayed count coming round a second time, already started (M149):
+		// its hazards, Refresh and forfeited half actions came then.
+		if (alreadyRun(combatant.system?.turnStarted, context.round)) return;
 		await removeStatuses(actor, actor.statuses.has("reeling") ? ONE_ROUND_STANCES : ["flatFooted", ...ONE_ROUND_STANCES]);
 		// The fight may have ended while the statuses went, and its combatants with it.
 		if (!game.combats.has(this.id)) return;
 		const { fields, refresh } = turnStartReset(combatant.system, context.round);
-		if (!foundry.utils.isEmpty(fields)) await combatant.update(systemFields(fields));
+		await combatant.update(systemFields({ ...fields, turnStarted: context.round }));
 		if (refresh) await offerRefresh(combatant, refresh).catch((error) => console.error(error));
 		// Half actions given up ahead, such as shedding gear against acid (p335), go now.
 		await spendForfeitedHalves(combatant).catch((error) => console.error(error));
@@ -473,6 +556,10 @@ export class SpycraftCombat extends foundry.documents.Combat {
 		await super._onEndTurn(combatant, context);
 		if (context.skipped) return;
 		if (combatant.actor?.statuses.has("reeling")) await removeStatuses(combatant.actor, ["reeling"]);
+		// Once per turn started: a turn stepped back to and on again has had its end (M149).
+		const started = combatant.system?.turnStarted ?? context.round;
+		if (alreadyRun(combatant.system?.turnEnded, started)) return;
+		if (game.combats.has(this.id) && combatant.isOwner) await combatant.update({ "system.turnEnded": started }, { turnEvents: false });
 		// What an enraged, frenzied or fixated character had to do and didn't, for the GC (p343–344; M142).
 		await noteCompulsions(combatant).catch((error) => console.error(error));
 	}
@@ -567,6 +654,22 @@ function onCombatRound(combat, updateData) {
 	if (opening !== null) updateData.turn = opening;
 }
 
+/**
+ * A fight that ends takes its own statuses with it (M149): someone whose turn never came would otherwise stay
+ * flat-footed, without their Dex or dodge bonus, and a stance would outlast it. An actor still in another started fight
+ * keeps them. Active GM.
+ * @param {Combat} combat
+ */
+async function onCombatDeleted(combat) {
+	if (game.users.activeGM?.isSelf !== true || !combat.started) return;
+	const fighting = (actor) => game.combats.some((other) => other.id !== combat.id && other.started && other.getCombatantsByActor(actor).length);
+	const actors = new Set(combat.combatants.map((combatant) => combatant.actor).filter(Boolean));
+	for (const actor of actors) {
+		if (!FIGHT_END_STATUSES.some((id) => actor.statuses.has(id)) || fighting(actor)) continue;
+		await removeStatuses(actor, FIGHT_END_STATUSES).catch((error) => console.error(error));
+	}
+}
+
 /** Called during init. */
 export function registerCombat() {
 	CONFIG.Combat.documentClass = SpycraftCombat;
@@ -575,6 +678,11 @@ export function registerCombat() {
 	Hooks.on("combatStart", onCombatStart);
 	Hooks.on("combatRound", onCombatRound);
 	Hooks.on("combatTurnChange", noticeMustPress);
+	Hooks.on("deleteCombat", (combat) => onCombatDeleted(combat).catch((error) => console.error(error)));
+	// A player moving in a fight with no GC logged in hears once that its bookkeeping waits (M149).
+	Hooks.on("moveToken", (token, _movement, _operation, user) => {
+		if (user?.isSelf && token.actor && game.combats.some((combat) => combat.started && combat.getCombatantsByActor(token.actor).length)) noteNoGm();
+	});
 	// Core's "End this combat?", from the tracker, in the system's dialog look.
 	styleCoreDialog("COMBAT.EndTitle");
 	registerExertion();

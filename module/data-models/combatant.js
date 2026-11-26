@@ -61,6 +61,12 @@ export class CombatantModel extends foundry.abstract.TypeDataModel {
 			runSharp: new fields.BooleanField({ initial: false }),
 			// Whether its Initiative Count came round this round; one passed over saves against smoke as the round ends (p351).
 			counted: new fields.BooleanField({ initial: false }),
+			// The last rounds its turn started and ended in, so a turn stepped back to and on again doesn't run twice (M149).
+			turnStarted: roundField(),
+			turnEnded: roundField(),
+			// The round's end sent it reeling, which goes on as the next round starts (p326). Kept here, not in one
+			// client's memory, so another GC or a reload between the two still sees it (M149).
+			reelingNext: new fields.BooleanField({ initial: false }),
 			// Half actions spent this round, and actions taken, against actionBudget (p325).
 			spent: countField(),
 			actions: countField(),

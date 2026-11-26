@@ -286,6 +286,72 @@ export function turnStartReset({ counted, readyRound, anticipated, dodges = [], 
 }
 
 /**
+ * Whether a round's end or start, or a combatant's turn, has already run for a round. Stepping the tracker back and on
+ * again reaches the same round twice, and its bleeding, condition costs and hazards mustn't come twice (M149).
+ * @param {number|null|undefined} stamp The last round it ran for, if any.
+ * @param {number} round
+ * @returns {boolean}
+ */
+export function alreadyRun(stamp, round) {
+	return Number.isInteger(stamp) && Number.isInteger(round) && round <= stamp;
+}
+
+/**
+ * Whether a check card belongs to another fight or round than the roller's now (M149). A card's Table 5.2 cost is
+ * filed for the round it was rolled in; boosted or resolved later, in a later round or another fight, it would be filed
+ * again after that round's end had already counted it. A card with no stamp predates the stamp and is let through.
+ * @param {{combat: string, round: number}|null|undefined} stamp Where the card was rolled.
+ * @param {{combat: string, round: number}} now Where the roller is now ("" and 0 outside a started fight).
+ * @returns {boolean}
+ */
+export function staleFight(stamp, now) {
+	if (!stamp) return false;
+	return (stamp.combat ?? "") !== (now.combat ?? "") || (stamp.round ?? 0) !== (now.round ?? 0);
+}
+
+/**
+ * What an attack card charged its attacker's round, as recordAttack made it, for giving it back if the card is
+ * deleted (M149).
+ * @typedef {object} AttackCharge
+ * @property {string} combat    The fight's id.
+ * @property {number} round     The round it was charged in.
+ * @property {string} combatant The attacker's combatant id.
+ * @property {number} spent     Half actions spent.
+ * @property {number} actions   Actions counted.
+ * @property {boolean} attacked Whether it first marked the round as one with an attack (bleeding, p342).
+ * @property {string} weapon    The weapon's id, or "".
+ * @property {boolean} finalAttack
+ * @property {string} untrained The untrained weapon it first marked this round, or "".
+ */
+
+/**
+ * The combatant fields that give back an attack's charge (M149): its half actions and action, a final attack, its
+ * weapon's entry, and an untrained mark it made. The round stays one with an attack unless nothing else was done in it,
+ * since a later attack may have leaned on the mark.
+ * @param {object} record The combatant's data.
+ * @param {number} record.spent
+ * @param {number} record.actions
+ * @param {number} [record.finalAttacks]
+ * @param {string[]} [record.weaponAttacks]
+ * @param {Iterable<string>} [record.untrained]
+ * @param {AttackCharge} charge
+ * @returns {object} The fields to set, by name; empty when there's nothing to give back.
+ */
+export function refundCharge({ spent, actions, finalAttacks = 0, weaponAttacks = [], untrained = [] }, charge) {
+	const fields = {};
+	if (charge.spent) fields.spent = Math.max(0, spent - charge.spent);
+	const actionsLeft = Math.max(0, actions - (charge.actions ?? 0));
+	if (charge.actions) fields.actions = actionsLeft;
+	if (charge.attacked && actionsLeft === 0) fields.attacked = false;
+	if (charge.finalAttack && finalAttacks > 0) fields.finalAttacks = finalAttacks - 1;
+	const index = charge.weapon ? weaponAttacks.lastIndexOf(charge.weapon) : -1;
+	if (index >= 0) fields.weaponAttacks = weaponAttacks.filter((_, at) => at !== index);
+	const marked = [...untrained];
+	if (charge.untrained && marked.includes(charge.untrained)) fields.untrained = marked.filter((key) => key !== charge.untrained);
+	return fields;
+}
+
+/**
  * A count held to the static variant's range (p327).
  * @param {number} count
  * @param {number} bonus

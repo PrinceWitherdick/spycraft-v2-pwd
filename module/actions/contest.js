@@ -1,7 +1,7 @@
 import { appendControls, cardData, flagState, flaggedMessages, renderCard } from "../chat/cards.js";
 import { cardState, checkCardUpdate } from "../chat/check-card.js";
 import { skillLabel, t, warn } from "../i18n.js";
-import { askActiveGm } from "../queries.js";
+import { askActiveGm, noteNoGm } from "../queries.js";
 import { cardOutcome } from "../rules/check-card.js";
 import { sideHelp } from "../rules/conflict-play.js";
 import { synergyBoost } from "../chat/group-card.js";
@@ -305,6 +305,7 @@ export async function updateContest(message, change = {}) {
  * @param {string} sideKey
  */
 async function rollFor(message, sideKey) {
+	noteNoGm();
 	const state = contestState(message);
 	const kind = KINDS.get(state?.kind);
 	const side = state?.sides.find((entry) => entry.key === sideKey);

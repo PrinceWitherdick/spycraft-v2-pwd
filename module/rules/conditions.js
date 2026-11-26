@@ -701,6 +701,12 @@ export const CONDITION_SWAPS = Object.freeze({
 /** The statuses that end with the round they were gained in (Ready Stance's −2, p187). */
 export const ROUND_END_STATUSES = Object.freeze(Object.keys(CONDITIONS).filter((id) => CONDITIONS[id].endsWithRound));
 
+/**
+ * The statuses only a fight gives, which go when it ends (M149): flat-footed from its start (p325), reeling from a
+ * round's end (p326), and the stances that last to the character's next count (p348, p356).
+ */
+export const FIGHT_END_STATUSES = Object.freeze(["flatFooted", "reeling", "braced", "totalDefense", "fightDefensively"]);
+
 /** The statuses that end with the scene, quietly (a Cheap Shot's weakness, p357). */
 export const SCENE_END_STATUSES = Object.freeze(Object.keys(CONDITIONS).filter((id) => CONDITIONS[id].endsWithScene));
 

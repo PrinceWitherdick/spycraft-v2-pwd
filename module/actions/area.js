@@ -1,7 +1,7 @@
 import { appendControls, flagState, flaggedMessages, postCard, postNote, renderCard } from "../chat/cards.js";
 import { cardState } from "../chat/check-card.js";
 import { t, warn } from "../i18n.js";
-import { askActiveGm } from "../queries.js";
+import { askActiveGm, mayPlaceOn } from "../queries.js";
 import {
 	CLUSTER,
 	HOT_CASING,
@@ -28,6 +28,7 @@ import {
 	groundZero,
 	hotCasing,
 	ricochetDistance,
+	safeRegionData,
 	smothered,
 	splashDamage,
 	squaresOutline
@@ -51,7 +52,7 @@ import { afterHit, contagionName, exposeTo, keyOf, startFire, startGas, startLig
 import { flatSave, rollSave } from "./save.js";
 import { actorToken } from "./scene.js";
 import { hurtPrior, noteHurt } from "./standing.js";
-import { blastCover, blastMoves, shieldedFrom } from "./map-reading.js";
+import { blastCover, blastMoves, offCanvas, shieldedFrom } from "./map-reading.js";
 import { ownCover } from "./cover-feats.js";
 import { cachedHolders } from "./team-rules.js";
 
@@ -292,18 +293,22 @@ export function squareMiddle(region) {
 /**
  * The GM's side of createRegion. Players may only place the system's own areas.
  * @param {{scene: string, data: object}} input
+ * @param {{user: User}} [context]
  * @returns {Promise<string|null>}
  */
-async function onRegionQuery({ scene, data, remove = null }) {
+async function onRegionQuery({ scene, data, remove = null }, { user } = {}) {
 	const document = game.scenes.get(scene);
+	// Only someone with a token on the scene, and only a Region the system itself would draw (M149).
+	if (!mayPlaceOn(user, document)) return null;
 	// A doused square set alight goes (M146); no other Region may be removed this way.
 	if (document && remove) {
 		const region = document.regions.get(remove);
 		if (region?.getFlag(SYSTEM_ID, "doused")) await region.delete();
 		return null;
 	}
-	if (!document || !data?.flags?.[SYSTEM_ID]) return null;
-	const [region] = await document.createEmbeddedDocuments("Region", [data]);
+	const clean = safeRegionData(data, { flagKey: SYSTEM_ID, visibilities: Object.values(CONST.REGION_VISIBILITY) });
+	if (!clean) return null;
+	const [region] = await document.createEmbeddedDocuments("Region", [clean]);
 	return region?.uuid ?? null;
 }
 
@@ -1221,7 +1226,7 @@ async function deviateMiss(message, { hit = false } = {}) {
 		const size = scene.grid.size;
 		// Carry the aimed point itself that far, so a 2 × 2 Ground Zero aimed on a grid corner lands on one too.
 		const intended = { x: aimed.x + (square.x - Math.floor(start.x)) * size, y: aimed.y + (square.y - Math.floor(start.y)) * size };
-		let landing = stopAtWalls(aimed, intended);
+		let landing = stopAtWalls(scene, aimed, intended);
 		// A shot that hits an obstacle may ricochet off it (p348).
 		if (landing.x !== intended.x || landing.y !== intended.y) {
 			amount = await areaAmount(attack, rolls);
@@ -1316,17 +1321,20 @@ async function ricochet({ scene, from, at, remaining, damage, rolls }) {
 	const start = toSquares(scene, at);
 	const square = deviate({ x: Math.floor(start.x), y: Math.floor(start.y) }, { attackAngle: angle, distance: ricochetDistance(remaining), direction: direction.total });
 	const size = scene.grid.size;
-	return stopAtWalls(at, { x: (square.x + 0.5) * size, y: (square.y + 0.5) * size });
+	return stopAtWalls(scene, at, { x: (square.x + 0.5) * size, y: (square.y + 0.5) * size });
 }
 
 /**
  * Where a deviating shot stops: at the first wall between the square aimed at
- * and where it would land, which it hits instead (p348).
+ * and where it would land, which it hits instead (p348). Only the scene on the canvas has walls to read; on another,
+ * the shot lands where it deviated to, and the user is told (M149).
+ * @param {Scene} scene
  * @param {{x: number, y: number}} origin
  * @param {{x: number, y: number}} destination
  * @returns {{x: number, y: number}}
  */
-function stopAtWalls(origin, destination) {
+function stopAtWalls(scene, origin, destination) {
+	if (offCanvas(scene)) return destination;
 	try {
 		const collision = CONFIG.Canvas.polygonBackends.move.testCollision(origin, destination, { type: "move", mode: "closest" });
 		if (!collision) return destination;

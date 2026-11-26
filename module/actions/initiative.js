@@ -4,7 +4,7 @@ import { cardState, postCheckCard, staleInitiative } from "../chat/check-card.js
 import { t, warn } from "../i18n.js";
 import { PLAIN_CHECK, cardFluid, cardOutcome } from "../rules/check-card.js";
 import { SHAKEN, costsInitiative } from "../rules/conditions.js";
-import { FLUID_EVENTS, delay, press } from "../rules/initiative.js";
+import { FLUID_EVENTS, delay, press, staleFight } from "../rules/initiative.js";
 import { stackModifiers } from "../rules/modifiers.js";
 import { SETTINGS, getSetting } from "../settings.js";
 import { canAct, ownTurn } from "./combat-actions.js";
@@ -357,6 +357,9 @@ async function syncCard(message, data, userId) {
 		if (updates.length) await combat.keepTurn(() => combat.updateEmbeddedDocuments("Combatant", updates, { turnEvents: false, [QUIET_OPTION]: true }));
 		return;
 	}
+	// A card from an earlier round, or another fight, was counted as its round ended (M149).
+	const { combat, round } = shotClock(actor);
+	if (staleFight(state.fight, { combat, round })) return;
 	// A critical failure on any check costs the count too (Table 5.2). The card shows it, so it needs no notice.
 	await setFluid(actor, message.id, cardFluid(state), { quiet: true });
 }

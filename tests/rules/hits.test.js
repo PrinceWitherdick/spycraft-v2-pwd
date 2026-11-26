@@ -46,6 +46,8 @@ describe("shot amounts, resistance and DR", () => {
 		expect(shotAmount(9, true)).toBe(4);
 		expect(shotAmount(1, true)).toBe(1);
 		expect(shotAmount(7.6)).toBe(7);
+		// Half of nothing is still nothing (M149).
+		expect(shotAmount(0, true)).toBe(0);
 	});
 
 	it("reads resistance by code or by damage type, and immunity as all", () => {
@@ -273,6 +275,14 @@ describe("planStandardHit", () => {
 		const armored = standard({ sceneDamage: 30, combat: combatProfile({ dr: { melee: 6, ranged: 6 } }) });
 		const plan = await planStandardHit(armored, { amounts: [4] }, dice(1));
 		expect(added(plan)).toEqual(["unconscious"]);
+	});
+
+	it("makes no Damage save, critical or not, against damage resisted to nothing (p333, p335; M149)", async () => {
+		const fireproof = standard({ combat: combatProfile({ resistances: { fire: "all" } }) });
+		const plan = await planStandardHit(fireproof, { amounts: [8], types: ["fire"], criticalDice: 1 }, dice(1));
+		expect(plan.add).toEqual([]);
+		expect(plan.saves ?? []).toEqual([]);
+		expect(keys(plan)).toEqual(["spycraft.damage.noEffect"]);
 	});
 
 	it("stops at death", async () => {

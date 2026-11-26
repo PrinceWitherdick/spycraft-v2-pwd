@@ -132,6 +132,24 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
 - Initiative, attacks, damage, cover, conditions and grapples; rules read from the map: reach, areas, light,
   sight and hearing (M5, M15, M21–M24, M53).
 - Explosives, Disarm, drawn weapons, Size and reach, villain checks and drain (M29, M51).
+- A fight's state holds together (M149):
+  - Stepping the tracker back a round and on again doesn't play the round's end twice: no second bleed, condition
+    costs or count change, and fires and gas don't move on again. The GC is told stepping back doesn't undo it.
+  - A check card changed in a later round, or in another fight, files no Initiative cost again.
+  - Deleting an attack card gives back the half actions it charged, as it already gave back shots and feat uses.
+  - A fight that ends takes flat-footed, reeling and the one-round stances with it.
+  - A deleted token lets go of its grapple and leaves its stand offs; a deleted stand off card leaves no one
+    vulnerable.
+  - Reeling is kept on the combatant, so a reload or a second GC between rounds doesn't lose it; a second GC's Next
+    Round goes through the active GC's client. One combatant failing doesn't stop the round's end.
+  - Two hits on one character at once both land, and a damage card marks each target applied as its hit is dealt.
+  - A critical hit on damage a standard NPC wholly resists makes no Damage save; half of no damage is none.
+  - Asking the GC's client times out after 5 minutes rather than hanging, and a Refresh's die is spent only once its
+    card is claimed. Players can ask the GC's client to place only the system's own Regions and hazards, on a scene
+    where they have a token.
+  - A player who attacks, moves in a fight or rolls a contest with no GC logged in is told once a session that the
+    fight's bookkeeping waits. Deviation and drunks' staggering skip the walls of a scene the client isn't viewing,
+    and say so.
 - Players are told when their Initiative Count changes or will change at the round's end. Attack, save and
   check cards and damage reports say what they cost or earn the count, the attack dialog shows an action's
   cost before it's made, and each player gets their own end-of-round result.

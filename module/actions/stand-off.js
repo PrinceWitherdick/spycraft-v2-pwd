@@ -384,6 +384,34 @@ async function onCreated(message) {
 }
 
 /**
+ * A stand off card deleted before it's over leaves no one vulnerable for it (M149). Active GM.
+ * @param {ChatMessage} message
+ */
+async function onDeleted(message) {
+	const state = contestState(message);
+	if (state?.kind !== "standOff" || state.over || game.user !== game.users.activeGM) return;
+	for (const member of everyone(state)) {
+		const actor = fromUuidSync(member.uuid);
+		if (actor) await dropVulnerable(actor, { endingStandOff: message.id });
+	}
+}
+
+/**
+ * A member whose token is deleted leaves every stand off they're in, which ends one with a side left alone (M149).
+ * Active GM.
+ * @param {TokenDocument} token
+ */
+async function onTokenDeleted(token) {
+	if (game.user !== game.users.activeGM) return;
+	if (token.actorLink && token.parent?.tokens.some((other) => other.id !== token.id && other.actorId === token.actorId)) return;
+	const uuid = token.actorLink ? `Actor.${token.actorId}` : (token.actor?.uuid ?? `${token.uuid}.Actor.${token.actorId}`);
+	for (const message of contestsOf(uuid, "standOff")) {
+		const state = contestState(message);
+		await updateContest(message, await leave(message, state, uuid, t("spycraft.standOff.gone", { name: token.name })));
+	}
+}
+
+/**
  * Each round starts with the stand off's Resolve check (p362): the GM's
  * client opens a new round on every stand off still going.
  * @param {Combat} combat
@@ -462,6 +490,8 @@ export function registerStandOffs() {
 		actions: ACTIONS
 	});
 	Hooks.on("createChatMessage", onCreated);
+	Hooks.on("deleteChatMessage", (message) => onDeleted(message).catch((error) => console.error(error)));
+	Hooks.on("deleteToken", (token) => onTokenDeleted(token).catch((error) => console.error(error)));
 	Hooks.on("updateCombat", onCombatRound);
 	Hooks.on("updateActor", onActorUpdated);
 }

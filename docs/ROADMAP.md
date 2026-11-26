@@ -5283,11 +5283,51 @@ built rules as written. The findings and judgement calls are in `docs/plans/m148
   `m57-combat.smoke.js`, `npm run premades` (premades holding the Scientist or Virtuoso), `npm run pack` and the layout
   batch. Generous on a damage card uses the card's usual button.
 
+### M149: A fight's state (built; not yet smoke-tested in Foundry)
+The first of the combat audit's milestones (`docs/plans/m149-m156.md` §4). Faults in a fight's state, not its numbers.
+- **The round reached twice.** `alreadyRun` (`module/rules/initiative.js`). Combat flags `settledRound` and
+  `startedRound`: `#endRound` and `_onStartRound` (reeling, `advanceHazards`, the round-start listeners) do nothing for
+  a round already run. Combatant fields `turnStarted` and `turnEnded`: a turn's start (hazards, Refresh, forfeited
+  halves, resets) and its end's `noteCompulsions` run once per turn, which also covers a delayed count coming round
+  again. `previousRound` and `previousTurn` tell the GC stepping back doesn't undo a round.
+- **Old cards.** `postCheckCard` stamps `fight: {combat, round}` (`shotClock`); `syncCard` skips a non-Initiative card
+  whose stamp differs from the roller's fight now (`staleFight`). Unstamped cards, from before, are let through.
+- **Deleted cards.** `recordAttack` returns its `AttackCharge`, which the attack keeps on its card
+  (`ATTACK_CHARGE_FLAG`). On delete, the deleting client clears the card's pending modifiers and, in the same fight and
+  round, `refundCharge`'s fields: half actions, the action, a final attack, the weapon's entry and an untrained mark.
+  `attacked` goes only when nothing else was done that round.
+- **A fight's end.** `FIGHT_END_STATUSES` (flat-footed, reeling, braced, Total Defense, Fight Defensively) come off the
+  former combatants on `deleteCombat`, unless they're in another started fight. Held attacks' notes keep their Roll
+  button, since a hang-time attack can still be rolled by hand.
+- **Deleted tokens.** `grappleOf` leaves out partners who don't resolve (`withoutGone`); a `deleteToken` handler
+  releases the token's holds on both sides (`releaseGone` for an unlinked token's partners). The token leaves its
+  stand offs, and a stand off card deleted before it's over drops its members' vulnerability.
+- **One GC's memory.** Reeling is `system.reelingNext` on the combatant. A non-active GC's Next Round asks the active
+  GC (`askActiveGm`), and a second click waits on the first (`#ending`). `#settleCombatant` runs each combatant in a
+  try, and a failure is a line on the GC's summary. `resolving`, `dealing`, `claiming` and `settling` are left as they
+  were (plan: unless a two-GC test shows them fail).
+- **Two hits.** `applyDamage` reads, plans and writes in its actor's queue (`inHitQueue`, `planAndWrite`); the
+  listeners, statuses and saves run after it. `applyTo` records each target applied as its hit is dealt.
+- **Resisted criticals (p333, p335).** A standard NPC's Damage save needs `added > 0`; items already needed damage.
+  `shotAmount(0, true)` is 0.
+- **Queries.** `askActiveGm` times out after `ANSWER_TIMEOUT` and returns null with a warning. Refresh claims its card
+  before spending the die, and hands it back if the die can't be paid. `onHazardQuery` and `onRegionQuery` take the
+  asker (`mayPlaceOn`: a GC, or a player with a token on the scene) and rebuild their input (`safeHazardArgs`,
+  `safeRegionData` in `module/rules/areas.js`); a Region gets no behaviours, ownership or other modules' flags.
+- **No GC.** `noteNoGm` warns a player once a session on an attack, a contest roll or a move in a fight.
+- **Another scene.** `offCanvas` (`module/actions/map-reading.js`) tells the user once a scene; deviation's
+  `stopAtWalls` and `driftDrunks` skip a scene that isn't on the canvas.
+- Unit tests: 17,487 before; 17,506 after, all passing (`initiative.test.js`, `hits.test.js`, `areas.test.js`).
+  `npm run lint` and `npm run build` pass.
+- **Not run (no Foundry in the cloud session):** `tests/foundry/m149-fight-state.smoke.js` (the round stepped back,
+  the stale save card, the deleted attack card, the deleted fight, the deleted holder, two hits at once), the combat,
+  grapples and areas batches, and two-GC tests (the harness logs in one GC). M147's and M148's batches are still unrun.
+
 ## Planned: the combat audit (2026-11-25)
 Five auditors read the combat system on 2026-11-25: p325–363 against the code, every combat option by whether the fight
 applies it, a fight walked click by click, and the combat code for faults. The rules are nearly all there. What's left is
 about 25 small rules, a handful of faults in a fight's state, and a good deal of friction at the table. The briefs, the
-order and the open questions are in `docs/plans/m149-m156.md`. Nothing is built.
+order and the open questions are in `docs/plans/m149-m156.md`. M149 is built (above).
 
 - **M149: A fight's state.** The round's end played twice, old cards charging Initiative again, statuses and grapples
   that outlive a fight or a token, two hits losing one.

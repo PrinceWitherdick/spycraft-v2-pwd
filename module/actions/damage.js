@@ -1,6 +1,7 @@
 import { commitCheckChange, registerCardAction } from "../chat/check-card.js";
 import { postCard, renderCard } from "../chat/cards.js";
 import { localizeMessage, t, warn } from "../i18n.js";
+import { serialQueue } from "../queries.js";
 import { EXPOSURE } from "../rules/attribute-damage.js";
 import { cardOutcome, saveResolvable } from "../rules/check-card.js";
 import { COVER_FIRE } from "../rules/combat.js";
@@ -166,20 +167,12 @@ async function tell(actor, entry, { silent = false, report = null } = {}) {
 }
 
 /**
- * Apply a plan from module/rules/hits.js: one update for the actor's
- * numbers, then its conditions, fluid Initiative, a report and the saves it
- * calls for.
+ * Save the health and other fields a plan sets. They're absolute values worked out from the actor as it was, so a hit
+ * writes them in its actor's queue (applyDamage).
  * @param {Actor} actor
- * @param {import("../rules/hits.js").HitPlan} plan
- * @param {object} options
- * @param {string} options.title
- * @param {string} [options.reason]
- * @param {string} [options.source] Keys the fluid Initiative the plan costs.
- * @param {boolean} [options.silent=false]
- * @param {HitReport} [options.report] Where a silent plan's lines and rolls go.
- * @param {Roll[]} [options.rolls]
+ * @param {object} plan
  */
-async function applyPlan(actor, plan, { title, reason = "", source = foundry.utils.randomID(), silent = false, report = null, rolls = [] }) {
+async function writePlan(actor, plan) {
 	const system = actor.system;
 	const update = {};
 	for (const [key, value] of Object.entries(plan.update)) {
@@ -195,6 +188,44 @@ async function applyPlan(actor, plan, { title, reason = "", source = foundry.uti
 		} else update[`system.${key}`] = value;
 	}
 	if (!foundry.utils.isEmpty(update)) await actor.update(update);
+}
+
+/**
+ * Each actor's queue of hits being planned and written (M149). A hit reads the actor, may wait on a question (Lifeline,
+ * the limb), then writes absolute values; a second hit, or the round's bleeding, planned meanwhile would be
+ * overwritten. Keyed by UUID.
+ * @type {Map<string, (task: () => Promise<unknown>) => Promise<unknown>>}
+ */
+const HIT_QUEUES = new Map();
+
+/**
+ * Run a task in an actor's hit queue.
+ * @param {Actor} actor
+ * @param {() => Promise<unknown>} task
+ * @returns {Promise<unknown>}
+ */
+function inHitQueue(actor, task) {
+	let queue = HIT_QUEUES.get(actor.uuid);
+	if (!queue) HIT_QUEUES.set(actor.uuid, (queue = serialQueue()));
+	return queue(task);
+}
+
+/**
+ * Apply a plan from module/rules/hits.js: one update for the actor's
+ * numbers, then its conditions, fluid Initiative, a report and the saves it
+ * calls for.
+ * @param {Actor} actor
+ * @param {import("../rules/hits.js").HitPlan} plan
+ * @param {object} options
+ * @param {string} options.title
+ * @param {string} [options.reason]
+ * @param {string} [options.source] Keys the fluid Initiative the plan costs.
+ * @param {boolean} [options.silent=false]
+ * @param {HitReport} [options.report] Where a silent plan's lines and rolls go.
+ * @param {Roll[]} [options.rolls]
+ */
+async function applyPlan(actor, plan, { title, reason = "", source = foundry.utils.randomID(), silent = false, report = null, rolls = [], written = false }) {
+	if (!written) await writePlan(actor, plan);
 	if (plan.remove.length) await removeStatuses(actor, plan.remove);
 
 	const lines = plan.lines.map(localizeMessage);
@@ -266,6 +297,31 @@ async function chooseLimb(key) {
 }
 
 /**
+ * A hit's plan, worked out from the actor as it is and written, in the actor's hit queue (inHitQueue).
+ * @param {Actor} actor
+ * @param {"special"|"standard"} kind
+ * @param {Hit} cut The hit, its dice cut.
+ * @param {Hit} hit The hit as it was given.
+ * @returns {Promise<{plan: object, before: {vitality: number, wounds: number}, dice: object}>}
+ */
+async function planAndWrite(actor, kind, cut, hit) {
+	const dice = foundryDice();
+	const target = hitTarget(actor);
+	// A special character's hit may stop at 0 with an Explorer's Lifeline, asked of their player as it's planned (p35).
+	if (kind !== "standard" && !hit.silent) {
+		const { lifelineAsker } = await import("./close-combat.js");
+		const asker = lifelineAsker(actor);
+		if (asker) target.lifeline = asker;
+		// The GC picks the limb a broken or maimed limb is (Table 5.5, p334), asked as the injury is planned.
+		target.chooseLimb = chooseLimb;
+	}
+	const plan = kind === "standard" ? await planStandardHit(target, cut, dice) : await planSpecialHit(target, cut, dice);
+	const before = { vitality: actor.system.vitality?.value ?? 0, wounds: actor.system.wounds?.value ?? 0 };
+	await writePlan(actor, plan);
+	return { plan, before, dice };
+}
+
+/**
  * Apply a hit to an actor and report what happened.
  * @param {Actor} actor
  * @param {Hit} hit
@@ -301,21 +357,11 @@ export async function applyDamage(actor, hit) {
 	}
 	const landed = phased.hit;
 	if (!landed) return false;
-	const dice = foundryDice();
-	const target = hitTarget(actor);
 	// Fall Guy and Spider Mastery take points off each die of collision or falling damage (p83, p198).
 	const cut = cutHit(landed, ownDamageCuts(actor.system.featEffects));
-	// A special character's hit may stop at 0 with an Explorer's Lifeline, asked of their player as it's planned (p35).
-	if (kind !== "standard" && !hit.silent) {
-		const { lifelineAsker } = await import("./close-combat.js");
-		const asker = lifelineAsker(actor);
-		if (asker) target.lifeline = asker;
-		// The GC picks the limb a broken or maimed limb is (Table 5.5, p334), asked as the injury is planned.
-		target.chooseLimb = chooseLimb;
-	}
-	const plan = kind === "standard" ? await planStandardHit(target, cut, dice) : await planSpecialHit(target, cut, dice);
-	const before = { vitality: actor.system.vitality?.value ?? 0, wounds: actor.system.wounds?.value ?? 0 };
-	await applyPlan(actor, plan, { title, reason: hit.reason, source: hit.source, silent: hit.silent, report: hit.report, rolls: dice.rolls });
+	// Read, planned and written in the actor's queue, so a hit planned meanwhile doesn't overwrite this one (M149).
+	const { plan, before, dice } = await inHitQueue(actor, () => planAndWrite(actor, kind, cut, hit));
+	await applyPlan(actor, plan, { title, reason: hit.reason, source: hit.source, silent: hit.silent, report: hit.report, rolls: dice.rolls, written: true });
 	const lost = {
 		vitality: Math.max(0, before.vitality - (actor.system.vitality?.value ?? 0)),
 		wounds: Math.max(0, before.wounds - (actor.system.wounds?.value ?? 0)),

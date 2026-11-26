@@ -1823,6 +1823,7 @@
       "diceToSpend": "Dice to spend",
       "spend": "Spend",
       "needsGM": "A GC needs to be logged in to change this card.",
+      "gmNoAnswer": "The GC's client didn't answer. Nothing was changed; try again, or ask the GC.",
       "changeRefused": "The card no longer allows that. Any dice spent were given back.",
       "longDays": "Over 8 hours: done 8 hours a day, over {days} days. A second 8 hours in one day counts as a day without sleep, and a Concentration check needs its 8 hours unbroken (p104).",
       "jinxAsk": "Use Jinx, so {name} activates this error for 1 action die less?",
@@ -4537,6 +4538,7 @@
       "noInterrupt": "Gladiators: no one may interrupt the stand off {name} is in.",
       "startRound": "Start the round's Resolve check",
       "hurt": "{name} takes damage: the stand off ends and everyone is back in the fight.",
+      "gone": "{name} has left the scene, and the stand off.",
       "over": "The stand off is over; {name}'s side is left standing."
     },
     "ammo": {
@@ -4702,6 +4704,10 @@
       },
       "roundEnds": "End of round {round}",
       "roundLine": "{name}: {from} → {to} ({change}). {notes}",
+      "roundFailed": "{name}: the round's end couldn't be worked out for them; see the console, and settle them by hand.",
+      "offCanvas": "The walls and squares of {scene} can only be read while it's the scene you're viewing; until then they're left out.",
+      "noGm": "No GC is logged in, so the fight's bookkeeping waits: hits won't take flat-footed off, moves won't cost Aim or Brace, and contests won't update.",
+      "steppedBack": "Stepping back doesn't undo a round's end. Its bleeding, costs and counts stand, and moving on won't settle it again.",
       "roundOwnLine": "End of round {round}: {name}'s Initiative Count goes {from} → {to} ({change}). {notes}",
       "cardLine": "Initiative at round end: {list}.",
       "noticeGained": "{name}: {list} to Initiative at round end.",

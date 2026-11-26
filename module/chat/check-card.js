@@ -12,7 +12,7 @@ import {
 } from "../actions/action-dice.js";
 import { missionEpoch, sceneEpoch } from "../actions/check-results.js";
 import { dramaticScene } from "../actions/dramatic.js";
-import { fluidCostLine } from "../actions/initiative.js";
+import { fluidCostLine, shotClock } from "../actions/initiative.js";
 import { perceivesActor } from "../actions/senses.js";
 import { inSight, readsMap } from "../actions/map-reading.js";
 import { actorToken } from "../actions/scene.js";
@@ -514,7 +514,9 @@ export async function postCheckCard(actor, state, roll, { messageMode, context =
 	// The numbers of the story's scene and mission it was rolled in, which a retry's count and a lingering threat or
 	// error read back (module/actions/check-fields.js), and the features' fields (registerCardFields).
 	const fields = Object.assign({}, ...[...CARD_FIELDS].map((provider) => provider(actor, state, context) ?? {}));
-	const card = { sceneCount: sceneEpoch(), missionCount: missionEpoch(), ...fields, ...state, boosts: [], threatDice: 0, errorDice: 0 };
+	// The fight and round it was rolled in, so a change in a later round doesn't file its Initiative cost again (M149).
+	const { combat, round } = shotClock(actor);
+	const card = { sceneCount: sceneEpoch(), missionCount: missionEpoch(), ...fields, ...state, fight: { combat, round }, boosts: [], threatDice: 0, errorDice: 0 };
 	const hidden = card.mode !== "active";
 	return postCard(actor, await renderCheckCard(card), {
 		rolls: roll ? [roll] : [],

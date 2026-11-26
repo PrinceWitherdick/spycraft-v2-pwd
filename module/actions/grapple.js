@@ -26,7 +26,8 @@ import {
 	squareKey,
 	startOutcome,
 	takeHold,
-	withModifier
+	withModifier,
+	withoutGone
 } from "../rules/grapple.js";
 import { attackKind } from "../rules/combat.js";
 import { ROUNDS_PER_MINUTE } from "../rules/areas.js";
@@ -80,7 +81,14 @@ let resolving = 0;
  * @param {Actor} actor
  * @returns {import("../rules/grapple.js").GrappleRecord}
  */
-export const grappleOf = (actor) => grappleRecord(actor?.getFlag(SYSTEM_ID, RECORD_FLAG));
+export const grappleOf = (actor) => withoutGone(storedGrapple(actor), (uuid) => !fromUuidSync(uuid));
+
+/**
+ * A character's grapple record as saved, with anyone in it who's since gone (grappleOf leaves them out).
+ * @param {Actor} actor
+ * @returns {import("../rules/grapple.js").GrappleRecord}
+ */
+const storedGrapple = (actor) => grappleRecord(actor?.getFlag(SYSTEM_ID, RECORD_FLAG));
 
 /**
  * Take off the vulnerable status that holding someone in a grapple (p359) or
@@ -1122,6 +1130,43 @@ async function onEffectDeleted(effect) {
 }
 
 /**
+ * A token deleted from the scene lets go of its holds, and anyone holding it lets go (M149). Its character's UUID no
+ * longer resolves if the token wasn't linked, so the others' records and statuses are cleaned here; a linked actor
+ * with another token on the scene keeps its holds. Active GM.
+ * @param {TokenDocument} token
+ */
+async function onTokenDeleted(token) {
+	if (game.user !== game.users.activeGM) return;
+	const scene = token.parent;
+	if (token.actorLink && scene?.tokens.some((other) => other.id !== token.id && other.actorId === token.actorId)) return;
+	const uuid = token.actorLink ? `Actor.${token.actorId}` : (token.actor?.uuid ?? `${token.uuid}.Actor.${token.actorId}`);
+	const self = token.actorLink ? fromUuidSync(uuid) : null;
+	const candidates = new Set([...game.actors, ...(scene?.tokens.map((other) => other.actor) ?? [])].filter(Boolean));
+	for (const actor of candidates) {
+		if (actor.uuid === uuid) continue;
+		const record = storedGrapple(actor);
+		const named = [...record.holding, ...record.heldBy, ...record.garroting, ...record.jointLockedBy, record.muting, record.sleeper?.target];
+		if (!named.includes(uuid)) continue;
+		if (self) await release(self, actor);
+		else await releaseGone(actor, uuid);
+	}
+}
+
+/**
+ * One side of release, for a character whose partner in the hold is gone: its record without them, and the statuses
+ * the hold gave it.
+ * @param {Actor} actor
+ * @param {string} uuid The partner who's gone.
+ */
+async function releaseGone(actor, uuid) {
+	const was = storedGrapple(actor);
+	const record = withoutGone(was, (id) => id === uuid);
+	await saveRecord(actor, record);
+	if (was.holding.length && !record.holding.length) await dropVulnerable(actor);
+	if (was.heldBy.length && !record.heldBy.length) await removeStatuses(actor, shotHoldOf(actor) ? ["pinned"] : ["held", "pinned"]);
+}
+
+/**
  * Whether a character is in a grapple, when the only action they may take is
  * a grapple check (p359).
  * @param {Actor} actor
@@ -1212,5 +1257,6 @@ export function registerGrapples() {
 		resolve: whileResolving(resolveClobber)
 	});
 	Hooks.on("deleteActiveEffect", onEffectDeleted);
+	Hooks.on("deleteToken", (token) => onTokenDeleted(token).catch((error) => console.error(error)));
 	registerGrappleGear();
 }

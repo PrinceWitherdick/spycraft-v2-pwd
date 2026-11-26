@@ -76,7 +76,7 @@ import { coupAllowed, coverHitIgnored } from "../../rules/guarding.js";
 import { raisedCover } from "../../rules/cover-feats.js";
 import { coverRulesOf } from "../cover-feats.js";
 import { combatantOf, firstUntrainedUse, fluidCostLine, inCombat } from "../initiative.js";
-import { animalMay, anticipatedBy, braceCovers, canAct, recordAttack, takeAction } from "../combat-actions.js";
+import { ATTACK_CHARGE_FLAG, animalMay, anticipatedBy, braceCovers, canAct, recordAttack, takeAction } from "../combat-actions.js";
 import { nextAttackModifiers, nextAttacksSpent } from "../maneuvers.js";
 import { teamMarkModifiers } from "../hit-triggers.js";
 import { actorRules, epochs, rollRules, rollerContext, ruleToggles, spendRuleUses, targetContext, tickedRules, firstRound } from "../feat-rules.js";
@@ -104,6 +104,8 @@ import { layDownFire, suppress } from "./lay-down-fire.js";
 import { convertedToSubdual, damageFor, damageTypes, standardDamage } from "./damage.js";
 import { carriedDefense, carriedItems } from "../item-defense.js";
 import { markChaseMultitask } from "../vehicles.js";
+import { noteNoGm } from "../../queries.js";
+import { SYSTEM_ID } from "../../system-id.js";
 
 /** The attack dialog, and the attack check rolled and posted from it. */
 
@@ -248,6 +250,7 @@ function clubReach(actor, target, situationOf) {
  */
 export async function rollAttack(actor, { weapon: weaponId = null, command = null, preset = null, opposed = null, charge = null, gadget = false } = {}) {
 	if (!actor.isOwner) return warn("spycraft.dice.notOwner", { name: actor.name });
+	noteNoGm();
 	// Dazed, stunned and unconscious characters take no actions (p342–344).
 	if (!canAct(actor)) return null;
 	// A paralyzed character, or a terrified one with nowhere to run, makes no attack at all (p344).
@@ -1288,7 +1291,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		// A launcher's or heavy vehicle weapon's Standard Attack takes a full action (p299–300, p316–317).
 		const time = preset?.time ?? featTrick?.time ?? weaponAttackTime({ category, subCategory: system?.subCategory ?? "", action }) ?? ACTIONS[action]?.time ?? "half";
 		// A pilot's multi-tasked shot goes in the chase's one half action, with nothing left to make cheaper (p367; M121).
-		await recordAttack(actor, charge ? "round" : multitask ? "half" : time, {
+		const charged = await recordAttack(actor, charge ? "round" : multitask ? "half" : time, {
 			untrained: fluid.some((entry) => entry.event === "untrained") ? weaponKey : null,
 			// Feats that make the action cheaper (Alpha Strike's Autofire, Executioner's Coup de Grace, p73, p196), some
 			// only with a weapon (Gunnery's vehicle weapons, p53).
@@ -1299,6 +1302,8 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 			// A Disarm without the weapon's proficiency takes twice as long, and nothing shortens it (Table 5.15, p354).
 			doubled: !charge && proficiencyAction(action, trick) && !basics.trained
 		});
+		// Kept on the card, so deleting it gives the round back (M149).
+		if (message && charged && message.isOwner) await message.setFlag(SYSTEM_ID, ATTACK_CHARGE_FLAG, charged);
 		// With no combat, the chase's own round marks the pilot's multi-tasking for the Maneuver checks (p100).
 		if (multitask) await markChaseMultitask(actor);
 	} else if (nextSpent) await combatantOf(actor).update(nextSpent, { turnEvents: false });

@@ -648,6 +648,13 @@ expired ones are deleted.
   Action) runs through `keepTurn`. It writes the combatants with `turnEvents: false`, then puts the
   turn back on whoever had it. Without it, the round's last turn would end for whoever the new
   counts put in the last slot, and a reeling combatant would keep reeling for an extra round.
+- **A round runs once (M149).** The combat's `settledRound` and `startedRound` flags, and each combatant's
+  `turnStarted` and `turnEnded`, keep a round's end and start, and a turn's, from running twice when the GC steps the
+  tracker back and on. Reeling waits on the combatant (`reelingNext`), not in a client's memory, and the round's end
+  runs on the active GC's client, which a player's or a second GC's Next Round asks. Check cards carry the fight and
+  round they were rolled in (`fight`), so a later change files no Initiative cost, and an attack card keeps what it
+  charged the round (`attackCharge`) to give back if it's deleted. `applyDamage` plans and writes each hit in its
+  actor's queue, so two at once don't overwrite each other.
 - Initiative checks are check cards with no threat or error, boostable in their own round only.
   Ties go to the higher Initiative bonus, then a hidden d20. The GC's encounter menu can roll one
   check for all hostile combatants, or one per kind of opponent (p325), using the group's best

@@ -453,6 +453,21 @@ export function releaseHold(a, b, ids) {
 }
 
 /**
+ * A record with everyone it names who's gone let go of (M149): a deleted token's character, whose hold would otherwise
+ * keep the other held for good.
+ * @param {GrappleRecord} record
+ * @param {(id: string) => boolean} gone
+ * @returns {GrappleRecord}
+ */
+export function withoutGone(record, gone) {
+	const named = new Set([...record.holding, ...record.heldBy, ...(record.garroting ?? []), ...(record.jointLockedBy ?? []),
+		record.muting, record.sleeper?.target].filter(Boolean));
+	let kept = record;
+	for (const id of named) if (gone(id)) kept = releaseHold(kept, grappleRecord(null), { a: "", b: id }).a;
+	return kept;
+}
+
+/**
  * Whether a record is in any grapple.
  * @param {GrappleRecord} record
  * @returns {boolean}
