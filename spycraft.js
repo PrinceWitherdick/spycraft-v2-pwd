@@ -185,6 +185,7 @@ import { registerTargeting } from "./module/actions/targeting.js";
 import { registerMoveRuler } from "./module/actions/move-ruler.js";
 import { combatAction, openTurnPanel, quickAttack, registerTurn } from "./module/actions/turn.js";
 import { attackWithGroup, registerCrowd } from "./module/actions/crowd.js";
+import { registerConditionHud } from "./module/actions/condition-tips.js";
 import { registerVehicleCrew } from "./module/actions/vehicle-crew.js";
 import { registerVehicleFeats } from "./module/actions/vehicle-feats.js";
 import { registerRequestCard } from "./module/chat/request-card.js";
@@ -445,6 +446,8 @@ Hooks.once("init", () => {
 	registerFluidInitiativeApp();
 	// The turn panel opening itself, quick attacks, the hotbar and keys, and the drag ruler's bands (M153).
 	registerTurn();
+	// The token HUD's conditions: their tooltips, the marks left out and "for … rounds" (M155).
+	registerConditionHud();
 	registerMoveRuler();
 	// Before the builder, whose own item hooks read the compendiums again.
 	registerPackEntries();

@@ -132,6 +132,16 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
 - Initiative, attacks, damage, cover, conditions and grapples; rules read from the map: reach, areas, light,
   sight and hearing (M5, M15, M21–M24, M53).
 - Explosives, Disarm, drawn weapons, Size and reach, villain checks and drain (M29, M51).
+- Conditions at a glance (M155):
+  - The token HUD lists only the book's conditions and the two Defense stances, in the book's order; the system's own
+    marks stay on the sheet. Shaken I–IV, the smoke densities and the Cheap Shot marks have pictures of their own.
+  - Every condition's tooltip says what it does, from the numbers the system plays: its modifiers, what it bars, what
+    it brings with it, when it ends and its page. On the sheet's chips, the condition picker, the token HUD and the
+    turn panel.
+  - A timed condition's chip shows the rounds it has left. In a fight, the sheet and the token HUD have a "For …
+    rounds" box: a condition added there lasts that long, or until removed when it's empty.
+  - The sheet says what conditions do to Defense, Initiative, saves and attacks, in a line under the conditions, in
+    the Modern sheet's breakdowns and on the Classic record's Misc boxes.
 - Running a crowd (M154):
   - Roll All, Roll NPCs and "Roll for them and start" roll one Initiative check for each kind of character no player
     owns, whatever its side; players' characters roll their own. A combatant's menu rolls its kind again, and the

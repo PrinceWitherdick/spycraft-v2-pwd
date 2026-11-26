@@ -23,6 +23,7 @@ import { giveUpInterest } from "../actions/interests.js";
 import { revealSubplot } from "../actions/subplot-play.js";
 import { AGENT_LOOKS, ATTRIBUTES, FOCUS_NOTES, FOCUS_OPTIONS, GEAR_TYPES, PROFICIENCIES, SAVES, SKILLS } from "../config.js";
 import { money, qualityName, signed, t, warn } from "../i18n.js";
+import { attackConditionPenalty } from "../rules/combat.js";
 import { postNote } from "../chat/cards.js";
 import { extraDice, extraLabel, spendExtraDice } from "../actions/bonus-dice.js";
 import { bookTextFor } from "../importer/book-text.js";
@@ -141,6 +142,29 @@ function sumLine(parts, base) {
 	const first = base === undefined ? (terms.shift()?.text ?? "") : String(base);
 	return terms.reduce((line, { text, op }) => `${line} ${op} ${text}`, first);
 }
+
+/**
+ * A row's Misc part, with what of it conditions make (M155): the Classic box's tooltip says so, and the Modern
+ * sheet's line shows conditions as a part of their own.
+ * @param {string} label
+ * @param {number} value The whole Misc.
+ * @param {number} conditions What conditions make of it.
+ * @returns {{label: string, value: string, misc: number, conditions: number, tip?: string}}
+ */
+function miscPart(label, value, conditions) {
+	const own = part(label, value);
+	if (!conditions) return { ...own, misc: value, conditions: 0 };
+	return { ...own, misc: value, conditions, tip: t("spycraft.conditionTips.miscTip", { misc: plain(value), conditions: signed(conditions), other: signed(value - conditions) }) };
+}
+
+/**
+ * A row's parts for its one-line breakdown: a Misc part that conditions make some of is split in two (M155).
+ * @param {object[]} parts
+ * @returns {object[]}
+ */
+const splitConditions = (parts) => parts.flatMap((entry) => (entry.conditions
+	? [{ ...entry, value: plain(entry.misc - entry.conditions) }, part("spycraft.conditionTips.numbers.conditions", entry.conditions)]
+	: [entry]));
 
 /**
  * The caption for naming a focus the book doesn't list: "Add a profession" under Profession (p99).
@@ -444,7 +468,13 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 		const abbr = (key) => `spycraft.attributesAbbr.${key}`;
 		// The record sheet's captions: "Int mod" and the like (p501).
 		const modPart = (key, value) => ({ label: t("spycraft.agent.record.attributeMod", { attribute: t(abbr(key)) }), value: plain(value) });
-		const row = (label, total, parts, extra = {}) => ({ label: t(label), total, parts, breakdown: sumLine(parts, extra.base), ...extra });
+		// A Misc part that conditions make some of shows them as a part of their own in the breakdown (M155); an attack's
+		// conditions come at the roll, so its line names them after the sum.
+		const row = (label, total, parts, extra = {}) => {
+			const line = sumLine(splitConditions(parts), extra.base);
+			const breakdown = extra.atRoll ? `${line}. ${t("spycraft.conditionTips.atRoll", { value: signed(extra.atRoll) })}` : line;
+			return { label: t(label), total, parts, breakdown, ...extra };
+		};
 		// A column of rows captioned once at the top: the total, the base, the attribute and misc (p501).
 		const columns = (base) => [t("spycraft.agent.record.totalBonus"), t(base), t("spycraft.agent.record.attrMod"), t("spycraft.agent.record.miscMod")];
 		const { defense, initiative } = system;
@@ -463,7 +493,7 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 			part("spycraft.agent.class", defense.class),
 			part(abbr("dex"), defense.mod),
 			part("spycraft.agent.size", defense.size),
-			part("spycraft.agent.misc", defense.origin + defense.conditions),
+			miscPart("spycraft.agent.misc", defense.origin + defense.conditions, defense.conditions),
 			part("spycraft.agent.armor", -defense.armor, "−")
 		], { area: "defense", base: defense.base, tooltip: t("spycraft.agent.defenseHint", {
 			class: defense.class, mod: defense.mod, size: signed(defense.size), origin: defense.origin, armor: signed(defense.armor)
@@ -471,7 +501,7 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 		const initiativeRow = row("spycraft.agent.initiative", signed(initiative.total), [
 			part("spycraft.agent.class", initiative.base),
 			part(abbr("dex"), initiative.mod),
-			part("spycraft.agent.misc", initiative.insight + initiative.conditions)
+			miscPart("spycraft.agent.misc", initiative.insight + initiative.conditions, initiative.conditions)
 		], { area: "initiative", action: "rollInitiative", tooltip: t("spycraft.agent.rollInitiative") });
 		const buildUp = (label, track, threshold) => ({
 			label: t(label),
@@ -526,7 +556,7 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 				return row(`spycraft.saves.${key}`, signed(save.total), [
 					part("spycraft.agent.record.baseSave", save.base),
 					modPart(attribute, save.mod),
-					part("spycraft.agent.record.miscMod", save.total - save.base - save.mod)
+					miscPart("spycraft.agent.record.miscMod", save.total - save.base - save.mod, save.conditions ?? 0)
 				], {
 					action: "rollSave",
 					data: { save: key },
@@ -541,7 +571,9 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 					part("spycraft.agent.record.miscMod", system.attack[key] - system.bab - mod(attribute))
 				], {
 					// Unarmed is the one attack with no weapon to pick; only the agent's owners make it.
-					...key === "unarmed" && actor.isOwner ? { action: "rollAttack", tooltip: `${t("spycraft.attack.roll")}: ${attackLabel(actor, null).label}` } : {}
+					...key === "unarmed" && actor.isOwner ? { action: "rollAttack", tooltip: `${t("spycraft.attack.roll")}: ${attackLabel(actor, null).label}` } : {},
+					// What conditions add at the roll (M155; module/rules/combat.js attackConditionPenalty).
+					atRoll: attackConditionPenalty(system.conditionEffects, { ranged: key === "ranged", attribute, kind: key === "ranged" ? "firearm" : key })
 				}
 			)) },
 			actionDice: {

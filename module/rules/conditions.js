@@ -12,6 +12,15 @@
 
 import { DEFENSE_BOOST } from "./action-dice.js";
 import { SMASH_DEFENSE } from "./vehicles.js";
+import { SYSTEM_PATH } from "../system-id.js";
+
+/**
+ * A picture of the system's own for a condition that core's icons/svg has none distinct for, in
+ * assets/icons/conditions (drawn by scripts/condition-icons.js; M155).
+ * @param {string} name The file's name without `.svg`.
+ * @returns {string}
+ */
+export const conditionIcon = (name) => `${SYSTEM_PATH}/assets/icons/conditions/${name}.svg`;
 
 /** What a Black Cat's curse adds to its targets' error ranges (p191). */
 export const BLACK_CAT_ERROR = 2;
@@ -62,7 +71,7 @@ const SLEEPING_BARS = Object.freeze([...new Set([...PARALYZED_BARS, ...HELD_BARS
 
 /**
  * Every condition, by the status id it's registered under.
- * - `img`: the token icon, from Foundry's own set.
+ * - `img`: the token icon, from Foundry's own set, or the system's own where it has none distinct (conditionIcon).
  * - `implies`: conditions that come with it.
  * - `effects`: its numbers, as `conditionModifiers` adds them up:
  *   - `attributes`: changes to attribute scores;
@@ -172,10 +181,10 @@ export const CONDITIONS = Object.freeze({
 	// Prone characters may crawl only by the bonus 5-ft. step (p344).
 	prone: { img: "icons/svg/falling.svg", effects: { meleeAttack: -2, attackers: { rangedFar: -2 }, crawl: true } },
 	reeling: { img: "icons/svg/clockwork.svg" },
-	shaken1: { img: "icons/svg/sound.svg", effects: { noTake: true, skillAttributes: { cha: -4, wis: -4 } } },
-	shaken2: { img: "icons/svg/sound.svg", implies: ["shaken1"], effects: { diceSurcharge: 1, initiative: -4, fluid: -2 } },
-	shaken3: { img: "icons/svg/sound.svg", implies: ["shaken2"], effects: { diceSurcharge: 2, saves: { reflex: -4, will: -4 } } },
-	shaken4: { img: "icons/svg/sound.svg", implies: ["shaken3"], effects: { diceSurcharge: Infinity, attack: -4 } },
+	shaken1: { img: conditionIcon("shaken1"), effects: { noTake: true, skillAttributes: { cha: -4, wis: -4 } } },
+	shaken2: { img: conditionIcon("shaken2"), implies: ["shaken1"], effects: { diceSurcharge: 1, initiative: -4, fluid: -2 } },
+	shaken3: { img: conditionIcon("shaken3"), implies: ["shaken2"], effects: { diceSurcharge: 2, saves: { reflex: -4, will: -4 } } },
+	shaken4: { img: conditionIcon("shaken4"), implies: ["shaken3"], effects: { diceSurcharge: Infinity, attack: -4 } },
 	sickened: { img: "icons/svg/biohazard.svg", effects: { attack: -2, skill: -2, damage: -2, save: -2 } },
 	// A sleeping character takes only passive actions (p344): no moving, attacking or combat action, though the Notice
 	// check that wakes them still rolls, so they keep their checks.
@@ -232,9 +241,9 @@ export const CONDITIONS = Object.freeze({
 	// Not conditions the book names: standing in smoke, by Table 5.14's light, moderate and dense fog or smoke.
 	// Vision checks suffer, and an attack into or out of the cloud meets its Defense bonus once, at the thickest
 	// smoke either side stands in (p353).
-	smokeLight: { img: "icons/svg/aura.svg", effects: { tags: { VIS: -1 }, smoke: 1 } },
-	smokeModerate: { img: "icons/svg/aura.svg", effects: { tags: { VIS: -2 }, smoke: 2 } },
-	smokeDense: { img: "icons/svg/aura.svg", effects: { tags: { VIS: -4 }, smoke: 4 } },
+	smokeLight: { img: conditionIcon("smokeLight"), effects: { tags: { VIS: -1 }, smoke: 1 } },
+	smokeModerate: { img: conditionIcon("smokeModerate"), effects: { tags: { VIS: -2 }, smoke: 2 } },
+	smokeDense: { img: conditionIcon("smokeDense"), effects: { tags: { VIS: -4 }, smoke: 4 } },
 	// Not conditions the book names: on fire (p339), holding one's breath (p351), and breathing from a mask or
 	// air supply, which ignores smoke and gas (p351). The fire's damage lives on the actor (module/actions/hazards.js).
 	burning: { img: "icons/svg/fire.svg" },
@@ -258,10 +267,10 @@ export const CONDITIONS = Object.freeze({
 	// Not conditions the book names: a Cheap Shot's weakness (p357), −2 with every attack and skill check keyed to one
 	// attribute, or −10 ft. Speed, until the scene ends or a Fortitude save (module/actions/cheap-shot.js).
 	...Object.fromEntries(CHEAP_SHOT_WEAKNESSES.filter((key) => key !== "speed").map((key) => [cheapShotStatus(key), {
-		img: "icons/svg/daze.svg", notCondition: true, endsWithScene: true,
+		img: conditionIcon(cheapShotStatus(key)), notCondition: true, endsWithScene: true,
 		effects: { skillAttributes: { [key]: CHEAP_SHOT.checks }, attackAttributes: { [key]: CHEAP_SHOT.checks } }
 	}])),
-	[cheapShotStatus("speed")]: { img: "icons/svg/daze.svg", notCondition: true, endsWithScene: true, effects: { speed: CHEAP_SHOT.speed } },
+	[cheapShotStatus("speed")]: { img: conditionIcon(cheapShotStatus("speed")), notCondition: true, endsWithScene: true, effects: { speed: CHEAP_SHOT.speed } },
 	// Not conditions the book names (M65; module/actions/hit-triggers.js). An Atemi's temporary point off Str, Dex or Wis
 	// until the scene ends (p190), and Undermine's hold on a Taunt's loser, who can't spend action dice (p207). Each
 	// effect's own numbers, its `adds` flag, say how much (the attribute, the Cha modifier off Initiative and skills).

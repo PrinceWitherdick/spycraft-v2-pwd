@@ -38,6 +38,7 @@ import { AMMO_KINDS, AMMO_LOADS } from "../module/rules/ammo.js";
 import { CONDITIONS } from "../module/rules/conditions.js";
 import { MOVE_BANDS, PANEL_STANCES } from "../module/rules/turn-panel.js";
 import { HEALTH_WORDS, NPC_HEALTH_MODES } from "../module/rules/crowd.js";
+import { TIP_LINE_KEYS } from "../module/rules/condition-tips.js";
 import { DAMAGE_KINDS, SUBDUAL_THRESHOLDS, TABLE_OF_OUCH } from "../module/rules/damage.js";
 import { FLUID_EVENTS, INITIATIVE_MODES } from "../module/rules/initiative.js";
 import { EQUIPMENT_KINDS, NPC_CATEGORIES, NPC_GRADES } from "../module/rules/npc.js";
@@ -501,7 +502,12 @@ describe("localization", () => {
 		...under("squad.results", ["hit", "miss", "open", "gone"]),
 		...under("squad.surprisePicks", ["opponents", "agents"]),
 		...under("settings.npcHealth", ["name", "hint", ...NPC_HEALTH_MODES]),
-		...under("settings.passOverUnable", ["name", "hint"])
+		...under("settings.passOverUnable", ["name", "hint"]),
+		// M155: conditions at a glance (module/rules/condition-tips.js, module/actions/condition-tips.js).
+		...under("conditionTips.lines", TIP_LINE_KEYS),
+		...under("conditionTips.ends", ["round", "scene", "fight"]),
+		...under("conditionTips.numbers", ["line", "defense", "initiative", "unarmed", "melee", "ranged", "conditions"]),
+		...under("conditionTips", ["noNumbers", "implies", "page", "roundsShort", "roundsFor", "roundsUnit", "forRoundsHint", "miscTip", "atRoll"])
 	];
 
 	// Quoted keys that name a group of keys, such as a tab label prefix.

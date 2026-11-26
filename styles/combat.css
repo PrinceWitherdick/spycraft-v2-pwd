@@ -107,6 +107,77 @@ scrolls under its search box. */
 	background: var(--spycraft-faint);
 }
 
+/* M155: the search box in a row with the "for … rounds" box a fight brings, the rounds a timed condition has left at
+its chip's end, the line saying what conditions do to the numbers, and the Misc boxes they make some of. */
+.spycraft .spycraft-conditions__tools {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	margin-bottom: 0.35rem;
+}
+
+.spycraft .spycraft-conditions__tools .spycraft-conditions__search {
+	flex: 1;
+	min-width: 0;
+	width: auto;
+	margin: 0;
+}
+
+.spycraft .spycraft-conditions__rounds {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 0.25rem;
+	margin: 0;
+	white-space: nowrap;
+}
+
+.spycraft .spycraft-conditions__rounds input {
+	width: 3.5rem;
+	text-align: center;
+}
+
+.spycraft .spycraft-condition__name {
+	flex: 1;
+	min-width: 0;
+	text-align: start;
+}
+
+.spycraft .spycraft-condition__rounds {
+	flex: none;
+	font-size: var(--spycraft-font-xs, 0.7rem);
+	font-weight: normal;
+	white-space: nowrap;
+}
+
+.spycraft .spycraft-conditions__numbers {
+	margin: 0.35rem 0 0;
+}
+
+.spycraft .spycraft-box--conditions {
+	box-shadow: inset 0 -2px 0 var(--spycraft-selected, currentColor);
+}
+
+/* The token HUD's "for … rounds" box, over its statuses (module/actions/condition-tips.js). */
+.spycraft-hud-rounds {
+	display: flex;
+	grid-column: 1 / -1;
+	align-items: center;
+	justify-content: center;
+	gap: 0.25rem;
+	width: 100%;
+	margin: 0 0 0.25rem;
+	color: var(--color-text-light-highlight, #fff);
+	font-size: var(--font-size-12, 0.75rem);
+	white-space: nowrap;
+}
+
+.spycraft-hud-rounds input {
+	width: 3rem;
+	height: 1.5rem;
+	text-align: center;
+}
+
 .spycraft .spycraft-injuries,
 .spycraft .spycraft-fluid__pending {
 	margin: 0;

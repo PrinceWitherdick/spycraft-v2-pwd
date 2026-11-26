@@ -1,0 +1,144 @@
+/**
+ * M155: conditions at a glance. The token HUD's statuses (the book's conditions and the two stances, in order, the
+ * marks left out), each condition's tooltip on the HUD, the sheet's chips, the picker and the turn panel, the rounds a
+ * timed one has left on its chip, "for … rounds" when one is added by hand in a fight (the HUD, the search list and
+ * the picker), and what conditions do to the sheet's numbers.
+ */
+import { addStatus } from "../../module/actions/conditions.js";
+import { HUD_STATUSES } from "../../module/rules/condition-tips.js";
+import { CONDITIONS } from "../../module/rules/conditions.js";
+import { answerDialog, describe, expect, importFromPack, it, renderSheet, waitFor } from "./harness.js";
+import { SLOW, agentWithGear, click, fight, loc, pause, tokensDrawn, viewScene } from "./helpers.js";
+
+/** The effect that holds a status alone. */
+const effectOf = (actor, id) => actor.effects.find((effect) => effect.statuses.size === 1 && effect.statuses.has(id));
+
+/** An agent and a Thug on the map, in a fight under way. */
+async function inAFight() {
+	const agent = await agentWithGear();
+	const thug = await importFromPack("npcs", "Thug");
+	await viewScene([{ actor: agent, x: 5, y: 5 }, { actor: thug, x: 7, y: 5, disposition: CONST.TOKEN_DISPOSITIONS.HOSTILE }]);
+	const [agentToken, thugToken] = await tokensDrawn(agent, thug);
+	const combat = await fight([agentToken, thugToken], [20, 10]);
+	await combat.startCombat();
+	return { agent, thug, agentToken, thugToken, combat };
+}
+
+/** The token HUD, open on a token with its statuses showing. */
+async function openHud(token) {
+	token.control({ releaseOthers: true });
+	canvas.hud.token.bind(token);
+	return waitFor(() => canvas.hud.token.element?.querySelector("[data-status-id]") && canvas.hud.token.element, { message: "the token HUD's statuses" });
+}
+
+describe("m155-conditions", () => {
+	it("registers the HUD's statuses first, in the book's order, and the marks with hud false", async () => {
+		const ids = CONFIG.statusEffects.map((effect) => effect.id);
+		expect(ids.slice(0, HUD_STATUSES.length), "the HUD's statuses first").toEqual([...HUD_STATUSES]);
+		for (const effect of CONFIG.statusEffects) {
+			expect(effect.hud === false, effect.id).toBe(!HUD_STATUSES.includes(effect.id));
+		}
+		expect(CONFIG.statusEffects.find((effect) => effect.id === "shaken2").img, "shaken II's own picture").toBe(CONDITIONS.shaken2.img);
+	});
+
+	it("the token HUD lists only the book's conditions and the stances, each with its tooltip", async () => {
+		const { agentToken } = await inAFight();
+		const hud = await openHud(agentToken);
+		const shown = [...hud.querySelectorAll("[data-status-id]")].map((control) => control.dataset.statusId);
+		expect(shown, "every one in order").toEqual([...HUD_STATUSES]);
+		const sickened = hud.querySelector("[data-status-id=sickened]");
+		expect(sickened.dataset.tooltipHtml ?? "", "sickened's tooltip").toContain(loc("spycraft.conditionTips.page", { page: 344 }));
+		expect(sickened.dataset.tooltipHtml ?? "", "its numbers").toContain(loc("spycraft.conditionTips.lines.attack", { value: "−2" }));
+		await canvas.hud.token.close();
+	}, SLOW);
+
+	it("a status clicked on the HUD with rounds typed lasts those rounds", async () => {
+		const { agent, agentToken } = await inAFight();
+		const hud = await openHud(agentToken);
+		const box = await waitFor(() => hud.querySelector(".spycraft-hud-rounds input"), { message: "the HUD's rounds box in a fight" });
+		box.value = "3";
+		box.dispatchEvent(new Event("input", { bubbles: true }));
+		hud.querySelector("[data-status-id=dazed]").click();
+		const effect = await waitFor(() => effectOf(agent, "dazed"), { message: "dazed from the HUD" });
+		expect(effect.duration.value, "for 3 rounds").toBe(3);
+		expect(effect.duration.units, "in rounds").toBe("rounds");
+		// With the box empty, one lasts until removed.
+		box.value = "";
+		box.dispatchEvent(new Event("input", { bubbles: true }));
+		hud.querySelector("[data-status-id=prone]").click();
+		const prone = await waitFor(() => effectOf(agent, "prone"), { message: "prone from the HUD" });
+		expect(prone.isTemporary, "prone has no end").toBe(false);
+		await canvas.hud.token.close();
+	}, SLOW);
+
+	it("the sheet's chips show the rounds left and say what each does", async () => {
+		const { thug } = await inAFight();
+		const actor = canvas.tokens.placeables.find((token) => token.document.actorId === thug.id).actor;
+		await addStatus(actor, "fatigued", { rounds: 3 });
+		const sheet = await renderSheet(actor);
+		const chip = await waitFor(() => sheet.element.querySelector("[data-condition=fatigued]"), { message: "fatigued's chip" });
+		expect(chip.querySelector(".spycraft-condition__rounds")?.textContent.trim(), "3 rounds left").toBe(loc("spycraft.conditionTips.roundsShort", { rounds: 3 }));
+		expect(chip.dataset.tooltipHtml ?? "", "its Str").toContain(loc("spycraft.conditionTips.lines.attributes", { value: "−2", attribute: loc("spycraft.attributesAbbr.str") }));
+		expect(chip.dataset.tooltipHtml ?? "", "its rounds").toContain(loc("spycraft.turnPanel.roundsLeft", { rounds: 3 }));
+		await sheet.close();
+	}, SLOW);
+
+	it("a condition added from the sheet's list in a fight lasts the rounds typed", async () => {
+		const { thug } = await inAFight();
+		const actor = canvas.tokens.placeables.find((token) => token.document.actorId === thug.id).actor;
+		const sheet = await renderSheet(actor);
+		const box = await waitFor(() => sheet.element.querySelector("input[data-condition-rounds]"), { message: "the sheet's rounds box in a fight" });
+		box.value = "2";
+		box.dispatchEvent(new Event("input", { bubbles: true }));
+		await click(sheet.element, "[data-action=toggleCondition][data-condition=sickened]");
+		const effect = await waitFor(() => effectOf(actor, "sickened"), { message: "sickened from the sheet" });
+		expect(effect.duration.value, "for 2 rounds").toBe(2);
+		await waitFor(() => sheet.element.querySelector("input[data-condition-rounds]")?.value === "2", { message: "the box kept across the re-render" });
+		await sheet.close();
+	}, SLOW);
+
+	it("the picker offers rounds in a fight, and gives the condition for them", async () => {
+		const { agent } = await inAFight();
+		const sheet = await renderSheet(agent);
+		const add = sheet.element.querySelector("[data-action=addCondition]");
+		if (!add) return; // A sheet with the search list instead (the test above covers it).
+		answerDialog(async (_dialog, element) => {
+			const box = element.querySelector("input[data-condition-rounds]");
+			expect(box, "the picker's rounds box").toBeTruthy();
+			box.value = "4";
+			expect(element.querySelector("[data-pick=shaken1]")?.dataset.tooltipHtml ?? "", "the picker's tooltip").toContain(loc("spycraft.conditionTips.lines.noTake"));
+			element.querySelector("[data-pick=shaken1]").click();
+			await pause(50);
+			return "cancel";
+		});
+		add.click();
+		const effect = await waitFor(() => effectOf(agent, "shaken1"), { message: "shaken I from the picker" });
+		expect(effect.duration.value, "for 4 rounds").toBe(4);
+		await sheet.close();
+	}, SLOW);
+
+	it("the sheet says what conditions do to Defense, saves and attacks", async () => {
+		const agent = await agentWithGear();
+		await addStatus(agent, "sickened");
+		await addStatus(agent, "flatFooted");
+		const sheet = await renderSheet(agent);
+		const line = await waitFor(() => sheet.element.querySelector(".spycraft-conditions__numbers"), { message: "the numbers line" });
+		expect(line.textContent, "Reflex's −2").toContain(`${loc("spycraft.saves.reflex")} −2`);
+		expect(line.textContent, "melee's −2").toContain(`${loc("spycraft.conditionTips.numbers.melee")} −2`);
+		if (agent.system.attributes.dex.mod > 0) expect(line.textContent, "Defense's lost Dex").toContain(loc("spycraft.conditionTips.numbers.defense"));
+		// The record's Misc boxes that conditions make some of are marked.
+		expect(sheet.element.querySelectorAll(".spycraft-box--conditions").length, "the marked Misc boxes").toBeGreaterThan(0);
+		await sheet.close();
+	}, SLOW);
+
+	it("the turn panel's conditions carry their tooltips", async () => {
+		const { FluidInitiativeApp } = await import("../../module/apps/FluidInitiativeApp.js");
+		const { agentToken, combat } = await inAFight();
+		await addStatus(agentToken.actor, "entangled", { rounds: 2 });
+		const combatant = combat.combatants.find((entry) => entry.actor === agentToken.actor);
+		const app = await FluidInitiativeApp.open(combatant);
+		const tag = await waitFor(() => app.element?.querySelector(".spycraft-turn__condition [data-tooltip-html]"), { message: "the condition's tooltip" });
+		expect(tag.dataset.tooltipHtml, "entangled's Dex").toContain(loc("spycraft.conditionTips.lines.skillAttributes", { value: "−4", attribute: loc("spycraft.attributesAbbr.dex") }));
+		await app.close({ animate: false });
+	}, SLOW);
+});

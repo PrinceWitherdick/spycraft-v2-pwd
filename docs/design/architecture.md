@@ -7132,6 +7132,28 @@ descends.
   entry (`savePart`: `{dc, result, success, folded}`). `applyArea` gives standard NPCs a silent hit with a report each
   and posts one report for all of them (`postHitReport`), their undo entries with it.
 
+## Conditions at a glance (M155)
+
+- **Rules.** `module/rules/condition-tips.js`: `BOOK_CONDITIONS` (p342–344, the book's order), `HUD_STANCES`,
+  `HUD_STATUSES`/`onHud`, `statusOrder` (the HUD's first, then the rest), `CONDITION_PAGES` (every status),
+  `conditionTip` (a condition's lines from its `CONDITIONS` entry, plus `adds`; `TIP_LINE_KEYS` lists the keys),
+  `conditionEnds`, `roundsLeft`, `handRounds` and `conditionNumbers`. `conditionIcon` (in `rules/conditions.js`, to
+  keep the two files from importing each other) names a picture in `assets/icons/conditions`, which
+  `scripts/condition-icons.js` draws.
+- **Registration.** `registerStatusEffects` pushes `statusOrder()` with `hud: false` on everything off the HUD.
+- **Words.** `module/actions/condition-tips.js`: `conditionLines`/`conditionTooltip` (HTML for `data-tooltip-html`,
+  under `spycraft.conditionTips`, bars under `spycraft.turnPanel.bars`), `heldTooltip` and `heldRounds`/`effectRounds`
+  for a held status, and `inFight`. `statusContext` gives each chip `tip` and `rounds`, the list `fighting` and
+  `conditionNumbers` (`conditionNumbersLine`); the picker and the turn panel use the same tooltips.
+- **Rounds by hand.** `roundsBox()` and the conditions template's `input[data-condition-rounds]` (kept across renders
+  by `bindConditionSearch`); `giveCondition(actor, id, rounds)`. The token HUD: `registerConditionHud`'s
+  `renderTokenHUD` hook (tooltips, statuses off the list taken out, `.spycraft-hud-rounds` over the palette, whose
+  capture click arms `hudClick`) and `preCreateActiveEffect` hook (`timeHudEffect`). `updateCombat` (a new round) and
+  `deleteCombat` draw combatants' open sheets again.
+- **Numbers.** `AgentSheet`'s rows: `miscPart` marks a Misc part conditions make some of (`spycraft-box--conditions`,
+  its tooltip), `splitConditions` splits it in the one-line breakdown, and an attack row's `atRoll` names
+  `attackConditionPenalty`.
+
 ## Running a crowd (M154)
 
 - **Rules.** `module/rules/crowd.js`: `initiativeRolls` (players' characters alone, everyone else grouped by kind),
