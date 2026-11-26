@@ -5,7 +5,7 @@ import { applyDamage } from "../actions/damage.js";
 import { registerExertion } from "../actions/exertion.js";
 import { advanceHazards, hazardsAtCount } from "../actions/hazards.js";
 import { offerRefresh, rollDying, rollGroupInitiativeCheck, spendForfeitedHalves } from "../actions/combat-actions.js";
-import { NOTICE_OPTION, QUIET_OPTION, initiativeBonus, initiativeMode, postInitiativeCheck, rollInitiativeCheck, startRound } from "../actions/initiative.js";
+import { JOINED_OPTION, NOTICE_OPTION, QUIET_OPTION, initiativeBonus, initiativeMode, postInitiativeCheck, rollInitiativeCheck, startRound } from "../actions/initiative.js";
 import { expireSmashDefense } from "../actions/vehicles.js";
 import { expireTumble } from "../actions/body-outcomes.js";
 import { idleStanceMarks } from "../actions/opponent-facts.js";
@@ -670,6 +670,28 @@ async function onCombatDeleted(combat) {
 	}
 }
 
+/**
+ * Someone added to a fight under way is flat-footed unless they entered it on purpose (p325; M150): the GC who added
+ * them is asked, and their Initiative is rolled if they have no count, since they'd be passed over without one.
+ * @param {Combatant} combatant
+ * @param {object} options
+ * @param {string} userId
+ */
+async function onCombatantJoined(combatant, options, userId) {
+	const combat = combatant.combat;
+	if (userId !== game.user.id || !game.user.isGM || !combat?.started || !combatant.actor || options?.[JOINED_OPTION]) return;
+	const name = foundry.utils.escapeHTML(combatant.name);
+	const purpose = await spycraftDialog.confirm({
+		window: { title: t("spycraft.combat.lateTitle") },
+		content: `<p>${t("spycraft.combat.late", { name })}</p>`,
+		yes: { label: t("spycraft.combat.lateOnPurpose"), icon: "fa-solid fa-person-running", default: true },
+		no: { label: t("spycraft.combat.lateCaught"), icon: "fa-solid fa-person-falling", default: false },
+		rejectClose: false
+	});
+	if (purpose === false) await addStatus(combatant.actor, "flatFooted");
+	if (!Number.isFinite(combatant.initiative) && combat.combatants.has(combatant.id)) await combat.rollInitiative([combatant.id]);
+}
+
 /** Called during init. */
 export function registerCombat() {
 	CONFIG.Combat.documentClass = SpycraftCombat;
@@ -679,6 +701,7 @@ export function registerCombat() {
 	Hooks.on("combatRound", onCombatRound);
 	Hooks.on("combatTurnChange", noticeMustPress);
 	Hooks.on("deleteCombat", (combat) => onCombatDeleted(combat).catch((error) => console.error(error)));
+	Hooks.on("createCombatant", (combatant, options, userId) => onCombatantJoined(combatant, options, userId).catch((error) => console.error(error)));
 	// A player moving in a fight with no GC logged in hears once that its bookkeeping waits (M149).
 	Hooks.on("moveToken", (token, _movement, _operation, user) => {
 		if (user?.isSelf && token.actor && game.combats.some((combat) => combat.started && combat.getCombatantsByActor(token.actor).length)) noteNoGm();

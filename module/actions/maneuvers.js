@@ -5,7 +5,7 @@ import { timeOverrides } from "../rules/action-time.js";
 import { resolveValue, ruleEffects } from "../rules/feat-rules.js";
 import { sizeSteps } from "../rules/grapple.js";
 import {
-	MANEUVERS, bullRushSquares, bullRushSwap, maneuverEffects, maneuverTricks, nextAttackUntil, nextAttacksAfter, nextAttacksAgainst,
+	MANEUVERS, bullRushCharge, bullRushSquares, bullRushSwap, maneuverEffects, maneuverTricks, nextAttackUntil, nextAttacksAfter, nextAttacksAgainst,
 	sizeAllows, sizeModifiers, sparedEffects, withNextAttack
 } from "../rules/maneuvers.js";
 import { SWEEP_TIME, sweepSizeModifier, sweepSprawls } from "../rules/sweeps.js";
@@ -112,6 +112,16 @@ export async function startManeuver(actor, key, { free = false, against = null, 
 	// A taunted character's next action must be an attack on the taunter (p363; M142).
 	if (!free && !tauntAllows(actor, { attack: ACTIONS[key]?.group === "attack", target: target.actor })) return null;
 	if (!animalMay(actor, key)) return void warn("spycraft.npc.animalCantAct", { name: actor.name, action: t(`spycraft.maneuvers.names.${key}`) });
+	// The gate attacks and Initiative actions pass (M150): a stunned or held character can't Trip. A free maneuver, set
+	// off by something else, skips only the turn.
+	const { mayTakeAction } = await import("./combat-actions.js");
+	const { isCornered } = await import("./map-reading.js");
+	if (!mayTakeAction(actor, key, { turn: !free, cornered: isCornered(actor) })) return null;
+	// Out of reach on the map: a player is refused, the GC warned (M150). One set off by something else is in reach already.
+	if (!free) {
+		const { outOfReach } = await import("./sweeps.js");
+		if (outOfReach(actor, key, target)) return null;
+	}
 	if (maneuver.sized && !sizeAllows(actorSize(actor), actorSize(target.actor))) return void warn("spycraft.maneuvers.tooBig", { name: target.token.name });
 	// A Threaten humiliates only an opponent within CQB Range whom the character's attacks have hurt, unless Glint of
 	// Madness or CQB Mastery lets them threaten one they haven't (p182, p205, p363). One Warning's trick and Stare
@@ -158,6 +168,14 @@ export async function startManeuver(actor, key, { free = false, against = null, 
 				if (rule.oncePerOpponent && theirs?.combat?.started) once = opponentOnceKey(rule.ref, actor.id);
 			}
 		});
+		// A Bull Rush's full action includes its move to the opponent (p356; M150).
+		const own = key === "bullRush" ? combatantOf(actor) : null;
+		if (own?.combat?.started && own.isOwner) {
+			const charge = bullRushCharge(own.system);
+			if (charge.spent !== own.system.spent || charge.movedHalves !== own.system.movedHalves) {
+				await own.update({ "system.spent": charge.spent, "system.movedHalves": charge.movedHalves });
+			}
+		}
 	}
 	const sizes = maneuver.sized ? sizeModifiers(actorSize(actor), actorSize(target.actor)) : { actor: 0, target: 0 };
 	const self = { uuid: actor.uuid, name: shownName(actor) };
@@ -554,12 +572,12 @@ async function resolveManeuver(message, state, summary) {
  * @param {User} user
  * @returns {object[]}
  */
-function followUpControls(state, user) {
+export function followUpControls(state, user) {
 	return (state.followUps ?? []).filter((entry) => !entry.used && fromUuidSync(entry.by)?.testUserPermission(user, "OWNER")).map((entry) => ({
 		action: entry.kind,
 		data: { id: entry.id },
-		icon: { tripBack: "fa-solid fa-person-falling", venomous: "fa-solid fa-comment-slash" }[entry.kind] ?? "fa-solid fa-hand-fist",
-		label: t({ tripBack: "spycraft.maneuvers.tripBackButton", venomous: "spycraft.classAbilities.venomous.button" }[entry.kind] ?? "spycraft.maneuvers.finalAttackButton", {
+		icon: { tripBack: "fa-solid fa-person-falling", venomous: "fa-solid fa-comment-slash", disarmBack: "fa-solid fa-hand" }[entry.kind] ?? "fa-solid fa-hand-fist",
+		label: t({ tripBack: "spycraft.maneuvers.tripBackButton", venomous: "spycraft.classAbilities.venomous.button", disarmBack: "spycraft.disarm.counterButton" }[entry.kind] ?? "spycraft.maneuvers.finalAttackButton", {
 			name: entry.byName, penalty: entry.penalty ? ` (${entry.penalty < 0 ? "−" : "+"}${Math.abs(entry.penalty)})` : ""
 		})
 	}));
@@ -574,7 +592,7 @@ function followUpControls(state, user) {
  * @param {string} _action
  * @param {{id: string}} data
  */
-async function takeFollowUp(message, state, _action, { id }) {
+export async function takeFollowUp(message, state, _action, { id }) {
 	const entry = (state.followUps ?? []).find((item) => item.id === id && !item.used);
 	const by = fromUuidSync(entry?.by ?? "");
 	const other = fromUuidSync(entry?.against ?? "");
@@ -595,6 +613,13 @@ async function takeFollowUp(message, state, _action, { id }) {
 	}
 	// The attack dialog reads the user's target.
 	if (token?.object && canvas.scene === token.parent) token.object.setTarget(true, { releaseOthers: true, groupSelection: false });
+	// A Disarm's counter: one Disarm back, as a free action (p358; M150).
+	if (entry.kind === "disarmBack") {
+		const { rollAttack } = await import("./attack.js");
+		const posted = await rollAttack(by, { preset: { action: "disarm", time: "free" } });
+		if (posted) await runAction(message, "followUpUsed", { id });
+		return posted;
+	}
 	const { featFinalAttack, finalWeapon } = await import("./feat-rules.js");
 	const weapon = await finalWeapon(by, { text: t("spycraft.maneuvers.finalAttackButton", { name: entry.byName, penalty: "" }), when: entry.ranged ? { armed: "ranged" } : {} });
 	if (weapon === false) return null;
@@ -613,7 +638,7 @@ async function takeFollowUp(message, state, _action, { id }) {
  * @param {User} user
  * @returns {Promise<object|null>}
  */
-async function followUpUsed(_message, state, { id }, user) {
+export async function followUpUsed(_message, state, { id }, user) {
 	const entry = (state.followUps ?? []).find((item) => item.id === id);
 	if (!entry || entry.used || !fromUuidSync(entry.by)?.testUserPermission(user, "OWNER")) return null;
 	return { followUps: (state.followUps ?? []).map((item) => (item.id === id ? { ...item, used: true } : item)) };
@@ -644,8 +669,9 @@ export function registerManeuvers() {
 				tags: [...part.tags],
 				// Impress (Cha) in place of the maneuver's own skill (Fan Service, p205).
 				...(side.key === "a" ? side.swap : {}),
-				// The acting side's check is made for the maneuver, which feats may name (module/rules/feat-conditions.js).
-				...(side.key === "a" ? { action: state.maneuver } : { action: `${state.maneuver}Resist` }),
+				// The acting side's check is made for the maneuver, which feats may name (module/rules/feat-conditions.js), with the
+				// action's error range (Feint, Tire and Trip +1, p354–355; M150).
+				...(side.key === "a" ? { action: state.maneuver, errorIncrease: ACTIONS[state.maneuver]?.error ?? maneuver.error ?? 0 } : { action: `${state.maneuver}Resist` }),
 				// A sweep's single roll is against them all (M88).
 				reason: t(side.key === "a" ? "spycraft.maneuvers.reason" : "spycraft.maneuvers.resist", {
 					maneuver: t(`spycraft.maneuvers.names.${state.maneuver}`),

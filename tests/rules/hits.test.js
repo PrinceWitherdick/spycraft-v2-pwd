@@ -277,6 +277,13 @@ describe("planStandardHit", () => {
 		expect(added(plan)).toEqual(["unconscious"]);
 	});
 
+	it("costs the count for a failed save rolled on the spot (Table 5.2, p326; M150)", async () => {
+		const failed = await planStandardHit(standard(), { amounts: [12], types: ["bang"] }, dice(1, 2, 14));
+		expect(failed.fluid).toContainEqual({ event: "failedSave", value: -2 });
+		const made = await planStandardHit(standard(), { amounts: [12], types: ["bang"] }, dice(30));
+		expect(made.fluid).toEqual([]);
+	});
+
 	it("makes no Damage save, critical or not, against damage resisted to nothing (p333, p335; M149)", async () => {
 		const fireproof = standard({ combat: combatProfile({ resistances: { fire: "all" } }) });
 		const plan = await planStandardHit(fireproof, { amounts: [8], types: ["fire"], criticalDice: 1 }, dice(1));

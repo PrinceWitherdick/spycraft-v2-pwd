@@ -43,7 +43,9 @@ import {
 	CRUISE_MISSILE,
 	cruiseRounds,
 	isCruiseMissile,
-	isLaserGuided
+	isLaserGuided,
+	// A target attacked in each strafed square it stands in (p363; M150).
+	strafeSquares
 } from "../../rules/combat.js";
 import { doublesDice } from "../../rules/classes.js";
 import { parseDamage } from "../../rules/damage.js";
@@ -76,7 +78,7 @@ import { coupAllowed, coverHitIgnored } from "../../rules/guarding.js";
 import { raisedCover } from "../../rules/cover-feats.js";
 import { coverRulesOf } from "../cover-feats.js";
 import { combatantOf, firstUntrainedUse, fluidCostLine, inCombat } from "../initiative.js";
-import { ATTACK_CHARGE_FLAG, animalMay, anticipatedBy, braceCovers, canAct, recordAttack, takeAction } from "../combat-actions.js";
+import { ATTACK_CHARGE_FLAG, animalMay, anticipatedBy, braceCovers, mayTakeAction, recordAttack, takeAction } from "../combat-actions.js";
 import { nextAttackModifiers, nextAttacksSpent } from "../maneuvers.js";
 import { teamMarkModifiers } from "../hit-triggers.js";
 import { actorRules, epochs, rollRules, rollerContext, ruleToggles, spendRuleUses, targetContext, tickedRules, firstRound } from "../feat-rules.js";
@@ -227,6 +229,13 @@ function clubReach(actor, target, situationOf) {
 }
 
 /**
+ * The most surfaces a Bounce may ricochet off: the attacker's Dex bonus, at least 0 (p356; M150).
+ * @param {Actor} actor
+ * @returns {number}
+ */
+const bounceLimit = (actor) => Math.max(0, actor.system.attributes?.dex?.mod ?? 0);
+
+/**
  * Ask for, roll and post an attack.
  * @param {Actor} actor
  * @param {object} [options]
@@ -251,13 +260,12 @@ function clubReach(actor, target, situationOf) {
 export async function rollAttack(actor, { weapon: weaponId = null, command = null, preset = null, opposed = null, charge = null, gadget = false } = {}) {
 	if (!actor.isOwner) return warn("spycraft.dice.notOwner", { name: actor.name });
 	noteNoGm();
-	// Dazed, stunned and unconscious characters take no actions (p342–344).
-	if (!canAct(actor)) return null;
-	// A paralyzed character, or a terrified one with nowhere to run, makes no attack at all (p344).
-	// Terrified with nowhere to flee on the map (p344, module/actions/map-reading.js).
+	// The gate every action passes (M150): dazed, stunned and unconscious characters take no actions (p342–344), a
+	// paralyzed one, or a terrified one with nowhere to run on the map, makes no attack at all (p344,
+	// module/actions/map-reading.js), and one in a stand off takes only free actions (p361). An attack may come off the
+	// character's turn (a readied action, a final attack), so the turn isn't asked.
 	const cornered = isCornered(actor);
-	const ruledOut = attackBlock(actor.system.conditionEffects, null, { cornered });
-	if (ruledOut) return warn(`spycraft.combat.${ruledOut}`, { name: actor.name });
+	if (!mayTakeAction(actor, null, { turn: false, cornered })) return null;
 	const owned = weaponId ? actor.items.get(weaponId) : null;
 	// A favored weapon set aside for the mission is out of reach (Favored Gear, p199; M92; the gear data model's setAside).
 	if (owned?.system.setAside) {
@@ -434,13 +442,15 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		if (trick !== "none" && !asAnimal(trick)) return false;
 		// Revolver Basics and Steel Rain let weapons without it fire a Burst (p184).
 		if (trick === "burst") return (modes.includes("B") || Boolean(standardEffects.burstMode)) && loaded >= shotsUsed({ trick });
-		if (trick === "bounce") return kind === "hurled" || Boolean(standardEffects.bounceMode);
+		// Not a hurled weapon that bursts or explodes on contact (p356; M150): one with a blast.
+		if (trick === "bounce") return (kind === "hurled" && !hasQuality(system?.qualityList ?? [], "BLS")) || Boolean(standardEffects.bounceMode);
 		return true;
 	});
 	const trickActions =[...new Set(["standardAttack", ...featTricks.flatMap(trickActionsOf)])].join(" ");
 	const strength = actor.system.attributes.str.value;
 	// Strafe's chain of squares, nearest target first; empty squares between count too (p362–363).
-	const chain = targets.map((entry) => ({ ...entry, distance: distanceBetween(from, entry.token) ?? 0 }))
+	// A target's squares along the chain start from its token's width (p363; M150).
+	const chain = targets.map((entry) => ({ ...entry, distance: distanceBetween(from, entry.token) ?? 0, spans: Math.max(1, Math.round(entry.token?.document?.width ?? entry.token?.width ?? 1)) }))
 		.sort((a, b) => a.distance - b.distance)
 		.map((entry, index) => ({ ...entry, square: index + 1 }));
 	if (target && hiddenFrom(target.actor, actor)) warn("spycraft.attack.targetHidden", { name: target.token.name });
@@ -525,6 +535,8 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		],
 		trickActions,
 		bounce: tricks.includes("bounce"),
+		// At most the Dex bonus in surfaces (p356; M150).
+		bounceMost: bounceLimit(actor),
 		armorOptions: ["", "P", "M", "F"].map((type) => ({ value: type, label: type ? t(`spycraft.armorTypes.${type}`) : t("spycraft.attack.noArmor") })),
 		// A Cheap Shot's weakness, chosen before the attack (p357).
 		weaknessOptions: CHEAP_SHOT_WEAKNESSES.map((key) => ({ value: key, label: t(key === "speed" ? "spycraft.agent.speed" : `spycraft.attributes.${key}`) })),
@@ -553,7 +565,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		maxSquares: Math.max(1, squareLimit),
 		squares: Math.max(1, Math.min(squareLimit, chain.length || 1)),
 		// Each Strafe target keeps its own distance and cover (p347, p349).
-		chain: chain.map((entry) => ({ id: entry.token.id, name: entry.token.name, square: entry.square, distance: entry.distance || "" })),
+		chain: chain.map((entry) => ({ id: entry.token.id, name: entry.token.name, square: entry.square, spans: entry.spans, distance: entry.distance || "" })),
 		finalOptions: Object.keys(FINAL_ATTACK).map((key) => ({ value: key, label: t(`spycraft.attack.finalFrom.${key}`) })),
 		// An item the target carries, which a Standard Attack may aim at instead (p331; M117).
 		aimItems: target && !opposed && !charge ? carriedItems(target.actor).map((item) => ({ value: item.id, label: item.name })) : [],
@@ -690,7 +702,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	if (action === "grapple") {
 		const grappling = { target, weapon, distance: feet > 0 ? feet : distance, reach };
 		const posted = featTrick?.clobber ? await startClobber(actor, grappling)
-			: await startGrapple(actor, { ...grappling, convert: Boolean(form.convert), anyHands: grappleWith });
+			: await startGrapple(actor, { ...grappling, convert: Boolean(form.convert), anyHands: grappleWith, untrained: !sighted.trained });
 		// Grapple has the Proficiency tag: untrained, it takes the round, which nothing shortens (Table 5.15, p354).
 		if (posted) await takeAction(actor, ACTIONS.grapple.time, { untrained: !sighted.trained, attack: true });
 		if (posted) await answerTaunt(actor, target?.actor ?? null);
@@ -708,12 +720,14 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	// In a grapple, the only action besides free ones is the grapple check (p359).
 	if (isGrappling(actor)) ui.notifications.info(t("spycraft.grapple.onlyChecks", { name: actor.name }));
 	// Strafe: each target's square along the chain, as the player set them, and squares enough to reach the last.
-	const strafed = action === "strafe" ? chain.map((entry) => ({
+	// A target across several of the chain's squares is attacked once in each (p363; M150).
+	const strafed = action === "strafe" ? strafeSquares(chain.map((entry) => ({
 		...entry,
 		square: Math.max(1, Math.trunc(num(form[`square-${entry.token.id}`])) || entry.square),
+		spans: Math.max(1, Math.trunc(num(form[`spans-${entry.token.id}`])) || entry.spans),
 		distance: num(form[`distance-${entry.token.id}`]) || entry.distance,
 		cover: COVER[num(form[`cover-${entry.token.id}`])]?.defense ?? 0
-	})).sort((a, b) => a.square - b.square) : [];
+	}))) : [];
 	if (action === "strafe" && !strafed.length) return warn("spycraft.attack.strafeNoTargets");
 	const lastSquare = Math.max(0, ...strafed.map((entry) => entry.square));
 	if (lastSquare > squareLimit) return warn("spycraft.attack.strafeTooFar", { squares: squareLimit });
@@ -939,7 +953,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 			improvised: Boolean(form.improvised),
 			convert: Boolean(form.convert),
 			calledShot: { armor: form.armor ?? "", helmet: Boolean(form.helmet) },
-			surfaces: num(form.surfaces),
+			surfaces: Math.min(num(form.surfaces), bounceLimit(actor)),
 			discretionary: num(form.discretionary),
 			gear: num(form.gear),
 			unnamed: num(form.unnamed),
@@ -958,7 +972,9 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 				// A Black Cat's curse (p191).
 				+ conditionCosts(actor.system.conditionEffects).error
 				// Hot-loaded rounds (p319; M146).
-				+ (weapon ? profile.error ?? 0 : 0),
+				+ (weapon ? profile.error ?? 0 : 0)
+				// Suppressive Fire's final attacks are the only checks the action makes, so they take its +1 (p363; M150).
+				+ (finalFrom === "suppressiveFire" ? ACTIONS.suppressiveFire.error : 0),
 			// Both Guns Blazing takes a handgun's final attack penalty away (p86).
 			finalPenalty: finalFrom && !effects.noFinalPenalty ? FINAL_ATTACK[finalFrom].penalty : 0,
 			// Adjusted fire's morale with an indirect attack at the same target (p302).

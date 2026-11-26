@@ -1,6 +1,7 @@
 import { damageSaveDc, itemFailedSaves } from "../rules/damage.js";
 import { shieldPossession } from "./own-gear.js";
 import { saveBonusOf } from "./repair.js";
+import { shockedItem } from "../rules/repair.js";
 
 /**
  * Damage reaching an item a character carries or wears, by every path that makes one save against it: a Smash
@@ -34,6 +35,10 @@ import { saveBonusOf } from "./repair.js";
  */
 export async function damageCarriedItem(item, damage, { types = ["lethal"], bonus, critical = false, autoFail = false } = {}) {
 	if (autoFail) return { damage, dc: damageSaveDc(damage), spared: false, roll: null, total: null, failures: 1, failed: true };
+	// Electrical damage harms only an item repaired with Electronics (p338; M150).
+	if (item && types.length && types.every((type) => type === "electric") && !shockedItem(item)) {
+		return { damage: 0, dc: damageSaveDc(0), spared: true, roll: null, total: null, failures: 0, failed: false };
+	}
 	const left = await shieldPossession(item, damage, { types });
 	const dc = damageSaveDc(left);
 	// Damage that was 0 to begin with still calls for the save, as half of a point's collision does a blasting cap (p315).

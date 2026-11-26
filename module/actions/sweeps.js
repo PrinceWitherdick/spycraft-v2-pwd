@@ -1,5 +1,5 @@
 import { appendControls, flagState, postCard, renderCard } from "../chat/cards.js";
-import { t } from "../i18n.js";
+import { t, warn } from "../i18n.js";
 import { opposedSides } from "../rules/combat.js";
 import { blastArea } from "../rules/areas.js";
 import { MANEUVERS } from "../rules/maneuvers.js";
@@ -16,7 +16,8 @@ import { registerSaveConsequence } from "./damage.js";
 import { actorRules, armedOf, registerActionPart } from "./feat-rules.js";
 import { tokensAdjacent } from "./grapple.js";
 import { combatRound, combatantOf } from "./initiative.js";
-import { actorToken, currentTargets } from "./scene.js";
+import { actorToken, currentTargets, distanceBetween } from "./scene.js";
+import { cqbRangeOf } from "./campaign.js";
 import { inLineOfSight } from "./senses.js";
 
 /**
@@ -52,6 +53,41 @@ function opponentsAround(actor, reaches) {
 	return scene.tokens.filter((token) => token !== own && token.actor && !token.hidden && token.actor !== actor
 		&& opposedSides(token.disposition, own.disposition) && inFight(token.actor.statuses) && reaches(own, token))
 		.map((token) => ({ actor: token.actor, token }));
+}
+
+/**
+ * Why a maneuver can't reach its target on the map (M150): Feint, Tire and Trip need it beside them (p359, p363), a
+ * Taunt within CQB Range (p363), and a Diversion each to see the other (p358). Null when it reaches, or when there's no
+ * gridded scene holding both tokens to judge by.
+ * @param {Actor} actor
+ * @param {string} key A key of MANEUVERS, or "diversion".
+ * @param {{actor: Actor, token: Token|TokenDocument}} target
+ * @returns {string|null} The warning's key.
+ */
+export function reachRefusal(actor, key, target) {
+	const own = actorToken(actor);
+	const theirs = target?.token?.document ?? target?.token;
+	const scene = own?.parent;
+	if (!own || !theirs || theirs.parent !== scene || !scene?.grid || scene.grid.type === CONST.GRID_TYPES.GRIDLESS) return null;
+	if (MANEUVERS[key]?.adjacent && !tokensAdjacent(own, theirs)) return "spycraft.maneuvers.notAdjacent";
+	if (key === "taunt" && distanceBetween(own.object ?? own, theirs.object ?? theirs) > cqbRangeOf(actor)) return "spycraft.maneuvers.outOfCqb";
+	if (key === "diversion" && !(inLineOfSight(own, theirs) && inLineOfSight(theirs, own))) return "spycraft.maneuvers.notInSight";
+	return null;
+}
+
+/**
+ * Stop a maneuver out of its reach on the map (reachRefusal): a player is refused, and the GC warned and let go ahead,
+ * as the map may be wrong.
+ * @param {Actor} actor
+ * @param {string} key
+ * @param {{actor: Actor, token: Token|TokenDocument}} target
+ * @returns {boolean} Whether to stop.
+ */
+export function outOfReach(actor, key, target) {
+	const refusal = reachRefusal(actor, key, target);
+	if (!refusal) return false;
+	warn(refusal, { name: target.token?.name ?? target.actor?.name ?? "", maneuver: t(key === "diversion" ? "spycraft.combat.diversion" : `spycraft.maneuvers.names.${key}`) });
+	return !game.user.isGM;
 }
 
 /**

@@ -929,3 +929,34 @@ export function safeHazardArgs(kind, args) {
 	}
 	return null;
 }
+
+/**
+ * Where a character who made their Reflex save against a blast moves to: the nearest square of the next increment out
+ * (p338; M150), or past the area's edge when there's none. Squares are a token's top-left one; a token several squares
+ * wide stands in the nearest of the rings it covers. Null when nowhere within reach is free.
+ * @param {object} input
+ * @param {{x: number, y: number}} input.from The token's top-left square.
+ * @param {number} [input.size=1] Squares across.
+ * @param {number} input.ring The ring it stands in now.
+ * @param {(square: {x: number, y: number}) => number|null} input.ringOf A square's ring; null outside the area.
+ * @param {(square: {x: number, y: number}) => boolean} [input.blocked] Squares it can't stand in.
+ * @param {number} [input.reach=12] How far to look, in squares.
+ * @returns {{x: number, y: number}|null}
+ */
+export function stepOutOfRing({ from, size = 1, ring, ringOf, blocked = () => false, reach = 12 }) {
+	let best = null;
+	for (let dy = -reach; dy <= reach; dy++) {
+		for (let dx = -reach; dx <= reach; dx++) {
+			const corner = { x: from.x + dx, y: from.y + dy };
+			const covered = [];
+			for (let i = 0; i < size; i++) for (let j = 0; j < size; j++) covered.push({ x: corner.x + i, y: corner.y + j });
+			const rings = covered.map((square) => ringOf(square) ?? Infinity);
+			if (Math.min(...rings) <= ring || covered.some(blocked)) continue;
+			// The grid's own count first; of equals, the straighter step.
+			const distance = squareDistance(dx, dy);
+			const straight = dx * dx + dy * dy;
+			if (!best || distance < best.distance || (distance === best.distance && straight < best.straight)) best = { square: corner, distance, straight };
+		}
+	}
+	return best?.square ?? null;
+}

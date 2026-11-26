@@ -6,10 +6,10 @@ import { askActiveGm, askOrRun } from "../queries.js";
 import { deviationStep, inCone } from "../rules/areas.js";
 import { COMPASS } from "../rules/explosives.js";
 import { cardOutcome } from "../rules/check-card.js";
-import { ranThisMove } from "../rules/bleeding.js";
+import { afterMovementAction, ranThisMove } from "../rules/bleeding.js";
 import { ACTIONS, TERMINAL, canSplit, dispositionSide, strafeHits } from "../rules/combat.js";
 import { findCheck } from "../rules/checks-table.js";
-import { actionBarred, freeOfConditions } from "../rules/conditions.js";
+import { actionBarred, attackBlock, freeOfConditions } from "../rules/conditions.js";
 import {
 	DIVERSION,
 	FLUID_EVENTS,
@@ -40,11 +40,11 @@ import { ambushOf } from "./ambush.js";
 import { ANY_CHECK, chooseMany, confirm, registerCheckSituation, rollQuickCheck, rollSkillCheck } from "./check.js";
 import { addStatus, hasCondition, heldConditions, removeStatuses, stabilize } from "./conditions.js";
 import { tauntBlock } from "./condition-play.js";
-import { postContest, postSweep, registerContestKind, sweepTitle } from "./contest.js";
+import { contestsOf, postContest, postSweep, registerContestKind, sweepTitle } from "./contest.js";
 import { chaseOperators } from "./conflict.js";
 import { applyDamage } from "./damage.js";
 import { initiativeCount, isOpponent } from "./dramatic.js";
-import { characterMoved } from "./exertion.js";
+import { characterMoved, combatantExerted } from "./exertion.js";
 import { offCanvas } from "./map-reading.js";
 import { QUIET_OPTION, combatantOf, fluidCostLine, fluidUpdate, initiativeBonus, initiativeMode, onRoundStart } from "./initiative.js";
 import { rollSave } from "./save.js";
@@ -221,9 +221,25 @@ export async function takeAction(actor, time, { combatant = combatantOf(actor), 
 		if (taunted?.problem === "tauntedAction") warn(taunted.key, taunted.data);
 	}
 	const charged = untrained ? doubledTime(time) : await actionTimeFor(actor, action, time, { weapon, only, used });
-	const update = actionUpdate(combatant, charged);
-	if (update && combatant.isOwner) await combatant.update(update);
+	const update = { ...actionUpdate(combatant, charged), ...exertionUpdate(combatant, attack ? "attack" : ACTIONS[action]?.group) };
+	if (!foundry.utils.isEmpty(update) && combatant?.isOwner) await combatant.update(update);
 	return charged;
+}
+
+/**
+ * What an action does to bleeding (p342; M150): one in Table 5.15's attack group (a Taunt, Threaten or Trip) marks the
+ * round as one with an attack, and one in its movement group (a Feint, Tire, Reload or Draw) as one with a movement
+ * action, either making it bleed 1d4 lethal.
+ * @param {Combatant|null} combatant
+ * @param {string|undefined} group
+ * @returns {object}
+ */
+function exertionUpdate(combatant, group) {
+	const system = combatant?.combat?.started ? combatant.system : null;
+	if (!system) return {};
+	if (group === "attack" && !system.attacked) return { "system.attacked": true };
+	if (group === "movement" && !combatantExerted(combatant)) return { "system.moved": afterMovementAction(system.moved) };
+	return {};
 }
 
 /**
@@ -302,24 +318,53 @@ async function onCardDeleted(message, options, userId) {
 }
 
 /**
- * Whether the character may begin an Initiative action now, warning if not: on their own turn, able to act, and not
- * barred from it by a condition.
+ * Whether the character may begin an Initiative action now, warning if not (mayTakeAction).
  * @param {Combatant} combatant
  * @param {string} action A key of ACTIONS.
  * @returns {boolean}
  */
-function mayBegin(combatant, action) {
-	if (!ownTurn(combatant) || !canAct(combatant.actor)) return false;
+const mayBegin = (combatant, action) => mayTakeAction(combatant.actor, action);
+
+/**
+ * The one gate for a combat action, an attack or a maneuver (M150), warning if it's refused: the character can act
+ * (actionBlock), it's their turn when that's asked, no condition bars the action, an animal may take it, an attack's
+ * limits allow it, and a stand off they're in leaves them only free actions (p361–362).
+ * @param {Actor} actor
+ * @param {string|null} action A key of ACTIONS, or null for an attack whose action isn't chosen yet.
+ * @param {object} [options]
+ * @param {boolean} [options.turn=true] Only on the character's own turn; a free maneuver set off by another's isn't.
+ * @param {boolean} [options.attack] Whether attack limits apply: by default, for actions in the attack group.
+ * @param {boolean} [options.cornered=false] A terrified character with nowhere to run (isCornered).
+ * @returns {boolean}
+ */
+export function mayTakeAction(actor, action, { turn = true, attack = action ? ACTIONS[action]?.group === "attack" : true, cornered = false } = {}) {
+	if (!actor || !canAct(actor)) return false;
+	const combatant = combatantOf(actor);
+	if (turn && combatant && !ownTurn(combatant)) return false;
+	const name = combatant?.name ?? actor.name;
+	const label = action ? t(`spycraft.combat.${action}`) : "";
 	// Enraged characters may not Regroup, Refresh or Withdraw, nor entangled ones Regroup or Refresh (p343), nor anyone
-	// flying on a Flight Mechanism Aim or Brace (p281). A source may name its own warning.
-	const mods = combatant.actor.system.conditionEffects;
-	if (actionBarred(mods, action)) {
-		warn(mods.barredWhy?.[action] ?? "spycraft.conditions.play.actionBarred", { name: combatant.name, action: t(`spycraft.combat.${action}`) });
+	// flying on a Flight Mechanism Aim or Brace (p281), nor held, paralyzed or sleeping ones most actions (p344). A source
+	// may name its own warning.
+	const mods = actor.system.conditionEffects;
+	if (action && actionBarred(mods, action)) {
+		warn(mods.barredWhy?.[action] ?? "spycraft.conditions.play.actionBarred", { name, action: label });
 		return false;
 	}
 	// An animal takes only some actions (p447).
-	if (!animalMay(combatant.actor, action)) {
-		warn("spycraft.npc.animalCantAct", { name: combatant.name, action: t(`spycraft.combat.${action}`) });
+	if (action && !animalMay(actor, action)) {
+		warn("spycraft.npc.animalCantAct", { name, action: label });
+		return false;
+	}
+	// A paralyzed character makes no attack at all, a held one only a grapple check, and so on (p344).
+	const ruledOut = attack ? attackBlock(mods, action, { cornered }) : null;
+	if (ruledOut) {
+		warn(`spycraft.combat.${ruledOut}`, { name: actor.name });
+		return false;
+	}
+	// In a stand off, only free actions (p361).
+	if ((!action || ACTIONS[action]?.time !== "free") && contestsOf(actor.uuid, "standOff").length) {
+		warn("spycraft.standOff.onlyFree", { name: actor.name });
 		return false;
 	}
 	return true;
@@ -880,6 +925,8 @@ export async function jointAction(combatant, members) {
 	const ease = Number(sideEffect(combatant, "jointActionEase", { merge: "max", members: [combatant, ...members] })) || 0;
 	await rollQuickCheck(actor, {
 		skill: "tactics", attribute: "int", tags: ["DSP", "HER", "LNG"], dc: Math.max(0, jointActionDc(members.length, { synchronized: traits.has("synchronized") }) - ease),
+		// A Joint Action's error range is 1 wider (Table 5.15, p354; M150).
+		errorIncrease: ACTIONS.jointAction.error,
 		reason: t("spycraft.combat.jointReason", { names: members.map((member) => member.name).join(", ") }),
 		extra: {
 			jointAction: {
@@ -1014,6 +1061,9 @@ export async function divert(combatant) {
 	const theirs = combatantOf(target.actor);
 	const round = combatant.combat?.round ?? 0;
 	if (theirs && theirs.system.divertedRound === round) return warn("spycraft.combat.divertedAlready", { name: target.token.name });
+	// Each must see the other (p358): a player is refused, the GC warned (M150).
+	const { outOfReach } = await import("./sweeps.js");
+	if (outOfReach(combatant.actor, "diversion", target)) return;
 	if (!(await beginAction(combatant, "diversion"))) return;
 	const self = { uuid: combatant.actor.uuid, name: actorToken(combatant.actor)?.name ?? combatant.name };
 	const { impressSwap } = await import("./maneuvers.js");
@@ -1484,7 +1534,8 @@ export function registerCombatActions() {
 		roller: (_state, side) => side.members[0]?.uuid ?? null,
 		check: (state, side) => (side.key === "a"
 			? {
-				skill: "bluff", attribute: "dex", tags: ["VIS"], ...side.swap,
+				// A Diversion's error range is 1 wider (Table 5.15, p354; M150).
+				skill: "bluff", attribute: "dex", tags: ["VIS"], errorIncrease: ACTIONS.diversion.error, ...side.swap,
 				reason: t("spycraft.combat.diversionReason", { name: state.sweepNames?.length ? state.sweepNames.join(", ") : state.sides[1].name })
 			}
 			: { skill: "senseMotive", attribute: "wis", tags: ["VIS"], reason: t("spycraft.combat.diversionResist", { name: state.sides[0].name }) }),

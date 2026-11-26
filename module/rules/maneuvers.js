@@ -325,3 +325,15 @@ export const nextAttacksAfter = (entries, opponent, round) => (entries ?? [])
  * @returns {NextAttack[]}
  */
 export const withNextAttack = (entries, entry) => [...(entries ?? []).filter((item) => item.source !== entry.source), entry];
+
+/**
+ * A Bull Rush's full action takes in the move to the opponent, up to the character's Speed (p356; M150): a Standard
+ * Move made before it this round is given back, and one after it, up to Speed, costs nothing more. The round's other
+ * movement is charged as usual.
+ * @param {{spent: number, movedHalves: number}} record The combatant's data, after the Bull Rush's full action.
+ * @returns {{spent: number, movedHalves: number}}
+ */
+export function bullRushCharge({ spent, movedHalves = 0 }) {
+	const taken = Math.min(movedHalves, 1);
+	return { spent: Math.max(0, spent - taken), movedHalves: Math.max(1, movedHalves) };
+}

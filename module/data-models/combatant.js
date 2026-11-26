@@ -75,6 +75,10 @@ export class CombatantModel extends foundry.abstract.TypeDataModel {
 			withdrawing: new fields.BooleanField({ initial: false }),
 			// Whether an Incidental action went free beside a movement action this round (p354).
 			incidental: new fields.BooleanField({ initial: false }),
+			// An Incidental action taken before any movement this round, whose half action comes back when one follows; and
+			// a 1-handed Draw a second 1-handed weapon may join (p354, p358; M150).
+			incidentalOwed: new fields.BooleanField({ initial: false }),
+			drawOpen: new fields.BooleanField({ initial: false }),
 			// The half or full action moves taken this round, where the token stood before them and where they left it,
 			// then last round's, for an explosion's saves (p338).
 			moveKind: moveKindField(),

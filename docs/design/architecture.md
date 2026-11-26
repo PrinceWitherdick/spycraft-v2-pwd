@@ -4121,8 +4121,9 @@ pack entry changed: a sensor's Power Ratings were already in each vehicle's qual
   `vehicleCritical` keeps on the card. `occupantsHit` then picks 1 + `blastOccupants` of those inside for each time,
   no one twice a time, and each victim gets one damage card with a hit for each time they were found. Nobody on
   record aboard still gets the unnamed cards. `placeFromDamage` passes the attack's critical dice and target to
-  `placeArea`, and `applyArea` gives them to that target's hit when it's a vehicle or other item (`targetKind`
-  "item"), so a blast weapon's critical hit doubles its failed saves and rolls Table 4.72.
+  `placeArea`, and `applyArea` gives them to that target's hit, so a blast weapon's critical hit doubles a vehicle's
+  or other item's failed saves and rolls Table 4.72, and goes with a character's blast damage as p334's example has it
+  (M150).
 - Lost qualities (p296, p304): `damageItem` (actions/damage.js) adds 1 to a vehicle's `criticalsTaken` for a hit with
   critical dice, and `damageAimedItem` (actions/item-defense.js) to a weapon's. Both data models pass their upgraded
   quality list through `scarredQualities`, so every reader of `qualityList` loses the rule (`aboardRules`' hot and
@@ -4164,7 +4165,7 @@ blast's extra occupants are capped at half those aboard, rounded down; a sailing
 a degraded sensor signal takes two checks.
 
 **Left to the GC (M121):** cargo and seats in an agent's own vehicle pick; a Repair check aimed at a vehicle on the
-map; the Damage save of typed cargo and of a weapons quality's weapons; a character's critical hit from a blast; a
+map; the Damage save of typed cargo and of a weapons quality's weapons; a
 submarine's dive and structures' signatures; the multi-role fighter's unprinted sensor ratings; a rest taken with
 the clock moved on aboard a comfortable vehicle; a pilot's Maneuver check rolled before the shot, and all of them in a
 chase with no combat; each occupant's own first hour in an uncomfortable vehicle; and what becomes of the owner's own

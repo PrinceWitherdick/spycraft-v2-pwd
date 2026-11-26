@@ -37,7 +37,7 @@ import { hasCash, recordCash } from "./cash.js";
 import { applyDamage } from "./damage.js";
 import { actorSize } from "./grapple.js";
 import { keyOf } from "./hazards.js";
-import { combatantOf } from "./initiative.js";
+import { JOINED_OPTION, combatantOf } from "./initiative.js";
 import { actorToken, sceneCharacters } from "./scene.js";
 import { armedForIntimidate } from "./hit-triggers.js";
 import { recordCertainty } from "./opponent-facts.js";
@@ -673,7 +673,8 @@ async function recruit(roller, npc, recruit, won) {
 	const token = actorToken(npc);
 	if (token) {
 		await token.update({ disposition: recruit.side });
-		if (!combatantOf(npc)) await combat.createEmbeddedDocuments("Combatant", [{ tokenId: token.id, sceneId: token.parent.id, actorId: npc.id }]);
+		// They change sides on purpose, so aren't caught flat-footed (p325; M150).
+		if (!combatantOf(npc)) await combat.createEmbeddedDocuments("Combatant", [{ tokenId: token.id, sceneId: token.parent.id, actorId: npc.id }], { [JOINED_OPTION]: true });
 	}
 	return [t("spycraft.social.recruit.joins", { name: npc.name, roller: roller.name })];
 }

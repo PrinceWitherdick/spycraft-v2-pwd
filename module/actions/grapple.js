@@ -68,6 +68,9 @@ import { blockedAround, feetBetween, placeTokens, squareOf, takenSquares } from 
 /** Actor flag holding a character's grapple record (module/rules/grapple.js). */
 const RECORD_FLAG = "grapple";
 
+/** How much wider a Proficiency action's checks' error range is without the proficiency (p354; M150). */
+const UNTRAINED_ERROR = 2;
+
 /** GM query for a character joining a hold already going (p359). */
 const JOIN_QUERY = `${SYSTEM_ID}.grappleJoin`;
 
@@ -181,7 +184,7 @@ const otherHolders = (held, except) => grappleOf(held).heldBy.filter((uuid) => u
  * @param {boolean} [input.anyHands=false] The weapon may grapple however many hands it takes (a garrote, p305; M90).
  * @returns {Promise<ChatMessage|boolean|null>} The contest card, true when the character joined a hold, or null.
  */
-export async function startGrapple(actor, { target, weapon, convert = false, distance = null, reach = 5, anyHands = false }) {
+export async function startGrapple(actor, { target, weapon, convert = false, distance = null, reach = 5, anyHands = false, untrained = false }) {
 	if (!target) return void warn("spycraft.grapple.noTarget");
 	if (weapon && weapon.system.hands !== 1 && !anyHands) return void warn("spycraft.grapple.hands");
 	if (outOfGrapple(actor, target, { distance, reach })) return null;
@@ -198,7 +201,7 @@ export async function startGrapple(actor, { target, weapon, convert = false, dis
 	}
 	// No one holds more than 2 (p359).
 	if (!ongoing && record.holding.length >= GRAPPLE.maxHeld) return void warn("spycraft.grapple.holdingTwo");
-	return postGrapple(actor, target.actor, { name: target.token.name, weapon, convert });
+	return postGrapple(actor, target.actor, { name: target.token.name, weapon, convert, untrained });
 }
 
 /**
@@ -259,12 +262,14 @@ const checkPhase = (actor, target) => (grapplingWith(grappleOf(actor), target.uu
  * @param {boolean} [options.convert=false]
  * @returns {Promise<ChatMessage>}
  */
-function postGrapple(actor, target, { name = shownName(target), weapon = null, convert = false } = {}) {
+function postGrapple(actor, target, { name = shownName(target), weapon = null, convert = false, untrained = false } = {}) {
 	return postContest({
 		kind: "grapple",
 		phase: checkPhase(actor, target),
 		weapon: weapon?.id ?? null,
 		convert: Boolean(convert),
+		// Grapple is a Proficiency action: made without the proficiency, its checks' error range is 2 wider (p354; M150).
+		untrained: untrained ? [actor.uuid] : [],
 		sides: checkSides(actor, target, { name, convert })
 	});
 }
@@ -1236,6 +1241,7 @@ const GRAPPLE_CHECK = {
 		tags: [...GRAPPLE.tags],
 		// Feats about "skill checks made as part of a Grapple action" read it (module/rules/feat-conditions.js).
 		action: "grapple",
+		...((state.untrained ?? []).includes(side.members[0]?.uuid) ? { errorIncrease: UNTRAINED_ERROR } : {}),
 		reason: t("spycraft.grapple.reason", { name: state.sides.find((entry) => entry.key !== side.key)?.name ?? "" })
 	})
 };

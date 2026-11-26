@@ -7,6 +7,7 @@ import { SHAKEN, costsInitiative } from "../rules/conditions.js";
 import { FLUID_EVENTS, delay, press, staleFight } from "../rules/initiative.js";
 import { stackModifiers } from "../rules/modifiers.js";
 import { SETTINGS, getSetting } from "../settings.js";
+import { SYSTEM_ID } from "../system-id.js";
 import { canAct, ownTurn } from "./combat-actions.js";
 import { initiativeCount } from "./dramatic.js";
 import { NOTICE_OPTION, QUIET_OPTION, fluidLabel, fluidList, registerInitiativeNotices } from "./initiative-notices.js";
@@ -18,6 +19,12 @@ import { NOTICE_OPTION, QUIET_OPTION, fluidLabel, fluidList, registerInitiativeN
  * (module/documents/combat.js). Press and Delay change the count on the
  * spot; a Ready action's trigger changes it when the round ends.
  */
+
+/**
+ * An option on creating combatants: they join the fight under way on purpose, so aren't flat-footed (p325; M150), as a
+ * recruited NPC does (module/documents/combat.js).
+ */
+export const JOINED_OPTION = `${SYSTEM_ID}JoinedOnPurpose`;
 
 /** In the static variant only Regroup and character options (entered as "other") move a count (p327). */
 const STATIC_EVENTS = Object.freeze(["regroup", "other"]);

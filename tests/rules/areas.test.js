@@ -10,7 +10,8 @@ import {
 	aboveFire,
 	acidItemCount,
 	safeHazardArgs,
-	safeRegionData
+	safeRegionData,
+	stepOutOfRing
 } from "../../module/rules/areas.js";
 import {
 	CLUSTER,
@@ -460,5 +461,28 @@ describe("safeHazardArgs (M149)", () => {
 		expect(safeHazardArgs("light", { point: null, feet: 100, burn: "2d6", rounds: 3 }).burn).toBe("2d6");
 		expect(safeHazardArgs("light", { burn: "1d6[fire]{x}" }).burn).toBe("");
 		expect(safeHazardArgs("flood", {})).toBe(null);
+	});
+});
+
+describe("stepOutOfRing (p338; M150)", () => {
+	const zero = { x: 10, y: 10, size: 1 };
+	const ringOf = (square) => circleRing(square, zero);
+
+	it("moves a made save to the nearest square of the next increment out", () => {
+		// Two squares east of Ground Zero is ring 2; the nearest ring-3 square is one further east.
+		expect(stepOutOfRing({ from: { x: 12, y: 10 }, ring: 2, ringOf })).toEqual({ x: 13, y: 10 });
+	});
+
+	it("goes round a square someone stands in", () => {
+		const blocked = (square) => square.x === 13 && square.y === 10;
+		const step = stepOutOfRing({ from: { x: 12, y: 10 }, ring: 2, ringOf, blocked });
+		expect(ringOf(step)).toBe(3);
+		expect(step).not.toEqual({ x: 13, y: 10 });
+	});
+
+	it("moves a bigger token clear of the ring with all of it, and finds nothing when hemmed in", () => {
+		const step = stepOutOfRing({ from: { x: 11, y: 10 }, size: 2, ring: 1, ringOf });
+		for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) expect(ringOf({ x: step.x + i, y: step.y + j })).toBeGreaterThan(1);
+		expect(stepOutOfRing({ from: { x: 12, y: 10 }, ring: 2, ringOf, blocked: () => true })).toBe(null);
 	});
 });

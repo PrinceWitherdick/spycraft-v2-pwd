@@ -113,6 +113,20 @@ export function standUpMoves(statuses, free = false) {
 	return !(standing && free);
 }
 
+/**
+ * The half action a change of stance is (p355, p358, p362; M150): gaining crouched is Crouch, gaining prone Drop
+ * Prone, and getting up from prone or sprawled Stand Up. Rising from a crouch is a Crouch too.
+ * @param {"gained"|"lost"} change
+ * @param {Iterable<string>} statuses The statuses gained or lost.
+ * @returns {"crouch"|"dropProne"|"standUp"|null}
+ */
+export function stanceAction(change, statuses) {
+	const ids = new Set(statuses ?? []);
+	if (change === "gained") return ids.has("prone") ? "dropProne" : ids.has("crouched") ? "crouch" : null;
+	if (ids.has("prone") || ids.has("sprawled")) return "standUp";
+	return ids.has("crouched") ? "crouch" : null;
+}
+
 /* -------------------------------------------- */
 /*  Lifeline (p35)                               */
 /* -------------------------------------------- */

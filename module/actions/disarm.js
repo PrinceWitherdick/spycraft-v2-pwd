@@ -7,6 +7,7 @@ import { actorSize } from "./grapple.js";
 import { chooseOption } from "./check.js";
 import { drawnWeapons, dropWeapon, fittedWeapon, handsFreeFor } from "./readiness.js";
 import { actorToken, shownName } from "./scene.js";
+import { followUpControls, followUpUsed, takeFollowUp } from "./maneuvers.js";
 
 /**
  * The Disarm action (module/rules/disarm.js, p358): the acting character and
@@ -111,7 +112,12 @@ async function resolveDisarm(_message, state, summary) {
 	}
 	if (result.counter) lines.push(t("spycraft.disarm.counter", names));
 	if (result.finalAttack) lines.push(t("spycraft.disarm.finalAttack", names));
-	return { over: true, lines };
+	// Each is a button for the opponent's owners, as a Trip's follow-ups are (M150).
+	const followUps = target && actor ? [
+		...(result.counter ? [{ id: "disarmBack", kind: "disarmBack", by: target.uuid, byName: names.target, against: actor.uuid, penalty: 0, used: false }] : []),
+		...(result.finalAttack ? [{ id: "disarmFinal", kind: "finalAttack", by: target.uuid, byName: names.target, against: actor.uuid, penalty: 0, used: false }] : [])
+	] : [];
+	return { over: true, lines, followUps };
 }
 
 /**
@@ -164,6 +170,10 @@ export function registerDisarm(rollAttack) {
 			weapon: side.key === "a" ? state.weapon : state.targetWeapon,
 			opposed: { contest, action: side.key === "a" ? "disarm" : "disarmResist", modifiers: side.modifiers ?? [], free: true }
 		}),
-		resolve: resolveDisarm
+		resolve: resolveDisarm,
+		afterControls: followUpControls,
+		after: takeFollowUp,
+		actions: { followUpUsed },
+		afterActions: ["followUpUsed"]
 	});
 }

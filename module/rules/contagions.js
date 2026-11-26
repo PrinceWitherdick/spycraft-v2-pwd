@@ -397,9 +397,13 @@ export const DOSABLE_STATUSES = Object.freeze(["held", "pinned", "helpless", "sl
  * @param {number} [input.wounds=0]        Wound points the hit cost.
  * @param {number|null} [input.savedBy=null] A standard character's Damage save result less its DC, when it was made.
  * @param {number} [input.damage=0]        The hit's damage before DR.
+ * @param {boolean} [input.contact=false]  The dose is a contact poison on the weapon, which any successful melee or
+ *   unarmed hit delivers, hurt or not (p337; M150).
+ * @param {boolean} [input.touch=false]    The hit was a melee or unarmed attack's.
  * @returns {{exposed: boolean, save: {key: "reflex", dc: number}|null}}
  */
-export function weaponExposure({ injector = false, special = true, lethal = true, wounds = 0, savedBy = null, damage = 0 } = {}) {
+export function weaponExposure({ injector = false, special = true, lethal = true, wounds = 0, savedBy = null, damage = 0, contact = false, touch = false } = {}) {
+	if (contact) return { exposed: touch, save: null };
 	if (injector) {
 		if (wounds > 0) return { exposed: true, save: null };
 		return damage > 0 ? { exposed: false, save: { key: "reflex", dc: INJECTOR_SAVE_BASE + Math.trunc(damage) } } : { exposed: false, save: null };

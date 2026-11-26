@@ -8,7 +8,7 @@
 import { moveDc } from "./campaign-qualities.js";
 import { resolveCheck } from "./checks.js";
 import { coverTakesHit } from "./combat.js";
-import { FLUID_EVENTS } from "./initiative.js";
+import { FLUID_EVENTS, failedSaveFluid } from "./initiative.js";
 import { stackModifiers, synergyRanges, wholeNumber } from "./modifiers.js";
 import { honorablePenalized } from "./standing.js";
 import { declaredResult, rescuedOutcome, skippedResult, succeedsAnyway } from "./sure-success.js";
@@ -317,9 +317,7 @@ export function cardFluid(state, outcome = state ? cardOutcome(state) : null) {
 	if (!state || state.initiative) return [];
 	if (state.save) {
 		if (outcome.success !== false) return [];
-		const against = state.save.against;
-		const event = against === "stress" ? "failedStressSave" : against === "explosive" ? "failedExplosiveSave" : "failedSave";
-		return [{ event, value: FLUID_EVENTS[event].value }];
+		return [failedSaveFluid(state.save.against, state.save.consequence)];
 	}
 	const entries = [...(state.attack?.fluid ?? [])];
 	if (state.attack && outcome.triumph) entries.push({ event: "triumph", value: FLUID_EVENTS.triumph.value });

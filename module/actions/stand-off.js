@@ -24,7 +24,7 @@ import { applyDamage, targetKind } from "./damage.js";
 import { dropVulnerable } from "./grapple.js";
 import { addFluid } from "./initiative.js";
 import { rollSave } from "./save.js";
-import { shownName } from "./scene.js";
+import { actorToken, distanceBetween, shownName } from "./scene.js";
 import { spycraftDialog } from "../dialogs.js";
 
 /**
@@ -329,6 +329,10 @@ const ACTIONS = {
 		const side = state.sides.find((entry) => entry.key === key);
 		if (activeCampaign().noStandOffJoin) return null;
 		if (!actor || !side || !actsFor(user, uuid) || state.sides.some((entry) => entry.members.some((member) => member.uuid === uuid))) return null;
+		// Only from within CQB Range of someone in it, and as a half action (p362; M150).
+		if (!inJoiningRange(actor, state)) return null;
+		const { takeAction } = await import("./combat-actions.js");
+		await takeAction(actor, "half");
 		await addStatus(actor, "vulnerable");
 		const sides = state.sides.map((entry) => (entry === side
 			? { ...entry, members: [...entry.members, { uuid, name: name || actor.name, hurt: hurt(actor) }] }
@@ -342,6 +346,22 @@ const ACTIONS = {
 		return { waiting: false, round: (state.round ?? 1) + (state.started ? 1 : 0), started: true };
 	}
 };
+
+/**
+ * Whether a character may join a stand off from where they stand (p362; M150): within CQB Range of someone still in
+ * it. Without tokens on one scene to measure, the table decides.
+ * @param {Actor} actor
+ * @param {object} state
+ * @returns {boolean}
+ */
+function inJoiningRange(actor, state) {
+	const own = actorToken(actor);
+	const others = everyone(state).filter((member) => !member.out).map((member) => actorToken(fromUuidSync(member.uuid))).filter(Boolean);
+	const measurable = own && others.filter((token) => token.parent === own.parent);
+	if (!measurable?.length) return true;
+	const range = cqbRange(activeCampaign());
+	return measurable.some((token) => distanceBetween(own.object ?? own, token.object ?? token) <= range);
+}
 
 /**
  * Buttons on a stand off card for this user.
@@ -358,7 +378,7 @@ function controls(state, user) {
 	}
 	// A controlled token not yet in it may join either side, unless gladiators forbids it (p409).
 	const joiner = canvas.ready && !activeCampaign().noStandOffJoin ? canvas.tokens.controlled.find((token) => token.actor?.isOwner) : null;
-	if (joiner && !state.sides.some((side) => side.members.some((member) => member.uuid === joiner.actor.uuid))) {
+	if (joiner && !state.sides.some((side) => side.members.some((member) => member.uuid === joiner.actor.uuid)) && inJoiningRange(joiner.actor, state)) {
 		for (const side of state.sides) {
 			list.push({
 				action: "join", data: { uuid: joiner.actor.uuid, side: side.key, name: joiner.name }, icon: "fa-solid fa-user-plus",

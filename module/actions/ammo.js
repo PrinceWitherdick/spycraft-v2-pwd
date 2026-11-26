@@ -18,6 +18,7 @@ import {
 } from "../rules/ammo.js";
 import { bottomlessClip } from "../rules/campaign-qualities.js";
 import { hasQuality } from "../rules/gear-codes.js";
+import { incidentalCharge } from "../rules/readiness.js";
 import { SETTINGS, getSetting } from "../settings.js";
 import { registerAttackStep } from "./attack-steps.js";
 import { activeCampaign } from "./campaign.js";
@@ -25,7 +26,7 @@ import { formDialog } from "./check.js";
 import { takeAction } from "./combat-actions.js";
 import { addStatus } from "./conditions.js";
 import { workingFeatNames } from "./feat-rules.js";
-import { inCombat } from "./initiative.js";
+import { combatantOf, inCombat } from "./initiative.js";
 import { reloadQuirks } from "./weapon-quirks.js";
 
 /**
@@ -195,7 +196,15 @@ export async function reloadWeapon(actor, weapon) {
 	const halves = reloadHalves(weapon.system.qualityList);
 	const { basicsFor } = await import("./attack/weapons.js");
 	const untrained = !basicsFor(actor, weapon).trained;
-	if (halves > 0) await takeAction(actor, halves > 1 ? "full" : "half", { action: "reload", untrained });
+	// A one-half Reload is Incidental (p354, p361; M150): free once a round with a movement action, whichever comes first.
+	const combatant = halves === 1 ? combatantOf(actor) : null;
+	const incidental = combatant?.combat?.started ? incidentalCharge({
+		moving: combatant.system.movedHalves > 0 || combatant.system.moved > 0, used: combatant.system.incidental, owed: combatant.system.incidentalOwed
+	}) : null;
+	if (halves > 0) await takeAction(actor, incidental?.time ?? (halves > 1 ? "full" : "half"), { action: "reload", untrained });
+	if (incidental && !foundry.utils.isEmpty(incidental.fields) && combatant.isOwner) {
+		await combatant.update(Object.fromEntries(Object.entries(incidental.fields).map(([key, value]) => [`system.${key}`, value])));
+	}
 	for (let half = 2; half < halves; half++) await takeAction(actor, "half", { untrained });
 	await postNote(actor, t("spycraft.ammo.reloaded", { name: actor.name, weapon: weapon.name, count: result.loaded, ammo: chosen.name }));
 	if (untrained && halves > 0 && game.combat?.started && game.combat.getCombatantsByActor(actor).length) await postNote(actor, t("spycraft.combat.untrainedDoubled", { name: actor.name, action: t("spycraft.ammo.reload") }));

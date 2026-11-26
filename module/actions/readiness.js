@@ -2,8 +2,8 @@ import { postNote } from "../chat/cards.js";
 import { signed, t, warn } from "../i18n.js";
 import { IMPROVISED_SEARCH, IMPROVISED_WEAPONS, improvisedChoices } from "../rules/combat.js";
 import { isAugmentedItem } from "../rules/npc-qualities.js";
-import { canDraw, handlingTime, handsFor, heldInHand, readyWeapon, tooSmallFor } from "../rules/readiness.js";
-import { needsMount, readyCost, readyCountChange } from "../rules/field-gear.js";
+import { canDraw, handsFor, incidentalCharge, heldInHand, readyWeapon, tooSmallFor } from "../rules/readiness.js";
+import { needsMount, readyCountChange } from "../rules/field-gear.js";
 import { readiedSingly } from "../rules/weapon-handling.js";
 import { JAM_FLAG } from "../rules/critical-misses.js";
 import { alwaysReadyFor, appliedNames, ruleEffects, weaponDescriptor } from "../rules/feat-rules.js";
@@ -115,15 +115,24 @@ async function chargeHandling(actor, weapon = null, { readying = false, stowed =
 	const moving = system.movedHalves > 0 || system.moved > 0;
 	// Readying from a holdout holster or sheath or a concealment case takes a full action (p318–321).
 	const handling = stowed ? weapon?.system.handling ?? null : null;
-	const time = readying && readiedSingly(weapon?.system) ? "half"
-		: readying && handling ? readyCost({ readyTime: handling.readyTime, moving, incidentalUsed: system.incidental })
-			: handlingTime({ moving, incidentalUsed: system.incidental });
+	// Incidental: free once a round with a movement action, whichever comes first (p354; M150).
+	const incidental = incidentalCharge({ moving, used: system.incidental, owed: system.incidentalOwed });
+	// One Draw readies two 1-handed weapons (p358; M150): a second joins the first, for nothing more.
+	const oneHanded = readying && !picking && (weapon?.system.hands ?? 1) === 1;
+	const joins = oneHanded && system.drawOpen && !handling?.readyTime && !readiedSingly(weapon?.system);
+	const full = readying && handling?.readyTime === "full";
+	const time = joins ? "free" : readying && readiedSingly(weapon?.system) ? "half" : full ? "full" : incidental.time;
 	const { takeAction } = await import("./combat-actions.js");
 	// Drawing, picking up or holstering, for the feats that make it cheaper (Quick Draw, Knife Basics, Gun-Fu; p85, p177,
 	// p181), which may ask what the weapon is.
 	const action = readying ? (picking ? "pickUp" : "draw") : "holster";
 	const charged = await takeAction(actor, time, { action, weapon: weapon ? weaponOf(weapon) : null });
-	if (time === "free" && combatant.isOwner) await combatant.update({ "system.incidental": true });
+	const marks = {
+		...(time === incidental.time && !joins && !full && !(readying && readiedSingly(weapon?.system)) ? incidental.fields : {}),
+		...(oneHanded ? { drawOpen: !joins } : {})
+	};
+	const changed = Object.entries(marks).filter(([key, value]) => system[key] !== value);
+	if (changed.length && combatant.isOwner) await combatant.update(Object.fromEntries(changed.map(([key, value]) => [`system.${key}`, value])));
 	// Only a holster, sling or grip that changes the count needs the readying counted.
 	if (charged && (handling?.readyCount || handling?.firstReadyCount)) await readiedCount(actor, combatant, weapon, handling);
 	return charged;

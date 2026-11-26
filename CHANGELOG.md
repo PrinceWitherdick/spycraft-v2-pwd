@@ -132,6 +132,30 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
 - Initiative, attacks, damage, cover, conditions and grapples; rules read from the map: reach, areas, light,
   sight and hearing (M5, M15, M21–M24, M53).
 - Explosives, Disarm, drawn weapons, Size and reach, villain checks and drain (M29, M51).
+- Actions and conditions against the book (M150):
+  - Maneuvers pass the same check attacks do: a stunned or held character can't Trip. Held and pinned characters
+    can take only the grapple check and free actions, paralyzed ones only mental actions and no speech, and sleeping
+    ones nothing but the Notice check that wakes them. In a stand off, only free actions.
+  - Feint, Tire and Trip need an adjacent opponent, a Taunt one within CQB Range, and a Diversion both to see each
+    other: on a gridded map a player is refused and the GC warned.
+  - Actions' error ranges reach their checks: Diversion, Joint Action, Feint, Tire and Trip +1, a grapple without
+    the proficiency +2, and Suppressive Fire's final attacks +1.
+  - Bull Rush costs one full action, its move included. Crouch, Drop Prone and Stand Up are half actions on the
+    character's own turn. Draw, Holster and Reload are Incidental: one a round is free with a movement action,
+    whichever comes first, and one Draw readies two 1-handed weapons. Joining a stand off is a half action from
+    within CQB Range.
+  - Taunt, Threaten and Trip count as attacks for bleeding, and Feint, Tire, Reload and Draw as movement actions.
+  - Bounce is limited to the Dex bonus in surfaces and isn't offered for blast weapons.
+  - Someone added to a fight under way is asked about: flat-footed unless they joined on purpose, and their
+    Initiative is rolled.
+  - Standard NPCs' on-the-spot saves and an automatically failed blast Reflex save cost the count; a blast's save
+    against being stunned costs 2, not 5.
+  - A made blast Reflex save can move the character out to the next increment. A blast's critical hit goes with the
+    attack's own target's damage.
+  - Electrical damage harms only items repaired with Electronics. An agent's Triumph ticks the Mission Ledger's
+    +10% XP. A weapon may be coated for contact, which any melee or unarmed hit delivers, and a contact dose on a
+    target asks about the attack first. A Strafe attacks a target once in each strafed square it stands in.
+    Suppressed no longer bars Regroup or Refresh. A Disarm's counter and final attack are buttons on its card.
 - A fight's state holds together (M149):
   - Stepping the tracker back a round and on again doesn't play the round's end twice: no second bleed, condition
     costs or count change, and fires and gas don't move on again. The GC is told stepping back doesn't undo it.

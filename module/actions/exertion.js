@@ -21,7 +21,9 @@ import { moveSurfaces, readsMap, terrainAtPoint } from "./map-reading.js";
 import { speedInSight } from "./senses.js";
 import { forcedMove } from "./token-moves.js";
 import { bonusSteps, stanceMoveBlock } from "../rules/style-moves.js";
-import { bonusStepFeet, standUpMoves } from "../rules/close-combat.js";
+import { bonusStepFeet, stanceAction, standUpMoves } from "../rules/close-combat.js";
+import { ACTIONS } from "../rules/combat.js";
+import { incidentalRefund } from "../rules/readiness.js";
 import { stepPinned } from "./close-combat.js";
 
 /**
@@ -72,6 +74,13 @@ function moveSquares(token, movement, { pending = false } = {}) {
 const roundRunPath = (combatant, squares) => runPath(squares, {
 	heading: combatant.system.runHeading, turns: combatant.system.runTurns, sharp: combatant.system.runSharp
 });
+
+/**
+ * A combatant's fields as update paths.
+ * @param {object} fields
+ * @returns {object}
+ */
+const systemPaths = (fields) => Object.fromEntries(Object.entries(fields).map(([key, value]) => [`system.${key}`, value]));
 
 /**
  * An actor's combatant in a started combat that this user may update.
@@ -155,6 +164,8 @@ async function onMoveToken(token, movement, operation, user) {
 	if (moved.halves > combatant.system.movedHalves) {
 		update["system.movedHalves"] = moved.halves;
 		update["system.spent"] = combatant.system.spent + moved.halves - combatant.system.movedHalves;
+		// An Incidental action taken before this movement goes free now (p354; M150).
+		Object.assign(update, systemPaths(incidentalRefund({ ...combatant.system, spent: update["system.spent"] })));
 	}
 	// Half or full action moves, and where they began and ended, for an explosion's saves (p338).
 	const kind = moveKind(moved.action);
@@ -387,10 +398,18 @@ async function onStatusChange(effect, userId, change) {
 		const { addStatus } = await import("./conditions.js");
 		await addStatus(effect.parent, "flatFooted");
 	}
-	if (!combatant || combatant.combat.combatant?.id !== combatant.id || combatantExerted(combatant)) return;
+	// Only on the character's own turn: a GC changing someone's stance off their turn charges nothing.
+	if (!combatant || combatant.combat.combatant?.id !== combatant.id) return;
 	// Rolling Basics' Stand Up is a free action, not a move (p189).
 	if (change === "lost" && !standUpMoves(effect.statuses, Boolean(effect.parent.system.featEffects?.standUpFree))) return;
-	await combatant.update({ "system.moved": afterMovementAction(combatant.system.moved) });
+	// Crouch, Drop Prone and Stand Up are each a half action (p355, p358, p362; M150), and a movement action for bleeding.
+	const action = stanceAction(change, effect.statuses);
+	const { actionUpdate } = await import("./combat-actions.js");
+	const update = { ...(action ? actionUpdate(combatant, ACTIONS[action].time) : {}) };
+	// A movement action: an Incidental action taken before it goes free (p354; M150).
+	if (action) Object.assign(update, systemPaths(incidentalRefund({ ...combatant.system, spent: update["system.spent"] ?? combatant.system.spent })));
+	if (!combatantExerted(combatant)) update["system.moved"] = afterMovementAction(combatant.system.moved);
+	if (!foundry.utils.isEmpty(update)) await combatant.update(update);
 }
 
 /**

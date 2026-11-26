@@ -1522,4 +1522,50 @@ describe("layout", () => {
 		expect(auditLayout(app.element, { all: true }).some((entry) => entry.kind === "chip" && entry.text?.includes("2")), "the tag measured").toBe(true);
 		await app.close({ animate: false });
 	});
+	// What M150 adds: a Strafe target's squares in the chain, and the blast saves' move-out tick.
+	it("the Strafe chain's squares and the blast saves' move-out tick (M150)", async () => {
+		const { rollAttack } = await import("../../module/actions/attack.js");
+		const { formDialog } = await import("../../module/actions/check.js");
+		const { RIFLE, agentWithGear, change, linked, tokenOf, tokensDrawn, viewScene } = await import("./helpers.js");
+		const findings = [];
+		let measured = 0;
+		const audit = (where, element) => {
+			expect(element, where).toBeTruthy();
+			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
+			measured += auditLayout(element, { all: true }).length;
+		};
+		const agent = await agentWithGear([RIFLE]);
+		const one = await makeActor("agent", { ...linked, name: "Layout strafed 1" });
+		const two = await makeActor("agent", { ...linked, name: "Layout strafed 2" });
+		const hostile = CONST.TOKEN_DISPOSITIONS.HOSTILE;
+		await viewScene([{ actor: agent, x: 5, y: 5 }, { actor: one, x: 8, y: 5, disposition: hostile }, { actor: two, x: 9, y: 5, disposition: hostile }]);
+		await tokensDrawn(agent, one, two);
+		tokenOf(one).setTarget(true, { releaseOthers: true });
+		tokenOf(two).setTarget(true, { releaseOthers: false });
+		let spans = 0;
+		answerDialog((_dialog, element) => {
+			const action = element.querySelector("select[name=action]");
+			if (action && [...action.options].some((option) => option.value === "strafe")) change(action, "strafe");
+			const field = element.querySelector("input[name^=spans-]");
+			spans = field ? 1 : 0;
+			audit("strafe chain", field?.closest("fieldset"));
+		});
+		const rifle = agent.items.find((item) => item.name === RIFLE);
+		await rollAttack(agent, { weapon: rifle.id });
+		expect(spans, "the squares field drawn").toBe(1);
+		let ticked = 0;
+		answerDialog((_dialog, element) => {
+			const box = element.querySelector("input[name=out-0]");
+			ticked = box ? 1 : 0;
+			audit("blast saves", box?.closest("fieldset"));
+		});
+		await formDialog("area-saves", {
+			targets: [{ index: 0, name: "Layout target", cover: 0, moved: "none", toward: false, moveOut: true }],
+			coverOptions: [{ value: 0, label: "None" }],
+			moveOptions: ["none", "half", "full"].map((value) => ({ value, label: game.i18n.localize(`spycraft.area.moved.${value}`) }))
+		}, game.i18n.localize("spycraft.area.savesTitle"));
+		expect(ticked, "the move-out tick drawn").toBe(1);
+		expect(findings, listed(findings)).toEqual([]);
+		expect(measured, "the pieces measured").toBeGreaterThan(5);
+	}, BUILDING);
 });

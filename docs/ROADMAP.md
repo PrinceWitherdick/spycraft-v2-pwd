@@ -5323,11 +5323,51 @@ The first of the combat audit's milestones (`docs/plans/m149-m156.md` §4). Faul
   the stale save card, the deleted attack card, the deleted fight, the deleted holder, two hits at once), the combat,
   grapples and areas batches, and two-GC tests (the harness logs in one GC). M147's and M148's batches are still unrun.
 
+### M150: Actions and conditions against the book (built; not yet smoke-tested in Foundry)
+`docs/plans/m149-m156.md` §4, items 1–15.
+- **One gate.** `mayTakeAction` (`module/actions/combat-actions.js`): `canAct`, the turn (skipped for an attack, which
+  may come off-turn, and a free maneuver), `barredActions`, `animalMay`, `attackBlock` for attack-group actions, and a
+  stand off's free actions only (`spycraft.standOff.onlyFree`). `mayBegin`, `rollAttack` and `startManeuver` use it.
+- **Conditions (p344).** `held` bars every non-free action but the grapple (`HELD_BARS`), `paralyzed` the physical ones
+  (`PARALYZED_BARS`) and gains `noTags: ["LNG"]`, `sleeping` gets `immobile`, an `attackLimits` reason and every action
+  barred, with no `noActions` so the waking Notice check rolls.
+- **Error ranges.** The maneuver contest's acting side and the Diversion's take `ACTIONS[key].error` as `errorIncrease`;
+  the Joint Action's check too; a grapple posted untrained keeps its grappler in `state.untrained`, whose checks take
+  +2; Suppressive Fire's final attacks +1 (the plan's default reading).
+- **Reach (p358–363).** `reachRefusal`/`outOfReach` (`module/actions/sweeps.js`): adjacency for `MANEUVERS[x].adjacent`,
+  CQB Range for a Taunt, mutual sight for a Diversion; refuses a player, warns the GC; nothing off a gridded scene.
+- **Time.** `bullRushCharge` (`module/rules/maneuvers.js`). `stanceAction` (`module/rules/close-combat.js`) and
+  `onStatusChange` charge Crouch, Drop Prone and Stand Up on the character's own turn. `incidentalCharge` and
+  `incidentalRefund` (`module/rules/readiness.js`), with combatant fields `incidentalOwed` and `drawOpen`, for Draw,
+  Holster, Pick Up and a one-half Reload; the refund comes with the round's first movement or stance action. A stand
+  off's `join` checks CQB Range (`inJoiningRange`) and charges a half.
+- **Bleeding (Q3's default).** `takeAction` marks `attacked` for an attack-group action and `moved` for a movement one
+  (`exertionUpdate`).
+- **Bounce.** `bounceLimit` caps the field; not offered with a BLS weapon.
+- **Late arrivals.** `createCombatant` on a started fight, from the GC's own client, asks "on purpose?" (default yes, so
+  scripts and tests carry on), adds flat-footed if not, and rolls a missing count. `JOINED_OPTION` skips it (a
+  recruited NPC). Grouping with a same-actor count waits for M154.
+- **Failed saves.** `failedSaveFluid` (`module/rules/initiative.js`) for `cardFluid`, `settle` (`plan.fluid`) and the
+  standard NPCs' and auto-failed blast saves (`fileFailedSave`); the blast's stun save is −2 (`blastStun`).
+- **Blasts.** `stepOutOfRing` (`module/rules/areas.js`) and `stepOut`: a ticked target who made the Reflex save is
+  placed in the nearest free square of the next increment out (`placeTokens`, "blastSave"). `applyArea` passes the
+  critical to the attack's own target whatever it is (architecture's M121 note updated).
+- **Smaller ones.** `shockedItem` (`module/rules/repair.js`) in `damageItem` and `damageCarriedItem`; `noteTriumph`
+  (`module/actions/mission.js`); contact doses on weapons (`loadOnContact`, `weaponExposure`'s `contact`/`touch`) and
+  a contact dose on a target confirmed like an injury one; `strafeSquares` with a `spans-` field per target;
+  `suppressed` is `notCondition`; Disarm's counter (`disarmBack`) and final attack use the maneuvers' follow-ups.
+- **Left:** Suppressive and Cover Fire's durations (Unsure how v14 expires them; test first), Cover Fire's final attack
+  as a button, and underwater melee damage (Q4).
+- Unit tests: 17,506 before; 17,541 after, all passing (`tests/rules/m150-actions.test.js` and the conditions, hits,
+  areas and initiative tests). `npm run lint`, `npm run build` and `npm run overlap` (no new text) pass.
+- **Not run (no Foundry in the cloud session):** `tests/foundry/m150-actions.smoke.js`, the layout batch's new M150 test
+  and the `text-centring` skill. The `m46-conditions` batch has no new tests; the held and stunned cases are in M150's.
+
 ## Planned: the combat audit (2026-11-25)
 Five auditors read the combat system on 2026-11-25: p325–363 against the code, every combat option by whether the fight
 applies it, a fight walked click by click, and the combat code for faults. The rules are nearly all there. What's left is
 about 25 small rules, a handful of faults in a fight's state, and a good deal of friction at the table. The briefs, the
-order and the open questions are in `docs/plans/m149-m156.md`. M149 is built (above).
+order and the open questions are in `docs/plans/m149-m156.md`. M149 and M150 are built (above).
 
 - **M149: A fight's state.** The round's end played twice, old cards charging Initiative again, statuses and grapples
   that outlive a fight or a token, two hits losing one.

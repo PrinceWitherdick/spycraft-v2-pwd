@@ -245,7 +245,7 @@ export function endRound({ count, modifiers = [], bonus = 0, electrical = false,
  */
 export function roundEndReset({ jointRound, readyAt, moveKind = "none", moveFrom = null, moveTo = null, movedLast = false }, round, { counted = true } = {}) {
 	return {
-		attacked: false, moved: 0, travelled: 0, runHeading: null, runTurns: 0, runSharp: false, counted: false, spent: 0, actions: 0, movedHalves: 0, withdrawing: false, incidental: false,
+		attacked: false, moved: 0, travelled: 0, runHeading: null, runTurns: 0, runSharp: false, counted: false, spent: 0, actions: 0, movedHalves: 0, withdrawing: false, incidental: false, incidentalOwed: false, drawOpen: false,
 		// The round's movement is kept a round longer, for an explosion before the character's next count (p338).
 		moveKind: "none", moveFrom: null, moveTo: null, lastMove: { kind: moveKind, from: moveFrom, to: moveTo, last: Boolean(movedLast) }, slowedMoves: 0, flightManeuver: false,
 		movedLast: false, finalAttacks: 0, weaponAttacks: [], roundRise: 0,
@@ -283,6 +283,20 @@ export function turnStartReset({ counted, readyRound, anticipated, dodges = [], 
 	const refresh = refreshRound !== null && refreshRound < round ? { spoiled: refreshSpoiled } : null;
 	if (refresh) Object.assign(fields, { refreshRound: null, refreshSpoiled: false });
 	return { fields, refresh };
+}
+
+/**
+ * What a failed save costs the count (Table 5.2, p326): −5 against stress or to reduce explosive damage, −2 for any
+ * other. A blast's Fortitude save against being stunned is posted against the explosion, for the feats that read that,
+ * but it isn't one to reduce its damage, so it costs −2 (M150).
+ * @param {string} [against] What the save was against.
+ * @param {{type?: string}|null} [consequence] What failing it does.
+ * @returns {{event: string, value: number}}
+ */
+export function failedSaveFluid(against = "", consequence = null) {
+	const event = against === "stress" ? "failedStressSave"
+		: against === "explosive" && consequence?.type !== "blastStun" ? "failedExplosiveSave" : "failedSave";
+	return { event, value: FLUID_EVENTS[event].value };
 }
 
 /**

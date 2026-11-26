@@ -2,6 +2,7 @@ import { commitCheckChange, registerCardAction } from "../chat/check-card.js";
 import { postCard, renderCard } from "../chat/cards.js";
 import { localizeMessage, t, warn } from "../i18n.js";
 import { serialQueue } from "../queries.js";
+import { shockedItem } from "../rules/repair.js";
 import { EXPOSURE } from "../rules/attribute-damage.js";
 import { cardOutcome, saveResolvable } from "../rules/check-card.js";
 import { COVER_FIRE } from "../rules/combat.js";
@@ -405,7 +406,8 @@ export async function applyDamage(actor, hit) {
 async function damageItem(actor, hit, crew) {
 	const system = actor.system;
 	const types = (hit.types?.length ? hit.types : ["lethal"])
-		.filter((type) => DAMAGE_KINDS[type]?.track === "health" || type === "electric");
+		// Electrical damage harms only what's repaired with Electronics (p338; M150), which no vehicle is.
+		.filter((type) => DAMAGE_KINDS[type]?.track === "health" || (type === "electric" && shockedItem(actor)));
 	const size = system.sizeCategory ?? "";
 	const saveBonus = (system.save ?? 0) + qualitySaveBonus(system.qualityList, size) + crew.save;
 	const bonus = itemSaveBonus({ bonus: saveBonus, ap: hit.ap, muscle: hit.muscle, strength: hit.strength });

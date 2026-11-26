@@ -44,6 +44,23 @@ export const CHEAP_SHOT_STATUSES = Object.freeze(CHEAP_SHOT_WEAKNESSES.map(cheap
 export const cheapShotDc = (seconds) => Math.max(0, CHEAP_SHOT.dc - CHEAP_SHOT.perMinute * Math.floor(Math.max(0, seconds) / 60));
 
 /**
+ * The combat actions a held or pinned character can't take: all but the grapple check to break free and free actions
+ * (p344; M150). By ACTIONS key (module/rules/combat.js); attacks are ruled out by `attackLimits`.
+ */
+const HELD_BARS = Object.freeze(["aim", "anticipate", "brace", "diversion", "jointAction", "ready", "refresh", "regroup", "standOff",
+	"standardMove", "bullRush", "crouch", "draw", "dropProne", "feint", "reload", "run", "standUp", "tire", "totalDefense", "withdraw"]);
+
+/**
+ * The combat actions a paralyzed character can't take: everything that moves the body. Purely mental ones (Anticipate,
+ * Regroup, Refresh, Delay, Press) are left (p344; M150).
+ */
+const PARALYZED_BARS = Object.freeze(["aim", "brace", "diversion", "jointAction", "ready", "standOff", "dropReadyItem",
+	"standardMove", "bullRush", "crouch", "draw", "dropProne", "feint", "reload", "run", "standUp", "tire", "totalDefense", "withdraw"]);
+
+/** A sleeping character takes only passive actions (p344; M150): none of the combat actions. */
+const SLEEPING_BARS = Object.freeze([...new Set([...PARALYZED_BARS, ...HELD_BARS, "delay", "press"])]);
+
+/**
  * Every condition, by the status id it's registered under.
  * - `img`: the token icon, from Foundry's own set.
  * - `implies`: conditions that come with it.
@@ -131,7 +148,7 @@ export const CONDITIONS = Object.freeze({
 	held: {
 		img: "icons/svg/card-hand.svg",
 		implies: ["vulnerable"],
-		effects: { immobile: true, attackLimits: [{ only: ["grapple"], reason: "heldOnly" }] }
+		effects: { immobile: true, attackLimits: [{ only: ["grapple"], reason: "heldOnly" }], barredActions: [...HELD_BARS] }
 	},
 	// Any attack from within Melee Range gains +4 against a helpless character (p344).
 	helpless: { img: "icons/svg/statue.svg", implies: ["vulnerable"], effects: { attackers: { inMelee: 4 } } },
@@ -142,11 +159,14 @@ export const CONDITIONS = Object.freeze({
 	mute: { img: "icons/svg/silenced.svg", effects: { noTags: ["LNG"] } },
 	// 1 half action a round (actionBudget), 1 final attack, and no Concentration checks (p344).
 	nauseated: { img: "icons/svg/poison.svg", effects: { noTags: ["CNC"], finalAttacks: 1 } },
-	// A paralyzed character may take only mental actions (p344).
+	// A paralyzed character may take only mental actions, and can't speak (p344).
 	paralyzed: {
 		img: "icons/svg/paralysis.svg",
 		implies: ["helpless"],
-		effects: { noAttributes: ["str", "dex"], immobile: true, attackLimits: [{ only: [], reason: "paralyzed" }] }
+		effects: {
+			noAttributes: ["str", "dex"], noTags: ["LNG"], immobile: true, attackLimits: [{ only: [], reason: "paralyzed" }],
+			barredActions: [...PARALYZED_BARS]
+		}
 	},
 	pinned: { img: "icons/svg/anchor.svg", implies: ["held"], effects: { attackers: { adjacentMelee: 4 } } },
 	// Prone characters may crawl only by the bonus 5-ft. step (p344).
@@ -157,7 +177,13 @@ export const CONDITIONS = Object.freeze({
 	shaken3: { img: "icons/svg/sound.svg", implies: ["shaken2"], effects: { diceSurcharge: 2, saves: { reflex: -4, will: -4 } } },
 	shaken4: { img: "icons/svg/sound.svg", implies: ["shaken3"], effects: { diceSurcharge: Infinity, attack: -4 } },
 	sickened: { img: "icons/svg/biohazard.svg", effects: { attack: -2, skill: -2, damage: -2, save: -2 } },
-	sleeping: { img: "icons/svg/sleep.svg", implies: ["blinded", "helpless"] },
+	// A sleeping character takes only passive actions (p344): no moving, attacking or combat action, though the Notice
+	// check that wakes them still rolls, so they keep their checks.
+	sleeping: {
+		img: "icons/svg/sleep.svg",
+		implies: ["blinded", "helpless"],
+		effects: { immobile: true, attackLimits: [{ only: [], reason: "sleeping" }], barredActions: [...SLEEPING_BARS] }
+	},
 	// Sprawled characters may only Crouch, Drop Prone or Stand Up, none of which moves them (p344).
 	sprawled: { img: "icons/svg/stone-path.svg", implies: ["vulnerable"], effects: { attack: -2, immobile: true } },
 	// Stunned and terrified characters hold nothing in their hands (p344).
@@ -174,7 +200,9 @@ export const CONDITIONS = Object.freeze({
 	totalDefense: { img: "icons/svg/holy-shield.svg", notCondition: true, effects: { dodge: 4 } },
 	// Not a condition the book names: −4 with attack and skill checks for a round after failing
 	// the save against Cover Fire or moving through Suppressive Fire (p358, p363).
-	suppressed: { img: "icons/svg/cancel.svg", effects: { attack: -4, skill: -4 } },
+	// Suppressive or Cover Fire's −4 (p358, p363), the system's mark rather than a book condition, so it doesn't bar
+	// Regroup or Refresh (M150).
+	suppressed: { img: "icons/svg/cancel.svg", notCondition: true, effects: { attack: -4, skill: -4 } },
 	// Not a condition the book names: hit by an unarmed attack from someone in Ready Stance, −2 with attack checks
 	// until the round ends (p187). The end of the round takes it off (module/documents/combat.js).
 	readyStanceHit: { img: "icons/svg/downgrade.svg", notCondition: true, endsWithRound: true, effects: { attack: -2 } },

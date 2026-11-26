@@ -44,7 +44,7 @@ import { LIFELINE_STATUS, lifelineNeeds, lifelineResult } from "./close-combat.j
 import { cutTotal } from "./falling.js";
 import { bruiseSpared } from "./field-gear.js";
 import { DAMAGE_TYPES } from "./gear-codes.js";
-import { FLUID_EVENTS, woundFluid } from "./initiative.js";
+import { FLUID_EVENTS, failedSaveFluid, woundFluid } from "./initiative.js";
 import { CONSTRUCT_DAMAGE_IMMUNITIES, CONSTRUCT_INTERNAL_DAMAGE, animalStress, internalDamageAttribute } from "./npc-qualities.js";
 import { rideOnConditions } from "./vehicle-feats.js";
 import { absorbTemporary } from "./teamwork.js";
@@ -820,6 +820,8 @@ export async function planStandardHit(target, hit, { roll }) {
 		const request = raw.key === "fortitude" && hit.saveDcBonus ? { ...raw, dc: raw.dc + hit.saveDcBonus } : raw;
 		const result = await roll(`1d20 + ${target.saves?.[request.key] ?? 0}`);
 		const failed = result < request.dc;
+		// A failed save costs the count as a save card's does (Table 5.2, p326; M150).
+		if (failed) plan.fluid.push(failedSaveFluid(request.against, request.consequence));
 		plan.lines.push(message(failed ? "spycraft.damage.saveFailed" : "spycraft.damage.saveSaved", {
 			save: message(`spycraft.saves.${request.key}`), reason: request.reason, result, dc: request.dc
 		}));

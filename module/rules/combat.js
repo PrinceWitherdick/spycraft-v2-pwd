@@ -763,6 +763,18 @@ export function strafeHits(result, targets, { gatling = false, step = STRAFE.def
 }
 
 /**
+ * A Strafe's chain with each target once for every strafed square it stands in (p363; M150): a target across 2 squares
+ * of the chain is attacked at both, the second a square further along. Sorted by square.
+ * @template {{square: number, spans?: number}} T
+ * @param {T[]} entries Each target's first square, and how many of the chain's squares it stands in (1 by default).
+ * @returns {(T & {pass: number})[]} `pass`: 0 for a target's first square, 1 for its next, and so on.
+ */
+export function strafeSquares(entries) {
+	return entries.flatMap((entry) => Array.from({ length: Math.max(1, Math.trunc(entry.spans ?? 1)) }, (_, pass) => ({ ...entry, square: entry.square + pass, pass })))
+		.sort((a, b) => a.square - b.square);
+}
+
+/**
  * The Will save DC against Cover Fire (p358): 10 + the attacker's ranged attack bonus.
  * @param {number} attackBonus
  * @returns {number}
