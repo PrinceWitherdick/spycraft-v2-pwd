@@ -255,9 +255,11 @@ const bounceLimit = (actor) => Math.max(0, actor.system.attributes?.dex?.mod ?? 
  *   (module/actions/explosives.js, p314): a 1-minute check against no target, −4 without a demolitions kit.
  * @param {boolean} [options.gadget=false] A gadget weapon's attack whose Mechanism's use is already spent
  *   (module/actions/gadgets.js).
+ * @param {boolean} [options.quick=false] Roll the dialog's defaults without showing it: a Shift-click, a readout row, a
+ *   hotbar macro or a keybinding (M153).
  * @returns {Promise<ChatMessage|null>}
  */
-export async function rollAttack(actor, { weapon: weaponId = null, command = null, preset = null, opposed = null, charge = null, gadget = false } = {}) {
+export async function rollAttack(actor, { weapon: weaponId = null, command = null, preset = null, opposed = null, charge = null, gadget = false, quick = false } = {}) {
 	if (!actor.isOwner) return warn("spycraft.dice.notOwner", { name: actor.name });
 	noteNoGm();
 	// The gate every action passes (M150): dazed, stunned and unconscious characters take no actions (p342–344), a
@@ -284,7 +286,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	const bash = isShield(owned);
 	if (bash && !owned.system.worn) return warn("spycraft.shieldBash.notWorn", { shield: owned.name });
 	// This… is my Boom Stick!: a readied shotgun may club an opponent in reach, as a heavy club (p185; M90).
-	const way = owned && !bash && !preset && !opposed && !charge && !command
+	const way = owned && !bash && !preset && !opposed && !charge && !command && !quick
 		? await fireOrClub(actor, owned, () => clubReach(actor, currentTargets()[0] ?? null, situationOf)) : "fire";
 	if (!way) return null;
 	const weapon = bash ? shieldStandIn(actor, owned) : way === "club" ? clubStandIn(actor, owned) : owned;
@@ -612,6 +614,8 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		} : null
 	}, t(charge ? "spycraft.explosives.setTitle" : "spycraft.attack.title", { weapon: weapon?.name ?? t("spycraft.attack.unarmed") }), {
 		icon: "fa-solid fa-crosshairs",
+		// A quick attack takes the dialog's defaults without showing it (M153); an explosive's setting is always asked.
+		quick: quick && !charge,
 		render: (event, dialog) => {
 			const root = dialog.element.querySelector(".spycraft-attack-dialog");
 			if (!root) return;

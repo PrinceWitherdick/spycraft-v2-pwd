@@ -100,6 +100,8 @@ export function combatContext(actor) {
 		})),
 		unarmed: attackLabel(actor, null).label,
 		owner: actor.isOwner,
+		// In a fight, the turn panel opens from here too (M153).
+		fighting: actor.isOwner && game.combats.some((combat) => combat.started && combat.getCombatantsByActor(actor).length > 0),
 		// Special characters heal over time; standard ones at the end of each scene (p335).
 		rests: actor.isOwner && system.damageKind === "special",
 		saves: Object.keys(SAVES).map((key) => ({ key, label: t(`spycraft.saves.${key}`), total: signed(system.saves[key].total) })),
@@ -279,6 +281,8 @@ async function healDice(actor, track) {
  * The header menu's entries for spending dice on healing and Defense (p64, p335, p399), which combatActions handle.
  */
 export const DICE_CONTROLS = Object.freeze([
+	// The turn panel, in a fight (M153; module/apps/FluidInitiativeApp.js).
+	{ action: "turnPanel", icon: "fa-solid fa-bolt", label: "spycraft.turnPanel.open", ownership: "OWNER" },
 	{ action: "healVitality", icon: "fa-solid fa-heart-pulse", label: "spycraft.dice.healVitality", ownership: "OWNER" },
 	{ action: "healWounds", icon: "fa-solid fa-kit-medical", label: "spycraft.dice.healWounds", ownership: "OWNER" },
 	{ action: "boostDefense", icon: "fa-solid fa-shield-halved", label: "spycraft.dice.boostDefenseControl", ownership: "OWNER" },
@@ -294,6 +298,12 @@ export const DICE_CONTROLS = Object.freeze([
  * Each is called with the sheet as `this`.
  */
 export const combatActions = {
+	/** Open the character's turn panel in their fight (M153). */
+	async turnPanel() {
+		const { openTurnPanel } = await import("../actions/turn.js");
+		await openTurnPanel(this.actor);
+	},
+
 	/** Take the Reload action with a weapon (p361). */
 	async reloadWeapon(_event, target) {
 		const weapon = this.actor.items.get(target.closest("[data-item-id]")?.dataset.itemId);
@@ -301,8 +311,9 @@ export const combatActions = {
 	},
 
 	/** Attack with a weapon, or unarmed. */
-	async rollAttack(_event, target) {
-		await rollAttack(this.actor, { weapon: target.closest("[data-item-id]")?.dataset.itemId ?? null });
+	async rollAttack(event, target) {
+		// Shift-click rolls the dialog's defaults without showing it (M153).
+		await rollAttack(this.actor, { weapon: target.closest("[data-item-id]")?.dataset.itemId ?? null, quick: Boolean(event?.shiftKey) });
 	},
 
 	/** Look for an improvised weapon (Table 5.12, p349). */

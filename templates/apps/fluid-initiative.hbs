@@ -37,6 +37,70 @@
 	</div>
 	{{/if}}
 
+	{{#if turn}}
+	<section class="spycraft-turn">
+		<h2 class="spycraft-heading">{{localize "spycraft.turnPanel.now"}}</h2>
+		<dl class="spycraft-turn__facts">
+			<div class="spycraft-turn__fact"><dt>{{localize "spycraft.turnPanel.halvesLeft"}}</dt><dd>{{turn.halvesLeft}}</dd></div>
+			<div class="spycraft-turn__fact" data-tooltip="{{localize 'spycraft.turnPanel.movedHint'}}"><dt>{{localize "spycraft.turnPanel.moved"}}</dt><dd>{{turn.moved}} · {{turn.band}}</dd></div>
+			<div class="spycraft-turn__fact"><dt>{{localize "spycraft.turnPanel.standardLeft"}}</dt><dd>{{turn.standardLeft}}</dd></div>
+			<div class="spycraft-turn__fact"><dt>{{localize "spycraft.turnPanel.runLeft"}}</dt><dd>{{turn.runLeft}}</dd></div>
+			<div class="spycraft-turn__fact" data-tooltip="{{localize 'spycraft.turnPanel.nextCountHint'}}"><dt>{{localize "spycraft.turnPanel.nextCount"}}</dt><dd>{{turn.nextCount}}</dd></div>
+		</dl>
+
+		{{#if turn.conditions.length}}
+		<ul class="spycraft-turn__conditions">
+			{{#each turn.conditions}}
+			<li class="spycraft-turn__condition">
+				<span class="spycraft-tag">{{name}}</span>
+				{{#if rounds}}<span class="spycraft-turn__rounds">{{rounds}}</span>{{/if}}
+				{{#if bars}}<span class="spycraft-turn__bars">{{bars}}</span>{{/if}}
+			</li>
+			{{/each}}
+		</ul>
+		{{/if}}
+
+		{{#if turn.reminders.length}}
+		<ul class="spycraft-turn__reminders">
+			{{#each turn.reminders}}
+			<li class="spycraft-turn__reminder{{#if bad}} spycraft-turn__reminder--bad{{/if}}"><i class="fa-solid {{#if bad}}fa-triangle-exclamation{{else}}fa-circle-info{{/if}}" inert></i><span>{{text}}</span></li>
+			{{/each}}
+		</ul>
+		{{/if}}
+
+		<h2 class="spycraft-heading">{{localize "spycraft.turnPanel.weapons"}}</h2>
+		<ul class="spycraft-turn__weapons">
+			{{#each turn.weapons}}
+			<li class="spycraft-turn__weapon">
+				<button type="button" class="spycraft-turn__attack{{#if barred}} spycraft-barred{{/if}}" data-action="attackWith" data-weapon="{{id}}" data-drag-action="attackWith" data-drag-label="{{name}}" data-drag-img="{{img}}"{{#if barred}} aria-disabled="true"{{/if}} data-tooltip="{{tip}}">
+					{{#if starred}}<i class="fa-solid fa-star" inert></i>{{else}}<i class="fa-solid fa-crosshairs" inert></i>{{/if}}<span>{{name}}</span>
+				</button>
+				{{#if shots}}<span class="spycraft-turn__shots">{{shots}}</span>{{/if}}
+				{{#if reload}}<button type="button" class="spycraft-icon-button" data-action="reload" data-weapon="{{id}}" data-drag-action="reload" data-drag-label="{{localize 'spycraft.ammo.reload'}}" data-tooltip="{{localize 'spycraft.ammo.reload'}}" aria-label="{{localize 'spycraft.ammo.reload'}}: {{name}}"><i class="fa-solid fa-rotate" inert></i></button>{{/if}}
+			</li>
+			{{/each}}
+			<li class="spycraft-turn__weapon">
+				<button type="button" class="spycraft-turn__attack{{#if turn.unarmed.barred}} spycraft-barred{{/if}}" data-action="attackWith" data-weapon="" data-drag-action="attackWith" data-drag-label="{{localize 'spycraft.attack.unarmed'}}"{{#if turn.unarmed.barred}} aria-disabled="true"{{/if}} data-tooltip="{{turn.unarmed.tip}}">
+					<i class="fa-solid fa-hand-fist" inert></i><span>{{localize "spycraft.attack.unarmed"}}</span>
+				</button>
+			</li>
+		</ul>
+
+		<div class="spycraft-fluid__buttons">
+			{{#each turn.attacks}}<button type="button" data-action="attackAction" data-attack="{{action}}" data-drag-action="attackAction" data-drag-label="{{label}}"{{#if barred}} class="spycraft-barred" aria-disabled="true"{{/if}} data-tooltip="{{tip}}">{{label}}</button>{{/each}}
+		</div>
+		<div class="spycraft-fluid__buttons">
+			{{#each turn.stances}}<button type="button" data-action="stance" data-stance="{{stance}}" data-drag-action="stance" data-drag-label="{{label}}"{{#if barred}} class="spycraft-barred" aria-disabled="true"{{/if}} data-tooltip="{{tip}}"><i class="fa-solid fa-person-arrow-down-to-line" inert></i> {{label}}</button>{{/each}}
+		</div>
+		{{#if turn.undo}}
+		<button type="button" data-action="undoTurn" data-tooltip="{{localize 'spycraft.turnPanel.undoHint'}}"><i class="fa-solid fa-rotate-left" inert></i> {{turn.undo}}</button>
+		{{/if}}
+		<label class="spycraft-fluid__exerted" data-tooltip="{{localize 'spycraft.turnPanel.standOffAskHint'}}">
+			<input type="checkbox" data-action="standOffAsk" {{checked turn.standOffAsk}}> {{localize "spycraft.turnPanel.standOffAsk"}}
+		</label>
+	</section>
+	{{/if}}
+
 	{{#if bleeding}}
 	<label class="spycraft-fluid__exerted" data-tooltip="{{localize 'spycraft.combat.exertedHint'}}">
 		<input type="checkbox" data-action="exerted" {{checked exerted}}> {{localize "spycraft.combat.exerted"}}
@@ -49,7 +113,7 @@
 		<li>
 			<span>{{label}}</span>
 			<strong>{{value}}</strong>
-			{{#if @root.isGM}}<button type="button" class="spycraft-icon-button" data-action="remove" data-source="{{source}}" data-index="{{index}}" aria-label="{{localize 'spycraft.combat.removeModifier'}}"><i class="fa-solid fa-xmark" inert></i></button>{{/if}}
+			{{#if removable}}<button type="button" class="spycraft-icon-button" data-action="remove" data-source="{{source}}" data-index="{{index}}" aria-label="{{localize 'spycraft.combat.removeModifier'}}"><i class="fa-solid fa-xmark" inert></i></button>{{/if}}
 		</li>
 		{{/each}}
 	</ul>
@@ -61,7 +125,7 @@
 	<section class="spycraft-fluid__actions">
 		<h2 class="spycraft-heading">{{localize "spycraft.combat.initiativeActions"}}</h2>
 		{{#if fluid}}
-		<button type="button" data-action="press" {{#unless canPress}}disabled{{/unless}} data-tooltip="{{localize 'spycraft.combat.pressHint'}}">
+		<button type="button" data-action="press" data-drag-action="press" data-drag-label="{{localize 'spycraft.combat.press'}}" {{#unless canPress}}disabled{{/unless}} data-tooltip="{{localize 'spycraft.combat.pressHint'}}">
 			<i class="fa-solid fa-forward-fast" inert></i> {{localize "spycraft.combat.press"}}
 		</button>
 		<div class="spycraft-fluid__row">
@@ -71,18 +135,18 @@
 		</div>
 		{{/if}}
 		<div class="spycraft-fluid__buttons">
-			<button type="button" data-action="aim" data-tooltip="{{localize 'spycraft.combat.aimHint'}}"><i class="fa-solid fa-crosshairs" inert></i> {{localize "spycraft.combat.aim"}} {{aimValue}}</button>
-			<button type="button" data-action="brace" data-tooltip="{{localize 'spycraft.combat.braceHint'}}"><i class="fa-solid fa-person-rifle" inert></i> {{localize "spycraft.combat.brace"}} {{braceValue}}</button>
-			<button type="button" data-action="anticipate" data-tooltip="{{localize 'spycraft.combat.anticipateHint'}}"><i class="fa-solid fa-eye" inert></i> {{localize "spycraft.combat.anticipate"}}</button>
-			<button type="button" data-action="diversion" data-tooltip="{{localize 'spycraft.combat.diversionHint'}}"><i class="fa-solid fa-masks-theater" inert></i> {{localize "spycraft.combat.diversion"}}</button>
-			<button type="button" data-action="withdraw" data-tooltip="{{localize 'spycraft.combat.withdrawHint'}}"><i class="fa-solid fa-person-walking-arrow-loop-left" inert></i> {{localize "spycraft.combat.withdraw"}}</button>
+			<button type="button" data-action="aim" data-drag-action="aim" data-drag-label="{{localize 'spycraft.combat.aim'}}"{{#if gate.aim.barred}} class="spycraft-barred" aria-disabled="true"{{/if}} data-tooltip="{{gate.aim.tip}}"><i class="fa-solid fa-crosshairs" inert></i> {{localize "spycraft.combat.aim"}} {{aimValue}}</button>
+			<button type="button" data-action="brace" data-drag-action="brace" data-drag-label="{{localize 'spycraft.combat.brace'}}"{{#if gate.brace.barred}} class="spycraft-barred" aria-disabled="true"{{/if}} data-tooltip="{{gate.brace.tip}}"><i class="fa-solid fa-person-rifle" inert></i> {{localize "spycraft.combat.brace"}} {{braceValue}}</button>
+			<button type="button" data-action="anticipate" data-drag-action="anticipate" data-drag-label="{{localize 'spycraft.combat.anticipate'}}"{{#if gate.anticipate.barred}} class="spycraft-barred" aria-disabled="true"{{/if}} data-tooltip="{{gate.anticipate.tip}}"><i class="fa-solid fa-eye" inert></i> {{localize "spycraft.combat.anticipate"}}</button>
+			<button type="button" data-action="diversion" data-drag-action="diversion" data-drag-label="{{localize 'spycraft.combat.diversion'}}"{{#if gate.diversion.barred}} class="spycraft-barred" aria-disabled="true"{{/if}} data-tooltip="{{gate.diversion.tip}}"><i class="fa-solid fa-masks-theater" inert></i> {{localize "spycraft.combat.diversion"}}</button>
+			<button type="button" data-action="withdraw" data-drag-action="withdraw" data-drag-label="{{localize 'spycraft.combat.withdraw'}}"{{#if gate.withdraw.barred}} class="spycraft-barred" aria-disabled="true"{{/if}} data-tooltip="{{gate.withdraw.tip}}"><i class="fa-solid fa-person-walking-arrow-loop-left" inert></i> {{localize "spycraft.combat.withdraw"}}</button>
 		</div>
 		<div class="spycraft-fluid__buttons">
-			<button type="button" data-action="totalDefense" data-tooltip="{{localize 'spycraft.combat.totalDefenseHint'}}"><i class="fa-solid fa-shield" inert></i> {{localize "spycraft.combat.totalDefense"}}</button>
-			<button type="button" data-action="fightDefensively" data-tooltip="{{localize 'spycraft.combat.fightDefensivelyHint'}}"><i class="fa-solid fa-shield-halved" inert></i> {{localize "spycraft.combat.fightDefensively"}}</button>
+			<button type="button" data-action="totalDefense" data-drag-action="totalDefense" data-drag-label="{{localize 'spycraft.combat.totalDefense'}}"{{#if gate.totalDefense.barred}} class="spycraft-barred" aria-disabled="true"{{/if}} data-tooltip="{{gate.totalDefense.tip}}"><i class="fa-solid fa-shield" inert></i> {{localize "spycraft.combat.totalDefense"}}</button>
+			<button type="button" data-action="fightDefensively" data-drag-action="fightDefensively" data-drag-label="{{localize 'spycraft.combat.fightDefensively'}}"{{#if gate.fightDefensively.barred}} class="spycraft-barred" aria-disabled="true"{{/if}} data-tooltip="{{gate.fightDefensively.tip}}"><i class="fa-solid fa-shield-halved" inert></i> {{localize "spycraft.combat.fightDefensively"}}</button>
 		</div>
 		<div class="spycraft-fluid__buttons">
-			{{#each maneuvers}}<button type="button" data-action="maneuver" data-maneuver="{{key}}" data-tooltip="{{hint}}"><i class="fa-solid fa-person-falling" inert></i> {{label}}</button>{{/each}}
+			{{#each maneuvers}}<button type="button" data-action="maneuver" data-maneuver="{{key}}" data-drag-action="maneuver" data-drag-label="{{label}}"{{#if barred}} class="spycraft-barred" aria-disabled="true"{{/if}} data-tooltip="{{tip}}"><i class="fa-solid fa-person-falling" inert></i> {{label}}</button>{{/each}}
 		</div>
 		{{#if aimTarget}}<p class="spycraft-hint">{{localize "spycraft.combat.aimingAt" name=aimTarget}}</p>{{/if}}
 		{{#if readied}}
@@ -91,14 +155,14 @@
 			<button type="button" data-action="cancelReady" data-tooltip="{{localize 'spycraft.combat.cancelReadyHint'}}"><i class="fa-solid fa-ban" inert></i> {{localize "spycraft.combat.cancelReady"}}</button>
 		</div>
 		{{else}}
-		<button type="button" data-action="ready" data-tooltip="{{localize 'spycraft.combat.readyHint'}}"><i class="fa-solid fa-hand" inert></i> {{localize "spycraft.combat.ready"}}</button>
+		<button type="button" data-action="ready" data-drag-action="ready" data-drag-label="{{localize 'spycraft.combat.ready'}}"{{#if gate.ready.barred}} class="spycraft-barred" aria-disabled="true"{{/if}} data-tooltip="{{gate.ready.tip}}"><i class="fa-solid fa-hand" inert></i> {{localize "spycraft.combat.ready"}}</button>
 		{{/if}}
 		{{#if readyAt}}<p class="spycraft-hint">{{localize "spycraft.combat.readyAtLine" count=readyAt}}</p>{{/if}}
 		<div class="spycraft-fluid__buttons">
-			<button type="button" data-action="regroup" data-tooltip="{{localize 'spycraft.combat.regroupHint'}}">
+			<button type="button" data-action="regroup" data-drag-action="regroup" data-drag-label="{{localize 'spycraft.combat.regroup'}}"{{#if gate.regroup.barred}} class="spycraft-barred" aria-disabled="true"{{/if}} data-tooltip="{{gate.regroup.tip}}">
 				<i class="fa-solid fa-arrows-rotate" inert></i> {{localize "spycraft.combat.regroup"}} {{regroup}}
 			</button>
-			<button type="button" data-action="refresh" {{#if refreshing}}disabled{{/if}} data-tooltip="{{localize 'spycraft.combat.refreshHint'}}">
+			<button type="button" data-action="refresh" {{#if refreshing}}disabled{{/if}}{{#if gate.refresh.barred}} class="spycraft-barred" aria-disabled="true"{{/if}} data-tooltip="{{gate.refresh.tip}}">
 				<i class="fa-solid fa-mug-hot" inert></i> {{localize "spycraft.combat.refresh"}}
 			</button>
 		</div>

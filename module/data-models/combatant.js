@@ -95,6 +95,11 @@ export class CombatantModel extends foundry.abstract.TypeDataModel {
 			slowedMoves: countField(),
 			// Whether a flier did anything but fly straight and level this round, which costs 1 subdual as it ends (p449).
 			flightManeuver: new fields.BooleanField({ initial: false }),
+			// The last Press or Delay, which its owner may take back until they act again (module/rules/turn-panel.js; M153).
+			turnUndo: new fields.ObjectField({ required: true, nullable: true, initial: null }),
+			// Whether an attack from CQB Range asks this character about a stand off (p361; M153): null for the default, a
+			// player's character asked and the GC's NPCs not.
+			standOffAsk: new fields.BooleanField({ required: true, nullable: true, initial: null }),
 			// The round a Ready action was taken in. Untriggered, it lasts to the start of the next round's turn (p361).
 			readyRound: roundField(),
 			// The target an Aim action is trained on, while it stays within 5 ft. of where it was (p356).

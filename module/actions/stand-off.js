@@ -13,6 +13,7 @@ import {
 	standOffOver,
 	standOffStress
 } from "../rules/stand-off.js";
+import { standOffAsked } from "../rules/turn-panel.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { answererFor, askAnswerer } from "../queries.js";
 import { rollerDice, spendRollerDice } from "./action-dice.js";
@@ -22,7 +23,7 @@ import { addStatus } from "./conditions.js";
 import { contestState, contestsOf, openContests, postContest, registerContestKind, updateContest } from "./contest.js";
 import { applyDamage, targetKind } from "./damage.js";
 import { dropVulnerable } from "./grapple.js";
-import { addFluid } from "./initiative.js";
+import { addFluid, combatantOf } from "./initiative.js";
 import { rollSave } from "./save.js";
 import { actorToken, distanceBetween, shownName } from "./scene.js";
 import { spycraftDialog } from "../dialogs.js";
@@ -83,12 +84,20 @@ async function answerOffer({ attacker: attackerUuid, target: targetUuid, weapon,
 	const attacker = fromUuidSync(attackerUuid);
 	const no = { accepted: false, success: false };
 	if (!target?.isOwner || !attacker) return no;
-	const accepted = await spycraftDialog.confirm({
+	// A tick on the question stops it being asked again this fight (M153); the turn panel turns it back on.
+	const combatant = combatantOf(target);
+	const tick = combatant?.combat?.started
+		? `<label class="spycraft-stand-off__quiet"><input type="checkbox" name="quiet"> ${t("spycraft.turnPanel.standOffQuiet")}</label>` : "";
+	const answer = (accepted) => ({ callback: (_event, button) => ({ accepted, quiet: Boolean(button.form?.elements.quiet?.checked) }) });
+	const reply = await spycraftDialog.confirm({
 		window: { title: t("spycraft.standOff.title") },
-		content: `<p>${t("spycraft.standOff.offer", { name: attacker.name, target: target.name, weapon, dc })}</p>`,
+		content: `<p>${t("spycraft.standOff.offer", { name: attacker.name, target: target.name, weapon, dc })}</p>${tick}`,
+		yes: answer(true),
+		no: answer(false),
 		rejectClose: false
 	});
-	if (!accepted) return no;
+	if (reply?.quiet && combatant?.isOwner) await combatant.update({ "system.standOffAsk": false });
+	if (!reply?.accepted) return no;
 	// Showdown spends a use in place of the action die (p52; M106): asked while there are dice to spend instead.
 	const freeRule = free ? await showdownRule(target, free) : null;
 	const useFree = Boolean(freeRule) && (rollerDice(target).value < STAND_OFF.dice || await spycraftDialog.confirm({
@@ -150,6 +159,10 @@ export async function offerStandOff(attacker, target, { weapon, distance }) {
 	const free = await showdownRule(target.actor);
 	const dice = rollerDice(target.actor).value + (free ? STAND_OFF.dice : 0);
 	if (!canStandOff({ special: true, dice, distance, cqb })) return false;
+	// In a fight, a character whose combatant says not to isn't asked: the GC's NPCs by default, and anyone who ticked
+	// "don't ask me this fight" (M153).
+	const asked = combatantOf(target.actor);
+	if (asked?.combat?.started && !standOffAsked(asked.system.standOffAsk, target.actor.hasPlayerOwner)) return false;
 	const data = {
 		attacker: attacker.uuid, target: target.actor.uuid, weapon, dc: standOffDc(attacker.system.combat?.baseAttack ?? 0), ...(free ? { free: free.ref } : {})
 	};

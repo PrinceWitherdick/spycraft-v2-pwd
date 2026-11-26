@@ -151,3 +151,109 @@ grows the button evenly about its lines. */
 .spycraft .spycraft-feat-buttons button.spycraft-active {
 	outline: 2px solid var(--color-border-highlight, currentColor);
 }
+
+/* The turn panel (M153): what's true now, reminders, weapons, and greyed actions with the reason on hover. */
+.spycraft-fluid-app .spycraft-turn {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spycraft-space-sm);
+}
+
+.spycraft-fluid-app .spycraft-turn__facts {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+	gap: var(--spycraft-space-xs) var(--spycraft-space-md);
+	margin: 0;
+}
+
+.spycraft-fluid-app .spycraft-turn__fact {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--spycraft-space-sm);
+	min-height: var(--spycraft-row-height);
+	border-bottom: 1px solid var(--spycraft-faint);
+}
+
+.spycraft-fluid-app .spycraft-turn__fact dt,
+.spycraft-fluid-app .spycraft-turn__fact dd {
+	margin: 0;
+	line-height: 1.2;
+}
+
+.spycraft-fluid-app .spycraft-turn__fact dt {
+	font-size: var(--spycraft-font-xs);
+	color: var(--spycraft-muted);
+}
+
+.spycraft-fluid-app .spycraft-turn__fact dd {
+	font-weight: var(--spycraft-weight-bold);
+}
+
+.spycraft-fluid-app .spycraft-turn__conditions,
+.spycraft-fluid-app .spycraft-turn__reminders,
+.spycraft-fluid-app .spycraft-turn__weapons {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spycraft-space-xs);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.spycraft-fluid-app .spycraft-turn__condition,
+.spycraft-fluid-app .spycraft-turn__reminder,
+.spycraft-fluid-app .spycraft-turn__weapon {
+	display: flex;
+	align-items: center;
+	gap: var(--spycraft-space-sm);
+	margin: 0;
+	min-height: var(--spycraft-row-height);
+}
+
+.spycraft-fluid-app .spycraft-turn__rounds,
+.spycraft-fluid-app .spycraft-turn__shots {
+	flex: none;
+	font-size: var(--spycraft-font-xs);
+	white-space: nowrap;
+}
+
+.spycraft-fluid-app .spycraft-turn__bars {
+	flex: 1;
+	font-size: var(--spycraft-font-xs);
+	color: var(--spycraft-muted);
+	line-height: 1.2;
+}
+
+.spycraft-fluid-app .spycraft-turn__reminder span {
+	line-height: 1.2;
+}
+
+.spycraft-fluid-app .spycraft-turn__reminder--bad {
+	color: var(--color-level-error, #c0392b);
+}
+
+.spycraft-fluid-app .spycraft-turn__attack {
+	flex: 1;
+	display: flex;
+	align-items: center;
+	justify-content: flex-start;
+	gap: var(--spycraft-space-sm);
+	min-width: 0;
+}
+
+.spycraft-fluid-app .spycraft-turn__attack span {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.spycraft-fluid-app .spycraft-turn__weapon .spycraft-icon-button {
+	flex: none;
+}
+
+/* An action the shared gate would refuse: greyed, still hoverable for its reason, and refused with it if clicked. */
+.spycraft-fluid-app .spycraft-barred {
+	opacity: 0.5;
+	cursor: help;
+}

@@ -36,6 +36,7 @@ import { GEAR_FLAGS, GEAR_LINKS, gearColumnLabels } from "../module/sheets/gear-
 import { ATTACK_ACTIONS, ATTACK_MODIFIER_LABELS, ATTACK_TRICKS, COVER_LEVELS, CRITICAL_MISSES, ENCOUNTER_DISTANCES, FINAL_ATTACK } from "../module/rules/combat.js";
 import { AMMO_KINDS, AMMO_LOADS } from "../module/rules/ammo.js";
 import { CONDITIONS } from "../module/rules/conditions.js";
+import { MOVE_BANDS, PANEL_STANCES } from "../module/rules/turn-panel.js";
 import { DAMAGE_KINDS, SUBDUAL_THRESHOLDS, TABLE_OF_OUCH } from "../module/rules/damage.js";
 import { FLUID_EVENTS, INITIATIVE_MODES } from "../module/rules/initiative.js";
 import { EQUIPMENT_KINDS, NPC_CATEGORIES, NPC_GRADES } from "../module/rules/npc.js";
@@ -484,7 +485,16 @@ describe("localization", () => {
 		...under("briefing.memo", ["from", "to", "subject"]),
 		...under("settings.briefingMotion", ["auto", "full", "reduced", "off"]),
 		// The mission globe's readout (module/rules/locator.js statusKey).
-		...under("locator.status", ["uplink", "acquiring", "region", "enhancing", "tracking", "locked"])
+		...under("locator.status", ["uplink", "acquiring", "region", "enhancing", "tracking", "locked"]),
+		// M153: the turn panel (module/rules/turn-panel.js, module/actions/turn.js).
+		...under("turnPanel.bands", MOVE_BANDS),
+		...under("turnPanel.bars", ["noActions", "immobile", "crawl", "noRun", "attacksOnly", "attacksTrapped", "noAttacks", "barredActions"]),
+		...under("turnPanel.reminders", ["mustPress", "splitCheck", "taunted", "readied", "aiming", "aimLost", "refreshing", "bleeding", "burning", "holdingBreath"]),
+		...["undo", "undone"].flatMap((part) => under(`turnPanel.${part}`, ["press", "delay"])),
+		...under("turnPanel.undoRefused", ["none", "moved", "acted"]),
+		...under("turnPanel.actions", Object.keys(PANEL_STANCES)),
+		...["turnPanel", "attackStarred", "endTurn", "attackUnarmed", "attackSecondary", "press", "reload"].flatMap((key) => under(`keybindings.${key}`, ["name", "hint"])),
+		...["turnPanelOpens", "turnPanelSound"].flatMap((key) => under(`settings.${key}`, ["name", "hint"]))
 	];
 
 	// Quoted keys that name a group of keys, such as a tab label prefix.

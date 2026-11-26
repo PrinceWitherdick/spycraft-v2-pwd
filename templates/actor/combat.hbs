@@ -27,6 +27,9 @@
 		</tbody>
 	</table>
 	<p class="spycraft-hint">{{localize "spycraft.attack.targetHint"}}</p>
+	{{#if combat.fighting}}
+	<button type="button" data-action="turnPanel" data-tooltip="{{localize 'spycraft.turnPanel.openHint'}}"><i class="fa-solid fa-bolt" inert></i> {{localize "spycraft.turnPanel.open"}}</button>
+	{{/if}}
 </section>
 
 <section class="spycraft-panel">

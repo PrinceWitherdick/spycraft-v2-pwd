@@ -182,6 +182,8 @@ import { registerManeuvers } from "./module/actions/maneuvers.js";
 import { loadClassAbilities } from "./module/actions/class-abilities.js";
 import { registerMapReading } from "./module/actions/map-reading.js";
 import { registerTargeting } from "./module/actions/targeting.js";
+import { registerMoveRuler } from "./module/actions/move-ruler.js";
+import { combatAction, openTurnPanel, quickAttack, registerTurn } from "./module/actions/turn.js";
 import { registerVehicleCrew } from "./module/actions/vehicle-crew.js";
 import { registerVehicleFeats } from "./module/actions/vehicle-feats.js";
 import { registerRequestCard } from "./module/chat/request-card.js";
@@ -437,6 +439,9 @@ Hooks.once("init", () => {
 	registerTargeting();
 	registerVehicleCrew();
 	registerFluidInitiativeApp();
+	// The turn panel opening itself, quick attacks, the hotbar and keys, and the drag ruler's bands (M153).
+	registerTurn();
+	registerMoveRuler();
 	// Before the builder, whose own item hooks read the compendiums again.
 	registerPackEntries();
 	registerAgentBuilder();
@@ -609,6 +614,10 @@ Hooks.once("init", () => {
 		rollSkillCheck,
 		rollKnowledgeCheck,
 		rollAttack,
+		// Your turn (M153): game.system.api.quickAttack(actorUuid, weaponId), combatAction(actorUuid, "aim"), openTurnPanel(actor).
+		quickAttack,
+		combatAction,
+		openTurnPanel,
 		rollSave,
 		applyDamage,
 		importStatBlock,

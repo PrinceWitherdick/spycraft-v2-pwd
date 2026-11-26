@@ -5396,11 +5396,40 @@ The first of the combat audit's milestones (`docs/plans/m149-m156.md` §4). Faul
   Round's question, a folded save), the layout batch's new M152 test and the `text-centring` skill at 1.25× and 1.5×.
   Two-client tests use the query handler with a stand-in user, as M149's do.
 
+### M153: Your turn (built; not yet smoke-tested in Foundry)
+`docs/plans/m149-m156.md` §4, M153 items 1–5.
+- **The turn panel (Q7's default).** `FluidInitiativeApp` opens itself as a turn starts (`module/actions/turn.js`,
+  client settings `turnPanelOpens` and `turnPanelSound`), with a notice for a player; the GC has one window that
+  follows the NPCs' turns (`follow`). It shows half actions left, feet moved and left of the move and of a Run
+  (`movementLeft`, `module/rules/turn-panel.js`), the count next round, conditions with rounds left and their bars
+  (`conditionBars`), reminders (`turnReminders`), weapons with shots, an attack button and Reload, the attack dialog's
+  Grapple, Disarm, Coup de Grace, Cover Fire and Suppressive Fire, and Crouch, Drop Prone and Stand Up. Actions the
+  gate refuses are greyed with the reason on hover (`actionRefusal`, the warning-free half of `mayTakeAction`). Opens
+  from the sheets' header menu, the NPC Combat tab and the token HUD.
+- **Quick attacks.** `rollAttack(…, { quick: true })` takes the dialog's defaults without showing it (`formDialog`'s
+  `quick`): Shift-click on a sheet's or the panel's attack button, a targeting readout row, a hotbar macro from a dropped
+  weapon (`macroData`) or panel action, and keybindings (Alt+T panel, Alt+A starred weapon, Alt+E end turn; unarmed,
+  second weapon, Press and Reload unbound). `game.system.api` gains `quickAttack`, `combatAction` and `openTurnPanel`.
+- **The ruler.** `module/actions/move-ruler.js`: a `TokenRuler` subclass colours segments and squares by `moveBand`
+  and marks squares beside a stopping opponent. **Unsure:** written to v13's TokenRuler methods; read v14's source on
+  the Foundry machine. The class isn't installed if the methods aren't there.
+- **Press and Delay taken back.** `system.turnUndo`, `undoTurnChange` (`module/actions/initiative.js`), refused once the
+  round, the turn or the half actions spent move on. Modifiers typed in from the panel (a `hand-` source) are their
+  owner's to remove.
+- **The stand off question.** A "don't ask me this fight" tick sets `system.standOffAsk` false; in a started fight the
+  GC's NPCs aren't asked by default (`standOffAsked`); the panel's "Offer stand offs" tick turns either back on.
+- Unit tests: 17,590 before (M152's count); 17,687 after, all passing (`tests/rules/m153-turn.test.js`, and the
+  templates test's checks of the new keys). `npm run lint`, `npm run build` and `npm run overlap` (no new text) pass.
+- **Not run (no Foundry in the cloud session):** `tests/foundry/m153-turn.smoke.js` (the follow window, Press and Delay
+  undo, a quick attack and a readout row, the hotbar macro, a greyed action, the stand off default, the ruler's
+  bands), the layout batch's new M153 test (every reminder, three conditions, two weapons, the readout's buttons) and
+  the `text-centring` skill at 1.25× and 1.5×. The harness now turns `turnPanelOpens` off for the run.
+
 ## Planned: the combat audit (2026-11-25)
 Five auditors read the combat system on 2026-11-25: p325–363 against the code, every combat option by whether the fight
 applies it, a fight walked click by click, and the combat code for faults. The rules are nearly all there. What's left is
 about 25 small rules, a handful of faults in a fight's state, and a good deal of friction at the table. The briefs, the
-order and the open questions are in `docs/plans/m149-m156.md`. M149, M150 and M152 are built (above).
+order and the open questions are in `docs/plans/m149-m156.md`. M149, M150, M152 and M153 are built (above).
 
 - **M149: A fight's state.** The round's end played twice, old cards charging Initiative again, statuses and grapples
   that outlive a fight or a token, two hits losing one.

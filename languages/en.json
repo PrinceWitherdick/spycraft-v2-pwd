@@ -29,6 +29,119 @@
     }
   },
   "spycraft": {
+    "turnPanel": {
+      "now": "This turn",
+      "halvesLeft": "Half actions left",
+      "moved": "Moved",
+      "movedHint": "Feet moved this round, and the movement action that comes to (p327–328).",
+      "standardLeft": "Left of this move",
+      "runLeft": "Left of a Run",
+      "nextCount": "Count next round",
+      "nextCountHint": "The count once this round's modifiers are added, within ±10 (p326).",
+      "feet": "ft.",
+      "roundsLeft": "{rounds} rd. left",
+      "shots": "{loaded}/{capacity}",
+      "weapons": "Weapons",
+      "attackHint": "Attack at your target. Shift-click to roll the dialog's defaults without it.",
+      "attackActionHint": "Opens the attack dialog on this action, with the starred weapon.",
+      "stanceHint": "A half action on your turn (p355, p358, p362).",
+      "undoHint": "Takes the count back to where it was. Only until you act again.",
+      "undo": {
+        "press": "Take back the Press",
+        "delay": "Take back the Delay"
+      },
+      "undone": {
+        "press": "{name} takes back the Press: the count is {count} again.",
+        "delay": "{name} takes back the Delay: the count is {count} again."
+      },
+      "undoRefused": {
+        "none": "{name} has no Press or Delay to take back.",
+        "moved": "{name}'s turn has moved on, so the Press or Delay stands.",
+        "acted": "{name} has acted since, so the Press or Delay stands."
+      },
+      "standOffAsk": "Offer stand offs",
+      "standOffAskHint": "Whether an attack from CQB Range asks this character about a stand off (p361). Players are asked by default, the GC's NPCs aren't.",
+      "standOffQuiet": "Don't ask me this fight",
+      "readoutRow": "Click to attack with this, on the dialog's defaults.",
+      "noActor": "No character to act for. Select a token first.",
+      "notFighting": "{name} isn't in a fight.",
+      "notYourTurnToEnd": "It isn't your character's turn.",
+      "noSecondary": "No second weapon to attack with.",
+      "noWeapon": "That weapon is gone.",
+      "unknownAction": "This macro's action ({action}) isn't one the turn panel knows.",
+      "yourTurn": "{name}: your turn.",
+      "open": "Turn panel",
+      "openHint": "Everything this character can do on their turn, and what's true of it now.",
+      "bands": {
+        "step": "bonus step",
+        "standard": "Standard Move",
+        "second": "second move",
+        "run": "Run",
+        "over": "too far"
+      },
+      "bars": {
+        "noActions": "no actions",
+        "immobile": "can't move",
+        "crawl": "5 ft. a round",
+        "noRun": "no Run",
+        "attacksOnly": "attacks: {actions} only",
+        "attacksTrapped": "no attacks while trapped",
+        "noAttacks": "no attacks",
+        "barredActions": "no {actions}"
+      },
+      "reminders": {
+        "mustPress": "Your count is 50 or more: Press first.",
+        "splitCheck": "A split check is waiting to finish: its note has the button.",
+        "taunted": "Taunted: your next attack must be on {name}.",
+        "readied": "A Ready action is waiting for its trigger.",
+        "aiming": "Aiming at {name}.",
+        "aimLost": "{name} has moved more than 5 ft.: the Aim is lost.",
+        "refreshing": "A Refresh is waiting to be taken.",
+        "bleeding": "Bleeding: attacking or moving makes it worse.",
+        "burning": "On fire.",
+        "holdingBreath": "Holding your breath."
+      },
+      "actions": {
+        "crouch": "Crouch",
+        "dropProne": "Drop Prone",
+        "standUp": "Stand Up",
+        "jointAction": "Joint Action",
+        "reload": "Reload",
+        "draw": "Draw",
+        "run": "Run",
+        "standardMove": "Standard Move"
+      }
+    },
+    "keybindings": {
+      "turnPanel": {
+        "name": "Open the turn panel",
+        "hint": "The turn panel of the selected token's character, or your own character."
+      },
+      "attackStarred": {
+        "name": "Attack with the starred weapon",
+        "hint": "Rolls the attack dialog's defaults at your target, without the dialog."
+      },
+      "endTurn": {
+        "name": "End the turn",
+        "hint": "Ends the turn of the combatant whose turn it is, if they're yours."
+      },
+      "attackUnarmed": {
+        "name": "Attack unarmed",
+        "hint": "Rolls an unarmed attack's defaults at your target."
+      },
+      "attackSecondary": {
+        "name": "Attack with the second weapon",
+        "hint": "Rolls the second weapon's defaults at your target."
+      },
+      "press": {
+        "name": "Press",
+        "hint": "Takes the Press action (p360)."
+      },
+      "reload": {
+        "name": "Reload the starred weapon",
+        "hint": "Takes the Reload action with the starred weapon (p361)."
+      }
+    },
     "applyHit": {
       "refused": {
         "noTarget": "This card has no target to apply it to.",
@@ -6109,6 +6222,14 @@
       "take10Hint": "Your abilities let you take 10 with this save."
     },
     "settings": {
+      "turnPanelOpens": {
+        "name": "Open the turn panel on your turn",
+        "hint": "The turn panel opens itself as your character's turn starts. For the GC, one panel follows the NPCs' turns."
+      },
+      "turnPanelSound": {
+        "name": "A sound on your turn",
+        "hint": "A sound plays as your character's turn starts."
+      },
       "playersApply": {
         "name": "Players apply hits",
         "hint": "Whether players apply their own hits from the damage card, and hits on their own characters, through the GC's client. Areas, cover and \"apply to selected\" stay the GC's. Automatically applies a player's hit as the damage is rolled, without the chance to boost it.",

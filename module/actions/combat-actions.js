@@ -337,37 +337,57 @@ const mayBegin = (combatant, action) => mayTakeAction(combatant.actor, action);
  * @param {boolean} [options.cornered=false] A terrified character with nowhere to run (isCornered).
  * @returns {boolean}
  */
-export function mayTakeAction(actor, action, { turn = true, attack = action ? ACTIONS[action]?.group === "attack" : true, cornered = false } = {}) {
-	if (!actor || !canAct(actor)) return false;
+export function mayTakeAction(actor, action, options = {}) {
+	if (!actor) return false;
+	const refusal = actionRefusal(actor, action, options);
+	if (refusal) warn(refusal.key, refusal.data);
+	return !refusal;
+}
+
+/** Where an action's name may be found, in order: the Initiative actions', the attack dialog's, the maneuvers', the rest. */
+const ACTION_NAMES = ["combat", "attack.actions", "maneuvers.names", "turnPanel.actions"];
+
+/**
+ * An action's name, by ACTIONS key.
+ * @param {string} action
+ * @returns {string}
+ */
+export function actionName(action) {
+	const key = ACTION_NAMES.map((group) => `spycraft.${group}.${action}`).find((name) => game.i18n.has(name));
+	return key ? t(key) : action;
+}
+
+/**
+ * Why the shared gate (mayTakeAction) would refuse an action, without saying so: the turn panel greys the button and
+ * shows the reason on hover (M153).
+ * @param {Actor} actor
+ * @param {string|null} action As for mayTakeAction.
+ * @param {object} [options] As for mayTakeAction.
+ * @returns {{key: string, data?: object}|null}
+ */
+export function actionRefusal(actor, action, { turn = true, attack = action ? ACTIONS[action]?.group === "attack" : true, cornered = false } = {}) {
+	if (!actor) return { key: "spycraft.turnPanel.noActor" };
+	const block = actionBlock(actor);
+	if (block) return block;
 	const combatant = combatantOf(actor);
-	if (turn && combatant && !ownTurn(combatant)) return false;
 	const name = combatant?.name ?? actor.name;
-	const label = action ? t(`spycraft.combat.${action}`) : "";
+	if (turn && combatant && !isOwnTurn(combatant)) return { key: "spycraft.combat.notYourTurn", data: { name } };
+	const label = action ? actionName(action) : "";
 	// Enraged characters may not Regroup, Refresh or Withdraw, nor entangled ones Regroup or Refresh (p343), nor anyone
 	// flying on a Flight Mechanism Aim or Brace (p281), nor held, paralyzed or sleeping ones most actions (p344). A source
 	// may name its own warning.
 	const mods = actor.system.conditionEffects;
-	if (action && actionBarred(mods, action)) {
-		warn(mods.barredWhy?.[action] ?? "spycraft.conditions.play.actionBarred", { name, action: label });
-		return false;
-	}
+	if (action && actionBarred(mods, action)) return { key: mods.barredWhy?.[action] ?? "spycraft.conditions.play.actionBarred", data: { name, action: label } };
 	// An animal takes only some actions (p447).
-	if (action && !animalMay(actor, action)) {
-		warn("spycraft.npc.animalCantAct", { name, action: label });
-		return false;
-	}
+	if (action && !animalMay(actor, action)) return { key: "spycraft.npc.animalCantAct", data: { name, action: label } };
 	// A paralyzed character makes no attack at all, a held one only a grapple check, and so on (p344).
 	const ruledOut = attack ? attackBlock(mods, action, { cornered }) : null;
-	if (ruledOut) {
-		warn(`spycraft.combat.${ruledOut}`, { name: actor.name });
-		return false;
-	}
+	if (ruledOut) return { key: `spycraft.combat.${ruledOut}`, data: { name: actor.name } };
 	// In a stand off, only free actions (p361).
 	if ((!action || ACTIONS[action]?.time !== "free") && contestsOf(actor.uuid, "standOff").length) {
-		warn("spycraft.standOff.onlyFree", { name: actor.name });
-		return false;
+		return { key: "spycraft.standOff.onlyFree", data: { name: actor.name } };
 	}
-	return true;
+	return null;
 }
 
 /**
@@ -425,10 +445,19 @@ export async function setSpent(combatant, spent) {
  * @returns {boolean}
  */
 export function ownTurn(combatant) {
-	const combat = combatant.combat;
-	if (!combat?.started || combat.combatant?.id === combatant.id) return true;
+	if (isOwnTurn(combatant)) return true;
 	warn("spycraft.combat.notYourTurn", { name: combatant.name });
 	return false;
+}
+
+/**
+ * Whether it's a combatant's turn, or the fight hasn't started, without a warning.
+ * @param {Combatant} combatant
+ * @returns {boolean}
+ */
+export function isOwnTurn(combatant) {
+	const combat = combatant.combat;
+	return !combat?.started || combat.combatant?.id === combatant.id;
 }
 
 /* -------------------------------------------- */
@@ -1498,6 +1527,22 @@ async function splitSituation(actor, context) {
 		flags: { [SPLIT_FLAG]: { actor: actor.uuid, skill: context.skill, check: context.check, attribute: context.attribute, combat: combat.id, round: combat.round } }
 	});
 	return { rolledInstead: card };
+}
+
+/**
+ * A split check waiting to be finished on this turn (p326): its note, unused, from an earlier round of this fight, for
+ * the turn panel's reminder (M153).
+ * @param {Combatant} combatant
+ * @returns {ChatMessage|null}
+ */
+export function splitWaiting(combatant) {
+	const combat = combatant?.combat;
+	const uuid = combatant?.actor?.uuid;
+	if (!combat?.started || !uuid) return null;
+	return game.messages.contents.findLast((message) => {
+		const state = flagState(message, SPLIT_FLAG);
+		return state && !state.used && state.actor === uuid && state.combat === combat.id && state.round < combat.round;
+	}) ?? null;
 }
 
 /**

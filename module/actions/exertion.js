@@ -423,17 +423,29 @@ async function onStatusChange(effect, userId, change) {
  * @param {{x: number, y: number}|null} [known.from] Where the round's movement began (the combatant's moveFrom).
  * @returns {ReturnType<typeof movementAction>}
  */
-function moveFor(token, combatant, feet, { stance = currentStance(token.actor), speed = moveSpeed(token), from = combatant.system.moveFrom ?? null } = {}) {
+function moveFor(token, combatant, feet, known = {}) {
+	return movementAction({ ...roundPace(token, combatant, known), feet });
+}
+
+/**
+ * What a combatant's round of movement goes at: movementAction's input without the feet, for moveFor, the turn panel
+ * and the drag ruler (M153).
+ * @param {TokenDocument} token
+ * @param {Combatant} combatant
+ * @param {object} [known] As for moveFor.
+ * @returns {{speed: number, step: number, fullArmor: boolean, withdrawing: boolean, runScale: number, standardReach: number}}
+ */
+export function roundPace(token, combatant, { stance = currentStance(token.actor), speed = moveSpeed(token), from = combatant.system.moveFrom ?? null } = {}) {
 	const actor = token.actor;
-	return movementAction({
+	return {
 		// Coiled Stance gives a second bonus 5-ft. step each round (p187); an opponent's Closed Stance in the square the
 		// round's movement began in gives none (p186).
-		feet, speed, step: bonusStepFeet({ grid: token.parent?.grid?.distance ?? 5, steps: bonusSteps(stance), pinned: stepPinned(token, from) }),
+		speed, step: bonusStepFeet({ grid: token.parent?.grid?.distance ?? 5, steps: bonusSteps(stance), pinned: stepPinned(token, from) }),
 		fullArmor: actor.system.combat?.armorType === "F", withdrawing: Boolean(combatant.system.withdrawing),
 		runScale: actor.system.featEffects?.runScale ?? 1,
 		// Combat Mobility's Standard Move under Total Defense reaches twice the Speed (p174).
 		standardReach: standardReachFor(actor.system.featEffects, actor.statuses)
-	});
+	};
 }
 
 /**

@@ -552,9 +552,10 @@ export const modifierFields = (names) => names.map((name) => {
  * @returns {Promise<object|null>} The form's values, or null if closed.
  */
 export async function formDialog(template, context, title, {
-	label = t("spycraft.check.roll"), icon = "fa-solid fa-dice-d20", okIcon = "fa-solid fa-dice-d20", width = 460, render
+	label = t("spycraft.check.roll"), icon = "fa-solid fa-dice-d20", okIcon = "fa-solid fa-dice-d20", width = 460, render, quick = false
 } = {}) {
 	const content = await foundry.applications.handlebars.renderTemplate(templatePath(`dialogs/${template}.hbs`), context);
+	if (quick) return quickForm(content, render);
 	return spycraftDialog.input({
 		window: { title, icon },
 		position: { width },
@@ -563,6 +564,21 @@ export async function formDialog(template, context, title, {
 		rejectClose: false,
 		render
 	});
+}
+
+/**
+ * A form's values as its dialog would give them, pressed at once with nothing changed (a quick attack, M153): the
+ * form is built off the page, its render wiring sets the fields that follow from others, and its values are read as
+ * DialogV2.input reads them.
+ * @param {string} content The form's HTML.
+ * @param {Function} [render] formDialog's `render`, given a stand-in for the dialog.
+ * @returns {object}
+ */
+function quickForm(content, render) {
+	const form = document.createElement("form");
+	form.innerHTML = content;
+	render?.(null, { element: form, setPosition: () => {} });
+	return new foundry.applications.ux.FormDataExtended(form).object;
 }
 
 /**

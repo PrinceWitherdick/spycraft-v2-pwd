@@ -80,9 +80,30 @@ function labels() {
 	if (!root) {
 		root = document.createElement("div");
 		root.classList.add("spycraft-targeting");
+		root.addEventListener("click", onRowClick);
+		root.addEventListener("keydown", (event) => {
+			if (event.key === "Enter" || event.key === " ") onRowClick(event);
+		});
 	}
 	if (root.parentElement !== measurement) measurement.append(root);
 	return root;
+}
+
+/**
+ * A readout row clicked: the attack it estimates, at once with the dialog's defaults (M153), at the row's target.
+ * @param {Event} event
+ */
+async function onRowClick(event) {
+	const row = event.target.closest?.(".spycraft-target-readout__row[data-weapon-id]");
+	const actor = attacker?.actor;
+	if (!row || !actor?.isOwner || row.classList.contains("is-unusable")) return;
+	event.preventDefault();
+	const tokenId = row.closest(".spycraft-target")?.dataset.tokenId;
+	// The row's target becomes the only one, so the attack goes where the row says.
+	const token = tokenId ? canvas.tokens.get(tokenId) : null;
+	if (token && game.user.targets.size > 1) token.setTarget(true, { releaseOthers: true });
+	const { rollAttack } = await import("./attack.js");
+	await rollAttack(actor, { weapon: row.dataset.weaponId || null, quick: true });
 }
 
 /** Make the line layer for a new canvas. */
@@ -127,6 +148,7 @@ function rowContext(row, best) {
 		return { text: `${label} ${signed(tag.value)}${increments}`, penalty: tag.value < 0 };
 	});
 	return {
+		id: row.id ?? "",
 		name: row.name || t("spycraft.attack.unarmed"),
 		bonus: signed(row.bonus),
 		dc: row.dc == null ? "" : t("spycraft.targeting.vsDc", { dc: row.dc }),

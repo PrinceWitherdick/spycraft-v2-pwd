@@ -7132,6 +7132,41 @@ descends.
   entry (`savePart`: `{dc, result, success, folded}`). `applyArea` gives standard NPCs a silent hit with a report each
   and posts one report for all of them (`postHitReport`), their undo entries with it.
 
+## Your turn (M153)
+
+- **Rules.** `module/rules/turn-panel.js`: `moveBands`/`moveBand`/`movementLeft` over `movementAction` (the ruler's and
+  the panel's bands), `conditionBars` (what a CONDITIONS entry's effects bar), `turnReminders`, `aimLost`, the Press and
+  Delay undo (`turnUndoRecord`, `turnUndoRefusal`, `turnUndoUpdate`), `handEntered` (the `hand-` source prefix),
+  `standOffAsked` and `stanceChoices`.
+- **The gate without a warning.** `actionRefusal` (`module/actions/combat-actions.js`) is `mayTakeAction`'s body,
+  returning `{key, data}`; `mayTakeAction` warns with it. `isOwnTurn` is `ownTurn` without the warning. `actionName`
+  looks an ACTIONS key up under `combat`, `attack.actions`, `maneuvers.names` and `turnPanel.actions`.
+- **The panel.** `FluidInitiativeApp` gains `#turnContext` (movement through `roundPace`, exported from `exertion.js`
+  and shared with `moveFor`), buttons greyed by `actionRefusal` (`spycraft-barred`, `aria-disabled`; still clickable,
+  so a click warns the reason), weapon rows, the attack dialog's actions (`rollAttack`'s `preset.action`, with the
+  starred weapon) and stances (status changes, charged by `onStatusChange`). `follow(combatant)` keeps one GC window
+  (`FOLLOW_ID`) on the turn's combatant; hooks re-render every panel showing a combatant
+  (`panelsOf`). `runAction` is the panel's actions for macros. Elements with `data-drag-action` drag to the hotbar.
+- **Turns.** `module/actions/turn.js`: the client settings `turnPanelOpens` and `turnPanelSound`, `combatTurnChange` and
+  `combatStart` opening the panel (`turnIsMine`: a player's own characters; the GC's, those with no active player
+  owner), `hotbarDrop` (`macroData`: a weapon → `quickAttack`, a panel action → `combatAction`; one macro per key, by
+  the `turnMacro` flag), the token HUD's button, and keybindings (Alt+T, Alt+A, Alt+E; unarmed, second weapon, Press
+  and Reload unbound). The smoke harness turns `turnPanelOpens` off for the run.
+- **Quick attacks.** `rollAttack`'s `quick` passes `formDialog`'s `quick`, which renders the form off the page, runs
+  its render wiring with a stand-in dialog and reads it with `FormDataExtended`, as DialogV2.input would; the shotgun's
+  fire-or-club question is skipped (fire). Shift-click on a sheet's attack button, a readout row
+  (`onRowClick` in `targeting.js`, the row's `data-weapon-id`; `pointer-events: auto` on usable rows only).
+- **Press and Delay undo.** `pressCombatant` and `delayCombatant` write `system.turnUndo`; `undoTurnChange` refuses by
+  `turnUndoBlock` (round, turn index, `spent`, `actions`) and writes the record back with `combatTurn` at the turn it
+  kept, as `moveOnTurn` does.
+- **The ruler.** `module/actions/move-ruler.js` sets `CONFIG.Token.rulerClass` to a subclass of v13's `TokenRuler`
+  overriding `_getSegmentStyle` and `_getGridHighlightStyle` with `BAND_COLORS`, for an owner's combatant in a started
+  fight. A waypoint's feet are its cumulative `measurement.distance` less the last passed waypoint's, added to
+  `travelled`. Squares touching `stoppingSquares` are marked. **Unsure** of v14's names; without `_getSegmentStyle` the
+  class isn't installed.
+- **Stand offs.** `combatant.system.standOffAsk` (null for the default); `offerStandOff` skips a combatant in a started
+  fight that `standOffAsked` says not to ask; the question's tick sets it false.
+
 ## Complex Tasks (M12)
 
 **Rules** (pure, in `module/rules/complex-tasks.js`, p101–102):

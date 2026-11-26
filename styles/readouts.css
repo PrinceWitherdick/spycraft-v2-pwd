@@ -69,6 +69,19 @@
 	border-left: 3px solid transparent;
 }
 
+/* A usable row is a button: clicking it attacks with the dialog's defaults (M153). The labels' layer lets clicks through
+   everywhere else. */
+.spycraft-targeting .spycraft-target-readout__row[role="button"] {
+	pointer-events: auto;
+	cursor: pointer;
+}
+
+.spycraft-targeting .spycraft-target-readout__row[role="button"]:hover,
+.spycraft-targeting .spycraft-target-readout__row[role="button"]:focus-visible {
+	background: rgba(255, 255, 255, 0.08);
+	outline: none;
+}
+
 .spycraft-targeting .spycraft-target-readout__row.is-best {
 	border-left-color: #ffb74d;
 }

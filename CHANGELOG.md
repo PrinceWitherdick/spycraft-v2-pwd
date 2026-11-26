@@ -132,6 +132,24 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
 - Initiative, attacks, damage, cover, conditions and grapples; rules read from the map: reach, areas, light,
   sight and hearing (M5, M15, M21–M24, M53).
 - Explosives, Disarm, drawn weapons, Size and reach, villain checks and drain (M29, M51).
+- Your turn (M153):
+  - The Fluid Initiative window is the turn panel. It opens itself as your character's turn starts, with a notice and
+    a sound (client settings turn either off); the GC gets one panel that follows the NPCs' turns.
+  - It shows what's true now: half actions left, feet moved and what's left of the move and of a Run, the count next
+    round, and each condition held with its rounds left and what it bars. Reminders list a Press due, a Ready, an Aim
+    and whether it's lost, a Refresh, bleeding, fire, a held breath, a Taunt and a split check to finish.
+  - Each weapon has its shots, an attack button and Reload; Grapple, Disarm, Coup de Grace, Cover Fire, Suppressive
+    Fire, Crouch, Drop Prone and Stand Up are buttons too. Actions the character can't take now are greyed, with the
+    reason on hover. It opens from the sheet's header, the NPC's Combat tab and the token HUD.
+  - Shift-click a weapon to attack with the dialog's defaults and no dialog; a targeting readout's row does the same.
+    Dragging a weapon or a panel action to the hotbar makes a macro. Keys open the panel (Alt+T), attack with the
+    starred weapon (Alt+A) and end the turn (Alt+E); more can be bound.
+  - In a fight, the drag ruler colours a move by the action it comes to (bonus step, Standard Move, second move, Run,
+    too far) and marks squares beside an opponent who'd stop it.
+  - A Press or Delay can be taken back until the character acts again, and a player can remove the modifiers they
+    typed in.
+  - The stand off question has a "don't ask me this fight" tick, and the GC's NPCs aren't asked unless their panel
+    says to.
 - Applying hits (M152):
   - Players apply their own hits from the damage card, and hits on their own characters from the GC's, through the
     GC's client. A world setting turns this off, or applies a player's hit as the damage is rolled. Areas, cover,

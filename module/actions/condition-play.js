@@ -466,7 +466,7 @@ export function finalAttackBlock(actor, action) {
  * @param {Actor} actor
  * @returns {Actor|null}
  */
-function taunterOf(actor) {
+export function taunterOf(actor) {
 	if (!actor?.statuses?.has("taunted")) return null;
 	const source = statusFocus(actor, "taunted", "source");
 	const taunter = source ? fromUuidSync(source) : null;

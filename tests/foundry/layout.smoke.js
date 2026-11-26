@@ -1611,4 +1611,54 @@ describe("layout", () => {
 		expect(measured, "the pieces measured").toBeGreaterThan(5);
 		await ui.combat.popout?.close();
 	}, BUILDING);
+	// What M153 adds: the turn panel with a full budget, three conditions, two weapons and every reminder, and a
+	// targeting readout's rows as buttons.
+	it("the turn panel and the readout's buttons (M153)", async () => {
+		const { FluidInitiativeApp } = await import("../../module/apps/FluidInitiativeApp.js");
+		const { addStatus } = await import("../../module/actions/conditions.js");
+		const { refreshTargeting } = await import("../../module/actions/targeting.js");
+		const { postNote } = await import("../../module/chat/cards.js");
+		const { agentWithGear, fight, tokensDrawn, viewScene } = await import("./helpers.js");
+		const findings = [];
+		let measured = 0;
+		const audit = (where, element) => {
+			expect(element, where).toBeTruthy();
+			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
+			measured += auditLayout(element, { all: true }).length;
+		};
+		const agent = await agentWithGear();
+		const thug = await importFromPack("npcs", "Thug");
+		await viewScene([{ actor: agent, x: 5, y: 5 }, { actor: thug, x: 7, y: 5, disposition: CONST.TOKEN_DISPOSITIONS.HOSTILE }]);
+		const [agentToken, thugToken] = await tokensDrawn(agent, thug);
+		const combat = await fight([agentToken, thugToken], [55, 10]);
+		await combat.startCombat();
+		const combatant = combat.combatants.find((entry) => entry.actor === agentToken.actor);
+		const actor = agentToken.actor;
+		// Three conditions, one of them for some rounds, and every reminder: Press first, a Ready, an Aim lost, a Refresh,
+		// bleeding, on fire, a held breath, taunted and a split check.
+		await addStatus(actor, "bleeding");
+		await addStatus(actor, "fatigued", { rounds: 3 });
+		await addStatus(actor, "enraged");
+		for (const id of ["burning", "holdingBreath"]) await addStatus(actor, id);
+		await addStatus(actor, "taunted", { flags: { source: thug.uuid } });
+		await combatant.update({
+			"system.mustPress": true, "system.readyRound": combat.round, "system.aimTarget": thugToken.actor.uuid, "system.aimMoved": 10,
+			"system.refreshRound": combat.round
+		});
+		await postNote(actor, "Layout split check.", { flags: { splitCheck: { actor: actor.uuid, skill: "athletics", check: "climb", attribute: "str", combat: combat.id, round: 0 } } });
+		const app = await FluidInitiativeApp.open(combatant);
+		const panel = await waitFor(() => app.element?.querySelectorAll(".spycraft-turn__reminder").length >= 9 && app.element.querySelector(".spycraft-turn"), { message: "every reminder" });
+		expect(panel.querySelectorAll(".spycraft-turn__condition").length, "the conditions").toBeGreaterThanOrEqual(3);
+		expect(panel.querySelectorAll(".spycraft-turn__weapon").length, "two weapons and unarmed").toBe(3);
+		audit("turn panel", app.element);
+		thugToken.setTarget(true, { releaseOthers: true });
+		agentToken.control({ releaseOthers: true });
+		await refreshTargeting();
+		const readout = await waitFor(() => document.querySelector("#hud .spycraft-target-readout__row[role=button]")?.closest(".spycraft-target-readout"), { message: "the readout" });
+		audit("readout", readout);
+		expect(findings, listed(findings)).toEqual([]);
+		expect(measured, "the pieces measured").toBeGreaterThan(10);
+		canvas.tokens.setTargets([]);
+		await app.close({ animate: false });
+	}, BUILDING);
 });
