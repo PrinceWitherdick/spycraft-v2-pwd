@@ -1,6 +1,7 @@
 import { t } from "../i18n.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { CONDITIONS, conditionModifiers, expandConditions, gainCondition, sightless, statusBlocked, swappedCondition, unfocused } from "../rules/conditions.js";
+import { onHud, statusOrder } from "../rules/condition-tips.js";
 import { sightGone } from "./map-reading.js";
 import { CONSTRUCT_IMMUNITIES } from "../rules/npc-qualities.js";
 import { sumAdds } from "../rules/hit-triggers.js";
@@ -18,8 +19,11 @@ import { smellsActor } from "./senses.js";
 export function registerStatusEffects() {
 	// CONFIG.statusEffects is a Proxy that also indexes entries by id, so change it in place.
 	CONFIG.statusEffects.length = 0;
-	for (const [id, { img }] of Object.entries(CONDITIONS)) {
-		CONFIG.statusEffects.push({ id, name: `spycraft.conditions.${id}`, img });
+	// The token HUD lists the book's conditions and the two stances, in the book's order; the system's marks are
+	// registered after them with `hud: false`, which core's HUD reads (M155; module/actions/condition-tips.js takes out
+	// any it still draws).
+	for (const id of statusOrder()) {
+		CONFIG.statusEffects.push({ id, name: `spycraft.conditions.${id}`, img: CONDITIONS[id].img, ...(onHud(id) ? {} : { hud: false }) });
 	}
 	Object.assign(CONFIG.specialStatusEffects, { DEFEATED: "dead", BLIND: "blinded", INVISIBLE: "invisible" });
 	// A condition that runs out is gone, rather than lingering as an expired effect.

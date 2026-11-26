@@ -5456,6 +5456,44 @@ The first of the combat audit's milestones (`docs/plans/m149-m156.md` §4). Faul
   card and the tracker's rows) and the `text-centring` skill at 1.25× and 1.5×. Also unread: v14's combatant row menu
   arguments, which the menu reads from whichever argument is an element.
 
+### M155: Conditions at a glance (built; not yet smoke-tested in Foundry)
+`docs/plans/m149-m156.md` §4, M155 items 1–4.
+- **The token HUD.** `CONFIG.statusEffects` is registered in `statusOrder()` (`module/rules/condition-tips.js`): the
+  book's 44 conditions in its order (`BOOK_CONDITIONS`, p342–344), then Fight Defensively and Total Defense, then every
+  other status with `hud: false`. Besides the 42 marks (44 `notCondition` entries less the stances), that leaves off burning, broken and the three smoke densities,
+  which aren't marks (Regroup counts them) but aren't the book's conditions either. A `renderTokenHUD` hook
+  (`module/actions/condition-tips.js`) takes out any status core still draws that isn't on the list. **Unsure:** that
+  v14's `TokenHUD` reads `hud: false` (v13's `_getStatusEffectChoices` does, by memory; no Foundry source here) and
+  that its status controls carry `data-status-id`. Shaken I–IV, the smoke densities and the seven Cheap Shot marks get
+  pictures of their own in `assets/icons/conditions`: our own drawings (white strokes, letters as strokes rather than
+  text), made by `scripts/condition-icons.js` with no network, so no HUD status shares a picture.
+- **A condition says what it does.** `conditionTip` reads a condition's entry in `CONDITIONS` (its numbers, flags, the
+  bars `conditionBars` gives, what it implies, `conditionEnds`: the round, the scene or the fight) and its page
+  (`CONDITION_PAGES`, every status); `conditionTooltip` words it from `spycraft.conditionTips` as `data-tooltip-html`.
+  A held one adds its effect's `adds` (an Atemi's point, a doubled Cheap Shot) and its rounds left. On the sheet's
+  chips, the picker, the token HUD and the turn panel's conditions.
+- **Rounds left, and rounds when added by hand.** Chips show the rounds a timed condition has left (`roundsLeft`, shared
+  with the turn panel now). In a fight, the sheet's search list and the picker have a "For … rounds" box, and the token
+  HUD one over its statuses; empty is until removed. A condition given there lasts `durationOf(rounds)`, as the system's
+  own timed ones do. The HUD's box arms its next status click, and a `preCreateActiveEffect` hook times the effect it
+  makes (only an untimed single-status effect on that actor, from this user, within a minute). A combatant's open sheet
+  is drawn again as each round begins, so its chips count down, and as the fight ends. **Unsure:** v14's
+  `ActiveEffect#duration` fields (`units`, `remaining`, `secondsRemaining`); `roundsLeft` reads what's there.
+- **What conditions do to my numbers.** The Classic record's Misc boxes that conditions make some of are marked, their
+  tooltip saying how much (`miscPart`); the Modern sheet's breakdown lines show conditions as a part of their own
+  (`splitConditions`), and an attack's line names the conditions it takes at the roll (`attackConditionPenalty`), since
+  the sheet's attack bonuses leave them out. Both sheets (and the NPC sheet) get a line under the conditions:
+  "Conditions: Defense −3 · Reflex −2 · Melee −2" (`conditionNumbers`). The plan's "the breakdown the cards already
+  have" is read as the save and attack cards' conditions line, which the sheet now matches.
+- Unit tests: 17,744 before; 17,848 after, all passing (`tests/rules/m155-conditions.test.js`, `tests/icons.test.js`'s
+  new pictures, and the templates test's checks of the new keys). `npm run lint`, `npm run build` and `npm run overlap`
+  (none of the new text flagged) pass.
+- **Not run (no Foundry in the cloud session):** `tests/foundry/m155-conditions.smoke.js` (the registration's order and
+  `hud` flags, the HUD's list and tooltips, a HUD status for 3 rounds and one with none, the chips' rounds and
+  tooltips, the sheet's and the picker's rounds boxes, the numbers line and marked Misc boxes, the turn panel's
+  tooltips), the layout batch's new M155 test (the tools row, the chips with rounds, the numbers line, the picker and
+  the HUD's rounds box) and the `text-centring` skill at 1.25× and 1.5×. The new pictures weren't looked at in a
+  browser either.
 ### M156: Round and fight bookends, and the dials (built; not yet smoke-tested in Foundry)
 `docs/plans/m149-m156.md` §4, M156 items 1–4.
 - **Players hear their own harm.** `#endOfRoundHarm`'s lines (the dying roll with its d% and Con, bleeding, a flier's

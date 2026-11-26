@@ -27,6 +27,7 @@ import { taunterOf } from "../actions/condition-play.js";
 import { actorToken } from "../actions/scene.js";
 import { ACTION_DRAG } from "../actions/turn.js";
 import { CONDITIONS } from "../rules/conditions.js";
+import { conditionTooltip, effectRounds } from "../actions/condition-tips.js";
 import { HAND_SOURCE, PANEL_ATTACKS, PANEL_STANCES, aimLost, conditionBars, handEntered, movementLeft, stanceChoices, standOffAsked, turnReminders } from "../rules/turn-panel.js";
 import { combatantExerted, roundPace, setExerted } from "../actions/exertion.js";
 import { doublesInitiative, raiseOpponentCount } from "../actions/dramatic.js";
@@ -278,15 +279,20 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 		const total = limitFluid(system.pendingEntries.map((entry) => entry.value));
 		const conditions = actor.effects.filter((effect) => effect.active).flatMap((effect) => [...effect.statuses]
 			.filter((id) => CONDITIONS[id] && CONFIG.statusEffects[id])
-			.map((id) => ({
-				id,
-				name: t(CONFIG.statusEffects[id].name ?? id),
-				rounds: effect.isTemporary && Number.isFinite(effect.duration?.remaining)
-					? t("spycraft.turnPanel.roundsLeft", { rounds: Math.max(0, Math.ceil(effect.duration.remaining)) }) : "",
-				bars: conditionBars(CONDITIONS[id].effects).map((bar) => t(`spycraft.turnPanel.bars.${bar.key}`, {
-					actions: (bar.actions ?? []).map(actionName).join(", ")
-				})).join("; ")
-			})));
+			.map((id) => {
+				// The rounds left as the sheet's chips count them, and what it does as a tooltip (M155).
+				const left = effectRounds(effect);
+				const adds = effect.flags?.[SYSTEM_ID]?.adds;
+				return {
+					id,
+					name: t(CONFIG.statusEffects[id].name ?? id),
+					rounds: left === null ? "" : t("spycraft.turnPanel.roundsLeft", { rounds: left }),
+					tip: conditionTooltip(id, { adds: adds ? [adds] : [], rounds: left }),
+					bars: conditionBars(CONDITIONS[id].effects).map((bar) => t(`spycraft.turnPanel.bars.${bar.key}`, {
+						actions: (bar.actions ?? []).map(actionName).join(", ")
+					})).join("; ")
+				};
+			}));
 		const statuses = actor.statuses;
 		const aimName = system.aimTarget ? fromUuidSync(system.aimTarget)?.name ?? "" : "";
 		const reminders = turnReminders({

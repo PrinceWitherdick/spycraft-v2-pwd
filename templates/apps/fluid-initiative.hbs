@@ -52,7 +52,7 @@
 		<ul class="spycraft-turn__conditions">
 			{{#each turn.conditions}}
 			<li class="spycraft-turn__condition">
-				<span class="spycraft-tag">{{name}}</span>
+				<span class="spycraft-tag" data-tooltip-html="{{tip}}">{{name}}</span>
 				{{#if rounds}}<span class="spycraft-turn__rounds">{{rounds}}</span>{{/if}}
 				{{#if bars}}<span class="spycraft-turn__bars">{{bars}}</span>{{/if}}
 			</li>

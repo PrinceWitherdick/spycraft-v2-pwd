@@ -36,7 +36,7 @@ describe("CONDITIONS", () => {
 
 	it("only implies conditions it defines, and gives each an icon", () => {
 		for (const [id, condition] of Object.entries(CONDITIONS)) {
-			expect(condition.img, id).toMatch(/^icons\/svg\/.+\.svg$/);
+			expect(condition.img, id).toMatch(/^(icons\/svg|systems\/[^/]+\/assets\/icons\/conditions)\/.+\.svg$/);
 			for (const implied of condition.implies ?? []) expect(CONDITIONS, `${id} → ${implied}`).toHaveProperty(implied);
 		}
 	});

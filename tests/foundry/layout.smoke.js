@@ -1706,6 +1706,57 @@ describe("layout", () => {
 		canvas.tokens.setTargets([]);
 	}, BUILDING);
 
+	// What M155 adds: the conditions list's "for … rounds" box beside its search in a fight, chips with the rounds left,
+	// the line saying what conditions do to the numbers, the picker with its rounds box, and the token HUD's rounds box.
+	it("the conditions' rounds boxes, chips and numbers line, and the HUD's rounds box (M155)", async () => {
+		const { addStatus } = await import("../../module/actions/conditions.js");
+		const { agentWithGear, fight, tokensDrawn, viewScene } = await import("./helpers.js");
+		const findings = [];
+		let measured = 0;
+		const audit = (where, element) => {
+			expect(element, where).toBeTruthy();
+			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
+			measured += auditLayout(element, { all: true }).length;
+		};
+		const agent = await agentWithGear();
+		const thug = await importFromPack("npcs", "Thug");
+		await viewScene([{ actor: agent, x: 5, y: 5 }, { actor: thug, x: 7, y: 5, disposition: CONST.TOKEN_DISPOSITIONS.HOSTILE }]);
+		const [agentToken, thugToken] = await tokensDrawn(agent, thug);
+		const combat = await fight([agentToken, thugToken], [20, 10]);
+		await combat.startCombat();
+		// Two timed conditions and one with no end, on the Thug (whose sheet has the search list) and the agent.
+		for (const actor of [thugToken.actor, agentToken.actor]) {
+			await addStatus(actor, "sickened", { rounds: 3 });
+			await addStatus(actor, "fatigued", { rounds: 12 });
+			await addStatus(actor, "flatFooted");
+		}
+		const npcSheet = await renderSheet(thugToken.actor);
+		await waitFor(() => npcSheet.element.querySelector("input[data-condition-rounds]") && npcSheet.element.querySelector(".spycraft-condition__rounds"), { message: "the NPC sheet's rounds box and chips" });
+		audit("NPC sheet conditions", npcSheet.element.querySelector(".spycraft-conditions")?.parentElement);
+		audit("NPC sheet tools row", npcSheet.element.querySelector(".spycraft-conditions__tools"));
+		const agentSheet = await renderSheet(agentToken.actor);
+		await waitFor(() => agentSheet.element.querySelector(".spycraft-condition__rounds"), { message: "the agent sheet's chips" });
+		audit("agent sheet conditions", agentSheet.element.querySelector(".spycraft-conditions")?.parentElement);
+		const add = agentSheet.element.querySelector("[data-action=addCondition]");
+		if (add) {
+			answerDialog(async (_dialog, element) => {
+				audit("condition picker", element);
+				return "cancel";
+			});
+			add.click();
+			await waitFor(() => measured > 0 && !document.querySelector(".spycraft-condition-picker"), { message: "the picker measured and closed" });
+		}
+		agentToken.control({ releaseOthers: true });
+		canvas.hud.token.bind(agentToken);
+		const hudBox = await waitFor(() => canvas.hud.token.element?.querySelector(".spycraft-hud-rounds"), { message: "the HUD's rounds box" });
+		audit("token HUD rounds box", hudBox);
+		expect(findings, listed(findings)).toEqual([]);
+		expect(measured, "the pieces measured").toBeGreaterThan(10);
+		await canvas.hud.token.close();
+		await npcSheet.close();
+		await agentSheet.close();
+	}, BUILDING);
+
 	// What M156 adds: the wrap-up card's lines and its three buttons, and the dials' rows on the GC Toolkit's Settings
 	// page (choices and ticks).
 	it("the wrap-up card and the fight's dials on the Settings page (M156)", async () => {

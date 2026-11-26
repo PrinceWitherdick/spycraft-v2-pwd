@@ -12,6 +12,9 @@ import { SAVES } from "../config.js";
 import { signed, t, warn } from "../i18n.js";
 import { EXPOSURE, attributeDamageOf, exposureOf } from "../rules/attribute-damage.js";
 import { CONDITIONS, SHAKEN } from "../rules/conditions.js";
+import { conditionNumbers, handRounds } from "../rules/condition-tips.js";
+import { attackConditionPenalty } from "../rules/combat.js";
+import { conditionTooltip, heldRounds, heldTooltip, inFight } from "../actions/condition-tips.js";
 import { STRESS_THRESHOLDS, SUBDUAL_THRESHOLDS, TABLE_OF_OUCH } from "../rules/damage.js";
 import { qualityTags } from "./quality-tags.js";
 import { dialogClasses, spycraftDialog } from "../dialogs.js";
@@ -119,21 +122,31 @@ export function statusContext(actor) {
 	const own = ownStatuses(actor);
 	// actor.statuses holds only the effects' own statuses; what they imply (flat-footed → vulnerable) comes from the rules.
 	const held = heldConditions(actor);
-	const conditions = Object.entries(CONDITIONS).map(([id, { img }]) => ({
-		id,
-		img,
-		label: t(`spycraft.conditions.${id}`),
-		// Held through its own effect, or only because another condition implies it.
-		own: own.has(id),
-		implied: held.has(id) && !own.has(id),
-		// Only held conditions are listed; the search finds the rest.
-		held: own.has(id) || held.has(id)
-	}));
+	const conditions = Object.entries(CONDITIONS).map(([id, { img }]) => {
+		// The rounds a timed one has left (M155).
+		const rounds = own.has(id) ? heldRounds(actor, id) : null;
+		return {
+			id,
+			img,
+			label: t(`spycraft.conditions.${id}`),
+			// Held through its own effect, or only because another condition implies it.
+			own: own.has(id),
+			implied: held.has(id) && !own.has(id),
+			// Only held conditions are listed; the search finds the rest.
+			held: own.has(id) || held.has(id),
+			rounds: rounds === null ? "" : t("spycraft.conditionTips.roundsShort", { rounds }),
+			// What it does, from its numbers (M155).
+			tip: own.has(id) ? heldTooltip(actor, id) : conditionTooltip(id)
+		};
+	});
 	return {
 		stress: buildUp(system.stress, system.stressThreshold, system.stressLevel, STRESS_THRESHOLDS),
 		subdual: buildUp(system.subdual, system.subdualThreshold, system.subdualLevel, SUBDUAL_THRESHOLDS),
 		conditions,
 		anyCondition: conditions.some((condition) => condition.held),
+		// In a fight, a condition added by hand may be given for some rounds (M155).
+		fighting: actor.isOwner && inFight(actor),
+		conditionNumbers: conditionNumbersLine(actor),
 		injuries: (system.injuries ?? []).map((injury, index) => ({
 			index,
 			// A broken or maimed limb names the arm or leg the GC picked (Table 5.5, p334).
@@ -153,8 +166,33 @@ export function statusContext(actor) {
 	};
 }
 
+/**
+ * What conditions do to a character's Defense, Initiative, saves and attacks, as one line for under the conditions
+ * (M155): "Defense −2 · Reflex −4 · Melee −2 (at the roll)". Empty when they touch none of them.
+ * @param {Actor} actor
+ * @returns {string}
+ */
+export function conditionNumbersLine(actor) {
+	const system = actor.system;
+	const effects = system?.conditionEffects;
+	if (!effects) return "";
+	const attack = (ranged, attribute, kind) => attackConditionPenalty(effects, { ranged, attribute, kind });
+	const entries = conditionNumbers({
+		defense: system.defense?.conditions ?? 0,
+		initiative: system.initiative?.conditions ?? 0,
+		saves: Object.fromEntries(Object.keys(SAVES).map((key) => [key, system.saves?.[key]?.conditions ?? 0])),
+		attacks: { unarmed: attack(false, "str", "unarmed"), melee: attack(false, "str", "melee"), ranged: attack(true, "dex", "firearm") }
+	});
+	if (!entries.length) return "";
+	const name = ({ key, group }) => t(group === "save" ? `spycraft.saves.${key}` : `spycraft.conditionTips.numbers.${key}`);
+	return t("spycraft.conditionTips.numbers.line", { parts: entries.map((entry) => `${name(entry)} ${signed(entry.value)}`).join(" · ") });
+}
+
 /** What each sheet's conditions search holds, so toggling a condition (which re-renders) keeps it. */
 const conditionSearches = new WeakMap();
+
+/** What each sheet's "for … rounds" box holds (M155). */
+const conditionRounds = new WeakMap();
 
 /**
  * Show the conditions in a list whose names hold a search. With no search, only the ones held are shown, or with
@@ -184,7 +222,8 @@ function filterConditions(list, search, { all = false } = {}) {
 export function bindConditionSearch(sheet) {
 	const input = sheet.element.querySelector("input[data-condition-filter]");
 	if (!input) return;
-	const list = input.nextElementSibling;
+	// The box sits in a row with the "for … rounds" box (M155), the list after the row.
+	const list = input.closest(".spycraft-conditions__tools")?.nextElementSibling ?? input.nextElementSibling;
 	const none = sheet.element.querySelector(".spycraft-conditions__none");
 	const empty = sheet.element.querySelector(".spycraft-conditions__empty");
 	const apply = () => {
@@ -204,6 +243,15 @@ export function bindConditionSearch(sheet) {
 	input.addEventListener("keydown", (event) => {
 		if (event.key === "Enter") event.preventDefault();
 	});
+	// The "for … rounds" box (M155) isn't a field either, and keeps what's typed while the sheet re-renders.
+	const rounds = sheet.element.querySelector("input[data-condition-rounds]");
+	if (!rounds) return;
+	rounds.value = conditionRounds.get(sheet) ?? "";
+	rounds.addEventListener("input", () => conditionRounds.set(sheet, rounds.value));
+	rounds.addEventListener("change", (event) => event.stopPropagation());
+	rounds.addEventListener("keydown", (event) => {
+		if (event.key === "Enter") event.preventDefault();
+	});
 }
 
 /**
@@ -211,29 +259,39 @@ export function bindConditionSearch(sheet) {
  * @param {Actor} actor
  * @param {string} id
  */
-async function giveCondition(actor, id) {
+async function giveCondition(actor, id, rounds = null) {
 	if (SHAKEN.includes(id)) await removeStatuses(actor, SHAKEN);
-	await addStatus(actor, id, { swap: false });
+	// For the rounds typed beside it in a fight, as the system's own timed conditions last (M155); else until removed.
+	await addStatus(actor, id, { swap: false, ...(rounds ? { rounds } : {}) });
 }
+
+/**
+ * The rounds typed in a sheet's or window's "for … rounds" box, or null.
+ * @param {ParentNode|null|undefined} root
+ * @returns {number|null}
+ */
+const typedRounds = (root) => handRounds(root?.querySelector?.("input[data-condition-rounds]")?.value);
 
 /**
  * Ask which condition to give: every one the actor doesn't hold through its own effect, searchable, picked with
  * a click. One the actor holds only because another implies it can still be given in its own right.
  * @param {ApplicationV2} sheet The actor's sheet, whose colour scheme the window takes.
- * @returns {Promise<string|null>} The condition's id, or null if closed.
+ * @returns {Promise<{id: string, rounds: number|null}|null>} The condition's id and the rounds typed, or null if closed.
  */
 async function pickCondition(sheet) {
 	const escape = foundry.utils.escapeHTML;
 	const label = t("spycraft.combat.searchConditions");
-	const items = statusContext(sheet.actor).conditions.filter((condition) => !condition.own).map((condition) =>
-		`<li data-condition-label="${escape(condition.label)}"><button type="button" class="spycraft-condition${condition.implied ? " spycraft-condition--implied" : ""}" data-pick="${condition.id}">`
+	const context = statusContext(sheet.actor);
+	const items = context.conditions.filter((condition) => !condition.own).map((condition) =>
+		`<li data-condition-label="${escape(condition.label)}"><button type="button" class="spycraft-condition${condition.implied ? " spycraft-condition--implied" : ""}" data-pick="${condition.id}" data-tooltip-html="${escape(condition.tip)}">`
 		+ `<span class="spycraft-condition__icon" style="mask-image: url('${condition.img}')" aria-hidden="true"></span> ${escape(condition.label)}</button></li>`).join("");
 	let picked = null;
 	await spycraftDialog.wait({
 		window: { title: t("spycraft.combat.addCondition"), icon: "fa-solid fa-plus" },
 		classes: dialogClasses(sheet, "spycraft-condition-picker"),
 		position: { width: 520 },
-		content: `<input type="search" class="spycraft-conditions__search" placeholder="${label}" aria-label="${label}" autocomplete="off" autofocus>`
+		content: `<div class="spycraft-conditions__tools"><input type="search" class="spycraft-conditions__search" placeholder="${label}" aria-label="${label}" autocomplete="off" autofocus>`
+			+ (context.fighting ? roundsBox() : "") + "</div>"
 			+ `<ul class="spycraft-conditions">${items}</ul>`
 			+ `<p class="spycraft-hint spycraft-conditions__none" hidden>${t("spycraft.combat.noConditionsMatch")}</p>`,
 		buttons: [{ action: "cancel", label: t("Cancel"), icon: "fa-solid fa-xmark", default: true }],
@@ -253,13 +311,24 @@ async function pickCondition(sheet) {
 			});
 			for (const button of root.querySelectorAll("[data-pick]")) {
 				button.addEventListener("click", () => {
-					picked = button.dataset.pick;
+					picked = { id: button.dataset.pick, rounds: typedRounds(root) };
 					dialog.close();
 				});
 			}
 		}
 	});
 	return picked;
+}
+
+/**
+ * The "for … rounds" box beside a conditions search in a fight (M155), as HTML: empty is until removed.
+ * @returns {string}
+ */
+export function roundsBox() {
+	const escape = foundry.utils.escapeHTML;
+	const hint = escape(t("spycraft.conditionTips.forRoundsHint"));
+	return `<label class="spycraft-conditions__rounds" data-tooltip="${hint}"><span>${escape(t("spycraft.conditionTips.roundsFor"))}</span>`
+		+ `<input type="number" min="1" step="1" placeholder="—" data-condition-rounds aria-label="${hint}"><span>${escape(t("spycraft.conditionTips.roundsUnit"))}</span></label>`;
 }
 
 /**
@@ -353,13 +422,13 @@ export const combatActions = {
 	async toggleCondition(_event, target) {
 		const id = target.dataset.condition;
 		if (ownStatuses(this.actor).has(id)) return removeStatuses(this.actor, [id]);
-		await giveCondition(this.actor, id);
+		await giveCondition(this.actor, id, typedRounds(this.element));
 	},
 
 	/** Pick a condition the actor doesn't hold from a window, and give it (templates/actor/conditions.hbs with `picker`). */
 	async addCondition() {
-		const id = await pickCondition(this);
-		if (id) await giveCondition(this.actor, id);
+		const picked = await pickCondition(this);
+		if (picked) await giveCondition(this.actor, picked.id, picked.rounds);
 	},
 
 	/** Take a healed critical injury off the list, with the condition it brought unless another injury still brings it. */
