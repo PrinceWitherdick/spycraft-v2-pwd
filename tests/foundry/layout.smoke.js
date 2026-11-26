@@ -1568,4 +1568,47 @@ describe("layout", () => {
 		expect(findings, listed(findings)).toEqual([]);
 		expect(measured, "the pieces measured").toBeGreaterThan(5);
 	}, BUILDING);
+
+	// What M152 adds: the combat window's waiting list with three entries, a damage card's Change target, and a damage
+	// report's Undo.
+	it("the waiting list, Change target and a report's Undo (M152)", async () => {
+		const { postDamageCard } = await import("../../module/chat/damage-card.js");
+		const { postNote } = await import("../../module/chat/cards.js");
+		const { cardElement, fight, flagOf, linked, rendered, tokenOf, tokensDrawn, viewScene, newMessage } = await import("./helpers.js");
+		const findings = [];
+		let measured = 0;
+		const audit = (where, element) => {
+			expect(element, where).toBeTruthy();
+			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
+			measured += auditLayout(element, { all: true }).length;
+		};
+		const agent = await makeActor("agent", { ...linked, name: "Layout shooter" });
+		const one = await makeActor("agent", { ...linked, name: "Layout hit one" });
+		const two = await makeActor("agent", { ...linked, name: "Layout hit two" });
+		const hostile = CONST.TOKEN_DISPOSITIONS.HOSTILE;
+		await viewScene([{ actor: agent, x: 5, y: 5 }, { actor: one, x: 7, y: 5, disposition: hostile }, { actor: two, x: 8, y: 5, disposition: hostile }]);
+		await tokensDrawn(agent, one, two);
+		const combat = await fight([tokenOf(agent), tokenOf(one), tokenOf(two)], [20, 15, 10]);
+		await combat.startCombat();
+		const hit = { attacker: agent.uuid, formula: "6", hits: [{ total: 6, boosted: false }], types: ["lethal"] };
+		const first = await postDamageCard(agent, { ...hit, target: one.uuid, targetName: one.name });
+		await postDamageCard(agent, { ...hit, target: two.uuid, targetName: two.name });
+		await postNote(two, "Layout Refresh.", { flags: { refresh: { actor: two.uuid, kind: "special", used: false } } });
+		await ui.combat.renderPopout();
+		const list = await waitFor(() => {
+			const box = ui.combat.popout?.element?.querySelector(".spycraft-waiting");
+			return box?.querySelectorAll(".spycraft-waiting__entry").length >= 3 && box;
+		}, { message: "three entries waiting" });
+		audit("waiting list", list);
+		await rendered(first, (element) => element.querySelector("[data-damage-extra=retarget]"));
+		audit("damage card", cardElement(first));
+		const count = game.messages.size;
+		await cardElement(first).querySelector("[data-damage-action=apply]").click();
+		const report = await newMessage(count, (message) => flagOf(message, "hitUndo"), "the damage report");
+		await rendered(report, (element) => element.querySelector("[data-hit-undo=undo]"));
+		audit("damage report", cardElement(report));
+		expect(findings, listed(findings)).toEqual([]);
+		expect(measured, "the pieces measured").toBeGreaterThan(5);
+		await ui.combat.popout?.close();
+	}, BUILDING);
 });

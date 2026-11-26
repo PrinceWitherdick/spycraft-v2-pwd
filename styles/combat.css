@@ -534,3 +534,92 @@ the agent sheet does, so the window mustn't clip it. */
 .spycraft-fluid-icon {
 	color: var(--color-level-warning, #d68b00);
 }
+
+/* What's waiting (M152; module/chat/waiting.js): the cards a fight still waits on, at the head of the tracker. */
+.spycraft-waiting {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	margin: 0 0.5rem 0.5rem;
+	padding: 0.35rem 0.5rem;
+	border: 1px solid var(--color-border, rgba(0, 0, 0, 0.25));
+	border-radius: 4px;
+}
+
+.spycraft-waiting__title {
+	margin: 0;
+	border: none;
+	font-size: 0.8rem;
+	line-height: 1.25;
+	text-transform: uppercase;
+	letter-spacing: 0.05em;
+	opacity: 0.8;
+}
+
+.spycraft-waiting__list {
+	display: flex;
+	flex-direction: column;
+	gap: 0.2rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.spycraft-waiting__list > li {
+	margin: 0;
+}
+
+.spycraft-waiting__entry {
+	display: flex;
+	align-items: center;
+	gap: 0.4rem;
+	width: 100%;
+	min-height: 1.6rem;
+	margin: 0;
+	padding: 0.1rem 0.4rem;
+	font-size: 0.8rem;
+	line-height: 1.25;
+	text-align: left;
+}
+
+.spycraft-waiting__entry > i {
+	flex: 0 0 auto;
+	width: 1rem;
+	text-align: center;
+}
+
+.spycraft-waiting__entry > span {
+	flex: 1 1 auto;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.spycraft-waiting__more {
+	font-size: 0.75rem;
+	line-height: 1.25;
+	opacity: 0.75;
+}
+
+/* A card scrolled to from the waiting list lights up for a moment. */
+@keyframes spycraft-flash {
+	from { box-shadow: 0 0 0 2px var(--color-warm-2, #ff6400); }
+	to { box-shadow: 0 0 0 2px transparent; }
+}
+
+.chat-message.spycraft-flash {
+	animation: spycraft-flash 1.6s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.chat-message.spycraft-flash {
+		animation: none;
+		box-shadow: 0 0 0 2px var(--color-warm-2, #ff6400);
+	}
+}
+
+/* An undone hit's report (M152; module/actions/hit-undo.js): its lines struck through. */
+.spycraft-damage-report--undone .spycraft-card__outcome li {
+	text-decoration: line-through;
+	opacity: 0.6;
+}

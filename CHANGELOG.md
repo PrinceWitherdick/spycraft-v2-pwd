@@ -132,6 +132,19 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
 - Initiative, attacks, damage, cover, conditions and grapples; rules read from the map: reach, areas, light,
   sight and hearing (M5, M15, M21–M24, M53).
 - Explosives, Disarm, drawn weapons, Size and reach, villain checks and drain (M29, M51).
+- Applying hits (M152):
+  - Players apply their own hits from the damage card, and hits on their own characters from the GC's, through the
+    GC's client. A world setting turns this off, or applies a player's hit as the damage is rolled. Areas, cover,
+    carried items and "apply to selected" stay the GC's.
+  - The GC can undo a hit from its damage report: health, statuses, the count it cost, its unresolved save cards and
+    the acid or fire it started go back, the report is struck through and the damage card can be applied again.
+    It's refused once a later hit on the same character stands or one of its saves was resolved.
+  - Change target turns an attack card on the GC's current target, reading its Defense, cover and range again, or
+    binds a damage card to it.
+  - The combat window lists what's waiting: hits not applied, failed saves not resolved, contests not rolled or
+    resolved, areas not applied and Refresh dice not taken. Each entry shows its card. Players see what waits on
+    them. Next Round asks once if something waits.
+  - A blast's passed saves with nothing left to do are lines on the area card, and its standard NPCs share one report.
 - Actions and conditions against the book (M150):
   - Maneuvers pass the same check attacks do: a stunned or held character can't Trip. Held and pinned characters
     can take only the grapple check and free actions, paralyzed ones only mental actions and no speech, and sleeping

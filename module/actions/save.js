@@ -72,11 +72,12 @@ export async function rollHitSaves(target, onHit, damage) {
  * @param {string[]} [options.resists] Conditions failing the save brings, for the bonus against one already held (p342–343).
  * @param {object|null} [options.cardExtra] More for the card's state, such as a link to the card that asked for it.
  * @param {boolean} [options.take10=false] Take 10, where the character's rules allow it (Evasion's Reflex saves, p39).
- * @returns {Promise<ChatMessage|null>}
+ * @param {(card: object) => boolean} [options.fold] Keeps the card off the chat when true, as postCheckCard's.
+ * @returns {Promise<ChatMessage|{folded: object}|null>}
  */
 export async function rollSave(actor, key, {
 	dc = null, reason = "", against = "", consequence = null, cover = 0, raiseCover = false, modifiers = {}, conflict = null, request = null, resists = [], ticked = new Set(),
-	cardExtra = null, take10 = false
+	cardExtra = null, take10 = false, fold = null
 } = {}) {
 	if (!(key in SAVES) || !actor?.system.saves) return null;
 	const { featRules, stacked } = saveBonus(actor, key, { against, consequence, resists, ticked, raiseCover, cover, modifiers });
@@ -105,7 +106,7 @@ export async function rollSave(actor, key, {
 		...(request ? { rollRequest: { message: request.message } } : {}),
 		...(conflict ? { conflict } : {}),
 		...(cardExtra ?? {})
-	}, roll);
+	}, roll, { fold });
 }
 
 /**

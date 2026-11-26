@@ -3,6 +3,7 @@ import { chaseOperators } from "../actions/conflict.js";
 import { fluidLabel, initiativeMode } from "../actions/initiative.js";
 import { signed, t } from "../i18n.js";
 import { limitFluid } from "../rules/initiative.js";
+import { drawWaiting } from "../chat/waiting.js";
 import { combatWindowPosition, noteCombatWindowClosed } from "./combat-window.js";
 import { FluidInitiativeApp } from "./FluidInitiativeApp.js";
 
@@ -67,6 +68,8 @@ export class SpycraftCombatTracker extends CombatTracker {
 		if (Array.isArray(options.renderData)) options.renderData = [...options.renderData, { _id: this.viewed?.id }];
 		await super._onRender(context, options);
 		const combat = this.viewed;
+		// The cards the fight still waits on, at the head of the tracker (M152).
+		drawWaiting(this.element, combat ?? null);
 		if (!combat) return;
 		const fluid = initiativeMode() === "fluid";
 		// A surprise round says so in place of its number (p325).

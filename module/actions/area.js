@@ -37,6 +37,7 @@ import {
 import { squareKey } from "../rules/grapple.js";
 import { placeTokens, squareOf, takenSquares } from "./token-moves.js";
 import { cardOutcome } from "../rules/check-card.js";
+import { foldsSave } from "../rules/apply-hits.js";
 import { contagion, contagionIds } from "../rules/contagions.js";
 import { SQUARE_DEFENSE, parseRange, rangePenalty } from "../rules/combat.js";
 import { ACID_SHED, acidShed, damageSaveDc } from "../rules/damage.js";
@@ -49,7 +50,7 @@ import { TRAIL_FLAG, registerAreaTrails } from "./area-trail.js";
 import { activeCampaign } from "./campaign.js";
 import { askNumber, chooseOption, coverOptions, formDialog, num } from "./check.js";
 import { addStatus, swapLines } from "./conditions.js";
-import { applyDamage, isCharacter, registerSaveConsequence, targetKind } from "./damage.js";
+import { applyDamage, isCharacter, postHitReport, registerSaveConsequence, targetKind } from "./damage.js";
 import { addFluid, combatantOf } from "./initiative.js";
 import { failedSaveFluid } from "../rules/initiative.js";
 import { afterHit, contagionName, exposeTo, keyOf, startFire, startGas, startLight } from "./hazards.js";
@@ -1038,6 +1039,24 @@ async function askSaveOptions(targets, state) {
 }
 
 /**
+ * Whether a special character's blast save folds into a line on the area card (M152; module/rules/apply-hits.js).
+ * @param {object} card The save card as it would post.
+ * @returns {boolean}
+ */
+const foldPassed = (card) => foldsSave(cardOutcome(card), card.save);
+
+/**
+ * An area card's record of one save: its card, or the result of one folded into the area card.
+ * @param {number} dc
+ * @param {ChatMessage|{folded: object}|null} rolled
+ * @returns {object}
+ */
+function savePart(dc, rolled) {
+	if (rolled?.folded) return { dc, result: cardOutcome(rolled.folded).result, success: true, folded: true };
+	return { dc, message: rolled?.id ?? null };
+}
+
+/**
  * Roll every target's saves against an explosion (p338): Reflex to halve the
  * damage and Fortitude against being stunned. Agents and special NPCs roll
  * check cards they may boost; standard NPCs roll now.
@@ -1082,16 +1101,17 @@ async function rollAreaSaves(message) {
 		// A Reflex save that can't be made fails, with no card to cost the count (M150).
 		if (saves.reflex.autoFail) await fileFailedSave(actor, failedSaveFluid("explosive"));
 		// Cover is already in the Reflex bonus; the card shows it as its own line.
+		// A save that passed with nothing left on it to do is a line on this card, not a card of its own (M152).
 		const reflex = saves.reflex.autoFail ? null : await rollSave(actor, "reflex", {
 			dc: saves.reflex.dc, reason, against: "explosive", cover: num(form[`cover-${index}`]),
-			modifiers: { unnamed: saves.fortitude.bonus }
+			modifiers: { unnamed: saves.fortitude.bonus }, fold: foldPassed
 		});
 		const fortitude = await rollSave(actor, "fortitude", {
 			dc: saves.fortitude.dc, reason, against: "explosive", modifiers: { unnamed: saves.fortitude.bonus },
-			consequence: { type: "blastStun" }
+			consequence: { type: "blastStun" }, fold: foldPassed
 		});
-		entry.reflex = saves.reflex.autoFail ? { dc: saves.reflex.dc, autoFail: true } : { dc: saves.reflex.dc, message: reflex?.id ?? null };
-		entry.fortitude = { dc: saves.fortitude.dc, message: fortitude?.id ?? null };
+		entry.reflex = saves.reflex.autoFail ? { dc: saves.reflex.dc, autoFail: true } : savePart(saves.reflex.dc, reflex);
+		entry.fortitude = savePart(saves.fortitude.dc, fortitude);
 	}
 	await saveArea(message, state);
 }
@@ -1109,6 +1129,8 @@ async function applyArea(message) {
 	if (!state || state.applied) return;
 	const region = state.region ? fromUuidSync(state.region) : null;
 	const shape = region ? areaShape(region, state.increment, state.kind === "cone") : null;
+	// Standard NPCs' on-the-spot rolls go on one report for the blast, a line per character, not a card each (M152).
+	const crowd = { lines: [], rolls: [], undo: [] };
 	for (const [index, entry] of state.targets.entries()) {
 		if (entry.applied || !entry.amount) continue;
 		const actor = fromUuidSync(entry.actor);
@@ -1133,8 +1155,15 @@ async function applyArea(message) {
 		};
 		// Evasion leaves nothing at all on a successful save, unless a bomblet found them anyway (p39, p322).
 		entry.evaded = saved && evasion >= 1 && !entry.leapt;
+		const own = entry.kind === "standard" ? { lines: [], rolls: [], undo: [] } : null;
+		if (own) Object.assign(hit, { silent: true, report: own });
 		const hurtFrom = hurtPrior(actor);
 		const landed = entry.evaded ? null : await applyDamage(actor, hit);
+		if (own?.lines.length) {
+			crowd.lines.push(t("spycraft.area.crowdLine", { name: entry.name || actor.name, lines: own.lines.join(" ") }));
+			crowd.rolls.push(...own.rolls);
+			crowd.undo.push(...own.undo);
+		}
 		// An attack that costs 5 vitality or a wound opens its target to the attacker's Threaten (p363).
 		if (landed && state.attacker) await noteHurt(actor, state.attacker, hurtFrom);
 		if (entry.kind === "standard" && entry.fortitude && entry.fortitude.success === false) {
@@ -1147,6 +1176,7 @@ async function applyArea(message) {
 	}
 	state.applied = true;
 	await saveArea(message, state);
+	if (crowd.lines.length) await postHitReport(null, { title: t("spycraft.area.crowdTitle", { name: state.name }), reason: state.name, ...crowd });
 	await leaveBehind(state);
 	// A big enough blast this scene may draw Undesired Attention (p406; M125): logged for the event's trigger.
 	const biggest = Math.max(0, ...state.targets.filter((entry) => entry.applied).map((entry) => Number(entry.amount) || 0));

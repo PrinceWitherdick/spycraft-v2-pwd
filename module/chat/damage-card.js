@@ -1,7 +1,7 @@
 import { forceHitSaves } from "../actions/feat-rules.js";
 import { refundRollerDice, rollBoost, rollRollerDice, rollerDice, spendRollerDice } from "../actions/action-dice.js";
 import { perceivesActor } from "../actions/senses.js";
-import { askOrRun, serialQueue } from "../queries.js";
+import { askActiveGm, askOrRun, noteNoGm, serialQueue } from "../queries.js";
 import { savedHalf, shedArmor } from "../actions/area.js";
 import { applyDamage, targetKind } from "../actions/damage.js";
 import { closeDrAgainst } from "../actions/style-moves.js";
@@ -17,6 +17,10 @@ import { formulaDice } from "../rules/falling.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { appendControls, flagState, postCard, postNote, renderCard, showDice } from "./cards.js";
 import { wholeNumber } from "../rules/modifiers.js";
+import { PLAYERS_APPLY, PLAYERS_APPLY_DEFAULT, applyHitRefusal, appliesItself, unapplied } from "../rules/apply-hits.js";
+import { safeSetting } from "../settings.js";
+import { hazardsOf } from "../actions/hazards.js";
+import { noteLingering } from "../actions/hit-undo.js";
 import { saveUnits } from "../actions/gadgets.js";
 import { damageCarriedItem } from "../actions/item-damage.js";
 import { damageAimedItem } from "../actions/item-defense.js";
@@ -40,6 +44,15 @@ export const MANUAL_TYPES = Object.freeze(Object.keys(DAMAGE_KINDS).filter((type
 
 /** Areas whose card deals the damage to everyone caught, the target included. */
 const AREA_DAMAGE = new Set(["blast", "cone", "cluster"]);
+
+/** World setting: whether players apply their own hits (M152; module/rules/apply-hits.js). */
+const PLAYERS_APPLY_SETTING = "playersApply";
+
+/** The GC's query applying a player's hit to its card's target (M152). */
+const APPLY_QUERY = `${SYSTEM_ID}.applyHit`;
+
+/** @returns {string} The `playersApply` setting. */
+const playersApply = () => safeSetting(PLAYERS_APPLY_SETTING, PLAYERS_APPLY_DEFAULT);
 
 /**
  * @param {ChatMessage|undefined} message
@@ -235,7 +248,13 @@ async function applyTo(message, actors, options) {
 			await record(actor);
 		}
 		if (landed) landedOn.push({ actor, prior, hurtFrom });
+		// What the hit leaves lingering, for its report's undo (M152): acid it starts, and a fire it sets.
+		const acidBefore = new Set(hazardsOf(actor).acid.map((entry) => entry.id));
+		const burningBefore = actor.statuses.has("burning");
 		await afterHit(actor, dealt, landed);
+		const acid = hazardsOf(actor).acid.find((entry) => !acidBefore.has(entry.id))?.id;
+		const burning = !burningBefore && actor.statuses.has("burning");
+		if (dealt.reportId && (acid || burning)) await noteLingering(dealt.reportId, actor, { acid, burning });
 		// A trick's or feat's saves on a hit, at the damage dealt (module/actions/feat-rules.js). Some need the hit to have cost
 		// a special character vitality or wounds (`hurt`, Fatal Attack, p69).
 		const hurt = actor.system.damageKind !== "special" || health() < before;
@@ -534,6 +553,143 @@ function squareMates(state) {
 }
 
 /**
+ * Whether a critical on a card may buy a critical injury on its target instead of wounds (p331), at bulletproof's or
+ * gritty's price.
+ * @param {object} state
+ * @param {Actor|null} target
+ * @returns {boolean}
+ */
+function injuryOffered(state, target) {
+	if (!target || targetKind(target) !== "special") return false;
+	const vitality = target.system.vitality?.value ?? 0;
+	return vitality > 0 && state.criticalDice >= injuryPrice(vitality, state.injuryCost ?? 0);
+}
+
+/**
+ * Why a user may not apply a card's hit to its own target, or null when they may (module/rules/apply-hits.js).
+ * @param {ChatMessage} message
+ * @param {object} state
+ * @param {User} user
+ * @returns {string|null}
+ */
+function applyRefusal(message, state, user) {
+	const target = state?.target ? fromUuidSync(state.target) : null;
+	const attacker = state?.attacker ? fromUuidSync(state.attacker) : null;
+	return applyHitRefusal({
+		setting: playersApply(),
+		isGM: user.isGM,
+		ownsCard: message.testUserPermission(user, "OWNER"),
+		ownsAttacker: Boolean(attacker?.testUserPermission(user, "OWNER")),
+		ownsTarget: Boolean(target?.testUserPermission(user, "OWNER")),
+		hasTarget: Boolean(target && targetKind(target)),
+		applied: state.applied.some((entry) => entry.uuid === target?.uuid),
+		heldInstead: Boolean(state.heldInstead),
+		area: AREA_DAMAGE.has(state.area?.kind),
+		cover: Boolean(state.cover),
+		aimItem: Boolean(state.aimItem)
+	});
+}
+
+/** Cards whose hit is being applied on this client, so a second click or query waits for none and lands no second hit. */
+const applying = new Set();
+
+/**
+ * Apply a card's hit to its own target, here, once.
+ * @param {ChatMessage} message
+ * @param {"wounds"|"injury"} critical
+ * @returns {Promise<boolean>} Whether it was applied.
+ */
+async function applyHere(message, critical) {
+	if (applying.has(message.id)) return false;
+	applying.add(message.id);
+	try {
+		const state = damageState(message);
+		const target = state?.target ? fromUuidSync(state.target) : null;
+		if (!target) {
+			warn("spycraft.damage.noTargets");
+			return false;
+		}
+		if (state.applied.some((entry) => entry.uuid === target.uuid)) return false;
+		await applyTo(message, [target], { critical: critical === "injury" && injuryOffered(state, target) ? "injury" : "wounds" });
+		return true;
+	} finally {
+		applying.delete(message.id);
+	}
+}
+
+/**
+ * Apply a card's hit to its own target: here for the GC or a player who owns both the card and the target, and otherwise
+ * through the active GC's client, for a player who rolled the hit or is hit by it (M152).
+ * @param {ChatMessage} message
+ * @param {"wounds"|"injury"} critical
+ * @returns {Promise<boolean>}
+ */
+async function applyOwnTarget(message, critical) {
+	const state = damageState(message);
+	const target = state?.target ? fromUuidSync(state.target) : null;
+	if (!target) {
+		warn("spycraft.damage.noTargets");
+		return false;
+	}
+	if (game.user.isGM || (target.isOwner && message.isOwner)) return applyHere(message, critical);
+	const refusal = applyRefusal(message, state, game.user);
+	if (refusal) {
+		warn(`spycraft.applyHit.refused.${refusal}`);
+		return false;
+	}
+	noteNoGm();
+	const done = await askActiveGm(APPLY_QUERY, { messageId: message.id, critical });
+	if (done === false) warn("spycraft.applyHit.refused.gc");
+	return Boolean(done);
+}
+
+/**
+ * The GC's side of a player's Apply (M152): the asker must be allowed it (applyHitRefusal), and only the card's own
+ * target takes the hit, through the actor's hit queue as any hit does.
+ * @param {{messageId: string, critical?: string}} data
+ * @param {{user: User}} context
+ * @returns {Promise<boolean>}
+ */
+async function onApplyQuery({ messageId, critical } = {}, { user }) {
+	const message = game.messages.get(messageId);
+	const state = damageState(message);
+	if (!state || !message.isOwner || !user || applyRefusal(message, state, user)) return false;
+	return applyHere(message, critical === "injury" ? "injury" : "wounds");
+}
+
+/**
+ * A player's new damage card applies itself when the setting says so (`playersApply` "auto"), unless a choice is left.
+ * On the poster's client.
+ * @param {ChatMessage} message
+ * @param {object} _options
+ * @param {string} userId
+ */
+function applyOnRoll(message, _options, userId) {
+	if (userId !== game.user.id || game.user.isGM || playersApply() !== "auto") return;
+	const state = damageState(message);
+	if (!state?.attacker) return;
+	const target = state.target ? fromUuidSync(state.target) : null;
+	const ready = appliesItself({
+		setting: playersApply(), isGM: false, mayApply: !applyRefusal(message, state, game.user),
+		injuryChoice: injuryOffered(state, target), acidChoice: Boolean(state.acidThreat && !state.acidItems?.length), vengeance: state.vengeance > 0
+	});
+	if (ready) applyOwnTarget(message, "wounds").catch((error) => console.error(error));
+}
+
+/**
+ * Take one target off a card's applied list, for an undone hit (module/actions/hit-undo.js), so Apply shows again.
+ * @param {ChatMessage} message
+ * @param {string} uuid
+ * @returns {Promise<boolean>}
+ */
+export async function unmarkApplied(message, uuid) {
+	const state = damageState(message);
+	if (!state || !message.isOwner || !state.applied.some((entry) => entry.uuid === uuid)) return false;
+	await saveState(message, { ...state, applied: unapplied(state.applied, uuid) });
+	return true;
+}
+
+/**
  * Handle one of the card's buttons.
  * @param {ChatMessage} message
  * @param {HTMLElement} button
@@ -549,11 +705,8 @@ async function onAction(message, button) {
 		case "vengeance":
 			return dealVengeance(message);
 		case "apply":
-		case "injury": {
-			const target = state.target ? fromUuidSync(state.target) : null;
-			if (!target) return warn("spycraft.damage.noTargets");
-			return applyTo(message, [target], { critical: button.dataset.damageAction === "injury" ? "injury" : "wounds" });
-		}
+		case "injury":
+			return applyOwnTarget(message, button.dataset.damageAction === "injury" ? "injury" : "wounds");
 		case "square":
 			return applyTo(message, squareMates(state).filter((actor) => !state.applied.some((entry) => entry.uuid === actor.uuid)));
 		case "cover":
@@ -623,13 +776,11 @@ function controlsFor(state, message) {
 	} else if (open && state.cover) {
 		// A hit on the cover has to get through it first (p347).
 		if (game.user.isGM) controls.push({ action: "cover", icon: "fa-solid fa-shield-halved", label: t("spycraft.damage.throughCover", { name: state.targetName || target.name }) });
-	} else if (open && canApply(target)) {
+	} else if (open && (canApply(target) || !applyRefusal(message, state, game.user))) {
+		// A player's own hit, or one on their own character, goes through the GC's client (M152).
 		controls.push({ action: "apply", icon: "fa-solid fa-heart-crack", label: t("spycraft.damage.applyTo", { name: state.targetName || target.name }) });
 		// Enough dice on a critical may buy a critical injury instead of wounds (p331), at bulletproof's or gritty's price.
-		const vitality = target.system.vitality?.value ?? 0;
-		if (targetKind(target) === "special" && vitality > 0 && state.criticalDice >= injuryPrice(vitality, state.injuryCost ?? 0)) {
-			controls.push({ action: "injury", icon: "fa-solid fa-user-injured", label: t("spycraft.damage.applyInjury") });
-		}
+		if (injuryOffered(state, target)) controls.push({ action: "injury", icon: "fa-solid fa-user-injured", label: t("spycraft.damage.applyInjury") });
 	}
 	// A flamethrower's hit burns everyone else in the target's square too (p315).
 	if (state.square && game.user.isGM && hitAlready(target) && squareMates(state).some((actor) => !hitAlready(actor))) {
@@ -749,5 +900,18 @@ export async function dealDamage(form) {
 /** Called during init. */
 export function registerDamageCard() {
 	CONFIG.queries[GENEROUS_QUERY] = answerGenerous;
+	CONFIG.queries[APPLY_QUERY] = onApplyQuery;
+	game.settings.register(SYSTEM_ID, PLAYERS_APPLY_SETTING, {
+		name: "spycraft.settings.playersApply.name",
+		hint: "spycraft.settings.playersApply.hint",
+		scope: "world",
+		config: true,
+		type: new foundry.data.fields.StringField({
+			required: true,
+			initial: PLAYERS_APPLY_DEFAULT,
+			choices: Object.fromEntries(PLAYERS_APPLY.map((value) => [value, `spycraft.settings.playersApply.${value}`]))
+		})
+	});
 	Hooks.on("renderChatMessageHTML", activateDamageCard);
+	Hooks.on("createChatMessage", applyOnRoll);
 }

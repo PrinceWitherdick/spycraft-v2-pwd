@@ -542,6 +542,29 @@ export function openContests(kind) {
 }
 
 /**
+ * What a contest card still waits on, for the combat window's waiting list (M152): whether it's still going, the names
+ * of the sides' rollers who haven't rolled this round, and whether one of them is this user's to roll.
+ * @param {ChatMessage} message
+ * @returns {{pending: boolean, who: string[], mine: boolean, title: string}|null} Null for a message that isn't one.
+ */
+export function contestWaiting(message) {
+	const state = contestState(message);
+	if (!state) return null;
+	const kind = KINDS.get(state.kind);
+	const title = kind?.title(state) ?? "";
+	if (state.over) return { pending: false, who: [], mine: false, title };
+	const held = Boolean(kind?.waiting?.(state));
+	const unrolled = held ? [] : sidesOf(message, state).filter((side) => !side.outcome);
+	const rollers = unrolled.map((side) => fromUuidSync(kind?.roller(state, side) ?? "") ?? null);
+	return {
+		pending: true,
+		who: unrolled.map((side, index) => rollers[index]?.name ?? side.name),
+		mine: rollers.some((actor) => Boolean(actor?.isOwner) && !game.user.isGM),
+		title
+	};
+}
+
+/**
  * The contest cards still going that a character takes part in.
  * @param {string} uuid
  * @param {string} [kind]

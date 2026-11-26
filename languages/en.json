@@ -29,6 +29,55 @@
     }
   },
   "spycraft": {
+    "applyHit": {
+      "refused": {
+        "noTarget": "This card has no target to apply it to.",
+        "applied": "This hit has been applied already.",
+        "held": "A hold took this hit's place.",
+        "gcOnly": "The GC applies hits on areas, through cover and at carried items.",
+        "off": "The GC applies every hit in this world.",
+        "notYours": "You may apply a hit you rolled, or one on your own character.",
+        "gc": "The GC's client didn't apply the hit."
+      }
+    },
+    "hitUndo": {
+      "button": "Undo",
+      "undone": "Undone by {name}.",
+      "refused": {
+        "undone": "This hit has been undone already.",
+        "gone": "A character this hit landed on is gone.",
+        "laterHit": "A later hit on the same character still stands. Undo that one first.",
+        "saveResolved": "A save this hit called for has been resolved.",
+        "changed": "Something else has changed the character since this hit, so it can't be put back."
+      }
+    },
+    "retarget": {
+      "button": "Change target",
+      "done": "Now aimed at {name}, DC {dc}. Adjust the DC by hand for anything the attack dialog asked.",
+      "refused": {
+        "notAttack": "Only an attack against a Defense can change its target.",
+        "noTarget": "Target the token it should be aimed at first.",
+        "sameTarget": "That's the target it's aimed at already.",
+        "damageRolled": "The damage has been rolled. Change the target on the damage card.",
+        "notSingle": "Only a single-target attack can change its target.",
+        "applied": "The hit has been applied already."
+      }
+    },
+    "waiting": {
+      "title": "Waiting",
+      "show": "Show the card in the chat log",
+      "more": "and {count} more",
+      "notShown": "That card isn't in the chat log's loaded messages. Scroll up to find it.",
+      "endTitle": "Cards still waiting",
+      "endConfirm": "{count} card(s) in this fight are still waiting. End the round anyway?",
+      "damage": "{weapon}: apply to {name}",
+      "cover": "{weapon}: through {name}'s cover",
+      "area": "{name}: apply the area",
+      "save": "{name}'s {save} save",
+      "contestRoll": "{title}: {names} to roll",
+      "contestResolve": "{title}: to resolve",
+      "refresh": "{name}'s Refresh"
+    },
     "authenticate": {
       "apply": "Apply",
       "cardTitle": "{name} authenticates an item",
@@ -5231,6 +5280,8 @@
       "constructImmune": "{name} is a construct and takes no {attribute} damage."
     },
     "area": {
+      "crowdTitle": "{name}: standard characters",
+      "crowdLine": "{name}: {lines}",
       "kinds": {
         "blast": "Blast",
         "cone": "Cone",
@@ -6058,6 +6109,13 @@
       "take10Hint": "Your abilities let you take 10 with this save."
     },
     "settings": {
+      "playersApply": {
+        "name": "Players apply hits",
+        "hint": "Whether players apply their own hits from the damage card, and hits on their own characters, through the GC's client. Areas, cover and \"apply to selected\" stay the GC's. Automatically applies a player's hit as the damage is rolled, without the chance to boost it.",
+        "off": "No, the GC applies every hit",
+        "own": "Their own hits",
+        "auto": "Automatically on Roll damage"
+      },
       "agentSheet": {
         "name": "Agent Sheet",
         "hint": "Open agents on the Modern sheet, the Classic one laid out like the book's record sheet, or whichever the GC made the world's default in Configure Sheet. Only affects this browser. An agent given its own sheet from its header keeps it."

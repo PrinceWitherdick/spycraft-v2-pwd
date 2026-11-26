@@ -508,15 +508,18 @@ function renderCheckCard(state) {
  * @param {object} [options]
  * @param {string} [options.messageMode] A message mode to use instead of the check's own.
  * @param {CardFieldContext} [options.context] What a skill check's roll tells the card's field providers.
- * @returns {Promise<ChatMessage>}
+ * @param {(card: object) => boolean} [options.fold] Given the card as it would post: true keeps it off the chat, its state
+ *   returned for the caller to show as a line of its own card instead (an area's passed saves, M152).
+ * @returns {Promise<ChatMessage|{folded: object}>}
  */
-export async function postCheckCard(actor, state, roll, { messageMode, context = {} } = {}) {
+export async function postCheckCard(actor, state, roll, { messageMode, context = {}, fold = null } = {}) {
 	// The numbers of the story's scene and mission it was rolled in, which a retry's count and a lingering threat or
 	// error read back (module/actions/check-fields.js), and the features' fields (registerCardFields).
 	const fields = Object.assign({}, ...[...CARD_FIELDS].map((provider) => provider(actor, state, context) ?? {}));
 	// The fight and round it was rolled in, so a change in a later round doesn't file its Initiative cost again (M149).
 	const { combat, round } = shotClock(actor);
 	const card = { sceneCount: sceneEpoch(), missionCount: missionEpoch(), ...fields, ...state, fight: { combat, round }, boosts: [], threatDice: 0, errorDice: 0 };
+	if (fold?.(card)) return { folded: card };
 	const hidden = card.mode !== "active";
 	return postCard(actor, await renderCheckCard(card), {
 		rolls: roll ? [roll] : [],
@@ -550,6 +553,19 @@ export async function commitCheckChange(message, change) {
 	const update = await checkCardUpdate(message, change);
 	if (!update) return false;
 	await message.update(update);
+	return true;
+}
+
+/**
+ * Replace a card's state outright and draw it again, as a user who may update the message (the GC turning an attack on
+ * another target, M152). For a change a card's own rules check, use commitCheckChange.
+ * @param {ChatMessage} message
+ * @param {object} state
+ * @returns {Promise<boolean>} Whether it was saved.
+ */
+export async function rewriteCheckCard(message, state) {
+	if (!message?.isOwner || !state) return false;
+	await message.update({ content: await renderCheckCard(state), [`flags.${SYSTEM_ID}.${CHECK_FLAG}`]: state });
 	return true;
 }
 

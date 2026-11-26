@@ -5363,11 +5363,44 @@ The first of the combat audit's milestones (`docs/plans/m149-m156.md` §4). Faul
 - **Not run (no Foundry in the cloud session):** `tests/foundry/m150-actions.smoke.js`, the layout batch's new M150 test
   and the `text-centring` skill. The `m46-conditions` batch has no new tests; the held and stunned cases are in M150's.
 
+### M152: Applying hits (built; not yet smoke-tested in Foundry)
+`docs/plans/m149-m156.md` §4, M152 items 1–5. Built after M150, as the plan's order has it.
+- **A player applies their own hit (Q1's default).** The world setting `playersApply`: off, "their own hits" (the
+  default) or "automatically on Roll damage". A player's Apply on their damage card, or on the GC's card aimed at their
+  own character, asks the active GC (`applyHit` query, `onApplyQuery` in `module/chat/damage-card.js`), which checks
+  the asker (`applyHitRefusal`, `module/rules/apply-hits.js`) and applies to the card's bound target only, once. Areas,
+  cover, carried items, "apply to selected" and halving stay the GC's. "Automatically" applies a player's card as it's
+  posted unless an injury, acid's items or Gun-Fu's vengeance is still to choose; the hit lands without a boost.
+- **What's waiting.** A list under the combat tracker's header, in its window and the sidebar
+  (`module/chat/waiting.js`): hits not applied, hits waiting on cover, areas not applied, failed saves not resolved,
+  contests not rolled (naming who) or not resolved, and Refresh dice not taken, since the fight was created. Each entry
+  scrolls to its card and lights it. Players see their own contest rolls, failed saves they may boost and Refresh. The
+  GC's Next Round asks once a round while anything waits (yes by default).
+- **Undo.** Every damage report from `applyPlan` keeps what its hit changed (`hitUndo` flag; `hitSnapshot`). The GC's
+  Undo (`module/actions/hit-undo.js`) puts back the fields, statuses, the fluid cost and lingering acid or fire, deletes
+  its unresolved save cards, strikes the report through and lets the damage card apply again. Refused, with the reason,
+  once a later report on the same character stands, a save was resolved, or the fields were changed since
+  (`undoRefusal`). Not undone: what the hit set off for others (a drop's rewards, reactions, Threaten's opening), a
+  count already settled at the round's end, and an area card's own applied mark.
+- **Change target.** `module/actions/retarget.js`. On an attack card before damage is rolled, the GC's current target's
+  Defense, cover and range are read again and the DC and range modifier rewritten (`retargetedState`); the attack
+  dialog's own choices (feats asked, flanking, Aim) aren't, and the notice says to adjust by hand. On a damage card it
+  rebinds the target, dropping the old one's cover and aimed item. Refused once applied.
+- **Fewer save cards (Q5's default).** A special character's blast save that passes with no threat, error or success
+  left to resolve is a line on the area card (`foldsSave`; `rollSave`'s `fold`). A blast's standard NPCs share one
+  report, a line each, with all their undo entries.
+- Unit tests: 17,541 before (M150's count); 17,590 after, all passing (`tests/rules/m152-hits.test.js`, and the
+  templates test's checks of the new modules). `npm run lint`, `npm run build` and `npm run overlap` (no new text) pass.
+- **Not run (no Foundry in the cloud session):** `tests/foundry/m152-hits.smoke.js` (Undo, Undo refused, a player's
+  Apply on their own character and on their own card with stand-in players, Change target, the waiting list and Next
+  Round's question, a folded save), the layout batch's new M152 test and the `text-centring` skill at 1.25× and 1.5×.
+  Two-client tests use the query handler with a stand-in user, as M149's do.
+
 ## Planned: the combat audit (2026-11-25)
 Five auditors read the combat system on 2026-11-25: p325–363 against the code, every combat option by whether the fight
 applies it, a fight walked click by click, and the combat code for faults. The rules are nearly all there. What's left is
 about 25 small rules, a handful of faults in a fight's state, and a good deal of friction at the table. The briefs, the
-order and the open questions are in `docs/plans/m149-m156.md`. M149 and M150 are built (above).
+order and the open questions are in `docs/plans/m149-m156.md`. M149, M150 and M152 are built (above).
 
 - **M149: A fight's state.** The round's end played twice, old cards charging Initiative again, statuses and grapples
   that outlive a fight or a token, two hits losing one.

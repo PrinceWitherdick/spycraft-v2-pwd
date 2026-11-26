@@ -1224,6 +1224,8 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 			...((!damage.formula && (effects.hitStatus?.length || effects.squareOnly)) || featTrick?.noDamage ? { noDamage: true } : {}),
 			// The range increment, for a deviating miss once the weapon may be gone (a thrown grenade, p306).
 			rangeIncrement: increment ?? null,
+			// What a GC's Change target reads again against another target (M152): the range step, whether it's ranged and ignores dodge.
+			retarget: { ranged, step: step ?? 2, ignoreDodge },
 			// What the gear and feats leave to the players for this attack: a holster's ready time, a suppressor's noise (module/rules/gear-rules.js).
 			notes: [
 				...new Set(ruleNotes(rules.filter((rule) => rule.scope === "attack"), "attack", finalContext).map((note) => note.text)),

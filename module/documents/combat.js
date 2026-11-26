@@ -284,6 +284,13 @@ export class SpycraftCombat extends foundry.documents.Combat {
 			await this.#ending;
 			return this;
 		}
+		// Cards still waiting on someone: the GC is asked once a round (M152).
+		const { confirmRoundEnd } = await import("../chat/waiting.js");
+		if (!(await confirmRoundEnd(this))) return this;
+		if (this.#ending) {
+			await this.#ending;
+			return this;
+		}
 		this.#ending = (async () => {
 			// The new counts mustn't move the turn off whoever went last, or their turn's end lands on someone else.
 			await this.keepTurn(() => this.#endRound());

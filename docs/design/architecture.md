@@ -7100,6 +7100,38 @@ descends.
   and `boosted`.
 - **Spectacle** (p409–410) moves the Triumph line of skill checks only. Attack Triumphs stay at 75 (`resolveAttack`).
 
+## Applying hits (M152)
+
+- **Who applies.** `applyHitRefusal` (`module/rules/apply-hits.js`) and the world setting `playersApply` (off, "own",
+  "auto"; registered in `registerDamageCard`). A player's Apply on a damage card asks the active GC
+  (`applyOwnTarget` → the query `applyHit` → `onApplyQuery`), which checks the asker again and runs `applyHere`: the
+  card's own target only, once (`applying`), through `applyTo` and so the actor's hit queue. The GC, and a player who
+  owns both card and target, apply locally as before. "auto" applies a player's new card from `createChatMessage` on
+  their client (`applyOnRoll`, `appliesItself`) unless an injury, acid's items or Gun-Fu's vengeance is still a choice.
+- **Undo.** `writePlan` (`module/actions/damage.js`) returns `hitSnapshot`'s before and after of every path it writes,
+  read from `actor._source` (after, once stored). `applyPlan` builds an `UndoEntry`: those fields, statuses added that
+  weren't held, statuses removed, the fluid source, `source` (the damage card's id) and the save cards it posts.
+  `postReport` puts the entries on the report's `hitUndo` flag with the words to redraw it; a silent hit with a
+  `report.undo` array hands its entry to the caller. `applyTo` adds acid and fire it started (`noteLingering`).
+  `module/actions/hit-undo.js` draws the GC's Undo and refuses by `undoRefusal`: a later standing report on the same
+  actor, a resolved save card, or a written field that holds something else now (`changedSince`). Restoring writes
+  `before`, removes and re-adds statuses, clears the fluid source, deletes the save cards, takes the target off the
+  damage card (`unmarkApplied`) and strikes the report through (`damage-report.hbs`'s `undone`). An area's entries have
+  no damage card to unmark, and what a hit set off elsewhere (drops, reactions, Threaten) isn't undone.
+- **Change target.** `module/actions/retarget.js`: a check card control on an attack card (`retargetRefusal`,
+  `retargetedState`), reading the GC's target with `defenseRulesFor`/`defenseFor`, `targetSituation`'s cover and
+  distance, and the card's `attack.retarget` (ranged, range step, ignores dodge, written by `rollAttack`). Rewritten
+  with `rewriteCheckCard`. On a damage card a damage control rebinds `target` and drops `cover` and `aimItem`.
+- **Waiting.** `module/chat/waiting.js` reads damage, area, check (saves), contest (`contestWaiting` in
+  `module/actions/contest.js`) and Refresh cards posted since the combat's `_stats.createdTime`, sorts them with
+  `waitingEntries`, and `drawWaiting` puts the list under the tracker's header from `SpycraftCombatTracker#_onRender`
+  and a frame after a card changes. `Combat#nextRound` on the active GC asks once a round (`confirmRoundEnd`; yes is
+  the default, so macros and tests go on).
+- **Fewer cards.** `postCheckCard`'s and `rollSave`'s `fold` option returns `{folded: card}` without posting.
+  `rollAreaSaves` folds a special character's passed save with nothing left on it (`foldsSave`) into the area card's
+  entry (`savePart`: `{dc, result, success, folded}`). `applyArea` gives standard NPCs a silent hit with a report each
+  and posts one report for all of them (`postHitReport`), their undo entries with it.
+
 ## Complex Tasks (M12)
 
 **Rules** (pure, in `module/rules/complex-tasks.js`, p101–102):

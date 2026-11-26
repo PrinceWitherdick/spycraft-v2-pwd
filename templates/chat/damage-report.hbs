@@ -1,4 +1,4 @@
-<div class="spycraft spycraft-card spycraft-damage-report">
+<div class="spycraft spycraft-card spycraft-damage-report{{#if undone}} spycraft-damage-report--undone{{/if}}">
 	<header class="spycraft-card__header">
 		<h3 class="spycraft-card__title">{{title}}</h3>
 		{{#if reason}}<p class="spycraft-card__reason">{{reason}}</p>{{/if}}
@@ -6,4 +6,5 @@
 	<ul class="spycraft-card__outcome">
 		{{#each lines}}<li>{{this}}</li>{{/each}}
 	</ul>
+	{{#if undone}}<p class="spycraft-card__reason spycraft-damage-report__undone">{{undone}}</p>{{/if}}
 </div>

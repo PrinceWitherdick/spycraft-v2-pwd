@@ -154,6 +154,9 @@ import { GroupCheckApp } from "./module/apps/GroupCheckApp.js";
 import { RollRequestApp } from "./module/apps/RollRequestApp.js";
 import { registerCheckCard } from "./module/chat/check-card.js";
 import { registerDamageCard } from "./module/chat/damage-card.js";
+import { registerHitUndo } from "./module/actions/hit-undo.js";
+import { registerWaiting } from "./module/chat/waiting.js";
+import { registerRetarget } from "./module/actions/retarget.js";
 import { registerGroupCard } from "./module/chat/group-card.js";
 import { registerTaskCard, startComplexTask } from "./module/chat/task-card.js";
 import { postWelcome, registerWelcomeCard } from "./module/chat/welcome-card.js";
@@ -376,6 +379,10 @@ Hooks.once("init", () => {
 	registerIdentities();
 	registerRequestCard();
 	registerDamageCard();
+	// Applying hits (M152): the GC's Undo on a damage report, and Change target on attack and damage cards.
+	registerHitUndo();
+	registerWaiting();
+	registerRetarget();
 	registerAttacks();
 	registerAnimations();
 	// The GCs are told once which free modules the system makes use of.
