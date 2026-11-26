@@ -171,6 +171,22 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
     hurt, badly hurt, down) on its token's tooltip and tracker row; a world setting shows nothing or the bars as well.
     The GC sees tough's pips on the row.
   - A combatant's row shows the readied weapon's shots to its owner.
+- Boxes the system can tick (M151):
+  - A weapon with safe action no longer offers the chamber explosion on a critical miss.
+  - Saves say what they're against, so Still Standing's +8 goes on the takedown save, Uncanny Dodge III's +4 on a
+    security device's, Rough Living's on cold, fire and heat, hunger, thirst, held breath underwater, a dive's pressure
+    and nature's fury, Firefighter Training's on catching fire and smoke, and Berserker Supremacy's on becoming
+    frenzied while raging, all without asking. A save rolled from the sheet still asks.
+  - In a fight, Stare Down's free Threaten comes with a drop that round, Unbeatable Stance's +1 against anyone your
+    melee weapons have damaged, and Circling Stance's halved dodge when a square beside you is empty on the map.
+    Opportunist's half damage goes only on the final attack its button opens, and Snake Strike's sneak attack die on
+    the first hit that round with the weapon it drew.
+  - Darts' and shuriken's attacks in one half action may go at other opponents you target, asked as Hurricane Kick's
+    kicks are.
+  - A critical miss that hits someone else lets the GC pick from those in reach of the target, the attacker included,
+    when nobody is targeted.
+  - Attack cards no longer print the holster's, sheath's, sling's, grip's, bipod's and tripod's notes, a sight's while
+    the map's light is read, or a tracer's in a fight; the item sheets still list them.
 - Your turn (M153):
   - The Fluid Initiative window is the turn panel. It opens itself as your character's turn starts, with a notice and
     a sound (client settings turn either off); the GC gets one panel that follows the NPCs' turns.

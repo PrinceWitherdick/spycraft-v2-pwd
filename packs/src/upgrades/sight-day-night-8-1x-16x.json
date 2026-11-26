@@ -114,7 +114,8 @@
 				"scope": "attack",
 				"when": {
 					"item": true,
-					"switched": true
+					"switched": true,
+					"mapLight": false
 				},
 				"text": "Night vision sight: no low-light vision penalties while there's at least dim light; useless in twilight or brighter."
 			}

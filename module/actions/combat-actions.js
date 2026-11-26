@@ -203,7 +203,7 @@ export async function actionTimeFor(actor, action, time, { weapon = null, only =
 		if (dice && (await spendRollerDice(actor, dice)) === false) continue;
 		await spendRuleUses(actor, [rule]);
 		// What the rule spends besides, such as Snake Strike's once on this opponent (module/actions/maneuvers.js, p177).
-		used?.(rule);
+		await used?.(rule);
 		await postNote(actor, t("spycraft.featRules.cheaperAction", { name: actor.name, text: `${rule.name}: ${rule.text || rule.value.time}` }));
 		return rule.value.time;
 	}

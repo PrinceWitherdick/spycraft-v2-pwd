@@ -1799,4 +1799,43 @@ describe("layout", () => {
 		expect(findings, listed(findings)).toEqual([]);
 		expect(measured, "the pieces measured").toBeGreaterThan(10);
 	}, BUILDING);
+
+	// What M151 adds: the GC's pick of where a stray hit lands, with the attacker and two Thugs in reach, and a
+	// shuriken's split of its 3 attacks between two targets.
+	it("the stray hit's pick and a shuriken's split (M151)", async () => {
+		const { strayPick } = await import("../../module/actions/critical-miss.js");
+		const { splitKicks } = await import("../../module/actions/strikes.js");
+		const { agentWithGear, viewScene } = await import("./helpers.js");
+		const findings = [];
+		let measured = 0;
+		const audit = (where, element) => {
+			expect(element, where).toBeTruthy();
+			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
+			measured += auditLayout(element, { all: true }).length;
+		};
+		const agent = await agentWithGear([]);
+		const thug = await importFromPack("npcs", "Thug");
+		await viewScene([
+			{ actor: agent, x: 5, y: 5, disposition: CONST.TOKEN_DISPOSITIONS.FRIENDLY },
+			...[[9, 5], [10, 5], [9, 7]].map(([x, y]) => ({ actor: thug, x, y, disposition: CONST.TOKEN_DISPOSITIONS.HOSTILE }))
+		]);
+		const tokens = await waitFor(() => {
+			const drawn = canvas.tokens.placeables.filter((token) => token.targetArrows);
+			return drawn.length === 4 && drawn;
+		}, { message: "the tokens drawn" });
+		const thugs = tokens.filter((token) => token.document.actorId !== agent.id);
+		canvas.tokens.setTargets([]);
+		let options = 0;
+		answerDialog((_dialog, element) => {
+			options = element.querySelectorAll("option").length;
+			audit("stray pick", element);
+		});
+		await strayPick(agent, { attack: { target: { uuid: thugs[0].actor.uuid } } }, { feet: 30 });
+		expect(options, "two Thugs and the attacker").toBe(3);
+		answerDialog((_dialog, element) => audit("shuriken split", element));
+		await splitKicks({ attacks: 3, text: "Shuriken" }, { token: thugs[0], actor: thugs[0].actor }, thugs.slice(1).map((token) => ({ token, actor: token.actor })),
+			{ hint: "spycraft.knownBoxes.flurrySplitHint", tooMany: "spycraft.knownBoxes.flurryTooMany" });
+		expect(findings, listed(findings)).toEqual([]);
+		expect(measured, "the pieces measured").toBeGreaterThan(2);
+	}, BUILDING);
 });

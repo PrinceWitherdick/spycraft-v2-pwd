@@ -289,13 +289,15 @@ export function turnStartReset({ counted, readyRound, anticipated, dodges = [], 
  * What a failed save costs the count (Table 5.2, p326): −5 against stress or to reduce explosive damage, −2 for any
  * other. A blast's Fortitude save against being stunned is posted against the explosion, for the feats that read that,
  * but it isn't one to reduce its damage, so it costs −2 (M150).
- * @param {string} [against] What the save was against.
+ * @param {string|string[]} [against] What the save was against: a word, or several.
  * @param {{type?: string}|null} [consequence] What failing it does.
  * @returns {{event: string, value: number}}
  */
 export function failedSaveFluid(against = "", consequence = null) {
-	const event = against === "stress" ? "failedStressSave"
-		: against === "explosive" && consequence?.type !== "blastStun" ? "failedExplosiveSave" : "failedSave";
+	// What it's against may be several words, a hazard's beside its damage (M151).
+	const words = [against ?? []].flat();
+	const event = words.includes("stress") ? "failedStressSave"
+		: words.includes("explosive") && consequence?.type !== "blastStun" ? "failedExplosiveSave" : "failedSave";
 	return { event, value: FLUID_EVENTS[event].value };
 }
 

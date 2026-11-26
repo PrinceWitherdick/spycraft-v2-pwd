@@ -4253,8 +4253,8 @@ feats'.
   - tripping on Trip, and hook on Disarm;
   - ornamented on Impress;
   - an extended collapsible stock's Recoil, asked;
-  - reminders for sure grip, an integral suppressor and safe action (composite's became the metal detector's check
-    in M146).
+  - reminders for sure grip and an integral suppressor (composite's became the metal detector's check in M146, and
+    safe action took the chamber explosion off the weapon's critical misses in M151).
 - New conditions: `item`, `ammo` (the round's kind), `within` (feet) and `increments` (range increments), which the
   attack and its estimate put in their context from the round's range.
 
@@ -7209,6 +7209,37 @@ descends.
   `spycraft-group-member--folded` until the row's eye opens them on this client (`OPENED`). "Roll damage for the hits"
   runs `rollDamage` on each member card `cardAllows` damage on. Entry points: the token HUD (two or more controlled
   tokens of one actor), the tracker's row menu, and `game.system.api.attackWithGroup`.
+
+## Boxes the system can tick (M151)
+
+- **Rules.** `module/rules/known-boxes.js`: `HAZARD_AGAINST` and `DEVICE_AGAINST` (the words a save's `against` names),
+  `hitHazards`, `needHazards`, `joinAgainst`, `againstContext`, `droppedThisRound`, `sufferedDamage`, `emptyBeside`,
+  `finalRuleOf`, `snakeDie`, `strayCandidates` and `shownReminders`. `criticalMissOptions` takes `{safe}`.
+- **New `when` keys** (feat-conditions.js), each unknown, so asked, without a fight or a map: `dropped` (rollerContext,
+  from the combatant's new `dropRound`), `emptyBeside` (the attack's context, `emptyBesideOf` in stance-moves.js, read
+  only when a rule asks it), `finalRule` (the attack's context), `targetMeleeHurt` (a FACT in opponent-facts.js) and
+  `mapLight` (the attack's context: `readsMap("light")`). Their words are under `spycraft.featRules.when`.
+- **Saves.** `saveContext`'s `against` is undefined when the save names nothing (the sheet's), so `against` rules are
+  asked there rather than left out. Saves now name what they're against: a security device's (`securityDevice`), catching
+  fire (`fire`, with the `ignite` consequence), held breath while `underwater`, a dive's pressure, food and water
+  (`starvation`, `thirst`), nature's fury (`naturesFury`), and every save a special character's hit calls for gets its
+  cold, fire or heat (hits.js). `failedSaveFluid` reads a list.
+- **Stare Down.** `onDropQuery` (hit-triggers.js) stamps `dropRound`; `startManeuver`'s `used` clears it when a rule
+  with `when.dropped` is taken. `actionTimeFor` now awaits `used`.
+- **Unbeatable Stance.** The damage card carries `attackKind`; Apply calls `noteMeleeHurt` (standing.js), which keeps the
+  target flag `meleeHurtBy` (a `HurtBy` record, as `hurtBy`) when the hit cost anything; `meleeHurtBy` reads it.
+- **Opportunist.** `featFinalAttack` takes `finalRule` into `preset`, and `useFeatAction` passes the action's key.
+- **Snake Strike.** Its `actionTime` rule has `keepsDraw`: `chargeHandling` (readiness.js) calls `recordSnakeDraw`, the
+  actor flag `snakeDraw` ({weapon, combat, round}); `recordFeint` puts that weapon on a Snake Strike Feint's entry.
+  `snakeFeintOf` reads it, and the FACT gives `snakeFeint`, which `rollAttack` turns into `snakeFeinted` with its weapon
+  (`snakeDie`). A card the die went with carries `snakeStrike`; `syncHit` marks the entry `snakeSpent` on a hit
+  (`markSnakeSpent`, `withSnakeSpent`) and takes it back on a miss.
+- **Flurries.** `rollAttack` asks `splitKicks` (now with `hint` and `tooMany`) for a weapon's `flurry` with more than one
+  target; `kickAt` reads a thrown attack's cover from the map and adjacency from the distance.
+- **Stray hits.** `strayPick` (critical-miss.js): the GC's target, else a `chooseOption` of `strayCandidates` around the
+  attack's target on the viewed scene.
+- **Notes.** Upgrades' attack notes whose effects apply have no `scope` (sheets only); sights' carry `mapLight: false`;
+  `ammoProfile` drops the tracer's reminder in a fight.
 
 ## Your turn (M153)
 

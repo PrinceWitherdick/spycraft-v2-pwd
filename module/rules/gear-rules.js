@@ -164,8 +164,8 @@ function bindItem(rule, id) {
  * - ornamented adds to Impress checks while it can be seen;
  * - a collapsible stock may be extended for less Recoil;
  * - anti-aircraft takes an aircraft's Acceleration lead out of its Defense (the antiAircraft effect);
- * - an integral suppressor muffles the shot, and safe action is a reminder; composite is the metal detector's to
- *   judge (module/actions/security.js).
+ * - an integral suppressor muffles the shot; composite is the metal detector's to judge (module/actions/security.js),
+ *   and safe action the critical misses' (module/rules/combat.js criticalMissOptions).
  * @param {GearEntry} weapon
  * @param {object} [options]
  * @param {boolean} [options.trained=false] The holder has the weapon's proficiency.
@@ -213,7 +213,8 @@ export function qualityRules(weapon, { trained = false } = {}) {
 			});
 		}
 	}
-	if (has("SAF")) add("SAF", { kind: "note", scope: "attack", when: { item: weapon.id }, text: "Safe action: a critical failure can't make it explode." });
+	// Safe action takes the chamber explosion row off the weapon's critical misses (module/rules/combat.js
+	// criticalMissOptions, p304; M151), so it needs no note.
 	return rules;
 }
 

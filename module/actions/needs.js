@@ -9,6 +9,7 @@ import { applyDamage, registerSaveConsequence } from "./damage.js";
 import { registerRestPart } from "./rest.js";
 import { rollSave } from "./save.js";
 import { onClockTick } from "./scene.js";
+import { needHazards } from "../rules/known-boxes.js";
 
 /**
  * Sleep, food and water (module/rules/needs.js, p351). With the world's
@@ -180,6 +181,8 @@ async function tickAgent(actor, now) {
 		await rollSave(actor, "fortitude", {
 			dc: save.dc,
 			reason: t(`spycraft.needs.saves.${save.need}`, { days: save.days }),
+			// Starvation and thirst, which Rough Living reads (p45, p351; M151).
+			against: needHazards(save.need),
 			consequence: { type: "needs", need: save.need, days: save.days }
 		});
 	}

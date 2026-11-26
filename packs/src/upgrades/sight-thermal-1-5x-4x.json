@@ -77,7 +77,8 @@
 				"kind": "note",
 				"scope": "attack",
 				"when": {
-					"item": true
+					"item": true,
+					"mapLight": false
 				},
 				"text": "Thermal sight: no darkness vision penalties against targets warmer than their surroundings (60°–120°), through no more than 2 in. of cover."
 			}

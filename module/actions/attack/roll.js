@@ -88,7 +88,9 @@ import { roundKey } from "../vehicle-qualities.js";
 import { availableTricks, lentQualities, ruleNotes, trickActionsOf, weaponDescriptor } from "../../rules/feat-rules.js";
 import { matchWhen } from "../../rules/feat-conditions.js";
 import { actorToken, currentTargets, distanceBetween, shownName } from "../scene.js";
-import { isCornered, sightsOf } from "../map-reading.js";
+import { isCornered, readsMap, sightsOf } from "../map-reading.js";
+import { emptyBesideOf } from "../stance-moves.js";
+import { finalRuleOf, snakeDie } from "../../rules/known-boxes.js";
 import { drawnWeapons, isImprovised, readyForAttack, readyToUse } from "../readiness.js";
 import { handsFor, heldOneHanded } from "../../rules/readiness.js";
 import { weaponAttackTime } from "../../rules/weapon-handling.js";
@@ -466,9 +468,17 @@ export async function rollAttack(actor, {
 	// Feats' and class abilities' rules (module/actions/feat-rules.js): those the dialog can't decide are boxes.
 	// How far past the attacker's Reach a melee target stands, edge to edge on the map (Dueling Basics, p180; M74).
 	const gapAt = (feet) => (melee && target && feet > 0 ? reachGap(feet === situation.distance && situation.edge != null ? situation.edge : feet, reach) : undefined);
+	// M151: what the system can tell of the boxes it used to ask. A square beside the attacker free to step into (Circling
+	// Stance, p181), read only for a character whose rules ask it; the action rule a feat's final attack comes from
+	// (Opportunist, p177), unknown in the dialog unless its button opened it; Snake Strike's die with this weapon (p177);
+	// and whether the map's light is read, which a sight's note gives way to (p319, p321).
+	const besideFree = dialogRules.some((rule) => rule.when?.emptyBeside !== undefined) ? emptyBesideOf(actor, from) : undefined;
+	const presetRule = preset?.finalRule ?? (preset?.finalFrom && preset.finalFrom !== "feat" ? "" : undefined);
+	const withSnake = (facts) => (facts?.snakeFeint ? { ...facts, snakeFeinted: snakeDie(facts.snakeFeint, weapon?.id ?? "") } : facts);
 	const attackContext = {
 		...roller, weapon: weaponContext, aimed, braced: actor.statuses.has("braced"),
-		target: target ? { ...targetContext(target.actor, actor, dialogRules), flanked: flanks, reachGap: gapAt(distance) } : undefined
+		emptyBeside: besideFree, finalRule: presetRule, mapLight: readsMap("light"),
+		target: target ? { ...withSnake(targetContext(target.actor, actor, dialogRules)), flanked: flanks, reachGap: gapAt(distance) } : undefined
 	};
 	const offeredRules = new Map([
 		...rollRules(actor, "attack", attackContext, { scope: "attack", rules: dialogRules }).offered,
@@ -693,6 +703,14 @@ export async function rollAttack(actor, {
 		kickTargets = await splitKicks(featTrick, target, others);
 		if (kickTargets === false) return null;
 	}
+	// Darts and shuriken: each of the half action's 2 or 3 Standard Attacks may go at another opponent the user targets,
+	// asked as Hurricane Kick's kicks are (p306–307; M151). Without others targeted, they all go at the first.
+	const flurryAttacks = !untargeted && action === "standardAttack" && !featTrick ? earlyEffects("standardAttack").flurry || 1 : 1;
+	if (flurryAttacks > 1 && target && targets.length > 1) {
+		const { splitKicks } = await import("../strikes.js");
+		kickTargets = await splitKicks({ attacks: flurryAttacks, text: weapon?.name ?? "" }, target, targets.slice(1), { hint: "spycraft.knownBoxes.flurrySplitHint", tooMany: "spycraft.knownBoxes.flurryTooMany" });
+		if (kickTargets === false) return null;
+	}
 	const feet = num(form.distance);
 	// A Disarm needs an opponent holding a weapon (p358), known before any weapon is drawn for it.
 	if (action === "disarm" && !opposed) {
@@ -812,6 +830,7 @@ export async function rollAttack(actor, {
 	const finalContext = {
 		// The opponent's side of a Disarm is a Standard Attack made to resist it, as sure grip names it (p304).
 		...attackContext, action: opposed?.action ?? action, trick, band, indirect, aimed: Boolean(form.aim) && action !== "finalAttack", braced: Boolean(form.brace),
+		finalRule: finalRuleOf({ preset: preset?.finalRule, action, finalFrom }),
 		feet, increments: ranged && feet > 0 ? rangePenalty(feet, early.increment, early.step).increments : 1, ammo: profile.kind,
 		weapon: { ...weaponContext, ranged, improvised: Boolean(form.improvised) },
 		target: target ? { ...attackContext.target, flanked, adjacent, reachGap: ranged ? undefined : gapAt(feet > 0 ? feet : distance) } : undefined
@@ -1174,6 +1193,8 @@ export async function rollAttack(actor, {
 			// An improvised weapon's damage boosts may double (Ferocious, p67).
 			improvised: Boolean(form.improvised),
 			gatling: has("GAT"),
+			// Safe action: a critical failure can't make it explode, so the chamber explosion row isn't offered (p304; M151).
+			...(has("SAF") ? { safeAction: true } : {}),
 			shots: assembled.shots,
 			ammo: fired ? { left: fired.loaded, capacity: ammo.capacity } : null,
 			// Deleting the card gives these shots back (module/actions/ammo.js).
@@ -1203,6 +1224,8 @@ export async function rollAttack(actor, {
 			// M65: Autofire Mastery's mark for teammates, a Backhand's Intimidate bonus, and Gun-Fu's vengeance (p68, p86, p182).
 			...(ranged && effects.teamMark > 0 ? { teamMark: Math.trunc(effects.teamMark) } : {}),
 			...(effects.backhand ? { backhand: true } : {}),
+			// Snake Strike's die went with it, which its first hit uses (p177; M151; module/actions/hit-triggers.js).
+			...(finalContext.target?.snakeFeinted === true && [...attackRules.applied, ...damageRules.applied].some((rule) => rule.when?.targetFeinted === "snake") ? { snakeStrike: true } : {}),
 			// A non-final unarmed attack by a character whose reaction answers a second unarmed hit (Brawling Supremacy, p187).
 			...(kind === "unarmed" && action !== "finalAttack" && rules.some((rule) => rule.kind === "reaction" && rule.trigger === "secondHit") ? { countHits: true } : {}),
 			...stepFields.fields,
@@ -1262,22 +1285,28 @@ export async function rollAttack(actor, {
 	/**
 	 * One of a split trick's attacks at another opponent (Hurricane Kick, p188): their Defense with no cover, their
 	 * critical range and price, and nothing the first target alone brings (Dueling Mastery's count, and the steps'
-	 * fields bound to the target, such as Gun-Fu's vengeance).
+	 * fields bound to the target, such as Gun-Fu's vengeance). A dart's or shuriken's (M151) meets its target's cover too.
 	 * The attack bonus stays the first attack's.
 	 * @param {{token: Token, actor: Actor}} entry
 	 * @returns {object} What the card takes in place of the first target's.
 	 */
 	const kickAt = (entry) => {
 		const own = criticalAgainst(entry.actor, damage.types);
-		const { missedInitiative: _missed, ...rest } = card.attack;
+		// Snake Strike's die is the first target's alone (p177; M151).
+		const { missedInitiative: _missed, snakeStrike: _snake, ...rest } = card.attack;
 		for (const key of stepFields.targetBound) delete rest[key];
+		// A dart's or shuriken's other attacks (p306–307; M151) are thrown, so each target's cover is read from the map as
+		// the first's was, and only one within 5 ft. is adjacent.
+		const thrownAt = flurry > 1;
+		const near = thrownAt ? (distanceBetween(from, entry.token) ?? Infinity) <= 5 : true;
+		const coverAt = thrownAt ? coverDefense(situationOf(entry).coverStep ?? 0, { coverStep: effects.coverStep ?? 0 }) : 0;
 		return {
-			dc: defenseOf(entry.actor),
+			dc: defenseOf(entry.actor) + coverAt,
 			threat: own.threat,
 			threatCost: Math.max(0, own.threatCost + (effects.critCost ?? 0) + conditionCosts(actor.system.conditionEffects).threatCost),
 			attack: {
-				...rest, fired: null, target: { uuid: entry.actor.uuid, name: entry.token.name, cover: 0, adjacent: true },
-				damage: { ...card.attack.damage, injuryCost: own.injuryCost ?? 0 }, ...missedInitiativeOf(entry.actor, true)
+				...rest, fired: null, target: { uuid: entry.actor.uuid, name: entry.token.name, cover: coverAt, adjacent: near },
+				damage: { ...card.attack.damage, injuryCost: own.injuryCost ?? 0 }, ...missedInitiativeOf(entry.actor, near)
 			}
 		};
 	};

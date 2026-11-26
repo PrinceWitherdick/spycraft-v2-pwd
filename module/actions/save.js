@@ -7,6 +7,7 @@ import { COVER } from "../rules/combat.js";
 import { raisedCover } from "../rules/cover-feats.js";
 import { REPEAT_RESIST, repeatResistBonus } from "../rules/conditions.js";
 import { hitSaves } from "../rules/feat-rules.js";
+import { againstContext } from "../rules/known-boxes.js";
 import { shotSaveBonus } from "../rules/field-gear.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { MODIFIER_TYPES, stackModifiers } from "../rules/modifiers.js";
@@ -216,14 +217,16 @@ export async function promptSave(actor, key, { request } = {}) {
 const saveScope = (key, raiseCover) => (key === "reflex" && raiseCover ? ["save", COVER_SCOPE] : "save");
 
 /**
- * What a save's rules may read: the save, and what it's against (a damage type, a condition, an action).
+ * What a save's rules may read: the save, and what it's against (a damage type, a condition, an action). A save that
+ * names nothing it's against, such as one rolled from the sheet, leaves it unknown, so the rules that read it are asked
+ * rather than left out (M151): the takedown save names itself, the sheet's Fortitude save doesn't.
  * @param {Actor} actor
  * @param {string} key
  * @param {object} [options]
  * @returns {object}
  */
 function saveContext(actor, key, { against = "", consequence = null, resists = [] } = {}) {
-	return { ...rollerContext(actor), save: key, against: [...saveReasons(against, consequence), ...(resists ?? [])].filter(Boolean) };
+	return { ...rollerContext(actor), save: key, against: againstContext([...saveReasons(against, consequence), ...(resists ?? [])].filter(Boolean)) };
 }
 
 /**

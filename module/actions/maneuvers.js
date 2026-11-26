@@ -142,9 +142,14 @@ export async function startManeuver(actor, key, { free = false, against = null, 
 		return void warn("spycraft.maneuvers.trickOnce", { trick: trick.text, name: target.token.name });
 	}
 	const { actionTimeFor, takeAction } = await import("./combat-actions.js");
+	// Stare Down's free Threaten spends the drop it answers (p68; M151): another drop gives another.
+	const spendDrop = async (rule) => {
+		const own = rule.when?.dropped ? combatantOf(actor) : null;
+		if (own?.isOwner && own.system.dropRound != null) await own.update({ "system.dropRound": null }, { turnEvents: false });
+	};
 	if (unhurt && !reachesUnhurt(trick)) {
 		// Only a cheaper Threaten that reaches the unhurt is left (Stare Down): asked before the action is counted.
-		const cheaper = free ? time : await actionTimeFor(actor, key, time, { only: reachesUnhurt });
+		const cheaper = free ? time : await actionTimeFor(actor, key, time, { only: reachesUnhurt, used: spendDrop });
 		if (cheaper === time) return void warn(refusal, { name: target.token.name });
 		time = cheaper;
 	}
@@ -164,8 +169,9 @@ export async function startManeuver(actor, key, { free = false, against = null, 
 				ui.notifications.info(t("spycraft.closeCombat.onceSpent", { rule: rule.name, name: target.token.name }));
 				return false;
 			},
-			used: (rule) => {
+			used: async (rule) => {
 				if (rule.oncePerOpponent && theirs?.combat?.started) once = opponentOnceKey(rule.ref, actor.id);
+				await spendDrop(rule);
 			}
 		});
 		// A Bull Rush's full action includes its move to the opponent (p356; M150).

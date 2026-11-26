@@ -92,6 +92,8 @@ function postHits(state, { formula, rolls, target, criticalDice, source, as = nu
 		proficiency: attack.featWeapon?.proficiency ?? "",
 		// And its category, for abilities that read the weapon dealing it (Dead to Rights' tactical weapons, p74; M109).
 		category: attack.featWeapon?.category ?? "",
+		// And how it attacks, whose melee damage counts for the attacker's Unbeatable Stance (p182; M151).
+		attackKind: attack.kind ?? "",
 		formula,
 		hits,
 		types: damage.types,

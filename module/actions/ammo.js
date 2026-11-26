@@ -28,6 +28,7 @@ import { addStatus } from "./conditions.js";
 import { workingFeatNames } from "./feat-rules.js";
 import { combatantOf, inCombat } from "./initiative.js";
 import { reloadQuirks } from "./weapon-quirks.js";
+import { shownReminders } from "../rules/known-boxes.js";
 
 /**
  * An agent's ammunition in play (module/rules/ammo.js): the shots in each
@@ -352,7 +353,8 @@ export function ammoProfile(actor, weapon) {
 	const effects = roundEffects(AMMO_KINDS[kind] ?? AMMO_KINDS.standard, holdsFeat);
 	const columns = ammoColumns(item?.system);
 	const loaded = loadDamage(load, cartridgeOf(weapon?.name));
-	const reminders = [effects.reminder, loaded.allowed ? null : `${load}Unavailable`].filter(Boolean);
+	// A tracer's line goes in a fight, where the attack's step gives the shooter away itself (p323; M151).
+	const reminders = shownReminders([effects.reminder, loaded.allowed ? null : `${load}Unavailable`].filter(Boolean), { inCombat: inCombat(actor) });
 	return {
 		item,
 		kind,

@@ -1,5 +1,6 @@
 import { SYSTEM_ID } from "../system-id.js";
 import { appliedNames } from "../rules/feat-rules.js";
+import { sufferedDamage } from "../rules/known-boxes.js";
 import { bonusWith } from "../rules/skills.js";
 import { bonusInPlace, hurtByIn, hurtEnoughToThreaten, threatenBar, withHurtBy } from "../rules/standing.js";
 import { cqbRangeOf } from "./campaign.js";
@@ -57,6 +58,39 @@ export async function noteHurt(target, attacker, prior) {
 	const combat = combatOf(target);
 	if (hurtByIn(record, attacker, combat)) return;
 	await target.setFlag(SYSTEM_ID, HURT_FLAG, withHurtBy(record, attacker, combat));
+}
+
+/** Flag on a character: who has damaged them with a melee weapon, and in which combat (Unbeatable Stance, p182; M151). */
+export const MELEE_HURT_FLAG = "meleeHurtBy";
+
+/**
+ * After a melee weapon's hit lands, note the attacker on the target if it cost them anything, in the fight going on:
+ * the attacker's Unbeatable Stance counts it for the rest of the combat (p182; M151). Outside a fight nothing is noted,
+ * and the stance's box is asked.
+ * @param {Actor} target
+ * @param {string} attacker The attacker's actor UUID.
+ * @param {{vitality: number, wounds: number, damage: number}} prior hurtPrior before the hit.
+ */
+export async function noteMeleeHurt(target, attacker, prior) {
+	const combat = combatOf(target);
+	if (!attacker || !combat || !target?.isOwner || target.uuid === attacker) return;
+	if (!sufferedDamage(prior, hurtPrior(target))) return;
+	const record = target.getFlag(SYSTEM_ID, MELEE_HURT_FLAG);
+	if (hurtByIn(record, attacker, combat)) return;
+	await target.setFlag(SYSTEM_ID, MELEE_HURT_FLAG, withHurtBy(record, attacker, combat));
+}
+
+/**
+ * Whether an attacker's melee weapons have damaged a character in the fight going on (Unbeatable Stance, p182; M151):
+ * unknown, so asked, outside a started fight.
+ * @param {Actor} actor The attacker.
+ * @param {Actor} target
+ * @returns {boolean|undefined}
+ */
+export function meleeHurtBy(actor, target) {
+	const combat = combatantOf(target)?.combat;
+	if (!combat?.started) return undefined;
+	return hurtByIn(target?.getFlag?.(SYSTEM_ID, MELEE_HURT_FLAG), actor.uuid, combat.id);
 }
 
 /**

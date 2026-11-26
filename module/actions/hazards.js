@@ -52,6 +52,7 @@ import { contagionKeptOut, onWornAir } from "./sealed.js";
 import { windOf } from "./weather.js";
 import { windFireSave } from "../rules/events.js";
 import { damageCarriedItem } from "./item-damage.js";
+import { HAZARD_AGAINST } from "../rules/known-boxes.js";
 
 /**
  * Harm that lasts (p335–340, p348, p351, p337): gas and smoke clouds that
@@ -482,7 +483,10 @@ const burnOf = ({ damage, reason, lasting, ap }) => ({
  */
 async function catchFire(actor, burn) {
 	const { damage } = burn;
-	const save = await hazardSave(actor, "reflex", { dc: damage, reason: t("spycraft.area.catchReason", { damage }), consequence: { type: "ignite", ...burn } });
+	// Catching fire is a save against fire, which Rough Living reads (p45; M151).
+	const save = await hazardSave(actor, "reflex", {
+		dc: damage, reason: t("spycraft.area.catchReason", { damage }), against: HAZARD_AGAINST.fire, consequence: { type: "ignite", ...burn }
+	});
 	if (save.onCard) return [t("spycraft.area.catchRolled", { name: actor.name })];
 	return save.success ? [t("spycraft.area.catchSaved", { name: actor.name, result: save.result, dc: damage })] : save.lines;
 }
@@ -1063,7 +1067,9 @@ async function holdBreath(actor, patch) {
 	patch.breath = held;
 	if (dc === null) return [];
 	// Failed on the spot, the character suffocates at once, the breath written with it (resolveBreath).
-	return (await hazardSave(actor, "fortitude", { dc, reason: t("spycraft.area.breathReason"), consequence: { type: "breath" }, context: { patch } })).lines;
+	// Held underwater, it's an underwater danger, which Rough Living reads (p45, p351; M151).
+	const against = actor.statuses.has("underwater") ? HAZARD_AGAINST.underwater : "";
+	return (await hazardSave(actor, "fortitude", { dc, reason: t("spycraft.area.breathReason"), against, consequence: { type: "breath" }, context: { patch } })).lines;
 }
 
 /**

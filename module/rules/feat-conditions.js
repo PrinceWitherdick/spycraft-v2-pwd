@@ -331,6 +331,17 @@ export const CONDITION_READERS = Object.freeze({
 	gearCategory: (expected, context) => oneOf(expected, context.gearCategory),
 	// The kind of gear a requested item is (module/rules/gear-kinds.js), as its arrival reads it (M71).
 	gearKind: (expected, context) => oneOf(expected, context.gearKind),
+	// M151: boxes the system can tick, each unknown (asked) where there's no fight or map to read it from
+	// (module/rules/known-boxes.js). The character dropped an opponent this round and hasn't spent it (Stare Down, p68).
+	dropped: (expected, context) => flag(expected, context.dropped),
+	// A square beside the character is empty to step into (Circling Stance, p181).
+	emptyBeside: (expected, context) => flag(expected, context.emptyBeside),
+	// The action rule a feat's final attack comes from, by key, "" for any other attack (Opportunist, p177).
+	finalRule: (expected, context) => (context.finalRule === undefined ? undefined : oneOf(expected, context.finalRule)),
+	// The target has suffered damage from the roller's melee weapons this combat (Unbeatable Stance, p182).
+	targetMeleeHurt: (expected, context) => flag(expected, context.target?.meleeHurt),
+	// The GC lets the system read the map's light (module/actions/map-reading.js), which a sight's note gives way to.
+	mapLight: (expected, context) => flag(expected, context.mapLight),
 	// Always asked: whatever the rule's text says.
 	ask: () => undefined,
 	// Asked too, but likely while the rule's other circumstances hold (likelyWhen): its box starts ticked, and readouts

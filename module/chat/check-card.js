@@ -385,7 +385,7 @@ function attackContext(state, outcome) {
 			ap: damage.ap ? ` (AP ${damage.ap})` : ""
 		}) : "",
 		misses: outcome.criticalFailure
-			? criticalMissOptions(attack.kind, state.errorDice, state.error, state.errorCost ?? 1, state.strayCost ?? 0)
+			? criticalMissOptions(attack.kind, state.errorDice, state.error, state.errorCost ?? 1, state.strayCost ?? 0, { safe: Boolean(attack.safeAction) })
 				.map((row) => t(`spycraft.attack.criticalMisses.${row.key}`))
 			: [],
 		shots: !attack.shots ? ""

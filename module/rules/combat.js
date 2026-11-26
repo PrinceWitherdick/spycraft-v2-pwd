@@ -1091,16 +1091,19 @@ export const STRAY_MISSES = Object.freeze(["hitsAdjacent", "hitsNearby"]);
  * range allows (p332). The price shifts the rows (p303–304): a dependable
  * weapon's extra die buys nothing more, and an unreliable weapon's free
  * activation is worth a die, so each die spent on it reaches a row higher.
- * Counter-Terrorist's Safe Attack makes the rows that hit someone other than the target cost 2 dice more (p71).
+ * Counter-Terrorist's Safe Attack makes the rows that hit someone other than the target cost 2 dice more (p71). A
+ * weapon with safe action can't explode from a critical failure, so it has no chamber explosion row (p304; M151).
  * @param {string} kind       From attackKind; explosives use the hurled rows.
  * @param {number} dice       Dice spent.
  * @param {number} error      The attack's error range top.
  * @param {number} [cost=1]   What activating the error cost.
  * @param {number} [strayCost=0] Dice more for the rows that hit someone else.
+ * @param {object} [options]
+ * @param {boolean} [options.safe=false] The weapon has the safe action quality.
  * @returns {{dice: number, min: number, key: string}[]}
  */
-export function criticalMissOptions(kind, dice, error, cost = 1, strayCost = 0) {
-	const rows = CRITICAL_MISSES[kind === "explosive" ? "hurled" : kind] ?? [];
+export function criticalMissOptions(kind, dice, error, cost = 1, strayCost = 0, { safe = false } = {}) {
+	const rows = (CRITICAL_MISSES[kind === "explosive" ? "hurled" : kind] ?? []).filter((row) => !(safe && row.key === "chamberExplosion"));
 	const reach = Math.max(0, dice + 1 - cost);
 	const price = (row) => row.dice + (STRAY_MISSES.includes(row.key) ? Math.max(0, strayCost) : 0);
 	const allowed = rows.filter((row) => price(row) <= reach && error >= row.min);

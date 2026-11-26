@@ -8,14 +8,16 @@ import { SYSTEM_ID } from "../system-id.js";
 import { addStatus, removeStatuses } from "./conditions.js";
 import { applyDamage } from "./damage.js";
 import { combatantOf } from "./initiative.js";
-import { currentTargets, shownName } from "./scene.js";
+import { actorToken, currentTargets, distanceBetween, shownName } from "./scene.js";
+import { strayCandidates } from "../rules/known-boxes.js";
 
 /**
  * Table 5.4's critical misses carried out (module/rules/critical-misses.js, p332). Once the opponent has spent dice on an
  * attack's error, the GC's Apply buttons on the attack card do what the row says: a status or damage for the attacker,
- * a weapon dropped, jammed, broken or destroyed, a hit on someone the GC targets, an explosive down in the thrower's own
- * square. A jammed, misfired or stuck weapon can't attack until its owner clears it from the card it posts, which takes
- * the half or full action the row names (module/actions/readiness.js refuses it until then).
+ * a weapon dropped, jammed, broken or destroyed, a hit on someone the GC targets or picks from those in reach (M151), an
+ * explosive down in the thrower's own square. A jammed, misfired or stuck weapon can't attack until its owner clears it
+ * from the card it posts, which takes the half or full action the row names (module/actions/readiness.js refuses it
+ * until then).
  */
 
 /** Message flag on an attack card: the critical miss applied, by its row's key. */
@@ -37,7 +39,7 @@ export const weaponJammed = (weapon) => isJammed(weapon?.flags?.[SYSTEM_ID]?.[JA
  * @returns {{key: string}[]}
  */
 function missRows(state) {
-	return criticalMissOptions(state.attack.kind, state.errorDice, state.error, state.errorCost ?? 1, state.strayCost ?? 0);
+	return criticalMissOptions(state.attack.kind, state.errorDice, state.error, state.errorCost ?? 1, state.strayCost ?? 0, { safe: Boolean(state.attack.safeAction) });
 }
 
 /**
@@ -74,8 +76,52 @@ async function loseAim(actor) {
 }
 
 /**
- * Carry out one critical miss row on an attack card (Table 5.4, p332). GC only, once a card. A hit on someone else needs
- * the GC to target them first; the GC may target the attacker.
+ * Whom a critical miss's stray hit lands on (Table 5.4, p332): the one the GC targets, or else one the GC picks from
+ * the tokens within the row's reach of the attack's target on the map, the attacker among them (M151). With neither a
+ * target nor a map to read, the GC is asked to target someone.
+ * @param {Actor} actor The attacker.
+ * @param {object} state The attack card's.
+ * @param {{feet: number}} effect The row's.
+ * @returns {Promise<{token: Token, actor: Actor}|null>}
+ */
+export async function strayPick(actor, state, effect) {
+	const [targeted] = currentTargets();
+	if (targeted) return targeted;
+	const aimedAt = fromUuidSync(state.attack.target?.uuid ?? "");
+	const targetToken = canvas.ready ? actorToken(aimedAt)?.object ?? null : null;
+	if (!targetToken || targetToken.document.parent !== canvas.scene) {
+		warn("spycraft.criticalMiss.pickTarget", { feet: effect.feet });
+		return null;
+	}
+	const attackerId = actorToken(actor)?.object?.id ?? "";
+	const tokens = canvas.tokens.placeables.filter((token) => token.actor);
+	const distances = new Map(tokens.map((token) => [token.id, distanceBetween(targetToken, token)]));
+	const ids = strayCandidates(tokens.map((token) => ({ id: token.id, distance: distances.get(token.id) })), {
+		target: targetToken.id, attacker: attackerId, feet: effect.feet
+	});
+	if (!ids.length) {
+		warn("spycraft.criticalMiss.pickTarget", { feet: effect.feet });
+		return null;
+	}
+	const { chooseOption } = await import("./check.js");
+	const choice = await chooseOption({
+		title: t("spycraft.knownBoxes.strayTitle"),
+		label: t("spycraft.knownBoxes.strayLabel"),
+		hint: t("spycraft.knownBoxes.strayHint", { feet: effect.feet, name: targetToken.name }),
+		options: ids.map((id) => {
+			const token = canvas.tokens.get(id);
+			const label = id === attackerId ? t("spycraft.knownBoxes.strayAttacker", { name: token.name })
+				: t("spycraft.knownBoxes.strayOption", { name: token.name, feet: distances.get(id) ?? 0 });
+			return { value: id, label };
+		})
+	});
+	const token = choice ? canvas.tokens.get(choice) : null;
+	return token?.actor ? { token, actor: token.actor } : null;
+}
+
+/**
+ * Carry out one critical miss row on an attack card (Table 5.4, p332). GC only, once a card. A hit on someone else goes
+ * to the GC's target, or one the GC picks among those in reach (strayPick); the GC may pick the attacker.
  * @param {ChatMessage} message
  * @param {string} key
  */
@@ -84,8 +130,10 @@ export async function applyMiss(message, key) {
 	const actor = state ? fromUuidSync(state.actor) : null;
 	const effect = missEffect(key);
 	if (!game.user.isGM || !actor || !effect || message.getFlag(SYSTEM_ID, MISS_FLAG)) return;
-	const [picked] = effect.stray ? currentTargets() : [];
-	if (effect.stray && !picked) return warn("spycraft.criticalMiss.pickTarget", { feet: effect.feet });
+	const picked = effect.stray ? await strayPick(actor, state, effect) : null;
+	if (effect.stray && !picked) return;
+	// Another click may have applied it while the GC picked.
+	if (message.getFlag(SYSTEM_ID, MISS_FLAG)) return;
 	await message.setFlag(SYSTEM_ID, MISS_FLAG, { key });
 	const label = t(`spycraft.attack.criticalMisses.${key}`);
 	const weapon = missWeapon(actor, state);
