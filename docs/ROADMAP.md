@@ -5456,6 +5456,55 @@ The first of the combat audit's milestones (`docs/plans/m149-m156.md` §4). Faul
   card and the tracker's rows) and the `text-centring` skill at 1.25× and 1.5×. Also unread: v14's combatant row menu
   arguments, which the menu reads from whichever argument is an element.
 
+### M156: Round and fight bookends, and the dials (built; not yet smoke-tested in Foundry)
+`docs/plans/m149-m156.md` §4, M156 items 1–4.
+- **Players hear their own harm.** `#endOfRoundHarm`'s lines (the dying roll with its d% and Con, bleeding, a flier's
+  subdual) go into the owner's round whisper and notice before the count's line (`ownRoundLine` in
+  `module/rules/bookends.js`), for a combatant with no count too. The world setting `roundHeadline` (off by default)
+  posts a public line as each round ends: who fell (`newlyDown` against the combat flag `downAtRound`, set as the
+  fight starts and each round ends; dead, dying or unconscious) and who the round sent reeling (`roundHeadline`). Hidden
+  combatants aren't named, and no count is.
+- **The wrap-up card.** `postWrapUp` (`module/actions/wrap-up.js`) on `deleteCombat`, on the active GC, for a started
+  fight that reached round 1: a GC card (`chat/wrap-up.hbs`, flag `wrapUp`) of the rounds fought, who fell (down or
+  defeated, `wrapUpSummary`), and the hazards still on the scene (`hazardsOnScene` in `module/actions/hazards.js`;
+  Regions stay, as before). Buttons: End scene (`endScene`, as on the GC's dice panel), Rest (each special character's
+  own Rest dialog in turn; standard ones recover with the scene) and "Reload everyone" (`reloadFromStockpiles` in
+  `module/actions/ammo.js`: every tracked weapon not full, from what it has loaded or else its first stockpile with
+  shots, no dialog and no action; one-shot weapons left). `reloadWeapon`'s loading is now `loadFrom`, shared. M149's
+  cleanup is unchanged.
+- **Dials.** World settings in `module/actions/dials.js` (pure rules in `module/rules/dials.js`), in a GC-only "The
+  fight's dials" group on the Settings page (`SETTING_GROUPS`'s `fight`, with M154's `passOverUnable` and `npcHealth`
+  beside them). Each default is what the system did before.
+  - `budgetDial` (enforce / warn, the default / off): enforce refuses in `actionRefusal` what `budgetRefuses` says the
+    round has no room for (an attack not yet chosen needs a half), which also greys the turn panel's buttons; off
+    silences `actionUpdate`'s warning. Actions charged through `takeAction` alone (Reload, Draw) are still only warned of.
+  - `movementDial` (enforce, the default / warn / off) in `onPreMoveToken`: warn tells the player and lets the move
+    happen. The tick `offTurnMovesFree` (off by default): a move off the character's own turn is held only by
+    conditions (`movementBlock` as if nothing were moved yet), and `onMoveToken` doesn't count it, for anyone's move,
+    so its Run, surfaces and flight aren't read either.
+  - `npcCantActDial` (enforce, the default / warn / off): for a GC acting for a character no player owns
+    (`cantActLevel`), `actionBlock` lets a no-actions condition through; at warn `canAct` and `mayTakeAction` warn.
+    Passing over (M154) still reads the condition.
+  - `flatFootedDial` (enforce, the default / warn / off) in `startCombat` (`flatFootedPlan`): warn whispers the GC
+    who wasn't made flat-footed. A late arrival's question (M150) is unchanged.
+  - `actionNotes` (all, the default / the GC only / none): `actionNote` in `combat-actions.js` posts Aim, Brace (prone,
+    bipod, tripod), Withdraw, the forfeited halves, Total Defense, Fight Defensively, Refresh's start, an untrained
+    Aim and Press (`initiative.js`) by it. Notes with rolls or outcomes (Refresh's healing, a Joint Action's failure,
+    a cheaper action's spend) still go out as before.
+- **The attack card's Defense.** The outcome line and each Strafe line are drawn both ways, with the Defense and without
+  (`veiledOutcome`: hit, beat or met; miss, short), and `veilDefense` keeps one per viewer on render: the GC always
+  sees the number, a player only with `targetReadoutDefense` on. **Unsure:** this hides it from view, not from a
+  player who reads the message's HTML or flags.
+- **Unsure (v14):** that `deleteCombat` still sees the deleted combat's `started`, `round`, `scene` and combatants'
+  actors (M149's cleanup relies on the same), and that the Settings page draws a String setting with choices as a
+  drop-down (it reads the registration, as for `npcHealth`).
+- Unit tests: 17,750 before; 17,809 after, all passing (`tests/rules/m156-bookends.test.js`, and the templates test's
+  checks of the new keys). `npm run lint`, `npm run build` and `npm run overlap` (no new text flagged) pass.
+- **Not run (no Foundry in the cloud session):** `tests/foundry/m156-bookends.smoke.js` (the player's whisper, the
+  public line, the wrap-up card and its Reload, a fire named on it, each dial, the hidden Defense), the layout batch's
+  new M156 test (the wrap-up card and the dials' rows) and the `text-centring` skill at 1.25× and 1.5× (not available
+  in the cloud session). Two-client tests weren't written: the player's whisper is checked by its recipients.
+
 ## Planned: the combat audit (2026-11-25)
 Five auditors read the combat system on 2026-11-25: p325–363 against the code, every combat option by whether the fight
 applies it, a fight walked click by click, and the combat code for faults. The rules are nearly all there. What's left is

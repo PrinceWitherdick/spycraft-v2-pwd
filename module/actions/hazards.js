@@ -950,6 +950,18 @@ export async function treatContagion(actor, id, effect, healer) {
 const regionsOf = (scene, kind) => scene.regions.filter((region) => region.getFlag(SYSTEM_ID, FLAG)?.kind === kind);
 
 /**
+ * The hazards still on a scene, fires, gas clouds and lights alike, for the fight's wrap-up card (M156).
+ * @param {Scene|null|undefined} scene
+ * @returns {{name: string, kind: string}[]}
+ */
+export function hazardsOnScene(scene) {
+	if (!scene?.regions) return [];
+	return scene.regions.map((region) => ({ region, hazard: region.getFlag(SYSTEM_ID, FLAG) }))
+		.filter(({ hazard }) => hazard?.kind)
+		.map(({ region, hazard }) => ({ name: hazard.name || region.name, kind: hazard.kind }));
+}
+
+/**
  * The squares a fire burns in, as a set of "x,y".
  * @param {object} fire
  * @returns {Set<string>}

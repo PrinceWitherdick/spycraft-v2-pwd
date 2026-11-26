@@ -185,6 +185,8 @@ import { registerTargeting } from "./module/actions/targeting.js";
 import { registerMoveRuler } from "./module/actions/move-ruler.js";
 import { combatAction, openTurnPanel, quickAttack, registerTurn } from "./module/actions/turn.js";
 import { attackWithGroup, registerCrowd } from "./module/actions/crowd.js";
+import { registerDials } from "./module/actions/dials.js";
+import { registerWrapUp } from "./module/actions/wrap-up.js";
 import { registerVehicleCrew } from "./module/actions/vehicle-crew.js";
 import { registerVehicleFeats } from "./module/actions/vehicle-feats.js";
 import { registerRequestCard } from "./module/chat/request-card.js";
@@ -350,6 +352,9 @@ Hooks.once("init", () => {
 	registerStatusEffects();
 	// After the conditions, whose token class the crowd's wraps (M154).
 	registerCrowd();
+	// The fight's dials and its wrap-up card (M156).
+	registerDials();
+	registerWrapUp();
 	registerCombat();
 	registerCheckCard();
 	registerGroupCard();

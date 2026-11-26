@@ -1,0 +1,117 @@
+import { flagState, onCardClick, postCard, postNote, renderCard } from "../chat/cards.js";
+import { t, warn } from "../i18n.js";
+import { isDown, wrapUpSummary } from "../rules/bookends.js";
+
+/**
+ * The fight's wrap-up card (M156): as a fight ends, the active GC gets a card of who fell, the rounds fought and any
+ * hazard still burning on the scene, with End scene (otherwise on the GC's dice panel), Rest for the fight's special
+ * characters, and a reload of everyone's weapons from their stockpiles. M149's deleteCombat handler takes the fight's
+ * own statuses off (module/documents/combat.js); hazard Regions stay on the scene, as before.
+ */
+
+/** Message flag: the fight's former combatants, by actor UUID. */
+const WRAP_UP_FLAG = "wrapUp";
+
+/**
+ * Each of a fight's actors once, with the combatant that stood for it.
+ * @param {Combat} combat
+ * @returns {{actor: Actor, combatant: Combatant}[]}
+ */
+function fightersOf(combat) {
+	const seen = new Map();
+	for (const combatant of combat.combatants) {
+		const actor = combatant.actor;
+		if (actor && !seen.has(actor.uuid)) seen.set(actor.uuid, { actor, combatant });
+	}
+	return [...seen.values()];
+}
+
+/**
+ * Post the wrap-up card for a fight that ended. Active GM; a fight that never started, or never reached a round, has
+ * nothing to wrap up.
+ * @param {Combat} combat
+ * @returns {Promise<ChatMessage|null>}
+ */
+export async function postWrapUp(combat) {
+	if (game.users.activeGM?.isSelf !== true || !combat?.started || !(combat.round >= 1)) return null;
+	const fighters = fightersOf(combat);
+	if (!fighters.length) return null;
+	const { hazardsOnScene } = await import("./hazards.js");
+	const summary = wrapUpSummary({
+		round: combat.round,
+		combatants: fighters.map(({ actor, combatant }) => ({ name: combatant.name, down: isDown(actor.statuses), defeated: combatant.isDefeated })),
+		hazards: hazardsOnScene(combat.scene ?? game.scenes?.get(combat._source?.scene ?? "") ?? null)
+	});
+	const content = await renderCard("wrap-up", {
+		rounds: summary.rounds,
+		fell: summary.fell.join(", "),
+		burning: summary.burning.join(", ")
+	});
+	return postCard(null, content, { mode: "gm", flags: { [WRAP_UP_FLAG]: { actors: fighters.map(({ actor }) => actor.uuid) } } });
+}
+
+/**
+ * The card's actors that still exist.
+ * @param {object} state The card's flag.
+ * @returns {Actor[]}
+ */
+const actorsOf = (state) => (state?.actors ?? []).map((uuid) => fromUuidSync(uuid)).filter((actor) => actor instanceof Actor);
+
+/**
+ * Rest each of the fight's special characters in turn, through each one's own Rest dialog; standard characters lose
+ * their damage with the scene instead (p335).
+ * @param {Actor[]} actors
+ */
+async function restAll(actors) {
+	const { targetKind } = await import("./damage.js");
+	const { rest } = await import("./rest.js");
+	const special = actors.filter((actor) => actor.isOwner && targetKind(actor) === "special" && !actor.system.construct && !actor.statuses.has("dead"));
+	if (!special.length) return warn("spycraft.bookends.wrapUp.noneToRest");
+	for (const actor of special) await rest(actor);
+}
+
+/**
+ * Reload every weapon of the fight's characters from their stockpiles, and say what was loaded.
+ * @param {Actor[]} actors
+ */
+async function reloadAll(actors) {
+	const { reloadFromStockpiles } = await import("./ammo.js");
+	const lines = [];
+	for (const actor of actors) {
+		for (const entry of await reloadFromStockpiles(actor)) lines.push(t("spycraft.bookends.wrapUp.reloaded", { name: actor.name, ...entry }));
+	}
+	if (!lines.length) return warn("spycraft.bookends.wrapUp.nothingToReload");
+	await postNote(null, lines.join(" "), { mode: "gm" });
+}
+
+/**
+ * The wrap-up card's buttons, for the GC.
+ * @param {ChatMessage} message
+ * @param {HTMLElement} html
+ */
+function activateWrapUp(message, html) {
+	const state = flagState(message, WRAP_UP_FLAG);
+	if (!state) return;
+	const controls = html.querySelector(".spycraft-wrap-up .spycraft-card-controls");
+	if (!game.user.isGM) {
+		controls?.remove();
+		return;
+	}
+	if (!controls) return;
+	onCardClick(controls, "[data-wrap-up-action]", async (button) => {
+		const action = button.dataset.wrapUpAction;
+		if (action === "endScene") {
+			const { endScene } = await import("./scene.js");
+			return endScene();
+		}
+		if (action === "rest") return restAll(actorsOf(state));
+		if (action === "reload") return reloadAll(actorsOf(state));
+		return null;
+	});
+}
+
+/** Called during init. */
+export function registerWrapUp() {
+	Hooks.on("deleteCombat", (combat) => postWrapUp(combat).catch((error) => console.error(error)));
+	Hooks.on("renderChatMessageHTML", activateWrapUp);
+}

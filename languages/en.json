@@ -16460,6 +16460,77 @@
         "foot3": "3 ft. thick",
         "foot4": "4 ft. or more thick"
       }
+    },
+    "bookends": {
+      "settingsGroup": "The fight's dials",
+      "levels": {
+        "enforce": "Enforce",
+        "warn": "Warn only",
+        "off": "Off"
+      },
+      "noteLevels": {
+        "all": "Everyone",
+        "gm": "The GC only",
+        "none": "Nobody"
+      },
+      "settings": {
+        "budgetDial": {
+          "name": "The round's action budget",
+          "hint": "Enforce refuses an action the round has no half actions left for. Warn lets it through with a warning, as before. Off says nothing."
+        },
+        "movementDial": {
+          "name": "Players' movement limits",
+          "hint": "Enforce stops a player's token from moving further than its round, its conditions or nearby opponents allow. Warn lets the move happen and says why it shouldn't have. Off checks nothing."
+        },
+        "offTurnMovesFree": {
+          "name": "Off-turn moves are free",
+          "hint": "A token moved off its character's own turn isn't held to the round's movement and doesn't use any of it. Conditions that stop all movement still do."
+        },
+        "npcCantActDial": {
+          "name": "When the GC's characters can't act",
+          "hint": "Enforce refuses actions for a GC-run character whose conditions allow none, as before. Warn lets the GC act for them with a warning. Off lets them act quietly. Players' characters are always refused."
+        },
+        "flatFootedDial": {
+          "name": "Flat-footed as a fight starts",
+          "hint": "Enforce makes every combatant flat-footed when the fight begins. Warn leaves them as they are and tells the GC who would have been. Off does neither."
+        },
+        "actionNotes": {
+          "name": "Chat notes for Aim, Brace, Press and the like",
+          "hint": "Who sees the one-line note each of these actions posts: everyone, the GC only, or nobody."
+        },
+        "roundHeadline": {
+          "name": "A public line each round",
+          "hint": "As each round ends, everyone sees a short line naming who has been sent reeling and who went down. Counts stay private."
+        }
+      },
+      "cantActAnyway": "{name} can't act just now, but acts anyway at the GC's call.",
+      "noRoom": "{name} has no actions left for that this round.",
+      "flatFootedSkipped": "Not made flat-footed as the fight starts: {names}.",
+      "headline": {
+        "round": "Round {round} ends.",
+        "fell": "Down: {names}.",
+        "reeling": "Reeling: {names}."
+      },
+      "veiled": {
+        "beat": "Hit (it beat the target's Defense)",
+        "met": "Hit (it matched the target's Defense)",
+        "short": "Miss (it fell short of the target's Defense)",
+        "strafeHit": "{name} (square {square}): hit",
+        "strafeMiss": "{name} (square {square}): miss"
+      },
+      "wrapUp": {
+        "title": "The fight is over",
+        "rounds": "Rounds fought: {count}",
+        "fell": "Down: {names}",
+        "noneFell": "Nobody went down.",
+        "burning": "Still on the map: {names}",
+        "restHint": "Open each special character's Rest dialog in turn. Standard characters recover when the scene ends.",
+        "reload": "Reload everyone",
+        "reloadHint": "Fill every weapon the fight's characters carry from what it has loaded, or else its first stockpile with shots left. No action is taken.",
+        "noneToRest": "None of the fight's characters can rest.",
+        "nothingToReload": "Every weapon is already full, or has nothing left to load.",
+        "reloaded": "{name} reloads the {weapon} to {count} ({ammo})."
+      }
     }
   }
 }

@@ -7132,6 +7132,29 @@ descends.
   entry (`savePart`: `{dc, result, success, folded}`). `applyArea` gives standard NPCs a silent hit with a report each
   and posts one report for all of them (`postHitReport`), their undo entries with it.
 
+## Round and fight bookends, and the dials (M156)
+
+- **Rules.** `module/rules/bookends.js`: `DOWN_STATUSES`/`isDown`, `ownRoundLine` (a player's harm, then their count),
+  `newlyDown`, `roundHeadline`, `wrapUpSummary` and `veiledOutcome`. `module/rules/dials.js`: `DIAL_LEVELS`,
+  `NOTE_LEVELS`, `dialLevel`, `dialVerdict`, `budgetRefuses` (over `spendAction`), `cantActLevel`, `noteMode`,
+  `offTurnFree` and `flatFootedPlan`.
+- **The dials.** `module/actions/dials.js` registers the world settings (`DIALS`: `budgetDial`, `movementDial`,
+  `offTurnMovesFree`, `npcCantActDial`, `flatFootedDial`, `actionNotes`, `roundHeadline`) and reads them (`dial`,
+  `tick`, `actionNoteMode`, `cantActDial`). The Settings page's GC-only `fight` group lists them. Readers:
+  `actionBlock`, `canAct`/`mayTakeAction` (`noteCantAct`), `actionRefusal` (the budget at enforce), `actionUpdate`
+  (its warning), `actionNote` (Aim, Brace, Press and the rest of the routine action notes), `onPreMoveToken` and
+  `onMoveToken` (`freeMove`) in `module/actions/exertion.js`, and `startCombat`.
+- **The round's end.** `#settleCombatant` keeps `#endOfRoundHarm`'s lines for the owner's whisper (`tell`) and pushes
+  the reeling into `headline`; `#endRound` compares the combat flag `downAtRound` with who's down now and posts the
+  public line when `roundHeadline` is on.
+- **Wrap-up.** `module/actions/wrap-up.js`: `postWrapUp` on `deleteCombat` (active GM, a started fight past round 0),
+  template `chat/wrap-up.hbs`, flag `wrapUp` (`actors`: UUIDs). `activateWrapUp` wires End scene (`endScene`), Rest
+  (`rest` per special actor) and Reload (`reloadFromStockpiles`, sharing `loadFrom` with `reloadWeapon`) for the GC
+  and strips the buttons for anyone else. `hazardsOnScene` lists the scene's hazard Regions.
+- **The hidden Defense.** The check card's template draws an attack's outcome and Strafe lines twice, marked
+  `data-spycraft-defense="shown"`/`"veiled"`; `veilDefense` (in `activateCheckCard`) keeps one for the viewer
+  (`seesDefense`: the GC, or `targetReadoutDefense`).
+
 ## Running a crowd (M154)
 
 - **Rules.** `module/rules/crowd.js`: `initiativeRolls` (players' characters alone, everyone else grouped by kind),

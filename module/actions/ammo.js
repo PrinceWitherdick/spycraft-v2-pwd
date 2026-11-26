@@ -143,6 +143,66 @@ function sourceUpdate(actor, weapon, id, source) {
 }
 
 /**
+ * Load a weapon from a stockpile, putting what came out back in its own (p361), with no action taken or note posted.
+ * @param {Actor} actor
+ * @param {Item} weapon
+ * @param {{id: string, name: string, source: import("../rules/ammo.js").AmmoSource}} chosen One of reloadSources.
+ * @param {ReturnType<typeof reloadSources>} all Every source, for the one now loaded.
+ * @returns {Promise<{loaded: number}|null>} Null when the weapon is already full.
+ */
+async function loadFrom(actor, weapon, chosen, all) {
+	const state = weapon.system.ammoState;
+	const currentId = weapon.system.loadedAmmo;
+	// A revolving launcher's cylinder takes another kind behind what's in it, in a set order (p316; M146).
+	const rounds = weapon.system.cylinder;
+	const same = chosen.id === currentId || Boolean(rounds);
+	// What's loaded goes back to its own stockpile; one that's gone takes it with it.
+	const current = same ? null : (all.find((entry) => entry.id === currentId)?.source ?? { reloads: 0, partials: [] });
+	const result = reload({ feed: state.feed, capacity: state.capacity, loaded: state.loaded, from: chosen.source, current, speedloader: Boolean(weapon.system.speedloader) });
+	if (!result) return null;
+
+	// A spring-driven weapon must be wound again before it fires (the Striker, p312; M81).
+	const updates = new Map([[weapon.id, {
+		_id: weapon.id, "system.shots": result.loaded, "system.loadedAmmo": chosen.id, "system.magazine": foundry.utils.randomID(), ...reloadQuirks(weapon),
+		...(rounds ? { "system.chambers": loadCylinder(rounds, chosen.id, result.loaded - state.loaded) } : {})
+	}]]);
+	const merge = (update) => {
+		if (update) updates.set(update._id, { ...(updates.get(update._id) ?? {}), ...update });
+	};
+	merge(sourceUpdate(actor, weapon, chosen.id, result.from));
+	if (result.current) merge(sourceUpdate(actor, weapon, currentId, result.current));
+	await actor.updateEmbeddedDocuments("Item", [...updates.values()]);
+	return result;
+}
+
+/**
+ * Reload every weapon a character carries that isn't full, each from what it has loaded or else its first stockpile
+ * with shots, as a fight ends (the wrap-up card, M156). No action is taken, since the fight is over, and nothing asks:
+ * a weapon with a choice keeps to the kind it fires. One-shot weapons are left (p304).
+ * @param {Actor} actor
+ * @returns {Promise<{weapon: string, count: number, ammo: string}[]>} What was loaded.
+ */
+export async function reloadFromStockpiles(actor) {
+	if (!actor?.isOwner) return [];
+	const done = [];
+	for (const weapon of actor.items.filter((item) => item.type === "weapon")) {
+		if (!tracksAmmo(actor, weapon) || hasQuality(weapon.system.qualityList, "ONE")) continue;
+		const state = weapon.system.ammoState;
+		if (state.loaded >= state.capacity) continue;
+		const all = reloadSources(actor, weapon);
+		const sources = all.filter((entry) => entry.shots > 0);
+		const chosen = sources.find((entry) => entry.id === weapon.system.loadedAmmo) ?? sources[0];
+		if (!chosen) continue;
+		const result = await loadFrom(actor, weapon, chosen, all).catch((error) => {
+			console.error(error);
+			return null;
+		});
+		if (result) done.push({ weapon: weapon.name, count: result.loaded, ammo: chosen.name });
+	}
+	return done;
+}
+
+/**
  * Take the Reload action (p361) with a weapon: pick what to load when there's
  * a choice, reload it, put what came out back in its stockpile, and note it
  * in the chat log.
@@ -169,26 +229,8 @@ export async function reloadWeapon(actor, weapon) {
 		chosen = sources.find((entry) => entry.id === (form.source ?? "")) ?? sources[0];
 	}
 
-	const state = weapon.system.ammoState;
-	// A revolving launcher's cylinder takes another kind behind what's in it, in a set order (p316; M146).
-	const rounds = weapon.system.cylinder;
-	const same = chosen.id === currentId || Boolean(rounds);
-	// What's loaded goes back to its own stockpile; one that's gone takes it with it.
-	const current = same ? null : (all.find((entry) => entry.id === currentId)?.source ?? { reloads: 0, partials: [] });
-	const result = reload({ feed: state.feed, capacity: state.capacity, loaded: state.loaded, from: chosen.source, current, speedloader: Boolean(weapon.system.speedloader) });
+	const result = await loadFrom(actor, weapon, chosen, all);
 	if (!result) return warn("spycraft.ammo.full", { weapon: weapon.name });
-
-	// A spring-driven weapon must be wound again before it fires (the Striker, p312; M81).
-	const updates = new Map([[weapon.id, {
-		_id: weapon.id, "system.shots": result.loaded, "system.loadedAmmo": chosen.id, "system.magazine": foundry.utils.randomID(), ...reloadQuirks(weapon),
-		...(rounds ? { "system.chambers": loadCylinder(rounds, chosen.id, result.loaded - state.loaded) } : {})
-	}]]);
-	const merge = (update) => {
-		if (update) updates.set(update._id, { ...(updates.get(update._id) ?? {}), ...update });
-	};
-	merge(sourceUpdate(actor, weapon, chosen.id, result.from));
-	if (result.current) merge(sourceUpdate(actor, weapon, currentId, result.current));
-	await actor.updateEmbeddedDocuments("Item", [...updates.values()]);
 	// A Reload is a half action, or as many as slow loading says (p304, p361).
 	// The Reload as one action, for the feats that make it cheaper (Quick Draw, p177).
 	// Reload has the Proficiency tag: without the weapon's proficiency each part takes twice as long, and no feat

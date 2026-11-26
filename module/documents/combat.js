@@ -12,7 +12,10 @@ import { idleStanceMarks } from "../actions/opponent-facts.js";
 import { countInSight } from "../actions/senses.js";
 import { grantStartDice, noteRoundInitiative, roundInitiativeBonuses } from "../actions/team-rules.js";
 import { grantTemporaryVitality } from "../actions/teamwork.js";
-import { cardData, notesData, renderCard } from "../chat/cards.js";
+import { cardData, notesData, postNote, renderCard } from "../chat/cards.js";
+import { dial, tick } from "../actions/dials.js";
+import { isDown, newlyDown, ownRoundLine, roundHeadline } from "../rules/bookends.js";
+import { flatFootedPlan } from "../rules/dials.js";
 import { signed, t, warn } from "../i18n.js";
 import { askActiveGm, noteNoGm } from "../queries.js";
 import { ROUNDS_PER_MINUTE } from "../rules/areas.js";
@@ -38,6 +41,16 @@ const SURPRISE_ROUND_FLAG = "surpriseRound";
  */
 const SETTLED_ROUND_FLAG = "settledRound";
 const STARTED_ROUND_FLAG = "startedRound";
+
+/** Combat flag: the combatants down (dead, dying or unconscious) as the last round ended, or as the fight started (M156). */
+const DOWN_FLAG = "downAtRound";
+
+/**
+ * The ids of a combat's combatants who are down now.
+ * @param {Combat} combat
+ * @returns {string[]}
+ */
+const downIds = (combat) => combat.combatants.filter((combatant) => isDown(combatant.actor?.statuses ?? [])).map((combatant) => combatant.id);
 
 /** Stances that last one full round, to the start of the character's next Initiative Count (p348). */
 const ONE_ROUND_STANCES = Object.freeze(["fightDefensively", "totalDefense"]);
@@ -229,7 +242,14 @@ export class SpycraftCombat extends foundry.documents.Combat {
 				if (roll) await this.rollByKind(unrolled, { updateTurn: false });
 			}
 			const actors = new Set(this.combatants.map((combatant) => combatant.actor).filter(Boolean));
-			await Promise.all([...actors].map((actor) => addStatus(actor, "flatFooted")));
+			// The flat-footed dial (M156): everyone flat-footed, the GC told who would be, or neither.
+			const footing = flatFootedPlan(dial("flatFooted"));
+			if (footing.apply) await Promise.all([...actors].map((actor) => addStatus(actor, "flatFooted")));
+			if (footing.tell && actors.size) {
+				await postNote(null, t("spycraft.bookends.flatFootedSkipped", { names: [...actors].map((actor) => actor.name).join(", ") }), { mode: "gm" });
+			}
+			// Who's down as it starts, so the round's public line names only those who fall in the fight (M156).
+			await this.setFlag(SYSTEM_ID, DOWN_FLAG, downIds(this));
 			// The first round's start: a side's abilities raise its counts (Stratagem, p83), and some give bonus action dice
 			// (Hot-Blooded, p73).
 			const raised = countedBonuses(this, roundInitiativeBonuses(this));
@@ -419,9 +439,11 @@ export class SpycraftCombat extends foundry.documents.Combat {
 		const own = new Map();
 		// What a side's abilities add to its counts as the next round starts, beyond Table 5.2's ±10 (Stratagem, p83).
 		const bonuses = roundInitiativeBonuses(this);
+		// Who the round sent reeling, for its public line (M156).
+		const headline = { reeling: [] };
 		for (const combatant of this.combatants) {
 			try {
-				await this.#settleCombatant(combatant, { mode, round, bonuses, updates, lines, own });
+				await this.#settleCombatant(combatant, { mode, round, bonuses, updates, lines, own, headline });
 			} catch (error) {
 				// One combatant failing doesn't stop the round: the rest settle, and the GC hears whose didn't (M149).
 				console.error(error);
@@ -442,6 +464,17 @@ export class SpycraftCombat extends foundry.documents.Combat {
 			const content = await renderCard("round-summary", { title: t("spycraft.combat.roundEnds", { round }), lines });
 			messages.unshift(cardData(null, content, { mode: "gm" }));
 		}
+		// Who fell this round: down now, and not as the last round ended (M156).
+		const down = downIds(this);
+		const fell = newlyDown(this.getFlag(SYSTEM_ID, DOWN_FLAG) ?? [], down)
+			.map((id) => this.combatants.get(id)).filter((combatant) => combatant && !combatant.hidden).map((combatant) => combatant.name);
+		await this.setFlag(SYSTEM_ID, DOWN_FLAG, down);
+		// The round's public line, when the world has it on: names only, never counts.
+		const parts = tick("roundHeadline") ? roundHeadline({ reeling: headline.reeling, fell }) : [];
+		if (parts.length) {
+			const text = [t("spycraft.bookends.headline.round", { round }), ...parts.map((part) => t(`spycraft.bookends.headline.${part.key}`, { names: part.names }))].join(" ");
+			messages.push(...(await notesData([{ actor: null, text, options: { mode: "public" } }])));
+		}
 		if (messages.length) await ChatMessage.implementation.createDocuments(messages);
 	}
 
@@ -455,13 +488,20 @@ export class SpycraftCombat extends foundry.documents.Combat {
 	 * @param {object[]} settling.updates The combatants' updates.
 	 * @param {string[]} settling.lines The GC's summary.
 	 * @param {Map<string, object>} settling.own Each player's own line, by combatant id.
+	 * @param {{reeling: string[]}} settling.headline Names for the round's public line (M156).
 	 */
-	async #settleCombatant(combatant, { mode, round, bonuses, updates, lines, own }) {
+	async #settleCombatant(combatant, { mode, round, bonuses, updates, lines, own, headline }) {
 		const actor = combatant.actor;
 		const system = combatant.system;
 		// Anyone burning still makes the round's save to act (p339), and anyone whose count was passed over the save against smoke (p351).
 		if (actor) await hazardsAtCount(combatant, { smoke: !system.counted }).catch((error) => console.error(error));
-		if (actor) lines.push(...(await this.#endOfRoundHarm(actor, combatant)));
+		const harm = actor ? await this.#endOfRoundHarm(actor, combatant) : [];
+		lines.push(...harm);
+		// The owners hear their own harm, the dying roll's d% with it, and their count's change in one whisper (M156).
+		const tell = (count = "") => {
+			const line = ownRoundLine({ harm, count });
+			if (line && !combatant.hidden && combatant.players.length) own.set(combatant.id, { line, actor, players: combatant.players });
+		};
 		// A round in Intense Stance with no attack check readies its bonus for the next round (p182; M111).
 		const idle = actor ? await idleStanceMarks(actor, combatant, this).catch((error) => console.error(error)) : null;
 		if (idle) lines.push(idle);
@@ -471,6 +511,7 @@ export class SpycraftCombat extends foundry.documents.Combat {
 		const rested = systemFields(roundEndReset(system, round, { counted }));
 		if (!counted) {
 			updates.push({ _id: combatant.id, ...rested });
+			tell();
 			return;
 		}
 		const statuses = [...(actor?.statuses ?? [])];
@@ -508,6 +549,9 @@ export class SpycraftCombat extends foundry.documents.Combat {
 			"system.seen": statuses.filter(costsInitiative)
 		});
 		const change = to - combatant.initiative;
+		let countLine = "";
+		// The round's public line names those sent reeling; a knockout falls, and is named with the fallen (M156).
+		if (actor && result.reeling && !result.knockout && !combatant.hidden) headline.reeling.push(combatant.name);
 		if (change || result.reeling || result.knockout || result.mustPress) {
 			const notes = [
 				result.knockout ? t("spycraft.combat.roundShocked", { minutes: result.knockout })
@@ -517,10 +561,9 @@ export class SpycraftCombat extends foundry.documents.Combat {
 			].filter(Boolean).join(" ");
 			const data = { name: combatant.name, from: combatant.initiative, to, change: signed(change), notes, round };
 			lines.push(t("spycraft.combat.roundLine", data));
-			if (!combatant.hidden && combatant.players.length) {
-				own.set(combatant.id, { line: t("spycraft.combat.roundOwnLine", data).trim(), actor, players: combatant.players });
-			}
+			countLine = t("spycraft.combat.roundOwnLine", data).trim();
 		}
+		tell(countLine);
 		if (result.knockout && actor) await addStatus(actor, "unconscious", { rounds: result.knockout * ROUNDS_PER_MINUTE });
 	}
 

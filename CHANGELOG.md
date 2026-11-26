@@ -132,6 +132,19 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
 - Initiative, attacks, damage, cover, conditions and grapples; rules read from the map: reach, areas, light,
   sight and hearing (M5, M15, M21–M24, M53).
 - Explosives, Disarm, drawn weapons, Size and reach, villain checks and drain (M29, M51).
+- Round and fight bookends, and the dials (M156):
+  - A player's whisper as each round ends tells them their character's own bleeding and dying roll (with the d%),
+    then their count's change. A world setting posts a short public line each round naming who's reeling and who
+    went down.
+  - A fight that ends gives the GC a card: the rounds fought, who went down, any fire, gas or light still on the map,
+    and buttons for End scene, Rest (each special character's Rest dialog in turn) and "Reload everyone", which fills
+    each weapon from its stockpiles without taking an action.
+  - "The fight's dials", on the GC Toolkit's Settings page: the round's action budget (enforce, warn or off),
+    players' movement limits (enforce, warn or off, and "off-turn moves are free"), whether the GC's own characters
+    may act through a condition that allows no actions, flat-footed as a fight starts, and who sees the notes for Aim,
+    Brace, Press and the like (everyone, the GC or nobody). Each starts as the system worked before.
+  - With "Show Targets' DC in Attack Estimates" off, a player's attack card says hit or miss and whether it beat, met or
+    fell short of the Defense, without the number. The GC still sees it.
 - Running a crowd (M154):
   - Roll All, Roll NPCs and "Roll for them and start" roll one Initiative check for each kind of character no player
     owns, whatever its side; players' characters roll their own. A combatant's menu rolls its kind again, and the

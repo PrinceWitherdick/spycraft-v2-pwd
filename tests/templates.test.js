@@ -38,6 +38,7 @@ import { AMMO_KINDS, AMMO_LOADS } from "../module/rules/ammo.js";
 import { CONDITIONS } from "../module/rules/conditions.js";
 import { MOVE_BANDS, PANEL_STANCES } from "../module/rules/turn-panel.js";
 import { HEALTH_WORDS, NPC_HEALTH_MODES } from "../module/rules/crowd.js";
+import { DIAL_LEVELS, NOTE_LEVELS } from "../module/rules/dials.js";
 import { DAMAGE_KINDS, SUBDUAL_THRESHOLDS, TABLE_OF_OUCH } from "../module/rules/damage.js";
 import { FLUID_EVENTS, INITIATIVE_MODES } from "../module/rules/initiative.js";
 import { EQUIPMENT_KINDS, NPC_CATEGORIES, NPC_GRADES } from "../module/rules/npc.js";
@@ -501,7 +502,13 @@ describe("localization", () => {
 		...under("squad.results", ["hit", "miss", "open", "gone"]),
 		...under("squad.surprisePicks", ["opponents", "agents"]),
 		...under("settings.npcHealth", ["name", "hint", ...NPC_HEALTH_MODES]),
-		...under("settings.passOverUnable", ["name", "hint"])
+		...under("settings.passOverUnable", ["name", "hint"]),
+		// M156: the bookends and the dials (module/rules/dials.js, module/actions/dials.js, module/rules/bookends.js).
+		...under("bookends.levels", DIAL_LEVELS),
+		...under("bookends.noteLevels", NOTE_LEVELS),
+		...["budgetDial", "movementDial", "offTurnMovesFree", "npcCantActDial", "flatFootedDial", "actionNotes", "roundHeadline"].flatMap((key) => under(`bookends.settings.${key}`, ["name", "hint"])),
+		...under("bookends.headline", ["round", "fell", "reeling"]),
+		...under("bookends.veiled", ["beat", "met", "short", "strafeHit", "strafeMiss"])
 	];
 
 	// Quoted keys that name a group of keys, such as a tab label prefix.

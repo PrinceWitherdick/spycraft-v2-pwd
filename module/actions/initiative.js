@@ -9,7 +9,7 @@ import { turnUndoRecord, turnUndoRefusal, turnUndoUpdate } from "../rules/turn-p
 import { stackModifiers } from "../rules/modifiers.js";
 import { SETTINGS, getSetting } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { canAct, ownTurn } from "./combat-actions.js";
+import { actionNote, canAct, ownTurn } from "./combat-actions.js";
 import { initiativeCount } from "./dramatic.js";
 import { NOTICE_OPTION, QUIET_OPTION, fluidLabel, fluidList, registerInitiativeNotices } from "./initiative-notices.js";
 
@@ -254,7 +254,7 @@ export async function pressCombatant(combatant) {
 	await moveOnTurn(combatant, {
 		initiative: result.count, "system.pressed": true, "system.mustPress": false, "system.turnUndo": undoRecord("press", combatant)
 	}, { [QUIET_OPTION]: true });
-	await postNote(combatant.actor, t("spycraft.combat.pressed", { name: combatant.name, count: result.count }));
+	await actionNote(combatant.actor, t("spycraft.combat.pressed", { name: combatant.name, count: result.count }));
 }
 
 /**

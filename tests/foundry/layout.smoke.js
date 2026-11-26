@@ -1705,4 +1705,47 @@ describe("layout", () => {
 		expect(measured, "the pieces measured").toBeGreaterThan(10);
 		canvas.tokens.setTargets([]);
 	}, BUILDING);
+
+	// What M156 adds: the wrap-up card's lines and its three buttons, and the dials' rows on the GC Toolkit's Settings
+	// page (choices and ticks).
+	it("the wrap-up card and the fight's dials on the Settings page (M156)", async () => {
+		const { postWrapUp } = await import("../../module/actions/wrap-up.js");
+		const { addStatus } = await import("../../module/actions/conditions.js");
+		const { agentWithGear, fight, viewScene } = await import("./helpers.js");
+		const findings = [];
+		let measured = 0;
+		const audit = (where, element) => {
+			expect(element, where).toBeTruthy();
+			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
+			measured += auditLayout(element, { all: true }).length;
+		};
+		const agent = await agentWithGear();
+		const thug = await importFromPack("npcs", "Thug");
+		await viewScene([
+			{ actor: agent, x: 5, y: 5, disposition: CONST.TOKEN_DISPOSITIONS.FRIENDLY },
+			{ actor: thug, x: 7, y: 5, disposition: CONST.TOKEN_DISPOSITIONS.HOSTILE }
+		]);
+		const tokens = await waitFor(() => {
+			const drawn = canvas.tokens.placeables.filter((token) => token.targetArrows);
+			return drawn.length === 2 && drawn;
+		}, { message: "the tokens drawn" });
+		const combat = await fight(tokens, [20, 10]);
+		await combat.startCombat();
+		await addStatus(tokens.find((token) => token.document.actorId === thug.id).actor, "unconscious");
+		// The card a deleted fight would post, drawn while the fight is still there so it can be measured on its own.
+		const message = await postWrapUp(combat);
+		const card = await waitFor(() => document.querySelector(`#chat [data-message-id="${message.id}"]`)?.querySelectorAll("[data-wrap-up-action]").length === 3
+			&& document.querySelector(`#chat [data-message-id="${message.id}"]`), { message: "the wrap-up card's buttons" });
+		audit("wrap-up card", card);
+		await combat.delete();
+		const toolkit = await game.system.api.openGmToolkit();
+		await waitFor(() => toolkit?.rendered, { message: "the toolkit" });
+		await openTab(toolkit, "settings");
+		const group = await waitFor(() => toolkit.element.querySelector(".spycraft-settings__group[data-settings-group=fight]"), { message: "the dials' group" });
+		expect(group.querySelectorAll(".spycraft-settings__row").length, "a row per dial").toBeGreaterThanOrEqual(7);
+		audit("the dials", group);
+		await toolkit.close({ animate: false });
+		expect(findings, listed(findings)).toEqual([]);
+		expect(measured, "the pieces measured").toBeGreaterThan(10);
+	}, BUILDING);
 });

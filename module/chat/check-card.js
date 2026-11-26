@@ -28,6 +28,8 @@ import { formatRanges } from "../rules/checks.js";
 import { longCheckDays, wholeTime } from "../rules/check-time.js";
 import { criticalMissOptions, hitsFor, resolveAttack, strafeHits } from "../rules/combat.js";
 import { askActiveGm } from "../queries.js";
+import { veiledOutcome } from "../rules/bookends.js";
+import { safeSetting } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { appendControls, flagState, postCard, renderCard, showDice } from "./cards.js";
 import { spycraftDialog } from "../dialogs.js";
@@ -354,7 +356,9 @@ function attackContext(state, outcome) {
 		? strafeHits(outcome.result, attack.targets, { gatling: attack.gatling, step: attack.strafeStep ?? undefined }).map((entry, index) => ({
 			hit: entry.hit,
 			hits: entry.hits,
-			line: t(entry.hit ? "spycraft.attack.strafeHit" : "spycraft.attack.strafeMiss", { name: attack.targets[index].name, square: entry.square, dc: entry.dc })
+			line: t(entry.hit ? "spycraft.attack.strafeHit" : "spycraft.attack.strafeMiss", { name: attack.targets[index].name, square: entry.square, dc: entry.dc }),
+			// Without the Defense, for players when the world hides it (M156).
+			veiled: t(entry.hit ? "spycraft.bookends.veiled.strafeHit" : "spycraft.bookends.veiled.strafeMiss", { name: attack.targets[index].name, square: entry.square })
 		}))
 		: null;
 	const hits = strafed ? strafed.reduce((sum, entry) => sum + (entry.hits ?? (entry.hit ? 1 : 0)), 0) : outcome.success ? hitsFor({ margin: result.margin, ...attack }) : 0;
@@ -435,6 +439,40 @@ function campaignNotes(state, outcome) {
 }
 
 /**
+ * Whether this user is shown a target's Defense: the GC always, players when the world's targetReadoutDefense is on
+ * (module/actions/targeting.js), as on the targeting readout.
+ * @returns {boolean}
+ */
+const seesDefense = () => Boolean(game.user?.isGM) || Boolean(safeSetting("targetReadoutDefense", true));
+
+/**
+ * An attack card draws its outcome both ways, with the Defense and without (M156); each viewer keeps the one for them.
+ * The card's state still holds the number, so this hides it from view rather than from a determined player.
+ * @param {HTMLElement} html
+ */
+function veilDefense(html) {
+	const marked = html.querySelectorAll("[data-spycraft-defense]");
+	if (!marked.length) return;
+	const shown = seesDefense();
+	for (const element of marked) {
+		if ((element.dataset.spycraftDefense === "shown") === shown) element.hidden = false;
+		else element.remove();
+	}
+}
+
+/**
+ * An attack's outcome without the Defense (veiledOutcome), or "" for a card that isn't an attack or can't tell yet.
+ * @param {object} state
+ * @param {ReturnType<typeof cardOutcome>} outcome
+ * @returns {string}
+ */
+function veiledLine(state, outcome) {
+	if (!state.attack || state.dc == null) return "";
+	const key = veiledOutcome({ success: outcome.success, margin: outcome.result - state.dc });
+	return key ? t(`spycraft.bookends.veiled.${key}`) : "";
+}
+
+/**
  * The card's HTML for a state.
  * @param {object} state
  * @returns {Promise<string>}
@@ -472,6 +510,8 @@ function renderCheckCard(state) {
 		dc: state.attack?.targets?.length ? null : state.dc,
 		dcLabel: state.attack ? "spycraft.attack.defenseOutcome" : "spycraft.check.success",
 		failLabel: state.attack ? "spycraft.attack.missOutcome" : "spycraft.check.failure",
+		// The same outcome with no Defense in it, for players when the world hides it (M156).
+		veiled: veiledLine(state, outcome),
 		success: outcome.success,
 		// Saves and Initiative checks have no ranges to show.
 		showRanges: !state.noCriticals,
@@ -1033,6 +1073,7 @@ function controlsFor(state, actor, seesCard) {
 function activateCheckCard(message, html) {
 	const state = cardState(message);
 	if (!state) return;
+	veilDefense(html);
 	const actor = fromUuidSync(state.actor);
 	if (!actor) return;
 	const controls = controlsFor(state, actor, message.isContentVisible);

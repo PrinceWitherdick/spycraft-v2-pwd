@@ -25,6 +25,8 @@ import { bonusStepFeet, stanceAction, standUpMoves } from "../rules/close-combat
 import { ACTIONS } from "../rules/combat.js";
 import { incidentalRefund } from "../rules/readiness.js";
 import { stepPinned } from "./close-combat.js";
+import { dial, tick } from "./dials.js";
+import { dialVerdict, offTurnFree } from "../rules/dials.js";
 
 /**
  * What a combatant did this round that makes bleeding worse (p342): an
@@ -93,6 +95,15 @@ function ownCombatant(actor) {
 }
 
 /**
+ * Whether a combatant's move now is free of the round's movement (offTurnFree; M156).
+ * @param {Combatant} combatant
+ * @returns {boolean}
+ */
+const freeMove = (combatant) => offTurnFree({
+	free: tick("offTurnFree"), started: Boolean(combatant?.combat?.started), ownTurn: combatant?.combat?.combatant?.id === combatant?.id
+});
+
+/**
  * Set by hand whether a combatant attacked or moved this round: on counts as
  * an attack, off clears both.
  * @param {Combatant} combatant
@@ -130,6 +141,8 @@ async function onMoveToken(token, movement, operation, user) {
 	// An invisible character moving through rain, snowfall or deep snow loses the condition, in a fight or not (p344; M142).
 	await revealInvisible(token, { feet: Math.round(movement.passed?.distance ?? 0), surfaces: surfaces?.surfaces ?? [] });
 	if (!combatant) return;
+	// With "off-turn moves are free" ticked, a move off the character's own turn isn't the round's movement (M156).
+	if (freeMove(combatant)) return;
 	const covered = Math.max(0, Math.round((movement.passed?.distance ?? 0) + (surfaces?.extra ?? 0)));
 	// A successful Tumble's feet are its own half action's, not the round's movement (p111).
 	const tumbled = Math.min(covered, tumbleFeetLeft(token.actor, combatant.combat));
@@ -345,24 +358,30 @@ function onPreMoveToken(token, movement, operation) {
 	if (game.user.isGM && !burrowing) return;
 	const combatant = combatantOf(token.actor);
 	if (!combatant?.combat?.started) return;
+	// The movement dial (M156): at off a player's moves aren't checked, at warn they're told and not stopped.
+	const level = game.user.isGM ? "enforce" : dial("movement");
+	if (level === "off") return;
+	const stops = dialVerdict(level, true) === "refuse";
 	// Burrowing (p448): only with the quality, and never as a Run. The GC is told, not stopped.
 	const burrow = burrowing ? burrowLimit(token, combatant, movement) : null;
 	if (burrow) {
 		ui.notifications.warn(t(`spycraft.combat.cantMove.${burrow}`, { name: token.name }));
-		if (!game.user.isGM) return false;
+		if (!game.user.isGM && stops) return false;
 	}
 	if (game.user.isGM) return;
+	// A free move off the character's turn is held only by their conditions, as if it were the round's first (M156).
+	const free = freeMove(combatant);
 	const squares = moveSquares(token, movement, { pending: true });
 	const path = squares && walkedSquares(squares);
 	const feet = (movement.passed?.distance ?? 0) + (movement.pending?.distance ?? 0) + (moveSurfaces(token, path)?.extra ?? 0);
 	const speed = moveSpeed(token, path);
 	const reason = movementBlock(token.actor.system.conditionEffects, {
-		feet, movedFeet: combatant.system.travelled, speed, step: token.parent?.grid?.distance ?? 5,
+		feet, movedFeet: free ? 0 : combatant.system.travelled, speed, step: token.parent?.grid?.distance ?? 5,
 		grappling: isGrappling(token.actor)
-	}) ?? moveLimit(token, combatant, { path, squares }, feet, speed);
+	}) ?? (free ? null : moveLimit(token, combatant, { path, squares }, feet, speed));
 	if (!reason) return;
 	ui.notifications.warn(t(`spycraft.combat.cantMove.${reason}`, { name: token.name }));
-	return false;
+	if (stops) return false;
 }
 
 /**
