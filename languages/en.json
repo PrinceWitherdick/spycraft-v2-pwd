@@ -29,6 +29,49 @@
     }
   },
   "spycraft": {
+    "squad": {
+      "attackAll": "Attack with all",
+      "attackAllOf": "Attack with all of them",
+      "attackTitle": "Attack with {count}",
+      "attackHint": "Each makes a Standard Attack at the token you target, or else at the nearest opponent it can see, reading its own range, cover and flanking. An attack with a question of its own still asks it.",
+      "weapon": "Weapon",
+      "burst": "Fire a Burst where the weapon can",
+      "attack": "Attack",
+      "notGroup": "Select two or more tokens of one character, none of them a vehicle, to attack together.",
+      "noTarget": "{name} has no opponent in sight, and doesn't attack.",
+      "cardTitle": "{weapon}: {count} attackers",
+      "attacker": "Attacker",
+      "result": "Result",
+      "card": "Card",
+      "results": {
+        "hit": "Hit",
+        "miss": "Miss",
+        "open": "To resolve",
+        "gone": "Card deleted"
+      },
+      "threat": "Threat",
+      "threatHint": "Open the card to activate it.",
+      "error": "Error",
+      "errorHint": "Open the card to activate it.",
+      "damaged": "Damage rolled",
+      "showCard": "Show or hide this attack's card",
+      "counts": "{hits} hit, {misses} missed, {waiting} still to roll damage for.",
+      "rollHits": "Roll damage for the hits ({count})",
+      "rollAgain": "Roll this group's Initiative again",
+      "surprisePicks": {
+        "opponents": "Every opponent",
+        "agents": "Every agent"
+      },
+      "passedOver": "Passed over: can't act. Their turn still starts and ends.",
+      "health": {
+        "unhurt": "Unhurt",
+        "hurt": "Hurt",
+        "badlyHurt": "Badly hurt",
+        "down": "Down"
+      },
+      "toughLeft": "Tough absorbs {count} more failed Damage save(s) this scene",
+      "shots": "{weapon}: {loaded} of {capacity} shots"
+    },
     "turnPanel": {
       "now": "This turn",
       "halvesLeft": "Half actions left",
@@ -6225,6 +6268,17 @@
       "turnPanelOpens": {
         "name": "Open the turn panel on your turn",
         "hint": "The turn panel opens itself as your character's turn starts. For the GC, one panel follows the NPCs' turns."
+      },
+      "passOverUnable": {
+        "name": "Pass over those who can't act",
+        "hint": "Next Turn passes over a combatant who is dazed, stunned, unconscious or otherwise can't act, with a mark on their tracker row. Their turn still starts and ends, so durations, saves and reeling run."
+      },
+      "npcHealth": {
+        "name": "What players see of an NPC's health",
+        "hint": "Nothing, one word on the token's tooltip and the tracker row, or the token's bars as well.",
+        "none": "Nothing",
+        "word": "One word (unhurt, hurt, badly hurt, down)",
+        "bars": "The word and the token's bars"
       },
       "turnPanelSound": {
         "name": "A sound on your turn",

@@ -5425,11 +5425,42 @@ The first of the combat audit's milestones (`docs/plans/m149-m156.md` §4). Faul
   bands), the layout batch's new M153 test (every reminder, three conditions, two weapons, the readout's buttons) and
   the `text-centring` skill at 1.25× and 1.5×. The harness now turns `turnPanelOpens` off for the run.
 
+### M154: Running a crowd (built; not yet smoke-tested in Foundry)
+`docs/plans/m149-m156.md` §4, M154 items 1–5.
+- **Group Initiative where the GC clicks.** "Roll for them and start", core's Roll All and Roll NPCs roll by kind
+  (`rollByKind`, `initiativeRolls` in `module/rules/crowd.js`): each player's character alone, everyone else one check
+  with the others of its actor, whatever its disposition. The encounter menu keeps its entries. "Roll this group's
+  Initiative again" is on a combatant's row menu rather than the encounter menu, since it needs to know which group.
+  The surprise picker gains "Every opponent" and "Every agent" (`chooseMany`'s `picks`).
+- **Attack with a group.** `attackWithGroup` (`module/actions/crowd.js`), from the token HUD with two or more of one
+  actor's tokens controlled, the tracker's "Attack with all of them" or `game.system.api`. One dialog for the weapon and
+  Burst; each member's Standard Attack (or Burst) goes through `rollAttack` with `quick`, its own target (the GC's, or
+  the nearest opponent it sees) and its own token, so range, cover and flanking are read per token. Each attack keeps
+  its own card, so threats, errors, boosts and Undo work as for any attack, folded under one group card with a row per
+  attacker and an eye to open it; "Roll damage for the hits" rolls each hit's damage, and the damage cards are bound to
+  their targets. Anything with a question of its own still asks it. Stand off questions follow M153 item 5.
+- **Pass over those who can't act (Q6's default).** The world setting `passOverUnable`, on by default. `nextTurn`
+  and a round's opening pass anyone with a `noActions` condition, marked on the tracker, and run their turn's start and
+  end (`runPassedTurn`); reeling ends with that turn as it would. A standard NPC that drops (dead or unconscious) is
+  marked defeated, and the mark goes if it gets up (`syncDefeated`).
+- **Health you can see (Q2, answered).** New agents' tokens show vitality and wounds to owners; NPCs' show `health`
+  (a standard NPC's: scene damage against the 20 that makes its Damage save DC 20) and wounds. The world setting
+  `npcHealth`: nothing, the word (the default) on the token's tooltip and tracker row, or the bars too. The GC sees
+  tough's pips. **Unsure:** the tooltip and bars override v13's `_getTooltipText` and `_refreshState`.
+- **Shots on the tracker.** An owner sees the readied weapon's shots on its row.
+- Unit tests: 17,687 before (M153's count); 17,750 after, all passing (`tests/rules/m154-crowd.test.js`, and the
+  templates test's checks of the new keys). `npm run lint`, `npm run build` and `npm run overlap` (no new text) pass.
+- **Not run (no Foundry in the cloud session):** `tests/foundry/m154-crowd.smoke.js` (Roll NPCs and the start's
+  question by kind, the surprise picker's pick, three Thugs on one card and its damage button, a stunned Thug passed
+  over, defeated and back, the tracker's word and shots, new tokens' bars), the layout batch's new M154 test (the group
+  card and the tracker's rows) and the `text-centring` skill at 1.25× and 1.5×. Also unread: v14's combatant row menu
+  arguments, which the menu reads from whichever argument is an element.
+
 ## Planned: the combat audit (2026-11-25)
 Five auditors read the combat system on 2026-11-25: p325–363 against the code, every combat option by whether the fight
 applies it, a fight walked click by click, and the combat code for faults. The rules are nearly all there. What's left is
 about 25 small rules, a handful of faults in a fight's state, and a good deal of friction at the table. The briefs, the
-order and the open questions are in `docs/plans/m149-m156.md`. M149, M150, M152 and M153 are built (above).
+order and the open questions are in `docs/plans/m149-m156.md`. M149, M150 and M152–M154 are built (above).
 
 - **M149: A fight's state.** The round's end played twice, old cards charging Initiative again, statuses and grapples
   that outlive a fight or a token, two hits losing one.

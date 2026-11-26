@@ -184,6 +184,7 @@ import { registerMapReading } from "./module/actions/map-reading.js";
 import { registerTargeting } from "./module/actions/targeting.js";
 import { registerMoveRuler } from "./module/actions/move-ruler.js";
 import { combatAction, openTurnPanel, quickAttack, registerTurn } from "./module/actions/turn.js";
+import { attackWithGroup, registerCrowd } from "./module/actions/crowd.js";
 import { registerVehicleCrew } from "./module/actions/vehicle-crew.js";
 import { registerVehicleFeats } from "./module/actions/vehicle-feats.js";
 import { registerRequestCard } from "./module/chat/request-card.js";
@@ -293,7 +294,8 @@ Hooks.once("init", () => {
 	// Vitality and wound values are derived, so the schema alone doesn't show them as bars.
 	CONFIG.Actor.trackableAttributes = {
 		agent: { bar: ["vitality", "wounds"], value: ["stress", "subdual"] },
-		npc: { bar: ["vitality", "wounds"], value: ["sceneDamage", "stress", "subdual"] },
+		// An NPC's health is a derived bar too (M154): a standard one's from its scene damage.
+		npc: { bar: ["vitality", "wounds", "health"], value: ["sceneDamage", "stress", "subdual"] },
 		vehicle: { bar: [], value: ["failedSaves"] },
 		organization: { bar: [], value: [] },
 		[GM_TOOLKIT_TYPE]: { bar: [], value: [] }
@@ -346,6 +348,8 @@ Hooks.once("init", () => {
 	registerAgentSheetSetting();
 	registerDice();
 	registerStatusEffects();
+	// After the conditions, whose token class the crowd's wraps (M154).
+	registerCrowd();
 	registerCombat();
 	registerCheckCard();
 	registerGroupCard();
@@ -616,6 +620,8 @@ Hooks.once("init", () => {
 		rollAttack,
 		// Your turn (M153): game.system.api.quickAttack(actorUuid, weaponId), combatAction(actorUuid, "aim"), openTurnPanel(actor).
 		quickAttack,
+		// Running a crowd (M154): game.system.api.attackWithGroup(tokens), this user's controlled tokens by default.
+		attackWithGroup,
 		combatAction,
 		openTurnPanel,
 		rollSave,

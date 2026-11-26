@@ -132,6 +132,22 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
 - Initiative, attacks, damage, cover, conditions and grapples; rules read from the map: reach, areas, light,
   sight and hearing (M5, M15, M21–M24, M53).
 - Explosives, Disarm, drawn weapons, Size and reach, villain checks and drain (M29, M51).
+- Running a crowd (M154):
+  - Roll All, Roll NPCs and "Roll for them and start" roll one Initiative check for each kind of character no player
+    owns, whatever its side; players' characters roll their own. A combatant's menu rolls its kind again, and the
+    surprise round picker has "Every opponent" and "Every agent".
+  - With two or more tokens of one character selected, the token HUD's "Attack with all" (or the tracker row's
+    "Attack with all of them") makes one Standard Attack or Burst each, at the GC's target or else the nearest
+    opponent each can see. One card has a row per attacker, folds their own cards under it, and rolls every hit's
+    damage with one button; Apply works on each damage card as usual.
+  - Next Turn passes over anyone who can't act (dazed, stunned, unconscious and the like), with a mark on their row,
+    and still runs their turn's start and end. A world setting turns it off. A standard NPC that drops is marked
+    defeated, and the mark goes if it gets up again.
+  - New agents' tokens show vitality and wounds to their owners; NPCs get a health bar (a standard NPC's runs down
+    with its scene damage to the point its Damage save is DC 20). Players see an NPC's health as one word (unhurt,
+    hurt, badly hurt, down) on its token's tooltip and tracker row; a world setting shows nothing or the bars as well.
+    The GC sees tough's pips on the row.
+  - A combatant's row shows the readied weapon's shots to its owner.
 - Your turn (M153):
   - The Fluid Initiative window is the turn panel. It opens itself as your character's turn starts, with a notice and
     a sound (client settings turn either off); the GC gets one panel that follows the NPCs' turns.

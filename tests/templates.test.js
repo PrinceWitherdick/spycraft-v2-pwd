@@ -37,6 +37,7 @@ import { ATTACK_ACTIONS, ATTACK_MODIFIER_LABELS, ATTACK_TRICKS, COVER_LEVELS, CR
 import { AMMO_KINDS, AMMO_LOADS } from "../module/rules/ammo.js";
 import { CONDITIONS } from "../module/rules/conditions.js";
 import { MOVE_BANDS, PANEL_STANCES } from "../module/rules/turn-panel.js";
+import { HEALTH_WORDS, NPC_HEALTH_MODES } from "../module/rules/crowd.js";
 import { DAMAGE_KINDS, SUBDUAL_THRESHOLDS, TABLE_OF_OUCH } from "../module/rules/damage.js";
 import { FLUID_EVENTS, INITIATIVE_MODES } from "../module/rules/initiative.js";
 import { EQUIPMENT_KINDS, NPC_CATEGORIES, NPC_GRADES } from "../module/rules/npc.js";
@@ -494,7 +495,13 @@ describe("localization", () => {
 		...under("turnPanel.undoRefused", ["none", "moved", "acted"]),
 		...under("turnPanel.actions", Object.keys(PANEL_STANCES)),
 		...["turnPanel", "attackStarred", "endTurn", "attackUnarmed", "attackSecondary", "press", "reload"].flatMap((key) => under(`keybindings.${key}`, ["name", "hint"])),
-		...["turnPanelOpens", "turnPanelSound"].flatMap((key) => under(`settings.${key}`, ["name", "hint"]))
+		...["turnPanelOpens", "turnPanelSound"].flatMap((key) => under(`settings.${key}`, ["name", "hint"])),
+		// M154: running a crowd (module/rules/crowd.js, module/actions/crowd.js).
+		...under("squad.health", HEALTH_WORDS),
+		...under("squad.results", ["hit", "miss", "open", "gone"]),
+		...under("squad.surprisePicks", ["opponents", "agents"]),
+		...under("settings.npcHealth", ["name", "hint", ...NPC_HEALTH_MODES]),
+		...under("settings.passOverUnable", ["name", "hint"])
 	];
 
 	// Quoted keys that name a group of keys, such as a tab label prefix.

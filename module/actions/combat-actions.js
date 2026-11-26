@@ -44,6 +44,7 @@ import { contestsOf, postContest, postSweep, registerContestKind, sweepTitle } f
 import { chaseOperators } from "./conflict.js";
 import { applyDamage } from "./damage.js";
 import { initiativeCount, isOpponent } from "./dramatic.js";
+import { surprisePick } from "../rules/crowd.js";
 import { characterMoved, combatantExerted } from "./exertion.js";
 import { offCanvas } from "./map-reading.js";
 import { QUIET_OPTION, combatantOf, fluidCostLine, fluidUpdate, initiativeBonus, initiativeMode, onRoundStart } from "./initiative.js";
@@ -1485,7 +1486,14 @@ export async function setUpSurprise(combat) {
 		icon: "fa-solid fa-user-ninja",
 		hint: t("spycraft.combat.surpriseHint"),
 		entries: combat.combatants.map((combatant) => ({ id: combatant.id, label: combatant.name, checked: chosen.has(combatant.id) })),
-		ok: t("spycraft.combat.surpriseSave")
+		ok: t("spycraft.combat.surpriseSave"),
+		// One click for a side (M154).
+		picks: ["opponents", "agents"].map((pick) => ({
+			label: t(`spycraft.squad.surprisePicks.${pick}`),
+			ids: surprisePick(combat.combatants.map((combatant) => ({
+				id: combatant.id, side: isOpponent(combatant) ? -1 : 1, agent: combatant.actor?.type === "agent"
+			})), pick)
+		}))
 	});
 	if (picked) await combat.setSurpriseList([...picked]);
 }

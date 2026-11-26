@@ -6,6 +6,8 @@ import { limitFluid } from "../rules/initiative.js";
 import { drawWaiting } from "../chat/waiting.js";
 import { combatWindowPosition, noteCombatWindowClosed } from "./combat-window.js";
 import { FluidInitiativeApp } from "./FluidInitiativeApp.js";
+import { attackWithGroup, kindTokens, mayAttackTogether, readiedShots, shownHealthWord, toughPips } from "../actions/crowd.js";
+import { passesOverUnable } from "../documents/combat.js";
 
 const { CombatTracker } = foundry.applications.sidebar.tabs;
 
@@ -61,6 +63,38 @@ export class SpycraftCombatTracker extends CombatTracker {
 		];
 	}
 
+	/**
+	 * A combatant's row menu (M154): roll its kind's Initiative again, and attack with all of its kind on the map.
+	 * **Unsure:** v14's entry callbacks are read here as v14's encounter menu's are (label, visible, onClick); the
+	 * row is found from whichever argument is an element.
+	 * @override
+	 */
+	_getEntryContextOptions() {
+		const combatantOf = (...args) => {
+			const element = args.find((arg) => arg instanceof HTMLElement) ?? args.find((arg) => arg?.currentTarget instanceof HTMLElement)?.currentTarget;
+			const row = element?.closest?.("[data-combatant-id]");
+			return row ? this.viewed?.combatants.get(row.dataset.combatantId) ?? null : null;
+		};
+		return [
+			{
+				label: "spycraft.squad.rollAgain",
+				icon: "fa-solid fa-dice-d20",
+				visible: (...args) => game.user.isGM && (this.viewed?.kindOf?.(combatantOf(...args)).length ?? 0) > 0,
+				onClick: (...args) => {
+					const combatant = combatantOf(...args);
+					if (combatant) return this.viewed.rollGroupInitiative([this.viewed.kindOf(combatant)]);
+				}
+			},
+			{
+				label: "spycraft.squad.attackAllOf",
+				icon: "fa-solid fa-people-arrows",
+				visible: (...args) => Boolean(this.viewed?.started) && mayAttackTogether(kindTokens(combatantOf(...args))),
+				onClick: (...args) => attackWithGroup(kindTokens(combatantOf(...args)))
+			},
+			...(super._getEntryContextOptions?.() ?? [])
+		];
+	}
+
 	/** @override */
 	async _onRender(context, options) {
 		// Foundry's tracker looks up the viewed combat's change in renderData and throws when an update
@@ -77,6 +111,7 @@ export class SpycraftCombatTracker extends CombatTracker {
 		if (title && combat.isSurpriseRound) title.textContent = t("spycraft.combat.surpriseRound");
 		const surprise = new Set(combat.surpriseList);
 		const operators = chaseOperators(combat);
+		const passing = passesOverUnable();
 		for (const row of this.element.querySelectorAll("li.combatant[data-combatant-id]")) {
 			const combatant = combat.combatants.get(row.dataset.combatantId);
 			if (!combatant?.system || !combatant.visible) continue;
@@ -103,7 +138,41 @@ export class SpycraftCombatTracker extends CombatTracker {
 			if (system.jointLeader && system.jointRound === combat.round) icon("fa-people-group", t("spycraft.combat.jointShort"));
 			if (system.refreshRound !== null) icon("fa-mug-hot", t("spycraft.combat.refreshShort"));
 			if (!combat.started && surprise.has(combatant.id)) icon("fa-user-ninja", t("spycraft.combat.surpriseShort"));
+			// Passed over while they can't act (M154).
+			if (combat.started && passing && combatant.actor?.system?.conditionEffects?.noActions) {
+				icon("fa-forward", t("spycraft.squad.passedOver"));
+				row.classList.add("spycraft-passed-over");
+			}
 			box.prepend(badge);
+			// How hurt an NPC looks, tough's pips for the GC, and the readied weapon's shots for its owner (M154).
+			const details = document.createElement("span");
+			details.className = "spycraft-crowd-row";
+			const word = shownHealthWord(combatant.actor);
+			if (word) {
+				const tag = document.createElement("span");
+				tag.className = "spycraft-crowd-row__health";
+				tag.textContent = word;
+				details.append(tag);
+			}
+			const pips = game.user.isGM ? toughPips(combatant.actor) : 0;
+			if (pips) {
+				const tough = document.createElement("span");
+				tough.className = "spycraft-crowd-row__tough";
+				tough.textContent = "◆".repeat(Math.min(pips, 5));
+				tough.dataset.tooltip = t("spycraft.squad.toughLeft", { count: pips });
+				details.append(tough);
+			}
+			const shots = combatant.isOwner ? readiedShots(combatant.actor) : null;
+			if (shots) {
+				const ammo = document.createElement("span");
+				ammo.className = "spycraft-crowd-row__shots";
+				ammo.textContent = shots.text;
+				ammo.dataset.tooltip = shots.tooltip;
+				ammo.setAttribute("aria-label", shots.tooltip);
+				ammo.prepend(Object.assign(document.createElement("i"), { className: "fa-solid fa-gun", inert: true }), " ");
+				details.append(ammo);
+			}
+			if (details.childElementCount) (row.querySelector(".token-name") ?? row).append(details);
 			// The half actions left this round, for the owner and GM (p325).
 			if (combat.started && combatant.isOwner) {
 				const left = Math.max(0, combatantBudget(combatant, operators).halves - system.spent);

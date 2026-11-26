@@ -18,6 +18,7 @@ import { askActiveGm, noteNoGm } from "../queries.js";
 import { ROUNDS_PER_MINUTE } from "../rules/areas.js";
 import { BLEED, bleedDamage } from "../rules/bleeding.js";
 import { FIGHT_END_STATUSES, ROUND_END_STATUSES, costsInitiative, roundConditionFluid } from "../rules/conditions.js";
+import { initiativeRolls, nextActingTurn } from "../rules/crowd.js";
 import { alreadyRun, compareInitiative, endRound, roundEndReset, turnStartReset } from "../rules/initiative.js";
 import { FLIGHT } from "../rules/movement.js";
 import { fullRoundMarksKept } from "../rules/strikes.js";
@@ -138,10 +139,57 @@ export class SpycraftCombat extends foundry.documents.Combat {
 	 * its own roll-off for ties. Its card, boosted, moves the whole group.
 	 * @param {Combatant[][]} groups
 	 */
-	async rollGroupInitiative(groups) {
+	async rollGroupInitiative(groups, { updateTurn = true } = {}) {
 		const checks = await Promise.all(groups.filter((members) => members.length).map((group) => rollGroupInitiativeCheck(group)));
-		await this.#saveCounts(checks.flatMap((check) => check.updates));
+		await this.#saveCounts(checks.flatMap((check) => check.updates), { updateTurn });
 		for (const check of checks) await postInitiativeCheck(check);
+	}
+
+	/**
+	 * Roll Initiative for some combatants the way a crowd is rolled (p325; M154): each player's character its own
+	 * check, and everyone else, whatever their side, one check with the others of its kind. A player rolls only their
+	 * own, one check each.
+	 * @param {Combatant[]} combatants
+	 * @param {object} [options]
+	 * @param {boolean} [options.updateTurn=true]
+	 */
+	async rollByKind(combatants, { updateTurn = true } = {}) {
+		const owned = combatants.filter((combatant) => combatant?.isOwner);
+		const { own, groups } = initiativeRolls(owned.map((combatant) => ({
+			id: combatant.id, playerOwned: combatant.hasPlayerOwner || !game.user.isGM, kind: combatant.actorId ?? combatant.id
+		})));
+		if (own.length) await this.rollInitiative(own, { updateTurn });
+		if (groups.length) await this.rollGroupInitiative(groups.map((ids) => ids.map((id) => this.combatants.get(id))), { updateTurn });
+	}
+
+	/**
+	 * Core's Roll All rolls the crowd by kind (M154).
+	 * @override
+	 */
+	async rollAll(options = {}) {
+		await this.rollByKind(this.combatants.filter((combatant) => combatant.isOwner && !Number.isFinite(combatant.initiative)), options);
+		return this;
+	}
+
+	/**
+	 * Core's Roll NPCs rolls them by kind (M154).
+	 * @override
+	 */
+	async rollNPC(options = {}) {
+		await this.rollByKind(this.combatants.filter((combatant) => combatant.isOwner && combatant.isNPC && !Number.isFinite(combatant.initiative)), options);
+		return this;
+	}
+
+	/**
+	 * The combatants of a combatant's kind who roll Initiative together (M154): the others of the same actor no player
+	 * owns, the combatant among them. A player's character has no group.
+	 * @param {Combatant} combatant
+	 * @returns {Combatant[]}
+	 */
+	kindOf(combatant) {
+		if (!combatant || combatant.hasPlayerOwner) return [];
+		const kind = combatant.actorId ?? combatant.id;
+		return this.combatants.filter((other) => !other.hasPlayerOwner && (other.actorId ?? other.id) === kind);
 	}
 
 	/**
@@ -177,7 +225,8 @@ export class SpycraftCombat extends foundry.documents.Combat {
 					rejectClose: false
 				});
 				if (roll === null || roll === undefined) return this;
-				if (roll) await this.rollInitiative(unrolled.map((combatant) => combatant.id), { updateTurn: false });
+				// The crowd rolls by kind (M154).
+				if (roll) await this.rollByKind(unrolled, { updateTurn: false });
 			}
 			const actors = new Set(this.combatants.map((combatant) => combatant.actor).filter(Boolean));
 			await Promise.all([...actors].map((actor) => addStatus(actor, "flatFooted")));
@@ -247,12 +296,19 @@ export class SpycraftCombat extends foundry.documents.Combat {
 	}
 
 	/**
-	 * In a surprise round only those who won it act, in Initiative order (p325).
+	 * In a surprise round only those who won it act, in Initiative order (p325). Those who can't act are passed over,
+	 * with their turns' start and end run for them (M154).
 	 * @override
 	 */
 	async nextTurn() {
-		if (!this.isSurpriseRound) return super.nextTurn();
-		const next = this.#surpriseTurnAfter(this.turn ?? -1);
+		// Those who can't act are passed over (p342–344; M154), behind a world setting.
+		const passing = this.started && passesOverUnable();
+		if (!this.isSurpriseRound && !passing) return super.nextTurn();
+		const { next, passed } = nextActingTurn(turnEntries(this), this.turn ?? -1, {
+			eligible: this.isSurpriseRound ? new Set(this.surpriseList) : null, skipDefeated: Boolean(this.settings?.skipDefeated), passing
+		});
+		// Their turns still start and end, so durations, hazards' saves and reeling run (M154).
+		if (passed.length) await passOver(this, passed);
 		if (next === null) return this.nextRound();
 		const updateData = { round: this.round, turn: next };
 		const updateOptions = { direction: 1, worldTime: { delta: this.getTimeDelta(this.round, this.turn, this.round, next) } };
@@ -555,6 +611,19 @@ export class SpycraftCombat extends foundry.documents.Combat {
 	}
 
 	/**
+	 * Run a passed-over combatant's turn, its start and then its end, as if it came and went (M154). The guards on each
+	 * keep a turn already started or ended from running again. Active GM.
+	 * @param {Combatant} combatant
+	 */
+	async runPassedTurn(combatant) {
+		if (!game.users.activeGM?.isSelf || !this.started || !this.combatants.has(combatant.id)) return;
+		const turn = this.turns.findIndex((entry) => entry.id === combatant.id);
+		const context = { round: this.round, turn, skipped: false };
+		await this._onStartTurn(combatant, context);
+		if (this.combatants.has(combatant.id)) await this._onEndTurn(combatant, context);
+	}
+
+	/**
 	 * Reeling costs the character their next 2 half actions: once that turn
 	 * has passed, it's over (p344). An enraged or fixated character's compulsion is checked (M142).
 	 * @override
@@ -570,6 +639,51 @@ export class SpycraftCombat extends foundry.documents.Combat {
 		// What an enraged, frenzied or fixated character had to do and didn't, for the GC (p343–344; M142).
 		await noteCompulsions(combatant).catch((error) => console.error(error));
 	}
+}
+
+/** GM query that runs passed-over combatants' turns (M154). */
+const PASS_QUERY = `${SYSTEM_ID}.passOver`;
+
+/** The world setting that passes over those who can't act (M154; Q6's default). */
+export const PASS_OVER_SETTING = "passOverUnable";
+
+/** @returns {boolean} Whether the tracker passes over those who can't act. */
+export const passesOverUnable = () => game.settings.get(SYSTEM_ID, PASS_OVER_SETTING) !== false;
+
+/**
+ * Run the turns the tracker passes over, on the active GM's client, where turn events run; anyone else asks it.
+ * @param {SpycraftCombat} combat
+ * @param {string[]} ids
+ */
+async function passOver(combat, ids) {
+	if (game.users.activeGM?.isSelf) {
+		for (const id of ids) {
+			const combatant = combat.combatants.get(id);
+			if (combatant) await combat.runPassedTurn(combatant).catch((error) => console.error(error));
+		}
+		return;
+	}
+	try {
+		await askActiveGm(PASS_QUERY, { combat: combat.id, ids });
+	} catch (error) {
+		console.error(error);
+	}
+}
+
+/**
+ * The GM's side of the pass-over query: only the GC, or the owner of the turn ending, may move the turn on, and only
+ * combatants who can't act are run.
+ * @param {{combat: string, ids: string[]}} data
+ * @param {{user: User}} context
+ * @returns {Promise<boolean>}
+ */
+async function onPassQuery({ combat, ids }, { user } = {}) {
+	const document = game.combats.get(combat);
+	if (!document?.started || !Array.isArray(ids)) return false;
+	if (!user || (!user.isGM && !document.combatant?.testUserPermission(user, "OWNER"))) return false;
+	const unable = ids.filter((id) => document.combatants.get(id)?.actor?.system?.conditionEffects?.noActions);
+	await passOver(document, unable);
+	return true;
 }
 
 /**
@@ -645,9 +759,56 @@ async function onRoundQuery({ combat }, { user } = {}) {
  * @param {{round: number, turn: number}} updateData
  */
 function onCombatStart(combat, updateData) {
-	const opening = combat instanceof SpycraftCombat ? combat.surpriseOpening : null;
-	if (opening !== null) updateData.turn = opening;
+	if (combat instanceof SpycraftCombat) openOn(combat, updateData, combat.surpriseList.length > 0);
 }
+
+/**
+ * The turn a round opens on (p325; M154): in a surprise round its first eligible character's, and with passing over
+ * on, the first who can act. Those passed over have their turns run once the round's update is made.
+ * @param {SpycraftCombat} combat
+ * @param {{round: number, turn: number}} updateData
+ * @param {boolean} surprise
+ */
+function openOn(combat, updateData, surprise) {
+	const passing = passesOverUnable();
+	if (!surprise && !passing) return;
+	const { next, passed } = nextActingTurn(turnEntries(combat), -1, {
+		eligible: surprise ? new Set(combat.surpriseList) : null, skipDefeated: Boolean(combat.settings?.skipDefeated), passing
+	});
+	if (next === null) return;
+	updateData.turn = next;
+	if (passed.length) OPENING_PASSES.set(combat.id, { round: updateData.round, ids: passed });
+	else OPENING_PASSES.delete(combat.id);
+}
+
+/**
+ * By combat, those a round's opening passed over, run once its update is made (M154).
+ * @type {Map<string, {round: number, ids: string[]}>}
+ */
+const OPENING_PASSES = new Map();
+
+/**
+ * Run the turns a round's opening passed over, on the client that made the update.
+ * @param {Combat} combat
+ * @param {object} changed
+ * @param {object} _options
+ * @param {string} userId
+ */
+async function onRoundOpened(combat, changed, _options, userId) {
+	const pending = OPENING_PASSES.get(combat.id);
+	if (!pending || userId !== game.user.id || !("round" in changed) || changed.round !== pending.round) return;
+	OPENING_PASSES.delete(combat.id);
+	await passOver(combat, pending.ids);
+}
+
+/**
+ * A combat's turns as nextActingTurn reads them.
+ * @param {Combat} combat
+ * @returns {{id: string, defeated: boolean, unable: boolean}[]}
+ */
+const turnEntries = (combat) => combat.turns.map((combatant) => ({
+	id: combatant.id, defeated: combatant.isDefeated, unable: Boolean(combatant.actor?.system?.conditionEffects?.noActions)
+}));
 
 /**
  * A round an Ambush made during the fight turned into a surprise round opens on its first eligible combatant (p170;
@@ -656,9 +817,7 @@ function onCombatStart(combat, updateData) {
  * @param {{round: number, turn: number}} updateData
  */
 function onCombatRound(combat, updateData) {
-	if (!(combat instanceof SpycraftCombat) || combat.getFlag(SYSTEM_ID, SURPRISE_ROUND_FLAG) !== updateData.round) return;
-	const opening = combat.surpriseOpening;
-	if (opening !== null) updateData.turn = opening;
+	if (combat instanceof SpycraftCombat) openOn(combat, updateData, combat.getFlag(SYSTEM_ID, SURPRISE_ROUND_FLAG) === updateData.round);
 }
 
 /**
@@ -704,8 +863,18 @@ export function registerCombat() {
 	CONFIG.Combat.documentClass = SpycraftCombat;
 	CONFIG.Combatant.documentClass = SpycraftCombatant;
 	CONFIG.queries[ROUND_QUERY] = onRoundQuery;
+	CONFIG.queries[PASS_QUERY] = onPassQuery;
+	game.settings.register(SYSTEM_ID, PASS_OVER_SETTING, {
+		name: "spycraft.settings.passOverUnable.name",
+		hint: "spycraft.settings.passOverUnable.hint",
+		scope: "world",
+		config: true,
+		type: Boolean,
+		default: true
+	});
 	Hooks.on("combatStart", onCombatStart);
 	Hooks.on("combatRound", onCombatRound);
+	Hooks.on("updateCombat", (combat, changed, options, userId) => onRoundOpened(combat, changed, options, userId).catch((error) => console.error(error)));
 	Hooks.on("combatTurnChange", noticeMustPress);
 	Hooks.on("deleteCombat", (combat) => onCombatDeleted(combat).catch((error) => console.error(error)));
 	Hooks.on("createCombatant", (combatant, options, userId) => onCombatantJoined(combatant, options, userId).catch((error) => console.error(error)));

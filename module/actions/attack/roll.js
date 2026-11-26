@@ -257,9 +257,16 @@ const bounceLimit = (actor) => Math.max(0, actor.system.attributes?.dex?.mod ?? 
  *   (module/actions/gadgets.js).
  * @param {boolean} [options.quick=false] Roll the dialog's defaults without showing it: a Shift-click, a readout row, a
  *   hotbar macro or a keybinding (M153).
+ * @param {{token: Token, actor: Actor}[]|null} [options.targets] Who the attack is aimed at, in place of this user's
+ *   targets: a group attack's member's own (M154).
+ * @param {Token|null} [options.from] The token attacking, in place of the actor's first: a group attack's member.
+ * @param {{id: string}|null} [options.group] The group attack the card belongs to (module/actions/crowd.js).
  * @returns {Promise<ChatMessage|null>}
  */
-export async function rollAttack(actor, { weapon: weaponId = null, command = null, preset = null, opposed = null, charge = null, gadget = false, quick = false } = {}) {
+export async function rollAttack(actor, {
+	weapon: weaponId = null, command = null, preset = null, opposed = null, charge = null, gadget = false, quick = false, targets: aimedAt = null,
+	from: attackingToken = null, group = null
+} = {}) {
 	if (!actor.isOwner) return warn("spycraft.dice.notOwner", { name: actor.name });
 	noteNoGm();
 	// The gate every action passes (M150): dazed, stunned and unconscious characters take no actions (p342–344), a
@@ -274,7 +281,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		warn("spycraft.ownGear.asideRefused", { name: owned.name });
 		return null;
 	}
-	const from = actorToken(actor)?.object;
+	const from = attackingToken ?? actorToken(actor)?.object;
 	// What the map and the round say of a target, worked out once for it, for the club question and the dialog both.
 	const situations = new Map();
 	const situationOf = (target) => {
@@ -363,7 +370,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	// A cruise missile in flight shot at from its note: Defense 20, and no one on the map is the target (p300; M146).
 	const missile = preset?.missile ? missileInFlight(preset.missile) : null;
 	if (preset?.missile && !missile) return warn("spycraft.attack.missileGone");
-	const targets = untargeted || missile ? [] : currentTargets();
+	const targets = untargeted || missile ? [] : aimedAt ?? currentTargets();
 	const target = targets[0] ?? null;
 	// Caltrops attack a square, never a character (p307): with someone targeted, the user clears the target first.
 	if (target && earlyEffects("standardAttack").squareOnly) return warn("spycraft.weaponHandling.squareOnly", { weapon: weapon.name });
@@ -574,7 +581,8 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		actionSelected: actions.includes(preset?.action) ? preset.action : fixedAction ?? "standardAttack",
 		finalSelected: preset?.finalFrom ?? "",
 		// A trick chosen already, such as one whose move was made first (module/actions/style-moves.js, M69).
-		trickSelected: preset?.trick && featTricks.some((rule) => rule.key === preset.trick) ? preset.trick : "none",
+		// A group attack's Burst (M154) is one of the basic tricks.
+		trickSelected: preset?.trick && (featTricks.some((rule) => rule.key === preset.trick) || tricks.includes(preset.trick)) ? preset.trick : "none",
 		// Accurate doubles an attack's boosting dice (p51, p65); the box covers other sources.
 		accurate: doublesDice(actor.system.doubledDice, { attack: true }),
 		grappling: isGrappling(actor),
@@ -1283,7 +1291,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		});
 		// The features' fields on the first card once its d20 is rolled: Clockwork Action's die.
 		const rolled = await attackStepFields("rolled", { ...stepContext, card, natural });
-		message = await postCheckCard(actor, { ...card, natural, ...(rolledTwice ? { rolledTwice } : {}), ...rolled.fields }, roll);
+		message = await postCheckCard(actor, { ...card, natural, ...(rolledTwice ? { rolledTwice } : {}), ...rolled.fields, ...(group ? { group } : {}) }, roll);
 		for (let extra = 1; extra < Math.max(1, featTrick?.attacks ?? 1, flurry); extra++) {
 			const again = await new Roll("1d20").evaluate();
 			// A Hurricane Kick at another opponent meets their own Defense and critical range (p188; M74).

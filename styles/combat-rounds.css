@@ -257,3 +257,33 @@ grows the button evenly about its lines. */
 	opacity: 0.5;
 	cursor: help;
 }
+
+/* A tracker row's crowd details (M154): how hurt an NPC looks, tough's pips and the readied weapon's shots, in one
+   centred row under the name. */
+.spycraft-crowd-row {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 0.35rem;
+	font-size: var(--font-size-11, 0.7rem);
+	line-height: 1.2;
+}
+
+.spycraft-crowd-row > span {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.2rem;
+}
+
+.spycraft-crowd-row__health {
+	font-style: italic;
+}
+
+.spycraft-crowd-row__tough {
+	letter-spacing: 0.05em;
+}
+
+/* Passed over while they can't act. */
+li.combatant.spycraft-passed-over .token-name {
+	opacity: 0.6;
+}

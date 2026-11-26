@@ -18,6 +18,7 @@ import { ANIMAL_INT, EQUIPMENT_KINDS, NPC_ATTRIBUTE, NPC_CATEGORIES, NPC_GRADES,
 import { activeCampaign } from "../actions/campaign.js";
 import { NPC_QUALITIES, NPC_SIZE, PRESENCE_QUALITIES, mountHolds } from "../rules/npc-qualities.js";
 import { EXPOSURE } from "../rules/mission.js";
+import { standardHealthBar, toughLeft } from "../rules/crowd.js";
 import { REGIONS } from "../rules/talk.js";
 import { featCountByTree } from "../rules/feat-rules.js";
 import { hostileStartSteps } from "../rules/standing.js";
@@ -414,6 +415,10 @@ export class NpcModel extends foundry.abstract.TypeDataModel {
 		Object.assign(this.vitality, vitality);
 		Object.assign(this.wounds, wounds);
 		Object.assign(this, rest);
+		// The token's health bar (M154): a special NPC's vitality; a standard one's scene damage against the damage that
+		// makes its Damage save DC 20 (p334), with tough's failures left as pips (toughLeft).
+		this.health = this.special ? { value: this.vitality.value ?? 0, max: this.vitality.max ?? 0 } : standardHealthBar(this.sceneDamage);
+		this.toughLeft = this.special ? 0 : toughLeft(this.tough, this.toughUsed);
 		// What it carries at each load, by Strength and Size, and 50% more on 4 or more legs (p219, p349).
 		this.carrying = carryingCapacity(this.attributes.str.value ?? 0, this.size || "M", { legs: this.legs });
 		// The gear's numbers as the NPC uses it, with its feats' and abilities' effects (p199–200).

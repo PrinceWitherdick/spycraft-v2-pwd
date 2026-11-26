@@ -7132,6 +7132,40 @@ descends.
   entry (`savePart`: `{dc, result, success, folded}`). `applyArea` gives standard NPCs a silent hit with a report each
   and posts one report for all of them (`postHitReport`), their undo entries with it.
 
+## Running a crowd (M154)
+
+- **Rules.** `module/rules/crowd.js`: `initiativeRolls` (players' characters alone, everyone else grouped by kind),
+  `surprisePick`, `nextActingTurn` (the next turn, past the surprise round's losers, the defeated with Skip Defeated and
+  those who can't act with passing over), `healthWord`, `standardHealthBar`/`standardBarCap` (the scene damage that
+  makes the Damage save DC 20), `toughLeft`, `attacksTogether`, `nearestSeen`, `groupRow` and `groupCounts`.
+- **Initiative by kind.** `SpycraftCombat.rollByKind` splits combatants by `initiativeRolls` (kind is `actorId`) into
+  `rollInitiative` and `rollGroupInitiative`; `rollAll`, `rollNPC` and `startCombat`'s question use it. `kindOf` is a
+  combatant's kind. The tracker's row menu (`_getEntryContextOptions`) rolls a kind again and attacks with it.
+  `chooseMany` takes `picks` (buttons that tick just their ids); `setUpSurprise` passes every opponent and every agent.
+- **Passing over.** The world setting `passOverUnable`. `nextTurn` reads `nextActingTurn` over `turnEntries`
+  (`noActions` is "can't act"), runs each passed combatant's turn with `runPassedTurn` (`_onStartTurn` then
+  `_onEndTurn`, whose M149 guards stop a second run) on the active GM, a player asking it (`passOver` query), then
+  moves the turn. A round's opening (`combatStart`, `combatRound`) goes through `openOn`, which also opens a surprise
+  round; its passed combatants are kept in `OPENING_PASSES` and run once the round's update is made (`updateCombat`).
+  The tracker marks them (`spycraft-passed-over`).
+- **Defeated.** `syncDefeated` (`module/actions/crowd.js`): a standard NPC gaining dead or unconscious is marked
+  defeated in every fight, with the combatant flag `downed`; losing both takes back only a mark this set.
+- **Health.** The NPC model derives `health` (special: vitality; standard: `standardHealthBar`) and `toughLeft`;
+  `CONFIG.Actor.trackableAttributes.npc.bar` lists `health`. `SpycraftActor._preCreate` gives new agents' and NPCs'
+  prototype tokens bars shown to owners (`DEFAULT_BARS`). The world setting `npcHealth` (none, word, bars):
+  `shownHealthWord` (always for the GC); `healthToken` wraps `CONFIG.Token.objectClass`, adding the word to
+  `_getTooltipText` and, for "bars", showing a non-owner's bars in `_refreshState` (**Unsure:** v13's names; read v14's
+  Token). The tracker adds `.spycraft-crowd-row` under the name: the word, tough's pips (GC) and `readiedShots`
+  (owner).
+- **Group attacks.** `attackWithGroup(tokens)` asks the weapon and Burst once, then calls `rollAttack` per token with
+  `quick`, `targets` (the user's target, else `nearestOpponent`: opposing, still acting, nearest by `distanceBetween`
+  among those `perceivesToken` says it sees), `from` (the member's token) and `group` (stored on the attack card's
+  state). `preset.trick` now accepts a basic trick, for the Burst. The group card (`groupAttack` flag, template
+  `chat/group-attack.hbs`) is drawn again from its members' states on every render; members' cards carry
+  `spycraft-group-member--folded` until the row's eye opens them on this client (`OPENED`). "Roll damage for the hits"
+  runs `rollDamage` on each member card `cardAllows` damage on. Entry points: the token HUD (two or more controlled
+  tokens of one actor), the tracker's row menu, and `game.system.api.attackWithGroup`.
+
 ## Your turn (M153)
 
 - **Rules.** `module/rules/turn-panel.js`: `moveBands`/`moveBand`/`movementLeft` over `movementAction` (the ruler's and

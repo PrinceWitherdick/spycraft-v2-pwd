@@ -649,10 +649,11 @@ const optionTags = (options, selected = null) => options.map((option) => `<optio
  * @param {string[]} [input.classes] The window's.
  * @param {string} input.content     The form's HTML.
  * @param {{label: string, icon?: string}} [input.ok]
+ * @param {(event: Event, dialog: foundry.applications.api.DialogV2) => void} [input.render] Called as it renders.
  * @returns {Promise<object|null>} The form's values.
  */
-const inputDialog = ({ title, icon, classes, content, ok }) => spycraftDialog.input({
-	window: { title, ...(icon ? { icon } : {}) }, ...(classes ? { classes } : {}), content, ...(ok ? { ok } : {}), rejectClose: false
+const inputDialog = ({ title, icon, classes, content, ok, render }) => spycraftDialog.input({
+	window: { title, ...(icon ? { icon } : {}) }, ...(classes ? { classes } : {}), content, ...(ok ? { ok } : {}), ...(render ? { render } : {}), rejectClose: false
 });
 
 /**
@@ -831,14 +832,27 @@ export async function pickSides(actor, { theirs = false, withActor = true, ...in
  * @param {string} [input.hint]   Plain text, as are the entries' labels.
  * @param {{id: string, label: string, checked?: boolean}[]} input.entries
  * @param {string} input.ok       The OK button's label.
+ * @param {{label: string, ids: string[]}[]} [input.picks] Buttons that tick just these entries, such as the surprise
+ *   picker's "every opponent" (M154).
  * @returns {Promise<Set<string>|null>} The ids ticked, or null if closed.
  */
-export async function chooseMany({ title, icon, hint = "", entries, ok }) {
+export async function chooseMany({ title, icon, hint = "", entries, ok, picks = [] }) {
 	const rows = entries.map((entry) => `<label class="checkbox"><input type="checkbox" name="${escape(entry.id)}"${entry.checked ? " checked" : ""}> `
 		+ `${escape(entry.label)}</label>`).join("");
+	const buttons = picks.length ? `<div class="spycraft-button-row spycraft-choose-many__picks">${picks.map((pick, index) => `<button type="button" `
+		+ `data-pick="${index}">${escape(pick.label)}</button>`).join("")}</div>` : "";
 	const form = await inputDialog({
 		title, icon, ok: { label: ok, icon: "fa-solid fa-check" },
-		content: `${hintLine(hint)}<div class="spycraft-choose-many">${rows}</div>`
+		content: `${hintLine(hint)}${buttons}<div class="spycraft-choose-many">${rows}</div>`,
+		render: picks.length ? (_event, dialog) => {
+			const root = dialog.element;
+			root.querySelector(".spycraft-choose-many__picks")?.addEventListener("click", (event) => {
+				const pick = picks[Number(event.target.closest("[data-pick]")?.dataset.pick)];
+				if (!pick) return;
+				const ids = new Set(pick.ids);
+				for (const box of root.querySelectorAll(".spycraft-choose-many input[type=checkbox]")) box.checked = ids.has(box.name);
+			});
+		} : undefined
 	});
 	return form ? new Set(entries.filter((entry) => form[entry.id]).map((entry) => entry.id)) : null;
 }

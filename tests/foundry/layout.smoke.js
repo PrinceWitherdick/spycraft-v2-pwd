@@ -1661,4 +1661,48 @@ describe("layout", () => {
 		canvas.tokens.setTargets([]);
 		await app.close({ animate: false });
 	}, BUILDING);
+
+	// What M154 adds: a group attack card with a row per attacker, its marks and eyes and the damage button, and the
+	// tracker's rows with the health word, tough's pips, the shots and a passed-over mark.
+	it("the group attack card and the tracker's crowd rows (M154)", async () => {
+		const { attackWithGroup } = await import("../../module/actions/crowd.js");
+		const { addStatus } = await import("../../module/actions/conditions.js");
+		const { agentWithGear, everyDie, fight, viewScene, withDice } = await import("./helpers.js");
+		const findings = [];
+		let measured = 0;
+		const audit = (where, element) => {
+			expect(element, where).toBeTruthy();
+			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
+			measured += auditLayout(element, { all: true }).length;
+		};
+		const agent = await agentWithGear();
+		const thug = await importFromPack("npcs", "Thug");
+		await viewScene([
+			{ actor: agent, x: 5, y: 5, disposition: CONST.TOKEN_DISPOSITIONS.FRIENDLY },
+			...[3, 5, 7].map((y) => ({ actor: thug, x: 7, y, disposition: CONST.TOKEN_DISPOSITIONS.HOSTILE }))
+		]);
+		const tokens = await waitFor(() => {
+			const drawn = canvas.tokens.placeables.filter((token) => token.targetArrows);
+			return drawn.length === 4 && drawn;
+		}, { message: "the tokens drawn" });
+		const agentToken = tokens.find((token) => token.document.actorId === agent.id);
+		const thugs = tokens.filter((token) => token !== agentToken);
+		const combat = await fight(tokens, [5, 20, 19, 18]);
+		await combat.startCombat();
+		agentToken.setTarget(true, { releaseOthers: true });
+		answerDialog(() => "ok");
+		const group = await withDice(everyDie(12), () => attackWithGroup(thugs));
+		const card = await waitFor(() => document.querySelector(`#chat [data-message-id="${group.id}"]`)?.querySelectorAll(".spycraft-group-attack__row").length === 3
+			&& document.querySelector(`#chat [data-message-id="${group.id}"]`), { message: "the group card's rows" });
+		audit("group attack card", card);
+		// A Thug hurt and one stunned, for the word, the pips and the passed-over mark.
+		await thugs[0].actor.update({ "system.sceneDamage": 6 });
+		await addStatus(thugs[1].actor, "stunned");
+		await ui.combat.render({ force: true });
+		const tracker = await waitFor(() => ui.combat.element?.querySelectorAll(".spycraft-crowd-row").length >= 3 && ui.combat.element, { message: "the crowd rows" });
+		audit("tracker rows", tracker);
+		expect(findings, listed(findings)).toEqual([]);
+		expect(measured, "the pieces measured").toBeGreaterThan(10);
+		canvas.tokens.setTargets([]);
+	}, BUILDING);
 });
