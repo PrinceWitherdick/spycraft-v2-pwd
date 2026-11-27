@@ -9,6 +9,7 @@ import {
 	changedSince,
 	foldsSave,
 	hitSnapshot,
+	recordPaths,
 	restoreUpdate,
 	retargetRefusal,
 	retargetedState,
@@ -92,6 +93,24 @@ describe("undoing a hit", () => {
 
 	it("puts the old values back, a missing one as null", () => {
 		expect(restoreUpdate({ "system.vitality.value": 20, "system.sceneDamage": undefined })).toEqual({ "system.vitality.value": 20, "system.sceneDamage": null });
+	});
+
+	it("reads a record as stored on a message, its dotted keys expanded", () => {
+		expect(recordPaths({ system: { vitality: { damage: 6 }, injuries: [], pending: {} } }))
+			.toEqual({ "system.vitality.damage": 6, "system.injuries": [], "system.pending": {} });
+		expect(recordPaths({ "system.vitality.value": 4 })).toEqual({ "system.vitality.value": 4 });
+		expect(changedSince({ system: { vitality: { value: 20 } } }, read)).toEqual([]);
+		expect(changedSince({ system: { vitality: { value: 4 } } }, read)).toEqual(["system.vitality.value"]);
+		expect(restoreUpdate({ system: { vitality: { value: 20 } } })).toEqual({ "system.vitality.value": 20 });
+	});
+
+	it("puts a field the hit created back to null, though the stored record lost its empty before", () => {
+		expect(restoreUpdate({ system: { vitality: { value: 20 } } }, { system: { vitality: { value: 4 }, sceneDamage: 3 } }))
+			.toEqual({ "system.vitality.value": 20, "system.sceneDamage": null });
+	});
+
+	it("puts back an object the hit wrote over null whole, nulling nothing inside it", () => {
+		expect(restoreUpdate({ "system.pending": null }, { system: { pending: { acid: 2 } } })).toEqual({ "system.pending": null });
 	});
 
 	it("notices fields changed since the hit", () => {

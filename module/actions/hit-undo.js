@@ -18,7 +18,10 @@ import { setFluid } from "./initiative.js";
  * reaction, an opening for Threaten) isn't taken back; the GC undoes those by hand.
  */
 
-/** Flag on a damage report holding its undo record: {entries: UndoEntry[], view: {title, reason, lines}, undone}. */
+/**
+ * Flag on a damage report holding its undo record: {entries: UndoEntry[], view: {title, reason, lines}, undone, settling?}.
+ * `settling`: the damage card's apply that posted it is still recording its target and what it leaves lingering.
+ */
 export const UNDO_FLAG = "hitUndo";
 
 /** Reports being undone on this client, by id, so a double click undoes once. */
@@ -46,6 +49,43 @@ export async function noteLingering(reportId, actor, { acid, burning }) {
 }
 
 /**
+ * The damage card's apply has finished with its report (module/chat/damage-card.js applyTo), so an Undo may read it.
+ * @param {string} reportId
+ */
+export async function settleReport(reportId) {
+	const message = game.messages.get(reportId);
+	if (!undoState(message)?.settling || !message.isOwner) return;
+	await message.setFlag(SYSTEM_ID, `${UNDO_FLAG}.settling`, false);
+}
+
+/** How long an Undo waits on a report another client is still settling before it goes ahead regardless, in ms. */
+const SETTLE_WAIT = 10000;
+
+/**
+ * Wait until a report is settled (settleReport), on whichever client applied its hit, or SETTLE_WAIT has passed.
+ * @param {string} reportId
+ * @returns {Promise<void>}
+ */
+function reportSettled(reportId) {
+	if (!undoState(game.messages.get(reportId))?.settling) return Promise.resolve();
+	return new Promise((resolve) => {
+		const done = () => {
+			Hooks.off("updateChatMessage", updated);
+			Hooks.off("deleteChatMessage", deleted);
+			clearTimeout(timer);
+			resolve();
+		};
+		const updated = Hooks.on("updateChatMessage", (message) => {
+			if (message.id === reportId && !undoState(message)?.settling) done();
+		});
+		const deleted = Hooks.on("deleteChatMessage", (message) => {
+			if (message.id === reportId) done();
+		});
+		const timer = setTimeout(done, SETTLE_WAIT);
+	});
+}
+
+/**
  * Why a report's hit can't be undone now, or null.
  * @param {ChatMessage} message
  * @param {object} state
@@ -68,7 +108,7 @@ function refusalFor(message, state) {
  * @param {import("../rules/apply-hits.js").UndoEntry} entry
  */
 async function restore(actor, entry) {
-	const update = restoreUpdate(entry.before);
+	const update = restoreUpdate(entry.before, entry.after);
 	// The lingering acid and fire it started, written with the fields.
 	if (entry.acid || entry.burning) {
 		const { hazardsOf } = await import("./hazards.js");
@@ -91,8 +131,14 @@ async function restore(actor, entry) {
  * @param {ChatMessage} message
  */
 async function undoHit(message) {
-	const state = undoState(message);
-	if (!state || !game.user.isGM || undoing.busy(message.id)) return;
+	if (!undoState(message) || !game.user.isGM || undoing.busy(message.id)) return;
+	// The report is posted while its card's apply is still running: that finishes first (the acid or fire it leaves, the
+	// card's record of the target), so the Undo sees all of it. A player's client may be running it, so the report says.
+	const { appliesSettled } = await import("../chat/damage-card.js");
+	await Promise.all([...new Set(undoState(message).entries.map((entry) => String(entry.source ?? "")))].map((id) => appliesSettled(id)));
+	await reportSettled(message.id);
+	const state = undoState(game.messages.get(message.id) ?? message);
+	if (!state) return;
 	const refusal = refusalFor(message, state);
 	if (refusal) return warn(`spycraft.hitUndo.refused.${refusal}`);
 	await undoing(message.id, async () => {

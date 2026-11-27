@@ -98,23 +98,48 @@ const copy = (value) => (value === undefined ? undefined : JSON.parse(JSON.strin
 const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
 /**
+ * A record's fields as flat paths. Stored on a message, a record's dotted keys come back expanded into nested objects
+ * ({"system.vitality.damage": 6} as {system: {vitality: {damage: 6}}}), so they're flattened again to the stored
+ * values' paths. Arrays and empty objects are values of their own.
+ * @param {Record<string, unknown>|null|undefined} fields
+ * @param {string} [prefix]
+ * @returns {Record<string, unknown>}
+ */
+export function recordPaths(fields, prefix = "") {
+	const flat = {};
+	for (const [key, value] of Object.entries(fields ?? {})) {
+		const path = prefix ? `${prefix}.${key}` : key;
+		const plain = value !== null && typeof value === "object" && !Array.isArray(value) && Object.keys(value).length;
+		if (plain) Object.assign(flat, recordPaths(value, path));
+		else flat[path] = value;
+	}
+	return flat;
+}
+
+/**
  * The paths a hit wrote that hold something else now: something changed the actor since, so putting the old values back
  * would undo that too.
- * @param {Record<string, unknown>} after What the hit wrote.
+ * @param {Record<string, unknown>} after What the hit wrote, flat or as stored (recordPaths).
  * @param {(path: string) => unknown} read
  * @returns {string[]}
  */
 export function changedSince(after, read) {
-	return Object.entries(after ?? {}).filter(([path, value]) => !same(read(path), value)).map(([path]) => path);
+	return Object.entries(recordPaths(after)).filter(([path, value]) => !same(read(path), value)).map(([path]) => path);
 }
 
 /**
- * The update that puts a hit's fields back as they were.
- * @param {Record<string, unknown>} before
+ * The update that puts a hit's fields back as they were. A field the hit wrote that had no value before (which a stored
+ * record leaves out of `before`) goes back to null, unless a field holding it is put back already: an object the hit
+ * wrote where there was null goes back whole, and nulling a path inside it too would write into that null.
+ * @param {Record<string, unknown>} before Flat or as stored (recordPaths).
+ * @param {Record<string, unknown>} [after] What the hit wrote.
  * @returns {Record<string, unknown>}
  */
-export function restoreUpdate(before) {
-	return Object.fromEntries(Object.entries(before ?? {}).map(([path, value]) => [path, value ?? null]));
+export function restoreUpdate(before, after = {}) {
+	const old = recordPaths(before);
+	const within = (path) => Object.keys(old).some((parent) => path.startsWith(`${parent}.`));
+	const created = Object.keys(recordPaths(after)).filter((path) => !(path in old) && !within(path));
+	return Object.fromEntries([...Object.entries(old), ...created.map((path) => [path, undefined])].map(([path, value]) => [path, value ?? null]));
 }
 
 /**

@@ -10,7 +10,7 @@ import { waitingIn } from "../../module/chat/waiting.js";
 import { rollSave } from "../../module/actions/save.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, expect, it, makeActor, waitFor } from "./harness.js";
-import { SLOW, cardElement, clickCard, fight, flagOf, linked, makePlayer, newMessage, pause, rendered, tokenOf, tokensDrawn, viewScene } from "./helpers.js";
+import { SLOW, clickCard, fight, flagOf, linked, makePlayer, newMessage, pause, rendered, tokenOf, tokensDrawn, viewScene } from "./helpers.js";
 
 const OWNER = () => CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER;
 
@@ -137,6 +137,7 @@ describe("m152-hits", () => {
 		expect(game.messages.size, "no card posted").toBe(count);
 		const failed = await rollSave(agent, "reflex", { dc: 99, reason: "Smoke blast", fold: (card) => foldsSave(cardOutcome(card), card.save) });
 		expect(failed?.id, "a failed save posts its card").toBeTruthy();
-		expect(cardElement(failed), "drawn").toBeTruthy();
+		// The chat log draws a new card a moment after it's made.
+		expect(await rendered(failed), "drawn").toBeTruthy();
 	}, SLOW);
 });

@@ -153,14 +153,15 @@ function foundryDice() {
  * @param {string[]} report.lines
  * @param {Roll[]} [report.rolls]
  * @param {object|object[]|null} [report.undo] What the hit changed, or several hits.
+ * @param {boolean} [report.settling] A damage card's apply still has steps to run on the report (settleReport).
  * @returns {Promise<ChatMessage|null>}
  */
-async function postReport(actor, { title, reason = "", lines, rolls = [], undo = null }) {
+async function postReport(actor, { title, reason = "", lines, rolls = [], undo = null, settling = false }) {
 	if (!lines.length) return null;
 	const content = await renderCard("damage-report", { title, reason, lines });
 	// What the hits changed, for the GC's Undo (M152; module/actions/hit-undo.js), with the words to draw it struck through.
 	const entries = [undo].flat().filter(Boolean);
-	const flags = entries.length ? { [UNDO_FLAG]: { entries, view: { title, reason, lines }, undone: false } } : undefined;
+	const flags = entries.length ? { [UNDO_FLAG]: { entries, view: { title, reason, lines }, undone: false, ...(settling ? { settling: true } : {}) } } : undefined;
 	return postCard(actor, content, { rolls, flags });
 }
 
@@ -253,7 +254,7 @@ function inHitQueue(actor, task) {
  * @param {HitReport} [options.report] Where a silent plan's lines and rolls go.
  * @param {Roll[]} [options.rolls]
  */
-async function applyPlan(actor, plan, { title, reason = "", source = foundry.utils.randomID(), silent = false, report = null, rolls = [], written = false, snapshot = null }) {
+async function applyPlan(actor, plan, { title, reason = "", source = foundry.utils.randomID(), silent = false, report = null, rolls = [], written = false, snapshot = null, settling = false }) {
 	const fields = written ? snapshot : await writePlan(actor, plan);
 	const held = new Set(actor.statuses);
 	const removed = plan.remove.filter((id) => held.has(id));
@@ -287,7 +288,7 @@ async function applyPlan(actor, plan, { title, reason = "", source = foundry.uti
 		added: [...new Set([...added, ...plan.add.map((entry) => entry.id)])].filter((id) => !held.has(id) && actor.statuses.has(id)),
 		removed, source, ...(fluid ? { fluid: `${source}.hurt` } : {}), saves: []
 	} : null;
-	const posted = await tell(actor, { title, reason, lines, rolls, undo }, { silent, report });
+	const posted = await tell(actor, { title, reason, lines, rolls, undo, settling }, { silent, report });
 	for (const request of plan.saves) {
 		const card = await rollSave(actor, request.key, { ...request, reason: localizeMessage(request.reason) });
 		if (card?.id && undo) undo.saves.push(card.id);
@@ -421,7 +422,8 @@ export async function applyReportedDamage(actor, hit) {
 	// Read, planned and written in the actor's queue, so a hit planned meanwhile doesn't overwrite this one (M149).
 	const { plan, before, dice, snapshot } = await inHitQueue(actor, () => planAndWrite(actor, kind, cut, hit));
 	const reportId = await applyPlan(actor, plan, {
-		title, reason: hit.reason, source: hit.source, silent: hit.silent, report: hit.report, rolls: dice.rolls, written: true, snapshot
+		title, reason: hit.reason, source: hit.source, silent: hit.silent, report: hit.report, rolls: dice.rolls, written: true, snapshot,
+		settling: Boolean(hit.settling)
 	});
 	const lost = {
 		vitality: Math.max(0, before.vitality - (actor.system.vitality?.value ?? 0)),

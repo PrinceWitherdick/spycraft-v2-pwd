@@ -19,7 +19,7 @@ import { appendControls, flagState, postCard, postNote, renderCard, showDice } f
 import { wholeNumber } from "../rules/modifiers.js";
 import { AREA_DAMAGE, PLAYERS_APPLY, PLAYERS_APPLY_DEFAULT, applyHitRefusal, appliesItself, unapplied } from "../rules/apply-hits.js";
 import { safeSetting } from "../settings.js";
-import { noteLingering } from "../actions/hit-undo.js";
+import { noteLingering, settleReport } from "../actions/hit-undo.js";
 import { saveUnits } from "../actions/gadgets.js";
 import { damageCarriedItem } from "../actions/item-damage.js";
 import { damageAimedItem } from "../actions/item-defense.js";
@@ -200,12 +200,37 @@ function hitFrom(message, state, { half = false, critical = "wounds", amounts = 
 const sneakResisted = (hits, effects) => hits.map((hit) => (hit.sneak ? Math.max(1, hit.total - hit.sneak + sneakTaken(hit.sneak, effects)) : hit.total));
 
 /**
+ * By card id, the applies running on this client. A hit's report is posted before the card records its target, and the
+ * apply's later steps save the card again, so an Undo clicked on the report meanwhile waits for them (unmarkApplied).
+ * @type {Map<string, Set<Promise<unknown>>>}
+ */
+const APPLYING = new Map();
+
+/**
  * Apply the card to some actors and note who's been hit.
  * @param {ChatMessage} message
  * @param {Actor[]} actors
  * @param {object} [options] As for hitFrom, and `hits`: only some of the card's hits, such as those past cover.
  */
 async function applyTo(message, actors, options) {
+	const running = applyNow(message, actors, options);
+	const set = APPLYING.get(message.id) ?? new Set();
+	APPLYING.set(message.id, set.add(running));
+	try {
+		return await running;
+	} finally {
+		set.delete(running);
+		if (!set.size && APPLYING.get(message.id) === set) APPLYING.delete(message.id);
+	}
+}
+
+/**
+ * Apply the card to some actors, as applyTo.
+ * @param {ChatMessage} message
+ * @param {Actor[]} actors
+ * @param {object} [options]
+ */
+async function applyNow(message, actors, options) {
 	const state = damageState(message);
 	if (!state || !actors.length) return warn("spycraft.damage.noTargets");
 	const hit = [];
@@ -229,6 +254,8 @@ async function applyTo(message, actors, options) {
 		const hits = options?.hits ?? state.hits;
 		const amounts = options?.amounts ?? (hits.some((entry) => entry.sneak) ? sneakResisted(hits, actor.system.featEffects) : hits.map((entry) => entry.total));
 		const dealt = hitFrom(message, state, { ...options, amounts, half: Boolean(options?.half) || savedHalf(message, actor) });
+		// Its report waits for the card's record and what the hit leaves lingering before it may be undone, on any client.
+		dealt.settling = true;
 		const total = dealt.amounts.reduce((sum, amount) => sum + amount, 0);
 		// Acid hits the armor or the clothes (p335).
 		if (state.types.includes("acid") && (await acidOnArmor(actor, total, state.types))) dealt.ignoreArmorDr = true;
@@ -254,8 +281,13 @@ async function applyTo(message, actors, options) {
 		const { landed, reportId } = applied;
 		if (landed) landedOn.push({ actor, prior, hurtFrom });
 		// What the hit leaves lingering, for its report's undo (M152): acid it starts, and a fire it sets.
-		const lingering = await afterHit(actor, dealt, landed);
-		if (reportId && (lingering.acid || lingering.burning)) await noteLingering(reportId, actor, lingering);
+		let lingering;
+		try {
+			lingering = await afterHit(actor, dealt, landed);
+			if (reportId && (lingering.acid || lingering.burning)) await noteLingering(reportId, actor, lingering);
+		} finally {
+			if (reportId) await settleReport(reportId);
+		}
 		// A trick's or feat's saves on a hit, at the damage dealt (module/actions/feat-rules.js). Some need the hit to have cost
 		// a special character vitality or wounds (`hurt`, Fatal Attack, p69).
 		const hurt = actor.system.damageKind !== "special" || health() < before;
@@ -667,12 +699,23 @@ function applyOnRoll(message, _options, userId) {
 }
 
 /**
+ * Wait for the applies of a card still running on this client, which record their targets and save the card yet
+ * (APPLYING), as an Undo must (module/actions/hit-undo.js).
+ * @param {string} messageId
+ * @returns {Promise<void>}
+ */
+export async function appliesSettled(messageId) {
+	await Promise.allSettled([...(APPLYING.get(messageId) ?? [])]);
+}
+
+/**
  * Take one target off a card's applied list, for an undone hit (module/actions/hit-undo.js), so Apply shows again.
  * @param {ChatMessage} message
  * @param {string} uuid
  * @returns {Promise<boolean>}
  */
 export async function unmarkApplied(message, uuid) {
+	await appliesSettled(message.id);
 	const state = damageState(message);
 	if (!state || !message.isOwner || !state.applied.some((entry) => entry.uuid === uuid)) return false;
 	await saveState(message, { ...state, applied: unapplied(state.applied, uuid) });
