@@ -14,6 +14,7 @@ import {
 	endingUnsettled,
 	groupAutoStep,
 	handAdvantages,
+	heldStep,
 	keptCounts,
 	nudges,
 	pickerExtras,
@@ -75,6 +76,23 @@ describe("reveal and resolve by themselves (item 2, Q6)", () => {
 		expect(groupAutoStep(true, [{ stage: "roll", rolled: true }, { stage: "roll", rolled: false }])).toBeNull();
 		expect(groupAutoStep(false, [{ stage: "reveal" }])).toBeNull();
 		expect(groupAutoStep(true, [])).toBeNull();
+	});
+
+	it("a step an undo held waits for its button this round only (M162 item 2)", () => {
+		expect(heldStep({ round: 2, autoHeld: { round: 2, step: "reveal" } })).toBe("reveal");
+		expect(heldStep({ round: 3, autoHeld: { round: 2, step: "reveal" } })).toBe("");
+		expect(heldStep({ round: 2 })).toBe("");
+		expect(heldStep(null)).toBe("");
+		expect(autoStep({ auto: true, stage: "reveal", held: "reveal" })).toBeNull();
+		expect(autoStep({ auto: true, stage: "roll", rolled: true, held: "resolve" })).toBeNull();
+		// Held the reveal, the resolve after it still runs by itself.
+		expect(autoStep({ auto: true, stage: "roll", rolled: true, held: "reveal" })).toBe("resolve");
+	});
+
+	it("a group waits when any pair holds its step", () => {
+		expect(groupAutoStep(true, [{ stage: "reveal" }, { stage: "reveal", held: "reveal" }])).toBeNull();
+		expect(groupAutoStep(true, [{ stage: "roll", rolled: true }, { stage: "roll", rolled: true, held: "resolve" }])).toBeNull();
+		expect(groupAutoStep(true, [{ stage: "roll", rolled: true, held: "reveal" }, { stage: "roll", rolled: true }])).toBe("resolve");
 	});
 
 	it("counts a few seconds first", () => {

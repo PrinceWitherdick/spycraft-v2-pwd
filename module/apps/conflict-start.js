@@ -1,7 +1,7 @@
 import { formDialog } from "../actions/check.js";
 import { startConflict } from "../actions/conflict.js";
 import { SETUP } from "../actions/conflict/constants.js";
-import { t } from "../i18n.js";
+import { keyOptions, t } from "../i18n.js";
 import { PURSUITS, PURSUIT_TYPES } from "../rules/conflict-play.js";
 import {
 	DIALOG_SETUP, QUICK_TYPES, QUIET_TYPES, combatSides, lastStart, matchesSearch, rememberStart, sortCandidates, startRole
@@ -18,22 +18,18 @@ const HUNTER_ROLES = Object.freeze(["predator2", "predator3", "predator4"]);
 const SIDE_TYPES = Object.freeze(["agent", "npc", "vehicle", "organization"]);
 
 /**
- * Choices for a select, localized under a prefix.
- * @param {string[]} keys
- * @param {string} prefix
+ * Each setup field's choices, by key (an approach's by type): the dialog's (M161 item 2) and the GC's drawer's. A
+ * dialog field with none is a number or a tick.
  */
-const choices = (keys, prefix) => keys.map((key) => ({ value: key, label: t(`${prefix}.${key}`) }));
-
-/** Each dialog setup field's choices, by type and key; a field with none is a number or a tick (M161 item 2). */
-const FIELD_OPTIONS = Object.freeze({
-	room: () => choices(ROOM_GRADES, "spycraft.conflict.room"),
-	approach: (type) => choices(Object.keys(APPROACHES[type] ?? {}), "spycraft.conflict.approaches"),
-	access: () => choices(ACCESS, "spycraft.conflict.access"),
-	force: () => choices(["mental", "physical"], "spycraft.conflict.force"),
-	risk: () => choices(Object.keys(INTERROGATION_RISK), "spycraft.conflict.risk"),
-	radius: () => choices(Object.keys(MANHUNT_RADIUS), "spycraft.conflict.radius"),
-	authority: () => choices(Object.keys(PUBLICITY.authority), "spycraft.conflict.authority"),
-	notoriety: () => choices(Object.keys(PUBLICITY.notoriety), "spycraft.conflict.notoriety")
+export const FIELD_OPTIONS = Object.freeze({
+	room: () => keyOptions(ROOM_GRADES, "spycraft.conflict.room"),
+	approach: (type) => keyOptions(Object.keys(APPROACHES[type] ?? {}), "spycraft.conflict.approaches"),
+	access: () => keyOptions(ACCESS, "spycraft.conflict.access"),
+	force: () => keyOptions(["mental", "physical"], "spycraft.conflict.force"),
+	risk: () => keyOptions(Object.keys(INTERROGATION_RISK), "spycraft.conflict.risk"),
+	radius: () => keyOptions(Object.keys(MANHUNT_RADIUS), "spycraft.conflict.radius"),
+	authority: () => keyOptions(Object.keys(PUBLICITY.authority), "spycraft.conflict.authority"),
+	notoriety: () => keyOptions(Object.keys(PUBLICITY.notoriety), "spycraft.conflict.notoriety")
 });
 
 /**
@@ -156,8 +152,8 @@ export async function askNewConflict(preset = {}) {
 	const combat = preset.combat ? game.combats.get(preset.combat) : null;
 	const form = await formDialog("new-conflict", {
 		type: preset.type ?? CONFLICT_KEYS[0],
-		typeOptions: choices(CONFLICT_KEYS, "spycraft.conflict.types"),
-		pursuitOptions: choices(PURSUITS, "spycraft.conflict.pursuits"),
+		typeOptions: keyOptions(CONFLICT_KEYS, "spycraft.conflict.types"),
+		pursuitOptions: keyOptions(PURSUITS, "spycraft.conflict.pursuits"),
 		pursuitTypes: PURSUIT_TYPES.map((key) => t(`spycraft.conflict.types.${key}`)).join(", "),
 		pursuitKeys: PURSUIT_TYPES.join(" "),
 		quickTypes: QUICK_TYPES.join(" "),

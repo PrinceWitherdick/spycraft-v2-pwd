@@ -1,13 +1,13 @@
-import { postCard, renderCard, toneLine } from "../../chat/cards.js";
+import { flaggedMessages, postCard, renderCard, toneLine } from "../../chat/cards.js";
 import { localizeMessage, t, warn } from "../../i18n.js";
 import { advantageMessage } from "../../rules/conflict-view.js";
 import { SIDES, clampLead, durationMessage, otherSide, roleOf } from "../../rules/conflicts.js";
 import { askActiveGm, serialQueue } from "../../queries.js";
-import { SETTINGS, setSetting } from "../../settings.js";
+import { SETTINGS, getSetting, setSetting } from "../../settings.js";
 import { SYSTEM_ID } from "../../system-id.js";
 import { withSection } from "../../rules/conflict-table.js";
 import { QUERY } from "./constants.js";
-import { allConflicts, controlsSide, getConflict } from "./reading.js";
+import { controlsSide, getConflict } from "./reading.js";
 import { HANDLERS } from "./handlers.js";
 import { withUndo } from "./undo.js";
 
@@ -122,7 +122,8 @@ export async function save(...conflicts) {
 		delete copy.roomEase;
 		return copy;
 	};
-	await setSetting(SETTINGS.conflicts, { ...allConflicts(), ...Object.fromEntries(conflicts.map((conflict) => [conflict.id, stored(conflict)])) });
+	// The others go back as stored: every read brings them up to this version's shape (allConflicts, getConflict).
+	await setSetting(SETTINGS.conflicts, { ...(getSetting(SETTINGS.conflicts) ?? {}), ...Object.fromEntries(conflicts.map((conflict) => [conflict.id, stored(conflict)])) });
 }
 
 /**
@@ -196,9 +197,9 @@ export function postBegins(conflict, { lead = conflict.lead, told = false } = {}
  * @returns {ChatMessage|undefined}
  */
 export function roundCardOf(conflict) {
-	return game.messages.contents.findLast((message) => {
-		const flag = message.flags?.[SYSTEM_ID]?.conflictCard;
-		return flag?.id === conflict.id && flag.round === conflict.round && Array.isArray(flag.sections);
+	return flaggedMessages("conflictCard").findLast((message) => {
+		const flag = message.flags[SYSTEM_ID].conflictCard;
+		return flag.id === conflict.id && flag.round === conflict.round && Array.isArray(flag.sections);
 	});
 }
 

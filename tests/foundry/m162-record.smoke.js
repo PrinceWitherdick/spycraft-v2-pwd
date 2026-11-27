@@ -76,7 +76,9 @@ describe("m162-record", () => {
 		stage("the GC's nudge");
 		await conflictAction("patch", { id, path: "lead", value: Math.min(9, getConflict(id).lead + 1) });
 		const nudged = await until(id, (conflict) => conflict.history.some((entry) => entry.kind === "nudge"), "the nudge logged");
-		expect(nudged.history.at(-1)).toMatchObject({ kind: "nudge", round: 1 });
+		// The harness has no toMatchObject.
+		const { kind, round } = nudged.history.at(-1);
+		expect({ kind, round }).toEqual({ kind: "nudge", round: 1 });
 		await conflictAction("delete", { id });
 	});
 

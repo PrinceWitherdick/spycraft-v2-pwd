@@ -1,4 +1,5 @@
 import { t, warn } from "../../i18n.js";
+import { takesPersonalShifts } from "../campaign-play.js";
 import { dispositionShift, endingDisposition, fadeIdentities, limitedShift, personalShiftSign, shredIdentities } from "../../rules/conflict-play.js";
 import { memoryDc } from "../../rules/conflict-endings.js";
 import { SIDES, advantageNumbers, infiltratedOrganization, otherSide, roleOf, sideOf } from "../../rules/conflicts.js";
@@ -117,14 +118,6 @@ function dispositionChanges(conflict, { from, toward, steps = 0, limit = null, g
 		}), { npc: npc.uuid, agent: agent.id, to, force: Boolean(grade), lasts })];
 	}))];
 }
-
-/**
- * Whether a character takes a personal shift in place of a disposition (p460): a player character or a villain, as
- * module/actions/campaign-play.js reads it.
- * @param {Actor} actor
- * @returns {boolean}
- */
-const takesPersonalShifts = (actor) => actor?.type === "agent" || (actor?.type === "npc" && Boolean(actor.system.dispositionImmune));
 
 /**
  * A conditioning episode for a character's record, which Therapy may later clear (Table 2.34, p145; M116).

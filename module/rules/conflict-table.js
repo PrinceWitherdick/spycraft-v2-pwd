@@ -36,8 +36,16 @@ export function nudges(seen, current, { fresh = true } = {}) {
 }
 
 /**
+ * The step a conflict holds for its button this round (M162 item 2): one an undo took back doesn't run again by itself.
+ * @param {{round?: number, autoHeld?: {round: number, step: string}|null}|null|undefined} conflict
+ * @returns {string} The step, or "".
+ */
+export const heldStep = (conflict) => (conflict?.autoHeld && conflict.autoHeld.round === conflict.round ? conflict.autoHeld.step ?? "" : "");
+
+/**
  * Which step a conflict takes by itself (M160 item 2): reveal once both sides have picked, resolve once every roll and
- * help is in with no tie to break. Never alongside a combat, which reveals on the Predator's Initiative Count (p367).
+ * help is in with no tie to break. Never alongside a combat, which reveals on the Predator's Initiative Count (p367),
+ * nor a step held for its button this round (heldStep).
  * @param {object} facts
  * @param {boolean} facts.auto The world setting.
  * @param {boolean} [facts.combat] The conflict runs alongside a combat.
@@ -45,24 +53,24 @@ export function nudges(seen, current, { fresh = true } = {}) {
  * @param {boolean} [facts.rolled] Both sides have rolled.
  * @param {number} [facts.helpersMissing] Helpers still to roll, not sitting out.
  * @param {boolean} [facts.tied] Level rolls with no roll-off.
+ * @param {string} [facts.held] heldStep()
  * @returns {"reveal"|"resolve"|null}
  */
-export function autoStep({ auto, combat = false, stage, rolled = false, helpersMissing = 0, tied = false }) {
+export function autoStep({ auto, combat = false, stage, rolled = false, helpersMissing = 0, tied = false, held = "" }) {
 	if (!auto || combat) return null;
-	if (stage === "reveal") return "reveal";
-	if (stage === "roll" && rolled && helpersMissing === 0 && !tied) return "resolve";
-	return null;
+	const step = stage === "reveal" ? "reveal" : stage === "roll" && rolled && helpersMissing === 0 && !tied ? "resolve" : null;
+	return step && step !== held ? step : null;
 }
 
 /**
- * A group's step taken by itself (p366, p385): every pair's, or none.
+ * A group's step taken by itself (p366, p385): every pair's, or none. A step any pair holds waits for its button.
  * @param {boolean} auto
  * @param {object[]} pairs Each active pair's autoStep facts, without `auto`.
  * @returns {"reveal"|"resolve"|null}
  */
 export function groupAutoStep(auto, pairs) {
 	if (!auto || !pairs.length || pairs.some((pair) => pair.combat)) return null;
-	if (pairs.every((pair) => pair.stage === "reveal")) return "reveal";
+	if (pairs.every((pair) => pair.stage === "reveal")) return pairs.some((pair) => pair.held === "reveal") ? null : "reveal";
 	const steps = pairs.map((pair) => autoStep({ ...pair, auto }));
 	if (pairs.every((pair) => pair.stage === "roll") && steps.every((step) => step === "resolve")) return "resolve";
 	return null;

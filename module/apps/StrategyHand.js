@@ -1,5 +1,5 @@
 import { buildConflict, sideModifiers, sideStrategies } from "../actions/conflict.js";
-import { signed, t } from "../i18n.js";
+import { keyOptions, signed, t } from "../i18n.js";
 import { CONFLICT_KEYS } from "../rules/conflicts.js";
 import { handOrder } from "../rules/conflict-view.js";
 import { PRACTICE_ROLES, practiceSides } from "../rules/conflict-record.js";
@@ -7,6 +7,17 @@ import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { strategyCardContext, strategyUuids } from "./strategy-card.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
+
+/**
+ * Open a Strategy card's compendium entry, with the book's own text when it's been imported: the `viewStrategy` action
+ * of this hand and of the conflict window.
+ * @param {Event} _event
+ * @param {HTMLElement} target
+ */
+export async function viewStrategy(_event, target) {
+	const item = await fromUuid(target.dataset.uuid);
+	item?.sheet?.render(true);
+}
 
 /**
  * An agent's Strategies outside a conflict (M162 item 5): the hand they'd hold in a conflict of the type and role
@@ -20,7 +31,7 @@ export class StrategyHand extends HandlebarsApplicationMixin(ApplicationV2) {
 		window: { title: "spycraft.conflict.practice.title", icon: "fa-solid fa-chess-knight", resizable: true },
 		position: { width: 720, height: 640 },
 		actions: {
-			viewStrategy: StrategyHand.#onViewStrategy
+			viewStrategy
 		}
 	};
 
@@ -76,8 +87,8 @@ export class StrategyHand extends HandlebarsApplicationMixin(ApplicationV2) {
 		});
 		const shown = handOrder(cards).filter((card) => !(hideBlocked && card.blocked));
 		Object.assign(context, {
-			types: CONFLICT_KEYS.map((value) => ({ value, label: t(`spycraft.conflict.types.${value}`) })),
-			roles: PRACTICE_ROLES.map((value) => ({ value, label: t(`spycraft.conflict.roles.${value}`) })),
+			types: keyOptions(CONFLICT_KEYS, "spycraft.conflict.types"),
+			roles: keyOptions(PRACTICE_ROLES, "spycraft.conflict.roles"),
 			vehicles: type === "chase" ? [{ value: "", label: t("spycraft.conflict.practice.onFoot") }, ...vehicles.map((actor) => ({ value: actor.uuid, label: actor.name }))] : [],
 			type,
 			role,
@@ -100,10 +111,5 @@ export class StrategyHand extends HandlebarsApplicationMixin(ApplicationV2) {
 				this.render();
 			});
 		}
-	}
-
-	static async #onViewStrategy(_event, target) {
-		const item = await fromUuid(target.dataset.uuid);
-		item?.sheet?.render(true);
 	}
 }

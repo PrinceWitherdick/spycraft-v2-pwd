@@ -43,25 +43,21 @@ import {
 	undoFor
 } from "../actions/conflict.js";
 import { bestCards, cardShown, endingUnsettled, handAdvantages, keptCounts, nudges, pickerExtras, randomCard, untaken } from "../rules/conflict-table.js";
-import { checkLabel, checkTitle, localizeMessage, money, signed, skillLabel, t, warn } from "../i18n.js";
+import { playNotice } from "../audio/notice.js";
+import { checkLabel, checkTitle, keyOptions, localizeMessage, money, signed, skillLabel, t, warn } from "../i18n.js";
 import { findStrategy } from "../rules/conflict-strategies.js";
 import {
-	ACCESS,
-	APPROACHES,
 	CHASE_DISTANCE,
 	CHASE_MODES,
 	CONFLICT_TYPES,
 	INTERROGATION_MODIFIERS,
-	INTERROGATION_RISK,
 	incentivesOf,
+	moneyIncentiveBonus,
 	refusedByFreePrey,
 	LEAD_MAX,
 	MANHUNT_MODIFIERS,
-	MANHUNT_RADIUS,
 	PROMPT_CHECKS,
-	PUBLICITY,
 	ROLES,
-	ROOM_GRADES,
 	chaseDistance,
 	chaseSpeed,
 	crisisCheck,
@@ -76,7 +72,8 @@ import {
 import { chaseClasses, chaseTops, sideVehicles } from "../rules/chase-fleet.js";
 import { activeHand, callToAction, handOrder, involvementFacts, stageActions, stageOf, stepStrip } from "../rules/conflict-view.js";
 import { raidPending } from "../rules/conflict-scenes.js";
-import { CONFLICT_HOOK, SETTINGS, getSetting } from "../settings.js";
+import { CONFLICT_HOOK, SETTINGS, getSetting, safeSetting } from "../settings.js";
+import { clockAt } from "../actions/class-play.js";
 import { documentOf as getActor } from "../actions/vehicle-feats.js";
 import { aboardOf } from "../actions/vehicles.js";
 import { SYSTEM_ID, packId, templatePath } from "../system-id.js";
@@ -84,7 +81,9 @@ import { IntelApp } from "./IntelApp.js";
 import { SingletonApp } from "./SingletonApp.js";
 import { strategyCardContext, strategyUuids } from "./strategy-card.js";
 import { spycraftDialog } from "../dialogs.js";
-import { askNewConflict, sidesFromCombat } from "./conflict-start.js";
+import { FIELD_OPTIONS, askNewConflict, sidesFromCombat } from "./conflict-start.js";
+import { viewStrategy } from "./StrategyHand.js";
+import { UNDO_HOOK } from "../actions/conflict/undo.js";
 import { asksClock, inTheDark, leadFollows, nextRoundDue, splitEnded } from "../rules/conflict-start.js";
 import { entersMain, historyStrip, lastMove, leadPath, mainAction } from "../rules/conflict-record.js";
 
@@ -94,31 +93,12 @@ const GUIDE_PAGES = Object.freeze({
 	gc: `Compendium.${packId("journal")}.JournalEntry.D3NWVPNhsOHPgzOp.JournalEntryPage.GfGVDpepL4BB4ENT`
 });
 
-/**
- * The game clock at some second, as Foundry's calendar writes it; "" when it can't.
- * @param {number} seconds
- * @returns {string}
- */
-function clockAt(seconds) {
-	try {
-		return String(game.time.calendar.format(seconds) ?? "");
-	} catch {
-		return "";
-	}
-}
 
 /** Conflicts whose sides' organizations matter: their Strategies or the Prey's Security ask for Ratings. */
 const ORG_TYPES = Object.freeze(["infiltration", "manhunt", "seduction"]);
 
 /** Conflicts where cover identities can be shredded or faded (p372, p379, p387). */
 const COVER_TYPES = Object.freeze(["brainwashing", "infiltration", "manhunt"]);
-
-/**
- * Choices for a select, localized under a prefix.
- * @param {string[]} keys
- * @param {string} prefix
- */
-const choices = (keys, prefix) => keys.map((key) => ({ value: key, label: t(`${prefix}.${key}`) }));
 
 /**
  * The combat a chase or hack runs alongside (p367, p373), for the setup.
@@ -172,7 +152,7 @@ function moneyHint(conflict) {
 	const minimum = money(bribeFloor(conflict));
 	if (!Number.isFinite(setup.moneyOffer)) return t("spycraft.conflict.fields.moneyOfferHint", { minimum });
 	if (setup.moneyShort) return t("spycraft.conflict.fields.moneyShortHint", { minimum });
-	return t("spycraft.conflict.fields.moneyDoublingsHint", { minimum, count: setup.moneyDoublings ?? 0, bonus: signed(2 + 2 * (setup.moneyDoublings ?? 0)) });
+	return t("spycraft.conflict.fields.moneyDoublingsHint", { minimum, count: setup.moneyDoublings ?? 0, bonus: signed(moneyIncentiveBonus(setup.moneyDoublings)) });
 }
 
 /**
@@ -188,7 +168,7 @@ function setupFields(conflict) {
 			return [
 				// A chase may run alongside a combat, in step with its rounds (p367).
 				combatField(conflict),
-				field(s("room"), "select", setup.room, { options: choices(ROOM_GRADES, "spycraft.conflict.room") }),
+				field(s("room"), "select", setup.room, { options: FIELD_OPTIONS.room() }),
 				field(s("ships"), "checkbox", setup.ships),
 				field(s("smash.side"), "select", setup.smash?.side ?? "", {
 					name: "smashSide",
@@ -205,12 +185,12 @@ function setupFields(conflict) {
 				}))
 			];
 		case "brainwashing":
-			return [field(s("approach"), "select", setup.approach, { options: choices(Object.keys(APPROACHES.brainwashing), "spycraft.conflict.approaches") })];
+			return [field(s("approach"), "select", setup.approach, { options: FIELD_OPTIONS.approach(conflict.type) })];
 		case "hacking":
 			return [
 				// A hack may run alongside a combat, a round of it spanning its length in combat rounds (p373; M124).
 				combatField(conflict),
-				field(s("access"), "select", setup.access, { options: choices(ACCESS, "spycraft.conflict.access") }),
+				field(s("access"), "select", setup.access, { options: FIELD_OPTIONS.access() }),
 				// Internal Access may be from one of the system's own terminals, at its Power Rating less 2, or from a computer
 				// the hacker plugged in (p374; M159). An Access Point's terminal is set already.
 				...(setup.access === "internal" && !setup.accessPoint ? [field(s("terminal"), "checkbox", Boolean(setup.terminal), { hint: t("spycraft.conflict.fields.terminalHint") })] : []),
@@ -226,19 +206,19 @@ function setupFields(conflict) {
 			];
 		case "infiltration":
 			return [
-				field(s("approach"), "select", setup.approach, { options: choices(Object.keys(APPROACHES.infiltration), "spycraft.conflict.approaches") }),
+				field(s("approach"), "select", setup.approach, { options: FIELD_OPTIONS.approach(conflict.type) }),
 				field(s("contactMinutes"), "number", setup.contactMinutes),
 				// A Transfer may post the infiltrator to the HQ, where a Showdown may be with the mastermind (p380–381; M123).
-				field(s("posting"), "select", setup.posting ?? "site", { options: choices(["site", "hq"], "spycraft.conflict.posting"), hint: t("spycraft.conflict.fields.postingHint") })
+				field(s("posting"), "select", setup.posting ?? "site", { options: keyOptions(["site", "hq"], "spycraft.conflict.posting"), hint: t("spycraft.conflict.fields.postingHint") })
 			];
 		case "interrogation":
 			return [
-				field(s("force"), "select", setup.force, { options: choices(["mental", "physical"], "spycraft.conflict.force") }),
-				field(s("risk"), "select", setup.risk, { options: choices(Object.keys(INTERROGATION_RISK), "spycraft.conflict.risk") }),
+				field(s("force"), "select", setup.force, { options: FIELD_OPTIONS.force() }),
+				field(s("risk"), "select", setup.risk, { options: FIELD_OPTIONS.risk() }),
 				field(s("repeat"), "checkbox", setup.repeat),
 				...["situation", "hope", "duress"].map((group) =>
 					field(s(group), "select", setup[group], {
-						options: choices(Object.keys(INTERROGATION_MODIFIERS[group]), `spycraft.conflict.${group}`),
+						options: keyOptions(Object.keys(INTERROGATION_MODIFIERS[group]), `spycraft.conflict.${group}`),
 						...(group === "duress" && refusedByFreePrey(setup, group, setup.duress) ? { hint: t("spycraft.conflict.fields.refusedHint") } : {})
 					})),
 				// Incentives stack (Table 6.11, p383; M124), each a tick; a Prey free to leave takes none of them.
@@ -254,9 +234,9 @@ function setupFields(conflict) {
 			];
 		case "manhunt":
 			return [
-				field(s("radius"), "select", setup.radius, { options: choices(Object.keys(MANHUNT_RADIUS), "spycraft.conflict.radius") }),
-				field(s("authority"), "select", setup.authority, { options: choices(Object.keys(PUBLICITY.authority), "spycraft.conflict.authority") }),
-				field(s("notoriety"), "select", setup.notoriety, { options: choices(Object.keys(PUBLICITY.notoriety), "spycraft.conflict.notoriety") }),
+				field(s("radius"), "select", setup.radius, { options: FIELD_OPTIONS.radius() }),
+				field(s("authority"), "select", setup.authority, { options: FIELD_OPTIONS.authority() }),
+				field(s("notoriety"), "select", setup.notoriety, { options: FIELD_OPTIONS.notoriety() }),
 				field(s("publicity"), "number", setup.publicity),
 				field(s("clues"), "number", setup.clues),
 				field(s("fakeOuts"), "number", setup.fakeOuts),
@@ -301,8 +281,8 @@ function sideFields(conflict, key) {
 			field(p("stats.acceleration"), "number", side.stats.acceleration, { nullable: true, ...typedMark(side, "acceleration") }),
 			field(p("stats.turning"), "number", side.stats.turning, { nullable: true, ...typedMark(side, "turning") }),
 			field(p("stats.top"), "number", side.stats.top, { nullable: true, ...typedMark(side, "top") }),
-			field(p("stats.chaseClass"), "select", side.stats.chaseClass, { options: choices(Object.keys(CHASE_DISTANCE), "spycraft.conflict.chaseClasses"), ...typedMark(side, "chaseClass") }),
-			field(p("stats.mode"), "select", side.stats.mode, { options: choices(Object.keys(CHASE_MODES), "spycraft.conflict.modes"), ...typedMark(side, "mode") })
+			field(p("stats.chaseClass"), "select", side.stats.chaseClass, { options: keyOptions(Object.keys(CHASE_DISTANCE), "spycraft.conflict.chaseClasses"), ...typedMark(side, "chaseClass") }),
+			field(p("stats.mode"), "select", side.stats.mode, { options: keyOptions(Object.keys(CHASE_MODES), "spycraft.conflict.modes"), ...typedMark(side, "mode") })
 		);
 	}
 	if (conflict.type === "hacking") {
@@ -352,37 +332,59 @@ function inputValue(input) {
 const playedByPlayers = (conflict, key) => game.users.some((user) => user.active && !user.isGM && controlsSide(conflict, key, user));
 
 /**
- * One side's part of the call to action, for this user (M160): whether they play it, have picked, can roll, and how many
- * helper rolls they may make.
+ * Who won a conflict, once it's over: "" while it runs.
+ * @param {object} conflict
+ * @returns {string}
+ */
+function winnerText(conflict) {
+	if (conflict.status === "active") return "";
+	return conflict.winner === "none" ? t("spycraft.conflict.noWinner") : t("spycraft.conflict.won", { name: sideName(conflict, conflict.winner) });
+}
+
+/**
+ * One side as this user stands to it (M160): whether they control it, its roller, this round's roll and its helpers',
+ * and its part of the call to action (`cta`: whether they play it, have picked, can roll, and how many helper rolls they
+ * may make). The window's side and the call to action read the same.
  * @param {object} conflict
  * @param {string} key
- * @returns {{mine: boolean, name: string, picked: boolean, canRoll: boolean, rolled: boolean, helpers: number}}
+ * @returns {{controls: boolean, roller: Actor|null, roll: object|null, rollStep: boolean, helpRolls: Map<string, object|null>,
+ *   cta: {mine: boolean, name: string, picked: boolean, canRoll: boolean, rolled: boolean, helpers: number}}}
  */
-function sideCta(conflict, key) {
+function sideState(conflict, key) {
 	const isGM = game.user.isGM;
 	const controls = controlsSide(conflict, key);
+	const roller = sideRoller(conflict, key);
 	const rollStep = conflict.status === "active" && conflict.step === "roll";
 	const roll = conflict.step === "roll" || conflict.outcome ? (conflict.results?.[key] ?? readRoll(conflict, key)) : null;
-	const helpRolls = rollStep && roll ? helperRolls(conflict, key) : new Map();
-	const helpers = [...helpRolls.entries()].filter(([uuid, rolled]) => !rolled && (isGM || fromUuidSync(uuid)?.isOwner)).length;
+	// Helpers roll once the leader has (p93).
+	const helpRolls = rollStep ? helperRolls(conflict, key) : new Map();
+	const helpers = roll ? [...helpRolls.entries()].filter(([uuid, rolled]) => !rolled && (isGM || fromUuidSync(uuid)?.isOwner)).length : 0;
 	return {
-		mine: isGM ? !playedByPlayers(conflict, key) : controls,
-		name: sideName(conflict, key),
-		picked: Boolean(conflict.picked?.[key]),
-		canRoll: rollStep && !roll && (sideRoller(conflict, key) ? controls : isGM),
-		rolled: Boolean(roll),
-		helpers
+		controls,
+		roller,
+		roll,
+		rollStep,
+		helpRolls,
+		cta: {
+			mine: isGM ? !playedByPlayers(conflict, key) : controls,
+			name: sideName(conflict, key),
+			picked: Boolean(conflict.picked?.[key]),
+			canRoll: rollStep && !roll && (roller ? controls : isGM),
+			rolled: Boolean(roll),
+			helpers
+		}
 	};
 }
 
 /**
  * The facts callToAction reads for a conflict, for this user (M160: the window, its tabs and the nudges read the same).
  * @param {object} conflict
+ * @param {(conflict: object, key: string) => {cta: object}} [stateOf=sideState] Each side's state (a render's memo).
  * @returns {object}
  */
-function ctaFacts(conflict) {
+function ctaFacts(conflict, stateOf = sideState) {
 	const isGM = game.user.isGM;
-	const sides = Object.fromEntries(["a", "b"].map((key) => [key, sideCta(conflict, key)]));
+	const sides = Object.fromEntries(["a", "b"].map((key) => [key, stateOf(conflict, key).cta]));
 	const prompts = (conflict.prompts ?? []).map((prompt) => ({
 		side: prompt.side,
 		status: promptStatus(conflict, prompt),
@@ -403,7 +405,7 @@ function ctaFacts(conflict) {
 		raid: raidPending(conflict),
 		lasting: conflict.lasting?.kind ?? "",
 		inside: Boolean(conflict.inside),
-		ended: conflict.status === "active" ? "" : (conflict.winner === "none" ? t("spycraft.conflict.noWinner") : t("spycraft.conflict.won", { name: sideName(conflict, conflict.winner) }))
+		ended: winnerText(conflict)
 	};
 }
 
@@ -420,6 +422,52 @@ const ctaOf = (conflict) => callToAction(ctaFacts(conflict));
  * @returns {boolean}
  */
 const unsettled = (conflict) => endingUnsettled(conflict, conflictEndingMoves(conflict));
+
+/**
+ * What one render works out once for each conflict, by id, however many of the tabs, the board, a group's pairs and the
+ * stage read it.
+ */
+class RenderMemo {
+	#maps = new Map();
+
+	/**
+	 * @param {string} kind
+	 * @param {string} id
+	 * @param {() => *} make
+	 */
+	#get(kind, id, make) {
+		let map = this.#maps.get(kind);
+		if (!map) this.#maps.set(kind, (map = new Map()));
+		if (!map.has(id)) map.set(id, make());
+		return map.get(id);
+	}
+
+	/** sideState, once a side. */
+	side = (conflict, key) => this.#get("side", `${conflict.id}|${key}`, () => sideState(conflict, key));
+
+	/** ctaFacts, once a conflict. */
+	facts = (conflict) => this.#get("facts", conflict.id, () => ctaFacts(conflict, this.side));
+
+	/** ctaOf, once a conflict. */
+	cta = (conflict) => this.#get("cta", conflict.id, () => callToAction(this.facts(conflict)));
+
+	/** unsettled, once a conflict. */
+	unsettled = (conflict) => this.#get("unsettled", conflict.id, () => unsettled(conflict));
+}
+
+/**
+ * A hand's options as the GC's NPC picks read them (M160 item 7).
+ * @param {{strategy: object, blocked: boolean, total: number}[]} options handOptions()
+ * @returns {{key: string, blocked: boolean, total: number}[]}
+ */
+const npcCards = (options) => options.map((option) => ({ key: option.strategy.key, blocked: option.blocked, total: option.total }));
+
+/**
+ * The Advantage picker's counts, by Advantage.
+ * @param {HTMLElement} picker
+ * @returns {Record<string, number>}
+ */
+const pickerCounts = (picker) => Object.fromEntries([...picker.querySelectorAll("li input[type=number]")].map((input) => [input.name, Number(input.value) || 0]));
 
 /**
  * The changes a conflict holds that nobody has applied or set aside (M160 item 5).
@@ -444,16 +492,6 @@ function handOptions(conflict, key) {
 }
 
 /**
- * The window for running Dramatic Conflicts (p365–390). The Lead bar and a
- * strip of the round's steps sit on top, with one line saying what this
- * user should do now; below them only the current step shows: a hand of
- * Strategy cards to pick from, the face-off of the revealed cards and their
- * rolls, the winner's Advantages, the checks they call for, then the next
- * round. Everyone can open it; each user acts only for the sides they
- * control, and the GC runs the rounds from a drawer of controls players
- * never see.
- */
-/**
  * Whether a streamlined interrogation's one check has a roll linked (M157).
  * @param {object} conflict
  * @returns {boolean}
@@ -463,6 +501,16 @@ const quickRolled = (conflict) => {
 	return Boolean(check && readRoll(conflict, check.side, check));
 };
 
+/**
+ * The window for running Dramatic Conflicts (p365–390). The Lead bar and a
+ * strip of the round's steps sit on top, with one line saying what this
+ * user should do now; below them only the current step shows: a hand of
+ * Strategy cards to pick from, the face-off of the revealed cards and their
+ * rolls, the winner's Advantages, the checks they call for, then the next
+ * round. Everyone can open it; each user acts only for the sides they
+ * control, and the GC runs the rounds from a drawer of controls players
+ * never see.
+ */
 export class ConflictTracker extends SingletonApp {
 	static DEFAULT_OPTIONS = {
 		id: `${SYSTEM_ID}-conflicts`,
@@ -475,7 +523,7 @@ export class ConflictTracker extends SingletonApp {
 			newConflict: ConflictTracker.#onNew,
 			pick: ConflictTracker.#onPick,
 			showHand: ConflictTracker.#onShowHand,
-			viewStrategy: ConflictTracker.#onViewStrategy,
+			viewStrategy,
 			stepAdvantage: ConflictTracker.#onStepAdvantage,
 			reveal: ConflictTracker.#onSimple,
 			resolve: ConflictTracker.#onResolve,
@@ -619,13 +667,14 @@ export class ConflictTracker extends SingletonApp {
 		const list = conflictList();
 		const conflict = this.#chosen(list);
 		const isGM = game.user.isGM;
+		const memo = new RenderMemo();
 		// Ended conflicts whose ending is settled leave the tabs for a list of their own (M161 item 5).
-		const { tabs, ended } = splitEnded(list, unsettled);
+		const { tabs, ended } = splitEnded(list, memo.unsettled);
 		const tab = (entry) => ({
 			id: entry.id, name: entry.name, type: t(`spycraft.conflict.types.${entry.type}`), active: entry.id === conflict?.id, ended: entry.status === "ended",
 			// Badged while it asks something of this user, or while its ending waits on its winner (M160 items 1, 8).
-			yours: entry.status === "active" && ctaOf(entry).tone === "act",
-			unsettled: unsettled(entry),
+			yours: entry.status === "active" && memo.cta(entry).tone === "act",
+			unsettled: memo.unsettled(entry),
 			// A quiet start, for the GC (M161 item 6).
 			quiet: isGM && inTheDark(entry, otherSide(entry.predator)),
 			pair: entry.group ? t("spycraft.conflict.pairOf", { order: (entry.group.order ?? 0) + 1, size: entry.group.size ?? 1 }) : ""
@@ -640,10 +689,14 @@ export class ConflictTracker extends SingletonApp {
 		});
 		if (!conflict) return context;
 		const uuids = await strategyUuids();
-		const sides = Object.fromEntries(["a", "b"].map((key) => [key, this.#sideContext(conflict, key, uuids)]));
+		const sides = Object.fromEntries(["a", "b"].map((key) => [key, this.#sideContext(conflict, key, uuids, memo)]));
+		const byId = new Map(list.map((entry) => [entry.id, entry]));
 		/** What the board, the stage and the drawer all read. */
 		const view = {
 			conflict,
+			memo,
+			// The conflicts as this render read them, by id; one not listed is read afresh.
+			read: (id) => byId.get(id) ?? getConflict(id),
 			stage: stageOf(conflict),
 			sides,
 			// Predator, then Prey.
@@ -655,7 +708,7 @@ export class ConflictTracker extends SingletonApp {
 		};
 		// What this user should do now (the board's call to action) and the GC's buttons (the stage's foot) read the same facts.
 		view.facts = {
-			...ctaFacts(conflict),
+			...memo.facts(conflict),
 			// Once for the Advantage (M157).
 			chase: conflict.type === "manhunt" && (conflict.applied?.choices?.chase ?? 0) > 0 && conflict.chase?.round !== conflict.round,
 			// A character a failed Trace located, whom the GC may hunt down (p376; M123).
@@ -684,7 +737,7 @@ export class ConflictTracker extends SingletonApp {
 	 * The top of the window: the Lead, the round, the step strip and what to do now.
 	 * @param {object} view What _prepareContext works out for every part.
 	 */
-	#boardContext({ conflict, stage, sides, isGM, active, grouped, facts: ctaFacts }) {
+	#boardContext({ conflict, stage, sides, isGM, active, grouped, facts: ctaFacts, memo, read }) {
 		const lead = Math.max(0, Math.min(LEAD_MAX, conflict.lead));
 		const cta = callToAction(ctaFacts);
 		const allPairs = grouped ? groupPairs(conflict) : [];
@@ -708,7 +761,7 @@ export class ConflictTracker extends SingletonApp {
 		const move = lastMove(history);
 		const shownRecord = this.#record?.id === conflict.id ? history[this.#record.index] ?? null : null;
 		// The GC's last step on this conflict, which they may take back (M162 item 2).
-		const undo = isGM && active ? undoFor(conflict.id) : null;
+		const undo = isGM && active ? undoFor(conflict.id, read) : null;
 		return {
 			name: conflict.name,
 			type: t(`spycraft.conflict.types.${conflict.type}`),
@@ -744,14 +797,14 @@ export class ConflictTracker extends SingletonApp {
 				...entry, label: t(`spycraft.conflict.stages.${entry.key}`), current: entry.state === "current", done: entry.state === "done"
 			})),
 			cta: { text: localizeMessage(cta), tone: cta.tone, icon: cta.icon },
-			auto: count ? { text: t(`spycraft.conflict.table.autoIn.${count.step}`, { seconds: count.left }) } : null,
+			auto: count ? { step: count.step, text: t(`spycraft.conflict.table.autoIn.${count.step}`, { seconds: count.left }) } : null,
 			group: grouped ? {
 				name: conflict.group.name,
 				order: t(`spycraft.conflict.pursuitOrder.${conflict.group.kind}`),
 				// Each pair asking something of this user is marked: the "yours to do" across them (M160 item 1).
 				pairs: allPairs.map((pair) => ({
 					id: pair.id, name: pair.name, lead: pair.lead, step: t(`spycraft.conflict.steps.${pair.step}`), here: pair.id === conflict.id,
-					yours: pair.status === "active" && ctaOf(pair).tone === "act"
+					yours: pair.status === "active" && memo.cta(pair).tone === "act"
 				})),
 				canReveal: isGM && active && pairs.every((pair) => pair.step === "choose" && pair.picked.a && pair.picked.b),
 				isChoose: active && step === "choose",
@@ -800,7 +853,7 @@ export class ConflictTracker extends SingletonApp {
 		context.pending = isGM && ["next", "ended"].includes(stage) ? pendingChanges(conflict) : [];
 		// A finished conflict's ending: the winner's player asks for a move, the GC confirms or turns it down, and either
 		// may pass (M160 item 8).
-		if (stage === "ended" && unsettled(conflict)) {
+		if (stage === "ended" && view.memo.unsettled(conflict)) {
 			const winnerPlays = ["a", "b"].includes(conflict.winner) && controlsSide(conflict, conflict.winner);
 			const ask = conflict.endingAsk;
 			context.ending = {
@@ -832,7 +885,7 @@ export class ConflictTracker extends SingletonApp {
 			case "next":
 				break;
 			default:
-				context.ended = this.#winnerText(conflict);
+				context.ended = winnerText(conflict);
 		}
 		context.foot = context.concede.length > 0 || context.commands.length > 0 || context.actions.length > 0 || Boolean(context.ending);
 		context.main = mainAction(stage, [...context.actions, ...(context.advantages?.picker ? [{ action: "applyAdvantages" }] : [])]);
@@ -896,7 +949,7 @@ export class ConflictTracker extends SingletonApp {
 		if (conflict.type === "chase") {
 			const loser = otherSide(winner);
 			// Room: the grade to leave the chase in, checked against the picks when applied (p369).
-			if (offered.includes("room")) context.roomOptions = choices(roomChoices(conflict.setup.room, 3), "spycraft.conflict.room");
+			if (offered.includes("room")) context.roomOptions = keyOptions(roomChoices(conflict.setup.room, 3), "spycraft.conflict.room");
 			// Lead: extra points may come off the opponent's Smash (p369).
 			if (offered.includes("lead") && conflict.setup.smash?.side === loser) context.smashInstead = conflict.setup.smash.points;
 			// Impact: the opponent the winner strikes (p369).
@@ -935,32 +988,20 @@ export class ConflictTracker extends SingletonApp {
 	}
 
 	/**
-	 * @param {object} conflict
-	 * @returns {string} Who won, once it's over.
-	 */
-	#winnerText(conflict) {
-		if (conflict.status === "active") return "";
-		return conflict.winner === "none" ? t("spycraft.conflict.noWinner") : t("spycraft.conflict.won", { name: sideName(conflict, conflict.winner) });
-	}
-
-	/**
 	 * One side as the tracker shows it.
 	 * @param {object} conflict
 	 * @param {string} key
 	 * @param {Map<string, string>} uuids The Strategy cards' compendium entries.
+	 * @param {RenderMemo} memo
 	 */
-	#sideContext(conflict, key, uuids) {
+	#sideContext(conflict, key, uuids, memo) {
 		const side = conflict.sides[key];
 		const role = roleOf(conflict, key);
-		const controls = controlsSide(conflict, key);
+		// Who controls it, its roll and its helpers', and what the call to action reads of it (sideState).
+		const { controls, roller, roll, rollStep, helpRolls, cta } = memo.side(conflict, key);
 		const isGM = game.user.isGM;
 		const active = conflict.status === "active";
 		const strategy = findStrategy(conflict.type, conflict.strategies[key]);
-		const roller = sideRoller(conflict, key);
-		const roll = conflict.step === "roll" || conflict.outcome ? (conflict.results?.[key] ?? readRoll(conflict, key)) : null;
-		const rollStep = active && conflict.step === "roll";
-		// Helpers roll once the leader has (p93).
-		const helpRolls = rollStep ? helperRolls(conflict, key) : new Map();
 		const sittingOut = conflict.sitOut?.[key] ?? [];
 		const helpers = sideHelpers(conflict, key).map((actor) => {
 			const rolled = helpRolls.get(actor.uuid);
@@ -983,12 +1024,12 @@ export class ConflictTracker extends SingletonApp {
 			role,
 			roleLabel: t(`spycraft.conflict.roles.${role}`),
 			label: side.label,
-			sideName: sideName(conflict, key),
+			sideName: cta.name,
 			roller: roller?.name ?? t("spycraft.conflict.flatSideBonus", { bonus: signed(flatBonus(conflict, key)) }),
 			members: side.actors.map((uuid) => fromUuidSync(uuid)?.name).filter(Boolean).join(", "),
 			controls,
-			mine: isGM ? !playedByPlayers(conflict, key) : controls,
-			picked: Boolean(conflict.picked[key]),
+			mine: cta.mine,
+			picked: cta.picked,
 			card: strategy ? strategyCardContext(strategy, { uuid: uuidOf(strategy) }) : null,
 			modifiers: modifiers?.rows.map((row) => ({
 				label: t(`spycraft.conflict.modifiers.${row.label}`), value: signed(row.value), error: row.error ? signed(row.error) : ""
@@ -997,13 +1038,13 @@ export class ConflictTracker extends SingletonApp {
 			error: modifiers?.error ? signed(modifiers.error) : "",
 			check: check && roller ? (check.attribute ? checkLabel(check.skill, check.check, check.attribute) : checkTitle(check.skill, check.check)) : "",
 			roll: roll ? (roll.hidden && !isGM ? t("spycraft.conflict.rolledHidden") : String(roll.result)) : "",
-			rolled: Boolean(roll),
+			rolled: cta.rolled,
 			// One card counts for a side each round, the first; deleting it lets the side roll again (M157).
 			rerollHint: rollStep && Boolean(roll) && controls && !conflict.flat?.[key] && Boolean(conflict.cards),
 			critical: roll?.critical && !roll.hidden,
 			criticalFailure: roll?.criticalFailure && !roll.hidden,
 			rollOff: conflict.rollOff[key],
-			canRoll: rollStep && !roll && (roller ? controls : isGM),
+			canRoll: cta.canRoll,
 			twists: canTwist(conflict, key) && controls && conflict.step === "roll" && roller
 				? CONFLICT_TYPES[conflict.type].twist.map(([skill, attribute], index) => ({
 					index, label: skillLabel(skill, attribute)
@@ -1023,7 +1064,7 @@ export class ConflictTracker extends SingletonApp {
 			const options = handOptions(conflict, key);
 			// The GC's NPC hand marks the legal cards with the best modifier this round (M160 item 7).
 			const npc = isGM && context.mine;
-			const best = new Set(npc ? bestCards(options.map((option) => ({ key: option.strategy.key, blocked: option.blocked, total: option.total }))) : []);
+			const best = new Set(npc ? bestCards(npcCards(options)) : []);
 			// Each card's whole modifier this round, its parts on hover (M160 item 6).
 			context.hand = handOrder(options.map(({ strategy: entry, met, terms, total, rows }) => ({
 				...strategyCardContext(entry, { terms, met, picked: entry.key === picked, pickSide: key, compact: true, uuid: uuidOf(entry) }),
@@ -1186,7 +1227,7 @@ export class ConflictTracker extends SingletonApp {
 	 * @param {HTMLElement} picker
 	 */
 	#rememberPicker(picker) {
-		const counts = Object.fromEntries([...picker.querySelectorAll("li input[type=number]")].map((input) => [input.name, Number(input.value) || 0]));
+		const counts = pickerCounts(picker);
 		const fields = Object.fromEntries([...picker.querySelectorAll("[data-extra] [name]")].map((input) => [input.name, input.type === "checkbox" ? input.checked : input.value]));
 		const key = this.#pickKey();
 		// Only this round's are kept.
@@ -1237,7 +1278,8 @@ export class ConflictTracker extends SingletonApp {
 	#updatePicker(picker) {
 		const count = Number(picker.dataset.count) || 0;
 		const rows = [...picker.querySelectorAll("li.spycraft-conflict__advantage")];
-		const total = rows.reduce((sum, row) => sum + (Number(row.querySelector("input[type=number]")?.value) || 0), 0);
+		const counts = pickerCounts(picker);
+		const total = Object.values(counts).reduce((sum, value) => sum + value, 0);
 		const left = count - total;
 		const counter = picker.querySelector(".spycraft-conflict__left");
 		if (counter) {
@@ -1247,11 +1289,10 @@ export class ConflictTracker extends SingletonApp {
 		}
 		// The Room's grade, the Smash a Lead takes, Impact's target and a hack's wipes show while their Advantage has a
 		// count (M160 item 3).
-		const counts = Object.fromEntries(rows.map((row) => [row.dataset.key, Number(row.querySelector("input[type=number]")?.value) || 0]));
 		const extras = pickerExtras(counts);
 		for (const label of picker.querySelectorAll("[data-extra]")) if (label.dataset.extra in extras) label.hidden = !extras[label.dataset.extra];
 		for (const row of rows) {
-			const value = Number(row.querySelector("input[type=number]")?.value) || 0;
+			const value = counts[row.dataset.key] ?? 0;
 			row.classList.toggle("spycraft-conflict__advantage--chosen", value > 0);
 			const text = row.querySelector(".spycraft-conflict__advantage-text");
 			const levels = this.#levels.get(row.dataset.key) ?? [];
@@ -1261,6 +1302,20 @@ export class ConflictTracker extends SingletonApp {
 			const remove = row.querySelector("[data-action=stepAdvantage][data-change='-1']");
 			if (remove) remove.disabled = value <= 0;
 		}
+	}
+
+	/**
+	 * Count the board's seconds down in place, without drawing it again (M160 item 2).
+	 * @returns {boolean} Whether the board shows the count running for the conflict on show, so it could.
+	 */
+	tickCount() {
+		const line = this.element?.querySelector(".spycraft-conflict__auto[data-step]");
+		const stored = line && this.selected ? getSetting(SETTINGS.conflicts)?.[this.selected] : null;
+		const count = game.user.isGM && stored?.status === "active" ? autoCountdown(stored) : null;
+		if (!count || count.step !== line.dataset.step) return false;
+		const text = line.querySelector("span");
+		if (text) text.textContent = t(`spycraft.conflict.table.autoIn.${count.step}`, { seconds: count.left });
+		return true;
 	}
 
 	static #onSelect(_event, target) {
@@ -1353,12 +1408,6 @@ export class ConflictTracker extends SingletonApp {
 		this.render({ parts: ["stage"] });
 	}
 
-	/** Open a card's compendium entry, with the book's own text when it's been imported. */
-	static async #onViewStrategy(_event, target) {
-		const item = await fromUuid(target.dataset.uuid);
-		item?.sheet?.render(true);
-	}
-
 	/** Add or remove one of an Advantage, within what the winner may take. */
 	static #onStepAdvantage(_event, target) {
 		const picker = target.closest(".spycraft-conflict__picker");
@@ -1448,7 +1497,7 @@ export class ConflictTracker extends SingletonApp {
 		const conflict = getConflict(this.selected);
 		const side = target.dataset.side;
 		if (!conflict || !side) return;
-		const cards = handOptions(conflict, side).map((option) => ({ key: option.strategy.key, blocked: option.blocked, total: option.total }));
+		const cards = npcCards(handOptions(conflict, side));
 		const strategy = target.dataset.action === "npcBest" ? bestCards(cards)[0] : randomCard(cards, () => Math.random());
 		if (!strategy) return warn("spycraft.conflict.table.noLegal");
 		const answer = await conflictAction("pick", { id: conflict.id, side, strategy });
@@ -1645,7 +1694,7 @@ export class ConflictTracker extends SingletonApp {
 
 	static async #onApplyAdvantages() {
 		const picker = this.element.querySelector(".spycraft-conflict__picker");
-		const counts = Object.fromEntries([...picker.querySelectorAll("li input[type=number]")].map((input) => [input.name, Number(input.value) || 0]));
+		const counts = pickerCounts(picker);
 		// Fewer than earned asks once (M160 item 3).
 		const left = untaken(counts, Number(picker.dataset.count) || 0);
 		if (left && !await this.#goOn("spycraft.conflict.apply", t("spycraft.conflict.table.fewerAdvantages", { count: left }))) return;
@@ -1714,10 +1763,13 @@ export class ConflictTracker extends SingletonApp {
  * @param {{fresh?: boolean}} [options] Whether a conflict not seen before counts as new.
  */
 function nudge({ fresh = true } = {}) {
+	// The GC's badges are the window's own; nothing here is for them.
+	if (game.user.isGM) return;
 	const active = conflictList().filter((conflict) => conflict.status === "active");
-	const { nudge: ids, seen } = nudges(ConflictTracker.seen, active.map((conflict) => ({ id: conflict.id, cta: ctaOf(conflict) })), { fresh });
+	const ctas = new Map(active.map((conflict) => [conflict.id, ctaOf(conflict)]));
+	const { nudge: ids, seen } = nudges(ConflictTracker.seen, active.map((conflict) => ({ id: conflict.id, cta: ctas.get(conflict.id) })), { fresh });
 	ConflictTracker.seen = seen;
-	if (game.user.isGM || !ids.length) return;
+	if (!ids.length) return;
 	const first = active.find((conflict) => conflict.id === ids[0]);
 	const app = ConflictTracker.instance;
 	// The window comes forward on the conflict, unless it's already showing another the player is busy with.
@@ -1728,15 +1780,9 @@ function nudge({ fresh = true } = {}) {
 	}
 	for (const id of ids) {
 		const conflict = active.find((entry) => entry.id === id);
-		ui.notifications.info(t("spycraft.conflict.table.yourMove", { name: conflict.name, what: localizeMessage(ctaOf(conflict)) }));
+		ui.notifications.info(t("spycraft.conflict.table.yourMove", { name: conflict.name, what: localizeMessage(ctas.get(id)) }));
 	}
-	let sound = true;
-	try {
-		sound = game.settings.get(SYSTEM_ID, SETTINGS.conflictSound) !== false;
-	} catch {
-		// Not registered yet.
-	}
-	if (sound) foundry.audio.AudioHelper.play({ src: CONFIG.sounds.notification, volume: 0.6, autoplay: true, loop: false }, false);
+	if (safeSetting(SETTINGS.conflictSound, true) !== false) playNotice();
 }
 
 /**
@@ -1748,14 +1794,15 @@ function nudge({ fresh = true } = {}) {
 export function conflictsAlongside(combat) {
 	if (!combat) return [];
 	return conflictList().filter((conflict) => conflict.status === "active" && conflict.combat === combat.id).map((conflict) => {
-		const act = ctaOf(conflict).tone === "act";
+		const cta = ctaOf(conflict);
+		const act = cta.tone === "act";
 		return {
 			id: conflict.id,
 			act,
 			text: t("spycraft.conflict.starting.alongside", {
 				name: conflict.name, lead: conflict.lead, step: t(`spycraft.conflict.steps.${conflict.step}`)
 			}),
-			now: act ? localizeMessage(ctaOf(conflict)) : ""
+			now: act ? localizeMessage(cta) : ""
 		};
 	});
 }
@@ -1786,8 +1833,15 @@ export function registerConflictTracker() {
 			console.error(error);
 		}
 	});
-	// The GC's count before a round reveals or resolves by itself (M160 item 2).
-	Hooks.on(AUTO_HOOK, () => {
+	// The GC's count before a round reveals or resolves by itself (M160 item 2): a second's tick counts down in place,
+	// and a count starting, stopping or running out draws the board again.
+	Hooks.on(AUTO_HOOK, (options) => {
+		const app = ConflictTracker.instance;
+		if (!app?.rendered || (options?.tick && app.tickCount())) return;
+		app.render({ parts: ["board"] });
+	});
+	// A step the GC can take back, kept once its own save had drawn the window (M162 item 2).
+	Hooks.on(UNDO_HOOK, () => {
 		const app = ConflictTracker.instance;
 		if (app?.rendered) app.render({ parts: ["board"] });
 	});

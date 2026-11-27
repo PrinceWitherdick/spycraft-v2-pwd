@@ -12,7 +12,7 @@ import {
 } from "../../module/rules/core-commands.js";
 import { barredBy, conflictBar, CALLED_OFF, heldFromOwner, sceneBarsEnded } from "../../module/rules/intel.js";
 import { quickInterrogation } from "../../module/rules/conflict-endings.js";
-import { moneyOffer, situationModifiers } from "../../module/rules/conflicts.js";
+import { moneyIncentiveBonus, moneyOffer, situationModifiers } from "../../module/rules/conflicts.js";
 import { personalShiftSign } from "../../module/rules/conflict-play.js";
 
 // M159: the other conflicts against the book (docs/plans/m157-m162.md). Page numbers are PDF pages.
@@ -193,5 +193,12 @@ describe("the money offer (Table 6.11 ††, p383; M159 item 12)", () => {
 		const incentive = (fresh) => situationModifiers({ ...conflict, setup: fresh }, "predator").find((row) => row.label === "incentive")?.value ?? 0;
 		expect(incentive(setup)).toBe(6);
 		expect(incentive({ ...setup, moneyShort: true })).toBe(0);
+	});
+
+	it("comes to +2 and +2 a doubling, as the setup's hint says", () => {
+		expect(moneyIncentiveBonus(0)).toBe(2);
+		expect(moneyIncentiveBonus(2)).toBe(6);
+		expect(moneyIncentiveBonus(undefined)).toBe(2);
+		expect(moneyIncentiveBonus(-1)).toBe(2);
 	});
 });

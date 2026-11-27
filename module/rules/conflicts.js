@@ -681,6 +681,14 @@ export const INTERROGATION_MODIFIERS = Object.freeze({
 export const MONEY_DOUBLING = 2;
 
 /**
+ * What the money incentive adds to the Predator's check (Table 6.11 ††, p383; M159): the incentive's own bonus, and
+ * MONEY_DOUBLING more each time the offer doubles the Prey's bribe minimum.
+ * @param {number|null|undefined} doublings moneyOffer()'s doublings.
+ * @returns {number}
+ */
+export const moneyIncentiveBonus = (doublings) => INTERROGATION_MODIFIERS.incentive.money.check[0] + MONEY_DOUBLING * Math.max(0, doublings ?? 0);
+
+/**
  * What an interrogation's money offer comes to (Table 6.11 ††, p383; M159): the least is a bribe's minimum for the Prey
  * (p123), and each time the offer doubles it, the bonus rises by +2. Less than the minimum is no offer.
  * @param {number} offer The cash offered.
@@ -1250,7 +1258,7 @@ export function situationModifiers(conflict, role, { vehicle = null } = {}) {
 					// An offer under the Prey's bribe minimum is no offer (Table 6.11 ††; M159).
 					if (key === "money" && setup.moneyShort) continue;
 					const entry = INTERROGATION_MODIFIERS.incentive[key];
-					check += entry.check[index] + (key === "money" && role === "predator" ? MONEY_DOUBLING * Math.max(0, setup.moneyDoublings ?? 0) : 0);
+					check += key === "money" && role === "predator" ? moneyIncentiveBonus(setup.moneyDoublings) : entry.check[index];
 					error += entry.error[index];
 				}
 				add("incentive", check, error);

@@ -43,14 +43,13 @@ Object.assign(HANDLERS, {
 			if (refusal) return { warning: `spycraft.conflict.undo.refused.${refusal}` };
 			const restored = entry.before.map((before) => foundry.utils.deepClone(before));
 			// The step waits for its button once it's back: it doesn't run again by itself.
-			for (const each of restored) holdAuto(each);
+			holdAuto(restored);
 			forget(conflict.id);
 			await save(...restored);
 			// A reveal spent the secret picks; they come back with it.
 			if (Object.keys(entry.picks).length) {
 				await setSetting(SETTINGS.conflictPicks, { ...foundry.utils.deepClone(getSetting(SETTINGS.conflictPicks) ?? {}), ...entry.picks });
 			}
-			for (const each of restored) holdAuto(each);
 			const shown = restored.find((each) => each.id === conflict.id) ?? restored[0];
 			await postConflictCard(shown, {
 				title: t("spycraft.conflict.undo.title"),

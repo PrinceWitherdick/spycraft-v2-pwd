@@ -6,6 +6,7 @@ import {
 import { FIGHTS, fightOutcome, raidEnding, raidPending, romanceDue, startLasting } from "../../rules/conflict-scenes.js";
 import { ROLES, SIDES, holdLead, otherSide, sideOf } from "../../rules/conflicts.js";
 import { INFILTRATION_WIN } from "../../rules/intel.js";
+import { onceAtATime } from "../../queries.js";
 import { SETTINGS, getSetting, setSetting } from "../../settings.js";
 import { grantAmbush } from "../ambush.js";
 import { chooseOption, confirm } from "../check.js";
@@ -40,7 +41,7 @@ export async function removeConflicts(ids) {
 }
 
 /** The changes being applied on this client, so a second click doesn't apply one twice while the first asks. */
-const APPLYING = new Set();
+const applying = onceAtATime();
 
 /**
  * Whether a manhunt's Chase is still being run, which holds the manhunt (p387; M157).
@@ -342,14 +343,9 @@ Object.assign(HANDLERS, {
 		/** Applying a change may ask the GC (a Site to lose, the facts revealed), so it happens before the queue (M157). */
 		async ask(conflict, { change: changeId, apply = true }) {
 			const entry = (conflict.changes ?? []).find((item) => item.id === changeId && !item.status);
-			if (!entry || APPLYING.has(changeId)) return null;
+			if (!entry || applying.busy(changeId)) return null;
 			if (!apply) return { applied: false };
-			APPLYING.add(changeId);
-			try {
-				return (await applyChange(entry)) ? { applied: true } : null;
-			} finally {
-				APPLYING.delete(changeId);
-			}
+			return applying(changeId, async () => ((await applyChange(entry)) ? { applied: true } : null), null);
 		},
 		async run(conflict, { change: changeId, apply = true, asked }) {
 			if (!asked || (apply && !asked.applied)) return null;

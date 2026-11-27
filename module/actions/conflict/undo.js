@@ -1,9 +1,13 @@
 import { UNDOABLE, undoLeftovers, undoRefusal } from "../../rules/conflict-record.js";
-import { CONFLICT_HOOK, SETTINGS, getSetting } from "../../settings.js";
+import { SETTINGS, getSetting } from "../../settings.js";
+import { SYSTEM_ID } from "../../system-id.js";
 import { getConflict, groupPairs } from "./reading.js";
 import { collectLeftovers } from "./undo-notes.js";
 
 // ---------- Undo the last step (M162 item 2) ----------
+
+/** Fired on the active GM's client once a step it can take back is kept, so the window's board offers Undo. */
+export const UNDO_HOOK = `${SYSTEM_ID}.conflictUndo`;
 
 /**
  * @typedef {object} UndoEntry
@@ -56,8 +60,9 @@ export async function withUndo(action, conflict, run) {
 	/** @type {UndoEntry} */
 	const kept = { action, round: conflict.round, before, picks, after, left: undoLeftovers(noted) };
 	for (const entry of before) LAST.set(entry.id, kept);
-	// The window offers it now: the step's own save drew it before this was kept.
-	Hooks.callAll(CONFLICT_HOOK);
+	// The window's board offers it now: the step's own save drew it, and ran everything else watching the conflicts,
+	// before this was kept.
+	Hooks.callAll(UNDO_HOOK);
 	return answer;
 }
 
@@ -74,12 +79,14 @@ export function forget(id) {
 /**
  * What the GC may take back on a conflict now, read on the active GM's client.
  * @param {string} id
+ * @param {(id: string) => object|null} [read=getConflict] Where the conflicts it touched are read from now: a copy the
+ *   caller holds already, not changed here.
  * @returns {{entry: UndoEntry|null, refusal: string}}
  */
-export function undoFor(id) {
+export function undoFor(id, read = getConflict) {
 	const entry = LAST.get(id) ?? null;
 	const now = entry ? Object.fromEntries(Object.keys(entry.after).map((key) => {
-		const conflict = getConflict(key);
+		const conflict = read(key);
 		return [key, conflict ? placeOf(conflict) : null];
 	})) : {};
 	return { entry, refusal: undoRefusal(entry, now) };

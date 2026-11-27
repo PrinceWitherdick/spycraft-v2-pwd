@@ -1,6 +1,6 @@
 import { postNote } from "../../chat/cards.js";
 import { t } from "../../i18n.js";
-import { AUTO_COUNT, autoStep, groupAutoStep } from "../../rules/conflict-table.js";
+import { AUTO_COUNT, autoStep, groupAutoStep, heldStep } from "../../rules/conflict-table.js";
 import { stageOf } from "../../rules/conflict-view.js";
 import { SIDES } from "../../rules/conflicts.js";
 import { CONFLICT_HOOK, SETTINGS, getSetting } from "../../settings.js";
@@ -13,7 +13,7 @@ import { HANDLERS } from "./handlers.js";
 
 // ---------- The round at the table (M160) ----------
 
-/** Fired on this client as a count to reveal or resolve ticks, so the window shows it. */
+/** Fired on this client as a count to reveal or resolve starts, stops or ticks (`{tick: true}`), so the window shows it. */
 export const AUTO_HOOK = `${SYSTEM_ID}.conflictAuto`;
 
 /**
@@ -37,14 +37,16 @@ export function rollsTied(conflict) {
 /**
  * A pair's facts for autoStep.
  * @param {object} conflict
+ * @param {boolean} [held=true] Whether a step held for its button counts (heldStep).
  * @returns {object}
  */
-const autoFacts = (conflict) => ({
+const autoFacts = (conflict, held = true) => ({
 	combat: Boolean(conflict.combat),
 	stage: stageOf(conflict),
 	rolled: SIDES.every((side) => readRoll(conflict, side)),
 	helpersMissing: SIDES.reduce((sum, side) => sum + missingHelpers(conflict, side).length, 0),
-	tied: rollsTied(conflict)
+	tied: rollsTied(conflict),
+	held: held ? heldStep(conflict) : ""
 });
 
 /** The counts running on the active GM's client, by conflict or group id: `{key, step, at, timer, id}`. */
@@ -57,22 +59,34 @@ const spent = new Set();
 let ticker = null;
 
 /**
+ * The step a conflict, or its group, takes by itself now.
+ * @param {object} conflict
+ * @param {object[]} pairs Its group's active pairs; none for a conflict alone.
+ * @param {boolean} held Whether a step held for its button counts.
+ * @returns {"reveal"|"resolve"|null}
+ */
+function stepDue(conflict, pairs, held) {
+	const auto = getSetting(SETTINGS.conflictAutoAdvance) !== false;
+	return conflict.group
+		? groupAutoStep(auto, pairs.map((pair) => autoFacts(pair, held)))
+		: autoStep({ auto, ...autoFacts(conflict, held) });
+}
+
+/**
  * The step a conflict, or its group, takes by itself now, and the key of that count.
  * @param {object} conflict
  * @returns {{step: string, key: string, unit: string}|null}
  */
 function dueStep(conflict) {
-	const auto = getSetting(SETTINGS.conflictAutoAdvance) !== false;
 	const unit = conflict.group?.id ?? conflict.id;
-	const step = conflict.group
-		? groupAutoStep(auto, groupPairs(conflict).filter((pair) => pair.status === "active").map(autoFacts))
-		: autoStep({ auto, ...autoFacts(conflict) });
+	const step = stepDue(conflict, conflict.group ? groupPairs(conflict).filter((pair) => pair.status === "active") : [], true);
 	return step ? { step, unit, key: `${unit}|${conflict.round}|${step}` } : null;
 }
 
 /** Keep the tick going while a count runs. */
 function tick() {
-	if (counts.size && !ticker) ticker = setInterval(() => Hooks.callAll(AUTO_HOOK), 1000);
+	// The second's tick only counts down; a count starting, stopping or running out redraws the window's board.
+	if (counts.size && !ticker) ticker = setInterval(() => Hooks.callAll(AUTO_HOOK, { tick: true }), 1000);
 	if (!counts.size && ticker) {
 		clearInterval(ticker);
 		ticker = null;
@@ -149,13 +163,22 @@ export function stopAuto(conflict) {
 }
 
 /**
- * Hold a conflict's step for its button, this round: an undone step doesn't run again by itself (M162 item 2).
- * @param {object} conflict As it is now, or about to be saved.
+ * Hold the step each conflict would take by itself for its button, this round: an undone step doesn't run again by
+ * itself (M162 item 2). Marks them in place (`autoHeld`, read by heldStep), so the one save that restores them holds it
+ * too, and stops any count running for them now, so none fires while that save is under way.
+ * @param {object[]} restored The conflicts about to be saved: one, or a group's pairs.
  */
-export function holdAuto(conflict) {
-	const next = conflict?.status === "active" ? dueStep(conflict) : null;
-	if (next) spent.add(next.key);
-	stopAuto(conflict);
+export function holdAuto(restored) {
+	for (const conflict of restored) {
+		stopAuto(conflict);
+		if (conflict.status !== "active") continue;
+		// A group's step reads every active pair, as each will stand once saved.
+		const pairs = conflict.group
+			? groupPairs(conflict).map((pair) => restored.find((each) => each.id === pair.id) ?? pair).filter((pair) => pair.status === "active")
+			: [];
+		const step = stepDue(conflict, pairs, false);
+		if (step) conflict.autoHeld = { round: conflict.round, step };
+	}
 }
 
 /** Called during init: watch the conflicts on the active GM's client. */

@@ -56,7 +56,7 @@
 
 	<p class="spycraft-conflict__cta spycraft-conflict__cta--{{board.cta.tone}}" role="status" aria-live="polite"><i class="{{board.cta.icon}}" inert></i> {{board.cta.text}}</p>
 	{{#if board.auto}}
-	<p class="spycraft-conflict__auto"><i class="fa-solid fa-stopwatch" inert></i> <span>{{board.auto.text}}</span> <button type="button" data-action="stopAuto"><i class="fa-solid fa-hand" inert></i> {{localize "spycraft.conflict.table.stopAuto"}}</button></p>
+	<p class="spycraft-conflict__auto" data-step="{{board.auto.step}}"><i class="fa-solid fa-stopwatch" inert></i> <span>{{board.auto.text}}</span> <button type="button" data-action="stopAuto"><i class="fa-solid fa-hand" inert></i> {{localize "spycraft.conflict.table.stopAuto"}}</button></p>
 	{{/if}}
 
 	{{#if board.group}}

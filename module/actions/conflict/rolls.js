@@ -3,6 +3,7 @@ import { synergyBoost } from "../../chat/group-card.js";
 import { t, warn } from "../../i18n.js";
 import { cardOutcome } from "../../rules/check-card.js";
 import { sideHelp } from "../../rules/conflict-play.js";
+import { activeHelpers } from "../../rules/conflict-table.js";
 import { PROMPT_TAGS, crisisCheck, promptCheck, promptModifiers, roleOf, sidePowerItems } from "../../rules/conflicts.js";
 import { rollSkillCheck } from "../check.js";
 import { rollSave } from "../save.js";
@@ -52,6 +53,19 @@ export function linkedCard(conflict, side, prompt = null) {
 }
 
 /**
+ * Whether a conflict's slot for a card's link is open (M157): the conflict keeps its cards and is active, the link is
+ * this round's, and no card still in the log holds the slot (its card deleted frees it).
+ * @param {object|null|undefined} conflict
+ * @param {{round: number, side: string, prompt?: string|null}|null|undefined} link
+ * @returns {boolean}
+ */
+export function slotOpen(conflict, link) {
+	if (!conflict?.cards || conflict.status !== "active" || !link || link.round !== conflict.round) return false;
+	const held = conflict.cards[cardSlot(link)];
+	return !(held && game.messages.has(held));
+}
+
+/**
  * Whether a card may take a conflict's slot (M157): the first for the round's side, prompt or helper, rolled by a user who
  * plays that side, while the slot is free (its card deleted frees it).
  * @param {object} conflict
@@ -60,9 +74,7 @@ export function linkedCard(conflict, side, prompt = null) {
  */
 export function acceptsCard(conflict, message) {
 	const link = cardState(message)?.conflict;
-	if (!conflict?.cards || conflict.status !== "active" || !link || link.round !== conflict.round) return false;
-	const held = conflict.cards[cardSlot(link)];
-	if (held && game.messages.has(held)) return false;
+	if (!slotOpen(conflict, link)) return false;
 	const author = message.author;
 	return Boolean(author) && controlsSide(conflict, link.side, author);
 }
@@ -114,8 +126,8 @@ export function readRoll(conflict, side, prompt = null) {
  */
 export function helperRolls(conflict, side) {
 	// A helper sitting the round out doesn't hold it (M160 item 4).
-	const out = conflict.sitOut?.[side] ?? [];
-	return new Map(sideHelpers(conflict, side).filter((actor) => !out.includes(actor.uuid)).map((actor) => [actor.uuid, readRoll(conflict, side, { id: helpId(actor.uuid) })]));
+	const helpers = activeHelpers(sideHelpers(conflict, side).map((actor) => actor.uuid), conflict.sitOut?.[side]);
+	return new Map(helpers.map((uuid) => [uuid, readRoll(conflict, side, { id: helpId(uuid) })]));
 }
 
 /**
