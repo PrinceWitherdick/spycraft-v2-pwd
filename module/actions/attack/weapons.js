@@ -34,12 +34,12 @@ export const isVehicleWeapon = (item) => (item.system.category === "vehicle") ||
 /**
  * The weapons in an agent's Primary and Secondary Weapon boxes (p501): the ones
  * chosen for them, or else the first in sheet order. Vehicle weapons go with
- * their vehicle.
+ * their vehicle. Only an agent has the boxes (system.gear); an NPC or vehicle takes its first two weapons.
  * @param {Actor} actor
  * @returns {{weapons: Item[], primary: Item|undefined, secondary: Item|undefined}}
  */
 export function weaponSlots(actor) {
-	const gear = actor.system.gear;
+	const gear = actor.system.gear ?? {};
 	const weapons = weaponsOf(actor).filter((item) => !isVehicleWeapon(item));
 	const chosen = (id, taken) => (id ? weapons.find((item) => (item.id === id) && (item !== taken)) : undefined);
 	let primary = chosen(gear.primaryWeapon);

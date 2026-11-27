@@ -31,7 +31,7 @@ import { relativeFacts, targetTypeOf } from "./opponent-facts.js";
 import { BLOWN_FLAG, IN_CHARACTER_FLAG } from "../rules/identities.js";
 import { LAST_FIRED_FLAG, firedThisRound } from "../rules/weapon-quirks.js";
 import { combatantOf, shotClock } from "./initiative.js";
-import { droppedThisRound } from "../rules/known-boxes.js";
+import { droppedThisRound, snakeDie } from "../rules/known-boxes.js";
 
 /**
  * Feats' and class abilities' rules in play (module/rules/feat-rules.js):
@@ -339,17 +339,22 @@ export function rollRules(actor, roll, context, { ticked = new Set(), scope = nu
  * @param {Actor|null} actor
  * @param {Actor|null} [roller] Whoever makes the roll.
  * @param {object[]} [rules] The roller's rules, when the roll has already read them (actorRules).
+ * @param {object} [options]
+ * @param {string} [options.weapon] An attack's weapon id, "" unarmed: Snake Strike's die goes only with the weapon drawn
+ *   for its Feint (p177; M151; module/rules/known-boxes.js snakeDie). Left out, `snakeFeinted` doesn't ask.
  * @returns {object|undefined}
  */
-export function targetContext(actor, roller = null, rules = undefined) {
+export function targetContext(actor, roller = null, rules = undefined, { weapon } = {}) {
 	if (!actor) return undefined;
+	const facts = roller ? relativeFacts(roller, actor, rules ?? actorRules(roller)) : {};
+	if (weapon !== undefined && facts.snakeFeint) facts.snakeFeinted = snakeDie(facts.snakeFeint, weapon);
 	return {
 		special: targetKind(actor) === "special", statuses: [...(actor.statuses ?? [])],
 		// Vulnerable by any condition that brings it, flat-footed or helpless among them (p344).
 		vulnerable: Boolean(actor.system?.conditionEffects?.vulnerable),
 		// An animal, a person, or another kind of actor (Game Hunter, p45; M111).
 		type: targetTypeOf(actor),
-		...(roller ? relativeFacts(roller, actor, rules ?? actorRules(roller)) : {})
+		...facts
 	};
 }
 

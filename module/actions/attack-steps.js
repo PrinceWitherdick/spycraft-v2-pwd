@@ -14,7 +14,7 @@
  *   target's Stand Off (module/actions/stand-off.js), then You Better Think Again's (module/actions/guarding.js).
  * - `card`: once the costs are paid, as the card is put together. A step returns fields for the card's `attack`; a step
  *   with `targetBound` names fields that go with the first target alone, which a split trick's cards at other opponents
- *   leave off. Gun-Fu's vengeance (module/actions/hit-triggers.js).
+ *   leave off. Gun-Fu's vengeance and Snake Strike's die (module/actions/hit-triggers.js).
  * - `rolled`: once the d20 is rolled, before the first card posts. A step returns fields for that card. Clockwork
  *   Action's die (module/actions/weapon-quirks.js).
  * - `after`: once the card (or a hang time's note) has posted and the action's time is counted. Feints used up
@@ -52,6 +52,9 @@
  * @property {string} [weaponName] From `ready` on: the weapon's name, or the unarmed attack's.
  * @property {number|null} [distance] From `ready` on: the feet to the target.
  * @property {object} [featWeapon] From `card` on: the weapon as feats read it.
+ * @property {object} [featTarget] From `card` on: the first target as feats read it (module/actions/feat-rules.js
+ *   targetContext), if any.
+ * @property {object[]} [applied] From `card` on: the feats' and abilities' rules the attack and its damage apply.
  * @property {object} [card] At `rolled`: the card about to post, whose `attack.notes` a step may add to.
  * @property {number} [natural] At `rolled`: the d20's natural roll.
  * @property {ChatMessage} [message] At `after`: the card posted, or the hang time's note.

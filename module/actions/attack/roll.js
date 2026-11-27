@@ -90,7 +90,7 @@ import { matchWhen } from "../../rules/feat-conditions.js";
 import { actorToken, currentTargets, distanceBetween, shownName } from "../scene.js";
 import { isCornered, readsMap, sightsOf } from "../map-reading.js";
 import { emptyBesideOf } from "../stance-moves.js";
-import { finalRuleOf, snakeDie } from "../../rules/known-boxes.js";
+import { finalRuleOf } from "../../rules/known-boxes.js";
 import { drawnWeapons, isImprovised, readyForAttack, readyToUse } from "../readiness.js";
 import { handsFor, heldOneHanded } from "../../rules/readiness.js";
 import { weaponAttackTime } from "../../rules/weapon-handling.js";
@@ -262,7 +262,8 @@ const bounceLimit = (actor) => Math.max(0, actor.system.attributes?.dex?.mod ?? 
  * @param {{token: Token, actor: Actor}[]|null} [options.targets] Who the attack is aimed at, in place of this user's
  *   targets: a group attack's member's own (M154).
  * @param {Token|null} [options.from] The token attacking, in place of the actor's first: a group attack's member.
- * @param {{id: string}|null} [options.group] The group attack the card belongs to (module/actions/crowd.js).
+ * @param {{id: string}|null} [options.group] The group attack the card belongs to (module/actions/crowd.js), kept on the
+ *   card as `crowd`: a group check's cards use `group` for their own link.
  * @returns {Promise<ChatMessage|null>}
  */
 export async function rollAttack(actor, {
@@ -474,11 +475,10 @@ export async function rollAttack(actor, {
 	// and whether the map's light is read, which a sight's note gives way to (p319, p321).
 	const besideFree = dialogRules.some((rule) => rule.when?.emptyBeside !== undefined) ? emptyBesideOf(actor, from) : undefined;
 	const presetRule = preset?.finalRule ?? (preset?.finalFrom && preset.finalFrom !== "feat" ? "" : undefined);
-	const withSnake = (facts) => (facts?.snakeFeint ? { ...facts, snakeFeinted: snakeDie(facts.snakeFeint, weapon?.id ?? "") } : facts);
 	const attackContext = {
 		...roller, weapon: weaponContext, aimed, braced: actor.statuses.has("braced"),
 		emptyBeside: besideFree, finalRule: presetRule, mapLight: readsMap("light"),
-		target: target ? { ...withSnake(targetContext(target.actor, actor, dialogRules)), flanked: flanks, reachGap: gapAt(distance) } : undefined
+		target: target ? { ...targetContext(target.actor, actor, dialogRules, { weapon: weapon?.id ?? "" }), flanked: flanks, reachGap: gapAt(distance) } : undefined
 	};
 	const offeredRules = new Map([
 		...rollRules(actor, "attack", attackContext, { scope: "attack", rules: dialogRules }).offered,
@@ -1003,9 +1003,9 @@ export async function rollAttack(actor, {
 				// A Black Cat's curse (p191).
 				+ conditionCosts(actor.system.conditionEffects).error
 				// Hot-loaded rounds (p319; M146).
-				+ (weapon ? profile.error ?? 0 : 0)
-				// Suppressive Fire's final attacks are the only checks the action makes, so they take its +1 (p363; M150).
-				+ (finalFrom === "suppressiveFire" ? ACTIONS.suppressiveFire.error : 0),
+				+ (weapon ? profile.error ?? 0 : 0),
+			// What the final attack comes from, whose error range it takes (Suppressive Fire's +1, p363; M150).
+			finalFrom,
 			// Both Guns Blazing takes a handgun's final attack penalty away (p86).
 			finalPenalty: finalFrom && !effects.noFinalPenalty ? FINAL_ATTACK[finalFrom].penalty : 0,
 			// Adjusted fire's morale with an indirect attack at the same target (p302).
@@ -1133,8 +1133,8 @@ export async function rollAttack(actor, {
 	};
 	if (Object.keys(spent).length) await weapon.update(spent);
 	const catchPhrase = catchPhraseOffer(actor);
-	// The features' fields on the card, once its costs are paid: Gun-Fu's vengeance.
-	stepContext.featWeapon = finalContext.weapon;
+	// The features' fields on the card, once its costs are paid: Gun-Fu's vengeance, Snake Strike's die.
+	Object.assign(stepContext, { featWeapon: finalContext.weapon, featTarget: finalContext.target, applied: [...attackRules.applied, ...damageRules.applied] });
 	const stepFields = await attackStepFields("card", stepContext);
 	const card = {
 		actor: actor.uuid,
@@ -1224,8 +1224,6 @@ export async function rollAttack(actor, {
 			// M65: Autofire Mastery's mark for teammates, a Backhand's Intimidate bonus, and Gun-Fu's vengeance (p68, p86, p182).
 			...(ranged && effects.teamMark > 0 ? { teamMark: Math.trunc(effects.teamMark) } : {}),
 			...(effects.backhand ? { backhand: true } : {}),
-			// Snake Strike's die went with it, which its first hit uses (p177; M151; module/actions/hit-triggers.js).
-			...(finalContext.target?.snakeFeinted === true && [...attackRules.applied, ...damageRules.applied].some((rule) => rule.when?.targetFeinted === "snake") ? { snakeStrike: true } : {}),
 			// A non-final unarmed attack by a character whose reaction answers a second unarmed hit (Brawling Supremacy, p187).
 			...(kind === "unarmed" && action !== "finalAttack" && rules.some((rule) => rule.kind === "reaction" && rule.trigger === "secondHit") ? { countHits: true } : {}),
 			...stepFields.fields,
@@ -1285,15 +1283,14 @@ export async function rollAttack(actor, {
 	/**
 	 * One of a split trick's attacks at another opponent (Hurricane Kick, p188): their Defense with no cover, their
 	 * critical range and price, and nothing the first target alone brings (Dueling Mastery's count, and the steps'
-	 * fields bound to the target, such as Gun-Fu's vengeance). A dart's or shuriken's (M151) meets its target's cover too.
-	 * The attack bonus stays the first attack's.
+	 * fields bound to the target, such as Gun-Fu's vengeance and Snake Strike's die). A dart's or shuriken's (M151) meets
+	 * its target's cover too. The attack bonus stays the first attack's.
 	 * @param {{token: Token, actor: Actor}} entry
 	 * @returns {object} What the card takes in place of the first target's.
 	 */
 	const kickAt = (entry) => {
 		const own = criticalAgainst(entry.actor, damage.types);
-		// Snake Strike's die is the first target's alone (p177; M151).
-		const { missedInitiative: _missed, snakeStrike: _snake, ...rest } = card.attack;
+		const { missedInitiative: _missed, ...rest } = card.attack;
 		for (const key of stepFields.targetBound) delete rest[key];
 		// A dart's or shuriken's other attacks (p306–307; M151) are thrown, so each target's cover is read from the map as
 		// the first's was, and only one within 5 ft. is adjacent.
@@ -1320,7 +1317,7 @@ export async function rollAttack(actor, {
 		});
 		// The features' fields on the first card once its d20 is rolled: Clockwork Action's die.
 		const rolled = await attackStepFields("rolled", { ...stepContext, card, natural });
-		message = await postCheckCard(actor, { ...card, natural, ...(rolledTwice ? { rolledTwice } : {}), ...rolled.fields, ...(group ? { group } : {}) }, roll);
+		message = await postCheckCard(actor, { ...card, natural, ...(rolledTwice ? { rolledTwice } : {}), ...rolled.fields, ...(group ? { crowd: group } : {}) }, roll);
 		for (let extra = 1; extra < Math.max(1, featTrick?.attacks ?? 1, flurry); extra++) {
 			const again = await new Roll("1d20").evaluate();
 			// A Hurricane Kick at another opponent meets their own Defense and critical range (p188; M74).

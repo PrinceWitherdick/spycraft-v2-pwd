@@ -675,9 +675,9 @@ export function registerManeuvers() {
 				tags: [...part.tags],
 				// Impress (Cha) in place of the maneuver's own skill (Fan Service, p205).
 				...(side.key === "a" ? side.swap : {}),
-				// The acting side's check is made for the maneuver, which feats may name (module/rules/feat-conditions.js), with the
-				// action's error range (Feint, Tire and Trip +1, p354–355; M150).
-				...(side.key === "a" ? { action: state.maneuver, errorIncrease: ACTIONS[state.maneuver]?.error ?? maneuver.error ?? 0 } : { action: `${state.maneuver}Resist` }),
+				// The acting side's check is made for the maneuver, which feats may name (module/rules/feat-conditions.js), and
+				// brings the action's error range (Feint, Tire and Trip +1, p354–355; M150; rollQuickCheck).
+				action: side.key === "a" ? state.maneuver : `${state.maneuver}Resist`,
 				// A sweep's single roll is against them all (M88).
 				reason: t(side.key === "a" ? "spycraft.maneuvers.reason" : "spycraft.maneuvers.resist", {
 					maneuver: t(`spycraft.maneuvers.names.${state.maneuver}`),

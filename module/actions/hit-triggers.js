@@ -417,4 +417,12 @@ export function registerHitTriggers() {
 			return vengeance > 0 ? { vengeance } : undefined;
 		}
 	});
+	// Snake Strike's die went with the attack, which its first hit uses (p177; M151; syncHitCard): the opponent
+	// was Feinted with it for this weapon (module/actions/feat-rules.js targetContext) and a rule read so. The first
+	// target's alone.
+	registerAttackStep("snakeStrike", {
+		targetBound: true,
+		card: ({ featTarget, applied = [] }) => (featTarget?.snakeFeinted === true && applied.some((rule) => rule.when?.targetFeinted === "snake")
+			? { snakeStrike: true } : undefined)
+	});
 }

@@ -8,7 +8,7 @@ import {
 } from "../rules/check-fields.js";
 import { checksFor, findCheck } from "../rules/checks-table.js";
 import { doublesDice } from "../rules/classes.js";
-import { COVER_LEVELS, dispositionSide } from "../rules/combat.js";
+import { ACTIONS, COVER_LEVELS, dispositionSide } from "../rules/combat.js";
 import { checkConditions, conditionCosts, steadyModifiers, underwaterPenalty } from "../rules/conditions.js";
 import { checkGearEffect, kitFor } from "../rules/gear.js";
 import { GROUP_ROLE_RULES } from "../rules/group-checks.js";
@@ -1495,6 +1495,8 @@ function againstVillain(assembled, aimedAt, actor) {
  * @param {number|null} [input.dc]
  * @param {string} [input.reason]
  * @param {object} [input.extra] Merged into the card's state.
+ * @param {string} [input.action] The action the check is made for (a key of ACTIONS, or a contest's own such as
+ *   "feintResist"), which feats may name; an ACTIONS key brings its error range (Table 5.15, p354–355).
  * @param {number} [input.errorIncrease=0] More error range, such as Table 2.31 gives a target resisting a request.
  * @param {Actor|null} [input.aimedAt] Whom the check is against, for the situations that count here: an earlier
  *   threat or error against the same character (module/actions/check-tags.js).
@@ -1533,7 +1535,8 @@ export async function rollQuickCheck(actor, {
 	});
 	const applied = [...modifiers, ...(situation?.modifier ? [{ label: "unnamed", value: situation.modifier }] : [])]
 		.filter((modifier) => modifier.value);
-	const added = errorIncrease + (situation?.error ?? 0);
+	// The action's own error range comes with it (Table 5.15, p354–355; M150): a Feint's, a Diversion's, a Joint Action's.
+	const added = errorIncrease + (ACTIONS[action]?.error ?? 0) + (situation?.error ?? 0);
 	// A check aimed at a henchman or mastermind threatens less often, and costs more to activate (p449–450).
 	const villain = settleCosts(assembled, featRules, actor, aimedAt);
 	if (capRefused(assembled, situation?.capMax)) return null;

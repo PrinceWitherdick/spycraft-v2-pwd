@@ -698,7 +698,9 @@ the points that may stop the attack, `attackStepFields(point, context)` for the 
   `weaponName` and `distance`.
 - `card`, after the costs, as the card is put together: a step returns fields for `card.attack`. With `targetBound`
   its fields go with the first target alone, and a Hurricane Kick's cards at other opponents leave them off (`kickAt`).
-  `vengeance` (hit-triggers.js, `takeVengeance`).
+  The context adds `featTarget` (feat-rules.js `targetContext`, with `snakeFeinted`) and `applied` (the attack and
+  damage rules applied). `vengeance` (hit-triggers.js, `takeVengeance`), then `snakeStrike` (hit-triggers.js, Snake
+  Strike's die once the target is feinted).
 - `rolled`, once the d20 is rolled and before the first card posts (not for a hang time's delayed check): a step
   returns fields for that card, and may add to `card.attack.notes`. `clockwork` (weapon-quirks.js, `errorGuard`).
 - `after`, once a card or hang time note has posted and the action's time is counted, before the hidden status

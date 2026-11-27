@@ -323,12 +323,16 @@ export const SQUARE_DEFENSE = 15;
 /** CQB Range's far edge in feet (p329), unless a campaign quality moves it (p408–409). */
 export const CQB_RANGE = 30;
 
-/** What a final attack comes from: Cover Fire's costs 1 action die, Suppressive Fire's −4 (p358, p363). */
+/**
+ * What a final attack comes from: Cover Fire's costs 1 action die, Suppressive Fire's −4 (p358, p363). `error`: the
+ * error range the action gives its final attacks: Suppressive Fire's are the only checks it makes, so they take its +1
+ * (p363; M150).
+ */
 export const FINAL_ATTACK = Object.freeze({
-	coverFire: { dice: 1, penalty: 0 },
-	suppressiveFire: { dice: 0, penalty: -4 },
+	coverFire: { dice: 1, penalty: 0, error: 0 },
+	suppressiveFire: { dice: 0, penalty: -4, error: ACTIONS.suppressiveFire.error },
 	// A feat's or class ability's reaction, which says what the attack carries (module/rules/feat-rules.js).
-	feat: { dice: 0, penalty: 0 }
+	feat: { dice: 0, penalty: 0, error: 0 }
 });
 
 /** Strafe: at least 9 shots, 3 a square (ACTIONS.strafe), at most 10 squares, each target +2 Defense more than the last (p362–363). */
@@ -598,6 +602,7 @@ export const ATTACK_MODIFIER_LABELS = Object.freeze([
  * - `calledShot` ({armor: "", "P", "M" or "F", helmet}), `surfaces` (Bounce);
  * - `flanking`, `target` (what the target's conditions give attackers), `conditions` (the attacker's own penalties);
  * - `size`, `discretionary`, `gear`, `morale`, `unnamed`, `threatIncrease`, `errorIncrease`;
+ * - `finalPenalty`, and `finalFrom` (a FINAL_ATTACK key), what a final attack comes from;
  * - `campaign`, what a campaign quality adds to every attack (subtle's −1, p410);
  * - `feats`, feats' and class abilities' modifiers, and `effects`, their effects on the attack
  *   (module/rules/feat-rules.js EFFECTS): aimBonus, flankBonus, noIntoMeleePenalty, noOutOfMeleePenalty,
@@ -671,9 +676,10 @@ export function assembleAttack({
 	]);
 
 	// Ranges: the weapon's, widened by the action (but not a free trick), being untrained, melee fire and improvising
-	// (p330–332, p354).
+	// (p330–332, p354). A final attack takes what the action it comes from gives (FINAL_ATTACK).
 	const trickError = freeTrick ? 0 : (ACTIONS[trick]?.error ?? 0);
-	const actionError = (ACTIONS[action]?.error ?? 0) + (trick !== "none" ? trickError * (trick === "bounce" ? Math.max(1, surfaces) : 1) : 0);
+	const finalError = action === "finalAttack" ? FINAL_ATTACK[options.finalFrom]?.error ?? 0 : 0;
+	const actionError = (ACTIONS[action]?.error ?? 0) + finalError + (trick !== "none" ? trickError * (trick === "bounce" ? Math.max(1, surfaces) : 1) : 0);
 	const error = Math.max(0, (errorRange ?? BASE_ERROR)
 		+ actionError
 		+ (basics.trained ? 0 : UNTRAINED_ERROR + (proficiencyAction(action, trick) ? UNTRAINED_ERROR : 0))
