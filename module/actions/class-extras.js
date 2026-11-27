@@ -1,4 +1,4 @@
-import { appendControls, flagState, postNote } from "../chat/cards.js";
+import { appendControls, flagState, flaggedMessages, postNote } from "../chat/cards.js";
 import { t, warn } from "../i18n.js";
 import { onceAtATime } from "../queries.js";
 import {
@@ -164,6 +164,20 @@ async function runSwitcheroo(actor, _rule, { cargo }) {
 }
 
 /**
+ * Draw a holder's Switcheroo cards again when their kept flag changes, on every client: the card is drawn before the
+ * flag names it, and shows the Fetch button only once it's drawn again; an earlier card the flag no longer names loses
+ * its Fetch button.
+ * @param {Actor} actor
+ * @param {object} changed
+ */
+function redrawSwitcheroo(actor, changed) {
+	if (!foundry.utils.hasProperty(changed, `flags.${SYSTEM_ID}.${SWITCHEROO_FLAG}`)) return;
+	for (const message of flaggedMessages(SWITCHEROO_CARD)) {
+		if (flagState(message, SWITCHEROO_CARD)?.holder === actor.uuid) ui.chat?.updateMessage?.(message);
+	}
+}
+
+/**
  * Roll the decoy check for each character the user controls (the GC's NPCs) or their own, from a minute on (p85).
  * @param {{holder: string, at: number}} state
  */
@@ -197,7 +211,6 @@ const fetchCargo = (message, holder) => fetching(message.id, async () => {
 	await holder.setFlag(SYSTEM_ID, SWITCHEROO_FLAG, { ...kept, fetched: true });
 	const key = FETCH_NOTES[await clockAdvance(holder, FETCH_TIME)];
 	await postNote(holder, t(`spycraft.classAbilities.switcheroo.${key}`, { name: shownName(holder), cargo: kept.cargo }));
-	ui.chat?.updateMessage?.(message);
 });
 
 /**
@@ -375,6 +388,7 @@ export function registerClassExtras() {
 	// The Switcheroo (p85) and Crowd Control (p71; M147).
 	registerActionPart({ field: "switcheroo", posts: true, prepare: prepareSwitcheroo, run: runSwitcheroo });
 	Hooks.on("renderChatMessageHTML", activateSwitcheroo);
+	Hooks.on("updateActor", redrawSwitcheroo);
 	registerActionPart({ field: "crowdControl", posts: true, prepare: prepareCrowd, run: runCrowd });
 	Hooks.on("createChatMessage", (message) => {
 		keepCrowdOrders(message).catch((error) => console.error(error));

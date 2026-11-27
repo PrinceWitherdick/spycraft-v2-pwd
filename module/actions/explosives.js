@@ -462,7 +462,8 @@ async function exposeCarried(actor, hit) {
 		const against = part?.cap ? capExposure(part, types, total) : susceptible.some((type) => types.includes(type)) ? total : null;
 		if (against == null) continue;
 		// Its owner may take half the damage with Mother Hen, and the item saves against the rest (p199; M92).
-		const save = await damageCarriedItem(item, against, { types, bonus: part?.cap ? CAP_SAVE : item.system.save ?? 0 });
+		// The cap's or explosive's own rule calls for the save, so electrical damage reaches it whatever repairs it (p314, p338).
+		const save = await damageCarriedItem(item, against, { types, bonus: part?.cap ? CAP_SAVE : item.system.save ?? 0, setOff: true });
 		if (save.spared) {
 			await postNote(actor, t("spycraft.ownGear.itemSpared", { name: item.name }), { mode: "gm" });
 			continue;

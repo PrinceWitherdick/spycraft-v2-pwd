@@ -9,7 +9,7 @@ import { addEffects, settleEffects } from "../intel.js";
 import { documentOf as actorOf } from "../vehicle-feats.js";
 import { allConflicts, charactersOf, conflictRoundLength, flatBonus, getConflict, knowersOf } from "./reading.js";
 import { advantageEntry, postConflictCard, save, sideName } from "./run.js";
-import { leadPath, turningAdvantages } from "../../rules/conflict-record.js";
+import { leadPath, roundRecord, turningAdvantages, withRecord } from "../../rules/conflict-record.js";
 import { conflictBarred, endingChanges, endingEffects, hackEffects, hackEndingSettled } from "./changes.js";
 import { buildConflict } from "./setup.js";
 import { crashBailedOut } from "../drivers.js";
@@ -63,6 +63,11 @@ export async function passRoundTime(conflict) {
  * @param {string} winner The winning side, or "none".
  */
 export function markEnded(conflict, winner) {
+	// A round resolved but ended before its record was written (in its Advantages step, say) still goes in the story
+	// (M162 item 1).
+	if (conflict.outcome && !(conflict.history ?? []).some((entry) => entry.kind === "round" && entry.round === conflict.round)) {
+		conflict.history = withRecord(conflict.history, roundRecord(conflict));
+	}
 	conflict.status = "ended";
 	conflict.winner = winner;
 	conflict.step = "outside";

@@ -31,12 +31,14 @@ import { shockedItem } from "../rules/repair.js";
  * @param {number} [options.bonus] Its Damage save bonus; the item's own (or its armor type's) by default.
  * @param {boolean} [options.critical=false] A critical hit doubles the failures (p226).
  * @param {boolean} [options.autoFail=false] It fails without a save or a shield, as a Smash's best result (p118).
+ * @param {boolean} [options.setOff=false] The damage's types are what set the item off, so it saves whatever it's
+ *   repaired with: an electric blasting cap against electrical damage, a susceptible explosive against its types (p304, p314).
  * @returns {Promise<ItemDamageResult>}
  */
-export async function damageCarriedItem(item, damage, { types = ["lethal"], bonus, critical = false, autoFail = false } = {}) {
+export async function damageCarriedItem(item, damage, { types = ["lethal"], bonus, critical = false, autoFail = false, setOff = false } = {}) {
 	if (autoFail) return { damage, dc: damageSaveDc(damage), spared: false, roll: null, total: null, failures: 1, failed: true };
-	// Electrical damage harms only an item repaired with Electronics (p338; M150).
-	if (item && types.length && types.every((type) => type === "electric") && !shockedItem(item)) {
+	// Electrical damage harms only an item repaired with Electronics (p338; M150), but one it sets off saves anyway.
+	if (item && !setOff && types.length && types.every((type) => type === "electric") && !shockedItem(item)) {
 		return { damage: 0, dc: damageSaveDc(0), spared: true, roll: null, total: null, failures: 0, failed: false };
 	}
 	const left = await shieldPossession(item, damage, { types });
