@@ -1,16 +1,18 @@
-<div class="spycraft-new-conflict-dialog">
+<div class="spycraft-new-conflict-dialog" data-memory="{{memory}}" data-quick-types="{{quickTypes}}" data-quiet-types="{{quietTypes}}" data-pursuit-types="{{pursuitKeys}}">
+	<input type="hidden" name="combat" value="{{combat}}">
 	<div class="form-group">
 		<label for="spycraft-new-conflict-type">{{localize "spycraft.conflict.type"}}</label>
 		<div class="form-fields">
-			<select id="spycraft-new-conflict-type" name="type">{{selectOptions typeOptions valueAttr="value" labelAttr="label"}}</select>
+			<select id="spycraft-new-conflict-type" name="type">{{selectOptions typeOptions selected=type valueAttr="value" labelAttr="label"}}</select>
 		</div>
 	</div>
 	<div class="form-group">
 		<label for="spycraft-new-conflict-name">{{localize "spycraft.conflict.name"}}</label>
 		<div class="form-fields"><input id="spycraft-new-conflict-name" type="text" name="name" placeholder="{{localize 'spycraft.conflict.namePlaceholder'}}"></div>
 	</div>
+	{{#if combatName}}<p class="hint spycraft-new-conflict__combat"><i class="fa-solid fa-swords" inert></i> {{localize "spycraft.conflict.starting.withFight" name=combatName}}</p>{{/if}}
 
-	<div class="form-group">
+	<div class="form-group" data-pursuit>
 		<label for="spycraft-new-conflict-pursuit">{{localize "spycraft.conflict.pursuit"}}</label>
 		<div class="form-fields">
 			<select id="spycraft-new-conflict-pursuit" name="pursuit">{{selectOptions pursuitOptions valueAttr="value" labelAttr="label"}}</select>
@@ -18,21 +20,45 @@
 		<p class="hint">{{localize "spycraft.conflict.pursuitHint" types=pursuitTypes}}</p>
 	</div>
 
+	<fieldset class="spycraft-new-conflict__setup">
+		<legend>{{localize "spycraft.conflict.setup"}}</legend>
+		<button type="button" class="spycraft-new-conflict__same" data-same-as-last hidden></button>
+		{{#each setupGroups}}
+		<div class="spycraft-new-conflict__setup-type" data-setup-type="{{type}}">
+			{{#each fields}}
+			{{#if checkbox}}
+			<label class="spycraft-new-conflict__tick"><input type="checkbox" name="{{name}}" {{#if value}}checked{{/if}}> {{label}}</label>
+			{{else}}
+			<div class="form-group">
+				<label for="spycraft-new-conflict-{{id}}">{{label}}</label>
+				<div class="form-fields">
+					{{#if options}}
+					<select id="spycraft-new-conflict-{{id}}" name="{{name}}">{{selectOptions options selected=value valueAttr="value" labelAttr="label"}}</select>
+					{{else}}
+					<input id="spycraft-new-conflict-{{id}}" type="number" name="{{name}}" value="{{value}}" step="1">
+					{{/if}}
+				</div>
+			</div>
+			{{/if}}
+			{{/each}}
+		</div>
+		{{/each}}
+		<p class="hint">{{localize "spycraft.conflict.starting.setupHint"}}</p>
+		<label class="spycraft-new-conflict__tick" data-quick><input type="checkbox" name="quick"> {{localize "spycraft.conflict.starting.quick"}}</label>
+		<label class="spycraft-new-conflict__tick" data-quiet><input type="checkbox" name="quiet"> {{localize "spycraft.conflict.starting.quiet"}}</label>
+	</fieldset>
+
 	<fieldset>
 		<legend>{{localize "spycraft.conflict.participants"}}</legend>
-		<p class="hint">{{localize "spycraft.conflict.participantsHint"}}</p>
+		<p class="hint">{{localize "spycraft.conflict.starting.participantsHint"}}</p>
 		{{#if candidates.length}}
+		<input type="search" class="spycraft-new-conflict__search" name="search" placeholder="{{localize 'spycraft.conflict.starting.search'}}" aria-label="{{localize 'spycraft.conflict.starting.search'}}">
 		<ul class="spycraft-new-conflict__candidates">
 			{{#each candidates}}
-			<li>
+			<li data-name="{{name}}">
 				<img src="{{img}}" alt="" width="28" height="28">
-				<span>{{name}}</span>
-				<select name="role.{{@index}}" aria-label="{{name}}">
-					<option value="">—</option>
-					<option value="predator">{{localize "spycraft.conflict.roles.predator"}}</option>
-					<option value="prey">{{localize "spycraft.conflict.roles.prey"}}</option>
-					{{#each @root.hunterRoles}}<option value="{{value}}">{{label}}</option>{{/each}}
-				</select>
+				<span class="spycraft-new-conflict__who">{{name}} <span class="spycraft-muted">{{kind}}{{#if onScene}} · {{localize "spycraft.conflict.starting.onScene"}}{{/if}}</span></span>
+				<select name="role.{{@index}}" aria-label="{{name}}">{{selectOptions @root.roleOptions selected=role valueAttr="value" labelAttr="label"}}</select>
 			</li>
 			{{/each}}
 		</ul>

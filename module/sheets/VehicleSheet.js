@@ -64,6 +64,7 @@ export class VehicleSheet extends EditModeMixin(HandlebarsApplicationMixin(Actor
 			refillBoost: VehicleSheet.#onRefillBoost,
 			jamming: VehicleSheet.#onJamming,
 			vtl: VehicleSheet.#onVtl,
+			startChase: VehicleSheet.#onStartChase,
 			openItem: actorSheetActions.editItem,
 			removeItem: actorSheetActions.deleteItem
 		}
@@ -74,6 +75,27 @@ export class VehicleSheet extends EditModeMixin(HandlebarsApplicationMixin(Actor
 	};
 
 	static EDIT_MODE_HINT = "spycraft.vehicle.editMode";
+
+	/**
+	 * The GC starts a chase from the vehicle's sheet (M161 item 4).
+	 * @override
+	 */
+	_getHeaderControls() {
+		const controls = super._getHeaderControls();
+		if (game.user.isGM) controls.push({ action: "startChase", icon: "fa-solid fa-car-side", label: "spycraft.conflict.starting.chaseFromVehicle" });
+		return controls;
+	}
+
+	/**
+	 * Open the new-conflict dialog as a chase with this vehicle on the Predator's side, alongside the fight it's in
+	 * (M161 item 4). The GC moves it to the Prey's as the story has it.
+	 * @this {VehicleSheet}
+	 */
+	static async #onStartChase() {
+		const { ConflictTracker } = await import("../apps/ConflictTracker.js");
+		const combat = game.combats.find((entry) => entry.started && entry.combatants.some((combatant) => combatant.actor?.uuid === this.actor.uuid));
+		await ConflictTracker.startNew({ type: "chase", combat: combat?.id ?? "", sides: { a: [this.actor.uuid] } });
+	}
 
 	/**
 	 * A new, empty vehicle opens unlocked: none of its columns typed, and nothing installed.

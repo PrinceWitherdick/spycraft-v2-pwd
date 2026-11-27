@@ -6938,7 +6938,8 @@
         "prompts": "checks the Advantages call for",
         "outside": "outside actions",
         "paused": "paused",
-        "held": "Waiting"
+        "held": "Waiting",
+        "quick": "settling the quick way"
       },
       "sideName": "{name} ({role})",
       "gcSide": "Game Control",
@@ -7277,7 +7278,9 @@
         "moneyOffer": "Money offered",
         "moneyOfferHint": "The least is a bribe for the Prey, {minimum}; each doubling of it adds +2 (Table 6.11). The interrogator pays it at the next reveal.",
         "moneyShortHint": "Under the Prey's bribe minimum of {minimum}, or not paid: no offer.",
-        "moneyDoublingsHint": "{count} doubling(s) of the {minimum} minimum: {bonus} to the interrogator's check. Paid at the next reveal."
+        "moneyDoublingsHint": "{count} doubling(s) of the {minimum} minimum: {bonus} to the interrogator's check. Paid at the next reveal.",
+        "note": "GC note",
+        "noteHint": "Only you see it, on the board."
       },
       "room": {
         "open": "Open",
@@ -7890,7 +7893,40 @@
       },
       "moneyReason": "Money offered in {conflict}",
       "moneyPaid": "{name} pays the {amount} offered.",
-      "moneyUnpaid": "{name} can't pay the {amount} offered, so there's no offer."
+      "moneyUnpaid": "{name} can't pay the {amount} offered, so there's no offer.",
+      "starting": {
+        "withFight": "A chase out of the fight on {name}: it runs alongside the combat's rounds.",
+        "sameAsLast": "Same as the last {type}",
+        "setupHint": "The starting Lead follows these, and the rest of the setup in the drawer, until round 1 is revealed or you set the Lead yourself.",
+        "quick": "Settle it the quick way",
+        "quiet": "The Prey doesn't know yet",
+        "participantsHint": "Your controlled tokens start on the Predator's side and your targets on the Prey's. A vehicle's driver rolls for it, and the side's other characters help. You can change who rolls and who helps in the tracker.",
+        "search": "Find by name",
+        "onScene": "on the scene",
+        "toldPrey": "{name} learns they're being hunted.",
+        "leadNow": "The Lead stands at {lead}.",
+        "nextDue": "Next round due: {time}",
+        "gcNote": "Note: {note}",
+        "quietLine": "The Prey doesn't know yet: you play their side, and only you see the cards.",
+        "leadFollows": "The Lead follows the setup until round 1 is revealed.",
+        "notMismatched": "These vehicles aren't mismatched, so the chase is played round by round.",
+        "clockTitle": "Move the game clock?",
+        "clockAsk": "This round lasts {length}. Move the game clock on by that much?",
+        "clockMove": "Move the clock",
+        "clockKeep": "Leave the clock",
+        "deleteGroup": "Delete all {count} pairs of {name}? This can't be undone.",
+        "clearEnded": "Clear all",
+        "clearEndedConfirm": "Delete the {count} ended conflicts in the list? This can't be undone.",
+        "endedList": "Ended ({count})",
+        "quietHint": "The Prey doesn't know yet",
+        "tellPrey": "Tell the Prey",
+        "tellPreyHint": "The Prey's players see the conflict and its cards from now on, and play their own side.",
+        "alongside": "{name}: Lead {lead}, {step}",
+        "pickNow": "Your move",
+        "open": "Open",
+        "chaseFromFight": "Start a chase",
+        "chaseFromVehicle": "Start a chase"
+      }
     },
     "intel": {
       "anyPrey": "anyone",

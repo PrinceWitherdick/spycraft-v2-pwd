@@ -929,8 +929,10 @@ export async function newMission() {
 	if (!form) return null;
 	// A conflict left running would keep its floor under stress, its ranges and its drivers' actions into the new
 	// mission: the GC may end each with no winner first (M157).
-	const { endRunningConflicts } = await import("./conflict.js");
+	const { clearEndedConflicts, endRunningConflicts } = await import("./conflict.js");
 	await endRunningConflicts();
+	// The ended ones leave the window, unless a change still waits on them (M161 item 5).
+	await clearEndedConflicts();
 	const caliber = Math.clamp(Number(form.caliber) || current, Math.min(...CALIBERS), Math.max(...CALIBERS));
 	// Under Long-Term Gear a Freelance agent's cash on hand is kept (p224): what's left now is carried into the mission.
 	const carried = game.actors.filter(keepsGear).map((actor) => ({ actor, amount: carriedCash(actor.system.cashOnHand) }));

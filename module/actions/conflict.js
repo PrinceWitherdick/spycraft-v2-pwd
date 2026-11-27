@@ -60,6 +60,6 @@ export { suggestedLead } from "./conflict/setup.js";
 export { chaseMotion, chaseOperators, chasePilotOf, chasePilotRound, chaseRange, chaseVehicles, chasingVehicles } from "./conflict/chases.js";
 export { leaveChases } from "./conflict/actions-fleet.js";
 export { registerConflicts, startConflict } from "./conflict/register.js";
-export { endRunningConflicts } from "./conflict/endings.js";
+export { clearEndedConflicts, endRunningConflicts } from "./conflict/endings.js";
 export { AUTO_HOOK, autoCountdown, missingHelpers, rollsTied, stopAuto } from "./conflict/actions-table.js";
 export { endingMoves } from "./conflict/actions-closing.js";

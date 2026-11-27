@@ -816,6 +816,23 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
     is marked "Unsettled" until then.
   - A round posts one card: the reveal's, updated with the result, the Advantages and the checks. Every conflict card
     has "Open the conflict".
+- Starting and keeping conflicts (M161):
+  - The new-conflict dialog puts the GC's controlled tokens on the Predator's side and their targets on the Prey's,
+    lists every agent, NPC, vehicle and organization in the world, and has a search box.
+  - The dialog asks for the type's own setup (a chase's Maneuvering Room, a manhunt's radius and publicity, and so
+    on). The starting Lead follows the setup until round 1 is revealed or the GC sets it, and the "begins" card waits
+    for that reveal.
+  - A "Settle it the quick way" tick for a hack, interrogation, manhunt or mismatched chase, and "Same as the last"
+    to fill in the labels and setup of the last conflict of the type.
+  - "Start a chase" on the combat tracker's menu and the vehicle sheet starts a chase alongside the fight, its sides
+    filled in. The combat tracker shows each conflict running alongside the fight, with its Lead, step and an Open
+    button.
+  - Ended conflicts leave the tabs for an "Ended" list with Clear all, and New Mission clears them. Deleting a chain or
+    a hunt's pair deletes the whole group.
+  - A slow conflict shows when its next round is due on the game clock, and Next round asks before moving the clock a
+    day or more. The GC can keep a note on the board.
+  - A manhunt can start quietly: the Prey's players don't see it and its cards go to the GC alone until the GC tells
+    the Prey.
 
 ### Gear
 - Gear, weapons, armor, vehicles, gadget mechanisms, upgrades and ammunition compendiums, with their rules

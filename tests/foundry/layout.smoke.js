@@ -465,6 +465,62 @@ describe("layout", () => {
 		expect(measured, "the M160 pieces").toBeGreaterThan(5);
 	}, BUILDING);
 
+	// What M161 adds: the new-conflict dialog's setup, quick and quiet ticks, search and candidate rows; the ended
+	// conflicts' list with Clear all; a quiet start's Tell the Prey and the GC's note in the drawer; and the strip of
+	// conflicts alongside a fight in the combat tracker.
+	it("the conflict tracker's start and ended list (M161)", async () => {
+		const { conflictAction } = await import("../../module/actions/conflict.js");
+		const { ConflictTracker } = await import("../../module/apps/ConflictTracker.js");
+		const { SYSTEM_ID } = await import("../../module/system-id.js");
+		const [hunter, quarry] = await Promise.all([makeActor("agent", { name: "Layout start hunter" }), makeActor("agent", { name: "Layout start quarry" })]);
+		const findings = [];
+		let measured = 0;
+		const audit = (where, element) => {
+			if (!element) return;
+			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
+			measured += auditLayout(element, { all: true }).length;
+		};
+		answerDialog((_dialog, element) => {
+			const type = element.querySelector("[name=type]");
+			type.value = "manhunt";
+			type.dispatchEvent(new Event("change", { bubbles: true }));
+			audit("the dialog's setup and ticks", element.querySelector(".spycraft-new-conflict__setup"));
+			audit("the dialog's candidates", element.querySelector(".spycraft-new-conflict__candidates"));
+			element.querySelector("[name=quiet]").checked = true;
+			element.querySelector("[name=name]").value = "Layout quiet";
+			for (const row of element.querySelectorAll(".spycraft-new-conflict__candidates li")) {
+				const select = row.querySelector("select");
+				if (row.dataset.name === hunter.name) select.value = "predator";
+				if (row.dataset.name === quarry.name) select.value = "prey";
+			}
+		});
+		const id = await ConflictTracker.startNew();
+		await conflictAction("patch", { id, path: "note", value: "Layout: the GC's note" });
+		const ended = await game.system.api.startConflict({ type: "chase", name: "Layout ended", sides: { a: { actors: [hunter.uuid] }, b: { actors: [quarry.uuid] } } });
+		await conflictAction("end", { id: ended.id, winner: "none" });
+		await ConflictTracker.show(id);
+		const app = await waitFor(() => {
+			const shown = foundry.applications.instances.get(`${SYSTEM_ID}-conflicts`);
+			return shown?.rendered && shown.element?.querySelector("[data-action=tellPrey]") && shown.element.querySelector(".spycraft-conflict__ended") ? shown : null;
+		}, { message: "Tell the Prey and the ended list" });
+		app.element.querySelector(".spycraft-conflict__ended").open = true;
+		app.element.querySelector(".spycraft-conflict__drawer").open = true;
+		audit("the tabs and the ended list", app.element.querySelector(".spycraft-conflict__tabs"));
+		audit("the board's facts", app.element.querySelector(".spycraft-conflict__facts"));
+		audit("the drawer's controls", app.element.querySelector(".spycraft-conflict__controls"));
+		await app.close({ animate: false });
+		const combat = await CONFIG.Combat.documentClass.create({ scene: canvas.scene?.id ?? null, active: true });
+		await combat.createEmbeddedDocuments("Combatant", [{ actorId: hunter.id }, { actorId: quarry.id }]);
+		await combat.startCombat();
+		await game.system.api.startConflict({ type: "chase", name: "Layout alongside", sides: { a: { actors: [hunter.uuid] }, b: { actors: [quarry.uuid] } } });
+		await ui.combat.render({ force: true });
+		const strip = await waitFor(() => ui.combat.element?.querySelector(".spycraft-combat-conflicts"), { message: "the combat tracker's strip" });
+		audit("the combat tracker's strip", strip);
+		await combat.delete();
+		expect(findings, listed(findings)).toEqual([]);
+		expect(measured, "the M161 pieces").toBeGreaterThan(5);
+	}, BUILDING);
+
 	// What M159 adds: a hack's setup with the terminal tick under Internal Access, the stage's seized devices, and an
 	// interrogation's money offer with its hint.
 	it("the conflict tracker's terminal tick, seized devices and money offer (M159)", async () => {

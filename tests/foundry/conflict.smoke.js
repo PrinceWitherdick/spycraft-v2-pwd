@@ -392,7 +392,7 @@ describe("conflict", () => {
 			expectClean(element, "the new-conflict dialog");
 			fill(element, { type: "manhunt", name: "Smoke hunt" });
 			for (const row of element.querySelectorAll(".spycraft-new-conflict__candidates li")) {
-				const name = row.querySelector("span").textContent;
+				const name = row.dataset.name;
 				const select = row.querySelector("select");
 				if (name === hunter.name) select.value = "predator";
 				if (name === prey.name) select.value = "prey";

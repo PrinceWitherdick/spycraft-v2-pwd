@@ -5727,6 +5727,36 @@ p388) were the ones M157 and M158 read. Details in `docs/design/architecture.md`
   card's foot) and the `text-centring` skill for the new buttons. The nudges need a player client and aren't in a
   batch yet.
 
+### M161: Starting and keeping conflicts (built; not yet smoke-tested in Foundry)
+`docs/plans/m157-m162.md` §3, M161 items 1–7. No page numbers changed. Details in `docs/design/architecture.md`,
+"Starting and keeping conflicts (M161)".
+- **1. Sides from the map.** The GC's controlled tokens start on the Predator's side and their targets on the Prey's
+  (`startRole`); the dialog lists every agent, NPC, vehicle and organization in the world, those given a side first,
+  then those on the scene (`sortCandidates`), with a search box (`matchesSearch`).
+- **2. The type's own setup in the dialog** (`DIALOG_SETUP`, `dialogSetup`): a chase's Room, a hack's access and
+  Security, an approach, an interrogation's force, risk and repeat, a manhunt's radius, authority and notoriety. The
+  Lead follows the setup (`leadFollows`) until round 1 is revealed or the GC sets it; the "begins" card posts with the
+  first reveal or quick version (`startsNow`, `postBegins`).
+- **3.** A "Settle it the quick way" tick opens the quick version at once; a chase that isn't mismatched says so.
+- **4. A chase out of a fight.** "Start a chase" on the combat tracker's menu (sides by disposition, `combatSides`) and
+  the vehicle sheet's header open the dialog as a chase alongside the combat. A strip under the tracker's header shows
+  each conflict alongside the fight (Lead, step, "Your move") with Open.
+- **5. Ended and slow conflicts.** Settled ended conflicts leave the tabs for an "Ended" list with Clear all
+  (`splitEnded`, `clearEnded`); New Mission clears those with no change waiting (`clearedOnNewMission`); Delete takes a
+  group's pairs (`deletedWith`). A round of an hour or more shows its next round's time on the game clock
+  (`nextRoundDue`, from `roundStarted`); Next round on a round of a day or more asks before moving the clock
+  (`asksClock`, `keepClock`). The GC's note (`note`) shows on the board to them alone.
+- **6. A quiet start.** "The Prey doesn't know yet" for a manhunt (`quiet`, `inTheDark`): the Prey's players don't see
+  the conflict or control their side, and its cards are whispered to the GC, until Tell the Prey (`tellPrey`).
+- **7. The dialog remembers** each type's labels and setup (client setting `conflictLastStart`), with "Same as the last".
+- Unit tests: 18,154 before; 18,171 after, all passing (`tests/rules/m161-start.test.js`). `npm run lint` and `npm run
+  build` pass. No pack changed. `conflict.smoke.js`'s dialog test reads a candidate's name from the row.
+- **Not run (no Foundry in the cloud session):** `tests/foundry/m161-start.smoke.js` (the dialog's search and setup,
+  the Lead following it, the begins card at the reveal, Same as the last, a quiet manhunt and Tell the Prey, a chase
+  out of a fight and its strip, the ended list and Clear all, a group deleted together, a slow round's clock), the
+  layout batch's new M161 test (the dialog, the ended list, the drawer's controls, the combat tracker's strip) and the
+  `text-centring` skill for the new buttons.
+
 ## Planned: the combat audit (2026-11-25)
 Five auditors read the combat system on 2026-11-25: p325–363 against the code, every combat option by whether the fight
 applies it, a fight walked click by click, and the combat code for faults. The rules are nearly all there. What's left is
@@ -5749,7 +5779,7 @@ order and the open questions are in `docs/plans/m149-m156.md`. M149–M156 are b
 Five auditors read p365–390 against the code, the conflict window as played, and the conflict code for faults and for
 what a player's client can write. The engine and its 137 Strategies are sound and brainwashing has no gap. Chases have
 gaps where they meet vehicles and attacks, a few queries trust the asker, and the window asks a lot of clicks and keeps
-no record. The briefs and open questions are in `docs/plans/m157-m162.md`. M157–M160 are built (above).
+no record. The briefs and open questions are in `docs/plans/m157-m162.md`. M157–M161 are built (above).
 
 - **M157: A conflict's state.** Dice a player can mint, prompts skipped after failing, End and Start Chase run twice,
   combats deleted or stepped back, Fade above 7, a seduction's end undone.

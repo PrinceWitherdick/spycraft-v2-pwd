@@ -39,6 +39,7 @@ import { documentOf as actorOf } from "../vehicle-feats.js";
 import { conflictEffects, preySecurity, withRoomEase } from "./setup.js";
 import { flies } from "./chases.js";
 import { upgradeConflict } from "../../rules/chase-fleet.js";
+import { inTheDark } from "../../rules/conflict-start.js";
 
 // ---------- Reading conflicts ----------
 
@@ -90,7 +91,9 @@ export function rememberedPick(conflict, side) {
  * @returns {object[]}
  */
 export function conflictList() {
-	return Object.values(allConflicts()).sort((a, b) => (a.status === b.status ? a.created - b.created || (a.group?.order ?? 0) - (b.group?.order ?? 0)
+	// A quiet start is hidden from all but the GC and the Predator's players, until the GC tells the Prey (M161 item 6).
+	const shown = (conflict) => !inTheDark(conflict, otherSide(conflict.predator)) || controlsSide(conflict, conflict.predator);
+	return Object.values(allConflicts()).filter(shown).sort((a, b) => (a.status === b.status ? a.created - b.created || (a.group?.order ?? 0) - (b.group?.order ?? 0)
 		: a.status === "active" ? -1 : 1));
 }
 
@@ -166,6 +169,8 @@ export function hackParty(side) {
  */
 export function controlsSide(conflict, side, user = game.user) {
 	if (user.isGM) return true;
+	// A quiet start's Prey is the GC's to play until they're told (M161 item 6).
+	if (inTheDark(conflict, side)) return false;
 	return (conflict.sides[side]?.actors ?? []).some((uuid) => actorOf(uuid)?.testUserPermission(user, "OWNER"));
 }
 

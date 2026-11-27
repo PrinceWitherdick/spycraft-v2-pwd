@@ -7491,6 +7491,44 @@ descends.
 - The GC confirms an asked-for ending with the move's own button; the ask only tells them which.
 - A nudge on a player's client is a notice, the window and a sound; there's no badge on the scene controls.
 
+## Starting and keeping conflicts (M161)
+
+`docs/plans/m157-m162.md` §3, M161 items 1–7. The pure parts are in `module/rules/conflict-start.js`; the dialog in
+`module/apps/conflict-start.js`; the rest in `ConflictTracker.js`, `CombatTracker.js`, `VehicleSheet.js` and the
+conflict actions.
+
+- **The dialog** (`askNewConflict`, opened by `ConflictTracker.startNew(preset)`). A preset gives the type, a combat and
+  sides: `startChaseFrom(combat)` reads the combat's sides by token disposition (a player's or friendly token on the
+  Predator's), and the vehicle sheet's "Start a chase" puts the vehicle there. A side the preset leaves empty takes the
+  GC's targets (Prey) or controlled tokens (Predator). The type select shows its setup group, the quick and quiet
+  ticks and the pursuit; `create` gets `setup` (only `DIALOG_SETUP`'s keys, read as the default's kind), `combat`,
+  `quiet` and `dialog: true`. A successful start is remembered by type in `conflictLastStart`.
+- **The deferred start.** `buildConflict` with `dialog` sets `announced: false` and `leadFollows: true`. `patch` of
+  anything but the Lead, name or note works the Lead out again while `leadFollows` holds (round 1, Choose); a patched
+  Lead sets it false and Use suggested sets it true. `startsNow` (run.js) marks it announced in `reveal`,
+  `quickVersion` and `singleCheck`, which post `postBegins` after saving. Conflicts started elsewhere (the API, an
+  ending's chase or seduction) post their own as before.
+- **Quiet.** `inTheDark(conflict, side)` holds for an active manhunt's Prey while `quiet`. `controlsSide` refuses that
+  side to any player, so the GC plays it; `conflictList` hides the conflict from players who don't play the Predator;
+  `postConflictCard` and `postRoundCard` use mode `gm`. `tellPrey` clears it and, once announced, posts the begins
+  card again saying the Prey learns of it.
+- **Keeping.** `splitEnded` keeps running and unsettled conflicts as tabs; the rest go in a `<details>` in the tab bar.
+  `clearEnded` (GM, `create`: no conflict id) and `delete` (with `deletedWith`, a group's pairs) go through
+  `removeConflicts`, which also drops this client's remembered picks. New Mission runs `clearEndedConflicts` after
+  `endRunningConflicts`.
+- **The clock.** `roundStarted` is the world time a round began (`buildConflict`, `nextRound`). `nextRoundDue` is it plus
+  the round's length for a round of `SLOW_ROUND` (an hour) or more, not alongside a combat; the board writes it with the
+  calendar's `format`. `#onNext` asks with `asksClock` (a day or more, and `conflictAdvancesTime` on); `keepClock`
+  skips `passRoundTime`, and `groupNext` passes it to each pair.
+- **The combat tracker's strip** (`conflictsAlongside`, `drawConflicts`): active conflicts whose `combat` is the viewed
+  one, under the tracker's header, redrawn on each `CONFLICT_HOOK`.
+
+**Known simplifications:**
+- A quiet start is offered for a manhunt only. The Prey's players can't read its cards, but a curious player can still
+  read the conflict from the world setting (M157's Q1).
+- New Mission keeps an ended conflict with a change still waiting, so its GC can apply or dismiss it.
+- The dialog's search hides rows; a hidden row given a side stays in sight.
+
 ## Complex Tasks (M12)
 
 **Rules** (pure, in `module/rules/complex-tasks.js`, p101–102):

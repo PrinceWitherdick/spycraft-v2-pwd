@@ -40,8 +40,11 @@ Object.assign(HANDLERS, {
 			const checked = Boolean(conflict.outcome);
 			// The round ends: a Prey who chose Long Gone through Bail Out! crashes (p193), and its time passes (M123).
 			await crashBailedOut(conflict);
-			await passRoundTime(conflict);
+			// A round of a day or more may go on without moving the clock, when the GC says so (M161 item 5).
+			if (!data?.keepClock) await passRoundTime(conflict);
 			conflict.elapsed += conflict.duration ?? 0;
+			// The next round starts now on the game clock, for when a slow one is due (M161 item 5).
+			conflict.roundStarted = game.time.worldTime;
 			for (const side of SIDES) {
 				const entry = conflict.sides[side];
 				delete entry.commands;
@@ -249,10 +252,10 @@ Object.assign(HANDLERS, {
 	/** Start the next round for every pair, once all have finished this one (p366, p385). */
 	groupNext: {
 		gm: true,
-		async run(conflict) {
+		async run(conflict, data) {
 			const pairs = groupPairs(conflict).filter((pair) => pair.status === "active");
 			if (pairs.some((pair) => !["outside", "paused"].includes(pair.step))) return { warning: "spycraft.conflict.groupBehind" };
-			return runPairs(pairs, "nextRound");
+			return runPairs(pairs, "nextRound", { keepClock: Boolean(data?.keepClock) });
 		}
 	},
 
@@ -333,12 +336,12 @@ const keepSpend = (spends, token, amount) => Object.fromEntries([...Object.entri
  * @param {{each?: boolean}} [options] each: go on past a pair that can't, for a step each pair takes alone (M157).
  * @returns {Promise<object|null>} The first warning, if any.
  */
-async function runPairs(pairs, action, { each = false } = {}) {
+async function runPairs(pairs, action, { each = false, keepClock = false } = {}) {
 	let first = null;
 	for (const pair of pairs) {
 		const fresh = getConflict(pair.id);
 		if (!fresh || fresh.status !== "active") continue;
-		const answer = await HANDLERS[action].run(fresh, { internal: true }, game.user);
+		const answer = await HANDLERS[action].run(fresh, { internal: true, keepClock }, game.user);
 		if (answer?.warning && !each) return answer;
 		first ??= answer?.warning ? answer : null;
 	}

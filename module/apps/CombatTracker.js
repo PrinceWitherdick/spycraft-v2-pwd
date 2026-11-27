@@ -8,6 +8,7 @@ import { combatWindowPosition, noteCombatWindowClosed } from "./combat-window.js
 import { FluidInitiativeApp } from "./FluidInitiativeApp.js";
 import { attackWithGroup, kindTokens, mayAttackTogether, readiedShots, shownHealthWord, toughPips } from "../actions/crowd.js";
 import { passesOverUnable } from "../documents/combat.js";
+import { ConflictTracker, conflictsAlongside } from "./ConflictTracker.js";
 
 const { CombatTracker } = foundry.applications.sidebar.tabs;
 
@@ -49,6 +50,13 @@ export class SpycraftCombatTracker extends CombatTracker {
 				icon: "fa-solid fa-user-ninja",
 				visible: () => game.user.isGM && Boolean(this.viewed) && !this.viewed.started,
 				onClick: () => setUpSurprise(this.viewed)
+			},
+			// A chase out of the fight, its sides from the combat's (M161 item 4).
+			{
+				label: "spycraft.conflict.starting.chaseFromFight",
+				icon: "fa-solid fa-car-side",
+				visible: () => game.user.isGM && Boolean(this.viewed),
+				onClick: () => ConflictTracker.startChaseFrom(this.viewed)
 			},
 			...[
 				["all", "spycraft.combat.groupInitiativeAll", "fa-solid fa-people-group"],
@@ -104,6 +112,7 @@ export class SpycraftCombatTracker extends CombatTracker {
 		const combat = this.viewed;
 		// The cards the fight still waits on, at the head of the tracker (M152).
 		drawWaiting(this.element, combat ?? null);
+		drawConflicts(this.element, combat ?? null);
 		if (!combat) return;
 		const fluid = initiativeMode() === "fluid";
 		// A surprise round says so in place of its number (p325).
@@ -204,5 +213,52 @@ export class SpycraftCombatTracker extends CombatTracker {
 		event.stopPropagation();
 		const combatant = this.viewed?.combatants.get(target.closest("[data-combatant-id]")?.dataset.combatantId);
 		if (combatant) FluidInitiativeApp.open(combatant);
+	}
+}
+
+/**
+ * The conflicts running alongside the fight, as a strip at the head of the tracker (M161 item 4): each one's Lead and
+ * step, "pick now" when it asks something of this user, and a button that opens the conflict.
+ * @param {HTMLElement} element The tracker.
+ * @param {Combat|null} combat
+ */
+function drawConflicts(element, combat) {
+	if (!element) return;
+	element.querySelector(".spycraft-combat-conflicts")?.remove();
+	const rows = conflictsAlongside(combat);
+	if (!rows.length) return;
+	const strip = document.createElement("ul");
+	strip.className = "spycraft spycraft-combat-conflicts";
+	for (const row of rows) {
+		const item = document.createElement("li");
+		const text = document.createElement("span");
+		text.className = "spycraft-combat-conflicts__text";
+		text.textContent = row.text;
+		if (row.act) {
+			const now = document.createElement("span");
+			now.className = "spycraft-combat-conflicts__act";
+			now.textContent = ` ${t("spycraft.conflict.starting.pickNow")}`;
+			now.dataset.tooltip = row.now;
+			text.append(now);
+		}
+		const open = document.createElement("button");
+		open.type = "button";
+		open.append(Object.assign(document.createElement("i"), { className: "fa-solid fa-chess-knight", inert: true }), " ", t("spycraft.conflict.starting.open"));
+		open.addEventListener("click", () => ConflictTracker.show(row.id));
+		item.append(text, open);
+		strip.append(item);
+	}
+	// Under the header, as the cards the fight waits on are (module/chat/waiting.js).
+	const header = element.querySelector(".combat-tracker-header");
+	if (header) header.after(strip);
+	else (element.querySelector(".window-content") ?? element).prepend(strip);
+}
+
+/**
+ * Draw the strip again in the sidebar tracker and its window, as a conflict changes (M161 item 4).
+ */
+export function redrawConflicts() {
+	for (const tracker of [ui.combat, ui.combat?.popout]) {
+		if (tracker?.rendered) drawConflicts(tracker.element, tracker.viewed ?? null);
 	}
 }

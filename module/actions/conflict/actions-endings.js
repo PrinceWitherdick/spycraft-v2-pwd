@@ -15,12 +15,29 @@ import { intelEffects, removeIntel, settleEffects } from "../intel.js";
 import { documentOf as actorOf } from "../vehicle-feats.js";
 import { CHASE_RESERVE, DAILY_MODIFIERS } from "./constants.js";
 import { allConflicts, charactersOf, conflictRoundLength, controlsSide, getConflict, knowersOf } from "./reading.js";
-import { postConflictCard, save, sideName } from "./run.js";
+import { postBegins, postConflictCard, save, sideName } from "./run.js";
+import { deletedWith } from "../../rules/conflict-start.js";
 import { applyChange, conflictBarred, sideNotes, stealChanges } from "./changes.js";
 import { claimEnding, endingMoves } from "./actions-closing.js";
 import { earmarkDice, finish, giveRounds, leadEnding, markEnded, postEnding } from "./endings.js";
 import { buildConflict, freshRound } from "./setup.js";
 import { HANDLERS } from "./handlers.js";
+
+/**
+ * Take conflicts out of the world, and the picks this client remembers for them (M161 item 5).
+ * @param {string[]} ids
+ */
+export async function removeConflicts(ids) {
+	if (!ids.length) return;
+	const conflicts = allConflicts();
+	for (const id of ids) delete conflicts[id];
+	await setSetting(SETTINGS.conflicts, conflicts);
+	const picks = foundry.utils.deepClone(getSetting(SETTINGS.conflictPicks) ?? {});
+	if (ids.some((id) => id in picks)) {
+		for (const id of ids) delete picks[id];
+		await setSetting(SETTINGS.conflictPicks, picks);
+	}
+}
 
 /** The changes being applied on this client, so a second click doesn't apply one twice while the first asks. */
 const APPLYING = new Set();
@@ -361,12 +378,34 @@ Object.assign(HANDLERS, {
 		}
 	},
 
+	/** Delete a conflict, a group's pairs together (M161 item 5). */
 	delete: {
 		gm: true,
 		async run(conflict) {
+			await removeConflicts(deletedWith(Object.values(allConflicts()), conflict));
+		}
+	},
+
+	/** Clear ended conflicts from the window's list (M161 item 5): only those that have ended. */
+	clearEnded: {
+		gm: true,
+		create: true,
+		async run(_conflict, { ids = [] }) {
 			const conflicts = allConflicts();
-			delete conflicts[conflict.id];
-			await setSetting(SETTINGS.conflicts, conflicts);
+			await removeConflicts((Array.isArray(ids) ? ids : []).filter((id) => conflicts[id]?.status === "ended"));
+		}
+	},
+
+	/** A quiet start's Prey learns of the manhunt (M161 item 6): its cards go to everyone again, the first saying so. */
+	tellPrey: {
+		gm: true,
+		async run(conflict) {
+			if (!conflict.quiet) return null;
+			conflict.quiet = false;
+			await save(conflict);
+			// One still to reveal its first round posts its "begins" card then, as any other.
+			if (conflict.announced !== false) await postBegins(conflict, { told: true });
+			return null;
 		}
 	},
 

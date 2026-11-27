@@ -36,6 +36,7 @@ import { actorRules, targetContext } from "../feat-rules.js";
 import { documentOf as actorOf, sideDriving } from "../vehicle-feats.js";
 import { CONFLICT_VERSION, shipsOnly, sideDrivers, sideVehicles } from "../../rules/chase-fleet.js";
 import { turningOf } from "../vehicle-qualities.js";
+import { dialogSetup } from "../../rules/conflict-start.js";
 import { SETUP } from "./constants.js";
 import { conflictRoundLength, heldIceMan, knowersOf, levelsOf } from "./reading.js";
 import { coverItemsOf, hackParties } from "./changes.js";
@@ -302,9 +303,12 @@ function combatFor(conflict) {
 /**
  * A new conflict.
  * @param {object} input {type, name, sides: {a, b}} with side a the Predator, and a `group` if it's one pair of several.
+ *   From the new-conflict dialog (M161) also `setup` (the type's few fields), `combat` (a chase out of a fight),
+ *   `quiet` (the Prey doesn't know yet) and `dialog`, which holds the "begins" card for the first reveal and lets the
+ *   Lead follow the setup until then.
  * @returns {object}
  */
-export function buildConflict({ type, name, sides, group = null }) {
+export function buildConflict({ type, name, sides, group = null, setup = null, combat = "", quiet = false, dialog = false }) {
 	const conflict = {
 		id: foundry.utils.randomID(),
 		// The stored shape, for reading conflicts saved before a change to it (module/rules/chase-fleet.js; M158).
@@ -331,6 +335,17 @@ export function buildConflict({ type, name, sides, group = null }) {
 		setup: foundry.utils.deepClone(SETUP[type] ?? {}),
 		...freshRound()
 	};
+	// The type's own setup, asked in the dialog before the Lead is worked out from it (M161 item 2).
+	if (setup) Object.assign(conflict.setup, dialogSetup(type, setup, SETUP[type] ?? {}));
+	if (dialog) {
+		// The "begins" card waits for the first reveal, and the Lead follows the setup until then or until the GC sets it.
+		conflict.announced = false;
+		conflict.leadFollows = true;
+		// A manhunt may start with its Prey in the dark (M161 item 6).
+		if (quiet && type === "manhunt") conflict.quiet = true;
+	}
+	// When this round started on the game clock, for a slow conflict's next round (M161 item 5).
+	conflict.roundStarted = game.time?.worldTime ?? 0;
 	if (type === "hacking") carryIntoHack(conflict);
 	// Table 6.14's large Prey group, each member above 3 (p386; M123); the GC may change it.
 	if (type === "manhunt") {
@@ -342,7 +357,9 @@ export function buildConflict({ type, name, sides, group = null }) {
 	if (type === "chase") conflict.setup.ships = shipsOnly(conflict);
 	conflict.lead = suggestedLead(conflict).lead;
 	conflict.duration = conflictRoundLength(conflict);
-	conflict.combat = combatFor(conflict);
+	// A chase started from a fight runs alongside it (M161 item 4).
+	const given = combat && ALONGSIDE_COMBAT.includes(type) ? game.combats.get(combat) : null;
+	conflict.combat = given?.started ? given.id : combatFor(conflict);
 	return conflict;
 }
 
@@ -402,7 +419,9 @@ export function buildPairs(data) {
 	const hunters = [data.sides.a, ...(data.hunters ?? []).filter((entry) => entry?.actors?.length)];
 	const pursuit = PURSUIT_TYPES.includes(data.type) && PURSUITS.includes(data.pursuit) && hunters.length > 1 ? data.pursuit : "single";
 	const pairs = pursuitPairs(pursuit, hunters.length);
-	if (pairs.length === 1) return [buildConflict({ type: data.type, name: data.name, sides: data.sides })];
+	// What the dialog adds (M161): each pair takes the same setup, combat and quiet start.
+	const extra = { setup: data.setup ?? null, combat: String(data.combat ?? ""), quiet: Boolean(data.quiet), dialog: Boolean(data.dialog) };
+	if (pairs.length === 1) return [buildConflict({ type: data.type, name: data.name, sides: data.sides, ...extra })];
 	const group = { id: foundry.utils.randomID(), kind: pursuit, size: pairs.length };
 	const name = String(data.name ?? "").trim() || t(`spycraft.conflict.types.${data.type}`);
 	const label = (input) => buildSide(data.type, input).label;
@@ -412,7 +431,8 @@ export function buildPairs(data) {
 			type: data.type,
 			name: t("spycraft.conflict.pairName", { name, predator: label(hunters[pair.predator]), prey: label(prey) }),
 			sides: { a: hunters[pair.predator], b: prey },
-			group: { ...group, order, name }
+			group: { ...group, order, name },
+			...extra
 		});
 	});
 }

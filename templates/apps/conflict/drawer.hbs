@@ -40,6 +40,7 @@
 		</div>
 
 		<section class="spycraft-conflict__controls">
+			{{#if drawer.quiet}}<button type="button" data-action="tellPrey" data-tooltip="{{localize 'spycraft.conflict.starting.tellPreyHint'}}"><i class="fa-solid fa-bullhorn" inert></i> {{localize "spycraft.conflict.starting.tellPrey"}}</button>{{/if}}
 			{{#if drawer.active}}
 			<select name="endWinner" aria-label="{{localize 'spycraft.conflict.winner'}}">{{selectOptions drawer.endOptions valueAttr="value" labelAttr="label"}}</select>
 			<button type="button" data-action="end"><i class="fa-solid fa-flag-checkered" inert></i> {{localize "spycraft.conflict.end"}}</button>

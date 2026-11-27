@@ -146,7 +146,46 @@ const cardContent = (conflict, title, sections) => renderCard("conflict-card", {
  */
 export async function postConflictCard(conflict, { title, lines = [], advantages = [] }) {
 	const content = await cardContent(conflict, title, [{ lines, advantages }]);
-	return postCard(null, content, { mode: "public", flags: { conflictCard: { id: conflict.id } } });
+	return postCard(null, content, { mode: cardMode(conflict), flags: { conflictCard: { id: conflict.id } } });
+}
+
+/**
+ * Who a conflict's cards go to: everyone, or the GC alone while its Prey is kept in the dark (M161 item 6).
+ * @param {object} conflict
+ * @returns {"public"|"gm"}
+ */
+const cardMode = (conflict) => (conflict.quiet && conflict.status === "active" ? "gm" : "public");
+
+/**
+ * Whether the conflict's "begins" card is due now (M161 item 2): a conflict from the dialog posts it with its first
+ * reveal or quick version, once the setup and the Lead are settled. Marks it posted, for the caller to save.
+ * @param {object} conflict Changed in place.
+ * @returns {boolean}
+ */
+export function startsNow(conflict) {
+	if (conflict.announced !== false) return false;
+	conflict.announced = true;
+	return true;
+}
+
+/**
+ * Post the card saying a conflict begins: its sides, its starting Lead and what it runs through or alongside.
+ * @param {object} conflict
+ * @param {{lead?: number, told?: boolean}} [options] The Lead it started at; `told` when a quiet start's Prey learns of it.
+ * @returns {Promise<ChatMessage|undefined>}
+ */
+export function postBegins(conflict, { lead = conflict.lead, told = false } = {}) {
+	return postConflictCard(conflict, {
+		title: t("spycraft.conflict.begins"),
+		lines: [
+			...(told ? [{ text: t("spycraft.conflict.starting.toldPrey", { name: conflict.sides[otherSide(conflict.predator)].label }) }] : []),
+			{ text: t("spycraft.conflict.predatorIs", { name: conflict.sides[conflict.predator].label }) },
+			{ text: t("spycraft.conflict.preyIs", { name: conflict.sides[otherSide(conflict.predator)].label }) },
+			{ text: t(told ? "spycraft.conflict.starting.leadNow" : "spycraft.conflict.startingLead", { lead }) },
+			...(conflict.setup?.accessPoint ? [{ text: t("spycraft.conflict.throughAccessPoint", { hours: conflict.setup.accessPoint.hours }) }] : []),
+			...(conflict.combat ? [{ text: t("spycraft.conflict.withCombat") }] : [])
+		]
+	});
 }
 
 /**
@@ -181,7 +220,7 @@ export async function postRoundCard(conflict, part, section) {
 		return message;
 	}
 	const content = await cardContent(conflict, title, [stored]);
-	return postCard(null, content, { mode: "public", flags: { conflictCard: { id: conflict.id, round: conflict.round, sections: [stored] } } });
+	return postCard(null, content, { mode: cardMode(conflict), flags: { conflictCard: { id: conflict.id, round: conflict.round, sections: [stored] } } });
 }
 
 /**

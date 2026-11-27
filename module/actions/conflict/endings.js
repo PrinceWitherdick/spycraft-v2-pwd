@@ -1,4 +1,5 @@
 import { t } from "../../i18n.js";
+import { clearedOnNewMission } from "../../rules/conflict-start.js";
 import { convertBonus, earmarkedDice, grantLasting, romanceEnding, startLasting } from "../../rules/conflict-scenes.js";
 import { LEAD_MAX, SIDES, conflictWinner, roleOf, sideOf } from "../../rules/conflicts.js";
 import { postEarmarkedDice } from "../conflict-scenes.js";
@@ -136,6 +137,18 @@ export async function endRunningConflicts() {
 	if (!form) return;
 	const { conflictAction } = await import("./run.js");
 	for (const conflict of running) if (form[conflict.id] === "end") await conflictAction("end", { id: conflict.id, winner: "none" });
+}
+
+/**
+ * New Mission clears the ended conflicts (M161 item 5), all but those with changes still waiting for the GC. GC only.
+ * @returns {Promise<void>}
+ */
+export async function clearEndedConflicts() {
+	if (!game.user.isGM) return;
+	const ids = clearedOnNewMission(Object.values(allConflicts()));
+	if (!ids.length) return;
+	const { conflictAction } = await import("./run.js");
+	await conflictAction("clearEnded", { ids });
 }
 
 // ---------- What an Advantage starts outside the round (M50) ----------

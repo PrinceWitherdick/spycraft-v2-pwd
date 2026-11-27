@@ -1,6 +1,6 @@
 import { openCoreCommands } from "../actions/core-commands.js";
 import { ROUND_GRANTS } from "../rules/core-commands.js";
-import { askFields, chooseMany, formDialog, previewCheck } from "../actions/check.js";
+import { askFields, chooseMany, previewCheck } from "../actions/check.js";
 import { currentThreatLevel } from "../actions/threat-level.js";
 import { QUICK_VERSIONS, quickCancellable, quickHack, quickInterrogation, quickManhunt, quickOpen } from "../rules/conflict-endings.js";
 import { RATINGS } from "../rules/organizations.js";
@@ -37,20 +37,17 @@ import {
 	sideName,
 	sideRoller,
 	sideStrategies,
-	startConflict,
 	stopAuto,
 	suggestedLead
 } from "../actions/conflict.js";
 import { bestCards, cardShown, endingUnsettled, handAdvantages, keptCounts, nudges, pickerExtras, randomCard, untaken } from "../rules/conflict-table.js";
 import { checkLabel, checkTitle, localizeMessage, money, signed, skillLabel, t, warn } from "../i18n.js";
-import { PURSUITS, PURSUIT_TYPES } from "../rules/conflict-play.js";
 import { findStrategy } from "../rules/conflict-strategies.js";
 import {
 	ACCESS,
 	APPROACHES,
 	CHASE_DISTANCE,
 	CHASE_MODES,
-	CONFLICT_KEYS,
 	CONFLICT_TYPES,
 	INTERROGATION_MODIFIERS,
 	INTERROGATION_RISK,
@@ -77,7 +74,7 @@ import {
 import { chaseClasses, chaseTops, sideVehicles } from "../rules/chase-fleet.js";
 import { activeHand, callToAction, handOrder, involvementFacts, stageActions, stageOf, stepStrip } from "../rules/conflict-view.js";
 import { raidPending } from "../rules/conflict-scenes.js";
-import { CONFLICT_HOOK, SETTINGS } from "../settings.js";
+import { CONFLICT_HOOK, SETTINGS, getSetting } from "../settings.js";
 import { documentOf as getActor } from "../actions/vehicle-feats.js";
 import { aboardOf } from "../actions/vehicles.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
@@ -85,15 +82,27 @@ import { IntelApp } from "./IntelApp.js";
 import { SingletonApp } from "./SingletonApp.js";
 import { strategyCardContext, strategyUuids } from "./strategy-card.js";
 import { spycraftDialog } from "../dialogs.js";
+import { askNewConflict, sidesFromCombat } from "./conflict-start.js";
+import { asksClock, inTheDark, leadFollows, nextRoundDue, splitEnded } from "../rules/conflict-start.js";
+
+/**
+ * The game clock at some second, as Foundry's calendar writes it; "" when it can't.
+ * @param {number} seconds
+ * @returns {string}
+ */
+function clockAt(seconds) {
+	try {
+		return String(game.time.calendar.format(seconds) ?? "");
+	} catch {
+		return "";
+	}
+}
 
 /** Conflicts whose sides' organizations matter: their Strategies or the Prey's Security ask for Ratings. */
 const ORG_TYPES = Object.freeze(["infiltration", "manhunt", "seduction"]);
 
 /** Conflicts where cover identities can be shredded or faded (p372, p379, p387). */
 const COVER_TYPES = Object.freeze(["brainwashing", "infiltration", "manhunt"]);
-
-/** The roles for a second, third and fourth hunting group in a chain or a hunt (p366, p385). */
-const HUNTER_ROLES = Object.freeze(["predator2", "predator3", "predator4"]);
 
 /**
  * Choices for a select, localized under a prefix.
@@ -522,6 +531,9 @@ export class ConflictTracker extends SingletonApp {
 			coreCommands: ConflictTracker.#onCoreCommands,
 			end: ConflictTracker.#onEnd,
 			delete: ConflictTracker.#onDelete,
+			// Starting and keeping conflicts (M161).
+			clearEnded: ConflictTracker.#onClearEnded,
+			tellPrey: ConflictTracker.#onSimple,
 			openIntel: () => IntelApp.open()
 		}
 	};
@@ -588,15 +600,21 @@ export class ConflictTracker extends SingletonApp {
 		const list = conflictList();
 		const conflict = this.#chosen(list);
 		const isGM = game.user.isGM;
+		// Ended conflicts whose ending is settled leave the tabs for a list of their own (M161 item 5).
+		const { tabs, ended } = splitEnded(list, unsettled);
+		const tab = (entry) => ({
+			id: entry.id, name: entry.name, type: t(`spycraft.conflict.types.${entry.type}`), active: entry.id === conflict?.id, ended: entry.status === "ended",
+			// Badged while it asks something of this user, or while its ending waits on its winner (M160 items 1, 8).
+			yours: entry.status === "active" && ctaOf(entry).tone === "act",
+			unsettled: unsettled(entry),
+			// A quiet start, for the GC (M161 item 6).
+			quiet: isGM && inTheDark(entry, otherSide(entry.predator)),
+			pair: entry.group ? t("spycraft.conflict.pairOf", { order: (entry.group.order ?? 0) + 1, size: entry.group.size ?? 1 }) : ""
+		});
 		Object.assign(context, {
 			isGM,
-			tabs: list.map((entry) => ({
-				id: entry.id, name: entry.name, type: t(`spycraft.conflict.types.${entry.type}`), active: entry.id === conflict?.id, ended: entry.status === "ended",
-				// Badged while it asks something of this user, or while its ending waits on its winner (M160 items 1, 8).
-				yours: entry.status === "active" && ctaOf(entry).tone === "act",
-				unsettled: unsettled(entry),
-				pair: entry.group ? t("spycraft.conflict.pairOf", { order: (entry.group.order ?? 0) + 1, size: entry.group.size ?? 1 }) : ""
-			})),
+			tabs: tabs.map(tab),
+			ended: ended.length ? { list: ended.map(tab), count: ended.length, open: ended.some((entry) => entry.id === conflict?.id) } : null,
 			board: null,
 			stage: null,
 			drawer: null
@@ -655,6 +673,14 @@ export class ConflictTracker extends SingletonApp {
 		const step = conflict.step;
 		const facts = this.#infoLines(conflict);
 		if (conflict.combat) facts.push(t("spycraft.conflict.info.combat"));
+		// A slow conflict's next round on the game clock, and the GC's own note (M161 item 5).
+		const due = nextRoundDue(conflict);
+		const clock = due == null ? "" : clockAt(due);
+		if (clock) facts.push(t("spycraft.conflict.starting.nextDue", { time: clock }));
+		if (isGM && conflict.note) facts.push(t("spycraft.conflict.starting.gcNote", { note: conflict.note }));
+		if (isGM && inTheDark(conflict, otherSide(conflict.predator))) facts.push(t("spycraft.conflict.starting.quietLine"));
+		// The Lead follows the setup until the first reveal (M161 item 2).
+		if (isGM && leadFollows(conflict)) facts.push(t("spycraft.conflict.starting.leadFollows"));
 		// The count before the round reveals or resolves by itself, which the GC may stop (M160 item 2).
 		const count = isGM && active ? autoCountdown(conflict) : null;
 		return {
@@ -846,7 +872,10 @@ export class ConflictTracker extends SingletonApp {
 			active,
 			page: CONFLICT_TYPES[conflict.type].page,
 			changes: pendingChanges(conflict),
-			setupFields: setupFields(conflict),
+			// The GC's own note, shown on the board to them alone (M161 item 5).
+			setupFields: [...setupFields(conflict), field("note", "text", conflict.note ?? "", { hint: t("spycraft.conflict.fields.noteHint") })],
+			// A quiet start, until the GC tells the Prey (M161 item 6).
+			quiet: inTheDark(conflict, otherSide(conflict.predator)),
 			sides: ordered.map((side) => ({
 				key: side.key, heading: side.sideName, roller: side.roller, members: side.members, fields: sideFields(conflict, side.key)
 			})),
@@ -1184,38 +1213,32 @@ export class ConflictTracker extends SingletonApp {
 		this.render();
 	}
 
-	/** Start a conflict from the actors on the scene, the world's agents and its organizations (GC). */
+	/** Start a conflict from the dialog (GC; M161). */
 	static async #onNew() {
-		const seen = new Set();
-		const candidates = [];
-		const add = (actor) => {
-			if (!actor || seen.has(actor.uuid) || !["agent", "npc", "vehicle", "organization"].includes(actor.type)) return;
-			seen.add(actor.uuid);
-			candidates.push({ uuid: actor.uuid, name: actor.name, img: actor.img });
-		};
-		for (const token of canvas?.scene?.tokens ?? []) add(token.actor);
-		for (const actor of game.actors.filter((entry) => entry.type === "agent")) add(actor);
-		// An organization on a side gives it its Ratings, as the Prey of an infiltration (p377).
-		for (const actor of game.actors.filter((entry) => entry.type === "organization")) add(actor);
-		const form = await formDialog("new-conflict", {
-			typeOptions: choices(CONFLICT_KEYS, "spycraft.conflict.types"),
-			pursuitOptions: choices(PURSUITS, "spycraft.conflict.pursuits"),
-			pursuitTypes: PURSUIT_TYPES.map((key) => t(`spycraft.conflict.types.${key}`)).join(", "),
-			hunterRoles: HUNTER_ROLES.map((role, index) => ({ value: role, label: t("spycraft.conflict.hunter", { number: index + 2 }) })),
-			candidates
-		}, t("spycraft.conflict.newTitle"), { label: t("spycraft.conflict.start"), icon: "fa-solid fa-chess-knight", okIcon: "fa-solid fa-flag" });
-		if (!form) return;
-		const data = foundry.utils.expandObject(form);
-		const members = (role) => Object.entries(data.role ?? {}).filter(([, value]) => value === role).map(([index]) => candidates[Number(index)]?.uuid).filter(Boolean);
-		const sides = Object.fromEntries([["a", "predator"], ["b", "prey"]].map(([key, role]) => [key, {
-			actors: members(role),
-			label: data[role]?.label ?? "",
-			bonus: Number(data[role]?.bonus) || 0
-		}]));
-		// More hunting groups make a chain or several hunters after one Prey (p366, p385).
-		const hunters = HUNTER_ROLES.map((role) => ({ actors: members(role), label: "", bonus: 0 }));
-		const answer = await startConflict({ type: data.type, name: data.name, pursuit: data.pursuit, sides, hunters });
-		if (answer?.id) ConflictTracker.show(answer.id);
+		await ConflictTracker.startNew();
+	}
+
+	/**
+	 * Ask the GC for a new conflict, then show it, settling it the quick way at once when they ticked it (M161 items
+	 * 3–4). A chase out of a fight or from a vehicle's sheet comes with its type, combat and sides.
+	 * @param {{type?: string, combat?: string, sides?: {a?: string[], b?: string[]}}} [preset]
+	 * @returns {Promise<string|null>} The new conflict's id.
+	 */
+	static async startNew(preset = {}) {
+		const answer = await askNewConflict(preset);
+		if (!answer) return null;
+		await ConflictTracker.show(answer.id);
+		if (answer.quick) await ConflictTracker.askQuick(getConflict(answer.id));
+		return answer.id;
+	}
+
+	/**
+	 * A chase out of a fight (M161 item 4): the dialog as a chase alongside the combat, with its sides filled in.
+	 * @param {Combat} combat
+	 * @returns {Promise<string|null>}
+	 */
+	static startChaseFrom(combat) {
+		return ConflictTracker.startNew({ type: "chase", combat: combat?.started ? combat.id : "", sides: sidesFromCombat(combat) });
 	}
 
 	/** Pick a card; a side may change its pick until the reveal. */
@@ -1289,9 +1312,26 @@ export class ConflictTracker extends SingletonApp {
 	static async #onNext(_event, target) {
 		const conflict = getConflict(this.selected);
 		if (!conflict) return;
-		const left = (conflict.group ? groupPairs(conflict) : [conflict]).reduce((sum, pair) => sum + pendingChanges(pair).length, 0);
+		const pairs = conflict.group ? groupPairs(conflict).filter((pair) => pair.status === "active") : [conflict];
+		const left = pairs.reduce((sum, pair) => sum + pendingChanges(pair).length, 0);
 		if (left && !await this.#goOn("spycraft.conflict.table.changesTitle", t("spycraft.conflict.table.changesLeft", { count: left }))) return;
-		await conflictAction(target.dataset.action, { id: conflict.id });
+		// A round of a day or more asks before it moves the game clock (M161 item 5).
+		let keepClock = false;
+		const slow = pairs.find((pair) => asksClock(pair, getSetting(SETTINGS.conflictAdvancesTime)));
+		if (slow) {
+			const choice = await spycraftDialog.wait({
+				window: { title: t("spycraft.conflict.starting.clockTitle") },
+				content: `<p>${t("spycraft.conflict.starting.clockAsk", { length: durationLabel(slow.duration) })}</p>`,
+				buttons: [
+					{ action: "move", label: t("spycraft.conflict.starting.clockMove"), icon: "fa-solid fa-clock", default: true },
+					{ action: "keep", label: t("spycraft.conflict.starting.clockKeep"), icon: "fa-solid fa-pause" }
+				],
+				rejectClose: false
+			}, this);
+			if (!choice) return;
+			keepClock = choice === "keep";
+		}
+		await conflictAction(target.dataset.action, { id: conflict.id, keepClock });
 	}
 
 	/** Apply every change waiting, one at a time: each may ask the GC something (M160 item 5). */
@@ -1405,8 +1445,22 @@ export class ConflictTracker extends SingletonApp {
 	 * from: a hack's or manhunt's Challenges and DC, an interrogation's DC and Table 6.11 modifiers.
 	 */
 	static async #onQuick() {
-		const conflict = getConflict(this.selected);
-		if (!conflict) return;
+		await ConflictTracker.askQuick(getConflict(this.selected));
+	}
+
+	/**
+	 * Settle a conflict the quick way (p366, p373, p382, p384): the GC confirms the numbers, or a mismatched chase posts
+	 * its one opposed check. A chase that isn't mismatched is played as usual (M161 item 3).
+	 * @param {object|null} conflict
+	 */
+	static async askQuick(conflict) {
+		if (!conflict || !quickOpen(conflict)) return;
+		if (conflict.type === "chase") {
+			if (fleetDistance(conflict).mismatched) await conflictAction("singleCheck", { id: conflict.id });
+			else warn("spycraft.conflict.starting.notMismatched");
+			return;
+		}
+		if (!QUICK_VERSIONS[conflict.type]) return;
 		const predator = sideOf(conflict, "predator");
 		const prey = sideOf(conflict, "prey");
 		const preyRoller = getActor(conflict.sides[prey].roller);
@@ -1545,11 +1599,21 @@ export class ConflictTracker extends SingletonApp {
 	}
 
 	static async #onDelete() {
-		const confirmed = await spycraftDialog.confirm({
-			window: { title: t("spycraft.conflict.delete") },
-			content: `<p>${t("spycraft.conflict.deleteConfirm")}</p>`
-		}, this);
-		if (confirmed) await conflictAction("delete", { id: this.selected });
+		const conflict = getConflict(this.selected);
+		if (!conflict) return;
+		// A group's pairs go together (M161 item 5).
+		const text = conflict.group ? t("spycraft.conflict.starting.deleteGroup", { count: groupPairs(conflict).length, name: conflict.group.name ?? conflict.name })
+			: t("spycraft.conflict.deleteConfirm");
+		const confirmed = await spycraftDialog.confirm({ window: { title: t("spycraft.conflict.delete") }, content: `<p>${text}</p>` }, this);
+		if (confirmed) await conflictAction("delete", { id: conflict.id });
+	}
+
+	/** Clear the ended conflicts listed apart from the tabs (M161 item 5). */
+	static async #onClearEnded() {
+		const { ended } = splitEnded(conflictList(), unsettled);
+		if (!ended.length) return;
+		if (!await this.#goOn("spycraft.conflict.starting.clearEnded", t("spycraft.conflict.starting.clearEndedConfirm", { count: ended.length }))) return;
+		await conflictAction("clearEnded", { ids: ended.map((entry) => entry.id) });
 	}
 }
 
@@ -1586,6 +1650,27 @@ function nudge({ fresh = true } = {}) {
 }
 
 /**
+ * The conflicts running alongside a fight, for the strip at the head of the combat tracker (M161 item 4): each one's
+ * Lead and step, and whether it asks something of this user now.
+ * @param {Combat|null} combat
+ * @returns {{id: string, text: string, act: boolean}[]}
+ */
+export function conflictsAlongside(combat) {
+	if (!combat) return [];
+	return conflictList().filter((conflict) => conflict.status === "active" && conflict.combat === combat.id).map((conflict) => {
+		const act = ctaOf(conflict).tone === "act";
+		return {
+			id: conflict.id,
+			act,
+			text: t("spycraft.conflict.starting.alongside", {
+				name: conflict.name, lead: conflict.lead, step: t(`spycraft.conflict.steps.${conflict.step}`)
+			}),
+			now: act ? localizeMessage(ctaOf(conflict)) : ""
+		};
+	});
+}
+
+/**
  * "Open the conflict" on a conflict's chat card (M160 item 9).
  * @param {ChatMessage} _message
  * @param {HTMLElement} html
@@ -1603,6 +1688,8 @@ function activateConflictCard(_message, html) {
 export function registerConflictTracker() {
 	Hooks.on(CONFLICT_HOOK, () => {
 		ConflictTracker.refresh();
+		// The combat tracker's strip of conflicts alongside the fight (M161 item 4).
+		import("./CombatTracker.js").then(({ redrawConflicts }) => redrawConflicts()).catch((error) => console.error(error));
 		try {
 			nudge();
 		} catch (error) {

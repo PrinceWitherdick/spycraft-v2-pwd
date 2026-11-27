@@ -28,7 +28,8 @@ import {
 	sideStrategies
 } from "./reading.js";
 import { helperRolls, readRoll, syncHelp } from "./rolls.js";
-import { durationLabel, postConflictCard, postRoundCard, save, sideName } from "./run.js";
+import { durationLabel, postBegins, postConflictCard, postRoundCard, save, sideName, startsNow } from "./run.js";
+import { leadFollows } from "../../rules/conflict-start.js";
 import { conflictBarred } from "./changes.js";
 import { leadEnding, markEnded, postEnding } from "./endings.js";
 import { buildPairs, conflictEffects, refreshSide, suggestedLead } from "./setup.js";
@@ -211,18 +212,8 @@ Object.assign(HANDLERS, {
 			// A Prey who held out bars the Predator from trying again this mission; the GC can lift it in the Intel window.
 			if (pairs.some(conflictBarred)) return { warning: "spycraft.conflict.barred" };
 			for (const conflict of pairs) await save(conflict);
-			for (const conflict of pairs) {
-				await postConflictCard(conflict, {
-					title: t("spycraft.conflict.begins"),
-					lines: [
-						{ text: t("spycraft.conflict.predatorIs", { name: conflict.sides.a.label }) },
-						{ text: t("spycraft.conflict.preyIs", { name: conflict.sides.b.label }) },
-						{ text: t("spycraft.conflict.startingLead", { lead: conflict.lead }) },
-						...(conflict.setup.accessPoint ? [{ text: t("spycraft.conflict.throughAccessPoint", { hours: conflict.setup.accessPoint.hours }) }] : []),
-						...(conflict.combat ? [{ text: t("spycraft.conflict.withCombat") }] : [])
-					]
-				});
-			}
+			// A conflict from the dialog posts its "begins" card with its first reveal, its setup settled (M161 item 2).
+			for (const conflict of pairs) if (conflict.announced !== false) await postBegins(conflict);
 			return { id: pairs[0].id };
 		}
 	},
@@ -234,8 +225,12 @@ Object.assign(HANDLERS, {
 			// The Lead is a number, held from 0 to 10: "5" doesn't become "51" when it's moved (M157).
 			const value = path === "lead" ? clampLead(given) : given;
 			if (value === null && path === "lead") return null;
-			if (!/^(name|lead|combat|setup\.[\w.]+|sides\.[ab]\.(label|bonus|roller|helpers|reserve|computer|stats\.\w+|software\.\w+|covers|org\.\w+))$/.test(path)) return null;
+			if (!/^(name|lead|combat|note|setup\.[\w.]+|sides\.[ab]\.(label|bonus|roller|helpers|reserve|computer|stats\.\w+|software\.\w+|covers|org\.\w+))$/.test(path)) return null;
+			// Whether the Lead follows the rules as the setup changes, until the first reveal (M161 item 2).
+			const following = leadFollows(conflict);
 			foundry.utils.setProperty(conflict, path, value);
+			// The GC's Lead stands from now on.
+			if (path === "lead") conflict.leadFollows = false;
 			// A Rating or computer the GC typed stands when the side's documents are read again, until they let it go (M158).
 			const typed = /^sides\.([ab])\.(stats\.(\w+)|computer)$/.exec(path);
 			if (typed) conflict.sides[typed[1]].typed = { ...(conflict.sides[typed[1]].typed ?? {}), [typed[3] ?? "computer"]: true };
@@ -249,6 +244,7 @@ Object.assign(HANDLERS, {
 			if (computer?.system?.computer) foundry.utils.setProperty(conflict, path.replace(/computer$/, "stats.computer"), computer.system.powerValue ?? 0);
 			// Before anyone has rolled, the first round's length follows the setup.
 			if (conflict.step === "choose" || conflict.step === "paused") conflict.duration = conflictRoundLength(conflict);
+			if (following && path !== "lead" && path !== "name" && path !== "note") conflict.lead = suggestedLead(conflict).lead;
 			await save(conflict);
 			return null;
 		}
@@ -258,6 +254,8 @@ Object.assign(HANDLERS, {
 		gm: true,
 		async run(conflict) {
 			conflict.lead = suggestedLead(conflict).lead;
+			// Back to following the setup, while round 1's picks are still being made (M161 item 2).
+			conflict.leadFollows = true;
 			await save(conflict);
 		}
 	},
@@ -359,9 +357,11 @@ Object.assign(HANDLERS, {
 				}
 			}
 			conflict.step = "roll";
+			const begins = startsNow(conflict);
 			const ending = leadEnding(conflict);
 			if (ending) markEnded(conflict, ending.winner);
 			await save(conflict);
+			if (begins) await postBegins(conflict);
 			const lines = SIDES.map((side) => {
 				const strategy = findStrategy(conflict.type, conflict.strategies[side]);
 				return {
