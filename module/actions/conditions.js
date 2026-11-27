@@ -1,4 +1,5 @@
 import { t } from "../i18n.js";
+import { serialQueue } from "../queries.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { CONDITIONS, conditionModifiers, expandConditions, gainCondition, sightless, statusBlocked, swappedCondition, unfocused } from "../rules/conditions.js";
 import { onHud, statusOrder } from "../rules/condition-tips.js";
@@ -21,9 +22,10 @@ export function registerStatusEffects() {
 	CONFIG.statusEffects.length = 0;
 	// The token HUD lists the book's conditions and the two stances, in the book's order; the system's marks are
 	// registered after them with `hud: false`, which core's HUD reads (M155; module/actions/condition-tips.js takes out
-	// any it still draws).
-	for (const id of statusOrder()) {
-		CONFIG.statusEffects.push({ id, name: `spycraft.conditions.${id}`, img: CONDITIONS[id].img, ...(onHud(id) ? {} : { hud: false }) });
+	// any it still draws). Core sorts the HUD's by `order`, then by name, which would put the stances among the F's
+	// and T's; each one's place in the list is its order.
+	for (const [order, id] of statusOrder().entries()) {
+		CONFIG.statusEffects.push({ id, name: `spycraft.conditions.${id}`, img: CONDITIONS[id].img, order, ...(onHud(id) ? {} : { hud: false }) });
 	}
 	Object.assign(CONFIG.specialStatusEffects, { DEFEATED: "dead", BLIND: "blinded", INVISIBLE: "invisible" });
 	// A condition that runs out is gone, rather than lingering as an expired effect.
@@ -315,13 +317,33 @@ export async function addStatusFor(actor, id, rounds, flags = null) {
 }
 
 /**
+ * Each actor's queue of status removals, keyed by UUID. Two removals at once read the same effects and both asked the
+ * server to delete them, and the second failed (`ActiveEffect … does not exist`): a fight deleted as its first turn
+ * starts takes flat-footed off as that turn does (M149). Each removal reads the effects once the one before it is done.
+ * A queue goes once nothing waits in it, so token actors made and deleted all session leave none behind.
+ * @type {Map<string, {queue: (task: () => Promise<unknown>) => Promise<unknown>, pending: number}>}
+ */
+const REMOVAL_QUEUES = new Map();
+
+/**
  * Take statuses off an actor.
  * @param {Actor} actor
  * @param {string[]} ids
  */
 export async function removeStatuses(actor, ids) {
-	const doomed = ids.flatMap((id) => statusEffectsOf(actor, id)).map((effect) => effect.id);
-	if (doomed.length) await actor.deleteEmbeddedDocuments("ActiveEffect", doomed);
+	const key = actor.uuid;
+	let entry = REMOVAL_QUEUES.get(key);
+	if (!entry) REMOVAL_QUEUES.set(key, (entry = { queue: serialQueue(), pending: 0 }));
+	entry.pending += 1;
+	try {
+		await entry.queue(async () => {
+			const doomed = ids.flatMap((id) => statusEffectsOf(actor, id)).map((effect) => effect.id).filter((id) => actor.effects.has(id));
+			if (doomed.length) await actor.deleteEmbeddedDocuments("ActiveEffect", doomed);
+		});
+	} finally {
+		entry.pending -= 1;
+		if (!entry.pending && REMOVAL_QUEUES.get(key) === entry) REMOVAL_QUEUES.delete(key);
+	}
 }
 
 /**

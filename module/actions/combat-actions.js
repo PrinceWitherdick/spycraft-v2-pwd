@@ -1612,12 +1612,19 @@ export function splitWaiting(combatant) {
 async function finishSplitCheck(message) {
 	const state = flagState(message, SPLIT_FLAG);
 	const actor = state ? fromUuidSync(state.actor) : null;
-	if (!actor) return warn("spycraft.check.gone");
+	// A warning returns its notification, which is truthy: false, so the note isn't spent.
+	if (!actor) {
+		warn("spycraft.check.gone");
+		return false;
+	}
 	const combatant = combatantOf(actor);
 	const combat = combatant?.combat;
 	// Its second half is the first of the character's next count: in the same fight, a later round, on their turn.
 	const due = combat?.started && combat.id === state.combat && combat.round > state.round && combat.combatant?.id === combatant.id;
-	if (combat?.id === state.combat && !due) return warn("spycraft.combat.split.notYet", { name: actor.name });
+	if (combat?.id === state.combat && !due) {
+		warn("spycraft.combat.split.notYet", { name: actor.name });
+		return false;
+	}
 	// Spent only once it's rolled: a closed dialog leaves the button to try again (the button is disabled while it runs).
 	return rollSkillCheck(actor, state.skill, { check: state.check, attribute: state.attribute, cardExtra: { [SPLIT_FLAG]: true } });
 }

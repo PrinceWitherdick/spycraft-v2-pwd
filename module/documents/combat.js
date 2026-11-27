@@ -78,6 +78,58 @@ export class SpycraftCombat extends foundry.documents.Combat {
 	 */
 	#ending = null;
 
+	/** This client has asked for the combat to be deleted (`gone`). */
+	#deleting = false;
+
+	/**
+	 * Whether the combat is deleted, or this client has asked for it to be (M149). A turn's or round's steps still under
+	 * way as a fight is deleted would otherwise update it or its combatants after the server deleted it (`The Combat …
+	 * does not exist in combats`), so those updates are dropped.
+	 * @returns {boolean}
+	 */
+	get gone() {
+		return this.#deleting || (Boolean(this.id) && !game.combats?.has(this.id));
+	}
+
+	/** @override */
+	async _preDelete(options, user) {
+		const allowed = await super._preDelete(options, user);
+		if (allowed !== false) this.#deleting = true;
+		return allowed;
+	}
+
+	/**
+	 * A delete that a `preDeleteCombat` hook vetoed, or the server refused, leaves the fight in place, so it isn't gone
+	 * after all and takes updates again.
+	 * @override
+	 */
+	static async deleteDocuments(ids = [], operation = {}) {
+		try {
+			return await super.deleteDocuments(ids, operation);
+		} finally {
+			const kept = operation.deleteAll ? [...(game.combats ?? [])] : ids.map((id) => game.combats?.get(id));
+			for (const combat of kept) if (combat instanceof SpycraftCombat) combat.#deleting = false;
+		}
+	}
+
+	/**
+	 * Nothing is written to a fight that's gone.
+	 * @override
+	 */
+	async update(data = {}, operation = {}) {
+		if (this.gone) return undefined;
+		return super.update(data, operation);
+	}
+
+	/**
+	 * Nor to its combatants.
+	 * @override
+	 */
+	async updateEmbeddedDocuments(embeddedName, updates = [], operation = {}) {
+		if (this.gone) return [];
+		return super.updateEmbeddedDocuments(embeddedName, updates, operation);
+	}
+
 	/**
 	 * Joint Action members sort with their leader in the round it's for
 	 * (p360). Foundry sorts with this unbound, so the combat comes from the
@@ -587,7 +639,10 @@ export class SpycraftCombat extends foundry.documents.Combat {
 		await super._onStartRound(context);
 		// A round whose start already ran, reached again by stepping back and on (M149).
 		if (alreadyRun(this.getFlag(SYSTEM_ID, STARTED_ROUND_FLAG), context.round)) return;
+		// The turn events run unawaited after the round's update, so the GC may have ended the fight meanwhile (M142).
+		if (this.gone) return;
 		await this.setFlag(SYSTEM_ID, STARTED_ROUND_FLAG, context.round);
+		if (this.gone) return;
 		const reeling = this.combatants.filter((combatant) => combatant.system?.reelingNext);
 		if (reeling.length) {
 			await this.updateEmbeddedDocuments("Combatant", reeling.map((combatant) => ({ _id: combatant.id, "system.reelingNext": false })),
@@ -595,6 +650,7 @@ export class SpycraftCombat extends foundry.documents.Combat {
 		}
 		// Each actor once, all at once: their statuses are their own.
 		await Promise.all([...new Set(reeling.map((combatant) => combatant.actor).filter(Boolean))].map((actor) => addStatuses(actor, ["reeling", "flatFooted"])));
+		if (this.gone) return;
 		// The scene's fires, clouds and lights move on, and harm those in them, before the round's first turn.
 		if (context.round > 1) await advanceHazards(this.scene ?? canvas.scene, this).catch((error) => console.error(error));
 		// Drunks stagger, vehicles burn fuel, breached suits lose air (onRoundStart).
@@ -618,10 +674,11 @@ export class SpycraftCombat extends foundry.documents.Combat {
 		if (alreadyRun(combatant.system?.turnStarted, context.round)) return;
 		await removeStatuses(actor, actor.statuses.has("reeling") ? ONE_ROUND_STANCES : ["flatFooted", ...ONE_ROUND_STANCES]);
 		// The fight may have ended while the statuses went, and its combatants with it.
-		if (!game.combats.has(this.id)) return;
+		if (this.gone) return;
 		const { fields, refresh } = turnStartReset(combatant.system, context.round);
 		await combatant.update(systemFields({ ...fields, turnStarted: context.round }));
 		if (refresh) await offerRefresh(combatant, refresh).catch((error) => console.error(error));
+		if (this.gone) return;
 		// Half actions given up ahead, such as shedding gear against acid (p335), go now.
 		await spendForfeitedHalves(combatant).catch((error) => console.error(error));
 		// A feat's mark for 1 full round, set in an earlier round, ends as the count comes round (Darting Weapon's −2, p180; M74).
@@ -658,7 +715,7 @@ export class SpycraftCombat extends foundry.documents.Combat {
 		// Once per turn started: a turn stepped back to and on again has had its end (M149).
 		const started = combatant.system?.turnStarted ?? context.round;
 		if (alreadyRun(combatant.system?.turnEnded, started)) return;
-		if (game.combats.has(this.id) && combatant.isOwner) await combatant.update({ "system.turnEnded": started }, { turnEvents: false });
+		if (!this.gone && combatant.isOwner) await combatant.update({ "system.turnEnded": started }, { turnEvents: false });
 		// What an enraged, frenzied or fixated character had to do and didn't, for the GC (p343–344; M142).
 		await noteCompulsions(combatant).catch((error) => console.error(error));
 	}
@@ -757,6 +814,15 @@ export class SpycraftCombatant extends foundry.documents.Combatant {
 	async rollInitiative() {
 		await this.parent.rollInitiative([this.id]);
 		return this;
+	}
+
+	/**
+	 * Nothing is written to a combatant whose fight is gone (SpycraftCombat#gone).
+	 * @override
+	 */
+	async update(data = {}, operation = {}) {
+		if (this.parent?.gone) return undefined;
+		return super.update(data, operation);
 	}
 }
 

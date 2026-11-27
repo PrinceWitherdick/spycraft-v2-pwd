@@ -21,7 +21,7 @@ import { HEALING_SECONDS } from "../../module/rules/healing.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, expect, it, makeActor, messagesSince, stage, waitFor } from "./harness.js";
 import {
-	SLOW, agentWithGear, attackFromSheet, clickCard, everyDie, fight, fillNext, flagOf, linked, loc, newMessage, releaseTargets, rendered, tokenOf,
+	SLOW, agentWithGear, attackFromSheet, cardElement, clickCard, everyDie, fight, fillNext, flagOf, linked, loc, newMessage, releaseTargets, rendered, tokenOf,
 	tokensDrawn, viewScene, warnedBy, withDice
 } from "./helpers.js";
 
@@ -184,11 +184,15 @@ describe("m142-combat", () => {
 		const note = await rollSkillCheck(agent, "search", { check: "perception" });
 		expect(flagOf(note, "splitCheck")?.check).toBe("perception");
 		await waitFor(() => combatant.system.spent === 2 && combatant.getFlag(SYSTEM_ID, "forfeitHalves") === 1, { message: "the half spent, and the next count's ahead" });
+		const finishOn = (message, what) => waitFor(() => cardElement(message)?.querySelector("[data-note-action=finish]"), { message: what });
+		await finishOn(note, "the note's Finish button");
 		const early = await warnedBy(() => clickCard(note, "[data-note-action=finish]"));
 		expect(early).toContain(loc("spycraft.combat.split.notYet", { name: agent.name }));
+		expect(Boolean(flagOf(game.messages.get(note.id), "splitCheck")?.used), "the early try doesn't spend the note").toBe(false);
 		stage("the next round");
 		await combat.nextRound();
 		await waitFor(() => combat.combatant?.id === combatant.id && combatant.system.spent === 1, { message: "the next count, its first half given" });
+		await finishOn(note, "the note's Finish button on the next count");
 		const count = game.messages.size;
 		fillNext({});
 		await clickCard(game.messages.get(note.id), "[data-note-action=finish]");
@@ -231,6 +235,7 @@ describe("m142-combat", () => {
 		await combat.nextRound();
 		expect(hasCondition(agent, "invisible"), "still visible next round").toBe(false);
 		stage("outside a fight");
+		// Ended straight after the round's start: its turn events, still running, mustn't write to the fight once it's gone.
 		await combat.delete();
 		await addStatus(agent, "invisible");
 		count = game.messages.size;
