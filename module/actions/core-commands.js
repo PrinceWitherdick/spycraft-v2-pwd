@@ -457,6 +457,7 @@ async function runCommand(computer, command, args, { actor, grant, conflict = ""
 				lines.push(t("spycraft.coreCommand.executed", { ...data, program: entry.name }));
 			}
 			entry.running = true;
+			entry.ran = true;
 			await computer.update({ ...updates, "system.foreign": foreign });
 			break;
 		}

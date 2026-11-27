@@ -215,28 +215,37 @@ export const terminalPower = (systemPower) => Math.max(1, Math.trunc(Number(syst
 
 /**
  * A foreign program as it sits on a computer it was uploaded to (p376): what it is, its Power Rating, who put it
- * there, and whether it's running.
+ * there, whether it's running, and whether it ever ran.
  * @param {{name: string, power: number, kind?: string|null}} program
  * @param {string} by The uploader's UUID.
- * @returns {{name: string, power: number, kind: string, by: string, running: boolean}}
+ * @returns {{name: string, power: number, kind: string, by: string, running: boolean, ran: boolean}}
  */
 export const foreignProgram = ({ name, power, kind }, by) => ({
-	name: String(name ?? ""), power: Math.max(0, Math.trunc(Number(power) || 0)), kind: kind ?? "", by: by ?? "", running: false
+	name: String(name ?? ""), power: Math.max(0, Math.trunc(Number(power) || 0)), kind: kind ?? "", by: by ?? "", running: false, ran: false
 });
 
 /**
  * Everything a purge takes off a computer (p376): the foreign programs, the viruses (foreign programming too), and the
- * back doors left in it.
+ * back doors left in it. An uploaded Virus that was run is one program, though it's listed both among the foreign
+ * programs and among the viruses it set off, so each foreign Virus that ran (or runs), stopped or not, takes one
+ * infection of its name and Power out of the count: the infection stays when it stops or the computer powers down (p279).
  * @param {{foreign?: object[], viruses?: object[], power?: number}} computer
- * @returns {{minutes: number, foreign: number, viruses: number, restored: number}} Its time, what's removed, and the
- *   Power Rating the viruses had taken that comes back.
+ * @returns {{minutes: number, foreign: number, viruses: number, restored: number}} Its time, what's removed (the
+ *   viruses not already counted among the foreign programs), and the Power Rating the viruses had taken that comes back.
  */
 export function purgeOutcome({ foreign = [], viruses = [], power = 0 }) {
-	const powers = [...foreign.map((entry) => entry.power ?? 0), ...viruses.map((entry) => entry.power ?? 0)];
+	const running = foreign.filter((entry) => entry.kind === "virus" && (entry.running || entry.ran));
+	const others = viruses.filter((entry) => {
+		const at = running.findIndex((each) => each.name === entry.name && (each.power ?? 0) === (entry.power ?? 0));
+		if (at < 0) return true;
+		running.splice(at, 1);
+		return false;
+	});
+	const powers = [...foreign.map((entry) => entry.power ?? 0), ...others.map((entry) => entry.power ?? 0)];
 	return {
 		minutes: purgeMinutes(power, powers),
 		foreign: foreign.length,
-		viruses: viruses.length,
+		viruses: others.length,
 		restored: viruses.reduce((sum, entry) => sum + (entry.lost ?? 0), 0)
 	};
 }

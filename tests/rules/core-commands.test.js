@@ -90,6 +90,26 @@ describe("a system purge (p376)", () => {
 		});
 		expect(outcome).toEqual({ minutes: 3, foreign: 1, viruses: 2, restored: 4 });
 	});
+
+	it("counts an uploaded Virus that was run once, though it's foreign and a virus both", () => {
+		const outcome = purgeOutcome({
+			power: 1,
+			foreign: [{ name: "Software, Virus", power: 5, kind: "virus", running: true }],
+			viruses: [{ name: "Software, Virus", power: 5, lost: 5 }, { name: "Worm", power: 6, lost: 1 }]
+		});
+		expect(outcome).toEqual({ minutes: 3, foreign: 1, viruses: 1, restored: 6 });
+	});
+
+	it("still counts it once after it's stopped or the computer powered down, since its infection stays (p279)", () => {
+		const outcome = purgeOutcome({
+			power: 1,
+			foreign: [{ name: "Software, Virus", power: 5, kind: "virus", running: false, ran: true }],
+			viruses: [{ name: "Software, Virus", power: 5, lost: 5 }]
+		});
+		expect(outcome).toEqual({ minutes: 2, foreign: 1, viruses: 0, restored: 5 });
+		// One never run set nothing off, so an infection of the same name is another's.
+		expect(purgeOutcome({ power: 1, foreign: [{ name: "Software, Virus", power: 5, kind: "virus" }], viruses: [{ name: "Software, Virus", power: 5, lost: 5 }] }).viruses).toBe(1);
+	});
 });
 
 describe("hacking from a terminal (p374)", () => {
@@ -102,7 +122,7 @@ describe("hacking from a terminal (p374)", () => {
 
 describe("foreign programs", () => {
 	it("sit on the computer idle, with their uploader", () => {
-		expect(foreignProgram({ name: "Worm", power: 6.4, kind: "virus" }, "Actor.x")).toEqual({ name: "Worm", power: 6, kind: "virus", by: "Actor.x", running: false });
-		expect(foreignProgram({ name: "Probe", power: null }, "")).toEqual({ name: "Probe", power: 0, kind: "", by: "", running: false });
+		expect(foreignProgram({ name: "Worm", power: 6.4, kind: "virus" }, "Actor.x")).toEqual({ name: "Worm", power: 6, kind: "virus", by: "Actor.x", running: false, ran: false });
+		expect(foreignProgram({ name: "Probe", power: null }, "")).toEqual({ name: "Probe", power: 0, kind: "", by: "", running: false, ran: false });
 	});
 });

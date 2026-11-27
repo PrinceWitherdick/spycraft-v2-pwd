@@ -512,10 +512,13 @@ export class GearModel extends GearItemModel {
 			// On an agent: a computer's Power Rating lost to viruses (p279): typed by hand, and those infecting it now.
 			powerLost: countField(),
 			viruses: new fields.ArrayField(new fields.SchemaField({ name: textField(), power: countField(), lost: countField() })),
-			// On an agent: the programs a hacker's core commands uploaded to a computer, with who uploaded each and whether
-			// it runs, and a computer a core command powered down until its owner powers it up (p376).
+			// On an agent: the programs a hacker's core commands uploaded to a computer, with who uploaded each, whether
+			// it runs and whether it ever ran (a Virus's infection stays after it stops), and a computer a core command
+			// powered down until its owner powers it up (p376).
 			foreign: new fields.ArrayField(new fields.SchemaField({
-				name: textField(), power: countField(), kind: textField(), by: textField(), running: new fields.BooleanField({ required: true, initial: false })
+				name: textField(), power: countField(), kind: textField(), by: textField(),
+				running: new fields.BooleanField({ required: true, initial: false }),
+				ran: new fields.BooleanField({ required: true, initial: false })
 			})),
 			poweredDown: new fields.BooleanField({ required: true, initial: false }),
 			// On an agent: the optics a pair of goggles carries, each working as the standalone sight (p279): night vision,

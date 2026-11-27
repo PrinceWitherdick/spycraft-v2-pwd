@@ -147,13 +147,22 @@ describe("core commands", () => {
 		await waitFor(() => desktop.system.viruses.length === 1, { message: "the Virus run" });
 		expect(desktop.system.powerValue, "6 − 5").toBe(1);
 
-		// A purge takes its minute on the game clock (M159), then the Virus and the back door are gone; the hacker still
-		// holds the system.
+		// A purge takes its time on the game clock (M159): 1 minute, and 1 more for each foreign program stronger than the
+		// system, here the uploaded Virus, Power 5 against the system's 1, counted once though it's running (p376). Then the
+		// Virus and the back door are gone; the hacker still holds the system.
 		fillNext({ choice: "purge" });
+		const purgeStart = game.time.worldTime;
 		await openCoreCommands(desktop.uuid, { grant: "control", actor: hacker.uuid });
-		await waitFor(() => (desktop.getFlag(SYSTEM_ID, "pendingCommands") ?? []).length === 1, { message: "the purge under way" });
+		const [job] = await waitFor(() => {
+			const pending = desktop.getFlag(SYSTEM_ID, "pendingCommands") ?? [];
+			return pending.length === 1 ? pending : null;
+		}, { message: "the purge under way" });
+		expect(job.due - purgeStart, "2 minutes").toBe(120);
 		expect(desktop.system.viruses, "not yet").toHaveLength(1);
 		await game.time.advance(60);
+		await new Promise((resolve) => setTimeout(resolve, 500));
+		expect(desktop.system.viruses, "not after a minute").toHaveLength(1);
+		await game.time.advance(job.due - game.time.worldTime);
 		await waitFor(() => !desktop.system.viruses.length && !desktop.system.foreign.length, { message: "the purge" });
 		expect(desktop.system.powerValue).toBe(6);
 		expect(effectsOf("backDoor")).toHaveLength(0);
