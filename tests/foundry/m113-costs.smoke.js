@@ -103,16 +103,24 @@ describe("m113-costs", () => {
 	}, SLOW);
 
 	it("a stray hit's damage card goes to the token the GC targets (p332)", async () => {
-		const { agent, bystander, pistol } = await range();
+		const { agent, foe, bystander, pistol } = await range();
 		const card = await missBadly(agent, pistol, 2, { errorIncrease: 1 });
 		releaseTargets();
-		await applyMiss(card, "hitsAdjacent");
-		expect(game.messages.get(card.id).getFlag(SYSTEM_ID, "criticalMiss"), "nothing without a target").toBe(undefined);
 		tokenOf(bystander).setTarget(true, { releaseOthers: true });
-		const count = game.messages.size;
+		let count = game.messages.size;
 		await applyMiss(card, "hitsAdjacent");
 		const damage = await newMessage(count, (message) => flagOf(message, "damage"), "the damage card");
 		expect(flagOf(damage, "damage").target).toBe(bystander.uuid);
+
+		stage("with nobody targeted, the GC picks from those in reach of the foe shot at (M151)");
+		tokenOf(foe).setTarget(true, { releaseOthers: true });
+		const second = await missBadly(agent, pistol, 2, { errorIncrease: 1 });
+		releaseTargets();
+		fillNext({ choice: tokenOf(bystander).id });
+		count = game.messages.size;
+		await applyMiss(second, "hitsAdjacent");
+		const picked = await newMessage(count, (message) => flagOf(message, "damage"), "the picked one's damage card");
+		expect(flagOf(picked, "damage").target).toBe(bystander.uuid);
 	}, SLOW);
 
 	it("Aim takes a full action without the weapon's proficiency, and nothing shortens it (p354)", async () => {
@@ -228,11 +236,13 @@ describe("m113-costs", () => {
 
 	it("a prone character braces as a free action, and the brace's +1 counts only inside its cone (p344, p356)", async () => {
 		const { agent, foe, bystander, combatant } = await range({ combat: true });
+		// Dropping prone is a half action of its own (p358; M150): the brace adds nothing to it.
 		await agent.toggleStatusEffect("prone", { active: true });
+		await waitFor(() => combatant.system.spent === 1, { message: "the drop's half action" });
 		// Facing the targeted foe, straight east.
 		await braceCombatant(combatant);
 		await waitFor(() => agent.statuses.has("braced"), { message: "braced" });
-		expect(combatant.system.spent, "free while prone").toBe(0);
+		expect(combatant.system.spent, "free while prone").toBe(1);
 		expect(braceCovers(agent, tokenOf(foe)), "the foe, in the cone").toBe(true);
 		expect(braceCovers(agent, tokenOf(bystander)), "the bystander, further along the same line").toBe(true);
 		const effect = agent.effects.find((each) => each.statuses.has("braced"));

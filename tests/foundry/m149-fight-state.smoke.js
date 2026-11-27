@@ -57,6 +57,8 @@ describe("m149-fight-state", () => {
 
 	it("deleting an attack card gives back its half action", async () => {
 		const { combatant, agent, pistol } = await startedFight();
+		// In hand already, so the attack is the round's only half action: drawing it would take its own (p358).
+		await pistol.update({ "system.ready": "drawn" });
 		const card = await attackFromSheet(agent, pistol);
 		await waitFor(() => combatant.system.spent === 1 && combatant.system.attacked, { message: "the attack charged" });
 		expect(card.getFlag(SYSTEM_ID, "attackCharge")?.spent).toBe(1);
@@ -93,11 +95,15 @@ describe("m149-fight-state", () => {
 
 	it("two hits on one character at once both land", async () => {
 		const agent = await makeActor("agent", { name: "Smoke Two Hits", ...linked });
+		// A Career Level 0 agent has 6 vitality (p29), so the two hits fit in it with none left over for the wounds.
 		const before = agent.system.vitality.value;
+		const wounds = agent.system.wounds.value;
+		expect(before, "room for both hits").toBeGreaterThanOrEqual(5);
 		await Promise.all([
-			applyDamage(agent, { amounts: [3], types: ["lethal"], ignoreDr: true, silent: true }),
-			applyDamage(agent, { amounts: [4], types: ["lethal"], ignoreDr: true, silent: true })
+			applyDamage(agent, { amounts: [2], types: ["lethal"], ignoreDr: true, silent: true }),
+			applyDamage(agent, { amounts: [3], types: ["lethal"], ignoreDr: true, silent: true })
 		]);
-		await waitFor(() => agent.system.vitality.value === before - 7, { message: "both hits on the vitality" });
+		await waitFor(() => agent.system.vitality.value === before - 5, { message: "both hits on the vitality" });
+		expect(agent.system.wounds.value, "no wounds").toBe(wounds);
 	}, SLOW);
 });

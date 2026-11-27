@@ -152,7 +152,8 @@ describe("m68-luck", () => {
 		await rollKnowledgeCheck(agent);
 		const card = await newMessage(count, (message) => cardState(message)?.knowledge, "the Knowledge card");
 		const state = cardState(card);
-		expect([state.take, state.natural, state.mode, state.boostable]).toEqual([20, 20, "active", true]);
+		// A check taken as 20 can't be boosted with action dice (p100).
+		expect([state.take, state.natural, state.mode, state.boostable]).toEqual([20, 20, "active", false]);
 		expect(state.reason).toBe(loc("spycraft.knowledge.takeTime.20"));
 	}, SLOW);
 

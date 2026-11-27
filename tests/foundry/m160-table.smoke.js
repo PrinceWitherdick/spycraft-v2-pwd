@@ -87,6 +87,8 @@ describe("m160-table", () => {
 		const { id, until } = await started({ type: "chase", name: "M160 picker", sides: { a: { actors: [driver.uuid] }, b: { actors: [runner.uuid] } } });
 		await patchStored(id, (conflict) => {
 			conflict.step = "advantages";
+			// The winner's Strategy says which Advantages it offers: Go, Go, Go! offers the Lead (p480).
+			conflict.strategies = { a: "goGoGo", b: "buyTime" };
 			conflict.outcome = { winner: "a", margin: 6, advantages: 3, shift: 0, ruined: [] };
 		});
 		let app = await tracker(id, ".spycraft-conflict__picker");

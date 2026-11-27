@@ -14,7 +14,7 @@ import { SLOW, cardElement, clickCard, fillNext, linked, rendered, viewScene, wa
 describe("m148-audit", () => {
 	it("a worn diving hardsuit takes no pressure saves at 300 ft. (p286)", async () => {
 		const diver = await makeActor("agent", { name: "Smoke Hardsuit Diver", ...linked });
-		const [suit] = await giveItems(diver, "armor", "Diving hardsuit");
+		const [suit] = await giveItems(diver, "armor", "Diving hardsuit (sealed)");
 		await suit.update({ "system.worn": true });
 		await waitFor(() => diver.system.featEffects?.depthImmune === 2000, { message: "the depth limit" });
 		await diveTo([diver], 300);
@@ -41,7 +41,7 @@ describe("m148-audit", () => {
 		const before = game.user.character;
 		await game.user.update({ character: pointman.id });
 		try {
-			const card = await postDamageCard(shooter, { weapon: "Smoke pistol", formula: "1d6", hits: [{ total: 3, boosted: false }], types: ["lethal"] });
+			const card = await postDamageCard(shooter, { attacker: shooter.uuid, attackerName: shooter.name, weapon: "Smoke pistol", formula: "1d6", hits: [{ total: 3, boosted: false }], types: ["lethal"] });
 			await rendered(card, (element) => element.querySelector("[data-damage-action=generous]"));
 			await clickCard(card, "[data-damage-action=generous]");
 			await waitFor(() => card.flags[SYSTEM_ID].damage.hits[0].boosted, { message: "the boosted hit" });

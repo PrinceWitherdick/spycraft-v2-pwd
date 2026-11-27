@@ -10,7 +10,7 @@ import { setUpSurprise } from "../../module/actions/combat-actions.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, expect, importFromPack, it, waitFor } from "./harness.js";
-import { SLOW, agentWithGear, everyDie, fight, flagOf, newMessage, pause, viewScene, withDice } from "./helpers.js";
+import { SLOW, agentWithGear, everyDie, fight, flagOf, makePlayer, newMessage, pause, viewScene, withDice } from "./helpers.js";
 
 /** An agent and some Thugs, the Thugs' tokens unlinked and hostile, in a fight not yet started. */
 async function crowd(count = 3) {
@@ -36,15 +36,24 @@ const release = () => {
 
 describe("m154-crowd", () => {
 	it("Roll NPCs rolls each kind once and leaves the agent to roll their own", async () => {
-		const { tokens } = await crowd(3);
-		const combat = await fight(tokens);
-		const count = game.messages.size;
-		await combat.rollNPC();
-		const thugs = combat.combatants.filter((combatant) => !combatant.hasPlayerOwner && combatant.actor?.type === "npc");
-		await waitFor(() => thugs.every((combatant) => Number.isFinite(combatant.initiative)), { message: "the Thugs' counts" });
-		expect(new Set(thugs.map((combatant) => combatant.initiative)).size, "one count for the kind").toBe(1);
-		const cards = [...game.messages].slice(count).filter((message) => cardState(message)?.initiative);
-		expect(cards.length, "one card for the group").toBe(1);
+		// The agent a player's: anyone no player owns is the GC's crowd, an agent too (M154).
+		const player = await makePlayer();
+		try {
+			const { agent, tokens } = await crowd(3);
+			await agent.update({ [`ownership.${player.id}`]: CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER });
+			const combat = await fight(tokens);
+			const count = game.messages.size;
+			await combat.rollNPC();
+			const thugs = combat.combatants.filter((combatant) => !combatant.hasPlayerOwner && combatant.actor?.type === "npc");
+			await waitFor(() => thugs.every((combatant) => Number.isFinite(combatant.initiative)), { message: "the Thugs' counts" });
+			expect(new Set(thugs.map((combatant) => combatant.initiative)).size, "one count for the kind").toBe(1);
+			const cards = [...game.messages].slice(count).filter((message) => cardState(message)?.initiative);
+			expect(cards.length, "one card for the group").toBe(1);
+			const agentRow = combat.combatants.find((combatant) => combatant.actorId === agent.id);
+			expect(Number.isFinite(agentRow.initiative), "the agent's left to its player").toBe(false);
+		} finally {
+			await player.delete();
+		}
 	}, SLOW);
 
 	it("the start's question rolls the crowd by kind", async () => {
@@ -115,7 +124,10 @@ describe("m154-crowd", () => {
 		expect(row.classList.contains("spycraft-passed-over"), "marked on the tracker").toBe(true);
 		await game.settings.set(SYSTEM_ID, "passOverUnable", false);
 		try {
+			// Back to the first turn, then on: with passing off, the next turn is the stunned Thug's.
 			await combat.previousTurn();
+			await combat.previousTurn();
+			await waitFor(() => combat.combatant?.id === first.id, { message: "back to the first turn" });
 			await combat.nextTurn();
 			await waitFor(() => combat.combatant?.id === stunned.id, { message: "the stunned Thug's turn with passing off" });
 		} finally {

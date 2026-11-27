@@ -42,7 +42,8 @@ describe("gear rules", () => {
 
 		const close = cardState(await attackFromSheet(agent, upgraded(), { distance: 30 }));
 		expect(named(close, "Laser sight, standard").map((modifier) => modifier.value), "the laser sight within 50 ft.").toEqual([2]);
-		expect(close.attack.notes.some((note) => note.startsWith("Bipod")), "the bipod's reminder on the card").toBe(true);
+		// Brace reads the bipod itself, so the attack card doesn't remind of it (M151).
+		expect(close.attack.notes.some((note) => note.startsWith("Bipod")), "no bipod reminder on the card").toBe(false);
 		const far = cardState(await attackFromSheet(agent, upgraded(), { distance: 80 }));
 		expect(named(far, "Laser sight, standard"), "no laser sight bonus past 50 ft.").toEqual([]);
 

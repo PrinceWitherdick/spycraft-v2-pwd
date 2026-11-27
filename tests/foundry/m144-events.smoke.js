@@ -129,7 +129,7 @@ describe("m144-events", () => {
 		await waitFor(() => messagesSince(count).some((message) => message.content.includes(`${loc("spycraft.events.weather.directions.e")} (p403–404)`)), { message: "the push names the way" });
 
 		stage("the sloop's heading follows its token");
-		const token = tokenOf(boat);
+		const token = tokenOf(boat).document;
 		await token.update({ x: token.x + 300 });
 		await waitFor(() => boat.system.wind.heading === "with", { message: "sailing east, with the wind" });
 		await token.update({ x: token.x - 600 });

@@ -125,7 +125,9 @@ describe("m77 dispositions, threats and favors", () => {
 		await startManeuver(agent, "threaten");
 		await newMessage(count, (message) => contestOf(message)?.maneuver === "threaten", "the agent's Threaten");
 
-		// Glint of Madness threatens an opponent it never hurt...
+		// Glint of Madness threatens an opponent it never hurt, on the madman's own turn...
+		await combat.nextTurn();
+		await waitFor(() => combat.combatant?.actorId === madman.id, { message: "the madman's turn" });
 		count = game.messages.size;
 		await startManeuver(madman, "threaten");
 		await newMessage(count, (message) => contestOf(message)?.maneuver === "threaten", "the madman's Threaten");
@@ -173,7 +175,9 @@ describe("m77 dispositions, threats and favors", () => {
 		await startManeuver(brawler, "threaten");
 		await newMessage(count, (message) => contestOf(message)?.maneuver === "threaten", "the Stare Down Threaten");
 
-		// CQB Mastery: only with a ranged weapon readied.
+		// CQB Mastery, on the gunner's own turn: only with a ranged weapon readied.
+		await combat.nextTurn();
+		await waitFor(() => combat.combatant?.actorId === gunner.id, { message: "the gunner's turn" });
 		count = game.messages.size;
 		const holstered = await warningsDuring(() => startManeuver(gunner, "threaten"));
 		expect(holstered.some((text) => text.includes(unhurtText)), holstered.join(" | ")).toBe(true);

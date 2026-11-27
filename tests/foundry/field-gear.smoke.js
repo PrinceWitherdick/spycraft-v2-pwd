@@ -224,10 +224,12 @@ describe("field-gear", () => {
 		const rifle = named(agent, RIFLE);
 		await install(agent, rifle, ["Bipod"]);
 		await rifle.update({ "system.ready": "drawn" });
+		// Dropping prone is a half action of its own (p358; M150): the brace adds nothing to it.
 		await addStatus(agent, "prone");
+		await waitFor(() => combatant.system.spent === 1, { message: "the drop's half action" });
 		await braceCombatant(combatant);
 		await waitFor(() => agent.statuses.has("braced"), { message: "braced" });
-		expect(combatant.system.spent, "free").toBe(0);
+		expect(combatant.system.spent, "free").toBe(1);
 		stage("the heavy machine gun");
 		await rifle.update({ "system.ready": "stowed" });
 		const hmg = named(agent, "Browning M2hB, .50 BMG");

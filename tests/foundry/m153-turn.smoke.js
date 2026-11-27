@@ -54,7 +54,8 @@ describe("m153-turn", () => {
 			expect(app.element.querySelector(".spycraft-turn"), "the turn's section").toBeTruthy();
 			await combat.nextTurn();
 			await waitFor(() => app.combatant?.id === combat.combatant.id, { message: "on the Thug" });
-			expect(app.window.title.textContent, "the title follows").toContain(combat.combatant.name);
+			// The window takes its new combatant at once, and redraws its frame's title as the render it starts finishes.
+			await waitFor(() => app.window.title.textContent.includes(combat.combatant.name), { message: "the title follows" });
 			await app.close({ animate: false });
 		} finally {
 			await game.settings.set(SYSTEM_ID, "turnPanelOpens", false);

@@ -450,19 +450,21 @@ describe("areas", () => {
 		await clickCard(area, "[data-area-action=saves]");
 		await waitFor(() => flagOf(game.messages.get(area.id), "area").targets.every((entry) => entry.reflex && entry.fortitude), { message: "every save rolled" });
 		const saved = flagOf(game.messages.get(area.id), "area");
+		// A special character's save that passes with nothing left to do folds into a line on the area card (M152); the
+		// rest post a card of their own.
 		const reflexCards = messagesSince(count).filter((message) => cardState(message)?.save?.key === "reflex");
-		expect(reflexCards, "a Reflex card each").toHaveLength(2);
+		expect(reflexCards.length + saved.targets.filter((entry) => entry.reflex.folded).length, "a Reflex save each").toBe(2);
 		for (const entry of saved.targets) {
-			const reflex = cardState(game.messages.get(entry.reflex.message));
-			expect(reflex.dc, `${entry.name}'s Reflex DC is the damage in their ring`).toBe(entry.amount);
-			expect(cardState(game.messages.get(entry.fortitude.message)).save.consequence.type).toBe("blastStun");
+			const reflexDc = entry.reflex.folded ? entry.reflex.dc : cardState(game.messages.get(entry.reflex.message)).dc;
+			expect(reflexDc, `${entry.name}'s Reflex DC is the damage in their ring`).toBe(entry.amount);
+			if (!entry.fortitude.folded) expect(cardState(game.messages.get(entry.fortitude.message)).save.consequence.type).toBe("blastStun");
 		}
 		await waitFor(() => !cardElement(area)?.querySelector("[data-area-action=saves]"), { message: "Roll saves to go" });
 
 		stage("applying");
 		const vitality = hitmanToken.actor.system.vitality.value;
 		const hitmanReflex = saved.targets.find((entry) => entry.actor === hitmanToken.actor.uuid).reflex;
-		const halved = cardOutcome(cardState(game.messages.get(hitmanReflex.message))).success === true;
+		const halved = hitmanReflex.folded || cardOutcome(cardState(game.messages.get(hitmanReflex.message))).success === true;
 		await clickCard(area, "[data-area-action=apply]");
 		await waitFor(() => flagOf(game.messages.get(area.id), "area").applied, { message: "the blast to apply" });
 		expect(flagOf(game.messages.get(area.id), "area").targets.every((entry) => entry.applied), "everyone caught took it").toBe(true);

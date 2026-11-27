@@ -188,8 +188,9 @@ describe("m108 class-ability Strategies", () => {
 		const wheelman = await classAgent("Wheelman", 10);
 		const rule = await ruleOf(wheelman, "thatsImpossible");
 		const conflict = await start("chase", flat(-100, "Smoke tail"), side(wheelman));
-		await pickAndReveal(conflict.id, { a: "buyTime", b: "thatsImpossible" });
+		// The round's one card is posted at the reveal, and the resolve is written into it (M160).
 		const count = game.messages.size;
+		await pickAndReveal(conflict.id, { a: "buyTime", b: "thatsImpossible" });
 		const resolved = await rollAndResolve(conflict.id, "a", "b");
 		expect(resolved.outcome?.winner).toBe("b");
 		await cardWith(`${rule.name}:`, count);
@@ -207,8 +208,9 @@ describe("m108 class-ability Strategies", () => {
 		const chasing = await start("chase", side(transporter), flat(0, "Smoke quarry"));
 		expect(sideStrategies(chasing, "a").find((entry) => entry.strategy.key === "thatsImpossible").met).toBe(false);
 		const conflict = await start("chase", flat(-100, "Smoke hunters"), side(transporter));
-		await pickAndReveal(conflict.id, { a: "buyTime", b: "thatsImpossible" });
+		// The round's one card is posted at the reveal, and the resolve is written into it (M160).
 		const count = game.messages.size;
+		await pickAndReveal(conflict.id, { a: "buyTime", b: "thatsImpossible" });
 		const resolved = await rollAndResolve(conflict.id, "a", "b");
 		expect(resolved.outcome?.winner).toBe("b");
 		expect(resolved.outcome.advantages, "2 more than the margin gives").toBe(advantageCount(resolved.outcome.margin) + 2);

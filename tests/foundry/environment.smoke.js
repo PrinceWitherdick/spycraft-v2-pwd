@@ -294,8 +294,11 @@ describe("checks aimed at items", () => {
 		expect(desktop.system.powerValue, "6 − (5 − 2)").toBe(3);
 		const count = game.messages.size;
 		fillNext();
-		await clickPlay(desktop, "removeVirus");
-		const card = await newMessage(count, (message) => cardState(message)?.apply?.kind === "removeVirus", "the removal check");
+		// The removal check's die fixed at 15, so it makes the DC set below whatever it would have rolled.
+		const card = await withDice([[15, 20]], async () => {
+			await clickPlay(desktop, "removeVirus");
+			return newMessage(count, (message) => cardState(message)?.apply?.kind === "removeVirus", "the removal check");
+		});
 		expect(cardState(card).dc, "5 × the Virus's Power Rating").toBe(25);
 		await rollToDc(card, 1);
 		await applyResult(card);

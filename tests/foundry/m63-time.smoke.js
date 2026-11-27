@@ -6,7 +6,7 @@
 import { rollSkillCheck } from "../../module/actions/check.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { answerDialog, describe, expect, it, makeActor, waitFor } from "./harness.js";
-import { fill, giveFeats, loc, makePlayer, rendered, withDice } from "./helpers.js";
+import { fill, giveFeats, loc, makePlayer, releaseTargets, rendered, withDice } from "./helpers.js";
 
 /** An agent holding a homebrew feat with these rules, once they're worked out. */
 async function agentWithRules(rules, data = {}) {
@@ -32,8 +32,14 @@ function tickNext(...words) {
 /** A card's time as "count unit". */
 const timeOf = (state) => `${state.time?.count} ${state.time?.unit}`;
 
-/** An endorsement, which takes 1 hour (Networking, p147). */
-const endorse = (agent) => withDice([[12, 20]], () => rollSkillCheck(agent, "networking", { check: "endorsement" }));
+/**
+ * An endorsement, which takes 1 hour (Networking, p147), aimed at no one: a target left from an earlier batch would make
+ * it ask whom the target is turned toward, and refuse it with nobody to name (module/actions/social.js askSecond).
+ */
+const endorse = (agent) => {
+	releaseTargets();
+	return withDice([[12, 20]], () => rollSkillCheck(agent, "networking", { check: "endorsement" }));
+};
 
 /** Two Short Con-like stages of one source: +1 for 1/2 the time, +2 for 1/4. */
 const STAGES = [

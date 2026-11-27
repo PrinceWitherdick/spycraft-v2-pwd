@@ -1095,7 +1095,9 @@ describe("agent", () => {
 		expect(row().dataset.source).toBe("possession");
 
 		stage("a Mission Gear row's menu has no Delete, as edit mode gives it no button");
-		find(sheet, `.spycraft-mission-gear [data-item-id="${pistol.id}"] [data-gear-menu]`).click();
+		// The first menu goes as its entry is picked; a click while it's still closing would open nothing.
+		await waitFor(() => !document.querySelector("#context-menu"), { message: "the first menu closed" });
+		find(sheet,`.spycraft-mission-gear [data-item-id="${pistol.id}"] [data-gear-menu]`).click();
 		const missionMenu = await waitFor(() => document.querySelector("#context-menu"), { message: "the mission row's menu" });
 		const missionEntries = [...missionMenu.querySelectorAll(".context-item")].map((entry) => entry.textContent.trim());
 		expect(missionEntries, "Edit").toContain(loc("spycraft.agent.edit"));

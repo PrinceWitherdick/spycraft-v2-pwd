@@ -6,7 +6,7 @@
  *
  * Written in a cloud session with no Foundry: not yet run (docs/ROADMAP.md, M161).
  */
-import { conflictAction, getConflict } from "../../module/actions/conflict.js";
+import { conflictAction, getConflict, sideStrategies } from "../../module/actions/conflict.js";
 import { ConflictTracker } from "../../module/apps/ConflictTracker.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, expect, it, makeActor, stage, waitFor } from "./harness.js";
@@ -21,6 +21,15 @@ async function tracker(id, selector = ".spycraft-conflict__stage") {
 		const app = foundry.applications.instances.get(TRACKER_ID);
 		return app?.rendered && app.selected === id && app.element?.querySelector(selector) ? app : null;
 	}, { message: selector });
+}
+
+/** Each side picks the first Strategy open to it. */
+async function pickBoth(id) {
+	for (const side of ["a", "b"]) {
+		const option = sideStrategies(getConflict(id), side).find((entry) => entry.met !== false);
+		await conflictAction("pick", { id, side, strategy: option.strategy.key });
+	}
+	return waitFor(() => getConflict(id)?.picked?.a && getConflict(id)?.picked?.b, { message: "both picks" });
 }
 
 /** A conflict's cards. */
@@ -69,7 +78,7 @@ describe("m161-start", () => {
 		expect(app.element.textContent).toContain(loc("spycraft.conflict.starting.leadFollows"));
 
 		stage("the first reveal posts the begins card");
-		for (const side of ["a", "b"]) await conflictAction("pick", { id: conflict.id, side, strategy: "buyTime" });
+		await pickBoth(conflict.id);
 		await conflictAction("reveal", { id: conflict.id });
 		await waitFor(() => cardsOf(conflict.id).some((message) => message.content.includes(loc("spycraft.conflict.begins"))), { message: "the begins card" });
 		await conflictAction("patch", { id: conflict.id, path: "setup.radius", value: "continent" });
@@ -100,7 +109,7 @@ describe("m161-start", () => {
 		await ConflictTracker.startNew();
 		const conflict = await named("M161 quiet");
 		expect(conflict.quiet).toBe(true);
-		for (const side of ["a", "b"]) await conflictAction("pick", { id: conflict.id, side, strategy: "buyTime" });
+		await pickBoth(conflict.id);
 		await conflictAction("reveal", { id: conflict.id });
 		const cards = await waitFor(() => (cardsOf(conflict.id).length >= 2 ? cardsOf(conflict.id) : null), { message: "the GC's cards" });
 		for (const card of cards) expect(card.whisper.length, "whispered to the GC").toBeGreaterThan(0);

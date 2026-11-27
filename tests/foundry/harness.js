@@ -56,6 +56,16 @@ const show = (value) => {
 	}
 };
 
+/** Whether `actual` holds every field of `expected`, as Jest's toMatchObject: arrays match entry by entry. */
+function matchesObject(actual, expected) {
+	if (expected === null || typeof expected !== "object") return Object.is(actual, expected);
+	if (actual === null || typeof actual !== "object") return false;
+	if (Array.isArray(expected)) {
+		return Array.isArray(actual) && actual.length === expected.length && expected.every((entry, index) => matchesObject(actual[index], entry));
+	}
+	return Object.entries(expected).every(([key, value]) => matchesObject(actual[key], value));
+}
+
 /** A few Jest-like matchers; `expect(x).not.toBe(y)` negates. */
 export function expect(actual, label = "") {
 	const make = (negate) => {
@@ -72,6 +82,9 @@ export function expect(actual, label = "") {
 			toBeFinite: () => check(Number.isFinite(actual), `expected ${show(actual)} to be a finite number`),
 			toBeGreaterThan: (n) => check(actual > n, `expected ${show(actual)} > ${n}`),
 			toBeLessThan: (n) => check(actual < n, `expected ${show(actual)} < ${n}`),
+			toBeGreaterThanOrEqual: (n) => check(actual >= n, `expected ${show(actual)} >= ${n}`),
+			toBeLessThanOrEqual: (n) => check(actual <= n, `expected ${show(actual)} <= ${n}`),
+			toMatchObject: (expected) => check(matchesObject(actual, expected), `expected ${show(actual)} to match ${show(expected)}`),
 			toContain: (item) => check(actual?.includes?.(item), `expected ${show(actual)} to contain ${show(item)}`),
 			toHaveLength: (n) => check(actual?.length === n, `expected length ${actual?.length} to be ${n}`),
 			toMatch: (pattern) => check(pattern.test(String(actual)), `expected ${show(actual)} to match ${pattern}`)

@@ -7,6 +7,7 @@
 import { addStatus } from "../../module/actions/conditions.js";
 import { HUD_STATUSES } from "../../module/rules/condition-tips.js";
 import { CONDITIONS } from "../../module/rules/conditions.js";
+import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, expect, importFromPack, it, renderSheet, waitFor } from "./harness.js";
 import { SLOW, agentWithGear, click, fight, loc, pause, tokensDrawn, viewScene } from "./helpers.js";
 
@@ -126,9 +127,15 @@ describe("m155-conditions", () => {
 		expect(line.textContent, "Reflex's −2").toContain(`${loc("spycraft.saves.reflex")} −2`);
 		expect(line.textContent, "melee's −2").toContain(`${loc("spycraft.conditionTips.numbers.melee")} −2`);
 		if (agent.system.attributes.dex.mod > 0) expect(line.textContent, "Defense's lost Dex").toContain(loc("spycraft.conditionTips.numbers.defense"));
-		// The record's Misc boxes that conditions make some of are marked.
-		expect(sheet.element.querySelectorAll(".spycraft-box--conditions").length, "the marked Misc boxes").toBeGreaterThan(0);
+		// The Modern sheet's breakdowns name the conditions as a part of their own.
+		const reflex = sheet.element.querySelector("[data-action=rollSave][data-save=reflex]");
+		expect(reflex?.dataset.tooltip ?? "", "Reflex's breakdown").toContain(`${loc("spycraft.conditionTips.numbers.conditions")} −2`);
 		await sheet.close();
+		// The Classic record's Misc boxes that conditions make some of are marked.
+		await agent.update({ "flags.core.sheetClass": `${SYSTEM_ID}.ClassicAgentSheet` });
+		const classic = await renderSheet(agent);
+		expect(classic.element.querySelectorAll(".spycraft-box--conditions").length, "the marked Misc boxes").toBeGreaterThan(0);
+		await classic.close();
 	}, SLOW);
 
 	it("the turn panel's conditions carry their tooltips", async () => {
