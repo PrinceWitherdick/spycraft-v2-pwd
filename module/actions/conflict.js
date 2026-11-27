@@ -28,6 +28,7 @@ import "./conflict/actions-endings.js";
 import "./conflict/actions-closing.js";
 import "./conflict/actions-cards.js";
 import "./conflict/actions-fleet.js";
+import "./conflict/actions-table.js";
 
 export { STEPS } from "./conflict/constants.js";
 export {
@@ -59,3 +60,5 @@ export { chaseMotion, chaseOperators, chasePilotOf, chasePilotRound, chaseRange,
 export { leaveChases } from "./conflict/actions-fleet.js";
 export { registerConflicts, startConflict } from "./conflict/register.js";
 export { endRunningConflicts } from "./conflict/endings.js";
+export { AUTO_HOOK, autoCountdown, missingHelpers, rollsTied, stopAuto } from "./conflict/actions-table.js";
+export { endingMoves } from "./conflict/actions-closing.js";

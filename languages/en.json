@@ -6376,6 +6376,14 @@
         "full": "Full",
         "reduced": "Reduced (fades, no flicker)",
         "off": "Off (show it finished)"
+      },
+      "conflictAutoAdvance": {
+        "name": "Conflicts reveal and resolve by themselves",
+        "hint": "Outside a combat, a Dramatic Conflict reveals the Strategies once both sides have picked, and resolves the round once every roll is in with no tie to break, after a short count the GC can stop. The buttons stay."
+      },
+      "conflictSound": {
+        "name": "Sound when a conflict asks for you",
+        "hint": "Play a sound when a Dramatic Conflict needs your pick, roll or Advantages."
       }
     },
     "targeting": {
@@ -7830,6 +7838,47 @@
         "vehicles": "{name}: {vehicles} (the first leads).",
         "useDocument": "Back to the document's value",
         "typedHint": "Typed in by hand, so it stays when the side is read again."
+      },
+      "openConflict": "Open the conflict",
+      "resolutionHeading": "Result",
+      "table": {
+        "autoIn": {
+          "reveal": "Revealing the Strategies in {seconds} s.",
+          "resolve": "Resolving the round in {seconds} s."
+        },
+        "stopAuto": "Stop",
+        "yoursHint": "Yours to do",
+        "unsettled": "Unsettled",
+        "unsettledHint": "The winner may still take an ending move, or pass.",
+        "hideBlocked": "Hide blocked",
+        "byAdvantage": "Advantage",
+        "anyAdvantage": "Any",
+        "npcRandom": "Random",
+        "npcRandomHint": "Pick one of the legal Strategies at random.",
+        "npcBest": "Best modifier",
+        "npcBestHint": "Pick the first legal Strategy with the best modifier this round.",
+        "best": "Best modifier",
+        "roundTotal": "{total} this round: {parts}",
+        "pickedBy": "Picked by {user}",
+        "sittingOut": "Sitting this round out",
+        "backIn": "Back in",
+        "sitOut": "Sit out",
+        "sitOutHint": "This helper sits the round out, so the round doesn’t wait on their roll.",
+        "applyAll": "Apply all",
+        "askFor": "Ask for {move}",
+        "declineEnding": "Decline",
+        "passEnding": "Pass",
+        "passEndingHint": "Take no ending move: the conflict is settled.",
+        "endingAskedBy": "{user} asks for {move}. Confirm with its button, or decline.",
+        "endingAsked": "{user} asks for {move} for {name}.",
+        "helpedAlready": "That helper has already rolled.",
+        "missingTitle": "Helpers still to roll",
+        "missingHelpers": "{names} haven’t rolled. Go on without them? They sit this round out.",
+        "changesTitle": "Changes still waiting",
+        "changesLeft": "{count} change(s) are still waiting to be applied or set aside. Go on anyway?",
+        "fewerAdvantages": "{count} Advantage(s) earned are left untaken. Apply anyway?",
+        "noLegal": "This side has no legal Strategy to pick.",
+        "yourMove": "{name}: {what}"
       }
     },
     "intel": {

@@ -783,6 +783,22 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
   - A Crisis taken in the round the Lead ends a chase is rolled before the chase ends. A chase of ships against ships
     has 2-minute rounds without the GC ticking it. An attack between two groups of a chain that aren't one pair
     reaches across both pairs' distances.
+- The round at the table (M160):
+  - A player is told when a conflict needs their pick, roll or Advantages: a notice, the window brought forward and a
+    sound they can turn off. Tabs, and a chain's pairs, are marked while they wait on you.
+  - Outside a combat, a round reveals a few seconds after both sides have picked, and resolves once every roll is in,
+    unless the GC presses Stop (a world setting; on by default). The buttons stay.
+  - The Advantage picker keeps its counts through a redraw, shows the Room's grade, Impact's target and the like only
+    once their Advantage is chosen, and asks before applying fewer than earned.
+  - A helper can sit a round out, and Resolve offers to go on without helpers still to roll.
+  - Changes waiting to be applied show at the round's end with Apply all, and Next round and End ask while any wait.
+  - Each Strategy card shows its whole modifier this round, with its parts on hover. Hands can hide blocked cards and
+    filter by Advantage, and a face-down card says who picked. The GC's NPC hands mark the best modifier, with Random
+    and Best modifier buttons.
+  - The winner's player asks for an ending move, which the GC confirms or declines; either may pass. An ended conflict
+    is marked "Unsettled" until then.
+  - A round posts one card: the reveal's, updated with the result, the Advantages and the checks. Every conflict card
+    has "Open the conflict".
 
 ### Gear
 - Gear, weapons, armor, vehicles, gadget mechanisms, upgrades and ammunition compendiums, with their rules

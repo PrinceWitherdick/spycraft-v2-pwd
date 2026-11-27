@@ -47,6 +47,8 @@ export const CHASE_ENDINGS = ENDING_MOVES.chase;
 export function endingMovesFor({ type, status, winnerRole, ending = {} }) {
 	const moves = ENDING_MOVES[type];
 	if (!moves || status !== "ended" || !moves[winnerRole]?.length) return [];
+	// The winner passed on the moves left (M160).
+	if (ending?.passed) return [];
 	const taken = moves[winnerRole].filter((move) => ending?.[move]);
 	if (!moves.each && taken.length) return [];
 	return moves[winnerRole].filter((move) => !ending?.[move]);

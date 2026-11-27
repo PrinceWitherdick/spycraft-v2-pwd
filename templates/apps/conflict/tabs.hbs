@@ -1,6 +1,6 @@
 <nav class="spycraft-conflict__tabs" aria-label="{{localize 'spycraft.conflict.appTitle'}}">
 	{{#each tabs}}
-	<button type="button" class="{{#if active}}active{{/if}} {{#if ended}}spycraft-muted{{/if}}" data-action="select" data-id="{{id}}" {{#if active}}aria-current="page"{{/if}}>{{name}} <span class="spycraft-muted">{{type}}{{#if pair}} · {{pair}}{{/if}}</span></button>
+	<button type="button" class="{{#if active}}active{{/if}} {{#if ended}}spycraft-muted{{/if}}" data-action="select" data-id="{{id}}" {{#if active}}aria-current="page"{{/if}}>{{#if yours}}<i class="fa-solid fa-circle-exclamation spycraft-conflict__yours" data-tooltip="{{localize 'spycraft.conflict.table.yoursHint'}}" aria-label="{{localize 'spycraft.conflict.table.yoursHint'}}"></i> {{/if}}{{name}} <span class="spycraft-muted">{{type}}{{#if pair}} · {{pair}}{{/if}}</span>{{#if unsettled}} <span class="spycraft-tag spycraft-conflict__unsettled" data-tooltip="{{localize 'spycraft.conflict.table.unsettledHint'}}">{{localize "spycraft.conflict.table.unsettled"}}</span>{{/if}}</button>
 	{{/each}}
 	<button type="button" class="spycraft-conflict__intel" data-action="openIntel" data-tooltip="{{localize 'spycraft.intel.openHint'}}"><i class="fa-solid fa-user-secret" inert></i> {{localize "spycraft.intel.appTitle"}}</button>
 	{{#if isGM}}<button type="button" class="spycraft-conflict__new" data-action="newConflict"><i class="fa-solid fa-plus" inert></i> {{localize "spycraft.conflict.new"}}</button>{{/if}}

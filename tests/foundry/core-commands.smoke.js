@@ -75,6 +75,9 @@ async function chooseAdvantages(app, id, counts) {
 		input.value = String(count);
 		input.dispatchEvent(new Event("input", { bubbles: true }));
 	}
+	// Fewer than earned asks once (M160).
+	const taken = Object.values(counts).reduce((sum, count) => sum + count, 0);
+	if (taken < (getConflict(id).outcome?.advantages ?? 0)) answerDialog(() => "yes");
 	picker.querySelector("[data-action=applyAdvantages]").click();
 	return until(id, (conflict) => conflict.step !== "advantages", "the Advantages to apply");
 }

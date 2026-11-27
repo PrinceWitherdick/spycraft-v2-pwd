@@ -347,19 +347,22 @@ describe("queries", () => {
 
 		stage("the player's Advantages");
 		await waitFor(() => playerHas(`${tracker} .spycraft-conflict__picker [data-action=applyAdvantages]`), { message: "the player's Advantage picker" });
-		const applied = await asPlayer((selector) => {
+		// Every Advantage earned goes on the Lead, so applying asks nothing on the player's page (M160).
+		const earned = resolved.outcome.advantages;
+		const applied = await asPlayer(({ selector, count }) => {
 			const picker = document.querySelector(`${selector} .spycraft-conflict__picker`);
 			const input = picker.querySelector("input[name=lead]");
 			if (!input) return false;
-			input.value = "1";
+			input.value = String(count);
 			input.dispatchEvent(new Event("input", { bubbles: true }));
 			picker.querySelector("[data-action=applyAdvantages]").click();
 			return true;
-		}, tracker);
+		}, { selector: tracker, count: earned });
 		expect(applied, "the Lead Advantage offered").toBe(true);
 		const after = await until((conflict) => conflict.step !== "advantages", "the Advantages to apply");
-		expect(after.applied?.choices).toEqual({ lead: 1 });
-		expect(after.lead, "the Predator drives the Lead down").toBe(resolved.lead - 1);
+		expect(after.applied?.choices).toEqual({ lead: earned });
+		// Lead taken n times moves 1, and 1 more for every 2 beyond the first (p369), within 0–10.
+		expect(after.lead, "the Predator drives the Lead down").toBe(Math.max(0, resolved.lead - (1 + Math.floor((earned - 1) / 2))));
 	});
 
 	playerTest("the player boosts a check the GM rolled for their agent, and one of their own", async () => {

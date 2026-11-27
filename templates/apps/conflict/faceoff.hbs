@@ -34,7 +34,12 @@
 				<li>
 					<span>{{localize "spycraft.conflict.helperName" name=name}}</span>
 					{{#if roll}}<span class="spycraft-muted">{{roll}}</span>{{/if}}
+					{{#if out}}<span class="spycraft-muted">{{localize "spycraft.conflict.table.sittingOut"}}</span>{{/if}}
 					{{#if canRoll}}<button type="button" data-action="helperRoll" data-side="{{../key}}" data-helper="{{uuid}}"><i class="fa-solid fa-hands-helping" inert></i> {{localize "spycraft.conflict.help.roll"}}</button>{{/if}}
+					{{#if canSitOut}}
+					{{#if out}}<button type="button" data-action="sitOut" data-side="{{../key}}" data-helper="{{uuid}}" data-out="0"><i class="fa-solid fa-rotate-left" inert></i> {{localize "spycraft.conflict.table.backIn"}}</button>
+					{{else}}<button type="button" data-action="sitOut" data-side="{{../key}}" data-helper="{{uuid}}" data-out="1" data-tooltip="{{localize 'spycraft.conflict.table.sitOutHint'}}"><i class="fa-solid fa-chair" inert></i> {{localize "spycraft.conflict.table.sitOut"}}</button>{{/if}}
+					{{/if}}
 				</li>
 				{{/each}}
 			</ul>

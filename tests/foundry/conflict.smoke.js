@@ -80,6 +80,9 @@ async function chooseAdvantages(app, id, counts, extra = () => {}) {
 		input.dispatchEvent(new Event("input", { bubbles: true }));
 	}
 	extra(picker);
+	// Fewer than earned asks once (M160).
+	const taken = Object.values(counts).reduce((sum, count) => sum + count, 0);
+	if (taken < (getConflict(id).outcome?.advantages ?? 0)) answerDialog(() => "yes");
 	picker.querySelector("[data-action=applyAdvantages]").click();
 	const applied = await until(id, (conflict) => conflict.step !== "advantages", "the Advantages to apply");
 	expect(applied.applied?.choices, "the Advantages applied").toEqual(counts);
@@ -209,7 +212,6 @@ describe("conflict", () => {
 		expect(resolved.outcome.winner).toBe("a");
 		expect(resolved.outcome.advantages, "Advantages from the margin").toBeGreaterThan(3);
 		const leadBefore = resolved.lead;
-		const beforeAdvantages = game.messages.size;
 		// Lead chosen three times moves 2 (1, and 1 more for every 2 beyond the first, p369), counted up with its + button.
 		await waitFor(() => app.element.querySelector(".spycraft-conflict__picker [data-action=applyAdvantages]"), { message: "the Advantage picker" });
 		const picker = app.element.querySelector(".spycraft-conflict__picker");
@@ -219,13 +221,15 @@ describe("conflict", () => {
 		expect(picker.querySelector("input[name=lead]")?.value).toBe("3");
 		expect(picker.querySelector(".spycraft-conflict__advantage[data-key=lead]")?.classList.contains("spycraft-conflict__advantage--chosen")).toBe(true);
 		expect(picker.querySelector(".spycraft-conflict__left")?.textContent).toBe(loc("spycraft.conflict.advantagesLeft", { count: resolved.outcome.advantages - 3 }));
+		// The rest left untaken asks once (M160).
+		answerDialog(() => "yes");
 		picker.querySelector("[data-action=applyAdvantages]").click();
 		const applied = await until(conflict.id, (entry) => entry.step !== "advantages", "the Advantages to apply");
 		expect(applied.applied?.choices).toEqual({ lead: 3 });
 		expect(applied.lead, "the Predator drives the Lead down").toBe(leadBefore - 2);
 		expect(applied.applied.choices).toEqual({ lead: 3 });
 		const card = await cardWith(loc("spycraft.conflict.wonRound", { name: loc("spycraft.conflict.sideName", {
-			name: agent.name, role: loc("spycraft.conflict.roles.predator") }), margin: resolved.outcome.margin }), beforeAdvantages);
+			name: agent.name, role: loc("spycraft.conflict.roles.predator") }), margin: resolved.outcome.margin }));
 		const shownCard = await rendered(card);
 		expectClean(shownCard, "the resolution card");
 		const shown = await tracker(conflict.id);

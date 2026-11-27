@@ -41,12 +41,15 @@
 	</ol>
 
 	<p class="spycraft-conflict__cta spycraft-conflict__cta--{{board.cta.tone}}" role="status" aria-live="polite"><i class="{{board.cta.icon}}" inert></i> {{board.cta.text}}</p>
+	{{#if board.auto}}
+	<p class="spycraft-conflict__auto"><i class="fa-solid fa-stopwatch" inert></i> <span>{{board.auto.text}}</span> <button type="button" data-action="stopAuto"><i class="fa-solid fa-hand" inert></i> {{localize "spycraft.conflict.table.stopAuto"}}</button></p>
+	{{/if}}
 
 	{{#if board.group}}
 	<section class="spycraft-conflict__group">
 		<p><strong>{{board.group.name}}</strong> <span class="spycraft-muted">{{board.group.order}}</span></p>
 		<ol>
-			{{#each board.group.pairs}}<li class="{{#if here}}spycraft-conflict__pair--here{{/if}}"><button type="button" class="spycraft-link" data-action="select" data-id="{{id}}">{{name}}</button> <span class="spycraft-muted">{{localize "spycraft.conflict.lead"}} {{lead}} · {{step}}</span></li>{{/each}}
+			{{#each board.group.pairs}}<li class="{{#if here}}spycraft-conflict__pair--here{{/if}}">{{#if yours}}<i class="fa-solid fa-circle-exclamation spycraft-conflict__yours" data-tooltip="{{localize 'spycraft.conflict.table.yoursHint'}}" aria-label="{{localize 'spycraft.conflict.table.yoursHint'}}"></i> {{/if}}<button type="button" class="spycraft-link" data-action="select" data-id="{{id}}">{{name}}</button> <span class="spycraft-muted">{{localize "spycraft.conflict.lead"}} {{lead}} · {{step}}</span></li>{{/each}}
 		</ol>
 		{{#if @root.isGM}}
 		<div class="spycraft-conflict__buttons">

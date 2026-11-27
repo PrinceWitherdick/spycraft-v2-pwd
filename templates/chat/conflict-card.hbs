@@ -4,6 +4,8 @@
 		<p class="spycraft-card__tags"><span class="spycraft-tag">{{type}}</span> <span class="spycraft-muted">{{name}}</span></p>
 	</header>
 
+	{{#each sections}}
+	{{#if heading}}<h4 class="spycraft-conflict-card__heading">{{heading}}</h4>{{/if}}
 	{{#if lines.length}}
 	<ul class="spycraft-card__outcome">
 		{{#each lines}}
@@ -19,4 +21,9 @@
 		{{/each}}
 	</ul>
 	{{/if}}
+	{{/each}}
+
+	<footer class="spycraft-conflict-card__foot">
+		<button type="button" class="spycraft-conflict-card__open" data-conflict-open="{{id}}"><i class="fa-solid fa-chess-knight" inert></i> {{localize "spycraft.conflict.openConflict"}}</button>
+	</footer>
 </div>

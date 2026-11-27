@@ -4,6 +4,8 @@ import { advantageMessage } from "../../rules/conflict-view.js";
 import { SIDES, clampLead, durationMessage, otherSide, roleOf } from "../../rules/conflicts.js";
 import { askActiveGm, serialQueue } from "../../queries.js";
 import { SETTINGS, setSetting } from "../../settings.js";
+import { SYSTEM_ID } from "../../system-id.js";
+import { withSection } from "../../rules/conflict-table.js";
 import { QUERY } from "./constants.js";
 import { allConflicts, controlsSide, getConflict } from "./reading.js";
 import { HANDLERS } from "./handlers.js";
@@ -122,19 +124,64 @@ export async function save(...conflicts) {
 }
 
 /**
+ * A conflict card's content: its title, then each section's heading, lines and Advantages. Every card has "Open the
+ * conflict" (M160 item 9).
+ * @param {object} conflict
+ * @param {string} title
+ * @param {{heading?: string, lines?: {text: string, tone?: string}[], advantages?: object[]}[]} sections
+ * @returns {Promise<string>}
+ */
+const cardContent = (conflict, title, sections) => renderCard("conflict-card", {
+	id: conflict.id,
+	name: conflict.name,
+	type: t(`spycraft.conflict.types.${conflict.type}`),
+	title,
+	sections: sections.map(({ heading = "", lines = [], advantages = [] }) => ({ heading, lines: lines.map(({ text, tone }) => toneLine(text, tone)), advantages }))
+});
+
+/**
  * Post a conflict card.
  * @param {object} conflict
  * @param {object} context title and lines ({text, tone}).
  */
 export async function postConflictCard(conflict, { title, lines = [], advantages = [] }) {
-	const content = await renderCard("conflict-card", {
-		name: conflict.name,
-		type: t(`spycraft.conflict.types.${conflict.type}`),
-		title,
-		lines: lines.map(({ text, tone }) => toneLine(text, tone)),
-		advantages
-	});
+	const content = await cardContent(conflict, title, [{ lines, advantages }]);
 	return postCard(null, content, { mode: "public", flags: { conflictCard: { id: conflict.id } } });
+}
+
+/**
+ * The card of a conflict's round, as the active GM posted it (M160 item 9).
+ * @param {object} conflict
+ * @returns {ChatMessage|undefined}
+ */
+export function roundCardOf(conflict) {
+	return game.messages.contents.findLast((message) => {
+		const flag = message.flags?.[SYSTEM_ID]?.conflictCard;
+		return flag?.id === conflict.id && flag.round === conflict.round && Array.isArray(flag.sections);
+	});
+}
+
+/**
+ * One card a round (M160 item 9): the reveal posts it, and the result, the Advantages and the checks they called for go
+ * on it in place of cards of their own. A part posted again (a round resolved again) replaces its section. With the
+ * round's card gone, or none posted, the part starts one.
+ * @param {object} conflict
+ * @param {string} part "reveal", "resolve", "result" or "checks".
+ * @param {{heading?: string, lines?: {text: string, tone?: string}[], advantages?: object[]}} section
+ * @returns {Promise<ChatMessage|undefined>}
+ */
+export async function postRoundCard(conflict, part, section) {
+	const title = t("spycraft.conflict.roundTitle", { round: conflict.round });
+	const stored = { part, heading: section.heading ?? "", lines: (section.lines ?? []).map(({ text, tone }) => ({ text, tone: tone ?? "" })), advantages: section.advantages ?? [] };
+	const message = part === "reveal" ? null : roundCardOf(conflict);
+	if (message?.isOwner) {
+		const flag = message.flags[SYSTEM_ID].conflictCard;
+		const sections = withSection(flag.sections, stored);
+		await message.update({ content: await cardContent(conflict, title, sections), [`flags.${SYSTEM_ID}.conflictCard.sections`]: sections });
+		return message;
+	}
+	const content = await cardContent(conflict, title, [stored]);
+	return postCard(null, content, { mode: "public", flags: { conflictCard: { id: conflict.id, round: conflict.round, sections: [stored] } } });
 }
 
 /**

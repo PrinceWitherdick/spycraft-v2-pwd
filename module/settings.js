@@ -31,6 +31,9 @@ export const SETTINGS = Object.freeze({
 	conflicts: "conflicts",
 	// Strategies picked but not yet revealed: the GM's record of every side's, a player's of their own. It's per client, so no player can read another's.
 	conflictPicks: "conflictPicks",
+	// Whether a conflict outside combat reveals and resolves by itself (M160), and whether its nudges make a sound.
+	conflictAutoAdvance: "conflictAutoAdvance",
+	conflictSound: "conflictSound",
 	// What sides learned and what outlasts a conflict: {log, effects} (module/actions/intel.js), kept by the GC.
 	intel: "intel",
 	// The season's campaign qualities and the historical year (module/actions/campaign.js).
@@ -290,6 +293,24 @@ export function registerSettings() {
 		name: "spycraft.settings.conflictAdvancesTime.name",
 		hint: "spycraft.settings.conflictAdvancesTime.hint",
 		scope: "world",
+		config: true,
+		type: new BooleanField({ initial: true })
+	});
+
+	// A conflict outside a combat reveals once both sides have picked and resolves once every roll is in, after a short
+	// count the GC can stop (M160 item 2; the plan's Q6 default: on).
+	game.settings.register(SYSTEM_ID, SETTINGS.conflictAutoAdvance, {
+		name: "spycraft.settings.conflictAutoAdvance.name",
+		hint: "spycraft.settings.conflictAutoAdvance.hint",
+		scope: "world",
+		config: true,
+		type: new BooleanField({ initial: true })
+	});
+	// A sound when a conflict asks something of this player (M160 item 1).
+	game.settings.register(SYSTEM_ID, SETTINGS.conflictSound, {
+		name: "spycraft.settings.conflictSound.name",
+		hint: "spycraft.settings.conflictSound.hint",
+		scope: "client",
 		config: true,
 		type: new BooleanField({ initial: true })
 	});

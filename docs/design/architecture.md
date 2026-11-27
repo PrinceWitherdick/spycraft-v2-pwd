@@ -7402,6 +7402,40 @@ descends.
 - The fastest vehicle's bonus on a side's opposed check is its leader's: the check is the leader's.
 - Bail Out!'s Long Gone still crashes a side at the round's end without taking it out of the chase.
 
+## The round at the table (M160)
+
+`docs/plans/m157-m162.md` §3, M160 items 1–9. The pure parts are in `module/rules/conflict-table.js`; the rest in
+`module/apps/ConflictTracker.js`, `module/actions/conflict/actions-table.js` and `run.js`.
+
+- **Calls to action outside the window.** `ctaFacts(conflict)` works out callToAction's facts for this user without
+  drawing anything (`sideCta` for each side), and the window's own facts start from it. The tabs, a group's pairs and
+  the nudges read `ctaOf`. `nudges(seen, current)` gives the conflicts whose signature (tone, key and data) has just
+  become an `act`; on a player's client, `nudge` posts a notice, shows the window on the first (unless the player is on
+  another that also asks), and plays `CONFIG.sounds.notification` unless `conflictSound` is off. Conflicts as they are
+  at `ready` aren't news.
+- **The counts** (`actions-table.js`) run on the active GM's client. `watchAuto`, on every `CONFLICT_HOOK` (conflict
+  saves and linked cards), asks `autoStep` or, for a group, `groupAutoStep` what's due, keyed `unit|round|step` (the
+  unit is the group's id or the conflict's). A count starts once per key; a key the GC stopped or that ran is spent. A
+  count whose step is no longer due is dropped. At its end the step is checked again and run through
+  `conflictAction`, so the handlers' own guards stand. `AUTO_HOOK` ticks each second for the board. Alongside a
+  combat nothing counts: the combat's cues reveal (p367).
+- **What the round stores.** `freshRound` adds `sitOut` (`{a, b}`, helper UUIDs) and `pickedBy` (user ids). `helperRolls`
+  leaves out the sitting helpers, so Resolve, `syncHelp` and the counts don't wait on them; the face-off still lists
+  them with Back in. A finished conflict keeps `endingAsk` (`{move, user}`) until `claimEnding` or `declineEnding`, and
+  `ending.passed` closes the moves (`endingMovesFor`).
+- **The round's card.** `postRoundCard(conflict, part, section)` keeps the sections in the card's flag
+  (`conflictCard: {id, round, sections}`) and renders them again on each update; `withSection` replaces a part posted
+  again. The reveal always starts a card; with that card gone the next part starts one. `conflict-card.hbs` renders
+  sections, and "Open the conflict" is bound by `renderChatMessageHTML`.
+- **The window's memory.** `#picks` holds the picker's counts and its extra choices for the conflict's round;
+  `keptCounts` trims them to what's offered and earned. `#filters` holds the hand's filters, applied by hiding cards.
+  `handOptions` reads each card's total with `sideModifiers` on a copy of the conflict with that card picked.
+
+**Known simplifications:**
+- The counts live on the active GM's client: a reload stops one, and the next change to the conflict starts it again.
+- The GC confirms an asked-for ending with the move's own button; the ask only tells them which.
+- A nudge on a player's client is a notice, the window and a sound; there's no badge on the scene controls.
+
 ## Complex Tasks (M12)
 
 **Rules** (pure, in `module/rules/complex-tasks.js`, p101–102):

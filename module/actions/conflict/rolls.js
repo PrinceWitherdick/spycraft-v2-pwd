@@ -113,7 +113,9 @@ export function readRoll(conflict, side, prompt = null) {
  * @returns {Map<string, object|null>}
  */
 export function helperRolls(conflict, side) {
-	return new Map(sideHelpers(conflict, side).map((actor) => [actor.uuid, readRoll(conflict, side, { id: helpId(actor.uuid) })]));
+	// A helper sitting the round out doesn't hold it (M160 item 4).
+	const out = conflict.sitOut?.[side] ?? [];
+	return new Map(sideHelpers(conflict, side).filter((actor) => !out.includes(actor.uuid)).map((actor) => [actor.uuid, readRoll(conflict, side, { id: helpId(actor.uuid) })]));
 }
 
 /**

@@ -46,6 +46,8 @@ export const endingMoves = (conflict) => endingMovesFor({ type: conflict.type, s
 export function claimEnding(conflict, move, value = true) {
 	if (!endingMoves(conflict).includes(move)) return false;
 	conflict.ending = { ...(conflict.ending ?? {}), [move]: value };
+	// The winner's ask is answered (M160 item 8).
+	delete conflict.endingAsk;
 	return true;
 }
 

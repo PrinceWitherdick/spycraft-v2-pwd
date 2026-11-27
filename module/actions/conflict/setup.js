@@ -379,7 +379,10 @@ export function freshRound() {
 		// The check cards accepted for the round's slots, and what it was before it was resolved (actions-cards.js; M157).
 		cards: {},
 		unresolved: null,
-		rolled: null
+		rolled: null,
+		// The helpers sitting the round out, and who picked for each side (M160).
+		sitOut: { a: [], b: [] },
+		pickedBy: {}
 	};
 }
 

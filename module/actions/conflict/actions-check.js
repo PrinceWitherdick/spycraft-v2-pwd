@@ -25,7 +25,7 @@ import {
 	sideStrategies
 } from "./reading.js";
 import { helperRolls, readRoll, syncHelp } from "./rolls.js";
-import { durationLabel, postConflictCard, save, sideName } from "./run.js";
+import { durationLabel, postConflictCard, postRoundCard, save, sideName } from "./run.js";
 import { conflictBarred } from "./changes.js";
 import { leadEnding, markEnded, postEnding } from "./endings.js";
 import { buildPairs, conflictEffects, suggestedLead } from "./setup.js";
@@ -233,6 +233,8 @@ Object.assign(HANDLERS, {
 			const pick = foundry.utils.randomID();
 			await rememberPick(conflict, side, strategy, pick);
 			conflict.picked[side] = pick;
+			// Who picked, for a side several players play (M160 item 6); never which card.
+			conflict.pickedBy = { ...(conflict.pickedBy ?? {}), [side]: user.id };
 			await save(conflict);
 			return { picked: pick };
 		}
@@ -321,7 +323,8 @@ Object.assign(HANDLERS, {
 			});
 			lines.push(...calls);
 			lines.push({ text: t("spycraft.conflict.roundLength", { length: durationLabel(conflict.duration) }) });
-			await postConflictCard(conflict, { title: t("spycraft.conflict.roundTitle", { round: conflict.round }), lines });
+			// The round's one card, which its result, Advantages and checks join (M160 item 9).
+			await postRoundCard(conflict, "reveal", { lines });
 			if (ending) await postEnding(conflict, ending);
 		}
 	},
@@ -412,7 +415,7 @@ Object.assign(HANDLERS, {
 				conflict.step = "outside";
 				await save(conflict);
 				await settleCards(conflict);
-				await postConflictCard(conflict, { title: t("spycraft.conflict.resolutionTitle", { round: conflict.round }), lines: [{ text: t("spycraft.conflict.noContest"), tone: "bad" }] });
+				await postRoundCard(conflict, "result", { heading: t("spycraft.conflict.resolutionHeading"), lines: [{ text: t("spycraft.conflict.noContest"), tone: "bad" }] });
 				return null;
 			}
 			const winner = sideOf(conflict, round.winner);
@@ -440,7 +443,7 @@ Object.assign(HANDLERS, {
 			const escaped = conflict.type === "chase" && round.winner === "prey" && greatEscape(round.margin, conflictEffects(conflict, winner).preyEscape);
 			if (escaped) markEnded(conflict, winner);
 			await save(conflict);
-			if (sure.length) await postNote(null, sure.join(" "), { mode: "public" });
+			if (sure.length) await postRoundCard(conflict, "resolve", { lines: sure.map((text) => ({ text })) });
 			if (escaped) {
 				await settleCards(conflict);
 				await postEnding(conflict, { winner, reason: "spycraft.conflict.greatEscape" });

@@ -400,6 +400,71 @@ describe("layout", () => {
 		expect(measured, "the tracker's pieces").toBeGreaterThan(5);
 	}, BUILDING);
 
+	// What M160 adds to the Dramatic Conflicts window: a hand's filters and the GC's NPC picks, the count before a round
+	// reveals by itself with its Stop, a helper's Sit out, the changes waiting at the round's end with Apply all, an
+	// unsettled ending's Pass and tab mark, and a conflict card's "Open the conflict".
+	it("the conflict tracker's round at the table (M160)", async () => {
+		const { conflictAction, getConflict } = await import("../../module/actions/conflict.js");
+		const { ConflictTracker } = await import("../../module/apps/ConflictTracker.js");
+		const { SYSTEM_ID } = await import("../../module/system-id.js");
+		const { setSetting, setting } = await import("./helpers.js");
+		const [leader, helper, rival, organization] = await Promise.all([
+			makeActor("agent", { name: "Layout leader" }), makeActor("agent", { name: "Layout helper" }), makeActor("agent", { name: "Layout rival" }),
+			makeActor("organization", { name: "Layout Bureau" })
+		]);
+		const findings = [];
+		let measured = 0;
+		const audit = (where, element) => {
+			if (!element) return;
+			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
+			measured += auditLayout(element, { all: true }).length;
+		};
+		const shown = async (id, selector) => {
+			await ConflictTracker.show(id);
+			return waitFor(() => {
+				const app = foundry.applications.instances.get(`${SYSTEM_ID}-conflicts`);
+				return app?.rendered && app.selected === id && app.element?.querySelector(selector) ? app : null;
+			}, { message: selector });
+		};
+		const answer = await game.system.api.startConflict({ type: "chase", name: "Layout table", sides: { a: { actors: [leader.uuid, helper.uuid] }, b: { actors: [rival.uuid] } } });
+		const id = answer.id;
+		let app = await shown(id, ".spycraft-conflict__hand-tools [data-action=npcBest]");
+		for (const tools of app.element.querySelectorAll(".spycraft-conflict__hand-tools")) audit("a hand's tools", tools);
+		audit("a card with its round's total", app.element.querySelector(".spycraft-conflict__hand:not([hidden]) .spycraft-strategy-card"));
+		await setSetting("conflictAutoAdvance", true);
+		await click(app, "[data-action=npcBest][data-side=a]");
+		await waitFor(() => getConflict(id)?.picked.a, { message: "side a's pick" });
+		app = await shown(id, "[data-action=npcRandom][data-side=b]");
+		await click(app, "[data-action=npcRandom][data-side=b]");
+		app = await shown(id, ".spycraft-conflict__auto [data-action=stopAuto]");
+		audit("the count and its Stop", app.element.querySelector(".spycraft-conflict__auto"));
+		await click(app, "[data-action=stopAuto]");
+		await setSetting("conflictAutoAdvance", false);
+		const stored = foundry.utils.deepClone(setting("conflicts"));
+		stored[id].sides.a.helpers = [helper.uuid];
+		stored[id].sides.a.roller = leader.uuid;
+		stored[id].step = "roll";
+		await setSetting("conflicts", stored);
+		app = await shown(id, "[data-action=sitOut]");
+		audit("a helper's Sit out", app.element.querySelector(".spycraft-conflict__helpers"));
+		const waiting = foundry.utils.deepClone(setting("conflicts"));
+		waiting[id].step = "outside";
+		waiting[id].changes = [{ id: "layoutChange", text: "Layout: a change still waiting", status: "" }];
+		await setSetting("conflicts", waiting);
+		app = await shown(id, ".spycraft-conflict__pending [data-action=applyAll]");
+		audit("the changes waiting", app.element.querySelector(".spycraft-conflict__pending"));
+		const infiltration = await game.system.api.startConflict({ type: "infiltration", name: "Layout ending", sides: { a: { actors: [leader.uuid] }, b: { actors: [organization.uuid] } } });
+		await conflictAction("end", { id: infiltration.id, winner: "a" });
+		app = await shown(infiltration.id, "[data-action=passEnding]");
+		audit("an unsettled ending's buttons", app.element.querySelector(".spycraft-conflict__stage-foot"));
+		audit("the tabs' marks", app.element.querySelector(".spycraft-conflict__tabs"));
+		await app.close({ animate: false });
+		const card = await waitFor(() => ui.chat?.element?.querySelector(".spycraft-conflict-card__foot"), { message: "a conflict card's Open the conflict" });
+		audit("a conflict card's foot", card);
+		expect(findings, listed(findings)).toEqual([]);
+		expect(measured, "the M160 pieces").toBeGreaterThan(5);
+	}, BUILDING);
+
 	// What M125 adds: the ledger's Mission Design section (plot, a scene list with a dramatic tick, a reserve event and
 	// its Bring now) and a crucial check objective's Post task; a special NPC's shots and Reload under big budget, with
 	// its carried line; a Rival Approach card's Team accepts and Someone refuses; and the award card's withheld line.

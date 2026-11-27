@@ -11,7 +11,7 @@
 				<strong>{{name}}</strong>
 				<span class="spycraft-conflict__counter">
 					<button type="button" class="spycraft-icon-button" data-action="stepAdvantage" data-key="{{key}}" data-change="-1" aria-label="{{localize 'spycraft.conflict.removeOne' name=name}}"><i class="fa-solid fa-minus" inert></i></button>
-					<input type="number" name="{{key}}" min="0" max="{{../count}}" step="1" value="0" aria-label="{{name}}">
+					<input type="number" name="{{key}}" min="0" max="{{../count}}" step="1" value="{{value}}" aria-label="{{name}}">
 					<button type="button" class="spycraft-icon-button" data-action="stepAdvantage" data-key="{{key}}" data-change="1" aria-label="{{localize 'spycraft.conflict.addOne' name=name}}"><i class="fa-solid fa-plus" inert></i></button>
 				</span>
 			</div>
@@ -19,11 +19,11 @@
 		</li>
 		{{/each}}
 	</ul>
-	{{#if smash}}<label><input type="checkbox" name="spendSmash"> {{localize "spycraft.conflict.spendSmash"}}</label>{{/if}}
-	{{#if roomOptions}}<label>{{localize "spycraft.conflict.roomTo"}} <select name="roomGrade">{{selectOptions roomOptions valueAttr="value" labelAttr="label"}}</select></label>{{/if}}
-	{{#if smashInstead}}<label>{{localize "spycraft.conflict.smashInstead"}} <input type="number" name="smashInstead" min="0" max="{{smashInstead}}" step="1" value="0"></label>{{/if}}
-	{{#if wipes}}<label>{{wipes.label}} <input type="number" name="wipes" min="0" max="{{wipes.max}}" step="1" value="0"></label>{{/if}}
-	{{#if impactOptions}}<label>{{localize "spycraft.conflict.impactTarget"}} <select name="impactTarget">{{selectOptions impactOptions valueAttr="value" labelAttr="label"}}</select></label>{{/if}}
+	{{#if smash}}<label data-extra="spendSmash"><input type="checkbox" name="spendSmash"> {{localize "spycraft.conflict.spendSmash"}}</label>{{/if}}
+	{{#if roomOptions}}<label data-extra="roomGrade" hidden>{{localize "spycraft.conflict.roomTo"}} <select name="roomGrade">{{selectOptions roomOptions valueAttr="value" labelAttr="label"}}</select></label>{{/if}}
+	{{#if smashInstead}}<label data-extra="smashInstead" hidden>{{localize "spycraft.conflict.smashInstead"}} <input type="number" name="smashInstead" min="0" max="{{smashInstead}}" step="1" value="0"></label>{{/if}}
+	{{#if wipes}}<label data-extra="wipes" hidden>{{wipes.label}} <input type="number" name="wipes" min="0" max="{{wipes.max}}" step="1" value="0"></label>{{/if}}
+	{{#if impactOptions}}<label data-extra="impactTarget" hidden>{{localize "spycraft.conflict.impactTarget"}} <select name="impactTarget">{{selectOptions impactOptions valueAttr="value" labelAttr="label"}}</select></label>{{/if}}
 	<div class="spycraft-conflict__buttons">
 		<button type="button" class="spycraft-conflict__primary" data-action="applyAdvantages"><i class="fa-solid fa-check" inert></i> {{localize "spycraft.conflict.apply"}}</button>
 	</div>

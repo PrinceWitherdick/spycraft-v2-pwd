@@ -8,6 +8,7 @@ import { conflictAction, runAction } from "./run.js";
 import { onCombatDelete, onCombatUpdate } from "./combat.js";
 import { learnInside } from "./actions-endings.js";
 import { registerFleet } from "./actions-fleet.js";
+import { registerAuto } from "./actions-table.js";
 
 // ---------- Starting and registering ----------
 
@@ -81,6 +82,8 @@ export function registerConflicts() {
 	Hooks.on("updateActor", (actor) => learnInside(actor).catch((error) => console.error(error)));
 	// A chase's vehicles and runners: their Ratings read again as they change, and who can't go on (M158).
 	registerFleet();
+	// A round outside a combat reveals and resolves by itself, after a count the GC can stop (M160).
+	registerAuto();
 	Hooks.once("ready", () => {
 		for (const message of game.messages) indexMessage(message);
 		// Cards rolled while no GC was here wait for one to take them (M157).

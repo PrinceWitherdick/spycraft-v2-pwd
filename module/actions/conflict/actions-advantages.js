@@ -23,7 +23,7 @@ import { addEffects } from "../intel.js";
 import { documentOf as actorOf } from "../vehicle-feats.js";
 import { charactersOf, controlsSide, flatBonus, getConflict, levelsOf, sideAdvantages } from "./reading.js";
 import { promptStatus, readRoll } from "./rolls.js";
-import { advantageEntry, postConflictCard, save, sideName } from "./run.js";
+import { advantageEntry, postRoundCard, save, sideName } from "./run.js";
 import { advantageChanges, conspiracyChange, effectBase, lastingEffects } from "./changes.js";
 import { convertRounds, earmarkDice, leadEnding, markEnded, postEnding } from "./endings.js";
 import { conflictEffects, withRoomEase } from "./setup.js";
@@ -104,7 +104,7 @@ Object.assign(HANDLERS, {
 			if (crisisFirst) lines.push({ text: t("spycraft.conflict.fleet.crisisFirst") });
 			if (next.sides[winnerSide].commands && !actorOf(next.sides[loserSide].computer)) lines.push({ text: t("spycraft.coreCommand.noTarget") });
 			const advantages = Object.entries(counts).map(([key, count]) => advantageEntry(conflict.type, key, count));
-			await postConflictCard(next, { title: t("spycraft.conflict.resolutionTitle", { round: conflict.round }), lines, advantages });
+			await postRoundCard(next, "result", { heading: t("spycraft.conflict.resolutionHeading"), lines, advantages });
 
 			// Stress hits everyone but the winner, and can't be recovered until the conflict ends (p369): the conflict holds
 			// what it dealt, which recovery can't go below while it runs (module/actions/social.js heldStress).
@@ -266,7 +266,7 @@ Object.assign(HANDLERS, {
 			const ending = winner ? { winner, reason: "spycraft.conflict.checkDecides" } : takenOut?.ending ?? leadEnding(conflict);
 			if (ending) markEnded(conflict, ending.winner);
 			await save(conflict);
-			if (lines.length) await postConflictCard(conflict, { title: t("spycraft.conflict.promptsTitle"), lines });
+			if (lines.length) await postRoundCard(conflict, "checks", { heading: t("spycraft.conflict.promptsTitle"), lines });
 			if (takenOut) {
 				await postTakenOut(conflict, { out: takenOut.out, ending: null });
 				await takeOutElsewhere(conflict, crashes.flatMap(({ targets }) => crashedOut(targets)));

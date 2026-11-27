@@ -5657,6 +5657,40 @@ read in `.extract/pages/` first. Details in `docs/design/architecture.md`, "A co
   drawer's typed mark and its icon button, in a window the batch already draws) and the `text-centring` skill for
   that button.
 
+### M160: The round at the table (built; not yet smoke-tested in Foundry)
+`docs/plans/m157-m162.md` §3, M160 items 1–9. No page numbers changed; the pages the window reads (p365–369, p381,
+p388) were the ones M157 and M158 read. Details in `docs/design/architecture.md`, "The round at the table (M160)".
+- **1. Your move.** A player whose call to action turns into one asking something of them gets a notice, the window on
+  that conflict brought forward and a sound (client setting `conflictSound`). Every user's tabs, and a chain's pairs,
+  carry a mark while they ask something of them. The GC, who runs every round, gets the marks only.
+- **2. Reveal and resolve by themselves** (world setting `conflictAutoAdvance`, on: Q6's default). Outside a combat, a
+  pair or a whole group reveals 5 s after both sides have picked and resolves 3 s after every roll and help is in with
+  no tie. The GC's board shows the count with Stop, which leaves the step to its button for the round. The buttons
+  stay. The smoke harness turns it off for the tests written before it, as it does the turn panel.
+- **3. The picker** keeps its counts and choices on the window through a render. The Room's grade, the Lead's Smash,
+  Impact's target and a hack's wipes show only while their Advantage has a count. Applying fewer than earned asks once.
+- **4. Helpers** may sit a round out (`sitOut`, per side, cleared each round) until they've rolled; Resolve asks to go
+  on without those still missing, and sits them out (`sitOutMissing`).
+- **5. Pending changes** are listed at the Next round step and on an ended conflict, with Apply all; Next round and
+  End ask first while any wait.
+- **6. A hand you can read.** Each card shows its whole modifier this round (the side's `sideModifiers` with that card
+  picked), its parts on hover; filters hide the blocked and pick an Advantage; an Advantage's text shows on focus and
+  click; a face-down card names who picked when several players play the side (`pickedBy`, never the card).
+- **7. The GC's NPC hand** marks the legal cards with the best modifier, and has Random and Best modifier.
+- **8. The winner's ending.** The winning player asks for a move (`askEnding`); the GC confirms with the move's own
+  button or declines. Either may pass (`ending.passed`). The tab says "Unsettled" until a move is taken or passed.
+- **9. One card a round.** The reveal's card takes the resolve's sure-success lines, the result with its Advantages, and
+  the checks' outcome, as sections (`postRoundCard`); a part posted again replaces its section. Stress, damage and the
+  ending keep their own cards. Every conflict card has "Open the conflict".
+- Unit tests: 18,011 before; 18,065 after, all passing (`tests/rules/m160-table.test.js`). `npm run lint` and `npm run
+  build` pass. No pack changed. Four older smoke tests were changed for the new behaviour (the round's card is updated,
+  not posted again; fewer Advantages asks).
+- **Not run (no Foundry in the cloud session):** `tests/foundry/m160-table.smoke.js` (the count and Stop, auto reveal
+  and resolve, NPC picks, the picker's kept count, Sit out, the changes' ask, the ending's ask, decline and pass), the
+  layout batch's new M160 test (the hand's tools, the count, Sit out, the changes waiting, the ending's buttons, the
+  card's foot) and the `text-centring` skill for the new buttons. The nudges need a player client and aren't in a
+  batch yet.
+
 ## Planned: the combat audit (2026-11-25)
 Five auditors read the combat system on 2026-11-25: p325–363 against the code, every combat option by whether the fight
 applies it, a fight walked click by click, and the combat code for faults. The rules are nearly all there. What's left is
@@ -5679,7 +5713,7 @@ order and the open questions are in `docs/plans/m149-m156.md`. M149–M156 are b
 Five auditors read p365–390 against the code, the conflict window as played, and the conflict code for faults and for
 what a player's client can write. The engine and its 137 Strategies are sound and brainwashing has no gap. Chases have
 gaps where they meet vehicles and attacks, a few queries trust the asker, and the window asks a lot of clicks and keeps
-no record. The briefs and open questions are in `docs/plans/m157-m162.md`. M157 and M158 are built (above).
+no record. The briefs and open questions are in `docs/plans/m157-m162.md`. M157, M158 and M160 are built (above).
 
 - **M157: A conflict's state.** Dice a player can mint, prompts skipped after failing, End and Start Chase run twice,
   combats deleted or stepped back, Fade above 7, a seduction's end undone.
