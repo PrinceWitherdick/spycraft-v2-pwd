@@ -4,7 +4,15 @@
  * p338, special ammunition p322–323.
  */
 import { describe, expect, it } from "vitest";
-import { ABOVE_FIRE, ACID_ITEMS, aboveFire, acidItemCount } from "../../module/rules/areas.js";
+import {
+	ABOVE_FIRE,
+	ACID_ITEMS,
+	aboveFire,
+	acidItemCount,
+	safeHazardArgs,
+	safeRegionData,
+	stepOutOfRing
+} from "../../module/rules/areas.js";
 import {
 	CLUSTER,
 	areaKind,
@@ -396,5 +404,85 @@ describe("acid on carried items (p335; M142)", () => {
 	it("hits one item a die spent, at most 3", () => {
 		expect(ACID_ITEMS.most).toBe(3);
 		expect([0, 1, 2, 3, 4].map(acidItemCount)).toEqual([0, 1, 2, 3, 3]);
+	});
+});
+
+describe("safeRegionData (M149)", () => {
+	const options = { flagKey: "sys", visibilities: [0, 1, 2] };
+	const circle = { type: "circle", x: 50, y: 60, radius: 25 };
+
+	it("keeps what the system draws", () => {
+		const data = { name: "Smoke", color: "#ff6a00", shapes: [circle], displayMeasurements: true, visibility: 2, flags: { sys: { hazard: "gas" } } };
+		expect(safeRegionData(data, options)).toEqual(data);
+	});
+
+	it("drops behaviours, ownership and other modules' flags", () => {
+		const data = {
+			name: "x", shapes: [circle], flags: { sys: { a: 1 }, other: { b: 2 } },
+			behaviors: [{ type: "executeScript", system: { source: "evil()" } }], ownership: { default: 3 }, visibility: 9
+		};
+		const clean = safeRegionData(data, options);
+		expect(clean).not.toHaveProperty("behaviors");
+		expect(clean).not.toHaveProperty("ownership");
+		expect(clean).not.toHaveProperty("visibility");
+		expect(clean.flags).toEqual({ sys: { a: 1 } });
+	});
+
+	it("refuses a Region without the system's flags or a usable shape", () => {
+		expect(safeRegionData({ shapes: [circle], flags: {} }, options)).toBe(null);
+		expect(safeRegionData({ shapes: [{ type: "token" }], flags: { sys: {} } }, options)).toBe(null);
+		expect(safeRegionData({ shapes: [{ type: "circle", x: "1", y: 0, radius: 1 }], flags: { sys: {} } }, options)).toBe(null);
+		expect(safeRegionData({ shapes: [{ type: "polygon", points: [0, 0, 1] }], flags: { sys: {} } }, options)).toBe(null);
+	});
+
+	it("keeps a blast's polygon and a cone's curvature", () => {
+		const polygon = { type: "polygon", points: [0, 0, 10, 0, 10, 10], origin: { x: 5, y: 5 } };
+		const cone = { type: "cone", x: 0, y: 0, radius: 50, angle: 90, rotation: 45, curvature: "round" };
+		expect(safeRegionData({ shapes: [polygon, cone], flags: { sys: {} } }, options).shapes).toEqual([polygon, cone]);
+	});
+});
+
+describe("safeHazardArgs (M149)", () => {
+	it("keeps a gas cloud's fields and drops the rest", () => {
+		const args = { scene: "s", name: "Tear gas", point: { x: 10, y: 20 }, increment: 2, smoke: 1, contagion: "anthrax", aimed: null, evil: true };
+		expect(safeHazardArgs("gas", args)).toEqual({ name: "Tear gas", point: { x: 10, y: 20 }, increment: 2, smoke: true, contagion: "anthrax", aimed: null });
+		expect(safeHazardArgs("gas", { ...args, increment: 0 })).toBe(null);
+		expect(safeHazardArgs("gas", { ...args, increment: 1e9 }).increment).toBe(40);
+	});
+
+	it("holds a fire to its squares and a known lasting fire", () => {
+		const fire = safeHazardArgs("fire", { name: "x", squares: [{ x: 0, y: 0 }], damage: 3.7, lasting: "napalm" });
+		expect(fire).toEqual({ name: "x", squares: [{ x: 0, y: 0 }], damage: 3, lasting: "" });
+		expect(safeHazardArgs("fire", { squares: [{ x: 0 }] })).toBe(null);
+		expect(safeHazardArgs("fire", { squares: Array.from({ length: 500 }, () => ({ x: 0, y: 0 })) }).squares).toHaveLength(400);
+	});
+
+	it("takes only dice for a light's burn, and refuses an unknown kind", () => {
+		expect(safeHazardArgs("light", { point: null, feet: 100, burn: "2d6", rounds: 3 }).burn).toBe("2d6");
+		expect(safeHazardArgs("light", { burn: "1d6[fire]{x}" }).burn).toBe("");
+		expect(safeHazardArgs("flood", {})).toBe(null);
+	});
+});
+
+describe("stepOutOfRing (p338; M150)", () => {
+	const zero = { x: 10, y: 10, size: 1 };
+	const ringOf = (square) => circleRing(square, zero);
+
+	it("moves a made save to the nearest square of the next increment out", () => {
+		// Two squares east of Ground Zero is ring 2; the nearest ring-3 square is one further east.
+		expect(stepOutOfRing({ from: { x: 12, y: 10 }, ring: 2, ringOf })).toEqual({ x: 13, y: 10 });
+	});
+
+	it("goes round a square someone stands in", () => {
+		const blocked = (square) => square.x === 13 && square.y === 10;
+		const step = stepOutOfRing({ from: { x: 12, y: 10 }, ring: 2, ringOf, blocked });
+		expect(ringOf(step)).toBe(3);
+		expect(step).not.toEqual({ x: 13, y: 10 });
+	});
+
+	it("moves a bigger token clear of the ring with all of it, and finds nothing when hemmed in", () => {
+		const step = stepOutOfRing({ from: { x: 11, y: 10 }, size: 2, ring: 1, ringOf });
+		for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) expect(ringOf({ x: step.x + i, y: step.y + j })).toBeGreaterThan(1);
+		expect(stepOutOfRing({ from: { x: 12, y: 10 }, ring: 2, ringOf, blocked: () => true })).toBe(null);
 	});
 });

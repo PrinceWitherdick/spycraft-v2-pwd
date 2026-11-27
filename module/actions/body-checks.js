@@ -31,6 +31,7 @@ import {
 	watchedEscapeSurprise
 } from "../rules/athletics.js";
 import { cardOutcome, succeeded } from "../rules/check-card.js";
+import { heightFeet } from "../rules/creation.js";
 import { cardReading } from "../rules/dc-tables.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { askFields, askNumber, chooseMany, chooseOption, registerCheckSituation, rollQuickCheck, rollSkillCheck } from "./check.js";
@@ -379,7 +380,9 @@ async function jumpSituation(actor, { form } = {}) {
 			// Wuxia's farther jumps, unlimited by height (p80), and Dash's farther running jumps (p194).
 			jump: {
 				speed: actor.system.speed ?? 30, bonus: actor.system.featEffects?.jumpBonus ?? 0, running: actor.system.featEffects?.runningJumpBonus ?? 0,
-				unbounded: Boolean(actor.system.featEffects?.jumpUnbounded)
+				unbounded: Boolean(actor.system.featEffects?.jumpUnbounded),
+				// Table 2.11 limits each jump to a multiple of the height typed on the sheet, when it reads (p109; Q7).
+				height: heightFeet(actor.system.details?.height)
 			},
 			apply: { kind: "jump", by: "owner", onFailure: true, patient: actorRef(actor) }
 		},
@@ -390,9 +393,16 @@ async function jumpSituation(actor, { form } = {}) {
 /** A character's maximum heavy load, in pounds, if it's known (Table 4.3). */
 const heavyLoadOf = (actor) => actor.system.loadout?.carrying?.capacity?.heavy ?? null;
 
-/** Swim (p119–120): the swimmer's Speed and heaviest load, so the card says how far it carries and what they may tow. */
+/**
+ * Swim (p119–120): the swimmer's Speed and heaviest load, so the card says how far it carries and what they may tow.
+ * A diving hardsuit's thrusters carry their wearer underwater with no Swim check (p286), which the card says.
+ */
 async function swimSituation(actor) {
-	return { state: { swim: { speed: actor.system.speed ?? 30, heavy: heavyLoadOf(actor) } } };
+	const thrusters = actor.system.thrusterSpeed ?? null;
+	return {
+		state: { swim: { speed: actor.system.speed ?? 30, heavy: heavyLoadOf(actor) } },
+		...(thrusters ? { reason: t("spycraft.swim.thrusters", { name: actor.name, feet: thrusters }) } : {})
+	};
 }
 
 /**
@@ -452,10 +462,11 @@ function bodyNotes(state, outcome) {
 		// The kind picked from Table 2.11's rows, when there is one; otherwise every kind's distance (p109).
 		const kind = cardReading(state, "jump")?.picks.find((pick) => pick.group === "kind")?.row;
 		const distances = (kind && JUMPS[kind] ? [kind] : Object.keys(JUMPS)).map((jump) => {
-			const { speed, bonus = 0, running = 0, unbounded = false } = state.jump;
-			const distance = jumpDistance(jump, { result: outcome.result, dc: state.dc ?? JUMP_DC, speed, tier, bonus, running, unbounded });
-			return distance ? t(unbounded ? "spycraft.jump.distanceUnbounded" : "spycraft.jump.distance", {
-				jump: t(`spycraft.jump.kinds.${jump}`), feet: distance.feet, height: JUMPS[jump].maxHeight
+			const { speed, bonus = 0, running = 0, unbounded = false, height = null } = state.jump;
+			const distance = jumpDistance(jump, { result: outcome.result, dc: state.dc ?? JUMP_DC, speed, height, tier, bonus, running, unbounded });
+			const key = unbounded ? "distanceUnbounded" : distance?.max != null ? "distanceCapped" : "distance";
+			return distance ? t(`spycraft.jump.${key}`, {
+				jump: t(`spycraft.jump.kinds.${jump}`), feet: distance.feet, height: JUMPS[jump].maxHeight, max: distance.max
 			}) : null;
 		}).filter(Boolean);
 		return [t("spycraft.jump.line", { distances: distances.join(" · ") })];

@@ -113,7 +113,10 @@ describe("gear pack rules (packs/src/gear)", () => {
 		const manhunt = { skill: "investigation", conflict: { type: "manhunt", role: "predator" } };
 		expect(total(rules, "skill", manhunt, { field: "cap", ticked: [text] })).toBe(12);
 		expect(asked(rules, "skill", { skill: "investigation", conflict: { type: "seduction" } }, "cap")).toEqual([]);
-		expect(asked(rules, "skill", { skill: "bluff" }, "cap")).toEqual([]);
+		expect(asked(rules, "skill", { skill: "bluff", conflict: null }, "cap")).toEqual([]);
+		// Any of the holder's Conflict skill checks, a skill a Strategy or Twist switched to included (p236–237; M159).
+		const switched = { skill: "bluff", conflict: { type: "interrogation", role: "predator" } };
+		expect(total(rules, "skill", switched, { field: "cap", ticked: [text] })).toBe(12);
 	});
 
 	it("carrying medical shots asks nothing: the patient's shot flag gives the bonus (p285; M115)", () => {

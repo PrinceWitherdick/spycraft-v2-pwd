@@ -1,0 +1,23 @@
+<div class="spycraft spycraft-card spycraft-wrap-up">
+	<header class="spycraft-card__header">
+		<h3 class="spycraft-card__title">{{localize "spycraft.bookends.wrapUp.title"}}</h3>
+		<p class="spycraft-card__tags">
+			<span class="spycraft-tag">{{localize "spycraft.bookends.wrapUp.rounds" count=rounds}}</span>
+		</p>
+	</header>
+	<ul class="spycraft-card__outcome">
+		{{#if fell}}
+		<li class="spycraft-outcome--bad"><i class="fa-solid fa-skull" inert></i> {{localize "spycraft.bookends.wrapUp.fell" names=fell}}</li>
+		{{else}}
+		<li class="spycraft-muted">{{localize "spycraft.bookends.wrapUp.noneFell"}}</li>
+		{{/if}}
+		{{#if burning}}
+		<li class="spycraft-outcome--bad"><i class="fa-solid fa-fire" inert></i> {{localize "spycraft.bookends.wrapUp.burning" names=burning}}</li>
+		{{/if}}
+	</ul>
+	<div class="spycraft-card-controls">
+		<button type="button" data-wrap-up-action="endScene" data-tooltip="{{localize 'spycraft.combat.endSceneHint'}}"><i class="fa-solid fa-flag-checkered" inert></i> {{localize "spycraft.combat.endScene"}}</button>
+		<button type="button" data-wrap-up-action="rest" data-tooltip="{{localize 'spycraft.bookends.wrapUp.restHint'}}"><i class="fa-solid fa-bed" inert></i> {{localize "spycraft.rest.button"}}</button>
+		<button type="button" data-wrap-up-action="reload" data-tooltip="{{localize 'spycraft.bookends.wrapUp.reloadHint'}}"><i class="fa-solid fa-rotate" inert></i> {{localize "spycraft.bookends.wrapUp.reload"}}</button>
+	</div>
+</div>

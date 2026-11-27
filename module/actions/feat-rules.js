@@ -30,7 +30,8 @@ import { isDropCard, isSecondHit } from "./hit-triggers.js";
 import { relativeFacts, targetTypeOf } from "./opponent-facts.js";
 import { BLOWN_FLAG, IN_CHARACTER_FLAG } from "../rules/identities.js";
 import { LAST_FIRED_FLAG, firedThisRound } from "../rules/weapon-quirks.js";
-import { shotClock } from "./initiative.js";
+import { combatantOf, shotClock } from "./initiative.js";
+import { droppedThisRound, snakeDie } from "../rules/known-boxes.js";
 
 /**
  * Feats' and class abilities' rules in play (module/rules/feat-rules.js):
@@ -338,17 +339,22 @@ export function rollRules(actor, roll, context, { ticked = new Set(), scope = nu
  * @param {Actor|null} actor
  * @param {Actor|null} [roller] Whoever makes the roll.
  * @param {object[]} [rules] The roller's rules, when the roll has already read them (actorRules).
+ * @param {object} [options]
+ * @param {string} [options.weapon] An attack's weapon id, "" unarmed: Snake Strike's die goes only with the weapon drawn
+ *   for its Feint (p177; M151; module/rules/known-boxes.js snakeDie). Left out, `snakeFeinted` doesn't ask.
  * @returns {object|undefined}
  */
-export function targetContext(actor, roller = null, rules = undefined) {
+export function targetContext(actor, roller = null, rules = undefined, { weapon } = {}) {
 	if (!actor) return undefined;
+	const facts = roller ? relativeFacts(roller, actor, rules ?? actorRules(roller)) : {};
+	if (weapon !== undefined && facts.snakeFeint) facts.snakeFeinted = snakeDie(facts.snakeFeint, weapon);
 	return {
 		special: targetKind(actor) === "special", statuses: [...(actor.statuses ?? [])],
 		// Vulnerable by any condition that brings it, flat-footed or helpless among them (p344).
 		vulnerable: Boolean(actor.system?.conditionEffects?.vulnerable),
 		// An animal, a person, or another kind of actor (Game Hunter, p45; M111).
 		type: targetTypeOf(actor),
-		...(roller ? relativeFacts(roller, actor, rules ?? actorRules(roller)) : {})
+		...facts
 	};
 }
 
@@ -444,8 +450,21 @@ export function rollerContext(actor, { rules = actorRules(actor) } = {}) {
 		// Using one of their cover identities, an alternate identity among them (Superior Documentation, p211; M111).
 		coverIdentity: coverIdentityInUse(actor),
 		// The guns they fired this round, which an integral suppressor's `against` rule reads (p303; M119).
-		fired: shotsThisRound(actor)
+		fired: shotsThisRound(actor),
+		// An opponent they dropped this round, not yet spent on Stare Down's free Threaten (p68; M151): unknown out of a fight.
+		dropped: droppedOf(actor)
 	};
+}
+
+/**
+ * Whether a character dropped an opponent this round and hasn't spent it on Stare Down (p68; M151), unknown outside a
+ * started fight.
+ * @param {Actor|null|undefined} actor
+ * @returns {boolean|undefined}
+ */
+function droppedOf(actor) {
+	const combatant = actor ? combatantOf(actor) : null;
+	return droppedThisRound(combatant?.system, combatant?.combat?.started ? combatant.combat.round : null);
 }
 
 /**
@@ -786,7 +805,8 @@ export async function useFeatAction(actor, ref) {
 		}
 		paid.push(entry);
 	}
-	const spent = await spendRuleUses(actor, [rule]);
+	// A part that spends the use itself does so where it's checked (a conflict move, on the GC's client; M157).
+	const spent = parts.some(({ part }) => part.spendsUse) ? [] : await spendRuleUses(actor, [rule]);
 	// A part may make the action a final attack in place of its extra half action (Tempo's Surge of Speed, p83; M74).
 	const asFinal = Boolean(rule.finalAttack) || parts.some(({ state }) => state?.finalAttack);
 	// Its mark goes on first, so a penalty it carries counts on its own final attack too (Darting Weapon's −2, p180; M74).
@@ -806,7 +826,9 @@ export async function useFeatAction(actor, ref) {
 	// before the action does anything else, and closing it gives back the use, what was paid and the mark.
 	if (asFinal) {
 		const weapon = await finalWeapon(actor, rule);
-		const message = weapon === false ? null : await featFinalAttack(actor, { weapon });
+		// The rule's key goes with it, so what the rule says of its own final attack is known (Opportunist's half damage,
+		// p177; M151).
+		const message = weapon === false ? null : await featFinalAttack(actor, { weapon, finalRule: rule.key ?? "" });
 		if (!message) {
 			await refundRuleUses(actor, spent);
 			await refundPaid();
@@ -843,11 +865,13 @@ export async function useFeatAction(actor, ref) {
  * @param {object} [options]
  * @param {string|null} [options.weapon] The weapon's id (finalWeapon); null leaves it to the dialog.
  * @param {{penalty: number, penaltyName: string}|null} [options.penalty] A penalty on it (a critical Trip's −4, p363).
+ * @param {string} [options.finalRule=""] The key of the action rule whose button opened it, "" for any other (M151):
+ *   a rule bound to it reads it (`finalRule`, Opportunist's half damage, p177).
  * @returns {Promise<ChatMessage|null>} The attack card, or null when the dialog was closed.
  */
-export async function featFinalAttack(actor, { weapon = null, penalty = null } = {}) {
+export async function featFinalAttack(actor, { weapon = null, penalty = null, finalRule = "" } = {}) {
 	const { rollAttack } = await import("./attack.js");
-	return rollAttack(actor, { weapon, preset: { action: "finalAttack", finalFrom: "feat", ...penalty } });
+	return rollAttack(actor, { weapon, preset: { action: "finalAttack", finalFrom: "feat", finalRule, ...penalty } });
 }
 
 /**
@@ -900,6 +924,7 @@ export async function finalWeapon(actor, rule) {
  *   when a later payment fails or a final attack is closed.
  * @property {(actor: Actor, rule: object, state: unknown) => Promise<unknown>} run Once the action is taken.
  * @property {boolean} [posts] It posts a card of its own, in place of the "used" note.
+ * @property {boolean} [spendsUse] It spends the rule's use itself, so useFeatAction doesn't.
  * @property {UntargetedPart} [untargeted] What it does with nothing targeted, when it acts on the targeted character.
  */
 

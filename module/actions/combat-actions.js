@@ -1,15 +1,15 @@
 import { registerNoteAction } from "../chat/note-actions.js";
-import { appendControls, flagState, outcomeTracker, postCard, postNote, renderCard } from "../chat/cards.js";
+import { appendControls, flagState, flaggedMessages, outcomeTracker, postCard, postNote, renderCard } from "../chat/cards.js";
 import { cardState, commitCheckChange, registerCardAction } from "../chat/check-card.js";
 import { t, warn } from "../i18n.js";
 import { askActiveGm, askOrRun } from "../queries.js";
 import { deviationStep, inCone } from "../rules/areas.js";
 import { COMPASS } from "../rules/explosives.js";
 import { cardOutcome } from "../rules/check-card.js";
-import { ranThisMove } from "../rules/bleeding.js";
+import { afterMovementAction, ranThisMove } from "../rules/bleeding.js";
 import { ACTIONS, TERMINAL, canSplit, dispositionSide, strafeHits } from "../rules/combat.js";
 import { findCheck } from "../rules/checks-table.js";
-import { actionBarred, freeOfConditions } from "../rules/conditions.js";
+import { actionBarred, attackBlock, freeOfConditions } from "../rules/conditions.js";
 import {
 	DIVERSION,
 	FLUID_EVENTS,
@@ -21,6 +21,7 @@ import {
 	jointActionPlan,
 	readyCount,
 	refreshHealing,
+	refundCharge,
 	regroupGain,
 	spendAction
 } from "../rules/initiative.js";
@@ -33,17 +34,21 @@ import { animalAllows } from "../rules/npc.js";
 import { matchWhen } from "../rules/feat-conditions.js";
 import { FIRST_STRIKE_MARK } from "../rules/class-abilities.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { refundRollerDice, rollRollerDice, spendRollerDice } from "./action-dice.js";
+import { rollRollerDice, spendRollerDice } from "./action-dice.js";
 import { activeCampaign } from "./campaign.js";
 import { ambushOf } from "./ambush.js";
+import { actionNoteMode, cantActDial, dial } from "./dials.js";
+import { budgetRefuses } from "../rules/dials.js";
 import { ANY_CHECK, chooseMany, confirm, registerCheckSituation, rollQuickCheck, rollSkillCheck } from "./check.js";
 import { addStatus, hasCondition, heldConditions, removeStatuses, stabilize } from "./conditions.js";
 import { tauntBlock } from "./condition-play.js";
-import { postContest, postSweep, registerContestKind, sweepTitle } from "./contest.js";
+import { contestsOf, postContest, postSweep, registerContestKind, sweepTitle } from "./contest.js";
 import { chaseOperators } from "./conflict.js";
 import { applyDamage } from "./damage.js";
 import { initiativeCount, isOpponent } from "./dramatic.js";
-import { characterMoved } from "./exertion.js";
+import { surprisePick } from "../rules/crowd.js";
+import { characterMoved, combatantExerted } from "./exertion.js";
+import { offCanvas } from "./map-reading.js";
 import { QUIET_OPTION, combatantOf, fluidCostLine, fluidUpdate, initiativeBonus, initiativeMode, onRoundStart } from "./initiative.js";
 import { rollSave } from "./save.js";
 import { actorToken, currentTargets } from "./scene.js";
@@ -108,12 +113,14 @@ export function combatantBudget(combatant, operators = chaseOperators(combatant.
  * @param {Actor} actor
  * @param {object} [options]
  * @param {boolean} [options.press=false] The action is the Press itself.
+ * @param {Combatant|null} [options.combatant] combatantOf(actor), when the caller already has it.
  * @returns {{key: string, data?: object}|null}
  */
-export function actionBlock(actor, { press = false } = {}) {
+export function actionBlock(actor, { press = false, combatant: known } = {}) {
 	if (!actor) return null;
-	if (actor.system.conditionEffects?.noActions) return { key: "spycraft.combat.cantAct", data: { name: actor.name } };
-	const combatant = combatantOf(actor);
+	// The GC may let their own characters act through it, warned or not (M156's npcCantActDial).
+	if (actor.system.conditionEffects?.noActions && cantActDial(actor) === "enforce") return { key: "spycraft.combat.cantAct", data: { name: actor.name } };
+	const combatant = known === undefined ? combatantOf(actor) : known;
 	const combat = combatant?.combat;
 	if (!combat?.started) return null;
 	if (combat.isSurpriseRound && !combat.surpriseList.includes(combatant.id)) return { key: "spycraft.combat.notInSurprise", data: { name: actor.name } };
@@ -131,7 +138,16 @@ export function actionBlock(actor, { press = false } = {}) {
 export function canAct(actor, options) {
 	const block = actionBlock(actor, options);
 	if (block) warn(block.key, block.data);
+	else noteCantAct(actor);
 	return !block;
+}
+
+/**
+ * Warn the GC that one of their characters acts though it can't (p342–344), when the npcCantActDial is at warn (M156).
+ * @param {Actor} actor
+ */
+function noteCantAct(actor) {
+	if (actor?.system.conditionEffects?.noActions && cantActDial(actor) === "warn") warn("spycraft.bookends.cantActAnyway", { name: actor.name });
 }
 
 /**
@@ -146,7 +162,8 @@ export function canAct(actor, options) {
 export function actionUpdate(combatant, time) {
 	if (!combatant?.combat?.started || !time) return null;
 	const result = spendAction({ spent: combatant.system.spent, actions: combatant.system.actions, time, budget: combatantBudget(combatant) });
-	if (result.over) warn("spycraft.combat.overBudget", { name: combatant.name });
+	// The budget dial at off says nothing (M156); at enforce the gate refused what it could see coming (actionRefusal).
+	if (result.over && dial("budget") !== "off") warn("spycraft.combat.overBudget", { name: combatant.name });
 	// Any action taken means the round's last action is no longer a move, which hides an invisible character (p344).
 	return { "system.spent": result.spent, "system.actions": result.actions, ...(combatant.system.movedLast ? { "system.movedLast": false } : {}) };
 }
@@ -187,7 +204,7 @@ export async function actionTimeFor(actor, action, time, { weapon = null, only =
 		if (dice && (await spendRollerDice(actor, dice)) === false) continue;
 		await spendRuleUses(actor, [rule]);
 		// What the rule spends besides, such as Snake Strike's once on this opponent (module/actions/maneuvers.js, p177).
-		used?.(rule);
+		await used?.(rule);
 		await postNote(actor, t("spycraft.featRules.cheaperAction", { name: actor.name, text: `${rule.name}: ${rule.text || rule.value.time}` }));
 		return rule.value.time;
 	}
@@ -219,9 +236,25 @@ export async function takeAction(actor, time, { combatant = combatantOf(actor), 
 		if (taunted?.problem === "tauntedAction") warn(taunted.key, taunted.data);
 	}
 	const charged = untrained ? doubledTime(time) : await actionTimeFor(actor, action, time, { weapon, only, used });
-	const update = actionUpdate(combatant, charged);
-	if (update && combatant.isOwner) await combatant.update(update);
+	const update = { ...actionUpdate(combatant, charged), ...exertionUpdate(combatant, attack ? "attack" : ACTIONS[action]?.group) };
+	if (!foundry.utils.isEmpty(update) && combatant?.isOwner) await combatant.update(update);
 	return charged;
+}
+
+/**
+ * What an action does to bleeding (p342; M150): one in Table 5.15's attack group (a Taunt, Threaten or Trip) marks the
+ * round as one with an attack, and one in its movement group (a Feint, Tire, Reload or Draw) as one with a movement
+ * action, either making it bleed 1d4 lethal.
+ * @param {Combatant|null} combatant
+ * @param {string|undefined} group
+ * @returns {object}
+ */
+function exertionUpdate(combatant, group) {
+	const system = combatant?.combat?.started ? combatant.system : null;
+	if (!system) return {};
+	if (group === "attack" && !system.attacked) return { "system.attacked": true };
+	if (group === "movement" && !combatantExerted(combatant)) return { "system.moved": afterMovementAction(system.moved) };
+	return {};
 }
 
 /**
@@ -241,14 +274,17 @@ export async function takeAction(actor, time, { combatant = combatantOf(actor), 
  *   doubles, and no feat makes it cheaper (Table 5.15, p354).
  * @param {boolean} [options.multitasked=false] A pilot's vehicle weapon fired by multi-tasking in a chase (p299; M121):
  *   the round is marked, since the Maneuver checks they make in it are multi-tasked too (p100).
+ * @returns {Promise<import("../rules/initiative.js").AttackCharge|null>} What it charged, for its card to keep
+ *   (ATTACK_CHARGE_FLAG); null outside a fight or for a combatant this user doesn't own.
  */
 export async function recordAttack(actor, time, { untrained = null, action = null, weapon = null, also = null, doubled = false, multitasked = false } = {}) {
 	const combatant = combatantOf(actor);
-	if (!combatant?.combat?.started) return;
+	if (!combatant?.combat?.started) return null;
 	const system = combatant.system;
 	const charged = doubled ? doubledTime(time) : await actionTimeFor(actor, action, time, { weapon });
+	const spent = actionUpdate(combatant, charged);
 	const update = {
-		...actionUpdate(combatant, charged), ...(system.attacked ? {} : { "system.attacked": true }), ...also,
+		...spent, ...(system.attacked ? {} : { "system.attacked": true }), ...also,
 		...(multitasked ? { [`flags.${SYSTEM_ID}.${PILOT_MULTITASK_FLAG}`]: combatant.combat.round } : {})
 	};
 	if (untrained && !system.untrained.has(untrained)) update["system.untrained"] = [...system.untrained, untrained];
@@ -256,31 +292,155 @@ export async function recordAttack(actor, time, { untrained = null, action = nul
 	if (action === "finalAttack") update["system.finalAttacks"] = (system.finalAttacks ?? 0) + 1;
 	// Which weapon it was, for Two-Weapon Basics' weapon attacked with less this round (p178; M74).
 	if (weapon?.id) update["system.weaponAttacks"] = [...(system.weaponAttacks ?? []), weapon.id];
-	if (combatant.isOwner && !foundry.utils.isEmpty(update)) await combatant.update(update);
+	if (!combatant.isOwner) return null;
+	if (!foundry.utils.isEmpty(update)) await combatant.update(update);
+	return {
+		combat: combatant.combat.id,
+		round: combatant.combat.round,
+		combatant: combatant.id,
+		spent: spent ? spent["system.spent"] - system.spent : 0,
+		actions: spent ? spent["system.actions"] - system.actions : 0,
+		attacked: !system.attacked,
+		weapon: weapon?.id ?? "",
+		finalAttack: action === "finalAttack",
+		untrained: update["system.untrained"] ? untrained : ""
+	};
+}
+
+/** A message flag: what an attack card charged its attacker's round (recordAttack), given back if it's deleted (M149). */
+export const ATTACK_CHARGE_FLAG = "attackCharge";
+
+/**
+ * A deleted attack or check card gives back what it cost the round (M149): the Table 5.2 modifiers it filed, and an
+ * attack's half actions and the rest recordAttack charged, while the fight and round it was made in are still under
+ * way. Ammunition and feat uses come back by their own hooks (module/actions/ammo.js, feat-rules.js); the target's side
+ * is left alone. Runs on the deleting client, which needs to own the combatant.
+ * @param {ChatMessage} message
+ * @param {object} options
+ * @param {string} userId
+ */
+async function onCardDeleted(message, options, userId) {
+	if (userId !== game.user.id || options?.deleteAll) return;
+	const actor = fromUuidSync(cardState(message)?.actor ?? "");
+	const combatant = actor ? combatantOf(actor) : null;
+	if (!combatant?.combat?.started || !combatant.isOwner) return;
+	const update = { ...fluidUpdate(combatant, message.id, []) };
+	const charge = message.getFlag(SYSTEM_ID, ATTACK_CHARGE_FLAG);
+	if (charge && charge.combatant === combatant.id && charge.combat === combatant.combat.id && charge.round === combatant.combat.round) {
+		for (const [key, value] of Object.entries(refundCharge(combatant.system, charge))) update[`system.${key}`] = value;
+	}
+	if (!foundry.utils.isEmpty(update)) await combatant.update(update, { turnEvents: false, [QUIET_OPTION]: true });
 }
 
 /**
- * Whether the character may begin an Initiative action now, warning if not: on their own turn, able to act, and not
- * barred from it by a condition.
+ * Whether the character may begin an Initiative action now, warning if not (mayTakeAction).
  * @param {Combatant} combatant
  * @param {string} action A key of ACTIONS.
  * @returns {boolean}
  */
-function mayBegin(combatant, action) {
-	if (!ownTurn(combatant) || !canAct(combatant.actor)) return false;
+const mayBegin = (combatant, action) => mayTakeAction(combatant.actor, action);
+
+/**
+ * The one gate for a combat action, an attack or a maneuver (M150), warning if it's refused: the character can act
+ * (actionBlock), it's their turn when that's asked, no condition bars the action, an animal may take it, an attack's
+ * limits allow it, and a stand off they're in leaves them only free actions (p361–362).
+ * @param {Actor} actor
+ * @param {string|null} action A key of ACTIONS, or null for an attack whose action isn't chosen yet.
+ * @param {object} [options]
+ * @param {boolean} [options.turn=true] Only on the character's own turn; a free maneuver set off by another's isn't.
+ * @param {boolean} [options.attack] Whether attack limits apply: by default, for actions in the attack group.
+ * @param {boolean} [options.cornered=false] A terrified character with nowhere to run (isCornered).
+ * @returns {boolean}
+ */
+export function mayTakeAction(actor, action, options = {}) {
+	if (!actor) return false;
+	const refusal = actionRefusal(actor, action, options);
+	if (refusal) warn(refusal.key, refusal.data);
+	else noteCantAct(actor);
+	return !refusal;
+}
+
+/** Where an action's name may be found, in order: the Initiative actions', the attack dialog's, the maneuvers', the rest. */
+const ACTION_NAMES = ["combat", "attack.actions", "maneuvers.names", "turnPanel.actions"];
+
+/**
+ * An action's name, by ACTIONS key.
+ * @param {string} action
+ * @returns {string}
+ */
+export function actionName(action) {
+	const key = ACTION_NAMES.map((group) => `spycraft.${group}.${action}`).find((name) => game.i18n.has(name));
+	return key ? t(key) : action;
+}
+
+/**
+ * What actionRefusal asks of a character whatever the action, worked out once for a window that asks of many actions.
+ * @param {Actor} actor
+ * @returns {{block: object|null, combatant?: Combatant|null, name?: string, ownTurn?: boolean, standOff?: boolean, budget?: object|null}}
+ */
+export function refusalFacts(actor) {
+	const combatant = combatantOf(actor);
+	const block = actionBlock(actor, { combatant });
+	if (block) return { block };
+	return {
+		block: null,
+		combatant,
+		name: combatant?.name ?? actor.name,
+		ownTurn: !combatant || isOwnTurn(combatant),
+		standOff: contestsOf(actor.uuid, "standOff").length > 0,
+		// The budget dial at enforce refuses what the round has no room for (p325; M156).
+		budget: combatant?.combat?.started && dial("budget") === "enforce" ? combatantBudget(combatant) : null
+	};
+}
+
+/**
+ * Why the shared gate (mayTakeAction) would refuse an action, without saying so: the turn panel greys the button and
+ * shows the reason on hover (M153).
+ * @param {Actor} actor
+ * @param {string|null} action As for mayTakeAction.
+ * @param {object} [options] As for mayTakeAction.
+ * @param {object} [options.facts] refusalFacts(actor), when the caller asks of many actions at once.
+ * @returns {{key: string, data?: object}|null}
+ */
+export function actionRefusal(actor, action, { turn = true, attack = action ? ACTIONS[action]?.group === "attack" : true, cornered = false, facts = null } = {}) {
+	if (!actor) return { key: "spycraft.turnPanel.noActor" };
+	const { block, combatant, name, ownTurn, standOff, budget } = facts ?? refusalFacts(actor);
+	if (block) return block;
+	if (turn && !ownTurn) return { key: "spycraft.combat.notYourTurn", data: { name } };
+	const label = action ? actionName(action) : "";
 	// Enraged characters may not Regroup, Refresh or Withdraw, nor entangled ones Regroup or Refresh (p343), nor anyone
-	// flying on a Flight Mechanism Aim or Brace (p281). A source may name its own warning.
-	const mods = combatant.actor.system.conditionEffects;
-	if (actionBarred(mods, action)) {
-		warn(mods.barredWhy?.[action] ?? "spycraft.conditions.play.actionBarred", { name: combatant.name, action: t(`spycraft.combat.${action}`) });
-		return false;
-	}
+	// flying on a Flight Mechanism Aim or Brace (p281), nor held, paralyzed or sleeping ones most actions (p344). A source
+	// may name its own warning.
+	const mods = actor.system.conditionEffects;
+	if (action && actionBarred(mods, action)) return { key: mods.barredWhy?.[action] ?? "spycraft.conditions.play.actionBarred", data: { name, action: label } };
 	// An animal takes only some actions (p447).
-	if (!animalMay(combatant.actor, action)) {
-		warn("spycraft.npc.animalCantAct", { name: combatant.name, action: t(`spycraft.combat.${action}`) });
-		return false;
+	if (action && !animalMay(actor, action)) return { key: "spycraft.npc.animalCantAct", data: { name, action: label } };
+	// A paralyzed character makes no attack at all, a held one only a grapple check, and so on (p344).
+	const ruledOut = attack ? attackBlock(mods, action, { cornered }) : null;
+	if (ruledOut) return { key: `spycraft.combat.${ruledOut}`, data: { name: actor.name } };
+	// In a stand off, only free actions (p361).
+	if ((!action || ACTIONS[action]?.time !== "free") && standOff) {
+		return { key: "spycraft.standOff.onlyFree", data: { name: actor.name } };
 	}
-	return true;
+	// The budget, when the dial enforces it. An attack not yet chosen needs a half action at least.
+	if (budget && budgetRefuses({
+		spent: combatant.system.spent, actions: combatant.system.actions, time: action ? ACTIONS[action]?.time : "half", budget
+	})) return { key: "spycraft.bookends.noRoom", data: { name } };
+	return null;
+}
+
+/**
+ * Post an action's note (Aim, Brace, Total Defense, Refresh and the like) as the actionNotes dial says (M156): to all,
+ * to the GC only, or not at all.
+ * @param {Actor|null} actor
+ * @param {string} text
+ * @param {object} [options] As for postNote.
+ * @returns {Promise<ChatMessage|null>}
+ */
+export async function actionNote(actor, text, options = {}) {
+	const { post, mode } = actionNoteMode();
+	if (!post) return null;
+	return postNote(actor, text, mode ? { ...options, mode } : options);
 }
 
 /**
@@ -338,10 +498,19 @@ export async function setSpent(combatant, spent) {
  * @returns {boolean}
  */
 export function ownTurn(combatant) {
-	const combat = combatant.combat;
-	if (!combat?.started || combat.combatant?.id === combatant.id) return true;
+	if (isOwnTurn(combatant)) return true;
 	warn("spycraft.combat.notYourTurn", { name: combatant.name });
 	return false;
+}
+
+/**
+ * Whether it's a combatant's turn, or the fight hasn't started, without a warning.
+ * @param {Combatant} combatant
+ * @returns {boolean}
+ */
+export function isOwnTurn(combatant) {
+	const combat = combatant.combat;
+	return !combat?.started || combat.combatant?.id === combatant.id;
 }
 
 /* -------------------------------------------- */
@@ -385,8 +554,8 @@ export async function aimCombatant(combatant) {
 	// Aim has the Proficiency tag: without the proficiency of the weapon aimed, it takes twice as long (Table 5.15, p354).
 	const untrained = await aimsUntrained(combatant.actor);
 	if (!(await beginAction(combatant, "aim", { update, fluid, quiet: true, untrained }))) return;
-	if (untrained) await postNote(combatant.actor, t("spycraft.combat.untrainedDoubled", { name: combatant.name, action: t("spycraft.combat.aim") }));
-	await postNote(combatant.actor, withCost(combatant.actor, t("spycraft.combat.aimed", { name: combatant.name, target: target.token.name }), fluid));
+	if (untrained) await actionNote(combatant.actor, t("spycraft.combat.untrainedDoubled", { name: combatant.name, action: t("spycraft.combat.aim") }));
+	await actionNote(combatant.actor, withCost(combatant.actor, t("spycraft.combat.aimed", { name: combatant.name, target: target.token.name }), fluid));
 	// Marksmanship Basics: each Aim may Brace too, as a free action, with nothing to brace against (p184).
 	const actor = combatant.actor;
 	if (!actor.system.featEffects?.aimBraces || actor.statuses.has("braced")) return;
@@ -395,7 +564,7 @@ export async function aimCombatant(combatant) {
 	if (!(await beginAction(combatant, "brace", { fluid: brace, time: "free", quiet: true }))) return;
 	// The brace's cone faces the target aimed at (p356).
 	await addStatus(actor, "braced", { flags: braceFlags(await braceFacingFor(actor, target.token)) });
-	await postNote(actor, withCost(actor, t("spycraft.combat.aimBraced", { name: combatant.name }), brace));
+	await actionNote(actor, withCost(actor, t("spycraft.combat.aimBraced", { name: combatant.name }), brace));
 }
 
 /**
@@ -482,9 +651,9 @@ export async function braceCombatant(combatant) {
 		if (Number.isFinite(facing)) await held.setFlag(SYSTEM_ID, "braceFacing", facing);
 		else if (held.flags?.[SYSTEM_ID]?.braceFacing !== undefined) await held.unsetFlag(SYSTEM_ID, "braceFacing");
 	} else await addStatus(actor, "braced", { flags: braceFlags(facing) });
-	if (time === "free" && bipod && !prone) await postNote(actor, withCost(actor, t("spycraft.fieldGear.bipodBraced", { name: combatant.name, weapon: bipod.name }), fluid));
-	else if (time === "free") await postNote(actor, withCost(actor, t("spycraft.combat.proneBraced", { name: combatant.name }), fluid));
-	else if (tripod) await postNote(actor, withCost(actor, t("spycraft.fieldGear.tripodSet", { name: combatant.name, weapon: tripod.name }), fluid));
+	if (time === "free" && bipod && !prone) await actionNote(actor, withCost(actor, t("spycraft.fieldGear.bipodBraced", { name: combatant.name, weapon: bipod.name }), fluid));
+	else if (time === "free") await actionNote(actor, withCost(actor, t("spycraft.combat.proneBraced", { name: combatant.name }), fluid));
+	else if (tripod) await actionNote(actor, withCost(actor, t("spycraft.fieldGear.tripodSet", { name: combatant.name, weapon: tripod.name }), fluid));
 }
 
 /* -------------------------------------------- */
@@ -500,7 +669,7 @@ export async function braceCombatant(combatant) {
  */
 export async function withdrawCombatant(combatant) {
 	if (!(await beginAction(combatant, "withdraw", { update: { "system.withdrawing": true, "system.movedHalves": 2 } }))) return;
-	await postNote(combatant.actor, t("spycraft.combat.withdrew", { name: combatant.name }));
+	await actionNote(combatant.actor, t("spycraft.combat.withdrew", { name: combatant.name }));
 }
 
 /* -------------------------------------------- */
@@ -545,7 +714,7 @@ export async function spendForfeitedHalves(combatant) {
 	const halves = Math.max(0, Number(combatant.getFlag(SYSTEM_ID, FORFEIT_FLAG)) || 0);
 	if (!halves || !combatant.isOwner) return 0;
 	await combatant.update({ "system.spent": combatant.system.spent + halves, [`flags.${SYSTEM_ID}.-=${FORFEIT_FLAG}`]: null });
-	await postNote(combatant.actor, t("spycraft.combat.forfeitedHalves", { name: combatant.name, count: halves }));
+	await actionNote(combatant.actor, t("spycraft.combat.forfeitedHalves", { name: combatant.name, count: halves }));
 	return halves;
 }
 
@@ -563,7 +732,7 @@ export async function totalDefenseCombatant(combatant) {
 	const update = { "system.movedHalves": Math.max(2, combatant.system.movedHalves ?? 0) };
 	if (!(await beginAction(combatant, "totalDefense", { update }))) return;
 	await addStatus(combatant.actor, "totalDefense");
-	await postNote(combatant.actor, t("spycraft.combat.totalDefenseTaken", { name: combatant.name }));
+	await actionNote(combatant.actor, t("spycraft.combat.totalDefenseTaken", { name: combatant.name }));
 }
 
 /**
@@ -579,7 +748,7 @@ export async function fightDefensivelyCombatant(combatant) {
 	}
 	if (!(await beginAction(combatant, "fightDefensively"))) return;
 	await addStatus(combatant.actor, "fightDefensively");
-	await postNote(combatant.actor, t("spycraft.combat.fightDefensivelyTaken", { name: combatant.name }));
+	await actionNote(combatant.actor, t("spycraft.combat.fightDefensivelyTaken", { name: combatant.name }));
 }
 
 /* -------------------------------------------- */
@@ -667,7 +836,7 @@ export async function refreshCombatant(combatant) {
 	if (!unhindered(combatant)) return;
 	const update = { "system.refreshRound": combatant.combat?.round ?? 0, "system.refreshSpoiled": false };
 	if (!(await beginAction(combatant, "refresh", { update }))) return;
-	await postNote(combatant.actor, t("spycraft.combat.refreshing", { name: combatant.name }));
+	await actionNote(combatant.actor, t("spycraft.combat.refreshing", { name: combatant.name }));
 }
 
 /**
@@ -716,16 +885,29 @@ async function claimRefresh(message) {
 }
 
 /**
+ * Hand a claimed Refresh card back, when its die couldn't be paid after all (M149).
+ * @param {ChatMessage} message
+ */
+async function releaseRefresh(message) {
+	if (message.isOwner) await message.update({ [`flags.${SYSTEM_ID}.${REFRESH_FLAG}.used`]: false });
+	else await askActiveGm(REFRESH_QUERY, { messageId: message.id, release: true });
+}
+
+/**
  * The GM's side of claimRefresh: the asking user must own the character the card heals.
  * @param {{messageId: string}} data
  * @param {{user: User}} context
  * @returns {Promise<boolean>}
  */
-async function onRefreshQuery({ messageId }, { user }) {
+async function onRefreshQuery({ messageId, release = false }, { user }) {
 	const message = game.messages.get(messageId);
 	const state = flagState(message, REFRESH_FLAG);
 	const actor = state && fromUuidSync(state.actor);
 	if (!actor?.testUserPermission(user, "OWNER")) return false;
+	if (release) {
+		await message.update({ [`flags.${SYSTEM_ID}.${REFRESH_FLAG}.used`]: false });
+		return true;
+	}
 	return markRefreshUsed(message);
 }
 
@@ -739,10 +921,11 @@ async function spendRefresh(message, choice) {
 	const state = flagState(message, REFRESH_FLAG);
 	const actor = state && fromUuidSync(state.actor);
 	if (!actor?.isOwner || state.used) return;
+	// A Refresh gives one roll (p361): the card is claimed first, so a claim that fails or goes unanswered costs no die
+	// (M149), and handed back if the die can't be paid.
+	if (!(await claimRefresh(message))) return;
 	const spent = await spendRollerDice(actor, 1);
-	if (spent === false) return;
-	// A Refresh gives one roll (p361): the card is claimed once the die is paid, and the die handed back if it's gone.
-	if (!(await claimRefresh(message))) return refundRollerDice(actor, spent);
+	if (spent === false) return releaseRefresh(message);
 	// An NPC's die is the GC's, which explodes on its lowest face too in a dramatic scene (p426).
 	const roll = await rollRollerDice(actor, 1);
 	const healing = refreshHealing({ kind: state.kind, die: roll.total, choice });
@@ -824,6 +1007,8 @@ export async function jointAction(combatant, members) {
 	const ease = Number(sideEffect(combatant, "jointActionEase", { merge: "max", members: [combatant, ...members] })) || 0;
 	await rollQuickCheck(actor, {
 		skill: "tactics", attribute: "int", tags: ["DSP", "HER", "LNG"], dc: Math.max(0, jointActionDc(members.length, { synchronized: traits.has("synchronized") }) - ease),
+		// A Joint Action's error range is 1 wider, which comes with the action (Table 5.15, p354; M150; rollQuickCheck).
+		action: "jointAction",
 		reason: t("spycraft.combat.jointReason", { names: members.map((member) => member.name).join(", ") }),
 		extra: {
 			jointAction: {
@@ -958,6 +1143,9 @@ export async function divert(combatant) {
 	const theirs = combatantOf(target.actor);
 	const round = combatant.combat?.round ?? 0;
 	if (theirs && theirs.system.divertedRound === round) return warn("spycraft.combat.divertedAlready", { name: target.token.name });
+	// Each must see the other (p358): a player is refused, the GC warned (M150).
+	const { outOfReach } = await import("./sweeps.js");
+	if (outOfReach(combatant.actor, "diversion", target)) return;
 	if (!(await beginAction(combatant, "diversion"))) return;
 	const self = { uuid: combatant.actor.uuid, name: actorToken(combatant.actor)?.name ?? combatant.name };
 	const { impressSwap } = await import("./maneuvers.js");
@@ -1292,7 +1480,9 @@ export async function driftDrunks(combat) {
 	for (const combatant of combat.combatants) {
 		const token = combatant.token;
 		const actor = combatant.actor;
-		if (!token || token.parent !== canvas.scene || !actor?.statuses.has("drunk")) continue;
+		if (!token || !actor?.statuses.has("drunk")) continue;
+		// Only the viewed scene's squares can be read; the GC is told once (M149).
+		if (offCanvas(token.parent)) continue;
 		// Not when lying down, or held where they are (sprawled counts as that).
 		if (actor.system.conditionEffects?.immobile || hasCondition(actor, "prone")) continue;
 		const step = deviationStep((await new Roll("1d8").evaluate()).total, token.rotation ?? 0);
@@ -1348,7 +1538,14 @@ export async function setUpSurprise(combat) {
 		icon: "fa-solid fa-user-ninja",
 		hint: t("spycraft.combat.surpriseHint"),
 		entries: combat.combatants.map((combatant) => ({ id: combatant.id, label: combatant.name, checked: chosen.has(combatant.id) })),
-		ok: t("spycraft.combat.surpriseSave")
+		ok: t("spycraft.combat.surpriseSave"),
+		// One click for a side (M154).
+		picks: ["opponents", "agents"].map((pick) => ({
+			label: t(`spycraft.squad.surprisePicks.${pick}`),
+			ids: surprisePick(combat.combatants.map((combatant) => ({
+				id: combatant.id, side: isOpponent(combatant) ? -1 : 1, agent: combatant.actor?.type === "agent"
+			})), pick)
+		}))
 	});
 	if (picked) await combat.setSurpriseList([...picked]);
 }
@@ -1393,6 +1590,22 @@ async function splitSituation(actor, context) {
 }
 
 /**
+ * A split check waiting to be finished on this turn (p326): its note, unused, from an earlier round of this fight, for
+ * the turn panel's reminder (M153).
+ * @param {Combatant} combatant
+ * @returns {ChatMessage|null}
+ */
+export function splitWaiting(combatant) {
+	const combat = combatant?.combat;
+	const uuid = combatant?.actor?.uuid;
+	if (!combat?.started || !uuid) return null;
+	return flaggedMessages(SPLIT_FLAG).findLast((message) => {
+		const state = flagState(message, SPLIT_FLAG);
+		return state && !state.used && state.actor === uuid && state.combat === combat.id && state.round < combat.round;
+	}) ?? null;
+}
+
+/**
  * Finish a split check (p326): on the character's next count, its first half action (given up ahead), and roll it.
  * @param {ChatMessage} message
  */
@@ -1426,7 +1639,8 @@ export function registerCombatActions() {
 		roller: (_state, side) => side.members[0]?.uuid ?? null,
 		check: (state, side) => (side.key === "a"
 			? {
-				skill: "bluff", attribute: "dex", tags: ["VIS"], ...side.swap,
+				// A Diversion's error range is 1 wider, which comes with the action (Table 5.15, p354; M150; rollQuickCheck).
+				skill: "bluff", attribute: "dex", tags: ["VIS"], action: "diversion", ...side.swap,
 				reason: t("spycraft.combat.diversionReason", { name: state.sweepNames?.length ? state.sweepNames.join(", ") : state.sides[1].name })
 			}
 			: { skill: "senseMotive", attribute: "wis", tags: ["VIS"], reason: t("spycraft.combat.diversionResist", { name: state.sides[0].name }) }),
@@ -1442,6 +1656,7 @@ export function registerCombatActions() {
 	CONFIG.queries[FORFEIT_QUERY] = answerForfeit;
 	Hooks.on("createChatMessage", (message) => watchCards(message, true));
 	Hooks.on("updateChatMessage", (message) => watchCards(message, false));
+	Hooks.on("deleteChatMessage", (message, options, userId) => onCardDeleted(message, options, userId).catch((error) => console.error(error)));
 	Hooks.on("renderChatMessageHTML", activateRefresh);
 	Hooks.on("renderChatMessageHTML", activateDying);
 	Hooks.on("moveToken", onMoveToken);

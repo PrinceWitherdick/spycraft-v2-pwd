@@ -42,8 +42,9 @@ const QUERY = `${SYSTEM_ID}.covertGear`;
 /** How a dose may go in (p337). */
 const DELIVERIES = Object.freeze(["ingestion", "injury", "contact", "inhalation"]);
 
-/** A dose choice that loads a weapon, followed by its id (M117). */
+/** A dose choice that loads a weapon, followed by its id (M117), and then this when it's a contact dose (M150). */
 const WEAPON_CHOICE = "weapon:";
+const CONTACT_SUFFIX = ":contact";
 
 /** @param {Item} item @returns {string} The pick's kind, as entered or from its name. */
 const kindOf = (item) => (COVERT_KINDS.includes(item?.system?.pickKind) ? item.system.pickKind : "");
@@ -133,21 +134,28 @@ async function dose(item) {
 		title: item.name, label: t("spycraft.covert.delivery"),
 		options: [
 			...(target ? DELIVERIES.map((value) => ({ value, label: t(`spycraft.covert.deliveries.${value}`) })) : []),
-			...weapons.map((weapon) => ({ value: `${WEAPON_CHOICE}${weapon.id}`, label: t("spycraft.weaponContagion.loadOn", { weapon: weapon.name }) }))
+			...weapons.flatMap((weapon) => [
+				{ value: `${WEAPON_CHOICE}${weapon.id}`, label: t("spycraft.weaponContagion.loadOn", { weapon: weapon.name }) },
+				// A contact poison on a blade or glove, which any melee or unarmed hit delivers (p337; M150).
+				{ value: `${WEAPON_CHOICE}${weapon.id}${CONTACT_SUFFIX}`, label: t("spycraft.weaponContagion.loadOnContact", { weapon: weapon.name }) }
+			])
 		]
 	});
 	if (!delivery) return null;
 	if (delivery.startsWith(WEAPON_CHOICE)) {
-		const weapon = actor.items.get(delivery.slice(WEAPON_CHOICE.length));
+		const contact = delivery.endsWith(CONTACT_SUFFIX);
+		const weapon = actor.items.get(delivery.slice(WEAPON_CHOICE.length, contact ? -CONTACT_SUFFIX.length : undefined));
 		if (!weapon) return null;
-		await loadWeapon(weapon, { contagion: poison, name: item.name, item: item.uuid });
+		await loadWeapon(weapon, { contagion: poison, name: item.name, item: item.uuid, delivery: contact ? "contact" : "injury" });
 		await item.setFlag(SYSTEM_ID, POISON_FLAG, { ...stock, doses: stock.doses - 1 });
 		return postResult(actor, item.name, [t("spycraft.weaponContagion.loaded", { weapon: weapon.name, contagion: contagionName(poison) }), t("spycraft.covert.left", { ...stockOf(item) })]);
 	}
 	// In a wound, a dose needs a held, helpless, sleeping or unconscious target (1 half action), or a Called Shot with
-	// a syringe (p337).
+	// a syringe (p337). On contact, an unwilling target needs a successful melee or unarmed attack (p337; M150).
 	if (delivery === "injury" && !DOSABLE_STATUSES.some((id) => target.statuses?.has(id))
 		&& !(await confirm(item.name, t("spycraft.weaponContagion.calledShotAsk", { name: target.name })))) return null;
+	if (delivery === "contact" && !DOSABLE_STATUSES.some((id) => target.statuses?.has(id))
+		&& !(await confirm(item.name, t("spycraft.weaponContagion.contactAsk", { name: target.name })))) return null;
 	const request = { action: "dose", item: item.uuid, target: target.uuid, delivery };
 	const line = await askOrRun(QUERY, answer, request, { local: target.isOwner });
 	if (line === null || line === undefined) return null;

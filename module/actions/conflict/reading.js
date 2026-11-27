@@ -31,25 +31,31 @@ import { lockedOptions, otherStrategyOpen } from "../../rules/vehicle-feats.js";
 import { bailOutOptions } from "../../rules/drivers.js";
 import { SETTINGS, getSetting, setSetting } from "../../settings.js";
 import { previewCheck } from "../check.js";
+import { bribeMinimum } from "../../rules/social.js";
 import { knowersFrom } from "../intel.js";
 import { actorRules, perRun, usesLeftFor, workingFeatNames } from "../feat-rules.js";
 import { currentThreatLevel } from "../threat-level.js";
 import { documentOf as actorOf } from "../vehicle-feats.js";
 import { conflictEffects, preySecurity, withRoomEase } from "./setup.js";
 import { flies } from "./chases.js";
+import { upgradeConflict } from "../../rules/chase-fleet.js";
+import { inTheDark } from "../../rules/conflict-start.js";
 
 // ---------- Reading conflicts ----------
 
-/** @returns {Record<string, object>} Every conflict, by id. */
-export const allConflicts = () => foundry.utils.deepClone(getSetting(SETTINGS.conflicts) ?? {});
+/**
+ * @returns {Record<string, object>} Every conflict, by id, each in this version's shape (upgradeConflict; M158).
+ */
+export const allConflicts = () => Object.fromEntries(Object.entries(foundry.utils.deepClone(getSetting(SETTINGS.conflicts) ?? {}))
+	.map(([id, conflict]) => [id, upgradeConflict(conflict)]));
 
 /**
  * @param {string} id
- * @returns {object|null} A copy of the conflict.
+ * @returns {object|null} A copy of the conflict, in this version's shape (upgradeConflict; M158).
  */
 export function getConflict(id) {
 	const conflict = getSetting(SETTINGS.conflicts)?.[id];
-	return conflict ? foundry.utils.deepClone(conflict) : null;
+	return conflict ? upgradeConflict(foundry.utils.deepClone(conflict)) : null;
 }
 
 /**
@@ -85,7 +91,9 @@ export function rememberedPick(conflict, side) {
  * @returns {object[]}
  */
 export function conflictList() {
-	return Object.values(allConflicts()).sort((a, b) => (a.status === b.status ? a.created - b.created || (a.group?.order ?? 0) - (b.group?.order ?? 0)
+	// A quiet start is hidden from all but the GC and the Predator's players, until the GC tells the Prey (M161 item 6).
+	const shown = (conflict) => !inTheDark(conflict, otherSide(conflict.predator)) || controlsSide(conflict, conflict.predator);
+	return Object.values(allConflicts()).filter(shown).sort((a, b) => (a.status === b.status ? a.created - b.created || (a.group?.order ?? 0) - (b.group?.order ?? 0)
 		: a.status === "active" ? -1 : 1));
 }
 
@@ -105,6 +113,17 @@ export function groupPairs(conflict) {
  * @param {object} side
  * @returns {Actor[]}
  */
+/**
+ * The least an interrogation's money offer may be: a bribe's minimum for the Prey (Table 6.11 ††, p383, p123; M159).
+ * @param {object} conflict
+ * @returns {number}
+ */
+export function bribeFloor(conflict) {
+	const prey = actorOf(conflict.sides[sideOf(conflict, "prey")]?.roller);
+	const system = prey?.system ?? {};
+	return bribeMinimum({ special: Boolean(system.special), wealth: system.grades?.wealth ?? 0, careerLevel: system.careerLevel ?? 1 });
+}
+
 export const charactersOf = (side) => (side.actors ?? []).map(actorOf).filter((actor) => actor?.system?.isCharacter);
 
 /**
@@ -150,6 +169,8 @@ export function hackParty(side) {
  */
 export function controlsSide(conflict, side, user = game.user) {
 	if (user.isGM) return true;
+	// A quiet start's Prey is the GC's to play until they're told (M161 item 6).
+	if (inTheDark(conflict, side)) return false;
 	return (conflict.sides[side]?.actors ?? []).some((uuid) => actorOf(uuid)?.testUserPermission(user, "OWNER"));
 }
 
@@ -363,6 +384,8 @@ export function featMoveProblem(conflict, side, move, strategy = "", type = "") 
 		case "skipCrisis":
 			return pendingCrisis(conflict, side) ? "" : "spycraft.vehicleFeats.skipCrisisWhen";
 		// A pace goes with the side's check, so before it's rolled: while Strategies are picked or once they're shown.
+		case "photoFinish":
+			return conflict.photoFinish?.[side] === conflict.round ? "spycraft.vehicleFeats.photoFinishedAlready" : "";
 		case "pace":
 			if (!["choose", "roll"].includes(conflict.step)) return "spycraft.conflict.pace.when";
 			return pacedThisRound(conflict, side) ? "spycraft.conflict.pace.already" : "";
@@ -424,17 +447,22 @@ export const isManeuverCheck = (conflict, side) => String(sideCheck(conflict, si
  * A side's modifiers this round: its Strategy's and the situation's (p365–390).
  * @param {object} conflict
  * @param {string} side
+ * @param {object} [options]
+ * @param {number|null} [options.twist] The Twist skill the check uses instead, whose check isn't a Maneuver check.
+ * @param {boolean} [options.maneuver] Whether the check is a Maneuver check, when the caller knows (a helper's follows
+ *   the leader's card). The fastest vehicle's bonus counts only on one (Table 6.1 **; M158).
  * @returns {{modifier: number, error: number, rows: {label: string, value: number, error: number}[]}}
  */
-export function sideModifiers(conflict, side) {
+export function sideModifiers(conflict, side, { twist = null, maneuver = null } = {}) {
 	const strategy = findStrategy(conflict.type, conflict.strategies?.[side]);
+	const isManeuver = maneuver ?? String(sideCheck(conflict, side, twist).check ?? "").startsWith("maneuver");
 	// A Strategy the opponent called right costs the side's next Maneuver check (Driving Instincts, p194–195).
-	const called = isManeuverCheck(conflict, side) ? Math.min(0, conflict.sides[side]?.called ?? 0) : 0;
+	const called = isManeuver ? Math.min(0, conflict.sides[side]?.called ?? 0) : 0;
 	// Defensive and Offensive Driving halve the Maneuver penalties of the Prey's and the Predator's Strategies (p194).
 	const halved = strategy?.conflict === "chase" && strategy.modifier < 0 ? conflictEffects(conflict, side).halveStrategyPenalty ?? [] : [];
 	const rows = [
 		...(strategy ? [{ label: "strategy", value: strategyModifier(strategy, halved), error: 0 }] : []),
-		...situationModifiers(withRoomEase(conflict), roleOf(conflict, side)),
+		...situationModifiers(withRoomEase(conflict), roleOf(conflict, side)).filter((row) => isManeuver || row.label !== "topSpeed"),
 		...(called ? [{ label: "called", value: called, error: 0 }] : []),
 		// Breaking Points and Hold Out: +1 error range for a round half or twice as long (p210–211).
 		...(pacedThisRound(conflict, side) ? [{ label: "paced", value: 0, error: PACE_ERROR }] : [])

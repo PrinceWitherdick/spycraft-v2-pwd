@@ -6,6 +6,7 @@ import {
 	cheapShotStatus,
 	losesDexForRanks,
 	ROUND_CONDITIONS,
+	actionBarred,
 	attackBlock,
 	checkConditions,
 	conditionModifiers,
@@ -35,7 +36,7 @@ describe("CONDITIONS", () => {
 
 	it("only implies conditions it defines, and gives each an icon", () => {
 		for (const [id, condition] of Object.entries(CONDITIONS)) {
-			expect(condition.img, id).toMatch(/^icons\/svg\/.+\.svg$/);
+			expect(condition.img, id).toMatch(/^(icons\/svg|systems\/[^/]+\/assets\/icons\/conditions)\/.+\.svg$/);
 			for (const implied of condition.implies ?? []) expect(CONDITIONS, `${id} → ${implied}`).toHaveProperty(implied);
 		}
 	});
@@ -177,6 +178,31 @@ describe("attackBlock", () => {
 		expect(attackBlock(conditionModifiers(["terrified"]))).toBe(null);
 		expect(attackBlock(conditionModifiers(["terrified", "held"]))).toBe("terrifiedTrapped");
 		expect(attackBlock(conditionModifiers([]), "standardAttack")).toBe(null);
+	});
+});
+
+describe("actions a condition bars (p344; M150)", () => {
+	it("leaves a held or pinned character only the grapple check and free actions", () => {
+		for (const status of ["held", "pinned"]) {
+			const mods = conditionModifiers([status]);
+			for (const action of ["aim", "brace", "ready", "reload", "standardMove", "totalDefense", "draw"]) expect(actionBarred(mods, action)).toBe(true);
+			for (const action of ["delay", "press", "dropReadyItem"]) expect(actionBarred(mods, action)).toBe(false);
+		}
+	});
+
+	it("leaves a paralyzed character only mental actions, and no speech", () => {
+		const mods = conditionModifiers(["paralyzed"]);
+		for (const action of ["aim", "standUp", "diversion", "reload"]) expect(actionBarred(mods, action)).toBe(true);
+		for (const action of ["anticipate", "regroup", "refresh", "delay", "press"]) expect(actionBarred(mods, action)).toBe(false);
+		expect(mods.noTags).toContain("LNG");
+	});
+
+	it("leaves a sleeping character no action, no move and no attack, but their checks", () => {
+		const mods = conditionModifiers(["sleeping"]);
+		expect(mods.noActions).toBeFalsy();
+		expect(mods.immobile).toBe(true);
+		expect(attackBlock(mods)).toBe("sleeping");
+		for (const action of ["aim", "regroup", "press", "standUp"]) expect(actionBarred(mods, action)).toBe(true);
 	});
 });
 

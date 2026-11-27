@@ -297,6 +297,14 @@ export async function runTests({ grep = null } = {}) {
 	// (module/sheets/agent-sheet-style.js). The Classic sheet's tests pick their own.
 	const agentSheet = game.settings.get(SYSTEM_ID, "agentSheet");
 	await game.settings.set(SYSTEM_ID, "agentSheet", "modern");
+	// The turn panel opening itself on every turn (M153) would put windows in front of every fight's test; the tests
+	// of it turn it on.
+	const turnPanel = game.settings.get(SYSTEM_ID, "turnPanelOpens");
+	await game.settings.set(SYSTEM_ID, "turnPanelOpens", false);
+	// A conflict revealing and resolving by itself (M160) would race the tests that click Reveal and Resolve; the tests
+	// of it turn it on.
+	const conflictAuto = game.settings.get(SYSTEM_ID, "conflictAutoAdvance");
+	await game.settings.set(SYSTEM_ID, "conflictAutoAdvance", false);
 	// The GC's client makes the world store as the world loads; a test shouldn't be the one that sees it made.
 	await ensureStore();
 	const consoleError = console.error;
@@ -316,6 +324,8 @@ export async function runTests({ grep = null } = {}) {
 		console.error = consoleError;
 		if (scrolling) await game.settings.set("core", "scrollingStatusText", true);
 		await game.settings.set(SYSTEM_ID, "agentSheet", agentSheet);
+		await game.settings.set(SYSTEM_ID, "turnPanelOpens", turnPanel);
+		await game.settings.set(SYSTEM_ID, "conflictAutoAdvance", conflictAuto);
 	}
 	return results;
 }

@@ -151,7 +151,8 @@ export async function onDropQuery({ messageId, target: targetUuid }) {
 	const max = Number(attacker.system.featEffects?.dropIntimidate) || 0;
 	if (combatant?.combat?.started) {
 		const drops = (combatant.system.drops ?? 0) + 1;
-		await combatant.update({ "system.drops": drops }, { turnEvents: false });
+		// The drop's round too, which Stare Down's free Threaten reads and spends (p68; M151).
+		await combatant.update({ "system.drops": drops, "system.dropRound": combatant.combat.round }, { turnEvents: false });
 		if (max > 0) lines.push(t("spycraft.hitTriggers.stoneColdNow", { name: names.attacker, value: dropBonus(drops, max) }));
 	}
 	const card = state.source && game.messages.get(state.source);
@@ -159,7 +160,7 @@ export async function onDropQuery({ messageId, target: targetUuid }) {
 	if (card?.flags?.[SYSTEM_ID]?.check?.attack && !isDropCard(card)) await card.setFlag(SYSTEM_ID, DROPPED_FLAG, true);
 	const dropReaction = actorRules(attacker).find((rule) => rule.kind === "reaction" && rule.trigger === "drop");
 	if (dropReaction) lines.push(t("spycraft.hitTriggers.dropReaction", { name: names.attacker, rule: dropReaction.name }));
-	// Stare Down: a free Threaten, ticked in its dialog (p68).
+	// Stare Down: a free Threaten this round, taken without asking once the drop is noted (p68; M151).
 	const [freeThreaten] = timeOverrides(actorRules(attacker), "threaten", ACTIONS.threaten?.time ?? "half");
 	if (freeThreaten) lines.push(t("spycraft.hitTriggers.freeThreaten", { name: names.attacker, rule: freeThreaten.name }));
 	// Overrun: a final attack on another opponent with the same weapon, while a Scout on the attacker's side is
@@ -227,7 +228,8 @@ export async function takeVengeance(actor, opponent, weapon) {
 
 /**
  * Keep what an attack card's hit gives in step with it, on the active GM's client: Autofire Mastery's mark for
- * teammates (p182), the unarmed hits Brawling Supremacy counts (p187), and Backhand's Intimidate bonus (p68). A card
+ * teammates (p182), the unarmed hits Brawling Supremacy counts (p187), Backhand's Intimidate bonus (p68), and the
+ * Snake Strike die a hit uses (p177; M151). A card
  * whose outcome a boost turns around takes its mark and its hit back. Called by watchCards (module/actions/combat-actions.js)
  * when the card's outcome changes. Calls run one at a time, so two cards handled close together don't each read the
  * combatant's lists before the other's update lands and drop its entry.
@@ -252,7 +254,7 @@ let hitQueue = Promise.resolve();
 async function syncHit(message, state) {
 	const attack = state.attack;
 	if (!attack || attack.purpose !== "attack" || attack.targets?.length || !attack.target) return;
-	if (!(attack.teamMark > 0 || attack.countHits || attack.backhand)) return;
+	if (!(attack.teamMark > 0 || attack.countHits || attack.backhand || attack.snakeStrike)) return;
 	const outcome = cardOutcome(state);
 	const attacker = fromUuidSync(state.actor ?? "");
 	const combatant = combatantOf(attacker);
@@ -289,6 +291,12 @@ async function syncHit(message, state) {
 	// Backhand: a subdual unarmed hit gives +4 morale with Intimidate against the target for 1 minute (p68).
 	if (attack.backhand && hit && attacker) {
 		await attacker.setFlag(SYSTEM_ID, BACKHAND_FLAG, withBackhand(attacker.getFlag(SYSTEM_ID, BACKHAND_FLAG), attack.target.uuid, game.time.worldTime));
+	}
+	// Snake Strike: the first hit with the drawn weapon takes the sneak attack die, and a hit turned to a miss gives it back
+	// (p177; M151).
+	if (attack.snakeStrike && attacker) {
+		const { markSnakeSpent } = await import("./opponent-facts.js");
+		await markSnakeSpent(attacker, attack.target.uuid, hit);
 	}
 }
 
@@ -408,5 +416,13 @@ export function registerHitTriggers() {
 			const vengeance = await takeVengeance(actor, target.actor, featWeapon);
 			return vengeance > 0 ? { vengeance } : undefined;
 		}
+	});
+	// Snake Strike's die went with the attack, which its first hit uses (p177; M151; syncHitCard): the opponent
+	// was Feinted with it for this weapon (module/actions/feat-rules.js targetContext) and a rule read so. The first
+	// target's alone.
+	registerAttackStep("snakeStrike", {
+		targetBound: true,
+		card: ({ featTarget, applied = [] }) => (featTarget?.snakeFeinted === true && applied.some((rule) => rule.when?.targetFeinted === "snake")
+			? { snakeStrike: true } : undefined)
 	});
 }

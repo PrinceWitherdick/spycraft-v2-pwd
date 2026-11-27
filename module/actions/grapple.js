@@ -26,7 +26,8 @@ import {
 	squareKey,
 	startOutcome,
 	takeHold,
-	withModifier
+	withModifier,
+	withoutGone
 } from "../rules/grapple.js";
 import { attackKind } from "../rules/combat.js";
 import { ROUNDS_PER_MINUTE } from "../rules/areas.js";
@@ -67,6 +68,9 @@ import { blockedAround, feetBetween, placeTokens, squareOf, takenSquares } from 
 /** Actor flag holding a character's grapple record (module/rules/grapple.js). */
 const RECORD_FLAG = "grapple";
 
+/** How much wider a Proficiency action's checks' error range is without the proficiency (p354; M150). */
+const UNTRAINED_ERROR = 2;
+
 /** GM query for a character joining a hold already going (p359). */
 const JOIN_QUERY = `${SYSTEM_ID}.grappleJoin`;
 
@@ -80,7 +84,14 @@ let resolving = 0;
  * @param {Actor} actor
  * @returns {import("../rules/grapple.js").GrappleRecord}
  */
-export const grappleOf = (actor) => grappleRecord(actor?.getFlag(SYSTEM_ID, RECORD_FLAG));
+export const grappleOf = (actor) => withoutGone(storedGrapple(actor), (uuid) => !fromUuidSync(uuid));
+
+/**
+ * A character's grapple record as saved, with anyone in it who's since gone (grappleOf leaves them out).
+ * @param {Actor} actor
+ * @returns {import("../rules/grapple.js").GrappleRecord}
+ */
+const storedGrapple = (actor) => grappleRecord(actor?.getFlag(SYSTEM_ID, RECORD_FLAG));
 
 /**
  * Take off the vulnerable status that holding someone in a grapple (p359) or
@@ -173,7 +184,7 @@ const otherHolders = (held, except) => grappleOf(held).heldBy.filter((uuid) => u
  * @param {boolean} [input.anyHands=false] The weapon may grapple however many hands it takes (a garrote, p305; M90).
  * @returns {Promise<ChatMessage|boolean|null>} The contest card, true when the character joined a hold, or null.
  */
-export async function startGrapple(actor, { target, weapon, convert = false, distance = null, reach = 5, anyHands = false }) {
+export async function startGrapple(actor, { target, weapon, convert = false, distance = null, reach = 5, anyHands = false, untrained = false }) {
 	if (!target) return void warn("spycraft.grapple.noTarget");
 	if (weapon && weapon.system.hands !== 1 && !anyHands) return void warn("spycraft.grapple.hands");
 	if (outOfGrapple(actor, target, { distance, reach })) return null;
@@ -190,7 +201,7 @@ export async function startGrapple(actor, { target, weapon, convert = false, dis
 	}
 	// No one holds more than 2 (p359).
 	if (!ongoing && record.holding.length >= GRAPPLE.maxHeld) return void warn("spycraft.grapple.holdingTwo");
-	return postGrapple(actor, target.actor, { name: target.token.name, weapon, convert });
+	return postGrapple(actor, target.actor, { name: target.token.name, weapon, convert, untrained });
 }
 
 /**
@@ -251,12 +262,14 @@ const checkPhase = (actor, target) => (grapplingWith(grappleOf(actor), target.uu
  * @param {boolean} [options.convert=false]
  * @returns {Promise<ChatMessage>}
  */
-function postGrapple(actor, target, { name = shownName(target), weapon = null, convert = false } = {}) {
+function postGrapple(actor, target, { name = shownName(target), weapon = null, convert = false, untrained = false } = {}) {
 	return postContest({
 		kind: "grapple",
 		phase: checkPhase(actor, target),
 		weapon: weapon?.id ?? null,
 		convert: Boolean(convert),
+		// Grapple is a Proficiency action: made without the proficiency, its checks' error range is 2 wider (p354; M150).
+		untrained: untrained ? [actor.uuid] : [],
 		sides: checkSides(actor, target, { name, convert })
 	});
 }
@@ -1122,6 +1135,43 @@ async function onEffectDeleted(effect) {
 }
 
 /**
+ * A token deleted from the scene lets go of its holds, and anyone holding it lets go (M149). Its character's UUID no
+ * longer resolves if the token wasn't linked, so the others' records and statuses are cleaned here; a linked actor
+ * with another token on the scene keeps its holds. Active GM.
+ * @param {TokenDocument} token
+ */
+async function onTokenDeleted(token) {
+	if (game.user !== game.users.activeGM) return;
+	const scene = token.parent;
+	if (token.actorLink && scene?.tokens.some((other) => other.id !== token.id && other.actorId === token.actorId)) return;
+	const uuid = token.actorLink ? `Actor.${token.actorId}` : (token.actor?.uuid ?? `${token.uuid}.Actor.${token.actorId}`);
+	const self = token.actorLink ? fromUuidSync(uuid) : null;
+	const candidates = new Set([...game.actors, ...(scene?.tokens.map((other) => other.actor) ?? [])].filter(Boolean));
+	for (const actor of candidates) {
+		if (actor.uuid === uuid) continue;
+		const record = storedGrapple(actor);
+		const named = [...record.holding, ...record.heldBy, ...record.garroting, ...record.jointLockedBy, record.muting, record.sleeper?.target];
+		if (!named.includes(uuid)) continue;
+		if (self) await release(self, actor);
+		else await releaseGone(actor, uuid);
+	}
+}
+
+/**
+ * One side of release, for a character whose partner in the hold is gone: its record without them, and the statuses
+ * the hold gave it.
+ * @param {Actor} actor
+ * @param {string} uuid The partner who's gone.
+ */
+async function releaseGone(actor, uuid) {
+	const was = storedGrapple(actor);
+	const record = withoutGone(was, (id) => id === uuid);
+	await saveRecord(actor, record);
+	if (was.holding.length && !record.holding.length) await dropVulnerable(actor);
+	if (was.heldBy.length && !record.heldBy.length) await removeStatuses(actor, shotHoldOf(actor) ? ["pinned"] : ["held", "pinned"]);
+}
+
+/**
  * Whether a character is in a grapple, when the only action they may take is
  * a grapple check (p359).
  * @param {Actor} actor
@@ -1191,6 +1241,7 @@ const GRAPPLE_CHECK = {
 		tags: [...GRAPPLE.tags],
 		// Feats about "skill checks made as part of a Grapple action" read it (module/rules/feat-conditions.js).
 		action: "grapple",
+		...((state.untrained ?? []).includes(side.members[0]?.uuid) ? { errorIncrease: UNTRAINED_ERROR } : {}),
 		reason: t("spycraft.grapple.reason", { name: state.sides.find((entry) => entry.key !== side.key)?.name ?? "" })
 	})
 };
@@ -1212,5 +1263,6 @@ export function registerGrapples() {
 		resolve: whileResolving(resolveClobber)
 	});
 	Hooks.on("deleteActiveEffect", onEffectDeleted);
+	Hooks.on("deleteToken", (token) => onTokenDeleted(token).catch((error) => console.error(error)));
 	registerGrappleGear();
 }

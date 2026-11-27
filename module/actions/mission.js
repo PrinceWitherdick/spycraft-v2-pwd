@@ -165,6 +165,10 @@ export function registerMission() {
 	// The Intel Phase is over once a scene is (p219), and the next scene may be scripted dramatic in the ledger's scene
 	// list, and starts so, free (p426, p432; M125).
 	registerSceneEnd(async () => {
+		// A manhunt's Prey who escaped can be found again (p388; M159).
+		const { intelEffects, settleEffects } = await import("./intel.js");
+		const { sceneBarsEnded } = await import("../rules/intel.js");
+		if (sceneBarsEnded(intelEffects()).length !== intelEffects().length) await settleEffects((effects) => sceneBarsEnded(effects));
 		await setIntelPhase(false);
 		await startScriptedScene();
 	}, { order: SCENE_END_ORDER.intelPhase });
@@ -181,6 +185,26 @@ export function registerMission() {
 	registerMissionStart(() => healMissionInjuries(), { order: MISSION_START_ORDER.injuries });
 	Hooks.on("preUpdateActor", standingBeforeUpdate);
 	Hooks.on("updateActor", standingAfterUpdate);
+	for (const hook of ["createChatMessage", "updateChatMessage"]) Hooks.on(hook, (message) => noteTriumph(message).catch((error) => console.error(error)));
+}
+
+/**
+ * An agent's Triumph ticks the Mission Ledger's once-a-mission +10% XP (p99, p333; M150), on the active GC's client,
+ * with a note for the GC. The GC may untick it there.
+ * @param {ChatMessage} message
+ */
+async function noteTriumph(message) {
+	if (game.users.activeGM?.isSelf !== true || currentMission().triumph) return;
+	const { cardState } = await import("../chat/check-card.js");
+	const { cardOutcome } = await import("../rules/check-card.js");
+	const state = cardState(message);
+	if (!state || state.initiative || !cardOutcome(state).triumph) return;
+	const roller = fromUuidSync(state.actor ?? "");
+	if (roller?.type !== "agent") return;
+	await changeMission((ledger) => {
+		ledger.triumph = true;
+	});
+	await postNote(null, t("spycraft.mission.triumphTicked", { name: roller.name }), { mode: "gm" });
 }
 
 /**

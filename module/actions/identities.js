@@ -32,6 +32,7 @@ import { inIntelPhase } from "./campaign.js";
 import { askFields, chooseItem, confirm, rollQuickCheck } from "./check.js";
 import { postResult, refuse, registerResult } from "./check-results.js";
 import { contestState } from "./contest.js";
+import { registerDoppelganger } from "./doppelganger.js";
 import { actorRules, missionNow, registerActionPart, spendRuleUses, usesLeftFor } from "./feat-rules.js";
 import { specialCharacter } from "../rules/sizing-up.js";
 import { shownName, targetedActor } from "./scene.js";
@@ -54,6 +55,8 @@ import { CARGO_FLAG, cargoOf } from "./guarding.js";
  *   check. Its card's GC button rolls each opponent's Sense Motive (Vision); Apply keeps those it fooled from choosing
  *   the Illuminatus as an attack's target for the class level's rounds, until the Illuminatus readies a weapon, takes
  *   an attack action or makes an Intimidate check.
+ * - Doppelganger (p37; M147): module/actions/doppelganger.js, registered here, plays a 1,000 Faces persona on a copy of
+ *   its source's sheet.
  */
 
 /** The query a GM's client sends a player: Terminally Harmless's check, or Shadow Cabinet's cut. */
@@ -705,6 +708,8 @@ export function registerIdentities() {
 	});
 	registerActionPart({ field: "persona", prepare: prepareAssume, run: runAssume, posts: true });
 	registerActionPart({ field: "dropPersona", prepare: prepareDrop, run: runDrop, posts: true });
+	// Doppelganger: the 1,000 Faces persona played on its source's own sheet (p37; M147).
+	registerDoppelganger();
 	registerGearPlay("identities", {
 		order: 71, context: personaPlay, actions: {
 			assumePersona: assumeFromItem, dropPersona: dropFromItem, definePersona: defineFromItem,

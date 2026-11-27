@@ -4455,7 +4455,7 @@ first; the rest are independent.
 - **M145: Gear in the packs.** Team radios, kits that double, dart poison, field glasses, electronic gear.
 - **M146: Weapons, armor and vehicles in the packs.** Hot loads, capital scale, shield bash, ejection, flamethrower
   fuel and the rest of p266–323.
-- **M147: Class abilities left as counters.** The Switcheroo, Crowd Control and Doppelganger, which Alex asked for.
+- **M147: Class abilities left as counters.** The Switcheroo, Crowd Control and Doppelganger (Alex said yes, Q1).
 
 ### M137: Fixes against the book (built; smoke-tested in Foundry)
 The first milestone from the late November audit: numbers and conditions that disagreed with the page. Pure rules are
@@ -5163,7 +5163,7 @@ vehicle models, the item and vehicle sheets, and the attack, event and new turn-
   cover until their next Initiative Count. **Skipped:** the tractor-trailer's parts. Vehicles on the map have no
   trailers; each pack trailer can already go on the map as its own vehicle, with its own Defense, save, cargo and no
   occupants, so Table 4.72's results are held to the part hit.
-- **Not built:** #19 (API rounds' AP 3) waits on Q17. Plain magnified night-vision sights should also lose their
+- **Not built:** #19 (API rounds' AP 3) waited on Q17 (built under M147). Plain magnified night-vision sights should also lose their
   magnification in twilight or brighter (p319); and no armor upgrade's Notice DC column is applied anywhere yet.
 - Notes and counters: weapon notes 80 → 67, upgrade notes 54 → 41, armor notes 23 → 20, gear notes 41 → 40; the CMP
   quality's reminder is gone. New stored fields: the gear model's `secondShots`, `secondAmmo`, `secondMagazine`,
@@ -5200,53 +5200,636 @@ vehicle models, the item and vehicle sheets, and the attack, event and new turn-
   found locked and re-run). The two left fail without M146: m68's Photographic Memory (known on main) and Noor
   Castellane's "Burned" premade warning (recorded under M145).
 
-### M147: Class abilities left as counters (built; smoke tests written, not yet run in Foundry)
-The last milestone from the late November audit: the three class abilities M126 left to the GC as counters, built
-because Alex answered Q1 yes. Pure rules are in the new `module/rules/class-extras.js` (`SWITCHEROO`,
-`SWITCHEROO_CARD`, `switcherooWait`; `CROWD_FLAG`, `CROWD_PER_CHARISMA`, `crowdLimit`, `crowdTargets`,
-`crowdFollowed`, `crowdOrdersNow`, `crowdRivals`, `withCrowdOrders`; `DOPPELGANGER_FLAG`, `doppelgangerDropped`,
-`doppelgangerBar`, `doppelgangerCapped`, `doppelgangerData`). The Foundry side is in `module/actions/class-extras.js`
-(the Switcheroo), `class-options.js` (Crowd Control) and the new `doppelganger.js`.
-
-- **The Switcheroo (Transporter, p85).** The action rule's `switcheroo` asks what the decoy stood in for (the cargo
-  Protect the Package named, to start with) and posts the reveal. Its card gives the GC "Spot the decoy", an Analysis
-  (Wis) DC 15 check by the selected token's character, refused until a minute of game time has passed; and the GC and
-  the revealing player "Fetch the cargo", which moves the clock an hour (`advanceClockFor`; in a started fight only the
-  card says so) and takes the buttons away.
-- **Crowd Control (Counter-Terrorist, p71).** The action rule's `crowd`: a full action at the targeted standard NPCs who
-  aren't in a started fight, up to 10 × the Charisma score of people (a crowd counts each). The player gives the
-  orders; the GC's client keeps them on each NPC (`crowdOrders` flag) for the next round of the fight, or outside one
-  for the scene. An NPC following them is warned as it attacks in that round (attack bar `crowd`). Orders to NPCs that
-  another character ordered for the same round are asked about, and when the player says they conflict, every one of
-  those sets is cancelled and the uses stay spent.
-- **Doppelganger (Faceman, p37).** The action rule's `doppelganger` picks one of the Faceman's 1,000 Faces personas made
-  from a character with an actor, and the GC's client copies that character for the Faceman's players, into the
-  Doppelgangers folder and beside the Faceman's token, its tokens named as the character. Gadgets (Mechanisms, their
-  Housings and what's built into them), what's built into the body (Test Subject's augmented items and natural attacks,
-  the `fitted` flag), the character's conditions and the system's flags are left off. An animal, another copy, and a
-  second copy while one is in play are refused. A character above the Faceman's class level gets a GC line to strike
-  what the higher levels give. The copy goes at End Mission (step `doppelganger`, first) or from its card's "Step out of
-  the persona", and `playerAgents`, `activeAgents` and End Mission's gear leave it out.
-- Small changes: `askText` takes a starting `value`; `companions.js` exports `placeBeside`.
-- The packs: `switcheroo`, `crowd` and `doppelganger` on the three rules (and on the two premades holding
-  Doppelganger, by hand, since `npm run premades` needs Foundry); `COUNTERS` in `tests/rules/packs/action-rules.test.js`
-  is empty.
+### M147: Class abilities left as counters (built; not yet smoke-tested in Foundry)
+The last three action rules that only counted uses, which M126 left to the GC. On 2026-11-25 Alex said to build them
+and to settle the audit's remaining open questions as close to the rules as written as possible. Pure rules are in
+`module/rules/class-extras.js` and `module/rules/doppelganger.js`; the Foundry side is in `module/actions/class-extras.js`
+and `module/actions/doppelganger.js`.
+- **The Switcheroo (Transporter, p85).** The action rule's `switcheroo` posts a card saying the cargo was a decoy. The
+  cargo is the one named with Protect the Package, or, for an item the table has no actor for, the one the player names.
+  The card's Spot the decoy button (the GC's, or any other player's) rolls Analysis (Wis) at DC 15 for each controlled
+  character, and is refused until a minute has passed on the game clock (`decoyWait`). The Transporter's Fetch the cargo
+  moves the clock on an hour through the GC's client (`advanceClockFor`); in a started fight it only says so. The
+  Transporter keeps a `switcheroo` flag {card, at, cargo, fetched}.
+- **Crowd Control (Counter-Terrorist, p71).** The action rule's `crowdControl` takes the targeted NPCs. Each must be a
+  standard NPC with the Non-Combatant quality (p450) who can see or hear the Counter-Terrorist (`perceivesToken`), and
+  together, crowds counted by their members, no more than 10 × the Charisma score (`crowdTargets`). The player writes the
+  one set of instructions. The GC's client keeps them on each NPC (`crowdControl` flag, a list), and as the next round
+  starts a GC note names who follows them (`followsCrowdOrders`). Instructions another Counter-Terrorist gave the same
+  NPCs in the same round (out of combat, within a round's seconds) put a cancel button on a GC note; if the two
+  contradict, it marks both cancelled, the uses spent (`crowdClash`).
+- **Doppelganger (Faceman, p37).** The action rule's `doppelganger` needs the Faceman in a 1,000 Faces persona whose
+  source actor still exists. The GC's client makes a world actor copying that source (attributes, feats, skills,
+  gear), owned as the Faceman is, flagged `doppelganger` {of, from, persona, mission}, and opens it for the player.
+  - When the source's career level is higher than the Faceman's, the copy plays at the Faceman's class level
+    (`portrayalLevel`). An agent's copy drops the feats a drain would forfeit and has its advancement and skill ranks cut
+    to that level (`cappedAgentData`). A special NPC's Threat Level is lowered by the levels lost (`cappedThreatLevel`).
+  - Built-in items (`fitted`, `naturalAttack`) and augmented qualities don't come along unless the Faceman holds the same
+    (`copiedParts`). Neither does any Doppelganger rule. An animal can't be copied (another species).
+  - The copy shares the Faceman's action dice and wears their harm. `playerAgents` and `activeAgents` skip copies. End
+    Mission deletes every copy and its tokens (`MISSION_END_ORDER.doppelganger`, 85).
+- **Q17:** API rounds lose AP 3 (`AMMO_KINDS.api` is `{}`, p322).
+- **The open questions, rules as written** (`docs/plans/m137-m147.md` section 6):
+  - Q2: a second copy of a feat that may not repeat, or one past its most, is refused on the agent sheet
+    (`featRefusal`, `AgentSheet._onDropItem`).
+  - Q5: a picked upgrade's Modify error costs half its street value (`upgradePrice`).
+  - Q7: jumps are capped by the height on the sheet (`heightFeet`).
+  - Q9: an internal rupture's or brain damage's −2 becomes 2 points of permanent attribute damage as the injury heals
+    (`lastingInjuryDamage`).
+  - Q16: only the radio rows come one per team member (3 pack entries changed).
+  - Q3, Q4, Q6, Q10 and Q11 already followed the page. Q13 stays open: p402 doesn't say what the skill bonus rolls
+    against.
 - Judgement calls:
-  - Whether two sets of orders conflict is the second player's to say, asked as they give theirs.
-  - "Non-combatant" is read as not in a started fight; the orders' "no attack actions" is the player's, and the attack
-    bar warns of an attack in the ordered round.
-  - The copy keeps the character's other gear and its vitality and wounds as they are, but not their conditions.
-  - The Faceman's own built-in items or gadgets aren't given to the copy; the GC adds them back.
-  - "Another species" is an animal; the core book has no other.
-- Left to the GC: what the crowd does with its orders outside a fight; who examines the decoy; what the higher levels
-  give a capped persona.
-- Checked against the book (p37, p71, p85) once the book repo was attached: DC 15, the 1 minute and 1 hour, 10 × the
-  Charisma score, the following round and the cancelling all match.
-- Not run here: this was built in a cloud session with no Foundry, so the smoke batch
-  (`tests/foundry/m147-class-abilities.smoke.js`, 4 tests) and the layout batch's new M147 test are written but haven't
-  run. Run `npm run smoke -- --batch m147-class-abilities,layout` and the `text-centring` skill
-  on the three new card buttons before calling it smoke-tested, and `npm run premades -- --check`.
-- Unit tests: 13 written (`tests/rules/m147-class-abilities.test.js`). The full run is 17,455, all passing.
+  - "Non-combatant" is read as the Non-Combatant NPC quality.
+  - Doppelganger's cap compares the source's career level with the Faceman's career level, and caps at the class
+    level, as p37 words it.
+  - The core rules hold no "powers", so none are stripped. Only an animal counts as another species.
+- Left to the GC: whether instructions are clear, brief and possible in a round; whether two sets contradict; the
+  cargo's being taken without consent; swapping the Faceman's token for the copy's.
+- Counters: 3 → 0 (`COUNTERS` in `tests/rules/packs/action-rules.test.js` is empty). Class `rulesVersion`s: Transporter
+  11, Counter-Terrorist 10, Faceman 15.
+- Unit tests: 17,393 before; 17,460 after, all passing (`tests/rules/m147-class-extras.test.js`,
+  `m147-rules-as-written.test.js`, `feats/m147-doppelganger.test.js`, and in the ammo, m145-gear and action-rules tests).
+  `npm run lint`, `npm run build` and `npm run cross-class -- --check` pass. `npm run overlap` reports 42 texts before
+  and after.
+- **Not run (no Foundry in the cloud session):** the smoke batches `m147-class-extras` and `m147-doppelganger`, the
+  updated `m140-costs` test (Q5), the layout batch's new M147 test, `npm run premades` (the Gentleman Spy and Deep Cover
+  premades hold the Faceman's older rule), `npm run pack` and `npm run smoke -- --bundle --batch boot`.
+
+### M148: The seventh gap audit (built; not yet smoke-tested in Foundry)
+Three auditors read PDF p13–493 against the code on 2026-11-25. They found ten gaps, nine of them real, and all nine are
+built rules as written. The findings and judgement calls are in `docs/plans/m148.md`.
+- **Diving hardsuit (p286).** `depthImmune` 2,000: `depthShielded` (`module/rules/diving.js`) lets the minutes pass
+  with no pressure save or euphoria, and the ascent needs no time. The thrusters set the wearer's Speed underwater to
+  15 ft. (`underwaterSpeed`, `thrusterSpeed`) and the suit's weight to 8 lbs. (`underwaterWeight`, `carriedWeightOf`).
+- **Military flight suit (p287).** 15 minutes of air, `onDemand`, drawn only while the wearer has the air-supply
+  status. The status comes off when the bottle is empty (`airOnDemand`, `module/actions/sealed.js`).
+- **Desert Training (p208).** Its insight, surprise and ambush rules cover plains too.
+- **Generous (p41, p63).** One Generous die a roll, however many Pointmen are on the team (`changeCard`). A
+  Generous button on damage cards, saved through the GC's client (`generousHit`, query `generousDamage`), takes the
+  hit's one die.
+- **Class-ability class skills (p32, p41, p66, p87).** `module/rules/ability-class-skills.js`: Versatility's and By
+  Any Means' skills are class skills only in that class's levels, from the level gained; Virtuoso's in every class
+  (`everyClass` on the grant).
+- **10-Second Solution (p45).** Not in a Complex Task (`complexTask: ""`) or Dramatic Conflict (`conflict: false`).
+- **Stealth's key attribute (p120).** On the map, Dex in a 30-ft. square holding fewer than 10 people and Cha in a more
+  crowded one (`stealthAttributes`, `stealthAttributeSituation`). Mingling Basics' note became `stealthDex`.
+- **Checked and sound:** the spectacle qualities' Triumph line names skill checks only (p409–410), so attacks keep 75.
+- Class `rulesVersion`s: Scientist 11, Virtuoso as the agent left it; pack items: Desert Training, Mingling Basics,
+  the hardsuit (5) and the flight suit (3).
+- Unit tests: 17,460 before; 17,487 after, all passing (`tests/rules/m148-audit.test.js`, `ability-class-skills.test.js`,
+  `diving-hardsuit.test.js`, and the check-card test). `npm run lint` and `npm run build` pass.
+- **Not run (no Foundry in the cloud session):** `tests/foundry/m148-audit.smoke.js`, the thruster test in
+  `m57-combat.smoke.js`, `npm run premades` (premades holding the Scientist or Virtuoso), `npm run pack` and the layout
+  batch. Generous on a damage card uses the card's usual button.
+
+### M149: A fight's state (built; not yet smoke-tested in Foundry)
+The first of the combat audit's milestones (`docs/plans/m149-m156.md` §4). Faults in a fight's state, not its numbers.
+- **The round reached twice.** `alreadyRun` (`module/rules/initiative.js`). Combat flags `settledRound` and
+  `startedRound`: `#endRound` and `_onStartRound` (reeling, `advanceHazards`, the round-start listeners) do nothing for
+  a round already run. Combatant fields `turnStarted` and `turnEnded`: a turn's start (hazards, Refresh, forfeited
+  halves, resets) and its end's `noteCompulsions` run once per turn, which also covers a delayed count coming round
+  again. `previousRound` and `previousTurn` tell the GC stepping back doesn't undo a round.
+- **Old cards.** `postCheckCard` stamps `fight: {combat, round}` (`shotClock`); `syncCard` skips a non-Initiative card
+  whose stamp differs from the roller's fight now (`staleFight`). Unstamped cards, from before, are let through.
+- **Deleted cards.** `recordAttack` returns its `AttackCharge`, which the attack keeps on its card
+  (`ATTACK_CHARGE_FLAG`). On delete, the deleting client clears the card's pending modifiers and, in the same fight and
+  round, `refundCharge`'s fields: half actions, the action, a final attack, the weapon's entry and an untrained mark.
+  `attacked` goes only when nothing else was done that round.
+- **A fight's end.** `FIGHT_END_STATUSES` (flat-footed, reeling, braced, Total Defense, Fight Defensively) come off the
+  former combatants on `deleteCombat`, unless they're in another started fight. Held attacks' notes keep their Roll
+  button, since a hang-time attack can still be rolled by hand.
+- **Deleted tokens.** `grappleOf` leaves out partners who don't resolve (`withoutGone`); a `deleteToken` handler
+  releases the token's holds on both sides (`releaseGone` for an unlinked token's partners). The token leaves its
+  stand offs, and a stand off card deleted before it's over drops its members' vulnerability.
+- **One GC's memory.** Reeling is `system.reelingNext` on the combatant. A non-active GC's Next Round asks the active
+  GC (`askActiveGm`), and a second click waits on the first (`#ending`). `#settleCombatant` runs each combatant in a
+  try, and a failure is a line on the GC's summary. `resolving`, `dealing`, `claiming` and `settling` are left as they
+  were (plan: unless a two-GC test shows them fail).
+- **Two hits.** `applyDamage` reads, plans and writes in its actor's queue (`inHitQueue`, `planAndWrite`); the
+  listeners, statuses and saves run after it. `applyTo` records each target applied as its hit is dealt.
+- **Resisted criticals (p333, p335).** A standard NPC's Damage save needs `added > 0`; items already needed damage.
+  `shotAmount(0, true)` is 0.
+- **Queries.** `askActiveGm` times out after `ANSWER_TIMEOUT` and returns null with a warning. Refresh claims its card
+  before spending the die, and hands it back if the die can't be paid. `onHazardQuery` and `onRegionQuery` take the
+  asker (`mayPlaceOn`: a GC, or a player with a token on the scene) and rebuild their input (`safeHazardArgs`,
+  `safeRegionData` in `module/rules/areas.js`); a Region gets no behaviours, ownership or other modules' flags.
+- **No GC.** `noteNoGm` warns a player once a session on an attack, a contest roll or a move in a fight.
+- **Another scene.** `offCanvas` (`module/actions/map-reading.js`) tells the user once a scene; deviation's
+  `stopAtWalls` and `driftDrunks` skip a scene that isn't on the canvas.
+- Unit tests: 17,487 before; 17,506 after, all passing (`initiative.test.js`, `hits.test.js`, `areas.test.js`).
+  `npm run lint` and `npm run build` pass.
+- **Not run (no Foundry in the cloud session):** `tests/foundry/m149-fight-state.smoke.js` (the round stepped back,
+  the stale save card, the deleted attack card, the deleted fight, the deleted holder, two hits at once), the combat,
+  grapples and areas batches, and two-GC tests (the harness logs in one GC). M147's and M148's batches are still unrun.
+
+### M150: Actions and conditions against the book (built; not yet smoke-tested in Foundry)
+`docs/plans/m149-m156.md` §4, items 1–15.
+- **One gate.** `mayTakeAction` (`module/actions/combat-actions.js`): `canAct`, the turn (skipped for an attack, which
+  may come off-turn, and a free maneuver), `barredActions`, `animalMay`, `attackBlock` for attack-group actions, and a
+  stand off's free actions only (`spycraft.standOff.onlyFree`). `mayBegin`, `rollAttack` and `startManeuver` use it.
+- **Conditions (p344).** `held` bars every non-free action but the grapple (`HELD_BARS`), `paralyzed` the physical ones
+  (`PARALYZED_BARS`) and gains `noTags: ["LNG"]`, `sleeping` gets `immobile`, an `attackLimits` reason and every action
+  barred, with no `noActions` so the waking Notice check rolls.
+- **Error ranges.** The maneuver contest's acting side and the Diversion's take `ACTIONS[key].error` as `errorIncrease`;
+  the Joint Action's check too; a grapple posted untrained keeps its grappler in `state.untrained`, whose checks take
+  +2; Suppressive Fire's final attacks +1 (the plan's default reading).
+- **Reach (p358–363).** `reachRefusal`/`outOfReach` (`module/actions/sweeps.js`): adjacency for `MANEUVERS[x].adjacent`,
+  CQB Range for a Taunt, mutual sight for a Diversion; refuses a player, warns the GC; nothing off a gridded scene.
+- **Time.** `bullRushCharge` (`module/rules/maneuvers.js`). `stanceAction` (`module/rules/close-combat.js`) and
+  `onStatusChange` charge Crouch, Drop Prone and Stand Up on the character's own turn. `incidentalCharge` and
+  `incidentalRefund` (`module/rules/readiness.js`), with combatant fields `incidentalOwed` and `drawOpen`, for Draw,
+  Holster, Pick Up and a one-half Reload; the refund comes with the round's first movement or stance action. A stand
+  off's `join` checks CQB Range (`inJoiningRange`) and charges a half.
+- **Bleeding (Q3's default).** `takeAction` marks `attacked` for an attack-group action and `moved` for a movement one
+  (`exertionUpdate`).
+- **Bounce.** `bounceLimit` caps the field; not offered with a BLS weapon.
+- **Late arrivals.** `createCombatant` on a started fight, from the GC's own client, asks "on purpose?" (default yes, so
+  scripts and tests carry on), adds flat-footed if not, and rolls a missing count. `JOINED_OPTION` skips it (a
+  recruited NPC). Grouping with a same-actor count waits for M154.
+- **Failed saves.** `failedSaveFluid` (`module/rules/initiative.js`) for `cardFluid`, `settle` (`plan.fluid`) and the
+  standard NPCs' and auto-failed blast saves (`fileFailedSave`); the blast's stun save is −2 (`blastStun`).
+- **Blasts.** `stepOutOfRing` (`module/rules/areas.js`) and `stepOut`: a ticked target who made the Reflex save is
+  placed in the nearest free square of the next increment out (`placeTokens`, "blastSave"). `applyArea` passes the
+  critical to the attack's own target whatever it is (architecture's M121 note updated).
+- **Smaller ones.** `shockedItem` (`module/rules/repair.js`) in `damageItem` and `damageCarriedItem`; `noteTriumph`
+  (`module/actions/mission.js`); contact doses on weapons (`loadOnContact`, `weaponExposure`'s `contact`/`touch`) and
+  a contact dose on a target confirmed like an injury one; `strafeSquares` with a `spans-` field per target;
+  `suppressed` is `notCondition`; Disarm's counter (`disarmBack`) and final attack use the maneuvers' follow-ups.
+- **Left:** Suppressive and Cover Fire's durations (Unsure how v14 expires them; test first), Cover Fire's final attack
+  as a button, and underwater melee damage (Q4).
+- Unit tests: 17,506 before; 17,541 after, all passing (`tests/rules/m150-actions.test.js` and the conditions, hits,
+  areas and initiative tests). `npm run lint`, `npm run build` and `npm run overlap` (no new text) pass.
+- **Not run (no Foundry in the cloud session):** `tests/foundry/m150-actions.smoke.js`, the layout batch's new M150 test
+  and the `text-centring` skill. The `m46-conditions` batch has no new tests; the held and stunned cases are in M150's.
+
+### M152: Applying hits (built; not yet smoke-tested in Foundry)
+`docs/plans/m149-m156.md` §4, M152 items 1–5. Built after M150, as the plan's order has it.
+- **A player applies their own hit (Q1's default).** The world setting `playersApply`: off, "their own hits" (the
+  default) or "automatically on Roll damage". A player's Apply on their damage card, or on the GC's card aimed at their
+  own character, asks the active GC (`applyHit` query, `onApplyQuery` in `module/chat/damage-card.js`), which checks
+  the asker (`applyHitRefusal`, `module/rules/apply-hits.js`) and applies to the card's bound target only, once. Areas,
+  cover, carried items, "apply to selected" and halving stay the GC's. "Automatically" applies a player's card as it's
+  posted unless an injury, acid's items or Gun-Fu's vengeance is still to choose; the hit lands without a boost.
+- **What's waiting.** A list under the combat tracker's header, in its window and the sidebar
+  (`module/chat/waiting.js`): hits not applied, hits waiting on cover, areas not applied, failed saves not resolved,
+  contests not rolled (naming who) or not resolved, and Refresh dice not taken, since the fight was created. Each entry
+  scrolls to its card and lights it. Players see their own contest rolls, failed saves they may boost and Refresh. The
+  GC's Next Round asks once a round while anything waits (yes by default).
+- **Undo.** Every damage report from `applyPlan` keeps what its hit changed (`hitUndo` flag; `hitSnapshot`). The GC's
+  Undo (`module/actions/hit-undo.js`) puts back the fields, statuses, the fluid cost and lingering acid or fire, deletes
+  its unresolved save cards, strikes the report through and lets the damage card apply again. Refused, with the reason,
+  once a later report on the same character stands, a save was resolved, or the fields were changed since
+  (`undoRefusal`). Not undone: what the hit set off for others (a drop's rewards, reactions, Threaten's opening), a
+  count already settled at the round's end, and an area card's own applied mark.
+- **Change target.** `module/actions/retarget.js`. On an attack card before damage is rolled, the GC's current target's
+  Defense, cover and range are read again and the DC and range modifier rewritten (`retargetedState`); the attack
+  dialog's own choices (feats asked, flanking, Aim) aren't, and the notice says to adjust by hand. On a damage card it
+  rebinds the target, dropping the old one's cover and aimed item. Refused once applied.
+- **Fewer save cards (Q5's default).** A special character's blast save that passes with no threat, error or success
+  left to resolve is a line on the area card (`foldsSave`; `rollSave`'s `fold`). A blast's standard NPCs share one
+  report, a line each, with all their undo entries.
+- Unit tests: 17,541 before (M150's count); 17,590 after, all passing (`tests/rules/m152-hits.test.js`, and the
+  templates test's checks of the new modules). `npm run lint`, `npm run build` and `npm run overlap` (no new text) pass.
+- **Not run (no Foundry in the cloud session):** `tests/foundry/m152-hits.smoke.js` (Undo, Undo refused, a player's
+  Apply on their own character and on their own card with stand-in players, Change target, the waiting list and Next
+  Round's question, a folded save), the layout batch's new M152 test and the `text-centring` skill at 1.25× and 1.5×.
+  Two-client tests use the query handler with a stand-in user, as M149's do.
+
+### M153: Your turn (built; not yet smoke-tested in Foundry)
+`docs/plans/m149-m156.md` §4, M153 items 1–5.
+- **The turn panel (Q7's default).** `FluidInitiativeApp` opens itself as a turn starts (`module/actions/turn.js`,
+  client settings `turnPanelOpens` and `turnPanelSound`), with a notice for a player; the GC has one window that
+  follows the NPCs' turns (`follow`). It shows half actions left, feet moved and left of the move and of a Run
+  (`movementLeft`, `module/rules/turn-panel.js`), the count next round, conditions with rounds left and their bars
+  (`conditionBars`), reminders (`turnReminders`), weapons with shots, an attack button and Reload, the attack dialog's
+  Grapple, Disarm, Coup de Grace, Cover Fire and Suppressive Fire, and Crouch, Drop Prone and Stand Up. Actions the
+  gate refuses are greyed with the reason on hover (`actionRefusal`, the warning-free half of `mayTakeAction`). Opens
+  from the sheets' header menu, the NPC Combat tab and the token HUD.
+- **Quick attacks.** `rollAttack(…, { quick: true })` takes the dialog's defaults without showing it (`formDialog`'s
+  `quick`): Shift-click on a sheet's or the panel's attack button, a targeting readout row, a hotbar macro from a dropped
+  weapon (`macroData`) or panel action, and keybindings (Alt+T panel, Alt+A starred weapon, Alt+E end turn; unarmed,
+  second weapon, Press and Reload unbound). `game.system.api` gains `quickAttack`, `combatAction` and `openTurnPanel`.
+- **The ruler.** `module/actions/move-ruler.js`: a `TokenRuler` subclass colours segments and squares by `moveBand`
+  and marks squares beside a stopping opponent. **Unsure:** written to v13's TokenRuler methods; read v14's source on
+  the Foundry machine. The class isn't installed if the methods aren't there.
+- **Press and Delay taken back.** `system.turnUndo`, `undoTurnChange` (`module/actions/initiative.js`), refused once the
+  round, the turn or the half actions spent move on. Modifiers typed in from the panel (a `hand-` source) are their
+  owner's to remove.
+- **The stand off question.** A "don't ask me this fight" tick sets `system.standOffAsk` false; in a started fight the
+  GC's NPCs aren't asked by default (`standOffAsked`); the panel's "Offer stand offs" tick turns either back on.
+- Unit tests: 17,590 before (M152's count); 17,687 after, all passing (`tests/rules/m153-turn.test.js`, and the
+  templates test's checks of the new keys). `npm run lint`, `npm run build` and `npm run overlap` (no new text) pass.
+- **Not run (no Foundry in the cloud session):** `tests/foundry/m153-turn.smoke.js` (the follow window, Press and Delay
+  undo, a quick attack and a readout row, the hotbar macro, a greyed action, the stand off default, the ruler's
+  bands), the layout batch's new M153 test (every reminder, three conditions, two weapons, the readout's buttons) and
+  the `text-centring` skill at 1.25× and 1.5×. The harness now turns `turnPanelOpens` off for the run.
+
+### M154: Running a crowd (built; not yet smoke-tested in Foundry)
+`docs/plans/m149-m156.md` §4, M154 items 1–5.
+- **Group Initiative where the GC clicks.** "Roll for them and start", core's Roll All and Roll NPCs roll by kind
+  (`rollByKind`, `initiativeRolls` in `module/rules/crowd.js`): each player's character alone, everyone else one check
+  with the others of its actor, whatever its disposition. The encounter menu keeps its entries. "Roll this group's
+  Initiative again" is on a combatant's row menu rather than the encounter menu, since it needs to know which group.
+  The surprise picker gains "Every opponent" and "Every agent" (`chooseMany`'s `picks`).
+- **Attack with a group.** `attackWithGroup` (`module/actions/crowd.js`), from the token HUD with two or more of one
+  actor's tokens controlled, the tracker's "Attack with all of them" or `game.system.api`. One dialog for the weapon and
+  Burst; each member's Standard Attack (or Burst) goes through `rollAttack` with `quick`, its own target (the GC's, or
+  the nearest opponent it sees) and its own token, so range, cover and flanking are read per token. Each attack keeps
+  its own card, so threats, errors, boosts and Undo work as for any attack, folded under one group card with a row per
+  attacker and an eye to open it; "Roll damage for the hits" rolls each hit's damage, and the damage cards are bound to
+  their targets. Anything with a question of its own still asks it. Stand off questions follow M153 item 5.
+- **Pass over those who can't act (Q6's default).** The world setting `passOverUnable`, on by default. `nextTurn`
+  and a round's opening pass anyone with a `noActions` condition, marked on the tracker, and run their turn's start and
+  end (`runPassedTurn`); reeling ends with that turn as it would. A standard NPC that drops (dead or unconscious) is
+  marked defeated, and the mark goes if it gets up (`syncDefeated`).
+- **Health you can see (Q2, answered).** New agents' tokens show vitality and wounds to owners; NPCs' show `health`
+  (a standard NPC's: scene damage against the 20 that makes its Damage save DC 20) and wounds. The world setting
+  `npcHealth`: nothing, the word (the default) on the token's tooltip and tracker row, or the bars too. The GC sees
+  tough's pips. **Unsure:** the tooltip and bars override v13's `_getTooltipText` and `_refreshState`.
+- **Shots on the tracker.** An owner sees the readied weapon's shots on its row.
+- Unit tests: 17,687 before (M153's count); 17,750 after, all passing (`tests/rules/m154-crowd.test.js`, and the
+  templates test's checks of the new keys). `npm run lint`, `npm run build` and `npm run overlap` (no new text) pass.
+- **Not run (no Foundry in the cloud session):** `tests/foundry/m154-crowd.smoke.js` (Roll NPCs and the start's
+  question by kind, the surprise picker's pick, three Thugs on one card and its damage button, a stunned Thug passed
+  over, defeated and back, the tracker's word and shots, new tokens' bars), the layout batch's new M154 test (the group
+  card and the tracker's rows) and the `text-centring` skill at 1.25× and 1.5×. Also unread: v14's combatant row menu
+  arguments, which the menu reads from whichever argument is an element.
+
+### M155: Conditions at a glance (built; not yet smoke-tested in Foundry)
+`docs/plans/m149-m156.md` §4, M155 items 1–4.
+- **The token HUD.** `CONFIG.statusEffects` is registered in `statusOrder()` (`module/rules/condition-tips.js`): the
+  book's 44 conditions in its order (`BOOK_CONDITIONS`, p342–344), then Fight Defensively and Total Defense, then every
+  other status with `hud: false`. Besides the 42 marks (44 `notCondition` entries less the stances), that leaves off burning, broken and the three smoke densities,
+  which aren't marks (Regroup counts them) but aren't the book's conditions either. A `renderTokenHUD` hook
+  (`module/actions/condition-tips.js`) takes out any status core still draws that isn't on the list. **Unsure:** that
+  v14's `TokenHUD` reads `hud: false` (v13's `_getStatusEffectChoices` does, by memory; no Foundry source here) and
+  that its status controls carry `data-status-id`. Shaken I–IV, the smoke densities and the seven Cheap Shot marks get
+  pictures of their own in `assets/icons/conditions`: our own drawings (white strokes, letters as strokes rather than
+  text), made by `scripts/condition-icons.js` with no network, so no HUD status shares a picture.
+- **A condition says what it does.** `conditionTip` reads a condition's entry in `CONDITIONS` (its numbers, flags, the
+  bars `conditionBars` gives, what it implies, `conditionEnds`: the round, the scene or the fight) and its page
+  (`CONDITION_PAGES`, every status); `conditionTooltip` words it from `spycraft.conditionTips` as `data-tooltip-html`.
+  A held one adds its effect's `adds` (an Atemi's point, a doubled Cheap Shot) and its rounds left. On the sheet's
+  chips, the picker, the token HUD and the turn panel's conditions.
+- **Rounds left, and rounds when added by hand.** Chips show the rounds a timed condition has left (`roundsLeft`, shared
+  with the turn panel now). In a fight, the sheet's search list and the picker have a "For … rounds" box, and the token
+  HUD one over its statuses; empty is until removed. A condition given there lasts `durationOf(rounds)`, as the system's
+  own timed ones do. The HUD's box arms its next status click, and a `preCreateActiveEffect` hook times the effect it
+  makes (only an untimed single-status effect on that actor, from this user, within a minute). A combatant's open sheet
+  is drawn again as each round begins, so its chips count down, and as the fight ends. **Unsure:** v14's
+  `ActiveEffect#duration` fields (`units`, `remaining`, `secondsRemaining`); `roundsLeft` reads what's there.
+- **What conditions do to my numbers.** The Classic record's Misc boxes that conditions make some of are marked, their
+  tooltip saying how much (`miscPart`); the Modern sheet's breakdown lines show conditions as a part of their own
+  (`splitConditions`), and an attack's line names the conditions it takes at the roll (`attackConditionPenalty`), since
+  the sheet's attack bonuses leave them out. Both sheets (and the NPC sheet) get a line under the conditions:
+  "Conditions: Defense −3 · Reflex −2 · Melee −2" (`conditionNumbers`). The plan's "the breakdown the cards already
+  have" is read as the save and attack cards' conditions line, which the sheet now matches.
+- Unit tests: 17,750 before (M154's count); 17,848 after, all passing (`tests/rules/m155-conditions.test.js`, `tests/icons.test.js`'s
+  new pictures, and the templates test's checks of the new keys). `npm run lint`, `npm run build` and `npm run overlap`
+  (none of the new text flagged) pass.
+- **Not run (no Foundry in the cloud session):** `tests/foundry/m155-conditions.smoke.js` (the registration's order and
+  `hud` flags, the HUD's list and tooltips, a HUD status for 3 rounds and one with none, the chips' rounds and
+  tooltips, the sheet's and the picker's rounds boxes, the numbers line and marked Misc boxes, the turn panel's
+  tooltips), the layout batch's new M155 test (the tools row, the chips with rounds, the numbers line, the picker and
+  the HUD's rounds box) and the `text-centring` skill at 1.25× and 1.5×. The new pictures weren't looked at in a
+  browser either.
+### M156: Round and fight bookends, and the dials (built; not yet smoke-tested in Foundry)
+`docs/plans/m149-m156.md` §4, M156 items 1–4.
+- **Players hear their own harm.** `#endOfRoundHarm`'s lines (the dying roll with its d% and Con, bleeding, a flier's
+  subdual) go into the owner's round whisper and notice before the count's line (`ownRoundLine` in
+  `module/rules/bookends.js`), for a combatant with no count too. The world setting `roundHeadline` (off by default)
+  posts a public line as each round ends: who fell (`newlyDown` against the combat flag `downAtRound`, set as the
+  fight starts and each round ends; dead, dying or unconscious) and who the round sent reeling (`roundHeadline`). Hidden
+  combatants aren't named, and no count is.
+- **The wrap-up card.** `postWrapUp` (`module/actions/wrap-up.js`) on `deleteCombat`, on the active GC, for a started
+  fight that reached round 1: a GC card (`chat/wrap-up.hbs`, flag `wrapUp`) of the rounds fought, who fell (down or
+  defeated, `wrapUpSummary`), and the hazards still on the scene (`hazardsOnScene` in `module/actions/hazards.js`;
+  Regions stay, as before). Buttons: End scene (`endScene`, as on the GC's dice panel), Rest (each special character's
+  own Rest dialog in turn; standard ones recover with the scene) and "Reload everyone" (`reloadFromStockpiles` in
+  `module/actions/ammo.js`: every tracked weapon not full, from what it has loaded or else its first stockpile with
+  shots, no dialog and no action; one-shot weapons left). `reloadWeapon`'s loading is now `loadFrom`, shared. M149's
+  cleanup is unchanged.
+- **Dials.** World settings in `module/actions/dials.js` (pure rules in `module/rules/dials.js`), in a GC-only "The
+  fight's dials" group on the Settings page (`SETTING_GROUPS`'s `fight`, with M154's `passOverUnable` and `npcHealth`
+  beside them). Each default is what the system did before.
+  - `budgetDial` (enforce / warn, the default / off): enforce refuses in `actionRefusal` what `budgetRefuses` says the
+    round has no room for (an attack not yet chosen needs a half), which also greys the turn panel's buttons; off
+    silences `actionUpdate`'s warning. Actions charged through `takeAction` alone (Reload, Draw) are still only warned of.
+  - `movementDial` (enforce, the default / warn / off) in `onPreMoveToken`: warn tells the player and lets the move
+    happen. The tick `offTurnMovesFree` (off by default): a move off the character's own turn is held only by
+    conditions (`movementBlock` as if nothing were moved yet), and `onMoveToken` doesn't count it, for anyone's move,
+    so its Run, surfaces and flight aren't read either.
+  - `npcCantActDial` (enforce, the default / warn / off): for a GC acting for a character no player owns
+    (`cantActLevel`), `actionBlock` lets a no-actions condition through; at warn `canAct` and `mayTakeAction` warn.
+    Passing over (M154) still reads the condition.
+  - `flatFootedDial` (enforce, the default / warn / off) in `startCombat` (`flatFootedPlan`): warn whispers the GC
+    who wasn't made flat-footed. A late arrival's question (M150) is unchanged.
+  - `actionNotes` (all, the default / the GC only / none): `actionNote` in `combat-actions.js` posts Aim, Brace (prone,
+    bipod, tripod), Withdraw, the forfeited halves, Total Defense, Fight Defensively, Refresh's start, an untrained
+    Aim and Press (`initiative.js`) by it. Notes with rolls or outcomes (Refresh's healing, a Joint Action's failure,
+    a cheaper action's spend) still go out as before.
+- **The attack card's Defense.** The outcome line and each Strafe line are drawn both ways, with the Defense and without
+  (`veiledOutcome`: hit, beat or met; miss, short), and `veilDefense` keeps one per viewer on render: the GC always
+  sees the number, a player only with `targetReadoutDefense` on. **Unsure:** this hides it from view, not from a
+  player who reads the message's HTML or flags.
+- **Unsure (v14):** that `deleteCombat` still sees the deleted combat's `started`, `round`, `scene` and combatants'
+  actors (M149's cleanup relies on the same), and that the Settings page draws a String setting with choices as a
+  drop-down (it reads the registration, as for `npcHealth`).
+- Unit tests: 17,848 before (M155's count); 17,907 after, all passing (`tests/rules/m156-bookends.test.js`, and the templates test's
+  checks of the new keys). `npm run lint`, `npm run build` and `npm run overlap` (no new text flagged) pass.
+- **Not run (no Foundry in the cloud session):** `tests/foundry/m156-bookends.smoke.js` (the player's whisper, the
+  public line, the wrap-up card and its Reload, a fire named on it, each dial, the hidden Defense), the layout batch's
+  new M156 test (the wrap-up card and the dials' rows) and the `text-centring` skill at 1.25× and 1.5× (not available
+  in the cloud session). Two-client tests weren't written: the player's whisper is checked by its recipients.
+### M151: Boxes the system can tick (built; not yet smoke-tested in Foundry)
+`docs/plans/m149-m156.md` §4, M151's ten rows, "Card notes that repeat what's applied" and "Stray hits". Every entry's
+page was read in `.extract/pages/` first; none of the auditors' readings was wrong. Pure rules in
+`module/rules/known-boxes.js`; each box stays asked where there's no fight or no map to read it from.
+- **1. Safe action (p304).** `criticalMissOptions(…, {safe})` drops the chamber explosion row; the attack card carries
+  `safeAction`; the SAF note is gone.
+- **2, 4, 5. Saves that know what they're against.** Still Standing reads the takedown save's own consequence
+  (`against: "takedown"`). Uncanny Dodge III (p35, p41) reads `securityDevice`, which `security.js`'s saves now pass.
+  Rough Living (p45) reads cold, fire, heat, starvation, thirst, underwater and naturesFury: a special character's hit
+  saves get the hit's cold, fire or heat (hits.js), catching fire passes fire, held breath passes underwater while the
+  character is, a dive's pressure saves underwater, food and water saves starvation and thirst, nature's fury its own.
+  Firefighter Training (p208) is two rules now, Reflex against `ignite` and Fortitude against `smoke`. Berserker
+  Supremacy (p186) reads the berserk mark and a save against enraged or frenzied (the "check" in the brief: becoming
+  frenzied is gaining enraged while enraged, p343). A save that names nothing, as the sheet's, leaves `against` unknown,
+  so these rules are asked there rather than left out.
+- **3. Stare Down (p68).** The combatant's `dropRound`, stamped as a drop is settled (M65) and cleared when the free
+  Threaten is taken (one Threaten a drop). The book sets no round limit; "this round" is the plan's reading. The drop
+  note's line no longer says to tick a box.
+- **6. Unbeatable Stance (p182).** A melee weapon's damage that cost anything, applied in a fight, keeps the attacker on
+  the target (`meleeHurtBy`, as the Threaten's `hurtBy`); read as `targetMeleeHurt`. Damage, not a hit, as p182 says.
+- **7. Circling Stance (p181).** `emptyBeside`, read from the attacker's square as its after-attack step reads it (no
+  token, no wall between).
+- **8. Opportunist (p177).** `featFinalAttack`'s `finalRule`: the action's key when its button opens the attack, ""
+  otherwise; unknown (asked) only for a feat's final attack picked by hand in the dialog. Halving already rounds up.
+- **9. Snake Strike (p177).** The draw rule's `keepsDraw` keeps the drawn weapon (`snakeDraw` flag), and the Snake Strike
+  Feint keeps it on its entry; the sneak die needs that weapon this round and no hit yet (`snakeSpent`, set and taken
+  back as the card's outcome changes). The free draw stays asked: it's once per opponent, so whether to spend it, and on
+  a weapon unused this combat, are the player's (the combat-wide record of weapons used isn't kept).
+- **10. Flurries (p306–307; the weapons' source is the table, p254).** A dart's or shuriken's attacks go through
+  `splitKicks` when others are targeted. Each later attack meets its own target's Defense, cover read from the map and
+  critical range; the attack bonus, range penalty included, stays the first's, as Hurricane Kick's.
+- **Notes.** Bipod, tripod, holsters, sheaths, slings and custom grips: their effect keys (`bipodBrace`, `tripodBrace`,
+  `readyTime`, `readyCount`, `firstReadyCount`) apply, so their notes lose `scope: "attack"` and show on the sheets
+  only. The sights' `sights` key applies only while the GC lets the map's light be read, so their notes carry
+  `mapLight: false`. The tracer's line goes in a fight, where its step reveals the shooter (p323).
+- **Stray hits (p332).** There was no picker (the GC had to target someone). `strayPick`: the GC's target, else a
+  choice of the tokens within the row's 5 or 30 ft. of the attack's target, nearest first, and the attacker; with no
+  map, the old warning.
+- Unit tests: 17,907 before (M156's count); 17,941 after, all passing (`tests/rules/m151-boxes.test.js`; M111's Snake Strike test now
+  expects the die once the weapon is known). `npm run lint`, `npm run build` and `npm run overlap` (no new findings)
+  pass. The packs' sources changed (classes, feats, upgrades, weapons, NPCs and four premade agents by hand, since
+  `npm run premades` needs Foundry); `npm run cross-class -- --check` is current.
+- **Not run (no Foundry in the cloud session):** `tests/foundry/m151-boxes.smoke.js` (the safe-action card, a save
+  that names its hazard and the sheet's that asks, Stare Down's drop, Unbeatable Stance's damage, Circling Stance's
+  squares, Opportunist's button, a dart's second target, the bipod's note), the layout batch's new M151 test (the stray
+  pick and a shuriken's split, both existing dialogs) and the `text-centring` skill. Uncanny Dodge III, Rough Living's
+  hazards and the stray hit's damage aren't in the smoke batch.
+
+### M157: A conflict's state (built; not yet smoke-tested in Foundry)
+`docs/plans/m157-m162.md` §3, M157 items 1–22. The pages the numbers rest on (p195, p369, p372, p379, p387) were
+read in `.extract/pages/` first. Details in `docs/design/architecture.md`, "A conflict's state (M157)".
+- **1–4. What a player can write.** A reserve refund needs its spend's token and gives back no more, once. A prompt is
+  skipped only at the prompts step, unrolled and unsettled. A called Strategy stands. A feat move is the character's
+  own rule, read on the GC's client by its ref, its use spent there (the action part's `spendsUse`); Photo Finish once
+  a round for a side (the plan's reading: p195 sets no limit).
+- **5–6. Linked check cards.** The GC's client records the first card from a user who plays the side
+  (`conflict.cards`), and everyone reads that. A deleted card frees the slot, and the face-off says so. A changed card
+  re-resolves the round while its Advantages wait (from the `unresolved` snapshot, the same winner's Strategy use kept,
+  a new winner's swapped); once they're applied, the cards are settled and take no more boosts.
+- **7. Core commands** spend first, in the conflict queue, and refund a command that didn't run. Lock-out checks the
+  user's character and the runner.
+- **8–11.** End, Start Chase (recorded on the manhunt, which waits for it; a chase with no winner frees it), a flat
+  roll and a prompt's flat roll run once. A reopened conflict takes back its first end's unapplied changes and its
+  effects.
+- **12–18.** A deleted combat clears the conflict's; only a higher combat round moves it on. `groupReveal` takes the
+  pairs still at choose and goes past a lost pick; the combat's reveal whispers its warning. Cancel for a quick
+  version; `STEP_RANK` has held and quick. New Mission offers to end running conflicts. The four GC dialogs ask before
+  the queue (`ask`), and the Intel store's writes are queued; `decode` drops holes.
+- **19–22.** Fade raises to 7 at most and never lowers; with no cover the extra picks raise the new one (p379, p387:
+  the auditors' reading holds). The Lead is a whole 0–10 wherever it's saved, and `patch` refuses what isn't a
+  number. `moveDisposition`'s `to` clears `temporary` and `scene` (p390). A Room Advantage needs its grade; a paused
+  round lengthens a Splinter, as a Twist waits (p369, p372); the two tables read a row off their ends; a blind
+  prompt's roll shows players "Rolled".
+- **Q1 (secrecy).** Nothing moved; one line in the architecture's known simplifications.
+- Unit tests: 17,941 before (M151's count); 17,978 after, all passing (`tests/rules/m157-state.test.js`; three older
+  tests now expect M157's behaviour: Fade's new cover, a grade set outright, and the world store's holes). `npm run
+  lint` and `npm run build` pass. No pack changed.
+- **Not run (no Foundry in the cloud session):** `tests/foundry/m157-state.smoke.js` (the player-client batch the plan
+  asks for: the player's hand and drawer, the reserve token, a late skip, a called pick, a feat move the character
+  lacks; End, Start Chase and a flat roll twice; the first card counting and a deleted one freeing the slot; a deleted
+  combat), the layout batch (the face-off's new hint line and the stage's Cancel button, both in windows the batch
+  already draws) and the `text-centring` skill for the Cancel button.
+
+### M158: Chases against the book (built; not yet smoke-tested in Foundry)
+`docs/plans/m157-m162.md` §3, M158 items 1–9. The pages the numbers rest on (p291, p365–369) were read in
+`.extract/pages/` first. Details in `docs/design/architecture.md`, "Chases against the book (M158)".
+- **1. Car against car.** A vehicle's Defense sets its Ratings against the vehicle the attacker drives or rides in
+  (`attackerRatings`), and only an attacker on foot rates Str and Dex (p291, p366).
+- **2. Moving.** A vehicle on a side of an active chase moves at the chase's speed (`chaseMotion`) wherever Defense,
+  loss of control, a crash and a carrier's speed read it; nothing is written to the actor.
+- **3. Out of the chase.** A crash takes the vehicle, its driver and those aboard (or the runner) off the side before
+  its damage; a side left empty loses (p367). An immobilized vehicle or a runner dead, unconscious or held asks the GC
+  "out of the chase?" (`outOfChase`).
+- **4. Several vehicles a side.** `side.vehicles` and `side.drivers`, the leader first and still in `side.vehicle`.
+  Fuel, half actions, Crisis rollers, crashes, the parting Crisis and the defense system's obstacle cover every
+  vehicle; the chase's speed and its feet a Lead point read every vehicle. Stored conflicts carry a `version` (1);
+  older ones are read as one vehicle their roller drives (`upgradeConflict`).
+- **5. Live Ratings.** `refreshSide` reads a side's vehicles and computer at each Choose step and when one of its
+  documents changes. A Rating the GC typed is kept (`typed`), marked in the drawer with a button back (`useDocument`);
+  Photo Finish's drop carries over (`shift`); an Access Point's terminal keeps its rating.
+- **6. The fastest vehicle's bonus** goes to that vehicle's pilot, on Maneuver checks only: off a Twist's Bluff check,
+  on the mismatched chase's single check, the Prey's parting Crisis and the defense system's obstacle.
+- **7.** A Crisis taken in the round the Lead ends the chase is rolled, then the Lead ends it (Q2's default).
+- **8.** A chase whose every vehicle is a ship starts with 2-minute rounds; the GC's tick stays.
+- **9. Chains** were traced: two groups of a chain, or two hunters, that aren't one pair had no range. They now stand on
+  one line by each pair's Lead (`groupGap`), with each side's Attack and Defense Advantages from its own pair. Smash
+  stays each pair's own (a known simplification).
+- Unit tests: 17,986 before; 18,009 after, all passing (`tests/rules/m158-chases.test.js`). `npm run lint` and `npm run
+  build` pass. No pack changed.
+- **Not run (no Foundry in the cloud session):** `tests/foundry/m158-chases.smoke.js` (Defense from a car, a chase
+  keeping a bike moving, two cars a side with their drivers and half actions, a Rating that follows its vehicle and
+  one the GC typed, crashes taking cars out and ending the chase, ships' 2-minute rounds), the layout batch (the
+  drawer's typed mark and its icon button, in a window the batch already draws) and the `text-centring` skill for
+  that button.
+
+### M159: The other conflicts against the book (built; not yet smoke-tested in Foundry)
+`docs/plans/m157-m162.md` §3, M159 items 1–14. The pages the numbers rest on (p139, p236–237, p373–376, p382–383, p388,
+p460) were read in `.extract/pages/` first. Details in `docs/design/architecture.md`, "The other conflicts against the
+book (M159)".
+- **1. Seize Control** starts a program resident on the target (uploaded, or its owner's and idle) or one of the
+  winner's own, stops one, or takes 1 device the target controls until the next round's reveal (`seizeDevice`; the
+  stage lists it).
+- **2. A won system** is held from its owner (`heldFromOwner`): the owner's core commands are refused, naming who holds
+  it, until a hack back succeeds; the gear sheet says so.
+- **3.** The Core Command Advantage keeps Authorize/Restrict User, to authorize only (`lockModesFor`).
+- **4.** Internal Access with no Access Point offers "At one of the system's terminals" (`setup.terminal`): the
+  hacker's Computer Rating is the system's less 2 (p374).
+- **5.** Search System asks how broad the search is and scales Table 2.33's time by it, rounded down (`searchMinutes`).
+- **6.** Upload Program, a purge and an Extract File outside a hack wait on the game clock (`pendingCommands`), with
+  "Finish now" for the GC on the computer's sheet. Extract File is a command the system runs; from a hack's Advantage
+  it starts the side's transfer.
+- **7–8.** Left as they are (Q3, Q4).
+- **9.** Charm, Disappoint and a seduction's end give an agent or a villain a personal shift (p460) toward the other
+  side's characters (`personal` changes), in place of the disposition they don't have.
+- **10.** The quick interrogation's DC takes the Prey's Table 6.11 modifiers.
+- **11.** A Prey who wins a manhunt can't be found by anyone for the rest of the scene (a `barred` effect with its
+  `scene`, dropped at the scene's end).
+- **12.** The money offer is typed as cash, read against the Prey's bribe minimum (`moneyOffer`, `bribeFloor`); under it
+  is no offer, and the reveal takes it from an agent's cash.
+- **13.** The dossier's cap has no skill condition (data; the gear items, three premades and the Illuminatus carry a
+  new `rulesVersion`). A subject on the dossier, the optional half, isn't built.
+- **14.** Not built (Q5). Slip's reading is written down in the architecture.
+- Unit tests: 18,099 before; 18,123 after, all passing (`tests/rules/m159-conflicts.test.js`; two older tests now
+  expect M159's commands and the dossier's switched skill). `npm run lint` and `npm run build` pass. Packs changed:
+  the seven dossiers, three premade agents and the Illuminatus (`npm run pack` with Foundry closed).
+- **Not run (no Foundry in the cloud session):** `tests/foundry/m159-conflicts.smoke.js` (the terminal, a seized
+  device, the held system on the sheet, a purge finished now, the money offer, a manhunt's scene bar, a seduction's
+  personal shift), `core-commands.smoke.js` (changed: the upload and the purge now wait on the clock), the layout
+  batch's new M159 test (the terminal tick, the seized devices, the money offer) and the `text-centring` skill for the
+  sheet's Finish now button.
+
+### M160: The round at the table (built; not yet smoke-tested in Foundry)
+`docs/plans/m157-m162.md` §3, M160 items 1–9. No page numbers changed; the pages the window reads (p365–369, p381,
+p388) were the ones M157 and M158 read. Details in `docs/design/architecture.md`, "The round at the table (M160)".
+- **1. Your move.** A player whose call to action turns into one asking something of them gets a notice, the window on
+  that conflict brought forward and a sound (client setting `conflictSound`). Every user's tabs, and a chain's pairs,
+  carry a mark while they ask something of them. The GC, who runs every round, gets the marks only.
+- **2. Reveal and resolve by themselves** (world setting `conflictAutoAdvance`, on: Q6's default). Outside a combat, a
+  pair or a whole group reveals 5 s after both sides have picked and resolves 3 s after every roll and help is in with
+  no tie. The GC's board shows the count with Stop, which leaves the step to its button for the round. The buttons
+  stay. The smoke harness turns it off for the tests written before it, as it does the turn panel.
+- **3. The picker** keeps its counts and choices on the window through a render. The Room's grade, the Lead's Smash,
+  Impact's target and a hack's wipes show only while their Advantage has a count. Applying fewer than earned asks once.
+- **4. Helpers** may sit a round out (`sitOut`, per side, cleared each round) until they've rolled; Resolve asks to go
+  on without those still missing, and sits them out (`sitOutMissing`).
+- **5. Pending changes** are listed at the Next round step and on an ended conflict, with Apply all; Next round and
+  End ask first while any wait.
+- **6. A hand you can read.** Each card shows its whole modifier this round (the side's `sideModifiers` with that card
+  picked), its parts on hover; filters hide the blocked and pick an Advantage; an Advantage's text shows on focus and
+  click; a face-down card names who picked when several players play the side (`pickedBy`, never the card).
+- **7. The GC's NPC hand** marks the legal cards with the best modifier, and has Random and Best modifier.
+- **8. The winner's ending.** The winning player asks for a move (`askEnding`); the GC confirms with the move's own
+  button or declines. Either may pass (`ending.passed`). The tab says "Unsettled" until a move is taken or passed.
+- **9. One card a round.** The reveal's card takes the resolve's sure-success lines, the result with its Advantages, and
+  the checks' outcome, as sections (`postRoundCard`); a part posted again replaces its section. Stress, damage and the
+  ending keep their own cards. Every conflict card has "Open the conflict".
+- Unit tests: 18,011 before; 18,065 after, all passing (`tests/rules/m160-table.test.js`). `npm run lint` and `npm run
+  build` pass. No pack changed. Four older smoke tests were changed for the new behaviour (the round's card is updated,
+  not posted again; fewer Advantages asks).
+- **Not run (no Foundry in the cloud session):** `tests/foundry/m160-table.smoke.js` (the count and Stop, auto reveal
+  and resolve, NPC picks, the picker's kept count, Sit out, the changes' ask, the ending's ask, decline and pass), the
+  layout batch's new M160 test (the hand's tools, the count, Sit out, the changes waiting, the ending's buttons, the
+  card's foot) and the `text-centring` skill for the new buttons. The nudges need a player client and aren't in a
+  batch yet.
+
+### M161: Starting and keeping conflicts (built; not yet smoke-tested in Foundry)
+`docs/plans/m157-m162.md` §3, M161 items 1–7. No page numbers changed. Details in `docs/design/architecture.md`,
+"Starting and keeping conflicts (M161)".
+- **1. Sides from the map.** The GC's controlled tokens start on the Predator's side and their targets on the Prey's
+  (`startRole`); the dialog lists every agent, NPC, vehicle and organization in the world, those given a side first,
+  then those on the scene (`sortCandidates`), with a search box (`matchesSearch`).
+- **2. The type's own setup in the dialog** (`DIALOG_SETUP`, `dialogSetup`): a chase's Room, a hack's access and
+  Security, an approach, an interrogation's force, risk and repeat, a manhunt's radius, authority and notoriety. The
+  Lead follows the setup (`leadFollows`) until round 1 is revealed or the GC sets it; the "begins" card posts with the
+  first reveal or quick version (`startsNow`, `postBegins`).
+- **3.** A "Settle it the quick way" tick opens the quick version at once; a chase that isn't mismatched says so.
+- **4. A chase out of a fight.** "Start a chase" on the combat tracker's menu (sides by disposition, `combatSides`) and
+  the vehicle sheet's header open the dialog as a chase alongside the combat. A strip under the tracker's header shows
+  each conflict alongside the fight (Lead, step, "Your move") with Open.
+- **5. Ended and slow conflicts.** Settled ended conflicts leave the tabs for an "Ended" list with Clear all
+  (`splitEnded`, `clearEnded`); New Mission clears those with no change waiting (`clearedOnNewMission`); Delete takes a
+  group's pairs (`deletedWith`). A round of an hour or more shows its next round's time on the game clock
+  (`nextRoundDue`, from `roundStarted`); Next round on a round of a day or more asks before moving the clock
+  (`asksClock`, `keepClock`). The GC's note (`note`) shows on the board to them alone.
+- **6. A quiet start.** "The Prey doesn't know yet" for a manhunt (`quiet`, `inTheDark`): the Prey's players don't see
+  the conflict or control their side, and its cards are whispered to the GC, until Tell the Prey (`tellPrey`).
+- **7. The dialog remembers** each type's labels and setup (client setting `conflictLastStart`), with "Same as the last".
+- Unit tests: 18,154 before; 18,171 after, all passing (`tests/rules/m161-start.test.js`). `npm run lint` and `npm run
+  build` pass. No pack changed. `conflict.smoke.js`'s dialog test reads a candidate's name from the row.
+- **Not run (no Foundry in the cloud session):** `tests/foundry/m161-start.smoke.js` (the dialog's search and setup,
+  the Lead following it, the begins card at the reveal, Same as the last, a quiet manhunt and Tell the Prey, a chase
+  out of a fight and its strip, the ended list and Clear all, a group deleted together, a slow round's clock), the
+  layout batch's new M161 test (the dialog, the ended list, the drawer's controls, the combat tracker's strip) and the
+  `text-centring` skill for the new buttons.
+
+### M162: The record, undo and teaching (built; not yet smoke-tested in Foundry)
+`docs/plans/m157-m162.md` §3, M162 items 1–6. No page numbers changed; the guides' notes (Smash p367, publicity p384,
+silhouettes p375, the Room p366) were read in `.extract/pages/` first. Details in `docs/design/architecture.md`, "The
+record, undo and teaching (M162)".
+- **1. Round history.** `conflict.history` takes each round's Strategies, results, winner, margin, Advantages and the
+  Lead from (at the reveal, `roundLead`) and to (`roundRecord`, `withRecord`), written as the Advantages are applied, a
+  round has no contest or ends by a Great Escape, and at Next round for a round not yet written. The GC's hand nudge
+  once the conflict is under way goes in it too (`withNudge`, clicks in a round folded into one). A strip under the
+  board opens any entry; the Lead bar marks where it started (`startLead`) and which way it last moved (`lastMove`).
+- **2. Undo last step.** The active GM's client keeps the conflicts as they were before reveal, resolve, the Advantages
+  and next round, and a group's (`withUndo`, one step deep, with the reveal's secret picks). Undo last step, beside the
+  name, restores them after asking, and lists what it can't take back as the step noted it (`noteLeftover`: stress,
+  dice, damage cards, conditions, Intel effects, a use spent, money paid, fuel, time, settled cards, and always the
+  chat card). Refused across an ending, or once a later step has moved play on (`undoRefusal`); an undone step waits
+  for its button (`holdAuto`).
+- **3. The story at the end.** The ending card carries the Lead's path, each round, and the winner's Advantages across
+  the conflict, most first (`storySections`, `turningAdvantages`).
+- **4. Help where the game is.** A "?" opens the GC's Guide or the Player's Guide on Dramatic Conflicts; the picker
+  says a repeated Advantage grows; the board's speed (Room), Smash, publicity and silhouettes lines carry a note on
+  hover. Both guides' pages say how to read the record, undo and the Strategies window. `npm run overlap` finds
+  nothing new.
+- **5. My Strategies.** "Strategies" in the agent sheet's header menu opens the hand for a conflict type and role,
+  with a vehicle for a chase (`StrategyHand`): a conflict built and never saved (`practiceSides`), read by
+  `sideStrategies` as in play, with the agent's computer and covers.
+- **6. Keys and narrow windows.** Enter takes the step's main action (`mainAction`, `entersMain`; `data-main` on its
+  button) unless a field, button or link has focus. The face-off stacks under 34rem of stage (a container query).
+- Unit tests: 18,171 before; 18,222 after, all passing (`tests/rules/m162-record.test.js`). `npm run lint` and `npm run
+  build` pass. Packs changed: the two guides' Dramatic Conflicts pages (`npm run pack`).
+- **Not run (no Foundry in the cloud session):** `tests/foundry/m162-record.smoke.js` (a round's record and the strip,
+  a nudge logged, undo of the reveal and the resolve, refused once ended, the ending card's story, Enter, the "?",
+  the agent's Strategies), the layout batch's new M162 test (the title row, the Lead bar's start mark, the strip, the
+  stacked face-off, the Strategies window) and the `text-centring` skill for the new buttons and chips.
+
+## Planned: the combat audit (2026-11-25)
+Five auditors read the combat system on 2026-11-25: p325–363 against the code, every combat option by whether the fight
+applies it, a fight walked click by click, and the combat code for faults. The rules are nearly all there. What's left is
+about 25 small rules, a handful of faults in a fight's state, and a good deal of friction at the table. The briefs, the
+order and the open questions are in `docs/plans/m149-m156.md`. M149–M156 are built (above).
+
+- **M149: A fight's state.** The round's end played twice, old cards charging Initiative again, statuses and grapples
+  that outlive a fight or a token, two hits losing one.
+- **M150: Actions and conditions against the book.** One gate for maneuvers, held and paralyzed characters, error
+  ranges on action checks, Bull Rush, stance changes, incidental actions, late arrivals.
+- **M151: Boxes the system can tick.** Ten asked conditions, and card notes that repeat what's applied.
+- **M152: Applying hits.** Players apply their own, the GC's waiting list, undo, fewer save cards.
+- **M153: Your turn.** The turn panel, quick attacks, a movement ruler, Press and Delay taken back.
+- **M154: Running a crowd.** Group Initiative by default, attacking with a group, passing over those who can't act,
+  health at a glance.
+- **M155: Conditions at a glance.** The token HUD, tooltips, rounds left.
+- **M156: Round and fight bookends, and the dials.** Players' own harm, the wrap-up card, automation settings.
+
+## Planned: the chase and Dramatic Conflict audit (2026-11-26)
+Five auditors read p365–390 against the code, the conflict window as played, and the conflict code for faults and for
+what a player's client can write. The engine and its 137 Strategies are sound and brainwashing has no gap. Chases have
+gaps where they meet vehicles and attacks, a few queries trust the asker, and the window asks a lot of clicks and keeps
+no record. The briefs and open questions are in `docs/plans/m157-m162.md`. M157–M162 are built (above).
+
+- **M157: A conflict's state.** Dice a player can mint, prompts skipped after failing, End and Start Chase run twice,
+  combats deleted or stepped back, Fade above 7, a seduction's end undone.
+- **M158: Chases against the book.** Car against car, moving, out of the chase, several vehicles a side, Ratings that
+  follow the vehicle.
+- **M159: The other conflicts against the book.** Seize Control, a won system, personal shifts, the quick
+  interrogation, dossiers.
+- **M160: The round at the table.** Your move, reveal and resolve by themselves, a hand you can read, the winner's
+  ending.
+- **M161: Starting and keeping conflicts.** Sides from the map, setup in the dialog, a chase out of a fight, ended and
+  slow conflicts.
+- **M162: The record, undo and teaching.** Round history, undo the last step, help in the window.
+
+> **Two sets of numbers.** The agent file (M148–M154), weapon effects (M155–M163) and the feat tree (M164–M165)
+> below were numbered on `develop` while the seventh gap, combat and conflict audits above (M148–M162) were built on
+> a branch of their own, so M148–M162 each name two milestones. A milestone cited in code or a brief means the one
+> whose subject it's about.
 
 ## The agent file: the Modern sheet rebuilt (M148–M154)
 

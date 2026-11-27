@@ -137,16 +137,16 @@ describe("m140-costs", () => {
 		expect(onHand(agent)).toBe(10000 - 753 - 1505);
 	}, SLOW);
 
-	it("a Modify error on an upgrade that came as a gear pick charges nothing, and says the GC may (Q5)", async () => {
+	it("a Modify error on an upgrade that came as a gear pick pays half its street value too (p129, p142; Q5)", async () => {
 		const agent = await makeActor("agent", FUNDED);
 		await own(agent, { name: "Smoke pistol", type: "weapon", system: { category: "servicePistol", complexity: "15/+0" } });
-		const sight = await own(agent, {
+		await own(agent, {
 			name: "Smoke issued sight", type: "upgrade", system: { target: "weapon", complexity: "25/+1", streetValue: "$1,500", pick: { source: "mission", category: "W" } }
 		});
 		const error = await rollGcCheck(agent, "mechanics", "modify", { ...KIT, natural: 1 });
 		await setDc(error, 99);
-		await applyFor(error, "spycraft.repair.modifyNoPrice", { upgrade: sight.name });
-		expect(onHand(agent)).toBe(10000);
+		await applyFor(error, "spycraft.repair.modifyPaid", { cost: money(750) });
+		expect(onHand(agent), "half of $1,500").toBe(10000 - 750);
 	}, SLOW);
 
 	it("a Canvass Area must have its money on hand, and the GC's Apply pays it: narrow, extreme risk, 1 extra spend is $400 at DC 35 (p138)", async () => {

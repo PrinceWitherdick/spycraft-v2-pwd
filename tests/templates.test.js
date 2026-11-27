@@ -36,6 +36,10 @@ import { GEAR_FLAGS, GEAR_LINKS, gearColumnLabels } from "../module/sheets/gear-
 import { ATTACK_ACTIONS, ATTACK_MODIFIER_LABELS, ATTACK_TRICKS, COVER_LEVELS, CRITICAL_MISSES, ENCOUNTER_DISTANCES, FINAL_ATTACK } from "../module/rules/combat.js";
 import { AMMO_KINDS, AMMO_LOADS } from "../module/rules/ammo.js";
 import { CONDITIONS } from "../module/rules/conditions.js";
+import { MOVE_BANDS, PANEL_STANCES } from "../module/rules/turn-panel.js";
+import { HEALTH_WORDS, NPC_HEALTH_MODES } from "../module/rules/crowd.js";
+import { DIAL_LEVELS, NOTE_LEVELS } from "../module/rules/dials.js";
+import { TIP_LINE_KEYS } from "../module/rules/condition-tips.js";
 import { DAMAGE_KINDS, SUBDUAL_THRESHOLDS, TABLE_OF_OUCH } from "../module/rules/damage.js";
 import { FLUID_EVENTS, INITIATIVE_MODES } from "../module/rules/initiative.js";
 import { EQUIPMENT_KINDS, NPC_CATEGORIES, NPC_GRADES } from "../module/rules/npc.js";
@@ -46,7 +50,7 @@ import { TIER_OFFSETS } from "../module/rules/npc-tables.js";
 import { REQUIREMENT_STATS, SOFTWARE, STRATEGIES } from "../module/rules/conflict-strategies.js";
 import { STAGES } from "../module/rules/conflict-view.js";
 import { EFFECT_KINDS, FACT_KINDS, INTEL_NOTES } from "../module/rules/intel.js";
-import { CORE_COMMANDS, ROUND_GRANTS, STOP_PROGRAM } from "../module/rules/core-commands.js";
+import { CORE_COMMANDS, ROUND_GRANTS, SEIZE_DEVICE, STOP_PROGRAM } from "../module/rules/core-commands.js";
 import {
 	ACCESS, ADVANTAGES, APPROACHES, CHASE_DISTANCE, CHASE_MODES, CONFLICT_KEYS, CONFLICT_TYPES, CRISIS, INTERROGATION_MODIFIERS,
 	INTERROGATION_RISK, MANHUNT_MODIFIERS, MANHUNT_RADIUS, PUBLICITY, ROLES, ROOM_GRADES
@@ -310,7 +314,7 @@ describe("localization", () => {
 		...under("intel.facts", [...FACT_KINDS.filter((kind) => kind !== "location"), "located", "unlocated"]),
 		...under("intel.effects", EFFECT_KINDS),
 		// A computer's core commands (module/actions/core-commands.js, M45).
-		...under("coreCommand.commands", [...Object.keys(CORE_COMMANDS), STOP_PROGRAM, "powerUp"]),
+		...under("coreCommand.commands", [...Object.keys(CORE_COMMANDS), STOP_PROGRAM, SEIZE_DEVICE, "powerUp"]),
 		...under("coreCommand.times", [...new Set(Object.values(CORE_COMMANDS).map((command) => command.time))]),
 		...under("coreCommand.use", ROUND_GRANTS),
 		...under("intel.note", Object.keys(INTEL_NOTES)),
@@ -485,7 +489,33 @@ describe("localization", () => {
 		...under("briefing.memo", ["from", "to", "subject"]),
 		...under("settings.briefingMotion", ["auto", "full", "reduced", "off"]),
 		// The mission globe's readout (module/rules/locator.js statusKey).
-		...under("locator.status", ["uplink", "acquiring", "region", "enhancing", "tracking", "locked"])
+		...under("locator.status", ["uplink", "acquiring", "region", "enhancing", "tracking", "locked"]),
+		// M153: the turn panel (module/rules/turn-panel.js, module/actions/turn.js).
+		...under("turnPanel.bands", MOVE_BANDS),
+		...under("turnPanel.bars", ["noActions", "immobile", "crawl", "noRun", "attacksOnly", "attacksTrapped", "noAttacks", "barredActions"]),
+		...under("turnPanel.reminders", ["mustPress", "splitCheck", "taunted", "readied", "aiming", "aimLost", "refreshing", "bleeding", "burning", "holdingBreath"]),
+		...["undo", "undone"].flatMap((part) => under(`turnPanel.${part}`, ["press", "delay"])),
+		...under("turnPanel.undoRefused", ["none", "moved", "acted"]),
+		...under("turnPanel.actions", Object.keys(PANEL_STANCES)),
+		...["turnPanel", "attackStarred", "endTurn", "attackUnarmed", "attackSecondary", "press", "reload"].flatMap((key) => under(`keybindings.${key}`, ["name", "hint"])),
+		...["turnPanelOpens", "turnPanelSound"].flatMap((key) => under(`settings.${key}`, ["name", "hint"])),
+		// M154: running a crowd (module/rules/crowd.js, module/actions/crowd.js).
+		...under("squad.health", HEALTH_WORDS),
+		...under("squad.results", ["hit", "miss", "open", "gone"]),
+		...under("squad.surprisePicks", ["opponents", "agents"]),
+		...under("settings.npcHealth", ["name", "hint", ...NPC_HEALTH_MODES]),
+		...under("settings.passOverUnable", ["name", "hint"]),
+		// M156: the bookends and the dials (module/rules/dials.js, module/actions/dials.js, module/rules/bookends.js).
+		...under("bookends.levels", DIAL_LEVELS),
+		...under("bookends.noteLevels", NOTE_LEVELS),
+		...["budgetDial", "movementDial", "offTurnMovesFree", "npcCantActDial", "flatFootedDial", "actionNotes", "roundHeadline"].flatMap((key) => under(`bookends.settings.${key}`, ["name", "hint"])),
+		...under("bookends.headline", ["round", "fell", "reeling"]),
+		...under("bookends.veiled", ["beat", "met", "short", "strafeHit", "strafeMiss"]),
+		// M155: conditions at a glance (module/rules/condition-tips.js, module/actions/condition-tips.js).
+		...under("conditionTips.lines", TIP_LINE_KEYS),
+		...under("conditionTips.ends", ["round", "scene", "fight"]),
+		...under("conditionTips.numbers", ["line", "defense", "initiative", "unarmed", "melee", "ranged", "conditions"]),
+		...under("conditionTips", ["noNumbers", "implies", "page", "roundsShort", "roundsFor", "roundsUnit", "forRoundsHint", "miscTip", "atRoll"])
 	];
 
 	// Quoted keys that name a group of keys, such as a tab label prefix.

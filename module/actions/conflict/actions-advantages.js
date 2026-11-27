@@ -5,10 +5,8 @@ import { impactDamage } from "../../rules/conflict-play.js";
 import { holdStress, quickWinner } from "../../rules/conflict-endings.js";
 import { FIGHTS, chaseEdge } from "../../rules/conflict-scenes.js";
 import {
-	SIDES,
 	SOFTWARE_SKIP,
 	applyAdvantages,
-	chaseSpeed,
 	ROLES,
 	inFavorOf,
 	otherSide,
@@ -25,12 +23,16 @@ import { addEffects } from "../intel.js";
 import { documentOf as actorOf } from "../vehicle-feats.js";
 import { charactersOf, controlsSide, flatBonus, getConflict, levelsOf, sideAdvantages } from "./reading.js";
 import { promptStatus, readRoll } from "./rolls.js";
-import { advantageEntry, postConflictCard, save, sideName } from "./run.js";
+import { advantageEntry, postRoundCard, save, sideName } from "./run.js";
 import { advantageChanges, conspiracyChange, effectBase, lastingEffects } from "./changes.js";
 import { convertRounds, earmarkDice, leadEnding, markEnded, postEnding } from "./endings.js";
 import { conflictEffects, withRoomEase } from "./setup.js";
 import { HANDLERS } from "./handlers.js";
-import { altitudeWithSmash, crashSide, grantSmashDefense } from "./chases.js";
+import { altitudeWithSmash, chaseSpeedOf, crashSide, crashTargets, crashedOut, grantSmashDefense } from "./chases.js";
+import { postTakenOut, takeOutElsewhere, takeOutOfChase } from "./actions-fleet.js";
+import { settleCards } from "./actions-cards.js";
+import { noteLeftover } from "./undo-notes.js";
+import { roundRecord, withRecord } from "../../rules/conflict-record.js";
 
 // ---------- The actions: Advantages and the checks they call for ----------
 
@@ -49,6 +51,8 @@ Object.assign(HANDLERS, {
 				.filter(([key, value]) => value > 0 && offered.includes(key)));
 			const total = Object.values(counts).reduce((sum, value) => sum + value, 0);
 			if (total > conflict.outcome.advantages) return { warning: "spycraft.conflict.tooManyAdvantages" };
+			// A chase's Room Advantage needs its grade, or it would be lost without a word (M157).
+			if (counts.room && conflict.type === "chase" && !room) return { warning: "spycraft.conflict.roomNoGrade" };
 
 			const levels = levelsOf(conflict);
 			// Permanent Record's Shred takes more (p76; M93).
@@ -79,9 +83,18 @@ Object.assign(HANDLERS, {
 			// An Impact between vehicles lets the winner's people leap aboard, with the GC's permission (p369).
 			if (counts.impact && conflict.type === "chase") next.leap = impactLeap(conflict, winnerSide, impactTarget);
 			next.step = next.prompts.length ? "prompts" : "outside";
-			const ending = result.ended ? { winner: result.ended, reason: result.reason ? `spycraft.conflict.endReasons.${result.reason}` : "spycraft.conflict.advantageEnds" } : leadEnding(next);
+			// A Crisis taken in the round the Lead ends a chase is rolled first, and the Lead ends it once the checks are
+			// settled (p365 Step 3 applies every Advantage before the Lead is read; M158, the plan's Q2 default).
+			const crisisFirst = conflict.type === "chase" && !result.ended && next.prompts.some((prompt) => prompt.kind === "crisis") && Boolean(leadEnding(next));
+			const ending = result.ended ? { winner: result.ended, reason: result.reason ? `spycraft.conflict.endReasons.${result.reason}` : "spycraft.conflict.advantageEnds" }
+				: crisisFirst ? null : leadEnding(next);
 			if (ending) markEnded(next, ending.winner);
+			// The round as it was played, for the strip under the board and the ending card (M162 item 1).
+			next.history = withRecord(next.history, roundRecord(next));
+			// The round's rolls are spent: nothing resolves it again, and its cards take no more boosts (M157).
+			delete next.unresolved;
 			await save(next);
+			await settleCards(next);
 
 			const lines = [{
 				text: t("spycraft.conflict.wonRound", { name: sideName(conflict, winnerSide), margin: conflict.outcome.margin }),
@@ -92,9 +105,10 @@ Object.assign(HANDLERS, {
 			if (next.predator !== conflict.predator) lines.push({ text: t("spycraft.conflict.swapped"), tone: "bad" });
 			if (next.setup.room !== conflict.setup.room) lines.push({ text: t("spycraft.conflict.roomNow", { room: t(`spycraft.conflict.room.${next.setup.room}`) }) });
 			for (const note of result.notes) lines.push({ text: t(`spycraft.conflict.notes.${note}`) });
+			if (crisisFirst) lines.push({ text: t("spycraft.conflict.fleet.crisisFirst") });
 			if (next.sides[winnerSide].commands && !actorOf(next.sides[loserSide].computer)) lines.push({ text: t("spycraft.coreCommand.noTarget") });
 			const advantages = Object.entries(counts).map(([key, count]) => advantageEntry(conflict.type, key, count));
-			await postConflictCard(next, { title: t("spycraft.conflict.resolutionTitle", { round: conflict.round }), lines, advantages });
+			await postRoundCard(next, "result", { heading: t("spycraft.conflict.resolutionHeading"), lines, advantages });
 
 			// Stress hits everyone but the winner, and can't be recovered until the conflict ends (p369): the conflict holds
 			// what it dealt, which recovery can't go below while it runs (module/actions/social.js heldStress).
@@ -110,7 +124,9 @@ Object.assign(HANDLERS, {
 			if (result.dice) await giveDice(next, winnerSide, result.dice);
 			if (counts.impact && conflict.type === "chase") await dealImpact(conflict, winnerSide, counts.impact, impactTarget);
 			if (result.notes.includes("smashDefense")) await grantSmashDefense(next, winnerSide);
-			await addEffects(lastingEffects(next, winnerSide, counts));
+			const lasting = lastingEffects(next, winnerSide, counts);
+		if (lasting.length) noteLeftover("intel");
+		await addEffects(lasting);
 			// A Raid's escape gives the Prey dice as many as the Lead, for the Predator alone (p380).
 			if (counts.raid && conflict.type === "infiltration") await earmarkDice(next, "spycraft.conflictScenes.fromRaid");
 			// Each Convert plays a round of the organization's seduction of the infiltrator (p379).
@@ -125,6 +141,8 @@ Object.assign(HANDLERS, {
 			const prompt = conflict.prompts.find((entry) => entry.id === promptId);
 			if (!prompt || !["crisis", "trace", "probe"].includes(prompt.kind)) return null;
 			if (!controlsSide(conflict, prompt.side, user)) return { warning: "spycraft.conflict.notYourSide" };
+			// Only while the prompts wait, and only one not yet settled or rolled: a failed check can't be skipped after (M157).
+			if (conflict.status !== "active" || conflict.step !== "prompts" || prompt.status || readRoll(conflict, prompt.side, prompt)) return { warning: "spycraft.conflict.skipTooLate" };
 			prompt.status = "skip";
 			await save(conflict);
 		}
@@ -147,6 +165,8 @@ Object.assign(HANDLERS, {
 		async run(conflict, { prompt: promptId }) {
 			const prompt = conflict.prompts.find((entry) => entry.id === promptId);
 			if (!prompt) return null;
+			// Once, while the prompts wait (M157).
+			if (conflict.step !== "prompts" || prompt.flat || prompt.status) return { warning: "spycraft.conflict.rolledAlready" };
 			const bonus = flatBonus(conflict, prompt.side);
 			const roll = await new Roll(`1d20 + ${bonus}`).evaluate();
 			prompt.flat = { result: roll.total, bonus, natural: roll.total - bonus, critical: false, criticalFailure: false, success: roll.total >= prompt.dc };
@@ -245,11 +265,19 @@ Object.assign(HANDLERS, {
 			}
 			conflict.prompts = conflict.prompts.map((prompt, index) => ({ ...prompt, status: statuses[index] }));
 			conflict.step = "outside";
-			const ending = winner ? { winner, reason: "spycraft.conflict.checkDecides" } : leadEnding(conflict);
+			// What crashes, read while the sides still hold it; then it's out of the chase, with those aboard (p367; M158).
+			const crashes = crashed.map(({ side, actor }) => ({ side, targets: crashTargets(conflict, side, actor) }));
+			const mph = chaseSpeedOf(conflict);
+			const takenOut = crashes.length ? takeOutOfChase(conflict, crashes.flatMap(({ targets }) => crashedOut(targets))) : null;
+			const ending = winner ? { winner, reason: "spycraft.conflict.checkDecides" } : takenOut?.ending ?? leadEnding(conflict);
 			if (ending) markEnded(conflict, ending.winner);
 			await save(conflict);
-			if (lines.length) await postConflictCard(conflict, { title: t("spycraft.conflict.promptsTitle"), lines });
-			for (const { side, actor } of crashed) await crashSide(conflict, side, { only: actor });
+			if (lines.length) await postRoundCard(conflict, "checks", { heading: t("spycraft.conflict.promptsTitle"), lines });
+			if (takenOut) {
+				await postTakenOut(conflict, { out: takenOut.out, ending: null });
+				await takeOutElsewhere(conflict, crashes.flatMap(({ targets }) => crashedOut(targets)));
+			}
+			for (const { side, targets } of crashes) await crashSide(conflict, side, { targets, mph });
 			for (const actor of snapped) {
 				const { lines: hurt, rolls } = await snap(actor);
 				await postNote(actor, [t("spycraft.conflictScenes.snapped", { name: actor.name }), ...hurt].join(" "), { rolls, mode: "public" });
@@ -276,6 +304,7 @@ async function stressSide(conflict, side, dice) {
 		await applyDamage(actor, { amounts: [roll.total], types: ["stress"], reason: t("spycraft.conflict.stressReason", { name: conflict.name }) });
 		const rose = (actor.system.stress ?? 0) - before;
 		if (rose > 0) dealt[actor.uuid] = rose;
+		noteLeftover("stress");
 	}
 	return dealt;
 }
@@ -302,6 +331,7 @@ export function impactLeap(conflict, winnerSide, chosen = "") {
  * @param {number} count
  */
 async function giveDice(conflict, side, count) {
+	noteLeftover("dice");
 	await giveRollerDice(actorOf(conflict.sides[side].roller), count);
 }
 
@@ -333,13 +363,14 @@ export async function dealImpact(conflict, winnerSide, count, chosen = "") {
 		const foot = target?.type !== "vehicle";
 		return { foot, size: (foot ? target?.system?.size : target?.system?.sizeCategory) || "M", result: conflict.results?.[side]?.result ?? 0 };
 	};
-	const speed = chaseSpeed(conflict.setup.room, SIDES.map((side) => conflict.sides[side].stats?.top));
+	const speed = chaseSpeedOf(conflict);
 	const damage = impactDamage({ count, speed, winner: participant(winnerSide), loser: participant(loserSide) });
 	for (const [side, hit] of [[winnerSide, damage.winner], [loserSide, damage.loser]]) {
 		const target = targets[side];
 		if (!hit || !target) continue;
 		const rolls = hit.formula ? [await new Roll(hit.formula).evaluate()] : [];
 		const total = Math.max(0, (rolls[0]?.total ?? hit.amount) - hit.minus);
+		noteLeftover("damage");
 		await postDamageCard(null, {
 			target: target.uuid,
 			targetName: target.name,

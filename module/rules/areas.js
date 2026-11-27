@@ -838,3 +838,125 @@ export function casingHot(thrown, now) {
 	const since = (Number(now.time) || 0) - (Number(thrown.time) || 0);
 	return since >= 0 && since <= (rounds + 1) * ROUND_SECONDS;
 }
+
+/** The Region shapes the system draws (module/actions/area.js regionData, blastShape). */
+const REGION_SHAPES = Object.freeze({
+	circle: ["x", "y", "radius"],
+	cone: ["x", "y", "radius", "angle", "rotation"],
+	rectangle: ["x", "y", "width", "height", "rotation"],
+	polygon: []
+});
+
+/** The most points a drawn polygon may have, and the longest name. */
+const REGION_LIMITS = Object.freeze({ points: 4000, name: 120 });
+
+/**
+ * A Region a player's client asks the GC's to create, cut down to what the system itself draws (M149): a name,
+ * colour, shapes and the system's own flags, and nothing else (no behaviours, no ownership, no other module's flags).
+ * Null when nothing usable is left.
+ * @param {object} data As regionData gives it.
+ * @param {object} options
+ * @param {string} options.flagKey The system's flag scope.
+ * @param {number[]} options.visibilities The Region visibility values allowed.
+ * @returns {object|null}
+ */
+export function safeRegionData(data, { flagKey, visibilities }) {
+	const flags = data?.flags?.[flagKey];
+	if (!flags || typeof flags !== "object") return null;
+	const number = (value) => (Number.isFinite(value) ? value : null);
+	const shapes = (Array.isArray(data.shapes) ? data.shapes : []).flatMap((shape) => {
+		const keys = REGION_SHAPES[shape?.type];
+		if (!keys) return [];
+		const clean = { type: shape.type };
+		for (const key of keys) {
+			const value = number(shape[key]);
+			if (value === null && key !== "rotation") return [];
+			if (value !== null) clean[key] = value;
+		}
+		if (shape.type === "cone" && ["round", "flat", "semicircle"].includes(shape.curvature)) clean.curvature = shape.curvature;
+		if (shape.type === "polygon") {
+			const points = Array.isArray(shape.points) ? shape.points : [];
+			if (points.length < 6 || points.length > REGION_LIMITS.points || points.length % 2 || !points.every(Number.isFinite)) return [];
+			clean.points = [...points];
+			if (Number.isFinite(shape.origin?.x) && Number.isFinite(shape.origin?.y)) clean.origin = { x: shape.origin.x, y: shape.origin.y };
+		}
+		return [clean];
+	});
+	if (!shapes.length) return null;
+	return {
+		name: String(data.name ?? "").slice(0, REGION_LIMITS.name),
+		...(/^#[0-9a-f]{6}$/iu.test(data.color ?? "") ? { color: data.color } : {}),
+		shapes,
+		displayMeasurements: Boolean(data.displayMeasurements),
+		...(visibilities.includes(data.visibility) ? { visibility: data.visibility } : {}),
+		flags: { [flagKey]: JSON.parse(JSON.stringify(flags)) }
+	};
+}
+
+/** The most a hazard placed for a player may span (M149): squares of fire, gas increments, a light's radius, rounds. */
+const HAZARD_LIMITS = Object.freeze({ squares: 400, increment: 40, feet: 1000, rounds: 600, damage: 200, name: 120 });
+
+/**
+ * A hazard a player's client asks the GC's to start (module/actions/hazards.js), cut down to the fields each kind
+ * takes and held to sense (M149). The scene is the caller's to resolve. Null when the kind is unknown or a field
+ * it needs is unusable.
+ * @param {"gas"|"fire"|"light"} kind
+ * @param {object} args
+ * @returns {object|null}
+ */
+export function safeHazardArgs(kind, args) {
+	if (!args || typeof args !== "object") return null;
+	const point = (value) => (Number.isFinite(value?.x) && Number.isFinite(value?.y) ? { x: value.x, y: value.y } : null);
+	const whole = (value, max) => (Number.isFinite(value) ? Math.max(0, Math.min(max, Math.trunc(value))) : null);
+	const name = String(args.name ?? "").slice(0, HAZARD_LIMITS.name);
+	if (kind === "gas") {
+		const at = point(args.point);
+		const increment = whole(args.increment, HAZARD_LIMITS.increment);
+		if (!at || !increment) return null;
+		const contagion = typeof args.contagion === "string" && /^[\w-]{1,64}$/u.test(args.contagion) ? args.contagion : null;
+		return { name, point: at, increment, smoke: Boolean(args.smoke), contagion, aimed: point(args.aimed) };
+	}
+	if (kind === "fire") {
+		const squares = (Array.isArray(args.squares) ? args.squares : []).slice(0, HAZARD_LIMITS.squares).map(point);
+		if (!squares.length || squares.some((square) => !square)) return null;
+		// As LASTING_FIRES (module/rules/weapon-quirks.js) names them.
+		const lasting = ["thermite", "phosphorus"].includes(args.lasting) ? args.lasting : "";
+		return { name, squares, damage: whole(args.damage, HAZARD_LIMITS.damage) ?? 0, lasting };
+	}
+	if (kind === "light") {
+		const burn = typeof args.burn === "string" && /^[\dd+\- ]{0,24}$/u.test(args.burn) ? args.burn : "";
+		return { name, point: point(args.point), feet: whole(args.feet, HAZARD_LIMITS.feet), burn, rounds: whole(args.rounds, HAZARD_LIMITS.rounds) ?? 0 };
+	}
+	return null;
+}
+
+/**
+ * Where a character who made their Reflex save against a blast moves to: the nearest square of the next increment out
+ * (p338; M150), or past the area's edge when there's none. Squares are a token's top-left one; a token several squares
+ * wide stands in the nearest of the rings it covers. Null when nowhere within reach is free.
+ * @param {object} input
+ * @param {{x: number, y: number}} input.from The token's top-left square.
+ * @param {number} [input.size=1] Squares across.
+ * @param {number} input.ring The ring it stands in now.
+ * @param {(square: {x: number, y: number}) => number|null} input.ringOf A square's ring; null outside the area.
+ * @param {(square: {x: number, y: number}) => boolean} [input.blocked] Squares it can't stand in.
+ * @param {number} [input.reach=12] How far to look, in squares.
+ * @returns {{x: number, y: number}|null}
+ */
+export function stepOutOfRing({ from, size = 1, ring, ringOf, blocked = () => false, reach = 12 }) {
+	let best = null;
+	for (let dy = -reach; dy <= reach; dy++) {
+		for (let dx = -reach; dx <= reach; dx++) {
+			const corner = { x: from.x + dx, y: from.y + dy };
+			const covered = [];
+			for (let i = 0; i < size; i++) for (let j = 0; j < size; j++) covered.push({ x: corner.x + i, y: corner.y + j });
+			const rings = covered.map((square) => ringOf(square) ?? Infinity);
+			if (Math.min(...rings) <= ring || covered.some(blocked)) continue;
+			// The grid's own count first; of equals, the straighter step.
+			const distance = squareDistance(dx, dy);
+			const straight = dx * dx + dy * dy;
+			if (!best || distance < best.distance || (distance === best.distance && straight < best.straight)) best = { square: corner, distance, straight };
+		}
+	}
+	return best?.square ?? null;
+}

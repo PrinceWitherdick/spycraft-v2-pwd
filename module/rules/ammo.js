@@ -224,7 +224,8 @@ export const AMMO_KINDS = Object.freeze({
 	standard: {},
 	armorPiercing: { ap: { base: 3, step: 2 } },
 	apds: {},
-	api: { ap: { base: 3, step: 2 } },
+	// Armor-piercing incendiary prints no armor-piercing quality of its own (p322): only the critical's fire (Q17; M147).
+	api: {},
 	beehive: { types: ["explosive"] },
 	blank: { loseAp: true, blank: true },
 	chemical: {},

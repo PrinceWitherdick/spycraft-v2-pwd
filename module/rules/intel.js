@@ -472,10 +472,16 @@ const PERSONAL_BARS = Object.freeze(["brainwashing", "interrogation", "seduction
  * @param {string} [parties.organization] An infiltrated organization's UUID.
  * @param {string} [reason] Why it ended: a manhunt called off for its publicity (CALLED_OFF) bars its Predator from
  *   starting any manhunt this mission (p384; M123).
+ * @param {{scene?: number|null}} [options] scene: the scene now, which a manhunt's Prey escapes for (p388; M159).
  * @returns {object|null} The effect, without an id.
  */
-export function conflictBar(type, winner, { predator, prey, system = "", organization = "" }, reason = "") {
-	if (type === "manhunt") return winner === "prey" && reason === CALLED_OFF && predator?.length ? { kind: "barred", conflict: type, by: [], against: predator, any: true } : null;
+export function conflictBar(type, winner, { predator, prey, system = "", organization = "" }, reason = "", { scene = null } = {}) {
+	if (type === "manhunt") {
+		if (winner !== "prey" || !predator?.length) return null;
+		if (reason === CALLED_OFF) return { kind: "barred", conflict: type, by: [], against: predator, any: true };
+		// A Prey who wins a manhunt otherwise can't be found for the rest of the scene, by anyone (p388; M159).
+		return Number.isFinite(scene) && prey?.length ? { kind: "barred", conflict: type, by: prey, against: predator, scene } : null;
+	}
 	if (winner !== "prey" || !BARRING_CONFLICTS.includes(type) || !predator?.length) return null;
 	if (PERSONAL_BARS.includes(type)) return prey?.length ? { kind: "barred", conflict: type, by: prey, against: predator } : null;
 	if (type === "hacking") return system ? { kind: "barred", conflict: type, by: prey ?? [], against: predator, system } : null;
@@ -483,15 +489,19 @@ export function conflictBar(type, winner, { predator, prey, system = "", organiz
 }
 
 /**
- * The bar, if any, on a new conflict between these sides this mission (p372, p376, p381).
+ * The bar, if any, on a new conflict between these sides this mission (p372, p376, p381), or this scene (p388).
  * @param {object[]} effects
  * @param {string} type
  * @param {object} parties As for conflictBar.
+ * @param {{scene?: number|null}} [options] The scene now.
  * @returns {object|null}
  */
-export function barredBy(effects, type, { predator, prey, system = "", organization = "" }) {
+export function barredBy(effects, type, { predator, prey, system = "", organization = "" }, { scene = null } = {}) {
 	return (effects ?? []).find((entry) => {
-		if (entry.kind !== "barred" || entry.conflict !== type || !overlaps(entry.against, predator)) return false;
+		if (entry.kind !== "barred" || entry.conflict !== type) return false;
+		// A manhunt's Prey who escaped can't be found by anyone for the rest of that scene (p388; M159).
+		if (entry.scene != null) return entry.scene === scene && overlaps(entry.by, prey);
+		if (!overlaps(entry.against, predator)) return false;
 		// A manhunt called off bars its Predator from hunting anyone (p384).
 		if (entry.any) return true;
 		if (PERSONAL_BARS.includes(type)) return overlaps(entry.by, prey);
@@ -565,6 +575,24 @@ export function controlSettled(effects, winner, { predator, prey, system }) {
  * @returns {object[]}
  */
 export const purgedEffects = (effects, systems) => (effects ?? []).filter((entry) => !(entry.kind === "backDoor" && (systems ?? []).includes(entry.system)));
+
+/**
+ * The effects left once a scene ends (p388; M159): the bars that lasted only that scene are gone.
+ * @param {object[]} effects
+ * @returns {object[]}
+ */
+export const sceneBarsEnded = (effects) => (effects ?? []).filter((entry) => !(entry.kind === "barred" && entry.scene != null));
+
+/**
+ * Who holds a computer from its owner (p376; M159): an invader who won a hack against it, until its owner hacks it back
+ * (controlSettled). Null when nobody does, or when the owner's own side holds it.
+ * @param {object[]} effects
+ * @param {string} computer The computer item's UUID.
+ * @param {string[]} owners The owner's character and organization, by UUID.
+ * @returns {object|null} The control effect.
+ */
+export const heldFromOwner = (effects, computer, owners) => (effects ?? []).find((entry) => entry.kind === "control"
+	&& Boolean(computer) && entry.computer === computer && !overlaps(entry.by, owners)) ?? null;
 
 /**
  * The systems a user's characters control (p376).

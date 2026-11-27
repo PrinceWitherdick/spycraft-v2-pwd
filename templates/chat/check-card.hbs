@@ -57,10 +57,10 @@
 	<ul class="spycraft-card__outcome">
 		{{#if dc includeZero=true}}
 		<li class="{{#if success}}spycraft-outcome--good{{else}}spycraft-outcome--bad{{/if}}">
-			{{#if success}}{{localize dcLabel dc=dc}}{{else}}{{localize failLabel dc=dc}}{{/if}}
+			{{#if veiled}}<span data-spycraft-defense="shown">{{/if}}{{#if success}}{{localize dcLabel dc=dc}}{{else}}{{localize failLabel dc=dc}}{{/if}}{{#if veiled}}</span><span data-spycraft-defense="veiled" hidden>{{veiled}}</span>{{/if}}
 		</li>
 		{{/if}}
-		{{#each attack.strafed}}<li class="{{#if hit}}spycraft-outcome--good{{else}}spycraft-outcome--bad{{/if}}">{{line}}</li>{{/each}}
+		{{#each attack.strafed}}<li class="{{#if hit}}spycraft-outcome--good{{else}}spycraft-outcome--bad{{/if}}"><span data-spycraft-defense="shown">{{line}}</span><span data-spycraft-defense="veiled" hidden>{{veiled}}</span></li>{{/each}}
 		{{#if attack.hits}}<li class="spycraft-outcome--good"><i class="fa-solid fa-crosshairs" inert></i> {{attack.hits}}</li>{{/if}}
 		{{#each attack.reminders}}<li class="spycraft-muted spycraft-card__option"><i class="fa-solid fa-circle-info" inert></i> {{this}}</li>{{/each}}
 		{{#if attack.coverHit}}<li class="spycraft-outcome--bad"><i class="fa-solid fa-shield-halved" inert></i> {{localize "spycraft.attack.coverHit"}}</li>{{/if}}

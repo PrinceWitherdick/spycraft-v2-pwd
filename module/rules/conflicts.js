@@ -15,6 +15,7 @@ import { DAY, HOUR, MINUTE, findStrategy, strategiesFor } from "./conflict-strat
 import { stringAlongState } from "./conflict-endings.js";
 import { wholeNumber } from "./modifiers.js";
 import { easedRoom } from "./vehicle-feats.js";
+import { fastestVehicle, pilotIndex, sideDrivers, sideVehicles } from "./chase-fleet.js";
 
 /** The Lead runs from 0 (the Predator wins) to 10 (the Prey wins) (p365). */
 export const LEAD_MIN = 0;
@@ -26,6 +27,17 @@ export const LEAD_MAX = 10;
  * @returns {number}
  */
 export const holdLead = (lead) => Math.max(LEAD_MIN + 1, Math.min(LEAD_MAX - 1, lead));
+
+/**
+ * A Lead as it's written: a whole number from 0 to 10 (p365; M157). The ends decide the conflict, and nothing goes
+ * past them, so a card can't say "9 → 11" and dice counted from the Lead stop at 10. Null for what isn't a number.
+ * @param {unknown} lead
+ * @returns {number|null}
+ */
+export function clampLead(lead) {
+	const value = typeof lead === "string" && !lead.trim() ? NaN : Number(lead);
+	return Number.isFinite(value) ? Math.max(LEAD_MIN, Math.min(LEAD_MAX, Math.trunc(value))) : null;
+}
 
 /** The two roles. */
 export const ROLES = Object.freeze(["predator", "prey"]);
@@ -362,6 +374,21 @@ export const footRatings = (strMod, dexMod, { rating = null } = {}) => (rating !
 	: { acceleration: Math.max(0, strMod), turning: Math.max(0, dexMod) });
 
 /**
+ * The Ratings an attacker sets against a vehicle's Defense (p291, p366): the vehicle they're in, driving or riding, or
+ * else their own on foot (footRatings).
+ * @param {object} input
+ * @param {{acceleration?: number|null, turning?: number|null}|null} [input.vehicle] The attacker's vehicle's Ratings.
+ * @param {number} [input.str=0] The attacker's Str modifier.
+ * @param {number} [input.dex=0]
+ * @param {number|null} [input.rating] Their effects' rating on foot (Flight, p281).
+ * @returns {{acceleration: number, turning: number}}
+ */
+export function attackerRatings({ vehicle = null, str = 0, dex = 0, rating = null } = {}) {
+	if (vehicle) return { acceleration: Number(vehicle.acceleration) || 0, turning: Number(vehicle.turning) || 0 };
+	return footRatings(str, dex, { rating });
+}
+
+/**
  * A starting Lead from comparing the two sides (p366, p389): 4 if the
  * Predator is 2 or more ahead, 6 if the Prey is, otherwise 5.
  * @param {number} predator
@@ -548,7 +575,9 @@ export const ACCESS = Object.freeze(Object.keys(HACK_TIMING));
  */
 export function hackTimeMultiplier(difference) {
 	const steps = { 5: 1 / 5, 4: 1 / 4, 3: 1 / 3, 2: 1 / 2, 1: 2 / 3, 0: 1, [-1]: 1.5, [-2]: 2, [-3]: 3, [-4]: 4, [-5]: 5 };
-	return steps[Math.max(-5, Math.min(5, Math.trunc(difference)))];
+	// What isn't a number is no difference, so the table always gives a step (M157).
+	const value = Number.isFinite(Number(difference)) ? Math.trunc(Number(difference)) : 0;
+	return steps[Math.max(-5, Math.min(5, value))];
 }
 
 /**
@@ -650,6 +679,31 @@ export const INTERROGATION_MODIFIERS = Object.freeze({
 
 /** Each doubling of a bribe adds +2 to the money offer (Table 6.11 ††). */
 export const MONEY_DOUBLING = 2;
+
+/**
+ * What the money incentive adds to the Predator's check (Table 6.11 ††, p383; M159): the incentive's own bonus, and
+ * MONEY_DOUBLING more each time the offer doubles the Prey's bribe minimum.
+ * @param {number|null|undefined} doublings moneyOffer()'s doublings.
+ * @returns {number}
+ */
+export const moneyIncentiveBonus = (doublings) => INTERROGATION_MODIFIERS.incentive.money.check[0] + MONEY_DOUBLING * Math.max(0, doublings ?? 0);
+
+/**
+ * What an interrogation's money offer comes to (Table 6.11 ††, p383; M159): the least is a bribe's minimum for the Prey
+ * (p123), and each time the offer doubles it, the bonus rises by +2. Less than the minimum is no offer.
+ * @param {number} offer The cash offered.
+ * @param {number} minimum The Prey's bribe minimum (module/rules/social.js bribeMinimum).
+ * @returns {{doublings: number, short: boolean}|null} Null when there's no minimum to read it by.
+ */
+export function moneyOffer(offer, minimum) {
+	const least = Number(minimum) || 0;
+	if (least <= 0) return null;
+	const cash = Math.max(0, Number(offer) || 0);
+	if (cash < least) return { doublings: 0, short: true };
+	let doublings = 0;
+	while (cash >= least * 2 ** (doublings + 1)) doublings++;
+	return { doublings, short: false };
+}
 
 /**
  * Table 6.11's daggered rows (p383; M124): a Prey who may willingly leave never submits to the acts of violence,
@@ -793,8 +847,10 @@ export function profilingDelay(lead) {
 		{ arrival: "hours", dc: 35, delay: { formula: "1d6", times: 1, unit: "hour", before: false } },
 		{ arrival: "manyHours", dc: 40, delay: { formula: "4d6", times: 1, unit: "hour", before: false } }
 	];
-	if (lead >= rows.length) return { arrival: "days", dc: null, delay: null };
-	return rows[Math.max(0, lead)];
+	// A Lead that isn't a whole number still reads a row (M157).
+	const row = Math.max(0, Math.trunc(Number(lead)) || 0);
+	if (row >= rows.length) return { arrival: "days", dc: null, delay: null };
+	return rows[row];
 }
 
 /** Table 6.14's −1 to the Prey's check is for each member of the Prey group above this many (p386). */
@@ -1148,9 +1204,12 @@ export function strategyModifier(strategy, halvedSides = []) {
  * and clues from profiling.
  * @param {object} conflict
  * @param {string} role
+ * @param {object} [options]
+ * @param {number|null} [options.vehicle] In a chase, which of the side's vehicles the roller drives (pilotIndex); its
+ *   leader by default.
  * @returns {{label: string, value: number, error: number}[]} Rows with nothing to add are left out.
  */
-export function situationModifiers(conflict, role) {
+export function situationModifiers(conflict, role, { vehicle = null } = {}) {
 	const setup = conflict.setup ?? {};
 	const index = role === "predator" ? 0 : 1;
 	const rows = [];
@@ -1159,8 +1218,12 @@ export function situationModifiers(conflict, role) {
 	};
 	switch (conflict.type) {
 		case "chase": {
-			const top = topSpeedBonus(roomFor(conflict, role), { a: conflict.sides.a.stats?.top ?? null, b: conflict.sides.b.stats?.top ?? null });
-			if (top && top.side === sideOf(conflict, role)) add("topSpeed", top.bonus);
+			// The pilot of the fastest vehicle, of every vehicle in the chase (Table 6.1 **; M158): the side's roller drives
+			// its leader, unless the check is another of its drivers'.
+			const fastest = fastestVehicle(conflict);
+			const side = sideOf(conflict, role);
+			const driven = vehicle ?? pilotIndex(conflict.sides[side]) ?? 0;
+			if (fastest && fastest.side === side && fastest.index === driven) add("topSpeed", ROOM[roomFor(conflict, role)]?.topBonus ?? 0);
 			break;
 		}
 		case "brainwashing":
@@ -1189,8 +1252,10 @@ export function situationModifiers(conflict, role) {
 				let check = 0;
 				let error = 0;
 				for (const key of incentivesOf(setup)) {
+					// An offer under the Prey's bribe minimum is no offer (Table 6.11 ††; M159).
+					if (key === "money" && setup.moneyShort) continue;
 					const entry = INTERROGATION_MODIFIERS.incentive[key];
-					check += entry.check[index] + (key === "money" && role === "predator" ? MONEY_DOUBLING * Math.max(0, setup.moneyDoublings ?? 0) : 0);
+					check += key === "money" && role === "predator" ? moneyIncentiveBonus(setup.moneyDoublings) : entry.check[index];
 					error += entry.error[index];
 				}
 				add("incentive", check, error);
@@ -1219,11 +1284,13 @@ const EVERY_CHECK = Object.freeze(["topSpeed", "strungAlong", "clues"]);
  * range on every skill check of the infiltration (p381).
  * @param {object} conflict
  * @param {string} role
- * @param {{maneuver?: boolean}} [check] Whether the check is a Maneuver check, which a chase's bonus needs.
+ * @param {{maneuver?: boolean, pilot?: string}} [check] Whether the check is a Maneuver check, which a chase's bonus
+ *   needs, and who rolls it, whose vehicle decides it (M158).
  * @returns {{value: number, error: number, labels: string[]}}
  */
-export function promptModifiers(conflict, role, { maneuver = true } = {}) {
-	const rows = situationModifiers(conflict, role).filter((row) => EVERY_CHECK.includes(row.label) && (row.label !== "topSpeed" || maneuver));
+export function promptModifiers(conflict, role, { maneuver = true, pilot = "" } = {}) {
+	const vehicle = conflict.type === "chase" ? pilotIndex(conflict.sides?.[sideOf(conflict, role)] ?? {}, pilot) ?? 0 : null;
+	const rows = situationModifiers(conflict, role, { vehicle }).filter((row) => EVERY_CHECK.includes(row.label) && (row.label !== "topSpeed" || maneuver));
 	return {
 		value: rows.reduce((sum, row) => sum + row.value, 0),
 		error: rows.reduce((sum, row) => sum + row.error, 0),
@@ -1402,11 +1469,16 @@ export function crisisPrompts(conflict, winner, count, levels) {
  * Who makes a side's Crisis check (p369, p372; M123): each participant, its roller and those who help; in a chase, each
  * vehicle, which its driver rolls for. A side with no character still makes one, the GC's flat roll ("").
  * @param {string} type
- * @param {{roller?: string, helpers?: string[], vehicle?: string}} side
+ * @param {{roller?: string, helpers?: string[], vehicle?: string, vehicles?: string[], drivers?: string[]}} side
  * @returns {string[]} UUIDs, or [""].
  */
 export function crisisRollers(type, side) {
-	if (type === "chase" && side?.vehicle) return [side.roller ?? ""];
+	// Each vehicle's driver, its leader's first (p365, p369; M158); one with no driver crashes (p293), the GC's roll.
+	if (type === "chase" && sideVehicles(side).length) {
+		const drivers = sideDrivers(side);
+		const rollers = [...new Set([side.roller || drivers[0] || "", ...drivers.slice(1)])];
+		return rollers.length ? rollers : [""];
+	}
 	const rollers = [...new Set([side?.roller, ...(side?.helpers ?? [])].filter(Boolean))];
 	return rollers.length ? rollers : [""];
 }
@@ -1483,8 +1555,10 @@ export const FADE_NEW = 2;
  */
 export function fadeCovers(covers, count) {
 	const sorted = [...covers].filter((rating) => rating > 0).sort((a, b) => a - b);
-	if (!sorted.length) return [FADE_NEW];
-	sorted[0] = Math.min(FADE_MAX, sorted[0] + 1 + beyondFirst(count, 2));
+	// With none, the new cover is the lowest, so the extra picks raise it too (p379, p387; M157).
+	if (!sorted.length) return [Math.min(FADE_MAX, FADE_NEW + beyondFirst(count, 2))];
+	// Raised to 7 at most, never lowered: a cover above 7 stays where it is (M157).
+	sorted[0] = Math.max(sorted[0], Math.min(FADE_MAX, sorted[0] + 1 + beyondFirst(count, 2)));
 	return sorted.sort((a, b) => a - b);
 }
 
@@ -1705,6 +1779,7 @@ export function applyAdvantages(conflict, {
 		ended = "none";
 		reason = "extraction";
 	}
+	next.lead = clampLead(next.lead) ?? from;
 	return {
 		conflict: next,
 		lead: { from, to: next.lead },
@@ -1754,7 +1829,7 @@ export function demandFavor(conflict, side, { minutes = 0 } = {}) {
 	const next = structuredClone(conflict);
 	const [favor, ...rest] = favors;
 	next.sides[side].favors = rest;
-	next.lead += inFavorOf(otherRole(roleOf(next, side)), 1);
+	next.lead = clampLead(next.lead + inFavorOf(otherRole(roleOf(next, side)), 1)) ?? conflict.lead;
 	const seconds = favorSeconds(favor, minutes);
 	if (seconds) {
 		const round = next.round ?? 1;

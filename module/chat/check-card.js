@@ -12,8 +12,7 @@ import {
 } from "../actions/action-dice.js";
 import { missionEpoch, sceneEpoch } from "../actions/check-results.js";
 import { dramaticScene } from "../actions/dramatic.js";
-import { fluidCostLine } from "../actions/initiative.js";
-import { perceivesActor } from "../actions/senses.js";
+import { fluidCostLine, shotClock } from "../actions/initiative.js";
 import { inSight, readsMap } from "../actions/map-reading.js";
 import { actorToken } from "../actions/scene.js";
 import { boostBonus, cardGoalUse, goalPayments, refundGoalDice, spendGoalDice } from "../actions/membership.js";
@@ -28,6 +27,8 @@ import { formatRanges } from "../rules/checks.js";
 import { longCheckDays, wholeTime } from "../rules/check-time.js";
 import { criticalMissOptions, hitsFor, resolveAttack, strafeHits } from "../rules/combat.js";
 import { askActiveGm } from "../queries.js";
+import { veiledOutcome } from "../rules/bookends.js";
+import { safeSetting } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { appendControls, flagState, postCard, renderCard, showDice } from "./cards.js";
 import { spycraftDialog } from "../dialogs.js";
@@ -354,7 +355,9 @@ function attackContext(state, outcome) {
 		? strafeHits(outcome.result, attack.targets, { gatling: attack.gatling, step: attack.strafeStep ?? undefined }).map((entry, index) => ({
 			hit: entry.hit,
 			hits: entry.hits,
-			line: t(entry.hit ? "spycraft.attack.strafeHit" : "spycraft.attack.strafeMiss", { name: attack.targets[index].name, square: entry.square, dc: entry.dc })
+			line: t(entry.hit ? "spycraft.attack.strafeHit" : "spycraft.attack.strafeMiss", { name: attack.targets[index].name, square: entry.square, dc: entry.dc }),
+			// Without the Defense, for players when the world hides it (M156).
+			veiled: t(entry.hit ? "spycraft.bookends.veiled.strafeHit" : "spycraft.bookends.veiled.strafeMiss", { name: attack.targets[index].name, square: entry.square })
 		}))
 		: null;
 	const hits = strafed ? strafed.reduce((sum, entry) => sum + (entry.hits ?? (entry.hit ? 1 : 0)), 0) : outcome.success ? hitsFor({ margin: result.margin, ...attack }) : 0;
@@ -381,7 +384,7 @@ function attackContext(state, outcome) {
 			ap: damage.ap ? ` (AP ${damage.ap})` : ""
 		}) : "",
 		misses: outcome.criticalFailure
-			? criticalMissOptions(attack.kind, state.errorDice, state.error, state.errorCost ?? 1, state.strayCost ?? 0)
+			? criticalMissOptions(attack.kind, state.errorDice, state.error, state.errorCost ?? 1, state.strayCost ?? 0, { safe: Boolean(attack.safeAction) })
 				.map((row) => t(`spycraft.attack.criticalMisses.${row.key}`))
 			: [],
 		shots: !attack.shots ? ""
@@ -435,6 +438,40 @@ function campaignNotes(state, outcome) {
 }
 
 /**
+ * Whether this user is shown a target's Defense: the GC always, players when the world's targetReadoutDefense is on
+ * (module/actions/targeting.js), as on the targeting readout.
+ * @returns {boolean}
+ */
+const seesDefense = () => Boolean(game.user?.isGM) || Boolean(safeSetting("targetReadoutDefense", true));
+
+/**
+ * An attack card draws its outcome both ways, with the Defense and without (M156); each viewer keeps the one for them.
+ * The card's state still holds the number, so this hides it from view rather than from a determined player.
+ * @param {HTMLElement} html
+ */
+function veilDefense(html) {
+	const marked = html.querySelectorAll("[data-spycraft-defense]");
+	if (!marked.length) return;
+	const shown = seesDefense();
+	for (const element of marked) {
+		if ((element.dataset.spycraftDefense === "shown") === shown) element.hidden = false;
+		else element.remove();
+	}
+}
+
+/**
+ * An attack's outcome without the Defense (veiledOutcome), or "" for a card that isn't an attack or can't tell yet.
+ * @param {object} state
+ * @param {ReturnType<typeof cardOutcome>} outcome
+ * @returns {string}
+ */
+function veiledLine(state, outcome) {
+	if (!state.attack || state.dc == null) return "";
+	const key = veiledOutcome({ success: outcome.success, margin: outcome.result - state.dc });
+	return key ? t(`spycraft.bookends.veiled.${key}`) : "";
+}
+
+/**
  * The card's HTML for a state.
  * @param {object} state
  * @returns {Promise<string>}
@@ -472,6 +509,8 @@ function renderCheckCard(state) {
 		dc: state.attack?.targets?.length ? null : state.dc,
 		dcLabel: state.attack ? "spycraft.attack.defenseOutcome" : "spycraft.check.success",
 		failLabel: state.attack ? "spycraft.attack.missOutcome" : "spycraft.check.failure",
+		// The same outcome with no Defense in it, for players when the world hides it (M156).
+		veiled: veiledLine(state, outcome),
 		success: outcome.success,
 		// Saves and Initiative checks have no ranges to show.
 		showRanges: !state.noCriticals,
@@ -508,13 +547,18 @@ function renderCheckCard(state) {
  * @param {object} [options]
  * @param {string} [options.messageMode] A message mode to use instead of the check's own.
  * @param {CardFieldContext} [options.context] What a skill check's roll tells the card's field providers.
- * @returns {Promise<ChatMessage>}
+ * @param {(card: object) => boolean} [options.fold] Given the card as it would post: true keeps it off the chat, its state
+ *   returned for the caller to show as a line of its own card instead (an area's passed saves, M152).
+ * @returns {Promise<ChatMessage|{folded: object}>}
  */
-export async function postCheckCard(actor, state, roll, { messageMode, context = {} } = {}) {
+export async function postCheckCard(actor, state, roll, { messageMode, context = {}, fold = null } = {}) {
 	// The numbers of the story's scene and mission it was rolled in, which a retry's count and a lingering threat or
 	// error read back (module/actions/check-fields.js), and the features' fields (registerCardFields).
 	const fields = Object.assign({}, ...[...CARD_FIELDS].map((provider) => provider(actor, state, context) ?? {}));
-	const card = { sceneCount: sceneEpoch(), missionCount: missionEpoch(), ...fields, ...state, boosts: [], threatDice: 0, errorDice: 0 };
+	// The fight and round it was rolled in, so a change in a later round doesn't file its Initiative cost again (M149).
+	const { combat, round } = shotClock(actor);
+	const card = { sceneCount: sceneEpoch(), missionCount: missionEpoch(), ...fields, ...state, fight: { combat, round }, boosts: [], threatDice: 0, errorDice: 0 };
+	if (fold?.(card)) return { folded: card };
 	const hidden = card.mode !== "active";
 	return postCard(actor, await renderCheckCard(card), {
 		rolls: roll ? [roll] : [],
@@ -548,6 +592,19 @@ export async function commitCheckChange(message, change) {
 	const update = await checkCardUpdate(message, change);
 	if (!update) return false;
 	await message.update(update);
+	return true;
+}
+
+/**
+ * Replace a card's state outright and draw it again, as a user who may update the message (the GC turning an attack on
+ * another target, M152). For a change a card's own rules check, use commitCheckChange.
+ * @param {ChatMessage} message
+ * @param {object} state
+ * @returns {Promise<boolean>} Whether it was saved.
+ */
+export async function rewriteCheckCard(message, state) {
+	if (!message?.isOwner || !state) return false;
+	await message.update({ content: await renderCheckCard(state), [`flags.${SYSTEM_ID}.${CHECK_FLAG}`]: state });
 	return true;
 }
 
@@ -682,11 +739,10 @@ async function onChangeQuery({ messageId, change }, { user }) {
 		hasOpponent: Boolean(opponent),
 		seesCard: !message.blind
 	});
-	// A teammate boosting with their own die: the asking user's agent, holding Generous (p41; module/actions/check-feats.js).
-	const helper = user.character;
-	// As the button does: an agent's roll the helper can see, by a roller who can see or hear the helper.
-	const helping = change.type === "boost" && Boolean(change.helper) && helper?.uuid === change.helper && helper !== actor
-		&& Boolean(helper.system?.featEffects?.boostOthers) && actor.type === "agent" && !message.blind && perceivesActor(actor, helper);
+	// A teammate boosting with their own die: the asking user's agent, holding Generous (p41), as the button asks it
+	// (module/actions/check-feats.js generousHelper), on a roll they can see.
+	const { generousHelper } = await import("../actions/check-feats.js");
+	const helping = change.type === "boost" && Boolean(change.helper) && !message.blind && generousHelper(actor, user)?.uuid === change.helper;
 	// A saboteur or a code's maker the user owns, activating the error with their own dice (M117).
 	const activator = change.type === "error" && change.activator && cardOutcome(state).canActivateError
 		? errorActivatorsOf(state, actor).find((entry) => entry.actor.uuid === change.from && entry.actor.testUserPermission(user, "OWNER")) : null;
@@ -1015,6 +1071,7 @@ function controlsFor(state, actor, seesCard) {
 function activateCheckCard(message, html) {
 	const state = cardState(message);
 	if (!state) return;
+	veilDefense(html);
 	const actor = fromUuidSync(state.actor);
 	if (!actor) return;
 	const controls = controlsFor(state, actor, message.isContentVisible);

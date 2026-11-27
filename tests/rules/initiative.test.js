@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
 	FLUID_EVENTS,
 	actionBudget,
+	alreadyRun,
 	anticipate,
 	anticipateStands,
 	anticipatedThreat,
@@ -21,9 +22,11 @@ import {
 	press,
 	readyCount,
 	refreshHealing,
+	refundCharge,
 	regroupGain,
 	roundEndReset,
 	spendAction,
+	staleFight,
 	staticCount,
 	turnStartReset,
 	woundFluid
@@ -223,7 +226,7 @@ describe("round and turn resets", () => {
 	it("clears the round's actions, exertion and Press as it ends (p325, p342, p358, p360)", () => {
 		expect(roundEndReset(record, 3)).toEqual({
 			attacked: false, moved: 0, travelled: 0, runHeading: null, runTurns: 0, runSharp: false, counted: false, spent: 0, actions: 0, movedHalves: 0, withdrawing: false, incidental: false,
-			moveKind: "none", moveFrom: null, moveTo: null, lastMove: { kind: "none", from: null, to: null, last: false }, slowedMoves: 0, flightManeuver: false,
+			incidentalOwed: false, drawOpen: false, moveKind: "none", moveFrom: null, moveTo: null, lastMove: { kind: "none", from: null, to: null, last: false }, slowedMoves: 0, flightManeuver: false,
 			movedLast: false, finalAttacks: 0, weaponAttacks: [], roundRise: 0, pressed: false, delayed: 0, readyAt: null, untrained: []
 		});
 		expect(roundEndReset(record, 3, { counted: false })).not.toHaveProperty("pressed");
@@ -255,6 +258,51 @@ describe("round and turn resets", () => {
 		expect(turnStartReset({ ...record, refreshRound: 2, refreshSpoiled: true }, 3))
 			.toMatchObject({ fields: { refreshRound: null, refreshSpoiled: false }, refresh: { spoiled: true } });
 		expect(turnStartReset({ ...record, refreshRound: 3 }, 3).refresh).toBe(null);
+	});
+});
+
+describe("a round reached twice (M149)", () => {
+	it("knows a round's end, start or turn that already ran", () => {
+		expect(alreadyRun(null, 1)).toBe(false);
+		expect(alreadyRun(undefined, 1)).toBe(false);
+		expect(alreadyRun(2, 3)).toBe(false);
+		expect(alreadyRun(3, 3)).toBe(true);
+		// Stepped back a round below the one settled.
+		expect(alreadyRun(3, 2)).toBe(true);
+	});
+
+	it("knows a card rolled in another round or fight", () => {
+		const now = { combat: "c1", round: 2 };
+		expect(staleFight(undefined, now)).toBe(false);
+		expect(staleFight({ combat: "c1", round: 2 }, now)).toBe(false);
+		expect(staleFight({ combat: "c1", round: 1 }, now)).toBe(true);
+		expect(staleFight({ combat: "c0", round: 2 }, now)).toBe(true);
+		// Rolled outside a fight, changed in one, and the other way round.
+		expect(staleFight({ combat: "", round: 0 }, now)).toBe(true);
+		expect(staleFight({ combat: "c1", round: 2 }, { combat: "", round: 0 })).toBe(true);
+		expect(staleFight({ combat: "", round: 0 }, { combat: "", round: 0 })).toBe(false);
+	});
+});
+
+describe("refundCharge (M149)", () => {
+	const charge = { combat: "c", round: 2, combatant: "x", spent: 1, actions: 1, attacked: true, weapon: "w", finalAttack: false, untrained: "" };
+
+	it("gives back the half actions, the action and the weapon's entry", () => {
+		const record = { spent: 2, actions: 2, weaponAttacks: ["w", "v", "w"], untrained: [] };
+		expect(refundCharge(record, charge)).toEqual({ spent: 1, actions: 1, weaponAttacks: ["w", "v"] });
+	});
+
+	it("unmarks the attack only when nothing else was done that round", () => {
+		expect(refundCharge({ spent: 1, actions: 1, weaponAttacks: ["w"] }, charge)).toMatchObject({ attacked: false, actions: 0 });
+		expect(refundCharge({ spent: 2, actions: 2 }, charge)).not.toHaveProperty("attacked");
+		expect(refundCharge({ spent: 1, actions: 1 }, { ...charge, attacked: false })).not.toHaveProperty("attacked");
+	});
+
+	it("takes back a final attack and an untrained mark it made, never below nothing", () => {
+		const fields = refundCharge({ spent: 0, actions: 1, finalAttacks: 1, untrained: new Set(["w", "u"]) },
+			{ ...charge, spent: 0, finalAttack: true, untrained: "w" });
+		expect(fields).toEqual({ actions: 0, attacked: false, finalAttacks: 0, untrained: ["u"] });
+		expect(refundCharge({ spent: 0, actions: 0 }, charge)).toMatchObject({ spent: 0, actions: 0 });
 	});
 });
 

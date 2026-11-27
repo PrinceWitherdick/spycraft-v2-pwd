@@ -2,14 +2,15 @@ import { confirm } from "./check.js";
 import { t } from "../i18n.js";
 import { squareKey } from "../rules/grapple.js";
 import {
-	HOME_TURF_SKILL, certaintyWin, feintState, feintsAfterAttack, idleRoundReady, isKept, networkingOpposes, reflexBelow, sharesTraining, withFeint, withKept,
-	withSeduced, withinThreat
+	HOME_TURF_SKILL, certaintyWin, feintState, feintsAfterAttack, idleRoundReady, isKept, networkingOpposes, reflexBelow, sharesTraining, snakeFeintOf, withFeint,
+	withKept, withSeduced, withSnakeSpent, withinThreat
 } from "../rules/opponent-facts.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { tokenSquares } from "./area.js";
 import { actorRules, epochs, missionNow, rollerContext, workingFeatNames } from "./feat-rules.js";
 import { ruleEffects } from "../rules/feat-rules.js";
 import { actorToken } from "./scene.js";
+import { meleeHurtBy } from "./standing.js";
 import { currentThreatLevel } from "./threat-level.js";
 
 /**
@@ -20,7 +21,9 @@ import { currentThreatLevel } from "./threat-level.js";
  * - A Sucker Born Every Minute (p70): those targeted with Mark (p205), kept for the mission (CON_MARK_FLAG,
  *   module/actions/sizing-up.js).
  * - Long Con (p70): those seduced (SEDUCED_FLAG), added as a won seduction's change (module/actions/conflict/changes.js).
- * - Side Stance and Snake Strike (p177, p180): those Feinted this combat (FEINT_FLAG, module/actions/maneuvers.js).
+ * - Side Stance and Snake Strike (p177, p180): those Feinted this combat (FEINT_FLAG, module/actions/maneuvers.js), with
+ *   the weapon Snake Strike drew for it (SNAKE_DRAW_FLAG) and whether a hit has used its die (M151).
+ * - Unbeatable Stance (p182): those the roller's melee weapons have damaged this fight (module/actions/standing.js; M151).
  * - Coiled Stance (p187), Closed Stance (p186) and Old School (p211): read from the two characters as the roll is made.
  * - Intense Stance (p182): a round in the stance with no attack sets its `idleMark` for the next round (idleStanceMarks).
  * - Local Hero (p209): Networking in place of a contest's check (homeTurfSwap).
@@ -101,10 +104,17 @@ const FACTS = [
 		conditions: ["targetFeinted"],
 		read: (roller, target) => {
 			const combat = game.combat?.started ? game.combat : null;
-			const state = feintState(roller.getFlag?.(SYSTEM_ID, FEINT_FLAG), { uuid: target.uuid, combat: combat?.id ?? "", round: combat?.round ?? 0 });
-			return { feinted: state.feinted, snakeFeinted: state.snake };
+			const now = { uuid: target.uuid, combat: combat?.id ?? "", round: combat?.round ?? 0 };
+			const kept = roller.getFlag?.(SYSTEM_ID, FEINT_FLAG);
+			const state = feintState(kept, now);
+			// M151: the weapon Snake Strike drew and whether a hit has used its die; an attack reads it with its own weapon
+			// (module/rules/known-boxes.js snakeDie), which `snakeFeinted` stands in for elsewhere.
+			const snake = snakeFeintOf(kept, now);
+			return { feinted: state.feinted, snakeFeinted: snake.snake && !snake.spent, snakeFeint: snake };
 		}
 	},
+	// Unbeatable Stance: damaged by one of the roller's melee weapons in this fight (p182; M151), unknown outside one.
+	{ conditions: ["targetMeleeHurt"], read: (roller, target) => ({ meleeHurt: meleeHurtBy(roller, target) }) },
 	// Coiled Stance: the target's Reflex bonus below the roller's (p187).
 	{ conditions: ["targetReflexBelow"], read: (roller, target) => ({ reflexBelow: reflexBelow(reflexOf(target), reflexOf(roller)) }) },
 	// Closed Stance: the two share a square (p186).
@@ -205,7 +215,40 @@ export async function recordSeduced(actor, uuid) {
 export async function recordFeint(actor, target, { snake = false } = {}) {
 	const combat = game.combat?.started ? game.combat : null;
 	if (!actor || !target || !combat || !readsCondition(actor, "targetFeinted")) return;
-	await actor.setFlag(SYSTEM_ID, FEINT_FLAG, withFeint(actor.getFlag(SYSTEM_ID, FEINT_FLAG), { uuid: target.uuid, combat: combat.id, round: combat.round, snake }));
+	// The weapon Snake Strike drew this round, if its free draw was taken (M151).
+	const drawn = snake ? actor.getFlag(SYSTEM_ID, SNAKE_DRAW_FLAG) : null;
+	const weapon = drawn?.combat === combat.id && drawn.round === combat.round ? drawn.weapon ?? "" : "";
+	await actor.setFlag(SYSTEM_ID, FEINT_FLAG, withFeint(actor.getFlag(SYSTEM_ID, FEINT_FLAG), { uuid: target.uuid, combat: combat.id, round: combat.round, snake, weapon }));
+}
+
+/** The flag on a character keeping the weapon Snake Strike's free draw readied, and in which combat and round (M151). */
+const SNAKE_DRAW_FLAG = "snakeDraw";
+
+/**
+ * Keep the weapon a character drew with a cheaper action that keeps its draw (`keepsDraw`, Snake Strike's free one,
+ * p177; M151), for the Feint that follows it this round. The drawer's client.
+ * @param {Actor} actor
+ * @param {object} rule The `actionTime` rule taken.
+ * @param {string|null|undefined} weapon The weapon's id.
+ */
+export async function recordSnakeDraw(actor, rule, weapon) {
+	const combat = game.combat?.started ? game.combat : null;
+	if (!rule?.keepsDraw || !weapon || !combat || !actor?.isOwner) return;
+	await actor.setFlag(SYSTEM_ID, SNAKE_DRAW_FLAG, { weapon, combat: combat.id, round: combat.round });
+}
+
+/**
+ * Mark Snake Strike's die on an opponent used by an attack card's hit, or given back when a boost turns the hit around
+ * (p177; M151). The GM's client, from module/actions/hit-triggers.js syncHitCard.
+ * @param {Actor|null} actor
+ * @param {string} uuid The opponent's.
+ * @param {boolean} spent
+ */
+export async function markSnakeSpent(actor, uuid, spent) {
+	const kept = actor?.getFlag?.(SYSTEM_ID, FEINT_FLAG);
+	if (!Array.isArray(kept) || !uuid) return;
+	const after = withSnakeSpent(kept, uuid, spent);
+	if (!foundry.utils.objectsEqual({ kept }, { kept: after })) await actor.setFlag(SYSTEM_ID, FEINT_FLAG, after);
 }
 
 /**

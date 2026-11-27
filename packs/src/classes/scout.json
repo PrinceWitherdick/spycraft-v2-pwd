@@ -304,7 +304,15 @@
 						"roll": "save",
 						"value": "@cell.bonus",
 						"when": {
-							"ask": true
+							"against": [
+								"cold",
+								"fire",
+								"heat",
+								"starvation",
+								"thirst",
+								"underwater",
+								"naturesFury"
+							]
 						},
 						"text": "Against cold, fire or heat, starvation, thirst, underwater hazards or nature's fury"
 					}

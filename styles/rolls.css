@@ -582,6 +582,44 @@ the border instead. */
 	font-weight: bold;
 }
 
+/* A group attack (M154): a row per attacker, its marks in one centred row, the eye opening its own card out. */
+.spycraft-group-attack .spycraft-group-attack__marks {
+	display: inline-flex;
+	align-items: center;
+	justify-content: flex-end;
+	flex-wrap: wrap;
+	gap: 0.25rem;
+}
+
+.spycraft-group-attack .spycraft-group-card__table :is(th, td) {
+	vertical-align: middle;
+}
+
+.spycraft-group-attack .spycraft-group-attack__open {
+	width: 1.75rem;
+	text-align: right;
+}
+
+.spycraft-group-attack .spycraft-group-attack__open .spycraft-icon-button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.spycraft-group-attack .spycraft-group-attack__open .spycraft-icon-button[aria-pressed="true"] {
+	background: var(--spycraft-ink);
+	color: var(--spycraft-on-ink);
+}
+
+.spycraft-group-attack .spycraft-group-attack__row--miss th {
+	opacity: 0.7;
+}
+
+/* A member's own attack card, folded under its group card until opened. */
+.chat-message.spycraft-group-member--folded {
+	display: none;
+}
+
 /* Fields show only for the modes they list in data-modes. */
 .spycraft-group-check[data-mode="team"] .spycraft-only:not([data-modes~="team"]),
 .spycraft-group-check[data-mode="cooperative"] .spycraft-only:not([data-modes~="cooperative"]),

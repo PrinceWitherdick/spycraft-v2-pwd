@@ -154,7 +154,8 @@ const ENDING_ICONS = Object.freeze({
  * @param {object} facts callToAction's, and `chase`: the round's Advantages started a chase; `quick`: the conflict
  *   may still be settled the quick way (p373, p382, p384); `mismatched`: a mismatched chase may still be one opposed
  *   check (p366); `endings`: a finished chase's ending moves still open
- *   (p369); `leap`: an Impact between vehicles waits on the GC's leave to leap aboard (p369).
+ *   (p369); `leap`: an Impact between vehicles waits on the GC's leave to leap aboard (p369); `cancelQuick`: a quick
+ *   version may still be taken back, its check unrolled or its card gone (M157).
  * @returns {{action: string, icon: string, label: string, disabled?: boolean, tooltip?: string}[]} Labels and tooltips as keys.
  */
 export function stageActions(facts) {
@@ -185,7 +186,11 @@ export function stageActions(facts) {
 		...(facts.hacking ? [button("startTransfer", "fa-solid fa-file-export", "startTransfer", { tooltip: "spycraft.conflict.startTransferHint" })] : []),
 		...(facts.interrogating ? [button("inflict", "fa-solid fa-hand-back-fist", "inflictAct", { tooltip: "spycraft.conflict.inflictActHint" })] : [])
 	];
+	const cancelQuick = facts.cancelQuick ? [button("cancelQuick", "fa-solid fa-rotate-left", "cancelQuick", { tooltip: "spycraft.conflict.cancelQuickHint" })] : [];
 	switch (facts.stage) {
+		// A quick version's task or contest decides it outside the rounds; the GC may take it back (M157).
+		case "quick":
+			return cancelQuick;
 		case "choose":
 		case "reveal":
 			return [
@@ -208,7 +213,8 @@ export function stageActions(facts) {
 				...leap,
 				...tools,
 				...fight,
-				...(facts.settled ? [button("resolvePrompts", "fa-solid fa-gavel", "resolvePrompts")] : [])
+				...(facts.settled ? [button("resolvePrompts", "fa-solid fa-gavel", "resolvePrompts")] : []),
+				...cancelQuick
 			];
 		case "next":
 			return [

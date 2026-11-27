@@ -39,7 +39,9 @@ describe("the world store's encoding (module/world-store.js)", () => {
 
 	it("turns arrays into objects keyed by index, so an update can change one element", () => {
 		expect(encode([5, 6])).toEqual({ __list: 2, 0: 5, 1: 6 });
-		expect(decode({ __list: 3, 0: "a", 2: "c" })).toEqual(["a", null, "c"]);
+		// A missing index is a hole two writes left, dropped (M157); a null stored stays.
+		expect(decode({ __list: 3, 0: "a", 2: "c" })).toEqual(["a", "c"]);
+		expect(decode({ __list: 3, 0: "a", 1: null, 2: "c" })).toEqual(["a", null, "c"]);
 	});
 
 	it("escapes keys an update would split or read as an operator", () => {

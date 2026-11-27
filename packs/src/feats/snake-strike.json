@@ -26,7 +26,8 @@
 					"ask": true
 				},
 				"text": "Snake Strike: drawing a weapon unused this combat, and Feinting with it, on an opponent you haven't struck this way this combat",
-				"oncePerOpponent": "combat"
+				"oncePerOpponent": "combat",
+				"keepsDraw": true
 			},
 			{
 				"id": "sneak",
@@ -34,8 +35,7 @@
 				"key": "sneakDice",
 				"value": 1,
 				"when": {
-					"targetFeinted": "snake",
-					"ask": true
+					"targetFeinted": "snake"
 				},
 				"text": "Snake Strike: your first hit this round on the opponent you Snake Strike Feinted, with the weapon you drew"
 			}

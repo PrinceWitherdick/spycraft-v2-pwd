@@ -3,8 +3,13 @@ import { chaseOperators } from "../actions/conflict.js";
 import { fluidLabel, initiativeMode } from "../actions/initiative.js";
 import { signed, t } from "../i18n.js";
 import { limitFluid } from "../rules/initiative.js";
+import { drawWaiting, forEachTracker, mountUnderHeader } from "../chat/waiting.js";
+import { SETTINGS, getSetting } from "../settings.js";
 import { combatWindowPosition, noteCombatWindowClosed } from "./combat-window.js";
 import { FluidInitiativeApp } from "./FluidInitiativeApp.js";
+import { attackWithGroup, kindTokens, mayAttackTogether, npcHealthMode, readiedShots, shownHealthWord, toughPips } from "../actions/crowd.js";
+import { passesOverUnable } from "../documents/combat.js";
+import { ConflictTracker, conflictsAlongside } from "./ConflictTracker.js";
 
 const { CombatTracker } = foundry.applications.sidebar.tabs;
 
@@ -47,6 +52,13 @@ export class SpycraftCombatTracker extends CombatTracker {
 				visible: () => game.user.isGM && Boolean(this.viewed) && !this.viewed.started,
 				onClick: () => setUpSurprise(this.viewed)
 			},
+			// A chase out of the fight, its sides from the combat's (M161 item 4).
+			{
+				label: "spycraft.conflict.starting.chaseFromFight",
+				icon: "fa-solid fa-car-side",
+				visible: () => game.user.isGM && Boolean(this.viewed),
+				onClick: () => ConflictTracker.startChaseFrom(this.viewed)
+			},
 			...[
 				["all", "spycraft.combat.groupInitiativeAll", "fa-solid fa-people-group"],
 				["actor", "spycraft.combat.groupInitiativeKinds", "fa-solid fa-users-rectangle"]
@@ -60,6 +72,38 @@ export class SpycraftCombatTracker extends CombatTracker {
 		];
 	}
 
+	/**
+	 * A combatant's row menu (M154): roll its kind's Initiative again, and attack with all of its kind on the map.
+	 * **Unsure:** v14's entry callbacks are read here as v14's encounter menu's are (label, visible, onClick); the
+	 * row is found from whichever argument is an element.
+	 * @override
+	 */
+	_getEntryContextOptions() {
+		const combatantOf = (...args) => {
+			const element = args.find((arg) => arg instanceof HTMLElement) ?? args.find((arg) => arg?.currentTarget instanceof HTMLElement)?.currentTarget;
+			const row = element?.closest?.("[data-combatant-id]");
+			return row ? this.viewed?.combatants.get(row.dataset.combatantId) ?? null : null;
+		};
+		return [
+			{
+				label: "spycraft.squad.rollAgain",
+				icon: "fa-solid fa-dice-d20",
+				visible: (...args) => game.user.isGM && (this.viewed?.kindOf?.(combatantOf(...args)).length ?? 0) > 0,
+				onClick: (...args) => {
+					const combatant = combatantOf(...args);
+					if (combatant) return this.viewed.rollGroupInitiative([this.viewed.kindOf(combatant)]);
+				}
+			},
+			{
+				label: "spycraft.squad.attackAllOf",
+				icon: "fa-solid fa-people-arrows",
+				visible: (...args) => Boolean(this.viewed?.started) && mayAttackTogether(kindTokens(combatantOf(...args))),
+				onClick: (...args) => attackWithGroup(kindTokens(combatantOf(...args)))
+			},
+			...(super._getEntryContextOptions?.() ?? [])
+		];
+	}
+
 	/** @override */
 	async _onRender(context, options) {
 		// Foundry's tracker looks up the viewed combat's change in renderData and throws when an update
@@ -67,6 +111,9 @@ export class SpycraftCombatTracker extends CombatTracker {
 		if (Array.isArray(options.renderData)) options.renderData = [...options.renderData, { _id: this.viewed?.id }];
 		await super._onRender(context, options);
 		const combat = this.viewed;
+		// The cards the fight still waits on, at the head of the tracker (M152).
+		drawWaiting(this.element, combat ?? null);
+		drawConflicts(this.element, combat ?? null);
 		if (!combat) return;
 		const fluid = initiativeMode() === "fluid";
 		// A surprise round says so in place of its number (p325).
@@ -74,6 +121,8 @@ export class SpycraftCombatTracker extends CombatTracker {
 		if (title && combat.isSurpriseRound) title.textContent = t("spycraft.combat.surpriseRound");
 		const surprise = new Set(combat.surpriseList);
 		const operators = chaseOperators(combat);
+		const passing = passesOverUnable();
+		const healthMode = npcHealthMode();
 		for (const row of this.element.querySelectorAll("li.combatant[data-combatant-id]")) {
 			const combatant = combat.combatants.get(row.dataset.combatantId);
 			if (!combatant?.system || !combatant.visible) continue;
@@ -100,7 +149,41 @@ export class SpycraftCombatTracker extends CombatTracker {
 			if (system.jointLeader && system.jointRound === combat.round) icon("fa-people-group", t("spycraft.combat.jointShort"));
 			if (system.refreshRound !== null) icon("fa-mug-hot", t("spycraft.combat.refreshShort"));
 			if (!combat.started && surprise.has(combatant.id)) icon("fa-user-ninja", t("spycraft.combat.surpriseShort"));
+			// Passed over while they can't act (M154).
+			if (combat.started && passing && combatant.actor?.system?.conditionEffects?.noActions) {
+				icon("fa-forward", t("spycraft.squad.passedOver"));
+				row.classList.add("spycraft-passed-over");
+			}
 			box.prepend(badge);
+			// How hurt an NPC looks, tough's pips for the GC, and the readied weapon's shots for its owner (M154).
+			const details = document.createElement("span");
+			details.className = "spycraft-crowd-row";
+			const word = shownHealthWord(combatant.actor, healthMode);
+			if (word) {
+				const tag = document.createElement("span");
+				tag.className = "spycraft-crowd-row__health";
+				tag.textContent = word;
+				details.append(tag);
+			}
+			const pips = game.user.isGM ? toughPips(combatant.actor) : 0;
+			if (pips) {
+				const tough = document.createElement("span");
+				tough.className = "spycraft-crowd-row__tough";
+				tough.textContent = "◆".repeat(Math.min(pips, 5));
+				tough.dataset.tooltip = t("spycraft.squad.toughLeft", { count: pips });
+				details.append(tough);
+			}
+			const shots = combatant.isOwner ? readiedShots(combatant.actor) : null;
+			if (shots) {
+				const ammo = document.createElement("span");
+				ammo.className = "spycraft-crowd-row__shots";
+				ammo.textContent = shots.text;
+				ammo.dataset.tooltip = shots.tooltip;
+				ammo.setAttribute("aria-label", shots.tooltip);
+				ammo.prepend(Object.assign(document.createElement("i"), { className: "fa-solid fa-gun", inert: true }), " ");
+				details.append(ammo);
+			}
+			if (details.childElementCount) (row.querySelector(".token-name") ?? row).append(details);
 			// The half actions left this round, for the owner and GM (p325).
 			if (combat.started && combatant.isOwner) {
 				const left = Math.max(0, combatantBudget(combatant, operators).halves - system.spent);
@@ -133,4 +216,63 @@ export class SpycraftCombatTracker extends CombatTracker {
 		const combatant = this.viewed?.combatants.get(target.closest("[data-combatant-id]")?.dataset.combatantId);
 		if (combatant) FluidInitiativeApp.open(combatant);
 	}
+}
+
+/**
+ * The conflicts running alongside the fight, as a strip at the head of the tracker (M161 item 4): each one's Lead and
+ * step, "pick now" when it asks something of this user, and a button that opens the conflict.
+ * @param {HTMLElement} element The tracker.
+ * @param {Combat|null} combat
+ */
+function drawConflicts(element, combat) {
+	if (!element) return;
+	// Under the header, as the cards the fight waits on are (module/chat/waiting.js).
+	mountUnderHeader(element, ".spycraft-combat-conflicts", conflictStrip(combat));
+}
+
+/**
+ * Whether a conflict runs alongside a fight, read from the stored conflicts without copying them.
+ * @param {Combat|null} combat
+ * @returns {boolean}
+ */
+const runsAlongside = (combat) => Boolean(combat)
+	&& Object.values(getSetting(SETTINGS.conflicts) ?? {}).some((conflict) => conflict?.status === "active" && conflict.combat === combat.id);
+
+/**
+ * The strip of conflicts running alongside a fight, or null with none.
+ * @param {Combat|null} combat
+ * @returns {HTMLElement|null}
+ */
+function conflictStrip(combat) {
+	const rows = runsAlongside(combat) ? conflictsAlongside(combat) : [];
+	if (!rows.length) return null;
+	const strip = document.createElement("ul");
+	strip.className = "spycraft spycraft-combat-conflicts";
+	for (const row of rows) {
+		const item = document.createElement("li");
+		const text = document.createElement("span");
+		text.className = "spycraft-combat-conflicts__text";
+		text.textContent = row.text;
+		if (row.act) {
+			const now = document.createElement("span");
+			now.className = "spycraft-combat-conflicts__act";
+			now.textContent = ` ${t("spycraft.conflict.starting.pickNow")}`;
+			now.dataset.tooltip = row.now;
+			text.append(now);
+		}
+		const open = document.createElement("button");
+		open.type = "button";
+		open.append(Object.assign(document.createElement("i"), { className: "fa-solid fa-chess-knight", inert: true }), " ", t("spycraft.conflict.starting.open"));
+		open.addEventListener("click", () => ConflictTracker.show(row.id));
+		item.append(text, open);
+		strip.append(item);
+	}
+	return strip;
+}
+
+/**
+ * Draw the strip again in the sidebar tracker and its window, as a conflict changes (M161 item 4).
+ */
+export function redrawConflicts() {
+	forEachTracker(drawConflicts);
 }

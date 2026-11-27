@@ -3,12 +3,13 @@ import { synergyBoost } from "../../chat/group-card.js";
 import { t, warn } from "../../i18n.js";
 import { cardOutcome } from "../../rules/check-card.js";
 import { sideHelp } from "../../rules/conflict-play.js";
+import { activeHelpers } from "../../rules/conflict-table.js";
 import { PROMPT_TAGS, crisisCheck, promptCheck, promptModifiers, roleOf, sidePowerItems } from "../../rules/conflicts.js";
 import { rollSkillCheck } from "../check.js";
 import { rollSave } from "../save.js";
 import { documentOf as actorOf } from "../vehicle-feats.js";
 import { helpId } from "./constants.js";
-import { sideCheck, sideHelpers, sideModifiers, sideRoller } from "./reading.js";
+import { controlsSide, sideCheck, sideHelpers, sideModifiers, sideRoller } from "./reading.js";
 import { conflictAction } from "./run.js";
 
 // ---------- Linked check cards ----------
@@ -32,13 +33,51 @@ export function indexMessage(message) {
 }
 
 /**
- * The card linked to a side this round, or to one of its prompts or helpers.
+ * Where a conflict keeps the card it accepted for a side this round, or for one of its prompts or helpers (M157).
+ * @param {{round: number, side: string, prompt?: string|null}} link
+ * @returns {string}
+ */
+export const cardSlot = ({ round, side, prompt }) => `${round}|${prompt ?? ""}|${side}`;
+
+/**
+ * The card linked to a side this round, or to one of its prompts or helpers: the one the GC's client accepted and
+ * recorded on the conflict (M157), or, for a conflict from before that record, the latest this client saw.
  * @param {object} conflict
  * @param {string} side
  * @param {string|null} [prompt]
  * @returns {ChatMessage|undefined}
  */
-const linkedCard = (conflict, side, prompt = null) => game.messages.get(linkedCards.get(linkKey({ id: conflict.id, round: conflict.round, side, prompt })));
+export function linkedCard(conflict, side, prompt = null) {
+	if (conflict.cards) return game.messages.get(conflict.cards[cardSlot({ round: conflict.round, side, prompt })] ?? "");
+	return game.messages.get(linkedCards.get(linkKey({ id: conflict.id, round: conflict.round, side, prompt })));
+}
+
+/**
+ * Whether a conflict's slot for a card's link is open (M157): the conflict keeps its cards and is active, the link is
+ * this round's, and no card still in the log holds the slot (its card deleted frees it).
+ * @param {object|null|undefined} conflict
+ * @param {{round: number, side: string, prompt?: string|null}|null|undefined} link
+ * @returns {boolean}
+ */
+export function slotOpen(conflict, link) {
+	if (!conflict?.cards || conflict.status !== "active" || !link || link.round !== conflict.round) return false;
+	const held = conflict.cards[cardSlot(link)];
+	return !(held && game.messages.has(held));
+}
+
+/**
+ * Whether a card may take a conflict's slot (M157): the first for the round's side, prompt or helper, rolled by a user who
+ * plays that side, while the slot is free (its card deleted frees it).
+ * @param {object} conflict
+ * @param {ChatMessage} message
+ * @returns {boolean}
+ */
+export function acceptsCard(conflict, message) {
+	const link = cardState(message)?.conflict;
+	if (!slotOpen(conflict, link)) return false;
+	const author = message.author;
+	return Boolean(author) && controlsSide(conflict, link.side, author);
+}
 
 /**
  * A roll for a side this round, or for one of its prompts or helpers: from
@@ -86,7 +125,9 @@ export function readRoll(conflict, side, prompt = null) {
  * @returns {Map<string, object|null>}
  */
 export function helperRolls(conflict, side) {
-	return new Map(sideHelpers(conflict, side).map((actor) => [actor.uuid, readRoll(conflict, side, { id: helpId(actor.uuid) })]));
+	// A helper sitting the round out doesn't hold it (M160 item 4).
+	const helpers = activeHelpers(sideHelpers(conflict, side).map((actor) => actor.uuid), conflict.sitOut?.[side]);
+	return new Map(helpers.map((uuid) => [uuid, readRoll(conflict, side, { id: helpId(uuid) })]));
 }
 
 /**
@@ -134,7 +175,8 @@ export async function rollForSide(conflict, side, twist = null) {
 	const actor = sideRoller(conflict, side);
 	if (!actor) return conflictAction("flatRoll", { id: conflict.id, side });
 	const { skill, check, attribute, tags } = sideCheck(conflict, side, twist);
-	const { modifier, error } = sideModifiers(conflict, side);
+	// A Twist's Bluff check isn't a Maneuver check, so the fastest vehicle's bonus stays off it (Table 6.1 **; M158).
+	const { modifier, error } = sideModifiers(conflict, side, { twist });
 	const powerItems = sidePowerItems(conflict, side);
 	return rollSkillCheck(actor, skill, {
 		check: check ?? "",
@@ -164,7 +206,7 @@ export async function rollForHelper(conflict, side, uuid) {
 	// The leader's own skill carries the conflict's tags; a Strategy's or Twist's other skill carries none.
 	const own = sideCheck(conflict, side);
 	const tags = leader.check ? null : (leader.skill === own.skill ? own.tags : []);
-	const { modifier, error } = sideModifiers(conflict, side);
+	const { modifier, error } = sideModifiers(conflict, side, { maneuver: String(leader.check ?? "").startsWith("maneuver") });
 	const help = sideHelp({ leaderResult: leader.baseResult ?? leader.result, helpers: [] });
 	return rollSkillCheck(actor, leader.skill, {
 		check: leader.check ?? "",
@@ -189,8 +231,9 @@ export async function rollForPrompt(conflict, prompt, save, pick = 0) {
 	const role = roleOf(conflict, prompt.side);
 	// What covers every check of the conflict, not just the opposed one: the fastest pilot's Room bonus on a chase's
 	// Maneuver checks, a manhunt's clues, a strung-along infiltrator's error range (p366, p381, p387; M137).
+	// The fastest vehicle's bonus is its own pilot's (M158).
 	const every = (maneuver) => {
-		const { value, error } = promptModifiers(conflict, role, { maneuver });
+		const { value, error } = promptModifiers(conflict, role, { maneuver, pilot: actor.uuid });
 		return value || error ? { modifier: value, error } : {};
 	};
 	const link = { id: conflict.id, round: conflict.round, side: prompt.side, prompt: prompt.id };

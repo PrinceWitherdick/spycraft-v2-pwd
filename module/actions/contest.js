@@ -1,7 +1,7 @@
 import { appendControls, cardData, flagState, flaggedMessages, renderCard } from "../chat/cards.js";
 import { cardState, checkCardUpdate } from "../chat/check-card.js";
 import { skillLabel, t, warn } from "../i18n.js";
-import { askActiveGm } from "../queries.js";
+import { askActiveGm, noteNoGm } from "../queries.js";
 import { cardOutcome } from "../rules/check-card.js";
 import { sideHelp } from "../rules/conflict-play.js";
 import { synergyBoost } from "../chat/group-card.js";
@@ -305,6 +305,7 @@ export async function updateContest(message, change = {}) {
  * @param {string} sideKey
  */
 async function rollFor(message, sideKey) {
+	noteNoGm();
 	const state = contestState(message);
 	const kind = KINDS.get(state?.kind);
 	const side = state?.sides.find((entry) => entry.key === sideKey);
@@ -538,6 +539,29 @@ export function openContests(kind) {
 		const state = contestState(message);
 		return !state.over && (!kind || state.kind === kind);
 	});
+}
+
+/**
+ * What a contest card still waits on, for the combat window's waiting list (M152): whether it's still going, the names
+ * of the sides' rollers who haven't rolled this round, and whether one of them is this user's to roll.
+ * @param {ChatMessage} message
+ * @returns {{pending: boolean, who: string[], mine: boolean, title: string}|null} Null for a message that isn't one.
+ */
+export function contestWaiting(message) {
+	const state = contestState(message);
+	if (!state) return null;
+	const kind = KINDS.get(state.kind);
+	const title = kind?.title(state) ?? "";
+	if (state.over) return { pending: false, who: [], mine: false, title };
+	const held = Boolean(kind?.waiting?.(state));
+	const unrolled = held ? [] : sidesOf(message, state).filter((side) => !side.outcome);
+	const rollers = unrolled.map((side) => fromUuidSync(kind?.roller(state, side) ?? "") ?? null);
+	return {
+		pending: true,
+		who: unrolled.map((side, index) => rollers[index]?.name ?? side.name),
+		mine: rollers.some((actor) => Boolean(actor?.isOwner) && !game.user.isGM),
+		title
+	};
 }
 
 /**

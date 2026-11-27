@@ -18,14 +18,14 @@ const pack = (dir, file) => JSON.parse(fs.readFileSync(`packs/src/${dir}/${file}
 const rulesOf = (dir, file) => pack(dir, file).system.rules ?? [];
 
 describe("electronic picks one to each team member (Table 4.9 †, p229)", () => {
-	it("marks the radios, the receiver and the transceivers, not the laptops (Q16)", () => {
+	it("marks the radios only, not the laptops, receiver or transceivers the note's recharge also covers (Q16)", () => {
 		const marked = fs.readdirSync("packs/src/gear").filter((file) => file.endsWith(".json"))
 			.map((file) => JSON.parse(fs.readFileSync(`packs/src/gear/${file}`, "utf8")))
 			.filter((doc) => doc.system?.perTeam).map((doc) => doc.name);
 		expect([...new Set(marked)].sort()).toEqual([
-			"Radio, tactical or headset", "Radio, tactical or headset (encrypted)", "Receiver, audio/video", "Transceiver, audio/video"
+			"Radio, tactical or headset", "Radio, tactical or headset (encrypted)"
 		]);
-		expect(marked).toHaveLength(6);
+		expect(marked).toHaveLength(3);
 		expect(pack("gear", "computer-laptop-cal1").system.perTeam).toBe(false);
 	});
 });

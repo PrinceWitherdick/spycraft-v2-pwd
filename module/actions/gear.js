@@ -2,7 +2,6 @@ import { postCard, postNote, renderCard } from "../chat/cards.js";
 import { CALIBERS, CATEGORY_LETTERS } from "../config.js";
 import { AgentModel } from "../data-models/agent.js";
 import { money, signed, t, warn } from "../i18n.js";
-import { DOPPELGANGER_FLAG } from "../rules/class-extras.js";
 import { requestDc } from "../rules/core-tables.js";
 import { matchWhen } from "../rules/feat-conditions.js";
 import { appliedNames, ruleEffects } from "../rules/feat-rules.js";
@@ -861,8 +860,7 @@ function clearedGear() {
  * @returns {Promise<number|null>} Items removed, or null if cancelled.
  */
 export async function endMission() {
-	// A Doppelganger's copy goes at End Mission's first step, so its gear isn't counted (p37; module/actions/doppelganger.js).
-	const gear = game.actors.filter((actor) => actor.type === "agent" && !actor.flags?.[SYSTEM_ID]?.[DOPPELGANGER_FLAG]).map((actor) => ({ actor, ...missionGearOf(actor) }));
+	const gear = game.actors.filter((actor) => actor.type === "agent").map((actor) => ({ actor, ...missionGearOf(actor) }));
 	const count = gear.reduce((sum, { ids }) => sum + ids.length, 0);
 	const confirmed = await spycraftDialog.confirm({
 		window: { title: t("spycraft.dice.endMission") },
@@ -921,6 +919,12 @@ export async function newMission() {
 		caliber: current
 	}, label, { label, icon: "fa-solid fa-flag", okIcon: "fa-solid fa-flag" });
 	if (!form) return null;
+	// A conflict left running would keep its floor under stress, its ranges and its drivers' actions into the new
+	// mission: the GC may end each with no winner first (M157).
+	const { clearEndedConflicts, endRunningConflicts } = await import("./conflict.js");
+	await endRunningConflicts();
+	// The ended ones leave the window, unless a change still waits on them (M161 item 5).
+	await clearEndedConflicts();
 	const caliber = Math.clamp(Number(form.caliber) || current, Math.min(...CALIBERS), Math.max(...CALIBERS));
 	// Under Long-Term Gear a Freelance agent's cash on hand is kept (p224): what's left now is carried into the mission.
 	const carried = game.actors.filter(keepsGear).map((actor) => ({ actor, amount: carriedCash(actor.system.cashOnHand) }));

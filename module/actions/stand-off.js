@@ -13,6 +13,7 @@ import {
 	standOffOver,
 	standOffStress
 } from "../rules/stand-off.js";
+import { standOffAsked } from "../rules/turn-panel.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { answererFor, askAnswerer } from "../queries.js";
 import { rollerDice, spendRollerDice } from "./action-dice.js";
@@ -22,9 +23,9 @@ import { addStatus } from "./conditions.js";
 import { contestState, contestsOf, openContests, postContest, registerContestKind, updateContest } from "./contest.js";
 import { applyDamage, targetKind } from "./damage.js";
 import { dropVulnerable } from "./grapple.js";
-import { addFluid } from "./initiative.js";
+import { addFluid, combatantOf } from "./initiative.js";
 import { rollSave } from "./save.js";
-import { shownName } from "./scene.js";
+import { actorToken, distanceBetween, shownName } from "./scene.js";
 import { spycraftDialog } from "../dialogs.js";
 
 /**
@@ -83,12 +84,20 @@ async function answerOffer({ attacker: attackerUuid, target: targetUuid, weapon,
 	const attacker = fromUuidSync(attackerUuid);
 	const no = { accepted: false, success: false };
 	if (!target?.isOwner || !attacker) return no;
-	const accepted = await spycraftDialog.confirm({
+	// A tick on the question stops it being asked again this fight (M153); the turn panel turns it back on.
+	const combatant = combatantOf(target);
+	const tick = combatant?.combat?.started
+		? `<label class="spycraft-stand-off__quiet"><input type="checkbox" name="quiet"> ${t("spycraft.turnPanel.standOffQuiet")}</label>` : "";
+	const answer = (accepted) => ({ callback: (_event, button) => ({ accepted, quiet: Boolean(button.form?.elements.quiet?.checked) }) });
+	const reply = await spycraftDialog.confirm({
 		window: { title: t("spycraft.standOff.title") },
-		content: `<p>${t("spycraft.standOff.offer", { name: attacker.name, target: target.name, weapon, dc })}</p>`,
+		content: `<p>${t("spycraft.standOff.offer", { name: attacker.name, target: target.name, weapon, dc })}</p>${tick}`,
+		yes: answer(true),
+		no: answer(false),
 		rejectClose: false
 	});
-	if (!accepted) return no;
+	if (reply?.quiet && combatant?.isOwner) await combatant.update({ "system.standOffAsk": false });
+	if (!reply?.accepted) return no;
 	// Showdown spends a use in place of the action die (p52; M106): asked while there are dice to spend instead.
 	const freeRule = free ? await showdownRule(target, free) : null;
 	const useFree = Boolean(freeRule) && (rollerDice(target).value < STAND_OFF.dice || await spycraftDialog.confirm({
@@ -150,6 +159,10 @@ export async function offerStandOff(attacker, target, { weapon, distance }) {
 	const free = await showdownRule(target.actor);
 	const dice = rollerDice(target.actor).value + (free ? STAND_OFF.dice : 0);
 	if (!canStandOff({ special: true, dice, distance, cqb })) return false;
+	// In a fight, a character whose combatant says not to isn't asked: the GC's NPCs by default, and anyone who ticked
+	// "don't ask me this fight" (M153).
+	const asked = combatantOf(target.actor);
+	if (asked?.combat?.started && !standOffAsked(asked.system.standOffAsk, target.actor.hasPlayerOwner)) return false;
 	const data = {
 		attacker: attacker.uuid, target: target.actor.uuid, weapon, dc: standOffDc(attacker.system.combat?.baseAttack ?? 0), ...(free ? { free: free.ref } : {})
 	};
@@ -329,6 +342,10 @@ const ACTIONS = {
 		const side = state.sides.find((entry) => entry.key === key);
 		if (activeCampaign().noStandOffJoin) return null;
 		if (!actor || !side || !actsFor(user, uuid) || state.sides.some((entry) => entry.members.some((member) => member.uuid === uuid))) return null;
+		// Only from within CQB Range of someone in it, and as a half action (p362; M150).
+		if (!inJoiningRange(actor, state)) return null;
+		const { takeAction } = await import("./combat-actions.js");
+		await takeAction(actor, "half");
 		await addStatus(actor, "vulnerable");
 		const sides = state.sides.map((entry) => (entry === side
 			? { ...entry, members: [...entry.members, { uuid, name: name || actor.name, hurt: hurt(actor) }] }
@@ -342,6 +359,22 @@ const ACTIONS = {
 		return { waiting: false, round: (state.round ?? 1) + (state.started ? 1 : 0), started: true };
 	}
 };
+
+/**
+ * Whether a character may join a stand off from where they stand (p362; M150): within CQB Range of someone still in
+ * it. Without tokens on one scene to measure, the table decides.
+ * @param {Actor} actor
+ * @param {object} state
+ * @returns {boolean}
+ */
+function inJoiningRange(actor, state) {
+	const own = actorToken(actor);
+	const others = everyone(state).filter((member) => !member.out).map((member) => actorToken(fromUuidSync(member.uuid))).filter(Boolean);
+	const measurable = own && others.filter((token) => token.parent === own.parent);
+	if (!measurable?.length) return true;
+	const range = cqbRange(activeCampaign());
+	return measurable.some((token) => distanceBetween(own.object ?? own, token.object ?? token) <= range);
+}
 
 /**
  * Buttons on a stand off card for this user.
@@ -358,7 +391,7 @@ function controls(state, user) {
 	}
 	// A controlled token not yet in it may join either side, unless gladiators forbids it (p409).
 	const joiner = canvas.ready && !activeCampaign().noStandOffJoin ? canvas.tokens.controlled.find((token) => token.actor?.isOwner) : null;
-	if (joiner && !state.sides.some((side) => side.members.some((member) => member.uuid === joiner.actor.uuid))) {
+	if (joiner && !state.sides.some((side) => side.members.some((member) => member.uuid === joiner.actor.uuid)) && inJoiningRange(joiner.actor, state)) {
 		for (const side of state.sides) {
 			list.push({
 				action: "join", data: { uuid: joiner.actor.uuid, side: side.key, name: joiner.name }, icon: "fa-solid fa-user-plus",
@@ -380,6 +413,34 @@ async function onCreated(message) {
 	for (const member of everyone(state)) {
 		const actor = fromUuidSync(member.uuid);
 		if (actor) await addStatus(actor, "vulnerable");
+	}
+}
+
+/**
+ * A stand off card deleted before it's over leaves no one vulnerable for it (M149). Active GM.
+ * @param {ChatMessage} message
+ */
+async function onDeleted(message) {
+	const state = contestState(message);
+	if (state?.kind !== "standOff" || state.over || game.user !== game.users.activeGM) return;
+	for (const member of everyone(state)) {
+		const actor = fromUuidSync(member.uuid);
+		if (actor) await dropVulnerable(actor, { endingStandOff: message.id });
+	}
+}
+
+/**
+ * A member whose token is deleted leaves every stand off they're in, which ends one with a side left alone (M149).
+ * Active GM.
+ * @param {TokenDocument} token
+ */
+async function onTokenDeleted(token) {
+	if (game.user !== game.users.activeGM) return;
+	if (token.actorLink && token.parent?.tokens.some((other) => other.id !== token.id && other.actorId === token.actorId)) return;
+	const uuid = token.actorLink ? `Actor.${token.actorId}` : (token.actor?.uuid ?? `${token.uuid}.Actor.${token.actorId}`);
+	for (const message of contestsOf(uuid, "standOff")) {
+		const state = contestState(message);
+		await updateContest(message, await leave(message, state, uuid, t("spycraft.standOff.gone", { name: token.name })));
 	}
 }
 
@@ -462,6 +523,8 @@ export function registerStandOffs() {
 		actions: ACTIONS
 	});
 	Hooks.on("createChatMessage", onCreated);
+	Hooks.on("deleteChatMessage", (message) => onDeleted(message).catch((error) => console.error(error)));
+	Hooks.on("deleteToken", (token) => onTokenDeleted(token).catch((error) => console.error(error)));
 	Hooks.on("updateCombat", onCombatRound);
 	Hooks.on("updateActor", onActorUpdated);
 }

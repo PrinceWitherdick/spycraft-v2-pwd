@@ -26,10 +26,15 @@ import "./conflict/actions-advantages.js";
 import "./conflict/actions-next.js";
 import "./conflict/actions-endings.js";
 import "./conflict/actions-closing.js";
+import "./conflict/actions-cards.js";
+import "./conflict/actions-fleet.js";
+import "./conflict/actions-table.js";
+import "./conflict/actions-undo.js";
 
 export { STEPS } from "./conflict/constants.js";
 export {
 	allConflicts,
+	bribeFloor,
 	moveConflict,
 	canTwist,
 	conflictList,
@@ -51,7 +56,13 @@ export {
 	sideStrategies
 } from "./conflict/reading.js";
 export { helperRolls, promptStatus, readRoll, rollForHelper, rollForPrompt, rollForSide } from "./conflict/rolls.js";
-export { advantageEntry, commandsLeft, conflictAction, durationLabel, sideName, spendCommand } from "./conflict/run.js";
-export { suggestedLead } from "./conflict/setup.js";
-export { chaseOperators, chasePilotOf, chasePilotRound, chaseRange, chaseVehicles, chasingVehicles } from "./conflict/chases.js";
+export { advantageEntry, commandsLeft, conflictAction, durationLabel, refundCommand, sideName, spendCommand } from "./conflict/run.js";
+export { buildConflict, suggestedLead } from "./conflict/setup.js";
+export { undoFor } from "./conflict/undo.js";
+export { recordLine } from "./conflict/endings.js";
+export { chaseMotion, chaseOperators, chasePilotOf, chasePilotRound, chaseRange, chaseVehicles, chasingVehicles } from "./conflict/chases.js";
+export { leaveChases } from "./conflict/actions-fleet.js";
 export { registerConflicts, startConflict } from "./conflict/register.js";
+export { clearEndedConflicts, endRunningConflicts } from "./conflict/endings.js";
+export { AUTO_HOOK, autoCountdown, missingHelpers, rollsTied, stopAuto } from "./conflict/actions-table.js";
+export { endingMoves } from "./conflict/actions-closing.js";

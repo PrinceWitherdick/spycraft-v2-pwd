@@ -1,0 +1,209 @@
+import { signed, t } from "../i18n.js";
+import { CONDITIONS } from "../rules/conditions.js";
+import { conditionTip, handRounds, onHud, roundsLeft } from "../rules/condition-tips.js";
+import { actionName } from "./combat-actions.js";
+import { durationOf, statusAdds, statusEffectsOf } from "./conditions.js";
+import { inCombat } from "./initiative.js";
+
+/**
+ * Conditions at a glance (M155; module/rules/condition-tips.js): each condition's tooltip, built from its numbers, on
+ * the sheet's chips, the picker, the token HUD and the turn panel; the rounds a timed one has left; and "for … rounds"
+ * when one is added by hand in a fight, from the sheet or the token HUD.
+ */
+
+/** Skill tags the conditions name, by their abbreviation (spycraft.conditionTips.tags). */
+const tagName = (tag) => (game.i18n.has(`spycraft.conditionTips.tags.${tag}`) ? t(`spycraft.conditionTips.tags.${tag}`) : tag);
+
+/**
+ * What a condition bars, localized: "no Regroup, Refresh", say.
+ * @param {string} bar A bar's key (conditionBars).
+ * @param {string[]} [actions] The actions it bars, by ACTIONS key.
+ * @returns {string}
+ */
+export const barText = (bar, actions) => t(`spycraft.turnPanel.bars.${bar}`, { actions: (actions ?? []).map(actionName).join(", ") });
+
+/**
+ * One line of a condition's tooltip, localized.
+ * @param {{key: string, data: object}} line
+ * @returns {string}
+ */
+function lineText({ key, data }) {
+	if (key === "bar") return barText(data.bar, data.actions);
+	const words = {
+		...data,
+		...(data.value !== undefined ? { value: signed(data.value), amount: Math.abs(data.value) } : {}),
+		...(data.attribute ? { attribute: t(`spycraft.attributesAbbr.${data.attribute}`) } : {}),
+		...(data.save ? { save: t(`spycraft.saves.${data.save}`) } : {}),
+		...(data.tag ? { tag: tagName(data.tag) } : {}),
+		...(data.check ? { check: t(`spycraft.checks.${data.check}`) } : {}),
+		...(data.skill ? { skill: t(`spycraft.skills.${data.skill}`) } : {})
+	};
+	return t(`spycraft.conditionTips.lines.${key}`, words);
+}
+
+/**
+ * The plain lines of a condition's tooltip: what it does, what it brings, how it ends, and its page.
+ * @param {string} id
+ * @param {object} [options]
+ * @param {object[]} [options.adds=[]] Numbers the held status adds to its own.
+ * @param {number|null} [options.rounds=null] Rounds it has left, if timed.
+ * @returns {string[]}
+ */
+export function conditionLines(id, { adds = [], rounds = null } = {}) {
+	const tip = conditionTip(id, { adds });
+	if (!tip) return [];
+	const lines = tip.lines.map(lineText);
+	if (!lines.length) lines.push(t("spycraft.conditionTips.noNumbers"));
+	if (tip.implies.length) lines.push(t("spycraft.conditionTips.implies", { conditions: tip.implies.map((other) => t(`spycraft.conditions.${other}`)).join(", ") }));
+	if (rounds !== null) lines.push(t("spycraft.turnPanel.roundsLeft", { rounds }));
+	else if (tip.ends) lines.push(t(`spycraft.conditionTips.ends.${tip.ends}`));
+	if (tip.page) lines.push(t("spycraft.conditionTips.page", { page: tip.page }));
+	return lines;
+}
+
+/**
+ * A condition's tooltip as HTML for `data-tooltip-html`: its name, then a line for each thing it does.
+ * @param {string} id
+ * @param {object} [options] As for conditionLines.
+ * @returns {string}
+ */
+export function conditionTooltip(id, options = {}) {
+	if (!CONDITIONS[id]) return "";
+	const escape = foundry.utils.escapeHTML;
+	const name = `<strong>${escape(t(`spycraft.conditions.${id}`))}</strong>`;
+	return [name, ...conditionLines(id, options).map(escape)].join("<br>");
+}
+
+/**
+ * The whole rounds an actor's status has left, from its effect's duration; null when it has no end.
+ * @param {Actor} actor
+ * @param {string} id
+ * @returns {number|null}
+ */
+export function heldRounds(actor, id) {
+	const effect = actor ? statusEffectsOf(actor, id).find((entry) => entry.active) : null;
+	return effect ? effectRounds(effect) : null;
+}
+
+/**
+ * The whole rounds an effect has left, or null.
+ * @param {ActiveEffect} effect
+ * @returns {number|null}
+ */
+export const effectRounds = (effect) => roundsLeft(effect?.duration, { temporary: Boolean(effect?.isTemporary), roundTime: CONFIG.time?.roundTime || 0 });
+
+/**
+ * A held condition's tooltip, with the numbers its effect adds and the rounds it has left.
+ * @param {Actor} actor
+ * @param {string} id
+ * @returns {string}
+ */
+export const heldTooltip = (actor, id) => conditionTooltip(id, { adds: [statusAdds(actor, id)].filter(Boolean), rounds: heldRounds(actor, id) });
+
+/* -------------------------------------------- */
+/*  The token HUD                                */
+/* -------------------------------------------- */
+
+/** How long after a click on the HUD's status the "for … rounds" waits for its effect, in milliseconds: a hidden or fixated status asks whom first. */
+const HUD_WAIT = 60_000;
+
+/** The rounds typed in the token HUD's box, by the actor's uuid, while it's open. */
+const hudRounds = new Map();
+
+/** The status last clicked in the token HUD: {actor, id, at, rounds}, for the effect it creates. */
+let hudClick = null;
+
+/**
+ * The token HUD's statuses (M155): only the book's conditions and the stances, each with its tooltip, and in a fight a
+ * "for … rounds" box over them. Core leaves out the statuses registered with `hud: false`; any it still draws are
+ * taken out here.
+ * @param {TokenHUD} hud
+ * @param {HTMLElement|object} html
+ */
+function decorateHud(hud, html) {
+	const root = html instanceof HTMLElement ? html : html?.[0] ?? hud.element;
+	const actor = hud.document?.actor ?? hud.object?.actor;
+	if (!root || !actor) return;
+	const controls = [...root.querySelectorAll("[data-status-id]")];
+	for (const control of controls) {
+		const id = control.dataset.statusId;
+		if (CONDITIONS[id] && !onHud(id)) {
+			control.remove();
+			continue;
+		}
+		if (!CONDITIONS[id]) continue;
+		const tip = heldTooltip(actor, id);
+		delete control.dataset.tooltip;
+		control.dataset.tooltipHtml = tip;
+		control.setAttribute("aria-label", t(`spycraft.conditions.${id}`));
+	}
+	const palette = controls[0]?.parentElement;
+	// In a fight under way, a condition added by hand may be given for some rounds.
+	if (!palette || !actor.isOwner || !inCombat(actor) || palette.querySelector(".spycraft-hud-rounds")) return;
+	const label = document.createElement("label");
+	label.classList.add("spycraft-hud-rounds");
+	const input = document.createElement("input");
+	input.type = "number";
+	input.min = "1";
+	input.step = "1";
+	input.placeholder = "—";
+	input.value = hudRounds.get(actor.uuid) ?? "";
+	input.setAttribute("aria-label", t("spycraft.conditionTips.forRoundsHint"));
+	input.addEventListener("input", () => {
+		const rounds = handRounds(input.value);
+		if (rounds) hudRounds.set(actor.uuid, rounds);
+		else hudRounds.delete(actor.uuid);
+	});
+	// Keep the HUD's own keys and clicks off the box.
+	for (const kind of ["click", "pointerdown", "keydown"]) input.addEventListener(kind, (event) => event.stopPropagation());
+	label.dataset.tooltip = t("spycraft.conditionTips.forRoundsHint");
+	const words = (key) => Object.assign(document.createElement("span"), { textContent: t(key) });
+	label.append(words("spycraft.conditionTips.roundsFor"), input, words("spycraft.conditionTips.roundsUnit"));
+	palette.prepend(label);
+	// A click on a status the actor hasn't got, with rounds typed, gives it for those rounds (preCreateActiveEffect).
+	palette.addEventListener("click", (event) => {
+		const id = event.target.closest?.("[data-status-id]")?.dataset.statusId;
+		const rounds = hudRounds.get(actor.uuid);
+		hudClick = id && rounds ? { actor: actor.uuid, id, rounds, at: Date.now() } : null;
+	}, { capture: true });
+}
+
+/**
+ * The effect a click on the token HUD makes, given for the rounds typed beside it, as the system's own timed
+ * conditions are (durationOf: the rounds, expiring at the turn's start).
+ * @param {ActiveEffect} effect
+ * @param {object} _data
+ * @param {object} _options
+ * @param {string} userId
+ */
+function timeHudEffect(effect, _data, _options, userId) {
+	const click = hudClick;
+	if (!click || userId !== game.user.id || Date.now() - click.at > HUD_WAIT) return;
+	const statuses = [...(effect.statuses ?? [])];
+	if (statuses.length !== 1 || statuses[0] !== click.id || effect.parent?.uuid !== click.actor || effect.isTemporary) return;
+	hudClick = null;
+	effect.updateSource({ duration: durationOf(click.rounds) });
+}
+
+/** Called during init: the token HUD's tooltips, its marks left out and its rounds box. */
+export function registerConditionHud() {
+	Hooks.on("renderTokenHUD", (hud, html) => {
+		try {
+			decorateHud(hud, html);
+		} catch (error) {
+			console.error(error);
+		}
+	});
+	Hooks.on("preCreateActiveEffect", timeHudEffect);
+	// The sheets' "for … rounds" box comes with a fight and goes with it, and their chips count the rounds down: an open
+	// sheet of a combatant is drawn again as each round begins and as the fight ends.
+	const redraw = (combat) => {
+		// Each actor once, though several of its tokens fight.
+		const actors = new Set([...(combat?.combatants ?? [])].map((combatant) => combatant.actor).filter(Boolean));
+		for (const actor of actors) if (actor.sheet?.rendered) actor.sheet.render();
+	};
+	Hooks.on("updateCombat", (combat, changed) => {
+		if ("round" in (changed ?? {})) redraw(combat);
+	});
+	Hooks.on("deleteCombat", redraw);
+}

@@ -1,6 +1,11 @@
 import { commitCheckChange, registerCardAction } from "../chat/check-card.js";
 import { postCard, renderCard } from "../chat/cards.js";
 import { localizeMessage, t, warn } from "../i18n.js";
+import { serialQueue } from "../queries.js";
+import { hitSnapshot } from "../rules/apply-hits.js";
+import { SYSTEM_ID } from "../system-id.js";
+import { UNDO_FLAG } from "./hit-undo.js";
+import { shockedItem } from "../rules/repair.js";
 import { EXPOSURE } from "../rules/attribute-damage.js";
 import { cardOutcome, saveResolvable } from "../rules/check-card.js";
 import { COVER_FIRE } from "../rules/combat.js";
@@ -56,7 +61,8 @@ import { vehicleCrewEffects } from "./vehicle-feats.js";
  */
 
 /**
- * @typedef {{lines: string[], rolls: Roll[]}} HitReport What a silent hit would have reported.
+ * @typedef {{lines: string[], rolls: Roll[], undo?: import("../rules/apply-hits.js").UndoEntry[]}} HitReport What a
+ *   silent hit would have reported; with `undo`, what it changed, for the caller's card to take back (M152).
  */
 
 /**
@@ -146,11 +152,27 @@ function foundryDice() {
  * @param {string} [report.reason]
  * @param {string[]} report.lines
  * @param {Roll[]} [report.rolls]
+ * @param {object|object[]|null} [report.undo] What the hit changed, or several hits.
+ * @returns {Promise<ChatMessage|null>}
  */
-async function postReport(actor, { title, reason = "", lines, rolls = [] }) {
-	if (!lines.length) return;
+async function postReport(actor, { title, reason = "", lines, rolls = [], undo = null }) {
+	if (!lines.length) return null;
 	const content = await renderCard("damage-report", { title, reason, lines });
-	await postCard(actor, content, { rolls });
+	// What the hits changed, for the GC's Undo (M152; module/actions/hit-undo.js), with the words to draw it struck through.
+	const entries = [undo].flat().filter(Boolean);
+	const flags = entries.length ? { [UNDO_FLAG]: { entries, view: { title, reason, lines }, undone: false } } : undefined;
+	return postCard(actor, content, { rolls, flags });
+}
+
+/**
+ * Post one report for several silent hits gathered by their caller, such as a blast's standard NPCs (M152), with what
+ * each changed for the GC's Undo.
+ * @param {Actor|null} actor Who speaks it; null for the GC.
+ * @param {{title: string, reason?: string, lines: string[], rolls?: Roll[], undo?: object[]}} report
+ * @returns {Promise<ChatMessage|null>}
+ */
+export function postHitReport(actor, report) {
+	return postReport(actor, report);
 }
 
 /**
@@ -163,6 +185,58 @@ async function tell(actor, entry, { silent = false, report = null } = {}) {
 	if (!silent) return postReport(actor, entry);
 	report?.lines.push(...entry.lines);
 	report?.rolls.push(...(entry.rolls ?? []));
+	if (entry.undo && report?.undo) report.undo.push(entry.undo);
+	return null;
+}
+
+/**
+ * Save the health and other fields a plan sets. They're absolute values worked out from the actor as it was, so a hit
+ * writes them in its actor's queue (applyDamage).
+ * @param {Actor} actor
+ * @param {object} plan
+ * @returns {Promise<{before: object, after: object}>} The fields as they were and as written, for an Undo (M152).
+ */
+async function writePlan(actor, plan) {
+	const system = actor.system;
+	const update = {};
+	for (const [key, value] of Object.entries(plan.update)) {
+		if (key === "vitality" || key === "wounds") Object.assign(update, system.healthUpdate(key, value));
+		else if (key === "tempVitality") update["system.vitality.temp"] = value;
+		// A construct's severe internal damage is permanent attribute damage (p449).
+		else if (key === "internalDamage") {
+			for (const attribute of value) {
+				const path = `system.attributeDamage.${attribute}.permanent`;
+				const permanent = update[path] ?? system._source.attributeDamage?.[attribute]?.permanent ?? 0;
+				update[path] = permanent - CONSTRUCT_INTERNAL_DAMAGE.value;
+			}
+		} else update[`system.${key}`] = value;
+	}
+	// The stored values, not those effects change, so an Undo writes back what was stored.
+	const snapshot = hitSnapshot(update, (path) => foundry.utils.getProperty(actor._source, path));
+	if (!foundry.utils.isEmpty(update)) await actor.update(update);
+	// As stored, once the data model has cleaned and clamped them, so a later read compares like with like.
+	snapshot.after = hitSnapshot(snapshot.after, (path) => foundry.utils.getProperty(actor._source, path)).before;
+	return snapshot;
+}
+
+/**
+ * Each actor's queue of hits being planned and written (M149). A hit reads the actor, may wait on a question (Lifeline,
+ * the limb), then writes absolute values; a second hit, or the round's bleeding, planned meanwhile would be
+ * overwritten. Keyed by UUID.
+ * @type {Map<string, (task: () => Promise<unknown>) => Promise<unknown>>}
+ */
+const HIT_QUEUES = new Map();
+
+/**
+ * Run a task in an actor's hit queue.
+ * @param {Actor} actor
+ * @param {() => Promise<unknown>} task
+ * @returns {Promise<unknown>}
+ */
+function inHitQueue(actor, task) {
+	let queue = HIT_QUEUES.get(actor.uuid);
+	if (!queue) HIT_QUEUES.set(actor.uuid, (queue = serialQueue()));
+	return queue(task);
 }
 
 /**
@@ -179,22 +253,10 @@ async function tell(actor, entry, { silent = false, report = null } = {}) {
  * @param {HitReport} [options.report] Where a silent plan's lines and rolls go.
  * @param {Roll[]} [options.rolls]
  */
-async function applyPlan(actor, plan, { title, reason = "", source = foundry.utils.randomID(), silent = false, report = null, rolls = [] }) {
-	const system = actor.system;
-	const update = {};
-	for (const [key, value] of Object.entries(plan.update)) {
-		if (key === "vitality" || key === "wounds") Object.assign(update, system.healthUpdate(key, value));
-		else if (key === "tempVitality") update["system.vitality.temp"] = value;
-		// A construct's severe internal damage is permanent attribute damage (p449).
-		else if (key === "internalDamage") {
-			for (const attribute of value) {
-				const path = `system.attributeDamage.${attribute}.permanent`;
-				const permanent = update[path] ?? system._source.attributeDamage?.[attribute]?.permanent ?? 0;
-				update[path] = permanent - CONSTRUCT_INTERNAL_DAMAGE.value;
-			}
-		} else update[`system.${key}`] = value;
-	}
-	if (!foundry.utils.isEmpty(update)) await actor.update(update);
+async function applyPlan(actor, plan, { title, reason = "", source = foundry.utils.randomID(), silent = false, report = null, rolls = [], written = false, snapshot = null }) {
+	const fields = written ? snapshot : await writePlan(actor, plan);
+	const held = new Set(actor.statuses);
+	const removed = plan.remove.filter((id) => held.has(id));
 	if (plan.remove.length) await removeStatuses(actor, plan.remove);
 
 	const lines = plan.lines.map(localizeMessage);
@@ -212,12 +274,27 @@ async function applyPlan(actor, plan, { title, reason = "", source = foundry.uti
 
 	// The report gives the cost, so the owners get no notice of it; a silent hit's still needs one, unless its lines go on
 	// the caller's card.
-	if (plan.fluid.length && (await setFluid(actor, `${source}.hurt`, plan.fluid, { quiet: !silent || Boolean(report) }))) {
+	const fluid = plan.fluid.length && (await setFluid(actor, `${source}.hurt`, plan.fluid, { quiet: !silent || Boolean(report) }));
+	if (fluid) {
 		const line = fluidCostLine(actor, plan.fluid);
 		if (line) lines.push(line);
 	}
-	await tell(actor, { title, reason, lines, rolls }, { silent, report });
-	for (const request of plan.saves) await rollSave(actor, request.key, { ...request, reason: localizeMessage(request.reason) });
+	// What the hit changed, for the GC's Undo on its report (M152): the fields, the statuses it gave and took, its fluid
+	// cost and, once rolled, its save cards.
+	const undo = fields ? {
+		actor: actor.uuid, name: actor.name, before: fields.before, after: fields.after,
+		// Every status the plan gave, by the ids that went on (a swap's, Must Complete the Mission's), that wasn't held before.
+		added: [...new Set([...added, ...plan.add.map((entry) => entry.id)])].filter((id) => !held.has(id) && actor.statuses.has(id)),
+		removed, source, ...(fluid ? { fluid: `${source}.hurt` } : {}), saves: []
+	} : null;
+	const posted = await tell(actor, { title, reason, lines, rolls, undo }, { silent, report });
+	for (const request of plan.saves) {
+		const card = await rollSave(actor, request.key, { ...request, reason: localizeMessage(request.reason) });
+		if (card?.id && undo) undo.saves.push(card.id);
+	}
+	// The save cards came after the report, so they're added to its record now.
+	if (posted && undo?.saves.length) await posted.setFlag(SYSTEM_ID, `${UNDO_FLAG}.entries`, [undo]);
+	return posted?.id ?? null;
 }
 
 /**
@@ -266,45 +343,16 @@ async function chooseLimb(key) {
 }
 
 /**
- * Apply a hit to an actor and report what happened.
+ * A hit's plan, worked out from the actor as it is and written, in the actor's hit queue (inHitQueue).
  * @param {Actor} actor
- * @param {Hit} hit
- * @returns {Promise<boolean>} Whether the hit landed on a character, for what it leaves
- *   (module/actions/hazards.js): false for an item, or one who resisted it entirely.
+ * @param {"special"|"standard"} kind
+ * @param {Hit} cut The hit, its dice cut.
+ * @param {Hit} hit The hit as it was given.
+ * @returns {Promise<{plan: object, before: {vitality: number, wounds: number}, dice: object, snapshot: {before: object, after: object}}>}
  */
-export async function applyDamage(actor, hit) {
-	const kind = targetKind(actor);
-	if (!kind) {
-		warn("spycraft.damage.cantBeHurt", { name: actor.name });
-		return false;
-	}
-	const title = t("spycraft.damage.reportTitle", { name: actor.name });
-	if (kind === "item") {
-		const { vehicleHit, ...report } = await damageItem(actor, hit, vehicleCrewEffects(actor));
-		await tell(actor, { title, reason: hit.reason, ...report }, hit);
-		if (vehicleHit) await vehicleCritical(actor, vehicleHit);
-		return false;
-	}
-	// Blockbuster: a player character's successful save for half resists it all; wire fu halves falling damage (p408, p410).
-	const kept = campaignHit(activeCampaign(), hit, { player: actor.type === "agent", special: kind === "special" });
-	if (!kept) {
-		await tell(actor, { title, reason: hit.reason, lines: [t("spycraft.campaign.resistedEntirely", { name: actor.name })] }, hit);
-		return false;
-	}
-	// Incorporeal: physical damage passes through, and a fall sinks the character in instead (p281–282).
-	const phased = incorporealHit(kept, { incorporeal: Boolean(actor.system.featEffects?.incorporeal), fromIncorporeal: Boolean(hit.fromIncorporeal) });
-	if (phased.passed.length) {
-		const types = phased.passed.map((type) => t(`spycraft.damageTypes.${type}`).toLocaleLowerCase(game.i18n.lang)).join(", ");
-		const lines = [t("spycraft.gadgets.passesThrough", { name: actor.name, types })];
-		if (phased.sunk) lines.push(t("spycraft.gadgets.sinksIn", { name: actor.name, feet: phased.sunk }));
-		await tell(actor, { title, reason: hit.reason, lines }, hit);
-	}
-	const landed = phased.hit;
-	if (!landed) return false;
+async function planAndWrite(actor, kind, cut, hit) {
 	const dice = foundryDice();
 	const target = hitTarget(actor);
-	// Fall Guy and Spider Mastery take points off each die of collision or falling damage (p83, p198).
-	const cut = cutHit(landed, ownDamageCuts(actor.system.featEffects));
 	// A special character's hit may stop at 0 with an Explorer's Lifeline, asked of their player as it's planned (p35).
 	if (kind !== "standard" && !hit.silent) {
 		const { lifelineAsker } = await import("./close-combat.js");
@@ -315,7 +363,66 @@ export async function applyDamage(actor, hit) {
 	}
 	const plan = kind === "standard" ? await planStandardHit(target, cut, dice) : await planSpecialHit(target, cut, dice);
 	const before = { vitality: actor.system.vitality?.value ?? 0, wounds: actor.system.wounds?.value ?? 0 };
-	await applyPlan(actor, plan, { title, reason: hit.reason, source: hit.source, silent: hit.silent, report: hit.report, rolls: dice.rolls });
+	const snapshot = await writePlan(actor, plan);
+	return { plan, before, dice, snapshot };
+}
+
+/**
+ * Apply a hit to an actor and report what happened.
+ * @param {Actor} actor
+ * @param {Hit} hit
+ * @returns {Promise<boolean>} Whether the hit landed on a character, for what it leaves
+ *   (module/actions/hazards.js): false for an item, or one who resisted it entirely.
+ */
+export async function applyDamage(actor, hit) {
+	return (await applyReportedDamage(actor, hit)).landed;
+}
+
+/**
+ * Apply a hit to an actor as applyDamage does, and say which report it posted, for what the caller adds to its undo
+ * record (module/chat/damage-card.js applyTo; module/actions/hit-undo.js noteLingering).
+ * @param {Actor} actor
+ * @param {Hit} hit
+ * @returns {Promise<{landed: boolean, reportId: string|null}>} `landed` as applyDamage's; `reportId`: the damage report
+ *   posted for a hit that landed, null for a silent one or none.
+ */
+export async function applyReportedDamage(actor, hit) {
+	const missed = { landed: false, reportId: null };
+	const kind = targetKind(actor);
+	if (!kind) {
+		warn("spycraft.damage.cantBeHurt", { name: actor.name });
+		return missed;
+	}
+	const title = t("spycraft.damage.reportTitle", { name: actor.name });
+	if (kind === "item") {
+		const { vehicleHit, ...report } = await damageItem(actor, hit, vehicleCrewEffects(actor));
+		await tell(actor, { title, reason: hit.reason, ...report }, hit);
+		if (vehicleHit) await vehicleCritical(actor, vehicleHit);
+		return missed;
+	}
+	// Blockbuster: a player character's successful save for half resists it all; wire fu halves falling damage (p408, p410).
+	const kept = campaignHit(activeCampaign(), hit, { player: actor.type === "agent", special: kind === "special" });
+	if (!kept) {
+		await tell(actor, { title, reason: hit.reason, lines: [t("spycraft.campaign.resistedEntirely", { name: actor.name })] }, hit);
+		return missed;
+	}
+	// Incorporeal: physical damage passes through, and a fall sinks the character in instead (p281–282).
+	const phased = incorporealHit(kept, { incorporeal: Boolean(actor.system.featEffects?.incorporeal), fromIncorporeal: Boolean(hit.fromIncorporeal) });
+	if (phased.passed.length) {
+		const types = phased.passed.map((type) => t(`spycraft.damageTypes.${type}`).toLocaleLowerCase(game.i18n.lang)).join(", ");
+		const lines = [t("spycraft.gadgets.passesThrough", { name: actor.name, types })];
+		if (phased.sunk) lines.push(t("spycraft.gadgets.sinksIn", { name: actor.name, feet: phased.sunk }));
+		await tell(actor, { title, reason: hit.reason, lines }, hit);
+	}
+	const landed = phased.hit;
+	if (!landed) return missed;
+	// Fall Guy and Spider Mastery take points off each die of collision or falling damage (p83, p198).
+	const cut = cutHit(landed, ownDamageCuts(actor.system.featEffects));
+	// Read, planned and written in the actor's queue, so a hit planned meanwhile doesn't overwrite this one (M149).
+	const { plan, before, dice, snapshot } = await inHitQueue(actor, () => planAndWrite(actor, kind, cut, hit));
+	const reportId = await applyPlan(actor, plan, {
+		title, reason: hit.reason, source: hit.source, silent: hit.silent, report: hit.report, rolls: dice.rolls, written: true, snapshot
+	});
 	const lost = {
 		vitality: Math.max(0, before.vitality - (actor.system.vitality?.value ?? 0)),
 		wounds: Math.max(0, before.wounds - (actor.system.wounds?.value ?? 0)),
@@ -339,7 +446,7 @@ export async function applyDamage(actor, hit) {
 			}
 		}
 	}
-	return true;
+	return { landed: true, reportId };
 }
 
 /**
@@ -359,7 +466,8 @@ export async function applyDamage(actor, hit) {
 async function damageItem(actor, hit, crew) {
 	const system = actor.system;
 	const types = (hit.types?.length ? hit.types : ["lethal"])
-		.filter((type) => DAMAGE_KINDS[type]?.track === "health" || type === "electric");
+		// Electrical damage harms only what's repaired with Electronics (p338; M150), which no vehicle is.
+		.filter((type) => DAMAGE_KINDS[type]?.track === "health" || (type === "electric" && shockedItem(actor)));
 	const size = system.sizeCategory ?? "";
 	const saveBonus = (system.save ?? 0) + qualitySaveBonus(system.qualityList, size) + crew.save;
 	const bonus = itemSaveBonus({ bonus: saveBonus, ap: hit.ap, muscle: hit.muscle, strength: hit.strength });

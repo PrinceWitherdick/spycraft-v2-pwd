@@ -1,4 +1,5 @@
 import { t } from "../../i18n.js";
+import { clearedOnNewMission } from "../../rules/conflict-start.js";
 import { convertBonus, earmarkedDice, grantLasting, romanceEnding, startLasting } from "../../rules/conflict-scenes.js";
 import { LEAD_MAX, SIDES, conflictWinner, roleOf, sideOf } from "../../rules/conflicts.js";
 import { postEarmarkedDice } from "../conflict-scenes.js";
@@ -7,10 +8,12 @@ import { SETTINGS, getSetting } from "../../settings.js";
 import { addEffects, settleEffects } from "../intel.js";
 import { documentOf as actorOf } from "../vehicle-feats.js";
 import { allConflicts, charactersOf, conflictRoundLength, flatBonus, getConflict, knowersOf } from "./reading.js";
-import { postConflictCard, save, sideName } from "./run.js";
+import { advantageEntry, postConflictCard, save, sideName } from "./run.js";
+import { leadPath, turningAdvantages } from "../../rules/conflict-record.js";
 import { conflictBarred, endingChanges, endingEffects, hackEffects, hackEndingSettled } from "./changes.js";
 import { buildConflict } from "./setup.js";
 import { crashBailedOut } from "../drivers.js";
+import { noteLeftover } from "./undo-notes.js";
 
 // ---------- Endings ----------
 
@@ -49,6 +52,7 @@ export async function passRoundTime(conflict) {
 		if (GROUP_ROUNDS_PASSED.has(key)) return;
 		GROUP_ROUNDS_PASSED.add(key);
 	}
+	noteLeftover("time");
 	await game.time.advance(seconds);
 }
 
@@ -62,7 +66,8 @@ export function markEnded(conflict, winner) {
 	conflict.status = "ended";
 	conflict.winner = winner;
 	conflict.step = "outside";
-	conflict.changes = [...(conflict.changes ?? []), ...endingChanges(conflict, winner)];
+	// Each is marked as the ending's, so an ending move that reopens the conflict can take back those still waiting (M157).
+	conflict.changes = [...(conflict.changes ?? []), ...endingChanges(conflict, winner).map((entry) => ({ ...entry, ending: true }))];
 }
 
 /**
@@ -93,7 +98,7 @@ export async function postEnding(conflict, { winner, reason }) {
 		lines.push({ text: t("spycraft.conflict.won", { name: sideName(conflict, winner) }), tone: "good" });
 		lines.push({ text: t(`spycraft.conflict.endings.${conflict.type}.${role}`) });
 	}
-	await postConflictCard(conflict, { title: t("spycraft.conflict.ended"), lines });
+	await postConflictCard(conflict, { title: t("spycraft.conflict.ended"), lines, sections: storySections(conflict, winner) });
 	// A chase that ends this round still ends it for a Prey who chose Long Gone through Bail Out! (p193).
 	await crashBailedOut(conflict);
 	const winnerRole = SIDES.includes(winner) ? roleOf(conflict, winner) : null;
@@ -101,7 +106,8 @@ export async function postEnding(conflict, { winner, reason }) {
 	// system, and an Access Point it went through keeps the hours left (p376, p379).
 	if (conflict.type === "hacking") await settleEffects((effects) => hackEndingSettled(effects, conflict, winnerRole), [...hackEffects(conflict), ...endingEffects(conflict, winnerRole, reason)]);
 	// A Prey who holds out bars the Predator from trying again this mission (p372, p381).
-	else await addEffects(endingEffects(conflict, winnerRole, reason));
+	// Marked as this conflict's, so an ending move that reopens it can take them back (M157).
+	else await addEffects(endingEffects(conflict, winnerRole, reason).map((effect) => ({ ...effect, endedConflict: conflict.id })));
 	// An opponent who got away from the team, which a Surprise Chase or Combat may follow (p405; M125).
 	if (winnerRole === "prey" && ["chase", "manhunt"].includes(conflict.type) && fledFromAgents(conflict)) {
 		const { logEvent } = await import("../events.js");
@@ -109,7 +115,85 @@ export async function postEnding(conflict, { winner, reason }) {
 	}
 	const parent = conflict.parent ? getConflict(conflict.parent.id) : null;
 	if (parent?.status === "active" && winner !== "none") await finish(parent, conflict.parent.sides[winner], "spycraft.conflict.chaseDecides");
+	// A chase nobody wins, both sides crashed out, frees the manhunt to go on (M157).
+	else if (parent?.status === "active") await postConflictCard(parent, { title: t("spycraft.conflict.ended"), lines: [{ text: t("spycraft.conflict.chaseNoWinner") }] });
 	await endLasting(conflict, winnerRole);
+}
+
+/**
+ * The story at the end (M162 item 3): the rounds as they went, the Lead's path, and the Advantages that turned it.
+ * @param {object} conflict
+ * @param {string} winner
+ * @returns {{heading: string, lines: {text: string, tone?: string}[], advantages?: object[]}[]}
+ */
+export function storySections(conflict, winner) {
+	const history = conflict.history ?? [];
+	if (!history.length) return [];
+	const path = leadPath(history, conflict.startLead);
+	const lines = [];
+	if (path.length > 1) lines.push({ text: t("spycraft.conflict.record.path", { path: path.join(" → ") }) });
+	for (const entry of history) lines.push({ text: recordLine(conflict, entry) });
+	const sections = [{ heading: t("spycraft.conflict.record.story"), lines }];
+	const turning = turningAdvantages(history, winner);
+	if (turning.length) {
+		sections.push({ heading: t("spycraft.conflict.record.turned"), advantages: turning.map(({ key, count }) => advantageEntry(conflict.type, key, count)) });
+	}
+	return sections;
+}
+
+/**
+ * One entry of a conflict's history as words: a round's Strategies, winner and Lead, or the GC's nudge.
+ * @param {object} conflict
+ * @param {object} entry
+ * @returns {string}
+ */
+export function recordLine(conflict, entry) {
+	if (entry.kind === "nudge") return t("spycraft.conflict.record.nudge", { round: entry.round, from: entry.from, to: entry.to });
+	const lead = entry.from === entry.to ? t("spycraft.conflict.record.leadStayed", { lead: entry.to }) : t("spycraft.conflict.record.leadMoved", { from: entry.from, to: entry.to });
+	if (entry.noContest || !entry.winner) return t("spycraft.conflict.record.noContest", { round: entry.round, lead });
+	const strategy = (side) => (entry.strategies?.[side] ? t(`spycraft.conflict.strategies.${entry.strategies[side]}`) : "—");
+	return t("spycraft.conflict.record.round", {
+		round: entry.round,
+		name: conflict.sides?.[entry.winner]?.label ?? "",
+		strategy: strategy(entry.winner),
+		other: strategy(entry.winner === "a" ? "b" : "a"),
+		margin: entry.margin,
+		lead
+	});
+}
+
+/**
+ * Offer to end each conflict still running, with no winner (M157): New Mission asks first. GM only.
+ * @returns {Promise<void>}
+ */
+export async function endRunningConflicts() {
+	if (!game.user.isGM) return;
+	const running = Object.values(allConflicts()).filter((conflict) => conflict.status === "active").sort((a, b) => a.created - b.created);
+	if (!running.length) return;
+	const { askFields } = await import("../check.js");
+	const options = ["end", "keep"].map((value) => ({ value, label: t(`spycraft.conflict.leftRunning.${value}`) }));
+	const form = await askFields({
+		title: t("spycraft.conflict.leftRunning.title"),
+		icon: "fa-solid fa-flag-checkered",
+		hint: t("spycraft.conflict.leftRunning.hint"),
+		fields: running.map((conflict) => ({ name: conflict.id, label: conflict.name, options, value: "end" })),
+		ok: t("spycraft.conflict.leftRunning.ok")
+	});
+	if (!form) return;
+	const { conflictAction } = await import("./run.js");
+	for (const conflict of running) if (form[conflict.id] === "end") await conflictAction("end", { id: conflict.id, winner: "none" });
+}
+
+/**
+ * New Mission clears the ended conflicts (M161 item 5), all but those with changes still waiting for the GC. GC only.
+ * @returns {Promise<void>}
+ */
+export async function clearEndedConflicts() {
+	if (!game.user.isGM) return;
+	const ids = clearedOnNewMission(Object.values(allConflicts()));
+	if (!ids.length) return;
+	const { conflictAction } = await import("./run.js");
+	await conflictAction("clearEnded", { ids });
 }
 
 // ---------- What an Advantage starts outside the round (M50) ----------
@@ -122,6 +206,7 @@ export async function postEnding(conflict, { winner, reason }) {
  */
 export async function earmarkDice(conflict, reason) {
 	const predator = conflict.sides[sideOf(conflict, "predator")];
+	noteLeftover("dice");
 	await postEarmarkedDice({ dice: earmarkedDice(conflict.lead), target: actorOf(predator.roller), label: predator.label, reason });
 }
 

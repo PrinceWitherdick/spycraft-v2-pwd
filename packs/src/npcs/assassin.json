@@ -386,7 +386,7 @@
 							"weapon": {
 								"melee": true
 							},
-							"ask": true
+							"emptyBeside": true
 						},
 						"text": "Circling Stance: a square next to you is empty"
 					},

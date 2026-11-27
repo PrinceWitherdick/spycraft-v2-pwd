@@ -188,6 +188,19 @@ async function answerClock({ actor, seconds }, { user }) {
 }
 
 /**
+ * Move the game clock on for an ability's time, through the GC's client, and say how that went: "moved", "fight" in a
+ * started fight, whose clock is the combat's and is left alone, or "refused" when the GC's client didn't move it (no
+ * GC, no time, or the asker doesn't own the actor).
+ * @param {Actor} actor
+ * @param {number} seconds
+ * @returns {Promise<"moved"|"fight"|"refused">}
+ */
+export async function clockAdvance(actor, seconds) {
+	if (combatantOf(actor)?.combat?.started || game.combat?.started) return "fight";
+	return (await askOrRun(CLOCK_QUERY, answerClock, { actor: actor.uuid, seconds })) ? "moved" : "refused";
+}
+
+/**
  * Move the game clock on for an ability's time (Assembly's minutes, p77–78; M138), through the GC's client. In a
  * started fight the clock is the combat's, so it's left alone and the caller only says how long it took.
  * @param {Actor} actor
@@ -195,8 +208,7 @@ async function answerClock({ actor, seconds }, { user }) {
  * @returns {Promise<boolean>} Whether the clock moved.
  */
 export async function advanceClockFor(actor, seconds) {
-	if (combatantOf(actor)?.combat?.started || game.combat?.started) return false;
-	return Boolean(await askOrRun(CLOCK_QUERY, answerClock, { actor: actor.uuid, seconds }));
+	return (await clockAdvance(actor, seconds)) === "moved";
 }
 
 /**

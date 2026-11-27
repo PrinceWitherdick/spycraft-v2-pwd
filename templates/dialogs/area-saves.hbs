@@ -7,6 +7,7 @@
 		<label>{{localize "spycraft.area.movedLabel"}} <select name="moved-{{index}}">{{selectOptions @root.moveOptions selected=moved valueAttr="value" labelAttr="label"}}</select></label>
 		<label><input type="checkbox" name="toward-{{index}}" {{checked toward}}> {{localize "spycraft.area.toward"}}</label>
 		<label><input type="checkbox" name="trapped-{{index}}"> {{localize "spycraft.area.trapped"}}</label>
+		<label><input type="checkbox" name="out-{{index}}" {{checked moveOut}}> {{localize "spycraft.area.moveOut"}}</label>
 	</fieldset>
 	{{/each}}
 </div>

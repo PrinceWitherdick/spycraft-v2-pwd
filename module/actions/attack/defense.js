@@ -2,14 +2,14 @@ import { attackDefense, exposedDex, sightDefense, vehicleDefense } from "../../r
 import { campaignDefense } from "../campaign-play.js";
 import { stackModifiers } from "../../rules/modifiers.js";
 import { conditionModifiers } from "../../rules/conditions.js";
-import { footRatings } from "../../rules/conflicts.js";
+import { attackerRatings } from "../../rules/conflicts.js";
 import { effectsToward, statusFocus } from "../conditions.js";
 import { anticipatedBy } from "../combat-actions.js";
 import { roundDefenses } from "../stance-moves.js";
 import { baitedBy, rollRules, rollerContext } from "../feat-rules.js";
-import { driverOf, turningOf } from "../vehicle-qualities.js";
+import { driverOf, turningOf, vehicleAboard } from "../vehicle-qualities.js";
 import { movementOf } from "../../rules/vehicles.js";
-import { chaseRange } from "../conflict.js";
+import { chaseMotion, chaseRange } from "../conflict.js";
 import { actorToken } from "../scene.js";
 import { lightDefense, weatherDefense } from "../map-reading.js";
 import { seesClose } from "../senses.js";
@@ -113,14 +113,20 @@ export function defenseAgainst(target, {
 		const system = target.system;
 		const driver = driverOf(target);
 		const attributes = attacker.system.attributes ?? {};
+		// The vehicle the attacker drives or rides in sets its own Ratings against the target's (p291; M158).
+		const ride = attacker.type === "vehicle" ? attacker : vehicleAboard(attacker)?.vehicle ?? null;
 		const defense = vehicleDefense({
 			base: system.defense ?? 10,
-			moving: system.moving,
+			// Everyone in a chase is moving (Table 6.1; M158), so the driver's Dex counts.
+			moving: Boolean(system.moving) || Boolean(chaseMotion(target)),
 			driverDex: driver?.system.attributes?.dex?.mod ?? 0,
 			// Race tires change its Turning Rating by the ground it's on (p298; M146).
 			vehicle: { acceleration: system.acceleration, turning: turningOf(target) },
 			// An attacker on foot rates their Str and Dex modifiers (p366), unless their effects set both (Flight, p281).
-			attacker: footRatings(attributes.str?.mod ?? 0, attributes.dex?.mod ?? 0, { rating: attacker.system.conditionEffects?.footRatings }),
+			attacker: attackerRatings({
+				vehicle: ride && ride !== target ? { acceleration: ride.system.acceleration, turning: turningOf(ride) } : null,
+				str: attributes.str?.mod ?? 0, dex: attributes.dex?.mod ?? 0, rating: attacker.system.conditionEffects?.footRatings
+			}),
 			antiAircraft: antiAircraft && movementOf(system.vehicleType) === "air"
 		});
 		// A mount takes its rider's Defense when higher (Mount Up, p194), and a vehicle or mount someone picked as

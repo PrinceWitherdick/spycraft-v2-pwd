@@ -1,0 +1,44 @@
+<div class="spycraft spycraft-card spycraft-group-card spycraft-group-attack">
+	<header class="spycraft-card__header">
+		<h3 class="spycraft-card__title">{{title}}</h3>
+		<p class="spycraft-card__tags">
+			<span class="spycraft-tag">{{#if burst}}{{localize "spycraft.attack.tricks.burst"}}{{else}}{{localize "spycraft.attack.actions.standardAttack"}}{{/if}}</span>
+		</p>
+	</header>
+
+	<table class="spycraft-group-card__table">
+		<thead>
+			<tr>
+				<th scope="col">{{localize "spycraft.squad.attacker"}}</th>
+				<th scope="col" class="spycraft-group-card__result">{{localize "spycraft.squad.result"}}</th>
+				<th scope="col"><span class="sr-only">{{localize "spycraft.squad.card"}}</span></th>
+			</tr>
+		</thead>
+		<tbody>
+			{{#each rows}}
+			<tr class="spycraft-group-attack__row spycraft-group-attack__row--{{result}}">
+				<th scope="row">{{attacker}} <span class="spycraft-muted">→ {{target}}</span></th>
+				<td class="spycraft-group-card__result">
+					<span class="spycraft-group-attack__marks">
+						{{#if total}}<span>{{total}}</span>{{/if}}
+						<span class="spycraft-tag">{{resultLabel}}</span>
+						{{#if threat}}<span class="spycraft-tag" data-tooltip="{{localize 'spycraft.squad.threatHint'}}">{{localize "spycraft.squad.threat"}}</span>{{/if}}
+						{{#if error}}<span class="spycraft-tag" data-tooltip="{{localize 'spycraft.squad.errorHint'}}">{{localize "spycraft.squad.error"}}</span>{{/if}}
+						{{#if damaged}}<i class="fa-solid fa-burst" data-tooltip="{{localize 'spycraft.squad.damaged'}}" aria-label="{{localize 'spycraft.squad.damaged'}}"></i>{{/if}}
+					</span>
+				</td>
+				<td class="spycraft-group-attack__open">
+					{{#unless gone}}<button type="button" class="spycraft-icon-button" data-crowd-member="{{message}}" data-tooltip="{{localize 'spycraft.squad.showCard'}}" aria-label="{{localize 'spycraft.squad.showCard'}}"><i class="fa-solid fa-eye" inert></i></button>{{/unless}}
+				</td>
+			</tr>
+			{{/each}}
+		</tbody>
+	</table>
+
+	<p class="spycraft-muted">{{summary}}</p>
+	{{#if waiting}}
+	<div class="spycraft-card-controls">
+		<button type="button" data-crowd-action="damage"><i class="fa-solid fa-burst" inert></i> {{localize "spycraft.squad.rollHits" count=waiting}}</button>
+	</div>
+	{{/if}}
+</div>

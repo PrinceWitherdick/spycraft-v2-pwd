@@ -1,0 +1,166 @@
+/**
+ * M162: the record, undo and teaching. A round's record in the conflict's history and the strip under the board that
+ * opens it; the GC's nudge of the Lead logged; the Lead bar's start mark and last move; Undo last step for reveal,
+ * resolve, the Advantages and next round, refused across an ending; the ending card's story; the guide's "?"; Enter
+ * taking the step's main action; and an agent's Strategies from their sheet.
+ *
+ * Written in a cloud session with no Foundry: not yet run (docs/ROADMAP.md, M162).
+ */
+import { conflictAction, getConflict, sideAdvantages, sideStrategies, undoFor } from "../../module/actions/conflict.js";
+import { ConflictTracker } from "../../module/apps/ConflictTracker.js";
+import { SYSTEM_ID } from "../../module/system-id.js";
+import { answerDialog, describe, expect, it, makeActor, stage, waitFor } from "./harness.js";
+import { click, pickHeaderControl, setSetting } from "./helpers.js";
+
+const TRACKER_ID = `${SYSTEM_ID}-conflicts`;
+
+/** The tracker, open on a conflict, once the selector is drawn. */
+async function tracker(id, selector = ".spycraft-conflict__stage") {
+	await ConflictTracker.show(id);
+	return waitFor(() => {
+		const app = foundry.applications.instances.get(TRACKER_ID);
+		return app?.rendered && app.selected === id && app.element?.querySelector(selector) ? app : null;
+	}, { message: selector });
+}
+
+/** Wait on a conflict's stored state. */
+const until = (id, predicate, message) => waitFor(() => {
+	const conflict = getConflict(id);
+	return conflict && predicate(conflict) ? conflict : null;
+}, { message, timeout: 15_000 });
+
+/** Both flat sides pick the first Strategy open to them. */
+async function pickBoth(id) {
+	for (const side of ["a", "b"]) {
+		const option = sideStrategies(getConflict(id), side).find((entry) => entry.met !== false);
+		await conflictAction("pick", { id, side, strategy: option.strategy.key });
+	}
+	return until(id, (conflict) => conflict.picked.a && conflict.picked.b, "both picks");
+}
+
+/** Play a round of two flat sides to its Advantages, which the winner takes as 1 of the first offered. */
+async function playRound(id) {
+	await pickBoth(id);
+	await conflictAction("reveal", { id });
+	await until(id, (conflict) => conflict.step === "roll", "the reveal");
+	for (const side of ["a", "b"]) await conflictAction("flatRoll", { id, side });
+	const rolled = await until(id, (conflict) => conflict.flat.a && conflict.flat.b, "both flat rolls");
+	if (rolled.flat.a.result === rolled.flat.b.result) await conflictAction("rollOff", { id });
+	await conflictAction("resolve", { id });
+	const resolved = await until(id, (conflict) => conflict.step !== "roll", "the resolve");
+	if (resolved.step !== "advantages") return resolved;
+	const [key] = sideAdvantages(resolved, resolved.outcome.winner);
+	await conflictAction("advantages", { id, choices: { [key]: Math.min(1, resolved.outcome.advantages) } });
+	return until(id, (conflict) => conflict.step !== "advantages", "the Advantages");
+}
+
+describe("m162-record", () => {
+	it("a round goes in the history, the strip opens it, and a nudge is logged", async () => {
+		await setSetting("conflictAutoAdvance", false);
+		const answer = await game.system.api.startConflict({ type: "seduction", name: "M162 record", sides: { a: { actors: [], label: "M162 charmer" }, b: { actors: [], label: "M162 mark" } } });
+		const id = answer.id;
+
+		stage("round 1 played: its record and the start mark");
+		const after = await playRound(id);
+		expect(after.history?.length, "one round recorded").toBe(1);
+		const [record] = after.history;
+		expect(record.kind).toBe("round");
+		expect(record.strategies.a && record.strategies.b, "the Strategies").toBeTruthy();
+		expect(record.from, "the Lead at the reveal").toBe(after.startLead);
+		let app = await tracker(id, ".spycraft-conflict__record [data-action=showRecord]");
+		await click(app, ".spycraft-conflict__record [data-action=showRecord][data-index='0']");
+		app = await tracker(id, ".spycraft-conflict__record-shown");
+		expect(app.element.querySelector(".spycraft-conflict__record-shown").textContent, "the round's words").toContain("1");
+		if (after.lead !== after.startLead) expect(app.element.querySelector(".spycraft-conflict__cell--start"), "the start mark").toBeTruthy();
+
+		stage("the GC's nudge");
+		await conflictAction("patch", { id, path: "lead", value: Math.min(9, getConflict(id).lead + 1) });
+		const nudged = await until(id, (conflict) => conflict.history.some((entry) => entry.kind === "nudge"), "the nudge logged");
+		// The harness has no toMatchObject.
+		const { kind, round } = nudged.history.at(-1);
+		expect({ kind, round }).toEqual({ kind: "nudge", round: 1 });
+		await conflictAction("delete", { id });
+	});
+
+	it("Undo last step takes back each step, and is refused across an ending", async () => {
+		await setSetting("conflictAutoAdvance", false);
+		const answer = await game.system.api.startConflict({ type: "seduction", name: "M162 undo", sides: { a: { actors: [], label: "M162 undo a" }, b: { actors: [], label: "M162 undo b" } } });
+		const id = answer.id;
+		await pickBoth(id);
+
+		stage("undo the reveal: back to Choose with both picks kept");
+		await conflictAction("reveal", { id });
+		await until(id, (conflict) => conflict.step === "roll", "the reveal");
+		expect(undoFor(id).refusal, "the reveal can be taken back").toBe("");
+		let app = await tracker(id, "[data-action=undo]");
+		answerDialog((_dialog, element) => {
+			expect(element.querySelector("ul")?.textContent ?? "", "the leftovers list the chat card").toContain("chat");
+			return "yes";
+		});
+		await click(app, "[data-action=undo]");
+		const back = await until(id, (conflict) => conflict.step === "choose", "back to Choose");
+		expect(back.picked.a && back.picked.b, "both picks kept").toBeTruthy();
+		await conflictAction("reveal", { id });
+		await until(id, (conflict) => conflict.step === "roll", "the reveal again");
+
+		stage("undo the resolve: the rolls stand, the winner goes");
+		for (const side of ["a", "b"]) await conflictAction("flatRoll", { id, side });
+		const rolled = await until(id, (conflict) => conflict.flat.a && conflict.flat.b, "both flat rolls");
+		if (rolled.flat.a.result === rolled.flat.b.result) await conflictAction("rollOff", { id });
+		await conflictAction("resolve", { id });
+		await until(id, (conflict) => conflict.step !== "roll", "the resolve");
+		answerDialog(() => "yes");
+		await conflictAction("undo", { id });
+		const unresolved = await until(id, (conflict) => conflict.step === "roll", "back to Roll");
+		expect(unresolved.outcome, "no winner").toBe(null);
+		expect(unresolved.flat.a, "the roll stands").toBeTruthy();
+
+		stage("one step deep: nothing more to take back");
+		expect(undoFor(id).entry, "nothing kept").toBe(null);
+
+		stage("refused across an ending");
+		await conflictAction("resolve", { id });
+		await until(id, (conflict) => conflict.step !== "roll", "the resolve again");
+		await conflictAction("end", { id, winner: "a" });
+		await until(id, (conflict) => conflict.status === "ended", "the end");
+		expect(undoFor(id).refusal, "refused once ended").toBe("ended");
+		app = await tracker(id);
+		expect(app.element.querySelector("[data-action=undo]"), "no Undo on an ended conflict").toBe(null);
+
+		stage("the ending card's story");
+		const card = game.messages.contents.findLast((message) => message.flags?.[SYSTEM_ID]?.conflictCard?.id === id && !message.flags[SYSTEM_ID].conflictCard.round);
+		expect(card?.content ?? "", "the story's heading").toContain(game.i18n.localize("spycraft.conflict.record.story"));
+		await conflictAction("delete", { id });
+	});
+
+	it("Enter takes the step's main action, and the guide's ? opens its page", async () => {
+		await setSetting("conflictAutoAdvance", false);
+		const answer = await game.system.api.startConflict({ type: "seduction", name: "M162 keys", sides: { a: { actors: [], label: "M162 keys a" }, b: { actors: [], label: "M162 keys b" } } });
+		const id = answer.id;
+		await pickBoth(id);
+		const app = await tracker(id, "[data-action=reveal][data-main]");
+		app.element.querySelector(".spycraft-conflict__board").focus?.();
+		app.element.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+		await until(id, (conflict) => conflict.step === "roll", "Enter revealed");
+
+		stage("the ? opens the GC's Guide on Dramatic Conflicts");
+		await click(app, "[data-action=conflictHelp]");
+		await waitFor(() => [...foundry.applications.instances.values()].find((window) => window.document?.name === "GC's Guide" && window.rendered), { message: "the GC's Guide" });
+		await conflictAction("delete", { id });
+	});
+
+	it("an agent's Strategies from their sheet", async () => {
+		const agent = await makeActor("agent", { name: "M162 practice" });
+		const sheet = await agent.sheet.render({ force: true });
+		pickHeaderControl(sheet, "strategies");
+		const hand = await waitFor(() => foundry.applications.instances.get(`${SYSTEM_ID}-strategies-${agent.id}`)?.element?.querySelector(".spycraft-strategy-card"), { message: "the hand" });
+		expect(hand, "a card").toBeTruthy();
+		const app = foundry.applications.instances.get(`${SYSTEM_ID}-strategies-${agent.id}`);
+		const type = app.element.querySelector("[data-choice=type]");
+		type.value = "hacking";
+		type.dispatchEvent(new Event("change"));
+		await waitFor(() => app.element.querySelector("[data-choice=type]")?.value === "hacking" && !app.element.querySelector("[data-choice=vehicle]"), { message: "a hack's hand, with no vehicle" });
+		await app.close({ animate: false });
+		await sheet.close({ animate: false });
+	});
+});

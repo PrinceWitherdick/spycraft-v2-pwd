@@ -6,7 +6,7 @@ import { feetBetween, tokenCenter } from "./area.js";
 import { useCharge } from "./battery.js";
 import { postChaseChecks } from "./chase-checks.js";
 import { chooseMany, chooseOption } from "./check.js";
-import { maneuverTarget, speedOf } from "./conflict/actions-closing.js";
+import { maneuverTargets, speedOf } from "./conflict/actions-closing.js";
 import { chaseSidesOf } from "./conflict/chases.js";
 import { levelsOf } from "./conflict/reading.js";
 import { actorToken } from "./scene.js";
@@ -66,7 +66,8 @@ async function inChase(item, chases, rating) {
 			reason: t("spycraft.defenseSystem.inChase", { name: conflict.name, rating }),
 			dc: crisisDc(conflict, "predator", levelsOf(conflict)),
 			mph: speedOf(conflict),
-			targets: [maneuverTarget(conflict, sideOf(conflict, "predator"))]
+			// Each of the Predator's vehicles behind (M158).
+			targets: maneuverTargets(conflict, sideOf(conflict, "predator"))
 		});
 	}
 	return null;

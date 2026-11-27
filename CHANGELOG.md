@@ -135,6 +135,134 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
 - Initiative, attacks, damage, cover, conditions and grapples; rules read from the map: reach, areas, light,
   sight and hearing (M5, M15, M21–M24, M53).
 - Explosives, Disarm, drawn weapons, Size and reach, villain checks and drain (M29, M51).
+- Conditions at a glance (M155):
+  - The token HUD lists only the book's conditions and the two Defense stances, in the book's order; the system's own
+    marks stay on the sheet. Shaken I–IV, the smoke densities and the Cheap Shot marks have pictures of their own.
+  - Every condition's tooltip says what it does, from the numbers the system plays: its modifiers, what it bars, what
+    it brings with it, when it ends and its page. On the sheet's chips, the condition picker, the token HUD and the
+    turn panel.
+  - A timed condition's chip shows the rounds it has left. In a fight, the sheet and the token HUD have a "For …
+    rounds" box: a condition added there lasts that long, or until removed when it's empty.
+  - The sheet says what conditions do to Defense, Initiative, saves and attacks, in a line under the conditions, in
+    the Modern sheet's breakdowns and on the Classic record's Misc boxes.
+- Round and fight bookends, and the dials (M156):
+  - A player's whisper as each round ends tells them their character's own bleeding and dying roll (with the d%),
+    then their count's change. A world setting posts a short public line each round naming who's reeling and who
+    went down.
+  - A fight that ends gives the GC a card: the rounds fought, who went down, any fire, gas or light still on the map,
+    and buttons for End scene, Rest (each special character's Rest dialog in turn) and "Reload everyone", which fills
+    each weapon from its stockpiles without taking an action.
+  - "The fight's dials", on the GC Toolkit's Settings page: the round's action budget (enforce, warn or off),
+    players' movement limits (enforce, warn or off, and "off-turn moves are free"), whether the GC's own characters
+    may act through a condition that allows no actions, flat-footed as a fight starts, and who sees the notes for Aim,
+    Brace, Press and the like (everyone, the GC or nobody). Each starts as the system worked before.
+  - With "Show Targets' DC in Attack Estimates" off, a player's attack card says hit or miss and whether it beat, met or
+    fell short of the Defense, without the number. The GC still sees it.
+- Running a crowd (M154):
+  - Roll All, Roll NPCs and "Roll for them and start" roll one Initiative check for each kind of character no player
+    owns, whatever its side; players' characters roll their own. A combatant's menu rolls its kind again, and the
+    surprise round picker has "Every opponent" and "Every agent".
+  - With two or more tokens of one character selected, the token HUD's "Attack with all" (or the tracker row's
+    "Attack with all of them") makes one Standard Attack or Burst each, at the GC's target or else the nearest
+    opponent each can see. One card has a row per attacker, folds their own cards under it, and rolls every hit's
+    damage with one button; Apply works on each damage card as usual.
+  - Next Turn passes over anyone who can't act (dazed, stunned, unconscious and the like), with a mark on their row,
+    and still runs their turn's start and end. A world setting turns it off. A standard NPC that drops is marked
+    defeated, and the mark goes if it gets up again.
+  - New agents' tokens show vitality and wounds to their owners; NPCs get a health bar (a standard NPC's runs down
+    with its scene damage to the point its Damage save is DC 20). Players see an NPC's health as one word (unhurt,
+    hurt, badly hurt, down) on its token's tooltip and tracker row; a world setting shows nothing or the bars as well.
+    The GC sees tough's pips on the row.
+  - A combatant's row shows the readied weapon's shots to its owner.
+- Boxes the system can tick (M151):
+  - A weapon with safe action no longer offers the chamber explosion on a critical miss.
+  - Saves say what they're against, so Still Standing's +8 goes on the takedown save, Uncanny Dodge III's +4 on a
+    security device's, Rough Living's on cold, fire and heat, hunger, thirst, held breath underwater, a dive's pressure
+    and nature's fury, Firefighter Training's on catching fire and smoke, and Berserker Supremacy's on becoming
+    frenzied while raging, all without asking. A save rolled from the sheet still asks.
+  - In a fight, Stare Down's free Threaten comes with a drop that round, Unbeatable Stance's +1 against anyone your
+    melee weapons have damaged, and Circling Stance's halved dodge when a square beside you is empty on the map.
+    Opportunist's half damage goes only on the final attack its button opens, and Snake Strike's sneak attack die on
+    the first hit that round with the weapon it drew.
+  - Darts' and shuriken's attacks in one half action may go at other opponents you target, asked as Hurricane Kick's
+    kicks are.
+  - A critical miss that hits someone else lets the GC pick from those in reach of the target, the attacker included,
+    when nobody is targeted.
+  - Attack cards no longer print the holster's, sheath's, sling's, grip's, bipod's and tripod's notes, a sight's while
+    the map's light is read, or a tracer's in a fight; the item sheets still list them.
+- Your turn (M153):
+  - The Fluid Initiative window is the turn panel. It opens itself as your character's turn starts, with a notice and
+    a sound (client settings turn either off); the GC gets one panel that follows the NPCs' turns.
+  - It shows what's true now: half actions left, feet moved and what's left of the move and of a Run, the count next
+    round, and each condition held with its rounds left and what it bars. Reminders list a Press due, a Ready, an Aim
+    and whether it's lost, a Refresh, bleeding, fire, a held breath, a Taunt and a split check to finish.
+  - Each weapon has its shots, an attack button and Reload; Grapple, Disarm, Coup de Grace, Cover Fire, Suppressive
+    Fire, Crouch, Drop Prone and Stand Up are buttons too. Actions the character can't take now are greyed, with the
+    reason on hover. It opens from the sheet's header, the NPC's Combat tab and the token HUD.
+  - Shift-click a weapon to attack with the dialog's defaults and no dialog; a targeting readout's row does the same.
+    Dragging a weapon or a panel action to the hotbar makes a macro. Keys open the panel (Alt+T), attack with the
+    starred weapon (Alt+A) and end the turn (Alt+E); more can be bound.
+  - In a fight, the drag ruler colours a move by the action it comes to (bonus step, Standard Move, second move, Run,
+    too far) and marks squares beside an opponent who'd stop it.
+  - A Press or Delay can be taken back until the character acts again, and a player can remove the modifiers they
+    typed in.
+  - The stand off question has a "don't ask me this fight" tick, and the GC's NPCs aren't asked unless their panel
+    says to.
+- Applying hits (M152):
+  - Players apply their own hits from the damage card, and hits on their own characters from the GC's, through the
+    GC's client. A world setting turns this off, or applies a player's hit as the damage is rolled. Areas, cover,
+    carried items and "apply to selected" stay the GC's.
+  - The GC can undo a hit from its damage report: health, statuses, the count it cost, its unresolved save cards and
+    the acid or fire it started go back, the report is struck through and the damage card can be applied again.
+    It's refused once a later hit on the same character stands or one of its saves was resolved.
+  - Change target turns an attack card on the GC's current target, reading its Defense, cover and range again, or
+    binds a damage card to it.
+  - The combat window lists what's waiting: hits not applied, failed saves not resolved, contests not rolled or
+    resolved, areas not applied and Refresh dice not taken. Each entry shows its card. Players see what waits on
+    them. Next Round asks once if something waits.
+  - A blast's passed saves with nothing left to do are lines on the area card, and its standard NPCs share one report.
+- Actions and conditions against the book (M150):
+  - Maneuvers pass the same check attacks do: a stunned or held character can't Trip. Held and pinned characters
+    can take only the grapple check and free actions, paralyzed ones only mental actions and no speech, and sleeping
+    ones nothing but the Notice check that wakes them. In a stand off, only free actions.
+  - Feint, Tire and Trip need an adjacent opponent, a Taunt one within CQB Range, and a Diversion both to see each
+    other: on a gridded map a player is refused and the GC warned.
+  - Actions' error ranges reach their checks: Diversion, Joint Action, Feint, Tire and Trip +1, a grapple without
+    the proficiency +2, and Suppressive Fire's final attacks +1.
+  - Bull Rush costs one full action, its move included. Crouch, Drop Prone and Stand Up are half actions on the
+    character's own turn. Draw, Holster and Reload are Incidental: one a round is free with a movement action,
+    whichever comes first, and one Draw readies two 1-handed weapons. Joining a stand off is a half action from
+    within CQB Range.
+  - Taunt, Threaten and Trip count as attacks for bleeding, and Feint, Tire, Reload and Draw as movement actions.
+  - Bounce is limited to the Dex bonus in surfaces and isn't offered for blast weapons.
+  - Someone added to a fight under way is asked about: flat-footed unless they joined on purpose, and their
+    Initiative is rolled.
+  - Standard NPCs' on-the-spot saves and an automatically failed blast Reflex save cost the count; a blast's save
+    against being stunned costs 2, not 5.
+  - A made blast Reflex save can move the character out to the next increment. A blast's critical hit goes with the
+    attack's own target's damage.
+  - Electrical damage harms only items repaired with Electronics. An agent's Triumph ticks the Mission Ledger's
+    +10% XP. A weapon may be coated for contact, which any melee or unarmed hit delivers, and a contact dose on a
+    target asks about the attack first. A Strafe attacks a target once in each strafed square it stands in.
+    Suppressed no longer bars Regroup or Refresh. A Disarm's counter and final attack are buttons on its card.
+- A fight's state holds together (M149):
+  - Stepping the tracker back a round and on again doesn't play the round's end twice: no second bleed, condition
+    costs or count change, and fires and gas don't move on again. The GC is told stepping back doesn't undo it.
+  - A check card changed in a later round, or in another fight, files no Initiative cost again.
+  - Deleting an attack card gives back the half actions it charged, as it already gave back shots and feat uses.
+  - A fight that ends takes flat-footed, reeling and the one-round stances with it.
+  - A deleted token lets go of its grapple and leaves its stand offs; a deleted stand off card leaves no one
+    vulnerable.
+  - Reeling is kept on the combatant, so a reload or a second GC between rounds doesn't lose it; a second GC's Next
+    Round goes through the active GC's client. One combatant failing doesn't stop the round's end.
+  - Two hits on one character at once both land, and a damage card marks each target applied as its hit is dealt.
+  - A critical hit on damage a standard NPC wholly resists makes no Damage save; half of no damage is none.
+  - Asking the GC's client times out after 5 minutes rather than hanging, and a Refresh's die is spent only once its
+    card is claimed. Players can ask the GC's client to place only the system's own Regions and hazards, on a scene
+    where they have a token.
+  - A player who attacks, moves in a fight or rolls a contest with no GC logged in is told once a session that the
+    fight's bookkeeping waits. Deviation and drunks' staggering skip the walls of a scene the client isn't viewing,
+    and say so.
 - Players are told when their Initiative Count changes or will change at the round's end. Attack, save and
   check cards and damage reports say what they cost or earn the count, the attack dialog shows an action's
   cost before it's made, and each player gets their own end-of-round result.
@@ -629,6 +757,103 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
     active and may be taken as 10 or 20, as Card Shark's about gambling are active. Evasion takes 10 on Reflex saves,
     and One in a Million makes a Fortitude save a natural 20.
   - Perfect Skill Mastery and the Virtuoso's Meticulous re-roll a check from its card.
+- A conflict's state (M157):
+  - A player's client can no longer mint a side's reserve dice, skip a Crisis, Trace or Probe check it has rolled or
+    failed, change a Strategy the opponent has called aloud, or name a feat move, its uses or its penalty: the GC's
+    client reads the move from the character's own rules and spends its use there. Photo Finish is once a round.
+  - The first check card a side's player rolls each round is the one that counts, for everyone; the window says
+    "delete the card to roll again". Boosting a card while the winner's Advantages wait resolves the round again;
+    once they're chosen, the card says the round is settled and takes no more boosts.
+  - End, Start Chase, a flat roll and a core command each run once on a double-click. A manhunt waits while its Chase
+    runs, and goes on if nobody wins the chase. A conflict that String along, Keep tabs or Stay inside reopens no
+    longer ends twice in the record.
+  - A deleted combat lets its chase or hack go on by its own rounds; stepping the combat's round back no longer moves
+    the conflict on. A group whose one pair has revealed can reveal the rest. A quick version has Cancel. New Mission
+    offers to end the conflicts still running, with no winner.
+  - The GC's dialogs for an ambush, an ejection, a fight's fighters and a waiting change no longer hold up the other
+    conflicts' actions, and two Intel writes at once no longer leave a hole.
+  - The Lead stays from 0 to 10, whatever moves it. Fade never lowers a cover above 7, and a new cover takes the
+    extra picks. A seduction's grade set outright isn't undone at the next mission. A Room Advantage with no grade
+    chosen is refused, a Pause no longer uses up a Splinter's round, and a prompt rolled blind doesn't show players
+    its result.
+- Chases against the book (M158):
+  - A vehicle shot at from another vehicle sets its Acceleration and Turning against that vehicle's, not the
+    shooter's Str and Dex. Every vehicle in a chase counts as moving at the chase's speed: its driver's Dex is in its
+    Defense, and a vehicle destroyed in a chase crashes.
+  - A side may hold several vehicles, the first its leader. Each burns fuel, each driver has the 1 half action a round
+    and makes their own Crisis check, and a failed one crashes only their vehicle. The chase's speed and its distance
+    a Lead point count every vehicle in it.
+  - A vehicle or runner that crashes is out of the chase, with those aboard; a side with no one left loses. A vehicle
+    that can't move, or a runner dead, unconscious or held, makes the GC's client ask "out of the chase?".
+  - A side's Ratings follow its vehicle and computer: a boost, a Controls or Engine hit, Soup Her Up or a Virus show
+    at once. A Rating the GC typed in the drawer stays, marked, with a button back to the document's.
+  - The fastest vehicle's bonus goes to its own pilot, on Maneuver checks only: no longer on a Twist's Bluff check,
+    and now on the mismatched chase's single check, the Prey's parting Crisis and a vehicle defense system's obstacle.
+  - A Crisis taken in the round the Lead ends a chase is rolled before the chase ends. A chase of ships against ships
+    has 2-minute rounds without the GC ticking it. An attack between two groups of a chain that aren't one pair
+    reaches across both pairs' distances.
+- The other conflicts against the book (M159):
+  - Seize Control can start a program from the winner's own computer or one the target's owner holds idle, and can
+    take one of the target's devices until the next round's reveal; the window lists what's seized.
+  - A hacker who wins a system holds it: its owner's core commands are refused, naming who holds it, until a hack
+    back succeeds. The Core Command Advantage may authorize a user, never lock one out.
+  - Internal Access offers "At one of the system's terminals", at the system's Power Rating less 2.
+  - Search System asks how broad the search is and scales its time by Table 2.33.
+  - Uploads, purges and file copies outside a hack wait on the game clock; the computer's sheet lists them, and the
+    GC can finish them at once. Extract File can be run from the core commands.
+  - Charm, Disappoint and a seduction's end give an agent or villain a personal shift for the scene, in place of a
+    disposition.
+  - The quick interrogation's DC counts the Prey's Table 6.11 modifiers. A Prey who wins a manhunt can't be found
+    again that scene.
+  - An interrogation's money offer is typed as cash against the Prey's bribe minimum, and paid from the
+    interrogator's cash at the reveal.
+  - A dossier raises its holder's cap on any of their Conflict checks, a skill a Strategy or Twist switched to
+    included.
+- The round at the table (M160):
+  - A player is told when a conflict needs their pick, roll or Advantages: a notice, the window brought forward and a
+    sound they can turn off. Tabs, and a chain's pairs, are marked while they wait on you.
+  - Outside a combat, a round reveals a few seconds after both sides have picked, and resolves once every roll is in,
+    unless the GC presses Stop (a world setting; on by default). The buttons stay.
+  - The Advantage picker keeps its counts through a redraw, shows the Room's grade, Impact's target and the like only
+    once their Advantage is chosen, and asks before applying fewer than earned.
+  - A helper can sit a round out, and Resolve offers to go on without helpers still to roll.
+  - Changes waiting to be applied show at the round's end with Apply all, and Next round and End ask while any wait.
+  - Each Strategy card shows its whole modifier this round, with its parts on hover. Hands can hide blocked cards and
+    filter by Advantage, and a face-down card says who picked. The GC's NPC hands mark the best modifier, with Random
+    and Best modifier buttons.
+  - The winner's player asks for an ending move, which the GC confirms or declines; either may pass. An ended conflict
+    is marked "Unsettled" until then.
+  - A round posts one card: the reveal's, updated with the result, the Advantages and the checks. Every conflict card
+    has "Open the conflict".
+- Starting and keeping conflicts (M161):
+  - The new-conflict dialog puts the GC's controlled tokens on the Predator's side and their targets on the Prey's,
+    lists every agent, NPC, vehicle and organization in the world, and has a search box.
+  - The dialog asks for the type's own setup (a chase's Maneuvering Room, a manhunt's radius and publicity, and so
+    on). The starting Lead follows the setup until round 1 is revealed or the GC sets it, and the "begins" card waits
+    for that reveal.
+  - A "Settle it the quick way" tick for a hack, interrogation, manhunt or mismatched chase, and "Same as the last"
+    to fill in the labels and setup of the last conflict of the type.
+  - "Start a chase" on the combat tracker's menu and the vehicle sheet starts a chase alongside the fight, its sides
+    filled in. The combat tracker shows each conflict running alongside the fight, with its Lead, step and an Open
+    button.
+  - Ended conflicts leave the tabs for an "Ended" list with Clear all, and New Mission clears them. Deleting a chain or
+    a hunt's pair deletes the whole group.
+  - A slow conflict shows when its next round is due on the game clock, and Next round asks before moving the clock a
+    day or more. The GC can keep a note on the board.
+  - A manhunt can start quietly: the Prey's players don't see it and its cards go to the GC alone until the GC tells
+    the Prey.
+- The record, undo and teaching (M162):
+  - Each conflict keeps its rounds: the Strategies, results, winner, margin, Advantages and the Lead from and to. A
+    strip of rounds under the board opens any of them, and the GC's hand moves of the Lead are logged there too. The
+    Lead bar marks where the Lead started and which way it last moved.
+  - "Undo last step" takes back the GC's last reveal, resolve, Advantages or next round, one step deep and never across
+    an ending, and lists what it can't take back (stress rolled, dice given, damage cards, Intel effects, time passed).
+  - The ending card tells the story: the Lead's path, each round, and the Advantages that turned it.
+  - A "?" opens the guide's Dramatic Conflicts page; the Advantage picker says a repeated Advantage grows; the board's
+    Room, Smash, publicity and silhouettes lines explain themselves on hover.
+  - "Strategies" on an agent's sheet shows the hand they'd hold for a conflict type and role, with what their vehicle,
+    computer and covers allow.
+  - Enter takes the step's main action, and the face-off stacks its two sides in a narrow window.
 
 ### Gear
 - Gear, weapons, armor, vehicles, gadget mechanisms, upgrades and ammunition compendiums, with their rules

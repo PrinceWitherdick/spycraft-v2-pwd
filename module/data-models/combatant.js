@@ -61,6 +61,12 @@ export class CombatantModel extends foundry.abstract.TypeDataModel {
 			runSharp: new fields.BooleanField({ initial: false }),
 			// Whether its Initiative Count came round this round; one passed over saves against smoke as the round ends (p351).
 			counted: new fields.BooleanField({ initial: false }),
+			// The last rounds its turn started and ended in, so a turn stepped back to and on again doesn't run twice (M149).
+			turnStarted: roundField(),
+			turnEnded: roundField(),
+			// The round's end sent it reeling, which goes on as the next round starts (p326). Kept here, not in one
+			// client's memory, so another GC or a reload between the two still sees it (M149).
+			reelingNext: new fields.BooleanField({ initial: false }),
 			// Half actions spent this round, and actions taken, against actionBudget (p325).
 			spent: countField(),
 			actions: countField(),
@@ -69,6 +75,10 @@ export class CombatantModel extends foundry.abstract.TypeDataModel {
 			withdrawing: new fields.BooleanField({ initial: false }),
 			// Whether an Incidental action went free beside a movement action this round (p354).
 			incidental: new fields.BooleanField({ initial: false }),
+			// An Incidental action taken before any movement this round, whose half action comes back when one follows; and
+			// a 1-handed Draw a second 1-handed weapon may join (p354, p358; M150).
+			incidentalOwed: new fields.BooleanField({ initial: false }),
+			drawOpen: new fields.BooleanField({ initial: false }),
 			// The half or full action moves taken this round, where the token stood before them and where they left it,
 			// then last round's, for an explosion's saves (p338).
 			moveKind: moveKindField(),
@@ -85,6 +95,11 @@ export class CombatantModel extends foundry.abstract.TypeDataModel {
 			slowedMoves: countField(),
 			// Whether a flier did anything but fly straight and level this round, which costs 1 subdual as it ends (p449).
 			flightManeuver: new fields.BooleanField({ initial: false }),
+			// The last Press or Delay, which its owner may take back until they act again (module/rules/turn-panel.js; M153).
+			turnUndo: new fields.ObjectField({ required: true, nullable: true, initial: null }),
+			// Whether an attack from CQB Range asks this character about a stand off (p361; M153): null for the default, a
+			// player's character asked and the GC's NPCs not.
+			standOffAsk: new fields.BooleanField({ required: true, nullable: true, initial: null }),
 			// The round a Ready action was taken in. Untriggered, it lasts to the start of the next round's turn (p361).
 			readyRound: roundField(),
 			// The target an Aim action is trained on, while it stays within 5 ft. of where it was (p356).
@@ -129,6 +144,8 @@ export class CombatantModel extends foundry.abstract.TypeDataModel {
 			// M65 (module/rules/hit-triggers.js). Opponents this combatant's attacks have dropped this combat, for Stone
 			// Cold's Intimidate bonus (p207), and the Overrun final attacks its team has made from its Overrun (p46).
 			drops: countField(),
+			// M151: the round it last dropped an opponent, until Stare Down's free Threaten spends the drop (p68).
+			dropRound: roundField(),
 			overrunUsed: countField(),
 			// Autofire Mastery's marks: teammates' ranged attacks on the opponent gain the value for 1 full round, until this
 			// combatant's count comes round again; `round` is the round it was given, once a round per opponent (p182).

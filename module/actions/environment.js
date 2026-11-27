@@ -5,7 +5,7 @@ import { EXPOSURE_MEDIUMS, EXPOSURE_SURVIVAL, exposureInterval, nextExposure } f
 import { VACUUM } from "../rules/areas.js";
 import { LONG_SWIM, swimFatigueDue, treadSavesDue } from "../rules/athletics.js";
 import { cardOutcome } from "../rules/check-card.js";
-import { DEPTH, ascentSeconds, bendsFrom, diveAt, euphoriaDue, euphoriaSeconds, pressureSavesDue } from "../rules/diving.js";
+import { DEPTH, ascentSeconds, bendsFrom, depthShielded, diveAt, euphoriaDue, euphoriaSeconds, pressureSavesDue } from "../rules/diving.js";
 import { SHOTS, stimulantCrashDue, stimulantShot } from "../rules/field-gear.js";
 import { restfulSleep } from "../rules/needs.js";
 import { TIME_UNITS } from "../rules/time.js";
@@ -19,6 +19,7 @@ import { chosenActors } from "./events.js";
 import { giveBends, hazardSave, startDrowning, startVacuum } from "./hazards.js";
 import { registerRestPart } from "./rest.js";
 import { onClockTick } from "./scene.js";
+import { HAZARD_AGAINST } from "../rules/known-boxes.js";
 
 /**
  * The environment on the clock (M115), as the needs tracker keeps sleep, food and water: the active GC's client acts
@@ -73,13 +74,15 @@ export const inExposure = (actor) => ["cold", "heat"].includes(flagOf(actor, EXP
  * @param {string} options.reason
  * @param {(save: object) => object} options.consequence The consequence a save carries.
  * @param {boolean} [options.stopOnFail=false] A rolled failure ends the run (no more saves are owed).
+ * @param {string|string[]} [options.against] What the saves are against, for the rules that read it (Rough Living's
+ *   underwater dangers, p45; M151).
  * @returns {Promise<{lines: string[], rolls: Roll[]}>} The rolled saves' failures' lines, and the rolls, saves included.
  */
-async function hazardSaves(actor, saves, { reason, consequence, stopOnFail = false }) {
+async function hazardSaves(actor, saves, { reason, consequence, stopOnFail = false, against = "" }) {
 	const lines = [];
 	const rolls = [];
 	for (const save of saves) {
-		const result = await hazardSave(actor, "fortitude", { dc: save.dc, reason, consequence: consequence(save) });
+		const result = await hazardSave(actor, "fortitude", { dc: save.dc, reason, against, consequence: consequence(save) });
 		if (result.onCard) continue;
 		rolls.push(result.roll, ...result.rolls);
 		lines.push(...result.lines);
@@ -378,6 +381,11 @@ async function tickDive(actor, now) {
 	if (!dive) return;
 	const lines = [];
 	const due = pressureSavesDue(dive, now);
+	// A diving hardsuit's wearer ignores the depth (p286): the minutes pass with no save and no euphoria.
+	if (depthShielded(dive, actor.system.featEffects?.depthImmune)) {
+		if (due.length) await actor.setFlag(SYSTEM_ID, DIVE_FLAG, { ...dive, pressure: { ...dive.pressure, counted: (dive.pressure.counted ?? 0) + due.length } });
+		return;
+	}
 	if (euphoriaDue(dive, now)) {
 		dive.euphoric = true;
 		const seconds = euphoriaSeconds(dive.deepest);
@@ -389,7 +397,9 @@ async function tickDive(actor, now) {
 	if (due.length || lines.length) await actor.setFlag(SYSTEM_ID, DIVE_FLAG, dive);
 	const pressed = await hazardSaves(actor, due, {
 		reason: t("spycraft.environment.dive.pressureReason", { depth: dive.depth }),
-		consequence: (save) => ({ type: "pressure", damage: save.damage })
+		consequence: (save) => ({ type: "pressure", damage: save.damage }),
+		// The depth's pressure is an underwater danger (p45, p351; M151).
+		against: HAZARD_AGAINST.underwater
 	});
 	await postEnvironmentCard(actor, t("spycraft.environment.dive.title"), [...lines, ...pressed.lines], { kind: "dive" }, pressed.rolls);
 }
@@ -416,7 +426,8 @@ async function ascend(actor) {
 	const dive = flagOf(actor, DIVE_FLAG);
 	if (!dive) return;
 	const now = game.time.worldTime;
-	const needed = ascentSeconds(dive, now);
+	// A diving hardsuit's wearer ignores the depth, the bends included (p286).
+	const needed = depthShielded(dive, actor.system.featEffects?.depthImmune) ? 0 : ascentSeconds(dive, now);
 	const { askNumber } = await import("./check.js");
 	const minutes = await askNumber({
 		title: t("spycraft.environment.dive.ascendTitle", { name: actor.name }),
@@ -425,7 +436,7 @@ async function ascend(actor) {
 		value: needed / TIME_UNITS.minute, min: 0
 	});
 	if (minutes === null) return;
-	const bent = bendsFrom(dive, now, minutes * TIME_UNITS.minute);
+	const bent = needed > 0 && bendsFrom(dive, now, minutes * TIME_UNITS.minute);
 	await actor.unsetFlag(SYSTEM_ID, DIVE_FLAG);
 	if (actor.statuses.has("underwater")) await removeStatuses(actor, ["underwater"]);
 	if (bent) await giveBends(actor);

@@ -64,41 +64,57 @@ async function rewardError(message, changed) {
 }
 
 /**
- * The button that lets a teammate boost a roll with one of their own action dice (Generous, p41): offered to the user
- * whose agent holds it, on another agent's card that may still be boosted, once a roll, while the roller can see or
- * hear them (module/actions/senses.js; M75). The die is theirs, rolled with their own action die bonus, never the
- * roller's.
+ * The teammate whose Generous may boost a roller's roll with one of their own action dice (p41; M148): the user's agent,
+ * holding it, on another agent's roll, while the roller can see or hear them (module/actions/senses.js; M75). Asked by
+ * the buttons on check and damage cards, and again on the client that saves the boost. Null when there's none.
+ * @param {Actor|null|undefined} roller Whose roll it is.
+ * @param {User} [user] The user who would boost it.
+ * @returns {Actor|null}
+ */
+export function generousHelper(roller, user = game.user) {
+	const helper = user?.character;
+	if (!helper || helper.type !== "agent" || !helper.testUserPermission(user, "OWNER")) return null;
+	if (!roller || roller === helper || roller.type !== "agent") return null;
+	return helper.system?.featEffects?.boostOthers && perceivesActor(roller, helper) ? helper : null;
+}
+
+/**
+ * Spend and roll one of a teammate's dice (Generous, p41), with their own action die bonus, never the roller's, and
+ * save it to a card; the die is handed back if the card refuses it (someone else got there first, say).
+ * @param {Actor} helper
+ * @param {ChatMessage} message The card, which shows the die.
+ * @param {(total: number) => Promise<unknown>} save Saves the die's total to the card; truthy when saved.
+ * @returns {Promise<boolean>} Whether it was saved.
+ */
+export async function spendHelperDie(helper, message, save) {
+	const spent = await spendRollerDice(helper, 1);
+	if (spent === false) return false;
+	const roll = await rollRollerDice(helper, 1);
+	await showDice(roll, message);
+	if (await save(roll.total)) return true;
+	warn("spycraft.check.changeRefused");
+	await refundRollerDice(helper, spent);
+	return false;
+}
+
+/**
+ * The button that lets a teammate boost a roll with one of their own action dice (Generous, p41; generousHelper): on a
+ * card the user can see that may still be boosted and that no Pointman has boosted yet (once a roll, however many there
+ * are; M148).
  * @param {ChatMessage} message
  * @param {object} state
  * @returns {object[]}
  */
 function generousControls(message, state) {
-	const helper = game.user.character;
-	const roller = fromUuidSync(state?.actor ?? "");
-	if (!helper?.isOwner || helper.type !== "agent" || !roller || roller === helper || roller.type !== "agent") return [];
-	if (!helper.system.featEffects?.boostOthers || !message.isContentVisible || !perceivesActor(roller, helper)) return [];
-	if ((state.helpers ?? []).includes(helper.uuid) || !cardOutcome(state).canBoost) return [];
+	const helper = generousHelper(fromUuidSync(state?.actor ?? ""));
+	if (!helper || !message.isContentVisible) return [];
+	if ((state.helpers ?? []).length || !cardOutcome(state).canBoost) return [];
 	return [{
 		action: "generous",
 		icon: "fa-solid fa-hand-holding-heart",
 		label: t("spycraft.featRules.generous", { name: helper.name, die: rollerDice(helper).die }),
-		run: () => boostFor(message, helper)
+		run: () => spendHelperDie(helper, message, (total) => recordCheckChange(message, { type: "boost", total, helper: helper.uuid }))
 	}];
-}
-
-/**
- * Spend and roll one of a teammate's dice into a card (Generous, p41), handing it back if the card refuses.
- * @param {ChatMessage} message
- * @param {Actor} helper
- */
-async function boostFor(message, helper) {
-	const spent = await spendRollerDice(helper, 1);
-	if (spent === false) return;
-	const roll = await rollRollerDice(helper, 1);
-	await showDice(roll, message);
-	if (await recordCheckChange(message, { type: "boost", total: roll.total, helper: helper.uuid })) return;
-	warn("spycraft.check.changeRefused");
-	await refundRollerDice(helper, spent);
 }
 
 /**

@@ -47,6 +47,8 @@ export const CHASE_ENDINGS = ENDING_MOVES.chase;
 export function endingMovesFor({ type, status, winnerRole, ending = {} }) {
 	const moves = ENDING_MOVES[type];
 	if (!moves || status !== "ended" || !moves[winnerRole]?.length) return [];
+	// The winner passed on the moves left (M160).
+	if (ending?.passed) return [];
 	const taken = moves[winnerRole].filter((move) => ending?.[move]);
 	if (!moves.each && taken.length) return [];
 	return moves[winnerRole].filter((move) => !ending?.[move]);
@@ -175,6 +177,20 @@ export const QUICK_VERSIONS = Object.freeze({
 export const quickOpen = (conflict) => conflict.status === "active" && !conflict.group && !conflict.quick && conflict.round === 1 && conflict.step === "choose";
 
 /**
+ * Whether a quick version may be taken back (M157): a task's or contest's, whose card may have been deleted, or a
+ * streamlined interrogation's check not yet rolled or settled. The conflict goes back to its first round's picks.
+ * @param {object} conflict
+ * @param {{rolled?: boolean}} [options] rolled: the quick check has a roll linked.
+ * @returns {boolean}
+ */
+export function quickCancellable(conflict, { rolled = false } = {}) {
+	if (conflict?.status !== "active" || !conflict.quick) return false;
+	if (conflict.step === "quick") return true;
+	const check = conflict.step === "prompts" ? conflict.prompts?.find((prompt) => prompt.kind === "quick") : null;
+	return Boolean(check) && !check.status && !check.flat && !rolled;
+}
+
+/**
  * A hack as a Complex Task (p373), for an unmonitored system or when the GC wants it quicker or safer: a Challenge for
  * each point of the system's Power Rating, and a Computers (Int) DC of a known Sys-Op's Computers bonus + 10, or with
  * none known, the team's Threat Level + 15.
@@ -213,16 +229,19 @@ export function quickManhunt({ lead, blend }) {
 
 /**
  * An interrogation as a standard check (p382): Intimidate (Str for physical force, Wis for mental tricks) against the
- * target's Bluff bonus + 10, with Table 6.11's modifiers to the interrogator's check and error range still applying.
+ * target's Bluff bonus + 10, with every Table 6.11 modifier still applying. The interrogator's go on their check and
+ * error range; the Prey's, which would have gone on their Resolve check, move the DC instead (M159), so a tortured
+ * Prey's −10 makes the DC 10 lower. A standard check has no Prey roll, so the Prey's error range has nothing to widen.
  * @param {object} input
  * @param {number} input.bluff The Prey's Bluff bonus.
  * @param {"physical"|"mental"} [input.force="mental"]
  * @param {{check: number, error: number}} [input.situation] Table 6.11's modifiers to the Predator.
+ * @param {{check: number}} [input.prey] Table 6.11's modifiers to the Prey.
  * @returns {{dc: number, skill: string, attribute: string, modifier: number, error: number}}
  */
-export function quickInterrogation({ bluff, force = "mental", situation = { check: 0, error: 0 } }) {
+export function quickInterrogation({ bluff, force = "mental", situation = { check: 0, error: 0 }, prey = { check: 0 } }) {
 	return {
-		dc: Math.trunc(Number(bluff) || 0) + 10,
+		dc: Math.max(0, Math.trunc(Number(bluff) || 0) + 10 + Math.trunc(Number(prey?.check) || 0)),
 		skill: QUICK_VERSIONS.interrogation.skill,
 		attribute: force === "physical" ? "str" : "wis",
 		modifier: situation?.check ?? 0,

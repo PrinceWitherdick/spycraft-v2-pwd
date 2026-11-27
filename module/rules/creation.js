@@ -107,6 +107,21 @@ export function ageYears(text) {
 }
 
 /**
+ * The height typed on the sheet, in feet, when it can be read (Table 2.11's jump limits, p109; Q7, M147): "5 ft. 11
+ * in." as the builder writes it, 5'11", 71 in., 1.8 m or 180 cm.
+ * @param {string} text
+ * @returns {number|null}
+ */
+export function heightFeet(text) {
+	const value = String(text ?? "").trim().toLowerCase().replace(/[’′]/g, "'").replace(/[”″]/g, "\"");
+	const imperial = /^(?:(\d+(?:\.\d+)?) ?(?:ft\.?|feet|foot|'))? ?(?:(\d+(?:\.\d+)?) ?(?:in\.?|inches|inch|"|''))?$/.exec(value);
+	if (imperial && (imperial[1] || imperial[2])) return Number(imperial[1] ?? 0) + Number(imperial[2] ?? 0) / 12;
+	const metric = /^(\d+(?:\.\d+)?) ?(m|cm)\.?$/.exec(value);
+	if (metric) return (Number(metric[1]) / (metric[2] === "cm" ? 100 : 1)) / 0.3048;
+	return null;
+}
+
+/**
  * @param {number|null} age In years.
  * @returns {typeof AGE_CATEGORIES[number]|null} Table 1.17's row, or null for no age.
  */

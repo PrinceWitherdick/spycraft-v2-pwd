@@ -72,7 +72,6 @@ import { registerRedHerrings } from "./module/actions/red-herrings.js";
 import { registerJinx } from "./module/actions/jinx.js";
 import { registerSceneryStash } from "./module/actions/scenery-stash.js";
 import { registerClassExtras } from "./module/actions/class-extras.js";
-import { registerDoppelganger } from "./module/actions/doppelganger.js";
 import { registerAskedAbilities } from "./module/actions/gc-asked-abilities.js";
 import { registerCash } from "./module/actions/cash.js";
 import { registerFieldPicks } from "./module/actions/field-picks.js";
@@ -157,6 +156,9 @@ import { GroupCheckApp } from "./module/apps/GroupCheckApp.js";
 import { RollRequestApp } from "./module/apps/RollRequestApp.js";
 import { registerCheckCard } from "./module/chat/check-card.js";
 import { registerDamageCard } from "./module/chat/damage-card.js";
+import { registerHitUndo } from "./module/actions/hit-undo.js";
+import { registerWaiting } from "./module/chat/waiting.js";
+import { registerRetarget } from "./module/actions/retarget.js";
 import { registerGroupCard } from "./module/chat/group-card.js";
 import { registerTaskCard, startComplexTask } from "./module/chat/task-card.js";
 import { postWelcome, registerWelcomeCard } from "./module/chat/welcome-card.js";
@@ -182,6 +184,12 @@ import { registerManeuvers } from "./module/actions/maneuvers.js";
 import { loadClassAbilities } from "./module/actions/class-abilities.js";
 import { registerMapReading } from "./module/actions/map-reading.js";
 import { registerTargeting } from "./module/actions/targeting.js";
+import { registerMoveRuler } from "./module/actions/move-ruler.js";
+import { combatAction, openTurnPanel, quickAttack, registerTurn } from "./module/actions/turn.js";
+import { attackWithGroup, registerCrowd } from "./module/actions/crowd.js";
+import { registerDials } from "./module/actions/dials.js";
+import { registerWrapUp } from "./module/actions/wrap-up.js";
+import { registerConditionHud } from "./module/actions/condition-tips.js";
 import { registerVehicleCrew } from "./module/actions/vehicle-crew.js";
 import { registerVehicleFeats } from "./module/actions/vehicle-feats.js";
 import { registerRequestCard } from "./module/chat/request-card.js";
@@ -292,7 +300,8 @@ Hooks.once("init", () => {
 	// Vitality and wound values are derived, so the schema alone doesn't show them as bars.
 	CONFIG.Actor.trackableAttributes = {
 		agent: { bar: ["vitality", "wounds"], value: ["stress", "subdual"] },
-		npc: { bar: ["vitality", "wounds"], value: ["sceneDamage", "stress", "subdual"] },
+		// An NPC's health is a derived bar too (M154): a standard one's from its scene damage.
+		npc: { bar: ["vitality", "wounds", "health"], value: ["sceneDamage", "stress", "subdual"] },
 		vehicle: { bar: [], value: ["failedSaves"] },
 		organization: { bar: [], value: [] },
 		[GM_TOOLKIT_TYPE]: { bar: [], value: [] }
@@ -344,6 +353,11 @@ Hooks.once("init", () => {
 	registerAgentFileThemeSetting();
 	registerDice();
 	registerStatusEffects();
+	// After the conditions, whose token class the crowd's wraps (M154).
+	registerCrowd();
+	// The fight's dials and its wrap-up card (M156).
+	registerDials();
+	registerWrapUp();
 	registerCombat();
 	registerCheckCard();
 	registerGroupCard();
@@ -379,6 +393,10 @@ Hooks.once("init", () => {
 	registerIdentities();
 	registerRequestCard();
 	registerDamageCard();
+	// Applying hits (M152): the GC's Undo on a damage report, and Change target on attack and damage cards.
+	registerHitUndo();
+	registerWaiting();
+	registerRetarget();
 	registerAttacks();
 	registerAnimations();
 	// Blasts, cones and what they leave, drawn with Sequencer whether or not A-A is on (M157).
@@ -435,6 +453,11 @@ Hooks.once("init", () => {
 	registerTargeting();
 	registerVehicleCrew();
 	registerFluidInitiativeApp();
+	// The turn panel opening itself, quick attacks, the hotbar and keys, and the drag ruler's bands (M153).
+	registerTurn();
+	// The token HUD's conditions: their tooltips, the marks left out and "for … rounds" (M155).
+	registerConditionHud();
+	registerMoveRuler();
 	// Before the builder, whose own item hooks read the compendiums again.
 	registerPackEntries();
 	registerAgentBuilder();
@@ -540,7 +563,6 @@ Hooks.once("init", () => {
 	registerJinx();
 	registerSceneryStash();
 	registerClassExtras();
-	registerDoppelganger();
 	registerAskedAbilities();
 	registerBookText();
 	// After the old text is forgotten, so the window reads the new.
@@ -609,6 +631,12 @@ Hooks.once("init", () => {
 		rollSkillCheck,
 		rollKnowledgeCheck,
 		rollAttack,
+		// Your turn (M153): game.system.api.quickAttack(actorUuid, weaponId), combatAction(actorUuid, "aim"), openTurnPanel(actor).
+		quickAttack,
+		// Running a crowd (M154): game.system.api.attackWithGroup(tokens), this user's controlled tokens by default.
+		attackWithGroup,
+		combatAction,
+		openTurnPanel,
 		rollSave,
 		applyDamage,
 		importStatBlock,

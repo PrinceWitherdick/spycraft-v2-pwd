@@ -1,13 +1,19 @@
 import { appendControls, flagState, postNote } from "../chat/cards.js";
 import { t, warn } from "../i18n.js";
-import { SWITCHEROO, SWITCHEROO_CARD, switcherooWait } from "../rules/class-extras.js";
+import { onceAtATime } from "../queries.js";
+import {
+	CROWD_FLAG, DECOY_CHECK, FETCH_TIME, SWITCHEROO_FLAG, crowdClash, crowdTargets, decoyWait, followsCrowdOrders
+} from "../rules/class-extras.js";
 import { fieldParts } from "../rules/expertise.js";
 import { SKILLS } from "../config.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { ANY_CHECK, askText, defaultCheck, previewCheck, registerCheckSituation, rollSkillCheck, skillChecks } from "./check.js";
-import { advanceClockFor } from "./class-dice.js";
+import { refuse } from "./check-results.js";
+import { clockAdvance } from "./class-dice.js";
 import { epochs, registerActionPart } from "./feat-rules.js";
 import { cargoOf } from "./guarding.js";
+import { actorToken, shownName } from "./scene.js";
+import { perceivesToken } from "./senses.js";
 import { documentOf as resolved } from "./vehicle-feats.js";
 
 /**
@@ -18,11 +24,16 @@ import { documentOf as resolved } from "./vehicle-feats.js";
  * - Nimble's Acrobatics (Raptor, p79): for 1 action die, once a round, a half-action Acrobatics check as a free action.
  *   The action pays the die and opens the check.
  *
- * M147 adds the Switcheroo (Transporter, p85), an action rule's `switcheroo`: once a session, the cargo the Transporter
- * lost was a decoy. The player says what it stood in for (the cargo Protect the Package named, by default), and its
- * card (`switcheroo` flag) gives the GC "Spot the decoy", an Analysis (Wis) DC 15 check by the selected character,
- * refused until a minute of game time has passed; and the Transporter's players and the GC "Fetch the cargo", which
- * moves the clock on an hour (in a started fight the clock is the combat's, so the card only says so).
+ * M147 adds the last two class abilities left as counters (module/rules/class-extras.js):
+ * - The Switcheroo (Transporter, p85), an action rule's `switcheroo`: once a session, the Transporter's player says the
+ *   lost cargo was a decoy. Its card has the GC's "Spot the decoy", an Analysis (Wis) check at DC 15 for each controlled
+ *   character, refused for the first minute on the game clock, and the Transporter's "Fetch the cargo", which moves the
+ *   clock on an hour (outside a started fight, whose clock is the combat's).
+ * - Crowd Control (Counter-Terrorist, p71), an action rule's `crowdControl`: the user targets non-combatant standard
+ *   NPCs who can see or hear them, up to 10 × the Charisma score of them, and writes one set of instructions. The GC's
+ *   client keeps them on each NPC (`crowdControl` flag), and as the next round starts a note to the GC lists who follows
+ *   them. Instructions another Counter-Terrorist gave the same NPCs in the same round put a button on the GC's note:
+ *   if the two contradict, it cancels both (the uses stay spent).
  */
 
 /** The flag holding a readied Breakthrough: {scene}. */
@@ -118,82 +129,242 @@ function spiderSurpriseSituation(actor, { form }) {
 }
 
 /* -------------------------------------------- */
-/*  The Switcheroo (p85; M147)                   */
+/*  The Switcheroo (p85)                         */
 /* -------------------------------------------- */
 
+/** The flag on a Switcheroo's card: {holder, at, cargo}. */
+const SWITCHEROO_CARD = "switcherooCard";
+
 /**
- * What the decoy stood in for: the player's words, the named cargo's name to start with. Closing the dialog spends
- * nothing.
+ * The cargo the Switcheroo saves: the one the Transporter named, or, for cargo the table has no actor for (an item),
+ * the one the player names now. Spends nothing.
  * @param {Actor} actor
  * @param {object} rule
  * @returns {Promise<{cargo: string}|false>}
  */
 async function prepareSwitcheroo(actor, rule) {
-	const cargo = await askText({
-		title: rule.label || rule.text, label: t("spycraft.classAbilities.switcheroo.ask"), icon: "fa-solid fa-people-arrows",
-		hint: t("spycraft.classAbilities.switcheroo.hint"), value: cargoOf(actor)?.name ?? "",
-		ok: { label: t("spycraft.classAbilities.switcheroo.reveal"), icon: "fa-solid fa-check" }
-	});
+	const named = cargoOf(actor)?.name;
+	if (named) return { cargo: named };
+	const cargo = await askText({ title: rule.label || rule.text, label: t("spycraft.classAbilities.switcheroo.which"), icon: "fa-solid fa-box" });
 	return cargo ? { cargo } : false;
 }
 
 /**
- * Post the reveal, with its buttons.
+ * Post the decoy's card and keep when it was used.
  * @param {Actor} actor
  * @param {object} _rule
  * @param {{cargo: string}} state
  */
 async function runSwitcheroo(actor, _rule, { cargo }) {
-	await postNote(actor, t("spycraft.classAbilities.switcheroo.revealed", { name: actor.name, cargo, dc: SWITCHEROO.dc }), {
-		flags: { [SWITCHEROO_CARD]: { holder: actor.uuid, cargo, at: game.time.worldTime, fetched: false } }
+	const at = game.time.worldTime;
+	const message = await postNote(actor, t("spycraft.classAbilities.switcheroo.used", { name: shownName(actor), cargo }), {
+		flags: { [SWITCHEROO_CARD]: { holder: actor.uuid, at, cargo } }
 	});
+	await actor.setFlag(SYSTEM_ID, SWITCHEROO_FLAG, { card: message?.id ?? null, at, cargo, fetched: false });
 }
 
 /**
- * The GC's check to see through the decoy (p85): Analysis (Wis) DC 15, by the character the GC has selected, no sooner
- * than a minute after the reveal.
- * @param {ChatMessage} message
+ * Roll the decoy check for each character the user controls (the GC's NPCs) or their own, from a minute on (p85).
+ * @param {{holder: string, at: number}} state
  */
-async function spotDecoy(message) {
-	const state = flagState(message, SWITCHEROO_CARD);
-	const wait = switcherooWait(state.at, game.time.worldTime);
+async function spotDecoy(state) {
+	const wait = decoyWait(state.at, game.time.worldTime);
 	if (wait > 0) return warn("spycraft.classAbilities.switcheroo.tooSoon", { seconds: wait });
-	const examiner = canvas?.tokens?.controlled?.[0]?.actor ?? null;
-	if (!examiner) return warn("spycraft.classAbilities.switcheroo.selectExaminer");
-	return rollSkillCheck(examiner, SWITCHEROO.skill, { check: "", attribute: SWITCHEROO.attribute, dc: SWITCHEROO.dc, fresh: true });
-}
-
-/**
- * An hour fetching the real cargo (p85): the clock moves on, and the card loses its buttons.
- * @param {ChatMessage} message
- */
-async function fetchCargo(message) {
-	const state = flagState(message, SWITCHEROO_CARD);
 	const holder = resolved(state.holder);
-	if (!holder || state.fetched) return;
-	const moved = await advanceClockFor(holder, SWITCHEROO.fetch);
-	await message.setFlag(SYSTEM_ID, SWITCHEROO_CARD, { ...state, fetched: true });
-	await postNote(holder, t(moved ? "spycraft.classAbilities.switcheroo.fetched" : "spycraft.classAbilities.switcheroo.fetchedInFight", {
-		name: holder.name, cargo: state.cargo
-	}));
+	const controlled = (canvas?.ready ? canvas.tokens.controlled : []).map((token) => token.actor);
+	const spotters = [...new Set(controlled.length ? controlled : [game.user.character])].filter((other) => other && other !== holder);
+	if (!spotters.length) return warn("spycraft.classAbilities.switcheroo.noSpotter");
+	for (const spotter of spotters) {
+		await rollSkillCheck(spotter, DECOY_CHECK.skill, { check: "", attribute: DECOY_CHECK.attribute, dc: DECOY_CHECK.dc, fresh: true });
+	}
 }
 
+/** The Switcheroo cards whose cargo is being fetched on this client: a second click before the flag is saved would move the clock on twice. */
+const fetching = onceAtATime();
+
+/** The note for each way the fetch's hour went (class-dice.js clockAdvance). */
+const FETCH_NOTES = Object.freeze({ moved: "fetched", fight: "fetchedFight", refused: "fetchedAway" });
+
 /**
- * The reveal's buttons, until the cargo is fetched: Spot the decoy for the GC, Fetch the cargo for the GC and the
- * player who revealed it.
+ * The Transporter spends an hour fetching the real cargo (p85).
+ * @param {ChatMessage} message
+ * @param {Actor} holder
+ * @returns {Promise<void>}
+ */
+const fetchCargo = (message, holder) => fetching(message.id, async () => {
+	const kept = holder.getFlag(SYSTEM_ID, SWITCHEROO_FLAG);
+	if (!kept || kept.card !== message.id || kept.fetched) return;
+	await holder.setFlag(SYSTEM_ID, SWITCHEROO_FLAG, { ...kept, fetched: true });
+	const key = FETCH_NOTES[await clockAdvance(holder, FETCH_TIME)];
+	await postNote(holder, t(`spycraft.classAbilities.switcheroo.${key}`, { name: shownName(holder), cargo: kept.cargo }));
+	ui.chat?.updateMessage?.(message);
+});
+
+/**
+ * A Switcheroo card's buttons: the GC's (or another player's) decoy check, and the Transporter's fetch while it's due.
  * @param {ChatMessage} message
  * @param {HTMLElement} html
  */
 function activateSwitcheroo(message, html) {
 	const state = flagState(message, SWITCHEROO_CARD);
-	if (!state || state.fetched) return;
-	const controls = [
-		...(game.user.isGM ? [{ action: "spot", icon: "fa-solid fa-magnifying-glass", label: t("spycraft.classAbilities.switcheroo.spot") }] : []),
-		...(game.user.isGM || message.isAuthor ? [{ action: "fetch", icon: "fa-solid fa-box-open", label: t("spycraft.classAbilities.switcheroo.fetch") }] : [])
-	];
+	if (!state?.holder) return;
+	const holder = resolved(state.holder);
+	const kept = holder?.getFlag(SYSTEM_ID, SWITCHEROO_FLAG);
+	const controls = [];
+	if (game.user.isGM || !holder?.isOwner) {
+		controls.push({ action: "spot", icon: "fa-solid fa-magnifying-glass", label: t("spycraft.classAbilities.switcheroo.spot") });
+	}
+	if (holder?.isOwner && kept?.card === message.id && !kept.fetched) {
+		controls.push({ action: "fetch", icon: "fa-solid fa-box-open", label: t("spycraft.classAbilities.switcheroo.fetch") });
+	}
 	if (!controls.length) return;
-	appendControls(html, controls, "switcheroo", (button) => (button.dataset.switcheroo === "spot" ? spotDecoy(message) : fetchCargo(message)));
+	appendControls(html, controls, "switcheroo", (button) => (button.dataset.switcheroo === "fetch" ? fetchCargo(message, holder) : spotDecoy(state)));
 }
+
+/* -------------------------------------------- */
+/*  Crowd Control (p71)                          */
+/* -------------------------------------------- */
+
+/** The flag on a Crowd Control's card: {by, byName, text, targets, combat, round, at}. */
+const CROWD_CARD = "crowdCard";
+
+/** The flag on the GC's note naming who follows instructions this round: {combat, round}. */
+const CROWD_ROUND = "crowdRound";
+
+/** The flag on the GC's note offering to cancel contradictory instructions: {cards, targets}. */
+const CROWD_CLASH = "crowdClash";
+
+/** Seconds in a round, for instructions given out of combat. */
+const roundSeconds = () => Number(CONFIG.time?.roundTime) || 6;
+
+/**
+ * The NPCs the user targets for Crowd Control, and the instructions (p71). Spends nothing.
+ * @param {Actor} actor
+ * @param {object} rule
+ * @returns {Promise<{targets: {uuid: string, name: string}[], text: string}|false>}
+ */
+async function prepareCrowd(actor, rule) {
+	const name = rule.label || rule.text;
+	const tokens = [...game.user.targets].filter((token) => token.actor && token.actor !== actor);
+	if (tokens.some((token) => token.actor.type !== "npc")) return refuse("spycraft.classAbilities.crowdControl.npcsOnly", { name });
+	const own = actorToken(actor);
+	const { problem, limit } = crowdTargets(tokens.map((token) => ({
+		special: token.actor.system.damageKind === "special",
+		nonCombatant: Boolean(token.actor.system.traits?.includes("nonCombatant")),
+		perceives: own ? perceivesToken(token, own) : true,
+		crowd: token.actor.system.crowd
+	})), actor.system.attributes?.cha?.value);
+	if (problem) return refuse(`spycraft.classAbilities.crowdControl.${problem}`, { name, count: limit });
+	const text = await askText({
+		title: name, label: t("spycraft.classAbilities.crowdControl.ask"), hint: t("spycraft.classAbilities.crowdControl.hint"),
+		icon: "fa-solid fa-bullhorn", ok: { label: t("spycraft.classAbilities.crowdControl.give"), icon: "fa-solid fa-check" }
+	});
+	if (!text) return false;
+	return { targets: tokens.map((token) => ({ uuid: token.actor.uuid, name: token.name })), text };
+}
+
+/**
+ * Post the instructions; the GC's client keeps them on the NPCs.
+ * @param {Actor} actor
+ * @param {object} _rule
+ * @param {{targets: {uuid: string, name: string}[], text: string}} state
+ */
+async function runCrowd(actor, _rule, { targets, text }) {
+	const combat = game.combat?.started ? game.combat : null;
+	const given = { by: actor.uuid, byName: shownName(actor), text, combat: combat?.id ?? null, round: combat?.round ?? null, at: game.time.worldTime };
+	await postNote(actor, t("spycraft.classAbilities.crowdControl.given", { name: given.byName, names: targets.map((entry) => entry.name).join(", "), order: text }), {
+		flags: { [CROWD_CARD]: { ...given, targets } }
+	});
+}
+
+/**
+ * The instructions an NPC still holds: those of this combat, or given out of combat within the last round.
+ * @param {Actor} npc
+ * @returns {object[]}
+ */
+function heldOrders(npc) {
+	const held = npc.getFlag(SYSTEM_ID, CROWD_FLAG);
+	return (Array.isArray(held) ? held : []).filter((entry) => (entry.combat ? game.combats.has(entry.combat)
+		: game.time.worldTime - (Number(entry.at) || 0) <= roundSeconds()));
+}
+
+/**
+ * Keep a Crowd Control card's instructions on its NPCs, once. Instructions another Counter-Terrorist gave the same NPCs
+ * at the same time put a cancel button on a note to the GC. Active GC only, as the card is made.
+ * @param {ChatMessage} message
+ */
+async function keepCrowdOrders(message) {
+	if (!game.users.activeGM?.isSelf) return;
+	const state = flagState(message, CROWD_CARD);
+	if (!state?.targets?.length) return;
+	const fresh = { by: state.by, byName: state.byName, text: state.text, card: message.id, combat: state.combat, round: state.round, at: state.at };
+	const clashes = new Set();
+	const npcs = [...new Set(state.targets.map((entry) => resolved(entry.uuid)).filter(Boolean))];
+	await Promise.all(npcs.map((npc) => {
+		const held = heldOrders(npc).filter((entry) => entry.card !== message.id);
+		for (const entry of held) if (crowdClash(entry, fresh, roundSeconds())) clashes.add(entry.card);
+		return npc.setFlag(SYSTEM_ID, CROWD_FLAG, [...held, fresh]);
+	}));
+	const reached = npcs.map((npc) => npc.uuid);
+	if (!clashes.size) return;
+	await postNote(null, t("spycraft.classAbilities.crowdControl.clash", { name: state.byName }), {
+		mode: "gm", flags: { [CROWD_CLASH]: { cards: [message.id, ...clashes], targets: reached } }
+	});
+}
+
+/**
+ * Cancel contradictory instructions (p71): every one of the cards on the NPCs they reached. The uses stay spent.
+ * @param {{cards: string[], targets: string[]}} state
+ */
+async function cancelCrowdOrders({ cards, targets }) {
+	const cancel = new Set(cards);
+	const touched = new Set(targets);
+	for (const id of cards) for (const entry of flagState(game.messages.get(id), CROWD_CARD)?.targets ?? []) touched.add(entry.uuid);
+	await Promise.all([...new Set([...touched].map(resolved).filter(Boolean))].map((npc) => {
+		const held = npc.getFlag(SYSTEM_ID, CROWD_FLAG);
+		return Array.isArray(held) ? npc.setFlag(SYSTEM_ID, CROWD_FLAG, held.map((entry) => (cancel.has(entry.card) ? { ...entry, cancelled: true } : entry))) : null;
+	}));
+	await postNote(null, t("spycraft.classAbilities.crowdControl.cancelled"));
+}
+
+/**
+ * The GC's note's button cancelling contradictory instructions.
+ * @param {ChatMessage} message
+ * @param {HTMLElement} html
+ */
+function activateCrowdClash(message, html) {
+	const state = flagState(message, CROWD_CLASH);
+	if (!state?.cards || !game.user.isGM) return;
+	appendControls(html, [{ action: "cancel", icon: "fa-solid fa-ban", label: t("spycraft.classAbilities.crowdControl.cancel") }],
+		"crowdClash", () => cancelCrowdOrders(state));
+}
+
+/**
+ * As a combat's round starts, tell the GC which NPCs follow instructions given in the round before (p71). Active GC
+ * only.
+ * @param {Combat} combat
+ * @param {object} changed
+ */
+async function crowdRoundStarts(combat, changed) {
+	if (!game.users.activeGM?.isSelf || !("round" in changed) || !combat.started) return;
+	const byCard = new Map();
+	for (const combatant of combat.combatants) {
+		const npc = combatant.actor;
+		if (!npc) continue;
+		for (const entry of heldOrders(npc).filter((held) => followsCrowdOrders(held, combat.id, combat.round))) {
+			const list = byCard.get(entry.card) ?? { entry, names: [] };
+			list.names.push(combatant.name);
+			byCard.set(entry.card, list);
+		}
+	}
+	for (const { entry, names } of byCard.values()) {
+		await postNote(null, t("spycraft.classAbilities.crowdControl.follow", { name: entry.byName, names: [...new Set(names)].join(", "), order: entry.text }), {
+			mode: "gm", flags: { [CROWD_ROUND]: { combat: combat.id, round: combat.round } }
+		});
+	}
+}
+
+/* -------------------------------------------- */
 
 /** Called during init. */
 export function registerClassExtras() {
@@ -201,6 +372,15 @@ export function registerClassExtras() {
 	registerActionPart({ field: "breakthrough", prepare: prepareBreakthrough, run: runBreakthrough });
 	registerCheckSituation(ANY_CHECK, breakthroughSituation);
 	registerActionPart({ field: "acrobaticsCheck", posts: true, run: runNimbleAcrobatics });
+	// The Switcheroo (p85) and Crowd Control (p71; M147).
 	registerActionPart({ field: "switcheroo", posts: true, prepare: prepareSwitcheroo, run: runSwitcheroo });
 	Hooks.on("renderChatMessageHTML", activateSwitcheroo);
+	registerActionPart({ field: "crowdControl", posts: true, prepare: prepareCrowd, run: runCrowd });
+	Hooks.on("createChatMessage", (message) => {
+		keepCrowdOrders(message).catch((error) => console.error(error));
+	});
+	Hooks.on("renderChatMessageHTML", activateCrowdClash);
+	Hooks.on("updateCombat", (combat, changed) => {
+		crowdRoundStarts(combat, changed).catch((error) => console.error(error));
+	});
 }

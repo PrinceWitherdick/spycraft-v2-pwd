@@ -29,6 +29,210 @@
     }
   },
   "spycraft": {
+    "squad": {
+      "attackAll": "Attack with all",
+      "attackAllOf": "Attack with all of them",
+      "attackTitle": "Attack with {count}",
+      "attackHint": "Each makes a Standard Attack at the token you target, or else at the nearest opponent it can see, reading its own range, cover and flanking. An attack with a question of its own still asks it.",
+      "weapon": "Weapon",
+      "burst": "Fire a Burst where the weapon can",
+      "attack": "Attack",
+      "notGroup": "Select two or more tokens of one character, none of them a vehicle, to attack together.",
+      "noTarget": "{name} has no opponent in sight, and doesn't attack.",
+      "cardTitle": "{weapon}: {count} attackers",
+      "attacker": "Attacker",
+      "result": "Result",
+      "card": "Card",
+      "results": {
+        "hit": "Hit",
+        "miss": "Miss",
+        "open": "To resolve",
+        "gone": "Card deleted"
+      },
+      "threat": "Threat",
+      "threatHint": "Open the card to activate it.",
+      "error": "Error",
+      "errorHint": "Open the card to activate it.",
+      "damaged": "Damage rolled",
+      "showCard": "Show or hide this attack's card",
+      "counts": "{hits} hit, {misses} missed, {waiting} still to roll damage for.",
+      "rollHits": "Roll damage for the hits ({count})",
+      "rollAgain": "Roll this group's Initiative again",
+      "surprisePicks": {
+        "opponents": "Every opponent",
+        "agents": "Every agent"
+      },
+      "passedOver": "Passed over: can't act. Their turn still starts and ends.",
+      "health": {
+        "unhurt": "Unhurt",
+        "hurt": "Hurt",
+        "badlyHurt": "Badly hurt",
+        "down": "Down"
+      },
+      "toughLeft": "Tough absorbs {count} more failed Damage save(s) this scene",
+      "shots": "{weapon}: {loaded} of {capacity} shots"
+    },
+    "turnPanel": {
+      "now": "This turn",
+      "halvesLeft": "Half actions left",
+      "moved": "Moved",
+      "movedHint": "Feet moved this round, and the movement action that comes to (p327–328).",
+      "standardLeft": "Left of this move",
+      "runLeft": "Left of a Run",
+      "nextCount": "Count next round",
+      "nextCountHint": "The count once this round's modifiers are added, within ±10 (p326).",
+      "feet": "ft.",
+      "roundsLeft": "{rounds} rd. left",
+      "weapons": "Weapons",
+      "attackHint": "Attack at your target. Shift-click to roll the dialog's defaults without it.",
+      "attackActionHint": "Opens the attack dialog on this action, with the starred weapon.",
+      "stanceHint": "A half action on your turn (p355, p358, p362).",
+      "undoHint": "Takes the count back to where it was. Only until you act again.",
+      "undo": {
+        "press": "Take back the Press",
+        "delay": "Take back the Delay"
+      },
+      "undone": {
+        "press": "{name} takes back the Press: the count is {count} again.",
+        "delay": "{name} takes back the Delay: the count is {count} again."
+      },
+      "undoRefused": {
+        "none": "{name} has no Press or Delay to take back.",
+        "moved": "{name}'s turn has moved on, so the Press or Delay stands.",
+        "acted": "{name} has acted since, so the Press or Delay stands."
+      },
+      "standOffAsk": "Offer stand offs",
+      "standOffAskHint": "Whether an attack from CQB Range asks this character about a stand off (p361). Players are asked by default, the GC's NPCs aren't.",
+      "standOffQuiet": "Don't ask me this fight",
+      "readoutRow": "Click to attack with this, on the dialog's defaults.",
+      "noActor": "No character to act for. Select a token first.",
+      "notFighting": "{name} isn't in a fight.",
+      "notYourTurnToEnd": "It isn't your character's turn.",
+      "noSecondary": "No second weapon to attack with.",
+      "noWeapon": "That weapon is gone.",
+      "unknownAction": "This macro's action ({action}) isn't one the turn panel knows.",
+      "yourTurn": "{name}: your turn.",
+      "open": "Turn panel",
+      "openHint": "Everything this character can do on their turn, and what's true of it now.",
+      "bands": {
+        "step": "bonus step",
+        "standard": "Standard Move",
+        "second": "second move",
+        "run": "Run",
+        "over": "too far"
+      },
+      "bars": {
+        "noActions": "no actions",
+        "immobile": "can't move",
+        "crawl": "5 ft. a round",
+        "noRun": "no Run",
+        "attacksOnly": "attacks: {actions} only",
+        "attacksTrapped": "no attacks while trapped",
+        "noAttacks": "no attacks",
+        "barredActions": "no {actions}"
+      },
+      "reminders": {
+        "mustPress": "Your count is 50 or more: Press first.",
+        "splitCheck": "A split check is waiting to finish: its note has the button.",
+        "taunted": "Taunted: your next attack must be on {name}.",
+        "readied": "A Ready action is waiting for its trigger.",
+        "aiming": "Aiming at {name}.",
+        "aimLost": "{name} has moved more than 5 ft.: the Aim is lost.",
+        "refreshing": "A Refresh is waiting to be taken.",
+        "bleeding": "Bleeding: attacking or moving makes it worse.",
+        "burning": "On fire.",
+        "holdingBreath": "Holding your breath."
+      },
+      "actions": {
+        "crouch": "Crouch",
+        "dropProne": "Drop Prone",
+        "standUp": "Stand Up",
+        "jointAction": "Joint Action",
+        "reload": "Reload",
+        "draw": "Draw",
+        "run": "Run",
+        "standardMove": "Standard Move"
+      }
+    },
+    "keybindings": {
+      "turnPanel": {
+        "name": "Open the turn panel",
+        "hint": "The turn panel of the selected token's character, or your own character."
+      },
+      "attackStarred": {
+        "name": "Attack with the starred weapon",
+        "hint": "Rolls the attack dialog's defaults at your target, without the dialog."
+      },
+      "endTurn": {
+        "name": "End the turn",
+        "hint": "Ends the turn of the combatant whose turn it is, if they're yours."
+      },
+      "attackUnarmed": {
+        "name": "Attack unarmed",
+        "hint": "Rolls an unarmed attack's defaults at your target."
+      },
+      "attackSecondary": {
+        "name": "Attack with the second weapon",
+        "hint": "Rolls the second weapon's defaults at your target."
+      },
+      "press": {
+        "name": "Press",
+        "hint": "Takes the Press action (p360)."
+      },
+      "reload": {
+        "name": "Reload the starred weapon",
+        "hint": "Takes the Reload action with the starred weapon (p361)."
+      }
+    },
+    "applyHit": {
+      "refused": {
+        "noTarget": "This card has no target to apply it to.",
+        "applied": "This hit has been applied already.",
+        "held": "A hold took this hit's place.",
+        "gcOnly": "The GC applies hits on areas, through cover and at carried items.",
+        "off": "The GC applies every hit in this world.",
+        "notYours": "You may apply a hit you rolled, or one on your own character.",
+        "gc": "The GC's client didn't apply the hit."
+      }
+    },
+    "hitUndo": {
+      "button": "Undo",
+      "undone": "Undone by {name}.",
+      "refused": {
+        "undone": "This hit has been undone already.",
+        "gone": "A character this hit landed on is gone.",
+        "laterHit": "A later hit on the same character still stands. Undo that one first.",
+        "saveResolved": "A save this hit called for has been resolved.",
+        "changed": "Something else has changed the character since this hit, so it can't be put back."
+      }
+    },
+    "retarget": {
+      "button": "Change target",
+      "done": "Now aimed at {name}, DC {dc}. Adjust the DC by hand for anything the attack dialog asked.",
+      "refused": {
+        "notAttack": "Only an attack against a Defense can change its target.",
+        "noTarget": "Target the token it should be aimed at first.",
+        "sameTarget": "That's the target it's aimed at already.",
+        "damageRolled": "The damage has been rolled. Change the target on the damage card.",
+        "notSingle": "Only a single-target attack can change its target.",
+        "applied": "The hit has been applied already."
+      }
+    },
+    "waiting": {
+      "title": "Waiting",
+      "show": "Show the card in the chat log",
+      "more": "and {count} more",
+      "notShown": "That card isn't in the chat log's loaded messages. Scroll up to find it.",
+      "endTitle": "Cards still waiting",
+      "endConfirm": "{count} card(s) in this fight are still waiting. End the round anyway?",
+      "damage": "{weapon}: apply to {name}",
+      "cover": "{weapon}: through {name}'s cover",
+      "area": "{name}: apply the area",
+      "save": "{name}'s {save} save",
+      "contestRoll": "{title}: {names} to roll",
+      "contestResolve": "{title}: to resolve",
+      "refresh": "{name}'s Refresh"
+    },
     "authenticate": {
       "apply": "Apply",
       "cardTitle": "{name} authenticates an item",
@@ -1576,6 +1780,10 @@
       "featContactMissing": "A Contacts feat's contact isn't on the Dossier yet: {names}. The feat's button adds it.",
       "originContactsOver": "Contacts from the origin come to {held}, but the Talent and Specialty give {granted}.",
       "featChoice": "{count} feat(s) still need their option or pick chosen, on the feat's sheet.",
+      "featRefused": {
+        "repeated": "{name} may not be taken more than once, and this agent has it already.",
+        "tooMany": "This agent holds {name} as often as it may be taken."
+      },
       "featRepeated": "Feats held more often than they may be taken, or with a copy that repeats another's option, whose extra copies do nothing: {names}.",
       "burned": "Burned or targeted: no mission gear or resources ({count} mission items held, p442).",
       "picksRestricted": "The mission's gear restrictions take {count} picks (Table 7.8).",
@@ -1923,6 +2131,7 @@
       "diceToSpend": "Dice to spend",
       "spend": "Spend",
       "needsGM": "A GC needs to be logged in to change this card.",
+      "gmNoAnswer": "The GC's client didn't answer. Nothing was changed; try again, or ask the GC.",
       "changeRefused": "The card no longer allows that. Any dice spent were given back.",
       "longDays": "Over 8 hours: done 8 hours a day, over {days} days. A second 8 hours in one day counts as a day without sleep, and a Concentration check needs its 8 hours unbroken (p104).",
       "jinxAsk": "Use Jinx, so {name} activates this error for 1 action die less?",
@@ -2404,7 +2613,12 @@
         "increments": "within (range increments)",
         "groupRole": "in a group check as",
         "retry": "retrying",
-        "field": "in your field of expertise"
+        "field": "in your field of expertise",
+        "dropped": "you dropped an opponent this round",
+        "emptyBeside": "a square beside you is empty",
+        "finalRule": "a final attack from",
+        "targetMeleeHurt": "target your melee weapons have damaged this combat",
+        "mapLight": "the map's light is read"
       },
       "effects": {
         "rangeScale": "Range increment ×{value}",
@@ -2429,6 +2643,8 @@
         "sneakImmune": "no sneak attack damage taken",
         "flankAdjacent": "adjacent opponents are flanked when a teammate is adjacent to them too",
         "attributeSet": "attribute scores in place of the wearer's",
+        "underwaterSpeed": "underwater, Speed {value} ft. in place of the wearer's, with no Swim checks",
+        "underwaterWeight": "counts as {value} lbs. for encumbrance underwater",
         "deviceDefense": "+{value} Defense against security devices' attacks",
         "requestCaliberUp": "Request checks treat the Caliber as {value} higher, at most IV",
         "halfFluidLoss": "others' attacks and effects take only half as much off the Initiative Count",
@@ -2693,6 +2909,8 @@
         "recoilScale": "Recoil ×{value}",
         "errorChange": "error range +{value}",
         "airSupply": "{value} minutes of air",
+        "depthImmune": "Ignore depth to {value} ft.",
+        "stealthDex": "Stealth may always use Dex",
         "readyTime": "readying it takes {value} (1 half, 2 full) action",
         "readyCount": "Initiative Count {value} each time it's readied",
         "firstReadyCount": "Initiative Count +{value} the first time it's readied each combat",
@@ -4367,6 +4585,8 @@
       "squares": "Squares",
       "squaresHint": "Strafe: adjacent 5-ft. squares, up to a third of the shots left (at most 10), 3 shots each. Empty squares between targets count.",
       "squareOf": "{name}'s square",
+      "spansOf": "{name}'s squares in the chain",
+      "spansHint": "How many of the strafed squares the target stands in: it's attacked once in each, a square further along each time (p363).",
       "squareHint": "Its place along the strafed chain: the 1st has +2 Defense, the 2nd +4, and so on.",
       "distanceOf": "{name}'s distance (ft.)",
       "strafeDistanceHint": "Each target's own range penalty raises its Defense against the one check.",
@@ -4633,6 +4853,8 @@
       "noInterrupt": "Gladiators: no one may interrupt the stand off {name} is in.",
       "startRound": "Start the round's Resolve check",
       "hurt": "{name} takes damage: the stand off ends and everyone is back in the fight.",
+      "gone": "{name} has left the scene, and the stand off.",
+      "onlyFree": "{name} is in a stand off, and may take only free actions until it ends.",
       "over": "The stand off is over; {name}'s side is left standing."
     },
     "ammo": {
@@ -4798,6 +5020,14 @@
       },
       "roundEnds": "End of round {round}",
       "roundLine": "{name}: {from} → {to} ({change}). {notes}",
+      "roundFailed": "{name}: the round's end couldn't be worked out for them; see the console, and settle them by hand.",
+      "offCanvas": "The walls and squares of {scene} can only be read while it's the scene you're viewing; until then they're left out.",
+      "noGm": "No GC is logged in, so the fight's bookkeeping waits: hits won't take flat-footed off, moves won't cost Aim or Brace, and contests won't update.",
+      "lateTitle": "Joining the fight",
+      "late": "{name} joins a fight under way. Did they enter it on purpose? If not, they're flat-footed (p325). Their Initiative is rolled if they have none.",
+      "lateOnPurpose": "On purpose",
+      "lateCaught": "Caught out: flat-footed",
+      "steppedBack": "Stepping back doesn't undo a round's end. Its bleeding, costs and counts stand, and moving on won't settle it again.",
       "roundOwnLine": "End of round {round}: {name}'s Initiative Count goes {from} → {to} ({change}). {notes}",
       "cardLine": "Initiative at round end: {list}.",
       "noticeGained": "{name}: {list} to Initiative at round end.",
@@ -4887,6 +5117,7 @@
       "paralyzed": "{name} is paralyzed, and may only take purely mental actions.",
       "terrifiedTrapped": "{name} is terrified with nowhere to run, and may only Fight Defensively or take Total Defense.",
       "heldOnly": "{name} is held, and may only try to break free.",
+      "sleeping": "{name} is asleep, and may take no action until they wake.",
       "boundHands": "{name} is bound, and can't use their hands.",
       "notInSurprise": "{name} didn't win the surprise round.",
       "mustPressFirst": "{name} must Press before doing anything else this round.",
@@ -5313,6 +5544,8 @@
       "constructImmune": "{name} is a construct and takes no {attribute} damage."
     },
     "area": {
+      "crowdTitle": "{name}: standard characters",
+      "crowdLine": "{name}: {lines}",
       "kinds": {
         "blast": "Blast",
         "cone": "Cone",
@@ -5361,6 +5594,7 @@
       },
       "toward": "Toward the blast",
       "trapped": "Can't move away",
+      "moveOut": "On a made Reflex save, move them to the nearest square of the next increment out",
       "saveReason": "{name}: {amount} damage",
       "saveRolled": "rolled",
       "saveMade": "{result} against DC {dc}, made",
@@ -6139,6 +6373,32 @@
       "take10Hint": "Your abilities let you take 10 with this save."
     },
     "settings": {
+      "turnPanelOpens": {
+        "name": "Open the turn panel on your turn",
+        "hint": "The turn panel opens itself as your character's turn starts. For the GC, one panel follows the NPCs' turns."
+      },
+      "passOverUnable": {
+        "name": "Pass over those who can't act",
+        "hint": "Next Turn passes over a combatant who is dazed, stunned, unconscious or otherwise can't act, with a mark on their tracker row. Their turn still starts and ends, so durations, saves and reeling run."
+      },
+      "npcHealth": {
+        "name": "What players see of an NPC's health",
+        "hint": "Nothing, one word on the token's tooltip and the tracker row, or the token's bars as well.",
+        "none": "Nothing",
+        "word": "One word (unhurt, hurt, badly hurt, down)",
+        "bars": "The word and the token's bars"
+      },
+      "turnPanelSound": {
+        "name": "A sound on your turn",
+        "hint": "A sound plays as your character's turn starts."
+      },
+      "playersApply": {
+        "name": "Players apply hits",
+        "hint": "Whether players apply their own hits from the damage card, and hits on their own characters, through the GC's client. Areas, cover and \"apply to selected\" stay the GC's. Automatically applies a player's hit as the damage is rolled, without the chance to boost it.",
+        "off": "No, the GC applies every hit",
+        "own": "Their own hits",
+        "auto": "Automatically on Roll damage"
+      },
       "agentSheet": {
         "name": "Agent Sheet",
         "hint": "Open agents on the Modern sheet, the Classic one laid out like the book's record sheet, or whichever the GC made the world's default in Configure Sheet. Only affects this browser. An agent given its own sheet from its header keeps it."
@@ -6237,6 +6497,14 @@
         "full": "Full",
         "reduced": "Reduced (fades, no flicker)",
         "off": "Off (show it finished)"
+      },
+      "conflictAutoAdvance": {
+        "name": "Conflicts reveal and resolve by themselves",
+        "hint": "Outside a combat, a Dramatic Conflict reveals the Strategies once both sides have picked, and resolves the round once every roll is in with no tie to break, after a short count the GC can stop. The buttons stay."
+      },
+      "conflictSound": {
+        "name": "Sound when a conflict asks for you",
+        "hint": "Play a sound when a Dramatic Conflict needs your pick, roll or Advantages."
       }
     },
     "targeting": {
@@ -6303,7 +6571,10 @@
         "owner": "You need to own {name} to improve it.",
         "done": "{name} improves {vehicle}: {list}. It takes {minutes} minutes."
       },
-      "changeSource": "Shortest Way to the Heart"
+      "changeSource": "Shortest Way to the Heart",
+      "noSuchMove": "That character has no such move.",
+      "noUsesLeft": "That move has no uses left.",
+      "photoFinishedAlready": "A Photo Finish has been used for this side this round."
     },
     "drivers": {
       "noVehicles": "There's no vehicle or mount in play to pick.",
@@ -6788,7 +7059,8 @@
         "prompts": "checks the Advantages call for",
         "outside": "outside actions",
         "paused": "paused",
-        "held": "Waiting"
+        "held": "Waiting",
+        "quick": "settling the quick way"
       },
       "sideName": "{name} ({role})",
       "gcSide": "Game Control",
@@ -6906,7 +7178,9 @@
         "stolen": "{name} steals or destroys 1 of {organization}'s Site benefits.",
         "forgotten": "{name} has lost the memory of 1 event of up to {hours} hours, for good. The GC says which.",
         "conspiracy": "{name} turned {count} of {organization}'s standard characters or squads. Pick who.",
-        "conditioning": "{name} carries {kind} as conditioning that Therapy may clear ({conflict})."
+        "conditioning": "{name} carries {kind} as conditioning that Therapy may clear ({conflict}).",
+        "personalUp": "{name} warms to {other}: a personal shift for the scene (p460).",
+        "personalDown": "{name} cools toward {other}: a personal shift for the scene (p460)."
       },
       "coverName": "Cover identity",
       "siteToLose": "Site that loses its benefit",
@@ -7119,7 +7393,15 @@
         "closeIn": "{name} closes to 200 ft. a Lead point",
         "closeInHint": "A performance aircraft may close to 200 ft. a Lead point to engage other aircraft (Table 6.2, p367).",
         "iceMan": "Ice Man raises",
-        "iceManHint": "The Prey's Ice Man adds 2 to one of its system's Power Ratings, to at most 10 (p39)."
+        "iceManHint": "The Prey's Ice Man adds 2 to one of its system's Power Ratings, to at most 10 (p39).",
+        "terminal": "At one of the system's terminals",
+        "terminalHint": "The hacker works at a terminal wired to the system, at its Power Rating less 2 (p374). Untick for a computer they plugged in.",
+        "moneyOffer": "Money offered",
+        "moneyOfferHint": "The least is a bribe for the Prey, {minimum}; each doubling of it adds +2 (Table 6.11). The interrogator pays it at the next reveal.",
+        "moneyShortHint": "Under the Prey's bribe minimum of {minimum}, or not paid: no offer.",
+        "moneyDoublingsHint": "{count} doubling(s) of the {minimum} minimum: {bonus} to the interrogator's check. Paid at the next reveal.",
+        "note": "GC note",
+        "noteHint": "Only you see it, on the board."
       },
       "room": {
         "open": "Open",
@@ -7649,6 +7931,199 @@
         "later": "as long as its Strategies make it",
         "halve": "{name} halves the round for +1 error range ({source}). This round takes {length}.",
         "double": "{name} doubles the round for +1 error range ({source}). This round takes {length}."
+      },
+      "noRefund": "Those dice weren't spent from this conflict's reserve, so none come back.",
+      "skipTooLate": "Only a check not yet rolled or settled can be skipped.",
+      "calledLocked": "Your Strategy was called aloud, so it stands this round.",
+      "resolvedAgain": "A check card in {name} changed after round {round} was resolved, so the round is resolved again.",
+      "cardSettled": "This round of the conflict is settled: the card takes no more boosts.",
+      "deleteToReroll": "One card counts for each side a round. Delete it to roll again.",
+      "chaseStarted": "That chase is already under way.",
+      "chaseFirst": "Run the chase out first: whoever wins it wins the manhunt.",
+      "chaseNoWinner": "The chase ended with no winner, so the manhunt goes on.",
+      "rolledAlready": "That's been rolled already.",
+      "cancelQuick": "Cancel quick version",
+      "cancelQuickHint": "Take the quick version back and play the conflict's rounds instead.",
+      "combatGone": "The combat was deleted, so these conflicts go on by their own rounds: {names}.",
+      "roomNoGrade": "Choose the Maneuvering Room's new grade for the Room Advantage.",
+      "leftRunning": {
+        "title": "Conflicts still running",
+        "hint": "These conflicts are still running. Ended with no winner, they stop holding stress, ranges and drivers' actions into the new mission.",
+        "end": "End with no winner",
+        "keep": "Keep running",
+        "ok": "Go on"
+      },
+      "fleet": {
+        "out": "Out of the chase: {names} ({side}).",
+        "outTitle": "Out of the chase",
+        "sideOut": "A side has no one left in the chase.",
+        "askTitle": "Out of the chase?",
+        "ask": {
+          "immobilized": "{name} can't move. Is it out of {conflict}?",
+          "runner": "{name} can't go on. Are they out of {conflict}?"
+        },
+        "why": {
+          "immobilized": "{name} can't move.",
+          "runner": "{name} can't go on."
+        },
+        "crisisFirst": "The Lead has reached its end: the chase ends once the Crisis checks are settled.",
+        "vehicles": "{name}: {vehicles} (the first leads).",
+        "useDocument": "Back to the document's value",
+        "typedHint": "Typed in by hand, so it stays when the side is read again."
+      },
+      "openConflict": "Open the conflict",
+      "resolutionHeading": "Result",
+      "table": {
+        "autoIn": {
+          "reveal": "Revealing the Strategies in {seconds} s.",
+          "resolve": "Resolving the round in {seconds} s."
+        },
+        "stopAuto": "Stop",
+        "yoursHint": "Yours to do",
+        "unsettled": "Unsettled",
+        "unsettledHint": "The winner may still take an ending move, or pass.",
+        "hideBlocked": "Hide blocked",
+        "byAdvantage": "Advantage",
+        "anyAdvantage": "Any",
+        "npcRandom": "Random",
+        "npcRandomHint": "Pick one of the legal Strategies at random.",
+        "npcBest": "Best modifier",
+        "npcBestHint": "Pick the first legal Strategy with the best modifier this round.",
+        "best": "Best modifier",
+        "roundTotal": "{total} this round: {parts}",
+        "pickedBy": "Picked by {user}",
+        "sittingOut": "Sitting this round out",
+        "backIn": "Back in",
+        "sitOut": "Sit out",
+        "sitOutHint": "This helper sits the round out, so the round doesn’t wait on their roll.",
+        "applyAll": "Apply all",
+        "askFor": "Ask for {move}",
+        "declineEnding": "Decline",
+        "passEnding": "Pass",
+        "passEndingHint": "Take no ending move: the conflict is settled.",
+        "endingAskedBy": "{user} asks for {move}. Confirm with its button, or decline.",
+        "endingAsked": "{user} asks for {move} for {name}.",
+        "helpedAlready": "That helper has already rolled.",
+        "missingTitle": "Helpers still to roll",
+        "missingHelpers": "{names} haven’t rolled. Go on without them? They sit this round out.",
+        "changesTitle": "Changes still waiting",
+        "changesLeft": "{count} change(s) are still waiting to be applied or set aside. Go on anyway?",
+        "fewerAdvantages": "{count} Advantage(s) earned are left untaken. Apply anyway?",
+        "noLegal": "This side has no legal Strategy to pick.",
+        "yourMove": "{name}: {what}"
+      },
+      "moneyReason": "Money offered in {conflict}",
+      "moneyPaid": "{name} pays the {amount} offered.",
+      "moneyUnpaid": "{name} can't pay the {amount} offered, so there's no offer.",
+      "starting": {
+        "withFight": "A chase out of the fight on {name}: it runs alongside the combat's rounds.",
+        "sameAsLast": "Same as the last {type}",
+        "setupHint": "The starting Lead follows these, and the rest of the setup in the drawer, until round 1 is revealed or you set the Lead yourself.",
+        "quick": "Settle it the quick way",
+        "quiet": "The Prey doesn't know yet",
+        "participantsHint": "Your controlled tokens start on the Predator's side and your targets on the Prey's. A vehicle's driver rolls for it, and the side's other characters help. You can change who rolls and who helps in the tracker.",
+        "search": "Find by name",
+        "onScene": "on the scene",
+        "toldPrey": "{name} learns they're being hunted.",
+        "leadNow": "The Lead stands at {lead}.",
+        "nextDue": "Next round due: {time}",
+        "gcNote": "Note: {note}",
+        "quietLine": "The Prey doesn't know yet: you play their side, and only you see the cards.",
+        "leadFollows": "The Lead follows the setup until round 1 is revealed.",
+        "notMismatched": "These vehicles aren't mismatched, so the chase is played round by round.",
+        "clockTitle": "Move the game clock?",
+        "clockAsk": "This round lasts {length}. Move the game clock on by that much?",
+        "clockMove": "Move the clock",
+        "clockKeep": "Leave the clock",
+        "deleteGroup": "Delete all {count} pairs of {name}? This can't be undone.",
+        "clearEnded": "Clear all",
+        "clearEndedConfirm": "Delete the {count} ended conflicts in the list? This can't be undone.",
+        "endedList": "Ended ({count})",
+        "quietHint": "The Prey doesn't know yet",
+        "tellPrey": "Tell the Prey",
+        "tellPreyHint": "The Prey's players see the conflict and its cards from now on, and play their own side.",
+        "alongside": "{name}: Lead {lead}, {step}",
+        "pickNow": "Your move",
+        "open": "Open",
+        "chaseFromFight": "Start a chase",
+        "chaseFromVehicle": "Start a chase"
+      },
+      "record": {
+        "strip": "Rounds",
+        "story": "How it went",
+        "turned": "What turned it",
+        "path": "The Lead: {path}",
+        "started": "The Lead started here, at {lead}",
+        "moved": {
+          "predator": "Last moved toward the Predator's end",
+          "prey": "Last moved toward the Prey's end"
+        },
+        "chip": {
+          "round": "R{round}",
+          "nudge": "GC"
+        },
+        "round": "Round {round}: {name} won by {margin}, {strategy} against {other}. {lead}",
+        "noContest": "Round {round}: nobody won. {lead}",
+        "nudge": "Round {round}: the GC moved the Lead from {from} to {to}.",
+        "leadMoved": "Lead {from} → {to}.",
+        "leadStayed": "Lead stayed at {lead}."
+      },
+      "undo": {
+        "button": "Undo last step",
+        "title": "Undo last step",
+        "hint": "Take back the {step}, as it was before",
+        "confirm": "Take back the {step}? The conflict goes back to how it was before it.",
+        "leftHint": "Undoing it doesn't take these back. See to them by hand:",
+        "done": "The GC took back the {step} of round {round}.",
+        "steps": {
+          "reveal": "reveal",
+          "resolve": "resolve",
+          "advantages": "Advantages",
+          "nextRound": "next round",
+          "groupReveal": "group's reveal",
+          "groupResolve": "group's resolve",
+          "groupNext": "group's next round"
+        },
+        "left": {
+          "stress": "Stress already rolled and marked on the characters.",
+          "dice": "Action dice already given.",
+          "damage": "Damage cards already posted (applied or not).",
+          "status": "Conditions already added or taken off.",
+          "intel": "Intel effects already added (see the Intel window).",
+          "uses": "A class ability's use already spent.",
+          "money": "Money already taken from an agent's cash.",
+          "fuel": "Fuel already burned.",
+          "time": "Time already passed on the game clock.",
+          "cards": "Check cards already marked as settled.",
+          "card": "The round's chat card stays in the chat."
+        },
+        "refused": {
+          "none": "There's no step to take back.",
+          "ended": "A step can't be taken back across the conflict's end.",
+          "moved": "Something has moved on since that step, so it can't be taken back."
+        }
+      },
+      "teach": {
+        "guideGc": "Open the GC's Guide on Dramatic Conflicts",
+        "guidePlayer": "Open the Player's Guide on Dramatic Conflicts",
+        "guideMissing": "The guide's page isn't in the Journal compendium.",
+        "repeat": "Taking the same Advantage more than once makes it stronger; its text says by how much.",
+        "room": "The Room is how much space there is to move. Its grade sets how fast everyone in the chase goes, and a Room Advantage moves it.",
+        "smash": "Smash is a pilot's height over the rest: a point for each Lead point to the next opponent up, one more with each win or Maneuver threat, one less with each opponent's. A winning Predator may spend 1 to take 1 off the Lead; a winning Prey, for +4 Defense.",
+        "publicity": "Some Strategies and Advantages stir up publicity. If it reaches the limit, set by the hunters' authority and the Prey's notoriety, the manhunt is called off and the hunters can't start another this mission.",
+        "silhouettes": "Each silhouette gives the defender +1 on hacking checks against this invader until the mission ends."
+      },
+      "practice": {
+        "button": "Strategies",
+        "title": "Strategies",
+        "titleFor": "Strategies: {name}",
+        "hint": "The hand this agent would hold, with what they, their vehicle, computer and covers allow. Nothing here is saved.",
+        "type": "Conflict",
+        "role": "Role",
+        "vehicle": "Vehicle",
+        "onFoot": "On foot",
+        "computer": "Computer: {name}",
+        "count": "{open} of {total} open"
       }
     },
     "intel": {
@@ -7731,7 +8206,8 @@
         "cracked": "{by} cracked {against}: a later interrogation between them this mission starts 2 lower.",
         "converted": "{against} serves {by} until the mission ends. Each scene's end brings a Will save against DC {dc} to break free.",
         "spurned": "{by} spurned {against}'s seduction: their disposition toward {against} can't rise this mission.",
-        "altered": "{by} altered {against}'s memories. A Medicine/Therapy Complex Task at DC {dc} may bring them back."
+        "altered": "{by} altered {against}'s memories. A Medicine/Therapy Complex Task at DC {dc} may bring them back.",
+        "barredScene": "{by} escaped {against}: no one can find them for the rest of this scene."
       },
       "turnedRefuses": "{name} was turned by a Conspiracy this mission and won't fight for the organization.",
       "gcOnly": "GC only"
@@ -8257,6 +8733,7 @@
       "shiftWorse": "Worse, 1 grade"
     },
     "mission": {
+      "triumphTicked": "{name}'s Triumph earns the team +10% XP this mission, once (p99). It's ticked on the Mission Ledger.",
       "intelOnly": "The GC adds qualities for dice during the Intel Phase (p400). Tick Intel Phase on the dice panel, or start a New Mission.",
       "appTitle": "Mission Ledger",
       "withheld": "A critical objective failed, so no one is paid the Caliber's base Reputation or Net Worth (p441). The Threat Level shift, Accomplishment checks and exposure still count.",
@@ -9849,6 +10326,9 @@
       },
       "noTarget": "Target the opponent first.",
       "tooBig": "{name} is too big for that: at most 1 Size category bigger than you.",
+      "notAdjacent": "A {maneuver} needs an opponent beside you, and {name} isn't.",
+      "outOfCqb": "A {maneuver} reaches only within CQB Range, and {name} is farther.",
+      "notInSight": "A {maneuver} needs you and {name} to see each other.",
       "already": "{name} has already been beaten by a {maneuver} this round.",
       "status": "{name} is {status}.",
       "damage": "{name} takes {amount} {type}.",
@@ -10233,6 +10713,7 @@
       "line": "Distance if successful: {distances}.",
       "distance": "{jump} {feet} ft. (at most {height} × height)",
       "distanceUnbounded": "{jump} {feet} ft.",
+      "distanceCapped": "{jump} {feet} ft. (at most {max} ft., {height} × height)",
       "kinds": {
         "running": "running",
         "standing": "standing",
@@ -11017,6 +11498,7 @@
       "gunFu": "Gun-Fu: {actor} may fire the {weapon} at {target} as a free final attack.",
       "allyTakes": "{actor}, or a teammate or ally beside {target} with a free hand, may take the {weapon}.",
       "counter": "{target} may take a Disarm action against {actor} as a free action.",
+      "counterButton": "{name}: Disarm back (free)",
       "finalAttack": "{target} gains 1 final attack against {actor}.",
       "attackCheck": "Standard Attack (Disarm)",
       "resistCheck": "Standard Attack (resisting)",
@@ -12173,7 +12655,7 @@
       "modifyCriticalLost": "The materials are destroyed, to be paid for again in full",
       "modifyCriticalFault": "The item is faulty: +{error} error range until it's repaired",
       "modifyOwed": "{cost}, half of its cost, is owed to go on, which cash on hand can't cover.",
-      "modifyNoPrice": "{upgrade} has no price on record (it came as a gear pick), so nothing is charged; the GC may charge for it.",
+      "modifyNoPrice": "{upgrade} has no price on record, so nothing is charged; the GC may charge for it.",
       "modifyLedger": "Modify: materials for {upgrade}",
       "modifyPrice": "Its street value here is {value}.",
       "materialsOwed": "{cost} is owed before {upgrade} can be tried again.",
@@ -12351,6 +12833,7 @@
       "invisible": "{name} slips from sight entirely and is invisible.",
       "crowdPeople": "People in the crowd around you",
       "crowdSynergy": "Crowd's Size Rating {synergy} synergy",
+      "stealthAttribute": "{people} people are in the 30-ft. square around {name}, so Stealth's key attribute is {attribute}.",
       "stationary": "If they stay put, this keeps them hidden for {minutes} minute(s).",
       "actionUnseen": "{observers} didn't see it.",
       "actionSeen": "{observers} saw it.",
@@ -14170,6 +14653,7 @@
       "finalAttacksAny": "Each adjacent enemy gets a final attack."
     },
     "swim": {
+      "thrusters": "{name}'s suit thrusters move them {feet} ft. underwater with no Swim check needed",
       "line": "Swims {feet} ft. up, down or through the water.",
       "towLine": "Towing up to {most} people (within {pounds} lbs.): {feet} ft.",
       "towLineUnweighed": "Towing up to {most} people (within twice the heaviest load): {feet} ft.",
@@ -14796,7 +15280,32 @@
       "noSoftware": "{name} has no software to upload.",
       "overLimit": "{program} won't fit: the programs running on {computer} would pass twice its Power Rating.",
       "noTarget": "The other side has no computer on record, so the GC plays these core commands.",
-      "uploaded": "{name} uploads {program} to {computer}. It takes {rounds} full round(s) (Complexity DC {dc}).",
+      "uploaded": "{program} has finished uploading to {computer}.",
+      "uploading": "{name} starts uploading {program} to {computer}. It lands after {rounds} full round(s) on the game clock (Complexity DC {dc}).",
+      "extracting": "{name} starts copying {file} out of {computer}. It arrives after {rounds} full round(s), and {minutes} minute(s) of Research first (Complexity DC {dc}).",
+      "extracted": "{file} has finished copying out of {computer}.",
+      "aFile": "a file",
+      "file": "File",
+      "purging": "{name} starts purging {computer}. It's clean in {minutes} minute(s) on the game clock.",
+      "searchedQuick": "{name} searches {computer} ({topic}): whatever matches is found in under a minute, with no check.",
+      "searchHint": "Search System takes the Research time Table 2.33 gives the system's scope, scaled by how broad the search is (p376, p139).",
+      "topic": "What it looks for (Table 2.33)",
+      "storedEntry": "{name} (the owner's, idle, Power Rating {power})",
+      "winnerEntry": "{name} (yours, Power Rating {power})",
+      "device": "Device",
+      "deviceHint": "Seize Control takes 1 device this computer controls, a camera or a lock, until Step 2 of the next round (p375).",
+      "seizedDevice": "{name} seizes {device} from {computer} until Step 2 of the next round.",
+      "seizedHeading": "Seized devices",
+      "seizedLine": "{name} controls {device} ({computer}'s) until the next round's reveal.",
+      "heldBy": "{name} holds {computer}. Its owner has none of its core commands until a hack back succeeds.",
+      "heldLine": "Held by {name} since their hack. Its owner has none of its core commands until a hack back succeeds.",
+      "pendingLine": "Under way: {label}, about {rounds} round(s) ({minutes} minute(s)) to go.",
+      "finishNow": "Finish now",
+      "pending": {
+        "uploadProgram": "uploading {program}",
+        "extractFile": "copying {file} out",
+        "purge": "a system purge"
+      },
       "executed": "{name} runs {program} on {computer}.",
       "infected": "{name} runs {program} on {computer}. The Virus takes {lost} off its Power Rating.",
       "stopped": "{name} stops {program} on {computer}.",
@@ -14808,7 +15317,7 @@
       "viewing": "{name} calls up a file on {computer}, then reads {pages} page(s) a round.",
       "peripheral": "{name} works a device through {computer}. A skill check made through it is at {penalty}.",
       "scope": "The system's scope (Table 2.33)",
-      "searched": "{name} searches {computer}: whatever matches is found in {minutes} minute(s), with no check.",
+      "searched": "{name} searches {computer} ({topic}): whatever matches is found in {minutes} minute(s), with no check.",
       "altering": "{name} alters or deletes records on {computer}. Unseen, it takes a Falsify/Forgery check.",
       "lockHint": "Restrict a user from this computer's core commands, or authorize one again (p376).",
       "lockMode": "Do what",
@@ -14840,7 +15349,8 @@
         "usePeripheral": "Use peripheral",
         "viewFile": "View file",
         "stopProgram": "Stop program",
-        "powerUp": "Power up"
+        "powerUp": "Power up",
+        "seizeDevice": "Seize a device"
       },
       "times": {
         "full": "1 full action",
@@ -15208,7 +15718,8 @@
       "moveIn": "{names} move in on the Prey, with a slow ambush's edge.",
       "keepTabs": "{name} keeps tabs on the Prey. The Lead goes back to {lead}, and the hunt goes on the next day.",
       "forget": "{name} loses the memory of 1 event of up to {hours} hours, for good.",
-      "compel": "{name} performs 1 act as if persuaded at a penalty of up to {penalty}. It can't be one that would expose them."
+      "compel": "{name} performs 1 act as if persuaded at a penalty of up to {penalty}. It can't be one that would expose them.",
+      "quickCancelled": "The quick version is taken back: the conflict is played by its rounds."
     },
     "chaseChecks": {
       "crash": {
@@ -15285,7 +15796,7 @@
       "backhand": "Backhand",
       "dropped": "{attacker} drops {target}.",
       "stoneColdNow": "Stone Cold: {name} now has +{value} with Intimidate checks until the combat ends.",
-      "freeThreaten": "{rule}: {name} may Threaten as a free action (tick it in the dialog).",
+      "freeThreaten": "{rule}: {name} may Threaten another opponent within CQB Range as a free action this round.",
       "dropReaction": "{rule}: {name} may Threaten another opponent as a free action, from the attack card's button (target them first).",
       "overrunOffered": "{scout} is overrunning: {name} may make a final attack with the same weapon on another opponent ({left} left).",
       "overrunButton": "Overrun: final attack",
@@ -15867,23 +16378,6 @@
         "name": "{name}'s order",
         "box": "Supports the order “{order}” (+{bonus} synergy)"
       },
-      "crowd": {
-        "none": "Target the crowd first: standard NPCs who can see or hear you.",
-        "npcsOnly": "{name} works only on NPCs: target them alone.",
-        "special": "Crowd Control commands only standard NPCs (p71).",
-        "fighting": "Crowd Control commands only non-combatants: someone targeted is in a fight (p71).",
-        "many": "Only {count} people at a time, 10 × your Charisma score (a crowd counts each person in it).",
-        "ask": "Orders",
-        "hint": "One clear, brief set of orders for the whole crowd, with no attack in them, that can be carried out in 1 round (p71).",
-        "give": "Shout them",
-        "said": "{name} ordered: \"{order}\".",
-        "conflictAsk": "Some of these NPCs have orders for the same round already. {said} Do your orders (\"{order}\") conflict with them? If they do, every set is cancelled, yours too, and the uses stay spent (p71).",
-        "nextRound": "next round",
-        "thisScene": "as soon as they can, which the GC plays out",
-        "given": "{name} shouts orders at {count} people ({names}): \"{order}\". They follow them {when} (p71).",
-        "cancelled": "These orders conflict with {others}'s, so all of them cancel out (p71).",
-        "barred": "{name} is following {by}'s orders this round (\"{order}\"), and Crowd Control's orders hold no attack (p71)."
-      },
       "diplomacy": {
         "npcsOnly": "{name} works only on NPCs: target them alone.",
         "onceScene": "{name} has been used this scene already (p79).",
@@ -15900,6 +16394,33 @@
       }
     },
     "classAbilities": {
+      "switcheroo": {
+        "which": "What was the cargo?",
+        "used": "The Switcheroo: {name}'s {cargo} was a decoy all along (a forgery, duplicate or stand-in). Analysis (Wis) DC 15 sees through it, but not for a minute. Fetching the real one takes 1 hour.",
+        "spot": "Spot the decoy",
+        "fetch": "Fetch the cargo",
+        "tooSoon": "The decoy can't be seen through for another {seconds} seconds.",
+        "noSpotter": "Select the characters who look the decoy over.",
+        "fetched": "{name} spends an hour fetching the real {cargo} from its hiding place.",
+        "fetchedFight": "{name} sets off to fetch the real {cargo}: it takes 1 hour, so move the clock on once the fight is over.",
+        "fetchedAway": "{name} spends an hour fetching the real {cargo} from its hiding place. No GC was logged in to move the clock, so move it on 1 hour."
+      },
+      "crowdControl": {
+        "npcsOnly": "{name} instructs NPCs only.",
+        "none": "Target the NPCs to instruct.",
+        "special": "{name} instructs standard NPCs only.",
+        "combatant": "{name} instructs non-combatant NPCs only (the Non-Combatant quality).",
+        "unaware": "{name} instructs only NPCs who can see or hear you.",
+        "many": "{name} reaches at most {count} NPCs (10 × your Charisma score).",
+        "ask": "Instructions",
+        "hint": "One set for the whole crowd: clear, brief, done within 1 round, and no attacks.",
+        "give": "Give the instructions",
+        "given": "Crowd Control: {name} instructs {names}: \"{order}\". They follow it during the next round.",
+        "clash": "Another Counter-Terrorist instructed some of the same NPCs this round as {name}. If the instructions contradict, every one is spent and none takes hold.",
+        "cancel": "They contradict: cancel both",
+        "cancelled": "Crowd Control: the contradictory instructions cancel out.",
+        "follow": "{names} follow {name}'s instructions this round: \"{order}\"."
+      },
       "deadToRights": {
         "button": "Dead to Rights (+{dice} to wounds)",
         "who": "Whose wounds take it?",
@@ -15957,36 +16478,6 @@
       "coolCustomer": {
         "noDramatic": "A Cool Customer made this a standard scene, and nothing can make it dramatic (p70)."
       },
-      "switcheroo": {
-        "ask": "What the decoy stood in for",
-        "hint": "Your cargo was taken or destroyed without your consent, and it was a convincing decoy all along: a forgery, a duplicate, a mannequin or a disguised NPC (p85).",
-        "reveal": "Reveal the decoy",
-        "revealed": "{name} reveals that the {cargo} that was lost was a decoy all along. Seeing through it takes an Analysis (Wis) check (DC {dc}), no sooner than a minute from now; the real one is an hour away to fetch (p85).",
-        "spot": "Spot the decoy",
-        "fetch": "Fetch the cargo",
-        "tooSoon": "The decoy can't be seen through for another {seconds} seconds of game time (p85).",
-        "selectExaminer": "Select the token of the character who examines the decoy first.",
-        "fetched": "{name} spends an hour fetching the real {cargo} from where it was hidden (p85).",
-        "fetchedInFight": "{name} sets off to fetch the real {cargo}: it takes an hour, which the combat's clock doesn't move (p85)."
-      },
-      "doppelganger": {
-        "copy": "{name} is a Doppelganger's copy, and a copy's Doppelganger can't be used (p37).",
-        "already": "{name} is playing a persona with its own sheet already.",
-        "noPersona": "{name} needs a 1,000 Faces persona to play first: add one with 1,000 Faces (p37).",
-        "noSheet": "{name} plays a 1,000 Faces persona with its character's own sheet, and none of yours was made from a character with a sheet. Target the character as you add the persona (p37).",
-        "gone": "The character {persona} was made from is gone, so there's no sheet to play.",
-        "species": "{name} is another species, so Doppelganger can't copy them (p37).",
-        "failed": "{name} couldn't take on {persona}'s sheet: the GC needs to be logged in.",
-        "made": "{name} plays {persona} with their own sheet, as {copy}, until the mission ends (p37).",
-        "gadgets": "{count} of their items are left off: gadgets, and anything built into their body (augmented, a natural attack), can't be copied unless {name} has the same, which the GC gives back (p37).",
-        "capped": "{persona} is level {level}, above the Faceman's class level of {classLevel}: the persona drops to level {classLevel}, and the GC strikes what the higher levels give from the copy (p37).",
-        "copyName": "{name} (Doppelganger)",
-        "stepOut": "Step out of the persona",
-        "ends": {
-          "stepped": "{name} is put away: the Faceman stops playing the persona.",
-          "mission": "{name} is put away as the mission ends (p37)."
-        }
-      },
       "thousandFaces": {
         "targetSelf": "You can't take your own identity ({action}): target the special character you've disguised yourself as, or clear your targets to describe one.",
         "notSpecial": "{name} isn't a special character, so 1,000 Faces can't make them a persona (p36).",
@@ -15995,6 +16486,20 @@
         "made": "{name} adds {persona} as an extra persona until the mission ends: Profession ({focus}), Interests {interests}.",
         "untargetedHint": "No one is targeted. If the character has a token, close this and target it, and the system reads their focus and Interests. If not, give the persona their name, Profession focus and Interests here.",
         "untargetedGc": "With no one targeted, the GC confirms that {name} is a special character. Only a special character can be a 1,000 Faces persona (p36)."
+      },
+      "doppelganger": {
+        "notInPersona": "{name} isn't in a 1,000 Faces persona. Get into the persona you want to play first (p37).",
+        "noActor": "{persona} was made with no character to copy, so Doppelganger has no sheet to play. The GC may give its character an actor and make the persona again.",
+        "gone": "The character {persona} was made from is gone, so Doppelganger has no sheet to copy.",
+        "self": "{name} can't play their own sheet as a Doppelganger.",
+        "species": "{persona} is a character of another species, which Doppelganger can't copy (p37).",
+        "copyName": "{name} (Doppelganger)",
+        "made": "{name} plays {source} on their own sheet: {copy}, with their attribute scores, feats and skills.",
+        "capped": "{source} is career level {from}, higher than the Faceman's, so the portrayal is played at level {level}, without what the higher levels gave: their statistics, abilities, skill ranks and feats ({feats} feats). {source} keeps their own levels.",
+        "stripped": "Implanted gear and modifications the Faceman doesn't have are left off: {items}.",
+        "noAbility": "The copy has no Doppelganger ability of its own.",
+        "until": "Play the copy while in the persona. It shares the Faceman's harm at the start and an agent's action dice throughout, and it's gone when the mission ends.",
+        "notMade": "The copy of {name}'s persona couldn't be made. A GC must be logged in."
       }
     },
     "running": {
@@ -16284,6 +16789,8 @@
       "injectorReason": "Injector: {contagion}",
       "notExposed": "{name} isn't exposed to {contagion}.",
       "loadOn": "Load it on: {weapon}",
+      "loadOnContact": "Coat {weapon} for contact: any melee or unarmed hit with it delivers the dose",
+      "contactAsk": "On contact, an unwilling {name} must first be hit by a melee or unarmed attack (p337). Has that happened, or are they willing?",
       "loaded": "A dose of {contagion} is on the {weapon}. The next hit with it that lands carries the dose.",
       "calledShotAsk": "{name} isn't held, helpless, asleep or unconscious. Did a Called Shot with a syringe land the dose (p337)?"
     },
@@ -16324,6 +16831,164 @@
         "foot3": "3 ft. thick",
         "foot4": "4 ft. or more thick"
       }
+    },
+    "bookends": {
+      "settingsGroup": "The fight's dials",
+      "levels": {
+        "enforce": "Enforce",
+        "warn": "Warn only",
+        "off": "Off"
+      },
+      "noteLevels": {
+        "all": "Everyone",
+        "gm": "The GC only",
+        "none": "Nobody"
+      },
+      "settings": {
+        "budgetDial": {
+          "name": "The round's action budget",
+          "hint": "Enforce refuses an action the round has no half actions left for. Warn lets it through with a warning, as before. Off says nothing."
+        },
+        "movementDial": {
+          "name": "Players' movement limits",
+          "hint": "Enforce stops a player's token from moving further than its round, its conditions or nearby opponents allow. Warn lets the move happen and says why it shouldn't have. Off checks nothing."
+        },
+        "offTurnMovesFree": {
+          "name": "Off-turn moves are free",
+          "hint": "A token moved off its character's own turn isn't held to the round's movement and doesn't use any of it. Conditions that stop all movement still do."
+        },
+        "npcCantActDial": {
+          "name": "When the GC's characters can't act",
+          "hint": "Enforce refuses actions for a GC-run character whose conditions allow none, as before. Warn lets the GC act for them with a warning. Off lets them act quietly. Players' characters are always refused."
+        },
+        "flatFootedDial": {
+          "name": "Flat-footed as a fight starts",
+          "hint": "Enforce makes every combatant flat-footed when the fight begins. Warn leaves them as they are and tells the GC who would have been. Off does neither."
+        },
+        "actionNotes": {
+          "name": "Chat notes for Aim, Brace, Press and the like",
+          "hint": "Who sees the one-line note each of these actions posts: everyone, the GC only, or nobody."
+        },
+        "roundHeadline": {
+          "name": "A public line each round",
+          "hint": "As each round ends, everyone sees a short line naming who has been sent reeling and who went down. Counts stay private."
+        }
+      },
+      "cantActAnyway": "{name} can't act just now, but acts anyway at the GC's call.",
+      "noRoom": "{name} has no actions left for that this round.",
+      "flatFootedSkipped": "Not made flat-footed as the fight starts: {names}.",
+      "headline": {
+        "round": "Round {round} ends.",
+        "fell": "Down: {names}.",
+        "reeling": "Reeling: {names}."
+      },
+      "veiled": {
+        "beat": "Hit (it beat the target's Defense)",
+        "met": "Hit (it matched the target's Defense)",
+        "short": "Miss (it fell short of the target's Defense)",
+        "strafeHit": "{name} (square {square}): hit",
+        "strafeMiss": "{name} (square {square}): miss"
+      },
+      "wrapUp": {
+        "title": "The fight is over",
+        "rounds": "Rounds fought: {count}",
+        "fell": "Down: {names}",
+        "noneFell": "Nobody went down.",
+        "burning": "Still on the map: {names}",
+        "restHint": "Open each special character's Rest dialog in turn. Standard characters recover when the scene ends.",
+        "reload": "Reload everyone",
+        "reloadHint": "Fill every weapon the fight's characters carry from what it has loaded, or else its first stockpile with shots left. No action is taken.",
+        "noneToRest": "None of the fight's characters can rest.",
+        "nothingToReload": "Every weapon is already full, or has nothing left to load.",
+        "reloaded": "{name} reloads the {weapon} to {count} ({ammo})."
+      }
+    },
+    "conditionTips": {
+      "lines": {
+        "attack": "{value} with attack checks",
+        "meleeAttack": "{value} with melee and unarmed attacks",
+        "skill": "{value} with skill checks",
+        "save": "{value} with saves",
+        "damage": "{value} with damage rolls",
+        "initiative": "{value} with Initiative checks",
+        "fluid": "{value} Initiative in each round it's held",
+        "speed": "{value} ft. Speed",
+        "dodge": "{value} dodge bonus to Defense",
+        "defense": "{value} Defense",
+        "targetDefense": "Whoever they attack has {value} Defense",
+        "error": "Error range {value} on every check",
+        "threatCost": "Each threat costs {value} action dice more",
+        "attributes": "{value} {attribute}",
+        "attackAttributes": "{value} with {attribute} attacks",
+        "skillAttributes": "{value} with {attribute} skill checks",
+        "saves": "{value} with {save} saves",
+        "tags": "{value} with {tag} checks",
+        "caps": "{tag} result cap {value}",
+        "aimedCaps": "{tag} checks aimed at them: result cap {value}",
+        "attackersAll": "Attacks on them: {value}",
+        "attackersMelee": "Melee attacks on them: {value}",
+        "attackersRanged": "Ranged attacks on them: {value}",
+        "attackersAdjacentMelee": "Melee attacks from beside them: {value}",
+        "attackersRangedFar": "Ranged attacks from farther than beside them: {value}",
+        "attackersInMelee": "Attacks from within Melee Range: {value}",
+        "smoke": "Attacks into or out of it: {value} Defense",
+        "vulnerable": "No Dex or dodge bonus to Defense",
+        "loseDex": "No Dex bonus to Defense",
+        "speedHalf": "Speed halved",
+        "noTake": "No taking 10 or 20",
+        "halfSkills": "Skill bonuses halved, rounded up",
+        "noSkills": "Every skill bonus counts as +0",
+        "noHold": "Nothing stays in their hands",
+        "noDice": "No action dice may be spent",
+        "diceSurcharge": "Every action die benefit costs {amount} more",
+        "finalAttacks": "At most {amount} final attack a round",
+        "rageOpponent": "Attacks only the closest opponent",
+        "rageCharacter": "Attacks only the closest character, friend or foe",
+        "noAttribute": "No {attribute} checks",
+        "noTag": "No {tag} checks",
+        "noCheck": "No {check} checks",
+        "loseDexUnder": "No Dex bonus to Defense with fewer than {ranks} ranks in {skill}"
+      },
+      "tags": {
+        "VIS": "Vision",
+        "HER": "Hearing",
+        "LNG": "Language",
+        "CNC": "Concentration",
+        "GSP": "Grasp",
+        "HDO": "Hands-On"
+      },
+      "ends": {
+        "round": "Goes when the round ends",
+        "scene": "Goes when the scene ends",
+        "fight": "Goes when the fight ends"
+      },
+      "noNumbers": "Changes no number itself: the rules that name it apply it",
+      "implies": "Brings {conditions} with it",
+      "page": "Rulebook p{page}",
+      "roundsShort": "{rounds} rd",
+      "roundsFor": "For",
+      "roundsUnit": "rounds",
+      "forRoundsHint": "In a fight, a condition added here lasts this many rounds, counted as the system's own timed conditions are. Leave it empty for one that lasts until removed.",
+      "miscTip": "Misc {misc}: {conditions} from conditions, {other} from the rest",
+      "atRoll": "Conditions {value} at the roll",
+      "numbers": {
+        "line": "Conditions: {parts}",
+        "defense": "Defense",
+        "initiative": "Initiative",
+        "unarmed": "Unarmed",
+        "melee": "Melee",
+        "ranged": "Ranged",
+        "conditions": "Conditions"
+      }
+    },
+    "knownBoxes": {
+      "flurrySplitHint": "The {count} attacks: how many go to each other opponent you target? {name} takes the rest, at least 1.",
+      "flurryTooMany": "{name} must take at least 1 of the {count} attacks.",
+      "strayTitle": "Where the stray hit lands",
+      "strayLabel": "Hits",
+      "strayHint": "Anyone within {feet} ft. of {name}, or the attacker. To hit someone else, close this, target them and apply it again.",
+      "strayAttacker": "{name} (the attacker)",
+      "strayOption": "{name} ({feet} ft. from the target)"
     }
   }
 }

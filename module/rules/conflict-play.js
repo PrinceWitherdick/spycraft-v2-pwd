@@ -62,7 +62,8 @@ export function pairOrder(pairs) {
 }
 
 /** How far each step of a round has got, for keeping a group's pairs together. */
-const STEP_RANK = Object.freeze({ choose: 0, paused: 0, roll: 1, advantages: 2, prompts: 3, outside: 4 });
+// A lasting seduction held between its rounds waits as a round not begun; a quick version is under way (M157).
+const STEP_RANK = Object.freeze({ choose: 0, paused: 0, held: 0, roll: 1, quick: 1, advantages: 2, prompts: 3, outside: 4 });
 
 /**
  * Whether every pair still running has reached a step (p366, p385): no pair
@@ -180,6 +181,23 @@ export function dispositionShift(type, key, count, winner) {
 }
 
 /**
+ * Which way a conflict's disposition change moves a player character or villain, who has no disposition and takes a
+ * personal shift instead (p460; M159): one step, by the shift's sign, or for a grade set outright, by whether it's
+ * better or worse than neutral. A shift counts once, however many grades it carries.
+ * @param {{steps?: number, grade?: string|null}} shift
+ * @returns {-1|0|1}
+ */
+export function personalShiftSign({ steps = 0, grade = null } = {}) {
+	if (grade) {
+		const index = DISPOSITION_ORDER.indexOf(grade);
+		const neutral = DISPOSITION_ORDER.indexOf("neutral");
+		// Better grades come first.
+		return index < 0 || index === neutral ? 0 : index < neutral ? 1 : -1;
+	}
+	return Math.sign(Math.trunc(Number(steps) || 0));
+}
+
+/**
  * A disposition after a shift that stops at a limit: never past it, and never
  * back from a grade already beyond it.
  * @param {string} grade
@@ -251,9 +269,11 @@ export function shredIdentities(identities, count, extra = 0) {
  */
 export function fadeIdentities(identities, count) {
 	const live = identities.filter((entry) => entry.rating > 0).sort((a, b) => a.rating - b.rating);
-	if (!live.length) return { change: null, create: FADE_NEW };
+	// With none, the new identity is the lowest, so the extra picks raise it too (p379, p387; M157).
+	if (!live.length) return { change: null, create: Math.min(FADE_MAX, FADE_NEW + beyondFirst(count, 2)) };
 	const lowest = live[0];
-	const to = Math.min(FADE_MAX, lowest.rating + 1 + beyondFirst(count, 2));
+	// Raised to 7 at most, never lowered (M157).
+	const to = Math.max(lowest.rating, Math.min(FADE_MAX, lowest.rating + 1 + beyondFirst(count, 2)));
 	return { change: to === lowest.rating ? null : { id: lowest.id, from: lowest.rating, to }, create: null };
 }
 

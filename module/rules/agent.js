@@ -44,6 +44,7 @@ import { combatProfile, defenseParts, initiativeParts, injurySpeed, saveParts, s
 import { strainOf } from "./endurance.js";
 import { buildUpTracks } from "./damage.js";
 import { heldGear } from "./gear-rules.js";
+import { thrusterSpeed } from "./athletics.js";
 import {
 	EFFECTS,
 	apartBest,
@@ -72,6 +73,7 @@ import { pickFeatures } from "./gear-feats.js";
 import { longTermGearApplies } from "./long-term-gear.js";
 import { GADGET_FLIGHT, userBurrow, withGadgetFlight } from "./gadgets.js";
 import { grantedProficiencies, totalGrants, unmetFocusLimits } from "./grants.js";
+import { abilityClassSkills, abilityClassSkillsAt, isAbilityClassSkill } from "./ability-class-skills.js";
 import { originPickProblems } from "./origin-options.js";
 import { crossroadsBenefits } from "./mission.js";
 import { trainingRanks } from "./resources.js";
@@ -348,6 +350,20 @@ export function repeatedFeats(feats) {
 }
 
 /**
+ * Why a feat dropped on an agent may not be gained at all (p173; Q2, M147): a feat that may not repeat and is held
+ * already, or one held as often as it may be. A copy that only repeats another's option can't be known until it's
+ * chosen, so repeatedFeats leaves that one idle instead. Temporary feats are never refused here.
+ * @param {object[]} held The agent's feats, as repeatedFeats takes them.
+ * @param {object} incoming The dropped feat, the same way.
+ * @returns {"repeated"|"tooMany"|null}
+ */
+export function featRefusal(held, incoming) {
+	if (!incoming || heldAs(incoming) === "temporary") return null;
+	const reason = repeatedFeats([...(held ?? []), { ...incoming, id: "\u0000incoming", created: Infinity }]).get("\u0000incoming");
+	return reason === "repeated" || reason === "tooMany" ? reason : null;
+}
+
+/**
  * deriveAgent with some feats and classes known to have lapsed.
  * @param {AgentInput} input
  * @param {{feats: Set<string>, classes: Set<string>}} lapsed Their ids.
@@ -442,7 +458,10 @@ function deriveOnce(input, lapsed) {
 	const raised = derivedModifiers(levelRules, { statuses: input.conditions ?? [], marks: input.marks ?? [] });
 	for (const key of ATTRIBUTES) temporary[key] += raised[key] ?? 0;
 	const featGrants = sourceGrants(sources, { careerLevel, startingDice: profile.dice ?? actionDice(careerLevel).count });
-	const allGrants = [...(input.grants ?? []), ...featGrants];
+	// A class ability's class skills price only its class's levels from when they came (p32, p41, p66), so they're kept
+	// apart from the origin's and the feats', which count for every level (module/rules/ability-class-skills.js).
+	const abilitySkills = abilityClassSkills(featGrants, input.classes, advancement);
+	const allGrants = [...(input.grants ?? []), ...featGrants.filter((grant) => !isAbilityClassSkill(grant))];
 	// The origin's grants, with the feats' and abilities', at each Career Level; the last are the agent's now.
 	const levelGrants = advancement.map((entry, index) => totalGrants(allGrants, index + 1, { scores: bought }));
 	const grants = levelGrants.at(-1) ?? totalGrants(allGrants, careerLevel, { scores: bought });
@@ -510,7 +529,9 @@ function deriveOnce(input, lapsed) {
 			attribute: entry.attribute,
 			// Origin skill points arrive with the level they're counted at (e.g. 1 more each level, p20).
 			originSkillPoints: originPoints[level] - originPoints[level - 1],
-			classSkills: levelClassSkills(cls, index),
+			// With a class ability's for every class (the Virtuoso's, p87); its own class's come below, by class level.
+			classSkills: campaign.allClassSkills ? levelClassSkills(cls, index)
+				: [...new Set([...levelClassSkills(cls, index), ...abilityClassSkillsAt(abilitySkills, { careerLevel: level, classId: "" })])],
 			// Skills whose maximum rank the origin raises by this level (Contract Professional, p24).
 			maxBonus: levelGrants[index].maxRank
 		};
@@ -521,6 +542,8 @@ function deriveOnce(input, lapsed) {
 		}
 		const classLevel = (running.get(entry.class) ?? 0) + 1;
 		running.set(entry.class, classLevel);
+		// Those a class ability gives, for its class's levels from the level it came at (Versatility, p41).
+		if (!campaign.allClassSkills) row.classSkills = [...new Set([...row.classSkills, ...abilityClassSkillsAt(abilitySkills, { careerLevel: level, classId: entry.class, classLevel })])];
 		// Every skill is a class skill for this class's levels from an ability's class level on (Evolved Mind, p80).
 		if (classLevel >= (allClassSkillsFrom.get(entry.class) ?? Infinity)) row.classSkills = Object.keys(SKILLS);
 
@@ -620,6 +643,8 @@ function deriveOnce(input, lapsed) {
 		featPicks,
 		startingDice: abilityDice,
 		extraMechanisms: Number(levelEffects.extraMechanisms) || 0,
+		// Underwater, a worn diving hardsuit counts 8 lbs. (p286).
+		underwater: (input.conditions ?? []).includes("underwater"),
 		longTerm: longTermGearApplies({ setting: input.longTermGear, allegiance: input.allegiance ?? "faction" }) ? { netWorth: Number(input.netWorth) || 0 } : null
 	});
 	warnings.push(...loadout.warnings);
@@ -849,6 +874,8 @@ function deriveOnce(input, lapsed) {
 	const armorDefense = towardZero(protection.defense, fromRules("armorDefense"));
 	const armorAcp = towardZero(protection.acp, fromRules("armorAcp"));
 	const armorSpeed = protection.speed === null ? null : towardZero(protection.speed, fromRules("armorSpeed"));
+	// A worn diving hardsuit's thrusters, underwater (p286).
+	const thrusters = thrusterSpeed(featEffects.underwaterSpeed, input.conditions ?? []);
 	const resistances = withApartResistances(withRuleResistances(protection.resistances, derivedBy), apartBy);
 	const ruleInsight = (target) => insight(target) + fromRules(target);
 
@@ -991,9 +1018,13 @@ function deriveOnce(input, lapsed) {
 			wis: attributes.wis.value + fromRules("stressThreshold"), con: attributes.con.value + fromRules("subdualThreshold")
 		}),
 		// An overloaded agent can't move at all (Table 4.4, p220); some conditions halve Speed (p342–344), and each broken or
-		// maimed leg costs 20 ft. (Table 5.5, p334).
-		speed: armorSpeed === null ? 0 : halveIf(conditions.speedHalf, Math.max(0, BASE_SPEED + grants.speed + armorSpeed + fromRules("speed") + (input.exertion?.speed ?? 0) - (input.hampered ?? 0)
-			- injurySpeed(input.injuries) + conditions.speed)),
+		// maimed leg costs 20 ft. (Table 5.5, p334). Underwater, a worn diving hardsuit's thrusters put their 15 ft. in place
+		// of the Speed the agent's own body, armor, gear and feats make (p286); conditions still change it, as they do the
+		// suit's joints' scores.
+		speed: armorSpeed === null ? 0 : halveIf(conditions.speedHalf, Math.max(0, (thrusters ?? BASE_SPEED + grants.speed + armorSpeed + fromRules("speed")
+			+ (input.exertion?.speed ?? 0) - (input.hampered ?? 0) - injurySpeed(input.injuries)) + conditions.speed)),
+		// The thrusters' underwater Speed while they carry the agent, which needs no Swim check (p286), else null.
+		thrusterSpeed: thrusters,
 		// Spider Basics takes climbing's +2 off what attackers gain (p198).
 		conditionEffects: withGadgetFlight(withClimbingFeats(conditions, featEffects), featEffects),
 		// Sneak attack dice from feats, which the attack dialog starts from (p341).

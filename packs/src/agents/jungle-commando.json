@@ -944,7 +944,15 @@
 								"roll": "save",
 								"value": "@cell.bonus",
 								"when": {
-									"ask": true
+									"against": [
+										"cold",
+										"fire",
+										"heat",
+										"starvation",
+										"thirst",
+										"underwater",
+										"naturesFury"
+									]
 								},
 								"text": "Against cold, fire or heat, starvation, thirst, underwater hazards or nature's fury"
 							}
@@ -1460,7 +1468,7 @@
 							"weapon": {
 								"melee": true
 							},
-							"ask": true
+							"emptyBeside": true
 						},
 						"text": "Circling Stance: a square next to you is empty"
 					},

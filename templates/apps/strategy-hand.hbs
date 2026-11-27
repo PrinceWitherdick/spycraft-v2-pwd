@@ -1,0 +1,23 @@
+<div class="spycraft-strategy-hand__body">
+	<header class="spycraft-strategy-hand__head">
+		<p class="spycraft-hint">{{localize "spycraft.conflict.practice.hint"}}</p>
+		<div class="spycraft-strategy-hand__choices">
+			<label>{{localize "spycraft.conflict.practice.type"}}
+				<select data-choice="type">{{selectOptions types selected=type valueAttr="value" labelAttr="label"}}</select>
+			</label>
+			<label>{{localize "spycraft.conflict.practice.role"}}
+				<select data-choice="role">{{selectOptions roles selected=role valueAttr="value" labelAttr="label"}}</select>
+			</label>
+			{{#if vehicles.length}}
+			<label>{{localize "spycraft.conflict.practice.vehicle"}}
+				<select data-choice="vehicle">{{selectOptions vehicles selected=vehicle valueAttr="value" labelAttr="label"}}</select>
+			</label>
+			{{/if}}
+			<label><input type="checkbox" data-choice="hideBlocked" {{#if hideBlocked}}checked{{/if}}> {{localize "spycraft.conflict.table.hideBlocked"}}</label>
+		</div>
+		<p class="spycraft-muted">{{count}}{{#if computer}} · {{localize "spycraft.conflict.practice.computer" name=computer}}{{/if}}{{#if covers}} · {{localize "spycraft.conflict.fields.covers"}}: {{covers}}{{/if}}</p>
+	</header>
+	<div class="spycraft-conflict__cards">
+		{{#each cards}}{{> spycraft-strategy-card this}}{{/each}}
+	</div>
+</div>

@@ -31,6 +31,11 @@ export const SETTINGS = Object.freeze({
 	conflictPicks: "conflictPicks",
 	// Which view the builder's Feats step opens on, "list" or "tree" (M164), remembered per player.
 	featView: "featView",
+	// Whether a conflict outside combat reveals and resolves by itself (M160), and whether its nudges make a sound.
+	conflictAutoAdvance: "conflictAutoAdvance",
+	conflictSound: "conflictSound",
+	// The new-conflict dialog's memory, by type: the sides' labels and the setup it asked for (M161).
+	conflictLastStart: "conflictLastStart",
 	// What sides learned and what outlasts a conflict: {log, effects} (module/actions/intel.js), kept by the GC.
 	intel: "intel",
 	// The season's campaign qualities and the historical year (module/actions/campaign.js).
@@ -219,6 +224,7 @@ export function registerSettings() {
 	game.settings.register(SYSTEM_ID, SETTINGS.briefingReceiptsPending, { scope: "client", config: false, type: Array, default: [] });
 	game.settings.register(SYSTEM_ID, SETTINGS.conflictPicks, { scope: "client", config: false, type: Object, default: {} });
 	game.settings.register(SYSTEM_ID, SETTINGS.featView, { scope: "client", config: false, type: String, default: "list" });
+	game.settings.register(SYSTEM_ID, SETTINGS.conflictLastStart, { scope: "client", config: false, type: Object, default: {} });
 	game.settings.register(SYSTEM_ID, SETTINGS.campaign, {
 		scope: "world",
 		config: false,
@@ -329,6 +335,24 @@ export function registerSettings() {
 		name: "spycraft.settings.conflictAdvancesTime.name",
 		hint: "spycraft.settings.conflictAdvancesTime.hint",
 		scope: "world",
+		config: true,
+		type: new BooleanField({ initial: true })
+	});
+
+	// A conflict outside a combat reveals once both sides have picked and resolves once every roll is in, after a short
+	// count the GC can stop (M160 item 2; the plan's Q6 default: on).
+	game.settings.register(SYSTEM_ID, SETTINGS.conflictAutoAdvance, {
+		name: "spycraft.settings.conflictAutoAdvance.name",
+		hint: "spycraft.settings.conflictAutoAdvance.hint",
+		scope: "world",
+		config: true,
+		type: new BooleanField({ initial: true })
+	});
+	// A sound when a conflict asks something of this player (M160 item 1).
+	game.settings.register(SYSTEM_ID, SETTINGS.conflictSound, {
+		name: "spycraft.settings.conflictSound.name",
+		hint: "spycraft.settings.conflictSound.hint",
+		scope: "client",
 		config: true,
 		type: new BooleanField({ initial: true })
 	});

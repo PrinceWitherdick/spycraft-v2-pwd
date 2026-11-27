@@ -688,6 +688,13 @@ expired ones are deleted.
   Action) runs through `keepTurn`. It writes the combatants with `turnEvents: false`, then puts the
   turn back on whoever had it. Without it, the round's last turn would end for whoever the new
   counts put in the last slot, and a reeling combatant would keep reeling for an extra round.
+- **A round runs once (M149).** The combat's `settledRound` and `startedRound` flags, and each combatant's
+  `turnStarted` and `turnEnded`, keep a round's end and start, and a turn's, from running twice when the GC steps the
+  tracker back and on. Reeling waits on the combatant (`reelingNext`), not in a client's memory, and the round's end
+  runs on the active GC's client, which a player's or a second GC's Next Round asks. Check cards carry the fight and
+  round they were rolled in (`fight`), so a later change files no Initiative cost, and an attack card keeps what it
+  charged the round (`attackCharge`) to give back if it's deleted. `applyDamage` plans and writes each hit in its
+  actor's queue, so two at once don't overwrite each other.
 - Initiative checks are check cards with no threat or error, boostable in their own round only.
   Ties go to the higher Initiative bonus, then a hidden d20. The GC's encounter menu can roll one
   check for all hostile combatants, or one per kind of opponent (p325), using the group's best
@@ -731,7 +738,9 @@ the points that may stop the attack, `attackStepFields(point, context)` for the 
   `weaponName` and `distance`.
 - `card`, after the costs, as the card is put together: a step returns fields for `card.attack`. With `targetBound`
   its fields go with the first target alone, and a Hurricane Kick's cards at other opponents leave them off (`kickAt`).
-  `vengeance` (hit-triggers.js, `takeVengeance`).
+  The context adds `featTarget` (feat-rules.js `targetContext`, with `snakeFeinted`) and `applied` (the attack and
+  damage rules applied). `vengeance` (hit-triggers.js, `takeVengeance`), then `snakeStrike` (hit-triggers.js, Snake
+  Strike's die once the target is feinted).
 - `rolled`, once the d20 is rolled and before the first card posts (not for a hang time's delayed check): a step
   returns fields for that card, and may add to `card.attack.notes`. `clockwork` (weapon-quirks.js, `errorGuard`).
 - `after`, once a card or hang time note has posted and the action's time is counted, before the hidden status
@@ -4210,8 +4219,9 @@ pack entry changed: a sensor's Power Ratings were already in each vehicle's qual
   `vehicleCritical` keeps on the card. `occupantsHit` then picks 1 + `blastOccupants` of those inside for each time,
   no one twice a time, and each victim gets one damage card with a hit for each time they were found. Nobody on
   record aboard still gets the unnamed cards. `placeFromDamage` passes the attack's critical dice and target to
-  `placeArea`, and `applyArea` gives them to that target's hit when it's a vehicle or other item (`targetKind`
-  "item"), so a blast weapon's critical hit doubles its failed saves and rolls Table 4.72.
+  `placeArea`, and `applyArea` gives them to that target's hit, so a blast weapon's critical hit doubles a vehicle's
+  or other item's failed saves and rolls Table 4.72, and goes with a character's blast damage as p334's example has it
+  (M150).
 - Lost qualities (p296, p304): `damageItem` (actions/damage.js) adds 1 to a vehicle's `criticalsTaken` for a hit with
   critical dice, and `damageAimedItem` (actions/item-defense.js) to a weapon's. Both data models pass their upgraded
   quality list through `scarredQualities`, so every reader of `qualityList` loses the rule (`aboardRules`' hot and
@@ -4254,7 +4264,7 @@ blast's extra occupants are capped at half those aboard, rounded down; a sailing
 a degraded sensor signal takes two checks.
 
 **Left to the GC (M121):** cargo and seats in an agent's own vehicle pick; a Repair check aimed at a vehicle on the
-map; the Damage save of typed cargo and of a weapons quality's weapons; a character's critical hit from a blast; a
+map; the Damage save of typed cargo and of a weapons quality's weapons; a
 submarine's dive and structures' signatures; the multi-role fighter's unprinted sensor ratings; a rest taken with
 the clock moved on aboard a comfortable vehicle; a pilot's Maneuver check rolled before the shot, and all of them in a
 chase with no combat; each occupant's own first hour in an uncomfortable vehicle; and what becomes of the owner's own
@@ -4342,8 +4352,8 @@ feats'.
   - tripping on Trip, and hook on Disarm;
   - ornamented on Impress;
   - an extended collapsible stock's Recoil, asked;
-  - reminders for sure grip, an integral suppressor and safe action (composite's became the metal detector's check
-    in M146).
+  - reminders for sure grip and an integral suppressor (composite's became the metal detector's check in M146, and
+    safe action took the chamber explosion off the weapon's critical misses in M151).
 - New conditions: `item`, `ammo` (the round's kind), `within` (feet) and `increments` (range increments), which the
   attack and its estimate put in their context from the round's range.
 
@@ -5580,7 +5590,7 @@ M44 wrote the 102 feats and 109 class abilities that were only notes. Each area 
 `module/actions/check-feats.js` handles what happens on the card:
 - it rolls a card's `freeBoost` die into it (…I Know What I'm Doing);
 - it gives `errorDie` dice when an opponent activates the roller's error (School of Hard Knocks);
-- it offers a Generous teammate a boost button (`boostOthers`), paid from their own dice, once per roll per helper.
+- it offers a Generous teammate a boost button (`boostOthers`), paid from their own dice, once a roll however many Pointmen there are (p41; M148), on check cards and damage cards.
   The GC's change query takes such a boost only from the asker's own agent holding it, on an agent's card the helper
   can see.
 
@@ -6767,7 +6777,7 @@ Pure rules: `module/rules/conflict-endings.js` (`ENDING_MOVES`, `endingMovesFor`
   Optimize's situation sets `investmentDc` from the item's Complexity, as Weapon Focus's does, so the money isn't read
   at the Power Rating's DC. A kept result pays nothing.
 - **Modify's money.** `modifyCharge(cost, share)` (`module/rules/repair.js`). `upgradePrice` is the upgrade's street
-  value, a vehicle upgrade's worked for the vehicle, or null for a gear pick (Q5) or a price per tire. The error's half
+  value, a vehicle upgrade's worked for the vehicle, bought or a gear pick alike (Q5, M147), or null for a price per tire. The error's half
   is paid at the Apply. A critical failure with dice on it asks the GC (`askModify`, the result's `ask`): lost materials
   set the upgrade's new `materialsLost` (the price, 0 with none), which `modifySituation` leaves out until the In Play
   section's Pay (owner), Materials replaced (no price) or Waive (GC) clears it. Before M140 any dice meant a fault, so
@@ -6820,7 +6830,8 @@ Pure rules: `module/rules/conflict-endings.js` (`ENDING_MOVES`, `endingMovesFor`
   critical failure of either whispers the roller's owners and the GC that it worked (`fooledLine`, as security.js's).
 - **Running jumps.** `canRunJump({load, armor})` (`module/rules/athletics.js`): a heavy load or worse, or full armor
   (the book's "heavy armor" names no class; full is the heaviest). `jumpSituation` reads the dialog's Table 2.11 pick
-  and refuses the two running rows; the reason names the 20-ft. run up (`RUN_UP_FEET`). Height caps stay text (Q7).
+  and refuses the two running rows; the reason names the 20-ft. run up (`RUN_UP_FEET`). Each jump is capped at its multiple of the height typed on the sheet when `heightFeet`
+  (`module/rules/creation.js`) reads it; otherwise the cap stays text (Q7, M147).
 - **Swim, towing and lifting.** `swimFeet(tier, speed, {towing})`, `towLimit`, `liftOnClimb`. `swimSituation` and
   `climbSituation` put the Speed and the heaviest load (`loadout.carrying.capacity.heavy`) on the card; `bodyNotes`
   prints the swim and tow distances and the Climb card's lifting line.
@@ -6865,7 +6876,9 @@ Pure rules: `module/rules/conflict-endings.js` (`ENDING_MOVES`, `endingMovesFor`
   (35, `mission-steps.js`): every world actor with `damageKind` special, not a construct or dead, heals 1 increment,
   and one GC card lists what healed and what's left. A rest of a month or more heals 1 a full month (a rest part). An
   injury at 0 goes through `cureInjuries` (`medicine.js`, which `cureInjury` now calls), so the conditions it alone
-  brought go; the limb and the −2 are read from the injuries held, so they lift with it (Q9). Injuries at 0 that heal
+  brought go; the limb is read from the injuries held, so it comes back with it. An internal rupture's or brain damage's −2 is
+  permanent: as the injury heals, `lastingInjuryDamage` (`module/rules/damage.js`) turns it into 2 points of permanent
+  attribute damage, for Surgery to heal (p19, p144; Q9, M147). Injuries at 0 that heal
   with the scene (bleeding) are left to the scene's end. The Rest dialog gained a Months unit.
 - **What rest ends.** `restRecovery` and `recoveryLocks` (`module/rules/healing.js`), the rest part `restedConditions`
   in `recovery.js`, read after the rest's healing is written. Rest parts now get `resting`. "Slept" is read as asleep
@@ -7059,7 +7072,7 @@ damage; rain putting out flames; a volcano's sight and hearing fractions; lightn
 ## Gear in the packs (M145)
 
 - **Team picks.** The gear model gains `perTeam`, which `scripts/parse/gear.js` sets from Table 4.9's † footnote
-  (`TEAM_GEAR`, "to each team member") on every marked row but the laptops (Q16). `giveArrivals`
+  (`TEAM_GEAR`, "to each team member") on the marked radio rows only (Q16, M147). `giveArrivals`
   (`actions/gear-arrivals.js`) counts out any `perTeam` mission pick, not only vehicles.
 - **A kit that is two kits.** The item effect `alsoKit` ({kit, grade}) is read in `KitModel.prepareDerivedData` into
   `system.alsoKit`, carried by `inventoryEntry`, and `deriveLoadout`'s kit pass counts the item under both names, so
@@ -7167,23 +7180,500 @@ descends.
 
 ## Class abilities left as counters (M147)
 
-- **The Switcheroo.** `registerClassExtras` adds the `switcheroo` action part (`prepareSwitcheroo` asks with
-  `askText`, starting from `cargoOf`) and a `renderChatMessageHTML` hook for its card's `switcheroo` flag {holder,
-  cargo, at, fetched}. Spot is GC-only and checks `switcherooWait` against `game.time.worldTime`, then rolls
-  `rollSkillCheck(analysis, wis, DC 15)` for the first controlled token's actor. Fetch is for the GC and the card's
-  author: `advanceClockFor(holder, SWITCHEROO.fetch)`, then `fetched: true` on the card, which redraws without buttons.
-- **Crowd Control.** `registerClassOptions` adds the `crowd` part. `prepareCrowd` checks `crowdTargets` (a target is
-  `fighting` when it's a combatant of a started combat), asks for the orders, and looks for `crowdRivals` on the
-  targets for the round `crowdFollowed` gives, confirming whether they conflict. `runCrowd` posts the card with its
-  `crowd` flag; the active GC's `createChatMessage` hook (`crowdFrom`) writes `withCrowdOrders` to each target's
-  `crowdOrders`, once per card, keeping only `crowdOrdersNow`. Attack bar `crowd` stands while the attacker holds orders
-  for the started combat's current round.
-- **Doppelganger.** `actions/doppelganger.js` (`registerDoppelganger`) adds the `doppelganger` part, query
-  `doppelganger` (op `make` or `end`, owner-checked against the Faceman), a mission-end step at
-  `MISSION_END_ORDER.doppelganger` (5, before every other step) and the card's `doppelgangerCard` {copy} button.
-  `doppelgangerData` builds the copy from `source.toObject()`; embedded ids are kept, so attachments still point at
-  their hosts. `isDoppelganger` reads the `doppelganger` flag; `action-dice.js`'s `teamAgent` and `endMission` read it
-  directly to avoid an import cycle through `companions.js`.
+- **Action parts.** `switcheroo` and `crowdControl` (`module/actions/class-extras.js`) and `doppelganger`
+  (`module/actions/doppelganger.js`, registered from `registerIdentities`). The pure rules are
+  `module/rules/class-extras.js` (`decoyWait`, `crowdTargets`, `crowdRound`, `crowdClash`, `followsCrowdOrders`) and
+  `module/rules/doppelganger.js` (`doppelgangerRefusal`, `portrayalLevel`, `cappedAgentData`, `cappedThreatLevel`,
+  `copiedParts`). `COUNTERS` in `tests/rules/packs/action-rules.test.js` is empty.
+- **Card flags.** `switcherooCard` {holder, at, cargo}; `crowdCard` {by, byName, text, targets, combat, round, at};
+  the GC's `crowdClash` {cards, targets} and `crowdRound` {combat, round}. Actor flags: `switcheroo` on the
+  Transporter, `crowdControl` (a list) on each instructed NPC, `doppelganger` {of, from, persona, mission} on a copy.
+- **Clocks.** The decoy's minute reads `game.time.worldTime`; the fetch's hour goes through `advanceClockFor`. Crowd
+  Control's "next round" is the combat's next round, or a round's seconds (`CONFIG.time.roundTime`) out of combat.
+- **Doppelganger copies** are world actors made on the GC's client through a query. An agent's copy is capped by
+  draining an in-memory copy to read the feats it forfeits, then storing it undrained at the level played. Copies
+  share the Faceman's action dice (`updateActor`, `mirrorDice`), are left out of `playerAgents`/`activeAgents`, and go
+  at End Mission (order 85).
+- **Rules as written (M147).** `featRefusal` and `AgentSheet._onDropItem` (Q2); `upgradePrice` charges picked upgrades
+  (Q5); `heightFeet` caps jumps (Q7); `lastingInjuryDamage` (Q9); radio-only `perTeam` (Q16); `AMMO_KINDS.api` (Q17).
+
+## The seventh gap audit (M148)
+
+- **Effects.** `depthImmune` (actor, max), `stealthDex` (actor, any), `underwaterSpeed` (actor), `underwaterWeight`
+  (item), and `airSupply`'s `onDemand`. Gear models derive `airOnDemand`.
+- **Generous** on damage: `hitBoostable` and `generousHit` in `module/chat/damage-card.js`. The query
+  `generousDamage` saves the die to a card the helper doesn't own. A Generous hit is marked `generous` (the helper's uuid)
+  and `boosted`.
+- **Spectacle** (p409–410) moves the Triumph line of skill checks only. Attack Triumphs stay at 75 (`resolveAttack`).
+
+## Applying hits (M152)
+
+- **Who applies.** `applyHitRefusal` (`module/rules/apply-hits.js`) and the world setting `playersApply` (off, "own",
+  "auto"; registered in `registerDamageCard`). A player's Apply on a damage card asks the active GC
+  (`applyOwnTarget` → the query `applyHit` → `onApplyQuery`), which checks the asker again and runs `applyHere`: the
+  card's own target only, once (`applying`), through `applyTo` and so the actor's hit queue. The GC, and a player who
+  owns both card and target, apply locally as before. "auto" applies a player's new card from `createChatMessage` on
+  their client (`applyOnRoll`, `appliesItself`) unless an injury, acid's items or Gun-Fu's vengeance is still a choice.
+- **Undo.** `writePlan` (`module/actions/damage.js`) returns `hitSnapshot`'s before and after of every path it writes,
+  read from `actor._source` (after, once stored). `applyPlan` builds an `UndoEntry`: those fields, statuses added that
+  weren't held, statuses removed, the fluid source, `source` (the damage card's id) and the save cards it posts.
+  `postReport` puts the entries on the report's `hitUndo` flag with the words to redraw it; a silent hit with a
+  `report.undo` array hands its entry to the caller. `applyTo` adds acid and fire it started (`noteLingering`).
+  `module/actions/hit-undo.js` draws the GC's Undo and refuses by `undoRefusal`: a later standing report on the same
+  actor, a resolved save card, or a written field that holds something else now (`changedSince`). Restoring writes
+  `before`, removes and re-adds statuses, clears the fluid source, deletes the save cards, takes the target off the
+  damage card (`unmarkApplied`) and strikes the report through (`damage-report.hbs`'s `undone`). An area's entries have
+  no damage card to unmark, and what a hit set off elsewhere (drops, reactions, Threaten) isn't undone.
+- **Change target.** `module/actions/retarget.js`: a check card control on an attack card (`retargetRefusal`,
+  `retargetedState`), reading the GC's target with `defenseRulesFor`/`defenseFor`, `targetSituation`'s cover and
+  distance, and the card's `attack.retarget` (ranged, range step, ignores dodge, written by `rollAttack`). Rewritten
+  with `rewriteCheckCard`. On a damage card a damage control rebinds `target` and drops `cover` and `aimItem`.
+- **Waiting.** `module/chat/waiting.js` reads damage, area, check (saves), contest (`contestWaiting` in
+  `module/actions/contest.js`) and Refresh cards posted since the combat's `_stats.createdTime`, sorts them with
+  `waitingEntries`, and `drawWaiting` puts the list under the tracker's header from `SpycraftCombatTracker#_onRender`
+  and a frame after a card changes. `Combat#nextRound` on the active GC asks once a round (`confirmRoundEnd`; yes is
+  the default, so macros and tests go on).
+- **Fewer cards.** `postCheckCard`'s and `rollSave`'s `fold` option returns `{folded: card}` without posting.
+  `rollAreaSaves` folds a special character's passed save with nothing left on it (`foldsSave`) into the area card's
+  entry (`savePart`: `{dc, result, success, folded}`). `applyArea` gives standard NPCs a silent hit with a report each
+  and posts one report for all of them (`postHitReport`), their undo entries with it.
+
+## Conditions at a glance (M155)
+
+- **Rules.** `module/rules/condition-tips.js`: `BOOK_CONDITIONS` (p342–344, the book's order), `HUD_STANCES`,
+  `HUD_STATUSES`/`onHud`, `statusOrder` (the HUD's first, then the rest), `CONDITION_PAGES` (every status),
+  `conditionTip` (a condition's lines from its `CONDITIONS` entry, plus `adds`; `TIP_LINE_KEYS` lists the keys),
+  `conditionEnds`, `roundsLeft`, `handRounds` and `conditionNumbers`. `conditionIcon` (in `rules/conditions.js`, to
+  keep the two files from importing each other) names a picture in `assets/icons/conditions`, which
+  `scripts/condition-icons.js` draws.
+- **Registration.** `registerStatusEffects` pushes `statusOrder()` with `hud: false` on everything off the HUD.
+- **Words.** `module/actions/condition-tips.js`: `conditionLines`/`conditionTooltip` (HTML for `data-tooltip-html`,
+  under `spycraft.conditionTips`, bars under `spycraft.turnPanel.bars`), `heldTooltip` and `heldRounds`/`effectRounds`
+  for a held status, and `inFight`. `statusContext` gives each chip `tip` and `rounds`, the list `fighting` and
+  `conditionNumbers` (`conditionNumbersLine`); the picker and the turn panel use the same tooltips.
+- **Rounds by hand.** `roundsBox()` and the conditions template's `input[data-condition-rounds]` (kept across renders
+  by `bindConditionSearch`); `giveCondition(actor, id, rounds)`. The token HUD: `registerConditionHud`'s
+  `renderTokenHUD` hook (tooltips, statuses off the list taken out, `.spycraft-hud-rounds` over the palette, whose
+  capture click arms `hudClick`) and `preCreateActiveEffect` hook (`timeHudEffect`). `updateCombat` (a new round) and
+  `deleteCombat` draw combatants' open sheets again.
+- **Numbers.** `AgentSheet`'s rows: `miscPart` marks a Misc part conditions make some of (`spycraft-box--conditions`,
+  its tooltip), `splitConditions` splits it in the one-line breakdown, and an attack row's `atRoll` names
+  `attackConditionPenalty`.
+## Round and fight bookends, and the dials (M156)
+
+- **Rules.** `module/rules/bookends.js`: `DOWN_STATUSES`/`isDown`, `ownRoundLine` (a player's harm, then their count),
+  `newlyDown`, `roundHeadline`, `wrapUpSummary` and `veiledOutcome`. `module/rules/dials.js`: `DIAL_LEVELS`,
+  `NOTE_LEVELS`, `dialLevel`, `dialVerdict`, `budgetRefuses` (over `spendAction`), `cantActLevel`, `noteMode`,
+  `offTurnFree` and `flatFootedPlan`.
+- **The dials.** `module/actions/dials.js` registers the world settings (`DIALS`: `budgetDial`, `movementDial`,
+  `offTurnMovesFree`, `npcCantActDial`, `flatFootedDial`, `actionNotes`, `roundHeadline`) and reads them (`dial`,
+  `tick`, `actionNoteMode`, `cantActDial`). The Settings page's GC-only `fight` group lists them. Readers:
+  `actionBlock`, `canAct`/`mayTakeAction` (`noteCantAct`), `actionRefusal` (the budget at enforce), `actionUpdate`
+  (its warning), `actionNote` (Aim, Brace, Press and the rest of the routine action notes), `onPreMoveToken` and
+  `onMoveToken` (`freeMove`) in `module/actions/exertion.js`, and `startCombat`.
+- **The round's end.** `#settleCombatant` keeps `#endOfRoundHarm`'s lines for the owner's whisper (`tell`) and pushes
+  the reeling into `headline`; `#endRound` compares the combat flag `downAtRound` with who's down now and posts the
+  public line when `roundHeadline` is on.
+- **Wrap-up.** `module/actions/wrap-up.js`: `postWrapUp` on `deleteCombat` (active GM, a started fight past round 0),
+  template `chat/wrap-up.hbs`, flag `wrapUp` (`actors`: UUIDs). `activateWrapUp` wires End scene (`endScene`), Rest
+  (`rest` per special actor) and Reload (`reloadFromStockpiles`, sharing `loadFrom` with `reloadWeapon`) for the GC
+  and strips the buttons for anyone else. `hazardsOnScene` lists the scene's hazard Regions.
+- **The hidden Defense.** The check card's template draws an attack's outcome and Strafe lines twice, marked
+  `data-spycraft-defense="shown"`/`"veiled"`; `veilDefense` (in `activateCheckCard`) keeps one for the viewer
+  (`seesDefense`: the GC, or `targetReadoutDefense`).
+
+## Running a crowd (M154)
+
+- **Rules.** `module/rules/crowd.js`: `initiativeRolls` (players' characters alone, everyone else grouped by kind),
+  `surprisePick`, `nextActingTurn` (the next turn, past the surprise round's losers, the defeated with Skip Defeated and
+  those who can't act with passing over), `healthWord`, `standardHealthBar`/`standardBarCap` (the scene damage that
+  makes the Damage save DC 20), `toughLeft`, `attacksTogether`, `nearestSeen`, `groupRow` and `groupCounts`.
+- **Initiative by kind.** `SpycraftCombat.rollByKind` splits combatants by `initiativeRolls` (kind is `actorId`) into
+  `rollInitiative` and `rollGroupInitiative`; `rollAll`, `rollNPC` and `startCombat`'s question use it. `kindOf` is a
+  combatant's kind. The tracker's row menu (`_getEntryContextOptions`) rolls a kind again and attacks with it.
+  `chooseMany` takes `picks` (buttons that tick just their ids); `setUpSurprise` passes every opponent and every agent.
+- **Passing over.** The world setting `passOverUnable`. `nextTurn` reads `nextActingTurn` over `turnEntries`
+  (`noActions` is "can't act"), runs each passed combatant's turn with `runPassedTurn` (`_onStartTurn` then
+  `_onEndTurn`, whose M149 guards stop a second run) on the active GM, a player asking it (`passOver` query), then
+  moves the turn. A round's opening (`combatStart`, `combatRound`) goes through `openOn`, which also opens a surprise
+  round; its passed combatants are kept in `OPENING_PASSES` and run once the round's update is made (`updateCombat`).
+  The tracker marks them (`spycraft-passed-over`).
+- **Defeated.** `syncDefeated` (`module/actions/crowd.js`): a standard NPC gaining dead or unconscious is marked
+  defeated in every fight, with the combatant flag `downed`; losing both takes back only a mark this set.
+- **Health.** The NPC model derives `health` (special: vitality; standard: `standardHealthBar`) and `toughLeft`;
+  `CONFIG.Actor.trackableAttributes.npc.bar` lists `health`. `SpycraftActor._preCreate` gives new agents' and NPCs'
+  prototype tokens bars shown to owners (`DEFAULT_BARS`). The world setting `npcHealth` (none, word, bars):
+  `shownHealthWord` (always for the GC); `healthToken` wraps `CONFIG.Token.objectClass`, adding the word to
+  `_getTooltipText` and, for "bars", showing a non-owner's bars in `_refreshState` (**Unsure:** v13's names; read v14's
+  Token). The tracker adds `.spycraft-crowd-row` under the name: the word, tough's pips (GC) and `readiedShots`
+  (owner).
+- **Group attacks.** `attackWithGroup(tokens)` asks the weapon and Burst once, then calls `rollAttack` per token with
+  `quick`, `targets` (the user's target, else `nearestOpponent`: opposing, still acting, nearest by `distanceBetween`
+  among those `perceivesToken` says it sees), `from` (the member's token) and `group` (stored on the attack card's
+  state). `preset.trick` now accepts a basic trick, for the Burst. The group card (`groupAttack` flag, template
+  `chat/group-attack.hbs`) is drawn again from its members' states on every render; members' cards carry
+  `spycraft-group-member--folded` until the row's eye opens them on this client (`OPENED`). "Roll damage for the hits"
+  runs `rollDamage` on each member card `cardAllows` damage on. Entry points: the token HUD (two or more controlled
+  tokens of one actor), the tracker's row menu, and `game.system.api.attackWithGroup`.
+
+## Boxes the system can tick (M151)
+
+- **Rules.** `module/rules/known-boxes.js`: `HAZARD_AGAINST` and `DEVICE_AGAINST` (the words a save's `against` names),
+  `hitHazards`, `needHazards`, `joinAgainst`, `againstContext`, `droppedThisRound`, `sufferedDamage`, `emptyBeside`,
+  `finalRuleOf`, `snakeDie`, `strayCandidates` and `shownReminders`. `criticalMissOptions` takes `{safe}`.
+- **New `when` keys** (feat-conditions.js), each unknown, so asked, without a fight or a map: `dropped` (rollerContext,
+  from the combatant's new `dropRound`), `emptyBeside` (the attack's context, `emptyBesideOf` in stance-moves.js, read
+  only when a rule asks it), `finalRule` (the attack's context), `targetMeleeHurt` (a FACT in opponent-facts.js) and
+  `mapLight` (the attack's context: `readsMap("light")`). Their words are under `spycraft.featRules.when`.
+- **Saves.** `saveContext`'s `against` is undefined when the save names nothing (the sheet's), so `against` rules are
+  asked there rather than left out. Saves now name what they're against: a security device's (`securityDevice`), catching
+  fire (`fire`, with the `ignite` consequence), held breath while `underwater`, a dive's pressure, food and water
+  (`starvation`, `thirst`), nature's fury (`naturesFury`), and every save a special character's hit calls for gets its
+  cold, fire or heat (hits.js). `failedSaveFluid` reads a list.
+- **Stare Down.** `onDropQuery` (hit-triggers.js) stamps `dropRound`; `startManeuver`'s `used` clears it when a rule
+  with `when.dropped` is taken. `actionTimeFor` now awaits `used`.
+- **Unbeatable Stance.** The damage card carries `attackKind`; Apply calls `noteMeleeHurt` (standing.js), which keeps the
+  target flag `meleeHurtBy` (a `HurtBy` record, as `hurtBy`) when the hit cost anything; `meleeHurtBy` reads it.
+- **Opportunist.** `featFinalAttack` takes `finalRule` into `preset`, and `useFeatAction` passes the action's key.
+- **Snake Strike.** Its `actionTime` rule has `keepsDraw`: `chargeHandling` (readiness.js) calls `recordSnakeDraw`, the
+  actor flag `snakeDraw` ({weapon, combat, round}); `recordFeint` puts that weapon on a Snake Strike Feint's entry.
+  `snakeFeintOf` reads it, and the FACT gives `snakeFeint`, which `rollAttack` turns into `snakeFeinted` with its weapon
+  (`snakeDie`). A card the die went with carries `snakeStrike`; `syncHit` marks the entry `snakeSpent` on a hit
+  (`markSnakeSpent`, `withSnakeSpent`) and takes it back on a miss.
+- **Flurries.** `rollAttack` asks `splitKicks` (now with `hint` and `tooMany`) for a weapon's `flurry` with more than one
+  target; `kickAt` reads a thrown attack's cover from the map and adjacency from the distance.
+- **Stray hits.** `strayPick` (critical-miss.js): the GC's target, else a `chooseOption` of `strayCandidates` around the
+  attack's target on the viewed scene.
+- **Notes.** Upgrades' attack notes whose effects apply have no `scope` (sheets only); sights' carry `mapLight: false`;
+  `ammoProfile` drops the tracer's reminder in a fight.
+
+## Your turn (M153)
+
+- **Rules.** `module/rules/turn-panel.js`: `moveBands`/`moveBand`/`movementLeft` over `movementAction` (the ruler's and
+  the panel's bands), `conditionBars` (what a CONDITIONS entry's effects bar), `turnReminders`, `aimLost`, the Press and
+  Delay undo (`turnUndoRecord`, `turnUndoRefusal`, `turnUndoUpdate`), `handEntered` (the `hand-` source prefix),
+  `standOffAsked` and `stanceChoices`.
+- **The gate without a warning.** `actionRefusal` (`module/actions/combat-actions.js`) is `mayTakeAction`'s body,
+  returning `{key, data}`; `mayTakeAction` warns with it. `isOwnTurn` is `ownTurn` without the warning. `actionName`
+  looks an ACTIONS key up under `combat`, `attack.actions`, `maneuvers.names` and `turnPanel.actions`.
+- **The panel.** `FluidInitiativeApp` gains `#turnContext` (movement through `roundPace`, exported from `exertion.js`
+  and shared with `moveFor`), buttons greyed by `actionRefusal` (`spycraft-barred`, `aria-disabled`; still clickable,
+  so a click warns the reason), weapon rows, the attack dialog's actions (`rollAttack`'s `preset.action`, with the
+  starred weapon) and stances (status changes, charged by `onStatusChange`). `follow(combatant)` keeps one GC window
+  (`FOLLOW_ID`) on the turn's combatant; hooks re-render every panel showing a combatant
+  (`panelsOf`). `runAction` is the panel's actions for macros. Elements with `data-drag-action` drag to the hotbar.
+- **Turns.** `module/actions/turn.js`: the client settings `turnPanelOpens` and `turnPanelSound`, `combatTurnChange` and
+  `combatStart` opening the panel (`turnIsMine`: a player's own characters; the GC's, those with no active player
+  owner), `hotbarDrop` (`macroData`: a weapon → `quickAttack`, a panel action → `combatAction`; one macro per key, by
+  the `turnMacro` flag), the token HUD's button, and keybindings (Alt+T, Alt+A, Alt+E; unarmed, second weapon, Press
+  and Reload unbound). The smoke harness turns `turnPanelOpens` off for the run.
+- **Quick attacks.** `rollAttack`'s `quick` passes `formDialog`'s `quick`, which renders the form off the page, runs
+  its render wiring with a stand-in dialog and reads it with `FormDataExtended`, as DialogV2.input would; the shotgun's
+  fire-or-club question is skipped (fire). Shift-click on a sheet's attack button, a readout row
+  (`onRowClick` in `targeting.js`, the row's `data-weapon-id`; `pointer-events: auto` on usable rows only).
+- **Press and Delay undo.** `pressCombatant` and `delayCombatant` write `system.turnUndo`; `undoTurnChange` refuses by
+  `turnUndoBlock` (round, turn index, `spent`, `actions`) and writes the record back with `combatTurn` at the turn it
+  kept, as `moveOnTurn` does.
+- **The ruler.** `module/actions/move-ruler.js` sets `CONFIG.Token.rulerClass` to a subclass of v13's `TokenRuler`
+  overriding `_getSegmentStyle` and `_getGridHighlightStyle` with `BAND_COLORS`, for an owner's combatant in a started
+  fight. A waypoint's feet are its cumulative `measurement.distance` less the last passed waypoint's, added to
+  `travelled`. Squares touching `stoppingSquares` are marked. **Unsure** of v14's names; without `_getSegmentStyle` the
+  class isn't installed.
+- **Stand offs.** `combatant.system.standOffAsk` (null for the default); `offerStandOff` skips a combatant in a started
+  fight that `standOffAsked` says not to ask; the question's tick sets it false.
+
+## A conflict's state (M157)
+
+`docs/plans/m157-m162.md` §3, M157 items 1–22. Every change still runs on the active GM's client, through
+`conflictAction` and the serial queue in `module/actions/conflict/run.js`.
+
+- **What a player's client may write.**
+  - `spendReserve` answers with a token kept in `sides[side].reserveSpends` (the last ten). `refundReserve` gives
+    back at most that spend, once. The check card's reserve entry carries the token from spend to refund
+    (`register.js`; `check-card.js reservePayment` hands both the same entry).
+  - `promptSkip` needs step `prompts` and a prompt with no status and no linked roll (`skipTooLate`). The window's
+    Skip button follows the same test.
+  - `pick` is refused once the opponent has a `calls` entry this round (`calledLocked`, p195).
+  - `featMove` takes the character's uuid and the rule's `ref`. The GC's client finds the action rule on that
+    character, who must be on the side and owned by the asker, checks its uses (`noSuchMove`, `noUsesLeft`), reads
+    the move, pace, value and conflict from it, makes the move (`makeFeatMove`) and then spends the use. The action
+    part sets `spendsUse`, so `useFeatAction` doesn't spend it first. Photo Finish is once a round for a side
+    (`photoFinish[side]`).
+  - Core commands (`core-commands.js answerQuery`) spend the grant in the conflict queue before the command runs and
+    give it back (`refundCommand`, GM only) if it doesn't. The lock-out list is checked against both the user's own
+    character and whoever would run the command.
+- **Linked check cards** (`actions-cards.js`). A conflict keeps `cards`, the accepted message id by
+  `round|prompt|side` (`cardSlot`), reset each round by `freshRound`. On the active GM's client, a new card is offered
+  to `claimCard`. `acceptsCard` takes it only if the slot is free (or its card is gone), the round is current, and the
+  author passes `controlsSide`. A deleted card's `freeCard` empties its slot, and the face-off says "delete the card to
+  roll again". `readRoll` reads `conflict.cards` where it's set; a conflict saved before M157 keeps the old
+  latest-seen index until its next round. Cards rolled while no GC was on are claimed at `ready`.
+- **A boost after Resolve.** `resolve` keeps `unresolved` (the conflict as it was just before) and `rolled` (the rolls
+  as read). While the step is `advantages` and nothing is applied, a changed accepted card (`cardChanged`, from
+  `updateChatMessage`) restores `unresolved` and resolves again. The same winner keeps the Strategy use spent the
+  first time and its Ghost in the Machine lock; a new winner gets the old use given back (`strategyUseAgain`). Applying
+  the Advantages, a no-contest round and a Great Escape `settleCards`: each accepted card's state gets
+  `conflict.settled`, `cardOutcome` turns off `canBoost`, and the card says why.
+- **Run once.** `end` returns for a conflict that isn't active. `flatRoll` and `promptFlat` refuse a second roll
+  (`rolledAlready`). `startChase` needs an active manhunt whose applied Advantages hold Chase, records
+  `conflict.chase = {id, round}`, and refuses a second for that round or while the last runs (`chaseStarted`).
+  `nextRound` waits for a running chase (`chaseFirst`), as it does for a fight. A chase that ends with no winner
+  posts `chaseNoWinner` on its manhunt, which then goes on.
+- **A reopened conflict.** `markEnded` marks its `endingChanges` `ending: true`, and `postEnding` marks its
+  `endingEffects` `endedConflict: id`. An ending move that leaves the conflict active (String along, Keep tabs, Stay
+  inside) drops the marked changes nobody has applied, and the marked effects (`takeEnding`).
+- **Lifecycle.**
+  - `deleteCombat` (`onCombatDelete`) clears `combat`, `combatRound` and `combatRounds`, and tells the GC.
+  - A combat round starts the next Conflict round only if it's above the pair's `combatRound`, so stepping the
+    combat back does nothing.
+  - `groupReveal` reveals only the pairs still at `choose` (the rest must be at `roll`), and goes on past a lost
+    pick. The combat's reveal passes a warning on to the GC as a whisper.
+  - `cancelQuick` takes a quick version back to the first round's picks while its task or contest runs, or while
+    the streamlined interrogation's check is unrolled (`quickCancellable`). `STEP_RANK` has `held` (0) and `quick` (1).
+  - New Mission first offers to end each running conflict with no winner (`endRunningConflicts`).
+  - Handlers with an `ask` (`endSetAmbush`, `endEject`, `startFight`, `settleChange`) ask the GC before joining the
+    queue, then check again in it. What they asked travels as `asked`, which `runAction` strips from any request.
+    `settleChange` applies the change in its `ask`, with a client-side guard against a second click.
+  - The Intel store's four writers go through one `serialQueue` (`changeStore` in `module/actions/intel.js`).
+    `decode` drops an array index with no entry (a hole two writes from one base leave), keeping a stored null.
+    A quick version's task and contest settle through `conflictAction`.
+- **Numbers.** `clampLead` holds the Lead to a whole 0–10 wherever it's saved (`save` writes it back onto the
+  object, so the rest of the action reads it too), in `applyAdvantages`, `demandFavor` and `patch`, which also refuses
+  what isn't a number. Fade raises the lowest cover to 7 at most and never lowers it; with none, the new cover's 2
+  takes the extra picks (p379, p387). `moveDisposition` with `to` clears `temporary` and `scene`, so New Mission
+  keeps a seduction's grade (p390). `hackTimeMultiplier` and `profilingDelay` read a row for what's off the table. A
+  paused round inside a Splinter lengthens it a round, as a Twist waits for the next opposed check (p369, p372). A
+  chase's Room Advantage with no grade is refused (`roomNoGrade`). A prompt's roll made blind shows players
+  "Rolled" until the GC settles it.
+
+**Known simplifications:**
+- A curious player can read a conflict's world-store journal from the browser console: both sides' Ratings, the
+  GC side's bonus, pending changes and the Intel log. Only the secret Strategy pick is kept off the world store.
+  Alex's answer (2026-11-26, Q1): leave it.
+- Photo Finish's once a round is the plan's reading; p195 sets no limit.
+- A use refunded when a re-resolved round changes winner is the Strategy's; dice already spent on the changed card
+  stay spent.
+
+## Chases against the book (M158)
+
+`docs/plans/m157-m162.md` §3, M158 items 1–9. The pure parts are in `module/rules/chase-fleet.js`; the rest in
+`module/actions/conflict/chases.js`, `setup.js` and `actions-fleet.js`.
+
+- **The stored shape.** A conflict has `version` (`CONFLICT_VERSION`, 1). A chase side keeps `vehicles` and `drivers`
+  (by the same index, "" for none), its leader first; `vehicle` stays the leader's, which the Strategies'
+  requirements, Smash, Impact and `sideDriving` read. `stats` are the leader's Ratings, with `tops` and `classes` for
+  every vehicle; `sideTops` and `sideClasses` take index 0 from `stats.top` and `stats.chaseClass`, so a value the GC
+  typed counts. `typed` names the Ratings the GC typed; `shift` holds Photo Finish's drop. `getConflict` and
+  `allConflicts` pass every conflict through `upgradeConflict`, which reads an older side's `vehicle` as one vehicle
+  its roller drives. Other readers of the raw setting use the `side*` helpers, which fall back the same way.
+- **Several vehicles.** `buildSide` takes every vehicle among the actors; each driver joins `actors` and the helpers.
+  `crisisRollers` gives each driver a Crisis prompt; `crashTargets` crashes the vehicle the failed driver drives.
+  `chaseSideVehicles` (fuel), `chaseOperators` (half actions), `chasePilotOf`, `chasePilotRound` and `sideMembers`
+  cover every vehicle. `chaseSpeedOf` and `chaseFeet` read `chaseTops` and `chaseClasses`, both sides' every vehicle.
+  The window lists a side's vehicles when it has more than one.
+- **Moving.** `chaseMotion(vehicle)` is `{mph}` for a vehicle on a side of an active chase: the chase's speed.
+  `defenseAgainst` counts the driver's Dex with it, `snapshotOf` (loss of control) reads it as moving at that speed,
+  `crashVehicle` defaults to it, and `carrierMph` returns it. While a vehicle's own crash plays out on a client
+  (`CRASHING`), the snapshot leaves it out, so the crash's damage can't start another.
+- **Out of the chase.** `crashVehicle` and `crashOnFoot` call `leaveChases` before the damage, which asks the active GM
+  (`outOfChase`) to take the vehicle, its driver and those aboard (or the runner) off every chase side holding them.
+  `dropFromSide` passes the roll to the next vehicle's driver or the next runner; `takeOutOfChase` reads the new
+  leader's Ratings and, if a side is empty, ends the chase for the other side (both empty: no winner). A player's
+  client may take out only an actor its user owns. Callers inside the conflict queue pass `leave: false` and take
+  them out themselves: `resolvePrompts` reads the crash targets, drops them, saves, then crashes them at the speed
+  from before, and `takeOutElsewhere` takes them out of the other pairs holding them. `registerFleet` watches actors, items and effects on the active GM's client: an immobilized vehicle, or
+  a runner with one of `RUNNER_STOPPED`, asks "out of the chase?" once per conflict, participant and reason. A destroyed
+  vehicle isn't asked about: it's moving, so it crashes.
+- **Live Ratings.** `readStats` is what `buildSide` reads. `refreshSide` reads it again for each Rating in
+  `LIVE_STATS` not in `typed`, adds `shift`, keeps a hacking invader's terminal rating while its Access Point holds,
+  and reads each vehicle's driver (a roller who drove the leader follows the wheel). It runs at each Choose step
+  (`nextRound`), after someone is taken out, and from `refreshSides`, which the watched documents' changes call,
+  debounced. `patch` marks a typed `stats.*` or `computer`; `useDocument` lets it go.
+- **The fastest vehicle.** `fastestVehicle` is the one vehicle with the highest top MPH of every vehicle in the chase.
+  `situationModifiers(conflict, role, {vehicle})` gives the bonus when the roller's vehicle index matches (the
+  leader's by default); `promptModifiers` takes the `pilot`. `sideModifiers` drops the row from a check that isn't a
+  Maneuver check (a Twist's, or a helper's on a leader's non-Maneuver card). `maneuverTarget(s)` carry it as
+  `modifier`: the chase-checks card passes it as a check part, and the mismatched chase's contest as the side's
+  modifiers. The parting Crisis and the defense system's obstacle call `maneuverTargets`, every vehicle's driver.
+- **Smaller items.** `advantages` holds a chase's Lead ending while Crisis prompts wait, with a line saying so;
+  `resolvePrompts` ends it. `buildConflict` sets `setup.ships` when `shipsOnly`. `chaseRange` falls back to
+  `groupRange`: two groups of a chain or of several hunters that aren't one pair stand on one line by each pair's
+  feet (`groupGap`), with the attacker's Attack edge and the target's Defense edge from their own pairs.
+
+**Known simplifications:**
+- Smash stays each pair's own: in a chain, a win in another pair doesn't cost the holder a point, and Smash doesn't
+  add to the range between groups that aren't one pair.
+- A side's covers aren't read again: Shred and Fade move them in the conflict, and the items change only when the GC
+  applies the changes.
+- The fastest vehicle's bonus on a side's opposed check is its leader's: the check is the leader's.
+- Bail Out!'s Long Gone still crashes a side at the round's end without taking it out of the chase.
+
+## The other conflicts against the book (M159)
+
+`docs/plans/m157-m162.md` §3, M159 items 1–14. The pages (p139, p236–237, p373–376, p382–383, p388, p460) were read in
+`.extract/pages/` first. The pure parts are in `module/rules/core-commands.js`, `intel.js`, `conflicts.js`,
+`conflict-endings.js` and `conflict-play.js`; the rest in `module/actions/core-commands.js` and the conflict actions.
+
+- **Seize Control** (p375) offers `executeProgram`, `stopProgram` and `seizeDevice`. A program resident in the system
+  is one uploaded to it (`foreign`) or one its owner holds and isn't running (`stored`, `s:<id>`), and any non-owner
+  grant may start either. Seize Control may also start one of the winner's own programs (`winner`, `w:<uuid>`), which
+  goes on the target as a running foreign program (a Virus infects it). A seized device is free text, kept on the side
+  as `seized: [{name, round}]` and dropped by the reveal of a later round (Step 2). The stage lists them.
+- **A won system** (p376): `heldFromOwner(effects, computer, owners)` finds a `control` effect on the computer held by
+  someone other than its owner's character and organization. While one stands, the owner's grant is refused with who
+  holds it, and the gear sheet says so. A hack back that the owner wins clears it (`controlSettled`).
+- **Authorize/Restrict User** is no longer `lockOut`: the Core Command Advantage keeps it, to authorize only
+  (`lockModesFor`). Purge, Power Down and Change Network Structure stay barred.
+- **A terminal** (p374): with Internal Access and no Access Point, `setup.terminal` puts the hacker at one of the
+  system's terminals; `refreshSide` sets their Computer Rating to the system's less 2, and back when it's unticked. A
+  typed Rating stands.
+- **Search System** (p376, p139) asks the topic too; `searchMinutes` multiplies the source's time by the Desired
+  Information row's factor (`SEARCH_TOPICS`, read from the DC table), rounded down. Under a minute says so.
+- **Commands on the clock** (p376). Upload Program, Initiate System Purge and an Extract File outside a hack go in the
+  computer's `pendingCommands` flag with when they're `due` (world seconds): an upload's and an extract's full rounds
+  at 6 seconds each (an extract's Research minutes first), a purge's minutes. `updateWorldTime` on the active GM's
+  client finishes what's due: the program lands, the purge cleans the system and its back doors, the file arrives. The
+  gear sheet lists what's under way and gives the GC "Finish now". An Extract File from a hack's Advantage starts the
+  side's transfer (`startTransfer`), with its −4 while it outlasts the round. Extract File is now a command this system
+  carries out (`data`), for a controller and the Advantage.
+- **Personal shifts** (p460): `dispositionChanges` gives each player character or villain on the moving side a
+  `personal` change toward each character of the other side, one step by `personalShiftSign` (a shift's sign, or a
+  grade set outright against neutral). Applied with `shiftPersonalDisposition`; a spurned Prey's never rises (p390).
+  The scene's end clears them, as before.
+- **The quick interrogation** (p382): the Prey's Table 6.11 modifiers (`sideModifiers` for the Prey) move the DC.
+- **A manhunt's escape** (p388): a Prey's win that isn't called off for publicity sets a `barred` effect with the
+  `scene` (the scene count). `barredBy` with that scene bars anyone's manhunt of the Prey; `endScene` drops it
+  (`sceneBarsEnded`).
+- **The money offer** (Table 6.11 ††): `setup.moneyOffer`, typed in the setup once Money is ticked, sets
+  `moneyDoublings` against `bribeFloor` (the Prey's bribe minimum, p123) with `moneyOffer`; under the minimum is
+  `moneyShort`, and the incentive gives nothing. The reveal takes what's owed from an agent interrogator's cash
+  (`moneyPaid`); one who can't pay has made no offer. An older conflict's typed doublings still read.
+- **Dossiers** (p236–237): the cap's rule has no `skill` condition, so a Strategy or Twist that switches the skill keeps
+  it. The gear items, the premades that carry one and the Illuminatus (Permanent Record) took a new `rulesVersion`.
+
+**Readings:**
+- Slip (p372, p384, p388): its lie penalty grows by 2 each pick beyond the first, and its secrets 1 every 2 picks. The
+  sentence says each pick; the page's example reads as every 2 for secrets, and the code follows the example.
+- Table 6.6's fractions stay rounded up to the second (Q3), String along gives 2 dice each time (Q4), and Bribe isn't
+  offered in place of a conflict's check (Q5), until read together.
+
+**Known simplifications:**
+- A seized device is a name: nothing on the device's document changes.
+- An owner's idle program counts as resident in every computer the owner has.
+- Commands on the clock finish when the clock moves; a table that doesn't move it uses "Finish now".
+- The money is paid at a reveal, so an offer typed after the last reveal isn't paid.
+
+## The round at the table (M160)
+
+`docs/plans/m157-m162.md` §3, M160 items 1–9. The pure parts are in `module/rules/conflict-table.js`; the rest in
+`module/apps/ConflictTracker.js`, `module/actions/conflict/actions-table.js` and `run.js`.
+
+- **Calls to action outside the window.** `ctaFacts(conflict)` works out callToAction's facts for this user without
+  drawing anything (`sideCta` for each side), and the window's own facts start from it. The tabs, a group's pairs and
+  the nudges read `ctaOf`. `nudges(seen, current)` gives the conflicts whose signature (tone, key and data) has just
+  become an `act`; on a player's client, `nudge` posts a notice, shows the window on the first (unless the player is on
+  another that also asks), and plays `CONFIG.sounds.notification` unless `conflictSound` is off. Conflicts as they are
+  at `ready` aren't news.
+- **The counts** (`actions-table.js`) run on the active GM's client. `watchAuto`, on every `CONFLICT_HOOK` (conflict
+  saves and linked cards), asks `autoStep` or, for a group, `groupAutoStep` what's due, keyed `unit|round|step` (the
+  unit is the group's id or the conflict's). A count starts once per key; a key the GC stopped or that ran is spent. A
+  count whose step is no longer due is dropped. At its end the step is checked again and run through
+  `conflictAction`, so the handlers' own guards stand. `AUTO_HOOK` ticks each second for the board. Alongside a
+  combat nothing counts: the combat's cues reveal (p367).
+- **What the round stores.** `freshRound` adds `sitOut` (`{a, b}`, helper UUIDs) and `pickedBy` (user ids). `helperRolls`
+  leaves out the sitting helpers, so Resolve, `syncHelp` and the counts don't wait on them; the face-off still lists
+  them with Back in. A finished conflict keeps `endingAsk` (`{move, user}`) until `claimEnding` or `declineEnding`, and
+  `ending.passed` closes the moves (`endingMovesFor`).
+- **The round's card.** `postRoundCard(conflict, part, section)` keeps the sections in the card's flag
+  (`conflictCard: {id, round, sections}`) and renders them again on each update; `withSection` replaces a part posted
+  again. The reveal always starts a card; with that card gone the next part starts one. `conflict-card.hbs` renders
+  sections, and "Open the conflict" is bound by `renderChatMessageHTML`.
+- **The window's memory.** `#picks` holds the picker's counts and its extra choices for the conflict's round;
+  `keptCounts` trims them to what's offered and earned. `#filters` holds the hand's filters, applied by hiding cards.
+  `handOptions` reads each card's total with `sideModifiers` on a copy of the conflict with that card picked.
+
+**Known simplifications:**
+- The counts live on the active GM's client: a reload stops one, and the next change to the conflict starts it again.
+- The GC confirms an asked-for ending with the move's own button; the ask only tells them which.
+- A nudge on a player's client is a notice, the window and a sound; there's no badge on the scene controls.
+
+## Starting and keeping conflicts (M161)
+
+`docs/plans/m157-m162.md` §3, M161 items 1–7. The pure parts are in `module/rules/conflict-start.js`; the dialog in
+`module/apps/conflict-start.js`; the rest in `ConflictTracker.js`, `CombatTracker.js`, `VehicleSheet.js` and the
+conflict actions.
+
+- **The dialog** (`askNewConflict`, opened by `ConflictTracker.startNew(preset)`). A preset gives the type, a combat and
+  sides: `startChaseFrom(combat)` reads the combat's sides by token disposition (a player's or friendly token on the
+  Predator's), and the vehicle sheet's "Start a chase" puts the vehicle there. A side the preset leaves empty takes the
+  GC's targets (Prey) or controlled tokens (Predator). The type select shows its setup group, the quick and quiet
+  ticks and the pursuit; `create` gets `setup` (only `DIALOG_SETUP`'s keys, read as the default's kind), `combat`,
+  `quiet` and `dialog: true`. A successful start is remembered by type in `conflictLastStart`.
+- **The deferred start.** `buildConflict` with `dialog` sets `announced: false` and `leadFollows: true`. `patch` of
+  anything but the Lead, name or note works the Lead out again while `leadFollows` holds (round 1, Choose); a patched
+  Lead sets it false and Use suggested sets it true. `startsNow` (run.js) marks it announced in `reveal`,
+  `quickVersion` and `singleCheck`, which post `postBegins` after saving. Conflicts started elsewhere (the API, an
+  ending's chase or seduction) post their own as before.
+- **Quiet.** `inTheDark(conflict, side)` holds for an active manhunt's Prey while `quiet`. `controlsSide` refuses that
+  side to any player, so the GC plays it; `conflictList` hides the conflict from players who don't play the Predator;
+  `postConflictCard` and `postRoundCard` use mode `gm`. `tellPrey` clears it and, once announced, posts the begins
+  card again saying the Prey learns of it.
+- **Keeping.** `splitEnded` keeps running and unsettled conflicts as tabs; the rest go in a `<details>` in the tab bar.
+  `clearEnded` (GM, `create`: no conflict id) and `delete` (with `deletedWith`, a group's pairs) go through
+  `removeConflicts`, which also drops this client's remembered picks. New Mission runs `clearEndedConflicts` after
+  `endRunningConflicts`.
+- **The clock.** `roundStarted` is the world time a round began (`buildConflict`, `nextRound`). `nextRoundDue` is it plus
+  the round's length for a round of `SLOW_ROUND` (an hour) or more, not alongside a combat; the board writes it with the
+  calendar's `format`. `#onNext` asks with `asksClock` (a day or more, and `conflictAdvancesTime` on); `keepClock`
+  skips `passRoundTime`, and `groupNext` passes it to each pair.
+- **The combat tracker's strip** (`conflictsAlongside`, `drawConflicts`): active conflicts whose `combat` is the viewed
+  one, under the tracker's header, redrawn on each `CONFLICT_HOOK`.
+
+**Known simplifications:**
+- A quiet start is offered for a manhunt only. The Prey's players can't read its cards, but a curious player can still
+  read the conflict from the world setting (M157's Q1).
+- New Mission keeps an ended conflict with a change still waiting, so its GC can apply or dismiss it.
+- The dialog's search hides rows; a hidden row given a side stays in sight.
+
+## The record, undo and teaching (M162)
+
+`docs/plans/m157-m162.md` §3, M162 items 1–6. The pure parts are in `module/rules/conflict-record.js`; undo in
+`module/actions/conflict/undo.js`, `undo-notes.js` and `actions-undo.js`; the agent's hand in
+`module/apps/StrategyHand.js`; the rest in the conflict actions and `ConflictTracker.js`.
+
+- **The history.** `conflict.history` is a list of `{kind: "round", round, strategies, results, winner, margin,
+  advantages, from, to, noContest}` and `{kind: "nudge", round, from, to}`. `reveal` sets `roundLead` (the Lead as the
+  round is shown) and, once, `startLead`. `roundRecord` is written with `withRecord` (one a round, a later one in its
+  place) by `advantages`, by `resolve` for no contest and a Great Escape, and by `nextRound` for a round not yet
+  written. `patch` of the Lead with `startLead` set and the conflict active adds a nudge (`withNudge` folds a round's
+  clicks); after the reveal it also moves `roundLead`, so the round's move starts from it. An ending move that
+  reopens a conflict keeps the history.
+- **The board.** The Lead bar's cell at `startLead` (or the path's first) is marked unless the Lead is there; `lastMove`
+  gives the arrow. `historyStrip` makes the chips; `#record` (`{id, index}`) is the entry shown, by `recordLine`
+  (endings.js), which the ending card's `storySections` also uses.
+- **Undo.** `runQueuedAction` runs each handler through `withUndo`. For an `UNDOABLE` action on the active GM's client
+  it deep-clones the conflicts the step touches (a group's pairs for a group step) and the secret picks held for them,
+  runs the step inside `collectLeftovers`, and, when a conflict's round, step or status changed and none ended, keeps
+  `{action, round, before, picks, after, left}` against each of them, replacing the last. `noteLeftover` is called
+  where a step reaches outside the conflict: `stressSide`, `giveDice`, `earmarkDice`, `dealImpact`, `grantSmashDefense`
+  and Next round's status removal, `lastingEffects`, `spendStrategyUse`, `payMoneyOffer`, `burnFuel`, `passRoundTime`
+  and `settleCards`. `undo` (GM, with `ask`) checks `undoRefusal` against the conflicts now, saves the copies and the
+  picks, holds the auto step (`holdAuto`, before and after the save), forgets the entry and posts a card. The window
+  shows Undo when `undoFor` has an entry and no refusal, so only on the active GM's client.
+- **Help.** `GUIDE_PAGES` holds the two pages' UUIDs in the journal pack; `#onHelp` opens the GC's for a GM. Board facts
+  may be `{text, hint}`; strings are wrapped.
+- **The agent's hand.** `StrategyHand` (one window per agent) builds a conflict with `buildConflict` and
+  `practiceSides`, never saved, and reads `sideStrategies` and `sideModifiers` for the role's side. A chase offers the
+  vehicles the agent drives and those the user owns.
+- **Keys.** `_onRender` adds one keydown listener on the window; `entersMain` filters it, and it clicks the stage's
+  `[data-main]` button, which `mainAction` names from the buttons shown (the picker's Apply for the winner).
+
+**Known simplifications:**
+- Undo lives on the active GM's client and is gone on a reload or another GM taking over. A step a later action
+  changed without moving the round or step (a card claimed, a field patched) is undone with it.
+- The history and the Strategies window read the conflict as stored; a conflict's history isn't trimmed.
+- A nudge between the reveal and the Advantages moves where the round's record starts, so a critical's shift made
+  before it isn't shown apart.
 
 ## Complex Tasks (M12)
 

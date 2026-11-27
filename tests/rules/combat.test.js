@@ -167,6 +167,17 @@ describe("Cover Fire and final attacks (p358, p363)", () => {
 		expect(attack.shots).toBe(1);
 	});
 
+	it("gives Suppressive Fire's final attack the action's +1 error range, and Cover Fire's none (p358, p363)", () => {
+		const base = { base: 5, attributeMod: 2, basics: trained, kind: "firearm", action: "finalAttack" };
+		const plain = assembleAttack(base).error;
+		expect(FINAL_ATTACK.suppressiveFire.error).toBe(ACTIONS.suppressiveFire.error);
+		expect(assembleAttack({ ...base, options: { finalFrom: "suppressiveFire" } }).error).toBe(plain + 1);
+		expect(assembleAttack({ ...base, options: { finalFrom: "coverFire" } }).error).toBe(plain);
+		expect(assembleAttack({ ...base, options: { finalFrom: "feat" } }).error).toBe(plain);
+		// Only a final attack takes it.
+		expect(assembleAttack({ ...base, action: "standardAttack", options: { finalFrom: "suppressiveFire" } }).error).toBe(plain);
+	});
+
 	it("adds special ammunition's bonuses", () => {
 		const attack = assembleAttack({ base: 5, attributeMod: 2, basics: trained, kind: "firearm", options: { ammo: [{ value: 1 }] } });
 		expect(attack.bonus).toBe(8);

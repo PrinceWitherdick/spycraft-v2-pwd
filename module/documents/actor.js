@@ -13,6 +13,9 @@ export const NPC_IMAGE = `${SYSTEM_PATH}/assets/icons/actors/npc.svg`;
 /** The default picture for each actor type that has its own. */
 const DEFAULT_IMAGES = Object.freeze({ agent: AGENT_IMAGE, npc: NPC_IMAGE });
 
+/** A new token's two bars, by actor type (M154). */
+const DEFAULT_BARS = Object.freeze({ agent: ["vitality", "wounds"], npc: ["health", "wounds"] });
+
 /**
  * The system's actors. Agents start with the spy and NPCs with a blank face rather than the
  * mystery man: core asks for the default artwork when an actor is made without a picture,
@@ -76,6 +79,14 @@ export class SpycraftActor extends foundry.documents.Actor {
 		if ((await super._preCreate(data, options, user)) === false) return false;
 		if (data.prototypeToken?.displayName === undefined) {
 			this.prototypeToken.updateSource({ displayName: CONST.TOKEN_DISPLAY_MODES.HOVER });
+		}
+		// An agent's tokens show its vitality and wounds to its owners, and an NPC's its health and wounds to the GC
+		// (M154); players see an NPC's as the npcHealth setting allows (module/actions/crowd.js).
+		const bars = DEFAULT_BARS[this.type];
+		if (bars && data.prototypeToken?.displayBars === undefined) {
+			this.prototypeToken.updateSource({
+				displayBars: CONST.TOKEN_DISPLAY_MODES.OWNER, "bar1.attribute": bars[0], "bar2.attribute": bars[1]
+			});
 		}
 	}
 }

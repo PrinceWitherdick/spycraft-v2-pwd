@@ -288,6 +288,10 @@ export const EFFECTS = Object.freeze({
 	bailOut: { scope: "actor", merge: "any" },
 	// Minutes of air an item holds: a sealed suit's or a SCUBA tank's (module/rules/sealed.js, p286–287).
 	airSupply: { scope: "item", merge: "max" },
+	// Feet of depth worn gear lets its wearer ignore: a diving hardsuit's 2,000 (p286; M148, module/rules/diving.js).
+	depthImmune: { scope: "actor", merge: "max" },
+	// Dexterity always serves as Blend/Stealth's key attribute, however crowded (Mingling Basics, p197; M148).
+	stealthDex: { scope: "actor", merge: "any" },
 	// Gear in the field (module/rules/field-gear.js weaponHandling, M49). With a weapon: readying it from where it's
 	// carried takes a half action (1) or a full one (2), changes the Initiative Count each time or the first time each
 	// combat (holsters, slings and grips, p318–321); the sights that see in the dark it carries (p319–321); Brace free
@@ -534,6 +538,11 @@ export const EFFECTS = Object.freeze({
 	// Attribute scores worn gear puts in place of the character's own, by key: a diving hardsuit's joints' Str 16 and
 	// Dex 8 (p286). Read by module/rules/agent.js; conditions still change the score.
 	attributeSet: { scope: "actor", merge: "last" },
+	// A worn diving hardsuit's thrusters (p286): while the wearer is underwater, their Speed is this many feet in place
+	// of their own, moved without Swim checks (module/rules/athletics.js thrusterSpeed, read by module/rules/agent.js),
+	// and the suit weighs this many pounds in their load (module/rules/gear.js underwaterWeightOf, deriveLoadout).
+	underwaterSpeed: { scope: "actor", merge: "max" },
+	underwaterWeight: { scope: "item", merge: "min" },
 	// Every opponent within the character's CQB Range counts as flanked by them (Tac-Squad Supremacy, p177).
 	flankInCqb: { scope: "actor", merge: "any" },
 	// An adjacent opponent with a teammate adjacent too is flanked (Wolf Pack Mastery, p178); one whose square the

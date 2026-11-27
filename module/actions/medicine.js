@@ -3,7 +3,7 @@ import { t } from "../i18n.js";
 import { cardOutcome } from "../rules/check-card.js";
 import { isDisease } from "../rules/contagions.js";
 import { TIME_UNITS } from "../rules/time.js";
-import { TABLE_OF_OUCH } from "../rules/damage.js";
+import { TABLE_OF_OUCH, lastingInjuryDamage } from "../rules/damage.js";
 import {
 	CONDITIONING,
 	CONDITIONING_FLAG,
@@ -468,8 +468,9 @@ export async function cureInjury(patient, index) {
 
 /**
  * Cure several of a character's critical injuries at once, as their healing time runs out (Table 5.5, p334; M142). The
- * conditions they brought go, unless an injury left still brings one; a limb or attribute they cost comes back with
- * them, as the data model reads those from the injuries held.
+ * conditions they brought go, unless an injury left still brings one; a limb they cost comes back with them, as the
+ * data model reads those from the injuries held. An internal rupture's or brain damage's −2 is permanent, so it stays
+ * on as permanent attribute damage, for Surgery to heal (p19, p144; Q9, M147).
  * @param {Actor} patient
  * @param {number[]} indexes Into system.injuries.
  * @param {object[]} [injuries] The injuries to cure them from, when the caller has changed them (healInjuries').
@@ -478,7 +479,11 @@ export async function cureInjuries(patient, indexes, injuries = patient.system.i
 	const all = foundry.utils.deepClone(injuries);
 	const cured = new Set(indexes);
 	const left = all.filter((_, index) => !cured.has(index));
-	await patient.update({ "system.injuries": left });
+	const lasting = lastingInjuryDamage(all.filter((_, index) => cured.has(index)));
+	const damage = Object.fromEntries(Object.entries(lasting).map(([attribute, amount]) => [
+		`system.attributeDamage.${attribute}.permanent`, (Number(patient.system.attributeDamage?.[attribute]?.permanent) || 0) + amount
+	]));
+	await patient.update({ "system.injuries": left, ...damage });
 	const conditionOf = (injury) => TABLE_OF_OUCH.find((row) => row.key === injury)?.condition;
 	const gone = [...new Set(all.filter((_, index) => cured.has(index)).map((injury) => conditionOf(injury.key)).filter(Boolean))];
 	const drop = gone.filter((condition) => !left.some((other) => conditionOf(other.key) === condition));

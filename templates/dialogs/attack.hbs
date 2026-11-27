@@ -73,7 +73,7 @@
 	<fieldset class="spycraft-check-dialog__modifiers" data-toggled>
 		<legend>{{localize "spycraft.attack.trickOptions"}}</legend>
 		<label data-show-action="autofire" data-tooltip="{{localize 'spycraft.attack.volleysHint'}}">{{localize "spycraft.attack.volleys"}} <input type="number" name="volleys" value="1" min="1" max="{{maxVolleys}}" step="1"></label>
-		{{#if bounce}}<label data-show-trick="bounce">{{localize "spycraft.attack.surfaces"}} <input type="number" name="surfaces" value="1" min="0" step="1"></label>{{/if}}
+		{{#if bounce}}<label data-show-trick="bounce">{{localize "spycraft.attack.surfaces"}} <input type="number" name="surfaces" value="{{#if bounceMost}}1{{else}}0{{/if}}" min="0" max="{{bounceMost}}" step="1"></label>{{/if}}
 		<label data-show-trick="calledShot">{{localize "spycraft.attack.targetArmor"}}
 			<select name="armor">{{selectOptions armorOptions selected=armor valueAttr="value" labelAttr="label"}}</select>
 		</label>
@@ -90,6 +90,7 @@
 		<label data-show-action="strafe" data-tooltip="{{localize 'spycraft.attack.squaresHint'}}">{{localize "spycraft.attack.squares"}} <input type="number" name="squares" value="{{squares}}" min="1" max="{{maxSquares}}" step="1"></label>
 		{{#each chain}}
 		<label data-show-action="strafe" data-tooltip="{{localize 'spycraft.attack.squareHint'}}">{{localize "spycraft.attack.squareOf" name=name}} <input type="number" name="square-{{id}}" value="{{square}}" min="1" max="{{../maxSquares}}" step="1"></label>
+		<label data-show-action="strafe" data-tooltip="{{localize 'spycraft.attack.spansHint'}}">{{localize "spycraft.attack.spansOf" name=name}} <input type="number" name="spans-{{id}}" value="{{spans}}" min="1" max="{{../maxSquares}}" step="1"></label>
 		<label data-show-action="strafe" data-tooltip="{{localize 'spycraft.attack.strafeDistanceHint'}}">{{localize "spycraft.attack.distanceOf" name=name}} <input type="number" name="distance-{{id}}" value="{{distance}}" min="0" step="5"></label>
 		<label data-show-action="strafe">{{localize "spycraft.attack.coverOf" name=name}}
 			<select name="cover-{{id}}">{{selectOptions ../coverOptions selected=0 valueAttr="value" labelAttr="label"}}</select>

@@ -1,17 +1,19 @@
 /**
  * M57: combat follow-ups. Impale's damage for beating Defense (p182), resisted sneak attack damage (p190), Wolf Pack
  * Mastery's and Equilibrium Supremacy's flanking (p178, p196), an animal's limited actions (p447), and a diving
- * hardsuit's Strength and Dexterity (p286).
+ * hardsuit's Strength and Dexterity, and its thrusters' underwater Speed and weight (p286).
  */
 import { rollAttack, targetSituation } from "../../module/actions/attack.js";
 import { startManeuver } from "../../module/actions/maneuvers.js";
+import { addStatus } from "../../module/actions/conditions.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { postDamageCard } from "../../module/chat/damage-card.js";
 import { cardOutcome } from "../../module/rules/check-card.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { describe, expect, giveItems, it, makeActor, messagesSince, stage, waitFor } from "./harness.js";
 import {
-	agentWithGear, attackFromSheet, cardElement, clickCard, everyDie, fillNext, newMessage, pause, releaseTargets, tokenOf, tokensDrawn, viewScene, withDice
+	agentWithGear, attackFromSheet, cardElement, clickCard, everyDie, fillNext, loc, newMessage, pause, releaseTargets, rollGcCheck, tokenOf, tokensDrawn,
+	viewScene, withDice
 } from "./helpers.js";
 
 const { FRIENDLY, HOSTILE } = CONST.TOKEN_DISPOSITIONS;
@@ -159,5 +161,27 @@ describe("M57 combat follow-ups", () => {
 		await waitFor(() => agent.system.attributes.str.value === 16 && agent.system.attributes.dex.value === 8, {
 			message: `Str ${agent.system.attributes.str.value}, Dex ${agent.system.attributes.dex.value}`
 		});
+	});
+
+	it("underwater, a worn diving hardsuit's thrusters give 15 ft. of Speed with no Swim check, and it counts 8 lbs. (p286)", async () => {
+		const agent = await makeActor("agent");
+		const [suit] = await giveItems(agent, "armor", ["Diving hardsuit (sealed)"]);
+		await agent.items.get(suit.id).update({ "system.worn": true });
+		await waitFor(() => agent.system.attributes.str.value === 16, { message: "the suit worn" });
+		// On land its 1,140 lbs. overload the wearer (Table 4.4, p220).
+		expect(agent.system.loadout.carrying.load).toBe("overloaded");
+		expect(agent.system.speed).toBe(0);
+		expect(agent.system.thrusterSpeed).toBe(null);
+		await addStatus(agent, "underwater");
+		await waitFor(() => agent.system.speed === 15, { message: `Speed ${agent.system.speed}` });
+		expect(agent.system.loadout.carrying.weight).toBe(8);
+		expect(agent.system.loadout.carrying.load).toBe("light");
+		expect(agent.system.thrusterSpeed).toBe(15);
+		// A Swim check's card says the thrusters move the wearer with no check needed.
+		const card = await rollGcCheck(agent, "athletics", "swim", { values: { dc: 10 } });
+		expect(cardState(card)?.reason ?? "").toContain(loc("spycraft.swim.thrusters", { name: agent.name, feet: 15 }));
+		await agent.toggleStatusEffect("underwater", { active: false });
+		await waitFor(() => agent.system.speed === 0, { message: `Speed ${agent.system.speed} out of the water` });
+		expect(agent.system.loadout.carrying.weight).toBe(1140);
 	});
 });

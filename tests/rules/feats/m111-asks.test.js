@@ -248,14 +248,16 @@ describe("M111 the packs", () => {
 		expect(offeredOf(rules, "skill", { attribute: "wis" })).toEqual([]);
 	});
 
-	it("gives Side Stance its sneak attack die on a Feinted opponent, and keeps Snake Strike's asked for its weapon (p177, p180)", () => {
+	it("gives Side Stance its sneak attack die on a Feinted opponent, and Snake Strike's once its weapon is known (p177, p180; M151)", () => {
 		const side = rulesOf(["fencing-basics"]);
 		expect(ruleEffects(side, "attack", { stance: "sideStance", target: { feinted: true } }).effects.sneakDice).toBe(1);
 		expect(ruleEffects(side, "attack", { stance: "sideStance", target: { feinted: false } }).effects.sneakDice).toBeUndefined();
 		expect(ruleEffects(side, "attack", { stance: "", target: { feinted: true } }).effects.sneakDice).toBeUndefined();
 		const snake = rulesOf(["snake-strike"]);
 		expect(ruleEffects(snake, "attack", { target: { snakeFeinted: false } }).offered.map((entry) => entry.rule.id)).not.toContain("sneak");
-		expect(ruleEffects(snake, "attack", { target: { snakeFeinted: true } }).offered.map((entry) => entry.rule.id)).toContain("sneak");
+		// M151: the attack reads the Feint's drawn weapon (module/rules/known-boxes.js snakeDie); asked only while it can't.
+		expect(ruleEffects(snake, "attack", { target: { snakeFeinted: true } }).effects.sneakDice).toBe(1);
+		expect(ruleEffects(snake, "attack", { target: {} }).offered.map((entry) => entry.rule.id)).toContain("sneak");
 	});
 
 	it("reads Coiled Stance's Reflex, Closed Stance's square and Garrote Basics' garrote (p180, p186, p187)", () => {

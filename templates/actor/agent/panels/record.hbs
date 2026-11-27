@@ -1,5 +1,6 @@
 {{!-- The record sheet's first page (p501), on the Classic sheet's Front. Its vehicles are on the Back (p502). --}}
-{{!-- One "total = parts" row: a label chip (a roll button when there's an action), the total, then each part. --}}
+{{!-- One "total = parts" row: a label chip (a roll button when there's an action), the total, then each part. A Misc
+box that conditions make some of is marked, its tooltip saying how much (M155). --}}
 {{#*inline "spycraft-sum"}}
 <div class="spycraft-sum{{#if area}} spycraft-record__{{area}}{{/if}}"{{#unless action}}{{#if tooltip}} data-tooltip="{{tooltip}}"{{/if}}{{/unless}}>
 	{{#if action}}
@@ -16,12 +17,12 @@
 	{{#unless @first}}<span class="spycraft-sum__op">{{#if op}}{{op}}{{else}}+{{/if}}</span>{{/unless}}
 	<span class="spycraft-cell">
 		{{#if ../bare}}
-		<span class="spycraft-box" data-tooltip="{{label}}" aria-label="{{label}}: {{value}}">{{value}}</span>
+		<span class="spycraft-box{{#if conditions}} spycraft-box--conditions{{/if}}" data-tooltip="{{#if tip}}{{tip}}{{else}}{{label}}{{/if}}" aria-label="{{label}}: {{value}}">{{value}}</span>
 		{{else}}
 		{{!-- A short caption ("Level") shows; the whole one ("Career level") is its tooltip and what a screen reader says. --}}
 		{{#if caption}}<span class="spycraft-cell__caption" data-tooltip="{{label}}" aria-hidden="true">{{caption}}</span><span class="sr-only">{{label}}</span>
 		{{else}}<span class="spycraft-cell__caption">{{label}}</span>{{/if}}
-		<span class="spycraft-box">{{value}}</span>
+		<span class="spycraft-box{{#if conditions}} spycraft-box--conditions{{/if}}"{{#if tip}} data-tooltip="{{tip}}"{{/if}}>{{value}}</span>
 		{{/if}}
 	</span>
 	{{/each}}

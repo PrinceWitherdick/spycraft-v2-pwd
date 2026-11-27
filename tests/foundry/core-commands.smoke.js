@@ -75,6 +75,9 @@ async function chooseAdvantages(app, id, counts) {
 		input.value = String(count);
 		input.dispatchEvent(new Event("input", { bubbles: true }));
 	}
+	// Fewer than earned asks once (M160).
+	const taken = Object.values(counts).reduce((sum, count) => sum + count, 0);
+	if (taken < (getConflict(id).outcome?.advantages ?? 0)) answerDialog(() => "yes");
 	picker.querySelector("[data-action=applyAdvantages]").click();
 	return until(id, (conflict) => conflict.step !== "advantages", "the Advantages to apply");
 }
@@ -120,12 +123,15 @@ describe("core commands", () => {
 		fillNext({ choice: "uploadProgram" });
 		fillNext({ dc: 30 });
 		await click(shown, "[data-action=coreCommands][data-grant=advantage]");
+		const card = await cardWith(loc("spycraft.coreCommand.cardTitle", { computer: desktop.name }), before);
+		expect(card.content).toContain(loc("spycraft.coreCommand.uploading", { name: hacker.name, program: "Software, Virus", computer: desktop.name, rounds: 7, dc: 30 }));
+		await until(id, (conflict) => conflict.sides.a.commands.advantage === 0, "the command spent");
+		// The program lands once its 7 rounds have passed on the game clock (M159).
+		expect(desktop.system.foreign, "not yet").toHaveLength(0);
+		await game.time.advance(7 * 6);
 		await waitFor(() => desktop.system.foreign.length === 1, { message: "the Virus uploaded" });
 		const { name, power, kind, by, running } = desktop.system.foreign[0];
 		expect({ name, power, kind, by, running }).toEqual({ name: "Software, Virus", power: 5, kind: "virus", by: hacker.uuid, running: false });
-		const card = await cardWith(loc("spycraft.coreCommand.cardTitle", { computer: desktop.name }), before);
-		expect(card.content).toContain(loc("spycraft.coreCommand.uploaded", { name: hacker.name, program: "Software, Virus", computer: desktop.name, rounds: 7, dc: 30 }));
-		await until(id, (conflict) => conflict.sides.a.commands.advantage === 0, "the command spent");
 
 		// Winning the hack hands the hacker the system, with the back door left in it (p375–376).
 		await conflictAction("end", { id, winner: "a" });
@@ -141,9 +147,13 @@ describe("core commands", () => {
 		await waitFor(() => desktop.system.viruses.length === 1, { message: "the Virus run" });
 		expect(desktop.system.powerValue, "6 − 5").toBe(1);
 
-		// A purge takes the Virus and the back door off; the hacker still holds the system.
+		// A purge takes its minute on the game clock (M159), then the Virus and the back door are gone; the hacker still
+		// holds the system.
 		fillNext({ choice: "purge" });
 		await openCoreCommands(desktop.uuid, { grant: "control", actor: hacker.uuid });
+		await waitFor(() => (desktop.getFlag(SYSTEM_ID, "pendingCommands") ?? []).length === 1, { message: "the purge under way" });
+		expect(desktop.system.viruses, "not yet").toHaveLength(1);
+		await game.time.advance(60);
 		await waitFor(() => !desktop.system.viruses.length && !desktop.system.foreign.length, { message: "the purge" });
 		expect(desktop.system.powerValue).toBe(6);
 		expect(effectsOf("backDoor")).toHaveLength(0);

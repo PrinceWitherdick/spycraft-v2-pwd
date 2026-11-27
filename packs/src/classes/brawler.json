@@ -339,7 +339,7 @@
 							"unhurt": true
 						},
 						"when": {
-							"ask": true
+							"dropped": true
 						},
 						"text": "Stare Down: you just knocked out or killed an opponent",
 						"option": "stareDown"
@@ -351,7 +351,7 @@
 						"value": 8,
 						"when": {
 							"save": "fortitude",
-							"ask": true
+							"against": "takedown"
 						},
 						"text": "Staying on your feet against takedown",
 						"option": "stillStanding"

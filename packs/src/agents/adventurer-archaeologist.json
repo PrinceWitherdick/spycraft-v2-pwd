@@ -987,7 +987,7 @@
 								"value": 4,
 								"when": {
 									"save": "reflex",
-									"ask": true
+									"against": "securityDevice"
 								},
 								"text": "Avoiding a security device",
 								"minStage": 3

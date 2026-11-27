@@ -540,6 +540,246 @@ describe("layout", () => {
 		expect(measured, "the tracker's pieces").toBeGreaterThan(5);
 	}, BUILDING);
 
+	// What M160 adds to the Dramatic Conflicts window: a hand's filters and the GC's NPC picks, the count before a round
+	// reveals by itself with its Stop, a helper's Sit out, the changes waiting at the round's end with Apply all, an
+	// unsettled ending's Pass and tab mark, and a conflict card's "Open the conflict".
+	it("the conflict tracker's round at the table (M160)", async () => {
+		const { conflictAction, getConflict } = await import("../../module/actions/conflict.js");
+		const { ConflictTracker } = await import("../../module/apps/ConflictTracker.js");
+		const { SYSTEM_ID } = await import("../../module/system-id.js");
+		const { setSetting, setting } = await import("./helpers.js");
+		const [leader, helper, rival, organization] = await Promise.all([
+			makeActor("agent", { name: "Layout leader" }), makeActor("agent", { name: "Layout helper" }), makeActor("agent", { name: "Layout rival" }),
+			makeActor("organization", { name: "Layout Bureau" })
+		]);
+		const findings = [];
+		let measured = 0;
+		const audit = (where, element) => {
+			if (!element) return;
+			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
+			measured += auditLayout(element, { all: true }).length;
+		};
+		const shown = async (id, selector) => {
+			await ConflictTracker.show(id);
+			return waitFor(() => {
+				const app = foundry.applications.instances.get(`${SYSTEM_ID}-conflicts`);
+				return app?.rendered && app.selected === id && app.element?.querySelector(selector) ? app : null;
+			}, { message: selector });
+		};
+		const answer = await game.system.api.startConflict({ type: "chase", name: "Layout table", sides: { a: { actors: [leader.uuid, helper.uuid] }, b: { actors: [rival.uuid] } } });
+		const id = answer.id;
+		let app = await shown(id, ".spycraft-conflict__hand-tools [data-action=npcBest]");
+		for (const tools of app.element.querySelectorAll(".spycraft-conflict__hand-tools")) audit("a hand's tools", tools);
+		audit("a card with its round's total", app.element.querySelector(".spycraft-conflict__hand:not([hidden]) .spycraft-strategy-card"));
+		await setSetting("conflictAutoAdvance", true);
+		await click(app, "[data-action=npcBest][data-side=a]");
+		await waitFor(() => getConflict(id)?.picked.a, { message: "side a's pick" });
+		app = await shown(id, "[data-action=npcRandom][data-side=b]");
+		await click(app, "[data-action=npcRandom][data-side=b]");
+		app = await shown(id, ".spycraft-conflict__auto [data-action=stopAuto]");
+		audit("the count and its Stop", app.element.querySelector(".spycraft-conflict__auto"));
+		await click(app, "[data-action=stopAuto]");
+		await setSetting("conflictAutoAdvance", false);
+		const stored = foundry.utils.deepClone(setting("conflicts"));
+		stored[id].sides.a.helpers = [helper.uuid];
+		stored[id].sides.a.roller = leader.uuid;
+		stored[id].step = "roll";
+		await setSetting("conflicts", stored);
+		app = await shown(id, "[data-action=sitOut]");
+		audit("a helper's Sit out", app.element.querySelector(".spycraft-conflict__helpers"));
+		const waiting = foundry.utils.deepClone(setting("conflicts"));
+		waiting[id].step = "outside";
+		waiting[id].changes = [{ id: "layoutChange", text: "Layout: a change still waiting", status: "" }];
+		await setSetting("conflicts", waiting);
+		app = await shown(id, ".spycraft-conflict__pending [data-action=applyAll]");
+		audit("the changes waiting", app.element.querySelector(".spycraft-conflict__pending"));
+		const infiltration = await game.system.api.startConflict({ type: "infiltration", name: "Layout ending", sides: { a: { actors: [leader.uuid] }, b: { actors: [organization.uuid] } } });
+		await conflictAction("end", { id: infiltration.id, winner: "a" });
+		app = await shown(infiltration.id, "[data-action=passEnding]");
+		audit("an unsettled ending's buttons", app.element.querySelector(".spycraft-conflict__stage-foot"));
+		audit("the tabs' marks", app.element.querySelector(".spycraft-conflict__tabs"));
+		await app.close({ animate: false });
+		const card = await waitFor(() => ui.chat?.element?.querySelector(".spycraft-conflict-card__foot"), { message: "a conflict card's Open the conflict" });
+		audit("a conflict card's foot", card);
+		expect(findings, listed(findings)).toEqual([]);
+		expect(measured, "the M160 pieces").toBeGreaterThan(5);
+	}, BUILDING);
+
+	// What M161 adds: the new-conflict dialog's setup, quick and quiet ticks, search and candidate rows; the ended
+	// conflicts' list with Clear all; a quiet start's Tell the Prey and the GC's note in the drawer; and the strip of
+	// conflicts alongside a fight in the combat tracker.
+	it("the conflict tracker's start and ended list (M161)", async () => {
+		const { conflictAction } = await import("../../module/actions/conflict.js");
+		const { ConflictTracker } = await import("../../module/apps/ConflictTracker.js");
+		const { SYSTEM_ID } = await import("../../module/system-id.js");
+		const [hunter, quarry] = await Promise.all([makeActor("agent", { name: "Layout start hunter" }), makeActor("agent", { name: "Layout start quarry" })]);
+		const findings = [];
+		let measured = 0;
+		const audit = (where, element) => {
+			if (!element) return;
+			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
+			measured += auditLayout(element, { all: true }).length;
+		};
+		answerDialog((_dialog, element) => {
+			const type = element.querySelector("[name=type]");
+			type.value = "manhunt";
+			type.dispatchEvent(new Event("change", { bubbles: true }));
+			audit("the dialog's setup and ticks", element.querySelector(".spycraft-new-conflict__setup"));
+			audit("the dialog's candidates", element.querySelector(".spycraft-new-conflict__candidates"));
+			element.querySelector("[name=quiet]").checked = true;
+			element.querySelector("[name=name]").value = "Layout quiet";
+			for (const row of element.querySelectorAll(".spycraft-new-conflict__candidates li")) {
+				const select = row.querySelector("select");
+				if (row.dataset.name === hunter.name) select.value = "predator";
+				if (row.dataset.name === quarry.name) select.value = "prey";
+			}
+		});
+		const id = await ConflictTracker.startNew();
+		await conflictAction("patch", { id, path: "note", value: "Layout: the GC's note" });
+		const ended = await game.system.api.startConflict({ type: "chase", name: "Layout ended", sides: { a: { actors: [hunter.uuid] }, b: { actors: [quarry.uuid] } } });
+		await conflictAction("end", { id: ended.id, winner: "none" });
+		await ConflictTracker.show(id);
+		const app = await waitFor(() => {
+			const shown = foundry.applications.instances.get(`${SYSTEM_ID}-conflicts`);
+			return shown?.rendered && shown.element?.querySelector("[data-action=tellPrey]") && shown.element.querySelector(".spycraft-conflict__ended") ? shown : null;
+		}, { message: "Tell the Prey and the ended list" });
+		app.element.querySelector(".spycraft-conflict__ended").open = true;
+		app.element.querySelector(".spycraft-conflict__drawer").open = true;
+		audit("the tabs and the ended list", app.element.querySelector(".spycraft-conflict__tabs"));
+		audit("the board's facts", app.element.querySelector(".spycraft-conflict__facts"));
+		audit("the drawer's controls", app.element.querySelector(".spycraft-conflict__controls"));
+		await app.close({ animate: false });
+		const combat = await CONFIG.Combat.documentClass.create({ scene: canvas.scene?.id ?? null, active: true });
+		await combat.createEmbeddedDocuments("Combatant", [{ actorId: hunter.id }, { actorId: quarry.id }]);
+		await combat.startCombat();
+		await game.system.api.startConflict({ type: "chase", name: "Layout alongside", sides: { a: { actors: [hunter.uuid] }, b: { actors: [quarry.uuid] } } });
+		await ui.combat.render({ force: true });
+		const strip = await waitFor(() => ui.combat.element?.querySelector(".spycraft-combat-conflicts"), { message: "the combat tracker's strip" });
+		audit("the combat tracker's strip", strip);
+		await combat.delete();
+		expect(findings, listed(findings)).toEqual([]);
+		expect(measured, "the M161 pieces").toBeGreaterThan(5);
+	}, BUILDING);
+
+	// What M162 adds: the board's title row with Undo last step and the guide's "?", the Lead bar's start mark and last
+	// move, the strip of rounds with one opened, the face-off stacked in a narrow window, and an agent's Strategies.
+	it("the conflict tracker's record, undo and teaching (M162)", async () => {
+		const { conflictAction, getConflict, sideAdvantages, sideStrategies } = await import("../../module/actions/conflict.js");
+		const { ConflictTracker } = await import("../../module/apps/ConflictTracker.js");
+		const { StrategyHand } = await import("../../module/apps/StrategyHand.js");
+		const { SYSTEM_ID } = await import("../../module/system-id.js");
+		const { setSetting } = await import("./helpers.js");
+		const findings = [];
+		let measured = 0;
+		const audit = (where, element) => {
+			if (!element) return;
+			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
+			measured += auditLayout(element, { all: true }).length;
+		};
+		const shown = async (id, selector) => {
+			await ConflictTracker.show(id);
+			return waitFor(() => {
+				const app = foundry.applications.instances.get(`${SYSTEM_ID}-conflicts`);
+				return app?.rendered && app.selected === id && app.element?.querySelector(selector) ? app : null;
+			}, { message: selector });
+		};
+		const stored = (id, predicate, message) => waitFor(() => (predicate(getConflict(id)) ? getConflict(id) : null), { message });
+		await setSetting("conflictAutoAdvance", false);
+		const { id } = await game.system.api.startConflict({ type: "seduction", name: "Layout record", sides: { a: { actors: [], label: "Layout a" }, b: { actors: [], label: "Layout b" } } });
+		const pickBoth = async () => {
+			for (const side of ["a", "b"]) {
+				const option = sideStrategies(getConflict(id), side).find((entry) => entry.met !== false);
+				await conflictAction("pick", { id, side, strategy: option.strategy.key });
+			}
+			await stored(id, (conflict) => conflict.picked.a && conflict.picked.b, "both picks");
+		};
+		await pickBoth();
+		await conflictAction("reveal", { id });
+		await stored(id, (conflict) => conflict.step === "roll", "the reveal");
+		for (const side of ["a", "b"]) await conflictAction("flatRoll", { id, side });
+		const rolled = await stored(id, (conflict) => conflict.flat.a && conflict.flat.b, "the rolls");
+		let app = await shown(id, ".spycraft-conflict__faceoff");
+		app.setPosition({ width: 420 });
+		await app.render({ parts: ["stage"] });
+		audit("the face-off, stacked", app.element.querySelector(".spycraft-conflict__faceoff"));
+		app.setPosition({ width: 780 });
+		if (rolled.flat.a.result === rolled.flat.b.result) await conflictAction("rollOff", { id });
+		await conflictAction("resolve", { id });
+		const resolved = await stored(id, (conflict) => conflict.step !== "roll", "the resolve");
+		if (resolved.step === "advantages") {
+			const [key] = sideAdvantages(resolved, resolved.outcome.winner);
+			await conflictAction("advantages", { id, choices: { [key]: 1 } });
+			await stored(id, (conflict) => conflict.step !== "advantages", "the Advantages");
+		}
+		await conflictAction("patch", { id, path: "lead", value: Math.max(1, getConflict(id).lead - 1) });
+		app = await shown(id, ".spycraft-conflict__record [data-action=showRecord]");
+		app.element.querySelector(".spycraft-conflict__record [data-action=showRecord]").click();
+		app = await shown(id, ".spycraft-conflict__record-shown");
+		audit("the title row with Undo and ?", app.element.querySelector(".spycraft-conflict__title-row"));
+		audit("the Lead bar with its start mark", app.element.querySelector(".spycraft-conflict__leadbar"));
+		audit("the strip of rounds", app.element.querySelector(".spycraft-conflict__record"));
+		await app.close({ animate: false });
+		const agent = await makeActor("agent", { name: "Layout practice" });
+		await StrategyHand.show(agent);
+		const hand = await waitFor(() => {
+			const window = foundry.applications.instances.get(`${SYSTEM_ID}-strategies-${agent.id}`);
+			return window?.rendered && window.element.querySelector(".spycraft-strategy-card") ? window : null;
+		}, { message: "an agent's Strategies" });
+		audit("the Strategies' choices", hand.element.querySelector(".spycraft-strategy-hand__choices"));
+		audit("a card in the Strategies", hand.element.querySelector(".spycraft-strategy-card"));
+		await hand.close({ animate: false });
+		await conflictAction("delete", { id });
+		expect(findings, listed(findings)).toEqual([]);
+		expect(measured, "the M162 pieces").toBeGreaterThan(5);
+	}, BUILDING);
+
+	// What M159 adds: a hack's setup with the terminal tick under Internal Access, the stage's seized devices, and an
+	// interrogation's money offer with its hint.
+	it("the conflict tracker's terminal tick, seized devices and money offer (M159)", async () => {
+		const { conflictAction } = await import("../../module/actions/conflict.js");
+		const { ConflictTracker } = await import("../../module/apps/ConflictTracker.js");
+		const { SYSTEM_ID } = await import("../../module/system-id.js");
+		const [hacker, owner, cop] = await Promise.all([
+			makeActor("agent", { name: "Layout hacker" }), makeActor("agent", { name: "Layout sysop" }), makeActor("agent", { name: "Layout cop" })
+		]);
+		const findings = [];
+		let measured = 0;
+		const audit = (where, element) => {
+			expect(element, where).toBeTruthy();
+			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
+			measured += auditLayout(element, { all: true }).length;
+		};
+		const shown = async (id, selector) => {
+			await ConflictTracker.show(id);
+			return waitFor(() => {
+				const app = foundry.applications.instances.get(`${SYSTEM_ID}-conflicts`);
+				return app?.rendered && app.selected === id && app.element?.querySelector(selector) ? app : null;
+			}, { message: selector });
+		};
+		const hack = await game.system.api.startConflict({ type: "hacking", name: "Layout hack", sides: { a: { actors: [hacker.uuid] }, b: { actors: [owner.uuid] } } });
+		await conflictAction("patch", { id: hack.id, path: "setup.access", value: "internal" });
+		await conflictAction("seizeDevice", { id: hack.id, side: "a", device: "Layout lobby camera" });
+		const opened = (app) => {
+			const drawer = app.element.querySelector("details.spycraft-conflict__drawer");
+			if (drawer) drawer.open = true;
+			return app;
+		};
+		let app = opened(await shown(hack.id, "[data-path='setup.terminal']"));
+		audit("the terminal tick", app.element.querySelector("[data-path='setup.terminal']").closest(".form-group"));
+		app = await shown(hack.id, ".spycraft-conflict__applied-box");
+		audit("the seized devices", app.element.querySelector(".spycraft-conflict__applied-box"));
+		const interrogation = await game.system.api.startConflict({ type: "interrogation", name: "Layout offer", sides: { a: { actors: [cop.uuid] }, b: { actors: [owner.uuid] } } });
+		await conflictAction("patch", { id: interrogation.id, path: "setup.incentives.money", value: true });
+		await conflictAction("patch", { id: interrogation.id, path: "setup.moneyOffer", value: 5000 });
+		app = opened(await shown(interrogation.id, "[data-path='setup.moneyOffer']"));
+		audit("the money offer", app.element.querySelector("[data-path='setup.moneyOffer']").closest(".form-group"));
+		await conflictAction("end", { id: hack.id, winner: "none" });
+		await conflictAction("end", { id: interrogation.id, winner: "none" });
+		await app.close({ animate: false });
+		expect(findings, listed(findings)).toEqual([]);
+		expect(measured, "the M159 pieces").toBeGreaterThan(2);
+	}, BUILDING);
+
 	// What M125 adds: the ledger's Mission Design section (plot, a scene list with a dramatic tick, a reserve event and
 	// its Bring now) and a crucial check objective's Post task; a special NPC's shots and Reload under big budget, with
 	// its carried line; a Rival Approach card's Team accepts and Someone refuses; and the award card's withheld line.
@@ -1288,6 +1528,38 @@ describe("layout", () => {
 		expect(measured, "M146's areas pieces measured").toBeGreaterThan(5);
 	}, BUILDING);
 
+	// What M147 adds: the Switcheroo card's Spot the decoy and Fetch the cargo buttons, and the GC's note offering to
+	// cancel contradictory Crowd Control instructions.
+	it("the Switcheroo's Spot and Fetch buttons and Crowd Control's cancel (M147)", async () => {
+		const { SYSTEM_ID } = await import("../../module/system-id.js");
+		const { postNote } = await import("../../module/chat/cards.js");
+		const { SWITCHEROO_FLAG } = await import("../../module/rules/class-extras.js");
+		const { cardElement, newMessage, rendered } = await import("./helpers.js");
+		const findings = [];
+		let measured = 0;
+		const audit = (where, element) => {
+			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
+			measured += auditLayout(element, { all: true }).length;
+		};
+		const agent = await makeActor("agent", { name: "Layout Transporter", prototypeToken: { actorLink: true } });
+		let count = game.messages.size;
+		const at = game.time.worldTime;
+		await postNote(agent, "Layout decoy", { flags: { switcherooCard: { holder: agent.uuid, at, cargo: "Layout case" } } });
+		const decoy = await newMessage(count, (entry) => entry.flags?.[SYSTEM_ID]?.switcherooCard, "the Switcheroo card");
+		await agent.setFlag(SYSTEM_ID, SWITCHEROO_FLAG, { card: decoy.id, at, cargo: "Layout case", fetched: false });
+		ui.chat?.updateMessage?.(decoy);
+		await rendered(decoy, (element) => element.querySelector("[data-switcheroo=fetch]"));
+		expect(cardElement(decoy).querySelector("[data-switcheroo=spot]"), "Spot the decoy").toBeTruthy();
+		audit("the Switcheroo card", cardElement(decoy));
+		count = game.messages.size;
+		await postNote(null, "Layout clash", { mode: "gm", flags: { crowdClash: { cards: [], targets: [] } } });
+		const clash = await newMessage(count, (entry) => entry.flags?.[SYSTEM_ID]?.crowdClash, "the clash note");
+		await rendered(clash, (element) => element.querySelector("[data-crowd-clash=cancel]"));
+		audit("the Crowd Control clash note", cardElement(clash));
+		expect(findings, listed(findings)).toEqual([]);
+		expect(measured, "M147's pieces measured").toBeGreaterThan(1);
+	}, BUILDING);
+
 	// What M146's armor items add: a worn shield's In play part with its Strike with it button, personal tailoring's
 	// Fitted to select, and the Wanted event dialog's weapon select.
 	it("the shield's Strike button, tailoring's Fitted to and the Wanted event's weapon (M146)", async () => {
@@ -1411,40 +1683,6 @@ describe("layout", () => {
 		audit("the partition card", cardElement(card));
 		expect(findings, listed(findings)).toEqual([]);
 		expect(measured, "M146's vehicle pieces measured").toBeGreaterThan(3);
-	}, BUILDING);
-
-	// What M147 adds: the Switcheroo's card with its Spot the decoy and Fetch the cargo buttons, and a Doppelganger's
-	// card with its Step out of the persona button.
-	it("the Switcheroo's Spot and Fetch buttons and the Doppelganger's Step out (M147)", async () => {
-		const { SYSTEM_ID } = await import("../../module/system-id.js");
-		const { postNote } = await import("../../module/chat/cards.js");
-		const { cardElement, newMessage, rendered } = await import("./helpers.js");
-		const findings = [];
-		let measured = 0;
-		const audit = (where, element) => {
-			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
-			measured += auditLayout(element, { all: true }).length;
-		};
-		const card = async (act, flag, selector) => {
-			const count = game.messages.size;
-			await act();
-			const message = await newMessage(count, (entry) => entry.flags?.[SYSTEM_ID]?.[flag], flag);
-			await rendered(message, (element) => element.querySelector(selector));
-			return message;
-		};
-		const transporter = await makeActor("agent", { name: "Layout Transporter", prototypeToken: { actorLink: true } });
-		const decoy = await card(() => postNote(transporter, "Layout decoy revealed", {
-			flags: { switcheroo: { holder: transporter.uuid, cargo: "Layout briefcase", at: game.time.worldTime, fetched: false } }
-		}), "switcheroo", "[data-switcheroo=fetch]");
-		expect(cardElement(decoy).querySelector("[data-switcheroo=spot]"), "Spot the decoy").toBeTruthy();
-		audit("the Switcheroo's card", cardElement(decoy));
-		const faceman = await makeActor("agent", { name: "Layout Faceman", prototypeToken: { actorLink: true } });
-		const copy = await makeActor("npc", { name: "Layout Persona (Doppelganger)", flags: { [SYSTEM_ID]: { doppelganger: { faceman: faceman.uuid, source: "", persona: "", mission: "1" } } } });
-		const played = await card(() => postNote(faceman, "Layout persona played", { flags: { doppelgangerCard: { copy: copy.uuid } } }),
-			"doppelgangerCard", "[data-doppelganger=end]");
-		audit("the Doppelganger's card", cardElement(played));
-		expect(findings, listed(findings)).toEqual([]);
-		expect(measured, "M147's pieces measured").toBeGreaterThan(1);
 	}, BUILDING);
 
 	// The dialogs the Intel Phase and a briefing raise: who a briefing is sent to, with a player's tick drawn, and which
@@ -1664,4 +1902,320 @@ describe("layout", () => {
 		expect(auditLayout(app.element, { all: true }).some((entry) => entry.kind === "chip" && entry.text?.includes("2")), "the tag measured").toBe(true);
 		await app.close({ animate: false });
 	});
+	// What M150 adds: a Strafe target's squares in the chain, and the blast saves' move-out tick.
+	it("the Strafe chain's squares and the blast saves' move-out tick (M150)", async () => {
+		const { rollAttack } = await import("../../module/actions/attack.js");
+		const { formDialog } = await import("../../module/actions/check.js");
+		const { RIFLE, agentWithGear, change, linked, tokenOf, tokensDrawn, viewScene } = await import("./helpers.js");
+		const findings = [];
+		let measured = 0;
+		const audit = (where, element) => {
+			expect(element, where).toBeTruthy();
+			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
+			measured += auditLayout(element, { all: true }).length;
+		};
+		const agent = await agentWithGear([RIFLE]);
+		const one = await makeActor("agent", { ...linked, name: "Layout strafed 1" });
+		const two = await makeActor("agent", { ...linked, name: "Layout strafed 2" });
+		const hostile = CONST.TOKEN_DISPOSITIONS.HOSTILE;
+		await viewScene([{ actor: agent, x: 5, y: 5 }, { actor: one, x: 8, y: 5, disposition: hostile }, { actor: two, x: 9, y: 5, disposition: hostile }]);
+		await tokensDrawn(agent, one, two);
+		tokenOf(one).setTarget(true, { releaseOthers: true });
+		tokenOf(two).setTarget(true, { releaseOthers: false });
+		let spans = 0;
+		answerDialog((_dialog, element) => {
+			const action = element.querySelector("select[name=action]");
+			if (action && [...action.options].some((option) => option.value === "strafe")) change(action, "strafe");
+			const field = element.querySelector("input[name^=spans-]");
+			spans = field ? 1 : 0;
+			audit("strafe chain", field?.closest("fieldset"));
+		});
+		const rifle = agent.items.find((item) => item.name === RIFLE);
+		await rollAttack(agent, { weapon: rifle.id });
+		expect(spans, "the squares field drawn").toBe(1);
+		let ticked = 0;
+		answerDialog((_dialog, element) => {
+			const box = element.querySelector("input[name=out-0]");
+			ticked = box ? 1 : 0;
+			audit("blast saves", box?.closest("fieldset"));
+		});
+		await formDialog("area-saves", {
+			targets: [{ index: 0, name: "Layout target", cover: 0, moved: "none", toward: false, moveOut: true }],
+			coverOptions: [{ value: 0, label: "None" }],
+			moveOptions: ["none", "half", "full"].map((value) => ({ value, label: game.i18n.localize(`spycraft.area.moved.${value}`) }))
+		}, game.i18n.localize("spycraft.area.savesTitle"));
+		expect(ticked, "the move-out tick drawn").toBe(1);
+		expect(findings, listed(findings)).toEqual([]);
+		expect(measured, "the pieces measured").toBeGreaterThan(5);
+	}, BUILDING);
+
+	// What M152 adds: the combat window's waiting list with three entries, a damage card's Change target, and a damage
+	// report's Undo.
+	it("the waiting list, Change target and a report's Undo (M152)", async () => {
+		const { postDamageCard } = await import("../../module/chat/damage-card.js");
+		const { postNote } = await import("../../module/chat/cards.js");
+		const { cardElement, fight, flagOf, linked, rendered, tokenOf, tokensDrawn, viewScene, newMessage } = await import("./helpers.js");
+		const findings = [];
+		let measured = 0;
+		const audit = (where, element) => {
+			expect(element, where).toBeTruthy();
+			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
+			measured += auditLayout(element, { all: true }).length;
+		};
+		const agent = await makeActor("agent", { ...linked, name: "Layout shooter" });
+		const one = await makeActor("agent", { ...linked, name: "Layout hit one" });
+		const two = await makeActor("agent", { ...linked, name: "Layout hit two" });
+		const hostile = CONST.TOKEN_DISPOSITIONS.HOSTILE;
+		await viewScene([{ actor: agent, x: 5, y: 5 }, { actor: one, x: 7, y: 5, disposition: hostile }, { actor: two, x: 8, y: 5, disposition: hostile }]);
+		await tokensDrawn(agent, one, two);
+		const combat = await fight([tokenOf(agent), tokenOf(one), tokenOf(two)], [20, 15, 10]);
+		await combat.startCombat();
+		const hit = { attacker: agent.uuid, formula: "6", hits: [{ total: 6, boosted: false }], types: ["lethal"] };
+		const first = await postDamageCard(agent, { ...hit, target: one.uuid, targetName: one.name });
+		await postDamageCard(agent, { ...hit, target: two.uuid, targetName: two.name });
+		await postNote(two, "Layout Refresh.", { flags: { refresh: { actor: two.uuid, kind: "special", used: false } } });
+		await ui.combat.renderPopout();
+		const list = await waitFor(() => {
+			const box = ui.combat.popout?.element?.querySelector(".spycraft-waiting");
+			return box?.querySelectorAll(".spycraft-waiting__entry").length >= 3 && box;
+		}, { message: "three entries waiting" });
+		audit("waiting list", list);
+		await rendered(first, (element) => element.querySelector("[data-damage-extra=retarget]"));
+		audit("damage card", cardElement(first));
+		const count = game.messages.size;
+		await cardElement(first).querySelector("[data-damage-action=apply]").click();
+		const report = await newMessage(count, (message) => flagOf(message, "hitUndo"), "the damage report");
+		await rendered(report, (element) => element.querySelector("[data-hit-undo=undo]"));
+		audit("damage report", cardElement(report));
+		expect(findings, listed(findings)).toEqual([]);
+		expect(measured, "the pieces measured").toBeGreaterThan(5);
+		await ui.combat.popout?.close();
+	}, BUILDING);
+	// What M153 adds: the turn panel with a full budget, three conditions, two weapons and every reminder, and a
+	// targeting readout's rows as buttons.
+	it("the turn panel and the readout's buttons (M153)", async () => {
+		const { FluidInitiativeApp } = await import("../../module/apps/FluidInitiativeApp.js");
+		const { addStatus } = await import("../../module/actions/conditions.js");
+		const { refreshTargeting } = await import("../../module/actions/targeting.js");
+		const { postNote } = await import("../../module/chat/cards.js");
+		const { agentWithGear, fight, tokensDrawn, viewScene } = await import("./helpers.js");
+		const findings = [];
+		let measured = 0;
+		const audit = (where, element) => {
+			expect(element, where).toBeTruthy();
+			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
+			measured += auditLayout(element, { all: true }).length;
+		};
+		const agent = await agentWithGear();
+		const thug = await importFromPack("npcs", "Thug");
+		await viewScene([{ actor: agent, x: 5, y: 5 }, { actor: thug, x: 7, y: 5, disposition: CONST.TOKEN_DISPOSITIONS.HOSTILE }]);
+		const [agentToken, thugToken] = await tokensDrawn(agent, thug);
+		const combat = await fight([agentToken, thugToken], [55, 10]);
+		await combat.startCombat();
+		const combatant = combat.combatants.find((entry) => entry.actor === agentToken.actor);
+		const actor = agentToken.actor;
+		// Three conditions, one of them for some rounds, and every reminder: Press first, a Ready, an Aim lost, a Refresh,
+		// bleeding, on fire, a held breath, taunted and a split check.
+		await addStatus(actor, "bleeding");
+		await addStatus(actor, "fatigued", { rounds: 3 });
+		await addStatus(actor, "enraged");
+		for (const id of ["burning", "holdingBreath"]) await addStatus(actor, id);
+		await addStatus(actor, "taunted", { flags: { source: thug.uuid } });
+		await combatant.update({
+			"system.mustPress": true, "system.readyRound": combat.round, "system.aimTarget": thugToken.actor.uuid, "system.aimMoved": 10,
+			"system.refreshRound": combat.round
+		});
+		await postNote(actor, "Layout split check.", { flags: { splitCheck: { actor: actor.uuid, skill: "athletics", check: "climb", attribute: "str", combat: combat.id, round: 0 } } });
+		const app = await FluidInitiativeApp.open(combatant);
+		const panel = await waitFor(() => app.element?.querySelectorAll(".spycraft-turn__reminder").length >= 9 && app.element.querySelector(".spycraft-turn"), { message: "every reminder" });
+		expect(panel.querySelectorAll(".spycraft-turn__condition").length, "the conditions").toBeGreaterThan(2);
+		expect(panel.querySelectorAll(".spycraft-turn__weapon").length, "two weapons and unarmed").toBe(3);
+		audit("turn panel", app.element);
+		thugToken.setTarget(true, { releaseOthers: true });
+		agentToken.control({ releaseOthers: true });
+		await refreshTargeting();
+		const readout = await waitFor(() => document.querySelector("#hud .spycraft-target-readout__row[role=button]")?.closest(".spycraft-target-readout"), { message: "the readout" });
+		audit("readout", readout);
+		expect(findings, listed(findings)).toEqual([]);
+		expect(measured, "the pieces measured").toBeGreaterThan(10);
+		canvas.tokens.setTargets([]);
+		await app.close({ animate: false });
+	}, BUILDING);
+
+	// What M154 adds: a group attack card with a row per attacker, its marks and eyes and the damage button, and the
+	// tracker's rows with the health word, tough's pips, the shots and a passed-over mark.
+	it("the group attack card and the tracker's crowd rows (M154)", async () => {
+		const { attackWithGroup } = await import("../../module/actions/crowd.js");
+		const { addStatus } = await import("../../module/actions/conditions.js");
+		const { agentWithGear, everyDie, fight, viewScene, withDice } = await import("./helpers.js");
+		const findings = [];
+		let measured = 0;
+		const audit = (where, element) => {
+			expect(element, where).toBeTruthy();
+			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
+			measured += auditLayout(element, { all: true }).length;
+		};
+		const agent = await agentWithGear();
+		const thug = await importFromPack("npcs", "Thug");
+		await viewScene([
+			{ actor: agent, x: 5, y: 5, disposition: CONST.TOKEN_DISPOSITIONS.FRIENDLY },
+			...[3, 5, 7].map((y) => ({ actor: thug, x: 7, y, disposition: CONST.TOKEN_DISPOSITIONS.HOSTILE }))
+		]);
+		const tokens = await waitFor(() => {
+			const drawn = canvas.tokens.placeables.filter((token) => token.targetArrows);
+			return drawn.length === 4 && drawn;
+		}, { message: "the tokens drawn" });
+		const agentToken = tokens.find((token) => token.document.actorId === agent.id);
+		const thugs = tokens.filter((token) => token !== agentToken);
+		const combat = await fight(tokens, [5, 20, 19, 18]);
+		await combat.startCombat();
+		agentToken.setTarget(true, { releaseOthers: true });
+		answerDialog(() => "ok");
+		const group = await withDice(everyDie(12), () => attackWithGroup(thugs));
+		const card = await waitFor(() => document.querySelector(`#chat [data-message-id="${group.id}"]`)?.querySelectorAll(".spycraft-group-attack__row").length === 3
+			&& document.querySelector(`#chat [data-message-id="${group.id}"]`), { message: "the group card's rows" });
+		audit("group attack card", card);
+		// A Thug hurt and one stunned, for the word, the pips and the passed-over mark.
+		await thugs[0].actor.update({ "system.sceneDamage": 6 });
+		await addStatus(thugs[1].actor, "stunned");
+		await ui.combat.render({ force: true });
+		const tracker = await waitFor(() => ui.combat.element?.querySelectorAll(".spycraft-crowd-row").length >= 3 && ui.combat.element, { message: "the crowd rows" });
+		audit("tracker rows", tracker);
+		expect(findings, listed(findings)).toEqual([]);
+		expect(measured, "the pieces measured").toBeGreaterThan(10);
+		canvas.tokens.setTargets([]);
+	}, BUILDING);
+
+	// What M155 adds: the conditions list's "for … rounds" box beside its search in a fight, chips with the rounds left,
+	// the line saying what conditions do to the numbers, the picker with its rounds box, and the token HUD's rounds box.
+	it("the conditions' rounds boxes, chips and numbers line, and the HUD's rounds box (M155)", async () => {
+		const { addStatus } = await import("../../module/actions/conditions.js");
+		const { agentWithGear, fight, tokensDrawn, viewScene } = await import("./helpers.js");
+		const findings = [];
+		let measured = 0;
+		const audit = (where, element) => {
+			expect(element, where).toBeTruthy();
+			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
+			measured += auditLayout(element, { all: true }).length;
+		};
+		const agent = await agentWithGear();
+		const thug = await importFromPack("npcs", "Thug");
+		await viewScene([{ actor: agent, x: 5, y: 5 }, { actor: thug, x: 7, y: 5, disposition: CONST.TOKEN_DISPOSITIONS.HOSTILE }]);
+		const [agentToken, thugToken] = await tokensDrawn(agent, thug);
+		const combat = await fight([agentToken, thugToken], [20, 10]);
+		await combat.startCombat();
+		// Two timed conditions and one with no end, on the Thug (whose sheet has the search list) and the agent.
+		for (const actor of [thugToken.actor, agentToken.actor]) {
+			await addStatus(actor, "sickened", { rounds: 3 });
+			await addStatus(actor, "fatigued", { rounds: 12 });
+			await addStatus(actor, "flatFooted");
+		}
+		const npcSheet = await renderSheet(thugToken.actor);
+		await waitFor(() => npcSheet.element.querySelector("input[data-condition-rounds]") && npcSheet.element.querySelector(".spycraft-condition__rounds"), { message: "the NPC sheet's rounds box and chips" });
+		audit("NPC sheet conditions", npcSheet.element.querySelector(".spycraft-conditions")?.parentElement);
+		audit("NPC sheet tools row", npcSheet.element.querySelector(".spycraft-conditions__tools"));
+		const agentSheet = await renderSheet(agentToken.actor);
+		await waitFor(() => agentSheet.element.querySelector(".spycraft-condition__rounds"), { message: "the agent sheet's chips" });
+		audit("agent sheet conditions", agentSheet.element.querySelector(".spycraft-conditions")?.parentElement);
+		const add = agentSheet.element.querySelector("[data-action=addCondition]");
+		if (add) {
+			answerDialog(async (_dialog, element) => {
+				audit("condition picker", element);
+				return "cancel";
+			});
+			add.click();
+			await waitFor(() => measured > 0 && !document.querySelector(".spycraft-condition-picker"), { message: "the picker measured and closed" });
+		}
+		agentToken.control({ releaseOthers: true });
+		canvas.hud.token.bind(agentToken);
+		const hudBox = await waitFor(() => canvas.hud.token.element?.querySelector(".spycraft-hud-rounds"), { message: "the HUD's rounds box" });
+		audit("token HUD rounds box", hudBox);
+		expect(findings, listed(findings)).toEqual([]);
+		expect(measured, "the pieces measured").toBeGreaterThan(10);
+		await canvas.hud.token.close();
+		await npcSheet.close();
+		await agentSheet.close();
+	}, BUILDING);
+
+	// What M156 adds: the wrap-up card's lines and its three buttons, and the dials' rows on the GC Toolkit's Settings
+	// page (choices and ticks).
+	it("the wrap-up card and the fight's dials on the Settings page (M156)", async () => {
+		const { postWrapUp } = await import("../../module/actions/wrap-up.js");
+		const { addStatus } = await import("../../module/actions/conditions.js");
+		const { agentWithGear, fight, viewScene } = await import("./helpers.js");
+		const findings = [];
+		let measured = 0;
+		const audit = (where, element) => {
+			expect(element, where).toBeTruthy();
+			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
+			measured += auditLayout(element, { all: true }).length;
+		};
+		const agent = await agentWithGear();
+		const thug = await importFromPack("npcs", "Thug");
+		await viewScene([
+			{ actor: agent, x: 5, y: 5, disposition: CONST.TOKEN_DISPOSITIONS.FRIENDLY },
+			{ actor: thug, x: 7, y: 5, disposition: CONST.TOKEN_DISPOSITIONS.HOSTILE }
+		]);
+		const tokens = await waitFor(() => {
+			const drawn = canvas.tokens.placeables.filter((token) => token.targetArrows);
+			return drawn.length === 2 && drawn;
+		}, { message: "the tokens drawn" });
+		const combat = await fight(tokens, [20, 10]);
+		await combat.startCombat();
+		await addStatus(tokens.find((token) => token.document.actorId === thug.id).actor, "unconscious");
+		// The card a deleted fight would post, drawn while the fight is still there so it can be measured on its own.
+		const message = await postWrapUp(combat);
+		const card = await waitFor(() => document.querySelector(`#chat [data-message-id="${message.id}"]`)?.querySelectorAll("[data-wrap-up-action]").length === 3
+			&& document.querySelector(`#chat [data-message-id="${message.id}"]`), { message: "the wrap-up card's buttons" });
+		audit("wrap-up card", card);
+		await combat.delete();
+		const toolkit = await game.system.api.openGmToolkit();
+		await waitFor(() => toolkit?.rendered, { message: "the toolkit" });
+		await openTab(toolkit, "settings");
+		const group = await waitFor(() => toolkit.element.querySelector(".spycraft-settings__group[data-settings-group=fight]"), { message: "the dials' group" });
+		expect(group.querySelectorAll(".spycraft-settings__row").length, "a row per dial").toBeGreaterThan(6);
+		audit("the dials", group);
+		await toolkit.close({ animate: false });
+		expect(findings, listed(findings)).toEqual([]);
+		expect(measured, "the pieces measured").toBeGreaterThan(10);
+	}, BUILDING);
+
+	// What M151 adds: the GC's pick of where a stray hit lands, with the attacker and two Thugs in reach, and a
+	// shuriken's split of its 3 attacks between two targets.
+	it("the stray hit's pick and a shuriken's split (M151)", async () => {
+		const { strayPick } = await import("../../module/actions/critical-miss.js");
+		const { splitKicks } = await import("../../module/actions/strikes.js");
+		const { agentWithGear, viewScene } = await import("./helpers.js");
+		const findings = [];
+		let measured = 0;
+		const audit = (where, element) => {
+			expect(element, where).toBeTruthy();
+			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
+			measured += auditLayout(element, { all: true }).length;
+		};
+		const agent = await agentWithGear([]);
+		const thug = await importFromPack("npcs", "Thug");
+		await viewScene([
+			{ actor: agent, x: 5, y: 5, disposition: CONST.TOKEN_DISPOSITIONS.FRIENDLY },
+			...[[9, 5], [10, 5], [9, 7]].map(([x, y]) => ({ actor: thug, x, y, disposition: CONST.TOKEN_DISPOSITIONS.HOSTILE }))
+		]);
+		const tokens = await waitFor(() => {
+			const drawn = canvas.tokens.placeables.filter((token) => token.targetArrows);
+			return drawn.length === 4 && drawn;
+		}, { message: "the tokens drawn" });
+		const thugs = tokens.filter((token) => token.document.actorId !== agent.id);
+		canvas.tokens.setTargets([]);
+		let options = 0;
+		answerDialog((_dialog, element) => {
+			options = element.querySelectorAll("option").length;
+			audit("stray pick", element);
+		});
+		await strayPick(agent, { attack: { target: { uuid: thugs[0].actor.uuid } } }, { feet: 30 });
+		expect(options, "two Thugs and the attacker").toBe(3);
+		answerDialog((_dialog, element) => audit("shuriken split", element));
+		await splitKicks({ attacks: 3, text: "Shuriken" }, { token: thugs[0], actor: thugs[0].actor }, thugs.slice(1).map((token) => ({ token, actor: token.actor })),
+			{ hint: "spycraft.knownBoxes.flurrySplitHint", tooMany: "spycraft.knownBoxes.flurryTooMany" });
+		expect(findings, listed(findings)).toEqual([]);
+		expect(measured, "the pieces measured").toBeGreaterThan(2);
+	}, BUILDING);
 });

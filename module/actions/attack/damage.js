@@ -153,7 +153,9 @@ export function damageFor(actor, {
 		area: attackArea({ weapon, qualities, profile, types, formula: spec.formula, effects }),
 		qualities: qualities.map((quality) => quality.code).filter((code) => ["TKD", "BLD", "INJ"].includes(code)),
 		// A contagion loaded on or smeared on the weapon (p303, p337; M117): module/actions/weapon-contagions.js.
-		...(weapon?.getFlag?.(SYSTEM_ID, LOADED_CONTAGION_FLAG) ? { contagion: weapon.getFlag(SYSTEM_ID, LOADED_CONTAGION_FLAG) } : {}),
+		// A contact dose goes in only with a melee or unarmed hit (p337; M150).
+		...(weapon?.getFlag?.(SYSTEM_ID, LOADED_CONTAGION_FLAG)
+			? { contagion: { ...weapon.getFlag(SYSTEM_ID, LOADED_CONTAGION_FLAG), touch: kind === "melee" || kind === "unarmed" } } : {}),
 		keen,
 		subdualDcBonus: action === "pummel" ? Math.max(1, strMod) : 0,
 		// Feats that make the hit's Damage and Fortitude saves harder, or its blast's Reflex save (This… is my Boom Stick!,

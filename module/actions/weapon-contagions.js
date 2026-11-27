@@ -24,7 +24,7 @@ import { rollSave } from "./save.js";
  * @returns {Promise<string>}
  */
 async function exposeToLoad(actor, load) {
-	const line = await exposeTo(actor, load.contagion, load.name ?? contagionName(load.contagion), "injury");
+	const line = await exposeTo(actor, load.contagion, load.name ?? contagionName(load.contagion), load.delivery === "contact" ? "contact" : "injury");
 	return line || t("spycraft.covert.shrugged", { name: actor.name });
 }
 
@@ -41,7 +41,8 @@ async function onContaminatedHit(actor, hit, lost) {
 	const damage = (hit.amounts ?? []).reduce((sum, amount) => sum + (Number(amount) || 0), 0);
 	const exposure = weaponExposure({
 		injector, special: targetKind(actor) === "special", lethal: (hit.types ?? ["lethal"]).includes("lethal"),
-		wounds: lost.wounds ?? 0, savedBy: Number.isFinite(lost.savedBy) ? lost.savedBy : null, damage
+		wounds: lost.wounds ?? 0, savedBy: Number.isFinite(lost.savedBy) ? lost.savedBy : null, damage,
+		contact: load.delivery === "contact", touch: Boolean(load.touch)
 	});
 	const name = load.name || contagionName(load.contagion);
 	if (exposure.exposed) await postNote(actor, await exposeToLoad(actor, load), { mode: "gm" });
@@ -62,7 +63,11 @@ async function onContaminatedHit(actor, hit, lost) {
  * @param {{contagion: string, name: string, item?: string}} load
  */
 export async function loadWeapon(weapon, load) {
-	await weapon.setFlag(SYSTEM_ID, LOADED_CONTAGION_FLAG, { contagion: load.contagion, name: load.name, item: load.item ?? "", weapon: weapon.uuid });
+	await weapon.setFlag(SYSTEM_ID, LOADED_CONTAGION_FLAG, {
+		contagion: load.contagion, name: load.name, item: load.item ?? "", weapon: weapon.uuid,
+		// On contact, any melee or unarmed hit delivers it; otherwise it must get into a wound (p337; M150).
+		delivery: load.delivery === "contact" ? "contact" : "injury"
+	});
 }
 
 /**

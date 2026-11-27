@@ -1,7 +1,9 @@
 import { forceHitSaves } from "../actions/feat-rules.js";
-import { refundRollerDice, rollBoost, spendRollerDice } from "../actions/action-dice.js";
+import { refundRollerDice, rollBoost, rollerDice, spendRollerDice } from "../actions/action-dice.js";
+import { generousHelper, spendHelperDie } from "../actions/check-feats.js";
+import { askActiveGm, askOrRun, noteNoGm, onceAtATime, serialQueue } from "../queries.js";
 import { savedHalf, shedArmor } from "../actions/area.js";
-import { applyDamage, targetKind } from "../actions/damage.js";
+import { applyDamage, applyReportedDamage, targetKind } from "../actions/damage.js";
 import { closeDrAgainst } from "../actions/style-moves.js";
 import { weaponDrAgainst } from "../rules/guarding.js";
 import { afterHit, spreadByTouch } from "../actions/hazards.js";
@@ -15,11 +17,14 @@ import { formulaDice } from "../rules/falling.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { appendControls, flagState, postCard, postNote, renderCard, showDice } from "./cards.js";
 import { wholeNumber } from "../rules/modifiers.js";
+import { AREA_DAMAGE, PLAYERS_APPLY, PLAYERS_APPLY_DEFAULT, applyHitRefusal, appliesItself, unapplied } from "../rules/apply-hits.js";
+import { safeSetting } from "../settings.js";
+import { noteLingering } from "../actions/hit-undo.js";
 import { saveUnits } from "../actions/gadgets.js";
 import { damageCarriedItem } from "../actions/item-damage.js";
 import { damageAimedItem } from "../actions/item-defense.js";
 import { afterDamageApplied } from "../actions/hit-triggers.js";
-import { hurtPrior, noteHurt } from "../actions/standing.js";
+import { hurtPrior, noteHurt, noteMeleeHurt } from "../actions/standing.js";
 import { spycraftDialog } from "../dialogs.js";
 import { chooseMany } from "../actions/check.js";
 
@@ -36,14 +41,28 @@ const FLAG = "damage";
 /** Damage types a GC may deal by hand from the panel. */
 export const MANUAL_TYPES = Object.freeze(Object.keys(DAMAGE_KINDS).filter((type) => type !== "sneakAttack"));
 
-/** Areas whose card deals the damage to everyone caught, the target included. */
-const AREA_DAMAGE = new Set(["blast", "cone", "cluster"]);
+
+/** World setting: whether players apply their own hits (M152; module/rules/apply-hits.js). */
+const PLAYERS_APPLY_SETTING = "playersApply";
+
+/** The GC's query applying a player's hit to its card's target (M152). */
+const APPLY_QUERY = `${SYSTEM_ID}.applyHit`;
+
+/** @returns {string} The `playersApply` setting. */
+const playersApply = () => safeSetting(PLAYERS_APPLY_SETTING, PLAYERS_APPLY_DEFAULT);
 
 /**
  * @param {ChatMessage|undefined} message
  * @returns {object|null}
  */
 const damageState = (message) => flagState(message, FLAG);
+
+/**
+ * The actor a card's hit is bound to, if it's still there.
+ * @param {object|null|undefined} state
+ * @returns {Actor|null}
+ */
+const cardTarget = (state) => (state?.target ? fromUuidSync(state.target) : null);
 
 /**
  * Whether action dice may boost a hit's damage: plain lethal damage only (p335–342).
@@ -198,6 +217,13 @@ async function applyTo(message, actors, options) {
 	// A Reflex save rolled against acid halves it (p335); acid and fire then linger (module/actions/hazards.js).
 	// The targets hit, as they stood before, for what a drop gives once the card records them (M65).
 	const landedOn = [];
+	// Each target is recorded as its hit is dealt, not once all are, so a failure on one doesn't leave Apply live over
+	// those already hit (M149). The saves go one after another, each with everyone recorded so far.
+	const saves = serialQueue();
+	const record = (actor) => {
+		state.applied.push({ uuid: actor.uuid, name: actor.name });
+		return saves(() => saveState(message, state));
+	};
 	await Promise.all(hit.map(async (actor) => {
 		// The target's own resistance to sneak attack damage takes it off each hit (p174, p187, p190).
 		const hits = options?.hits ?? state.hits;
@@ -219,9 +245,17 @@ async function applyTo(message, actors, options) {
 		const before = health();
 		const prior = { wounds: actor.system.wounds?.value ?? 0, statuses: [...actor.statuses], total };
 		const hurtFrom = hurtPrior(actor);
-		const landed = await applyDamage(actor, dealt);
+		let applied;
+		try {
+			applied = await applyReportedDamage(actor, dealt);
+		} finally {
+			await record(actor);
+		}
+		const { landed, reportId } = applied;
 		if (landed) landedOn.push({ actor, prior, hurtFrom });
-		await afterHit(actor, dealt, landed);
+		// What the hit leaves lingering, for its report's undo (M152): acid it starts, and a fire it sets.
+		const lingering = await afterHit(actor, dealt, landed);
+		if (reportId && (lingering.acid || lingering.burning)) await noteLingering(reportId, actor, lingering);
 		// A trick's or feat's saves on a hit, at the damage dealt (module/actions/feat-rules.js). Some need the hit to have cost
 		// a special character vitality or wounds (`hurt`, Fatal Attack, p69).
 		const hurt = actor.system.damageKind !== "special" || health() < before;
@@ -230,12 +264,12 @@ async function applyTo(message, actors, options) {
 		// An unarmed hit passes contagious diseases each way (p337).
 		if (state.touch && state.attacker) await spreadByTouch(fromUuidSync(state.attacker), actor);
 	}));
-	state.applied.push(...hit.map((actor) => ({ uuid: actor.uuid, name: actor.name })));
-	await saveState(message, state);
 	// An opponent dropped (Stone Cold, Overrun), and a hit a Triggerman may deal back (p46, p86, p207).
 	for (const { actor, prior } of landedOn) await afterDamageApplied(message, state, actor, prior);
 	// An attack that costs 5 vitality or a wound opens its target to the attacker's Threaten (p363).
 	if (state.attacker) for (const { actor, hurtFrom } of landedOn) await noteHurt(actor, state.attacker, hurtFrom);
+	// A melee weapon's damage counts for its attacker's Unbeatable Stance for the rest of the fight (p182; M151).
+	if (state.attacker && state.attackKind === "melee") for (const { actor, hurtFrom } of landedOn) await noteMeleeHurt(actor, state.attacker, hurtFrom);
 }
 
 /** The d6 results on which acid hits armor of each type rather than the clothes (p335). */
@@ -280,7 +314,7 @@ async function acidOnArmor(actor, damage, types) {
  */
 async function itemSaves(message) {
 	const state = damageState(message);
-	const target = state?.target ? fromUuidSync(state.target) : canvas.tokens?.controlled[0]?.actor ?? null;
+	const target = cardTarget(state) ?? canvas.tokens?.controlled[0]?.actor ?? null;
 	if (!target) return warn("spycraft.damage.noTargets");
 	const units = saveUnits(target);
 	if (!units.length) return warn("spycraft.damage.noItems", { name: target.name });
@@ -342,7 +376,7 @@ async function hitAimedItem(message) {
  */
 async function applyThroughCover(message) {
 	const state = damageState(message);
-	const target = state?.target ? fromUuidSync(state.target) : null;
+	const target = cardTarget(state);
 	if (!state?.cover || !target) return warn("spycraft.damage.noTargets");
 	const shield = canvas.tokens?.controlled.find((token) => token.actor && token.actor !== target)?.actor ?? null;
 	const lines = [];
@@ -420,6 +454,49 @@ async function boostHit(message, index) {
 	await saveState(message, fresh);
 }
 
+/** The GC's query saving a teammate's Generous boost to a card they don't own. */
+const GENEROUS_QUERY = `${SYSTEM_ID}.generousDamage`;
+
+/**
+ * Whether a hit on a card may still take a boost: nothing applied, a kind that may be boosted, and no die on it yet
+ * (only 1 action die boosts each damage result, p63).
+ * @param {object} state
+ * @param {number} index
+ * @returns {boolean}
+ */
+const hitBoostable = (state, index) => Boolean(state?.hits?.[index]) && !state.hits[index].boosted && !state.heldInstead
+	&& !state.applied.length && boostable(state.types);
+
+/**
+ * Save a teammate's Generous die to a hit, on the GC's client (or the card's owner's). Refused once the hit has a die.
+ * @param {{message: string, index: number, total: number, helper: string}} data
+ * @param {{user: User}} context
+ * @returns {Promise<boolean>}
+ */
+async function answerGenerous({ message: id, index, total, helper }, { user }) {
+	const message = game.messages.get(id);
+	const state = damageState(message);
+	// As the button asks it (module/actions/check-feats.js generousHelper): the asking user's agent, holding Generous.
+	const holder = state?.attacker ? generousHelper(fromUuidSync(state.attacker), user) : null;
+	if (!message?.isOwner || !helper || holder?.uuid !== helper || !hitBoostable(state, index) || !Number.isFinite(total)) return false;
+	state.hits[index] = { ...state.hits[index], total: state.hits[index].total + total, boosted: true, generous: helper };
+	await saveState(message, state);
+	return true;
+}
+
+/**
+ * A Pointman's Generous die on a teammate's damage (p41; M148): spent and rolled from their own dice, with their own
+ * action die modifiers, and handed back if the hit took a die meanwhile (module/actions/check-feats.js spendHelperDie).
+ * @param {ChatMessage} message
+ * @param {number} index
+ */
+async function generousHit(message, index) {
+	const helper = game.user.character;
+	if (!helper || !hitBoostable(damageState(message), index)) return;
+	await spendHelperDie(helper, message, (total) => askOrRun(GENEROUS_QUERY, answerGenerous, { message: message.id, index, total, helper: helper.uuid },
+		{ local: message.isOwner }));
+}
+
 /**
  * Acid on a threat or critical (p335; M142): the attacker spends up to 3 action dice to have the acid hit as many of the
  * target's carried items, picked before the hit is applied. Each saves at the start of every round the acid lingers
@@ -428,7 +505,7 @@ async function boostHit(message, index) {
  */
 async function pickAcidItems(message) {
 	const state = damageState(message);
-	const target = state?.target ? fromUuidSync(state.target) : null;
+	const target = cardTarget(state);
 	if (!state?.acidThreat || !target || state.applied.length || state.acidItems?.length) return warn("spycraft.damage.noTargets");
 	const units = saveUnits(target);
 	if (!units.length) return warn("spycraft.damage.noItems", { name: target.name });
@@ -464,12 +541,142 @@ async function dealVengeance(message) {
  * @returns {Actor[]}
  */
 function squareMates(state) {
-	const target = state.target ? fromUuidSync(state.target) : null;
+	const target = cardTarget(state);
 	const token = target ? actorToken(target)?.object ?? actorToken(target) : null;
 	if (!token?.document || !canvas.ready || canvas.scene?.id !== token.document.parent?.id) return [];
 	const own = footprint(token);
 	return canvas.tokens.placeables.filter((other) => other !== token && other.actor && targetKind(other.actor) && footprintsOverlap(own, footprint(other)))
 		.map((other) => other.actor);
+}
+
+/**
+ * Whether a critical on a card may buy a critical injury on its target instead of wounds (p331), at bulletproof's or
+ * gritty's price.
+ * @param {object} state
+ * @param {Actor|null} target
+ * @returns {boolean}
+ */
+function injuryOffered(state, target) {
+	if (!target || targetKind(target) !== "special") return false;
+	const vitality = target.system.vitality?.value ?? 0;
+	return vitality > 0 && state.criticalDice >= injuryPrice(vitality, state.injuryCost ?? 0);
+}
+
+/**
+ * Why a user may not apply a card's hit to its own target, or null when they may (module/rules/apply-hits.js).
+ * @param {ChatMessage} message
+ * @param {object} state
+ * @param {User} user
+ * @returns {string|null}
+ */
+function applyRefusal(message, state, user) {
+	const target = cardTarget(state);
+	const attacker = state?.attacker ? fromUuidSync(state.attacker) : null;
+	return applyHitRefusal({
+		setting: playersApply(),
+		isGM: user.isGM,
+		ownsCard: message.testUserPermission(user, "OWNER"),
+		ownsAttacker: Boolean(attacker?.testUserPermission(user, "OWNER")),
+		ownsTarget: Boolean(target?.testUserPermission(user, "OWNER")),
+		hasTarget: Boolean(target && targetKind(target)),
+		applied: state.applied.some((entry) => entry.uuid === target?.uuid),
+		heldInstead: Boolean(state.heldInstead),
+		area: AREA_DAMAGE.has(state.area?.kind),
+		cover: Boolean(state.cover),
+		aimItem: Boolean(state.aimItem)
+	});
+}
+
+/** Cards whose hit is being applied on this client, by id, so a second click or query waits for none and lands no second hit. */
+const applying = onceAtATime();
+
+/**
+ * Apply a card's hit to its own target, here, once.
+ * @param {ChatMessage} message
+ * @param {"wounds"|"injury"} critical
+ * @returns {Promise<boolean>} Whether it was applied.
+ */
+function applyHere(message, critical) {
+	return applying(message.id, async () => {
+		const state = damageState(message);
+		const target = cardTarget(state);
+		if (!target) {
+			warn("spycraft.damage.noTargets");
+			return false;
+		}
+		if (state.applied.some((entry) => entry.uuid === target.uuid)) return false;
+		await applyTo(message, [target], { critical: critical === "injury" && injuryOffered(state, target) ? "injury" : "wounds" });
+		return true;
+	}, false);
+}
+
+/**
+ * Apply a card's hit to its own target: here for the GC or a player who owns both the card and the target, and otherwise
+ * through the active GC's client, for a player who rolled the hit or is hit by it (M152).
+ * @param {ChatMessage} message
+ * @param {"wounds"|"injury"} critical
+ * @returns {Promise<boolean>}
+ */
+async function applyOwnTarget(message, critical) {
+	const state = damageState(message);
+	const target = cardTarget(state);
+	// With no target, applyHere says so.
+	if (!target || game.user.isGM || (target.isOwner && message.isOwner)) return applyHere(message, critical);
+	const refusal = applyRefusal(message, state, game.user);
+	if (refusal) {
+		warn(`spycraft.applyHit.refused.${refusal}`);
+		return false;
+	}
+	noteNoGm();
+	const done = await askActiveGm(APPLY_QUERY, { messageId: message.id, critical });
+	if (done === false) warn("spycraft.applyHit.refused.gc");
+	return Boolean(done);
+}
+
+/**
+ * The GC's side of a player's Apply (M152): the asker must be allowed it (applyHitRefusal), and only the card's own
+ * target takes the hit, through the actor's hit queue as any hit does.
+ * @param {{messageId: string, critical?: string}} data
+ * @param {{user: User}} context
+ * @returns {Promise<boolean>}
+ */
+async function onApplyQuery({ messageId, critical } = {}, { user }) {
+	const message = game.messages.get(messageId);
+	const state = damageState(message);
+	if (!state || !message.isOwner || !user || applyRefusal(message, state, user)) return false;
+	return applyHere(message, critical === "injury" ? "injury" : "wounds");
+}
+
+/**
+ * A player's new damage card applies itself when the setting says so (`playersApply` "auto"), unless a choice is left.
+ * On the poster's client.
+ * @param {ChatMessage} message
+ * @param {object} _options
+ * @param {string} userId
+ */
+function applyOnRoll(message, _options, userId) {
+	if (userId !== game.user.id || game.user.isGM || playersApply() !== "auto") return;
+	const state = damageState(message);
+	if (!state?.attacker) return;
+	const target = cardTarget(state);
+	const ready = appliesItself({
+		setting: playersApply(), isGM: false, mayApply: !applyRefusal(message, state, game.user),
+		injuryChoice: injuryOffered(state, target), acidChoice: Boolean(state.acidThreat && !state.acidItems?.length), vengeance: state.vengeance > 0
+	});
+	if (ready) applyOwnTarget(message, "wounds").catch((error) => console.error(error));
+}
+
+/**
+ * Take one target off a card's applied list, for an undone hit (module/actions/hit-undo.js), so Apply shows again.
+ * @param {ChatMessage} message
+ * @param {string} uuid
+ * @returns {Promise<boolean>}
+ */
+export async function unmarkApplied(message, uuid) {
+	const state = damageState(message);
+	if (!state || !message.isOwner || !state.applied.some((entry) => entry.uuid === uuid)) return false;
+	await saveState(message, { ...state, applied: unapplied(state.applied, uuid) });
+	return true;
 }
 
 /**
@@ -483,14 +690,13 @@ async function onAction(message, button) {
 	switch (button.dataset.damageAction) {
 		case "boost":
 			return boostHit(message, Number(button.dataset.hit));
+		case "generous":
+			return generousHit(message, Number(button.dataset.hit));
 		case "vengeance":
 			return dealVengeance(message);
 		case "apply":
-		case "injury": {
-			const target = state.target ? fromUuidSync(state.target) : null;
-			if (!target) return warn("spycraft.damage.noTargets");
-			return applyTo(message, [target], { critical: button.dataset.damageAction === "injury" ? "injury" : "wounds" });
-		}
+		case "injury":
+			return applyOwnTarget(message, button.dataset.damageAction === "injury" ? "injury" : "wounds");
 		case "square":
 			return applyTo(message, squareMates(state).filter((actor) => !state.applied.some((entry) => entry.uuid === actor.uuid)));
 		case "cover":
@@ -519,7 +725,7 @@ function controlsFor(state, message) {
 	if (state.heldInstead) return [];
 	const controls = [];
 	const attacker = state.attacker ? fromUuidSync(state.attacker) : null;
-	const target = state.target ? fromUuidSync(state.target) : null;
+	const target = cardTarget(state);
 	const untouched = !state.applied.length;
 	// The boosted total is saved to the card, so only its author may boost it.
 	if (attacker?.isOwner && message.isOwner && untouched && boostable(state.types)) {
@@ -528,6 +734,17 @@ function controlsFor(state, message) {
 			controls.push({
 				action: "boost", icon: "fa-solid fa-dice", data: { hit: String(index) },
 				label: state.hits.length > 1 ? t("spycraft.damage.boostHit", { hit: index + 1 }) : t("spycraft.damage.boost")
+			});
+		});
+	}
+	// Generous: a Pointman the attacker can see or hear may boost the damage with a die of their own (p41; M148).
+	const helper = generousHelper(attacker);
+	if (helper) {
+		state.hits.forEach((_hit, index) => {
+			if (!hitBoostable(state, index)) return;
+			controls.push({
+				action: "generous", icon: "fa-solid fa-hand-holding-heart", data: { hit: String(index) },
+				label: t("spycraft.featRules.generous", { name: helper.name, die: rollerDice(helper).die })
 			});
 		});
 	}
@@ -548,13 +765,11 @@ function controlsFor(state, message) {
 	} else if (open && state.cover) {
 		// A hit on the cover has to get through it first (p347).
 		if (game.user.isGM) controls.push({ action: "cover", icon: "fa-solid fa-shield-halved", label: t("spycraft.damage.throughCover", { name: state.targetName || target.name }) });
-	} else if (open && canApply(target)) {
+	} else if (open && (canApply(target) || !applyRefusal(message, state, game.user))) {
+		// A player's own hit, or one on their own character, goes through the GC's client (M152).
 		controls.push({ action: "apply", icon: "fa-solid fa-heart-crack", label: t("spycraft.damage.applyTo", { name: state.targetName || target.name }) });
 		// Enough dice on a critical may buy a critical injury instead of wounds (p331), at bulletproof's or gritty's price.
-		const vitality = target.system.vitality?.value ?? 0;
-		if (targetKind(target) === "special" && vitality > 0 && state.criticalDice >= injuryPrice(vitality, state.injuryCost ?? 0)) {
-			controls.push({ action: "injury", icon: "fa-solid fa-user-injured", label: t("spycraft.damage.applyInjury") });
-		}
+		if (injuryOffered(state, target)) controls.push({ action: "injury", icon: "fa-solid fa-user-injured", label: t("spycraft.damage.applyInjury") });
 	}
 	// A flamethrower's hit burns everyone else in the target's square too (p315).
 	if (state.square && game.user.isGM && hitAlready(target) && squareMates(state).some((actor) => !hitAlready(actor))) {
@@ -605,8 +820,7 @@ export const damageCardState = damageState;
  * @returns {Promise<void>}
  */
 export async function applyThroughBarrier(message, dr) {
-	const state = damageState(message);
-	const target = state?.target ? fromUuidSync(state.target) : null;
+	const target = cardTarget(damageState(message));
 	if (!target) return void warn("spycraft.damage.noTargets");
 	return applyTo(message, [target], { barrierDr: Math.max(0, Math.trunc(Number(dr) || 0)) });
 }
@@ -673,5 +887,38 @@ export async function dealDamage(form) {
 
 /** Called during init. */
 export function registerDamageCard() {
+	CONFIG.queries[GENEROUS_QUERY] = answerGenerous;
+	CONFIG.queries[APPLY_QUERY] = onApplyQuery;
+	game.settings.register(SYSTEM_ID, PLAYERS_APPLY_SETTING, {
+		name: "spycraft.settings.playersApply.name",
+		hint: "spycraft.settings.playersApply.hint",
+		scope: "world",
+		config: true,
+		type: new foundry.data.fields.StringField({
+			required: true,
+			initial: PLAYERS_APPLY_DEFAULT,
+			choices: Object.fromEntries(PLAYERS_APPLY.map((value) => [value, `spycraft.settings.playersApply.${value}`]))
+		})
+	});
 	Hooks.on("renderChatMessageHTML", activateDamageCard);
+	Hooks.on("createChatMessage", applyOnRoll);
+}
+
+/**
+ * What a damage card waits on, for the list at the head of the combat tracker (module/chat/waiting.js, M152): its bound
+ * target not yet hit, or a hit waiting to get through cover. An area's hits wait on its area card, and a hit aimed at an
+ * item on no one.
+ * @param {ChatMessage} _message
+ * @param {object} state The card's damage flag.
+ * @returns {import("./waiting.js").WaitingEntry|null}
+ */
+export function damageWaiting(_message, state) {
+	if (!state.target || AREA_DAMAGE.has(state.area?.kind) || state.aimItem) return null;
+	const target = fromUuidSync(state.target);
+	if (!target || !targetKind(target)) return null;
+	return {
+		kind: state.cover ? "cover" : "damage",
+		pending: !state.heldInstead && !state.applied.some((entry) => entry.uuid === target.uuid),
+		label: () => t(state.cover ? "spycraft.waiting.cover" : "spycraft.waiting.damage", { weapon: state.weapon || t("spycraft.damage.title"), name: state.targetName || target.name })
+	};
 }

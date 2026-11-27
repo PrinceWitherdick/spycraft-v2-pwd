@@ -1,7 +1,7 @@
 import { appendControls, flagState, flaggedMessages, postCard, postNote, renderCard } from "../chat/cards.js";
 import { cardState } from "../chat/check-card.js";
 import { t, warn } from "../i18n.js";
-import { askActiveGm } from "../queries.js";
+import { askActiveGm, mayPlaceOn } from "../queries.js";
 import {
 	CLUSTER,
 	HOT_CASING,
@@ -28,11 +28,16 @@ import {
 	groundZero,
 	hotCasing,
 	ricochetDistance,
+	safeRegionData,
 	smothered,
 	splashDamage,
-	squaresOutline
+	squaresOutline,
+	stepOutOfRing
 } from "../rules/areas.js";
+import { squareKey } from "../rules/grapple.js";
+import { placeTokens, squareOf, takenSquares } from "./token-moves.js";
 import { cardOutcome } from "../rules/check-card.js";
+import { foldsSave } from "../rules/apply-hits.js";
 import { contagion, contagionIds } from "../rules/contagions.js";
 import { SQUARE_DEFENSE, parseRange, rangePenalty } from "../rules/combat.js";
 import { ACID_SHED, acidShed, damageSaveDc } from "../rules/damage.js";
@@ -47,13 +52,14 @@ import { TRAIL_FLAG, registerAreaTrails } from "./area-trail.js";
 import { activeCampaign } from "./campaign.js";
 import { askNumber, chooseOption, coverOptions, formDialog, num } from "./check.js";
 import { addStatus, swapLines } from "./conditions.js";
-import { applyDamage, isCharacter, registerSaveConsequence, targetKind } from "./damage.js";
-import { combatantOf } from "./initiative.js";
+import { applyDamage, isCharacter, postHitReport, registerSaveConsequence, targetKind } from "./damage.js";
+import { addFluid, combatantOf } from "./initiative.js";
+import { failedSaveFluid } from "../rules/initiative.js";
 import { afterHit, contagionName, exposeTo, keyOf, startFire, startGas, startLight } from "./hazards.js";
 import { flatSave, rollSave } from "./save.js";
 import { actorToken } from "./scene.js";
 import { hurtPrior, noteHurt } from "./standing.js";
-import { blastCover, blastMoves, shieldedFrom } from "./map-reading.js";
+import { blastCover, blastMoves, offCanvas, shieldedFrom } from "./map-reading.js";
 import { ownCover } from "./cover-feats.js";
 import { EFFECT_FLAG } from "./effects.js";
 import { cachedHolders } from "./team-rules.js";
@@ -312,20 +318,32 @@ export function flaggedSquares(scene, from, key, keep) {
 }
 
 /**
+ * File a failed save's cost to the count when it has no card to do it (Table 5.2, p326; M150).
+ * @param {Actor} actor
+ * @param {{event: string, value: number}} fluid From failedSaveFluid.
+ * @returns {Promise<boolean>}
+ */
+const fileFailedSave = (actor, fluid) => addFluid(actor, fluid.event, fluid.value);
+
+/**
  * The GM's side of createRegion. Players may only place the system's own areas.
  * @param {{scene: string, data: object}} input
+ * @param {{user: User}} [context]
  * @returns {Promise<string|null>}
  */
-async function onRegionQuery({ scene, data, remove = null }) {
+async function onRegionQuery({ scene, data, remove = null }, { user } = {}) {
 	const document = game.scenes.get(scene);
+	// Only someone with a token on the scene, and only a Region the system itself would draw (M149).
+	if (!mayPlaceOn(user, document)) return null;
 	// A doused square set alight goes (M146); no other Region may be removed this way.
 	if (document && remove) {
 		const region = document.regions.get(remove);
 		if (region?.getFlag(SYSTEM_ID, "doused")) await region.delete();
 		return null;
 	}
-	if (!document || !data?.flags?.[SYSTEM_ID]) return null;
-	const [region] = await document.createEmbeddedDocuments("Region", [data]);
+	const clean = safeRegionData(data, { flagKey: SYSTEM_ID, visibilities: Object.values(CONST.REGION_VISIBILITY) });
+	if (!clean) return null;
+	const [region] = await document.createEmbeddedDocuments("Region", [clean]);
 	return region?.uuid ?? null;
 }
 
@@ -538,6 +556,21 @@ const casingOf = (weapon) => (weapon?.system?.rules?.length ? hotCasing(upgradeE
  * @returns {object|null}
  */
 const areaState = (message) => flagState(message, AREA_FLAG);
+
+/**
+ * What an area card waits on, for the list at the head of the combat tracker (module/chat/waiting.js, M152): a target
+ * with damage not yet applied, until the card is applied.
+ * @param {ChatMessage} _message
+ * @param {object} state The card's area flag.
+ * @returns {import("../chat/waiting.js").WaitingEntry}
+ */
+export function areaWaiting(_message, state) {
+	return {
+		kind: "area",
+		pending: !state.applied && (state.targets ?? []).some((entry) => entry.amount > 0 && !entry.applied),
+		label: () => t("spycraft.waiting.area", { name: state.name ?? "" })
+	};
+}
 
 /**
  * The line an area card shows for one target.
@@ -1042,12 +1075,32 @@ async function askSaveOptions(targets, state) {
 				// The walls between them and the blast, with their own and their side's cover and its likely rises (p347; M89).
 				cover: actor ? ownCover(actor, token?.object ?? null, walls, holders) : walls,
 				moved: moves?.moved ?? "none",
-				toward: moves?.toward ?? false
+				toward: moves?.toward ?? false,
+				// A made save moves them out a ring, if they can move (p338; M150).
+				moveOut: Boolean(token) && !actor?.system?.conditionEffects?.immobile
 			};
 		}),
 		coverOptions: coverOptions(),
 		moveOptions: ["none", "half", "full"].map((value) => ({ value, label: t(`spycraft.area.moved.${value}`) }))
 	}, t("spycraft.area.savesTitle"), { label: t("spycraft.area.rollSaves"), icon: "fa-solid fa-person-running", width: 560 });
+}
+
+/**
+ * Whether a special character's blast save folds into a line on the area card (M152; module/rules/apply-hits.js).
+ * @param {object} card The save card as it would post.
+ * @returns {boolean}
+ */
+const foldPassed = (card) => foldsSave(cardOutcome(card), card.save);
+
+/**
+ * An area card's record of one save: its card, or the result of one folded into the area card.
+ * @param {number} dc
+ * @param {ChatMessage|{folded: object}|null} rolled
+ * @returns {object}
+ */
+function savePart(dc, rolled) {
+	if (rolled?.folded) return { dc, result: cardOutcome(rolled.folded).result, success: true, folded: true };
+	return { dc, message: rolled?.id ?? null };
 }
 
 /**
@@ -1076,6 +1129,8 @@ async function rollAreaSaves(message) {
 		});
 		// One carrying a susceptible explosive that went off can't save against it (p304).
 		if (state.noReflex?.includes(entry.actor)) saves.reflex.autoFail = true;
+		// Whether a made Reflex save moves them out a ring (p338; M150): the GC's call, and not for anyone trapped.
+		entry.moveOut = Boolean(form[`out-${index}`]) && !form[`trapped-${index}`];
 		const reason = t("spycraft.area.saveReason", { name: state.name, amount: entry.amount });
 		if (entry.kind === "standard") {
 			// Against an explosion, as the cards below are, for the rules that read it (Table 5.2).
@@ -1085,19 +1140,25 @@ async function rollAreaSaves(message) {
 				dc: saves.fortitude.dc,
 				...(await flatSave(actor, "fortitude", saves.fortitude.dc, saves.fortitude.bonus, { against: "explosive", consequence: { type: "blastStun" } }))
 			};
+			// Their saves have no cards to cost the count, so the failures are filed here (Table 5.2, p326; M150).
+			if (entry.reflex.autoFail || entry.reflex.success === false) await fileFailedSave(actor, failedSaveFluid("explosive"));
+			if (entry.fortitude.success === false) await fileFailedSave(actor, failedSaveFluid("explosive", { type: "blastStun" }));
 			continue;
 		}
+		// A Reflex save that can't be made fails, with no card to cost the count (M150).
+		if (saves.reflex.autoFail) await fileFailedSave(actor, failedSaveFluid("explosive"));
 		// Cover is already in the Reflex bonus; the card shows it as its own line.
+		// A save that passed with nothing left on it to do is a line on this card, not a card of its own (M152).
 		const reflex = saves.reflex.autoFail ? null : await rollSave(actor, "reflex", {
 			dc: saves.reflex.dc, reason, against: "explosive", cover: num(form[`cover-${index}`]),
-			modifiers: { unnamed: saves.fortitude.bonus }
+			modifiers: { unnamed: saves.fortitude.bonus }, fold: foldPassed
 		});
 		const fortitude = await rollSave(actor, "fortitude", {
 			dc: saves.fortitude.dc, reason, against: "explosive", modifiers: { unnamed: saves.fortitude.bonus },
-			consequence: { type: "blastStun" }
+			consequence: { type: "blastStun" }, fold: foldPassed
 		});
-		entry.reflex = saves.reflex.autoFail ? { dc: saves.reflex.dc, autoFail: true } : { dc: saves.reflex.dc, message: reflex?.id ?? null };
-		entry.fortitude = { dc: saves.fortitude.dc, message: fortitude?.id ?? null };
+		entry.reflex = saves.reflex.autoFail ? { dc: saves.reflex.dc, autoFail: true } : savePart(saves.reflex.dc, reflex);
+		entry.fortitude = savePart(saves.fortitude.dc, fortitude);
 	}
 	await saveArea(message, state);
 }
@@ -1113,6 +1174,10 @@ async function rollAreaSaves(message) {
 async function applyArea(message) {
 	const state = areaState(message);
 	if (!state || state.applied) return;
+	const region = state.region ? fromUuidSync(state.region) : null;
+	const shape = region ? areaShape(region, state.increment, state.kind === "cone") : null;
+	// Standard NPCs' on-the-spot rolls go on one report for the blast, a line per character, not a card each (M152).
+	const crowd = { lines: [], rolls: [], undo: [] };
 	for (const [index, entry] of state.targets.entries()) {
 		if (entry.applied || !entry.amount) continue;
 		const actor = fromUuidSync(entry.actor);
@@ -1130,25 +1195,35 @@ async function applyArea(message) {
 			qualities: state.qualities ?? [], reason: state.name, source: `${message.id}-${index}`,
 			// The blast increment in feet, for the occupants a vehicle's occupant result reaches (p292; M121).
 			blastFeet: Math.max(0, Number(state.increment) || 0) * SQUARE_FEET,
-			// A critical hit scored on a vehicle or other item doubles the saves it fails, and rolls a vehicle's damage
-			// (p226, p291; M121). A character's critical with a blast is still the GC's.
-			...(state.critical?.target === entry.actor && targetKind(actor) === "item" ? { criticalDice: state.critical.dice } : {}),
+			// A critical hit scored on the attack's own target goes with its blast damage (p334's worked example; M150): on a
+			// vehicle or other item it doubles the saves it fails, and rolls a vehicle's damage (p226, p291; M121).
+			...(state.critical?.target === entry.actor ? { criticalDice: state.critical.dice } : {}),
 			...(state.lasting ? { lasting: state.lasting } : {})
 		};
 		// Evasion leaves nothing at all on a successful save, unless a bomblet found them anyway (p39, p322).
 		entry.evaded = saved && evasion >= 1 && !entry.leapt;
+		const own = entry.kind === "standard" ? { lines: [], rolls: [], undo: [] } : null;
+		if (own) Object.assign(hit, { silent: true, report: own });
 		const hurtFrom = hurtPrior(actor);
 		const landed = entry.evaded ? null : await applyDamage(actor, hit);
+		if (own?.lines.length) {
+			crowd.lines.push(t("spycraft.area.crowdLine", { name: entry.name || actor.name, lines: own.lines.join(" ") }));
+			crowd.rolls.push(...own.rolls);
+			crowd.undo.push(...own.undo);
+		}
 		// An attack that costs 5 vitality or a wound opens its target to the attacker's Threaten (p363).
 		if (landed && state.attacker) await noteHurt(actor, state.attacker, hurtFrom);
 		if (entry.kind === "standard" && entry.fortitude && entry.fortitude.success === false) {
 			await addStatus(actor, "stunned", { rounds: blastStunRounds(entry.fortitude.margin) });
 		}
 		if (!entry.evaded) await afterHit(actor, hit, landed);
+		// A made Reflex save puts them in the nearest square of the next increment out (p338; M150).
+		if (saved && entry.moveOut && !entry.leapt && shape) await stepOut(entry, shape).catch((error) => console.error(error));
 		entry.applied = true;
 	}
 	state.applied = true;
 	await saveArea(message, state);
+	if (crowd.lines.length) await postHitReport(null, { title: t("spycraft.area.crowdTitle", { name: state.name }), reason: state.name, ...crowd });
 	await leaveBehind(state);
 	// A big enough blast this scene may draw Undesired Attention (p406; M125): logged for the event's trigger.
 	const biggest = Math.max(0, ...state.targets.filter((entry) => entry.applied).map((entry) => Number(entry.amount) || 0));
@@ -1156,6 +1231,26 @@ async function applyArea(message) {
 		const { logEvent } = await import("./events.js");
 		await logEvent("blasts", { damage: biggest });
 	}
+}
+
+/**
+ * Move a target who made their Reflex save out to the next increment (p338; M150), as a move the system makes.
+ * @param {object} entry The area card's target.
+ * @param {ReturnType<typeof areaShape>} shape
+ */
+async function stepOut(entry, shape) {
+	const token = entry.token ? fromUuidSync(entry.token) : null;
+	const scene = token?.parent;
+	if (!scene?.grid || scene.grid.type === CONST.GRID_TYPES.GRIDLESS) return;
+	const ring = tokenRing(token, shape);
+	if (ring === null) return;
+	const taken = takenSquares(scene, { except: [token] });
+	const square = stepOutOfRing({
+		from: squareOf(token), size: Math.max(1, Math.round(token.width)), ring,
+		ringOf: (at) => (shape.type === "cone" ? coneRing(at, shape.cone) : circleRing(at, shape.zero)),
+		blocked: (at) => taken.has(squareKey(at))
+	});
+	if (square) await placeTokens(scene, [{ token, square }], "blastSave");
 }
 
 /**
@@ -1253,7 +1348,7 @@ async function deviateMiss(message, { hit = false } = {}) {
 		const size = scene.grid.size;
 		// Carry the aimed point itself that far, so a 2 × 2 Ground Zero aimed on a grid corner lands on one too.
 		const intended = { x: aimed.x + (square.x - Math.floor(start.x)) * size, y: aimed.y + (square.y - Math.floor(start.y)) * size };
-		let landing = stopAtWalls(aimed, intended);
+		let landing = stopAtWalls(scene, aimed, intended);
 		// A shot that hits an obstacle may ricochet off it (p348).
 		if (landing.x !== intended.x || landing.y !== intended.y) {
 			amount = await areaAmount(attack, rolls);
@@ -1349,17 +1444,20 @@ async function ricochet({ scene, from, at, remaining, damage, rolls }) {
 	const start = toSquares(scene, at);
 	const square = deviate({ x: Math.floor(start.x), y: Math.floor(start.y) }, { attackAngle: angle, distance: ricochetDistance(remaining), direction: direction.total });
 	const size = scene.grid.size;
-	return stopAtWalls(at, { x: (square.x + 0.5) * size, y: (square.y + 0.5) * size });
+	return stopAtWalls(scene, at, { x: (square.x + 0.5) * size, y: (square.y + 0.5) * size });
 }
 
 /**
  * Where a deviating shot stops: at the first wall between the square aimed at
- * and where it would land, which it hits instead (p348).
+ * and where it would land, which it hits instead (p348). Only the scene on the canvas has walls to read; on another,
+ * the shot lands where it deviated to, and the user is told (M149).
+ * @param {Scene} scene
  * @param {{x: number, y: number}} origin
  * @param {{x: number, y: number}} destination
  * @returns {{x: number, y: number}}
  */
-function stopAtWalls(origin, destination) {
+function stopAtWalls(scene, origin, destination) {
+	if (offCanvas(scene)) return destination;
 	try {
 		const collision = CONFIG.Canvas.polygonBackends.move.testCollision(origin, destination, { type: "move", mode: "closest" });
 		if (!collision) return destination;

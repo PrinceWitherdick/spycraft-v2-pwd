@@ -622,12 +622,13 @@
 							"per": "mission",
 							"max": "@cell.uses"
 						},
-						"doppelganger": true
+						"doppelganger": true,
+						"value": "@classLevel"
 					}
 				]
 			}
 		],
-		"rulesVersion": 14
+		"rulesVersion": 15
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

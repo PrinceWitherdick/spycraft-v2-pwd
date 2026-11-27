@@ -56,7 +56,6 @@
 			{
 				"id": "upg-bipod-2",
 				"kind": "note",
-				"scope": "attack",
 				"when": {
 					"item": true
 				},

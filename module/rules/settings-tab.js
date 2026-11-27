@@ -30,6 +30,13 @@ export const SETTING_GROUPS = Object.freeze([
 		gmOnly: true
 	},
 	{
+		// The fight's dials (M156, module/actions/dials.js), with M154's passing over and NPC health beside them.
+		id: "fight",
+		title: "spycraft.bookends.settingsGroup",
+		keys: ["budgetDial", "movementDial", "offTurnMovesFree", "npcCantActDial", "flatFootedDial", "actionNotes", "roundHeadline", "passOverUnable", "npcHealth"],
+		gmOnly: true
+	},
+	{
 		id: "rulebook",
 		title: "spycraft.settingsTab.groups.rulebook",
 		keys: [],

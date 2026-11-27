@@ -148,7 +148,8 @@
 					{
 						"type": "classSkill",
 						"key": "@option",
-						"eachOption": true
+						"eachOption": true,
+						"everyClass": true
 					}
 				],
 				"rules": [
@@ -516,152 +517,182 @@
 					{
 						"type": "classSkill",
 						"key": "acrobatics",
-						"option": "acrobatics"
+						"option": "acrobatics",
+						"everyClass": true
 					},
 					{
 						"type": "classSkill",
 						"key": "analysis",
-						"option": "analysis"
+						"option": "analysis",
+						"everyClass": true
 					},
 					{
 						"type": "classSkill",
 						"key": "athletics",
-						"option": "athletics"
+						"option": "athletics",
+						"everyClass": true
 					},
 					{
 						"type": "classSkill",
 						"key": "blend",
-						"option": "blend"
+						"option": "blend",
+						"everyClass": true
 					},
 					{
 						"type": "classSkill",
 						"key": "bluff",
-						"option": "bluff"
+						"option": "bluff",
+						"everyClass": true
 					},
 					{
 						"type": "classSkill",
 						"key": "bureaucracy",
-						"option": "bureaucracy"
+						"option": "bureaucracy",
+						"everyClass": true
 					},
 					{
 						"type": "classSkill",
 						"key": "computers",
-						"option": "computers"
+						"option": "computers",
+						"everyClass": true
 					},
 					{
 						"type": "classSkill",
 						"key": "cultures",
-						"option": "cultures"
+						"option": "cultures",
+						"everyClass": true
 					},
 					{
 						"type": "classSkill",
 						"key": "drive",
-						"option": "drive"
+						"option": "drive",
+						"everyClass": true
 					},
 					{
 						"type": "classSkill",
 						"key": "electronics",
-						"option": "electronics"
+						"option": "electronics",
+						"everyClass": true
 					},
 					{
 						"type": "classSkill",
 						"key": "falsify",
-						"option": "falsify"
+						"option": "falsify",
+						"everyClass": true
 					},
 					{
 						"type": "classSkill",
 						"key": "impress",
-						"option": "impress"
+						"option": "impress",
+						"everyClass": true
 					},
 					{
 						"type": "classSkill",
 						"key": "intimidate",
-						"option": "intimidate"
+						"option": "intimidate",
+						"everyClass": true
 					},
 					{
 						"type": "classSkill",
 						"key": "investigation",
-						"option": "investigation"
+						"option": "investigation",
+						"everyClass": true
 					},
 					{
 						"type": "classSkill",
 						"key": "manipulate",
-						"option": "manipulate"
+						"option": "manipulate",
+						"everyClass": true
 					},
 					{
 						"type": "classSkill",
 						"key": "mechanics",
-						"option": "mechanics"
+						"option": "mechanics",
+						"everyClass": true
 					},
 					{
 						"type": "classSkill",
 						"key": "medicine",
-						"option": "medicine"
+						"option": "medicine",
+						"everyClass": true
 					},
 					{
 						"type": "classSkill",
 						"key": "networking",
-						"option": "networking"
+						"option": "networking",
+						"everyClass": true
 					},
 					{
 						"type": "classSkill",
 						"key": "notice",
-						"option": "notice"
+						"option": "notice",
+						"everyClass": true
 					},
 					{
 						"type": "classSkill",
 						"key": "profession",
-						"option": "profession"
+						"option": "profession",
+						"everyClass": true
 					},
 					{
 						"type": "classSkill",
 						"key": "resolve",
-						"option": "resolve"
+						"option": "resolve",
+						"everyClass": true
 					},
 					{
 						"type": "classSkill",
 						"key": "science",
-						"option": "science"
+						"option": "science",
+						"everyClass": true
 					},
 					{
 						"type": "classSkill",
 						"key": "search",
-						"option": "search"
+						"option": "search",
+						"everyClass": true
 					},
 					{
 						"type": "classSkill",
 						"key": "security",
-						"option": "security"
+						"option": "security",
+						"everyClass": true
 					},
 					{
 						"type": "classSkill",
 						"key": "senseMotive",
-						"option": "senseMotive"
+						"option": "senseMotive",
+						"everyClass": true
 					},
 					{
 						"type": "classSkill",
 						"key": "sleightOfHand",
-						"option": "sleightOfHand"
+						"option": "sleightOfHand",
+						"everyClass": true
 					},
 					{
 						"type": "classSkill",
 						"key": "sneak",
-						"option": "sneak"
+						"option": "sneak",
+						"everyClass": true
 					},
 					{
 						"type": "classSkill",
 						"key": "streetwise",
-						"option": "streetwise"
+						"option": "streetwise",
+						"everyClass": true
 					},
 					{
 						"type": "classSkill",
 						"key": "survival",
-						"option": "survival"
+						"option": "survival",
+						"everyClass": true
 					},
 					{
 						"type": "classSkill",
 						"key": "tactics",
-						"option": "tactics"
+						"option": "tactics",
+						"everyClass": true
 					}
 				],
 				"rules": [],

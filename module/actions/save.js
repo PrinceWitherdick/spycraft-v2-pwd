@@ -2,11 +2,12 @@ import { postCheckCard } from "../chat/check-card.js";
 import { doublesDice } from "../rules/classes.js";
 import { SAVES } from "../config.js";
 import { saveTitle, t } from "../i18n.js";
-import { PLAIN_CHECK } from "../rules/check-card.js";
+import { PLAIN_CHECK, cardOutcome, saveResolvable } from "../rules/check-card.js";
 import { COVER } from "../rules/combat.js";
 import { raisedCover } from "../rules/cover-feats.js";
 import { REPEAT_RESIST, repeatResistBonus } from "../rules/conditions.js";
 import { hitSaves } from "../rules/feat-rules.js";
+import { againstContext } from "../rules/known-boxes.js";
 import { shotSaveBonus } from "../rules/field-gear.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { MODIFIER_TYPES, stackModifiers } from "../rules/modifiers.js";
@@ -72,11 +73,12 @@ export async function rollHitSaves(target, onHit, damage) {
  * @param {string[]} [options.resists] Conditions failing the save brings, for the bonus against one already held (p342–343).
  * @param {object|null} [options.cardExtra] More for the card's state, such as a link to the card that asked for it.
  * @param {boolean} [options.take10=false] Take 10, where the character's rules allow it (Evasion's Reflex saves, p39).
- * @returns {Promise<ChatMessage|null>}
+ * @param {(card: object) => boolean} [options.fold] Keeps the card off the chat when true, as postCheckCard's.
+ * @returns {Promise<ChatMessage|{folded: object}|null>}
  */
 export async function rollSave(actor, key, {
 	dc = null, reason = "", against = "", consequence = null, cover = 0, raiseCover = false, modifiers = {}, conflict = null, request = null, resists = [], ticked = new Set(),
-	cardExtra = null, take10 = false
+	cardExtra = null, take10 = false, fold = null
 } = {}) {
 	if (!(key in SAVES) || !actor?.system.saves) return null;
 	const { featRules, stacked } = saveBonus(actor, key, { against, consequence, resists, ticked, raiseCover, cover, modifiers });
@@ -105,7 +107,7 @@ export async function rollSave(actor, key, {
 		...(request ? { rollRequest: { message: request.message } } : {}),
 		...(conflict ? { conflict } : {}),
 		...(cardExtra ?? {})
-	}, roll);
+	}, roll, { fold });
 }
 
 /**
@@ -215,14 +217,16 @@ export async function promptSave(actor, key, { request } = {}) {
 const saveScope = (key, raiseCover) => (key === "reflex" && raiseCover ? ["save", COVER_SCOPE] : "save");
 
 /**
- * What a save's rules may read: the save, and what it's against (a damage type, a condition, an action).
+ * What a save's rules may read: the save, and what it's against (a damage type, a condition, an action). A save that
+ * names nothing it's against, such as one rolled from the sheet, leaves it unknown, so the rules that read it are asked
+ * rather than left out (M151): the takedown save names itself, the sheet's Fortitude save doesn't.
  * @param {Actor} actor
  * @param {string} key
  * @param {object} [options]
  * @returns {object}
  */
 function saveContext(actor, key, { against = "", consequence = null, resists = [] } = {}) {
-	return { ...rollerContext(actor), save: key, against: [...saveReasons(against, consequence), ...(resists ?? [])].filter(Boolean) };
+	return { ...rollerContext(actor), save: key, against: againstContext([...saveReasons(against, consequence), ...(resists ?? [])].filter(Boolean)) };
 }
 
 /**
@@ -232,3 +236,22 @@ function saveContext(actor, key, { against = "", consequence = null, resists = [
  * @returns {string[]}
  */
 const saveReasons = (against, consequence) => [...[against].flat(), consequence?.type, consequence?.condition].filter(Boolean);
+
+/**
+ * What a save's check card waits on, for the list at the head of the combat tracker (module/chat/waiting.js, M152): a
+ * failed save the GC hasn't resolved, or for a player, their own failed save they may still boost.
+ * @param {ChatMessage} _message
+ * @param {object} state The card's check flag.
+ * @returns {import("../chat/waiting.js").WaitingEntry|null} Null for a check that isn't a save.
+ */
+export function saveWaiting(_message, state) {
+	if (!state.save) return null;
+	const outcome = cardOutcome(state);
+	const roller = () => fromUuidSync(state.actor ?? "");
+	// A player's own failed save they may still boost.
+	const mine = !game.user.isGM && outcome.success === false && Boolean(outcome.canBoost) && !state.save.applied && Boolean(roller()?.isOwner);
+	return {
+		kind: "save", pending: saveResolvable(state, outcome) || mine, mine,
+		label: () => t("spycraft.waiting.save", { name: roller()?.name ?? "", save: t(`spycraft.saves.${state.save.key}`) })
+	};
+}

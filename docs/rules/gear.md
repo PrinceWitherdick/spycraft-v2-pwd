@@ -377,8 +377,9 @@ How the system reads these:
   rounded up to the dollar; with no street value, 3 Common Items or a gear pick a Caliber lower. The security drone
   recharges fully in 8 hours switched off (Table 4.12's note, p233). Table 4.9's † items (laptops, tactical radios and
   headsets, receivers, transceivers) recharge free from a ready power source, in 1/4 of their battery life, rounded
-  up (p229). A pick of one gives one to each team member; since M145 the radios, receiver and transceivers come that
-  many times over as mission gear (Q16: not the laptops, whose † is read as the recharging alone).
+  up (p229). A pick of one gives one to each team member; since M145 the radios come that many times over as mission
+  gear (Q16, M147: the note gives "1 radio" each, so the laptops', receiver's and transceivers' † is the recharging
+  alone).
   - In the system (M140): Recharge asks how an agent pays (Common Items, cash on hand, or the GC's waiver; with no
     street value, the GC's gear pick or waiver); anyone else's card just says the cost. A † item's Plug In switches it
     off and charges it; "rounded up" is to the hour, so a 2-hour laptop takes 1 hour and a 10-hour receiver 3.
@@ -427,7 +428,7 @@ How the system reads these:
   as much error range to the item (at most +4), which then counts as broken though it still works.
   - In the system (M140): the half is paid from cash on hand at the Apply; on a critical failure the GC picks lost
     materials or a faulty item, and lost materials bar the upgrade until paid (its In Play section) or waived. An
-    upgrade that came as a gear pick has no price, so nothing is charged (Q5).
+    upgrade that came as a gear pick costs its street value as a bought one does (Q5, M147).
 - **Optimize (p122, p129, p142):** DC 15 + the original Power Rating × 5 (× 3 for a computer, with Computers). Success
   is +1 Power Rating (at most 10) until the item is shut off, set back or the scene ends; after each check using it
   the item saves, DC 15 + its Power Rating × 3. Beating the DC by 10, or a threat, gives another +1 or no saves after

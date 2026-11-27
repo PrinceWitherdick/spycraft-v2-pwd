@@ -8,7 +8,7 @@ import {
 } from "../rules/check-fields.js";
 import { checksFor, findCheck } from "../rules/checks-table.js";
 import { doublesDice } from "../rules/classes.js";
-import { COVER_LEVELS, dispositionSide } from "../rules/combat.js";
+import { ACTIONS, COVER_LEVELS, dispositionSide } from "../rules/combat.js";
 import { checkConditions, conditionCosts, steadyModifiers, underwaterPenalty } from "../rules/conditions.js";
 import { checkGearEffect, kitFor } from "../rules/gear.js";
 import { GROUP_ROLE_RULES } from "../rules/group-checks.js";
@@ -573,9 +573,10 @@ export const modifierFields = (names) => names.map((name) => {
  * @returns {Promise<object|null>} The form's values, or null if closed.
  */
 export async function formDialog(template, context, title, {
-	label = t("spycraft.check.roll"), icon = "fa-solid fa-dice-d20", okIcon = "fa-solid fa-dice-d20", width = 460, render
+	label = t("spycraft.check.roll"), icon = "fa-solid fa-dice-d20", okIcon = "fa-solid fa-dice-d20", width = 460, render, quick = false
 } = {}) {
 	const content = await foundry.applications.handlebars.renderTemplate(templatePath(`dialogs/${template}.hbs`), context);
+	if (quick) return quickForm(content, render);
 	return spycraftDialog.input({
 		window: { title, icon },
 		position: { width },
@@ -584,6 +585,21 @@ export async function formDialog(template, context, title, {
 		rejectClose: false,
 		render
 	});
+}
+
+/**
+ * A form's values as its dialog would give them, pressed at once with nothing changed (a quick attack, M153): the
+ * form is built off the page, its render wiring sets the fields that follow from others, and its values are read as
+ * DialogV2.input reads them.
+ * @param {string} content The form's HTML.
+ * @param {Function} [render] formDialog's `render`, given a stand-in for the dialog.
+ * @returns {object}
+ */
+function quickForm(content, render) {
+	const form = document.createElement("form");
+	form.innerHTML = content;
+	render?.(null, { element: form, setPosition: () => {} });
+	return new foundry.applications.ux.FormDataExtended(form).object;
 }
 
 /**
@@ -654,10 +670,11 @@ const optionTags = (options, selected = null) => options.map((option) => `<optio
  * @param {string[]} [input.classes] The window's.
  * @param {string} input.content     The form's HTML.
  * @param {{label: string, icon?: string}} [input.ok]
+ * @param {(event: Event, dialog: foundry.applications.api.DialogV2) => void} [input.render] Called as it renders.
  * @returns {Promise<object|null>} The form's values.
  */
-const inputDialog = ({ title, icon, classes, content, ok }) => spycraftDialog.input({
-	window: { title, ...(icon ? { icon } : {}) }, ...(classes ? { classes } : {}), content, ...(ok ? { ok } : {}), rejectClose: false
+const inputDialog = ({ title, icon, classes, content, ok, render }) => spycraftDialog.input({
+	window: { title, ...(icon ? { icon } : {}) }, ...(classes ? { classes } : {}), content, ...(ok ? { ok } : {}), ...(render ? { render } : {}), rejectClose: false
 });
 
 /**
@@ -838,14 +855,27 @@ export async function pickSides(actor, { theirs = false, withActor = true, ...in
  * @param {string} [input.hint]   Plain text, as are the entries' labels.
  * @param {{id: string, label: string, checked?: boolean}[]} input.entries
  * @param {string} input.ok       The OK button's label.
+ * @param {{label: string, ids: string[]}[]} [input.picks] Buttons that tick just these entries, such as the surprise
+ *   picker's "every opponent" (M154).
  * @returns {Promise<Set<string>|null>} The ids ticked, or null if closed.
  */
-export async function chooseMany({ title, icon, hint = "", entries, ok }) {
+export async function chooseMany({ title, icon, hint = "", entries, ok, picks = [] }) {
 	const rows = entries.map((entry) => `<label class="checkbox"><input type="checkbox" name="${escape(entry.id)}"${entry.checked ? " checked" : ""}> `
 		+ `${escape(entry.label)}</label>`).join("");
+	const buttons = picks.length ? `<div class="spycraft-button-row spycraft-choose-many__picks">${picks.map((pick, index) => `<button type="button" `
+		+ `data-pick="${index}">${escape(pick.label)}</button>`).join("")}</div>` : "";
 	const form = await inputDialog({
 		title, icon, ok: { label: ok, icon: "fa-solid fa-check" },
-		content: `${hintLine(hint)}<div class="spycraft-choose-many">${rows}</div>`
+		content: `${hintLine(hint)}${buttons}<div class="spycraft-choose-many">${rows}</div>`,
+		render: picks.length ? (_event, dialog) => {
+			const root = dialog.element;
+			root.querySelector(".spycraft-choose-many__picks")?.addEventListener("click", (event) => {
+				const pick = picks[Number(event.target.closest("[data-pick]")?.dataset.pick)];
+				if (!pick) return;
+				const ids = new Set(pick.ids);
+				for (const box of root.querySelectorAll(".spycraft-choose-many input[type=checkbox]")) box.checked = ids.has(box.name);
+			});
+		} : undefined
 	});
 	return form ? new Set(entries.filter((entry) => form[entry.id]).map((entry) => entry.id)) : null;
 }
@@ -1488,6 +1518,8 @@ function againstVillain(assembled, aimedAt, actor) {
  * @param {number|null} [input.dc]
  * @param {string} [input.reason]
  * @param {object} [input.extra] Merged into the card's state.
+ * @param {string} [input.action] The action the check is made for (a key of ACTIONS, or a contest's own such as
+ *   "feintResist"), which feats may name; an ACTIONS key brings its error range (Table 5.15, p354–355).
  * @param {number} [input.errorIncrease=0] More error range, such as Table 2.31 gives a target resisting a request.
  * @param {Actor|null} [input.aimedAt] Whom the check is against, for the situations that count here: an earlier
  *   threat or error against the same character (module/actions/check-tags.js).
@@ -1526,7 +1558,8 @@ export async function rollQuickCheck(actor, {
 	});
 	const applied = [...modifiers, ...(situation?.modifier ? [{ label: "unnamed", value: situation.modifier }] : [])]
 		.filter((modifier) => modifier.value);
-	const added = errorIncrease + (situation?.error ?? 0);
+	// The action's own error range comes with it (Table 5.15, p354–355; M150): a Feint's, a Diversion's, a Joint Action's.
+	const added = errorIncrease + (ACTIONS[action]?.error ?? 0) + (situation?.error ?? 0);
 	// A check aimed at a henchman or mastermind threatens less often, and costs more to activate (p449–450).
 	const villain = settleCosts(assembled, featRules, actor, aimedAt);
 	if (capRefused(assembled, situation?.capMax)) return null;

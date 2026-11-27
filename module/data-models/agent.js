@@ -38,7 +38,7 @@ import { gearEntryOf } from "../rules/gear-rules.js";
 import { historicalCaliber } from "../rules/campaign-qualities.js";
 import { reviewCaliber, windSlows } from "../rules/events.js";
 import { missionLedger } from "../rules/cash.js";
-import { LIMITED_SOURCES, caliberRecord, copiedFromIds, refittedGear } from "../rules/gear.js";
+import { LIMITED_SOURCES, caliberRecord, copiedFromIds, refittedGear, underwaterWeightOf } from "../rules/gear.js";
 import { prepareOwnedGear } from "./gear.js";
 import { TAKEN_AT_FLAG, partnerKind, lieutenantLevel, lieutenantTiesWarnings } from "../rules/partners.js";
 import { fieldWarnings } from "../rules/expertise.js";
@@ -750,6 +750,8 @@ function inventoryEntry(item) {
 		includedWith: system.includedWith ?? "",
 		worn: system.worn && !system.setAside,
 		slot: system.slot,
+		// What it weighs worn underwater: a diving hardsuit's 8 lbs., which its thrusters make, so not while it's broken (p286, p226).
+		underwaterWeight: (system.condition ?? "intact") === "intact" ? underwaterWeightOf(system.rules) : null,
 		armorType: system.armorType,
 		// Unbuckled armor's DR halves with what's built into it (p359), so the loadout starts from the buckled DR.
 		dr: system.buckledDr ?? system.dr,

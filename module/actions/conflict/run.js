@@ -1,12 +1,15 @@
-import { postCard, renderCard, toneLine } from "../../chat/cards.js";
+import { flaggedMessages, postCard, renderCard, toneLine } from "../../chat/cards.js";
 import { localizeMessage, t, warn } from "../../i18n.js";
 import { advantageMessage } from "../../rules/conflict-view.js";
-import { SIDES, durationMessage, otherSide, roleOf } from "../../rules/conflicts.js";
+import { SIDES, clampLead, durationMessage, otherSide, roleOf } from "../../rules/conflicts.js";
 import { askActiveGm, serialQueue } from "../../queries.js";
-import { SETTINGS, setSetting } from "../../settings.js";
+import { SETTINGS, getSetting, setSetting } from "../../settings.js";
+import { SYSTEM_ID } from "../../system-id.js";
+import { withSection } from "../../rules/conflict-table.js";
 import { QUERY } from "./constants.js";
-import { allConflicts, controlsSide, getConflict } from "./reading.js";
+import { controlsSide, getConflict } from "./reading.js";
 import { HANDLERS } from "./handlers.js";
+import { withUndo } from "./undo.js";
 
 // ---------- Running an action on the active GM ----------
 
@@ -37,6 +40,15 @@ export function commandsLeft(id, side, grant, user = game.user) {
 export const spendCommand = (id, side, grant, user) => runAction("spendCommand", { id, side, grant }, user);
 
 /**
+ * Give back a core command spent on one that didn't run, on the active GM's client (M157).
+ * @param {string} id
+ * @param {string} side
+ * @param {"advantage"|"seize"|"probe"} grant
+ * @returns {Promise<unknown>}
+ */
+export const refundCommand = (id, side, grant) => runAction("refundCommand", { id, side, grant }, game.user);
+
+/**
  * Run a conflict action, here if this is the active GM's client, otherwise
  * by asking the active GM.
  * @param {string} action A key of HANDLERS.
@@ -60,8 +72,25 @@ export const queued = serialQueue();
  * @param {string} action
  * @param {object} data
  * @param {User} user Who asked.
+ * @returns {Promise<unknown>}
  */
-export const runAction = (action, data, user) => queued(() => runQueuedAction(action, data, user));
+export async function runAction(action, data, user) {
+	const handler = HANDLERS[action];
+	// What a handler asks the GC comes from its own `ask`, never from the request (M157).
+	const { asked: _sent, ...input } = data ?? {};
+	if (!handler?.ask || (handler.gm && !user.isGM)) return queued(() => runQueuedAction(action, input, user));
+	// A handler that asks the GC something asks before it joins the queue, so the other conflicts' actions don't wait
+	// behind its dialog; its run checks again once its turn comes (M157).
+	const conflict = getConflict(input.id);
+	if (!conflict) return { warning: "spycraft.conflict.gone" };
+	const asked = await handler.ask(conflict, input, user);
+	if (asked == null) return null;
+	if (asked.warning) {
+		if (user === game.user) warn(asked.warning);
+		return asked;
+	}
+	return queued(() => runQueuedAction(action, { ...input, asked }, user));
+}
 
 /**
  * @param {string} action
@@ -74,7 +103,8 @@ async function runQueuedAction(action, data, user) {
 	if (handler.gm && !user.isGM) return { warning: "spycraft.conflict.gmOnly" };
 	const conflict = handler.create ? null : getConflict(data.id);
 	if (!handler.create && !conflict) return { warning: "spycraft.conflict.gone" };
-	const answer = await handler.run(conflict, data, user);
+	// The round's steps keep what the conflict was before them, for Undo last step (M162 item 2).
+	const answer = await withUndo(action, conflict, () => handler.run(conflict, data, user));
 	if (answer?.warning && user === game.user) warn(answer.warning);
 	return answer ?? null;
 }
@@ -86,27 +116,114 @@ async function runQueuedAction(action, data, user) {
 export async function save(...conflicts) {
 	// The Room's ease is worked out afresh for each copy read (withRoomEase), never kept.
 	const stored = (conflict) => {
+		// The Lead stays a whole number from 0 to 10, however it was moved, here and in what the action reads after (M157).
+		if (Object.hasOwn(conflict, "lead")) conflict.lead = clampLead(conflict.lead) ?? 5;
 		const copy = { ...conflict };
 		delete copy.roomEase;
 		return copy;
 	};
-	await setSetting(SETTINGS.conflicts, { ...allConflicts(), ...Object.fromEntries(conflicts.map((conflict) => [conflict.id, stored(conflict)])) });
+	// The others go back as stored: every read brings them up to this version's shape (allConflicts, getConflict).
+	await setSetting(SETTINGS.conflicts, { ...(getSetting(SETTINGS.conflicts) ?? {}), ...Object.fromEntries(conflicts.map((conflict) => [conflict.id, stored(conflict)])) });
 }
+
+/**
+ * A conflict card's content: its title, then each section's heading, lines and Advantages. Every card has "Open the
+ * conflict" (M160 item 9).
+ * @param {object} conflict
+ * @param {string} title
+ * @param {{heading?: string, lines?: {text: string, tone?: string}[], advantages?: object[]}[]} sections
+ * @returns {Promise<string>}
+ */
+const cardContent = (conflict, title, sections) => renderCard("conflict-card", {
+	id: conflict.id,
+	name: conflict.name,
+	type: t(`spycraft.conflict.types.${conflict.type}`),
+	title,
+	sections: sections.map(({ heading = "", lines = [], advantages = [] }) => ({ heading, lines: lines.map(({ text, tone }) => toneLine(text, tone)), advantages }))
+});
 
 /**
  * Post a conflict card.
  * @param {object} conflict
- * @param {object} context title and lines ({text, tone}).
+ * @param {object} context title and lines ({text, tone}), and `sections` after them ({heading, lines, advantages}).
  */
-export async function postConflictCard(conflict, { title, lines = [], advantages = [] }) {
-	const content = await renderCard("conflict-card", {
-		name: conflict.name,
-		type: t(`spycraft.conflict.types.${conflict.type}`),
-		title,
-		lines: lines.map(({ text, tone }) => toneLine(text, tone)),
-		advantages
+export async function postConflictCard(conflict, { title, lines = [], advantages = [], sections = [] }) {
+	const content = await cardContent(conflict, title, [{ lines, advantages }, ...sections]);
+	return postCard(null, content, { mode: cardMode(conflict), flags: { conflictCard: { id: conflict.id } } });
+}
+
+/**
+ * Who a conflict's cards go to: everyone, or the GC alone while its Prey is kept in the dark (M161 item 6).
+ * @param {object} conflict
+ * @returns {"public"|"gm"}
+ */
+const cardMode = (conflict) => (conflict.quiet && conflict.status === "active" ? "gm" : "public");
+
+/**
+ * Whether the conflict's "begins" card is due now (M161 item 2): a conflict from the dialog posts it with its first
+ * reveal or quick version, once the setup and the Lead are settled. Marks it posted, for the caller to save.
+ * @param {object} conflict Changed in place.
+ * @returns {boolean}
+ */
+export function startsNow(conflict) {
+	if (conflict.announced !== false) return false;
+	conflict.announced = true;
+	return true;
+}
+
+/**
+ * Post the card saying a conflict begins: its sides, its starting Lead and what it runs through or alongside.
+ * @param {object} conflict
+ * @param {{lead?: number, told?: boolean}} [options] The Lead it started at; `told` when a quiet start's Prey learns of it.
+ * @returns {Promise<ChatMessage|undefined>}
+ */
+export function postBegins(conflict, { lead = conflict.lead, told = false } = {}) {
+	return postConflictCard(conflict, {
+		title: t("spycraft.conflict.begins"),
+		lines: [
+			...(told ? [{ text: t("spycraft.conflict.starting.toldPrey", { name: conflict.sides[otherSide(conflict.predator)].label }) }] : []),
+			{ text: t("spycraft.conflict.predatorIs", { name: conflict.sides[conflict.predator].label }) },
+			{ text: t("spycraft.conflict.preyIs", { name: conflict.sides[otherSide(conflict.predator)].label }) },
+			{ text: t(told ? "spycraft.conflict.starting.leadNow" : "spycraft.conflict.startingLead", { lead }) },
+			...(conflict.setup?.accessPoint ? [{ text: t("spycraft.conflict.throughAccessPoint", { hours: conflict.setup.accessPoint.hours }) }] : []),
+			...(conflict.combat ? [{ text: t("spycraft.conflict.withCombat") }] : [])
+		]
 	});
-	return postCard(null, content, { mode: "public", flags: { conflictCard: { id: conflict.id } } });
+}
+
+/**
+ * The card of a conflict's round, as the active GM posted it (M160 item 9).
+ * @param {object} conflict
+ * @returns {ChatMessage|undefined}
+ */
+export function roundCardOf(conflict) {
+	return flaggedMessages("conflictCard").findLast((message) => {
+		const flag = message.flags[SYSTEM_ID].conflictCard;
+		return flag.id === conflict.id && flag.round === conflict.round && Array.isArray(flag.sections);
+	});
+}
+
+/**
+ * One card a round (M160 item 9): the reveal posts it, and the result, the Advantages and the checks they called for go
+ * on it in place of cards of their own. A part posted again (a round resolved again) replaces its section. With the
+ * round's card gone, or none posted, the part starts one.
+ * @param {object} conflict
+ * @param {string} part "reveal", "resolve", "result" or "checks".
+ * @param {{heading?: string, lines?: {text: string, tone?: string}[], advantages?: object[]}} section
+ * @returns {Promise<ChatMessage|undefined>}
+ */
+export async function postRoundCard(conflict, part, section) {
+	const title = t("spycraft.conflict.roundTitle", { round: conflict.round });
+	const stored = { part, heading: section.heading ?? "", lines: (section.lines ?? []).map(({ text, tone }) => ({ text, tone: tone ?? "" })), advantages: section.advantages ?? [] };
+	const message = part === "reveal" ? null : roundCardOf(conflict);
+	if (message?.isOwner) {
+		const flag = message.flags[SYSTEM_ID].conflictCard;
+		const sections = withSection(flag.sections, stored);
+		await message.update({ content: await cardContent(conflict, title, sections), [`flags.${SYSTEM_ID}.conflictCard.sections`]: sections });
+		return message;
+	}
+	const content = await cardContent(conflict, title, [stored]);
+	return postCard(null, content, { mode: cardMode(conflict), flags: { conflictCard: { id: conflict.id, round: conflict.round, sections: [stored] } } });
 }
 
 /**

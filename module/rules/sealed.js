@@ -37,6 +37,15 @@ export function airSupplyOf(rules) {
 }
 
 /**
+ * Whether an item's air is an emergency supply, drawn only when the wearer turns to it (a military flight suit's
+ * 15-minute oxygen bottle, p287; M148): its `airSupply` effect says `onDemand`. A sealed suit's or SCUBA tank's air is
+ * breathed while it's worn.
+ * @param {object[]} rules The item's rules.
+ * @returns {boolean}
+ */
+export const airOnDemand = (rules) => (rules ?? []).some((rule) => rule.kind === "effect" && rule.key === "airSupply" && rule.onDemand === true);
+
+/**
  * A suit as its sealing leaves it (p286). Breached, its DR is halved (rounded
  * down) and its "all" resistances are gone. The book also negates its DR
  * against bang, contagion, electric and vacuum damage; none of those meet a
@@ -52,11 +61,12 @@ export function airSupplyOf(rules) {
 export function sealedSuit({ rules, breach = 0, airUsed = 0, dr = { melee: 0, ranged: 0 }, resistanceList = [] }) {
 	const sealed = (rules ?? []).some((rule) => rule.id === "sealed");
 	const air = airSupplyOf(rules);
+	const onDemand = airOnDemand(rules);
 	const airLeft = air == null ? null : Math.max(0, air - Math.max(0, airUsed));
 	const breached = sealed && breach > 0;
-	if (!breached) return { sealed, breached, air, airLeft, dr, resistanceList };
+	if (!breached) return { sealed, breached, air, airLeft, onDemand, dr, resistanceList };
 	return {
-		sealed, breached, air, airLeft,
+		sealed, breached, air, airLeft, onDemand,
 		dr: { melee: Math.floor((dr.melee ?? 0) / 2), ranged: Math.floor((dr.ranged ?? 0) / 2) },
 		resistanceList: resistanceList.filter((entry) => entry.value !== "all")
 	};

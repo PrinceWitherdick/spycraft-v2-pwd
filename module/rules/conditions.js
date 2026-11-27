@@ -12,6 +12,15 @@
 
 import { DEFENSE_BOOST } from "./action-dice.js";
 import { SMASH_DEFENSE } from "./vehicles.js";
+import { SYSTEM_PATH } from "../system-id.js";
+
+/**
+ * A picture of the system's own for a condition that core's icons/svg has none distinct for, in
+ * assets/icons/conditions (drawn by scripts/condition-icons.js; M155).
+ * @param {string} name The file's name without `.svg`.
+ * @returns {string}
+ */
+export const conditionIcon = (name) => `${SYSTEM_PATH}/assets/icons/conditions/${name}.svg`;
 
 /** What a Black Cat's curse adds to its targets' error ranges (p191). */
 export const BLACK_CAT_ERROR = 2;
@@ -44,8 +53,25 @@ export const CHEAP_SHOT_STATUSES = Object.freeze(CHEAP_SHOT_WEAKNESSES.map(cheap
 export const cheapShotDc = (seconds) => Math.max(0, CHEAP_SHOT.dc - CHEAP_SHOT.perMinute * Math.floor(Math.max(0, seconds) / 60));
 
 /**
+ * The combat actions a held or pinned character can't take: all but the grapple check to break free and free actions
+ * (p344; M150). By ACTIONS key (module/rules/combat.js); attacks are ruled out by `attackLimits`.
+ */
+const HELD_BARS = Object.freeze(["aim", "anticipate", "brace", "diversion", "jointAction", "ready", "refresh", "regroup", "standOff",
+	"standardMove", "bullRush", "crouch", "draw", "dropProne", "feint", "reload", "run", "standUp", "tire", "totalDefense", "withdraw"]);
+
+/**
+ * The combat actions a paralyzed character can't take: everything that moves the body. Purely mental ones (Anticipate,
+ * Regroup, Refresh, Delay, Press) are left (p344; M150).
+ */
+const PARALYZED_BARS = Object.freeze(["aim", "brace", "diversion", "jointAction", "ready", "standOff", "dropReadyItem",
+	"standardMove", "bullRush", "crouch", "draw", "dropProne", "feint", "reload", "run", "standUp", "tire", "totalDefense", "withdraw"]);
+
+/** A sleeping character takes only passive actions (p344; M150): none of the combat actions. */
+const SLEEPING_BARS = Object.freeze([...new Set([...PARALYZED_BARS, ...HELD_BARS, "delay", "press"])]);
+
+/**
  * Every condition, by the status id it's registered under.
- * - `img`: the token icon, from Foundry's own set.
+ * - `img`: the token icon, from Foundry's own set, or the system's own where it has none distinct (conditionIcon).
  * - `implies`: conditions that come with it.
  * - `effects`: its numbers, as `conditionModifiers` adds them up:
  *   - `attributes`: changes to attribute scores;
@@ -131,7 +157,7 @@ export const CONDITIONS = Object.freeze({
 	held: {
 		img: "icons/svg/card-hand.svg",
 		implies: ["vulnerable"],
-		effects: { immobile: true, attackLimits: [{ only: ["grapple"], reason: "heldOnly" }] }
+		effects: { immobile: true, attackLimits: [{ only: ["grapple"], reason: "heldOnly" }], barredActions: [...HELD_BARS] }
 	},
 	// Any attack from within Melee Range gains +4 against a helpless character (p344).
 	helpless: { img: "icons/svg/statue.svg", implies: ["vulnerable"], effects: { attackers: { inMelee: 4 } } },
@@ -142,22 +168,31 @@ export const CONDITIONS = Object.freeze({
 	mute: { img: "icons/svg/silenced.svg", effects: { noTags: ["LNG"] } },
 	// 1 half action a round (actionBudget), 1 final attack, and no Concentration checks (p344).
 	nauseated: { img: "icons/svg/poison.svg", effects: { noTags: ["CNC"], finalAttacks: 1 } },
-	// A paralyzed character may take only mental actions (p344).
+	// A paralyzed character may take only mental actions, and can't speak (p344).
 	paralyzed: {
 		img: "icons/svg/paralysis.svg",
 		implies: ["helpless"],
-		effects: { noAttributes: ["str", "dex"], immobile: true, attackLimits: [{ only: [], reason: "paralyzed" }] }
+		effects: {
+			noAttributes: ["str", "dex"], noTags: ["LNG"], immobile: true, attackLimits: [{ only: [], reason: "paralyzed" }],
+			barredActions: [...PARALYZED_BARS]
+		}
 	},
 	pinned: { img: "icons/svg/anchor.svg", implies: ["held"], effects: { attackers: { adjacentMelee: 4 } } },
 	// Prone characters may crawl only by the bonus 5-ft. step (p344).
 	prone: { img: "icons/svg/falling.svg", effects: { meleeAttack: -2, attackers: { rangedFar: -2 }, crawl: true } },
 	reeling: { img: "icons/svg/clockwork.svg" },
-	shaken1: { img: "icons/svg/sound.svg", effects: { noTake: true, skillAttributes: { cha: -4, wis: -4 } } },
-	shaken2: { img: "icons/svg/sound.svg", implies: ["shaken1"], effects: { diceSurcharge: 1, initiative: -4, fluid: -2 } },
-	shaken3: { img: "icons/svg/sound.svg", implies: ["shaken2"], effects: { diceSurcharge: 2, saves: { reflex: -4, will: -4 } } },
-	shaken4: { img: "icons/svg/sound.svg", implies: ["shaken3"], effects: { diceSurcharge: Infinity, attack: -4 } },
+	shaken1: { img: conditionIcon("shaken1"), effects: { noTake: true, skillAttributes: { cha: -4, wis: -4 } } },
+	shaken2: { img: conditionIcon("shaken2"), implies: ["shaken1"], effects: { diceSurcharge: 1, initiative: -4, fluid: -2 } },
+	shaken3: { img: conditionIcon("shaken3"), implies: ["shaken2"], effects: { diceSurcharge: 2, saves: { reflex: -4, will: -4 } } },
+	shaken4: { img: conditionIcon("shaken4"), implies: ["shaken3"], effects: { diceSurcharge: Infinity, attack: -4 } },
 	sickened: { img: "icons/svg/biohazard.svg", effects: { attack: -2, skill: -2, damage: -2, save: -2 } },
-	sleeping: { img: "icons/svg/sleep.svg", implies: ["blinded", "helpless"] },
+	// A sleeping character takes only passive actions (p344): no moving, attacking or combat action, though the Notice
+	// check that wakes them still rolls, so they keep their checks.
+	sleeping: {
+		img: "icons/svg/sleep.svg",
+		implies: ["blinded", "helpless"],
+		effects: { immobile: true, attackLimits: [{ only: [], reason: "sleeping" }], barredActions: [...SLEEPING_BARS] }
+	},
 	// Sprawled characters may only Crouch, Drop Prone or Stand Up, none of which moves them (p344).
 	sprawled: { img: "icons/svg/stone-path.svg", implies: ["vulnerable"], effects: { attack: -2, immobile: true } },
 	// Stunned and terrified characters hold nothing in their hands (p344).
@@ -174,7 +209,9 @@ export const CONDITIONS = Object.freeze({
 	totalDefense: { img: "icons/svg/holy-shield.svg", notCondition: true, effects: { dodge: 4 } },
 	// Not a condition the book names: −4 with attack and skill checks for a round after failing
 	// the save against Cover Fire or moving through Suppressive Fire (p358, p363).
-	suppressed: { img: "icons/svg/cancel.svg", effects: { attack: -4, skill: -4 } },
+	// Suppressive or Cover Fire's −4 (p358, p363), the system's mark rather than a book condition, so it doesn't bar
+	// Regroup or Refresh (M150).
+	suppressed: { img: "icons/svg/cancel.svg", notCondition: true, effects: { attack: -4, skill: -4 } },
 	// Not a condition the book names: hit by an unarmed attack from someone in Ready Stance, −2 with attack checks
 	// until the round ends (p187). The end of the round takes it off (module/documents/combat.js).
 	readyStanceHit: { img: "icons/svg/downgrade.svg", notCondition: true, endsWithRound: true, effects: { attack: -2 } },
@@ -204,9 +241,9 @@ export const CONDITIONS = Object.freeze({
 	// Not conditions the book names: standing in smoke, by Table 5.14's light, moderate and dense fog or smoke.
 	// Vision checks suffer, and an attack into or out of the cloud meets its Defense bonus once, at the thickest
 	// smoke either side stands in (p353).
-	smokeLight: { img: "icons/svg/aura.svg", effects: { tags: { VIS: -1 }, smoke: 1 } },
-	smokeModerate: { img: "icons/svg/aura.svg", effects: { tags: { VIS: -2 }, smoke: 2 } },
-	smokeDense: { img: "icons/svg/aura.svg", effects: { tags: { VIS: -4 }, smoke: 4 } },
+	smokeLight: { img: conditionIcon("smokeLight"), effects: { tags: { VIS: -1 }, smoke: 1 } },
+	smokeModerate: { img: conditionIcon("smokeModerate"), effects: { tags: { VIS: -2 }, smoke: 2 } },
+	smokeDense: { img: conditionIcon("smokeDense"), effects: { tags: { VIS: -4 }, smoke: 4 } },
 	// Not conditions the book names: on fire (p339), holding one's breath (p351), and breathing from a mask or
 	// air supply, which ignores smoke and gas (p351). The fire's damage lives on the actor (module/actions/hazards.js).
 	burning: { img: "icons/svg/fire.svg" },
@@ -230,10 +267,10 @@ export const CONDITIONS = Object.freeze({
 	// Not conditions the book names: a Cheap Shot's weakness (p357), −2 with every attack and skill check keyed to one
 	// attribute, or −10 ft. Speed, until the scene ends or a Fortitude save (module/actions/cheap-shot.js).
 	...Object.fromEntries(CHEAP_SHOT_WEAKNESSES.filter((key) => key !== "speed").map((key) => [cheapShotStatus(key), {
-		img: "icons/svg/daze.svg", notCondition: true, endsWithScene: true,
+		img: conditionIcon(cheapShotStatus(key)), notCondition: true, endsWithScene: true,
 		effects: { skillAttributes: { [key]: CHEAP_SHOT.checks }, attackAttributes: { [key]: CHEAP_SHOT.checks } }
 	}])),
-	[cheapShotStatus("speed")]: { img: "icons/svg/daze.svg", notCondition: true, endsWithScene: true, effects: { speed: CHEAP_SHOT.speed } },
+	[cheapShotStatus("speed")]: { img: conditionIcon(cheapShotStatus("speed")), notCondition: true, endsWithScene: true, effects: { speed: CHEAP_SHOT.speed } },
 	// Not conditions the book names (M65; module/actions/hit-triggers.js). An Atemi's temporary point off Str, Dex or Wis
 	// until the scene ends (p190), and Undermine's hold on a Taunt's loser, who can't spend action dice (p207). Each
 	// effect's own numbers, its `adds` flag, say how much (the attribute, the Cha modifier off Initiative and skills).
@@ -700,6 +737,12 @@ export const CONDITION_SWAPS = Object.freeze({
 
 /** The statuses that end with the round they were gained in (Ready Stance's −2, p187). */
 export const ROUND_END_STATUSES = Object.freeze(Object.keys(CONDITIONS).filter((id) => CONDITIONS[id].endsWithRound));
+
+/**
+ * The statuses only a fight gives, which go when it ends (M149): flat-footed from its start (p325), reeling from a
+ * round's end (p326), and the stances that last to the character's next count (p348, p356).
+ */
+export const FIGHT_END_STATUSES = Object.freeze(["flatFooted", "reeling", "braced", "totalDefense", "fightDefensively"]);
 
 /** The statuses that end with the scene, quietly (a Cheap Shot's weakness, p357). */
 export const SCENE_END_STATUSES = Object.freeze(Object.keys(CONDITIONS).filter((id) => CONDITIONS[id].endsWithScene));

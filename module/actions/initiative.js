@@ -4,10 +4,12 @@ import { cardState, postCheckCard, staleInitiative } from "../chat/check-card.js
 import { t, warn } from "../i18n.js";
 import { PLAIN_CHECK, cardFluid, cardOutcome } from "../rules/check-card.js";
 import { SHAKEN, costsInitiative } from "../rules/conditions.js";
-import { FLUID_EVENTS, delay, press } from "../rules/initiative.js";
+import { FLUID_EVENTS, delay, press, staleFight } from "../rules/initiative.js";
+import { turnUndoRecord, turnUndoRefusal, turnUndoUpdate } from "../rules/turn-panel.js";
 import { stackModifiers } from "../rules/modifiers.js";
 import { SETTINGS, getSetting } from "../settings.js";
-import { canAct, ownTurn } from "./combat-actions.js";
+import { SYSTEM_ID } from "../system-id.js";
+import { actionNote, canAct, ownTurn } from "./combat-actions.js";
 import { initiativeCount } from "./dramatic.js";
 import { NOTICE_OPTION, QUIET_OPTION, fluidLabel, fluidList, registerInitiativeNotices } from "./initiative-notices.js";
 
@@ -18,6 +20,12 @@ import { NOTICE_OPTION, QUIET_OPTION, fluidLabel, fluidList, registerInitiativeN
  * (module/documents/combat.js). Press and Delay change the count on the
  * spot; a Ready action's trigger changes it when the round ends.
  */
+
+/**
+ * An option on creating combatants: they join the fight under way on purpose, so aren't flat-footed (p325; M150), as a
+ * recruited NPC does (module/documents/combat.js).
+ */
+export const JOINED_OPTION = `${SYSTEM_ID}JoinedOnPurpose`;
 
 /** In the static variant only Regroup and character options (entered as "other") move a count (p327). */
 const STATIC_EVENTS = Object.freeze(["regroup", "other"]);
@@ -243,8 +251,10 @@ export async function pressCombatant(combatant) {
 	if (!result.allowed) return warn(`spycraft.combat.cantPress.${result.reason}`);
 	if (!ownTurn(combatant) || !canAct(combatant.actor, { press: true })) return;
 	// Press's note says where the count went, so it needs no notice of its own.
-	await moveOnTurn(combatant, { initiative: result.count, "system.pressed": true, "system.mustPress": false }, { [QUIET_OPTION]: true });
-	await postNote(combatant.actor, t("spycraft.combat.pressed", { name: combatant.name, count: result.count }));
+	await moveOnTurn(combatant, {
+		initiative: result.count, "system.pressed": true, "system.mustPress": false, "system.turnUndo": undoRecord("press", combatant)
+	}, { [QUIET_OPTION]: true });
+	await actionNote(combatant.actor, t("spycraft.combat.pressed", { name: combatant.name, count: result.count }));
 }
 
 /**
@@ -259,7 +269,46 @@ export async function delayCombatant(combatant, to) {
 	const result = delay({ count: combatant.initiative ?? 0, bonus, delayed: combatant.system.delayed, to });
 	if (!result.allowed) return warn("spycraft.combat.cantDelay");
 	if (!ownTurn(combatant) || !canAct(combatant.actor)) return;
-	await moveOnTurn(combatant, { initiative: result.count, "system.delayed": combatant.system.delayed + result.steps });
+	await moveOnTurn(combatant, {
+		initiative: result.count, "system.delayed": combatant.system.delayed + result.steps, "system.turnUndo": undoRecord("delay", combatant)
+	});
+}
+
+/**
+ * What a Press or Delay is about to change, to take it back with (M153).
+ * @param {"press"|"delay"} kind
+ * @param {Combatant} combatant
+ * @returns {object|null} Null outside a started fight.
+ */
+function undoRecord(kind, combatant) {
+	const combat = combatant.combat;
+	if (!combat?.started) return null;
+	return turnUndoRecord(kind, { round: combat.round, turn: combat.turn, initiative: combatant.initiative, system: combatant.system });
+}
+
+/**
+ * Why a combatant's last Press or Delay can't be taken back now, or null if it can (M153).
+ * @param {Combatant} combatant
+ * @returns {string|null} A key under spycraft.turnPanel.undoRefused.
+ */
+export function turnUndoBlock(combatant) {
+	const combat = combatant.combat;
+	if (!combat?.started) return "none";
+	return turnUndoRefusal(combatant.system.turnUndo, { round: combat.round, turn: combat.turn, spent: combatant.system.spent, actions: combatant.system.actions });
+}
+
+/**
+ * Take back a combatant's last Press or Delay, until they act again (M153): the count, Press's once a round and the
+ * steps delayed go back, and the turn stays theirs.
+ * @param {Combatant} combatant
+ */
+export async function undoTurnChange(combatant) {
+	const refused = turnUndoBlock(combatant);
+	if (refused) return warn(`spycraft.turnPanel.undoRefused.${refused}`, { name: combatant.name });
+	const record = combatant.system.turnUndo;
+	const { update, turn } = turnUndoUpdate(record);
+	if (!(await updateCombatant(combatant, update, { combatTurn: turn }))) return;
+	await postNote(combatant.actor, t(`spycraft.turnPanel.undone.${record.kind}`, { name: combatant.name, count: record.initiative }));
 }
 
 /**
@@ -357,6 +406,9 @@ async function syncCard(message, data, userId) {
 		if (updates.length) await combat.keepTurn(() => combat.updateEmbeddedDocuments("Combatant", updates, { turnEvents: false, [QUIET_OPTION]: true }));
 		return;
 	}
+	// A card from an earlier round, or another fight, was counted as its round ended (M149).
+	const { combat, round } = shotClock(actor);
+	if (staleFight(state.fight, { combat, round })) return;
 	// A critical failure on any check costs the count too (Table 5.2). The card shows it, so it needs no notice.
 	await setFluid(actor, message.id, cardFluid(state), { quiet: true });
 }

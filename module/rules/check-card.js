@@ -8,7 +8,7 @@
 import { moveDc } from "./campaign-qualities.js";
 import { resolveCheck } from "./checks.js";
 import { coverTakesHit } from "./combat.js";
-import { FLUID_EVENTS } from "./initiative.js";
+import { FLUID_EVENTS, failedSaveFluid } from "./initiative.js";
 import { stackModifiers, synergyRanges, wholeNumber } from "./modifiers.js";
 import { honorablePenalized } from "./standing.js";
 import { declaredResult, rescuedOutcome, skippedResult, succeedsAnyway } from "./sure-success.js";
@@ -220,6 +220,16 @@ export function boostedCap(state) {
  * @param {CardState} state
  */
 export function cardOutcome(state) {
+	const outcome = forcedOutcome(state);
+	// A conflict's opposed check whose round has been settled takes no more boosts (M157).
+	return state.conflict?.settled ? { ...outcome, canBoost: false } : outcome;
+}
+
+/**
+ * A card's outcome with what's been forced on it: a forgone threat, an Abort, a Chance feat's miss.
+ * @param {CardState} state
+ */
+function forcedOutcome(state) {
 	const rolled = rolledOutcome(state);
 	// A threat given up for Misfortune is no longer activated (p192; M110).
 	const outcome = state.attack?.criticalForgone && !rolled.critical ? { ...rolled, canActivateThreat: false } : rolled;
@@ -317,9 +327,7 @@ export function cardFluid(state, outcome = state ? cardOutcome(state) : null) {
 	if (!state || state.initiative) return [];
 	if (state.save) {
 		if (outcome.success !== false) return [];
-		const against = state.save.against;
-		const event = against === "stress" ? "failedStressSave" : against === "explosive" ? "failedExplosiveSave" : "failedSave";
-		return [{ event, value: FLUID_EVENTS[event].value }];
+		return [failedSaveFluid(state.save.against, state.save.consequence)];
 	}
 	const entries = [...(state.attack?.fluid ?? [])];
 	if (state.attack && outcome.triumph) entries.push({ event: "triumph", value: FLUID_EVENTS.triumph.value });
@@ -578,8 +586,8 @@ export function changeCard(state, change) {
 	switch (change.type) {
 		case "boost":
 			if (!outcome.canBoost || !Number.isFinite(change.total)) return null;
-			// A teammate's own die boosts a roll once from each of them (Generous, p41).
-			if (change.helper && (state.helpers ?? []).includes(change.helper)) return null;
+			// A teammate's own die boosts a roll only once, however many Pointmen are on the team (Generous, p41; M148).
+			if (change.helper && (state.helpers ?? []).length) return null;
 			return { ...state, boosts: [...state.boosts, change.total], ...(change.helper ? { helpers: [...(state.helpers ?? []), change.helper] } : {}) };
 		case "threat": {
 			if (!outcome.canActivateThreat || !Number.isInteger(change.dice)) return null;

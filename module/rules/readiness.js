@@ -117,3 +117,31 @@ export function heldOneHanded(weapon, drawn, hands = HANDS) {
 export function handlingTime({ moving, incidentalUsed }) {
 	return moving && !incidentalUsed ? "free" : "half";
 }
+
+/**
+ * What an Incidental (IDL) action costs, and what it leaves on the combatant (p354; M150): one a round is free with a
+ * movement action, whichever comes first. After the round's movement it's free; before it, a half action, given back
+ * when a movement action follows (incidentalRefund).
+ * @param {object} input
+ * @param {boolean} input.moving The character has taken a movement action this round.
+ * @param {boolean} [input.used=false] An Incidental action already went free this round.
+ * @param {boolean} [input.owed=false] One is already waiting for a movement action to make it free.
+ * @returns {{time: "free"|"half", fields: object}} The combatant fields to set, by name.
+ */
+export function incidentalCharge({ moving, used = false, owed = false }) {
+	if (used || owed) return { time: "half", fields: {} };
+	if (moving) return { time: "free", fields: { incidental: true } };
+	return { time: "half", fields: { incidentalOwed: true } };
+}
+
+/**
+ * The fields that give back an Incidental action's half action once a movement action follows it in the round (p354;
+ * M150). Empty when none is owed.
+ * @param {{spent: number, incidental?: boolean, incidentalOwed?: boolean}} record The combatant's data, with `spent` as
+ *   it stands after the movement's own charge.
+ * @returns {object}
+ */
+export function incidentalRefund({ spent, incidental = false, incidentalOwed = false }) {
+	if (!incidentalOwed || incidental) return {};
+	return { spent: Math.max(0, spent - 1), incidental: true, incidentalOwed: false };
+}

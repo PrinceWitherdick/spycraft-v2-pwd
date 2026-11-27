@@ -59,13 +59,14 @@ describe("capital scale (p294)", () => {
 	it("a capital-scale vehicle loses the opposed Maneuver check outright, unless the other is capital scale too", async () => {
 		const carrier = await makeActor("vehicle", { name: "Smoke carrier", system: { vehicleType: "ship", size: "V", qualities: "CAP" } });
 		const launch = await makeActor("vehicle", { name: "Smoke launch", system: { vehicleType: "standardWater", size: "M" } });
-		const { resolved, count } = await chaseRound(carrier, launch);
+		const { resolved } = await chaseRound(carrier, launch);
 		expect(resolved.outcome.winner, "the launch wins against a +100").toBe("b");
 		expect(resolved.outcome.margin, "at the lowest grade").toBe(0);
 		expect(resolved.outcome.advantages).toBe(1);
 		// The side is named with its role, as the conflict's cards name it.
 		const tail = loc("spycraft.conflict.capitalScaleLoses", { name: "@" }).split("@").pop();
-		await newMessage(count, (message) => message.content.includes(tail) && message.content.includes(carrier.name), "the round's line");
+		// The round's one card takes the line (M160), so any message since the test began.
+		await newMessage(0, (message) => message.content.includes(tail) && message.content.includes(carrier.name), "the round's line");
 
 		stage("two capital-scale vehicles");
 		const other = await makeActor("vehicle", { name: "Smoke freighter", system: { vehicleType: "ship", size: "V", qualities: "CAP" } });

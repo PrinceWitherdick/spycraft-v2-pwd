@@ -14,6 +14,7 @@
 		{{else}}
 		<input type="text" data-path="{{path}}" data-kind="text" value="{{value}}" aria-label="{{label}}">
 		{{/if}}
+		{{#if typed}}<button type="button" class="spycraft-icon-button" data-action="useDocument" data-path="{{path}}" aria-label="{{localize 'spycraft.conflict.fleet.useDocument'}}" data-tooltip="{{localize 'spycraft.conflict.fleet.useDocument'}}"><i class="fa-solid fa-rotate-left" inert></i></button>{{/if}}
 	</div>
 	{{#if hint}}<p class="hint">{{hint}}</p>{{/if}}
 </div>

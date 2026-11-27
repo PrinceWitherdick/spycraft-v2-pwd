@@ -44,10 +44,11 @@ import { LIFELINE_STATUS, lifelineNeeds, lifelineResult } from "./close-combat.j
 import { cutTotal } from "./falling.js";
 import { bruiseSpared } from "./field-gear.js";
 import { DAMAGE_TYPES } from "./gear-codes.js";
-import { FLUID_EVENTS, woundFluid } from "./initiative.js";
+import { FLUID_EVENTS, failedSaveFluid, woundFluid } from "./initiative.js";
 import { CONSTRUCT_DAMAGE_IMMUNITIES, CONSTRUCT_INTERNAL_DAMAGE, animalStress, internalDamageAttribute } from "./npc-qualities.js";
 import { rideOnConditions } from "./vehicle-feats.js";
 import { absorbTemporary } from "./teamwork.js";
+import { hitHazards, joinAgainst } from "./known-boxes.js";
 
 /**
  * @typedef {object} Hit
@@ -146,7 +147,7 @@ function scaleStress(target, amount) {
  * @property {"fortitude"|"reflex"|"will"} key
  * @property {number} dc
  * @property {Message} reason
- * @property {string} [against]
+ * @property {string|string[]} [against] What it's against: "stress", and cold, fire or heat from the damage (M151).
  * @property {object} consequence What failing does (module/actions/damage.js).
  * @property {{unnamed?: number}} [modifiers] Modifiers to the save, such as armor's against heat (p339).
  */
@@ -206,7 +207,9 @@ const hitKind = (hit, type) => {
  * @returns {number}
  */
 export function shotAmount(amount, half = false) {
-	return half ? Math.max(1, Math.floor(amount / 2)) : Math.max(0, Math.trunc(amount));
+	// Half of nothing is nothing (M149); half of anything else is at least 1.
+	if (half) return amount > 0 ? Math.max(1, Math.floor(amount / 2)) : 0;
+	return Math.max(0, Math.trunc(amount));
 }
 
 /**
@@ -690,6 +693,9 @@ export async function planSpecialHit(target, hit, dice) {
 		...save, reason: message(`spycraft.damage.electricInjury.${injury}`, { amount: electricSuffered })
 	})));
 	if (hit.saveDcBonus) plan.saves = plan.saves.map((save) => (save.key === "fortitude" ? { ...save, dc: save.dc + hit.saveDcBonus } : save));
+	// The saves cold, fire or heat damage calls for are against it, which Rough Living reads (p45; M151).
+	const hazards = hitHazards(hit.types);
+	if (hazards.length) plan.saves = plan.saves.map((save) => ({ ...save, against: joinAgainst(save.against, hazards) }));
 	return finishSpecial(target, state, plan, { stress: added.stress, critical: stressCritical });
 }
 
@@ -818,6 +824,8 @@ export async function planStandardHit(target, hit, { roll }) {
 		const request = raw.key === "fortitude" && hit.saveDcBonus ? { ...raw, dc: raw.dc + hit.saveDcBonus } : raw;
 		const result = await roll(`1d20 + ${target.saves?.[request.key] ?? 0}`);
 		const failed = result < request.dc;
+		// A failed save costs the count as a save card's does (Table 5.2, p326; M150).
+		if (failed) plan.fluid.push(failedSaveFluid(request.against, request.consequence));
 		plan.lines.push(message(failed ? "spycraft.damage.saveFailed" : "spycraft.damage.saveSaved", {
 			save: message(`spycraft.saves.${request.key}`), reason: request.reason, result, dc: request.dc
 		}));
@@ -863,7 +871,9 @@ export async function planStandardHit(target, hit, { roll }) {
 			const criticalDice = index === 0 ? hit.criticalDice ?? 0 : 0;
 			// When DR stops it all, the injury is bruising's subdual, which knocks out rather than kills (p334).
 			const injuryType = !damage && bruise ? "subdual" : type;
-			if (added || criticalDice) await damageSave(added, injuryType, { criticalDice, blast: hit.blast });
+			// A Damage save follows only damage that gets through: one resisted to 0 drops the critical that came with it
+			// (p333, p335; M149).
+			if (added > 0) await damageSave(added, injuryType, { criticalDice, blast: hit.blast });
 			else plan.lines.push(message("spycraft.damage.noEffect", { raw: amount }));
 			if (!reduction.negated) for (const request of qualitySaves(qualities, amount, false, hit.takedownDcBonus ?? 0)) await settle(request);
 			if (type === "explosive" && amount > BLAST_TAKEDOWN) await settle(takedownSave(amount));

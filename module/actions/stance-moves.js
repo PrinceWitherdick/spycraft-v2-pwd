@@ -1,6 +1,7 @@
 import { postNote } from "../chat/cards.js";
 import { t, warn } from "../i18n.js";
 import { cardOutcome } from "../rules/check-card.js";
+import { emptyBeside } from "../rules/known-boxes.js";
 import { PUSH_BLOCKED, dodgeAgainst, plainDefenseAgainst, pushOutcome, shiftSquares, stanceInitiative, stanceKept, withDodge } from "../rules/stance-moves.js";
 import { registerAttackStep } from "./attack-steps.js";
 import { currentStance, epochs, leaveStance, registerActionPart, registerReaction } from "./feat-rules.js";
@@ -24,6 +25,21 @@ const PUSHED = new Set();
  * @returns {boolean}
  */
 const onSquares = (token) => token?.parent?.grid?.type === CONST.GRID_TYPES.SQUARE;
+
+/**
+ * Whether a square next to a character is empty to step into (Circling Stance's "at least 1 square adjacent to you is
+ * unoccupied", p181; M151), read as its shift after the attack reads it: on a square grid, no token there and no wall
+ * between. Unknown, so asked, off a square grid or without a token.
+ * @param {Actor} actor
+ * @param {Token|TokenDocument|null} [token] The token attacking, when it isn't the actor's first.
+ * @returns {boolean|undefined}
+ */
+export function emptyBesideOf(actor, token = null) {
+	const own = token?.document ?? token ?? actorToken(actor);
+	if (!onSquares(own)) return undefined;
+	const square = squareOf(own);
+	return emptyBeside(square, blockedAround(own.parent, square, { except: [own] }));
+}
 
 /* -------------------------------------------- */
 /*  Dodge for 1 full round                      */

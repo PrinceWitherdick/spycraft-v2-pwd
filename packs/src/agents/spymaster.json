@@ -2014,11 +2014,6 @@
 						"field": "cap",
 						"value": 4,
 						"when": {
-							"skill": [
-								"manipulate",
-								"intimidate",
-								"investigation"
-							],
 							"conflict": [
 								"brainwashing",
 								"interrogation",
@@ -2034,7 +2029,7 @@
 						"text": "A cover identity its subject uses against you counts 1 lower in Power Rating."
 					}
 				],
-				"rulesVersion": 1,
+				"rulesVersion": 2,
 				"includedWith": "",
 				"awaySince": null,
 				"failedSaves": 0,

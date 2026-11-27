@@ -30,6 +30,14 @@ export function itemSkills(item) {
 }
 
 /**
+ * Whether electrical damage harms an item (p338; M150): only one repaired with the Electronics skill, which takes it as
+ * lethal damage.
+ * @param {{type: string, name?: string, system: {category?: string, gearKind?: string}}} item
+ * @returns {boolean}
+ */
+export const shockedItem = (item) => itemSkills(item).includes("electronics");
+
+/**
  * Whether Science (Chemistry) works on an item (p151): an explosive weapon or an acid.
  * @param {{type: string, name?: string, system: {category?: string, gearKind?: string}}} item
  * @returns {boolean}

@@ -16,6 +16,22 @@
 	<header class="spycraft-conflict__hand-head">
 		<h3 class="spycraft-heading">{{title}}</h3>
 		<p class="spycraft-muted">{{localize "spycraft.conflict.hand.hint"}}</p>
+		<div class="spycraft-conflict__hand-tools">
+			<label><input type="checkbox" name="hideBlocked" {{#if hideBlocked}}checked{{/if}}> {{localize "spycraft.conflict.table.hideBlocked"}}</label>
+			{{#if filters.length}}
+			<label>{{localize "spycraft.conflict.table.byAdvantage"}}
+				<select name="advantageFilter">
+					<option value="">{{localize "spycraft.conflict.table.anyAdvantage"}}</option>
+					{{selectOptions filters selected=advantage valueAttr="value" labelAttr="label"}}
+				</select>
+			</label>
+			{{/if}}
+			{{#if npc}}
+			<span class="spycraft-conflict__spacer"></span>
+			<button type="button" data-action="npcRandom" data-side="{{key}}" data-tooltip="{{localize 'spycraft.conflict.table.npcRandomHint'}}"><i class="fa-solid fa-dice" inert></i> {{localize "spycraft.conflict.table.npcRandom"}}</button>
+			<button type="button" data-action="npcBest" data-side="{{key}}" data-tooltip="{{localize 'spycraft.conflict.table.npcBestHint'}}"><i class="fa-solid fa-arrow-up-wide-short" inert></i> {{localize "spycraft.conflict.table.npcBest"}}</button>
+			{{/if}}
+		</div>
 	</header>
 	<div class="spycraft-conflict__cards">
 		{{#each cards}}{{> spycraft-strategy-card this}}{{/each}}

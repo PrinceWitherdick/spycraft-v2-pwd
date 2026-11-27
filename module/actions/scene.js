@@ -119,6 +119,29 @@ export function actingActor(accept = () => true) {
 }
 
 /**
+ * Add a button to the token HUD's right-hand column, once per HUD.
+ * @param {HTMLElement} html The rendered HUD.
+ * @param {{cls: string, icon: string, label: string, onClick: () => Promise<unknown>}} button Its class, Font Awesome
+ *   icon classes, label and action.
+ */
+export function addHudControl(html, { cls, icon, label, onClick }) {
+	const column = html?.querySelector?.(".col.right");
+	if (!column || column.querySelector(`.${cls}`)) return;
+	const button = document.createElement("button");
+	button.type = "button";
+	button.classList.add("control-icon", cls);
+	button.dataset.tooltip = label;
+	button.setAttribute("aria-label", label);
+	button.innerHTML = `<i class="${icon}" inert></i>`;
+	button.addEventListener("click", (event) => {
+		event.preventDefault();
+		event.stopPropagation();
+		onClick().catch((error) => console.error(error));
+	});
+	column.append(button);
+}
+
+/**
  * The characters' tokens on the scene being viewed: agents' and NPCs', but for the GM those hidden.
  * @param {(token: TokenDocument) => boolean} [keep] Which of them to list.
  * @returns {TokenDocument[]}

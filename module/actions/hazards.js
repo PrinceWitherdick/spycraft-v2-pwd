@@ -1,7 +1,7 @@
 import { appendControls, flagState, postCard, renderCard } from "../chat/cards.js";
 import { cardState } from "../chat/check-card.js";
 import { t, unitText, warn } from "../i18n.js";
-import { askActiveGm } from "../queries.js";
+import { askActiveGm, mayPlaceOn } from "../queries.js";
 import {
 	FIRE,
 	FIRE_AP_BANDS,
@@ -24,6 +24,7 @@ import {
 	gasState,
 	groundZero,
 	halve,
+	safeHazardArgs,
 	scars,
 	smokeDc,
 	spreadFire,
@@ -51,6 +52,7 @@ import { contagionKeptOut, onWornAir } from "./sealed.js";
 import { windOf } from "./weather.js";
 import { windFireSave } from "../rules/events.js";
 import { damageCarriedItem } from "./item-damage.js";
+import { HAZARD_AGAINST } from "../rules/known-boxes.js";
 
 /**
  * Harm that lasts (p335–340, p348, p351, p337): gas and smoke clouds that
@@ -241,14 +243,17 @@ async function viaGm(action, args) {
 /**
  * The GM's side of viaGm.
  * @param {{action: string, args: object}} data
+ * @param {{user: User}} [context]
  * @returns {Promise<boolean>}
  */
-async function onHazardQuery({ action, args }) {
-	const scene = game.scenes.get(args.scene);
-	if (!scene) return false;
+async function onHazardQuery({ action, args }, { user } = {}) {
+	const scene = game.scenes.get(args?.scene);
+	// Only someone with a token on the scene, and only the fields each hazard takes, held to sense (M149).
+	if (!mayPlaceOn(user, scene)) return false;
 	const run = { gas: startGas, fire: startFire, light: startLight }[action];
-	if (!run) return false;
-	await run({ ...args, scene });
+	const clean = safeHazardArgs(action, args);
+	if (!run || !clean) return false;
+	await run({ ...clean, scene });
 	return true;
 }
 
@@ -408,23 +413,30 @@ export async function startLight({ scene, name, point, feet, burn = "", rounds =
  * @param {Actor} actor
  * @param {import("./damage.js").Hit} hit
  * @param {boolean} landed applyDamage's result.
+ * @returns {Promise<{acid?: string, burning?: true}>} What it started, for the hit's undo (module/actions/hit-undo.js
+ *   noteLingering): the lingering acid's id, and whether it set them alight.
  */
 export async function afterHit(actor, hit, landed) {
+	const started = {};
 	const kind = targetKind(actor);
-	if (kind !== "special" && kind !== "standard") return;
+	if (kind !== "special" && kind !== "standard") return started;
 	const acid = hit.amounts.reduce((sum, raw) => sum + shotAmount(raw, hit.half), 0);
 	if (landed && acid > 0 && hit.types?.includes("acid")) {
 		const hazards = hazardsOf(actor);
 		// The carried items the attacker's dice had the acid hit save at the start of each round it lingers (p335; M142).
 		const items = (hit.acidItems ?? []).map(({ id, name, save }) => ({ id, name, save: Math.trunc(Number(save)) || 0 }));
-		hazards.acid.push({ id: foundry.utils.randomID(), damage: acid, total: acid, ap: hit.ap ?? null, reason: hit.reason ?? "", ...(items.length ? { items } : {}) });
+		const id = foundry.utils.randomID();
+		hazards.acid.push({ id, damage: acid, total: acid, ap: hit.ap ?? null, reason: hit.reason ?? "", ...(items.length ? { items } : {}) });
 		await saveHazards(actor, hazards);
+		started.acid = id;
 		if (acid >= SCARRING.threshold) await injurySave(actor, "acid", SCARRING);
 	}
 	const fire = hit.amounts.reduce((sum, raw) => sum + wholeNumber(raw), 0);
 	if (hit.types?.includes("fire") && fireIgnites(fire) && !actor.statuses.has("burning")) {
 		await catchFire(actor, burnOf({ damage: fire, reason: hit.reason, lasting: hit.lasting, ap: hit.ap }));
+		if (actor.statuses.has("burning")) started.burning = true;
 	}
+	return started;
 }
 
 /**
@@ -478,7 +490,10 @@ const burnOf = ({ damage, reason, lasting, ap }) => ({
  */
 async function catchFire(actor, burn) {
 	const { damage } = burn;
-	const save = await hazardSave(actor, "reflex", { dc: damage, reason: t("spycraft.area.catchReason", { damage }), consequence: { type: "ignite", ...burn } });
+	// Catching fire is a save against fire, which Rough Living reads (p45; M151).
+	const save = await hazardSave(actor, "reflex", {
+		dc: damage, reason: t("spycraft.area.catchReason", { damage }), against: HAZARD_AGAINST.fire, consequence: { type: "ignite", ...burn }
+	});
 	if (save.onCard) return [t("spycraft.area.catchRolled", { name: actor.name })];
 	return save.success ? [t("spycraft.area.catchSaved", { name: actor.name, result: save.result, dc: damage })] : save.lines;
 }
@@ -946,6 +961,18 @@ export async function treatContagion(actor, id, effect, healer) {
 const regionsOf = (scene, kind) => scene.regions.filter((region) => region.getFlag(SYSTEM_ID, FLAG)?.kind === kind);
 
 /**
+ * The hazards still on a scene, fires, gas clouds and lights alike, for the fight's wrap-up card (M156).
+ * @param {Scene|null|undefined} scene
+ * @returns {{name: string, kind: string}[]}
+ */
+export function hazardsOnScene(scene) {
+	if (!scene?.regions) return [];
+	return scene.regions.map((region) => ({ region, hazard: region.getFlag(SYSTEM_ID, FLAG) }))
+		.filter(({ hazard }) => hazard?.kind)
+		.map(({ region, hazard }) => ({ name: hazard.name || region.name, kind: hazard.kind }));
+}
+
+/**
  * The squares a fire burns in, as a set of "x,y".
  * @param {object} fire
  * @returns {Set<string>}
@@ -1047,7 +1074,9 @@ async function holdBreath(actor, patch) {
 	patch.breath = held;
 	if (dc === null) return [];
 	// Failed on the spot, the character suffocates at once, the breath written with it (resolveBreath).
-	return (await hazardSave(actor, "fortitude", { dc, reason: t("spycraft.area.breathReason"), consequence: { type: "breath" }, context: { patch } })).lines;
+	// Held underwater, it's an underwater danger, which Rough Living reads (p45, p351; M151).
+	const against = actor.statuses.has("underwater") ? HAZARD_AGAINST.underwater : "";
+	return (await hazardSave(actor, "fortitude", { dc, reason: t("spycraft.area.breathReason"), against, consequence: { type: "breath" }, context: { patch } })).lines;
 }
 
 /**

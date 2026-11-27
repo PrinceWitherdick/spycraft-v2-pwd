@@ -1,19 +1,31 @@
 import { warn } from "./i18n.js";
 
+/** How long to wait for a player's answer to a question put to them, or for the active GM's client, in ms. */
+export const ANSWER_TIMEOUT = 5 * 60_000;
+
 /**
- * Ask the active GM to run one of the system's queries for this user.
+ * Ask the active GM to run one of the system's queries for this user. An answer that fails, or doesn't come in time,
+ * is null with a warning (M149), so nothing waits on a GM's client that has hung or gone.
  * @param {string} query A key of CONFIG.queries.
  * @param {object} data
  * @param {string} [warning="spycraft.check.needsGM"] Shown when no GM is logged in.
- * @returns {Promise<unknown>} The GM's answer, or null when there's no GM to ask.
+ * @param {object} [options]
+ * @param {number} [options.timeout=ANSWER_TIMEOUT] In ms.
+ * @returns {Promise<unknown>} The GM's answer, or null when there's no GM to ask or no answer.
  */
-export async function askActiveGm(query, data, warning = "spycraft.check.needsGM") {
+export async function askActiveGm(query, data, warning = "spycraft.check.needsGM", { timeout = ANSWER_TIMEOUT } = {}) {
 	const gm = game.users.activeGM;
 	if (!gm) {
 		warn(warning);
 		return null;
 	}
-	return gm.query(query, data);
+	try {
+		return await gm.query(query, data, { timeout });
+	} catch (error) {
+		console.warn(error);
+		warn("spycraft.check.gmNoAnswer");
+		return null;
+	}
 }
 
 /**
@@ -41,9 +53,6 @@ export function answererFor(actor) {
 	const players = game.users.filter((user) => user.active && !user.isGM && actor.testUserPermission(user, "OWNER"));
 	return players.find((user) => user.character === actor) ?? players[0] ?? game.users.activeGM ?? null;
 }
-
-/** How long to wait for a player's answer to a question put to them, in ms. */
-export const ANSWER_TIMEOUT = 5 * 60_000;
 
 /**
  * Ask whoever answers for a character (answererFor) to run one of the system's queries: here when that's this user,
@@ -87,4 +96,51 @@ export function serialQueue() {
 		last = run.catch(() => {});
 		return run;
 	};
+}
+
+/**
+ * A guard that runs one task per key at a time on this client: a second click while the first is still saving is
+ * turned away rather than doing the thing twice.
+ * @returns {{(key: string, task: () => Promise<T>, skipped?: S): Promise<T|S>, busy: (key: string) => boolean}}
+ *   Runs the task unless one for the key is running, when it resolves to `skipped`; `busy` says whether one is.
+ * @template T, S
+ */
+export function onceAtATime() {
+	const running = new Set();
+	const run = async (key, task, skipped = undefined) => {
+		if (running.has(key)) return skipped;
+		running.add(key);
+		try {
+			return await task();
+		} finally {
+			running.delete(key);
+		}
+	};
+	run.busy = (key) => running.has(key);
+	return run;
+}
+
+/**
+ * Whether a user may ask the GC's client to place something on a scene for them (M149): a GC, or a player with a token
+ * of their own there.
+ * @param {User|null|undefined} user
+ * @param {Scene|null|undefined} scene
+ * @returns {boolean}
+ */
+export function mayPlaceOn(user, scene) {
+	if (!user || !scene) return false;
+	return user.isGM || scene.tokens.some((token) => Boolean(token.actor?.testUserPermission(user, "OWNER")));
+}
+
+/** Whether this session has been told there's no GC (noteNoGm). */
+let toldNoGm = false;
+
+/**
+ * Tell a player, once a session, that no GC is logged in (M149): a fight's bookkeeping runs on the active GC's client,
+ * so hits, moves and contests wait for one. Nothing is caught up later.
+ */
+export function noteNoGm() {
+	if (toldNoGm || game.user.isGM || game.users.activeGM) return;
+	toldNoGm = true;
+	warn("spycraft.combat.noGm");
 }

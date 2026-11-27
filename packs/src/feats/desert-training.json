@@ -19,9 +19,12 @@
 				"value": 2,
 				"when": {
 					"skill": "survival",
-					"terrain": "desert"
+					"terrain": [
+						"desert",
+						"plains"
+					]
 				},
-				"text": "You're in desert terrain"
+				"text": "You're in desert or plains terrain"
 			},
 			{
 				"id": "surprise",
@@ -34,10 +37,13 @@
 						"blend",
 						"sneak"
 					],
-					"terrain": "desert",
+					"terrain": [
+						"desert",
+						"plains"
+					],
 					"ask": true
 				},
-				"text": "A check to determine surprise in desert terrain"
+				"text": "A check to determine surprise in desert or plains terrain"
 			},
 			{
 				"id": "ambush",
@@ -45,9 +51,12 @@
 				"key": "terrainAmbush",
 				"when": {
 					"check": "tactics.ambush",
-					"terrain": "desert"
+					"terrain": [
+						"desert",
+						"plains"
+					]
 				},
-				"text": "An ambush you plan in desert terrain"
+				"text": "An ambush you plan in desert or plains terrain"
 			},
 			{
 				"id": "note",
@@ -95,7 +104,7 @@
 				"text": "Navigating or finding your way in desert or plains"
 			}
 		],
-		"rulesVersion": 4
+		"rulesVersion": 5
 	},
 	"effects": [],
 	"folder": "e71f9cc302ad65b1",

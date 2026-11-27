@@ -323,12 +323,16 @@ export const SQUARE_DEFENSE = 15;
 /** CQB Range's far edge in feet (p329), unless a campaign quality moves it (p408–409). */
 export const CQB_RANGE = 30;
 
-/** What a final attack comes from: Cover Fire's costs 1 action die, Suppressive Fire's −4 (p358, p363). */
+/**
+ * What a final attack comes from: Cover Fire's costs 1 action die, Suppressive Fire's −4 (p358, p363). `error`: the
+ * error range the action gives its final attacks: Suppressive Fire's are the only checks it makes, so they take its +1
+ * (p363; M150).
+ */
 export const FINAL_ATTACK = Object.freeze({
-	coverFire: { dice: 1, penalty: 0 },
-	suppressiveFire: { dice: 0, penalty: -4 },
+	coverFire: { dice: 1, penalty: 0, error: 0 },
+	suppressiveFire: { dice: 0, penalty: -4, error: ACTIONS.suppressiveFire.error },
 	// A feat's or class ability's reaction, which says what the attack carries (module/rules/feat-rules.js).
-	feat: { dice: 0, penalty: 0 }
+	feat: { dice: 0, penalty: 0, error: 0 }
 });
 
 /** Strafe: at least 9 shots, 3 a square (ACTIONS.strafe), at most 10 squares, each target +2 Defense more than the last (p362–363). */
@@ -598,6 +602,7 @@ export const ATTACK_MODIFIER_LABELS = Object.freeze([
  * - `calledShot` ({armor: "", "P", "M" or "F", helmet}), `surfaces` (Bounce);
  * - `flanking`, `target` (what the target's conditions give attackers), `conditions` (the attacker's own penalties);
  * - `size`, `discretionary`, `gear`, `morale`, `unnamed`, `threatIncrease`, `errorIncrease`;
+ * - `finalPenalty`, and `finalFrom` (a FINAL_ATTACK key), what a final attack comes from;
  * - `campaign`, what a campaign quality adds to every attack (subtle's −1, p410);
  * - `feats`, feats' and class abilities' modifiers, and `effects`, their effects on the attack
  *   (module/rules/feat-rules.js EFFECTS): aimBonus, flankBonus, noIntoMeleePenalty, noOutOfMeleePenalty,
@@ -671,9 +676,10 @@ export function assembleAttack({
 	]);
 
 	// Ranges: the weapon's, widened by the action (but not a free trick), being untrained, melee fire and improvising
-	// (p330–332, p354).
+	// (p330–332, p354). A final attack takes what the action it comes from gives (FINAL_ATTACK).
 	const trickError = freeTrick ? 0 : (ACTIONS[trick]?.error ?? 0);
-	const actionError = (ACTIONS[action]?.error ?? 0) + (trick !== "none" ? trickError * (trick === "bounce" ? Math.max(1, surfaces) : 1) : 0);
+	const finalError = action === "finalAttack" ? FINAL_ATTACK[options.finalFrom]?.error ?? 0 : 0;
+	const actionError = (ACTIONS[action]?.error ?? 0) + finalError + (trick !== "none" ? trickError * (trick === "bounce" ? Math.max(1, surfaces) : 1) : 0);
 	const error = Math.max(0, (errorRange ?? BASE_ERROR)
 		+ actionError
 		+ (basics.trained ? 0 : UNTRAINED_ERROR + (proficiencyAction(action, trick) ? UNTRAINED_ERROR : 0))
@@ -760,6 +766,18 @@ export function strafeHits(result, targets, { gatling = false, step = STRAFE.def
 		const hit = result >= dc;
 		return { square, dc, hit, hits: hit ? 1 + (gatling ? Math.floor((result - dc) / AUTOFIRE.gatlingSpreadStep) : 0) : 0 };
 	});
+}
+
+/**
+ * A Strafe's chain with each target once for every strafed square it stands in (p363; M150): a target across 2 squares
+ * of the chain is attacked at both, the second a square further along. Sorted by square.
+ * @template {{square: number, spans?: number}} T
+ * @param {T[]} entries Each target's first square, and how many of the chain's squares it stands in (1 by default).
+ * @returns {(T & {pass: number})[]} `pass`: 0 for a target's first square, 1 for its next, and so on.
+ */
+export function strafeSquares(entries) {
+	return entries.flatMap((entry) => Array.from({ length: Math.max(1, Math.trunc(entry.spans ?? 1)) }, (_, pass) => ({ ...entry, square: entry.square + pass, pass })))
+		.sort((a, b) => a.square - b.square);
 }
 
 /**
@@ -1079,16 +1097,19 @@ export const STRAY_MISSES = Object.freeze(["hitsAdjacent", "hitsNearby"]);
  * range allows (p332). The price shifts the rows (p303–304): a dependable
  * weapon's extra die buys nothing more, and an unreliable weapon's free
  * activation is worth a die, so each die spent on it reaches a row higher.
- * Counter-Terrorist's Safe Attack makes the rows that hit someone other than the target cost 2 dice more (p71).
+ * Counter-Terrorist's Safe Attack makes the rows that hit someone other than the target cost 2 dice more (p71). A
+ * weapon with safe action can't explode from a critical failure, so it has no chamber explosion row (p304; M151).
  * @param {string} kind       From attackKind; explosives use the hurled rows.
  * @param {number} dice       Dice spent.
  * @param {number} error      The attack's error range top.
  * @param {number} [cost=1]   What activating the error cost.
  * @param {number} [strayCost=0] Dice more for the rows that hit someone else.
+ * @param {object} [options]
+ * @param {boolean} [options.safe=false] The weapon has the safe action quality.
  * @returns {{dice: number, min: number, key: string}[]}
  */
-export function criticalMissOptions(kind, dice, error, cost = 1, strayCost = 0) {
-	const rows = CRITICAL_MISSES[kind === "explosive" ? "hurled" : kind] ?? [];
+export function criticalMissOptions(kind, dice, error, cost = 1, strayCost = 0, { safe = false } = {}) {
+	const rows = (CRITICAL_MISSES[kind === "explosive" ? "hurled" : kind] ?? []).filter((row) => !(safe && row.key === "chamberExplosion"));
 	const reach = Math.max(0, dice + 1 - cost);
 	const price = (row) => row.dice + (STRAY_MISSES.includes(row.key) ? Math.max(0, strayCost) : 0);
 	const allowed = rows.filter((row) => price(row) <= reach && error >= row.min);

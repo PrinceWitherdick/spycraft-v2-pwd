@@ -1,13 +1,15 @@
-import { cardState, registerDiceReserve } from "../../chat/check-card.js";
+import { cardState, registerCardNotes, registerDiceReserve } from "../../chat/check-card.js";
 import { t } from "../../i18n.js";
 import { CONFLICT_HOOK, SETTINGS, getSetting } from "../../settings.js";
 import { QUERY } from "./constants.js";
 import { getConflict } from "./reading.js";
-import { indexMessage, linkKey, linkedCards, syncHelp } from "./rolls.js";
+import { cardSlot, indexMessage, linkKey, linkedCards, slotOpen, syncHelp } from "./rolls.js";
 import { conflictAction, runAction } from "./run.js";
-import { onCombatUpdate } from "./combat.js";
+import { onCombatDelete, onCombatUpdate } from "./combat.js";
 import { registerToolSource } from "../gear.js";
 import { insideTools, learnInside } from "./actions-endings.js";
+import { registerFleet } from "./actions-fleet.js";
+import { registerAuto } from "./actions-table.js";
 
 // ---------- Starting and registering ----------
 
@@ -36,6 +38,25 @@ function scheduleHelp(link) {
 	}, 100));
 }
 
+/**
+ * A conflict as the world keeps it, not copied: only for a quick look at whether it's there and where it stands.
+ * @param {string|undefined} id
+ * @returns {object|null}
+ */
+const storedConflict = (id) => (id ? getSetting(SETTINGS.conflicts)?.[id] ?? null : null);
+
+/**
+ * On the active GM's client, ask a conflict to take a card into its slot, or, for one it holds, to look at it again
+ * (actions-cards.js; M157).
+ * @param {ChatMessage} message
+ * @param {"claimCard"|"cardChanged"} action
+ */
+function cardAction(message, action) {
+	const link = cardState(message)?.conflict;
+	if (!link?.id || game.users.activeGM !== game.user || !storedConflict(link.id)) return;
+	runAction(action, { id: link.id, messageId: message.id }, game.user).catch((error) => console.error(error));
+}
+
 /** Called during init. */
 export function registerConflicts() {
 	CONFIG.queries[QUERY] = async (data, { user }) => runAction(data?.action, data ?? {}, user);
@@ -44,34 +65,58 @@ export function registerConflicts() {
 		scheduleHelp(cardState(message).conflict);
 		Hooks.callAll(CONFLICT_HOOK);
 	};
-	Hooks.on("createChatMessage", refresh);
-	Hooks.on("updateChatMessage", refresh);
+	Hooks.on("createChatMessage", (message) => {
+		refresh(message);
+		cardAction(message, "claimCard");
+	});
+	Hooks.on("updateChatMessage", (message) => {
+		refresh(message);
+		cardAction(message, "cardChanged");
+	});
 	Hooks.on("deleteChatMessage", (message) => {
 		const link = cardState(message)?.conflict;
 		if (!link) return;
 		if (linkedCards.get(linkKey(link)) === message.id) linkedCards.delete(linkKey(link));
+		// A deleted card frees its slot, so the side can roll again (M157).
+		if (game.users.activeGM === game.user && storedConflict(link.id)) {
+			runAction("freeCard", { id: link.id, messageId: message.id, slot: cardSlot(link) }, game.user).catch((error) => console.error(error));
+		}
 		Hooks.callAll(CONFLICT_HOOK);
 	});
+	registerCardNotes((state) => (state?.conflict?.settled ? [t("spycraft.conflict.cardSettled")] : []));
 	Hooks.on("updateCombat", onCombatUpdate);
 	// An infiltrator staying inside may Request with the organization's Tools (p381; M123).
 	registerToolSource(insideTools);
+	Hooks.on("deleteCombat", (combat) => onCombatDelete(combat).catch((error) => console.error(error)));
 	// An infiltrator inside learns what the organization gains as it comes (p381; M123).
 	Hooks.on("updateActor", (actor) => learnInside(actor).catch((error) => console.error(error)));
+	// A chase's vehicles and runners: their Ratings read again as they change, and who can't go on (M158).
+	registerFleet();
+	// A round outside a combat reveals and resolves by itself, after a count the GC can stop (M160).
+	registerAuto();
 	Hooks.once("ready", () => {
 		for (const message of game.messages) indexMessage(message);
+		// Cards rolled while no GC was here wait for one to take them (M157): only those whose slot is still open.
+		for (const message of game.messages) {
+			const link = cardState(message)?.conflict;
+			if (slotOpen(storedConflict(link?.id), link)) cardAction(message, "claimCard");
+		}
 	});
 	// A manhunt's Chase dice boost only the chase's own checks (p387).
 	registerDiceReserve("conflict", {
 		available(state) {
 			const link = state?.conflict;
-			const conflict = link?.id ? getSetting(SETTINGS.conflicts)?.[link.id] : null;
+			const conflict = storedConflict(link?.id);
 			return conflict?.status === "active" ? (conflict.sides[link.side]?.reserve ?? 0) : 0;
 		},
 		label: (_state, count) => t("spycraft.conflict.reserveBoost", { count }),
-		async spend(state, count) {
+		// The spend's token rides on its entry, which the refund is handed with it (check-card.js reservePayment), so only
+		// what was spent comes back (M157).
+		async spend(state, count, entry) {
 			const answer = await conflictAction("spendReserve", { id: state.conflict.id, side: state.conflict.side, count });
+			if (entry && answer?.token) entry.token = answer.token;
 			return Boolean(answer?.spent);
 		},
-		refund: (state, count) => conflictAction("refundReserve", { id: state.conflict.id, side: state.conflict.side, count })
+		refund: (state, count, entry) => conflictAction("refundReserve", { id: state.conflict.id, side: state.conflict.side, count, token: entry?.token ?? "" })
 	});
 }

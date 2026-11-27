@@ -298,8 +298,8 @@ describe("Fade (p379, p387)", () => {
 		expect(fadeIdentities([{ id: "x", rating: 7 }, { id: "y", rating: 7 }], 3)).toEqual({ change: null, create: null });
 	});
 
-	it("makes a new identity at 2 when every one is blown or there are none", () => {
-		expect(fadeIdentities([{ id: "x", rating: 0 }], 3)).toEqual({ change: null, create: 2 });
+	it("makes a new identity at 2 when every one is blown or there are none, which the extra picks raise (M157)", () => {
+		expect(fadeIdentities([{ id: "x", rating: 0 }], 3)).toEqual({ change: null, create: 3 });
 		expect(fadeIdentities([], 1)).toEqual({ change: null, create: 2 });
 	});
 });

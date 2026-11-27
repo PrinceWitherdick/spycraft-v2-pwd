@@ -11,6 +11,24 @@
 	{{#if stage.advantages}}{{> spycraft-conflict-advantages stage.advantages}}{{/if}}
 	{{#if stage.checks}}{{> spycraft-conflict-checks stage.checks}}{{/if}}
 	{{#if stage.ended}}<p class="spycraft-conflict__result"><i class="fa-solid fa-flag-checkered" inert></i> {{stage.ended}}</p>{{/if}}
+	{{#if stage.ending.asked}}<p class="spycraft-hint">{{stage.ending.asked}}</p>{{/if}}
+	{{#if stage.pending.length}}
+	<section class="spycraft-conflict__changes spycraft-conflict__pending">
+		<h3 class="spycraft-heading">{{localize "spycraft.conflict.changesTitle"}}</h3>
+		<ul>
+			{{#each stage.pending}}
+			<li>
+				<span>{{text}}</span>
+				<span class="spycraft-conflict__buttons">
+					<button type="button" data-action="settleChange" data-change="{{id}}" data-apply="1"><i class="fa-solid fa-check" inert></i> {{localize "spycraft.conflict.applyChange"}}</button>
+					<button type="button" class="spycraft-icon-button" data-action="settleChange" data-change="{{id}}" data-apply="0" aria-label="{{localize 'spycraft.conflict.dismissChange'}}" data-tooltip="{{localize 'spycraft.conflict.dismissChange'}}"><i class="fa-solid fa-xmark" inert></i></button>
+				</span>
+			</li>
+			{{/each}}
+		</ul>
+		<div class="spycraft-conflict__buttons"><button type="button" data-action="applyAll"><i class="fa-solid fa-check-double" inert></i> {{localize "spycraft.conflict.table.applyAll"}}</button></div>
+	</section>
+	{{/if}}
 	{{#if stage.applied.length}}
 	<section class="spycraft-conflict__applied-box">
 		<h3 class="spycraft-heading">{{localize "spycraft.conflict.board.applied"}}</h3>
@@ -19,12 +37,23 @@
 		</ul>
 	</section>
 	{{/if}}
+	{{#if stage.seized.length}}
+	<section class="spycraft-conflict__applied-box">
+		<h3 class="spycraft-heading">{{localize "spycraft.coreCommand.seizedHeading"}}</h3>
+		<ul class="spycraft-conflict__applied">
+			{{#each stage.seized}}<li>{{this}}</li>{{/each}}
+		</ul>
+	</section>
+	{{/if}}
 	{{#if stage.foot}}
 	<footer class="spycraft-conflict__stage-foot">
 		{{#each stage.concede}}<button type="button" class="spycraft-conflict__concede" data-action="concede" data-side="{{key}}"><i class="fa-solid fa-flag" inert></i> {{label}}</button>{{/each}}
 		{{#each stage.commands}}<button type="button" class="spycraft-conflict__concede" data-action="coreCommands" data-side="{{key}}" data-grant="{{grant}}"><i class="fa-solid fa-terminal" inert></i> {{label}}</button>{{/each}}
+		{{#each stage.ending.asks}}<button type="button" class="spycraft-conflict__primary" data-action="askEnding" data-move="{{move}}" data-tooltip="{{tooltip}}" {{#if asked}}disabled{{/if}}><i class="fa-solid fa-hand" inert></i> {{localize "spycraft.conflict.table.askFor" move=label}}</button>{{/each}}
 		<span class="spycraft-conflict__spacer"></span>
-		{{#each stage.actions}}<button type="button" class="spycraft-conflict__primary" data-action="{{action}}" {{#if disabled}}disabled{{/if}} {{#if tooltip}}data-tooltip="{{tooltip}}"{{/if}}><i class="{{icon}}" inert></i> {{label}}</button>{{/each}}
+		{{#if stage.ending.decline}}<button type="button" data-action="declineEnding"><i class="fa-solid fa-xmark" inert></i> {{localize "spycraft.conflict.table.declineEnding"}}</button>{{/if}}
+		{{#if stage.ending.pass}}<button type="button" data-action="passEnding" data-tooltip="{{localize 'spycraft.conflict.table.passEndingHint'}}"><i class="fa-solid fa-forward" inert></i> {{localize "spycraft.conflict.table.passEnding"}}</button>{{/if}}
+		{{#each stage.actions}}<button type="button" class="spycraft-conflict__primary" data-action="{{action}}" {{#if main}}data-main{{/if}} {{#if disabled}}disabled{{/if}} {{#if tooltip}}data-tooltip="{{tooltip}}"{{/if}}><i class="{{icon}}" inert></i> {{label}}</button>{{/each}}
 	</footer>
 	{{/if}}
 	{{else}}

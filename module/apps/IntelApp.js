@@ -32,6 +32,8 @@ function effectText(effect) {
 	if (effect.kind === "backDoor") data.start = hackStartingLead(null, effect.lead);
 	// A Conspiracy the GC applied names those it turned (p379).
 	if (effect.kind === "conspiracy" && labels.names) return t("spycraft.intel.effects.conspiracyTurned", data);
+	// A manhunt's escaped Prey is out of reach only for the scene (p388; M159).
+	if (effect.kind === "barred" && effect.scene != null) return t("spycraft.intel.effects.barredScene", data);
 	return t(`spycraft.intel.effects.${effect.kind}`, data);
 }
 

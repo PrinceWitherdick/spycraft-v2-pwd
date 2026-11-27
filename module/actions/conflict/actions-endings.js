@@ -6,22 +6,50 @@ import {
 import { FIGHTS, fightOutcome, raidEnding, raidPending, romanceDue, startLasting } from "../../rules/conflict-scenes.js";
 import { ROLES, SIDES, holdLead, otherSide, sideOf } from "../../rules/conflicts.js";
 import { INFILTRATION_WIN } from "../../rules/intel.js";
+import { onceAtATime } from "../../queries.js";
 import { SETTINGS, getSetting, setSetting } from "../../settings.js";
 import { grantAmbush } from "../ambush.js";
 import { chooseOption, confirm } from "../check.js";
 import { chooseFighters, fightStanding, startFightCombat } from "../conflict-scenes.js";
 import { changeStanding, formatStanding } from "../gear.js";
-import { intelEffects, removeIntel } from "../intel.js";
+import { intelEffects, removeIntel, settleEffects } from "../intel.js";
 import { documentOf as actorOf } from "../vehicle-feats.js";
 import { CHASE_RESERVE, DAILY_MODIFIERS } from "./constants.js";
 import { allConflicts, charactersOf, conflictRoundLength, controlsSide, getConflict, knowersOf } from "./reading.js";
-import { postConflictCard, save, sideName } from "./run.js";
+import { postBegins, postConflictCard, save, sideName } from "./run.js";
+import { deletedWith } from "../../rules/conflict-start.js";
 import { applyChange, conflictBarred, sideNotes, stealChanges } from "./changes.js";
 import { claimEnding, endingMoves } from "./actions-closing.js";
 import { earmarkDice, finish, giveRounds, leadEnding, markEnded, postEnding } from "./endings.js";
 import { buildConflict, freshRound } from "./setup.js";
 import { HANDLERS } from "./handlers.js";
 import { conflictKind } from "./kinds.js";
+
+/**
+ * Take conflicts out of the world, and the picks this client remembers for them (M161 item 5).
+ * @param {string[]} ids
+ */
+export async function removeConflicts(ids) {
+	if (!ids.length) return;
+	const conflicts = allConflicts();
+	for (const id of ids) delete conflicts[id];
+	await setSetting(SETTINGS.conflicts, conflicts);
+	const picks = foundry.utils.deepClone(getSetting(SETTINGS.conflictPicks) ?? {});
+	if (ids.some((id) => id in picks)) {
+		for (const id of ids) delete picks[id];
+		await setSetting(SETTINGS.conflictPicks, picks);
+	}
+}
+
+/** The changes being applied on this client, so a second click doesn't apply one twice while the first asks. */
+const applying = onceAtATime();
+
+/**
+ * Whether a manhunt's Chase is still being run, which holds the manhunt (p387; M157).
+ * @param {object} conflict
+ * @returns {boolean}
+ */
+export const chaseRunning = (conflict) => Boolean(conflict.chase?.id) && getConflict(conflict.chase.id)?.status === "active";
 
 // ---------- The endings a winner picks one of (p372, p381, p388; M123) ----------
 
@@ -52,6 +80,12 @@ async function takeEnding(conflict, move, act) {
 	if (!claimEnding(conflict, move)) return { warning: "spycraft.conflict.notNow" };
 	const result = await act(conflict);
 	if (!result) return null;
+	// A move that reopens the conflict takes back what its end left and nobody has applied yet: the bar and the blown
+	// covers, which the next end adds again (M157).
+	if (conflict.status === "active") {
+		conflict.changes = (conflict.changes ?? []).filter((entry) => !(entry.ending && !entry.status));
+		await settleEffects((effects) => effects.filter((effect) => effect.endedConflict !== conflict.id));
+	}
 	if (result.changes?.length) conflict.changes = [...(conflict.changes ?? []), ...result.changes];
 	await save(conflict);
 	await postConflictCard(conflict, { title: t(`spycraft.conflict.endingMoves.${move}`), lines: result.lines });
@@ -190,13 +224,18 @@ Object.assign(HANDLERS, {
 	 */
 	endSetAmbush: {
 		gm: true,
-		async run(conflict) {
+		async ask(conflict) {
 			if (!endingMoves(conflict).includes("setAmbush")) return { warning: "spycraft.conflict.notNow" };
 			const speed = await chooseOption({
 				title: t("spycraft.conflict.endingMoves.setAmbush"), label: t("spycraft.conflictEndings.ambushOn"),
 				options: [{ value: "quick", label: t("spycraft.conflictEndings.ambushMastermind") }, { value: "slow", label: t("spycraft.conflictEndings.ambushSpecial") }]
 			});
+			return ["quick", "slow"].includes(speed) ? { speed } : null;
+		},
+		async run(conflict, { asked }) {
+			const speed = asked?.speed;
 			if (!["quick", "slow"].includes(speed)) return null;
+			if (!endingMoves(conflict).includes("setAmbush")) return { warning: "spycraft.conflict.notNow" };
 			return ambushEnding("setAmbush", "predator", speed, `spycraft.conflictEndings.setAmbush.${speed}`, {}, "good")(conflict);
 		}
 	},
@@ -207,10 +246,14 @@ Object.assign(HANDLERS, {
 	 */
 	endEject: {
 		gm: true,
-		async run(conflict) {
+		async ask(conflict) {
 			if (!endingMoves(conflict).includes("eject")) return { warning: "spycraft.conflict.notNow" };
 			const organization = actorOf(conflict.sides[sideOf(conflict, "prey")].organization);
-			const legal = await confirm(t("spycraft.conflict.endingMoves.eject"), t("spycraft.conflictEndings.legalAsk", { name: organization?.name ?? roleName(conflict, "prey") }));
+			return { legal: await confirm(t("spycraft.conflict.endingMoves.eject"), t("spycraft.conflictEndings.legalAsk", { name: organization?.name ?? roleName(conflict, "prey") })) };
+		},
+		async run(conflict, { asked }) {
+			if (!asked) return null;
+			const legal = Boolean(asked.legal);
 			return takeEnding(conflict, "eject", async (next) => {
 				const lines = [{ text: t("spycraft.conflictEndings.eject", { name: roleName(next, "predator") }) }];
 				if (!legal) return { lines };
@@ -315,13 +358,18 @@ Object.assign(HANDLERS, {
 	/** The GM applies a waiting change to its document, or sets it aside. */
 	settleChange: {
 		gm: true,
-		async run(conflict, { change: changeId, apply = true }) {
+		/** Applying a change may ask the GC (a Site to lose, the facts revealed), so it happens before the queue (M157). */
+		async ask(conflict, { change: changeId, apply = true }) {
 			const entry = (conflict.changes ?? []).find((item) => item.id === changeId && !item.status);
-			if (!entry) return null;
-			if (apply && !(await applyChange(entry))) return null;
-			const fresh = getConflict(conflict.id) ?? conflict;
-			fresh.changes = (fresh.changes ?? []).map((item) => (item.id === changeId ? { ...item, status: apply ? "applied" : "dismissed" } : item));
-			await save(fresh);
+			if (!entry || applying.busy(changeId)) return null;
+			if (!apply) return { applied: false };
+			return applying(changeId, async () => ((await applyChange(entry)) ? { applied: true } : null), null);
+		},
+		async run(conflict, { change: changeId, apply = true, asked }) {
+			if (!asked || (apply && !asked.applied)) return null;
+			if (!(conflict.changes ?? []).some((item) => item.id === changeId && !item.status)) return null;
+			conflict.changes = conflict.changes.map((item) => (item.id === changeId ? { ...item, status: apply ? "applied" : "dismissed" } : item));
+			await save(conflict);
 		}
 	},
 
@@ -338,16 +386,40 @@ Object.assign(HANDLERS, {
 		gm: true,
 		async run(conflict, { winner }) {
 			if (![...SIDES, "none"].includes(winner)) return null;
+			// Once only: a second click doesn't post a second ending or pass the round's time again (M157).
+			if (conflict.status !== "active") return null;
 			return finish(conflict, winner, "spycraft.conflict.gcEnds");
 		}
 	},
 
+	/** Delete a conflict, a group's pairs together (M161 item 5). */
 	delete: {
 		gm: true,
 		async run(conflict) {
+			await removeConflicts(deletedWith(Object.values(allConflicts()), conflict));
+		}
+	},
+
+	/** Clear ended conflicts from the window's list (M161 item 5): only those that have ended. */
+	clearEnded: {
+		gm: true,
+		create: true,
+		async run(_conflict, { ids = [] }) {
 			const conflicts = allConflicts();
-			delete conflicts[conflict.id];
-			await setSetting(SETTINGS.conflicts, conflicts);
+			await removeConflicts((Array.isArray(ids) ? ids : []).filter((id) => conflicts[id]?.status === "ended"));
+		}
+	},
+
+	/** A quiet start's Prey learns of the manhunt (M161 item 6): its cards go to everyone again, the first saying so. */
+	tellPrey: {
+		gm: true,
+		async run(conflict) {
+			if (!conflict.quiet) return null;
+			conflict.quiet = false;
+			await save(conflict);
+			// One still to reveal its first round posts its "begins" card then, as any other.
+			if (conflict.announced !== false) await postBegins(conflict, { told: true });
+			return null;
 		}
 	},
 
@@ -387,11 +459,16 @@ Object.assign(HANDLERS, {
 	/** Set up a Showdown's or Confront's fight (p380, p387): the GC picks who fights, and a combat starts for it. */
 	startFight: {
 		gm: true,
-		async run(conflict) {
+		async ask(conflict) {
+			if (conflict.status !== "active" || conflict.fight?.status !== "pending") return { warning: "spycraft.conflict.notNow" };
+			const fighters = await chooseFighters(conflict, conflict.fight.kind);
+			return fighters ? { fighters } : null;
+		},
+		async run(conflict, { asked }) {
 			const fight = conflict.fight;
-			if (conflict.status !== "active" || fight?.status !== "pending") return { warning: "spycraft.conflict.notNow" };
-			const fighters = await chooseFighters(conflict, fight.kind);
+			const fighters = asked?.fighters;
 			if (!fighters) return null;
+			if (conflict.status !== "active" || fight?.status !== "pending") return { warning: "spycraft.conflict.notNow" };
 			const combat = await startFightCombat(fight.kind, fighters);
 			const fresh = getConflict(conflict.id) ?? conflict;
 			fresh.fight = { ...fight, fighters, status: "running", combat: combat?.id ?? "" };
@@ -480,6 +557,9 @@ Object.assign(HANDLERS, {
 	startChase: {
 		gm: true,
 		async run(conflict) {
+			// Once for the Advantage that gave it, and not while the last is still run (M157).
+			if (conflict.type !== "manhunt" || conflict.status !== "active" || !((conflict.applied?.choices?.chase ?? 0) > 0)) return { warning: "spycraft.conflict.notNow" };
+			if (conflict.chase?.round === conflict.round || chaseRunning(conflict)) return { warning: "spycraft.conflict.chaseStarted" };
 			const sides = Object.fromEntries(ROLES.map((role, index) => {
 				const side = conflict.sides[sideOf(conflict, role)];
 				return [SIDES[index], { actors: side.actors, roller: side.roller, label: side.label, bonus: side.bonus }];
@@ -489,6 +569,8 @@ Object.assign(HANDLERS, {
 			chase.sides.a.reserve = CHASE_RESERVE;
 			chase.parent = { id: conflict.id, sides: { a: sideOf(conflict, "predator"), b: sideOf(conflict, "prey") } };
 			await save(chase);
+			conflict.chase = { id: chase.id, round: conflict.round };
+			await save(conflict);
 			await postConflictCard(chase, {
 				title: t("spycraft.conflict.begins"),
 				lines: [

@@ -94,18 +94,21 @@ export const withSeduced = (kept, uuid) => [...(Array.isArray(kept) ? kept : [])
  * @property {string} combat The combat's id.
  * @property {number} round  The round it was won in.
  * @property {boolean} [snake] Made with Snake Strike's free draw and Feint (p177).
+ * @property {string} [weapon] The weapon Snake Strike drew for it, by id (M151): only its attacks take the die.
+ * @property {boolean} [snakeSpent] A hit has taken Snake Strike's die (M151).
  * @property {boolean} [used]  An attack on them has since been made, which Side Stance's die went with (p180).
  */
 
 /**
  * What a character keeps once they win a Feint: this combat's entries, with the opponent's replaced by the new one.
  * @param {FeintEntry[]|undefined} kept
- * @param {{uuid: string, combat: string, round: number, snake?: boolean}} feint
+ * @param {{uuid: string, combat: string, round: number, snake?: boolean, weapon?: string}} feint `weapon`: the one Snake
+ *   Strike drew for it (M151).
  * @returns {FeintEntry[]}
  */
-export function withFeint(kept, { uuid, combat, round, snake = false }) {
+export function withFeint(kept, { uuid, combat, round, snake = false, weapon = "" }) {
 	const others = entries(kept).filter((entry) => entry.combat === combat && entry.uuid !== uuid);
-	return [...others, { uuid, combat, round: Math.trunc(Number(round)) || 0, ...(snake ? { snake: true } : {}) }];
+	return [...others, { uuid, combat, round: Math.trunc(Number(round)) || 0, ...(snake ? { snake: true } : {}), ...(snake && weapon ? { weapon } : {}) }];
 }
 
 /**
@@ -119,6 +122,33 @@ export function feintState(kept, { uuid, combat, round }) {
 	const entry = combat ? entries(kept).find((item) => item.uuid === uuid && item.combat === combat) : null;
 	return { feinted: Boolean(entry && !entry.used), snake: Boolean(entry?.snake && entry.round === Math.trunc(Number(round))) };
 }
+
+/**
+ * A Snake Strike Feint on an opponent this round (p177; M151), for module/rules/known-boxes.js snakeDie: whether there's
+ * one, the weapon it drew (null when none was kept) and whether a hit has taken its die.
+ * @param {FeintEntry[]|undefined} kept
+ * @param {{uuid: string, combat: string, round: number}} now
+ * @returns {{snake: boolean, weapon: string|null, spent: boolean}}
+ */
+export function snakeFeintOf(kept, { uuid, combat, round }) {
+	const entry = combat ? entries(kept).find((item) => item.uuid === uuid && item.combat === combat) : null;
+	const snake = Boolean(entry?.snake && entry.round === Math.trunc(Number(round)));
+	return { snake, weapon: snake ? entry.weapon ?? null : null, spent: snake && Boolean(entry.snakeSpent) };
+}
+
+/**
+ * The entries once an attack card's hit takes Snake Strike's die on an opponent, or a boost takes the hit back (p177;
+ * M151): this round's Snake Strike Feint on them is marked spent, or not.
+ * @param {FeintEntry[]|undefined} kept
+ * @param {string} uuid
+ * @param {boolean} spent
+ * @returns {FeintEntry[]}
+ */
+export const withSnakeSpent = (kept, uuid, spent) => entries(kept).map((entry) => {
+	if (entry.uuid !== uuid || !entry.snake) return entry;
+	const { snakeSpent: _old, ...rest } = entry;
+	return spent ? { ...rest, snakeSpent: true } : rest;
+});
 
 /**
  * The entries once an attack on an opponent is made: the Feint on them is used up for Side Stance's "next attack"

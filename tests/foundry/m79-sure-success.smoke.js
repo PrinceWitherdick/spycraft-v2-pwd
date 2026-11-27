@@ -194,13 +194,13 @@ describe("m79 sure successes and Complex Tasks", () => {
 		await rollSide(hunt.id, "a", 6);
 		await flatSide(hunt.id, "b", 17);
 		expect(readRoll(getConflict(hunt.id), "a").result).toBeLessThan(getConflict(hunt.id).flat.b.result);
-		const count = game.messages.size;
 		const settled = await resolveRound(hunt.id);
 		expect(settled.outcome.winner).toBe("a");
 		expect(settled.outcome.margin).toBe(0);
 		expect(settled.outcome.advantages).toBe(1);
 		expect(settled.lead).toBe(lead);
-		await newMessage(count, (message) => message.content.includes("wins the round anyway"), "the rescue's note");
+		// The round's one card may take the line (M160).
+		await newMessage(0, (message) => message.content.includes("wins the round anyway"), "the rescue's note");
 	}, SLOW);
 
 	it("Behind Closed Doors' box in a conflict adds 3 error range and wins 1 more Advantage (p79)", async () => {

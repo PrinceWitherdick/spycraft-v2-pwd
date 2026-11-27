@@ -21,8 +21,7 @@ const GENERIC = ["mark", "status", "finalAttack", "extraHalf", "gainDice", "ends
  * listed here whose rules all have a handler fails the test.
  */
 const COUNTERS = {
-	// None left: M147 gave the Switcheroo, Crowd Control and Doppelganger their parts (module/actions/class-extras.js,
-	// class-options.js, doppelganger.js).
+	// None left: M147 built the Switcheroo, Crowd Control and Doppelganger, the last three (p85, p71, p37).
 };
 
 /** Every .js file under a folder. */

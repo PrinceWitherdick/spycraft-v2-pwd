@@ -1,15 +1,26 @@
 {{!-- With `picker`, the list holds only the conditions held, and the button under it picks another in a window;
-without, a search box over the list finds the rest. --}}
-{{#unless picker}}<input type="search" class="spycraft-conditions__search" data-condition-filter placeholder="{{localize 'spycraft.combat.searchConditions'}}" aria-label="{{localize 'spycraft.combat.searchConditions'}}" autocomplete="off">{{/unless}}
+without, a search box over the list finds the rest, and in a fight a "for … rounds" box beside it times what's added
+(M155). Each chip's tooltip says what the condition does, and a timed one shows the rounds it has left. --}}
+{{#unless picker}}
+<div class="spycraft-conditions__tools">
+	<input type="search" class="spycraft-conditions__search" data-condition-filter placeholder="{{localize 'spycraft.combat.searchConditions'}}" aria-label="{{localize 'spycraft.combat.searchConditions'}}" autocomplete="off">
+	{{#if combat.fighting}}{{#if @root.editable}}
+	<label class="spycraft-conditions__rounds" data-tooltip="{{localize 'spycraft.conditionTips.forRoundsHint'}}"><span>{{localize 'spycraft.conditionTips.roundsFor'}}</span><input type="number" min="1" step="1" placeholder="—" data-condition-rounds aria-label="{{localize 'spycraft.conditionTips.forRoundsHint'}}"><span>{{localize 'spycraft.conditionTips.roundsUnit'}}</span></label>
+	{{/if}}{{/if}}
+</div>
+{{/unless}}
 <ul class="spycraft-conditions">
 	{{#each combat.conditions}}
 	<li data-condition-label="{{label}}"{{#if held}} data-condition-held{{else}} hidden{{/if}}>
-		<button type="button" class="spycraft-condition{{#if own}} spycraft-condition--on{{/if}}{{#if implied}} spycraft-condition--implied{{/if}}" data-action="toggleCondition" data-condition="{{id}}" aria-pressed="{{#if own}}true{{else}}false{{/if}}">
-			<span class="spycraft-condition__icon" style="mask-image: url('{{img}}')" aria-hidden="true"></span> {{label}}
+		<button type="button" class="spycraft-condition{{#if own}} spycraft-condition--on{{/if}}{{#if implied}} spycraft-condition--implied{{/if}}" data-action="toggleCondition" data-condition="{{id}}" aria-pressed="{{#if own}}true{{else}}false{{/if}}" data-tooltip-html="{{tip}}">
+			<span class="spycraft-condition__icon" style="mask-image: url('{{img}}')" aria-hidden="true"></span>
+			<span class="spycraft-condition__name">{{label}}</span>
+			{{#if rounds}}<span class="spycraft-condition__rounds">{{rounds}}</span>{{/if}}
 		</button>
 	</li>
 	{{/each}}
 </ul>
+{{#if combat.conditionNumbers}}<p class="spycraft-hint spycraft-conditions__numbers">{{combat.conditionNumbers}}</p>{{/if}}
 {{#if picker}}
 {{#if @root.editable}}
 <button type="button" class="spycraft-add-row" data-action="addCondition">

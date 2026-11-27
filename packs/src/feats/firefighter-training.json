@@ -18,13 +18,22 @@
 				"type": "insight",
 				"value": 4,
 				"when": {
-					"save": [
-						"reflex",
-						"fortitude"
-					],
-					"ask": true
+					"save": "reflex",
+					"against": "ignite"
 				},
-				"text": "Avoiding catching fire, or against smoke inhalation"
+				"text": "Avoiding catching fire"
+			},
+			{
+				"id": "smokeSave",
+				"kind": "modifier",
+				"roll": "save",
+				"type": "insight",
+				"value": 4,
+				"when": {
+					"save": "fortitude",
+					"against": "smoke"
+				},
+				"text": "Against smoke inhalation"
 			},
 			{
 				"id": "smoke",

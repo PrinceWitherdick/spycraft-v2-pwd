@@ -21,8 +21,12 @@ import { moveSurfaces, readsMap, terrainAtPoint } from "./map-reading.js";
 import { speedInSight } from "./senses.js";
 import { forcedMove } from "./token-moves.js";
 import { bonusSteps, stanceMoveBlock } from "../rules/style-moves.js";
-import { bonusStepFeet, standUpMoves } from "../rules/close-combat.js";
+import { bonusStepFeet, stanceAction, standUpMoves } from "../rules/close-combat.js";
+import { ACTIONS } from "../rules/combat.js";
+import { incidentalRefund } from "../rules/readiness.js";
 import { stepPinned } from "./close-combat.js";
+import { dial, tick } from "./dials.js";
+import { dialVerdict, offTurnFree } from "../rules/dials.js";
 
 /**
  * What a combatant did this round that makes bleeding worse (p342): an
@@ -74,6 +78,13 @@ const roundRunPath = (combatant, squares) => runPath(squares, {
 });
 
 /**
+ * A combatant's fields as update paths.
+ * @param {object} fields
+ * @returns {object}
+ */
+const systemPaths = (fields) => Object.fromEntries(Object.entries(fields).map(([key, value]) => [`system.${key}`, value]));
+
+/**
  * An actor's combatant in a started combat that this user may update.
  * @param {Actor|null} actor
  * @returns {Combatant|null}
@@ -82,6 +93,15 @@ function ownCombatant(actor) {
 	const combatant = combatantOf(actor);
 	return combatant?.combat?.started && combatant.isOwner ? combatant : null;
 }
+
+/**
+ * Whether a combatant's move now is free of the round's movement (offTurnFree; M156).
+ * @param {Combatant} combatant
+ * @returns {boolean}
+ */
+const freeMove = (combatant) => offTurnFree({
+	free: tick("offTurnFree"), started: Boolean(combatant?.combat?.started), ownTurn: combatant?.combat?.combatant?.id === combatant?.id
+});
 
 /**
  * Set by hand whether a combatant attacked or moved this round: on counts as
@@ -121,6 +141,8 @@ async function onMoveToken(token, movement, operation, user) {
 	// An invisible character moving through rain, snowfall or deep snow loses the condition, in a fight or not (p344; M142).
 	await revealInvisible(token, { feet: Math.round(movement.passed?.distance ?? 0), surfaces: surfaces?.surfaces ?? [] });
 	if (!combatant) return;
+	// With "off-turn moves are free" ticked, a move off the character's own turn isn't the round's movement (M156).
+	if (freeMove(combatant)) return;
 	const covered = Math.max(0, Math.round((movement.passed?.distance ?? 0) + (surfaces?.extra ?? 0)));
 	// A successful Tumble's feet are its own half action's, not the round's movement (p111).
 	const tumbled = Math.min(covered, tumbleFeetLeft(token.actor, combatant.combat));
@@ -155,6 +177,8 @@ async function onMoveToken(token, movement, operation, user) {
 	if (moved.halves > combatant.system.movedHalves) {
 		update["system.movedHalves"] = moved.halves;
 		update["system.spent"] = combatant.system.spent + moved.halves - combatant.system.movedHalves;
+		// An Incidental action taken before this movement goes free now (p354; M150).
+		Object.assign(update, systemPaths(incidentalRefund({ ...combatant.system, spent: update["system.spent"] })));
 	}
 	// Half or full action moves, and where they began and ended, for an explosion's saves (p338).
 	const kind = moveKind(moved.action);
@@ -333,24 +357,30 @@ function onPreMoveToken(token, movement, operation) {
 	if (game.user.isGM && !burrowing) return;
 	const combatant = combatantOf(token.actor);
 	if (!combatant?.combat?.started) return;
+	// The movement dial (M156): at off a player's moves aren't checked, at warn they're told and not stopped.
+	const level = game.user.isGM ? "enforce" : dial("movement");
+	if (level === "off") return;
+	const stops = dialVerdict(level, true) === "refuse";
 	// Burrowing (p448): only with the quality, and never as a Run. The GC is told, not stopped.
 	const burrow = burrowing ? burrowLimit(token, combatant, movement) : null;
 	if (burrow) {
 		ui.notifications.warn(t(`spycraft.combat.cantMove.${burrow}`, { name: token.name }));
-		if (!game.user.isGM) return false;
+		if (!game.user.isGM && stops) return false;
 	}
 	if (game.user.isGM) return;
+	// A free move off the character's turn is held only by their conditions, as if it were the round's first (M156).
+	const free = freeMove(combatant);
 	const squares = moveSquares(token, movement, { pending: true });
 	const path = squares && walkedSquares(squares);
 	const feet = (movement.passed?.distance ?? 0) + (movement.pending?.distance ?? 0) + (moveSurfaces(token, path)?.extra ?? 0);
 	const speed = moveSpeed(token, path);
 	const reason = movementBlock(token.actor.system.conditionEffects, {
-		feet, movedFeet: combatant.system.travelled, speed, step: token.parent?.grid?.distance ?? 5,
+		feet, movedFeet: free ? 0 : combatant.system.travelled, speed, step: token.parent?.grid?.distance ?? 5,
 		grappling: isGrappling(token.actor)
-	}) ?? moveLimit(token, combatant, { path, squares }, feet, speed);
+	}) ?? (free ? null : moveLimit(token, combatant, { path, squares }, feet, speed));
 	if (!reason) return;
 	ui.notifications.warn(t(`spycraft.combat.cantMove.${reason}`, { name: token.name }));
-	return false;
+	if (stops) return false;
 }
 
 /**
@@ -386,10 +416,18 @@ async function onStatusChange(effect, userId, change) {
 		const { addStatus } = await import("./conditions.js");
 		await addStatus(effect.parent, "flatFooted");
 	}
-	if (!combatant || combatant.combat.combatant?.id !== combatant.id || combatantExerted(combatant)) return;
+	// Only on the character's own turn: a GC changing someone's stance off their turn charges nothing.
+	if (!combatant || combatant.combat.combatant?.id !== combatant.id) return;
 	// Rolling Basics' Stand Up is a free action, not a move (p189).
 	if (change === "lost" && !standUpMoves(effect.statuses, Boolean(effect.parent.system.featEffects?.standUpFree))) return;
-	await combatant.update({ "system.moved": afterMovementAction(combatant.system.moved) });
+	// Crouch, Drop Prone and Stand Up are each a half action (p355, p358, p362; M150), and a movement action for bleeding.
+	const action = stanceAction(change, effect.statuses);
+	const { actionUpdate } = await import("./combat-actions.js");
+	const update = { ...(action ? actionUpdate(combatant, ACTIONS[action].time) : {}) };
+	// A movement action: an Incidental action taken before it goes free (p354; M150).
+	if (action) Object.assign(update, systemPaths(incidentalRefund({ ...combatant.system, spent: update["system.spent"] ?? combatant.system.spent })));
+	if (!combatantExerted(combatant)) update["system.moved"] = afterMovementAction(combatant.system.moved);
+	if (!foundry.utils.isEmpty(update)) await combatant.update(update);
 }
 
 /**
@@ -403,17 +441,29 @@ async function onStatusChange(effect, userId, change) {
  * @param {{x: number, y: number}|null} [known.from] Where the round's movement began (the combatant's moveFrom).
  * @returns {ReturnType<typeof movementAction>}
  */
-function moveFor(token, combatant, feet, { stance = currentStance(token.actor), speed = moveSpeed(token), from = combatant.system.moveFrom ?? null } = {}) {
+function moveFor(token, combatant, feet, known = {}) {
+	return movementAction({ ...roundPace(token, combatant, known), feet });
+}
+
+/**
+ * What a combatant's round of movement goes at: movementAction's input without the feet, for moveFor, the turn panel
+ * and the drag ruler (M153).
+ * @param {TokenDocument} token
+ * @param {Combatant} combatant
+ * @param {object} [known] As for moveFor.
+ * @returns {{speed: number, step: number, fullArmor: boolean, withdrawing: boolean, runScale: number, standardReach: number}}
+ */
+export function roundPace(token, combatant, { stance = currentStance(token.actor), speed = moveSpeed(token), from = combatant.system.moveFrom ?? null } = {}) {
 	const actor = token.actor;
-	return movementAction({
+	return {
 		// Coiled Stance gives a second bonus 5-ft. step each round (p187); an opponent's Closed Stance in the square the
 		// round's movement began in gives none (p186).
-		feet, speed, step: bonusStepFeet({ grid: token.parent?.grid?.distance ?? 5, steps: bonusSteps(stance), pinned: stepPinned(token, from) }),
+		speed, step: bonusStepFeet({ grid: token.parent?.grid?.distance ?? 5, steps: bonusSteps(stance), pinned: stepPinned(token, from) }),
 		fullArmor: actor.system.combat?.armorType === "F", withdrawing: Boolean(combatant.system.withdrawing),
 		runScale: actor.system.featEffects?.runScale ?? 1,
 		// Combat Mobility's Standard Move under Total Defense reaches twice the Speed (p174).
 		standardReach: standardReachFor(actor.system.featEffects, actor.statuses)
-	});
+	};
 }
 
 /**

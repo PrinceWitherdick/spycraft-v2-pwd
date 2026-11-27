@@ -64,7 +64,11 @@ function lettersMiddle({ node, holder }) {
 	const words = style.textTransform === "uppercase" ? raw.toUpperCase() : style.textTransform === "lowercase" ? raw.toLowerCase() : raw;
 	// Figures and signs ("+2", "15") stand as tall as capitals, so only words of lowercase letters centre on the x-height.
 	const lower = /\p{Ll}/u.test(words) && !/\d/.test(words) && words === words.toLowerCase();
-	return rects[0].top + metrics.ascent - (lower ? metrics.ex : metrics.cap) / 2;
+	// The rects are on the screen, under any transform (the canvas HUD's zoom); the font's metrics are in CSS pixels.
+	// A difference under 5% is offsetHeight's rounding, not a transform.
+	const drawn = holder.getBoundingClientRect().height / holder.offsetHeight;
+	const scale = holder.offsetHeight && Math.abs(drawn - 1) > 0.05 ? drawn : 1;
+	return rects[0].top + (metrics.ascent - (lower ? metrics.ex : metrics.cap) / 2) * scale;
 }
 
 /** A short path to an element, for the report. */
