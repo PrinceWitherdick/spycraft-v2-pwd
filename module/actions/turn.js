@@ -1,7 +1,10 @@
+import { playNotice } from "../audio/notice.js";
 import { t, warn } from "../i18n.js";
+import { safeSetting } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { rollAttack, weaponSlots } from "./attack.js";
 import { combatantOf } from "./initiative.js";
+import { actingActor, addHudControl } from "./scene.js";
 
 /**
  * Your turn (M153): the turn panel opening itself as a combatant's turn starts, quick attacks from a hotbar macro or
@@ -10,7 +13,7 @@ import { combatantOf } from "./initiative.js";
  */
 
 /** Client setting: the turn panel opens itself as the user's combatant's turn starts. */
-export const TURN_PANEL_OPENS = "turnPanelOpens";
+const TURN_PANEL_OPENS = "turnPanelOpens";
 
 /** Client setting: a sound with it. */
 const TURN_PANEL_SOUND = "turnPanelSound";
@@ -32,19 +35,11 @@ const panel = () => import("../apps/FluidInitiativeApp.js").then((module) => mod
 const actorFrom = (actor) => (typeof actor === "string" ? fromUuidSync(actor) : actor) ?? null;
 
 /**
- * The actor the user acts as now: a controlled token's, else their character.
- * @returns {Actor|null}
- */
-export function actingActor() {
-	return canvas?.ready ? canvas.tokens.controlled.find((token) => token.actor?.isOwner)?.actor ?? game.user.character ?? null : game.user.character ?? null;
-}
-
-/**
  * The weapon a character attacks with by default: the starred, primary one (the gear's primaryWeapon), else the first.
  * @param {Actor} actor
  * @returns {Item|null}
  */
-export const starredWeapon = (actor) => weaponSlots(actor).primary ?? null;
+const starredWeapon = (actor) => weaponSlots(actor).primary ?? null;
 
 /**
  * Attack with a weapon on the dialog's defaults, with no dialog (M153).
@@ -115,29 +110,15 @@ function turnIsMine(combatant) {
 async function onTurnChange(combat) {
 	const combatant = combat?.combatant;
 	if (!combat?.started || !combatant || !turnIsMine(combatant)) return;
-	if (!safeClientSetting(TURN_PANEL_OPENS, true)) return;
+	if (!safeSetting(TURN_PANEL_OPENS, true)) return;
 	const App = await panel();
 	if (game.user.isGM) App.follow(combatant);
 	else {
 		App.open(combatant);
 		ui.notifications.info(t("spycraft.turnPanel.yourTurn", { name: combatant.name }));
 	}
-	if (safeClientSetting(TURN_PANEL_SOUND, true) && !game.user.isGM) {
-		foundry.audio.AudioHelper.play({ src: CONFIG.sounds.notification, volume: 0.6, autoplay: true, loop: false }, false);
-	}
-}
-
-/**
- * A client setting's value, or a default before it's registered.
- * @param {string} key
- * @param {*} fallback
- * @returns {*}
- */
-function safeClientSetting(key, fallback) {
-	try {
-		return game.settings.get(SYSTEM_ID, key);
-	} catch {
-		return fallback;
+	if (safeSetting(TURN_PANEL_SOUND, true) && !game.user.isGM) {
+		playNotice();
 	}
 }
 
@@ -206,20 +187,8 @@ async function placeMacro(made, slot) {
 function addHudButton(hud, html) {
 	const actor = hud.document?.actor;
 	const combatant = actor?.isOwner ? combatantOf(actor) : null;
-	const column = html?.querySelector?.(".col.right");
-	if (!combatant?.combat?.started || !column || column.querySelector(".spycraft-turn-hud")) return;
-	const button = document.createElement("button");
-	button.type = "button";
-	button.classList.add("control-icon", "spycraft-turn-hud");
-	button.dataset.tooltip = t("spycraft.turnPanel.open");
-	button.setAttribute("aria-label", t("spycraft.turnPanel.open"));
-	button.innerHTML = "<i class=\"fa-solid fa-bolt\" inert></i>";
-	button.addEventListener("click", (event) => {
-		event.preventDefault();
-		event.stopPropagation();
-		openTurnPanel(actor).catch((error) => console.error(error));
-	});
-	column.append(button);
+	if (!combatant?.combat?.started) return;
+	addHudControl(html, { cls: "spycraft-turn-hud", icon: "fa-solid fa-bolt", label: t("spycraft.turnPanel.open"), onClick: () => openTurnPanel(actor) });
 }
 
 /* -------------------------------------------- */
@@ -276,8 +245,8 @@ export function registerTurn() {
 	}
 	Hooks.on("hotbarDrop", onHotbarDrop);
 	Hooks.on("renderTokenHUD", addHudButton);
+	// A fight's start is a turn change too: core's start update moves the round from 0 to 1, which fires
+	// combatTurnChange on every client.
 	Hooks.on("combatTurnChange", (combat) => onTurnChange(combat).catch((error) => console.error(error)));
-	// A fight started opens the first turn's panel too.
-	Hooks.on("combatStart", (combat) => setTimeout(() => onTurnChange(combat).catch((error) => console.error(error)), 0));
 }
 

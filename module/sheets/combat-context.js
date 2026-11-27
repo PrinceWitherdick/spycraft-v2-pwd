@@ -14,7 +14,8 @@ import { EXPOSURE, attributeDamageOf, exposureOf } from "../rules/attribute-dama
 import { CONDITIONS, SHAKEN } from "../rules/conditions.js";
 import { conditionNumbers, handRounds } from "../rules/condition-tips.js";
 import { attackConditionPenalty } from "../rules/combat.js";
-import { conditionTooltip, heldRounds, heldTooltip, inFight } from "../actions/condition-tips.js";
+import { conditionTooltip, heldRounds, heldTooltip } from "../actions/condition-tips.js";
+import { inCombat } from "../actions/initiative.js";
 import { STRESS_THRESHOLDS, SUBDUAL_THRESHOLDS, TABLE_OF_OUCH } from "../rules/damage.js";
 import { qualityTags } from "./quality-tags.js";
 import { dialogClasses, spycraftDialog } from "../dialogs.js";
@@ -104,12 +105,29 @@ export function combatContext(actor) {
 		unarmed: attackLabel(actor, null).label,
 		owner: actor.isOwner,
 		// In a fight, the turn panel opens from here too (M153).
-		fighting: actor.isOwner && game.combats.some((combat) => combat.started && combat.getCombatantsByActor(actor).length > 0),
+		fighting: actor.isOwner && inCombat(actor),
 		// Special characters heal over time; standard ones at the end of each scene (p335).
 		rests: actor.isOwner && system.damageKind === "special",
 		saves: Object.keys(SAVES).map((key) => ({ key, label: t(`spycraft.saves.${key}`), total: signed(system.saves[key].total) })),
 		...statusContext(actor)
 	};
+}
+
+/** The tooltips of conditions not held, which hang only on the condition and the language: each built once. */
+const plainTips = { lang: null, tips: new Map() };
+
+/**
+ * A condition's tooltip as a sheet shows it when it isn't held.
+ * @param {string} id
+ * @returns {string}
+ */
+function plainTooltip(id) {
+	if (plainTips.lang !== game.i18n.lang) {
+		plainTips.lang = game.i18n.lang;
+		plainTips.tips.clear();
+	}
+	if (!plainTips.tips.has(id)) plainTips.tips.set(id, conditionTooltip(id));
+	return plainTips.tips.get(id);
 }
 
 /**
@@ -136,7 +154,7 @@ export function statusContext(actor) {
 			held: own.has(id) || held.has(id),
 			rounds: rounds === null ? "" : t("spycraft.conditionTips.roundsShort", { rounds }),
 			// What it does, from its numbers (M155).
-			tip: own.has(id) ? heldTooltip(actor, id) : conditionTooltip(id)
+			tip: own.has(id) ? heldTooltip(actor, id) : plainTooltip(id)
 		};
 	});
 	return {
@@ -145,7 +163,7 @@ export function statusContext(actor) {
 		conditions,
 		anyCondition: conditions.some((condition) => condition.held),
 		// In a fight, a condition added by hand may be given for some rounds (M155).
-		fighting: actor.isOwner && inFight(actor),
+		fighting: actor.isOwner && inCombat(actor),
 		conditionNumbers: conditionNumbersLine(actor),
 		injuries: (system.injuries ?? []).map((injury, index) => ({
 			index,

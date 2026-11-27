@@ -47,16 +47,26 @@ function plannedFeet(waypoint) {
 }
 
 /**
+ * What the bands are measured from while a token's fight is under way: the feet the round has counted and its pace.
+ * @param {Token} token
+ * @returns {{travelled: number, pace: object}|null}
+ */
+function bandFacts(token) {
+	const combatant = fighting(token);
+	return combatant ? { travelled: combatant.system.travelled, pace: roundPace(token.document, combatant) } : null;
+}
+
+/**
  * The band a waypoint lands in, or null where the ruler is core's.
  * @param {Token} token
  * @param {object} waypoint
+ * @param {{travelled: number, pace: object}|null} [facts] bandFacts, when the caller already has them.
  * @returns {string|null}
  */
-export function waypointBand(token, waypoint) {
+export function waypointBand(token, waypoint, facts = undefined) {
 	if (!waypoint || waypoint.stage === "passed") return null;
-	const combatant = fighting(token);
-	if (!combatant) return null;
-	return moveBand(combatant.system.travelled + plannedFeet(waypoint), roundPace(token.document, combatant));
+	const { travelled, pace } = (facts === undefined ? bandFacts(token) : facts) ?? {};
+	return pace ? moveBand(travelled + plannedFeet(waypoint), pace) : null;
 }
 
 /**
@@ -82,13 +92,29 @@ function rulerClass() {
 			return { ...style, color: this.#stops(offset) ? BAND_COLORS.stop : BAND_COLORS[band] };
 		}
 
+		/** One redraw's facts, kept until the redraw's synchronous pass is over. */
+		#drawn;
+
+		/**
+		 * The facts every segment and square of one redraw shares, worked out once for it: the combatant, the pace and
+		 * the opponents who stop a move scan the scene's tokens.
+		 * @returns {{band: object|null, stopping?: object[]}}
+		 */
+		#facts() {
+			if (!this.#drawn) {
+				this.#drawn = { band: bandFacts(this.token) };
+				queueMicrotask(() => { this.#drawn = undefined; });
+			}
+			return this.#drawn;
+		}
+
 		/**
 		 * @param {object} waypoint
 		 * @returns {string|null}
 		 */
 		#band(waypoint) {
 			try {
-				return waypointBand(this.token, waypoint);
+				return waypointBand(this.token, waypoint, this.#facts().band);
 			} catch (error) {
 				console.error(error);
 				return null;
@@ -109,7 +135,9 @@ function rulerClass() {
 			const start = { x: Math.floor(document.x / size), y: Math.floor(document.y / size) };
 			if (square.x === start.x && square.y === start.y) return false;
 			if (document.actor?.system.featEffects?.passOpponents) return false;
-			return stoppingSquares(document).some((other) => touching(square, other));
+			const facts = this.#facts();
+			facts.stopping ??= stoppingSquares(document);
+			return facts.stopping.some((other) => touching(square, other));
 		}
 	};
 }

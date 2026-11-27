@@ -12,6 +12,7 @@ import {
 	jointCandidates,
 	readyCombatant,
 	refreshCombatant,
+	refusalFacts,
 	regroupCombatant,
 	setSpent,
 	splitWaiting,
@@ -21,13 +22,13 @@ import {
 } from "../actions/combat-actions.js";
 import { delayCombatant, fluidLabel, initiativeBonus, initiativeMode, pressCombatant, removeFluid, setFluid, turnUndoBlock, undoTurnChange } from "../actions/initiative.js";
 import { rollAttack, weaponSlots } from "../actions/attack.js";
-import { reloadWeapon, tracksAmmo } from "../actions/ammo.js";
-import { addStatus, removeStatuses } from "../actions/conditions.js";
+import { reloadWeapon, shotsLabel, tracksAmmo } from "../actions/ammo.js";
+import { addStatus, removeStatuses, statusAdds } from "../actions/conditions.js";
 import { taunterOf } from "../actions/condition-play.js";
 import { actorToken } from "../actions/scene.js";
 import { ACTION_DRAG } from "../actions/turn.js";
 import { CONDITIONS } from "../rules/conditions.js";
-import { conditionTooltip, effectRounds } from "../actions/condition-tips.js";
+import { barText, conditionTooltip, effectRounds } from "../actions/condition-tips.js";
 import { HAND_SOURCE, PANEL_ATTACKS, PANEL_STANCES, aimLost, conditionBars, handEntered, movementLeft, stanceChoices, standOffAsked, turnReminders } from "../rules/turn-panel.js";
 import { combatantExerted, roundPace, setExerted } from "../actions/exertion.js";
 import { doublesInitiative, raiseOpponentCount } from "../actions/dramatic.js";
@@ -82,10 +83,29 @@ const windowId = (combatant) => `${SYSTEM_ID}-fluid-${combatant.id}`;
 /** The id of the GC's one window that follows the NPCs' turns (M153). */
 const FOLLOW_ID = `${SYSTEM_ID}-fluid-follow`;
 
-/** The Initiative actions the shared gate greys, by their buttons' data-action and the ACTIONS key it asks of (M153). */
-const GATED = Object.freeze({
-	aim: "aim", brace: "brace", anticipate: "anticipate", diversion: "diversion", withdraw: "withdraw", totalDefense: "totalDefense",
-	fightDefensively: "fightDefensively", ready: "ready", regroup: "regroup", refresh: "refresh", joint: "jointAction"
+/**
+ * The Initiative actions the shared gate greys (M153), by their buttons' data-action (also the ACTIONS key it asks of),
+ * in the panel's rows: each button's icon, its name and hint (written out, so the templates test finds the keys), and
+ * the context field shown after its name.
+ */
+const GATED_ROWS = Object.freeze({
+	moves: {
+		aim: { icon: "fa-crosshairs", label: "spycraft.combat.aim", hint: "spycraft.combat.aimHint", value: "aimValue" },
+		brace: { icon: "fa-person-rifle", label: "spycraft.combat.brace", hint: "spycraft.combat.braceHint", value: "braceValue" },
+		anticipate: { icon: "fa-eye", label: "spycraft.combat.anticipate", hint: "spycraft.combat.anticipateHint" },
+		diversion: { icon: "fa-masks-theater", label: "spycraft.combat.diversion", hint: "spycraft.combat.diversionHint" },
+		withdraw: { icon: "fa-person-walking-arrow-loop-left", label: "spycraft.combat.withdraw", hint: "spycraft.combat.withdrawHint" }
+	},
+	defence: {
+		totalDefense: { icon: "fa-shield", label: "spycraft.combat.totalDefense", hint: "spycraft.combat.totalDefenseHint" },
+		fightDefensively: { icon: "fa-shield-halved", label: "spycraft.combat.fightDefensively", hint: "spycraft.combat.fightDefensivelyHint" }
+	},
+	ready: { ready: { icon: "fa-hand", label: "spycraft.combat.ready", hint: "spycraft.combat.readyHint" } },
+	// Refresh isn't dragged to the hotbar, and is off while one is under way.
+	regroup: {
+		regroup: { icon: "fa-arrows-rotate", label: "spycraft.combat.regroup", hint: "spycraft.combat.regroupHint", value: "regroup" },
+		refresh: { icon: "fa-mug-hot", label: "spycraft.combat.refresh", hint: "spycraft.combat.refreshHint", drag: false, disabled: "refreshing" }
+	}
 });
 
 /**
@@ -96,9 +116,15 @@ const GATED = Object.freeze({
  */
 const gateOf = (refusal, hint = "") => (refusal ? { barred: true, tip: t(refusal.key, refusal.data) } : { barred: false, tip: hint ? t(hint) : "" });
 
+/**
+ * The open turn panels that pass a test.
+ * @param {(app: FluidInitiativeApp) => boolean} predicate
+ * @returns {FluidInitiativeApp[]}
+ */
+const panelsWhere = (predicate) => [...foundry.applications.instances.values()].filter((app) => app instanceof FluidInitiativeApp && predicate(app));
+
 /** Every open turn panel showing a combatant: its own, and the GC's follower while it's on that combatant. */
-const panelsOf = (combatant) => [...foundry.applications.instances.values()]
-	.filter((app) => app instanceof FluidInitiativeApp && app.combatant?.id === combatant.id);
+const panelsOf = (combatant) => panelsWhere((app) => app.combatant?.id === combatant.id);
 
 /**
  * One combatant's fluid Initiative (p325–327): the count, the round's
@@ -123,8 +149,9 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 		window: { icon: "fa-solid fa-bolt", resizable: true },
 		position: { width: 360, height: "auto" },
 		actions: {
-			...Object.fromEntries(Object.keys(COMBATANT_ACTIONS).map((action) => [action, FluidInitiativeApp.#onAction])),
-			maneuver: FluidInitiativeApp.#onManeuver,
+			// The buttons a hotbar macro may run too go through runAction.
+			...Object.fromEntries([...Object.keys(COMBATANT_ACTIONS), "maneuver", "attackWith", "reload", "attackAction", "stance", "undoTurn"]
+				.map((action) => [action, FluidInitiativeApp.#onRun])),
 			delay: FluidInitiativeApp.#onDelay,
 			cancelReady: FluidInitiativeApp.#onCancelReady,
 			joint: FluidInitiativeApp.#onJoint,
@@ -134,11 +161,6 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 			exerted: FluidInitiativeApp.#onExerted,
 			spend: FluidInitiativeApp.#onSpend,
 			gcRaise: FluidInitiativeApp.#onGcRaise,
-			attackWith: FluidInitiativeApp.#onAttackWith,
-			reload: FluidInitiativeApp.#onReload,
-			attackAction: FluidInitiativeApp.#onAttackAction,
-			stance: FluidInitiativeApp.#onStance,
-			undoTurn: FluidInitiativeApp.#onUndoTurn,
 			standOffAsk: FluidInitiativeApp.#onStandOffAsk
 		}
 	};
@@ -165,12 +187,8 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 		const existing = foundry.applications.instances.get(FOLLOW_ID);
 		if (existing) {
 			existing.combatant = combatant;
-			return existing.render({ force: true }).then((app) => {
-				// The frame's title was drawn for the combatant before.
-				const title = app.window?.title;
-				if (title) title.textContent = app.title;
-				return app;
-			});
+			// The frame's title was drawn for the combatant before.
+			return existing.render({ force: true, window: { title: existing.title } });
 		}
 		return new this(combatant, { id: FOLLOW_ID }).render({ force: true });
 	}
@@ -213,7 +231,17 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 		const started = Boolean(combatant.combat?.started);
 		// Tactical Commander's use, while one's left, takes any number along (p72; M106).
 		const command = started ? await commandRule(combatant.actor) : null;
-		return Object.assign(context, {
+		// What the shared gate asks whatever the action, once for all the buttons (M153).
+		const facts = started && combatant.actor ? refusalFacts(combatant.actor) : null;
+		const gate = (action, hint) => gateOf(started ? actionRefusal(combatant.actor, action, { facts }) : null, hint);
+		const values = {
+			// What Aim and Brace add to the count at the round's end; the static variant counts neither (p327).
+			aimValue: fluid ? signed(FLUID_EVENTS.aim.value) : "",
+			braceValue: fluid ? signed(FLUID_EVENTS.brace.value) : "",
+			regroup: signed(regroupGain(combatant.actor?.system.attributes?.int?.mod ?? 0)),
+			refreshing: system.refreshRound !== null
+		};
+		return Object.assign(context, values, {
 			appId: this.id,
 			count: Number.isFinite(count) ? count : "—",
 			rolled: Number.isFinite(count),
@@ -240,22 +268,20 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 			delayFloor: Number.isFinite(count) ? delayFloor({ count, bonus, delayed: system.delayed }) : 0,
 			readied: system.readyRound !== null,
 			readyAt: system.readyAt,
-			regroup: signed(regroupGain(combatant.actor?.system.attributes?.int?.mod ?? 0)),
-			// What Aim and Brace add to the count at the round's end; the static variant counts neither (p327).
-			aimValue: fluid ? signed(FLUID_EVENTS.aim.value) : "",
-			braceValue: fluid ? signed(FLUID_EVENTS.brace.value) : "",
-			refreshing: system.refreshRound !== null,
 			aimTarget: system.aimTarget ? fromUuidSync(system.aimTarget)?.name ?? "" : "",
 			jointLimit: command ? t("spycraft.combat.jointAny", { source: command.name })
 				: t("spycraft.combat.jointUpTo", { count: jointActionLimit(combatant.actor?.system.attributes?.cha?.mod ?? 0) }),
 			jointLeader: system.jointLeader ? combatant.combat?.combatants.get(system.jointLeader)?.name ?? "" : "",
 			jointCandidates: started ? jointCandidates(combatant).map((other) => ({ id: other.id, name: other.name })) : [],
-			maneuvers: MANEUVER_KEYS.map((key) => ({ key, label: t(`spycraft.maneuvers.names.${key}`), ...gateOf(started ? actionRefusal(combatant.actor, key) : null, `spycraft.maneuvers.hints.${key}`) })),
-			gate: Object.fromEntries(Object.entries(GATED).map(([button, action]) => [button,
-				gateOf(started ? actionRefusal(combatant.actor, action) : null, `spycraft.combat.${button === "joint" ? "jointHint" : `${button}Hint`}`)])),
+			maneuvers: MANEUVER_KEYS.map((key) => ({ key, label: t(`spycraft.maneuvers.names.${key}`), ...gate(key, `spycraft.maneuvers.hints.${key}`) })),
+			// The gated Initiative actions' buttons, row by row (the template's gatedButton).
+			gatedRows: Object.fromEntries(Object.entries(GATED_ROWS).map(([row, buttons]) => [row, Object.entries(buttons).map(([action, button]) => ({
+				action, icon: button.icon, label: t(button.label), value: button.value ? values[button.value] : "",
+				drag: button.drag !== false, disabled: button.disabled ? values[button.disabled] : false, ...gate(action, button.hint)
+			}))])),
 			// Hand-entered modifiers are their owner's to take off; the GC may take off any (M153).
 			ownerRemoves: combatant.isOwner,
-			turn: started && combatant.actor ? this.#turnContext(count, budget) : null,
+			turn: started && combatant.actor ? this.#turnContext(count, budget, facts) : null,
 			events: fluid ? QUICK_EVENTS.map((event) => ({ event, label: t(`spycraft.combat.events.${event}`), value: signed(FLUID_EVENTS[event].value) })) : []
 		});
 	}
@@ -266,9 +292,10 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 	 * stance changes.
 	 * @param {number|null} count
 	 * @param {{halves: number}} budget
+	 * @param {object} facts refusalFacts for the combatant's actor.
 	 * @returns {object}
 	 */
-	#turnContext(count, budget) {
+	#turnContext(count, budget, facts) {
 		const combatant = this.combatant;
 		const actor = combatant.actor;
 		const system = combatant.system;
@@ -282,15 +309,12 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 			.map((id) => {
 				// The rounds left as the sheet's chips count them, and what it does as a tooltip (M155).
 				const left = effectRounds(effect);
-				const adds = effect.flags?.[SYSTEM_ID]?.adds;
 				return {
 					id,
 					name: t(CONFIG.statusEffects[id].name ?? id),
 					rounds: left === null ? "" : t("spycraft.turnPanel.roundsLeft", { rounds: left }),
-					tip: conditionTooltip(id, { adds: adds ? [adds] : [], rounds: left }),
-					bars: conditionBars(CONDITIONS[id].effects).map((bar) => t(`spycraft.turnPanel.bars.${bar.key}`, {
-						actions: (bar.actions ?? []).map(actionName).join(", ")
-					})).join("; ")
+					tip: conditionTooltip(id, { adds: [statusAdds(actor, id)].filter(Boolean), rounds: left }),
+					bars: conditionBars(CONDITIONS[id].effects).map((bar) => barText(bar.key, bar.actions)).join("; ")
 				};
 			}));
 		const statuses = actor.statuses;
@@ -308,7 +332,7 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 			splitCheck: Boolean(splitWaiting(combatant))
 		}).map((entry) => ({ text: t(`spycraft.turnPanel.reminders.${entry.key}`, entry.data), bad: Boolean(entry.bad) }));
 		const { weapons, primary } = weaponSlots(actor);
-		const attackGate = actionRefusal(actor, null, { turn: false });
+		const attackGate = actionRefusal(actor, null, { turn: false, facts });
 		const undoBlocked = turnUndoBlock(combatant);
 		return {
 			halvesLeft: Math.max(0, budget.halves - system.spent),
@@ -323,14 +347,14 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 				const ammo = tracksAmmo(actor, weapon) ? weapon.system.ammoState : null;
 				return {
 					id: weapon.id, name: weapon.name, img: weapon.img, starred: weapon === primary,
-					shots: ammo ? t("spycraft.turnPanel.shots", { loaded: ammo.loaded, capacity: ammo.capacity }) : "",
+					shots: ammo ? shotsLabel(weapon) : "",
 					reload: Boolean(ammo) && ammo.loaded < ammo.capacity,
 					...gateOf(attackGate, "spycraft.turnPanel.attackHint")
 				};
 			}),
 			unarmed: gateOf(attackGate, "spycraft.turnPanel.attackHint"),
-			attacks: PANEL_ATTACKS.map((action) => ({ action, label: actionName(action), ...gateOf(actionRefusal(actor, action, { turn: false }), "spycraft.turnPanel.attackActionHint") })),
-			stances: stanceChoices(statuses).map((stance) => ({ stance, label: actionName(stance), ...gateOf(actionRefusal(actor, stance), "spycraft.turnPanel.stanceHint") })),
+			attacks: PANEL_ATTACKS.map((action) => ({ action, label: actionName(action), ...gateOf(actionRefusal(actor, action, { turn: false, facts }), "spycraft.turnPanel.attackActionHint") })),
+			stances: stanceChoices(statuses).map((stance) => ({ stance, label: actionName(stance), ...gateOf(actionRefusal(actor, stance, { facts }), "spycraft.turnPanel.stanceHint") })),
 			undo: system.turnUndo && !undoBlocked ? t(`spycraft.turnPanel.undo.${system.turnUndo.kind}`) : "",
 			standOffAsk: standOffAsked(system.standOffAsk, actor.hasPlayerOwner)
 		};
@@ -339,39 +363,23 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 	/** @override */
 	async _onRender(context, options) {
 		await super._onRender?.(context, options);
-		// The panel's actions and weapons may be dragged to the hotbar, as macros (module/actions/turn.js).
-		for (const element of this.element.querySelectorAll("[data-drag-action]")) {
+		// The panel's actions and weapons marked data-drag may be dragged to the hotbar, as macros of their data-action
+		// (module/actions/turn.js).
+		for (const element of this.element.querySelectorAll("[data-drag]")) {
 			element.draggable = true;
 			element.addEventListener("dragstart", (event) => {
-				const { dragAction, ...data } = element.dataset;
-				delete data.action;
-				delete data.tooltip;
+				const { action, tooltip: _tooltip, dragLabel, dragImg, ...data } = element.dataset;
 				event.dataTransfer.setData("text/plain", JSON.stringify({
-					type: ACTION_DRAG, actor: this.combatant.actor?.uuid, action: dragAction, label: element.dataset.dragLabel ?? dragAction,
-					img: element.dataset.dragImg ?? "", data: Object.fromEntries(Object.entries(data).filter(([key]) => !key.startsWith("drag")))
+					type: ACTION_DRAG, actor: this.combatant.actor?.uuid, action, label: dragLabel ?? action,
+					img: dragImg ?? "", data: Object.fromEntries(Object.entries(data).filter(([key]) => !key.startsWith("drag")))
 				}));
 			});
 		}
 	}
 
-	static async #onAttackWith(event, target) {
-		await rollAttack(this.combatant.actor, { weapon: target.dataset.weapon || null, quick: Boolean(event?.shiftKey) });
-	}
-
-	static async #onReload(_event, target) {
-		await reloadOn(this.combatant.actor, target.dataset.weapon);
-	}
-
-	static async #onAttackAction(_event, target) {
-		await attackOn(this.combatant.actor, target.dataset.attack);
-	}
-
-	static async #onStance(_event, target) {
-		await changeStance(this.combatant, target.dataset.stance);
-	}
-
-	static async #onUndoTurn() {
-		await undoTurnChange(this.combatant);
+	/** A button runAction knows, with its dataset; Shift on an attack skips the dialog. */
+	static async #onRun(event, target) {
+		await FluidInitiativeApp.runAction(this.combatant, target.dataset.action, { ...target.dataset, quick: Boolean(event?.shiftKey) });
 	}
 
 	static async #onStandOffAsk(_event, target) {
@@ -380,15 +388,6 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 
 	static async #onGcRaise() {
 		await raiseOpponentCount(this.combatant);
-	}
-
-	static async #onAction(_event, target) {
-		await COMBATANT_ACTIONS[target.dataset.action](this.combatant);
-	}
-
-	/** A maneuver against the user's target: Bull Rush, Feint, Taunt, Threaten, Tire or Trip (p356–363). */
-	static async #onManeuver(_event, target) {
-		await startManeuver(this.combatant.actor, target.dataset.maneuver);
 	}
 
 	static async #onDelay() {
@@ -498,18 +497,16 @@ export function registerFluidInitiativeApp() {
 	Hooks.on("updateItem", (item) => {
 		const actor = item.parent;
 		if (!(actor instanceof Actor)) return;
-		for (const app of foundry.applications.instances.values()) if (app instanceof FluidInitiativeApp && app.combatant.actor === actor) app.renderSoon();
+		for (const app of panelsWhere((panel) => panel.combatant.actor === actor)) app.renderSoon();
 	});
 	Hooks.on("updateCombat", (combat) => {
-		for (const app of foundry.applications.instances.values()) if (app instanceof FluidInitiativeApp && app.combatant.combat === combat) app.renderSoon();
+		for (const app of panelsWhere((panel) => panel.combatant.combat === combat)) app.renderSoon();
 	});
 	// Statuses change what the round allows (reeling, nauseated) and what Regroup and Refresh need.
 	const onEffect = (effect) => {
 		const actor = effect.parent;
 		if (!(actor instanceof Actor)) return;
-		for (const app of foundry.applications.instances.values()) {
-			if (app instanceof FluidInitiativeApp && app.combatant.combat?.getCombatantsByActor(actor).includes(app.combatant)) app.renderSoon();
-		}
+		for (const app of panelsWhere((panel) => panel.combatant.combat?.getCombatantsByActor(actor).includes(panel.combatant))) app.renderSoon();
 	};
 	Hooks.on("createActiveEffect", onEffect);
 	Hooks.on("deleteActiveEffect", onEffect);

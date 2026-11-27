@@ -1888,7 +1888,7 @@ describe("layout", () => {
 		await postNote(actor, "Layout split check.", { flags: { splitCheck: { actor: actor.uuid, skill: "athletics", check: "climb", attribute: "str", combat: combat.id, round: 0 } } });
 		const app = await FluidInitiativeApp.open(combatant);
 		const panel = await waitFor(() => app.element?.querySelectorAll(".spycraft-turn__reminder").length >= 9 && app.element.querySelector(".spycraft-turn"), { message: "every reminder" });
-		expect(panel.querySelectorAll(".spycraft-turn__condition").length, "the conditions").toBeGreaterThanOrEqual(3);
+		expect(panel.querySelectorAll(".spycraft-turn__condition").length, "the conditions").toBeGreaterThan(2);
 		expect(panel.querySelectorAll(".spycraft-turn__weapon").length, "two weapons and unarmed").toBe(3);
 		audit("turn panel", app.element);
 		thugToken.setTarget(true, { releaseOthers: true });
@@ -2033,7 +2033,7 @@ describe("layout", () => {
 		await waitFor(() => toolkit?.rendered, { message: "the toolkit" });
 		await openTab(toolkit, "settings");
 		const group = await waitFor(() => toolkit.element.querySelector(".spycraft-settings__group[data-settings-group=fight]"), { message: "the dials' group" });
-		expect(group.querySelectorAll(".spycraft-settings__row").length, "a row per dial").toBeGreaterThanOrEqual(7);
+		expect(group.querySelectorAll(".spycraft-settings__row").length, "a row per dial").toBeGreaterThan(6);
 		audit("the dials", group);
 		await toolkit.close({ animate: false });
 		expect(findings, listed(findings)).toEqual([]);

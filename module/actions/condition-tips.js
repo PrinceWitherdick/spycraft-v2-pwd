@@ -3,6 +3,7 @@ import { CONDITIONS } from "../rules/conditions.js";
 import { conditionTip, handRounds, onHud, roundsLeft } from "../rules/condition-tips.js";
 import { actionName } from "./combat-actions.js";
 import { durationOf, statusAdds, statusEffectsOf } from "./conditions.js";
+import { inCombat } from "./initiative.js";
 
 /**
  * Conditions at a glance (M155; module/rules/condition-tips.js): each condition's tooltip, built from its numbers, on
@@ -14,12 +15,20 @@ import { durationOf, statusAdds, statusEffectsOf } from "./conditions.js";
 const tagName = (tag) => (game.i18n.has(`spycraft.conditionTips.tags.${tag}`) ? t(`spycraft.conditionTips.tags.${tag}`) : tag);
 
 /**
+ * What a condition bars, localized: "no Regroup, Refresh", say.
+ * @param {string} bar A bar's key (conditionBars).
+ * @param {string[]} [actions] The actions it bars, by ACTIONS key.
+ * @returns {string}
+ */
+export const barText = (bar, actions) => t(`spycraft.turnPanel.bars.${bar}`, { actions: (actions ?? []).map(actionName).join(", ") });
+
+/**
  * One line of a condition's tooltip, localized.
  * @param {{key: string, data: object}} line
  * @returns {string}
  */
 function lineText({ key, data }) {
-	if (key === "bar") return t(`spycraft.turnPanel.bars.${data.bar}`, { actions: (data.actions ?? []).map(actionName).join(", ") });
+	if (key === "bar") return barText(data.bar, data.actions);
 	const words = {
 		...data,
 		...(data.value !== undefined ? { value: signed(data.value), amount: Math.abs(data.value) } : {}),
@@ -91,13 +100,6 @@ export const effectRounds = (effect) => roundsLeft(effect?.duration, { temporary
  */
 export const heldTooltip = (actor, id) => conditionTooltip(id, { adds: [statusAdds(actor, id)].filter(Boolean), rounds: heldRounds(actor, id) });
 
-/**
- * Whether an actor is in a fight under way, where a condition added by hand may be given for some rounds.
- * @param {Actor} actor
- * @returns {boolean}
- */
-export const inFight = (actor) => Boolean(actor && game.combats?.some((combat) => combat.started && combat.getCombatantsByActor(actor).length > 0));
-
 /* -------------------------------------------- */
 /*  The token HUD                                */
 /* -------------------------------------------- */
@@ -136,7 +138,8 @@ function decorateHud(hud, html) {
 		control.setAttribute("aria-label", t(`spycraft.conditions.${id}`));
 	}
 	const palette = controls[0]?.parentElement;
-	if (!palette || !actor.isOwner || !inFight(actor) || palette.querySelector(".spycraft-hud-rounds")) return;
+	// In a fight under way, a condition added by hand may be given for some rounds.
+	if (!palette || !actor.isOwner || !inCombat(actor) || palette.querySelector(".spycraft-hud-rounds")) return;
 	const label = document.createElement("label");
 	label.classList.add("spycraft-hud-rounds");
 	const input = document.createElement("input");
@@ -195,7 +198,9 @@ export function registerConditionHud() {
 	// The sheets' "for … rounds" box comes with a fight and goes with it, and their chips count the rounds down: an open
 	// sheet of a combatant is drawn again as each round begins and as the fight ends.
 	const redraw = (combat) => {
-		for (const combatant of combat?.combatants ?? []) if (combatant.actor?.sheet?.rendered) combatant.actor.sheet.render();
+		// Each actor once, though several of its tokens fight.
+		const actors = new Set([...(combat?.combatants ?? [])].map((combatant) => combatant.actor).filter(Boolean));
+		for (const actor of actors) if (actor.sheet?.rendered) actor.sheet.render();
 	};
 	Hooks.on("updateCombat", (combat, changed) => {
 		if ("round" in (changed ?? {})) redraw(combat);

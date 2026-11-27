@@ -5,6 +5,7 @@
  * (p358, p360), and whether an attacked character is asked about a stand off (p361). Pure functions; page numbers are
  * PDF pages (printed page + 2).
  */
+import { STAND_UP_STATUSES } from "./close-combat.js";
 import { movementAction } from "./movement.js";
 
 /**
@@ -197,7 +198,7 @@ export const PANEL_ATTACKS = Object.freeze(["grapple", "disarm", "coupDeGrace", 
 export const PANEL_STANCES = Object.freeze({
 	crouch: { gain: "crouched" },
 	dropProne: { gain: "prone" },
-	standUp: { lose: ["prone", "sprawled", "crouched"] }
+	standUp: { lose: STAND_UP_STATUSES }
 });
 
 /**

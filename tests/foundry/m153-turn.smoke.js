@@ -44,10 +44,12 @@ describe("m153-turn", () => {
 		await game.settings.set(SYSTEM_ID, "turnPanelOpens", true);
 		try {
 			const { combat, combatant } = await agentsTurn();
-			// The agent has no player, so its turn is the GC's to take, as the Thug's is.
+			// The agent has no player, so its turn is the GC's to take, as the Thug's is. Core calls combatTurnChange once
+			// the GC's turn events have run, so each step waits for the window before the next.
 			await combat.nextTurn();
-			await combat.previousTurn();
 			const app = await waitFor(() => foundry.applications.instances.get(`${SYSTEM_ID}-fluid-follow`), { message: "the follow window" });
+			await waitFor(() => app.combatant?.id === combat.combatant.id, { message: "on the Thug first" });
+			await combat.previousTurn();
 			await waitFor(() => app.combatant?.id === combatant.id, { message: "on the agent" });
 			expect(app.element.querySelector(".spycraft-turn"), "the turn's section").toBeTruthy();
 			await combat.nextTurn();

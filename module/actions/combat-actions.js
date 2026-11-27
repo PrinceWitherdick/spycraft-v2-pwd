@@ -1,5 +1,5 @@
 import { registerNoteAction } from "../chat/note-actions.js";
-import { appendControls, flagState, outcomeTracker, postCard, postNote, renderCard } from "../chat/cards.js";
+import { appendControls, flagState, flaggedMessages, outcomeTracker, postCard, postNote, renderCard } from "../chat/cards.js";
 import { cardState, commitCheckChange, registerCardAction } from "../chat/check-card.js";
 import { t, warn } from "../i18n.js";
 import { askActiveGm, askOrRun } from "../queries.js";
@@ -113,13 +113,14 @@ export function combatantBudget(combatant, operators = chaseOperators(combatant.
  * @param {Actor} actor
  * @param {object} [options]
  * @param {boolean} [options.press=false] The action is the Press itself.
+ * @param {Combatant|null} [options.combatant] combatantOf(actor), when the caller already has it.
  * @returns {{key: string, data?: object}|null}
  */
-export function actionBlock(actor, { press = false } = {}) {
+export function actionBlock(actor, { press = false, combatant: known } = {}) {
 	if (!actor) return null;
 	// The GC may let their own characters act through it, warned or not (M156's npcCantActDial).
 	if (actor.system.conditionEffects?.noActions && cantActDial(actor) === "enforce") return { key: "spycraft.combat.cantAct", data: { name: actor.name } };
-	const combatant = combatantOf(actor);
+	const combatant = known === undefined ? combatantOf(actor) : known;
 	const combat = combatant?.combat;
 	if (!combat?.started) return null;
 	if (combat.isSurpriseRound && !combat.surpriseList.includes(combatant.id)) return { key: "spycraft.combat.notInSurprise", data: { name: actor.name } };
@@ -373,20 +374,39 @@ export function actionName(action) {
 }
 
 /**
+ * What actionRefusal asks of a character whatever the action, worked out once for a window that asks of many actions.
+ * @param {Actor} actor
+ * @returns {{block: object|null, combatant?: Combatant|null, name?: string, ownTurn?: boolean, standOff?: boolean, budget?: object|null}}
+ */
+export function refusalFacts(actor) {
+	const combatant = combatantOf(actor);
+	const block = actionBlock(actor, { combatant });
+	if (block) return { block };
+	return {
+		block: null,
+		combatant,
+		name: combatant?.name ?? actor.name,
+		ownTurn: !combatant || isOwnTurn(combatant),
+		standOff: contestsOf(actor.uuid, "standOff").length > 0,
+		// The budget dial at enforce refuses what the round has no room for (p325; M156).
+		budget: combatant?.combat?.started && dial("budget") === "enforce" ? combatantBudget(combatant) : null
+	};
+}
+
+/**
  * Why the shared gate (mayTakeAction) would refuse an action, without saying so: the turn panel greys the button and
  * shows the reason on hover (M153).
  * @param {Actor} actor
  * @param {string|null} action As for mayTakeAction.
  * @param {object} [options] As for mayTakeAction.
+ * @param {object} [options.facts] refusalFacts(actor), when the caller asks of many actions at once.
  * @returns {{key: string, data?: object}|null}
  */
-export function actionRefusal(actor, action, { turn = true, attack = action ? ACTIONS[action]?.group === "attack" : true, cornered = false } = {}) {
+export function actionRefusal(actor, action, { turn = true, attack = action ? ACTIONS[action]?.group === "attack" : true, cornered = false, facts = null } = {}) {
 	if (!actor) return { key: "spycraft.turnPanel.noActor" };
-	const block = actionBlock(actor);
+	const { block, combatant, name, ownTurn, standOff, budget } = facts ?? refusalFacts(actor);
 	if (block) return block;
-	const combatant = combatantOf(actor);
-	const name = combatant?.name ?? actor.name;
-	if (turn && combatant && !isOwnTurn(combatant)) return { key: "spycraft.combat.notYourTurn", data: { name } };
+	if (turn && !ownTurn) return { key: "spycraft.combat.notYourTurn", data: { name } };
 	const label = action ? actionName(action) : "";
 	// Enraged characters may not Regroup, Refresh or Withdraw, nor entangled ones Regroup or Refresh (p343), nor anyone
 	// flying on a Flight Mechanism Aim or Brace (p281), nor held, paralyzed or sleeping ones most actions (p344). A source
@@ -399,13 +419,12 @@ export function actionRefusal(actor, action, { turn = true, attack = action ? AC
 	const ruledOut = attack ? attackBlock(mods, action, { cornered }) : null;
 	if (ruledOut) return { key: `spycraft.combat.${ruledOut}`, data: { name: actor.name } };
 	// In a stand off, only free actions (p361).
-	if ((!action || ACTIONS[action]?.time !== "free") && contestsOf(actor.uuid, "standOff").length) {
+	if ((!action || ACTIONS[action]?.time !== "free") && standOff) {
 		return { key: "spycraft.standOff.onlyFree", data: { name: actor.name } };
 	}
-	// The budget dial at enforce refuses what the round has no room for (p325; M156). An attack not yet chosen needs a
-	// half action at least.
-	if (combatant?.combat?.started && dial("budget") === "enforce" && budgetRefuses({
-		spent: combatant.system.spent, actions: combatant.system.actions, time: action ? ACTIONS[action]?.time : "half", budget: combatantBudget(combatant)
+	// The budget, when the dial enforces it. An attack not yet chosen needs a half action at least.
+	if (budget && budgetRefuses({
+		spent: combatant.system.spent, actions: combatant.system.actions, time: action ? ACTIONS[action]?.time : "half", budget
 	})) return { key: "spycraft.bookends.noRoom", data: { name } };
 	return null;
 }
@@ -988,8 +1007,8 @@ export async function jointAction(combatant, members) {
 	const ease = Number(sideEffect(combatant, "jointActionEase", { merge: "max", members: [combatant, ...members] })) || 0;
 	await rollQuickCheck(actor, {
 		skill: "tactics", attribute: "int", tags: ["DSP", "HER", "LNG"], dc: Math.max(0, jointActionDc(members.length, { synchronized: traits.has("synchronized") }) - ease),
-		// A Joint Action's error range is 1 wider (Table 5.15, p354; M150).
-		errorIncrease: ACTIONS.jointAction.error,
+		// A Joint Action's error range is 1 wider, which comes with the action (Table 5.15, p354; M150; rollQuickCheck).
+		action: "jointAction",
 		reason: t("spycraft.combat.jointReason", { names: members.map((member) => member.name).join(", ") }),
 		extra: {
 			jointAction: {
@@ -1580,7 +1599,7 @@ export function splitWaiting(combatant) {
 	const combat = combatant?.combat;
 	const uuid = combatant?.actor?.uuid;
 	if (!combat?.started || !uuid) return null;
-	return game.messages.contents.findLast((message) => {
+	return flaggedMessages(SPLIT_FLAG).findLast((message) => {
 		const state = flagState(message, SPLIT_FLAG);
 		return state && !state.used && state.actor === uuid && state.combat === combat.id && state.round < combat.round;
 	}) ?? null;
@@ -1620,8 +1639,8 @@ export function registerCombatActions() {
 		roller: (_state, side) => side.members[0]?.uuid ?? null,
 		check: (state, side) => (side.key === "a"
 			? {
-				// A Diversion's error range is 1 wider (Table 5.15, p354; M150).
-				skill: "bluff", attribute: "dex", tags: ["VIS"], errorIncrease: ACTIONS.diversion.error, ...side.swap,
+				// A Diversion's error range is 1 wider, which comes with the action (Table 5.15, p354; M150; rollQuickCheck).
+				skill: "bluff", attribute: "dex", tags: ["VIS"], action: "diversion", ...side.swap,
 				reason: t("spycraft.combat.diversionReason", { name: state.sweepNames?.length ? state.sweepNames.join(", ") : state.sides[1].name })
 			}
 			: { skill: "senseMotive", attribute: "wis", tags: ["VIS"], reason: t("spycraft.combat.diversionResist", { name: state.sides[0].name }) }),
