@@ -348,6 +348,7 @@
 			"secondaryWeapon": ""
 		},
 		"lieutenant": "",
+		"pins": [],
 		"notes": ""
 	},
 	"_id": "ffc85eadee060758",
@@ -373,7 +374,7 @@
 		"rotation": 0,
 		"alpha": 1,
 		"disposition": -1,
-		"displayBars": 0,
+		"displayBars": 40,
 		"bar1": {
 			"attribute": "vitality"
 		},
@@ -466,7 +467,8 @@
 						"minLevel": 0,
 						"max": 0,
 						"featOption": "",
-						"eachOption": false
+						"eachOption": false,
+						"everyClass": false
 					},
 					{
 						"type": "attribute",
@@ -480,7 +482,8 @@
 						"minLevel": 0,
 						"max": 0,
 						"featOption": "",
-						"eachOption": false
+						"eachOption": false,
+						"everyClass": false
 					},
 					{
 						"type": "interests",
@@ -494,7 +497,8 @@
 						"minLevel": 0,
 						"max": 0,
 						"featOption": "",
-						"eachOption": false
+						"eachOption": false,
+						"everyClass": false
 					},
 					{
 						"type": "threat",
@@ -508,7 +512,8 @@
 						"minLevel": 0,
 						"max": 0,
 						"featOption": "",
-						"eachOption": false
+						"eachOption": false,
+						"everyClass": false
 					}
 				],
 				"rules": [
@@ -565,7 +570,8 @@
 						"minLevel": 0,
 						"max": 0,
 						"featOption": "",
-						"eachOption": false
+						"eachOption": false,
+						"everyClass": false
 					},
 					{
 						"type": "lifestyle",
@@ -579,7 +585,8 @@
 						"minLevel": 0,
 						"max": 0,
 						"featOption": "",
-						"eachOption": false
+						"eachOption": false,
+						"everyClass": false
 					}
 				],
 				"rules": [
@@ -899,7 +906,8 @@
 								"minLevel": 0,
 								"max": 0,
 								"featOption": "",
-								"eachOption": false
+								"eachOption": false,
+								"everyClass": false
 							}
 						],
 						"rules": [
@@ -1324,7 +1332,8 @@
 									"per": "mission",
 									"max": "@cell.uses"
 								},
-								"doppelganger": true
+								"doppelganger": true,
+								"value": "@classLevel"
 							}
 						],
 						"grants": [],
@@ -1333,7 +1342,7 @@
 						"crossClass": []
 					}
 				],
-				"rulesVersion": 14,
+				"rulesVersion": 15,
 				"picks": []
 			},
 			"effects": [],
@@ -1618,12 +1627,17 @@
 				"fault": null,
 				"rules": [],
 				"rulesVersion": 0,
+				"animation": "",
 				"ammoChoice": 0,
 				"shots": null,
 				"reloads": null,
 				"partials": [],
 				"loadedAmmo": "",
 				"magazine": "",
+				"secondShots": null,
+				"secondAmmo": "",
+				"secondMagazine": "",
+				"chambers": [],
 				"stockpileAmmo": "",
 				"heat": null,
 				"ready": "stowed",
@@ -1706,7 +1720,8 @@
 				"under": "",
 				"breach": 0,
 				"airUsed": 0,
-				"unbuckled": false
+				"unbuckled": false,
+				"fittedTo": ""
 			},
 			"effects": [],
 			"flags": {},

@@ -365,6 +365,7 @@
 			"secondaryWeapon": ""
 		},
 		"lieutenant": "",
+		"pins": [],
 		"notes": ""
 	},
 	"_id": "68baacf2fe832cc8",
@@ -390,7 +391,7 @@
 		"rotation": 0,
 		"alpha": 1,
 		"disposition": -1,
-		"displayBars": 0,
+		"displayBars": 40,
 		"bar1": {
 			"attribute": "vitality"
 		},
@@ -483,7 +484,8 @@
 						"minLevel": 0,
 						"max": 0,
 						"featOption": "",
-						"eachOption": false
+						"eachOption": false,
+						"everyClass": false
 					},
 					{
 						"type": "attribute",
@@ -497,7 +499,8 @@
 						"minLevel": 0,
 						"max": 0,
 						"featOption": "",
-						"eachOption": false
+						"eachOption": false,
+						"everyClass": false
 					},
 					{
 						"type": "bonus",
@@ -511,7 +514,8 @@
 						"minLevel": 0,
 						"max": 0,
 						"featOption": "",
-						"eachOption": false
+						"eachOption": false,
+						"everyClass": false
 					},
 					{
 						"type": "skillPoints",
@@ -525,7 +529,8 @@
 						"minLevel": 0,
 						"max": 0,
 						"featOption": "",
-						"eachOption": false
+						"eachOption": false,
+						"everyClass": false
 					}
 				],
 				"rules": [],
@@ -568,7 +573,8 @@
 						"minLevel": 0,
 						"max": 0,
 						"featOption": "",
-						"eachOption": false
+						"eachOption": false,
+						"everyClass": false
 					},
 					{
 						"type": "interests",
@@ -582,7 +588,8 @@
 						"minLevel": 0,
 						"max": 0,
 						"featOption": "",
-						"eachOption": false
+						"eachOption": false,
+						"everyClass": false
 					},
 					{
 						"type": "insight",
@@ -596,7 +603,8 @@
 						"minLevel": 0,
 						"max": 0,
 						"featOption": "",
-						"eachOption": false
+						"eachOption": false,
+						"everyClass": false
 					},
 					{
 						"type": "insight",
@@ -610,7 +618,8 @@
 						"minLevel": 0,
 						"max": 0,
 						"featOption": "",
-						"eachOption": false
+						"eachOption": false,
+						"everyClass": false
 					}
 				],
 				"rules": [
@@ -966,7 +975,8 @@
 								"minLevel": 0,
 								"max": 0,
 								"featOption": "",
-								"eachOption": false
+								"eachOption": false,
+								"everyClass": false
 							},
 							{
 								"type": "maxRank",
@@ -980,7 +990,8 @@
 								"minLevel": 0,
 								"max": 0,
 								"featOption": "",
-								"eachOption": false
+								"eachOption": false,
+								"everyClass": false
 							}
 						],
 						"rules": [
@@ -1369,7 +1380,8 @@
 						"minLevel": 0,
 						"max": 0,
 						"featOption": "",
-						"eachOption": false
+						"eachOption": false,
+						"everyClass": false
 					},
 					{
 						"type": "insight",
@@ -1383,7 +1395,8 @@
 						"minLevel": 0,
 						"max": 0,
 						"featOption": "",
-						"eachOption": false
+						"eachOption": false,
+						"everyClass": false
 					},
 					{
 						"type": "threat",
@@ -1397,7 +1410,8 @@
 						"minLevel": 0,
 						"max": 0,
 						"featOption": "",
-						"eachOption": false
+						"eachOption": false,
+						"everyClass": false
 					},
 					{
 						"type": "threat",
@@ -1411,7 +1425,8 @@
 						"minLevel": 0,
 						"max": 0,
 						"featOption": "",
-						"eachOption": false
+						"eachOption": false,
+						"everyClass": false
 					}
 				],
 				"rules": [
@@ -1865,6 +1880,10 @@
 				"partials": [],
 				"loadedAmmo": "",
 				"magazine": "",
+				"secondShots": null,
+				"secondAmmo": "",
+				"secondMagazine": "",
+				"chambers": [],
 				"stockpileAmmo": "",
 				"heat": null,
 				"ready": "stowed",

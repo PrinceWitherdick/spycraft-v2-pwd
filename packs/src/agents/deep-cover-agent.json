@@ -351,6 +351,7 @@
 			"secondaryWeapon": ""
 		},
 		"lieutenant": "",
+		"pins": [],
 		"notes": ""
 	},
 	"_id": "cf080be7ec2fece9",
@@ -376,7 +377,7 @@
 		"rotation": 0,
 		"alpha": 1,
 		"disposition": -1,
-		"displayBars": 0,
+		"displayBars": 40,
 		"bar1": {
 			"attribute": "vitality"
 		},
@@ -469,7 +470,8 @@
 						"minLevel": 0,
 						"max": 0,
 						"featOption": "",
-						"eachOption": false
+						"eachOption": false,
+						"everyClass": false
 					},
 					{
 						"type": "attribute",
@@ -483,7 +485,8 @@
 						"minLevel": 0,
 						"max": 0,
 						"featOption": "",
-						"eachOption": false
+						"eachOption": false,
+						"everyClass": false
 					},
 					{
 						"type": "interests",
@@ -497,7 +500,8 @@
 						"minLevel": 0,
 						"max": 0,
 						"featOption": "",
-						"eachOption": false
+						"eachOption": false,
+						"everyClass": false
 					},
 					{
 						"type": "classSkill",
@@ -511,7 +515,8 @@
 						"minLevel": 0,
 						"max": 0,
 						"featOption": "",
-						"eachOption": false
+						"eachOption": false,
+						"everyClass": false
 					},
 					{
 						"type": "resultCap",
@@ -525,7 +530,8 @@
 						"minLevel": 0,
 						"max": 0,
 						"featOption": "",
-						"eachOption": false
+						"eachOption": false,
+						"everyClass": false
 					},
 					{
 						"type": "threat",
@@ -539,7 +545,8 @@
 						"minLevel": 0,
 						"max": 0,
 						"featOption": "",
-						"eachOption": false
+						"eachOption": false,
+						"everyClass": false
 					}
 				],
 				"rules": [],
@@ -582,7 +589,8 @@
 						"minLevel": 0,
 						"max": 0,
 						"featOption": "",
-						"eachOption": false
+						"eachOption": false,
+						"everyClass": false
 					},
 					{
 						"type": "focus",
@@ -596,7 +604,8 @@
 						"minLevel": 0,
 						"max": 0,
 						"featOption": "",
-						"eachOption": false
+						"eachOption": false,
+						"everyClass": false
 					},
 					{
 						"type": "possessions",
@@ -610,7 +619,8 @@
 						"minLevel": 0,
 						"max": 0,
 						"featOption": "",
-						"eachOption": false
+						"eachOption": false,
+						"everyClass": false
 					}
 				],
 				"rules": [],
@@ -899,7 +909,8 @@
 								"minLevel": 0,
 								"max": 0,
 								"featOption": "",
-								"eachOption": false
+								"eachOption": false,
+								"everyClass": false
 							}
 						],
 						"rules": [
@@ -1324,7 +1335,8 @@
 									"per": "mission",
 									"max": "@cell.uses"
 								},
-								"doppelganger": true
+								"doppelganger": true,
+								"value": "@classLevel"
 							}
 						],
 						"grants": [],
@@ -1333,7 +1345,7 @@
 						"crossClass": []
 					}
 				],
-				"rulesVersion": 14,
+				"rulesVersion": 15,
 				"picks": []
 			},
 			"effects": [],
@@ -1814,12 +1826,17 @@
 				"fault": null,
 				"rules": [],
 				"rulesVersion": 0,
+				"animation": "",
 				"ammoChoice": 0,
 				"shots": null,
 				"reloads": null,
 				"partials": [],
 				"loadedAmmo": "",
 				"magazine": "",
+				"secondShots": null,
+				"secondAmmo": "",
+				"secondMagazine": "",
+				"chambers": [],
 				"stockpileAmmo": "",
 				"heat": null,
 				"ready": "stowed",
@@ -2142,6 +2159,103 @@
 			"_key": "!actors.items!cf080be7ec2fece9.c05b32b40da716df"
 		},
 		{
+			"name": "Dossier",
+			"type": "gear",
+			"img": "icons/tools/tech/camera.webp",
+			"system": {
+				"description": "<p>Your team gains a dossier on 1 NPC whose career level is no more than 3 × the pick's Power Rating. It collects every biographical record that city, state and national authorities hold without special clearance, such as a birth certificate, credit history, driving records, criminal records, adult psychiatric records, public financial data and military service (except black operations). A dossier also gives 2 benefits.</p><ul><li>If the target uses a cover identity against whoever holds the dossier, the identity's Power Rating is reduced by the dossier's Power Rating for every related purpose.</li><li>When the Predator in a brainwashing, interrogation or manhunt holds a dossier on the Prey, the result cap of the Predator's Conflict skill checks rises by 4 × the dossier's Power Rating.</li></ul>",
+				"source": "Spycraft 2.0 Rulebook p236",
+				"caliber": 1,
+				"weight": 0.2,
+				"quantity": 1,
+				"complexity": "",
+				"year": "",
+				"streetValue": "$500",
+				"includes": [],
+				"pick": {
+					"source": "mission",
+					"category": "",
+					"mode": "",
+					"delayed": false
+				},
+				"carried": true,
+				"category": "T",
+				"powerRating": "1",
+				"cap": "",
+				"range": "",
+				"sizeHands": "D/1h",
+				"battery": "",
+				"damageSave": "+1",
+				"reputation": "",
+				"reputationOnly": false,
+				"perTeam": false,
+				"rules": [
+					{
+						"kind": "modifier",
+						"roll": "skill",
+						"field": "cap",
+						"value": 4,
+						"when": {
+							"conflict": [
+								"brainwashing",
+								"interrogation",
+								"manhunt"
+							],
+							"role": "predator",
+							"ask": true
+						},
+						"text": "Predator in a brainwashing, interrogation or manhunt against the dossier's subject"
+					},
+					{
+						"kind": "note",
+						"text": "A cover identity its subject uses against you counts 1 lower in Power Rating."
+					}
+				],
+				"rulesVersion": 2,
+				"includedWith": "",
+				"awaySince": null,
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"power": {
+					"on": false,
+					"since": null,
+					"used": 0,
+					"depleted": false,
+					"rolls": 0,
+					"dry": false,
+					"offSince": null,
+					"plugged": false
+				},
+				"ready": "stowed",
+				"gearKind": "",
+				"runsOn": "",
+				"powerLost": 0,
+				"viruses": [],
+				"foreign": [],
+				"poweredDown": false,
+				"optics": [],
+				"trainingRanks": [],
+				"trainingFeat": ""
+			},
+			"effects": [],
+			"folder": null,
+			"flags": {},
+			"ownership": {
+				"default": 0
+			},
+			"_id": "6bc37ed31d0565e3",
+			"sort": 0,
+			"_key": "!actors.items!cf080be7ec2fece9.6bc37ed31d0565e3",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.b15677b312f2081c"
+			}
+		},
+		{
 			"name": "Fiberscope",
 			"type": "gear",
 			"img": "icons/tools/tech/camera.webp",
@@ -2247,103 +2361,6 @@
 			"_key": "!actors.items!cf080be7ec2fece9.6d7e13dcbeb6e4aa",
 			"_stats": {
 				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.c9b1dd6a291bf44d"
-			}
-		},
-		{
-			"name": "Dossier",
-			"type": "gear",
-			"img": "icons/tools/tech/camera.webp",
-			"system": {
-				"description": "<p>Your team gains a dossier on 1 NPC whose career level is no more than 3 × the pick's Power Rating. It collects every biographical record that city, state and national authorities hold without special clearance, such as a birth certificate, credit history, driving records, criminal records, adult psychiatric records, public financial data and military service (except black operations). A dossier also gives 2 benefits.</p><ul><li>If the target uses a cover identity against whoever holds the dossier, the identity's Power Rating is reduced by the dossier's Power Rating for every related purpose.</li><li>When the Predator in a brainwashing, interrogation or manhunt holds a dossier on the Prey, the result cap of the Predator's Conflict skill checks rises by 4 × the dossier's Power Rating.</li></ul>",
-				"source": "Spycraft 2.0 Rulebook p236",
-				"caliber": 1,
-				"weight": 0.2,
-				"quantity": 1,
-				"complexity": "",
-				"year": "",
-				"streetValue": "$500",
-				"includes": [],
-				"pick": {
-					"source": "mission",
-					"category": "",
-					"mode": "",
-					"delayed": false
-				},
-				"carried": true,
-				"category": "T",
-				"powerRating": "1",
-				"cap": "",
-				"range": "",
-				"sizeHands": "D/1h",
-				"battery": "",
-				"damageSave": "+1",
-				"reputation": "",
-				"reputationOnly": false,
-				"perTeam": false,
-				"rules": [
-					{
-						"kind": "modifier",
-						"roll": "skill",
-						"field": "cap",
-						"value": 4,
-						"when": {
-							"conflict": [
-								"brainwashing",
-								"interrogation",
-								"manhunt"
-							],
-							"role": "predator",
-							"ask": true
-						},
-						"text": "Predator in a brainwashing, interrogation or manhunt against the dossier's subject"
-					},
-					{
-						"kind": "note",
-						"text": "A cover identity its subject uses against you counts 1 lower in Power Rating."
-					}
-				],
-				"rulesVersion": 2,
-				"includedWith": "",
-				"awaySince": null,
-				"failedSaves": 0,
-				"shoddy": 0,
-				"sabotage": null,
-				"repairBarred": false,
-				"disabled": false,
-				"optimized": null,
-				"fault": null,
-				"power": {
-					"on": false,
-					"since": null,
-					"used": 0,
-					"depleted": false,
-					"rolls": 0,
-					"dry": false,
-					"offSince": null,
-					"plugged": false
-				},
-				"ready": "stowed",
-				"gearKind": "",
-				"runsOn": "",
-				"powerLost": 0,
-				"viruses": [],
-				"foreign": [],
-				"poweredDown": false,
-				"optics": [],
-				"trainingRanks": [],
-				"trainingFeat": ""
-			},
-			"effects": [],
-			"folder": null,
-			"flags": {},
-			"ownership": {
-				"default": 0
-			},
-			"_id": "6bc37ed31d0565e3",
-			"sort": 0,
-			"_key": "!actors.items!cf080be7ec2fece9.6bc37ed31d0565e3",
-			"_stats": {
-				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.b15677b312f2081c"
 			}
 		},
 		{

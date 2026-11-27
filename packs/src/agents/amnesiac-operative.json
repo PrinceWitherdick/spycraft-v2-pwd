@@ -349,6 +349,7 @@
 			"secondaryWeapon": "df6981a4462e50ce"
 		},
 		"lieutenant": "",
+		"pins": [],
 		"notes": ""
 	},
 	"_id": "934fb25f8d4ee95a",
@@ -374,7 +375,7 @@
 		"rotation": 0,
 		"alpha": 1,
 		"disposition": -1,
-		"displayBars": 0,
+		"displayBars": 40,
 		"bar1": {
 			"attribute": "vitality"
 		},
@@ -467,7 +468,8 @@
 						"minLevel": 0,
 						"max": 0,
 						"featOption": "",
-						"eachOption": false
+						"eachOption": false,
+						"everyClass": false
 					},
 					{
 						"type": "classSkill",
@@ -481,7 +483,8 @@
 						"minLevel": 0,
 						"max": 0,
 						"featOption": "",
-						"eachOption": false
+						"eachOption": false,
+						"everyClass": false
 					},
 					{
 						"type": "resultCap",
@@ -495,7 +498,8 @@
 						"minLevel": 0,
 						"max": 0,
 						"featOption": "",
-						"eachOption": false
+						"eachOption": false,
+						"everyClass": false
 					},
 					{
 						"type": "threat",
@@ -509,7 +513,8 @@
 						"minLevel": 0,
 						"max": 0,
 						"featOption": "",
-						"eachOption": false
+						"eachOption": false,
+						"everyClass": false
 					}
 				],
 				"rules": [],
@@ -552,7 +557,8 @@
 						"minLevel": 0,
 						"max": 0,
 						"featOption": "",
-						"eachOption": false
+						"eachOption": false,
+						"everyClass": false
 					},
 					{
 						"type": "proficiency",
@@ -566,7 +572,8 @@
 						"minLevel": 0,
 						"max": 0,
 						"featOption": "",
-						"eachOption": false
+						"eachOption": false,
+						"everyClass": false
 					},
 					{
 						"type": "insight",
@@ -580,7 +587,8 @@
 						"minLevel": 0,
 						"max": 0,
 						"featOption": "",
-						"eachOption": false
+						"eachOption": false,
+						"everyClass": false
 					},
 					{
 						"type": "insight",
@@ -594,7 +602,8 @@
 						"minLevel": 0,
 						"max": 0,
 						"featOption": "",
-						"eachOption": false
+						"eachOption": false,
+						"everyClass": false
 					}
 				],
 				"rules": [
@@ -914,7 +923,8 @@
 								"minLevel": 0,
 								"max": 0,
 								"featOption": "",
-								"eachOption": false
+								"eachOption": false,
+								"everyClass": false
 							}
 						],
 						"rules": [
@@ -1662,12 +1672,17 @@
 				"fault": null,
 				"rules": [],
 				"rulesVersion": 0,
+				"animation": "",
 				"ammoChoice": 0,
 				"shots": null,
 				"reloads": null,
 				"partials": [],
 				"loadedAmmo": "",
 				"magazine": "",
+				"secondShots": null,
+				"secondAmmo": "",
+				"secondMagazine": "",
+				"chambers": [],
 				"stockpileAmmo": "",
 				"heat": null,
 				"ready": "stowed",
@@ -1743,12 +1758,17 @@
 				"fault": null,
 				"rules": [],
 				"rulesVersion": 0,
+				"animation": "",
 				"ammoChoice": 0,
 				"shots": null,
 				"reloads": null,
 				"partials": [],
 				"loadedAmmo": "",
 				"magazine": "",
+				"secondShots": null,
+				"secondAmmo": "",
+				"secondMagazine": "",
+				"chambers": [],
 				"stockpileAmmo": "",
 				"heat": null,
 				"ready": "stowed",
@@ -2009,12 +2029,17 @@
 				"disabled": false,
 				"optimized": null,
 				"fault": null,
+				"animation": "",
 				"ammoChoice": 0,
 				"shots": null,
 				"reloads": null,
 				"partials": [],
 				"loadedAmmo": "",
 				"magazine": "",
+				"secondShots": null,
+				"secondAmmo": "",
+				"secondMagazine": "",
+				"chambers": [],
 				"stockpileAmmo": "",
 				"heat": null,
 				"ready": "stowed",

@@ -22,7 +22,9 @@ export default Object.freeze({
 	feats: ["Burglar", "Fortunate", "Equilibrium Basics", "Spider Basics", "Fortune Favors the Bold", "Lucky Break", "Ghost Basics", "Spider Mastery",
 		"Equilibrium Mastery", "Bail Out!", "Dash", "Sprint"],
 	interests: ["freeClimbing", "motorcycleRacing", "sleightHand"],
-	subplots: [{ kind: "discredited", key: "disavowed" }],
+	// A Mystery, not Discredited: Discredited's fall of 10 Reputation (p57) would leave a new agent burned, with no
+	// mission gear (p442).
+	subplots: [{ kind: "mystery", key: "setUp" }],
 	contacts: ["retiredMask", "oldTeammate", "blackMarket"],
 	wealth: { lifestyle: 2, possessions: 3, spendingCash: 1 },
 	// A Caliber I pistol first, so the climbing kit takes the Caliber II pick (Table 4.2, p219).

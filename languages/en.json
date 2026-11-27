@@ -14324,9 +14324,9 @@
           "blackMarket": "Black-market arms broker"
         },
         "subplots": {
-          "disavowed": {
-            "name": "Disavowed",
-            "details": "Framed for a job gone wrong, and hunted by your own agency."
+          "setUp": {
+            "name": "Who Set Me Up?",
+            "details": "A job went wrong and somebody made it look like your doing. Find out who, before your own agency stops believing you."
           }
         }
       },
