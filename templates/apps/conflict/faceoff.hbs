@@ -20,6 +20,7 @@
 				{{#if criticalFailure}}<span class="spycraft-hint--bad">{{localize "spycraft.conflict.criticalFailure"}}</span>{{/if}}
 				{{#if rollOff}}<span class="spycraft-muted">{{localize "spycraft.conflict.rollOffResult" value=rollOff}}</span>{{/if}}
 			</p>
+			{{#if rerollHint}}<p class="spycraft-hint">{{localize "spycraft.conflict.deleteToReroll"}}</p>{{/if}}
 			{{/if}}
 			{{#if canRoll}}
 			<div class="spycraft-conflict__buttons">

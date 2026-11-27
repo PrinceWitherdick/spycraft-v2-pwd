@@ -235,10 +235,10 @@ export function registerVehicleFeats() {
 	// First, so the drivers below are worked out again from a fresh index.
 	registerAboardIndex();
 	registerDrivers();
-	registerActionPart({ field: "conflictMove", posts: true, prepare: prepareMove, run: async (_actor, rule, state) => {
+	// The GC's client reads the move from the character's rule by its ref and spends its use there (M157).
+	registerActionPart({ field: "conflictMove", posts: true, spendsUse: true, prepare: prepareMove, run: async (actor, rule, state) => {
 		const { conflictAction } = await import("./conflict.js");
-		// A pace names how the round changes (Breaking Points, Hold Out, p210–211).
-		await conflictAction("featMove", { ...state, move: rule.conflictMove, value: rule.pace ?? rule.value ?? 0, type: rule.conflict ?? "", source: rule.name });
+		await conflictAction("featMove", { ...state, actor: actor.uuid, ref: rule.ref });
 	} });
 	registerActionPart({
 		field: "familiarize",

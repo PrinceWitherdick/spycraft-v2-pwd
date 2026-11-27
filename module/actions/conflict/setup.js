@@ -295,7 +295,11 @@ export function freshRound() {
 		results: null,
 		outcome: null,
 		applied: null,
-		prompts: []
+		prompts: [],
+		// The check cards accepted for the round's slots, and what it was before it was resolved (actions-cards.js; M157).
+		cards: {},
+		unresolved: null,
+		rolled: null
 	};
 }
 

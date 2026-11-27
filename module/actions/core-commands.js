@@ -11,7 +11,7 @@ import { SYSTEM_ID } from "../system-id.js";
 import { askFields, chooseOption, rollSkillCheck } from "./check.js";
 import { postResult } from "./check-results.js";
 import { takeAction } from "./combat-actions.js";
-import { commandsLeft, spendCommand } from "./conflict.js";
+import { commandsLeft, refundCommand, spendCommand } from "./conflict.js";
 import { antiVirusOn, bestComputer, programsOn, runningPowers } from "./electronics.js";
 import { intelStore, settleEffects, userKnowers } from "./intel.js";
 import { organizationById } from "./membership.js";
@@ -64,8 +64,11 @@ function computerState(computer) {
  * @returns {boolean}
  */
 function mayUse(computer, { grant, conflict, side, actor = "" }, user) {
-	// A user Restrict User locked out can't use its commands (p376; M124); the GC always can.
-	if (!user.isGM && lockedOutOf(computer.getFlag(SYSTEM_ID, LOCKED_FLAG), actor || user.character?.uuid || "")) return false;
+	// A user Restrict User locked out can't use its commands (p376; M124); the GC always can. Both the user's own
+	// character and whoever would run the command are checked, so naming someone else doesn't get round it (M157).
+	const runner = ROUND_GRANTS.includes(grant) ? commandsLeft(conflict, side, grant, user).actor : actor;
+	const locked = computer.getFlag(SYSTEM_ID, LOCKED_FLAG);
+	if (!user.isGM && [user.character?.uuid, runner].some((uuid) => uuid && lockedOutOf(locked, uuid))) return false;
 	if (grant === "owner") return computer.testUserPermission(user, "OWNER");
 	if (grant === "control") {
 		return user.isGM || controlsOf(intelStore().effects, userKnowers(user)).some((entry) => entry.computer === computer.uuid);
@@ -236,9 +239,17 @@ async function answerQuery(data, { user }) {
 	if (data.grant === "control" && actor && !user.isGM && !actor.testUserPermission(user, "OWNER")) {
 		return { warning: "spycraft.coreCommand.notYours", data: { computer: computer.name } };
 	}
-	const answer = await runCommand(computer, data.command, data.args ?? {}, { actor, grant: data.grant });
-	// One of the round's commands is spent once it has run.
-	if (advantage && answer?.done) await spendCommand(data.conflict, data.side, data.grant, user);
+	// One of the round's commands is spent first, in the conflict's queue, so two at once can't both run on one; it's
+	// given back if the command doesn't run (M157).
+	if (advantage && !(await spendCommand(data.conflict, data.side, data.grant, user))?.spent) {
+		return { warning: "spycraft.coreCommand.notYours", data: { computer: computer.name } };
+	}
+	let answer = null;
+	try {
+		answer = await runCommand(computer, data.command, data.args ?? {}, { actor, grant: data.grant });
+	} finally {
+		if (advantage && !answer?.done) await refundCommand(data.conflict, data.side, data.grant);
+	}
 	return answer;
 }
 

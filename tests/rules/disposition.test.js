@@ -60,7 +60,7 @@ describe("shifting (p459)", () => {
 
 	it("sets a grade outright past the limit, as the GC may", () => {
 		expect(moveDisposition({ grade: "neutral", start: "neutral" }, { to: "helpful" })).toEqual({
-			entry: { grade: "helpful", start: "neutral" }, moved: 4, limited: false
+			entry: { grade: "helpful", start: "neutral", temporary: 0, scene: 0 }, moved: 4, limited: false
 		});
 	});
 });

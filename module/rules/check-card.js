@@ -220,6 +220,16 @@ export function boostedCap(state) {
  * @param {CardState} state
  */
 export function cardOutcome(state) {
+	const outcome = forcedOutcome(state);
+	// A conflict's opposed check whose round has been settled takes no more boosts (M157).
+	return state.conflict?.settled ? { ...outcome, canBoost: false } : outcome;
+}
+
+/**
+ * A card's outcome with what's been forced on it: a forgone threat, an Abort, a Chance feat's miss.
+ * @param {CardState} state
+ */
+function forcedOutcome(state) {
 	const rolled = rolledOutcome(state);
 	// A threat given up for Misfortune is no longer activated (p192; M110).
 	const outcome = state.attack?.criticalForgone && !rolled.critical ? { ...rolled, canActivateThreat: false } : rolled;

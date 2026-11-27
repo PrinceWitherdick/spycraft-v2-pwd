@@ -9,7 +9,7 @@ import { registerChaseChecks } from "./chase-checks.js";
 import { registerContestKind } from "./contest.js";
 import { removeIntel, settleEffects } from "./intel.js";
 import { getConflict } from "./conflict/reading.js";
-import { runAction } from "./conflict/run.js";
+import { conflictAction } from "./conflict/run.js";
 
 /**
  * Conflict endings and quick versions (M60, module/rules/conflict-endings.js): what settles a conflict outside its
@@ -34,12 +34,12 @@ const QUICK_TASK = {
 	async onComplete(state) {
 		const data = state.quickConflict;
 		if (!data || data.done) return null;
-		await runAction("quickSettle", { id: data.conflict, success: true }, game.user);
+		await conflictAction("quickSettle", { id: data.conflict, success: true });
 		return { quickConflict: { ...data, done: true } };
 	},
 	async onFailed(state) {
 		const data = state.quickConflict;
-		if (data) await runAction("quickSettle", { id: data.conflict, success: false }, game.user);
+		if (data) await conflictAction("quickSettle", { id: data.conflict, success: false });
 	}
 };
 
@@ -108,7 +108,7 @@ const MISMATCHED_CHASE = {
 	async resolve(_message, state, summary) {
 		const winner = state.sides.find((side) => side.key === summary.winner);
 		if (!winner) return null;
-		await runAction("quickSettle", { id: state.conflict, winner: winner.key }, game.user);
+		await conflictAction("quickSettle", { id: state.conflict, winner: winner.key });
 		return { over: true, lines: [t("spycraft.contest.won", { name: winner.name })] };
 	}
 };

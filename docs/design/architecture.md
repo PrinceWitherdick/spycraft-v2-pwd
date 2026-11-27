@@ -7276,6 +7276,78 @@ descends.
 - **Stand offs.** `combatant.system.standOffAsk` (null for the default); `offerStandOff` skips a combatant in a started
   fight that `standOffAsked` says not to ask; the question's tick sets it false.
 
+## A conflict's state (M157)
+
+`docs/plans/m157-m162.md` §3, M157 items 1–22. Every change still runs on the active GM's client, through
+`conflictAction` and the serial queue in `module/actions/conflict/run.js`.
+
+- **What a player's client may write.**
+  - `spendReserve` answers with a token kept in `sides[side].reserveSpends` (the last ten). `refundReserve` gives
+    back at most that spend, once. The check card's reserve entry carries the token from spend to refund
+    (`register.js`; `check-card.js reservePayment` hands both the same entry).
+  - `promptSkip` needs step `prompts` and a prompt with no status and no linked roll (`skipTooLate`). The window's
+    Skip button follows the same test.
+  - `pick` is refused once the opponent has a `calls` entry this round (`calledLocked`, p195).
+  - `featMove` takes the character's uuid and the rule's `ref`. The GC's client finds the action rule on that
+    character, who must be on the side and owned by the asker, checks its uses (`noSuchMove`, `noUsesLeft`), reads
+    the move, pace, value and conflict from it, makes the move (`makeFeatMove`) and then spends the use. The action
+    part sets `spendsUse`, so `useFeatAction` doesn't spend it first. Photo Finish is once a round for a side
+    (`photoFinish[side]`).
+  - Core commands (`core-commands.js answerQuery`) spend the grant in the conflict queue before the command runs and
+    give it back (`refundCommand`, GM only) if it doesn't. The lock-out list is checked against both the user's own
+    character and whoever would run the command.
+- **Linked check cards** (`actions-cards.js`). A conflict keeps `cards`, the accepted message id by
+  `round|prompt|side` (`cardSlot`), reset each round by `freshRound`. On the active GM's client, a new card is offered
+  to `claimCard`. `acceptsCard` takes it only if the slot is free (or its card is gone), the round is current, and the
+  author passes `controlsSide`. A deleted card's `freeCard` empties its slot, and the face-off says "delete the card to
+  roll again". `readRoll` reads `conflict.cards` where it's set; a conflict saved before M157 keeps the old
+  latest-seen index until its next round. Cards rolled while no GC was on are claimed at `ready`.
+- **A boost after Resolve.** `resolve` keeps `unresolved` (the conflict as it was just before) and `rolled` (the rolls
+  as read). While the step is `advantages` and nothing is applied, a changed accepted card (`cardChanged`, from
+  `updateChatMessage`) restores `unresolved` and resolves again. The same winner keeps the Strategy use spent the
+  first time and its Ghost in the Machine lock; a new winner gets the old use given back (`strategyUseAgain`). Applying
+  the Advantages, a no-contest round and a Great Escape `settleCards`: each accepted card's state gets
+  `conflict.settled`, `cardOutcome` turns off `canBoost`, and the card says why.
+- **Run once.** `end` returns for a conflict that isn't active. `flatRoll` and `promptFlat` refuse a second roll
+  (`rolledAlready`). `startChase` needs an active manhunt whose applied Advantages hold Chase, records
+  `conflict.chase = {id, round}`, and refuses a second for that round or while the last runs (`chaseStarted`).
+  `nextRound` waits for a running chase (`chaseFirst`), as it does for a fight. A chase that ends with no winner
+  posts `chaseNoWinner` on its manhunt, which then goes on.
+- **A reopened conflict.** `markEnded` marks its `endingChanges` `ending: true`, and `postEnding` marks its
+  `endingEffects` `endedConflict: id`. An ending move that leaves the conflict active (String along, Keep tabs, Stay
+  inside) drops the marked changes nobody has applied, and the marked effects (`takeEnding`).
+- **Lifecycle.**
+  - `deleteCombat` (`onCombatDelete`) clears `combat`, `combatRound` and `combatRounds`, and tells the GC.
+  - A combat round starts the next Conflict round only if it's above the pair's `combatRound`, so stepping the
+    combat back does nothing.
+  - `groupReveal` reveals only the pairs still at `choose` (the rest must be at `roll`), and goes on past a lost
+    pick. The combat's reveal passes a warning on to the GC as a whisper.
+  - `cancelQuick` takes a quick version back to the first round's picks while its task or contest runs, or while
+    the streamlined interrogation's check is unrolled (`quickCancellable`). `STEP_RANK` has `held` (0) and `quick` (1).
+  - New Mission first offers to end each running conflict with no winner (`endRunningConflicts`).
+  - Handlers with an `ask` (`endSetAmbush`, `endEject`, `startFight`, `settleChange`) ask the GC before joining the
+    queue, then check again in it. What they asked travels as `asked`, which `runAction` strips from any request.
+    `settleChange` applies the change in its `ask`, with a client-side guard against a second click.
+  - The Intel store's four writers go through one `serialQueue` (`changeStore` in `module/actions/intel.js`).
+    `decode` drops an array index with no entry (a hole two writes from one base leave), keeping a stored null.
+    A quick version's task and contest settle through `conflictAction`.
+- **Numbers.** `clampLead` holds the Lead to a whole 0–10 wherever it's saved (`save` writes it back onto the
+  object, so the rest of the action reads it too), in `applyAdvantages`, `demandFavor` and `patch`, which also refuses
+  what isn't a number. Fade raises the lowest cover to 7 at most and never lowers it; with none, the new cover's 2
+  takes the extra picks (p379, p387). `moveDisposition` with `to` clears `temporary` and `scene`, so New Mission
+  keeps a seduction's grade (p390). `hackTimeMultiplier` and `profilingDelay` read a row for what's off the table. A
+  paused round inside a Splinter lengthens it a round, as a Twist waits for the next opposed check (p369, p372). A
+  chase's Room Advantage with no grade is refused (`roomNoGrade`). A prompt's roll made blind shows players
+  "Rolled" until the GC settles it.
+
+**Known simplifications:**
+- A curious player can read a conflict's world-store journal from the browser console: both sides' Ratings, the
+  GC side's bonus, pending changes and the Intel log. Only the secret Strategy pick is kept off the world store.
+  Alex's answer (2026-11-26, Q1): leave it.
+- Photo Finish's once a round is the plan's reading; p195 sets no limit.
+- A use refunded when a re-resolved round changes winner is the Strategy's; dice already spent on the changed card
+  stay spent.
+
 ## Complex Tasks (M12)
 
 **Rules** (pure, in `module/rules/complex-tasks.js`, p101–102):

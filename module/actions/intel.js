@@ -19,6 +19,7 @@ import { INTEL_HOOK, SETTINGS, getSetting, setSetting } from "../settings.js";
 import { npcStatBlock } from "../sheets/NpcSheet.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { chooseMany, chooseOption } from "./check.js";
+import { serialQueue } from "../queries.js";
 import { membersOf, organizationOf } from "./membership.js";
 import { spycraftDialog } from "../dialogs.js";
 
@@ -40,8 +41,18 @@ export function intelStore() {
 /** @returns {object[]} The world's lasting intel effects, uncopied: read them, never change them. */
 export const intelEffects = () => getSetting(SETTINGS.intel)?.effects ?? [];
 
-/** @param {{log: object[], effects: object[]}} store */
-const saveStore = (store) => setSetting(SETTINGS.intel, store);
+/** Every write to the Intel store, one after another, so two from the same base can't leave a hole (M157). */
+const writes = serialQueue();
+
+/**
+ * Change the Intel store: read it fresh, in its turn after every write before, and save what `change` gives.
+ * @param {(store: {log: object[], effects: object[]}) => object|null|undefined} change The store to save, or nothing.
+ * @returns {Promise<void>}
+ */
+const changeStore = (change) => writes(async () => {
+	const next = change(intelStore());
+	if (next) await setSetting(SETTINGS.intel, next);
+});
 
 /**
  * @param {string} uuid
@@ -207,9 +218,10 @@ async function postIntelCard(card, knowers) {
  * @param {object} entry {title, source, organization, knowers, lines, text}
  */
 export async function addLog(entry) {
-	const store = intelStore();
-	store.log.push({ id: foundry.utils.randomID(), created: Date.now(), lines: [], text: "", ...entry });
-	await saveStore(store);
+	await changeStore((store) => {
+		store.log.push({ id: foundry.utils.randomID(), created: Date.now(), lines: [], text: "", ...entry });
+		return store;
+	});
 }
 
 /**
@@ -226,10 +238,11 @@ export async function addEffects(effects) {
  * @param {object[]} [effects]
  */
 export async function settleEffects(keep, effects = []) {
-	const store = intelStore();
-	store.effects = keep(store.effects);
-	for (const effect of effects) store.effects = addEffect(store.effects, { id: foundry.utils.randomID(), created: Date.now(), ...effect });
-	await saveStore(store);
+	await changeStore((store) => {
+		store.effects = keep(store.effects);
+		for (const effect of effects) store.effects = addEffect(store.effects, { id: foundry.utils.randomID(), created: Date.now(), ...effect });
+		return store;
+	});
 }
 
 /**
@@ -238,10 +251,11 @@ export async function settleEffects(keep, effects = []) {
  * @param {string} id
  */
 export async function removeIntel(list, id) {
-	const store = intelStore();
-	if (!store[list]) return;
-	store[list] = store[list].filter((entry) => entry.id !== id);
-	await saveStore(store);
+	await changeStore((store) => {
+		if (!store[list]) return null;
+		store[list] = store[list].filter((entry) => entry.id !== id);
+		return store;
+	});
 }
 
 /**
@@ -489,10 +503,10 @@ export function turnedCharacter(actor, effects = null) {
 
 /** A new mission clears the effects that last a mission (p375, p379). GC only. */
 export async function startMissionIntel() {
-	const store = intelStore();
-	const effects = missionOver(store.effects);
-	if (effects.length === store.effects.length) return;
-	await saveStore({ ...store, effects });
+	await changeStore((store) => {
+		const effects = missionOver(store.effects);
+		return effects.length === store.effects.length ? null : { ...store, effects };
+	});
 }
 
 /** Called during init: what's known changes with the organizations, and who's in them. */

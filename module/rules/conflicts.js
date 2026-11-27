@@ -27,6 +27,17 @@ export const LEAD_MAX = 10;
  */
 export const holdLead = (lead) => Math.max(LEAD_MIN + 1, Math.min(LEAD_MAX - 1, lead));
 
+/**
+ * A Lead as it's written: a whole number from 0 to 10 (p365; M157). The ends decide the conflict, and nothing goes
+ * past them, so a card can't say "9 → 11" and dice counted from the Lead stop at 10. Null for what isn't a number.
+ * @param {unknown} lead
+ * @returns {number|null}
+ */
+export function clampLead(lead) {
+	const value = typeof lead === "string" && !lead.trim() ? NaN : Number(lead);
+	return Number.isFinite(value) ? Math.max(LEAD_MIN, Math.min(LEAD_MAX, Math.trunc(value))) : null;
+}
+
 /** The two roles. */
 export const ROLES = Object.freeze(["predator", "prey"]);
 
@@ -548,7 +559,9 @@ export const ACCESS = Object.freeze(Object.keys(HACK_TIMING));
  */
 export function hackTimeMultiplier(difference) {
 	const steps = { 5: 1 / 5, 4: 1 / 4, 3: 1 / 3, 2: 1 / 2, 1: 2 / 3, 0: 1, [-1]: 1.5, [-2]: 2, [-3]: 3, [-4]: 4, [-5]: 5 };
-	return steps[Math.max(-5, Math.min(5, Math.trunc(difference)))];
+	// What isn't a number is no difference, so the table always gives a step (M157).
+	const value = Number.isFinite(Number(difference)) ? Math.trunc(Number(difference)) : 0;
+	return steps[Math.max(-5, Math.min(5, value))];
 }
 
 /**
@@ -796,8 +809,10 @@ export function profilingDelay(lead) {
 		{ arrival: "hours", dc: 35, delay: { formula: "1d6", times: 1, unit: "hour", before: false } },
 		{ arrival: "manyHours", dc: 40, delay: { formula: "4d6", times: 1, unit: "hour", before: false } }
 	];
-	if (lead >= rows.length) return { arrival: "days", dc: null, delay: null };
-	return rows[Math.max(0, lead)];
+	// A Lead that isn't a whole number still reads a row (M157).
+	const row = Math.max(0, Math.trunc(Number(lead)) || 0);
+	if (row >= rows.length) return { arrival: "days", dc: null, delay: null };
+	return rows[row];
 }
 
 /** Table 6.14's −1 to the Prey's check is for each member of the Prey group above this many (p386). */
@@ -1486,8 +1501,10 @@ export const FADE_NEW = 2;
  */
 export function fadeCovers(covers, count) {
 	const sorted = [...covers].filter((rating) => rating > 0).sort((a, b) => a - b);
-	if (!sorted.length) return [FADE_NEW];
-	sorted[0] = Math.min(FADE_MAX, sorted[0] + 1 + beyondFirst(count, 2));
+	// With none, the new cover is the lowest, so the extra picks raise it too (p379, p387; M157).
+	if (!sorted.length) return [Math.min(FADE_MAX, FADE_NEW + beyondFirst(count, 2))];
+	// Raised to 7 at most, never lowered: a cover above 7 stays where it is (M157).
+	sorted[0] = Math.max(sorted[0], Math.min(FADE_MAX, sorted[0] + 1 + beyondFirst(count, 2)));
 	return sorted.sort((a, b) => a - b);
 }
 
@@ -1708,6 +1725,7 @@ export function applyAdvantages(conflict, {
 		ended = "none";
 		reason = "extraction";
 	}
+	next.lead = clampLead(next.lead) ?? from;
 	return {
 		conflict: next,
 		lead: { from, to: next.lead },
@@ -1757,7 +1775,7 @@ export function demandFavor(conflict, side, { minutes = 0 } = {}) {
 	const next = structuredClone(conflict);
 	const [favor, ...rest] = favors;
 	next.sides[side].favors = rest;
-	next.lead += inFavorOf(otherRole(roleOf(next, side)), 1);
+	next.lead = clampLead(next.lead + inFavorOf(otherRole(roleOf(next, side)), 1)) ?? conflict.lead;
 	const seconds = favorSeconds(favor, minutes);
 	if (seconds) {
 		const round = next.round ?? 1;

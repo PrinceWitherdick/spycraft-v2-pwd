@@ -1,7 +1,7 @@
 import { postTaskCard } from "../../chat/task-card.js";
 import { t } from "../../i18n.js";
 import { JUMP_DC } from "../../rules/athletics.js";
-import { QUICK_VERSIONS, endingMovesFor, quickOpen, quickWinner } from "../../rules/conflict-endings.js";
+import { QUICK_VERSIONS, endingMovesFor, quickCancellable, quickOpen, quickWinner } from "../../rules/conflict-endings.js";
 import { SIDES, chaseSpeed, crisisDc, roleOf, sideOf } from "../../rules/conflicts.js";
 import { grantSurprise } from "../ambush.js";
 import { postChaseChecks } from "../chase-checks.js";
@@ -13,6 +13,7 @@ import { charactersOf, levelsOf, sideCheck } from "./reading.js";
 import { postConflictCard, save, sideName } from "./run.js";
 import { dealImpact, impactLeap } from "./actions-advantages.js";
 import { finish } from "./endings.js";
+import { readRoll } from "./rolls.js";
 import { HANDLERS } from "./handlers.js";
 
 // ---------- The actions: a chase's ending, Impact's leap and the quick versions (M60) ----------
@@ -231,6 +232,24 @@ Object.assign(HANDLERS, {
 			conflict.step = "quick";
 			conflict.quick = { kind: "contest", message: message?.id ?? "" };
 			await save(conflict);
+		}
+	},
+
+	/**
+	 * Take a quick version back (M157): its task or contest card may be gone, or its check not yet rolled. The conflict
+	 * returns to its first round's picks.
+	 */
+	cancelQuick: {
+		gm: true,
+		async run(conflict) {
+			const check = (conflict.prompts ?? []).find((prompt) => prompt.kind === "quick");
+			if (!quickCancellable(conflict, { rolled: Boolean(check && readRoll(conflict, check.side, check)) })) return { warning: "spycraft.conflict.notNow" };
+			delete conflict.quick;
+			conflict.prompts = [];
+			conflict.step = "choose";
+			await save(conflict);
+			await postConflictCard(conflict, { title: t("spycraft.conflictEndings.quickTitle"), lines: [{ text: t("spycraft.conflictEndings.quickCancelled") }] });
+			return null;
 		}
 	},
 

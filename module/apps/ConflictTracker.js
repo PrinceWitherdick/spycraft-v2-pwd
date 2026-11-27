@@ -3,7 +3,7 @@ import { ROUND_GRANTS } from "../rules/core-commands.js";
 import { askFields, chooseMany, formDialog, previewCheck } from "../actions/check.js";
 import { endingMoves } from "../actions/conflict/actions-closing.js";
 import { currentThreatLevel } from "../actions/threat-level.js";
-import { QUICK_VERSIONS, quickHack, quickInterrogation, quickManhunt, quickOpen } from "../rules/conflict-endings.js";
+import { QUICK_VERSIONS, quickCancellable, quickHack, quickInterrogation, quickManhunt, quickOpen } from "../rules/conflict-endings.js";
 import { RATINGS } from "../rules/organizations.js";
 import {
 	advantageEntry,
@@ -299,6 +299,16 @@ const playedByPlayers = (conflict, key) => game.users.some((user) => user.active
  * control, and the GC runs the rounds from a drawer of controls players
  * never see.
  */
+/**
+ * Whether a streamlined interrogation's one check has a roll linked (M157).
+ * @param {object} conflict
+ * @returns {boolean}
+ */
+const quickRolled = (conflict) => {
+	const check = (conflict.prompts ?? []).find((prompt) => prompt.kind === "quick");
+	return Boolean(check && readRoll(conflict, check.side, check));
+};
+
 export class ConflictTracker extends SingletonApp {
 	static DEFAULT_OPTIONS = {
 		id: `${SYSTEM_ID}-conflicts`,
@@ -342,6 +352,7 @@ export class ConflictTracker extends SingletonApp {
 			slipAway: ConflictTracker.#onSimple,
 			singleCheck: ConflictTracker.#onSimple,
 			quickVersion: ConflictTracker.#onQuick,
+			cancelQuick: ConflictTracker.#onSimple,
 			leapAboard: ConflictTracker.#onLeap,
 			fightRead: ConflictTracker.#onFight,
 			fightPredator: ConflictTracker.#onFight,
@@ -462,7 +473,8 @@ export class ConflictTracker extends SingletonApp {
 			tied: isGM && conflict.step === "roll" && this.#tied(conflict),
 			prompts: view.prompts.filter((prompt) => prompt.canRoll && sides[prompt.side]?.mine).length,
 			settled: view.prompts.every((prompt) => prompt.status),
-			chase: conflict.type === "manhunt" && (conflict.applied?.choices?.chase ?? 0) > 0,
+			// Once for the Advantage (M157).
+			chase: conflict.type === "manhunt" && (conflict.applied?.choices?.chase ?? 0) > 0 && conflict.chase?.round !== conflict.round,
 			fight: conflict.status === "active" && ["pending", "running"].includes(conflict.fight?.status) ? { kind: conflict.fight.kind, status: conflict.fight.status } : null,
 			// A Raid's escape still to settle (p380; M143).
 			raid: raidPending(conflict),
@@ -478,6 +490,7 @@ export class ConflictTracker extends SingletonApp {
 			ended: this.#winnerText(conflict),
 			// Settling it the quick way, before the first round is under way (p366, p373, p382, p384).
 			quick: quickOpen(conflict) && Boolean(QUICK_VERSIONS[conflict.type]),
+			cancelQuick: isGM && quickCancellable(conflict, { rolled: quickRolled(conflict) }),
 			mismatched: quickOpen(conflict) && conflict.type === "chase"
 				&& chaseDistance(["a", "b"].map((side) => conflict.sides[side].stats?.chaseClass), closingIn(conflict)).mismatched,
 			// A finished chase's ending moves, and the leap an Impact between vehicles offers (p369).
@@ -743,6 +756,8 @@ export class ConflictTracker extends SingletonApp {
 			check: check && roller ? (check.attribute ? checkLabel(check.skill, check.check, check.attribute) : checkTitle(check.skill, check.check)) : "",
 			roll: roll ? (roll.hidden && !isGM ? t("spycraft.conflict.rolledHidden") : String(roll.result)) : "",
 			rolled: Boolean(roll),
+			// One card counts for a side each round, the first; deleting it lets the side roll again (M157).
+			rerollHint: rollStep && Boolean(roll) && controls && !conflict.flat?.[key] && Boolean(conflict.cards),
 			critical: roll?.critical && !roll.hidden,
 			criticalFailure: roll?.criticalFailure && !roll.hidden,
 			rollOff: conflict.rollOff[key],
@@ -777,8 +792,10 @@ export class ConflictTracker extends SingletonApp {
 	 */
 	#promptContext(conflict, prompt) {
 		const controls = controlsSide(conflict, prompt.side);
-		const status = promptStatus(conflict, prompt);
 		const roll = readRoll(conflict, prompt.side, prompt);
+		// A roll made blind shows players neither its result nor what it came to, until the GC settles it (M157).
+		const veiled = Boolean(roll?.hidden) && !game.user.isGM && !prompt.status;
+		const status = veiled ? null : promptStatus(conflict, prompt);
 		const saves = prompt.kind === "crisis" ? crisisCheck(conflict, roleOf(conflict, prompt.side)).saves : null;
 		return {
 			id: prompt.id,
@@ -789,14 +806,15 @@ export class ConflictTracker extends SingletonApp {
 			dc: prompt.dc,
 			arrival: prompt.arrival ? t(`spycraft.conflict.arrival.${prompt.arrival}`) : "",
 			status,
-			statusLabel: status ? t(`spycraft.conflict.status.${status}`) : t("spycraft.conflict.status.waiting"),
-			roll: roll?.result ?? "",
+			statusLabel: status ? t(`spycraft.conflict.status.${status}`) : t(veiled ? "spycraft.conflict.rolledHidden" : "spycraft.conflict.status.waiting"),
+			roll: veiled ? "" : roll?.result ?? "",
 			canRoll: controls && !status && !roll,
 			saves: saves ? saves.map((key) => ({ key, label: t(`spycraft.saves.${key}`) })) : null,
 			// A Profile's Canvass Area or Perception, the roller's pick (p387; M143).
 			checks: !saves && (PROMPT_CHECKS[prompt.kind]?.length ?? 0) > 1
 				? PROMPT_CHECKS[prompt.kind].map((entry, index) => ({ index, label: checkTitle(entry.skill, entry.check) })) : null,
-			canSkip: controls && !status && ["crisis", "trace", "probe"].includes(prompt.kind),
+			// As the action checks: only one not yet rolled (M157).
+			canSkip: controls && !status && !roll && conflict.step === "prompts" && ["crisis", "trace", "probe"].includes(prompt.kind),
 			isGM: game.user.isGM
 		};
 	}

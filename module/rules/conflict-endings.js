@@ -175,6 +175,20 @@ export const QUICK_VERSIONS = Object.freeze({
 export const quickOpen = (conflict) => conflict.status === "active" && !conflict.group && !conflict.quick && conflict.round === 1 && conflict.step === "choose";
 
 /**
+ * Whether a quick version may be taken back (M157): a task's or contest's, whose card may have been deleted, or a
+ * streamlined interrogation's check not yet rolled or settled. The conflict goes back to its first round's picks.
+ * @param {object} conflict
+ * @param {{rolled?: boolean}} [options] rolled: the quick check has a roll linked.
+ * @returns {boolean}
+ */
+export function quickCancellable(conflict, { rolled = false } = {}) {
+	if (conflict?.status !== "active" || !conflict.quick) return false;
+	if (conflict.step === "quick") return true;
+	const check = conflict.step === "prompts" ? conflict.prompts?.find((prompt) => prompt.kind === "quick") : null;
+	return Boolean(check) && !check.status && !check.flat && !rolled;
+}
+
+/**
  * A hack as a Complex Task (p373), for an unmonitored system or when the GC wants it quicker or safer: a Challenge for
  * each point of the system's Power Rating, and a Computers (Int) DC of a known Sys-Op's Computers bonus + 10, or with
  * none known, the team's Threat Level + 15.

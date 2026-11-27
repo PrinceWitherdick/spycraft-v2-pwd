@@ -2511,11 +2511,11 @@
         "groupRole": "in a group check as",
         "retry": "retrying",
         "field": "in your field of expertise",
-      "dropped": "you dropped an opponent this round",
-      "emptyBeside": "a square beside you is empty",
-      "finalRule": "a final attack from",
-      "targetMeleeHurt": "target your melee weapons have damaged this combat",
-      "mapLight": "the map's light is read"
+        "dropped": "you dropped an opponent this round",
+        "emptyBeside": "a square beside you is empty",
+        "finalRule": "a final attack from",
+        "targetMeleeHurt": "target your melee weapons have damaged this combat",
+        "mapLight": "the map's light is read"
       },
       "effects": {
         "rangeScale": "Range increment ×{value}",
@@ -6442,7 +6442,10 @@
         "owner": "You need to own {name} to improve it.",
         "done": "{name} improves {vehicle}: {list}. It takes {minutes} minutes."
       },
-      "changeSource": "Shortest Way to the Heart"
+      "changeSource": "Shortest Way to the Heart",
+      "noSuchMove": "That character has no such move.",
+      "noUsesLeft": "That move has no uses left.",
+      "photoFinishedAlready": "A Photo Finish has been used for this side this round."
     },
     "drivers": {
       "noVehicles": "There's no vehicle or mount in play to pick.",
@@ -7748,14 +7751,18 @@
         "act": "Act",
         "damage": "Lethal damage dealt",
         "critical": "A critical injury",
-        "criticalChoice": { "no": "No", "yes": "Yes" },
+        "criticalChoice": {
+          "no": "No",
+          "yes": "Yes"
+        },
         "ok": "Inflict",
         "actViolence": "An act of violence",
         "actTorture": "An act of torture",
         "qualifies": "That's enough: the duress is now {act}.",
         "short": "Not yet enough for {name}'s duress: {amount} of the {needed} lethal damage it takes.",
         "exposure": "Torture is brutal force under an honor code, and violence against a bystander is harm (Table 7.7, p438). With exposure flags on, the GC gets the interrogator's to charge."
-      },      "inflictAct": "Inflict",
+      },
+      "inflictAct": "Inflict",
       "inflictActHint": "An act of violence or torture on the Prey: post its lethal damage, and once it's enough the duress is set (p382).",
       "freeToLeave": "The Prey may willingly leave, so they never submit to an act of violence or torture (p383).",
       "huntTraced": "Hunt them down",
@@ -7784,6 +7791,27 @@
         "later": "as long as its Strategies make it",
         "halve": "{name} halves the round for +1 error range ({source}). This round takes {length}.",
         "double": "{name} doubles the round for +1 error range ({source}). This round takes {length}."
+      },
+      "noRefund": "Those dice weren't spent from this conflict's reserve, so none come back.",
+      "skipTooLate": "Only a check not yet rolled or settled can be skipped.",
+      "calledLocked": "Your Strategy was called aloud, so it stands this round.",
+      "resolvedAgain": "A check card in {name} changed after round {round} was resolved, so the round is resolved again.",
+      "cardSettled": "This round of the conflict is settled: the card takes no more boosts.",
+      "deleteToReroll": "One card counts for each side a round. Delete it to roll again.",
+      "chaseStarted": "That chase is already under way.",
+      "chaseFirst": "Run the chase out first: whoever wins it wins the manhunt.",
+      "chaseNoWinner": "The chase ended with no winner, so the manhunt goes on.",
+      "rolledAlready": "That's been rolled already.",
+      "cancelQuick": "Cancel quick version",
+      "cancelQuickHint": "Take the quick version back and play the conflict's rounds instead.",
+      "combatGone": "The combat was deleted, so these conflicts go on by their own rounds: {names}.",
+      "roomNoGrade": "Choose the Maneuvering Room's new grade for the Room Advantage.",
+      "leftRunning": {
+        "title": "Conflicts still running",
+        "hint": "These conflicts are still running. Ended with no winner, they stop holding stress, ranges and drivers' actions into the new mission.",
+        "end": "End with no winner",
+        "keep": "Keep running",
+        "ok": "Go on"
       }
     },
     "intel": {
@@ -8900,7 +8928,7 @@
       "notYours": "You can only answer for your own agents.",
       "teamPickTaken": "The team pick was already taken, so {name}'s {item} isn't one.",
       "openHint": "The briefings, the mission bundle and the team's gear picks, in one window everyone can open (p219–221).",
-      "start":"Start the Intel Phase",
+      "start": "Start the Intel Phase",
       "startHint": "Open the Intel Phase again without starting a new mission.",
       "newMissionHint": "Set the Caliber and begin a new mission, which opens with its Intel Phase.",
       "gcAway": "GC offline",
@@ -11629,7 +11657,8 @@
         "escaped": "The team escaped. Wave {wave} comes next, at Tier {tier}.",
         "custody": "The team is in custody. Before the next mission, its backers spring each agent for {reputation} Reputation or {netWorth}.",
         "sprung": "{name} is sprung from custody for {cost}."
-      },      "cast": {
+      },
+      "cast": {
         "hint": "Who the event brings depends on the team: whether it's armed, or whether it drives and how many each pursuing vehicle seats (p405).",
         "foes": "The team",
         "foeKinds": {
@@ -11638,7 +11667,10 @@
           "brawler": "Unarmed: a street brawler and street fighters"
         },
         "driving": "The team drives",
-        "yesNo": { "yes": "Yes", "no": "No" },
+        "yesNo": {
+          "yes": "Yes",
+          "no": "No"
+        },
         "seats": "Passengers each pursuing vehicle seats",
         "sample": "Which sample, at Tier {tier}",
         "line": "{count} × {name} (Tier {tier}) brought in.",
@@ -15354,7 +15386,8 @@
       "moveIn": "{names} move in on the Prey, with a slow ambush's edge.",
       "keepTabs": "{name} keeps tabs on the Prey. The Lead goes back to {lead}, and the hunt goes on the next day.",
       "forget": "{name} loses the memory of 1 event of up to {hours} hours, for good.",
-      "compel": "{name} performs 1 act as if persuaded at a penalty of up to {penalty}. It can't be one that would expose them."
+      "compel": "{name} performs 1 act as if persuaded at a penalty of up to {penalty}. It can't be one that would expose them.",
+      "quickCancelled": "The quick version is taken back: the conflict is played by its rounds."
     },
     "chaseChecks": {
       "crash": {

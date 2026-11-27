@@ -134,9 +134,11 @@ export function moveDisposition(entry, { steps = 0, to = null, lasts = null } = 
 	const start = entry.start || entry.grade;
 	const shifted = to ? { grade: dispositionOrNeutral(to), limited: false } : shiftDisposition({ grade: entry.grade, start, steps });
 	const moved = dispositionSteps(entry.grade, shifted.grade);
-	const next = { ...entry, grade: shifted.grade, start };
-	if (lasts === "scene") next.scene = (entry.scene ?? 0) + moved;
-	if (lasts === "mission") next.temporary = (entry.temporary ?? 0) + moved;
+	// A grade set outright replaces what lasted a scene or a mission before it, so New Mission doesn't take a seduction's
+	// grade back (p390: until other things change it; M157).
+	const next = to ? { ...entry, grade: shifted.grade, start, temporary: 0, scene: 0 } : { ...entry, grade: shifted.grade, start };
+	if (lasts === "scene") next.scene = (next.scene ?? 0) + moved;
+	if (lasts === "mission") next.temporary = (next.temporary ?? 0) + moved;
 	return { entry: next, moved, limited: shifted.limited };
 }
 

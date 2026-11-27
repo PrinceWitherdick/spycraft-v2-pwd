@@ -26,6 +26,7 @@ import "./conflict/actions-advantages.js";
 import "./conflict/actions-next.js";
 import "./conflict/actions-endings.js";
 import "./conflict/actions-closing.js";
+import "./conflict/actions-cards.js";
 
 export { STEPS } from "./conflict/constants.js";
 export {
@@ -51,7 +52,8 @@ export {
 	sideStrategies
 } from "./conflict/reading.js";
 export { helperRolls, promptStatus, readRoll, rollForHelper, rollForPrompt, rollForSide } from "./conflict/rolls.js";
-export { advantageEntry, commandsLeft, conflictAction, durationLabel, sideName, spendCommand } from "./conflict/run.js";
+export { advantageEntry, commandsLeft, conflictAction, durationLabel, refundCommand, sideName, spendCommand } from "./conflict/run.js";
 export { suggestedLead } from "./conflict/setup.js";
 export { chaseOperators, chasePilotOf, chasePilotRound, chaseRange, chaseVehicles, chasingVehicles } from "./conflict/chases.js";
 export { registerConflicts, startConflict } from "./conflict/register.js";
+export { endRunningConflicts } from "./conflict/endings.js";

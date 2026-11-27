@@ -2,7 +2,7 @@ import { t } from "../../i18n.js";
 import { pairsReached } from "../../rules/conflict-play.js";
 import { edgeLapsed, nextLasting, raidPending } from "../../rules/conflict-scenes.js";
 import {
-	FREE_TO_LEAVE, SIDES, actInfraction, actQualifies, demandFavor, sideOf, tortureThreshold, transferSeconds, violenceThreshold
+	FREE_TO_LEAVE, SIDES, actInfraction, splintered, actQualifies, demandFavor, sideOf, tortureThreshold, transferSeconds, violenceThreshold
 } from "../../rules/conflicts.js";
 import { documentOf as actorOf } from "../vehicle-feats.js";
 import { transferRounds } from "../../rules/core-commands.js";
@@ -16,6 +16,7 @@ import { leadEnding, markEnded, passRoundTime, postEnding } from "./endings.js";
 import { freshRound } from "./setup.js";
 import { HANDLERS } from "./handlers.js";
 import { needsGroup } from "./actions-check.js";
+import { chaseRunning } from "./actions-endings.js";
 import { chaseSideVehicles, smashHolder } from "./chases.js";
 import { crashBailedOut } from "../drivers.js";
 import { wholeNumber } from "../../rules/modifiers.js";
@@ -32,6 +33,8 @@ Object.assign(HANDLERS, {
 			if (conflict.status !== "active" || !["outside", "paused"].includes(conflict.step)) return { warning: "spycraft.conflict.notNow" };
 			// A Showdown or Confront is fought out before the conflict goes on (p380, p387).
 			if (conflict.fight && ["pending", "running"].includes(conflict.fight.status)) return { warning: "spycraft.conflictScenes.fightFirst" };
+			// A manhunt's Chase is run out first, as a Showdown is fought out (p387; M157).
+			if (chaseRunning(conflict)) return { warning: "spycraft.conflict.chaseFirst" };
 			// A Raid's escape is settled before the infiltration goes on (p380; M143).
 			if (raidPending(conflict)) return { warning: "spycraft.conflictScenes.raidFirst" };
 			const checked = Boolean(conflict.outcome);
@@ -94,6 +97,12 @@ Object.assign(HANDLERS, {
 				conflict.paused -= 1;
 				conflict.step = "paused";
 				conflict.duration = conflictRoundLength(conflict) ?? previous;
+				// A paused round makes no check, so a Splinter it falls in lasts a round more, as a Twist waits for the next
+				// opposed check (p369, p372; M157).
+				for (const side of SIDES) {
+					const splinter = conflict.sides[side].splinter;
+					if (splinter && splintered(conflict, side)) conflict.sides[side].splinter = { ...splinter, rounds: splinter.rounds + 1 };
+				}
 			} else {
 				conflict.step = "choose";
 				conflict.duration = conflictRoundLength(conflict);
@@ -184,13 +193,29 @@ Object.assign(HANDLERS, {
 		}
 	},
 
+	/** Give back a core command spent on one that didn't run (core-commands.js; M157). GM only. */
+	refundCommand: {
+		gm: true,
+		async run(conflict, { side, grant }) {
+			if (conflict.type !== "hacking" || conflict.status !== "active" || !SIDES.includes(side) || !conflict.sides[side].commands) return null;
+			const commands = conflict.sides[side].commands;
+			conflict.sides[side].commands = { ...commands, [grant]: (commands[grant] ?? 0) + 1 };
+			await save(conflict);
+			return null;
+		}
+	},
+
 	/** Reveal every pair's Strategies, in the group's order (p366, p385). */
 	groupReveal: {
 		gm: true,
 		async run(conflict) {
 			const pairs = groupPairs(conflict).filter((pair) => pair.status === "active");
-			if (pairs.some((pair) => pair.step !== "choose" || !SIDES.every((side) => pair.picked[side]))) return { warning: "spycraft.conflict.groupNotPicked" };
-			return runPairs(pairs, "reveal");
+			// Only the pairs still to reveal: one already shown this round, its partner's pick lost, doesn't hold the rest
+			// (M157). Each reveals on its own, so a lost pick stops only its pair.
+			const waiting = pairs.filter((pair) => pair.step === "choose");
+			if (!waiting.length || pairs.some((pair) => !["choose", "roll"].includes(pair.step))
+				|| waiting.some((pair) => !SIDES.every((side) => pair.picked[side]))) return { warning: "spycraft.conflict.groupNotPicked" };
+			return runPairs(waiting, "reveal", { each: true });
 		}
 	},
 
@@ -238,40 +263,67 @@ Object.assign(HANDLERS, {
 		}
 	},
 
-	/** Spend dice set aside for a side's checks in this conflict (p387). */
+	/**
+	 * Spend dice set aside for a side's checks in this conflict (p387). The spend is kept by a token, so the card can
+	 * hand back only what it took (M157).
+	 */
 	spendReserve: {
 		async run(conflict, { side, count }, user) {
 			if (!SIDES.includes(side) || !controlsSide(conflict, side, user)) return { warning: "spycraft.conflict.notYourSide" };
 			const amount = Math.max(0, Math.trunc(Number(count) || 0));
 			if (conflict.status !== "active" || (conflict.sides[side].reserve ?? 0) < amount) return { warning: "spycraft.conflict.noReserve" };
+			const token = foundry.utils.randomID();
 			conflict.sides[side].reserve -= amount;
+			conflict.sides[side].reserveSpends = keepSpend(conflict.sides[side].reserveSpends, token, amount);
 			await save(conflict);
-			return { spent: true };
+			return { spent: true, token };
 		}
 	},
 
-	/** Hand back reserved dice a card refused. */
+	/** Hand back reserved dice a card refused: no more than the spend its token names, once (M157). */
 	refundReserve: {
-		async run(conflict, { side, count }, user) {
+		async run(conflict, { side, count, token }, user) {
 			if (!SIDES.includes(side) || !controlsSide(conflict, side, user)) return null;
-			conflict.sides[side].reserve = (conflict.sides[side].reserve ?? 0) + Math.max(0, Math.trunc(Number(count) || 0));
+			const spends = conflict.sides[side].reserveSpends ?? {};
+			const held = Object.hasOwn(spends, token ?? "") ? spends[token] : 0;
+			const amount = Math.min(held, Math.max(0, Math.trunc(Number(count) || 0)));
+			if (!held) return { warning: "spycraft.conflict.noRefund" };
+			const { [token]: _gone, ...rest } = spends;
+			conflict.sides[side].reserveSpends = rest;
+			conflict.sides[side].reserve = (conflict.sides[side].reserve ?? 0) + amount;
 			await save(conflict);
+			return { refunded: amount };
 		}
 	}
 });
+
+/** How many reserve spends a side keeps the tokens of: a refund follows its spend at once. */
+const KEPT_SPENDS = 10;
+
+/**
+ * A side's reserve spends with one more, the oldest dropped past KEPT_SPENDS.
+ * @param {Record<string, number>|undefined} spends
+ * @param {string} token
+ * @param {number} amount
+ * @returns {Record<string, number>}
+ */
+const keepSpend = (spends, token, amount) => Object.fromEntries([...Object.entries(spends ?? {}), [token, amount]].slice(-KEPT_SPENDS));
 
 /**
  * Run one step for each of a group's pairs in turn, stopping at the first that can't.
  * @param {object[]} pairs In the order they resolve.
  * @param {string} action A key of HANDLERS.
+ * @param {{each?: boolean}} [options] each: go on past a pair that can't, for a step each pair takes alone (M157).
  * @returns {Promise<object|null>} The first warning, if any.
  */
-async function runPairs(pairs, action) {
+async function runPairs(pairs, action, { each = false } = {}) {
+	let first = null;
 	for (const pair of pairs) {
 		const fresh = getConflict(pair.id);
 		if (!fresh || fresh.status !== "active") continue;
 		const answer = await HANDLERS[action].run(fresh, { internal: true }, game.user);
-		if (answer?.warning) return answer;
+		if (answer?.warning && !each) return answer;
+		first ??= answer?.warning ? answer : null;
 	}
-	return null;
+	return first;
 }

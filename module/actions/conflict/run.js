@@ -1,7 +1,7 @@
 import { postCard, renderCard, toneLine } from "../../chat/cards.js";
 import { localizeMessage, t, warn } from "../../i18n.js";
 import { advantageMessage } from "../../rules/conflict-view.js";
-import { SIDES, durationMessage, otherSide, roleOf } from "../../rules/conflicts.js";
+import { SIDES, clampLead, durationMessage, otherSide, roleOf } from "../../rules/conflicts.js";
 import { askActiveGm, serialQueue } from "../../queries.js";
 import { SETTINGS, setSetting } from "../../settings.js";
 import { QUERY } from "./constants.js";
@@ -37,6 +37,15 @@ export function commandsLeft(id, side, grant, user = game.user) {
 export const spendCommand = (id, side, grant, user) => runAction("spendCommand", { id, side, grant }, user);
 
 /**
+ * Give back a core command spent on one that didn't run, on the active GM's client (M157).
+ * @param {string} id
+ * @param {string} side
+ * @param {"advantage"|"seize"|"probe"} grant
+ * @returns {Promise<unknown>}
+ */
+export const refundCommand = (id, side, grant) => runAction("refundCommand", { id, side, grant }, game.user);
+
+/**
  * Run a conflict action, here if this is the active GM's client, otherwise
  * by asking the active GM.
  * @param {string} action A key of HANDLERS.
@@ -60,8 +69,25 @@ export const queued = serialQueue();
  * @param {string} action
  * @param {object} data
  * @param {User} user Who asked.
+ * @returns {Promise<unknown>}
  */
-export const runAction = (action, data, user) => queued(() => runQueuedAction(action, data, user));
+export async function runAction(action, data, user) {
+	const handler = HANDLERS[action];
+	// What a handler asks the GC comes from its own `ask`, never from the request (M157).
+	const { asked: _sent, ...input } = data ?? {};
+	if (!handler?.ask || (handler.gm && !user.isGM)) return queued(() => runQueuedAction(action, input, user));
+	// A handler that asks the GC something asks before it joins the queue, so the other conflicts' actions don't wait
+	// behind its dialog; its run checks again once its turn comes (M157).
+	const conflict = getConflict(input.id);
+	if (!conflict) return { warning: "spycraft.conflict.gone" };
+	const asked = await handler.ask(conflict, input, user);
+	if (asked == null) return null;
+	if (asked.warning) {
+		if (user === game.user) warn(asked.warning);
+		return asked;
+	}
+	return queued(() => runQueuedAction(action, { ...input, asked }, user));
+}
 
 /**
  * @param {string} action
@@ -86,6 +112,8 @@ async function runQueuedAction(action, data, user) {
 export async function save(...conflicts) {
 	// The Room's ease is worked out afresh for each copy read (withRoomEase), never kept.
 	const stored = (conflict) => {
+		// The Lead stays a whole number from 0 to 10, however it was moved, here and in what the action reads after (M157).
+		if (Object.hasOwn(conflict, "lead")) conflict.lead = clampLead(conflict.lead) ?? 5;
 		const copy = { ...conflict };
 		delete copy.roomEase;
 		return copy;

@@ -748,6 +748,25 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
     active and may be taken as 10 or 20, as Card Shark's about gambling are active. Evasion takes 10 on Reflex saves,
     and One in a Million makes a Fortitude save a natural 20.
   - Perfect Skill Mastery and the Virtuoso's Meticulous re-roll a check from its card.
+- A conflict's state (M157):
+  - A player's client can no longer mint a side's reserve dice, skip a Crisis, Trace or Probe check it has rolled or
+    failed, change a Strategy the opponent has called aloud, or name a feat move, its uses or its penalty: the GC's
+    client reads the move from the character's own rules and spends its use there. Photo Finish is once a round.
+  - The first check card a side's player rolls each round is the one that counts, for everyone; the window says
+    "delete the card to roll again". Boosting a card while the winner's Advantages wait resolves the round again;
+    once they're chosen, the card says the round is settled and takes no more boosts.
+  - End, Start Chase, a flat roll and a core command each run once on a double-click. A manhunt waits while its Chase
+    runs, and goes on if nobody wins the chase. A conflict that String along, Keep tabs or Stay inside reopens no
+    longer ends twice in the record.
+  - A deleted combat lets its chase or hack go on by its own rounds; stepping the combat's round back no longer moves
+    the conflict on. A group whose one pair has revealed can reveal the rest. A quick version has Cancel. New Mission
+    offers to end the conflicts still running, with no winner.
+  - The GC's dialogs for an ambush, an ejection, a fight's fighters and a waiting change no longer hold up the other
+    conflicts' actions, and two Intel writes at once no longer leave a hole.
+  - The Lead stays from 0 to 10, whatever moves it. Fade never lowers a cover above 7, and a new cover takes the
+    extra picks. A seduction's grade set outright isn't undone at the next mission. A Room Advantage with no grade
+    chosen is refused, a Pause no longer uses up a Splinter's round, and a prompt rolled blind doesn't show players
+    its result.
 
 ### Gear
 - Gear, weapons, armor, vehicles, gadget mechanisms, upgrades and ammunition compendiums, with their rules

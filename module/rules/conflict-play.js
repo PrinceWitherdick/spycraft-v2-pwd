@@ -62,7 +62,8 @@ export function pairOrder(pairs) {
 }
 
 /** How far each step of a round has got, for keeping a group's pairs together. */
-const STEP_RANK = Object.freeze({ choose: 0, paused: 0, roll: 1, advantages: 2, prompts: 3, outside: 4 });
+// A lasting seduction held between its rounds waits as a round not begun; a quick version is under way (M157).
+const STEP_RANK = Object.freeze({ choose: 0, paused: 0, held: 0, roll: 1, quick: 1, advantages: 2, prompts: 3, outside: 4 });
 
 /**
  * Whether every pair still running has reached a step (p366, p385): no pair
@@ -251,9 +252,11 @@ export function shredIdentities(identities, count, extra = 0) {
  */
 export function fadeIdentities(identities, count) {
 	const live = identities.filter((entry) => entry.rating > 0).sort((a, b) => a.rating - b.rating);
-	if (!live.length) return { change: null, create: FADE_NEW };
+	// With none, the new identity is the lowest, so the extra picks raise it too (p379, p387; M157).
+	if (!live.length) return { change: null, create: Math.min(FADE_MAX, FADE_NEW + beyondFirst(count, 2)) };
 	const lowest = live[0];
-	const to = Math.min(FADE_MAX, lowest.rating + 1 + beyondFirst(count, 2));
+	// Raised to 7 at most, never lowered (M157).
+	const to = Math.max(lowest.rating, Math.min(FADE_MAX, lowest.rating + 1 + beyondFirst(count, 2)));
 	return { change: to === lowest.rating ? null : { id: lowest.id, from: lowest.rating, to }, create: null };
 }
 

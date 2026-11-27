@@ -800,7 +800,8 @@ export async function useFeatAction(actor, ref) {
 		}
 		paid.push(entry);
 	}
-	const spent = await spendRuleUses(actor, [rule]);
+	// A part that spends the use itself does so where it's checked (a conflict move, on the GC's client; M157).
+	const spent = parts.some(({ part }) => part.spendsUse) ? [] : await spendRuleUses(actor, [rule]);
 	// A part may make the action a final attack in place of its extra half action (Tempo's Surge of Speed, p83; M74).
 	const asFinal = Boolean(rule.finalAttack) || parts.some(({ state }) => state?.finalAttack);
 	// Its mark goes on first, so a penalty it carries counts on its own final attack too (Darting Weapon's −2, p180; M74).
@@ -918,6 +919,7 @@ export async function finalWeapon(actor, rule) {
  *   when a later payment fails or a final attack is closed.
  * @property {(actor: Actor, rule: object, state: unknown) => Promise<unknown>} run Once the action is taken.
  * @property {boolean} [posts] It posts a card of its own, in place of the "used" note.
+ * @property {boolean} [spendsUse] It spends the rule's use itself, so useFeatAction doesn't.
  * @property {UntargetedPart} [untargeted] What it does with nothing targeted, when it acts on the targeted character.
  */
 

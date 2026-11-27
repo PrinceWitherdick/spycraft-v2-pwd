@@ -62,7 +62,8 @@ export function markEnded(conflict, winner) {
 	conflict.status = "ended";
 	conflict.winner = winner;
 	conflict.step = "outside";
-	conflict.changes = [...(conflict.changes ?? []), ...endingChanges(conflict, winner)];
+	// Each is marked as the ending's, so an ending move that reopens the conflict can take back those still waiting (M157).
+	conflict.changes = [...(conflict.changes ?? []), ...endingChanges(conflict, winner).map((entry) => ({ ...entry, ending: true }))];
 }
 
 /**
@@ -101,7 +102,8 @@ export async function postEnding(conflict, { winner, reason }) {
 	// system, and an Access Point it went through keeps the hours left (p376, p379).
 	if (conflict.type === "hacking") await settleEffects((effects) => hackEndingSettled(effects, conflict, winnerRole), [...hackEffects(conflict), ...endingEffects(conflict, winnerRole, reason)]);
 	// A Prey who holds out bars the Predator from trying again this mission (p372, p381).
-	else await addEffects(endingEffects(conflict, winnerRole, reason));
+	// Marked as this conflict's, so an ending move that reopens it can take them back (M157).
+	else await addEffects(endingEffects(conflict, winnerRole, reason).map((effect) => ({ ...effect, endedConflict: conflict.id })));
 	// An opponent who got away from the team, which a Surprise Chase or Combat may follow (p405; M125).
 	if (winnerRole === "prey" && ["chase", "manhunt"].includes(conflict.type) && fledFromAgents(conflict)) {
 		const { logEvent } = await import("../events.js");
@@ -109,7 +111,31 @@ export async function postEnding(conflict, { winner, reason }) {
 	}
 	const parent = conflict.parent ? getConflict(conflict.parent.id) : null;
 	if (parent?.status === "active" && winner !== "none") await finish(parent, conflict.parent.sides[winner], "spycraft.conflict.chaseDecides");
+	// A chase nobody wins, both sides crashed out, frees the manhunt to go on (M157).
+	else if (parent?.status === "active") await postConflictCard(parent, { title: t("spycraft.conflict.ended"), lines: [{ text: t("spycraft.conflict.chaseNoWinner") }] });
 	await endLasting(conflict, winnerRole);
+}
+
+/**
+ * Offer to end each conflict still running, with no winner (M157): New Mission asks first. GM only.
+ * @returns {Promise<void>}
+ */
+export async function endRunningConflicts() {
+	if (!game.user.isGM) return;
+	const running = Object.values(allConflicts()).filter((conflict) => conflict.status === "active").sort((a, b) => a.created - b.created);
+	if (!running.length) return;
+	const { askFields } = await import("../check.js");
+	const options = ["end", "keep"].map((value) => ({ value, label: t(`spycraft.conflict.leftRunning.${value}`) }));
+	const form = await askFields({
+		title: t("spycraft.conflict.leftRunning.title"),
+		icon: "fa-solid fa-flag-checkered",
+		hint: t("spycraft.conflict.leftRunning.hint"),
+		fields: running.map((conflict) => ({ name: conflict.id, label: conflict.name, options, value: "end" })),
+		ok: t("spycraft.conflict.leftRunning.ok")
+	});
+	if (!form) return;
+	const { conflictAction } = await import("./run.js");
+	for (const conflict of running) if (form[conflict.id] === "end") await conflictAction("end", { id: conflict.id, winner: "none" });
 }
 
 // ---------- What an Advantage starts outside the round (M50) ----------

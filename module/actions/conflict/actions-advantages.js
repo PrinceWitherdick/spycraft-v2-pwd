@@ -31,6 +31,7 @@ import { convertRounds, earmarkDice, leadEnding, markEnded, postEnding } from ".
 import { conflictEffects, withRoomEase } from "./setup.js";
 import { HANDLERS } from "./handlers.js";
 import { altitudeWithSmash, crashSide, grantSmashDefense } from "./chases.js";
+import { settleCards } from "./actions-cards.js";
 
 // ---------- The actions: Advantages and the checks they call for ----------
 
@@ -49,6 +50,8 @@ Object.assign(HANDLERS, {
 				.filter(([key, value]) => value > 0 && offered.includes(key)));
 			const total = Object.values(counts).reduce((sum, value) => sum + value, 0);
 			if (total > conflict.outcome.advantages) return { warning: "spycraft.conflict.tooManyAdvantages" };
+			// A chase's Room Advantage needs its grade, or it would be lost without a word (M157).
+			if (counts.room && conflict.type === "chase" && !room) return { warning: "spycraft.conflict.roomNoGrade" };
 
 			const levels = levelsOf(conflict);
 			// Permanent Record's Shred takes more (p76; M93).
@@ -81,7 +84,10 @@ Object.assign(HANDLERS, {
 			next.step = next.prompts.length ? "prompts" : "outside";
 			const ending = result.ended ? { winner: result.ended, reason: result.reason ? `spycraft.conflict.endReasons.${result.reason}` : "spycraft.conflict.advantageEnds" } : leadEnding(next);
 			if (ending) markEnded(next, ending.winner);
+			// The round's rolls are spent: nothing resolves it again, and its cards take no more boosts (M157).
+			delete next.unresolved;
 			await save(next);
+			await settleCards(next);
 
 			const lines = [{
 				text: t("spycraft.conflict.wonRound", { name: sideName(conflict, winnerSide), margin: conflict.outcome.margin }),
@@ -125,6 +131,8 @@ Object.assign(HANDLERS, {
 			const prompt = conflict.prompts.find((entry) => entry.id === promptId);
 			if (!prompt || !["crisis", "trace", "probe"].includes(prompt.kind)) return null;
 			if (!controlsSide(conflict, prompt.side, user)) return { warning: "spycraft.conflict.notYourSide" };
+			// Only while the prompts wait, and only one not yet settled or rolled: a failed check can't be skipped after (M157).
+			if (conflict.status !== "active" || conflict.step !== "prompts" || prompt.status || readRoll(conflict, prompt.side, prompt)) return { warning: "spycraft.conflict.skipTooLate" };
 			prompt.status = "skip";
 			await save(conflict);
 		}
@@ -147,6 +155,8 @@ Object.assign(HANDLERS, {
 		async run(conflict, { prompt: promptId }) {
 			const prompt = conflict.prompts.find((entry) => entry.id === promptId);
 			if (!prompt) return null;
+			// Once, while the prompts wait (M157).
+			if (conflict.step !== "prompts" || prompt.flat || prompt.status) return { warning: "spycraft.conflict.rolledAlready" };
 			const bonus = flatBonus(conflict, prompt.side);
 			const roll = await new Roll(`1d20 + ${bonus}`).evaluate();
 			prompt.flat = { result: roll.total, bonus, natural: roll.total - bonus, critical: false, criticalFailure: false, success: roll.total >= prompt.dc };

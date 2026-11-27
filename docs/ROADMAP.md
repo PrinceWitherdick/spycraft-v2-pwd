@@ -5590,6 +5590,41 @@ page was read in `.extract/pages/` first; none of the auditors' readings was wro
   pick and a shuriken's split, both existing dialogs) and the `text-centring` skill. Uncanny Dodge III, Rough Living's
   hazards and the stray hit's damage aren't in the smoke batch.
 
+### M157: A conflict's state (built; not yet smoke-tested in Foundry)
+`docs/plans/m157-m162.md` §3, M157 items 1–22. The pages the numbers rest on (p195, p369, p372, p379, p387) were
+read in `.extract/pages/` first. Details in `docs/design/architecture.md`, "A conflict's state (M157)".
+- **1–4. What a player can write.** A reserve refund needs its spend's token and gives back no more, once. A prompt is
+  skipped only at the prompts step, unrolled and unsettled. A called Strategy stands. A feat move is the character's
+  own rule, read on the GC's client by its ref, its use spent there (the action part's `spendsUse`); Photo Finish once
+  a round for a side (the plan's reading: p195 sets no limit).
+- **5–6. Linked check cards.** The GC's client records the first card from a user who plays the side
+  (`conflict.cards`), and everyone reads that. A deleted card frees the slot, and the face-off says so. A changed card
+  re-resolves the round while its Advantages wait (from the `unresolved` snapshot, the same winner's Strategy use kept,
+  a new winner's swapped); once they're applied, the cards are settled and take no more boosts.
+- **7. Core commands** spend first, in the conflict queue, and refund a command that didn't run. Lock-out checks the
+  user's character and the runner.
+- **8–11.** End, Start Chase (recorded on the manhunt, which waits for it; a chase with no winner frees it), a flat
+  roll and a prompt's flat roll run once. A reopened conflict takes back its first end's unapplied changes and its
+  effects.
+- **12–18.** A deleted combat clears the conflict's; only a higher combat round moves it on. `groupReveal` takes the
+  pairs still at choose and goes past a lost pick; the combat's reveal whispers its warning. Cancel for a quick
+  version; `STEP_RANK` has held and quick. New Mission offers to end running conflicts. The four GC dialogs ask before
+  the queue (`ask`), and the Intel store's writes are queued; `decode` drops holes.
+- **19–22.** Fade raises to 7 at most and never lowers; with no cover the extra picks raise the new one (p379, p387:
+  the auditors' reading holds). The Lead is a whole 0–10 wherever it's saved, and `patch` refuses what isn't a
+  number. `moveDisposition`'s `to` clears `temporary` and `scene` (p390). A Room Advantage needs its grade; a paused
+  round lengthens a Splinter, as a Twist waits (p369, p372); the two tables read a row off their ends; a blind
+  prompt's roll shows players "Rolled".
+- **Q1 (secrecy).** Nothing moved; one line in the architecture's known simplifications.
+- Unit tests: 17,941 before (M151's count); 17,978 after, all passing (`tests/rules/m157-state.test.js`; three older
+  tests now expect M157's behaviour: Fade's new cover, a grade set outright, and the world store's holes). `npm run
+  lint` and `npm run build` pass. No pack changed.
+- **Not run (no Foundry in the cloud session):** `tests/foundry/m157-state.smoke.js` (the player-client batch the plan
+  asks for: the player's hand and drawer, the reserve token, a late skip, a called pick, a feat move the character
+  lacks; End, Start Chase and a flat roll twice; the first card counting and a deleted one freeing the slot; a deleted
+  combat), the layout batch (the face-off's new hint line and the stage's Cancel button, both in windows the batch
+  already draws) and the `text-centring` skill for the Cancel button.
+
 ## Planned: the combat audit (2026-11-25)
 Five auditors read the combat system on 2026-11-25: p325–363 against the code, every combat option by whether the fight
 applies it, a fight walked click by click, and the combat code for faults. The rules are nearly all there. What's left is
@@ -5612,7 +5647,7 @@ order and the open questions are in `docs/plans/m149-m156.md`. M149–M156 are b
 Five auditors read p365–390 against the code, the conflict window as played, and the conflict code for faults and for
 what a player's client can write. The engine and its 137 Strategies are sound and brainwashing has no gap. Chases have
 gaps where they meet vehicles and attacks, a few queries trust the asker, and the window asks a lot of clicks and keeps
-no record. The briefs and open questions are in `docs/plans/m157-m162.md`. Nothing is built.
+no record. The briefs and open questions are in `docs/plans/m157-m162.md`. M157 is built (above).
 
 - **M157: A conflict's state.** Dice a player can mint, prompts skipped after failing, End and Start Chase run twice,
   combats deleted or stepped back, Fade above 7, a seduction's end undone.

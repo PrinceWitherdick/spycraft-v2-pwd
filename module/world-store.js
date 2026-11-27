@@ -61,7 +61,10 @@ export function encode(value) {
  */
 export function decode(value) {
 	if (!isObject(value)) return value;
-	if (typeof value[LIST] === "number") return Array.from({ length: value[LIST] }, (_item, index) => decode(value[String(index)] ?? null));
+	// An index with no entry is a hole two writes from one base left: it's dropped, not read as null (M157).
+	if (typeof value[LIST] === "number") {
+		return Array.from({ length: value[LIST] }, (_item, index) => String(index)).filter((index) => Object.hasOwn(value, index)).map((index) => decode(value[index]));
+	}
 	return Object.fromEntries(Object.entries(value).map(([key, item]) => [unescapeKey(key), decode(item)]));
 }
 

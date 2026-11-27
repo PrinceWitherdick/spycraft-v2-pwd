@@ -8,7 +8,7 @@ import { rollSkillCheck } from "../check.js";
 import { rollSave } from "../save.js";
 import { documentOf as actorOf } from "../vehicle-feats.js";
 import { helpId } from "./constants.js";
-import { sideCheck, sideHelpers, sideModifiers, sideRoller } from "./reading.js";
+import { controlsSide, sideCheck, sideHelpers, sideModifiers, sideRoller } from "./reading.js";
 import { conflictAction } from "./run.js";
 
 // ---------- Linked check cards ----------
@@ -32,13 +32,40 @@ export function indexMessage(message) {
 }
 
 /**
- * The card linked to a side this round, or to one of its prompts or helpers.
+ * Where a conflict keeps the card it accepted for a side this round, or for one of its prompts or helpers (M157).
+ * @param {{round: number, side: string, prompt?: string|null}} link
+ * @returns {string}
+ */
+export const cardSlot = ({ round, side, prompt }) => `${round}|${prompt ?? ""}|${side}`;
+
+/**
+ * The card linked to a side this round, or to one of its prompts or helpers: the one the GC's client accepted and
+ * recorded on the conflict (M157), or, for a conflict from before that record, the latest this client saw.
  * @param {object} conflict
  * @param {string} side
  * @param {string|null} [prompt]
  * @returns {ChatMessage|undefined}
  */
-const linkedCard = (conflict, side, prompt = null) => game.messages.get(linkedCards.get(linkKey({ id: conflict.id, round: conflict.round, side, prompt })));
+export function linkedCard(conflict, side, prompt = null) {
+	if (conflict.cards) return game.messages.get(conflict.cards[cardSlot({ round: conflict.round, side, prompt })] ?? "");
+	return game.messages.get(linkedCards.get(linkKey({ id: conflict.id, round: conflict.round, side, prompt })));
+}
+
+/**
+ * Whether a card may take a conflict's slot (M157): the first for the round's side, prompt or helper, rolled by a user who
+ * plays that side, while the slot is free (its card deleted frees it).
+ * @param {object} conflict
+ * @param {ChatMessage} message
+ * @returns {boolean}
+ */
+export function acceptsCard(conflict, message) {
+	const link = cardState(message)?.conflict;
+	if (!conflict?.cards || conflict.status !== "active" || !link || link.round !== conflict.round) return false;
+	const held = conflict.cards[cardSlot(link)];
+	if (held && game.messages.has(held)) return false;
+	const author = message.author;
+	return Boolean(author) && controlsSide(conflict, link.side, author);
+}
 
 /**
  * A roll for a side this round, or for one of its prompts or helpers: from

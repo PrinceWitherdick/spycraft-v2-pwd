@@ -20,8 +20,7 @@ import { HANDLERS } from "./handlers.js";
  */
 export async function onCombatUpdate(combat, changed) {
 	if (game.users.activeGM !== game.user || !combat.started) return;
-	const newRound = Object.hasOwn(changed, "round");
-	if (!newRound && !Object.hasOwn(changed, "turn")) return;
+	if (!Object.hasOwn(changed, "round") && !Object.hasOwn(changed, "turn")) return;
 	const seen = new Set();
 	// Read-only here: combatStep takes its own copies.
 	const running = Object.values(getSetting(SETTINGS.conflicts) ?? {})
@@ -31,8 +30,27 @@ export async function onCombatUpdate(combat, changed) {
 		const key = conflict.group?.id ?? conflict.id;
 		if (seen.has(key)) continue;
 		seen.add(key);
+		// Only a round later than the last acted on starts the next Conflict round: stepping the combat back doesn't (M157).
+		const newRound = Object.hasOwn(changed, "round") && combat.round > (conflict.combatRound ?? 0);
 		await queued(() => combatStep(combat, conflict, newRound));
 	}
+}
+
+/**
+ * A combat deleted under a chase or hack: the conflict goes on by itself, its own rounds keeping time, fuel and Smash
+ * Defense again (M157). Runs on the active GM's client.
+ * @param {Combat} combat
+ */
+export async function onCombatDelete(combat) {
+	if (game.users.activeGM !== game.user) return;
+	await queued(async () => {
+		const running = Object.values(getSetting(SETTINGS.conflicts) ?? {}).filter((conflict) => conflict.combat === combat.id);
+		if (!running.length) return;
+		const copies = running.map((conflict) => ({ ...foundry.utils.deepClone(conflict), combat: "", combatRound: 0, combatRounds: 0 }));
+		await save(...copies);
+		const names = copies.filter((conflict) => conflict.status === "active").map((conflict) => conflict.group?.name ?? conflict.name);
+		if (names.length) await postNote(null, t("spycraft.conflict.combatGone", { names: [...new Set(names)].join(", ") }), { mode: "gm" });
+	});
 }
 
 /**
@@ -50,6 +68,11 @@ async function combatStep(combat, conflict, newRound) {
 	};
 	let current = state();
 	if (!current.pairs.length) return;
+	// The combat round now acted on, for every pair (M157).
+	if (newRound) {
+		const pairs = groupPairs(getConflict(conflict.id) ?? conflict).map((pair) => ({ ...pair, combatRound: combat.round }));
+		await save(...pairs);
+	}
 	// A hack's round spans as many combat rounds as its length in 6-second rounds (p373, Table 6.6; M124): only the
 	// last of them starts the next hack round.
 	if (newRound && conflict.type === "hacking") {
@@ -68,6 +91,10 @@ async function combatStep(combat, conflict, newRound) {
 	}
 	const predatorTurn = current.predators.has(combat.combatant?.actor?.uuid);
 	const cue = combatCue({ step: current.step, newRound: false, predatorTurn, picked: current.picked });
-	if (cue === "reveal") await run("reveal");
+	// A pick this client never saw is passed on to the GC, not dropped (M157).
+	if (cue === "reveal") {
+		const answer = await run("reveal");
+		if (answer?.warning) await postNote(null, t(answer.warning), { mode: "gm" });
+	}
 	else if (cue === "remindPicks") await postNote(null, t("spycraft.conflict.combatPicksMissing", { name: conflict.group?.name ?? conflict.name }), { mode: "gm" });
 }

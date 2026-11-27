@@ -363,6 +363,8 @@ export function featMoveProblem(conflict, side, move, strategy = "", type = "") 
 		case "skipCrisis":
 			return pendingCrisis(conflict, side) ? "" : "spycraft.vehicleFeats.skipCrisisWhen";
 		// A pace goes with the side's check, so before it's rolled: while Strategies are picked or once they're shown.
+		case "photoFinish":
+			return conflict.photoFinish?.[side] === conflict.round ? "spycraft.vehicleFeats.photoFinishedAlready" : "";
 		case "pace":
 			if (!["choose", "roll"].includes(conflict.step)) return "spycraft.conflict.pace.when";
 			return pacedThisRound(conflict, side) ? "spycraft.conflict.pace.already" : "";
