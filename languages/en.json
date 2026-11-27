@@ -83,7 +83,6 @@
       "nextCountHint": "The count once this round's modifiers are added, within ±10 (p326).",
       "feet": "ft.",
       "roundsLeft": "{rounds} rd. left",
-      "shots": "{loaded}/{capacity}",
       "weapons": "Weapons",
       "attackHint": "Attack at your target. Shift-click to roll the dialog's defaults without it.",
       "attackActionHint": "Opens the attack dialog on this action, with the starred weapon.",
@@ -16288,7 +16287,8 @@
         "tooSoon": "The decoy can't be seen through for another {seconds} seconds.",
         "noSpotter": "Select the characters who look the decoy over.",
         "fetched": "{name} spends an hour fetching the real {cargo} from its hiding place.",
-        "fetchedFight": "{name} sets off to fetch the real {cargo}: it takes 1 hour, so move the clock on once the fight is over."
+        "fetchedFight": "{name} sets off to fetch the real {cargo}: it takes 1 hour, so move the clock on once the fight is over.",
+        "fetchedAway": "{name} spends an hour fetching the real {cargo} from its hiding place. No GC was logged in to move the clock, so move it on 1 hour."
       },
       "crowdControl": {
         "npcsOnly": "{name} instructs NPCs only.",

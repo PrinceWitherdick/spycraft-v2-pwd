@@ -71,7 +71,7 @@ const FIRST_STRIKE_FLAG = "firstStrike";
  * @param {number} seconds
  * @returns {string}
  */
-function clockAt(seconds) {
+export function clockAt(seconds) {
 	try {
 		return String(game.time.calendar.format(seconds) ?? "");
 	} catch {

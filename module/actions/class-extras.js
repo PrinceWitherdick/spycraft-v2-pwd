@@ -1,5 +1,6 @@
 import { appendControls, flagState, postNote } from "../chat/cards.js";
 import { t, warn } from "../i18n.js";
+import { onceAtATime } from "../queries.js";
 import {
 	CROWD_FLAG, DECOY_CHECK, FETCH_TIME, SWITCHEROO_FLAG, crowdClash, crowdTargets, decoyWait, followsCrowdOrders
 } from "../rules/class-extras.js";
@@ -8,7 +9,7 @@ import { SKILLS } from "../config.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { ANY_CHECK, askText, defaultCheck, previewCheck, registerCheckSituation, rollSkillCheck, skillChecks } from "./check.js";
 import { refuse } from "./check-results.js";
-import { advanceClockFor } from "./class-dice.js";
+import { clockAdvance } from "./class-dice.js";
 import { epochs, registerActionPart } from "./feat-rules.js";
 import { cargoOf } from "./guarding.js";
 import { actorToken, shownName } from "./scene.js";
@@ -178,19 +179,26 @@ async function spotDecoy(state) {
 	}
 }
 
+/** The Switcheroo cards whose cargo is being fetched on this client: a second click before the flag is saved would move the clock on twice. */
+const fetching = onceAtATime();
+
+/** The note for each way the fetch's hour went (class-dice.js clockAdvance). */
+const FETCH_NOTES = Object.freeze({ moved: "fetched", fight: "fetchedFight", refused: "fetchedAway" });
+
 /**
  * The Transporter spends an hour fetching the real cargo (p85).
  * @param {ChatMessage} message
  * @param {Actor} holder
+ * @returns {Promise<void>}
  */
-async function fetchCargo(message, holder) {
+const fetchCargo = (message, holder) => fetching(message.id, async () => {
 	const kept = holder.getFlag(SYSTEM_ID, SWITCHEROO_FLAG);
 	if (!kept || kept.card !== message.id || kept.fetched) return;
 	await holder.setFlag(SYSTEM_ID, SWITCHEROO_FLAG, { ...kept, fetched: true });
-	const moved = await advanceClockFor(holder, FETCH_TIME);
-	await postNote(holder, t(`spycraft.classAbilities.switcheroo.${moved ? "fetched" : "fetchedFight"}`, { name: shownName(holder), cargo: kept.cargo }));
+	const key = FETCH_NOTES[await clockAdvance(holder, FETCH_TIME)];
+	await postNote(holder, t(`spycraft.classAbilities.switcheroo.${key}`, { name: shownName(holder), cargo: kept.cargo }));
 	ui.chat?.updateMessage?.(message);
-}
+});
 
 /**
  * A Switcheroo card's buttons: the GC's (or another player's) decoy check, and the Transporter's fetch while it's due.
@@ -220,11 +228,11 @@ function activateSwitcheroo(message, html) {
 /** The flag on a Crowd Control's card: {by, byName, text, targets, combat, round, at}. */
 const CROWD_CARD = "crowdCard";
 
-/** The flag on the GC's note offering to cancel contradictory instructions: {cards, targets}. */
-const CROWD_CLASH = "crowdClash";
-
 /** The flag on the GC's note naming who follows instructions this round: {combat, round}. */
 const CROWD_ROUND = "crowdRound";
+
+/** The flag on the GC's note offering to cancel contradictory instructions: {cards, targets}. */
+const CROWD_CLASH = "crowdClash";
 
 /** Seconds in a round, for instructions given out of combat. */
 const roundSeconds = () => Number(CONFIG.time?.roundTime) || 6;
@@ -291,13 +299,13 @@ async function keepCrowdOrders(message) {
 	if (!state?.targets?.length) return;
 	const fresh = { by: state.by, byName: state.byName, text: state.text, card: message.id, combat: state.combat, round: state.round, at: state.at };
 	const clashes = new Set();
-	const reached = [];
-	for (const npc of state.targets.map((entry) => resolved(entry.uuid)).filter(Boolean)) {
+	const npcs = [...new Set(state.targets.map((entry) => resolved(entry.uuid)).filter(Boolean))];
+	await Promise.all(npcs.map((npc) => {
 		const held = heldOrders(npc).filter((entry) => entry.card !== message.id);
 		for (const entry of held) if (crowdClash(entry, fresh, roundSeconds())) clashes.add(entry.card);
-		await npc.setFlag(SYSTEM_ID, CROWD_FLAG, [...held, fresh]);
-		reached.push(npc.uuid);
-	}
+		return npc.setFlag(SYSTEM_ID, CROWD_FLAG, [...held, fresh]);
+	}));
+	const reached = npcs.map((npc) => npc.uuid);
 	if (!clashes.size) return;
 	await postNote(null, t("spycraft.classAbilities.crowdControl.clash", { name: state.byName }), {
 		mode: "gm", flags: { [CROWD_CLASH]: { cards: [message.id, ...clashes], targets: reached } }
@@ -312,11 +320,10 @@ async function cancelCrowdOrders({ cards, targets }) {
 	const cancel = new Set(cards);
 	const touched = new Set(targets);
 	for (const id of cards) for (const entry of flagState(game.messages.get(id), CROWD_CARD)?.targets ?? []) touched.add(entry.uuid);
-	for (const npc of [...touched].map(resolved).filter(Boolean)) {
+	await Promise.all([...new Set([...touched].map(resolved).filter(Boolean))].map((npc) => {
 		const held = npc.getFlag(SYSTEM_ID, CROWD_FLAG);
-		if (!Array.isArray(held)) continue;
-		await npc.setFlag(SYSTEM_ID, CROWD_FLAG, held.map((entry) => (cancel.has(entry.card) ? { ...entry, cancelled: true } : entry)));
-	}
+		return Array.isArray(held) ? npc.setFlag(SYSTEM_ID, CROWD_FLAG, held.map((entry) => (cancel.has(entry.card) ? { ...entry, cancelled: true } : entry))) : null;
+	}));
 	await postNote(null, t("spycraft.classAbilities.crowdControl.cancelled"));
 }
 

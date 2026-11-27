@@ -60,23 +60,32 @@ const refusalFor = (actor, worn, source) => doppelgangerRefusal({
 });
 
 /**
- * The persona and its source, before the use is spent (p37).
+ * The actor a worn persona was made from, if it's still about.
+ * @param {{persona: object}|null} worn
+ * @returns {Promise<Actor|null>}
+ */
+async function personaSource(worn) {
+	const source = worn?.persona.from ? await fromUuid(worn.persona.from).catch(() => null) : null;
+	return source?.documentName === "Actor" ? source : null;
+}
+
+/**
+ * The persona, checked with its source before the use is spent (p37).
  * @param {Actor} actor
- * @returns {Promise<{persona: string, source: string}|false>}
+ * @returns {Promise<{persona: string}|false>}
  */
 async function prepareDoppelganger(actor) {
 	const worn = wornPersona(actor);
-	const source = worn?.persona.from ? await fromUuid(worn.persona.from).catch(() => null) : null;
-	const refusal = refusalFor(actor, worn, source?.documentName === "Actor" ? source : null);
+	const refusal = refusalFor(actor, worn, await personaSource(worn));
 	if (refusal) return refuse(`spycraft.classAbilities.doppelganger.${refusal}`, { name: actor.name, persona: worn?.item.name ?? "" });
-	return { persona: worn.item.id, source: source.uuid };
+	return { persona: worn.item.id };
 }
 
 /**
  * Make the copy, then say what it is and open it.
  * @param {Actor} actor
  * @param {object} rule
- * @param {{persona: string, source: string}} state
+ * @param {{persona: string}} state
  */
 async function runDoppelganger(actor, rule, state) {
 	const classLevel = Number(rule.value) || facemanLevel(actor);
@@ -133,16 +142,19 @@ function forfeitedFeats(data, drop) {
 
 /**
  * Make the copy (p37). GM only; the requester must own the Faceman.
- * @param {{faceman: string, persona: string, source: string, classLevel: number}} request
+ * @param {{faceman: string, persona: string, classLevel: number}} request
  * @param {{user: User}} context
  * @returns {Promise<object|null>} What it made, for the card.
  */
 async function makeCopy(request, { user }) {
 	const faceman = await fromUuid(request?.faceman ?? "").catch(() => null);
 	if (faceman?.documentName !== "Actor" || !faceman.testUserPermission(user, "OWNER")) return null;
-	const source = await fromUuid(request.source ?? "").catch(() => null);
+	// The copy is of the character the persona the Faceman wears was made from, read here rather than taken from the
+	// asking client, and is made once a mission (p37): a Faceman whose copy is still about is turned down here too.
 	const worn = wornPersona(faceman);
-	if (worn?.item.id !== request.persona || refusalFor(faceman, worn, source?.documentName === "Actor" ? source : null)) return null;
+	if (!worn || worn.item.id !== request.persona) return null;
+	const source = await personaSource(worn);
+	if (refusalFor(faceman, worn, source) || copiesOf(faceman).length) return null;
 	const data = source.toObject();
 	const target = Number(source.system.careerLevel) || 1;
 	const { level, capped, lost } = portrayalLevel({ target, careerLevel: faceman.system.careerLevel, classLevel: request.classLevel });
