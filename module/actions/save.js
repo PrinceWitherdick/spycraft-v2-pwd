@@ -2,7 +2,7 @@ import { postCheckCard } from "../chat/check-card.js";
 import { doublesDice } from "../rules/classes.js";
 import { SAVES } from "../config.js";
 import { saveTitle, t } from "../i18n.js";
-import { PLAIN_CHECK } from "../rules/check-card.js";
+import { PLAIN_CHECK, cardOutcome, saveResolvable } from "../rules/check-card.js";
 import { COVER } from "../rules/combat.js";
 import { raisedCover } from "../rules/cover-feats.js";
 import { REPEAT_RESIST, repeatResistBonus } from "../rules/conditions.js";
@@ -236,3 +236,22 @@ function saveContext(actor, key, { against = "", consequence = null, resists = [
  * @returns {string[]}
  */
 const saveReasons = (against, consequence) => [...[against].flat(), consequence?.type, consequence?.condition].filter(Boolean);
+
+/**
+ * What a save's check card waits on, for the list at the head of the combat tracker (module/chat/waiting.js, M152): a
+ * failed save the GC hasn't resolved, or for a player, their own failed save they may still boost.
+ * @param {ChatMessage} _message
+ * @param {object} state The card's check flag.
+ * @returns {import("../chat/waiting.js").WaitingEntry|null} Null for a check that isn't a save.
+ */
+export function saveWaiting(_message, state) {
+	if (!state.save) return null;
+	const outcome = cardOutcome(state);
+	const roller = () => fromUuidSync(state.actor ?? "");
+	// A player's own failed save they may still boost.
+	const mine = !game.user.isGM && outcome.success === false && Boolean(outcome.canBoost) && !state.save.applied && Boolean(roller()?.isOwner);
+	return {
+		kind: "save", pending: saveResolvable(state, outcome) || mine, mine,
+		label: () => t("spycraft.waiting.save", { name: roller()?.name ?? "", save: t(`spycraft.saves.${state.save.key}`) })
+	};
+}

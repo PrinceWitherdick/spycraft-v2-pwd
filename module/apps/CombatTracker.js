@@ -3,10 +3,11 @@ import { chaseOperators } from "../actions/conflict.js";
 import { fluidLabel, initiativeMode } from "../actions/initiative.js";
 import { signed, t } from "../i18n.js";
 import { limitFluid } from "../rules/initiative.js";
-import { drawWaiting } from "../chat/waiting.js";
+import { drawWaiting, forEachTracker, mountUnderHeader } from "../chat/waiting.js";
+import { SETTINGS, getSetting } from "../settings.js";
 import { combatWindowPosition, noteCombatWindowClosed } from "./combat-window.js";
 import { FluidInitiativeApp } from "./FluidInitiativeApp.js";
-import { attackWithGroup, kindTokens, mayAttackTogether, readiedShots, shownHealthWord, toughPips } from "../actions/crowd.js";
+import { attackWithGroup, kindTokens, mayAttackTogether, npcHealthMode, readiedShots, shownHealthWord, toughPips } from "../actions/crowd.js";
 import { passesOverUnable } from "../documents/combat.js";
 import { ConflictTracker, conflictsAlongside } from "./ConflictTracker.js";
 
@@ -121,6 +122,7 @@ export class SpycraftCombatTracker extends CombatTracker {
 		const surprise = new Set(combat.surpriseList);
 		const operators = chaseOperators(combat);
 		const passing = passesOverUnable();
+		const healthMode = npcHealthMode();
 		for (const row of this.element.querySelectorAll("li.combatant[data-combatant-id]")) {
 			const combatant = combat.combatants.get(row.dataset.combatantId);
 			if (!combatant?.system || !combatant.visible) continue;
@@ -156,7 +158,7 @@ export class SpycraftCombatTracker extends CombatTracker {
 			// How hurt an NPC looks, tough's pips for the GC, and the readied weapon's shots for its owner (M154).
 			const details = document.createElement("span");
 			details.className = "spycraft-crowd-row";
-			const word = shownHealthWord(combatant.actor);
+			const word = shownHealthWord(combatant.actor, healthMode);
 			if (word) {
 				const tag = document.createElement("span");
 				tag.className = "spycraft-crowd-row__health";
@@ -224,9 +226,26 @@ export class SpycraftCombatTracker extends CombatTracker {
  */
 function drawConflicts(element, combat) {
 	if (!element) return;
-	element.querySelector(".spycraft-combat-conflicts")?.remove();
-	const rows = conflictsAlongside(combat);
-	if (!rows.length) return;
+	// Under the header, as the cards the fight waits on are (module/chat/waiting.js).
+	mountUnderHeader(element, ".spycraft-combat-conflicts", conflictStrip(combat));
+}
+
+/**
+ * Whether a conflict runs alongside a fight, read from the stored conflicts without copying them.
+ * @param {Combat|null} combat
+ * @returns {boolean}
+ */
+const runsAlongside = (combat) => Boolean(combat)
+	&& Object.values(getSetting(SETTINGS.conflicts) ?? {}).some((conflict) => conflict?.status === "active" && conflict.combat === combat.id);
+
+/**
+ * The strip of conflicts running alongside a fight, or null with none.
+ * @param {Combat|null} combat
+ * @returns {HTMLElement|null}
+ */
+function conflictStrip(combat) {
+	const rows = runsAlongside(combat) ? conflictsAlongside(combat) : [];
+	if (!rows.length) return null;
 	const strip = document.createElement("ul");
 	strip.className = "spycraft spycraft-combat-conflicts";
 	for (const row of rows) {
@@ -248,17 +267,12 @@ function drawConflicts(element, combat) {
 		item.append(text, open);
 		strip.append(item);
 	}
-	// Under the header, as the cards the fight waits on are (module/chat/waiting.js).
-	const header = element.querySelector(".combat-tracker-header");
-	if (header) header.after(strip);
-	else (element.querySelector(".window-content") ?? element).prepend(strip);
+	return strip;
 }
 
 /**
  * Draw the strip again in the sidebar tracker and its window, as a conflict changes (M161 item 4).
  */
 export function redrawConflicts() {
-	for (const tracker of [ui.combat, ui.combat?.popout]) {
-		if (tracker?.rendered) drawConflicts(tracker.element, tracker.viewed ?? null);
-	}
+	forEachTracker(drawConflicts);
 }

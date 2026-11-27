@@ -1,10 +1,11 @@
+import { areaWaiting } from "../actions/area.js";
 import { contestWaiting } from "../actions/contest.js";
-import { targetKind } from "../actions/damage.js";
+import { saveWaiting } from "../actions/save.js";
 import { spycraftDialog } from "../dialogs.js";
 import { t, warn } from "../i18n.js";
 import { waitingEntries } from "../rules/apply-hits.js";
-import { cardOutcome, saveResolvable } from "../rules/check-card.js";
-import { flagState, flaggedMessages } from "./cards.js";
+import { flagState } from "./cards.js";
+import { damageWaiting } from "./damage-card.js";
 
 /**
  * What's waiting (M152): a short list at the head of the combat tracker, in its window and in the sidebar, of the cards a
@@ -13,69 +14,93 @@ import { flagState, flaggedMessages } from "./cards.js";
  * what waits on them: a contest roll of theirs, a failed save they may still boost, their Refresh. Each entry scrolls the
  * chat log to its card and flashes it. The GC's Next Round asks once a round while entries wait.
  *
- * It's read from the cards' flags through the index in module/chat/cards.js, and drawn again a frame after a card
- * changes.
+ * Each kind of card says what it waits on itself (registerWaitingCard): the damage card (module/chat/damage-card.js),
+ * the area card (module/actions/area.js), a save's check card (module/actions/save.js) and the contest card
+ * (module/actions/contest.js). The list is read from the chat log's newest cards back to the fight's start, and drawn
+ * again a frame after a card changes.
  */
 
-/** The flags the list reads, and so the cards whose changes redraw it. */
-const FLAGS = Object.freeze(["damage", "area", "check", "contest", "refresh"]);
+/**
+ * What one card waits on: a WaitingCard (module/rules/apply-hits.js) without its message's id and time, and with its
+ * label to be worked out only for the entries shown.
+ * @typedef {object} WaitingEntry
+ * @property {string} kind One of module/rules/apply-hits.js WAITING_KINDS.
+ * @property {boolean} pending It's still waiting on someone.
+ * @property {boolean} [mine] It waits on this user.
+ * @property {string[]} [who] Who hasn't rolled, for a contest.
+ * @property {() => string} label What it's about, for the entry.
+ */
 
-/** Areas whose damage goes out from the area card, not the damage card. */
-const AREA_DAMAGE = new Set(["blast", "cone", "cluster"]);
+/**
+ * By flag, what a card carrying it waits on, or null when it waits on nothing.
+ * @type {Map<string, (message: ChatMessage, state: object) => WaitingEntry|null>}
+ */
+const WAITING_CARDS = new Map();
+
+/**
+ * Have the list read the cards carrying a flag: given one of them and its flag's state, `entryOf` says what it waits on.
+ * Their changes redraw the list.
+ * @param {string} flag
+ * @param {(message: ChatMessage, state: object) => WaitingEntry|null} entryOf
+ */
+export function registerWaitingCard(flag, entryOf) {
+	WAITING_CARDS.set(flag, entryOf);
+}
+
+/**
+ * What a contest card waits on (module/actions/contest.js contestWaiting).
+ * @param {ChatMessage} message
+ * @returns {WaitingEntry|null}
+ */
+function contestEntry(message) {
+	const waiting = contestWaiting(message);
+	if (!waiting) return null;
+	return {
+		kind: "contest", pending: waiting.pending, mine: waiting.mine, who: waiting.who,
+		label: () => (waiting.who.length
+			? t("spycraft.waiting.contestRoll", { title: waiting.title, names: waiting.who.join(", ") })
+			: t("spycraft.waiting.contestResolve", { title: waiting.title }))
+	};
+}
+
+/**
+ * What a Refresh card waits on (module/actions/combat-actions.js): its dice, until taken.
+ * @param {ChatMessage} _message
+ * @param {{actor?: string, used?: boolean}} state
+ * @returns {WaitingEntry}
+ */
+function refreshEntry(_message, state) {
+	const actor = () => fromUuidSync(state.actor ?? "");
+	return {
+		kind: "refresh", pending: !state.used, mine: !game.user.isGM && Boolean(actor()?.isOwner),
+		label: () => t("spycraft.waiting.refresh", { name: actor()?.name ?? "" })
+	};
+}
 
 /** How long an entry's card stays lit once it's scrolled to, in ms. */
 const FLASH_MS = 1600;
 
 /**
- * The cards that may be waiting, posted since a time.
+ * The cards posted since a time that wait on this user: for the GC every one still waiting, for a player only theirs.
+ * The chat log is read from its newest card back, oldest first in the result.
  * @param {number} since
- * @returns {import("../rules/apply-hits.js").WaitingCard[]}
+ * @returns {(WaitingEntry & {id: string, time: number})[]}
  */
 function waitingCards(since) {
-	const recent = (flag) => flaggedMessages(flag).filter((message) => message.timestamp >= since && message.visible);
+	const isGM = game.user.isGM;
+	const messages = game.messages.contents;
 	const cards = [];
-	for (const message of recent("damage")) {
-		const state = flagState(message, "damage");
-		const target = state.target ? fromUuidSync(state.target) : null;
-		if (!target || !targetKind(target) || AREA_DAMAGE.has(state.area?.kind) || state.aimItem) continue;
-		const pending = !state.heldInstead && !state.applied.some((entry) => entry.uuid === target.uuid);
-		cards.push({
-			id: message.id, kind: state.cover ? "cover" : "damage", time: message.timestamp, pending,
-			label: t(state.cover ? "spycraft.waiting.cover" : "spycraft.waiting.damage", { weapon: state.weapon || t("spycraft.damage.title"), name: state.targetName || target.name })
-		});
+	for (let index = messages.length - 1; index >= 0; index--) {
+		const message = messages[index];
+		if (message.timestamp < since) break;
+		if (!message.visible) continue;
+		for (const [flag, entryOf] of WAITING_CARDS) {
+			const state = flagState(message, flag);
+			const entry = state ? entryOf(message, state) : null;
+			if (entry?.pending && (isGM || entry.mine)) cards.push({ ...entry, id: message.id, time: message.timestamp });
+		}
 	}
-	for (const message of recent("area")) {
-		const state = flagState(message, "area");
-		const pending = !state.applied && (state.targets ?? []).some((entry) => entry.amount > 0 && !entry.applied);
-		cards.push({ id: message.id, kind: "area", time: message.timestamp, pending, label: t("spycraft.waiting.area", { name: state.name ?? "" }) });
-	}
-	for (const message of recent("check")) {
-		const state = flagState(message, "check");
-		if (!state.save) continue;
-		const outcome = cardOutcome(state);
-		const roller = fromUuidSync(state.actor ?? "");
-		// A player's own failed save they may still boost.
-		const mine = !game.user.isGM && Boolean(roller?.isOwner) && outcome.success === false && Boolean(outcome.canBoost) && !state.save.applied;
-		cards.push({
-			id: message.id, kind: "save", time: message.timestamp, pending: saveResolvable(state, outcome) || mine, mine,
-			label: t("spycraft.waiting.save", { name: roller?.name ?? "", save: t(`spycraft.saves.${state.save.key}`) })
-		});
-	}
-	for (const message of recent("contest")) {
-		const waiting = contestWaiting(message);
-		if (!waiting) continue;
-		const label = waiting.who.length
-			? t("spycraft.waiting.contestRoll", { title: waiting.title, names: waiting.who.join(", ") })
-			: t("spycraft.waiting.contestResolve", { title: waiting.title });
-		cards.push({ id: message.id, kind: "contest", time: message.timestamp, pending: waiting.pending, mine: waiting.mine, who: waiting.who, label });
-	}
-	for (const message of recent("refresh")) {
-		const state = flagState(message, "refresh");
-		const actor = fromUuidSync(state.actor ?? "");
-		const mine = !game.user.isGM && Boolean(actor?.isOwner);
-		cards.push({ id: message.id, kind: "refresh", time: message.timestamp, pending: !state.used, mine, label: t("spycraft.waiting.refresh", { name: actor?.name ?? "" }) });
-	}
-	return cards;
+	return cards.reverse();
 }
 
 /**
@@ -88,11 +113,13 @@ const fightSince = (combat) => combat?._stats?.createdTime ?? 0;
 /**
  * What waits in a fight for this user.
  * @param {Combat|null} combat
- * @returns {ReturnType<typeof waitingEntries>}
+ * @returns {{entries: import("../rules/apply-hits.js").WaitingCard[], more: number, total: number}}
  */
 export function waitingIn(combat) {
 	if (!combat?.started) return { entries: [], more: 0, total: 0 };
-	return waitingEntries(waitingCards(fightSince(combat)), { isGM: game.user.isGM, since: fightSince(combat) });
+	const since = fightSince(combat);
+	const { entries, more, total } = waitingEntries(waitingCards(since), { isGM: game.user.isGM, since });
+	return { entries: entries.map((entry) => ({ ...entry, label: entry.label() })), more, total };
 }
 
 /** The icon each kind of entry carries. */
@@ -163,19 +190,37 @@ function waitingElement(combat) {
 }
 
 /**
+ * Put a strip under a rendered tracker's header (or at the head of its content), in place of the one it had: the cards
+ * the fight waits on, the conflicts beside it (module/apps/CombatTracker.js).
+ * @param {HTMLElement} element The tracker's element.
+ * @param {string} selector The strip's, to find the old one by.
+ * @param {HTMLElement|null} strip Null to only take the old one away.
+ */
+export function mountUnderHeader(element, selector, strip) {
+	element.querySelector(selector)?.remove();
+	if (!strip) return;
+	const header = element.querySelector(".combat-tracker-header");
+	if (header) header.after(strip);
+	else (element.querySelector(".window-content") ?? element).prepend(strip);
+}
+
+/**
+ * Draw something into each rendered combat tracker: the sidebar's and its popped-out window.
+ * @param {(element: HTMLElement, combat: Combat|null) => void} draw
+ */
+export function forEachTracker(draw) {
+	for (const tracker of [ui.combat, ui.combat?.popout]) {
+		if (tracker?.rendered) draw(tracker.element, tracker.viewed ?? null);
+	}
+}
+
+/**
  * Draw the list into a rendered tracker, in place of the one it had.
  * @param {HTMLElement|null|undefined} element The tracker's element.
  * @param {Combat|null} combat
  */
 export function drawWaiting(element, combat) {
-	if (!element) return;
-	element.querySelector(".spycraft-waiting")?.remove();
-	const box = combat ? waitingElement(combat) : null;
-	if (!box) return;
-	const header = element.querySelector(".combat-tracker-header");
-	const content = element.querySelector(".window-content") ?? element;
-	if (header) header.after(box);
-	else content.prepend(box);
+	if (element) mountUnderHeader(element, ".spycraft-waiting", combat ? waitingElement(combat) : null);
 }
 
 /** Set while a redraw waits for the next frame. */
@@ -187,9 +232,7 @@ function queueRedraw() {
 	queued = true;
 	requestAnimationFrame(() => {
 		queued = false;
-		for (const tracker of [ui.combat, ui.combat?.popout]) {
-			if (tracker?.rendered) drawWaiting(tracker.element, tracker.viewed ?? null);
-		}
+		forEachTracker(drawWaiting);
 	});
 }
 
@@ -198,7 +241,9 @@ function queueRedraw() {
  * @param {ChatMessage} message
  */
 function onCardChange(message) {
-	if (FLAGS.some((flag) => flagState(message, flag))) queueRedraw();
+	for (const flag of WAITING_CARDS.keys()) {
+		if (flagState(message, flag)) return queueRedraw();
+	}
 }
 
 /** The fight and round the GC was last asked about, so Next Round asks once a round. */
@@ -227,5 +272,8 @@ export async function confirmRoundEnd(combat) {
 
 /** Called during init. */
 export function registerWaiting() {
+	// Each card module's own reading; a flag registered already keeps the one it has.
+	const cards = [["damage", damageWaiting], ["area", areaWaiting], ["check", saveWaiting], ["contest", contestEntry], ["refresh", refreshEntry]];
+	for (const [flag, entryOf] of cards) if (!WAITING_CARDS.has(flag)) registerWaitingCard(flag, entryOf);
 	for (const hook of ["createChatMessage", "updateChatMessage", "deleteChatMessage"]) Hooks.on(hook, onCardChange);
 }

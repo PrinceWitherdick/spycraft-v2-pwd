@@ -536,6 +536,21 @@ const casingOf = (weapon) => (weapon?.system?.rules?.length ? hotCasing(upgradeE
 const areaState = (message) => flagState(message, AREA_FLAG);
 
 /**
+ * What an area card waits on, for the list at the head of the combat tracker (module/chat/waiting.js, M152): a target
+ * with damage not yet applied, until the card is applied.
+ * @param {ChatMessage} _message
+ * @param {object} state The card's area flag.
+ * @returns {import("../chat/waiting.js").WaitingEntry}
+ */
+export function areaWaiting(_message, state) {
+	return {
+		kind: "area",
+		pending: !state.applied && (state.targets ?? []).some((entry) => entry.amount > 0 && !entry.applied),
+		label: () => t("spycraft.waiting.area", { name: state.name ?? "" })
+	};
+}
+
+/**
  * The line an area card shows for one target.
  * @param {object} state
  * @param {object} entry
