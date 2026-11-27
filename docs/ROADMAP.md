@@ -4456,6 +4456,8 @@ first; the rest are independent.
 - **M146: Weapons, armor and vehicles in the packs.** Hot loads, capital scale, shield bash, ejection, flamethrower
   fuel and the rest of p266–323.
 - **M147: Class abilities left as counters.** The Switcheroo, Crowd Control and Doppelganger, only if Alex says yes.
+- **M148: Dramatic Conflicts from the GC Toolkit.** A panel on the Toolkit's main page that starts a conflict by its
+  type and lists the running ones; the scene's selection fills the sides. Brief: `docs/plans/m148-toolkit-conflicts.md`.
 
 ### M137: Fixes against the book (built; smoke-tested in Foundry)
 The first milestone from the late November audit: numbers and conditions that disagreed with the page. Pure rules are
@@ -5199,6 +5201,53 @@ vehicle models, the item and vehicle sheets, and the attack, event and new turn-
   alone (the `rolls` batch's check-card tests passed 17/17 in their own run, after its group's sandbox folder was
   found locked and re-run). The two left fail without M146: m68's Photographic Memory (known on main) and Noor
   Castellane's "Burned" premade warning (recorded under M145).
+
+### M148: Dramatic Conflicts from the GC Toolkit (built; not yet smoke-tested in Foundry)
+A second door to the New Conflict dialog and the tracker, from the GC's own sheet. It adds no rules and stores nothing.
+- **One function opens the dialog.** The body of `ConflictTracker.#onNew` moved into the new `module/apps/new-conflict.js`
+  as `openNewConflict({ type, roles })`, which returns `startConflict`'s answer (null if the dialog was closed). It
+  imports no window; the tracker's New button and the Toolkit each show the tracker on the answer. The barred warning
+  was already shown by `conflictAction`, so nothing changed there. The template now takes the type and each
+  candidate's role as selected values, drawn from one `roleOptions` list (Predator, Prey, Hunters 2–4) with
+  `selectOptions … blank="—"`. A type not in `CONFLICT_KEYS`, a uuid not among the candidates, or an unknown role is
+  ignored. `HUNTER_ROLES` and `choices` moved with it; the tracker keeps its own `choices` for the drawer.
+- **The scene's selection fills the sides.** `sceneRoles(controlled, targeted)` in `module/rules/conflict-play.js`: the
+  tokens the GC controls start as the Predator and those targeted as the Prey; a token both is the Prey. With no
+  `roles` given (so also from the tracker's New button), `openNewConflict` reads `canvas.tokens.controlled` (only
+  with the canvas ready) and `game.user.targets`. The dialog's participants hint says so.
+- **The panel** (`module/sheets/toolkit-conflicts.js`, `templates/actor/gm-toolkit/main.hbs`, `styles/sheet-extras.css`),
+  between Threat Level and Agents: the heading's knight opens the tracker as it was (`openConflicts`), seven pills
+  start a conflict of their type (`newConflict`), and each active conflict is a row button (`showConflict`) with the
+  name, "type · Predator vs Prey" (through `sideOf`), and "Lead n · Round n" at its far end; with none, the existing
+  `spycraft.conflict.none` placeholder. `GmToolkitSheet` keeps the panel's context as `#drawnConflicts`; `CONFLICT_HOOK`
+  now sets a `conflictsMoved` mark beside `threatMoved`, and the debounced redraw takes the main page only when one
+  of them changed what it shows. `ConflictTracker` is imported at the top: there's no cycle.
+- New keys: `spycraft.gmToolkit.conflicts.{title,intro,open,start,sides,lead}`. The round reuses
+  `spycraft.conflict.roundOf`; the types and the placeholder reuse `spycraft.conflict.types.*` and `.none`.
+- Judgement calls:
+  - Controlled = Predator, targeted = Prey is a guess at what the GC means. In most chases the agents are the Prey, so
+    the GC may want it the other way round: it's one line to swap, in `sceneRoles`.
+  - `openNewConflict`'s `roles` defaults to null, not `{}`: null reads the scene, and an explicit `{}` opens with no
+    roles chosen.
+  - The chip's tooltip is "Start a new {type}", not the brief's "Start a {type}", which reads "a Infiltration".
+  - A conflict with no name lists its type as its name; a side with no label reads "Nobody".
+  - Seven chips beside the five threat steps: kept as the brief has them. The fallback (one New conflict button and a
+    Chase chip) wasn't needed for the layout to fit at 820px; below that the chips wrap.
+- Records: the GC's Guide journal (`packs/src/journal/gcs-guide.json`, the GC Toolkit and Chases pages) and the
+  architecture doc gain the panel; `npm run pack` wasn't run (it needs Foundry closed). `wiki/shots.json`'s
+  `gc-toolkit-agents` is taken of the whole window on its main page, where the panel now sits above the agents, so it
+  needs retaking on the Foundry machine: `npm run wiki:shots -- --only gc-toolkit-agents`.
+- Unit tests: 4 written (`sceneRoles`, in `tests/rules/conflict-play.test.js`). The full run went from 17,417 to
+  17,421, all passing.
+- Smoke: written but **not run**: this session had no Foundry install. `tests/foundry/gm-toolkit.smoke.js` gains "its
+  Dramatic Conflicts panel starts a chase and keeps up" (chips, placeholder, the dialog opening on chase, the row
+  appearing without a reopen, the row and the knight opening the tracker, a pick not redrawing the panel, the row
+  leaving when the chase ends, nothing written to the Toolkit actor) and "the New Conflict dialog starts on the roles
+  given, or on the scene's selection" (given roles with an unknown uuid, an unknown type, and a scene with a
+  controlled, a targeted and a both token, through `viewScene` and `tokensDrawn`). The layout batch's Toolkit test
+  starts a chase first, so a row is drawn, and expects at least 12 chips on the main page. The `conflict` batch's
+  dialog test is unchanged. Still to do on the Foundry machine: `npm run smoke -- --batch gm-toolkit`, `--batch
+  conflict`, `--batch layout`, and the `text-centring` skill on the chips and the row at 1.25× and 1.5×.
 
 ## Before going public
 See "Before any public release" in `docs/LEGAL.md`, and M54's rename. The Spycraft name is Product Identity.

@@ -1,8 +1,10 @@
 import { createBriefing, onBriefingPage, onJournalChange, openTransmitDialog, previewBriefing, setBriefingShown } from "../actions/briefing.js";
 import { adjustThreatLevel } from "../actions/threat-adjust.js";
+import { ConflictTracker } from "../apps/ConflictTracker.js";
 import { CrossroadsApp } from "../apps/CrossroadsApp.js";
 import { GcDicePanel } from "../apps/GcDicePanel.js";
 import { IntelPhaseApp } from "../apps/IntelPhaseApp.js";
+import { openNewConflict } from "../apps/new-conflict.js";
 import { RollRequestApp } from "../apps/RollRequestApp.js";
 import { applyOpsMotion, bootOps, flashOps } from "../apps/ops/motion.js";
 import { playCue } from "../audio/synth.js";
@@ -15,6 +17,7 @@ import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { RailSheetMixin } from "./actor-sheets.js";
 import { SETTINGS_TAB_ENTRY, SETTINGS_TAB_PART, SettingsTabMixin } from "./settings-tab.js";
 import { agentRow, toolkitAgentsContext } from "./toolkit-agents.js";
+import { toolkitConflictsContext } from "./toolkit-conflicts.js";
 import { toolkitDiceContext } from "./toolkit-dice.js";
 import { toolkitIntelContext } from "./toolkit-intel.js";
 import { toolkitThreatContext } from "./toolkit-threat.js";
@@ -42,7 +45,9 @@ const intelSignature = (intel) => JSON.stringify(intel, (key, value) => (key ===
  * Toolkit: a banner with the toolkit's name and, at its far end, the grey book
  * that opens the GM's copy of the rulebook, and pages picked from the tab rail
  * off the window's right edge. The main page holds the mission's Threat Level and Table 7.5's steps to move it
- * (module/sheets/toolkit-threat.js, module/actions/threat-adjust.js), and lists the world's agents with
+ * (module/sheets/toolkit-threat.js, module/actions/threat-adjust.js), the Dramatic Conflicts: a chip per type that
+ * starts one and the running conflicts, each opening the tracker (module/sheets/toolkit-conflicts.js,
+ * module/apps/new-conflict.js), and lists the world's agents with
  * the Crossroads Titles the GC awards them (module/sheets/toolkit-agents.js),
  * and asks them for rolls (module/apps/RollRequestApp.js); the Action dice page lists every place action dice are
  * kept and what each holds now (module/sheets/toolkit-dice.js); the Intel files page keeps the GC's briefings as folders
@@ -65,6 +70,10 @@ export class GmToolkitSheet extends RailSheetMixin(SettingsTabMixin(HandlebarsAp
 			// The Intel Phase window: briefings, the mission bundle and the team's gear (M127).
 			openIntelPhase: () => IntelPhaseApp.open(),
 			adjustThreat: GmToolkitSheet.#onAdjustThreat,
+			// The Dramatic Conflicts panel (module/sheets/toolkit-conflicts.js).
+			newConflict: GmToolkitSheet.#onNewConflict,
+			showConflict: (_event, target) => ConflictTracker.show(target.dataset.conflictId),
+			openConflicts: () => ConflictTracker.open(),
 			// The Intel files page (module/sheets/toolkit-intel.js).
 			toggleDrawer: GmToolkitSheet.#onToggleDrawer,
 			openFile: GmToolkitSheet.#onOpenFile,
@@ -112,6 +121,9 @@ export class GmToolkitSheet extends RailSheetMixin(SettingsTabMixin(HandlebarsAp
 	/** @type {string} The Threat Level panel's context as last drawn, to tell whether a change shows. */
 	#drawnThreat = "";
 
+	/** @type {string} The Dramatic Conflicts panel's context as last drawn, to tell whether a change shows. */
+	#drawnConflicts = "";
+
 	/** What the GC has open on the Intel files page: the drawers shut, the folder laid open, and the filter. */
 	#intelView = { closed: new Set(), file: "", filter: FILE_FILTERS[0] };
 
@@ -158,6 +170,8 @@ export class GmToolkitSheet extends RailSheetMixin(SettingsTabMixin(HandlebarsAp
 			this.#drawnRows = new Map(context.agents.rows.map((row) => [row.id, JSON.stringify(row)]));
 			context.threat = toolkitThreatContext();
 			this.#drawnThreat = JSON.stringify(context.threat);
+			context.conflicts = toolkitConflictsContext();
+			this.#drawnConflicts = JSON.stringify(context.conflicts);
 		}
 		const page = this.#pages[partId];
 		if (page) {
@@ -236,15 +250,19 @@ export class GmToolkitSheet extends RailSheetMixin(SettingsTabMixin(HandlebarsAp
 		// only marked, and catches up when the GC turns to it (changeTab). An NPC's change touches nothing on the main page.
 		let all = false;
 		let threatMoved = false;
+		let conflictsMoved = false;
 		const changed = new Set();
 		const render = foundry.utils.debounce(() => {
 			// The Threat Level moves with the GC's adjustment, players logging in and out, and agents' levels.
-			const shows = all || (threatMoved && JSON.stringify(toolkitThreatContext()) !== this.#drawnThreat) || [...changed].some((id) => {
+			// A conflict's change redraws the Dramatic Conflicts panel only if its row does: a pick or a prompt doesn't.
+			const shows = all || (threatMoved && JSON.stringify(toolkitThreatContext()) !== this.#drawnThreat)
+				|| (conflictsMoved && JSON.stringify(toolkitConflictsContext()) !== this.#drawnConflicts) || [...changed].some((id) => {
 				const actor = game.actors.get(id);
 				return actor && JSON.stringify(agentRow(actor)) !== this.#drawnRows.get(id);
 			});
 			all = false;
 			threatMoved = false;
+			conflictsMoved = false;
 			changed.clear();
 			const parts = [shows ? "main" : "", this.#pageChanged("dice") ? "dice" : ""].filter(Boolean);
 			if (parts.length && this.rendered) this.render({ parts });
@@ -277,7 +295,12 @@ export class GmToolkitSheet extends RailSheetMixin(SettingsTabMixin(HandlebarsAp
 		];
 		this.#agentHooks.push([CAMPAIGN_HOOK, Hooks.on(CAMPAIGN_HOOK, () => redrawAll(null))]);
 		// A player logging in or out changes who the team's default Threat Level counts (module/actions/threat-level.js).
-		for (const event of [`${SYSTEM_ID}.gcActionDice`, CONFLICT_HOOK, "userConnected"]) this.#agentHooks.push([event, Hooks.on(event, redrawThreat)]);
+		for (const event of [`${SYSTEM_ID}.gcActionDice`, "userConnected"]) this.#agentHooks.push([event, Hooks.on(event, redrawThreat)]);
+		// A conflict started, moved on or ended may change the Threat Level's dice and the Dramatic Conflicts panel.
+		this.#agentHooks.push([CONFLICT_HOOK, Hooks.on(CONFLICT_HOOK, () => {
+			conflictsMoved = true;
+			redrawThreat();
+		})]);
 		// The Intel files page shows the briefing pages, what's kept about each, and which players are logged in.
 		for (const event of [INTEL_FILES_HOOK, "userConnected"]) this.#agentHooks.push([event, Hooks.on(event, () => this.#redrawIntel())]);
 		this.#journalOff = onJournalChange(() => this.#redrawIntel());
@@ -337,6 +360,12 @@ export class GmToolkitSheet extends RailSheetMixin(SettingsTabMixin(HandlebarsAp
 	}
 
 	/** Move the mission's Threat Level by one of Table 7.5's steps, after showing what it changes (p425). */
+	/** Open the New Conflict dialog on a chip's type, then the tracker on the conflict it starts. */
+	static async #onNewConflict(_event, target) {
+		const answer = await openNewConflict({ type: target.dataset.type });
+		if (answer?.id) ConflictTracker.show(answer.id);
+	}
+
 	static async #onAdjustThreat(_event, target) {
 		await adjustThreatLevel(Number(target.dataset.adjustment));
 	}

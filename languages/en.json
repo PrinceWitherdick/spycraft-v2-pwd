@@ -6621,7 +6621,7 @@
       "name": "Name",
       "namePlaceholder": "Named after the conflict type",
       "participants": "Who takes part",
-      "participantsHint": "Put each character or vehicle on the Predator's side or the Prey's. A vehicle's driver rolls for it, and the side's other characters help. You can change who rolls and who helps in the tracker.",
+      "participantsHint": "Put each character or vehicle on the Predator's side or the Prey's. A vehicle's driver rolls for it, and the side's other characters help. You can change who rolls and who helps in the tracker. The tokens you control on the scene start as the Predator and those you target as the Prey.",
       "pursuit": "Groups",
       "pursuitHint": "For a {types} with more than one hunting group, put the extra groups under Hunter 2 and on. Each Predator and Prey pair keeps its own Lead, and the pairs run each step together.",
       "pursuits": {
@@ -8972,6 +8972,14 @@
         "next": "Next: {title}, at Career Level {level} with {subplots} Subplots completed.",
         "nextReady": "May take a Crossroads Subplot for {title} (Career Level {level}, {subplots} Subplots completed).",
         "none": "No agents in this world yet."
+      },
+      "conflicts": {
+        "title": "Dramatic Conflicts",
+        "intro": "Start one by its type; the tokens you control start as the Predator and those you target as the Prey. The running conflicts are listed beneath: pick one to open it in the tracker.",
+        "open": "Open the Dramatic Conflicts tracker",
+        "start": "Start a new {type}",
+        "sides": "{predator} vs {prey}",
+        "lead": "Lead {lead}"
       },
       "dice": {
         "title": "Action dice",

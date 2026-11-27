@@ -12,6 +12,7 @@ import {
 	pairOrder,
 	pairsReached,
 	pursuitPairs,
+	sceneRoles,
 	shredIdentities,
 	sideHelp,
 	splinterRoller
@@ -327,5 +328,24 @@ describe("a chase alongside combat (p367)", () => {
 	it("does nothing otherwise", () => {
 		expect(cue({})).toBeNull();
 		expect(cue({ step: "outside", predatorTurn: true, picked: true })).toBeNull();
+	});
+});
+
+describe("sceneRoles (M148)", () => {
+	it("gives nothing for an empty selection", () => {
+		expect(sceneRoles([], [])).toEqual({});
+		expect(sceneRoles()).toEqual({});
+	});
+
+	it("makes the controlled tokens the Predator and the targeted ones the Prey", () => {
+		expect(sceneRoles(["Actor.a"], ["Actor.b"])).toEqual({ "Actor.a": "predator", "Actor.b": "prey" });
+	});
+
+	it("makes a token both controlled and targeted the Prey", () => {
+		expect(sceneRoles(["Actor.a", "Actor.b"], ["Actor.b"])).toEqual({ "Actor.a": "predator", "Actor.b": "prey" });
+	});
+
+	it("takes a repeated uuid once, and skips empty ones", () => {
+		expect(sceneRoles(["Actor.a", "Actor.a", ""], ["Actor.c", "Actor.c", null])).toEqual({ "Actor.a": "predator", "Actor.c": "prey" });
 	});
 });

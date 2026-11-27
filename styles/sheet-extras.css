@@ -238,6 +238,66 @@
 	margin: 0;
 }
 
+/*
+ * The GC Toolkit's Dramatic Conflicts panel (templates/actor/gm-toolkit/main.hbs, module/sheets/toolkit-conflicts.js):
+ * a chip per type that starts one, then the running conflicts, each a row that opens it in the tracker: the name and
+ * its type and sides, and at the far end the Lead and the round.
+ */
+.spycraft-gm-toolkit .spycraft-gm-toolkit__conflicts {
+	margin-bottom: 0.75rem;
+}
+
+.spycraft-gm-toolkit .spycraft-gm-toolkit__conflict-types {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.35rem;
+	margin: 0.35rem 0;
+}
+
+.spycraft-gm-toolkit button.spycraft-gm-toolkit__conflict-type {
+	padding: 0.4rem 0.7rem;
+	font-size: 0.9rem;
+	text-align: center;
+}
+
+.spycraft-gm-toolkit .spycraft-gm-toolkit__conflict-list {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spycraft-space-xs);
+}
+
+.spycraft-gm-toolkit button.spycraft-gm-toolkit__conflict-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--spycraft-space-lg);
+	width: 100%;
+	padding: var(--spycraft-space-sm) var(--spycraft-space-md);
+	border: 1px solid var(--spycraft-rule);
+	border-radius: var(--spycraft-radius);
+	color: inherit;
+	font-size: var(--spycraft-font-sm);
+	text-align: start;
+}
+
+.spycraft-gm-toolkit button.spycraft-gm-toolkit__conflict-row:hover {
+	background: var(--spycraft-tint);
+}
+
+.spycraft-gm-toolkit .spycraft-gm-toolkit__conflict-text {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: var(--spycraft-space-md);
+	min-width: 0;
+}
+
+.spycraft-gm-toolkit .spycraft-gm-toolkit__conflict-state {
+	flex: 0 0 auto;
+	white-space: nowrap;
+}
+
 /* The threat card: what moved stands out from what didn't. */
 .spycraft-threat-card .is-changed {
 	font-weight: bold;

@@ -1,6 +1,6 @@
 import { openCoreCommands } from "../actions/core-commands.js";
 import { ROUND_GRANTS } from "../rules/core-commands.js";
-import { askFields, chooseMany, formDialog, previewCheck } from "../actions/check.js";
+import { askFields, chooseMany, previewCheck } from "../actions/check.js";
 import { endingMoves } from "../actions/conflict/actions-closing.js";
 import { currentThreatLevel } from "../actions/threat-level.js";
 import { QUICK_VERSIONS, quickHack, quickInterrogation, quickManhunt, quickOpen } from "../rules/conflict-endings.js";
@@ -32,18 +32,15 @@ import {
 	sideName,
 	sideRoller,
 	sideStrategies,
-	startConflict,
 	suggestedLead
 } from "../actions/conflict.js";
 import { checkLabel, checkTitle, localizeMessage, signed, skillLabel, t } from "../i18n.js";
-import { PURSUITS, PURSUIT_TYPES } from "../rules/conflict-play.js";
 import { findStrategy } from "../rules/conflict-strategies.js";
 import {
 	ACCESS,
 	APPROACHES,
 	CHASE_DISTANCE,
 	CHASE_MODES,
-	CONFLICT_KEYS,
 	CONFLICT_TYPES,
 	INTERROGATION_MODIFIERS,
 	INTERROGATION_RISK,
@@ -75,6 +72,7 @@ import { documentOf as getActor } from "../actions/vehicle-feats.js";
 import { aboardOf } from "../actions/vehicles.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { IntelApp } from "./IntelApp.js";
+import { openNewConflict } from "./new-conflict.js";
 import { SingletonApp } from "./SingletonApp.js";
 import { strategyCardContext, strategyUuids } from "./strategy-card.js";
 import { spycraftDialog } from "../dialogs.js";
@@ -84,9 +82,6 @@ const ORG_TYPES = Object.freeze(["infiltration", "manhunt", "seduction"]);
 
 /** Conflicts where cover identities can be shredded or faded (p372, p379, p387). */
 const COVER_TYPES = Object.freeze(["brainwashing", "infiltration", "manhunt"]);
-
-/** The roles for a second, third and fourth hunting group in a chain or a hunt (p366, p385). */
-const HUNTER_ROLES = Object.freeze(["predator2", "predator3", "predator4"]);
 
 /**
  * Choices for a select, localized under a prefix.
@@ -906,37 +901,9 @@ export class ConflictTracker extends SingletonApp {
 		this.render();
 	}
 
-	/** Start a conflict from the actors on the scene, the world's agents and its organizations (GC). */
+	/** Start a conflict from the actors on the scene, the world's agents and its organizations (GC; module/apps/new-conflict.js). */
 	static async #onNew() {
-		const seen = new Set();
-		const candidates = [];
-		const add = (actor) => {
-			if (!actor || seen.has(actor.uuid) || !["agent", "npc", "vehicle", "organization"].includes(actor.type)) return;
-			seen.add(actor.uuid);
-			candidates.push({ uuid: actor.uuid, name: actor.name, img: actor.img });
-		};
-		for (const token of canvas?.scene?.tokens ?? []) add(token.actor);
-		for (const actor of game.actors.filter((entry) => entry.type === "agent")) add(actor);
-		// An organization on a side gives it its Ratings, as the Prey of an infiltration (p377).
-		for (const actor of game.actors.filter((entry) => entry.type === "organization")) add(actor);
-		const form = await formDialog("new-conflict", {
-			typeOptions: choices(CONFLICT_KEYS, "spycraft.conflict.types"),
-			pursuitOptions: choices(PURSUITS, "spycraft.conflict.pursuits"),
-			pursuitTypes: PURSUIT_TYPES.map((key) => t(`spycraft.conflict.types.${key}`)).join(", "),
-			hunterRoles: HUNTER_ROLES.map((role, index) => ({ value: role, label: t("spycraft.conflict.hunter", { number: index + 2 }) })),
-			candidates
-		}, t("spycraft.conflict.newTitle"), { label: t("spycraft.conflict.start"), icon: "fa-solid fa-chess-knight", okIcon: "fa-solid fa-flag" });
-		if (!form) return;
-		const data = foundry.utils.expandObject(form);
-		const members = (role) => Object.entries(data.role ?? {}).filter(([, value]) => value === role).map(([index]) => candidates[Number(index)]?.uuid).filter(Boolean);
-		const sides = Object.fromEntries([["a", "predator"], ["b", "prey"]].map(([key, role]) => [key, {
-			actors: members(role),
-			label: data[role]?.label ?? "",
-			bonus: Number(data[role]?.bonus) || 0
-		}]));
-		// More hunting groups make a chain or several hunters after one Prey (p366, p385).
-		const hunters = HUNTER_ROLES.map((role) => ({ actors: members(role), label: "", bonus: 0 }));
-		const answer = await startConflict({ type: data.type, name: data.name, pursuit: data.pursuit, sides, hunters });
+		const answer = await openNewConflict();
 		if (answer?.id) ConflictTracker.show(answer.id);
 	}
 

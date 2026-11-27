@@ -277,3 +277,20 @@ export function combatCue({ step, newRound, predatorTurn, picked }) {
 	if (predatorTurn && step === "choose") return picked ? "reveal" : "remindPicks";
 	return null;
 }
+
+// ---------- Starting a conflict from the scene ----------
+
+/**
+ * The roles a new conflict's dialog starts its candidates on, from the GC's selection on the scene (M148): the
+ * tokens the GC controls are the Predator, the tokens the GC targets the Prey. One both controlled and targeted is
+ * the Prey. The GC can change any of them in the dialog. Swap the two names here to put it the other way round.
+ * @param {string[]} controlled The controlled tokens' actors' uuids.
+ * @param {string[]} targeted The targeted tokens' actors' uuids.
+ * @returns {Record<string, "predator"|"prey">}
+ */
+export function sceneRoles(controlled = [], targeted = []) {
+	const roles = {};
+	for (const uuid of controlled) if (uuid) roles[uuid] = "predator";
+	for (const uuid of targeted) if (uuid) roles[uuid] = "prey";
+	return roles;
+}

@@ -1847,6 +1847,13 @@ kept on the NPC's disposition entry (`scene` and `temporary`).
 - `drawer`: the GC's controls. It's dropped from players' renders, so they never get the setup's
   inputs.
 
+**Starting one** (`module/apps/new-conflict.js`, M148). `openNewConflict({ type, roles })` opens the New Conflict
+dialog (`templates/dialogs/new-conflict.hbs`) and returns `startConflict`'s answer, or null if the GC closed it. Both
+the tracker's New button and the GC Toolkit's Dramatic Conflicts panel call it, and each shows the tracker on the
+answer itself, so it imports no window. The candidates are the scene's tokens' actors, the world's agents and its
+organizations. With no `roles` given, the scene's selection chooses them (`sceneRoles` in `conflict-play.js`): the
+tokens the GC controls start as the Predator and those the GC targets as the Prey; a token both is the Prey.
+
 Its partials are registered with the sheets' in `module/sheets/actor-sheets.js`. The Strategy card
 partial (`spycraft-strategy-card`, localized by `module/apps/strategy-card.js`) is shared with the
 Strategy item's sheet. The cards find their compendium entries through `packEntries`
@@ -7869,6 +7876,13 @@ A copy of Stonetop's GM Toolkit, ported through `mythic-bastionland-pwd`'s AppV2
   Secondary Weapon boxes (`weaponSlots` in `module/actions/attack.js`, shared with the agent sheet)
   and the armor worn. Under Routine the panel says titles give nothing (p410). It redraws as agents,
   their items and effects, or the season change. Each card's bullhorn asks just that agent for a roll.
+- **The Dramatic Conflicts panel** (the main page, between Threat Level and Agents; `module/sheets/toolkit-conflicts.js`,
+  M148). A chip per conflict type, in `CONFLICT_KEYS`' order, opens the New Conflict dialog on that type
+  (`openNewConflict`, see Dramatic Conflicts), and the tracker on the conflict it starts. The active conflicts follow,
+  a group's pairs one row each, as `conflictList()` orders them: the name, the type, "Predator vs Prey" read through
+  `sideOf`, the Lead and the round. A row opens the tracker on its conflict, and the heading's knight opens the tracker
+  as it was. The panel stores nothing. `CONFLICT_HOOK` redraws the main page only when the panel's context or the
+  Threat Level's has changed, so a pick or a prompt doesn't.
 - **Crossroads Titles** (`module/apps/CrossroadsApp.js`). Each card's Title button names the title
   held and what it gives. A badge marks a title held but not earned, or the next one in reach, and the
   tooltip says which. The button opens a window per agent that explains Crossroads Subplots and lists

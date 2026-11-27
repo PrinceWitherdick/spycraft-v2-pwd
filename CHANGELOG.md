@@ -758,6 +758,10 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
   Accomplishment and quick hack DCs, the Security Device limit, the NPCs rebuilt at the new level, and each agent's
   XP multiplier, extra session dice and reward. Once applied, the same summary goes to chat. The action dice panel's
   Threat Level field goes through the same dialog. A world that had set a Threat Level has it turned into a step once.
+- The GC Toolkit's main page has a Dramatic Conflicts panel: a button per conflict type opens the New Conflict dialog
+  on it, and the running conflicts are listed with their sides, Lead and round, each opening the tracker. The New
+  Conflict dialog, from the Toolkit or the tracker, starts the tokens the GC controls as the Predator and the tokens
+  the GC targets as the Prey (M148).
 - An Intel Phase window for the whole table (M127), opened from the Token tools, the action dice panel or the
   mission ledger. It opens for the players when a mission starts and when the GC offers a bundle.
   - The mission bundle holds real items (p431). The GC drops gear on the ledger's Mission bundle section, or adds a

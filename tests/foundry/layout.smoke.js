@@ -677,6 +677,7 @@ describe("layout", () => {
 	it("the GC Toolkit's pages", async () => {
 		const { setBriefingShown, transmitBriefing } = await import("../../module/actions/briefing.js");
 		const { asPlayer } = await import("./player.js");
+		const { conflictAction } = await import("../../module/actions/conflict.js");
 		const folder = await CONFIG.Folder.documentClass.create({ name: "Layout drawer", type: "JournalEntry" });
 		const briefing = async (name, system = {}) => (await CONFIG.JournalEntry.documentClass.create({
 			name,
@@ -704,13 +705,22 @@ describe("layout", () => {
 			"system.actionDice.fleeting": [{ count: 1, lasts: "combat", source: "Hot-Blooded" }],
 			"system.actionDice.extra": [{ id: "layoutBait", die: 4, count: 1, lasts: "scene", source: "Bait and Switch", item: "" }]
 		});
+		// A chase running, so the Dramatic Conflicts panel draws a row beside its chips (M148).
+		const chase = await game.system.api.startConflict({
+			type: "chase", name: "Layout chase", sides: { a: { actors: [agent.uuid] }, b: { actors: [], bonus: 0, label: "Layout pursuers" } }
+		});
 		const sheet = await game.system.api.openGmToolkit();
 		await waitFor(() => sheet?.rendered && sheet.element?.querySelector(`[data-agent-id="${agent.id}"]`), { message: "the toolkit with the agent" });
 		const findings = [];
 		let measured = 0;
 		const intel = new Map();
+		const main = new Map();
 		for (const { id } of sheet.constructor.TABS.primary.tabs) {
 			await openTab(sheet, id);
+			if (id === "main") {
+				await waitFor(() => sheet.element.querySelector(`[data-conflict-id="${chase.id}"]`), { message: "the chase's row" });
+				for (const { kind } of auditLayout(sheet.element, { all: true })) main.set(kind, (main.get(kind) ?? 0) + 1);
+			}
 			if (id === "intel") {
 				// The sent briefing's folder laid open, once its read count has come in, so its facts, receipts and buttons are drawn.
 				const file = await waitFor(() => {
@@ -727,9 +737,12 @@ describe("layout", () => {
 			measured += auditLayout(sheet.element, { all: true }).length;
 		}
 		await sheet.close({ animate: false });
+		await conflictAction("delete", { id: chase.id });
 		await agent.delete();
 		await folder.delete({ deleteSubfolders: true, deleteContents: true });
 		expect(findings, listed(findings)).toEqual([]);
+		// The Dramatic Conflicts panel's seven chips were measured beside the Threat Level's five steps.
+		expect(main.get("chip") ?? 0, "the main page's chips").toBeGreaterThanOrEqual(12);
 		expect(measured, "pieces measured").toBeGreaterThan(10);
 		// The cabinet's chips (filters, the drawer's label and count, the folders' tabs, the receipts), its Shown ticks
 		// and its rows of an icon or a light beside words were measured, not skipped.
