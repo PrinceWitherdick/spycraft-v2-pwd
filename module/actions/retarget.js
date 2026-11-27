@@ -7,7 +7,7 @@ import { defenseFor, defenseRulesFor } from "./attack/defense.js";
 import { sightedRange } from "./attack/options.js";
 import { targetSituation } from "./attack/situation.js";
 import { targetKind } from "./damage.js";
-import { actorToken } from "./scene.js";
+import { actorToken, currentTargets } from "./scene.js";
 
 /**
  * The wrong target (M152): the GC turns an attack card, or a damage card, on the token they target now. On an attack
@@ -22,7 +22,7 @@ import { actorToken } from "./scene.js";
  * The GC's current target, as a token on the canvas.
  * @returns {Token|null}
  */
-const gcTarget = () => [...(game.user.targets ?? [])].find((token) => token.actor) ?? null;
+const gcTarget = () => currentTargets()[0]?.token ?? null;
 
 /**
  * Turn an attack card on the GC's current target.

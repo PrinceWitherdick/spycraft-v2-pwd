@@ -32,6 +32,7 @@ import {
 } from "../rules/vehicles.js";
 import { GEAR_TYPES } from "../config.js";
 import { SYSTEM_ID } from "../system-id.js";
+import { onceAtATime } from "../queries.js";
 import { PILOT_MULTITASK_FLAG } from "../rules/weapon-handling.js";
 import { askNumber, chooseOption, confirm, registerCheckSituation, rollSkillCheck } from "./check.js";
 import { cashOf, recordCash } from "./cash.js";
@@ -230,7 +231,7 @@ export async function repairVehicle(vehicle) {
 function snapshotOf(vehicle) {
 	const system = vehicle.system;
 	// A vehicle in a chase is moving at the chase's speed (Table 6.1; M158), but not while its own crash plays out.
-	const chase = CRASHING.has(vehicle.uuid) ? null : chaseMotion(vehicle);
+	const chase = CRASHING.busy(vehicle.uuid) ? null : chaseMotion(vehicle);
 	return {
 		moving: Boolean(system.moving) || Boolean(chase), state: system.state, immobilized: Boolean(system.immobilized),
 		fuel: system.fuelHours ?? null, rotors: Boolean(system.rotorsShattered), mph: chase?.mph ?? system.currentMph ?? 0
@@ -238,11 +239,10 @@ function snapshotOf(vehicle) {
 }
 
 /**
- * The vehicles crashing on this client (M158). A chase keeps a vehicle moving until it's out of the chase, so its
- * crash's own damage would otherwise start another crash.
- * @type {Set<string>}
+ * The vehicles crashing on this client, by UUID, one crash each at a time (M158). A chase keeps a vehicle moving until
+ * it's out of the chase, so its crash's own damage would otherwise start another crash.
  */
-const CRASHING = new Set();
+const CRASHING = onceAtATime();
 
 // ---------- Getting in and out ----------
 
@@ -593,15 +593,10 @@ function activateControlCard(message, html) {
  * @param {string} [options.reason] What the card says caused it.
  * @param {boolean} [options.leave=true] It leaves any chase it's in, with those aboard (p367; M158). A caller in the
  *   conflict queue takes it out itself.
- * @returns {Promise<ChatMessage>}
+ * @returns {Promise<ChatMessage|null>} Null when the vehicle is crashing already.
  */
-export async function crashVehicle(vehicle, { mph = chaseMotion(vehicle)?.mph ?? vehicle.system.currentMph, reason = "", leave = true } = {}) {
-	CRASHING.add(vehicle.uuid);
-	try {
-		return await crashing(vehicle, { mph, reason, leave });
-	} finally {
-		CRASHING.delete(vehicle.uuid);
-	}
+export function crashVehicle(vehicle, { mph = chaseMotion(vehicle)?.mph ?? vehicle.system.currentMph, reason = "", leave = true } = {}) {
+	return CRASHING(vehicle.uuid, () => crashing(vehicle, { mph, reason, leave }), null);
 }
 
 /**

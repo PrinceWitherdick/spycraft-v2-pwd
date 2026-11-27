@@ -4,9 +4,7 @@
  * Pure functions, no Foundry globals. The rounds are p365's: Choose, Reveal, Roll, Advantages; nothing here changes
  * a rule.
  */
-
-/** The sides' keys. */
-const SIDES = Object.freeze(["a", "b"]);
+import { SIDES } from "./conflicts.js";
 
 /**
  * @typedef {object} RoundRecord

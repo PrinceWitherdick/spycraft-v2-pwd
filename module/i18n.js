@@ -10,6 +10,14 @@
  */
 export const t = (key, data) => (data ? game.i18n.format(key, data) : game.i18n.localize(key));
 
+/**
+ * Options for a select from a list of keys, each labelled under a localization prefix.
+ * @param {string[]} keys
+ * @param {string} prefix
+ * @returns {{value: string, label: string}[]}
+ */
+export const keyOptions = (keys, prefix) => keys.map((key) => ({ value: key, label: t(`${prefix}.${key}`) }));
+
 /** The game language's collator, made on first use: game.i18n isn't ready when modules load. */
 let collator = null;
 

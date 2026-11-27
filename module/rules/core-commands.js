@@ -78,7 +78,7 @@ export const STOP_PROGRAM = "stopProgram";
 export const SEIZE_DEVICE = "seizeDevice";
 
 /** Authorize/Restrict User's two ways (p376). */
-export const LOCK_MODES = Object.freeze(["restrict", "authorize"]);
+const LOCK_MODES = Object.freeze(["restrict", "authorize"]);
 
 /**
  * The ways Authorize/Restrict User may be run (p375–376; M159): a Core Command Advantage may grant access but never lock

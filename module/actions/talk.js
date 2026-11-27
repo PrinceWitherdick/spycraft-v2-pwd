@@ -1,6 +1,6 @@
 import { flagState, postNote } from "../chat/cards.js";
 import { cardState, commitCheckChange, registerCardControls, registerCardNotes } from "../chat/check-card.js";
-import { checkTitle, signed, t, warn } from "../i18n.js";
+import { checkTitle, keyOptions, signed, t, warn } from "../i18n.js";
 import { cardOutcome, succeeded } from "../rules/check-card.js";
 import { CHECKS, findCheck } from "../rules/checks-table.js";
 import { mediationBarPeriod } from "../rules/check-tags.js";
@@ -124,8 +124,6 @@ export function needsCommunication(actor, listener, noTongue) {
  */
 const minutesText = (minutes) => (minutes <= 0 ? t("spycraft.talk.time.half") : formatDuration(minutes * 60));
 
-/** Options for a list of keys, labelled under a localization prefix. */
-const keyOptions = (keys, prefix) => keys.map((key) => ({ value: key, label: t(`${prefix}.${key}`) }));
 
 /* -------------------------------------------- */
 /*  Communication (p125–126)                      */

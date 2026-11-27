@@ -76,10 +76,10 @@ async function restAll(actors) {
  */
 async function reloadAll(actors) {
 	const { reloadFromStockpiles } = await import("./ammo.js");
-	const lines = [];
-	for (const actor of actors) {
-		for (const entry of await reloadFromStockpiles(actor)) lines.push(t("spycraft.bookends.wrapUp.reloaded", { name: actor.name, ...entry }));
-	}
+	// Each character reloads from their own stockpiles, so all at once; the lines keep the characters' order.
+	const unique = [...new Set(actors)];
+	const loaded = await Promise.all(unique.map((actor) => reloadFromStockpiles(actor)));
+	const lines = unique.flatMap((actor, index) => loaded[index].map((entry) => t("spycraft.bookends.wrapUp.reloaded", { name: actor.name, ...entry })));
 	if (!lines.length) return warn("spycraft.bookends.wrapUp.nothingToReload");
 	await postNote(null, lines.join(" "), { mode: "gm" });
 }

@@ -3,6 +3,7 @@
  * for, a quick or quiet start, the Lead that follows the setup until the first reveal, ended conflicts kept out of the
  * tabs, and a slow conflict's next round on the game clock. Pure, with no Foundry globals.
  */
+import { matchesSearch as rowMatches } from "./catalog.js";
 import { sideOf } from "./conflicts.js";
 
 /**
@@ -87,16 +88,12 @@ export function sortCandidates(candidates) {
 }
 
 /**
- * Whether a name matches the dialog's search: every word typed is in it, whatever the case.
+ * Whether a name matches the dialog's search: every word typed is in it, whatever the case (the catalog's search).
  * @param {string} name
  * @param {string} query
  * @returns {boolean}
  */
-export function matchesSearch(name, query) {
-	const words = String(query ?? "").toLowerCase().split(/\s+/).filter(Boolean);
-	const text = String(name ?? "").toLowerCase();
-	return words.every((word) => text.includes(word));
-}
+export const matchesSearch = (name, query) => rowMatches(String(name ?? "").toLowerCase(), query);
 
 /**
  * A chase out of a fight (M161 item 4): the combat's sides as the dialog's, the team and its friends as the Predator

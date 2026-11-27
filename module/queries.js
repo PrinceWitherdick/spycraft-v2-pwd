@@ -99,6 +99,28 @@ export function serialQueue() {
 }
 
 /**
+ * A guard that runs one task per key at a time on this client: a second click while the first is still saving is
+ * turned away rather than doing the thing twice.
+ * @returns {{(key: string, task: () => Promise<T>, skipped?: S): Promise<T|S>, busy: (key: string) => boolean}}
+ *   Runs the task unless one for the key is running, when it resolves to `skipped`; `busy` says whether one is.
+ * @template T, S
+ */
+export function onceAtATime() {
+	const running = new Set();
+	const run = async (key, task, skipped = undefined) => {
+		if (running.has(key)) return skipped;
+		running.add(key);
+		try {
+			return await task();
+		} finally {
+			running.delete(key);
+		}
+	};
+	run.busy = (key) => running.has(key);
+	return run;
+}
+
+/**
  * Whether a user may ask the GC's client to place something on a scene for them (M149): a GC, or a player with a token
  * of their own there.
  * @param {User|null|undefined} user

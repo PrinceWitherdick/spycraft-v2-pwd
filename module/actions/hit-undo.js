@@ -1,6 +1,7 @@
 import { appendControls, flagState, flaggedMessages, renderCard } from "../chat/cards.js";
 import { cardState } from "../chat/check-card.js";
 import { t, warn } from "../i18n.js";
+import { onceAtATime } from "../queries.js";
 import { changedSince, restoreUpdate, undoRefusal } from "../rules/apply-hits.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { addStatuses, removeStatuses } from "./conditions.js";
@@ -20,8 +21,8 @@ import { setFluid } from "./initiative.js";
 /** Flag on a damage report holding its undo record: {entries: UndoEntry[], view: {title, reason, lines}, undone}. */
 export const UNDO_FLAG = "hitUndo";
 
-/** Reports being undone on this client, so a double click undoes once. */
-const undoing = new Set();
+/** Reports being undone on this client, by id, so a double click undoes once. */
+const undoing = onceAtATime();
 
 /**
  * @param {ChatMessage|undefined} message
@@ -91,11 +92,10 @@ async function restore(actor, entry) {
  */
 async function undoHit(message) {
 	const state = undoState(message);
-	if (!state || !game.user.isGM || undoing.has(message.id)) return;
+	if (!state || !game.user.isGM || undoing.busy(message.id)) return;
 	const refusal = refusalFor(message, state);
 	if (refusal) return warn(`spycraft.hitUndo.refused.${refusal}`);
-	undoing.add(message.id);
-	try {
+	await undoing(message.id, async () => {
 		for (const entry of state.entries) {
 			const actor = fromUuidSync(entry.actor);
 			await restore(actor, entry);
@@ -108,9 +108,7 @@ async function undoHit(message) {
 		}
 		const content = await renderCard("damage-report", { ...state.view, undone: t("spycraft.hitUndo.undone", { name: game.user.name }) });
 		await message.update({ content, [`flags.${SYSTEM_ID}.${UNDO_FLAG}.undone`]: true });
-	} finally {
-		undoing.delete(message.id);
-	}
+	});
 }
 
 /**
