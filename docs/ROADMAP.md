@@ -5657,6 +5657,42 @@ read in `.extract/pages/` first. Details in `docs/design/architecture.md`, "A co
   drawer's typed mark and its icon button, in a window the batch already draws) and the `text-centring` skill for
   that button.
 
+### M159: The other conflicts against the book (built; not yet smoke-tested in Foundry)
+`docs/plans/m157-m162.md` §3, M159 items 1–14. The pages the numbers rest on (p139, p236–237, p373–376, p382–383, p388,
+p460) were read in `.extract/pages/` first. Details in `docs/design/architecture.md`, "The other conflicts against the
+book (M159)".
+- **1. Seize Control** starts a program resident on the target (uploaded, or its owner's and idle) or one of the
+  winner's own, stops one, or takes 1 device the target controls until the next round's reveal (`seizeDevice`; the
+  stage lists it).
+- **2. A won system** is held from its owner (`heldFromOwner`): the owner's core commands are refused, naming who holds
+  it, until a hack back succeeds; the gear sheet says so.
+- **3.** The Core Command Advantage keeps Authorize/Restrict User, to authorize only (`lockModesFor`).
+- **4.** Internal Access with no Access Point offers "At one of the system's terminals" (`setup.terminal`): the
+  hacker's Computer Rating is the system's less 2 (p374).
+- **5.** Search System asks how broad the search is and scales Table 2.33's time by it, rounded down (`searchMinutes`).
+- **6.** Upload Program, a purge and an Extract File outside a hack wait on the game clock (`pendingCommands`), with
+  "Finish now" for the GC on the computer's sheet. Extract File is a command the system runs; from a hack's Advantage
+  it starts the side's transfer.
+- **7–8.** Left as they are (Q3, Q4).
+- **9.** Charm, Disappoint and a seduction's end give an agent or a villain a personal shift (p460) toward the other
+  side's characters (`personal` changes), in place of the disposition they don't have.
+- **10.** The quick interrogation's DC takes the Prey's Table 6.11 modifiers.
+- **11.** A Prey who wins a manhunt can't be found by anyone for the rest of the scene (a `barred` effect with its
+  `scene`, dropped at the scene's end).
+- **12.** The money offer is typed as cash, read against the Prey's bribe minimum (`moneyOffer`, `bribeFloor`); under it
+  is no offer, and the reveal takes it from an agent's cash.
+- **13.** The dossier's cap has no skill condition (data; the gear items, three premades and the Illuminatus carry a
+  new `rulesVersion`). A subject on the dossier, the optional half, isn't built.
+- **14.** Not built (Q5). Slip's reading is written down in the architecture.
+- Unit tests: 18,099 before; 18,123 after, all passing (`tests/rules/m159-conflicts.test.js`; two older tests now
+  expect M159's commands and the dossier's switched skill). `npm run lint` and `npm run build` pass. Packs changed:
+  the seven dossiers, three premade agents and the Illuminatus (`npm run pack` with Foundry closed).
+- **Not run (no Foundry in the cloud session):** `tests/foundry/m159-conflicts.smoke.js` (the terminal, a seized
+  device, the held system on the sheet, a purge finished now, the money offer, a manhunt's scene bar, a seduction's
+  personal shift), `core-commands.smoke.js` (changed: the upload and the purge now wait on the clock), the layout
+  batch's new M159 test (the terminal tick, the seized devices, the money offer) and the `text-centring` skill for the
+  sheet's Finish now button.
+
 ### M160: The round at the table (built; not yet smoke-tested in Foundry)
 `docs/plans/m157-m162.md` §3, M160 items 1–9. No page numbers changed; the pages the window reads (p365–369, p381,
 p388) were the ones M157 and M158 read. Details in `docs/design/architecture.md`, "The round at the table (M160)".
@@ -5713,7 +5749,7 @@ order and the open questions are in `docs/plans/m149-m156.md`. M149–M156 are b
 Five auditors read p365–390 against the code, the conflict window as played, and the conflict code for faults and for
 what a player's client can write. The engine and its 137 Strategies are sound and brainwashing has no gap. Chases have
 gaps where they meet vehicles and attacks, a few queries trust the asker, and the window asks a lot of clicks and keeps
-no record. The briefs and open questions are in `docs/plans/m157-m162.md`. M157, M158 and M160 are built (above).
+no record. The briefs and open questions are in `docs/plans/m157-m162.md`. M157–M160 are built (above).
 
 - **M157: A conflict's state.** Dice a player can mint, prompts skipped after failing, End and Start Chase run twice,
   combats deleted or stepped back, Fade above 7, a seduction's end undone.

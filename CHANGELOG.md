@@ -783,6 +783,23 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
   - A Crisis taken in the round the Lead ends a chase is rolled before the chase ends. A chase of ships against ships
     has 2-minute rounds without the GC ticking it. An attack between two groups of a chain that aren't one pair
     reaches across both pairs' distances.
+- The other conflicts against the book (M159):
+  - Seize Control can start a program from the winner's own computer or one the target's owner holds idle, and can
+    take one of the target's devices until the next round's reveal; the window lists what's seized.
+  - A hacker who wins a system holds it: its owner's core commands are refused, naming who holds it, until a hack
+    back succeeds. The Core Command Advantage may authorize a user, never lock one out.
+  - Internal Access offers "At one of the system's terminals", at the system's Power Rating less 2.
+  - Search System asks how broad the search is and scales its time by Table 2.33.
+  - Uploads, purges and file copies outside a hack wait on the game clock; the computer's sheet lists them, and the
+    GC can finish them at once. Extract File can be run from the core commands.
+  - Charm, Disappoint and a seduction's end give an agent or villain a personal shift for the scene, in place of a
+    disposition.
+  - The quick interrogation's DC counts the Prey's Table 6.11 modifiers. A Prey who wins a manhunt can't be found
+    again that scene.
+  - An interrogation's money offer is typed as cash against the Prey's bribe minimum, and paid from the
+    interrogator's cash at the reveal.
+  - A dossier raises its holder's cap on any of their Conflict checks, a skill a Strategy or Twist switched to
+    included.
 - The round at the table (M160):
   - A player is told when a conflict needs their pick, roll or Advantages: a notice, the window brought forward and a
     sound they can turn off. Tabs, and a chain's pairs, are marked while they wait on you.

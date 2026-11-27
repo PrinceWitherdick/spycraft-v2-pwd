@@ -195,6 +195,21 @@ Object.assign(HANDLERS, {
 		}
 	},
 
+	/**
+	 * A device Seize Control took from the target computer (p375; M159): held until Step 2 of the next round, when the
+	 * reveal lets it go. GM only, from the core command that spent the Advantage.
+	 */
+	seizeDevice: {
+		gm: true,
+		async run(conflict, { side, device }) {
+			const name = String(device ?? "").trim().slice(0, 200);
+			if (conflict.type !== "hacking" || conflict.status !== "active" || !SIDES.includes(side) || !name) return { warning: "spycraft.conflict.notNow" };
+			conflict.sides[side].seized = [...(conflict.sides[side].seized ?? []), { name, round: conflict.round }];
+			await save(conflict);
+			return null;
+		}
+	},
+
 	/** Give back a core command spent on one that didn't run (core-commands.js; M157). GM only. */
 	refundCommand: {
 		gm: true,

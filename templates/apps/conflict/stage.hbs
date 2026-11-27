@@ -37,6 +37,14 @@
 		</ul>
 	</section>
 	{{/if}}
+	{{#if stage.seized.length}}
+	<section class="spycraft-conflict__applied-box">
+		<h3 class="spycraft-heading">{{localize "spycraft.coreCommand.seizedHeading"}}</h3>
+		<ul class="spycraft-conflict__applied">
+			{{#each stage.seized}}<li>{{this}}</li>{{/each}}
+		</ul>
+	</section>
+	{{/if}}
 	{{#if stage.foot}}
 	<footer class="spycraft-conflict__stage-foot">
 		{{#each stage.concede}}<button type="button" class="spycraft-conflict__concede" data-action="concede" data-side="{{key}}"><i class="fa-solid fa-flag" inert></i> {{label}}</button>{{/each}}

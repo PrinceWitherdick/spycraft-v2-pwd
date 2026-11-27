@@ -33,6 +33,7 @@ import "./conflict/actions-table.js";
 export { STEPS } from "./conflict/constants.js";
 export {
 	allConflicts,
+	bribeFloor,
 	moveConflict,
 	canTwist,
 	conflictList,

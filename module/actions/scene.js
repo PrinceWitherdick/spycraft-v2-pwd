@@ -256,6 +256,10 @@ export async function endScene() {
 	// An infiltrator a Convert won over may try to break free at each scene's end (p379).
 	const { endSceneConverted } = await import("./conflict-scenes.js");
 	await endSceneConverted();
+	// A manhunt's Prey who escaped can be found again (p388; M159).
+	const { intelEffects, settleEffects } = await import("./intel.js");
+	const { sceneBarsEnded } = await import("../rules/intel.js");
+	if (sceneBarsEnded(intelEffects()).length !== intelEffects().length) await settleEffects((effects) => sceneBarsEnded(effects));
 	const { setIntelPhase, startScriptedScene } = await import("./mission.js");
 	await setIntelPhase(false);
 	// The next scene may be scripted dramatic in the ledger's scene list, and starts so, free (p426, p432; M125).

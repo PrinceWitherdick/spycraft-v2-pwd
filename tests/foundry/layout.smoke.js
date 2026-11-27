@@ -465,6 +465,53 @@ describe("layout", () => {
 		expect(measured, "the M160 pieces").toBeGreaterThan(5);
 	}, BUILDING);
 
+	// What M159 adds: a hack's setup with the terminal tick under Internal Access, the stage's seized devices, and an
+	// interrogation's money offer with its hint.
+	it("the conflict tracker's terminal tick, seized devices and money offer (M159)", async () => {
+		const { conflictAction } = await import("../../module/actions/conflict.js");
+		const { ConflictTracker } = await import("../../module/apps/ConflictTracker.js");
+		const { SYSTEM_ID } = await import("../../module/system-id.js");
+		const [hacker, owner, cop] = await Promise.all([
+			makeActor("agent", { name: "Layout hacker" }), makeActor("agent", { name: "Layout sysop" }), makeActor("agent", { name: "Layout cop" })
+		]);
+		const findings = [];
+		let measured = 0;
+		const audit = (where, element) => {
+			expect(element, where).toBeTruthy();
+			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
+			measured += auditLayout(element, { all: true }).length;
+		};
+		const shown = async (id, selector) => {
+			await ConflictTracker.show(id);
+			return waitFor(() => {
+				const app = foundry.applications.instances.get(`${SYSTEM_ID}-conflicts`);
+				return app?.rendered && app.selected === id && app.element?.querySelector(selector) ? app : null;
+			}, { message: selector });
+		};
+		const hack = await game.system.api.startConflict({ type: "hacking", name: "Layout hack", sides: { a: { actors: [hacker.uuid] }, b: { actors: [owner.uuid] } } });
+		await conflictAction("patch", { id: hack.id, path: "setup.access", value: "internal" });
+		await conflictAction("seizeDevice", { id: hack.id, side: "a", device: "Layout lobby camera" });
+		const opened = (app) => {
+			const drawer = app.element.querySelector("details.spycraft-conflict__drawer");
+			if (drawer) drawer.open = true;
+			return app;
+		};
+		let app = opened(await shown(hack.id, "[data-path='setup.terminal']"));
+		audit("the terminal tick", app.element.querySelector("[data-path='setup.terminal']").closest(".form-group"));
+		app = await shown(hack.id, ".spycraft-conflict__applied-box");
+		audit("the seized devices", app.element.querySelector(".spycraft-conflict__applied-box"));
+		const interrogation = await game.system.api.startConflict({ type: "interrogation", name: "Layout offer", sides: { a: { actors: [cop.uuid] }, b: { actors: [owner.uuid] } } });
+		await conflictAction("patch", { id: interrogation.id, path: "setup.incentives.money", value: true });
+		await conflictAction("patch", { id: interrogation.id, path: "setup.moneyOffer", value: 5000 });
+		app = opened(await shown(interrogation.id, "[data-path='setup.moneyOffer']"));
+		audit("the money offer", app.element.querySelector("[data-path='setup.moneyOffer']").closest(".form-group"));
+		await conflictAction("end", { id: hack.id, winner: "none" });
+		await conflictAction("end", { id: interrogation.id, winner: "none" });
+		await app.close({ animate: false });
+		expect(findings, listed(findings)).toEqual([]);
+		expect(measured, "the M159 pieces").toBeGreaterThan(2);
+	}, BUILDING);
+
 	// What M125 adds: the ledger's Mission Design section (plot, a scene list with a dramatic tick, a reserve event and
 	// its Bring now) and a crucial check objective's Post task; a special NPC's shots and Reload under big budget, with
 	// its carried line; a Rival Approach card's Team accepts and Someone refuses; and the award card's withheld line.

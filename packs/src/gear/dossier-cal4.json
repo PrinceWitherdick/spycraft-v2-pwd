@@ -36,11 +36,6 @@
 				"field": "cap",
 				"value": 16,
 				"when": {
-					"skill": [
-						"manipulate",
-						"intimidate",
-						"investigation"
-					],
 					"conflict": [
 						"brainwashing",
 						"interrogation",
@@ -56,7 +51,7 @@
 				"text": "A cover identity its subject uses against you counts 4 lower in Power Rating."
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "650a23f34f7928e9",

@@ -1,5 +1,5 @@
 import { t, warn } from "../../i18n.js";
-import { dispositionShift, endingDisposition, fadeIdentities, limitedShift, shredIdentities } from "../../rules/conflict-play.js";
+import { dispositionShift, endingDisposition, fadeIdentities, limitedShift, personalShiftSign, shredIdentities } from "../../rules/conflict-play.js";
 import { memoryDc } from "../../rules/conflict-endings.js";
 import { SIDES, advantageNumbers, infiltratedOrganization, otherSide, roleOf, sideOf } from "../../rules/conflicts.js";
 import {
@@ -17,12 +17,14 @@ import {
 	hackSettled,
 	intelKinds,
 	intelPieces,
+	spurnedCap,
 	spurnedEffect,
 	wonOverBy
 } from "../../rules/intel.js";
 import { postNote } from "../../chat/cards.js";
 import { CONDITIONING_FLAG } from "../../rules/medicine.js";
 import { SILVER_TONGUE, flooredLoss } from "../../rules/standing.js";
+import { SETTINGS, getSetting } from "../../settings.js";
 import { SYSTEM_ID } from "../../system-id.js";
 import { damageAttribute } from "../attribute-damage.js";
 import { chooseMany, chooseOption, previewCheck } from "../check.js";
@@ -51,7 +53,7 @@ export function coverItemsOf(side) {
 
 /**
  * A change waiting for the GM.
- * @param {string} kind "cover", "disposition", "note", "site", "intel", "intelNote", "relocate" or "conditioning".
+ * @param {string} kind "cover", "disposition", "personal", "note", "site", "intel", "intelNote", "relocate" or "conditioning".
  * @param {string} text What it does, in words.
  * @param {object} data What applying it needs.
  * @returns {object}
@@ -96,17 +98,33 @@ function coverChanges(side, { shred = 0, shredExtra = 0, fade = 0, blowAll = fal
  * @returns {object[]}
  */
 function dispositionChanges(conflict, { from, toward, steps = 0, limit = null, grade = null, lasts = null }) {
-	const npcs = charactersOf(conflict.sides[sideOf(conflict, from)]).filter((actor) => actor.type === "npc" && !actor.system.dispositionImmune);
-	const agents = charactersOf(conflict.sides[sideOf(conflict, toward)]).filter((actor) => actor.type === "agent");
-	return npcs.flatMap((npc) => agents.flatMap((agent) => {
+	const movers = charactersOf(conflict.sides[sideOf(conflict, from)]);
+	const others = charactersOf(conflict.sides[sideOf(conflict, toward)]);
+	const npcs = movers.filter((actor) => actor.type === "npc" && !actor.system.dispositionImmune);
+	const agents = others.filter((actor) => actor.type === "agent");
+	// A player character or villain has no disposition: they take a personal shift of one step toward each character of
+	// the other side instead, which ends with the scene (p460; M159).
+	const sign = personalShiftSign({ steps, grade });
+	const personal = sign ? movers.filter(takesPersonalShifts).flatMap((actor) => others.filter((other) => other !== actor).map((other) => change("personal",
+		t(sign > 0 ? "spycraft.conflict.changes.personalUp" : "spycraft.conflict.changes.personalDown", { name: actor.name, other: other.name }),
+		{ actor: actor.uuid, toward: other.uuid, steps: sign }))) : [];
+	return [...personal, ...npcs.flatMap((npc) => agents.flatMap((agent) => {
 		const current = npc.system.dispositionToward(agent.id);
 		const to = grade ?? limitedShift(current, steps, limit);
 		if (to === current) return [];
 		return [change("disposition", t("spycraft.conflict.changes.disposition", {
 			name: npc.name, agent: agent.name, from: t(`spycraft.disposition.grades.${current}`), to: t(`spycraft.disposition.grades.${to}`)
 		}), { npc: npc.uuid, agent: agent.id, to, force: Boolean(grade), lasts })];
-	}));
+	}))];
 }
+
+/**
+ * Whether a character takes a personal shift in place of a disposition (p460): a player character or a villain, as
+ * module/actions/campaign-play.js reads it.
+ * @param {Actor} actor
+ * @returns {boolean}
+ */
+const takesPersonalShifts = (actor) => actor?.type === "agent" || (actor?.type === "npc" && Boolean(actor.system.dispositionImmune));
 
 /**
  * A conditioning episode for a character's record, which Therapy may later clear (Table 2.34, p145; M116).
@@ -370,7 +388,10 @@ export function hackParties(conflict) {
  * @param {object} conflict
  * @returns {object|null} The bar.
  */
-export const conflictBarred = (conflict) => barredBy(intelEffects(), conflict.type, hackParties(conflict));
+export const conflictBarred = (conflict) => barredBy(intelEffects(), conflict.type, hackParties(conflict), { scene: sceneNow() });
+
+/** @returns {number} The scene now, as the scene count has it, which a manhunt's escape lasts for (p388; M159). */
+const sceneNow = () => Number(getSetting(SETTINGS.sceneCount)) || 1;
 
 /**
  * What a finished hack does to the effects that outlast it (p375–376, p379): the winner's control of the system, and
@@ -419,7 +440,7 @@ export function endingEffects(conflict, winner, reason = "") {
 	// A brainwashed Prey loses all memory of it (p372), which a Medicine/Therapy task may bring back (p370).
 	const altered = conflict.type === "brainwashing" && winner === "predator" ? alteredEffect(conflict) : null;
 	if (altered) effects.push(altered);
-	const bar = conflictBar(conflict.type, winner, parties, reason);
+	const bar = conflictBar(conflict.type, winner, parties, reason, { scene: sceneNow() });
 	if (bar) {
 		effects.push({
 			...bar, source: conflict.name,
@@ -540,6 +561,16 @@ export async function applyChange(entry) {
 			const npc = actorOf(entry.npc);
 			if (!npc) return false;
 			await setDisposition(npc, entry.agent, entry.to, { force: entry.force, lasts: entry.lasts ?? null });
+			return true;
+		}
+		// A player character's or villain's personal shift (p460; M159); a spurned Prey's never rises (p390).
+		case "personal": {
+			const actor = actorOf(entry.actor);
+			const other = actorOf(entry.toward);
+			if (!actor || !other) return false;
+			if (entry.steps > 0 && spurnedCap(intelEffects(), actor.uuid, other.uuid)) return false;
+			const { shiftPersonalDisposition } = await import("../campaign-play.js");
+			await shiftPersonalDisposition(actor, other.id, entry.steps);
 			return true;
 		}
 		case "note": {

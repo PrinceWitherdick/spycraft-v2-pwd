@@ -27,6 +27,7 @@ import {
 	rememberedPick,
 	rollForHelper,
 	rollForPrompt,
+	bribeFloor,
 	rollForSide,
 	sideAdvantages,
 	sideCheck,
@@ -41,7 +42,7 @@ import {
 	suggestedLead
 } from "../actions/conflict.js";
 import { bestCards, cardShown, endingUnsettled, handAdvantages, keptCounts, nudges, pickerExtras, randomCard, untaken } from "../rules/conflict-table.js";
-import { checkLabel, checkTitle, localizeMessage, signed, skillLabel, t, warn } from "../i18n.js";
+import { checkLabel, checkTitle, localizeMessage, money, signed, skillLabel, t, warn } from "../i18n.js";
 import { PURSUITS, PURSUIT_TYPES } from "../rules/conflict-play.js";
 import { findStrategy } from "../rules/conflict-strategies.js";
 import {
@@ -144,6 +145,19 @@ function fleetDistance(conflict) {
 }
 
 /**
+ * What an interrogation's money offer comes to, for its field (Table 6.11 ††; M159).
+ * @param {object} conflict
+ * @returns {string}
+ */
+function moneyHint(conflict) {
+	const setup = conflict.setup;
+	const minimum = money(bribeFloor(conflict));
+	if (!Number.isFinite(setup.moneyOffer)) return t("spycraft.conflict.fields.moneyOfferHint", { minimum });
+	if (setup.moneyShort) return t("spycraft.conflict.fields.moneyShortHint", { minimum });
+	return t("spycraft.conflict.fields.moneyDoublingsHint", { minimum, count: setup.moneyDoublings ?? 0, bonus: signed(2 + 2 * (setup.moneyDoublings ?? 0)) });
+}
+
+/**
  * The type's own setup fields.
  * @param {object} conflict
  * @returns {object[]}
@@ -179,6 +193,9 @@ function setupFields(conflict) {
 				// A hack may run alongside a combat, a round of it spanning its length in combat rounds (p373; M124).
 				combatField(conflict),
 				field(s("access"), "select", setup.access, { options: choices(ACCESS, "spycraft.conflict.access") }),
+				// Internal Access may be from one of the system's own terminals, at its Power Rating less 2, or from a computer
+				// the hacker plugged in (p374; M159). An Access Point's terminal is set already.
+				...(setup.access === "internal" && !setup.accessPoint ? [field(s("terminal"), "checkbox", Boolean(setup.terminal), { hint: t("spycraft.conflict.fields.terminalHint") })] : []),
 				field(s("security"), "number", setup.security),
 				field(s("priorBackDoor"), "number", setup.priorBackDoor, { nullable: true }),
 				field(s("silhouettes"), "number", setup.silhouettes),
@@ -211,7 +228,10 @@ function setupFields(conflict) {
 					name: key, label: t(`spycraft.conflict.incentive.${key}`), disabled: refusedByFreePrey(setup, "incentive", key),
 					...(refusedByFreePrey(setup, "incentive", key) ? { hint: t("spycraft.conflict.fields.refusedHint") } : {})
 				})),
-				field(s("moneyDoublings"), "number", setup.moneyDoublings),
+				// The money offered, read against the Prey's bribe minimum (Table 6.11 ††, p383; M159).
+				...(incentivesOf(setup).includes("money") ? [field(s("moneyOffer"), "number", setup.moneyOffer, {
+					nullable: true, min: 0, hint: moneyHint(conflict)
+				})] : []),
 				field(s("clues"), "number", setup.clues)
 			];
 		case "manhunt":
@@ -703,6 +723,9 @@ export class ConflictTracker extends SingletonApp {
 			return ROUND_GRANTS.filter((grant) => left[grant] > 0)
 				.map((grant) => ({ key: side.key, grant, label: t(`spycraft.coreCommand.use.${grant}`, { name: side.label, count: left[grant] }) }));
 		}) : [];
+		// The devices Seize Control took, until the next round's reveal (p375; M159).
+		context.seized = conflict.type === "hacking" ? ordered.flatMap((side) => (conflict.sides[side.key].seized ?? [])
+			.map((entry) => t("spycraft.coreCommand.seizedLine", { name: side.label, device: entry.name, computer: conflict.sides[otherSide(side.key)].label }))) : [];
 		// The changes still waiting, where the GC is looking as the round ends (M160 item 5).
 		context.pending = isGM && ["next", "ended"].includes(stage) ? pendingChanges(conflict) : [];
 		// A finished conflict's ending: the winner's player asks for a move, the GC confirms or turns it down, and either
@@ -1400,7 +1423,11 @@ export class ConflictTracker extends SingletonApp {
 		} else if (conflict.type === "manhunt") numbers = quickManhunt({ lead: conflict.lead, blend: bonus("blend", "cha") });
 		else {
 			const situation = sideModifiers(conflict, predator);
-			numbers = quickInterrogation({ bluff: bonus("bluff", "cha"), force: conflict.setup.force, situation: { check: situation.modifier, error: situation.error } });
+			// The Prey's Table 6.11 modifiers move the DC (p382; M159).
+			const held = sideModifiers(conflict, prey);
+			numbers = quickInterrogation({
+				bluff: bonus("bluff", "cha"), force: conflict.setup.force, situation: { check: situation.modifier, error: situation.error }, prey: { check: held.modifier }
+			});
 		}
 		const task = QUICK_VERSIONS[conflict.type].how === "task";
 		const form = await askFields({

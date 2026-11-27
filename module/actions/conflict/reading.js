@@ -31,6 +31,7 @@ import { lockedOptions, otherStrategyOpen } from "../../rules/vehicle-feats.js";
 import { bailOutOptions } from "../../rules/drivers.js";
 import { SETTINGS, getSetting, setSetting } from "../../settings.js";
 import { previewCheck } from "../check.js";
+import { bribeMinimum } from "../../rules/social.js";
 import { knowersFrom } from "../intel.js";
 import { actorRules, perRun, usesLeftFor, workingFeatNames } from "../feat-rules.js";
 import { currentThreatLevel } from "../threat-level.js";
@@ -109,6 +110,17 @@ export function groupPairs(conflict) {
  * @param {object} side
  * @returns {Actor[]}
  */
+/**
+ * The least an interrogation's money offer may be: a bribe's minimum for the Prey (Table 6.11 ††, p383, p123; M159).
+ * @param {object} conflict
+ * @returns {number}
+ */
+export function bribeFloor(conflict) {
+	const prey = actorOf(conflict.sides[sideOf(conflict, "prey")]?.roller);
+	const system = prey?.system ?? {};
+	return bribeMinimum({ special: Boolean(system.special), wealth: system.grades?.wealth ?? 0, careerLevel: system.careerLevel ?? 1 });
+}
+
 export const charactersOf = (side) => (side.actors ?? []).map(actorOf).filter((actor) => actor?.system?.isCharacter);
 
 /**

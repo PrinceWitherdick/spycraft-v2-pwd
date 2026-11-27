@@ -681,6 +681,23 @@ export const INTERROGATION_MODIFIERS = Object.freeze({
 export const MONEY_DOUBLING = 2;
 
 /**
+ * What an interrogation's money offer comes to (Table 6.11 ††, p383; M159): the least is a bribe's minimum for the Prey
+ * (p123), and each time the offer doubles it, the bonus rises by +2. Less than the minimum is no offer.
+ * @param {number} offer The cash offered.
+ * @param {number} minimum The Prey's bribe minimum (module/rules/social.js bribeMinimum).
+ * @returns {{doublings: number, short: boolean}|null} Null when there's no minimum to read it by.
+ */
+export function moneyOffer(offer, minimum) {
+	const least = Number(minimum) || 0;
+	if (least <= 0) return null;
+	const cash = Math.max(0, Number(offer) || 0);
+	if (cash < least) return { doublings: 0, short: true };
+	let doublings = 0;
+	while (cash >= least * 2 ** (doublings + 1)) doublings++;
+	return { doublings, short: false };
+}
+
+/**
  * Table 6.11's daggered rows (p383; M124): a Prey who may willingly leave never submits to the acts of violence,
  * killing or torture, nor to any incentive (the dagger is on the Incentive heading), and most of the acts expose.
  */
@@ -1230,6 +1247,8 @@ export function situationModifiers(conflict, role, { vehicle = null } = {}) {
 				let check = 0;
 				let error = 0;
 				for (const key of incentivesOf(setup)) {
+					// An offer under the Prey's bribe minimum is no offer (Table 6.11 ††; M159).
+					if (key === "money" && setup.moneyShort) continue;
 					const entry = INTERROGATION_MODIFIERS.incentive[key];
 					check += entry.check[index] + (key === "money" && role === "predator" ? MONEY_DOUBLING * Math.max(0, setup.moneyDoublings ?? 0) : 0);
 					error += entry.error[index];

@@ -50,7 +50,7 @@ import { TIER_OFFSETS } from "../module/rules/npc-tables.js";
 import { REQUIREMENT_STATS, SOFTWARE, STRATEGIES } from "../module/rules/conflict-strategies.js";
 import { STAGES } from "../module/rules/conflict-view.js";
 import { EFFECT_KINDS, FACT_KINDS, INTEL_NOTES } from "../module/rules/intel.js";
-import { CORE_COMMANDS, ROUND_GRANTS, STOP_PROGRAM } from "../module/rules/core-commands.js";
+import { CORE_COMMANDS, ROUND_GRANTS, SEIZE_DEVICE, STOP_PROGRAM } from "../module/rules/core-commands.js";
 import {
 	ACCESS, ADVANTAGES, APPROACHES, CHASE_DISTANCE, CHASE_MODES, CONFLICT_KEYS, CONFLICT_TYPES, CRISIS, INTERROGATION_MODIFIERS,
 	INTERROGATION_RISK, MANHUNT_MODIFIERS, MANHUNT_RADIUS, PUBLICITY, ROLES, ROOM_GRADES
@@ -313,7 +313,7 @@ describe("localization", () => {
 		...under("intel.facts", [...FACT_KINDS.filter((kind) => kind !== "location"), "located", "unlocated"]),
 		...under("intel.effects", EFFECT_KINDS),
 		// A computer's core commands (module/actions/core-commands.js, M45).
-		...under("coreCommand.commands", [...Object.keys(CORE_COMMANDS), STOP_PROGRAM, "powerUp"]),
+		...under("coreCommand.commands", [...Object.keys(CORE_COMMANDS), STOP_PROGRAM, SEIZE_DEVICE, "powerUp"]),
 		...under("coreCommand.times", [...new Set(Object.values(CORE_COMMANDS).map((command) => command.time))]),
 		...under("coreCommand.use", ROUND_GRANTS),
 		...under("intel.note", Object.keys(INTEL_NOTES)),

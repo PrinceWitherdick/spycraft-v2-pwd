@@ -7402,6 +7402,61 @@ descends.
 - The fastest vehicle's bonus on a side's opposed check is its leader's: the check is the leader's.
 - Bail Out!'s Long Gone still crashes a side at the round's end without taking it out of the chase.
 
+## The other conflicts against the book (M159)
+
+`docs/plans/m157-m162.md` §3, M159 items 1–14. The pages (p139, p236–237, p373–376, p382–383, p388, p460) were read in
+`.extract/pages/` first. The pure parts are in `module/rules/core-commands.js`, `intel.js`, `conflicts.js`,
+`conflict-endings.js` and `conflict-play.js`; the rest in `module/actions/core-commands.js` and the conflict actions.
+
+- **Seize Control** (p375) offers `executeProgram`, `stopProgram` and `seizeDevice`. A program resident in the system
+  is one uploaded to it (`foreign`) or one its owner holds and isn't running (`stored`, `s:<id>`), and any non-owner
+  grant may start either. Seize Control may also start one of the winner's own programs (`winner`, `w:<uuid>`), which
+  goes on the target as a running foreign program (a Virus infects it). A seized device is free text, kept on the side
+  as `seized: [{name, round}]` and dropped by the reveal of a later round (Step 2). The stage lists them.
+- **A won system** (p376): `heldFromOwner(effects, computer, owners)` finds a `control` effect on the computer held by
+  someone other than its owner's character and organization. While one stands, the owner's grant is refused with who
+  holds it, and the gear sheet says so. A hack back that the owner wins clears it (`controlSettled`).
+- **Authorize/Restrict User** is no longer `lockOut`: the Core Command Advantage keeps it, to authorize only
+  (`lockModesFor`). Purge, Power Down and Change Network Structure stay barred.
+- **A terminal** (p374): with Internal Access and no Access Point, `setup.terminal` puts the hacker at one of the
+  system's terminals; `refreshSide` sets their Computer Rating to the system's less 2, and back when it's unticked. A
+  typed Rating stands.
+- **Search System** (p376, p139) asks the topic too; `searchMinutes` multiplies the source's time by the Desired
+  Information row's factor (`SEARCH_TOPICS`, read from the DC table), rounded down. Under a minute says so.
+- **Commands on the clock** (p376). Upload Program, Initiate System Purge and an Extract File outside a hack go in the
+  computer's `pendingCommands` flag with when they're `due` (world seconds): an upload's and an extract's full rounds
+  at 6 seconds each (an extract's Research minutes first), a purge's minutes. `updateWorldTime` on the active GM's
+  client finishes what's due: the program lands, the purge cleans the system and its back doors, the file arrives. The
+  gear sheet lists what's under way and gives the GC "Finish now". An Extract File from a hack's Advantage starts the
+  side's transfer (`startTransfer`), with its −4 while it outlasts the round. Extract File is now a command this system
+  carries out (`data`), for a controller and the Advantage.
+- **Personal shifts** (p460): `dispositionChanges` gives each player character or villain on the moving side a
+  `personal` change toward each character of the other side, one step by `personalShiftSign` (a shift's sign, or a
+  grade set outright against neutral). Applied with `shiftPersonalDisposition`; a spurned Prey's never rises (p390).
+  The scene's end clears them, as before.
+- **The quick interrogation** (p382): the Prey's Table 6.11 modifiers (`sideModifiers` for the Prey) move the DC.
+- **A manhunt's escape** (p388): a Prey's win that isn't called off for publicity sets a `barred` effect with the
+  `scene` (the scene count). `barredBy` with that scene bars anyone's manhunt of the Prey; `endScene` drops it
+  (`sceneBarsEnded`).
+- **The money offer** (Table 6.11 ††): `setup.moneyOffer`, typed in the setup once Money is ticked, sets
+  `moneyDoublings` against `bribeFloor` (the Prey's bribe minimum, p123) with `moneyOffer`; under the minimum is
+  `moneyShort`, and the incentive gives nothing. The reveal takes what's owed from an agent interrogator's cash
+  (`moneyPaid`); one who can't pay has made no offer. An older conflict's typed doublings still read.
+- **Dossiers** (p236–237): the cap's rule has no `skill` condition, so a Strategy or Twist that switches the skill keeps
+  it. The gear items, the premades that carry one and the Illuminatus (Permanent Record) took a new `rulesVersion`.
+
+**Readings:**
+- Slip (p372, p384, p388): its lie penalty grows by 2 each pick beyond the first, and its secrets 1 every 2 picks. The
+  sentence says each pick; the page's example reads as every 2 for secrets, and the code follows the example.
+- Table 6.6's fractions stay rounded up to the second (Q3), String along gives 2 dice each time (Q4), and Bribe isn't
+  offered in place of a conflict's check (Q5), until read together.
+
+**Known simplifications:**
+- A seized device is a name: nothing on the device's document changes.
+- An owner's idle program counts as resident in every computer the owner has.
+- Commands on the clock finish when the clock moves; a table that doesn't move it uses "Finish now".
+- The money is paid at a reveal, so an offer typed after the last reveal isn't paid.
+
 ## The round at the table (M160)
 
 `docs/plans/m157-m162.md` §3, M160 items 1–9. The pure parts are in `module/rules/conflict-table.js`; the rest in

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
 	CORE_COMMANDS,
 	POWER_UP,
+	SEIZE_DEVICE,
 	STOP_PROGRAM,
 	commandsFor,
 	foreignProgram,
@@ -23,10 +24,11 @@ describe("core commands (p376)", () => {
 	});
 
 	it("give a hacker in control every command the system plays, and the Core Command Advantage no purge or power down (p375)", () => {
-		expect(commandsFor("control")).toEqual(["alterRecords", "authorizeUser", "deleteProgram", "executeProgram", "purge", "powerDown", "searchSystem", "uploadProgram", "usePeripheral", "viewFile"]);
-		expect(commandsFor("advantage")).toEqual(["alterRecords", "deleteProgram", "executeProgram", "searchSystem", "uploadProgram", "usePeripheral", "viewFile"]);
+		expect(commandsFor("control")).toEqual(["alterRecords", "authorizeUser", "deleteProgram", "executeProgram", "extractFile", "purge", "powerDown", "searchSystem", "uploadProgram", "usePeripheral", "viewFile"]);
+		// Authorize/Restrict User stays, to authorize only (lockModesFor; M159).
+		expect(commandsFor("advantage")).toEqual(["alterRecords", "authorizeUser", "deleteProgram", "executeProgram", "extractFile", "searchSystem", "uploadProgram", "usePeripheral", "viewFile"]);
 		expect(commandsFor("advantage")).not.toContain("purge");
-		expect(commandsFor("seize")).toEqual(["executeProgram", STOP_PROGRAM]);
+		expect(commandsFor("seize")).toEqual(["executeProgram", STOP_PROGRAM, SEIZE_DEVICE]);
 		// A failed Probe's command has no such limit.
 		expect(commandsFor("probe")).toEqual(commandsFor("control"));
 		expect(commandsFor("owner")).toEqual(["deleteProgram", "purge", "powerDown", "viewFile", "searchSystem", "usePeripheral", "alterRecords", "authorizeUser"]);
@@ -36,13 +38,14 @@ describe("core commands (p376)", () => {
 	it("offer only what the computer as it stands lets run, and nothing but powering up on one that's off (p376)", () => {
 		const empty = { poweredDown: false, foreign: [], programs: [] };
 		expect(offeredCommands("owner", empty)).toEqual(["purge", "powerDown", "viewFile", "searchSystem", "usePeripheral", "alterRecords", "authorizeUser"]);
-		expect(offeredCommands("control", empty)).toEqual(["alterRecords", "authorizeUser", "purge", "powerDown", "searchSystem", "uploadProgram", "usePeripheral", "viewFile"]);
-		expect(offeredCommands("seize", empty)).toEqual([]);
+		expect(offeredCommands("control", empty)).toEqual(["alterRecords", "authorizeUser", "extractFile", "purge", "powerDown", "searchSystem", "uploadProgram", "usePeripheral", "viewFile"]);
+		// A device may always be seized (p375; M159).
+		expect(offeredCommands("seize", empty)).toEqual([SEIZE_DEVICE]);
 		const idle = { poweredDown: false, foreign: [{ running: false }], programs: [{ id: "a" }] };
-		expect(offeredCommands("seize", idle)).toEqual(["executeProgram", STOP_PROGRAM]);
+		expect(offeredCommands("seize", idle)).toEqual(["executeProgram", STOP_PROGRAM, SEIZE_DEVICE]);
 		expect(offeredCommands("owner", idle)).toEqual(["deleteProgram", "purge", "powerDown", "viewFile", "searchSystem", "usePeripheral", "alterRecords", "authorizeUser"]);
 		const running = { poweredDown: false, foreign: [{ running: true }], programs: [] };
-		expect(offeredCommands("seize", running)).toEqual([STOP_PROGRAM]);
+		expect(offeredCommands("seize", running)).toEqual([STOP_PROGRAM, SEIZE_DEVICE]);
 		const off = { ...idle, poweredDown: true };
 		expect(offeredCommands("owner", off)).toEqual([POWER_UP]);
 		expect(offeredCommands("control", off)).toEqual([]);

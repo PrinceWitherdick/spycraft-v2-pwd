@@ -1,8 +1,10 @@
 import { postNote } from "../../chat/cards.js";
-import { signed, t } from "../../i18n.js";
+import { money, signed, t } from "../../i18n.js";
 import { edgeLapsed } from "../../rules/conflict-scenes.js";
 import { findStrategy } from "../../rules/conflict-strategies.js";
-import { CONFLICT_TYPES, PACES, ROLES, SIDES, clampLead, crisisPrompts, otherSide, roleOf, sideOf, smashAfter, strategyUseRule } from "../../rules/conflicts.js";
+import {
+	CONFLICT_TYPES, PACES, ROLES, SIDES, clampLead, crisisPrompts, incentivesOf, moneyOffer, otherSide, roleOf, sideOf, smashAfter, strategyUseRule
+} from "../../rules/conflicts.js";
 import { sureRound } from "../../rules/sure-success.js";
 import { PHOTO_FINISH, calledPenalty, greatEscape, photoFinished } from "../../rules/vehicle-feats.js";
 import { capitalScaleLoses, capitalScaleRound } from "../../rules/vehicle-qualities.js";
@@ -10,6 +12,7 @@ import { SETTINGS, getSetting, setSetting } from "../../settings.js";
 import { actorRules, refundRuleUses, spendRuleUses, usesLeftFor } from "../feat-rules.js";
 import { documentOf as actorOf } from "../vehicle-feats.js";
 import {
+	bribeFloor,
 	conflictRoundLength,
 	controlsSide,
 	featMoveProblem,
@@ -28,7 +31,8 @@ import { helperRolls, readRoll, syncHelp } from "./rolls.js";
 import { durationLabel, postConflictCard, postRoundCard, save, sideName } from "./run.js";
 import { conflictBarred } from "./changes.js";
 import { leadEnding, markEnded, postEnding } from "./endings.js";
-import { buildPairs, conflictEffects, suggestedLead } from "./setup.js";
+import { buildPairs, conflictEffects, refreshSide, suggestedLead } from "./setup.js";
+import { recordCash } from "../cash.js";
 import { HANDLERS } from "./handlers.js";
 import { PATCH_RULES, altitudeWithSmash } from "./chases.js";
 import { settleCards } from "./actions-cards.js";
@@ -162,6 +166,41 @@ async function strategyUseAgain(conflict, side, before) {
  */
 export const needsGroup = (conflict, data) => (conflict.group && !data?.internal ? { warning: "spycraft.conflict.useGroup" } : null);
 
+/**
+ * Read an interrogation's money offer against the Prey's bribe minimum (Table 6.11 ††, p383; M159): each doubling of it
+ * adds +2, and less than the minimum is no offer. A blank offer leaves the doublings as they were typed before.
+ * @param {object} conflict Changed in place.
+ * @param {unknown} value The offer typed.
+ */
+function settleMoneyOffer(conflict, value) {
+	const offer = value === "" || value == null || !Number.isFinite(Number(value)) ? null : Math.max(0, Math.trunc(Number(value)));
+	conflict.setup.moneyOffer = offer;
+	const read = offer == null ? null : moneyOffer(offer, bribeFloor(conflict));
+	conflict.setup.moneyShort = Boolean(read?.short);
+	if (read) conflict.setup.moneyDoublings = read.doublings;
+}
+
+/**
+ * The interrogator pays what's still owed of the money offered (Table 6.11 ††; M159), from an agent's cash on hand. One
+ * who can't pay it has made no offer. GM only, at the reveal.
+ * @param {object} conflict Changed in place.
+ * @returns {Promise<{text: string, tone?: string}|null>} The reveal card's line.
+ */
+async function payMoneyOffer(conflict) {
+	const setup = conflict.setup;
+	if (conflict.type !== "interrogation" || !incentivesOf(setup).includes("money") || setup.moneyShort || !Number.isFinite(setup.moneyOffer)) return null;
+	const owed = setup.moneyOffer - (setup.moneyPaid ?? 0);
+	if (owed <= 0) return null;
+	const payer = actorOf(conflict.sides[sideOf(conflict, "predator")].roller);
+	const name = payer?.name ?? sideName(conflict, sideOf(conflict, "predator"));
+	if (payer?.type === "agent" && !(await recordCash(payer, -owed, t("spycraft.conflict.moneyReason", { conflict: conflict.name })))) {
+		setup.moneyShort = true;
+		return { text: t("spycraft.conflict.moneyUnpaid", { name, amount: money(owed) }), tone: "bad" };
+	}
+	setup.moneyPaid = setup.moneyOffer;
+	return { text: t("spycraft.conflict.moneyPaid", { name, amount: money(owed) }) };
+}
+
 Object.assign(HANDLERS, {
 	create: {
 		gm: true,
@@ -201,6 +240,10 @@ Object.assign(HANDLERS, {
 			const typed = /^sides\.([ab])\.(stats\.(\w+)|computer)$/.exec(path);
 			if (typed) conflict.sides[typed[1]].typed = { ...(conflict.sides[typed[1]].typed ?? {}), [typed[3] ?? "computer"]: true };
 			PATCH_RULES[conflict.type]?.(conflict, path, value);
+			// A hack from one of the system's own terminals, or back from one (p374; M159).
+			if (conflict.type === "hacking" && /^setup\.(access|terminal)$/.test(path)) refreshSide(conflict, conflict.predator);
+			// The money offered sets its doublings by the Prey's bribe minimum (Table 6.11 ††; M159).
+			if (conflict.type === "interrogation" && path === "setup.moneyOffer") settleMoneyOffer(conflict, value);
 			// A side's computer gives it its Power Rating (Table 6.6, p373).
 			const computer = /^sides\.[ab]\.computer$/.test(path) && value ? actorOf(value) : null;
 			if (computer?.system?.computer) foundry.utils.setProperty(conflict, path.replace(/computer$/, "stats.computer"), computer.system.powerValue ?? 0);
@@ -286,6 +329,14 @@ Object.assign(HANDLERS, {
 				return { warning: "spycraft.conflict.pickLost" };
 			}
 			for (const side of SIDES) conflict.strategies[side] = mine[side].strategy;
+			// An interrogator pays the money they offer once the round's checks are made (Table 6.11 ††; M159).
+			const paid = await payMoneyOffer(conflict);
+			// Step 2 of the round after Seize Control took a device: the device goes back (p375; M159).
+			for (const side of SIDES) {
+				const seized = conflict.sides[side].seized?.filter((entry) => entry.round >= conflict.round) ?? [];
+				if (seized.length) conflict.sides[side].seized = seized;
+				else delete conflict.sides[side].seized;
+			}
 			// Long Gone chosen only through Bail Out! crashes the side as the round ends (p193; module/actions/drivers.js).
 			const bailing = SIDES.filter((side) => sideStrategies(conflict, side).find((option) => option.strategy.key === conflict.strategies[side])?.bailOut);
 			for (const side of bailing) conflict.bailingOut = { ...(conflict.bailingOut ?? {}), [side]: conflict.round };
@@ -322,6 +373,7 @@ Object.assign(HANDLERS, {
 				};
 			});
 			lines.push(...calls);
+			if (paid) lines.push(paid);
 			lines.push({ text: t("spycraft.conflict.roundLength", { length: durationLabel(conflict.duration) }) });
 			// The round's one card, which its result, Advantages and checks join (M160 item 9).
 			await postRoundCard(conflict, "reveal", { lines });

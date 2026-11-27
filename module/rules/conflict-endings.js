@@ -229,16 +229,19 @@ export function quickManhunt({ lead, blend }) {
 
 /**
  * An interrogation as a standard check (p382): Intimidate (Str for physical force, Wis for mental tricks) against the
- * target's Bluff bonus + 10, with Table 6.11's modifiers to the interrogator's check and error range still applying.
+ * target's Bluff bonus + 10, with every Table 6.11 modifier still applying. The interrogator's go on their check and
+ * error range; the Prey's, which would have gone on their Resolve check, move the DC instead (M159), so a tortured
+ * Prey's −10 makes the DC 10 lower. A standard check has no Prey roll, so the Prey's error range has nothing to widen.
  * @param {object} input
  * @param {number} input.bluff The Prey's Bluff bonus.
  * @param {"physical"|"mental"} [input.force="mental"]
  * @param {{check: number, error: number}} [input.situation] Table 6.11's modifiers to the Predator.
+ * @param {{check: number}} [input.prey] Table 6.11's modifiers to the Prey.
  * @returns {{dc: number, skill: string, attribute: string, modifier: number, error: number}}
  */
-export function quickInterrogation({ bluff, force = "mental", situation = { check: 0, error: 0 } }) {
+export function quickInterrogation({ bluff, force = "mental", situation = { check: 0, error: 0 }, prey = { check: 0 } }) {
 	return {
-		dc: Math.trunc(Number(bluff) || 0) + 10,
+		dc: Math.max(0, Math.trunc(Number(bluff) || 0) + 10 + Math.trunc(Number(prey?.check) || 0)),
 		skill: QUICK_VERSIONS.interrogation.skill,
 		attribute: force === "physical" ? "str" : "wis",
 		modifier: situation?.check ?? 0,

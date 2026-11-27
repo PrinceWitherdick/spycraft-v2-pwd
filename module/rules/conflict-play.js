@@ -181,6 +181,23 @@ export function dispositionShift(type, key, count, winner) {
 }
 
 /**
+ * Which way a conflict's disposition change moves a player character or villain, who has no disposition and takes a
+ * personal shift instead (p460; M159): one step, by the shift's sign, or for a grade set outright, by whether it's
+ * better or worse than neutral. A shift counts once, however many grades it carries.
+ * @param {{steps?: number, grade?: string|null}} shift
+ * @returns {-1|0|1}
+ */
+export function personalShiftSign({ steps = 0, grade = null } = {}) {
+	if (grade) {
+		const index = DISPOSITION_ORDER.indexOf(grade);
+		const neutral = DISPOSITION_ORDER.indexOf("neutral");
+		// Better grades come first.
+		return index < 0 || index === neutral ? 0 : index < neutral ? 1 : -1;
+	}
+	return Math.sign(Math.trunc(Number(steps) || 0));
+}
+
+/**
  * A disposition after a shift that stops at a limit: never past it, and never
  * back from a grade already beyond it.
  * @param {string} grade

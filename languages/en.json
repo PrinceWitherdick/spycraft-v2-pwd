@@ -7056,7 +7056,9 @@
         "stolen": "{name} steals or destroys 1 of {organization}'s Site benefits.",
         "forgotten": "{name} has lost the memory of 1 event of up to {hours} hours, for good. The GC says which.",
         "conspiracy": "{name} turned {count} of {organization}'s standard characters or squads. Pick who.",
-        "conditioning": "{name} carries {kind} as conditioning that Therapy may clear ({conflict})."
+        "conditioning": "{name} carries {kind} as conditioning that Therapy may clear ({conflict}).",
+        "personalUp": "{name} warms to {other}: a personal shift for the scene (p460).",
+        "personalDown": "{name} cools toward {other}: a personal shift for the scene (p460)."
       },
       "coverName": "Cover identity",
       "siteToLose": "Site that loses its benefit",
@@ -7269,7 +7271,13 @@
         "closeIn": "{name} closes to 200 ft. a Lead point",
         "closeInHint": "A performance aircraft may close to 200 ft. a Lead point to engage other aircraft (Table 6.2, p367).",
         "iceMan": "Ice Man raises",
-        "iceManHint": "The Prey's Ice Man adds 2 to one of its system's Power Ratings, to at most 10 (p39)."
+        "iceManHint": "The Prey's Ice Man adds 2 to one of its system's Power Ratings, to at most 10 (p39).",
+        "terminal": "At one of the system's terminals",
+        "terminalHint": "The hacker works at a terminal wired to the system, at its Power Rating less 2 (p374). Untick for a computer they plugged in.",
+        "moneyOffer": "Money offered",
+        "moneyOfferHint": "The least is a bribe for the Prey, {minimum}; each doubling of it adds +2 (Table 6.11). The interrogator pays it at the next reveal.",
+        "moneyShortHint": "Under the Prey's bribe minimum of {minimum}, or not paid: no offer.",
+        "moneyDoublingsHint": "{count} doubling(s) of the {minimum} minimum: {bonus} to the interrogator's check. Paid at the next reveal."
       },
       "room": {
         "open": "Open",
@@ -7879,7 +7887,10 @@
         "fewerAdvantages": "{count} Advantage(s) earned are left untaken. Apply anyway?",
         "noLegal": "This side has no legal Strategy to pick.",
         "yourMove": "{name}: {what}"
-      }
+      },
+      "moneyReason": "Money offered in {conflict}",
+      "moneyPaid": "{name} pays the {amount} offered.",
+      "moneyUnpaid": "{name} can't pay the {amount} offered, so there's no offer."
     },
     "intel": {
       "anyPrey": "anyone",
@@ -7961,7 +7972,8 @@
         "cracked": "{by} cracked {against}: a later interrogation between them this mission starts 2 lower.",
         "converted": "{against} serves {by} until the mission ends. Each scene's end brings a Will save against DC {dc} to break free.",
         "spurned": "{by} spurned {against}'s seduction: their disposition toward {against} can't rise this mission.",
-        "altered": "{by} altered {against}'s memories. A Medicine/Therapy Complex Task at DC {dc} may bring them back."
+        "altered": "{by} altered {against}'s memories. A Medicine/Therapy Complex Task at DC {dc} may bring them back.",
+        "barredScene": "{by} escaped {against}: no one can find them for the rest of this scene."
       },
       "turnedRefuses": "{name} was turned by a Conspiracy this mission and won't fight for the organization.",
       "gcOnly": "GC only"
@@ -15041,7 +15053,32 @@
       "noSoftware": "{name} has no software to upload.",
       "overLimit": "{program} won't fit: the programs running on {computer} would pass twice its Power Rating.",
       "noTarget": "The other side has no computer on record, so the GC plays these core commands.",
-      "uploaded": "{name} uploads {program} to {computer}. It takes {rounds} full round(s) (Complexity DC {dc}).",
+      "uploaded": "{program} has finished uploading to {computer}.",
+      "uploading": "{name} starts uploading {program} to {computer}. It lands after {rounds} full round(s) on the game clock (Complexity DC {dc}).",
+      "extracting": "{name} starts copying {file} out of {computer}. It arrives after {rounds} full round(s), and {minutes} minute(s) of Research first (Complexity DC {dc}).",
+      "extracted": "{file} has finished copying out of {computer}.",
+      "aFile": "a file",
+      "file": "File",
+      "purging": "{name} starts purging {computer}. It's clean in {minutes} minute(s) on the game clock.",
+      "searchedQuick": "{name} searches {computer} ({topic}): whatever matches is found in under a minute, with no check.",
+      "searchHint": "Search System takes the Research time Table 2.33 gives the system's scope, scaled by how broad the search is (p376, p139).",
+      "topic": "What it looks for (Table 2.33)",
+      "storedEntry": "{name} (the owner's, idle, Power Rating {power})",
+      "winnerEntry": "{name} (yours, Power Rating {power})",
+      "device": "Device",
+      "deviceHint": "Seize Control takes 1 device this computer controls, a camera or a lock, until Step 2 of the next round (p375).",
+      "seizedDevice": "{name} seizes {device} from {computer} until Step 2 of the next round.",
+      "seizedHeading": "Seized devices",
+      "seizedLine": "{name} controls {device} ({computer}'s) until the next round's reveal.",
+      "heldBy": "{name} holds {computer}. Its owner has none of its core commands until a hack back succeeds.",
+      "heldLine": "Held by {name} since their hack. Its owner has none of its core commands until a hack back succeeds.",
+      "pendingLine": "Under way: {label}, about {rounds} round(s) ({minutes} minute(s)) to go.",
+      "finishNow": "Finish now",
+      "pending": {
+        "uploadProgram": "uploading {program}",
+        "extractFile": "copying {file} out",
+        "purge": "a system purge"
+      },
       "executed": "{name} runs {program} on {computer}.",
       "infected": "{name} runs {program} on {computer}. The Virus takes {lost} off its Power Rating.",
       "stopped": "{name} stops {program} on {computer}.",
@@ -15053,7 +15090,7 @@
       "viewing": "{name} calls up a file on {computer}, then reads {pages} page(s) a round.",
       "peripheral": "{name} works a device through {computer}. A skill check made through it is at {penalty}.",
       "scope": "The system's scope (Table 2.33)",
-      "searched": "{name} searches {computer}: whatever matches is found in {minutes} minute(s), with no check.",
+      "searched": "{name} searches {computer} ({topic}): whatever matches is found in {minutes} minute(s), with no check.",
       "altering": "{name} alters or deletes records on {computer}. Unseen, it takes a Falsify/Forgery check.",
       "lockHint": "Restrict a user from this computer's core commands, or authorize one again (p376).",
       "lockMode": "Do what",
@@ -15085,7 +15122,8 @@
         "usePeripheral": "Use peripheral",
         "viewFile": "View file",
         "stopProgram": "Stop program",
-        "powerUp": "Power up"
+        "powerUp": "Power up",
+        "seizeDevice": "Seize a device"
       },
       "times": {
         "full": "1 full action",

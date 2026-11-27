@@ -16,6 +16,7 @@ import {
 	iceManRating,
 	infiltratedOrganization,
 	largePreyCount,
+	otherSide,
 	infiltrationStartingLead,
 	interrogationStartingLead,
 	roleOf,
@@ -112,7 +113,10 @@ export function refreshSide(conflict, sideKey) {
 	const { computer, ...fresh } = readStats(vehicles, actorOf(side.roller));
 	const typed = side.typed ?? {};
 	const shift = side.shift ?? {};
-	const terminal = conflict.type === "hacking" && conflict.setup?.access === "internal" && Boolean(conflict.setup?.accessPoint) && sideKey === conflict.predator;
+	const internal = conflict.type === "hacking" && conflict.setup?.access === "internal" && sideKey === conflict.predator;
+	const terminal = internal && Boolean(conflict.setup?.accessPoint);
+	// A hacker the GC sets at one of the system's own terminals works at its Power Rating less 2 (p374; M159).
+	const atTerminal = internal && !terminal && Boolean(conflict.setup?.terminal);
 	side.stats ??= {};
 	for (const stat of LIVE_STATS) {
 		if (typed[stat] || (stat === "computer" && (terminal || conflict.type !== "hacking"))) continue;
@@ -120,6 +124,8 @@ export function refreshSide(conflict, sideKey) {
 		side.stats[stat] = Number.isFinite(value) && Number.isFinite(shift[stat]) ? value + shift[stat] : value;
 	}
 	if (conflict.type === "hacking" && !terminal && !typed.computer) side.computer = computer?.uuid ?? "";
+	const system = conflict.sides[otherSide(sideKey)]?.stats?.computer;
+	if (atTerminal && !typed.computer && Number.isFinite(system)) side.stats.computer = terminalPower(system);
 	return JSON.stringify(side) !== before;
 }
 

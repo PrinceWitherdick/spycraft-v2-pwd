@@ -7,9 +7,11 @@
  * - the computer's owner, a legitimate user, at will;
  * - an invader who won a hack against it, with no limits (p375–376);
  * - a hack's Core Command Advantage, 1 command a pick, never a purge, a power down or a lock-out (p375);
- * - a hack's Seize Control Advantage, which runs or stops 1 program a pick (p375);
+ * - a hack's Seize Control Advantage, which runs or stops 1 program a pick, from the winner's computer or the target's,
+ *   or takes 1 of the target's devices until Step 2 of the next round (p375; M159);
  * - a failed Probe check, which lets its winner run any 1 command at once (p375).
  */
+import { DC_TABLES } from "./dc-tables.js";
 import { complexityOf } from "./repair.js";
 
 /**
@@ -20,15 +22,16 @@ import { complexityOf } from "./repair.js";
  * - "falsify", "research" or "device": as the Falsify/Forgery check, Table 2.33's Research time or the device's use.
  *
  * `data` marks the commands this system carries out on the computer item; the GC plays the rest. `lockOut` marks
- * those a Core Command Advantage may not use: a system purge, a power down, or locking another user out.
+ * those a Core Command Advantage may not use: a system purge, a power down, or a network change that locks another user
+ * out. Authorize/Restrict User may still authorize under it; only restricting is barred (lockModesFor; M159).
  */
 export const CORE_COMMANDS = Object.freeze({
 	alterRecords: { time: "falsify", data: true, lockOut: false },
-	authorizeUser: { time: "full", data: true, lockOut: true },
+	authorizeUser: { time: "full", data: true, lockOut: false },
 	changeNetwork: { time: "full", data: false, lockOut: true },
 	deleteProgram: { time: "full", data: true, lockOut: false },
 	executeProgram: { time: "full", data: true, lockOut: false },
-	extractFile: { time: "transfer", data: false, lockOut: false },
+	extractFile: { time: "transfer", data: true, lockOut: false },
 	purge: { time: "purge", data: true, lockOut: true },
 	powerDown: { time: "full", data: true, lockOut: true },
 	searchSystem: { time: "research", data: true, lockOut: false },
@@ -71,6 +74,41 @@ export const lockedOutOf = (lockedOut, uuid) => Boolean(uuid) && (lockedOut ?? [
 /** Seize Control's stopping a program (p375), which isn't one of the core commands but is played beside them. */
 export const STOP_PROGRAM = "stopProgram";
 
+/** Seize Control's taking 1 device the target computer controls, until Step 2 of the next round (p375; M159). */
+export const SEIZE_DEVICE = "seizeDevice";
+
+/** Authorize/Restrict User's two ways (p376). */
+export const LOCK_MODES = Object.freeze(["restrict", "authorize"]);
+
+/**
+ * The ways Authorize/Restrict User may be run (p375–376; M159): a Core Command Advantage may grant access but never lock
+ * another user out; anyone else may do both.
+ * @param {string} grant
+ * @returns {string[]}
+ */
+export const lockModesFor = (grant) => (grant === "advantage" ? ["authorize"] : [...LOCK_MODES]);
+
+/**
+ * How broad a Search System is, as Table 2.33's Desired Information rows scale its time (p376, p139; M159), by row:
+ * the multiplier on the source's time.
+ */
+export const SEARCH_TOPICS = Object.freeze(Object.fromEntries(DC_TABLES.research.groups.find((group) => group.key === "information").rows
+	.map((row) => [row.key, row.timeFactor ?? 1])));
+
+/**
+ * The minutes a Search System takes (p376, p139; M159): the source's dice times its multiplier, times the topic's,
+ * rounded down.
+ * @param {number} rolled The source's dice, as rolled.
+ * @param {string} scope A key of SEARCH_TIMES.
+ * @param {string} [topic="focused"] A key of SEARCH_TOPICS.
+ * @returns {number}
+ */
+export function searchMinutes(rolled, scope, topic = "focused") {
+	const time = SEARCH_TIMES[scope];
+	if (!time) return 0;
+	return Math.floor(Math.max(0, Number(rolled) || 0) * time.times * (SEARCH_TOPICS[topic] ?? 1));
+}
+
 /** Powering a computer back up (p376), which only its owner does. */
 export const POWER_UP = "powerUp";
 
@@ -94,24 +132,29 @@ export function commandsFor(grant) {
 		case "probe": return data;
 		// Never a purge, a power down or a lock-out (p375).
 		case "advantage": return data.filter((key) => !CORE_COMMANDS[key].lockOut);
-		// Seize Control runs or stops 1 program (p375).
-		case "seize": return ["executeProgram", STOP_PROGRAM];
+		// Seize Control runs or stops 1 program, or takes 1 device (p375; M159).
+		case "seize": return ["executeProgram", STOP_PROGRAM, SEIZE_DEVICE];
 		default: return [];
 	}
 }
 
 /**
  * The commands to offer a user on a computer as it stands: a computer that's off runs none until its owner powers it
- * up (p376), and a command with no program to act on isn't offered.
+ * up (p376), and a command with no program to act on isn't offered. A program resident in the system is one uploaded
+ * to it or one its owner holds and isn't running (`stored`); Seize Control may also run one from the winner's own
+ * computer (`winner`, p375; M159).
  * @param {string} grant
- * @param {{poweredDown: boolean, foreign: {running: boolean}[], programs: object[]}} state What the computer holds:
- *   whether it's powered down, its uploaded programs, and its owner's programs running on it.
+ * @param {{poweredDown: boolean, foreign: {running: boolean}[], programs: object[], stored?: object[], winner?: object[]}} state
+ *   What the computer holds: whether it's powered down, its uploaded programs, its owner's programs running on it, its
+ *   owner's idle ones, and for Seize Control the winner's own.
  * @returns {string[]}
  */
 export function offeredCommands(grant, state) {
 	if (state.poweredDown) return grant === "owner" ? [POWER_UP] : [];
 	return commandsFor(grant).filter((key) => {
-		if (key === "executeProgram") return state.foreign.some((entry) => !entry.running);
+		if (key === "executeProgram") {
+			return state.foreign.some((entry) => !entry.running) || (state.stored?.length ?? 0) > 0 || (grant === "seize" && (state.winner?.length ?? 0) > 0);
+		}
 		if (key === STOP_PROGRAM) return state.foreign.some((entry) => entry.running) || state.programs.length > 0;
 		if (key === "deleteProgram") return state.foreign.length > 0 || (grant !== "owner" && state.programs.length > 0);
 		return true;
