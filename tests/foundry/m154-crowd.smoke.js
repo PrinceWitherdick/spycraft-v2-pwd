@@ -84,7 +84,7 @@ describe("m154-crowd", () => {
 			const state = flagOf(group, "groupAttack");
 			expect(state.members.length, "a row per attacker").toBe(3);
 			const members = state.members.map((member) => game.messages.get(member.message));
-			expect(members.every((message) => cardState(message)?.group?.id === state.id), "each card knows its group").toBe(true);
+			expect(members.every((message) => cardState(message)?.crowd?.id === state.id), "each card knows its group").toBe(true);
 			const element = await waitFor(() => document.querySelector(`#chat [data-message-id="${group.id}"]`), { message: "the group card drawn" });
 			await waitFor(() => element.querySelectorAll(".spycraft-group-attack__row").length === 3, { message: "three rows" });
 			const folded = document.querySelector(`#chat [data-message-id="${members[0].id}"]`);
@@ -139,8 +139,9 @@ describe("m154-crowd", () => {
 		await combat.startCombat();
 		const thug = combat.combatants.find((combatant) => combatant.actor?.type === "npc");
 		await thug.actor.update({ "system.sceneDamage": 4 });
-		const row = await waitFor(() => ui.combat.element.querySelector(`li.combatant[data-combatant-id="${thug.id}"] .spycraft-crowd-row__health`), { message: "the word" });
-		expect(row.textContent).toBe(game.i18n.localize("spycraft.squad.health.hurt"));
+		// The row drew "Unhurt" as the fight started; it's drawn again with the damage.
+		const hurt = game.i18n.localize("spycraft.squad.health.hurt");
+		await waitFor(() => ui.combat.element.querySelector(`li.combatant[data-combatant-id="${thug.id}"] .spycraft-crowd-row__health`)?.textContent === hurt, { message: "the word" });
 		expect(thug.actor.system.health, "the derived bar").toEqual({ value: 16, max: 20 });
 		const agentRow = combat.combatants.find((combatant) => combatant.actor?.id === agent.id);
 		await waitFor(() => ui.combat.element.querySelector(`li.combatant[data-combatant-id="${agentRow.id}"] .spycraft-crowd-row__shots`), { message: "the shots" });

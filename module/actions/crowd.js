@@ -4,10 +4,11 @@ import { t, warn } from "../i18n.js";
 import { cardOutcome } from "../rules/check-card.js";
 import { NPC_HEALTH_MODES, attacksTogether, groupCounts, groupRow, healthWord, nearestSeen, showsWord, toughLeft } from "../rules/crowd.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { tracksAmmo } from "./ammo.js";
+import { shotsLabel, tracksAmmo } from "./ammo.js";
 import { rollAttack, weaponSlots, weaponsOf } from "./attack.js";
 import { opposing } from "./attack/situation.js";
-import { currentTargets, distanceBetween } from "./scene.js";
+import { isCharacter } from "./damage.js";
+import { addHudControl, currentTargets, distanceBetween } from "./scene.js";
 import { perceivesToken } from "./senses.js";
 
 /**
@@ -17,7 +18,7 @@ import { perceivesToken } from "./senses.js";
  */
 
 /** The world setting for how much of an NPC's health players see (Q2, answered: the word). */
-export const NPC_HEALTH_SETTING = "npcHealth";
+const NPC_HEALTH_SETTING = "npcHealth";
 
 /** A group attack card's flag: its id, title and members' attack cards. */
 const GROUP_FLAG = "groupAttack";
@@ -42,12 +43,11 @@ export function npcHealthMode() {
  * @param {Actor|null|undefined} actor
  * @returns {"unhurt"|"hurt"|"badlyHurt"|"down"|null}
  */
-export function healthWordOf(actor) {
-	const system = actor?.system;
-	const kind = system?.damageKind;
-	if (kind !== "special" && kind !== "standard") return null;
+function healthWordOf(actor) {
+	if (!isCharacter(actor)) return null;
+	const system = actor.system;
 	return healthWord({
-		kind, statuses: actor.statuses, vitality: system.vitality, wounds: system.wounds, sceneDamage: system.sceneDamage ?? 0, toughUsed: system.toughUsed ?? 0
+		kind: system.damageKind, statuses: actor.statuses, vitality: system.vitality, wounds: system.wounds, sceneDamage: system.sceneDamage ?? 0, toughUsed: system.toughUsed ?? 0
 	});
 }
 
@@ -55,11 +55,12 @@ export function healthWordOf(actor) {
  * The health word this user is shown for an NPC (Q2): the GC always, a player who doesn't own it as the world
  * setting allows. Empty for anyone else.
  * @param {Actor|null|undefined} actor
+ * @param {"none"|"word"|"bars"|null} [mode] The setting's mode (npcHealthMode), when the caller read it already.
  * @returns {string}
  */
-export function shownHealthWord(actor) {
+export function shownHealthWord(actor, mode = null) {
 	if (actor?.type !== "npc") return "";
-	if (!game.user.isGM && (actor.isOwner || !showsWord(npcHealthMode()))) return "";
+	if (!game.user.isGM && (actor.isOwner || !showsWord(mode ?? npcHealthMode()))) return "";
 	const word = healthWordOf(actor);
 	return word ? t(`spycraft.squad.health.${word}`) : "";
 }
@@ -74,7 +75,7 @@ export function readiedShots(actor) {
 	const ammo = weapon && tracksAmmo(actor, weapon) ? weapon.system.ammoState : null;
 	if (!ammo) return null;
 	return {
-		text: `${ammo.loaded}/${ammo.capacity}`,
+		text: shotsLabel(weapon),
 		tooltip: t("spycraft.squad.shots", { weapon: weapon.name, loaded: ammo.loaded, capacity: ammo.capacity })
 	};
 }
@@ -149,7 +150,8 @@ function healthToken(Base) {
  * @param {Actor|null} [actor] Every token when null.
  */
 function refreshHealth(actor = null) {
-	if (!canvas?.ready) return;
+	// Only players are shown an NPC's health word or lent its bars (shownHealthWord, barsLent).
+	if (!canvas?.ready || game.user.isGM || (actor && actor.type !== "npc")) return;
 	const tokens = actor ? actor.getActiveTokens?.() ?? [] : canvas.tokens?.placeables ?? [];
 	for (const token of tokens) token.renderFlags?.set({ refreshTooltip: true, refreshState: true, refreshBars: true });
 }
@@ -276,11 +278,12 @@ async function groupCardContent(state) {
 	const rows = state.members.map((member) => {
 		const message = game.messages.get(member.message);
 		const card = cardState(message);
-		const row = card ? groupRow(cardOutcome(card), Boolean(card.attack?.damageMessage)) : { result: "open", threat: false, error: false, damaged: false };
+		const outcome = card ? cardOutcome(card) : null;
+		const row = outcome ? groupRow(outcome, Boolean(card.attack?.damageMessage)) : { result: "open", threat: false, error: false, damaged: false };
 		return {
 			...member, ...row, gone: !card,
 			resultLabel: t(card ? `spycraft.squad.results.${row.result}` : "spycraft.squad.results.gone"),
-			total: card && message?.isContentVisible ? cardOutcome(card).result : null
+			total: outcome && message?.isContentVisible ? outcome.result : null
 		};
 	});
 	const counts = groupCounts(rows.filter((row) => !row.gone));
@@ -299,7 +302,7 @@ async function groupCardContent(state) {
  * @returns {ChatMessage|null} The group card.
  */
 function groupOf(state) {
-	const id = state?.group?.id;
+	const id = state?.crowd?.id;
 	return id ? flaggedMessages(GROUP_FLAG).find((message) => flagState(message, GROUP_FLAG)?.id === id) ?? null : null;
 }
 
@@ -310,10 +313,25 @@ function groupOf(state) {
  */
 function foldMember(message, html) {
 	const state = cardState(message);
-	if (!state?.group || !groupOf(state)) return;
-	html.classList.toggle("spycraft-group-member--folded", !OPENED.has(message.id));
-	html.classList.add("spycraft-group-member");
+	if (state?.crowd && groupOf(state)) setFolded(html, message.id);
 }
+
+/**
+ * Mark a drawn card as a group's member, folded unless this user opened it.
+ * @param {HTMLElement} element
+ * @param {string} id The member card's message id.
+ */
+function setFolded(element, id) {
+	element.classList.add("spycraft-group-member");
+	element.classList.toggle("spycraft-group-member--folded", !OPENED.has(id));
+}
+
+/**
+ * Every place the chat log draws a card.
+ * @param {string} id
+ * @returns {NodeListOf<HTMLElement>}
+ */
+const drawnCards = (id) => document.querySelectorAll(`.chat-message[data-message-id="${CSS.escape(id)}"]`);
 
 /**
  * Show or hide a member's card wherever the chat log draws it.
@@ -322,9 +340,7 @@ function foldMember(message, html) {
 function toggleMember(id) {
 	if (OPENED.has(id)) OPENED.delete(id);
 	else OPENED.add(id);
-	for (const element of document.querySelectorAll(`.chat-message[data-message-id="${CSS.escape(id)}"]`)) {
-		element.classList.toggle("spycraft-group-member--folded", !OPENED.has(id));
-	}
+	for (const element of drawnCards(id)) setFolded(element, id);
 }
 
 /**
@@ -380,10 +396,7 @@ function redrawGroup(message) {
 function foldOnPost(message) {
 	const state = flagState(message, GROUP_FLAG);
 	for (const member of state?.members ?? []) {
-		for (const element of document.querySelectorAll(`.chat-message[data-message-id="${CSS.escape(member.message)}"]`)) {
-			element.classList.add("spycraft-group-member");
-			element.classList.toggle("spycraft-group-member--folded", !OPENED.has(member.message));
-		}
+		for (const element of drawnCards(member.message)) setFolded(element, member.message);
 	}
 }
 
@@ -393,21 +406,11 @@ function foldOnPost(message) {
  * @param {HTMLElement} html
  */
 function addHudButton(hud, html) {
-	const column = html?.querySelector?.(".col.right");
 	const controlled = attackers();
-	if (!column || column.querySelector(".spycraft-crowd-hud") || !controlled.includes(hud.object) || !mayAttackTogether(controlled)) return;
-	const button = document.createElement("button");
-	button.type = "button";
-	button.classList.add("control-icon", "spycraft-crowd-hud");
-	button.dataset.tooltip = t("spycraft.squad.attackAll");
-	button.setAttribute("aria-label", t("spycraft.squad.attackAll"));
-	button.innerHTML = "<i class=\"fa-solid fa-people-arrows\" inert></i>";
-	button.addEventListener("click", (event) => {
-		event.preventDefault();
-		event.stopPropagation();
-		attackWithGroup(controlled).catch((error) => console.error(error));
+	if (!controlled.includes(hud.object) || !mayAttackTogether(controlled)) return;
+	addHudControl(html, {
+		cls: "spycraft-crowd-hud", icon: "fa-solid fa-people-arrows", label: t("spycraft.squad.attackAll"), onClick: () => attackWithGroup(controlled)
 	});
-	column.append(button);
 }
 
 /* -------------------------------------------- */
@@ -430,12 +433,11 @@ export function registerCrowd() {
 		}
 	});
 	CONFIG.Token.objectClass = healthToken(CONFIG.Token.objectClass);
-	Hooks.on("createActiveEffect", (effect) => syncDefeated(effect).catch((error) => console.error(error)));
-	Hooks.on("deleteActiveEffect", (effect) => syncDefeated(effect).catch((error) => console.error(error)));
 	// What players see of an NPC's health follows its damage and conditions.
 	Hooks.on("updateActor", (actor) => refreshHealth(actor));
 	for (const hook of ["createActiveEffect", "deleteActiveEffect"]) {
 		Hooks.on(hook, (effect) => {
+			syncDefeated(effect).catch((error) => console.error(error));
 			if (effect.parent instanceof Actor) refreshHealth(effect.parent);
 		});
 	}
