@@ -5,7 +5,7 @@ import { applyDamage } from "../actions/damage.js";
 import { registerExertion } from "../actions/exertion.js";
 import { advanceHazards, hazardsAtCount } from "../actions/hazards.js";
 import { offerRefresh, rollDying, rollGroupInitiativeCheck, spendForfeitedHalves } from "../actions/combat-actions.js";
-import { JOINED_OPTION, NOTICE_OPTION, QUIET_OPTION, initiativeBonus, initiativeMode, postInitiativeCheck, rollInitiativeCheck, startRound } from "../actions/initiative.js";
+import { JOINED_OPTION, NOTICE_OPTION, QUIET_OPTION, inCombat, initiativeBonus, initiativeMode, postInitiativeCheck, rollInitiativeCheck, startRound } from "../actions/initiative.js";
 import { expireSmashDefense } from "../actions/vehicles.js";
 import { expireTumble } from "../actions/body-outcomes.js";
 import { idleStanceMarks } from "../actions/opponent-facts.js";
@@ -248,8 +248,9 @@ export class SpycraftCombat extends foundry.documents.Combat {
 			if (footing.tell && actors.size) {
 				await postNote(null, t("spycraft.bookends.flatFootedSkipped", { names: [...actors].map((actor) => actor.name).join(", ") }), { mode: "gm" });
 			}
-			// Who's down as it starts, so the round's public line names only those who fall in the fight (M156).
-			await this.setFlag(SYSTEM_ID, DOWN_FLAG, downIds(this));
+			// Who's down as it starts, so the round's public line names only those who fall in the fight (M156). It's
+			// written below, with the surprise round's flags, in one combat update.
+			const flags = { [DOWN_FLAG]: downIds(this) };
 			// The first round's start: a side's abilities raise its counts (Stratagem, p83), and some give bonus action dice
 			// (Hot-Blooded, p73).
 			const raised = countedBonuses(this, roundInitiativeBonuses(this));
@@ -267,21 +268,14 @@ export class SpycraftCombat extends foundry.documents.Combat {
 			// With no surprise round set by hand, an ambush's favored act in one (p170).
 			if (!this.surpriseList.length) {
 				const ambushers = await claimAmbush(this);
-				if (ambushers.length) await this.setSurpriseList(ambushers);
+				if (ambushers.length) flags[SURPRISE_FLAG] = ambushers;
 			}
-			if (this.surpriseList.length) await this.setFlag(SYSTEM_ID, SURPRISE_ROUND_FLAG, 1);
+			if ((flags[SURPRISE_FLAG] ?? this.surpriseList).length) flags[SURPRISE_ROUND_FLAG] = 1;
+			// One combat update for them all, since each sets off every client's combat hooks.
+			await this.update(Object.fromEntries(Object.entries(flags).map(([key, value]) => [`flags.${SYSTEM_ID}.${key}`, value])));
 		}
 		// A surprise round opens on its first eligible character (onCombatStart), so no one else's turn starts.
 		return super.startCombat();
-	}
-
-	/**
-	 * The turn a surprise round opens on: the first eligible combatant's, or
-	 * null when there's no surprise round.
-	 * @returns {number|null}
-	 */
-	get surpriseOpening() {
-		return this.surpriseList.length ? this.#surpriseTurnAfter(-1) : null;
 	}
 
 	/** Combatant ids who may act in the surprise round, set before the fight starts (p325). */
@@ -300,19 +294,6 @@ export class SpycraftCombat extends foundry.documents.Combat {
 	/** Whether the round under way is the surprise round (p325). */
 	get isSurpriseRound() {
 		return this.started && this.round === this.getFlag(SYSTEM_ID, SURPRISE_ROUND_FLAG);
-	}
-
-	/**
-	 * The next turn after an index that may act in the surprise round.
-	 * @param {number} turn
-	 * @returns {number|null}
-	 */
-	#surpriseTurnAfter(turn) {
-		const eligible = new Set(this.surpriseList);
-		for (let index = turn + 1; index < this.turns.length; index++) {
-			if (eligible.has(this.turns[index].id)) return index;
-		}
-		return null;
 	}
 
 	/**
@@ -453,7 +434,12 @@ export class SpycraftCombat extends foundry.documents.Combat {
 		// Each player hears what the round did to their own count; the GC has the summary.
 		const notices = Object.fromEntries([...own].map(([id, { line }]) => [id, { round: line }]));
 		if (updates.length) await this.updateEmbeddedDocuments("Combatant", updates, { turnEvents: false, [QUIET_OPTION]: true, [NOTICE_OPTION]: notices });
-		await this.setFlag(SYSTEM_ID, SETTLED_ROUND_FLAG, round);
+		// Who fell this round: down now, and not as the last round ended (M156).
+		const down = downIds(this);
+		const fell = newlyDown(this.getFlag(SYSTEM_ID, DOWN_FLAG) ?? [], down)
+			.map((id) => this.combatants.get(id)).filter((combatant) => combatant && !combatant.hidden).map((combatant) => combatant.name);
+		// One combat update for both, since each sets off every client's combat hooks.
+		await this.update({ [`flags.${SYSTEM_ID}.${SETTLED_ROUND_FLAG}`]: round, [`flags.${SYSTEM_ID}.${DOWN_FLAG}`]: down });
 		const raised = countedBonuses(this, bonuses);
 		if (raised.size) await noteRoundInitiative(this, raised);
 		// The GC's summary, then each player's own line, in one go.
@@ -464,11 +450,6 @@ export class SpycraftCombat extends foundry.documents.Combat {
 			const content = await renderCard("round-summary", { title: t("spycraft.combat.roundEnds", { round }), lines });
 			messages.unshift(cardData(null, content, { mode: "gm" }));
 		}
-		// Who fell this round: down now, and not as the last round ended (M156).
-		const down = downIds(this);
-		const fell = newlyDown(this.getFlag(SYSTEM_ID, DOWN_FLAG) ?? [], down)
-			.map((id) => this.combatants.get(id)).filter((combatant) => combatant && !combatant.hidden).map((combatant) => combatant.name);
-		await this.setFlag(SYSTEM_ID, DOWN_FLAG, down);
 		// The round's public line, when the world has it on: names only, never counts.
 		const parts = tick("roundHeadline") ? roundHeadline({ reeling: headline.reeling, fell }) : [];
 		if (parts.length) {
@@ -612,9 +593,8 @@ export class SpycraftCombat extends foundry.documents.Combat {
 			await this.updateEmbeddedDocuments("Combatant", reeling.map((combatant) => ({ _id: combatant.id, "system.reelingNext": false })),
 				{ turnEvents: false, [QUIET_OPTION]: true });
 		}
-		for (const combatant of reeling) {
-			if (combatant.actor) await addStatuses(combatant.actor, ["reeling", "flatFooted"]);
-		}
+		// Each actor once, all at once: their statuses are their own.
+		await Promise.all([...new Set(reeling.map((combatant) => combatant.actor).filter(Boolean))].map((actor) => addStatuses(actor, ["reeling", "flatFooted"])));
 		// The scene's fires, clouds and lights move on, and harm those in them, before the round's first turn.
 		if (context.round > 1) await advanceHazards(this.scene ?? canvas.scene, this).catch((error) => console.error(error));
 		// Drunks stagger, vehicles burn fuel, breached suits lose air (onRoundStart).
@@ -688,7 +668,7 @@ export class SpycraftCombat extends foundry.documents.Combat {
 const PASS_QUERY = `${SYSTEM_ID}.passOver`;
 
 /** The world setting that passes over those who can't act (M154; Q6's default). */
-export const PASS_OVER_SETTING = "passOverUnable";
+const PASS_OVER_SETTING = "passOverUnable";
 
 /** @returns {boolean} Whether the tracker passes over those who can't act. */
 export const passesOverUnable = () => game.settings.get(SYSTEM_ID, PASS_OVER_SETTING) !== false;
@@ -873,10 +853,9 @@ async function onCombatDeleted(combat) {
 	if (game.users.activeGM?.isSelf !== true || !combat.started) return;
 	const fighting = (actor) => game.combats.some((other) => other.id !== combat.id && other.started && other.getCombatantsByActor(actor).length);
 	const actors = new Set(combat.combatants.map((combatant) => combatant.actor).filter(Boolean));
-	for (const actor of actors) {
-		if (!FIGHT_END_STATUSES.some((id) => actor.statuses.has(id)) || fighting(actor)) continue;
-		await removeStatuses(actor, FIGHT_END_STATUSES).catch((error) => console.error(error));
-	}
+	// Each actor's statuses are their own, so they go all at once.
+	await Promise.all([...actors].filter((actor) => FIGHT_END_STATUSES.some((id) => actor.statuses.has(id)) && !fighting(actor))
+		.map((actor) => removeStatuses(actor, FIGHT_END_STATUSES).catch((error) => console.error(error))));
 }
 
 /**
@@ -923,7 +902,7 @@ export function registerCombat() {
 	Hooks.on("createCombatant", (combatant, options, userId) => onCombatantJoined(combatant, options, userId).catch((error) => console.error(error)));
 	// A player moving in a fight with no GC logged in hears once that its bookkeeping waits (M149).
 	Hooks.on("moveToken", (token, _movement, _operation, user) => {
-		if (user?.isSelf && token.actor && game.combats.some((combat) => combat.started && combat.getCombatantsByActor(token.actor).length)) noteNoGm();
+		if (user?.isSelf && inCombat(token.actor)) noteNoGm();
 	});
 	// Core's "End this combat?", from the tracker, in the system's dialog look.
 	styleCoreDialog("COMBAT.EndTitle");

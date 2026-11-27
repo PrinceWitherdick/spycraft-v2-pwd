@@ -50,6 +50,34 @@ function heldFrom(computer) {
 }
 
 /**
+ * A character's programs: their software items.
+ * @param {Actor|null|undefined} actor
+ * @returns {Item[]}
+ */
+const softwareOf = (actor) => (actor?.items ?? []).filter((item) => item.system.software);
+
+/**
+ * A program as uploaded to another computer: a foreign program there (module/rules/core-commands.js foreignProgram).
+ * @param {Item} program
+ * @param {string} by Who uploaded it, by UUID.
+ * @returns {object}
+ */
+const foreignCopy = (program, by) => foreignProgram({ name: program.name, power: program.system.powerValue ?? 0, kind: program.system.programKind ?? "" }, by);
+
+/**
+ * The rounds a transfer to or from a computer takes (p376): the Complexity DC over the lower Power Rating of the
+ * computer and the runner's best one, or the computer's own when the runner has none.
+ * @param {number} dc
+ * @param {Actor|null} actor Who runs it.
+ * @param {Item} computer
+ * @returns {number}
+ */
+const transferTime = (dc, actor, computer) => {
+	const power = computer.system.powerValue ?? 0;
+	return transferRounds(dc, [bestComputer(actor)?.system.powerValue ?? power, power]);
+};
+
+/**
  * What a computer holds, as the user choosing a command needs it: its programs running, the foreign ones with
  * whether each runs, its owner's programs resident but idle, and whether it's powered down. For Seize Control, the
  * winner's own programs too, which it may run on the target (p375; M159).
@@ -59,7 +87,6 @@ function heldFrom(computer) {
  */
 function computerState(computer, winner = null) {
 	const system = computer.system;
-	const software = (actor) => (actor?.items ?? []).filter((item) => item.system.software);
 	const entry = (item) => ({ id: item.id, uuid: item.uuid, name: item.name, power: item.system.powerValue ?? 0 });
 	return {
 		uuid: computer.uuid,
@@ -72,8 +99,8 @@ function computerState(computer, winner = null) {
 		foreign: (system.foreign ?? []).map((entry, index) => ({ index, name: entry.name, power: entry.power, kind: entry.kind, running: entry.running })),
 		programs: programsOn(computer).map(entry),
 		// The owner's programs not running anywhere sit in the system, for Execute Program to start (p376; M159).
-		stored: software(computer.parent).filter((item) => !item.system.runsOn).map(entry),
-		winner: winner && winner !== computer.parent ? software(winner).map(entry) : [],
+		stored: softwareOf(computer.parent).filter((item) => !item.system.runsOn).map(entry),
+		winner: winner && winner !== computer.parent ? softwareOf(winner).map(entry) : [],
 		pending: pendingOf(computer).map((job) => ({ label: job.label }))
 	};
 }
@@ -142,7 +169,7 @@ async function askCommand(keys, state, actor, grant) {
 	const winner = grant === "seize" ? (state.winner ?? []).map((entry) => ({ value: `w:${entry.uuid}`, label: t("spycraft.coreCommand.winnerEntry", { name: entry.name, power: entry.power }) })) : [];
 	switch (command) {
 		case "uploadProgram": {
-			const software = (actor?.items ?? []).filter((item) => item.system.software);
+			const software = softwareOf(actor);
 			if (!software.length) {
 				warn("spycraft.coreCommand.noSoftware", { name: actor?.name ?? "" });
 				return null;
@@ -367,11 +394,10 @@ async function runCommand(computer, command, args, { actor, grant, conflict = ""
 			const program = await fromUuid(args.program ?? "");
 			if (!program?.system?.software || (actor && program.parent !== actor)) return { warning: "spycraft.coreCommand.noProgram" };
 			// The transfer takes the Complexity DC over the lower Power Rating of the two computers (p376).
-			const source = bestComputer(actor);
 			const dc = Math.max(10, Math.trunc(Number(args.dc) || programDc(program.system.complexity, currentThreatLevel()) || 10));
-			const rounds = transferRounds(dc, [source?.system.powerValue ?? system.powerValue ?? 0, system.powerValue ?? 0]);
+			const rounds = transferTime(dc, actor, computer);
 			// The program lands once the transfer's rounds have passed on the game clock (M159).
-			const entry = foreignProgram({ name: program.name, power: program.system.powerValue ?? 0, kind: program.system.programKind ?? "" }, actor?.uuid ?? "");
+			const entry = foreignCopy(program, actor?.uuid ?? "");
 			await addPending(computer, { command, seconds: rounds * ROUND_SECONDS, program: entry, label: t("spycraft.coreCommand.pending.uploadProgram", { program: program.name }) });
 			lines.push(t("spycraft.coreCommand.uploading", { ...data, program: program.name, rounds, dc }));
 			break;
@@ -387,7 +413,7 @@ async function runCommand(computer, command, args, { actor, grant, conflict = ""
 				await conflictAction("startTransfer", { id: conflict, side, dc, research });
 				return { done: true };
 			}
-			const rounds = transferRounds(dc, [bestComputer(actor)?.system.powerValue ?? system.powerValue ?? 0, system.powerValue ?? 0]);
+			const rounds = transferTime(dc, actor, computer);
 			await addPending(computer, { command, seconds: rounds * ROUND_SECONDS + research * 60, by: actor?.uuid ?? "", file, label: t("spycraft.coreCommand.pending.extractFile", { file }) });
 			lines.push(t("spycraft.coreCommand.extracting", { ...data, file, rounds, minutes: research, dc }));
 			break;
@@ -415,7 +441,7 @@ async function runCommand(computer, command, args, { actor, grant, conflict = ""
 			if (target?.winner != null) {
 				const program = grant === "seize" ? await fromUuid(target.winner) : null;
 				if (!program?.system?.software || !actor || program.parent !== actor) return { warning: "spycraft.coreCommand.noProgram" };
-				foreign.push(foreignProgram({ name: program.name, power: program.system.powerValue ?? 0, kind: program.system.programKind ?? "" }, actor.uuid));
+				foreign.push(foreignCopy(program, actor.uuid));
 				target.foreign = foreign.length - 1;
 			}
 			const entry = target?.foreign != null ? foreign[target.foreign] : null;
@@ -545,6 +571,31 @@ async function runCommand(computer, command, args, { actor, grant, conflict = ""
 const pendingOf = (computer) => [...(computer.getFlag(SYSTEM_ID, PENDING_FLAG) ?? [])];
 
 /**
+ * The UUIDs of the world's computers with commands on the clock, so the clock's ticks needn't read every item: filled
+ * from the world once it's ready, and kept as items change (notePending).
+ */
+const PENDING_COMPUTERS = new Set();
+
+/**
+ * Note whether an item is a world computer with commands on the clock: one in the Items directory or a world actor's,
+ * as tickPending finishes them.
+ * @param {Item} item
+ */
+function notePending(item) {
+	if (!item?.uuid) return;
+	const inWorld = !item.pack && (!item.parent || (item.parent.documentName === "Actor" && !item.parent.isToken && !item.parent.pack));
+	if (inWorld && item.system?.computer && pendingOf(item).length) PENDING_COMPUTERS.add(item.uuid);
+	else PENDING_COMPUTERS.delete(item.uuid);
+}
+
+/** Read every world computer's commands on the clock afresh. */
+function seedPending() {
+	PENDING_COMPUTERS.clear();
+	for (const item of game.items) notePending(item);
+	for (const actor of game.actors) for (const item of actor.items) notePending(item);
+}
+
+/**
  * Put a command on the game clock: it's done once `seconds` have passed (finishPending). GM only.
  * @param {Item} computer
  * @param {object} job {command, seconds, label}, and what finishing it needs: an upload's program, an extract's file.
@@ -612,10 +663,12 @@ async function finishPending(computer, { all = false } = {}) {
 
 /** As the game clock moves, the commands it was holding finish. The active GM's client. */
 async function tickPending() {
-	if (game.users.activeGM !== game.user) return;
-	const computers = [...game.items, ...game.actors.contents.flatMap((actor) => [...actor.items])]
-		.filter((item) => item.system?.computer && pendingOf(item).length);
-	for (const computer of computers) await finishPending(computer);
+	if (game.users.activeGM !== game.user || !PENDING_COMPUTERS.size) return;
+	for (const uuid of [...PENDING_COMPUTERS]) {
+		const computer = fromUuidSync(uuid);
+		if (computer) await finishPending(computer);
+		else PENDING_COMPUTERS.delete(uuid);
+	}
 }
 
 /**
@@ -659,4 +712,14 @@ export function registerCoreCommands() {
 	});
 	CONFIG.queries[QUERY] = answerQuery;
 	Hooks.on("updateWorldTime", () => tickPending().catch((error) => console.error(error)));
+	// Which computers have commands on the clock, kept on every client so whichever is the active GM's knows.
+	Hooks.once("ready", seedPending);
+	for (const hook of ["createItem", "updateItem"]) Hooks.on(hook, notePending);
+	Hooks.on("deleteItem", (item) => PENDING_COMPUTERS.delete(item.uuid));
+	Hooks.on("createActor", (actor) => {
+		for (const item of actor.items) notePending(item);
+	});
+	Hooks.on("deleteActor", (actor) => {
+		for (const item of actor.items) PENDING_COMPUTERS.delete(item.uuid);
+	});
 }

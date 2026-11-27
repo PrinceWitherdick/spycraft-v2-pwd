@@ -4,15 +4,18 @@
  * shown Defense. Pure.
  */
 
-/** Statuses that mean a character has fallen: dead, dying (p343) or unconscious. */
-export const DOWN_STATUSES = Object.freeze(["dead", "dying", "unconscious"]);
+/**
+ * Statuses that mean a character has fallen, for the round's headline and the wrap-up: dead, dying (p343) or
+ * unconscious. Not module/rules/hit-triggers.js DOWN_STATUSES, which counts a destroyed item too.
+ */
+export const FALLEN_STATUSES = Object.freeze(["dead", "dying", "unconscious"]);
 
 /**
  * Whether a character's statuses say they've fallen.
  * @param {Iterable<string>} statuses
  * @returns {boolean}
  */
-export const isDown = (statuses) => [...(statuses ?? [])].some((id) => DOWN_STATUSES.includes(id));
+export const isDown = (statuses) => [...(statuses ?? [])].some((id) => FALLEN_STATUSES.includes(id));
 
 /**
  * A player's own line for the round's end: what bled them and how their dying roll went (p342–343), with the d% shown

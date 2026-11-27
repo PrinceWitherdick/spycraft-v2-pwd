@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DOWN_STATUSES, isDown, newlyDown, ownRoundLine, roundHeadline, veiledOutcome, wrapUpSummary } from "../../module/rules/bookends.js";
+import { FALLEN_STATUSES, isDown, newlyDown, ownRoundLine, roundHeadline, veiledOutcome, wrapUpSummary } from "../../module/rules/bookends.js";
 import {
 	DIAL_LEVELS,
 	NOTE_LEVELS,
@@ -25,7 +25,7 @@ describe("players hear their own harm (M156 item 1)", () => {
 	});
 
 	it("knows who is down: dead, dying (p343) or unconscious", () => {
-		expect(DOWN_STATUSES).toEqual(["dead", "dying", "unconscious"]);
+		expect(FALLEN_STATUSES).toEqual(["dead", "dying", "unconscious"]);
 		expect(isDown(new Set(["dying", "bleeding"]))).toBe(true);
 		expect(isDown(["prone"])).toBe(false);
 		expect(isDown(undefined)).toBe(false);
