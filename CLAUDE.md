@@ -10,7 +10,8 @@ in two themes (green terminal and white paper, paper the default), M149 (the fra
 tab), M151 (the Abilities tab), M152 (the other tabs) and M153 (pins) built. Weapon effects
 (`docs/plans/m155-m163-weapon-effects.md`) has M155–M157 built; M158–M163 are planned, as is M154 (off hold, after Alex
 has played on it). The feat tree view (`docs/plans/m164-m165-feat-tree.md`): M164 built, its smoke tests written and
-not yet run in Foundry; M165 planned.
+not yet run in Foundry; M165 planned. M166 (Dramatic Conflicts from the GC Toolkit,
+`docs/plans/m166-toolkit-conflicts.md`) is built, its smoke tests written and not yet run in Foundry.
 Nothing has been released yet. M54's release tooling is in place, but the rename the Spycraft name needs waits on the
 IP owners, and Alex handles that.
 

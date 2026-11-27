@@ -5,15 +5,18 @@
  * macro in the GC's first hotbar slot (module/actions/toolkit-macro.js).
  */
 import { activeAgents, missionThreatLevel } from "../../module/actions/action-dice.js";
+import { conflictAction, getConflict } from "../../module/actions/conflict.js";
 import { ASSIGNED_FLAG, GM_TOOLKIT_TYPE, assignGmToolkit, theGmToolkit } from "../../module/actions/gm-toolkit.js";
+import { ConflictTracker } from "../../module/apps/ConflictTracker.js";
 import { GcDicePanel } from "../../module/apps/GcDicePanel.js";
 import { TOOLKIT_MACRO_FLAG, TOOLKIT_SLOT } from "../../module/actions/toolkit-macro.js";
 import { isOwnCopy, keepRulebook } from "../../module/rulebook/store.js";
 import { EXPECTED_PAGES } from "../../module/rules/book-text.js";
+import { CONFLICT_KEYS } from "../../module/rules/conflicts.js";
 import { INDEX_PAGES } from "../../module/rules/rulebook.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, expect, it, makeActor, stage, waitFor } from "./harness.js";
-import { change, click, find, openWindow, pause, setSetting, setting } from "./helpers.js";
+import { change, click, find, loc, openWindow, pause, releaseTargets, setSetting, setting } from "./helpers.js";
 import { expectClean } from "./sheet-checks.js";
 
 /**
@@ -46,6 +49,23 @@ function blankPdf(pages = [""]) {
 	body += offsets.map((at) => `${String(at).padStart(10, "0")} 00000 n \n`).join("");
 	body += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
 	return new File([body], "blank.pdf", { type: "application/pdf" });
+}
+
+/** The Dramatic Conflicts tracker, once it's drawn on a conflict. */
+const trackerOn = (id) => waitFor(() => {
+	const app = ConflictTracker.instance;
+	return app?.rendered && app.element?.isConnected && app.selected === id ? app : null;
+}, { message: "the tracker on the conflict" });
+
+/**
+ * Give the New Conflict dialog's candidates roles, by actor.
+ * @param {HTMLElement} element The dialog's.
+ * @param {Map<Actor, string>} roles
+ */
+function setRoles(element, roles) {
+	for (const row of element.querySelectorAll(".spycraft-new-conflict__candidates li")) {
+		for (const [actor, role] of roles) if (actor.name === row.dataset.name) row.querySelector("select").value = role;
+	}
 }
 
 /** Open the world's toolkit and wait for its sheet. */
@@ -319,6 +339,75 @@ describe("gm-toolkit", () => {
 		await dice.close({ animate: false });
 		await sheet.close({ animate: false });
 		await npc.delete();
+	});
+
+	// M166: the main page's Dramatic Conflicts panel starts a conflict by its type and lists the running ones.
+	it("its Dramatic Conflicts panel starts a chase and keeps up", async () => {
+		releaseTargets();
+		canvas.tokens?.releaseAll();
+		const hunter = await makeActor("agent", { name: "Smoke toolkit hunter" });
+		const quarry = await makeActor("agent", { name: "Smoke toolkit quarry" });
+		const sheet = await openToolkit();
+		const panel = () => sheet.element.querySelector(".spycraft-gm-toolkit__conflicts");
+		const row = () => panel()?.querySelector("[data-conflict-id]");
+		const before = theGmToolkit().toObject();
+		expectClean(panel(), "the Dramatic Conflicts panel");
+
+		stage("a chip per type, and none running");
+		const chips = [...panel().querySelectorAll("[data-action=newConflict]")];
+		expect(chips.map((chip) => chip.dataset.type), "the chips, Chase first").toEqual([...CONFLICT_KEYS]);
+		expect(chips[0].dataset.tooltip, "the chip's tooltip").toBe(loc("spycraft.gmToolkit.conflicts.start", { type: loc("spycraft.conflict.types.chase") }));
+		expect(panel().querySelector(".spycraft-placeholder")?.textContent, "the placeholder").toContain(loc("spycraft.conflict.none"));
+
+		stage("the Chase chip opens the dialog on a chase");
+		let type = "";
+		answerDialog((_dialog, element) => {
+			type = element.querySelector("[name=type]").value;
+			element.querySelector("[name=name]").value = "Smoke toolkit chase";
+			setRoles(element, new Map([[hunter, "predator"], [quarry, "prey"]]));
+		});
+		await click(sheet, "[data-action=newConflict][data-type=chase]");
+		const conflict = await waitFor(() => Object.values(setting("conflicts")).find((entry) => entry.name === "Smoke toolkit chase"), { message: "the chase" });
+		expect(type, "the type the dialog opened on").toBe("chase");
+		expect(conflict.type).toBe("chase");
+		expect(conflict.sides.a.roller, "the Predator").toBe(hunter.uuid);
+		expect(conflict.sides.b.roller, "the Prey").toBe(quarry.uuid);
+		const tracker = await trackerOn(conflict.id);
+
+		stage("the panel lists it without being reopened");
+		await waitFor(() => row()?.dataset.conflictId === conflict.id, { message: "the chase's row" });
+		for (const words of ["Smoke toolkit chase", hunter.name, quarry.name, loc("spycraft.conflict.roundOf", { round: conflict.round })]) {
+			expect(row().textContent, words).toContain(words);
+		}
+		expect(panel().querySelector(".spycraft-placeholder"), "the placeholder gone").toBeNull();
+		expectClean(panel(), "the panel with a conflict");
+
+		stage("the row opens the tracker on it");
+		await tracker.close({ animate: false });
+		await click(sheet, `[data-action=showConflict][data-conflict-id="${conflict.id}"]`);
+		await trackerOn(conflict.id);
+
+		stage("a pick, which the panel doesn't show, doesn't redraw it");
+		const drawn = panel();
+		await conflictAction("pick", { id: conflict.id, side: "a", strategy: "buyTime" });
+		await pause(300);
+		expect(panel(), "the same panel").toBe(drawn);
+
+		stage("the knight opens the tracker");
+		await ConflictTracker.instance.close({ animate: false });
+		await click(sheet, "[data-action=openConflicts]");
+		await waitFor(() => ConflictTracker.instance?.rendered, { message: "the tracker" });
+
+		stage("ended, it leaves the panel");
+		await conflictAction("end", { id: conflict.id, winner: "none" });
+		await waitFor(() => !row() && panel()?.querySelector(".spycraft-placeholder"), { message: "the placeholder back" });
+		expect(theGmToolkit().toObject().system, "nothing written to the toolkit").toEqual(before.system);
+
+		await conflictAction("delete", { id: conflict.id });
+		await waitFor(() => !getConflict(conflict.id), { message: "the chase deleted" });
+		await ConflictTracker.instance?.close({ animate: false });
+		await sheet.close({ animate: false });
+		await Promise.all([hunter.delete(), quarry.delete()]);
 	});
 
 	it("opens on the main page, with a clean banner and Settings page", async () => {

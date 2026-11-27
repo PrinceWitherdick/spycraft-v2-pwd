@@ -6237,5 +6237,30 @@ The briefs are in `docs/plans/m164-m165-feat-tree.md`.
 ### M165: The feat tree as its own window (planned)
 Opened from the sheet, the Catalog Browser and a feat; built after M164 passes its smoke run.
 
+### M166: Dramatic Conflicts from the GC Toolkit (built; not yet smoke-tested in Foundry)
+A second door to the New Conflict dialog and the tracker, from the GC's own sheet. It adds no rules and stores nothing.
+Built on a branch as "M148" before `develop`'s own M148 and M161 landed, and renumbered when it was merged.
+- **The dialog is M161's.** The branch's own `module/apps/new-conflict.js` and `sceneRoles` were dropped in the merge:
+  M161's `askNewConflict` (`module/apps/conflict-start.js`) already opens on a given type and starts the GC's
+  controlled tokens as the Predator and their targets as the Prey. The Toolkit's chips call
+  `ConflictTracker.startNew({ type })`, so a ticked quick settlement runs from there too.
+- **The panel** (`module/sheets/toolkit-conflicts.js`, `templates/actor/gm-toolkit/main.hbs`, `styles/sheet-extras.css`),
+  between Threat Level and Agents: the heading's knight opens the tracker as it was (`openConflicts`), seven pills
+  start a conflict of their type (`newConflict`), and each active conflict is a row button (`showConflict`) with the
+  name, "type · Predator vs Prey" (through `sideOf`), and "Lead n · Round n" at its far end; with none, the existing
+  `spycraft.conflict.none` placeholder. `GmToolkitSheet` keeps the panel's context as `#drawnConflicts`; `CONFLICT_HOOK`
+  sets a `conflictsMoved` mark beside `threatMoved`, and the debounced redraw takes the main page only when one of
+  them changed what it shows.
+- New keys: `spycraft.gmToolkit.conflicts.{title,intro,open,start,sides,lead}`. The round reuses
+  `spycraft.conflict.roundOf`; the types and the placeholder reuse `spycraft.conflict.types.*` and `.none`.
+- Judgement calls: the chip's tooltip is "Start a new {type}" ("Start a {type}" reads "a Infiltration"); a conflict with
+  no name lists its type as its name; a side with no label reads "Nobody"; the seven chips wrap below 820px.
+- Records: the GC's Guide journal (the GC Toolkit and Chases pages) and the architecture doc gain the panel;
+  `npm run pack` wasn't run. `wiki/shots.json`'s `gc-toolkit-agents` needs retaking on the Foundry machine.
+- Smoke: written but **not run**. `tests/foundry/gm-toolkit.smoke.js` gains "its Dramatic Conflicts panel starts a
+  chase and keeps up". The layout batch's Toolkit test starts a chase first, so a row is drawn, and expects at least 12
+  chips on the main page. Still to do on the Foundry machine: `npm run smoke -- --batch gm-toolkit`, `--batch layout`,
+  and the `text-centring` skill on the chips and the row at 1.25× and 1.5×.
+
 ## Before going public
 See "Before any public release" in `docs/LEGAL.md`, and M54's rename. The Spycraft name is Product Identity.

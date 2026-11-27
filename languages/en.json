@@ -9569,6 +9569,14 @@
         "nextReady": "May take a Crossroads Subplot for {title} (Career Level {level}, {subplots} Subplots completed).",
         "none": "No agents in this world yet."
       },
+      "conflicts": {
+        "title": "Dramatic Conflicts",
+        "intro": "Start one by its type; the tokens you control start as the Predator and those you target as the Prey. The running conflicts are listed beneath: pick one to open it in the tracker.",
+        "open": "Open the Dramatic Conflicts tracker",
+        "start": "Start a new {type}",
+        "sides": "{predator} vs {prey}",
+        "lead": "Lead {lead}"
+      },
       "dice": {
         "title": "Action dice",
         "intro": "Every action die in play: where it's kept and how many each place holds now. Starting a session deals new pools to you and the agents, and clears their bonus dice and every goal die.",
