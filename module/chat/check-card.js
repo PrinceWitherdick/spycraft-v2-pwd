@@ -13,7 +13,6 @@ import {
 import { missionEpoch, sceneEpoch } from "../actions/check-results.js";
 import { dramaticScene } from "../actions/dramatic.js";
 import { fluidCostLine, shotClock } from "../actions/initiative.js";
-import { perceivesActor } from "../actions/senses.js";
 import { inSight, readsMap } from "../actions/map-reading.js";
 import { actorToken } from "../actions/scene.js";
 import { boostBonus, cardGoalUse, goalPayments, refundGoalDice, spendGoalDice } from "../actions/membership.js";
@@ -740,11 +739,10 @@ async function onChangeQuery({ messageId, change }, { user }) {
 		hasOpponent: Boolean(opponent),
 		seesCard: !message.blind
 	});
-	// A teammate boosting with their own die: the asking user's agent, holding Generous (p41; module/actions/check-feats.js).
-	const helper = user.character;
-	// As the button does: an agent's roll the helper can see, by a roller who can see or hear the helper.
-	const helping = change.type === "boost" && Boolean(change.helper) && helper?.uuid === change.helper && helper !== actor
-		&& Boolean(helper.system?.featEffects?.boostOthers) && actor.type === "agent" && !message.blind && perceivesActor(actor, helper);
+	// A teammate boosting with their own die: the asking user's agent, holding Generous (p41), as the button asks it
+	// (module/actions/check-feats.js generousHelper), on a roll they can see.
+	const { generousHelper } = await import("../actions/check-feats.js");
+	const helping = change.type === "boost" && Boolean(change.helper) && !message.blind && generousHelper(actor, user)?.uuid === change.helper;
 	// A saboteur or a code's maker the user owns, activating the error with their own dice (M117).
 	const activator = change.type === "error" && change.activator && cardOutcome(state).canActivateError
 		? errorActivatorsOf(state, actor).find((entry) => entry.actor.uuid === change.from && entry.actor.testUserPermission(user, "OWNER")) : null;

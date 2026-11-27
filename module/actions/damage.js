@@ -375,23 +375,36 @@ async function planAndWrite(actor, kind, cut, hit) {
  *   (module/actions/hazards.js): false for an item, or one who resisted it entirely.
  */
 export async function applyDamage(actor, hit) {
+	return (await applyReportedDamage(actor, hit)).landed;
+}
+
+/**
+ * Apply a hit to an actor as applyDamage does, and say which report it posted, for what the caller adds to its undo
+ * record (module/chat/damage-card.js applyTo; module/actions/hit-undo.js noteLingering).
+ * @param {Actor} actor
+ * @param {Hit} hit
+ * @returns {Promise<{landed: boolean, reportId: string|null}>} `landed` as applyDamage's; `reportId`: the damage report
+ *   posted for a hit that landed, null for a silent one or none.
+ */
+export async function applyReportedDamage(actor, hit) {
+	const missed = { landed: false, reportId: null };
 	const kind = targetKind(actor);
 	if (!kind) {
 		warn("spycraft.damage.cantBeHurt", { name: actor.name });
-		return false;
+		return missed;
 	}
 	const title = t("spycraft.damage.reportTitle", { name: actor.name });
 	if (kind === "item") {
 		const { vehicleHit, ...report } = await damageItem(actor, hit, vehicleCrewEffects(actor));
 		await tell(actor, { title, reason: hit.reason, ...report }, hit);
 		if (vehicleHit) await vehicleCritical(actor, vehicleHit);
-		return false;
+		return missed;
 	}
 	// Blockbuster: a player character's successful save for half resists it all; wire fu halves falling damage (p408, p410).
 	const kept = campaignHit(activeCampaign(), hit, { player: actor.type === "agent", special: kind === "special" });
 	if (!kept) {
 		await tell(actor, { title, reason: hit.reason, lines: [t("spycraft.campaign.resistedEntirely", { name: actor.name })] }, hit);
-		return false;
+		return missed;
 	}
 	// Incorporeal: physical damage passes through, and a fall sinks the character in instead (p281–282).
 	const phased = incorporealHit(kept, { incorporeal: Boolean(actor.system.featEffects?.incorporeal), fromIncorporeal: Boolean(hit.fromIncorporeal) });
@@ -402,13 +415,12 @@ export async function applyDamage(actor, hit) {
 		await tell(actor, { title, reason: hit.reason, lines }, hit);
 	}
 	const landed = phased.hit;
-	if (!landed) return false;
+	if (!landed) return missed;
 	// Fall Guy and Spider Mastery take points off each die of collision or falling damage (p83, p198).
 	const cut = cutHit(landed, ownDamageCuts(actor.system.featEffects));
 	// Read, planned and written in the actor's queue, so a hit planned meanwhile doesn't overwrite this one (M149).
 	const { plan, before, dice, snapshot } = await inHitQueue(actor, () => planAndWrite(actor, kind, cut, hit));
-	// The report's id, for what the caller adds to its undo record (module/chat/damage-card.js applyTo).
-	hit.reportId = await applyPlan(actor, plan, {
+	const reportId = await applyPlan(actor, plan, {
 		title, reason: hit.reason, source: hit.source, silent: hit.silent, report: hit.report, rolls: dice.rolls, written: true, snapshot
 	});
 	const lost = {
@@ -434,7 +446,7 @@ export async function applyDamage(actor, hit) {
 			}
 		}
 	}
-	return true;
+	return { landed: true, reportId };
 }
 
 /**

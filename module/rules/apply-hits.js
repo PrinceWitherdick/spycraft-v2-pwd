@@ -6,6 +6,9 @@
  * let the table share that work.
  */
 
+/** Areas whose damage goes out from the area card to everyone caught, the target included, not from the damage card. */
+export const AREA_DAMAGE = Object.freeze(new Set(["blast", "cone", "cluster"]));
+
 /** The world setting `playersApply`: players apply none of their hits, their own (the default), or theirs as they roll damage. */
 export const PLAYERS_APPLY = Object.freeze(["off", "own", "auto"]);
 

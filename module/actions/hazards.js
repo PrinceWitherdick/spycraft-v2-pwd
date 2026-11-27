@@ -413,23 +413,30 @@ export async function startLight({ scene, name, point, feet, burn = "", rounds =
  * @param {Actor} actor
  * @param {import("./damage.js").Hit} hit
  * @param {boolean} landed applyDamage's result.
+ * @returns {Promise<{acid?: string, burning?: true}>} What it started, for the hit's undo (module/actions/hit-undo.js
+ *   noteLingering): the lingering acid's id, and whether it set them alight.
  */
 export async function afterHit(actor, hit, landed) {
+	const started = {};
 	const kind = targetKind(actor);
-	if (kind !== "special" && kind !== "standard") return;
+	if (kind !== "special" && kind !== "standard") return started;
 	const acid = hit.amounts.reduce((sum, raw) => sum + shotAmount(raw, hit.half), 0);
 	if (landed && acid > 0 && hit.types?.includes("acid")) {
 		const hazards = hazardsOf(actor);
 		// The carried items the attacker's dice had the acid hit save at the start of each round it lingers (p335; M142).
 		const items = (hit.acidItems ?? []).map(({ id, name, save }) => ({ id, name, save: Math.trunc(Number(save)) || 0 }));
-		hazards.acid.push({ id: foundry.utils.randomID(), damage: acid, total: acid, ap: hit.ap ?? null, reason: hit.reason ?? "", ...(items.length ? { items } : {}) });
+		const id = foundry.utils.randomID();
+		hazards.acid.push({ id, damage: acid, total: acid, ap: hit.ap ?? null, reason: hit.reason ?? "", ...(items.length ? { items } : {}) });
 		await saveHazards(actor, hazards);
+		started.acid = id;
 		if (acid >= SCARRING.threshold) await injurySave(actor, "acid", SCARRING);
 	}
 	const fire = hit.amounts.reduce((sum, raw) => sum + wholeNumber(raw), 0);
 	if (hit.types?.includes("fire") && fireIgnites(fire) && !actor.statuses.has("burning")) {
 		await catchFire(actor, burnOf({ damage: fire, reason: hit.reason, lasting: hit.lasting, ap: hit.ap }));
+		if (actor.statuses.has("burning")) started.burning = true;
 	}
+	return started;
 }
 
 /**
