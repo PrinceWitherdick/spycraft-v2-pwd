@@ -344,7 +344,10 @@ export async function featTreeBuilder() {
 	const builder = await builderWindow(windowId(actor));
 	await redraw(builder, () => click(builder, "[data-action=goStep][data-step=feats]"));
 	await redrawStep(builder, () => click(builder, "[data-action=pickFeatTree][data-tree=style]"));
-	const loose = await waitFor(() => builder.element.querySelector(".spycraft-feat-tree__loose [data-feat-node][data-state=available]"), { message: "a Style feat to take" });
+	// Style's loose feats all ask for skill ranks, which a new agent has none of; failing one, a chain's first feat
+	// that asks only for Charisma (Charmer, Hard Core: Cha 13).
+	const loose = await waitFor(() => builder.element.querySelector(".spycraft-feat-tree__loose [data-feat-node][data-state=available]")
+		?? builder.element.querySelector(".spycraft-feat-tree__bands [data-feat-node][data-state=available]:not(.spycraft-feat-tree__node--stub)"), { message: "a Style feat to take" });
 	const { uuid } = loose.dataset;
 	await redrawStep(builder, () => loose.click());
 	await redraw(builder, () => click(builder, ".spycraft-feat-tree__detail [data-action=addFeat]"));

@@ -7,10 +7,11 @@
         data-uuid="{{uuid}}"{{#if stub}} data-tree="{{tree}}"{{/if}} data-state="{{state}}" data-name="{{name}}" data-met="{{met}}" data-taken="{{taken}}"
         data-path="{{path}}" aria-pressed="{{#if selected}}true{{else}}false{{/if}}" aria-label="{{label}}"{{#if hasGates}} aria-describedby="{{lineId}}"{{/if}}
         {{#if dim}}data-dim{{/if}} style="--spycraft-feat-col: {{col}}; --spycraft-feat-row: {{row}}">
-	<i class="{{icon}} spycraft-feat-tree__state" inert></i>
 	<span class="spycraft-feat-tree__words">
 		{{#if stub}}<span class="spycraft-feat-tree__from">{{fromLabel}}</span>{{/if}}
+		{{!-- The state icon marks the name, so it sits on the name's line, centred on its words. --}}
 		<span class="spycraft-feat-tree__name-line">
+			<i class="{{icon}} spycraft-feat-tree__state" inert></i>
 			<span class="spycraft-feat-tree__name">{{shownName}}</span>
 			{{#if bonus}}<span class="spycraft-feat-tree__bonus">{{localize "spycraft.featTree.bonus"}}</span>{{/if}}
 		</span>
@@ -23,7 +24,7 @@
 	{{#each links}}
 	<li>
 		<button type="button" class="spycraft-plain-button spycraft-link-button" data-action="pickFeatNode" data-uuid="{{uuid}}" data-tree="{{tree}}" data-state="{{state}}">
-			<i class="{{icon}} spycraft-feat-tree__mark" inert></i><span class="sr-only">{{stateLabel}}:</span><span>{{name}}</span>
+			<i class="{{icon}} spycraft-feat-tree__mark" inert></i><span><span class="sr-only">{{stateLabel}}: </span>{{name}}</span>
 		</button>
 		{{#if elsewhere}}<span class="spycraft-muted">{{treeLabel}}</span>{{/if}}
 	</li>
@@ -90,7 +91,7 @@
 				<h5 class="spycraft-feat-tree__subhead">{{localize "spycraft.featTree.needs"}}</h5>
 				<ul class="spycraft-list spycraft-feat-tree__terms">
 					{{#each terms}}
-					<li data-status="{{status}}"{{#if (eq status "unmet")}} class="spycraft-hint--bad"{{/if}}><i class="{{icon}} spycraft-feat-tree__mark" inert></i><span class="sr-only">{{label}}:</span><span>{{text}}</span></li>
+					<li data-status="{{status}}"{{#if (eq status "unmet")}} class="spycraft-hint--bad"{{/if}}><i class="{{icon}} spycraft-feat-tree__mark" inert></i><span><span class="sr-only">{{label}}: </span>{{text}}</span></li>
 					{{/each}}
 				</ul>
 			</section>

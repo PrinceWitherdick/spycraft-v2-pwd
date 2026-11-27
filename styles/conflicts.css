@@ -180,6 +180,7 @@
 .spycraft-conflicts .spycraft-conflict__facts {
 	display: flex;
 	flex-wrap: wrap;
+	align-items: center;
 	gap: 0.25rem;
 	margin: 0;
 	padding: 0;
@@ -192,6 +193,15 @@
 	border-radius: 999px;
 	background: var(--spycraft-faint);
 	font-size: 0.8rem;
+}
+
+/* Each fact's words trimmed to their capitals and centred in a chip 1.25rem tall, so a fact with an info icon stands
+the height of one without (CLAUDE.md, "Layout"). */
+@supports (text-box: trim-both cap alphabetic) {
+	.spycraft-conflicts .spycraft-conflict__facts li {
+		padding-block: calc((1.25rem - 2px - 1cap) / 2);
+		text-box: trim-both cap alphabetic;
+	}
 }
 
 /* The round's steps, the current one underlined. */
@@ -503,6 +513,12 @@
 	font-size: 0.85rem;
 }
 
+/* A modifier a line, its value at the right, and the total under them on its rule. */
+.spycraft-conflicts .spycraft-conflict__modifiers {
+	flex-direction: column;
+	gap: 0.15rem;
+}
+
 .spycraft-conflicts .spycraft-conflict__modifiers li > span:first-child {
 	flex: 1;
 }
@@ -719,8 +735,11 @@
 	gap: 0.25rem;
 }
 
+/* The field's height (CLAUDE.md, "Layout"). */
 .spycraft-conflicts .spycraft-conflict__field .spycraft-icon-button {
 	flex: none;
+	width: var(--input-height);
+	height: var(--input-height);
 }
 
 /* ---------- Intel (module/apps/IntelApp.js) ---------- */

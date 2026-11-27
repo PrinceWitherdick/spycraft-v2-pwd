@@ -22,6 +22,12 @@
 	flex: 0 1 auto;
 }
 
+/* A field's buttons stand its height (CLAUDE.md, "Layout"), as in core's standard forms. */
+.spycraft-campaign .spycraft-campaign__row:has(> :is(input:not([type="checkbox"], [type="radio"]), select)) > button,
+.spycraft-ledger :is(.spycraft-ledger__row, .spycraft-ledger__mission):has(> :is(input:not([type="checkbox"], [type="radio"]), select)) > button {
+	--button-size: var(--input-height);
+}
+
 /* The page fills the window and only the list scrolls, so the genre picker, year and Save stay in view. */
 .spycraft-campaign .window-content {
 	display: flex;

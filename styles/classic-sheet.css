@@ -9,6 +9,8 @@ tables' 3.5rem number fields. */
 	min-width: calc(var(--spycraft-target, 0px) - 2px);
 	/* Just taller than its digits, so the box shown on focus leaves room above and below it in the row. */
 	height: 1.3em;
+	/* A target's height at least, less the borders: the Reload icon button's 1.5rem beside it (CLAUDE.md, "Layout"). */
+	min-height: calc(var(--spycraft-target, 0px) - 2px);
 	padding: 0 1px;
 	line-height: 1.3em;
 	font-variant-numeric: tabular-nums;

@@ -1,12 +1,14 @@
 <div class="form-group spycraft-conflict__field">
+	{{#if checkbox}}
+	{{!-- A tick and its words in one label (CLAUDE.md, "Ticks"), so a press on the words ticks it. --}}
+	<label class="spycraft-conflict__tick"><input type="checkbox" data-path="{{path}}" data-kind="checkbox" {{#if count}}data-count="1"{{/if}} {{checked value}} {{#if disabled}}disabled{{/if}}> <span>{{label}}</span></label>
+	{{else}}
 	<label>{{label}}</label>
 	<div class="form-fields">
 		{{#if select}}
 		<select data-path="{{path}}" data-kind="select" aria-label="{{label}}">{{selectOptions options selected=value valueAttr="value" labelAttr="label"}}</select>
 		{{else if multi}}
 		<select data-path="{{path}}" data-kind="multi" multiple aria-label="{{label}}">{{#each options}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select>
-		{{else if checkbox}}
-		<input type="checkbox" data-path="{{path}}" data-kind="checkbox" {{#if count}}data-count="1"{{/if}} {{checked value}} {{#if disabled}}disabled{{/if}} aria-label="{{label}}">
 		{{else if number}}
 		<input type="number" step="1" data-path="{{path}}" data-kind="number" {{#if nullable}}data-nullable="1"{{/if}} value="{{value}}" aria-label="{{label}}">
 		{{else if list}}
@@ -16,5 +18,6 @@
 		{{/if}}
 		{{#if typed}}<button type="button" class="spycraft-icon-button" data-action="useDocument" data-path="{{path}}" aria-label="{{localize 'spycraft.conflict.fleet.useDocument'}}" data-tooltip="{{localize 'spycraft.conflict.fleet.useDocument'}}"><i class="fa-solid fa-rotate-left" inert></i></button>{{/if}}
 	</div>
+	{{/if}}
 	{{#if hint}}<p class="hint">{{hint}}</p>{{/if}}
 </div>

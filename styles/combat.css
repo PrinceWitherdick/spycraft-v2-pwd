@@ -123,10 +123,11 @@ its chip's end, the line saying what conditions do to the numbers, and the Misc 
 	margin: 0;
 }
 
+/* "For [3] rounds" is one sentence around its box, so its words and the box's figure share a baseline. */
 .spycraft .spycraft-conditions__rounds {
 	display: inline-flex;
 	flex: none;
-	align-items: center;
+	align-items: baseline;
 	gap: 0.25rem;
 	margin: 0;
 	white-space: nowrap;
@@ -506,7 +507,9 @@ the agent sheet does, so the window mustn't clip it. */
 	flex: none;
 }
 
+/* The field's height (CLAUDE.md, "Layout"), as in core's standard forms. */
 .spycraft-fluid-app .spycraft-fluid__row button {
+	--button-size: var(--input-height);
 	flex: none;
 	width: auto;
 }

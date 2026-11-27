@@ -68,7 +68,9 @@
 	flex: 1 1 auto;
 }
 
+/* The search field's height (CLAUDE.md, "Layout"), as in core's standard forms. */
 .spycraft .spycraft-catalog__clear {
+	--button-size: var(--input-height);
 	flex: 0 0 auto;
 	width: auto;
 	white-space: nowrap;

@@ -764,15 +764,16 @@ describe("layout", () => {
 			if (drawer) drawer.open = true;
 			return app;
 		};
+		// Each field with the setup around it: a number field and its hint have no words beside them to hold to.
 		let app = opened(await shown(hack.id, "[data-path='setup.terminal']"));
-		audit("the terminal tick", app.element.querySelector("[data-path='setup.terminal']").closest(".form-group"));
+		audit("the terminal tick", app.element.querySelector("[data-path='setup.terminal']").closest(".spycraft-conflict__drawer-section"));
 		app = await shown(hack.id, ".spycraft-conflict__applied-box");
 		audit("the seized devices", app.element.querySelector(".spycraft-conflict__applied-box"));
 		const interrogation = await game.system.api.startConflict({ type: "interrogation", name: "Layout offer", sides: { a: { actors: [cop.uuid] }, b: { actors: [owner.uuid] } } });
 		await conflictAction("patch", { id: interrogation.id, path: "setup.incentives.money", value: true });
 		await conflictAction("patch", { id: interrogation.id, path: "setup.moneyOffer", value: 5000 });
 		app = opened(await shown(interrogation.id, "[data-path='setup.moneyOffer']"));
-		audit("the money offer", app.element.querySelector("[data-path='setup.moneyOffer']").closest(".form-group"));
+		audit("the money offer", app.element.querySelector("[data-path='setup.moneyOffer']").closest(".spycraft-conflict__drawer-section"));
 		await conflictAction("end", { id: hack.id, winner: "none" });
 		await conflictAction("end", { id: interrogation.id, winner: "none" });
 		await app.close({ animate: false });
@@ -1928,7 +1929,10 @@ describe("layout", () => {
 			if (action && [...action.options].some((option) => option.value === "strafe")) change(action, "strafe");
 			const field = element.querySelector("input[name^=spans-]");
 			spans = field ? 1 : 0;
-			audit("strafe chain", field?.closest("fieldset"));
+			// The whole dialog: a label's words before its number field have nothing beside them to hold to, so the
+			// chain's rows alone measure nothing; the dialog's ticks, selects and buttons around them do.
+			expect(field?.closest("fieldset"), "strafe chain").toBeTruthy();
+			audit("strafe chain", element);
 		});
 		const rifle = agent.items.find((item) => item.name === RIFLE);
 		await rollAttack(agent, { weapon: rifle.id });
@@ -1937,7 +1941,8 @@ describe("layout", () => {
 		answerDialog((_dialog, element) => {
 			const box = element.querySelector("input[name=out-0]");
 			ticked = box ? 1 : 0;
-			audit("blast saves", box?.closest("fieldset"));
+			expect(box?.closest("fieldset"), "blast saves").toBeTruthy();
+			audit("blast saves", element);
 		});
 		await formDialog("area-saves", {
 			targets: [{ index: 0, name: "Layout target", cover: 0, moved: "none", toward: false, moveOut: true }],
@@ -2078,9 +2083,15 @@ describe("layout", () => {
 		// A Thug hurt and one stunned, for the word, the pips and the passed-over mark.
 		await thugs[0].actor.update({ "system.sceneDamage": 6 });
 		await addStatus(thugs[1].actor, "stunned");
+		// The tracker popped out: the sidebar shows the chat, so its own tracker isn't drawn.
 		await ui.combat.render({ force: true });
-		const tracker = await waitFor(() => ui.combat.element?.querySelectorAll(".spycraft-crowd-row").length >= 3 && ui.combat.element, { message: "the crowd rows" });
+		await ui.combat.renderPopout();
+		const tracker = await waitFor(() => {
+			const popout = ui.combat.popout?.element;
+			return popout?.querySelectorAll(".spycraft-crowd-row").length >= 3 && popout;
+		}, { message: "the crowd rows" });
 		audit("tracker rows", tracker);
+		await ui.combat.popout?.close();
 		expect(findings, listed(findings)).toEqual([]);
 		expect(measured, "the pieces measured").toBeGreaterThan(10);
 		canvas.tokens.setTargets([]);

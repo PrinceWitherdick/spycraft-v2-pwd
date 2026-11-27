@@ -343,8 +343,8 @@ Each use sets only its padding and font size. **`[aria-pressed="true"]` is the o
 <button type="button" class="spycraft-feat-tree__node" data-feat-node data-action="pickFeatNode" data-state="locked"
 	aria-pressed="false" aria-label="Armor Mastery: Prerequisites not met" aria-describedby="…-line-3"
 	style="--spycraft-feat-col: 2; --spycraft-feat-row: 1">
-	<i class="fa-solid fa-lock spycraft-feat-tree__state" inert></i>
-	<span class="spycraft-feat-tree__words"><span class="spycraft-feat-tree__name">Armor Mastery</span>
+	<span class="spycraft-feat-tree__words"><span class="spycraft-feat-tree__name-line">
+		<i class="fa-solid fa-lock spycraft-feat-tree__state" inert></i><span class="spycraft-feat-tree__name">Armor Mastery</span></span>
 		<span class="spycraft-feat-tree__gates" id="…-line-3"><span class="spycraft-hint--bad">BDB +3</span></span></span>
 </button>
 ```
@@ -355,8 +355,9 @@ The builder's Feats step in its tree view (M164; `templates/apps/feat-tree.hbs`,
   focus ring.
 - A node is a pill (`border-radius: 999px`), with more padding on the sides than above so the words keep clear of
   its round ends. It is a button: a state icon (taken, available, can't tell, locked: each its own icon, so colour isn't the only
-  sign), the name, and its other prerequisites in `--spycraft-muted`, each unmet one `.spycraft-hint--bad`. Its
-  accessible name is the name and state, and the requirements line describes it.
+  sign) beside the name, centred on its words, and under the name its other prerequisites in `--spycraft-muted`, each
+  unmet one `.spycraft-hint--bad`, starting where the name does. Its accessible name is the name and state, and the
+  requirements line describes it.
 - Taken has the good colour's border on a light tint of it, selected (`aria-pressed`) the selected colour's border
   at twice the weight, drawn inside, and a stub from another tree a dashed border on `--spycraft-faint`. Available is
   an open ring (`fa-regular`), so the eye goes to what's taken and what's locked.

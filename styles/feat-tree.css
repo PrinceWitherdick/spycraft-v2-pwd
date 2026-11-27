@@ -194,19 +194,26 @@
 	overflow-wrap: anywhere;
 }
 
+/* The lines over and under the name start where the name does, past the state icon (1em of the node's type) and the
+gap after it. */
 .spycraft .spycraft-feat-tree__from,
 .spycraft .spycraft-feat-tree__gates {
 	margin-top: 0.1rem;
+	padding-inline-start: calc(var(--spycraft-font-sm, 0.85rem) + var(--spycraft-space-sm, 0.35rem));
 	color: var(--spycraft-muted);
 	font-size: var(--spycraft-font-xs, 0.75rem);
 }
 
-/* The name, and beside it the Bonus tag when there is one; the tag wraps under a long name. */
+/* The state icon, the name and the Bonus tag when there is one, on one line centred on the name's words; a long name
+wraps in its own place, so the icon and the tag stay beside it. */
 .spycraft .spycraft-feat-tree__name-line {
 	display: flex;
-	flex-wrap: wrap;
 	align-items: center;
-	gap: 0.1rem var(--spycraft-space-sm, 0.35rem);
+	gap: var(--spycraft-space-sm, 0.35rem);
+}
+
+.spycraft .spycraft-feat-tree__name-line > .spycraft-feat-tree__name {
+	min-width: 0;
 }
 
 /* A feat an open bonus pick can take: a small tag, ink on a tint of the selected colour so it holds its contrast. */
@@ -425,8 +432,16 @@
 	gap: var(--spycraft-space-md, 0.5rem);
 }
 
-.spycraft-builder .spycraft-builder__add-head > .spycraft-caption {
+/* No margin, not even the page's under a caption (builder.css), which would lift it off the row's middle. */
+.spycraft-builder .spycraft-builder__page .spycraft-builder__add-head > .spycraft-caption {
 	margin: 0;
+}
+
+/* The caption is trimmed to its capitals, so the row centres them on the view switch's words (CLAUDE.md, "Layout"). */
+@supports (text-box: trim-both cap alphabetic) {
+	.spycraft-builder .spycraft-builder__add-head > .spycraft-caption {
+		text-box: trim-both cap alphabetic;
+	}
 }
 
 .spycraft-builder .spycraft-builder__views {
