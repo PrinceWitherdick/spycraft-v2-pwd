@@ -5757,6 +5757,39 @@ p388) were the ones M157 and M158 read. Details in `docs/design/architecture.md`
   layout batch's new M161 test (the dialog, the ended list, the drawer's controls, the combat tracker's strip) and the
   `text-centring` skill for the new buttons.
 
+### M162: The record, undo and teaching (built; not yet smoke-tested in Foundry)
+`docs/plans/m157-m162.md` §3, M162 items 1–6. No page numbers changed; the guides' notes (Smash p367, publicity p384,
+silhouettes p375, the Room p366) were read in `.extract/pages/` first. Details in `docs/design/architecture.md`, "The
+record, undo and teaching (M162)".
+- **1. Round history.** `conflict.history` takes each round's Strategies, results, winner, margin, Advantages and the
+  Lead from (at the reveal, `roundLead`) and to (`roundRecord`, `withRecord`), written as the Advantages are applied, a
+  round has no contest or ends by a Great Escape, and at Next round for a round not yet written. The GC's hand nudge
+  once the conflict is under way goes in it too (`withNudge`, clicks in a round folded into one). A strip under the
+  board opens any entry; the Lead bar marks where it started (`startLead`) and which way it last moved (`lastMove`).
+- **2. Undo last step.** The active GM's client keeps the conflicts as they were before reveal, resolve, the Advantages
+  and next round, and a group's (`withUndo`, one step deep, with the reveal's secret picks). Undo last step, beside the
+  name, restores them after asking, and lists what it can't take back as the step noted it (`noteLeftover`: stress,
+  dice, damage cards, conditions, Intel effects, a use spent, money paid, fuel, time, settled cards, and always the
+  chat card). Refused across an ending, or once a later step has moved play on (`undoRefusal`); an undone step waits
+  for its button (`holdAuto`).
+- **3. The story at the end.** The ending card carries the Lead's path, each round, and the winner's Advantages across
+  the conflict, most first (`storySections`, `turningAdvantages`).
+- **4. Help where the game is.** A "?" opens the GC's Guide or the Player's Guide on Dramatic Conflicts; the picker
+  says a repeated Advantage grows; the board's speed (Room), Smash, publicity and silhouettes lines carry a note on
+  hover. Both guides' pages say how to read the record, undo and the Strategies window. `npm run overlap` finds
+  nothing new.
+- **5. My Strategies.** "Strategies" in the agent sheet's header menu opens the hand for a conflict type and role,
+  with a vehicle for a chase (`StrategyHand`): a conflict built and never saved (`practiceSides`), read by
+  `sideStrategies` as in play, with the agent's computer and covers.
+- **6. Keys and narrow windows.** Enter takes the step's main action (`mainAction`, `entersMain`; `data-main` on its
+  button) unless a field, button or link has focus. The face-off stacks under 34rem of stage (a container query).
+- Unit tests: 18,171 before; 18,222 after, all passing (`tests/rules/m162-record.test.js`). `npm run lint` and `npm run
+  build` pass. Packs changed: the two guides' Dramatic Conflicts pages (`npm run pack`).
+- **Not run (no Foundry in the cloud session):** `tests/foundry/m162-record.smoke.js` (a round's record and the strip,
+  a nudge logged, undo of the reveal and the resolve, refused once ended, the ending card's story, Enter, the "?",
+  the agent's Strategies), the layout batch's new M162 test (the title row, the Lead bar's start mark, the strip, the
+  stacked face-off, the Strategies window) and the `text-centring` skill for the new buttons and chips.
+
 ## Planned: the combat audit (2026-11-25)
 Five auditors read the combat system on 2026-11-25: p325–363 against the code, every combat option by whether the fight
 applies it, a fight walked click by click, and the combat code for faults. The rules are nearly all there. What's left is
@@ -5779,7 +5812,7 @@ order and the open questions are in `docs/plans/m149-m156.md`. M149–M156 are b
 Five auditors read p365–390 against the code, the conflict window as played, and the conflict code for faults and for
 what a player's client can write. The engine and its 137 Strategies are sound and brainwashing has no gap. Chases have
 gaps where they meet vehicles and attacks, a few queries trust the asker, and the window asks a lot of clicks and keeps
-no record. The briefs and open questions are in `docs/plans/m157-m162.md`. M157–M161 are built (above).
+no record. The briefs and open questions are in `docs/plans/m157-m162.md`. M157–M162 are built (above).
 
 - **M157: A conflict's state.** Dice a player can mint, prompts skipped after failing, End and Start Chase run twice,
   combats deleted or stepped back, Fade above 7, a seduction's end undone.

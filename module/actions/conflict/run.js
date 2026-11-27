@@ -9,6 +9,7 @@ import { withSection } from "../../rules/conflict-table.js";
 import { QUERY } from "./constants.js";
 import { allConflicts, controlsSide, getConflict } from "./reading.js";
 import { HANDLERS } from "./handlers.js";
+import { withUndo } from "./undo.js";
 
 // ---------- Running an action on the active GM ----------
 
@@ -102,7 +103,8 @@ async function runQueuedAction(action, data, user) {
 	if (handler.gm && !user.isGM) return { warning: "spycraft.conflict.gmOnly" };
 	const conflict = handler.create ? null : getConflict(data.id);
 	if (!handler.create && !conflict) return { warning: "spycraft.conflict.gone" };
-	const answer = await handler.run(conflict, data, user);
+	// The round's steps keep what the conflict was before them, for Undo last step (M162 item 2).
+	const answer = await withUndo(action, conflict, () => handler.run(conflict, data, user));
 	if (answer?.warning && user === game.user) warn(answer.warning);
 	return answer ?? null;
 }
@@ -142,10 +144,10 @@ const cardContent = (conflict, title, sections) => renderCard("conflict-card", {
 /**
  * Post a conflict card.
  * @param {object} conflict
- * @param {object} context title and lines ({text, tone}).
+ * @param {object} context title and lines ({text, tone}), and `sections` after them ({heading, lines, advantages}).
  */
-export async function postConflictCard(conflict, { title, lines = [], advantages = [] }) {
-	const content = await cardContent(conflict, title, [{ lines, advantages }]);
+export async function postConflictCard(conflict, { title, lines = [], advantages = [], sections = [] }) {
+	const content = await cardContent(conflict, title, [{ lines, advantages }, ...sections]);
 	return postCard(null, content, { mode: cardMode(conflict), flags: { conflictCard: { id: conflict.id } } });
 }
 

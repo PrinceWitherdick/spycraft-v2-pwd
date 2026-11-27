@@ -63,6 +63,22 @@
 	gap: 0 1rem;
 }
 
+/* The name, Undo last step and the guide's "?" (M162). */
+.spycraft-conflicts .spycraft-conflict__title-row {
+	display: flex;
+	align-items: center;
+	gap: 0.4rem;
+}
+
+.spycraft-conflicts .spycraft-conflict__title-row > button {
+	flex: none;
+	width: auto;
+}
+
+.spycraft-conflicts .spycraft-conflict__title-row > button:not(.spycraft-icon-button) {
+	padding: 0 0.6rem;
+}
+
 .spycraft-conflicts .spycraft-conflict__title p {
 	display: flex;
 	flex-wrap: wrap;
@@ -179,6 +195,59 @@
 }
 
 /* The round's steps, the current one underlined. */
+/* Where the Lead started this conflict (M162 item 1). */
+.spycraft-conflicts .spycraft-conflict__track li.spycraft-conflict__cell--start {
+	outline: 2px dashed var(--spycraft-selected);
+	outline-offset: -4px;
+}
+
+/* The rounds so far, each opening its record (M162 item 1). */
+.spycraft-conflicts .spycraft-conflict__record {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.3rem 0.5rem;
+	font-size: 0.85rem;
+}
+
+.spycraft-conflicts .spycraft-conflict__record ol {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.25rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.spycraft-conflicts .spycraft-conflict__record li {
+	margin: 0;
+}
+
+.spycraft-conflicts .spycraft-conflict__record-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.25rem;
+	width: auto;
+	padding: 0 0.5rem;
+	font-size: 0.85rem;
+}
+
+.spycraft-conflicts .spycraft-conflict__record-chip--nudge {
+	border-style: dashed;
+}
+
+.spycraft-conflicts .spycraft-conflict__record-chip.active {
+	border-color: var(--spycraft-selected);
+	font-weight: bold;
+}
+
+.spycraft-conflicts .spycraft-conflict__record-shown {
+	margin: 0;
+	padding: 0.25rem 0.5rem;
+	border-left: 3px solid var(--spycraft-selected);
+}
+
 .spycraft-conflicts .spycraft-conflict__steps {
 	display: flex;
 	margin: 0;
@@ -378,6 +447,21 @@
 
 .spycraft-conflicts .spycraft-conflict__faceoff > .spycraft-conflict__versus {
 	align-self: center;
+}
+
+/* A narrow window stacks the face-off's columns: the Predator, "vs", the Prey (M162 item 6). */
+.spycraft-conflicts .spycraft-conflict__stage {
+	container-type: inline-size;
+}
+
+@container (max-width: 34rem) {
+	.spycraft-conflicts .spycraft-conflict__faceoff {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.spycraft-conflicts .spycraft-conflict__faceoff > .spycraft-conflict__versus {
+		justify-self: center;
+	}
 }
 
 .spycraft-conflicts .spycraft-conflict__contender {
@@ -1139,4 +1223,37 @@
 	gap: 0.3rem;
 	width: auto;
 	line-height: 1;
+}
+
+/* ---------- An agent's Strategies outside a conflict (M162 item 5) ---------- */
+
+.spycraft-strategy-hand .spycraft-strategy-hand__body {
+	display: flex;
+	flex: 1 1 auto;
+	flex-direction: column;
+	gap: 0.5rem;
+	min-height: 0;
+}
+
+.spycraft-strategy-hand .spycraft-strategy-hand__head p {
+	margin: 0;
+}
+
+.spycraft-strategy-hand .spycraft-strategy-hand__choices {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.4rem 1rem;
+}
+
+.spycraft-strategy-hand .spycraft-strategy-hand__choices label {
+	display: flex;
+	align-items: center;
+	gap: 0.4rem;
+}
+
+.spycraft-strategy-hand .spycraft-conflict__cards {
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow-y: auto;
 }

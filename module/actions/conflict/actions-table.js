@@ -148,6 +148,16 @@ export function stopAuto(conflict) {
 	tick();
 }
 
+/**
+ * Hold a conflict's step for its button, this round: an undone step doesn't run again by itself (M162 item 2).
+ * @param {object} conflict As it is now, or about to be saved.
+ */
+export function holdAuto(conflict) {
+	const next = conflict?.status === "active" ? dueStep(conflict) : null;
+	if (next) spent.add(next.key);
+	stopAuto(conflict);
+}
+
 /** Called during init: watch the conflicts on the active GM's client. */
 export function registerAuto() {
 	Hooks.on(CONFLICT_HOOK, () => {

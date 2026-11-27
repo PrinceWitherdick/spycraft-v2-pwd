@@ -38,7 +38,9 @@ import {
 	sideRoller,
 	sideStrategies,
 	stopAuto,
-	suggestedLead
+	suggestedLead,
+	recordLine,
+	undoFor
 } from "../actions/conflict.js";
 import { bestCards, cardShown, endingUnsettled, handAdvantages, keptCounts, nudges, pickerExtras, randomCard, untaken } from "../rules/conflict-table.js";
 import { checkLabel, checkTitle, localizeMessage, money, signed, skillLabel, t, warn } from "../i18n.js";
@@ -77,13 +79,20 @@ import { raidPending } from "../rules/conflict-scenes.js";
 import { CONFLICT_HOOK, SETTINGS, getSetting } from "../settings.js";
 import { documentOf as getActor } from "../actions/vehicle-feats.js";
 import { aboardOf } from "../actions/vehicles.js";
-import { SYSTEM_ID, templatePath } from "../system-id.js";
+import { SYSTEM_ID, packId, templatePath } from "../system-id.js";
 import { IntelApp } from "./IntelApp.js";
 import { SingletonApp } from "./SingletonApp.js";
 import { strategyCardContext, strategyUuids } from "./strategy-card.js";
 import { spycraftDialog } from "../dialogs.js";
 import { askNewConflict, sidesFromCombat } from "./conflict-start.js";
 import { asksClock, inTheDark, leadFollows, nextRoundDue, splitEnded } from "../rules/conflict-start.js";
+import { entersMain, historyStrip, lastMove, leadPath, mainAction } from "../rules/conflict-record.js";
+
+/** The guides' Dramatic Conflicts pages (packs/src/journal), by who reads them (M162 item 4). */
+const GUIDE_PAGES = Object.freeze({
+	player: `Compendium.${packId("journal")}.JournalEntry.jezYHHcKXV7PZmEx.JournalEntryPage.iF1Ued0AsbaKoBro`,
+	gc: `Compendium.${packId("journal")}.JournalEntry.D3NWVPNhsOHPgzOp.JournalEntryPage.GfGVDpepL4BB4ENT`
+});
 
 /**
  * The game clock at some second, as Foundry's calendar writes it; "" when it can't.
@@ -534,6 +543,10 @@ export class ConflictTracker extends SingletonApp {
 			// Starting and keeping conflicts (M161).
 			clearEnded: ConflictTracker.#onClearEnded,
 			tellPrey: ConflictTracker.#onSimple,
+			// The record, undo and teaching (M162).
+			undo: ConflictTracker.#onSimple,
+			showRecord: ConflictTracker.#onShowRecord,
+			conflictHelp: ConflictTracker.#onHelp,
 			openIntel: () => IntelApp.open()
 		}
 	};
@@ -562,6 +575,12 @@ export class ConflictTracker extends SingletonApp {
 
 	/** The hand's filters (M160 item 6). */
 	#filters = { hideBlocked: false, advantage: "" };
+
+	/** The round of the history on show under the board, `{id, index}` (M162 item 1). */
+	#record = null;
+
+	/** Whether Enter is listened for on the window (M162 item 6). */
+	#keys = false;
 
 	/** What this user's call to action was on each conflict, for the nudges (M160 item 1). */
 	static seen = new Map();
@@ -683,6 +702,13 @@ export class ConflictTracker extends SingletonApp {
 		if (isGM && leadFollows(conflict)) facts.push(t("spycraft.conflict.starting.leadFollows"));
 		// The count before the round reveals or resolves by itself, which the GC may stop (M160 item 2).
 		const count = isGM && active ? autoCountdown(conflict) : null;
+		// Where the Lead started and which way it last moved, and the rounds so far (M162 item 1).
+		const history = conflict.history ?? [];
+		const start = conflict.startLead ?? leadPath(history)[0] ?? null;
+		const move = lastMove(history);
+		const shownRecord = this.#record?.id === conflict.id ? history[this.#record.index] ?? null : null;
+		// The GC's last step on this conflict, which they may take back (M162 item 2).
+		const undo = isGM && active ? undoFor(conflict.id) : null;
 		return {
 			name: conflict.name,
 			type: t(`spycraft.conflict.types.${conflict.type}`),
@@ -691,13 +717,29 @@ export class ConflictTracker extends SingletonApp {
 			elapsed: durationLabel(conflict.elapsed),
 			lead: {
 				value: conflict.lead,
-				cells: Array.from({ length: LEAD_MAX + 1 }, (_, index) => ({ value: index, here: index === lead, goal: index === 0 || index === LEAD_MAX })),
+				cells: Array.from({ length: LEAD_MAX + 1 }, (_, index) => ({
+					value: index, here: index === lead, goal: index === 0 || index === LEAD_MAX, start: index === start && start !== lead
+				})),
+				start: start == null ? "" : t("spycraft.conflict.record.started", { lead: start }),
+				move: move ? { icon: move < 0 ? "fa-solid fa-arrow-left" : "fa-solid fa-arrow-right", text: t(`spycraft.conflict.record.moved.${move < 0 ? "predator" : "prey"}`) } : null,
 				nudge: isGM && active,
 				predator: sides[sideOf(conflict, "predator")].sideName,
 				prey: sides[sideOf(conflict, "prey")].sideName,
 				tooltip: t("spycraft.conflict.board.leadHint")
 			},
-			facts,
+			facts: facts.map((fact) => (typeof fact === "string" ? { text: fact } : fact)),
+			record: history.length ? {
+				entries: historyStrip(history).map((entry) => ({
+					...entry,
+					label: t(`spycraft.conflict.record.chip.${entry.kind}`, { round: entry.round }),
+					icon: entry.move < 0 ? "fa-solid fa-arrow-left" : entry.move > 0 ? "fa-solid fa-arrow-right" : "fa-solid fa-equals",
+					active: shownRecord === history[entry.index],
+					tooltip: recordLine(conflict, history[entry.index])
+				})),
+				shown: shownRecord ? recordLine(conflict, shownRecord) : ""
+			} : null,
+			undo: undo?.entry && !undo.refusal ? { tooltip: t("spycraft.conflict.undo.hint", { step: t(`spycraft.conflict.undo.steps.${undo.entry.action}`) }) } : null,
+			help: t(isGM ? "spycraft.conflict.teach.guideGc" : "spycraft.conflict.teach.guidePlayer"),
 			strip: stepStrip(stage).map((entry) => ({
 				...entry, label: t(`spycraft.conflict.stages.${entry.key}`), current: entry.state === "current", done: entry.state === "done"
 			})),
@@ -736,6 +778,8 @@ export class ConflictTracker extends SingletonApp {
 			impervious: Boolean(suggestion?.impervious),
 			concede: [],
 			actions: stageActions(view.facts).map((button) => ({ ...button, label: t(button.label), tooltip: button.tooltip ? t(button.tooltip) : "" })),
+			// What Enter takes (M162 item 6).
+			main: "",
 			applied: []
 		};
 		if (active) {
@@ -791,6 +835,9 @@ export class ConflictTracker extends SingletonApp {
 				context.ended = this.#winnerText(conflict);
 		}
 		context.foot = context.concede.length > 0 || context.commands.length > 0 || context.actions.length > 0 || Boolean(context.ending);
+		context.main = mainAction(stage, [...context.actions, ...(context.advantages?.picker ? [{ action: "applyAdvantages" }] : [])]);
+		for (const button of context.actions) button.main = button.action === context.main;
+		if (context.advantages) context.advantages.main = context.main === "applyAdvantages";
 		return context;
 	}
 
@@ -1049,9 +1096,12 @@ export class ConflictTracker extends SingletonApp {
 				if (vehicles.length > 1) lines.push(t("spycraft.conflict.fleet.vehicles", { name: conflict.sides[side].label, vehicles: vehicles.join(", ") }));
 			}
 			const speed = chaseSpeed(setup.room, chaseTops(conflict));
-			if (speed != null) lines.push(t("spycraft.conflict.info.speed", { speed }));
+			// A short note beside each type's own state, as a hint (M162 item 4).
+			if (speed != null) lines.push({ text: t("spycraft.conflict.info.speed", { speed }), hint: t("spycraft.conflict.teach.room") });
 			lines.push(t("spycraft.conflict.info.fuel", { minutes: conflict.round - (conflict.step === "choose" ? 1 : 0) }));
-			if (setup.smash?.side) lines.push(t("spycraft.conflict.info.smash", { name: conflict.sides[setup.smash.side].label, points: setup.smash.points }));
+			if (setup.smash?.side) {
+				lines.push({ text: t("spycraft.conflict.info.smash", { name: conflict.sides[setup.smash.side].label, points: setup.smash.points }), hint: t("spycraft.conflict.teach.smash") });
+			}
 			// Attack and Defense won last round still count against the other participants (p369).
 			for (const side of ["a", "b"]) {
 				const edge = conflict.sides[side].edge;
@@ -1068,12 +1118,17 @@ export class ConflictTracker extends SingletonApp {
 		for (const fact of involvementFacts(conflict, names)) lines.push(t(fact.key, { ...fact.data, time: fact.time ? localizeMessage(fact.time) : "" }));
 		if (conflict.type === "manhunt") {
 			const limit = publicityLimit(setup.authority, setup.notoriety);
-			lines.push(t("spycraft.conflict.info.publicity", { publicity: setup.publicity ?? 0, limit: limit ?? "∞" }));
+			lines.push({ text: t("spycraft.conflict.info.publicity", { publicity: setup.publicity ?? 0, limit: limit ?? "∞" }), hint: t("spycraft.conflict.teach.publicity") });
 		}
 		if (conflict.type === "hacking") {
 			// What earlier hacks left: a back door to start from and the defender's silhouettes (p371, p375).
 			if (setup.priorBackDoor != null) lines.push(t("spycraft.conflict.info.priorBackDoor", { lead: setup.priorBackDoor }));
-			if (setup.silhouettes) lines.push(t("spycraft.conflict.info.silhouettes", { count: setup.silhouettes, name: conflict.sides[sideOf(conflict, "predator")].label }));
+			if (setup.silhouettes) {
+				lines.push({
+					text: t("spycraft.conflict.info.silhouettes", { count: setup.silhouettes, name: conflict.sides[sideOf(conflict, "predator")].label }),
+					hint: t("spycraft.conflict.teach.silhouettes")
+				});
+			}
 			if (setup.backDoor != null) lines.push(t("spycraft.conflict.info.backDoor", { lead: setup.backDoor }));
 		}
 		if (conflict.paused) lines.push(t("spycraft.conflict.info.paused", { rounds: conflict.paused }));
@@ -1211,6 +1266,41 @@ export class ConflictTracker extends SingletonApp {
 	static #onSelect(_event, target) {
 		this.selected = target.dataset.id;
 		this.render();
+	}
+
+	/** Open a round of the history under the board, or close it (M162 item 1). */
+	static #onShowRecord(_event, target) {
+		const index = Number(target.dataset.index);
+		const same = this.#record?.id === this.selected && this.#record.index === index;
+		this.#record = same ? null : { id: this.selected, index };
+		this.render({ parts: ["board"] });
+	}
+
+	/** The guide's Dramatic Conflicts page: the GC's Guide for the GC, the Player's Guide for players (M162 item 4). */
+	static async #onHelp() {
+		const page = await fromUuid(game.user.isGM ? GUIDE_PAGES.gc : GUIDE_PAGES.player).catch(() => null);
+		if (!page) {
+			warn("spycraft.conflict.teach.guideMissing");
+			return;
+		}
+		page.parent?.sheet?.render({ force: true, pageId: page.id });
+	}
+
+	/**
+	 * Enter takes the step's main action, when nothing that takes Enter itself has focus (M162 item 6).
+	 * @override
+	 */
+	async _onRender(context, options) {
+		await super._onRender(context, options);
+		if (this.#keys) return;
+		this.#keys = true;
+		this.element.addEventListener("keydown", (event) => {
+			if (!entersMain(event, event.target?.tagName)) return;
+			const button = this.element.querySelector(".spycraft-conflict__stage [data-main]:not([disabled])");
+			if (!button) return;
+			event.preventDefault();
+			button.click();
+		});
 	}
 
 	/** Start a conflict from the dialog (GC; M161). */

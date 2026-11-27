@@ -833,6 +833,18 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
     day or more. The GC can keep a note on the board.
   - A manhunt can start quietly: the Prey's players don't see it and its cards go to the GC alone until the GC tells
     the Prey.
+- The record, undo and teaching (M162):
+  - Each conflict keeps its rounds: the Strategies, results, winner, margin, Advantages and the Lead from and to. A
+    strip of rounds under the board opens any of them, and the GC's hand moves of the Lead are logged there too. The
+    Lead bar marks where the Lead started and which way it last moved.
+  - "Undo last step" takes back the GC's last reveal, resolve, Advantages or next round, one step deep and never across
+    an ending, and lists what it can't take back (stress rolled, dice given, damage cards, Intel effects, time passed).
+  - The ending card tells the story: the Lead's path, each round, and the Advantages that turned it.
+  - A "?" opens the guide's Dramatic Conflicts page; the Advantage picker says a repeated Advantage grows; the board's
+    Room, Smash, publicity and silhouettes lines explain themselves on hover.
+  - "Strategies" on an agent's sheet shows the hand they'd hold for a conflict type and role, with what their vehicle,
+    computer and covers allow.
+  - Enter takes the step's main action, and the face-off stacks its two sides in a narrow window.
 
 ### Gear
 - Gear, weapons, armor, vehicles, gadget mechanisms, upgrades and ammunition compendiums, with their rules

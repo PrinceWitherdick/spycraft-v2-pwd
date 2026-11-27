@@ -521,6 +521,78 @@ describe("layout", () => {
 		expect(measured, "the M161 pieces").toBeGreaterThan(5);
 	}, BUILDING);
 
+	// What M162 adds: the board's title row with Undo last step and the guide's "?", the Lead bar's start mark and last
+	// move, the strip of rounds with one opened, the face-off stacked in a narrow window, and an agent's Strategies.
+	it("the conflict tracker's record, undo and teaching (M162)", async () => {
+		const { conflictAction, getConflict, sideAdvantages, sideStrategies } = await import("../../module/actions/conflict.js");
+		const { ConflictTracker } = await import("../../module/apps/ConflictTracker.js");
+		const { StrategyHand } = await import("../../module/apps/StrategyHand.js");
+		const { SYSTEM_ID } = await import("../../module/system-id.js");
+		const { setSetting } = await import("./helpers.js");
+		const findings = [];
+		let measured = 0;
+		const audit = (where, element) => {
+			if (!element) return;
+			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
+			measured += auditLayout(element, { all: true }).length;
+		};
+		const shown = async (id, selector) => {
+			await ConflictTracker.show(id);
+			return waitFor(() => {
+				const app = foundry.applications.instances.get(`${SYSTEM_ID}-conflicts`);
+				return app?.rendered && app.selected === id && app.element?.querySelector(selector) ? app : null;
+			}, { message: selector });
+		};
+		const stored = (id, predicate, message) => waitFor(() => (predicate(getConflict(id)) ? getConflict(id) : null), { message });
+		await setSetting("conflictAutoAdvance", false);
+		const { id } = await game.system.api.startConflict({ type: "seduction", name: "Layout record", sides: { a: { actors: [], label: "Layout a" }, b: { actors: [], label: "Layout b" } } });
+		const pickBoth = async () => {
+			for (const side of ["a", "b"]) {
+				const option = sideStrategies(getConflict(id), side).find((entry) => entry.met !== false);
+				await conflictAction("pick", { id, side, strategy: option.strategy.key });
+			}
+			await stored(id, (conflict) => conflict.picked.a && conflict.picked.b, "both picks");
+		};
+		await pickBoth();
+		await conflictAction("reveal", { id });
+		await stored(id, (conflict) => conflict.step === "roll", "the reveal");
+		for (const side of ["a", "b"]) await conflictAction("flatRoll", { id, side });
+		const rolled = await stored(id, (conflict) => conflict.flat.a && conflict.flat.b, "the rolls");
+		let app = await shown(id, ".spycraft-conflict__faceoff");
+		app.setPosition({ width: 420 });
+		await app.render({ parts: ["stage"] });
+		audit("the face-off, stacked", app.element.querySelector(".spycraft-conflict__faceoff"));
+		app.setPosition({ width: 780 });
+		if (rolled.flat.a.result === rolled.flat.b.result) await conflictAction("rollOff", { id });
+		await conflictAction("resolve", { id });
+		const resolved = await stored(id, (conflict) => conflict.step !== "roll", "the resolve");
+		if (resolved.step === "advantages") {
+			const [key] = sideAdvantages(resolved, resolved.outcome.winner);
+			await conflictAction("advantages", { id, choices: { [key]: 1 } });
+			await stored(id, (conflict) => conflict.step !== "advantages", "the Advantages");
+		}
+		await conflictAction("patch", { id, path: "lead", value: Math.max(1, getConflict(id).lead - 1) });
+		app = await shown(id, ".spycraft-conflict__record [data-action=showRecord]");
+		app.element.querySelector(".spycraft-conflict__record [data-action=showRecord]").click();
+		app = await shown(id, ".spycraft-conflict__record-shown");
+		audit("the title row with Undo and ?", app.element.querySelector(".spycraft-conflict__title-row"));
+		audit("the Lead bar with its start mark", app.element.querySelector(".spycraft-conflict__leadbar"));
+		audit("the strip of rounds", app.element.querySelector(".spycraft-conflict__record"));
+		await app.close({ animate: false });
+		const agent = await makeActor("agent", { name: "Layout practice" });
+		await StrategyHand.show(agent);
+		const hand = await waitFor(() => {
+			const window = foundry.applications.instances.get(`${SYSTEM_ID}-strategies-${agent.id}`);
+			return window?.rendered && window.element.querySelector(".spycraft-strategy-card") ? window : null;
+		}, { message: "an agent's Strategies" });
+		audit("the Strategies' choices", hand.element.querySelector(".spycraft-strategy-hand__choices"));
+		audit("a card in the Strategies", hand.element.querySelector(".spycraft-strategy-card"));
+		await hand.close({ animate: false });
+		await conflictAction("delete", { id });
+		expect(findings, listed(findings)).toEqual([]);
+		expect(measured, "the M162 pieces").toBeGreaterThan(5);
+	}, BUILDING);
+
 	// What M159 adds: a hack's setup with the terminal tick under Internal Access, the stage's seized devices, and an
 	// interrogation's money offer with its hint.
 	it("the conflict tracker's terminal tick, seized devices and money offer (M159)", async () => {

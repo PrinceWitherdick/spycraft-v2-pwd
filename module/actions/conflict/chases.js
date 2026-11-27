@@ -8,6 +8,7 @@ import { addStatuses } from "../conditions.js";
 import { aboardOf, crashOnFoot, crashVehicle } from "../vehicles.js";
 import { documentOf as actorOf } from "../vehicle-feats.js";
 import { sideName } from "./run.js";
+import { noteLeftover } from "./undo-notes.js";
 
 // ---------- Chases and vehicles ----------
 
@@ -82,6 +83,7 @@ export const smashHolder = (side) => actorOf(side?.vehicle) ?? actorOf(side?.rol
 export async function grantSmashDefense(conflict, sideKey) {
 	const holder = smashHolder(conflict.sides[sideKey]);
 	const combat = conflict.combat ? game.combats.get(conflict.combat) : null;
+	if (holder) noteLeftover("status");
 	if (holder) await addStatuses(holder, ["smashDefense"], { flags: { round: combat?.round ?? 0 } });
 }
 

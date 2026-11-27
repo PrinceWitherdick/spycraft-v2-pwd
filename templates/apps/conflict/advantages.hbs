@@ -4,6 +4,7 @@
 		<h3 class="spycraft-heading">{{localize "spycraft.conflict.chooseAdvantages"}}</h3>
 		<span class="spycraft-conflict__left"></span>
 	</header>
+	<p class="spycraft-hint">{{localize "spycraft.conflict.teach.repeat"}}</p>
 	<ul class="spycraft-conflict__advantage-grid">
 		{{#each picker}}
 		<li class="spycraft-conflict__advantage" data-key="{{key}}">
@@ -25,7 +26,7 @@
 	{{#if wipes}}<label data-extra="wipes" hidden>{{wipes.label}} <input type="number" name="wipes" min="0" max="{{wipes.max}}" step="1" value="0"></label>{{/if}}
 	{{#if impactOptions}}<label data-extra="impactTarget" hidden>{{localize "spycraft.conflict.impactTarget"}} <select name="impactTarget">{{selectOptions impactOptions valueAttr="value" labelAttr="label"}}</select></label>{{/if}}
 	<div class="spycraft-conflict__buttons">
-		<button type="button" class="spycraft-conflict__primary" data-action="applyAdvantages"><i class="fa-solid fa-check" inert></i> {{localize "spycraft.conflict.apply"}}</button>
+		<button type="button" class="spycraft-conflict__primary" data-action="applyAdvantages" {{#if main}}data-main{{/if}}><i class="fa-solid fa-check" inert></i> {{localize "spycraft.conflict.apply"}}</button>
 	</div>
 </section>
 {{else}}

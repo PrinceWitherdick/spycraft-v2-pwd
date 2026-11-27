@@ -53,7 +53,7 @@
 		<span class="spycraft-conflict__spacer"></span>
 		{{#if stage.ending.decline}}<button type="button" data-action="declineEnding"><i class="fa-solid fa-xmark" inert></i> {{localize "spycraft.conflict.table.declineEnding"}}</button>{{/if}}
 		{{#if stage.ending.pass}}<button type="button" data-action="passEnding" data-tooltip="{{localize 'spycraft.conflict.table.passEndingHint'}}"><i class="fa-solid fa-forward" inert></i> {{localize "spycraft.conflict.table.passEnding"}}</button>{{/if}}
-		{{#each stage.actions}}<button type="button" class="spycraft-conflict__primary" data-action="{{action}}" {{#if disabled}}disabled{{/if}} {{#if tooltip}}data-tooltip="{{tooltip}}"{{/if}}><i class="{{icon}}" inert></i> {{label}}</button>{{/each}}
+		{{#each stage.actions}}<button type="button" class="spycraft-conflict__primary" data-action="{{action}}" {{#if main}}data-main{{/if}} {{#if disabled}}disabled{{/if}} {{#if tooltip}}data-tooltip="{{tooltip}}"{{/if}}><i class="{{icon}}" inert></i> {{label}}</button>{{/each}}
 	</footer>
 	{{/if}}
 	{{else}}

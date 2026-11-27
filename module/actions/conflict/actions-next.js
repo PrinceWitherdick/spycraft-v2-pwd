@@ -20,6 +20,8 @@ import { chaseRunning } from "./actions-endings.js";
 import { chaseSideVehicles, smashHolder } from "./chases.js";
 import { crashBailedOut } from "../drivers.js";
 import { wholeNumber } from "../../rules/modifiers.js";
+import { noteLeftover } from "./undo-notes.js";
+import { roundRecord, withRecord } from "../../rules/conflict-record.js";
 
 // ---------- The actions: the next round, groups, commands, Favors and set-aside dice ----------
 
@@ -56,10 +58,14 @@ Object.assign(HANDLERS, {
 			// A chase round on its own burns a minute of fuel, and ends a Smash Defense bonus; alongside a combat, the
 			// combat's rounds see to both (p367).
 			if (conflict.type === "chase" && !conflict.combat) {
-				await burnFuel(chaseSideVehicles(conflict));
+				const vehicles = chaseSideVehicles(conflict);
+				if (vehicles.length) noteLeftover("fuel");
+				await burnFuel(vehicles);
 				for (const side of SIDES) {
 					const holder = smashHolder(conflict.sides[side]);
-					if (holder?.statuses.has("smashDefense")) await removeStatuses(holder, ["smashDefense"]);
+					if (!holder?.statuses.has("smashDefense")) continue;
+					noteLeftover("status");
+					await removeStatuses(holder, ["smashDefense"]);
 				}
 			}
 			if (conflict.type === "infiltration") conflict.setup.contactMinutes = 0;
@@ -81,6 +87,10 @@ Object.assign(HANDLERS, {
 			}
 			// Last round's Strategies, and the locks on this one's (Ghost in the Machine, Shortest Way to the Heart, p39, p70).
 			if (checked) conflict.previous = { ...conflict.strategies };
+			// A round played to its end without a record yet goes in the history before it's wiped (M162 item 1).
+			if (!(conflict.history ?? []).some((entry) => entry.kind === "round" && entry.round === conflict.round)) {
+				conflict.history = withRecord(conflict.history, roundRecord(conflict));
+			}
 			conflict.locks = conflict.lockNext ?? {};
 			conflict.lockNext = {};
 			Object.assign(conflict, freshRound());

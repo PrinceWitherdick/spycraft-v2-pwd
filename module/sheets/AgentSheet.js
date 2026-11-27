@@ -196,12 +196,15 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 			// Spending action dice on healing and Defense, and resting, in the header's menu (p64, p335).
 			controls: [
 				...DICE_CONTROLS,
-				{ action: "rest", icon: "fa-solid fa-bed", label: "spycraft.rest.button", ownership: "OWNER" }
+				{ action: "rest", icon: "fa-solid fa-bed", label: "spycraft.rest.button", ownership: "OWNER" },
+				// The agent's Strategies outside a conflict (M162 item 5).
+				{ action: "strategies", icon: "fa-solid fa-chess-knight", label: "spycraft.conflict.practice.button", ownership: "OBSERVER" }
 			]
 		},
 		form: { submitOnChange: true },
 		actions: {
 			gainLevel: AgentSheet.#onGainLevel,
+			strategies: AgentSheet.#onStrategies,
 			dropBonusDie: AgentSheet.#onDropBonusDie,
 			buyFeat: AgentSheet.#onBuyFeat,
 			loseLevel: AgentSheet.#onLoseLevel,
@@ -1385,6 +1388,15 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 		const entry = extraDice(this.actor).find((held) => held.id === target.dataset.id);
 		if (!entry || !(await spendExtraDice(this.actor, entry.id, 1))) return;
 		await postNote(this.actor, t("spycraft.bonusDice.dropped", { name: this.actor.name, die: entry.die, source: entry.source || t("spycraft.bonusDice.noSource") }));
+	}
+
+	/**
+	 * The agent's hand of Strategies for a conflict type and role, outside a conflict (M162 item 5).
+	 * @this {AgentSheet}
+	 */
+	static async #onStrategies() {
+		const { StrategyHand } = await import("../apps/StrategyHand.js");
+		await StrategyHand.show(this.actor);
 	}
 
 	static async #onGainLevel(_event, target) {

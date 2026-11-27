@@ -7529,6 +7529,46 @@ conflict actions.
 - New Mission keeps an ended conflict with a change still waiting, so its GC can apply or dismiss it.
 - The dialog's search hides rows; a hidden row given a side stays in sight.
 
+## The record, undo and teaching (M162)
+
+`docs/plans/m157-m162.md` §3, M162 items 1–6. The pure parts are in `module/rules/conflict-record.js`; undo in
+`module/actions/conflict/undo.js`, `undo-notes.js` and `actions-undo.js`; the agent's hand in
+`module/apps/StrategyHand.js`; the rest in the conflict actions and `ConflictTracker.js`.
+
+- **The history.** `conflict.history` is a list of `{kind: "round", round, strategies, results, winner, margin,
+  advantages, from, to, noContest}` and `{kind: "nudge", round, from, to}`. `reveal` sets `roundLead` (the Lead as the
+  round is shown) and, once, `startLead`. `roundRecord` is written with `withRecord` (one a round, a later one in its
+  place) by `advantages`, by `resolve` for no contest and a Great Escape, and by `nextRound` for a round not yet
+  written. `patch` of the Lead with `startLead` set and the conflict active adds a nudge (`withNudge` folds a round's
+  clicks); after the reveal it also moves `roundLead`, so the round's move starts from it. An ending move that
+  reopens a conflict keeps the history.
+- **The board.** The Lead bar's cell at `startLead` (or the path's first) is marked unless the Lead is there; `lastMove`
+  gives the arrow. `historyStrip` makes the chips; `#record` (`{id, index}`) is the entry shown, by `recordLine`
+  (endings.js), which the ending card's `storySections` also uses.
+- **Undo.** `runQueuedAction` runs each handler through `withUndo`. For an `UNDOABLE` action on the active GM's client
+  it deep-clones the conflicts the step touches (a group's pairs for a group step) and the secret picks held for them,
+  runs the step inside `collectLeftovers`, and, when a conflict's round, step or status changed and none ended, keeps
+  `{action, round, before, picks, after, left}` against each of them, replacing the last. `noteLeftover` is called
+  where a step reaches outside the conflict: `stressSide`, `giveDice`, `earmarkDice`, `dealImpact`, `grantSmashDefense`
+  and Next round's status removal, `lastingEffects`, `spendStrategyUse`, `payMoneyOffer`, `burnFuel`, `passRoundTime`
+  and `settleCards`. `undo` (GM, with `ask`) checks `undoRefusal` against the conflicts now, saves the copies and the
+  picks, holds the auto step (`holdAuto`, before and after the save), forgets the entry and posts a card. The window
+  shows Undo when `undoFor` has an entry and no refusal, so only on the active GM's client.
+- **Help.** `GUIDE_PAGES` holds the two pages' UUIDs in the journal pack; `#onHelp` opens the GC's for a GM. Board facts
+  may be `{text, hint}`; strings are wrapped.
+- **The agent's hand.** `StrategyHand` (one window per agent) builds a conflict with `buildConflict` and
+  `practiceSides`, never saved, and reads `sideStrategies` and `sideModifiers` for the role's side. A chase offers the
+  vehicles the agent drives and those the user owns.
+- **Keys.** `_onRender` adds one keydown listener on the window; `entersMain` filters it, and it clicks the stage's
+  `[data-main]` button, which `mainAction` names from the buttons shown (the picker's Apply for the winner).
+
+**Known simplifications:**
+- Undo lives on the active GM's client and is gone on a reload or another GM taking over. A step a later action
+  changed without moving the round or step (a card claimed, a field patched) is undone with it.
+- The history and the Strategies window read the conflict as stored; a conflict's history isn't trimmed.
+- A nudge between the reveal and the Advantages moves where the round's record starts, so a critical's shift made
+  before it isn't shown apart.
+
 ## Complex Tasks (M12)
 
 **Rules** (pure, in `module/rules/complex-tasks.js`, p101–102):

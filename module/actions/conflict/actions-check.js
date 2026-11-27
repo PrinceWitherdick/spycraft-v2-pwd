@@ -37,6 +37,8 @@ import { recordCash } from "../cash.js";
 import { HANDLERS } from "./handlers.js";
 import { PATCH_RULES, altitudeWithSmash } from "./chases.js";
 import { settleCards } from "./actions-cards.js";
+import { noteLeftover } from "./undo-notes.js";
+import { roundRecord, withNudge, withRecord } from "../../rules/conflict-record.js";
 
 /**
  * The role whose capital-scale vehicle loses this chase round's opposed Maneuver check outright (p294; M146): both
@@ -140,6 +142,7 @@ async function spendStrategyUse(conflict, side) {
 	const left = usesLeftFor(actor);
 	const rule = id ? actorRules(actor).find((entry) => entry.id === id && entry.uses && left(entry) > 0) : null;
 	if (!rule) return null;
+	noteLeftover("uses");
 	const spent = await spendRuleUses(actor, [rule]);
 	const more = rule.key === "getawayAdvantages" ? Math.max(0, Math.trunc(Number(rule.value) || 0)) : 0;
 	return { name: rule.name, more, actor: actor.uuid, spent };
@@ -199,6 +202,7 @@ async function payMoneyOffer(conflict) {
 		return { text: t("spycraft.conflict.moneyUnpaid", { name, amount: money(owed) }), tone: "bad" };
 	}
 	setup.moneyPaid = setup.moneyOffer;
+	noteLeftover("money");
 	return { text: t("spycraft.conflict.moneyPaid", { name, amount: money(owed) }) };
 }
 
@@ -228,9 +232,16 @@ Object.assign(HANDLERS, {
 			if (!/^(name|lead|combat|note|setup\.[\w.]+|sides\.[ab]\.(label|bonus|roller|helpers|reserve|computer|stats\.\w+|software\.\w+|covers|org\.\w+))$/.test(path)) return null;
 			// Whether the Lead follows the rules as the setup changes, until the first reveal (M161 item 2).
 			const following = leadFollows(conflict);
+			const leadBefore = conflict.lead;
 			foundry.utils.setProperty(conflict, path, value);
 			// The GC's Lead stands from now on.
 			if (path === "lead") conflict.leadFollows = false;
+			// Once the conflict is under way, a hand nudge of the Lead goes in its history (M162 item 1). One made after the
+			// round's reveal is where that round's own move starts.
+			if (path === "lead" && conflict.startLead != null && conflict.status === "active") {
+				conflict.history = withNudge(conflict.history, { round: conflict.round, from: leadBefore, to: value });
+				if (conflict.step !== "choose") conflict.roundLead = value;
+			}
 			// A Rating or computer the GC typed stands when the side's documents are read again, until they let it go (M158).
 			const typed = /^sides\.([ab])\.(stats\.(\w+)|computer)$/.exec(path);
 			if (typed) conflict.sides[typed[1]].typed = { ...(conflict.sides[typed[1]].typed ?? {}), [typed[3] ?? "computer"]: true };
@@ -357,6 +368,9 @@ Object.assign(HANDLERS, {
 				}
 			}
 			conflict.step = "roll";
+			// Where the Lead stood as the round was revealed, and as the conflict began, for its history (M162 item 1).
+			conflict.roundLead = conflict.lead;
+			conflict.startLead ??= conflict.lead;
 			const begins = startsNow(conflict);
 			const ending = leadEnding(conflict);
 			if (ending) markEnded(conflict, ending.winner);
@@ -465,6 +479,7 @@ Object.assign(HANDLERS, {
 				// Both sides' help went wrong: nobody wins the round (p93).
 				conflict.outcome = null;
 				conflict.step = "outside";
+				conflict.history = withRecord(conflict.history, roundRecord(conflict));
 				await save(conflict);
 				await settleCards(conflict);
 				await postRoundCard(conflict, "result", { heading: t("spycraft.conflict.resolutionHeading"), lines: [{ text: t("spycraft.conflict.noContest"), tone: "bad" }] });
@@ -493,7 +508,10 @@ Object.assign(HANDLERS, {
 			}
 			// The Great Escape: a Prey who wins a chase round by 4 or more gets away, as with Victory (p41).
 			const escaped = conflict.type === "chase" && round.winner === "prey" && greatEscape(round.margin, conflictEffects(conflict, winner).preyEscape);
-			if (escaped) markEnded(conflict, winner);
+			if (escaped) {
+				markEnded(conflict, winner);
+				conflict.history = withRecord(conflict.history, roundRecord(conflict));
+			}
 			await save(conflict);
 			if (sure.length) await postRoundCard(conflict, "resolve", { lines: sure.map((text) => ({ text })) });
 			if (escaped) {

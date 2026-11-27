@@ -29,6 +29,7 @@ import "./conflict/actions-closing.js";
 import "./conflict/actions-cards.js";
 import "./conflict/actions-fleet.js";
 import "./conflict/actions-table.js";
+import "./conflict/actions-undo.js";
 
 export { STEPS } from "./conflict/constants.js";
 export {
@@ -56,7 +57,9 @@ export {
 } from "./conflict/reading.js";
 export { helperRolls, promptStatus, readRoll, rollForHelper, rollForPrompt, rollForSide } from "./conflict/rolls.js";
 export { advantageEntry, commandsLeft, conflictAction, durationLabel, refundCommand, sideName, spendCommand } from "./conflict/run.js";
-export { suggestedLead } from "./conflict/setup.js";
+export { buildConflict, suggestedLead } from "./conflict/setup.js";
+export { undoFor } from "./conflict/undo.js";
+export { recordLine } from "./conflict/endings.js";
 export { chaseMotion, chaseOperators, chasePilotOf, chasePilotRound, chaseRange, chaseVehicles, chasingVehicles } from "./conflict/chases.js";
 export { leaveChases } from "./conflict/actions-fleet.js";
 export { registerConflicts, startConflict } from "./conflict/register.js";

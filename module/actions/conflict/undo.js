@@ -1,0 +1,86 @@
+import { UNDOABLE, undoLeftovers, undoRefusal } from "../../rules/conflict-record.js";
+import { CONFLICT_HOOK, SETTINGS, getSetting } from "../../settings.js";
+import { getConflict, groupPairs } from "./reading.js";
+import { collectLeftovers } from "./undo-notes.js";
+
+// ---------- Undo the last step (M162 item 2) ----------
+
+/**
+ * @typedef {object} UndoEntry
+ * @property {string} action The step taken.
+ * @property {number} round The round it was taken in.
+ * @property {object[]} before Each conflict it touched, as it was before.
+ * @property {Record<string, object>} picks The secret picks this client held for them before (a reveal spends them).
+ * @property {Record<string, {round: number, step: string, status: string}>} after Where it left each of them.
+ * @property {string[]} left What it did outside the conflicts that undoing it won't take back.
+ */
+
+/** The last undoable step, by each conflict it touched. Kept on the active GM's client only, one step deep. */
+const LAST = new Map();
+
+/**
+ * The conflicts a step touches: a group's pairs for a group's step, the one conflict otherwise.
+ * @param {string} action
+ * @param {object} conflict
+ * @returns {object[]}
+ */
+const touched = (action, conflict) => (action.startsWith("group") ? groupPairs(conflict).filter((pair) => pair.status === "active") : [conflict]);
+
+/** @param {object} conflict @returns {{round: number, step: string, status: string}} */
+const placeOf = (conflict) => ({ round: conflict.round, step: conflict.step, status: conflict.status });
+
+/**
+ * Run a handler, keeping what the conflicts were before it when it's one of the steps the GC can take back.
+ * @template T
+ * @param {string} action
+ * @param {object|null} conflict
+ * @param {() => Promise<T>} run
+ * @returns {Promise<T>}
+ */
+export async function withUndo(action, conflict, run) {
+	if (!conflict || !UNDOABLE.includes(action) || game.users.activeGM !== game.user) return run();
+	const before = touched(action, conflict).map((entry) => foundry.utils.deepClone(entry));
+	const held = getSetting(SETTINGS.conflictPicks) ?? {};
+	const picks = Object.fromEntries(before.filter((entry) => held[entry.id]).map((entry) => [entry.id, foundry.utils.deepClone(held[entry.id])]));
+	const { answer, noted } = await collectLeftovers(run);
+	const changed = before.filter((entry) => {
+		const now = getConflict(entry.id);
+		return now && (now.round !== entry.round || now.step !== entry.step || now.status !== entry.status);
+	});
+	if (answer?.warning || !changed.length) return answer;
+	// One step deep: this one replaces whatever these conflicts kept before.
+	for (const entry of before) forget(entry.id);
+	// A step that ended a conflict can't be taken back (an ending's cards and effects are out in the world).
+	const after = Object.fromEntries(before.map((entry) => [entry.id, placeOf(getConflict(entry.id) ?? entry)]));
+	if (Object.values(after).some((place) => place.status !== "active")) return answer;
+	/** @type {UndoEntry} */
+	const kept = { action, round: conflict.round, before, picks, after, left: undoLeftovers(noted) };
+	for (const entry of before) LAST.set(entry.id, kept);
+	// The window offers it now: the step's own save drew it before this was kept.
+	Hooks.callAll(CONFLICT_HOOK);
+	return answer;
+}
+
+/**
+ * Forget a conflict's last step, and the others that step touched.
+ * @param {string} id
+ */
+export function forget(id) {
+	const entry = LAST.get(id);
+	if (!entry) return;
+	for (const conflict of entry.before) if (LAST.get(conflict.id) === entry) LAST.delete(conflict.id);
+}
+
+/**
+ * What the GC may take back on a conflict now, read on the active GM's client.
+ * @param {string} id
+ * @returns {{entry: UndoEntry|null, refusal: string}}
+ */
+export function undoFor(id) {
+	const entry = LAST.get(id) ?? null;
+	const now = entry ? Object.fromEntries(Object.keys(entry.after).map((key) => {
+		const conflict = getConflict(key);
+		return [key, conflict ? placeOf(conflict) : null];
+	})) : {};
+	return { entry, refusal: undoRefusal(entry, now) };
+}

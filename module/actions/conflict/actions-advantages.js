@@ -31,6 +31,8 @@ import { HANDLERS } from "./handlers.js";
 import { altitudeWithSmash, chaseSpeedOf, crashSide, crashTargets, crashedOut, grantSmashDefense } from "./chases.js";
 import { postTakenOut, takeOutElsewhere, takeOutOfChase } from "./actions-fleet.js";
 import { settleCards } from "./actions-cards.js";
+import { noteLeftover } from "./undo-notes.js";
+import { roundRecord, withRecord } from "../../rules/conflict-record.js";
 
 // ---------- The actions: Advantages and the checks they call for ----------
 
@@ -87,6 +89,8 @@ Object.assign(HANDLERS, {
 			const ending = result.ended ? { winner: result.ended, reason: result.reason ? `spycraft.conflict.endReasons.${result.reason}` : "spycraft.conflict.advantageEnds" }
 				: crisisFirst ? null : leadEnding(next);
 			if (ending) markEnded(next, ending.winner);
+			// The round as it was played, for the strip under the board and the ending card (M162 item 1).
+			next.history = withRecord(next.history, roundRecord(next));
 			// The round's rolls are spent: nothing resolves it again, and its cards take no more boosts (M157).
 			delete next.unresolved;
 			await save(next);
@@ -120,7 +124,9 @@ Object.assign(HANDLERS, {
 			if (result.dice) await giveDice(next, winnerSide, result.dice);
 			if (counts.impact && conflict.type === "chase") await dealImpact(conflict, winnerSide, counts.impact, impactTarget);
 			if (result.notes.includes("smashDefense")) await grantSmashDefense(next, winnerSide);
-			await addEffects(lastingEffects(next, winnerSide, counts));
+			const lasting = lastingEffects(next, winnerSide, counts);
+		if (lasting.length) noteLeftover("intel");
+		await addEffects(lasting);
 			// A Raid's escape gives the Prey dice as many as the Lead, for the Predator alone (p380).
 			if (counts.raid && conflict.type === "infiltration") await earmarkDice(next, "spycraft.conflictScenes.fromRaid");
 			// Each Convert plays a round of the organization's seduction of the infiltrator (p379).
@@ -298,6 +304,7 @@ async function stressSide(conflict, side, dice) {
 		await applyDamage(actor, { amounts: [roll.total], types: ["stress"], reason: t("spycraft.conflict.stressReason", { name: conflict.name }) });
 		const rose = (actor.system.stress ?? 0) - before;
 		if (rose > 0) dealt[actor.uuid] = rose;
+		noteLeftover("stress");
 	}
 	return dealt;
 }
@@ -324,6 +331,7 @@ export function impactLeap(conflict, winnerSide, chosen = "") {
  * @param {number} count
  */
 async function giveDice(conflict, side, count) {
+	noteLeftover("dice");
 	await giveRollerDice(actorOf(conflict.sides[side].roller), count);
 }
 
@@ -362,6 +370,7 @@ export async function dealImpact(conflict, winnerSide, count, chosen = "") {
 		if (!hit || !target) continue;
 		const rolls = hit.formula ? [await new Roll(hit.formula).evaluate()] : [];
 		const total = Math.max(0, (rolls[0]?.total ?? hit.amount) - hit.minus);
+		noteLeftover("damage");
 		await postDamageCard(null, {
 			target: target.uuid,
 			targetName: target.name,

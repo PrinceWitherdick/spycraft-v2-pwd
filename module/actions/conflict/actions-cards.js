@@ -6,6 +6,7 @@ import { getConflict } from "./reading.js";
 import { acceptsCard, cardSlot, linkedCard, readRoll } from "./rolls.js";
 import { save } from "./run.js";
 import { HANDLERS } from "./handlers.js";
+import { noteLeftover } from "./undo-notes.js";
 
 // ---------- The check cards a conflict accepts (M157) ----------
 
@@ -29,6 +30,7 @@ export async function settleCards(conflict) {
 		const message = linkedCard(conflict, side);
 		const state = cardState(message);
 		if (!state?.conflict || state.conflict.settled) continue;
+		noteLeftover("cards");
 		await rewriteCheckCard(message, { ...state, conflict: { ...state.conflict, settled: true } });
 	}
 }

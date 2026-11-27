@@ -7926,6 +7926,83 @@
         "open": "Open",
         "chaseFromFight": "Start a chase",
         "chaseFromVehicle": "Start a chase"
+      },
+      "record": {
+        "strip": "Rounds",
+        "story": "How it went",
+        "turned": "What turned it",
+        "path": "The Lead: {path}",
+        "started": "The Lead started here, at {lead}",
+        "moved": {
+          "predator": "Last moved toward the Predator's end",
+          "prey": "Last moved toward the Prey's end"
+        },
+        "chip": {
+          "round": "R{round}",
+          "nudge": "GC"
+        },
+        "round": "Round {round}: {name} won by {margin}, {strategy} against {other}. {lead}",
+        "noContest": "Round {round}: nobody won. {lead}",
+        "nudge": "Round {round}: the GC moved the Lead from {from} to {to}.",
+        "leadMoved": "Lead {from} → {to}.",
+        "leadStayed": "Lead stayed at {lead}."
+      },
+      "undo": {
+        "button": "Undo last step",
+        "title": "Undo last step",
+        "hint": "Take back the {step}, as it was before",
+        "confirm": "Take back the {step}? The conflict goes back to how it was before it.",
+        "leftHint": "Undoing it doesn't take these back. See to them by hand:",
+        "done": "The GC took back the {step} of round {round}.",
+        "steps": {
+          "reveal": "reveal",
+          "resolve": "resolve",
+          "advantages": "Advantages",
+          "nextRound": "next round",
+          "groupReveal": "group's reveal",
+          "groupResolve": "group's resolve",
+          "groupNext": "group's next round"
+        },
+        "left": {
+          "stress": "Stress already rolled and marked on the characters.",
+          "dice": "Action dice already given.",
+          "damage": "Damage cards already posted (applied or not).",
+          "status": "Conditions already added or taken off.",
+          "intel": "Intel effects already added (see the Intel window).",
+          "uses": "A class ability's use already spent.",
+          "money": "Money already taken from an agent's cash.",
+          "fuel": "Fuel already burned.",
+          "time": "Time already passed on the game clock.",
+          "cards": "Check cards already marked as settled.",
+          "card": "The round's chat card stays in the chat."
+        },
+        "refused": {
+          "none": "There's no step to take back.",
+          "ended": "A step can't be taken back across the conflict's end.",
+          "moved": "Something has moved on since that step, so it can't be taken back."
+        }
+      },
+      "teach": {
+        "guideGc": "Open the GC's Guide on Dramatic Conflicts",
+        "guidePlayer": "Open the Player's Guide on Dramatic Conflicts",
+        "guideMissing": "The guide's page isn't in the Journal compendium.",
+        "repeat": "Taking the same Advantage more than once makes it stronger; its text says by how much.",
+        "room": "The Room is how much space there is to move. Its grade sets how fast everyone in the chase goes, and a Room Advantage moves it.",
+        "smash": "Smash is a pilot's height over the rest: a point for each Lead point to the next opponent up, one more with each win or Maneuver threat, one less with each opponent's. A winning Predator may spend 1 to take 1 off the Lead; a winning Prey, for +4 Defense.",
+        "publicity": "Some Strategies and Advantages stir up publicity. If it reaches the limit, set by the hunters' authority and the Prey's notoriety, the manhunt is called off and the hunters can't start another this mission.",
+        "silhouettes": "Each silhouette gives the defender +1 on hacking checks against this invader until the mission ends."
+      },
+      "practice": {
+        "button": "Strategies",
+        "title": "Strategies",
+        "titleFor": "Strategies: {name}",
+        "hint": "The hand this agent would hold, with what they, their vehicle, computer and covers allow. Nothing here is saved.",
+        "type": "Conflict",
+        "role": "Role",
+        "vehicle": "Vehicle",
+        "onFoot": "On foot",
+        "computer": "Computer: {name}",
+        "count": "{open} of {total} open"
       }
     },
     "intel": {
