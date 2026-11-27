@@ -93,7 +93,15 @@ async function makeFeatMove(conflict, { side, move, strategy = "", value = 0, ty
 	if (move === "photoFinish") {
 		// Every participant of every pair, the mover's side included (p195).
 		const pairs = groupPairs(conflict);
-		for (const pair of pairs) for (const key of SIDES) pair.sides[key].stats = photoFinished(pair.sides[key].stats);
+		for (const pair of pairs) {
+			for (const key of SIDES) {
+				const side = pair.sides[key];
+				side.stats = photoFinished(side.stats);
+				// The drop lasts the chase, as the side's Ratings are read again (M158).
+				const shift = side.shift ?? {};
+				side.shift = { ...shift, acceleration: (shift.acceleration ?? 0) - PHOTO_FINISH, turning: (shift.turning ?? 0) - PHOTO_FINISH };
+			}
+		}
 		// Once a round for a side, or the ratings could be driven down without end (the plan's reading of p195; M157).
 		const own = pairs.find((pair) => pair.id === conflict.id) ?? conflict;
 		own.photoFinish = { ...(own.photoFinish ?? {}), [side]: conflict.round };
@@ -189,6 +197,9 @@ Object.assign(HANDLERS, {
 			if (value === null && path === "lead") return null;
 			if (!/^(name|lead|combat|setup\.[\w.]+|sides\.[ab]\.(label|bonus|roller|helpers|reserve|computer|stats\.\w+|software\.\w+|covers|org\.\w+))$/.test(path)) return null;
 			foundry.utils.setProperty(conflict, path, value);
+			// A Rating or computer the GC typed stands when the side's documents are read again, until they let it go (M158).
+			const typed = /^sides\.([ab])\.(stats\.(\w+)|computer)$/.exec(path);
+			if (typed) conflict.sides[typed[1]].typed = { ...(conflict.sides[typed[1]].typed ?? {}), [typed[3] ?? "computer"]: true };
 			PATCH_RULES[conflict.type]?.(conflict, path, value);
 			// A side's computer gives it its Power Rating (Table 6.6, p373).
 			const computer = /^sides\.[ab]\.computer$/.test(path) && value ? actorOf(value) : null;

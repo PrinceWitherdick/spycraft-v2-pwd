@@ -57,7 +57,6 @@ import {
 	ROLES,
 	ROOM_GRADES,
 	chaseDistance,
-	closingIn,
 	chaseSpeed,
 	crisisCheck,
 	hackWipes,
@@ -68,6 +67,7 @@ import {
 	sideOf,
 	splintered
 } from "../rules/conflicts.js";
+import { chaseClasses, chaseTops, sideVehicles } from "../rules/chase-fleet.js";
 import { activeHand, callToAction, handOrder, involvementFacts, stageActions, stageOf, stepStrip } from "../rules/conflict-view.js";
 import { raidPending } from "../rules/conflict-scenes.js";
 import { CONFLICT_HOOK } from "../settings.js";
@@ -118,6 +118,24 @@ const field = (path, kind, value, extra = {}) => ({
 	path, kind, value: value ?? "", label: t(`spycraft.conflict.fields.${extra.name ?? path.split(".").at(-1)}`), ...extra,
 	[kind]: true
 });
+
+/**
+ * A Rating the GC typed, which stands when the side's documents are read again (M158): marked, with a button back.
+ * @param {object} side
+ * @param {string} stat
+ * @returns {{typed?: boolean, hint?: string}}
+ */
+const typedMark = (side, stat) => (side.typed?.[stat] ? { typed: true, hint: t("spycraft.conflict.fleet.typedHint") } : {});
+
+/**
+ * The distance a Lead point of every vehicle in a chase, and whether they're mismatched (p366; M158).
+ * @param {object} conflict
+ * @returns {{feet: number, mismatched: boolean}}
+ */
+function fleetDistance(conflict) {
+	const { classes, closing } = chaseClasses(conflict);
+	return chaseDistance(classes, closing);
+}
 
 /**
  * The type's own setup fields.
@@ -236,11 +254,11 @@ function sideFields(conflict, key) {
 	fields.push(field(p("reserve"), "number", side.reserve ?? 0, { hint: t("spycraft.conflict.fields.reserveHint") }));
 	if (conflict.type === "chase") {
 		fields.push(
-			field(p("stats.acceleration"), "number", side.stats.acceleration, { nullable: true }),
-			field(p("stats.turning"), "number", side.stats.turning, { nullable: true }),
-			field(p("stats.top"), "number", side.stats.top, { nullable: true }),
-			field(p("stats.chaseClass"), "select", side.stats.chaseClass, { options: choices(Object.keys(CHASE_DISTANCE), "spycraft.conflict.chaseClasses") }),
-			field(p("stats.mode"), "select", side.stats.mode, { options: choices(Object.keys(CHASE_MODES), "spycraft.conflict.modes") })
+			field(p("stats.acceleration"), "number", side.stats.acceleration, { nullable: true, ...typedMark(side, "acceleration") }),
+			field(p("stats.turning"), "number", side.stats.turning, { nullable: true, ...typedMark(side, "turning") }),
+			field(p("stats.top"), "number", side.stats.top, { nullable: true, ...typedMark(side, "top") }),
+			field(p("stats.chaseClass"), "select", side.stats.chaseClass, { options: choices(Object.keys(CHASE_DISTANCE), "spycraft.conflict.chaseClasses"), ...typedMark(side, "chaseClass") }),
+			field(p("stats.mode"), "select", side.stats.mode, { options: choices(Object.keys(CHASE_MODES), "spycraft.conflict.modes"), ...typedMark(side, "mode") })
 		);
 	}
 	if (conflict.type === "hacking") {
@@ -249,7 +267,7 @@ function sideFields(conflict, key) {
 			.flatMap((actor) => actor.items.filter((item) => item.system.computer).map((item) => ({ value: item.uuid, label: `${item.name} (${actor.name})` })));
 		fields.push(
 			field(p("computer"), "select", side.computer ?? "", { name: "computerItem", options: [{ value: "", label: t("spycraft.conflict.noComputer") }, ...computers] }),
-			field(p("stats.computer"), "number", side.stats.computer, { nullable: true }),
+			field(p("stats.computer"), "number", side.stats.computer, { nullable: true, ...typedMark(side, "computer") }),
 			field(p("software.trace"), "number", side.software?.trace ?? 0, { name: "trace" }),
 			field(p("software.probe"), "number", side.software?.probe ?? 0, { name: "probe" })
 		);
@@ -329,6 +347,7 @@ export class ConflictTracker extends SingletonApp {
 			resolvePrompts: ConflictTracker.#onSimple,
 			nextRound: ConflictTracker.#onSimple,
 			useSuggestedLead: ConflictTracker.#onSimple,
+			useDocument: ConflictTracker.#onUseDocument,
 			startChase: ConflictTracker.#onSimple,
 			startFight: ConflictTracker.#onSimple,
 			endSurprise: ConflictTracker.#onSimple,
@@ -491,8 +510,7 @@ export class ConflictTracker extends SingletonApp {
 			// Settling it the quick way, before the first round is under way (p366, p373, p382, p384).
 			quick: quickOpen(conflict) && Boolean(QUICK_VERSIONS[conflict.type]),
 			cancelQuick: isGM && quickCancellable(conflict, { rolled: quickRolled(conflict) }),
-			mismatched: quickOpen(conflict) && conflict.type === "chase"
-				&& chaseDistance(["a", "b"].map((side) => conflict.sides[side].stats?.chaseClass), closingIn(conflict)).mismatched,
+			mismatched: quickOpen(conflict) && conflict.type === "chase" && fleetDistance(conflict).mismatched,
 			// A finished chase's ending moves, and the leap an Impact between vehicles offers (p369).
 			endings: endingMoves(conflict),
 			leap: Boolean(conflict.leap) && (conflict.status !== "active" || conflict.leap.round === conflict.round)
@@ -829,10 +847,15 @@ export class ConflictTracker extends SingletonApp {
 		const lines = [];
 		const setup = conflict.setup;
 		if (conflict.type === "chase") {
-			const { feet, mismatched } = chaseDistance(["a", "b"].map((side) => conflict.sides[side].stats.chaseClass), closingIn(conflict));
+			const { feet, mismatched } = fleetDistance(conflict);
 			lines.push(t("spycraft.conflict.info.distance", { feet: feet * Math.max(0, conflict.lead), per: feet }));
 			if (mismatched) lines.push(t("spycraft.conflict.info.mismatched"));
-			const speed = chaseSpeed(setup.room, ["a", "b"].map((side) => conflict.sides[side].stats.top));
+			// A side of several vehicles, its leader first (p366; M158).
+			for (const side of ["a", "b"]) {
+				const vehicles = sideVehicles(conflict.sides[side]).map((uuid) => fromUuidSync(uuid)?.name).filter(Boolean);
+				if (vehicles.length > 1) lines.push(t("spycraft.conflict.fleet.vehicles", { name: conflict.sides[side].label, vehicles: vehicles.join(", ") }));
+			}
+			const speed = chaseSpeed(setup.room, chaseTops(conflict));
 			if (speed != null) lines.push(t("spycraft.conflict.info.speed", { speed }));
 			lines.push(t("spycraft.conflict.info.fuel", { minutes: conflict.round - (conflict.step === "choose" ? 1 : 0) }));
 			if (setup.smash?.side) lines.push(t("spycraft.conflict.info.smash", { name: conflict.sides[setup.smash.side].label, points: setup.smash.points }));
@@ -1000,6 +1023,11 @@ export class ConflictTracker extends SingletonApp {
 	static async #onSimple(_event, target) {
 		const answer = await conflictAction(target.dataset.action, { id: this.selected });
 		if (answer?.id) ConflictTracker.show(answer.id);
+	}
+
+	/** Let go of a Rating the GC typed, back to the side's documents (M158). */
+	static async #onUseDocument(_event, target) {
+		await conflictAction("useDocument", { id: this.selected, path: target.dataset.path });
 	}
 
 	/**

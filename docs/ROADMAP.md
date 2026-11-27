@@ -5625,6 +5625,38 @@ read in `.extract/pages/` first. Details in `docs/design/architecture.md`, "A co
   combat), the layout batch (the face-off's new hint line and the stage's Cancel button, both in windows the batch
   already draws) and the `text-centring` skill for the Cancel button.
 
+### M158: Chases against the book (built; not yet smoke-tested in Foundry)
+`docs/plans/m157-m162.md` §3, M158 items 1–9. The pages the numbers rest on (p291, p365–369) were read in
+`.extract/pages/` first. Details in `docs/design/architecture.md`, "Chases against the book (M158)".
+- **1. Car against car.** A vehicle's Defense sets its Ratings against the vehicle the attacker drives or rides in
+  (`attackerRatings`), and only an attacker on foot rates Str and Dex (p291, p366).
+- **2. Moving.** A vehicle on a side of an active chase moves at the chase's speed (`chaseMotion`) wherever Defense,
+  loss of control, a crash and a carrier's speed read it; nothing is written to the actor.
+- **3. Out of the chase.** A crash takes the vehicle, its driver and those aboard (or the runner) off the side before
+  its damage; a side left empty loses (p367). An immobilized vehicle or a runner dead, unconscious or held asks the GC
+  "out of the chase?" (`outOfChase`).
+- **4. Several vehicles a side.** `side.vehicles` and `side.drivers`, the leader first and still in `side.vehicle`.
+  Fuel, half actions, Crisis rollers, crashes, the parting Crisis and the defense system's obstacle cover every
+  vehicle; the chase's speed and its feet a Lead point read every vehicle. Stored conflicts carry a `version` (1);
+  older ones are read as one vehicle their roller drives (`upgradeConflict`).
+- **5. Live Ratings.** `refreshSide` reads a side's vehicles and computer at each Choose step and when one of its
+  documents changes. A Rating the GC typed is kept (`typed`), marked in the drawer with a button back (`useDocument`);
+  Photo Finish's drop carries over (`shift`); an Access Point's terminal keeps its rating.
+- **6. The fastest vehicle's bonus** goes to that vehicle's pilot, on Maneuver checks only: off a Twist's Bluff check,
+  on the mismatched chase's single check, the Prey's parting Crisis and the defense system's obstacle.
+- **7.** A Crisis taken in the round the Lead ends the chase is rolled, then the Lead ends it (Q2's default).
+- **8.** A chase whose every vehicle is a ship starts with 2-minute rounds; the GC's tick stays.
+- **9. Chains** were traced: two groups of a chain, or two hunters, that aren't one pair had no range. They now stand on
+  one line by each pair's Lead (`groupGap`), with each side's Attack and Defense Advantages from its own pair. Smash
+  stays each pair's own (a known simplification).
+- Unit tests: 17,986 before; 18,009 after, all passing (`tests/rules/m158-chases.test.js`). `npm run lint` and `npm run
+  build` pass. No pack changed.
+- **Not run (no Foundry in the cloud session):** `tests/foundry/m158-chases.smoke.js` (Defense from a car, a chase
+  keeping a bike moving, two cars a side with their drivers and half actions, a Rating that follows its vehicle and
+  one the GC typed, crashes taking cars out and ending the chase, ships' 2-minute rounds), the layout batch (the
+  drawer's typed mark and its icon button, in a window the batch already draws) and the `text-centring` skill for
+  that button.
+
 ## Planned: the combat audit (2026-11-25)
 Five auditors read the combat system on 2026-11-25: p325–363 against the code, every combat option by whether the fight
 applies it, a fight walked click by click, and the combat code for faults. The rules are nearly all there. What's left is
@@ -5647,7 +5679,7 @@ order and the open questions are in `docs/plans/m149-m156.md`. M149–M156 are b
 Five auditors read p365–390 against the code, the conflict window as played, and the conflict code for faults and for
 what a player's client can write. The engine and its 137 Strategies are sound and brainwashing has no gap. Chases have
 gaps where they meet vehicles and attacks, a few queries trust the asker, and the window asks a lot of clicks and keeps
-no record. The briefs and open questions are in `docs/plans/m157-m162.md`. M157 is built (above).
+no record. The briefs and open questions are in `docs/plans/m157-m162.md`. M157 and M158 are built (above).
 
 - **M157: A conflict's state.** Dice a player can mint, prompts skipped after failing, End and Start Chase run twice,
   combats deleted or stepped back, Fade above 7, a seduction's end undone.

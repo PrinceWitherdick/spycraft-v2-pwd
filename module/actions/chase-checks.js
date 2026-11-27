@@ -31,8 +31,16 @@ const FLAG = "chaseChecks";
  * @property {number} [mph] How fast that vehicle goes, when not the card's speed.
  * @property {string} skill
  * @property {string} check
+ * @property {number} [modifier] The fastest vehicle's bonus, when it's this pilot's (Table 6.1 **; M158).
  * @property {""|"skip"|"pass"|"fail"} status Set when skipped, or by the GC.
  */
+
+/**
+ * The fastest vehicle's bonus as a check's modifier (Table 6.1 **; M158).
+ * @param {number} value
+ * @returns {{label: string, name: string, value: number}}
+ */
+export const topSpeedPart = (value) => ({ label: "topSpeed", name: t("spycraft.conflict.modifiers.topSpeed"), value });
 
 /**
  * @typedef {object} ChaseChecksState
@@ -201,7 +209,9 @@ async function rollTarget(message, target, state) {
 	// A leap is Jump's DC 10, judged by the distance it carries, and falling short is the fall between the vehicles, not
 	// a skid (p109–110).
 	const extra = state.kind === "leap" ? { ...link, apply: null } : link;
-	return rollSkillCheck(actor, target.skill, { check: target.check, dc: state.dc, cardExtra: extra, fresh: true });
+	// The fastest vehicle's pilot keeps its bonus on these Maneuver checks too (Table 6.1 **; M158).
+	const parts = state.kind === "crash" && target.modifier ? [{ modifiers: [topSpeedPart(target.modifier)] }] : [];
+	return rollSkillCheck(actor, target.skill, { check: target.check, dc: state.dc, cardExtra: extra, fresh: true, parts });
 }
 
 /**

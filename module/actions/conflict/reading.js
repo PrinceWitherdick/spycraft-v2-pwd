@@ -37,19 +37,23 @@ import { currentThreatLevel } from "../threat-level.js";
 import { documentOf as actorOf } from "../vehicle-feats.js";
 import { conflictEffects, preySecurity, withRoomEase } from "./setup.js";
 import { flies } from "./chases.js";
+import { upgradeConflict } from "../../rules/chase-fleet.js";
 
 // ---------- Reading conflicts ----------
 
-/** @returns {Record<string, object>} Every conflict, by id. */
-export const allConflicts = () => foundry.utils.deepClone(getSetting(SETTINGS.conflicts) ?? {});
+/**
+ * @returns {Record<string, object>} Every conflict, by id, each in this version's shape (upgradeConflict; M158).
+ */
+export const allConflicts = () => Object.fromEntries(Object.entries(foundry.utils.deepClone(getSetting(SETTINGS.conflicts) ?? {}))
+	.map(([id, conflict]) => [id, upgradeConflict(conflict)]));
 
 /**
  * @param {string} id
- * @returns {object|null} A copy of the conflict.
+ * @returns {object|null} A copy of the conflict, in this version's shape (upgradeConflict; M158).
  */
 export function getConflict(id) {
 	const conflict = getSetting(SETTINGS.conflicts)?.[id];
-	return conflict ? foundry.utils.deepClone(conflict) : null;
+	return conflict ? upgradeConflict(foundry.utils.deepClone(conflict)) : null;
 }
 
 /**
@@ -426,17 +430,22 @@ export const isManeuverCheck = (conflict, side) => String(sideCheck(conflict, si
  * A side's modifiers this round: its Strategy's and the situation's (p365–390).
  * @param {object} conflict
  * @param {string} side
+ * @param {object} [options]
+ * @param {number|null} [options.twist] The Twist skill the check uses instead, whose check isn't a Maneuver check.
+ * @param {boolean} [options.maneuver] Whether the check is a Maneuver check, when the caller knows (a helper's follows
+ *   the leader's card). The fastest vehicle's bonus counts only on one (Table 6.1 **; M158).
  * @returns {{modifier: number, error: number, rows: {label: string, value: number, error: number}[]}}
  */
-export function sideModifiers(conflict, side) {
+export function sideModifiers(conflict, side, { twist = null, maneuver = null } = {}) {
 	const strategy = findStrategy(conflict.type, conflict.strategies?.[side]);
+	const isManeuver = maneuver ?? String(sideCheck(conflict, side, twist).check ?? "").startsWith("maneuver");
 	// A Strategy the opponent called right costs the side's next Maneuver check (Driving Instincts, p194–195).
-	const called = isManeuverCheck(conflict, side) ? Math.min(0, conflict.sides[side]?.called ?? 0) : 0;
+	const called = isManeuver ? Math.min(0, conflict.sides[side]?.called ?? 0) : 0;
 	// Defensive and Offensive Driving halve the Maneuver penalties of the Prey's and the Predator's Strategies (p194).
 	const halved = strategy?.conflict === "chase" && strategy.modifier < 0 ? conflictEffects(conflict, side).halveStrategyPenalty ?? [] : [];
 	const rows = [
 		...(strategy ? [{ label: "strategy", value: strategyModifier(strategy, halved), error: 0 }] : []),
-		...situationModifiers(withRoomEase(conflict), roleOf(conflict, side)),
+		...situationModifiers(withRoomEase(conflict), roleOf(conflict, side)).filter((row) => isManeuver || row.label !== "topSpeed"),
 		...(called ? [{ label: "called", value: called, error: 0 }] : []),
 		// Breaking Points and Hold Out: +1 error range for a round half or twice as long (p210–211).
 		...(pacedThisRound(conflict, side) ? [{ label: "paced", value: 0, error: PACE_ERROR }] : [])

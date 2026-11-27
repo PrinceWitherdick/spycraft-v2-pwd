@@ -2,9 +2,11 @@ import { postTaskCard } from "../../chat/task-card.js";
 import { t } from "../../i18n.js";
 import { JUMP_DC } from "../../rules/athletics.js";
 import { QUICK_VERSIONS, endingMovesFor, quickCancellable, quickOpen, quickWinner } from "../../rules/conflict-endings.js";
-import { SIDES, chaseSpeed, crisisDc, roleOf, sideOf } from "../../rules/conflicts.js";
+import { SIDES, crisisDc, promptModifiers, roleOf, sideOf } from "../../rules/conflicts.js";
+import { sideVehicles } from "../../rules/chase-fleet.js";
+import { maneuverCheck } from "../../rules/vehicles.js";
 import { grantSurprise } from "../ambush.js";
-import { postChaseChecks } from "../chase-checks.js";
+import { postChaseChecks, topSpeedPart } from "../chase-checks.js";
 import { rollEncounterDistance } from "../encounters.js";
 import { postContest } from "../contest.js";
 import { aboardOf, stopVehicle } from "../vehicles.js";
@@ -13,6 +15,7 @@ import { charactersOf, levelsOf, sideCheck } from "./reading.js";
 import { postConflictCard, save, sideName } from "./run.js";
 import { dealImpact, impactLeap } from "./actions-advantages.js";
 import { finish } from "./endings.js";
+import { chaseSpeedOf } from "./chases.js";
 import { readRoll } from "./rolls.js";
 import { HANDLERS } from "./handlers.js";
 
@@ -52,8 +55,7 @@ export function claimEnding(conflict, move, value = true) {
  * @returns {Actor[]}
  */
 function teamOf(side) {
-	const vehicle = actorOf(side.vehicle);
-	const aboard = vehicle?.type === "vehicle" ? aboardOf(vehicle) : [];
+	const aboard = sideVehicles(side).map(actorOf).filter((vehicle) => vehicle?.type === "vehicle").flatMap(aboardOf);
 	return [...new Set([...charactersOf(side), actorOf(side.roller), ...aboard].filter((actor) => actor?.system?.isCharacter))];
 }
 
@@ -62,10 +64,20 @@ function teamOf(side) {
  * @param {object} conflict
  * @returns {number}
  */
-export const speedOf = (conflict) => chaseSpeed(conflict.setup?.room, SIDES.map((side) => conflict.sides[side].stats?.top)) ?? 0;
+export const speedOf = (conflict) => chaseSpeedOf(conflict) ?? 0;
 
 /**
- * Who in a side rolls a Maneuver check for it, and the vehicle that crashes with them (p367).
+ * The fastest vehicle's bonus on a Maneuver check its pilot makes in a chase (Table 6.1 **; M158), as a check's part.
+ * @param {object} conflict
+ * @param {string} sideKey
+ * @param {string} pilot
+ * @returns {number}
+ */
+const fastestBonus = (conflict, sideKey, pilot) => promptModifiers(conflict, roleOf(conflict, sideKey), { maneuver: true, pilot }).value;
+
+/**
+ * Who in a side rolls a Maneuver check for it, and the vehicle that crashes with them (p367): its leader's driver, or
+ * its roller on foot, with the fastest vehicle's bonus when it's theirs (Table 6.1 **; M158).
  * @param {object} conflict
  * @param {string} sideKey
  * @returns {import("../chase-checks.js").ChaseCheckTarget}
@@ -79,8 +91,30 @@ export function maneuverTarget(conflict, sideKey) {
 		actor: roller?.uuid ?? "",
 		name: roller?.name ?? vehicle?.name ?? side.label,
 		vehicle: vehicle?.type === "vehicle" ? vehicle.uuid : "",
-		skill, check: check ?? ""
+		skill, check: check ?? "",
+		modifier: fastestBonus(conflict, sideKey, roller?.uuid ?? "")
 	};
+}
+
+/**
+ * Each of a side's vehicles' drivers, who each make a Crisis's Maneuver check (p369; M158), each with their own
+ * vehicle's check (Table 4.71); on foot, the side's one target.
+ * @param {object} conflict
+ * @param {string} sideKey
+ * @returns {import("../chase-checks.js").ChaseCheckTarget[]}
+ */
+export function maneuverTargets(conflict, sideKey) {
+	const vehicles = sideVehicles(conflict.sides[sideKey]).map(actorOf).filter((vehicle) => vehicle?.type === "vehicle");
+	if (vehicles.length < 2) return [maneuverTarget(conflict, sideKey)];
+	return vehicles.map((vehicle, index) => {
+		if (index === 0) return maneuverTarget(conflict, sideKey);
+		const driver = actorOf(vehicle.system.driver);
+		const { skill, check } = maneuverCheck(vehicle.system.vehicleType, vehicle.system.qualityList ?? []);
+		return {
+			actor: driver?.uuid ?? "", name: driver?.name ?? vehicle.name, vehicle: vehicle.uuid, skill, check: check ?? "",
+			modifier: fastestBonus(conflict, sideKey, driver?.uuid ?? "")
+		};
+	});
 }
 
 Object.assign(HANDLERS, {
@@ -136,7 +170,8 @@ Object.assign(HANDLERS, {
 				dc: crisisDc(conflict, "predator", levelsOf(conflict)),
 				mph: speedOf(conflict),
 				skip: true,
-				targets: [maneuverTarget(conflict, predator)]
+				// Each of the Predator's vehicles (p369; M158).
+				targets: maneuverTargets(conflict, predator)
 			});
 			conflict.ending.crisis = message?.id ?? true;
 			await save(conflict);
@@ -227,7 +262,11 @@ Object.assign(HANDLERS, {
 				kind: "mismatchedChase",
 				conflict: conflict.id,
 				checks: Object.fromEntries(SIDES.map((key) => [key, { skill: targets[key].skill, check: targets[key].check }])),
-				sides: SIDES.map((key) => ({ key, name: sideName(conflict, key), members: [{ uuid: targets[key].actor, name: targets[key].name }] }))
+				sides: SIDES.map((key) => ({
+					key, name: sideName(conflict, key), members: [{ uuid: targets[key].actor, name: targets[key].name }],
+					// The fastest vehicle's bonus counts with every Maneuver check of the chase, this one too (Table 6.1 **; M158).
+					modifiers: targets[key].modifier ? [topSpeedPart(targets[key].modifier)] : []
+				}))
 			});
 			conflict.step = "quick";
 			conflict.quick = { kind: "contest", message: message?.id ?? "" };

@@ -7348,6 +7348,60 @@ descends.
 - A use refunded when a re-resolved round changes winner is the Strategy's; dice already spent on the changed card
   stay spent.
 
+## Chases against the book (M158)
+
+`docs/plans/m157-m162.md` §3, M158 items 1–9. The pure parts are in `module/rules/chase-fleet.js`; the rest in
+`module/actions/conflict/chases.js`, `setup.js` and `actions-fleet.js`.
+
+- **The stored shape.** A conflict has `version` (`CONFLICT_VERSION`, 1). A chase side keeps `vehicles` and `drivers`
+  (by the same index, "" for none), its leader first; `vehicle` stays the leader's, which the Strategies'
+  requirements, Smash, Impact and `sideDriving` read. `stats` are the leader's Ratings, with `tops` and `classes` for
+  every vehicle; `sideTops` and `sideClasses` take index 0 from `stats.top` and `stats.chaseClass`, so a value the GC
+  typed counts. `typed` names the Ratings the GC typed; `shift` holds Photo Finish's drop. `getConflict` and
+  `allConflicts` pass every conflict through `upgradeConflict`, which reads an older side's `vehicle` as one vehicle
+  its roller drives. Other readers of the raw setting use the `side*` helpers, which fall back the same way.
+- **Several vehicles.** `buildSide` takes every vehicle among the actors; each driver joins `actors` and the helpers.
+  `crisisRollers` gives each driver a Crisis prompt; `crashTargets` crashes the vehicle the failed driver drives.
+  `chaseSideVehicles` (fuel), `chaseOperators` (half actions), `chasePilotOf`, `chasePilotRound` and `sideMembers`
+  cover every vehicle. `chaseSpeedOf` and `chaseFeet` read `chaseTops` and `chaseClasses`, both sides' every vehicle.
+  The window lists a side's vehicles when it has more than one.
+- **Moving.** `chaseMotion(vehicle)` is `{mph}` for a vehicle on a side of an active chase: the chase's speed.
+  `defenseAgainst` counts the driver's Dex with it, `snapshotOf` (loss of control) reads it as moving at that speed,
+  `crashVehicle` defaults to it, and `carrierMph` returns it. While a vehicle's own crash plays out on a client
+  (`CRASHING`), the snapshot leaves it out, so the crash's damage can't start another.
+- **Out of the chase.** `crashVehicle` and `crashOnFoot` call `leaveChases` before the damage, which asks the active GM
+  (`outOfChase`) to take the vehicle, its driver and those aboard (or the runner) off every chase side holding them.
+  `dropFromSide` passes the roll to the next vehicle's driver or the next runner; `takeOutOfChase` reads the new
+  leader's Ratings and, if a side is empty, ends the chase for the other side (both empty: no winner). A player's
+  client may take out only an actor its user owns. Callers inside the conflict queue pass `leave: false` and take
+  them out themselves: `resolvePrompts` reads the crash targets, drops them, saves, then crashes them at the speed
+  from before, and `takeOutElsewhere` takes them out of the other pairs holding them. `registerFleet` watches actors, items and effects on the active GM's client: an immobilized vehicle, or
+  a runner with one of `RUNNER_STOPPED`, asks "out of the chase?" once per conflict, participant and reason. A destroyed
+  vehicle isn't asked about: it's moving, so it crashes.
+- **Live Ratings.** `readStats` is what `buildSide` reads. `refreshSide` reads it again for each Rating in
+  `LIVE_STATS` not in `typed`, adds `shift`, keeps a hacking invader's terminal rating while its Access Point holds,
+  and reads each vehicle's driver (a roller who drove the leader follows the wheel). It runs at each Choose step
+  (`nextRound`), after someone is taken out, and from `refreshSides`, which the watched documents' changes call,
+  debounced. `patch` marks a typed `stats.*` or `computer`; `useDocument` lets it go.
+- **The fastest vehicle.** `fastestVehicle` is the one vehicle with the highest top MPH of every vehicle in the chase.
+  `situationModifiers(conflict, role, {vehicle})` gives the bonus when the roller's vehicle index matches (the
+  leader's by default); `promptModifiers` takes the `pilot`. `sideModifiers` drops the row from a check that isn't a
+  Maneuver check (a Twist's, or a helper's on a leader's non-Maneuver card). `maneuverTarget(s)` carry it as
+  `modifier`: the chase-checks card passes it as a check part, and the mismatched chase's contest as the side's
+  modifiers. The parting Crisis and the defense system's obstacle call `maneuverTargets`, every vehicle's driver.
+- **Smaller items.** `advantages` holds a chase's Lead ending while Crisis prompts wait, with a line saying so;
+  `resolvePrompts` ends it. `buildConflict` sets `setup.ships` when `shipsOnly`. `chaseRange` falls back to
+  `groupRange`: two groups of a chain or of several hunters that aren't one pair stand on one line by each pair's
+  feet (`groupGap`), with the attacker's Attack edge and the target's Defense edge from their own pairs.
+
+**Known simplifications:**
+- Smash stays each pair's own: in a chain, a win in another pair doesn't cost the holder a point, and Smash doesn't
+  add to the range between groups that aren't one pair.
+- A side's covers aren't read again: Shred and Fade move them in the conflict, and the items change only when the GC
+  applies the changes.
+- The fastest vehicle's bonus on a side's opposed check is its leader's: the check is the leader's.
+- Bail Out!'s Long Gone still crashes a side at the round's end without taking it out of the chase.
+
 ## Complex Tasks (M12)
 
 **Rules** (pure, in `module/rules/complex-tasks.js`, p101–102):

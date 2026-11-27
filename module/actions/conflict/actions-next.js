@@ -13,7 +13,7 @@ import { DAILY_MODIFIERS } from "./constants.js";
 import { conflictRoundLength, controlsSide, getConflict, groupPairs } from "./reading.js";
 import { commandsLeft, durationLabel, postConflictCard, save, sideName } from "./run.js";
 import { leadEnding, markEnded, passRoundTime, postEnding } from "./endings.js";
-import { freshRound } from "./setup.js";
+import { freshRound, refreshSide } from "./setup.js";
 import { HANDLERS } from "./handlers.js";
 import { needsGroup } from "./actions-check.js";
 import { chaseRunning } from "./actions-endings.js";
@@ -81,6 +81,8 @@ Object.assign(HANDLERS, {
 			conflict.locks = conflict.lockNext ?? {};
 			conflict.lockNext = {};
 			Object.assign(conflict, freshRound());
+			// Each Choose step reads the sides' Ratings afresh from their vehicles and computers (M158).
+			for (const key of SIDES) refreshSide(conflict, key);
 			conflict.round += 1;
 			conflict.haste = conflict.hasteNext ?? 0;
 			conflict.hasteNext = 0;

@@ -767,6 +767,22 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
     extra picks. A seduction's grade set outright isn't undone at the next mission. A Room Advantage with no grade
     chosen is refused, a Pause no longer uses up a Splinter's round, and a prompt rolled blind doesn't show players
     its result.
+- Chases against the book (M158):
+  - A vehicle shot at from another vehicle sets its Acceleration and Turning against that vehicle's, not the
+    shooter's Str and Dex. Every vehicle in a chase counts as moving at the chase's speed: its driver's Dex is in its
+    Defense, and a vehicle destroyed in a chase crashes.
+  - A side may hold several vehicles, the first its leader. Each burns fuel, each driver has the 1 half action a round
+    and makes their own Crisis check, and a failed one crashes only their vehicle. The chase's speed and its distance
+    a Lead point count every vehicle in it.
+  - A vehicle or runner that crashes is out of the chase, with those aboard; a side with no one left loses. A vehicle
+    that can't move, or a runner dead, unconscious or held, makes the GC's client ask "out of the chase?".
+  - A side's Ratings follow its vehicle and computer: a boost, a Controls or Engine hit, Soup Her Up or a Virus show
+    at once. A Rating the GC typed in the drawer stays, marked, with a button back to the document's.
+  - The fastest vehicle's bonus goes to its own pilot, on Maneuver checks only: no longer on a Twist's Bluff check,
+    and now on the mismatched chase's single check, the Prey's parting Crisis and a vehicle defense system's obstacle.
+  - A Crisis taken in the round the Lead ends a chase is rolled before the chase ends. A chase of ships against ships
+    has 2-minute rounds without the GC ticking it. An attack between two groups of a chain that aren't one pair
+    reaches across both pairs' distances.
 
 ### Gear
 - Gear, weapons, armor, vehicles, gadget mechanisms, upgrades and ammunition compendiums, with their rules

@@ -40,7 +40,7 @@ import { registerAttackStep } from "./attack-steps.js";
 import { actionUpdate } from "./combat-actions.js";
 import { addStatuses } from "./conditions.js";
 import { applyDamage, registerSaveConsequence } from "./damage.js";
-import { chasePilotRound, chaseVehicles } from "./conflict.js";
+import { chaseMotion, chasePilotRound, chaseVehicles, leaveChases } from "./conflict.js";
 import { registerDroneLinks } from "./drone-links.js";
 import { combatantOf, onRoundStart } from "./initiative.js";
 import { rollSave } from "./save.js";
@@ -229,11 +229,20 @@ export async function repairVehicle(vehicle) {
  */
 function snapshotOf(vehicle) {
 	const system = vehicle.system;
+	// A vehicle in a chase is moving at the chase's speed (Table 6.1; M158), but not while its own crash plays out.
+	const chase = CRASHING.has(vehicle.uuid) ? null : chaseMotion(vehicle);
 	return {
-		moving: Boolean(system.moving), state: system.state, immobilized: Boolean(system.immobilized),
-		fuel: system.fuelHours ?? null, rotors: Boolean(system.rotorsShattered), mph: system.currentMph ?? 0
+		moving: Boolean(system.moving) || Boolean(chase), state: system.state, immobilized: Boolean(system.immobilized),
+		fuel: system.fuelHours ?? null, rotors: Boolean(system.rotorsShattered), mph: chase?.mph ?? system.currentMph ?? 0
 	};
 }
+
+/**
+ * The vehicles crashing on this client (M158). A chase keeps a vehicle moving until it's out of the chase, so its
+ * crash's own damage would otherwise start another crash.
+ * @type {Set<string>}
+ */
+const CRASHING = new Set();
 
 // ---------- Getting in and out ----------
 
@@ -580,16 +589,35 @@ function activateControlCard(message, html) {
  * what a failed save costs; ejection seats help with the save (module/rules/vehicle-qualities.js).
  * @param {Actor} vehicle
  * @param {object} [options]
- * @param {number} [options.mph] Its speed; a chase's speed in a chase (Table 6.1).
+ * @param {number} [options.mph] Its speed; a chase's speed in a chase (Table 6.1), by default too (M158).
  * @param {string} [options.reason] What the card says caused it.
+ * @param {boolean} [options.leave=true] It leaves any chase it's in, with those aboard (p367; M158). A caller in the
+ *   conflict queue takes it out itself.
  * @returns {Promise<ChatMessage>}
  */
-export async function crashVehicle(vehicle, { mph = vehicle.system.currentMph, reason = "" } = {}) {
+export async function crashVehicle(vehicle, { mph = chaseMotion(vehicle)?.mph ?? vehicle.system.currentMph, reason = "", leave = true } = {}) {
+	CRASHING.add(vehicle.uuid);
+	try {
+		return await crashing(vehicle, { mph, reason, leave });
+	} finally {
+		CRASHING.delete(vehicle.uuid);
+	}
+}
+
+/**
+ * crashVehicle's work, while the vehicle is marked as crashing.
+ * @param {Actor} vehicle
+ * @param {{mph: number, reason: string, leave: boolean}} options
+ * @returns {Promise<ChatMessage>}
+ */
+async function crashing(vehicle, { mph, reason, leave }) {
 	const system = vehicle.system;
 	const speed = wholeNumber(mph);
 	const hit = crashDamage(system.sizeCategory || "M", speed);
 	// It stops first, so the damage it takes can't start another crash.
 	if (system.moving || system.speed) await vehicle.update({ "system.moving": false, "system.speed": null });
+	// Out of the chase before the damage, which would otherwise find it still in the chase, and moving (p367; M158).
+	if (leave) await leaveChases(vehicle, reason);
 	const rolls = [];
 	let damage = 0;
 	if (hit) {
@@ -754,12 +782,15 @@ async function resolveCrash(actor, consequence, { lines }) {
 }
 
 /**
- * Someone on foot crashes (p367): 1d4 lethal collision damage, on a card for the GM to apply.
+ * Someone on foot crashes (p367): 1d4 lethal collision damage, on a card for the GM to apply, and they're out of any
+ * chase they run in (M158).
  * @param {Actor} actor
  * @param {string} reason
+ * @param {{leave?: boolean}} [options] A caller in the conflict queue takes them out itself.
  * @returns {Promise<ChatMessage>}
  */
-export async function crashOnFoot(actor, reason) {
+export async function crashOnFoot(actor, reason, { leave = true } = {}) {
+	if (leave) await leaveChases(actor, reason);
 	const roll = await new Roll(FOOT_CRASH).evaluate();
 	return postDamageCard(null, {
 		target: actor.uuid, targetName: actor.name, weapon: reason, formula: FOOT_CRASH, hits: [{ total: roll.total, boosted: true }], types: ["collision"]

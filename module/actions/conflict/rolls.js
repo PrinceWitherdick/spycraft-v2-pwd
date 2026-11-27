@@ -161,7 +161,8 @@ export async function rollForSide(conflict, side, twist = null) {
 	const actor = sideRoller(conflict, side);
 	if (!actor) return conflictAction("flatRoll", { id: conflict.id, side });
 	const { skill, check, attribute, tags } = sideCheck(conflict, side, twist);
-	const { modifier, error } = sideModifiers(conflict, side);
+	// A Twist's Bluff check isn't a Maneuver check, so the fastest vehicle's bonus stays off it (Table 6.1 **; M158).
+	const { modifier, error } = sideModifiers(conflict, side, { twist });
 	const powerItems = sidePowerItems(conflict, side);
 	return rollSkillCheck(actor, skill, {
 		check: check ?? "",
@@ -191,7 +192,7 @@ export async function rollForHelper(conflict, side, uuid) {
 	// The leader's own skill carries the conflict's tags; a Strategy's or Twist's other skill carries none.
 	const own = sideCheck(conflict, side);
 	const tags = leader.check ? null : (leader.skill === own.skill ? own.tags : []);
-	const { modifier, error } = sideModifiers(conflict, side);
+	const { modifier, error } = sideModifiers(conflict, side, { maneuver: String(leader.check ?? "").startsWith("maneuver") });
 	const help = sideHelp({ leaderResult: leader.baseResult ?? leader.result, helpers: [] });
 	return rollSkillCheck(actor, leader.skill, {
 		check: leader.check ?? "",
@@ -216,8 +217,9 @@ export async function rollForPrompt(conflict, prompt, save, pick = 0) {
 	const role = roleOf(conflict, prompt.side);
 	// What covers every check of the conflict, not just the opposed one: the fastest pilot's Room bonus on a chase's
 	// Maneuver checks, a manhunt's clues, a strung-along infiltrator's error range (p366, p381, p387; M137).
+	// The fastest vehicle's bonus is its own pilot's (M158).
 	const every = (maneuver) => {
-		const { value, error } = promptModifiers(conflict, role, { maneuver });
+		const { value, error } = promptModifiers(conflict, role, { maneuver, pilot: actor.uuid });
 		return value || error ? { modifier: value, error } : {};
 	};
 	const link = { id: conflict.id, round: conflict.round, side: prompt.side, prompt: prompt.id };

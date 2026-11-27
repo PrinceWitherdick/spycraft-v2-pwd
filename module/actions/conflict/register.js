@@ -7,6 +7,7 @@ import { cardSlot, indexMessage, linkKey, linkedCards, syncHelp } from "./rolls.
 import { conflictAction, runAction } from "./run.js";
 import { onCombatDelete, onCombatUpdate } from "./combat.js";
 import { learnInside } from "./actions-endings.js";
+import { registerFleet } from "./actions-fleet.js";
 
 // ---------- Starting and registering ----------
 
@@ -78,6 +79,8 @@ export function registerConflicts() {
 	Hooks.on("deleteCombat", (combat) => onCombatDelete(combat).catch((error) => console.error(error)));
 	// An infiltrator inside learns what the organization gains as it comes (p381; M123).
 	Hooks.on("updateActor", (actor) => learnInside(actor).catch((error) => console.error(error)));
+	// A chase's vehicles and runners: their Ratings read again as they change, and who can't go on (M158).
+	registerFleet();
 	Hooks.once("ready", () => {
 		for (const message of game.messages) indexMessage(message);
 		// Cards rolled while no GC was here wait for one to take them (M157).

@@ -15,6 +15,7 @@ import { DAY, HOUR, MINUTE, findStrategy, strategiesFor } from "./conflict-strat
 import { stringAlongState } from "./conflict-endings.js";
 import { wholeNumber } from "./modifiers.js";
 import { easedRoom } from "./vehicle-feats.js";
+import { fastestVehicle, pilotIndex, sideDrivers, sideVehicles } from "./chase-fleet.js";
 
 /** The Lead runs from 0 (the Predator wins) to 10 (the Prey wins) (p365). */
 export const LEAD_MIN = 0;
@@ -371,6 +372,21 @@ export function chaseModeFor(vehicleType, crew = false) {
 export const footRatings = (strMod, dexMod, { rating = null } = {}) => (rating != null
 	? { acceleration: rating, turning: rating }
 	: { acceleration: Math.max(0, strMod), turning: Math.max(0, dexMod) });
+
+/**
+ * The Ratings an attacker sets against a vehicle's Defense (p291, p366): the vehicle they're in, driving or riding, or
+ * else their own on foot (footRatings).
+ * @param {object} input
+ * @param {{acceleration?: number|null, turning?: number|null}|null} [input.vehicle] The attacker's vehicle's Ratings.
+ * @param {number} [input.str=0] The attacker's Str modifier.
+ * @param {number} [input.dex=0]
+ * @param {number|null} [input.rating] Their effects' rating on foot (Flight, p281).
+ * @returns {{acceleration: number, turning: number}}
+ */
+export function attackerRatings({ vehicle = null, str = 0, dex = 0, rating = null } = {}) {
+	if (vehicle) return { acceleration: Number(vehicle.acceleration) || 0, turning: Number(vehicle.turning) || 0 };
+	return footRatings(str, dex, { rating });
+}
 
 /**
  * A starting Lead from comparing the two sides (p366, p389): 4 if the
@@ -1166,9 +1182,12 @@ export function strategyModifier(strategy, halvedSides = []) {
  * and clues from profiling.
  * @param {object} conflict
  * @param {string} role
+ * @param {object} [options]
+ * @param {number|null} [options.vehicle] In a chase, which of the side's vehicles the roller drives (pilotIndex); its
+ *   leader by default.
  * @returns {{label: string, value: number, error: number}[]} Rows with nothing to add are left out.
  */
-export function situationModifiers(conflict, role) {
+export function situationModifiers(conflict, role, { vehicle = null } = {}) {
 	const setup = conflict.setup ?? {};
 	const index = role === "predator" ? 0 : 1;
 	const rows = [];
@@ -1177,8 +1196,12 @@ export function situationModifiers(conflict, role) {
 	};
 	switch (conflict.type) {
 		case "chase": {
-			const top = topSpeedBonus(roomFor(conflict, role), { a: conflict.sides.a.stats?.top ?? null, b: conflict.sides.b.stats?.top ?? null });
-			if (top && top.side === sideOf(conflict, role)) add("topSpeed", top.bonus);
+			// The pilot of the fastest vehicle, of every vehicle in the chase (Table 6.1 **; M158): the side's roller drives
+			// its leader, unless the check is another of its drivers'.
+			const fastest = fastestVehicle(conflict);
+			const side = sideOf(conflict, role);
+			const driven = vehicle ?? pilotIndex(conflict.sides[side]) ?? 0;
+			if (fastest && fastest.side === side && fastest.index === driven) add("topSpeed", ROOM[roomFor(conflict, role)]?.topBonus ?? 0);
 			break;
 		}
 		case "brainwashing":
@@ -1237,11 +1260,13 @@ const EVERY_CHECK = Object.freeze(["topSpeed", "strungAlong", "clues"]);
  * range on every skill check of the infiltration (p381).
  * @param {object} conflict
  * @param {string} role
- * @param {{maneuver?: boolean}} [check] Whether the check is a Maneuver check, which a chase's bonus needs.
+ * @param {{maneuver?: boolean, pilot?: string}} [check] Whether the check is a Maneuver check, which a chase's bonus
+ *   needs, and who rolls it, whose vehicle decides it (M158).
  * @returns {{value: number, error: number, labels: string[]}}
  */
-export function promptModifiers(conflict, role, { maneuver = true } = {}) {
-	const rows = situationModifiers(conflict, role).filter((row) => EVERY_CHECK.includes(row.label) && (row.label !== "topSpeed" || maneuver));
+export function promptModifiers(conflict, role, { maneuver = true, pilot = "" } = {}) {
+	const vehicle = conflict.type === "chase" ? pilotIndex(conflict.sides?.[sideOf(conflict, role)] ?? {}, pilot) ?? 0 : null;
+	const rows = situationModifiers(conflict, role, { vehicle }).filter((row) => EVERY_CHECK.includes(row.label) && (row.label !== "topSpeed" || maneuver));
 	return {
 		value: rows.reduce((sum, row) => sum + row.value, 0),
 		error: rows.reduce((sum, row) => sum + row.error, 0),
@@ -1420,11 +1445,16 @@ export function crisisPrompts(conflict, winner, count, levels) {
  * Who makes a side's Crisis check (p369, p372; M123): each participant, its roller and those who help; in a chase, each
  * vehicle, which its driver rolls for. A side with no character still makes one, the GC's flat roll ("").
  * @param {string} type
- * @param {{roller?: string, helpers?: string[], vehicle?: string}} side
+ * @param {{roller?: string, helpers?: string[], vehicle?: string, vehicles?: string[], drivers?: string[]}} side
  * @returns {string[]} UUIDs, or [""].
  */
 export function crisisRollers(type, side) {
-	if (type === "chase" && side?.vehicle) return [side.roller ?? ""];
+	// Each vehicle's driver, its leader's first (p365, p369; M158); one with no driver crashes (p293), the GC's roll.
+	if (type === "chase" && sideVehicles(side).length) {
+		const drivers = sideDrivers(side);
+		const rollers = [...new Set([side.roller || drivers[0] || "", ...drivers.slice(1)])];
+		return rollers.length ? rollers : [""];
+	}
 	const rollers = [...new Set([side?.roller, ...(side?.helpers ?? [])].filter(Boolean))];
 	return rollers.length ? rollers : [""];
 }

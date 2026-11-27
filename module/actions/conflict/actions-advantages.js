@@ -5,10 +5,8 @@ import { impactDamage } from "../../rules/conflict-play.js";
 import { holdStress, quickWinner } from "../../rules/conflict-endings.js";
 import { FIGHTS, chaseEdge } from "../../rules/conflict-scenes.js";
 import {
-	SIDES,
 	SOFTWARE_SKIP,
 	applyAdvantages,
-	chaseSpeed,
 	ROLES,
 	inFavorOf,
 	otherSide,
@@ -30,7 +28,8 @@ import { advantageChanges, conspiracyChange, effectBase, lastingEffects } from "
 import { convertRounds, earmarkDice, leadEnding, markEnded, postEnding } from "./endings.js";
 import { conflictEffects, withRoomEase } from "./setup.js";
 import { HANDLERS } from "./handlers.js";
-import { altitudeWithSmash, crashSide, grantSmashDefense } from "./chases.js";
+import { altitudeWithSmash, chaseSpeedOf, crashSide, crashTargets, crashedOut, grantSmashDefense } from "./chases.js";
+import { postTakenOut, takeOutElsewhere, takeOutOfChase } from "./actions-fleet.js";
 import { settleCards } from "./actions-cards.js";
 
 // ---------- The actions: Advantages and the checks they call for ----------
@@ -82,7 +81,11 @@ Object.assign(HANDLERS, {
 			// An Impact between vehicles lets the winner's people leap aboard, with the GC's permission (p369).
 			if (counts.impact && conflict.type === "chase") next.leap = impactLeap(conflict, winnerSide, impactTarget);
 			next.step = next.prompts.length ? "prompts" : "outside";
-			const ending = result.ended ? { winner: result.ended, reason: result.reason ? `spycraft.conflict.endReasons.${result.reason}` : "spycraft.conflict.advantageEnds" } : leadEnding(next);
+			// A Crisis taken in the round the Lead ends a chase is rolled first, and the Lead ends it once the checks are
+			// settled (p365 Step 3 applies every Advantage before the Lead is read; M158, the plan's Q2 default).
+			const crisisFirst = conflict.type === "chase" && !result.ended && next.prompts.some((prompt) => prompt.kind === "crisis") && Boolean(leadEnding(next));
+			const ending = result.ended ? { winner: result.ended, reason: result.reason ? `spycraft.conflict.endReasons.${result.reason}` : "spycraft.conflict.advantageEnds" }
+				: crisisFirst ? null : leadEnding(next);
 			if (ending) markEnded(next, ending.winner);
 			// The round's rolls are spent: nothing resolves it again, and its cards take no more boosts (M157).
 			delete next.unresolved;
@@ -98,6 +101,7 @@ Object.assign(HANDLERS, {
 			if (next.predator !== conflict.predator) lines.push({ text: t("spycraft.conflict.swapped"), tone: "bad" });
 			if (next.setup.room !== conflict.setup.room) lines.push({ text: t("spycraft.conflict.roomNow", { room: t(`spycraft.conflict.room.${next.setup.room}`) }) });
 			for (const note of result.notes) lines.push({ text: t(`spycraft.conflict.notes.${note}`) });
+			if (crisisFirst) lines.push({ text: t("spycraft.conflict.fleet.crisisFirst") });
 			if (next.sides[winnerSide].commands && !actorOf(next.sides[loserSide].computer)) lines.push({ text: t("spycraft.coreCommand.noTarget") });
 			const advantages = Object.entries(counts).map(([key, count]) => advantageEntry(conflict.type, key, count));
 			await postConflictCard(next, { title: t("spycraft.conflict.resolutionTitle", { round: conflict.round }), lines, advantages });
@@ -255,11 +259,19 @@ Object.assign(HANDLERS, {
 			}
 			conflict.prompts = conflict.prompts.map((prompt, index) => ({ ...prompt, status: statuses[index] }));
 			conflict.step = "outside";
-			const ending = winner ? { winner, reason: "spycraft.conflict.checkDecides" } : leadEnding(conflict);
+			// What crashes, read while the sides still hold it; then it's out of the chase, with those aboard (p367; M158).
+			const crashes = crashed.map(({ side, actor }) => ({ side, targets: crashTargets(conflict, side, actor) }));
+			const mph = chaseSpeedOf(conflict);
+			const takenOut = crashes.length ? takeOutOfChase(conflict, crashes.flatMap(({ targets }) => crashedOut(targets))) : null;
+			const ending = winner ? { winner, reason: "spycraft.conflict.checkDecides" } : takenOut?.ending ?? leadEnding(conflict);
 			if (ending) markEnded(conflict, ending.winner);
 			await save(conflict);
 			if (lines.length) await postConflictCard(conflict, { title: t("spycraft.conflict.promptsTitle"), lines });
-			for (const { side, actor } of crashed) await crashSide(conflict, side, { only: actor });
+			if (takenOut) {
+				await postTakenOut(conflict, { out: takenOut.out, ending: null });
+				await takeOutElsewhere(conflict, crashes.flatMap(({ targets }) => crashedOut(targets)));
+			}
+			for (const { side, targets } of crashes) await crashSide(conflict, side, { targets, mph });
 			for (const actor of snapped) {
 				const { lines: hurt, rolls } = await snap(actor);
 				await postNote(actor, [t("spycraft.conflictScenes.snapped", { name: actor.name }), ...hurt].join(" "), { rolls, mode: "public" });
@@ -343,7 +355,7 @@ export async function dealImpact(conflict, winnerSide, count, chosen = "") {
 		const foot = target?.type !== "vehicle";
 		return { foot, size: (foot ? target?.system?.size : target?.system?.sizeCategory) || "M", result: conflict.results?.[side]?.result ?? 0 };
 	};
-	const speed = chaseSpeed(conflict.setup.room, SIDES.map((side) => conflict.sides[side].stats?.top));
+	const speed = chaseSpeedOf(conflict);
 	const damage = impactDamage({ count, speed, winner: participant(winnerSide), loser: participant(loserSide) });
 	for (const [side, hit] of [[winnerSide, damage.winner], [loserSide, damage.loser]]) {
 		const target = targets[side];

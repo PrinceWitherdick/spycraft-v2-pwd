@@ -10,6 +10,7 @@ import { hostModifiers } from "../../rules/vehicle-qualities.js";
 import { rangeStep } from "../../rules/weapon-handling.js";
 import { SQUARE } from "./situation.js";
 import { vehicleAboard } from "../vehicle-qualities.js";
+import { chaseMotion } from "../conflict.js";
 import { fittedWeapon } from "../readiness.js";
 
 /** An attacker's weapons and how they use them (Table 4.77, p301, p303, p349), and the bonus a sheet shows. */
@@ -154,6 +155,9 @@ export function weaponRange(system, category, { thrown, strMod, effects, load = 
  */
 export function carrierMph(actor, weapon) {
 	const carrier = weapon?.parent?.type === "vehicle" ? weapon.parent : vehicleAboard(actor)?.vehicle;
+	// In a chase it goes at the chase's speed (Table 6.1; M158).
+	const chase = chaseMotion(carrier);
+	if (chase) return chase.mph;
 	return carrier?.system?.moving === false ? 0 : carrier?.system?.currentMph ?? null;
 }
 

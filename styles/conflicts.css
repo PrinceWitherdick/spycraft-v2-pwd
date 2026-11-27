@@ -623,6 +623,16 @@
 	margin: 0.1rem 0;
 }
 
+/* A Rating the GC typed, with its button back to the document's (M158). */
+.spycraft-conflicts .spycraft-conflict__field .form-fields {
+	align-items: center;
+	gap: 0.25rem;
+}
+
+.spycraft-conflicts .spycraft-conflict__field .spycraft-icon-button {
+	flex: none;
+}
+
 /* ---------- Intel (module/apps/IntelApp.js) ---------- */
 
 .spycraft-intel .spycraft-intel__org + .spycraft-intel__org {

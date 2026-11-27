@@ -33,12 +33,95 @@ import { organizationOf } from "../membership.js";
 import { ruleEffects } from "../../rules/feat-rules.js";
 import { actorRules, targetContext } from "../feat-rules.js";
 import { documentOf as actorOf, sideDriving } from "../vehicle-feats.js";
+import { CONFLICT_VERSION, shipsOnly, sideDrivers, sideVehicles } from "../../rules/chase-fleet.js";
 import { turningOf } from "../vehicle-qualities.js";
 import { SETUP } from "./constants.js";
 import { conflictRoundLength, heldIceMan, knowersOf, levelsOf } from "./reading.js";
 import { coverItemsOf, hackParties } from "./changes.js";
 
 // ---------- Setting up ----------
+
+/**
+ * A side's Ratings as its documents give them now (p366, p373; M158): its leader vehicle's Acceleration, Turning, top
+ * MPH, Table 6.2 row and Maneuver skill, with every vehicle's top MPH and row; or on foot the roller's Str and Dex; and
+ * the roller's best working computer.
+ * @param {Actor[]} vehicles The side's, its leader first.
+ * @param {Actor|null} rollerActor
+ * @returns {object} The stats, with `computer` the computer item itself (or null).
+ */
+export function readStats(vehicles, rollerActor) {
+	const stats = { acceleration: null, turning: null, top: null, chaseClass: "foot", mode: "foot", computer: null, tops: [], classes: [] };
+	const [vehicle] = vehicles;
+	if (vehicle) {
+		const system = vehicle.system;
+		Object.assign(stats, {
+			acceleration: system.acceleration ?? null,
+			// Race tires change it by the ground the vehicle stands on (p298; M146).
+			turning: turningOf(vehicle),
+			top: system.top ?? null,
+			chaseClass: chaseClassOf(vehicle),
+			// Crewed and capital scale vehicles maneuver with Tactics (p294).
+			mode: chaseModeFor(system.vehicleType, (system.qualityList ?? []).some((quality) => quality.code === "CRW" || quality.code === "CAP")),
+			tops: vehicles.map((entry) => entry.system.top ?? null),
+			classes: vehicles.map(chaseClassOf)
+		});
+	} else if (rollerActor?.system.attributes) {
+		Object.assign(stats, footRatings(rollerActor.system.attributes.str.mod, rollerActor.system.attributes.dex.mod,
+			{ rating: rollerActor.system.conditionEffects?.footRatings }));
+	}
+	// The computer the roller hacks with or defends: their best working one, which a core command acts on (p278, p376).
+	const computer = bestComputer(rollerActor);
+	return { ...stats, computer: computer ?? null };
+}
+
+/**
+ * A vehicle's Table 6.2 row.
+ * @param {Actor} vehicle
+ * @returns {string}
+ */
+const chaseClassOf = (vehicle) => CHASE_CLASS_BY_VEHICLE[vehicle.system.vehicleType] ?? "standardGround";
+
+/** The Ratings a side reads afresh from its documents (refreshSide). */
+const LIVE_STATS = Object.freeze(["acceleration", "turning", "top", "chaseClass", "mode", "tops", "classes", "computer"]);
+
+/**
+ * Read a side's Ratings afresh from its vehicles, roller and computer (p366, p292, p298; M158): a boost kit, a hit to
+ * Controls or Engine, Soup Her Up or a Virus show at once. What the GC typed in the drawer stands (`typed`), Photo
+ * Finish's drop carries over (`shift`), and an invader working from an Access Point's terminal keeps its rating
+ * (p379). Each vehicle's driver is read again too; a roller who was the leader's driver follows the wheel.
+ * @param {object} conflict Changed in place.
+ * @param {string} sideKey
+ * @returns {boolean} Whether anything changed.
+ */
+export function refreshSide(conflict, sideKey) {
+	const side = conflict.sides[sideKey];
+	if (!side) return false;
+	const before = JSON.stringify(side);
+	const vehicles = sideVehicles(side).map(actorOf).filter((actor) => actor?.type === "vehicle");
+	const oldDrivers = sideDrivers(side);
+	if (vehicles.length) {
+		const drivers = vehicles.map((vehicle) => vehicle.system.driver ?? "");
+		// The leader's new driver takes the wheel's roll from the old one (p366).
+		if (drivers[0] && side.roller && side.roller === oldDrivers[0] && drivers[0] !== side.roller) {
+			side.helpers = (side.helpers ?? []).filter((uuid) => uuid !== drivers[0]);
+			side.roller = drivers[0];
+		}
+		side.drivers = drivers;
+		side.actors = [...new Set([...(side.actors ?? []), ...drivers.filter(Boolean)])];
+	}
+	const { computer, ...fresh } = readStats(vehicles, actorOf(side.roller));
+	const typed = side.typed ?? {};
+	const shift = side.shift ?? {};
+	const terminal = conflict.type === "hacking" && conflict.setup?.access === "internal" && Boolean(conflict.setup?.accessPoint) && sideKey === conflict.predator;
+	side.stats ??= {};
+	for (const stat of LIVE_STATS) {
+		if (typed[stat] || (stat === "computer" && (terminal || conflict.type !== "hacking"))) continue;
+		const value = stat === "computer" ? (computer ? computer.system.powerValue ?? 0 : null) : fresh[stat];
+		side.stats[stat] = Number.isFinite(value) && Number.isFinite(shift[stat]) ? value + shift[stat] : value;
+	}
+	if (conflict.type === "hacking" && !terminal && !typed.computer) side.computer = computer?.uuid ?? "";
+	return JSON.stringify(side) !== before;
+}
 
 /**
  * A side from the actors taking part, with what can be read from them. An
@@ -58,39 +141,30 @@ function buildSide(type, { actors = [], roller = "", label = "", bonus = 0 }) {
 	// One a Conspiracy won over joins its Predator's side in a chase (p379; M123).
 	const joined = type === "chase" ? wonOverFor(effects, all.map((actor) => actor.uuid)).map(actorOf).filter((actor) => actor && !all.includes(actor)) : [];
 	const found = [...all.filter((actor) => !turned.includes(actor)), ...joined];
-	// A vehicle's driver rolls for it (p366).
-	const vehicle = found.find((actor) => actor.type === "vehicle") ?? null;
-	const driver = vehicle ? actorOf(vehicle.system.driver) : null;
-	const uuids = [...new Set([...found.map((actor) => actor.uuid), ...(driver ? [driver.uuid] : [])])];
+	// A vehicle's driver rolls for it (p366). A side may hold several vehicles, the first its leader; each driver makes
+	// its own Crisis checks and helps the leader (p365, p369; M158).
+	const vehicles = found.filter((actor) => actor.type === "vehicle");
+	const drivers = vehicles.map((vehicle) => actorOf(vehicle.system.driver));
+	const driver = drivers[0] ?? null;
+	const uuids = [...new Set([...found.map((actor) => actor.uuid), ...drivers.filter(Boolean).map((actor) => actor.uuid)])];
 	const chosen = actorOf(roller);
 	const rollerActor = (chosen?.system.isCharacter ? chosen : null) ?? driver ?? found.find((actor) => actor.system.isCharacter) ?? null;
 	const organization = found.find((actor) => actor.type === "organization") ?? organizationOf(rollerActor);
 	const ratings = organization?.system.ratings;
-	const stats = { acceleration: null, turning: null, top: null, chaseClass: "foot", mode: "foot", computer: null, careerLevel: null };
-	if (vehicle) {
-		const system = vehicle.system;
-		Object.assign(stats, {
-			acceleration: system.acceleration ?? null,
-			// Race tires change it by the ground the vehicle stands on as the chase begins (p298; M146).
-			turning: turningOf(vehicle),
-			top: system.top ?? null,
-			chaseClass: CHASE_CLASS_BY_VEHICLE[system.vehicleType] ?? "standardGround",
-			// Crewed and capital scale vehicles maneuver with Tactics (p294).
-			mode: chaseModeFor(system.vehicleType, (system.qualityList ?? []).some((quality) => quality.code === "CRW" || quality.code === "CAP"))
-		});
-	} else if (rollerActor?.system.attributes) {
-		Object.assign(stats, footRatings(rollerActor.system.attributes.str.mod, rollerActor.system.attributes.dex.mod,
-			{ rating: rollerActor.system.conditionEffects?.footRatings }));
-	}
-	// The computer the roller hacks with or defends: their best working one, which a core command acts on (p278, p376).
-	const computer = bestComputer(rollerActor);
-	if (computer) stats.computer = computer.system.powerValue ?? 0;
+	const { computer, ...read } = readStats(vehicles, rollerActor);
+	const stats = { ...read, computer: null, careerLevel: null };
+	const helpers = [...new Set([...found.filter((actor) => actor.system.isCharacter), ...drivers.filter(Boolean)].filter((actor) => actor !== rollerActor).map((actor) => actor.uuid))];
 	const side = {
 		label: label.trim() || found.map((actor) => actor.name).join(", ") || t("spycraft.conflict.gcSide"),
 		actors: uuids,
 		roller: rollerActor?.uuid ?? "",
-		helpers: found.filter((actor) => actor.system.isCharacter && actor !== rollerActor).map((actor) => actor.uuid),
-		vehicle: vehicle?.uuid ?? "",
+		helpers,
+		vehicle: vehicles[0]?.uuid ?? "",
+		vehicles: vehicles.map((vehicle) => vehicle.uuid),
+		drivers: drivers.map((actor) => actor?.uuid ?? ""),
+		// The Ratings the GC typed in the drawer, which a fresh read keeps, and what Photo Finish took off (M158).
+		typed: {},
+		shift: {},
 		computer: computer?.uuid ?? "",
 		organization: organization?.uuid ?? "",
 		bonus: Math.trunc(Number(bonus) || 0),
@@ -104,6 +178,7 @@ function buildSide(type, { actors = [], roller = "", label = "", bonus = 0 }) {
 		favors: [],
 		splinter: null
 	};
+	if (computer) side.stats.computer = computer.system.powerValue ?? 0;
 	side.covers = coverItemsOf(side).map((entry) => entry.rating);
 	return side;
 }
@@ -226,6 +301,8 @@ function combatFor(conflict) {
 export function buildConflict({ type, name, sides, group = null }) {
 	const conflict = {
 		id: foundry.utils.randomID(),
+		// The stored shape, for reading conflicts saved before a change to it (module/rules/chase-fleet.js; M158).
+		version: CONFLICT_VERSION,
 		type,
 		name: String(name ?? "").trim() || t(`spycraft.conflict.types.${type}`),
 		status: "active",
@@ -254,6 +331,9 @@ export function buildConflict({ type, name, sides, group = null }) {
 		const count = largePreyCount(conflict.sides[sideOf(conflict, "prey")].actors.filter((uuid) => actorOf(uuid)?.system?.isCharacter).length);
 		if (count) conflict.setup.modifiers = { ...conflict.setup.modifiers, largePreyGroup: count };
 	}
+	// Ship against Ship: every vehicle in the chase a ship, and each round takes 2 minutes (Table 6.2 **; M158). The GC
+	// may still change it in the setup.
+	if (type === "chase") conflict.setup.ships = shipsOnly(conflict);
 	conflict.lead = suggestedLead(conflict).lead;
 	conflict.duration = conflictRoundLength(conflict);
 	conflict.combat = combatFor(conflict);

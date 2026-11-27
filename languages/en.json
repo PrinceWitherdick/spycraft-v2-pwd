@@ -7812,6 +7812,24 @@
         "end": "End with no winner",
         "keep": "Keep running",
         "ok": "Go on"
+      },
+      "fleet": {
+        "out": "Out of the chase: {names} ({side}).",
+        "outTitle": "Out of the chase",
+        "sideOut": "A side has no one left in the chase.",
+        "askTitle": "Out of the chase?",
+        "ask": {
+          "immobilized": "{name} can't move. Is it out of {conflict}?",
+          "runner": "{name} can't go on. Are they out of {conflict}?"
+        },
+        "why": {
+          "immobilized": "{name} can't move.",
+          "runner": "{name} can't go on."
+        },
+        "crisisFirst": "The Lead has reached its end: the chase ends once the Crisis checks are settled.",
+        "vehicles": "{name}: {vehicles} (the first leads).",
+        "useDocument": "Back to the document's value",
+        "typedHint": "Typed in by hand, so it stays when the side is read again."
       }
     },
     "intel": {
