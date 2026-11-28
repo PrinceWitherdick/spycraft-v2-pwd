@@ -1,4 +1,5 @@
 import { FOCUSED_STATUSES, addStatuses, askStatusFocus } from "../actions/conditions.js";
+import { takeHudRounds, toggledForRounds } from "../actions/condition-tips.js";
 import { agentSetupUpdate } from "../actions/campaign-setup.js";
 import { GM_TOOLKIT_TYPE, offersGmToolkit } from "../actions/gm-toolkit.js";
 import { namingMechanisms } from "../data-models/gear.js";
@@ -48,10 +49,15 @@ export class SpycraftActor extends foundry.documents.Actor {
 	/** @override */
 	async toggleStatusEffect(statusId, options = {}) {
 		const on = options.active ?? !this.statuses.has(statusId);
-		if (!on || !FOCUSED_STATUSES.includes(statusId) || this.statuses.has(statusId)) return super.toggleStatusEffect(statusId, options);
+		// The rounds typed in the token HUD for this click (M155), taken now whether or not the toggle goes through.
+		const rounds = on ? takeHudRounds(this, statusId) : null;
+		if (!on || !FOCUSED_STATUSES.includes(statusId) || this.statuses.has(statusId)) {
+			const toggle = () => super.toggleStatusEffect(statusId, options);
+			return rounds && !this.statuses.has(statusId) ? toggledForRounds(this, statusId, rounds, toggle) : toggle();
+		}
 		const flags = await askStatusFocus(this, statusId);
 		if (flags === undefined) return false;
-		const [added] = await addStatuses(this, [statusId], flags ? { flags } : {});
+		const [added] = await addStatuses(this, [statusId], { ...(flags ? { flags } : {}), ...(rounds ? { rounds } : {}) });
 		return Boolean(added);
 	}
 

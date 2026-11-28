@@ -1,4 +1,4 @@
-import { postNote } from "../chat/cards.js";
+import { postNote, untilMessage } from "../chat/cards.js";
 import { cardState, registerCardControls } from "../chat/check-card.js";
 import { holdInsteadOfDamage } from "../chat/damage-card.js";
 import { t, warn } from "../i18n.js";
@@ -128,21 +128,9 @@ async function damageForHold(message) {
 	const damageOf = () => cardState(game.messages.get(message.id))?.attack?.damageMessage ?? null;
 	if (!damageOf()) {
 		// The GC's client may record the damage card on the attack card; wait up to 3 seconds for that update.
-		let done;
-		const recorded = new Promise((resolve) => {
-			const hook = Hooks.on("updateChatMessage", (updated) => {
-				if (updated.id === message.id && damageOf()) done();
-			});
-			const timer = setTimeout(() => done(), 3000);
-			done = () => {
-				Hooks.off("updateChatMessage", hook);
-				clearTimeout(timer);
-				resolve();
-			};
-		});
+		const recorded = untilMessage(message.id, () => Boolean(damageOf()), 3000);
 		const { rollDamage } = await import("./attack/damage-roll.js");
 		await rollDamage(message, cardState(message));
-		if (damageOf()) done();
 		await recorded;
 	}
 	const id = damageOf();

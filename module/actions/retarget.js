@@ -6,6 +6,8 @@ import { coverDefense, rangePenalty } from "../rules/combat.js";
 import { defenseFor, defenseRulesFor } from "./attack/defense.js";
 import { sightedRange } from "./attack/options.js";
 import { targetSituation } from "./attack/situation.js";
+import { raisedCover } from "../rules/cover-feats.js";
+import { coverRulesOf } from "./cover-feats.js";
 import { targetKind } from "./damage.js";
 import { actorToken, currentTargets } from "./scene.js";
 
@@ -15,7 +17,8 @@ import { actorToken, currentTargets } from "./scene.js";
  * is only bound to the new target. Refused once anything has been applied, or the damage rolled.
  *
  * What the attack read of its first target and doesn't read again: feats' and abilities' modifiers asked in the attack
- * dialog, flanking, an Aim, an Anticipate's threat cut and the critical's price. The GC adjusts the DC by hand for those.
+ * dialog (a cover rise asked there counts if it's likely), flanking, an Aim, an Anticipate's threat cut and the
+ * critical's price. The GC adjusts the DC by hand for those.
  */
 
 /**
@@ -43,7 +46,10 @@ async function retargetAttack(message) {
 	const defense = defenseFor(token.actor, attacker, { ignoreDodge: Boolean(reading.ignoreDodge), effects: {}, ranged, rules, weapon });
 	const from = actorToken(attacker)?.object ?? null;
 	const situation = from ? targetSituation(attacker, { token, actor: token.actor }, from) : null;
-	const cover = situation ? coverDefense(situation.coverStep ?? 0) : 0;
+	// As the attack read its first target (module/actions/attack/roll.js): the new target's cover with its own feats'
+	// rises (p208–209), less the steps the attacker's feats take off (p182, p184).
+	const cover = situation
+		? coverDefense(raisedCover(situation.coverStep ?? 0, coverRulesOf(token.actor).rises), { coverStep: reading.coverStep ?? 0 }) : 0;
 	const feet = situation?.distance ?? null;
 	const range = ranged && Number.isFinite(feet) && attack.rangeIncrement
 		? sightedRange(attacker, rangePenalty(feet, attack.rangeIncrement, reading.step ?? 2).penalty) : null;

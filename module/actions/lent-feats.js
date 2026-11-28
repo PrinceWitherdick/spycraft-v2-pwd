@@ -178,6 +178,17 @@ async function lendCombatFeats(combat) {
 }
 
 /**
+ * The feats an actor holds now: its own, and those lent to it whose session or combat isn't over (p73).
+ * @param {Actor} actor
+ * @returns {Item[]}
+ */
+export function featsInForce(actor) {
+	const now = epochs();
+	const running = runningCombats();
+	return actor.items.filter((item) => item.type === "feat" && lentInForce(item.flags?.[SYSTEM_ID]?.lent, now, running));
+}
+
+/**
  * Delete the lent feats whose session or combat is over, on every actor in the world and every scene's unlinked
  * tokens. Feats lent in another combat still running stay. GM only.
  * @param {string} [ended] A combat being deleted, which counts as over.
@@ -219,9 +230,7 @@ async function prepareTemporaryFeat(actor, rule) {
 	const catalog = [...await packEntries("feats", ["system.tree", "system.prerequisites"], ["feat"]), ...world]
 		.filter((entry) => entry.system?.tree === tree)
 		.map((entry) => ({ ...entry, requirements: parsePrerequisites(entry.system?.prerequisites ?? "") }));
-	const now = epochs();
-	const running = runningCombats();
-	const held = actor.items.filter((item) => item.type === "feat" && lentInForce(item.flags?.[SYSTEM_ID]?.lent, now, running)).map((item) => item.name);
+	const held = featsInForce(actor).map((item) => item.name);
 	// The Mark feats' and Magic Touch's higher readings count for the tree (p82, p192).
 	const facts = boostedFacts(actor.system.prerequisiteFacts, tree, actor.system.prerequisiteBoosts);
 	const choices = temporaryFeatChoices({ catalog, tree, facts, held });

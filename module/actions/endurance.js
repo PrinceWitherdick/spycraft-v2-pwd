@@ -9,7 +9,7 @@ import { activeCampaign } from "./campaign.js";
 import { reviveAgent } from "./campaign-play.js";
 import { addStatusWithAdds, addStatuses, gainConditionOn, heldSince, removeStatuses } from "./conditions.js";
 import { diedInDramaticScene, dramaticScene, onDramaticSceneStart } from "./dramatic.js";
-import { actorRules, registerActionPart } from "./feat-rules.js";
+import { actorRules, registerActionPart, roundSeconds } from "./feat-rules.js";
 import { onClockTick } from "./scene.js";
 import { documentOf } from "./vehicle-feats.js";
 
@@ -44,7 +44,7 @@ function heldFor(effect) {
 	const combat = start?.combat ? game.combats.get(start.combat) : null;
 	return roundsHeld({
 		start, combat: combat?.started ? { id: combat.id, round: combat.round } : null,
-		worldTime: game.time.worldTime, roundTime: CONFIG.time?.roundTime || 6
+		worldTime: game.time.worldTime, roundTime: roundSeconds()
 	});
 }
 
@@ -142,7 +142,7 @@ export async function scheduleGutsReturns() {
 		&& !diedInDramaticScene(actor));
 	for (const actor of waiting) {
 		const roll = await new Roll(GUTS_RETURN).evaluate();
-		await actor.setFlag(SYSTEM_ID, GUTS_RETURN_FLAG, { at: returnTime(game.time.worldTime, roll.total, CONFIG.time?.roundTime || 6), rounds: roll.total });
+		await actor.setFlag(SYSTEM_ID, GUTS_RETURN_FLAG, { at: returnTime(game.time.worldTime, roll.total, roundSeconds()), rounds: roll.total });
 		await postNote(actor, t("spycraft.endurance.gutsScheduled", { name: actor.name, rounds: roll.total }), { mode: "gm" });
 	}
 }

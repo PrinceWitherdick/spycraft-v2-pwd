@@ -58,6 +58,8 @@ body.theme-dark .spycraft.application:not(.theme-light),
 	--spycraft-tick-bg: var(--color-dark-1, #111);
 	--spycraft-tick-checked: var(--color-dark-1, #111);
 	--spycraft-tick-mark: #fff;
+	/* The keyboard's ring round a tick: core draws none on a checkbox. */
+	--spycraft-tick-focus: var(--spycraft-button-hover-edge);
 }
 
 :where(body.theme-dark .spycraft.application:not(.theme-light), .spycraft.application.theme-dark) {
@@ -112,6 +114,12 @@ body.theme-dark .spycraft.application:not(.theme-light),
 	--checkbox-background-color: var(--spycraft-tick-bg);
 	--checkbox-checked-color: var(--spycraft-tick-checked);
 	--checkbox-checkmark-color: var(--spycraft-tick-mark);
+}
+
+/* A tick's ring, for the keyboard: core draws none on a checkbox. */
+:where(.spycraft) :where(input[type="checkbox"]):focus-visible {
+	outline: 2px solid var(--spycraft-tick-focus);
+	outline-offset: 1px;
 }
 
 /*

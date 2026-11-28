@@ -77,12 +77,6 @@ moves and a focus ring by its edge isn't cut off (as classic.css's tab does). */
 	scroll-padding-block: 3px var(--spycraft-file-gap);
 }
 
-/* A tick's ring, for the keyboard: core draws none on a checkbox. */
-.spycraft-agent-modern.spycraft-ops input[type="checkbox"]:focus-visible {
-	outline: 2px solid var(--spycraft-ops-phosphor);
-	outline-offset: 1px;
-}
-
 /* ---------- Type on a sheet ---------- */
 
 /* Body text is the body font, never under 0.75rem; phosphor is kept for headings, amber for values. */

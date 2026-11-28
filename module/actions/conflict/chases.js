@@ -335,22 +335,22 @@ function smashFromAltitude(conflict) {
 }
 
 /**
- * What a conflict type does after the GC changes a value in the tracker, by type.
- * @type {Record<string, (conflict: object, path: string, value: unknown) => void>}
+ * A chase after the GC changes a value in the tracker (module/actions/conflict/kinds.js patch).
+ * @param {object} conflict
+ * @param {string} path
+ * @param {unknown} value
  */
-export const PATCH_RULES = {
-	chase(conflict, path, value) {
-		// Only a powered aircraft gains Smash (p367), and altitude decides who holds it, and how much.
-		if (path === "setup.smash.side" && value && !flies(conflict.sides[value])) {
-			conflict.setup.smash = { side: null, points: 0 };
-			warn("spycraft.conflictScenes.smashNeedsAircraft");
-		}
-		if (/^setup\.altitude\.[ab]$/.test(path)) {
-			foundry.utils.setProperty(conflict, path, value === "" || value == null || !Number.isFinite(Number(value)) ? null : Number(value));
-			smashFromAltitude(conflict);
-		}
+export function chasePatch(conflict, path, value) {
+	// Only a powered aircraft gains Smash (p367), and altitude decides who holds it, and how much.
+	if (path === "setup.smash.side" && value && !flies(conflict.sides[value])) {
+		conflict.setup.smash = { side: null, points: 0 };
+		warn("spycraft.conflictScenes.smashNeedsAircraft");
 	}
-};
+	if (/^setup\.altitude\.[ab]$/.test(path)) {
+		foundry.utils.setProperty(conflict, path, value === "" || value == null || !Number.isFinite(Number(value)) ? null : Number(value));
+		smashFromAltitude(conflict);
+	}
+}
 
 /**
  * Keep the altitudes in step with Smash changed in play (p367): the holder climbs or dives with each point.

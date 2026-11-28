@@ -35,7 +35,8 @@ import { leadEnding, markEnded, postEnding } from "./endings.js";
 import { buildPairs, conflictEffects, refreshSide, suggestedLead } from "./setup.js";
 import { recordCash } from "../cash.js";
 import { HANDLERS } from "./handlers.js";
-import { PATCH_RULES, altitudeWithSmash } from "./chases.js";
+import { altitudeWithSmash, chasePatch } from "./chases.js";
+import { conflictKind, registerConflictKind } from "./kinds.js";
 import { settleCards } from "./actions-cards.js";
 import { noteLeftover } from "./undo-notes.js";
 import { roundRecord, withNudge, withRecord } from "../../rules/conflict-record.js";
@@ -206,6 +207,20 @@ async function payMoneyOffer(conflict) {
 	return { text: t("spycraft.conflict.moneyPaid", { name, amount: money(owed) }) };
 }
 
+registerConflictKind("chase", { patch: chasePatch });
+registerConflictKind("hacking", {
+	patch(conflict, path) {
+		// A hack from one of the system's own terminals, or back from one (p374; M159).
+		if (/^setup\.(access|terminal)$/.test(path)) refreshSide(conflict, conflict.predator);
+	}
+});
+registerConflictKind("interrogation", {
+	patch(conflict, path, value) {
+		// The money offered sets its doublings by the Prey's bribe minimum (Table 6.11 ††; M159).
+		if (path === "setup.moneyOffer") settleMoneyOffer(conflict, value);
+	}
+});
+
 Object.assign(HANDLERS, {
 	create: {
 		gm: true,
@@ -245,11 +260,7 @@ Object.assign(HANDLERS, {
 			// A Rating or computer the GC typed stands when the side's documents are read again, until they let it go (M158).
 			const typed = /^sides\.([ab])\.(stats\.(\w+)|computer)$/.exec(path);
 			if (typed) conflict.sides[typed[1]].typed = { ...(conflict.sides[typed[1]].typed ?? {}), [typed[3] ?? "computer"]: true };
-			PATCH_RULES[conflict.type]?.(conflict, path, value);
-			// A hack from one of the system's own terminals, or back from one (p374; M159).
-			if (conflict.type === "hacking" && /^setup\.(access|terminal)$/.test(path)) refreshSide(conflict, conflict.predator);
-			// The money offered sets its doublings by the Prey's bribe minimum (Table 6.11 ††; M159).
-			if (conflict.type === "interrogation" && path === "setup.moneyOffer") settleMoneyOffer(conflict, value);
+			conflictKind(conflict.type).patch?.(conflict, path, value);
 			// A side's computer gives it its Power Rating (Table 6.6, p373).
 			const computer = /^sides\.[ab]\.computer$/.test(path) && value ? actorOf(value) : null;
 			if (computer?.system?.computer) foundry.utils.setProperty(conflict, path.replace(/computer$/, "stats.computer"), computer.system.powerValue ?? 0);

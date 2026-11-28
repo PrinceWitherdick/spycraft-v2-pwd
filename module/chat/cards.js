@@ -45,6 +45,34 @@ export function flaggedMessages(flag) {
 }
 
 /**
+ * Wait until a chat message passes a test, as it is now or after a change on any client, is deleted, or some time has
+ * passed, whichever is first.
+ * @param {string} id The message's id.
+ * @param {(message: ChatMessage) => boolean} test
+ * @param {number} ms How long to wait at most.
+ * @returns {Promise<void>}
+ */
+export function untilMessage(id, test, ms) {
+	const now = game.messages.get(id);
+	if (!now || test(now)) return Promise.resolve();
+	return new Promise((resolve) => {
+		const done = () => {
+			Hooks.off("updateChatMessage", updated);
+			Hooks.off("deleteChatMessage", deleted);
+			clearTimeout(timer);
+			resolve();
+		};
+		const updated = Hooks.on("updateChatMessage", (message) => {
+			if (message.id === id && test(message)) done();
+		});
+		const deleted = Hooks.on("deleteChatMessage", (message) => {
+			if (message.id === id) done();
+		});
+		const timer = setTimeout(done, ms);
+	});
+}
+
+/**
  * Render one of the templates in templates/chat.
  * @param {string} template Name without extension.
  * @param {object} context

@@ -1,4 +1,4 @@
-import { appendControls, flagState, flaggedMessages, renderCard } from "../chat/cards.js";
+import { appendControls, flagState, flaggedMessages, renderCard, untilMessage } from "../chat/cards.js";
 import { cardState } from "../chat/check-card.js";
 import { t, warn } from "../i18n.js";
 import { onceAtATime } from "../queries.js";
@@ -66,24 +66,7 @@ const SETTLE_WAIT = 10000;
  * @param {string} reportId
  * @returns {Promise<void>}
  */
-function reportSettled(reportId) {
-	if (!undoState(game.messages.get(reportId))?.settling) return Promise.resolve();
-	return new Promise((resolve) => {
-		const done = () => {
-			Hooks.off("updateChatMessage", updated);
-			Hooks.off("deleteChatMessage", deleted);
-			clearTimeout(timer);
-			resolve();
-		};
-		const updated = Hooks.on("updateChatMessage", (message) => {
-			if (message.id === reportId && !undoState(message)?.settling) done();
-		});
-		const deleted = Hooks.on("deleteChatMessage", (message) => {
-			if (message.id === reportId) done();
-		});
-		const timer = setTimeout(done, SETTLE_WAIT);
-	});
-}
+const reportSettled = (reportId) => untilMessage(reportId, (message) => !undoState(message)?.settling, SETTLE_WAIT);
 
 /**
  * Why a report's hit can't be undone now, or null.

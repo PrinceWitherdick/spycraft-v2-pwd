@@ -105,14 +105,48 @@ export const heldTooltip = (actor, id, rounds = heldRounds(actor, id)) => condit
 /*  The token HUD                                */
 /* -------------------------------------------- */
 
-/** How long after a click on the HUD's status the "for … rounds" waits for its effect, in milliseconds: a hidden or fixated status asks whom first. */
-const HUD_WAIT = 60_000;
+/** How long after a click on the HUD's status its toggle may still take the rounds typed, in milliseconds. */
+const HUD_WAIT = 2000;
 
 /** The rounds typed in the token HUD's box, by the actor's uuid, while it's open. */
 const hudRounds = new Map();
 
-/** The status last clicked in the token HUD: {actor, id, at, rounds}, for the effect it creates. */
+/** The status last clicked in the token HUD: {actor, id, at, rounds}, for its toggle (takeHudRounds). */
 let hudClick = null;
+
+/** The status being toggled on with rounds from the HUD, {actor, id, rounds}, while core creates its effect. */
+let timing = null;
+
+/**
+ * The rounds typed in the token HUD for a status just clicked there, taken once: the actor's toggle asks as it starts
+ * (module/documents/actor.js), so a click whose toggle stops short (a focus question cancelled) leaves nothing behind.
+ * @param {Actor} actor
+ * @param {string} id
+ * @returns {number|null}
+ */
+export function takeHudRounds(actor, id) {
+	const click = hudClick;
+	if (click?.actor !== actor.uuid) return null;
+	hudClick = null;
+	return click.id === id && Date.now() - click.at <= HUD_WAIT ? click.rounds : null;
+}
+
+/**
+ * Run core's toggle of a status on, its new effect given the rounds (timeHudEffect).
+ * @param {Actor} actor
+ * @param {string} id
+ * @param {number} rounds
+ * @param {() => Promise<unknown>} toggle
+ * @returns {Promise<unknown>}
+ */
+export async function toggledForRounds(actor, id, rounds, toggle) {
+	timing = { actor: actor.uuid, id, rounds };
+	try {
+		return await toggle();
+	} finally {
+		timing = null;
+	}
+}
 
 /**
  * The token HUD's statuses (M155): only the book's conditions and the stances, each with its tooltip, and in a fight a
@@ -163,7 +197,7 @@ function decorateHud(hud, html) {
 	title.dataset.tooltip = t("spycraft.conditionTips.forRoundsHint");
 	label.append(title, input, words("spycraft.conditionTips.roundsUnit"));
 	palette.prepend(label);
-	// A click on a status the actor hasn't got, with rounds typed, gives it for those rounds (preCreateActiveEffect).
+	// A click on a status the actor hasn't got, with rounds typed, gives it for those rounds (takeHudRounds).
 	palette.addEventListener("click", (event) => {
 		const id = event.target.closest?.("[data-status-id]")?.dataset.statusId;
 		const rounds = hudRounds.get(actor.uuid);
@@ -180,12 +214,11 @@ function decorateHud(hud, html) {
  * @param {string} userId
  */
 function timeHudEffect(effect, _data, _options, userId) {
-	const click = hudClick;
-	if (!click || userId !== game.user.id || Date.now() - click.at > HUD_WAIT) return;
+	const toggled = timing;
+	if (!toggled || userId !== game.user.id) return;
 	const statuses = [...(effect.statuses ?? [])];
-	if (statuses.length !== 1 || statuses[0] !== click.id || effect.parent?.uuid !== click.actor || effect.isTemporary) return;
-	hudClick = null;
-	effect.updateSource({ duration: durationOf(click.rounds) });
+	if (statuses.length !== 1 || statuses[0] !== toggled.id || effect.parent?.uuid !== toggled.actor || effect.isTemporary) return;
+	effect.updateSource({ duration: durationOf(toggled.rounds) });
 }
 
 /** Called during init: the token HUD's tooltips, its marks left out and its rounds box. */
@@ -198,6 +231,11 @@ export function registerConditionHud() {
 		}
 	});
 	Hooks.on("preCreateActiveEffect", timeHudEffect);
+	// The rounds typed go with the HUD.
+	Hooks.on("closeTokenHUD", () => {
+		hudRounds.clear();
+		hudClick = null;
+	});
 	// The sheets' "for … rounds" box comes with a fight and goes with it, and their chips count the rounds down: an open
 	// sheet of a combatant is drawn again as each round begins and as the fight ends.
 	const redraw = (combat) => {

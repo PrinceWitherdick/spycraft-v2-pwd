@@ -23,12 +23,12 @@ import {
 import { delayCombatant, fluidLabel, initiativeBonus, initiativeMode, pressCombatant, removeFluid, setFluid, turnUndoBlock, undoTurnChange } from "../actions/initiative.js";
 import { rollAttack, weaponSlots } from "../actions/attack.js";
 import { reloadWeapon, shotsLabel, tracksAmmo } from "../actions/ammo.js";
-import { addStatus, removeStatuses } from "../actions/conditions.js";
+import { addStatus, ownStatuses, removeStatuses } from "../actions/conditions.js";
 import { taunterOf } from "../actions/condition-play.js";
 import { actorToken } from "../actions/scene.js";
 import { ACTION_DRAG } from "../actions/turn.js";
 import { CONDITIONS } from "../rules/conditions.js";
-import { barText, effectRounds, heldTooltip } from "../actions/condition-tips.js";
+import { barText, heldRounds, heldTooltip } from "../actions/condition-tips.js";
 import { HAND_SOURCE, PANEL_ATTACKS, PANEL_STANCES, aimLost, conditionBars, handEntered, movementLeft, stanceChoices, standOffAsked, turnReminders } from "../rules/turn-panel.js";
 import { combatantExerted, roundPace, setExerted } from "../actions/exertion.js";
 import { doublesInitiative, raiseOpponentCount } from "../actions/dramatic.js";
@@ -307,19 +307,18 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 		const move = movementLeft(system.travelled, pace);
 		const units = canvas?.scene?.grid?.units || t("spycraft.turnPanel.feet");
 		const total = limitFluid(system.pendingEntries.map((entry) => entry.value));
-		const conditions = actor.effects.filter((effect) => effect.active).flatMap((effect) => [...effect.statuses]
-			.filter((id) => CONDITIONS[id] && CONFIG.statusEffects[id])
-			.map((id) => {
-				// The rounds left as the sheet's chips count them, and what it does as a tooltip (M155).
-				const left = effectRounds(effect);
-				return {
-					id,
-					name: t(CONFIG.statusEffects[id].name ?? id),
-					rounds: left === null ? "" : t("spycraft.turnPanel.roundsLeft", { rounds: left }),
-					tip: heldTooltip(actor, id, left),
-					bars: conditionBars(CONDITIONS[id].effects).map((bar) => barText(bar.key, bar.actions)).join("; ")
-				};
-			}));
+		// Each condition held through an effect of its own, once, as the sheet's chips list them (combat-context.js).
+		const conditions = [...ownStatuses(actor)].filter((id) => CONDITIONS[id] && CONFIG.statusEffects[id]).map((id) => {
+			// The rounds left as the sheet's chips count them, and what it does as a tooltip (M155).
+			const left = heldRounds(actor, id);
+			return {
+				id,
+				name: t(CONFIG.statusEffects[id].name ?? id),
+				rounds: left === null ? "" : t("spycraft.turnPanel.roundsLeft", { rounds: left }),
+				tip: heldTooltip(actor, id, left),
+				bars: conditionBars(CONDITIONS[id].effects).map((bar) => barText(bar.key, bar.actions)).join("; ")
+			};
+		});
 		const statuses = actor.statuses;
 		const aimName = system.aimTarget ? fromUuidSync(system.aimTarget)?.name ?? "" : "";
 		const reminders = turnReminders({

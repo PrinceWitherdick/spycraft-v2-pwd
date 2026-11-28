@@ -1,6 +1,6 @@
 import { openCoreCommands } from "../actions/core-commands.js";
 import { ROUND_GRANTS } from "../rules/core-commands.js";
-import { askFields, chooseMany, previewCheck } from "../actions/check.js";
+import { askFields, chooseMany, confirm, previewCheck } from "../actions/check.js";
 import { HANDLERS } from "../actions/conflict/handlers.js";
 import { conflictKind } from "../actions/conflict/kinds.js";
 import "../actions/conflict/info.js";
@@ -1382,11 +1382,11 @@ export class ConflictTracker extends SingletonApp {
 	/**
 	 * Ask the GC once whether to go on: false when they said no.
 	 * @param {string} title A localization key.
-	 * @param {string} text Already localized.
+	 * @param {string} text Already localized, plain text.
 	 * @returns {Promise<boolean>}
 	 */
-	async #goOn(title, text) {
-		return Boolean(await spycraftDialog.confirm({ window: { title: t(title) }, content: `<p>${text}</p>` }, this));
+	#goOn(title, text) {
+		return confirm(t(title), text, { app: this });
 	}
 
 	/** Resolve, going on without helpers still to roll once the GC says so: they sit the round out (M160 item 4). */
@@ -1674,11 +1674,7 @@ export class ConflictTracker extends SingletonApp {
 	}
 
 	static async #onConcede(_event, target) {
-		const confirmed = await spycraftDialog.confirm({
-			window: { title: t("spycraft.conflict.concede") },
-			content: `<p>${t("spycraft.conflict.concedeConfirm")}</p>`
-		}, this);
-		if (confirmed) await conflictAction("concede", { id: this.selected, side: target.dataset.side });
+		if (await confirm(t("spycraft.conflict.concede"), t("spycraft.conflict.concedeConfirm"), { app: this })) await conflictAction("concede", { id: this.selected, side: target.dataset.side });
 	}
 
 	static async #onEnd() {
@@ -1694,8 +1690,7 @@ export class ConflictTracker extends SingletonApp {
 		// A group's pairs go together (M161 item 5).
 		const text = conflict.group ? t("spycraft.conflict.starting.deleteGroup", { count: groupPairs(conflict).length, name: conflict.group.name ?? conflict.name })
 			: t("spycraft.conflict.deleteConfirm");
-		const confirmed = await spycraftDialog.confirm({ window: { title: t("spycraft.conflict.delete") }, content: `<p>${text}</p>` }, this);
-		if (confirmed) await conflictAction("delete", { id: conflict.id });
+		if (await confirm(t("spycraft.conflict.delete"), text, { app: this })) await conflictAction("delete", { id: conflict.id });
 	}
 
 	/** Clear the ended conflicts listed apart from the tabs (M161 item 5). */

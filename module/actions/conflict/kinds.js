@@ -7,6 +7,7 @@
  *   conflict, and return lines for a card posted once the next round is saved.
  * - `newRound(conflict)`: as a round starts afresh, from the next round or a conflict an ending opens again.
  * - `infoLines(conflict)`: the tracker's lines about the type's state of play, shown before the shared ones.
+ * - `patch(conflict, path, value)`: after the GC changes a value in the tracker (the patch action), before it's saved.
  */
 
 /**
@@ -14,6 +15,7 @@
  * @property {(conflict: object) => Promise<{text: string}[]|void>|{text: string}[]|void} [endRound]
  * @property {(conflict: object) => void} [newRound]
  * @property {(conflict: object) => string[]} [infoLines]
+ * @property {(conflict: object, path: string, value: unknown) => void} [patch]
  */
 
 /** @type {Record<string, ConflictKind>} */

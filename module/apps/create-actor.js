@@ -1,9 +1,9 @@
+import { formDialog } from "../actions/check.js";
 import { gmToolkits, openGmToolkit } from "../actions/gm-toolkit.js";
-import { spycraftDialog } from "../dialogs.js";
 import { t } from "../i18n.js";
 import { organizationPresetNames } from "../rules/campaign-setup.js";
 import { actorOptions } from "../rules/create-actor.js";
-import { packId, templatePath } from "../system-id.js";
+import { packId } from "../system-id.js";
 
 /**
  * The system's own Create Actor window, after stonetop-pwd's (module/dialogs/create-actor-dialog.js there): what to
@@ -11,8 +11,16 @@ import { packId, templatePath } from "../system-id.js";
  * so a new row is one entry in each. A player goes straight to the builder.
  */
 
-/** @param {object} context @returns {Promise<string>} The window's form. */
-const content = (context) => foundry.applications.handlebars.renderTemplate(templatePath("dialogs/create-actor.hbs"), context);
+/**
+ * The window's form (templates/dialogs/create-actor.hbs), asked in the system's dialog.
+ * @param {object} context
+ * @param {string} title
+ * @param {{label: string, okIcon: string, width: number}} button
+ * @returns {Promise<object|null>} The form's values, or null when dismissed.
+ */
+const ask = (context, title, button) => formDialog("create-actor", context, title, {
+	icon: "fa-solid fa-user-plus", classes: ["spycraft-create-actor-dialog"], ...button
+});
 
 /**
  * Ask which row, as a radio list. Resolves to the row's id, or null when dismissed.
@@ -22,14 +30,7 @@ const content = (context) => foundry.applications.handlebars.renderTemplate(temp
  */
 async function pick({ title, legend, showLegend = false, options }) {
 	if (!options.length) return null;
-	const form = await spycraftDialog.input({
-		window: { title, icon: "fa-solid fa-user-plus" },
-		classes: ["spycraft-create-actor-dialog"],
-		position: { width: 460 },
-		content: await content({ options, legend, showLegend }),
-		ok: { label: t("spycraft.createActor.continue"), icon: "fa-solid fa-arrow-right" },
-		rejectClose: false
-	});
+	const form = await ask({ options, legend, showLegend }, title, { label: t("spycraft.createActor.continue"), okIcon: "fa-solid fa-arrow-right", width: 460 });
 	return form?.option ?? null;
 }
 
@@ -40,14 +41,8 @@ async function pick({ title, legend, showLegend = false, options }) {
 async function askName({ type, name, suggestions = [] }) {
 	const label = t(`TYPES.Actor.${type}`);
 	const fallback = Actor.implementation.defaultName({ type });
-	const form = await spycraftDialog.input({
-		window: { title: t("spycraft.createActor.nameTitle", { type: label }), icon: "fa-solid fa-user-plus" },
-		classes: ["spycraft-create-actor-dialog"],
-		position: { width: 400 },
-		content: await content({ nameLabel: t("spycraft.createActor.name"), name, placeholder: fallback, suggestions }),
-		ok: { label: t("spycraft.createActor.create"), icon: "fa-solid fa-check" },
-		rejectClose: false
-	});
+	const form = await ask({ nameLabel: t("spycraft.createActor.name"), name, placeholder: fallback, suggestions },
+		t("spycraft.createActor.nameTitle", { type: label }), { label: t("spycraft.createActor.create"), okIcon: "fa-solid fa-check", width: 400 });
 	if (!form) return null;
 	return String(form.name ?? "").trim() || fallback;
 }

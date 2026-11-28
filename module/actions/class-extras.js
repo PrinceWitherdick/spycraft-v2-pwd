@@ -10,7 +10,7 @@ import { SYSTEM_ID } from "../system-id.js";
 import { ANY_CHECK, askText, defaultCheck, previewCheck, registerCheckSituation, rollSkillCheck, skillChecks } from "./check.js";
 import { refuse } from "./check-results.js";
 import { clockAdvance } from "./class-dice.js";
-import { epochs, registerActionPart } from "./feat-rules.js";
+import { epochs, registerActionPart, roundSeconds } from "./feat-rules.js";
 import { cargoOf } from "./guarding.js";
 import { actorToken, shownName } from "./scene.js";
 import { perceivesToken } from "./senses.js";
@@ -246,9 +246,6 @@ const CROWD_ROUND = "crowdRound";
 
 /** The flag on the GC's note offering to cancel contradictory instructions: {cards, targets}. */
 const CROWD_CLASH = "crowdClash";
-
-/** Seconds in a round, for instructions given out of combat. */
-const roundSeconds = () => Number(CONFIG.time?.roundTime) || 6;
 
 /**
  * The NPCs the user targets for Crowd Control, and the instructions (p71). Spends nothing.

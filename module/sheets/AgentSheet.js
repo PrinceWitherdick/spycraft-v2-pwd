@@ -4,7 +4,7 @@ import { loadedAmmoName, reloadSources, reloadWeapon, shotsLabel } from "../acti
 import { attackLabel, isVehicleWeapon, weaponSlots, weaponsOf } from "../actions/attack.js";
 import { missionKitAction } from "../actions/archetypes.js";
 import { isPending } from "../actions/build-review.js";
-import { askText } from "../actions/check.js";
+import { askText, confirm } from "../actions/check.js";
 import { activeCampaign, activeQualityKeys } from "../actions/campaign.js";
 import { buyFeat, mayGainLevel, rollVitality } from "../actions/campaign-play.js";
 import { liquidateAgentWealth, moveWealth, sellAsset } from "../actions/wealth.js";
@@ -52,6 +52,7 @@ import { EditModeMixin } from "./edit-mode.js";
 import { qualityTags } from "./quality-tags.js";
 import { dialogClasses, spycraftDialog } from "../dialogs.js";
 import { featEntry } from "../data-models/agent.js";
+import { featsInForce } from "../actions/lent-feats.js";
 
 /**
  * The button that buys a pick with Reputation or Net Worth (p223), whichever the agent has.
@@ -312,7 +313,8 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 	 */
 	async _onDropItem(event, item) {
 		if (item?.type === "feat" && item.parent !== this.actor) {
-			const reason = featRefusal(this.actor.itemTypes.feat.map(featEntry), featEntry(item));
+			// A feat lent for a session or combat that's over is held no longer (module/rules/lent-feats.js).
+			const reason = featRefusal(featsInForce(this.actor).map(featEntry), featEntry(item));
 			if (reason) {
 				warn(`spycraft.warnings.featRefused.${reason}`, { name: item.name });
 				return null;
@@ -1702,12 +1704,8 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 
 	/** Start the agent over on the same actor, once its owner is sure (module/actions/agent-reset.js). */
 	static async #onResetAgent() {
-		const name = foundry.utils.escapeHTML(this.actor.name);
-		const sure = await spycraftDialog.confirm({
-			window: { title: t("spycraft.agent.reset.title", { name: this.actor.name }) },
-			content: `<p>${t("spycraft.agent.reset.confirm", { name })}</p>`
-		}, this);
-		if (!sure) return;
+		const name = this.actor.name;
+		if (!await confirm(t("spycraft.agent.reset.title", { name }), t("spycraft.agent.reset.confirm", { name }), { app: this })) return;
 		await resetAgent(this.actor);
 		ui.notifications.info(t("spycraft.agent.reset.done", { name: this.actor.name }));
 	}

@@ -568,17 +568,19 @@ export const modifierFields = (names) => names.map((name) => {
  * @param {string} [options.icon]   The window's icon.
  * @param {string} [options.okIcon] The OK button's icon, a d20 by default.
  * @param {number} [options.width=460]
+ * @param {string[]} [options.classes] The window's own classes, beside the dialog's.
  * @param {(event: Event, dialog: foundry.applications.api.DialogV2) => void} [options.render] Called each time the
  *   dialog renders, to wire up fields that depend on one another.
  * @returns {Promise<object|null>} The form's values, or null if closed.
  */
 export async function formDialog(template, context, title, {
-	label = t("spycraft.check.roll"), icon = "fa-solid fa-dice-d20", okIcon = "fa-solid fa-dice-d20", width = 460, render, quick = false
+	label = t("spycraft.check.roll"), icon = "fa-solid fa-dice-d20", okIcon = "fa-solid fa-dice-d20", width = 460, classes, render, quick = false
 } = {}) {
 	const content = await foundry.applications.handlebars.renderTemplate(templatePath(`dialogs/${template}.hbs`), context);
 	if (quick) return quickForm(content, render);
 	return spycraftDialog.input({
 		window: { title, icon },
+		...(classes ? { classes } : {}),
 		position: { width },
 		content,
 		ok: { label, icon: okIcon },
@@ -726,12 +728,15 @@ export async function askText({ title, label = title, hint = "", icon, ok, class
  * Ask a yes-or-no question.
  * @param {string} title
  * @param {string} text Plain text, escaped here.
+ * @param {object} [options]
+ * @param {ApplicationV2|null} [options.app] The window asking, which the dialog is drawn in front of.
+ * @param {string} [options.icon] The dialog's icon class.
  * @returns {Promise<boolean>} False if closed.
  */
-export async function confirm(title, text) {
+export async function confirm(title, text, { app = null, icon } = {}) {
 	return Boolean(await spycraftDialog.confirm({
-		window: { title }, content: `<p>${foundry.utils.escapeHTML(String(text))}</p>`, rejectClose: false
-	}));
+		window: { title, ...(icon ? { icon } : {}) }, content: `<p>${foundry.utils.escapeHTML(String(text))}</p>`, rejectClose: false
+	}, app ?? undefined));
 }
 
 /**

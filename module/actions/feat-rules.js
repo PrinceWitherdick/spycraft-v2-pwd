@@ -33,6 +33,7 @@ import { BLOWN_FLAG, IN_CHARACTER_FLAG } from "../rules/identities.js";
 import { LAST_FIRED_FLAG, firedThisRound } from "../rules/weapon-quirks.js";
 import { combatantOf, shotClock } from "./initiative.js";
 import { droppedThisRound, snakeDie } from "../rules/known-boxes.js";
+import { ROUND_SECONDS } from "../rules/conflicts.js";
 
 /**
  * Feats' and class abilities' rules in play (module/rules/feat-rules.js):
@@ -113,6 +114,9 @@ function conflictOf(actor) {
 
 /** @returns {string} The current mission's count alone, which epochs() also gives, without reading the rest. */
 export const missionNow = () => String(safeSetting(SETTINGS.missionCount, 1));
+
+/** @returns {number} Seconds in a round: the world's, else a combat round's (p325, p367). */
+export const roundSeconds = () => Number(CONFIG.time?.roundTime) || ROUND_SECONDS;
 
 /**
  * The current epoch of each period uses are counted in: the session's

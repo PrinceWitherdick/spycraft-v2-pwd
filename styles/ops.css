@@ -180,6 +180,7 @@ for a page in it inside another window. */
 	--spycraft-tick-bg: var(--spycraft-ops-edge);
 	--spycraft-tick-checked: var(--spycraft-ops-phosphor);
 	--spycraft-tick-mark: var(--spycraft-ops-on-bright);
+	--spycraft-tick-focus: var(--spycraft-ops-phosphor);
 }
 
 .spycraft-ops a {
@@ -401,15 +402,18 @@ other, wrapping under them when the room runs out. */
 
 /* ---------- Buttons ---------- */
 
-/* A button's plate and type in this look: the look's own buttons, and a dialog foot's (Dialogs, below). */
+/*
+ * A button's plate and type in this look: the look's own buttons, and a dialog foot's (Dialogs, below). The plate is
+ * the button tokens (Buttons, above), so a variant or a panel gives the tokens its own values.
+ */
 .spycraft-ops :is(.spycraft-button, .spycraft-ops__button),
 .spycraft-ops.application .form-footer > button {
-	--button-background-color: var(--spycraft-ops-tint);
-	--button-border-color: var(--spycraft-ops-edge);
-	--button-text-color: var(--spycraft-ops-text);
-	--button-hover-background-color: var(--spycraft-ops-tint-strong);
-	--button-hover-border-color: var(--spycraft-ops-phosphor);
-	--button-hover-text-color: var(--spycraft-ops-phosphor);
+	--button-background-color: var(--spycraft-button-bg);
+	--button-border-color: var(--spycraft-button-edge);
+	--button-text-color: var(--spycraft-button-text);
+	--button-hover-background-color: var(--spycraft-button-hover-bg);
+	--button-hover-border-color: var(--spycraft-button-hover-edge);
+	--button-hover-text-color: var(--spycraft-button-hover-text);
 	--button-focus-outline-color: var(--spycraft-ops-phosphor);
 	border-radius: 2px;
 	font-size: 0.8rem;
@@ -456,20 +460,20 @@ other, wrapping under them when the room runs out. */
 /* The one a panel wants pressed, and a dialog's OK: lit. */
 .spycraft-ops .spycraft-ops__button--primary:not(:disabled),
 .spycraft-ops.application .form-footer > button[data-action="ok"] {
-	--button-background-color: var(--spycraft-ops-edge);
-	--button-border-color: var(--spycraft-ops-phosphor);
-	--button-text-color: var(--spycraft-ops-on-bright);
-	--button-hover-background-color: var(--spycraft-ops-phosphor);
-	--button-hover-text-color: var(--spycraft-ops-on-bright);
+	--spycraft-button-bg: var(--spycraft-ops-edge);
+	--spycraft-button-edge: var(--spycraft-ops-phosphor);
+	--spycraft-button-text: var(--spycraft-ops-on-bright);
+	--spycraft-button-hover-bg: var(--spycraft-ops-phosphor);
+	--spycraft-button-hover-text: var(--spycraft-ops-on-bright);
 }
 
 .spycraft-ops .spycraft-ops__button--danger:not(:disabled) {
-	--button-background-color: color-mix(in srgb, var(--spycraft-ops-alert) 12%, transparent);
-	--button-border-color: var(--spycraft-ops-alert);
-	--button-text-color: var(--spycraft-ops-alert);
-	--button-hover-background-color: color-mix(in srgb, var(--spycraft-ops-alert) 24%, transparent);
-	--button-hover-border-color: var(--spycraft-ops-alert);
-	--button-hover-text-color: var(--spycraft-ops-alert);
+	--spycraft-button-bg: color-mix(in srgb, var(--spycraft-ops-alert) 12%, transparent);
+	--spycraft-button-edge: var(--spycraft-ops-alert);
+	--spycraft-button-text: var(--spycraft-ops-alert);
+	--spycraft-button-hover-bg: color-mix(in srgb, var(--spycraft-ops-alert) 24%, transparent);
+	--spycraft-button-hover-edge: var(--spycraft-ops-alert);
+	--spycraft-button-hover-text: var(--spycraft-ops-alert);
 }
 
 .spycraft-ops .spycraft-icon {

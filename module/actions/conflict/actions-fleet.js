@@ -1,7 +1,6 @@
 import { t } from "../../i18n.js";
 import { SIDES, otherSide } from "../../rules/conflicts.js";
 import { cantGoOn, dropFromSide, sideDrivers, sideVehicles } from "../../rules/chase-fleet.js";
-import { spycraftDialog } from "../../dialogs.js";
 import { SETTINGS, getSetting } from "../../settings.js";
 import { aboardOf } from "../vehicles.js";
 import { documentOf as actorOf } from "../vehicle-feats.js";
@@ -10,6 +9,7 @@ import { markEnded, postEnding } from "./endings.js";
 import { refreshSide } from "./setup.js";
 import { activeConflicts } from "./reading.js";
 import { HANDLERS } from "./handlers.js";
+import { confirm } from "../check.js";
 
 // ---------- A chase's vehicles and runners, out of it or changed (M158) ----------
 
@@ -191,11 +191,8 @@ async function askOut(conflict, actor, why) {
 	const key = `${conflict.id}|${actor.uuid}|${why}`;
 	if (asked.has(key)) return;
 	asked.add(key);
-	const words = { name: foundry.utils.escapeHTML(actor.name), conflict: foundry.utils.escapeHTML(conflict.name) };
-	const yes = await spycraftDialog.confirm({
-		window: { title: t("spycraft.conflict.fleet.askTitle"), icon: "fa-solid fa-flag-checkered" },
-		content: `<p>${t(`spycraft.conflict.fleet.ask.${why}`, words)}</p>`
-	});
+	const yes = await confirm(t("spycraft.conflict.fleet.askTitle"), t(`spycraft.conflict.fleet.ask.${why}`, { name: actor.name, conflict: conflict.name }),
+		{ icon: "fa-solid fa-flag-checkered" });
 	if (yes) await conflictAction("outOfChase", { id: conflict.id, uuid: actor.uuid, reason: t(`spycraft.conflict.fleet.why.${why}`, { name: actor.name }) });
 }
 
