@@ -11,6 +11,7 @@ import { toolLimit } from "../../rules/organizations.js";
 import { caliberNumeral } from "../../rules/wealth.js";
 import { categoryLabel } from "../../sheets/gear-labels.js";
 import { GearPicker, gearPickerCatalog } from "../GearPicker.js";
+import { adoptOnRender } from "../window-owner.js";
 
 /**
  * The gear picker (module/apps/GearPicker.js) opened from the Intel Phase window for one agent's mission gear
@@ -225,6 +226,7 @@ export async function openMissionPicker(actor) {
 			if (!PICKERS.size) catalog = null;
 		}, { once: true });
 	}
+	adoptOnRender(picker);
 	await picker.render({ force: true });
 	picker.bringToFront();
 	return picker;

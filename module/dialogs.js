@@ -4,6 +4,8 @@
  * input outside this file).
  */
 
+import { adopt, ownerNow } from "./apps/window-owner.js";
+
 /**
  * The classes for a dialog: the system's dialog look, in the colour scheme of the window that opened it. A dialog
  * takes the applications' scheme from the page, but a document can be given a sheet theme of its own (core's sheet
@@ -51,12 +53,33 @@ export function styleCoreDialog(titleKey) {
 const api = () => foundry.applications.api.DialogV2;
 
 /**
+ * A DialogV2 call's options, styled, and kept in front of the window it's opened from (module/apps/window-owner.js):
+ * the one given, or else the window in front as it opens, found before the dialog takes the front itself. Styling
+ * still follows the window given alone.
+ * @param {object} [options]
+ * @param {ApplicationV2} [app]
+ * @returns {object}
+ */
+function owned(options = {}, app) {
+	const owner = ownerNow(app);
+	const render = options.render;
+	return {
+		...styled(options, app),
+		render: (event, dialog) => {
+			// Each redraw asks again; adopting twice is a no-op.
+			adopt(owner, dialog);
+			return render?.(event, dialog);
+		}
+	};
+}
+
+/**
  * DialogV2's static helpers, styled. Each takes the options DialogV2's does, and the window it's opened from.
  * @type {Record<"confirm"|"prompt"|"wait"|"input",(options?: object, app?: ApplicationV2) => Promise<any>>}
  */
 export const spycraftDialog = {
-	confirm: (options, app) => api().confirm(styled(options, app)),
-	prompt: (options, app) => api().prompt(styled(options, app)),
-	wait: (options, app) => api().wait(styled(options, app)),
-	input: (options, app) => api().input(styled(options, app))
+	confirm: (options, app) => api().confirm(owned(options, app)),
+	prompt: (options, app) => api().prompt(owned(options, app)),
+	wait: (options, app) => api().wait(owned(options, app)),
+	input: (options, app) => api().input(owned(options, app))
 };

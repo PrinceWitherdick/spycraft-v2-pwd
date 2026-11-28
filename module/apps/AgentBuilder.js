@@ -33,6 +33,7 @@ import { onFinish, onFinishLevels, onSendBack, onWithdraw } from "./agent-builde
 import { onFilterInput, onInputChange } from "./agent-builder/inputs.js";
 import { keepInternals } from "./agent-builder/internals.js";
 import { gearPickSignature, gearPickState } from "./agent-builder/steps-skills-to-gear.js";
+import { adoptOnRender } from "./window-owner.js";
 import {
 	BUILDER_MODES, BY_HAND_FLAG, CATALOG_PACKS, DRAFT_FLAG, LEVELS_APPLIED_HOOK, LEVEL_DRAFT_FLAG, LEVEL_PARTIALS, SHARED_PARTIALS, draftItems,
 	newId, newWindowId, startingLevelSetting, windowId
@@ -651,6 +652,7 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 			picker.bringToFront();
 			return picker;
 		}
+		adoptOnRender(picker, this);
 		await picker.render({ force: true });
 		picker.bringToFront();
 		return picker;

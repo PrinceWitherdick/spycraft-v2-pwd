@@ -3,6 +3,7 @@ import { t, warn } from "../i18n.js";
 import { levelSpending, setRanksAt, spendSkillPoints } from "../rules/skills.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { spycraftDialog } from "../dialogs.js";
+import { adoptOnRender } from "./window-owner.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -58,7 +59,7 @@ export class RespecApp extends HandlebarsApplicationMixin(ApplicationV2) {
 			open.bringToFront();
 			return open;
 		}
-		const app = new this(actor, { level });
+		const app = adoptOnRender(new this(actor, { level }));
 		app.render({ force: true });
 		return app;
 	}

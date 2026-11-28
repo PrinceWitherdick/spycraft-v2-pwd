@@ -225,6 +225,7 @@ import { NpcSheet } from "./module/sheets/NpcSheet.js";
 import { OrganizationSheet } from "./module/sheets/OrganizationSheet.js";
 import { registerRestorableWindow, registerSheetRestore, restoreOpenSheets } from "./module/sheets/restore-open-sheets.js";
 import { registerSettingsTabHooks } from "./module/sheets/settings-tab.js";
+import { registerWindowOwners } from "./module/apps/window-owner.js";
 import { VehicleSheet } from "./module/sheets/VehicleSheet.js";
 import { AgentModel } from "./module/data-models/agent.js";
 import { GmToolkitModel } from "./module/data-models/gm-toolkit.js";
@@ -575,6 +576,8 @@ Hooks.once("init", () => {
 	// The GM Toolkit (module/actions/gm-toolkit.js): one per world, each GM's character so C opens it.
 	registerGmToolkitHooks();
 	registerSettingsTabHooks();
+	// A sheet's dialogs and pickers stay in front of it.
+	registerWindowOwners();
 
 	// Sheets and windows left open come back where they were, on the same tab, after a reload.
 	registerSheetRestore();

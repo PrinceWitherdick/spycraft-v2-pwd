@@ -3,7 +3,9 @@
  * module/documents/combat.js, module/dialogs.js): Create Item, the "Are you sure?" before an actor or item is
  * deleted, and End Combat.
  */
-import { answerDialog, describe, expect, it, makeActor, waitFor } from "./harness.js";
+import { answerDialog, describe, expect, it, makeActor, renderSheet, waitFor } from "./harness.js";
+import { ownerOf } from "../../module/apps/window-owner.js";
+import { spycraftDialog } from "../../module/dialogs.js";
 
 /** The classes of the next dialog, answered with the button given (the default one if none). */
 function nextDialogClasses(action) {
@@ -39,6 +41,29 @@ describe("dialogs", () => {
 		await actor.deleteDialog();
 		await waitFor(() => !game.actors.has(actor.id), { message: "the actor deleted" });
 		for (const name of SYSTEM_LOOK) expect(seen.classes, "the actor's delete dialog").toContain(name);
+	});
+
+	it("a sheet's dialog stays in front of the sheet when the sheet is clicked", async () => {
+		const actor = await makeActor("agent", { name: "Smoke owned dialog agent" });
+		const sheet = await renderSheet(actor);
+		sheet.bringToFront();
+		const seen = {};
+		answerDialog(async (dialog) => {
+			seen.owner = ownerOf(dialog);
+			sheet.bringToFront();
+			seen.afterRaise = dialog.position.zIndex > sheet.position.zIndex;
+			sheet.element.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+			await new Promise((resolve) => setTimeout(resolve, 0));
+			seen.afterClick = dialog.position.zIndex > sheet.position.zIndex;
+			return "yes";
+		});
+		// Opened without naming its window: the sheet in front is found.
+		const answer = await spycraftDialog.confirm({ window: { title: "Smoke owned dialog" }, content: "<p>Smoke</p>" });
+		expect(answer, "the dialog answered").toBe(true);
+		expect(seen.owner, "the sheet adopts its dialog").toBe(sheet);
+		expect(seen.afterRaise, "in front after the sheet is raised").toBe(true);
+		expect(seen.afterClick, "in front after the sheet is clicked").toBe(true);
+		await sheet.close({ animate: false });
 	});
 
 	it("ending a combat asks in the system's look", async () => {

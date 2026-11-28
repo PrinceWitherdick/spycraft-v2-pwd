@@ -2,6 +2,7 @@ import { missionKitAction } from "../actions/archetypes.js";
 import { t } from "../i18n.js";
 import { gearPicksContext } from "../sheets/gear-picks-context.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
+import { adoptOnRender } from "./window-owner.js";
 
 const { DocumentSheetV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -41,7 +42,7 @@ export class GearPicksApp extends HandlebarsApplicationMixin(DocumentSheetV2) {
 			open.bringToFront();
 			return open;
 		}
-		const app = new this({ document: actor });
+		const app = adoptOnRender(new this({ document: actor }));
 		app.render({ force: true });
 		return app;
 	}
