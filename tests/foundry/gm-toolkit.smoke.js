@@ -148,16 +148,37 @@ describe("gm-toolkit", () => {
 	});
 
 	it("Create Actor doesn't offer a second toolkit", async () => {
-		let types = null;
+		// The system's own window: its rows, and no toolkit row while the world has one.
+		let rows = null;
 		let classes = null;
+		answerDialog((dialog, element) => {
+			rows = [...element.querySelectorAll("input[type=radio][name=option]")].map((input) => input.value);
+			classes = [...element.classList];
+			element.querySelector("input[name=option][value=npc]").checked = true;
+			return "ok";
+		});
+		answerDialog((_dialog, element) => {
+			element.querySelector("input[name=name]").value = "Smoke chooser NPC";
+			return "ok";
+		});
+		const made = await Actor.implementation.createDialog({ folder: null });
+		expect(rows, "the rows offered").toEqual(["agent", "agentBlank", "agentPremade", "npc", "vehicle", "organization"]);
+		for (const name of ["dialog", "spycraft", "spycraft-dialog"]) expect(classes, "the window's classes").toContain(name);
+		expect(made?.type, "an NPC made from its row").toBe("npc");
+		expect(made?.name).toBe("Smoke chooser NPC");
+		await made.sheet?.close({ animate: false });
+		await made.delete();
+
+		// A call naming its types keeps core's form, still without a second toolkit.
+		let types = null;
 		answerDialog((_dialog, element) => {
 			types = [...element.querySelectorAll("select[name=type] option")].map((option) => option.value);
-			classes = [...element.classList];
 		});
-		await Actor.implementation.createDialog();
+		const core = await Actor.implementation.createDialog({}, {}, { types: ["agent", "npc", GM_TOOLKIT_TYPE] });
+		await core?.sheet?.close({ animate: false });
+		await core?.delete();
 		expect(types, "the types offered").toContain("agent");
 		expect(types, "the types offered").not.toContain(GM_TOOLKIT_TYPE);
-		for (const name of ["dialog", "spycraft", "spycraft-dialog"]) expect(classes, "the window's classes").toContain(name);
 	});
 
 	it("its main page awards each agent's Crossroads Title", async () => {

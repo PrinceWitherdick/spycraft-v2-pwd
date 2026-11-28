@@ -46,11 +46,18 @@ export class SpycraftActor extends foundry.documents.Actor {
 	}
 
 	/**
-	 * Core's Create Actor form, in the system's dialog look. DialogV2 adds `classes` to its own,
-	 * so the window keeps "dialog".
+	 * The sidebar's Create Actor opens the system's own window (module/apps/create-actor.js): what to make, then that
+	 * row's flow. A call that names its types, a compendium, a parent, a type or any data but a folder and a name keeps
+	 * core's form, in the system's dialog look, so nothing passed in is lost. DialogV2 adds `classes` to its own, so the
+	 * window keeps "dialog".
 	 * @override
 	 */
 	static async createDialog(data = {}, createOptions = {}, { types, classes = [], ...options } = {}) {
+		const onlyWhere = Object.keys(data ?? {}).every((key) => key === "folder" || key === "name");
+		if (!types && !createOptions.pack && !createOptions.parent && onlyWhere) {
+			const { openCreateActor } = await import("../apps/create-actor.js");
+			return openCreateActor({ folder: data.folder ?? null, name: data.name ?? "" });
+		}
 		if (!offersGmToolkit()) types = (types ?? this.TYPES).filter((type) => type !== GM_TOOLKIT_TYPE);
 		return super.createDialog(data, createOptions, { types, classes: dialogClasses(null, ...classes), ...options });
 	}

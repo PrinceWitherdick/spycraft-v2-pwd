@@ -9783,6 +9783,26 @@
         "generic": "Generic names"
       }
     },
+    "createActor": {
+      "title": "Create Actor",
+      "continue": "Continue",
+      "create": "Create",
+      "name": "Name",
+      "nameTitle": "New {type}",
+      "whoseTitle": "Whose agent?",
+      "whose": "Build the agent for whom? A player's opens the builder as they'd see it.",
+      "mine": "Mine",
+      "failed": "Couldn't create that actor.",
+      "options": {
+        "agent": { "label": "Agent", "hint": "Build one step by step in the builder, as the book's Chapter 1 does." },
+        "agentBlank": { "label": "Blank agent", "hint": "An empty agent sheet, to fill in by hand." },
+        "agentPremade": { "label": "Premade agent", "hint": "Open the Premade Agents compendium: one ready agent per archetype." },
+        "npc": { "label": "NPC", "hint": "A non-player character, from a nameless thug to a mastermind." },
+        "vehicle": { "label": "Vehicle", "hint": "A car, boat, aircraft or other vehicle with its own sheet." },
+        "organization": { "label": "Organization", "hint": "An agency or group that agents and NPCs belong to." },
+        "gmToolkit": { "label": "GC Toolkit", "hint": "The world's one GC Toolkit, for running the game." }
+      }
+    },
     "testMacros": {
       "folder": "For Testing Purposes",
       "level5Agents": "(TEST ONLY) Level 5 Agents"

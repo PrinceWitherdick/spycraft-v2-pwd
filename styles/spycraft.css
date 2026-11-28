@@ -587,3 +587,60 @@ first paragraph's would stack on it. */
 		text-box: trim-both cap alphabetic;
 	}
 }
+
+/* A list of choices, each one label holding its radio, an icon, a name and a hint (the Create Actor window,
+module/apps/create-actor.js; after stonetop-pwd's content picker). The radio and icon centre on the name's line; the
+hint runs under the name. A chosen row is ruled in the ink. */
+.spycraft .spycraft-option-list {
+	/* The gap between the radio, icon and name, and the icon's width, which the hint's indent is made of too. */
+	--spycraft-option-gap: 0.6rem;
+	--spycraft-option-icon: 1.5rem;
+	display: flex;
+	flex-direction: column;
+	gap: 0.35rem;
+	margin: 0;
+	padding: 0;
+	border: none;
+}
+
+.spycraft .spycraft-option-list__row {
+	display: flex;
+	flex-direction: column;
+	gap: 0.15rem;
+	margin: 0;
+	padding: 0.45rem 0.6rem;
+	border: 1px solid var(--color-border, currentColor);
+	border-radius: 4px;
+	cursor: pointer;
+}
+
+.spycraft .spycraft-option-list__row:has(input:checked) {
+	border-color: var(--color-border-highlight, currentColor);
+	box-shadow: 0 0 0 1px var(--color-border-highlight, currentColor) inset;
+}
+
+/* The radio, the icon and the name: one centred row, spaced with gap. */
+.spycraft .spycraft-option-list__line {
+	display: flex;
+	align-items: center;
+	gap: var(--spycraft-option-gap);
+	font-weight: bold;
+}
+
+.spycraft .spycraft-option-list__line > input {
+	margin: 0;
+}
+
+.spycraft .spycraft-option-list__icon {
+	width: var(--spycraft-option-icon);
+	text-align: center;
+	font-size: 1.1rem;
+}
+
+/* Under the name, in line with it: past the radio and the icon. */
+.spycraft .spycraft-option-list__hint {
+	padding-inline-start: calc(var(--checkbox-size, 1rem) + 2 * var(--spycraft-option-gap) + var(--spycraft-option-icon));
+	font-size: 0.85rem;
+	color: var(--color-text-secondary, currentColor);
+	line-height: 1.3;
+}

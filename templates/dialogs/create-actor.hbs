@@ -1,0 +1,30 @@
+{{!-- The system's Create Actor window (module/apps/create-actor.js): a list of what to make, each row one label holding
+      its radio, icon, name and hint; or, for an NPC, vehicle or Organization, the name to give it. --}}
+<div class="spycraft-create-actor">
+	{{#if options}}
+	{{!-- Shown for sight only: the legend reads the question out, so it isn't heard twice. --}}
+	{{#if showLegend}}<p class="spycraft-hint" aria-hidden="true">{{legend}}</p>{{/if}}
+	<fieldset class="spycraft-option-list">
+		<legend class="sr-only">{{legend}}</legend>
+		{{#each options}}
+		<label class="spycraft-option-list__row">
+			{{!-- The radio, icon and name on one line, centred on the name's capitals; the hint under them. --}}
+			<span class="spycraft-option-list__line"><input type="radio" name="option" value="{{id}}" {{checked @first}}><i class="{{icon}} spycraft-option-list__icon" inert></i>{{label}}</span>
+			{{#if hint}}<span class="spycraft-option-list__hint">{{hint}}</span>{{/if}}
+		</label>
+		{{/each}}
+	</fieldset>
+	{{else}}
+	<div class="form-group">
+		<label for="spycraft-create-actor-name">{{nameLabel}}</label>
+		<div class="form-fields">
+			<input id="spycraft-create-actor-name" type="text" name="name" value="{{name}}" placeholder="{{placeholder}}" {{#if suggestions.length}}list="spycraft-create-actor-names"{{/if}} autocomplete="off" autofocus>
+			{{#if suggestions.length}}
+			<datalist id="spycraft-create-actor-names">
+				{{#each suggestions}}<option value="{{this}}"></option>{{/each}}
+			</datalist>
+			{{/if}}
+		</div>
+	</div>
+	{{/if}}
+</div>
