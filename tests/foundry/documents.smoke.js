@@ -1,4 +1,4 @@
-import { AGENT_IMAGE, NPC_IMAGE } from "../../module/documents/actor.js";
+﻿import { AGENT_IMAGE, NPC_IMAGE } from "../../module/documents/actor.js";
 import { describe, expect, it, makeActor, stage, waitFor } from "./harness.js";
 import { change } from "./helpers.js";
 import { checkSheet } from "./sheet-checks.js";
@@ -60,6 +60,27 @@ describe("documents", () => {
 		const owner = await makeActor("npc", { prototypeToken: { displayName: CONST.TOKEN_DISPLAY_MODES.OWNER } });
 		expect(owner.prototypeToken.displayName, "a chosen mode is kept").toBe(CONST.TOKEN_DISPLAY_MODES.OWNER);
 		expect(game.settings.settings.get("core.tokenAutoRotate").default).toBe(false);
+	});
+
+	it("an agent's tokens go by its code name, or its name without one, and follow a rename", async () => {
+		const plain = await makeActor("agent", { name: "Smoke Plain Agent" });
+		expect(plain.prototypeToken.name, "no code name").toBe("Smoke Plain Agent");
+		const agent = await makeActor("agent", { name: "Smoke Named Agent", system: { details: { codeName: "Kestrel" } } });
+		expect(agent.prototypeToken.name, "code name").toBe("Kestrel");
+		const scene = await foundry.documents.Scene.create({ name: "Smoke token names" });
+		try {
+			const [token] = await scene.createEmbeddedDocuments("Token", [await agent.getTokenDocument({ x: 0, y: 0 })]);
+			await agent.update({ "system.details.codeName": "Osprey" });
+			expect(agent.prototypeToken.name, "a new code name").toBe("Osprey");
+			await waitFor(() => token.name === "Osprey", { message: "the placed token to follow" });
+			await agent.update({ "system.details.codeName": "" });
+			expect(agent.prototypeToken.name, "code name cleared").toBe("Smoke Named Agent");
+			await agent.update({ "prototypeToken.name": "Bird" });
+			await agent.update({ name: "Smoke Renamed Agent", "system.details.codeName": "Heron" });
+			expect(agent.prototypeToken.name, "a token's own name is kept").toBe("Bird");
+		} finally {
+			await scene.delete();
+		}
 	});
 
 	it("the agent sheet saves a typed name", async () => {

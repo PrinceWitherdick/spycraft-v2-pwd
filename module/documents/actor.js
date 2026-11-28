@@ -14,6 +14,16 @@ export const NPC_IMAGE = `${SYSTEM_PATH}/assets/icons/actors/npc.svg`;
 /** The default picture for each actor type that has its own. */
 const DEFAULT_IMAGES = Object.freeze({ agent: AGENT_IMAGE, npc: NPC_IMAGE });
 
+/**
+ * The name an agent's tokens go by: its code name, or its name when it has none.
+ * @param {string} name The actor's name.
+ * @param {string} [codeName] Its system.details.codeName.
+ * @returns {string}
+ */
+export function agentTokenName(name, codeName) {
+	return codeName?.trim() || name;
+}
+
 /** A new token's two bars, by actor type (M154). */
 const DEFAULT_BARS = Object.freeze({ agent: ["vitality", "wounds"], npc: ["health", "wounds"] });
 
@@ -92,12 +102,57 @@ export class SpycraftActor extends foundry.documents.Actor {
 		// (M154); players see an NPC's as the npcHealth setting allows (module/actions/crowd.js).
 		// A new Faction agent takes the campaign setup's Organization, and any agent its campaign, where blank.
 		if (this.type === "agent") this.updateSource(agentSetupUpdate(this._source.system));
+		// An agent's tokens go by its code name, unless the data named them something other than the agent.
+		if (this.type === "agent") {
+			const given = data.prototypeToken?.name;
+			if (!given || given === this.name) this.prototypeToken.updateSource({ name: agentTokenName(this.name, this.system.details?.codeName) });
+		}
 		const bars = DEFAULT_BARS[this.type];
 		if (bars && data.prototypeToken?.displayBars === undefined) {
 			this.prototypeToken.updateSource({
 				displayBars: CONST.TOKEN_DISPLAY_MODES.OWNER, "bar1.attribute": bars[0], "bar2.attribute": bars[1]
 			});
 		}
+	}
+
+	/**
+	 * Renaming an agent or changing its code name renames its prototype token, when that still went by the old
+	 * name, code name or the agent's name. A token given a name of its own keeps it.
+	 * @override
+	 */
+	async _preUpdate(changed, options, user) {
+		if ((await super._preUpdate(changed, options, user)) === false) return false;
+		if (this.type !== "agent" || this.isToken || foundry.utils.hasProperty(changed, "prototypeToken.name")) return;
+		const codePath = "system.details.codeName";
+		if (!("name" in changed) && !foundry.utils.hasProperty(changed, codePath)) return;
+		const before = agentTokenName(this.name, this.system.details?.codeName);
+		const after = agentTokenName(changed.name ?? this.name, foundry.utils.getProperty(changed, codePath) ?? this.system.details?.codeName);
+		if (after === before) return;
+		const current = this.prototypeToken.name;
+		if (current && current !== before && current !== this.name) return;
+		foundry.utils.setProperty(changed, "prototypeToken.name", after);
+		options.spycraftTokenRename = { from: [before, this.name], to: after };
+	}
+
+	/**
+	 * Its tokens already on scenes that went by the old name follow the prototype token, renamed by whoever made the
+	 * change, where they may.
+	 * @override
+	 */
+	_onUpdate(changed, options, userId) {
+		super._onUpdate(changed, options, userId);
+		const rename = options.spycraftTokenRename;
+		if (!rename || userId !== game.user.id || this.isToken) return;
+		const byScene = new Map();
+		for (const token of this.getDependentTokens()) {
+			// Only tokens placed on their scene: a token drawn up but never made (getTokenDocument) counts too.
+			if (!token.id || token.parent?.tokens.get(token.id) !== token) continue;
+			if (!rename.from.includes(token.name) || !token.isOwner) continue;
+			const updates = byScene.get(token.parent) ?? [];
+			updates.push({ _id: token.id, name: rename.to });
+			byScene.set(token.parent, updates);
+		}
+		for (const [scene, updates] of byScene) scene.updateEmbeddedDocuments("Token", updates);
 	}
 }
 
