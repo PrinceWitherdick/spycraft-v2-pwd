@@ -13,14 +13,14 @@
 		<select name="system.allegiance">{{selectOptions allegianceOptions selected=allegiance localize=true}}</select>
 	</label>
 	{{#if isFaction}}
-	<label data-tooltip="{{localize 'spycraft.agent.factionHint'}}">
-		<span>{{localize "spycraft.agent.faction"}}</span>
+	<label>
+		<span data-tooltip="{{localize 'spycraft.agent.factionHint'}}">{{localize "spycraft.agent.faction"}}</span>
 		<input type="text" name="system.faction" value="{{faction}}" autocomplete="off">
 	</label>
 	{{/if}}
 	{{!-- The homeland: the Level 1 Cultures focus must be it (p100), and Table 2.27 reads it for a listener (p125). --}}
-	<label data-tooltip="{{localize 'spycraft.agent.homeRegionHint'}}">
-		<span>{{localize "spycraft.agent.homeRegion"}}</span>
+	<label>
+		<span data-tooltip="{{localize 'spycraft.agent.homeRegionHint'}}">{{localize "spycraft.agent.homeRegion"}}</span>
 		<select name="system.homeRegion">{{selectOptions regionOptions selected=homeRegion valueAttr="value" labelAttr="label"}}</select>
 	</label>
 	<label>
@@ -28,8 +28,8 @@
 		<input type="text" name="system.details.campaign" value="{{campaign}}" autocomplete="off">
 	</label>
 	{{!-- Level 1 as a rule, or 0 for a game about initial training (p29). The GC's setting picks it. --}}
-	<label {{#if levelLocked}}data-tooltip="{{localize 'spycraft.builder.startingLevelLocked'}}"{{/if}}>
-		<span>{{localize "spycraft.builder.startingLevel"}}</span>
+	<label>
+		<span {{#if levelLocked}}data-tooltip="{{localize 'spycraft.builder.startingLevelLocked'}}"{{/if}}>{{localize "spycraft.builder.startingLevel"}}</span>
 		<select name="startingLevel" data-dtype="Number" {{disabled levelLocked}}>{{selectOptions levelOptions selected=startingLevel valueAttr="value" labelAttr="label"}}</select>
 	</label>
 	<p class="spycraft-hint">{{localize "spycraft.builder.startingLevelHint"}}</p>

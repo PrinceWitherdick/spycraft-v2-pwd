@@ -321,7 +321,11 @@ wraps in its own place, so the icon and the tag stay beside it. */
 	line-height: 1.25;
 }
 
+/* The chosen feat's name opens it: a 24px press, its words in its middle. */
 .spycraft .spycraft-feat-tree__title .spycraft-link-button {
+	display: inline-flex;
+	align-items: center;
+	min-height: var(--spycraft-target, 24px);
 	font-weight: inherit;
 }
 
@@ -393,6 +397,7 @@ wraps in its own place, so the icon and the tag stay beside it. */
 	align-items: center;
 	gap: var(--spycraft-space-sm, 0.35rem);
 	min-width: 0;
+	min-height: var(--spycraft-target, 24px);
 }
 
 .spycraft .spycraft-feat-tree__jumps .spycraft-link-button:hover {

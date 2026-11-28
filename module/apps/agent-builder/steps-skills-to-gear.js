@@ -17,6 +17,7 @@ import { describeGrant, grantChoiceOptions } from "../../sheets/grant-labels.js"
 import { featShown, featSortHeadings, sortFeats } from "./feat-sort.js";
 import { internals } from "./internals.js";
 import { draftItems } from "./shared.js";
+import { firstClassArt } from "./class-art.js";
 import { featTreeContext, shownFeatTree } from "../feat-tree-view.js";
 import { SETTINGS, safeSetting } from "../../settings.js";
 
@@ -345,8 +346,17 @@ function discreditedField(app, item) {
 	};
 }
 
-/** Step 9: the description, with Table 1.17's age category and Table 1.18's rolls (p62–63). */
-export function descriptionContext(app) {
+/**
+ * Step 9: the description, with Table 1.17's age category and Table 1.18's rolls (p62–63), and the book's picture of
+ * the first class to take as the agent's portrait, when the GC imported it (class-art.js). Not when gaining a level.
+ */
+export async function descriptionContext(app) {
+	const { first, art } = await firstClassArt(app);
+	return { ...descriptionFields(app), portrait: art ? { src: art, checked: Boolean(app.draft.portrait), name: first.name } : null };
+}
+
+/** The description step's fields. */
+function descriptionFields(app) {
 	const details = app.draft.system.details;
 	const category = ageCategory(ageYears(details.age));
 	const modifiers = Object.entries(category?.modifiers ?? {}).map(([key, value]) => modifierLabel(key, value)).join(", ");

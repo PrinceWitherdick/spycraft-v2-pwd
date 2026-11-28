@@ -61,7 +61,9 @@ export async function loadDraft(app) {
 		system: applyDraftChanges(source.system, kept?.system),
 		items,
 		// The archetype the build follows (module/actions/archetypes.js): the draft's, or the one the agent was built from.
-		archetype: kept?.archetype ?? (app.user ? "" : app.actor.getFlag(SYSTEM_ID, ARCHETYPE_FLAG) ?? "")
+		archetype: kept?.archetype ?? (app.user ? "" : app.actor.getFlag(SYSTEM_ID, ARCHETYPE_FLAG) ?? ""),
+		// Whether the agent takes the book's picture of its first class as its portrait (the description step).
+		portrait: Boolean(kept?.portrait)
 	};
 	// A new agent starts with the campaign setup's names where its own are blank (module/actions/campaign-setup.js).
 	if (app.mode === "create" && !kept) {
@@ -109,11 +111,12 @@ function startLevel(app, level, kept) {
  */
 export function serialize(app) {
 	const kit = internals(app);
-	const { name, startingLevel, level, step, system, items, archetype } = app.draft;
+	const { name, startingLevel, level, step, system, items, archetype, portrait } = app.draft;
 	const saved = {
 		version: DRAFT_VERSION,
 		...(app.mode === "level" ? { level } : { startingLevel }),
 		...(archetype ? { archetype } : {}),
+		...(portrait ? { portrait } : {}),
 		step,
 		base: [...kit.base],
 		system: draftChanges(kit.snapshot.system, system),

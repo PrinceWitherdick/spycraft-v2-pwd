@@ -2,41 +2,38 @@
 
 /* ---------- Character builder (module/apps/AgentBuilder.js) ---------- */
 
-/* Three columns: the steps, the step, and the agent so far on the right. A narrow window (under 62rem of content) puts
-the summary under the steps, so nothing is lost when it's dragged small. A container can't restyle itself, so the
-grid keeps its tracks and the narrow rules move only the parts: two rows above the footer, which the wide layout's
-parts span. */
+/* The steps in a strip across the top, then two columns: the agent so far on the left, the step on the right. The strip
+wraps to a second line when the window is dragged narrow, so no step is ever hidden. */
 .spycraft-builder .window-content {
-	container: spycraft-builder / inline-size;
 	display: grid;
-	grid-template-columns: 14rem minmax(0, 1fr) 16rem;
+	grid-template-columns: 16rem minmax(0, 1fr);
 	grid-template-rows: auto minmax(0, 1fr) auto;
 	gap: 0 0.75rem;
-	/* Its right padding is a property, which the summary reaches into. */
+	/* Its right padding is a property, which the step reaches into. */
 	--spycraft-window-pad-end: 0.5rem;
 	padding: 0.5rem var(--spycraft-window-pad-end) 0.5rem 0.5rem;
 	overflow: hidden;
 }
 
 .spycraft-builder [data-application-part="rail"] {
-	grid-row: 1 / 3;
-	grid-column: 1;
-	overflow-y: auto;
-	/* Room between the rail's content and its scrollbar. */
-	padding-right: 0.5rem;
+	grid-row: 1;
+	grid-column: 1 / -1;
+	padding-bottom: 0.5rem;
 }
 
-.spycraft-builder [data-application-part="step"] {
-	grid-row: 1 / 3;
-	grid-column: 2;
+.spycraft-builder [data-application-part="summary"] {
+	grid-row: 2;
+	grid-column: 1;
 	overflow-y: auto;
+	/* Room between the summary's rows and its scrollbar. */
+	padding-right: 0.5rem;
 }
 
 /* The right-most scroller: it reaches into the window's right padding, keeping 3px of its own, so its scrollbar sits on
 the window's edge (CLAUDE.md, Scrollers). */
-.spycraft-builder [data-application-part="summary"] {
-	grid-row: 1 / 3;
-	grid-column: 3;
+.spycraft-builder [data-application-part="step"] {
+	grid-row: 2;
+	grid-column: 2;
 	overflow-y: auto;
 	margin-right: calc(3px - var(--spycraft-window-pad-end));
 	padding-right: 3px;
@@ -45,24 +42,6 @@ the window's edge (CLAUDE.md, Scrollers). */
 .spycraft-builder [data-application-part="footer"] {
 	grid-row: 3;
 	grid-column: 1 / -1;
-}
-
-@container spycraft-builder (width < 62rem) {
-	.spycraft-builder [data-application-part="rail"] {
-		grid-row: 1;
-	}
-
-	.spycraft-builder [data-application-part="summary"] {
-		grid-row: 2;
-		grid-column: 1;
-		margin-right: 0;
-		padding-right: 0.5rem;
-	}
-
-	/* The step takes the summary's column too, as wide as it was before the summary moved right. */
-	.spycraft-builder [data-application-part="step"] {
-		grid-column: 2 / -1;
-	}
 }
 
 .spycraft-builder .spycraft-builder__aside {
@@ -100,35 +79,78 @@ title the system's 1.1rem heading, so the page's name read smaller than its part
 	gap: 0.75rem;
 }
 
+/* One row of steps, each as wide as its words, sharing what's left so the strip runs edge to edge. A rule under the
+strip parts it from the columns below. The steps are underline tabs: plain words on the window, no plate. The open
+step's thick rule sits on the strip's hairline, and each step ends in its status mark. */
 .spycraft-builder .spycraft-builder__steps {
 	display: flex;
-	flex-direction: column;
-	gap: 0.15rem;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0;
 	margin: 0;
 	padding: 0;
+	border-bottom: 1px solid var(--spycraft-rule);
 	list-style: none;
 }
 
-.spycraft-builder .spycraft-builder__step-button {
-	display: grid;
-	grid-template-columns: 1.2rem 1.2rem 1fr auto;
-	align-items: center;
-	gap: 0.3rem;
-	width: 100%;
-	height: auto;
-	padding: 0.3rem 0.4rem;
-	text-align: left;
-	font-size: 0.9rem;
+.spycraft-builder .spycraft-builder__steps > li {
+	flex: 1 1 auto;
+	margin: 0;
 }
 
-.spycraft-builder .spycraft-builder__step-button--current {
-	background: var(--spycraft-ink);
-	color: var(--spycraft-on-ink);
+.spycraft-builder .spycraft-builder__step-button {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.4rem;
+	width: 100%;
+	height: 2.25rem;
+	/* The tab's rule overlaps the strip's hairline, so the open step's sits on it. */
+	margin-bottom: -1px;
+	padding: 0 0.5rem;
+	border: none;
+	border-bottom: 3px solid transparent;
+	border-radius: 0;
+	background: none;
+	box-shadow: none;
+	color: color-mix(in srgb, var(--color-text-primary) 65%, transparent);
+	font-size: 0.9rem;
+	white-space: nowrap;
+}
+
+.spycraft-builder .spycraft-builder__step-button:hover {
+	background: none;
+	box-shadow: none;
+	color: var(--color-text-primary);
+	border-bottom-color: var(--spycraft-rule);
+}
+
+.spycraft-builder .spycraft-builder__step-button:focus-visible {
+	outline: 2px solid var(--spycraft-button-hover-edge);
+	outline-offset: -2px;
+	box-shadow: none;
+}
+
+/* A strip too narrow for every step's number and name drops the numbers, then the names of all but the open step
+(module/apps/agent-builder/step-strip.js, which measures it). */
+.spycraft-builder .spycraft-builder__rail--compact .spycraft-builder__step-number {
+	display: none;
+}
+
+.spycraft-builder .spycraft-builder__step-button--current,
+.spycraft-builder .spycraft-builder__step-button--current:hover {
+	color: var(--color-text-primary);
+	font-weight: bold;
+	border-bottom-color: var(--color-text-primary);
 }
 
 .spycraft-builder .spycraft-builder__step-number {
 	opacity: 0.7;
-	text-align: right;
+}
+
+/* The status mark: a bare glyph, a little smaller than the words, in its status's colour, the open step's too. */
+.spycraft-builder .spycraft-builder__status {
+	font-size: 0.8em;
 }
 
 .spycraft-builder .spycraft-builder__step-button--done .spycraft-builder__status {
@@ -143,10 +165,6 @@ title the system's 1.1rem heading, so the page's name read smaller than its part
 	color: var(--spycraft-warn);
 }
 
-.spycraft-builder .spycraft-builder__step-button--current .spycraft-builder__status {
-	color: inherit;
-}
-
 .spycraft-builder .spycraft-builder__summary,
 .spycraft-builder .spycraft-builder__derived {
 	display: grid;
@@ -154,7 +172,7 @@ title the system's 1.1rem heading, so the page's name read smaller than its part
 	margin: 0;
 }
 
-/* The summary under the steps, in captioned sections: who the agent is, then the derived values (p61–62). */
+/* The summary left of the step, in captioned sections: who the agent is, then the derived values (p61–62). */
 .spycraft-builder .spycraft-builder__summary-section h4.spycraft-caption {
 	margin: 0 0 0.25rem;
 	font-family: var(--font-h3);
@@ -183,6 +201,14 @@ title the system's 1.1rem heading, so the page's name read smaller than its part
 /* Room below the last section, so it doesn't end flush against the footer. */
 .spycraft-builder .spycraft-builder__page {
 	padding-bottom: 1.5rem;
+	/* What Tab scrolls into view stops short of the edge, so its focus ring shows whole. */
+	scroll-padding-block: 0.375rem;
+}
+
+/* A tick's ring, for the keyboard: core draws none on a checkbox. */
+.spycraft-builder input[type="checkbox"]:focus-visible {
+	outline: 2px solid var(--spycraft-button-hover-edge);
+	outline-offset: 1px;
 }
 
 .spycraft-builder .spycraft-builder__page header p {
@@ -221,6 +247,25 @@ title the system's 1.1rem heading, so the page's name read smaller than its part
 .spycraft-builder .spycraft-builder__form > .spycraft-hint,
 .spycraft-builder .spycraft-builder__rolls {
 	grid-column: 1 / -1;
+}
+
+/* The book's class picture, at the chosen class header's size, and the tick to take it as the agent's portrait. */
+.spycraft-builder .spycraft-builder__portrait {
+	grid-column: 1 / -1;
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+}
+
+.spycraft-builder .spycraft-builder__portrait-img {
+	flex: none;
+	width: 96px;
+	height: auto;
+	aspect-ratio: 3 / 4;
+	object-fit: cover;
+	object-position: top;
+	border: 1px solid var(--spycraft-rule);
+	border-radius: 4px;
 }
 
 .spycraft-builder .spycraft-builder__rolls {
@@ -318,6 +363,19 @@ on its line as the others are, with an arrow after them. */
 
 .spycraft-builder .spycraft-builder__owned .spycraft-icon {
 	margin-left: auto;
+}
+
+/* A feat's trash can: a real button, so the keyboard reaches it, its glyph in a 24px press. */
+.spycraft-builder .spycraft-builder__owned button.spycraft-icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 1.5rem;
+	height: 1.5rem;
+}
+
+.spycraft-builder .spycraft-builder__owned button.spycraft-icon[hidden] {
+	display: none;
 }
 
 .spycraft-builder .spycraft-builder__grants select {
@@ -485,6 +543,62 @@ the top, framed by a rule. A card with no picture keeps its icon, centred in the
 	width: 96px;
 }
 
+/* The class cards (class.hbs, level-class.hbs): fewer, wider cards, so each picture is big enough to make out and the
+words a size larger. The picture stands down the card's left beside the name and the fold, and hovering it shows it
+whole (module/apps/image-preview.js). The archetype cards (concept.hbs) keep the small layout above. */
+.spycraft-builder .spycraft-builder__cards--classes {
+	--spycraft-class-art: 56px;
+	grid-template-columns: repeat(auto-fill, minmax(24rem, 1fr));
+	gap: 0.5rem;
+}
+
+.spycraft-builder .spycraft-builder__cards--classes.spycraft-builder__cards--art {
+	--spycraft-class-art: 120px;
+}
+
+.spycraft-builder .spycraft-builder__cards--classes > .spycraft-builder__card {
+	grid-template-columns: var(--spycraft-class-art) minmax(0, 1fr) auto;
+	grid-template-rows: auto 1fr;
+	column-gap: 0.75rem;
+	row-gap: 0.4rem;
+	padding: 0.75rem;
+}
+
+.spycraft-builder .spycraft-builder__cards--classes > .spycraft-builder__card > img {
+	grid-row: 1 / span 2;
+	align-self: start;
+	justify-self: center;
+	width: var(--spycraft-class-art);
+	height: var(--spycraft-class-art);
+}
+
+.spycraft-builder .spycraft-builder__cards--classes > .spycraft-builder__card > img.spycraft-builder__art {
+	height: auto;
+}
+
+.spycraft-builder .spycraft-builder__cards--classes > .spycraft-builder__card > div {
+	gap: 0.2rem;
+	font-size: 1rem;
+}
+
+.spycraft-builder .spycraft-builder__cards--classes > .spycraft-builder__card > div > :is(a, strong) {
+	font-size: 1.15rem;
+	font-weight: bold;
+}
+
+.spycraft-builder .spycraft-builder__cards--classes > .spycraft-builder__card > div > small {
+	font-size: 0.95rem;
+}
+
+.spycraft-builder .spycraft-builder__cards--classes .spycraft-builder__about {
+	grid-column: 2 / -1;
+	font-size: 0.95rem;
+}
+
+.spycraft-builder .spycraft-builder__cards--classes .spycraft-builder__about > summary {
+	font-size: 0.9rem;
+}
+
 .spycraft-builder .spycraft-builder__card > div {
 	display: flex;
 	flex-direction: column;
@@ -575,6 +689,17 @@ the top, framed by a rule. A card with no picture keeps its icon, centred in the
 
 .spycraft-builder .spycraft-builder__filters select {
 	flex: 0 1 12rem;
+}
+
+/* The tick's label is its press: 24px tall at least. */
+.spycraft-builder .spycraft-builder__filters > label {
+	min-height: var(--spycraft-target, 24px);
+}
+
+/* A field's hint, 4.5:1 against the field in either scheme: core's placeholder colour is too faint on the dark one. */
+.spycraft-builder :is(input, textarea)::placeholder {
+	color: color-mix(in srgb, currentColor 72%, transparent);
+	opacity: 1;
 }
 
 .spycraft-builder .spycraft-builder__wealth {

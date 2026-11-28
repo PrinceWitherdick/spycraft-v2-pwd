@@ -33,7 +33,9 @@ import { onFinish, onFinishLevels, onSendBack, onWithdraw } from "./agent-builde
 import { onFilterInput, onInputChange } from "./agent-builder/inputs.js";
 import { keepInternals } from "./agent-builder/internals.js";
 import { gearPickSignature, gearPickState } from "./agent-builder/steps-skills-to-gear.js";
+import { watchStepStrip } from "./agent-builder/step-strip.js";
 import { adoptOnRender } from "./window-owner.js";
+import { claimKeyboard } from "../sheets/actor-sheets.js";
 import {
 	BUILDER_MODES, BY_HAND_FLAG, CATALOG_PACKS, DRAFT_FLAG, LEVELS_APPLIED_HOOK, LEVEL_DRAFT_FLAG, LEVEL_PARTIALS, SHARED_PARTIALS, draftItems,
 	closeBuilders, newId, newWindowId, startingLevelSetting, windowId
@@ -125,10 +127,10 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 	};
 
 	static PARTS = {
-		rail: { template: templatePath("apps/builder/rail.hbs"), scrollable: [""] },
-		step: { template: templatePath("apps/builder/step.hbs"), scrollable: [""] },
-		// Who the agent is and the derived values, right of the step.
+		rail: { template: templatePath("apps/builder/rail.hbs") },
+		// Who the agent is and the derived values, left of the step, under the steps' strip.
 		summary: { template: templatePath("apps/builder/summary.hbs"), scrollable: [""] },
+		step: { template: templatePath("apps/builder/step.hbs"), scrollable: [""] },
 		footer: { template: templatePath("apps/builder/footer.hbs") }
 	};
 
@@ -154,6 +156,9 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 
 	/** Stops the drawn feat tree's watchers (activateFeatTree), before the next render and on close. */
 	#featTreeOff = null;
+
+	/** Fits the step strip to the window's width (agent-builder/step-strip.js), redrawn with each render. */
+	#stepStrip = null;
 
 	/** The Origin step's filter: the kind (ORIGIN_CATEGORIES) each half shows, "" for every kind. */
 	#originFilter = { talent: "", specialty: "" };
@@ -737,6 +742,8 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 		// One listener for every input: the element outlives each render.
 		this.element.addEventListener("change", (event) => onInputChange(this, event));
 		this.element.addEventListener("input", (event) => onFilterInput(this, event));
+		// The window is no form, so core's cycleView would take Tab from its header's buttons and its own.
+		claimKeyboard(this.element);
 	}
 
 	/** @override */
@@ -744,6 +751,8 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 		await super._onRender(context, options);
 		this.#featTreeOff?.();
 		this.#featTreeOff = activateFeatTree(this.element);
+		this.#stepStrip?.disconnect();
+		this.#stepStrip = watchStepStrip(this.element);
 		for (const details of this.element.querySelectorAll("details[data-keep-open]")) {
 			details.open = this.#openDetails.get(details.dataset.keepOpen) ?? false;
 			details.addEventListener("toggle", () => this.#openDetails.set(details.dataset.keepOpen, details.open));
@@ -768,6 +777,8 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 		await super._onClose(options);
 		this.#featTreeOff?.();
 		this.#featTreeOff = null;
+		this.#stepStrip?.disconnect();
+		this.#stepStrip = null;
 		// The picker chooses for this build only.
 		if (this.#gearPicker?.rendered) await this.#gearPicker.close();
 		await this.#saveDraft();

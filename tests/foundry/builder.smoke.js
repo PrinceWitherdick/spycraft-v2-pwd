@@ -12,21 +12,43 @@ import { SETTINGS } from "../../module/settings.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 
 /**
- * The summary sits right of the step, and the rail holds only the steps; a narrow window puts it under the steps.
+ * The steps run in a strip across the top, the summary sits left of the step under it, and the rail holds only the
+ * steps. A narrow window wraps the strip, which still stands over both columns.
  * @param {AgentBuilder} builder
  * @param {string} where
  */
-async function expectSummaryBeside(builder, where) {
+async function expectSummaryLeft(builder, where) {
 	const part = (name) => builder.element.querySelector(`[data-application-part=${name}]`);
 	expect(part("rail").querySelector(".spycraft-builder__summary-section"), `${where}: no summary in the rail`).toBe(null);
 	expect(part("summary").querySelector(".spycraft-builder__summary-section[data-section]"), `${where}: the summary drawn`).toBeTruthy();
 	const box = (name) => part(name).getBoundingClientRect();
-	expect(box("summary").left >= box("step").right - 1, `${where}: the summary right of the step`).toBe(true);
+	const layout = (when) => {
+		expect(box("summary").right <= box("step").left + 1, `${where}${when}: the summary left of the step`).toBe(true);
+		expect(box("rail").bottom <= Math.min(box("summary").top, box("step").top) + 1, `${where}${when}: the steps over both columns`).toBe(true);
+		// As wide as the footer: the step reaches into the window's right padding, so it's no measure.
+		expect(Math.abs(box("rail").left - box("footer").left) <= 1 && Math.abs(box("rail").right - box("footer").right) <= 1, `${where}${when}: the steps across the window`).toBe(true);
+	};
+	layout("");
 	const width = builder.position.width;
 	builder.setPosition({ width: 720 });
 	await frames();
-	expect(box("summary").top >= box("rail").bottom - 1 && box("summary").right <= box("step").left + 1, `${where}: the summary under the steps when narrow`).toBe(true);
+	layout(" when narrow");
+	const buttons = [...part("rail").querySelectorAll("[data-action=goStep]")].map((button) => button.getBoundingClientRect());
+	expect(buttons.every((button) => button.right <= box("rail").right + 1), `${where}: every step in sight when narrow`).toBe(true);
+	// Too narrow for every name, the strip drops the numbers, then every name but the open step's, which stay the
+	// buttons' names to a screen reader, and keeps to one row (agent-builder/step-strip.js). Chapter 1's ten steps need
+	// both at this width; a level's seven may not.
+	const strip = part("rail").matches(".spycraft-builder__rail") ? part("rail") : part("rail").querySelector(".spycraft-builder__rail");
+	const steps = [...strip.querySelectorAll(".spycraft-builder__steps > li")];
+	const compact = strip.classList.contains("spycraft-builder__rail--compact");
+	const hidden = strip.querySelectorAll(".spycraft-builder__step-label.sr-only").length;
+	expect(steps.at(-1).offsetTop, `${where}: the steps on one row when narrow`).toBe(steps[0].offsetTop);
+	expect(strip.querySelector(".spycraft-builder__step-button--current .spycraft-builder__step-label").classList.contains("sr-only"), `${where}: the open step's name shown`).toBe(false);
+	if (hidden) expect(compact, `${where}: the numbers go before the names`).toBe(true);
+	if (where === "creation") expect(compact && hidden === steps.length - 1, `${where}: only the open step's name shown when narrow`).toBe(true);
 	builder.setPosition({ width });
+	await frames();
+	expect(steps.at(-1).offsetTop, `${where}: the steps on one row again`).toBe(steps[0].offsetTop);
 }
 
 /** Bought scores that cost 34 of the 36 points (Table 1.1). */
@@ -164,7 +186,37 @@ describe("builder", () => {
 			await goTo(builder, step);
 			expectClean(builder.element, `the ${step} step`);
 		}
-		await expectSummaryBeside(builder, "creation");
+		await expectSummaryLeft(builder, "creation");
+	}, BUILDING);
+
+	it("shows the classes on wide cards, and a class's picture larger while it's hovered", async () => {
+		const actor = await makeActor("agent");
+		const { builder } = await openBuilder(actor);
+		await goTo(builder, "class");
+		const list = builder.element.querySelector(".spycraft-builder__cards--classes");
+		const cards = [...list.querySelectorAll(":scope > .spycraft-builder__card")];
+		const columns = new Set(cards.map((card) => Math.round(card.getBoundingClientRect().left))).size;
+		expect(columns <= 2, `the class cards in ${columns} columns`).toBe(true);
+
+		const card = cards.find((entry) => entry.querySelector("a")?.textContent.trim() === "Soldier");
+		const img = card.querySelector(":scope > img");
+		await waitFor(() => img.complete && img.naturalWidth > 0, { message: "the Soldier's picture loaded" });
+		img.dispatchEvent(new MouseEvent("mouseenter"));
+		const preview = await waitFor(() => document.querySelector(".spycraft-image-preview"), { message: "the hover preview" });
+		const big = preview.querySelector("img").getBoundingClientRect();
+		const small = img.getBoundingClientRect();
+		expect(big.width >= small.width * 1.4, `the preview ${big.width}px wide over ${small.width}px`).toBe(true);
+		expect(preview.querySelector(".spycraft-image-preview__caption")?.textContent).toBe("Soldier");
+		expect(Number(preview.style.zIndex) > (Number.parseInt(builder.element.style.zIndex, 10) || 0), "the preview over the builder").toBe(true);
+		img.dispatchEvent(new MouseEvent("mouseleave"));
+		expect(document.querySelector(".spycraft-image-preview"), "the preview gone with the pointer").toBe(null);
+
+		// And taken down when a redraw replaces its picture under a still pointer.
+		img.dispatchEvent(new MouseEvent("mouseenter"));
+		await waitFor(() => document.querySelector(".spycraft-image-preview"), { message: "the hover preview again" });
+		await redraw(builder, () => builder.render());
+		await waitFor(() => !document.querySelector(".spycraft-image-preview"), { message: "the preview gone with its picture" });
+		await builder.close();
 	}, BUILDING);
 
 	it("builds a Level 1 agent and finishes it", async () => {
@@ -542,6 +594,50 @@ describe("builder", () => {
 		expect(blockingKeys(builder)).not.toContain("spycraft.builder.issues.classMissing");
 	}, BUILDING);
 
+	// The book's class picture as the agent's portrait (module/apps/agent-builder/finish.js): with no import the
+	// description step has no tick; with one (a stand-in) the tick, off by default, gives the agent the picture and its
+	// token the same, without the cache-busting query; left off, both stay as they were.
+	it("takes the book's class picture as the portrait when ticked, and leaves it when not", async () => {
+		const { forgetBookText, setBookTextForTests } = await import("../../module/importer/book-text.js");
+		const { SYSTEM_PATH, packId } = await import("../../module/system-id.js");
+		const art = `${SYSTEM_PATH}/assets/icons/macros/test-only.svg`;
+		const soldier = [...(await game.packs.get(packId("classes")).getIndex()).values()].find((entry) => entry.name === "Soldier");
+		const build = async (tick) => {
+			const actor = await makeActor("agent");
+			const before = { img: actor.img, token: actor.prototypeToken.texture.src };
+			const { builder } = await openBuilder(actor);
+			await goTo(builder, "class");
+			await chooseClass(builder, "Soldier");
+			await goTo(builder, "description");
+			const box = builder.element.querySelector(".spycraft-builder__portrait input[name=portrait]");
+			if (tick !== null) {
+				expect(box, "the portrait tick").toBeTruthy();
+				expect(box.checked, "off by default").toBe(false);
+				expect(builder.element.querySelector(".spycraft-builder__portrait-img").getAttribute("src")).toBe(`${art}?v=1`);
+				if (tick) await redraw(builder, () => change(box, true));
+				expect(builder.draft.portrait).toBe(tick);
+			} else expect(box, "no tick with no import").toBeNull();
+			answerDialog(() => "yes");
+			answerDialog(() => "yes");
+			await click(builder, "[data-action=finish]");
+			await waitFor(() => !builder.rendered && actor.system.careerLevel === 1, { message: "the build to be written", timeout: 45_000 });
+			return { actor, before };
+		};
+		try {
+			forgetBookText();
+			await build(null);
+			setBookTextForTests({ [`classes.${soldier._id}`]: { page: 34, text: "", art: `${art}?v=1` } });
+			const ticked = await build(true);
+			expect(ticked.actor.img, "the portrait").toBe(art);
+			expect(ticked.actor.prototypeToken.texture.src, "the token").toBe(art);
+			const unticked = await build(false);
+			expect(unticked.actor.img, "the portrait as it was").toBe(unticked.before.img);
+			expect(unticked.actor.prototypeToken.texture.src, "the token as it was").toBe(unticked.before.token);
+		} finally {
+			forgetBookText();
+		}
+	}, BUILDING);
+
 	it("goes on to level mode in a game the GC starts above Level 1 (p29)", async () => {
 		const before = setting(SETTINGS.startingLevel);
 		await setSetting(SETTINGS.startingLevel, 2);
@@ -613,7 +709,7 @@ describe("level mode", () => {
 			await goTo(builder, step);
 			expectClean(builder.element, `level mode's ${step} step`);
 		}
-		await expectSummaryBeside(builder, "level mode");
+		await expectSummaryLeft(builder, "level mode");
 
 		await goTo(builder, "class");
 		await redraw(builder, () => click(builder, "[data-action=rollLevelVitality]"));

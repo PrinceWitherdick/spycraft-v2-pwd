@@ -33,8 +33,11 @@ const STEP_ICONS = Object.freeze({
 	review: "fa-clipboard-check"
 });
 
-/** A step's status as the rail shows it. */
+/** An issue's mark in the list under the step's title. */
 const STATUS_ICONS = Object.freeze({ done: "fa-circle-check", confirm: "fa-circle-question", blocked: "fa-circle-xmark" });
+
+/** A step's status as the strip of steps marks it: a bare tick, question mark or exclamation mark after its name. */
+const STEP_MARKS = Object.freeze({ done: "fa-check", confirm: "fa-question", blocked: "fa-exclamation" });
 
 /**
  * What the window shows around the step, and the step's own context
@@ -74,7 +77,7 @@ export async function windowContext(app, context) {
 			label: t(`spycraft.builder.${stepKey}.${key}.title`),
 			icon: STEP_ICONS[key],
 			status: status.steps[key].status,
-			statusIcon: STATUS_ICONS[status.steps[key].status],
+			statusIcon: STEP_MARKS[status.steps[key].status],
 			statusLabel: t(`spycraft.builder.status.${status.steps[key].status}`),
 			current: key === step
 		})),
@@ -187,7 +190,7 @@ async function stepContext(app, step) {
 }
 
 /**
- * The rail's summary under the steps: who the agent is, then the derived
+ * The summary left of the step: who the agent is, then the derived
  * values (the book's Step 8, p61–62), worked out as the sheet does. They
  * follow every choice, so they stay in sight rather than having a step of
  * their own. Each section is captioned, so like values sit together.

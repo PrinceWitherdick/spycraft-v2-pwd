@@ -44,10 +44,11 @@
 	font-weight: bold;
 }
 
+/* A count, dimmed but still 4.5:1 against the tab's ground, and never under the 12px floor. */
 .spycraft .spycraft-catalog__source-count,
 .spycraft .spycraft-catalog__chip-count {
-	opacity: 0.6;
-	font-size: 0.85em;
+	opacity: 0.75;
+	font-size: max(0.75rem, 0.85em);
 	font-weight: normal;
 }
 

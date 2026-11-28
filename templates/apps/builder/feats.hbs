@@ -27,7 +27,7 @@
 			{{#if status}}<span class="{{#if unmet}}spycraft-hint--bad{{else}}spycraft-muted{{/if}}">{{status}}</span>{{/if}}
 			{{!-- A feat the list below shows is put back from its row there. The trash can is for one it doesn't show, and
 			      the list's filters hide or show it as they change (onFilterInput). --}}
-			<a class="spycraft-icon" data-action="removeItem" data-feat-remove="{{id}}" data-tooltip="{{localize 'spycraft.builder.remove'}}" aria-label="{{localize 'spycraft.builder.remove'}}: {{name}}" {{#if listed}}hidden{{/if}}><i class="fa-solid fa-trash" inert></i></a>
+			<button type="button" class="spycraft-plain-button spycraft-icon" data-action="removeItem" data-feat-remove="{{id}}" data-tooltip="{{localize 'spycraft.builder.remove'}}" aria-label="{{localize 'spycraft.builder.remove'}}: {{name}}" {{#if listed}}hidden{{/if}}><i class="fa-solid fa-trash" inert></i></button>
 		</li>
 		{{/each}}
 	</ul>

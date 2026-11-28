@@ -16,8 +16,8 @@
 		</label>
 		{{!-- Discredited costs its fall on taking it, charged at Finish (p57; M139). --}}
 		{{#with discredited}}
-		<label class="spycraft-builder__wide" data-tooltip="{{hint}}">
-			<span>{{label}}</span>
+		<label class="spycraft-builder__wide">
+			<span data-tooltip="{{hint}}">{{label}}</span>
 			<input type="number" name="items.{{../id}}.system.drop" value="{{value}}" min="{{min}}" step="{{step}}">
 		</label>
 		{{/with}}

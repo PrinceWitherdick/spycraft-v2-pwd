@@ -1,10 +1,10 @@
-<nav class="spycraft-builder__rail" aria-label="{{stepsLabel}}">
-	{{!-- Chapter 1's steps in the book's order (p14), or those a new level brings. Any opens at any time. --}}
+<nav class="spycraft-builder__rail{{#if levelMode}} spycraft-builder__rail--level{{/if}}" aria-label="{{stepsLabel}}">
+	{{!-- Chapter 1's steps in the book's order (p14), or those a new level brings, in a strip across the top. Any opens at any time. --}}
 	<ol class="spycraft-builder__steps">
 		{{#each rail}}
 		<li>
 			<button type="button" class="spycraft-builder__step-button spycraft-builder__step-button--{{status}}{{#if current}} spycraft-builder__step-button--current{{/if}}"
-				data-action="goStep" data-step="{{key}}" {{#if current}}aria-current="step"{{/if}}>
+				data-action="goStep" data-step="{{key}}" data-tooltip="{{label}}" {{#if current}}aria-current="step"{{/if}}>
 				<span class="spycraft-builder__step-number">{{number}}</span>
 				<i class="fa-solid {{icon}}" inert></i>
 				<span class="spycraft-builder__step-label">{{label}}</span>
