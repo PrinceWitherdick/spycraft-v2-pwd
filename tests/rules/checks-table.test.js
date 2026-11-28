@@ -6,6 +6,7 @@ import {
 	CHECKS,
 	checksFor,
 	findCheck,
+	startingCheck,
 	PJI_LEVELS,
 	RETRY_PERIODS,
 	RETRY_RULES,
@@ -196,6 +197,33 @@ describe("lookups", () => {
 		expect(skillsWith("disable")).toEqual(["electronics", "mechanics", "security"]);
 		expect(skillsWith("bribe")).toEqual(["bureaucracy", "streetwise"]);
 		expect(skillsWith("optimize")).toEqual(["computers", "electronics", "mechanics"]);
+	});
+});
+
+describe("startingCheck", () => {
+	const athletics = checksFor("athletics");
+
+	it("starts on the check asked for by key", () => {
+		expect(startingCheck(athletics, { check: "swim", attribute: "str" }).key).toBe("swim");
+	});
+
+	it("starts on the first check, asked for nothing", () => {
+		expect(startingCheck(athletics).key).toBe("bind");
+		expect(startingCheck(athletics, { check: "nope" }).key).toBe("bind");
+	});
+
+	it("starts on the first check made with the attribute asked for (p89)", () => {
+		expect(startingCheck(athletics, { attribute: "str" }).key).toBe("bind");
+		expect(startingCheck(athletics, { attribute: "con" }).key).toBe("climb");
+		expect(startingCheck(checksFor("acrobatics"), { attribute: "str" }).key).toBe("jump");
+	});
+
+	it("starts on the untyped check when no check is made with the attribute", () => {
+		expect(startingCheck(athletics, { attribute: "cha" })).toBe(null);
+	});
+
+	it("has nothing to start on with nothing offered", () => {
+		expect(startingCheck([])).toBe(undefined);
 	});
 });
 

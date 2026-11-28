@@ -700,7 +700,7 @@ function skillTrainingOf(gearItems) {
  * @param {Item} item
  * @returns {import("../rules/gear.js").OwnedGear}
  */
-function inventoryEntry(item) {
+export function inventoryEntry(item) {
 	const system = item.system;
 	const vehicleWeapon = (item.type === "weapon") && (system.category === "vehicle");
 	return {

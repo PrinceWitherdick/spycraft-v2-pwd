@@ -232,9 +232,44 @@ the border instead. */
 	flex: none;
 }
 
+/* The book's diagrams (module/importer/book-art.js), on area cards and the blast dialog: quiet buttons in a row, each an
+   icon and its words, the words trimmed to their capitals so they sit in the button's middle (CLAUDE.md, "Layout"). */
+.spycraft-book-art-buttons {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.3rem;
+	margin: 0;
+}
+
+.spycraft-book-art-button {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	gap: 0.3rem;
+	width: auto;
+	height: 1.6rem;
+	padding: 0 0.5rem;
+	font-size: var(--font-size-12, 0.75rem);
+	line-height: 1;
+}
+
+.spycraft-book-art-button > span {
+	display: inline-block;
+	line-height: 1;
+}
+
+@supports (text-box: trim-both cap alphabetic) {
+	.spycraft-book-art-button > span {
+		text-box: trim-both cap alphabetic;
+	}
+}
+
 .spycraft-card .spycraft-card__tags {
 	display: flex;
 	flex-wrap: wrap;
+	align-items: center;
 	gap: 0.25rem;
 	margin: 0;
 }
@@ -594,6 +629,15 @@ the border instead. */
 	border: none;
 	border-radius: 3px;
 	object-fit: cover;
+}
+
+/* An agent whose player is away: still awarded and corrected, but left out of a session's refill. */
+.spycraft-gc-dice .spycraft-gc-dice__agent--offline img {
+	opacity: 0.5;
+}
+
+.spycraft-gc-dice .spycraft-gc-dice__offline {
+	font-style: italic;
 }
 
 /* Trimmed to its capitals like the buttons beside it, so their words share a middle; padding keeps the descenders

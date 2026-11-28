@@ -23,21 +23,19 @@ Defense; Initiative and the saves roll from their tiles; the conditions held, wi
 				<span class="spycraft-ops__tile-label">{{localize "spycraft.agent.speed"}}</span>
 				<span class="spycraft-ops__tile-value">{{file.speed}} <span class="spycraft-ops__tile-sub">{{localize "spycraft.agent.file.feet"}}</span></span>
 			</div>
-			{{#if armor.length}}
-			<div class="spycraft-ops__tile" data-tooltip="{{localize 'spycraft.agent.drHint'}}">
+			<div class="spycraft-ops__tile" data-tooltip="{{localize 'spycraft.agent.drTotalHint'}}">
 				<span class="spycraft-ops__tile-label">{{localize "spycraft.agent.dr"}}</span>
 				<span class="spycraft-ops__tile-value">{{dr}}</span>
 			</div>
-			{{/if}}
 		</div>
 	</section>
 
-	<section class="spycraft-file-section spycraft-dice-tray" aria-label="{{localize 'spycraft.agent.actionDice'}}" data-tooltip="{{actionDice.hint}}">
-		<h2 class="spycraft-file-head">{{localize "spycraft.agent.actionDice"}} <span class="spycraft-file-head__end"{{#if actionDice.insight}} data-tooltip="{{localize 'spycraft.agent.actionDiceInsight'}}: {{actionDice.insight}}"{{/if}}>{{file.dice.die}}</span></h2>
+	<section class="spycraft-file-section spycraft-dice-tray" aria-label="{{localize 'spycraft.agent.actionDice'}}">
+		<h2 class="spycraft-file-head"><span data-tooltip="{{actionDice.hint}}">{{localize "spycraft.agent.actionDice"}}</span> <span class="spycraft-file-head__end"{{#if actionDice.insight}} data-tooltip="{{localize 'spycraft.agent.actionDiceInsight'}}: {{actionDice.insight}}"{{/if}}>{{file.dice.die}}</span></h2>
 		<div class="spycraft-dice-tray__pool">
 			{{#if file.dice.dice.length}}
 			<ol class="spycraft-dice-tray__dice" aria-hidden="true">
-				{{#each file.dice.dice}}<li class="spycraft-dice-tray__die{{#if lit}} spycraft-dice-tray__die--lit{{/if}}"></li>{{/each}}
+				{{#each file.dice.dice}}<li class="spycraft-dice-tray__die{{#if lit}} spycraft-dice-tray__die--lit{{/if}}"><svg viewBox="0 0 20 20" focusable="false"><path d="{{@root.file.dice.shape.path}}"/><circle cx="10" cy="{{@root.file.dice.shape.pip}}" r="1.9"/></svg></li>{{/each}}
 			</ol>
 			{{else}}
 			<span class="spycraft-dice-tray__more" aria-hidden="true">{{file.dice.more}}</span>

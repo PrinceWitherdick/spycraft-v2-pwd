@@ -27,5 +27,20 @@ and the sheet's warnings. --}}
 		</button>
 	</p>
 	{{/if}}
-	{{> spycraft-warnings label="spycraft.agent.warnings"}}
+	{{!-- The sheet's warnings, folded to one line that says how many and the first, opened to the whole list and kept
+	that way across redraws. The Classic sheet draws its list whole. --}}
+	{{#if header.warnings.length}}
+	<details class="spycraft-file-warnings" data-keep-open="warnings">
+		<summary>
+			<i class="fa-solid fa-triangle-exclamation" inert></i>
+			<span class="spycraft-file-warnings__count">{{file.warningsLine}}</span>
+			<span class="spycraft-file-warnings__first">{{header.warnings.[0]}}</span>
+		</summary>
+		<ul class="spycraft-warnings" aria-label="{{localize 'spycraft.agent.warnings'}}">
+			{{#each header.warnings}}
+			<li><i class="fa-solid fa-triangle-exclamation" inert></i> {{this}}</li>
+			{{/each}}
+		</ul>
+	</details>
+	{{/if}}
 </div>

@@ -1,57 +1,85 @@
-{{!-- The Wealth tab (p217–219): the Wealth spent on each statistic and what it buys, then the Lifestyle and the gear
-from Possessions or Lifestyle. --}}
-<section class="tab spycraft-tab {{tabs.wealth.cssClass}}" data-tab="wealth" data-group="primary">
-	<section class="spycraft-panel">
-		<h2 class="spycraft-heading">
+{{!-- The agent file's Wealth tab (p217–222; design A, "Ledger"): the Wealth spent on each statistic and what it buys,
+as one table, the money and standing actions under it, then the gear from Possessions or Lifestyle. The Classic sheet
+draws its own Wealth panels. --}}
+<section class="tab spycraft-tab spycraft-file-wealth {{tabs.wealth.cssClass}}" data-tab="wealth" data-group="primary">
+	<section class="spycraft-file-section" aria-label="{{localize 'spycraft.agent.wealth'}}">
+		<h2 class="spycraft-file-head">
 			{{localize "spycraft.agent.wealth"}}
-			{{> spycraft-wealth-summary}}
+			<span class="spycraft-file-head__end{{#if (lt system.wealth.unspent 0)}} spycraft-hint--bad{{/if}}"{{#if system.wealth.liquidated}} data-tooltip="{{localize 'spycraft.agent.liquidatedHint'}}"{{/if}}>{{localize "spycraft.agent.wealthSummary" total=system.wealth.total unspent=system.wealth.unspent}}{{#if system.wealth.liquidated}}, {{localize "spycraft.agent.liquidatedLine" count=system.wealth.liquidated}}{{/if}}</span>
 		</h2>
-		<div class="spycraft-stats">
-			<div class="spycraft-stat">
-				<span class="spycraft-stat__label">{{localize "spycraft.agent.total"}}</span>
-				<span class="spycraft-stat__value">{{system.wealth.total}}</span>
-			</div>
-			{{#each wealthStats}}
-			<label class="spycraft-stat">
-				<span class="spycraft-stat__label">{{label}}</span>
-				<span class="spycraft-stat__value"><input type="number" name="system.wealth.{{key}}" value="{{value}}" min="1" max="10" step="1"></span>
-			</label>
-			{{/each}}
-			{{!-- For putting the count right by hand; Liquidate keeps it in play. Shown in edit mode. --}}
-			<label class="spycraft-stat spycraft-edit-only" data-tooltip="{{localize 'spycraft.agent.liquidatedHint'}}">
-				<span class="spycraft-stat__label">{{localize "spycraft.agent.liquidated"}}</span>
-				<span class="spycraft-stat__value"><input type="number" name="system.wealth.liquidated" value="{{system.wealth.liquidated}}" min="0" step="1"></span>
-			</label>
-			<div class="spycraft-stat">
-				<span class="spycraft-stat__label">{{localize "spycraft.agent.missionCash"}}</span>
-				<span class="spycraft-stat__value">${{cashLabel}}</span>
-			</div>
-			<div class="spycraft-stat" data-tooltip="{{localize 'spycraft.cash.onHandHint'}}">
-				<span class="spycraft-stat__label">{{localize "spycraft.cash.onHand"}}</span>
-				<span class="spycraft-stat__value">{{onHandLabel}}</span>
-			</div>
-			<div class="spycraft-stat" data-tooltip="{{localize 'spycraft.agent.appearanceHint'}}">
-				<span class="spycraft-stat__label">{{localize "spycraft.agent.appearanceMod"}}</span>
-				<span class="spycraft-stat__value">{{appearanceLabel}}</span>
-			</div>
-		</div>
-		{{> spycraft-wealth-actions}}
-	</section>
-
-	<div class="spycraft-pair">
-		<section class="spycraft-panel">
-			<h2 class="spycraft-heading">{{localize "spycraft.wealth.lifestyle"}}</h2>
+		<table class="spycraft-table spycraft-file-table spycraft-file-wealth__table">
+			<thead>
+				<tr>
+					<th scope="col">{{localize "spycraft.agent.file.wealthCols.spentOn"}}</th>
+					<th scope="col">{{localize "spycraft.agent.file.wealthCols.rank"}}</th>
+					<th scope="col">{{localize "spycraft.agent.file.wealthCols.buys"}}</th>
+				</tr>
+			</thead>
+			<tbody>
+				{{#each wealthStats}}
+				<tr>
+					<th scope="row"><label for="{{@root.rootId}}-wealth-{{key}}">{{label}}</label></th>
+					<td class="spycraft-file-wealth__rank"><input type="number" id="{{@root.rootId}}-wealth-{{key}}" class="spycraft-inline-edit" name="system.wealth.{{key}}" value="{{value}}" min="1" max="10" step="1"></td>
+					<td class="spycraft-file-wealth__buys">
+						{{#if (eq key "lifestyle")}}
+						{{localize "spycraft.agent.housing"}}: {{localize "spycraft.agent.housingValue" count=@root.system.wealth.housing}} · {{localize "spycraft.agent.vehicle"}}: {{localize "spycraft.agent.vehicleValue" caliber=@root.vehicleLabel}} · <span data-tooltip="{{localize 'spycraft.agent.appearanceHint'}}">{{localize "spycraft.agent.appearanceMod"}} <b>{{@root.appearanceLabel}}</b></span>
+						{{else if (eq key "spendingCash")}}
+						{{localize "spycraft.agent.missionCash"}}: <b>${{@root.cashLabel}}</b> · <span data-tooltip="{{localize 'spycraft.cash.onHandHint'}}">{{localize "spycraft.cash.onHand"}}: <b>{{@root.onHandLabel}}</b></span>
+						{{else if (eq key "possessions")}}
+						<span class="{{#if @root.gear.possessionsOver}}spycraft-hint--bad{{/if}}">{{@root.gear.possessions}}</span>
+						{{/if}}
+					</td>
+				</tr>
+				{{/each}}
+				{{!-- For putting the count right by hand; Liquidate keeps it in play. Shown in edit mode. --}}
+				<tr class="spycraft-edit-only">
+					<th scope="row"><label for="{{rootId}}-wealth-liquidated" data-tooltip="{{localize 'spycraft.agent.liquidatedHint'}}">{{localize "spycraft.agent.liquidated"}}</label></th>
+					<td class="spycraft-file-wealth__rank"><input type="number" id="{{rootId}}-wealth-liquidated" class="spycraft-inline-edit" name="system.wealth.liquidated" value="{{system.wealth.liquidated}}" min="0" step="1"></td>
+					<td class="spycraft-file-wealth__buys"></td>
+				</tr>
+			</tbody>
+		</table>
+		{{!-- Lifestyles 5 and 10's alternatives (Table 4.1 *, p218), and in edit mode the homes kept instead. --}}
+		{{#if system.wealth.alternatives}}
+		<details class="spycraft-file-more" data-keep-open="wealth:lifestyle">
+			<summary>{{localize "spycraft.agent.alternatives"}}</summary>
 			<dl class="spycraft-facts">
 				{{> spycraft-lifestyle-facts}}
 			</dl>
-		</section>
+		</details>
+		{{/if}}
+		{{!-- Money and standing in the field (p222–224), and moving Wealth between missions (p217). --}}
+		{{#if editable}}
+		<div class="spycraft-ops__bar spycraft-file-wealth__actions">
+			<button type="button" class="spycraft-file-button" data-action="moveWealth" data-tooltip="{{localize 'spycraft.moveWealth.hint'}}"><i class="fa-solid fa-right-left" inert></i><span>{{localize "spycraft.moveWealth.button"}}</span></button>
+			<button type="button" class="spycraft-file-button spycraft-file-button--ghost" data-action="sellAsset" data-tooltip="{{localize 'spycraft.sell.hint'}}"><i class="fa-solid fa-tags" inert></i><span>{{localize "spycraft.sell.button"}}</span></button>
+			<button type="button" class="spycraft-file-button spycraft-file-button--ghost" data-action="standingPick" data-tooltip="{{localize 'spycraft.standingPick.hint'}}"><i class="fa-solid fa-handshake" inert></i><span>{{standingPickLabel}}</span></button>
+			<button type="button" class="spycraft-file-button spycraft-file-button--ghost" data-action="openCashLedger" data-tooltip="{{localize 'spycraft.cash.hintButton'}}"><i class="fa-solid fa-wallet" inert></i><span>{{localize "spycraft.cash.button"}}</span></button>
+			<button type="button" class="spycraft-file-button spycraft-file-button--ghost" data-action="liquidateWealth" data-tooltip="{{localize 'spycraft.liquidate.hint'}}"><i class="fa-solid fa-sack-dollar" inert></i><span>{{localize "spycraft.liquidate.button"}}</span></button>
+		</div>
+		{{/if}}
+	</section>
 
-		<section class="spycraft-panel">
-			<h2 class="spycraft-heading">
-				{{localize "spycraft.wealth.possessions"}}
-				<span class="spycraft-muted">{{localize "spycraft.agent.possessions"}}: {{system.wealth.possessionPicks}}</span>
-			</h2>
-			{{> spycraft-possession-items}}
-		</section>
-	</div>
+	<section class="spycraft-file-section" aria-label="{{localize 'spycraft.wealth.possessions'}}">
+		<h2 class="spycraft-file-head">
+			{{localize "spycraft.wealth.possessions"}}
+			<span class="spycraft-file-head__end">{{localize "spycraft.agent.possessions"}}: {{system.wealth.possessionPicks}}</span>
+		</h2>
+		{{!-- The gear from Possessions or Lifestyle (p218), each item's Caliber, and a weapon's draw/holster buttons (p358). --}}
+		{{#if possessionItems.length}}
+		<ul class="spycraft-list spycraft-file-possessions">
+			{{#each possessionItems}}
+			<li class="spycraft-list__row" data-item-id="{{id}}">
+				<img class="spycraft-file-class__img" src="{{img}}" alt="">
+				<button type="button" class="spycraft-file-row-name spycraft-item__name" data-action="editItem">{{name}}</button>
+				{{#if ready}}<span class="spycraft-ready-group">{{> spycraft-ready-buttons}}</span>{{/if}}
+				<span class="spycraft-file-row__spacer"></span>
+				<span class="spycraft-file-note" data-tooltip="{{localize 'spycraft.gearColumns.caliber'}}">{{localize "spycraft.gearColumns.caliber"}} {{caliber}}</span>
+			</li>
+			{{/each}}
+		</ul>
+		{{else}}
+		<p class="spycraft-placeholder">{{localize "spycraft.agent.noPossessionItems"}}</p>
+		{{/if}}
+	</section>
 </section>

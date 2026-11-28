@@ -103,7 +103,7 @@
 	<fieldset class="spycraft-check-dialog__modifiers">
 		<legend>{{localize "spycraft.check.modifiersLegend"}}</legend>
 		{{#each modifierFields}}
-		<label{{#if hint}} data-tooltip="{{localize hint}}"{{/if}}>{{localize label}} <input type="number" name="{{name}}" value="0"{{#if range}} min="{{range.min}}" max="{{range.max}}"{{/if}} step="1"></label>
+		<label><span {{#if hint}} data-tooltip="{{localize hint}}"{{/if}}>{{localize label}}</span> <input type="number" name="{{name}}" value="0"{{#if range}} min="{{range.min}}" max="{{range.max}}"{{/if}} step="1"></label>
 		{{/each}}
 	</fieldset>
 

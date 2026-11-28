@@ -195,6 +195,12 @@ Signika's heaviest face is 700, so a stroke round the letters thickens them past
 	text-overflow: ellipsis;
 }
 
+/* A value that holds a button (Give up an Interest, Buy a feat) lets the button's focus ring past its edge; it's short
+enough not to need the ellipsis. */
+.spycraft-agent-classic .spycraft-line__value:has(> button) {
+	overflow: visible;
+}
+
 .spycraft-agent-classic .spycraft-line__value input {
 	width: 5rem;
 	height: auto;
@@ -596,24 +602,27 @@ drops its rules under the heads and under its last row. */
 /* A feat that folds stacks its real row over its fold in one grid cell (feats.hbs): the row's name and buttons can't
 sit inside the summary, which is a button itself. The summary holds a hidden copy of the row, so the two are the same
 height and lay out alike, the copy's last place kept for the arrow. Only what's pressed, or has a tooltip, in the real
-row takes the pointer; a press anywhere else falls through to the fold. */
-.spycraft .spycraft-item.spycraft-feat:has(> .spycraft-feat__over) {
+row takes the pointer; a press anywhere else falls through to the fold. The agent file's class abilities and actions
+lie their lines over their folds the same way (.spycraft-file-row__over), and free the controls inside the line too. */
+.spycraft :is(.spycraft-item.spycraft-feat, .spycraft-file-row):has(> :is(.spycraft-feat__over, .spycraft-file-row__over)) {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
 }
 
-.spycraft .spycraft-feat:has(> .spycraft-feat__over) > :is(.spycraft-feat__over, details) {
+.spycraft :is(.spycraft-feat, .spycraft-file-row):has(> :is(.spycraft-feat__over, .spycraft-file-row__over)) > :is(.spycraft-feat__over, .spycraft-file-row__over, details) {
 	grid-area: 1 / 1;
 	min-width: 0;
 }
 
-.spycraft .spycraft-feat__over {
+.spycraft :is(.spycraft-feat__over, .spycraft-file-row__over) {
 	z-index: 1;
 	align-self: start;
 	pointer-events: none;
 }
 
-.spycraft .spycraft-feat__over > :is(button, [data-tooltip]) {
+.spycraft .spycraft-feat__over > :is(button, [data-tooltip]),
+.spycraft :is(.spycraft-feat__over, .spycraft-file-row__over) .spycraft-file-row__controls :is(button, [data-tooltip]),
+.spycraft .spycraft-file-row__over :is(button, [data-tooltip]) {
 	pointer-events: auto;
 }
 

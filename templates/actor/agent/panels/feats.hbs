@@ -40,8 +40,8 @@ the end for the fold's arrow. --}}
 			</div>
 			{{> spycraft-rule-buttons}}
 			{{#if reminders.length}}
-			<ul class="spycraft-feat-rules" data-tooltip="{{localize 'spycraft.featRules.remindersHint'}}">
-				{{#each reminders}}<li>{{this}}</li>{{/each}}
+			<ul class="spycraft-feat-rules">
+				{{#each reminders}}<li><span data-tooltip="{{localize 'spycraft.featRules.remindersHint'}}">{{this}}</span></li>{{/each}}
 			</ul>
 			{{/if}}
 		</li>
@@ -61,8 +61,8 @@ the end for the fold's arrow. --}}
 				<div class="spycraft-ability__text">{{{description}}}</div>
 				{{> spycraft-rule-buttons}}
 				{{#if reminders.length}}
-				<ul class="spycraft-feat-rules" data-tooltip="{{localize 'spycraft.featRules.remindersHint'}}">
-					{{#each reminders}}<li>{{this}}</li>{{/each}}
+				<ul class="spycraft-feat-rules">
+					{{#each reminders}}<li><span data-tooltip="{{localize 'spycraft.featRules.remindersHint'}}">{{this}}</span></li>{{/each}}
 				</ul>
 				{{/if}}
 			</details>

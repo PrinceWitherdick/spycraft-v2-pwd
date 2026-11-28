@@ -12,15 +12,15 @@
 		</label>
 		{{#if isFaction}}
 		{{#unless membership.id}}
-		<label class="spycraft-line spycraft-line--half" data-tooltip="{{localize 'spycraft.agent.factionHint'}}">
+		<label class="spycraft-line spycraft-line--half">
 			<input type="text" name="system.faction" value="{{system.faction}}" autocomplete="off">
-			<span class="spycraft-line__caption">{{localize "spycraft.agent.faction"}}</span>
+			<span data-tooltip="{{localize 'spycraft.agent.factionHint'}}" class="spycraft-line__caption">{{localize "spycraft.agent.faction"}}</span>
 		</label>
 		{{/unless}}
 		{{/if}}
-		<label class="spycraft-line spycraft-line--half" data-tooltip="{{localize 'spycraft.agent.homeRegionHint'}}">
+		<label class="spycraft-line spycraft-line--half">
 			<select name="system.homeRegion">{{selectOptions regionOptions selected=system.homeRegion valueAttr="value" labelAttr="label"}}</select>
-			<span class="spycraft-line__caption">{{localize "spycraft.agent.homeRegion"}}</span>
+			<span data-tooltip="{{localize 'spycraft.agent.homeRegionHint'}}" class="spycraft-line__caption">{{localize "spycraft.agent.homeRegion"}}</span>
 		</label>
 		{{#each dossier.looks}}
 		<label class="spycraft-line spycraft-line--narrow{{#if @first}} spycraft-line--row-start{{/if}}">
@@ -32,18 +32,18 @@
 			<input type="text" name="system.details.campaign" value="{{system.details.campaign}}" autocomplete="off">
 			<span class="spycraft-line__caption">{{localize "spycraft.agent.details.campaign"}}</span>
 		</label>
-		<div class="spycraft-line spycraft-line--half" data-tooltip="{{localize 'spycraft.agent.campaignQualitiesHint'}}">
+		<div class="spycraft-line spycraft-line--half">
 			<span class="spycraft-line__value">{{#if dossier.campaignQualities}}{{dossier.campaignQualities}}{{else}}<span class="spycraft-muted">{{localize "spycraft.agent.noCampaignQualities"}}</span>{{/if}}</span>
-			<span class="spycraft-line__caption">{{localize "spycraft.agent.campaignQualities"}}</span>
+			<span class="spycraft-line__caption" data-tooltip="{{localize 'spycraft.agent.campaignQualitiesHint'}}">{{localize "spycraft.agent.campaignQualities"}}</span>
 		</div>
 		{{!-- The record sheet's XP lines, where XP is typed. With Reputation or Net Worth they split the row in thirds. --}}
 		<label class="spycraft-line">
 			<input type="number" name="system.xp" value="{{system.xp}}" min="0" step="1">
 			<span class="spycraft-line__caption">{{localize "spycraft.agent.record.xpGained"}}</span>
 		</label>
-		<div class="spycraft-line" data-tooltip="{{localize 'spycraft.agent.nextXp'}}">
+		<div class="spycraft-line">
 			<span class="spycraft-line__value">{{header.nextXp}}{{#if header.levelEarned}} <span class="spycraft-badge">{{localize "spycraft.agent.levelEarned"}}</span>{{/if}}</span>
-			<span class="spycraft-line__caption">{{localize "spycraft.agent.record.xpNeeded"}}</span>
+			<span class="spycraft-line__caption" data-tooltip="{{localize 'spycraft.agent.nextXp'}}">{{localize "spycraft.agent.record.xpNeeded"}}</span>
 		</div>
 		{{#if isFaction}}
 		<label class="spycraft-line">
@@ -57,22 +57,22 @@
 		</label>
 		{{/if}}
 		{{!-- The record sheet's profile ends with Interests, under the XP row: one line, separated by commas. --}}
-		<label class="spycraft-line spycraft-line--full" data-tooltip="{{dossier.interestLine}} {{localize 'spycraft.interests.hint'}}">
+		<label class="spycraft-line spycraft-line--full">
 			<input type="text" name="system.interests" value="{{interests}}" autocomplete="off">
-			<span class="spycraft-line__caption">{{localize "spycraft.agent.interests"}} ({{localize "spycraft.agent.taken" taken=system.allowances.interests.taken allowed=system.allowances.interests.allowed}})</span>
+			<span data-tooltip="{{dossier.interestLine}} {{localize 'spycraft.interests.hint'}}" class="spycraft-line__caption">{{localize "spycraft.agent.interests"}} ({{localize "spycraft.agent.taken" taken=system.allowances.interests.taken allowed=system.allowances.interests.allowed}})</span>
 		</label>
 		{{!-- An Interest given up in play loses its slot for good (p55; M139). --}}
 		{{#if interestGiveUp}}
-		<div class="spycraft-line" data-tooltip="{{localize 'spycraft.interests.giveUpHint'}}">
+		<div class="spycraft-line">
 			<span class="spycraft-line__value">{{interestGiveUp.count}}{{#if interestGiveUp.can}} <button type="button" data-action="giveUpInterest"><i class="fa-solid fa-heart-crack" inert></i> {{localize "spycraft.interests.giveUp"}}</button>{{/if}}</span>
-			<span class="spycraft-line__caption">{{localize "spycraft.interests.givenUpCaption"}}</span>
+			<span class="spycraft-line__caption" data-tooltip="{{localize 'spycraft.interests.giveUpHint'}}">{{localize "spycraft.interests.givenUpCaption"}}</span>
 		</div>
 		{{/if}}
 		{{!-- Under the optional Linguistics rule, the languages known for good, and those got by in or garbled for now (p126). --}}
 		{{#if languages}}
-		<label class="spycraft-line spycraft-line--full" data-tooltip="{{localize 'spycraft.talk.languages.hint'}}">
+		<label class="spycraft-line spycraft-line--full">
 			<input type="text" name="system.languages" value="{{languages.value}}" autocomplete="off">
-			<span class="spycraft-line__caption">{{languages.caption}}</span>
+			<span data-tooltip="{{localize 'spycraft.talk.languages.hint'}}" class="spycraft-line__caption">{{languages.caption}}</span>
 		</label>
 		{{#if languages.notes}}<p class="spycraft-line spycraft-line--full spycraft-muted">{{languages.notes}}</p>{{/if}}
 		{{/if}}
@@ -81,27 +81,27 @@
 		{{/if}}
 		{{#with dossier.campaign}}
 		{{#if nature}}
-		<label class="spycraft-line" data-tooltip="{{localize 'spycraft.campaign.natureHint'}}">
+		<label class="spycraft-line">
 			<select name="system.nature">{{selectOptions nature.options selected=nature.selected localize=true}}</select>
-			<span class="spycraft-line__caption">{{localize "spycraft.campaign.nature"}}</span>
+			<span data-tooltip="{{localize 'spycraft.campaign.natureHint'}}" class="spycraft-line__caption">{{localize "spycraft.campaign.nature"}}</span>
 		</label>
 		{{/if}}
 		{{#if modular}}
-		<label class="spycraft-line" data-tooltip="{{modular.hint}}">
+		<label class="spycraft-line">
 			<input type="number" name="system.modularFeats" value="{{modular.value}}" step="1">
-			<span class="spycraft-line__caption">{{localize "spycraft.campaign.modularFeats"}}</span>
+			<span data-tooltip="{{modular.hint}}" class="spycraft-line__caption">{{localize "spycraft.campaign.modularFeats"}}</span>
 		</label>
 		{{/if}}
 		{{#if featPurchase}}
-		<div class="spycraft-line" data-tooltip="{{localize 'spycraft.campaign.featPurchaseHint'}}">
+		<div class="spycraft-line">
 			<span class="spycraft-line__value">{{featPurchase.bought}} <button type="button" data-action="buyFeat"><i class="fa-solid fa-coins" inert></i> {{localize "spycraft.campaign.buyFeat"}}</button></span>
-			<span class="spycraft-line__caption">{{localize "spycraft.campaign.purchasedFeats"}}</span>
+			<span class="spycraft-line__caption" data-tooltip="{{localize 'spycraft.campaign.featPurchaseHint'}}">{{localize "spycraft.campaign.purchasedFeats"}}</span>
 		</div>
 		{{/if}}
 		{{#if cakewalk}}
-		<div class="spycraft-line spycraft-line--wide" data-tooltip="{{localize 'spycraft.campaign.cakewalkHint'}}">
+		<div class="spycraft-line spycraft-line--wide">
 			<multi-select name="system.cakewalkChecks"{{#if cakewalk.locked}} disabled{{/if}}>{{selectOptions cakewalk.options selected=cakewalk.selected valueAttr="value" labelAttr="label"}}</multi-select>
-			<span class="spycraft-line__caption">{{#if cakewalk.locked}}{{localize "spycraft.campaign.cakewalkLocked" limit=cakewalk.limit}}{{else}}{{localize "spycraft.campaign.cakewalkPicks" limit=cakewalk.limit}}{{/if}}</span>
+			<span class="spycraft-line__caption" data-tooltip="{{localize 'spycraft.campaign.cakewalkHint'}}">{{#if cakewalk.locked}}{{localize "spycraft.campaign.cakewalkLocked" limit=cakewalk.limit}}{{else}}{{localize "spycraft.campaign.cakewalkPicks" limit=cakewalk.limit}}{{/if}}</span>
 		</div>
 		{{/if}}
 		{{/with}}

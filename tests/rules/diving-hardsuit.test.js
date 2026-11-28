@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { thrusterSpeed } from "../../module/rules/athletics.js";
 import { deriveAgent } from "../../module/rules/agent.js";
 import { EFFECTS } from "../../module/rules/feat-rules.js";
-import { carriedWeightOf, deriveLoadout, underwaterWeightOf } from "../../module/rules/gear.js";
+import { carriedWeightOf, deriveLoadout, loadWeightOf, underwaterWeightOf } from "../../module/rules/gear.js";
 
 const suitEntry = JSON.parse(fs.readFileSync("packs/src/armor/diving-hardsuit-sealed-cal5.json", "utf8"));
 const suitRules = suitEntry.system.rules;
@@ -74,6 +74,13 @@ describe("a diving hardsuit's thrusters (p286)", () => {
 		// Carried but not worn, its thrusters don't carry it.
 		expect(carriedWeightOf(suit({ worn: false }), true)).toBe(1140);
 		expect(carriedWeightOf({ weight: 5, worn: true }, true)).toBe(5);
+	});
+
+	it("count each row as the load does: all of them, underwater too, and never a vehicle or gear that stays put (p219–220)", () => {
+		expect(loadWeightOf(suit(), true)).toBe(8);
+		expect(loadWeightOf(suit({ quantity: 2, worn: false }), true)).toBe(2280);
+		expect(loadWeightOf({ type: "vehicle", weight: 3000, quantity: 1 }, false)).toBe(null);
+		expect(loadWeightOf({ type: "gear", portable: false, weight: 40, quantity: 1 }, false)).toBe(null);
 	});
 
 	it("leave a Str 16 wearer lightly loaded underwater, and overloaded out of it (Table 4.4, p220)", () => {

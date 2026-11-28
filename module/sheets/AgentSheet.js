@@ -382,7 +382,7 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 				{ item: originOf(specialty), dropHint: "spycraft.agent.dropSpecialty" }
 			],
 			originFeats: system.origin.feats.join("; "),
-			originRows: this.#originRows([talent, specialty]),
+			originRows: await this.#originRows([talent, specialty]),
 			feats: await Promise.all(itemsOf("feat").map((feat) => this.#featContext(feat))),
 			...this.#proficiencyContext(),
 			interests: [...system.interests].join(", "),
@@ -430,6 +430,15 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 	 */
 	#itemsOf(type) {
 		return this.actor.items.filter((item) => item.type === type).sort((a, b) => a.sort - b.sort);
+	}
+
+	/**
+	 * @returns {string} The rail's DR, melee/ranged, or a dash with no armor worn and no DR from feats or abilities.
+	 */
+	#drReadout() {
+		const { melee = 0, ranged = 0 } = this.actor.system.combat?.dr ?? {};
+		const worn = this.actor.items.some((item) => item.type === "armor" && item.system.worn);
+		return (worn || melee || ranged) ? `${melee}/${ranged}` : "—";
 	}
 
 	/**
@@ -641,7 +650,9 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 				const columns = [facts.dr, facts.resistances, facts.defense, facts.acp, facts.speed, facts.notice, pounds(armor.weight), special];
 				return { id: item.id, name: item.name, columns, facts, special };
 			}),
-			dr: `${system.loadout.protection.dr.melee}/${system.loadout.protection.dr.ranged}`,
+			// The DR a hit meets: worn armor's and what feats and abilities add (system.combat, rules/agent.js). A dash with
+			// no armor worn and no DR from anything else.
+			dr: this.#drReadout(),
 			...this.#vehiclesContext()
 		};
 	}
@@ -1043,24 +1054,28 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 
 	/**
 	 * The Talent and Specialty as rows above the feats, for what they do in play (p19–28): their actions as buttons
-	 * (a disposition shift, a free hint) and their reminders, from their note rules and notes. One with neither
-	 * isn't listed.
+	 * (a disposition shift, a free hint) and their reminders, from their note rules and notes, and its description for
+	 * the agent file's Actions to open under an action it gives. One with neither buttons nor reminders isn't listed.
 	 * @param {(object|undefined)[]} origins The Talent and Specialty, as itemsOf gives them.
-	 * @returns {object[]}
+	 * @returns {Promise<object[]>}
 	 */
-	#originRows(origins) {
+	async #originRows(origins) {
 		const rules = this.actor.system.rules ?? [];
-		return origins.filter(Boolean).map((origin) => {
+		const rows = await Promise.all(origins.filter(Boolean).map(async (origin) => {
 			const own = rules.filter((rule) => rule.ref.startsWith(`origin:${origin.id}/`));
 			const reminders = [
 				...own.filter((rule) => rule.kind === "note").map((rule) => rule.text),
 				...origin.system.grants.filter((grant) => grant.type === "note" && grant.text).map((grant) => grant.text)
 			];
+			const buttons = ruleButtons(this.actor, own);
+			const description = buttons.length && origin.system.description;
 			return {
 				id: origin.id, name: origin.name, img: origin.img, label: t(`TYPES.Item.${origin.type}`),
-				buttons: ruleButtons(this.actor, own), reminders
+				buttons, reminders,
+				description: description ? await this.#enrich(origin, description) : ""
 			};
-		}).filter((row) => row.buttons.length || row.reminders.length);
+		}));
+		return rows.filter((row) => row.buttons.length || row.reminders.length);
 	}
 
 	/** A feat row: its tree, whether its prerequisites are met (p173), and its description shown beneath it. */

@@ -18,20 +18,20 @@ Wealth tab is modern/wealth.hbs. --}}
 			</label>
 			{{/each}}
 			{{!-- For putting the count right by hand; Liquidate keeps it in play. Shown in edit mode. --}}
-			<label class="spycraft-sum spycraft-edit-only" data-tooltip="{{localize 'spycraft.agent.liquidatedHint'}}">
-				<span class="spycraft-chip">{{localize "spycraft.agent.liquidated"}}</span>
+			<label class="spycraft-sum spycraft-edit-only">
+				<span data-tooltip="{{localize 'spycraft.agent.liquidatedHint'}}" class="spycraft-chip">{{localize "spycraft.agent.liquidated"}}</span>
 				<input class="spycraft-box" type="number" name="system.wealth.liquidated" value="{{system.wealth.liquidated}}" min="0" step="1">
 			</label>
 		</div>
 
 		<div class="spycraft-wealth-row">
-			<div class="spycraft-wealth-block" data-tooltip="{{localize 'spycraft.agent.missionCash'}}">
-				<h3 class="spycraft-chip">{{localize "spycraft.wealth.spendingCash"}}</h3>
+			<div class="spycraft-wealth-block">
+				<h3 class="spycraft-chip" data-tooltip="{{localize 'spycraft.agent.missionCash'}}">{{localize "spycraft.wealth.spendingCash"}}</h3>
 				<div class="spycraft-wealth-block__body spycraft-wealth-block__body--value">${{cashLabel}}</div>
 				<p class="spycraft-muted" data-tooltip="{{localize 'spycraft.cash.onHandHint'}}">{{localize "spycraft.cash.onHandLine" amount=onHandLabel}}</p>
 			</div>
-			<div class="spycraft-wealth-block" data-tooltip="{{localize 'spycraft.agent.appearanceHint'}}">
-				<h3 class="spycraft-chip">{{localize "spycraft.agent.appearanceMod"}}</h3>
+			<div class="spycraft-wealth-block">
+				<h3 class="spycraft-chip" data-tooltip="{{localize 'spycraft.agent.appearanceHint'}}">{{localize "spycraft.agent.appearanceMod"}}</h3>
 				<div class="spycraft-wealth-block__body spycraft-wealth-block__body--value">{{appearanceLabel}}</div>
 			</div>
 		</div>

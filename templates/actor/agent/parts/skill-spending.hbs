@@ -1,8 +1,8 @@
 {{!-- What spending a Career Level's skill points looks like (p66), on both agent sheets' skills. --}}
 {{#if skillSpending.hasLevels}}
 <div class="spycraft-skill-spending spycraft-edit-only">
-	<label data-tooltip="{{localize 'spycraft.agent.spendLevelHint'}}">
-		{{localize "spycraft.agent.spendLevel"}}
+	<label>
+		<span data-tooltip="{{localize 'spycraft.agent.spendLevelHint'}}">{{localize "spycraft.agent.spendLevel"}}</span>
 		<select data-skill-level aria-label="{{localize 'spycraft.agent.spendLevel'}}">
 			{{selectOptions skillSpending.options selected=skillSpending.index valueAttr="value" labelAttr="label"}}
 		</select>

@@ -2,11 +2,11 @@
 {{!-- One "total = parts" row: a label chip (a roll button when there's an action), the total, then each part. A Misc
 box that conditions make some of is marked, its tooltip saying how much (M155). --}}
 {{#*inline "spycraft-sum"}}
-<div class="spycraft-sum{{#if area}} spycraft-record__{{area}}{{/if}}"{{#unless action}}{{#if tooltip}} data-tooltip="{{tooltip}}"{{/if}}{{/unless}}>
+<div class="spycraft-sum{{#if area}} spycraft-record__{{area}}{{/if}}">
 	{{#if action}}
 	<button type="button" class="spycraft-chip{{#if long}} spycraft-chip--long{{/if}}" data-action="{{action}}"{{#each data}} data-{{@key}}="{{this}}"{{/each}} data-tooltip="{{tooltip}}">{{label}}</button>
 	{{else}}
-	<span class="spycraft-chip{{#if long}} spycraft-chip--long{{/if}}">{{label}}</span>
+	<span class="spycraft-chip{{#if long}} spycraft-chip--long{{/if}}"{{#if tooltip}} data-tooltip="{{tooltip}}"{{/if}}>{{label}}</span>
 	{{/if}}
 	<span class="spycraft-cell">
 		{{#unless bare}}<span class="spycraft-cell__caption">{{#if totalLabel}}{{totalLabel}}{{else}}{{localize "spycraft.agent.total"}}{{/if}}</span>{{/unless}}
@@ -167,8 +167,8 @@ Mission Gear lines; an attack draws it anyway. --}}
 				<span class="spycraft-box"{{#if actionDice.insight}} data-tooltip="{{localize 'spycraft.agent.actionDiceInsight'}}: {{actionDice.insight}}"{{/if}}>{{actionDice.die}}</span>
 			</span>
 			<span class="spycraft-sum__op spycraft-record__spacer" aria-hidden="true">+</span>
-			<label class="spycraft-cell" data-tooltip="{{actionDice.left}}">
-				<span class="spycraft-cell__caption">{{localize "spycraft.agent.spent"}}</span>
+			<label class="spycraft-cell">
+				<span data-tooltip="{{actionDice.left}}" class="spycraft-cell__caption">{{localize "spycraft.agent.spent"}}</span>
 				<input class="spycraft-box" type="number" name="system.actionDice.spent" value="{{system.actionDice.spent}}" min="0" step="1" aria-label="{{localize 'spycraft.agent.actionDice'}}: {{localize 'spycraft.agent.spent'}}">
 			</label>
 		</div>

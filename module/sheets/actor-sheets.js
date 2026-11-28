@@ -46,11 +46,9 @@ const PARTIALS = Object.freeze({
 	"spycraft-file-action": "actor/agent/modern/action-button.hbs",
 	// The toggle that pins a skill, weapon or action to the rail (M153).
 	"spycraft-file-pin": "actor/agent/modern/pin-toggle.hbs",
-	// A meter: the rail's health tracks, and the Gear tab's load.
+	// A meter: the rail's health tracks.
 	"spycraft-file-meter": "actor/agent/modern/meter.hbs",
-	// The Career, Gear and Dossier tabs' panels, which the Classic sheet's Back lays out in two columns.
-	"spycraft-agent-classes": "actor/agent/panels/classes.hbs",
-	"spycraft-agent-levels": "actor/agent/panels/levels.hbs",
+	// The panels the Classic sheet's Back lays out in two columns, some of them also on the agent file's tabs.
 	"spycraft-agent-origin": "actor/agent/panels/origin.hbs",
 	"spycraft-agent-proficiencies": "actor/agent/panels/proficiencies.hbs",
 	"spycraft-agent-class-abilities": "actor/agent/panels/class-abilities.hbs",
@@ -99,6 +97,10 @@ const PARTIALS = Object.freeze({
 	"spycraft-feat-toggles": "dialogs/feat-toggles.hbs",
 	// Where a pick is delivered, on the Request and field pick dialogs.
 	"spycraft-delivery-location": "dialogs/delivery-location.hbs",
+	// A button that shows one of the book's diagrams, on the area card and the blast dialog.
+	"spycraft-book-art-button": "chat/book-art-button.hbs",
+	// The book's picture of a weapon's kind, in an item's book text and the Gear Picker's detail.
+	"spycraft-kind-art": "item/kind-art.hbs",
 	// Their stance and action buttons, on a feat's or class ability's row.
 	"spycraft-rule-buttons": "actor/rule-buttons.hbs",
 	// A Strategy card and its back, in the Dramatic Conflicts window and on the Strategy item's sheet.
@@ -136,8 +138,10 @@ export const actorSheetActions = {
 		await this.actor.items.get(target.closest("[data-item-id]")?.dataset.itemId)?.deleteDialog({ classes: dialogClasses(this) });
 	},
 
+	/** Roll a skill check; a button that names an attribute (the agent file's pills) starts the dialog on it. */
 	async rollSkill(_event, target) {
-		await rollSkillCheck(this.actor, target.dataset.skill);
+		const { skill, attribute } = target.dataset;
+		await rollSkillCheck(this.actor, skill, attribute ? { attribute } : {});
 	},
 
 	async rollKnowledge() {
@@ -327,6 +331,32 @@ export function bindSearchField(input, store, apply) {
 }
 
 /**
+ * A segmented filter's buttons (`data-<name>-filter`), which hide rows without a redraw: a press keeps its choice on
+ * the sheet and applies it, and each button's `aria-pressed` says which is chosen.
+ * @param {HTMLElement} root
+ * @param {string} name
+ * @param {string} chosen The choice drawn.
+ * @param {(choice: string) => void} store
+ * @param {() => void} apply
+ */
+export function bindFilterButtons(root, name, chosen, store, apply) {
+	const key = `${name}Filter`;
+	const buttons = [...root.querySelectorAll(`[data-${name}-filter]`)];
+	const mark = () => {
+		for (const button of buttons) button.setAttribute("aria-pressed", String(button.dataset[key] === chosen));
+	};
+	for (const button of buttons) {
+		button.addEventListener("click", () => {
+			chosen = button.dataset[key];
+			store(chosen);
+			mark();
+			apply();
+		});
+	}
+	mark();
+}
+
+/**
  * Empty ruled rows to fill a Classic sheet's box out to its lines, as the paper form's.
  * @param {number} lines
  * @param {number} filled
@@ -398,10 +428,11 @@ const claimed = new WeakSet();
  * never moves on. What takes focus other than from a mouse or a finger is marked `data-keyboard-focus` while it holds
  * it, unless it says otherwise already. What a press focused is left alone, so after a click on a tab core's keys
  * (moving a token, Space, Escape) still work, until Tab claims it to move on. Listeners on the sheet's element, which
- * outlast its renders. For a sheet's `_onFirstRender`.
+ * outlast its renders. For a sheet's `_onFirstRender`, or any window that isn't a form (the builder): its header's
+ * buttons belong to no form, so core takes Tab from them too.
  * @param {HTMLElement} element The sheet's element.
  */
-function claimKeyboard(element) {
+export function claimKeyboard(element) {
 	const claim = (target) => {
 		if (!(target instanceof HTMLElement) || target === element || target.dataset.keyboardFocus !== undefined) return;
 		target.dataset.keyboardFocus = "true";

@@ -6,7 +6,7 @@ import {
 	BRIBE_SKILLS, CROSS_CHECK_TIME, INVESTMENT_SIZE_MULTIPLIERS, crossCheckFor, investmentCharge, investmentMultiplier, retryCheck, retryReadyAt, retryWait, tagsCrossCheck,
 	withoutTags
 } from "../rules/check-fields.js";
-import { checksFor, findCheck } from "../rules/checks-table.js";
+import { checksFor, findCheck, startingCheck } from "../rules/checks-table.js";
 import { doublesDice } from "../rules/classes.js";
 import { ACTIONS, COVER_LEVELS, dispositionSide } from "../rules/combat.js";
 import { checkConditions, conditionCosts, steadyModifiers, underwaterPenalty } from "../rules/conditions.js";
@@ -1671,7 +1671,10 @@ export async function rollSkillCheck(actor, skill, {
 	const forceMode = request?.mode || role?.mode || null;
 
 	// A group check may name no scripted check (""), which is the untyped choice.
-	const preselected = preselect === UNTYPED ? null : (checks.find((row) => row.key === preselect) ?? checks[0]);
+	// Asked for only an attribute, it starts on a check made with that attribute (startingCheck); an animal, offered no
+	// untyped check, starts on its first.
+	const preselected = preselect === UNTYPED ? null
+		: startingCheck(checks, { check: preselect, attribute: only ? undefined : preselectAttribute });
 	// A conflict's Twist may name an attribute the skill doesn't list (p369).
 	const extraAttribute = preselect === UNTYPED && preselectAttribute && !config.attributes.includes(preselectAttribute) ? preselectAttribute : undefined;
 	const focuses = focusesOf(actor, skill);

@@ -952,3 +952,18 @@ export function checksFor(skill) {
 export function findCheck(skill, key) {
 	return CHECKS.find(check => (check.skill === skill) && (check.key === key));
 }
+
+/**
+ * The check a roll dialog starts on, among those offered: the one asked for by key; else, when only an attribute is
+ * asked for (a skill's attribute pressed on the agent file), the first that's made with it, or the untyped check (null)
+ * when none is, since an untyped check takes any of the skill's attributes (p89); else the first.
+ * @param {object[]} checks The checks offered, in book order.
+ * @param {{check?: string, attribute?: string}} [asked]
+ * @returns {object|null|undefined} The check, null for the untyped check, undefined when none is offered.
+ */
+export function startingCheck(checks, { check, attribute } = {}) {
+	const named = check ? checks.find((row) => row.key === check) : undefined;
+	if (named) return named;
+	if (!check && attribute) return checks.find((row) => row.attributes?.includes(attribute)) ?? null;
+	return checks[0];
+}

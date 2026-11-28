@@ -1,0 +1,718 @@
+<!doctype html>
+<!--
+	Built: Alex chose design A ("Ledger") for every tab, in the blue palette, and it was built on 2026-11-27 (M176–M182,
+	docs/ROADMAP.md). This page stays as the record of the choice; designs B and C were not built.
+
+	Three designs for each of the agent file's tabs (Field, Abilities, Gear, Dossier, Career, Wealth), for Alex to pick
+	from. A design tool, not shipped: scripts/release.js copies no part of docs/ into a release. Self-contained: its own
+	CSS, no Foundry, no system stylesheet. The rail and the file card are stand-ins for the real ones, which stay as they
+	are. The agent and every line of text are invented for this page, in our own words.
+
+	Query: ?page=field&design=a&palette=blue picks what's drawn (the bar at the top does the same); &bare=1 hides the bar.
+	Keys: 1 2 3 pick a design, left and right change page.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent file tab designs</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Signika:wght@300..700&family=Courier+Prime:wght@400;700&display=swap">
+<style>
+
+:root, :root[data-palette="blue"] {
+	--bg: #ffffff; --panel: #f3f4f5; --raised: #fbfbfc; --line: #d5dadf; --line-strong: #8e9aa4;
+	--text: #1d2327; --dim: #5a646c; --accent: #1c5d99; --accent-soft: #e8f0f7; --accent-softer: #f4f8fb; --on-accent: #ffffff;
+	--warn: #8a4b00; --warn-soft: #f6ead9; --bad: #b3261e; --bad-soft: #fbeceb; --good: #1f7a3a; --good-soft: #e6f3ea;
+	--manila: #ecd28f; --manila-lo: #dcbd78; --manila-ink: #2c2110;
+}
+:root[data-palette="ink"] {
+	--bg: #fdfbf6; --panel: #f4efe3; --raised: #fbf8f0; --line: #ddd3bd; --line-strong: #a39675;
+	--text: #2a241a; --dim: #6b6250; --accent: #24477f; --accent-soft: #e6ebf3; --accent-softer: #f2f4f8;
+	--warn: #8a4b00; --warn-soft: #f5e6cf; --bad: #9a2419; --bad-soft: #f7e6e3; --good: #2f6b3a; --good-soft: #e4efe2;
+}
+:root[data-palette="teal"] {
+	--bg: #ffffff; --panel: #f1f3f4; --raised: #fafbfb; --line: #d3d8db; --line-strong: #87939a;
+	--text: #172024; --dim: #55626a; --accent: #0f6b6b; --accent-soft: #e1f0ef; --accent-softer: #f1f8f7;
+	--warn: #96500a; --warn-soft: #f7ead8; --bad: #b3261e; --bad-soft: #fbeceb; --good: #1f7a3a; --good-soft: #e6f3ea;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: #1a1c1f; color: var(--text); font: 14px/1.35 "Signika", system-ui, sans-serif; padding: 16px; }
+h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+.num { font-variant-numeric: tabular-nums; }
+.dim { color: var(--dim); }
+.bad { color: var(--bad); }
+/* Words trimmed to their capitals, so a box's padding is all that's around them. */
+.t { display: inline-block; text-box: trim-both cap alphabetic; }
+
+/* ---------- The picker (not part of the sheet) ---------- */
+.picker { max-width: 1000px; margin: 0 auto 12px; color: #e8eaec; }
+.picker__bar { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; }
+.picker__group { display: flex; align-items: center; gap: 8px; }
+.picker__label { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #9aa3aa; }
+.seg { display: inline-flex; border: 1px solid #4a5258; border-radius: 6px; overflow: hidden; }
+.seg button { height: 30px; padding: 0 12px; border: 0; border-left: 1px solid #4a5258; background: #24282c; color: #cfd5d9; }
+.seg button:first-child { border-left: 0; }
+.seg button[aria-pressed="true"] { background: #e8eaec; color: #16191b; font-weight: 600; }
+.picker__why { margin-top: 10px; padding: 12px 14px; border-radius: 6px; background: #24282c; display: grid; grid-template-columns: 1fr auto; gap: 6px 16px; }
+.picker__why h1 { font-size: 16px; font-weight: 600; }
+.picker__why ul { grid-column: 1; list-style: disc; padding-left: 18px; color: #cfd5d9; }
+.picker__why .rec { align-self: start; padding: 5px 8px; border-radius: 4px; background: #2f6b3a; color: #fff; font-size: 12px; font-weight: 600; }
+.picker__pick { grid-column: 1 / -1; display: flex; gap: 12px; align-items: center; color: #9aa3aa; font-size: 13px; flex-wrap: wrap; }
+.picker__pick button { height: 28px; padding: 0 10px; border-radius: 4px; border: 1px solid #5a646c; background: none; color: #e8eaec; }
+.picker__pick button[aria-pressed="true"] { background: #e8eaec; color: #16191b; border-color: #e8eaec; font-weight: 600; }
+body.bare .picker { display: none; }
+
+/* ---------- The window, the rail and the card: stand-ins for what stays ---------- */
+.sheet { width: 1000px; margin: 0 auto; background: var(--bg); border-radius: 6px; box-shadow: 0 0 20px #000; position: relative; }
+.sheet__bar { height: 36px; padding: 0 12px; display: flex; align-items: center; border-radius: 6px 6px 0 0; background: linear-gradient(#4a5258, #22282c); color: #fff; font-weight: 700; font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase; }
+.sheet__body { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 12px; padding: 12px 12px 0; min-height: 900px; }
+.rail { background: var(--panel); border: 1px solid var(--line); padding: 12px 10px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 12px; font-size: 13px; }
+.rail .h { margin: 0 0 6px; }
+.meter { display: grid; gap: 5px; }
+.meter__top { display: flex; justify-content: space-between; align-items: baseline; }
+.meter__label { font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
+.meter__val { font-size: 17px; font-weight: 700; }
+.meter__val small { font-weight: 400; color: var(--dim); font-size: 17px; }
+.meter__bar { height: 6px; background: repeating-linear-gradient(90deg, var(--fill) 0 17px, transparent 17px 20px); }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.tiles--3 { grid-template-columns: repeat(3, 1fr); }
+.tile { border: 1px solid var(--line); background: var(--raised); padding: 8px 4px; text-align: center; display: grid; gap: 6px; justify-items: center; }
+.tile__label { font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); }
+.tile__val { font-size: 19px; font-weight: 700; }
+.tile__sub { font-size: 14px; color: var(--dim); }
+.rail__btn { display: flex; align-items: center; justify-content: center; height: 28px; width: 100%; border: 1px solid var(--line-strong); background: var(--accent-softer); font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; margin-top: 5px; }
+.rail__pins { border: 1px dashed var(--line); padding: 10px; text-align: center; color: var(--dim); font-size: 12px; }
+.sheet__tabs { position: absolute; left: 100%; top: 150px; display: grid; gap: 4px; padding: 6px; background: #2a3035; border-radius: 0 6px 6px 0; }
+.sheet__tabs span { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 4px; color: #cfd5d9; font-size: 12px; font-weight: 700; }
+.sheet__tabs span.on { background: #fff; color: #16191b; }
+
+.main { min-width: 0; padding-bottom: 16px; display: flex; flex-direction: column; gap: 12px; }
+.card-top { display: flex; align-items: center; gap: 14px; padding: 10px 14px; border-radius: 4px; background: linear-gradient(135deg, var(--manila), var(--manila-lo)); color: var(--manila-ink); font-family: "Courier Prime", ui-monospace, monospace; font-size: 13px; }
+.card-top b { font-size: 18px; letter-spacing: 0.08em; }
+.card-top .stamp { margin-left: auto; border: 2px solid #24477f; color: #24477f; padding: 6px 8px; font: 700 13px "Signika", sans-serif; letter-spacing: 0.12em; transform: rotate(-2deg); }
+.issues { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 10px; border-left: 3px solid var(--bad); background: var(--bad-soft); font-size: 13px; }
+.issues b { color: var(--bad); }
+.issues .chev { margin-left: auto; }
+.profile-stub { padding: 14px; border-radius: 4px; background: linear-gradient(135deg, var(--manila), var(--manila-lo)); color: var(--manila-ink); font-family: "Courier Prime", ui-monospace, monospace; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px 16px; font-size: 13px; }
+.profile-stub h3 { grid-column: 1 / -1; font-size: 13px; letter-spacing: 0.14em; border-bottom: 1px solid var(--manila-ink); padding-bottom: 4px; display: flex; justify-content: space-between; }
+.profile-stub div span { display: block; font-size: 11px; font-weight: 700; letter-spacing: 0.1em; }
+
+/* ---------- Shared pieces of the designs ---------- */
+.h { display: flex; align-items: center; gap: 8px; min-height: 26px; padding-bottom: 5px; border-bottom: 1px solid var(--line-strong); color: var(--accent); font-size: 12px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
+.h .end { margin-left: auto; color: var(--dim); font-weight: 600; letter-spacing: 0.04em; text-transform: none; font-size: 13px; }
+.h .end.bad { color: var(--bad); }
+.sub { font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); }
+.cols { display: grid; gap: 20px; align-items: start; }
+.stack { display: grid; gap: 14px; align-content: start; min-width: 0; }
+.stack--tight { gap: 8px; }
+
+/* Buttons: three ranks, sentence case. Primary is filled, one to a group; quiet is tinted; ghost is bare until hovered. */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 28px; padding: 0 12px; border-radius: 5px; border: 1px solid transparent; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.btn--primary { background: var(--accent); color: var(--on-accent); }
+.btn--quiet { background: var(--accent-soft); color: var(--accent); }
+.btn--ghost { background: none; color: var(--accent); padding: 0 6px; }
+.btn--ghost:hover, .btn--quiet:hover { background: var(--accent-soft); border-color: var(--accent); }
+.btn--icon { width: 28px; padding: 0; color: var(--dim); background: none; }
+.btn--big { height: 36px; padding: 0 18px; font-size: 14px; }
+.btn svg, .icon { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+/* A value that rolls: the one shape that always means "press to roll". */
+.roll { display: inline-block; text-box: trim-both cap alphabetic; min-width: 38px; padding: 7px 7px; border-radius: 5px; border: 1px solid transparent; background: var(--accent-soft); color: var(--accent); font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; text-align: center; }
+.roll:hover { background: var(--accent); color: var(--on-accent); }
+.roll small { font-size: 10px; font-weight: 700; letter-spacing: 0.06em; margin-right: 4px; opacity: 0.8; }
+.chip { display: inline-block; text-box: trim-both cap alphabetic; padding: 6px 7px; border-radius: 4px; background: var(--panel); border: 1px solid var(--line); color: var(--dim); font-size: 11px; font-weight: 600; letter-spacing: 0.04em; white-space: nowrap; }
+.chip--accent { background: var(--accent-soft); border-color: transparent; color: var(--accent); }
+.chip--warn { background: var(--warn-soft); border-color: transparent; color: var(--warn); }
+.chip--bad { background: var(--bad-soft); border-color: transparent; color: var(--bad); }
+.chip--good { background: var(--good-soft); border-color: transparent; color: var(--good); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.segc { display: inline-flex; padding: 2px; border-radius: 6px; background: var(--panel); border: 1px solid var(--line); height: 28px; }
+.segc > span { display: inline-flex; align-items: center; padding: 0 10px; border-radius: 4px; font-size: 12px; font-weight: 600; color: var(--dim); }
+.segc > span.on { background: var(--bg); color: var(--text); box-shadow: 0 0 0 1px var(--line-strong); }
+.search { height: 28px; flex: 1; min-width: 0; padding: 0 10px; border: 1px solid var(--line); border-radius: 5px; background: var(--bg); }
+.tools { display: flex; gap: 8px; align-items: center; }
+.pips { display: inline-flex; gap: 3px; align-items: center; }
+.pips i { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--accent); }
+.pips i.on { background: var(--accent); }
+.switch { width: 30px; height: 16px; border-radius: 8px; background: var(--line-strong); position: relative; flex: none; }
+.switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: #fff; }
+.switch.on { background: var(--accent); }
+.switch.on::after { left: 16px; }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); flex: none; }
+.dot.off { background: none; border: 1.5px solid var(--line-strong); }
+.bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.bar > i { display: block; height: 100%; background: var(--accent); }
+.bar.warn > i { background: var(--warn); }
+.bar.bad > i { background: var(--bad); }
+.thumb { width: 28px; height: 28px; border-radius: 4px; background: var(--panel); border: 1px solid var(--line); flex: none; display: grid; place-items: center; color: var(--dim); }
+
+/* Ledger: rows on a rule, everything on one line, numbers in columns. */
+.rows > li, .lrow { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 4px 6px; border-bottom: 1px solid var(--line); }
+.rows > li:hover { background: var(--accent-softer); }
+.rows > li.sel { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+.rows .name { font-weight: 600; flex: 1; min-width: 0; overflow: clip; overflow-clip-margin: 5px; text-overflow: ellipsis; white-space: nowrap; }
+.rows .note { color: var(--dim); font-size: 12px; white-space: nowrap; }
+.rows .more { flex-basis: 100%; }
+.rows > li.open { flex-wrap: wrap; }
+.rows .body { flex-basis: 100%; padding: 2px 4px 8px 24px; color: var(--text); font-size: 13px; }
+.rows .grp { min-height: 26px; background: var(--panel); border-bottom: 1px solid var(--line); }
+.rows .grp:hover { background: var(--panel); }
+.tbl { width: 100%; border-collapse: collapse; }
+.tbl th, .tbl td { padding: 0 6px; height: 36px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tbl thead th { height: 26px; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--dim); font-weight: 700; }
+.tbl th:first-child, .tbl td:first-child { text-align: left; }
+.tbl tbody th { font-weight: 600; }
+.tbl .sub-line td { height: 26px; text-align: left; color: var(--dim); font-size: 12px; }
+.tbl tr.no-rule > * { border-bottom: 0; }
+.tbl .c { text-align: center; }
+.attr-strip { display: grid; grid-template-columns: repeat(6, 1fr); border: 1px solid var(--line); border-radius: 5px; background: var(--raised); }
+.attr-strip li { display: flex; align-items: center; justify-content: center; gap: 8px; height: 40px; border-left: 1px solid var(--line); }
+.attr-strip li:first-child { border-left: 0; }
+.attr-strip b { font-size: 17px; }
+
+/* Cards */
+.card { border: 1px solid var(--line); border-radius: 8px; background: var(--raised); padding: 12px; display: grid; gap: 10px; align-content: start; min-width: 0; }
+.card__title { font-size: 15px; font-weight: 600; }
+.card__over { font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--dim); }
+.card__foot { display: flex; gap: 8px; align-items: center; margin-top: 2px; }
+.card__foot .end { margin-left: auto; }
+.card p { font-size: 13px; }
+.facts { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.fact { display: grid; gap: 5px; }
+.fact span { font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--dim); }
+.fact b { font-size: 15px; font-variant-numeric: tabular-nums; }
+.grid { display: grid; gap: 12px; }
+.g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.g6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.between { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.line { display: flex; align-items: center; gap: 8px; }
+
+/* Focus: a list at the left, the chosen entry at the right. */
+.focus { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; min-height: 560px; }
+.focus__list { border-right: 1px solid var(--line); background: var(--raised); display: flex; flex-direction: column; }
+.focus__tools { padding: 10px; display: grid; gap: 8px; border-bottom: 1px solid var(--line); }
+.focus__list .rows > li { padding-left: 12px; padding-right: 10px; }
+.focus__pane { padding: 18px 20px; display: grid; gap: 16px; align-content: start; }
+.focus__pane h3 { font-size: 20px; font-weight: 600; }
+.focus__acts { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding-top: 14px; border-top: 1px solid var(--line); }
+.kv { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; font-size: 13px; }
+.kv dt { color: var(--dim); }
+.band { display: flex; align-items: center; gap: 16px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--raised); flex-wrap: wrap; }
+.band .fact b { font-size: 16px; }
+.hostnote { padding: 8px 12px; border: 1px dashed var(--line-strong); border-radius: 6px; color: var(--dim); font-size: 13px; }
+.ghost-block { border: 1px dashed var(--line); border-radius: 8px; padding: 14px; color: var(--dim); font-size: 13px; text-align: center; }
+.steps { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0; }
+.step { position: relative; padding-top: 22px; display: grid; }
+.step::before { content: ""; position: absolute; top: 7px; left: 0; right: 0; height: 2px; background: var(--accent); }
+.step::after { content: ""; position: absolute; top: 2px; left: 12px; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px var(--bg); }
+.step.next::before { background: var(--line); }
+.step.next::after { background: var(--bg); border: 2px solid var(--line-strong); }
+.step .card { margin-right: 10px; }
+.step.next .card { border-style: dashed; background: none; }
+.loadbar { position: relative; height: 10px; border-radius: 5px; background: linear-gradient(90deg, var(--good-soft) 0 33.3%, var(--warn-soft) 33.3% 66.6%, var(--bad-soft) 66.6%); border: 1px solid var(--line); }
+.loadbar i { position: absolute; top: -4px; width: 3px; height: 16px; background: var(--text); border-radius: 2px; }
+.loadticks { display: grid; grid-template-columns: repeat(3, 1fr); font-size: 11px; color: var(--dim); margin-top: 6px; }
+</style>
+</head>
+<body>
+<div class="picker">
+	<div class="picker__bar">
+		<div class="picker__group"><span class="picker__label">Page</span><div class="seg" id="pages"></div></div>
+		<div class="picker__group"><span class="picker__label">Design</span><div class="seg" id="designs"></div></div>
+		<div class="picker__group"><span class="picker__label">Colours</span><div class="seg" id="palettes"></div></div>
+	</div>
+	<div class="picker__why" id="why"></div>
+</div>
+
+<div class="sheet" id="sheet">
+	<div class="sheet__bar">Agent: Luka Moravec</div>
+	<div class="sheet__body">
+		<aside class="rail" aria-label="Status (stays as it is)">
+			<div class="meter" style="--fill: var(--good)"><div class="meter__top"><span class="meter__label">Vitality</span><span class="meter__val num">27 <small>/ 29</small></span></div><div class="meter__bar"></div></div>
+			<div class="meter" style="--fill: var(--warn)"><div class="meter__top"><span class="meter__label">Wounds</span><span class="meter__val num">12 <small>/ 12</small></span></div><div class="meter__bar"></div></div>
+			<div class="tiles">
+				<div class="tile"><span class="tile__label t">Defense</span><span class="tile__val t num">11</span></div>
+				<div class="tile"><span class="tile__label t">Initiative</span><span class="tile__val t num">+4</span></div>
+				<div class="tile"><span class="tile__label t">Speed</span><span class="tile__val t num">25 ft</span></div>
+				<div class="tile"><span class="tile__label t">DR</span><span class="tile__val t num">2/4</span></div>
+			</div>
+			<div>
+				<h2 class="h"><span class="t">Action dice</span><span class="end t">d4</span></h2>
+				<div class="between"><span class="pips"><i class="on"></i><i class="on"></i><i></i></span><span class="meter__val num">2 <small>/ 3</small></span></div>
+				<div class="rail__btn"><span class="t">Heal vitality</span></div>
+				<div class="rail__btn"><span class="t">Heal wounds</span></div>
+				<div class="rail__btn"><span class="t">Boost defense</span></div>
+			</div>
+			<div>
+				<h2 class="h"><span class="t">Saves</span></h2>
+				<div class="tiles tiles--3">
+					<div class="tile"><span class="tile__label t">Fort</span><span class="tile__val t num">+2</span></div>
+					<div class="tile"><span class="tile__label t">Ref</span><span class="tile__val t num">+3</span></div>
+					<div class="tile"><span class="tile__label t">Will</span><span class="tile__val t num">+5</span></div>
+				</div>
+			</div>
+			<div>
+				<h2 class="h"><span class="t">Conditions</span></h2>
+				<div class="chips"><span class="chip chip--warn">Fatigued</span><span class="chip chip--warn">Flanked</span></div>
+			</div>
+			<div>
+				<h2 class="h"><span class="t">Pins</span></h2>
+				<p class="rail__pins">Pin a skill, weapon or action to keep it here.</p>
+			</div>
+		</aside>
+		<div class="main">
+			<div class="card-top"><b>KESTREL</b><span>Wheelman 3 · Career Level 3 · Witty · Playboy</span><span class="stamp t">ACTIVE</span></div>
+			<div class="issues"><b class="t">5 things to fix</b><span class="dim t">More mission picks are spent than allowed, and 4 more</span><svg class="icon chev" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg></div>
+			<div id="content" class="stack"></div>
+		</div>
+	</div>
+	<div class="sheet__tabs" id="tabstrip"></div>
+</div>
+
+<script>
+const I = {
+	chev: '<svg class="icon" viewBox="0 0 16 16"><path d="M6 4l4 4-4 4"/></svg>',
+	down: '<svg class="icon" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg>',
+	aim: '<svg class="icon" viewBox="0 0 16 16"><circle cx="8" cy="8" r="4.5"/><path d="M8 1v4M8 11v4M1 8h4M11 8h4"/></svg>',
+	bolt: '<svg class="icon" viewBox="0 0 16 16"><path d="M9 1L3 9h4l-1 6 6-8H8z"/></svg>',
+	plus: '<svg class="icon" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></svg>',
+	dots: '<svg class="icon" viewBox="0 0 16 16"><path d="M8 3v.01M8 8v.01M8 13v.01" stroke-width="2.6"/></svg>',
+	load: '<svg class="icon" viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.5M13 2v3h-3"/></svg>',
+	up: '<svg class="icon" viewBox="0 0 16 16"><path d="M8 13V3M4 7l4-4 4 4"/></svg>',
+	pin: '<svg class="icon" viewBox="0 0 16 16"><path d="M6 2h4l-1 5 3 2H4l3-2zM8 9v5"/></svg>',
+	die: '<svg class="icon" viewBox="0 0 16 16"><path d="M8 1.5l5.5 3.2v6.6L8 14.5l-5.5-3.2V4.7z"/><path d="M8 5.5l3 5H5z"/></svg>'
+};
+const t = (text) => `<span class="t">${text}</span>`;
+const h = (title, end = "", bad = false) => `<h2 class="h">${t(title)}${end ? `<span class="end${bad ? " bad" : ""} t">${end}</span>` : ""}</h2>`;
+const chip = (text, kind = "") => `<span class="chip${kind ? ` chip--${kind}` : ""}">${text}</span>`;
+const btn = (label, rank = "quiet", icon = "", big = false) => `<button type="button" class="btn btn--${rank}${big ? " btn--big" : ""}">${icon ? I[icon] : ""}${t(label)}</button>`;
+const ibtn = (icon, label) => `<button type="button" class="btn btn--icon" aria-label="${label}" title="${label}">${I[icon]}</button>`;
+const roll = (value, label = "") => `<button type="button" class="roll" title="Roll">${label ? `<small>${label}</small>` : ""}${value}</button>`;
+const pips = (on, max) => `<span class="pips" title="${on} of ${max} left">${Array.from({ length: max }, (_, i) => `<i${i < on ? ' class="on"' : ""}></i>`).join("")}</span>`;
+const fact = (label, value) => `<div class="fact"><span class="t">${label}</span><b class="t">${value}</b></div>`;
+const seg = (options, on = 0) => `<span class="segc">${options.map((option, i) => `<span${i === on ? ' class="on"' : ""}>${t(option)}</span>`).join("")}</span>`;
+const bar = (pct, kind = "") => `<div class="bar ${kind}"><i style="width:${pct}%"></i></div>`;
+
+/* ---------- The agent: invented, in our own words ---------- */
+const ATTRS = [["Str", "−1", 9], ["Dex", "+1", 13], ["Con", "+1", 12], ["Int", "+1", 12], ["Wis", "+1", 13], ["Cha", "+2", 14]];
+const WEAPONS = [
+	{ name: "SiG-Sauer P239, .40 S&W", kind: "Handgun", atk: "+4", dmg: "1d12", et: "1–2 / 20", range: "20 ft.", ammo: "7M4", shots: 7, cap: 7, mags: 4, tags: ["TKD"], ready: true },
+	{ name: "Beretta 92, 9mm P", kind: "Handgun", atk: "+4", dmg: "1d10+1", et: "1–2 / 20", range: "25 ft.", ammo: "15M4", shots: 11, cap: 15, mags: 4, tags: [] },
+	{ name: "Unarmed", kind: "Unarmed", atk: "+2", dmg: "1d3−1", et: "1 / 20", range: "—", tags: [] }
+];
+const ACTIONS = [
+	{ name: "Guard stance", from: "Vital Points Basics", stance: true },
+	{ name: "Improve disposition", from: "Witty, Playboy", on: 2, max: 2 },
+	{ name: "Free civilians", from: "Playboy", on: 0, max: 1 }
+];
+const SKILLS = [
+	["Knowledge", [["Int", "+4"]], true], ["Acrobatics", [["Str", "+3"], ["Dex", "+5"]], true], ["Athletics", [["Str", "+3"], ["Con", "+5"]], true],
+	["Drive", [["Dex", "+9"]], true, 3], ["Intimidate", [["Str", "+3"], ["Wis", "+5"]], true], ["Mechanics", [["Int", "+7"], ["Wis", "+7"]], true],
+	["Notice", [["Wis", "+5"]], true], ["Streetwise", [["Wis", "+5"], ["Cha", "+6"]], false], ["Tactics", [["Int", "+3"], ["Wis", "+3"]], false]
+];
+const SAMPLE = "Sample text: a line or two in our own words on what this does at the table.";
+const ABILITIES = [
+	{ name: "Custom Ride", group: "Class", from: "Wheelman 1", text: "Starting at Level 1, you may pick 1 Vehicle gear pick as though the mission's Caliber were 1 higher.", open: true },
+	{ name: "Daredevil", group: "Class", from: "Wheelman 1", text: SAMPLE },
+	{ name: "Driven", group: "Class", from: "Wheelman 1 · core", text: SAMPLE },
+	{ name: "Lane Dancer", group: "Feat", from: "Chase", text: "At the controls of a ground vehicle, manoeuvring room counts as one step roomier for you." },
+	{ name: "Speed Demon", group: "Feat", from: "Basic Skill", text: SAMPLE },
+	{ name: "Iron Will", group: "Feat", from: "Basic Combat", text: SAMPLE },
+	{ name: "Vital Points Basics", group: "Feat", from: "Unarmed Combat", text: SAMPLE, action: { name: "Guard stance", stance: true } },
+	{ name: "Witty", group: "Origin", from: "Talent", text: "+2 Charisma, −2 Strength · +1 Interests · Bluff threat range +1", action: { name: "Improve disposition", on: 1, max: 1 } },
+	{ name: "Playboy", group: "Origin", from: "Specialty", text: "Bonus feat: Personal Lieutenant · +1 Lifestyle", action: { name: "Free civilians", on: 0, max: 1 } }
+];
+const PROFS = [["Blunt"], ["Handgun", true], ["Rifle"]];
+const GEAR = [
+	{ name: "Beretta 92, 9mm P", kind: "Weapon", cal: "I", source: "Mission", wt: "2.5", ready: true },
+	{ name: "SiG-Sauer P239, .40 S&W", kind: "Weapon", cal: "I", source: "Possessions", wt: "2" },
+	{ name: "Tactical vest", kind: "Armor", cal: "II", source: "", wt: "8", facts: "DR 2/4 · EX4 · Defense −3 · ACP −2 · Notice DC 10", worn: true },
+	{ name: "Mechanics Kit I", kind: "Kit", cal: "I", source: "Possessions", wt: "20" },
+	{ name: "Car, sports (modern)", kind: "Vehicle", cal: "I", source: "Mission", wt: "—", facts: "L (2×3) · Occ 1+1 · 8/6 · 75/170 mph · Def 9, Save +6", sel: true },
+	{ name: "Car, compact", kind: "Vehicle", cal: "I", source: "", wt: "—", facts: "L (2×3) · Occ 1+3 · 4/4 · 65/100 mph · Def 9, Save +7" }
+];
+const PICKS = [["Vehicle", 1, 1], ["Weapon", 0, 1], ["Security", 0, 0], ["Gadget", 0, 0], ["Electronic", 0, 0], ["Resource", 0, 0], ["Tradecraft", 0, 0]];
+const COMMON = ["Dark suit", "Driving gloves", "Spare shirts", "Sunglasses", "Road maps", "Toolkit", "Cell phone", "Wristwatch", "Water bottle", "Wallet", "Keys", "Flashlight"];
+const SUBPLOTS = [
+	{ name: "The missing years", kind: "Amnesia", state: "Active", done: 1, of: 3, facts: "Threat Level 1 · DC 16" },
+	{ name: "A debt called in", kind: "Debt", state: "Completed", done: 3, of: 3, facts: "Threat Level 2 · DC 18" }
+];
+const CONTACTS = [
+	{ name: "Police inspector who likes you", grade: "Acquaintance", people: [] },
+	{ name: "Dockside fixer", grade: "Associate", people: [["Doc", "consultant (Analysis)", "Acquaintance"]] }
+];
+const LEVELS = [[1, "Wheelman", "Maximum", "+11", 28, "", "Custom Ride, Daredevil, Driven"], [2, "Wheelman", "7", "+8", 7, "", "Speed Demon"], [3, "Wheelman", "9", "+10", 7, "", "Iron Will"]];
+
+/* ---------- Field ---------- */
+const attrStrip = () => `<ul class="attr-strip">${ATTRS.map(([a, mod, score]) => `<li><span class="sub t">${a}</span><b class="t num">${mod}</b><span class="dim t num">${score}</span></li>`).join("")}</ul>`;
+const attrTiles = () => `<div class="grid g6">${ATTRS.map(([a, mod, score]) => `<div class="tile"><span class="tile__label t">${a}</span><span class="tile__val t num">${mod}</span><span class="tile__sub t num">${score}</span></div>`).join("")}</div>`;
+const skillPills = (pairs) => pairs.map(([a, v]) => roll(v, pairs.length > 1 ? a.toUpperCase() : "")).join("");
+const skillRows = () => SKILLS.map(([name, pairs, cls, focuses]) => `<li><span class="dot${cls ? "" : " off"}" title="${cls ? "Class skill" : "Cross-class skill"}"></span><span class="name t">${name}</span>${focuses ? `<span class="note t">${focuses} focuses</span>` : ""}${pairs.length === 1 ? `<span class="note t">${pairs[0][0].toUpperCase()}</span>` : ""}${skillPills(pairs)}</li>`).join("");
+const ammoLine = (w) => w.ammo ? `${w.ammo} · <b class="num">${w.shots}/${w.cap}</b> shots · ${w.mags} mags${w.tags.length ? ` · ${w.tags.join(", ")}` : ""}` : "";
+const useCell = (a) => a.stance ? `<span class="switch" role="switch" aria-checked="false" title="Take the stance"></span>` : `${pips(a.on, a.max)}`;
+
+const fieldA = () => `
+	${attrStrip()}
+	<div class="cols" style="grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr)">
+		<div class="stack">
+			<section>${h("Attacks", "Press a bonus to attack")}
+				<table class="tbl"><thead><tr><th>${t("Weapon")}</th><th>${t("Attack")}</th><th>${t("Damage")}</th><th>${t("Err / Thr")}</th><th>${t("Range")}</th></tr></thead><tbody>
+				${WEAPONS.map((w) => `<tr${w.ammo ? ' class="no-rule"' : ""}><th>${t(w.name)}</th><td>${roll(w.atk)}</td><td>${t(w.dmg)}</td><td>${t(w.et)}</td><td>${t(w.range)}</td></tr>${w.ammo ? `<tr class="sub-line"><td colspan="5"><span class="line">${t(ammoLine(w))}${w.ready ? chip("In hand", "accent") : ""}<button type="button" class="btn btn--ghost" style="margin-left:auto;height:22px">${I.load}${t("Reload")}</button></span></td></tr>` : ""}`).join("")}
+				</tbody></table>
+			</section>
+			<section>${h("Actions")}
+				<ul class="rows">${ACTIONS.map((a) => `<li><span class="name t">${a.name}</span><span class="note t">${a.from}</span>${useCell(a)}${a.stance ? "" : `<button type="button" class="btn btn--ghost"${a.on ? "" : " disabled style=\"opacity:.45\""}>${t(a.on ? "Use" : "Spent")}</button>`}</li>`).join("")}</ul>
+			</section>
+			<section>${h("Armor worn")}
+				<ul class="rows"><li><span class="name t">Tactical vest</span><span class="note t">DR <b>2/4</b> · Defense <b>−3</b> · ACP <b>−2</b></span></li></ul>
+			</section>
+		</div>
+		<section class="stack stack--tight">${h("Skills")}
+			<div class="tools"><input class="search" placeholder="Find a skill" aria-label="Find a skill">${seg(["Trained", "All"])}</div>
+			<ul class="rows">${skillRows()}</ul>
+		</section>
+	</div>`;
+
+const fieldB = () => `
+	${attrTiles()}
+	<section class="stack stack--tight">${h("Attacks")}
+		<div class="grid g3">${WEAPONS.map((w) => `<div class="card">
+			<div><div class="card__title">${w.name}</div><div class="card__over" style="margin-top:6px">${t(w.kind)}</div></div>
+			<div class="facts">${fact("Damage", w.dmg)}${fact("Err / Thr", w.et)}${fact("Range", w.range)}</div>
+			${w.ammo ? `<div><div class="between dim" style="font-size:12px;margin-bottom:5px">${t(`${w.ammo} · ${w.mags} mags`)}<b class="num t" style="color:var(--text)">${w.shots} / ${w.cap}</b></div>${bar(100 * w.shots / w.cap)}</div>` : `<div class="dim" style="font-size:12px">No ammunition</div>`}
+			<div class="card__foot">${btn(`Attack ${w.atk}`, "primary", "aim")}${w.ammo ? btn("Reload", "ghost") : ""}<span class="end">${ibtn("dots", "More")}</span></div>
+		</div>`).join("")}</div>
+	</section>
+	<section class="stack stack--tight">${h("Actions and armor")}
+		<div class="grid g4">${ACTIONS.map((a) => `<div class="card">
+			<div><div class="card__title">${a.name}</div><div class="dim" style="font-size:12px">${a.from}</div></div>
+			<div class="card__foot">${a.stance ? `<span class="switch"></span><span class="dim t" style="font-size:12px">Stance off</span>` : `${btn(a.on ? "Use" : "Spent", "quiet", "bolt")}<span class="end">${pips(a.on, a.max)}</span>`}</div>
+		</div>`).join("")}
+		<div class="card"><div><div class="card__title">Tactical vest</div><div class="dim" style="font-size:12px">Armor worn</div></div><div class="facts">${fact("DR", "2/4")}${fact("Def", "−3")}${fact("ACP", "−2")}</div></div></div>
+	</section>
+	<section class="stack stack--tight">${h("Skills", "Press a bonus to roll")}
+		<div class="tools"><input class="search" placeholder="Find a skill" aria-label="Find a skill">${seg(["Trained", "All"])}</div>
+		<div class="card" style="padding:4px 12px"><ul class="rows" style="columns:2;column-gap:28px">${SKILLS.map(([name, pairs, cls, focuses]) => `<li style="break-inside:avoid"><span class="dot${cls ? "" : " off"}"></span><span class="name t">${name}</span>${focuses ? chip(`${focuses} focuses`) : ""}${skillPills(pairs)}</li>`).join("")}</ul></div>
+	</section>`;
+
+const fieldC = () => `
+	${attrStrip()}
+	<div class="focus">
+		<div class="focus__list">
+			<div class="focus__tools"><input class="search" placeholder="Find anything to roll" aria-label="Find">${seg(["All", "Attacks", "Actions", "Skills"])}</div>
+			<ul class="rows">
+				<li class="grp">${t('<span class="sub">Attacks</span>')}</li>
+				${WEAPONS.map((w, i) => `<li${i ? "" : ' class="sel"'}><span class="name t">${w.name}</span>${roll(w.atk)}</li>`).join("")}
+				<li class="grp">${t('<span class="sub">Actions</span>')}</li>
+				${ACTIONS.map((a) => `<li><span class="name t">${a.name}</span>${useCell(a)}</li>`).join("")}
+				<li class="grp">${t('<span class="sub">Skills</span>')}</li>
+				${SKILLS.slice(0, 6).map(([name, pairs]) => `<li><span class="name t">${name}</span>${roll(pairs.map(([, v]) => v).join(" / "))}</li>`).join("")}
+			</ul>
+		</div>
+		<div class="focus__pane">
+			<div><div class="card__over">${t("Handgun · from Possessions · in hand")}</div><h3 style="margin-top:8px">SiG-Sauer P239, .40 S&amp;W</h3></div>
+			<div class="facts" style="gap:6px 28px">${fact("Attack", "+4")}${fact("Damage", "1d12")}${fact("Error / Threat", "1–2 / 20")}${fact("Range", "20 ft.")}</div>
+			<div><div class="between" style="margin-bottom:6px"><span class="dim t">7M4 · 4 magazines left</span><b class="num t">7 / 7 shots</b></div>${bar(100)}</div>
+			<dl class="kv"><dt>Attack bonus</dt><dd>Base attack +2 · Dexterity +1 · Forte +1</dd><dt>Qualities</dt><dd><b>TKD</b>, takedown: breaks down to hide or carry</dd><dt>Proficiency</dt><dd>Handgun (forte)</dd></dl>
+			<div class="focus__acts">${btn("Attack +4", "primary", "aim", true)}${btn("Reload", "quiet", "load")}${btn("Pin to the rail", "ghost", "pin")}${btn("Open the item", "ghost")}</div>
+			<p class="dim" style="font-size:12px">Pressing a bonus in the list rolls straight away. The pane is for reading what a roll is made of.</p>
+		</div>
+	</div>`;
+
+/* ---------- Abilities ---------- */
+const abilityAct = (a, rank = "ghost") => !a.action ? "" : a.action.stance ? `<span class="line"><span class="dim t" style="font-size:12px">${a.action.name}</span><span class="switch"></span></span>` : `<span class="line">${pips(a.action.on, a.action.max)}${btn(a.action.name, rank, "bolt")}</span>`;
+const abilityRow = (a) => `<li class="${a.open ? "open" : ""}">${a.open ? I.down : I.chev}<span class="name t">${a.name}</span>${abilityAct(a)}<span class="note t">${a.from}</span>${a.open ? `<p class="body">${a.text}</p>` : ""}</li>`;
+const profChips = () => `<div class="chips">${PROFS.map(([name, forte]) => chip(forte ? `${name} · forte +1` : name, forte ? "warn" : "")).join("")}</div>`;
+
+const abilitiesA = () => `
+	<div class="tools"><input class="search" placeholder="Find an ability, feat or proficiency" aria-label="Find">${seg(["All", "With an action"])}</div>
+	<div class="cols" style="grid-template-columns: repeat(2, minmax(0, 1fr))">
+		<div class="stack">
+			<section>${h("Class abilities", "Wheelman 3")}<ul class="rows">${ABILITIES.filter((a) => a.group === "Class").map(abilityRow).join("")}</ul></section>
+			<section>${h("Talent and Specialty")}<ul class="rows">${ABILITIES.filter((a) => a.group === "Origin").map((a) => abilityRow({ ...a, open: true })).join("")}</ul></section>
+		</div>
+		<div class="stack">
+			<section>${h("Feats", "5 of 5")}<ul class="rows">${ABILITIES.filter((a) => a.group === "Feat").map(abilityRow).join("")}</ul></section>
+			<section class="stack stack--tight">${h("Weapon proficiencies", "4 of 5")}${profChips()}</section>
+		</div>
+	</div>`;
+
+const abilitiesB = () => `
+	<div class="tools"><input class="search" placeholder="Find an ability, feat or proficiency" aria-label="Find">${seg(["All 9", "Class 3", "Feats 4", "Origin 2", "With an action 3"])}</div>
+	<div class="grid g2">${ABILITIES.map((a) => `<div class="card">
+		<div class="between"><span class="card__over t">${a.group} · ${a.from}</span>${a.action && !a.action.stance ? pips(a.action.on, a.action.max) : ""}</div>
+		<div class="card__title">${a.name}</div>
+		<p>${a.text}</p>
+		${a.action ? `<div class="card__foot">${a.action.stance ? `<span class="switch"></span>${t(a.action.name)}` : btn(a.action.name, a.action.on ? "primary" : "quiet", "bolt")}</div>` : ""}
+	</div>`).join("")}
+	<div class="card"><div class="between"><span class="card__over t">Weapon proficiencies</span><span class="dim t">4 of 5</span></div>${profChips()}</div></div>`;
+
+const abilitiesC = () => {
+	const group = (label, key) => `<li class="grp">${t(`<span class="sub">${label}</span>`)}</li>${ABILITIES.filter((a) => a.group === key).map((a) => `<li${a.name === "Vital Points Basics" ? ' class="sel"' : ""}><span class="name t">${a.name}</span>${a.action ? `<span style="color:var(--accent)">${I.bolt}</span>` : ""}<span class="note t">${a.from.split(" · ")[0]}</span></li>`).join("")}`;
+	return `<div class="focus">
+		<div class="focus__list">
+			<div class="focus__tools"><input class="search" placeholder="Find an ability or feat" aria-label="Find">${seg(["All", "Actions", "Passive"])}</div>
+			<ul class="rows">${group("Class abilities", "Class")}${group("Feats", "Feat")}${group("Talent and Specialty", "Origin")}<li class="grp">${t('<span class="sub">Proficiencies</span>')}</li><li><span class="name t">Weapon proficiencies</span><span class="note t">4 of 5</span></li></ul>
+		</div>
+		<div class="focus__pane">
+			<div><div class="card__over">${t("Feat · Unarmed Combat tree")}</div><h3 style="margin-top:8px">Vital Points Basics</h3></div>
+			<p>${SAMPLE} The whole of the feat's text is set here at a comfortable width, so nothing has to be unfolded in a list.</p>
+			<dl class="kv"><dt>Gives</dt><dd>Guard stance</dd><dt>Remember</dt><dd>Only one stance at a time</dd><dt>Needs</dt><dd>Nothing unmet</dd></dl>
+			<div class="focus__acts"><span class="line"><span class="switch"></span>${t("<b>Guard stance</b>")}</span>${btn("Show in chat", "ghost")}${btn("See the feat tree", "ghost")}</div>
+		</div>
+	</div>`;
+};
+
+/* ---------- Gear ---------- */
+const loadMeter = () => `<div style="flex:1;min-width:200px"><div class="between" style="margin-bottom:7px"><span class="sub t">Load · medium</span><b class="num t">46.8 lb</b></div><div class="loadbar"><i style="left:52%"></i></div><div class="loadticks"><span>Light to 30</span><span>Medium to 60</span><span>Heavy to 90</span></div></div>`;
+const sourceChip = (g) => g.source ? chip(g.source, g.source === "Mission" ? "accent" : "") : chip("No source", "bad");
+
+const gearA = () => `
+	<div class="band"><span class="line">${t("Request check")}${roll("+3")}</span><span class="line">${t("Gear check")}${roll("+2")}</span>${loadMeter()}</div>
+	<div class="cols" style="grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr)">
+		<section class="stack stack--tight">${h("Gear", "2 of 3 picks spent")}
+			<div class="tools">${seg(["On this mission 4", "Owned 2", "All 6"], 2)}<span style="margin-left:auto">${btn("Add gear", "quiet", "plus")}</span></div>
+			<table class="tbl"><thead><tr><th>${t("Item")}</th><th class="c">${t("Cal")}</th><th>${t("From")}</th><th>${t("Lb")}</th><th></th></tr></thead><tbody>
+			${GEAR.map((g) => `<tr${g.facts ? ' class="no-rule"' : ""}><th><span class="line">${t(g.name)}${g.ready ? chip("In hand", "accent") : ""}${g.worn ? chip("Worn") : ""}</span></th><td class="c">${t(g.cal)}</td><td>${sourceChip(g)}</td><td>${t(g.wt)}</td><td style="width:28px;padding:0">${ibtn("dots", "More")}</td></tr>${g.facts ? `<tr class="sub-line"><td colspan="5">${t(g.facts)}</td></tr>` : ""}`).join("")}
+			</tbody></table>
+		</section>
+		<div class="stack">
+			<section>${h("Picks by category", "1 over", true)}
+				<table class="tbl"><thead><tr><th></th><th>${t("Class")}</th><th>${t("Spent")}</th><th>${t("Held")}</th></tr></thead><tbody>
+				${PICKS.slice(0, 3).map(([name, cls, spent]) => `<tr><th>${t(name)}</th><td>${t(cls)}</td><td${spent > cls ? ' class="bad"' : ""}>${t(spent)}</td><td>${t(0)}</td></tr>`).join("")}
+				<tr><td colspan="4" class="dim" style="text-align:left">${t("4 categories with no picks")}</td></tr></tbody></table>
+			</section>
+			<section>${h("More")}
+				<ul class="rows">${[["Common items", "12 of 13"], ["Reserve", "0 of 1 held back"], ["Team pick and trades", "None"], ["Carrying capacity", "Lift 90 lb"]].map(([name, note]) => `<li>${I.chev}<span class="name t">${name}</span><span class="note t">${note}</span></li>`).join("")}</ul>
+			</section>
+		</div>
+	</div>`;
+
+const gearB = () => `
+	<div class="between">${seg(["Loadout", "Mission picks", "Common items", "Everything owned"])}${btn("Add gear", "quiet", "plus")}</div>
+	<div class="grid" style="grid-template-columns: 1fr 1fr 2fr">
+		<div class="card"><span class="card__over t">Request check</span><div class="card__foot">${btn("Roll +3", "primary", "die")}</div></div>
+		<div class="card"><span class="card__over t">Gear check</span><div class="card__foot">${btn("Roll +2", "primary", "die")}</div></div>
+		<div class="card">${loadMeter()}</div>
+	</div>
+	<section class="stack stack--tight">${h("Weapons and armor")}
+		<div class="grid g3">
+			${GEAR.filter((g) => g.kind === "Weapon").map((g) => `<div class="card"><div class="line"><span class="thumb">${I.aim}</span><div class="card__title">${g.name}</div></div><div class="chips">${chip(`Caliber ${g.cal}`)}${sourceChip(g)}${g.ready ? chip("In hand", "accent") : ""}</div><div class="card__foot">${btn(g.ready ? "Holster" : "Draw")}<span class="end">${ibtn("dots", "More")}</span></div></div>`).join("")}
+			<div class="card"><div class="line"><span class="thumb">${I.pin}</span><div class="card__title">Tactical vest</div></div><div class="facts">${fact("DR", "2/4")}${fact("Def", "−3")}${fact("ACP", "−2")}${fact("Resist", "EX4")}</div><div class="chips">${chip("Worn")}${chip("No source", "bad")}</div></div>
+		</div>
+	</section>
+	<section class="stack stack--tight">${h("Vehicles")}
+		<div class="grid g2">${[["Car, sports (modern)", "8/6", "75/170", "9 / +6", "Mission"], ["Car, compact", "4/4", "65/100", "9 / +7", ""]].map(([name, at, mph, def, source]) => `<div class="card"><div class="between"><div class="card__title">${name}</div>${sourceChip({ source })}</div><div class="facts">${fact("Size", "L (2×3)")}${fact("Acc / Turn", at)}${fact("MPH", mph)}${fact("Def / Save", def)}</div></div>`).join("")}</div>
+	</section>
+	<section class="stack stack--tight">${h("Mission picks", "2 of 3 spent · 1 over", true)}
+		<div class="grid g4">${PICKS.slice(0, 3).map(([name, cls, spent]) => `<div class="card" style="gap:8px"><div class="between"><span class="t">${name}</span><b class="num t${spent > cls ? " bad" : ""}">${spent} / ${cls}</b></div>${bar(cls ? 100 * spent / cls : spent ? 100 : 0, spent > cls ? "bad" : "")}</div>`).join("")}<div class="ghost-block" style="padding:10px">4 categories with no picks</div></div>
+	</section>`;
+
+const gearC = () => `
+	<div class="band">${fact("Picks", '<em class="bad" style="font-style:normal">2 / 3 · 1 over</em>')}${fact("Reserve", "0 / 1")}${fact("Common items", "12 / 13")}${loadMeter()}<span class="line">${roll("+3", "REQUEST")}${roll("+2", "GEAR")}</span></div>
+	<div class="focus">
+		<div class="focus__list">
+			<div class="focus__tools"><input class="search" placeholder="Find gear" aria-label="Find gear">${seg(["Mission", "Owned", "All"], 2)}</div>
+			<ul class="rows">${["Weapon", "Armor", "Kit", "Vehicle"].map((kind) => `<li class="grp">${t(`<span class="sub">${kind}s</span>`)}</li>${GEAR.filter((g) => g.kind === kind).map((g) => `<li${g.sel ? ' class="sel"' : ""}><span class="name t">${g.name}</span>${g.source ? `<span class="note t">${g.source}</span>` : chip("No source", "bad")}</li>`).join("")}`).join("")}
+			<li class="grp">${t('<span class="sub">Lists</span>')}</li><li><span class="name t">Common items</span><span class="note t">12 of 13</span></li><li><span class="name t">Picks by category</span><span class="note t bad">1 over</span></li></ul>
+		</div>
+		<div class="focus__pane">
+			<div><div class="card__over">${t("Vehicle · Caliber I · a mission pick")}</div><h3 style="margin-top:8px">Car, sports (modern)</h3></div>
+			<div class="facts" style="gap:14px 28px">${fact("Size", "L (2×3)")}${fact("Occupants", "1+1")}${fact("Acc / Turn", "8/6")}${fact("MPH", "75/170")}${fact("Def / Save", "9 / +6")}${fact("Cargo", "100 lb")}${fact("Range / Fuel", "6 / G")}</div>
+			<dl class="kv"><dt>Qualities</dt><dd><b>HOT</b>: draws attention wherever it's parked</dd><dt>Counts against</dt><dd>Vehicle picks (1 of 1)</dd><dt>Weapons fitted</dt><dd>None</dd></dl>
+			<div class="focus__acts">${btn("Open the vehicle", "primary")}${btn("Change where it's from", "quiet")}${btn("Pin to the rail", "ghost", "pin")}${btn("Remove", "ghost")}</div>
+		</div>
+	</div>`;
+
+/* ---------- Dossier ---------- */
+const profileStub = () => `<div class="profile-stub"><h3><span>PROFILE</span><span>stays as it is</span></h3><div><span>FACTION</span>Freelance</div><div><span>HOME REGION</span>Not chosen</div><div><span>XP</span>6,400 / 10,000</div><div><span>REPUTATION</span>2</div></div>`;
+const stateChip = (s) => chip(s.state, s.state === "Completed" ? "good" : "accent");
+
+const dossierA = () => `
+	${profileStub()}
+	<div class="cols" style="grid-template-columns: repeat(2, minmax(0, 1fr))">
+		<section>${h("Subplots", "1 active · 1 completed")}
+			<ul class="rows">${SUBPLOTS.map((s) => `<li class="open"><span class="name t">${s.name}</span>${stateChip(s)}${s.state === "Active" ? roll("d20") : ""}<p class="body" style="padding-left:0">${s.kind} · ${s.facts} · ${s.done} of ${s.of} done</p></li>`).join("")}</ul>
+		</section>
+		<section>${h("Contacts", "2 of 1", true)}
+			<ul class="rows">${CONTACTS.map((c) => `<li class="${c.people.length ? "open" : ""}"><span class="name t">${c.name}</span><span class="note t">${c.grade}</span>${c.people.map(([who, what]) => `<div class="body line" style="padding-left:0"><span class="t" style="flex:1">${who}, ${what}</span>${btn("Call", "ghost")}</div>`).join("")}</li>`).join("")}</ul>
+		</section>
+	</div>
+	<section>${h("Organization")}<ul class="rows"><li><span class="name t dim" style="font-weight:400">Not a member of an organization</span>${btn("Choose", "ghost")}</li></ul></section>`;
+
+const dossierB = () => `
+	${profileStub()}
+	<section class="stack stack--tight">${h("Subplots", "1 active · 1 completed")}
+		<div class="grid g2">${SUBPLOTS.map((s) => `<div class="card"><div class="between"><span class="card__over t">${s.kind}</span>${stateChip(s)}</div><div class="card__title">${s.name}</div><div><div class="between dim" style="font-size:12px;margin-bottom:5px">${t(s.facts)}<b class="num t" style="color:var(--text)">${s.done} of ${s.of}</b></div>${bar(100 * s.done / s.of)}</div>${s.state === "Active" ? `<div class="card__foot">${btn("Roll the Subplot", "primary", "die")}${btn("Mark completed", "ghost")}</div>` : ""}</div>`).join("")}</div>
+	</section>
+	<section class="stack stack--tight">${h("Contacts", "2 of 1", true)}
+		<div class="grid g2">${CONTACTS.map((c) => `<div class="card"><div class="line"><span class="thumb" style="border-radius:50%"><b class="t">${c.name[0]}</b></span><div style="flex:1;min-width:0"><div class="card__title">${c.name}</div></div>${chip(c.grade)}</div>${c.people.length ? c.people.map(([who, what, grade]) => `<div class="between" style="border-top:1px solid var(--line);padding-top:10px"><span><b>${who}</b>, ${what} <span class="dim">· ${grade}</span></span>${btn("Call", "primary")}</div>`).join("") : `<p class="dim">Hasn't introduced anyone yet.</p>`}</div>`).join("")}</div>
+	</section>
+	<div class="card" style="grid-template-columns:1fr auto;align-items:center"><span><span class="card__over">Organization</span><br>Not a member of an organization</span>${btn("Choose")}</div>`;
+
+const dossierC = () => `
+	${profileStub()}
+	<div class="focus" style="min-height:380px">
+		<div class="focus__list"><ul class="rows">
+			<li class="grp">${t('<span class="sub">Subplots · 1 active</span>')}</li>${SUBPLOTS.map((s, i) => `<li${i ? "" : ' class="sel"'}><span class="name t">${s.name}</span>${stateChip(s)}</li>`).join("")}
+			<li class="grp">${t('<span class="sub">Contacts · 2 of 1</span>')}</li>${CONTACTS.map((c) => `<li><span class="name t">${c.name}</span><span class="note t">${c.grade}</span></li>`).join("")}
+			<li class="grp">${t('<span class="sub">Organization</span>')}</li><li><span class="name t dim" style="font-weight:400">None</span></li>
+		</ul></div>
+		<div class="focus__pane">
+			<div><div class="card__over">${t("Subplot · Amnesia · active")}</div><h3 style="margin-top:8px">The missing years</h3></div>
+			<div class="facts" style="gap:6px 28px">${fact("Threat Level", "1")}${fact("DC", "16")}${fact("Progress", "1 of 3")}</div>
+			${bar(33)}
+			<p>${SAMPLE} The Subplot's summary and the GC's notes on it read here, at full width.</p>
+			<div class="focus__acts">${btn("Roll the Subplot", "primary", "die")}${btn("Mark completed", "quiet")}${btn("Open", "ghost")}</div>
+		</div>
+	</div>`;
+
+/* ---------- Career ---------- */
+const xp = () => `<div style="flex:1;min-width:180px"><div class="between" style="margin-bottom:6px"><span class="sub t">XP to Level 4</span><b class="num t">6,400 / 10,000</b></div>${bar(64)}</div>`;
+
+const careerA = () => `
+	<div class="band">${fact("Career Level", "3")}${fact("Class", "Wheelman 3")}${xp()}${btn("Level up to 4", "primary", "up")}</div>
+	<section>${h("Career levels")}
+		<table class="tbl"><thead><tr><th>${t("Level")}</th><th style="text-align:left">${t("Class")}</th><th>${t("Roll")}</th><th>${t("Vitality")}</th><th>${t("Skill points")}</th><th style="text-align:left">${t("Gained")}</th></tr></thead><tbody>
+		${LEVELS.map(([lvl, cls, r, vit, pts, , got]) => `<tr><th>${t(lvl)}</th><td style="text-align:left">${t(cls)}</td><td>${t(r)}</td><td>${t(vit)}</td><td>${t(pts)}</td><td style="text-align:left" class="dim">${t(got)}</td></tr>`).join("")}
+		<tr><th class="dim">${t(4)}</th><td colspan="5" style="text-align:left" class="dim">${t("Next: an attribute +1, 7 skill points, a feat")}</td></tr></tbody></table>
+	</section>
+	<section>${h("Classes")}<ul class="rows"><li><span class="thumb">${I.aim}</span><span class="name t">Wheelman</span><span class="note t">Base class · Level 3 · Core ability: Driven</span></li></ul></section>`;
+
+const careerB = () => `
+	<section class="stack">${h("Career", "Wheelman 3")}
+		<div class="steps">${LEVELS.map(([lvl, cls, , vit, pts, , got]) => `<div class="step"><div class="card"><span class="card__over t">Level ${lvl} · ${cls}</span><div class="facts">${fact("Vitality", vit)}${fact("Skill pts", pts)}</div><p class="dim">${got}</p></div></div>`).join("")}
+			<div class="step next"><div class="card"><span class="card__over t">Level 4 · next</span><div><div class="between" style="margin-bottom:6px;font-size:12px"><span class="dim t">XP</span><b class="num t">6,400 / 10,000</b></div>${bar(64)}</div><p class="dim">Attribute +1, a feat</p><div class="card__foot">${btn("Level up", "primary", "up")}</div></div></div>
+		</div>
+	</section>
+	<section class="stack stack--tight">${h("Classes")}<div class="grid g2"><div class="card"><div class="line"><span class="thumb">${I.aim}</span><div><div class="card__title">Wheelman</div><div class="dim" style="font-size:12px">Base class · Level 3</div></div></div><div class="chips">${chip("Core ability: Driven", "accent")}</div></div><div class="ghost-block">A second class appears here once one is taken.</div></div></section>`;
+
+const careerC = () => `
+	<p class="hostnote">No Career tab. This band sits on the Dossier tab, under the Profile, and the levels unfold from it.</p>
+	${profileStub()}
+	<section class="stack stack--tight">${h("Service record")}
+		<div class="band">${chip("Wheelman 3", "accent")}${fact("Career Level", "3")}${xp()}${btn("Level up to 4", "primary", "up")}</div>
+		<ul class="rows"><li class="open">${I.down}<span class="name t">Career levels</span><span class="note t">3 levels · +29 vitality · 42 skill points</span>
+			<div class="body" style="padding-left:0"><table class="tbl"><tbody>${LEVELS.map(([lvl, cls, r, vit, pts, , got]) => `<tr><th>${t(`Level ${lvl}`)}</th><td style="text-align:left">${t(cls)}</td><td>${t(`Vitality ${vit}`)}</td><td>${t(`${pts} skill pts`)}</td><td style="text-align:left" class="dim">${t(got)}</td></tr>`).join("")}</tbody></table></div></li></ul>
+	</section>
+	<div class="ghost-block">Subplots and Contacts follow, as on the Dossier page.</div>`;
+
+/* ---------- Wealth ---------- */
+const rank = (n) => `<span class="line"><button type="button" class="btn btn--icon" aria-label="Less" style="width:22px">−</button><b class="num t" style="font-size:16px">${n}</b><button type="button" class="btn btn--icon" aria-label="More" style="width:22px">+</button></span>`;
+const OWNED = [["SiG-Sauer P239, .40 S&W", "I"], ["Raid jacket", "II"], ["Mechanics Kit I", "I"], ["Car, sports (compact)", "I"]];
+
+const wealthA = () => `
+	<section>${h("Wealth", "5 Wealth · 1 unspent")}
+		<table class="tbl"><thead><tr><th>${t("Spent on")}</th><th class="c">${t("Rank")}</th><th style="text-align:left">${t("What it buys")}</th></tr></thead><tbody>
+		<tr><th>${t("Lifestyle")}</th><td class="c">${rank(2)}</td><td style="text-align:left">${t("Home: Houses 6 · Personal vehicle: Caliber I · Appearance +0")}</td></tr>
+		<tr><th>${t("Spending cash")}</th><td class="c">${rank(1)}</td><td style="text-align:left">${t("$100 each mission · <b>$100 on hand</b>")}</td></tr>
+		<tr><th>${t("Possessions")}</th><td class="c">${rank(1)}</td><td style="text-align:left">${t("Gear picks: 1 at Caliber II, 2 at Caliber I")}</td></tr>
+		</tbody></table>
+		<div class="line" style="padding-top:10px">${btn("Move wealth", "quiet")}${btn("Spend reputation", "ghost")}</div>
+	</section>
+	<section>${h("Possessions", "4 owned")}
+		<ul class="rows">${OWNED.map(([name, cal]) => `<li><span class="thumb"></span><span class="name t">${name}</span><span class="note t">Caliber ${cal}</span>${btn("Sell", "ghost")}</li>`).join("")}</ul>
+	</section>`;
+
+const wealthB = () => `
+	<div class="between">${h("Wealth").replace('class="h"', 'class="h" style="border:0;padding:0"')}<span class="line">${chip("5 Wealth · 1 unspent", "warn")}${btn("Move wealth")}${btn("Spend reputation", "ghost")}</span></div>
+	<div class="grid g3">
+		<div class="card"><div class="between"><span class="card__over t">Lifestyle</span>${rank(2)}</div>${bar(20)}<dl class="kv"><dt>Home</dt><dd>Houses 6</dd><dt>Personal vehicle</dt><dd>Caliber I</dd><dt>Appearance</dt><dd>+0</dd></dl></div>
+		<div class="card"><div class="between"><span class="card__over t">Spending cash</span>${rank(1)}</div>${bar(10)}<div class="facts">${fact("On hand", "$100")}${fact("Each mission", "$100")}</div></div>
+		<div class="card"><div class="between"><span class="card__over t">Possessions</span>${rank(1)}</div>${bar(10)}<dl class="kv"><dt>Caliber II</dt><dd>1 pick · 1 used</dd><dt>Caliber I</dt><dd>2 picks · 3 used <span class="bad">(1 over)</span></dd></dl></div>
+	</div>
+	<section class="stack stack--tight">${h("What you own")}
+		<div class="grid g2">${OWNED.map(([name, cal]) => `<div class="card" style="grid-template-columns:auto 1fr auto;align-items:center"><span class="thumb"></span><span><b>${name}</b><br><span class="dim" style="font-size:12px">Caliber ${cal}</span></span>${btn("Sell", "ghost")}</div>`).join("")}</div>
+	</section>`;
+
+const wealthC = () => `
+	<p class="hostnote">No Wealth tab. This band sits at the top of the Gear tab, and what's owned is the Gear list's "Owned" filter.</p>
+	<section class="stack stack--tight">${h("Wealth", "5 Wealth · 1 unspent")}
+		<div class="band" style="gap:22px">
+			<span class="line">${t("Lifestyle")}${rank(2)}</span><span class="line">${t("Spending cash")}${rank(1)}</span><span class="line">${t("Possessions")}${rank(1)}</span>
+			${fact("Cash on hand", "$100")}<span style="margin-left:auto">${ibtn("dots", "Move wealth, spend reputation")}</span>
+		</div>
+		<ul class="rows"><li>${I.chev}<span class="name t">What Lifestyle 2 gives</span><span class="note t">Houses 6 · personal vehicle Caliber I · Appearance +0</span></li></ul>
+	</section>
+	<div class="ghost-block">The Gear page follows: checks, load, and one gear list filtered to Mission, Owned or All. Selling is in each owned row's menu.</div>`;
+
+/* ---------- The picker ---------- */
+const PAGES = {
+	field: { label: "Field", letter: "F", designs: [fieldA, fieldB, fieldC], rec: 0 },
+	abilities: { label: "Abilities", letter: "A", designs: [abilitiesA, abilitiesB, abilitiesC], rec: 2 },
+	gear: { label: "Gear", letter: "G", designs: [gearA, gearB, gearC], rec: 0 },
+	dossier: { label: "Dossier", letter: "D", designs: [dossierA, dossierB, dossierC], rec: 1 },
+	career: { label: "Career", letter: "C", designs: [careerA, careerB, careerC], rec: 2 },
+	wealth: { label: "Wealth", letter: "W", designs: [wealthA, wealthB, wealthC], rec: 2 }
+};
+const DESIGNS = [
+	{ key: "a", name: "A · Ledger", why: ["Everything is a one-line row on a rule, with numbers in columns, so the eye runs straight down.", "No boxed buttons: a tinted value is the thing you press to roll, and the rare actions are plain words at a row's end.", "Densest of the three. Most fits without scrolling; least decoration."] },
+	{ key: "b", name: "B · Cards", why: ["Each thing is a card with its own facts and one filled button, so it's plain what belongs together and what to press.", "Biggest targets and the most air. Friendliest to a new player.", "Takes the most room: expect more scrolling on a full agent."] },
+	{ key: "c", name: "C · Focus", why: ["A short list at the left, and the chosen entry at the right with its full text and its buttons.", "Buttons live in one place, the pane, so the list stays quiet however long it grows.", "Reading something costs a click. Best where entries have long text; heavy where there are only a few."] }
+];
+const NOTES = {
+	field: ["Column heads once, at the top; two-attribute skills name each bonus.", "Attack is the one filled button on each weapon.", "The pane shows what a bonus is made of. A bonus in the list still rolls at once."],
+	abilities: ["Two columns halve the scroll; an action sits on its row.", "Every ability's text is open, so nothing to unfold; the longest page.", "Long rules text gets a proper reading width."],
+	gear: ["One gear list with a Mission / Owned / All filter replaces five sections; the rest folds at the right.", "Sub-pages (Loadout, Picks, Common items, Owned) split the long scroll.", "Budgets stay in sight on top while you pick through the list."],
+	dossier: ["Subplots and Contacts side by side under the Profile.", "Progress and status at a glance; Call is the one filled button.", "Only a few entries here, so the split view is more than it needs."],
+	career: ["A tidy table with what each level gave, and one Level up.", "A timeline: each level a step, the next one dashed with its XP.", "Merged into Dossier as a Service record band: one tab fewer."],
+	wealth: ["One row per statistic with what it buys beside it.", "A card per statistic; what you own as cards below.", "Merged into Gear as a band: one tab fewer."]
+};
+const PALETTES = [["blue", "Paper blue (now)"], ["ink", "Warm paper, ink blue"], ["teal", "Cool grey, teal"]];
+const query = new URLSearchParams(location.search);
+const state = { page: query.get("page") || "field", design: Math.max(0, "abc".indexOf(query.get("design") || "a")), palette: query.get("palette") || "blue" };
+let picks = {};
+try { picks = JSON.parse(localStorage.getItem("agent-file-tab-picks") || "{}"); } catch { /* no storage: nothing kept */ }
+if (query.get("bare")) document.body.classList.add("bare");
+
+function buttons(holder, entries, current, choose) {
+	holder.innerHTML = "";
+	for (const [key, label] of entries) {
+		const button = document.createElement("button");
+		button.type = "button";
+		button.textContent = label;
+		button.setAttribute("aria-pressed", String(key === current));
+		button.addEventListener("click", () => choose(key));
+		holder.append(button);
+	}
+}
+
+function draw() {
+	const page = PAGES[state.page];
+	const design = DESIGNS[state.design];
+	document.documentElement.dataset.palette = state.palette;
+	buttons(document.getElementById("pages"), Object.entries(PAGES).map(([key, { label }]) => [key, picks[key] ? `${label} · ${picks[key].toUpperCase()}` : label]), state.page, (key) => { state.page = key; draw(); });
+	buttons(document.getElementById("designs"), DESIGNS.map(({ name }, index) => [index, name]), state.design, (index) => { state.design = index; draw(); });
+	buttons(document.getElementById("palettes"), PALETTES, state.palette, (key) => { state.palette = key; draw(); });
+	const picked = picks[state.page] === design.key;
+	document.getElementById("why").innerHTML = `<h1>${page.label}: ${design.name}</h1>${page.rec === state.design ? '<span class="rec">Claude\'s pick for this page</span>' : "<span></span>"}
+		<ul><li><b>On this page:</b> ${NOTES[state.page][state.design]}</li>${design.why.map((line) => `<li>${line}</li>`).join("")}</ul>
+		<div class="picker__pick"><button type="button" id="pick" aria-pressed="${picked}">${picked ? "Picked for " + page.label : "Pick this for " + page.label}</button><span>Your picks: ${Object.entries(PAGES).map(([key, { label }]) => `${label} ${picks[key] ? picks[key].toUpperCase() : "?"}`).join(" · ")}</span><span>Keys: 1 2 3, and the arrows</span></div>`;
+	document.getElementById("pick").addEventListener("click", () => {
+		if (picked) delete picks[state.page]; else picks[state.page] = design.key;
+		try { localStorage.setItem("agent-file-tab-picks", JSON.stringify(picks)); } catch { /* not kept */ }
+		draw();
+	});
+	document.getElementById("content").innerHTML = page.designs[state.design]();
+	document.getElementById("tabstrip").innerHTML = [...Object.entries(PAGES), ["notes", { letter: "N" }]].map(([key, { letter }]) => `<span${key === state.page ? ' class="on"' : ""}>${letter}</span>`).join("");
+}
+
+document.addEventListener("keydown", (event) => {
+	if (event.target.matches("input, select")) return;
+	const keys = Object.keys(PAGES);
+	if (["1", "2", "3"].includes(event.key)) state.design = Number(event.key) - 1;
+	else if (event.key === "ArrowRight") state.page = keys[(keys.indexOf(state.page) + 1) % keys.length];
+	else if (event.key === "ArrowLeft") state.page = keys[(keys.indexOf(state.page) + keys.length - 1) % keys.length];
+	else return;
+	draw();
+});
+draw();
+</script>
+</body>
+</html>

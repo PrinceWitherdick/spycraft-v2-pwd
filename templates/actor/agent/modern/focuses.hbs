@@ -31,9 +31,9 @@ tab's skills list shows the known ones under a focus skill's row. --}}
 						{{label}}
 					</label>
 					{{#if known}}
-					<label class="spycraft-focus-row__forte" data-tooltip="{{localize 'spycraft.agent.forteHint'}}">
+					<label class="spycraft-focus-row__forte">
 						<input type="checkbox" data-forte-toggle="{{../key}}" value="{{name}}" {{checked forte}} aria-label="{{name}}: {{localize 'spycraft.agent.forte'}}">
-						{{localize "spycraft.agent.forte"}}
+						<span data-tooltip="{{localize 'spycraft.agent.forteHint'}}">{{localize "spycraft.agent.forte"}}</span>
 					</label>
 					{{/if}}
 					{{#each fortes}}

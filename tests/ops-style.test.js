@@ -33,8 +33,11 @@ const PIECES = [
 const SHEET_PIECES = [
 	"spycraft-file-card", "spycraft-file-rail", "spycraft-file-head", "spycraft-dice-tray", "spycraft-list", "spycraft-list__head",
 	"spycraft-list__row", "spycraft-list__name", "spycraft-list__cell", "spycraft-list__more", "spycraft-list-tools", "spycraft-file-attrs",
-	"spycraft-weapon-card", "spycraft-shot-pips", "spycraft-file-actions", "spycraft-armor-line", "spycraft-file-more",
-	"spycraft-file-fold", "spycraft-file-gear-row", "spycraft-file-table"
+	"spycraft-weapon-card", "spycraft-file-actions", "spycraft-armor-line", "spycraft-file-more",
+	"spycraft-file-fold", "spycraft-file-gear-row", "spycraft-file-table",
+	// Design A's ledger pieces (PLAN.md, Phase 1).
+	"spycraft-file-roll", "spycraft-file-button", "spycraft-file-switch", "spycraft-file-uses", "spycraft-file-seg", "spycraft-file-band",
+	"spycraft-file-fact", "spycraft-file-cols", "spycraft-file-note", "spycraft-file-warnings"
 ];
 
 /** The windows and dialogs in the look: each carries the class and core's dark theme. */

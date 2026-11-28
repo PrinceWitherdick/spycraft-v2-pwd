@@ -2,21 +2,58 @@ import { isPending } from "../actions/build-review.js";
 import { groupActions } from "../rules/action-groups.js";
 import { applyOpsMotion, bootOps, decodeText } from "../apps/ops/motion.js";
 import { dialogClasses } from "../dialogs.js";
-import { t } from "../i18n.js";
+import { signed, t } from "../i18n.js";
 import { fileStamp } from "../rules/file-stamp.js";
 import { meterShare as share } from "../rules/meter.js";
 import { KNOWLEDGE_PIN, PIN_CAP, isPinned, prunePins, togglePin } from "../rules/pins.js";
 import { templatePath } from "../system-id.js";
 import { ALL_THEME_CLASSES, applyAgentFileTheme } from "./agent-file-theme.js";
-import { bindSearchField, watchWidth } from "./actor-sheets.js";
+import { bindFilterButtons, bindSearchField, watchWidth } from "./actor-sheets.js";
 import { AgentSheet } from "./AgentSheet.js";
 import { pickSourceOptions } from "./gear-labels.js";
+import { VEHICLE_RECORD_HEADS } from "./gear-columns.js";
+import { inventoryEntry } from "../data-models/agent.js";
+import { emptyPickCategory, gearScope, loadZones, picksOverrun } from "../rules/gear-ledger.js";
+import { loadWeightOf } from "../rules/gear.js";
+import { attackKindOf } from "../rules/combat.js";
 
 /** Past this many dice the tray shows a count rather than a die for each. */
 const TRAY_DICE = 8;
 
-/** Up to this many shots a weapon's card draws a pip for each. */
-const SHOT_PIPS = 12;
+/**
+ * Each die's outline in the tray, drawn on a 20-unit square, with its pip at the shape's middle: a d4 a triangle, a d6
+ * a square, a d8 a diamond, a d10 a kite and a d12 a pentagon. Any other size is drawn as a d6.
+ */
+const TRAY_SHAPES = Object.freeze({
+	4: { path: "M10 1.6 18.8 17.4H1.2Z", pip: 12.1 },
+	6: { path: "M4.5 1.5h11a3 3 0 0 1 3 3v11a3 3 0 0 1-3 3h-11a3 3 0 0 1-3-3v-11a3 3 0 0 1 3-3Z", pip: 10 },
+	8: { path: "M10 1 19 10 10 19 1 10Z", pip: 10 },
+	10: { path: "M10 0.8 18.2 6.2 10 19.4 1.8 6.2Z", pip: 8.4 },
+	12: { path: "M10 1.4 18.6 7.6 15.3 17.8H4.7L1.4 7.6Z", pip: 10.3 }
+});
+
+/** Up to this many uses an action draws a dot for each; past it, "n/m". */
+const USE_DOTS = 6;
+
+/**
+ * An action button as the file's action control draws it (action-button.hbs): its uses left as dots, and the words on
+ * its button, the action's own (the Abilities tab, whose row is its source) or "Use" and "Spent" (the Field tab, whose
+ * row names the action).
+ * @param {object} button A button from ruleButtons or groupActions, changed in place.
+ * @param {{own?: boolean}} [options] Whether the button says the action's name.
+ * @returns {object} The button.
+ */
+function markUses(button, { own = false } = {}) {
+	const counted = Number.isFinite(button.left) && Number.isFinite(button.max);
+	const dots = counted && button.max > 0 && button.max <= USE_DOTS
+		? Array.from({ length: button.max }, (_, index) => ({ on: index < button.left })) : [];
+	const spent = counted && button.left <= 0 && button.disabled;
+	return Object.assign(button, {
+		dots,
+		usesLabel: counted ? t("spycraft.agent.file.usesLeft", { left: button.left, max: button.max }) : button.uses ?? "",
+		useLabel: own ? button.label : t(spent ? "spycraft.agent.file.spent" : "spycraft.agent.file.use")
+	});
+}
 
 /** @type {{lang: string, format: Intl.ListFormat}|null} Joins an action's sources' names ("Witty and Playboy"), made once per language. */
 let sourceFormat = null;
@@ -46,6 +83,12 @@ export class ModernAgentSheet extends AgentSheet {
 	/** What's typed in the Abilities tab's search field, kept across redraws, as the skills search is. */
 	#abilitySearch = "";
 
+	/** The Abilities tab's filter: "all", or "actions" for the rows with a stance or action. Kept across redraws. */
+	#abilityFilter = "all";
+
+	/** The Gear list's filter, "mission", "owned" or "all", once the user picks one; until then it follows the mission. */
+	#gearFilter = null;
+
 	/** What a pin may point at as the sheet was last drawn: the skills, weapons and actions on the Field tab. */
 	#pinTargets = null;
 
@@ -56,7 +99,8 @@ export class ModernAgentSheet extends AgentSheet {
 		classes: ["spycraft-agent-modern", "spycraft-ops"],
 		position: { width: 920, height: 860 },
 		actions: {
-			togglePin: ModernAgentSheet.#onTogglePin
+			togglePin: ModernAgentSheet.#onTogglePin,
+			toggleFocuses: ModernAgentSheet.#onToggleFocuses
 		}
 	};
 
@@ -129,8 +173,26 @@ export class ModernAgentSheet extends AgentSheet {
 			pins: this.#pinsContext(field),
 			pinCap: PIN_CAP,
 			powers: this.#abilitiesContext(context),
-			kit: this.#gearTabContext(context)
+			kit: this.#gearTabContext(context),
+			career: this.#careerContext(context)
 		});
+	}
+
+	/**
+	 * The Career tab's band: the XP toward the next Career Level as a bar (Table 1.1, p29). At the top level there's no
+	 * next figure, and no bar.
+	 * @param {object} context The base sheet's, whose header has the next level's XP written out.
+	 * @returns {{next: number|null, share: number, xpLabel: string, xpLine: string}}
+	 */
+	#careerContext(context) {
+		const system = this.actor.system;
+		const next = system.nextLevel?.xp ?? null;
+		return {
+			next,
+			share: next ? share(system.xp, next) : 0,
+			xpLabel: next ? t("spycraft.agent.file.xpTo", { level: system.careerLevel + 1 }) : "",
+			xpLine: next ? `${Number(system.xp ?? 0).toLocaleString(game.i18n.lang)} / ${context.header.nextXp}` : ""
+		};
 	}
 
 	/**
@@ -172,7 +234,7 @@ export class ModernAgentSheet extends AgentSheet {
 				const weapon = weapons.get(ref);
 				return {
 					kind, ref, label: weapon.name, value: weapon.attack, action: "rollAttack", itemId: ref, icon: `fa-solid ${weapon.attackIcon}`,
-					disabled: !weapon.rollable, tooltip: weapon.attackHint ? t(weapon.attackHint) : ""
+					disabled: !weapon.rollable, tooltip: weapon.rollHint
 				};
 			}
 			const button = actions.get(ref);
@@ -181,6 +243,20 @@ export class ModernAgentSheet extends AgentSheet {
 				disabled: button.disabled, tooltip: button.tooltip
 			};
 		});
+	}
+
+	/**
+	 * Open or close a focus skill's known focuses from its "3 focuses" note, the mockup's only mark of them: the fold
+	 * under the row has no line of its own (main.hbs), so it keeps its open state (data-keep-open) as before.
+	 * @this {ModernAgentSheet}
+	 * @param {PointerEvent} _event
+	 * @param {HTMLElement} target
+	 */
+	static #onToggleFocuses(_event, target) {
+		const fold = target.closest("li")?.nextElementSibling?.querySelector(":scope > details");
+		if (!fold) return;
+		fold.open = !fold.open;
+		target.setAttribute("aria-expanded", String(fold.open));
 	}
 
 	/**
@@ -291,22 +367,94 @@ export class ModernAgentSheet extends AgentSheet {
 	#gearTabContext(context) {
 		const { carrying } = this.actor.system.loadout;
 		const gear = context.gear;
-		const light = carrying.capacity.light;
+		const { light, medium, heavy } = carrying.capacity;
 		const encumbered = gear.encumbered;
-		const items = gear.groups.reduce((sum, group) => sum + group.items.length, 0);
+		const bar = loadZones({ light, medium, heavy }, carrying.weight);
+		// Every item once, in its kind's order, the Mission Gear's own facts on its row (design A's Gear list).
+		const mission = new Map(gear.missionGear.map((row) => [row.id, row]));
+		const missionIds = new Set(mission.keys());
+		const sources = new Map(pickSourceOptions().map(({ value, label }) => [value, label]));
+		const armor = new Map(context.armor.map((row) => [row.id, row]));
+		const vehicles = new Map(context.vehicles.map((row) => [row.id, row]));
+		// Each row's pounds as the load counts them: a worn diving hardsuit's 8 lbs. underwater too (p286).
+		const underwater = this.actor.statuses.has("underwater");
+		const rows = gear.groups.flatMap((group) => group.items.map((row) => {
+			const item = this.actor.items.get(row.id);
+			const scope = gearScope(row, missionIds);
+			const pounds = item ? loadWeightOf(inventoryEntry(item), underwater) : null;
+			return {
+				...row,
+				...(mission.get(row.id) ?? {}),
+				scope,
+				weight: pounds > 0 ? Math.round(pounds * 10) / 10 : "—",
+				sourceLabel: row.source ? sources.get(row.source) ?? row.source : "",
+				details: this.#gearRowDetails(row, armor.get(row.id), vehicles.get(row.id))
+			};
+		}));
+		const counts = {
+			mission: rows.filter((row) => row.scope === "mission").length,
+			owned: rows.filter((row) => row.scope === "owned").length,
+			all: rows.length
+		};
+		// The picks by category: in play only those with a pick to their name; edit mode draws every one (§4).
+		const pickRows = gear.categories.map((category) => ({ ...category, empty: emptyPickCategory(category) }));
+		const emptyPicks = pickRows.filter((category) => category.empty).length;
 		return {
 			load: {
 				label: t("spycraft.agent.file.load", { load: gear.load }),
 				value: carrying.weight,
-				max: light,
-				meter: share(carrying.weight, light),
-				amber: !encumbered,
-				alert: encumbered,
-				tooltip: [t("spycraft.agent.file.loadHint", { light }), encumbered ? gear.encumbrance : ""].filter(Boolean).join(". ")
+				tooltip: [t("spycraft.agent.file.loadHint", { light }), encumbered ? gear.encumbrance : ""].filter(Boolean).join(". "),
+				// The bar's three zones and the marker at the weight carried (module/rules/gear-ledger.js).
+				zones: bar.zones.map((zone) => ({ ...zone, label: t(`spycraft.agent.file.loadTo.${zone.key}`, { limit: zone.to }), percent: `${(zone.share * 100).toFixed(2)}%` })),
+				marker: `${(bar.marker * 100).toFixed(2)}%`,
+				over: bar.over,
+				heavy
 			},
-			commonLine: `${gear.personalLabel} · ${gear.missionLabel}`,
-			itemsLine: t(items === 1 ? "spycraft.agent.file.itemCountOne" : "spycraft.agent.file.itemCount", { count: items })
+			rows,
+			counts,
+			filter: this.#gearFilter ?? (counts.mission ? "mission" : "all"),
+			pickRows,
+			emptyPicks,
+			emptyPicksLine: emptyPicks === 1 ? t("spycraft.agent.file.noPicksOne") : t("spycraft.agent.file.noPicks", { count: emptyPicks }),
+			// How many picks are spent past what's allowed: the total's overrun, or else the categories' (p220–221).
+			overLine: gear.picks.over ? t("spycraft.agent.file.picksOver", { count: picksOverrun(gear.picks) }) : "",
+			// The team pick's category, or none, for its fold's line.
+			teamPickLabel: gear.teamPickOptions.find((option) => option.value === (this.actor.system.gear.teamPick ?? ""))?.label ?? "",
+			commonLine: `${gear.personalLabel} · ${gear.missionLabel}`
 		};
+	}
+
+	/**
+	 * Worn armor's DR, Defense, ACP and Speed, each with its short label, those it has: the Field tab's armor line and a
+	 * gear row's details.
+	 * @param {{dr?: string, defense?: string, acp?: string, speed?: string}} facts
+	 * @returns {{key: string, label: string, value: string}[]}
+	 */
+	static #armorFacts(facts) {
+		return ["dr", "defense", "acp", "speed"].filter((key) => facts[key]).map((key) => ({ key, label: t(`spycraft.agent.file.armorFacts.${key}`), value: facts[key] }));
+	}
+
+	/**
+	 * A gear row's line under its name: worn armor's facts (DR, resistances, Defense, ACP, Speed, Notice DC), a vehicle's
+	 * record (size to range and fuel, as the Classic sheet's columns), or the row's own short line.
+	 * @param {object} row An inventory row.
+	 * @param {object} [armor] Its worn armor's entry (context.armor).
+	 * @param {object} [vehicle] Its vehicle's entry (context.vehicles).
+	 * @returns {string}
+	 */
+	#gearRowDetails(row, armor, vehicle) {
+		if (armor) {
+			const { resistances, notice } = armor.facts;
+			const fact = new Map(ModernAgentSheet.#armorFacts(armor.facts).map(({ key, label, value }) => [key, `${label} ${value}`]));
+			return [fact.get("dr"), resistances, fact.get("defense"), fact.get("acp"), fact.get("speed"), notice ? `${t("spycraft.gearColumns.noticeDc")} ${notice}` : ""]
+				.filter(Boolean).join(" · ");
+		}
+		if (vehicle) {
+			const heads = [...VEHICLE_RECORD_HEADS.head, ...VEHICLE_RECORD_HEADS.band];
+			const values = [...vehicle.columns, ...vehicle.band];
+			return heads.map((head, index) => (values[index] || values[index] === 0 ? `${t(head.short)} ${values[index]}` : "")).filter(Boolean).join(" · ");
+		}
+		return row.info ?? "";
 	}
 
 	/**
@@ -343,24 +491,28 @@ export class ModernAgentSheet extends AgentSheet {
 	 */
 	#abilitiesContext(context) {
 		const lower = (...words) => words.filter(Boolean).join(" ").toLocaleLowerCase(game.i18n.lang);
-		// A row's own buttons say only what they do; the row says where they're from.
-		const own = (buttons) => buttons.map((button) => ({ ...button, tooltip: button.hint }));
+		// A row's own buttons say only what they do, by the action's name; the row says where they're from.
+		// A row with none gives no stance or action, for the With an action filter.
+		const own = (buttons = []) => ({
+			buttons: buttons.map((button) => markUses({ ...button, tooltip: button.hint }, { own: true })),
+			hasAction: buttons.length > 0
+		});
 		const classes = context.classes.filter((cls) => cls.abilities.length).map((cls) => ({
 			id: cls.id,
 			name: cls.name,
 			abilities: cls.abilities.map((ability) => ({
 				...ability,
-				buttons: own(ability.buttons),
+				...own(ability.buttons),
 				keepOpen: `ability:${cls.id}:${ability.key}`,
 				search: lower(ability.text, cls.name)
 			}))
 		}));
-		// The feats by tree, in the order of each tree's first feat on the sheet.
+		// The feats by tree, in the order of each tree's first feat on the sheet, drawn as one list, each with its tree.
 		const trees = new Map();
 		for (const feat of context.feats) {
 			const label = feat.treeLabel || t("spycraft.agent.file.otherFeats");
 			if (!trees.has(label)) trees.set(label, []);
-			trees.get(label).push({ ...feat, buttons: own(feat.buttons), search: lower(feat.name, label) });
+			trees.get(label).push({ ...feat, treeLabel: label, ...own(feat.buttons), search: lower(feat.name, label) });
 		}
 		// The Talent and Specialty, with their actions and reminders (originRows) beside what they grant.
 		const rules = new Map(context.originRows.map((row) => [row.id, row]));
@@ -371,7 +523,7 @@ export class ModernAgentSheet extends AgentSheet {
 			return {
 				...origin,
 				label,
-				buttons: own(row?.buttons ?? []),
+				...own(row?.buttons),
 				reminders: row?.reminders ?? [],
 				search: item ? lower(item.name, label) : ""
 			};
@@ -388,8 +540,9 @@ export class ModernAgentSheet extends AgentSheet {
 		const anyOrigin = origins.some((origin) => origin.item);
 		return {
 			search: this.#abilitySearch,
+			filter: this.#abilityFilter,
 			classes,
-			feats: [...trees].map(([label, feats]) => ({ label, feats })),
+			flatFeats: [...trees.values()].flat(),
 			anyFeats,
 			origins,
 			anyOrigin,
@@ -413,10 +566,21 @@ export class ModernAgentSheet extends AgentSheet {
 			error: t("spycraft.agent.record.errorRange"),
 			threat: t("spycraft.agent.record.threatRange")
 		};
+		const skills = this.actor.system.skills;
 		const rows = context.skillColumns.flat().map((row) => {
 			const known = focusGroups.get(row.key) ?? [];
+			// A roll pill per key attribute (p89): two show the attribute each is rolled with, and each opens the roll
+			// dialog on it.
+			const bonuses = (skills[row.key]?.bonuses ?? []).map(({ attribute, total }) => ({
+				attribute,
+				abbr: t(`spycraft.attributesAbbr.${attribute}`),
+				total: signed(total)
+			}));
 			return {
 				...row,
+				bonuses,
+				twoBonuses: bonuses.length > 1,
+				lone: bonuses.length === 1 ? bonuses[0] : null,
 				ranked: row.ranks > 0,
 				search: row.label.toLocaleLowerCase(game.i18n.lang),
 				bonusTooltip: `${captions.mods} ${row.attributeMods} · ${captions.error} ${row.errorRange} · ${captions.threat} ${row.threatRange}`
@@ -432,21 +596,30 @@ export class ModernAgentSheet extends AgentSheet {
 		const sources = sourceList();
 		// The actions by where they're from, one that two sources give shown once with both counts (Witty's and Playboy's
 		// charm, p23, p26; module/rules/action-groups.js).
-		const actionGroups = groupActions([
-			...context.classes.flatMap((cls) => cls.abilities.map((ability) => ({ source: ability.text, buttons: ability.buttons }))),
-			...context.feats.map((feat) => ({ source: feat.name, buttons: feat.buttons })),
-			...context.originRows.map((origin) => ({ source: origin.name, buttons: origin.buttons }))
-		]).map((group) => {
+		const entries = [
+			...context.classes.flatMap((cls) => cls.abilities.map((ability) => ({
+				source: ability.text, buttons: ability.buttons, text: ability.hasText && { book: ability.book, description: ability.description }
+			}))),
+			...context.feats.map((feat) => ({ source: feat.name, buttons: feat.buttons, text: feat.description && { description: feat.description } })),
+			...context.originRows.map((origin) => ({ source: origin.name, buttons: origin.buttons, text: origin.description && { description: origin.description } }))
+		];
+		// What each action's source says, to open under its row: a merged action's every source's, each once.
+		const texts = new Map(entries.flatMap(({ source, buttons, text }) => (text ? buttons.map((button) => [button.ref, { source, ...text }]) : [])));
+		const textsOf = (refs) => [...new Map(refs.map((ref) => texts.get(ref)).filter(Boolean).map((text) => [text.source, text])).values()];
+		const actionGroups = groupActions(entries).map((group) => {
 			const source = sources.format(group.sources);
 			return {
 				label: source,
-				buttons: group.buttons.map((button) => Object.assign(button, {
+				buttons: group.buttons.map((button) => markUses(Object.assign(button, {
+					source,
+					texts: textsOf(button.refs),
 					tooltip: [t("spycraft.agent.file.actionFrom", { kind: t(`spycraft.agent.file.actionKinds.${kinds[button.action] ?? "action"}`), source }), button.hint]
 						.filter(Boolean).join(". ")
-				}))
+				})))
 			};
 		});
-		const [unarmed] = context.attacks.rows;
+		const [unarmed, melee, ranged] = context.attacks.rows;
+		const bases = { melee, ranged };
 		const knowledge = context.checks[0];
 		return {
 			attributes: context.attributes.map((attribute) => ({
@@ -461,19 +634,18 @@ export class ModernAgentSheet extends AgentSheet {
 			knowledge: { ...knowledge, search: knowledge.short.toLocaleLowerCase(game.i18n.lang) },
 			skillFilter: filter,
 			skillSearch: this.#skillSearch,
-			weapons: context.weapons.map((weapon) => this.#weaponCard(weapon)),
+			weapons: context.weapons.map((weapon) => this.#weaponCard(weapon, bases)),
 			// A vehicle's weapons go with it, on the Gear tab.
-			vehicleWeapons: context.vehicleWeapons.map((weapon) => this.#weaponCard(weapon)),
+			vehicleWeapons: context.vehicleWeapons.map((weapon) => this.#weaponCard(weapon, bases)),
 			unarmed,
-			actionGroups,
-			// Every action once, for the pins (#pinsContext); the same objects as the groups'.
+			// Every action once, each with its source's name, for the Actions list and the pins (#pinsContext): the same
+			// objects as the groups', so a pin's mark reaches the row.
 			actions: actionGroups.flatMap((group) => group.buttons),
 			armor: context.armor.map((armor) => {
-				const { dr, resistances, defense, acp, speed, notice } = armor.facts;
-				const fact = (key, value) => (value ? { label: t(`spycraft.agent.file.armorFacts.${key}`), value } : null);
+				const { resistances, notice } = armor.facts;
 				return {
 					...armor,
-					facts: [fact("dr", dr), fact("defense", defense), fact("acp", acp), fact("speed", speed)].filter(Boolean),
+					facts: ModernAgentSheet.#armorFacts(armor.facts),
 					tooltip: [
 						resistances && `${t("spycraft.gearColumns.resistances")}: ${resistances}`,
 						notice && `${t("spycraft.gearColumns.noticeDc")}: ${notice}`,
@@ -485,15 +657,24 @@ export class ModernAgentSheet extends AgentSheet {
 	}
 
 	/**
-	 * A weapon as the Field tab's card: its row, and its shots as pips when there are few enough to count by eye.
+	 * A weapon as the Field tab's card: its row, and its error and threat spaced as the mockup's ("1–2 / 20"). Its pill's
+	 * tooltip also gives the base attack it's built on, melee or ranged, as the Base Attacks fold under the list did.
 	 * @param {object} weapon A weapon line from the base sheet.
+	 * @param {{melee?: object, ranged?: object}} [bases] The Melee and Ranged rows of the attack bonuses.
 	 * @returns {object}
 	 */
-	#weaponCard(weapon) {
-		const ammo = weapon.ammo;
-		const pips = ammo && ammo.capacity > 0 && ammo.capacity <= SHOT_PIPS
-			? Array.from({ length: ammo.capacity }, (_, index) => ({ on: index < ammo.loaded })) : [];
-		return { ...weapon, pips, pipsLabel: ammo ? t("spycraft.agent.file.shots", { loaded: ammo.loaded, capacity: ammo.capacity }) : "" };
+	#weaponCard(weapon, bases = {}) {
+		const kind = attackKindOf(this.actor.items.get(weapon.id)?.system);
+		const base = ["unarmed", "melee"].includes(kind) ? bases.melee : bases.ranged;
+		return {
+			...weapon,
+			errorThreat: weapon.errorThreat ? String(weapon.errorThreat).replace(/\s*\/\s*/g, " / ") : weapon.errorThreat,
+			// The attack pill's words, as the shared attack button's (attack-button.hbs): an explosive's own (set it, build it).
+			rollHint: t(weapon.attackHint),
+			baseHint: base && !weapon.explosive ? `${base.label} ${base.total} = ${base.breakdown}` : "",
+			// Only an explosive's pill shows its icon (set it, build it); a plain attack is its number alone.
+			pillIcon: weapon.explosive ? weapon.attackIcon : ""
+		};
 	}
 
 	/**
@@ -523,9 +704,12 @@ export class ModernAgentSheet extends AgentSheet {
 		const dice = context.actionDice;
 		const value = system.actionDice.value;
 		const shown = Math.max(dice.start, value);
+		const warnings = context.header?.warnings?.length ?? 0;
 		return {
 			codeName: system.details.codeName?.trim() || "",
 			stamp: this.#stamp(),
+			// The warnings' folded line (header.hbs).
+			warningsLine: warnings === 1 ? t("spycraft.agent.file.thingToFix") : t("spycraft.agent.file.thingsToFix", { count: warnings }),
 			meters: {
 				health: [
 					// Blood of Heroes' temporary vitality, a second slice past the value (p84).
@@ -550,6 +734,8 @@ export class ModernAgentSheet extends AgentSheet {
 				value,
 				start: dice.start,
 				// A die for each, lit up to the pool, unless there are too many to draw.
+				// Each drawn in its own die's shape.
+				shape: TRAY_SHAPES[system.actionDice.die] ?? TRAY_SHAPES[6],
 				dice: shown <= TRAY_DICE ? Array.from({ length: shown }, (_, index) => ({ lit: index < value })) : [],
 				more: shown > TRAY_DICE ? t("spycraft.agent.file.diceMore", { count: value }) : "",
 				label: t("spycraft.agent.file.diceCount", { count: value, start: dice.start })
@@ -592,7 +778,30 @@ export class ModernAgentSheet extends AgentSheet {
 		this.#markTab(this.tabGroups.primary);
 		this.#bindSkillFilter(context.field?.skillFilter);
 		this.#bindAbilitySearch();
+		this.#bindGearFilter(context.kit?.filter);
 		this.#bindGearLines();
+	}
+
+	/**
+	 * The Gear list's filter: this mission's gear, what's owned, or all. It hides rows without a redraw, and keeps what
+	 * was picked across the next one.
+	 * @param {string} [initial]
+	 */
+	#bindGearFilter(initial) {
+		const tab = this.element.querySelector(".spycraft-file-gear");
+		if (!tab) return;
+		let filter = initial ?? "all";
+		const none = tab.querySelector("[data-gear-none]");
+		const apply = () => {
+			const rows = [...tab.querySelectorAll(".spycraft-file-gear__list > .spycraft-file-gear-row")];
+			for (const row of rows) row.hidden = filter !== "all" && row.dataset.scope !== filter;
+			if (none) none.hidden = rows.some((row) => !row.hidden);
+		};
+		bindFilterButtons(tab, "gear", filter, (choice) => { filter = this.#gearFilter = choice; }, () => {
+			apply();
+			ModernAgentSheet.#fitGearLines(tab);
+		});
+		apply();
 	}
 
 	/** @override */
@@ -607,7 +816,7 @@ export class ModernAgentSheet extends AgentSheet {
 
 	/**
 	 * The Gear tab's rows set their details on the name's line when the line has room for all of them, and under it when
-	 * it doesn't. Measured again when the tab's width changes (the tab shown, the window resized) and when a fold opens.
+	 * it doesn't. Measured again when the tab's width changes (the tab shown, the window resized) and the filter changes.
 	 * The tab is watched, not its lists: it's as big as the window, so a row moving its details never resizes it.
 	 */
 	#bindGearLines() {
@@ -616,60 +825,50 @@ export class ModernAgentSheet extends AgentSheet {
 		const tab = this.element.querySelector(".spycraft-file-gear");
 		if (!tab) return;
 		this.#gearLines = watchWidth(tab, () => ModernAgentSheet.#fitGearLines(tab));
-		// A fold's lists have no width while it's closed. The tab is drawn afresh with each render, so this goes with it.
-		tab.addEventListener("toggle", (event) => {
-			if (event.target.open) ModernAgentSheet.#fitGearLines(event.target);
-		}, { capture: true });
 	}
 
 	/**
-	 * Lays the gear rows within an element out: each row's details back under it first, then up on its line, between
-	 * the name and the controls, for every row whose line has room to show them whole. Every row is reset, then every
-	 * row measured, then every row placed, so the lists cost one layout together, not one each.
-	 * @param {HTMLElement} within The Gear tab, or a fold in it.
+	 * Lays the gear rows within an element out: each row's details back under it first, then up at the end of its name's
+	 * cell (`__main`, the Item column), for every row whose cell has room to show them whole before the Caliber column.
+	 * Every row is reset, then every row measured, then every row placed, so the lists cost one layout together, not one
+	 * each. A hidden row (the filter's) is left under.
+	 * @param {HTMLElement} within The Gear tab, or a part of it.
 	 */
 	static #fitGearLines(within) {
-		const lists = [...within.querySelectorAll(".spycraft-list:has(> .spycraft-file-gear-row)")];
-		const rows = lists.flatMap((list) => [...list.querySelectorAll(":scope > .spycraft-file-gear-row")]).map((item) => {
-			const line = item.querySelector(":scope > .spycraft-list__row");
-			return {
-				item,
-				list: item.parentElement,
-				line,
-				info: item.querySelector(".spycraft-file-gear-row__info"),
-				controls: line?.querySelector(":scope > :is(.spycraft-ready-group, .spycraft-inventory__caliber)")
-			};
-		}).filter(({ line, info }) => line && info);
+		const rows = [...within.querySelectorAll(".spycraft-list > .spycraft-file-gear-row")].map((item) => ({
+			item,
+			main: item.querySelector(":scope > .spycraft-file-gear-row__main"),
+			info: item.querySelector(".spycraft-file-gear-row__info")
+		})).filter(({ main, info }) => main && info);
 		for (const { item, info } of rows) {
 			if (info.parentElement !== item) item.append(info);
 			item.classList.remove("spycraft-file-gear-row--one-line");
 		}
-		// A list with no width (a closed fold's) keeps its rows' details under them.
-		const shown = new Set(lists.filter((list) => list.offsetWidth));
-		const measured = rows.filter(({ list }) => shown.has(list));
+		const measured = rows.filter(({ item, main }) => !item.hidden && main.offsetWidth);
 		if (!measured.length) return;
 		// The details' own width: a block's is the row's, so each is read as wide as its words, padding aside.
 		for (const { info } of measured) info.style.width = "max-content";
-		const fits = measured.filter(({ line, info, controls }) => {
-			const lead = controls?.previousElementSibling;
+		const fits = measured.filter(({ main, info }) => {
+			const lead = main.lastElementChild;
 			if (!lead) return false;
 			const style = getComputedStyle(info);
 			const width = info.getBoundingClientRect().width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-			const gap = parseFloat(getComputedStyle(line).columnGap) || 0;
-			const room = controls.getBoundingClientRect().left - lead.getBoundingClientRect().right;
-			return Math.ceil(width) + 2 * gap <= room;
+			const gap = parseFloat(getComputedStyle(main).columnGap) || 0;
+			const room = main.getBoundingClientRect().right - parseFloat(getComputedStyle(main).paddingRight) - lead.getBoundingClientRect().right;
+			return Math.ceil(width) + gap <= room;
 		});
 		for (const { info } of rows) info.style.removeProperty("width");
-		for (const { item, line, info, controls } of fits) {
-			line.insertBefore(info, controls);
+		for (const { item, main, info } of fits) {
+			main.append(info);
 			item.classList.add("spycraft-file-gear-row--one-line");
 		}
 	}
 
 	/**
-	 * The Abilities tab's search: it hides the rows whose words don't match, and any group or section it leaves with
-	 * no rows, without a redraw, and keeps what was typed across the next one (§7). Only the rows of the mode showing
-	 * count: play's proficiency pills in play, edit mode's ticks in edit mode.
+	 * The Abilities tab's search and its All / With an action filter: they hide the rows whose words don't match, or that
+	 * give no stance or action, and any group or section left with no rows, without a redraw, and keep what was typed
+	 * and picked across the next one (§7). Only the rows of the mode showing count: play's proficiency pills in play,
+	 * edit mode's ticks in edit mode.
 	 */
 	#bindAbilitySearch() {
 		this.#applyAbilitySearch = null;
@@ -681,14 +880,18 @@ export class ModernAgentSheet extends AgentSheet {
 		const none = tab.querySelector("[data-search-none]");
 		const apply = () => {
 			const text = this.#abilitySearch.trim().toLocaleLowerCase(game.i18n.lang);
+			// With an action: only the rows that give a stance or an action; a row that can't (a proficiency) goes.
+			const actions = this.#abilityFilter === "actions";
+			const narrowed = Boolean(text) || actions;
 			const otherMode = this.element.classList.contains("spycraft-editing") ? ".spycraft-play-only" : ".spycraft-edit-only";
 			const shown = (row) => !row.hidden && !row.closest(otherMode);
-			for (const row of rows) row.hidden = Boolean(text) && !row.dataset.search.includes(text);
-			// Searching, a group with rows, none of them shown, goes too; one with no rows to search (edit mode's drop
+			for (const row of rows) row.hidden = (Boolean(text) && !row.dataset.search.includes(text)) || (actions && row.dataset.hasAction !== "true");
+			// Narrowed, a group with rows, none of them shown, goes too; one with no rows to search (edit mode's drop
 			// hints) stays.
-			for (const { group, rows: inGroup } of groups) group.hidden = Boolean(text) && inGroup.length > 0 && !inGroup.some(shown);
-			if (none) none.hidden = !text || rows.some(shown);
+			for (const { group, rows: inGroup } of groups) group.hidden = narrowed && inGroup.length > 0 && !inGroup.some(shown);
+			if (none) none.hidden = !narrowed || rows.some(shown);
 		};
+		bindFilterButtons(tab, "ability", this.#abilityFilter, (choice) => { this.#abilityFilter = choice; }, apply);
 		bindSearchField(search, (text) => { this.#abilitySearch = text; }, apply);
 		this.#applyAbilitySearch = apply;
 		apply();
@@ -725,14 +928,8 @@ export class ModernAgentSheet extends AgentSheet {
 				const more = row.nextElementSibling?.matches(".spycraft-list__focuses") ? row.nextElementSibling : null;
 				if (more) more.hidden = row.hidden;
 			}
-			for (const chip of list.querySelectorAll("[data-skill-filter]")) chip.setAttribute("aria-pressed", String(chip.dataset.skillFilter === filter));
 		};
-		for (const chip of list.querySelectorAll("[data-skill-filter]")) {
-			chip.addEventListener("click", () => {
-				filter = this.#skillFilter = chip.dataset.skillFilter;
-				apply();
-			});
-		}
+		bindFilterButtons(list, "skill", filter, (choice) => { filter = this.#skillFilter = choice; }, apply);
 		bindSearchField(search, (text) => { this.#skillSearch = text; }, apply);
 		apply();
 	}

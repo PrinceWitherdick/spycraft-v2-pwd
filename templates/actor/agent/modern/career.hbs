@@ -1,12 +1,126 @@
-{{!-- The agent file's Career tab (M152): the classes, then the Career Levels with Level up in their heading (a class's
-Gain a level stands in only before the first Career Level, or when the builder can't offer one). The
-focuses and fortes are chosen at level-up, so they're here in edit mode only; in play the Field tab's skills list shows
-the known ones under a focus skill's row. The point buy and the skill-point spending are on the Field tab in edit mode,
-beside what they change. The Talent and Specialty, the proficiencies and the feats are on the Abilities tab (M151). The
-panels are the Classic sheet's Back's too (panels/). --}}
+{{!-- The agent file's Career tab (M152; design A, "Ledger"): a band with the Career Level, the classes, the XP toward the
+next level and Level up, the tab's one filled button (a class's Gain a level stands in only before the first Career
+Level, or when the builder can't offer one); then the Career Levels; then the classes. The focuses and fortes are
+chosen at level-up, so they're here in edit mode only; in play the Field tab's skills list shows the known ones under a
+focus skill's row. The Talent and Specialty, the proficiencies and the feats are on the Abilities tab (M151). --}}
 <section class="tab spycraft-tab spycraft-file-career {{tabs.career.cssClass}}" data-tab="career" data-group="primary">
-	{{> spycraft-agent-classes}}
-	{{> spycraft-agent-levels}}
+	<div class="spycraft-file-band spycraft-file-career__band">
+		<div class="spycraft-file-fact">
+			<span class="spycraft-file-fact__label">{{localize "spycraft.agent.careerLevel"}}</span>
+			<span class="spycraft-file-fact__value">{{system.careerLevel}}</span>
+		</div>
+		<div class="spycraft-file-fact">
+			<span class="spycraft-file-fact__label">{{localize "spycraft.agent.class"}}</span>
+			<span class="spycraft-file-fact__value">{{#if header.classLine}}{{header.classLine}}{{else}}{{localize "spycraft.agent.noClass"}}{{/if}}</span>
+		</div>
+		{{#if career.next}}
+		{{!-- One line, the caption, the bar and the figures, so it shares Level up's middle. --}}
+		<div class="spycraft-file-career__xp" role="meter" aria-label="{{career.xpLabel}}" aria-valuenow="{{system.xp}}" aria-valuemin="0" aria-valuemax="{{career.next}}">
+			<span class="spycraft-file-fact__label">{{career.xpLabel}}</span>
+			<span class="spycraft-file-career__xp-bar" style="--meter: {{career.share}}"></span>
+			<span class="spycraft-file-fact__value">{{career.xpLine}}</span>
+		</div>
+		{{/if}}
+		{{!-- Level up stands only beside Career Levels; before the first, a class's Gain a level takes it. --}}
+		{{#if levels.length}}{{#if levelUp}}
+		{{!-- Every choice a level brings, made in the builder's level mode before the next (p15, p29). The hint sits on
+		the wrapper, since a disabled button shows no tooltip. --}}
+		<span class="spycraft-levels__up" {{#if levelUp.hint}}data-tooltip="{{levelUp.hint}}"{{/if}}>
+			<button type="button" class="spycraft-file-button spycraft-file-button--primary" data-action="levelUp" {{disabled levelUp.disabled}}><i class="fa-solid fa-arrow-up-right-dots" inert></i><span>{{levelUp.label}}</span></button>
+		</span>
+		{{/if}}{{/if}}
+	</div>
+
+	{{#if levels.length}}
+	<section class="spycraft-file-section" aria-label="{{localize 'spycraft.agent.levels'}}">
+		<h2 class="spycraft-file-head">{{localize "spycraft.agent.levels"}}</h2>
+		<table class="spycraft-table spycraft-levels">
+			<thead>
+				<tr>
+					<th scope="col">{{localize "spycraft.agent.careerLevelShort"}}</th>
+					<th scope="col">{{localize "spycraft.agent.class"}}</th>
+					<th scope="col" data-tooltip="{{localize 'spycraft.agent.vitalityRollHint'}}">{{localize "spycraft.agent.vitalityRollColumn"}}</th>
+					<th scope="col">{{localize "spycraft.agent.vitality"}}</th>
+					<th scope="col">{{localize "spycraft.agent.skillPointsShort"}}</th>
+					<th scope="col">{{localize "spycraft.agent.increase"}}</th>
+					<th scope="col"><span class="sr-only">{{localize "spycraft.agent.loseLevel"}}</span></th>
+				</tr>
+			</thead>
+			<tbody>
+				{{#each levels}}
+				<tr class="{{#if missing}}spycraft-row--bad{{/if}}">
+					<th scope="row">{{careerLevel}}</th>
+					<td>
+						<select class="spycraft-inline-edit" name="system.advancement.{{index}}.class" aria-label="{{localize 'spycraft.agent.class'}}">
+							{{selectOptions classOptions selected=classId}}
+						</select>
+					</td>
+					<td>
+						{{#if first}}
+						<input type="hidden" name="system.advancement.{{index}}.vitality" value="{{roll}}">
+						{{!-- The first level's roll is the die's maximum (p29): the cell's value, sized as the others. --}}
+						<span>{{localize "spycraft.agent.maximum"}}</span>
+						{{else}}
+						<span class="spycraft-levels__roll">
+							<input type="number" class="spycraft-inline-edit" name="system.advancement.{{index}}.vitality" value="{{roll}}" min="0" step="1" aria-label="{{localize 'spycraft.agent.vitalityRollColumn'}}">
+							{{#if canRoll}}{{#if @root.editable}}<button type="button" class="spycraft-plain-button spycraft-icon" data-action="rollVitality" data-index="{{index}}" data-tooltip="{{localize 'spycraft.agent.rollVitality' die=die}}" aria-label="{{localize 'spycraft.agent.rollVitality' die=die}}"><i class="fa-solid fa-dice" inert></i></button>{{/if}}{{/if}}
+						</span>
+						{{/if}}
+					</td>
+					<td>{{vitalityLabel}}</td>
+					<td>{{skillPoints}}</td>
+					<td>
+						{{#if increase}}
+						<select class="spycraft-inline-edit" name="system.advancement.{{index}}.attribute" aria-label="{{localize 'spycraft.agent.increase'}}">
+							{{selectOptions attributeOptions selected=attribute blank="—"}}
+						</select>
+						{{else}}
+						<input type="hidden" name="system.advancement.{{index}}.attribute" value="">
+						{{/if}}
+					</td>
+					<td>
+						{{#if last}}{{#if @root.editable}}
+						<button type="button" class="spycraft-plain-button spycraft-icon" data-action="loseLevel" data-tooltip="{{localize 'spycraft.agent.loseLevel'}}" aria-label="{{localize 'spycraft.agent.loseLevel'}}"><i class="fa-solid fa-rotate-left" inert></i></button>
+						{{/if}}{{/if}}
+					</td>
+				</tr>
+				{{/each}}
+			</tbody>
+		</table>
+	</section>
+	{{/if}}
+
+	<section class="spycraft-file-section" aria-label="{{localize 'spycraft.agent.classes'}}">
+		<h2 class="spycraft-file-head">{{localize "spycraft.agent.classes"}}</h2>
+		{{#if classes.length}}
+		<ul class="spycraft-list spycraft-file-classes">
+			{{#each classes}}
+			<li class="spycraft-list__row spycraft-file-class" data-item-id="{{id}}">
+				<img class="spycraft-file-class__img" src="{{img}}" alt="">
+				<button type="button" class="spycraft-file-row-name spycraft-item__name" data-action="editItem">{{name}}</button>
+				<span class="spycraft-file-note spycraft-file-class__line">
+					{{tierLabel}} · {{localize "spycraft.agent.classLevel" level=level}}
+					{{#if coreAbility}}·
+					{{#if core}}{{localize "spycraft.agent.core" name=coreAbility}}{{else}}<s data-tooltip="{{localize 'spycraft.agent.coreLostHint'}}">{{coreAbility}}</s>{{/if}}
+					{{/if}}
+				</span>
+				{{#if requirementsUnmet}}<span class="spycraft-warning-text spycraft-file-class__unmet"><i class="fa-solid fa-triangle-exclamation" inert></i> {{requirementsUnmet}}</span>{{/if}}
+				<span class="spycraft-file-row__spacer"></span>
+				{{#if @root.editable}}
+				{{!-- Only while the band has no Level up (the sheet's gainLevel). --}}
+				{{#if @root.gainLevel}}
+				<button type="button" class="spycraft-file-button{{#unless @root.levelUp}} spycraft-file-button--primary{{/unless}}" data-action="gainLevel" {{#if full}}disabled{{/if}}><i class="fa-solid fa-arrow-up" inert></i><span>{{localize "spycraft.agent.gainLevel"}}</span></button>
+				{{/if}}
+				<button type="button" class="spycraft-plain-button spycraft-icon spycraft-edit-only" data-action="deleteItem" data-tooltip="{{localize 'spycraft.agent.delete'}}" aria-label="{{localize 'spycraft.agent.delete'}}"><i class="fa-solid fa-trash" inert></i></button>
+				{{/if}}
+			</li>
+			{{/each}}
+		</ul>
+		{{else}}
+		<p class="spycraft-hint">{{localize "spycraft.agent.dropClass"}}</p>
+		{{/if}}
+	</section>
+
 	<div class="spycraft-edit-only spycraft-file-career__focuses">
 		{{> spycraft-file-focuses}}
 	</div>

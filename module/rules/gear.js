@@ -857,6 +857,18 @@ export function carriedWeightOf(item, underwater) {
 }
 
 /**
+ * What an item adds to the load when it's carried (p219–220): all of them, each at carriedWeightOf, or null for gear
+ * that's never carried (a vehicle, a kit that stays put).
+ * @param {{type: string, portable?: boolean, weight: number, quantity: number, worn?: boolean, underwaterWeight?: number|null}} item
+ * @param {boolean} underwater The carrier is underwater.
+ * @returns {number|null}
+ */
+export function loadWeightOf(item, underwater) {
+	if (item.type === "vehicle" || item.portable === false) return null;
+	return carriedWeightOf(item, underwater) * item.quantity;
+}
+
+/**
  * The load a weight makes for a Strength score.
  * @param {number} strength
  * @param {number} weight Pounds carried.
@@ -1487,8 +1499,7 @@ export function deriveLoadout({
 
 	// Weight and load (p219–220). Vehicles and kits that stay put aren't carried. Underwater, a worn diving hardsuit counts
 	// only 8 lbs. (p286).
-	const carriedItems = inventory.filter((item) => item.carried && item.type !== "vehicle" && item.portable !== false);
-	const weight = Math.round(carriedItems.reduce((sum, item) => sum + carriedWeightOf(item, underwater) * item.quantity, 0) * 10) / 10;
+	const weight = Math.round(inventory.reduce((sum, item) => sum + (item.carried ? loadWeightOf(item, underwater) ?? 0 : 0), 0) * 10) / 10;
 	const load = loadFor(strength, weight, size);
 
 	// Worn armor and protective gear, Table 4.14's included, each with the

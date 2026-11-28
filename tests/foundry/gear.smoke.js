@@ -52,6 +52,56 @@ const categoryRow = (sheet, letter) => find(sheet, `input[name='system.gear.rese
 const category = (actor, letter) => actor.system.loadout.picks.categories.find((entry) => entry.key === letter);
 
 describe("gear", () => {
+	// The book's weapon pictures by kind (module/importer/book-art.js), stood in for by a test image: a service pistol's
+	// fold shows the pistol picture, captioned as its kind, under the book's text or alone; a revolver, a kind with no
+	// picture, shows none; with no import nothing new is drawn. The item's own icon is never changed.
+	it("a weapon's sheet shows the book's picture of its kind, and none for a kind without one", async () => {
+		const { setBookArtForTests } = await import("../../module/importer/book-art.js");
+		const { forgetBookText, setBookTextForTests } = await import("../../module/importer/book-text.js");
+		const { fromPack } = await import("./harness.js");
+		const { SYSTEM_PATH } = await import("../../module/system-id.js");
+		const art = `${SYSTEM_PATH}/assets/icons/macros/test-only.svg`;
+		const caption = loc("spycraft.bookArt.kind", { category: loc("spycraft.weaponCategories.servicePistol") });
+		const pistol = await fromPack("weapons", "Beretta 92, 9mm P");
+		const revolver = await fromPack("weapons", "Colt Police Positive, .38 Special");
+		const loose = await Item.create({ name: "Smoke kind pistol", type: "weapon", system: { category: "servicePistol" } });
+		const fold = async (item) => {
+			const sheet = await renderSheet(item);
+			await sheet.render();
+			await waitFor(() => sheet.rendered && sheet.element.querySelector(".spycraft-notes"), { message: `${item.name}'s description` });
+			return sheet;
+		};
+		try {
+			forgetBookText();
+			let sheet = await fold(loose);
+			expect(sheet.element.querySelector(".spycraft-book-text"), "no fold with no import").toBeNull();
+			await sheet.close();
+			setBookTextForTests({ [`weapons.${pistol.id}`]: { page: 258, text: "Smoke: a paraphrase of the pistol's write-up." } });
+			await setBookArtForTests({ "weapon.pistol": art });
+			sheet = await fold(pistol);
+			const figure = await waitFor(() => sheet.element.querySelector(".spycraft-book-text .spycraft-book-text__kind"), { message: "the pistol's kind picture" });
+			expect(figure.querySelector("img").getAttribute("src")).toBe(art);
+			expect(figure.querySelector("figcaption").textContent.trim()).toBe(caption);
+			expect(sheet.element.querySelector(".spycraft-book-text summary").textContent.trim(), "the book's page")
+				.toBe(loc("spycraft.importer.fromTheBook", { page: 258 }));
+			await sheet.close();
+			sheet = await fold(loose);
+			const alone = await waitFor(() => sheet.element.querySelector(".spycraft-book-text"), { message: "the fold with the picture alone" });
+			expect(alone.querySelector("summary").textContent.trim()).toBe(loc("spycraft.bookArt.kindSummary"));
+			expect(alone.querySelector(".spycraft-book-text__kind img")?.getAttribute("src")).toBe(art);
+			expect(alone.querySelector(".spycraft-book-text__body"), "no text").toBeNull();
+			await sheet.close();
+			sheet = await fold(revolver);
+			expect(sheet.element.querySelector(".spycraft-book-text__kind"), "no picture for a revolver").toBeNull();
+			await sheet.close();
+			expect(loose.img, "the weapon keeps its own icon").not.toBe(art);
+			expect(pistol.img).not.toBe(art);
+		} finally {
+			forgetBookText();
+			await loose.delete();
+		}
+	});
+
 	it("counts mission picks against the class codes on the Gear tab", async () => {
 		const actor = await soldier({ levels: 3 });
 		expect(actor.system.gearPicks).toBeTruthy();
@@ -64,18 +114,18 @@ describe("gear", () => {
 		expect(category(actor, "W").spent).toBe(1);
 		expect(actor.system.loadout.picks.over).toBe(false);
 		expect(categoryRow(sheet, "W").classList.contains("spycraft-row--bad")).toBe(false);
-		// Mission Gear lists the gear itself, as the record sheet's box does (p502); the picks by category sit under it.
-		const listed = find(sheet, `.tab[data-tab=gear] .spycraft-mission-gear [data-item-id="${pistol.id}"]`);
-		expect(listed.classList.contains("spycraft-item--unassigned"), "the mission pick counted").toBe(false);
-		expect(find(sheet, `.spycraft-mission-gear [data-item-id="${glock.id}"]`).classList.contains("spycraft-item--unassigned"),
-			"the Glock not yet given a source").toBe(true);
+		// The Gear list's mission rows are the gear itself, as the record sheet's box does (p502); the picks by category
+		// sit beside it.
+		const mission = (item) => find(sheet, `.tab[data-tab=gear] .spycraft-file-gear-row[data-scope=mission][data-item-id="${item.id}"]`);
+		expect(mission(pistol).classList.contains("spycraft-item--unassigned"), "the mission pick counted").toBe(false);
+		expect(mission(glock).classList.contains("spycraft-item--unassigned"), "the Glock not yet given a source").toBe(true);
 
 		// A second Weapon pick is one more than Soldier 3 gives, and a Faction agent's Charisma can't cover Weapons.
 		await redraw(sheet, () => change(rowField(sheet, glock, "system.pick.source"), "mission"));
 		expect(category(actor, "W").over).toBe(1);
 		expect(warningKeys(actor)).toContain("spycraft.warnings.picksOver");
 		expect(categoryRow(sheet, "W").classList.contains("spycraft-row--bad")).toBe(true);
-		expect(find(sheet, ".tab[data-tab=gear] .spycraft-heading .spycraft-hint--bad"), "the total marked over").toBeTruthy();
+		expect(find(sheet, ".tab[data-tab=gear] .spycraft-file-head .spycraft-hint--bad"), "the total marked over").toBeTruthy();
 		expectClean(find(sheet, ".tab[data-tab=gear]"), "the Gear tab");
 	});
 
@@ -119,9 +169,9 @@ describe("gear", () => {
 		expect(system.loadout.protection.dr).toEqual({ melee: 4, ranged: 1 });
 		expect(system.loadout.protection.armorType).toBe("M");
 		expect(find(sheet, ".tab[data-tab=gear] .spycraft-capacity__footer").innerText).toContain("4/1");
-		// Worn: a line on the Field tab, and a row of the Gear tab's armor table.
+		// Worn: a line on the Field tab, and its facts on its Gear row.
 		find(sheet, `.tab[data-tab=main] .spycraft-armor-line[data-item-id="${armor.id}"]`);
-		find(sheet, `.tab[data-tab=gear] .spycraft-armor tr[data-item-id="${armor.id}"]`);
+		expect(find(sheet, `.tab[data-tab=gear] .spycraft-file-gear-row[data-item-id="${armor.id}"] .spycraft-file-gear-row__info`).textContent).toContain("4/1");
 
 		// A shield's Defense bonus adds (p286); two suits of armor at once are flagged.
 		const [shield] = await giveItems(actor, "armor", "Shield, hobbyist’s");

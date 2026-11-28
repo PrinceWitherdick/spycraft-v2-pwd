@@ -1,0 +1,503 @@
+<title>Check Dialog Layouts</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Signika:wght@400;600;700&display=swap">
+<style>
+/* Layout: notes on the left, the mocked window on the right, one option per band; stacks to one column when narrow. */
+:root {
+	--bg: #e6e9ec;
+	--fg: #1d2327;
+	--soft: #48525a;
+	--paper: #fcfcfa;
+	--ink: #191813;
+	--box: #ffffff;
+	--tint: rgb(25 24 19 / 6%);
+	--rule: rgb(25 24 19 / 22%);
+	--btn-bg: rgb(28 93 153 / 5%);
+	--btn-edge: #8e9aa4;
+	--btn-text: #1d2327;
+	--btn-hover: #1c5d99;
+	--good: #2e7d32;
+	--warn: #8a5a00;
+	--shadow: 0 6px 22px rgb(20 30 40 / 22%);
+	--font: "Signika", "Segoe UI", system-ui, sans-serif;
+	--h: 30px;
+}
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme="light"]) {
+		--bg: #14181c; --fg: #dde4ea; --soft: #a9b4bd; --paper: #24282c; --ink: #e9e7df; --box: #1a1d20;
+		--tint: rgb(233 231 223 / 8%); --rule: rgb(233 231 223 / 26%);
+		--btn-bg: rgb(124 160 204 / 12%); --btn-edge: #6b7c8a; --btn-text: #dde4ea; --btn-hover: #7cb9e8;
+		--good: #7cc47f; --warn: #e0b050; --shadow: 0 6px 22px rgb(0 0 0 / 55%);
+		color-scheme: dark;
+	}
+}
+:root[data-theme="dark"] {
+	--bg: #14181c; --fg: #dde4ea; --soft: #a9b4bd; --paper: #24282c; --ink: #e9e7df; --box: #1a1d20;
+	--tint: rgb(233 231 223 / 8%); --rule: rgb(233 231 223 / 26%);
+	--btn-bg: rgb(124 160 204 / 12%); --btn-edge: #6b7c8a; --btn-text: #dde4ea; --btn-hover: #7cb9e8;
+	--good: #7cc47f; --warn: #e0b050; --shadow: 0 6px 22px rgb(0 0 0 / 55%);
+	color-scheme: dark;
+}
+
+body {
+	background: var(--bg);
+	color: var(--fg);
+	font-family: var(--font);
+	font-size: 15px;
+	line-height: 1.5;
+	padding-block: 28px 56px;
+	padding-left: max(16px, env(safe-area-inset-left, 0px));
+	padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.page { max-width: 1080px; margin: 0 auto; display: flex; flex-direction: column; gap: 36px; }
+h1 { font-size: 1.7rem; line-height: 1.15; margin: 0 0 8px; text-wrap: balance; }
+h2 { font-size: 1.25rem; line-height: 1.2; margin: 0; text-wrap: balance; }
+h3 { font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--soft); margin: 0; }
+p { margin: 0; max-width: 65ch; }
+.lede { color: var(--soft); }
+.shared { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 28px; margin: 0; padding: 0; list-style: none; }
+.shared li { border-top: 1.5px solid var(--ink); padding-top: 8px; font-size: 0.9rem; }
+.shared b { display: block; }
+
+.opt { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 20px 36px; align-items: start; border-top: 1.5px solid var(--ink); padding-top: 20px; }
+.opt__notes { display: flex; flex-direction: column; gap: 12px; }
+.opt__notes ul { margin: 0; padding-left: 1.1em; display: flex; flex-direction: column; gap: 4px; font-size: 0.9rem; }
+.opt__tag { font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--soft); }
+.opt__size { font-size: 0.85rem; color: var(--soft); font-variant-numeric: tabular-nums; }
+.opt__stage { min-width: 0; }
+@media (max-width: 860px) { .opt { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- The mocked window ---------- */
+.win { --w: 440px; width: 100%; max-width: var(--w); background: var(--paper); color: var(--ink); border-radius: 6px; box-shadow: var(--shadow); overflow: hidden; font-size: 13px; line-height: 1.3; }
+.win__bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 32px; padding: 0 10px; background: var(--ink); color: var(--paper); font-weight: 600; }
+.win__body { display: flex; flex-direction: column; gap: 10px; padding: 12px; }
+.t { display: block; line-height: 1; text-box: trim-both cap alphabetic; }
+
+.row { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); align-items: center; gap: 8px; }
+.lbl { font-weight: 600; }
+[title] { cursor: help; }
+.fields { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.win select, .win input[type="number"] { box-sizing: border-box; height: var(--h); min-width: 0; width: 100%; padding: 0 6px; border: 1.5px solid var(--btn-edge); border-radius: 4px; background: var(--box); color: inherit; font: inherit; }
+.win input[type="number"] { width: 4rem; flex: 0 0 auto; text-align: center; font-variant-numeric: tabular-nums; }
+.win :is(select, input, button, summary):focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; height: var(--h); padding: 0 10px; border: 1.5px solid var(--btn-edge); border-radius: 4px; background: var(--btn-bg); color: var(--btn-text); font: inherit; white-space: nowrap; cursor: pointer; flex: 0 0 auto; }
+.btn:hover { border-color: var(--btn-hover); color: var(--btn-hover); }
+.btn[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.btn--roll { width: 100%; height: 36px; font-weight: 700; font-size: 14px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip--live[aria-pressed="true"] { background: var(--warn); border-color: var(--warn); color: var(--paper); }
+.seg { display: inline-flex; min-width: 0; }
+.seg .btn { border-radius: 0; margin-left: -1.5px; position: relative; }
+.seg .btn:first-child { border-radius: 4px 0 0 4px; margin-left: 0; }
+.seg .btn:last-child { border-radius: 0 4px 4px 0; }
+.seg .btn[aria-pressed="true"] { z-index: 1; }
+
+.tick { display: flex; align-items: center; gap: 7px; }
+.tick input { width: 15px; height: 15px; margin: 0; flex: 0 0 auto; accent-color: var(--ink); }
+.ticks { display: flex; flex-direction: column; gap: 9px; }
+
+/* The read-out: an ink label chip butted to a boxed number, as on the record sheet. */
+.readout { display: flex; align-items: stretch; min-height: 38px; border: 1.5px solid var(--ink); border-radius: 4px; overflow: hidden; background: var(--box); }
+.readout__chip { display: flex; align-items: center; padding: 0 9px; background: var(--ink); color: var(--paper); font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.readout__main { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; padding: 6px 10px; flex: 1; min-width: 0; }
+.formula { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.parts { color: var(--soft); font-size: 12px; }
+.odds { margin-left: auto; font-weight: 600; color: var(--good); font-variant-numeric: tabular-nums; }
+
+.live { display: flex; align-items: center; gap: 8px; padding: 7px 9px; border-left: 3px solid var(--warn); background: var(--tint); }
+.live small { color: var(--soft); font-size: 12px; }
+
+/* Option A's fold. */
+.adv { border-top: 1.5px solid var(--rule); }
+.adv summary { display: flex; align-items: center; gap: 8px; height: 32px; cursor: pointer; list-style: none; font-weight: 700; }
+.adv summary::-webkit-details-marker { display: none; }
+.adv summary::before { content: ""; width: 0; height: 0; border-left: 6px solid currentColor; border-block: 4px solid transparent; transition: transform 0.12s; }
+.adv[open] summary::before { transform: rotate(90deg); }
+.adv__count { margin-left: auto; font-weight: 400; color: var(--soft); font-size: 12px; }
+.adv__body { display: flex; flex-direction: column; gap: 10px; padding-bottom: 4px; }
+.sub { display: flex; align-items: center; gap: 8px; margin-top: 4px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--soft); }
+.sub::after { content: ""; flex: 1; border-top: 1px solid var(--rule); }
+.sub em { font-style: normal; font-weight: 400; letter-spacing: 0; text-transform: none; }
+@media (prefers-reduced-motion: reduce) { .adv summary::before { transition: none; } }
+
+/* Number boxes with their names above, in one row. */
+.boxes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.box { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.box .t { font-size: 11px; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-block: 1px; }
+.box input[type="number"] { width: 100%; }
+
+/* Option B's panels and tally. */
+.win--b { --w: 700px; }
+.cols { display: grid; grid-template-columns: minmax(0, 1fr) 210px; gap: 12px; align-items: start; }
+.stack { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.panel { border: 1.5px solid var(--ink); border-radius: 4px; }
+.panel__head { display: flex; align-items: center; justify-content: space-between; height: 22px; padding: 0 8px; background: var(--ink); color: var(--paper); font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.panel__head em { font-style: normal; font-weight: 400; letter-spacing: 0; text-transform: none; }
+.panel__body { display: flex; flex-direction: column; gap: 9px; padding: 9px 8px; }
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.tally { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; font-variant-numeric: tabular-nums; }
+.tally li { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 24px; border-bottom: 1px solid var(--rule); }
+.tally li.total { height: 34px; border-bottom: 0; font-size: 17px; font-weight: 700; }
+.tally li.need { border: 0; color: var(--good); font-weight: 600; }
+@media (max-width: 640px) { .cols { grid-template-columns: minmax(0, 1fr); } }
+
+/* Option C. */
+.win--c { --w: 520px; }
+.bar { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px; align-items: center; }
+.bar .dc { display: flex; align-items: center; gap: 6px; }
+.line { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); align-items: center; gap: 8px; }
+.line--top { align-items: start; }
+.line--top > .lbl { margin-top: calc((var(--h) - 1cap) / 2); }
+@media (max-width: 480px) { .boxes { grid-template-columns: repeat(3, minmax(0, 1fr)); } .bar { grid-template-columns: minmax(0, 1fr) auto; } .bar select { grid-column: 1 / -1; } }
+</style>
+
+<div class="page">
+	<header>
+		<h1>Skill check dialog: three layouts</h1>
+		<p class="lede">Today the dialog stacks 10 form groups and 5 hint paragraphs on every roll, and up to 23 groups when a check has tags, a target, feats and Interests. All three options below hold the same controls and the same example: an Athletics check to Climb, with a failed try earlier in the scene. They work, so click through them.</p>
+	</header>
+
+	<section>
+		<h3>The same in all three</h3>
+		<ul class="shared">
+			<li><b>A read-out of the roll</b>The dice, the bonus, where it comes from and the odds against the DC, updating as you change things. Today only the odds show.</li>
+			<li><b>Hints on hover</b>Each hint paragraph moves to a hover hint on its label's words, as the sheets do. That alone removes 5 to 12 paragraphs.</li>
+			<li><b>Only what applies</b>Rows for tags, feats, Interests, a target or a retry still appear only when the check has them.</li>
+			<li><b>Nothing live is hidden</b>Anything the game set for you (a retry, a GC's request, a target's disposition) stays in view, marked in amber.</li>
+		</ul>
+	</section>
+
+	<!-- ================= A ================= -->
+	<section class="opt">
+		<div class="opt__notes">
+			<span class="opt__tag">Option A · recommended</span>
+			<h2>Quick roll, with an Advanced fold</h2>
+			<p>Four things show: the check, the DC, one modifier and the read-out. Everything else sits under Advanced, in four named groups. The fold says how many things you changed inside it, and remembers whether you left it open.</p>
+			<ul>
+				<li>A plain roll is pick, glance, Roll.</li>
+				<li>The fold opens by itself if the check starts with something set inside it.</li>
+				<li>Cost: one more click for Take 10 or a synergy change.</li>
+			</ul>
+			<p class="opt__size">Height here: <span class="js-h"></span>px closed. Open the fold to compare.</p>
+		</div>
+		<div class="opt__stage">
+			<div class="win" data-base="8">
+				<div class="win__bar"><span class="t">Athletics check</span><span class="t">×</span></div>
+				<div class="win__body">
+					<div class="row">
+						<label class="lbl t" for="a-check">Check</label>
+						<select id="a-check"><option>Climb (Str)</option><option>Jump (Str)</option><option>Swim (Str)</option><option>Other use</option></select>
+					</div>
+					<div class="row">
+						<label class="lbl t" for="a-dc">DC</label>
+						<div class="fields"><input id="a-dc" class="js-dc" type="number" value="20"><button class="btn" type="button">DC table</button></div>
+					</div>
+					<div class="row">
+						<label class="lbl t" for="a-mod"><span title="An unnamed modifier. Named ones (GC's call, gear, morale) are under Advanced.">Modifier</span></label>
+						<div class="fields"><input id="a-mod" type="number" value="0" data-mod></div>
+					</div>
+					<div class="live">
+						<label class="tick"><input id="a-retry" type="checkbox" checked><span class="t">A retry of a failed try</span></label>
+						<small class="t">Climb failed this scene</small>
+					</div>
+					<div class="readout">
+						<div class="readout__chip"><span class="t">Roll</span></div>
+						<div class="readout__main">
+							<span class="formula t js-formula"></span>
+							<span class="parts t">Ranks 6 · Str +2 · <span class="js-synline"></span></span>
+							<span class="odds t js-odds"></span>
+						</div>
+					</div>
+					<details class="adv">
+						<summary><span class="t">Advanced</span><span class="adv__count t js-count"></span></summary>
+						<div class="adv__body">
+							<div class="sub"><span class="t">How it's made</span></div>
+							<div class="row">
+								<span class="lbl t"><span title="Secret and passive checks are rolled blind, so only the GC sees the result.">Check type</span></span>
+								<div class="seg"><button class="btn" type="button" aria-pressed="true">Active</button><button class="btn" type="button" aria-pressed="false">Secret</button><button class="btn" type="button" aria-pressed="false">Passive</button></div>
+							</div>
+							<div class="row">
+								<span class="lbl t">Roll or take</span>
+								<div class="seg" data-die><button class="btn" type="button" aria-pressed="true" data-v="d">Roll the d20</button><button class="btn" type="button" aria-pressed="false" data-v="10">Take 10</button><button class="btn" type="button" aria-pressed="false" data-v="20">Take 20</button></div>
+							</div>
+							<div class="ticks">
+								<label class="tick"><input type="checkbox" data-pen="-5"><span class="t"><span title="−5 synergy, error range +3, and a threat costs 1 more die.">Multi-tasking</span></span></label>
+								<label class="tick"><input type="checkbox"><span class="t"><span title="An ability rolls 2 dice for each die you spend boosting this check.">Doubled action dice</span></span></label>
+							</div>
+
+							<div class="sub"><span class="t">Bonuses</span></div>
+							<div class="row">
+								<label class="lbl t" for="a-syn">Synergy</label>
+								<select id="a-syn" data-syn><option value="2" data-n="Acrobatics">Best listed for this check</option><option value="0">None</option><option value="2" data-n="Acrobatics">Acrobatics +2</option><option value="1" data-n="Resolve">Resolve +1 (not listed)</option></select>
+							</div>
+							<div class="row">
+								<label class="lbl t" for="a-gear"><span title="For checks with a Gear tag: without the gear it's −4. A kit adds its grade's benefit.">Gear</span></label>
+								<select id="a-gear"><option>The agent's own</option><option>Without it</option><option>Have it (or a Grade I kit)</option><option>Grade 2 kit</option><option>Grade 3 kit</option></select>
+							</div>
+							<div class="boxes">
+								<label class="box"><span class="t">GC's call</span><input type="number" value="0" data-mod></label>
+								<label class="box"><span class="t">Gear</span><input type="number" value="0" data-mod></label>
+								<label class="box"><span class="t">Morale</span><input type="number" value="0" data-mod></label>
+								<label class="box"><span class="t"><span title="Synergy from helpers or a directed check. Only the best synergy bonus counts.">Other synergy</span></span><input type="number" value="0" data-mod></label>
+							</div>
+
+							<div class="sub"><span class="t">This check</span></div>
+							<div class="ticks">
+								<label class="tick"><input type="checkbox"><span class="t"><span title="Hands-On tag: made with one hand.">Using only one hand</span></span></label>
+							</div>
+							<div class="row">
+								<label class="lbl t" for="a-int">Related Interests</label>
+								<select id="a-int"><option>None</option><option>1 Interest</option><option>2 Interests</option></select>
+							</div>
+
+							<div class="sub"><span class="t">Hail Mary</span><em class="t">3 d6 left</em></div>
+							<div class="ticks">
+								<label class="tick"><input type="checkbox"><span class="t">3 dice: no result cap</span></label>
+								<label class="tick"><input type="checkbox"><span class="t">4 dice: make a passive or secret check active</span></label>
+							</div>
+						</div>
+					</details>
+					<button class="btn btn--roll" type="button">Roll</button>
+				</div>
+			</div>
+		</div>
+	</section>
+
+	<!-- ================= B ================= -->
+	<section class="opt">
+		<div class="opt__notes">
+			<span class="opt__tag">Option B</span>
+			<h2>Wide, with a tally</h2>
+			<p>Nothing is hidden. The window goes wide instead of tall: three banner panels on the left (Check, Bonuses, Options) and the roll's tally on the right, line by line as the chat card will show it, with Roll under it.</p>
+			<ul>
+				<li>You see what every choice does to the total as you make it.</li>
+				<li>Reads like the record sheet: ink banners over boxed fields.</li>
+				<li>Cost: still every control at once, and at 700px it covers more of the scene.</li>
+			</ul>
+			<p class="opt__size">Height here: <span class="js-h"></span>px, always.</p>
+		</div>
+		<div class="opt__stage">
+			<div class="win win--b" data-base="8">
+				<div class="win__bar"><span class="t">Athletics check</span><span class="t">×</span></div>
+				<div class="win__body">
+					<div class="cols">
+						<div class="stack">
+							<div class="panel">
+								<div class="panel__head"><span class="t">Check</span></div>
+								<div class="panel__body">
+									<div class="row">
+										<label class="lbl t" for="b-check">Check</label>
+										<select id="b-check"><option>Climb (Str)</option><option>Jump (Str)</option><option>Swim (Str)</option><option>Other use</option></select>
+									</div>
+									<div class="row">
+										<label class="lbl t" for="b-dc">DC</label>
+										<div class="fields"><input id="b-dc" class="js-dc" type="number" value="20"><button class="btn" type="button">DC table</button></div>
+									</div>
+									<div class="live">
+										<label class="tick"><input id="b-retry" type="checkbox" checked><span class="t">A retry of a failed try</span></label>
+										<small class="t">Climb failed this scene</small>
+									</div>
+								</div>
+							</div>
+							<div class="panel">
+								<div class="panel__head"><span class="t">Bonuses</span></div>
+								<div class="panel__body">
+									<div class="pair">
+										<label class="box"><span class="t">Synergy</span><select id="b-syn" data-syn><option value="2" data-n="Acrobatics">Best listed for this check</option><option value="0">None</option><option value="2" data-n="Acrobatics">Acrobatics +2</option><option value="1" data-n="Resolve">Resolve +1 (not listed)</option></select></label>
+										<label class="box"><span class="t"><span title="For checks with a Gear tag: without the gear it's −4. A kit adds its grade's benefit.">Gear</span></span><select id="b-gear"><option>The agent's own</option><option>Without it</option><option>Have it (or a Grade I kit)</option><option>Grade 2 kit</option><option>Grade 3 kit</option></select></label>
+									</div>
+									<div class="boxes">
+										<label class="box"><span class="t">GC's call</span><input type="number" value="0" data-mod></label>
+										<label class="box"><span class="t">Gear</span><input type="number" value="0" data-mod></label>
+										<label class="box"><span class="t">Morale</span><input type="number" value="0" data-mod></label>
+										<label class="box"><span class="t"><span title="Synergy from helpers or a directed check. Only the best synergy bonus counts.">Other synergy</span></span><input type="number" value="0" data-mod></label>
+										<label class="box"><span class="t">Other</span><input type="number" value="0" data-mod></label>
+									</div>
+								</div>
+							</div>
+							<div class="panel">
+								<div class="panel__head"><span class="t">Options</span></div>
+								<div class="panel__body">
+									<div class="row">
+										<span class="lbl t"><span title="Secret and passive checks are rolled blind, so only the GC sees the result.">Check type</span></span>
+										<div class="seg"><button class="btn" type="button" aria-pressed="true">Active</button><button class="btn" type="button" aria-pressed="false">Secret</button><button class="btn" type="button" aria-pressed="false">Passive</button></div>
+									</div>
+									<div class="row">
+										<span class="lbl t">Roll or take</span>
+										<div class="seg" data-die><button class="btn" type="button" aria-pressed="true" data-v="d">Roll the d20</button><button class="btn" type="button" aria-pressed="false" data-v="10">Take 10</button><button class="btn" type="button" aria-pressed="false" data-v="20">Take 20</button></div>
+									</div>
+									<div class="pair">
+										<label class="tick"><input type="checkbox" data-pen="-5"><span class="t"><span title="−5 synergy, error range +3, and a threat costs 1 more die.">Multi-tasking</span></span></label>
+										<label class="tick"><input type="checkbox"><span class="t">Using only one hand</span></label>
+										<label class="tick"><input type="checkbox"><span class="t"><span title="An ability rolls 2 dice for each die you spend boosting this check.">Doubled action dice</span></span></label>
+									</div>
+								</div>
+							</div>
+						</div>
+						<div class="stack">
+							<div class="panel">
+								<div class="panel__head"><span class="t">Tally</span></div>
+								<div class="panel__body">
+									<ul class="tally">
+										<li><span class="t">Die</span><span class="t js-die"></span></li>
+										<li><span class="t">Ranks</span><span class="t">+6</span></li>
+										<li><span class="t">Strength</span><span class="t">+2</span></li>
+										<li><span class="t js-synname"></span><span class="t js-syn"></span></li>
+										<li><span class="t">Your modifiers</span><span class="t js-mods"></span></li>
+										<li class="total"><span class="t">Total</span><span class="t js-formula"></span></li>
+										<li class="need"><span class="t js-odds"></span></li>
+									</ul>
+								</div>
+							</div>
+							<div class="panel">
+								<div class="panel__head"><span class="t">Hail Mary</span><em class="t">3 d6 left</em></div>
+								<div class="panel__body">
+									<label class="tick"><input type="checkbox"><span class="t">3 dice: no result cap</span></label>
+									<label class="tick"><input type="checkbox"><span class="t"><span title="4 dice: make a passive or secret check active">4 dice: make it active</span></span></label>
+								</div>
+							</div>
+							<button class="btn btn--roll" type="button">Roll</button>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+	</section>
+
+	<!-- ================= C ================= -->
+	<section class="opt">
+		<div class="opt__notes">
+			<span class="opt__tag">Option C</span>
+			<h2>One compact sheet of chips</h2>
+			<p>Nothing is hidden and nothing folds. The check and DC share one bar, every choice of one from a few is a segmented bar, every yes or no is a chip you press, and the named modifiers are one row of boxes.</p>
+			<ul>
+				<li>Fastest for someone who knows the rules: every option is one press away.</li>
+				<li>About half today's height at the usual width.</li>
+				<li>Cost: the densest of the three. New players get no cue for what to ignore, and chips rely on hover hints.</li>
+			</ul>
+			<p class="opt__size">Height here: <span class="js-h"></span>px, always.</p>
+		</div>
+		<div class="opt__stage">
+			<div class="win win--c" data-base="8">
+				<div class="win__bar"><span class="t">Athletics check</span><span class="t">×</span></div>
+				<div class="win__body">
+					<div class="bar">
+						<select id="c-check" aria-label="Check"><option>Climb (Str)</option><option>Jump (Str)</option><option>Swim (Str)</option><option>Other use</option></select>
+						<label class="dc"><span class="lbl t">DC</span><input id="c-dc" class="js-dc" type="number" value="20"></label>
+						<button class="btn" type="button">DC table</button>
+					</div>
+					<div class="readout">
+						<div class="readout__chip"><span class="t">Roll</span></div>
+						<div class="readout__main">
+							<span class="formula t js-formula"></span>
+							<span class="parts t">Ranks 6 · Str +2 · <span class="js-synline"></span></span>
+							<span class="odds t js-odds"></span>
+						</div>
+					</div>
+					<div class="line">
+						<span class="lbl t">Roll</span>
+						<div class="seg" data-die><button class="btn" type="button" aria-pressed="true" data-v="d">Roll the d20</button><button class="btn" type="button" aria-pressed="false" data-v="10">Take 10</button><button class="btn" type="button" aria-pressed="false" data-v="20">Take 20</button></div>
+					</div>
+					<div class="line">
+						<span class="lbl t"><span title="Secret and passive checks are rolled blind, so only the GC sees the result.">Type</span></span>
+						<div class="seg"><button class="btn" type="button" aria-pressed="true">Active</button><button class="btn" type="button" aria-pressed="false">Secret</button><button class="btn" type="button" aria-pressed="false">Passive</button></div>
+					</div>
+					<div class="line line--top">
+						<span class="lbl t">Options</span>
+						<div class="chips">
+							<button class="btn chip--live" type="button" aria-pressed="true" title="Climb failed this scene. Unpress for a different task with the same check.">Retry of a failed try</button>
+							<button class="btn" type="button" aria-pressed="false" data-pen="-5" title="−5 synergy, error range +3, and a threat costs 1 more die.">Multi-tasking</button>
+							<button class="btn" type="button" aria-pressed="false">One hand</button>
+							<button class="btn" type="button" aria-pressed="false" title="An ability rolls 2 dice for each die you spend boosting this check.">Doubled action dice</button>
+						</div>
+					</div>
+					<div class="line">
+						<label class="lbl t" for="c-syn">Synergy</label>
+						<div class="pair">
+							<select id="c-syn" data-syn><option value="2" data-n="Acrobatics">Best listed for this check</option><option value="0">None</option><option value="2" data-n="Acrobatics">Acrobatics +2</option><option value="1" data-n="Resolve">Resolve +1 (not listed)</option></select>
+							<select id="c-gear" aria-label="Gear" title="For checks with a Gear tag: without the gear it's −4. A kit adds its grade's benefit."><option>Gear: the agent's own</option><option>Gear: without it</option><option>Gear: have it (or a Grade I kit)</option><option>Gear: Grade 2 kit</option><option>Gear: Grade 3 kit</option></select>
+						</div>
+					</div>
+					<div class="line line--top">
+						<span class="lbl t">Modifiers</span>
+						<div class="boxes">
+							<label class="box"><input type="number" value="0" data-mod><span class="t">GC's call</span></label>
+							<label class="box"><input type="number" value="0" data-mod><span class="t">Gear</span></label>
+							<label class="box"><input type="number" value="0" data-mod><span class="t">Morale</span></label>
+							<label class="box"><input type="number" value="0" data-mod><span class="t"><span title="Synergy from helpers or a directed check. Only the best synergy bonus counts.">Other synergy</span></span></label>
+							<label class="box"><input type="number" value="0" data-mod><span class="t">Other</span></label>
+						</div>
+					</div>
+					<div class="line line--top">
+						<span class="lbl t"><span title="3 d6 left">Hail Mary</span></span>
+						<div class="chips">
+							<button class="btn" type="button" aria-pressed="false">3 dice: no result cap</button>
+							<button class="btn" type="button" aria-pressed="false" title="4 dice: make a passive or secret check active">4 dice: make it active</button>
+						</div>
+					</div>
+					<button class="btn btn--roll" type="button">Roll</button>
+				</div>
+			</div>
+		</div>
+	</section>
+</div>
+
+<script>
+// Words in a button sit in a trimmed block, so they centre on their capitals.
+document.querySelectorAll(".btn").forEach((b) => { b.innerHTML = '<span class="t">' + b.innerHTML + "</span>"; });
+
+const signed = (n) => (n < 0 ? "−" + Math.abs(n) : "+" + n);
+
+document.querySelectorAll(".win").forEach((win) => {
+	const set = (sel, text) => win.querySelectorAll(sel).forEach((el) => { el.textContent = text; });
+	const size = win.closest(".opt").querySelector(".js-h");
+	const update = () => {
+		let mods = 0;
+		win.querySelectorAll("input[data-mod]").forEach((i) => { mods += Number(i.value) || 0; });
+		win.querySelectorAll('input[data-pen]:checked, [data-pen][aria-pressed="true"]').forEach((e) => { mods += Number(e.dataset.pen); });
+		const synSel = win.querySelector("[data-syn]");
+		const syn = Number(synSel.value);
+		const synName = synSel.selectedOptions[0].dataset.n;
+		const bonus = Number(win.dataset.base) + syn + mods;
+		const die = win.querySelector('.seg[data-die] [aria-pressed="true"]').dataset.v;
+		const dc = Number(win.querySelector(".js-dc").value);
+		set(".js-formula", (die === "d" ? "1d20" : die) + (bonus < 0 ? " − " : " + ") + Math.abs(bonus));
+		set(".js-die", die === "d" ? "1d20" : "Take " + die);
+		set(".js-syn", signed(syn));
+		set(".js-synname", synName ? "Synergy, " + synName : "Synergy");
+		set(".js-synline", synName ? synName + " " + signed(syn) : "no synergy");
+		set(".js-mods", signed(mods));
+		let odds = "DC unknown";
+		if (dc && die !== "d") odds = Number(die) + bonus >= dc ? "Meets DC " + dc : "Short of DC " + dc;
+		else if (dc) {
+			const need = dc - bonus;
+			const pct = Math.max(0, Math.min(100, (21 - need) * 5));
+			odds = "Needs " + Math.max(1, need) + "+ · " + pct + "%";
+		}
+		set(".js-odds", odds);
+		const adv = win.querySelector(".adv__body");
+		if (adv) {
+			let n = 0;
+			adv.querySelectorAll('input[type="number"]').forEach((i) => { if (Number(i.value)) n += 1; });
+			n += adv.querySelectorAll('input[type="checkbox"]:checked').length;
+			adv.querySelectorAll("select").forEach((s) => { if (s.selectedIndex) n += 1; });
+			adv.querySelectorAll(".seg").forEach((s) => { if (s.firstElementChild.getAttribute("aria-pressed") !== "true") n += 1; });
+			set(".js-count", n ? n + " changed" : "all standard");
+		}
+		if (size) size.textContent = win.offsetHeight;
+	};
+	win.addEventListener("input", update);
+	win.addEventListener("toggle", update, true);
+	win.addEventListener("click", (event) => {
+		const btn = event.target.closest(".btn[aria-pressed]");
+		if (!btn) return;
+		const seg = btn.closest(".seg");
+		if (seg) seg.querySelectorAll(".btn").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+		else btn.setAttribute("aria-pressed", String(btn.getAttribute("aria-pressed") !== "true"));
+		update();
+	});
+	update();
+	if (document.fonts) document.fonts.ready.then(update);
+});
+</script>

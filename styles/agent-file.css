@@ -18,8 +18,16 @@
 }
 
 .spycraft-agent-modern.spycraft-ops {
+	/* The tabs' sizes, so what stands side by side matches by one value: a button, select or field (the filter bar's
+	fields too), a small square control or field beside words (a pin, a switch, a reload, an inline number), and a
+	one-line row. */
+	--spycraft-file-control: 1.75rem;
+	--spycraft-file-small: 1.5rem;
+	--spycraft-file-row: 2.25rem;
 	--spycraft-file-rail: 13.75rem;
 	--spycraft-file-gap: 0.75rem;
+	/* The file card's photo off the Field tab, where the card is one line; the tab rail stands at that card's foot. */
+	--spycraft-file-photo-small: 2.25rem;
 }
 
 .spycraft-agent-modern.spycraft-ops > .window-content {
@@ -32,9 +40,11 @@
 	padding: var(--spycraft-file-gap) var(--spycraft-file-gap) 0;
 }
 
-/* The tab rail off the window's right edge, in the frame's metal: it starts at the file card's foot. */
+/* The tab rail off the window's right edge, in the frame's metal. It stands at one height on every tab, so a tab's
+button never moves under the pointer: the one-line card's foot (the gap over the card, the small photo and its mat, and
+the card's padding; see "Off the Field tab" below). The Field tab's taller card runs on beside its top. */
 .spycraft-agent-modern.spycraft-ops nav.spycraft-tab-rail {
-	--spycraft-rail-top: 7.5rem;
+	--spycraft-rail-top: calc(var(--spycraft-file-gap) + var(--spycraft-file-photo-small) + 2 * 0.25rem + 2 * 0.4rem);
 	border-color: var(--spycraft-ops-chrome-lo);
 	background: linear-gradient(90deg, var(--spycraft-ops-chrome-lo), var(--spycraft-ops-chrome) 60%, var(--spycraft-ops-chrome-hi));
 }
@@ -83,29 +93,34 @@ moves and a focus ring by its edge isn't cut off (as classic.css's tab does). */
 	font-size: 0.875rem;
 }
 
-/* A section head: tracked phosphor capitals over a rule, with no bar or fill. */
+/* A section head: tracked phosphor capitals over a rule, with no bar or fill. The mockup's (agent-file-tabs.html, .h):
+12px bold at 0.14em, 26px over its rule; its far end in sentence case, dim. */
 .spycraft-agent-modern.spycraft-ops .spycraft-file-head {
 	display: flex;
 	flex-direction: row;
 	align-items: center;
 	gap: 0.5rem;
+	box-sizing: border-box;
+	min-height: 1.625rem;
 	margin: 0;
-	padding: 0 0 0.3rem;
+	padding: 0 0 0.3125rem;
 	border-bottom: 1px solid var(--spycraft-ops-edge);
 	color: var(--spycraft-ops-phosphor);
 	font-family: var(--font-body);
-	font-size: 0.8rem;
-	font-weight: 800;
+	font-size: 0.75rem;
+	font-weight: 700;
 	line-height: 1;
-	letter-spacing: var(--spycraft-ops-track);
+	letter-spacing: 0.14em;
 	text-transform: uppercase;
 }
 
 .spycraft-agent-modern.spycraft-ops .spycraft-file-head > .spycraft-file-head__end {
 	margin-inline-start: auto;
 	color: var(--spycraft-ops-dim);
-	font-weight: 700;
-	letter-spacing: 0.06em;
+	font-size: 0.8125rem;
+	font-weight: 600;
+	letter-spacing: 0.04em;
+	text-transform: none;
 }
 
 .spycraft-agent-modern.spycraft-ops .spycraft-file-section {
@@ -357,8 +372,8 @@ ones not held left in the DOM and hidden, then the button that picks another. */
 	flex: none;
 	align-items: center;
 	justify-content: center;
-	width: 1.5rem;
-	height: 1.5rem;
+	width: var(--spycraft-file-small);
+	height: var(--spycraft-file-small);
 	min-height: 0;
 	margin: 0;
 	padding: 0;
@@ -416,19 +431,6 @@ ones not held left in the DOM and hidden, then the button that picks another. */
 	opacity: 0;
 }
 
-/* A weapon's title makes room for its pin, so the numbers go under it before its name is cut short. */
-.spycraft-agent-modern.spycraft-ops .spycraft-weapon-card__title:has(> .spycraft-pin-toggle) {
-	flex-basis: 10.5rem;
-}
-
-/* An action and its pin, kept together as the row wraps. */
-.spycraft-agent-modern.spycraft-ops .spycraft-file-actions__item {
-	display: inline-flex;
-	flex-direction: row;
-	align-items: center;
-	gap: 0.125rem;
-}
-
 /* ---------- The dice tray ---------- */
 
 .spycraft-agent-modern.spycraft-ops .spycraft-dice-tray {
@@ -457,37 +459,42 @@ ones not held left in the DOM and hidden, then the button that picks another. */
 	list-style: none;
 }
 
-/* A die: a square with a pip, lit amber while it's in the pool, dark once it's spent. */
+/* A die: its own die's outline (a d4's triangle, a d6's square, ...) with a pip, lit amber while it's in the pool,
+   dark once it's spent. The sheet hands the outline to rail.hbs (TRAY_SHAPES in ModernAgentSheet.js). */
 .spycraft-agent-modern.spycraft-ops .spycraft-dice-tray__die {
-	position: relative;
+	--spycraft-die-face: var(--spycraft-ops-void);
+	--spycraft-die-edge: var(--spycraft-ops-edge-dim);
+	--spycraft-die-pip: var(--spycraft-ops-edge-dim);
+	display: block;
 	flex: none;
 	width: 1.15rem;
 	height: 1.15rem;
 	margin: 0;
-	border: 1px solid var(--spycraft-ops-edge-dim);
-	border-radius: 3px;
-	background: var(--spycraft-ops-void);
 }
 
-.spycraft-agent-modern.spycraft-ops .spycraft-dice-tray__die::after {
-	content: "";
-	position: absolute;
-	inset: 50% auto auto 50%;
-	width: 0.25rem;
-	height: 0.25rem;
-	border-radius: 50%;
-	background: var(--spycraft-ops-edge-dim);
-	translate: -50% -50%;
+.spycraft-agent-modern.spycraft-ops .spycraft-dice-tray__die > svg {
+	display: block;
+	width: 100%;
+	height: 100%;
+	overflow: visible;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-dice-tray__die path {
+	fill: var(--spycraft-die-face);
+	stroke: var(--spycraft-die-edge);
+	stroke-width: 1.1;
+	stroke-linejoin: round;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-dice-tray__die circle {
+	fill: var(--spycraft-die-pip);
 }
 
 .spycraft-agent-modern.spycraft-ops .spycraft-dice-tray__die--lit {
-	border-color: var(--spycraft-ops-amber);
-	background: var(--spycraft-ops-amber);
-	box-shadow: 0 0 0.4rem var(--spycraft-ops-glow-amber);
-}
-
-.spycraft-agent-modern.spycraft-ops .spycraft-dice-tray__die--lit::after {
-	background: var(--spycraft-ops-on-bright);
+	--spycraft-die-face: var(--spycraft-ops-amber);
+	--spycraft-die-edge: var(--spycraft-ops-amber);
+	--spycraft-die-pip: var(--spycraft-ops-on-bright);
+	filter: drop-shadow(0 0 0.2rem var(--spycraft-ops-glow-amber));
 }
 
 /* Past eight dice, a count in place of a die each. */
@@ -591,8 +598,57 @@ ones not held left in the DOM and hidden, then the button that picks another. */
 	margin: 0;
 }
 
-.spycraft-agent-modern.spycraft-ops .spycraft-file-top > :is(.spycraft-build-offer, .spycraft-warnings) {
+.spycraft-agent-modern.spycraft-ops .spycraft-file-top > :is(.spycraft-build-offer, .spycraft-warnings, .spycraft-file-warnings) {
 	margin: 0;
+}
+
+/* The warnings, folded to a line: how many, then the first, cut short; opened, the whole list under it. */
+.spycraft-agent-modern.spycraft-ops .spycraft-file-warnings {
+	border-inline-start: 3px solid var(--spycraft-ops-alert);
+	background: color-mix(in srgb, var(--spycraft-ops-alert) 8%, transparent);
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-file-warnings > summary {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	gap: 0.5rem;
+	min-height: 1.875rem;
+	padding: 0 0.625rem;
+	font-size: 0.8125rem;
+	cursor: pointer;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-file-warnings > summary > i {
+	flex: none;
+	color: var(--spycraft-ops-alert);
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-file-warnings__count {
+	flex: none;
+	color: var(--spycraft-ops-alert);
+	font-weight: 700;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-file-warnings__first {
+	flex: 1 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	color: var(--spycraft-ops-dim);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-file-warnings[open] .spycraft-file-warnings__first {
+	visibility: hidden;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-file-warnings > .spycraft-warnings {
+	margin: 0;
+	padding: 0 0.625rem 0.5rem 1.875rem;
+	border: none;
+	background: none;
+	font-size: 0.8125rem;
 }
 
 /* A manila card, the file's two: the file card at the top and the dossier's profile. Typed in the manila's ink, its
@@ -724,7 +780,9 @@ numbers too, with a folder's corner and a shadow under it. Each sets its own pap
 	--input-border-color: var(--spycraft-ops-manila-ink);
 	--input-text-color: var(--spycraft-ops-manila-ink);
 	width: 100%;
-	height: var(--spycraft-file-rule);
+	/* A full 24px press; the card's rules keep their spacing, the field reaching evenly past its line. */
+	height: max(var(--spycraft-file-rule), var(--spycraft-file-small));
+	margin-block: min(0px, calc((var(--spycraft-file-rule) - var(--spycraft-file-small)) / 2));
 	border-color: var(--spycraft-ops-manila-ink);
 	background: var(--input-background-color);
 	font-family: inherit;
@@ -776,11 +834,7 @@ the manila's shade. */
 
 /* Off the Field tab, the card is one line, the photo and the code name, so the other tabs get its height. */
 .spycraft-agent-modern.spycraft-ops:not(.spycraft-file--field) {
-	--spycraft-file-photo: 2.25rem;
-}
-
-.spycraft-agent-modern.spycraft-ops:not(.spycraft-file--field) nav.spycraft-tab-rail {
-	--spycraft-rail-top: 5rem;
+	--spycraft-file-photo: var(--spycraft-file-photo-small);
 }
 
 .spycraft-agent-modern.spycraft-ops:not(.spycraft-file--field) .spycraft-file-card {
@@ -838,35 +892,99 @@ the manila's shade. */
 
 /* ---------- The Field tab ---------- */
 
-/* The attributes: six readouts across, the modifier big, the score small under it. */
+/* The attributes: one strip of six cells, hairlines between, each one line: the name small, the modifier big, the score
+dim. */
 .spycraft-agent-modern.spycraft-ops .spycraft-file-attrs {
 	display: grid;
 	grid-template-columns: repeat(6, minmax(0, 1fr));
-	gap: 0.375rem;
+	gap: 0;
 	margin: 0;
 	padding: 0;
+	border: 1px solid var(--spycraft-ops-edge-dim);
+	border-radius: 5px;
+	background: var(--spycraft-ops-panel-raised);
 	list-style: none;
 }
 
 .spycraft-agent-modern.spycraft-ops .spycraft-file-attrs > li {
+	min-width: 0;
 	margin: 0;
+	border-inline-start: 1px solid var(--spycraft-ops-edge-dim);
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-file-attrs > li:first-child {
+	border-inline-start: none;
 }
 
 .spycraft-agent-modern.spycraft-ops .spycraft-file-attrs .spycraft-ops__tile {
-	height: 100%;
+	flex-direction: row;
+	align-items: center;
+	gap: 0.5rem;
+	height: 2.5rem;
+	padding: 0 0.25rem;
+	border: none;
+	border-radius: 0;
+	background: none;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-file-attrs :is(.spycraft-ops__tile-value, .spycraft-ops__tile-sub) {
+	display: inline-block;
+	font-variant-numeric: tabular-nums;
+}
+
+/* The mockup's strip (agent-file-tabs.html, .attr-strip): the name at 0.12em (12px, the file's floor, for the mockup's
+11px), and on paper the modifier 17px bold and the score 14px dim (the terminal's typed figures run small, so they keep
+their size). */
+.spycraft-agent-modern.spycraft-ops .spycraft-file-attrs .spycraft-ops__tile-label {
+	font-size: 0.75rem;
+	letter-spacing: 0.12em;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-file-attrs .spycraft-ops__tile-value {
+	font-size: 1.25rem;
+}
+
+.spycraft-agent-modern.spycraft-ops.spycraft-ops--paper .spycraft-file-attrs .spycraft-ops__tile-value {
+	font-size: 1.0625rem;
+}
+
+.spycraft-agent-modern.spycraft-ops.spycraft-ops--paper .spycraft-file-attrs .spycraft-ops__tile-sub {
+	font-size: 0.875rem;
+}
+
+@supports (text-box: trim-both cap alphabetic) {
+	.spycraft-agent-modern.spycraft-ops .spycraft-file-attrs .spycraft-ops__tile-sub {
+		text-box: trim-both cap alphabetic;
+	}
 }
 
 .spycraft-agent-modern.spycraft-ops .spycraft-file-attrs .spycraft-ops__tile--temp .spycraft-ops__tile-value {
 	color: var(--spycraft-ops-cyan);
 }
 
-/* Two columns, the weapons at the left and the skills at the right; one under 900px of tab. */
+/* Two columns, the attacks, actions and armor at the left and the skills at the right; one under 900px of window. The
+mockup's 1.25 to 1, 20px apart, 14px under the strip. */
 .spycraft-agent-modern.spycraft-ops .spycraft-field {
 	display: grid;
-	grid-template-columns: minmax(0, 3fr) minmax(15rem, 2fr);
-	gap: var(--spycraft-file-gap) 1rem;
+	grid-template-columns: minmax(0, 1.25fr) minmax(15rem, 1fr);
+	gap: var(--spycraft-file-gap) 1.25rem;
 	align-items: start;
 	min-width: 0;
+	margin-top: calc(0.875rem - var(--spycraft-file-gap));
+}
+
+/* Edit mode's skills carry their ranks, misc and cap too: their column takes the room they need and the attacks the
+rest, and in a window too narrow for both side by side (under 1100px) they stand under the attacks. */
+@container spycraft-agent-file (width >= 900px) {
+	.spycraft-agent-modern.spycraft-ops.spycraft-editing .spycraft-field {
+		grid-template-columns: minmax(0, 1fr) minmax(min-content, 1fr);
+	}
+}
+
+@container spycraft-agent-file (width < 1100px) {
+	.spycraft-agent-modern.spycraft-ops.spycraft-editing .spycraft-field {
+		grid-template-columns: minmax(0, 1fr);
+	}
 }
 
 .spycraft-agent-modern.spycraft-ops .spycraft-field__column {
@@ -1022,7 +1140,7 @@ the manila's shade. */
 
 .spycraft-agent-modern.spycraft-ops .spycraft-list__cell--edit > input {
 	width: 2.25rem;
-	height: 1.5rem;
+	height: var(--spycraft-file-small);
 	padding: 0 0.2rem;
 	text-align: center;
 }
@@ -1050,6 +1168,557 @@ the manila's shade. */
 	font-size: 0.85rem;
 }
 
+/* ---------- Ledger pieces ---------- */
+
+/*
+ * The tabs' own pieces (design A, "Ledger", docs/design/mockups/agent-file-tabs.html): every list a run of one-line rows
+ * on hairlines, a tinted value the one thing pressed to roll, at most one filled button to a group, the rest quiet words.
+ * The rail and the file card keep the look's capital plates.
+ */
+
+/* The roll pill: a value pressed to roll it. A block trimmed to its capitals, so its figures sit in its middle. */
+.spycraft-agent-modern.spycraft-ops .spycraft-tab .spycraft-file-roll {
+	display: inline-block;
+	flex: none;
+	box-sizing: border-box;
+	width: auto;
+	min-width: 2.4rem;
+	height: auto;
+	min-height: 0;
+	margin: 0;
+	padding: calc((1.625rem - 2px - 1cap) / 2) 0.45rem;
+	border: 1px solid transparent;
+	border-radius: 5px;
+	background: var(--spycraft-ops-tint-strong);
+	box-shadow: none;
+	color: var(--spycraft-ops-phosphor);
+	font-family: var(--font-body);
+	font-size: 0.875rem;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	line-height: 1;
+	letter-spacing: 0;
+	text-align: center;
+	text-transform: none;
+	white-space: nowrap;
+	cursor: pointer;
+	transition: background-color var(--spycraft-ops-fast), color var(--spycraft-ops-fast);
+}
+
+@supports (text-box: trim-both cap alphabetic) {
+	.spycraft-agent-modern.spycraft-ops .spycraft-tab .spycraft-file-roll {
+		text-box: trim-both cap alphabetic;
+	}
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-tab .spycraft-file-roll:is(:hover, :focus-visible):not(:disabled) {
+	border-color: var(--spycraft-ops-phosphor);
+	background: var(--spycraft-ops-phosphor);
+	color: var(--spycraft-ops-on-bright);
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-tab .spycraft-file-roll:disabled {
+	opacity: 0.5;
+	cursor: default;
+}
+
+/* An attack the wielder isn't proficient with. */
+.spycraft-agent-modern.spycraft-ops .spycraft-tab .spycraft-file-roll--bad {
+	background: color-mix(in srgb, var(--spycraft-ops-alert) 12%, transparent);
+	color: var(--spycraft-ops-alert);
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-tab .spycraft-file-roll--bad:is(:hover, :focus-visible):not(:disabled) {
+	border-color: var(--spycraft-ops-alert);
+	background: var(--spycraft-ops-alert);
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-tab .spycraft-file-roll > i {
+	margin: 0 0.3rem 0 0;
+	font-size: 0.75rem;
+}
+
+/* A pill's small caption, the attribute it's rolled with: STR +3. */
+.spycraft-agent-modern.spycraft-ops .spycraft-tab .spycraft-file-roll__cap {
+	margin-inline-end: 0.25rem;
+	font-size: 0.75rem;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	opacity: 0.8;
+}
+
+/*
+ * A tab's button, in sentence case: primary (filled, one to a group at most), quiet (tinted) or ghost (bare until
+ * hovered). Core's flex row of an icon and its words, the words a trimmed span so they sit in its middle. A shared
+ * panel's spycraft-button in a tab takes the quiet rank, and a contact's Call and Give up the ghost.
+ */
+.spycraft-agent-modern.spycraft-ops .spycraft-tab .spycraft-file-button,
+.spycraft-agent-modern.spycraft-ops .spycraft-tab .spycraft-row-actions > button,
+.spycraft-agent-modern.spycraft-ops .spycraft-tab .spycraft-button {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	gap: 0.375rem;
+	box-sizing: border-box;
+	width: auto;
+	height: var(--spycraft-file-control);
+	min-height: 0;
+	margin: 0;
+	padding: 0 0.75rem;
+	border: 1px solid transparent;
+	border-radius: 5px;
+	background: var(--spycraft-ops-tint-strong);
+	box-shadow: none;
+	color: var(--spycraft-ops-phosphor);
+	font-family: var(--font-body);
+	font-size: 0.8125rem;
+	font-weight: 600;
+	line-height: 1;
+	letter-spacing: 0;
+	text-transform: none;
+	white-space: nowrap;
+	cursor: pointer;
+	transition: border-color var(--spycraft-ops-fast), background-color var(--spycraft-ops-fast), color var(--spycraft-ops-fast);
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-tab .spycraft-file-button > i {
+	margin: 0;
+	font-size: 0.75rem;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-tab .spycraft-file-button > span {
+	display: inline-block;
+}
+
+@supports (text-box: trim-both cap alphabetic) {
+	.spycraft-agent-modern.spycraft-ops .spycraft-tab .spycraft-file-button > span {
+		text-box: trim-both cap alphabetic;
+	}
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-tab .spycraft-file-button:is(:hover, :focus-visible):not(:disabled),
+.spycraft-agent-modern.spycraft-ops .spycraft-tab .spycraft-row-actions > button:is(:hover, :focus-visible):not(:disabled),
+.spycraft-agent-modern.spycraft-ops .spycraft-tab .spycraft-button:is(:hover, :focus-visible):not(:disabled) {
+	border-color: var(--spycraft-ops-phosphor);
+	background: var(--spycraft-ops-tint-strong);
+	box-shadow: none;
+	color: var(--spycraft-ops-phosphor);
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-tab .spycraft-file-button--primary {
+	background: var(--spycraft-ops-phosphor);
+	color: var(--spycraft-ops-on-bright);
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-tab .spycraft-file-button--primary:is(:hover, :focus-visible):not(:disabled) {
+	border-color: var(--spycraft-ops-phosphor);
+	background: var(--spycraft-ops-chrome);
+	color: var(--spycraft-ops-on-bright);
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-tab .spycraft-file-button--ghost,
+.spycraft-agent-modern.spycraft-ops .spycraft-tab .spycraft-row-actions > button {
+	padding-inline: 0.4rem;
+	background: none;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-tab .spycraft-file-button--ghost:is(:hover, :focus-visible):not(:disabled),
+.spycraft-agent-modern.spycraft-ops .spycraft-tab .spycraft-row-actions > button:is(:hover, :focus-visible):not(:disabled) {
+	background: var(--spycraft-ops-tint);
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-tab .spycraft-file-button:disabled,
+.spycraft-agent-modern.spycraft-ops .spycraft-tab .spycraft-row-actions > button:disabled,
+.spycraft-agent-modern.spycraft-ops .spycraft-tab .spycraft-button:disabled {
+	border-color: transparent;
+	color: var(--spycraft-ops-dim);
+	opacity: 0.6;
+	cursor: default;
+}
+
+/* A stance's on and off: a track and its thumb, phosphor while pressed. The button is the press; the track is drawn. */
+.spycraft-agent-modern.spycraft-ops .spycraft-tab .spycraft-file-switch {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	width: 2.375rem;
+	height: var(--spycraft-file-small);
+	min-height: 0;
+	margin: 0;
+	padding: 0;
+	border: none;
+	border-radius: 0.75rem;
+	background: none;
+	box-shadow: none;
+	cursor: pointer;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-tab .spycraft-file-switch::before {
+	content: "";
+	position: relative;
+	width: 1.875rem;
+	height: 1rem;
+	border-radius: 0.5rem;
+	background:
+		radial-gradient(circle at 0.5rem 50%, var(--spycraft-ops-on-bright) 0 0.375rem, transparent 0.4rem),
+		var(--spycraft-ops-edge);
+	transition: background var(--spycraft-ops-fast);
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-tab .spycraft-file-switch[aria-pressed="true"]::before {
+	background:
+		radial-gradient(circle at 1.375rem 50%, var(--spycraft-ops-on-bright) 0 0.375rem, transparent 0.4rem),
+		var(--spycraft-ops-phosphor);
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-tab .spycraft-file-switch:focus-visible {
+	outline: 2px solid var(--spycraft-ops-phosphor);
+	outline-offset: 1px;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-tab .spycraft-file-switch:disabled {
+	opacity: 0.5;
+	cursor: default;
+}
+
+/* Uses left, as dots: filled for each left. */
+.spycraft-agent-modern.spycraft-ops .spycraft-file-uses {
+	display: inline-flex;
+	flex: none;
+	flex-direction: row;
+	align-items: center;
+	gap: 3px;
+	margin: 0;
+	padding: 0;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-file-uses > i {
+	box-sizing: border-box;
+	width: 0.5rem;
+	height: 0.5rem;
+	border: 1.5px solid var(--spycraft-ops-phosphor);
+	border-radius: 50%;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-file-uses > .spycraft-file-uses__on {
+	background: var(--spycraft-ops-phosphor);
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-file-uses--text {
+	color: var(--spycraft-ops-dim);
+	font-size: 0.8125rem;
+	font-variant-numeric: tabular-nums;
+}
+
+/* A segmented choice beside a search (Trained / All): one bordered box the field's height, the chosen one raised. Its
+padding is 1px, so each choice inside the 28px box is a full 24px press. */
+.spycraft-agent-modern.spycraft-ops .spycraft-file-seg {
+	display: inline-flex;
+	flex: none;
+	flex-direction: row;
+	align-items: stretch;
+	gap: 2px;
+	box-sizing: border-box;
+	height: var(--input-height, var(--spycraft-file-control));
+	margin: 0;
+	padding: 1px;
+	border: 1px solid var(--spycraft-ops-edge-dim);
+	border-radius: 5px;
+	background: var(--spycraft-ops-panel);
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-file-seg > button {
+	display: inline-block;
+	flex: none;
+	box-sizing: border-box;
+	width: auto;
+	height: 100%;
+	min-height: 0;
+	margin: 0;
+	padding: calc((var(--input-height, var(--spycraft-file-control)) - 4px - 1cap) / 2) 0.6rem;
+	border: none;
+	border-radius: 3px;
+	background: none;
+	box-shadow: none;
+	color: var(--spycraft-ops-dim);
+	font-family: var(--font-body);
+	font-size: 0.75rem;
+	font-weight: 600;
+	line-height: 1;
+	letter-spacing: 0;
+	text-transform: none;
+	white-space: nowrap;
+	cursor: pointer;
+}
+
+@supports (text-box: trim-both cap alphabetic) {
+	.spycraft-agent-modern.spycraft-ops .spycraft-file-seg > button {
+		text-box: trim-both cap alphabetic;
+	}
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-file-seg > button:is(:hover, :focus-visible) {
+	color: var(--spycraft-ops-text);
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-file-seg > button[aria-pressed="true"] {
+	background: var(--spycraft-ops-void);
+	box-shadow: 0 0 0 1px var(--spycraft-ops-edge);
+	color: var(--spycraft-ops-text);
+}
+
+/* A band across a tab's top: a few facts and controls on a raised bar. */
+.spycraft-agent-modern.spycraft-ops .spycraft-file-band {
+	display: flex;
+	flex-direction: row;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.625rem 1.25rem;
+	margin: 0;
+	padding: 0.625rem 0.875rem;
+	border: 1px solid var(--spycraft-ops-edge-dim);
+	border-radius: 7px;
+	background: var(--spycraft-ops-panel-raised);
+}
+
+/* A fact in a band: a small tracked caption over a bold value. */
+.spycraft-agent-modern.spycraft-ops .spycraft-file-fact {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	gap: 0.375rem;
+	margin: 0;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-file-fact__label {
+	color: var(--spycraft-ops-dim);
+	font-size: 0.75rem;
+	font-weight: 700;
+	line-height: 1;
+	letter-spacing: 0.1em;
+	text-transform: uppercase;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-file-fact__value {
+	color: var(--spycraft-ops-value);
+	font-size: 1rem;
+	font-weight: 700;
+	line-height: 1;
+	font-variant-numeric: tabular-nums;
+}
+
+/* Two columns, one when the tab is narrow (A narrow tab, below). Each column a stack of sections. */
+.spycraft-agent-modern.spycraft-ops .spycraft-file-cols {
+	display: grid;
+	/* A tab may weight its columns (the Field's 1.25 to 1, the Gear's 1.7 to 1). */
+	grid-template-columns: var(--spycraft-file-cols, minmax(0, 1fr) minmax(0, 1fr));
+	gap: var(--spycraft-file-gap) 1.25rem;
+	align-items: start;
+	min-width: 0;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-file-cols__col {
+	display: flex;
+	flex-direction: column;
+	gap: 1rem;
+	min-width: 0;
+}
+
+/* A ledger: a list whose rows are a line each, the name taking the room, notes dim, numbers in even figures. */
+.spycraft-agent-modern.spycraft-ops .spycraft-tab .spycraft-list__row {
+	min-height: var(--spycraft-file-row);
+}
+
+/*
+ * The Field tab's attacks, actions and skills, as the mockup's (agent-file-tabs.html, Field, design A): a section's
+ * head with its list straight under it, 14px between sections, and each row 36px over its rule, 4px over and under,
+ * 10px between its entries. A name in 14px semibold, a note in 12px dim, a pill's caption in 10px.
+ */
+.spycraft-agent-modern.spycraft-ops .spycraft-field__column {
+	gap: 0.875rem;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-field__column > .spycraft-file-section {
+	gap: 0;
+}
+
+.spycraft-agent-modern.spycraft-ops:not(.spycraft-editing) .spycraft-tab[data-tab="main"] .spycraft-list__row {
+	gap: 0.625rem;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-tab[data-tab="main"] .spycraft-list__row {
+	padding-block: 0.25rem;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-skills button.spycraft-skill-name {
+	font-weight: 600;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-skills .spycraft-list__mark {
+	box-sizing: border-box;
+	width: 0.4375rem;
+	height: 0.4375rem;
+	border-width: 1.5px;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-skills :is(.spycraft-list__cell--attrs, .spycraft-skills__pills) {
+	min-width: 0;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-skills .spycraft-list__cell--attrs {
+	letter-spacing: 0;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-skills .spycraft-list__count {
+	font-size: 0.75rem;
+}
+
+.spycraft-agent-modern.spycraft-ops:not(.spycraft-editing) .spycraft-skills .spycraft-skills__pills {
+	gap: 0.625rem;
+}
+
+/* An action that's spent: its button in the accent, faded, as the mockup's. */
+.spycraft-agent-modern.spycraft-ops .spycraft-tab .spycraft-file-use:disabled {
+	color: var(--spycraft-ops-phosphor);
+	opacity: 0.45;
+}
+
+/*
+ * The row tools the mockup has no room for: a weapon's draw, drop and pin, an action's pin and fold arrow. A weapon's lie
+ * over the end of its name (an action's end its row, below), hidden at rest, so the line is the mockup's; hover or focus
+ * shows them on the row's own ground, and a pinned row (or a dropped weapon) keeps them showing.
+ */
+.spycraft-agent-modern.spycraft-ops :is(.spycraft-weapon-card__tools, .spycraft-file-actions__tools-in) {
+	position: absolute;
+	inset-block: 0;
+	inset-inline-end: 0;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	gap: 0.25rem;
+	padding-inline-start: 0.375rem;
+	background: var(--spycraft-ops-void);
+	opacity: 0;
+	transition: opacity var(--spycraft-ops-fast);
+}
+
+.spycraft-agent-modern.spycraft-ops :is(.spycraft-weapon-card:is(:hover, :focus-within) .spycraft-weapon-card__tools,
+.spycraft-file-actions__item:is(:hover, :focus-within) .spycraft-file-actions__tools-in) {
+	background: linear-gradient(var(--spycraft-ops-tint), var(--spycraft-ops-tint)), var(--spycraft-ops-void);
+}
+
+.spycraft-agent-modern.spycraft-ops :is(.spycraft-weapon-card:is(:hover, :focus-within) .spycraft-weapon-card__tools,
+.spycraft-file-actions__item:is(:hover, :focus-within) .spycraft-file-actions__tools-in,
+:is(.spycraft-weapon-card__tools, .spycraft-file-actions__tools-in):has(.spycraft-pin-toggle[aria-pressed="true"], .spycraft-ready--dropped)) {
+	opacity: 1;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-weapon-card__title {
+	position: relative;
+	container: spycraft-weapon-title / inline-size;
+}
+
+/* A name cell narrower than its tools (edit mode's narrow column): they start at its start and reach right instead, so
+they stay inside the tab. */
+@container spycraft-weapon-title (width < 6rem) {
+	.spycraft-agent-modern.spycraft-ops .spycraft-weapon-card__tools {
+		inset-inline: 0 auto;
+		padding-inline: 0 0.375rem;
+	}
+}
+
+/* An action's tools end the row, after its switch or button, in a place kept at rest so every row's control lines up. */
+.spycraft-agent-modern.spycraft-ops .spycraft-tab[data-tab="main"] .spycraft-file-actions .spycraft-file-row__over {
+	gap: 0.625rem;
+	padding-inline-end: 0.375rem;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-file-actions__tools {
+	display: flex;
+	flex: none;
+	align-items: center;
+	align-self: stretch;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-file-actions__tools-in {
+	position: static;
+	padding-inline: 0;
+	background: none;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-file-actions__item:is(:hover, :focus-within) .spycraft-file-actions__tools-in {
+	background: none;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-file-actions__caret {
+	width: 0.75rem;
+	color: var(--spycraft-ops-dim);
+	font-size: 0.75rem;
+	text-align: center;
+	transition: rotate var(--spycraft-ops-fast);
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-file-actions__item:has(> details[open]) .spycraft-file-actions__caret {
+	rotate: 90deg;
+}
+
+/* The fold's own arrow, at the row's end, would sit under the switch or button the mockup ends the row with. */
+.spycraft-agent-modern.spycraft-ops .spycraft-tab[data-tab="main"] .spycraft-file-actions__fold > summary::after {
+	display: none;
+}
+
+/* A skill's "3 focuses": the button that opens its focuses, which have no line of their own in play. Trimmed to its
+capitals as the names are (a block, not a flex box), its 24px press the padding over and under them. */
+.spycraft-agent-modern.spycraft-ops .spycraft-skills button.spycraft-list__count {
+	display: block;
+	width: auto;
+	height: auto;
+	min-height: 0;
+	margin: 0;
+	padding: calc((var(--spycraft-file-small) - 1cap) / 2) 0;
+	text-box: trim-both cap alphabetic;
+	border: none;
+	background: none;
+	box-shadow: none;
+	color: var(--spycraft-ops-dim);
+	font-family: var(--font-body);
+	font-weight: 400;
+	line-height: 1;
+	cursor: pointer;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-skills button.spycraft-list__count:is(:hover, :focus-visible) {
+	color: var(--spycraft-ops-phosphor);
+	text-decoration: underline;
+}
+
+.spycraft-agent-modern.spycraft-ops:not(.spycraft-editing) .spycraft-list__focuses > .spycraft-file-more > summary {
+	display: none;
+}
+
+.spycraft-agent-modern.spycraft-ops:not(.spycraft-editing) .spycraft-list__focuses:not(:has(> .spycraft-file-more[open])) {
+	display: none;
+}
+
+.spycraft-agent-modern.spycraft-ops:not(.spycraft-editing) .spycraft-list__focuses .spycraft-list__more {
+	padding-top: 0.4rem;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-file-note {
+	flex: none;
+	color: var(--spycraft-ops-dim);
+	font-size: 0.8125rem;
+	white-space: nowrap;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-file-note b {
+	color: var(--spycraft-ops-text);
+	font-weight: 700;
+}
+
 /* ---------- Filter bar ---------- */
 
 /*
@@ -1057,7 +1726,7 @@ the manila's shade. */
  * "Layout") from --input-height; the file's fields are a step shorter than Foundry's, and the bar doesn't wrap.
  */
 .spycraft-agent-modern.spycraft-ops .spycraft-list-tools {
-	--input-height: 1.75rem;
+	--input-height: var(--spycraft-file-control);
 	flex-wrap: nowrap;
 	gap: 0.375rem;
 }
@@ -1072,7 +1741,7 @@ the manila's shade. */
 	background: var(--spycraft-ops-void);
 	color: var(--spycraft-ops-text);
 	font-family: var(--font-body);
-	font-size: 0.8rem;
+	font-size: 0.875rem;
 }
 
 .spycraft-agent-modern.spycraft-ops .spycraft-list-tools > input[type="search"]::placeholder {
@@ -1085,255 +1754,175 @@ the manila's shade. */
 	box-shadow: 0 0 0.4rem var(--spycraft-ops-glow);
 }
 
-/* ---------- Weapon cards ---------- */
+/* ---------- Attacks ---------- */
 
-/* A weapon: its attack, name and numbers on one line, its ammunition and qualities under them. */
+/*
+ * The attacks as a ledger (design A): one caption line, then a row a weapon, each a subgrid of the list so its attack,
+ * damage, error and threat, and range stand in columns under the captions. The name takes the spare width. Sized as the
+ * mockup's table (agent-file-tabs.html, .tbl): 12px between columns, a 26px caption line in 11px capitals at 0.1em, a
+ * 36px line a weapon and a 26px ammunition line under it, the rule under both.
+ */
+.spycraft-agent-modern.spycraft-ops .spycraft-weapons {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) repeat(4, auto);
+	column-gap: 0.75rem;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-weapons > :is(.spycraft-weapons__head, .spycraft-weapon-card) {
+	display: grid;
+	grid-column: 1 / -1;
+	grid-template-columns: subgrid;
+	align-items: center;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-weapons__head {
+	box-sizing: border-box;
+	min-height: 1.625rem;
+	padding-block: 0;
+	font-size: 0.75rem;
+	letter-spacing: 0.1em;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-weapons__head > :not(:first-child) {
+	text-align: right;
+}
+
+/* A weapon: its line, then its ammunition and qualities under it. */
 .spycraft-agent-modern.spycraft-ops .spycraft-weapon-card {
-	display: flex;
-	flex-direction: column;
-	gap: 0.4rem;
+	grid-template-rows: minmax(var(--spycraft-file-row), auto);
+	grid-auto-rows: minmax(1.625rem, auto);
+	row-gap: 0;
 	margin: 0;
-	padding: 0.5rem 0.375rem;
+	padding: 0 0.375rem;
 	border-bottom: 1px solid var(--spycraft-ops-edge-dim);
 }
 
-.spycraft-agent-modern.spycraft-ops .spycraft-weapon-card__line {
-	display: flex;
-	flex-direction: row;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 0.375rem 0.75rem;
-	min-width: 0;
-	margin: 0;
+/* The rule is inside the mockup's row heights: the last line gives it its pixel. */
+.spycraft-agent-modern.spycraft-ops .spycraft-weapon-card:not(:has(> .spycraft-weapon-card__ammo)) {
+	grid-template-rows: minmax(calc(var(--spycraft-file-row) - 1px), auto);
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-weapon-card:has(> .spycraft-weapon-card__ammo) {
+	grid-auto-rows: minmax(calc(1.625rem - 1px), auto);
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-weapon-card:hover {
+	background: var(--spycraft-ops-tint);
 }
 
 .spycraft-agent-modern.spycraft-ops .spycraft-weapon-card__title {
 	display: flex;
-	flex: 1 1 9rem;
 	flex-direction: row;
 	align-items: center;
-	gap: 0.5rem;
+	gap: 0.375rem;
 	min-width: 0;
+	padding-block: 0.25rem;
 }
 
+/* The name wraps onto more lines rather than being cut short. */
 .spycraft-agent-modern.spycraft-ops .spycraft-weapon-card__name {
 	flex: 0 1 auto;
 	min-width: 0;
-	overflow: hidden;
 	color: var(--spycraft-ops-chrome-hi);
-	font-weight: 700;
-	text-overflow: ellipsis;
+	font-weight: 600;
+	white-space: normal;
+	overflow-wrap: break-word;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-weapon-card__cell {
+	color: var(--spycraft-ops-value);
+	font-variant-numeric: tabular-nums;
+	text-align: right;
 	white-space: nowrap;
 }
 
-.spycraft-agent-modern.spycraft-ops .spycraft-weapon-card__numbers {
+/* The ammunition line: one dim run of words in 12px, then In hand, then Reload at its far end, 8px between. */
+.spycraft-agent-modern.spycraft-ops .spycraft-weapon-card__ammo {
 	display: flex;
-	flex: none;
+	grid-column: 1 / -1;
 	flex-direction: row;
+	flex-wrap: wrap;
 	align-items: center;
-	gap: 0.75rem;
-	margin: 0;
-}
-
-/* A number with its tiny caption over it. */
-.spycraft-agent-modern.spycraft-ops .spycraft-weapon-card__stat {
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	gap: 0.25rem;
-	margin: 0;
-}
-
-.spycraft-agent-modern.spycraft-ops .spycraft-weapon-card__stat > dt {
+	gap: 0.25rem 0.5rem;
+	min-width: 0;
 	color: var(--spycraft-ops-dim);
 	font-size: 0.75rem;
-	font-weight: 700;
-	line-height: 1;
-	letter-spacing: 0.08em;
-	text-transform: uppercase;
 }
 
-.spycraft-agent-modern.spycraft-ops .spycraft-weapon-card__stat > dd {
-	margin: 0;
-	color: var(--spycraft-ops-value);
-	font-family: var(--spycraft-ops-font-readout);
-	font-size: 1.25rem;
-	line-height: 1;
-	white-space: nowrap;
-}
-
-.spycraft-agent-modern.spycraft-ops .spycraft-weapon-card__stat--attack > dd {
-	color: var(--spycraft-ops-phosphor);
-	font-size: 1.5rem;
-}
-
-/* The attack button: a lit square with the die in it. */
-.spycraft-agent-modern.spycraft-ops .spycraft-weapon-card__attack {
-	display: flex;
-	flex: none;
-	align-items: center;
-	justify-content: center;
-	width: 1.75rem;
-	height: 1.75rem;
-	min-height: 0;
-	margin: 0;
-	padding: 0;
-	border: 1px solid var(--spycraft-ops-phosphor);
-	border-radius: 2px;
-	background: var(--spycraft-ops-edge);
-	color: var(--spycraft-ops-on-bright);
-	font-size: 0.9rem;
-	cursor: pointer;
-}
-
-.spycraft-agent-modern.spycraft-ops .spycraft-weapon-card__attack:is(:hover, :focus-visible) {
-	background: var(--spycraft-ops-phosphor);
-	box-shadow: 0 0 0.5rem var(--spycraft-ops-glow);
-}
-
-.spycraft-agent-modern.spycraft-ops .spycraft-weapon-card__attack > i {
-	margin: 0;
-}
-
-/* The ammunition line: dim, with the shots as pips. */
-.spycraft-agent-modern.spycraft-ops .spycraft-weapon-card__ammo {
-	padding-inline-start: 2.25rem;
-	color: var(--spycraft-ops-dim);
-	font-size: 0.8rem;
-}
-
-.spycraft-agent-modern.spycraft-ops .spycraft-shot-pips {
-	display: flex;
-	flex-direction: row;
-	align-items: center;
-	gap: 2px;
-	margin: 0;
-	padding: 0;
-	list-style: none;
-}
-
-.spycraft-agent-modern.spycraft-ops .spycraft-shot-pips > li {
-	width: 0.3rem;
-	height: 0.75rem;
-	margin: 0;
-	border: 1px solid var(--spycraft-ops-edge-dim);
-	border-radius: 1px;
-}
-
-.spycraft-agent-modern.spycraft-ops .spycraft-shot-pips > .spycraft-shot-pips__on {
-	border-color: var(--spycraft-ops-amber);
-	background: var(--spycraft-ops-amber);
+.spycraft-agent-modern.spycraft-ops .spycraft-weapon-card__ammo-text {
+	min-width: 0;
+	font-variant-numeric: tabular-nums;
 }
 
 .spycraft-agent-modern.spycraft-ops .spycraft-weapon-card__reloads--out {
 	color: var(--spycraft-ops-alert);
 }
 
-.spycraft-agent-modern.spycraft-ops .spycraft-weapon-card__reload {
-	display: flex;
-	flex: none;
-	align-items: center;
-	justify-content: center;
-	width: 1.5rem;
-	height: 1.5rem;
-	min-height: 0;
-	margin: 0;
-	padding: 0;
-	border: 1px solid var(--spycraft-ops-edge);
-	border-radius: 2px;
-	background: var(--spycraft-ops-tint);
+/* In hand: the mockup's accent chip, in sentence case on the pill's tint (12px, the file's floor, for its 11px). */
+.spycraft-agent-modern.spycraft-ops .spycraft-weapon-card__in-hand {
+	padding: 6px 7px;
+	border-color: transparent;
+	border-radius: 4px;
+	background: var(--spycraft-ops-tint-strong);
 	color: var(--spycraft-ops-phosphor);
+	font-family: var(--font-body);
 	font-size: 0.75rem;
-	cursor: pointer;
+	font-weight: 600;
+	letter-spacing: 0.04em;
+	text-transform: none;
 }
 
-.spycraft-agent-modern.spycraft-ops .spycraft-weapon-card__reload > i {
-	margin: 0;
-}
-
-.spycraft-agent-modern.spycraft-ops .spycraft-weapon-card__tags {
-	display: flex;
-	flex-direction: row;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 0.3rem;
+/* Reload, the line's last word, at its far end: the mockup's ghost button, at the 24px every control keeps to press. */
+.spycraft-agent-modern.spycraft-ops .spycraft-tab .spycraft-weapon-card__reload {
+	height: var(--spycraft-file-small);
 	margin-inline-start: auto;
 }
 
-.spycraft-agent-modern.spycraft-ops .spycraft-weapon-card__tags > .spycraft-ops__chip {
-	padding: 0.2rem 0.35rem;
-	font-size: 0.9rem;
+.spycraft-agent-modern.spycraft-ops .spycraft-tab .spycraft-weapon-card__reload > i {
+	font-size: 0.8125rem;
 }
 
 /* ---------- Actions and armor ---------- */
 
-/* Every button the agent's abilities and feats give, in one wrapping row (spycraft-ops__bar), a little closer. */
-.spycraft-agent-modern.spycraft-ops .spycraft-file-actions {
-	gap: 0.375rem;
+/* The actions: a row each, its name, then where it's from dim, then its switch or its dots and button, then its pin,
+the fold's caret after them. The row opens on what its source says (main.hbs). */
+.spycraft-agent-modern.spycraft-ops .spycraft-file-actions .spycraft-file-row__over {
+	gap: 0.5rem;
 }
 
-/*
- * The Field tab's actions, a source's under its name in one column (the groups make the columns, below), so each
- * button starts on the column's edge. An action keeps its own width, and its words wrap only where they'd run past the
- * column.
- */
-.spycraft-agent-modern.spycraft-ops .spycraft-file-actions:has(> .spycraft-file-actions__item) {
-	flex-direction: column;
-	align-items: flex-start;
-}
-
-/*
- * The Field tab's actions by where they're from: each source's name (a subhead) over its buttons, the groups in columns
- * of the actions' own width, so a feat that gives one button takes a cell and not a whole line.
- */
-.spycraft-agent-modern.spycraft-ops .spycraft-file-action-groups {
-	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--spycraft-file-action-column, 14rem)), 1fr));
-	gap: 0.625rem 0.375rem;
-	align-items: start;
+/* One line each, as the line lies over its fold's summary: where room runs short the source is cut first, then the name. */
+.spycraft-agent-modern.spycraft-ops .spycraft-file-actions__label {
+	flex: 1 1 auto;
 	min-width: 0;
+	overflow: hidden;
+	font-weight: 600;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 
-.spycraft-agent-modern.spycraft-ops .spycraft-file-action-group {
-	display: flex;
-	flex-direction: column;
-	gap: 0.3rem;
+/* The mockup's note size (agent-file-tabs.html, .rows .note), a step under the shared note's, so the name leads. */
+.spycraft-agent-modern.spycraft-ops .spycraft-file-actions__source {
+	flex: 0 1000 auto;
 	min-width: 0;
+	overflow: hidden;
+	font-size: 0.75rem;
+	text-overflow: ellipsis;
 }
 
-/* Its name starts on its buttons' edge. */
-.spycraft-agent-modern.spycraft-ops .spycraft-tab .spycraft-file-action-group > .spycraft-file-subhead {
-	padding: 0;
-}
-
-.spycraft-agent-modern.spycraft-ops .spycraft-file-actions > .spycraft-file-actions__item {
-	max-width: 100%;
-	min-width: 0;
-}
-
-.spycraft-agent-modern.spycraft-ops .spycraft-file-actions__item > .spycraft-ops__button {
-	flex: 0 1 auto;
-	min-width: 0;
-	white-space: normal;
-	text-align: start;
-}
-
-/* Armor worn, on one line: its name, then labelled readouts. */
-.spycraft-agent-modern.spycraft-ops .spycraft-armor-line {
-	display: flex;
-	flex-direction: row;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 0.375rem 1rem;
-	margin: 0;
-	padding: 0.25rem 0.375rem;
-}
-
+/* Armor worn: its name, then its facts as one dim line, the values bold. */
 .spycraft-agent-modern.spycraft-ops .spycraft-armor-line__name {
 	flex: 1 1 8rem;
 	min-width: 0;
 	color: var(--spycraft-ops-chrome-hi);
-	font-weight: 700;
+	font-weight: 600;
+}
+
+/* The mockup's note, 12px. */
+.spycraft-agent-modern.spycraft-ops .spycraft-armor-line > .spycraft-file-note {
+	flex: 0 1 auto;
+	font-size: 0.75rem;
+	white-space: normal;
+	text-align: right;
 }
 
 /* A section that opens: its summary a row, with the system's caret (agent-sheet-sections.css). */
@@ -1349,6 +1938,27 @@ the manila's shade. */
 	letter-spacing: 0.08em;
 	text-transform: uppercase;
 	cursor: pointer;
+}
+
+/* A skill's pills: one per key attribute, at the row's end. One is the name's twin, lit while the name is pressed. */
+.spycraft-agent-modern.spycraft-ops .spycraft-skills__pills {
+	display: inline-flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 0.25rem;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-tab .spycraft-list__row:has(> .spycraft-skill-name:is(:hover, :focus-visible)) .spycraft-skills__pills > .spycraft-file-roll[tabindex="-1"] {
+	border-color: var(--spycraft-ops-phosphor);
+	background: var(--spycraft-ops-phosphor);
+	color: var(--spycraft-ops-on-bright);
+}
+
+/* An untrained skill's pill, dimmed with its name. */
+.spycraft-agent-modern.spycraft-ops .spycraft-tab .spycraft-list__row--dim .spycraft-file-roll {
+	background: var(--spycraft-ops-tint);
+	color: var(--spycraft-ops-dim);
 }
 
 /* ---------- The Field tab, as built (M150) ---------- */
@@ -1388,55 +1998,6 @@ the manila's shade. */
 	margin: 0;
 }
 
-/* The shared attack button (attack-button.hbs) takes the card's lit square; a weapon's draw and drop buttons sit by it. */
-.spycraft-agent-modern.spycraft-ops .spycraft-weapon-card__title > button.spycraft-roll {
-	display: flex;
-	flex: none;
-	align-items: center;
-	justify-content: center;
-	width: 1.75rem;
-	height: 1.75rem;
-	min-height: 0;
-	margin: 0;
-	padding: 0;
-	border: 1px solid var(--spycraft-ops-phosphor);
-	border-radius: 2px;
-	background: var(--spycraft-ops-edge);
-	color: var(--spycraft-ops-on-bright);
-	font-size: 0.9rem;
-	cursor: pointer;
-}
-
-.spycraft-agent-modern.spycraft-ops .spycraft-weapon-card__title > button.spycraft-roll:is(:hover, :focus-visible):not(:disabled) {
-	background: var(--spycraft-ops-phosphor);
-	box-shadow: 0 0 0.5rem var(--spycraft-ops-glow);
-}
-
-.spycraft-agent-modern.spycraft-ops .spycraft-weapon-card__title > button.spycraft-roll:disabled {
-	border-color: var(--spycraft-ops-edge-dim);
-	background: none;
-	color: var(--spycraft-ops-dim);
-	cursor: default;
-}
-
-.spycraft-agent-modern.spycraft-ops .spycraft-weapon-card__title > button.spycraft-roll > i {
-	margin: 0;
-}
-
-.spycraft-agent-modern.spycraft-ops .spycraft-weapon-card__title > button.spycraft-icon-button {
-	flex: none;
-	width: 1.5rem;
-	height: 1.5rem;
-	min-height: 0;
-	margin: 0;
-	padding: 0;
-	border: 1px solid var(--spycraft-ops-edge-dim);
-	border-radius: 2px;
-	background: none;
-	color: var(--spycraft-ops-phosphor);
-	font-size: 0.75rem;
-}
-
 /* A name that opens its item: a button that reads as the name. */
 .spycraft-agent-modern.spycraft-ops :is(button.spycraft-weapon-card__name, button.spycraft-armor-line__name) {
 	display: block;
@@ -1465,41 +2026,29 @@ the manila's shade. */
 	font-size: 0.8rem;
 }
 
-/* An attack the wielder isn't proficient with. */
-.spycraft-agent-modern.spycraft-ops .spycraft-weapon-card__stat--bad > dd {
-	color: var(--spycraft-ops-alert);
-}
-
-/* The shots loaded, a field that reads as its number until clicked into. */
+/* The shots loaded, a field that reads as its number until clicked into: bold in the line's words, "7/7 shots". The
+field keeps the 24px to press; past its figures it reaches back over the space before it, so the words stay as set. */
 .spycraft-agent-modern.spycraft-ops .spycraft-weapon-card__shots {
-	display: flex;
-	flex-direction: row;
-	align-items: center;
-	color: var(--spycraft-ops-text);
-	font-family: var(--spycraft-ops-font-readout);
-	font-size: 1rem;
+	font-weight: 700;
 }
 
 .spycraft-agent-modern.spycraft-ops .spycraft-weapon-card__shots > input {
 	box-sizing: content-box;
-	width: calc(var(--spycraft-shot-digits, 2) * 1ch);
-	height: 1.25rem;
-	margin: 0;
-	padding: 0 0.15rem;
-	color: var(--spycraft-ops-value);
+	width: max(var(--spycraft-file-small), calc(var(--spycraft-shot-digits, 2) * 1ch));
+	height: var(--spycraft-file-small);
+	/* Over and under, it reaches out of the line rather than making it taller. */
+	margin: -0.375rem 0 -0.375rem min(0px, calc(var(--spycraft-shot-digits, 2) * 1ch - var(--spycraft-file-small)));
+	padding: 0;
+	border-radius: 2px;
+	color: inherit;
 	font-family: inherit;
 	font-size: inherit;
+	font-weight: inherit;
+	font-variant-numeric: tabular-nums;
 	text-align: right;
+	vertical-align: middle;
 }
 
-.spycraft-agent-modern.spycraft-ops .spycraft-weapon-card__tags .spycraft-quality {
-	color: var(--spycraft-ops-text);
-}
-
-/* An action's uses left this period, after its words. */
-.spycraft-agent-modern.spycraft-ops .spycraft-file-actions__uses {
-	color: var(--spycraft-ops-dim);
-}
 
 /* The attributes' strip and the point buy under it, in edit mode. */
 .spycraft-agent-modern.spycraft-ops .spycraft-tab[data-tab="main"] > .spycraft-point-buy {
@@ -1545,8 +2094,35 @@ the manila's shade. */
 
 /* Its line and what's under it stack. A feat that folds is left the shared lists' grid, its line over its fold's summary
 in one cell (agent-sheet-sections.css). */
-.spycraft-agent-modern.spycraft-ops :is(.spycraft-abilities, .spycraft-list) > li.spycraft-file-row:not(:has(> .spycraft-feat__over)) {
+.spycraft-agent-modern.spycraft-ops :is(.spycraft-abilities, .spycraft-list) > li.spycraft-file-row:not(.spycraft-file-gear-row, :has(> :is(.spycraft-feat__over, .spycraft-file-row__over))) {
 	display: block;
+}
+
+/* A class ability or action whose line holds buttons, and a feat: the line lies over its fold's summary, the shared
+overlay (agent-sheet-sections.css), short of the fold's caret. */
+.spycraft-agent-modern.spycraft-ops :is(.spycraft-file-row__over, .spycraft-file-row > .spycraft-feat__over) {
+	padding-inline-end: 1.75rem;
+}
+
+/* A row's stances and actions, on its line, before its note. */
+.spycraft-agent-modern.spycraft-ops .spycraft-file-row__controls {
+	display: inline-flex;
+	flex: none;
+	flex-direction: row;
+	align-items: center;
+	gap: 0.375rem;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-file-row__spacer {
+	flex: 1 1 auto;
+}
+
+/* A feat's tree, the line's dim note, cut short before the name is. */
+.spycraft-agent-modern.spycraft-ops .spycraft-file-row__tree {
+	flex: 0 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
 }
 
 .spycraft-agent-modern.spycraft-ops .spycraft-file-row :is(.spycraft-list__row, .spycraft-list__more) {
@@ -1564,13 +2140,9 @@ in one cell (agent-sheet-sections.css). */
 
 /* A line and the fold under it stand one height, so the feats' line can lie over its fold's summary (abilities.hbs). */
 .spycraft-agent-modern.spycraft-ops .spycraft-file-row :is(.spycraft-list__row, details > summary.spycraft-list__row) {
-	block-size: 2.25rem;
+	block-size: var(--spycraft-file-row);
 	min-height: 0;
 	padding-block: 0;
-}
-
-.spycraft-agent-modern.spycraft-ops .spycraft-file-row > .spycraft-feat__over {
-	padding-inline-end: 1.75rem;
 }
 
 .spycraft-agent-modern.spycraft-ops .spycraft-abilities .spycraft-ability > summary {
@@ -1625,20 +2197,32 @@ in one cell (agent-sheet-sections.css). */
 
 .spycraft-agent-modern.spycraft-ops .spycraft-file-row .spycraft-list__row > .spycraft-icon {
 	flex: none;
-	width: 1.5rem;
-	height: 1.5rem;
+	width: var(--spycraft-file-small);
+	height: var(--spycraft-file-small);
 }
 
-.spycraft-agent-modern.spycraft-ops .spycraft-file-row-actions {
-	padding: 0 0.375rem 0.5rem;
+/* The class abilities' and Talent's names keep their words; the note and the controls give way first. */
+.spycraft-agent-modern.spycraft-ops .spycraft-file-abilities .spycraft-list__row > .spycraft-ability__name {
+	flex: 1 1 auto;
 }
 
-/* The origin's Talent and Specialty, side by side when there's room for both, one over the other when narrow. */
-.spycraft-agent-modern.spycraft-ops .spycraft-list.spycraft-file-origins {
-	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
-	gap: 0 1.25rem;
-	align-items: start;
+/* A feat's name keeps its words, up to most of the line; its tree is cut short first. */
+.spycraft-agent-modern.spycraft-ops .spycraft-file-abilities .spycraft-feat__row > button.spycraft-file-row-name {
+	flex-shrink: 0;
+	max-width: 65%;
+}
+
+/* The Talent's and Specialty's lines don't fold, so their actions wrap under the name when the line is short of room. */
+.spycraft-agent-modern.spycraft-ops .spycraft-file-origins .spycraft-file-row > .spycraft-list__row {
+	flex-wrap: wrap;
+	row-gap: 0.25rem;
+	block-size: auto;
+	min-height: var(--spycraft-file-row);
+	padding-block: 0.3rem;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-file-origins .spycraft-file-row > .spycraft-list__row > button.spycraft-file-row-name {
+	flex-shrink: 0;
 }
 
 /* The proficiencies held, as pills, in play: a list on the shared bar (spycraft-ops__bar). */
@@ -1677,13 +2261,6 @@ in one cell (agent-sheet-sections.css). */
 	min-width: 0;
 }
 
-
-/* How a feat is held (temporary, and the like): dim words in the line's own case. */
-.spycraft-agent-modern.spycraft-ops .spycraft-file-row-note {
-	flex: none;
-	color: var(--spycraft-ops-dim);
-	font-size: 0.8rem;
-}
 
 /* A section with nothing in it isn't drawn in play; edit mode keeps it, for its Add button or ticks. */
 .spycraft-agent-modern.spycraft-ops:not(.spycraft-editing) .spycraft-file-section--empty {
@@ -1744,7 +2321,7 @@ in one cell (agent-sheet-sections.css). */
 /* An icon button is a box its glyph sits in the middle of, not a glyph on the line's baseline: at a heading's or a
 subhead's end, on a gear row's line, and in the Career Levels table (the die and the lose-a-level arrow). Each place
 sets its box's size. */
-.spycraft-agent-modern.spycraft-ops :is(.spycraft-tab .spycraft-heading, .spycraft-file-subhead, .spycraft-file-gear-row .spycraft-list__row) > .spycraft-icon,
+.spycraft-agent-modern.spycraft-ops :is(.spycraft-tab .spycraft-heading, .spycraft-file-subhead, .spycraft-file-gear-row__tools) > .spycraft-icon,
 .spycraft-agent-modern.spycraft-ops .spycraft-levels .spycraft-plain-button.spycraft-icon {
 	display: inline-flex;
 	align-items: center;
@@ -1753,8 +2330,8 @@ sets its box's size. */
 
 .spycraft-agent-modern.spycraft-ops .spycraft-tab .spycraft-heading > .spycraft-icon {
 	flex: none;
-	width: 1.5rem;
-	height: 1.5rem;
+	width: var(--spycraft-file-small);
+	height: var(--spycraft-file-small);
 	margin-block: -0.35rem;
 }
 
@@ -1833,10 +2410,10 @@ sets its box's size. */
 /* A field in a table's row (a Reserve pick, a level's class) is a line high, not core's full field. Its line is its own
 height too: core's taller field line would push a dropdown's words down out of its box's middle. */
 .spycraft-agent-modern.spycraft-ops .spycraft-tab .spycraft-table :is(input, select).spycraft-inline-edit {
-	height: 1.5rem;
+	height: var(--spycraft-file-small);
 	margin: 0;
 	padding-block: 0;
-	line-height: 1.5rem;
+	line-height: var(--spycraft-file-small);
 }
 
 /* Level up stands at the Career Levels heading's far end. Its wrapper only carries the hint (a disabled button shows no
@@ -1868,7 +2445,7 @@ middle of three tracks, an empty one as wide as the die on its other side. */
 }
 
 .spycraft-agent-modern.spycraft-ops .spycraft-levels__roll:has(> button) {
-	grid-template-columns: 1.5rem auto 1.5rem;
+	grid-template-columns: var(--spycraft-file-small) auto var(--spycraft-file-small);
 }
 
 /* A roll is a die's number, two figures at most, so its field is no wider than that and the die stays beside it. */
@@ -1890,10 +2467,6 @@ middle of three tracks, an empty one as wide as the die on its other side. */
 .spycraft-agent-modern.spycraft-ops .spycraft-file-table > tbody th {
 	width: 30%;
 	text-align: left;
-}
-
-.spycraft-agent-modern.spycraft-ops .spycraft-file-table > tbody th > .spycraft-file-row-note {
-	display: block;
 }
 
 .spycraft-agent-modern.spycraft-ops .spycraft-file-table > tbody td {
@@ -1919,15 +2492,15 @@ middle of three tracks, an empty one as wide as the die on its other side. */
 	font-weight: 700;
 }
 
-/* A panel's plain buttons (the Wealth tab's, a contact's Call, Give up): the look's plate, as the file's own buttons. */
-.spycraft-agent-modern.spycraft-ops .spycraft-tab :is(.spycraft-buttons, .spycraft-row-actions, .spycraft-line__value) > button {
+/* The Dossier profile's line buttons (Give up) keep the look's capital plate: the profile card stays as it was. */
+.spycraft-agent-modern.spycraft-ops .spycraft-tab .spycraft-line__value > button {
 	--button-background-color: var(--spycraft-ops-tint);
 	--button-border-color: var(--spycraft-ops-edge);
 	--button-text-color: var(--spycraft-ops-text);
 	flex: none;
 	gap: 0.375rem;
 	width: auto;
-	height: 1.75rem;
+	height: var(--spycraft-file-control);
 	margin: 0;
 	padding: 0 0.625rem;
 	border: 1px solid var(--button-border-color);
@@ -1941,24 +2514,16 @@ middle of three tracks, an empty one as wide as the die on its other side. */
 	white-space: nowrap;
 }
 
-.spycraft-agent-modern.spycraft-ops .spycraft-tab :is(.spycraft-buttons, .spycraft-row-actions, .spycraft-line__value) > button:is(:hover, :focus-visible):not(:disabled) {
+.spycraft-agent-modern.spycraft-ops .spycraft-tab .spycraft-line__value > button:is(:hover, :focus-visible):not(:disabled) {
 	border-color: var(--spycraft-ops-phosphor);
 	background: var(--spycraft-ops-tint-strong);
 	color: var(--spycraft-ops-phosphor);
 }
 
-.spycraft-agent-modern.spycraft-ops .spycraft-tab :is(.spycraft-buttons, .spycraft-row-actions, .spycraft-line__value) > button:disabled {
+.spycraft-agent-modern.spycraft-ops .spycraft-tab .spycraft-line__value > button:disabled {
 	border-style: dashed;
 	border-color: var(--spycraft-ops-edge-dim);
 	color: var(--spycraft-ops-dim);
-}
-
-.spycraft-agent-modern.spycraft-ops .spycraft-tab .spycraft-buttons {
-	display: flex;
-	flex-direction: row;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 0.375rem;
 }
 
 /* Hints and empty lines: body text, dim, never under the type floor. */
@@ -1988,35 +2553,6 @@ middle of three tracks, an empty one as wide as the die on its other side. */
 	font-size: 0.875rem;
 }
 
-/* Tiles that hold a field: the Wealth tab's statistics and the Reserve's counts. */
-.spycraft-agent-modern.spycraft-ops .spycraft-tab .spycraft-stats {
-	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
-	gap: 0.5rem;
-}
-
-.spycraft-agent-modern.spycraft-ops .spycraft-tab .spycraft-stat__value input,
-.spycraft-agent-modern.spycraft-ops .spycraft-file-tile-field {
-	width: 3.25rem;
-	height: 1.75rem;
-	padding: 0 0.25rem;
-	border: 1px solid var(--spycraft-ops-edge-dim);
-	border-radius: 2px;
-	background: var(--spycraft-ops-void);
-	color: var(--spycraft-ops-value);
-	font-family: var(--spycraft-ops-font-readout);
-	font-size: 1.15rem;
-	text-align: center;
-}
-
-/* Two panels side by side (the Wealth tab's Lifestyle and Possessions), one over the other when narrow. */
-.spycraft-agent-modern.spycraft-ops .spycraft-tab .spycraft-pair {
-	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
-	gap: var(--spycraft-file-gap) 1.25rem;
-	align-items: start;
-}
-
 /* The point buy's table, under the attributes in edit mode, as wide as its numbers. */
 .spycraft-agent-modern.spycraft-ops .spycraft-point-buy__table {
 	width: auto;
@@ -2026,26 +2562,45 @@ middle of three tracks, an empty one as wide as the die on its other side. */
 /* ---------- Folds ---------- */
 
 /*
- * A section that opens: its summary a section head, the count or line it holds at its end, the system's arrow after
- * that (agent-sheet-sections.css). Closed until opened, and kept the way it was left (data-keep-open).
+ * A section that opens, as a ledger row (the Gear tab's More): its summary the name, a dim line at the right, then the
+ * system's arrow (agent-sheet-sections.css). Closed until opened, and kept the way it was left (data-keep-open).
  */
+.spycraft-agent-modern.spycraft-ops .spycraft-file-folds {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+
 .spycraft-agent-modern.spycraft-ops .spycraft-file-fold {
 	min-width: 0;
 	margin: 0;
+	border-bottom: 1px solid var(--spycraft-ops-edge-dim);
 }
 
-.spycraft-agent-modern.spycraft-ops .spycraft-file-fold > summary.spycraft-file-head {
-	min-height: 1.5rem;
-	padding-block: 0 0.3rem;
+.spycraft-agent-modern.spycraft-ops .spycraft-file-fold > summary.spycraft-file-fold__line {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	gap: 0.5rem;
+	min-height: var(--spycraft-file-row);
+	padding: 0 0.375rem;
 	cursor: pointer;
 }
 
-.spycraft-agent-modern.spycraft-ops .spycraft-file-fold > summary > .spycraft-file-head__end {
+.spycraft-agent-modern.spycraft-ops .spycraft-file-fold > summary.spycraft-file-fold__line:hover {
+	background: var(--spycraft-ops-tint);
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-file-fold__name {
+	flex: 1 0 auto;
+	font-weight: 600;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-file-fold > summary > .spycraft-file-note {
+	flex: 0 1 auto;
 	min-width: 0;
 	overflow: hidden;
 	text-overflow: ellipsis;
-	text-transform: none;
-	white-space: nowrap;
 }
 
 .spycraft-agent-modern.spycraft-ops .spycraft-file-fold > summary::after {
@@ -2056,80 +2611,242 @@ middle of three tracks, an empty one as wide as the die on its other side. */
 }
 
 .spycraft-agent-modern.spycraft-ops .spycraft-file-fold > :not(summary) {
-	margin: 0.5rem 0 0;
+	margin: 0.25rem 0 0.625rem;
+	padding-inline: 0.375rem;
 }
 
-/* The panel inside a fold (carrying capacity): its summary stands for the panel's heading. */
+/* The panel inside a fold (Common Items, carrying capacity): its summary stands for the panel's heading. */
 .spycraft-agent-modern.spycraft-ops .spycraft-file-fold > .spycraft-panel > .spycraft-heading:first-child {
 	display: none;
 }
 
 /* ---------- The Gear tab ---------- */
 
-/* The two checks and the load, in a row over the tab. */
-.spycraft-agent-modern.spycraft-ops .spycraft-file-gear__top {
-	display: flex;
+/* The band: the two checks, each its words and a roll pill, then the load. */
+.spycraft-agent-modern.spycraft-ops .spycraft-file-gear__check {
+	display: inline-flex;
+	flex: none;
 	flex-direction: row;
-	flex-wrap: wrap;
 	align-items: center;
 	gap: 0.5rem;
-	margin: 0;
+	font-weight: 600;
 }
 
-.spycraft-agent-modern.spycraft-ops .spycraft-file-gear__check {
-	flex: 0 0 8.5rem;
-}
-
+/* The load: its caption and weight, a bar in three zones with a marker at the weight, and the three limits under it. */
 .spycraft-agent-modern.spycraft-ops .spycraft-file-gear__load {
-	flex: 1 1 12rem;
+	display: flex;
+	flex: 1 1 13rem;
+	flex-direction: column;
+	gap: 0.375rem;
 	min-width: 0;
 }
 
-/*
- * A gear row (a `spycraft-file-row`): its line holds the picture, the name, then at the right what it's ready for, its
- * Caliber, the ticks and its menu; the dim details are set under the name.
- */
-.spycraft-agent-modern.spycraft-ops .spycraft-file-gear-row > .spycraft-list__row {
+.spycraft-agent-modern.spycraft-ops .spycraft-file-gear__load-head {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: space-between;
 	gap: 0.5rem;
-	block-size: 2rem;
 }
 
-/* The picks' Signature Kit button, as wide as its words. */
-.spycraft-agent-modern.spycraft-ops .spycraft-file-fold .spycraft-gear-picks__kit {
-	align-self: flex-start;
-	width: auto;
-	max-width: 100%;
+.spycraft-agent-modern.spycraft-ops .spycraft-file-gear__load-bar {
+	position: relative;
+	display: flex;
+	flex-direction: row;
+	height: 0.625rem;
+	border: 1px solid var(--spycraft-ops-edge-dim);
+	border-radius: 5px;
+	background: var(--spycraft-ops-void);
 }
 
-.spycraft-agent-modern.spycraft-ops .spycraft-file-gear-row__img {
-	flex: none;
-	width: 1.5rem;
-	height: 1.5rem;
-	border: none;
+.spycraft-agent-modern.spycraft-ops .spycraft-file-gear__load-zone {
+	display: block;
+	height: 100%;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-file-gear__load-zone--light {
+	border-radius: 4px 0 0 4px;
+	background: color-mix(in srgb, var(--spycraft-ops-phosphor) 14%, transparent);
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-file-gear__load-zone--medium {
+	background: color-mix(in srgb, var(--spycraft-ops-amber) 14%, transparent);
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-file-gear__load-zone--heavy {
+	border-radius: 0 4px 4px 0;
+	background: color-mix(in srgb, var(--spycraft-ops-alert) 14%, transparent);
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-file-gear__load-marker {
+	position: absolute;
+	top: -0.3rem;
+	left: clamp(0px, calc(var(--marker, 0%) - 1.5px), calc(100% - 3px));
+	width: 3px;
+	height: 1rem;
 	border-radius: 2px;
-	object-fit: cover;
+	background: var(--spycraft-ops-text);
 }
 
-.spycraft-agent-modern.spycraft-ops .spycraft-file-gear-row > .spycraft-list__row > :is(.spycraft-ready-group, .spycraft-inventory__caliber) {
+/* Past the heavy limit: the marker pinned at the end, the bar's end in the alert colour. */
+.spycraft-agent-modern.spycraft-ops .spycraft-file-gear__load--over .spycraft-file-gear__load-marker {
+	background: var(--spycraft-ops-alert);
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-file-gear__load--over .spycraft-file-gear__load-bar {
+	border-inline-end: 3px solid var(--spycraft-ops-alert);
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-file-gear__load-ticks {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 0.25rem;
+	color: var(--spycraft-ops-dim);
+	font-size: 0.75rem;
+}
+
+/* The two columns: the Gear list wider than the picks and folds. */
+.spycraft-agent-modern.spycraft-ops .spycraft-file-gear__cols {
+	--spycraft-file-cols: minmax(0, 1.5fr) minmax(0, 1fr);
+}
+
+/* Table 4.3's row in the narrow column: its captions wrap rather than run into each other. */
+.spycraft-agent-modern.spycraft-ops .spycraft-file-fold .spycraft-capacity > thead th {
+	white-space: normal;
+	overflow-wrap: anywhere;
+	letter-spacing: 0.02em;
+}
+
+/* The list's tools: the filter, then edit mode's Add gear at the far end. */
+.spycraft-agent-modern.spycraft-ops .spycraft-file-gear__tools {
+	flex-wrap: wrap;
+	gap: 0.375rem;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-file-add {
+	position: relative;
 	margin-inline-start: auto;
 }
 
-.spycraft-agent-modern.spycraft-ops .spycraft-file-gear-row > .spycraft-list__row > .spycraft-ready-group + .spycraft-inventory__caliber {
-	margin-inline-start: 0;
+.spycraft-agent-modern.spycraft-ops .spycraft-file-add > summary {
+	list-style: none;
 }
 
-/* The details: under the name, past the picture. */
+.spycraft-agent-modern.spycraft-ops .spycraft-file-add > summary::-webkit-details-marker,
+.spycraft-agent-modern.spycraft-ops .spycraft-file-add > summary::after {
+	display: none;
+	content: none;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-file-add__menu {
+	position: absolute;
+	z-index: 5;
+	inset-inline-end: 0;
+	top: calc(100% + 0.25rem);
+	display: flex;
+	flex-direction: column;
+	gap: 0.125rem;
+	min-width: 10rem;
+	margin: 0;
+	padding: 0.25rem;
+	border: 1px solid var(--spycraft-ops-edge-dim);
+	border-radius: 5px;
+	background: var(--spycraft-ops-panel-raised);
+	box-shadow: 0 0.25rem 0.75rem var(--spycraft-ops-scan);
+	list-style: none;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-file-add__menu > li {
+	margin: 0;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-tab .spycraft-file-add__menu .spycraft-file-button {
+	justify-content: flex-start;
+	width: 100%;
+}
+
+/* The Gear list: a grid, its caption line and each row a subgrid of it, so Caliber, From and Lb stand in columns. */
+.spycraft-agent-modern.spycraft-ops .spycraft-file-gear__list {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) repeat(4, auto);
+	column-gap: 0.625rem;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-file-gear__list > :is(.spycraft-file-gear__head, li.spycraft-file-row.spycraft-file-gear-row) {
+	display: grid;
+	grid-column: 1 / -1;
+	grid-template-columns: subgrid;
+	align-items: center;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-file-gear__list > li.spycraft-file-row.spycraft-file-gear-row[hidden] {
+	display: none;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-file-gear__head > :nth-child(2) {
+	text-align: center;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-file-gear__head > :nth-child(4) {
+	text-align: right;
+}
+
+/* A gear row: the name and what's true of it, then its cells, its details under it. */
+.spycraft-agent-modern.spycraft-ops .spycraft-file-gear__list > li.spycraft-file-row.spycraft-file-gear-row {
+	min-height: var(--spycraft-file-row);
+	padding: 0.25rem 0.375rem;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-file-gear__list > .spycraft-file-gear-row:hover {
+	background: var(--spycraft-ops-tint);
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-file-gear-row__main {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	gap: 0.375rem;
+	min-width: 0;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-file-gear-row__cell {
+	white-space: nowrap;
+	font-variant-numeric: tabular-nums;
+	text-align: right;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-file-gear-row .spycraft-inventory__caliber {
+	min-width: 1.75rem;
+	text-align: center;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-file-gear-row__from {
+	text-align: left;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-file-gear-row__tools {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 0.25rem;
+	min-width: 1.5rem;
+}
+
+/* The details under the row, from the name's edge, across the row. */
 .spycraft-agent-modern.spycraft-ops .spycraft-file-gear-row > .spycraft-file-gear-row__info {
+	grid-column: 1 / -1;
+	margin: 0;
+	padding: 0 0 0.15rem;
 	overflow: hidden;
-	padding: 0 0.375rem 0.4rem 2.375rem;
 	color: var(--spycraft-ops-dim);
-	font-size: 0.75rem;
+	font-size: 0.8125rem;
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
 
-/* With room for them whole, the details sit on the line, after the name (ModernAgentSheet#fitGearLines). */
-.spycraft-agent-modern.spycraft-ops .spycraft-file-gear-row > .spycraft-list__row > .spycraft-file-gear-row__info {
+/* With room for them whole, the details sit on the line, at the end of the name's cell (ModernAgentSheet#fitGearLines). */
+.spycraft-agent-modern.spycraft-ops .spycraft-file-gear-row__main > .spycraft-file-gear-row__info {
 	flex: 0 1 auto;
 	min-width: 0;
 	margin: 0;
@@ -2145,11 +2862,6 @@ middle of three tracks, an empty one as wide as the die on its other side. */
 
 .spycraft-agent-modern.spycraft-ops .spycraft-file-gear-row__info .spycraft-quality {
 	color: var(--spycraft-ops-dim);
-}
-
-.spycraft-agent-modern.spycraft-ops .spycraft-file-gear-row .spycraft-inventory__caliber {
-	min-width: 2rem;
-	text-align: center;
 }
 
 .spycraft-agent-modern.spycraft-ops .spycraft-item--unmet .spycraft-inventory__caliber {
@@ -2170,8 +2882,8 @@ middle of three tracks, an empty one as wide as the die on its other side. */
 }
 
 .spycraft-agent-modern.spycraft-ops .spycraft-file-gear-row .spycraft-ready-group > button {
-	width: 1.5rem;
-	height: 1.5rem;
+	width: var(--spycraft-file-small);
+	height: var(--spycraft-file-small);
 	min-height: 0;
 	margin: 0;
 	padding: 0;
@@ -2193,18 +2905,17 @@ middle of three tracks, an empty one as wide as the die on its other side. */
 	color: var(--spycraft-ops-dim);
 }
 
-.spycraft-agent-modern.spycraft-ops .spycraft-file-gear-row .spycraft-list__row > select {
-	flex: 0 0 9.5rem;
-	width: 9.5rem;
-	height: 1.5rem;
+.spycraft-agent-modern.spycraft-ops .spycraft-file-gear-row__from > select {
+	width: 8.5rem;
+	height: var(--spycraft-file-small);
 	font-size: 0.8rem;
 }
 
-.spycraft-agent-modern.spycraft-ops .spycraft-file-gear-row .spycraft-list__row > .spycraft-icon,
+.spycraft-agent-modern.spycraft-ops .spycraft-file-gear-row__tools > .spycraft-icon,
 .spycraft-agent-modern.spycraft-ops .spycraft-file-subhead > .spycraft-icon {
 	flex: none;
-	width: 1.5rem;
-	height: 1.5rem;
+	width: var(--spycraft-file-small);
+	height: var(--spycraft-file-small);
 	margin: 0;
 	padding: 0;
 }
@@ -2213,11 +2924,46 @@ middle of three tracks, an empty one as wide as the die on its other side. */
 	margin-block: -0.35rem;
 }
 
-/* The Reserve's three counts, as tiles that take a number. */
-.spycraft-agent-modern.spycraft-ops .spycraft-file-gear__reserve {
-	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+/* The picks by category: in play only the categories with a pick to their name, then a dim count of the rest. Edit mode
+draws every one, so each Reserve field is in the form either way. */
+.spycraft-agent-modern.spycraft-ops:not(.spycraft-editing) .spycraft-picks .spycraft-file-picks__empty {
+	display: none;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-tab .spycraft-picks .spycraft-file-picks__rest > td {
+	color: var(--spycraft-ops-dim);
+	font-family: var(--font-body);
+	text-align: left;
+}
+
+/* A number field on a ledger row (the Reserve's counts, the trades, the team pick): its words, then the field. */
+.spycraft-agent-modern.spycraft-ops .spycraft-file-gear__field {
+	display: flex;
+	flex: 1 1 auto;
+	flex-direction: row;
+	align-items: center;
+	justify-content: space-between;
 	gap: 0.5rem;
+	min-width: 0;
+	margin: 0;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-file-gear__field > input {
+	width: 3.25rem;
+	height: var(--spycraft-file-small);
+	text-align: center;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-file-gear__field > select {
+	width: auto;
+	max-width: 60%;
+	height: var(--spycraft-file-small);
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-file-gear__picks {
+	display: flex;
+	flex-direction: column;
+	gap: 0.375rem;
 }
 
 .spycraft-agent-modern.spycraft-ops .spycraft-capacity__footer {
@@ -2315,7 +3061,7 @@ middle of three tracks, an empty one as wide as the die on its other side. */
 	flex-direction: row;
 	align-items: center;
 	gap: 0.375rem;
-	min-height: var(--input-height, 1.75rem);
+	min-height: var(--input-height, var(--spycraft-file-control));
 }
 
 .spycraft-agent-modern.spycraft-ops .spycraft-tab .spycraft-line > input[type="checkbox"] {
@@ -2325,7 +3071,7 @@ middle of three tracks, an empty one as wide as the die on its other side. */
 /* A Subplot or contact: its line, the summary or the people under it. */
 .spycraft-agent-modern.spycraft-ops .spycraft-file-subplot__tags {
 	display: flex;
-	flex: 1 1 auto;
+	flex: 0 1 auto;
 	flex-direction: row;
 	align-items: center;
 	gap: 0.375rem;
@@ -2376,7 +3122,221 @@ middle of three tracks, an empty one as wide as the die on its other side. */
 	gap: 0.375rem;
 }
 
+.spycraft-agent-modern.spycraft-ops .spycraft-contact__person > .spycraft-row-actions > .spycraft-muted {
+	color: var(--spycraft-ops-dim);
+	font-size: 0.8125rem;
+}
+
+/* A Subplot's state and its roll's words under its line, dim. */
+.spycraft-agent-modern.spycraft-ops .spycraft-file-subplot > .spycraft-subplots__summary {
+	padding: 0 0.375rem 0.5rem;
+	color: var(--spycraft-ops-dim);
+	font-size: 0.8125rem;
+}
+
+/* A tag in a tab (a Subplot's state, its toggle and raise for the GC): a small chip; on, in the accent's tint. A button
+tag stays a button, as the GC presses it. */
+.spycraft-agent-modern.spycraft-ops .spycraft-tab .spycraft-tag {
+	display: inline-block;
+	flex: none;
+	box-sizing: border-box;
+	width: auto;
+	height: auto;
+	min-height: 0;
+	margin: 0;
+	padding: 0.35rem 0.45rem;
+	border: 1px solid var(--spycraft-ops-edge-dim);
+	border-radius: 4px;
+	background: var(--spycraft-ops-panel);
+	box-shadow: none;
+	color: var(--spycraft-ops-dim);
+	font-family: var(--font-body);
+	font-size: 0.75rem;
+	font-weight: 600;
+	line-height: 1;
+	letter-spacing: 0.04em;
+	text-transform: none;
+	white-space: nowrap;
+}
+
+@supports (text-box: trim-both cap alphabetic) {
+	.spycraft-agent-modern.spycraft-ops .spycraft-tab .spycraft-tag {
+		text-box: trim-both cap alphabetic;
+	}
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-tab .spycraft-tag--on {
+	border-color: transparent;
+	background: var(--spycraft-ops-tint-strong);
+	color: var(--spycraft-ops-phosphor);
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-tab button.spycraft-tag {
+	cursor: pointer;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-tab button.spycraft-tag:is(:hover, :focus-visible) {
+	border-color: var(--spycraft-ops-phosphor);
+	color: var(--spycraft-ops-phosphor);
+}
+
+/* The organization across the Dossier's foot: its line one ledger row, the value then its caption dim (the dropdown and
+the leader's tick in edit mode); what it gives the agent a dim list under it. */
+.spycraft-agent-modern.spycraft-ops .spycraft-file-dossier > .spycraft-membership > .spycraft-lines {
+	display: flex;
+	flex-direction: row;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.375rem 1rem;
+	min-height: var(--spycraft-file-row);
+	padding: 0.25rem 0.375rem;
+	border-bottom: 1px solid var(--spycraft-ops-edge-dim);
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-file-dossier > .spycraft-membership .spycraft-line {
+	flex-direction: row;
+	align-items: center;
+	justify-content: flex-start;
+	gap: 0.5rem;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-file-dossier > .spycraft-membership .spycraft-line__value {
+	font-weight: 600;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-file-dossier > .spycraft-membership .spycraft-line__caption {
+	order: 2;
+	color: var(--spycraft-ops-dim);
+	font-size: 0.8125rem;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-file-dossier > .spycraft-membership .spycraft-line > select {
+	width: auto;
+	min-width: 12rem;
+	height: var(--spycraft-file-control);
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-file-dossier > .spycraft-membership .spycraft-line > input[type="checkbox"] {
+	align-self: center;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-file-dossier > .spycraft-membership > .spycraft-membership__lines {
+	display: grid;
+	grid-template-columns: max-content minmax(0, 1fr);
+	gap: 0.25rem 1rem;
+	margin: 0;
+	padding: 0.375rem 0.375rem 0;
+	color: var(--spycraft-ops-dim);
+	font-size: 0.8125rem;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-file-dossier > .spycraft-membership > .spycraft-membership__lines > dd {
+	margin: 0;
+	color: var(--spycraft-ops-text);
+}
+
+/* ---------- The Wealth tab ---------- */
+
+/* The Wealth table: a statistic, its rank as a field in the column's middle, and what it buys in words, values bold. */
+.spycraft-agent-modern.spycraft-ops .spycraft-file-wealth__table > tbody th {
+	width: auto;
+	white-space: nowrap;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-file-wealth__table > tbody th > label {
+	margin: 0;
+	font-weight: 600;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-file-wealth__table > thead th:nth-child(2),
+.spycraft-agent-modern.spycraft-ops .spycraft-file-wealth__table > tbody td.spycraft-file-wealth__rank {
+	width: 4rem;
+	text-align: center;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-file-wealth__rank > input {
+	width: 3rem;
+	text-align: center;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-file-wealth__table > thead th:nth-child(3) {
+	text-align: left;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-file-wealth__table > tbody td.spycraft-file-wealth__buys {
+	width: 100%;
+	color: var(--spycraft-ops-text);
+	font-family: var(--font-body);
+	text-align: left;
+	white-space: normal;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-file-wealth__buys b {
+	color: var(--spycraft-ops-value);
+}
+
+/* The money and standing actions: Move Wealth quiet, the rest bare words. */
+.spycraft-agent-modern.spycraft-ops .spycraft-file-wealth__actions {
+	gap: 0.25rem 0.375rem;
+}
+
 /* ---------- The Career and Notes tabs ---------- */
+
+/* The Career band's XP toward the next level, on one line: its caption, a bar, its figures. */
+.spycraft-agent-modern.spycraft-ops .spycraft-file-career__xp {
+	display: flex;
+	flex: 1 1 14rem;
+	flex-direction: row;
+	align-items: center;
+	gap: 0.625rem;
+	min-width: 0;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-file-career__xp > :not(.spycraft-file-career__xp-bar) {
+	flex: none;
+	display: inline-block;
+}
+
+@supports (text-box: trim-both cap alphabetic) {
+	.spycraft-agent-modern.spycraft-ops .spycraft-file-career__xp > :not(.spycraft-file-career__xp-bar) {
+		text-box: trim-both cap alphabetic;
+	}
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-file-career__xp-bar {
+	display: block;
+	flex: 1 1 4rem;
+	min-width: 3rem;
+	height: 0.375rem;
+	border-radius: 3px;
+	background:
+		linear-gradient(90deg, var(--spycraft-ops-phosphor) 0 calc(var(--meter, 0) * 100%), transparent 0),
+		var(--spycraft-ops-edge-dim);
+}
+
+/* A class: its picture, its name, then its tier, level and core ability dim. */
+.spycraft-agent-modern.spycraft-ops .spycraft-file-class__img {
+	flex: none;
+	width: 1.75rem;
+	height: 1.75rem;
+	border: 1px solid var(--spycraft-ops-edge-dim);
+	border-radius: 4px;
+	object-fit: cover;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-file-class__line {
+	flex: 0 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-file-class__unmet {
+	flex: 0 1 auto;
+	min-width: 0;
+	color: var(--spycraft-ops-alert);
+	font-size: 0.8125rem;
+}
 
 /* A focus skill's focuses, and a known focus's Forte box beside it. */
 .spycraft-agent-modern.spycraft-ops .spycraft-focus-groups {
@@ -2424,7 +3384,7 @@ text out absolutely inside the well, so long notes scroll in the well rather tha
  */
 .spycraft-agent-modern.spycraft-ops :is(button.spycraft-list__name, button.spycraft-file-row-name, button.spycraft-weapon-card__name,
 .spycraft-file-ticks label, .spycraft-point-buy > summary, .spycraft-file-gear-row__tick, .spycraft-subplots__done, .spycraft-focus-row label) {
-	min-height: 1.5rem;
+	min-height: var(--spycraft-file-small);
 }
 
 .spycraft-agent-modern.spycraft-ops :is(.spycraft-abilities-toggle, .spycraft-file-head > .spycraft-icon) {
@@ -2432,14 +3392,13 @@ text out absolutely inside the well, so long notes scroll in the well rather tha
 	flex: none;
 	align-items: center;
 	justify-content: center;
-	width: 1.5rem;
-	height: 1.5rem;
+	width: var(--spycraft-file-small);
+	height: var(--spycraft-file-small);
 	margin-block: -0.35rem;
 }
 
 .spycraft-agent-modern.spycraft-ops .spycraft-weapon-card__shots > input.spycraft-inline-edit {
-	min-width: 1.5rem;
-	min-height: 1.5rem;
+	min-height: var(--spycraft-file-small);
 }
 
 /*
@@ -2453,7 +3412,7 @@ text out absolutely inside the well, so long notes scroll in the well rather tha
 		display: block;
 		height: auto;
 		min-height: 0;
-		padding-block: calc((1.5rem - 1cap) / 2);
+		padding-block: calc((var(--spycraft-file-small) - 1cap) / 2);
 		text-box: trim-both cap alphabetic;
 	}
 
@@ -2491,7 +3450,7 @@ text out absolutely inside the well, so long notes scroll in the well rather tha
 	box-shadow: 0 0 0 1px var(--spycraft-ops-edge-dim);
 }
 
-.spycraft-agent-modern.spycraft-ops--paper :is(.spycraft-ops__tile-value, .spycraft-ops__meter-value > input, .spycraft-list__value, .spycraft-weapon-card__stat > dd, .spycraft-dice-tray__count > input, .spycraft-ops__fact-value) {
+.spycraft-agent-modern.spycraft-ops--paper :is(.spycraft-ops__tile-value, .spycraft-ops__meter-value > input, .spycraft-list__value, .spycraft-dice-tray__count > input, .spycraft-ops__fact-value) {
 	font-weight: 700;
 }
 
@@ -2500,12 +3459,8 @@ text out absolutely inside the well, so long notes scroll in the well rather tha
 	font-size: 1.35rem;
 }
 
-.spycraft-agent-modern.spycraft-ops--paper :is(.spycraft-list__value, .spycraft-weapon-card__stat > dd, .spycraft-ops__fact-value) {
+.spycraft-agent-modern.spycraft-ops--paper :is(.spycraft-list__value, .spycraft-ops__fact-value) {
 	font-size: 1.05rem;
-}
-
-.spycraft-agent-modern.spycraft-ops--paper .spycraft-weapon-card__stat--attack > dd {
-	font-size: 1.25rem;
 }
 
 /* A meter's number in ink, like every value on paper; the bar keeps its colour. */
@@ -2518,19 +3473,9 @@ text out absolutely inside the well, so long notes scroll in the well rather tha
 	font-size: 1rem;
 }
 
-/* The attack button, lit in the headings' blue. */
-.spycraft-agent-modern.spycraft-ops--paper .spycraft-weapon-card__attack {
-	border-color: var(--spycraft-ops-phosphor);
-	background: var(--spycraft-ops-phosphor);
-}
-
-.spycraft-agent-modern.spycraft-ops--paper .spycraft-weapon-card__attack:is(:hover, :focus-visible) {
-	background: var(--spycraft-ops-chrome);
-}
-
 /* The dice: an empty die is a white face with an edge; a lit one, ochre. */
-.spycraft-agent-modern.spycraft-ops--paper .spycraft-dice-tray__die {
-	border-color: var(--spycraft-ops-edge);
+.spycraft-agent-modern.spycraft-ops--paper .spycraft-dice-tray__die:not(.spycraft-dice-tray__die--lit) {
+	--spycraft-die-edge: var(--spycraft-ops-edge);
 }
 
 /* ---------- A narrow window ---------- */
@@ -2571,7 +3516,7 @@ text out absolutely inside the well, so long notes scroll in the well rather tha
 
 /* A narrow tab: one column. */
 @container spycraft-agent-file (width < 900px) {
-	.spycraft-agent-modern.spycraft-ops .spycraft-field {
+	.spycraft-agent-modern.spycraft-ops :is(.spycraft-field, .spycraft-file-cols) {
 		grid-template-columns: minmax(0, 1fr);
 	}
 }

@@ -1,18 +1,22 @@
-{{!-- The agent file's Abilities tab (M151): what the agent can do beyond the skills, as lists. The class abilities by
-class, the feats by tree, the Talent and Specialty with what they grant, and the weapon proficiencies; each row's
-stances and actions under it. It draws its own markup from the context the Classic sheet's panels read, and the Career
-tab no longer draws the feats, origin or proficiencies, so each is on this sheet once. A search over the tab hides the
-rows that don't match (ModernAgentSheet#bindAbilitySearch). --}}
-{{#*inline "spycraft-file-row-actions"}}
-{{#if buttons.length}}<div class="spycraft-ops__bar spycraft-file-actions spycraft-file-row-actions">{{#each buttons}}{{> spycraft-file-action}}{{/each}}</div>{{/if}}
+{{!-- The agent file's Abilities tab (M151; design A, "Ledger"): what the agent can do beyond the skills, as one-line rows
+in two columns. The class abilities by class, then the Talent and Specialty at the left; the feats in one list, each
+with its tree, then the weapon proficiencies at the right. Each row's stances and actions are on its line. It draws its
+own markup from the context the Classic sheet's panels read, so each is on this sheet once. A search over the tab, and
+All or With an action, hide the rows that don't match (ModernAgentSheet#bindAbilitySearch). --}}
+{{!-- A row's stances and actions, on its line: a stance's name dim then its switch, an action's dots then its button. --}}
+{{#*inline "spycraft-file-row-controls"}}
+{{#if buttons.length}}<span class="spycraft-file-row__controls">{{#each buttons}}{{#if (eq action "featStance")}}<span class="spycraft-file-note">{{label}}</span>{{/if}}{{> spycraft-file-action}}{{/each}}</span>{{/if}}
 {{/inline}}
 {{!-- A feat's line: its name, which shows it in chat (or opens it in edit mode), how it's held, what's wrong with it,
-and edit mode's Edit and Delete. --}}
+its stances and actions, its tree, and edit mode's Edit and Delete. --}}
 {{#*inline "spycraft-file-feat-line"}}
 <button type="button" class="spycraft-file-row-name spycraft-item__name" data-action="openFeat">{{name}}</button>
-{{#if holdLabel}}<span class="spycraft-file-row-note">{{holdLabel}}</span>{{/if}}
+{{#if holdLabel}}<span class="spycraft-file-note">{{holdLabel}}</span>{{/if}}
 {{#if unchosen}}<span class="spycraft-warning-text spycraft-file-row-icon" data-tooltip="{{localize 'spycraft.featRules.unchosen'}}"><i class="fa-solid fa-list-check" inert></i></span>{{/if}}
 {{#if status}}<span class="{{#if unmet}}spycraft-warning-text{{else}}spycraft-muted{{/if}} spycraft-file-row-icon" data-tooltip="{{status}}"><i class="fa-solid {{icon}}" inert></i></span>{{/if}}
+<span class="spycraft-file-row__spacer"></span>
+{{> spycraft-file-row-controls}}
+<span class="spycraft-file-note spycraft-file-row__tree">{{treeLabel}}</span>
 {{> spycraft-file-edit-delete}}
 {{/inline}}
 {{!-- Edit mode's Edit and Delete, at a row's end. --}}
@@ -25,155 +29,169 @@ and edit mode's Edit and Delete. --}}
 {{!-- What a feat, Talent or Specialty reminds the player of. --}}
 {{#*inline "spycraft-file-reminders"}}
 {{#if reminders.length}}
-<ul class="spycraft-feat-rules spycraft-list__more" data-tooltip="{{localize 'spycraft.featRules.remindersHint'}}">
-	{{#each reminders}}<li>{{this}}</li>{{/each}}
+<ul class="spycraft-feat-rules spycraft-list__more">
+	{{#each reminders}}<li><span data-tooltip="{{localize 'spycraft.featRules.remindersHint'}}">{{this}}</span></li>{{/each}}
 </ul>
 {{/if}}
 {{/inline}}
-{{!-- A class ability's line: its name, a legacy class's tag, and the levels it's gained at. --}}
+{{!-- A class ability's line: its name, a legacy class's tag, its stances and actions, and the levels it's gained at. --}}
 {{#*inline "spycraft-file-ability-line"}}
 <span class="spycraft-ability__name spycraft-list__name">{{text}}</span>
 {{#if legacy}}<span class="spycraft-tag">{{legacy}}</span>{{/if}}
-<span class="spycraft-list__cell spycraft-list__cell--dim">{{localize "spycraft.agent.gainedAt" levels=levels}}</span>
+{{> spycraft-file-row-controls}}
+<span class="spycraft-file-note">{{localize "spycraft.agent.gainedAt" levels=levels}}</span>
 {{/inline}}
 <section class="tab spycraft-tab spycraft-file-abilities {{tabs.abilities.cssClass}}" data-tab="abilities" data-group="primary">
 	{{#if powers.any}}
 	<div class="spycraft-ops__bar spycraft-list-tools">
 		<input type="search" data-ability-search value="{{powers.search}}" placeholder="{{localize 'spycraft.agent.file.findAbility'}}" aria-label="{{localize 'spycraft.agent.file.findAbility'}}" autocomplete="off">
+		<span class="spycraft-file-seg" role="group" aria-label="{{localize 'spycraft.agent.file.findAbility'}}">
+			<button type="button" data-ability-filter="all" aria-pressed="{{#if (eq powers.filter 'all')}}true{{else}}false{{/if}}">{{localize "spycraft.agent.file.all"}}</button>
+			<button type="button" data-ability-filter="actions" aria-pressed="{{#if (eq powers.filter 'actions')}}true{{else}}false{{/if}}">{{localize "spycraft.agent.file.withAction"}}</button>
+		</span>
 	</div>
 	<p class="spycraft-placeholder" data-search-none hidden>{{localize "spycraft.agent.file.noMatch"}}</p>
 	{{else}}
 	<p class="spycraft-placeholder spycraft-file-abilities__empty">{{localize "spycraft.agent.file.noAbilities"}}</p>
 	{{/if}}
 
-	{{#if powers.classes.length}}
-	<section class="spycraft-file-section" data-search-group aria-label="{{localize 'spycraft.agent.classAbilities'}}">
-		<h2 class="spycraft-file-head">{{localize "spycraft.agent.classAbilities"}}</h2>
-		{{#each powers.classes}}
-		<div class="spycraft-file-group" data-search-group>
-			{{!-- The arrow opens or closes all of the class's abilities (AgentSheet#onToggleClassAbilities reads the list
-			after this heading). --}}
-			<h3 class="spycraft-file-subhead spycraft-abilities-caption">
-				{{name}}
-				<button type="button" class="spycraft-plain-button spycraft-abilities-toggle" data-action="toggleClassAbilities" data-tooltip="{{localize "spycraft.agent.toggleClassAbilities"}}" aria-label="{{localize "spycraft.agent.toggleClassAbilities"}}" aria-expanded="false"><i class="fa-solid fa-chevron-right" inert></i></button>
-			</h3>
-			<ol class="spycraft-list spycraft-abilities">
-				{{#each abilities}}
-				<li class="spycraft-file-row" data-search="{{search}}">
-					{{#if hasText}}
-					{{!-- Nothing in the summary is pressable, so the whole line opens the text. --}}
-					<details class="spycraft-ability" data-keep-open="{{keepOpen}}">
-						<summary class="spycraft-list__row">{{> spycraft-file-ability-line}}</summary>
-						{{> spycraft-ability-text moreClass="spycraft-list__more"}}
-					</details>
-					{{else}}
-					<div class="spycraft-list__row">{{> spycraft-file-ability-line}}</div>
-					{{/if}}
-					{{> spycraft-file-row-actions}}
-				</li>
-				{{/each}}
-			</ol>
-		</div>
-		{{/each}}
-	</section>
-	{{/if}}
-
-	<section class="spycraft-file-section{{#unless powers.anyFeats}} spycraft-file-section--empty{{/unless}}" data-search-group aria-label="{{localize 'spycraft.agent.file.feats'}}">
-		<h2 class="spycraft-file-head">
-			{{localize "spycraft.agent.file.feats"}}
-			<span class="spycraft-file-head__end">{{localize "spycraft.agent.taken" taken=system.allowances.feats.taken allowed=system.allowances.feats.allowed}}</span>
-			{{#if editable}}<button type="button" class="spycraft-plain-button spycraft-icon spycraft-edit-only" data-action="createItem" data-type="feat" data-tooltip="{{localize 'spycraft.agent.addFeat'}}" aria-label="{{localize 'spycraft.agent.addFeat'}}"><i class="fa-solid fa-plus" inert></i></button>{{/if}}
-		</h2>
-		{{#if originFeats}}<p class="spycraft-hint">{{localize "spycraft.agent.originFeats" feats=originFeats}}</p>{{/if}}
-		{{#each powers.feats}}
-		<div class="spycraft-file-group" data-search-group>
-			<h3 class="spycraft-file-subhead">{{label}}</h3>
-			<ol class="spycraft-list spycraft-items">
-				{{#each feats}}
-				<li class="spycraft-file-row spycraft-item spycraft-feat{{#if unmet}} spycraft-item--unmet{{/if}}" data-item-id="{{id}}" data-search="{{search}}">
-					{{#if description}}
-					{{!-- The fold is one button with nothing pressable inside it: its summary holds the feat's name for a
-					screen reader, and the real line lies over it from outside, in the same grid cell, one line high as
-					the summary is. A press between the line's buttons falls through to the fold. --}}
-					<div class="spycraft-list__row spycraft-feat__row spycraft-feat__over">{{> spycraft-file-feat-line}}</div>
-					<details data-keep-open="feat.{{id}}">
-						<summary class="spycraft-list__row"><span class="sr-only">{{name}}</span></summary>
-						<div class="spycraft-list__more spycraft-ability__text">{{{description}}}</div>
-						{{> spycraft-file-reminders}}
-					</details>
-					{{else}}
-					<div class="spycraft-list__row spycraft-feat__row">{{> spycraft-file-feat-line}}</div>
-					{{/if}}
-					{{> spycraft-file-row-actions}}
-				</li>
-				{{/each}}
-			</ol>
-		</div>
-		{{/each}}
-	</section>
-
-	<section class="spycraft-file-section{{#unless powers.anyOrigin}} spycraft-file-section--empty{{/unless}}" data-search-group aria-label="{{localize 'spycraft.agent.origin'}}">
-		<h2 class="spycraft-file-head">{{localize "spycraft.agent.origin"}}</h2>
-		<ol class="spycraft-list spycraft-file-origins">
-			{{#each powers.origins}}
-			{{#if item}}
-			<li class="spycraft-file-row spycraft-origin__half" data-item-id="{{item.id}}" data-search="{{search}}">
-				<div class="spycraft-list__row">
-					<button type="button" class="spycraft-file-row-name spycraft-item__name" data-action="editItem">{{item.name}}</button>
-					<span class="spycraft-list__cell spycraft-list__cell--dim">{{label}}</span>
-					{{> spycraft-file-edit-delete}}
+	<div class="spycraft-file-cols">
+		<div class="spycraft-file-cols__col">
+			{{#if powers.classes.length}}
+			<section class="spycraft-file-section" data-search-group aria-label="{{localize 'spycraft.agent.classAbilities'}}">
+				<h2 class="spycraft-file-head">{{localize "spycraft.agent.classAbilities"}}</h2>
+				{{#each powers.classes}}
+				<div class="spycraft-file-group" data-search-group>
+					{{!-- The arrow opens or closes all of the class's abilities (AgentSheet#onToggleClassAbilities reads the list
+					after this heading). --}}
+					<h3 class="spycraft-file-subhead spycraft-abilities-caption">
+						{{name}}
+						<button type="button" class="spycraft-plain-button spycraft-abilities-toggle" data-action="toggleClassAbilities" data-tooltip="{{localize "spycraft.agent.toggleClassAbilities"}}" aria-label="{{localize "spycraft.agent.toggleClassAbilities"}}" aria-expanded="false"><i class="fa-solid fa-chevron-right" inert></i></button>
+					</h3>
+					<ol class="spycraft-list spycraft-abilities">
+						{{#each abilities}}
+						<li class="spycraft-file-row" data-search="{{search}}" data-has-action="{{hasAction}}">
+							{{#if hasText}}
+							{{#if hasAction}}
+							{{!-- Its line holds buttons, so it lies over the fold's summary from outside, as a feat's does. --}}
+							<div class="spycraft-list__row spycraft-file-row__over">{{> spycraft-file-ability-line}}</div>
+							<details class="spycraft-ability" data-keep-open="{{keepOpen}}">
+								<summary class="spycraft-list__row"><span class="sr-only">{{text}}</span></summary>
+								{{> spycraft-ability-text moreClass="spycraft-list__more"}}
+							</details>
+							{{else}}
+							{{!-- Nothing in the summary is pressable, so the whole line opens the text. --}}
+							<details class="spycraft-ability" data-keep-open="{{keepOpen}}">
+								<summary class="spycraft-list__row">{{> spycraft-file-ability-line}}</summary>
+								{{> spycraft-ability-text moreClass="spycraft-list__more"}}
+							</details>
+							{{/if}}
+							{{else}}
+							<div class="spycraft-list__row">{{> spycraft-file-ability-line}}</div>
+							{{/if}}
+						</li>
+						{{/each}}
+					</ol>
 				</div>
-				{{#if item.grants.length}}
+				{{/each}}
+			</section>
+			{{/if}}
+
+			<section class="spycraft-file-section{{#unless powers.anyOrigin}} spycraft-file-section--empty{{/unless}}" data-search-group aria-label="{{localize 'spycraft.agent.origin'}}">
+				<h2 class="spycraft-file-head">{{localize "spycraft.agent.origin"}}</h2>
+				<ol class="spycraft-list spycraft-file-origins">
+					{{#each powers.origins}}
+					{{#if item}}
+					<li class="spycraft-file-row spycraft-origin__half" data-item-id="{{item.id}}" data-search="{{search}}" data-has-action="{{hasAction}}">
+						<div class="spycraft-list__row">
+							<button type="button" class="spycraft-file-row-name spycraft-item__name" data-action="editItem">{{item.name}}</button>
+							<span class="spycraft-file-note">{{label}}</span>
+							<span class="spycraft-file-row__spacer"></span>
+							{{> spycraft-file-row-controls}}
+							{{> spycraft-file-edit-delete}}
+						</div>
+						{{#if item.grants.length}}
+						<ul class="spycraft-grants spycraft-list__more">
+							{{#each item.grants}}<li>{{this}}</li>{{/each}}
+						</ul>
+						{{/if}}
+						{{> spycraft-file-reminders}}
+					</li>
+					{{else}}
+					{{!-- Where to drop one, in edit mode. --}}
+					<li class="spycraft-file-row spycraft-edit-only"><p class="spycraft-hint spycraft-list__row">{{localize dropHint}}</p></li>
+					{{/if}}
+					{{/each}}
+				</ol>
+				{{#if system.origin.notes.length}}
+				<h3 class="spycraft-file-subhead">{{localize "spycraft.agent.originNotes"}}</h3>
 				<ul class="spycraft-grants spycraft-list__more">
-					{{#each item.grants}}<li>{{this}}</li>{{/each}}
+					{{#each system.origin.notes}}<li>{{this}}</li>{{/each}}
 				</ul>
 				{{/if}}
-				{{> spycraft-file-reminders}}
-				{{> spycraft-file-row-actions}}
-			</li>
-			{{else}}
-			{{!-- Where to drop one, in edit mode. --}}
-			<li class="spycraft-file-row spycraft-edit-only"><p class="spycraft-hint spycraft-list__row">{{localize dropHint}}</p></li>
-			{{/if}}
-			{{/each}}
-		</ol>
-		{{#if system.origin.notes.length}}
-		<h3 class="spycraft-file-subhead">{{localize "spycraft.agent.originNotes"}}</h3>
-		<ul class="spycraft-grants spycraft-list__more">
-			{{#each system.origin.notes}}<li>{{this}}</li>{{/each}}
-		</ul>
-		{{/if}}
-	</section>
+			</section>
+		</div>
 
-	<section class="spycraft-file-section{{#unless powers.held.length}} spycraft-file-section--empty{{/unless}}" data-search-group aria-label="{{localize 'spycraft.agent.proficiencies'}}">
-		<h2 class="spycraft-file-head">
-			{{localize "spycraft.agent.proficiencies"}}
-			<span class="spycraft-file-head__end">{{localize "spycraft.agent.taken" taken=system.allowances.proficiencies.taken allowed=system.allowances.proficiencies.allowed}}</span>
-		</h2>
-		{{!-- In play, those held, as pills; a forte is amber. --}}
-		<ul class="spycraft-ops__bar spycraft-file-pills spycraft-play-only">
-			{{#each powers.held}}
-			<li data-search="{{search}}"><span class="spycraft-ops__chip{{#if fortes}} spycraft-ops__chip--amber{{/if}}"{{#if fortes}} data-tooltip="{{localize 'spycraft.agent.forte'}}"{{/if}}>{{label}}{{#if fortes}} +1{{/if}}</span></li>
-			{{/each}}
-		</ul>
-		{{!-- In edit mode, every one, to tick: held, and a forte. Those the origin names are held outright and locked (p20;
-		M112). Each tick and its words in one label. --}}
-		<ul class="spycraft-file-ticks spycraft-edit-only">
-			{{#each powers.proficiencies}}
-			<li data-search="{{search}}">
-				<span class="spycraft-file-ticks__name">{{label}}</span>
-				{{#if granted}}
-				<label data-tooltip="{{localize 'spycraft.agent.proficiencyGranted'}}"><input type="checkbox" value="{{key}}" checked disabled data-granted aria-label="{{label}}: {{localize 'spycraft.agent.proficient'}}"> {{localize "spycraft.agent.proficient"}}</label>
-				{{else}}
-				<label><input type="checkbox" data-toggle-set="system.proficiencies" value="{{key}}" {{checked taken}} aria-label="{{label}}: {{localize 'spycraft.agent.proficient'}}"> {{localize "spycraft.agent.proficient"}}</label>
-				{{/if}}
-				{{#if forteGranted}}
-				<label data-tooltip="{{localize 'spycraft.agent.proficiencyForteGranted'}}"><input type="checkbox" value="{{key}}" checked disabled data-granted aria-label="{{label}}: {{localize 'spycraft.agent.forte'}}"> {{localize "spycraft.agent.forte"}}</label>
-				{{else}}
-				<label data-tooltip="{{localize 'spycraft.agent.proficiencyForteHint'}}"><input type="checkbox" data-toggle-set="system.proficiencyFortes" value="{{key}}" {{checked forte}} aria-label="{{label}}: {{localize 'spycraft.agent.forte'}}"> {{localize "spycraft.agent.forte"}}</label>
-				{{/if}}
-			</li>
-			{{/each}}
-		</ul>
-	</section>
+		<div class="spycraft-file-cols__col">
+			<section class="spycraft-file-section{{#unless powers.anyFeats}} spycraft-file-section--empty{{/unless}}" data-search-group aria-label="{{localize 'spycraft.agent.file.feats'}}">
+				<h2 class="spycraft-file-head">
+					{{localize "spycraft.agent.file.feats"}}
+					<span class="spycraft-file-head__end">{{localize "spycraft.agent.taken" taken=system.allowances.feats.taken allowed=system.allowances.feats.allowed}}</span>
+					{{#if editable}}<button type="button" class="spycraft-plain-button spycraft-icon spycraft-edit-only" data-action="createItem" data-type="feat" data-tooltip="{{localize 'spycraft.agent.addFeat'}}" aria-label="{{localize 'spycraft.agent.addFeat'}}"><i class="fa-solid fa-plus" inert></i></button>{{/if}}
+				</h2>
+				{{#if originFeats}}<p class="spycraft-hint">{{localize "spycraft.agent.originFeats" feats=originFeats}}</p>{{/if}}
+				<ol class="spycraft-list spycraft-items">
+					{{#each powers.flatFeats}}
+					<li class="spycraft-file-row spycraft-item spycraft-feat{{#if unmet}} spycraft-item--unmet{{/if}}" data-item-id="{{id}}" data-search="{{search}}" data-has-action="{{hasAction}}">
+						{{#if description}}
+						{{!-- The fold is one button with nothing pressable inside it: its summary holds the feat's name for a
+						screen reader, and the real line lies over it from outside, in the same grid cell, one line high as
+						the summary is. A press between the line's buttons falls through to the fold. --}}
+						<div class="spycraft-list__row spycraft-feat__row spycraft-feat__over">{{> spycraft-file-feat-line}}</div>
+						<details data-keep-open="feat.{{id}}">
+							<summary class="spycraft-list__row"><span class="sr-only">{{name}}</span></summary>
+							<div class="spycraft-list__more spycraft-ability__text">{{{description}}}</div>
+							{{> spycraft-file-reminders}}
+						</details>
+						{{else}}
+						<div class="spycraft-list__row spycraft-feat__row">{{> spycraft-file-feat-line}}</div>
+						{{/if}}
+					</li>
+					{{/each}}
+				</ol>
+			</section>
+
+			<section class="spycraft-file-section spycraft-file-profs{{#unless powers.held.length}} spycraft-file-section--empty{{/unless}}" data-search-group aria-label="{{localize 'spycraft.agent.proficiencies'}}">
+				<h2 class="spycraft-file-head">
+					{{localize "spycraft.agent.proficiencies"}}
+					<span class="spycraft-file-head__end">{{localize "spycraft.agent.taken" taken=system.allowances.proficiencies.taken allowed=system.allowances.proficiencies.allowed}}</span>
+				</h2>
+				{{!-- In play, those held, as pills; a forte is amber. --}}
+				<ul class="spycraft-ops__bar spycraft-file-pills spycraft-play-only">
+					{{#each powers.held}}
+					<li data-search="{{search}}"><span class="spycraft-ops__chip{{#if fortes}} spycraft-ops__chip--amber{{/if}}"{{#if fortes}} data-tooltip="{{localize 'spycraft.agent.forte'}}"{{/if}}>{{label}}{{#if fortes}} +1{{/if}}</span></li>
+					{{/each}}
+				</ul>
+				{{!-- In edit mode, every one, to tick: held, and a forte. Those the origin names are held outright and locked (p20;
+				M112). Each tick and its words in one label. --}}
+				<ul class="spycraft-file-ticks spycraft-edit-only">
+					{{#each powers.proficiencies}}
+					<li data-search="{{search}}">
+						<span class="spycraft-file-ticks__name">{{label}}</span>
+						{{#if granted}}
+						<label><input type="checkbox" value="{{key}}" checked disabled data-granted aria-label="{{label}}: {{localize 'spycraft.agent.proficient'}}"> <span data-tooltip="{{localize 'spycraft.agent.proficiencyGranted'}}">{{localize "spycraft.agent.proficient"}}</span></label>
+						{{else}}
+						<label><input type="checkbox" data-toggle-set="system.proficiencies" value="{{key}}" {{checked taken}} aria-label="{{label}}: {{localize 'spycraft.agent.proficient'}}"> {{localize "spycraft.agent.proficient"}}</label>
+						{{/if}}
+						{{#if forteGranted}}
+						<label><input type="checkbox" value="{{key}}" checked disabled data-granted aria-label="{{label}}: {{localize 'spycraft.agent.forte'}}"> <span data-tooltip="{{localize 'spycraft.agent.proficiencyForteGranted'}}">{{localize "spycraft.agent.forte"}}</span></label>
+						{{else}}
+						<label><input type="checkbox" data-toggle-set="system.proficiencyFortes" value="{{key}}" {{checked forte}} aria-label="{{label}}: {{localize 'spycraft.agent.forte'}}"> <span data-tooltip="{{localize 'spycraft.agent.proficiencyForteHint'}}">{{localize "spycraft.agent.forte"}}</span></label>
+						{{/if}}
+					</li>
+					{{/each}}
+				</ul>
+			</section>
+		</div>
+	</div>
 </section>

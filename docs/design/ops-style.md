@@ -37,12 +37,14 @@ The Classic sheets and the rest of the GC Toolkit keep the Classic look (`docs/d
   `align-items: center` and spaces its entries with `gap`. Give a chip its 2px corner radius: the layout audit
   only counts a box with rounded corners as a chip (`tests/foundry/layout-audit.js`).
 - **A field and its buttons stand one height** (`CLAUDE.md`, "Layout"). The agent file's filter bar sizes its search
-  field and its chips from `--spycraft-list-tools-height`, each chip padded to that height around its trimmed capitals.
+  field and its segmented choice (`spycraft-file-seg`) from `--input-height`, each choice padded to that height around its
+  trimmed capitals.
 
 ## Type
 
 - **Headings and buttons:** the body font (Signika), weight 700–800, uppercase, tracked by
-  `--spycraft-ops-track`.
+  `--spycraft-ops-track`. In the agent file's tabs, buttons are sentence case at weight 600, untracked
+  (`spycraft-file-button`); the rail, the file card and the other ops surfaces keep capitals.
 - **Readouts:** `--spycraft-ops-font-readout` (VT323, bundled for briefings), uppercase, at 1rem or larger. Its
   line box is balanced on its capitals (`ascent-override` and `descent-override` in `styles/briefing.css`), so a
   readout centres in a row without trimming.
@@ -179,28 +181,41 @@ pieces are in `styles/agent-file.css`, every rule under `.spycraft-agent-modern.
 | `spycraft-file-card` | The manila card: the clipped photo, the code name large, the name and class line typed, and a stamp. |
 | `spycraft-file-head` | A section head: phosphor capitals over a rule, with an optional dim end (`spycraft-file-head__end`). |
 | `spycraft-dice-tray` | Action dice as dice, lit while in the pool; the live count; the three buttons that spend one. |
-| `spycraft-file-attrs` | The six attributes as tiles across the Field tab, the modifier big. |
+| `spycraft-file-warnings` | The sheet's warnings folded to one line under the card: how many, then the first, cut short; opened, the whole list (`spycraft-warnings`). |
+| `spycraft-file-attrs` | The six attributes as one strip across the Field tab, hairlines between the cells, each a line: the name, the modifier big, the score dim. |
 | `spycraft-list` | A light list: `spycraft-list__head` (the caption line), `spycraft-list__row`, `spycraft-list__name` (a `button` when it rolls), `spycraft-list__cell` and `spycraft-list__more` (a row's text, opened). |
-| `spycraft-list-tools` | A search field and filter chips over a list. |
-| `spycraft-weapon-card` | A weapon on two lines: attack, name and numbers; then its ammunition, shots as `spycraft-shot-pips`, reloads and qualities. Its attack is the shared `attack-button.hbs` (`spycraft-roll`), which the card draws as a lit square; the name that opens the item is a button. The shots stay a field beside the pips. |
-| `spycraft-file-actions` | Every button the agent's abilities and feats give, in one wrapping row. On the Field tab, where each action comes with its pin (`spycraft-file-actions__item`), a grid of equal columns, each action at its column's left edge. There the actions are grouped by where they're from (`spycraft-file-action-groups`): each `spycraft-file-action-group` is its source's name as a `spycraft-file-subhead` over its buttons, the groups in the same columns. An action two sources give (Witty's and Playboy's charm) is one button with both counts, in a group named for both (`module/rules/action-groups.js`). |
-| `spycraft-armor-line` | Armor worn, on one line of labelled readouts. |
+| `spycraft-list-tools` | A search field and its segmented choice (`spycraft-file-seg`) over a list. |
+| `spycraft-weapon-card` | A weapon as a ledger row in the Attacks list (`spycraft-weapons`, a grid; the caption line and each row a subgrid of it): the name, which opens the item and wraps rather than being cut, the mount, then the draw and drop buttons and the pin (`spycraft-weapon-card__tools`, over the name's end, shown on hover or focus or while pinned); then the attack as a roll pill (`spycraft-roll spycraft-file-roll`, its own markup, not the shared `attack-button.hbs`), damage, error and threat, and range in columns. Under it, one dim 12px line as the mockup's: its ammunition, the shots field, reloads and qualities run together with dots (`spycraft-weapon-card__ammo-text`), an In hand chip and a ghost Reload. |
+| `spycraft-file-actions` | The Field tab's actions, a `spycraft-list` row each (`spycraft-file-actions__item`): its name, where it's from as a dim note, its control (`action-button.hbs`) and its pin. An action two sources give (Witty's and Playboy's charm) is one row with both counts, named for both (`module/rules/action-groups.js`). |
+| `spycraft-armor-line` | Armor worn, a list row: its name, then its facts as one dim note with the values bold. |
+| `spycraft-file-roll` | The roll pill: a value pressed to roll it, tinted, phosphor words, filled phosphor while hovered or focused. A trimmed block, 26px tall. `--bad` in the alert colour (an untrained attack); `__cap` is the attribute it's rolled with (STR +3). Never drawn on something that doesn't roll. A skill with one key attribute draws its pill as the name's twin, out of the Tab order; with two, each pill is a button that starts the dialog on its attribute. |
+| `spycraft-file-button` | A tab's button in sentence case, 28px, its words a trimmed span: `--primary` (filled, one to a group at most), `--quiet` (the default, tinted) or `--ghost` (bare until hovered). The shared panels' `spycraft-button` in a tab takes the quiet rank. |
+| `spycraft-file-switch` | A stance's on and off: a track and thumb, phosphor while `aria-pressed`. The button is 24px tall to press; the track is drawn. |
+| `spycraft-file-uses` | Uses left as dots, filled for each left (`role="img"`, "n of m left"); past six, `--text` says "n/m". |
+| `spycraft-file-seg` | A segmented choice beside a search (Trained / All), one bordered box the field's height, the chosen one raised. Its buttons carry `aria-pressed`. |
+| `spycraft-file-band` | A raised bar across a tab's top holding a few facts (`spycraft-file-fact`, a tracked caption over a bold value) and controls. |
+| `spycraft-file-cols` | A tab's two columns (`__col`), weighted by `--spycraft-file-cols`, one under 900px of window. |
+| `spycraft-file-note` | A row's dim note, at 0.8125rem, its values bold. |
 | `spycraft-file-more` | A section that opens, its summary a dim capital row. |
 | `spycraft-file-subhead` | A group's head inside a section (a class, a feat tree): dim capitals, no rule. |
-| `spycraft-file-row` | A list row that opens (an `li`): its line, its text while open, its own stances and actions (`spycraft-file-row-actions`) under them, the hairline under all. A feat's line (`spycraft-feat__over`) lies over its fold's summary, both one height. Its name (`spycraft-file-row-name`) is a button only as wide as its words. |
+| `spycraft-file-row` | A list row that opens (an `li`): its line, its text while open, the hairline under both. Its stances and actions (`spycraft-file-row__controls`) are on its line, before its dim note (a feat's tree, a class ability's levels). A line that holds buttons (a feat's, `spycraft-feat__over`; a class ability's with an action, `spycraft-file-row__over`) lies over its fold's empty summary, both one height, and a press between its buttons falls through to the fold. Its name (`spycraft-file-row-name`) is a button only as wide as its words. |
 | `spycraft-file-pills` | A row of chips: the proficiencies held, a forte in amber. |
 | `spycraft-file-ticks` | Every proficiency to tick, in edit mode: its name, then Proficient and Forte, each tick in its label. |
-| `spycraft-file-fold` | A section that opens, its summary a section head (`spycraft-file-head`) holding its count or line at the end, closed until opened and kept the way it was left (`data-keep-open`). The Gear tab's Gear Picks, Reserve, Common Items, Possessions, carrying capacity and inventory. A shared panel inside one has its own heading hidden: the summary stands for it. |
-| `spycraft-file-gear-row` | A gear row in a `spycraft-list`: the picture, the name (a `spycraft-file-row-name`) over a dim line, the draw and drop buttons, the Caliber as a readout, worn and carried as ticks, and a `⋮` button that opens core's context menu (Edit, Delete, where it came from). Edit mode swaps the menu for the row's own source dropdown and Delete. |
+| `spycraft-file-fold` | A section that opens as a ledger row (in `spycraft-file-folds`, the Gear tab's More): its summary (`spycraft-file-fold__line`) the name (`__name`) and a dim line at the right, closed until opened and kept the way it was left (`data-keep-open`). Common Items, the Reserve, the team pick and trades, Possessions and carrying capacity. A shared panel inside one has its own heading hidden: the summary stands for it. |
+| `spycraft-file-gear-row` | A row of the Gear tab's one Gear list (`spycraft-file-gear__list`, a grid; each row a subgrid of it, `data-scope` "mission" or "owned" for the filter): the name, quantity, In hand and Worn chips and the draw and drop buttons (`__main`), then Caliber, where it came from (a chip; "No source" in the alert colour), weight, and a `⋮` button that opens core's context menu (Edit, Delete, where it came from). Its details under it (worn armor's facts, a vehicle's record), or at the end of `__main` when there's room (`--one-line`). Edit mode swaps the menu and chip for the worn and carried ticks, the source dropdown and Delete. |
 | `spycraft-file-table` | A table on the file: dim captions over a rule, hairline rows, the name at the left and the numbers in the terminal's type. `spycraft-file-table--even` spreads its columns evenly (Table 4.3's row). |
 | `spycraft-file-pins` | The rail's pins (M153): each `spycraft-file-pin` a one-line plate button (`spycraft-file-pin__do`) with its icon, its words (`__label`) and its readout (`__value`), both trimmed to their capitals, then its pin. A stance that's on is amber. With none, an owner sees a dashed well that says how to pin; the narrow strip leaves the well out. |
 | `spycraft-pin-toggle` | The pin that puts a skill, weapon or action on the rail or takes it off: a bare icon, a full press, `aria-pressed`. Hidden until its row is hovered or holds the focus; always shown, amber, while on. In a skill row it takes the class-skill mark's place, over the row's start, since the row has no width to spare; in a weapon card it follows the name; on the Actions row each action and its pin are one `spycraft-file-actions__item`. |
 
-**The other tabs** (Gear, Dossier, Wealth, Career, Notes) still draw some of the Classic sheet's shared panels
-(`templates/actor/agent/panels/`). On the file a `spycraft-panel` has no box and its `spycraft-heading` is a section head
-over a rule, so every tab reads like the Field tab; a `spycraft-subheading` is a group head. Every `spycraft-table` there
-has the light caption line. A panel's plain buttons take the look's plate. The Dossier's profile is typed on a second
-manila card (`spycraft-file-dossier__card`), its fields lines on the card's rule. The notes are a well edged like a field.
+**The tabs are a ledger** (design A, `docs/design/mockups/agent-file-tabs.html`, built 2026-11-27): one-line rows on
+hairlines, numbers in columns, a roll pill the one thing pressed to roll, at most one filled button to a group. The Field,
+Abilities, Gear, Career and Wealth tabs draw their own markup. A few of the Classic sheet's shared panels
+(`templates/actor/agent/panels/`) remain: the Dossier's profile and organization, the Gear tab's Common Items and
+carrying capacity, and the point buy, skill spending and focuses in edit mode. On the file a `spycraft-panel` has no box
+and its `spycraft-heading` is a section head over a rule; a `spycraft-subheading` is a group head. Every `spycraft-table`
+there has the light caption line. A panel's plain buttons take the quiet rank. The Dossier's profile is typed on a second
+manila card (`spycraft-file-dossier__card`), its fields lines on the card's rule; a Subplot's tags are small chips. The
+notes are a well edged like a field.
 
 ## The Intel Phase window
 

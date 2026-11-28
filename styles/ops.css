@@ -794,7 +794,6 @@ stamp is struck askew (agent-file.css). */
 	--spycraft-ops-meter-fill: var(--spycraft-ops-alert);
 	--spycraft-ops-meter-glow: transparent;
 }
-
 /* A thin meter, for a track that matters now and then: a lower bar, a smaller value. */
 .spycraft-ops .spycraft-ops__meter--thin .spycraft-ops__meter-bar {
 	height: 0.3rem;
