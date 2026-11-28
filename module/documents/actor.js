@@ -137,7 +137,9 @@ export class SpycraftActor extends foundry.documents.Actor {
 		const current = this.prototypeToken.name;
 		if (current && current !== before && current !== this.name) return;
 		foundry.utils.setProperty(changed, "prototypeToken.name", after);
-		options.spycraftTokenRename = { from: [before, this.name], to: after };
+		// Keyed by the agent: a batch update hands every document the same options.
+		options.spycraftTokenRename ??= {};
+		options.spycraftTokenRename[this.id] = { from: [before, this.name], to: after };
 	}
 
 	/**
@@ -147,7 +149,7 @@ export class SpycraftActor extends foundry.documents.Actor {
 	 */
 	_onUpdate(changed, options, userId) {
 		super._onUpdate(changed, options, userId);
-		const rename = options.spycraftTokenRename;
+		const rename = options.spycraftTokenRename?.[this.id];
 		if (!rename || userId !== game.user.id || this.isToken) return;
 		const byScene = new Map();
 		for (const token of this.getDependentTokens()) {

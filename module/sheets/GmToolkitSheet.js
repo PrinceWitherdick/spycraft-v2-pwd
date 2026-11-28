@@ -13,7 +13,7 @@ import { t } from "../i18n.js";
 import { openRulebookOrSetup } from "../rulebook/RulebookSetup.js";
 import { hasRulebook } from "../rulebook/store.js";
 import { FILE_FILTERS } from "../rules/intel-files.js";
-import { CAMPAIGN_HOOK, CONFLICT_HOOK, INTEL_FILES_HOOK, RULEBOOK_HOOK } from "../settings.js";
+import { BOOK_TEXT_HOOK, CAMPAIGN_HOOK, CONFLICT_HOOK, INTEL_FILES_HOOK, RULEBOOK_HOOK } from "../settings.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { RailSheetMixin, watchWidth } from "./actor-sheets.js";
 import { SETTINGS_TAB_ENTRY, SETTINGS_TAB_PART, SettingsTabMixin } from "./settings-tab.js";
@@ -332,6 +332,8 @@ export class GmToolkitSheet extends RailSheetMixin(SettingsTabMixin(RedrawIfChan
 				.map((change) => [`${change}${type}`, Hooks.on(`${change}${type}`, redrawOwner)]))
 		];
 		this.#agentHooks.push([CAMPAIGN_HOOK, Hooks.on(CAMPAIGN_HOOK, () => redrawAll(null))]);
+		// The main page's Diagrams row follows the book's imported pictures and whether the world keeps the rulebook.
+		for (const event of [BOOK_TEXT_HOOK, RULEBOOK_HOOK]) this.#agentHooks.push([event, Hooks.on(event, () => redrawAll(null))]);
 		// The Campaign panel shows the Campaign Setup window's names, the starting level, the initiative rules and the
 		// season's qualities, from wherever they're changed (the window, the Settings page, Foundry's settings window).
 		const redrawCampaign = (setting) => {

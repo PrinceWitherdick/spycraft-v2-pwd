@@ -218,9 +218,14 @@ async function writeBuild(app) {
 	// Later levels and mission picks follow the archetype the agent was built from.
 	const archetype = app.draft.archetype ?? "";
 	if (archetype !== (actor.getFlag(SYSTEM_ID, ARCHETYPE_FLAG) ?? "")) changes[`flags.${SYSTEM_ID}.${ARCHETYPE_FLAG}`] = archetype;
-	// The book's class picture as the portrait, only over the default one: a picture the agent was given stays.
+	// The book's class picture as the portrait, only over the default one, and as the token too where that's still the
+	// default: a picture the agent or its token was given stays.
 	const portrait = await portraitPath(app);
-	if (portrait && [AGENT_IMAGE, CONST.DEFAULT_TOKEN].includes(actor.img)) Object.assign(changes, { img: portrait, "prototypeToken.texture.src": portrait });
+	const defaults = [AGENT_IMAGE, CONST.DEFAULT_TOKEN];
+	if (portrait && defaults.includes(actor.img)) {
+		changes.img = portrait;
+		if (defaults.includes(actor.prototypeToken.texture.src)) changes["prototypeToken.texture.src"] = portrait;
+	}
 	if (Object.keys(changes).length) await actor.update(changes);
 	const ids = new Set(items.map((item) => item._id));
 	const gone = [...kit.base].filter((id) => !ids.has(id) && actor.items.has(id));
