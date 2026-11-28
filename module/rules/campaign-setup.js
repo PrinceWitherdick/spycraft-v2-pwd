@@ -2,7 +2,8 @@
  * The GC's campaign setup (module/apps/CampaignSetupApp.js): the agents' Organization and the campaign's name, asked
  * once when a GC first opens the world, and the names a new agent is given from them (blank fields only).
  *
- * The ready-made names are real intelligence services and plainly generic ones written here. None is from the
+ * The ready-made names are real intelligence services and plainly generic ones written here. Services a player might
+ * find controversial in real life (Mossad, the KGB, GRU and SVR) are left out on purpose. None is from the
  * Spycraft setting, whose organizations are Product Identity (docs/LEGAL.md). They're proper names, so they're data,
  * not localized; each group's caption is a key under `spycraft.campaignSetup.presets`.
  */
@@ -12,8 +13,8 @@ export const ORGANIZATION_PRESETS = Object.freeze([
 	{
 		group: "real",
 		names: [
-			"MI6 (Secret Intelligence Service)", "MI5 (Security Service)", "CIA", "NSA", "FBI", "DGSE", "BND", "Mossad", "KGB", "GRU",
-			"SVR", "CSIS", "ASIS", "Interpol"
+			"MI6 (Secret Intelligence Service)", "MI5 (Security Service)", "CIA", "NSA", "FBI", "DGSE", "BND", "CSIS", "ASIS",
+			"Interpol"
 		]
 	},
 	{

@@ -43,7 +43,7 @@
 							<span class="spycraft-file__subject">{{#if subject}}{{subject}}{{else if entry}}{{entry}}{{else}}{{styleLabel}}{{/if}}</span>
 							{{#if stamp}}<span class="spycraft-ops__stamp spycraft-file__stamp">{{stamp}}</span>{{/if}}
 							{{#if tally}}<span class="spycraft-ops__chip {{#if allRead}}spycraft-ops__chip--good{{else}}spycraft-ops__chip--amber{{/if}}" data-receipts>{{tally}}</span>{{/if}}
-							<label class="spycraft-file__shown" data-tooltip="{{localize 'spycraft.intelFiles.shownHint'}}"><input type="checkbox" data-shown="{{uuid}}"{{#if shown}} checked{{/if}}> {{localize "spycraft.intelFiles.shown"}}</label>
+							<label class="spycraft-file__shown"><input type="checkbox" data-shown="{{uuid}}"{{#if shown}} checked{{/if}}> <span data-tooltip="{{localize 'spycraft.intelFiles.shownHint'}}">{{localize "spycraft.intelFiles.shown"}}</span></label>
 						</div>
 						{{!-- The folder laid open. --}}
 						<div class="spycraft-file__detail">

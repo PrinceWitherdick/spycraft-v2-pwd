@@ -31,6 +31,8 @@ describe("campaign setup", () => {
 			const chip = find(app, "[data-action=pickPreset][data-name='The Bureau']");
 			chip.click();
 			expect(find(app, "input[name=organization]").value).toBe("The Bureau");
+			expect(chip.getAttribute("aria-pressed"), "the name picked pressed").toBe("true");
+			expect(app.element.querySelectorAll("[data-action=pickPreset][aria-pressed=true]").length, "only that one").toBe(1);
 			change(find(app, "input[name=campaign]"), "Operation Smoke");
 			change(find(app, "input[name=startingLevel]"), "3");
 

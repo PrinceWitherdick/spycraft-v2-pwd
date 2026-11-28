@@ -7,6 +7,7 @@ import {
 	gcDice,
 	grantExemplaryDie,
 	missionThreatLevel,
+	playerAgents,
 	rollActionDice,
 	spendGcDice,
 	startSession,
@@ -23,7 +24,7 @@ import { MANUAL_TYPES, dealDamage } from "../chat/damage-card.js";
 import { fallSelected } from "../actions/falling.js";
 import { moraleSelected } from "../actions/morale.js";
 import { CALIBERS, MAX_CALIBER } from "../config.js";
-import { qualityName, t } from "../i18n.js";
+import { byName, qualityName, t } from "../i18n.js";
 import { DIE_STEPS, GC_DICE, GC_GAINS, threatLevelRange } from "../rules/action-dice.js";
 import { inLastScene } from "../rules/mission.js";
 import { caliberNumeral } from "../rules/wealth.js";
@@ -160,13 +161,16 @@ export class GcDicePanel extends SingletonApp {
 			exemplary: activeCampaign().natureBonus > 0,
 			// The campaign qualities in play, the season's and the mission's (p407).
 			campaign: activeQualityKeys().map(qualityName).sort((a, b) => a.localeCompare(b, game.i18n.lang)).join(", "),
-			agents: agents.map((actor) => ({
+			// Every agent a player owns, logged in or not, so the GC can award or correct an absent player's dice; the
+			// session's refill and the Threat Level still count only those in play (p63, p425).
+			agents: playerAgents().sort(byName).map((actor) => ({
 				id: actor.id,
 				name: actor.name,
 				img: actor.img,
 				value: actor.system.actionDice.value,
 				start: `${startingDice(actor.system.actionDice, threatLevel.value, teamLevels)}d${actor.system.actionDice.die}`,
-				awarded: actor.system.actionDice.awarded
+				awarded: actor.system.actionDice.awarded,
+				offline: !agents.includes(actor)
 			})),
 			dieOptions: [
 				...Object.entries(GC_DICE).map(([key, die]) => ({ value: die, label: t(`spycraft.dice.gcDie.${key}`, { die }) })),
@@ -212,7 +216,7 @@ export class GcDicePanel extends SingletonApp {
 		await endMission();
 	}
 
-	/** Refill every logged-in player's agent and the GC's pool. */
+	/** Refill every logged-in player's agent and the GC's pool. An absent player's agent keeps its dice. */
 	static async #onStartSession() {
 		const agents = activeAgents();
 		// Players choose their agents' names, so escape them before they go into the dialog's HTML.

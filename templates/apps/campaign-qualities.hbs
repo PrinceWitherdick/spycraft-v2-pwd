@@ -1,47 +1,47 @@
-<div class="spycraft-page">
-	<p class="hint">{{localize "spycraft.campaign.intro"}}</p>
-
-	<section class="spycraft-campaign__row">
-		<select name="genre" aria-label="{{localize 'spycraft.campaign.genre'}}">
-			{{selectOptions genreOptions localize=true}}
-		</select>
-		<button type="button" data-action="applyGenre" data-tooltip="{{localize 'spycraft.campaign.applyGenreHint'}}">
-			<i class="fa-solid fa-wand-magic-sparkles" inert></i> {{localize "spycraft.campaign.applyGenre"}}
-		</button>
-		<button type="button" data-action="clear"><i class="fa-solid fa-eraser" inert></i> {{localize "spycraft.campaign.clear"}}</button>
+{{!-- The GC's season's campaign qualities (module/apps/CampaignQualitiesApp.js; styles/game-control.css): a genre's
+suggestions to start from in a bank at the top, every quality as one of the shared option list's rows (a tick, its name
+and tags on one centred line, its rule under the name), and a foot holding the historical year, the season's XP and
+Save. Every quality the system applies drops the Applied tag; only a reminder says so. --}}
+<div class="spycraft-page spycraft-campaign__page">
+	<section class="spycraft-campaign__bank">
+		<p class="spycraft-hint">{{localize "spycraft.campaign.intro"}}</p>
+		<div class="spycraft-campaign__row">
+			<select name="genre" aria-label="{{localize 'spycraft.campaign.genre'}}">
+				{{selectOptions genreOptions localize=true}}
+			</select>
+			<button type="button" class="spycraft-campaign__button" data-action="applyGenre" data-tooltip="{{localize 'spycraft.campaign.applyGenreHint'}}">
+				<i class="fa-solid fa-wand-magic-sparkles fa-fw" inert></i> {{localize "spycraft.campaign.applyGenre"}}
+			</button>
+			<button type="button" class="spycraft-campaign__button" data-action="clear"><i class="fa-solid fa-eraser fa-fw" inert></i> {{localize "spycraft.campaign.clear"}}</button>
+		</div>
+		{{#each conflicts}}<p class="spycraft-hint--bad"><i class="fa-solid fa-triangle-exclamation" inert></i> {{this}}</p>{{/each}}
 	</section>
 
-	{{#each conflicts}}<p class="spycraft-hint--bad">{{this}}</p>{{/each}}
-
-	<ul class="spycraft-campaign__list">
+	<fieldset class="spycraft-option-list spycraft-campaign__list">
+		<legend class="sr-only">{{localize "spycraft.campaign.appTitle"}}</legend>
 		{{#each qualities}}
-		<li class="spycraft-campaign__quality">
-			<label>
+		<label class="spycraft-option-list__row spycraft-campaign__quality">
+			<span class="spycraft-option-list__line">
 				<input type="checkbox" name="qualities.{{key}}" data-quality="{{key}}" {{checked checked}}>
-				<strong>{{name}}</strong>
-			</label>
-			<span class="spycraft-campaign__tags">
-				<span class="spycraft-tag">{{localize "spycraft.campaign.xp" xp=xp}}</span>
-				{{#if gcDice}}<span class="spycraft-tag" data-tooltip="{{localize 'spycraft.campaign.gcDiceHint'}}">{{localize "spycraft.campaign.gcDice" count=gcDice}}</span>{{/if}}
-				{{#if seasons}}<span class="spycraft-tag">{{localize "spycraft.campaign.seasonsOnly"}}</span>{{/if}}
-				<span class="spycraft-tag{{#unless applied}} spycraft-tag--muted{{/unless}}" data-tooltip="{{#if applied}}{{localize 'spycraft.campaign.appliedHint'}}{{else}}{{localize 'spycraft.campaign.reminderHint'}}{{/if}}">
-					{{#if applied}}{{localize "spycraft.campaign.applied"}}{{else}}{{localize "spycraft.campaign.reminder"}}{{/if}}
+				<span class="spycraft-campaign__name">{{name}}</span>
+				<span class="spycraft-campaign__tags">
+					<span class="spycraft-pill spycraft-tag">{{localize "spycraft.campaign.xp" xp=xp}}</span>
+					{{#if gcDice}}<span class="spycraft-pill spycraft-tag" data-tooltip="{{localize 'spycraft.campaign.gcDiceHint'}}">{{localize "spycraft.campaign.gcDice" count=gcDice}}</span>{{/if}}
+					{{#if seasons}}<span class="spycraft-pill spycraft-tag">{{localize "spycraft.campaign.seasonsOnly"}}</span>{{/if}}
+					{{#unless applied}}<span class="spycraft-pill spycraft-tag spycraft-tag--muted" data-tooltip="{{localize 'spycraft.campaign.reminderHint'}}">{{localize "spycraft.campaign.reminder"}}</span>{{/unless}}
+					<span class="spycraft-campaign__page-ref">p{{page}}</span>
 				</span>
-				<span class="spycraft-muted">p{{page}}</span>
 			</span>
-			<p class="spycraft-campaign__text">{{text}}</p>
-		</li>
+			<span class="spycraft-option-list__hint">{{text}}</span>
+		</label>
 		{{/each}}
-	</ul>
+	</fieldset>
 
-	<section class="spycraft-campaign__row">
-		<label for="spycraft-campaign-year" data-tooltip="{{localize 'spycraft.campaign.yearHint'}}">{{localize "spycraft.campaign.year"}}</label>
-		<input id="spycraft-campaign-year" type="number" name="year" value="{{year}}" min="1875" max="2100" step="1">
-		{{#if money}}<span class="spycraft-muted">{{money}}</span>{{/if}}
-		<span class="spycraft-campaign__total">{{localize "spycraft.campaign.seasonXp" xp=xp}}</span>
-	</section>
-
-	<footer class="form-footer">
-		<button type="submit"><i class="fa-solid fa-floppy-disk" inert></i> {{localize "spycraft.campaign.save"}}</button>
+	<footer class="spycraft-campaign__foot">
+		<label class="spycraft-campaign__year" for="spycraft-campaign-year"><span data-tooltip="{{localize 'spycraft.campaign.yearHint'}}">{{localize "spycraft.campaign.year"}}</span></label>
+		<input id="spycraft-campaign-year" type="number" name="year" value="{{year}}" min="1875" max="2100" step="1" placeholder="—">
+		{{#if money}}<span class="spycraft-muted spycraft-campaign__money">{{money}}</span>{{/if}}
+		<span class="spycraft-campaign__total" data-campaign-total>{{localize "spycraft.campaign.seasonXp" xp=xp}}</span>
+		<button type="submit" class="spycraft-campaign__button"><i class="fa-solid fa-floppy-disk fa-fw" inert></i> {{localize "spycraft.campaign.save"}}</button>
 	</footer>
 </div>

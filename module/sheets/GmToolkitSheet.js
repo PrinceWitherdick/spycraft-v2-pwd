@@ -1,5 +1,6 @@
 import { createBriefing, onBriefingPage, onJournalChange, openBriefingPage, openTransmitDialog, previewBriefing, setBriefingShown } from "../actions/briefing.js";
 import { adjustThreatLevel } from "../actions/threat-adjust.js";
+import { CampaignSetupApp } from "../apps/CampaignSetupApp.js";
 import { ConflictTracker } from "../apps/ConflictTracker.js";
 import { CrossroadsApp } from "../apps/CrossroadsApp.js";
 import { GcDicePanel } from "../apps/GcDicePanel.js";
@@ -17,7 +18,10 @@ import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { RailSheetMixin, watchWidth } from "./actor-sheets.js";
 import { SETTINGS_TAB_ENTRY, SETTINGS_TAB_PART, SettingsTabMixin } from "./settings-tab.js";
 import { agentRow, toolkitAgentsContext } from "./toolkit-agents.js";
+import { CAMPAIGN_PANEL_SETTINGS, toolkitCampaignContext } from "./toolkit-campaign.js";
 import { toolkitConflictsContext } from "./toolkit-conflicts.js";
+import { diagramLink } from "../importer/book-art.js";
+import { DIAGRAM_KEYS } from "../rules/book-art.js";
 import { toolkitDiceContext } from "./toolkit-dice.js";
 import { toolkitIntelContext } from "./toolkit-intel.js";
 import { toolkitThreatContext } from "./toolkit-threat.js";
@@ -58,7 +62,9 @@ function fitAgentHeads(list) {
  * The GM Toolkit's sheet (module/actions/gm-toolkit.js), after Stonetop's GM
  * Toolkit: a banner with the toolkit's name and, at its far end, the grey book
  * that opens the GM's copy of the rulebook, and pages picked from the tab rail
- * off the window's right edge. The main page holds the mission's Threat Level and Table 7.5's steps to move it
+ * off the window's right edge. The main page holds the Campaign panel: the Campaign Setup window's names, the
+ * starting level, the initiative rules and the season's qualities, with a button to change them
+ * (module/sheets/toolkit-campaign.js); the mission's Threat Level and Table 7.5's steps to move it
  * (module/sheets/toolkit-threat.js, module/actions/threat-adjust.js), the Dramatic Conflicts: a chip per type that
  * starts one and the running conflicts, each opening the tracker (module/sheets/toolkit-conflicts.js,
  * module/apps/conflict-start.js), and lists the world's agents with
@@ -77,6 +83,8 @@ export class GmToolkitSheet extends RailSheetMixin(SettingsTabMixin(RedrawIfChan
 		actions: {
 			// With no copy yet, the book sets one up rather than doing nothing.
 			openRulebook: () => openRulebookOrSetup(),
+			// The Campaign panel's button: the Campaign Setup window, which opens the campaign qualities in turn.
+			openCampaignSetup: () => CampaignSetupApp.open(),
 			openAgent: GmToolkitSheet.#onOpenAgent,
 			crossroads: GmToolkitSheet.#onCrossroads,
 			requestRoll: GmToolkitSheet.#onRequestRoll,
@@ -88,6 +96,7 @@ export class GmToolkitSheet extends RailSheetMixin(SettingsTabMixin(RedrawIfChan
 			newConflict: GmToolkitSheet.#onNewConflict,
 			showConflict: (_event, target) => ConflictTracker.show(target.dataset.conflictId),
 			openConflicts: () => ConflictTracker.open(),
+			// The book's diagrams (module/importer/book-art.js).
 			// The Intel files page (module/sheets/toolkit-intel.js).
 			toggleDrawer: GmToolkitSheet.#onToggleDrawer,
 			openFile: GmToolkitSheet.#onOpenFile,
@@ -138,6 +147,9 @@ export class GmToolkitSheet extends RailSheetMixin(SettingsTabMixin(RedrawIfChan
 	/** @type {string} The Dramatic Conflicts panel's context as last drawn, to tell whether a change shows. */
 	#drawnConflicts = "";
 
+	/** @type {string} The Campaign panel's context as last drawn, to tell whether a change shows. */
+	#drawnCampaign = "";
+
 	/** What the GC has open on the Intel files page: the drawers shut, the folder laid open, and the filter. */
 	#intelView = { closed: new Set(), file: "", filter: FILE_FILTERS[0] };
 
@@ -184,12 +196,16 @@ export class GmToolkitSheet extends RailSheetMixin(SettingsTabMixin(RedrawIfChan
 	async _preparePartContext(partId, context, options) {
 		context = await super._preparePartContext(partId, context, options);
 		if (partId === "main") {
+			context.campaign = toolkitCampaignContext();
+			this.#drawnCampaign = JSON.stringify(context.campaign);
 			context.agents = toolkitAgentsContext();
 			this.#drawnRows = new Map(context.agents.rows.map((row) => [row.id, JSON.stringify(row)]));
 			context.threat = toolkitThreatContext();
 			this.#drawnThreat = JSON.stringify(context.threat);
 			context.conflicts = toolkitConflictsContext();
 			this.#drawnConflicts = JSON.stringify(context.conflicts);
+			// The book's diagrams this GC can open, in the book's order.
+			context.diagrams = (await Promise.all(DIAGRAM_KEYS.map((key) => diagramLink(key)))).filter(Boolean);
 		}
 		if (partId === "dice") this._signPart(partId, context.dice = toolkitDiceContext());
 		if (partId === "intel") this._signPart(partId, intelSignature(context.intel = toolkitIntelContext(this.#intelView)));
@@ -270,18 +286,21 @@ export class GmToolkitSheet extends RailSheetMixin(SettingsTabMixin(RedrawIfChan
 		let all = false;
 		let threatMoved = false;
 		let conflictsMoved = false;
+		let campaignMoved = false;
 		const changed = new Set();
 		const render = foundry.utils.debounce(() => {
 			// The Threat Level moves with the GC's adjustment, players logging in and out, and agents' levels.
 			// A conflict's change redraws the Dramatic Conflicts panel only if its row does: a pick or a prompt doesn't.
 			const shows = all || (threatMoved && JSON.stringify(toolkitThreatContext()) !== this.#drawnThreat)
-				|| (conflictsMoved && JSON.stringify(toolkitConflictsContext()) !== this.#drawnConflicts) || [...changed].some((id) => {
+				|| (conflictsMoved && JSON.stringify(toolkitConflictsContext()) !== this.#drawnConflicts)
+				|| (campaignMoved && JSON.stringify(toolkitCampaignContext()) !== this.#drawnCampaign) || [...changed].some((id) => {
 				const actor = game.actors.get(id);
 				return actor && JSON.stringify(agentRow(actor)) !== this.#drawnRows.get(id);
 			});
 			all = false;
 			threatMoved = false;
 			conflictsMoved = false;
+			campaignMoved = false;
 			changed.clear();
 			const parts = [shows ? "main" : "", this.rendered && this.#inSight("dice") ? "dice" : ""].filter(Boolean);
 			if (parts.length && this.rendered) this.render({ parts, ifChanged: true });
@@ -313,6 +332,14 @@ export class GmToolkitSheet extends RailSheetMixin(SettingsTabMixin(RedrawIfChan
 				.map((change) => [`${change}${type}`, Hooks.on(`${change}${type}`, redrawOwner)]))
 		];
 		this.#agentHooks.push([CAMPAIGN_HOOK, Hooks.on(CAMPAIGN_HOOK, () => redrawAll(null))]);
+		// The Campaign panel shows the Campaign Setup window's names, the starting level, the initiative rules and the
+		// season's qualities, from wherever they're changed (the window, the Settings page, Foundry's settings window).
+		const redrawCampaign = (setting) => {
+			if (!CAMPAIGN_PANEL_SETTINGS.includes(setting?.key)) return;
+			campaignMoved = true;
+			render();
+		};
+		for (const event of ["createSetting", "updateSetting"]) this.#agentHooks.push([event, Hooks.on(event, redrawCampaign)]);
 		// A player logging in or out changes who the team's default Threat Level counts (module/actions/threat-level.js).
 		for (const event of [`${SYSTEM_ID}.gcActionDice`, "userConnected"]) this.#agentHooks.push([event, Hooks.on(event, redrawThreat)]);
 		// A conflict started, moved on or ended may change the Threat Level's dice and the Dramatic Conflicts panel.

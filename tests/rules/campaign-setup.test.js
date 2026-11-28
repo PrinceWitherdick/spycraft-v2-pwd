@@ -8,6 +8,11 @@ describe("the campaign setup", () => {
 		expect(new Set(names).size).toBe(names.length);
 	});
 
+	it("leaves out real services players might find controversial", () => {
+		const names = ORGANIZATION_PRESETS.flatMap((group) => group.names);
+		for (const name of ["Mossad", "KGB", "GRU", "SVR", "FSB"]) expect(names).not.toContain(name);
+	});
+
 	it("stores its names trimmed, on one line and capped", () => {
 		expect(cleanSetup({ organization: "  The\n Agency ", campaign: "Cold  Snap", done: 1 }))
 			.toEqual({ done: true, organization: "The Agency", campaign: "Cold Snap" });

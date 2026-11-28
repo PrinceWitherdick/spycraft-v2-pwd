@@ -12,7 +12,7 @@
 				<img src="{{img}}" alt="" width="36" height="36">
 				{{#if canView}}<a class="spycraft-intel-card__name" data-action="openSheet" data-actor="{{id}}">{{name}}</a>{{else}}<span class="spycraft-intel-card__name">{{name}}</span>{{/if}}
 				{{#if owner}}
-				<label class="spycraft-intel-card__ready"{{#unless @root.canAsk}} data-tooltip="{{localize 'spycraft.intelPhase.gcAwayHint'}}"{{/unless}}><input type="checkbox" data-ready="{{id}}" data-lost="{{lost}}"{{#if ready}} checked{{/if}}{{#unless @root.inPhase}} disabled{{/unless}}{{#unless @root.canAsk}} disabled{{/unless}}> {{localize "spycraft.intelPhase.ready"}}</label>
+				<label class="spycraft-intel-card__ready"><input type="checkbox" data-ready="{{id}}" data-lost="{{lost}}"{{#if ready}} checked{{/if}}{{#unless @root.inPhase}} disabled{{/unless}}{{#unless @root.canAsk}} disabled{{/unless}}> <span {{#unless @root.canAsk}} data-tooltip="{{localize 'spycraft.intelPhase.gcAwayHint'}}"{{/unless}}>{{localize "spycraft.intelPhase.ready"}}</span></label>
 				{{else}}
 				<span class="spycraft-pill spycraft-tag{{#if ready}} spycraft-tag--good{{/if}}">{{#if ready}}{{localize "spycraft.intelPhase.isReady"}}{{else}}{{localize "spycraft.intelPhase.notReady"}}{{/if}}</span>
 				{{/if}}
@@ -82,9 +82,9 @@
 					<p class="spycraft-intel-card__field-head"><span class="spycraft-intel-phase__subhead">{{localize "spycraft.loadout.reservePicks"}}</span><span class="spycraft-muted{{#if editor.reserveOver}} spycraft-intel-card__over{{/if}}">{{editor.reserveLine}}</span></p>
 					<div class="spycraft-intel-card__reserve">
 						{{#each editor.categories}}
-						<label class="spycraft-intel-card__count" data-tooltip="{{label}}"><span class="spycraft-intel-card__letter">{{key}}</span><input type="number" data-gear-field="system.gear.reserve.picks.{{key}}" value="{{value}}" min="0" step="1" aria-label="{{label}}"></label>
+						<label class="spycraft-intel-card__count"><span data-tooltip="{{label}}" class="spycraft-intel-card__letter">{{key}}</span><input type="number" data-gear-field="system.gear.reserve.picks.{{key}}" value="{{value}}" min="0" step="1" aria-label="{{label}}"></label>
 						{{/each}}
-						<label class="spycraft-intel-card__count" data-tooltip="{{localize 'spycraft.loadout.reserveItems'}}"><span class="spycraft-intel-card__letter">{{localize "spycraft.intelPhase.reserveItemsShort"}}</span><input type="number" data-gear-field="system.gear.reserve.items" value="{{editor.reserveItems}}" min="0" step="1" aria-label="{{localize 'spycraft.loadout.reserveItems'}}"></label>
+						<label class="spycraft-intel-card__count"><span data-tooltip="{{localize 'spycraft.loadout.reserveItems'}}" class="spycraft-intel-card__letter">{{localize "spycraft.intelPhase.reserveItemsShort"}}</span><input type="number" data-gear-field="system.gear.reserve.items" value="{{editor.reserveItems}}" min="0" step="1" aria-label="{{localize 'spycraft.loadout.reserveItems'}}"></label>
 					</div>
 					<p class="spycraft-intel-card__field-head"><span class="spycraft-intel-phase__subhead">{{localize "spycraft.intelPhase.missionItems"}}</span><span class="spycraft-muted">{{commonsLine}}</span></p>
 					<string-tags class="spycraft-rows" data-gear-field="system.gear.missionItems" value="{{editor.missionItems}}" aria-label="{{localize 'spycraft.intelPhase.missionItems'}}"></string-tags>

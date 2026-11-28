@@ -100,6 +100,45 @@ async function forgetBook(reader) {
 }
 
 describe("gm-toolkit", () => {
+	// The book's diagrams (module/importer/book-art.js): none listed with no import and no rulebook; the imported ones
+	// (stand-ins) in the book's order, each opening the viewer; and with a kept rulebook every one, at its page.
+	it("lists the book's diagrams it can show, and no section when it can show none", async () => {
+		const { setBookArtForTests } = await import("../../module/importer/book-art.js");
+		const { forgetBookText } = await import("../../module/importer/book-text.js");
+		const { DIAGRAM_KEYS } = await import("../../module/rules/book-art.js");
+		const { SYSTEM_PATH } = await import("../../module/system-id.js");
+		const art = `${SYSTEM_PATH}/assets/icons/macros/test-only.svg`;
+		const before = setting("rulebookPdf");
+		const listed = async (sheet) => {
+			await sheet.render();
+			await waitFor(() => sheet.rendered && sheet.element.querySelector(".spycraft-gm-toolkit__conflicts"), { message: "the toolkit drawn" });
+			return [...sheet.element.querySelectorAll(".spycraft-gm-toolkit__diagrams [data-book-art]")].map((button) => button.dataset.bookArt);
+		};
+		const { ImagePopout } = foundry.applications.apps;
+		const viewers = () => [...foundry.applications.instances.values()].filter((app) => app instanceof ImagePopout && app.rendered);
+		try {
+			await setSetting("rulebookPdf", "");
+			forgetBookText();
+			const sheet = await openToolkit();
+			expect(await listed(sheet), "nothing to show").toEqual([]);
+			expect(sheet.element.querySelector(".spycraft-gm-toolkit__diagrams"), "no section").toBeNull();
+			await setBookArtForTests({ "diagram.size": art, "diagram.blast": art });
+			expect(await listed(sheet), "the imported diagrams, in the book's order").toEqual(["diagram.blast", "diagram.size"]);
+			expect(sheet.element.querySelector("[data-book-art='diagram.blast']").textContent.trim()).toBe(loc("spycraft.bookArt.diagrams.blast"));
+			await click(sheet, "[data-book-art='diagram.blast']");
+			const viewer = await waitFor(() => viewers()[0], { message: "the diagram's viewer" });
+			expect(viewer.options.src).toBe(art);
+			await viewer.close({ animate: false });
+			forgetBookText();
+			await setSetting("rulebookPdf", "smoke-no-such-book.pdf");
+			expect(await listed(sheet), "every diagram, at its page in the rulebook").toEqual([...DIAGRAM_KEYS]);
+			await sheet.close();
+		} finally {
+			await setSetting("rulebookPdf", before ?? "");
+			forgetBookText();
+		}
+	});
+
 	it("is the macro in the GC's first hotbar slot, which opens it", async () => {
 		const macro = game.macros.find((entry) => entry.getFlag(SYSTEM_ID, TOOLKIT_MACRO_FLAG));
 		expect(Boolean(macro), "the GC Toolkit macro").toBe(true);
@@ -430,6 +469,45 @@ describe("gm-toolkit", () => {
 		await ConflictTracker.instance?.close({ animate: false });
 		await sheet.close({ animate: false });
 		await Promise.all([hunter.delete(), quarry.delete()]);
+	});
+
+	it("its Campaign panel shows the setup and the season's qualities, keeps up, and opens the setup", async () => {
+		const { CampaignSetupApp } = await import("../../module/apps/CampaignSetupApp.js");
+		const before = { setup: setting("campaignSetup"), campaign: setting("campaign"), level: setting("startingLevel") };
+		const sheet = await openToolkit();
+		const panel = () => sheet.element.querySelector(".spycraft-gm-toolkit__campaign");
+		try {
+			await setSetting("campaignSetup", { done: true, organization: "", campaign: "" });
+			await setSetting("campaign", { qualities: [], year: null });
+			await waitFor(() => panel()?.querySelector(".spycraft-placeholder"), { message: "no qualities" });
+			expectClean(panel(), "the Campaign panel");
+			expect(panel().querySelector(".spycraft-placeholder").textContent, "the placeholder").toContain(loc("spycraft.gmToolkit.campaign.noQualities"));
+			expect(panel().querySelectorAll(".spycraft-muted").length, "the blank names say so").toBeGreaterThanOrEqual(2);
+
+			stage("the setup and qualities changed elsewhere");
+			await setSetting("campaignSetup", { done: true, organization: "The Bureau", campaign: "Operation Panel" });
+			await setSetting("startingLevel", 3);
+			await setSetting("campaign", { qualities: ["routine", "gritty"], year: null });
+			await waitFor(() => panel()?.textContent.includes("Operation Panel") && panel().querySelectorAll("[data-quality]").length === 2, { message: "the panel redrawn" });
+			const values = [...panel().querySelectorAll(".spycraft-gm-toolkit__campaign-lines dd")].map((dd) => dd.textContent.trim());
+			expect(values.slice(0, 3), "the names and level").toEqual(["The Bureau", "Operation Panel", "3"]);
+			const tags = [...panel().querySelectorAll("[data-quality]")];
+			expect(tags.map((tag) => tag.dataset.quality).sort(), "the qualities").toEqual(["gritty", "routine"]);
+			expect(tags.every((tag) => tag.dataset.tooltip.length > 10), "each with its rule").toBe(true);
+			expectClean(panel(), "the Campaign panel, filled");
+
+			stage("the button opens the setup");
+			await click(sheet, "[data-action=openCampaignSetup]");
+			const app = await waitFor(() => CampaignSetupApp.instance?.rendered && CampaignSetupApp.instance, { message: "the setup window" });
+			expect(app.element.querySelector("input[name=organization]").value, "the setup's Organization").toBe("The Bureau");
+			await app.close({ animate: false });
+		} finally {
+			await setSetting("campaignSetup", before.setup);
+			await setSetting("campaign", before.campaign);
+			await setSetting("startingLevel", before.level);
+			await CampaignSetupApp.instance?.close({ animate: false });
+			await sheet.close({ animate: false });
+		}
 	});
 
 	it("opens on the main page, with a clean banner and Settings page", async () => {

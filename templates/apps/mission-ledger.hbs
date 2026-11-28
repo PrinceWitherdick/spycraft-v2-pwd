@@ -4,12 +4,12 @@
 			<span>{{localize "spycraft.mission.name"}}</span>
 			<input type="text" name="name" value="{{ledger.name}}" placeholder="{{localize 'spycraft.mission.untitled'}}" autocomplete="off">
 		</label>
-		<label data-tooltip="{{localize 'spycraft.mission.scenesHint'}}">
-			<span>{{localize "spycraft.mission.scenes"}}</span>
+		<label>
+			<span data-tooltip="{{localize 'spycraft.mission.scenesHint'}}">{{localize "spycraft.mission.scenes"}}</span>
 			<input type="number" name="scenes" value="{{ledger.scenes}}" min="1" step="1">
 		</label>
-		<label data-tooltip="{{localize 'spycraft.mission.dramaticHint'}}">
-			<span>{{localize "spycraft.mission.dramaticScenes"}}</span>
+		<label>
+			<span data-tooltip="{{localize 'spycraft.mission.dramaticHint'}}">{{localize "spycraft.mission.dramaticScenes"}}</span>
 			<input type="number" name="dramaticScenes" value="{{ledger.dramaticScenes}}" min="0" step="1">
 		</label>
 		<span class="spycraft-tag">{{localize "spycraft.dice.caliber" caliber=caliber}}</span>
@@ -35,7 +35,7 @@
 		<div class="spycraft-ledger__row" data-index="{{index}}">
 			<span class="spycraft-tag">{{localize "spycraft.mission.design.sceneNumber" number=number}}</span>
 			<input type="text" name="sceneList.{{index}}.name" value="{{name}}" placeholder="{{localize 'spycraft.mission.design.sceneName'}}" autocomplete="off">
-			<label data-tooltip="{{localize 'spycraft.mission.design.dramaticHint'}}"><input type="checkbox" name="sceneList.{{index}}.dramatic" {{checked dramatic}}> {{localize "spycraft.mission.design.dramatic"}}</label>
+			<label><input type="checkbox" name="sceneList.{{index}}.dramatic" {{checked dramatic}}> <span data-tooltip="{{localize 'spycraft.mission.design.dramaticHint'}}">{{localize "spycraft.mission.design.dramatic"}}</span></label>
 			<input type="text" name="sceneList.{{index}}.notes" value="{{notes}}" placeholder="{{localize 'spycraft.mission.design.notes'}}" autocomplete="off">
 			<a class="spycraft-icon" data-action="deleteRow" data-list="sceneList" aria-label="{{localize 'spycraft.agent.delete'}}"><i class="fa-solid fa-trash" inert></i></a>
 		</div>
@@ -66,7 +66,7 @@
 					<td>{{localize "spycraft.mission.xpValue" xp=xp}}</td>
 					<td><select name="npcs.{{index}}.scene" aria-label="{{localize 'spycraft.mission.scene'}}">{{selectOptions @root.sceneOptions selected=scene}}</select></td>
 					{{#if @root.split}}<td><input type="number" name="npcs.{{index}}.share" value="{{share}}" placeholder="{{shareXp}}" min="0" step="1" data-tooltip="{{localize 'spycraft.mission.shareHint'}}"></td>{{/if}}
-					{{#if @root.tracksDone}}<td><label data-tooltip="{{localize 'spycraft.mission.defeatedHint'}}"><input type="checkbox" name="npcs.{{index}}.done" {{checked done}}> {{localize "spycraft.mission.defeated"}}</label></td>{{/if}}
+					{{#if @root.tracksDone}}<td><label><input type="checkbox" name="npcs.{{index}}.done" {{checked done}}> <span data-tooltip="{{localize 'spycraft.mission.defeatedHint'}}">{{localize "spycraft.mission.defeated"}}</span></label></td>{{/if}}
 					<td><a class="spycraft-icon" data-action="deleteRow" data-list="npcs" aria-label="{{localize 'spycraft.agent.delete'}}"><i class="fa-solid fa-trash" inert></i></a></td>
 				</tr>
 				{{else}}
@@ -110,7 +110,7 @@
 					<td><input type="text" name="objectives.{{index}}.label" value="{{label}}" autocomplete="off"></td>
 					<td>+{{xp}}</td>
 					{{#if @root.split}}<td><input type="number" name="objectives.{{index}}.share" value="{{share}}" placeholder="{{shareXp}}" min="0" step="1" data-tooltip="{{localize 'spycraft.mission.shareHint'}}"></td>{{/if}}
-					<td class="spycraft-ledger__outcome"><label data-tooltip="{{localize 'spycraft.mission.metHint'}}"><input type="checkbox" name="objectives.{{index}}.done" {{checked done}}> {{localize "spycraft.mission.met"}}</label> <label data-tooltip="{{localize 'spycraft.mission.failedHint'}}"><input type="checkbox" name="objectives.{{index}}.failed" {{checked failed}}> {{localize "spycraft.mission.failed"}}</label></td>
+					<td class="spycraft-ledger__outcome"><label><input type="checkbox" name="objectives.{{index}}.done" {{checked done}}> <span data-tooltip="{{localize 'spycraft.mission.metHint'}}">{{localize "spycraft.mission.met"}}</span></label> <label><input type="checkbox" name="objectives.{{index}}.failed" {{checked failed}}> <span data-tooltip="{{localize 'spycraft.mission.failedHint'}}">{{localize "spycraft.mission.failed"}}</span></label></td>
 					<td>{{#if crucial}}<a class="spycraft-icon" data-action="postCrucial" data-tooltip="{{localize 'spycraft.mission.crucial.postHint'}}" aria-label="{{localize 'spycraft.mission.crucial.post'}}"><i class="fa-solid fa-list-check" inert></i></a>{{/if}}</td>
 					<td><a class="spycraft-icon" data-action="deleteRow" data-list="objectives" aria-label="{{localize 'spycraft.agent.delete'}}"><i class="fa-solid fa-trash" inert></i></a></td>
 				</tr>
@@ -134,8 +134,8 @@
 		<fieldset class="spycraft-ledger__exposure">
 			<legend>{{localize "spycraft.mission.exposureObjectives"}}</legend>
 			{{#each exposure}}
-			<label{{#if recommended}} data-tooltip="{{localize 'spycraft.mission.recommended'}}"{{/if}}>
-				<input type="checkbox" name="exposure.{{key}}" {{checked checked}}> {{label}} <span class="spycraft-muted">{{xp}}</span>
+			<label>
+				<input type="checkbox" name="exposure.{{key}}" {{checked checked}}> <span {{#if recommended}} data-tooltip="{{localize 'spycraft.mission.recommended'}}"{{/if}}>{{label}}</span> <span class="spycraft-muted">{{xp}}</span>
 			</label>
 			{{/each}}
 		</fieldset>
@@ -236,7 +236,7 @@
 	<section class="spycraft-panel">
 		<h2 class="spycraft-heading">{{localize "spycraft.mission.baseXp"}} <span class="spycraft-stat__value">{{base}}</span></h2>
 		<div class="spycraft-ledger__row">
-			<label data-tooltip="{{localize 'spycraft.mission.distributionHint'}}">{{localize "spycraft.mission.distribution"}} <select name="distribution">{{selectOptions distributionOptions selected=ledger.distribution localize=true}}</select></label>
+			<label><span data-tooltip="{{localize 'spycraft.mission.distributionHint'}}">{{localize "spycraft.mission.distribution"}}</span> <select name="distribution">{{selectOptions distributionOptions selected=ledger.distribution localize=true}}</select></label>
 			{{#if tracksDone}}<span class="spycraft-tag">{{localize "spycraft.mission.earned" xp=earned}}</span>{{/if}}
 		</div>
 		<ul class="spycraft-ledger__parts">
@@ -253,7 +253,7 @@
 	<section class="spycraft-panel">
 		<h2 class="spycraft-heading">
 			{{localize "spycraft.mission.rewards"}}
-			<label class="spycraft-ledger__triumph" data-tooltip="{{localize 'spycraft.mission.triumphHint'}}"><input type="checkbox" name="triumph" {{checked ledger.triumph}}> {{localize "spycraft.mission.triumph"}}</label>
+			<label class="spycraft-ledger__triumph"><input type="checkbox" name="triumph" {{checked ledger.triumph}}> <span data-tooltip="{{localize 'spycraft.mission.triumphHint'}}">{{localize "spycraft.mission.triumph"}}</span></label>
 		</h2>
 		{{#if agents.length}}
 		<table class="spycraft-table spycraft-ledger__agents">

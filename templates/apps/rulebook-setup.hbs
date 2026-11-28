@@ -7,7 +7,7 @@
 	<p class="spycraft-placeholder">{{localize "spycraft.rulebook.setup.none"}}</p>
 	{{/if}}
 	<input type="file" accept="application/pdf,.pdf" hidden>
-	<p class="hint">{{localize "spycraft.rulebook.setup.served" folder=folder}}</p>
+	<p class="spycraft-hint">{{localize "spycraft.rulebook.setup.served" folder=folder}}</p>
 	<footer class="form-footer">
 		<button type="button" data-action="choose" {{#unless canKeep}}disabled{{/unless}}>
 			<i class="fa-solid fa-file-arrow-up" inert></i> {{localize "spycraft.rulebook.setup.choose"}}

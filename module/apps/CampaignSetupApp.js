@@ -50,11 +50,24 @@ export class CampaignSetupApp extends SingletonApp {
 		});
 	}
 
+	/** @override */
+	async _onRender(context, options) {
+		await super._onRender(context, options);
+		this.element.querySelector("input[name=organization]")?.addEventListener("input", () => this.#markPreset());
+	}
+
+	/** Press the ready-made name that's in the Organization field, and only that one. */
+	#markPreset() {
+		const name = this.element.querySelector("input[name=organization]")?.value.trim() ?? "";
+		for (const chip of this.element.querySelectorAll("[data-action=pickPreset]")) chip.setAttribute("aria-pressed", String(chip.dataset.name === name));
+	}
+
 	/** Fill the Organization field from a ready-made name. */
 	static #onPickPreset(_event, target) {
 		const field = this.element.querySelector("input[name=organization]");
 		if (!field) return;
 		field.value = target.dataset.name;
+		this.#markPreset();
 		field.focus();
 	}
 

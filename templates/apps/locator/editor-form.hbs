@@ -6,7 +6,7 @@
 		<label class="spycraft-location-editor__field"><span>{{localize "spycraft.locator.edit.search"}}</span><input type="text" data-search placeholder="{{localize 'spycraft.locator.edit.searchHint'}}" autocomplete="off"></label>
 		<ul class="spycraft-list spycraft-location-editor__results" data-results></ul>
 		<label class="spycraft-location-editor__field"><span>{{localize "spycraft.locator.edit.name"}}</span><input type="text" name="name" value="{{draft.name}}" maxlength="120" autocomplete="off"></label>
-		<label class="spycraft-location-editor__field" data-tooltip="{{localize 'spycraft.locator.edit.regionHint'}}"><span>{{localize "spycraft.locator.edit.region"}}</span><input type="text" name="region" value="{{draft.region}}" maxlength="120" autocomplete="off"></label>
+		<label class="spycraft-location-editor__field"><span data-tooltip="{{localize 'spycraft.locator.edit.regionHint'}}">{{localize "spycraft.locator.edit.region"}}</span><input type="text" name="region" value="{{draft.region}}" maxlength="120" autocomplete="off"></label>
 		<div class="spycraft-location-editor__row">
 			<label class="spycraft-location-editor__field"><span>{{localize "spycraft.locator.edit.lat"}}</span><input type="number" name="lat" value="{{#if placed}}{{draft.lat}}{{/if}}" min="-90" max="90" step="any"></label>
 			<label class="spycraft-location-editor__field"><span>{{localize "spycraft.locator.edit.lon"}}</span><input type="number" name="lon" value="{{#if placed}}{{draft.lon}}{{/if}}" min="-180" max="180" step="any"></label>

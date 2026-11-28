@@ -45,12 +45,12 @@ mission's and the scene's tools are GcDicePanel's TOOLS, each drawn as below. --
 			{{#each missionTools}}{{> spycraft-gc-dice-tool}}{{/each}}
 		</div>
 		<div class="spycraft-gc-dice__settings">
-			<label class="spycraft-gc-dice__threat" data-tooltip="{{localize 'spycraft.dice.threatLevelHint' default=threatLevel.default min=threatLevelMin max=threatLevelMax}}">
-				<span>{{localize "spycraft.dice.threatLevel"}}</span>
+			<label class="spycraft-gc-dice__threat">
+				<span data-tooltip="{{localize 'spycraft.dice.threatLevelHint' default=threatLevel.default min=threatLevelMin max=threatLevelMax}}">{{localize "spycraft.dice.threatLevel"}}</span>
 				<input type="number" name="threatLevel" value="{{#if threatLevelShown}}{{threatLevel.value}}{{/if}}" placeholder="{{threatLevel.default}}" min="1" max="20" step="1">
 			</label>
-			<label data-tooltip="{{localize 'spycraft.dice.intelPhaseHint'}}">
-				<input type="checkbox" name="intelPhase" {{checked intelPhase}}> <span>{{localize "spycraft.dice.intelPhase"}}</span>
+			<label>
+				<input type="checkbox" name="intelPhase" {{checked intelPhase}}> <span data-tooltip="{{localize 'spycraft.dice.intelPhaseHint'}}">{{localize "spycraft.dice.intelPhase"}}</span>
 			</label>
 		</div>
 		{{#if campaign}}
@@ -61,8 +61,8 @@ mission's and the scene's tools are GcDicePanel's TOOLS, each drawn as below. --
 	<section class="spycraft-gc-dice__section">
 		<h2 class="spycraft-heading">{{localize "spycraft.dice.scene"}}</h2>
 		<div class="spycraft-gc-dice__settings">
-			<label data-tooltip="{{localize 'spycraft.dice.dramaticHint'}}">
-				<input type="checkbox" name="dramatic" {{checked dramatic}}> <span>{{localize "spycraft.dice.dramatic"}}</span>
+			<label>
+				<input type="checkbox" name="dramatic" {{checked dramatic}}> <span data-tooltip="{{localize 'spycraft.dice.dramaticHint'}}">{{localize "spycraft.dice.dramatic"}}</span>
 			</label>
 		</div>
 		<div class="spycraft-gc-dice__grid spycraft-gc-dice__tools">
@@ -75,9 +75,9 @@ mission's and the scene's tools are GcDicePanel's TOOLS, each drawn as below. --
 		{{#if agents.length}}
 		<ul class="spycraft-list spycraft-gc-dice__agents">
 			{{#each agents}}
-			<li data-actor-id="{{id}}">
+			<li data-actor-id="{{id}}"{{#if offline}} class="spycraft-gc-dice__agent--offline"{{/if}}>
 				<img src="{{img}}" alt="" width="28" height="28">
-				<span class="spycraft-gc-dice__name">{{name}} <span class="spycraft-muted">({{start}})</span></span>
+				<span class="spycraft-gc-dice__name">{{name}} <span class="spycraft-muted">({{start}})</span>{{#if offline}} <span class="spycraft-muted spycraft-gc-dice__offline" data-tooltip="{{localize 'spycraft.dice.offlineHint'}}">{{localize "spycraft.dice.offline"}}</span>{{/if}}</span>
 				<span class="spycraft-gc-dice__stepper">
 					<button type="button" class="spycraft-gc-dice__step" data-action="adjustAgent" data-change="-1" data-tooltip="{{localize 'spycraft.dice.remove'}}" aria-label="{{localize 'spycraft.dice.remove'}}"><i class="fa-solid fa-minus" inert></i></button>
 					<strong>{{value}}</strong>

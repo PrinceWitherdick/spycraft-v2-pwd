@@ -280,6 +280,35 @@ describe("gc", () => {
 		expectClean(app.element, "the GC panel afterwards");
 	}, SLOW);
 
+	it("the GC panel awards an absent player's agent, and Start session leaves its dice alone", async () => {
+		const { givePlayer } = await import("./player.js");
+		const here = await levelUp(await makeActor("agent", { name: "Smoke Present" }));
+		await givePlayer(here);
+		// A player who isn't logged in (p65, p400: the award doesn't wait for them).
+		const away = await playerAgent(await makePlayer(), { name: "Smoke Absent" });
+		await away.update({ "system.actionDice.value": 7 });
+		await setSetting("gcActionDice", 2);
+		await game.system.api.openGcDice();
+		const app = await openWindow(`${SYSTEM_ID}-gc-dice`);
+		const row = await waitFor(() => app.element.querySelector(`[data-actor-id="${away.id}"]`), { message: "the absent agent's row" });
+		expect(row.querySelector(".spycraft-gc-dice__offline"), "marked away").toBeTruthy();
+		expect(app.element.querySelector(`[data-actor-id="${here.id}"] .spycraft-gc-dice__offline`), "the present one isn't").toBeFalsy();
+		expectClean(app.element, "the GC panel with an absent agent");
+		const { perGain, awarded } = away.system.actionDice;
+		await click(app, `[data-actor-id="${away.id}"] [data-action=award]`);
+		await waitFor(() => away.system.actionDice.awarded === awarded + 1, { message: "the award" });
+		expect(away.system.actionDice.value).toBe(7 + perGain);
+		expect(setting("gcActionDice"), "the GC's die for the award").toBe(3);
+		await click(app, `[data-actor-id="${away.id}"] [data-action=adjustAgent][data-change='1']`);
+		await waitFor(() => away.system.actionDice.value === 8 + perGain, { message: "the absent agent's +1" });
+		// The session refills those in play only.
+		const session = setting("session");
+		answerDialog(() => "yes");
+		await click(app, "[data-action=startSession]");
+		await waitFor(() => setting("session") === session + 1, { message: "the new session" });
+		expect(away.system.actionDice.value, "the absent agent keeps its dice").toBe(8 + perGain);
+	}, SLOW);
+
 	it("Subplots on the Dossier: the GM activates one for a die, and the agent rolls its Challenge", async () => {
 		const user = await makePlayer();
 		const agent = await playerAgent(user);

@@ -267,13 +267,51 @@ room (each sets its own display, which would beat the hidden attribute). */
 	border: 0;
 }
 
-.spycraft-rulebook-setup .form-footer {
+/*
+ * The Rulebook Setup and Rulebook Importer windows, from the settings menu: short paragraphs spaced by the page's gap
+ * alone (Foundry's paragraph margins would stack on it), the window's own padding round them, and the buttons in one
+ * row that shares the width.
+ */
+:is(.spycraft-rulebook-setup, .spycraft-book-import) .spycraft-page {
+	gap: 0.6rem;
+	padding: 0;
+}
+
+:is(.spycraft-rulebook-setup, .spycraft-book-import) .spycraft-page p {
+	margin: 0;
+}
+
+:is(.spycraft-rulebook-setup, .spycraft-book-import) .form-footer {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 0.5rem;
+	margin: 0.15rem 0 0;
+	padding: 0;
+	border: 0;
 }
 
-.spycraft-rulebook-setup .form-footer button {
-	flex: 1 1 auto;
+:is(.spycraft-rulebook-setup, .spycraft-book-import) .form-footer button {
+	flex: 1 1 10rem;
 	width: auto;
+	margin: 0;
+}
+
+/* The importer's status: whether this world has the book's text, in a box, a green edge when it has. */
+.spycraft-book-import .spycraft-book-import__status {
+	display: flex;
+	flex-direction: column;
+	gap: 0.2rem;
+	padding: 0.5rem 0.75rem;
+	border: 1px solid var(--spycraft-rule);
+	border-inline-start: 3px solid var(--spycraft-rule);
+	border-radius: 4px;
+	background: var(--spycraft-faint);
+}
+
+.spycraft-book-import .spycraft-book-import__status--have {
+	border-inline-start-color: var(--spycraft-good);
+}
+
+.spycraft-book-import .spycraft-book-import__status code {
+	overflow-wrap: anywhere;
 }

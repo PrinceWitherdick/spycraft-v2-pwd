@@ -60,10 +60,12 @@ export class CampaignQualitiesApp extends SingletonApp {
 	/** @override */
 	async _onFirstRender(context, options) {
 		await super._onFirstRender(context, options);
-		// Remember ticks as they're made, so applying a genre keeps them.
+		// Remember ticks as they're made, so applying a genre keeps them, and keep the foot's XP up with them.
 		this.element.addEventListener("change", (event) => {
 			if (!event.target.matches("input[type=checkbox][data-quality]")) return;
 			this.#chosen = this.#ticked();
+			const total = this.element.querySelector("[data-campaign-total]");
+			if (total) total.textContent = t("spycraft.campaign.seasonXp", { xp: signed(qualitiesXp(this.#chosen)) });
 		});
 	}
 

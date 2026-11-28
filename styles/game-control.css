@@ -4,7 +4,6 @@
 /*  Game Control tools (M8)                      */
 /* -------------------------------------------- */
 
-.spycraft-campaign .spycraft-campaign__row,
 .spycraft-ledger .spycraft-ledger__row,
 .spycraft-ledger .spycraft-ledger__mission {
 	display: flex;
@@ -16,73 +15,174 @@
 	margin: 0.25rem 0;
 }
 
-.spycraft-campaign .spycraft-campaign__row select,
 .spycraft-ledger .spycraft-ledger__row select {
 	width: auto;
 	flex: 0 1 auto;
 }
 
 /* A field's buttons stand its height (CLAUDE.md, "Layout"), as in core's standard forms. */
-.spycraft-campaign .spycraft-campaign__row:has(> :is(input:not([type="checkbox"], [type="radio"]), select)) > button,
 .spycraft-ledger :is(.spycraft-ledger__row, .spycraft-ledger__mission):has(> :is(input:not([type="checkbox"], [type="radio"]), select)) > button {
 	--button-size: var(--input-height);
 }
 
-/* The page fills the window and only the list scrolls, so the genre picker, year and Save stay in view. */
+/* The season's campaign qualities (module/apps/CampaignQualitiesApp.js). The page fills the window and only the list
+scrolls, so the genre bank at the top and the foot's year, XP and Save stay in view. The genre bank is a faint panel,
+as the Action Dice window's pool is (rolls.css). Each quality is a row of the shared option list (spycraft.css): its
+tick, name and tags one centred line, its rule under the name. The list reaches into the window's right padding,
+keeping 3px of its own, so its scrollbar sits on the window's edge (CLAUDE.md, Scrollers). Every control, the year
+field and the buttons beside it, stands one height, from one property (CLAUDE.md, "A field and its buttons"). */
 .spycraft-campaign .window-content {
+	--spycraft-window-pad-end: 0.75rem;
+	--spycraft-campaign-control: var(--input-height, 1.9rem);
 	display: flex;
 	flex-direction: column;
+	padding: 0.75rem var(--spycraft-window-pad-end) 0.75rem 0.75rem;
 	overflow: hidden;
 }
 
-.spycraft-campaign .spycraft-page {
+.spycraft-campaign .spycraft-campaign__page {
 	flex: 1;
 	min-height: 0;
+	gap: 0.6rem;
+	padding: 0;
 }
 
-.spycraft-campaign .spycraft-campaign__list {
-	flex: 1;
-	min-height: 0;
-	margin: 0.5rem 0;
-	padding: 0 0.25rem 0 0;
-	overflow-y: auto;
-	list-style: none;
-}
-
-.spycraft-campaign .spycraft-page > :not(.spycraft-campaign__list) {
+.spycraft-campaign .spycraft-campaign__page > :not(.spycraft-campaign__list) {
 	flex: none;
 }
 
-.spycraft-campaign .spycraft-campaign__quality {
-	padding: 0.375rem 0;
-	border-bottom: 1px solid var(--spycraft-faint);
+.spycraft-campaign .spycraft-campaign__bank {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	padding: 0.6rem;
+	border: 1px solid var(--spycraft-rule);
+	border-radius: 6px;
+	background: var(--spycraft-faint);
 }
 
-.spycraft-campaign .spycraft-campaign__quality label {
-	display: inline-flex;
-	align-items: center;
-	gap: 0.375rem;
+.spycraft-campaign .spycraft-campaign__bank > p {
+	margin: 0;
 }
 
-.spycraft-campaign .spycraft-campaign__tags {
-	display: inline-flex;
+.spycraft-campaign .spycraft-campaign__row {
+	display: flex;
 	flex-wrap: wrap;
-	gap: 0.25rem;
-	margin-left: 0.5rem;
+	align-items: center;
+	gap: 0.5rem;
 }
 
-.spycraft-campaign .spycraft-campaign__text {
-	margin: 0.125rem 0 0 1.75rem;
+.spycraft-campaign .spycraft-campaign__row select {
+	flex: 1 1 10rem;
+	width: auto;
+	min-width: 0;
+	height: var(--spycraft-campaign-control);
+}
+
+/* A block, not core's flex button, so its line is trimmed to the capitals and centred in the control's height. */
+.spycraft-campaign button.spycraft-campaign__button {
+	display: block;
+	flex: none;
+	box-sizing: border-box;
+	width: auto;
+	height: var(--spycraft-campaign-control);
+	min-height: 0;
+	margin: 0;
+	padding: 0 0.75rem;
+	align-content: center;
+	line-height: 1;
+	white-space: nowrap;
+}
+
+.spycraft-campaign .spycraft-campaign__button > i {
+	margin-right: 0.2rem;
+}
+
+.spycraft-campaign .spycraft-campaign__list {
+	--spycraft-option-icon: 0px;
+	flex: 1;
+	min-width: 0;
+	min-height: 0;
+	margin: 0 calc(3px - var(--spycraft-window-pad-end)) 0 0;
+	/* Room for a row's focus ring, which a scroller would cut off. */
+	padding: 3px;
+	overflow-y: auto;
+	scrollbar-gutter: stable;
+}
+
+.spycraft-campaign .spycraft-campaign__quality:hover {
+	background: var(--spycraft-faint);
+}
+
+.spycraft-campaign .spycraft-campaign__quality .spycraft-option-list__line {
+	flex-wrap: wrap;
+	row-gap: 0.3rem;
+}
+
+.spycraft-campaign .spycraft-campaign__name {
+	flex: 1 1 auto;
+	line-height: 1;
+}
+
+/* The tags stand at the line's far end, in normal weight: the name alone is bold. */
+.spycraft-campaign .spycraft-campaign__tags {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 0.3rem;
+	margin-left: auto;
+	font-weight: normal;
+}
+
+.spycraft-campaign .spycraft-campaign__tags > .spycraft-pill {
+	padding: 0.3rem 0.45rem;
 	font-size: var(--font-size-12, 12px);
+}
+
+.spycraft-campaign .spycraft-campaign__page-ref {
+	min-width: 2.2rem;
+	color: var(--color-text-secondary, currentColor);
+	font-size: var(--font-size-12, 12px);
+	line-height: 1;
+	text-align: right;
+}
+
+/* Under the name, past the tick (no icon column here, so one gap, not the piece's two). */
+.spycraft-campaign .spycraft-campaign__quality .spycraft-option-list__hint {
+	padding-inline-start: calc(var(--checkbox-size, 1rem) + var(--spycraft-option-gap));
+	font-size: var(--font-size-13, 0.8125rem);
+}
+
+@supports (text-box: trim-both cap alphabetic) {
+	.spycraft-campaign :is(button.spycraft-campaign__button, .spycraft-campaign__name, .spycraft-campaign__page-ref, .spycraft-campaign__year, .spycraft-campaign__total, .spycraft-campaign__money) {
+		text-box: trim-both cap alphabetic;
+	}
+}
+
+.spycraft-campaign .spycraft-campaign__foot {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem 0.9rem;
+	padding-top: 0.6rem;
+	border-top: 1px solid var(--spycraft-rule);
+}
+
+.spycraft-campaign .spycraft-campaign__year {
+	margin-right: -0.4rem;
+}
+
+.spycraft-campaign #spycraft-campaign-year {
+	flex: none;
+	width: 5rem;
+	height: var(--spycraft-campaign-control);
+	text-align: center;
 }
 
 .spycraft-campaign .spycraft-campaign__total {
 	margin-left: auto;
 	font-weight: bold;
-}
-
-.spycraft-campaign #spycraft-campaign-year {
-	width: 6rem;
 }
 
 .spycraft-ledger .spycraft-ledger__mission label,
@@ -203,6 +303,38 @@
 	object-fit: contain;
 }
 
+/*
+ * A weapon's kind as the book draws it (the spycraft-kind-art partial), the caption saying it's the kind and not this
+ * weapon. Each place sizes the picture with --spycraft-kind-art-width and --spycraft-kind-art-height.
+ */
+.spycraft .spycraft-kind-art {
+	margin: 0;
+}
+
+.spycraft .spycraft-kind-art > img {
+	display: block;
+	max-width: var(--spycraft-kind-art-width, 100%);
+	max-height: var(--spycraft-kind-art-height, 12rem);
+	border: none;
+	object-fit: contain;
+}
+
+.spycraft .spycraft-kind-art > figcaption {
+	margin-top: 0.25rem;
+}
+
+/* In an item's book text, beside the words, centred over its caption. */
+.spycraft .spycraft-kind-art.spycraft-book-text__kind {
+	float: right;
+	max-width: 40%;
+	margin: 0.375rem 0 0.5rem 0.75rem;
+	text-align: center;
+}
+
+.spycraft .spycraft-book-text__kind > img {
+	margin: 0 auto;
+}
+
 /* Organizations (M9) */
 
 .spycraft .spycraft-organization__ratings {
@@ -227,134 +359,47 @@
 	min-width: 10.5rem;
 }
 
-.spycraft .spycraft-organization__picks {
-	margin-top: 0.5rem;
-}
-
-.spycraft .spycraft-organization__picks caption {
-	text-align: start;
-	font-weight: bold;
-}
-
-.spycraft .spycraft-organization__tools {
-	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
-	gap: 0.35rem 0.5rem;
-}
-
-.spycraft .spycraft-organization__tools > :is(label, div) {
-	display: flex;
-	flex-direction: column;
-	gap: 0.1rem;
-	font-size: 0.8rem;
-}
-
-/*
- * Locked, the sheet reads as text, as the Stonetop sheets do: the name as a title, and each entry's
- * choice in its own words where the fields were.
- */
-.spycraft-organization h1.spycraft-header__name,
-.spycraft-npc h1.spycraft-header__name,
-.spycraft-vehicle h1.spycraft-header__name {
-	margin: 0;
-	padding: 0;
-	border: none;
-	font-size: 1.5rem;
-	font-weight: bold;
-	line-height: 1.2;
-	overflow-wrap: anywhere;
-}
-
-.spycraft .spycraft-organization__name {
-	font-weight: bold;
-}
-
-/* The Modern sheet's concept line, under the name. */
-.spycraft-organization .spycraft-organization__concept {
-	margin: 0.2rem 0 0;
-	font-style: italic;
-}
-
-.spycraft-organization input.spycraft-organization__concept {
-	width: 100%;
-	font-style: normal;
-}
-
-.spycraft .spycraft-organization__tools .spycraft-organization__name {
-	font-size: 1rem;
-}
-
-.spycraft-organization .spycraft-line__value {
-	overflow-wrap: anywhere;
-}
-
-.spycraft .spycraft-organization__locked {
-	align-items: center;
-	font-size: 0.85rem;
-}
-
-.spycraft .spycraft-organization__portrait {
-	width: 1.5rem;
-	height: 1.5rem;
-	border: none;
-	vertical-align: middle;
-	object-fit: cover;
-}
-
-/* A member's portrait beside its name, not above it. */
-.spycraft .spycraft-table td.spycraft-organization__member {
-	text-align: left;
-}
-
-.spycraft .spycraft-organization__member > :is(a, .spycraft-link-button) {
-	display: inline-flex;
-	align-items: center;
-	gap: 0.4rem;
-}
-
-.spycraft .spycraft-membership__lines {
-	display: grid;
-	grid-template-columns: max-content 1fr;
-	gap: 0.2rem 0.75rem;
-	margin: 0.5rem 0 0;
-}
-
-.spycraft .spycraft-membership__lines dt {
-	font-weight: bold;
-}
-
-.spycraft .spycraft-membership__lines dd {
-	margin: 0;
-}
-
-.spycraft .spycraft-card__list {
-	margin: 0.25rem 0;
-	padding-inline-start: 1.25rem;
-}
-
-/* The GC's campaign setup (module/apps/CampaignSetupApp.js): the fields one under another, the ready-made names as
-chips under the Organization field, a click filling it. A chip is a block whose words are trimmed to their capitals,
-so they sit in its middle (CLAUDE.md, Layout); the chips are a wrapping row spaced with gap, Foundry's margin under a
-list entry zeroed. */
+/* The GC's campaign setup (module/apps/CampaignSetupApp.js), drawn with the Settings page's rows (styles/gc-toolkit.css,
+above): a label and its control on one line, the hint under both, a hairline between rows, the intro ruled off. The two
+names take the row's whole width, the label over the field. The ready-made names are pills (spycraft.css) under the
+Organization's hint, the one in the field pressed; each list is a wrapping row spaced with gap. The footer's two buttons
+share a row under a rule, as the Settings page's way out to Foundry's window stands. */
 .spycraft-campaign-setup .spycraft-campaign-setup__page {
 	display: flex;
 	flex-direction: column;
 	gap: 0.75rem;
 }
 
-.spycraft-campaign-setup .spycraft-campaign-setup__body {
-	display: flex;
-	flex-direction: column;
-	gap: 0.6rem;
+/* The rows space themselves with their padding and rules, as inside a Settings page group. This rule and the wide rows' name the
+Settings page's class too: gc-toolkit.css loads after this file. */
+.spycraft-campaign-setup .spycraft-settings.spycraft-campaign-setup__body {
+	gap: 0;
 }
 
-.spycraft-campaign-setup .spycraft-campaign-setup__body > .spycraft-hint {
-	margin: 0;
-}
-
-.spycraft-campaign-setup .spycraft-campaign-setup__presets > .spycraft-caption {
-	margin: 0 0 0.3rem;
+/* Hints at the Settings page's size on the GC Toolkit. */
+.spycraft-campaign-setup .spycraft-hint {
 	font-size: 0.85rem;
+}
+
+.spycraft-campaign-setup .spycraft-settings__row.spycraft-campaign-setup__wide {
+	grid-template-columns: minmax(0, 1fr);
+}
+
+.spycraft-campaign-setup .spycraft-campaign-setup__presets {
+	margin-top: 0.4rem;
+}
+
+/* A small caption in the body's face, not Foundry's ruled serif h3. */
+.spycraft-campaign-setup .spycraft-campaign-setup__caption {
+	margin: 0 0 0.3rem;
+	padding: 0;
+	border: none;
+	font-family: inherit;
+	font-size: 0.75rem;
+	font-weight: bold;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	color: var(--color-text-secondary, currentColor);
 }
 
 .spycraft-campaign-setup .spycraft-campaign-setup__chips {
@@ -364,33 +409,28 @@ list entry zeroed. */
 	gap: 0.3rem;
 	margin: 0;
 	padding: 0;
-	list-style: none;
 }
 
 .spycraft-campaign-setup .spycraft-campaign-setup__chips > li {
 	margin: 0;
 }
 
-.spycraft-campaign-setup button.spycraft-campaign-setup__chip {
-	display: inline-block;
-	width: auto;
-	height: auto;
-	min-height: 0;
-	margin: 0;
-	padding: 0.4rem 0.6rem;
-	border: 1px solid var(--color-border, currentColor);
-	border-radius: 999px;
+.spycraft-campaign-setup .spycraft-campaign-setup__chip {
+	padding: 0.3rem 0.55rem;
 	font-size: 0.8rem;
-	line-height: 1;
-	white-space: nowrap;
 }
 
-@supports (text-box: trim-both cap alphabetic) {
-	.spycraft-campaign-setup button.spycraft-campaign-setup__chip {
-		text-box: trim-both cap alphabetic;
-	}
+.spycraft-campaign-setup .form-footer {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	margin: 0;
+	padding: 0.75rem 0 0;
+	border-top: 1px solid var(--spycraft-rule);
 }
 
-.spycraft-campaign-setup .spycraft-campaign-setup__more {
+.spycraft-campaign-setup .form-footer > button {
+	flex: 1 1 10rem;
+	width: auto;
 	margin: 0;
 }

@@ -3,7 +3,7 @@
 <footer class="spycraft-ops__bar spycraft-intel-phase__gc">
 	<span class="spycraft-muted spycraft-ops__grow">{{#if inPhase}}{{localize "spycraft.intelPhase.endHint"}}{{else}}{{localize "spycraft.intelPhase.overHint"}}{{/if}}</span>
 	{{#if inPhase}}
-	<label class="spycraft-intel-phase__minutes" data-tooltip="{{localize 'spycraft.intelPhase.timer.minutesHint'}}"><span class="spycraft-intel-phase__subhead">{{localize "spycraft.intelPhase.timer.minutes"}}</span><input type="number" data-timer-minutes value="{{minutes}}" min="1" max="{{maxMinutes}}" step="1" aria-label="{{localize 'spycraft.intelPhase.timer.minutes'}}"></label>
+	<label class="spycraft-intel-phase__minutes"><span data-tooltip="{{localize 'spycraft.intelPhase.timer.minutesHint'}}" class="spycraft-intel-phase__subhead">{{localize "spycraft.intelPhase.timer.minutes"}}</span><input type="number" data-timer-minutes value="{{minutes}}" min="1" max="{{maxMinutes}}" step="1" aria-label="{{localize 'spycraft.intelPhase.timer.minutes'}}"></label>
 	{{#if timerOn}}
 	<button type="button" class="spycraft-button" data-action="stopTimer"><i class="fa-solid fa-stop" inert></i> {{localize "spycraft.intelPhase.timer.stop"}}</button>
 	{{else}}
