@@ -38,6 +38,15 @@ body.theme-dark .spycraft.application:not(.theme-light),
 }
 
 /*
+ * A minimized window shows only its title bar. Core hides the body with `.application.minimized .window-content`, but
+ * many of our windows set their body's display with a selector that outranks it (`.spycraft-agent-modern.spycraft-ops
+ * > .window-content`), so the body drew on under the bar. tests/foundry/minimize.smoke.js checks every sheet.
+ */
+.application:is(.minimized, .minimizing, .maximizing) > .window-content {
+	display: none !important;
+}
+
+/*
  * Black-and-white checkboxes in place of Foundry's orange, like ticks on the
  * printed sheet. Disabled and read-only boxes keep Foundry's grey. A tick reads
  * its colours from the --spycraft-tick-* tokens, set here for each theme at no
@@ -454,7 +463,8 @@ first paragraph's would stack on it. */
 .spycraft .spycraft-muted {
 	opacity: 0.7;
 	font-weight: normal;
-	font-size: 0.85em;
+	/* A step under its line's words, but never under the 12px floor. */
+	font-size: max(0.75rem, 0.85em);
 }
 
 .spycraft .spycraft-strong {
@@ -557,7 +567,8 @@ tables (rolls.css), and a window that wants another head (the Classic ink heads,
 .spycraft .spycraft-table thead th,
 :where(.spycraft) :where(table:not([class])) :where(thead th) {
 	border-bottom: 1.5px solid currentColor;
-	font-size: 0.7rem;
+	/* 12px, the floor for words on a sheet (the a11y batch reads it). */
+	font-size: 0.75rem;
 	font-weight: normal;
 	letter-spacing: 0.05em;
 	text-transform: uppercase;
@@ -674,6 +685,69 @@ tables (rolls.css), and a window that wants another head (the Classic ink heads,
 @supports (text-box: trim-both cap alphabetic) {
 	.spycraft-wind-arrow .spycraft-wind-arrow__label {
 		text-box: trim-both cap alphabetic;
+	}
+}
+
+/*
+ * A picture shown larger while it's hovered (module/apps/image-preview.js). It sits on <body>, outside every window, so
+ * it carries its own colours: paper by default, the dark theme's when the window it came from is dark. The script sets
+ * the picture's size to its own shape and the card's place and z-index; nothing here may catch the pointer.
+ */
+.spycraft-image-preview {
+	--spycraft-image-preview-paper: var(--spycraft-paper, #fcfcfa);
+	--spycraft-image-preview-ink: var(--color-dark-1, #191813);
+	--spycraft-image-preview-rule: rgb(0 0 0 / 30%);
+	position: fixed;
+	display: grid;
+	justify-items: center;
+	gap: 6px;
+	width: max-content;
+	max-width: 90vw;
+	padding: 8px;
+	border: 1px solid var(--spycraft-image-preview-rule);
+	border-radius: 6px;
+	background: var(--spycraft-image-preview-paper);
+	box-shadow: 0 6px 18px rgb(0 0 0 / 45%);
+	color: var(--spycraft-image-preview-ink);
+	font-size: var(--font-size-14, 14px);
+	pointer-events: none;
+}
+
+.spycraft-image-preview.spycraft-image-preview--dark {
+	--spycraft-image-preview-paper: var(--color-cool-5, #1d1c26);
+	--spycraft-image-preview-ink: var(--color-light-1, #f0f0e0);
+	--spycraft-image-preview-rule: rgb(255 255 255 / 25%);
+}
+
+.spycraft-image-preview > img {
+	display: block;
+	box-sizing: content-box;
+	max-width: none;
+	object-fit: contain;
+	border: none;
+	border-radius: 4px;
+}
+
+.spycraft-image-preview .spycraft-image-preview__caption {
+	overflow: hidden;
+	font-weight: bold;
+	line-height: 1.2;
+	text-align: center;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.spycraft-image-preview {
+		transform-origin: center left;
+		animation: spycraft-image-preview-in 0.12s ease-out;
+	}
+
+	@keyframes spycraft-image-preview-in {
+		from {
+			opacity: 0;
+			transform: scale(0.92);
+		}
 	}
 }
 

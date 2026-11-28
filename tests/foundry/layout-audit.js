@@ -198,7 +198,17 @@ export function auditLayout(root, { all = false } = {}) {
 		const text = words.node.textContent.trim().slice(0, 30);
 		if (isChip(el, style)) {
 			const rect = el.getBoundingClientRect();
-			report("chip", el, text, middle - (rect.top + parseFloat(style.borderTopWidth) + rect.bottom - parseFloat(style.borderBottomWidth)) / 2);
+			const boxMiddle = (rect.top + parseFloat(style.borderTopWidth) + rect.bottom - parseFloat(style.borderBottomWidth)) / 2;
+			report("chip", el, text, middle - boxMiddle);
+			// A caption beside the chip's words, often smaller (a skill pill's "STR" before its "+3"), holds the same middle.
+			for (const child of el.children) {
+				// A child that's a chip itself (a tag in a tab's button) is held to its own box, not this one.
+				if (child.children.length || child.matches(`${GLYPH}, ${TICK}`) || !visible(child) || isChip(child, getComputedStyle(child))) continue;
+				const [node] = ownText(child);
+				if (!node || node === words.node) continue;
+				const inner = lettersMiddle({ node, holder: child });
+				if (inner != null) report("chip", child, node.textContent.trim().slice(0, 30), inner - boxMiddle);
+			}
 		}
 		if (/flex|grid/.test(style.display) && style.flexDirection.startsWith("column")) continue;
 		const range = document.createRange();

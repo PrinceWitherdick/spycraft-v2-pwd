@@ -6289,6 +6289,13 @@ it's now zeroed before measuring. M164's smoke tests ran for the first time and 
 ### M171: The builder's summary on the right (built)
 A `summary` part right of the step (`templates/apps/builder/summary.hbs`); the rail holds only the steps. The window
 opens at 1180px; under 62rem of content the summary drops under the steps.
+Later (2026-11-27, Alex): the summary moved back to the left, and the steps became a strip across the top
+(`.spycraft-builder__steps`). A strip too narrow for every number and name drops the numbers, then the names of all
+but the open step, which keep their icon, status and a tooltip (container queries on the rail part; since measured
+in `module/apps/agent-builder/step-strip.js`, so any step count or language fits).
+Later still (2026-11-27, Alex chose it from three mock-ups): the steps are underline tabs, not grey buttons. Plain
+words; the open step has a thick ink rule on the strip's hairline, and each step ends in a bare status mark (a tick,
+a question mark or an exclamation mark, `STEP_MARKS`) in its status's colour.
 
 ### M172: The book's class pictures in the builder (built)
 With an import that saved class portraits, the class cards and the chosen class's header show them
@@ -6311,6 +6318,61 @@ or a compendium keeps core's form.
 pick; none from the Spycraft setting), the campaign's name, the starting level and initiative, asked once when a GC
 first opens the world and reopened from the Settings page. New agents take the two names where theirs are blank (a
 Freelancer no Organization). Smoke worlds start with it seen (`scripts/sandbox.js`).
+
+## The agent file's tabs as a ledger (M176–M182, 2026-11-27)
+Alex chose design A, "Ledger", for every tab of the agent file, in the paper file's blue
+(`docs/design/mockups/agent-file-tabs.html`; the brief is `PLAN.md`). The rail, the file card, the Dossier's Profile
+card, the Notes tab and the colours are unchanged, and so is the Classic sheet. Built and smoke-tested together
+(`agent`, `layout`, `gear` and `classic-sheet` batches); the text-centring skill ran at 1×, 1.25× and 1.5×.
+
+### M176: The ledger's pieces (built)
+In `styles/agent-file.css`, "Ledger pieces": the roll pill (`spycraft-file-roll`), the tab button in three ranks
+(`spycraft-file-button`, sentence case), the stance switch (`spycraft-file-switch`), uses as dots (`spycraft-file-uses`),
+the segmented choice (`spycraft-file-seg`), the band and its facts, two columns, and a row's dim note. The action control
+(`modern/action-button.hbs`) is a switch for a stance, or dots and a quiet button. The sheet's warnings fold to one
+line ("5 things to fix") on every tab (Alex, Q1). The shared panels' buttons in a tab take the quiet rank.
+
+### M177: The Field tab (built)
+The attributes as one strip; Attacks as a ledger whose columns are a subgrid, each weapon's attack a roll pill (the
+heading is "Attacks", Alex, Q6); the actions as one list with their sources, no groups; armor worn as a row with its
+facts. A skill with two key attributes has two pills, each starting the roll dialog on its attribute (Alex, Q2:
+`startingCheck` in `module/rules/checks-table.js`); with one, the pill is the name's twin, out of the Tab order.
+
+### M178: The Abilities tab (built)
+Two columns (class abilities and the Talent and Specialty; the feats in one list, each with its tree, and the
+proficiencies). Every row's stances and actions are on its line; a class ability with one lies over its fold's summary,
+as a feat does. A filter, All or With an action, beside the search.
+
+### M179: The Gear tab (built)
+A band with the Request and Gear checks as roll pills and the load as a bar in three zones (`loadZones`,
+`module/rules/gear-ledger.js`). One Gear list of every item (worn armor's facts and a vehicle's record on the line under
+it; the armor and vehicle tables are gone), filtered On this mission, Owned or All (`gearScope`); edit mode adds Add
+gear. The picks by category beside it, drawing only the categories with a pick in play; then More, the folds as rows.
+Every row is in the inventory now, so a mission row's menu offers Delete too.
+
+### M180: The Dossier tab (built)
+Subplots and Contacts side by side, the Subplot roll a pill and its tags small chips; Organization across the foot.
+
+### M181: The Career tab (built)
+Its own markup: a band with the Career Level, the classes, the XP to the next level and Level up (the tab's one filled
+button); the Career Levels table, its values still centred in their columns (the layout batch's two tests on it); the
+classes as rows with their pictures. No "Gained" column or next-level row (Q3).
+
+### M182: The Wealth tab (built)
+Its own markup: one table of what each statistic is spent on and what it buys, the rank still a number field (no
+steppers, Q4); the money and standing actions as one row of words; the Possessions as rows.
+
+## M183: More of the book's pictures (built, 2026-11-27)
+From `PLAN-book-pictures.md`. The GC's optional import also saves 26 named pictures from their own PDF
+(`module/rules/book-art.js`, `module/importer/book-art.js`): one per Dramatic Conflict, nine combat diagrams and ten
+kinds of weapon. Lifted pictures are found by place (0.9 overlap); diagrams are drawn from the page, clamped above the
+watermark. Every box was checked against the second printing; the range and size diagrams' boxes were tightened to
+the diagram alone. Shown only with an import: the conflict's picture in the tracker, the New Conflict dialog and its
+cards; diagram buttons on area cards, the blast dialog and a Diagrams list on the GC Toolkit (the rulebook at the page
+for a GC with no picture); a weapon's kind in its "From the book" fold and the Gear Picker; and a tick on the builder's
+description step to take the class picture as a new agent's portrait and token (off by default). The import window
+counts the pictures. Smoke-tested (`layout`, `conflict`, `areas`, `gm-toolkit`, `gear`, `builder`); the text-centring
+skill ran at 1×, 1.25× and 1.5×. A GC must read the book again to get the pictures; Alex checks them in his world.
 
 ## Before going public
 See "Before any public release" in `docs/LEGAL.md`, and M54's rename. The Spycraft name is Product Identity.

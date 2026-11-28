@@ -4,7 +4,7 @@
  * CLAUDE.md asks for a window to be added here when its layout is added or restyled.
  */
 import { answerDialog, describe, expect, importFromPack, it, makeActor, renderSheet, waitFor } from "./harness.js";
-import { BUILDING, builderWindow, change, click, featTreeBuilder, frames, openTab, openWindow, redraw } from "./helpers.js";
+import { BUILDING, builderWindow, change, click, featTreeBuilder, frames, makePlayer, openTab, openWindow, redraw } from "./helpers.js";
 import { auditLayout } from "./layout-audit.js";
 import { windowId } from "../../module/apps/AgentBuilder.js";
 import { CatalogBrowser } from "../../module/apps/CatalogBrowser.js";
@@ -85,6 +85,15 @@ async function sweepAgentFile(actor, { tabs = [null], prepare, parts = (_sheet, 
 	return { findings, measured, kinds };
 }
 
+/**
+ * For an answerDialog answer that only looks: close the dialog and never hand the harness a button to press (a button
+ * pressed on a closed dialog throws).
+ */
+const dismissed = (dialog) => {
+	dialog.close();
+	return new Promise(() => {});
+};
+
 /** A readable list of findings, for the failure message. */
 const listed = (findings) => findings.map(({ kind, path, text, off }) => `${kind} ${off > 0 ? "+" : ""}${off}px "${text}" (${path})`).join("\n");
 
@@ -114,6 +123,77 @@ describe("layout", () => {
 		await app.close({ animate: false });
 		expect(findings, listed(findings)).toEqual([]);
 		expect(kinds.filter((kind) => kind === "chip").length, "the chips measured").toBeGreaterThan(10);
+	});
+
+	// The season's campaign qualities: the genre bank's select and buttons, every quality's tick, name and tag pills on
+	// one line, a conflict's warning, and the foot's year field beside Save. A historical season with a year, and two
+	// qualities that contradict each other, so the money note and the warning are drawn too.
+	it("the campaign qualities window", async () => {
+		const { setSetting } = await import("./helpers.js");
+		const { SYSTEM_ID } = await import("../../module/system-id.js");
+		await setSetting("campaign", { qualities: ["historical", "bleak", "spirited"], year: 1940 });
+		try {
+			await game.system.api.openCampaign();
+			const app = await openWindow(`${SYSTEM_ID}-campaign-qualities`);
+			expect(app.element.querySelector(".spycraft-hint--bad"), "the conflict's warning").toBeTruthy();
+			expect(app.element.querySelector(".spycraft-campaign__money"), "the money note").toBeTruthy();
+			const findings = auditLayout(app.element).map((finding) => ({ ...finding, path: `campaign qualities: ${finding.path}` }));
+			const kinds = auditLayout(app.element, { all: true }).map(({ kind }) => kind);
+			// The audit reads a tick only beside its holder's own words. Here the name is a span of its own, trimmed to its
+			// capitals so it shares a middle with the tags, so its box is its capitals: the tick sits on that box's middle.
+			const rows = [...app.element.querySelectorAll(".spycraft-campaign__quality")];
+			for (const row of rows) {
+				const tick = row.querySelector("input[type=checkbox]").getBoundingClientRect();
+				const name = row.querySelector(".spycraft-campaign__name").getBoundingClientRect();
+				const off = Math.round(((name.top + name.bottom) / 2 - (tick.top + tick.bottom) / 2) * 10) / 10;
+				if (Math.abs(off) > 1.5) findings.push({ kind: "tick", path: "campaign qualities: a quality's tick", text: row.textContent.trim().slice(0, 30), off });
+			}
+			await app.close({ animate: false });
+			expect(findings, listed(findings)).toEqual([]);
+			// Every quality's XP pill and tick were measured, not skipped.
+			expect(rows.length, "the qualities listed").toBe(60);
+			expect(kinds.filter((kind) => kind === "chip").length, "the pills measured").toBeGreaterThan(59);
+			expect(kinds.filter((kind) => kind === "field").length, "the controls beside a field measured").toBeGreaterThan(2);
+		} finally {
+			await setSetting("campaign", { qualities: [], year: null });
+		}
+	});
+
+	// The settings menu's Rulebook Importer with text read in, and its twin the Rulebook Setup: short paragraphs with no
+	// stacked margins, the importer's status box, and the buttons side by side in one row.
+	it("the Rulebook Importer and Rulebook Setup windows", async () => {
+		const { BookImportApp } = await import("../../module/importer/BookImportApp.js");
+		const { RulebookSetup } = await import("../../module/rulebook/RulebookSetup.js");
+		const { SYSTEM_ID } = await import("../../module/system-id.js");
+		const before = game.settings.get(SYSTEM_ID, "bookText");
+		await game.settings.set(SYSTEM_ID, "bookText", "spycraft-v2-pwd-book/book-text.json?1");
+		setBookTextForTests({ "feats.layoutA": { page: 1, text: "" }, "feats.layoutB": { page: 2, text: "" } });
+		const findings = [];
+		try {
+			await BookImportApp.open();
+			const importer = await waitFor(() => BookImportApp.instance?.rendered && BookImportApp.instance.element.querySelector(".spycraft-book-import__status--have") && BookImportApp.instance, { message: "the importer with text" });
+			findings.push(...auditLayout(importer.element).map((finding) => ({ ...finding, path: `importer: ${finding.path}` })));
+			// Text with none of the book's named pictures: the count says so, with the hint to read the book again.
+			const { BOOK_ART } = await import("../../module/rules/book-art.js");
+			expect(importer.element.querySelector(".spycraft-book-import__pictures")?.textContent.trim(), "the pictures' count")
+				.toBe(game.i18n.format("spycraft.importer.picturesHave", { count: 0, total: BOOK_ART.length }));
+			expect(importer.element.querySelector(".spycraft-book-import__pictures-hint"), "the hint to read the book again").toBeTruthy();
+			const buttons = [...importer.element.querySelectorAll(".form-footer button")];
+			expect(buttons.length, "the importer's buttons").toBe(2);
+			const tops = buttons.map((button) => Math.round(button.getBoundingClientRect().top));
+			expect(tops[0], "the importer's buttons on one row").toBe(tops[1]);
+			const paragraphs = [...importer.element.querySelectorAll(".spycraft-page p")];
+			expect(paragraphs.filter((p) => parseFloat(getComputedStyle(p).marginTop) || parseFloat(getComputedStyle(p).marginBottom)).length, "paragraphs with margins").toBe(0);
+			await importer.close({ animate: false });
+			await RulebookSetup.open();
+			const setup = await waitFor(() => RulebookSetup.instance?.rendered && RulebookSetup.instance, { message: "the rulebook setup" });
+			findings.push(...auditLayout(setup.element).map((finding) => ({ ...finding, path: `rulebook setup: ${finding.path}` })));
+			await setup.close({ animate: false });
+		} finally {
+			await game.settings.set(SYSTEM_ID, "bookText", before);
+			forgetBookText();
+		}
+		expect(findings, listed(findings)).toEqual([]);
 	});
 
 	// The Create Actor window's rows: radio, icon, name and hint in one label each.
@@ -154,6 +234,12 @@ describe("layout", () => {
 			expect(builder.element.querySelector(".spycraft-builder__chosen .spycraft-header__img").getAttribute("src"), "the chosen class's picture").toBe(art);
 			const findings = auditLayout(builder.element).map((finding) => ({ ...finding, path: `class art: ${finding.path}` }));
 			expect(findings, listed(findings)).toEqual([]);
+			// The description step's tick to take the picture as the portrait: a tick and its words in one label.
+			await redraw(builder, () => click(builder, "[data-action=goStep][data-step=description]"));
+			const portrait = await waitFor(() => builder.element.querySelector(".spycraft-builder__portrait"), { message: "the portrait tick" });
+			const tickFindings = auditLayout(portrait).map((finding) => ({ ...finding, path: `portrait tick: ${finding.path}` }));
+			expect(tickFindings, listed(tickFindings)).toEqual([]);
+			expect(auditLayout(portrait, { all: true }).filter(({ kind }) => kind === "tick").length, "the tick measured").toBeGreaterThan(0);
 			await builder.close();
 		} finally {
 			forgetBookText();
@@ -273,6 +359,33 @@ describe("layout", () => {
 			findings.push(...auditLayout(picker.element).map((finding) => ({ ...finding, path: `${tab}: ${finding.path}` })));
 			for (const { kind } of auditLayout(picker.element, { all: true })) measured.set(kind, (measured.get(kind) ?? 0) + 1);
 		}
+		// A service pistol's details with the book's picture of its kind (a stand-in), under its own icon; with no import,
+		// none. The rows never show it.
+		const { setBookArtForTests } = await import("../../module/importer/book-art.js");
+		const art = `${SYSTEM_PATH}/assets/icons/macros/test-only.svg`;
+		const showPistol = async () => {
+			if (picker.tab !== "weapons") await redraw(picker, () => click(picker, "[data-action=pickTab][data-tab=weapons]"));
+			const search = picker.element.querySelector(".spycraft-gear-picker__search");
+			search.value = "Beretta 92";
+			search.dispatchEvent(new Event("input", { bubbles: true }));
+			picker.element.querySelector(".spycraft-gear-picker__row[data-name='Beretta 92, 9mm P'] .spycraft-catalog__title").click();
+			await waitFor(() => picker.element.querySelector(".spycraft-gear-picker__detail-title")?.textContent === "Beretta 92, 9mm P", { message: "the pistol's details" });
+		};
+		forgetBookText();
+		try {
+			await showPistol();
+			expect(picker.element.querySelector(".spycraft-gear-picker__kind"), "no kind picture with no import").toBeNull();
+			await setBookArtForTests({ "weapon.pistol": art });
+			await redraw(picker, () => picker.render());
+			await showPistol();
+			const kind = await waitFor(() => picker.element.querySelector(".spycraft-gear-picker__kind img"), { message: "the pistol's kind picture" });
+			expect(kind.getAttribute("src")).toBe(art);
+			expect(picker.element.querySelector(".spycraft-gear-picker__detail-img"), "the pistol's own icon stays").toBeTruthy();
+			expect(picker.element.querySelector(".spycraft-gear-picker__row .spycraft-gear-picker__kind"), "not in the rows").toBeNull();
+			findings.push(...auditLayout(picker.element.querySelector(".spycraft-gear-picker__detail")).map((finding) => ({ ...finding, path: `kind picture: ${finding.path}` })));
+		} finally {
+			forgetBookText();
+		}
 		await builder.close({ animate: false });
 		expect(findings, listed(findings)).toEqual([]);
 		// The tabs, chips, row buttons and the "fits" tick were measured, not skipped.
@@ -340,7 +453,11 @@ describe("layout", () => {
 		const stance = actor.system.rules.find((rule) => rule.kind === "stance");
 		await actor.update({ "system.pins": [{ kind: "skill", ref: "athletics" }, { kind: "item", ref: pistol.id }, { kind: "action", ref: stance.ref }] });
 		const { findings, measured, kinds } = await sweepAgentFile(actor, {
-			prepare: (root) => root.querySelector("[data-skill-filter=all]").click(),
+			// Every action opened on its source's text, the charm's under both names.
+			prepare: (root) => {
+				root.querySelector("[data-skill-filter=all]").click();
+				for (const fold of root.querySelectorAll(".spycraft-file-actions__fold")) fold.open = true;
+			},
 			parts: (sheet) => [".spycraft-file-rail", ".spycraft-file-top", ".tab[data-tab=main]"].map((selector) => sheet.element.querySelector(selector))
 		});
 		expect(findings, listed(findings)).toEqual([]);
@@ -510,9 +627,10 @@ describe("layout", () => {
 			await setSetting("agentFileTheme", "paper");
 		}
 		expect(over, over.join("\n")).toEqual([]);
-		// The armor, vehicle and carrying capacity tables, and the levels, were read.
+		// The picks by category and carrying capacity tables, and the levels, were read. The armor and vehicles are gear
+		// rows now (design A), their facts on the line under each.
 		const names = [...tables].join(" | ");
-		for (const kind of ["spycraft-armor", "spycraft-vehicle-list", "spycraft-capacity", "spycraft-levels"]) expect(names.includes(kind), `${kind} read (${names})`).toBe(true);
+		for (const kind of ["spycraft-picks", "spycraft-capacity", "spycraft-levels"]) expect(names.includes(kind), `${kind} read (${names})`).toBe(true);
 	}, BUILDING);
 
 	// The Gear tab's rows set their details on the name's line when it has room for all of them, between the name and the
@@ -528,14 +646,16 @@ describe("layout", () => {
 		await gun.update({ "system.installedIn": car.id });
 		const sheet = await renderSheet(actor);
 		const tab = await openTab(sheet, "gear");
-		tab.querySelector("details[data-keep-open='gear:inventory']").open = true;
+		// Every row shown, so each is laid out (the list starts on the mission's gear when there's any).
+		tab.querySelector("[data-gear-filter=all]").click();
 		const rows = () => [...tab.querySelectorAll(".spycraft-inventory > .spycraft-file-gear-row")].filter((row) => row.querySelector(".spycraft-file-gear-row__info"));
 		const oneLine = () => rows().filter((row) => row.classList.contains("spycraft-file-gear-row--one-line"));
 		const problems = [];
 		const check = (where) => {
 			for (const row of oneLine()) {
-				const info = row.querySelector(":scope > .spycraft-list__row > .spycraft-file-gear-row__info");
-				const controls = row.querySelector(":scope > .spycraft-list__row > :is(.spycraft-ready-group, .spycraft-inventory__caliber)");
+				// On its line, the details end the name's cell, before the Caliber column (design A's Gear list).
+				const info = row.querySelector(":scope > .spycraft-file-gear-row__main > .spycraft-file-gear-row__info");
+				const controls = row.querySelector(":scope > .spycraft-inventory__caliber");
 				const name = row.querySelector(".spycraft-file-row-name").textContent.trim();
 				if (!info) problems.push(`${where}: ${name}'s details aren't on its line`);
 				else if (info.scrollWidth > info.clientWidth + 1) problems.push(`${where}: ${name}'s details are cut short`);
@@ -547,13 +667,14 @@ describe("layout", () => {
 			problems.push(...auditLayout(tab).map((finding) => `${where}: ${finding.kind} ${finding.off}px "${finding.text}" (${finding.path})`));
 		};
 		expect(rows().length, "inventory rows with details").toBeGreaterThan(3);
-		sheet.setPosition({ width: 1100 });
+		// Wide: the Gear list's Caliber, From and Lb columns (design A) leave a 1100px window no room, so 1400.
+		sheet.setPosition({ width: 1400 });
 		await frames();
 		const wide = oneLine().length;
-		check("1100 play");
+		check("1400 play");
 		await setEditMode(sheet, true);
 		await frames();
-		check("1100 edit");
+		check("1400 edit");
 		await setEditMode(sheet, false);
 		sheet.setPosition({ width: 560 });
 		await frames();
@@ -561,7 +682,7 @@ describe("layout", () => {
 		check("560 play");
 		await sheet.close({ animate: false });
 		expect(problems, problems.join("\n")).toEqual([]);
-		expect(wide, "rows on one line at 1100").toBeGreaterThan(0);
+		expect(wide, "rows on one line at 1400").toBeGreaterThan(0);
 		expect(narrow, "rows on one line at 560").toBeLessThan(wide);
 	}, BUILDING);
 
@@ -852,6 +973,143 @@ describe("layout", () => {
 		audit("a conflict card's foot", card);
 		expect(findings, listed(findings)).toEqual([]);
 		expect(measured, "the M160 pieces").toBeGreaterThan(5);
+	}, BUILDING);
+
+	// The book's conflict pictures (a stand-in image): the tracker's title row beside its picture, the new-conflict
+	// dialog's type and name beside the type's picture, and a conflict card's header. The title stands no taller than
+	// the picture needs.
+	it("the book's conflict pictures in the tracker, the dialog and the card", async () => {
+		const { ConflictTracker } = await import("../../module/apps/ConflictTracker.js");
+		const { setBookArtForTests } = await import("../../module/importer/book-art.js");
+		const { postConflictCard } = await import("../../module/actions/conflict/run.js");
+		const { getConflict } = await import("../../module/actions/conflict.js");
+		const { SYSTEM_ID } = await import("../../module/system-id.js");
+		const art = `${SYSTEM_PATH}/assets/icons/macros/test-only.svg`;
+		const [hunter, quarry] = await Promise.all([makeActor("agent", { name: "Layout art hunter" }), makeActor("agent", { name: "Layout art quarry" })]);
+		const findings = [];
+		const kinds = new Map();
+		const audit = (where, element) => {
+			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
+			for (const { kind } of auditLayout(element, { all: true })) kinds.set(kind, (kinds.get(kind) ?? 0) + 1);
+		};
+		const shown = async (id, selector) => {
+			await ConflictTracker.show(id);
+			return waitFor(() => {
+				const app = foundry.applications.instances.get(`${SYSTEM_ID}-conflicts`);
+				return app?.rendered && app.selected === id && app.element?.querySelector(selector) ? app : null;
+			}, { message: selector });
+		};
+		forgetBookText();
+		try {
+			const plain = getConflict((await game.system.api.startConflict({ type: "chase", name: "Layout art plain", sides: { a: { actors: [hunter.uuid] }, b: { actors: [quarry.uuid] } } })).id);
+			let app = await shown(plain.id, ".spycraft-conflict__title");
+			const plainHeight = app.element.querySelector(".spycraft-conflict__title").getBoundingClientRect().height;
+			await setBookArtForTests({ "conflict.chase": art, "conflict.manhunt": art });
+			const pictured = getConflict((await game.system.api.startConflict({ type: "chase", name: "Layout art pictured", sides: { a: { actors: [hunter.uuid] }, b: { actors: [quarry.uuid] } } })).id);
+			app = await shown(pictured.id, ".spycraft-conflict__title--art .spycraft-conflict__art");
+			const picture = app.element.querySelector(".spycraft-conflict__art");
+			await waitFor(() => picture.complete && picture.naturalWidth, { message: "the stand-in picture loaded" });
+			const title = app.element.querySelector(".spycraft-conflict__title");
+			expect(title.getBoundingClientRect().height, "the title no taller than its picture needs")
+				.toBeLessThanOrEqual(Math.max(plainHeight, picture.getBoundingClientRect().height) + 1);
+			audit("the tracker's title with its picture", title);
+			await app.close({ animate: false });
+			await postConflictCard(pictured, { title: "Layout art card", lines: [{ text: "Layout art card" }] });
+			const card = await waitFor(() => [...(ui.chat?.element?.querySelectorAll(".spycraft-conflict-card__header--art") ?? [])].at(-1), { message: "a conflict card with its picture" });
+			audit("a conflict card's header with its picture", card);
+			answerDialog(async (dialog, element) => {
+				const head = element.querySelector(".spycraft-new-conflict__head--art");
+				const type = element.querySelector("[name=type]");
+				type.value = "manhunt";
+				type.dispatchEvent(new Event("change", { bubbles: true }));
+				audit("the dialog's type and name beside the picture", head);
+				return dismissed(dialog);
+			});
+			await ConflictTracker.startNew();
+		} finally {
+			forgetBookText();
+		}
+		expect(findings, listed(findings)).toEqual([]);
+		expect([...kinds.values()].reduce((sum, count) => sum + count, 0), "the pieces measured").toBeGreaterThan(2);
+	}, BUILDING);
+
+	// A weapon sheet's "From the book" fold with the book's picture of its kind (a stand-in) and its caption.
+	it("a weapon sheet's fold with the book's picture of its kind", async () => {
+		const { setBookArtForTests } = await import("../../module/importer/book-art.js");
+		const art = `${SYSTEM_PATH}/assets/icons/macros/test-only.svg`;
+		const weapon = await Item.create({ name: "Layout kind pistol", type: "weapon", system: { category: "servicePistol" } });
+		forgetBookText();
+		try {
+			await setBookArtForTests({ "weapon.pistol": art });
+			const sheet = await renderSheet(weapon);
+			await sheet.render();
+			const fold = await waitFor(() => sheet.element.querySelector(".spycraft-book-text"), { message: "the fold" });
+			fold.open = true;
+			const picture = fold.querySelector(".spycraft-book-text__kind img");
+			await waitFor(() => picture.complete && picture.naturalWidth, { message: "the stand-in loaded" });
+			const findings = auditLayout(fold).map((finding) => ({ ...finding, path: `weapon fold: ${finding.path}` }));
+			// The caption sits under the picture, inside the figure's width.
+			const [img, caption] = [picture, fold.querySelector("figcaption")].map((element) => element.getBoundingClientRect());
+			expect(caption.top, "the caption under the picture").toBeGreaterThanOrEqual(img.bottom - 1);
+			await sheet.close();
+			expect(findings, listed(findings)).toEqual([]);
+		} finally {
+			forgetBookText();
+			await weapon.delete();
+		}
+	});
+
+	// The book's diagrams (stand-in pictures): an area card's two buttons under its deviation, the blast dialog's button,
+	// and the GC Toolkit's Diagrams row of pills.
+	it("the book's diagram buttons on an area card, the blast dialog and the GC Toolkit", async () => {
+		const { setBookArtForTests, bookArtButton, diagramLink } = await import("../../module/importer/book-art.js");
+		const { formDialog } = await import("../../module/actions/check.js");
+		const { templatePath } = await import("../../module/system-id.js");
+		const art = `${SYSTEM_PATH}/assets/icons/macros/test-only.svg`;
+		const findings = [];
+		const kinds = new Map();
+		const audit = (where, element) => {
+			expect(element, where).toBeTruthy();
+			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
+			for (const { kind } of auditLayout(element, { all: true })) kinds.set(kind, (kinds.get(kind) ?? 0) + 1);
+		};
+		forgetBookText();
+		try {
+			await setBookArtForTests({ "diagram.blast": art, "diagram.deviation": art, "diagram.range": art, "diagram.size": art });
+			// An area card as the system draws one, with a deviation and both buttons.
+			const content = await foundry.applications.handlebars.renderTemplate(templatePath("chat/area-card.hbs"), {
+				title: "Layout blast", kind: "Blast", types: "Explosive", increment: "10 ft.", amount: 20,
+				deviation: game.i18n.format("spycraft.area.deviated", { distance: 2, direction: 1 }),
+				diagrams: ["diagram.blast", "diagram.deviation"].map(bookArtButton), targets: [], empty: true
+			});
+			const message = await ChatMessage.create({ content });
+			const card = await waitFor(() => ui.chat?.element?.querySelector(`[data-message-id="${message.id}"] .spycraft-book-art-buttons`), { message: "the area card's buttons" });
+			audit("an area card's diagram buttons", card);
+			await message.delete();
+			// The blast dialog's button.
+			const diagram = await diagramLink("diagram.blast");
+			answerDialog((dialog, element) => {
+				audit("the blast dialog's diagram button", element.querySelector(".spycraft-book-art-buttons"));
+				return dismissed(dialog);
+			});
+			formDialog("area", { smotherer: "", underwater: false, diagram }, "Layout blast", { label: "Place", width: 420 });
+			await waitFor(() => kinds.size && findings, { message: "the blast dialog audited" });
+			// The Toolkit's Diagrams row.
+			const sheet = await game.system.api.openGmToolkit();
+			await sheet.render();
+			// An earlier test may have left the toolkit on another page.
+			sheet.changeTab("main", "primary");
+			const row = await waitFor(() => sheet.rendered && sheet.element.querySelector(".spycraft-gm-toolkit__diagram-list")?.checkVisibility()
+				&& sheet.element.querySelector(".spycraft-gm-toolkit__diagram-list"), { message: "the toolkit's diagrams in sight" });
+			audit("the toolkit's diagrams", row.closest("section"));
+			await sheet.close();
+		} finally {
+			forgetBookText();
+		}
+		expect(findings, listed(findings)).toEqual([]);
+		// The toolkit's four pills as chips; the card's two buttons and the dialog's one as icon-and-words rows.
+		expect(kinds.get("chip") ?? 0, "the toolkit's pills measured").toBeGreaterThanOrEqual(4);
+		expect(kinds.get("row") ?? 0, "the diagram buttons' icon rows measured").toBeGreaterThanOrEqual(3);
 	}, BUILDING);
 
 	// What M161 adds: the new-conflict dialog's setup, quick and quiet ticks, search and candidate rows; the ended
@@ -1339,6 +1597,11 @@ describe("layout", () => {
 		const chase = await game.system.api.startConflict({
 			type: "chase", name: "Layout chase", sides: { a: { actors: [agent.uuid] }, b: { actors: [], bonus: 0, label: "Layout pursuers" } }
 		});
+		// The Campaign panel with a setup and two qualities, so its lines and tags are drawn.
+		const { SYSTEM_ID } = await import("../../module/system-id.js");
+		const campaignBefore = { setup: game.settings.get(SYSTEM_ID, "campaignSetup"), campaign: game.settings.get(SYSTEM_ID, "campaign") };
+		await game.settings.set(SYSTEM_ID, "campaignSetup", { done: true, organization: "Office of Strategic Affairs", campaign: "Operation Layout" });
+		await game.settings.set(SYSTEM_ID, "campaign", { qualities: ["gritty", "eliteOps"], year: null });
 		const sheet = await game.system.api.openGmToolkit();
 		await waitFor(() => sheet?.rendered && sheet.element?.querySelector(`[data-agent-id="${agent.id}"]`), { message: "the toolkit with the agent" });
 		const findings = [];
@@ -1367,12 +1630,15 @@ describe("layout", () => {
 			measured += auditLayout(sheet.element, { all: true }).length;
 		}
 		await sheet.close({ animate: false });
+		await game.settings.set(SYSTEM_ID, "campaignSetup", campaignBefore.setup);
+		await game.settings.set(SYSTEM_ID, "campaign", campaignBefore.campaign);
 		await conflictAction("delete", { id: chase.id });
 		await agent.delete();
 		await folder.delete({ deleteSubfolders: true, deleteContents: true });
 		expect(findings, listed(findings)).toEqual([]);
-		// The Dramatic Conflicts panel's seven chips were measured beside the Threat Level's five steps.
-		expect(main.get("chip") ?? 0, "the main page's chips").toBeGreaterThanOrEqual(12);
+		// The Dramatic Conflicts panel's seven chips were measured beside the Threat Level's five steps, the Campaign
+		// panel's two quality tags and its button.
+		expect(main.get("chip") ?? 0, "the main page's chips").toBeGreaterThanOrEqual(15);
 		expect(measured, "pieces measured").toBeGreaterThan(10);
 		// The cabinet's chips (filters, the drawer's label and count, the folders' tabs, the receipts), its Shown ticks
 		// and its rows of an icon or a light beside words were measured, not skipped.
@@ -1381,26 +1647,32 @@ describe("layout", () => {
 		expect(intel.get("row") ?? 0, "the cabinet's icon rows").toBeGreaterThan(3);
 	}, BUILDING);
 
-	// The Action Dice window: the pool and its roll, the mission's and the scene's buttons, and a logged-in player's agent.
+	// The Action Dice window: the pool and its roll, the mission's and the scene's buttons, a logged-in player's agent and
+	// an absent player's, marked away.
 	it("the GC's Action Dice window", async () => {
 		const { givePlayer } = await import("./player.js");
 		const agent = await premadeAgent();
 		await givePlayer(agent);
+		const absent = await makePlayer();
+		const away = await premadeAgent();
+		await away.update({ [`ownership.${absent.id}`]: CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER });
 		const panel = await game.system.api.openGcDice();
-		await waitFor(() => panel?.rendered && panel.element.querySelector(`[data-actor-id="${agent.id}"]`), { message: "the panel with the agent's row" });
+		await waitFor(() => panel?.rendered && panel.element.querySelector(`[data-actor-id="${agent.id}"]`)
+			&& panel.element.querySelector(`[data-actor-id="${away.id}"] .spycraft-gc-dice__offline`), { message: "the panel with both agents' rows" });
 		const findings = auditLayout(panel.element);
 		const kinds = new Map();
 		for (const { kind } of auditLayout(panel.element, { all: true })) kinds.set(kind, (kinds.get(kind) ?? 0) + 1);
 		await panel.close({ animate: false });
-		await agent.delete();
+		await Actor.implementation.deleteDocuments([agent.id, away.id]);
 		expect(findings, listed(findings)).toEqual([]);
-		// The 22 labelled buttons (the roll, three for the Caliber, four for the mission, twelve tools, Award and Start
-		// session) were measured as chips and as icon rows, the two ticks, the roll beside its die, and the agent's row.
-		expect(kinds.get("chip") ?? 0, "the buttons as chips").toBeGreaterThanOrEqual(22);
-		expect(kinds.get("row") ?? 0, "the buttons' icons").toBeGreaterThanOrEqual(22);
+		// The 23 labelled buttons (the roll, three for the Caliber, four for the mission, twelve tools, two Awards and
+		// Start session) were measured as chips and as icon rows, the two ticks, the roll beside its die, and both agents'
+		// rows.
+		expect(kinds.get("chip") ?? 0, "the buttons as chips").toBeGreaterThanOrEqual(23);
+		expect(kinds.get("row") ?? 0, "the buttons' icons").toBeGreaterThanOrEqual(23);
 		expect(kinds.get("tick") ?? 0, "the Intel Phase and Dramatic ticks").toBeGreaterThanOrEqual(2);
 		expect(kinds.get("field") ?? 0, "the roll beside its die").toBeGreaterThanOrEqual(1);
-		expect(kinds.get("line") ?? 0, "the agent's row").toBeGreaterThanOrEqual(1);
+		expect(kinds.get("line") ?? 0, "both agents' rows").toBeGreaterThanOrEqual(2);
 	}, BUILDING);
 
 	// The Agents cards set their attributes all beside their names or all under them, never some of each: a name too long

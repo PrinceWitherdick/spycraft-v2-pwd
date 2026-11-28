@@ -7,6 +7,17 @@
 import { adopt, ownerNow } from "./apps/window-owner.js";
 
 /**
+ * The colour scheme a window is drawn in: its own sheet theme (core's sheet configuration), else the applications'
+ * scheme from core's UI settings. Null when neither names one (the browser's).
+ * @param {HTMLElement|null} [element] The window's element.
+ * @returns {string|null} "dark" or "light".
+ */
+export function schemeOf(element) {
+	const own = [...(element?.classList ?? [])].find((name) => name.startsWith("theme-"))?.slice("theme-".length);
+	return own ?? game.settings.get("core", "uiConfig")?.colorScheme?.applications ?? null;
+}
+
+/**
  * The classes for a dialog: the system's dialog look, in the colour scheme of the window that opened it. A dialog
  * takes the applications' scheme from the page, but a document can be given a sheet theme of its own (core's sheet
  * configuration), so without this its sheet's dialog could open in the other.
@@ -16,8 +27,7 @@ import { adopt, ownerNow } from "./apps/window-owner.js";
  */
 export function dialogClasses(app, ...extra) {
 	const themed = extra.some((name) => name.startsWith("theme-"));
-	const own = [...(app?.element?.classList ?? [])].find((name) => name.startsWith("theme-"))?.slice("theme-".length);
-	const scheme = themed ? null : own ?? game.settings.get("core", "uiConfig")?.colorScheme?.applications;
+	const scheme = themed ? null : schemeOf(app?.element);
 	return [...new Set(["spycraft", "spycraft-dialog", ...extra, ...(scheme ? ["themed", `theme-${scheme}`] : [])])];
 }
 

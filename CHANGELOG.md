@@ -9,9 +9,27 @@ and drafts the release with that section as its notes.
 Nothing has been released yet. This is everything built so far, by roadmap milestone (docs/ROADMAP.md).
 
 ### Characters
-- The builder shows its summary to the right of the step, shows the book's class pictures once the book is imported,
-  and its feat tree grows taller instead of scrolling sideways; Drive's focuses sit under Ground, Air and Water on
-  the sheets and in the builder (M169–M172).
+- An agent's tokens go by its code name, or its name when it has none. Changing either renames the prototype token
+  and the agent's tokens on scenes that still went by the old one; a token given a name of its own keeps it.
+- The rulebook import also saves the book's pictures of each Dramatic Conflict, its combat diagrams and its kinds of
+  weapon. They show in the conflict tracker, the New Conflict dialog and conflict cards; as diagram buttons on area
+  cards, the blast dialog and the GC Toolkit; and in a weapon's "From the book" fold and the Gear Picker. The builder
+  can take the class picture as a new agent's portrait. A GC who has already imported the book must read it again to
+  get them (M183).
+- The agent file's tabs are rebuilt as a ledger: one-line rows with numbers in columns, and a tinted value you press to
+  roll. A skill with two key attributes has a pill for each, which opens the roll on that attribute. A stance is a
+  switch, uses left are dots, and the warnings fold to one line. The Gear tab is one list filtered to this mission's
+  gear, what's owned or all, beside the picks by category, with the load drawn as a bar in three zones. Career and
+  Wealth are tables under a band of facts (M176–M182).
+- The builder runs its steps in a strip of underline tabs across the top, each marked done, to confirm or still to
+  do, with its summary on the left, shows the book's class
+  pictures once the book is imported, and its feat tree grows taller instead of scrolling sideways; Drive's focuses
+  sit under Ground, Air and Water on the sheets and in the builder (M169–M172).
+- The builder's class cards stand two to a row, with bigger pictures and larger words, and hovering a picture in any
+  Spycraft window or chat card shows it larger, whole and captioned (module/apps/image-preview.js).
+- A hover hint shows only over its title's words: a skill's name, a field's label, a column's head, an entry's name.
+  It no longer opens over the rest of the row, the field's box or the empty width of a cell, a line or a panel
+  (module/apps/hint-reach.js). A button, chip, pill or tile drawn as its own box still shows its hint anywhere over it.
 - The long tail of class abilities and feats (M126):
   - Red Herrings spoils a square: searches and Forensics there are 15 harder, and the Cleaner may activate their
     errors from anywhere.
@@ -948,8 +966,17 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
   - Voice control works a Housing that isn't carried, as Remote control does.
 
 ### For the GC
+- The Action Dice window lists every agent a player owns, not just those logged in, so the GC can award or change an
+  absent player's dice; such an agent is marked "away", and Start session still refills only the agents in play.
 - A Campaign Setup window asks a GC, once, for the agents' Organization (with ready-made names to pick), the
-  campaign's name, the starting level and the initiative rules; new agents take the names (M175).
+  campaign's name, the starting level and the initiative rules; new agents take the names (M175). It is laid out as
+  the Settings page is, each setting with its hint, and the ready-made name in the field is lit.
+- The GC Toolkit's main page opens with a Campaign panel: the Organization, campaign name, starting level and
+  initiative rules, the season's campaign qualities (each with its rule in its tooltip) and the XP they make, and a
+  button that opens the Campaign Setup window to change them.
+- The Campaign Qualities window is redrawn: the genre picker in a panel at the top, each quality a row you can tick
+  anywhere, with its XP, GC dice and page on the name's line and its rule under it, and the historical year, the
+  season's XP (kept up as you tick) and Save in a bar at the foot. A ticked quality is outlined.
 - The sidebar's Create Actor opens the system's own list: an agent through the builder, a blank or premade agent, an
   NPC, a vehicle, an Organization or the GC Toolkit (M174).
 - The Settings page has a search box, and offers every setting Foundry's own window shows, map reading and

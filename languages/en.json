@@ -697,6 +697,7 @@
         "focusesOf": "{skill} focuses",
         "actions": "Actions",
         "actionFrom": "{kind} · from {source}",
+        "noActionText": "Its source has no description yet.",
         "actionKinds": {
           "stance": "Stance",
           "action": "Action",
@@ -705,24 +706,64 @@
         "attributeTemp": "Without conditions: {score} ({mod})",
         "armorFacts": {
           "dr": "DR",
-          "defense": "Def",
+          "defense": "Defense",
           "acp": "ACP",
           "speed": "Speed"
         },
         "weaponStats": {
-          "attack": "Atk",
-          "damage": "Dmg",
-          "errorThreat": "Err/Thr",
+          "weapon": "Weapon",
+          "attack": "Attack",
+          "damage": "Damage",
+          "errorThreat": "Err / Thr",
           "range": "Range"
         },
-        "shots": "{loaded} of {capacity} shots",
         "load": "Load: {load}",
         "loadHint": "Weight carried, against the most that's still a Light load ({light} lbs.)",
-        "itemCount": "{count} items",
-        "itemCountOne": "1 item",
         "rowMenu": "More for {name}",
         "rowMenuHint": "Open, delete, or say where it came from",
-        "moveTo": "Came from: {source}"
+        "moveTo": "Came from: {source}",
+        "attacks": "Attacks",
+        "attacksHint": "Press a bonus to attack",
+        "shotsWord": "shots",
+        "armorWorn": "Armor worn",
+        "inHand": "In hand",
+        "use": "Use",
+        "spent": "Spent",
+        "usesLeft": "{left} of {max} left",
+        "withAction": "With an action",
+        "thingsToFix": "{count} things to fix",
+        "thingToFix": "1 thing to fix",
+        "gearList": "Gear",
+        "gearFilters": {
+          "mission": "On this mission {count}",
+          "owned": "Owned {count}",
+          "all": "All {count}"
+        },
+        "gearCols": {
+          "item": "Item",
+          "cal": "Cal",
+          "from": "From",
+          "lb": "Lb"
+        },
+        "addGear": "Add gear",
+        "noSource": "No source",
+        "loadTo": {
+          "light": "Light to {limit}",
+          "medium": "Medium to {limit}",
+          "heavy": "Heavy to {limit}"
+        },
+        "picksHead": "Picks by category",
+        "picksOver": "{count} over",
+        "noPicks": "{count} categories with no picks",
+        "noPicksOne": "1 category with no picks",
+        "more": "More",
+        "teamAndTrades": "Team pick and trades",
+        "xpTo": "XP to Level {level}",
+        "wealthCols": {
+          "spentOn": "Spent on",
+          "rank": "Rank",
+          "buys": "What it buys"
+        }
       },
       "start": {
         "lead": "How would you like to make this agent?",
@@ -931,6 +972,7 @@
       "actionDiceLeft": "Dice spent this session. {count} left in the pool.",
       "dr": "DR",
       "drHint": "Damage reduction from worn armor: against melee, unarmed and hurled attacks / against everything else.",
+      "drTotalHint": "Damage reduction from worn armor, feats and abilities: against melee, unarmed and hurled attacks / against everything else.",
       "reflexArmorHint": "Includes the armor check penalty {acp}.",
       "pounds": "{weight} lb.",
       "size": "Size",
@@ -2375,7 +2417,9 @@
       "rollGcDie": "Spend and roll",
       "gcRolled": "GC action die (d{die}): {total}",
       "agents": "Agents",
-      "noAgents": "No players with agents are logged in.",
+      "noAgents": "No player owns an agent yet.",
+      "offline": "away",
+      "offlineHint": "This agent's player isn't logged in. You can still award or change their dice, and they keep them for when they log in. Start session refills only the agents in play.",
       "award": "Award",
       "awardHint": "Give this agent a die. The GC gains one too. Awarded this serial: {awarded}.",
       "awarded": "{name} is awarded an action die.",
@@ -8247,8 +8291,6 @@
       "gcDice": "{count} GC dice",
       "gcDiceHint": "The GC may add this quality to a mission in its Intel Phase for these dice, without changing the XP.",
       "seasonsOnly": "Seasons only",
-      "applied": "Applied",
-      "appliedHint": "The system applies what this quality does, or most of it.",
       "reminder": "Reminder",
       "reminderHint": "The system doesn't apply this quality; it's listed for the table to remember.",
       "year": "Historical year",
@@ -9531,8 +9573,12 @@
       "menuLabel": "Read my rulebook",
       "menuHint": "Optional: read the book's own text for compendium entries from your copy of the PDF.",
       "macroName": "Import Book",
-      "intro": "The system's descriptions are short and in our own words. If you own the Spycraft 2.0 Rulebook (second printing), this reads each compendium entry's text, and each class's portrait, from your PDF so item sheets can show them under \"From the book\".",
-      "have": "{count} entries have the book's text, saved at {path}.",
+      "intro": "The system's descriptions are short and in our own words. If you own the Spycraft 2.0 Rulebook (second printing), this reads each compendium entry's text, and each class's portrait, from your PDF so item sheets can show them under \"From the book\". It also saves the book's pictures of each Dramatic Conflict, its combat diagrams and its kinds of weapon, for the conflict tracker, area cards, the GC Toolkit and weapon sheets.",
+      "have": "{count} entries have the book's text.",
+      "picturesHave": "Pictures: {count} of {total}.",
+      "picturesAgain": "Read the book again to add the newer pictures.",
+      "pictures": "Saving the book's pictures: {done} of {total}…",
+      "savedAt": "Saved at",
       "none": "This world has no text from the book.",
       "served": "The text and the copy of the PDF are saved in the Data folder under {folder}. Foundry serves that folder, so anyone signed in to this Foundry could fetch it. Keep it to your own table.",
       "choose": "Choose your PDF of the rulebook's second printing ({pages} pages).",
@@ -9548,8 +9594,30 @@
       "landmarkMismatch": "{count} of {total} pages checked don't look like the second printing. Read it anyway?",
       "reading": "Reading page {page} of {last}…",
       "saveFailed": "Couldn't save the book's text to the Data folder.",
-      "done": "Found the book's text for {found} of {total} entries.",
+      "done": "Read the book's text for {found} entries and saved {pictures} of its pictures. The other {others} entries, mostly vehicles and simple weapons, appear only in the book's tables, with no write-up to read.",
       "fromTheBook": "From the book (p{page})"
+    },
+    "bookArt": {
+      "notImported": "The GC hasn't imported the book's pictures. A GC can read them in with the Rulebook Importer.",
+      "diagramsHeading": "Diagrams",
+      "diagramsHint": "The book's combat diagrams, from the GC's import.",
+      "diagramButton": "Show the diagram: {label}",
+      "pageButton": "Open the rulebook at {label} (p{page})",
+      "conflictArt": "The book's picture for {type}",
+      "kind": "How the book draws this kind of weapon: {category}",
+      "kindSummary": "From the book",
+      "portrait": "Use this picture as the agent's portrait",
+      "diagrams": {
+        "lineOfSight": "Line of sight",
+        "range": "Range bands",
+        "melee": "Shooting into or out of melee",
+        "flanking": "Flanking",
+        "blast": "Blast damage",
+        "blastObstructed": "Blocked and broken blasts",
+        "deviation": "Where a miss lands",
+        "size": "Sizes compared",
+        "strafe": "Strafing"
+      }
     },
     "gmToolkit": {
       "name": "GC Toolkit",
@@ -9582,6 +9650,16 @@
         "next": "Next: {title}, at Career Level {level} with {subplots} Subplots completed.",
         "nextReady": "May take a Crossroads Subplot for {title} (Career Level {level}, {subplots} Subplots completed).",
         "none": "No agents in this world yet."
+      },
+      "campaign": {
+        "title": "Campaign",
+        "intro": "New agents take the Organization and campaign name where theirs are blank, and the qualities are in play all season. Point at a quality for its rule.",
+        "organization": "Organization",
+        "name": "Campaign name",
+        "unset": "Not set",
+        "qualities": "Campaign qualities",
+        "noQualities": "No campaign qualities chosen.",
+        "edit": "Edit campaign setup…"
       },
       "conflicts": {
         "title": "Dramatic Conflicts",

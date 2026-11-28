@@ -243,6 +243,88 @@ right, the name growing to push them there, so they line up from card to card. *
 }
 
 /*
+ * The GC Toolkit's Campaign panel (templates/actor/gm-toolkit/main.hbs, module/sheets/toolkit-campaign.js): the Campaign
+ * Setup window's four answers in a wrapping row, each a small caption over its value, then the season's qualities as a
+ * wrapping row of tags under a caption with the XP they make, and the button that opens the window. The tags are a row
+ * spaced with gap, Foundry's margin under a list entry zeroed, and trimmed to their capitals (the pill, spycraft.css).
+ */
+.spycraft-gm-toolkit .spycraft-gm-toolkit__campaign {
+	margin-bottom: 0.75rem;
+}
+
+.spycraft-gm-toolkit .spycraft-gm-toolkit__campaign-lines {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+	gap: 0.5rem 1rem;
+	margin: 0.35rem 0 0;
+}
+
+.spycraft-gm-toolkit .spycraft-gm-toolkit__campaign-lines > div {
+	display: flex;
+	flex-direction: column;
+	gap: 0.15rem;
+	min-width: 0;
+}
+
+.spycraft-gm-toolkit .spycraft-gm-toolkit__campaign-lines dt,
+.spycraft-gm-toolkit .spycraft-gm-toolkit__campaign-caption {
+	font-size: 0.75rem;
+	font-weight: bold;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	color: var(--color-text-secondary, currentColor);
+}
+
+.spycraft-gm-toolkit .spycraft-gm-toolkit__campaign-lines dd {
+	margin: 0;
+	font-weight: bold;
+	overflow-wrap: anywhere;
+}
+
+/* Foundry's ruled serif h3 undone: a small caption in the body's face, the XP in the body's case beside it. */
+.spycraft-gm-toolkit .spycraft-gm-toolkit__campaign-caption {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0.5rem;
+	margin: 0.75rem 0 0.35rem;
+	padding: 0;
+	border: none;
+	font-family: inherit;
+}
+
+/* At the caption's size: the muted words' own 0.85em would fall under the 12px floor. */
+.spycraft-gm-toolkit .spycraft-gm-toolkit__campaign-caption > .spycraft-muted {
+	font-size: 0.75rem;
+	font-weight: normal;
+	letter-spacing: normal;
+	text-transform: none;
+}
+
+.spycraft-gm-toolkit .spycraft-gm-toolkit__qualities {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.35rem;
+	margin: 0;
+	padding: 0;
+}
+
+.spycraft-gm-toolkit .spycraft-gm-toolkit__qualities > li.spycraft-gm-toolkit__quality {
+	margin: 0;
+	padding: 0.35rem 0.6rem;
+	font-size: 0.85rem;
+}
+
+.spycraft-gm-toolkit .spycraft-gm-toolkit__campaign > .spycraft-placeholder {
+	margin: 0;
+}
+
+.spycraft-gm-toolkit .spycraft-gm-toolkit__campaign-edit {
+	margin: 0.6rem 0 0;
+}
+
+/*
  * The GC Toolkit's Threat Level panel (templates/actor/gm-toolkit/main.hbs, module/sheets/toolkit-threat.js): the
  * level and the team's default at the heading's far end, then Table 7.5's five steps as a row of chips, the one taken
  * pressed.
@@ -285,7 +367,8 @@ right, the name growing to push them there, so they line up from card to card. *
  * its type and sides beneath, and at the far end the Lead and the round. A row is a card like the Agents panel's
  * beneath it, in the same sizes: the toolkit isn't a Classic window, so the Classic tokens aren't set here.
  */
-.spycraft-gm-toolkit .spycraft-gm-toolkit__conflicts {
+.spycraft-gm-toolkit .spycraft-gm-toolkit__conflicts,
+.spycraft-gm-toolkit .spycraft-gm-toolkit__diagrams {
 	margin-bottom: 0.75rem;
 }
 

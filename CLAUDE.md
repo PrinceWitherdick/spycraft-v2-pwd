@@ -12,7 +12,9 @@ tab), M151 (the Abilities tab), M152 (the other tabs) and M153 (pins) built. Wea
 has played on it). The feat tree view (`docs/plans/m164-m165-feat-tree.md`): M164 built and smoke-tested; M165
 planned. M166 (Dramatic Conflicts from the GC Toolkit, `docs/plans/m166-toolkit-conflicts.md`) is built and
 smoke-tested (`gm-toolkit` and `layout` batches, 2026-11-27).
-M167–M175 (Alex's UI list of 2026-11-27, `PLAN.md`) are built and smoke-tested.
+M167–M175 (Alex's UI list of 2026-11-27) are built and smoke-tested. M176–M182 (the agent file's tabs rebuilt as
+design A, "Ledger", `PLAN.md`, `docs/design/mockups/agent-file-tabs.html`) are built and smoke-tested. M183 (more of the
+book's pictures from the GC's import, `PLAN-book-pictures.md`) is built and smoke-tested.
 Nothing has been released yet. M54's release tooling is in place, but the rename the Spycraft name needs waits on the
 IP owners, and Alex handles that.
 
@@ -122,6 +124,10 @@ against the next entry in a row. The rules are in `docs/design/classic-style.md`
 - **A heading's button stands clear of its rule.** A boxed button in a heading with a rule under it sits at least 2px
   above the rule (`spycraft.css` pads such a heading's foot 3px). The audit's `rule` check measures it.
 - The batch measures at 1×. For a new chip or button, also run the `text-centring` skill at 1.25× and 1.5×.
+- **A hover hint goes on its title's words,** not a row, a field's whole label or a panel: a `span` round the words, or
+  the name's button only when it's a box of its own. `module/apps/hint-reach.js` holds every hint to its words at run
+  time, and `tests/templates.test.js` ("Hover hints") rejects a hint on a `tr`, a row's `li`, a list, a fold or a label
+  holding a field (`docs/design/classic-style.md`, "Hover hints").
 
 ## Releases
 
@@ -139,6 +145,6 @@ against the next entry in a row. The rules are in `docs/design/classic-style.md`
 - `docs/design/classic-style.md`: the Classic sheets' style guide (tokens and shared pieces in `styles/classic.css`).
 - `docs/design/ops-style.md`: the ops look's style guide, for the Intel Phase window, the mission globe and the
   Toolkit's Intel files (tokens and shared pieces in `styles/ops.css`).
-- `docs/ROADMAP.md`: milestones M0–M175.
+- `docs/ROADMAP.md`: milestones M0–M183.
 - `CHANGELOG.md`: what each release holds.
 - `docs/LEGAL.md`: the OGL and Product Identity rules.

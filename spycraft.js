@@ -83,6 +83,9 @@ import { expandOrganization, grantGoalDice, registerOrganizations, spinOffSubsid
 import { CampaignQualitiesApp } from "./module/apps/CampaignQualitiesApp.js";
 import { CatalogBrowser } from "./module/apps/CatalogBrowser.js";
 import { headerButton } from "./module/apps/header-button.js";
+import { registerImagePreview } from "./module/apps/image-preview.js";
+import { registerHintReach } from "./module/apps/hint-reach.js";
+import { registerBookArtButtons } from "./module/importer/book-art.js";
 import { MissionLedger } from "./module/apps/MissionLedger.js";
 import { GM_TOOLKIT_TYPE, openGmToolkit, registerGmToolkitHooks } from "./module/actions/gm-toolkit.js";
 import { ensureRequestHotbar, ensureRequestMacro, ensureToolkitHotbar, ensureToolkitMacro } from "./module/actions/toolkit-macro.js";
@@ -292,6 +295,12 @@ Hooks.once("init", () => {
 	Object.assign(CONFIG.Item.dataModels, ITEM_MODELS);
 	// Core's Create Item and delete dialogs in the system's look (module/documents/item.js).
 	registerItem();
+	// Hover a picture in a Spycraft window to see it larger (module/apps/image-preview.js).
+	registerImagePreview();
+	// A hover hint shows over its title's words, not a row's or a cell's empty width (module/apps/hint-reach.js).
+	registerHintReach();
+	// Every diagram button shows the book's picture, or its page (module/importer/book-art.js).
+	registerBookArtButtons();
 	// A combatant's fluid Initiative for the round (module/data-models/combatant.js).
 	CONFIG.Combatant.dataModels.base = CombatantModel;
 	// Intel Phase briefings, written as journal pages and played out for the players (M128, module/actions/briefing.js).
@@ -838,6 +847,8 @@ Hooks.on(`${SYSTEM_ID}.missionCaliber`, () => rederiveActors(game.actors.filter(
 Hooks.on(`${SYSTEM_ID}.gcActionDice`, () => GcDicePanel.refresh());
 // The panel lists the campaign qualities in play; the ledger's rewards follow the agents.
 Hooks.on(CAMPAIGN_HOOK, () => GcDicePanel.refresh());
+// The panel marks the agents whose players are away, and the Threat Level counts those in play.
+Hooks.on("userConnected", () => GcDicePanel.refresh());
 Hooks.on(MISSION_HOOK, () => MissionLedger.refresh());
 // Paying a mission out updates every agent at once, so the ledger redraws once for the lot.
 const refreshLedger = foundry.utils.debounce(() => MissionLedger.refresh(), 100);

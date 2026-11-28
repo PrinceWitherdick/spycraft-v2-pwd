@@ -45,39 +45,47 @@ every layout shares: the context, the actions, the edit switch, the form handlin
   - the file card (`modern/header.hbs`) over the open tab: photo, code name, name, classes and origin, and a stamp
     with the agent's state. Off the Field tab it's one line, by the window's `spycraft-file--field` class;
   - the tabs: Field (`main`), Abilities, Gear, Dossier, Wealth, Career and Notes, their words under
-    `spycraft.agent.fileTabs`. The Field tab (`modern/main.hbs`, M150; `field` in the context, from
-    `ModernAgentSheet#fieldContext`) has the attributes as modifiers; the skills as one list with Knowledge at its top,
-    a filter bar (Trained or All, and a search, kept on the sheet instance across redraws and never submitted) and a
-    count chip under each focus skill that opens to its known focuses; the weapons as cards
-    (`modern/weapon-card.hbs`, `spycraft-file-weapon`) ending with Unarmed, the base attacks closed under them; every
-    stance and action the class abilities, feats, Talent and Specialty give, gathered into one Actions row (each
-    button stays in its own row too); and a line for each armor worn. Each total's "total = parts" sum is in its
-    tooltip (`breakdown`). What left the Field tab, and where it went: the saves, Initiative, Speed, subdual, stress,
+    `spycraft.agent.fileTabs`. Since M176–M182 every tab but Notes is a ledger (design A,
+    `docs/design/mockups/agent-file-tabs.html`; pieces in `styles/agent-file.css`, "Ledger pieces"): one-line rows,
+    numbers in columns, a roll pill (`spycraft-file-roll`) the one thing pressed to roll. The sheet's warnings fold to
+    one line under the card (`modern/header.hbs`). The Field tab (`modern/main.hbs`, M150, M177; `field` in the context,
+    from `ModernAgentSheet#fieldContext`) has the attributes as one strip; the skills as one list with Knowledge at its
+    top, a filter bar (Trained or All as a segmented choice, and a search, kept on the sheet instance across redraws and
+    never submitted), a pill per key attribute (two pills each start the roll dialog on their attribute, through the
+    `rollSkill` handler's `data-attribute` and `startingCheck`), and a fold under each focus skill with its known focuses;
+    the Attacks as a ledger whose rows are subgrids of the list (`modern/weapon-card.hbs`, `spycraft-file-weapon`)
+    ending with Unarmed, the base attacks closed under them; every stance and action the class abilities, feats, Talent
+    and Specialty give, one row each with its source (`field.actions`, a merged action once); and a row for each armor
+    worn. Each total's "total = parts" sum is in its tooltip (`breakdown`). What left the Field tab, and where it went: the saves, Initiative, Speed, subdual, stress,
     conditions and injuries to the rail (M149); the class abilities to the Abilities tab (M149); the Request and Gear
-    checks (the Reserve panel's buttons), the armor table and the vehicles with their weapons (as cards) to the Gear
-    tab; the focuses and fortes to the Career tab (`modern/focuses.hbs`). The Abilities tab (`modern/abilities.hbs`,
-    M151; `powers` in the context, from `ModernAgentSheet#abilitiesContext`) draws its own lists from the context the
-    shared panels read: the class abilities by class (each opening to its text, kept open by
-    `ability:<class id>:<ability key>`, with a class's open-all arrow), the feats by tree (the line lies over its fold,
-    as `panels/feats.hbs` does), the Talent and Specialty with their grants and reminders, and the weapon proficiencies
-    (pills in play, ticks in edit mode). Each row's stances and actions sit under it (`modern/action-button.hbs`,
-    `spycraft-file-action`, the Field tab's Actions row's button too). A search over the tab hides the rows that don't
-    match and the groups and sections it empties, kept across redraws like the skills search; an empty section isn't
-    drawn in play. So the Career tab no longer draws the origin, proficiencies or feats panels.
-    The Gear tab (`modern/gear.hbs`, M152; `kit` in the context, from `ModernAgentSheet#gearTabContext`) draws its own
-    rows from the base sheet's `gear` context: the Request and Gear checks as tiles and the load carried as a meter to a
-    Light load's top (p220) over the tab; the mission's gear; then the Gear Picks panel, the armor table and the vehicles
-    with their weapons as cards; then the Reserve, Common Items, Possessions, carrying capacity and inventory, each a
-    closed fold (`spycraft-file-fold`, `data-keep-open="gear:…"`) with its count in its summary. A gear row's line holds
-    its picture, name, draw and drop buttons, Caliber, worn and carried ticks; in play its `⋮` opens core's
-    `ContextMenu` (`ModernAgentSheet#bindGearMenu`, bound once to the window's element in `_onFirstRender`) with Edit,
-    Delete and where it came from, and edit mode shows the row's own source dropdown and Delete instead. An empty
-    inventory group isn't drawn in play. The Career tab (`modern/career.hbs`) is the classes with Level up and Gain a
-    level, then the Career Levels; the focuses and fortes (`modern/focuses.hbs`) are there in edit mode only, read in
-    play under a focus skill's row on the Field tab. The point buy and the skill-point spending stay on the Field tab in
-    edit mode, beside what they change (drawing them twice would put each field's name in the form twice). The
-    Dossier tab (`modern/dossier.hbs`) types the profile on a manila card and lists the Subplots and contacts as
-    `spycraft-file-row`s with their buttons. The Wealth and Notes tabs are restyled only.
+    checks and the vehicles with their weapons to the Gear tab; the focuses and fortes to the Career tab
+    (`modern/focuses.hbs`). The Abilities tab (`modern/abilities.hbs`, M151, M178; `powers` in the context, from
+    `ModernAgentSheet#abilitiesContext`) draws its own lists, in two columns, from the context the shared panels read:
+    the class abilities by class (each opening to its text, kept open by `ability:<class id>:<ability key>`, with a
+    class's open-all arrow), the Talent and Specialty with their grants and reminders, the feats as one list
+    (`flatFeats`, each with its tree as its note; the line lies over its fold, as `panels/feats.hbs` does, and so does a
+    class ability's that holds buttons), and the weapon proficiencies (pills in play, ticks in edit mode). Each row's
+    stances and actions are on its line (`modern/action-button.hbs`, `spycraft-file-action`, also the Field tab's). A
+    search and an All / With an action filter (`data-has-action`) hide the rows that don't match and the groups and
+    sections they empty, kept across redraws; an empty section isn't drawn in play.
+    The Gear tab (`modern/gear.hbs`, M152, M179; `kit` in the context, from `ModernAgentSheet#gearTabContext`) has a
+    band with the Request and Gear checks as roll pills and the load as a bar in three zones to the heavy limit
+    (`loadZones`, `module/rules/gear-ledger.js`; p220); then one Gear list of every item (`kit.rows`, a subgrid row each,
+    `data-scope` from `gearScope`), filtered On this mission, Owned or All without a redraw (`#bindGearFilter`), a
+    vehicle's weapons under it; beside it the picks by category (only those with a pick drawn in play) and More, the
+    Common Items, Reserve, team pick and trades, Possessions and carrying capacity as closed folds
+    (`spycraft-file-fold`, `data-keep-open="gear:…"`). A gear row holds its name, chips, draw and drop buttons, Caliber,
+    where it came from, weight and, in play, its `⋮`, which opens core's `ContextMenu` (`ModernAgentSheet#bindGearMenu`,
+    bound once to the window's element in `_onFirstRender`) with Edit, Delete and where it came from; edit mode shows
+    the worn and carried ticks, the source dropdown and Delete instead. Its details (worn armor's facts, a vehicle's
+    record) go under it, or on its line when there's room (`#fitGearLines`). The Career tab (`modern/career.hbs`,
+    M181; `career` in the context) draws its own markup: a band with the Career Level, the classes, the XP to the next
+    level and Level up, then the Career Levels and the classes; the focuses and fortes are there in edit mode only. The
+    point buy and the skill-point spending stay on the Field tab in edit mode, beside what they change (drawing them
+    twice would put each field's name in the form twice). The Dossier tab (`modern/dossier.hbs`, M180) types the
+    profile on a manila card, lists the Subplots and contacts side by side as `spycraft-file-row`s with their buttons,
+    and the organization under them. The Wealth tab (`modern/wealth.hbs`, M182) draws its own table of what each
+    statistic buys, its money and standing actions, and the Possessions. The Notes tab is restyled only.
     The other tabs still draw some shared panels (`panels/`); on the file they're flat (no box, the heading a section
     head over a rule), their tables have the light caption line, their plain buttons the look's plate
     (`styles/agent-file.css`, "The other tabs"). None of `classic.css`'s ink table heads reach the file: every one is
@@ -8139,7 +8147,7 @@ are in `docs/ROADMAP.md`.
   those it changed, creates the new ones with `keepId`, and clears the flag. Finish stops the
   draft being saved again and waits for a save already under way. A player's Finish at creation
   sends the build to the GC instead (see "Approval" below); the GC's Finish is what writes it.
-- The rail under the steps shows the Career Level, Talent, Specialty and class, then the preview's
+- The summary left of the step, under the steps' strip, shows the Career Level, Talent, Specialty and class, then the preview's
   derived values (the book's Step 8, p61–62), so they follow every choice. Step 8 has no page of its
   own. `railSections` (agent-builder/context.js) groups them under captions: Agent, Health, Combat,
   Saves, Checks and Standing. An agent warning with no step in `WARNING_STEPS` (about play, such as `encumbered`) is
@@ -8449,7 +8457,7 @@ Springfield M1903A4). NPCs are left out: their text is the stat block the sheet 
 
 **Art.** Most of the book's pictures can't be tied to an entry: they are frames behind tables and
 sidebars, or scenes. The weapon pictures on the weapon tables carry no caption, and are not always
-the weapons on the page. Class portraits can be: each core class has a card with its name on it on
+the weapons on the page, so they're used by kind, not by entry (below). Class portraits can be tied to an entry: each core class has a card with its name on it on
 its opening pages (p32–53), and each expert class a small portrait beside its requirements
 (p67–86). `portraitFor` takes the largest picture on the class's page, or the page after, that
 belongs to that page alone and is placed 90–300 points wide and about as tall as wide or taller;
@@ -8460,6 +8468,32 @@ draws the corner it's in (`RECORD_LOGO`, a box in points) onto a canvas with pdf
 makes the white paper around it transparent, and it's saved as `art/record-logo.webp`. The
 `recordLogo` world setting points at it, and the Classic sheet's header, the record sheet's top lines, shows it
 in a fourth column. Before an import the header keeps its three columns. The Modern sheet doesn't show it.
+
+**Named pictures** (`module/rules/book-art.js`, `module/importer/book-art.js`). `BOOK_ART` lists 26
+pictures by key, PDF page and box in points: one per Dramatic Conflict (`conflict.<type>`; chase and
+interrogation borrow art from the feats and skills, since their sections have none), nine combat
+diagrams (`diagram.*`) and ten kinds of weapon (`weapon.*`). A **lift** row is taken out of the page
+as embedded: `pictureAt` finds, among `paintedImages`, the picture whose box overlaps the row's by at
+least 0.9 (intersection over union). The threshold matters: bevelled frames around some art overlap it
+by about 0.83. Cut-outs are trimmed to their opaque pixels (`opaqueBounds`), and a row with `clear`
+has its white paper cleared. A **draw** row renders that part of the page (the diagrams' labels are
+page text over the picture), clamped by `drawBox` inside the page and above 765pt, clear of the
+purchase watermark at the foot. `saveBookArt` runs after the portraits, saves `art/<key>.webp` (uploads
+running while the next picture is drawn), and the world's `bookArt` setting holds `{ key: path }`, read through
+`bookArt(key)` without fetching the text file (an import from before the setting kept them in the file, which is
+still read). A diagram button is the `spycraft-book-art-button` partial, and one listener on the document
+(`registerBookArtButtons`, at init) answers every one. The import window counts them
+("Pictures: n of 26") and asks for a new read when some are missing.
+
+Where they show, each only with an import, with no empty box without one: the conflict's picture in
+the tracker's title, beside the New Conflict dialog's type (swapped with it) and in a conflict card's
+header; diagram buttons on area cards (blast, deviation; decided on the click, since the card is
+stored HTML every user sees), in the blast dialog and as a Diagrams list on the GC Toolkit. A
+button opens Foundry's `ImagePopout`, or for a GC with a kept rulebook and no picture, the rulebook at
+the page. `WEAPON_ART` maps weapon categories to kinds: a weapon's "From the book" fold and the Gear
+Picker's detail pane show its kind's picture captioned as the kind, never written to the item's
+`img`. The builder's description step offers the first class's portrait, off by default, as the new
+agent's `img` and token (`finish.js`, only over the default image).
 
 Nothing the importer produces is committed. The dialog tells the GC that Foundry serves the Data
 folder.
