@@ -29,6 +29,7 @@
 	</dl>
 	{{/if}}
 	{{#if detail.note}}<p class="spycraft-catalog__note">{{detail.note}}</p>{{/if}}
+	{{#if detail.kindArt}}{{> spycraft-kind-art detail.kindArt class="spycraft-gear-picker__kind"}}{{/if}}
 	<div class="spycraft-gear-picker__description">{{{detail.description}}}</div>
 	{{else}}
 	<p class="spycraft-gear-picker__hint">{{localize "spycraft.gearPicker.pickHint"}}</p>

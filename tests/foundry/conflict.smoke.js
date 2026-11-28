@@ -23,6 +23,15 @@ async function start(type, a, b, extra = {}) {
 	return getConflict(answer.id);
 }
 
+/**
+ * For an answerDialog answer that only looks: close the dialog and never hand the harness a button to press (a button
+ * pressed on a closed dialog throws).
+ */
+const dismissed = (dialog) => {
+	dialog.close();
+	return new Promise(() => {});
+};
+
 /** A side of characters, by actor. */
 const side = (...actors) => ({ actors: actors.map((actor) => actor.uuid) });
 /** A flat GC side. */
@@ -412,6 +421,71 @@ describe("conflict", () => {
 		const limit = publicityLimit("littleKnown", "interesting");
 		expect(shown.element.textContent).toContain(loc("spycraft.conflict.info.publicity", { publicity: 0, limit }));
 		expectClean(shown.element, "the manhunt tracker");
+	}, SLOW);
+
+	// The book's conflict pictures (module/importer/book-art.js), stood in for by a test image: the tracker's title, the
+	// new-conflict dialog's picture swapping with the type, and a conflict card's header. With no import, none of them.
+	it("the book's conflict pictures in the tracker, the dialog and the card, and none without an import", async () => {
+		const { setBookArtForTests } = await import("../../module/importer/book-art.js");
+		const { forgetBookText } = await import("../../module/importer/book-text.js");
+		const { postConflictCard } = await import("../../module/actions/conflict/run.js");
+		const { SYSTEM_PATH } = await import("../../module/system-id.js");
+		const art = `${SYSTEM_PATH}/assets/icons/macros/test-only.svg`;
+		const [hunter, quarry] = await Promise.all([makeActor("agent", { name: "Smoke art hunter" }), makeActor("agent", { name: "Smoke art quarry" })]);
+		const cardOf = async (conflict, title) => {
+			await postConflictCard(conflict, { title, lines: [{ text: title }] });
+			return waitFor(() => game.messages.contents.findLast((message) => message.flags?.[SYSTEM_ID]?.conflictCard?.id === conflict.id
+				&& message.content.includes(title)), { message: `the card "${title}"` });
+		};
+		const cardArt = (message) => new DOMParser().parseFromString(message.content, "text/html").querySelector(".spycraft-conflict-card__art");
+		forgetBookText();
+		try {
+			const bare = await start("chase", side(hunter), side(quarry));
+			let app = await tracker(bare.id);
+			expect(app.element.querySelector(".spycraft-conflict__art"), "no picture with no import").toBeNull();
+			expect(app.element.querySelector(".spycraft-conflict__title--art"), "the title as it was").toBeNull();
+			expect(cardArt(await cardOf(bare, "Smoke art bare")), "no picture on the card").toBeNull();
+			let dialogArt = "unset";
+			answerDialog((_dialog, element) => {
+				dialogArt = element.querySelector(".spycraft-conflict__art--pick");
+				return dismissed(_dialog);
+			});
+			await ConflictTracker.startNew();
+			expect(dialogArt, "no picture in the dialog").toBeNull();
+
+			await setBookArtForTests({ "conflict.chase": art, "conflict.manhunt": art });
+			const shown = await start("chase", side(hunter), side(quarry));
+			app = await tracker(shown.id);
+			const picture = await waitFor(() => app.element.querySelector(".spycraft-conflict__title--art .spycraft-conflict__art"), { message: "the chase's picture" });
+			expect(picture.getAttribute("src")).toBe(art);
+			expect(picture.dataset.previewName).toBe(loc("spycraft.bookArt.conflictArt", { type: loc("spycraft.conflict.types.chase") }));
+			expect(cardArt(await cardOf(shown, "Smoke art shown"))?.getAttribute("src"), "the card's picture").toBe(art);
+			// A type with no picture shows none.
+			const hack = await start("hacking", side(hunter), side(quarry));
+			app = await tracker(hack.id);
+			expect(app.element.querySelector(".spycraft-conflict__art"), "no picture for a type without one").toBeNull();
+			// The dialog: the chase's picture, hidden for a hack, back for a manhunt.
+			const states = [];
+			answerDialog((_dialog, element) => {
+				const pick = element.querySelector(".spycraft-conflict__art--pick");
+				const type = element.querySelector("[name=type]");
+				const state = () => ({ hidden: pick?.hidden ?? null, src: pick?.getAttribute("src") ?? null });
+				type.value = "chase";
+				type.dispatchEvent(new Event("change", { bubbles: true }));
+				states.push(state());
+				type.value = "hacking";
+				type.dispatchEvent(new Event("change", { bubbles: true }));
+				states.push(state());
+				type.value = "manhunt";
+				type.dispatchEvent(new Event("change", { bubbles: true }));
+				states.push(state());
+				return dismissed(_dialog);
+			});
+			await ConflictTracker.startNew();
+			expect(states).toEqual([{ hidden: false, src: art }, { hidden: true, src: art }, { hidden: false, src: art }]);
+		} finally {
+			forgetBookText();
+		}
 	}, SLOW);
 
 	it("a chase chain makes a pair per hunter that reveal together", async () => {

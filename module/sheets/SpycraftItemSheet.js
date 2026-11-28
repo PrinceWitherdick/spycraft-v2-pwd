@@ -20,6 +20,7 @@ import { activeCampaign } from "../actions/campaign.js";
 import { setDoomDeadline } from "../actions/impending-doom.js";
 import { signed, t } from "../i18n.js";
 import { bookTextFor } from "../importer/book-text.js";
+import { weaponKindArt } from "../importer/book-art.js";
 import { AMMO_KINDS, AMMO_LOADS, chosenAmmo, stockpileReloads } from "../rules/ammo.js";
 import { CLASS_TABLE_NUMBERS, abilityKey, abilityLevels, blankClassRow, countPicks, maxClassLevel, optionSlots, optionsForSlot } from "../rules/classes.js";
 import { AMMO_PAYMENTS, ARMOR_TYPES, PICK_MODES, VEHICLE_RELOAD, vehicleReloadValue } from "../rules/gear.js";
@@ -143,6 +144,8 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 			// The book's own words, if the GM read them in from their copy (module/importer/).
 			bookText: await bookTextFor(item)
 		});
+		// A weapon with no picture of its own shows the book's picture of its kind, captioned as that (module/rules/book-art.js).
+		if (item.type === "weapon" && !context.bookText?.art) context.kindArt = await weaponKindArt(item.system.category);
 		if (item.type === "class") Object.assign(context, this.#classContext(), { abilities: await this.#abilitiesContext() });
 		// An agent's class shows the class but takes only its ability picks (#classLocked).
 		if (this.#classLocked) Object.assign(context, { editable: false, classLocked: true });

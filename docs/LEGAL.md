@@ -48,7 +48,7 @@ Two more things are off limits for practical reasons, not license ones:
 | Mechanics: numbers, tables, prerequisites, formulas, check data | Committed as data (`packs/src/`, `module/rules/`) |
 | Short functional rules text describing what a feat or ability *does* | Committed, rewritten in our own words where practical |
 | Flavor text, sidebars, examples, setting prose | Never committed. The optional in-app importer (M8) reads each compendium entry's own text from the user's PDF, in their browser, and saves it in their Data folder outside `systems/` (`module/importer/`) |
-| Art | Never committed. The importer saves each class's portrait, and draws the record sheet's logo, from the user's PDF beside the text, outside `systems/`; no other picture is extracted |
+| Art | Never committed, and never in `wiki/`, `docs/` or `assets/`. The GC's import saves, from their own PDF and beside the text outside `systems/`: each class's portrait, the record sheet's logo, the seven Dramatic Conflict pictures, nine combat diagrams and ten weapon pictures (`module/rules/book-art.js`). The repository holds only page numbers, boxes in points and our own key names. A drawn picture (the logo, the diagrams) never reaches below 765pt from the page's top, so it can't hold the purchase watermark printed at the page's foot (`drawBox`, tested in `tests/rules/book-art.test.js`) |
 | The PDF itself | Never committed or shipped. The importer keeps a copy of the GC's own PDF in the same Data folder (as does the Rulebook PDF setup), and the GC Toolkit's book button opens it in Foundry's bundled PDF viewer (`module/rulebook/`). Only its path is stored in the world |
 
 Strictly, the OGC designation covers the book's rules text as well. We still prefer our own wording.

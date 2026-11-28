@@ -8,6 +8,7 @@ import { BOOK_DIR, hasRulebook, isOwnCopy, keepRulebook, makeDataFolder, uploadT
 import { BOOK_TEXT_HOOK, SETTINGS, getSetting, setSetting } from "../settings.js";
 import { SYSTEM_ID, packId, templatePath } from "../system-id.js";
 import { drawnBlob, openPdf, pageItems, pagePictures, pictureBlob } from "./pdf.js";
+import { saveBookArt } from "./book-art.js";
 import { spycraftDialog } from "../dialogs.js";
 
 /**
@@ -78,25 +79,26 @@ export function registerBookText() {
 let running = false;
 
 /**
- * The loaded file: its entries by "<pack>.<id>", and the tables read whole (Table 7.16's rows, module/rules/possessions.js).
- * @type {Promise<{entries: Map<string, {page: number, text: string, art?: string, abilities?: object}>, tables: object}>|null}
+ * The loaded file: its entries by "<pack>.<id>", the tables read whole (Table 7.16's rows, module/rules/possessions.js),
+ * and, from an import before the bookArt setting, the named pictures' paths by BOOK_ART key (module/rules/book-art.js).
+ * @type {Promise<{entries: Map<string, {page: number, text: string, art?: string, abilities?: object}>, tables: object, art: Record<string, string>}>|null}
  */
 let loaded = null;
 
 /**
  * The saved file, fetched once per client. Empty when there's none.
- * @returns {Promise<{entries: Map<string, object>, tables: object}>}
+ * @returns {Promise<{entries: Map<string, object>, tables: object, art: Record<string, string>}>}
  */
 function bookData() {
 	loaded ??= (async () => {
-		const empty = { entries: new Map(), tables: {} };
+		const empty = { entries: new Map(), tables: {}, art: {} };
 		const path = getSetting(SETTINGS.bookText);
 		if (!path) return empty;
 		try {
 			const response = await fetch(foundry.utils.getRoute(path), { cache: "no-cache" });
 			if (!response.ok) return empty;
 			const data = await response.json();
-			return { entries: new Map(Object.entries(data.entries ?? {})), tables: data.tables ?? {} };
+			return { entries: new Map(Object.entries(data.entries ?? {})), tables: data.tables ?? {}, art: data.art ?? {} };
 		} catch (error) {
 			console.error(`${SYSTEM_ID} | Couldn't read the book text at ${path}`, error);
 			return empty;
@@ -122,6 +124,21 @@ export async function bookTable(name) {
 	return (await bookData()).tables[name] ?? null;
 }
 
+/** The smoke tests' pictures (setBookArtForTests), until forgetBookText. */
+let testArt = null;
+
+/**
+ * The named pictures the import saved (module/importer/book-art.js), by BOOK_ART key: the world's bookArt setting, so
+ * no picture waits on the text file. An import from before the setting kept them in the file. Empty when there are none.
+ * @returns {Promise<Record<string, string>>}
+ */
+export async function bookArtPaths() {
+	if (testArt) return testArt;
+	const saved = getSetting(SETTINGS.bookArt) ?? {};
+	if (Object.keys(saved).length) return saved;
+	return (await bookData()).art;
+}
+
 /**
  * Forget the world's imported text and record logo. The files stay in the
  * Data folder for the GC to delete.
@@ -129,11 +146,13 @@ export async function bookTable(name) {
 export async function forgetImportedText() {
 	await setSetting(SETTINGS.bookText, "");
 	await setSetting(SETTINGS.recordLogo, "");
+	await setSetting(SETTINGS.bookArt, {});
 }
 
 /** Forget the loaded text, so the next read fetches it again. */
 export function forgetBookText() {
 	loaded = null;
+	testArt = null;
 }
 
 /**
@@ -142,7 +161,17 @@ export function forgetBookText() {
  * @param {Record<string, {page: number, text: string, art?: string}>} entries By "<pack>.<id>".
  */
 export function setBookTextForTests(entries) {
-	loaded = Promise.resolve({ entries: new Map(Object.entries(entries)), tables: {} });
+	loaded = Promise.resolve({ entries: new Map(Object.entries(entries)), tables: {}, art: {} });
+}
+
+/**
+ * Stand in for the import's named pictures, for the smoke tests: these paths are what bookArt() gives until
+ * forgetBookText(). Whatever entries are loaded stay. Nothing is written.
+ * @param {Record<string, string>} art Paths by BOOK_ART key.
+ * @returns {Promise<void>}
+ */
+export async function setBookArtForTests(art) {
+	testArt = { ...art };
 }
 
 /** @returns {boolean} Whether this user may import the book: GMs, or users who may upload files and change settings. */
@@ -282,13 +311,19 @@ export async function importBookText() {
 		const { found } = findEntries(pages, entries.filter((entry) => !read.has(packOf(entry))));
 		for (const [name, { match }] of PACK_READERS) Object.assign(found, match(read.get(name), entries.filter((entry) => packOf(entry) === name)).found);
 		const count = Object.keys(found).length;
+		// The pictures' folders, made once for the portraits, the logo and the named pictures.
+		await makeDataFolder(BOOK_DIR);
+		await makeDataFolder(ART_DIR);
 		const art = await savePortraits(pdf, entries.filter((entry) => ART_PACKS.includes(packOf(entry))));
 		for (const [key, picture] of Object.entries(art)) found[key] = { ...(found[key] ?? { page: picture.page, text: "" }), art: picture.art };
 		const logo = await saveRecordLogo(pdf);
+		// The conflicts', diagrams' and weapons' pictures (module/rules/book-art.js).
+		const pictures = await saveBookArt(pdf);
 		// Table 7.16's rows, the book's own text, for the Random Possessions roller (module/actions/possessions.js).
 		const possessions = readPossessionText(POSSESSION_PAGES.flatMap((number) => pages.get(number) ?? []).map((line) => line.text));
 		const saved = await saveText({
-			entries: found, tables: { possessions }, pages: pdf.numPages, importedAt: new Date().toISOString(), systemVersion: game.system.version
+			entries: found, tables: { possessions },
+			pages: pdf.numPages, importedAt: new Date().toISOString(), systemVersion: game.system.version
 		});
 		if (!saved) {
 			ui.notifications.error(t("spycraft.importer.saveFailed"));
@@ -297,7 +332,9 @@ export async function importBookText() {
 		// The world takes the logo only with the text, so a failed import leaves both as they were.
 		// A cache-busting query shows a new import's logo where an old one was cached.
 		if (logo) await setSetting(SETTINGS.recordLogo, `${logo}?v=${Date.now()}`);
-		ui.notifications.info(t("spycraft.importer.done", { found: count, total: entries.length }));
+		await setSetting(SETTINGS.bookArt, pictures);
+		// Most entries without text are only rows in the book's tables, so the notice says so rather than "X of Y".
+		ui.notifications.info(t("spycraft.importer.done", { found: count, others: entries.length - count, pictures: Object.keys(pictures).length }));
 		// A copy is kept for the GM Toolkit's book, last, so a book that turned out not to be the rulebook is never copied in.
 		// A file the GM chose on the server stays theirs; only the importer's own copy, or none, is replaced.
 		// The parsed book is let go first, rather than held through the upload. The reader follows the setting.
@@ -320,8 +357,6 @@ export async function importBookText() {
  */
 async function savePortraits(pdf, entries) {
 	if (!entries.length) return {};
-	await makeDataFolder(BOOK_DIR);
-	await makeDataFolder(ART_DIR);
 	const opened = new Map();
 	const open = async (number) => {
 		if (number < 1 || number > pdf.numPages) return null;
@@ -336,10 +371,9 @@ async function savePortraits(pdf, entries) {
 			const portrait = portraitFor((number) => opened.get(number)?.images ?? [], entry.page);
 			if (!portrait) continue;
 			try {
-				const blob = await pictureBlob(opened.get(portrait.page).page, portrait.image);
+				const blob = await pictureBlob(opened.get(portrait.page).page, portrait.image, { trim: false });
 				if (!blob) continue;
-				const name = `${entry.key}.${blob.type === "image/webp" ? "webp" : "png"}`;
-				const path = await uploadToData(ART_DIR, new File([blob], name, { type: blob.type }));
+				const path = await saveArtBlob(entry.key, blob);
 				// A cache-busting query shows a new import's picture where an old one was cached.
 				if (path) saved[entry.key] = { art: `${path}?v=${Date.now()}`, page: portrait.page };
 			} catch (error) {
@@ -350,6 +384,17 @@ async function savePortraits(pdf, entries) {
 		for (const pictures of opened.values()) pictures?.page.cleanup();
 	}
 	return saved;
+}
+
+/**
+ * Upload a drawn picture to ART_DIR (made by the import) as `<name>.<its type's extension>`.
+ * @param {string} name
+ * @param {Blob} blob What the browser drew, WebP or PNG.
+ * @returns {Promise<string|null>} The saved path, without a cache-busting query.
+ */
+export async function saveArtBlob(name, blob) {
+	const file = new File([blob], `${name}.${blob.type === "image/webp" ? "webp" : "png"}`, { type: blob.type });
+	return (await uploadToData(ART_DIR, file)) || null;
 }
 
 /**
@@ -364,11 +409,7 @@ async function saveRecordLogo(pdf) {
 	if (pdf.numPages < RECORD_LOGO.page) return null;
 	try {
 		const blob = await drawnBlob(pdf, RECORD_LOGO.page, RECORD_LOGO.box, RECORD_LOGO.scale);
-		if (!blob) return null;
-		await makeDataFolder(BOOK_DIR);
-		await makeDataFolder(ART_DIR);
-		const path = await uploadToData(ART_DIR, new File([blob], `record-logo.${blob.type === "image/webp" ? "webp" : "png"}`, { type: blob.type }));
-		return path || null;
+		return blob ? await saveArtBlob("record-logo", blob) : null;
 	} catch (error) {
 		console.error(`${SYSTEM_ID} | Couldn't save the record sheet's logo`, error);
 		return null;

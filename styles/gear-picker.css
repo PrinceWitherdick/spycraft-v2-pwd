@@ -221,6 +221,13 @@
 	font-size: 0.9em;
 }
 
+/* A weapon's kind as the book draws it (the spycraft-kind-art partial); the item's own icon stays in the head. */
+.spycraft-gear-picker .spycraft-kind-art.spycraft-gear-picker__kind {
+	--spycraft-kind-art-width: 160px;
+	--spycraft-kind-art-height: 120px;
+	margin: 0.5rem 0;
+}
+
 .spycraft-gear-picker .spycraft-gear-picker__hint {
 	margin: 2rem 1rem;
 	text-align: center;

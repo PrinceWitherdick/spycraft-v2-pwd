@@ -505,6 +505,41 @@ describe("areas", () => {
 		expect(element.textContent).toContain(loc("spycraft.area.deviated", state.deviation));
 		await waitFor(() => game.messages.get(card.id).getFlag(SYSTEM_ID, "deviated"), { message: "the attack card marked deviated" });
 		await waitFor(() => !cardElement(card)?.querySelector("[data-area-action=deviate]"), { message: "the Deviate button to go" });
+
+		// The book's diagrams: a blast with a deviation offers both. With no import and no rulebook a click only says so;
+		// with a picture (a stand-in) it opens the viewer.
+		const { setBookArtForTests } = await import("../../module/importer/book-art.js");
+		const { forgetBookText } = await import("../../module/importer/book-text.js");
+		const { SYSTEM_PATH } = await import("../../module/system-id.js");
+		const buttons = [...(await rendered(area)).querySelectorAll("button[data-book-art]")];
+		expect(buttons.map((button) => button.dataset.bookArt), "the diagram buttons").toEqual(["diagram.blast", "diagram.deviation"]);
+		const { ImagePopout } = foundry.applications.apps;
+		const viewers = () => [...foundry.applications.instances.values()].filter((app) => app instanceof ImagePopout && app.rendered);
+		const notices = [];
+		const info = ui.notifications.info;
+		ui.notifications.info = (message, options) => {
+			notices.push(message);
+			return info.call(ui.notifications, message, options);
+		};
+		const rulebook = game.settings.get(SYSTEM_ID, "rulebookPdf");
+		try {
+			await game.settings.set(SYSTEM_ID, "rulebookPdf", "");
+			forgetBookText();
+			(await rendered(area)).querySelector("button[data-book-art='diagram.deviation']").click();
+			await waitFor(() => notices.includes(loc("spycraft.bookArt.notImported")), { message: "the notice that there's no picture" });
+			expect(viewers().length, "no viewer opened").toBe(0);
+			const art = `${SYSTEM_PATH}/assets/icons/macros/test-only.svg`;
+			await setBookArtForTests({ "diagram.deviation": art });
+			(await rendered(area)).querySelector("button[data-book-art='diagram.deviation']").click();
+			const viewer = await waitFor(() => viewers()[0], { message: "the diagram's viewer" });
+			expect(viewer.options.src).toBe(art);
+			expect(viewer.title).toBe(loc("spycraft.bookArt.diagrams.deviation"));
+			await viewer.close({ animate: false });
+		} finally {
+			ui.notifications.info = info;
+			await game.settings.set(SYSTEM_ID, "rulebookPdf", rulebook);
+			forgetBookText();
+		}
 	});
 
 	it("a grenade thrown at a square is aimed on the map first; a miss deviates from there and leaves a trail", async () => {

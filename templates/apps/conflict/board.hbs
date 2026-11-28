@@ -1,6 +1,7 @@
 <header class="spycraft-conflict__board">
 	{{#if board}}
-	<div class="spycraft-conflict__title">
+	<div class="spycraft-conflict__title{{#if board.art}} spycraft-conflict__title--art{{/if}}">
+		{{#if board.art}}<img class="spycraft-conflict__art" src="{{board.art}}" alt="" data-preview-name="{{board.artName}}" loading="lazy">{{/if}}
 		<div class="spycraft-conflict__title-row">
 			<h2 class="spycraft-heading">{{board.name}}</h2>
 			{{#if board.undo}}<button type="button" data-action="undo" data-tooltip="{{board.undo.tooltip}}"><i class="fa-solid fa-rotate-left" inert></i> {{localize "spycraft.conflict.undo.button"}}</button>{{/if}}
@@ -16,12 +17,12 @@
 	<section class="spycraft-conflict__leadbar" aria-label="{{localize 'spycraft.conflict.lead'}}">
 		<div class="spycraft-conflict__ends">
 			<span class="spycraft-conflict__end spycraft-conflict__end--predator"><i class="fa-solid fa-crosshairs" inert></i> {{board.lead.predator}}</span>
-			<strong class="spycraft-conflict__lead-value">{{localize "spycraft.conflict.lead"}} {{board.lead.value}}{{#if board.lead.move}} <i class="{{board.lead.move.icon}}" data-tooltip="{{board.lead.move.text}}" aria-label="{{board.lead.move.text}}"></i>{{/if}}</strong>
+			<strong class="spycraft-conflict__lead-value"><span data-tooltip="{{board.lead.tooltip}}">{{localize "spycraft.conflict.lead"}} {{board.lead.value}}</span>{{#if board.lead.move}} <i class="{{board.lead.move.icon}}" data-tooltip="{{board.lead.move.text}}" aria-label="{{board.lead.move.text}}"></i>{{/if}}</strong>
 			<span class="spycraft-conflict__end spycraft-conflict__end--prey">{{board.lead.prey}} <i class="fa-solid fa-person-running" inert></i></span>
 		</div>
 		<div class="spycraft-conflict__track-row">
 			{{#if board.lead.nudge}}<button type="button" class="spycraft-icon-button" data-action="lead" data-change="-1" aria-label="{{localize 'spycraft.conflict.leadDown'}}" data-tooltip="{{localize 'spycraft.conflict.leadDown'}}"><i class="fa-solid fa-minus" inert></i></button>{{/if}}
-			<ol class="spycraft-conflict__track" data-tooltip="{{board.lead.tooltip}}">
+			<ol class="spycraft-conflict__track">
 				{{#each board.lead.cells}}<li class="{{#if here}}spycraft-conflict__cell--here{{/if}} {{#if goal}}spycraft-conflict__cell--goal{{/if}} {{#if start}}spycraft-conflict__cell--start{{/if}}" {{#if here}}aria-current="true"{{/if}} {{#if start}}data-tooltip="{{@root.board.lead.start}}"{{/if}}>{{value}}</li>{{/each}}
 			</ol>
 			{{#if board.lead.nudge}}<button type="button" class="spycraft-icon-button" data-action="lead" data-change="1" aria-label="{{localize 'spycraft.conflict.leadUp'}}" data-tooltip="{{localize 'spycraft.conflict.leadUp'}}"><i class="fa-solid fa-plus" inert></i></button>{{/if}}

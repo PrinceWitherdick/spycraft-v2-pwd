@@ -2,8 +2,8 @@
 	<h2 class="spycraft-heading">{{localize "spycraft.gear.statistics"}}</h2>
 	<div class="spycraft-gear-item__grid">
 		{{#each gear.selects}}
-		<label{{#if hint}} data-tooltip="{{localize hint}}"{{/if}}>
-			<span>{{localize label}}</span>
+		<label>
+			<span {{#if hint}} data-tooltip="{{localize hint}}"{{/if}}>{{localize label}}</span>
 			<select name="{{name}}"{{#if number}} data-dtype="Number"{{/if}}>{{selectOptions options selected=value valueAttr="value" labelAttr="label"}}</select>
 		</label>
 		{{/each}}
@@ -49,7 +49,7 @@
 	{{#if gear.qualities.length}}
 	<ul class="spycraft-qualities">
 		{{#each gear.qualities}}
-		<li class="{{#unless known}}spycraft-warning-text{{/unless}}" data-tooltip="{{hint}}">{{label}}</li>
+		<li class="{{#unless known}}spycraft-warning-text{{/unless}}"><span data-tooltip="{{hint}}">{{label}}</span></li>
 		{{/each}}
 	</ul>
 	{{/if}}
@@ -72,8 +72,8 @@
 	{{#if gear.owned}}
 	<h2 class="spycraft-heading">{{localize "spycraft.gear.owned"}}</h2>
 	<div class="spycraft-gear-item__grid">
-		<label data-tooltip="{{localize 'spycraft.gear.sourceHint'}}">
-			<span>{{localize "spycraft.gear.source"}}</span>
+		<label>
+			<span data-tooltip="{{localize 'spycraft.gear.sourceHint'}}">{{localize "spycraft.gear.source"}}</span>
 			<select name="system.pick.source">{{selectOptions gear.sourceOptions selected=system.pick.source valueAttr="value" labelAttr="label"}}</select>
 		</label>
 		<label>
@@ -81,14 +81,14 @@
 			<select name="system.pick.category">{{selectOptions gear.categoryOptions selected=system.pick.category valueAttr="value" labelAttr="label"}}</select>
 		</label>
 		{{#each gear.ownedSelects}}
-		<label data-tooltip="{{localize hint}}">
-			<span>{{localize label}}</span>
+		<label>
+			<span data-tooltip="{{localize hint}}">{{localize label}}</span>
 			<select name="{{name}}">{{selectOptions options selected=value valueAttr="value" labelAttr="label"}}</select>
 		</label>
 		{{/each}}
 		{{#each gear.links}}
-		<label{{#if hint}} data-tooltip="{{localize hint}}"{{/if}}>
-			<span>{{localize label}}</span>
+		<label>
+			<span {{#if hint}} data-tooltip="{{localize hint}}"{{/if}}>{{localize label}}</span>
 			<select name="system.{{key}}">{{selectOptions options selected=value valueAttr="value" labelAttr="label"}}</select>
 		</label>
 		{{/each}}
@@ -106,13 +106,13 @@
 		</label>
 		{{/if}}
 		{{#if gear.ammo.weapon}}
-		<label data-tooltip="{{localize 'spycraft.ammo.blankFull'}}">
-			<span>{{localize "spycraft.ammo.shotsLoaded"}}</span>
+		<label>
+			<span data-tooltip="{{localize 'spycraft.ammo.blankFull'}}">{{localize "spycraft.ammo.shotsLoaded"}}</span>
 			<input type="number" name="system.shots" value="{{gear.ammo.shots}}" min="0" max="{{gear.ammo.capacity}}" step="1" placeholder="{{gear.ammo.capacity}}">
 		</label>
 		{{/if}}
-		<label data-tooltip="{{localize 'spycraft.ammo.blankFull'}}">
-			<span>{{localize "spycraft.ammo.reloadsLeft"}}</span>
+		<label>
+			<span data-tooltip="{{localize 'spycraft.ammo.blankFull'}}">{{localize "spycraft.ammo.reloadsLeft"}}</span>
 			<input type="number" name="system.reloads" value="{{gear.ammo.reloads}}" min="0" step="1" placeholder="{{gear.ammo.fullReloads}}">
 		</label>
 		{{#if gear.ammo.partials}}
@@ -120,42 +120,42 @@
 		{{/if}}
 		{{/if}}
 		<label class="spycraft-checkbox"><input type="checkbox" name="system.carried" {{checked system.carried}}> {{localize "spycraft.gear.carried"}}</label>
-		<label data-tooltip="{{localize 'spycraft.gear.failedSavesHint'}}">
-			<span>{{localize "spycraft.gear.failedSaves"}}</span>
+		<label>
+			<span data-tooltip="{{localize 'spycraft.gear.failedSavesHint'}}">{{localize "spycraft.gear.failedSaves"}}</span>
 			<input type="number" name="system.failedSaves" value="{{system.failedSaves}}" min="0" step="1">
 		</label>
 		{{#if gear.criticals}}
-		<label data-tooltip="{{localize 'spycraft.gear.criticalsTakenHint'}}">
-			<span>{{localize "spycraft.gear.criticalsTaken"}}</span>
+		<label>
+			<span data-tooltip="{{localize 'spycraft.gear.criticalsTakenHint'}}">{{localize "spycraft.gear.criticalsTaken"}}</span>
 			<input type="number" name="system.criticalsTaken" value="{{system.criticalsTaken}}" min="0" step="1">
 		</label>
 		{{/if}}
-		<label data-tooltip="{{localize 'spycraft.gear.shoddyHint'}}">
-			<span>{{localize "spycraft.gear.shoddy"}}</span>
+		<label>
+			<span data-tooltip="{{localize 'spycraft.gear.shoddyHint'}}">{{localize "spycraft.gear.shoddy"}}</span>
 			<input type="number" name="system.shoddy" value="{{system.shoddy}}" min="0" max="4" step="1">
 		</label>
 		{{#if system.worthless}}<p class="spycraft-hint spycraft-hint--bad">{{localize "spycraft.gear.worthless"}}</p>
 		{{else if system.shoddyError}}<p class="spycraft-hint spycraft-hint--bad">{{localize "spycraft.gear.shoddyError" error=system.shoddyError}}</p>{{/if}}
 		{{#if gear.condition}}<p class="spycraft-hint">{{gear.condition}}</p>{{/if}}
 		{{#if gear.wearable}}<label class="spycraft-checkbox"><input type="checkbox" name="system.worn" {{checked system.worn}}> {{localize "spycraft.gear.worn"}}</label>{{/if}}
-		{{#if gear.launcherStock}}<label class="spycraft-checkbox" data-tooltip="{{localize 'spycraft.gear.launcherStockHint'}}"><input type="checkbox" name="system.standalone" {{checked system.standalone}}> {{localize "spycraft.gear.launcherStock"}}</label>{{/if}}
-		{{#if gear.sleeperCab}}<label class="spycraft-checkbox" data-tooltip="{{localize 'spycraft.gear.sleeperCabHint'}}"><input type="checkbox" name="system.sleeperCab" {{checked system.sleeperCab}}> {{localize "spycraft.gear.sleeperCab"}}</label>{{/if}}
+		{{#if gear.launcherStock}}<label class="spycraft-checkbox"><input type="checkbox" name="system.standalone" {{checked system.standalone}}> <span data-tooltip="{{localize 'spycraft.gear.launcherStockHint'}}">{{localize "spycraft.gear.launcherStock"}}</span></label>{{/if}}
+		{{#if gear.sleeperCab}}<label class="spycraft-checkbox"><input type="checkbox" name="system.sleeperCab" {{checked system.sleeperCab}}> <span data-tooltip="{{localize 'spycraft.gear.sleeperCabHint'}}">{{localize "spycraft.gear.sleeperCab"}}</span></label>{{/if}}
 		{{#if gear.under}}
-		<label data-tooltip="{{localize 'spycraft.fieldGear.underHint'}}">
-			<span>{{localize "spycraft.fieldGear.under"}}</span>
+		<label>
+			<span data-tooltip="{{localize 'spycraft.fieldGear.underHint'}}">{{localize "spycraft.fieldGear.under"}}</span>
 			<select name="system.under">{{selectOptions gear.under selected=system.under valueAttr="value" labelAttr="label"}}</select>
 		</label>
 		{{/if}}
 		{{#if gear.computer}}
-		<label data-tooltip="{{localize 'spycraft.electronics.powerLostHint'}}">
-			<span>{{localize "spycraft.electronics.powerLost"}}</span>
+		<label>
+			<span data-tooltip="{{localize 'spycraft.electronics.powerLostHint'}}">{{localize "spycraft.electronics.powerLost"}}</span>
 			<input type="number" name="system.powerLost" value="{{system.powerLost}}" min="0" step="1">
 		</label>
 		{{/if}}
 	</div>
 	{{#if gear.optics}}
-	<fieldset class="spycraft-fieldset" data-tooltip="{{localize 'spycraft.fieldGear.opticsHint'}}">
-		<legend>{{localize "spycraft.fieldGear.optics"}}</legend>
+	<fieldset class="spycraft-fieldset">
+		<legend data-tooltip="{{localize 'spycraft.fieldGear.opticsHint'}}">{{localize "spycraft.fieldGear.optics"}}</legend>
 		<multi-checkbox name="system.optics" class="spycraft-checkboxes">
 			{{#each gear.optics}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
 		</multi-checkbox>

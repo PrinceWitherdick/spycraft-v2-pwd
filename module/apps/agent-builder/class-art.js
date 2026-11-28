@@ -18,6 +18,18 @@ export async function classArt(cls) {
 }
 
 /**
+ * The draft's first class and its book picture, for the description step's portrait tick and the agent it makes. Never
+ * when gaining a level.
+ * @param {object} app The Agent Builder.
+ * @returns {Promise<{first: object|undefined, art: string|null}>}
+ */
+export async function firstClassArt(app) {
+	if (app.mode === "level") return { first: undefined, art: null };
+	const first = app.draft.items.find((item) => item._id === app.draft.system.advancement?.[0]?.class);
+	return { first, art: await classArt(first) };
+}
+
+/**
  * What a class card or header draws: the book's picture when there is one (`art` says so), else the class's icon.
  * @param {{img?: string}} cls
  * @returns {Promise<{img: string|undefined, art: boolean}>}

@@ -10,6 +10,7 @@ import {
 	ACCESS, APPROACHES, CONFLICT_KEYS, INTERROGATION_RISK, MANHUNT_RADIUS, PUBLICITY, ROOM_GRADES
 } from "../rules/conflicts.js";
 import { SETTINGS, getSetting, setSetting } from "../settings.js";
+import { bookArtPaths } from "../importer/book-text.js";
 
 /** The roles for a second, third and fourth hunting group in a chain or a hunt (p366, p385). */
 const HUNTER_ROLES = Object.freeze(["predator2", "predator3", "predator4"]);
@@ -88,8 +89,15 @@ function wireDialog(root) {
 	const memory = JSON.parse(form.dataset.memory || "{}");
 	const listed = (key) => String(form.dataset[key] ?? "").split(" ").filter(Boolean);
 	const type = () => form.querySelector("[name=type]")?.value ?? "";
+	const art = JSON.parse(form.querySelector("[data-art]")?.dataset.art || "{}");
+	const picture = form.querySelector(".spycraft-conflict__art--pick");
 	const show = () => {
 		const current = type();
+		// The type's picture, hidden for a type the import has none for.
+		if (picture) {
+			picture.hidden = !art[current];
+			if (art[current]) picture.src = art[current];
+		}
 		for (const group of form.querySelectorAll("[data-setup-type]")) group.hidden = group.dataset.setupType !== current;
 		const toggle = (selector, on) => {
 			const element = form.querySelector(selector);
@@ -150,8 +158,14 @@ export async function askNewConflict(preset = {}) {
 	const candidates = candidatesFor(preset.sides ?? {});
 	const memory = getSetting(SETTINGS.conflictLastStart) ?? {};
 	const combat = preset.combat ? game.combats.get(preset.combat) : null;
+	const type = preset.type ?? CONFLICT_KEYS[0];
+	// The book's picture for each type the GC imported one for (module/importer/book-art.js).
+	const pictures = await bookArtPaths();
+	const art = Object.fromEntries(CONFLICT_KEYS.map((key) => [key, pictures[`conflict.${key}`]]).filter(([, path]) => path));
 	const form = await formDialog("new-conflict", {
-		type: preset.type ?? CONFLICT_KEYS[0],
+		type,
+		art: Object.keys(art).length ? JSON.stringify(art) : "",
+		typeArt: art[type] ?? "",
 		typeOptions: keyOptions(CONFLICT_KEYS, "spycraft.conflict.types"),
 		pursuitOptions: keyOptions(PURSUITS, "spycraft.conflict.pursuits"),
 		pursuitTypes: PURSUIT_TYPES.map((key) => t(`spycraft.conflict.types.${key}`)).join(", "),

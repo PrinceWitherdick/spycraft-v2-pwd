@@ -55,6 +55,9 @@ export const SETTINGS = Object.freeze({
 	bookText: "bookText",
 	// Where the record sheet's logo the importer drew was saved, for the agent sheet's header (module/importer/).
 	recordLogo: "recordLogo",
+	// The named pictures the importer saved, by BOOK_ART key (module/importer/book-art.js), apart from the text so a
+	// picture never fetches the whole file.
+	bookArt: "bookArt",
 	// Where the world's copy of the rulebook PDF is, for the GM Toolkit's reader (module/rulebook/).
 	rulebookPdf: "rulebookPdf",
 	// Set once the world has been given the Import Book macro (module/importer/macro.js).
@@ -257,6 +260,14 @@ export function registerSettings() {
 		type: String,
 		default: "",
 		// Imported with the text, and drawn by the agent sheets that show it.
+		onChange: () => Hooks.callAll(BOOK_TEXT_HOOK)
+	});
+	game.settings.register(SYSTEM_ID, SETTINGS.bookArt, {
+		scope: "world",
+		config: false,
+		type: Object,
+		default: {},
+		// Imported with the text, and drawn by the windows and cards that show them.
 		onChange: () => Hooks.callAll(BOOK_TEXT_HOOK)
 	});
 	game.settings.register(SYSTEM_ID, SETTINGS.rulebookPdf, {

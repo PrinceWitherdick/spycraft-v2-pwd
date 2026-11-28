@@ -21,7 +21,7 @@
 		{{#if anyText}}
 		<li>{{anyText}}</li>
 		{{else if compact}}
-		{{#each advantages}}<li data-tooltip="{{text}}" tabindex="0"><strong>{{name}}</strong></li>{{/each}}
+		{{#each advantages}}<li><strong data-tooltip="{{text}}" tabindex="0">{{name}}</strong></li>{{/each}}
 		{{else}}
 		{{#each advantages}}<li><strong>{{name}}:</strong> {{text}}</li>{{/each}}
 		{{/if}}

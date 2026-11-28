@@ -63,6 +63,20 @@
 	gap: 0 1rem;
 }
 
+/*
+ * The book's picture for a conflict's type (module/importer/book-art.js conflictArt): on the board, in the New Conflict
+ * dialog and on a card. The head it stands in sizes it (--spycraft-art-height, --spycraft-art-width) and lays it beside
+ * its two rows (the shared grid below the dialog's rules).
+ */
+:is(.spycraft-conflict__art, .spycraft-card .spycraft-conflict-card__art) {
+	display: block;
+	height: var(--spycraft-art-height, 64px);
+	width: auto;
+	max-width: var(--spycraft-art-width, 96px);
+	object-fit: contain;
+	border: none;
+}
+
 /* The name, Undo last step and the guide's "?" (M162). */
 .spycraft-conflicts .spycraft-conflict__title-row {
 	display: flex;
@@ -1019,6 +1033,26 @@ the height of one without (CLAUDE.md, "Layout"). */
 	}
 }
 
+/* The type and name rows; with the book's pictures, the type's picture beside both. */
+.spycraft-dialog .spycraft-new-conflict__head {
+	display: contents;
+}
+
+.spycraft-dialog .spycraft-new-conflict__head--art {
+	--spycraft-art-gap: 0.5rem 1rem;
+	--spycraft-art-height: 96px;
+	--spycraft-art-width: 144px;
+}
+
+.spycraft-dialog .spycraft-new-conflict__head--art > .form-group {
+	grid-column: 1;
+	margin: 0;
+}
+
+.spycraft-dialog .spycraft-conflict__art--pick[hidden] {
+	display: none;
+}
+
 .spycraft-dialog .spycraft-new-conflict__candidates {
 	display: flex;
 	flex-direction: column;
@@ -1215,6 +1249,32 @@ the height of one without (CLAUDE.md, "Layout"). */
 /* The changes waiting, at the round's end. */
 .spycraft-conflicts .spycraft-conflict__pending {
 	margin-top: 0.5rem;
+}
+
+/* A conflict card's header with the book's picture for its type: the title over the tags, the picture beside both. */
+.spycraft-card .spycraft-conflict-card__header--art {
+	--spycraft-art-gap: 0 0.5rem;
+	--spycraft-art-height: 40px;
+	--spycraft-art-width: 64px;
+}
+
+/*
+ * A head with the type's picture beside its two rows: the board's name over its type line, the dialog's type and name,
+ * a card's title over its tags. After each head's own rules, which it overrides (the dialog's head is otherwise
+ * display: contents).
+ */
+.spycraft-conflicts .spycraft-conflict__title--art,
+.spycraft-dialog .spycraft-new-conflict__head--art,
+.spycraft-card .spycraft-conflict-card__header--art {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: center;
+	gap: var(--spycraft-art-gap, 0.2rem 1rem);
+}
+
+:is(.spycraft-conflict__title--art, .spycraft-new-conflict__head--art, .spycraft-conflict-card__header--art) > :is(.spycraft-conflict__art, .spycraft-conflict-card__art) {
+	grid-column: 2;
+	grid-row: 1 / span 2;
 }
 
 /* A conflict card's sections and its "Open the conflict". */

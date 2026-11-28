@@ -22,9 +22,16 @@
 	</div>
 	{{/if}}
 	{{/each}}
-	<label data-tooltip="{{localize 'spycraft.agent.sizeHint'}}">
-		<span>{{localize "spycraft.agent.size"}}</span>
+	<label>
+		<span data-tooltip="{{localize 'spycraft.agent.sizeHint'}}">{{localize "spycraft.agent.size"}}</span>
 		<select name="system.size">{{selectOptions sizeOptions selected=size valueAttr="value" labelAttr="label"}}</select>
 	</label>
+	{{!-- The book's picture of the first class, from the GC's import, to take as the agent's portrait and token. --}}
+	{{#if portrait}}
+	<div class="spycraft-builder__portrait">
+		<img class="spycraft-builder__portrait-img" src="{{portrait.src}}" alt="" data-preview-name="{{portrait.name}}">
+		<label class="spycraft-builder__portrait-tick"><input type="checkbox" name="portrait" {{checked portrait.checked}}> {{localize "spycraft.bookArt.portrait"}}</label>
+	</div>
+	{{/if}}
 	<p class="spycraft-hint">{{localize "spycraft.builder.descriptionGc"}}</p>
 </section>

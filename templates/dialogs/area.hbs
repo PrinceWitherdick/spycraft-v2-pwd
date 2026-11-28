@@ -1,5 +1,10 @@
 <div class="spycraft-check-dialog">
 	<p class="hint">{{localize "spycraft.area.placeHintDialog"}}</p>
+	{{#if diagram}}
+	<p class="spycraft-book-art-buttons">
+		{{> spycraft-book-art-button diagram}}
+	</p>
+	{{/if}}
 	<div class="form-group">
 		<label for="spycraft-area-contained">{{localize "spycraft.area.contained"}}</label>
 		<div class="form-fields"><input id="spycraft-area-contained" type="number" name="contained" value="0" min="0" step="1"></div>

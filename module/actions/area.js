@@ -63,6 +63,7 @@ import { blastCover, blastMoves, offCanvas, shieldedFrom } from "./map-reading.j
 import { ownCover } from "./cover-feats.js";
 import { EFFECT_FLAG } from "./effects.js";
 import { cachedHolders } from "./team-rules.js";
+import { bookArtButton, diagramLink } from "../importer/book-art.js";
 
 /**
  * Area attacks on the map (p322–323, p345–348): a blast placed as a Region,
@@ -610,6 +611,11 @@ function renderAreaCard(state) {
 		amount: state.amount,
 		increment: t("spycraft.area.increment", { feet: state.increment * 5 }),
 		deviation: state.deviation ? t("spycraft.area.deviated", state.deviation) : "",
+		// Every user sees the card, so whether a diagram can be shown is decided on the click (registerBookArtButtons).
+		diagrams: [
+			...(["blast", "cone"].includes(state.kind) ? ["diagram.blast"] : []),
+			...(state.deviation ? ["diagram.deviation"] : [])
+		].map(bookArtButton),
 		leaves: [state.fire ? t("spycraft.area.leavesFire") : "", state.smoke ? t("spycraft.area.leavesSmoke") : ""].filter(Boolean).join(" "),
 		targets: state.targets.map((entry) => targetLine(state, entry)),
 		empty: !state.targets.length,
@@ -743,7 +749,9 @@ async function clusterAttacks(state, rolls) {
  * @returns {Promise<{contained: number, underwater: boolean, dcBonus: number}|null>}
  */
 async function askBlast(name, smotherer = null, underwater = false) {
-	const form = await formDialog("area", { smotherer: smotherer?.name ?? "", underwater }, t("spycraft.area.placeTitle", { name }), {
+	// The book's blast diagram, when the GC imported it or (for a GC) the rulebook can open at its page.
+	const diagram = await diagramLink("diagram.blast");
+	const form = await formDialog("area", { smotherer: smotherer?.name ?? "", underwater, diagram }, t("spycraft.area.placeTitle", { name }), {
 		label: t("spycraft.area.place"), icon: "fa-solid fa-burst", okIcon: "fa-solid fa-location-crosshairs", width: 420
 	});
 	if (!form) return null;

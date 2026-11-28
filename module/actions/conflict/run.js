@@ -10,6 +10,7 @@ import { QUERY } from "./constants.js";
 import { controlsSide, getConflict } from "./reading.js";
 import { HANDLERS } from "./handlers.js";
 import { withUndo } from "./undo.js";
+import { conflictArt } from "../../importer/book-art.js";
 
 // ---------- Running an action on the active GM ----------
 
@@ -134,10 +135,12 @@ export async function save(...conflicts) {
  * @param {{heading?: string, lines?: {text: string, tone?: string}[], advantages?: object[]}[]} sections
  * @returns {Promise<string>}
  */
-const cardContent = (conflict, title, sections) => renderCard("conflict-card", {
+const cardContent = async (conflict, title, sections) => renderCard("conflict-card", {
 	id: conflict.id,
 	name: conflict.name,
 	type: t(`spycraft.conflict.types.${conflict.type}`),
+	// The book's picture for the type, when the GC imported it (module/importer/book-art.js).
+	...(await conflictArt(conflict.type)),
 	title,
 	sections: sections.map(({ heading = "", lines = [], advantages = [] }) => ({ heading, lines: lines.map(({ text, tone }) => toneLine(text, tone)), advantages }))
 });

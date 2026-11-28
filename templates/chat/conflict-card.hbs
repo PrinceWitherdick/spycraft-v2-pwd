@@ -1,7 +1,8 @@
 <div class="spycraft spycraft-card spycraft-conflict-card">
-	<header class="spycraft-card__header">
+	<header class="spycraft-card__header{{#if art}} spycraft-conflict-card__header--art{{/if}}">
 		<h3 class="spycraft-card__title">{{title}}</h3>
 		<p class="spycraft-card__tags"><span class="spycraft-tag">{{type}}</span> <span class="spycraft-muted">{{name}}</span></p>
+		{{#if art}}<img class="spycraft-conflict-card__art" src="{{art}}" alt="" data-preview-name="{{artName}}" loading="lazy">{{/if}}
 	</header>
 
 	{{#each sections}}

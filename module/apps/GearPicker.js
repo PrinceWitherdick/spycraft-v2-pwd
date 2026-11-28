@@ -7,6 +7,7 @@ import { clearCatalogSearch, listenToCatalogControls, markFilters, openEntry, up
 import { SOURCE_ROWS, catalogRow } from "./catalog-sources.js";
 import { enrichOnce } from "./enrich-once.js";
 import { pickCatalog } from "./pack-entries.js";
+import { weaponKindArt } from "../importer/book-art.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -271,7 +272,9 @@ export class GearPicker extends HandlebarsApplicationMixin(ApplicationV2) {
 			stats: entry.row.badges.map((badge) => ({ label: badge.hint, value: badge.label })),
 			note: entry.row.note,
 			description,
-			buttons: state.buttons
+			buttons: state.buttons,
+			// A weapon's kind as the book draws it, when the GC imported it (module/importer/book-art.js).
+			kindArt: entry.type === "weapon" ? await weaponKindArt(entry.system?.category) : null
 		};
 	}
 

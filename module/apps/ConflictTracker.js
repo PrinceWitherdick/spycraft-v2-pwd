@@ -85,6 +85,7 @@ import { spycraftDialog } from "../dialogs.js";
 import { FIELD_OPTIONS, askNewConflict, sidesFromCombat } from "./conflict-start.js";
 import { viewStrategy } from "./StrategyHand.js";
 import { UNDO_HOOK } from "../actions/conflict/undo.js";
+import { conflictArt } from "../importer/book-art.js";
 import { asksClock, inTheDark, leadFollows, nextRoundDue, splitEnded } from "../rules/conflict-start.js";
 import { entersMain, historyStrip, lastMove, leadPath, mainAction } from "../rules/conflict-record.js";
 
@@ -702,7 +703,11 @@ export class ConflictTracker extends SingletonApp {
 		};
 		// A partial render (a pick, another hand) draws only the stage, so only its context is worked out.
 		const drawing = (part) => !options.parts || options.parts.includes(part);
-		if (drawing("board")) context.board = this.#boardContext(view);
+		if (drawing("board")) {
+			context.board = this.#boardContext(view);
+			// The book's picture for the conflict's type, when the GC imported it (module/importer/book-art.js).
+			Object.assign(context.board, await conflictArt(conflict.type));
+		}
 		if (drawing("stage")) context.stage = this.#stageContext(view);
 		if (isGM && drawing("drawer")) context.drawer = this.#drawerContext(view);
 		return context;
@@ -1198,7 +1203,7 @@ export class ConflictTracker extends SingletonApp {
 			});
 		}
 		apply();
-		for (const entry of element.querySelectorAll(".spycraft-strategy-card__advantages li[data-tooltip]")) {
+		for (const entry of element.querySelectorAll(".spycraft-strategy-card__advantages [data-tooltip]")) {
 			const show = () => game.tooltip?.activate(entry);
 			entry.addEventListener("focus", show);
 			entry.addEventListener("click", show);

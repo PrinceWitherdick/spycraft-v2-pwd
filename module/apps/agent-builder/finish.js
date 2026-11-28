@@ -10,6 +10,9 @@ import { serialize } from "./draft.js";
 import { internals } from "./internals.js";
 import { DRAFT_FLAG, LEVELS_APPLIED_HOOK, startingLevelSetting, windowId } from "./shared.js";
 import { spycraftDialog } from "../../dialogs.js";
+import { AGENT_IMAGE } from "../../documents/actor.js";
+import { withoutVersion } from "../../rulebook/store.js";
+import { firstClassArt } from "./class-art.js";
 
 /**
  * Finishing a build or level in the character builder
@@ -215,6 +218,9 @@ async function writeBuild(app) {
 	// Later levels and mission picks follow the archetype the agent was built from.
 	const archetype = app.draft.archetype ?? "";
 	if (archetype !== (actor.getFlag(SYSTEM_ID, ARCHETYPE_FLAG) ?? "")) changes[`flags.${SYSTEM_ID}.${ARCHETYPE_FLAG}`] = archetype;
+	// The book's class picture as the portrait, only over the default one: a picture the agent was given stays.
+	const portrait = await portraitPath(app);
+	if (portrait && [AGENT_IMAGE, CONST.DEFAULT_TOKEN].includes(actor.img)) Object.assign(changes, { img: portrait, "prototypeToken.texture.src": portrait });
 	if (Object.keys(changes).length) await actor.update(changes);
 	const ids = new Set(items.map((item) => item._id));
 	const gone = [...kit.base].filter((id) => !ids.has(id) && actor.items.has(id));
@@ -230,6 +236,18 @@ async function writeBuild(app) {
 }
 
 /**
+ * The book's picture of the first class, when the description step's tick took it as the portrait and the GC's import
+ * saved it (class-art.js): its path without the cache-busting query, for the agent's `img` and token. Never when
+ * gaining a level.
+ * @returns {Promise<string|null>}
+ */
+async function portraitPath(app) {
+	if (!app.draft.portrait) return null;
+	const { art } = await firstClassArt(app);
+	return art ? withoutVersion(art) : null;
+}
+
+/**
  * Create an agent not created yet, owned by the user whose build it is,
  * and clear the draft from their flags. Its items keep the draft's ids,
  * which the Career Levels name. A player with no character yet gets this
@@ -242,6 +260,8 @@ async function createAgent(app) {
 	const { NONE, OWNER } = CONST.DOCUMENT_OWNERSHIP_LEVELS;
 	const data = { name: name || t("spycraft.builder.unnamed"), type: "agent", system, items };
 	if (app.draft.archetype) data.flags = { [SYSTEM_ID]: { [ARCHETYPE_FLAG]: app.draft.archetype } };
+	const portrait = await portraitPath(app);
+	if (portrait) Object.assign(data, { img: portrait, prototypeToken: { texture: { src: portrait } } });
 	if (!user.isGM) data.ownership = { default: NONE, [user.id]: OWNER };
 	const actor = await Actor.implementation.create(data);
 	await user.unsetFlag(SYSTEM_ID, DRAFT_FLAG);

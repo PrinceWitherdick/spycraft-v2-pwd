@@ -8,6 +8,12 @@
 			<span class="spycraft-tag">{{increment}}</span>
 		</p>
 		{{#if deviation}}<p class="spycraft-card__reason">{{deviation}}</p>{{/if}}
+		{{!-- The book's diagrams, shown on a click when the GC imported them (module/importer/book-art.js). --}}
+		{{#if diagrams.length}}
+		<p class="spycraft-book-art-buttons">
+			{{#each diagrams}}{{> spycraft-book-art-button}}{{/each}}
+		</p>
+		{{/if}}
 	</header>
 	<div class="spycraft-card__roll">
 		<strong class="spycraft-card__result">{{amount}}</strong>

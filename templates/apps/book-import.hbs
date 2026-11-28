@@ -1,11 +1,20 @@
+{{!-- The Rulebook Importer (module/importer/BookImportApp.js): what it does, whether this world has the book's text,
+      where that's saved and who can fetch it, and the buttons. Styled with the Rulebook Setup window in gc-toolkit.css. --}}
 <div class="spycraft-page">
 	<p>{{localize "spycraft.importer.intro"}}</p>
 	{{#if path}}
-	<p class="spycraft-hint--good">{{localize "spycraft.importer.have" count=count path=path}}</p>
+	<div class="spycraft-book-import__status spycraft-book-import__status--have" role="status">
+		<p><strong>{{localize "spycraft.importer.have" count=count}}</strong></p>
+		<p class="spycraft-book-import__pictures">{{localize "spycraft.importer.picturesHave" count=pictures total=picturesTotal}}</p>
+		{{#if picturesMissing}}<p class="spycraft-hint spycraft-book-import__pictures-hint">{{localize "spycraft.importer.picturesAgain"}}</p>{{/if}}
+		<p class="spycraft-hint">{{localize "spycraft.importer.savedAt"}} <code>{{path}}</code></p>
+	</div>
 	{{else}}
-	<p class="spycraft-placeholder">{{localize "spycraft.importer.none"}}</p>
+	<div class="spycraft-book-import__status" role="status">
+		<p class="spycraft-placeholder">{{localize "spycraft.importer.none"}}</p>
+	</div>
 	{{/if}}
-	<p class="hint">{{localize "spycraft.importer.served" folder=folder}}</p>
+	<p class="spycraft-hint">{{localize "spycraft.importer.served" folder=folder}}</p>
 	{{#if canImport}}
 	<footer class="form-footer">
 		{{#if path}}<button type="button" data-action="forget"><i class="fa-solid fa-eraser" inert></i> {{localize "spycraft.importer.forget"}}</button>{{/if}}

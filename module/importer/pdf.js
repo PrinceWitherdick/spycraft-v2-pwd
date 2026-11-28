@@ -1,4 +1,5 @@
 import { clearPaper, paintedImages, rgbaPixels } from "../rules/book-text.js";
+import { opaqueBounds } from "../rules/book-art.js";
 
 /**
  * Foundry's own copy of pdf.js, as mythic-bastionland-pwd/module/book-art/pdf.js
@@ -103,17 +104,24 @@ function resolveImage(page, image) {
  * A picture as a WebP file (PNG where the browser can't write WebP).
  * @param {object} page
  * @param {import("../rules/book-text.js").PaintedImage} image
+ * @param {object} [options]
+ * @param {boolean} [options.clear]  Turn the white paper around it transparent (clearPaper), for art with no soft mask.
+ * @param {boolean} [options.trim]   Crop a cut-out's clear canvas away (opaqueBounds).
  * @returns {Promise<Blob|null>} Null when it can't be read.
  */
-export async function pictureBlob(page, image) {
+export async function pictureBlob(page, image, { clear = false, trim = true } = {}) {
 	const decoded = await resolveImage(page, image);
 	const pixels = rgbaPixels(decoded ?? {});
 	if (!pixels) return null;
+	const { width, height } = decoded;
+	if (clear) clearPaper(pixels, width, height);
+	const bounds = trim ? opaqueBounds(pixels, width, height) : null;
+	const [x, y, w, h] = bounds ?? [0, 0, width, height];
 	const canvas = document.createElement("canvas");
-	canvas.width = decoded.width;
-	canvas.height = decoded.height;
+	canvas.width = w;
+	canvas.height = h;
 	try {
-		canvas.getContext("2d").putImageData(new ImageData(pixels, decoded.width, decoded.height), 0, 0);
+		canvas.getContext("2d").putImageData(new ImageData(pixels, width, height), -x, -y);
 		return await new Promise((resolve) => canvas.toBlob(resolve, "image/webp", WEBP_QUALITY));
 	} finally {
 		canvas.width = 0;
@@ -122,15 +130,17 @@ export async function pictureBlob(page, image) {
 }
 
 /**
- * Draw part of a page, with the paper around the drawing cleared (clearPaper),
- * as a WebP file (PNG where the browser can't write WebP).
+ * Draw part of a page, with the paper around the drawing cleared (clearPaper)
+ * unless `clear` is false, as a WebP file (PNG where the browser can't write WebP).
  * @param {object} pdf
  * @param {number} number
  * @param {number[]} box    [left, top, width, height] in points from the top left.
  * @param {number} scale    Pixels per point.
+ * @param {object} [options]
+ * @param {boolean} [options.clear]
  * @returns {Promise<Blob|null>}
  */
-export async function drawnBlob(pdf, number, [left, top, width, height], scale) {
+export async function drawnBlob(pdf, number, [left, top, width, height], scale, { clear = true } = {}) {
 	const page = await pdf.getPage(number);
 	const canvas = document.createElement("canvas");
 	canvas.width = Math.ceil(width * scale);
@@ -139,9 +149,11 @@ export async function drawnBlob(pdf, number, [left, top, width, height], scale) 
 		const context = canvas.getContext("2d", { willReadFrequently: true });
 		const viewport = page.getViewport({ scale, offsetX: -left * scale, offsetY: -top * scale });
 		await page.render({ canvasContext: context, viewport }).promise;
-		const image = context.getImageData(0, 0, canvas.width, canvas.height);
-		clearPaper(image.data, image.width, image.height);
-		context.putImageData(image, 0, 0);
+		if (clear) {
+			const image = context.getImageData(0, 0, canvas.width, canvas.height);
+			clearPaper(image.data, image.width, image.height);
+			context.putImageData(image, 0, 0);
+		}
 		return await new Promise((resolve) => canvas.toBlob(resolve, "image/webp", WEBP_QUALITY));
 	} finally {
 		canvas.width = 0;
