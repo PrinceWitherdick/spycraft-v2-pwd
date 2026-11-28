@@ -24,6 +24,7 @@
 	--spycraft-ops-amber: #ffd24a;
 	--spycraft-ops-alert: #ff6a5a;
 	--spycraft-ops-cyan: #74dcff;
+	--spycraft-ops-green: #4dff88;
 	--spycraft-ops-on-bright: #03140a;
 	/* The frame's brushed metal, light to dark. */
 	--spycraft-ops-chrome-hi: #f2f5f6;
@@ -38,8 +39,8 @@
 	--spycraft-ops-grid: rgb(77 255 136 / 5%);
 	--spycraft-ops-tint: rgb(77 255 136 / 10%);
 	--spycraft-ops-tint-strong: rgb(77 255 136 / 22%);
-	--spycraft-ops-manila: #d9b56c;
-	--spycraft-ops-manila-lo: #b08a44;
+	--spycraft-ops-manila: #f2dca2;
+	--spycraft-ops-manila-lo: #dcbd78;
 	--spycraft-ops-manila-ink: #2c2110;
 	--spycraft-ops-stamp: #c23a2e;
 	--spycraft-ops-stamp-card: #9a2419;
@@ -50,6 +51,7 @@
 	--spycraft-ops-chamfer: 0.75rem;
 	--spycraft-ops-chamfer-small: 0.375rem;
 	--spycraft-ops-font-readout: "Spycraft VT323", ui-monospace, monospace;
+	--spycraft-ops-font-typed: "Spycraft Courier Prime", ui-monospace, monospace;
 	--spycraft-ops-track: 0.12em;
 	/* Motion. */
 	--spycraft-ops-fast: 140ms;
@@ -87,6 +89,7 @@
 	--spycraft-ops-value: #1d2327;
 	--spycraft-ops-alert: #b3261e;
 	--spycraft-ops-cyan: #0b7fa6;
+	--spycraft-ops-green: #1f7a3a;
 	--spycraft-ops-on-bright: #ffffff;
 	--spycraft-ops-chrome-hi: #5d676e;
 	--spycraft-ops-chrome: #3b4349;
@@ -99,7 +102,9 @@
 	--spycraft-ops-grid: transparent;
 	--spycraft-ops-tint: rgb(28 93 153 / 5%);
 	--spycraft-ops-tint-strong: rgb(28 93 153 / 12%);
-	--spycraft-ops-font-readout: "Spycraft Courier Prime", ui-monospace, monospace;
+	/* On white, numbers are the body font; only a manila card is typed (agent-file.css sets it back there). */
+	--spycraft-ops-font-readout: var(--font-body);
+	font-variant-numeric: tabular-nums;
 }
 
 /* On paper, a chip's words are the body font's capitals: typed capitals run too wide for a chip. */
@@ -633,7 +638,8 @@ other, wrapping under them when the room runs out. */
 	color: var(--spycraft-ops-alert);
 }
 
-/* A rubber stamp: struck a little askew, in stamp-pad ink. Turned, so the layout audit leaves it out. */
+/* A rubber stamp, in stamp-pad ink. It stands straight, so the layout audit measures it like any chip; the agent file's
+stamp is struck askew (agent-file.css). */
 .spycraft-ops .spycraft-ops__stamp {
 	display: inline-block;
 	flex: none;
@@ -645,7 +651,6 @@ other, wrapping under them when the room runs out. */
 	font-weight: 800;
 	line-height: 1;
 	letter-spacing: 0.12em;
-	rotate: -5deg;
 	text-transform: uppercase;
 	white-space: nowrap;
 }
@@ -770,6 +775,11 @@ other, wrapping under them when the room runs out. */
 	--spycraft-ops-meter-glow: var(--spycraft-ops-glow-amber);
 }
 
+/* Green whatever the theme: phosphor on the terminal, a leaf green on paper, where phosphor is steel blue. */
+.spycraft-ops .spycraft-ops__meter--green {
+	--spycraft-ops-meter-fill: var(--spycraft-ops-green);
+}
+
 .spycraft-ops .spycraft-ops__meter--alert {
 	--spycraft-ops-meter-fill: var(--spycraft-ops-alert);
 	--spycraft-ops-meter-glow: transparent;
@@ -869,35 +879,6 @@ other, wrapping under them when the room runs out. */
 	border-color: var(--spycraft-ops-phosphor);
 	background: var(--spycraft-ops-tint-strong);
 	box-shadow: 0 0 0.5rem var(--spycraft-ops-glow);
-}
-
-/* The small roll button beside a tile's value. */
-.spycraft-ops .spycraft-ops__tile-roll {
-	display: flex;
-	flex: none;
-	align-items: center;
-	justify-content: center;
-	width: 1.5rem;
-	height: 1.5rem;
-	min-height: 0;
-	margin: 0;
-	padding: 0;
-	border: 1px solid var(--spycraft-ops-edge);
-	border-radius: 2px;
-	background: var(--spycraft-ops-tint);
-	color: var(--spycraft-ops-phosphor);
-	font-size: 0.8rem;
-	line-height: 1;
-	cursor: pointer;
-}
-
-.spycraft-ops .spycraft-ops__tile-roll:hover {
-	border-color: var(--spycraft-ops-phosphor);
-	background: var(--spycraft-ops-tint-strong);
-}
-
-.spycraft-ops .spycraft-ops__tile-roll > i {
-	margin: 0;
 }
 
 /* ---------- Dialogs ---------- */

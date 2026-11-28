@@ -1,4 +1,5 @@
 import { isPending } from "../actions/build-review.js";
+import { groupActions } from "../rules/action-groups.js";
 import { applyOpsMotion, bootOps, decodeText } from "../apps/ops/motion.js";
 import { dialogClasses } from "../dialogs.js";
 import { t } from "../i18n.js";
@@ -7,6 +8,7 @@ import { meterShare as share } from "../rules/meter.js";
 import { KNOWLEDGE_PIN, PIN_CAP, isPinned, prunePins, togglePin } from "../rules/pins.js";
 import { templatePath } from "../system-id.js";
 import { ALL_THEME_CLASSES, applyAgentFileTheme } from "./agent-file-theme.js";
+import { bindSearchField, watchWidth } from "./actor-sheets.js";
 import { AgentSheet } from "./AgentSheet.js";
 import { pickSourceOptions } from "./gear-labels.js";
 
@@ -15,6 +17,15 @@ const TRAY_DICE = 8;
 
 /** Up to this many shots a weapon's card draws a pip for each. */
 const SHOT_PIPS = 12;
+
+/** @type {{lang: string, format: Intl.ListFormat}|null} Joins an action's sources' names ("Witty and Playboy"), made once per language. */
+let sourceFormat = null;
+
+/** @returns {Intl.ListFormat} */
+function sourceList() {
+	if (sourceFormat?.lang !== game.i18n.lang) sourceFormat = { lang: game.i18n.lang, format: new Intl.ListFormat(game.i18n.lang, { type: "conjunction" }) };
+	return sourceFormat.format;
+}
 
 /**
  * The Modern agent sheet, rebuilt as the agent's file (docs/plans/m148-m154-agent-file.md): the ops look
@@ -138,18 +149,23 @@ export class ModernAgentSheet extends AgentSheet {
 			...field.skills.map((row) => [row.key, { label: row.label, value: row.bonus, action: "rollSkill", skill: row.key, icon: "fa-solid fa-dice-d20", tooltip: row.bonusTooltip }])
 		]);
 		const weapons = new Map([...field.weapons, ...field.vehicleWeapons].map((weapon) => [weapon.id, weapon]));
-		const actions = new Map(field.actions.map((button) => [button.ref, button]));
+		// A merged action (module/rules/action-groups.js) answers to each of its copies' refs, and its pin is the copy
+		// already pinned, else the first: it stays put while the copy pressed moves to one with a use left.
+		const actions = new Map(field.actions.flatMap((button) => button.refs.map((ref) => [ref, button])));
 		this.#pinTargets = {
 			skills: [...skills.keys()],
 			itemIds: [...weapons.keys()],
-			refs: [...actions.keys()]
+			refs: [...actions.keys()],
+			buttons: new Map([...actions].map(([ref, button]) => [ref, button.refs]))
 		};
-		const pins = prunePins(this.actor.system.pins, this.#pinTargets);
+		const pins = prunePins(this.#onePinEach(this.actor.system.pins), this.#pinTargets);
 		const mark = (kind, ref) => ({ pinned: isPinned(pins, { kind, ref }), pinKind: kind, pinRef: ref });
 		Object.assign(knowledge, mark("skill", KNOWLEDGE_PIN));
 		for (const row of field.skills) Object.assign(row, mark("skill", row.key));
 		for (const weapon of weapons.values()) Object.assign(weapon, mark("item", weapon.id));
-		for (const button of field.actions) Object.assign(button, mark("action", button.ref));
+		for (const button of field.actions) {
+			Object.assign(button, mark("action", button.refs.find((ref) => isPinned(pins, { kind: "action", ref })) ?? button.refs[0]));
+		}
 		return pins.map(({ kind, ref }) => {
 			if (kind === "skill") return { kind, ref, ...skills.get(ref) };
 			if (kind === "item") {
@@ -160,7 +176,10 @@ export class ModernAgentSheet extends AgentSheet {
 				};
 			}
 			const button = actions.get(ref);
-			return { kind, ref, label: button.label, value: button.uses, action: button.action, icon: button.icon, active: button.active, disabled: button.disabled, tooltip: button.tooltip };
+			return {
+				kind, ref, press: button.ref, label: button.label, value: button.uses, action: button.action, icon: button.icon, active: button.active,
+				disabled: button.disabled, tooltip: button.tooltip
+			};
 		});
 	}
 
@@ -186,6 +205,24 @@ export class ModernAgentSheet extends AgentSheet {
 	}
 
 	/**
+	 * The pins with one pin kept for each merged action drawn now: two copies pinned before they were merged (or two
+	 * that merge only while a status is held) count once towards PIN_CAP and come off with one press.
+	 * @param {{kind: string, ref: string}[]} pins
+	 * @returns {{kind: string, ref: string}[]}
+	 */
+	#onePinEach(pins) {
+		const buttons = this.#pinTargets?.buttons;
+		const seen = new Set();
+		return (pins ?? []).filter(({ kind, ref }) => {
+			const refs = kind === "action" && buttons?.get(ref);
+			if (!refs) return true;
+			if (seen.has(refs)) return false;
+			seen.add(refs);
+			return true;
+		});
+	}
+
+	/**
 	 * Put a pin on or take it off. Only a pin for a deleted item is dropped as the list is written: an action that shows
 	 * only while a status is held keeps its pin while it's hidden. Those not drawn now give up their places only when the
 	 * rail is full.
@@ -195,7 +232,10 @@ export class ModernAgentSheet extends AgentSheet {
 	async #setPin(pin, { only } = {}) {
 		if (!this.isEditable || !this.#pinTargets) return;
 		const items = this.actor.items;
-		const stored = (this.actor.system.pins ?? []).filter((entry) => entry.kind !== "item" || items.has(entry.ref));
+		const stored = this.#onePinEach(this.actor.system.pins).filter((entry) => entry.kind !== "item" || items.has(entry.ref));
+		// A merged action's press names one copy; the pin stored may be another's.
+		const siblings = pin.kind === "action" && this.#pinTargets.buttons?.get(pin.ref);
+		if (siblings) pin = { kind: pin.kind, ref: siblings.find((ref) => isPinned(stored, { kind: "action", ref })) ?? pin.ref };
 		const pinned = isPinned(stored, pin);
 		if (pinned ? only === "on" : !this.#isPinTarget(pin)) return;
 		let { pins, full } = togglePin(stored, pin);
@@ -389,11 +429,23 @@ export class ModernAgentSheet extends AgentSheet {
 		// Trained, the default once the agent has ranks; a new agent starts on All (§7).
 		const filter = this.#skillFilter ?? (rows.some((row) => row.ranked) ? "trained" : "all");
 		const kinds = { featStance: "stance", featAction: "action", featMove: "move" };
-		const gather = (source, buttons) => buttons.map((button) => ({
-			...button,
-			tooltip: [t("spycraft.agent.file.actionFrom", { kind: t(`spycraft.agent.file.actionKinds.${kinds[button.action] ?? "action"}`), source }), button.hint]
-				.filter(Boolean).join(". ")
-		}));
+		const sources = sourceList();
+		// The actions by where they're from, one that two sources give shown once with both counts (Witty's and Playboy's
+		// charm, p23, p26; module/rules/action-groups.js).
+		const actionGroups = groupActions([
+			...context.classes.flatMap((cls) => cls.abilities.map((ability) => ({ source: ability.text, buttons: ability.buttons }))),
+			...context.feats.map((feat) => ({ source: feat.name, buttons: feat.buttons })),
+			...context.originRows.map((origin) => ({ source: origin.name, buttons: origin.buttons }))
+		]).map((group) => {
+			const source = sources.format(group.sources);
+			return {
+				label: source,
+				buttons: group.buttons.map((button) => Object.assign(button, {
+					tooltip: [t("spycraft.agent.file.actionFrom", { kind: t(`spycraft.agent.file.actionKinds.${kinds[button.action] ?? "action"}`), source }), button.hint]
+						.filter(Boolean).join(". ")
+				}))
+			};
+		});
 		const [unarmed] = context.attacks.rows;
 		const knowledge = context.checks[0];
 		return {
@@ -413,11 +465,9 @@ export class ModernAgentSheet extends AgentSheet {
 			// A vehicle's weapons go with it, on the Gear tab.
 			vehicleWeapons: context.vehicleWeapons.map((weapon) => this.#weaponCard(weapon)),
 			unarmed,
-			actions: [
-				...context.classes.flatMap((cls) => cls.abilities.flatMap((ability) => gather(ability.text, ability.buttons))),
-				...context.feats.flatMap((feat) => gather(feat.name, feat.buttons)),
-				...context.originRows.flatMap((origin) => gather(origin.name, origin.buttons))
-			],
+			actionGroups,
+			// Every action once, for the pins (#pinsContext); the same objects as the groups'.
+			actions: actionGroups.flatMap((group) => group.buttons),
 			armor: context.armor.map((armor) => {
 				const { dr, resistances, defense, acp, speed, notice } = armor.facts;
 				const fact = (key, value) => (value ? { label: t(`spycraft.agent.file.armorFacts.${key}`), value } : null);
@@ -481,7 +531,7 @@ export class ModernAgentSheet extends AgentSheet {
 					// Blood of Heroes' temporary vitality, a second slice past the value (p84).
 					{
 						label: t("spycraft.agent.vitality"), name: "system.vitality.value", delta: "", value: vitality.value, max: vitality.max,
-						meter: share(vitality.value, vitality.max), extra: share(temp, vitality.max),
+						meter: share(vitality.value, vitality.max), extra: share(temp, vitality.max), green: true,
 						tooltip: temp ? `${t("spycraft.agent.tempVitality", { value: temp })}. ${t("spycraft.agent.tempVitalityHint")}` : ""
 					},
 					// Wounds turn to the alert colour below half.
@@ -542,6 +592,78 @@ export class ModernAgentSheet extends AgentSheet {
 		this.#markTab(this.tabGroups.primary);
 		this.#bindSkillFilter(context.field?.skillFilter);
 		this.#bindAbilitySearch();
+		this.#bindGearLines();
+	}
+
+	/** @override */
+	_onClose(options) {
+		super._onClose(options);
+		this.#gearLines?.disconnect();
+		this.#gearLines = null;
+	}
+
+	/** Watches the Gear tab's width, to fit each row's details on its line (#fitGearLines). */
+	#gearLines = null;
+
+	/**
+	 * The Gear tab's rows set their details on the name's line when the line has room for all of them, and under it when
+	 * it doesn't. Measured again when the tab's width changes (the tab shown, the window resized) and when a fold opens.
+	 * The tab is watched, not its lists: it's as big as the window, so a row moving its details never resizes it.
+	 */
+	#bindGearLines() {
+		this.#gearLines?.disconnect();
+		this.#gearLines = null;
+		const tab = this.element.querySelector(".spycraft-file-gear");
+		if (!tab) return;
+		this.#gearLines = watchWidth(tab, () => ModernAgentSheet.#fitGearLines(tab));
+		// A fold's lists have no width while it's closed. The tab is drawn afresh with each render, so this goes with it.
+		tab.addEventListener("toggle", (event) => {
+			if (event.target.open) ModernAgentSheet.#fitGearLines(event.target);
+		}, { capture: true });
+	}
+
+	/**
+	 * Lays the gear rows within an element out: each row's details back under it first, then up on its line, between
+	 * the name and the controls, for every row whose line has room to show them whole. Every row is reset, then every
+	 * row measured, then every row placed, so the lists cost one layout together, not one each.
+	 * @param {HTMLElement} within The Gear tab, or a fold in it.
+	 */
+	static #fitGearLines(within) {
+		const lists = [...within.querySelectorAll(".spycraft-list:has(> .spycraft-file-gear-row)")];
+		const rows = lists.flatMap((list) => [...list.querySelectorAll(":scope > .spycraft-file-gear-row")]).map((item) => {
+			const line = item.querySelector(":scope > .spycraft-list__row");
+			return {
+				item,
+				list: item.parentElement,
+				line,
+				info: item.querySelector(".spycraft-file-gear-row__info"),
+				controls: line?.querySelector(":scope > :is(.spycraft-ready-group, .spycraft-inventory__caliber)")
+			};
+		}).filter(({ line, info }) => line && info);
+		for (const { item, info } of rows) {
+			if (info.parentElement !== item) item.append(info);
+			item.classList.remove("spycraft-file-gear-row--one-line");
+		}
+		// A list with no width (a closed fold's) keeps its rows' details under them.
+		const shown = new Set(lists.filter((list) => list.offsetWidth));
+		const measured = rows.filter(({ list }) => shown.has(list));
+		if (!measured.length) return;
+		// The details' own width: a block's is the row's, so each is read as wide as its words, padding aside.
+		for (const { info } of measured) info.style.width = "max-content";
+		const fits = measured.filter(({ line, info, controls }) => {
+			const lead = controls?.previousElementSibling;
+			if (!lead) return false;
+			const style = getComputedStyle(info);
+			const width = info.getBoundingClientRect().width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+			const gap = parseFloat(getComputedStyle(line).columnGap) || 0;
+			const room = controls.getBoundingClientRect().left - lead.getBoundingClientRect().right;
+			return Math.ceil(width) + 2 * gap <= room;
+		});
+		for (const { info } of rows) info.style.removeProperty("width");
+		for (const { item, line, info, controls } of fits) {
+			line.insertBefore(info, controls);
+			item.classList.add("spycraft-file-gear-row--one-line");
+		}
 	}
 
 	/**
@@ -567,7 +689,7 @@ export class ModernAgentSheet extends AgentSheet {
 			for (const { group, rows: inGroup } of groups) group.hidden = Boolean(text) && inGroup.length > 0 && !inGroup.some(shown);
 			if (none) none.hidden = !text || rows.some(shown);
 		};
-		this.#bindSearch(search, (text) => { this.#abilitySearch = text; }, apply);
+		bindSearchField(search, (text) => { this.#abilitySearch = text; }, apply);
 		this.#applyAbilitySearch = apply;
 		apply();
 	}
@@ -576,25 +698,12 @@ export class ModernAgentSheet extends AgentSheet {
 	_onEditModeShown(on) {
 		super._onEditModeShown(on);
 		this.#applyAbilitySearch?.();
+		// Edit mode's dropdown and buttons take room on the gear rows' line, without changing the lists' width. A hidden
+		// Gear tab is laid out when it's shown (#bindGearLines).
+		const gear = this.tabGroups.primary === "gear" && this.element.querySelector(".spycraft-file-gear");
+		if (gear) ModernAgentSheet.#fitGearLines(gear);
 	}
 
-	/**
-	 * A search field that filters rows without a redraw: what's typed is kept on the sheet, and it never submits the form.
-	 * @param {HTMLInputElement|null} input
-	 * @param {(text: string) => void} store
-	 * @param {() => void} apply
-	 */
-	#bindSearch(input, store, apply) {
-		if (!input) return;
-		input.addEventListener("input", () => {
-			store(input.value);
-			apply();
-		});
-		input.addEventListener("change", (event) => event.stopPropagation());
-		input.addEventListener("keydown", (event) => {
-			if (event.key === "Enter") event.preventDefault();
-		});
-	}
 
 	/**
 	 * The skills list's filter bar: Trained or All, and the search, which hide rows without a redraw and keep what was
@@ -624,7 +733,7 @@ export class ModernAgentSheet extends AgentSheet {
 				apply();
 			});
 		}
-		this.#bindSearch(search, (text) => { this.#skillSearch = text; }, apply);
+		bindSearchField(search, (text) => { this.#skillSearch = text; }, apply);
 		apply();
 	}
 

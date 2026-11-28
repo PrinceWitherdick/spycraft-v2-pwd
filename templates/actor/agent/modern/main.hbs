@@ -1,5 +1,5 @@
-{{!-- The agent file's Field tab (M150): the attributes as the modifiers rolled, then the skills as one list at the left,
-and the weapons, the actions and the armor worn at the right. The saves, Initiative, Speed, the health tracks, the
+{{!-- The agent file's Field tab (M150): the attributes as the modifiers rolled, then the weapons, the actions and the armor worn at the left,
+and the skills as one list at the right. The saves, Initiative, Speed, the health tracks, the
 conditions and injuries are on the rail (rail.hbs); the class abilities on the Abilities tab; the Request and Gear checks,
 the armor table and the vehicles on the Gear tab; the focuses on the Career tab. --}}
 <section class="tab spycraft-tab {{tabs.main.cssClass}}" data-tab="main" data-group="primary">
@@ -18,6 +18,68 @@ the armor table and the vehicles on the Gear tab; the focuses on the Career tab.
 	{{> spycraft-point-buy tableClass="spycraft-table"}}
 
 	<div class="spycraft-field">
+		<div class="spycraft-field__column">
+			<section class="spycraft-file-section" aria-label="{{localize 'spycraft.loadout.groups.weapon'}}">
+				<h2 class="spycraft-file-head" data-tooltip="{{localize 'spycraft.attack.targetHint'}}">{{localize "spycraft.loadout.groups.weapon"}}</h2>
+				<ol class="spycraft-list spycraft-weapons">
+					{{#each field.weapons}}{{> spycraft-file-weapon}}{{/each}}
+					{{!-- Unarmed, the one attack with no weapon to pick. --}}
+					{{#with field.unarmed}}
+					<li class="spycraft-weapon-card spycraft-weapon-card--unarmed">
+						<div class="spycraft-weapon-card__line">
+							<span class="spycraft-weapon-card__title">
+								{{#if action}}<button type="button" class="spycraft-roll" data-action="{{action}}" data-tooltip="{{tooltip}}" aria-label="{{tooltip}}"><i class="fa-solid fa-hand-fist" inert></i></button>{{/if}}
+								<span class="spycraft-weapon-card__name">{{label}}</span>
+							</span>
+							<dl class="spycraft-weapon-card__numbers">
+								<div class="spycraft-weapon-card__stat spycraft-weapon-card__stat--attack" data-tooltip="{{breakdown}}"><dt>{{localize "spycraft.agent.file.weaponStats.attack"}}</dt><dd>{{total}}</dd></div>
+							</dl>
+						</div>
+					</li>
+					{{/with}}
+				</ol>
+				{{!-- The base attack bonuses are in each weapon's attack already: one click away, closed. --}}
+				<details class="spycraft-file-more" data-keep-open="baseAttacks">
+					<summary>{{localize "spycraft.agent.baseAttacks"}}</summary>
+					<ol class="spycraft-list">
+						{{#each attacks.rows}}
+						<li class="spycraft-list__row"><span class="spycraft-list__name">{{label}}</span><span class="spycraft-list__cell spycraft-list__value" data-tooltip="{{breakdown}}">{{total}}</span></li>
+						{{/each}}
+					</ol>
+				</details>
+			</section>
+
+			{{#if field.actions.length}}
+			<section class="spycraft-file-section" aria-label="{{localize 'spycraft.agent.file.actions'}}">
+				<h2 class="spycraft-file-head">{{localize "spycraft.agent.file.actions"}}</h2>
+				{{!-- Every stance and action the class abilities, feats, Talent and Specialty give, under where each is from. One
+				that two give (Witty's and Playboy's charm) is one button with both counts, under both names. --}}
+				<div class="spycraft-file-action-groups">
+					{{#each field.actionGroups}}
+					<div class="spycraft-file-action-group" role="group" aria-label="{{label}}">
+						<h3 class="spycraft-file-subhead">{{label}}</h3>
+						<div class="spycraft-ops__bar spycraft-file-actions">
+							{{#each buttons}}<span class="spycraft-file-actions__item">{{> spycraft-file-action}}{{> spycraft-file-pin name=label}}</span>{{/each}}
+						</div>
+					</div>
+					{{/each}}
+				</div>
+			</section>
+			{{/if}}
+
+			{{#if field.armor.length}}
+			<section class="spycraft-file-section" aria-label="{{localize 'spycraft.loadout.groups.armor'}}">
+				<h2 class="spycraft-file-head">{{localize "spycraft.loadout.groups.armor"}}</h2>
+				{{#each field.armor}}
+				<p class="spycraft-armor-line" data-item-id="{{id}}"{{#if tooltip}} data-tooltip="{{tooltip}}"{{/if}}>
+					<button type="button" class="spycraft-armor-line__name" data-action="editItem">{{name}}</button>
+					{{#each facts}}<span class="spycraft-ops__fact"><span class="spycraft-ops__fact-name">{{label}}</span><span class="spycraft-ops__fact-value">{{value}}</span></span>{{/each}}
+				</p>
+				{{/each}}
+			</section>
+			{{/if}}
+		</div>
+
 		<section class="spycraft-file-section spycraft-field__skills spycraft-agent-skills" aria-label="{{localize 'spycraft.agent.skillsTitle'}}">
 			<h2 class="spycraft-file-head">
 				{{localize "spycraft.agent.skillsTitle"}}
@@ -82,59 +144,5 @@ the armor table and the vehicles on the Gear tab; the focuses on the Career tab.
 				{{/each}}
 			</ol>
 		</section>
-
-		<div class="spycraft-field__column">
-			<section class="spycraft-file-section" aria-label="{{localize 'spycraft.loadout.groups.weapon'}}">
-				<h2 class="spycraft-file-head" data-tooltip="{{localize 'spycraft.attack.targetHint'}}">{{localize "spycraft.loadout.groups.weapon"}}</h2>
-				<ol class="spycraft-list spycraft-weapons">
-					{{#each field.weapons}}{{> spycraft-file-weapon}}{{/each}}
-					{{!-- Unarmed, the one attack with no weapon to pick. --}}
-					{{#with field.unarmed}}
-					<li class="spycraft-weapon-card spycraft-weapon-card--unarmed">
-						<div class="spycraft-weapon-card__line">
-							<span class="spycraft-weapon-card__title">
-								{{#if action}}<button type="button" class="spycraft-roll" data-action="{{action}}" data-tooltip="{{tooltip}}" aria-label="{{tooltip}}"><i class="fa-solid fa-hand-fist" inert></i></button>{{/if}}
-								<span class="spycraft-weapon-card__name">{{label}}</span>
-							</span>
-							<dl class="spycraft-weapon-card__numbers">
-								<div class="spycraft-weapon-card__stat spycraft-weapon-card__stat--attack" data-tooltip="{{breakdown}}"><dt>{{localize "spycraft.agent.file.weaponStats.attack"}}</dt><dd>{{total}}</dd></div>
-							</dl>
-						</div>
-					</li>
-					{{/with}}
-				</ol>
-				{{!-- The base attack bonuses are in each weapon's attack already: one click away, closed. --}}
-				<details class="spycraft-file-more" data-keep-open="baseAttacks">
-					<summary>{{localize "spycraft.agent.baseAttacks"}}</summary>
-					<ol class="spycraft-list">
-						{{#each attacks.rows}}
-						<li class="spycraft-list__row"><span class="spycraft-list__name">{{label}}</span><span class="spycraft-list__cell spycraft-list__value" data-tooltip="{{breakdown}}">{{total}}</span></li>
-						{{/each}}
-					</ol>
-				</details>
-			</section>
-
-			{{#if field.actions.length}}
-			<section class="spycraft-file-section" aria-label="{{localize 'spycraft.agent.file.actions'}}">
-				<h2 class="spycraft-file-head">{{localize "spycraft.agent.file.actions"}}</h2>
-				{{!-- Every stance and action the class abilities, feats, Talent and Specialty give, in one row. --}}
-				<div class="spycraft-ops__bar spycraft-file-actions">
-					{{#each field.actions}}<span class="spycraft-file-actions__item">{{> spycraft-file-action}}{{> spycraft-file-pin name=label}}</span>{{/each}}
-				</div>
-			</section>
-			{{/if}}
-
-			{{#if field.armor.length}}
-			<section class="spycraft-file-section" aria-label="{{localize 'spycraft.loadout.groups.armor'}}">
-				<h2 class="spycraft-file-head">{{localize "spycraft.loadout.groups.armor"}}</h2>
-				{{#each field.armor}}
-				<p class="spycraft-armor-line" data-item-id="{{id}}"{{#if tooltip}} data-tooltip="{{tooltip}}"{{/if}}>
-					<button type="button" class="spycraft-armor-line__name" data-action="editItem">{{name}}</button>
-					{{#each facts}}<span class="spycraft-ops__fact"><span class="spycraft-ops__fact-name">{{label}}</span><span class="spycraft-ops__fact-value">{{value}}</span></span>{{/each}}
-				</p>
-				{{/each}}
-			</section>
-			{{/if}}
-		</div>
 	</div>
 </section>

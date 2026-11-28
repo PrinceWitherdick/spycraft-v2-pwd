@@ -245,10 +245,10 @@
 						<span class="spycraft-ops__tile-label">Defense</span>
 						<span class="spycraft-ops__tile-value">17</span>
 					</div>
-					<div class="spycraft-ops__tile" data-tooltip="+7 = 3 Dex + 4 class. Surprise: none">
+					<button type="button" class="spycraft-ops__tile" data-action="initiative" aria-label="Initiative +7" data-tooltip="+7 = 3 Dex + 4 class. Surprise: none. Roll initiative">
 						<span class="spycraft-ops__tile-label">Initiative</span>
-						<span class="spycraft-ops__tile-value">+7 <button type="button" class="spycraft-ops__tile-roll" data-action="initiative" aria-label="Roll initiative" data-tooltip="Roll initiative"><i class="fa-solid fa-dice-d20" inert></i></button></span>
-					</div>
+						<span class="spycraft-ops__tile-value">+7</span>
+					</button>
 					<div class="spycraft-ops__tile" data-tooltip="30 ft − 5 ft armor">
 						<span class="spycraft-ops__tile-label">Speed</span>
 						<span class="spycraft-ops__tile-value">25 <span class="spycraft-ops__tile-sub">ft</span></span>
@@ -345,24 +345,6 @@
 			<ul class="spycraft-file-attrs" aria-label="Attributes" id="attributes"></ul>
 
 			<div class="spycraft-field">
-				<section class="spycraft-file-section spycraft-field__skills" aria-label="Skills">
-					<h2 class="spycraft-file-head">Skills <span class="spycraft-file-head__end edit-points">Skill points 4 left</span></h2>
-					<div class="spycraft-ops__bar spycraft-list-tools">
-						<input type="search" placeholder="Find a skill" aria-label="Find a skill" id="skill-search">
-						<button type="button" class="spycraft-ops__chip" aria-pressed="true" data-skill-filter="trained">Trained</button>
-						<button type="button" class="spycraft-ops__chip" aria-pressed="false" data-skill-filter="all">All</button>
-					</div>
-					<ol class="spycraft-list spycraft-skills" id="skills">
-						<li class="spycraft-list__head" aria-hidden="true">
-							<span class="spycraft-list__name">Skill</span>
-							<span class="spycraft-list__cell spycraft-list__cell--edit">Ranks</span>
-							<span class="spycraft-list__cell spycraft-list__cell--edit">Misc</span>
-							<span class="spycraft-list__cell spycraft-list__cell--edit">Cap</span>
-							<span class="spycraft-list__cell">Bonus</span>
-						</li>
-					</ol>
-				</section>
-
 				<div class="spycraft-field__column">
 					<section class="spycraft-file-section" aria-label="Weapons">
 						<h2 class="spycraft-file-head" data-tooltip="Target a token to attack it">Weapons</h2>
@@ -471,6 +453,24 @@
 						</p>
 					</section>
 				</div>
+
+				<section class="spycraft-file-section spycraft-field__skills" aria-label="Skills">
+					<h2 class="spycraft-file-head">Skills <span class="spycraft-file-head__end edit-points">Skill points 4 left</span></h2>
+					<div class="spycraft-ops__bar spycraft-list-tools">
+						<input type="search" placeholder="Find a skill" aria-label="Find a skill" id="skill-search">
+						<button type="button" class="spycraft-ops__chip" aria-pressed="true" data-skill-filter="trained">Trained</button>
+						<button type="button" class="spycraft-ops__chip" aria-pressed="false" data-skill-filter="all">All</button>
+					</div>
+					<ol class="spycraft-list spycraft-skills" id="skills">
+						<li class="spycraft-list__head" aria-hidden="true">
+							<span class="spycraft-list__name">Skill</span>
+							<span class="spycraft-list__cell spycraft-list__cell--edit">Ranks</span>
+							<span class="spycraft-list__cell spycraft-list__cell--edit">Misc</span>
+							<span class="spycraft-list__cell spycraft-list__cell--edit">Cap</span>
+							<span class="spycraft-list__cell">Bonus</span>
+						</li>
+					</ol>
+				</section>
 			</div>
 		</section>
 	</section>

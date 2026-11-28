@@ -12,6 +12,7 @@ import { addStatus, addStatusFor, gainConditionOn } from "./conditions.js";
 import { onHitLanded, registerSaveConsequence, targetKind } from "./damage.js";
 import { SYSTEM_ID, packId } from "../system-id.js";
 import { abilityKey } from "../rules/classes.js";
+import { sameActionKey } from "../rules/action-groups.js";
 import { ABILITY_RULE_FIELDS, FEAT_RULE_FIELDS, ORIGIN_RULE_FIELDS } from "../rules/feat-rules.js";
 import { GEAR_MARK_FIELDS, GEAR_RULE_FIELDS } from "../rules/gear-rules.js";
 import { keepGrantChoices } from "../rules/grants.js";
@@ -650,7 +651,8 @@ export async function enterStance(actor, ref) {
  * with its uses left (p178). A button shows the rule's short `label` when it has one, and its full text on hover.
  * @param {Actor} actor
  * @param {object[]} rules
- * @returns {{action: string, ref: string, label: string, hint: string, icon: string, active?: boolean, uses?: string, disabled?: boolean}[]}
+ * @returns {{action: string, ref: string, label: string, hint: string, icon: string, active?: boolean, uses?: string, disabled?: boolean,
+ *   same?: string, left?: number, max?: number}[]}
  */
 export function ruleButtons(actor, rules) {
 	const left = usesLeftFor(actor);
@@ -661,10 +663,17 @@ export function ruleButtons(actor, rules) {
 			action: "featStance", ref: rule.ref, ...words(rule), icon: "fa-solid fa-person-rays", active: actor.system.stance === rule.ref
 		})),
 		// One that ends a status shows only while it's held (calming a rage, ending a Mental Leap; M73).
-		...rules.filter((rule) => rule.kind === "action" && (!rule.ends || actor.statuses?.has(rule.ends))).map((rule) => ({
+		...rules.filter((rule) => rule.kind === "action" && (!rule.ends || actor.statuses?.has(rule.ends))).map((rule) => Object.defineProperty({
 			action: "featAction", ref: rule.ref, ...words(rule), icon: "fa-solid fa-bolt",
 			// The period's uses, while one spent this round alone holds it back (Contempt's once a round, p176; M74).
-			uses: rule.uses ? `${periodLeft(rule)}/${rule.uses.max}` : "", disabled: rule.uses ? left(rule) <= 0 : false
+			uses: rule.uses ? `${periodLeft(rule)}/${rule.uses.max}` : "", disabled: rule.uses ? left(rule) <= 0 : false,
+			// Its count as numbers, for two sources' copies to add up.
+			...(rule.uses ? { left: periodLeft(rule), max: rule.uses.max } : {})
+		}, "same", {
+			// What makes it the same action as another source's, for the Field tab to show once (Witty's and Playboy's
+			// charm, p23, p26; module/rules/action-groups.js). Worked out only when read, as only that tab does; not
+			// enumerable, so a copy of the button or a redraw's comparison of it doesn't work it out.
+			get: () => sameActionKey(rule)
 		})),
 		// A trick that moves before its attack moves first, then opens the attack (Leap, Spear Charge, p181, p189; M69).
 		...rules.filter((rule) => rule.kind === "trick" && rule.moveFirst).map((rule) => ({

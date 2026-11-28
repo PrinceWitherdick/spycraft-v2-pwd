@@ -9,6 +9,7 @@
  * animationNames() gives A-A, after its own name has had the first chance.
  */
 
+import { canonical } from "./canonical.js";
 import { strafeHits } from "./combat.js";
 import { EFFECT_KINDS, EFFECT_ROWS, clip, kindLook } from "./effect-catalogue.js";
 
@@ -265,19 +266,6 @@ export const PRESET_MENUS = Object.freeze(["melee", "range", "ontoken"]);
 
 /** How A-A compares labels: without spaces, in lower case. */
 const rinse = (label) => String(label ?? "").replace(/\s+/g, "").toLowerCase();
-
-/**
- * @param {*} value
- * @returns {string} JSON with every object's keys sorted and undefined values left out.
- */
-function canonical(value) {
-	if (Array.isArray(value)) return `[${value.map((item) => (item === undefined ? "null" : canonical(item))).join(",")}]`;
-	if (value && typeof value === "object") {
-		const keys = Object.keys(value).filter((key) => value[key] !== undefined).sort();
-		return `{${keys.map((key) => `${JSON.stringify(key)}:${canonical(value[key])}`).join(",")}}`;
-	}
-	return JSON.stringify(value) ?? "null";
-}
 
 /**
  * A short hash of what an entry plays, leaving out its `id` and `metaData`, which A-A and the system set; two entries

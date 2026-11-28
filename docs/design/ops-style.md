@@ -65,6 +65,7 @@ The Classic sheets and the rest of the GC Toolkit keep the Classic look (`docs/d
 | `--spycraft-ops-value` | A number read off a sheet or panel: amber on the terminal, ink on paper |
 | `--spycraft-ops-alert` | "Bad", danger |
 | `--spycraft-ops-cyan` | Links |
+| `--spycraft-ops-green` | Green in either theme: the vitality meter |
 | `--spycraft-ops-on-bright` | Text on a lit button, on metal, on a tick |
 | `--spycraft-ops-chrome-hi` | The frame's metal, lightest; a name in a panel |
 | `--spycraft-ops-chrome` | The frame's metal |
@@ -85,7 +86,8 @@ The Classic sheets and the rest of the GC Toolkit keep the Classic look (`docs/d
 | `--spycraft-ops-stamp-good` | A stamp's ink on a manila card, for good standing |
 | `--spycraft-ops-chamfer` | A panel's cut corner |
 | `--spycraft-ops-chamfer-small` | A card's cut corner |
-| `--spycraft-ops-font-readout` | The terminal's type |
+| `--spycraft-ops-font-readout` | The terminal's type; the body font on paper |
+| `--spycraft-ops-font-typed` | A typewriter's type, for writing on manila |
 | `--spycraft-ops-track` | Letter-spacing for headings |
 | `--spycraft-ops-fast` | A hover's transition |
 | `--spycraft-ops-slide` | A drawer's slide |
@@ -125,13 +127,13 @@ New markup uses the look's own pieces:
 | `spycraft-ops__fact-name`, `spycraft-ops__leader`, `spycraft-ops__fact-value` | Its three parts. |
 | `spycraft-ops__led-icon` | A status light beside words, with `--on`, `--amber`, `--alert` and `--pulse`. Its name holds "icon" so the layout audit measures its row. |
 | `spycraft-ops__readout` | A line in the terminal's type. |
-| `spycraft-ops__stamp` | A rubber stamp, struck askew. Turned, so the layout audit leaves it out. |
+| `spycraft-ops__stamp` | A rubber stamp, standing straight, so the layout audit measures it like any chip. The agent file's stamp is turned 3°. |
 | `spycraft-ops__countdown` | A countdown's digits on a dark plate, a chip trimmed to its capitals. |
 | `spycraft-ops__countdown--urgent`, `spycraft-ops__countdown--over` | Its last minute, in amber and beating; run out, in red and blinking. |
 | `spycraft-ops__meter` | A track: its name and its value over its maximum on one line (`spycraft-ops__meter-head`, `spycraft-ops__meter-label`, `spycraft-ops__meter-value`), a segmented bar under them (`spycraft-ops__meter-bar`). The bar fills to `--meter` (0 to 1); `--meter-extra` adds a cyan slice past it. The value may be a field that reads as a readout. Give it `role="meter"` and its `aria-value*`. |
-| `spycraft-ops__meter--amber`, `spycraft-ops__meter--alert`, `spycraft-ops__meter--thin`, `spycraft-ops__meter--quiet` | Its fill in amber or the alert colour; a lower bar for a track that matters now and then; dimmed, with nothing on it. |
+| `spycraft-ops__meter--green`, `spycraft-ops__meter--amber`, `spycraft-ops__meter--alert`, `spycraft-ops__meter--thin`, `spycraft-ops__meter--quiet` | Its fill in green, amber or the alert colour; a lower bar for a track that matters now and then; dimmed, with nothing on it. |
 | `spycraft-ops--paper` | The paper file: the look on white (above). |
-| `spycraft-ops__tile` | A small label over a big readout (`spycraft-ops__tile-label`, `spycraft-ops__tile-value`, a smaller `spycraft-ops__tile-sub` under it). A `button` tile rolls what it shows; `spycraft-ops__tile-roll` is a small roll button beside a value. |
+| `spycraft-ops__tile` | A small label over a big readout (`spycraft-ops__tile-label`, `spycraft-ops__tile-value`, a smaller `spycraft-ops__tile-sub` under it). A `button` tile rolls what it shows (the agent file's Initiative and saves). |
 
 ## The paper file
 
@@ -145,8 +147,10 @@ default: each browser picks with the `agentFileTheme` setting (`module/sheets/ag
 - Ink text and values (`--spycraft-ops-value`), steel-blue headings and "good" (`--spycraft-ops-phosphor`), ochre for the
   chosen state (`--spycraft-ops-amber`).
 - No light: the glows, scanlines and grid are `transparent`.
-- Typed numbers: `--spycraft-ops-font-readout` is Spycraft Courier Prime. It runs wider than VT323, so on paper a chip's
-  words are the body font's capitals, and the sheet sets its typed numbers a step smaller, in their bold face.
+- Numbers in the body font: on paper `--spycraft-ops-font-readout` is the body font, in even-width digits
+  (`tabular-nums`) and its bold face, so a column of numbers still lines up. Only manila is typed: the file card and the
+  Dossier's profile set the readout token to `--spycraft-ops-font-typed` (Spycraft Courier Prime). A chip's words are
+  the body font's capitals.
 - Every pair checked at 4.5:1 or better on white and on the panel.
 
 A new token needs a value in both sets.
@@ -179,7 +183,7 @@ pieces are in `styles/agent-file.css`, every rule under `.spycraft-agent-modern.
 | `spycraft-list` | A light list: `spycraft-list__head` (the caption line), `spycraft-list__row`, `spycraft-list__name` (a `button` when it rolls), `spycraft-list__cell` and `spycraft-list__more` (a row's text, opened). |
 | `spycraft-list-tools` | A search field and filter chips over a list. |
 | `spycraft-weapon-card` | A weapon on two lines: attack, name and numbers; then its ammunition, shots as `spycraft-shot-pips`, reloads and qualities. Its attack is the shared `attack-button.hbs` (`spycraft-roll`), which the card draws as a lit square; the name that opens the item is a button. The shots stay a field beside the pips. |
-| `spycraft-file-actions` | Every button the agent's abilities and feats give, in one wrapping row. |
+| `spycraft-file-actions` | Every button the agent's abilities and feats give, in one wrapping row. On the Field tab, where each action comes with its pin (`spycraft-file-actions__item`), a grid of equal columns, each action at its column's left edge. There the actions are grouped by where they're from (`spycraft-file-action-groups`): each `spycraft-file-action-group` is its source's name as a `spycraft-file-subhead` over its buttons, the groups in the same columns. An action two sources give (Witty's and Playboy's charm) is one button with both counts, in a group named for both (`module/rules/action-groups.js`). |
 | `spycraft-armor-line` | Armor worn, on one line of labelled readouts. |
 | `spycraft-file-more` | A section that opens, its summary a dim capital row. |
 | `spycraft-file-subhead` | A group's head inside a section (a class, a feat tree): dim capitals, no rule. |

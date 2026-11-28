@@ -830,6 +830,59 @@ describe("agent", () => {
 		await waitFor(() => !actor.system.stance, { message: "the stance left" });
 	});
 
+	it("shows the charm Witty and Playboy both give once, with both uses, under both names (p23, p26, p31)", async () => {
+		const { spendRuleUses } = await import("../../module/actions/feat-rules.js");
+		const actor = await makeActor("agent");
+		await giveItems(actor, "talents", "Witty");
+		await giveItems(actor, "specialties", "Playboy");
+		const charms = () => actor.system.rules.filter((rule) => rule.kind === "action" && rule.key === "charm");
+		await waitFor(() => charms().length === 2, { message: "both charms" });
+		const [wittys, playboys] = ["Witty", "Playboy"].map((name) => charms().find((rule) => rule.name === name));
+		const sheet = await renderSheet(actor);
+		await openTab(sheet, "main");
+		const tab = () => find(sheet, ".tab[data-tab=main]");
+		const charmButtons = () => [...tab().querySelectorAll(".spycraft-file-actions [data-action=featAction]")]
+			.filter((button) => [wittys.ref, playboys.ref].includes(button.dataset.ref));
+		const charm = () => {
+			expect(charmButtons(), "one button for both").toHaveLength(1);
+			return charmButtons()[0];
+		};
+		const uses = () => find(charm(), ".spycraft-file-actions__uses").textContent.trim();
+		const head = (group) => group.querySelector(".spycraft-file-subhead").textContent.trim();
+		expect(uses(), "both uses").toBe("2/2");
+		const shared = charm().closest(".spycraft-file-action-group");
+		expect(head(shared), "under both names").toContain("Witty");
+		expect(head(shared)).toContain("Playboy");
+		expect(charm().dataset.tooltip, "from both").toContain("Playboy");
+		const groups = [...tab().querySelectorAll(".spycraft-file-action-group")];
+		const own = groups.find((group) => head(group) === "Playboy");
+		expect(own?.querySelector("[data-action=featAction]"), "Playboy's free pick under Playboy alone").toBeTruthy();
+		expect(groups.filter((group) => head(group) === "Witty"), "Witty has nothing of its own").toHaveLength(0);
+		// The Abilities tab keeps each source's own copy under its row.
+		const abilities = await openTab(sheet, "abilities");
+		expect(abilities.querySelectorAll(`[data-action=featAction][data-ref="${wittys.ref}"], [data-action=featAction][data-ref="${playboys.ref}"]`)).toHaveLength(2);
+		await openTab(sheet, "main");
+
+		stage("pinned, then one copy spent: the other is pressed, from the row and the rail");
+		const pinRef = find(charm().closest(".spycraft-file-actions__item"), "[data-action=togglePin]").dataset.pinRef;
+		expect(pinRef, "pinned by the first copy").toBe(wittys.ref);
+		await redraw(sheet, () => find(charm().closest(".spycraft-file-actions__item"), "[data-action=togglePin]").click());
+		expect(actor.system.pins).toEqual([{ kind: "action", ref: wittys.ref }]);
+		await redraw(sheet, () => spendRuleUses(actor, [wittys]));
+		expect(uses()).toBe("1/2");
+		expect(charm().dataset.ref, "Playboy's copy pressed").toBe(playboys.ref);
+		expect(charm().disabled).toBe(false);
+		const railButton = find(sheet, `.spycraft-file-rail .spycraft-file-pin[data-pin="action:${wittys.ref}"] [data-action=featAction]`);
+		expect(railButton.dataset.ref, "the rail presses it too").toBe(playboys.ref);
+		expect(find(sheet, `.spycraft-file-pin[data-pin="action:${wittys.ref}"] .spycraft-file-pin__value`).textContent.trim()).toBe("1/2");
+
+		stage("both spent");
+		await redraw(sheet, () => spendRuleUses(actor, [playboys]));
+		expect(uses()).toBe("0/2");
+		expect(charm().disabled, "spent").toBe(true);
+		expect(actor.system.pins, "the pin stays put").toEqual([{ kind: "action", ref: wittys.ref }]);
+	});
+
 	it("pins a skill, a weapon and a stance to the rail, each doing its thing from there (M153)", async () => {
 		const actor = await makeActor("agent");
 		await giveItems(actor, "weapons", ["Beretta 92, 9mm P", "Glock 17, 9mm P"]);

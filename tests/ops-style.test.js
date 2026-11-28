@@ -24,8 +24,8 @@ const PIECES = [
 	"spycraft-ops__leader", "spycraft-ops__fact-value", "spycraft-ops__led-icon", "spycraft-ops__readout", "spycraft-ops__stamp",
 	"spycraft-ops__countdown", "spycraft-ops__countdown--urgent", "spycraft-ops__countdown--over",
 	"spycraft-ops__meter", "spycraft-ops__meter-head", "spycraft-ops__meter-label", "spycraft-ops__meter-value", "spycraft-ops__meter-bar",
-	"spycraft-ops__meter--amber", "spycraft-ops__meter--alert", "spycraft-ops__meter--thin", "spycraft-ops__meter--quiet",
-	"spycraft-ops__tile", "spycraft-ops__tile-label", "spycraft-ops__tile-value", "spycraft-ops__tile-sub", "spycraft-ops__tile-roll",
+	"spycraft-ops__meter--green", "spycraft-ops__meter--amber", "spycraft-ops__meter--alert", "spycraft-ops__meter--thin", "spycraft-ops__meter--quiet",
+	"spycraft-ops__tile", "spycraft-ops__tile-label", "spycraft-ops__tile-value", "spycraft-ops__tile-sub",
 	"spycraft-ops--paper"
 ];
 

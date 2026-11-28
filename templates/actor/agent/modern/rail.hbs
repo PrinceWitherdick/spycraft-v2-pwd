@@ -1,6 +1,6 @@
 {{!-- The agent file's rail (ModernAgentSheet): what's needed every round, on every tab, in the order it's reached for.
 The meters' fields are always live and take "+5" and "-7" (data-delta); the dice tray spends a die on healing or
-Defense; the saves roll from their tiles; the conditions held, with a window to pick another. --}}
+Defense; Initiative and the saves roll from their tiles; the conditions held, with a window to pick another. --}}
 <aside class="spycraft-ops__panel spycraft-file-rail" aria-label="{{localize 'spycraft.agent.file.status'}}">
 	<section class="spycraft-file-section spycraft-file-rail__meters" aria-label="{{localize 'spycraft.agent.file.health'}}">
 		{{#each file.meters.health}}{{> spycraft-file-meter}}{{/each}}
@@ -15,10 +15,10 @@ Defense; the saves roll from their tiles; the conditions held, with a window to 
 				<span class="spycraft-ops__tile-label">{{defense.label}}</span>
 				<span class="spycraft-ops__tile-value">{{defense.total}}</span>
 			</div>
-			<div class="spycraft-ops__tile" data-tooltip="{{initiative.breakdown}}{{#if surprise}}. {{localize 'spycraft.agent.surprise'}} {{surprise}}{{/if}}">
+			<button type="button" class="spycraft-ops__tile" data-action="rollInitiative" aria-label="{{initiative.label}} {{initiative.total}}" data-tooltip="{{initiative.breakdown}}{{#if surprise}}. {{localize 'spycraft.agent.surprise'}} {{surprise}}{{/if}}. {{initiative.tooltip}}">
 				<span class="spycraft-ops__tile-label">{{initiative.label}}</span>
-				<span class="spycraft-ops__tile-value">{{initiative.total}} <button type="button" class="spycraft-ops__tile-roll" data-action="rollInitiative" aria-label="{{initiative.tooltip}}" data-tooltip="{{initiative.tooltip}}"><i class="fa-solid fa-dice-d20" inert></i></button></span>
-			</div>
+				<span class="spycraft-ops__tile-value">{{initiative.total}}</span>
+			</button>
 			<div class="spycraft-ops__tile">
 				<span class="spycraft-ops__tile-label">{{localize "spycraft.agent.speed"}}</span>
 				<span class="spycraft-ops__tile-value">{{file.speed}} <span class="spycraft-ops__tile-sub">{{localize "spycraft.agent.file.feet"}}</span></span>
@@ -85,7 +85,7 @@ Defense; the saves roll from their tiles; the conditions held, with a window to 
 		<ol class="spycraft-file-pins">
 			{{#each pins}}
 			<li class="spycraft-file-pin" data-pin="{{kind}}:{{ref}}"{{#if itemId}} data-item-id="{{itemId}}"{{/if}}>
-				<button type="button" class="spycraft-file-pin__do{{#if active}} spycraft-active{{/if}}" data-action="{{action}}"{{#if skill}} data-skill="{{skill}}"{{/if}}{{#if (eq kind "action")}} data-ref="{{ref}}"{{/if}}{{#if (eq action "featStance")}} aria-pressed="{{#if active}}true{{else}}false{{/if}}"{{/if}}{{#if tooltip}} data-tooltip="{{tooltip}}"{{/if}}{{#if disabled}} disabled{{/if}}>
+				<button type="button" class="spycraft-file-pin__do{{#if active}} spycraft-active{{/if}}" data-action="{{action}}"{{#if skill}} data-skill="{{skill}}"{{/if}}{{#if (eq kind "action")}} data-ref="{{press}}"{{/if}}{{#if (eq action "featStance")}} aria-pressed="{{#if active}}true{{else}}false{{/if}}"{{/if}}{{#if tooltip}} data-tooltip="{{tooltip}}"{{/if}}{{#if disabled}} disabled{{/if}}>
 					<i class="{{icon}}" inert></i>
 					<span class="spycraft-file-pin__label">{{label}}</span>
 					{{#if value}}<span class="spycraft-file-pin__value">{{value}}</span>{{/if}}
