@@ -62,6 +62,27 @@ describe("m98-expertise", () => {
 		await waitFor(() => expertiseWarnings(actor).includes("focusMissing"), { message: `warnings ${expertiseWarnings(actor)}` });
 	}, SLOW);
 
+	it("an agent's class sheet takes its ability picks but never changes the class itself", async () => {
+		const { actor, cls } = await virtuoso(9);
+		const index = cls.system.abilities.findIndex((ability) => ability.name === FIELD);
+		const { tier, name } = { tier: cls.system.tier, name: cls.name };
+		const sheet = await renderSheet(cls);
+		const field = (fieldName) => sheet.element.querySelector(`[name="${fieldName}"]`);
+		expect(Boolean(sheet.element.querySelector(".spycraft-class__locked"))).toBe(true);
+		for (const locked of ["name", "system.tier", "system.coreAbility", "system.table.0.abilities"]) expect(field(locked)?.disabled).toBe(true);
+		expect(field(`system.abilities.${index}.name`)).toBe(null);
+		expect(sheet.element.querySelector("[data-action='addEntry']")).toBe(null);
+		expect(field(`abilityPicks.${index}.0`).disabled).toBe(false);
+		// A locked field forced open still doesn't reach the class; the pick sent with it does.
+		field("name").disabled = false;
+		field("name").value = "Renamed";
+		change(field(`abilityPicks.${index}.0`), "science");
+		await waitFor(() => actor.system.featEffects?.expertField?.[0]?.skill === "science", { message: "the key skill" });
+		expect(cls.name).toBe(name);
+		expect(cls.system.tier).toBe(tier);
+		await sheet.close();
+	}, SLOW);
+
 	it("a check in the field takes the masteries' insight and threat range and Meticulous' error range; another focus doesn't (p86–87)", async () => {
 		const { actor, cls } = await virtuoso(9);
 		// Science/Economy is a plain check, not a Complex Task.

@@ -10,6 +10,7 @@ import { buyFeat, mayGainLevel, rollVitality } from "../actions/campaign-play.js
 import { liquidateAgentWealth, moveWealth, sellAsset } from "../actions/wealth.js";
 import { buyPickWithStanding } from "../actions/field-picks.js";
 import { openLedger } from "../actions/cash.js";
+import { resetAgent } from "../actions/agent-reset.js";
 import { AgentBuilder, BY_HAND_FLAG } from "../apps/AgentBuilder.js";
 import { GearPicksApp } from "../apps/GearPicksApp.js";
 import { RespecApp } from "../apps/RespecApp.js";
@@ -231,6 +232,7 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 			respreadRanks: AgentSheet.#onRespreadRanks,
 			openBuilder: AgentSheet.#onOpenBuilder,
 			fillByHand: AgentSheet.#onFillByHand,
+			resetAgent: AgentSheet.#onResetAgent,
 			levelUp: AgentSheet.#onLevelUp,
 			liquidateWealth: AgentSheet.#onLiquidateWealth,
 			moveWealth: AgentSheet.#onMoveWealth,
@@ -260,6 +262,25 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 	/** @returns {boolean} Whether a new agent's first page stands in for the sheet. */
 	get #offersStart() {
 		return this.isEditable && AgentBuilder.offersStart(this.actor);
+	}
+
+	/**
+	 * Put the reset button in the title bar, before core's menu: a `.spycraft-edit-only`, so it shows only in edit
+	 * mode, as the edit switch shows and hides the rest.
+	 * @override
+	 */
+	async _renderFrame(options) {
+		const frame = await super._renderFrame(options);
+		if (!this.isEditable) return frame;
+		const label = t("spycraft.agent.reset.button");
+		const button = document.createElement("button");
+		button.type = "button";
+		button.className = "header-control icon fa-solid fa-rotate-left spycraft-edit-only spycraft-reset-agent";
+		button.dataset.action = "resetAgent";
+		button.dataset.tooltip = label;
+		button.setAttribute("aria-label", label);
+		(this.window.controls ?? this.window.close).before(button);
+		return frame;
 	}
 
 	/**
@@ -319,6 +340,8 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 			grants: item.system.grants.map((grant) => describeGrant(grant, system.careerLevel))
 		};
 		const classes = await this.#classesContext();
+		const levels = this.#levelsContext();
+		const levelUp = this.#levelUpContext();
 
 		return Object.assign(context, {
 			actor,
@@ -347,8 +370,11 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 			focusColumns: this.#focusContext(),
 			classes,
 			hasAbilities: classes.some((cls) => cls.abilities.length),
-			levels: this.#levelsContext(),
-			levelUp: this.#levelUpContext(),
+			levels,
+			levelUp,
+			// One way to gain a level: the builder's Level up in the Career Levels heading, or, before the first
+			// Career Level or when the builder can't offer one, each class's own Gain a level.
+			gainLevel: !levelUp || !levels.length,
 			talent,
 			specialty,
 			origins: [
@@ -1661,6 +1687,18 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 	/** Leave a new agent's first page for the sheet, to fill it in by hand (#startContext). */
 	static async #onFillByHand() {
 		await this.actor.setFlag(SYSTEM_ID, BY_HAND_FLAG, true);
+	}
+
+	/** Start the agent over on the same actor, once its owner is sure (module/actions/agent-reset.js). */
+	static async #onResetAgent() {
+		const name = foundry.utils.escapeHTML(this.actor.name);
+		const sure = await spycraftDialog.confirm({
+			window: { title: t("spycraft.agent.reset.title", { name: this.actor.name }) },
+			content: `<p>${t("spycraft.agent.reset.confirm", { name })}</p>`
+		}, this);
+		if (!sure) return;
+		await resetAgent(this.actor);
+		ui.notifications.info(t("spycraft.agent.reset.done", { name: this.actor.name }));
 	}
 
 	/**

@@ -36,7 +36,7 @@ import { gearPickSignature, gearPickState } from "./agent-builder/steps-skills-t
 import { adoptOnRender } from "./window-owner.js";
 import {
 	BUILDER_MODES, BY_HAND_FLAG, CATALOG_PACKS, DRAFT_FLAG, LEVELS_APPLIED_HOOK, LEVEL_DRAFT_FLAG, LEVEL_PARTIALS, SHARED_PARTIALS, draftItems,
-	newId, newWindowId, startingLevelSetting, windowId
+	closeBuilders, newId, newWindowId, startingLevelSetting, windowId
 } from "./agent-builder/shared.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
@@ -175,6 +175,9 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 
 	/** Set once Finish starts writing the build, so nothing saves the draft again. */
 	#finished = false;
+
+	/** Set while a close with `discard` runs (closeBuilders, for a reset or a deleted agent): the draft isn't saved. */
+	#discarding = false;
 
 	/** Reading the draft and the catalog, which the first render waits for. */
 	#loading = null;
@@ -593,7 +596,7 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 
 	/** Keep the draft on the agent (or the user) for next time. */
 	async #saveDraft() {
-		if (!this.#dirty || this.#finished || !this.draft || !this.#canSave) return;
+		if (!this.#dirty || this.#finished || this.#discarding || !this.draft || !this.#canSave) return;
 		this.#dirty = false;
 		const saving = this.holder.setFlag(SYSTEM_ID, AgentBuilder.draftFlag(this.mode), JSON.stringify(serialize(this)));
 		this.#saving = saving;
@@ -747,6 +750,19 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 		}
 	}
 
+	/**
+	 * Foundry awaits this, but not _onClose. A close with `discard` stops every later save, and waits for one under way,
+	 * so a caller that then clears the agent's flags (resetAgent) isn't followed by the old draft.
+	 * @override
+	 */
+	async _preClose(options) {
+		await super._preClose(options);
+		if (!options?.discard) return;
+		this.#discarding = true;
+		this.#dirty = false;
+		await this.#saving;
+	}
+
 	/** @override */
 	async _onClose(options) {
 		await super._onClose(options);
@@ -755,6 +771,7 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 		// The picker chooses for this build only.
 		if (this.#gearPicker?.rendered) await this.#gearPicker.close();
 		await this.#saveDraft();
+		this.#discarding = false;
 	}
 
 	/**
@@ -821,9 +838,7 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 
 /** Called during init: the step partials, closing an agent's builder when the agent goes, and forgetting changed compendiums and gear. */
 export async function registerAgentBuilder() {
-	Hooks.on("deleteActor", (actor) => {
-		for (const mode of BUILDER_MODES) foundry.applications.instances.get(windowId(actor, mode))?.close();
-	});
+	Hooks.on("deleteActor", (actor) => closeBuilders(actor));
 	// The class cards show the book's pictures (agent-builder/class-art.js): an import redraws them, once, after the text is read again.
 	Hooks.on(BOOK_TEXT_HOOK, foundry.utils.debounce(() => {
 		for (const app of foundry.applications.instances.values()) if (app instanceof AgentBuilder && app.rendered) app.render();

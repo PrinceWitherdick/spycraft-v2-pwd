@@ -1,54 +1,55 @@
 <section class="spycraft-page spycraft-class">
+	{{#if classLocked}}<p class="spycraft-hint spycraft-class__locked"><i class="fa-solid fa-lock" inert></i> {{localize "spycraft.class.lockedHint"}}</p>{{/if}}
 	<div class="spycraft-class__details">
 		<div class="form-group">
 			<label for="{{rootId}}-tier">{{localize "spycraft.class.tier"}}</label>
 			<div class="form-fields">
-				<select id="{{rootId}}-tier" name="system.tier">{{selectOptions tierOptions selected=system.tier}}</select>
+				<select id="{{rootId}}-tier" name="system.tier" {{disabled @root.classLocked}}>{{selectOptions tierOptions selected=system.tier}}</select>
 			</div>
 		</div>
 		<div class="form-group">
 			<label for="{{rootId}}-abbreviation">{{localize "spycraft.class.abbreviation"}}</label>
 			<div class="form-fields">
-				<input id="{{rootId}}-abbreviation" type="text" name="system.abbreviation" value="{{system.abbreviation}}" autocomplete="off">
+				<input id="{{rootId}}-abbreviation" type="text" name="system.abbreviation" {{disabled @root.classLocked}} value="{{system.abbreviation}}" autocomplete="off">
 			</div>
 		</div>
 		<div class="form-group">
 			<label for="{{rootId}}-die">{{localize "spycraft.class.vitalityDie"}}</label>
 			<div class="form-fields">
-				<select id="{{rootId}}-die" name="system.vitalityDie" data-dtype="Number">{{selectOptions dieOptions selected=system.vitalityDie}}</select>
+				<select id="{{rootId}}-die" name="system.vitalityDie" {{disabled @root.classLocked}} data-dtype="Number">{{selectOptions dieOptions selected=system.vitalityDie}}</select>
 			</div>
 		</div>
 		<div class="form-group">
 			<label for="{{rootId}}-skill-points">{{localize "spycraft.class.skillPoints"}}</label>
 			<div class="form-fields">
-				<input id="{{rootId}}-skill-points" type="number" name="system.skillPoints" value="{{system.skillPoints}}" min="0" step="1">
+				<input id="{{rootId}}-skill-points" type="number" name="system.skillPoints" {{disabled @root.classLocked}} value="{{system.skillPoints}}" min="0" step="1">
 			</div>
 			<p class="hint">{{localize "spycraft.class.skillPointsHint"}}</p>
 		</div>
 		<div class="form-group">
 			<label for="{{rootId}}-proficiencies">{{localize "spycraft.class.proficiencies"}}</label>
 			<div class="form-fields">
-				<input id="{{rootId}}-proficiencies" type="number" name="system.proficiencies" value="{{system.proficiencies}}" min="0" step="1">
+				<input id="{{rootId}}-proficiencies" type="number" name="system.proficiencies" {{disabled @root.classLocked}} value="{{system.proficiencies}}" min="0" step="1">
 			</div>
 			<p class="hint">{{localize "spycraft.class.proficienciesHint"}}</p>
 		</div>
 		<div class="form-group">
 			<label for="{{rootId}}-core">{{localize "spycraft.class.coreAbility"}}</label>
 			<div class="form-fields">
-				<input id="{{rootId}}-core" type="text" name="system.coreAbility" value="{{system.coreAbility}}" autocomplete="off">
+				<input id="{{rootId}}-core" type="text" name="system.coreAbility" {{disabled @root.classLocked}} value="{{system.coreAbility}}" autocomplete="off">
 			</div>
 		</div>
 		<div class="form-group">
 			<label for="{{rootId}}-prerequisites">{{localize "spycraft.class.prerequisites"}}</label>
 			<div class="form-fields">
-				<input id="{{rootId}}-prerequisites" type="text" name="system.prerequisites" value="{{system.prerequisites}}" autocomplete="off">
+				<input id="{{rootId}}-prerequisites" type="text" name="system.prerequisites" {{disabled @root.classLocked}} value="{{system.prerequisites}}" autocomplete="off">
 			</div>
 		</div>
 	</div>
 
 	<fieldset class="spycraft-fieldset">
 		<legend>{{localize "spycraft.class.classSkills"}}</legend>
-		<multi-checkbox name="system.classSkills" class="spycraft-checkboxes">
+		<multi-checkbox name="system.classSkills" {{disabled @root.classLocked}} class="spycraft-checkboxes">
 			{{#each skillOptions}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
 		</multi-checkbox>
 	</fieldset>
@@ -68,10 +69,10 @@
 			<tr>
 				<th scope="row">{{level}}</th>
 				{{#each numbers}}
-				<td><input type="number" name="system.table.{{../index}}.{{key}}" value="{{value}}" min="0" step="1" aria-label="{{../level}}: {{label}}"></td>
+				<td><input type="number" name="system.table.{{../index}}.{{key}}" {{disabled @root.classLocked}} value="{{value}}" min="0" step="1" aria-label="{{../level}}: {{label}}"></td>
 				{{/each}}
-				<td><input type="text" name="system.table.{{index}}.gear" value="{{gear}}" placeholder="1G, 1E" autocomplete="off" aria-label="{{level}}: {{localize 'spycraft.classTable.gear'}}"></td>
-				<td><input type="text" name="system.table.{{index}}.abilities" value="{{abilities}}" autocomplete="off" aria-label="{{level}}: {{localize 'spycraft.classTable.abilities'}}"></td>
+				<td><input type="text" name="system.table.{{index}}.gear" {{disabled @root.classLocked}} value="{{gear}}" placeholder="1G, 1E" autocomplete="off" aria-label="{{level}}: {{localize 'spycraft.classTable.gear'}}"></td>
+				<td><input type="text" name="system.table.{{index}}.abilities" {{disabled @root.classLocked}} value="{{abilities}}" autocomplete="off" aria-label="{{level}}: {{localize 'spycraft.classTable.abilities'}}"></td>
 			</tr>
 			{{/each}}
 		</tbody>

@@ -4,7 +4,7 @@
  * gaining one Career Level at a time from the Career tab.
  */
 import { answerDialog, describe, dialogLog, expect, giveItems, it, makeActor, renderSheet, waitFor } from "./harness.js";
-import { BUILDING, builderWindow, change, click, fillNext, find, frames, loc, redraw, setSetting, setting, sheetOn } from "./helpers.js";
+import { BUILDING, builderWindow, change, click, fillNext, find, frames, loc, redraw, setEditMode, setSetting, setting, sheetOn } from "./helpers.js";
 import { expectClean } from "./sheet-checks.js";
 import { AgentBuilder, BY_HAND_FLAG, DRAFT_FLAG, LEVEL_DRAFT_FLAG, windowId } from "../../module/apps/AgentBuilder.js";
 import { CREATION_STEPS } from "../../module/rules/creation.js";
@@ -119,6 +119,43 @@ describe("builder", () => {
 			await sheet.close();
 		}
 	}, BUILDING);
+
+	it("resets an agent from the title bar in edit mode, back to the first page on the same actor", async () => {
+		const actor = await makeActor("agent", { name: "Smoke Reset", system: { notes: "<p>Gone after the reset.</p>", xp: 40 } });
+		await giveItems(actor, "classes", "Soldier");
+		await actor.update({ "system.advancement": [{ class: actor.items.find((item) => item.type === "class").id, vitality: 0, attribute: "" }] });
+		await actor.createEmbeddedDocuments("ActiveEffect", [{ name: "Smoke effect" }]);
+		await actor.setFlag(SYSTEM_ID, "smokeLeftover", true);
+		const { id, img } = actor;
+		const sheet = await renderSheet(actor);
+		const button = () => sheet.element.querySelector(".window-header [data-action=resetAgent]");
+		expect(button(), "the reset button in the title bar").toBeTruthy();
+		await setEditMode(sheet, false);
+		expect(button().checkVisibility(), "hidden in play").toBe(false);
+		await setEditMode(sheet, true);
+		expect(button().checkVisibility(), "shown in edit mode").toBe(true);
+
+		// Refused, nothing changes.
+		answerDialog(() => "no");
+		button().click();
+		await waitFor(() => dialogLog.at(-1)?.answered === "no", { message: "the reset refused" });
+		expect(actor.items.size, "the items kept on a refusal").toBe(1);
+
+		answerDialog(() => "yes");
+		await redraw(sheet, () => button().click());
+		await waitFor(() => AgentBuilder.offersStart(actor), { message: "the agent blank again" });
+		expect(game.actors.get(id), "the same actor").toBe(actor);
+		expect(actor.name).toBe("Smoke Reset");
+		expect(actor.img).toBe(img);
+		expect(actor.items.size, "no items").toBe(0);
+		expect(actor.effects.size, "no effects").toBe(0);
+		expect(actor.system._source.advancement).toEqual([]);
+		expect(actor.system.xp, "XP back to 0").toBe(0);
+		expect(actor.system.notes, "notes cleared").toBe("");
+		expect(actor.getFlag(SYSTEM_ID, "smokeLeftover"), "the system's flags cleared").toBe(undefined);
+		await waitFor(() => sheet.element.querySelector(".spycraft-agent-start"), { message: "the sheet's first page" });
+		await sheet.close();
+	});
 
 	it("shows every step without broken text", async () => {
 		const actor = await makeActor("agent");

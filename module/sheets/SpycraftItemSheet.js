@@ -117,6 +117,16 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 		return parts;
 	}
 
+	/**
+	 * A class on an agent is that agent's own copy, but its tier, table and abilities are the class's: they're
+	 * changed on the class in the Items directory or a compendium, never from an agent. Only the ability picks,
+	 * which are the agent's own, can be made here. The templates draw the rest disabled (`classLocked`, with
+	 * `editable` off), and _processFormData keeps only the picks.
+	 */
+	get #classLocked() {
+		return this.item.type === "class" && this.item.parent instanceof Actor;
+	}
+
 	/** @override */
 	async _prepareContext(options) {
 		const context = await super._prepareContext(options);
@@ -134,6 +144,8 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 			bookText: await bookTextFor(item)
 		});
 		if (item.type === "class") Object.assign(context, this.#classContext(), { abilities: await this.#abilitiesContext() });
+		// An agent's class shows the class but takes only its ability picks (#classLocked).
+		if (this.#classLocked) Object.assign(context, { editable: false, classLocked: true });
 		if (item.type === "feat") Object.assign(context, this.#featContext());
 		if (ORIGIN_TYPES.includes(item.type)) {
 			context.grants = this.#grantsContext();
@@ -708,6 +720,7 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 	_processFormData(event, form, formData) {
 		const data = super._processFormData(event, form, formData);
 		if (this.item.type === "class") this.#classFormData(data);
+		if (this.#classLocked) return data.system?.picks ? { system: { picks: data.system.picks } } : {};
 		// An origin's pick: a new option clears its own pick, a terrain or damage type for the old one (M112).
 		if (ORIGIN_TYPES.includes(this.item.type) && data.system?.picks) {
 			const stored = this.item.system._source.picks ?? [];

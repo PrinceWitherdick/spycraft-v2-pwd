@@ -624,6 +624,12 @@
       "editPortrait": "Change the portrait"
     },
     "agent": {
+      "reset": {
+        "button": "Reset the agent: start over from a blank agent, with the same name, portrait, token and players",
+        "title": "Reset {name}?",
+        "confirm": "Everything on {name} goes: levels, abilities, feats, skills, gear, contacts, Subplots, conditions and notes. The name, portrait, token and who plays the agent stay, and the sheet opens again on its first page: the builder, or filling it in by hand. This can't be undone.",
+        "done": "{name} starts over."
+      },
       "sheets": {
         "modern": "Modern",
         "classic": "Classic",
@@ -1828,6 +1834,7 @@
       "table": "Class table",
       "abilities": "Class abilities",
       "abilitiesHint": "What each ability in the table does. Table entries find theirs by name, ignoring numerals, uses per session and notes in brackets.",
+      "lockedHint": "This agent's class can't be changed here, only its ability picks. Edit the class itself in the Items directory or a compendium.",
       "addAbility": "Add an ability",
       "removeAbility": "Remove this ability",
       "abilityName": "Ability name",

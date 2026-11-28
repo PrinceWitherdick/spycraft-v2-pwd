@@ -95,6 +95,19 @@ describe("agent", () => {
 		await checkSheet(actor);
 	});
 
+	it("offers one way to gain a level: a class's Gain a level first, then Level up in the Career Levels heading", async () => {
+		const actor = await agent();
+		const [soldier] = await giveItems(actor, "classes", "Soldier");
+		const sheet = await renderSheet(actor);
+		await openTab(sheet, "career");
+		expect(sheet.element.querySelectorAll("[data-action=levelUp]"), "no Level up before the first Career Level").toHaveLength(0);
+		await redraw(sheet, () => find(sheet, `[data-item-id="${soldier.id}"] [data-action=gainLevel]`).click());
+		expect(actor.system.careerLevel).toBe(1);
+		expect(sheet.element.querySelectorAll("[data-action=gainLevel]"), "Gain a level gone once Level up stands").toHaveLength(0);
+		expect(sheet.element.querySelectorAll("[data-action=levelUp]")).toHaveLength(1);
+		expect(find(sheet, ".spycraft-levels").closest(".spycraft-panel").querySelector(".spycraft-heading [data-action=levelUp]"), "Level up in the Career Levels heading").toBeTruthy();
+	});
+
 	it("gains, rolls and loses levels, and the numbers follow", async () => {
 		const actor = await agent();
 		const [soldier] = await giveItems(actor, "classes", "Soldier");
@@ -102,7 +115,9 @@ describe("agent", () => {
 		await openTab(sheet, "career");
 		const seen = [];
 		for (let level = 1; level <= 4; level++) {
-			await redraw(sheet, () => find(sheet, `[data-item-id="${soldier.id}"] [data-action=gainLevel]`).click());
+			// The first from the class's Gain a level; the rest straight onto the record, as the builder's Level up commits them.
+			if (level === 1) await redraw(sheet, () => find(sheet, `[data-item-id="${soldier.id}"] [data-action=gainLevel]`).click());
+			else await redraw(sheet, () => actor.update({ "system.advancement": [...actor.system._source.advancement, { class: soldier.id, vitality: 6, attribute: "" }] }));
 			const system = actor.system;
 			expect(system.careerLevel).toBe(level);
 			seen.push({ bab: system.bab, vitality: system.vitality.max, fort: system.saves.fortitude.total, wealth: system.wealth.total, init: system.initiative.total });
@@ -112,11 +127,6 @@ describe("agent", () => {
 			expect(seen[index].vitality, `vitality at level ${index + 1}`).toBeGreaterThan(seen[index - 1].vitality);
 			expect(seen[index].init, `Initiative at level ${index + 1}`).toBeGreaterThan(seen[index - 1].init);
 			expect(seen[index].wealth, `Wealth at level ${index + 1}`).not.toBeLessThan(seen[index - 1].wealth);
-		}
-		// Each level after the first rolled its vitality die into the chat log.
-		for (const entry of actor.system._source.advancement.slice(1)) {
-			expect(entry.vitality, "rolled vitality").toBeGreaterThan(0);
-			expect(entry.vitality, "rolled vitality").toBeLessThan(13);
 		}
 
 		// Level 4 raises an attribute (Table 1.3); until one is chosen the header says so.
@@ -270,7 +280,8 @@ describe("agent", () => {
 		row = find(sheet, `li[data-item-id="${sniper.id}"]`);
 		expect(row.querySelector(".spycraft-warning-text"), "no unmet requirements").toBe(null);
 
-		await redraw(sheet, () => find(sheet, `[data-item-id="${sniper.id}"] [data-action=gainLevel]`).click());
+		// Career Level 5 in the Sniper, as the builder's Level up commits it.
+		await redraw(sheet, () => actor.update({ "system.advancement": [...actor.system._source.advancement, { class: sniper.id, vitality: 6, attribute: "" }] }));
 		const system = actor.system;
 		expect(system.careerLevel).toBe(5);
 		expect(find(sheet, ".spycraft-agent-top").innerText).toContain("Sniper 1");

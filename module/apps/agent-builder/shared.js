@@ -62,6 +62,15 @@ export const startingLevelSetting = () => safeSetting(SETTINGS.startingLevel, 1)
 export const windowId = (actor, mode = "create") => `${SYSTEM_ID}-${mode === "level" ? "level" : "builder"}-${actor.id}`;
 
 /**
+ * Close every open builder of the agent's, throwing its draft away (AgentBuilder#_preClose): for a reset or a
+ * deleted agent, whose draft must not be written back.
+ * @param {Actor} actor
+ * @returns {Promise<unknown>} Resolves once no builder will save to the agent.
+ */
+export const closeBuilders = (actor) => Promise.all(BUILDER_MODES.map((mode) =>
+	foundry.applications.instances.get(windowId(actor, mode))?.close({ discard: true })));
+
+/**
  * @param {User} user
  * @returns {string} The id of the builder for a user's agent not created yet: one at a time.
  */
