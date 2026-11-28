@@ -200,7 +200,7 @@ export const EFFECT_KINDS = Object.freeze(Object.keys(EFFECT_ROWS));
  * @param {(path: string) => boolean} hasPath Whether the installed JB2A has a Sequencer path.
  * @returns {object|null}
  */
-export function usableClip(clipFor, row, hasPath) {
+function usableClip(clipFor, row, hasPath) {
 	if (!clipFor) return null;
 	if (!clipFor.enableCustom || hasPath(clipFor.customPath)) return clipFor;
 	return row.fallback ?? clipFor;
@@ -236,7 +236,7 @@ export function kindLook(kind, { patreon, hasPath = () => true }) {
  * A blast's size by its dice's highest roll, so a pipe bomb and a satchel charge differ in more than their radius.
  * A fragmentation grenade (4d10, p254) is small; a satchel charge (5d10) large; past 60, huge.
  */
-export const BLAST_SCALES = Object.freeze([
+const BLAST_SCALES = Object.freeze([
 	{ scale: "small", upTo: 40 },
 	{ scale: "large", upTo: 60 },
 	{ scale: "huge", upTo: Infinity }

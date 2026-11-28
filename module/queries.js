@@ -99,6 +99,26 @@ export function serialQueue() {
 }
 
 /**
+ * A serialQueue for each key: each task runs after every task queued for its key before, failed or not. A key's queue
+ * goes once nothing waits in it, so keys made and dropped all session (token actors' UUIDs) leave none behind.
+ * @returns {(key: string, task: () => Promise<unknown>) => Promise<unknown>} Queues a task; resolves or rejects as it does.
+ */
+export function keyedQueue() {
+	const queues = new Map();
+	return async (key, task) => {
+		let entry = queues.get(key);
+		if (!entry) queues.set(key, (entry = { queue: serialQueue(), pending: 0 }));
+		entry.pending += 1;
+		try {
+			return await entry.queue(task);
+		} finally {
+			entry.pending -= 1;
+			if (!entry.pending && queues.get(key) === entry) queues.delete(key);
+		}
+	};
+}
+
+/**
  * A guard that runs one task per key at a time on this client: a second click while the first is still saving is
  * turned away rather than doing the thing twice.
  * @returns {{(key: string, task: () => Promise<T>, skipped?: S): Promise<T|S>, busy: (key: string) => boolean}}

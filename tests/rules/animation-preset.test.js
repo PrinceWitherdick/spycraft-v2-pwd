@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
-	ANIMATION_KINDS, LABEL_PREFIX, PRESET_VERSION, animationNames, entryHash, hitUuids, installedPreset, planPresetUpdate, presetEntries,
+	LABEL_PREFIX, PRESET_VERSION, animationNames, entryHash, hitUuids, installedPreset, planPresetUpdate, presetEntries,
 	stampEntry, weaponKind
 } from "../../module/rules/animation-preset.js";
 import { v1Entries } from "../../module/rules/animation-preset-v1.js";
@@ -27,15 +27,15 @@ const patreon = presetEntries({ patreon: true });
 describe("weaponKind", () => {
 	it("gives every weapon in the compendiums a kind with an entry", () => {
 		expect(weapons.length).toBeGreaterThan(500);
-		for (const weapon of weapons) expect(ANIMATION_KINDS, weapon.name).toContain(weaponKind(weapon.system));
+		for (const weapon of weapons) expect(EFFECT_KINDS, weapon.name).toContain(weaponKind(weapon.system));
 	});
 
 	it("gives every personal category and vehicle weapon type one", () => {
 		for (const category of Object.keys(WEAPON_CATEGORIES).filter((key) => key !== "vehicle")) {
-			expect(ANIMATION_KINDS, category).toContain(weaponKind({ category }));
+			expect(EFFECT_KINDS, category).toContain(weaponKind({ category }));
 		}
 		for (const subCategory of Object.keys(VEHICLE_WEAPON_TYPES)) {
-			expect(ANIMATION_KINDS, subCategory).toContain(weaponKind({ category: "vehicle", subCategory }));
+			expect(EFFECT_KINDS, subCategory).toContain(weaponKind({ category: "vehicle", subCategory }));
 		}
 	});
 
@@ -67,7 +67,7 @@ describe("weaponKind", () => {
 describe("presetMenu", () => {
 	it("has one entry per kind, each under its own label", () => {
 		const labels = free.map((entry) => entry.label);
-		expect(labels).toHaveLength(ANIMATION_KINDS.length);
+		expect(labels).toHaveLength(EFFECT_KINDS.length);
 		expect(new Set(labels.map(rinse)).size).toBe(labels.length);
 		for (const label of labels) expect(label.startsWith(`${LABEL_PREFIX} `)).toBe(true);
 	});
@@ -204,10 +204,10 @@ describe("planPresetUpdate", () => {
 	it("adds every entry to empty menus, keeping A-A's own", () => {
 		const own = { id: "aa1", label: "Sword", menu: "melee", metaData: { default: true } };
 		const plan = planPresetUpdate({ menus: { melee: [own], range: [], ontoken: [] }, installed: none, shipped, v1Hashes });
-		expect(plan.added).toHaveLength(ANIMATION_KINDS.length);
+		expect(plan.added).toHaveLength(EFFECT_KINDS.length);
 		expect(plan.replaced).toEqual([]);
 		expect(plan.menus.melee[0]).toBe(own);
-		expect(plan.labels).toHaveLength(ANIMATION_KINDS.length);
+		expect(plan.labels).toHaveLength(EFFECT_KINDS.length);
 	});
 
 	it("replaces version 1's entries a GC hasn't touched, keeping their ids, and adds the kinds since", () => {
@@ -215,7 +215,7 @@ describe("planPresetUpdate", () => {
 			const stored = v1Stored(flag);
 			const plan = planPresetUpdate({ menus: byMenu(stored), installed: installedPreset(1, {}, stored.map((e) => e.label)), shipped, v1Hashes });
 			expect(plan.replaced).toHaveLength(stored.length);
-			expect(plan.added).toHaveLength(ANIMATION_KINDS.length - stored.length);
+			expect(plan.added).toHaveLength(EFFECT_KINDS.length - stored.length);
 			expect(plan.added).toContain(`${LABEL_PREFIX} Molotov`);
 			const pistol = find(plan, `${LABEL_PREFIX} Pistol`);
 			expect(pistol.id).toBe(stored.find((e) => e.label === pistol.label).id);
@@ -237,7 +237,7 @@ describe("planPresetUpdate", () => {
 		edited[0].primary.options.opacity = 0.5;
 		const plan = planPresetUpdate({ menus: byMenu(edited), installed: { version: 1, labels: edited.map((e) => e.label) }, shipped, v1Hashes });
 		expect(plan.replaced).not.toContain(edited[0].label);
-		expect(plan.replaced).toHaveLength(ANIMATION_KINDS.length - 1);
+		expect(plan.replaced).toHaveLength(EFFECT_KINDS.length - 1);
 	});
 
 	it("keeps one deleted deleted", () => {

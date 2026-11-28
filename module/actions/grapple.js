@@ -1148,7 +1148,8 @@ async function onTokenDeleted(token) {
 	const self = token.actorLink ? fromUuidSync(uuid) : null;
 	const candidates = new Set([...game.actors, ...(scene?.tokens.map((other) => other.actor) ?? [])].filter(Boolean));
 	for (const actor of candidates) {
-		if (actor.uuid === uuid) continue;
+		// Most characters hold no one: read only the records there are.
+		if (actor.uuid === uuid || !actor.getFlag(SYSTEM_ID, RECORD_FLAG)) continue;
 		const record = storedGrapple(actor);
 		const named = [...record.holding, ...record.heldBy, ...record.garroting, ...record.jointLockedBy, record.muting, record.sleeper?.target];
 		if (!named.includes(uuid)) continue;

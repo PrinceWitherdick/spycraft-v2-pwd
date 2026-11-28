@@ -19,7 +19,7 @@ import { featShown } from "./agent-builder/feat-sort.js";
 export const FEAT_TREE_PARTIALS = Object.freeze({ "spycraft-feat-tree": templatePath("apps/feat-tree.hbs") });
 
 /** Each state's icon, style and all, so colour isn't the only sign of it: an open ring for a feat that can be taken. */
-export const STATE_ICONS = Object.freeze({
+const STATE_ICONS = Object.freeze({
 	taken: "fa-solid fa-circle-check",
 	available: "fa-regular fa-circle",
 	unknown: "fa-regular fa-circle-question",
@@ -30,7 +30,7 @@ export const STATE_ICONS = Object.freeze({
 const TERM_ICONS = Object.freeze({ met: "fa-solid fa-check", unmet: "fa-solid fa-xmark", unknown: "fa-solid fa-question" });
 
 /** The tree shown when none is chosen. */
-export const DEFAULT_FEAT_TREE = "basicCombat";
+const DEFAULT_FEAT_TREE = "basicCombat";
 
 /**
  * @typedef {object} FeatTreeRow  A feat table row (featsContext), with what the tree reads of it.
@@ -189,7 +189,7 @@ const SVG = "http://www.w3.org/2000/svg";
  * cleared, then every band measured, then every band drawn, so the bands cost one layout together, not two each.
  * @param {HTMLElement} root The tree, or anything holding it.
  */
-export function drawConnectors(root) {
+function drawConnectors(root) {
 	const bands = [...root.querySelectorAll(".spycraft-feat-tree__grid")]
 		.map((band) => ({ band, svg: band.querySelector(".spycraft-feat-tree__links") }))
 		.filter(({ svg }) => svg);
@@ -260,8 +260,8 @@ export function activateFeatTree(root) {
 	const observer = new ResizeObserver(() => drawConnectors(tree));
 	observer.observe(tree);
 	for (const grid of tree.querySelectorAll(".spycraft-feat-tree__grid")) observer.observe(grid);
-	// A font arriving late moves the nodes without resizing the tree's box.
-	document.fonts?.ready?.then(() => tree.isConnected && drawConnectors(tree));
+	// A font arriving late moves the nodes without resizing the tree's box; once they're all in, there's none to wait for.
+	if (document.fonts && document.fonts.status !== "loaded") document.fonts.ready.then(() => tree.isConnected && drawConnectors(tree));
 	const enter = (event) => {
 		const node = event.target.closest?.("[data-feat-node]");
 		if (node && tree.contains(node)) trace(tree, node);

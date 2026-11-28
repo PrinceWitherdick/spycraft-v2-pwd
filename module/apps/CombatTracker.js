@@ -7,7 +7,7 @@ import { drawWaiting, forEachTracker, mountUnderHeader } from "../chat/waiting.j
 import { SETTINGS, getSetting } from "../settings.js";
 import { combatWindowPosition, noteCombatWindowClosed } from "./combat-window.js";
 import { FluidInitiativeApp } from "./FluidInitiativeApp.js";
-import { attackWithGroup, kindTokens, mayAttackTogether, npcHealthMode, readiedShots, shownHealthWord, toughPips } from "../actions/crowd.js";
+import { attackWithGroup, kindTokens, mayAttackTogether, npcHealthMode, readiedShots, shownHealthWord } from "../actions/crowd.js";
 import { passesOverUnable } from "../documents/combat.js";
 import { ConflictTracker, conflictsAlongside } from "./ConflictTracker.js";
 
@@ -165,7 +165,8 @@ export class SpycraftCombatTracker extends CombatTracker {
 				tag.textContent = word;
 				details.append(tag);
 			}
-			const pips = game.user.isGM ? toughPips(combatant.actor) : 0;
+			// A standard NPC's failed saves tough still absorbs (module/data-models/npc.js toughLeft); 0 for the rest.
+			const pips = game.user.isGM ? (combatant.actor?.system?.toughLeft ?? 0) : 0;
 			if (pips) {
 				const tough = document.createElement("span");
 				tough.className = "spycraft-crowd-row__tough";

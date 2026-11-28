@@ -27,6 +27,7 @@ import { FLIGHT } from "../rules/movement.js";
 import { fullRoundMarksKept } from "../rules/strikes.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { spycraftDialog, styleCoreDialog } from "../dialogs.js";
+import { systemFields } from "../data-models/fields.js";
 
 /** GM query that ends a round for a player whose turn was the last. */
 const ROUND_QUERY = `${SYSTEM_ID}.nextRound`;
@@ -381,12 +382,8 @@ export class SpycraftCombat extends foundry.documents.Combat {
 		// The round's end runs on the active GM's client, where the turn events run too; a player, or a second GC, asks
 		// it (M149).
 		if (!game.users.activeGM?.isSelf) {
-			try {
-				const done = await askActiveGm(ROUND_QUERY, { combat: this.id });
-				if (done === false) warn("spycraft.combat.notYourRound");
-			} catch (error) {
-				console.error(error);
-			}
+			// askActiveGm warns of a GC that doesn't answer itself.
+			if (await askActiveGm(ROUND_QUERY, { combat: this.id }) === false) warn("spycraft.combat.notYourRound");
 			return this;
 		}
 		if (this.#ending) {
@@ -743,11 +740,7 @@ async function passOver(combat, ids) {
 		}
 		return;
 	}
-	try {
-		await askActiveGm(PASS_QUERY, { combat: combat.id, ids });
-	} catch (error) {
-		console.error(error);
-	}
+	await askActiveGm(PASS_QUERY, { combat: combat.id, ids });
 }
 
 /**
@@ -765,13 +758,6 @@ async function onPassQuery({ combat, ids }, { user } = {}) {
 	await passOver(document, unable);
 	return true;
 }
-
-/**
- * A combatant's fields as update paths.
- * @param {object} fields
- * @returns {object}
- */
-const systemFields = (fields) => Object.fromEntries(Object.entries(fields).map(([key, value]) => [`system.${key}`, value]));
 
 /**
  * The leader whose count a combatant acts on this round, through a Joint

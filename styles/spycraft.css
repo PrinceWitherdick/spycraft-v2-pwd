@@ -40,9 +40,10 @@ body.theme-dark .spycraft.application:not(.theme-light),
 /*
  * A minimized window shows only its title bar. Core hides the body with `.application.minimized .window-content`, but
  * many of our windows set their body's display with a selector that outranks it (`.spycraft-agent-modern.spycraft-ops
- * > .window-content`), so the body drew on under the bar. tests/foundry/minimize.smoke.js checks every sheet.
+ * > .window-content`), so the body drew on under the bar. Only our windows (a class of ours on the frame): core's and
+ * other modules' are left as they draw. tests/foundry/minimize.smoke.js checks every sheet.
  */
-.application:is(.minimized, .minimizing, .maximizing) > .window-content {
+.application[class*="spycraft"]:is(.minimized, .minimizing, .maximizing) > .window-content {
 	display: none !important;
 }
 

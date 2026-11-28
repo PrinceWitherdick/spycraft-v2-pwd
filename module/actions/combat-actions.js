@@ -136,10 +136,19 @@ export function actionBlock(actor, { press = false, combatant: known } = {}) {
  * @returns {boolean}
  */
 export function canAct(actor, options) {
-	const block = actionBlock(actor, options);
-	if (block) warn(block.key, block.data);
+	return passes(actor, actionBlock(actor, options));
+}
+
+/**
+ * Warn of a refusal, or else note a character acting though it can't (noteCantAct).
+ * @param {Actor} actor
+ * @param {{key: string, data?: object}|null} refusal
+ * @returns {boolean} Whether there was none.
+ */
+function passes(actor, refusal) {
+	if (refusal) warn(refusal.key, refusal.data);
 	else noteCantAct(actor);
-	return !block;
+	return !refusal;
 }
 
 /**
@@ -333,14 +342,6 @@ async function onCardDeleted(message, options, userId) {
 }
 
 /**
- * Whether the character may begin an Initiative action now, warning if not (mayTakeAction).
- * @param {Combatant} combatant
- * @param {string} action A key of ACTIONS.
- * @returns {boolean}
- */
-const mayBegin = (combatant, action) => mayTakeAction(combatant.actor, action);
-
-/**
  * The one gate for a combat action, an attack or a maneuver (M150), warning if it's refused: the character can act
  * (actionBlock), it's their turn when that's asked, no condition bars the action, an animal may take it, an attack's
  * limits allow it, and a stand off they're in leaves them only free actions (p361–362).
@@ -354,10 +355,7 @@ const mayBegin = (combatant, action) => mayTakeAction(combatant.actor, action);
  */
 export function mayTakeAction(actor, action, options = {}) {
 	if (!actor) return false;
-	const refusal = actionRefusal(actor, action, options);
-	if (refusal) warn(refusal.key, refusal.data);
-	else noteCantAct(actor);
-	return !refusal;
+	return passes(actor, actionRefusal(actor, action, options));
 }
 
 /** Where an action's name may be found, in order: the Initiative actions', the attack dialog's, the maneuvers', the rest. */
@@ -471,7 +469,7 @@ export function animalMay(actor, action, { firearm = false } = {}) {
  * @returns {Promise<boolean>} Whether the character could act.
  */
 async function beginAction(combatant, action, { update = {}, fluid = null, time = ACTIONS[action].time, quiet = false, untrained = false } = {}) {
-	if (!mayBegin(combatant, action)) return false;
+	if (!mayTakeAction(combatant.actor, action)) return false;
 	const earned = fluid && combatant.combat?.started
 		? fluidUpdate(combatant, fluid.source ?? `${fluid.event}-${foundry.utils.randomID()}`, [fluid])
 		: null;
@@ -508,7 +506,7 @@ export function ownTurn(combatant) {
  * @param {Combatant} combatant
  * @returns {boolean}
  */
-export function isOwnTurn(combatant) {
+function isOwnTurn(combatant) {
 	const combat = combatant.combat;
 	return !combat?.started || combat.combatant?.id === combatant.id;
 }
@@ -626,7 +624,7 @@ export function braceCovers(actor, targetToken) {
  */
 export async function braceCombatant(combatant) {
 	// Before asking about a bipod's surface, as beginAction would refuse it anyway.
-	if (!mayBegin(combatant, "brace")) return;
+	if (!mayTakeAction(combatant.actor, "brace")) return;
 	// With a bipod, Brace is a free action while prone or with a flat surface to rest it on (p318).
 	const actor = combatant.actor;
 	const { drawnWeapons } = await import("./readiness.js");

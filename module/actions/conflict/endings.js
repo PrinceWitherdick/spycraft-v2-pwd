@@ -7,7 +7,7 @@ import { CALLED_OFF } from "../../rules/intel.js";
 import { SETTINGS, getSetting } from "../../settings.js";
 import { addEffects, settleEffects } from "../intel.js";
 import { documentOf as actorOf } from "../vehicle-feats.js";
-import { allConflicts, charactersOf, conflictRoundLength, flatBonus, getConflict, knowersOf } from "./reading.js";
+import { activeConflicts, allConflicts, charactersOf, conflictRoundLength, flatBonus, getConflict, knowersOf } from "./reading.js";
 import { advantageEntry, postConflictCard, save, sideName } from "./run.js";
 import { leadPath, roundRecord, turningAdvantages, withRecord } from "../../rules/conflict-record.js";
 import { conflictBarred, endingChanges, endingEffects, hackEffects, hackEndingSettled } from "./changes.js";
@@ -173,7 +173,7 @@ export function recordLine(conflict, entry) {
  */
 export async function endRunningConflicts() {
 	if (!game.user.isGM) return;
-	const running = Object.values(allConflicts()).filter((conflict) => conflict.status === "active").sort((a, b) => a.created - b.created);
+	const running = activeConflicts().sort((a, b) => a.created - b.created);
 	if (!running.length) return;
 	const { askFields } = await import("../check.js");
 	const options = ["end", "keep"].map((value) => ({ value, label: t(`spycraft.conflict.leftRunning.${value}`) }));

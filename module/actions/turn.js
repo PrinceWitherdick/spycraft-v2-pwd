@@ -5,6 +5,7 @@ import { SYSTEM_ID } from "../system-id.js";
 import { rollAttack, weaponSlots } from "./attack.js";
 import { combatantOf } from "./initiative.js";
 import { actingActor, addHudControl } from "./scene.js";
+import { answererFor } from "../queries.js";
 
 /**
  * Your turn (M153): the turn panel opening itself as a combatant's turn starts, quick attacks from a hotbar macro or
@@ -99,7 +100,8 @@ async function endTurn() {
 function turnIsMine(combatant) {
 	const actor = combatant.actor;
 	if (!actor) return false;
-	if (game.user.isGM) return !actor.hasPlayerOwner || !game.users.some((user) => user.active && !user.isGM && actor.testUserPermission(user, "OWNER"));
+	// The GC takes it unless a player who owns the character is here to (answererFor).
+	if (game.user.isGM) return answererFor(actor)?.isGM !== false;
 	return actor.isOwner;
 }
 

@@ -38,7 +38,7 @@ export function decoyWait(usedAt, now) {
 export const CROWD_FLAG = "crowdControl";
 
 /** NPCs per point of Charisma score (p71). */
-export const CROWD_PER_CHA = 10;
+const CROWD_PER_CHA = 10;
 
 /**
  * How many NPCs one Crowd Control reaches (p71): 10 × the Charisma score.

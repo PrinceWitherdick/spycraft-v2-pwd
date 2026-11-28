@@ -96,9 +96,10 @@ export const effectRounds = (effect) => roundsLeft(effect?.duration, { temporary
  * A held condition's tooltip, with the numbers its effect adds and the rounds it has left.
  * @param {Actor} actor
  * @param {string} id
+ * @param {number|null} [rounds] Its rounds left, when they're known already.
  * @returns {string}
  */
-export const heldTooltip = (actor, id) => conditionTooltip(id, { adds: [statusAdds(actor, id)].filter(Boolean), rounds: heldRounds(actor, id) });
+export const heldTooltip = (actor, id, rounds = heldRounds(actor, id)) => conditionTooltip(id, { adds: [statusAdds(actor, id)].filter(Boolean), rounds });
 
 /* -------------------------------------------- */
 /*  The token HUD                                */

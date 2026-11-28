@@ -8,7 +8,7 @@ import { documentOf as actorOf } from "../vehicle-feats.js";
 import { conflictAction, postConflictCard, save, sideName } from "./run.js";
 import { markEnded, postEnding } from "./endings.js";
 import { refreshSide } from "./setup.js";
-import { allConflicts } from "./reading.js";
+import { activeConflicts } from "./reading.js";
 import { HANDLERS } from "./handlers.js";
 
 // ---------- A chase's vehicles and runners, out of it or changed (M158) ----------
@@ -47,7 +47,7 @@ export function takeOutOfChase(conflict, uuids) {
  * @param {string[]} uuids
  */
 export async function takeOutElsewhere(conflict, uuids) {
-	const others = Object.values(allConflicts()).filter((entry) => entry.id !== conflict.id && entry.type === "chase" && entry.status === "active");
+	const others = activeConflicts().filter((entry) => entry.id !== conflict.id && entry.type === "chase");
 	const changed = [];
 	for (const other of others) {
 		const result = takeOutOfChase(other, uuids);

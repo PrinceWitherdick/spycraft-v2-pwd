@@ -241,7 +241,7 @@ async function mirrorDice(actor, changes) {
  * End Mission takes every copy away, with its tokens (p37: "once per mission"). GM only.
  * @returns {Promise<number>} The copies removed.
  */
-export async function removeDoppelgangers() {
+async function removeDoppelgangers() {
 	if (!game.user.isGM) return 0;
 	const copies = game.actors.filter((actor) => isDoppelgangerCopy(actor.flags?.[SYSTEM_ID]));
 	if (!copies.length) return 0;

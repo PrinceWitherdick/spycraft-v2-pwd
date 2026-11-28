@@ -3,7 +3,6 @@ import { t } from "../../i18n.js";
 import { JUMP_DC } from "../../rules/athletics.js";
 import { QUICK_VERSIONS, endingMovesFor, quickCancellable, quickOpen, quickWinner } from "../../rules/conflict-endings.js";
 import { SIDES, crisisDc, promptModifiers, roleOf, sideOf } from "../../rules/conflicts.js";
-import { sideVehicles } from "../../rules/chase-fleet.js";
 import { maneuverCheck } from "../../rules/vehicles.js";
 import { grantSurprise } from "../ambush.js";
 import { postChaseChecks, topSpeedPart } from "../chase-checks.js";
@@ -15,7 +14,7 @@ import { charactersOf, levelsOf, sideCheck } from "./reading.js";
 import { postBegins, postConflictCard, save, sideName, startsNow } from "./run.js";
 import { dealImpact, impactLeap } from "./actions-advantages.js";
 import { finish } from "./endings.js";
-import { chaseSpeedOf } from "./chases.js";
+import { chaseSpeedOf, sideVehicleActors } from "./chases.js";
 import { readRoll } from "./rolls.js";
 import { HANDLERS } from "./handlers.js";
 
@@ -57,7 +56,7 @@ export function claimEnding(conflict, move, value = true) {
  * @returns {Actor[]}
  */
 function teamOf(side) {
-	const aboard = sideVehicles(side).map(actorOf).filter((vehicle) => vehicle?.type === "vehicle").flatMap(aboardOf);
+	const aboard = sideVehicleActors(side).flatMap(aboardOf);
 	return [...new Set([...charactersOf(side), actorOf(side.roller), ...aboard].filter((actor) => actor?.system?.isCharacter))];
 }
 
@@ -106,7 +105,7 @@ export function maneuverTarget(conflict, sideKey) {
  * @returns {import("../chase-checks.js").ChaseCheckTarget[]}
  */
 export function maneuverTargets(conflict, sideKey) {
-	const vehicles = sideVehicles(conflict.sides[sideKey]).map(actorOf).filter((vehicle) => vehicle?.type === "vehicle");
+	const vehicles = sideVehicleActors(conflict.sides[sideKey]);
 	if (vehicles.length < 2) return [maneuverTarget(conflict, sideKey)];
 	return vehicles.map((vehicle, index) => {
 		if (index === 0) return maneuverTarget(conflict, sideKey);

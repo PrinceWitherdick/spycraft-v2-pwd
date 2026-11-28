@@ -27,6 +27,7 @@ import { incidentalRefund } from "../rules/readiness.js";
 import { stepPinned } from "./close-combat.js";
 import { dial, tick } from "./dials.js";
 import { dialVerdict, offTurnFree } from "../rules/dials.js";
+import { systemFields } from "../data-models/fields.js";
 
 /**
  * What a combatant did this round that makes bleeding worse (p342): an
@@ -76,13 +77,6 @@ function moveSquares(token, movement, { pending = false } = {}) {
 const roundRunPath = (combatant, squares) => runPath(squares, {
 	heading: combatant.system.runHeading, turns: combatant.system.runTurns, sharp: combatant.system.runSharp
 });
-
-/**
- * A combatant's fields as update paths.
- * @param {object} fields
- * @returns {object}
- */
-const systemPaths = (fields) => Object.fromEntries(Object.entries(fields).map(([key, value]) => [`system.${key}`, value]));
 
 /**
  * An actor's combatant in a started combat that this user may update.
@@ -178,7 +172,7 @@ async function onMoveToken(token, movement, operation, user) {
 		update["system.movedHalves"] = moved.halves;
 		update["system.spent"] = combatant.system.spent + moved.halves - combatant.system.movedHalves;
 		// An Incidental action taken before this movement goes free now (p354; M150).
-		Object.assign(update, systemPaths(incidentalRefund({ ...combatant.system, spent: update["system.spent"] })));
+		Object.assign(update, systemFields(incidentalRefund({ ...combatant.system, spent: update["system.spent"] })));
 	}
 	// Half or full action moves, and where they began and ended, for an explosion's saves (p338).
 	const kind = moveKind(moved.action);
@@ -425,7 +419,7 @@ async function onStatusChange(effect, userId, change) {
 	const { actionUpdate } = await import("./combat-actions.js");
 	const update = { ...(action ? actionUpdate(combatant, ACTIONS[action].time) : {}) };
 	// A movement action: an Incidental action taken before it goes free (p354; M150).
-	if (action) Object.assign(update, systemPaths(incidentalRefund({ ...combatant.system, spent: update["system.spent"] ?? combatant.system.spent })));
+	if (action) Object.assign(update, systemFields(incidentalRefund({ ...combatant.system, spent: update["system.spent"] ?? combatant.system.spent })));
 	if (!combatantExerted(combatant)) update["system.moved"] = afterMovementAction(combatant.system.moved);
 	if (!foundry.utils.isEmpty(update)) await combatant.update(update);
 }

@@ -1,7 +1,7 @@
 import { commitCheckChange, registerCardAction } from "../chat/check-card.js";
 import { postCard, renderCard } from "../chat/cards.js";
 import { localizeMessage, t, warn } from "../i18n.js";
-import { serialQueue } from "../queries.js";
+import { keyedQueue } from "../queries.js";
 import { hitSnapshot } from "../rules/apply-hits.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { UNDO_FLAG } from "./hit-undo.js";
@@ -224,9 +224,8 @@ async function writePlan(actor, plan) {
  * Each actor's queue of hits being planned and written (M149). A hit reads the actor, may wait on a question (Lifeline,
  * the limb), then writes absolute values; a second hit, or the round's bleeding, planned meanwhile would be
  * overwritten. Keyed by UUID.
- * @type {Map<string, (task: () => Promise<unknown>) => Promise<unknown>>}
  */
-const HIT_QUEUES = new Map();
+const hitQueue = keyedQueue();
 
 /**
  * Run a task in an actor's hit queue.
@@ -234,11 +233,7 @@ const HIT_QUEUES = new Map();
  * @param {() => Promise<unknown>} task
  * @returns {Promise<unknown>}
  */
-function inHitQueue(actor, task) {
-	let queue = HIT_QUEUES.get(actor.uuid);
-	if (!queue) HIT_QUEUES.set(actor.uuid, (queue = serialQueue()));
-	return queue(task);
-}
+const inHitQueue = (actor, task) => hitQueue(actor.uuid, task);
 
 /**
  * Apply a plan from module/rules/hits.js: one update for the actor's

@@ -61,7 +61,7 @@ export async function noteHurt(target, attacker, prior) {
 }
 
 /** Flag on a character: who has damaged them with a melee weapon, and in which combat (Unbeatable Stance, p182; M151). */
-export const MELEE_HURT_FLAG = "meleeHurtBy";
+const MELEE_HURT_FLAG = "meleeHurtBy";
 
 /**
  * After a melee weapon's hit lands, note the attacker on the target if it cost them anything, in the fight going on:

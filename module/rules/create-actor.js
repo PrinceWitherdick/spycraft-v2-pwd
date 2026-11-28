@@ -5,7 +5,7 @@
  */
 
 /** Every row the window can offer, in the order it draws them. */
-export const CREATE_ACTOR_OPTIONS = Object.freeze([
+const CREATE_ACTOR_OPTIONS = Object.freeze([
 	{ id: "agent", type: "agent", icon: "fa-solid fa-user-plus" },
 	{ id: "agentBlank", type: "agent", icon: "fa-solid fa-file" },
 	{ id: "agentPremade", type: "agent", icon: "fa-solid fa-users" },

@@ -199,7 +199,7 @@ export function postBegins(conflict, { lead = conflict.lead, told = false } = {}
  * @param {object} conflict
  * @returns {ChatMessage|undefined}
  */
-export function roundCardOf(conflict) {
+function roundCardOf(conflict) {
 	return flaggedMessages("conflictCard").findLast((message) => {
 		const flag = message.flags[SYSTEM_ID].conflictCard;
 		return flag.id === conflict.id && flag.round === conflict.round && Array.isArray(flag.sections);

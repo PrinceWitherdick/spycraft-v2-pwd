@@ -20,7 +20,7 @@ const DEFAULT_IMAGES = Object.freeze({ agent: AGENT_IMAGE, npc: NPC_IMAGE });
  * @param {string} [codeName] Its system.details.codeName.
  * @returns {string}
  */
-export function agentTokenName(name, codeName) {
+function agentTokenName(name, codeName) {
 	return codeName?.trim() || name;
 }
 

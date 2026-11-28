@@ -497,25 +497,7 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 			interestsTaken: this.interests.size,
 			interestsGivenUp: this.interestsGivenUp,
 			// A feat lent for a session or combat that's over does nothing (module/rules/lent-feats.js).
-			feats: ofType("feat").filter((item) => lentInForce(item.flags?.[SYSTEM_ID]?.lent, now, running)).map((item) => ({
-				id: item.id,
-				name: item.name,
-				tree: item.system.tree,
-				requirements: item.system.requirements,
-				waived: item.system.waived,
-				held: item.system.held,
-				choiceTree: item.system.choiceTree ?? "",
-				grants: item.system.grants,
-				rules: item.system.rules,
-				choice: item.system.choice,
-				pick: item.system.pick,
-				unchosen: item.system.unchosen,
-				repeatable: item.system.repeatable,
-				maxTimes: item.system.maxTimes ?? null,
-				repeatsDiffer: item.system.repeatsDiffer,
-				// When it was taken: a drain forfeits the latest first (p342).
-				created: item._stats?.createdTime ?? 0
-			})),
+			feats: ofType("feat").filter((item) => lentInForce(item.flags?.[SYSTEM_ID]?.lent, now, running)).map(featEntry),
 			proficiencies: [...this.proficiencies],
 			// Shared training counts for the gear's rules, never against the allowances (Lead, p42).
 			lentProficiencies: lent.proficiencies,
@@ -693,6 +675,34 @@ function skillTrainingOf(gearItems) {
 	const allocation = {};
 	for (const { skill, ranks } of first.system.trainingRanks ?? []) if (skill) allocation[skill] = (allocation[skill] ?? 0) + ranks;
 	return { allocation, power: first.system.powerValue ?? 0, count: held.length };
+}
+
+/**
+ * A feat item as the agent's rules read it (module/rules/agent.js, featRefusal among them).
+ * @param {Item} item
+ * @returns {object}
+ */
+export function featEntry(item) {
+	const system = item.system;
+	return {
+		id: item.id,
+		name: item.name,
+		tree: system.tree,
+		requirements: system.requirements,
+		waived: system.waived,
+		held: system.held,
+		choiceTree: system.choiceTree ?? "",
+		grants: system.grants,
+		rules: system.rules,
+		choice: system.choice,
+		pick: system.pick,
+		unchosen: system.unchosen,
+		repeatable: system.repeatable,
+		maxTimes: system.maxTimes ?? null,
+		repeatsDiffer: system.repeatsDiffer,
+		// When it was taken: a drain forfeits the latest first (p342).
+		created: item._stats?.createdTime ?? 0
+	};
 }
 
 /**

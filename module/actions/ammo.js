@@ -29,6 +29,7 @@ import { workingFeatNames } from "./feat-rules.js";
 import { combatantOf, inCombat } from "./initiative.js";
 import { reloadQuirks } from "./weapon-quirks.js";
 import { shownReminders } from "../rules/known-boxes.js";
+import { systemFields } from "../data-models/fields.js";
 
 /**
  * An agent's ammunition in play (module/rules/ammo.js): the shots in each
@@ -246,7 +247,7 @@ export async function reloadWeapon(actor, weapon) {
 	}) : null;
 	if (halves > 0) await takeAction(actor, incidental?.time ?? (halves > 1 ? "full" : "half"), { action: "reload", untrained });
 	if (incidental && !foundry.utils.isEmpty(incidental.fields) && combatant.isOwner) {
-		await combatant.update(Object.fromEntries(Object.entries(incidental.fields).map(([key, value]) => [`system.${key}`, value])));
+		await combatant.update(systemFields(incidental.fields));
 	}
 	for (let half = 2; half < halves; half++) await takeAction(actor, "half", { untrained });
 	await postNote(actor, t("spycraft.ammo.reloaded", { name: actor.name, weapon: weapon.name, count: result.loaded, ammo: chosen.name }));

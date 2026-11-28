@@ -10,7 +10,7 @@ import { accessPointLeft } from "../../rules/intel.js";
 import { removeStatuses } from "../conditions.js";
 import { burnFuel } from "../vehicles.js";
 import { DAILY_MODIFIERS } from "./constants.js";
-import { conflictRoundLength, controlsSide, getConflict, groupPairs } from "./reading.js";
+import { conflictRoundLength, activePairs, controlsSide, getConflict } from "./reading.js";
 import { commandsLeft, durationLabel, postConflictCard, save, sideName } from "./run.js";
 import { leadEnding, markEnded, passRoundTime, postEnding } from "./endings.js";
 import { freshRound, refreshSide } from "./setup.js";
@@ -267,7 +267,7 @@ Object.assign(HANDLERS, {
 	groupReveal: {
 		gm: true,
 		async run(conflict) {
-			const pairs = groupPairs(conflict).filter((pair) => pair.status === "active");
+			const pairs = activePairs(conflict);
 			// Only the pairs still to reveal: one already shown this round, its partner's pick lost, doesn't hold the rest
 			// (M157). Each reveals on its own, so a lost pick stops only its pair.
 			const waiting = pairs.filter((pair) => pair.step === "choose");
@@ -281,7 +281,7 @@ Object.assign(HANDLERS, {
 	groupResolve: {
 		gm: true,
 		async run(conflict) {
-			const pairs = groupPairs(conflict).filter((pair) => pair.status === "active");
+			const pairs = activePairs(conflict);
 			if (!pairsReached(pairs, "roll")) return { warning: "spycraft.conflict.groupBehind" };
 			return runPairs(pairs.filter((pair) => pair.step === "roll"), "resolve");
 		}
@@ -291,7 +291,7 @@ Object.assign(HANDLERS, {
 	groupNext: {
 		gm: true,
 		async run(conflict, data) {
-			const pairs = groupPairs(conflict).filter((pair) => pair.status === "active");
+			const pairs = activePairs(conflict);
 			if (pairs.some((pair) => !["outside", "paused"].includes(pair.step))) return { warning: "spycraft.conflict.groupBehind" };
 			return runPairs(pairs, "nextRound", { keepClock: Boolean(data?.keepClock) });
 		}

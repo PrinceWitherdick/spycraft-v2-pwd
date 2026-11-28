@@ -33,6 +33,8 @@ import "./conflict/actions-undo.js";
 
 export { STEPS } from "./conflict/constants.js";
 export {
+	activeConflicts,
+	activePairs,
 	allConflicts,
 	bribeFloor,
 	moveConflict,

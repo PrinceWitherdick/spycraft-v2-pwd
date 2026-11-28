@@ -148,9 +148,6 @@ export function animationNames(system, { shot = false } = {}) {
  */
 const kindLabel = (kind) => `${LABEL_PREFIX} ${EFFECT_ROWS[kind].label}`;
 
-/** The kinds, for tests. */
-export const ANIMATION_KINDS = EFFECT_KINDS;
-
 // Every entry below has exactly the keys A-A 7's data models give it (src/data/entries.js and fields.js), with their
 // defaults where we don't set them, so the menu opens and saves them unchanged. Colours are lower case, as Foundry's
 // ColorField stores them.
@@ -258,7 +255,7 @@ function entry(kind, patreon, hasPath) {
  * @returns {object[]}
  */
 export function presetEntries({ patreon, hasPath = () => true }) {
-	return ANIMATION_KINDS.map((kind) => entry(kind, patreon, hasPath));
+	return EFFECT_KINDS.map((kind) => entry(kind, patreon, hasPath));
 }
 
 /** The menus the system's entries go in. */

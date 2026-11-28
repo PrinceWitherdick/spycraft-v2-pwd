@@ -51,6 +51,7 @@ import { membershipContext } from "./membership-context.js";
 import { EditModeMixin } from "./edit-mode.js";
 import { qualityTags } from "./quality-tags.js";
 import { dialogClasses, spycraftDialog } from "../dialogs.js";
+import { featEntry } from "../data-models/agent.js";
 
 /**
  * The button that buys a pick with Reputation or Net Worth (p223), whichever the agent has.
@@ -311,12 +312,7 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 	 */
 	async _onDropItem(event, item) {
 		if (item?.type === "feat" && item.parent !== this.actor) {
-			const asHeld = (feat) => ({
-				id: feat.id, name: feat.name, held: feat.system.held, repeatable: feat.system.repeatable,
-				maxTimes: feat.system.maxTimes ?? null, repeatsDiffer: feat.system.repeatsDiffer, choice: feat.system.choice, pick: feat.system.pick,
-				created: feat._stats?.createdTime ?? 0
-			});
-			const reason = featRefusal(this.actor.itemTypes.feat.map(asHeld), asHeld(item));
+			const reason = featRefusal(this.actor.itemTypes.feat.map(featEntry), featEntry(item));
 			if (reason) {
 				warn(`spycraft.warnings.featRefused.${reason}`, { name: item.name });
 				return null;

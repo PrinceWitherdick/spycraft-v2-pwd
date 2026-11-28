@@ -1,5 +1,5 @@
 import { t } from "../i18n.js";
-import { serialQueue } from "../queries.js";
+import { keyedQueue } from "../queries.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { CONDITIONS, conditionModifiers, expandConditions, gainCondition, sightless, statusBlocked, swappedCondition, unfocused } from "../rules/conditions.js";
 import { onHud, statusOrder } from "../rules/condition-tips.js";
@@ -320,10 +320,9 @@ export async function addStatusFor(actor, id, rounds, flags = null) {
  * Each actor's queue of status removals, keyed by UUID. Two removals at once read the same effects and both asked the
  * server to delete them, and the second failed (`ActiveEffect … does not exist`): a fight deleted as its first turn
  * starts takes flat-footed off as that turn does (M149). Each removal reads the effects once the one before it is done.
- * A queue goes once nothing waits in it, so token actors made and deleted all session leave none behind.
- * @type {Map<string, {queue: (task: () => Promise<unknown>) => Promise<unknown>, pending: number}>}
+ * A queue goes once nothing waits in it (keyedQueue).
  */
-const REMOVAL_QUEUES = new Map();
+const removalQueue = keyedQueue();
 
 /**
  * Take statuses off an actor.
@@ -331,19 +330,10 @@ const REMOVAL_QUEUES = new Map();
  * @param {string[]} ids
  */
 export async function removeStatuses(actor, ids) {
-	const key = actor.uuid;
-	let entry = REMOVAL_QUEUES.get(key);
-	if (!entry) REMOVAL_QUEUES.set(key, (entry = { queue: serialQueue(), pending: 0 }));
-	entry.pending += 1;
-	try {
-		await entry.queue(async () => {
-			const doomed = ids.flatMap((id) => statusEffectsOf(actor, id)).map((effect) => effect.id).filter((id) => actor.effects.has(id));
-			if (doomed.length) await actor.deleteEmbeddedDocuments("ActiveEffect", doomed);
-		});
-	} finally {
-		entry.pending -= 1;
-		if (!entry.pending && REMOVAL_QUEUES.get(key) === entry) REMOVAL_QUEUES.delete(key);
-	}
+	await removalQueue(actor.uuid, async () => {
+		const doomed = ids.flatMap((id) => statusEffectsOf(actor, id)).map((effect) => effect.id).filter((id) => actor.effects.has(id));
+		if (doomed.length) await actor.deleteEmbeddedDocuments("ActiveEffect", doomed);
+	});
 }
 
 /**

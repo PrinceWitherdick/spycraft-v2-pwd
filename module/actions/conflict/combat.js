@@ -3,7 +3,7 @@ import { t } from "../../i18n.js";
 import { combatCue } from "../../rules/conflict-play.js";
 import { SIDES, combatRoundsFor, sideOf } from "../../rules/conflicts.js";
 import { SETTINGS, getSetting } from "../../settings.js";
-import { getConflict, groupPairs } from "./reading.js";
+import { activePairs, getConflict, groupPairs } from "./reading.js";
 import { queued, save } from "./run.js";
 import { HANDLERS } from "./handlers.js";
 
@@ -61,7 +61,7 @@ export async function onCombatDelete(combat) {
  */
 async function combatStep(combat, conflict, newRound) {
 	const state = () => {
-		const pairs = groupPairs(getConflict(conflict.id) ?? conflict).filter((pair) => pair.status === "active");
+		const pairs = activePairs(getConflict(conflict.id) ?? conflict);
 		const step = pairs.every((pair) => ["outside", "paused"].includes(pair.step)) ? "outside" : pairs.every((pair) => pair.step === "choose") ? "choose" : "mixed";
 		const predators = new Set(pairs.flatMap((pair) => pair.sides[sideOf(pair, "predator")].actors));
 		return { pairs, step, picked: pairs.every((pair) => SIDES.every((side) => pair.picked[side])), predators };

@@ -34,6 +34,6 @@ export function toolkitConflictsContext() {
 			const label = t(`spycraft.conflict.types.${key}`);
 			return { key, label, tooltip: t("spycraft.gmToolkit.conflicts.start", { type: label }) };
 		}),
-		rows: conflictList().filter((conflict) => conflict.status === "active").map(conflictRow)
+		rows: conflictList({ active: true }).map(conflictRow)
 	};
 }

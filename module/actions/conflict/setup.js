@@ -34,12 +34,13 @@ import { organizationOf } from "../membership.js";
 import { ruleEffects } from "../../rules/feat-rules.js";
 import { actorRules, targetContext } from "../feat-rules.js";
 import { documentOf as actorOf, sideDriving } from "../vehicle-feats.js";
-import { CONFLICT_VERSION, shipsOnly, sideDrivers, sideVehicles } from "../../rules/chase-fleet.js";
+import { CONFLICT_VERSION, shipsOnly, sideDrivers } from "../../rules/chase-fleet.js";
 import { turningOf } from "../vehicle-qualities.js";
 import { dialogSetup } from "../../rules/conflict-start.js";
 import { SETUP } from "./constants.js";
 import { conflictRoundLength, heldIceMan, knowersOf, levelsOf } from "./reading.js";
 import { coverItemsOf, hackParties } from "./changes.js";
+import { sideVehicleActors } from "./chases.js";
 
 // ---------- Setting up ----------
 
@@ -99,7 +100,7 @@ export function refreshSide(conflict, sideKey) {
 	const side = conflict.sides[sideKey];
 	if (!side) return false;
 	const before = JSON.stringify(side);
-	const vehicles = sideVehicles(side).map(actorOf).filter((actor) => actor?.type === "vehicle");
+	const vehicles = sideVehicleActors(side);
 	const oldDrivers = sideDrivers(side);
 	if (vehicles.length) {
 		const drivers = vehicles.map((vehicle) => vehicle.system.driver ?? "");

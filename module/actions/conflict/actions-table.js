@@ -6,7 +6,7 @@ import { SIDES } from "../../rules/conflicts.js";
 import { CONFLICT_HOOK, SETTINGS, getSetting } from "../../settings.js";
 import { SYSTEM_ID } from "../../system-id.js";
 import { endingMoves } from "./actions-closing.js";
-import { allConflicts, controlsSide, getConflict, groupPairs, sideHelpers } from "./reading.js";
+import { activeConflicts, activePairs, controlsSide, getConflict, groupPairs, sideHelpers } from "./reading.js";
 import { helperRolls, readRoll } from "./rolls.js";
 import { conflictAction, save, sideName } from "./run.js";
 import { HANDLERS } from "./handlers.js";
@@ -79,30 +79,33 @@ function stepDue(conflict, pairs, held) {
  */
 function dueStep(conflict) {
 	const unit = conflict.group?.id ?? conflict.id;
-	const step = stepDue(conflict, conflict.group ? groupPairs(conflict).filter((pair) => pair.status === "active") : [], true);
+	const step = stepDue(conflict, conflict.group ? activePairs(conflict) : [], true);
 	return step ? { step, unit, key: `${unit}|${conflict.round}|${step}` } : null;
 }
 
-/** Keep the tick going while a count runs. */
-function tick() {
+/**
+ * Keep the tick going while a count runs.
+ * @param {boolean} [changed=true] Whether a count started or stopped, which redraws the window's board.
+ */
+function tick(changed = true) {
 	// The second's tick only counts down; a count starting, stopping or running out redraws the window's board.
 	if (counts.size && !ticker) ticker = setInterval(() => Hooks.callAll(AUTO_HOOK, { tick: true }), 1000);
 	if (!counts.size && ticker) {
 		clearInterval(ticker);
 		ticker = null;
 	}
-	Hooks.callAll(AUTO_HOOK);
+	if (changed) Hooks.callAll(AUTO_HOOK);
 }
 
 /**
  * Start, keep or drop the counts, from the conflicts as they are now. Runs on the active GM's client, as conflicts
  * and their linked cards change.
  */
-export function watchAuto() {
+function watchAuto() {
 	if (game.users.activeGM !== game.user) return;
 	const due = new Map();
-	for (const conflict of Object.values(allConflicts())) {
-		if (conflict.status !== "active") continue;
+	let changed = false;
+	for (const conflict of activeConflicts()) {
 		const next = dueStep(conflict);
 		if (next && !due.has(next.unit)) due.set(next.unit, { ...next, id: conflict.id });
 	}
@@ -111,14 +114,18 @@ export function watchAuto() {
 		if (due.get(unit)?.key === entry.key) continue;
 		clearTimeout(entry.timer);
 		counts.delete(unit);
+		changed = true;
 	}
 	for (const [unit, next] of due) {
 		if (counts.has(unit) || spent.has(next.key)) continue;
 		const seconds = AUTO_COUNT[next.step];
 		const timer = setTimeout(() => fire(unit, next.key), seconds * 1000);
 		counts.set(unit, { ...next, at: Date.now() + seconds * 1000, timer });
+		changed = true;
 	}
-	tick();
+	// The conflict's own change has redrawn the window already (ConflictTracker.refresh); only a count's start or stop
+	// redraws it again.
+	tick(changed);
 }
 
 /**
@@ -212,7 +219,7 @@ Object.assign(HANDLERS, {
 	sitOutMissing: {
 		gm: true,
 		async run(conflict) {
-			const pairs = (conflict.group ? groupPairs(conflict) : [conflict]).filter((pair) => pair.status === "active" && pair.step === "roll");
+			const pairs = groupPairs(conflict).filter((pair) => pair.status === "active" && pair.step === "roll");
 			const changed = pairs.filter((pair) => SIDES.some((side) => missingHelpers(pair, side).length));
 			for (const pair of changed) {
 				pair.sitOut = Object.fromEntries(SIDES.map((side) => [side, [...(pair.sitOut?.[side] ?? []), ...missingHelpers(pair, side)]]));

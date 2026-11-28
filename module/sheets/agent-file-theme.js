@@ -9,10 +9,10 @@ import { SYSTEM_ID } from "../system-id.js";
  */
 
 /** Client setting holding the look. */
-export const AGENT_FILE_THEME_SETTING = "agentFileTheme";
+const AGENT_FILE_THEME_SETTING = "agentFileTheme";
 
 /** The looks, each with the classes its window carries. */
-export const AGENT_FILE_THEMES = Object.freeze({
+const AGENT_FILE_THEMES = Object.freeze({
 	paper: Object.freeze(["theme-light", "spycraft-ops--paper"]),
 	terminal: Object.freeze(["theme-dark"])
 });

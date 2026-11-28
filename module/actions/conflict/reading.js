@@ -50,6 +50,13 @@ export const allConflicts = () => Object.fromEntries(Object.entries(foundry.util
 	.map(([id, conflict]) => [id, upgradeConflict(conflict)]));
 
 /**
+ * @returns {object[]} The active conflicts, each in this version's shape: only these are copied, not the ended ones
+ *   kept with their records until they're cleared.
+ */
+export const activeConflicts = () => Object.values(getSetting(SETTINGS.conflicts) ?? {}).filter((conflict) => conflict?.status === "active")
+	.map((conflict) => upgradeConflict(foundry.utils.deepClone(conflict)));
+
+/**
  * @param {string} id
  * @returns {object|null} A copy of the conflict, in this version's shape (upgradeConflict; M158).
  */
@@ -88,12 +95,14 @@ export function rememberedPick(conflict, side) {
 
 /**
  * Conflicts in the order they began, active ones first, a group's pairs together.
+ * @param {object} [options]
+ * @param {boolean} [options.active=false] Only the active ones (activeConflicts).
  * @returns {object[]}
  */
-export function conflictList() {
+export function conflictList({ active = false } = {}) {
 	// A quiet start is hidden from all but the GC and the Predator's players, until the GC tells the Prey (M161 item 6).
 	const shown = (conflict) => !inTheDark(conflict, otherSide(conflict.predator)) || controlsSide(conflict, conflict.predator);
-	return Object.values(allConflicts()).filter(shown).sort((a, b) => (a.status === b.status ? a.created - b.created || (a.group?.order ?? 0) - (b.group?.order ?? 0)
+	return (active ? activeConflicts() : Object.values(allConflicts())).filter(shown).sort((a, b) => (a.status === b.status ? a.created - b.created || (a.group?.order ?? 0) - (b.group?.order ?? 0)
 		: a.status === "active" ? -1 : 1));
 }
 
@@ -109,10 +118,12 @@ export function groupPairs(conflict) {
 }
 
 /**
- * The characters on a side: those who can roll.
- * @param {object} side
- * @returns {Actor[]}
+ * The pairs of a conflict's group still running, in the order they resolve a step (groupPairs).
+ * @param {object} conflict
+ * @returns {object[]}
  */
+export const activePairs = (conflict) => groupPairs(conflict).filter((pair) => pair.status === "active");
+
 /**
  * The least an interrogation's money offer may be: a bribe's minimum for the Prey (Table 6.11 ††, p383, p123; M159).
  * @param {object} conflict
@@ -124,6 +135,11 @@ export function bribeFloor(conflict) {
 	return bribeMinimum({ special: Boolean(system.special), wealth: system.grades?.wealth ?? 0, careerLevel: system.careerLevel ?? 1 });
 }
 
+/**
+ * The characters on a side: those who can roll.
+ * @param {object} side
+ * @returns {Actor[]}
+ */
 export const charactersOf = (side) => (side.actors ?? []).map(actorOf).filter((actor) => actor?.system?.isCharacter);
 
 /**

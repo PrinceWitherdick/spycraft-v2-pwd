@@ -1,7 +1,7 @@
 import { UNDOABLE, undoLeftovers, undoRefusal } from "../../rules/conflict-record.js";
 import { SETTINGS, getSetting } from "../../settings.js";
 import { SYSTEM_ID } from "../../system-id.js";
-import { getConflict, groupPairs } from "./reading.js";
+import { activePairs, getConflict } from "./reading.js";
 import { collectLeftovers } from "./undo-notes.js";
 
 // ---------- Undo the last step (M162 item 2) ----------
@@ -28,7 +28,7 @@ const LAST = new Map();
  * @param {object} conflict
  * @returns {object[]}
  */
-const touched = (action, conflict) => (action.startsWith("group") ? groupPairs(conflict).filter((pair) => pair.status === "active") : [conflict]);
+const touched = (action, conflict) => (action.startsWith("group") ? activePairs(conflict) : [conflict]);
 
 /** @param {object} conflict @returns {{round: number, step: string, status: string}} */
 const placeOf = (conflict) => ({ round: conflict.round, step: conflict.step, status: conflict.status });

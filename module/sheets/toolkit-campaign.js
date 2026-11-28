@@ -1,6 +1,6 @@
 import { campaignSetup } from "../actions/campaign-setup.js";
 import { seasonCampaign } from "../actions/campaign.js";
-import { qualityName, signed, t } from "../i18n.js";
+import { byName, qualityName, signed, t } from "../i18n.js";
 import { CAMPAIGN_QUALITIES, qualitiesXp } from "../rules/campaign-qualities.js";
 import { SETTINGS, safeSetting } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
@@ -31,7 +31,7 @@ export function toolkitCampaignContext() {
 				name: qualityName(key),
 				tooltip: `${t("spycraft.campaign.xp", { xp: signed(CAMPAIGN_QUALITIES[key]?.xp ?? 0) })}. ${t(`spycraft.campaign.qualities.${key}.text`)}`
 			}))
-			.sort((a, b) => a.name.localeCompare(b.name, game.i18n.lang)),
+			.sort(byName),
 		xp: season.qualities.length ? t("spycraft.campaign.seasonXp", { xp: signed(qualitiesXp(new Set(season.qualities))) }) : ""
 	};
 }

@@ -15,7 +15,7 @@ import { changeStanding, formatStanding } from "../gear.js";
 import { intelEffects, removeIntel, settleEffects } from "../intel.js";
 import { documentOf as actorOf } from "../vehicle-feats.js";
 import { CHASE_RESERVE, DAILY_MODIFIERS } from "./constants.js";
-import { allConflicts, charactersOf, conflictRoundLength, controlsSide, getConflict, knowersOf } from "./reading.js";
+import { activeConflicts, allConflicts, charactersOf, conflictRoundLength, controlsSide, getConflict, knowersOf } from "./reading.js";
 import { postBegins, postConflictCard, save, sideName } from "./run.js";
 import { deletedWith } from "../../rules/conflict-start.js";
 import { applyChange, conflictBarred, sideNotes, stealChanges } from "./changes.js";
@@ -29,7 +29,7 @@ import { conflictKind } from "./kinds.js";
  * Take conflicts out of the world, and the picks this client remembers for them (M161 item 5).
  * @param {string[]} ids
  */
-export async function removeConflicts(ids) {
+async function removeConflicts(ids) {
 	if (!ids.length) return;
 	const conflicts = allConflicts();
 	for (const id of ids) delete conflicts[id];
@@ -435,7 +435,7 @@ Object.assign(HANDLERS, {
 			const agent = item?.parent;
 			if (!agent || !actorOf(npc)) return { warning: "spycraft.conflictScenes.noRomanceNpc" };
 			const missions = item.system.missionsActive;
-			const running = Object.values(allConflicts()).find((entry) => entry.status === "active" && entry.lasting?.subplot === subplot);
+			const running = activeConflicts().find((entry) => entry.lasting?.subplot === subplot);
 			if (running) {
 				if (!romanceDue(running.lasting, missions)) return { warning: "spycraft.conflictScenes.romanceDone" };
 				running.lasting = { ...running.lasting, granted: missions };

@@ -17,7 +17,7 @@ export const DOPPELGANGER_KEY = "doppelganger";
 export const DOPPELGANGER_FLAG = "doppelganger";
 
 /** The item flags that mark what's built into a character (module/actions/readiness.js, module/actions/test-subject.js). */
-export const IMPLANT_FLAGS = Object.freeze(["fitted", "naturalAttack"]);
+const IMPLANT_FLAGS = Object.freeze(["fitted", "naturalAttack"]);
 
 /** The NPC quality whose items are fitted into the character (p448). */
 const AUGMENTED = "augmented";

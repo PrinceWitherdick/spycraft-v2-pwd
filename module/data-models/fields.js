@@ -20,6 +20,13 @@ export function healthUpdate(system, track, value) {
 }
 
 /**
+ * An update that sets some of a document's system fields.
+ * @param {Record<string, unknown>} fields By the field's key under system.
+ * @returns {Record<string, unknown>} By `system.<key>`.
+ */
+export const systemFields = (fields) => Object.fromEntries(Object.entries(fields).map(([key, value]) => [`system.${key}`, value]));
+
+/**
  * A whole number that never drops below zero.
  * @param {object} [options]
  * @param {number} [options.initial=0]

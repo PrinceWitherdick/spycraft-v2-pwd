@@ -112,7 +112,7 @@ export function turnReminders(state = {}) {
 }
 
 /** How far Aim's target may move before the Aim is lost (p356). */
-export const AIM_DRIFT = 5;
+const AIM_DRIFT = 5;
 
 /**
  * Whether an Aim's target has moved too far for it (p356): more than 5 ft. since the Aim.

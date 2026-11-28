@@ -3,6 +3,7 @@ import { groupActions } from "../rules/action-groups.js";
 import { applyOpsMotion, bootOps, decodeText } from "../apps/ops/motion.js";
 import { dialogClasses } from "../dialogs.js";
 import { signed, t } from "../i18n.js";
+import { matchesSearch } from "../rules/catalog.js";
 import { fileStamp } from "../rules/file-stamp.js";
 import { meterShare as share } from "../rules/meter.js";
 import { KNOWLEDGE_PIN, PIN_CAP, isPinned, prunePins, togglePin } from "../rules/pins.js";
@@ -215,9 +216,9 @@ export class ModernAgentSheet extends AgentSheet {
 		// already pinned, else the first: it stays put while the copy pressed moves to one with a use left.
 		const actions = new Map(field.actions.flatMap((button) => button.refs.map((ref) => [ref, button])));
 		this.#pinTargets = {
-			skills: [...skills.keys()],
-			itemIds: [...weapons.keys()],
-			refs: [...actions.keys()],
+			skills: new Set(skills.keys()),
+			itemIds: new Set(weapons.keys()),
+			refs: new Set(actions.keys()),
 			buttons: new Map([...actions].map(([ref, button]) => [ref, button.refs]))
 		};
 		const pins = prunePins(this.#onePinEach(this.actor.system.pins), this.#pinTargets);
@@ -277,7 +278,7 @@ export class ModernAgentSheet extends AgentSheet {
 	#isPinTarget({ kind, ref }) {
 		const targets = this.#pinTargets;
 		const there = { skill: targets?.skills, item: targets?.itemIds, action: targets?.refs }[kind];
-		return Boolean(there?.includes(ref));
+		return Boolean(there?.has(ref));
 	}
 
 	/**
@@ -790,14 +791,14 @@ export class ModernAgentSheet extends AgentSheet {
 	#bindGearFilter(initial) {
 		const tab = this.element.querySelector(".spycraft-file-gear");
 		if (!tab) return;
-		let filter = initial ?? "all";
 		const none = tab.querySelector("[data-gear-none]");
 		const apply = () => {
+			const filter = this.#gearFilter ?? initial ?? "all";
 			const rows = [...tab.querySelectorAll(".spycraft-file-gear__list > .spycraft-file-gear-row")];
 			for (const row of rows) row.hidden = filter !== "all" && row.dataset.scope !== filter;
 			if (none) none.hidden = rows.some((row) => !row.hidden);
 		};
-		bindFilterButtons(tab, "gear", filter, (choice) => { filter = this.#gearFilter = choice; }, () => {
+		bindFilterButtons(tab, "gear", this.#gearFilter ?? initial ?? "all", (choice) => { this.#gearFilter = choice; }, () => {
 			apply();
 			ModernAgentSheet.#fitGearLines(tab);
 		});
@@ -885,7 +886,7 @@ export class ModernAgentSheet extends AgentSheet {
 			const narrowed = Boolean(text) || actions;
 			const otherMode = this.element.classList.contains("spycraft-editing") ? ".spycraft-play-only" : ".spycraft-edit-only";
 			const shown = (row) => !row.hidden && !row.closest(otherMode);
-			for (const row of rows) row.hidden = (Boolean(text) && !row.dataset.search.includes(text)) || (actions && row.dataset.hasAction !== "true");
+			for (const row of rows) row.hidden = (Boolean(text) && !matchesSearch(row.dataset.search, text)) || (actions && row.dataset.hasAction !== "true");
 			// Narrowed, a group with rows, none of them shown, goes too; one with no rows to search (edit mode's drop
 			// hints) stays.
 			for (const { group, rows: inGroup } of groups) group.hidden = narrowed && inGroup.length > 0 && !inGroup.some(shown);
@@ -917,19 +918,19 @@ export class ModernAgentSheet extends AgentSheet {
 		const list = this.element.querySelector(".spycraft-field__skills");
 		if (!list) return;
 		const search = list.querySelector("input[data-skill-search]");
-		let filter = initial;
 		const apply = () => {
+			const filter = this.#skillFilter ?? initial;
 			const text = this.#skillSearch.trim().toLocaleLowerCase(game.i18n.lang);
 			for (const row of list.querySelectorAll(".spycraft-list__row[data-search]")) {
 				// Trained shows the skills with ranks, and any pinned (M153).
 				const trained = row.dataset.ranked === "true" || row.dataset.pinned === "true";
-				row.hidden = (text && !row.dataset.search.includes(text)) || (filter === "trained" && !trained);
+				row.hidden = (text && !matchesSearch(row.dataset.search, text)) || (filter === "trained" && !trained);
 				// A focus skill's opened focuses go with its row.
 				const more = row.nextElementSibling?.matches(".spycraft-list__focuses") ? row.nextElementSibling : null;
 				if (more) more.hidden = row.hidden;
 			}
 		};
-		bindFilterButtons(list, "skill", filter, (choice) => { filter = this.#skillFilter = choice; }, apply);
+		bindFilterButtons(list, "skill", this.#skillFilter ?? initial, (choice) => { this.#skillFilter = choice; }, apply);
 		bindSearchField(search, (text) => { this.#skillSearch = text; }, apply);
 		apply();
 	}

@@ -111,7 +111,7 @@ export async function weaponKindArt(category) {
 }
 
 /** @param {string} key A diagram's BOOK_ART key. @returns {string} Our name for it. */
-export const diagramLabel = (key) => t(`spycraft.bookArt.diagrams.${key.replace(/^diagram\./, "")}`);
+const diagramLabel = (key) => t(`spycraft.bookArt.diagrams.${key.replace(/^diagram\./, "")}`);
 
 /** @returns {boolean} Whether this user can open the rulebook at a page. */
 const canOpenPage = () => hasRulebook() && game.user.isGM;

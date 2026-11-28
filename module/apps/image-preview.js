@@ -27,7 +27,7 @@ const MAX_HEIGHT_SHARE = 0.7;
 /** A small icon grows at most this much: past ~3× a raster picture is mush. */
 export const MAX_UPSCALE = 3;
 /** A card that would be less than this many times the drawn picture isn't worth showing. */
-export const MIN_GAIN = 1.4;
+const MIN_GAIN = 1.4;
 /** A short wait before the card opens, so running the pointer down a list of rows doesn't flash one per row. */
 const DELAY = 120;
 
@@ -74,7 +74,7 @@ export function placePreview(anchor, width, height, view) {
 }
 
 /** Take the card down, if one is up. */
-export function removeImagePreview() {
+function removeImagePreview() {
 	document.querySelector(`.${PREVIEW_CLASS}`)?.remove();
 }
 
@@ -86,7 +86,7 @@ const isDark = (img) => schemeOf(img.closest(".application")) === "dark";
  * @param {HTMLImageElement} img
  * @returns {HTMLElement|null} The card.
  */
-export function showImagePreview(img) {
+function showImagePreview(img) {
 	removeImagePreview();
 	const src = img.getAttribute("src");
 	if (!src || !img.isConnected) return null;

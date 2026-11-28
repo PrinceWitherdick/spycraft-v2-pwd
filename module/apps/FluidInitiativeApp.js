@@ -23,12 +23,12 @@ import {
 import { delayCombatant, fluidLabel, initiativeBonus, initiativeMode, pressCombatant, removeFluid, setFluid, turnUndoBlock, undoTurnChange } from "../actions/initiative.js";
 import { rollAttack, weaponSlots } from "../actions/attack.js";
 import { reloadWeapon, shotsLabel, tracksAmmo } from "../actions/ammo.js";
-import { addStatus, removeStatuses, statusAdds } from "../actions/conditions.js";
+import { addStatus, removeStatuses } from "../actions/conditions.js";
 import { taunterOf } from "../actions/condition-play.js";
 import { actorToken } from "../actions/scene.js";
 import { ACTION_DRAG } from "../actions/turn.js";
 import { CONDITIONS } from "../rules/conditions.js";
-import { barText, conditionTooltip, effectRounds } from "../actions/condition-tips.js";
+import { barText, effectRounds, heldTooltip } from "../actions/condition-tips.js";
 import { HAND_SOURCE, PANEL_ATTACKS, PANEL_STANCES, aimLost, conditionBars, handEntered, movementLeft, stanceChoices, standOffAsked, turnReminders } from "../rules/turn-panel.js";
 import { combatantExerted, roundPace, setExerted } from "../actions/exertion.js";
 import { doublesInitiative, raiseOpponentCount } from "../actions/dramatic.js";
@@ -72,6 +72,16 @@ const COMBATANT_ACTIONS = Object.freeze({
 	withdraw: withdrawCombatant,
 	totalDefense: totalDefenseCombatant,
 	fightDefensively: fightDefensivelyCombatant
+});
+
+/** The panel's other actions a hotbar macro may run too, given the combatant and the button's dataset (runAction). */
+const PANEL_ACTIONS = Object.freeze({
+	maneuver: (combatant, data) => startManeuver(combatant.actor, data.maneuver),
+	attackWith: (combatant, data) => rollAttack(combatant.actor, { weapon: data.weapon || null, quick: data.quick === "true" || data.quick === true }),
+	reload: (combatant, data) => reloadOn(combatant.actor, data.weapon),
+	attackAction: (combatant, data) => attackOn(combatant.actor, data.attack),
+	stance: (combatant, data) => changeStance(combatant, data.stance),
+	undoTurn: (combatant) => undoTurnChange(combatant)
 });
 
 /**
@@ -150,8 +160,7 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 		position: { width: 360, height: "auto" },
 		actions: {
 			// The buttons a hotbar macro may run too go through runAction.
-			...Object.fromEntries([...Object.keys(COMBATANT_ACTIONS), "maneuver", "attackWith", "reload", "attackAction", "stance", "undoTurn"]
-				.map((action) => [action, FluidInitiativeApp.#onRun])),
+			...Object.fromEntries([...Object.keys(COMBATANT_ACTIONS), ...Object.keys(PANEL_ACTIONS)].map((action) => [action, FluidInitiativeApp.#onRun])),
 			delay: FluidInitiativeApp.#onDelay,
 			cancelReady: FluidInitiativeApp.#onCancelReady,
 			joint: FluidInitiativeApp.#onJoint,
@@ -200,14 +209,8 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 	 * @param {Record<string, string>} [data] The button's dataset.
 	 */
 	static async runAction(combatant, action, data = {}) {
-		const actor = combatant.actor;
-		if (action in COMBATANT_ACTIONS) return COMBATANT_ACTIONS[action](combatant);
-		if (action === "maneuver") return startManeuver(actor, data.maneuver);
-		if (action === "attackWith") return rollAttack(actor, { weapon: data.weapon || null, quick: data.quick === "true" || data.quick === true });
-		if (action === "reload") return reloadOn(actor, data.weapon);
-		if (action === "attackAction") return attackOn(actor, data.attack);
-		if (action === "stance") return changeStance(combatant, data.stance);
-		if (action === "undoTurn") return undoTurnChange(combatant);
+		if (Object.hasOwn(COMBATANT_ACTIONS, action)) return COMBATANT_ACTIONS[action](combatant);
+		if (Object.hasOwn(PANEL_ACTIONS, action)) return PANEL_ACTIONS[action](combatant, data);
 		return warn("spycraft.turnPanel.unknownAction", { action });
 	}
 
@@ -313,7 +316,7 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 					id,
 					name: t(CONFIG.statusEffects[id].name ?? id),
 					rounds: left === null ? "" : t("spycraft.turnPanel.roundsLeft", { rounds: left }),
-					tip: conditionTooltip(id, { adds: [statusAdds(actor, id)].filter(Boolean), rounds: left }),
+					tip: heldTooltip(actor, id, left),
 					bars: conditionBars(CONDITIONS[id].effects).map((bar) => barText(bar.key, bar.actions)).join("; ")
 				};
 			}));

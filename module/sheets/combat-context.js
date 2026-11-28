@@ -155,7 +155,7 @@ export function statusContext(actor) {
 			held: own.has(id) || held.has(id),
 			rounds: rounds === null ? "" : t("spycraft.conditionTips.roundsShort", { rounds }),
 			// What it does, from its numbers (M155).
-			tip: own.has(id) ? heldTooltip(actor, id) : plainTooltip(id)
+			tip: own.has(id) ? heldTooltip(actor, id, rounds) : plainTooltip(id)
 		};
 	});
 	return {

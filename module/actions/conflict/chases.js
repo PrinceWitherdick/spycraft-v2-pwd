@@ -13,11 +13,18 @@ import { noteLeftover } from "./undo-notes.js";
 // ---------- Chases and vehicles ----------
 
 /**
+ * The vehicles a side rides in, as actors (p367; M158).
+ * @param {object} side
+ * @returns {Actor[]}
+ */
+export const sideVehicleActors = (side) => sideVehicles(side).map(actorOf).filter((actor) => actor?.type === "vehicle");
+
+/**
  * The vehicles a chase's sides ride in, every one of each side's (p367; M158).
  * @param {object} conflict
  * @returns {Actor[]}
  */
-export const chaseSideVehicles = (conflict) => SIDES.flatMap((side) => sideVehicles(conflict.sides[side]).map(actorOf)).filter((actor) => actor?.type === "vehicle");
+export const chaseSideVehicles = (conflict) => SIDES.flatMap((side) => sideVehicleActors(conflict.sides[side]));
 
 /**
  * The speed everyone in a chase goes (Table 6.1 *): the Room's share of the slowest top MPH of every vehicle in it.
@@ -239,7 +246,7 @@ export function chaseOperators(combat) {
 		for (const key of SIDES) {
 			const side = conflict.sides[key];
 			// Each vehicle's driver (M158).
-			const vehicles = sideVehicles(side).map(actorOf).filter((actor) => actor?.type === "vehicle");
+			const vehicles = sideVehicleActors(side);
 			if (vehicles.length) {
 				for (const vehicle of vehicles) if (vehicle.system.driver) operators.add(vehicle.system.driver);
 			} else for (const uuid of side.actors ?? []) if (actorOf(uuid)?.system?.isCharacter) operators.add(uuid);

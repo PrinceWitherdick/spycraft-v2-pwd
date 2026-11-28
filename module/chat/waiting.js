@@ -14,7 +14,7 @@ import { damageWaiting } from "./damage-card.js";
  * what waits on them: a contest roll of theirs, a failed save they may still boost, their Refresh. Each entry scrolls the
  * chat log to its card and flashes it. The GC's Next Round asks once a round while entries wait.
  *
- * Each kind of card says what it waits on itself (registerWaitingCard): the damage card (module/chat/damage-card.js),
+ * Each kind of card says what it waits on itself (WAITING_CARDS): the damage card (module/chat/damage-card.js),
  * the area card (module/actions/area.js), a save's check card (module/actions/save.js) and the contest card
  * (module/actions/contest.js). The list is read from the chat log's newest cards back to the fight's start, and drawn
  * again a frame after a card changes.
@@ -32,20 +32,11 @@ import { damageWaiting } from "./damage-card.js";
  */
 
 /**
- * By flag, what a card carrying it waits on, or null when it waits on nothing.
+ * By flag, what a card carrying it waits on, or null when it waits on nothing. Filled during init (registerWaiting);
+ * the list reads these cards and their changes redraw it.
  * @type {Map<string, (message: ChatMessage, state: object) => WaitingEntry|null>}
  */
 const WAITING_CARDS = new Map();
-
-/**
- * Have the list read the cards carrying a flag: given one of them and its flag's state, `entryOf` says what it waits on.
- * Their changes redraw the list.
- * @param {string} flag
- * @param {(message: ChatMessage, state: object) => WaitingEntry|null} entryOf
- */
-export function registerWaitingCard(flag, entryOf) {
-	WAITING_CARDS.set(flag, entryOf);
-}
 
 /**
  * What a contest card waits on (module/actions/contest.js contestWaiting).
@@ -272,8 +263,8 @@ export async function confirmRoundEnd(combat) {
 
 /** Called during init. */
 export function registerWaiting() {
-	// Each card module's own reading; a flag registered already keeps the one it has.
+	// Each card module's own reading.
 	const cards = [["damage", damageWaiting], ["area", areaWaiting], ["check", saveWaiting], ["contest", contestEntry], ["refresh", refreshEntry]];
-	for (const [flag, entryOf] of cards) if (!WAITING_CARDS.has(flag)) registerWaitingCard(flag, entryOf);
+	for (const [flag, entryOf] of cards) WAITING_CARDS.set(flag, entryOf);
 	for (const hook of ["createChatMessage", "updateChatMessage", "deleteChatMessage"]) Hooks.on(hook, onCardChange);
 }

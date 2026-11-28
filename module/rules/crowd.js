@@ -16,17 +16,21 @@ export const NPC_HEALTH_MODES = Object.freeze(["none", "word", "bars"]);
 const DOWN = Object.freeze(["dead", "dying", "unconscious", "helpless", "broken"]);
 
 /** The Damage save's DC a standard NPC's bar runs down to: at 20 or more, most saves fail (p334). */
-export const STANDARD_BAR_DC = 20;
+const STANDARD_BAR_DC = 20;
 
 /**
  * The scene damage that makes a standard NPC's Damage save DC 20 (p334), the full length of its bar.
  * @returns {number}
  */
 export function standardBarCap() {
+	return STANDARD_BAR_CAP;
+}
+
+const STANDARD_BAR_CAP = (() => {
 	let damage = 0;
 	while (damageSaveDc(damage) < STANDARD_BAR_DC) damage++;
 	return damage;
-}
+})();
 
 /**
  * A standard NPC's health as a bar (p334): what's left of the scene damage that makes its Damage save DC 20. Scene
@@ -135,17 +139,14 @@ export function surprisePick(entries, pick) {
 
 /**
  * The nearest opponent a group attack's member can see (M154), when the GC targets no one: the closest by the grid,
- * ties to the first listed.
- * @param {{id: string, feet: number|null, seen: boolean}[]} candidates
+ * ties to the first listed. `seen` may be a function, asked nearest first only until one is seen, as seeing is the
+ * costly test.
+ * @param {{id: string, feet: number|null, seen: boolean|(() => boolean)}[]} candidates
  * @returns {string|null}
  */
 export function nearestSeen(candidates) {
-	let best = null;
-	for (const candidate of candidates) {
-		if (!candidate.seen || !Number.isFinite(candidate.feet)) continue;
-		if (!best || candidate.feet < best.feet) best = candidate;
-	}
-	return best?.id ?? null;
+	const near = candidates.filter((candidate) => Number.isFinite(candidate.feet)).sort((a, b) => a.feet - b.feet);
+	return near.find((candidate) => (typeof candidate.seen === "function" ? candidate.seen() : candidate.seen))?.id ?? null;
 }
 
 /**

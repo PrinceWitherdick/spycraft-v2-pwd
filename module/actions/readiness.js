@@ -15,6 +15,7 @@ import { actorSize } from "./grapple.js";
 import { weaponJammed } from "./critical-miss.js";
 import { combatantOf } from "./initiative.js";
 import { spycraftDialog } from "../dialogs.js";
+import { systemFields } from "../data-models/fields.js";
 
 /**
  * Weapons in hand (module/rules/readiness.js, p349, p358–359): drawing,
@@ -137,8 +138,8 @@ async function chargeHandling(actor, weapon = null, { readying = false, stowed =
 		...(time === incidental.time && !joins && !full && !(readying && readiedSingly(weapon?.system)) ? incidental.fields : {}),
 		...(oneHanded ? { drawOpen: !joins } : {})
 	};
-	const changed = Object.entries(marks).filter(([key, value]) => system[key] !== value);
-	if (changed.length && combatant.isOwner) await combatant.update(Object.fromEntries(changed.map(([key, value]) => [`system.${key}`, value])));
+	const changed = Object.fromEntries(Object.entries(marks).filter(([key, value]) => system[key] !== value));
+	if (!foundry.utils.isEmpty(changed) && combatant.isOwner) await combatant.update(systemFields(changed));
 	// Only a holster, sling or grip that changes the count needs the readying counted.
 	if (charged && (handling?.readyCount || handling?.firstReadyCount)) await readiedCount(actor, combatant, weapon, handling);
 	return charged;

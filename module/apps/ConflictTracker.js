@@ -9,6 +9,7 @@ import { QUICK_VERSIONS, quickCancellable, quickHack, quickInterrogation, quickM
 import { RATINGS } from "../rules/organizations.js";
 import {
 	AUTO_HOOK,
+	activePairs,
 	advantageEntry,
 	autoCountdown,
 	canTwist,
@@ -534,7 +535,6 @@ export class ConflictTracker extends SingletonApp {
 			startTransfer: ConflictTracker.#onTransfer,
 			inflict: ConflictTracker.#onInflict,
 			quickVersion: ConflictTracker.#onQuick,
-			cancelQuick: ConflictTracker.#onSimple,
 			leapAboard: ConflictTracker.#onLeap,
 			fightRead: ConflictTracker.#onFight,
 			fightPredator: ConflictTracker.#onFight,
@@ -566,9 +566,7 @@ export class ConflictTracker extends SingletonApp {
 			delete: ConflictTracker.#onDelete,
 			// Starting and keeping conflicts (M161).
 			clearEnded: ConflictTracker.#onClearEnded,
-			tellPrey: ConflictTracker.#onSimple,
-			// The record, undo and teaching (M162).
-			undo: ConflictTracker.#onSimple,
+			// The record and teaching (M162).
 			showRecord: ConflictTracker.#onShowRecord,
 			conflictHelp: ConflictTracker.#onHelp,
 			openIntel: () => IntelApp.open()
@@ -602,9 +600,6 @@ export class ConflictTracker extends SingletonApp {
 
 	/** The round of the history on show under the board, `{id, index}` (M162 item 1). */
 	#record = null;
-
-	/** Whether Enter is listened for on the window (M162 item 6). */
-	#keys = false;
 
 	/** What this user's call to action was on each conflict, for the nudges (M160 item 1). */
 	static seen = new Map();
@@ -1247,10 +1242,12 @@ export class ConflictTracker extends SingletonApp {
 
 	/**
 	 * Count the board's seconds down in place, without drawing it again (M160 item 2).
-	 * @returns {boolean} Whether the board shows the count running for the conflict on show, so it could.
+	 * @returns {boolean} Whether the board needs no redraw: it shows no count, or the one running, counted down here.
 	 */
 	tickCount() {
 		const line = this.element?.querySelector(".spycraft-conflict__auto[data-step]");
+		// The board shown has no count to draw: another conflict's is ticking. Its start and stop redraw the board.
+		if (!line) return true;
 		const stored = line && this.selected ? getSetting(SETTINGS.conflicts)?.[this.selected] : null;
 		const count = game.user.isGM && stored?.status === "active" ? autoCountdown(stored) : null;
 		if (!count || count.step !== line.dataset.step) return false;
@@ -1286,10 +1283,8 @@ export class ConflictTracker extends SingletonApp {
 	 * Enter takes the step's main action, when nothing that takes Enter itself has focus (M162 item 6).
 	 * @override
 	 */
-	async _onRender(context, options) {
-		await super._onRender(context, options);
-		if (this.#keys) return;
-		this.#keys = true;
+	async _onFirstRender(context, options) {
+		await super._onFirstRender(context, options);
 		this.element.addEventListener("keydown", (event) => {
 			if (!entersMain(event, event.target?.tagName)) return;
 			const button = this.element.querySelector(".spycraft-conflict__stage [data-main]:not([disabled])");
@@ -1332,11 +1327,21 @@ export class ConflictTracker extends SingletonApp {
 		const conflict = getConflict(this.selected);
 		if (!conflict) return;
 		const { side, strategy } = target.dataset;
+		await this.#pick(conflict, side, strategy);
+	}
+
+	/**
+	 * Pick a side's card, then move on to a hand that still has to pick.
+	 * @param {object} conflict
+	 * @param {string} side
+	 * @param {string} strategy
+	 */
+	async #pick(conflict, side, strategy) {
 		const answer = await conflictAction("pick", { id: conflict.id, side, strategy });
 		if (!answer?.picked) return;
 		// The world only records that a side has picked, and the active GC's client which; anyone else keeps their own.
 		if (game.users.activeGM !== game.user) await rememberPick(conflict, side, strategy, answer.picked);
-		// Move on to a hand that still has to pick. The saved pick draws the rest again.
+		// The saved pick draws the rest again.
 		this.#hand = null;
 		this.render({ parts: ["stage"] });
 	}
@@ -1359,7 +1364,6 @@ export class ConflictTracker extends SingletonApp {
 		input.dispatchEvent(new Event("input", { bubbles: true }));
 	}
 
-	/** Buttons whose action needs only the conflict. */
 	/**
 	 * A move with no handler of its own above runs as the conflict's action of that name (module/actions/conflict/
 	 * handlers.js), so a new move needs only its handler and its button.
@@ -1402,7 +1406,7 @@ export class ConflictTracker extends SingletonApp {
 	static async #onNext(_event, target) {
 		const conflict = getConflict(this.selected);
 		if (!conflict) return;
-		const pairs = conflict.group ? groupPairs(conflict).filter((pair) => pair.status === "active") : [conflict];
+		const pairs = conflict.group ? activePairs(conflict) : [conflict];
 		const left = pairs.reduce((sum, pair) => sum + pendingChanges(pair).length, 0);
 		if (left && !await this.#goOn("spycraft.conflict.table.changesTitle", t("spycraft.conflict.table.changesLeft", { count: left }))) return;
 		// A round of a day or more asks before it moves the game clock (M161 item 5).
@@ -1451,11 +1455,7 @@ export class ConflictTracker extends SingletonApp {
 		const cards = npcCards(handOptions(conflict, side));
 		const strategy = target.dataset.action === "npcBest" ? bestCards(cards)[0] : randomCard(cards, () => Math.random());
 		if (!strategy) return warn("spycraft.conflict.table.noLegal");
-		const answer = await conflictAction("pick", { id: conflict.id, side, strategy });
-		if (!answer?.picked) return;
-		if (game.users.activeGM !== game.user) await rememberPick(conflict, side, strategy, answer.picked);
-		this.#hand = null;
-		this.render({ parts: ["stage"] });
+		await this.#pick(conflict, side, strategy);
 	}
 
 	/** The winner's player asks for an ending move, which the GC confirms (M160 item 8). */
@@ -1716,7 +1716,7 @@ export class ConflictTracker extends SingletonApp {
 function nudge({ fresh = true } = {}) {
 	// The GC's badges are the window's own; nothing here is for them.
 	if (game.user.isGM) return;
-	const active = conflictList().filter((conflict) => conflict.status === "active");
+	const active = conflictList({ active: true });
 	const ctas = new Map(active.map((conflict) => [conflict.id, ctaOf(conflict)]));
 	const { nudge: ids, seen } = nudges(ConflictTracker.seen, active.map((conflict) => ({ id: conflict.id, cta: ctas.get(conflict.id) })), { fresh });
 	ConflictTracker.seen = seen;
@@ -1744,7 +1744,7 @@ function nudge({ fresh = true } = {}) {
  */
 export function conflictsAlongside(combat) {
 	if (!combat) return [];
-	return conflictList().filter((conflict) => conflict.status === "active" && conflict.combat === combat.id).map((conflict) => {
+	return conflictList({ active: true }).filter((conflict) => conflict.combat === combat.id).map((conflict) => {
 		const cta = ctaOf(conflict);
 		const act = cta.tone === "act";
 		return {

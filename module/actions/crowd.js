@@ -2,7 +2,7 @@ import { cardAllows, cardState } from "../chat/check-card.js";
 import { flagState, flaggedMessages, onCardClick, postCard, renderCard } from "../chat/cards.js";
 import { t, warn } from "../i18n.js";
 import { cardOutcome } from "../rules/check-card.js";
-import { NPC_HEALTH_MODES, attacksTogether, groupCounts, groupRow, healthWord, nearestSeen, showsWord, toughLeft } from "../rules/crowd.js";
+import { NPC_HEALTH_MODES, attacksTogether, groupCounts, groupRow, healthWord, nearestSeen, showsWord } from "../rules/crowd.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { shotsLabel, tracksAmmo } from "./ammo.js";
 import { rollAttack, weaponSlots, weaponsOf } from "./attack.js";
@@ -79,13 +79,6 @@ export function readiedShots(actor) {
 		tooltip: t("spycraft.squad.shots", { weapon: weapon.name, loaded: ammo.loaded, capacity: ammo.capacity })
 	};
 }
-
-/**
- * A standard NPC's pips for the failed saves tough still absorbs (p334), for the GC's tracker row.
- * @param {Actor} actor
- * @returns {number}
- */
-export const toughPips = (actor) => (actor?.system?.damageKind === "standard" ? toughLeft(actor.system.tough, actor.system.toughUsed) : 0);
 
 /* -------------------------------------------- */
 /*  Defeated as they drop                        */
@@ -182,7 +175,7 @@ export const mayAttackTogether = (tokens) => attacksTogether(tokens.map((token) 
 function nearestOpponent(token) {
 	const candidates = (canvas.tokens?.placeables ?? []).filter((other) => other !== token && other.actor && opposing(token, other)
 		&& !other.actor.system?.conditionEffects?.noActions && !other.actor.statuses.has("dead"));
-	const id = nearestSeen(candidates.map((other) => ({ id: other.id, feet: distanceBetween(token, other), seen: perceivesToken(token, other) })));
+	const id = nearestSeen(candidates.map((other) => ({ id: other.id, feet: distanceBetween(token, other), seen: () => perceivesToken(token, other) })));
 	const found = candidates.find((other) => other.id === id);
 	return found ? { token: found, actor: found.actor } : null;
 }

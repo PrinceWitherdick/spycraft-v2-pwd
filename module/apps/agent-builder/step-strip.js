@@ -14,7 +14,7 @@ const COMPACT = "spycraft-builder__rail--compact";
  * Lay the strip out: everything first, then fewer words for as long as its steps wrap to a second row.
  * @param {HTMLElement} rail The builder's `.spycraft-builder__rail`.
  */
-export function fitStepStrip(rail) {
+function fitStepStrip(rail) {
 	const list = rail.querySelector(".spycraft-builder__steps");
 	if (!list) return;
 	const labels = [...list.querySelectorAll(".spycraft-builder__step-button:not(.spycraft-builder__step-button--current) .spycraft-builder__step-label")];

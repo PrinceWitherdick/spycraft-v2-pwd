@@ -109,7 +109,8 @@ export function registerHintReach() {
 	document.addEventListener("pointermove", (event) => {
 		pointer.x = event.clientX;
 		pointer.y = event.clientY;
-		if (frame) return;
+		// Nothing waits for its words or is open on them: no frame to check.
+		if (frame || !(waiting || opened)) return;
 		frame = requestAnimationFrame(() => {
 			frame = null;
 			const manager = game.tooltip;

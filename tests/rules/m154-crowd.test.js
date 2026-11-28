@@ -147,6 +147,18 @@ describe("attacking with a group (M154)", () => {
 		expect(nearestSeen([{ id: "hidden", feet: 5, seen: false }])).toBeNull();
 	});
 
+	it("asks who's seen nearest first, only until one is", () => {
+		const asked = [];
+		const seen = (id, answer) => () => (asked.push(id), answer);
+		expect(nearestSeen([
+			{ id: "far", feet: 40, seen: seen("far", true) },
+			{ id: "tie", feet: 15, seen: seen("tie", true) },
+			{ id: "hidden", feet: 5, seen: seen("hidden", false) },
+			{ id: "later", feet: 15, seen: seen("later", true) }
+		])).toBe("tie");
+		expect(asked).toEqual(["hidden", "tie"]);
+	});
+
 	it("rows each attack and counts the hits still to roll", () => {
 		const rows = [
 			groupRow({ success: true, threat: true }, false),
