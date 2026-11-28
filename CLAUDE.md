@@ -9,9 +9,10 @@ time; the roadmap says which is which. The agent file (`docs/plans/m148-m154-age
 in two themes (green terminal and white paper, paper the default), M149 (the frame, file card and rail), M150 (the Field
 tab), M151 (the Abilities tab), M152 (the other tabs) and M153 (pins) built. Weapon effects
 (`docs/plans/m155-m163-weapon-effects.md`) has M155–M157 built; M158–M163 are planned, as is M154 (off hold, after Alex
-has played on it). The feat tree view (`docs/plans/m164-m165-feat-tree.md`): M164 built, its smoke tests written and
-not yet run in Foundry; M165 planned. M166 (Dramatic Conflicts from the GC Toolkit,
-`docs/plans/m166-toolkit-conflicts.md`) is built, its smoke tests written and not yet run in Foundry.
+has played on it). The feat tree view (`docs/plans/m164-m165-feat-tree.md`): M164 built and smoke-tested; M165
+planned. M166 (Dramatic Conflicts from the GC Toolkit, `docs/plans/m166-toolkit-conflicts.md`) is built and
+smoke-tested (`gm-toolkit` and `layout` batches, 2026-11-27).
+M167–M175 (Alex's UI list of 2026-11-27, `PLAN.md`) are built and smoke-tested.
 Nothing has been released yet. M54's release tooling is in place, but the rename the Spycraft name needs waits on the
 IP owners, and Alex handles that.
 
@@ -112,13 +113,21 @@ against the next entry in a row. The rules are in `docs/design/classic-style.md`
   is left out. Size both
   from one custom property, and trim the control's words to their capitals so they still sit in its middle. The layout
   audit's `field` check measures it.
+- **Scrollers reach the window's foot.** A scrolling tab, rail or form with nothing drawn below it runs to the window's
+  bottom edge and pads its own foot; the window's body has no bottom padding. The audit's `foot` check measures it.
+  With nothing beside it on the right, it also reaches into the window's right padding (keeping 3px of its own), so its
+  scrollbar sits on the window's edge as the agent sheet's does. The audit's `edge` check measures that. A framed
+  panel that scrolls (the agent sheet's rail) is the exception: it stands off the foot by the gap it stands under the
+  title bar, so its frame is whole.
+- **A heading's button stands clear of its rule.** A boxed button in a heading with a rule under it sits at least 2px
+  above the rule (`spycraft.css` pads such a heading's foot 3px). The audit's `rule` check measures it.
 - The batch measures at 1×. For a new chip or button, also run the `text-centring` skill at 1.25× and 1.5×.
 
 ## Releases
 
 - A checkout loads the unbundled `spycraft.js`. A release loads `dist/spycraft.js`, and
   `scripts/release.js` writes that into the release's own `system.json`.
-- The test macros (`tests/macros`, the `testMacros` setting) ship in every release. Don't strip them.
+- The test macros (`tests/macros`) ship in every release and every GC's world is given them. Don't strip them.
 - Pushing a `v*` tag runs `.github/workflows/release.yml`, which drafts a GitHub release. Push a tag
   only when Alex asks for a release. CHANGELOG.md needs a section for the version.
 - Before tagging, `npm run smoke -- --bundle --batch boot` checks that the bundle boots.
@@ -130,6 +139,6 @@ against the next entry in a row. The rules are in `docs/design/classic-style.md`
 - `docs/design/classic-style.md`: the Classic sheets' style guide (tokens and shared pieces in `styles/classic.css`).
 - `docs/design/ops-style.md`: the ops look's style guide, for the Intel Phase window, the mission globe and the
   Toolkit's Intel files (tokens and shared pieces in `styles/ops.css`).
-- `docs/ROADMAP.md`: milestones M0–M165.
+- `docs/ROADMAP.md`: milestones M0–M175.
 - `CHANGELOG.md`: what each release holds.
 - `docs/LEGAL.md`: the OGL and Product Identity rules.

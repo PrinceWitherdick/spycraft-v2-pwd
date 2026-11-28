@@ -1293,7 +1293,7 @@ The audit's pages were off: fuel is on p227, the drones on p294 and p297, their 
 - CHANGELOG.md starts with an "Unreleased" section covering M1–M55.
 - `npm run smoke -- --bundle --batch boot` boots the bundle in a sandbox, as a release would.
 - The README and CLAUDE.md describe the system as it is now.
-- The test macros and the `testMacros` setting ship in every release (Alex's call, 2026-10-26).
+- The test macros ship in every release (Alex's call, 2026-10-26), and since 2026-11-27 every GC's world is given them, with no setting.
 - The archetypes' Interests, subplots and contacts are keys. Their words are in `languages/en.json` under
   `spycraft.archetypes.<key>`.
 - Not done: the rename. The Spycraft name is Product Identity, so the system needs a new name (with a migration for the
@@ -6237,7 +6237,7 @@ The briefs are in `docs/plans/m164-m165-feat-tree.md`.
 ### M165: The feat tree as its own window (planned)
 Opened from the sheet, the Catalog Browser and a feat; built after M164 passes its smoke run.
 
-### M166: Dramatic Conflicts from the GC Toolkit (built; not yet smoke-tested in Foundry)
+### M166: Dramatic Conflicts from the GC Toolkit (built; smoke-tested 2026-11-27)
 A second door to the New Conflict dialog and the tracker, from the GC's own sheet. It adds no rules and stores nothing.
 Built on a branch as "M148" before `develop`'s own M148 and M161 landed, and renumbered when it was merged.
 - **The dialog is M161's.** The branch's own `module/apps/new-conflict.js` and `sceneRoles` were dropped in the merge:
@@ -6261,6 +6261,56 @@ Built on a branch as "M148" before `develop`'s own M148 and M161 landed, and ren
   chase and keeps up". The layout batch's Toolkit test starts a chase first, so a row is drawn, and expects at least 12
   chips on the main page. Still to do on the Foundry machine: `npm run smoke -- --batch gm-toolkit`, `--batch layout`,
   and the `text-centring` skill on the chips and the row at 1.25× and 1.5×.
+
+## Alex's UI list (M167–M175, 2026-11-27)
+Nine small improvements, one milestone each, from `PLAN.md`. Built and smoke-tested together.
+
+### M167: Test macros always given; every shown setting on the Settings page (built)
+The `testMacros` setting is gone: every GC's world is given the test macros once (one deleted stays deleted). The
+Settings page now offers every `config: true` setting: new GC-only groups "Reading the map" (the 15 `mapReading*`
+ticks) and "Animations and effects", and the missing ones added to the game, the fight and this browser. A smoke test
+in `gm-toolkit.smoke.js` fails if one is ever left off. No other setting was cut (PLAN.md Q1 is still open).
+
+### M168: Search on the Settings page (built)
+A search box under the page's intro filters the rows in place (every word must appear in the row's label, hint,
+choices or group: `settingMatches` in `module/rules/settings-tab.js`), hides emptied groups and says when nothing
+matches. It keeps its query across redraws and never writes to the actor. On the GC Toolkit and the Classic agent sheet.
+
+### M169: Drive's focuses under Ground, Air and Water (built)
+`FOCUS_KINDS` (`module/config.js`) and `focusKindOrder` (`module/rules/focus-kinds.js`): in the builder's Skills
+step and on both agent sheets, Drive's twelve focuses sit under three captions, each kind's four rows indented (p126);
+a focus of no kind comes last under "Other".
+
+### M170: The feat tree grows taller, never sideways (built)
+Bands no longer scroll: a wide chain's steps narrow and their names wrap (the widest chain is three steps; a vitest
+holds that). The connectors' SVG was measured with itself in the way, an unsized SVG's 300px holding narrow bands wide;
+it's now zeroed before measuring. M164's smoke tests ran for the first time and pass.
+
+### M171: The builder's summary on the right (built)
+A `summary` part right of the step (`templates/apps/builder/summary.hbs`); the rail holds only the steps. The window
+opens at 1180px; under 62rem of content the summary drops under the steps.
+
+### M172: The book's class pictures in the builder (built)
+With an import that saved class portraits, the class cards and the chosen class's header show them
+(`module/apps/agent-builder/class-art.js`); without one, the icons as before. An open builder redraws when an import
+finishes. `setBookTextForTests` in `module/importer/book-text.js` stands in for an import in the smoke tests.
+
+### M173: A sheet's dialogs stay in front of it (built)
+`module/apps/window-owner.js`: every `spycraftDialog` is adopted by the window it was opened from (the one named, or
+the window in front), and the gear pickers and Respec window by theirs; raising a window raises what it adopted. The
+builder, item sheets and the Catalog are not kept in front (PLAN.md Q4).
+
+### M174: The system's own Create Actor window (built)
+The sidebar's Create Actor opens a list after stonetop-pwd's (`module/apps/create-actor.js`,
+`module/rules/create-actor.js`): Agent (the builder, for a chosen player), Blank agent, Premade agent, NPC, Vehicle,
+Organization and, while the world has none, GC Toolkit. A player goes straight to the builder. A call naming its types
+or a compendium keeps core's form.
+
+### M175: The GC's campaign setup (built)
+`module/apps/CampaignSetupApp.js`: the agents' Organization (with real intelligence services and generic names to
+pick; none from the Spycraft setting), the campaign's name, the starting level and initiative, asked once when a GC
+first opens the world and reopened from the Settings page. New agents take the two names where theirs are blank (a
+Freelancer no Organization). Smoke worlds start with it seen (`scripts/sandbox.js`).
 
 ## Before going public
 See "Before any public release" in `docs/LEGAL.md`, and M54's rename. The Spycraft name is Product Identity.

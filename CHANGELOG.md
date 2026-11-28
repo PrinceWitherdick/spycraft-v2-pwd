@@ -9,6 +9,9 @@ and drafts the release with that section as its notes.
 Nothing has been released yet. This is everything built so far, by roadmap milestone (docs/ROADMAP.md).
 
 ### Characters
+- The builder shows its summary to the right of the step, shows the book's class pictures once the book is imported,
+  and its feat tree grows taller instead of scrolling sideways; Drive's focuses sit under Ground, Air and Water on
+  the sheets and in the builder (M169–M172).
 - The long tail of class abilities and feats (M126):
   - Red Herrings spoils a square: searches and Forensics there are 15 harder, and the Cleaner may activate their
     errors from anywhere.
@@ -945,6 +948,13 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
   - Voice control works a Housing that isn't carried, as Remote control does.
 
 ### For the GC
+- A Campaign Setup window asks a GC, once, for the agents' Organization (with ready-made names to pick), the
+  campaign's name, the starting level and the initiative rules; new agents take the names (M175).
+- The sidebar's Create Actor opens the system's own list: an agent through the builder, a blank or premade agent, an
+  NPC, a vehicle, an Organization or the GC Toolkit (M174).
+- The Settings page has a search box, and offers every setting Foundry's own window shows, map reading and
+  animations included; the test macros are always given, with no setting (M167, M168).
+- A sheet's dialogs and pickers stay in front of the sheet when it's clicked (M173).
 - GC events and the mission (M125):
   - An event card's Bring them in makes the event's NPCs from their samples at its Tier, in an Events folder, with
     tokens beside its target. The GC picks a sample where the book names none.
