@@ -63,7 +63,9 @@ describe("org", () => {
 		// A goal past the Rating is muted, and says why.
 		change(sheet.element.querySelector("input[name='system.ratings.goals']"), 1);
 		const muted = await waitFor(() => sheet.element.querySelector(".tab[data-tab=power] tr.spycraft-muted[data-index='1']"), { message: "the muted goal" });
-		expect(muted.dataset.tooltip, "the muted goal's tooltip").toContain(loc("spycraft.organization.ratings.goals"));
+		// The reason is on the goal's name (its pick, in edit mode), not the whole row.
+		expect(muted.dataset.tooltip, "the row carries no hint").toBe(undefined);
+		expect(muted.querySelector("[data-tooltip]")?.dataset.tooltip, "the muted goal's tooltip").toContain(loc("spycraft.organization.ratings.goals"));
 		expectClean(sheet.element, "the organization sheet after edits");
 	}, SLOW);
 

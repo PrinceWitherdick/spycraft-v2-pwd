@@ -63,9 +63,9 @@
 			</thead>
 			<tbody>
 				{{#each goals}}
-				<tr data-index="{{index}}"{{#if inactive}} class="spycraft-muted" data-tooltip="{{@root.goalsInactive}}"{{/if}}>
+				<tr data-index="{{index}}"{{#if inactive}} class="spycraft-muted"{{/if}}>
 					{{#if @root.editMode}}
-					<td><select name="system.goals.{{index}}.key" aria-label="{{localize 'spycraft.organization.goal'}}">{{selectOptions @root.goalOptions selected=key}}</select></td>
+					<td><select name="system.goals.{{index}}.key" aria-label="{{localize 'spycraft.organization.goal'}}"{{#if inactive}} data-tooltip="{{@root.goalsInactive}}"{{/if}}>{{selectOptions @root.goalOptions selected=key}}</select></td>
 					<td>{{activity}}</td>
 					<td>
 						<div class="spycraft-worksheet__cell">
@@ -74,7 +74,7 @@
 						</div>
 					</td>
 					{{else}}
-					<td>{{label}}</td>
+					<td><span{{#if inactive}} data-tooltip="{{@root.goalsInactive}}"{{/if}}>{{label}}</span></td>
 					<td>{{activity}}</td>
 					<td>{{means}}</td>
 					{{/if}}
@@ -105,9 +105,9 @@
 			</thead>
 			<tbody>
 				{{#each turningPoints}}
-				<tr data-index="{{index}}"{{#if inactive}} class="spycraft-muted" data-tooltip="{{@root.historyInactive}}"{{/if}}>
+				<tr data-index="{{index}}"{{#if inactive}} class="spycraft-muted"{{/if}}>
 					{{#if @root.editMode}}
-					<td><select name="system.turningPoints.{{index}}.key" aria-label="{{localize 'spycraft.organization.turningPoint'}}">{{selectOptions @root.turningPointOptions selected=key}}</select></td>
+					<td><select name="system.turningPoints.{{index}}.key" aria-label="{{localize 'spycraft.organization.turningPoint'}}"{{#if inactive}} data-tooltip="{{@root.historyInactive}}"{{/if}}>{{selectOptions @root.turningPointOptions selected=key}}</select></td>
 					<td>
 						{{#if triumphant}}
 						<select name="system.turningPoints.{{index}}.check" aria-label="{{localize 'spycraft.organization.worksheet.supportedSkillCheck'}}">{{selectOptions @root.checkOptions selected=check}}</select>
@@ -120,7 +120,7 @@
 						</div>
 					</td>
 					{{else}}
-					<td>{{label}}</td>
+					<td><span{{#if inactive}} data-tooltip="{{@root.historyInactive}}"{{/if}}>{{label}}</span></td>
 					<td>{{supports}}</td>
 					<td>{{details}}</td>
 					{{/if}}
@@ -172,7 +172,7 @@
 				{{/each}}
 			</tbody>
 		</table>
-		<table class="spycraft-table spycraft-worksheet__table spycraft-worksheet__picks" data-tooltip="{{localize 'spycraft.organization.picksHint'}}">
+		<table class="spycraft-table spycraft-worksheet__table spycraft-worksheet__picks">
 			<colgroup><col class="spycraft-worksheet__col-label"><col><col></colgroup>
 			<thead>
 				<tr>
@@ -183,7 +183,7 @@
 			</thead>
 			<tbody>
 				{{#each picks}}
-				<tr><th scope="row">{{label}}</th><td>{{coverIdentity}}</td><td>{{legalImmunity}}</td></tr>
+				<tr><th scope="row"><span data-tooltip="{{localize 'spycraft.organization.picksHint'}}">{{label}}</span></th><td>{{coverIdentity}}</td><td>{{legalImmunity}}</td></tr>
 				{{/each}}
 			</tbody>
 		</table>
@@ -206,14 +206,14 @@
 			</thead>
 			<tbody>
 				{{#each sites}}
-				<tr data-index="{{index}}"{{#if inactive}} class="spycraft-muted" data-tooltip="{{@root.sitesInactive}}"{{/if}}>
+				<tr data-index="{{index}}"{{#if inactive}} class="spycraft-muted"{{/if}}>
 					<td>
 						<div class="spycraft-worksheet__cell">
 							<label class="spycraft-tick-target" data-tooltip="{{localize 'spycraft.organization.operational'}}"><input type="checkbox" name="system.sites.{{index}}.operational" {{checked operational}} aria-label="{{localize 'spycraft.organization.operational'}}"></label>
 							{{#if @root.editMode}}
-							<select name="system.sites.{{index}}.key" aria-label="{{localize 'spycraft.organization.site'}}">{{selectOptions @root.siteOptions selected=key}}</select>
+							<select name="system.sites.{{index}}.key" aria-label="{{localize 'spycraft.organization.site'}}"{{#if inactive}} data-tooltip="{{@root.sitesInactive}}"{{/if}}>{{selectOptions @root.siteOptions selected=key}}</select>
 							{{else}}
-							<span>{{label}}</span>
+							<span{{#if inactive}} data-tooltip="{{@root.sitesInactive}}"{{/if}}>{{label}}</span>
 							{{/if}}
 						</div>
 					</td>
@@ -238,8 +238,8 @@
 		{{/if}}
 		<table class="spycraft-table spycraft-worksheet__labels">
 			<tbody>
-				<tr data-tooltip="{{localize 'spycraft.organization.headquartersHint'}}">
-					<th scope="row">{{localize "spycraft.organization.headquarters"}}</th>
+				<tr>
+					<th scope="row"><span data-tooltip="{{localize 'spycraft.organization.headquartersHint'}}">{{localize "spycraft.organization.headquarters"}}</span></th>
 					<td>
 						{{#if editMode}}
 						<input type="text" name="system.headquarters" value="{{system.headquarters}}" aria-label="{{localize 'spycraft.organization.headquarters'}}" autocomplete="off">
@@ -288,8 +288,8 @@
 		</table>
 		<table class="spycraft-table spycraft-worksheet__labels">
 			<tbody>
-				<tr data-tooltip="{{localize 'spycraft.organization.parentHint'}}">
-					<th scope="row">{{localize "spycraft.organization.parent"}}</th>
+				<tr>
+					<th scope="row"><span data-tooltip="{{localize 'spycraft.organization.parentHint'}}">{{localize "spycraft.organization.parent"}}</span></th>
 					<td>
 						{{#if editMode}}
 						<select name="system.parent" aria-label="{{localize 'spycraft.organization.parent'}}">{{selectOptions parentOptions selected=system.parentId valueAttr="value" labelAttr="label"}}</select>

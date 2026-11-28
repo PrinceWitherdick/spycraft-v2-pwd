@@ -167,7 +167,7 @@
 		<div class="spycraft-vehicle-record__play">
 			<p class="spycraft-vehicle-record__ticks">
 				<label class="spycraft-tick-label"><input type="checkbox" name="system.moving" {{checked system.moving}}> <span>{{localize "spycraft.vehicle.moving"}}</span></label>
-				{{#if (or editMode system.firingPorts)}}<label class="spycraft-tick-label" data-tooltip="{{localize 'spycraft.vehicle.firingPortsHint'}}"><input type="checkbox" name="system.firingPorts" {{checked system.firingPorts}}> <span>{{localize "spycraft.vehicle.firingPorts"}}</span></label>{{/if}}
+				{{#if (or editMode system.firingPorts)}}<label class="spycraft-tick-label"><input type="checkbox" name="system.firingPorts" {{checked system.firingPorts}}> <span data-tooltip="{{localize 'spycraft.vehicle.firingPortsHint'}}">{{localize "spycraft.vehicle.firingPorts"}}</span></label>{{/if}}
 			</p>
 			{{#if seatsLine}}<p class="spycraft-hint{{#if seatsOver}} spycraft-hint--bad{{/if}}" data-seats data-tooltip="{{localize 'spycraft.vehicle.seats.hint'}}">{{seatsLine}}</p>{{/if}}
 			{{#if wind}}<p class="spycraft-hint{{#if wind.bad}} spycraft-hint--bad{{/if}}" data-wind>{{wind.line}}{{#if wind.scene}} {{wind.scene}}{{/if}}</p>{{/if}}
@@ -216,8 +216,8 @@
 	<section class="spycraft-panel spycraft-worksheet__box-panel">
 		<h2 class="spycraft-heading" data-tooltip="{{localize 'spycraft.vehicle.harmHint'}}">{{localize "spycraft.vehicle.harm"}}</h2>
 		<div class="spycraft-pairs spycraft-vehicle-record__harm">
-			<label class="spycraft-pair" data-tooltip="{{localize 'spycraft.vehicle.failedSavesHint'}}">
-				<span class="spycraft-chip">{{localize "spycraft.vehicle.failedSaves"}}</span>
+			<label class="spycraft-pair">
+				<span data-tooltip="{{localize 'spycraft.vehicle.failedSavesHint'}}" class="spycraft-chip">{{localize "spycraft.vehicle.failedSaves"}}</span>
 				<span class="spycraft-box spycraft-box--input"><input type="number" name="system.failedSaves" value="{{system.failedSaves}}" min="0" step="1" aria-label="{{localize 'spycraft.vehicle.failedSaves'}}"></span>
 				<span class="spycraft-box spycraft-box--wide">{{state}}</span>
 			</label>
@@ -229,8 +229,8 @@
 			</label>
 			{{/unless}}
 			{{/each}}
-			<label class="spycraft-pair" data-tooltip="{{localize 'spycraft.vehicle.criticalsTakenHint'}}">
-				<span class="spycraft-chip">{{localize "spycraft.vehicle.criticalsTaken"}}</span>
+			<label class="spycraft-pair">
+				<span data-tooltip="{{localize 'spycraft.vehicle.criticalsTakenHint'}}" class="spycraft-chip">{{localize "spycraft.vehicle.criticalsTaken"}}</span>
 				<span class="spycraft-box spycraft-box--input"><input type="number" name="system.criticalsTaken" value="{{system.criticalsTaken}}" min="0" step="1" aria-label="{{localize 'spycraft.vehicle.criticalsTaken'}}"></span>
 			</label>
 		</div>
@@ -238,7 +238,7 @@
 			{{#each harm}}{{#if flag}}
 			<label class="spycraft-tick-label"><input type="checkbox" name="system.harm.{{key}}" {{checked value}}> <span>{{label}}</span></label>
 			{{/if}}{{/each}}
-			<label class="spycraft-tick-label" data-tooltip="{{localize 'spycraft.vehicle.onFireHint'}}"><input type="checkbox" name="system.onFire" {{checked system.onFire}}> <span>{{localize "spycraft.vehicle.onFire"}}</span></label>
+			<label class="spycraft-tick-label"><input type="checkbox" name="system.onFire" {{checked system.onFire}}> <span data-tooltip="{{localize 'spycraft.vehicle.onFireHint'}}">{{localize "spycraft.vehicle.onFire"}}</span></label>
 		</p>
 		<div class="spycraft-vehicle-record__play">
 			{{#if system.immobilized}}<p class="spycraft-hint spycraft-hint--bad">{{localize "spycraft.vehicle.immobilized"}}</p>{{/if}}

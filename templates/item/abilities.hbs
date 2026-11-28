@@ -20,8 +20,8 @@
 		{{/if}}
 		<div class="spycraft-ability__text">{{{enriched}}}</div>
 		{{#if ruleLines.length}}
-		<ul class="spycraft-feat-rules" data-tooltip="{{localize 'spycraft.featRules.sheetHint'}}">
-			{{#each ruleLines}}<li>{{this}}</li>{{/each}}
+		<ul class="spycraft-feat-rules">
+			{{#each ruleLines}}<li><span data-tooltip="{{localize 'spycraft.featRules.sheetHint'}}">{{this}}</span></li>{{/each}}
 		</ul>
 		{{/if}}
 		{{#each picks}}

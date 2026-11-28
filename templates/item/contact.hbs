@@ -73,8 +73,8 @@
 			<input type="hidden" name="system.people.{{index}}.ability" value="{{ability}}">
 			{{else}}
 			<input type="hidden" name="system.people.{{index}}.skill" value="{{skill}}">
-			<label class="spycraft-grant__wide" data-tooltip="{{abilityHint}}">
-				<span>{{localize "spycraft.contacts.ability"}}</span>
+			<label class="spycraft-grant__wide">
+				<span data-tooltip="{{abilityHint}}">{{localize "spycraft.contacts.ability"}}</span>
 				<input type="text" name="system.people.{{index}}.ability" value="{{ability}}" autocomplete="off">
 			</label>
 			{{/if}}

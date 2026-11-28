@@ -54,7 +54,7 @@ describe("m94-teamwork", () => {
 		// The Modern file's Vitality meter draws it as a second slice, its tooltip saying "+4 temp"; the Classic record's
 		// Vitality chip says "Vitality +4".
 		const meter = sheet.element.querySelector(`.spycraft-ops__meter[aria-label="${loc("spycraft.agent.vitality")}"]`);
-		const modern = Boolean(meter?.style.getPropertyValue("--meter-extra")) && (meter.dataset.tooltip ?? "").includes(loc("spycraft.agent.tempVitality", { value: 4 }));
+		const modern = Boolean(meter?.style.getPropertyValue("--meter-extra")) && (meter.querySelector(".spycraft-ops__meter-label")?.dataset.tooltip ?? "").includes(loc("spycraft.agent.tempVitality", { value: 4 }));
 		const classic = sheet.element.textContent.includes(`${loc("spycraft.agent.vitality")} ${loc("spycraft.agent.tempVitalityShort", { value: 4 })}`);
 		expect(modern || classic, `the sheet shows it (${sheet.constructor.name})`).toBe(true);
 		await sheet.close();

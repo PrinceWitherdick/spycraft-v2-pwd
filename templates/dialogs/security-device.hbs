@@ -30,10 +30,10 @@
 	</div>
 	<fieldset class="spycraft-check-dialog__modifiers">
 		<legend>{{localize "spycraft.security.trapDetails"}}</legend>
-		<label data-tooltip="{{localize 'spycraft.security.damageHint'}}">{{localize "spycraft.security.damage"}} <input type="text" name="damage" size="8" placeholder="2d6"></label>
-		<label data-tooltip="{{localize 'spycraft.security.diceHint'}}">{{localize "spycraft.security.dice"}} <input type="number" name="dice" value="{{dice}}" min="1" max="10" step="1"></label>
-		<label data-tooltip="{{localize 'spycraft.security.incrementHint'}}">{{localize "spycraft.security.increment"}} <input type="number" name="increment" value="1" min="1" step="1"></label>
-		<label data-tooltip="{{localize 'spycraft.security.contagionHint'}}">{{localize "spycraft.security.contagionLabel"}}
+		<label><span data-tooltip="{{localize 'spycraft.security.damageHint'}}">{{localize "spycraft.security.damage"}}</span> <input type="text" name="damage" size="8" placeholder="2d6"></label>
+		<label><span data-tooltip="{{localize 'spycraft.security.diceHint'}}">{{localize "spycraft.security.dice"}}</span> <input type="number" name="dice" value="{{dice}}" min="1" max="10" step="1"></label>
+		<label><span data-tooltip="{{localize 'spycraft.security.incrementHint'}}">{{localize "spycraft.security.increment"}}</span> <input type="number" name="increment" value="1" min="1" step="1"></label>
+		<label><span data-tooltip="{{localize 'spycraft.security.contagionHint'}}">{{localize "spycraft.security.contagionLabel"}}</span>
 			<select name="contagion"><option value="">—</option>{{selectOptions contagionOptions valueAttr="value" labelAttr="label"}}</select>
 		</label>
 	</fieldset>

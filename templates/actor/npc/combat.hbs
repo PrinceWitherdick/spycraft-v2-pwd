@@ -2,8 +2,8 @@
 	<section class="spycraft-panel">
 		<div class="spycraft-stats">
 			{{#each combatStats}}
-			<div class="spycraft-stat"{{#if tooltip}} data-tooltip="{{tooltip}}"{{/if}}>
-				<span class="spycraft-stat__label">{{label}}</span>
+			<div class="spycraft-stat">
+				<span class="spycraft-stat__label"{{#if tooltip}} data-tooltip="{{tooltip}}"{{/if}}>{{label}}</span>
 				<span class="spycraft-stat__value">{{value}}</span>
 			</div>
 			{{/each}}
@@ -24,20 +24,20 @@
 		</div>
 		<div class="spycraft-npc__grid">
 			{{#if play.alternate}}
-			<label data-tooltip="{{localize 'spycraft.npc.play.alternateFormHint'}}"><input type="checkbox" name="system.alternateForm" {{checked system.alternateForm}}> {{localize "spycraft.npc.play.alternateForm"}}</label>
+			<label><input type="checkbox" name="system.alternateForm" {{checked system.alternateForm}}> <span data-tooltip="{{localize 'spycraft.npc.play.alternateFormHint'}}">{{localize "spycraft.npc.play.alternateForm"}}</span></label>
 			{{/if}}
 			{{#if play.camouflaged}}
 			<label><input type="checkbox" name="system.inTerrain" {{checked system.inTerrain}}> {{play.terrainLabel}}</label>
 			{{/if}}
 			{{#if play.clumsy}}
-			<label data-tooltip="{{localize 'spycraft.npc.play.movedHint'}}"><input type="checkbox" data-action="toggleMoved" {{checked play.moved}} {{#unless play.inCombat}}disabled{{/unless}}> {{localize "spycraft.npc.play.moved"}}</label>
+			<label><input type="checkbox" data-action="toggleMoved" {{checked play.moved}} {{#unless play.inCombat}}disabled{{/unless}}> <span data-tooltip="{{localize 'spycraft.npc.play.movedHint'}}">{{localize "spycraft.npc.play.moved"}}</span></label>
 			{{/if}}
 			{{#if play.animal}}
 			<label>{{localize "spycraft.npc.play.trainer"}} <select name="system.trainer">{{selectOptions play.agentOptions selected=system.trainer valueAttr="value" labelAttr="label"}}</select></label>
-			<label data-tooltip="{{localize 'spycraft.npc.play.riderHint'}}">{{localize "spycraft.npc.play.rider"}} <select name="system.rider" multiple size="{{play.riderRows}}">{{#each play.riderOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+			<label><span data-tooltip="{{localize 'spycraft.npc.play.riderHint'}}">{{localize "spycraft.npc.play.rider"}}</span> <select name="system.rider" multiple size="{{play.riderRows}}">{{#each play.riderOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></label>
 			{{/if}}
 			{{#if play.construct}}
-			<label data-tooltip="{{localize 'spycraft.npc.play.failedSavesHint'}}">{{localize "spycraft.npc.play.failedSaves"}}
+			<label><span data-tooltip="{{localize 'spycraft.npc.play.failedSavesHint'}}">{{localize "spycraft.npc.play.failedSaves"}}</span>
 				<input type="number" name="system.failedSaves" value="{{system.failedSaves}}" min="0" step="1">
 				<span class="spycraft-muted">{{play.constructState}}</span>
 			</label>

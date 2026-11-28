@@ -155,9 +155,9 @@
 	<fieldset class="spycraft-attack-dialog__options">
 		<legend>{{localize "spycraft.events.fields.cost"}}</legend>
 		{{#if triggers}}
-		<label data-tooltip="{{triggers}}"><input type="checkbox" name="triggered" {{checked trigger}}> {{localize "spycraft.events.fields.triggered"}}</label>
+		<label><input type="checkbox" name="triggered" {{checked trigger}}> <span data-tooltip="{{triggers}}">{{localize "spycraft.events.fields.triggered"}}</span></label>
 		{{#if trigger}}<p class="hint">{{trigger}}</p>{{/if}}
 		{{/if}}
-		<label data-tooltip="{{localize 'spycraft.events.fields.promptedHint'}}"><input type="checkbox" name="prompted" {{checked prompted}}> {{localize "spycraft.events.fields.prompted"}}</label>
+		<label><input type="checkbox" name="prompted" {{checked prompted}}> <span data-tooltip="{{localize 'spycraft.events.fields.promptedHint'}}">{{localize "spycraft.events.fields.prompted"}}</span></label>
 	</fieldset>
 </div>

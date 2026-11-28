@@ -78,8 +78,8 @@
 				{{/if}}
 				{{#if (eq key "vitality")}}
 				{{!-- What it has taken, typed in play whether the sheet is locked or not (p334–335), over its most. --}}
-				<label data-tooltip="{{localize 'spycraft.agent.vitality'}}"><input type="number" name="system.vitality.value" value="{{@root.system.vitality.value}}" step="1" aria-label="{{localize 'spycraft.agent.vitality'}}">/{{@root.system.vitality.max}}</label>{{#if @root.system.vitality.temp}}<span data-tooltip="{{localize 'spycraft.agent.tempVitalityHint'}}">{{localize "spycraft.agent.tempVitality" value=@root.system.vitality.temp}}</span>{{/if}}
-				<label data-tooltip="{{localize 'spycraft.agent.wounds'}}"><input type="number" name="system.wounds.value" value="{{@root.system.wounds.value}}" step="1" aria-label="{{localize 'spycraft.agent.wounds'}}">/{{@root.system.wounds.max}}</label>
+				<label><input type="number" name="system.vitality.value" value="{{@root.system.vitality.value}}" step="1" aria-label="{{localize 'spycraft.agent.vitality'}}"><span data-tooltip="{{localize 'spycraft.agent.vitality'}}">/{{@root.system.vitality.max}}</span></label>{{#if @root.system.vitality.temp}}<span data-tooltip="{{localize 'spycraft.agent.tempVitalityHint'}}">{{localize "spycraft.agent.tempVitality" value=@root.system.vitality.temp}}</span>{{/if}}
+				<label><input type="number" name="system.wounds.value" value="{{@root.system.wounds.value}}" step="1" aria-label="{{localize 'spycraft.agent.wounds'}}"><span data-tooltip="{{localize 'spycraft.agent.wounds'}}">/{{@root.system.wounds.max}}</span></label>
 				{{else}}
 				<span>{{grade.bonus}}</span>
 				{{/if}}

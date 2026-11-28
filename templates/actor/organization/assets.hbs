@@ -50,14 +50,14 @@
 		<p class="spycraft-hint">{{sitesLine}}</p>
 		<div class="spycraft-lines">
 			{{#if editMode}}
-			<label class="spycraft-line spycraft-line--wide" data-tooltip="{{localize 'spycraft.organization.headquartersHint'}}">
+			<label class="spycraft-line spycraft-line--wide">
 				<input type="text" name="system.headquarters" value="{{system.headquarters}}" autocomplete="off">
-				<span class="spycraft-line__caption">{{localize "spycraft.organization.headquarters"}}</span>
+				<span data-tooltip="{{localize 'spycraft.organization.headquartersHint'}}" class="spycraft-line__caption">{{localize "spycraft.organization.headquarters"}}</span>
 			</label>
 			{{else}}
-			<div class="spycraft-line spycraft-line--wide" data-tooltip="{{localize 'spycraft.organization.headquartersHint'}}">
+			<div class="spycraft-line spycraft-line--wide">
 				<span class="spycraft-line__value">{{#if system.headquarters}}{{system.headquarters}}{{else}}—{{/if}}</span>
-				<span class="spycraft-line__caption">{{localize "spycraft.organization.headquarters"}}</span>
+				<span class="spycraft-line__caption" data-tooltip="{{localize 'spycraft.organization.headquartersHint'}}">{{localize "spycraft.organization.headquarters"}}</span>
 			</div>
 			{{/if}}
 		</div>
@@ -74,12 +74,12 @@
 			</thead>
 			<tbody>
 				{{#each sites}}
-				<tr data-index="{{index}}"{{#if inactive}} class="spycraft-muted" data-tooltip="{{@root.sitesInactive}}"{{/if}}>
+				<tr data-index="{{index}}"{{#if inactive}} class="spycraft-muted"{{/if}}>
 					{{#if @root.editMode}}
-					<td><select name="system.sites.{{index}}.key" aria-label="{{localize 'spycraft.organization.site'}}">{{selectOptions @root.siteOptions selected=key}}</select></td>
+					<td><select name="system.sites.{{index}}.key" aria-label="{{localize 'spycraft.organization.site'}}"{{#if inactive}} data-tooltip="{{@root.sitesInactive}}"{{/if}}>{{selectOptions @root.siteOptions selected=key}}</select></td>
 					<td><input type="text" name="system.sites.{{index}}.name" value="{{name}}" aria-label="{{localize 'spycraft.organization.siteName'}}" autocomplete="off"></td>
 					{{else}}
-					<td class="spycraft-organization__name">{{label}}</td>
+					<td class="spycraft-organization__name"><span{{#if inactive}} data-tooltip="{{@root.sitesInactive}}"{{/if}}>{{label}}</span></td>
 					{{#if @root.siteNames}}<td>{{name}}</td>{{/if}}
 					{{/if}}
 					<td>{{request}} <span class="spycraft-muted">({{categories}})</span></td>

@@ -5,7 +5,7 @@ without, a search box over the list finds the rest, and in a fight a "for … ro
 <div class="spycraft-conditions__tools">
 	<input type="search" class="spycraft-conditions__search" data-condition-filter placeholder="{{localize 'spycraft.combat.searchConditions'}}" aria-label="{{localize 'spycraft.combat.searchConditions'}}" autocomplete="off">
 	{{#if combat.fighting}}{{#if @root.editable}}
-	<label class="spycraft-conditions__rounds" data-tooltip="{{localize 'spycraft.conditionTips.forRoundsHint'}}"><span>{{localize 'spycraft.conditionTips.roundsFor'}}</span><input type="number" min="1" step="1" placeholder="—" data-condition-rounds aria-label="{{localize 'spycraft.conditionTips.forRoundsHint'}}"><span>{{localize 'spycraft.conditionTips.roundsUnit'}}</span></label>
+	<label class="spycraft-conditions__rounds"><span data-tooltip="{{localize 'spycraft.conditionTips.forRoundsHint'}}">{{localize 'spycraft.conditionTips.roundsFor'}}</span><input type="number" min="1" step="1" placeholder="—" data-condition-rounds aria-label="{{localize 'spycraft.conditionTips.forRoundsHint'}}"><span>{{localize 'spycraft.conditionTips.roundsUnit'}}</span></label>
 	{{/if}}{{/if}}
 </div>
 {{/unless}}

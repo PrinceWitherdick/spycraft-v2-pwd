@@ -66,7 +66,7 @@ export function readyControl(actor, item) {
  * in the hands (p358); and for an explosive, a button that sets it or builds a bomb (p314).
  * @param {Actor} actor
  * @param {Item} item
- * @returns {{id: string, name: string, img: string, attack: string, allowed: boolean, rollable: boolean, untrained: boolean}}
+ * @returns {{id: string, name: string, img: string, attack: string, allowed: boolean, rollable: boolean, untrained: boolean, explosive: boolean}}
  */
 export function weaponRow(actor, item) {
 	const attack = attackLabel(actor, item);
@@ -74,6 +74,7 @@ export function weaponRow(actor, item) {
 	const explosive = system.category === "explosive" ? system.explosiveForm : null;
 	return {
 		ready: readyControl(actor, item),
+		explosive: Boolean(explosive),
 		attackIcon: explosive === "raw" ? "fa-flask" : explosive ? "fa-bomb" : "fa-crosshairs",
 		attackHint: explosive === "raw" ? "spycraft.explosives.buildButton" : explosive ? "spycraft.explosives.setButton" : "spycraft.attack.roll",
 		id: item.id,
@@ -345,7 +346,7 @@ async function pickCondition(sheet) {
 export function roundsBox() {
 	const escape = foundry.utils.escapeHTML;
 	const hint = escape(t("spycraft.conditionTips.forRoundsHint"));
-	return `<label class="spycraft-conditions__rounds" data-tooltip="${hint}"><span>${escape(t("spycraft.conditionTips.roundsFor"))}</span>`
+	return `<label class="spycraft-conditions__rounds"><span data-tooltip="${hint}">${escape(t("spycraft.conditionTips.roundsFor"))}</span>`
 		+ `<input type="number" min="1" step="1" placeholder="—" data-condition-rounds aria-label="${hint}"><span>${escape(t("spycraft.conditionTips.roundsUnit"))}</span></label>`;
 }
 

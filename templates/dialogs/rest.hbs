@@ -9,12 +9,12 @@
 	</div>
 	<fieldset class="spycraft-attack-dialog__options">
 		<legend>{{localize "spycraft.rest.options"}}</legend>
-		<label data-tooltip="{{localize 'spycraft.rest.restingHint'}}"><input type="checkbox" name="resting" checked> {{localize "spycraft.rest.restingLabel"}}</label>
-		{{#unless treatedToday}}<label data-tooltip="{{localize 'spycraft.rest.treatedHint'}}"><input type="checkbox" name="treated"> {{localize "spycraft.rest.treated"}}</label>{{/unless}}
-		<label data-tooltip="{{localize 'spycraft.rest.sleptHint'}}"><input type="checkbox" name="slept"> {{localize "spycraft.rest.slept"}}</label>
-		{{#if agent}}<label data-tooltip="{{localize 'spycraft.rest.interestHint'}}"><input type="checkbox" name="interest"> {{localize "spycraft.rest.interest"}}</label>{{/if}}
-		{{#each boxes}}<label{{#if hint}} data-tooltip="{{hint}}"{{/if}}><input type="checkbox" name="{{name}}"> {{label}}</label>{{/each}}
-		{{#if gm}}<label data-tooltip="{{localize 'spycraft.rest.advanceHint'}}"><input type="checkbox" name="advance"> {{localize "spycraft.rest.advance"}}</label>{{/if}}
+		<label><input type="checkbox" name="resting" checked> <span data-tooltip="{{localize 'spycraft.rest.restingHint'}}">{{localize "spycraft.rest.restingLabel"}}</span></label>
+		{{#unless treatedToday}}<label><input type="checkbox" name="treated"> <span data-tooltip="{{localize 'spycraft.rest.treatedHint'}}">{{localize "spycraft.rest.treated"}}</span></label>{{/unless}}
+		<label><input type="checkbox" name="slept"> <span data-tooltip="{{localize 'spycraft.rest.sleptHint'}}">{{localize "spycraft.rest.slept"}}</span></label>
+		{{#if agent}}<label><input type="checkbox" name="interest"> <span data-tooltip="{{localize 'spycraft.rest.interestHint'}}">{{localize "spycraft.rest.interest"}}</span></label>{{/if}}
+		{{#each boxes}}<label><input type="checkbox" name="{{name}}"> <span {{#if hint}} data-tooltip="{{hint}}"{{/if}}>{{label}}</span></label>{{/each}}
+		{{#if gm}}<label><input type="checkbox" name="advance"> <span data-tooltip="{{localize 'spycraft.rest.advanceHint'}}">{{localize "spycraft.rest.advance"}}</span></label>{{/if}}
 	</fieldset>
 	{{#if fastHealing}}<p class="hint">{{localize "spycraft.rest.fastHealing"}}</p>{{/if}}
 	{{#if treatedToday}}<p class="hint">{{treatedToday}}</p>{{/if}}

@@ -12,8 +12,8 @@
 			</p>
 		</div>
 		<div class="spycraft-header__stats">
-			<div class="spycraft-stat" data-tooltip="{{header.xpHint}}">
-				<span class="spycraft-stat__label">{{localize "spycraft.npc.xp"}}</span>
+			<div class="spycraft-stat">
+				<span class="spycraft-stat__label" data-tooltip="{{header.xpHint}}">{{localize "spycraft.npc.xp"}}</span>
 				<span class="spycraft-stat__value">{{system.xp.total}}</span>
 			</div>
 			{{#if system.special}}
@@ -23,8 +23,8 @@
 				<span class="spycraft-stat__label">{{localize "spycraft.npc.stats.damageSave"}}</span>
 				<span class="spycraft-stat__value">{{header.damageSave}}</span>
 			</div>
-			<label class="spycraft-stat" data-tooltip="{{localize 'spycraft.npc.sceneDamageHint'}}">
-				<span class="spycraft-stat__label">{{localize "spycraft.npc.sceneDamage"}}</span>
+			<label class="spycraft-stat">
+				<span data-tooltip="{{localize 'spycraft.npc.sceneDamageHint'}}" class="spycraft-stat__label">{{localize "spycraft.npc.sceneDamage"}}</span>
 				<span class="spycraft-stat__value"><input type="number" name="system.sceneDamage" value="{{system.sceneDamage}}" min="0" step="1"></span>
 			</label>
 			{{/if}}

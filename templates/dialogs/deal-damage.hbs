@@ -18,11 +18,11 @@
 		<legend>{{localize "spycraft.damage.details"}}</legend>
 		<label>AP <input type="text" name="ap" value="0" size="4"></label>
 		<label>{{localize "spycraft.damage.hits"}} <input type="number" name="hits" value="1" min="1" max="20" step="1"></label>
-		<label data-tooltip="{{localize 'spycraft.damage.criticalHint'}}">{{localize "spycraft.damage.critical"}} <input type="number" name="critical" value="0" min="0" max="4" step="1"></label>
+		<label><span data-tooltip="{{localize 'spycraft.damage.criticalHint'}}">{{localize "spycraft.damage.critical"}}</span> <input type="number" name="critical" value="0" min="0" max="4" step="1"></label>
 		<label>{{localize "spycraft.damage.against"}}
 			<select name="against">{{selectOptions againstOptions selected="ranged" valueAttr="value" labelAttr="label"}}</select>
 		</label>
 		<label><input type="checkbox" name="blast"> {{localize "spycraft.weaponQualities.BLS.name"}}</label>
-		<label data-tooltip="{{localize 'spycraft.damage.ignoreDrHint'}}"><input type="checkbox" name="ignoreDr"> {{localize "spycraft.damage.ignoreDr"}}</label>
+		<label><input type="checkbox" name="ignoreDr"> <span data-tooltip="{{localize 'spycraft.damage.ignoreDrHint'}}">{{localize "spycraft.damage.ignoreDr"}}</span></label>
 	</fieldset>
 </div>

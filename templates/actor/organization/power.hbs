@@ -15,16 +15,16 @@
 			</thead>
 			<tbody>
 				{{#each goals}}
-				<tr data-index="{{index}}"{{#if inactive}} class="spycraft-muted" data-tooltip="{{@root.goalsInactive}}"{{/if}}>
+				<tr data-index="{{index}}"{{#if inactive}} class="spycraft-muted"{{/if}}>
 					{{#if @root.editMode}}
-					<td><select name="system.goals.{{index}}.key" aria-label="{{localize 'spycraft.organization.goal'}}">{{selectOptions @root.goalOptions selected=key}}</select></td>
+					<td><select name="system.goals.{{index}}.key" aria-label="{{localize 'spycraft.organization.goal'}}"{{#if inactive}} data-tooltip="{{@root.goalsInactive}}"{{/if}}>{{selectOptions @root.goalOptions selected=key}}</select></td>
 					<td>{{activity}}</td>
 					<td><input type="text" name="system.goals.{{index}}.means" value="{{means}}" aria-label="{{localize 'spycraft.organization.means'}}" autocomplete="off"></td>
 					<td class="spycraft-row-buttons">
 						{{> spycraft-org-delete-entry list="goals"}}
 					</td>
 					{{else}}
-					<td class="spycraft-organization__name">{{label}}</td>
+					<td class="spycraft-organization__name"><span{{#if inactive}} data-tooltip="{{@root.goalsInactive}}"{{/if}}>{{label}}</span></td>
 					<td>{{activity}}</td>
 					{{#if @root.goalMeans}}<td>{{means}}</td>{{/if}}
 					{{/if}}
@@ -57,9 +57,9 @@
 			</thead>
 			<tbody>
 				{{#each turningPoints}}
-				<tr data-index="{{index}}"{{#if inactive}} class="spycraft-muted" data-tooltip="{{@root.historyInactive}}"{{/if}}>
+				<tr data-index="{{index}}"{{#if inactive}} class="spycraft-muted"{{/if}}>
 					{{#if @root.editMode}}
-					<td><select name="system.turningPoints.{{index}}.key" aria-label="{{localize 'spycraft.organization.turningPoint'}}">{{selectOptions @root.turningPointOptions selected=key}}</select></td>
+					<td><select name="system.turningPoints.{{index}}.key" aria-label="{{localize 'spycraft.organization.turningPoint'}}"{{#if inactive}} data-tooltip="{{@root.historyInactive}}"{{/if}}>{{selectOptions @root.turningPointOptions selected=key}}</select></td>
 					<td>
 						{{#if triumphant}}
 						<select name="system.turningPoints.{{index}}.check" aria-label="{{localize 'spycraft.organization.boosts'}}">{{selectOptions @root.checkOptions selected=check}}</select>
@@ -70,7 +70,7 @@
 						{{> spycraft-org-delete-entry list="turningPoints"}}
 					</td>
 					{{else}}
-					<td class="spycraft-organization__name">{{label}}</td>
+					<td class="spycraft-organization__name"><span{{#if inactive}} data-tooltip="{{@root.historyInactive}}"{{/if}}>{{label}}</span></td>
 					<td>{{supports}}</td>
 					{{#if @root.historyDetails}}<td>{{details}}</td>{{/if}}
 					{{/if}}

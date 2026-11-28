@@ -6,7 +6,7 @@
 		{{!-- Once a session the leaders grant one member goal dice (p391); the table shows who holds them. --}}
 		<p class="spycraft-button-row">
 			<button type="button" class="spycraft-button" data-action="grantGoalDice" {{#if system.goalDiceGranted}}disabled{{/if}} data-tooltip="{{localize 'spycraft.organization.grantDiceHint'}}"><i class="fa-solid fa-dice" inert></i> {{goalDiceLabel}}</button>
-			<label class="spycraft-checkbox" data-tooltip="{{localize 'spycraft.organization.grantedHint'}}"><input type="checkbox" name="system.goalDiceGranted" {{checked system.goalDiceGranted}}> {{localize "spycraft.organization.granted"}}</label>
+			<label class="spycraft-checkbox"><input type="checkbox" name="system.goalDiceGranted" {{checked system.goalDiceGranted}}> <span data-tooltip="{{localize 'spycraft.organization.grantedHint'}}">{{localize "spycraft.organization.granted"}}</span></label>
 		</p>
 		{{/if}}
 		{{#if members.length}}
@@ -47,14 +47,14 @@
 		<h2 class="spycraft-heading">{{localize "spycraft.organization.structure"}}</h2>
 		<div class="spycraft-lines">
 			{{#if editMode}}
-			<label class="spycraft-line spycraft-line--wide" data-tooltip="{{localize 'spycraft.organization.parentHint'}}">
+			<label class="spycraft-line spycraft-line--wide">
 				<select name="system.parent">{{selectOptions parentOptions selected=system.parentId valueAttr="value" labelAttr="label"}}</select>
-				<span class="spycraft-line__caption">{{localize "spycraft.organization.parent"}}</span>
+				<span data-tooltip="{{localize 'spycraft.organization.parentHint'}}" class="spycraft-line__caption">{{localize "spycraft.organization.parent"}}</span>
 			</label>
 			{{else}}
-			<div class="spycraft-line spycraft-line--wide" data-tooltip="{{localize 'spycraft.organization.parentHint'}}">
+			<div class="spycraft-line spycraft-line--wide">
 				<span class="spycraft-line__value">{{#if parent}}<button type="button" class="spycraft-plain-button spycraft-link-button" data-action="openActor" data-actor-id="{{parent.id}}">{{parent.name}}</button>{{else}}{{localize "spycraft.organization.noParent"}}{{/if}}</span>
-				<span class="spycraft-line__caption">{{localize "spycraft.organization.parent"}}</span>
+				<span class="spycraft-line__caption" data-tooltip="{{localize 'spycraft.organization.parentHint'}}">{{localize "spycraft.organization.parent"}}</span>
 			</div>
 			{{/if}}
 		</div>

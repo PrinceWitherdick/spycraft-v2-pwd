@@ -69,30 +69,30 @@
 			<input type="text" name="system.appearance" value="{{system.appearance}}" autocomplete="off">
 		</label>
 		{{/unless}}
-		<label class="spycraft-disposition__interests" data-tooltip="{{localize 'spycraft.interests.npcHint'}}">
-			{{localize "spycraft.agent.interests"}}
+		<label class="spycraft-disposition__interests">
+			<span data-tooltip="{{localize 'spycraft.interests.npcHint'}}">{{localize "spycraft.agent.interests"}}</span>
 			<input type="text" name="system.interests" value="{{disposition.interests}}" autocomplete="off">
 		</label>
-		<label class="spycraft-disposition__interests" data-tooltip="{{localize 'spycraft.talk.region.hint'}}">
-			{{localize "spycraft.talk.region.label"}}
+		<label class="spycraft-disposition__interests">
+			<span data-tooltip="{{localize 'spycraft.talk.region.hint'}}">{{localize "spycraft.talk.region.label"}}</span>
 			<select name="system.region">{{selectOptions disposition.regionOptions selected=disposition.region}}</select>
 		</label>
 		{{#if disposition.languages}}
-		<label class="spycraft-disposition__interests" data-tooltip="{{localize 'spycraft.talk.languages.npcHint'}}">
-			{{disposition.languages.caption}}
+		<label class="spycraft-disposition__interests">
+			<span data-tooltip="{{localize 'spycraft.talk.languages.npcHint'}}">{{disposition.languages.caption}}</span>
 			<input type="text" name="system.languages" value="{{disposition.languages.value}}" autocomplete="off">
 		</label>
 		{{/if}}
 		<div class="spycraft-disposition__campaign">
 			{{#if disposition.nature}}
-			<label data-tooltip="{{localize 'spycraft.campaign.natureHint'}}">
-				{{localize "spycraft.campaign.nature"}}
+			<label>
+				<span data-tooltip="{{localize 'spycraft.campaign.natureHint'}}">{{localize "spycraft.campaign.nature"}}</span>
 				<select name="system.nature">{{selectOptions disposition.nature.options selected=disposition.nature.selected localize=true}}</select>
 			</label>
 			{{/if}}
 			{{#if @root.isGM}}
-			<label data-tooltip="{{localize 'spycraft.campaign.honorableHint'}}">
-				<input type="checkbox" name="system.honorable" {{checked disposition.honorable}}> {{localize "spycraft.campaign.honorableNpc"}}
+			<label>
+				<input type="checkbox" name="system.honorable" {{checked disposition.honorable}}> <span data-tooltip="{{localize 'spycraft.campaign.honorableHint'}}">{{localize "spycraft.campaign.honorableNpc"}}</span>
 			</label>
 			{{/if}}
 		</div>

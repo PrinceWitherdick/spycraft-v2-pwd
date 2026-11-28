@@ -620,10 +620,10 @@ const controlsIn = (files) => files.flatMap((file) => openingTags(readFileSync(f
 
 /**
  * The agent file's templates (docs/plans/m148-m154-agent-file.md) that its milestones have rewritten, which take the
- * Classic sheets' keyboard and target rules too: every one but the Wealth tab, which M152 only restyled, and the
- * focuses, which keep the Classic Back's markup. A new template is in unless it's named here.
+ * Classic sheets' keyboard and target rules too: every one but the focuses, which keep the Classic Back's markup (the
+ * Wealth tab joined them when design A rewrote it). A new template is in unless it's named here.
  */
-const AGENT_FILE_RESTYLED_ONLY = new Set(["wealth.hbs", "focuses.hbs"]);
+const AGENT_FILE_RESTYLED_ONLY = new Set(["focuses.hbs"]);
 const AGENT_FILE_TEMPLATES = templates.filter((file) => {
 	const path = relative(join(root, "templates"), file).replaceAll("\\", "/");
 	return path.startsWith("actor/agent/modern/") && !AGENT_FILE_RESTYLED_ONLY.has(path.slice("actor/agent/modern/".length));
@@ -674,5 +674,43 @@ describe("Agent file folds", () => {
 			.filter(({ tag, inner }) => tag === "summary" && /<(button|a|input|select)\b|data-action=/.test(inner))
 			.map(({ line }) => `${relative(root, file)}:${line}`));
 		expect(pressable).toEqual([]);
+	});
+});
+
+/*
+ * A hover hint sits on its title's words, not on a whole row, a field's label with its box, or a panel (CLAUDE.md,
+ * "Layout"), so it shows over the words alone. The layout batch measures what it draws (layout-audit.js, `hint`); this
+ * catches the markup in every template. A box that's its own title (a pill, a tag, a chip, a board's cell) may carry one.
+ */
+describe("Hover hints", () => {
+	const OWN_TITLE = /class="[^"]*spycraft-(pill|tag|chip)\b/;
+	const BOARD = new Set(["apps/conflict/board.hbs"]);
+	const found = templates.flatMap((file) => {
+		const path = relative(join(root, "templates"), file).replaceAll("\\", "/");
+		return openingTags(readFileSync(file, "utf8"))
+			.filter(({ attrs }) => hasAttr(attrs, "data-tooltip(?:-html)?"))
+			.map((tag) => ({ ...tag, path, where: `${path}:${tag.line} <${tag.tag}>` }));
+	});
+
+	it("finds the hints", () => expect(found.length).toBeGreaterThan(300));
+
+	it("puts none on a table row, a panel or a fold's whole line", () => {
+		const wide = found.filter(({ tag }) => /^(tr|section|details|summary|fieldset|form|ul|ol|table|tbody)$/.test(tag));
+		expect(wide.map(({ where }) => where)).toEqual([]);
+	});
+
+	it("puts none on a list's row, unless the entry is a pill, tag or chip", () => {
+		const rows = found.filter(({ tag, attrs, path }) => tag === "li" && !OWN_TITLE.test(attrs) && !BOARD.has(path));
+		expect(rows.map(({ where }) => where)).toEqual([]);
+	});
+
+	it("puts none on a label holding words and a field or tick: the hint goes on the words", () => {
+		const labels = found.filter(({ tag, inner }) => {
+			if (tag !== "label" || !/<(input|select|textarea|multi-select)\b/.test(inner)) return false;
+			// A tick with only an icon beside it (Worn, Carried) has no words to take the hint.
+			const words = inner.replace(/<[^>]*>/g, "").replace(/\{\{[#/!^>][^}]*\}\}|\{\{else\}\}/g, "").trim();
+			return Boolean(words);
+		});
+		expect(labels.map(({ where }) => where)).toEqual([]);
 	});
 });

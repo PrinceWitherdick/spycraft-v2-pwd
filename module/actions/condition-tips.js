@@ -156,9 +156,11 @@ function decorateHud(hud, html) {
 	});
 	// Keep the HUD's own keys and clicks off the box.
 	for (const kind of ["click", "pointerdown", "keydown"]) input.addEventListener(kind, (event) => event.stopPropagation());
-	label.dataset.tooltip = t("spycraft.conditionTips.forRoundsHint");
 	const words = (key) => Object.assign(document.createElement("span"), { textContent: t(key) });
-	label.append(words("spycraft.conditionTips.roundsFor"), input, words("spycraft.conditionTips.roundsUnit"));
+	// The hint is on the words, not the box (CLAUDE.md, "Layout").
+	const title = words("spycraft.conditionTips.roundsFor");
+	title.dataset.tooltip = t("spycraft.conditionTips.forRoundsHint");
+	label.append(title, input, words("spycraft.conditionTips.roundsUnit"));
 	palette.prepend(label);
 	// A click on a status the actor hasn't got, with rounds typed, gives it for those rounds (preCreateActiveEffect).
 	palette.addEventListener("click", (event) => {

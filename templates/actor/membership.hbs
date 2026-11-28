@@ -9,14 +9,14 @@
 			<span class="spycraft-line__caption">{{localize "spycraft.organization.organization"}}</span>
 		</p>
 		{{else}}
-		<label class="spycraft-line spycraft-line--wide" data-tooltip="{{localize 'spycraft.organization.membershipHint'}}">
+		<label class="spycraft-line spycraft-line--wide">
 			<select name="system.organization.id">{{selectOptions membership.options selected=membership.id valueAttr="value" labelAttr="label"}}</select>
-			<span class="spycraft-line__caption">{{localize "spycraft.organization.organization"}}</span>
+			<span data-tooltip="{{localize 'spycraft.organization.membershipHint'}}" class="spycraft-line__caption">{{localize "spycraft.organization.organization"}}</span>
 		</label>
 		{{#if membership.id}}
-		<label class="spycraft-line" data-tooltip="{{localize 'spycraft.organization.leaderHint'}}">
+		<label class="spycraft-line">
 			<input type="checkbox" name="system.organization.leader" {{checked membership.leader}}>
-			<span class="spycraft-line__caption">{{localize "spycraft.organization.leader"}}</span>
+			<span data-tooltip="{{localize 'spycraft.organization.leaderHint'}}" class="spycraft-line__caption">{{localize "spycraft.organization.leader"}}</span>
 		</label>
 		{{/if}}
 		{{/if}}

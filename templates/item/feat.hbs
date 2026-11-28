@@ -15,7 +15,7 @@
 	</div>
 	{{#if requirements.length}}
 	<ul class="spycraft-requirements">
-		{{#each requirements}}<li class="spycraft-requirement spycraft-requirement--{{status}}" data-tooltip="{{tooltip}}">{{text}}</li>{{/each}}
+		{{#each requirements}}<li class="spycraft-requirement spycraft-requirement--{{status}}"><span data-tooltip="{{tooltip}}">{{text}}</span></li>{{/each}}
 	</ul>
 	{{/if}}
 	{{#if featRules.length}}

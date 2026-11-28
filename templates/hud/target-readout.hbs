@@ -8,9 +8,9 @@
 	{{#if block}}<p class="spycraft-target-readout__block">{{block}}</p>{{/if}}
 	<ol class="spycraft-target-readout__rows">
 		{{#each rows}}
-		<li class="spycraft-target-readout__row{{#if best}} is-best{{/if}}{{#unless usable}} is-unusable{{/unless}}" data-weapon-id="{{id}}"{{#if usable}} role="button" tabindex="0" data-tooltip="{{localize 'spycraft.turnPanel.readoutRow'}}"{{/if}}>
+		<li class="spycraft-target-readout__row{{#if best}} is-best{{/if}}{{#unless usable}} is-unusable{{/unless}}" data-weapon-id="{{id}}"{{#if usable}} role="button" tabindex="0"{{/if}}>
 			<div class="spycraft-target-readout__line">
-				<span class="spycraft-target-readout__weapon">{{#if best}}<i class="fa-solid fa-star"></i> {{/if}}{{name}}</span>
+				<span class="spycraft-target-readout__weapon"{{#if usable}} data-tooltip="{{localize 'spycraft.turnPanel.readoutRow'}}"{{/if}}>{{#if best}}<i class="fa-solid fa-star"></i> {{/if}}{{name}}</span>
 				<span class="spycraft-target-readout__bonus">{{bonus}} {{dc}}</span>
 			</div>
 			{{#if odds}}<div class="spycraft-target-readout__odds">{{odds}}{{#if cover}} · {{cover}}{{/if}}</div>

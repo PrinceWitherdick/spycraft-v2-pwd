@@ -16,30 +16,30 @@
 			<label>{{localize "spycraft.npc.category"}} <select name="system.category">{{selectOptions categoryOptions selected=system.category localize=true}}</select></label>
 			{{/unless}}
 			{{#unless system.special}}
-			<label data-tooltip="{{localize 'spycraft.npc.groupHint'}}"><input type="checkbox" name="system.group" {{checked system.group}}> {{localize "spycraft.npc.group"}}</label>
-			<label data-tooltip="{{localize 'spycraft.crowd.sizeHint'}}">{{localize "spycraft.crowd.size"}}
+			<label><input type="checkbox" name="system.group" {{checked system.group}}> <span data-tooltip="{{localize 'spycraft.npc.groupHint'}}">{{localize "spycraft.npc.group"}}</span></label>
+			<label><span data-tooltip="{{localize 'spycraft.crowd.sizeHint'}}">{{localize "spycraft.crowd.size"}}</span>
 				<input type="number" name="system.crowd" value="{{system.crowd}}" min="0" step="1" placeholder="0">
 			</label>
 			{{#if system.crowdRow}}<span class="spycraft-muted">{{crowdSummary}}</span>{{/if}}
 			{{/unless}}
 			{{#if system.animal}}
-			<label data-tooltip="{{localize 'spycraft.npc.legsHint'}}">{{localize "spycraft.npc.legs"}}
+			<label><span data-tooltip="{{localize 'spycraft.npc.legsHint'}}">{{localize "spycraft.npc.legs"}}</span>
 				<input type="number" name="system.legs" value="{{system.legs}}" min="0" step="1">
 			</label>
 			{{/if}}
-			<label data-tooltip="{{localize 'spycraft.npc.threatLevelHint'}}">{{localize "spycraft.npc.threatLevel"}}
+			<label><span data-tooltip="{{localize 'spycraft.npc.threatLevelHint'}}">{{localize "spycraft.npc.threatLevel"}}</span>
 				<input type="number" name="system.threatLevel" value="{{system.threatLevel}}" min="0" max="20" step="1" placeholder="{{missionLevel}}">
 			</label>
-			<label data-tooltip="{{localize 'spycraft.npc.tierHint'}}">{{localize "spycraft.npc.tier"}} <select name="system.tier" data-dtype="Number">{{selectOptions tierOptions selected=system.tier localize=true}}</select></label>
+			<label><span data-tooltip="{{localize 'spycraft.npc.tierHint'}}">{{localize "spycraft.npc.tier"}}</span> <select name="system.tier" data-dtype="Number">{{selectOptions tierOptions selected=system.tier localize=true}}</select></label>
 			{{#if hasCommander}}
-			<label data-tooltip="{{localize 'spycraft.npc.commanderHint'}}"><input type="checkbox" name="system.commander" {{checked system.commander}}> {{localize "spycraft.npc.commander"}}</label>
+			<label><input type="checkbox" name="system.commander" {{checked system.commander}}> <span data-tooltip="{{localize 'spycraft.npc.commanderHint'}}">{{localize "spycraft.npc.commander"}}</span></label>
 			{{#if system.commander}}
-			<label data-tooltip="{{localize 'spycraft.npc.squadHint'}}">{{localize "spycraft.npc.squad"}}
+			<label><span data-tooltip="{{localize 'spycraft.npc.squadHint'}}">{{localize "spycraft.npc.squad"}}</span>
 				<select name="system.squad"><option value="">{{localize "spycraft.npc.ownSquad"}}</option>{{selectOptions squadOptions selected=system.squad}}</select>
 			</label>
 			{{/if}}
 			{{/if}}
-			<label data-tooltip="{{localize 'spycraft.npc.leaderHint'}}">{{localize "spycraft.npc.leader"}}
+			<label><span data-tooltip="{{localize 'spycraft.npc.leaderHint'}}">{{localize "spycraft.npc.leader"}}</span>
 				<select name="system.leader"><option value="">{{localize "spycraft.npc.noLeader"}}</option>{{selectOptions leaderOptions selected=system.leader}}</select>
 			</label>
 		</div>
@@ -131,7 +131,7 @@
 						{{/if}}
 						{{#if attack}}<span class="spycraft-muted">{{attack}}</span>{{/if}}
 						{{#if removable}}
-						<label data-tooltip="{{localize 'spycraft.npc.itemLostHint'}}"><input type="checkbox" name="system.qualities.{{index}}.lost" {{checked lost}}> {{localize "spycraft.npc.itemLost"}}</label>
+						<label><input type="checkbox" name="system.qualities.{{index}}.lost" {{checked lost}}> <span data-tooltip="{{localize 'spycraft.npc.itemLostHint'}}">{{localize "spycraft.npc.itemLost"}}</span></label>
 						{{/if}}
 					</td>
 					<td class="spycraft-strong">{{xp}}</td>
@@ -223,7 +223,7 @@
 		</table>
 		{{#if equipmentShifted}}<p class="spycraft-hint">{{equipmentShifted}}</p>{{/if}}
 		{{#if editMode}}
-		<label data-tooltip="{{localize 'spycraft.npc.ammoHint'}}">{{localize "spycraft.npc.ammo"}} <input type="number" name="system.equipment.ammo" value="{{system.equipment.ammo}}" min="0" step="1"></label>
+		<label><span data-tooltip="{{localize 'spycraft.npc.ammoHint'}}">{{localize "spycraft.npc.ammo"}}</span> <input type="number" name="system.equipment.ammo" value="{{system.equipment.ammo}}" min="0" step="1"></label>
 		{{else}}
 		<p data-tooltip="{{localize 'spycraft.npc.ammoHint'}}">{{localize "spycraft.npc.ammo"}} <strong>{{system.equipment.ammo}}</strong></p>
 		{{/if}}
@@ -261,13 +261,13 @@
 			</div>
 			{{/each}}
 			{{#if editMode}}
-			<label class="spycraft-stat" data-tooltip="{{localize 'spycraft.npc.xpAdjustmentHint'}}">
-				<span class="spycraft-stat__label">{{localize "spycraft.npc.xpAdjustment"}}</span>
+			<label class="spycraft-stat">
+				<span data-tooltip="{{localize 'spycraft.npc.xpAdjustmentHint'}}" class="spycraft-stat__label">{{localize "spycraft.npc.xpAdjustment"}}</span>
 				<span class="spycraft-stat__value"><input type="number" name="system.xpAdjustment" value="{{system.xpAdjustment}}" min="-10" max="10" step="1"></span>
 			</label>
 			{{else if system.xpAdjustment}}
-			<div class="spycraft-stat" data-tooltip="{{localize 'spycraft.npc.xpAdjustmentHint'}}">
-				<span class="spycraft-stat__label">{{localize "spycraft.npc.xpAdjustment"}}</span>
+			<div class="spycraft-stat">
+				<span class="spycraft-stat__label" data-tooltip="{{localize 'spycraft.npc.xpAdjustmentHint'}}">{{localize "spycraft.npc.xpAdjustment"}}</span>
 				<span class="spycraft-stat__value">{{system.xpAdjustment}}</span>
 			</div>
 			{{/if}}

@@ -412,6 +412,20 @@ Every control on a Classic sheet can be reached with Tab and pressed with Enter 
 - **The tab rail is a tab list** (`tab-rail.hbs`). Only the open tab is a Tab stop. The arrow keys, Home and End open the next tab, the one before, the first or the last, and `aria-selected` marks the open one (`RailSheetMixin`, `actor-sheets.js`).
 - **Tab order is reading order.** It follows the markup, so a tab's markup runs in the printed sheet's order. Never set a positive `tabindex`.
 
+## Hover hints
+
+A hint (`data-tooltip`) explains a title, so it shows over the title's words, not over a whole row.
+
+- **Put the hint on the title's words,** never on a `tr`, an `li` row, a `section`, a `summary` or a list. A field's
+  label puts it on its words (a `span`), not on the `label` that also holds the box or tick. A row's name that fills the
+  row to roll puts it on a `span` inside the button (`.spycraft-list__name-text`). `tests/templates.test.js` ("Hover
+  hints") holds the line.
+- **A box that's its own title may carry it whole:** a button with an edge or a fill, a chip, a pill, a tag, a tile, an
+  icon.
+- **Elsewhere the hint waits for the words.** A column head, a caption stretched across a grid cell or a line of text set
+  as a block is wider than its words. `module/apps/hint-reach.js` opens such a hint only while the pointer is over its
+  words or icons, so markup needn't shrink to fit. `tests/foundry/hints.smoke.js` checks it with the real mouse.
+
 ## Targets
 
 Everything pressed on a Classic sheet takes the press over at least a `--spycraft-target` square (24px, WCAG 2.2),

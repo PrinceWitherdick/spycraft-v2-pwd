@@ -11,8 +11,8 @@
 			{{/if}}
 		</div>
 		<div class="spycraft-header__stats">
-			<label class="spycraft-stat" data-tooltip="{{localize 'spycraft.vehicle.failedSavesHint'}}">
-				<span class="spycraft-stat__label">{{localize "spycraft.vehicle.failedSaves"}}</span>
+			<label class="spycraft-stat">
+				<span data-tooltip="{{localize 'spycraft.vehicle.failedSavesHint'}}" class="spycraft-stat__label">{{localize "spycraft.vehicle.failedSaves"}}</span>
 				<span class="spycraft-stat__value"><input type="number" name="system.failedSaves" value="{{system.failedSaves}}" min="0" step="1"></span>
 				<span class="spycraft-badge">{{state}}</span>
 			</label>
@@ -46,13 +46,13 @@
 		</p>
 		{{#if seatsLine}}<p class="spycraft-hint{{#if seatsOver}} spycraft-hint--bad{{/if}}" data-seats data-tooltip="{{localize 'spycraft.vehicle.seats.hint'}}">{{seatsLine}}</p>{{/if}}
 		<p class="spycraft-hint">{{localize "spycraft.vehicle.occupantsHint"}} {{entryHint}}</p>
-		<label data-tooltip="{{localize 'spycraft.vehicle.draftAnimalsHint'}}">{{localize "spycraft.vehicle.draftAnimals"}} <input type="number" name="system.draftAnimals" value="{{system.draftAnimals}}" min="0" step="1"></label>
+		<label><span data-tooltip="{{localize 'spycraft.vehicle.draftAnimalsHint'}}">{{localize "spycraft.vehicle.draftAnimals"}}</span> <input type="number" name="system.draftAnimals" value="{{system.draftAnimals}}" min="0" step="1"></label>
 		<label><input type="checkbox" name="system.moving" {{checked system.moving}}> {{localize "spycraft.vehicle.moving"}}</label>
-		{{#if (or editMode system.firingPorts)}}<label data-tooltip="{{localize 'spycraft.vehicle.firingPortsHint'}}"><input type="checkbox" name="system.firingPorts" {{checked system.firingPorts}}> {{localize "spycraft.vehicle.firingPorts"}}</label>{{/if}}
-		<label data-tooltip="{{localize 'spycraft.vehicle.speedHint'}}">{{localize "spycraft.vehicle.speed"}} <input type="number" name="system.speed" value="{{system.speed}}" min="0" step="1"></label>
+		{{#if (or editMode system.firingPorts)}}<label><input type="checkbox" name="system.firingPorts" {{checked system.firingPorts}}> <span data-tooltip="{{localize 'spycraft.vehicle.firingPortsHint'}}">{{localize "spycraft.vehicle.firingPorts"}}</span></label>{{/if}}
+		<label><span data-tooltip="{{localize 'spycraft.vehicle.speedHint'}}">{{localize "spycraft.vehicle.speed"}}</span> <input type="number" name="system.speed" value="{{system.speed}}" min="0" step="1"></label>
 		{{#if wind}}
-		<label data-tooltip="{{localize 'spycraft.vehicle.wind.speedHint'}}">{{localize "spycraft.vehicle.wind.speed"}} <input type="number" name="system.wind.speed" value="{{wind.speed}}" min="0" step="1"></label>
-		<label data-tooltip="{{localize 'spycraft.vehicle.wind.headingHint'}}">{{localize "spycraft.vehicle.wind.heading"}} <select name="system.wind.heading">{{selectOptions wind.headings selected=wind.heading localize=true}}</select></label>
+		<label><span data-tooltip="{{localize 'spycraft.vehicle.wind.speedHint'}}">{{localize "spycraft.vehicle.wind.speed"}}</span> <input type="number" name="system.wind.speed" value="{{wind.speed}}" min="0" step="1"></label>
+		<label><span data-tooltip="{{localize 'spycraft.vehicle.wind.headingHint'}}">{{localize "spycraft.vehicle.wind.heading"}}</span> <select name="system.wind.heading">{{selectOptions wind.headings selected=wind.heading localize=true}}</select></label>
 		<p class="spycraft-hint{{#if wind.bad}} spycraft-hint--bad{{/if}}" data-wind>{{wind.line}}{{#if wind.scene}} {{wind.scene}}{{/if}}</p>
 		{{/if}}
 		<p class="spycraft-hint spycraft-vehicle__speed">{{speedNow}}{{#if fuelNow}} {{fuelNow}}{{/if}}</p>
@@ -78,12 +78,12 @@
 			{{/each}}
 		</ul>
 		<p class="spycraft-hint{{#if cargo.over}} spycraft-hint--bad{{/if}}" data-cargo-total>{{cargo.total}}</p>
-		<label data-tooltip="{{localize 'spycraft.vehicle.cargoAboardHint'}}">{{localize "spycraft.vehicle.cargoAboard"}} <input type="text" name="system.cargoAboard" value="{{system.cargoAboard}}" autocomplete="off"></label>
+		<label><span data-tooltip="{{localize 'spycraft.vehicle.cargoAboardHint'}}">{{localize "spycraft.vehicle.cargoAboard"}}</span> <input type="text" name="system.cargoAboard" value="{{system.cargoAboard}}" autocomplete="off"></label>
 	</section>
 
 	<section class="spycraft-panel">
 		<h2 class="spycraft-heading" data-tooltip="{{localize 'spycraft.vehicle.harmHint'}}">{{localize "spycraft.vehicle.harm"}}</h2>
-		<label data-tooltip="{{localize 'spycraft.vehicle.onFireHint'}}"><input type="checkbox" name="system.onFire" {{checked system.onFire}}> {{localize "spycraft.vehicle.onFire"}}</label>
+		<label><input type="checkbox" name="system.onFire" {{checked system.onFire}}> <span data-tooltip="{{localize 'spycraft.vehicle.onFireHint'}}">{{localize "spycraft.vehicle.onFire"}}</span></label>
 		{{#if system.immobilized}}<p class="spycraft-hint spycraft-hint--bad">{{localize "spycraft.vehicle.immobilized"}}</p>{{/if}}
 		{{#if harmed}}<p class="spycraft-hint">{{harmedNow}}</p>{{/if}}
 		{{#if lostQualities}}<p class="spycraft-hint spycraft-hint--bad" data-lost-qualities>{{lostQualities}}</p>{{/if}}
@@ -95,7 +95,7 @@
 			<label>{{label}} <input type="number" name="system.harm.{{key}}" value="{{value}}" min="0" step="1"></label>
 			{{/if}}
 			{{/each}}
-			<label data-tooltip="{{localize 'spycraft.vehicle.criticalsTakenHint'}}">{{localize "spycraft.vehicle.criticalsTaken"}} <input type="number" name="system.criticalsTaken" value="{{system.criticalsTaken}}" min="0" step="1"></label>
+			<label><span data-tooltip="{{localize 'spycraft.vehicle.criticalsTakenHint'}}">{{localize "spycraft.vehicle.criticalsTaken"}}</span> <input type="number" name="system.criticalsTaken" value="{{system.criticalsTaken}}" min="0" step="1"></label>
 		</div>
 		<button type="button" data-action="repair" data-tooltip="{{localize 'spycraft.vehicle.repairHint'}}" {{#unless needsRepair}}disabled{{/unless}}>
 			<i class="fa-solid fa-screwdriver-wrench" inert></i> {{localize "spycraft.vehicle.repair"}}
@@ -133,7 +133,7 @@
 			{{/each}}
 			{{#each conversions}}
 			{{#if @root.editMode}}
-			<label data-tooltip="{{hint}}">{{label}} <input type="number" name="system.{{key}}" value="{{value}}" min="0" max="{{max}}" step="1"></label>
+			<label><span data-tooltip="{{hint}}">{{label}}</span> <input type="number" name="system.{{key}}" value="{{value}}" min="0" max="{{max}}" step="1"></label>
 			{{else if value}}
 			<span data-tooltip="{{hint}}">{{label}} <strong>{{value}}</strong></span>
 			{{/if}}

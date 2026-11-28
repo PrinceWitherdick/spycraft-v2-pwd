@@ -44,15 +44,15 @@
 			</span>
 		</div>
 		{{/each}}
-		<label class="spycraft-stat" data-tooltip="{{combat.stress.label}}">
-			<span class="spycraft-stat__label">{{localize "spycraft.combat.stress"}}</span>
+		<label class="spycraft-stat">
+			<span data-tooltip="{{combat.stress.label}}" class="spycraft-stat__label">{{localize "spycraft.combat.stress"}}</span>
 			<span class="spycraft-stat__value">
 				<input type="number" name="system.stress" value="{{combat.stress.value}}" min="0" step="1">
 				<span class="spycraft-stat__of" data-tooltip="{{localize 'spycraft.combat.nextThreshold'}}">/ {{combat.stress.next}}</span>
 			</span>
 		</label>
-		<label class="spycraft-stat" data-tooltip="{{combat.subdual.label}}">
-			<span class="spycraft-stat__label">{{localize "spycraft.combat.subdual"}}</span>
+		<label class="spycraft-stat">
+			<span data-tooltip="{{combat.subdual.label}}" class="spycraft-stat__label">{{localize "spycraft.combat.subdual"}}</span>
 			<span class="spycraft-stat__value">
 				<input type="number" name="system.subdual" value="{{combat.subdual.value}}" min="0" step="1">
 				<span class="spycraft-stat__of" data-tooltip="{{localize 'spycraft.combat.nextThreshold'}}">/ {{combat.subdual.next}}</span>

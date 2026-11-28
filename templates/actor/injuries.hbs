@@ -13,7 +13,7 @@
 {{/if}}
 
 <details class="spycraft-attribute-damage"{{#if combat.attributeDamaged}} open{{/if}}>
-	<summary data-tooltip="{{localize 'spycraft.combat.attributeDamageHint'}}">{{localize "spycraft.combat.attributeDamage"}}</summary>
+	<summary><span data-tooltip="{{localize 'spycraft.combat.attributeDamageHint'}}">{{localize "spycraft.combat.attributeDamage"}}</span></summary>
 	<div class="spycraft-attribute-damage__grid">
 		<span></span>
 		{{#each combat.attributeDamage}}<span class="spycraft-attribute-damage__label">{{label}}</span>{{/each}}
