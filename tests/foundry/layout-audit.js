@@ -7,7 +7,15 @@
  *  - a mixed line: the entries of one flex or grid row whose words share a line, whatever their class, so
  *    a muted "Forte" is held to the same middle as the proficiency beside it;
  *  - a field's neighbours: a button or select beside a text field, in one flex row, is the field's height, if it
- *    draws a box (a bare icon button has no height to match).
+ *    draws a box (a bare icon button has no height to match);
+ *  - a scroller's foot: a window's scrolling part with nothing drawn below it runs to the window's bottom edge, so
+ *    what scrolls isn't cut off a strip of the window's padding above the edge. Its own padding keeps its last line
+ *    clear. `off` is the strip, in pixels. A framed panel stands off the foot by the body's top padding instead, so its
+ *    frame is whole, and `off` is how far it misses that;
+ *  - a scroller's edge: the same scroller, with nothing drawn beside it on the right, runs to the window's right
+ *    edge, so its scrollbar sits there, as the agent sheet's does. `off` is the strip, in pixels;
+ *  - a heading's button: a boxed button in a heading ruled underneath stands at least RULE_CLEARANCE above the rule.
+ *    `off` is how far short of it the button falls.
  *
  * Each finding is { kind, path, text, off }, with `off` in CSS pixels and + meaning the words sit low. Words
  * are centred on their capitals (or on the x-height, for all-lowercase words), found from the font's own
@@ -16,7 +24,12 @@
 
 /** How far off each kind may sit, in CSS pixels (the skill's limits; docs/design/classic-style.md). A field's
 neighbour is held to its height, + meaning the neighbour is taller. */
-export const LIMITS = { chip: 1, row: 1.5, tick: 1.5, line: 1, field: 1 };
+export const LIMITS = { chip: 1, row: 1.5, tick: 1.5, line: 1, field: 1, foot: 1, edge: 1, rule: 0 };
+
+/** The least gap between a heading's button and the rule under the heading, in CSS pixels. */
+export const RULE_CLEARANCE = 2;
+/** A heading. */
+const HEADING = "h1, h2, h3, h4, h5, h6, .spycraft-heading, [role=heading]";
 
 const GLYPH = "i[class*='fa-'], svg, img, [class*=icon]:empty";
 /** A field typed into on one line. */
@@ -252,8 +265,61 @@ export function auditLayout(root, { all = false } = {}) {
 				const c = control.getBoundingClientRect();
 				if (c.bottom <= f.top || c.top >= f.bottom) continue;
 				const text = (control.textContent.trim() || control.getAttribute("aria-label") || control.tagName.toLowerCase()).slice(0, 30);
-				report("field", control, `${text}" beside a field of ${round(f.height)}px`, c.height - f.height);
+				report("field", control, `"${text}" beside a field of ${round(f.height)}px`, c.height - f.height);
 			}
+		}
+	}
+	// A scroller at the window's foot runs to its bottom edge (CLAUDE.md, "Layout"). Only the outermost scroller under
+	// the window's body is held to it, and only with nothing drawn below it: a footer or a row of buttons is the foot.
+	// A body that scrolls itself holds its padding inside, and a part placed out of the flow (the tab rail) is no foot.
+	const scrolls = (el) => /auto|scroll/.test(getComputedStyle(el).overflowY);
+	for (const el of [root, ...root.querySelectorAll("*")]) {
+		if (!visible(el) || el.matches("textarea, select, input") || !scrolls(el)) continue;
+		if (/absolute|fixed/.test(getComputedStyle(el).position)) continue;
+		// The system's own windows: core's (a Journal holding a briefing page) keep core's layout.
+		const content = el.parentElement?.closest(".spycraft > .window-content");
+		if (!content) continue;
+		let inner = false;
+		for (let up = el.parentElement; up && up !== content.parentElement; up = up.parentElement) inner ||= scrolls(up);
+		const rect = el.getBoundingClientRect();
+		if (inner || rect.height < 40) continue;
+		const box = content.getBoundingClientRect();
+		const contentStyle = getComputedStyle(content);
+		const edge = box.bottom - parseFloat(contentStyle.borderBottomWidth);
+		const others = [...content.querySelectorAll("*")].filter((other) => !el.contains(other) && !other.contains(el) && visible(other));
+		// Drawn below it inside the window: a part scrolled out of view past the edge, in a scroller beside it, isn't, and
+		// nor is a part beside it (the open tab's rows level with the rail's foot).
+		const below = others.some((other) => {
+			const r = other.getBoundingClientRect();
+			return r.height > 0 && r.top >= rect.bottom - 0.5 && r.top < edge - 0.5 && r.left < rect.right - 0.5 && r.right > rect.left + 0.5;
+		});
+		if (below) continue;
+		// A framed panel draws its own edge, so it stands off the foot by the gap the body keeps over its top, its frame
+		// whole (the agent sheet's rail).
+		const framed = el.matches(".spycraft-ops__panel, .spycraft-panel");
+		const gap = framed ? parseFloat(contentStyle.paddingTop) : 0;
+		report("foot", el, framed ? `stands ${round(edge - rect.bottom)}px off the window's foot, not ${round(gap)}px` : `scrolls ${round(edge - rect.bottom)}px above the window's foot`, edge - rect.bottom - gap);
+		// The same scroller, with nothing drawn beside it on the right, runs to the window's right edge, so its
+		// scrollbar sits there as the agent sheet's does. A tab rail hung outside the window isn't beside it.
+		const right = box.right - parseFloat(contentStyle.borderRightWidth);
+		const beside = others.some((other) => {
+			const r = other.getBoundingClientRect();
+			return r.width > 0 && r.left >= rect.right - 0.5 && r.left < right - 0.5 && r.bottom > rect.top && r.top < rect.bottom;
+		});
+		if (!beside) report("edge", el, `scrolls ${round(right - rect.right)}px in from the window's right edge`, right - rect.right);
+	}
+	// A heading's button stands clear of the rule under the heading. A bare icon button draws no edge to touch the line.
+	for (const heading of root.querySelectorAll(HEADING)) {
+		if (!visible(heading)) continue;
+		const style = getComputedStyle(heading);
+		const ruled = parseFloat(style.borderBottomWidth) > 0 && style.borderBottomStyle !== "none" && !/rgba?\(.*,\s*0\)$|transparent/.test(style.borderBottomColor);
+		if (!ruled) continue;
+		const line = heading.getBoundingClientRect().bottom - parseFloat(style.borderBottomWidth);
+		for (const control of heading.querySelectorAll(CONTROL)) {
+			if (!visible(control) || !boxed(control)) continue;
+			const clearance = line - control.getBoundingClientRect().bottom;
+			const text = (control.textContent.trim() || control.getAttribute("aria-label") || control.tagName.toLowerCase()).slice(0, 30);
+			report("rule", control, `"${text}" ${round(clearance)}px above its heading's rule`, Math.max(0, RULE_CLEARANCE - clearance));
 		}
 	}
 	return found;

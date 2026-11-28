@@ -44,6 +44,33 @@ import { MissionLedger } from "./MissionLedger.js";
 import { SingletonApp } from "./SingletonApp.js";
 import { spycraftDialog } from "../dialogs.js";
 
+/** @returns {{action: string, icon: string, label: string, hint: string}} A tool's button: its action, icon and keys. */
+const tool = (action, icon, label, hint) => Object.freeze({ action, icon, label, hint });
+
+/** The buttons that open a tool, under the mission and under the scene, in the order the panel draws them. */
+const TOOLS = Object.freeze({
+	mission: Object.freeze([
+		tool("newMission", "fa-flag", "spycraft.dice.newMission", "spycraft.dice.newMissionHint"),
+		tool("endMission", "fa-box-archive", "spycraft.dice.endMission", "spycraft.dice.endMissionHint"),
+		tool("ledger", "fa-book-journal-whills", "spycraft.mission.ledger", "spycraft.mission.ledgerHint"),
+		tool("intelPhase", "fa-satellite-dish", "spycraft.intelPhase.title", "spycraft.intelPhase.openHint")
+	]),
+	scene: Object.freeze([
+		tool("endScene", "fa-clapperboard", "spycraft.combat.endScene", "spycraft.combat.endSceneHint"),
+		tool("dealDamage", "fa-burst", "spycraft.damage.deal", "spycraft.damage.dealHint"),
+		tool("fall", "fa-person-falling", "spycraft.fall.panel", "spycraft.fall.panelHint"),
+		tool("morale", "fa-person-running", "spycraft.morale.panel", "spycraft.morale.panelHint"),
+		tool("terminal", "fa-skull-crossbones", "spycraft.combat.terminalButton", "spycraft.combat.terminalButtonHint"),
+		tool("complexTask", "fa-list-check", "spycraft.complex.start", "spycraft.complex.startHint"),
+		tool("event", "fa-bolt-lightning", "spycraft.events.button", "spycraft.events.buttonHint"),
+		tool("securityDevice", "fa-shield-halved", "spycraft.security.button", "spycraft.security.buttonHint"),
+		tool("encounter", "fa-binoculars", "spycraft.encounter.button", "spycraft.encounter.buttonHint"),
+		tool("odds", "fa-percent", "spycraft.odds.button", "spycraft.odds.buttonHint"),
+		tool("possessions", "fa-wallet", "spycraft.possessions.button", "spycraft.possessions.buttonHint"),
+		tool("repairStructure", "fa-trowel-bricks", "spycraft.invention.repairButton", "spycraft.invention.repairButtonHint")
+	])
+});
+
 /**
  * The GC's action dice (p399–400) and the agents' pools, in one small window:
  * start a session, note hints and Caliber rises, award dice, and roll a GC die
@@ -55,7 +82,7 @@ export class GcDicePanel extends SingletonApp {
 		classes: ["spycraft", "spycraft-gc-dice"],
 		tag: "section",
 		window: { title: "spycraft.dice.panelTitle", icon: "fa-solid fa-dice", resizable: true },
-		position: { width: 360, height: "auto" },
+		position: { width: 380, height: "auto" },
 		actions: {
 			adjust: GcDicePanel.#onAdjust,
 			hint: GcDicePanel.#onHint,
@@ -127,6 +154,8 @@ export class GcDicePanel extends SingletonApp {
 			threatLevelMax: range.max,
 			dramatic: getSetting(SETTINGS.dramaticScene),
 			intelPhase: inIntelPhase(),
+			missionTools: TOOLS.mission,
+			sceneTools: TOOLS.scene,
 			// Black and white gives a die for an exemplary act (p408).
 			exemplary: activeCampaign().natureBonus > 0,
 			// The campaign qualities in play, the season's and the mission's (p407).

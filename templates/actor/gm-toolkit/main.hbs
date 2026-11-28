@@ -37,8 +37,8 @@ Title the GC has awarded each (Table 1.16, p56). module/sheets/toolkit-agents.js
 			<li>
 				<button type="button" class="spycraft-plain-button spycraft-gm-toolkit__conflict-row" data-action="showConflict" data-conflict-id="{{id}}">
 					<span class="spycraft-gm-toolkit__conflict-text">
-						<strong>{{name}}</strong>
-						<span class="spycraft-muted">{{type}} · {{sides}}</span>
+						<span class="spycraft-gm-toolkit__conflict-name">{{name}}</span>
+						<span class="spycraft-gm-toolkit__conflict-meta">{{meta}}</span>
 					</span>
 					<span class="spycraft-gm-toolkit__conflict-state">{{lead}} · {{round}}</span>
 				</button>
@@ -65,6 +65,8 @@ Title the GC has awarded each (Table 1.16, p56). module/sheets/toolkit-agents.js
 			{{#each agents.rows}}
 			<li class="spycraft-gm-toolkit__agent-row" data-agent-id="{{id}}">
 				<div class="spycraft-gm-toolkit__agent-info">
+					{{!-- The name and the attributes share a line while there's room; the attributes wrap beneath when not. --}}
+					<div class="spycraft-gm-toolkit__agent-head">
 					<a class="spycraft-gm-toolkit__agent" data-action="openAgent">
 						<img src="{{img}}" alt="">
 						<span class="spycraft-gm-toolkit__agent-text">
@@ -82,6 +84,7 @@ Title the GC has awarded each (Table 1.16, p56). module/sheets/toolkit-agents.js
 						</div>
 						{{/each}}
 					</dl>
+					</div>
 					<ul class="spycraft-list spycraft-gm-toolkit__kit">
 						<li>
 							<i class="fa-solid fa-gun" inert></i>

@@ -164,6 +164,16 @@
 	color: var(--spycraft-ops-text);
 }
 
+/* Buttons: every plain button takes the look's plate (the button tokens, styles/spycraft.css), as its own do. */
+.spycraft-ops {
+	--spycraft-button-bg: var(--spycraft-ops-tint);
+	--spycraft-button-edge: var(--spycraft-ops-edge);
+	--spycraft-button-text: var(--spycraft-ops-text);
+	--spycraft-button-hover-bg: var(--spycraft-ops-tint-strong);
+	--spycraft-button-hover-edge: var(--spycraft-ops-phosphor);
+	--spycraft-button-hover-text: var(--spycraft-ops-phosphor);
+}
+
 /* Ticks: an edge-green square, phosphor once ticked (the tick tokens, styles/spycraft.css), for a window in the look and
 for a page in it inside another window. */
 .spycraft-ops {

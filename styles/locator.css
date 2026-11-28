@@ -303,7 +303,10 @@ What's laid over it is in place from the start and only made visible, so nothing
 	display: grid;
 	grid-template-columns: minmax(0, 1.15fr) minmax(20rem, 0.85fr);
 	gap: 0.75rem;
-	padding: 0.75rem;
+	/* Its right and bottom padding are properties, which the form reaches into (below). */
+	--spycraft-window-pad-end: 0.75rem;
+	--spycraft-window-pad-foot: 0.75rem;
+	padding: 0.75rem var(--spycraft-window-pad-end) var(--spycraft-window-pad-foot) 0.75rem;
 }
 
 /* The globe to find the place on: dragged to turn it, clicked to pin. */
@@ -337,13 +340,19 @@ What's laid over it is in place from the start and only made visible, so nothing
 	pointer-events: none;
 }
 
+/* It scrolls to the window's bottom edge, reaching into the window's foot and taking it back as its own; the globe beside
+it keeps the foot. It reaches into the right padding too, so its scrollbar sits on the window's edge as the agent
+sheet's does, with a sliver of padding of its own. */
 .spycraft-location-editor .spycraft-location-editor__form {
 	display: flex;
 	flex-direction: column;
 	gap: 0.6rem;
 	min-height: 0;
-	padding-right: 0.25rem;
+	margin-right: calc(-1 * var(--spycraft-window-pad-end));
+	margin-bottom: calc(-1 * var(--spycraft-window-pad-foot));
+	padding: 0 3px var(--spycraft-window-pad-foot) 0;
 	overflow-y: auto;
+	scrollbar-gutter: stable;
 }
 
 /* A field: its name, then what's typed. */

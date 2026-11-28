@@ -56,6 +56,48 @@ body.theme-dark .spycraft.application:not(.theme-light),
 	--spycraft-tick-mark: var(--color-dark-1, #111);
 }
 
+/*
+ * Buttons: a blue-grey plate in place of core's grey, the ops look's paper button (styles/ops.css) in every window. A
+ * button reads its colours from the --spycraft-button-* tokens, set here for each theme at no specificity, so a look
+ * (the ops look) only gives the tokens its own values.
+ */
+:where(.spycraft) {
+	--spycraft-button-bg: rgb(28 93 153 / 5%);
+	--spycraft-button-edge: #8e9aa4;
+	--spycraft-button-text: #1d2327;
+	--spycraft-button-hover-bg: rgb(28 93 153 / 12%);
+	--spycraft-button-hover-edge: #1c5d99;
+	--spycraft-button-hover-text: #1c5d99;
+}
+
+:where(body.theme-dark .spycraft.application:not(.theme-light), .spycraft.application.theme-dark) {
+	--spycraft-button-bg: rgb(124 160 204 / 12%);
+	--spycraft-button-edge: #6b7c8a;
+	--spycraft-button-text: #dde4ea;
+	--spycraft-button-hover-bg: rgb(124 160 204 / 24%);
+	--spycraft-button-hover-edge: #7cb9e8;
+	--spycraft-button-hover-text: #a9d3f2;
+}
+
+/*
+ * In a sublayer of core's variables layer, after its themes: it beats core's grey, and any rule of a window's own
+ * beats it. A disabled or bright button keeps core's, and so do core's own transparent buttons (a window's header
+ * controls, inline controls, plain buttons, the buttons inside its file, colour and formula pickers), left out by name: Foundry loads a system's styles in its late system
+ * layer, so this sublayer ends up after core's application rules, and the header's ✕ and ⋮ took the dark button ink
+ * on the dark title bar.
+ */
+@layer variables.spycraft {
+	:where(.spycraft) :where(button, a.button):not(:disabled, [disabled], .bright, .header-control, .inline-control, .plain, :where(prose-mirror, .prosemirror, .window-header, file-picker, color-picker, formula-input) *) {
+		--button-background-color: var(--spycraft-button-bg);
+		--button-border-color: var(--spycraft-button-edge);
+		--button-text-color: var(--spycraft-button-text);
+		--button-hover-background-color: var(--spycraft-button-hover-bg);
+		--button-hover-border-color: var(--spycraft-button-hover-edge);
+		--button-hover-text-color: var(--spycraft-button-hover-text);
+		--button-focus-outline-color: var(--spycraft-button-hover-edge);
+	}
+}
+
 .spycraft input:is([type="checkbox"], [type="radio"]):not(:disabled, [readonly]) {
 	--checkbox-background-color: var(--spycraft-tick-bg);
 	--checkbox-checked-color: var(--spycraft-tick-checked);
@@ -336,6 +378,13 @@ body.theme-light .spycraft.application:not(.theme-dark),
 	min-height: 1lh;
 }
 
+/* A button in a heading stands clear of the rule under it: a boxed button as tall as the row sits on the line otherwise.
+At least 2px; the layout audit's `rule` check measures it. In :where(), so a heading with padding of its own, like a
+Classic banner, keeps it. */
+.spycraft .spycraft-heading:where(:has(button, .spycraft-icon-button, [role=button])) {
+	padding-bottom: 3px;
+}
+
 @supports (text-box: trim-both cap alphabetic) {
 	.spycraft .spycraft-heading:has(> :is(.spycraft-icon, .spycraft-icon-button, .spycraft-heading__end):last-child) > span:not(.spycraft-muted, .spycraft-heading__box) {
 		text-box: trim-both cap alphabetic;
@@ -471,8 +520,31 @@ first paragraph's would stack on it. */
 	border: none;
 }
 
-.spycraft .spycraft-table thead {
+/* A table written into a description (a gear's roll table, an upgrade's steps) has no class, and would take core's
+band. It takes the same plain head as ours (below), at no specificity, so a sheet that styles its descriptions' tables
+still wins. */
+:where(.spycraft) :where(table:not([class])) {
+	width: 100%;
+	margin: 0.25rem 0;
+	border-collapse: collapse;
 	background: none;
+	border: none;
+}
+
+/* Core boxes every table head in a filled, bordered band. Ours is plain words over a rule, as on the chat cards'
+tables (rolls.css), and a window that wants another head (the Classic ink heads, the agent file) sets its own. */
+.spycraft .spycraft-table thead,
+:where(.spycraft) :where(table:not([class])) :where(thead, tbody tr) {
+	background: none;
+	border: none;
+	color: inherit;
+	text-shadow: none;
+}
+
+:where(.spycraft) :where(table:not([class])) :where(th, td) {
+	padding: 0.15rem 0.3rem;
+	text-align: left;
+	border-bottom: 1px solid var(--spycraft-faint);
 }
 
 .spycraft .spycraft-table th,
@@ -482,9 +554,13 @@ first paragraph's would stack on it. */
 	border-bottom: 1px solid var(--spycraft-faint);
 }
 
-.spycraft .spycraft-table thead th {
-	font-size: 0.8rem;
+.spycraft .spycraft-table thead th,
+:where(.spycraft) :where(table:not([class])) :where(thead th) {
+	border-bottom: 1.5px solid currentColor;
+	font-size: 0.7rem;
 	font-weight: normal;
+	letter-spacing: 0.05em;
+	text-transform: uppercase;
 	opacity: 0.75;
 }
 

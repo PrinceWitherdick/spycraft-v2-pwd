@@ -424,7 +424,7 @@
 	text-transform: uppercase;
 	opacity: 0.85;
 	mix-blend-mode: multiply;
-	rotate: calc(-10deg + var(--spycraft-stamp-index, 0) * 7deg);
+	rotate: calc(-5deg + var(--spycraft-stamp-index, 0) * 5deg);
 }
 
 @supports (text-box: trim-both cap alphabetic) {

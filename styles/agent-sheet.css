@@ -88,7 +88,10 @@ columns, clips. Tall enough for the tab rail beside it. Core and the rail's clam
 	flex: 1;
 	flex-direction: column;
 	min-height: 0;
-	padding: var(--spycraft-space-md) var(--spycraft-space-lg);
+	/* No foot: the open tab scrolls to the window's bottom edge and keeps the space below its last line itself. Its right
+	padding is a property, which the open tab reaches into (below). */
+	--spycraft-window-pad-end: var(--spycraft-space-lg);
+	padding: var(--spycraft-space-md) var(--spycraft-window-pad-end) 0;
 	overflow: visible;
 }
 
@@ -200,14 +203,14 @@ caption, and the grid's two row gaps (agent-sheet-sections.css, at .spycraft-lin
 	gap: var(--spycraft-panel-gap, 0.9rem);
 	min-height: 0;
 	overflow-y: auto;
-	padding: var(--spycraft-space-lg) 3px 0 0;
+	padding: var(--spycraft-space-lg) 3px var(--spycraft-space-md) 0;
 }
 
 /* The agent sheet's open tab, and the rail sheets' (styles/combat.css): it reaches into the window's right padding so
 its scrollbar sits on the window's edge. Foundry's thin scrollbar and a sliver of padding stand in for that padding,
 matching the margin on the left; its gutter stays reserved when the tab is too short to scroll. */
 :is(.spycraft-agent, .spycraft-rail-sheet) .spycraft-tab.active {
-	margin-right: -0.75rem;
+	margin-right: calc(-1 * var(--spycraft-window-pad-end, 1rem));
 	scrollbar-gutter: stable;
 	/* The thumb shows only while the tab scrolls, then fades (fadeTabScrollbars in module/sheets/actor-sheets.js). */
 	--spycraft-scroll-thumb: transparent;

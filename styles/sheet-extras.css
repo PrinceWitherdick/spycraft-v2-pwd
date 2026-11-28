@@ -20,11 +20,18 @@
 	display: grid;
 	grid-template-columns: minmax(0, 1fr) auto auto;
 	align-items: start;
-	gap: 0.75rem;
-	padding: 0.4rem 0.6rem;
+	gap: 12px;
+	/* Whole pixels, so the round Title badge lands on the pixel grid and its glyph doesn't snap off its ring. */
+	padding: 6px 10px;
+}
+
+/* A card in the Toolkit's lists, an agent or a running conflict: a faint frame with a slate bar down its left edge. */
+.spycraft-gm-toolkit .spycraft-gm-toolkit__agent-row,
+.spycraft-gm-toolkit button.spycraft-gm-toolkit__conflict-row {
 	border: 1px solid color-mix(in srgb, slategrey 45%, transparent);
+	border-left: 3px solid slategrey;
 	border-radius: 4px;
-	background: var(--spycraft-faint);
+	background: none;
 }
 
 .spycraft-gm-toolkit .spycraft-gm-toolkit__agent {
@@ -50,7 +57,8 @@
 	min-width: 0;
 }
 
-.spycraft-gm-toolkit .spycraft-gm-toolkit__agent-name {
+.spycraft-gm-toolkit .spycraft-gm-toolkit__agent-name,
+.spycraft-gm-toolkit .spycraft-gm-toolkit__conflict-name {
 	font-weight: bold;
 	overflow: hidden;
 	text-overflow: ellipsis;
@@ -61,9 +69,12 @@
 	font-weight: normal;
 }
 
-.spycraft-gm-toolkit .spycraft-gm-toolkit__agent-meta {
+/* A detail line under a name, here and on the conflict and dice rows, in the secondary ink as the Settings page's hints
+are: a solid colour, not an opacity. */
+.spycraft-gm-toolkit .spycraft-gm-toolkit__agent-meta,
+.spycraft-gm-toolkit .spycraft-gm-toolkit__conflict-meta {
 	font-size: var(--font-size-12, 0.85em);
-	opacity: 0.75;
+	color: var(--color-text-secondary, currentColor);
 }
 
 .spycraft-gm-toolkit .spycraft-gm-toolkit__agent-info {
@@ -71,6 +82,36 @@
 	flex-direction: column;
 	gap: 0.4rem;
 	min-width: 0;
+}
+
+/* The attributes under the name, at the left; or, on every card at once when every card has room (the sheet sets
+is-inline, measuring each head in one line at its natural width under is-measuring), on the name's line at the card's
+right, the name growing to push them there, so they line up from card to card. */
+.spycraft-gm-toolkit .spycraft-gm-toolkit__agent-head {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 0.4rem;
+	min-width: 0;
+}
+
+.spycraft-gm-toolkit .is-inline .spycraft-gm-toolkit__agent-head,
+.spycraft-gm-toolkit .is-measuring .spycraft-gm-toolkit__agent-head {
+	flex-direction: row;
+	align-items: center;
+	gap: 0.8rem;
+}
+
+.spycraft-gm-toolkit .is-inline .spycraft-gm-toolkit__agent-head > .spycraft-gm-toolkit__agent {
+	flex: 1 1 auto;
+}
+
+.spycraft-gm-toolkit .is-measuring .spycraft-gm-toolkit__agent-head {
+	width: max-content;
+}
+
+.spycraft-gm-toolkit .is-measuring .spycraft-gm-toolkit__agent-head > * {
+	flex: none;
 }
 
 /* The six attributes as small boxes: the abbreviation over the score and its modifier. */
@@ -93,7 +134,7 @@
 	font-size: var(--font-size-11, 0.75em);
 	font-weight: bold;
 	text-transform: uppercase;
-	opacity: 0.7;
+	color: var(--color-text-secondary, currentColor);
 }
 
 .spycraft-gm-toolkit .spycraft-gm-toolkit__stat dd {
@@ -241,7 +282,8 @@
 /*
  * The GC Toolkit's Dramatic Conflicts panel (templates/actor/gm-toolkit/main.hbs, module/sheets/toolkit-conflicts.js):
  * a chip per type that starts one, then the running conflicts, each a row that opens it in the tracker: the name and
- * its type and sides, and at the far end the Lead and the round.
+ * its type and sides beneath, and at the far end the Lead and the round. A row is a card like the Agents panel's
+ * beneath it, in the same sizes: the toolkit isn't a Classic window, so the Classic tokens aren't set here.
  */
 .spycraft-gm-toolkit .spycraft-gm-toolkit__conflicts {
 	margin-bottom: 0.75rem;
@@ -264,37 +306,47 @@
 .spycraft-gm-toolkit .spycraft-gm-toolkit__conflict-list {
 	display: flex;
 	flex-direction: column;
-	gap: var(--spycraft-space-xs);
+	gap: 0.4rem;
+}
+
+.spycraft-gm-toolkit .spycraft-gm-toolkit__conflict-list > li {
+	margin: 0;
 }
 
 .spycraft-gm-toolkit button.spycraft-gm-toolkit__conflict-row {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	gap: var(--spycraft-space-lg);
+	gap: 0.75rem;
 	width: 100%;
-	padding: var(--spycraft-space-sm) var(--spycraft-space-md);
-	border: 1px solid var(--spycraft-rule);
-	border-radius: var(--spycraft-radius);
-	color: inherit;
-	font-size: var(--spycraft-font-sm);
+	padding: 0.4rem 0.6rem;
+	line-height: 1.3;
 	text-align: start;
+	cursor: pointer;
 }
 
 .spycraft-gm-toolkit button.spycraft-gm-toolkit__conflict-row:hover {
-	background: var(--spycraft-tint);
+	border-color: var(--color-text-primary, currentColor);
+	background: color-mix(in srgb, currentColor 12%, transparent);
 }
 
 .spycraft-gm-toolkit .spycraft-gm-toolkit__conflict-text {
 	display: flex;
-	align-items: center;
-	flex-wrap: wrap;
-	gap: var(--spycraft-space-md);
+	flex-direction: column;
+	gap: 0.1rem;
 	min-width: 0;
+}
+
+.spycraft-gm-toolkit .spycraft-gm-toolkit__conflict-meta {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 
 .spycraft-gm-toolkit .spycraft-gm-toolkit__conflict-state {
 	flex: 0 0 auto;
+	font-size: 0.9rem;
+	font-weight: bold;
 	white-space: nowrap;
 }
 
@@ -362,12 +414,13 @@
 	display: block;
 	font-size: var(--font-size-12, 0.85em);
 	font-weight: normal;
-	opacity: 0.75;
+	color: var(--color-text-secondary, currentColor);
 }
 
+/* A step under the page's 1.35rem heading (gc-toolkit.css), at the shared heading's own 1.1rem. */
 .spycraft-gm-toolkit .spycraft-gm-toolkit__dice-subheading {
 	margin: 0.4rem 0 0;
-	font-size: 1rem;
+	font-size: 1.1rem;
 	border: none;
 }
 
@@ -375,12 +428,20 @@
 	margin: 0;
 }
 
-/* What each place holds: its name, then a line or two on what goes in it and when it empties. */
+/* What each place holds: its name, then a line or two on what goes in it and when it empties. A row per place, split by
+a hairline, as the Settings page's rows are (gc-toolkit.css), the words under the name set as its hints are. */
 .spycraft-gm-toolkit .spycraft-gm-toolkit__dice-stores {
 	display: flex;
 	flex-direction: column;
-	gap: 0.35rem;
 	margin: 0;
+}
+
+.spycraft-gm-toolkit .spycraft-gm-toolkit__dice-stores > div {
+	padding: 0.4rem 0;
+}
+
+.spycraft-gm-toolkit .spycraft-gm-toolkit__dice-stores > div + div {
+	border-top: 1px solid var(--spycraft-rule);
 }
 
 .spycraft-gm-toolkit .spycraft-gm-toolkit__dice-stores dt {
@@ -388,6 +449,8 @@
 }
 
 .spycraft-gm-toolkit .spycraft-gm-toolkit__dice-stores dd {
-	margin: 0;
-	font-size: var(--font-size-13, 0.9em);
+	margin: 0.15rem 0 0;
+	color: var(--color-text-secondary, currentColor);
+	font-size: 0.85rem;
+	line-height: 1.35;
 }

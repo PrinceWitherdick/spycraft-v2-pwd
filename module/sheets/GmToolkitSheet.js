@@ -14,7 +14,7 @@ import { hasRulebook } from "../rulebook/store.js";
 import { FILE_FILTERS } from "../rules/intel-files.js";
 import { CAMPAIGN_HOOK, CONFLICT_HOOK, INTEL_FILES_HOOK, RULEBOOK_HOOK } from "../settings.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
-import { RailSheetMixin } from "./actor-sheets.js";
+import { RailSheetMixin, watchWidth } from "./actor-sheets.js";
 import { SETTINGS_TAB_ENTRY, SETTINGS_TAB_PART, SettingsTabMixin } from "./settings-tab.js";
 import { agentRow, toolkitAgentsContext } from "./toolkit-agents.js";
 import { toolkitConflictsContext } from "./toolkit-conflicts.js";
@@ -41,6 +41,20 @@ const briefingOf = (target) => fromUuid(target.closest("[data-file]")?.dataset.f
 const intelSignature = (intel) => JSON.stringify(intel, (key, value) => (key === "closed" || key === "open" ? undefined : value));
 
 /**
+ * Put every Agents card's attributes on its name's line, or every card's under its name: beside the names only when
+ * each card has room, so the cards never mix the two. Each head is measured laid out in one line at its natural width.
+ * @param {HTMLElement} list The Agents list.
+ */
+function fitAgentHeads(list) {
+	const heads = [...list.querySelectorAll(".spycraft-gm-toolkit__agent-head")];
+	if (!heads.length || !list.clientWidth) return;
+	list.classList.add("is-measuring");
+	const fits = heads.every((head) => head.getBoundingClientRect().width <= head.parentElement.clientWidth);
+	list.classList.remove("is-measuring");
+	list.classList.toggle("is-inline", fits);
+}
+
+/**
  * The GM Toolkit's sheet (module/actions/gm-toolkit.js), after Stonetop's GM
  * Toolkit: a banner with the toolkit's name and, at its far end, the grey book
  * that opens the GM's copy of the rulebook, and pages picked from the tab rail
@@ -56,7 +70,7 @@ const intelSignature = (intel) => JSON.stringify(intel, (key, value) => (key ===
  */
 export class GmToolkitSheet extends RailSheetMixin(SettingsTabMixin(RedrawIfChanged(HandlebarsApplicationMixin(ActorSheetV2)))) {
 	static DEFAULT_OPTIONS = {
-		classes: [SYSTEM_ID, "spycraft", "spycraft-actor-window", "spycraft-gm-toolkit"],
+		classes: [SYSTEM_ID, "spycraft", "spycraft-actor-window", "spycraft-rail-sheet", "spycraft-gm-toolkit"],
 		position: { width: 820, height: 660 },
 		window: { resizable: true },
 		form: { submitOnChange: true },
@@ -140,6 +154,12 @@ export class GmToolkitSheet extends RailSheetMixin(SettingsTabMixin(RedrawIfChan
 	/** @type {(() => void)|null} Stops listening to the Journal. */
 	#journalOff = null;
 
+	/** @type {ResizeObserver|null} Watches the Agents list's width, to set its cards' attributes beside or under the names. */
+	#agentsFit = null;
+
+	/** @type {HTMLElement|null} The Agents list #agentsFit watches. */
+	#agentsList = null;
+
 	/** @override */
 	get title() {
 		return this.actor.name;
@@ -202,6 +222,14 @@ export class GmToolkitSheet extends RailSheetMixin(SettingsTabMixin(RedrawIfChan
 	/** @override */
 	async _onRender(context, options) {
 		await super._onRender(context, options);
+		// The Agents list is weighed as drawn, and again whenever its width changes (the window resized, its tab shown).
+		// A render that left the main page as it was keeps the list, and its watcher.
+		const list = this.element.querySelector(".spycraft-gm-toolkit__agent-list");
+		if (list !== this.#agentsList) {
+			this.#agentsFit?.disconnect();
+			this.#agentsList = list;
+			this.#agentsFit = list ? watchWidth(list, () => fitAgentHeads(list), { now: true }) : null;
+		}
 		const page = this.#intelPage;
 		applyOpsMotion(page);
 		// The stamp of a briefing the GC just marked shown is struck as it's drawn.
@@ -386,6 +414,9 @@ export class GmToolkitSheet extends RailSheetMixin(SettingsTabMixin(RedrawIfChan
 	/** @override */
 	_onClose(options) {
 		super._onClose(options);
+		this.#agentsFit?.disconnect();
+		this.#agentsFit = null;
+		this.#agentsList = null;
 		if (this.#rulebookHook !== null) Hooks.off(RULEBOOK_HOOK, this.#rulebookHook);
 		this.#rulebookHook = null;
 		for (const [event, id] of this.#agentHooks) Hooks.off(event, id);

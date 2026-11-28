@@ -258,7 +258,10 @@ the agent sheet does, so the window mustn't clip it. */
 	flex-direction: column;
 	/* Without clipping, a flex item's height floors at its content's, so nothing would scroll. */
 	min-height: 0;
-	padding: 0.5rem 0.75rem;
+	/* No foot: the open tab scrolls to the window's bottom edge and keeps its own 0.5rem below its last line. Its right
+	padding is a property, which the open tab reaches into (styles/agent-sheet.css). */
+	--spycraft-window-pad-end: 0.75rem;
+	padding: 0.5rem var(--spycraft-window-pad-end) 0;
 	overflow: visible;
 }
 
@@ -278,11 +281,21 @@ the agent sheet does, so the window mustn't clip it. */
 	padding: 0.75rem 3px 0.5rem 0;
 }
 
-/* The vehicle sheet's one page scrolls the same way. */
+/* The vehicle sheet's one page scrolls the same way, to the window's bottom edge, with core's 1rem foot inside it. */
+.spycraft-vehicle > .window-content:has(> .spycraft-page) {
+	padding-bottom: 0;
+}
+
+/* Its scrollbar sits on the window's edge, as the agent sheet's does (styles/agent-sheet.css): it reaches into the window's
+right padding (core's 1rem, as --spycraft-window-pad-end falls back to) and keeps a sliver of its own. */
 .spycraft-vehicle .window-content > .spycraft-page {
 	flex: 1;
 	min-height: 0;
+	margin-right: calc(-1 * var(--spycraft-window-pad-end, 1rem));
+	padding-right: 3px;
+	padding-bottom: 1rem;
 	overflow-y: auto;
+	scrollbar-gutter: stable;
 }
 
 /* Speeding up, stopping, refuelling, colliding and crashing: one row of buttons that wraps. */

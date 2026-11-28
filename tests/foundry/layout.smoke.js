@@ -4,12 +4,14 @@
  * CLAUDE.md asks for a window to be added here when its layout is added or restyled.
  */
 import { answerDialog, describe, expect, importFromPack, it, makeActor, renderSheet, waitFor } from "./harness.js";
-import { BUILDING, builderWindow, change, click, featTreeBuilder, openTab, openWindow, redraw } from "./helpers.js";
+import { BUILDING, builderWindow, change, click, featTreeBuilder, frames, openTab, openWindow, redraw } from "./helpers.js";
 import { auditLayout } from "./layout-audit.js";
 import { windowId } from "../../module/apps/AgentBuilder.js";
 import { CatalogBrowser } from "../../module/apps/CatalogBrowser.js";
 import { CREATION_STEPS } from "../../module/rules/creation.js";
 import { anotherButton } from "../../module/rules/gear-picker.js";
+import { forgetBookText, setBookTextForTests } from "../../module/importer/book-text.js";
+import { SYSTEM_PATH, packId } from "../../module/system-id.js";
 
 /** A new agent's builder, with an origin and a class taken, so every step has its rows. */
 async function filledBuilder() {
@@ -42,12 +44,14 @@ const premadeAgent = () => importFromPack("agents");
  * @param {Actor} actor An agent on the agent file (onModern).
  * @param {{tabs?: (string|null)[], prepare?: (tab: HTMLElement) => void, parts?: (sheet: object, tab: HTMLElement) => HTMLElement[]}} [options]
  *   The tabs to open (null: as the sheet opens), what to do to each once open, and what to measure in it (the tab).
- * @returns {Promise<{findings: object[], measured: Map<string|null, number>}>} Each tab's count of pieces measured.
+ * @returns {Promise<{findings: object[], measured: Map<string|null, number>, kinds: Map<string, number>}>} Each tab's
+ *   count of pieces measured, and each kind's.
  */
 async function sweepAgentFile(actor, { tabs = [null], prepare, parts = (_sheet, tab) => [tab] } = {}) {
 	const { setEditMode, setSetting } = await import("./helpers.js");
 	const findings = [];
 	const measured = new Map();
+	const kinds = new Map();
 	try {
 		for (const theme of ["paper", "terminal"]) {
 			await setSetting("agentFileTheme", theme);
@@ -62,11 +66,13 @@ async function sweepAgentFile(actor, { tabs = [null], prepare, parts = (_sheet, 
 					sheet.setPosition({ width });
 					for (const editing of [false, true]) {
 						await setEditMode(sheet, editing);
-						await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+						await frames();
 						const where = [theme, id, width, editing ? "edit" : "play"].filter(Boolean).join(" ");
 						for (const part of parts(sheet, tab)) {
 							findings.push(...auditLayout(part).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
-							measured.set(id, (measured.get(id) ?? 0) + auditLayout(part, { all: true }).length);
+							const all = auditLayout(part, { all: true });
+							measured.set(id, (measured.get(id) ?? 0) + all.length);
+							for (const { kind } of all) kinds.set(kind, (kinds.get(kind) ?? 0) + 1);
 						}
 					}
 				}
@@ -76,7 +82,7 @@ async function sweepAgentFile(actor, { tabs = [null], prepare, parts = (_sheet, 
 	} finally {
 		await setSetting("agentFileTheme", "paper");
 	}
-	return { findings, measured };
+	return { findings, measured, kinds };
 }
 
 /** A readable list of findings, for the failure message. */
@@ -96,6 +102,62 @@ describe("layout", () => {
 		// A pass means something: the proficiency grid's ticks and their rows were measured, not skipped.
 		expect(measured.get("tick") ?? 0, "ticks measured").toBeGreaterThan(30);
 		expect(measured.get("line") ?? 0, "rows measured").toBeGreaterThan(10);
+	}, BUILDING);
+
+	// The GC's campaign setup: its fields, the ready-made names' chips and the footer's buttons.
+	it("the campaign setup window", async () => {
+		const { CampaignSetupApp } = await import("../../module/apps/CampaignSetupApp.js");
+		await CampaignSetupApp.open();
+		const app = await waitFor(() => CampaignSetupApp.instance?.rendered && CampaignSetupApp.instance, { message: "the setup window" });
+		const findings = auditLayout(app.element).map((finding) => ({ ...finding, path: `campaign setup: ${finding.path}` }));
+		const kinds = auditLayout(app.element, { all: true }).map(({ kind }) => kind);
+		await app.close({ animate: false });
+		expect(findings, listed(findings)).toEqual([]);
+		expect(kinds.filter((kind) => kind === "chip").length, "the chips measured").toBeGreaterThan(10);
+	});
+
+	// The Create Actor window's rows: radio, icon, name and hint in one label each.
+	it("the Create Actor window", async () => {
+		let findings = null;
+		let measured = 0;
+		answerDialog((_dialog, element) => {
+			const list = element.querySelector(".spycraft-option-list");
+			findings = auditLayout(list).map((finding) => ({ ...finding, path: `create actor: ${finding.path}` }));
+			measured = auditLayout(list, { all: true }).length;
+			element.querySelector("input[name=option][value=agentBlank]").checked = true;
+			return "ok";
+		});
+		const made = await Actor.implementation.createDialog({ name: "Smoke layout blank agent" });
+		await made?.sheet?.close({ animate: false });
+		await made?.delete();
+		expect(findings, listed(findings ?? [])).toEqual([]);
+		expect(measured, "the rows measured").toBeGreaterThan(0);
+	});
+
+	// The class step with the book's pictures, as an import saves them: every class but one has one (a stand-in image
+	// here), so the cards with and without line up; the chosen class's header shows its own.
+	it("the builder's class step with the book's class pictures", async () => {
+		const art = `${SYSTEM_PATH}/assets/icons/macros/test-only.svg`;
+		const index = await game.packs.get(packId("classes")).getIndex();
+		// One base class other than the Soldier keeps its icon, so the step shows both.
+		const bare = [...index.values()].find((entry) => entry.name === "Faceman")._id;
+		const pictured = [...index.values()].filter((entry) => entry._id !== bare);
+		setBookTextForTests(Object.fromEntries(pictured.map((entry) => [`classes.${entry._id}`, { page: 30, text: "", art }])));
+		try {
+			const { builder } = await filledBuilder();
+			const soldier = [...builder.element.querySelectorAll(".spycraft-builder__card")]
+				.find((entry) => entry.querySelector("a")?.textContent.trim() === "Soldier");
+			expect(soldier.querySelector("img").getAttribute("src"), "the Soldier card's picture").toBe(art);
+			expect(builder.element.querySelector(".spycraft-builder__cards--art"), "the list sized for pictures").toBeTruthy();
+			expect(builder.element.querySelectorAll(".spycraft-builder__card img.spycraft-builder__art").length, "cards with pictures").toBeGreaterThan(0);
+			expect([...builder.element.querySelectorAll(".spycraft-builder__card img:not(.spycraft-builder__art)")].length, "a card keeping its icon").toBeGreaterThan(0);
+			expect(builder.element.querySelector(".spycraft-builder__chosen .spycraft-header__img").getAttribute("src"), "the chosen class's picture").toBe(art);
+			const findings = auditLayout(builder.element).map((finding) => ({ ...finding, path: `class art: ${finding.path}` }));
+			expect(findings, listed(findings)).toEqual([]);
+			await builder.close();
+		} finally {
+			forgetBookText();
+		}
 	}, BUILDING);
 
 	// The feats step with a repeatable feat taken, whose row offers Take again beside its pressed button (M138).
@@ -270,16 +332,22 @@ describe("layout", () => {
 		await vest.update({ "system.worn": true });
 		await giveFeats(actor, ["Vital Points Basics"]);
 		await waitFor(() => actor.system.rules.some((rule) => rule.kind === "stance"), { message: "the feat's stance" });
+		// A Talent and a Specialty that share an action, so the Actions' groups hold a merged button under two names.
+		await giveItems(actor, "talents", "Witty");
+		await giveItems(actor, "specialties", "Playboy");
+		await waitFor(() => actor.system.rules.filter((rule) => rule.key === "charm").length === 2, { message: "both charms" });
 		// The rail's pins (M153): a skill, the weapon and the stance, so each kind of pin is drawn and measured.
 		const stance = actor.system.rules.find((rule) => rule.kind === "stance");
 		await actor.update({ "system.pins": [{ kind: "skill", ref: "athletics" }, { kind: "item", ref: pistol.id }, { kind: "action", ref: stance.ref }] });
-		const { findings, measured } = await sweepAgentFile(actor, {
+		const { findings, measured, kinds } = await sweepAgentFile(actor, {
 			prepare: (root) => root.querySelector("[data-skill-filter=all]").click(),
 			parts: (sheet) => [".spycraft-file-rail", ".spycraft-file-top", ".tab[data-tab=main]"].map((selector) => sheet.element.querySelector(selector))
 		});
 		expect(findings, listed(findings)).toEqual([]);
 		// The Field tab's filter bar, skill rows, weapon card, actions and armor line added well over a hundred (M150).
 		expect(measured.get(null), "pieces measured").toBeGreaterThan(200);
+		// The open tab's foot at both widths, and the rail's at 920 (a strip at 720 doesn't scroll): 2 looks × 2 modes.
+		expect(kinds.get("foot") ?? 0, "scrollers' feet measured").toBe(12);
 	}, BUILDING);
 	// The agent file's Abilities tab (M151): a premade's class abilities, feats, Talent and Specialty, with a stance feat
 	// and proficiencies held, and an ability and a feat opened, so every row, fold and pill is drawn: both looks, at the
@@ -329,6 +397,187 @@ describe("layout", () => {
 		// Each tab's rows, chips, tiles and buttons were measured, not skipped.
 		const counts = JSON.stringify(Object.fromEntries(measured));
 		for (const [id, least] of [["gear", 100], ["dossier", 40], ["wealth", 20], ["career", 20]]) expect(measured.get(id) ?? 0, `${id} pieces measured (${counts})`).toBeGreaterThan(least);
+	}, BUILDING);
+
+	// The agent file's Career Levels: each level's values (its number, the class's dropdown, the roll, Vitality, skill
+	// points, the attribute raised) sit in the middle of their column, across and down. The audit reads words in flex
+	// rows, not a table's cells or a field's chosen words, so this measures them: a cell's words against its middle, a
+	// dropdown's or number's against its field's box, and the field against the cell. A rolled number takes the middle on
+	// its own, with its die beside it.
+	it("the agent file's Career Levels values sit in their columns' middles", async () => {
+		const { onModern, setEditMode, linked } = await import("./helpers.js");
+		const { giveItems } = await import("./harness.js");
+		const actor = await makeActor("agent", { ...linked, name: "Layout levels" });
+		const [cls] = await giveItems(actor, "classes", "Faceman");
+		await actor.update({ "system.advancement": Array.from({ length: 4 }, (_, index) => ({ class: cls.id, vitality: index ? 6 : 0, attribute: index === 3 ? "str" : "" })) });
+		await waitFor(() => actor.system.careerLevel === 4, { message: "a 4th-level Faceman" });
+		await onModern(actor);
+		const sheet = await renderSheet(actor);
+		const tab = await openTab(sheet, "career");
+		const canvas = document.createElement("canvas").getContext("2d");
+		const off = [];
+		let measured = 0;
+		for (const width of [920, 720]) {
+			sheet.setPosition({ width });
+			for (const editing of [false, true]) {
+				await setEditMode(sheet, editing);
+				await frames();
+				for (const row of tab.querySelectorAll(".spycraft-levels > tbody > tr")) {
+					const r = row.getBoundingClientRect();
+					const rowMiddle = (r.top + r.bottom) / 2;
+					for (const cell of row.children) {
+						const c = cell.getBoundingClientRect();
+						const style = getComputedStyle(cell);
+						const middle = (c.left + parseFloat(style.paddingLeft) + c.right - parseFloat(style.paddingRight)) / 2;
+						const where = `${width} ${editing ? "edit" : "play"} level ${row.firstElementChild.textContent.trim()} column ${cell.cellIndex + 1}`;
+						const check = (what, across, down) => {
+							measured++;
+							if (Math.abs(across) > 1 || Math.abs(down) > 1) off.push(`${where} ${what}: ${across.toFixed(1)}px across, ${down.toFixed(1)}px down`);
+						};
+						const field = cell.querySelector("select, input:not([type=hidden])");
+						if (field) {
+							// A field's words: centred on its box across, by its padding, and on its line, its own height.
+							const f = field.getBoundingClientRect();
+							const s = getComputedStyle(field);
+							canvas.font = `${s.fontStyle} ${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
+							const words = field.tagName === "SELECT" ? field.selectedOptions[0]?.textContent ?? "" : field.value;
+							const left = f.left + parseFloat(s.borderLeftWidth) + parseFloat(s.paddingLeft);
+							const right = f.right - parseFloat(s.borderRightWidth) - parseFloat(s.paddingRight);
+							const centred = s.textAlign === "center" || s.textAlignLast === "center";
+							const wordsMiddle = centred ? (left + right) / 2 : left + canvas.measureText(words).width / 2;
+							check(`"${words}"`, wordsMiddle - middle, (f.top + f.bottom) / 2 - rowMiddle);
+							// 0.01px for sub-pixel rounding: a 24px field can draw 23.99997px tall, by where its row falls.
+							expect(parseFloat(s.lineHeight), `${where}: the field's line is its own height`).toBeLessThanOrEqual(f.height + 0.01);
+							continue;
+						}
+						const text = [...cell.querySelectorAll("*"), cell].flatMap((el) => [...el.childNodes]).find((node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim());
+						if (!text) continue;
+						const range = document.createRange();
+						range.selectNodeContents(text);
+						const b = range.getBoundingClientRect();
+						const s = getComputedStyle(text.parentElement);
+						canvas.font = `${s.fontStyle} ${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
+						const m = canvas.measureText("H");
+						check(`"${text.textContent.trim()}"`, (b.left + b.right) / 2 - middle, b.top + m.fontBoundingBoxAscent - m.actualBoundingBoxAscent / 2 - rowMiddle);
+					}
+				}
+			}
+		}
+		await sheet.close({ animate: false });
+		expect(off, off.join("\n")).toEqual([]);
+		// Four levels of number, class, roll, Vitality and skill points, and the 4th level's attribute, in each of 4 passes.
+		expect(measured, "values measured").toBeGreaterThanOrEqual(4 * 21);
+	}, BUILDING);
+
+	// No table's row on the agent file is set bigger than the Career Levels' rows: every word in a table's body, a field's
+	// too, on every tab, in both looks, against a level's cell.
+	it("the agent file's table rows are no bigger than the Career Levels'", async () => {
+		const { onModern, setSetting } = await import("./helpers.js");
+		const { giveItems } = await import("./harness.js");
+		const actor = await onModern(await premadeAgent());
+		const [vest] = await giveItems(actor, "armor", "Tactical vest");
+		await vest.update({ "system.worn": true });
+		const [car] = await giveItems(actor, "vehicles", "Car, sports (luxury)");
+		const [gun] = await giveItems(actor, "upgrades", "Machine gun, general purpose");
+		await gun.update({ "system.installedIn": car.id });
+		const over = [];
+		const tables = new Set();
+		try {
+			for (const theme of ["paper", "terminal"]) {
+				await setSetting("agentFileTheme", theme);
+				const sheet = await renderSheet(actor);
+				const career = await openTab(sheet, "career");
+				const level = career.querySelector(".spycraft-levels > tbody > tr > td");
+				expect(level, `${theme}: a Career Levels row`).toBeTruthy();
+				const most = parseFloat(getComputedStyle(level).fontSize);
+				for (const id of ["main", "abilities", "gear", "dossier", "wealth", "career", "notes"]) {
+					const tab = await openTab(sheet, id);
+					for (const fold of tab.querySelectorAll("details")) fold.open = true;
+					for (const table of tab.querySelectorAll(".spycraft-table")) {
+						const cells = table.querySelectorAll(":scope > tbody :is(th, td)");
+						if (cells.length) tables.add(table.className);
+						for (const el of [...cells].flatMap((cell) => [cell, ...cell.querySelectorAll("*")])) {
+							const words = el.matches("input, select") || [...el.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim());
+							if (!words || !el.getClientRects().length) continue;
+							const size = parseFloat(getComputedStyle(el).fontSize);
+							if (size > most + 0.01) over.push(`${theme} ${id} ${table.className}: ${size}px > ${most}px "${(el.value ?? el.textContent).trim().slice(0, 30)}" (${el.tagName.toLowerCase()}.${[...el.classList].join(".")})`);
+						}
+					}
+				}
+				await sheet.close({ animate: false });
+			}
+		} finally {
+			await setSetting("agentFileTheme", "paper");
+		}
+		expect(over, over.join("\n")).toEqual([]);
+		// The armor, vehicle and carrying capacity tables, and the levels, were read.
+		const names = [...tables].join(" | ");
+		for (const kind of ["spycraft-armor", "spycraft-vehicle-list", "spycraft-capacity", "spycraft-levels"]) expect(names.includes(kind), `${kind} read (${names})`).toBe(true);
+	}, BUILDING);
+
+	// The Gear tab's rows set their details on the name's line when it has room for all of them, between the name and the
+	// controls, and under the name when it doesn't: wide, some rows take one line; narrow, some go back to two; and a row
+	// on one line never cuts its details short or runs them under its controls.
+	it("the agent file's gear rows take one line when there's room", async () => {
+		const { onModern, setEditMode } = await import("./helpers.js");
+		const { giveItems } = await import("./harness.js");
+		const actor = await onModern(await premadeAgent());
+		// A mounted machine gun's details run long: they can't share a narrow line.
+		const [car] = await giveItems(actor, "vehicles", "Car, compact");
+		const [gun] = await giveItems(actor, "upgrades", "Machine gun, general purpose");
+		await gun.update({ "system.installedIn": car.id });
+		const sheet = await renderSheet(actor);
+		const tab = await openTab(sheet, "gear");
+		tab.querySelector("details[data-keep-open='gear:inventory']").open = true;
+		const rows = () => [...tab.querySelectorAll(".spycraft-inventory > .spycraft-file-gear-row")].filter((row) => row.querySelector(".spycraft-file-gear-row__info"));
+		const oneLine = () => rows().filter((row) => row.classList.contains("spycraft-file-gear-row--one-line"));
+		const problems = [];
+		const check = (where) => {
+			for (const row of oneLine()) {
+				const info = row.querySelector(":scope > .spycraft-list__row > .spycraft-file-gear-row__info");
+				const controls = row.querySelector(":scope > .spycraft-list__row > :is(.spycraft-ready-group, .spycraft-inventory__caliber)");
+				const name = row.querySelector(".spycraft-file-row-name").textContent.trim();
+				if (!info) problems.push(`${where}: ${name}'s details aren't on its line`);
+				else if (info.scrollWidth > info.clientWidth + 1) problems.push(`${where}: ${name}'s details are cut short`);
+				else if (info.getBoundingClientRect().right > controls.getBoundingClientRect().left) problems.push(`${where}: ${name}'s details run under its controls`);
+			}
+			for (const row of rows().filter((row) => !oneLine().includes(row))) {
+				if (!row.querySelector(":scope > .spycraft-file-gear-row__info")) problems.push(`${where}: a two-line row's details aren't under it`);
+			}
+			problems.push(...auditLayout(tab).map((finding) => `${where}: ${finding.kind} ${finding.off}px "${finding.text}" (${finding.path})`));
+		};
+		expect(rows().length, "inventory rows with details").toBeGreaterThan(3);
+		sheet.setPosition({ width: 1100 });
+		await frames();
+		const wide = oneLine().length;
+		check("1100 play");
+		await setEditMode(sheet, true);
+		await frames();
+		check("1100 edit");
+		await setEditMode(sheet, false);
+		sheet.setPosition({ width: 560 });
+		await frames();
+		const narrow = oneLine().length;
+		check("560 play");
+		await sheet.close({ animate: false });
+		expect(problems, problems.join("\n")).toEqual([]);
+		expect(wide, "rows on one line at 1100").toBeGreaterThan(0);
+		expect(narrow, "rows on one line at 560").toBeLessThan(wide);
+	}, BUILDING);
+
+	// The agent file's Notes well runs down to the window's foot, the tab's bottom padding under it, however few the notes.
+	it("the agent file's Notes well reaches the window's foot", async () => {
+		const { onModern } = await import("./helpers.js");
+		const actor = await onModern(await premadeAgent());
+		await actor.update({ "system.notes": "<p>A line.</p>" });
+		const sheet = await renderSheet(actor);
+		await openTab(sheet, "notes");
+		const tab = sheet.element.querySelector(".spycraft-tab.active[data-tab=notes]");
+		const well = tab.querySelector(".spycraft-notes > :is(prose-mirror, .editor-content)");
+		const pad = parseFloat(getComputedStyle(tab).paddingBottom);
+		const gap = tab.getBoundingClientRect().bottom - pad - well.getBoundingClientRect().bottom;
+		await sheet.close({ animate: false });
+		expect(Math.abs(gap), `the well stops ${gap}px above the tab's padding`).toBeLessThan(1.5);
 	}, BUILDING);
 
 	// The Settings page runs each group down two columns where it's wide enough, as on the agent sheet, and keeps to one
@@ -1132,6 +1381,60 @@ describe("layout", () => {
 		expect(intel.get("row") ?? 0, "the cabinet's icon rows").toBeGreaterThan(3);
 	}, BUILDING);
 
+	// The Action Dice window: the pool and its roll, the mission's and the scene's buttons, and a logged-in player's agent.
+	it("the GC's Action Dice window", async () => {
+		const { givePlayer } = await import("./player.js");
+		const agent = await premadeAgent();
+		await givePlayer(agent);
+		const panel = await game.system.api.openGcDice();
+		await waitFor(() => panel?.rendered && panel.element.querySelector(`[data-actor-id="${agent.id}"]`), { message: "the panel with the agent's row" });
+		const findings = auditLayout(panel.element);
+		const kinds = new Map();
+		for (const { kind } of auditLayout(panel.element, { all: true })) kinds.set(kind, (kinds.get(kind) ?? 0) + 1);
+		await panel.close({ animate: false });
+		await agent.delete();
+		expect(findings, listed(findings)).toEqual([]);
+		// The 22 labelled buttons (the roll, three for the Caliber, four for the mission, twelve tools, Award and Start
+		// session) were measured as chips and as icon rows, the two ticks, the roll beside its die, and the agent's row.
+		expect(kinds.get("chip") ?? 0, "the buttons as chips").toBeGreaterThanOrEqual(22);
+		expect(kinds.get("row") ?? 0, "the buttons' icons").toBeGreaterThanOrEqual(22);
+		expect(kinds.get("tick") ?? 0, "the Intel Phase and Dramatic ticks").toBeGreaterThanOrEqual(2);
+		expect(kinds.get("field") ?? 0, "the roll beside its die").toBeGreaterThanOrEqual(1);
+		expect(kinds.get("line") ?? 0, "the agent's row").toBeGreaterThanOrEqual(1);
+	}, BUILDING);
+
+	// The Agents cards set their attributes all beside their names or all under them, never some of each: a name too long
+	// to share its line puts every card's attributes under its name, at the left; shortened, every card's go beside.
+	it("the GC Toolkit's agent cards agree on where the attributes go", async () => {
+		const short = await makeActor("agent", { name: "Lark" });
+		const long = await makeActor("agent", { name: "An agent whose code name runs on and on, far past the room the attributes leave" });
+		const sheet = await game.system.api.openGmToolkit();
+		await openTab(sheet, "main");
+		const list = await waitFor(() => sheet.rendered && sheet.element.querySelector(`[data-agent-id="${long.id}"]`)?.closest(".spycraft-gm-toolkit__agent-list"), { message: "the cards" });
+		/** Where each card's attributes sit: beside the name (one line) or under it, and whether at the card's left. */
+		const places = () => [short, long].map(({ id }) => {
+			const row = list.querySelector(`[data-agent-id="${id}"]`);
+			const name = row.querySelector(".spycraft-gm-toolkit__agent").getBoundingClientRect();
+			const stats = row.querySelector(".spycraft-gm-toolkit__stats").getBoundingClientRect();
+			const info = row.querySelector(".spycraft-gm-toolkit__agent-info").getBoundingClientRect();
+			return { beside: stats.top < name.bottom - 1, left: Math.abs(stats.left - info.left) <= 1 };
+		});
+		const under = await waitFor(() => !list.classList.contains("is-inline") && places(), { message: "the attributes under the names" });
+		expect(under, "every card's attributes under its name, at the left").toEqual([{ beside: false, left: true }, { beside: false, left: true }]);
+		await long.update({ name: "Wren" });
+		const listNow = () => sheet.element.querySelector(".spycraft-gm-toolkit__agent-list");
+		await waitFor(() => listNow()?.querySelector(`[data-agent-id="${long.id}"]`)?.textContent.includes("Wren") && listNow().classList.contains("is-inline"), { message: "the attributes beside the names" });
+		const rows = [short, long].map(({ id }) => {
+			const row = listNow().querySelector(`[data-agent-id="${id}"]`);
+			const name = row.querySelector(".spycraft-gm-toolkit__agent").getBoundingClientRect();
+			return row.querySelector(".spycraft-gm-toolkit__stats").getBoundingClientRect().top < name.bottom - 1;
+		});
+		expect(rows, "every card's attributes beside its name").toEqual([true, true]);
+		await sheet.close({ animate: false });
+		await short.delete();
+		await long.delete();
+	}, BUILDING);
+
 	// A briefing (M128): its viewer in each of the four looks, played to the end, with stamps, memo lines, a heading,
 	// a list and a redaction; and its page, in edit mode with its settings and in the Journal with its buttons.
 	it("a briefing's viewer and page", async () => {
@@ -1855,7 +2158,6 @@ describe("layout", () => {
 				}
 			}
 		];
-		const frames = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 		const findings = [];
 		const breaks = [];
 		let views = 0;

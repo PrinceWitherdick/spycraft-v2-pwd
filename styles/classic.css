@@ -684,9 +684,10 @@ view 3px clear of the top or bottom. One class more than agent-sheet.css's and c
 	scroll-padding-block: 3px;
 }
 
-/* The agent's tab ends flush with its last control; the rail sheets' end 0.5rem clear already. */
+/* The agent's tab, like the rail sheets', scrolls to the window's bottom edge and ends 0.5rem clear of its last control:
+the window has no foot of its own (agent-sheet.css). */
 .spycraft-agent-classic.application .spycraft-tab.active {
-	padding-bottom: 3px;
+	padding-bottom: var(--spycraft-space-md);
 }
 
 /* Core clips every table (overflow: hidden). Classic's tables have square corners, so they clip only past the ring. */

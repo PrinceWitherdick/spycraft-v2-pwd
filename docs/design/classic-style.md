@@ -266,6 +266,16 @@ Every other checkbox and radio in the system takes its colours from three tokens
 sets them at no specificity. A look or a panel gives its ticks other colours by setting the tokens on itself, as
 `.spycraft-ops` does, never with a longer selector on the input.
 
+### Buttons
+
+A plain button in any of the system's windows or dialogs is a blue-grey plate (a faint blue fill, a slate edge, dark
+words) in place of core's grey, the same as the agent file's paper buttons, and turns blue under the pointer. The dark
+theme has its own blue-grey. The colours are six tokens in `styles/spycraft.css`, `--spycraft-button-bg`, `-edge`,
+`-text` and their `-hover-` three, set at no specificity for each theme; the ops look sets them to its own plate, so the
+terminal look's plain buttons are green. The rule that hands them to core's `--button-*` variables sits in the
+`variables.spycraft` cascade layer, after core's themes, so core's transparent buttons (header controls, inline
+controls) and any rule of a window's own still win. Disabled and `bright` buttons keep core's.
+
 ### Pill and tag
 
 ```html
@@ -460,6 +470,10 @@ too. `--spycraft-bad` is core's error red, lightened in the dark theme (`spycraf
 - A field and the controls beside it in a row stand one height: a button, chip or select on a text field's line is
   the field's height, within 1px. Size both from one custom property; trim the control's words to their capitals so
   they stay in its middle. The layout audit's `field` check measures it.
+- A window's scrolling part with nothing below it (an open tab, a rail, a form) runs to the window's bottom edge: the
+  window's body has no bottom padding, and the scroller pads its own foot, so what scrolls isn't cut off a strip above
+  the edge. Beside a part that keeps the foot, reach into it with a negative margin and pad it back. The layout audit's
+  `foot` check measures it.
 - A panel's direct children have no block margin of their own, so its gap alone spaces them. A class rule can still give one a margin.
 - A list the system lays out takes `.spycraft-list`: no bullets, and no framework margin under its entries. Lists in rich text (descriptions, journals, briefings) never carry it and keep their margins.
 
