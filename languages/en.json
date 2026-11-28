@@ -6439,10 +6439,6 @@
         "name": "Starting Career Level",
         "hint": "The level new agents start at. The book starts games at 1, or 0 for a game about initial training (p29). Above 1, the builder makes Level 1 and the agent gains each level after it in turn, with that level's XP."
       },
-      "testMacros": {
-        "name": "Test macros",
-        "hint": "Adds GC-only test macros, which build and delete test actors, to the Macro Directory's \"For Testing Purposes\" folder. Needs a copy of the system that includes its tests folder. Turning this off removes them."
-      },
       "targetReadout": {
         "name": "Show Attack Estimates on Targets",
         "hint": "When you target a token, a line runs to it from your token with the distance, and a panel beside it shows what a Standard Attack with each carried weapon (and unarmed) would need to hit: the bonus against the DC, the roll needed, the chance, and what the range, cover, melee, flanking and conditions add. It's an estimate: dialog choices, tricks and the GC's modifiers aren't in it. Only you see it, and it only affects this browser."
@@ -9758,17 +9754,19 @@
       "forTable": "Whole table:",
       "openAll": "All settings",
       "notSaved": "Couldn't save that setting.",
+      "search": "Find a setting",
+      "noMatch": "No setting matches.",
       "groups": {
         "table": "The game",
+        "map": "Reading the map",
+        "effects": "Animations and effects",
         "rulebook": "The rulebook",
-        "browser": "This browser",
-        "testing": "Testing"
+        "browser": "This browser"
       }
     },
     "testMacros": {
       "folder": "For Testing Purposes",
-      "level5Agents": "(TEST ONLY) Level 5 Agents",
-      "missing": "This copy of the system has no test scripts, so no test macros were added."
+      "level5Agents": "(TEST ONLY) Level 5 Agents"
     },
     "worldStore": {
       "name": "Spycraft world data (kept by the system)"

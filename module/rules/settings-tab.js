@@ -1,3 +1,5 @@
+import { matchesSearch, searchIndex } from "./catalog.js";
+
 /**
  * The GM Toolkit's Settings page, after the Preferences tab on Stonetop's GM
  * Toolkit and the Settings page on mythic-bastionland-pwd's.
@@ -25,7 +27,7 @@ export const SETTING_GROUPS = Object.freeze([
 	{
 		id: "table",
 		title: "spycraft.settingsTab.groups.table",
-		keys: ["initiativeMode", "startingLevel", "targetReadoutDefense", "exposureFlags", "needsClock", "longTermGear", "conflictAdvancesTime", "netWorthScale", "npcAmmo"],
+		keys: ["initiativeMode", "startingLevel", "targetReadoutDefense", "exposureFlags", "needsClock", "longTermGear", "conflictAdvancesTime", "conflictAutoAdvance", "netWorthScale", "npcAmmo", "linguistics"],
 		menus: ["campaignMenu"],
 		gmOnly: true
 	},
@@ -33,7 +35,24 @@ export const SETTING_GROUPS = Object.freeze([
 		// The fight's dials (M156, module/actions/dials.js), with M154's passing over and NPC health beside them.
 		id: "fight",
 		title: "spycraft.bookends.settingsGroup",
-		keys: ["budgetDial", "movementDial", "offTurnMovesFree", "npcCantActDial", "flatFootedDial", "actionNotes", "roundHeadline", "passOverUnable", "npcHealth"],
+		keys: ["budgetDial", "movementDial", "offTurnMovesFree", "npcCantActDial", "flatFootedDial", "actionNotes", "roundHeadline", "passOverUnable", "npcHealth", "playersApply"],
+		gmOnly: true
+	},
+	{
+		// What the system reads off the map (module/actions/map-reading.js MAP_FEATURES).
+		id: "map",
+		title: "spycraft.settingsTab.groups.map",
+		keys: [
+			"mapReadingCover", "mapReadingBlastWalls", "mapReadingBlastMoves", "mapReadingTerrain", "mapReadingSurfaces", "mapReadingLight",
+			"mapReadingOccupancy", "mapReadingOdds", "mapReadingFleeing", "mapReadingGrapples", "mapReadingFlight", "mapReadingDoors",
+			"mapReadingSight", "mapReadingSenses", "mapReadingMorale"
+		],
+		gmOnly: true
+	},
+	{
+		id: "effects",
+		title: "spycraft.settingsTab.groups.effects",
+		keys: ["animateOn", "lingeringEffects"],
 		gmOnly: true
 	},
 	{
@@ -46,13 +65,8 @@ export const SETTING_GROUPS = Object.freeze([
 	{
 		id: "browser",
 		title: "spycraft.settingsTab.groups.browser",
-		keys: ["agentSheet", "agentFileTheme", "restoreOpenSheets", "combatWindowAuto", "targetReadout", "vehicleCrewCard"]
-	},
-	{
-		id: "testing",
-		title: "spycraft.settingsTab.groups.testing",
-		keys: ["testMacros"],
-		gmOnly: true
+		keys: ["agentSheet", "agentFileTheme", "restoreOpenSheets", "combatWindowAuto", "targetReadout", "vehicleCrewCard", "turnPanelOpens", "turnPanelSound", "briefingSound",
+			"briefingMotion", "conflictSound", "effectsMotion"]
 	}
 ]);
 
@@ -78,6 +92,18 @@ export const offersSetting = (key, isGM) => groupsFor(isGM).some((group) => grou
  * @returns {boolean} Whether this person may open that settings window from the page.
  */
 export const offersMenu = (id, isGM) => groupsFor(isGM).some((group) => group.menus?.includes(id));
+
+/**
+ * Whether a row of the page answers a search: every word of the query, in any
+ * case, is somewhere in the row's words (its label, hint, choices or group).
+ * An empty query matches every row.
+ * @param {string} query
+ * @param {string[]} texts The row's words as drawn, so a search matches what is localized.
+ * @returns {boolean}
+ */
+export function settingMatches(query, texts) {
+	return matchesSearch(searchIndex(texts), query);
+}
 
 /**
  * What kind of control a setting takes, as the sheet reads it off the registration.

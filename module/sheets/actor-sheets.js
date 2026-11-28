@@ -285,6 +285,48 @@ export function addEditToggle(app, { checked, tooltip, onChange }) {
 }
 
 /**
+ * Lay an element's contents out for its width, and again whenever the width changes (the window resized, its tab
+ * shown). A hidden element has no width, so it's laid out when it's next shown.
+ * @param {HTMLElement} element
+ * @param {() => void} fit
+ * @param {{now?: boolean}} [options] `now`: lay it out at once too, not only when the observer first reports.
+ * @returns {ResizeObserver} To disconnect when the element is drawn again or the window closes.
+ */
+export function watchWidth(element, fit, { now = false } = {}) {
+	let width = -1;
+	if (now) {
+		fit();
+		width = element.clientWidth;
+	}
+	const observer = new ResizeObserver(() => {
+		if (element.clientWidth === width) return;
+		width = element.clientWidth;
+		fit();
+	});
+	observer.observe(element);
+	return observer;
+}
+
+/**
+ * A search field that filters rows without a redraw: what's typed is kept on the sheet, and it never submits or
+ * changes the form.
+ * @param {HTMLInputElement|null} input
+ * @param {(text: string) => void} store
+ * @param {() => void} apply
+ */
+export function bindSearchField(input, store, apply) {
+	if (!input) return;
+	input.addEventListener("input", () => {
+		store(input.value);
+		apply();
+	});
+	input.addEventListener("change", (event) => event.stopPropagation());
+	input.addEventListener("keydown", (event) => {
+		if (event.key === "Enter") event.preventDefault();
+	});
+}
+
+/**
  * Empty ruled rows to fill a Classic sheet's box out to its lines, as the paper form's.
  * @param {number} lines
  * @param {number} filled

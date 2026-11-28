@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SETTING_GROUPS, groupsFor, offersMenu, offersSetting, settingRow, settingValue } from "../../module/rules/settings-tab.js";
+import { SETTING_GROUPS, groupsFor, offersMenu, offersSetting, settingMatches, settingRow, settingValue } from "../../module/rules/settings-tab.js";
 
 describe("the Settings page's groups", () => {
 	it("keeps the GM's groups from players", () => {
@@ -18,10 +18,32 @@ describe("the Settings page's groups", () => {
 		expect(offersSetting("agentSheet", false)).toBe(true);
 		expect(offersSetting("agentFileTheme", false)).toBe(true);
 		expect(offersSetting("gcActionDice", true)).toBe(false);
-		expect(offersSetting("testMacros", true)).toBe(true);
-		expect(offersSetting("testMacros", false)).toBe(false);
+		expect(offersSetting("npcAmmo", true)).toBe(true);
+		expect(offersSetting("npcAmmo", false)).toBe(false);
+		expect(offersSetting("testMacros", true)).toBe(false);
 		expect(offersMenu("rulebookMenu", true)).toBe(true);
 		expect(offersMenu("rulebookMenu", false)).toBe(false);
+	});
+
+	it("puts each setting in one group", () => {
+		const keys = SETTING_GROUPS.flatMap((group) => group.keys);
+		expect(new Set(keys).size).toBe(keys.length);
+		expect(offersSetting("mapReadingCover", true)).toBe(true);
+		expect(offersSetting("mapReadingCover", false)).toBe(false);
+		expect(offersSetting("effectsMotion", false)).toBe(true);
+	});
+});
+
+describe("settingMatches", () => {
+	it("matches every word of the query, in any case, anywhere in the row", () => {
+		const row = ["Initiative mode", "Fluid or static initiative.", "The game"];
+		expect(settingMatches("", row)).toBe(true);
+		expect(settingMatches("   ", row)).toBe(true);
+		expect(settingMatches("INIT", row)).toBe(true);
+		expect(settingMatches("static game", row)).toBe(true);
+		expect(settingMatches("  fluid   mode ", row)).toBe(true);
+		expect(settingMatches("static ammo", row)).toBe(false);
+		expect(settingMatches("x", [])).toBe(false);
 	});
 });
 

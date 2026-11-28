@@ -1,7 +1,8 @@
 import { t } from "../i18n.js";
-import { SETTINGS_TAB, groupsFor, offersMenu, offersSetting, settingRow, settingValue } from "../rules/settings-tab.js";
+import { SETTINGS_TAB, groupsFor, offersMenu, offersSetting, settingMatches, settingRow, settingValue } from "../rules/settings-tab.js";
 import { safeSetting, setSetting } from "../settings.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
+import { bindSearchField } from "./actor-sheets.js";
 
 /**
  * The GM Toolkit's Settings page, after mythic-bastionland-pwd's settings tab.
@@ -129,6 +130,36 @@ function openSystemSettings() {
 }
 
 /**
+ * Show only the page's rows that answer a search, and the groups that still
+ * have one; the rows stay drawn, so the search box keeps its focus and caret.
+ * Each row shown is marked with the kind of the shown rows on either side of
+ * it, which the page's rules between rows go by (styles/gc-toolkit.css).
+ * @param {HTMLElement} root The sheet's element, or the page.
+ * @param {string} query
+ */
+export function filterSettings(root, query) {
+	let shown = 0;
+	const mark = (row, side, next) => {
+		if (next) row.dataset[side] = next.dataset.settingsKind ?? "other";
+		else delete row.dataset[side];
+	};
+	for (const group of root.querySelectorAll("[data-settings-group]")) {
+		const title = group.querySelector(".spycraft-heading")?.textContent ?? "";
+		const rows = [...group.querySelectorAll("[data-settings-row]")];
+		for (const row of rows) row.hidden = !settingMatches(query, [row.textContent, title]);
+		const visible = rows.filter((row) => !row.hidden);
+		visible.forEach((row, index) => {
+			mark(row, "settingsAfter", visible[index - 1]);
+			mark(row, "settingsBefore", visible[index + 1]);
+		});
+		group.hidden = !visible.length;
+		if (visible.length) shown++;
+	}
+	const none = root.querySelector(".spycraft-settings__none");
+	if (none) none.hidden = shown > 0;
+}
+
+/**
  * Keep every open Settings page showing each setting as it is, whether it was
  * changed from Foundry's settings window or a macro, without drawing a sheet
  * again. Called during init.
@@ -152,6 +183,9 @@ export function registerSettingsTabHooks() {
  * @param {typeof foundry.applications.sheets.ActorSheetV2} Base
  */
 export const SettingsTabMixin = (Base) => class extends Base {
+	/** What the Settings page's search box holds, kept across redraws. */
+	#settingsSearch = "";
+
 	static DEFAULT_OPTIONS = {
 		actions: {
 			openSettingsMenu: (_event, target) => openSettingsMenu(target.dataset.menu),
@@ -163,7 +197,21 @@ export const SettingsTabMixin = (Base) => class extends Base {
 	async _prepareContext(options) {
 		const context = await super._prepareContext(options);
 		context.settingGroups = context.tabs?.[SETTINGS_TAB] ? settingGroupsView() : [];
+		context.settingsSearch = this.#settingsSearch;
 		return context;
+	}
+
+	/** @override */
+	async _onRender(context, options) {
+		await super._onRender(context, options);
+		const search = this.element.querySelector("input[data-settings-search]");
+		if (!search) return;
+		// A render that leaves the page as it was keeps its box, and the box its one listener.
+		if (search.dataset.bound) return;
+		search.dataset.bound = "true";
+		const apply = () => filterSettings(this.element, this.#settingsSearch);
+		bindSearchField(search, (text) => { this.#settingsSearch = text; }, apply);
+		apply();
 	}
 
 	/**

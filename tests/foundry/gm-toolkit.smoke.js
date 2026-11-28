@@ -14,6 +14,7 @@ import { isOwnCopy, keepRulebook } from "../../module/rulebook/store.js";
 import { EXPECTED_PAGES } from "../../module/rules/book-text.js";
 import { CONFLICT_KEYS } from "../../module/rules/conflicts.js";
 import { INDEX_PAGES } from "../../module/rules/rulebook.js";
+import { offersSetting } from "../../module/rules/settings-tab.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, expect, it, makeActor, stage, waitFor } from "./harness.js";
 import { change, click, find, loc, openWindow, pause, releaseTargets, setSetting, setting } from "./helpers.js";
@@ -421,8 +422,55 @@ describe("gm-toolkit", () => {
 		sheet.changeTab("settings", "primary", { force: true });
 		const page = await waitFor(() => sheet.element.querySelector(".tab[data-tab=settings].active"), { message: "the Settings page" });
 		expectClean(page, "the Settings page");
-		for (const key of ["initiativeMode", "startingLevel", "agentSheet", "restoreOpenSheets", "testMacros"]) find(page, `[data-setting="${key}"]`);
+		for (const key of ["initiativeMode", "startingLevel", "agentSheet", "restoreOpenSheets"]) find(page, `[data-setting="${key}"]`);
 		for (const menu of ["campaignMenu", "rulebookMenu", "importerMenu"]) find(page, `[data-menu="${menu}"]`);
+	});
+
+	it("the Settings page's search hides what doesn't match, in place", async () => {
+		const sheet = await openToolkit();
+		sheet.changeTab("settings", "primary", { force: true });
+		const page = await waitFor(() => sheet.element.querySelector(".tab[data-tab=settings].active"), { message: "the Settings page" });
+		const search = find(page, "input[data-settings-search]");
+		const row = (key) => (key.endsWith("Menu") ? find(page, `[data-menu="${key}"]`) : find(page, `[data-setting="${key}"]`)).closest("[data-settings-row]");
+		const before = theGmToolkit().toObject();
+		const type = (text) => {
+			search.focus();
+			search.value = text;
+			search.dispatchEvent(new Event("input", { bubbles: true }));
+			search.dispatchEvent(new Event("change", { bubbles: true }));
+		};
+
+		type(game.i18n.localize("spycraft.settings.initiativeMode.name").toUpperCase());
+		expect(row("initiativeMode").hidden, "the Initiative row").toBe(false);
+		expect(row("npcAmmo").hidden, "the NPC ammo row").toBe(true);
+		expect(find(page, "[data-settings-group=rulebook]").hidden, "the rulebook group, with nothing matching").toBe(true);
+		expect(find(page, ".spycraft-settings__none").hidden, "the no-match line").toBe(true);
+		expect(document.activeElement, "focus in the box").toBe(search);
+
+		stage("a redraw keeps the search");
+		await sheet.render();
+		const again = find(sheet.element, "input[data-settings-search]");
+		expect(again.value).toBe(search.value);
+		expect(find(sheet.element, `[data-setting="npcAmmo"]`).closest("[data-settings-row]").hidden, "the NPC ammo row after a redraw").toBe(true);
+
+		stage("nothing matches, then cleared");
+		const now = sheet.element.querySelector(".tab[data-tab=settings]");
+		const box = find(now, "input[data-settings-search]");
+		box.value = "zzqx nothing";
+		box.dispatchEvent(new Event("input", { bubbles: true }));
+		expect(find(now, ".spycraft-settings__none").hidden, "the no-match line").toBe(false);
+		box.value = "";
+		box.dispatchEvent(new Event("input", { bubbles: true }));
+		expect([...now.querySelectorAll("[data-settings-row]")].filter((entry) => entry.hidden), "rows hidden once cleared").toEqual([]);
+		expect(theGmToolkit().toObject().system, "nothing written to the toolkit").toEqual(before.system);
+		await sheet.close({ animate: false });
+	});
+
+	it("offers every setting Foundry's settings window shows", () => {
+		const shown = [...game.settings.settings.values()].filter((config) => config.namespace === SYSTEM_ID && config.config);
+		expect(shown.length > 30, "the system's shown settings").toBe(true);
+		const missing = shown.map((config) => config.key).filter((key) => !offersSetting(key, true));
+		expect(missing, "settings missing from the Settings page").toEqual([]);
 	});
 
 	it("the Settings page writes the setting and nothing on the actor", async () => {

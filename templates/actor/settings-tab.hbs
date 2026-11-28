@@ -4,13 +4,16 @@
 <section class="tab spycraft-tab spycraft-gm-toolkit__page {{tabs.settings.cssClass}}" data-tab="settings" data-group="primary">
 	<div class="spycraft-settings">
 		<p class="spycraft-hint">{{localize "spycraft.settingsTab.intro"}}</p>
+		{{!-- No name, so the sheet's form never sends it; module/sheets/settings-tab.js filters the rows as it changes. --}}
+		<input type="search" class="spycraft-settings__search" data-settings-search value="{{settingsSearch}}"
+		       placeholder="{{localize 'spycraft.settingsTab.search'}}" aria-label="{{localize 'spycraft.settingsTab.search'}}" autocomplete="off">
 
 		{{#each settingGroups}}
 		<section class="spycraft-settings__group" data-settings-group="{{id}}">
 			<h2 class="spycraft-heading">{{localize title}}</h2>
 
 			{{#each rows}}
-			<div class="spycraft-settings__row">
+			<div class="spycraft-settings__row" data-settings-row data-settings-kind="{{#if isCheck}}tick{{else}}other{{/if}}">
 				{{#if isCheck}}
 				<label class="spycraft-settings__label spycraft-settings__label--check">
 					<input type="checkbox" data-setting="{{key}}" {{checked checked}}>
@@ -37,13 +40,14 @@
 			{{/each}}
 
 			{{#each menus}}
-			<div class="spycraft-settings__row spycraft-settings__row--menu">
+			<div class="spycraft-settings__row spycraft-settings__row--menu" data-settings-row data-settings-kind="other">
 				<button type="button" class="spycraft-button" data-action="openSettingsMenu" data-menu="{{id}}"><i class="{{icon}}" inert></i> {{localize label}}</button>
 				{{#if hint}}<p class="spycraft-hint">{{localize hint}}</p>{{/if}}
 			</div>
 			{{/each}}
 		</section>
 		{{/each}}
+		<p class="spycraft-hint spycraft-settings__none" hidden>{{localize "spycraft.settingsTab.noMatch"}}</p>
 
 		{{!-- Everything else, the world's other options and whatever modules add, is in Foundry's own window. --}}
 		<p class="spycraft-settings__more">

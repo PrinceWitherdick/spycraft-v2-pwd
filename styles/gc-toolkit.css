@@ -125,6 +125,48 @@ settings down two balanced columns under the group's heading. */
 	max-width: 42rem;
 }
 
+
+.spycraft .spycraft-settings__group {
+	display: flex;
+	flex-direction: column;
+}
+
+/* A group's heading a clear step over the bold setting names under it, near Stonetop's 1.3em: at the shared 1.1rem it
+read as one more row. 1.35rem is the Classic scale's xl. The Toolkit's other pages' headings, all but the Intel files', match. */
+.spycraft .spycraft-settings__group > .spycraft-heading,
+.spycraft-gm-toolkit .spycraft-gm-toolkit__page:not([data-tab="intel"]) h2.spycraft-heading {
+	font-size: 1.35rem;
+}
+
+/* A row per setting, split from the next by a hairline, as on Stonetop's Preferences tab: without one, a hint runs on
+into the next label and the page reads as one block. */
+.spycraft .spycraft-settings__row {
+	display: grid;
+	grid-template-columns: 1fr minmax(8rem, 14rem);
+	align-items: center;
+	gap: 0.15rem 0.75rem;
+	padding: 0.4rem 0;
+}
+
+/* The rules go between the rows shown. A search hides rows without taking them out, so module/sheets/settings-tab.js
+(filterSettings) marks each row shown with the kind of the shown row before it (data-settings-after) and after it
+(data-settings-before): "tick" or "other". */
+.spycraft .spycraft-settings__row[data-settings-after] {
+	border-top: 1px solid var(--spycraft-rule);
+}
+
+/* A run of ticks stays one tight list, with no rule between them, the old 0.6rem apart; the rules stay where a tick meets
+a select or a number. */
+.spycraft .spycraft-settings__row[data-settings-kind="tick"][data-settings-after="tick"] {
+	border-top: none;
+	padding-top: 0.3rem;
+}
+
+.spycraft .spycraft-settings__row[data-settings-kind="tick"][data-settings-before="tick"] {
+	padding-bottom: 0.3rem;
+}
+
+/* Two columns, after the rows' rules so its own rules win where they meet. */
 @container spycraft-settings (min-width: 58rem) {
 	.spycraft .spycraft-settings > .spycraft-settings__group {
 		display: block;
@@ -133,33 +175,37 @@ settings down two balanced columns under the group's heading. */
 		column-gap: 2.5rem;
 	}
 
-	/* The flex gap's spacing, as margins: the heading's own 0.35rem and the 0.6rem gap under it. */
 	.spycraft .spycraft-settings__group > .spycraft-heading {
 		column-span: all;
-		margin-bottom: 0.95rem;
 	}
 
+	/* Each row closes on its own rule, so both columns end alike; a rule only between rows would draw one at the top of
+	the second column, under the heading's own. */
 	.spycraft .spycraft-settings__group > .spycraft-settings__row {
 		break-inside: avoid;
-		margin-bottom: 0.6rem;
+		border-top: none;
+		border-bottom: 1px solid var(--spycraft-rule);
 	}
 
-	.spycraft .spycraft-settings__group > .spycraft-settings__row:last-child {
-		margin-bottom: 0;
+	.spycraft .spycraft-settings__row[data-settings-kind="tick"][data-settings-before="tick"] {
+		border-bottom: none;
 	}
 }
 
-.spycraft .spycraft-settings__group {
-	display: flex;
-	flex-direction: column;
-	gap: 0.6rem;
+
+/* A select's or a number's name, in bold, so it stands out from the hint under it. A tick's stays the body's weight. */
+.spycraft .spycraft-settings__label {
+	font-weight: bold;
 }
 
-.spycraft .spycraft-settings__row {
-	display: grid;
-	grid-template-columns: 1fr minmax(8rem, 14rem);
-	align-items: center;
-	gap: 0.15rem 0.75rem;
+/* The hint in the theme's secondary ink, a solid colour, not the shared hint's 80% opacity: these are the lines that say
+what each setting does, and faded they fall short of easy reading. The Toolkit's other pages' hints, all but the Intel
+files', match (and are set smaller, above); a warning hint keeps its red. */
+.spycraft .spycraft-settings .spycraft-hint,
+.spycraft-gm-toolkit .spycraft-gm-toolkit__page:not([data-tab="intel"]) :is(.hint, .spycraft-hint):not(.spycraft-hint--bad) {
+	opacity: 1;
+	color: var(--color-text-secondary, currentColor);
+	line-height: 1.35;
 }
 
 .spycraft .spycraft-settings__row .spycraft-hint {
@@ -167,8 +213,28 @@ settings down two balanced columns under the group's heading. */
 	margin: 0;
 }
 
+/* The intro says whose settings these are; a rule under it sets it apart from the rows. */
+.spycraft .spycraft-settings > .spycraft-hint:first-child {
+	margin: 0;
+	padding-bottom: 0.6rem;
+	border-bottom: 1px solid var(--spycraft-rule);
+	font-style: italic;
+}
+
+/* The search box, under the intro: the page's width up to 28rem. Rows, groups and the no-match line it hides take no
+room (each sets its own display, which would beat the hidden attribute). */
+.spycraft .spycraft-settings > .spycraft-settings__search {
+	width: 100%;
+	max-width: 28rem;
+}
+
+.spycraft .spycraft-settings > .spycraft-settings__none {
+	margin: 0;
+}
+
 .spycraft .spycraft-settings__label--check {
 	grid-column: 1 / -1;
+	font-weight: normal;
 	display: flex;
 	align-items: center;
 	gap: 0.4rem;
@@ -184,8 +250,11 @@ settings down two balanced columns under the group's heading. */
 	font-weight: bold;
 }
 
+/* The way out to Foundry's own window, ruled off from the last group. */
 .spycraft .spycraft-settings__more {
 	margin: 0;
+	padding-top: 0.75rem;
+	border-top: 1px solid var(--spycraft-rule);
 }
 
 /* The rulebook reader: nothing but Foundry's PDF viewer, edge to edge. */
