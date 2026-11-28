@@ -331,3 +331,66 @@
 	margin: 0.25rem 0;
 	padding-inline-start: 1.25rem;
 }
+
+/* The GC's campaign setup (module/apps/CampaignSetupApp.js): the fields one under another, the ready-made names as
+chips under the Organization field, a click filling it. A chip is a block whose words are trimmed to their capitals,
+so they sit in its middle (CLAUDE.md, Layout); the chips are a wrapping row spaced with gap, Foundry's margin under a
+list entry zeroed. */
+.spycraft-campaign-setup .spycraft-campaign-setup__page {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+}
+
+.spycraft-campaign-setup .spycraft-campaign-setup__body {
+	display: flex;
+	flex-direction: column;
+	gap: 0.6rem;
+}
+
+.spycraft-campaign-setup .spycraft-campaign-setup__body > .spycraft-hint {
+	margin: 0;
+}
+
+.spycraft-campaign-setup .spycraft-campaign-setup__presets > .spycraft-caption {
+	margin: 0 0 0.3rem;
+	font-size: 0.85rem;
+}
+
+.spycraft-campaign-setup .spycraft-campaign-setup__chips {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.3rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.spycraft-campaign-setup .spycraft-campaign-setup__chips > li {
+	margin: 0;
+}
+
+.spycraft-campaign-setup button.spycraft-campaign-setup__chip {
+	display: inline-block;
+	width: auto;
+	height: auto;
+	min-height: 0;
+	margin: 0;
+	padding: 0.4rem 0.6rem;
+	border: 1px solid var(--color-border, currentColor);
+	border-radius: 999px;
+	font-size: 0.8rem;
+	line-height: 1;
+	white-space: nowrap;
+}
+
+@supports (text-box: trim-both cap alphabetic) {
+	.spycraft-campaign-setup button.spycraft-campaign-setup__chip {
+		text-box: trim-both cap alphabetic;
+	}
+}
+
+.spycraft-campaign-setup .spycraft-campaign-setup__more {
+	margin: 0;
+}

@@ -65,6 +65,8 @@ export const SETTINGS = Object.freeze({
 	requestMacroSeeded: "requestMacroSeeded",
 	// Set once the world has been given the players' New Agent macro (module/apps/new-agent-macro.js).
 	newAgentMacroSeeded: "newAgentMacroSeeded",
+	// The GC's campaign setup, {done, organization, campaign} (module/actions/campaign-setup.js).
+	campaignSetup: "campaignSetup",
 	// The test macros the world has been given, by key (module/test-macros.js).
 	testMacrosSeeded: "testMacrosSeeded",
 	// Set once the world's agents have had their tokens linked (module/actions/link-agents.js).

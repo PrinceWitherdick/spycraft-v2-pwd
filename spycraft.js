@@ -226,6 +226,8 @@ import { OrganizationSheet } from "./module/sheets/OrganizationSheet.js";
 import { registerRestorableWindow, registerSheetRestore, restoreOpenSheets } from "./module/sheets/restore-open-sheets.js";
 import { registerSettingsTabHooks } from "./module/sheets/settings-tab.js";
 import { registerWindowOwners } from "./module/apps/window-owner.js";
+import { offerCampaignSetup, registerCampaignSetupSetting } from "./module/actions/campaign-setup.js";
+import { CampaignSetupApp } from "./module/apps/CampaignSetupApp.js";
 import { VehicleSheet } from "./module/sheets/VehicleSheet.js";
 import { AgentModel } from "./module/data-models/agent.js";
 import { GmToolkitModel } from "./module/data-models/gm-toolkit.js";
@@ -569,6 +571,8 @@ Hooks.once("init", () => {
 	// After the old text is forgotten, so the window reads the new.
 	Hooks.on(BOOK_TEXT_HOOK, () => BookImportApp.refresh());
 	registerTestMacros();
+	// The GC's campaign setup: the Organization and campaign names new agents take, asked once.
+	registerCampaignSetupSetting();
 	registerOrganizations();
 	registerContacts();
 	registerNpcPlay();
@@ -597,6 +601,14 @@ Hooks.once("init", () => {
 	registerRestorableWindow(AgentBuilder.name, (key) => AgentBuilder.reopen(key), (builder) => AgentBuilder.restoreKey(builder));
 	registerRestorableWindow(GearPicksApp.name, (uuid) => GearPicksApp.reopen(uuid), (app) => app.document.uuid);
 
+	game.settings.registerMenu(SYSTEM_ID, "setupMenu", {
+		name: "spycraft.campaignSetup.menuName",
+		label: "spycraft.campaignSetup.menuLabel",
+		hint: "spycraft.campaignSetup.menuHint",
+		icon: "fa-solid fa-flag",
+		type: CampaignSetupApp,
+		restricted: true
+	});
 	// Game Control tools (M8): the season's campaign qualities and the optional book importer.
 	game.settings.registerMenu(SYSTEM_ID, "campaignMenu", {
 		name: "spycraft.campaign.menuName",
@@ -698,6 +710,8 @@ Hooks.once("ready", async () => {
 	await ensureToolkitHotbar();
 	await ensureRequestHotbar();
 });
+// The GC who opens a world first is asked for its campaign setup, once (module/apps/CampaignSetupApp.js).
+Hooks.once("ready", () => offerCampaignSetup(() => CampaignSetupApp.open()));
 // The contagions the agents have invented join the system's (module/actions/inventions.js).
 Hooks.once("setup", () => setInventedContagions(getSetting(SETTINGS.inventions)?.contagions));
 // Subplots and contacts became items; the GM's client moves any Dossier rows from before (module/actions/dossier.js).

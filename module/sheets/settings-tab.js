@@ -68,6 +68,13 @@ function showValue(control, value) {
 }
 
 /**
+ * One setting's control as the page draws it, for another window that offers the same setting (the campaign setup).
+ * @param {string} key
+ * @returns {object|null} settingRow's row, or null when the setting isn't registered or takes no control.
+ */
+export const settingRowFor = (key) => settingRow(key, shapeOf(registered()?.get(`${SYSTEM_ID}.${key}`)), currentValue(key));
+
+/**
  * The groups as the page draws them, with each setting's current value. Built
  * afresh each time the sheet draws, since a value can change from Foundry's
  * settings window.

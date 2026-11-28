@@ -100,7 +100,18 @@ export async function buildSandbox(dataPath, port, { modules = [], bundle = fals
 	}));
 	await compileQuietly(users, join(world, "data/users"));
 
-	if (!modules.length) return;
+	// The GC's campaign setup counts as seen, so it never opens over a test (module/apps/CampaignSetupApp.js).
+	const settings = join(dataPath, "settings-src");
+	mkdirSync(settings, { recursive: true });
+	writeFileSync(join(settings, "campaign-setup.json"), JSON.stringify({
+		_id: "smokeCampaignSet", key: `${SYSTEM_ID}.campaignSetup`, value: JSON.stringify({ done: true, organization: "", campaign: "" }),
+		_key: "!settings!smokeCampaignSet"
+	}));
+
+	if (!modules.length) {
+		await compileQuietly(settings, join(world, "data/settings"));
+		return;
+	}
 	const links = join(dataPath, "Data/modules");
 	mkdirSync(links, { recursive: true });
 	const enabled = {};
@@ -110,8 +121,6 @@ export async function buildSandbox(dataPath, port, { modules = [], bundle = fals
 		symlinkSync(source, join(links, id), "junction");
 		enabled[id] = true;
 	}
-	const settings = join(dataPath, "settings-src");
-	mkdirSync(settings, { recursive: true });
 	writeFileSync(join(settings, "modules.json"), JSON.stringify({
 		_id: "smokeModuleConfg", key: "core.moduleConfiguration", value: JSON.stringify(enabled), _key: "!settings!smokeModuleConfg"
 	}));

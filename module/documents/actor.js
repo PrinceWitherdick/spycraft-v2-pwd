@@ -1,4 +1,5 @@
 import { FOCUSED_STATUSES, addStatuses, askStatusFocus } from "../actions/conditions.js";
+import { agentSetupUpdate } from "../actions/campaign-setup.js";
 import { GM_TOOLKIT_TYPE, offersGmToolkit } from "../actions/gm-toolkit.js";
 import { namingMechanisms } from "../data-models/gear.js";
 import { dialogClasses } from "../dialogs.js";
@@ -82,6 +83,8 @@ export class SpycraftActor extends foundry.documents.Actor {
 		}
 		// An agent's tokens show its vitality and wounds to its owners, and an NPC's its health and wounds to the GC
 		// (M154); players see an NPC's as the npcHealth setting allows (module/actions/crowd.js).
+		// A new Faction agent takes the campaign setup's Organization, and any agent its campaign, where blank.
+		if (this.type === "agent") this.updateSource(agentSetupUpdate(this._source.system));
 		const bars = DEFAULT_BARS[this.type];
 		if (bars && data.prototypeToken?.displayBars === undefined) {
 			this.prototypeToken.updateSource({

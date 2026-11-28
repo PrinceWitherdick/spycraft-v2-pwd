@@ -1,4 +1,5 @@
 import { ARCHETYPE_FLAG } from "../../actions/archetypes.js";
+import { agentSetupUpdate } from "../../actions/campaign-setup.js";
 import { archetypeByKey } from "../../archetypes/index.js";
 import { ARCHETYPE_LEVELS } from "../../rules/archetypes.js";
 import { canGainLevel } from "../../rules/classes.js";
@@ -62,6 +63,12 @@ export async function loadDraft(app) {
 		// The archetype the build follows (module/actions/archetypes.js): the draft's, or the one the agent was built from.
 		archetype: kept?.archetype ?? (app.user ? "" : app.actor.getFlag(SYSTEM_ID, ARCHETYPE_FLAG) ?? "")
 	};
+	// A new agent starts with the campaign setup's names where its own are blank (module/actions/campaign-setup.js).
+	if (app.mode === "create" && !kept) {
+		for (const [path, value] of Object.entries(agentSetupUpdate(app.draft.system))) {
+			foundry.utils.setProperty(app.draft, path, value);
+		}
+	}
 	if (app.mode === "level") startLevel(app, level, Boolean(kept));
 }
 

@@ -9764,6 +9764,25 @@
         "browser": "This browser"
       }
     },
+    "campaignSetup": {
+      "title": "Campaign Setup",
+      "intro": "A few things about this game, asked once. New agents take the names where theirs are blank; you can change all of it later from the GC Toolkit's Settings page.",
+      "organization": "The agents' Organization",
+      "organizationPlaceholder": "Type a name, or pick one below",
+      "organizationHint": "Who the agents work for. A new Faction agent gets it as their Faction; a Freelancer doesn't.",
+      "campaign": "Campaign name",
+      "campaignHint": "Written on each new agent's sheet as their campaign.",
+      "qualities": "Campaign qualities…",
+      "save": "Save",
+      "notNow": "Not now",
+      "menuName": "Campaign Setup",
+      "menuLabel": "Campaign setup",
+      "menuHint": "The agents' Organization and the campaign's name, which new agents take, with the starting level and initiative.",
+      "presets": {
+        "real": "Real intelligence services",
+        "generic": "Generic names"
+      }
+    },
     "testMacros": {
       "folder": "For Testing Purposes",
       "level5Agents": "(TEST ONLY) Level 5 Agents"

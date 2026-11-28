@@ -1,0 +1,58 @@
+{{!-- The GC's campaign setup (module/apps/CampaignSetupApp.js): the agents' Organization with ready-made names to
+      pick, the campaign's name, the starting level and the initiative rules. --}}
+<div class="spycraft-campaign-setup__page">
+<div class="spycraft-campaign-setup__body">
+	<p class="spycraft-hint">{{localize "spycraft.campaignSetup.intro"}}</p>
+
+	<div class="form-group stacked">
+		<label for="spycraft-setup-organization">{{localize "spycraft.campaignSetup.organization"}}</label>
+		<input id="spycraft-setup-organization" type="text" name="organization" value="{{organization}}" list="spycraft-setup-presets"
+		       placeholder="{{localize 'spycraft.campaignSetup.organizationPlaceholder'}}" autocomplete="off">
+		<datalist id="spycraft-setup-presets">
+			{{#each presetNames}}<option value="{{this}}"></option>{{/each}}
+		</datalist>
+		<p class="hint">{{localize "spycraft.campaignSetup.organizationHint"}}</p>
+	</div>
+
+	{{#each presets}}
+	<section class="spycraft-campaign-setup__presets" aria-label="{{caption}}">
+		<h3 class="spycraft-caption">{{caption}}</h3>
+		<ul class="spycraft-campaign-setup__chips">
+			{{#each names}}
+			<li><button type="button" class="spycraft-campaign-setup__chip" data-action="pickPreset" data-name="{{this}}">{{this}}</button></li>
+			{{/each}}
+		</ul>
+	</section>
+	{{/each}}
+
+	<div class="form-group stacked">
+		<label for="spycraft-setup-campaign">{{localize "spycraft.campaignSetup.campaign"}}</label>
+		<input id="spycraft-setup-campaign" type="text" name="campaign" value="{{campaign}}" autocomplete="off">
+		<p class="hint">{{localize "spycraft.campaignSetup.campaignHint"}}</p>
+	</div>
+
+	<div class="form-group">
+		<label for="spycraft-setup-level">{{localize "spycraft.settings.startingLevel.name"}}</label>
+		<div class="form-fields">
+			<input id="spycraft-setup-level" type="number" name="startingLevel" value="{{level.value}}" min="{{level.min}}" max="{{level.max}}" step="{{level.step}}">
+		</div>
+	</div>
+
+	<div class="form-group">
+		<label for="spycraft-setup-initiative">{{localize "spycraft.settings.initiativeMode.name"}}</label>
+		<div class="form-fields">
+			<select id="spycraft-setup-initiative" name="initiativeMode">
+				{{#each initiative}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+			</select>
+		</div>
+	</div>
+
+	<p class="spycraft-campaign-setup__more">
+		<button type="button" class="spycraft-button" data-action="openQualities"><i class="fa-solid fa-masks-theater" inert></i> {{localize "spycraft.campaignSetup.qualities"}}</button>
+	</p>
+</div>
+<footer class="form-footer">
+	<button type="button" data-action="notNow"><i class="fa-solid fa-clock" inert></i> {{localize "spycraft.campaignSetup.notNow"}}</button>
+	<button type="submit"><i class="fa-solid fa-floppy-disk" inert></i> {{localize "spycraft.campaignSetup.save"}}</button>
+</footer>
+</div>
