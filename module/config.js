@@ -96,6 +96,12 @@ export const DRIVE_FOCUS_KINDS = Object.freeze({
 	water: ["Personal Watercraft", "Standard Watercraft", "Ships", "Submarines"]
 });
 
+/**
+ * Focus skills whose lists are set out by kind, each kind under its own caption
+ * (module/rules/focus-kinds.js): Drive's ground, air and water (p126).
+ */
+export const FOCUS_KINDS = Object.freeze({ drive: DRIVE_FOCUS_KINDS });
+
 export const FOCUS_OPTIONS = {
 	cultures: [
 		"Central America", "Eastern Asia", "Eastern Europe", "Northern Africa", "Northern America", "Oceania",

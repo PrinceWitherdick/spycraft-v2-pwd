@@ -136,6 +136,15 @@ export function forgetBookText() {
 	loaded = null;
 }
 
+/**
+ * Stand in for an import, for the smoke tests: these entries are what bookText() gives until forgetBookText().
+ * Nothing is written.
+ * @param {Record<string, {page: number, text: string, art?: string}>} entries By "<pack>.<id>".
+ */
+export function setBookTextForTests(entries) {
+	loaded = Promise.resolve({ entries: new Map(Object.entries(entries)), tables: {} });
+}
+
 /** @returns {boolean} Whether this user may import the book: GMs, or users who may upload files and change settings. */
 export const canImportBook = () => game.user.isGM || (game.user.can("FILES_UPLOAD") && game.user.can("SETTINGS_MODIFY"));
 

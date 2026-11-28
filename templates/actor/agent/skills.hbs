@@ -85,7 +85,8 @@
 						</li>
 						{{/if}}
 						{{#each rows}}
-						<li class="spycraft-focus-row">
+						{{#if kindLabel}}<li class="spycraft-focus-kind spycraft-run-caption">{{kindLabel}}</li>{{/if}}
+						<li class="spycraft-focus-row{{#if indented}} spycraft-focus-row--indented{{/if}}">
 							{{!-- Each tick in a label filling its box, so a press anywhere in the box ticks it. --}}
 							<label class="spycraft-focus-row__box spycraft-tick-target">
 								{{#if ../typed}}

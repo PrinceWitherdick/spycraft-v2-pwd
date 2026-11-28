@@ -16,7 +16,7 @@ import { heldKey } from "../rules/gear-picker.js";
 import { checkPrerequisites, parsePrerequisites } from "../rules/prerequisites.js";
 import { featGraph } from "../rules/feat-tree.js";
 import { startingNetWorth } from "../rules/wealth.js";
-import { SETTINGS, getSetting } from "../settings.js";
+import { BOOK_TEXT_HOOK, SETTINGS, getSetting } from "../settings.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { enrichOnce } from "./enrich-once.js";
 import { FEAT_TREE_PARTIALS, activateFeatTree } from "./feat-tree-view.js";
@@ -88,7 +88,7 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 		classes: [SYSTEM_ID, "spycraft", "spycraft-builder"],
 		tag: "section",
 		window: { icon: "fa-solid fa-user-plus", resizable: true },
-		position: { width: 920, height: 760 },
+		position: { width: 1180, height: 760 },
 		actions: {
 			goStep: onGoStep,
 			next: onNext,
@@ -127,6 +127,8 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 	static PARTS = {
 		rail: { template: templatePath("apps/builder/rail.hbs"), scrollable: [""] },
 		step: { template: templatePath("apps/builder/step.hbs"), scrollable: [""] },
+		// Who the agent is and the derived values, right of the step.
+		summary: { template: templatePath("apps/builder/summary.hbs"), scrollable: [""] },
 		footer: { template: templatePath("apps/builder/footer.hbs") }
 	};
 
@@ -822,6 +824,10 @@ export async function registerAgentBuilder() {
 	Hooks.on("deleteActor", (actor) => {
 		for (const mode of BUILDER_MODES) foundry.applications.instances.get(windowId(actor, mode))?.close();
 	});
+	// The class cards show the book's pictures (agent-builder/class-art.js): an import redraws them, once, after the text is read again.
+	Hooks.on(BOOK_TEXT_HOOK, foundry.utils.debounce(() => {
+		for (const app of foundry.applications.instances.values()) if (app instanceof AgentBuilder && app.rendered) app.render();
+	}, 250));
 	for (const hook of ["createItem", "updateItem", "deleteItem"]) {
 		Hooks.on(hook, (item) => {
 			// Open windows' gear steps read it again, whether it's a compendium's (module/apps/pack-entries.js forgets it first) or the world's.

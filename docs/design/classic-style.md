@@ -351,8 +351,10 @@ Each use sets only its padding and font size. **`[aria-pressed="true"]` is the o
 
 The builder's Feats step in its tree view (M164; `templates/apps/feat-tree.hbs`, `styles/feat-tree.css`).
 - A tree's chains are bands, each a grid of fixed-width nodes (`--spycraft-feat-node-width`) placed by inline
-  `--spycraft-feat-col` and `--spycraft-feat-row`. A band scrolls sideways in its own box, with 3px of padding for the
-  focus ring.
+  `--spycraft-feat-col` and `--spycraft-feat-row`. A band never scrolls sideways: a chain too wide for the column
+  narrows its steps toward `--spycraft-feat-node-min` and wraps their names, so the tree grows taller. Only a window
+  dragged narrower than the widest chain (three steps) scrolls, and then the whole tree. A band keeps 3px of padding for
+  the focus ring.
 - A node is a pill (`border-radius: 999px`), with more padding on the sides than above so the words keep clear of
   its round ends. It is a button: a state icon (taken, available, can't tell, locked: each its own icon, so colour isn't the only
   sign) beside the name, centred on its words, and under the name its other prerequisites in `--spycraft-muted`, each

@@ -102,7 +102,7 @@ async function goTo(app, step) {
 	// Kept with the next change, or on close, so moving between steps alone doesn't write to the agent.
 	// A draft this user can't keep, such as one waiting for the GM, isn't left needing a save.
 	if (kit.canSave) kit.dirty = true;
-	await app.render({ parts: ["rail", "step", "footer"] });
+	await app.render({ parts: ["rail", "step", "summary", "footer"] });
 	app.element.querySelector("[data-application-part=step]")?.scrollTo({ top: 0 });
 }
 
@@ -298,8 +298,8 @@ export async function onPickFeatTree(_event, target) {
 
 /**
  * Select a feat in the tree view, filling the detail panel. A stub or a link to another tree's feat shows that tree.
- * Taking it stays a second, deliberate press of the panel's button. Only the step is drawn again, and each band's
- * sideways scroll is kept.
+ * Taking it stays a second, deliberate press of the panel's button. Only the step is drawn again, and the tree's
+ * sideways scroll, in a narrow window, is kept.
  */
 export async function onPickFeatNode(_event, target) {
 	const filter = internals(this).featFilter;

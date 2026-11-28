@@ -9,6 +9,7 @@ import { pointBuyCost } from "../../rules/core-tables.js";
 import { STARTING_LEVELS } from "../../rules/creation.js";
 import { isOpenGrant } from "../../rules/grants.js";
 import { describeGrant, grantChoiceOptions, originPickContext } from "../../sheets/grant-labels.js";
+import { classImage } from "./class-art.js";
 import { internals } from "./internals.js";
 import { POINT_BUY_MAX, POINT_BUY_MIN, draftItems, startingLevelSetting } from "./shared.js";
 
@@ -154,11 +155,14 @@ export async function classContext(app) {
 			proficiencies: entry.system.proficiencies ?? "—"
 		}),
 		about: await classAbout(app, entry, entry.uuid),
+		// The book's picture of the class, when the GC's import saved one; else its icon.
+		...(await classImage(entry)),
 		chosen: Boolean(chosen) && (entry.uuid === source || entry.name === chosen.name)
 	})));
 	return {
 		levelZero: app.draft.startingLevel < 1,
 		classes,
+		withArt: classes.some((cls) => cls.art),
 		chosen: chosen && await chosenClassContext(app, chosen._id)
 	};
 }
@@ -201,7 +205,7 @@ async function chosenClassContext(app, id, classLevel = 1) {
 		rowCaption: t("spycraft.builder.classLevelRow", { level: classLevel }),
 		id,
 		name: item.name,
-		img: item.img,
+		...(await classImage(item)),
 		tier: t(`spycraft.tiers.${system.tier}`),
 		vitality: t("spycraft.builder.classVitality", { die: system.vitalityDie }),
 		skillPoints: t("spycraft.builder.classSkillPoints", { points: system.skillPoints }),
@@ -242,7 +246,7 @@ export async function levelClassContext(app) {
 		return {
 			...action,
 			name: cls.name,
-			img: cls.img,
+			...(await classImage(cls)),
 			tier: t(`spycraft.tiers.${cls.system.tier}`),
 			line: t("spycraft.builder.levelClassLine", {
 				level: classLevel,
@@ -269,6 +273,7 @@ export async function levelClassContext(app) {
 		level,
 		heldCards,
 		newCards,
+		withArt: [...heldCards, ...newCards].some((cls) => cls.art),
 		chosen: chosen && {
 			...chosen,
 			// A class's core ability comes only with the agent's first base and first expert class (p28).

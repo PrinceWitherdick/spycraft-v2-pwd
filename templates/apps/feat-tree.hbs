@@ -50,7 +50,7 @@
 			<div class="spycraft-feat-tree__bands">
 			{{#each bands}}
 			<div class="spycraft-feat-tree__band">
-				{{#if chain}}<h5 class="spycraft-feat-tree__chain">{{chain}}</h5>{{/if}}
+				{{#if chain}}<h5 class="spycraft-feat-tree__chain spycraft-run-caption">{{chain}}</h5>{{/if}}
 				<div class="spycraft-feat-tree__grid" data-edges="{{edges}}" style="--spycraft-feat-cols: {{cols}}; --spycraft-feat-rows: {{rows}}">
 					<svg class="spycraft-feat-tree__links" inert aria-hidden="true"></svg>
 					{{#each nodes}}{{> spycraft-feat-tree-node}}{{/each}}

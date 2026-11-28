@@ -13,18 +13,4 @@
 		</li>
 		{{/each}}
 	</ol>
-	{{!-- Who the agent is, then the derived values (p61–62) from every choice so far, like values in one section. --}}
-	{{#each summary}}
-	<section class="spycraft-builder__summary-section" data-section="{{key}}" aria-label="{{label}}">
-		<h4 class="spycraft-caption">{{label}}</h4>
-		<dl class="spycraft-builder__summary">
-			{{#each rows}}
-			<div>
-				<dt>{{label}}</dt>
-				<dd>{{value}}</dd>
-			</div>
-			{{/each}}
-		</dl>
-	</section>
-	{{/each}}
 </nav>

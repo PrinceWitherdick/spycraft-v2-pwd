@@ -66,6 +66,7 @@ export async function windowContext(app, context) {
 			icon: STATUS_ICONS[issue.blocking ? "blocked" : "confirm"]
 		})),
 		stepsLabel: t(levelMode ? "spycraft.builder.levelStepsLabel" : "spycraft.builder.stepsLabel"),
+		summaryLabel: t("spycraft.builder.summaryLabel"),
 		rail: steps.map((key, number) => ({
 			key,
 			// Chapter 1 numbers its steps from 0 (p14); a level's are counted from 1.

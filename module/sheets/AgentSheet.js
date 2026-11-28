@@ -21,9 +21,10 @@ import { callContact, directPerson } from "../actions/contacts.js";
 import { rollSubplot, setSubplotRaise, toggleSubplot } from "../actions/dossier.js";
 import { giveUpInterest } from "../actions/interests.js";
 import { revealSubplot } from "../actions/subplot-play.js";
-import { AGENT_LOOKS, ATTRIBUTES, FOCUS_NOTES, FOCUS_OPTIONS, GEAR_TYPES, PROFICIENCIES, SAVES, SKILLS } from "../config.js";
+import { AGENT_LOOKS, ATTRIBUTES, FOCUS_KINDS, FOCUS_NOTES, FOCUS_OPTIONS, GEAR_TYPES, PROFICIENCIES, SAVES, SKILLS } from "../config.js";
 import { money, qualityName, signed, t, warn } from "../i18n.js";
 import { attackConditionPenalty } from "../rules/combat.js";
+import { focusKindOrder } from "../rules/focus-kinds.js";
 import { postNote } from "../chat/cards.js";
 import { extraDice, extraLabel, spendExtraDice } from "../actions/bonus-dice.js";
 import { bookTextFor } from "../importer/book-text.js";
@@ -760,11 +761,14 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 				count: `${skill.focusesUsed}/${skill.focusesEarned}`,
 				typed: options.length === 0,
 				addLabel: addFocusLabel(key),
-				rows: names.map((name) => {
+				// Drive's set out under Ground, Air and Water, each kind's rows indented under its caption (p126).
+				rows: focusKindOrder(names, FOCUS_KINDS[key]).map(({ name, kind, first }) => {
 					const own = fortes.filter((forte) => forte.focus === name);
 					const note = FOCUS_NOTES[key]?.[name];
 					return {
 						name,
+						kindLabel: first ? t(`spycraft.agent.focusKinds.${kind}`) : "",
+						indented: Boolean(kind),
 						label: note ? t("spycraft.agent.focusWithNote", { name, note: t(note) }) : name,
 						known: skill.focuses.has(name),
 						forte: own.length > 0,

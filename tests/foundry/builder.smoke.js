@@ -4,12 +4,30 @@
  * gaining one Career Level at a time from the Career tab.
  */
 import { answerDialog, describe, dialogLog, expect, giveItems, it, makeActor, renderSheet, waitFor } from "./harness.js";
-import { BUILDING, builderWindow, change, click, fillNext, find, loc, redraw, setSetting, setting, sheetOn } from "./helpers.js";
+import { BUILDING, builderWindow, change, click, fillNext, find, frames, loc, redraw, setSetting, setting, sheetOn } from "./helpers.js";
 import { expectClean } from "./sheet-checks.js";
 import { AgentBuilder, BY_HAND_FLAG, DRAFT_FLAG, LEVEL_DRAFT_FLAG, windowId } from "../../module/apps/AgentBuilder.js";
 import { CREATION_STEPS } from "../../module/rules/creation.js";
 import { SETTINGS } from "../../module/settings.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
+
+/**
+ * The summary sits right of the step, and the rail holds only the steps; a narrow window puts it under the steps.
+ * @param {AgentBuilder} builder
+ * @param {string} where
+ */
+async function expectSummaryBeside(builder, where) {
+	const part = (name) => builder.element.querySelector(`[data-application-part=${name}]`);
+	expect(part("rail").querySelector(".spycraft-builder__summary-section"), `${where}: no summary in the rail`).toBe(null);
+	expect(part("summary").querySelector(".spycraft-builder__summary-section[data-section]"), `${where}: the summary drawn`).toBeTruthy();
+	const box = (name) => part(name).getBoundingClientRect();
+	expect(box("summary").left >= box("step").right - 1, `${where}: the summary right of the step`).toBe(true);
+	const width = builder.position.width;
+	builder.setPosition({ width: 720 });
+	await frames();
+	expect(box("summary").top >= box("rail").bottom - 1 && box("summary").right <= box("step").left + 1, `${where}: the summary under the steps when narrow`).toBe(true);
+	builder.setPosition({ width });
+}
 
 /** Bought scores that cost 34 of the 36 points (Table 1.1). */
 const BUY = { str: 14, dex: 14, con: 14, int: 12, wis: 12, cha: 10 };
@@ -109,6 +127,7 @@ describe("builder", () => {
 			await goTo(builder, step);
 			expectClean(builder.element, `the ${step} step`);
 		}
+		await expectSummaryBeside(builder, "creation");
 	}, BUILDING);
 
 	it("builds a Level 1 agent and finishes it", async () => {
@@ -211,6 +230,11 @@ describe("builder", () => {
 		expect(raise.disabled).toBe(builder.preview.system.skills.athletics.maxRanks <= 4);
 		await redraw(builder, () => change(find(builder, "input[data-toggle-set='system.skills.cultures.focuses']"), true));
 		expect(builder.draft.system.skills.cultures.focuses.length).toBe(1);
+		// Drive's twelve focuses under Ground, Air and Water, each kind's four indented (p126).
+		const drive = find(builder, "input[data-toggle-set='system.skills.drive.focuses']").closest(".spycraft-focus-list");
+		expect([...drive.querySelectorAll(".spycraft-focus-kind")].map((caption) => caption.textContent.trim()), "Drive's kinds")
+			.toEqual(["Ground", "Air", "Water"]);
+		expect(drive.querySelectorAll(".spycraft-focus-row--indented"), "Drive's indented rows").toHaveLength(12);
 		await redraw(builder, () => change(find(builder, "input[data-toggle-set='system.proficiencies'][value=rifle]"), true));
 		expect(builder.draft.system.proficiencies).toContain("rifle");
 		// Soldier of Fortune's contact is made first, then Networking's (p20, p26).
@@ -552,6 +576,7 @@ describe("level mode", () => {
 			await goTo(builder, step);
 			expectClean(builder.element, `level mode's ${step} step`);
 		}
+		await expectSummaryBeside(builder, "level mode");
 
 		await goTo(builder, "class");
 		await redraw(builder, () => click(builder, "[data-action=rollLevelVitality]"));

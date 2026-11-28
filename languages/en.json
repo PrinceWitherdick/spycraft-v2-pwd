@@ -1011,6 +1011,12 @@
         "xpNeeded": "XP needed"
       },
       "focusWithNote": "{name} ({note})",
+      "focusKinds": {
+        "ground": "Ground",
+        "air": "Air",
+        "water": "Water",
+        "other": "Other"
+      },
       "liquidated": "Liquidated",
       "liquidatedHint": "Wealth points given up: liquidated in the field, lost selling the home, vehicle, Possessions or Common Items, or lost moving Wealth. They stay lost until levels earn Wealth back.",
       "liquidatedLine": "{count} liquidated",
@@ -1470,6 +1476,7 @@
       "unnamed": "New agent",
       "invalid": "That change isn't allowed, so it was undone.",
       "stepsLabel": "Creation steps",
+      "summaryLabel": "The agent so far",
       "railSections": {
         "agent": "Agent",
         "health": "Health",

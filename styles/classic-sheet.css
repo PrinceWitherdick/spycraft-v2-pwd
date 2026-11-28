@@ -215,6 +215,20 @@ record's squares, which fits the Shots field and Reload button, and center their
 	border-bottom: none;
 }
 
+/* A kind's caption (Drive's Ground, Air and Water, p126; module/rules/focus-kinds.js), a run caption as the feat tree's
+chain names are (spycraft.css), and the kind's rows indented under it. No margin under it, as under the rows. */
+.spycraft-agent .spycraft-focus-list > .spycraft-focus-kind,
+.spycraft-builder .spycraft-focus-list > .spycraft-focus-kind {
+	margin: var(--spycraft-space-xs) 0 0;
+	padding: 0 0.25rem;
+	list-style: none;
+}
+
+.spycraft-agent .spycraft-focus-list > .spycraft-focus-row.spycraft-focus-row--indented,
+.spycraft-builder .spycraft-focus-list > .spycraft-focus-row.spycraft-focus-row--indented {
+	margin-inline-start: var(--spycraft-space-xl);
+}
+
 .spycraft-agent .spycraft-focus-row__name,
 .spycraft-builder .spycraft-focus-row__name {
 	flex: 1 1 auto;

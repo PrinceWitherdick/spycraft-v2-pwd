@@ -153,6 +153,19 @@ body.theme-light .spycraft.application:not(.theme-dark),
 }
 
 /*
+ * A run's caption: the name a run of entries shares, set once over them (a chain's feats in the feat tree, a kind's
+ * focuses on a Skills list), in muted bold small capitals. Each use sets its own margin and padding.
+ */
+.spycraft .spycraft-run-caption {
+	color: var(--spycraft-muted);
+	font-size: var(--spycraft-font-xs, 0.75rem);
+	font-weight: var(--spycraft-weight-bold, bold);
+	letter-spacing: 0.06em;
+	line-height: 1.3;
+	text-transform: uppercase;
+}
+
+/*
  * A pill: a round-ended chip, as a button or a plain label. A block, not core's flex button, so its line can be trimmed
  * to the capitals and the words sit in its middle (docs/design/classic-style.md). Each use sets its padding and size.
  * A plain button is the same reset for a button drawn as nothing but its words.

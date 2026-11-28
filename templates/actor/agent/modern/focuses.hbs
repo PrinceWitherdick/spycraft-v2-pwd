@@ -20,7 +20,8 @@ tab's skills list shows the known ones under a focus skill's row. --}}
 			{{/if}}
 			<ul class="spycraft-tick-list spycraft-focus-list">
 				{{#each rows}}
-				<li class="spycraft-focus-row">
+				{{#if kindLabel}}<li class="spycraft-focus-kind spycraft-run-caption">{{kindLabel}}</li>{{/if}}
+				<li class="spycraft-focus-row{{#if indented}} spycraft-focus-row--indented{{/if}}">
 					<label class="spycraft-focus-row__name">
 						{{#if ../typed}}
 						<input type="checkbox" checked disabled aria-label="{{name}}">

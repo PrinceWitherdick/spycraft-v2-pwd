@@ -90,6 +90,16 @@ describe("feat tree", () => {
 				const laid = laidLinks(builder);
 				await waitFor(() => drawnLinks(builder).length === laid.length, { message: `the ${tab} links drawn` });
 				for (const link of drawnLinks(builder)) expect(link.length, `${tab}: ${link.from} to ${link.to}`).toBeGreaterThan(0);
+				// No band scrolls sideways, nor the tree at the window's default size: a wide chain wraps its names instead.
+				const main = find(builder, ".spycraft-feat-tree__main");
+				const right = main.getBoundingClientRect().right;
+				for (const band of builder.element.querySelectorAll(".spycraft-feat-tree__band")) {
+					expect(band.scrollWidth <= band.clientWidth + 1, `${tab}: a band scrolls sideways (${band.scrollWidth}px in ${band.clientWidth}px)`).toBe(true);
+				}
+				expect(main.scrollWidth <= main.clientWidth + 1, `${tab}: the tree scrolls sideways`).toBe(true);
+				for (const node of builder.element.querySelectorAll(".spycraft-feat-tree [data-feat-node]")) {
+					expect(node.getBoundingClientRect().right <= right + 1, `${tab}: ${node.dataset.uuid} past the tree's edge`).toBe(true);
+				}
 			}
 
 			// A locked feat's panel names its unmet term.

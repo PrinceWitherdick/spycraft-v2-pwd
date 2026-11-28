@@ -1,7 +1,7 @@
 {{#if chosen}}
 <section class="spycraft-panel spycraft-builder__chosen" data-item-id="{{chosen.id}}">
 	<header class="spycraft-header">
-		<img class="spycraft-header__img" src="{{chosen.img}}" alt="">
+		<img class="spycraft-header__img{{#if chosen.art}} spycraft-builder__art{{/if}}" src="{{chosen.img}}" alt="">
 		<div class="spycraft-header__text">
 			<h3 class="spycraft-caption">{{chosen.name}} <span class="spycraft-muted">{{chosen.tier}}</span></h3>
 			<p><strong>{{localize "spycraft.builder.classSkills"}}</strong> {{chosen.classSkills}}</p>
@@ -30,7 +30,7 @@
 <section class="spycraft-panel">
 	<h3 class="spycraft-caption">{{localize "spycraft.builder.heldClasses"}}</h3>
 	{{#if heldCards.length}}
-	<ul class="spycraft-builder__cards">
+	<ul class="spycraft-builder__cards{{#if withArt}} spycraft-builder__cards--art{{/if}}">
 		{{#each heldCards}}{{> spycraft-builder-class-card}}{{/each}}
 	</ul>
 	{{else}}
@@ -41,7 +41,7 @@
 <section class="spycraft-panel">
 	<h3 class="spycraft-caption">{{localize "spycraft.builder.newClasses"}}</h3>
 	<p class="spycraft-hint">{{localize "spycraft.builder.newClassesHint"}}</p>
-	<ul class="spycraft-builder__cards">
+	<ul class="spycraft-builder__cards{{#if withArt}} spycraft-builder__cards--art{{/if}}">
 		{{#each newCards}}{{> spycraft-builder-class-card}}{{/each}}
 	</ul>
 </section>

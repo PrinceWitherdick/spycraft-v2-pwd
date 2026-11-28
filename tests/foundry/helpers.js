@@ -36,6 +36,9 @@ export const SLOW = { timeout: 90_000 };
 /** Wait a moment, for something that should not happen to have had its chance. */
 export const pause = (ms = 300) => new Promise((resolve) => setTimeout(resolve, ms));
 
+/** Two animation frames: what a resize observer or a style change has laid out is drawn by then. */
+export const frames = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
 /**
  * Run `act` and wait for the warning it shows. A refused action warns as it gives up, so a test that checks nothing
  * happened can wait for that rather than pause.

@@ -19,7 +19,7 @@
  */
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { describe, expect, importFromPack, it, makeActor, renderSheet, stage, waitFor } from "./harness.js";
-import { click, editToggle, featTreeBuilder, openTab, setEditMode } from "./helpers.js";
+import { click, editToggle, featTreeBuilder, frames, openTab, setEditMode } from "./helpers.js";
 import { THRESHOLDS, auditText, changed, fieldLooks, overflows, stillness, walkFocus } from "./a11y-audit.js";
 
 const LONG = { timeout: 900_000 };
@@ -40,7 +40,6 @@ const tools = {
 };
 globalThis.spycraftA11y = {};
 
-const frames = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Foundry's colour scheme for windows and interface, as wiki-shots.js sets it. Returns the setting as it was. */

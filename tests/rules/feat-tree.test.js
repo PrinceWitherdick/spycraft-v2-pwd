@@ -172,3 +172,19 @@ describe("bandChain and nameInChain", () => {
 		expect(nameInChain("Kick Basics", "")).toBe("Kick Basics");
 	});
 });
+
+describe("the packs' feat trees", () => {
+	it("have no chain wider than three steps, which the builder's tree column fits without a sideways scroll", async () => {
+		const { readdirSync, readFileSync } = await import("node:fs");
+		const { FEAT_TREES } = await import("../../module/config.js");
+		const dir = new URL("../../packs/src/feats/", import.meta.url);
+		const rows = readdirSync(dir).filter((file) => file.endsWith(".json")).map((file) => JSON.parse(readFileSync(new URL(file, dir), "utf8")))
+			.filter((entry) => entry.type === "feat");
+		const graph = featGraph(rows.map((feat) => ({
+			id: feat._id, name: feat.name, tree: feat.system.tree ?? "", requirements: parsePrerequisites(feat.system.prerequisites ?? "")
+		})));
+		const widest = Math.max(...FEAT_TREES.flatMap((tree) => layoutFeatTree(graph, tree).bands.map((band) => band.cols)));
+		// 3 × --spycraft-feat-node-min (6.5rem) + 2 × --spycraft-feat-col-gap (2rem) = 23.5rem (styles/feat-tree.css).
+		expect(widest).toBeLessThanOrEqual(3);
+	});
+});

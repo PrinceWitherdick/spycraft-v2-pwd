@@ -64,7 +64,8 @@
 			{{#if fortesLine}}<p class="spycraft-hint">{{fortesLine}}</p>{{/if}}
 			<ul class="spycraft-tick-list spycraft-focus-list">
 				{{#each rows}}
-				<li class="spycraft-focus-row">
+				{{#if kindLabel}}<li class="spycraft-focus-kind spycraft-run-caption">{{kindLabel}}</li>{{/if}}
+				<li class="spycraft-focus-row{{#if indented}} spycraft-focus-row--indented{{/if}}">
 					{{#if ../typed}}
 					<span class="spycraft-focus-row__name">{{name}}</span>
 					<a class="spycraft-icon" data-action="removeEntry" data-path="system.skills.{{../key}}.focuses" data-entry="{{name}}" data-tooltip="{{localize 'spycraft.builder.remove'}}" aria-label="{{localize 'spycraft.builder.remove'}}: {{name}}"><i class="fa-solid fa-xmark" inert></i></a>

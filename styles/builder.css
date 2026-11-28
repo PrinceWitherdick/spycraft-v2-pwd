@@ -2,17 +2,24 @@
 
 /* ---------- Character builder (module/apps/AgentBuilder.js) ---------- */
 
+/* Three columns: the steps, the step, and the agent so far on the right. A narrow window (under 62rem of content) puts
+the summary under the steps, so nothing is lost when it's dragged small. A container can't restyle itself, so the
+grid keeps its tracks and the narrow rules move only the parts: two rows above the footer, which the wide layout's
+parts span. */
 .spycraft-builder .window-content {
+	container: spycraft-builder / inline-size;
 	display: grid;
-	grid-template-columns: 14rem minmax(0, 1fr);
-	grid-template-rows: minmax(0, 1fr) auto;
+	grid-template-columns: 14rem minmax(0, 1fr) 16rem;
+	grid-template-rows: auto minmax(0, 1fr) auto;
 	gap: 0 0.75rem;
-	padding: 0.5rem;
+	/* Its right padding is a property, which the summary reaches into. */
+	--spycraft-window-pad-end: 0.5rem;
+	padding: 0.5rem var(--spycraft-window-pad-end) 0.5rem 0.5rem;
 	overflow: hidden;
 }
 
 .spycraft-builder [data-application-part="rail"] {
-	grid-row: 1;
+	grid-row: 1 / 3;
 	grid-column: 1;
 	overflow-y: auto;
 	/* Room between the rail's content and its scrollbar. */
@@ -20,14 +27,49 @@
 }
 
 .spycraft-builder [data-application-part="step"] {
-	grid-row: 1;
+	grid-row: 1 / 3;
 	grid-column: 2;
 	overflow-y: auto;
 }
 
+/* The right-most scroller: it reaches into the window's right padding, keeping 3px of its own, so its scrollbar sits on
+the window's edge (CLAUDE.md, Scrollers). */
+.spycraft-builder [data-application-part="summary"] {
+	grid-row: 1 / 3;
+	grid-column: 3;
+	overflow-y: auto;
+	margin-right: calc(3px - var(--spycraft-window-pad-end));
+	padding-right: 3px;
+}
+
 .spycraft-builder [data-application-part="footer"] {
-	grid-row: 2;
+	grid-row: 3;
 	grid-column: 1 / -1;
+}
+
+@container spycraft-builder (width < 62rem) {
+	.spycraft-builder [data-application-part="rail"] {
+		grid-row: 1;
+	}
+
+	.spycraft-builder [data-application-part="summary"] {
+		grid-row: 2;
+		grid-column: 1;
+		margin-right: 0;
+		padding-right: 0.5rem;
+	}
+
+	/* The step takes the summary's column too, as wide as it was before the summary moved right. */
+	.spycraft-builder [data-application-part="step"] {
+		grid-column: 2 / -1;
+	}
+}
+
+.spycraft-builder .spycraft-builder__aside {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+	padding-bottom: 0.5rem;
 }
 
 /* The step's title outranks its sections' captions. Left alone, the captions take core's 1.75rem h3 and the
@@ -407,6 +449,40 @@ right, then what it's about across the card. */
 	height: 40px;
 	object-fit: cover;
 	border: none;
+}
+
+/* With the book's pictures (an import saved them; module/apps/agent-builder/class-art.js), every card in the list gets the
+wider picture column, so cards with and without one line up. A portrait stands taller than wide: cropped to 3 / 4 from
+the top, framed by a rule. A card with no picture keeps its icon, centred in the column. */
+.spycraft-builder .spycraft-builder__cards--art {
+	--spycraft-class-art: 64px;
+}
+
+.spycraft-builder .spycraft-builder__cards--art > .spycraft-builder__card {
+	grid-template-columns: var(--spycraft-class-art) minmax(0, 1fr) auto;
+}
+
+.spycraft-builder .spycraft-builder__cards--art > .spycraft-builder__card > img {
+	justify-self: center;
+}
+
+.spycraft-builder .spycraft-builder__card img.spycraft-builder__art,
+.spycraft-builder .spycraft-header__img.spycraft-builder__art {
+	height: auto;
+	aspect-ratio: 3 / 4;
+	object-position: top;
+	border: 1px solid var(--spycraft-rule);
+	border-radius: 4px;
+}
+
+.spycraft-builder .spycraft-builder__card img.spycraft-builder__art {
+	width: var(--spycraft-class-art, 64px);
+	object-fit: cover;
+}
+
+/* The chosen class's header picture. */
+.spycraft-builder .spycraft-header__img.spycraft-builder__art {
+	width: 96px;
 }
 
 .spycraft-builder .spycraft-builder__card > div {

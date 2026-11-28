@@ -468,6 +468,23 @@ describe("classic-sheet", () => {
 		await picks.close();
 	});
 
+	it("sets Drive's focuses out under Ground, Air and Water, and still ticks them", async () => {
+		const actor = await classicAgent();
+		const sheet = await renderSheet(actor);
+		const list = () => find(sheet, "input[data-toggle-set='system.skills.drive.focuses']").closest(".spycraft-focus-list");
+		const captions = [...list().querySelectorAll(".spycraft-focus-kind")];
+		expect(captions.map((caption) => caption.textContent.trim()), "Drive's kinds").toEqual(["Ground", "Air", "Water"]);
+		const rows = [...list().querySelectorAll(".spycraft-focus-row--indented")];
+		expect(rows, "the indented rows").toHaveLength(12);
+		// The Air caption comes just before Personal Aircraft's row, and the rows sit right of the caption's words.
+		const aircraft = find(list(), "input[value='Personal Aircraft']").closest(".spycraft-focus-row");
+		expect(aircraft.previousElementSibling, "the Air caption over its first row").toBe(captions[1]);
+		expect(aircraft.getBoundingClientRect().left > captions[1].getBoundingClientRect().left, "the row indented").toBe(true);
+
+		await redraw(sheet, () => change(find(list(), "input[value='Personal Aircraft']"), true));
+		expect(actor.system.skills.drive.focuses.has("Personal Aircraft"), "the focus ticked").toBe(true);
+	});
+
 	it("adds a Profession under the list with the button there, and removes it with its cross", async () => {
 		const actor = await classicAgent();
 		const sheet = await renderSheet(actor);

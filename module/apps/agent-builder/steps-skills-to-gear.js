@@ -1,5 +1,6 @@
-import { AGENT_LOOKS, FEAT_TREES, FOCUS_OPTIONS, ORIGIN_TYPES, PROFICIENCIES, SKILLS } from "../../config.js";
+import { AGENT_LOOKS, FEAT_TREES, FOCUS_KINDS, FOCUS_OPTIONS, ORIGIN_TYPES, PROFICIENCIES, SKILLS } from "../../config.js";
 import { signed, t } from "../../i18n.js";
+import { focusKindOrder } from "../../rules/focus-kinds.js";
 import { HEIGHT_WEIGHT, RANDOM_AGE, ageCategory, ageYears, contactMerges, originFeatTree } from "../../rules/creation.js";
 import { PERSONAL_SOURCES, possessionFit, possessionRoom } from "../../rules/gear.js";
 import { anotherButton, heldByKey, heldKey, pickButton } from "../../rules/gear-picker.js";
@@ -94,8 +95,11 @@ export function skillsContext(app) {
 				fortesLine: fortesLine(skill),
 				typed: options.length === 0,
 				addLabel: t(key === "profession" ? "spycraft.agent.addProfession" : "spycraft.agent.addFocus"),
-				rows: [...new Set([...options, ...known])].map((name) => ({
+				// Drive's set out under Ground, Air and Water, as on the sheets (p126).
+				rows: focusKindOrder([...new Set([...options, ...known])], FOCUS_KINDS[key]).map(({ name, kind, first }) => ({
 					name,
+					kindLabel: first ? t(`spycraft.agent.focusKinds.${kind}`) : "",
+					indented: Boolean(kind),
 					known: known.has(name),
 					fortes: fortes.filter((forte) => forte.focus === name)
 				}))
