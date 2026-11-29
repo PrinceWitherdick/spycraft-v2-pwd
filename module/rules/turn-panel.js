@@ -216,3 +216,55 @@ export function stanceChoices(statuses) {
 		...(held.has("crouched") || down ? ["standUp"] : [])
 	];
 }
+
+/**
+ * What the turn panel does by itself as a turn starts (M186): it opens once in a fight, on the first turn that's the
+ * user's, and after that only keeps up while it's open. Each fight under way is counted on its own, so turns that
+ * alternate between two don't open it again.
+ * @param {{opened: string[]}} state The fights (combat ids) in which this client's panel has opened itself.
+ * @param {object} turn
+ * @param {string} turn.combatId
+ * @param {boolean} turn.mine The turn is this user's to take.
+ * @param {boolean} turn.enabled The client setting turnPanelOpens.
+ * @param {boolean} turn.panelOpen A panel that would show this turn is on screen (minimized counts).
+ * @returns {{state: {opened: string[]}, action: "open"|"follow"|"none", cue: boolean}}
+ */
+export function turnPanelStep(state, turn) {
+	const before = Array.isArray(state?.opened) ? state.opened : [];
+	const opened = before.includes(turn.combatId);
+	const mine = Boolean(turn.mine);
+	let action = "none";
+	if (mine && turn.panelOpen) action = "follow";
+	else if (mine && turn.enabled && !opened) action = "open";
+	return { state: { opened: opened || action === "none" ? before : [...before, turn.combatId] }, action, cue: mine };
+}
+
+/** The turn panel's folds, in the order it draws them (M186). */
+export const TURN_FOLDS = Object.freeze(["attacks", "move", "prepare", "initiative"]);
+
+/**
+ * Each of the turn panel's folds' one-line state, and whether the turn needs it open (M186): a Ready waits on Trigger
+ * or Cancel inside Prepare, and a Press owed (p326, p360) on Press inside Initiative.
+ * @param {object} facts
+ * @param {"prone"|"crouched"|null} [facts.stance]
+ * @param {boolean} [facts.readied]
+ * @param {string} [facts.aimTarget] The aimed-at target's name, or "".
+ * @param {boolean} [facts.refreshing]
+ * @param {boolean} [facts.mustPress]
+ * @param {number} [facts.pendingTotal] The round's modifiers, within ±10.
+ * @returns {Record<"attacks"|"move"|"prepare"|"initiative", {state: {key: string, data?: object}|null, needed: boolean}>}
+ *   Keys under spycraft.turnPanel.
+ */
+export function foldStates(facts = {}) {
+	const prepare = facts.readied ? { key: "foldState.readied" }
+		: facts.aimTarget ? { key: "foldState.aiming", data: { name: facts.aimTarget } }
+			: facts.refreshing ? { key: "foldState.refreshing" } : null;
+	const total = Number(facts.pendingTotal) || 0;
+	const initiative = facts.mustPress ? { key: "foldState.mustPress" } : total !== 0 ? { key: "foldState.pending", data: { total } } : null;
+	return {
+		attacks: { state: null, needed: false },
+		move: { state: facts.stance === "prone" || facts.stance === "crouched" ? { key: `foldState.${facts.stance}` } : null, needed: false },
+		prepare: { state: prepare, needed: Boolean(facts.readied) },
+		initiative: { state: initiative, needed: Boolean(facts.mustPress) }
+	};
+}

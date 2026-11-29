@@ -2,6 +2,7 @@ import { playNotice } from "../audio/notice.js";
 import { t, warn } from "../i18n.js";
 import { safeSetting } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
+import { turnPanelStep } from "../rules/turn-panel.js";
 import { rollAttack, weaponSlots } from "./attack.js";
 import { combatantOf } from "./initiative.js";
 import { actingActor, addHudControl } from "./scene.js";
@@ -18,6 +19,33 @@ const TURN_PANEL_OPENS = "turnPanelOpens";
 
 /** Client setting: a sound with it. */
 const TURN_PANEL_SOUND = "turnPanelSound";
+
+/** Client setting, not shown: the panel's record on this client, its folds left open and where it last stood (M186). */
+const TURN_PANEL_RECORD = "turnPanelState";
+
+/** The fights in which this client's panel has opened itself (turnPanelStep); a reload forgets it. */
+let auto = { opened: [] };
+
+/**
+ * The turn panel's record on this client (M186).
+ * @returns {{folds?: Record<string, boolean>, position?: {left: number, top: number}}}
+ */
+export function turnPanelRecord() {
+	return safeSetting(TURN_PANEL_RECORD, {}) ?? {};
+}
+
+/**
+ * Write changes to the turn panel's record, `folds` merged key by key; a write that changes nothing is skipped.
+ * @param {{folds?: Record<string, boolean>, position?: {left: number, top: number}}} changes
+ * @returns {Promise<void>}
+ */
+export async function saveTurnPanel(changes) {
+	const before = turnPanelRecord();
+	const after = { ...before, ...changes };
+	if (changes.folds) after.folds = { ...before.folds, ...changes.folds };
+	if (foundry.utils.objectsEqual(before, after)) return;
+	await game.settings.set(SYSTEM_ID, TURN_PANEL_RECORD, after);
+}
 
 /** What a panel action dragged to the hotbar carries. */
 export const ACTION_DRAG = `${SYSTEM_ID}.combatAction`;
@@ -106,21 +134,28 @@ function turnIsMine(combatant) {
 }
 
 /**
- * As a turn starts, its owner's panel opens with a notice and a sound; the GC's one window follows the NPCs' turns.
+ * As a turn starts (M186): the panel opens itself once in a fight, on the user's first turn, and after that only keeps
+ * up while it's open, never coming forward; the GC's one window follows the NPCs' turns. A player's every turn brings
+ * a notice and a sound, whether the panel opens or not.
  * @param {Combat} combat
  */
 async function onTurnChange(combat) {
 	const combatant = combat?.combatant;
-	if (!combat?.started || !combatant || !turnIsMine(combatant)) return;
-	if (!safeSetting(TURN_PANEL_OPENS, true)) return;
-	const App = await panel();
-	if (game.user.isGM) App.follow(combatant);
-	else {
-		App.open(combatant);
+	if (!combat?.started || !combatant) return;
+	const mine = turnIsMine(combatant);
+	// Another's turn leaves the panel alone, so it needs no window module.
+	const App = mine ? await panel() : null;
+	const step = turnPanelStep(auto, {
+		combatId: combat.id, mine, enabled: Boolean(safeSetting(TURN_PANEL_OPENS, true)), panelOpen: Boolean(App?.isOpenFor(combatant))
+	});
+	auto = step.state;
+	if (step.action === "open") {
+		if (game.user.isGM) App.openFollow(combatant);
+		else App.open(combatant);
+	} else if (step.action === "follow" && game.user.isGM) App.follow(combatant);
+	if (step.cue && !game.user.isGM) {
 		ui.notifications.info(t("spycraft.turnPanel.yourTurn", { name: combatant.name }));
-	}
-	if (safeSetting(TURN_PANEL_SOUND, true) && !game.user.isGM) {
-		playNotice();
+		if (safeSetting(TURN_PANEL_SOUND, true)) playNotice();
 	}
 }
 
@@ -215,6 +250,7 @@ export function registerTurn() {
 		type: Boolean,
 		default: true
 	});
+	game.settings.register(SYSTEM_ID, TURN_PANEL_RECORD, { scope: "client", config: false, type: Object, default: {} });
 	// Keys: the panel, the starred weapon and ending the turn have keys; the rest are left for the user to bind.
 	const keys = {
 		turnPanel: { editable: [{ key: "KeyT", modifiers: ["Alt"] }], onDown: () => openTurnPanel() },
@@ -250,5 +286,7 @@ export function registerTurn() {
 	// A fight's start is a turn change too: core's start update moves the round from 0 to 1, which fires
 	// combatTurnChange on every client.
 	Hooks.on("combatTurnChange", (combat) => onTurnChange(combat).catch((error) => console.error(error)));
+	// A fight that's over leaves the record.
+	Hooks.on("deleteCombat", (combat) => { auto = { opened: auto.opened.filter((id) => id !== combat.id) }; });
 }
 

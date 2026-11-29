@@ -562,12 +562,6 @@ core button is a block, so in a line of words each would stand on a line of its 
 	margin-top: 0.35rem;
 }
 
-.spycraft-fluid-app .spycraft-fluid__actions {
-	display: flex;
-	flex-direction: column;
-	gap: 0.35rem;
-}
-
 .spycraft-fluid-app .spycraft-fluid__row {
 	display: flex;
 	align-items: center;

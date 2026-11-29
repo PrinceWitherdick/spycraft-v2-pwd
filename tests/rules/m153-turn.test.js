@@ -7,12 +7,14 @@ import { CONDITIONS } from "../../module/rules/conditions.js";
 import {
 	aimLost,
 	conditionBars,
+	foldStates,
 	handEntered,
 	moveBand,
 	moveBands,
 	movementLeft,
 	stanceChoices,
 	standOffAsked,
+	turnPanelStep,
 	turnReminders,
 	turnUndoRecord,
 	turnUndoRefusal,
@@ -166,5 +168,76 @@ describe("stance buttons (p355, p358, p362)", () => {
 	it("offers only Stand Up prone", () => {
 		expect(stanceChoices(["prone"])).toEqual(["standUp"]);
 		expect(stanceChoices(["sprawled"])).toEqual(["dropProne", "standUp"]);
+	});
+});
+
+describe("the turn panel opening by itself (M186)", () => {
+	const turn = { combatId: "c1", mine: true, enabled: true, panelOpen: false };
+	const start = { opened: [] };
+
+	it("opens on the user's first turn of a fight", () => {
+		expect(turnPanelStep(start, turn)).toEqual({ state: { opened: ["c1"] }, action: "open", cue: true });
+	});
+
+	it("does nothing on a later own turn once the panel was closed", () => {
+		const { state } = turnPanelStep(start, turn);
+		expect(turnPanelStep(state, turn)).toEqual({ state: { opened: ["c1"] }, action: "none", cue: true });
+	});
+
+	it("keeps an open panel up with the turns, whatever the setting", () => {
+		const { state } = turnPanelStep(start, turn);
+		expect(turnPanelStep(state, { ...turn, panelOpen: true }).action).toBe("follow");
+		expect(turnPanelStep(start, { ...turn, panelOpen: true, enabled: false })).toEqual({ state: { opened: ["c1"] }, action: "follow", cue: true });
+	});
+
+	it("leaves another's turn alone, and doesn't count it as opened", () => {
+		expect(turnPanelStep(start, { ...turn, mine: false })).toEqual({ state: { opened: [] }, action: "none", cue: false });
+		expect(turnPanelStep(start, { ...turn, mine: false, panelOpen: true }).action).toBe("none");
+	});
+
+	it("opens again in a new fight", () => {
+		const { state } = turnPanelStep(start, turn);
+		expect(turnPanelStep(state, { ...turn, combatId: "c2" })).toEqual({ state: { opened: ["c1", "c2"] }, action: "open", cue: true });
+	});
+
+	it("doesn't open again as the turns alternate between two fights", () => {
+		let { state } = turnPanelStep(start, turn);
+		({ state } = turnPanelStep(state, { ...turn, combatId: "c2" }));
+		expect(turnPanelStep(state, turn)).toEqual({ state: { opened: ["c1", "c2"] }, action: "none", cue: true });
+		expect(turnPanelStep(state, { ...turn, combatId: "c2" }).action).toBe("none");
+	});
+
+	it("never opens with the setting off, but still cues the turn", () => {
+		expect(turnPanelStep(start, { ...turn, enabled: false })).toEqual({ state: { opened: [] }, action: "none", cue: true });
+	});
+});
+
+describe("the turn panel's folds (M186)", () => {
+	it("are all quiet on a plain turn", () => {
+		const folds = foldStates({ stance: null, readied: false, aimTarget: "", refreshing: false, mustPress: false, pendingTotal: 0 });
+		expect(Object.values(folds).map((fold) => fold.state)).toEqual([null, null, null, null]);
+		expect(Object.values(folds).some((fold) => fold.needed)).toBe(false);
+		expect(Object.keys(foldStates())).toEqual(["attacks", "move", "prepare", "initiative"]);
+	});
+
+	it("say the stance on Move and stance", () => {
+		expect(foldStates({ stance: "prone" }).move).toEqual({ state: { key: "foldState.prone" }, needed: false });
+		expect(foldStates({ stance: "crouched" }).move.state).toEqual({ key: "foldState.crouched" });
+	});
+
+	it("say a Ready before an Aim before a Refresh, and hold Prepare open for a Ready", () => {
+		const all = { readied: true, aimTarget: "Mook", refreshing: true };
+		expect(foldStates(all).prepare).toEqual({ state: { key: "foldState.readied" }, needed: true });
+		expect(foldStates({ ...all, readied: false }).prepare).toEqual({ state: { key: "foldState.aiming", data: { name: "Mook" } }, needed: false });
+		expect(foldStates({ refreshing: true }).prepare).toEqual({ state: { key: "foldState.refreshing" }, needed: false });
+	});
+
+	it("say a Press owed before the round's modifiers, and hold Initiative open for it", () => {
+		expect(foldStates({ mustPress: true, pendingTotal: 3 }).initiative).toEqual({ state: { key: "foldState.mustPress" }, needed: true });
+		expect(foldStates({ pendingTotal: -2 }).initiative).toEqual({ state: { key: "foldState.pending", data: { total: -2 } }, needed: false });
+	});
+
+	it("never hold Special attacks open", () => {
+		expect(foldStates({ readied: true, mustPress: true, stance: "prone" }).attacks).toEqual({ state: null, needed: false });
 	});
 });

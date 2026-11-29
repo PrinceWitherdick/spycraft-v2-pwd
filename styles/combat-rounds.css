@@ -152,27 +152,150 @@ grows the button evenly about its lines. */
 	outline: 2px solid var(--color-border-highlight, currentColor);
 }
 
-/* The turn panel (M153): what's true now, reminders, weapons, and greyed actions with the reason on hover. */
+/* The turn panel (M153; in layers, M186): a strip with the count, half actions and whose turn; the movement, what needs
+attention and the weapons; then four folds, each with its state in a line, holding the rest. Greyed actions keep the
+reason on hover. */
+.spycraft-fluid-app {
+	/* A row's height. The Classic sheets' --spycraft-row-height isn't set in this window. */
+	--spycraft-turn-row: 1.7rem;
+	max-height: 90vh;
+}
+
+/* The one page scrolls, to the window's bottom edge with the foot padded inside it, its scrollbar on the window's right
+edge (as the vehicle sheet's, combat.css). */
+.spycraft-fluid-app > .window-content {
+	padding-bottom: 0;
+}
+
+.spycraft-fluid-app .window-content > .spycraft-fluid {
+	flex: 1;
+	min-height: 0;
+	gap: var(--spycraft-space-sm);
+	margin-right: calc(-1 * var(--spycraft-window-pad-end, 1rem));
+	padding: 0 3px 1rem 0;
+	overflow-y: auto;
+	scrollbar-gutter: stable;
+}
+
+/* Words trimmed to their capitals, so each sits on the middle of its chip or row (CLAUDE.md, "Text must sit vertically
+centred"). */
+.spycraft-fluid-app :is(.spycraft-turn-strip__chip > span, .spycraft-turn-strip__state, .spycraft-turn-strip__caption, .spycraft-turn-fold__title, .spycraft-turn-fold__state) {
+	display: inline-block;
+	line-height: 1;
+}
+
+@supports (text-box: trim-both cap alphabetic) {
+	.spycraft-fluid-app :is(.spycraft-turn-strip__chip > span, .spycraft-turn-strip__state, .spycraft-turn-strip__caption, .spycraft-turn-fold__title, .spycraft-turn-fold__state) {
+		text-box: trim-both cap alphabetic;
+	}
+}
+
+/* The strip: the count as an ink chip butted to its boxed number, the half actions, and whose turn at the right. */
+.spycraft-fluid-app .spycraft-turn-strip {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--spycraft-space-sm) var(--spycraft-space-md);
+	padding-bottom: var(--spycraft-space-sm);
+	border-bottom: 1px solid var(--spycraft-rule);
+}
+
+.spycraft-fluid-app .spycraft-turn-strip__count {
+	display: flex;
+	align-items: center;
+	gap: var(--spycraft-space-sm);
+}
+
+/* The chip and its number in one bordered box, as the check dialog's read-out (rolls.css). The chip's band stretches
+to the box's height and centres its words, which are trimmed in a span of their own. */
+.spycraft-fluid-app .spycraft-turn-strip__box {
+	display: flex;
+	align-items: stretch;
+	border: 1.5px solid var(--spycraft-ink);
+	border-radius: 4px;
+	overflow: hidden;
+}
+
+.spycraft-fluid-app .spycraft-turn-strip__chip {
+	display: flex;
+	align-items: center;
+	padding-inline: 0.45rem;
+	background: var(--spycraft-ink);
+	color: var(--spycraft-on-ink);
+	font-size: var(--spycraft-font-2xs);
+	font-weight: var(--spycraft-weight-bold);
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
+.spycraft-fluid-app .spycraft-turn-strip__value {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 2.5rem;
+	height: 2rem;
+	padding-inline: 0.35rem;
+	font-size: var(--spycraft-font-xl);
+	font-weight: var(--spycraft-weight-bold);
+	font-variant-numeric: tabular-nums;
+	line-height: 1;
+}
+
+.spycraft-fluid-app .spycraft-turn-strip__next {
+	color: var(--spycraft-muted);
+	font-size: var(--spycraft-font-sm);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.spycraft-fluid-app .spycraft-turn-strip__budget {
+	display: flex;
+	align-items: center;
+	gap: var(--spycraft-space-sm);
+}
+
+.spycraft-fluid-app .spycraft-turn-strip__caption {
+	color: var(--spycraft-soft);
+	font-size: var(--spycraft-font-xs);
+}
+
+.spycraft-fluid-app .spycraft-turn-strip__state {
+	margin-left: auto;
+	padding: 0.3rem 0.45rem;
+	border: 1px solid var(--spycraft-ink);
+	border-radius: 3px;
+	font-size: var(--spycraft-font-2xs);
+	font-weight: var(--spycraft-weight-bold);
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	white-space: nowrap;
+}
+
+.spycraft-fluid-app .spycraft-turn-strip__state--acting {
+	background: var(--spycraft-ink);
+	color: var(--spycraft-on-ink);
+}
+
 .spycraft-fluid-app .spycraft-turn {
 	display: flex;
 	flex-direction: column;
 	gap: var(--spycraft-space-sm);
 }
 
+/* The movement: three facts side by side, each a caption over its value. */
 .spycraft-fluid-app .spycraft-turn__facts {
 	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
-	gap: var(--spycraft-space-xs) var(--spycraft-space-md);
+	grid-template-columns: repeat(3, 1fr);
+	gap: var(--spycraft-space-sm);
 	margin: 0;
 }
 
 .spycraft-fluid-app .spycraft-turn__fact {
 	display: flex;
+	flex-direction: column;
 	align-items: center;
-	justify-content: space-between;
-	gap: var(--spycraft-space-sm);
-	min-height: var(--spycraft-row-height);
-	border-bottom: 1px solid var(--spycraft-faint);
+	gap: var(--spycraft-space-xs);
+	text-align: center;
 }
 
 .spycraft-fluid-app .spycraft-turn__fact dt,
@@ -187,6 +310,77 @@ grows the button evenly about its lines. */
 }
 
 .spycraft-fluid-app .spycraft-turn__fact dd {
+	font-weight: var(--spycraft-weight-bold);
+}
+
+/* What needs attention: the reminders, conditions, Undo and the exerted tick, behind an edge that's red when any
+reminder is bad. */
+.spycraft-fluid-app .spycraft-turn__attention {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: var(--spycraft-space-sm);
+	padding: var(--spycraft-space-xs) 0 var(--spycraft-space-xs) var(--spycraft-space-md);
+	border-left: 3px solid var(--spycraft-faint);
+}
+
+.spycraft-fluid-app .spycraft-turn__attention:has(.spycraft-turn__reminder--bad) {
+	border-left-color: var(--color-level-error, #c0392b);
+}
+
+.spycraft-fluid-app .spycraft-turn__attention > ul {
+	align-self: stretch;
+}
+
+/* A fold: a hairline above, its title and its state in one row, the shared caret at the right (agent-sheet-sections.css). */
+.spycraft-fluid-app .spycraft-turn-fold {
+	border-top: 1px solid var(--spycraft-rule);
+}
+
+.spycraft-fluid-app .spycraft-turn-fold > summary {
+	min-height: var(--spycraft-turn-row);
+}
+
+.spycraft-fluid-app .spycraft-turn-fold > summary:focus-visible {
+	outline: 2px solid var(--spycraft-focus);
+	outline-offset: 1px;
+}
+
+.spycraft-fluid-app .spycraft-turn-fold__title {
+	font-weight: var(--spycraft-weight-bold);
+}
+
+.spycraft-fluid-app .spycraft-turn-fold__state {
+	margin-left: auto;
+	color: var(--spycraft-muted);
+	font-size: var(--spycraft-font-xs);
+}
+
+/* The state stands just before the caret, so the caret gives up its own auto margin. */
+.spycraft-fluid-app .spycraft-turn-fold > summary:has(.spycraft-turn-fold__state)::after {
+	margin-left: 0;
+}
+
+.spycraft-fluid-app .spycraft-turn-fold__body {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spycraft-space-sm);
+	padding-bottom: var(--spycraft-space-sm);
+}
+
+.spycraft-fluid-app .spycraft-turn-fold__line,
+.spycraft-fluid-app .spycraft-turn-fold__heading {
+	margin: 0;
+}
+
+.spycraft-fluid-app .spycraft-turn-fold__heading {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--spycraft-space-sm);
+	padding: 0;
+	border: 0;
+	font-size: var(--spycraft-font-sm);
 	font-weight: var(--spycraft-weight-bold);
 }
 
@@ -208,7 +402,7 @@ grows the button evenly about its lines. */
 	align-items: center;
 	gap: var(--spycraft-space-sm);
 	margin: 0;
-	min-height: var(--spycraft-row-height);
+	min-height: var(--spycraft-turn-row);
 }
 
 .spycraft-fluid-app .spycraft-turn__rounds,

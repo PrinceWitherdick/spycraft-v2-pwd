@@ -40,27 +40,115 @@ async function agentsTurn(npcName = "Thug") {
 const release = () => canvas.tokens?.setTargets([]);
 
 describe("m153-turn", () => {
-	it("the GC's panel opens on the turn and follows it to the next", async () => {
+	it("the GC's panel opens once and then only keeps up (M186)", async () => {
 		await game.settings.set(SYSTEM_ID, "turnPanelOpens", true);
+		const followId = `${SYSTEM_ID}-fluid-follow`;
+		let sheet = null;
 		try {
-			const { combat, combatant } = await agentsTurn();
-			// The agent has no player, so its turn is the GC's to take, as the Thug's is. Core calls combatTurnChange once
-			// the GC's turn events have run, so each step waits for the window before the next.
-			await combat.nextTurn();
-			const app = await waitFor(() => foundry.applications.instances.get(`${SYSTEM_ID}-fluid-follow`), { message: "the follow window" });
-			await waitFor(() => app.combatant?.id === combat.combatant.id, { message: "on the Thug first" });
-			await combat.previousTurn();
-			await waitFor(() => app.combatant?.id === combatant.id, { message: "on the agent" });
+			const { agent, combat, combatant } = await agentsTurn();
+			// The agent has no player, so its turn is the GC's to take, as the Thug's is: the fight's start opens the GC's
+			// one window on it. Core calls combatTurnChange once the GC's turn events have run, so each step waits.
+			const app = await waitFor(() => foundry.applications.instances.get(followId)?.rendered && foundry.applications.instances.get(followId), { message: "the follow window" });
+			await waitFor(() => app.combatant?.id === combatant.id, { message: "on the agent first" });
 			expect(app.element.querySelector(".spycraft-turn"), "the turn's section").toBeTruthy();
 			await combat.nextTurn();
-			await waitFor(() => app.combatant?.id === combat.combatant.id, { message: "on the Thug" });
+			await waitFor(() => app.combatant?.id === combat.combatant.id && combat.combatant.id !== combatant.id, { message: "on the Thug" });
 			// The window takes its new combatant at once, and redraws its frame's title as the render it starts finishes.
 			await waitFor(() => app.window.title.textContent.includes(combat.combatant.name), { message: "the title follows" });
+
+			// A window opened after it stays in front as the turns go on.
+			sheet = agent.sheet;
+			await sheet.render({ force: true });
+			await waitFor(() => sheet.rendered, { message: "the agent's sheet" });
+			await combat.nextTurn();
+			await waitFor(() => app.combatant?.id === combatant.id, { message: "back on the agent" });
+			await pause(200);
+			expect(sheet.position.zIndex > app.position.zIndex, "the sheet still in front").toBe(true);
+
+			// A minimized panel stays minimized, on the new turn.
+			await app.minimize();
+			await combat.nextTurn();
+			await waitFor(() => app.combatant?.id === combat.combatant.id && combat.combatant.id !== combatant.id, { message: "minimized, on the Thug" });
+			await pause(200);
+			expect(app.minimized, "still minimized").toBe(true);
+
+			// Closed, it stays closed for the fight.
 			await app.close({ animate: false });
+			await combat.nextTurn();
+			await combat.nextTurn();
+			await pause(300);
+			expect(foundry.applications.instances.get(followId), "no window comes back").toBeFalsy();
+
+			// Opened by hand, it follows again.
+			const again = await FluidInitiativeApp.openFollow(combat.combatant);
+			const before = combat.combatant.id;
+			await combat.nextTurn();
+			await waitFor(() => again.combatant?.id === combat.combatant.id && combat.combatant.id !== before, { message: "following again" });
+			await again.close({ animate: false });
 		} finally {
+			await sheet?.close({ animate: false });
 			await game.settings.set(SYSTEM_ID, "turnPanelOpens", false);
 			release();
 		}
+	}, SLOW);
+
+	it("the panel's folds keep what they hold (M186)", async () => {
+		const record = () => game.settings.get(SYSTEM_ID, "turnPanelState");
+		await game.settings.set(SYSTEM_ID, "turnPanelState", {});
+		try {
+			const { combat, combatant } = await agentsTurn();
+			const app = await FluidInitiativeApp.open(combatant);
+			const fold = (key) => app.element.querySelector(`details.spycraft-turn-fold[data-fold="${key}"]`);
+			await waitFor(() => fold("initiative"), { message: "the folds" });
+			expect(["attacks", "move", "prepare", "initiative"].map((key) => fold(key)?.open), "all four closed").toEqual([false, false, false, false]);
+			expect(app.element.querySelector("[data-action=regroup]"), "Regroup drawn in its closed fold").toBeTruthy();
+
+			// A Ready holds Prepare open, with its state on the summary, and writes nothing.
+			await combatant.update({ "system.readyRound": combat.round });
+			await waitFor(() => fold("prepare")?.open, { message: "Prepare opened by the Ready" });
+			expect(fold("prepare").querySelector("summary").textContent, "its state").toContain(game.i18n.localize("spycraft.turnPanel.foldState.readied"));
+			await pause(100);
+			expect(record(), "nothing written").toEqual({});
+			await combatant.update({ "system.readyRound": null });
+			await waitFor(() => fold("prepare") && !fold("prepare").open, { message: "Prepare closed again" });
+
+			// One the user opens is kept, through a redraw.
+			fold("move").querySelector("summary").click();
+			await waitFor(() => record().folds?.move === true, { message: "the record keeps Move open" });
+			await combatant.update({ "system.spent": 1 });
+			await waitFor(() => app.element.querySelectorAll(".spycraft-fluid__pip--spent").length === 1, { message: "the redraw" });
+			expect(fold("move").open, "Move still open").toBe(true);
+
+			// A Press owed holds Initiative open.
+			await combatant.update({ "system.mustPress": true });
+			await waitFor(() => fold("initiative")?.open, { message: "Initiative opened by the Press owed" });
+			expect(fold("initiative").querySelector("summary").textContent, "its state").toContain(game.i18n.localize("spycraft.turnPanel.foldState.mustPress"));
+			await app.close({ animate: false });
+		} finally {
+			await game.settings.set(SYSTEM_ID, "turnPanelState", {});
+			release();
+		}
+	}, SLOW);
+
+	it("the panel's strip shows the count, where it's going and whose turn (M186)", async () => {
+		const { combat, combatant } = await agentsTurn();
+		const app = await FluidInitiativeApp.open(combatant);
+		const strip = () => app.element.querySelector(".spycraft-turn-strip");
+		await waitFor(() => strip(), { message: "the strip" });
+		expect(strip().querySelector(".spycraft-turn-strip__value").textContent.trim(), "the count").toBe(String(combatant.initiative));
+		expect(strip().querySelector(".spycraft-turn-strip__next"), "nothing pending yet").toBeFalsy();
+		expect(strip().textContent, "acting").toContain(game.i18n.localize("spycraft.turnPanel.acting"));
+		app.element.querySelector("[data-action=aim]").click();
+		await waitFor(() => combatant.system.pendingEntries.length > 0, { message: "the Aim's modifier" });
+		const next = combatant.initiative + combatant.system.pendingTotal;
+		await waitFor(() => strip()?.querySelector(".spycraft-turn-strip__next")?.textContent.includes(`→ ${next}`), { message: "the next count" });
+		const other = combat.combatants.find((entry) => entry.id !== combatant.id);
+		const theirs = await FluidInitiativeApp.open(other);
+		await waitFor(() => theirs.element?.querySelector(".spycraft-turn-strip"), { message: "the other's strip" });
+		expect(theirs.element.querySelector(".spycraft-turn-strip").textContent, "waiting").toContain(game.i18n.localize("spycraft.turnPanel.waiting"));
+		await theirs.close({ animate: false });
+		await app.close({ animate: false });
+		release();
 	}, SLOW);
 
 	it("a Press is taken back until the character acts", async () => {

@@ -26,10 +26,10 @@ import { reloadWeapon, shotsLabel, tracksAmmo } from "../actions/ammo.js";
 import { addStatus, ownStatuses, removeStatuses } from "../actions/conditions.js";
 import { taunterOf } from "../actions/condition-play.js";
 import { actorToken } from "../actions/scene.js";
-import { ACTION_DRAG } from "../actions/turn.js";
+import { ACTION_DRAG, saveTurnPanel, turnPanelRecord } from "../actions/turn.js";
 import { CONDITIONS } from "../rules/conditions.js";
 import { barText, heldRounds, heldTooltip } from "../actions/condition-tips.js";
-import { HAND_SOURCE, PANEL_ATTACKS, PANEL_STANCES, aimLost, conditionBars, handEntered, movementLeft, stanceChoices, standOffAsked, turnReminders } from "../rules/turn-panel.js";
+import { HAND_SOURCE, PANEL_ATTACKS, PANEL_STANCES, aimLost, conditionBars, foldStates, handEntered, movementLeft, stanceChoices, standOffAsked, turnReminders } from "../rules/turn-panel.js";
 import { combatantExerted, roundPace, setExerted } from "../actions/exertion.js";
 import { doublesInitiative, raiseOpponentCount } from "../actions/dramatic.js";
 import { rollerDice } from "../actions/action-dice.js";
@@ -90,6 +90,20 @@ const PANEL_ACTIONS = Object.freeze({
  */
 const windowId = (combatant) => `${SYSTEM_ID}-fluid-${combatant.id}`;
 
+/** The panel's width, which its saved place keeps on screen. */
+const PANEL_WIDTH = 360;
+
+/**
+ * Where the panel last stood on this client, kept on screen (M186); empty with nothing saved, so core centres it.
+ * @returns {{left?: number, top?: number}}
+ */
+function savedPosition() {
+	const { left, top } = turnPanelRecord().position ?? {};
+	if (!Number.isFinite(left) || !Number.isFinite(top)) return {};
+	const clamp = (value, max) => Math.round(Math.min(Math.max(0, value), Math.max(0, max)));
+	return { left: clamp(left, window.innerWidth - PANEL_WIDTH), top: clamp(top, window.innerHeight - 100) };
+}
+
 /** The id of the GC's one window that follows the NPCs' turns (M153). */
 const FOLLOW_ID = `${SYSTEM_ID}-fluid-follow`;
 
@@ -99,11 +113,13 @@ const FOLLOW_ID = `${SYSTEM_ID}-fluid-follow`;
  * the context field shown after its name.
  */
 const GATED_ROWS = Object.freeze({
-	moves: {
+	prepare: {
 		aim: { icon: "fa-crosshairs", label: "spycraft.combat.aim", hint: "spycraft.combat.aimHint", value: "aimValue" },
 		brace: { icon: "fa-person-rifle", label: "spycraft.combat.brace", hint: "spycraft.combat.braceHint", value: "braceValue" },
 		anticipate: { icon: "fa-eye", label: "spycraft.combat.anticipate", hint: "spycraft.combat.anticipateHint" },
-		diversion: { icon: "fa-masks-theater", label: "spycraft.combat.diversion", hint: "spycraft.combat.diversionHint" },
+		diversion: { icon: "fa-masks-theater", label: "spycraft.combat.diversion", hint: "spycraft.combat.diversionHint" }
+	},
+	move: {
 		withdraw: { icon: "fa-person-walking-arrow-loop-left", label: "spycraft.combat.withdraw", hint: "spycraft.combat.withdrawHint" }
 	},
 	defence: {
@@ -116,6 +132,17 @@ const GATED_ROWS = Object.freeze({
 		regroup: { icon: "fa-arrows-rotate", label: "spycraft.combat.regroup", hint: "spycraft.combat.regroupHint", value: "regroup" },
 		refresh: { icon: "fa-mug-hot", label: "spycraft.combat.refresh", hint: "spycraft.combat.refreshHint", drag: false, disabled: "refreshing" }
 	}
+});
+
+/** Each fold's states (foldStates), as their localization keys written out, so the templates test finds them (M186). */
+const FOLD_STATES = Object.freeze({
+	"foldState.prone": "spycraft.turnPanel.foldState.prone",
+	"foldState.crouched": "spycraft.turnPanel.foldState.crouched",
+	"foldState.readied": "spycraft.turnPanel.foldState.readied",
+	"foldState.aiming": "spycraft.turnPanel.foldState.aiming",
+	"foldState.refreshing": "spycraft.turnPanel.foldState.refreshing",
+	"foldState.mustPress": "spycraft.turnPanel.foldState.mustPress",
+	"foldState.pending": "spycraft.turnPanel.foldState.pending"
 });
 
 /**
@@ -147,7 +174,7 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 	 * @param {object} [options]
 	 */
 	constructor(combatant, options = {}) {
-		super({ ...options, id: options.id ?? windowId(combatant) });
+		super({ ...options, id: options.id ?? windowId(combatant), position: { ...savedPosition(), ...options.position } });
 		this.combatant = combatant;
 		/** A render that waits for a burst of changes (several statuses at once, say) to finish. */
 		this.renderSoon = foundry.utils.debounce(() => this.render(), 50);
@@ -157,7 +184,7 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 		classes: ["spycraft", "spycraft-fluid-app"],
 		tag: "section",
 		window: { icon: "fa-solid fa-bolt", resizable: true },
-		position: { width: 360, height: "auto" },
+		position: { width: PANEL_WIDTH, height: "auto" },
 		actions: {
 			// The buttons a hotbar macro may run too go through runAction.
 			...Object.fromEntries([...Object.keys(COMBATANT_ACTIONS), ...Object.keys(PANEL_ACTIONS)].map((action) => [action, FluidInitiativeApp.#onRun])),
@@ -188,18 +215,39 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 	}
 
 	/**
-	 * The GC's one window, moved to the combatant whose turn it is (M153), unless that combatant's own window is open.
+	 * Open the GC's one window that follows the NPCs' turns, on a combatant (M186), unless that combatant's own window
+	 * is open already.
+	 * @param {Combatant} combatant
+	 */
+	static openFollow(combatant) {
+		const own = foundry.applications.instances.get(windowId(combatant));
+		if (own?.rendered) return own;
+		return new this(combatant, { id: FOLLOW_ID }).render({ force: true });
+	}
+
+	/**
+	 * Move the GC's follow window to the combatant whose turn it is (M153), quietly (M186): it neither comes forward nor
+	 * un-minimizes, and it's never made here. It moves even while the combatant's own window is open, so it never stands
+	 * on the turn before.
 	 * @param {Combatant} combatant
 	 */
 	static follow(combatant) {
-		if (foundry.applications.instances.get(windowId(combatant))) return this.open(combatant);
 		const existing = foundry.applications.instances.get(FOLLOW_ID);
-		if (existing) {
-			existing.combatant = combatant;
-			// The frame's title was drawn for the combatant before.
-			return existing.render({ force: true, window: { title: existing.title } });
-		}
-		return new this(combatant, { id: FOLLOW_ID }).render({ force: true });
+		if (!existing) return null;
+		existing.combatant = combatant;
+		// The frame's title was drawn for the combatant before; no force, which would raise the window.
+		return existing.render({ window: { title: existing.title } });
+	}
+
+	/**
+	 * Whether a panel that shows the combatant's turn is on screen, minimized or not: its own window, or for the GC the
+	 * follow window.
+	 * @param {Combatant} combatant
+	 * @returns {boolean}
+	 */
+	static isOpenFor(combatant) {
+		if (foundry.applications.instances.get(windowId(combatant))?.rendered) return true;
+		return game.user.isGM && Boolean(foundry.applications.instances.get(FOLLOW_ID)?.rendered);
 	}
 
 	/**
@@ -244,13 +292,35 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 			regroup: signed(regroupGain(combatant.actor?.system.attributes?.int?.mod ?? 0)),
 			refreshing: system.refreshRound !== null
 		};
+		const pendingTotal = limitFluid(system.pendingEntries.map((entry) => entry.value));
+		const aimTarget = system.aimTarget ? fromUuidSync(system.aimTarget)?.name ?? "" : "";
+		const statuses = combatant.actor?.statuses ?? new Set();
+		// Each fold's state line, and whether the turn holds it open (M186); else as this client left it.
+		const saved = turnPanelRecord().folds ?? {};
+		const folds = Object.fromEntries(Object.entries(foldStates({
+			stance: statuses.has("prone") ? "prone" : statuses.has("crouched") ? "crouched" : null,
+			readied: system.readyRound !== null,
+			aimTarget,
+			refreshing: values.refreshing,
+			mustPress: fluid && system.mustPress,
+			pendingTotal
+		})).map(([key, { state, needed }]) => {
+			// The pending total reads with its sign.
+			const data = state?.data && "total" in state.data ? { ...state.data, total: signed(state.data.total) } : state?.data;
+			return [key, { open: needed || Boolean(saved[key]), needed, state: state ? t(FOLD_STATES[state.key], data) : "" }];
+		}));
 		return Object.assign(context, values, {
 			appId: this.id,
 			count: Number.isFinite(count) ? count : "—",
 			rolled: Number.isFinite(count),
+			// The count the round ends on, once anything's pending (p325–327).
+			nextCount: Number.isFinite(count) && pendingTotal !== 0 ? count + pendingTotal : null,
+			showNext: Number.isFinite(count) && pendingTotal !== 0,
+			acting: started && combatant.combat.combatant?.id === combatant.id,
+			folds,
 			bonus: signed(bonus),
 			pending: pending.map((entry) => ({ ...entry, removable: game.user.isGM || (combatant.isOwner && handEntered(entry.source)) })),
-			total: signed(limitFluid(system.pendingEntries.map((entry) => entry.value))),
+			total: signed(pendingTotal),
 			raw: signed(system.pendingTotal),
 			fluid,
 			isGM: game.user.isGM,
@@ -271,7 +341,7 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 			delayFloor: Number.isFinite(count) ? delayFloor({ count, bonus, delayed: system.delayed }) : 0,
 			readied: system.readyRound !== null,
 			readyAt: system.readyAt,
-			aimTarget: system.aimTarget ? fromUuidSync(system.aimTarget)?.name ?? "" : "",
+			aimTarget,
 			jointLimit: command ? t("spycraft.combat.jointAny", { source: command.name })
 				: t("spycraft.combat.jointUpTo", { count: jointActionLimit(combatant.actor?.system.attributes?.cha?.mod ?? 0) }),
 			jointLeader: system.jointLeader ? combatant.combat?.combatants.get(system.jointLeader)?.name ?? "" : "",
@@ -284,21 +354,19 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 			}))])),
 			// Hand-entered modifiers are their owner's to take off; the GC may take off any (M153).
 			ownerRemoves: combatant.isOwner,
-			turn: started && combatant.actor ? this.#turnContext(count, budget, facts) : null,
+			turn: started && combatant.actor ? this.#turnContext(facts) : null,
 			events: fluid ? QUICK_EVENTS.map((event) => ({ event, label: t(`spycraft.combat.events.${event}`), value: signed(FLUID_EVENTS[event].value) })) : []
 		});
 	}
 
 	/**
-	 * What the turn panel shows of the turn under way (M153): the round's actions and movement left, the count it will
-	 * end on, conditions held with their rounds left and bars, reminders, weapons, and the attack dialog's actions and
-	 * stance changes.
-	 * @param {number|null} count
-	 * @param {{halves: number}} budget
+	 * What the turn panel shows of the turn under way (M153): the round's movement left, conditions held with their
+	 * rounds left and bars, reminders (the bad ones first, M186), weapons, and the attack dialog's actions and stance
+	 * changes.
 	 * @param {object} facts refusalFacts for the combatant's actor.
 	 * @returns {object}
 	 */
-	#turnContext(count, budget, facts) {
+	#turnContext(facts) {
 		const combatant = this.combatant;
 		const actor = combatant.actor;
 		const system = combatant.system;
@@ -306,7 +374,6 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 		const pace = token ? roundPace(token, combatant) : { speed: actor.system.speed ?? 0, step: 5 };
 		const move = movementLeft(system.travelled, pace);
 		const units = canvas?.scene?.grid?.units || t("spycraft.turnPanel.feet");
-		const total = limitFluid(system.pendingEntries.map((entry) => entry.value));
 		// Each condition held through an effect of its own, once, as the sheet's chips list them (combat-context.js).
 		const conditions = [...ownStatuses(actor)].filter((id) => CONDITIONS[id] && CONFIG.statusEffects[id]).map((id) => {
 			// The rounds left as the sheet's chips count them, and what it does as a tooltip (M155).
@@ -332,17 +399,17 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 			holdingBreath: statuses.has("holdingBreath"),
 			taunted: taunterOf(actor)?.name ?? "",
 			splitCheck: Boolean(splitWaiting(combatant))
-		}).map((entry) => ({ text: t(`spycraft.turnPanel.reminders.${entry.key}`, entry.data), bad: Boolean(entry.bad) }));
+		}).map((entry) => ({ text: t(`spycraft.turnPanel.reminders.${entry.key}`, entry.data), bad: Boolean(entry.bad) }))
+			// What's wrong first, else in turnReminders' order (a stable sort).
+			.sort((a, b) => Number(b.bad) - Number(a.bad));
 		const { weapons, primary } = weaponSlots(actor);
 		const attackGate = actionRefusal(actor, null, { turn: false, facts });
 		const undoBlocked = turnUndoBlock(combatant);
 		return {
-			halvesLeft: Math.max(0, budget.halves - system.spent),
 			moved: `${move.moved} ${units}`,
 			standardLeft: `${move.standardLeft} ${units}`,
 			runLeft: `${move.runLeft} ${units}`,
 			band: t(`spycraft.turnPanel.bands.${move.band}`),
-			nextCount: Number.isFinite(count) ? count + total : "—",
 			conditions,
 			reminders,
 			weapons: weapons.map((weapon) => {
@@ -377,6 +444,28 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 				}));
 			});
 		}
+		// A fold the user opens or closes stays so on this client (M186). A details drawn open fires toggle once it's
+		// in the page, which matches the record and so writes nothing; one the turn holds open isn't the user's choice.
+		for (const fold of this.element.querySelectorAll("details[data-fold]")) {
+			const key = fold.dataset.fold;
+			fold.addEventListener("toggle", () => {
+				// The event comes after the change, so the window may have closed or redrawn since.
+				if (!this.rendered || !fold.isConnected) return;
+				const kept = Boolean(turnPanelRecord().folds?.[key]);
+				if (!context.folds?.[key]?.needed && fold.open !== kept) {
+					saveTurnPanel({ folds: { [key]: fold.open } }).catch((error) => console.error(error));
+				}
+				this.setPosition({ height: "auto" });
+			});
+		}
+	}
+
+	/** @override */
+	_onClose(options) {
+		super._onClose(options);
+		// Where it stood, for the next time it opens on this client (M186).
+		const { left, top } = this.position;
+		if (Number.isFinite(left) && Number.isFinite(top)) saveTurnPanel({ position: { left, top } }).catch((error) => console.error(error));
 	}
 
 	/** A button runAction knows, with its dataset; Shift on an attack skips the dialog. */
