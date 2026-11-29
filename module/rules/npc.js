@@ -163,6 +163,28 @@ export function shiftedEquipment(counts, shift = 0) {
 	return held;
 }
 
+/** The item types each equipment kind's picks are filled with (p445–447). */
+export const EQUIPMENT_ITEM_TYPES = Object.freeze({ weapon: ["weapon"], gear: ["armor", "gear", "kit"], vehicle: ["vehicle"] });
+
+/**
+ * The equipment picks an NPC hasn't filled yet (p445–447): each kind's picks by Caliber, less the items it owns of that
+ * kind and Caliber. An item with no Caliber fills a Caliber I pick; extra items never go below 0.
+ * @param {Record<string, number[]>} allowed Picks by kind, I to V (as carried, after any Caliber shift).
+ * @param {{type: string, caliber?: number}[]} owned The NPC's items.
+ * @returns {Record<string, number[]>}
+ */
+export function equipmentToPick(allowed, owned = []) {
+	return Object.fromEntries(EQUIPMENT_KINDS.map((kind) => {
+		const left = Array.from({ length: 5 }, (_, index) => wholeNumber(allowed?.[kind]?.[index]));
+		for (const item of owned) {
+			if (!EQUIPMENT_ITEM_TYPES[kind].includes(item.type)) continue;
+			const index = Math.min(5, Math.max(1, Math.trunc(Number(item.caliber) || 0))) - 1;
+			if (left[index] > 0) left[index] -= 1;
+		}
+		return [kind, left];
+	}));
+}
+
 /** XP per item beyond the starting ones, per Caliber raised, and back per starting item removed (p447). */
 export const EQUIPMENT_XP = Object.freeze({ extra: 1, raise: 1, removed: -2 });
 

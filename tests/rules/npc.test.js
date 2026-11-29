@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { animalAllows, checkNoCritical, deriveNpc, equipmentXp, npcXp, squadEquipment, startingEquipment } from "../../module/rules/npc.js";
+import { animalAllows, checkNoCritical, deriveNpc, equipmentToPick, equipmentXp, npcXp, squadEquipment, startingEquipment } from "../../module/rules/npc.js";
 
 // p454's worked example: Init IV, Atk III, Def IV, Resilience VIII, Damage save VI, Competence IX, Wealth III.
 const EXAMPLE = { initiative: 4, attack: 3, defense: 4, resilience: 8, damageSave: 6, vitality: 1, competence: 9, wealth: 3 };
@@ -371,5 +371,24 @@ describe("deriveNpc: Appearance from the Wealth grade (M137, p445, p218)", () =>
 		expect(at(0).impress.appearance).toBe(0);
 		const disguised = at(10, { alternateForm: true, qualities: [{ key: "alternateIdentity", name: "Alternate identity" }] });
 		expect(disguised.impress.appearance).toBe(-2);
+	});
+});
+describe("equipmentToPick (p445–447)", () => {
+	const none = [0, 0, 0, 0, 0];
+
+	it("takes each owned item off its kind's pick at its Caliber", () => {
+		const left = equipmentToPick({ weapon: [1, 1, 0, 0, 0], gear: [2, 0, 0, 0, 0], vehicle: none },
+			[{ type: "weapon", caliber: 1 }, { type: "armor", caliber: 1 }, { type: "feat" }]);
+		expect(left).toEqual({ weapon: [0, 1, 0, 0, 0], gear: [1, 0, 0, 0, 0], vehicle: none });
+	});
+
+	it("counts an item with no Caliber as Caliber I, and never goes below 0", () => {
+		const left = equipmentToPick({ weapon: [1, 0, 0, 0, 0], gear: none, vehicle: none },
+			[{ type: "weapon" }, { type: "weapon", caliber: 1 }, { type: "weapon", caliber: 3 }]);
+		expect(left.weapon).toEqual(none);
+	});
+
+	it("leaves a pick no item fills", () => {
+		expect(equipmentToPick({ weapon: none, gear: none, vehicle: [0, 1, 0, 0, 0] }, [{ type: "vehicle", caliber: 1 }]).vehicle).toEqual([0, 1, 0, 0, 0]);
 	});
 });

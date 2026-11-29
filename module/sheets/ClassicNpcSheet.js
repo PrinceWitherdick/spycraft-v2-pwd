@@ -1,8 +1,9 @@
 import { rollSkillCheck } from "../actions/check.js";
 import { ORIGIN_TYPES } from "../config.js";
 import { t } from "../i18n.js";
-import { NPC_CATEGORIES } from "../rules/npc.js";
+import { NPC_CATEGORIES, equipmentToPick } from "../rules/npc.js";
 import { NPC_QUALITIES } from "../rules/npc-qualities.js";
+import { gradeNumeral } from "../rules/npc-tables.js";
 import { templatePath } from "../system-id.js";
 import { blankRows } from "./actor-sheets.js";
 import { NpcSheet } from "./NpcSheet.js";
@@ -166,8 +167,12 @@ export class ClassicNpcSheet extends NpcSheet {
 		const items = this.actor.items.filter((item) => !NOT_GEAR.includes(item.type) && !weaponIds.has(item.id))
 			.sort((a, b) => a.type.localeCompare(b.type) || a.sort - b.sort)
 			.map((item) => ({ item: { id: item.id, name: item.name, typeLabel: t(`TYPES.Item.${item.type}`) } }));
+		// Only the picks the NPC's items don't fill yet, at the Calibers it carries (big budget or shoe string move them).
+		const system = this.actor.system;
+		const toPick = equipmentToPick(system.equipmentCarried ?? system.equipmentCounts,
+			this.actor.items.map((item) => ({ type: item.type, caliber: item.system.caliber })));
 		const equipment = context.equipment.map((row) => {
-			const counts = row.counts.filter((count) => count.value > 0).map((count) => `${count.value} × ${count.caliber}`);
+			const counts = (toPick[row.kind] ?? []).map((count, index) => (count > 0 ? t("spycraft.npc.record.equipmentCount", { count, caliber: gradeNumeral(index + 1) }) : "")).filter(Boolean);
 			return counts.length ? { equipment: t("spycraft.npc.record.equipmentLine", { kind: row.label, counts: counts.join(", ") }) } : null;
 		}).filter(Boolean);
 		return [...weapons, ...items, ...equipment];
