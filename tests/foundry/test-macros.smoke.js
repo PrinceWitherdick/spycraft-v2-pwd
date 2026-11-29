@@ -6,7 +6,7 @@ import { currentIntelFiles } from "../../module/actions/briefing.js";
 import { currentMission } from "../../module/actions/campaign.js";
 import { currentBoard } from "../../module/actions/intel-phase.js";
 import { weaponKind } from "../../module/rules/animation-preset.js";
-import { EFFECT_KINDS } from "../../module/rules/effect-catalogue.js";
+import { EFFECT_KINDS, EFFECT_ROWS } from "../../module/rules/effect-catalogue.js";
 import { fileOf, receiptTally } from "../../module/rules/intel-files.js";
 import { describe, expect, it, waitFor } from "./harness.js";
 
@@ -28,7 +28,8 @@ describe("test-macros", () => {
 		const mcgunz = folder.contents.find((actor) => actor.getFlag(game.system.id, "testArsenal"));
 		expect(mcgunz?.name, "the animation test agent").toBe("McGunz");
 		const kinds = new Set(mcgunz.items.filter((item) => item.type === "weapon").map((item) => weaponKind(item.system)));
-		for (const kind of EFFECT_KINDS.filter((entry) => !["unarmed", "shotgunShot"].includes(entry))) expect(kinds.has(kind), `McGunz's ${kind}`).toBe(true);
+		// A round's look (a tracer's, M159) goes with any gun, so no weapon is of its kind.
+		for (const kind of EFFECT_KINDS.filter((entry) => !["unarmed", "shotgunShot"].includes(entry) && !EFFECT_ROWS[entry].round)) expect(kinds.has(kind), `McGunz's ${kind}`).toBe(true);
 		expect(mcgunz.items.some((item) => item.type === "weapon" && /\(shot\)/.test(item.name)), "McGunz's shotgun firing shot").toBe(true);
 		const bases = (await game.packs.get(`${game.system.id}.classes`).getDocuments()).filter((cls) => cls.system.tier === "base");
 		expect(agents.length, "an agent per base class").toBe(bases.length);

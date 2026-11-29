@@ -609,8 +609,15 @@ async function buildArsenal({ classes, weapons, folder, campaign }) {
 		if (!kind) continue;
 		if (!byKind.has(kind) || ARSENAL_PICKS[kind] === weapon.name) byKind.set(kind, weapon);
 	}
-	// Unarmed attacks animate without a weapon in hand.
-	const kinds = EFFECT_KINDS.filter((kind) => kind !== "unarmed");
+	// A gadget's Attack Mechanism fires its damage type (p281; M162). No compendium weapon is one, so he carries one of each,
+	// made as a gadget's attack is (module/actions/gadgets.js).
+	for (const [kind, type] of [["laser", "laser"], ["electric", "electric"]]) {
+		if (byKind.has(kind)) continue;
+		const data = { name: `Attack Mechanism (${type})`, type: "weapon", system: { category: "gadget", damage: `3d6 ${type}`, range: "20 ft.", carried: true, ready: "drawn" } };
+		byKind.set(kind, { name: data.name, toObject: () => data });
+	}
+	// Unarmed attacks animate without a weapon in hand, and a round's look (a tracer's) goes with any gun (M159).
+	const kinds = EFFECT_KINDS.filter((kind) => kind !== "unarmed" && !EFFECT_ROWS[kind].round);
 	const carried = kinds.filter((kind) => byKind.has(kind)).map((kind) => ({ kind, weapon: byKind.get(kind) }));
 	const priority = PRIORITIES[soldier.name] ?? [...ATTRIBUTES];
 	const actor = await Actor.create({

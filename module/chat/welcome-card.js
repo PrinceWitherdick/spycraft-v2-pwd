@@ -56,7 +56,9 @@ function paintFeature(section, status) {
 	const tag = section.querySelector("[data-welcome-ready]");
 	if (tag) {
 		tag.classList.toggle("spycraft-tag--on", status.ready);
-		tag.textContent = status.ready ? t("spycraft.welcome.working") : t("spycraft.welcome.needs", { modules: status.missing.join(", ") });
+		// Working with what it needs; an optional module still off is named for what it would add (M161).
+		tag.textContent = !status.ready ? t("spycraft.welcome.needs", { modules: status.missing.join(", ") })
+			: status.full ? t("spycraft.welcome.working") : t("spycraft.welcome.workingWithout", { modules: status.extras.join(", ") });
 	}
 	// Rows are found by name, so a card posted before the list changed still marks the right ones.
 	section.querySelectorAll("[data-welcome-module]").forEach((row) => {

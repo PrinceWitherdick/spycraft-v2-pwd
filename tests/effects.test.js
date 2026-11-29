@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { EFFECT_FLAG, burst, calmViewer, cone, effectsReady, linger, playArea, projectile, refreshLingering, registerEffects } from "../module/actions/effects.js";
-import { BLAST_LOOKS, CONE_LOOKS, LINGER_LOOKS } from "../module/rules/effect-catalogue.js";
+import {
+	EFFECT_FLAG, burst, calmViewer, cone, effectsReady, flash, impact, linger, move, onToken, playArea, projectile, refreshLingering, registerEffects, shot,
+	swing
+} from "../module/actions/effects.js";
+import { BLAST_LOOKS, BULLET_IMPACT, CONE_LOOKS, LINGER_LOOKS, MOTIONS, MUZZLE_FLASH } from "../module/rules/effect-catalogue.js";
 import { SETTINGS } from "../module/settings.js";
 import { SYSTEM_ID } from "../module/system-id.js";
 
@@ -254,6 +257,172 @@ describe("playArea", () => {
 		const { played, scene } = installWorld();
 		await playArea(region(scene, { shapes: [{ type: "circle", x: 0, y: 0, radius: 50 }] }));
 		expect(played).toEqual([]);
+	});
+});
+
+describe("attacks without A-A (M163)", () => {
+	const token = (id, x, y) => ({ id, center: { x, y }, w: 100 });
+
+	it("stretches a round to each target, past those it missed, once a round", async () => {
+		const { played } = installWorld();
+		const hit = token("a", 450, 50);
+		const missed = token("b", 450, 250);
+		await shot(token("me", 50, 50), [hit, missed], "jb2a.bullet.01.orange", { hits: [hit], rounds: 3, spacing: 120 });
+		const [first, second] = effectsOf(played[0]);
+		expect(first.calls.stretchTo[0][0]).toBe(hit);
+		expect(argsOf([first, second], "missed")).toEqual([false, true]);
+		expect(first.calls.repeats[0]).toEqual([3, 120]);
+		expect(first.calls.randomizeMirrorY).toHaveLength(1);
+	});
+
+	it("scatters shot and tints a spray as the row says", async () => {
+		const { played } = installWorld();
+		await shot(token("me", 50, 50), [token("a", 450, 50)], "jb2a.bullet.01.orange", { look: { randomOffset: true, tint: true, tintColor: "#e8a33c" } });
+		const [effect] = effectsOf(played[0]);
+		expect(effect.calls.stretchTo[0][1].randomOffset).toBeGreaterThan(0);
+		expect(effect.calls.tint[0][0]).toBe("#e8a33c");
+	});
+
+	it("swings at the attacker toward a target in reach, sized by the attacker's token", async () => {
+		const { played } = installWorld();
+		const target = token("a", 150, 50);
+		await swing(token("me", 50, 50), [target], "jb2a.dagger.melee.02.white", { hits: [] });
+		const [effect] = effectsOf(played[0]);
+		expect(effect.calls.rotateTowards[0][0]).toBe(target);
+		expect(effect.calls.size[0]).toEqual([5, { gridUnits: true }]);
+		expect(effect.calls.missed[0][0]).toBe(true);
+		expect(effect.calls.moveTowards).toBeUndefined();
+	});
+
+	it("throws a knife at a target past reach, and moves any other swing toward it", async () => {
+		const { played } = installWorld();
+		const far = token("a", 450, 50);
+		await swing(token("me", 50, 50), [far], "jb2a.dagger.melee.02.white", { thrownPath: "jb2a.dagger.throw.01.white" });
+		await swing(token("me", 50, 50), [far], "jb2a.club.melee.01.white");
+		// A reach weapon reaches further.
+		await swing(token("me", 50, 50), [token("b", 250, 50)], "jb2a.halberd.melee.01.white", { reach: 1 });
+		const [thrown] = effectsOf(played[0]);
+		expect(thrown.calls.file[0][0]).toBe("jb2a.dagger.throw.01.white");
+		expect(thrown.calls.stretchTo[0][0]).toBe(far);
+		expect(effectsOf(played[1])[0].calls.moveTowards[0][0]).toBe(far);
+		expect(effectsOf(played[2])[0].calls.rotateTowards).toHaveLength(1);
+	});
+
+	it("plays a stun gun's static on the token it lands on", async () => {
+		const { played } = installWorld();
+		const target = token("a", 150, 50);
+		await onToken([target], "jb2a.static_electricity.01.blue", 1);
+		expect(effectsOf(played[0])[0].calls.attachTo[0][0]).toBe(target);
+	});
+});
+
+describe("flash and impact (M158)", () => {
+	const token = (id, x, y) => ({ id, center: { x, y }, w: 100 });
+
+	it("flashes at the end of the barrel, turned toward each target, once a round", async () => {
+		const { played } = installWorld();
+		await flash(token("me", 50, 50), [token("a", 450, 50)], { rounds: 3, spacing: 120 });
+		const [effect] = effectsOf(played[0]);
+		expect(effect.calls.file[0][0]).toBe(MUZZLE_FLASH.path);
+		expect(effect.calls.atLocation[0][0]).toEqual({ x: 100, y: 50 });
+		expect(effect.calls.rotateTowards[0][0]).toEqual({ x: 450, y: 50 });
+		expect(effect.calls.repeats[0]).toEqual([3, 120]);
+	});
+
+	it("strikes each target hit as the round lands, and nothing with none hit", async () => {
+		const { played } = installWorld();
+		const hit = token("a", 450, 50);
+		await impact([hit], BULLET_IMPACT);
+		await impact([], BULLET_IMPACT);
+		expect(played).toHaveLength(1);
+		const [effect] = effectsOf(played[0]);
+		expect(effect.calls.attachTo[0][0]).toBe(hit);
+		expect(effect.calls.delay[0][0]).toBe(BULLET_IMPACT.delay);
+		expect(effect.calls.repeats).toBeUndefined();
+	});
+
+	it("plays on this client only, and tells the others to play it for themselves", async () => {
+		const { played } = installWorld();
+		const emitted = [];
+		globalThis.game.socket = { emit: (name, data) => emitted.push([name, data]) };
+		const placed = (id, x, y) => ({ ...token(id, x, y), document: { uuid: `Scene.s.Token.${id}` } });
+		await flash(placed("me", 50, 50), [placed("a", 450, 50)], { rounds: 2, spacing: 120 });
+		await impact([placed("a", 450, 50)], BULLET_IMPACT);
+		expect(effectsOf(played[0])[0].calls.locally).toHaveLength(1);
+		expect(effectsOf(played[1])[0].calls.locally).toHaveLength(1);
+		expect(emitted).toEqual([
+			[`system.${SYSTEM_ID}`, { action: "flash", source: "Scene.s.Token.me", targets: ["Scene.s.Token.a"], rounds: 2, spacing: 120 }],
+			[`system.${SYSTEM_ID}`, { action: "impact", targets: ["Scene.s.Token.a"], look: BULLET_IMPACT, rounds: 1, spacing: 250 }]
+		]);
+	});
+
+	it("shows a viewer who wants no flashes no flash and no strike, but a light that hangs", async () => {
+		const { played } = installWorld({ photosensitive: true });
+		await flash(token("me", 50, 50), [token("a", 450, 50)]);
+		await impact([token("a", 450, 50)], BULLET_IMPACT);
+		expect(played).toHaveLength(0);
+		await impact([token("a", 450, 50)], { ...BULLET_IMPACT, steady: true });
+		expect(played).toHaveLength(1);
+	});
+
+	it("plays another client's flash for this viewer, unless they want none", async () => {
+		const { played } = installWorld();
+		let listener = null;
+		globalThis.game.socket = { emit: vi.fn(), on: (name, fn) => (listener = fn) };
+		const tokens = { "Scene.s.Token.me": token("me", 50, 50), "Scene.s.Token.a": token("a", 450, 50) };
+		globalThis.fromUuidSync = (uuid) => (tokens[uuid] ? { object: tokens[uuid] } : null);
+		registerEffects();
+		listener({ action: "flash", source: "Scene.s.Token.me", targets: ["Scene.s.Token.a"], rounds: 1, spacing: 250 });
+		await settle();
+		expect(effectsOf(played[0])[0].calls.file[0][0]).toBe(MUZZLE_FLASH.path);
+		globalThis.game.settings.get = (module, key) => (module === "core" && key === "photosensitiveMode");
+		listener({ action: "impact", targets: ["Scene.s.Token.a"], look: BULLET_IMPACT, rounds: 1, spacing: 250 });
+		await settle();
+		expect(played).toHaveLength(1);
+		delete globalThis.fromUuidSync;
+	});
+});
+
+describe("move (M158)", () => {
+	/** A token on a canvas with a ticker that can be stepped by hand. */
+	function stage({ calm = false } = {}) {
+		const world = installWorld({ motion: !calm });
+		const ticks = new Set();
+		const emitted = [];
+		const mesh = { position: { x: 150, y: 150, set(x, y) { this.x = x; this.y = y; } } };
+		const refreshed = [];
+		const token = { document: { uuid: "Scene.s.Token.t" }, center: { x: 150, y: 150 }, mesh, renderFlags: { set: (flags) => refreshed.push(flags) } };
+		Object.assign(globalThis.canvas, { app: { ticker: { add: (fn) => ticks.add(fn), remove: (fn) => ticks.delete(fn) } } });
+		globalThis.game.socket = { emit: (name, data) => emitted.push([name, data]), on: vi.fn() };
+		globalThis.fromUuidSync = (uuid) => (uuid === token.document.uuid ? { object: token } : null);
+		return { ...world, ticks, emitted, mesh, refreshed, token };
+	}
+
+	afterEach(() => {
+		delete globalThis.fromUuidSync;
+		vi.useRealTimers();
+	});
+
+	it("tells the other clients and moves this one's picture of the token, then puts it back", () => {
+		vi.useFakeTimers({ toFake: ["performance", "setTimeout", "Date"] });
+		const { ticks, emitted, mesh, refreshed, token } = stage();
+		move(token, "lunge", { toward: { center: { x: 550, y: 150 } } });
+		expect(emitted).toEqual([[`system.${SYSTEM_ID}`, { action: "motion", uuid: token.document.uuid, motion: "lunge", toward: { x: 400, y: 0 } }]]);
+		expect(ticks.size).toBe(1);
+		vi.advanceTimersByTime(MOTIONS.lunge.duration / 2);
+		for (const tick of ticks) tick();
+		expect(mesh.position.x).toBeGreaterThan(150);
+		vi.advanceTimersByTime(MOTIONS.lunge.duration);
+		for (const tick of [...ticks]) tick();
+		expect(ticks.size).toBe(0);
+		expect(refreshed).toEqual([{ refreshPosition: true }]);
+	});
+
+	it("still tells the others, but moves nothing for a viewer who wants no shaking", () => {
+		const { ticks, emitted, token } = stage({ calm: true });
+		move(token, "shake");
+		expect(emitted).toHaveLength(1);
+		expect(ticks.size).toBe(0);
 	});
 });
 

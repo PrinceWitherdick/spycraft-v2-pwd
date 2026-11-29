@@ -44,6 +44,7 @@ import { applyDamage, isCharacter, targetKind } from "./damage.js";
 import { doomHeldDamage, keyOf, runningContagions, treatContagion } from "./hazards.js";
 import { inCombat } from "./initiative.js";
 import { heldStress } from "./social.js";
+import { animateHealing } from "./table-effects.js";
 
 /**
  * What Medicine checks and R&R do (p143–145, p151). Each check reads its
@@ -301,6 +302,7 @@ const hasInterests = (actor) => actor.type === "agent" && (actor.system.interest
 const R_AND_R_BOX = {
 	applies: ({ actor, skill, checks }) => skill === "resolve" && checks.some((row) => row.key === "rAndR") && hasInterests(actor),
 	template: "dialogs/r-and-r-interest.hbs",
+	slot: "options",
 	render(root, { field, chosen }) {
 		const box = field("rAndRInterest");
 		const label = box?.closest("label");
@@ -416,6 +418,7 @@ async function applyFirstAid(message, state, tier) {
 		const lost = effect.sceneDamage === "all" ? current : Math.floor(current / 2);
 		await patient.update({ "system.sceneDamage": current - lost });
 		lines.push(t("spycraft.medicine.sceneHealed", { amount: lost }));
+		if (lost > 0) animateHealing(patient);
 	}
 	if (effect.sceneHarm) {
 		const amount = await rollAmount(effect.sceneHarm, rolls);

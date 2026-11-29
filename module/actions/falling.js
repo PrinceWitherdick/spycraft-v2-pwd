@@ -11,6 +11,7 @@ import { formDialog, num, rollSkillCheck } from "./check.js";
 import { addStatus } from "./conditions.js";
 import { postResult } from "./check-results.js";
 import { applyDamage, isCharacter } from "./damage.js";
+import { animateGroundCrack } from "./table-effects.js";
 
 /**
  * Falls (p108–109, p338). The GC's Fall tool (the Action Dice panel, or a
@@ -122,6 +123,8 @@ async function land(message, uuid) {
 				amounts: [total], types: ["falling"], asSubdual: water, ap: fallAp(feet), saveDcBonus: fallSaveDcBonus(cutBy),
 				reason: t("spycraft.fall.cardTitle")
 			});
+			// The ground cracks where they land on something hard (M162).
+			if (!water) animateGroundCrack(actor);
 		}
 		const stress = fallStress({ feet, dice: count, lethal: !water });
 		// An incorporeal character sinks into what they land on rather than striking it (p282).

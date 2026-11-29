@@ -11,7 +11,7 @@
 
 import { canonical } from "./canonical.js";
 import { strafeHits } from "./combat.js";
-import { EFFECT_KINDS, EFFECT_ROWS, clip, kindLook } from "./effect-catalogue.js";
+import { EFFECT_KINDS, EFFECT_ROWS, ammoLook, clip, kindLook } from "./effect-catalogue.js";
 
 /** Starts every label the system adds to A-A's menus. */
 export const LABEL_PREFIX = "Spycraft";
@@ -20,7 +20,7 @@ export const LABEL_PREFIX = "Spycraft";
  * Bumped whenever the entries change. A world with an older set gets the new entries, and its older ones a GC hasn't
  * edited are replaced (planPresetUpdate).
  */
-export const PRESET_VERSION = 4;
+export const PRESET_VERSION = 6;
 
 /** The version of A-A's menus (its SCHEMA_VERSION, Automated Animations 7.0.0) these entries were written for. */
 export const AA_SCHEMA_VERSION = 5;
@@ -125,6 +125,12 @@ export function weaponKind(system) {
 	const category = system.category ?? "";
 	const sub = system.subCategory ?? "";
 	if (category === "vehicle") return VEHICLE_KINDS[sub] ?? null;
+	// A gadget's Attack Mechanism fires its damage type (p281; M162): a laser or an electric arc, else a gun's round.
+	if (category === "gadget") {
+		const damage = String(system.damage ?? "").toLowerCase();
+		if (/\blaser\b/.test(damage)) return "laser";
+		if (/\belectric\b/.test(damage)) return "electric";
+	}
 	if (category.endsWith("urled") && (sub === "HG" || sub === "MG")) return charge(system);
 	return CATEGORY_KINDS[category] ?? SUB_CATEGORY_KINDS[sub] ?? MELEE_FALLBACK[category] ?? null;
 }
@@ -134,12 +140,17 @@ export function weaponKind(system) {
  * @param {{category?: string, subCategory?: string, animation?: string}|null|undefined} system
  * @param {object} [options]
  * @param {boolean} [options.shot=false] Whether the round fired is shot (module/rules/ammo.js), which a shotgun sprays.
+ * @param {string} [options.ammo="standard"] The round loaded's kind (AMMO_KINDS): a tracer's or flechette's own entry
+ *   comes first (M159, AMMO_LOOKS). After the weapon's own name, so a GC's entry for the weapon still wins.
  * @returns {string[]}
  */
-export function animationNames(system, { shot = false } = {}) {
+export function animationNames(system, { shot = false, ammo = "standard" } = {}) {
 	const kind = weaponKind(system);
 	if (!kind) return [];
-	return [kindLabel(kind === "shotgun" && shot ? "shotgunShot" : kind)];
+	const round = ammoLook(shot && ammo === "standard" ? "shot" : ammo, kind).kind;
+	// Shot is a shotgun's alone.
+	const own = round && (round !== "shotgunShot" || kind === "shotgun") ? [kindLabel(round)] : [];
+	return [...new Set([...own, kindLabel(kind)])];
 }
 
 /**
@@ -339,6 +350,34 @@ export function planPresetUpdate({ menus, installed, shipped, v1Hashes }) {
 		touched.add(item.menu);
 	}
 	return { menus: Object.fromEntries([...touched].map((menu) => [menu, next[menu]])), labels: [...labels], added, replaced };
+}
+
+/**
+ * How to put back the system's entries as shipped, which the GC asks for (M161): each shipped entry replaces the one
+ * under its label, whoever made or edited it, keeping its id, and one the GC deleted comes back. Other entries stay.
+ * @param {object} options
+ * @param {Record<string, object[]>} options.menus A-A's menus now, by name.
+ * @param {object[]} options.shipped The entries to ship (presetEntries), each as A-A will store it.
+ * @returns {{menus: Record<string, object[]>, labels: string[], replaced: string[], added: string[]}}
+ */
+export function planPresetReset({ menus, shipped }) {
+	const next = Object.fromEntries(Object.entries(menus).map(([menu, entries]) => [menu, [...(entries ?? [])]]));
+	const touched = new Set();
+	const replaced = [];
+	const added = [];
+	for (const item of shipped) {
+		const menu = (next[item.menu] ??= []);
+		const index = menu.findIndex((entry) => rinse(entry.label) === rinse(item.label));
+		if (index >= 0) {
+			menu[index] = { ...item, id: menu[index].id ?? item.id };
+			replaced.push(item.label);
+		} else {
+			menu.push(item);
+			added.push(item.label);
+		}
+		touched.add(item.menu);
+	}
+	return { menus: Object.fromEntries([...touched].map((menu) => [menu, next[menu]])), labels: shipped.map((item) => item.label), replaced, added };
 }
 
 /**

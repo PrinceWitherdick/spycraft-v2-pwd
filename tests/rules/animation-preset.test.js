@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
-	LABEL_PREFIX, PRESET_VERSION, animationNames, entryHash, hitUuids, installedPreset, planPresetUpdate, presetEntries,
+	LABEL_PREFIX, PRESET_VERSION, animationNames, entryHash, hitUuids, installedPreset, planPresetReset, planPresetUpdate, presetEntries,
 	stampEntry, weaponKind
 } from "../../module/rules/animation-preset.js";
 import { v1Entries } from "../../module/rules/animation-preset-v1.js";
@@ -355,12 +355,23 @@ describe("weaponKind for M156's kinds", () => {
 	});
 
 	it("sprays a shotgun's shot and fires its slug as one round", () => {
-		expect(animationNames({ category: "pumpActionShotgun" }, { shot: true })).toEqual([`${LABEL_PREFIX} Shotgun (shot)`]);
+		// Shot's entry first, the shotgun's own after it (M159).
+		expect(animationNames({ category: "pumpActionShotgun" }, { shot: true })).toEqual([`${LABEL_PREFIX} Shotgun (shot)`, `${LABEL_PREFIX} Shotgun`]);
+		expect(animationNames({ category: "pumpActionShotgun" }, { ammo: "rockSalt" })[0]).toBe(`${LABEL_PREFIX} Shotgun (shot)`);
 		expect(animationNames({ category: "pumpActionShotgun" })).toEqual([`${LABEL_PREFIX} Shotgun`]);
 		expect(animationNames({ category: "servicePistol" }, { shot: true })).toEqual([`${LABEL_PREFIX} Pistol`]);
 		const shot = free.find((entry) => entry.label === `${LABEL_PREFIX} Shotgun (shot)`);
 		expect(shot.primary.options).toMatchObject({ repeat: 4, randomOffset: true });
 		expect(free.find((entry) => entry.label === `${LABEL_PREFIX} Shotgun`).primary.options.repeat).toBe(1);
+	});
+
+	it("tries a tracer's or flechette round's own entry before the gun's kind, and only for a gun (M159)", () => {
+		expect(animationNames({ category: "assaultRifle" }, { ammo: "tracer" })).toEqual([`${LABEL_PREFIX} Tracer Round`, `${LABEL_PREFIX} Rifle`]);
+		expect(animationNames({ category: "lightSmg" }, { ammo: "flechette" })[0]).toBe(`${LABEL_PREFIX} Flechette Round`);
+		expect(animationNames({ category: "servicePistol" }, { ammo: "armorPiercing" })).toEqual([`${LABEL_PREFIX} Pistol`]);
+		expect(animationNames({ category: "hurled", subCategory: "BW" }, { ammo: "tracer" })).toEqual([`${LABEL_PREFIX} Bow`]);
+		const tracer = free.find((entry) => entry.label === `${LABEL_PREFIX} Tracer Round`);
+		expect(tracer.primary.video).toMatchObject({ enableCustom: true, customPath: "jb2a.bullet.03.blue" });
 	});
 });
 
@@ -412,5 +423,32 @@ describe("the effect catalogue", () => {
 	it("keeps no kind's free clip to the Patreon JB2A", () => {
 		const patreonOnly = ["grenade", "grenadelaunch", "quarterstaff", "dart", "boulder", "chakram", "javelin"];
 		for (const kind of EFFECT_KINDS) expect(patreonOnly, kind).not.toContain(EFFECT_ROWS[kind].free.animation);
+	});
+});
+
+describe("planPresetReset (M161)", () => {
+	const shipped = [
+		{ id: "new-1", label: `${LABEL_PREFIX} Pistol`, menu: "range", primary: { video: { color: "orange" } } },
+		{ id: "new-2", label: `${LABEL_PREFIX} Knife`, menu: "melee", primary: { video: { color: "white" } } }
+	];
+
+	it("puts back an edited entry, keeping its id, brings back a deleted one, and leaves the GC's own", () => {
+		const edited = { id: "kept", label: `${LABEL_PREFIX} Pistol`, menu: "range", primary: { video: { color: "green" } } };
+		const own = { id: "gc", label: "Crossbow", menu: "range" };
+		const plan = planPresetReset({ menus: { range: [own, edited], melee: [] }, shipped });
+		expect(plan.menus.range).toEqual([own, { ...shipped[0], id: "kept" }]);
+		expect(plan.menus.melee).toEqual([shipped[1]]);
+		expect(plan.replaced).toEqual([`${LABEL_PREFIX} Pistol`]);
+		expect(plan.added).toEqual([`${LABEL_PREFIX} Knife`]);
+		expect(plan.labels).toEqual(shipped.map((entry) => entry.label));
+	});
+});
+
+describe("a gadget's attack by its damage type (M162)", () => {
+	it("fires a laser as a beam and electricity as an arc, and anything else as a round (p281)", () => {
+		expect(weaponKind({ category: "gadget", damage: "3d6 laser" })).toBe("laser");
+		expect(weaponKind({ category: "gadget", damage: "2d6 electric" })).toBe("electric");
+		expect(weaponKind({ category: "gadget", damage: "3d6" })).toBe("pistol");
+		expect(weaponKind({ category: "servicePistol", damage: "2d6 laser" })).toBe("pistol");
 	});
 });

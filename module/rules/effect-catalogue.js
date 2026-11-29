@@ -54,6 +54,7 @@ const meleeWeapon = (animation, variant = "01") => clip("melee", "weapon", anima
 /**
  * @typedef {object} EffectRow
  * @property {string} label       The A-A entry's label after the system's prefix.
+ * @property {boolean} [round]    A round's look rather than a weapon's (M159): no weapon is of this kind.
  * @property {"range"|"melee"|"ontoken"} menu A-A's menu.
  * @property {object} free        The clip with the free JB2A.
  * @property {object} [patreon]   The clip with the Patreon JB2A, where it has better.
@@ -82,6 +83,17 @@ export const EFFECT_ROWS = Object.freeze({
 		options: { repeat: 4, repeatDelay: 30, randomOffset: true }
 	},
 	machineGun: { label: "Machine Gun", menu: "range", free: bullet("2"), path: "jb2a.bullet.02.orange", options: { repeat: 3, repeatDelay: 120 } },
+	// A gadget's Attack Mechanism by the damage type chosen (p281; M162): a laser's beam, electricity's arc.
+	laser: { label: "Laser", menu: "range", free: custom("range", "jb2a.lasershot.red"), fallback: bullet("1"), path: "jb2a.lasershot.red" },
+	electric: { label: "Electric Arc", menu: "range", free: custom("range", "jb2a.electric_arc.01"), fallback: bolt(), path: "jb2a.electric_arc.01" },
+	// Rounds that change a gun's look whatever the gun (M159, AMMO_LOOKS): a tracer's bright track (p323), and flechette's
+	// spread of darts (p322).
+	tracerRound: {
+		label: "Tracer Round", round: true, menu: "range", free: custom("range", "jb2a.bullet.03.blue"), fallback: bullet("1"), path: "jb2a.bullet.03.blue"
+	},
+	flechetteRound: {
+		label: "Flechette Round", round: true, menu: "range", free: bullet("1"), path: "jb2a.bullet.01.orange", options: { repeat: 3, repeatDelay: 30, randomOffset: true }
+	},
 	// Dart guns, blowguns and darts: the Patreon JB2A's dart, the free one's bolt.
 	dart: { label: "Dart", menu: "range", free: bolt(), patreon: patreonRange("dart"), path: "jb2a.bolt.physical.orange" },
 	flamethrower: {
@@ -162,7 +174,10 @@ export const EFFECT_ROWS = Object.freeze({
 	},
 
 	// Melee weapons.
-	knife: { label: "Knife", menu: "melee", free: meleeWeapon("dagger"), path: "jb2a.dagger.melee.02.white", thrown: { free: thrownDagger() } },
+	knife: {
+		label: "Knife", menu: "melee", free: meleeWeapon("dagger"), path: "jb2a.dagger.melee.02.white", thrown: { free: thrownDagger() },
+		thrownPath: "jb2a.dagger.throw.01.white"
+	},
 	sword: { label: "Sword", menu: "melee", free: meleeWeapon("sword"), path: "jb2a.sword.melee.01.white" },
 	chainsaw: {
 		label: "Chainsaw", menu: "melee", free: custom("melee", "jb2a.melee_generic.slash.01.orange"), fallback: meleeWeapon("greatsword"),
@@ -427,3 +442,273 @@ export const projectilePath = (kind) => {
 
 /** What a deviated miss bounces as, from where it was aimed to where it went off, when its weapon isn't known. */
 export const HOP_PATH = "jb2a.throwable.throw.bomb.01.black";
+
+/* -------------------------------------------- */
+/*  Everything else that animates (M162)         */
+/* -------------------------------------------- */
+
+/** Healing on a patient: First Aid (p144), a medkit's or a gadget's, a strike that heals. `scale` of the token. */
+export const HEALING_LOOK = Object.freeze({ path: "jb2a.healing_generic.200px.green", scale: 1.2 });
+
+/**
+ * What a condition shows on a token while it lasts, by status. A stunned character (p344), as a bang's failed save
+ * (p336) or a blast's Fortitude save (p338) leaves them, sees stars; one on fire (p339) is in flames. `scale` of the
+ * token; `below` under it.
+ */
+export const CONDITION_LOOKS = Object.freeze({
+	stunned: { path: "jb2a.dizzy_stars.200px.blueorange", scale: 1, opacity: 0.9 },
+	burning: { path: "jb2a.flames.04.loop.orange", scale: 1.1, opacity: 0.85 }
+});
+
+/**
+ * The conditions a token should show, by its statuses.
+ * @param {Iterable<string>|undefined} statuses
+ * @returns {string[]} Keys of CONDITION_LOOKS.
+ */
+export function shownConditions(statuses) {
+	const held = new Set(statuses ?? []);
+	return Object.keys(CONDITION_LOOKS).filter((key) => held.has(key));
+}
+
+/**
+ * A vehicle's hits as an item (p226): each failed Damage save, a crash's or a collision's too (p336–337, p367), bursts
+ * on it; destroyed, it goes up and smoke rises from the wreck while it stays so.
+ */
+export const VEHICLE_LOOKS = Object.freeze({
+	hit: { path: "jb2a.explosion.01.orange", scale: 0.7 },
+	destroyed: { path: "jb2a.explosion.01.orange", scale: 1.8 },
+	wreck: { path: "jb2a.smoke.plumes_loop.01.grey", scale: 1.2, opacity: 0.8 }
+});
+
+/**
+ * What a change to a vehicle plays: a hit when its failed saves rose, a blast when it became destroyed.
+ * @param {{failedSaves?: number, state?: string}} before
+ * @param {{failedSaves?: number, state?: string}} after
+ * @returns {{hit: boolean, destroyed: boolean}}
+ */
+export function vehicleChange(before, after) {
+	const destroyed = after?.state === "destroyed" && before?.state !== "destroyed";
+	return { hit: !destroyed && (Number(after?.failedSaves) || 0) > (Number(before?.failedSaves) || 0), destroyed };
+}
+
+/** A set charge's countdown (p314–315): a light blinking red on its square, for those who can see the charge. */
+export const CHARGE_MARKER = Object.freeze({ path: "jb2a.markers.light.loop.blue", size: 1, tint: "#ff3b30", opacity: 0.85 });
+
+/**
+ * Whether a charge blinks: armed on a timer, on this scene, at a point.
+ * @param {{status?: string, trigger?: string, scene?: string|null, point?: object|null}|null} state A charge card's state.
+ * @param {string} sceneId
+ * @returns {boolean}
+ */
+export const chargeBlinks = (state, sceneId) => Boolean(state && state.status === "armed" && state.trigger === "timer" && state.point && state.scene === sceneId);
+
+/** The ground cracking where a fall lands (p338) or scenery breaks (p118, p226). `size` in squares. */
+export const GROUND_CRACK = Object.freeze({ path: "jb2a.impact.ground_crack.orange.01", size: 1.5 });
+
+/* -------------------------------------------- */
+/*  Ammunition (M159)                            */
+/* -------------------------------------------- */
+
+/** A small fire where an incendiary round hits. */
+const FIRE_IMPACT = Object.freeze({ path: "jb2a.impact.fire.01.orange", scale: 0.6, delay: 350 });
+/** Sparks where an armor-piercing round hits. */
+const SPARK_IMPACT = Object.freeze({ path: "jb2a.impact.006.yellow", scale: 0.6, delay: 350 });
+/** A blow with no blood-coloured strike, for a non-lethal round. */
+const BLUNT_IMPACT = Object.freeze({ path: "jb2a.impact.004.blue", scale: 0.5, delay: 350 });
+/** A flare that hangs over the target while it burns down. */
+const FLARE = Object.freeze({ path: "jb2a.dancing_light.yellow", scale: 1.5, delay: 400, duration: 6000 });
+
+/**
+ * What a round loaded changes in a gun's look (Special Ammunition, p322–323), by AMMO_KINDS key (module/rules/ammo.js).
+ * Only rounds the book's ammunition lists name, by what they do, not by the weapon's name:
+ * - `kind`: a kind whose projectile plays in place of the gun's (its A-A entry is tried after the weapon's own name);
+ * - `impact`: the strike on a target hit, in place of a bullet's; null for none;
+ * - `projectile: false`: nothing flies (a blank, p322: "no projectile — nothing but noise and muzzle flash");
+ * - `glow`: what hangs at the target (an illumination round's light, p323).
+ * Any other round looks like ball (FMJ, p322).
+ */
+export const AMMO_LOOKS = Object.freeze({
+	// A tracer's track is seen (p323).
+	tracer: { kind: "tracerRound" },
+	// Several dozen small darts that spread out (p322).
+	flechette: { kind: "flechetteRound" },
+	// Lead balls, or a shell of rock salt (p323), spray as shot.
+	shot: { kind: "shotgunShot" },
+	rockSalt: { kind: "shotgunShot" },
+	// An incendiary charge behind the tip (p322).
+	api: { impact: FIRE_IMPACT },
+	armorPiercing: { impact: SPARK_IMPACT },
+	apds: { impact: SPARK_IMPACT },
+	sabotBullet: { impact: SPARK_IMPACT },
+	// Rubber-coated balls, a beanbag or powdered metal (p323).
+	nonLethal: { impact: BLUNT_IMPACT },
+	blank: { projectile: false, impact: null },
+	illumination: { glow: FLARE }
+});
+
+/**
+ * A round's look for a gun of a kind: none for a weapon that isn't a gun, since only a gun fires these rounds as shots
+ * (a launcher's illumination round aside, which lights up wherever it's fired).
+ * @param {string} ammo A key of AMMO_KINDS ("standard" for ball).
+ * @param {string|null} kind The weapon's kind.
+ * @returns {{kind?: string, impact?: object|null, projectile?: boolean, glow?: object}}
+ */
+export function ammoLook(ammo, kind) {
+	const look = AMMO_LOOKS[ammo];
+	if (!look) return {};
+	if (FIREARMS.includes(kind)) return look;
+	return look.glow && EFFECT_ROWS[kind]?.menu === "range" ? { glow: look.glow } : {};
+}
+
+/* -------------------------------------------- */
+/*  Attacks without A-A (M163)                   */
+/* -------------------------------------------- */
+
+/** The free JB2A's path for a row's fallback look, played without A-A where the installed JB2A lacks the row's own. */
+const PATH_FALLBACKS = Object.freeze({
+	flamethrower: "jb2a.fire_bolt.orange",
+	rocketLauncher: "jb2a.fire_bolt.orange",
+	explosive: "jb2a.explosion.01.orange",
+	rock: "jb2a.dagger.throw.01.white",
+	spray: "jb2a.bolt.physical.orange",
+	stunGun: "jb2a.impact.004.blue",
+	chainsaw: "jb2a.greatsword.melee.standard.white",
+	scythe: "jb2a.glaive.melee.01.white",
+	whip: "jb2a.mace.melee.01.white"
+});
+
+/** And past that, something of the same sort. */
+const MENU_FALLBACKS = Object.freeze({
+	range: "jb2a.bullet.01.orange",
+	melee: "jb2a.unarmed_strike.physical.01.blue",
+	ontoken: "jb2a.impact.004.blue"
+});
+
+/**
+ * What a kind plays without A-A: its row's Sequencer path (or a fallback the installed JB2A has), the menu that says
+ * how it plays (a projectile, a swing, an effect on the token), a melee weapon's throw past reach, and the options its
+ * A-A entry has past A-A's defaults.
+ * @param {string|null} kind A key of EFFECT_ROWS.
+ * @param {object} [options]
+ * @param {(path: string) => boolean} [options.hasPath] Whether the installed JB2A has a Sequencer path.
+ * @returns {{menu: "range"|"melee"|"ontoken", path: string, thrownPath: string|null, options: object}|null}
+ */
+export function ownLook(kind, { hasPath = () => true } = {}) {
+	const row = EFFECT_ROWS[kind];
+	if (!row) return null;
+	const path = [row.path, PATH_FALLBACKS[kind], MENU_FALLBACKS[row.menu]].find((each) => each && hasPath(each)) ?? row.path;
+	return { menu: row.menu, path, thrownPath: row.thrownPath && hasPath(row.thrownPath) ? row.thrownPath : null, options: { ...(row.options ?? {}) } };
+}
+
+/**
+ * Squares between two tokens' middles, counted as the grid counts a diagonal (each a square): 1 when they're side by
+ * side, so a melee weapon reaches a target `1 + reach` squares off.
+ * @param {{x: number, y: number}} a In pixels.
+ * @param {{x: number, y: number}} b
+ * @param {number} gridSize Pixels in a square.
+ * @returns {number}
+ */
+export const squaresBetween = (a, b, gridSize) => Math.round(Math.max(Math.abs(b.x - a.x), Math.abs(b.y - a.y)) / (gridSize || 1));
+
+/* -------------------------------------------- */
+/*  Flash, impact, movement and marks (M158)     */
+/* -------------------------------------------- */
+
+// Played by module/actions/effects.js in either setup. Automated Animations 7.1's source section can't turn toward the
+// target, its target section plays on a miss as well as a hit, and it has no token movement, so none of these goes
+// through its entries.
+
+/** The kinds that fire a round with a flash at the muzzle and a strike where it hits. */
+const FIREARMS = Object.freeze(["pistol", "smg", "rifle", "sniperRifle", "shotgun", "shotgunShot", "machineGun"]);
+
+/** Long guns and heavy weapons, which kick back as they fire. */
+const RECOILS = Object.freeze(["rifle", "sniperRifle", "shotgun", "shotgunShot", "machineGun", "grenadeLauncher", "rocketLauncher", "artillery"]);
+
+/** A firearm's muzzle flash: small, at the barrel's end, turned toward the target. `size` in squares. */
+export const MUZZLE_FLASH = Object.freeze({ path: "jb2a.muzzle_flash.single.01.yellow", size: 0.6 });
+
+/** A round striking a target it hit: small, on the token. `scale` of the token; `delay` ms after the shot, as it lands. */
+export const BULLET_IMPACT = Object.freeze({ path: "jb2a.impact.010.orange", scale: 0.6, delay: 350 });
+
+/** The marks on a card's activated critical hit (on the target) and error (on the attacker). `scale` of the token. */
+export const MARKS = Object.freeze({
+	critical: { path: "jb2a.ui.critical.red", scale: 1.2 },
+	error: { path: "jb2a.ui.critical_miss.red", scale: 1.2 }
+});
+
+/**
+ * The marks an update to an attack card sets off: a critical hit just activated, an error just activated.
+ * @param {{critical?: boolean, criticalFailure?: boolean}} before The card's outcome before (cardOutcome).
+ * @param {{critical?: boolean, criticalFailure?: boolean}} after And after.
+ * @returns {{critical: boolean, error: boolean}}
+ */
+export const newMarks = (before, after) => ({
+	critical: !before?.critical && Boolean(after?.critical),
+	error: !before?.criticalFailure && Boolean(after?.criticalFailure)
+});
+
+/**
+ * A token's movement, in squares and ms: a long gun's recoil away from the target, a melee attacker's lunge toward it,
+ * and the shake of a target hit. A tenth of a square or so, so nothing seems to leave its square.
+ */
+export const MOTIONS = Object.freeze({
+	recoil: { distance: 0.08, duration: 180 },
+	lunge: { distance: 0.15, duration: 260 },
+	shake: { distance: 0.05, duration: 320, shakes: 3 }
+});
+
+/**
+ * What an attack with a kind plays besides its projectile or swing.
+ * @param {string|null} kind A key of EFFECT_ROWS.
+ * @param {object} [options]
+ * @param {boolean} [options.suppressed=false] A suppressor is fitted or built in, which hides the flash.
+ * @returns {{flash: boolean, impact: object|null, motion: "recoil"|"lunge"|null}}
+ */
+export function attackExtras(kind, { suppressed = false } = {}) {
+	const row = EFFECT_ROWS[kind];
+	if (!row) return { flash: false, impact: null, motion: null };
+	const firearm = FIREARMS.includes(kind);
+	return {
+		flash: firearm && !suppressed,
+		impact: firearm ? BULLET_IMPACT : null,
+		motion: RECOILS.includes(kind) ? "recoil" : row.menu === "melee" ? "lunge" : null
+	};
+}
+
+/**
+ * Where a barrel ends: from the shooter's middle toward the target, out to the edge of the shooter's token.
+ * @param {{x: number, y: number}} from The shooter's middle, in pixels.
+ * @param {{x: number, y: number}} to The target's middle.
+ * @param {number} reach Pixels from the middle to the token's edge (half its width).
+ * @returns {{x: number, y: number}}
+ */
+export function barrelPoint(from, to, reach) {
+	const length = Math.hypot(to.x - from.x, to.y - from.y);
+	if (!length) return { x: from.x, y: from.y };
+	const share = Math.min(1, Math.max(0, reach) / length);
+	return { x: from.x + (to.x - from.x) * share, y: from.y + (to.y - from.y) * share };
+}
+
+/**
+ * A token's offset at a moment of its movement, in pixels: out and back once for a recoil or lunge (along `toward`,
+ * away from it for a recoil), side to side for a shake.
+ * @param {"recoil"|"lunge"|"shake"} motion A key of MOTIONS.
+ * @param {number} progress 0 to 1.
+ * @param {{x: number, y: number}} toward A direction, any length; none for a shake across the screen.
+ * @param {number} gridSize Pixels in a square.
+ * @returns {{x: number, y: number}}
+ */
+export function motionOffset(motion, progress, toward, gridSize) {
+	const row = MOTIONS[motion];
+	if (!row) return { x: 0, y: 0 };
+	const t = Math.min(1, Math.max(0, progress));
+	const length = Math.hypot(toward?.x ?? 0, toward?.y ?? 0);
+	const unit = length ? { x: toward.x / length, y: toward.y / length } : { x: 1, y: 0 };
+	if (motion === "shake") {
+		// Across the blow's line, easing out as it ends.
+		const amount = Math.sin(t * Math.PI * 2 * row.shakes) * (1 - t) * row.distance * gridSize;
+		return { x: -unit.y * amount, y: unit.x * amount };
+	}
+	const amount = Math.sin(t * Math.PI) * row.distance * gridSize * (motion === "recoil" ? -1 : 1);
+	return { x: unit.x * amount, y: unit.y * amount };
+}

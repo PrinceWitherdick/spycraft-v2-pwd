@@ -94,6 +94,19 @@ export function manualCost(weapon) {
 export const reloadQuirks = (weapon) => (weapon?.system?.quirks?.spring ? { "system.unwound": true, "system.windSpent": 0 } : {});
 
 /**
+ * Whether a gun is fired through a suppressor: one built in (its `suppressed` quirk), or an intact one fitted (p303).
+ * @param {Actor|null} actor
+ * @param {Item|null} weapon
+ * @returns {boolean}
+ */
+export function suppressorFitted(actor, weapon) {
+	if (!weapon || weapon.type !== "weapon") return false;
+	if (weapon.system?.quirks?.suppressed) return true;
+	return (actor?.items ?? []).some((item) => item.type === "upgrade" && item.system.installedIn === weapon.id
+		&& item.system.condition === "intact" && isSuppressor(item.name));
+}
+
+/**
  * After an attack is made with a weapon: the magazine it was fired from, for manual action (p304); the round of a slow
  * weapon's Single-Shot fire (p313); and a suppressor a round that isn't subsonic destroys (p310).
  * @param {Actor} actor
@@ -115,11 +128,9 @@ export async function afterQuirkAttack(actor, weapon, { mode, action, load = "",
 	// A gun's shot, for how loud it was and whether its tracers gave the shooter away (p121, p303, p321, p323; M119).
 	const subsonic = subsonicRound({ load, weaponName: weapon.name });
 	if (GUN_PROFICIENCIES.includes(weapon.system.proficiency)) {
-		const fitted = (actor.items ?? []).some((item) => item.type === "upgrade" && item.system.installedIn === weapon.id
-			&& item.system.condition === "intact" && isSuppressor(item.name));
 		flags[LAST_FIRED_FLAG] = {
 			...shotClock(actor), subsonic,
-			suppressed: Boolean(quirks.suppressed || fitted), burst: mode === "B" || ["autofire", "strafe"].includes(action), tracer: kind === "tracer"
+			suppressed: suppressorFitted(actor, weapon), burst: mode === "B" || ["autofire", "strafe"].includes(action), tracer: kind === "tracer"
 		};
 	}
 	if (Object.keys(flags).length) await weapon.update({ [`flags.${SYSTEM_ID}`]: flags });

@@ -31,6 +31,10 @@ export const SETTINGS = Object.freeze({
 	conflictPicks: "conflictPicks",
 	// Which view the builder's Feats step opens on, "list" or "tree" (M164), remembered per player.
 	featView: "featView",
+	// Whether the skill check dialog's Advanced fold opens, as the player last left it (M184).
+	checkAdvancedOpen: "checkAdvancedOpen",
+	// The attack dialog's own (M185): its fold holds the attack's options, not a check's.
+	attackAdvancedOpen: "attackAdvancedOpen",
 	// Whether a conflict outside combat reveals and resolves by itself (M160), and whether its nudges make a sound.
 	conflictAutoAdvance: "conflictAutoAdvance",
 	conflictSound: "conflictSound",
@@ -85,6 +89,10 @@ export const SETTINGS = Object.freeze({
 	effectsMotion: "effectsMotion",
 	// Whether fire, smoke and gas on the map show a looping effect while they last (module/actions/effects.js, M157).
 	lingeringEffects: "lingeringEffects",
+	// Whether an activated critical hit or error marks the token on the map (module/actions/attack-marks.js, M158).
+	effectMarks: "effectMarks",
+	// Whether a stunned or burning token shows it on the map while it lasts (module/actions/table-effects.js, M162).
+	conditionEffects: "conditionEffects",
 	// Set once the GCs have been whispered the welcome card naming the recommended modules (module/chat/welcome-card.js).
 	welcomePosted: "welcomePosted",
 	// What the agents have invented (Tables 2.40–2.41, module/actions/inventions.js): {contagions: {key: record}}.
@@ -227,6 +235,8 @@ export function registerSettings() {
 	game.settings.register(SYSTEM_ID, SETTINGS.briefingReceiptsPending, { scope: "client", config: false, type: Array, default: [] });
 	game.settings.register(SYSTEM_ID, SETTINGS.conflictPicks, { scope: "client", config: false, type: Object, default: {} });
 	game.settings.register(SYSTEM_ID, SETTINGS.featView, { scope: "client", config: false, type: String, default: "list" });
+	game.settings.register(SYSTEM_ID, SETTINGS.checkAdvancedOpen, { scope: "client", config: false, type: Boolean, default: false });
+	game.settings.register(SYSTEM_ID, SETTINGS.attackAdvancedOpen, { scope: "client", config: false, type: Boolean, default: false });
 	game.settings.register(SYSTEM_ID, SETTINGS.conflictLastStart, { scope: "client", config: false, type: Object, default: {} });
 	game.settings.register(SYSTEM_ID, SETTINGS.campaign, {
 		scope: "world",
@@ -311,8 +321,30 @@ export function registerSettings() {
 		config: true,
 		type: Boolean,
 		default: true,
-		// Turned off, what's showing goes too; turned on, what's on the map starts again.
-		onChange: () => import("./actions/effects.js").then(({ refreshLingering }) => refreshLingering())
+		// Turned off, what's showing goes too; turned on, what's on the map starts again: the hazards' and a wreck's smoke.
+		onChange: () => Promise.all([
+			import("./actions/effects.js").then(({ refreshLingering }) => refreshLingering()),
+			import("./actions/table-effects.js").then(({ refreshTableEffects }) => refreshTableEffects())
+		])
+	});
+	game.settings.register(SYSTEM_ID, SETTINGS.effectMarks, {
+		name: "spycraft.settings.effectMarks.name",
+		hint: "spycraft.settings.effectMarks.hint",
+		scope: "world",
+		config: true,
+		type: Boolean,
+		default: true,
+		// A set charge's blinking light is a mark too (M162).
+		onChange: () => import("./actions/table-effects.js").then(({ refreshTableEffects }) => refreshTableEffects())
+	});
+	game.settings.register(SYSTEM_ID, SETTINGS.conditionEffects, {
+		name: "spycraft.settings.conditionEffects.name",
+		hint: "spycraft.settings.conditionEffects.hint",
+		scope: "world",
+		config: true,
+		type: Boolean,
+		default: true,
+		onChange: () => import("./actions/table-effects.js").then(({ refreshTableEffects }) => refreshTableEffects())
 	});
 	game.settings.register(SYSTEM_ID, SETTINGS.welcomePosted, { scope: "world", config: false, type: Boolean, default: false });
 

@@ -52,7 +52,9 @@ export const SETTING_GROUPS = Object.freeze([
 	{
 		id: "effects",
 		title: "spycraft.settingsTab.groups.effects",
-		keys: ["animateOn", "lingeringEffects"],
+		keys: ["animateOn", "lingeringEffects", "effectMarks", "conditionEffects"],
+		// Puts back the system's Automated Animations entries (module/actions/animations.js, M161).
+		menus: ["animationResetMenu"],
 		gmOnly: true
 	},
 	{

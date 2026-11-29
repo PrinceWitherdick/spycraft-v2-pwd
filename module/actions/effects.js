@@ -1,7 +1,8 @@
 import { SETTINGS, getSetting } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
 import {
-	BLAST_LOOKS, CONE_LOOKS, HOP_PATH, LINGER_LOOKS, blastPlan, blastReach, conePoints, lingerSpots, projectilePath, scatter
+	BLAST_LOOKS, CONE_LOOKS, HOP_PATH, LINGER_LOOKS, MOTIONS, MUZZLE_FLASH, barrelPoint, blastPlan, blastReach, conePoints, lingerSpots, motionOffset,
+	projectilePath, scatter, squaresBetween
 } from "../rules/effect-catalogue.js";
 import { RINGS_FLAG, shapeCenter } from "./area-rings.js";
 import { TRAIL_FLAG } from "./area-trail.js";
@@ -164,7 +165,7 @@ export function cone(from, rotation, length, look) {
 }
 
 /**
- * A brief mark on a token: a garrote's, and (M158) a critical hit's.
+ * A brief mark on a token: a garrote's, and (M158) a critical hit's or an error's.
  * @param {Token} token
  * @param {string} path
  * @param {number} [scale=1] Of the token.
@@ -173,6 +174,317 @@ export function cone(from, rotation, length, look) {
 export function mark(token, path, scale = 1) {
 	if (!token || !path) return Promise.resolve();
 	return run(path, (sequence) => sequence.effect().file(path).attachTo(token).scaleToObject(scale));
+}
+
+/* -------------------------------------------- */
+/*  Attacks without Automated Animations (M163)  */
+/* -------------------------------------------- */
+
+// What A-A's range and melee animations do (its 7.1.0 rangeAnimation and meleeAnimation), so an attack looks the same
+// in both setups: a projectile stretched from the attacker to each target, a swing at the attacker turned toward the
+// target and sized by the attacker's token, and a target not hit sees it go past (Sequencer's missed()).
+
+/**
+ * Add one projectile per target.
+ * @param {Sequence} sequence
+ * @param {Token} source
+ * @param {Token[]} targets
+ * @param {string} path
+ * @param {object} options
+ * @param {Token[]} options.hits
+ * @param {number} options.rounds
+ * @param {number} options.spacing
+ * @param {object} [options.look] The row's A-A options: randomOffset, tint.
+ */
+function addShots(sequence, source, targets, path, { hits, rounds, spacing, look = {} }) {
+	for (const target of targets) {
+		const effect = sequence.effect().file(path).atLocation(source)
+			.stretchTo(target, look.randomOffset ? { randomOffset: 0.6 } : {}).randomizeMirrorY().missed(!hits.includes(target));
+		if (rounds > 1) effect.repeats(rounds, spacing);
+		if (look.tint) effect.tint(look.tintColor);
+	}
+}
+
+/**
+ * A ranged attack's rounds, from the attacker to each target.
+ * @param {Token} source
+ * @param {Token[]} targets
+ * @param {string} path A Sequencer path.
+ * @param {object} [options]
+ * @param {Token[]} [options.hits] The targets hit; the rest are missed. Every target when not given.
+ * @param {number} [options.rounds=1] Rounds at each target.
+ * @param {number} [options.spacing=250] Ms between rounds.
+ * @param {object} [options.look] The row's options (randomOffset, tint, tintColor).
+ * @returns {Promise<void>}
+ */
+export function shot(source, targets, path, { hits = targets, rounds = 1, spacing = 250, look = {} } = {}) {
+	const aimed = (targets ?? []).filter(Boolean);
+	if (!source || !aimed.length || !path) return Promise.resolve();
+	return run(path, (sequence) => addShots(sequence, source, aimed, path, { hits, rounds, spacing, look }));
+}
+
+/**
+ * A melee attack: the weapon's swing at the attacker, turned toward each target within reach and sized by the
+ * attacker's token (its width in squares × 5, as A-A sizes a weapon's swing). Past reach, a weapon that can be thrown
+ * flies at the target; any other swings toward it.
+ * @param {Token} source
+ * @param {Token[]} targets
+ * @param {string} path A Sequencer path.
+ * @param {object} [options]
+ * @param {Token[]} [options.hits] The targets hit.
+ * @param {number} [options.reach=0] Squares of reach past the first.
+ * @param {string|null} [options.thrownPath] What flies past reach.
+ * @param {number} [options.rounds=1] Swings at each target (a chainsaw's three).
+ * @param {number} [options.spacing=250]
+ * @param {number} [options.size=1] Of the swing, past the token's.
+ * @returns {Promise<void>}
+ */
+export function swing(source, targets, path, { hits = targets, reach = 0, thrownPath = null, rounds = 1, spacing = 250, size = 1 } = {}) {
+	const aimed = (targets ?? []).filter((target) => target?.center);
+	if (!source?.center || !aimed.length || !path) return Promise.resolve();
+	const grid = canvas.grid?.size ?? 100;
+	const across = ((source.w ?? grid) / grid) * 5 * size;
+	return run(path, (sequence) => {
+		for (const target of aimed) {
+			const far = squaresBetween(source.center, target.center, grid) > 1 + Math.max(0, reach);
+			if (far && thrownPath) {
+				addShots(sequence, source, [target], thrownPath, { hits, rounds: 1, spacing });
+				continue;
+			}
+			const effect = sequence.effect().file(path).atLocation(source).size(across, { gridUnits: true }).randomizeMirrorY()
+				.missed(!hits.includes(target));
+			if (far) effect.moveTowards(target);
+			else effect.rotateTowards(target).anchor({ x: 0.4, y: 0.5 });
+			if (rounds > 1) effect.repeats(rounds, spacing);
+		}
+	});
+}
+
+/**
+ * An attack that plays on the token it lands on: a stun gun's static, a garrote's mark.
+ * @param {Token[]} tokens
+ * @param {string} path
+ * @param {number} [scale=1] Of the token.
+ * @returns {Promise<void>}
+ */
+export function onToken(tokens, path, scale = 1) {
+	const marked = (tokens ?? []).filter(Boolean);
+	if (!marked.length || !path) return Promise.resolve();
+	return run(path, (sequence) => {
+		for (const token of marked) sequence.effect().file(path).attachTo(token).scaleToObject(scale);
+	});
+}
+
+/* -------------------------------------------- */
+/*  What lasts on a token or a square (M162)     */
+/* -------------------------------------------- */
+
+/**
+ * The names of the effects playing now, from Sequencer's effect manager.
+ * @returns {Set<string>}
+ */
+export function playingNames() {
+	return new Set((globalThis.Sequencer?.EffectManager?.effects ?? []).map((effect) => effect.data?.name).filter(Boolean));
+}
+
+/**
+ * End the effects with a name.
+ * @param {string} name
+ * @returns {Promise<void>}
+ */
+export const endNamed = (name) => endLinger(name);
+
+/**
+ * Keep an effect on a token until it's ended by name: a condition's, a wreck's smoke. Persisted on the scene, so it's
+ * drawn for everyone who joins later; it goes with the token.
+ * @param {Token} token
+ * @param {{path: string, scale?: number, opacity?: number}} look
+ * @param {string} name
+ * @param {object} [options]
+ * @param {boolean} [options.below=false] Under the token.
+ * @returns {Promise<void>}
+ */
+export function persistOn(token, look, name, { below = false } = {}) {
+	if (!token || !look?.path) return Promise.resolve();
+	return run(name, (sequence) => {
+		const effect = sequence.effect().file(look.path).attachTo(token).scaleToObject(look.scale ?? 1).persist().name(name).fadeIn(400).fadeOut(600);
+		if (look.opacity) effect.opacity(look.opacity);
+		if (below) effect.belowTokens();
+	});
+}
+
+/** How long a point's effect plays before it ends of itself, in ms, should nothing end it by name. */
+const AT_POINT_MS = 60 * 60 * 1000;
+
+/**
+ * Keep an effect at a point until it's ended by name, seen only by the users given: a set charge's blinking light.
+ * It isn't persisted on the scene: in the smoke batch, after other persisted effects had come and gone, Sequencer
+ * 4.2.3 never made a persisted effect at a point (2026-11-28). The active GM plays it again whenever a scene is drawn
+ * (module/actions/table-effects.js refreshTableEffects), and it ends of itself after an hour.
+ * @param {{x: number, y: number}} at In pixels.
+ * @param {{path: string, size?: number, tint?: string, opacity?: number}} look
+ * @param {string} name
+ * @param {string[]} users Ids of the users who see it.
+ * @returns {Promise<void>}
+ */
+export function persistAt(at, look, name, users) {
+	if (!at || !look?.path || !users?.length) return Promise.resolve();
+	return run(name, (sequence) => {
+		const effect = sequence.effect().file(look.path).atLocation(at).size(look.size ?? 1, { gridUnits: true }).duration(AT_POINT_MS).name(name)
+			.forUsers(users).belowTokens().fadeIn(300).fadeOut(300);
+		if (look.tint) effect.tint(look.tint);
+		if (look.opacity) effect.opacity(look.opacity);
+	});
+}
+
+/**
+ * A brief effect at a point: the ground cracking.
+ * @param {{x: number, y: number}} at
+ * @param {{path: string, size?: number}} look
+ * @returns {Promise<void>}
+ */
+export function playAt(at, look) {
+	if (!at || !look?.path) return Promise.resolve();
+	return run(look.path, (sequence) => sequence.effect().file(look.path).atLocation(at).size(look.size ?? 1, { gridUnits: true }).belowTokens());
+}
+
+/* -------------------------------------------- */
+/*  Flash, impact and movement (M158)            */
+/* -------------------------------------------- */
+
+/** What the system's socket carries: a token's movement, a muzzle flash and a strike, which Sequencer doesn't send. */
+const SOCKET = `system.${SYSTEM_ID}`;
+
+/** @param {string[]} uuids @returns {Token[]} Those on this client's canvas. */
+const tokensOf = (uuids) => (uuids ?? []).map((uuid) => globalThis.fromUuidSync?.(uuid)?.object).filter(Boolean);
+
+/**
+ * A muzzle flash on this client, which a viewer who wants no flashes doesn't see (calmViewer).
+ * @param {Token} source
+ * @param {Token[]} aimed
+ * @param {{rounds: number, spacing: number}} options
+ * @returns {Promise<void>}
+ */
+function showFlash(source, aimed, { rounds, spacing }) {
+	if (calmViewer() || !source?.center || !aimed.length) return Promise.resolve();
+	const reach = (source.w ?? canvas.grid?.size ?? 100) / 2;
+	return run("a muzzle flash", (sequence) => {
+		for (const target of aimed) {
+			const effect = sequence.effect().file(MUZZLE_FLASH.path).atLocation(barrelPoint(source.center, target.center, reach))
+				.rotateTowards(target.center).anchor({ x: 0.1, y: 0.5 }).size(MUZZLE_FLASH.size, { gridUnits: true }).locally();
+			if (rounds > 1) effect.repeats(rounds, spacing);
+		}
+	});
+}
+
+/**
+ * A firearm's muzzle flash at the end of its barrel, turned toward each target, once a round, for everyone watching:
+ * each client plays it for itself, so a viewer who wants no flashes sees none.
+ * @param {Token} source
+ * @param {Token[]} targets
+ * @param {object} [options]
+ * @param {number} [options.rounds=1]
+ * @param {number} [options.spacing=250] Ms between rounds.
+ * @returns {Promise<void>}
+ */
+export function flash(source, targets, { rounds = 1, spacing = 250 } = {}) {
+	const aimed = (targets ?? []).filter((target) => target?.center);
+	if (!source?.center || !aimed.length || !effectsReady()) return Promise.resolve();
+	const uuids = [source, ...aimed].map((token) => token.document?.uuid);
+	if (uuids.every(Boolean)) game.socket?.emit(SOCKET, { action: "flash", source: uuids[0], targets: uuids.slice(1), rounds, spacing });
+	return showFlash(source, aimed, { rounds, spacing });
+}
+
+/**
+ * A strike on tokens on this client. A viewer who wants no flashes sees no strike, only a light that hangs (`steady`).
+ * @param {Token[]} hit
+ * @param {object} look As for impact.
+ * @param {{rounds: number, spacing: number}} options
+ * @returns {Promise<void>}
+ */
+function showImpact(hit, look, { rounds, spacing }) {
+	if (!hit.length || (calmViewer() && !look.steady)) return Promise.resolve();
+	return run(look.path, (sequence) => {
+		for (const token of hit) {
+			const effect = sequence.effect().file(look.path).attachTo(token).scaleToObject(look.scale ?? 1).randomRotation().locally();
+			if (look.delay) effect.delay(look.delay);
+			// A light that hangs (an illumination round's, M159) burns for a while and fades.
+			if (look.duration) effect.duration(look.duration).fadeOut(1000);
+			if (rounds > 1) effect.repeats(rounds, spacing);
+		}
+	});
+}
+
+/**
+ * A strike on each target hit, as the round lands, for everyone watching: each client plays it for itself, so a viewer
+ * who wants no flashes sees none.
+ * @param {Token[]} targets The tokens hit.
+ * @param {{path: string, scale: number, delay: number, duration?: number, steady?: boolean}} look `steady`: a light
+ *   that hangs rather than a strike, which a calm viewer sees too.
+ * @param {object} [options]
+ * @param {number} [options.rounds=1]
+ * @param {number} [options.spacing=250] Ms between rounds.
+ * @returns {Promise<void>}
+ */
+export function impact(targets, look, { rounds = 1, spacing = 250 } = {}) {
+	const hit = (targets ?? []).filter(Boolean);
+	if (!hit.length || !look?.path || !effectsReady()) return Promise.resolve();
+	const uuids = hit.map((token) => token.document?.uuid);
+	if (uuids.every(Boolean)) game.socket?.emit(SOCKET, { action: "impact", targets: uuids, look, rounds, spacing });
+	return showImpact(hit, look, { rounds, spacing });
+}
+
+/** The movements playing, by token, so a second one waits for none and two never fight over the token. */
+const moving = new WeakMap();
+
+/**
+ * Play a token's movement on this client, by moving its picture only: the token itself doesn't move, so nothing that
+ * watches movement (Suppressive Fire, traps, cover) sees it. A viewer who wants no shaking sees none.
+ * @param {string} uuid The token's document.
+ * @param {string} motion A key of MOTIONS.
+ * @param {{x: number, y: number}|null} toward
+ */
+function showMotion(uuid, motion, toward) {
+	const token = globalThis.fromUuidSync?.(uuid)?.object;
+	const row = MOTIONS[motion];
+	if (!token?.mesh || !row || calmViewer() || moving.has(token)) return;
+	const ticker = canvas.app?.ticker;
+	if (!ticker) return;
+	const start = globalThis.performance.now();
+	const size = canvas.grid?.size ?? 100;
+	const tick = () => {
+		const done = token.destroyed || !token.mesh || (globalThis.performance.now() - start) / row.duration >= 1;
+		if (done) {
+			ticker.remove(tick);
+			moving.delete(token);
+			if (!token.destroyed) token.renderFlags?.set({ refreshPosition: true });
+			return;
+		}
+		const offset = motionOffset(motion, (globalThis.performance.now() - start) / row.duration, toward, size);
+		token.mesh.position.set(token.center.x + offset.x, token.center.y + offset.y);
+	};
+	moving.set(token, tick);
+	ticker.add(tick);
+}
+
+/**
+ * A token's movement for everyone watching: a recoil, a lunge or a hit's shake (MOTIONS).
+ * @param {Token} token
+ * @param {string} motion A key of MOTIONS.
+ * @param {object} [options]
+ * @param {Token|null} [options.toward] Who it's aimed at, or struck by.
+ * @param {number} [options.delay=0] Ms before it starts, so a hit shakes as the blow lands.
+ */
+export function move(token, motion, { toward = null, delay = 0 } = {}) {
+	if (!token?.document || !MOTIONS[motion] || !effectsReady()) return;
+	const direction = toward?.center && token.center ? { x: toward.center.x - token.center.x, y: toward.center.y - token.center.y } : null;
+	const data = { action: "motion", uuid: token.document.uuid, motion, toward: direction };
+	const send = () => {
+		game.socket?.emit(SOCKET, data);
+		showMotion(data.uuid, motion, direction);
+	};
+	if (delay > 0) setTimeout(send, delay);
+	else send();
 }
 
 /* -------------------------------------------- */
@@ -312,4 +624,12 @@ export function registerEffects() {
 		if (keepsLingering() && lingerLook(region.getFlag(SYSTEM_ID, HAZARD_FLAG))) void endLinger(lingerName(region));
 	});
 	Hooks.on("canvasReady", () => void refreshLingering());
+	// Another client's token movement (move), muzzle flash (flash) or strike (impact), which each viewer plays for themself.
+	game.socket?.on(SOCKET, (data) => {
+		if (!effectsReady()) return;
+		const shown = { rounds: data?.rounds ?? 1, spacing: data?.spacing ?? 250 };
+		if (data?.action === "motion") showMotion(data.uuid, data.motion, data.toward ?? null);
+		else if (data?.action === "flash") void showFlash(tokensOf([data.source])[0], tokensOf(data.targets), shown);
+		else if (data?.action === "impact" && data.look?.path) void showImpact(tokensOf(data.targets), data.look, shown);
+	});
 }

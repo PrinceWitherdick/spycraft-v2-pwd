@@ -2,9 +2,12 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
-	BLAST_LOOKS, CONE_LOOKS, HOP_PATH, LINGER_LOOKS, ZONE_ROUNDS, blastLookKey, blastPlan, blastReach, blastScale, coneLookKey, conePoints, lingerSpots,
-	projectilePath, scatter, strafeGaps
+	AMMO_LOOKS, BLAST_LOOKS, BULLET_IMPACT, CHARGE_MARKER, CONDITION_LOOKS, CONE_LOOKS, EFFECT_KINDS, GROUND_CRACK, HEALING_LOOK, VEHICLE_LOOKS, chargeBlinks,
+	shownConditions, vehicleChange, EFFECT_ROWS, HOP_PATH, LINGER_LOOKS, MARKS, MOTIONS, MUZZLE_FLASH, ZONE_ROUNDS, ammoLook, attackExtras,
+	barrelPoint, blastLookKey, blastPlan, blastReach, blastScale, coneLookKey, conePoints, lingerSpots, motionOffset, newMarks, ownLook, projectilePath,
+	scatter, squaresBetween, strafeGaps
 } from "../../module/rules/effect-catalogue.js";
+import { AMMO_KINDS } from "../../module/rules/ammo.js";
 import { ROOT } from "../../scripts/files.js";
 
 // JB2A_DnD5e 0.9.4's Sequencer paths (tests/fixtures/jb2a-free-paths.json; docs/testing.md has the refresh line).
@@ -115,6 +118,136 @@ describe("cones, sprays and sweeps", () => {
 		expect(projectilePath("molotov")).toBe("jb2a.throwable.throw.flask.01.orange");
 		expect(projectilePath("knife")).toBeNull();
 		expect(projectilePath(null)).toBeNull();
+	});
+});
+
+describe("everything else that animates (M162)", () => {
+	it("names only paths the free JB2A has", () => {
+		const looks = [HEALING_LOOK, ...Object.values(CONDITION_LOOKS), ...Object.values(VEHICLE_LOOKS), CHARGE_MARKER, GROUND_CRACK];
+		for (const look of looks) expect(inFreeJb2a(look.path), look.path).toBe(true);
+	});
+
+	it("shows the conditions a token holds, and no others", () => {
+		expect(shownConditions(new Set(["stunned", "vulnerable", "burning"]))).toEqual(["stunned", "burning"]);
+		expect(shownConditions(["prone"])).toEqual([]);
+		expect(shownConditions(undefined)).toEqual([]);
+	});
+
+	it("bursts on a vehicle's failed save, and blows it up once it's destroyed", () => {
+		expect(vehicleChange({ failedSaves: 0, state: "intact" }, { failedSaves: 1, state: "intact" })).toEqual({ hit: true, destroyed: false });
+		expect(vehicleChange({ failedSaves: 3, state: "broken" }, { failedSaves: 4, state: "destroyed" })).toEqual({ hit: false, destroyed: true });
+		expect(vehicleChange({ failedSaves: 4, state: "destroyed" }, { failedSaves: 5, state: "destroyed" })).toEqual({ hit: true, destroyed: false });
+		expect(vehicleChange({ failedSaves: 2, state: "broken" }, { failedSaves: 0, state: "intact" })).toEqual({ hit: false, destroyed: false });
+	});
+
+	it("blinks a charge only while it counts down on this scene", () => {
+		const armed = { status: "armed", trigger: "timer", scene: "s", point: { x: 0, y: 0 } };
+		expect(chargeBlinks(armed, "s")).toBe(true);
+		expect(chargeBlinks({ ...armed, trigger: "contact" }, "s")).toBe(false);
+		expect(chargeBlinks({ ...armed, status: "triggered" }, "s")).toBe(false);
+		expect(chargeBlinks(armed, "other")).toBe(false);
+		expect(chargeBlinks({ ...armed, point: null }, "s")).toBe(false);
+	});
+});
+
+describe("ammunition (M159)", () => {
+	it("names only rounds the ammunition list has, and paths the free JB2A has", () => {
+		for (const [kind, look] of Object.entries(AMMO_LOOKS)) {
+			expect(AMMO_KINDS[kind], kind).toBeTruthy();
+			for (const each of [look.impact, look.glow].filter(Boolean)) expect(inFreeJb2a(each.path), each.path).toBe(true);
+			if (look.kind) expect(EFFECT_ROWS[look.kind], look.kind).toBeTruthy();
+		}
+	});
+
+	it("changes a gun's look by its round: a tracer's track, an incendiary's fire, a blank's nothing", () => {
+		expect(ammoLook("tracer", "rifle").kind).toBe("tracerRound");
+		expect(ammoLook("api", "pistol").impact.path).toBe("jb2a.impact.fire.01.orange");
+		expect(ammoLook("nonLethal", "pistol").impact.path).not.toMatch(/orange/);
+		expect(ammoLook("blank", "pistol")).toMatchObject({ projectile: false, impact: null });
+		expect(ammoLook("standard", "pistol")).toEqual({});
+		expect(ammoLook("jhp", "pistol")).toEqual({});
+	});
+
+	it("leaves a weapon that isn't a gun alone, but a launcher's illumination round still lights up", () => {
+		expect(ammoLook("tracer", "bow")).toEqual({});
+		expect(ammoLook("illumination", "grenadeLauncher").glow.duration).toBeGreaterThan(0);
+		expect(ammoLook("illumination", "knife")).toEqual({});
+	});
+});
+
+describe("attacks without A-A (M163)", () => {
+	it("plays every kind's own free path, a knife's throw, and fallbacks the free JB2A has", () => {
+		for (const kind of EFFECT_KINDS) {
+			const look = ownLook(kind);
+			expect(look.path, kind).toBe(EFFECT_ROWS[kind].path);
+			expect(["range", "melee", "ontoken"]).toContain(look.menu);
+			// Where the installed JB2A has none of them, the row's own path stands.
+			const without = ownLook(kind, { hasPath: (path) => path !== EFFECT_ROWS[kind].path });
+			expect(inFreeJb2a(without.path), `${kind}'s fallback ${without.path}`).toBe(true);
+		}
+		expect(ownLook("knife").thrownPath).toBe("jb2a.dagger.throw.01.white");
+		expect(ownLook("knife", { hasPath: (path) => !path.includes("throw") }).thrownPath).toBeNull();
+		expect(ownLook("club").thrownPath).toBeNull();
+		expect(ownLook("whip", { hasPath: (path) => !path.includes("trail") }).path).toBe("jb2a.mace.melee.01.white");
+		expect(ownLook("machineGun").options).toMatchObject({ repeat: 3, repeatDelay: 120 });
+		expect(ownLook(null)).toBeNull();
+	});
+
+	it("counts the squares between two tokens as the grid counts a diagonal", () => {
+		expect(squaresBetween({ x: 50, y: 50 }, { x: 150, y: 50 }, 100)).toBe(1);
+		expect(squaresBetween({ x: 50, y: 50 }, { x: 150, y: 150 }, 100)).toBe(1);
+		expect(squaresBetween({ x: 50, y: 50 }, { x: 350, y: 150 }, 100)).toBe(3);
+	});
+});
+
+describe("flash, impact, movement and marks (M158)", () => {
+	it("names only paths the free JB2A has", () => {
+		for (const path of [MUZZLE_FLASH.path, BULLET_IMPACT.path, MARKS.critical.path, MARKS.error.path]) expect(inFreeJb2a(path), path).toBe(true);
+	});
+
+	it("flashes and strikes for a firearm, without the flash through a suppressor", () => {
+		expect(attackExtras("pistol")).toEqual({ flash: true, impact: BULLET_IMPACT, motion: null });
+		expect(attackExtras("pistol", { suppressed: true })).toEqual({ flash: false, impact: BULLET_IMPACT, motion: null });
+		expect(attackExtras("shotgunShot").impact).toBe(BULLET_IMPACT);
+	});
+
+	it("kicks a long gun or heavy weapon back, and lunges with a melee weapon or a blow", () => {
+		expect(attackExtras("rifle").motion).toBe("recoil");
+		expect(attackExtras("machineGun").motion).toBe("recoil");
+		expect(attackExtras("rocketLauncher")).toEqual({ flash: false, impact: null, motion: "recoil" });
+		expect(attackExtras("knife").motion).toBe("lunge");
+		expect(attackExtras("unarmed").motion).toBe("lunge");
+		expect(attackExtras("grenade")).toEqual({ flash: false, impact: null, motion: null });
+		expect(attackExtras(null)).toEqual({ flash: false, impact: null, motion: null });
+	});
+
+	it("puts the barrel at the edge of the shooter's token, toward the target", () => {
+		expect(barrelPoint({ x: 0, y: 0 }, { x: 300, y: 400 }, 50)).toEqual({ x: 30, y: 40 });
+		expect(barrelPoint({ x: 0, y: 0 }, { x: 10, y: 0 }, 50)).toEqual({ x: 10, y: 0 });
+		expect(barrelPoint({ x: 5, y: 5 }, { x: 5, y: 5 }, 50)).toEqual({ x: 5, y: 5 });
+	});
+
+	it("moves a token out and back by a tenth of a square or so: a recoil away, a lunge toward, a shake across", () => {
+		for (const motion of Object.keys(MOTIONS)) {
+			for (const at of [0, 1]) {
+				const offset = motionOffset(motion, at, { x: 1, y: 0 }, 100);
+				expect(Math.abs(offset.x) + Math.abs(offset.y), `${motion} at ${at}`).toBeLessThan(1e-9);
+			}
+		}
+		expect(motionOffset("recoil", 0.5, { x: 3, y: 0 }, 100).x).toBeCloseTo(-MOTIONS.recoil.distance * 100);
+		expect(motionOffset("lunge", 0.5, { x: 0, y: -2 }, 100).y).toBeCloseTo(-MOTIONS.lunge.distance * 100);
+		const shake = motionOffset("shake", 0.1, { x: 1, y: 0 }, 100);
+		expect(shake.x).toBeCloseTo(0);
+		expect(Math.abs(shake.y)).toBeGreaterThan(0);
+		expect(Math.abs(shake.y)).toBeLessThanOrEqual(MOTIONS.shake.distance * 100);
+		expect(motionOffset("nothing", 0.5, null, 100)).toEqual({ x: 0, y: 0 });
+	});
+
+	it("marks a critical hit or an error only as it's activated", () => {
+		expect(newMarks({ critical: false }, { critical: true })).toEqual({ critical: true, error: false });
+		expect(newMarks({ critical: true }, { critical: true })).toEqual({ critical: false, error: false });
+		expect(newMarks({ criticalFailure: false }, { criticalFailure: true })).toEqual({ critical: false, error: true });
+		expect(newMarks({ critical: true }, { critical: false })).toEqual({ critical: false, error: false });
 	});
 });
 

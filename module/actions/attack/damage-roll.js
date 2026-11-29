@@ -281,5 +281,5 @@ export async function rollDamage(message, state) {
 	const weapon = owned && attack.weapon.clubbing ? clubStandIn(attacker, owned)
 		: owned && attack.weapon.shieldBash ? shieldStandIn(attacker, owned) : owned;
 	// A weapon deleted since the attack has nothing left to animate.
-	if (weapon !== undefined) animateHits(attacker, weapon, volleys.map((volley) => volley.target?.uuid).filter(Boolean), cards[0]);
+	if (weapon !== undefined) animateHits(attacker, weapon, volleys.map((volley) => volley.target?.uuid).filter(Boolean), cards[0], attack);
 }

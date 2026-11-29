@@ -12,7 +12,7 @@ import { ZONE_FLAG, feetTo, newZone, pickSquare, squareOccupied } from "../suppr
 import { recordAttack } from "../combat-actions.js";
 import { rollSave } from "../save.js";
 import { attackBonus, weaponRange } from "./weapons.js";
-import { afterQuirkAttack } from "../weapon-quirks.js";
+import { afterQuirkAttack, suppressorFitted } from "../weapon-quirks.js";
 
 /** Cover Fire and Suppressive Fire (p358, p363), and suppressing a final attack's target. */
 
@@ -71,9 +71,10 @@ export async function onSuppressQuery({ messageId }, { user }) {
  * @param {"coverFire"|"suppressiveFire"} action
  * @param {object} input
  * @param {string} [input.load] The loaded round's load ("", "hot" or "subsonic"), for a Hecate II's suppressor (M81).
+ * @param {string} [input.ammoKind] The loaded round's kind (AMMO_KINDS), which may change the rounds' look (M159).
  * @returns {Promise<ChatMessage|null>}
  */
-export async function layDownFire(actor, weapon, action, { target, feet, category, strMod, effects, ammo, from, load = "" }) {
+export async function layDownFire(actor, weapon, action, { target, feet, category, strMod, effects, ammo, from, load = "", ammoKind = "standard" }) {
 	const shots = shotsUsed({ action });
 	const fired = ammo ? fireShots(ammo.loaded, shots) : null;
 	if (fired && !fired.enough) return warn("spycraft.ammo.notEnough", { weapon: weapon.name, loaded: ammo.loaded, needed: shots });
@@ -103,7 +104,9 @@ export async function layDownFire(actor, weapon, action, { target, feet, categor
 	});
 	// There's no damage roll to wait for either way. Suppressive fire goes into a square, which A-A can't aim at, so the
 	// system draws its rounds itself (module/actions/effects.js, M157).
-	if (action === "coverFire") animateAttack(actor, weapon, [target.token], { damage: false, rounds: shots });
+	if (action === "coverFire") animateAttack(actor, weapon, [target.token], {
+		damage: false, rounds: shots, ammo: ammoKind, suppressed: suppressorFitted(actor, weapon)
+	});
 	else if (zone) animateZone(actor, weapon, zone.square, shots);
 	await recordAttack(actor, ACTIONS[action].time, { action });
 	// Its shots count for manual action and a Hecate II's suppressor, as any attack's do; never as Single-Shot (p304, p311; M81).

@@ -35,6 +35,7 @@ import { askScenery } from "./scenery.js";
 import { actorsInPlay, actorToken, shownName } from "./scene.js";
 import { mountRiddenBy } from "./npc-situation.js";
 import { vehicleAboard } from "./vehicle-qualities.js";
+import { animateGroundCrack } from "./table-effects.js";
 
 /**
  * What a Skydiving, Tumble, Swim or Smash check does once it settles (module/rules/athletics.js, p110–120): a
@@ -359,15 +360,21 @@ async function smashSituation(actor, { aimedAt }) {
  * @param {number} dc
  * @param {boolean} autoFail A critical success breaks it with no save.
  * @param {Roll[]} rolls
+ * @param {Actor} smasher Beside whom the ground cracks when it breaks (M162).
  * @returns {Promise<string[]>}
  */
-async function scenerySave(scenery, dc, autoFail, rolls) {
-	if (autoFail) return [t("spycraft.smash.sceneryBreaks")];
+async function scenerySave(scenery, dc, autoFail, rolls, smasher) {
+	if (autoFail) {
+		animateGroundCrack(smasher);
+		return [t("spycraft.smash.sceneryBreaks")];
+	}
 	const save = await new Roll(`1d20 + ${Math.trunc(scenery.bonus) || 0}`).evaluate();
 	rolls.push(save);
 	const lines = [t("spycraft.smash.save", { target: scenery.label, dc, result: save.total })];
 	if (save.total >= dc) return [...lines, t("spycraft.smash.holds", { target: scenery.label })];
 	const point = breakingPoint(scenery.size ?? "");
+	// A thing of Medium Size or smaller breaks; a bigger one takes more failed saves, but a hole is punched (p118).
+	animateGroundCrack(smasher);
 	return [...lines, t(point > 1 ? "spycraft.smash.sceneryBig" : "spycraft.smash.sceneryBroken", { target: scenery.label, saves: point })];
 }
 
@@ -408,8 +415,11 @@ async function applySmash(message, state, tier) {
 	} else {
 		const dc = damageSaveDc(outcome.damage);
 		const scenery = state.apply.scenery ?? null;
-		if (!item && scenery) lines.push(...await scenerySave(scenery, dc, outcome.autoFail, rolls));
-		else if (!item) lines.push(t(outcome.autoFail ? "spycraft.smash.sceneryBreaks" : "spycraft.smash.scenerySaves", { dc }));
+		if (!item && scenery) lines.push(...await scenerySave(scenery, dc, outcome.autoFail, rolls, actor));
+		else if (!item) {
+			lines.push(t(outcome.autoFail ? "spycraft.smash.sceneryBreaks" : "spycraft.smash.scenerySaves", { dc }));
+			if (outcome.autoFail) animateGroundCrack(actor);
+		}
 		else {
 			// Its owner may take half the damage with Mother Hen, and the item saves against the rest (p199; M92).
 			const save = await damageCarriedItem(item, outcome.damage, { autoFail: outcome.autoFail });

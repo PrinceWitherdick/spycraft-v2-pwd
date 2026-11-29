@@ -4,6 +4,7 @@ import { t, warn } from "../i18n.js";
 import { cardOutcome, resultTier } from "../rules/check-card.js";
 import { applyDamage } from "./damage.js";
 import { epochs, missionNow } from "./feat-rules.js";
+import { animateHealing } from "./table-effects.js";
 
 /**
  * What a settled skill check does to the body or a patient (M26): the
@@ -111,11 +112,15 @@ export async function healTracks(actor, heal, rolls, { lines: key = "spycraft.re
 	const system = actor.system;
 	const update = {};
 	const lines = [];
+	let healed = false;
 	for (const track of ["vitality", "wounds"]) {
 		if (heal[track] === undefined || !system[track]) continue;
 		const amount = await rollAmount(heal[track], rolls);
 		const value = Math.min(system[track].max, system[track].value + amount);
-		if (value > system[track].value) Object.assign(update, system.healthUpdate(track, value));
+		if (value > system[track].value) {
+			Object.assign(update, system.healthUpdate(track, value));
+			healed = true;
+		}
 		lines.push(t(`${key}.${track}`, { ...data, amount: Math.max(0, value - system[track].value) }));
 	}
 	for (const track of ["subdual", "stress"]) {
@@ -123,9 +128,14 @@ export async function healTracks(actor, heal, rolls, { lines: key = "spycraft.re
 		const amount = await rollAmount(heal[track], rolls);
 		const value = Math.max(0, system[track] - amount);
 		update[`system.${track}`] = value;
+		if (value < system[track]) healed = true;
 		lines.push(t(`${key}.${track}`, { ...data, amount: system[track] - value }));
 	}
-	if (Object.keys(update).length) await actor.update(update);
+	if (Object.keys(update).length) {
+		await actor.update(update);
+		// The patient glows as they heal (M162).
+		if (healed) animateHealing(actor);
+	}
 	return lines;
 }
 

@@ -2,6 +2,7 @@
 
 **Start here**
 - [Installing](Installing)
+- [Weapon animations](Weapon-Animations)
 - [Changelog](Changelog)
 
 <!-- GUIDES -->

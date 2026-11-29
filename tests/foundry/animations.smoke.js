@@ -5,20 +5,44 @@
  *
  *   npm run smoke -- --batch animations --modules sequencer,socketlib,autoanimations,JB2A_DnD5e
  *
- * The "weapon effects" tests need Sequencer and a JB2A only, and run without autoanimations too.
+ * The "weapon effects" tests need Sequencer and a JB2A only, and run without autoanimations too. The "attacks without
+ * Automated Animations" tests (M163) need Sequencer and a JB2A with A-A off, so run the batch a second time:
+ *
+ *   npm run smoke -- --batch animations --modules sequencer,socketlib,JB2A_DnD5e
  */
 import { LABEL_PREFIX, PRESET_VERSION, entryHash, presetEntries } from "../../module/rules/animation-preset.js";
 import { v1Entries } from "../../module/rules/animation-preset-v1.js";
-import { animateAttack, animateThrow, animateZone, installAnimationPreset } from "../../module/actions/animations.js";
+import { aaMenus, animateAttack, installedPath, resetAnimationEntries, animateThrow, animateZone, installAnimationPreset } from "../../module/actions/animations.js";
 import { placeArea, placeBlast } from "../../module/actions/area.js";
-import { effectsReady } from "../../module/actions/effects.js";
+import { effectsReady, move } from "../../module/actions/effects.js";
 import { startFire } from "../../module/actions/hazards.js";
-import { BLAST_LOOKS, CONE_LOOKS, LINGER_LOOKS } from "../../module/rules/effect-catalogue.js";
+import { BLAST_LOOKS, BULLET_IMPACT, CONE_LOOKS, GROUND_CRACK, HEALING_LOOK, LINGER_LOOKS, MARKS, MOTIONS, MUZZLE_FLASH, VEHICLE_LOOKS } from "../../module/rules/effect-catalogue.js";
 import { rollAttack } from "../../module/actions/attack.js";
+import { suppressorFitted } from "../../module/actions/weapon-quirks.js";
+import { healTracks } from "../../module/actions/check-results.js";
+import { addStatus, removeStatuses } from "../../module/actions/conditions.js";
+import { animateGroundCrack, refreshTableEffects } from "../../module/actions/table-effects.js";
+import { cardState, commitCheckChange, rewriteCheckCard } from "../../module/chat/check-card.js";
 import { SETTINGS } from "../../module/settings.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, expect, giveItems, it, makeActor, stage, waitFor } from "./harness.js";
-import { pause, setting, tokenOf, viewScene } from "./helpers.js";
+import { everyDie, newMessage, pause, setting, tokenOf, tokensDrawn, viewScene, withDice } from "./helpers.js";
+
+/**
+ * Sequencer 4.2.3 rejects now and then when several effects of one file start together and one is torn down while
+ * another is still loading ("Cannot set properties of null (setting 'volume')" in its CanvasEffect._createSprite):
+ * seen with A-A's shotgun and the system's cone and bursts alike, so it isn't the system's. Those rejections, from
+ * Sequencer's own CanvasEffect._initialize, are kept from the harness's error log; any other still fails its test.
+ */
+window.addEventListener("unhandledrejection", (event) => {
+	const reason = event.reason;
+	// The same race shows as "reading 'texture'" in _applyDistanceScaling: both are the sprite gone mid-_initialize.
+	const stack = String(reason?.stack ?? "");
+	if (/properties of null/.test(String(reason?.message ?? reason)) && /sequencer\.js/.test(stack) && /CanvasEffect\._initialize/.test(stack)) {
+		event.preventDefault();
+		event.stopImmediatePropagation();
+	}
+});
 
 /**
  * Watch the animations A-A starts: what it passes its "aa.preAnimationStart" hook once it has
@@ -53,6 +77,8 @@ async function range(weapons = []) {
 	const target = await makeActor("npc");
 	if (weapons.length) await giveItems(shooter, "weapons", weapons);
 	await viewScene([shooter, target]);
+	// Targeting a token before its arrows are drawn trips core's arrow animation (helpers.js tokensDrawn).
+	await tokensDrawn(shooter, target);
 	tokenOf(target).setTarget(true, { releaseOthers: true });
 	return { shooter, target };
 }
@@ -91,19 +117,28 @@ describe("animations", () => {
 		expect(setting(SETTINGS.animationEntries).version).toBe(PRESET_VERSION);
 	});
 
-	it("ship entries A-A's data models take as they are", () => {
-		const { validateEntry, readEntry } = globalThis.AutomatedAnimations.DataModels;
-		for (const entry of presetEntries({ patreon: Boolean(game.modules.get("jb2a_patreon")?.active) })) {
-			// Strict validation throws on a wrong type or value; filling it in changes nothing but the id A-A adds.
-			const valid = validateEntry(entry);
-			expect(entryHash(valid), entry.label).toBe(entryHash(entry));
-			expect(entryHash(readEntry(entry).toObject()), entry.label).toBe(entryHash(entry));
+	it("ship entries A-A takes as they are", () => {
+		const models = globalThis.AutomatedAnimations.DataModels;
+		const patreon = Boolean(game.modules.get("jb2a_patreon")?.active);
+		if (models?.validateEntry) {
+			for (const entry of presetEntries({ patreon })) {
+				// Strict validation throws on a wrong type or value; filling it in changes nothing but the id A-A adds.
+				expect(entryHash(models.validateEntry(entry)), entry.label).toBe(entryHash(entry));
+				expect(entryHash(models.readEntry(entry).toObject()), entry.label).toBe(entryHash(entry));
+			}
+			return;
+		}
+		// A-A 7.1 has no data models: what it stores is what was shipped, each stamped with that hash.
+		const stored = new Map(Object.values(globalThis.AutomatedAnimations.AutorecManager.getAutorecEntries()).flat().filter((entry) => entry?.label).map((entry) => [entry.label, entry]));
+		for (const entry of presetEntries({ patreon, hasPath: installedPath })) {
+			expect(stored.get(entry.label)?.metaData?.hash, entry.label).toBe(entryHash(entry));
 		}
 	});
 
 	it("replace a version 1 entry no one edited, and keep one a GC edited", async () => {
-		const manager = globalThis.AutomatedAnimations.AutorecManager;
-		const { readEntry } = globalThis.AutomatedAnimations.DataModels;
+		const store = aaMenus(globalThis.AutomatedAnimations);
+		const readEntry = (entry) => ({ toObject: () => store.normalize(entry) });
+		const manager = { getMenu: store.get, setMenu: store.set };
 		const before = { range: manager.getMenu("range"), melee: manager.getMenu("melee") };
 		const saved = { entries: setting(SETTINGS.animationEntries), legacy: setting(SETTINGS.animationPreset) };
 		try {
@@ -130,6 +165,26 @@ describe("animations", () => {
 		}
 	});
 
+	it("put back the system's entries as shipped when the GC resets them (M161)", async () => {
+		const store = aaMenus(globalThis.AutomatedAnimations);
+		const label = `${LABEL_PREFIX} Pistol`;
+		const before = { range: store.get("range"), melee: store.get("melee") };
+		const saved = setting(SETTINGS.animationEntries);
+		try {
+			const pistol = before.range.find((entry) => entry.label === label);
+			await store.set("range", before.range.map((entry) => (entry.label === label ? { ...entry, primary: { ...entry.primary, video: { ...entry.primary.video, color: "green" } } } : entry)));
+			await store.set("melee", before.melee.filter((entry) => entry.label !== `${LABEL_PREFIX} Knife`));
+			expect(await resetAnimationEntries({ ask: false })).toBe(true);
+			const reset = store.get("range").find((entry) => entry.label === label);
+			expect(reset.primary.video.color).toBe(pistol.primary.video.color);
+			expect(reset.id).toBe(pistol.id);
+			expect(store.get("melee").some((entry) => entry.label === `${LABEL_PREFIX} Knife`), "the deleted one back").toBe(true);
+		} finally {
+			await store.set("range", before.range);
+			await store.set("melee", before.melee);
+			await game.settings.set(SYSTEM_ID, SETTINGS.animationEntries, saved);
+		}
+	});
 	it("fire a pistol's bullet at the target, found by the weapon's kind", async () => {
 		const { shooter, target } = await range(["Beretta 92, 9mm P"]);
 		const weapon = shooter.items.find((item) => item.type === "weapon");
@@ -156,8 +211,15 @@ describe("animations", () => {
 	it("spray a shotgun's shot", async () => {
 		const { shooter } = await range(["Remington Model 870, 12 gauge (shot)"]);
 		const weapon = shooter.items.find((item) => item.type === "weapon");
-		const data = await animatedAttack(shooter, weapon.id);
-		expect(data.primary.options.randomOffset).toBe(true);
+		// Only an agent's weapon has a round loaded (module/actions/ammo.js ammoProfile); the attack code passes `shot`.
+		const watch = watchAnimations();
+		try {
+			animateAttack(shooter, weapon, [...game.user.targets], { shot: true });
+			await watch.finished();
+			expect(watch.started[0].primary.options.randomOffset).toBe(true);
+		} finally {
+			watch.stop();
+		}
 	});
 
 	it("send a missed shot past the target", async () => {
@@ -178,6 +240,25 @@ describe("animations", () => {
 		}
 	});
 
+	it("fly a tracer round's own track, not ball's (M159)", async () => {
+		const { shooter } = await range(["Beretta 92, 9mm P"]);
+		const weapon = shooter.items.find((item) => item.type === "weapon");
+		const fired = async (ammo) => {
+			const watch = watchAnimations();
+			try {
+				animateAttack(shooter, weapon, [...game.user.targets], { ammo });
+				await watch.finished();
+				return watch.started[0];
+			} finally {
+				watch.stop();
+			}
+		};
+		const tracer = await fired("tracer");
+		const ball = await fired("standard");
+		expect(tracer.primary.video.customPath).toBe("jb2a.bullet.03.blue");
+		expect(ball.primary.video.animation).toBe("bullet");
+		expect(ball.primary.video.customPath ?? "").not.toBe("jb2a.bullet.03.blue");
+	});
 	it("repeat a burst's rounds", async () => {
 		const { shooter } = await range(["German State Arsenal MP-40, 9mm P"]);
 		const weapon = shooter.items.find((item) => item.type === "weapon");
@@ -198,13 +279,13 @@ describe("animations", () => {
  * @param {() => Promise<void>} act
  * @param {object} [options]
  * @param {string} [options.until] A file to wait for.
- * @returns {Promise<{file: string, name: string|null}[]>}
+ * @returns {Promise<{file: string, name: string|null, missed: boolean}[]>}
  */
 async function effectsDuring(act, { until = null } = {}) {
 	const seen = new Map();
 	const look = () => {
 		for (const effect of globalThis.Sequencer.EffectManager.effects) {
-			if (!seen.has(effect.id)) seen.set(effect.id, { file: String(effect.data?.file ?? ""), name: effect.data?.name ?? null });
+			if (!seen.has(effect.id)) seen.set(effect.id, { file: String(effect.data?.file ?? ""), name: effect.data?.name ?? null, missed: Boolean(effect.data?.missed) });
 		}
 	};
 	const timer = setInterval(look, 25);
@@ -212,8 +293,14 @@ async function effectsDuring(act, { until = null } = {}) {
 		await act();
 		if (until) await waitFor(() => (look(), [...seen.values()].some((entry) => entry.file.startsWith(until))), { message: `an effect playing ${until}` });
 		else await pause(1500);
-		// Persisted effects stay; the rest play out.
-		await waitFor(() => globalThis.Sequencer.EffectManager.effects.every((effect) => effect.data?.persist), { message: "the effects to finish", timeout: 20_000 });
+		// Persisted effects stay; the rest play out. A sequence's next effect can start a moment after the last one ends,
+		// so it's done only when none has played for a while.
+		const quiet = () => globalThis.Sequencer.EffectManager.effects.every((effect) => effect.data?.persist);
+		do {
+			await waitFor(quiet, { message: "the effects to finish", timeout: 20_000 });
+			await pause(800);
+			look();
+		} while (!quiet());
 	} finally {
 		clearInterval(timer);
 		look();
@@ -298,5 +385,215 @@ describe("weapon effects", () => {
 		expect(LINGER_LOOKS.fire.perSquare).toBe(true);
 		await region.delete();
 		await waitFor(() => !named().length, { message: "the flames to go with the Region" });
+	});
+
+	it("flash a pistol's muzzle and strike the target it hit (M158)", async () => {
+		const { shooter, target } = await range(["Beretta 92, 9mm P"]);
+		const weapon = shooter.items.find((item) => item.type === "weapon");
+		const seen = await effectsDuring(async () => animateAttack(shooter, weapon, [tokenOf(target)], { hits: [tokenOf(target).actor.uuid] }), { until: BULLET_IMPACT.path });
+		expect(plays(seen, MUZZLE_FLASH.path), "the flash").toBe(true);
+		expect(plays(seen, BULLET_IMPACT.path), "the strike").toBe(true);
+	});
+
+	it("fire no flash through a fitted suppressor, nor strike a target missed (M158)", async () => {
+		const { shooter, target } = await range(["Beretta 92, 9mm P"]);
+		const weapon = shooter.items.find((item) => item.type === "weapon");
+		const [suppressor] = await giveItems(shooter, "upgrades", ["Suppressor, handgun (removable)"]);
+		await suppressor.update({ "system.installedIn": weapon.id, "system.condition": "intact" });
+		expect(suppressorFitted(shooter, weapon), "fitted").toBe(true);
+		const seen = await effectsDuring(async () => animateAttack(shooter, weapon, [tokenOf(target)], { hits: [], suppressed: suppressorFitted(shooter, weapon) }));
+		expect(plays(seen, MUZZLE_FLASH.path), "no flash").toBe(false);
+		expect(plays(seen, BULLET_IMPACT.path), "no strike").toBe(false);
+	});
+
+	it("lunge a knife fighter's picture toward the target and put it back, without moving the token (M158)", async () => {
+		const { shooter, target } = await range();
+		const token = tokenOf(shooter);
+		const start = { x: token.document.x, y: token.document.y };
+		let furthest = 0;
+		const timer = setInterval(() => {
+			furthest = Math.max(furthest, Math.hypot(token.mesh.position.x - token.center.x, token.mesh.position.y - token.center.y));
+		}, 10);
+		try {
+			move(token, "lunge", { toward: tokenOf(target) });
+			await pause(MOTIONS.lunge.duration + 300);
+		} finally {
+			clearInterval(timer);
+		}
+		expect(furthest, "it moved").toBeGreaterThan(1);
+		expect(Math.hypot(token.mesh.position.x - token.center.x, token.mesh.position.y - token.center.y), "and came back").toBeLessThan(0.5);
+		expect({ x: token.document.x, y: token.document.y }).toEqual(start);
+	});
+
+	it("mark a critical hit's target as it's activated, and an attacker's error (M158)", async () => {
+		const { shooter, target } = await range(["Beretta 92, 9mm P"]);
+		const weapon = shooter.items.find((item) => item.type === "weapon");
+		const count = game.messages.size;
+		await withDice(everyDie(20), () => rollAttack(shooter, { weapon: weapon.id }));
+		const card = await newMessage(count, (message) => cardState(message)?.attack, "the attack card");
+		// A standard NPC's threats can't be activated (p331); the GC lets this one's.
+		await rewriteCheckCard(card, { ...cardState(card), noCritical: false });
+		const marked = await effectsDuring(async () => {
+			expect(await commitCheckChange(game.messages.get(card.id), { type: "threat", dice: cardState(game.messages.get(card.id)).threatCost }), "the critical").toBe(true);
+		}, { until: MARKS.critical.path });
+		expect(plays(marked, MARKS.critical.path)).toBe(true);
+		stage("an error");
+		const before = game.messages.size;
+		await withDice(everyDie(1), () => rollAttack(shooter, { weapon: weapon.id }));
+		const erred = await newMessage(before, (message) => cardState(message)?.attack, "the second attack card");
+		const errors = await effectsDuring(async () => {
+			expect(await commitCheckChange(erred, { type: "error", dice: 1 }), "the error").toBe(true);
+		}, { until: MARKS.error.path });
+		expect(plays(errors, MARKS.error.path)).toBe(true);
+		expect(target.id).toBeTruthy();
+	});
+});
+
+describe("attacks without Automated Animations (M163)", () => {
+	if (game.modules.get("autoanimations")?.active || !effectsReady()) {
+		it("need Sequencer and a JB2A without Automated Animations (run the batch with --modules sequencer,socketlib,JB2A_DnD5e)", () => {});
+		return;
+	}
+
+	/** Attack with a weapon (or unarmed) and record the effects that start. */
+	const attackEffects = (shooter, weaponId, until) => effectsDuring(() => rollAttack(shooter, { weapon: weaponId }), { until });
+
+	it("fire a pistol's bullet at the target, found by the weapon's kind", async () => {
+		const { shooter } = await range(["Beretta 92, 9mm P"]);
+		const weapon = shooter.items.find((item) => item.type === "weapon");
+		const seen = await attackEffects(shooter, weapon.id, "jb2a.bullet");
+		expect(plays(seen, "jb2a.bullet.01.orange")).toBe(true);
+		expect(plays(seen, MUZZLE_FLASH.path), "with its flash").toBe(true);
+	});
+
+	it("swing a knife, and fall back on a blow when unarmed", async () => {
+		const { shooter } = await range(["Knife, escape"]);
+		const knife = shooter.items.find((item) => item.type === "weapon");
+		// Within reach it swings; past it, a knife is thrown (the scene's tokens may stand apart).
+		const knifeSeen = await attackEffects(shooter, knife.id, "jb2a.dagger");
+		expect(plays(knifeSeen, "jb2a.dagger.melee.02.white") || plays(knifeSeen, "jb2a.dagger.throw.01.white")).toBe(true);
+		expect(plays(await attackEffects(shooter, null, "jb2a.unarmed_strike"), "jb2a.unarmed_strike.physical.01.blue")).toBe(true);
+	});
+
+	it("send a missed shot past the target", async () => {
+		const { shooter, target } = await range(["Beretta 92, 9mm P"]);
+		const weapon = shooter.items.find((item) => item.type === "weapon");
+		const seen = await effectsDuring(async () => animateAttack(shooter, weapon, [tokenOf(target)], { hits: [] }), { until: "jb2a.bullet" });
+		const bullets = seen.filter((entry) => entry.file.includes("bullet"));
+		expect(bullets.length).toBeGreaterThan(0);
+		expect(bullets.every((entry) => entry.missed)).toBe(true);
+	});
+
+	it("repeat a burst's rounds", async () => {
+		const { shooter, target } = await range(["German State Arsenal MP-40, 9mm P"]);
+		const weapon = shooter.items.find((item) => item.type === "weapon");
+		const seen = await effectsDuring(async () => animateAttack(shooter, weapon, [tokenOf(target)], { rounds: 3 }), { until: "jb2a.bullet" });
+		expect(seen.filter((entry) => entry.file.includes("bullet")).length).toBeGreaterThanOrEqual(3);
+	});
+
+	it("fly a tracer round's own track, not ball's (M159)", async () => {
+		const { shooter, target } = await range(["Beretta 92, 9mm P"]);
+		const weapon = shooter.items.find((item) => item.type === "weapon");
+		const tracer = await effectsDuring(async () => animateAttack(shooter, weapon, [tokenOf(target)], { ammo: "tracer" }), { until: "jb2a.bullet" });
+		const ball = await effectsDuring(async () => animateAttack(shooter, weapon, [tokenOf(target)]), { until: "jb2a.bullet" });
+		expect(plays(tracer, "jb2a.bullet.03.blue")).toBe(true);
+		expect(plays(ball, "jb2a.bullet.03.blue")).toBe(false);
+		expect(plays(ball, "jb2a.bullet.01.orange")).toBe(true);
+	});
+});
+
+describe("everything else that animates (M162)", () => {
+	if (!effectsReady()) {
+		it("has nothing to test without Sequencer and a JB2A (run the batch with --modules)", () => {});
+		return;
+	}
+
+	/** The named effects playing now. */
+	const named = (name) => globalThis.Sequencer.EffectManager.effects.filter((effect) => effect.data?.name === name);
+	const lasting = (what, id) => `${SYSTEM_ID}-last-${what}-${id}`;
+
+	// First: run after the wreck's test, whose scene is deleted just after its persisted smoke ends, Sequencer made no
+	// effect for this light at all (2026-11-28), which looks like its persisted effects waiting on the deleted scene.
+	it("blink a timed charge's square while it counts down, and stop when it goes off", async () => {
+		const { shooter } = await range();
+		const point = { x: tokenOf(shooter).center.x + 300, y: tokenOf(shooter).center.y };
+		const card = await ChatMessage.implementation.create({
+			content: "<p>Smoke charge</p>", whisper: [game.user.id],
+			flags: { [SYSTEM_ID]: { charge: { actor: shooter.uuid, weapon: { id: "", name: "Smoke charge" }, scene: canvas.scene.id, point, trigger: "timer", timerRounds: 2, status: "armed", damage: { formula: "", types: [] } } } }
+		});
+		try {
+			// After the batch's earlier tests, Sequencer now and then tears the light down while it's still loading (the
+			// "setting 'volume'" race filtered above); the GM's next scene draw starts it again, as refreshTableEffects does.
+			const lit = () => named(lasting("charge", card.id)).length === 1;
+			await waitFor(lit, { message: "the blinking light", timeout: 3000 }).catch(() => refreshTableEffects());
+			await waitFor(lit, { message: "the blinking light" });
+			await card.update({ [`flags.${SYSTEM_ID}.charge.status`]: "triggered" });
+			await waitFor(() => !named(lasting("charge", card.id)).length, { message: "the light to go out" });
+		} finally {
+			await card.delete();
+		}
+	});
+
+	it("glow on a patient as they heal", async () => {
+		const patient = await makeActor("agent");
+		await viewScene([patient]);
+		await tokensDrawn(patient);
+		await patient.update(patient.system.healthUpdate("vitality", Math.max(0, patient.system.vitality.max - 5)));
+		const seen = await effectsDuring(() => healTracks(patient, { vitality: 3 }, []), { until: HEALING_LOOK.path });
+		expect(plays(seen, HEALING_LOOK.path)).toBe(true);
+	});
+
+	it("keep stars on a stunned token and flames on a burning one while it lasts, and end them with it", async () => {
+		const { target } = await range();
+		const token = tokenOf(target);
+		await addStatus(target, "stunned");
+		await addStatus(target, "burning");
+		await waitFor(() => named(lasting("cond-stunned", token.id)).length === 1, { message: "the stars" });
+		await waitFor(() => named(lasting("cond-burning", token.id)).length === 1, { message: "the flames" });
+		expect(named(lasting("cond-stunned", token.id))[0].data.persist, "kept on the scene").toBe(true);
+		await removeStatuses(target, ["stunned"]);
+		await waitFor(() => !named(lasting("cond-stunned", token.id)).length, { message: "the stars to go with the stun" });
+		expect(named(lasting("cond-burning", token.id)).length, "the flames stay").toBe(1);
+		await token.document.delete();
+		await waitFor(() => !named(lasting("cond-burning", token.id)).length, { message: "the flames to go with the token" });
+	});
+
+	it("fire a gadget's laser as a beam and its electricity as an arc", async () => {
+		const { shooter, target } = await range();
+		const gadget = (damage) => new Item.implementation({ name: "Smoke gadget", type: "weapon", system: { category: "gadget", damage } });
+		const aa = game.modules.get("autoanimations")?.active;
+		if (aa) {
+			const watch = watchAnimations();
+			try {
+				animateAttack(shooter, gadget("3d6 laser"), [tokenOf(target)]);
+				await watch.finished();
+				expect(watch.started[0].primary.video.customPath).toBe("jb2a.lasershot.red");
+			} finally {
+				watch.stop();
+			}
+			return;
+		}
+		expect(plays(await effectsDuring(async () => animateAttack(shooter, gadget("3d6 laser"), [tokenOf(target)]), { until: "jb2a.lasershot" }), "jb2a.lasershot.red")).toBe(true);
+		expect(plays(await effectsDuring(async () => animateAttack(shooter, gadget("3d6 electric"), [tokenOf(target)]), { until: "jb2a.electric_arc" }), "jb2a.electric_arc.01")).toBe(true);
+	});
+
+	it("burst on a vehicle hit, blow up a destroyed one and leave its wreck smoking until it's repaired", async () => {
+		const vehicle = await makeActor("vehicle");
+		await viewScene([vehicle]);
+		await tokensDrawn(vehicle);
+		const token = tokenOf(vehicle);
+		const hit = await effectsDuring(() => vehicle.update({ "system.failedSaves": 1 }), { until: VEHICLE_LOOKS.hit.path });
+		expect(plays(hit, VEHICLE_LOOKS.hit.path)).toBe(true);
+		await vehicle.update({ "system.failedSaves": 40 });
+		expect(vehicle.system.state).toBe("destroyed");
+		await waitFor(() => named(lasting("wreck", token.id)).length === 1, { message: "the wreck's smoke" });
+		await vehicle.update({ "system.failedSaves": 0 });
+		await waitFor(() => !named(lasting("wreck", token.id)).length, { message: "the smoke to clear" });
+	});
+
+	it("crack the ground where a character lands", async () => {
+		const { shooter } = await range();
+		const seen = await effectsDuring(async () => animateGroundCrack(shooter), { until: "jb2a.impact.ground_crack" });
+		expect(plays(seen, GROUND_CRACK.path)).toBe(true);
 	});
 });

@@ -28,7 +28,11 @@ describe("welcome", () => {
 		const aaRow = feature("animations").querySelector("[data-welcome-module='Automated Animations']");
 		expect(aaRow?.classList.contains("is-on"), "Automated Animations' row").toBe(Boolean(aa));
 		const tag = feature("animations").querySelector("[data-welcome-ready]").textContent;
-		if (!aa) expect(tag.includes("Automated Animations"), `"${tag}" names the module`).toBe(true);
+		// Sequencer and a JB2A are what it needs; Automated Animations adds its menus (M161).
+		const needed = game.modules.get("sequencer")?.active && ["JB2A_DnD5e", "jb2a_patreon"].some((id) => game.modules.get(id)?.active);
+		if (!needed) expect(tag.includes("Sequencer") || tag.includes("JB2A"), `"${tag}" names what it needs`).toBe(true);
+		else if (!aa) expect(tag.includes("Automated Animations"), `"${tag}" names what A-A would add`).toBe(true);
+		else expect(tag).toBe(loc("spycraft.welcome.working"));
 		const dice = game.modules.get("dice-so-nice")?.active;
 		expect(feature("dice").querySelector("[data-welcome-ready]").textContent).toBe(dice ? loc("spycraft.welcome.working") : loc("spycraft.welcome.needs", { modules: "Dice So Nice" }));
 	});

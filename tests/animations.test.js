@@ -1,14 +1,23 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LABEL_PREFIX, PRESET_VERSION } from "../module/rules/animation-preset.js";
 import { animateAttack, animateHits, animateSweep, animateThrow, animateZone, installAnimationPreset, registerAnimations } from "../module/actions/animations.js";
-import { projectile } from "../module/actions/effects.js";
+import { effectsReady, flash, impact, move, onToken, projectile, shot, swing } from "../module/actions/effects.js";
 import { SETTINGS } from "../module/settings.js";
 import { SYSTEM_ID } from "../module/system-id.js";
 
 // scene.js brings in the data models, which need Foundry to load.
 vi.mock("../module/actions/scene.js", () => ({ actorToken: (actor) => actor?.token ?? null }));
 // The Sequencer layer is tested in tests/effects.test.js; here, what it's asked to fly.
-vi.mock("../module/actions/effects.js", () => ({ projectile: vi.fn(async () => {}) }));
+vi.mock("../module/actions/effects.js", () => ({
+	projectile: vi.fn(async () => {}),
+	flash: vi.fn(async () => {}),
+	impact: vi.fn(async () => {}),
+	move: vi.fn(),
+	shot: vi.fn(async () => {}),
+	swing: vi.fn(async () => {}),
+	onToken: vi.fn(async () => {}),
+	effectsReady: vi.fn(() => false)
+}));
 
 const WORKFLOW_MARK = `${SYSTEM_ID}Workflow`;
 
@@ -50,7 +59,8 @@ function installWorld({ active = true, onDamage = false, diceSoNice = false, pat
 			]),
 			settings: {
 				get: (module, key) => (module === SYSTEM_ID ? systemSettings[key] : undefined),
-				set
+				set,
+				registerMenu: vi.fn()
 			},
 			user,
 			users: { activeGM: gm ? user : { id: "gm" } },
@@ -64,6 +74,7 @@ function installWorld({ active = true, onDamage = false, diceSoNice = false, pat
 		},
 		Hooks: { on: (name, fn) => (hooks[name] = fn), once: (name, fn) => (hooks[name] = fn) },
 		Item: { implementation: class { constructor(data) { Object.assign(this, data); } } },
+		foundry: { applications: { api: { ApplicationV2: class {} } } },
 		canvas: { dimensions: { distance: 5 } },
 		fromUuidSync: (uuid) => actors[uuid] ?? null
 	});
@@ -77,7 +88,7 @@ const baseOptions = (targets) => ({ targets, playOnMiss: true, hitTargets: targe
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 afterEach(() => {
-	for (const key of ["game", "AutomatedAnimations", "Hooks", "Item", "canvas", "fromUuidSync"]) delete globalThis[key];
+	for (const key of ["game", "AutomatedAnimations", "Hooks", "Item", "canvas", "fromUuidSync", "foundry"]) delete globalThis[key];
 });
 
 describe("animateAttack", () => {
@@ -169,12 +180,169 @@ describe("animateAttack", () => {
 	});
 });
 
+describe("flash, impact and movement (M158)", () => {
+	beforeEach(() => {
+		for (const fn of [flash, impact, move]) fn.mockClear();
+	});
+
+	/** A token on the canvas with an actor. */
+	const at = (id) => ({ id, center: { x: 0, y: 0 }, actor: { uuid: `Actor.${id}` } });
+
+	it("flashes a gun's muzzle, strikes the targets it hit and shakes them, through A-A or not", async () => {
+		installWorld();
+		const hit = at("a");
+		const missed = at("b");
+		animateAttack(actor("shooter"), { name: "Glock 17", system: { category: "servicePistol" } }, [hit, missed], { hits: ["Actor.a"] });
+		await settle();
+		expect(flash).toHaveBeenCalledWith({ id: "shooter" }, [hit, missed], { rounds: 1, spacing: 250 });
+		expect(impact.mock.calls[0][0]).toEqual([hit]);
+		expect(move.mock.calls.map((call) => call[1])).toEqual(["shake"]);
+		expect(move.mock.calls[0][0]).toBe(hit);
+	});
+
+	it("hides the flash behind a suppressor, and flashes each round of a burst", async () => {
+		installWorld();
+		animateAttack(actor("shooter"), { name: "MP5", system: { category: "lightSmg" } }, [at("a")], { suppressed: true });
+		animateAttack(actor("shooter"), { name: "M249", system: { category: "saw" } }, [at("a")], { rounds: 10 });
+		await settle();
+		expect(flash).toHaveBeenCalledOnce();
+		expect(flash.mock.calls[0][2]).toEqual({ rounds: 6, spacing: 120 });
+		// The machine gun kicks back; the SMG doesn't.
+		expect(move.mock.calls.filter((call) => call[1] === "recoil")).toHaveLength(1);
+	});
+
+	it("lunges with a knife and flashes nothing", async () => {
+		installWorld();
+		const target = at("a");
+		animateAttack(actor("shooter"), { name: "Knife", system: { category: "edged", subCategory: "KN" } }, [target]);
+		await settle();
+		expect(flash).not.toHaveBeenCalled();
+		expect(impact).not.toHaveBeenCalled();
+		expect(move.mock.calls[0]).toEqual([{ id: "shooter" }, "lunge", { toward: target }]);
+	});
+});
+
+describe("attacks without A-A (M163)", () => {
+	beforeEach(() => {
+		for (const fn of [shot, swing, onToken, flash, impact, move]) fn.mockClear();
+		effectsReady.mockReturnValue(true);
+	});
+	afterEach(() => effectsReady.mockReturnValue(false));
+
+	const at = (id, x = 0) => ({ id, center: { x, y: 0 }, actor: { uuid: `Actor.${id}` } });
+
+	it("plays through A-A when it's active and the system's own layer otherwise, never both", async () => {
+		const { playAnimation } = installWorld();
+		const pistol = { name: "Glock 17", system: { category: "servicePistol" } };
+		animateAttack(actor("shooter"), pistol, [at("a")]);
+		await settle();
+		expect(playAnimation).toHaveBeenCalledOnce();
+		expect(shot).not.toHaveBeenCalled();
+		installWorld({ active: false });
+		animateAttack(actor("shooter"), pistol, [at("a")]);
+		await settle();
+		expect(globalThis.AutomatedAnimations.playAnimation).not.toHaveBeenCalled();
+		expect(shot).toHaveBeenCalledOnce();
+		effectsReady.mockReturnValue(false);
+		animateAttack(actor("shooter"), pistol, [at("a")]);
+		await settle();
+		expect(shot).toHaveBeenCalledOnce();
+	});
+
+	it("fires a bullet past the targets missed, a round at a time for a burst or a machine gun's three", async () => {
+		installWorld({ active: false });
+		const hit = at("a");
+		const missed = at("b");
+		animateAttack(actor("shooter"), { name: "Glock 17", system: { category: "servicePistol" } }, [hit, missed], { hits: ["Actor.a"] });
+		animateAttack(actor("shooter"), { name: "MP5", system: { category: "lightSmg" } }, [hit], { rounds: 3 });
+		animateAttack(actor("shooter"), { name: "M249", system: { category: "saw" } }, [hit]);
+		await settle();
+		expect(shot.mock.calls[0].slice(0, 3)).toEqual([{ id: "shooter" }, [hit, missed], "jb2a.bullet.01.orange"]);
+		expect(shot.mock.calls[0][3].hits).toEqual([hit]);
+		expect(shot.mock.calls.map((call) => call[3].rounds)).toEqual([1, 3, 3]);
+	});
+
+	it("throws a grenade at a token as the thrown bomb, the blast left to its Region", async () => {
+		installWorld({ active: false });
+		animateAttack(actor("shooter"), { name: "Grenade", system: { category: "hurled", subCategory: "HG", damage: "4d10 explosive" } }, [at("a")]);
+		await settle();
+		expect(shot.mock.calls[0][2]).toBe("jb2a.throwable.throw.bomb.01.black");
+		expect(onToken).not.toHaveBeenCalled();
+	});
+
+	it("swings a knife within reach, throwing it past, and a blow when unarmed", async () => {
+		installWorld({ active: false });
+		animateAttack(actor("shooter"), { name: "Knife", system: { category: "edged", subCategory: "KN" } }, [at("a")], { reach: 10 });
+		animateAttack(actor("shooter"), null, [at("a")]);
+		await settle();
+		expect(swing.mock.calls[0][2]).toBe("jb2a.dagger.melee.02.white");
+		expect(swing.mock.calls[0][3]).toMatchObject({ reach: 1, thrownPath: "jb2a.dagger.throw.01.white" });
+		expect(swing.mock.calls[1][2]).toBe("jb2a.unarmed_strike.physical.01.blue");
+		expect(swing.mock.calls[1][3].thrownPath).toBeNull();
+	});
+
+	it("plays a stun gun's static on its target", async () => {
+		installWorld({ active: false });
+		const target = at("a");
+		animateAttack(actor("shooter"), { name: "Stun gun", system: { category: "exoticBlunt", subCategory: "PD", animation: "stunGun" } }, [target]);
+		await settle();
+		expect(onToken).toHaveBeenCalledWith([target], "jb2a.static_electricity.01.blue", 1);
+	});
+});
+
+describe("ammunition (M159)", () => {
+	beforeEach(() => {
+		for (const fn of [shot, flash, impact, move]) fn.mockClear();
+		effectsReady.mockReturnValue(true);
+	});
+	afterEach(() => effectsReady.mockReturnValue(false));
+
+	const at = (id) => ({ id, center: { x: 0, y: 0 }, actor: { uuid: `Actor.${id}` } });
+	const rifle = { name: "M16A2", system: { category: "assaultRifle" } };
+
+	it("tells A-A a tracer's entry after the gun's own name, and flies a tracer's track without A-A", async () => {
+		const { playAnimation } = installWorld();
+		animateAttack(actor("shooter"), rifle, [at("a")], { ammo: "tracer" });
+		await settle();
+		expect(playAnimation.mock.calls[0][2].extraNames).toEqual([`${LABEL_PREFIX} Tracer Round`, `${LABEL_PREFIX} Rifle`]);
+		installWorld({ active: false });
+		animateAttack(actor("shooter"), rifle, [at("a")], { ammo: "tracer" });
+		await settle();
+		expect(shot.mock.calls[0][2]).toBe("jb2a.bullet.03.blue");
+	});
+
+	it("strikes with fire for an incendiary round, and fires nothing but the flash for a blank", async () => {
+		const { playAnimation } = installWorld();
+		const target = at("a");
+		animateAttack(actor("shooter"), rifle, [target], { ammo: "api" });
+		animateAttack(actor("shooter"), rifle, [target], { ammo: "blank" });
+		await settle();
+		expect(impact.mock.calls[0][1].path).toBe("jb2a.impact.fire.01.orange");
+		expect(impact).toHaveBeenCalledOnce();
+		expect(flash).toHaveBeenCalledTimes(2);
+		expect(playAnimation).toHaveBeenCalledOnce();
+		expect(move.mock.calls.filter((call) => call[1] === "shake")).toHaveLength(1);
+	});
+});
+
 describe("animateHits", () => {
 	it("plays on the targets hit when the setting says to animate on damage", async () => {
 		const { playAnimation } = installWorld({ onDamage: true });
 		animateHits(actor("shooter"), { name: "Pistol" }, ["Actor.target", "Actor.gone"], null);
 		await settle();
 		expect(playAnimation.mock.calls[0][2].targets).toEqual([{ id: "target" }]);
+	});
+
+	it("keeps the attack's look: no flash through its suppressor, and its burst's rounds", async () => {
+		installWorld({ onDamage: true });
+		flash.mockClear();
+		const weapon = { name: "MP5", system: { category: "lightSmg" } };
+		animateHits(actor("shooter"), weapon, ["Actor.target"], null, { look: { shot: false, ammo: "standard", suppressed: true }, shots: 3 });
+		await settle();
+		expect(flash).not.toHaveBeenCalled();
+		animateHits(actor("shooter"), weapon, ["Actor.target"], null, { look: { shot: false, ammo: "standard", suppressed: false }, shots: 3 });
+		await settle();
+		expect(flash.mock.calls[0][2].rounds).toBe(3);
 	});
 
 	it("waits for the attack roll's animation otherwise", async () => {
@@ -215,6 +383,21 @@ describe("installAnimationPreset", () => {
 		expect(key).toBe(SETTINGS.animationEntries);
 		expect(record.version).toBe(PRESET_VERSION);
 		expect(record.labels).toEqual(expect.arrayContaining(labels(menus)));
+	});
+
+	it("writes A-A 7.1's menus as its own settings, which has no getMenu, setMenu or data models", async () => {
+		const { menus, set } = installWorld();
+		const manager = globalThis.AutomatedAnimations.AutorecManager;
+		delete manager.getMenu;
+		delete manager.setMenu;
+		delete globalThis.AutomatedAnimations.DataModels;
+		await installAnimationPreset();
+		const written = Object.fromEntries(set.mock.calls.filter(([module]) => module === "autoanimations").map(([, key, value]) => [key, value]));
+		const pistol = written["aaAutorec-range"].find((entry) => entry.label === `${LABEL_PREFIX} Pistol`);
+		expect(pistol.id).toBeTruthy();
+		expect(pistol.metaData.hash).toBeTruthy();
+		expect(menus.range).toEqual([]);
+		expect(set.mock.calls.at(-1)[1]).toBe(SETTINGS.animationEntries);
 	});
 
 	it("picks the Patreon JB2A's grenade when it's there", async () => {
