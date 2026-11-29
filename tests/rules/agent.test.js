@@ -569,6 +569,8 @@ describe("deriveAgent: origin bonuses (p20–28)", () => {
 		const result = agent({ grants: [...TALENT, { type: "possessions", value: 2 }, { type: "lifestyle", value: 1 }] });
 		expect(result.wealth.possessionPicks).toBe(agent({ wealth: { lifestyle: 3, possessions: 5, spendingCash: 2 } }).wealth.possessionPicks);
 		expect(result.wealth.housing).toBe(6);
+		// The ranks bought stay 2, 3 and 2; the totals are what the sheet shows the bonus from.
+		expect(result.wealth.statTotals).toEqual({ lifestyle: 3, spendingCash: 2, possessions: 5 });
 	});
 
 	it("raises a Wealth statistic to 10 at most (Silver Spoon, Pack Rat, Home Sweet Home, M137, p199)", () => {

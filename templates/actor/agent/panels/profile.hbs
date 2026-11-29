@@ -10,18 +10,35 @@
 			</select>
 			<span class="spycraft-line__caption">{{localize "spycraft.agent.factionOrFreelance"}}</span>
 		</label>
-		{{#if isFaction}}
-		{{#unless membership.id}}
+		{{!-- The organization the agent belongs to (p391–396): one of the world's picked from the list, or a Faction's name
+		typed (module/sheets/membership-context.js organizationFormData). Linked, the Leader box and what it gives follow, but
+		not on the Classic Back, which keeps to the record sheet (p502). --}}
 		<label class="spycraft-line spycraft-line--half">
-			<input type="text" name="system.faction" value="{{system.faction}}" autocomplete="off">
-			<span data-tooltip="{{localize 'spycraft.agent.factionHint'}}" class="spycraft-line__caption">{{localize "spycraft.agent.faction"}}</span>
+			<span class="spycraft-combo">
+				<input type="text" name="organizationName" value="{{membership.typed}}" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="spycraft-organizations-{{actor.id}}" placeholder="{{localize 'spycraft.organization.none'}}" autocomplete="off">
+				<button type="button" class="spycraft-combo__toggle" tabindex="-1" aria-label="{{localize 'spycraft.organization.showList'}}"><i class="fa-solid fa-caret-down" inert></i></button>
+				<span class="spycraft-combo__list" id="spycraft-organizations-{{actor.id}}" role="listbox" popover="manual">{{#each membership.options}}{{#if value}}<span class="spycraft-combo__option" role="option" data-value="{{label}}">{{label}}</span>{{/if}}{{/each}}</span>
+			</span>
+			<span data-tooltip="{{localize 'spycraft.organization.typedHint'}}" class="spycraft-line__caption">{{localize "spycraft.organization.organization"}}</span>
 		</label>
-		{{/unless}}
-		{{/if}}
 		<label class="spycraft-line spycraft-line--half">
 			<select name="system.homeRegion">{{selectOptions regionOptions selected=system.homeRegion valueAttr="value" labelAttr="label"}}</select>
 			<span data-tooltip="{{localize 'spycraft.agent.homeRegionHint'}}" class="spycraft-line__caption">{{localize "spycraft.agent.homeRegion"}}</span>
 		</label>
+		{{#unless bare}}
+		{{#if membership.id}}
+		<label class="spycraft-line spycraft-line--half">
+			<input type="checkbox" name="system.organization.leader" {{checked membership.leader}}>
+			<span data-tooltip="{{localize 'spycraft.organization.leaderHint'}}" class="spycraft-line__caption">{{localize "spycraft.organization.leader"}}</span>
+		</label>
+		{{/if}}
+		{{#each membership.lines}}
+		<div class="spycraft-line spycraft-line--full">
+			<span class="spycraft-line__value">{{text}}</span>
+			<span class="spycraft-line__caption">{{label}}</span>
+		</div>
+		{{/each}}
+		{{/unless}}
 		{{#each dossier.looks}}
 		<label class="spycraft-line spycraft-line--narrow{{#if @first}} spycraft-line--row-start{{/if}}">
 			<input type="text" name="system.details.{{key}}" value="{{value}}" autocomplete="off">

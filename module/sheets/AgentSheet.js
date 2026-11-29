@@ -13,6 +13,7 @@ import { openLedger } from "../actions/cash.js";
 import { resetAgent } from "../actions/agent-reset.js";
 import { AgentBuilder, BY_HAND_FLAG } from "../apps/AgentBuilder.js";
 import { GearPicksApp } from "../apps/GearPicksApp.js";
+import { FeatTreeApp } from "../apps/FeatTreeApp.js";
 import { RespecApp } from "../apps/RespecApp.js";
 import { campaignRecordContext } from "./campaign-context.js";
 import { featHoldLabel, featStatus, featTreeLabel } from "./feat-labels.js";
@@ -47,7 +48,7 @@ import { gearPicksContext } from "./gear-picks-context.js";
 import { VEHICLE_RECORD_HEADS } from "./gear-columns.js";
 import { dossierLists } from "./dossier-context.js";
 import { describeGrant } from "./grant-labels.js";
-import { membershipContext } from "./membership-context.js";
+import { membershipContext, organizationFormData } from "./membership-context.js";
 import { EditModeMixin } from "./edit-mode.js";
 import { qualityTags } from "./quality-tags.js";
 import { dialogClasses, spycraftDialog } from "../dialogs.js";
@@ -102,6 +103,19 @@ const RELOAD_LABELS = Object.freeze({
 
 /** Pick sources that make an item part of the agent's own Wealth rather than the mission's (p217–219). */
 const WEALTH_SOURCES = ["possession", "lifestyle"];
+
+/**
+ * A feat's, Talent's or Specialty's own words from the GC's import of the book, laid out as a class ability's are
+ * (abilityLayout): its opening flavor apart, then its paragraphs. Null until the book is imported, or when the import
+ * didn't find the entry. The system has no text of its own to stand in, so the agent file's Actions open on nothing.
+ * @param {Item|undefined} item The owned item itself, not the context's copy of it: the text is found by the entry it
+ *   came from (bookKey), which the copy leaves out.
+ * @returns {Promise<{flavor: string, paragraphs: {label: string, text: string}[]}|null>}
+ */
+async function bookLayout(item) {
+	const text = item && (await bookTextFor(item))?.text;
+	return text ? abilityLayout([{ name: "", text }]) : null;
+}
 
 /**
  * A weight in pounds for a table cell, or a dash for none.
@@ -215,6 +229,7 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 			rollVitality: AgentSheet.#onRollVitality,
 			createItem: AgentSheet.#onCreateItem,
 			openFeat: AgentSheet.#onOpenFeat,
+			openFeatTree: AgentSheet.#onOpenFeatTree,
 			requestCheck: AgentSheet.#onRequestCheck,
 			gearCheck: AgentSheet.#onGearCheck,
 			callContact: AgentSheet.#onCallContact,
@@ -389,11 +404,18 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 				? { count: system.interestsGivenUp, can: system.interests.size > 0 && this.isEditable } : null,
 			languages: languagesContext(this.actor),
 			gear: this.#gearContext(),
-			wealthStats: WEALTH_STATS.map((key) => ({
-				key,
-				label: t(`spycraft.wealth.${key}`),
-				value: system.wealth[key]
-			})),
+			wealthStats: WEALTH_STATS.map((key) => {
+				// What origin and feat bonuses add to the rank bought, which is what the row buys (p20–28, p199).
+				const total = system.wealth.statTotals?.[key] ?? system.wealth[key];
+				const bonus = total - system.wealth[key];
+				return {
+					key,
+					label: t(`spycraft.wealth.${key}`),
+					value: system.wealth[key],
+					bonusLabel: bonus ? signed(bonus) : "",
+					bonusHint: bonus ? t("spycraft.agent.wealthBonusHint", { total }) : ""
+				};
+			}),
 			appearanceLabel: signed(system.wealth.appearance),
 			vehicleLabel: caliberNumeral(system.wealth.vehicle),
 			// At Lifestyle 5 or 10: the vehicles taken in place of its own, each a Caliber of its own, and the homes kept
@@ -975,13 +997,15 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 	 */
 	#inventoryRow(item, sourceOptions, overCaliber) {
 		const system = item.system;
+		const facts = this.#itemFacts(item);
 		return {
 			id: item.id,
 			name: item.name,
 			img: item.img,
 			caliber: system.caliber ? caliberNumeral(system.caliber) : "—",
 			quantity: system.quantity > 1 ? system.quantity : 0,
-			info: this.#itemInfo(item),
+			info: facts.map((fact) => fact.value).join(" · "),
+			facts,
 			qualities: ["weapon", "vehicle"].includes(item.type) ? qualityTags(item) : [],
 			overCaliber,
 			sourceOptions,
@@ -993,22 +1017,25 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 	}
 
 	/**
-	 * A short line of an owned item's most used numbers.
+	 * An owned item's most used numbers, each a fact of its own. Those that say how this agent came by it (a pick's mode,
+	 * its upgrades, a housing's room) are marked `extra`: the agent file's stat tables put them on the note line under
+	 * the numbers. The Classic sheet's line is them all, joined.
 	 * @param {Item} item
-	 * @returns {string}
+	 * @returns {{value: string, extra?: boolean}[]}
 	 */
-	#itemInfo(item) {
+	#itemFacts(item) {
 		const system = item.system;
 		const { housings, itemUpgrades } = this.actor.system.loadout;
 		const housing = housings[item.id];
 		// Upgrades go only on the item they came with (p214); a split or traded-down pick says so (p214, p228).
 		const upgrades = itemUpgrades?.[item.id];
 		const mode = system.pick?.source === "mission" && system.pick.mode;
-		const parts = (...values) => [...values,
+		const extras = [
 			mode && t(`spycraft.pickModes.${mode}`),
 			upgrades && t("spycraft.gear.upgradesSummary", upgrades),
 			housing && t("spycraft.gear.housingSummary", { count: housing.count, max: housing.max ?? "?" })
-		].filter(Boolean).join(" · ");
+		].filter(Boolean).map((value) => ({ value, extra: true }));
+		const parts = (...values) => [...values.filter(Boolean).map((value) => ({ value })), ...extras];
 		switch (item.type) {
 			// Weapon and vehicle qualities follow as tags (#inventoryRow).
 			case "weapon": return parts(system.damageText ?? system.damage, system.errorThreat, this.#attackLine(item),
@@ -1052,8 +1079,9 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 
 	/**
 	 * The Talent and Specialty as rows above the feats, for what they do in play (p19–28): their actions as buttons
-	 * (a disposition shift, a free hint) and their reminders, from their note rules and notes, and its description for
-	 * the agent file's Actions to open under an action it gives. One with neither buttons nor reminders isn't listed.
+	 * (a disposition shift, a free hint) and their reminders, from their note rules and notes, and the book's text
+	 * (bookLayout) for the agent file's Actions to open under an action it gives. One with neither buttons nor reminders
+	 * isn't listed.
 	 * @param {(object|undefined)[]} origins The Talent and Specialty, as itemsOf gives them.
 	 * @returns {Promise<object[]>}
 	 */
@@ -1070,13 +1098,17 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 			return {
 				id: origin.id, name: origin.name, img: origin.img, label: t(`TYPES.Item.${origin.type}`),
 				buttons, reminders,
-				description: description ? await this.#enrich(origin, description) : ""
+				description: description ? await this.#enrich(origin, description) : "",
+				book: buttons.length ? await bookLayout(this.actor.items.get(origin.id)) : null
 			};
 		}));
 		return rows.filter((row) => row.buttons.length || row.reminders.length);
 	}
 
-	/** A feat row: its tree, whether its prerequisites are met (p173), and its description shown beneath it. */
+	/**
+	 * A feat row: its tree, whether its prerequisites are met (p173), its description shown beneath it, and, for one
+	 * that gives an action, the book's text (bookLayout) for the agent file's Actions.
+	 */
 	async #featContext(feat) {
 		const description = feat.system.description;
 		// What the feat leaves to the player and GC: its notes (module/rules/feat-rules.js).
@@ -1092,7 +1124,8 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 			treeLabel: featTreeLabel(feat.system.tree),
 			holdLabel: featHoldLabel(feat.system.held),
 			...featStatus(this.actor.system.featChecks[feat.id]),
-			description: description && await this.#enrich(feat, description)
+			description: description && await this.#enrich(feat, description),
+			book: buttons.length ? await bookLayout(this.actor.items.get(feat.id)) : null
 		};
 	}
 
@@ -1406,7 +1439,7 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 	 */
 	_processFormData(event, form, formData) {
 		typedDeltaFormData(this.actor, form, formData);
-		return interestsFormData(healthFormData(this.actor, super._processFormData(event, form, formData)));
+		return organizationFormData(this.actor, interestsFormData(healthFormData(this.actor, super._processFormData(event, form, formData))));
 	}
 
 	/**
@@ -1519,6 +1552,11 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 	 */
 	static #onRespecRanks() {
 		RespecApp.openFor(this.actor, { level: Math.max(0, this.#spendingIndex()) });
+	}
+
+	/** The feat trees in their own window, marked for this agent (M165). */
+	static #onOpenFeatTree() {
+		return FeatTreeApp.open({ actor: this.actor });
 	}
 
 	/** A feat's name: in edit mode it opens the feat, otherwise it shows the feat in chat. */

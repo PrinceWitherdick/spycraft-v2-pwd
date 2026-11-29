@@ -28,17 +28,31 @@ and the sheet's warnings. --}}
 	</p>
 	{{/if}}
 	{{!-- The sheet's warnings, folded to one line that says how many and the first, opened to the whole list and kept
-	that way across redraws. The Classic sheet draws its list whole. --}}
-	{{#if header.warnings.length}}
+	that way across redraws. Notes (a heavy load) aren't mistakes: they're counted apart and listed last with an info
+	mark and a link to the tab that deals with them. Notes alone aren't folded: each is a line of its own, its title
+	bold, its link in reach. The Classic sheet draws its list whole. --}}
+	{{#if file.warningsNotesOnly}}
+	{{#if file.warnings.length}}
+	<div class="spycraft-file-warnings spycraft-file-warnings--notes" role="status">
+		{{#each file.warnings}}
+		<p class="spycraft-file-warnings__line">
+			<i class="fa-solid fa-triangle-exclamation" inert></i>
+			<span class="spycraft-file-warnings__count">{{title}}</span>
+			<span class="spycraft-file-warnings__first">{{body}} <span class="spycraft-file-warnings__see" data-tab="{{tab}}">{{see.before}}<button type="button" class="spycraft-plain-button spycraft-link-button spycraft-file-warnings__link" data-action="tab" data-group="primary" data-tab="{{tab}}">{{see.tabName}}</button>{{see.after}}</span><span class="spycraft-file-warnings__here" data-tab="{{tab}}">{{localize "spycraft.agent.file.seeBelow"}}</span></span>
+		</p>
+		{{/each}}
+	</div>
+	{{/if}}
+	{{else}}
 	<details class="spycraft-file-warnings" data-keep-open="warnings">
 		<summary>
 			<i class="fa-solid fa-triangle-exclamation" inert></i>
 			<span class="spycraft-file-warnings__count">{{file.warningsLine}}</span>
-			<span class="spycraft-file-warnings__first">{{header.warnings.[0]}}</span>
+			{{#with file.warnings.[0]}}<span class="spycraft-file-warnings__first">{{#if title}}<b>{{title}}</b> {{/if}}{{#if note}}{{body}}{{else}}{{text}}{{/if}}</span>{{/with}}
 		</summary>
 		<ul class="spycraft-warnings" aria-label="{{localize 'spycraft.agent.warnings'}}">
-			{{#each header.warnings}}
-			<li><i class="fa-solid fa-triangle-exclamation" inert></i> {{this}}</li>
+			{{#each file.warnings}}
+			<li><i class="fa-solid {{#if note}}fa-circle-info{{else}}fa-triangle-exclamation{{/if}}" inert></i> {{#if note}}<b>{{title}}</b> {{body}} <span class="spycraft-file-warnings__see" data-tab="{{tab}}">{{see.before}}<button type="button" class="spycraft-plain-button spycraft-link-button spycraft-file-warnings__link" data-action="tab" data-group="primary" data-tab="{{tab}}">{{see.tabName}}</button>{{see.after}}</span><span class="spycraft-file-warnings__here" data-tab="{{tab}}">{{localize "spycraft.agent.file.seeBelow"}}</span>{{else}}{{#if title}}<b>{{title}}</b> {{/if}}{{text}}{{/if}}</li>
 			{{/each}}
 		</ul>
 	</details>

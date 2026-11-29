@@ -100,6 +100,7 @@ import {
 	personalVehicles,
 	possessionPicks,
 	raisedStat,
+	WEALTH_STATS,
 	wealthAllocated,
 	wealthScore
 } from "./wealth.js";
@@ -1058,6 +1059,8 @@ function deriveOnce(input, lapsed) {
 			allocated,
 			// Lifestyle with origin bonuses, for rules that ask for it (a seduction's Strategies, p390).
 			lifestyleTotal: facts.lifestyle,
+			// Each statistic with its origin and feat bonuses, which is what it buys; the sheet shows the bonus beside the rank.
+			statTotals: Object.fromEntries(WEALTH_STATS.map((key) => [key, wealthStat(key)])),
 			unspent: unspentWealth,
 			appearance: lifestyle.appearance,
 			housing: lifestyle.housing,

@@ -15,13 +15,26 @@ tab. --}}
 		</li>
 		{{/each}}
 	</ul>
+	{{!-- Attribute damage (p19): each attribute's temporary and permanent points, under its cell of the strip, in edit mode
+	only. In play, a damaged cell's hint names its damage. --}}
+	<div class="spycraft-file-damage spycraft-edit-only" role="group" aria-label="{{localize 'spycraft.combat.attributeDamage'}}">
+		<div class="spycraft-file-damage__head" aria-hidden="true"><span data-tooltip="{{localize 'spycraft.combat.attributeDamageHint'}}">{{localize "spycraft.combat.attributeDamage"}}</span></div>
+		<ul class="spycraft-file-damage__cells">
+			{{#each combat.attributeDamage}}
+			<li class="spycraft-file-damage__cell{{#if (or temporary permanent)}} spycraft-file-damage__cell--held{{/if}}">
+				<label><span>{{localize "spycraft.combat.attributeTemporaryShort"}}</span><input type="number" name="system.attributeDamage.{{key}}.temporary" value="{{temporary}}" min="0" step="1" aria-label="{{label}} {{localize 'spycraft.combat.attributeTemporary'}}"></label>
+				<label><span>{{localize "spycraft.combat.attributePermanentShort"}}</span><input type="number" name="system.attributeDamage.{{key}}.permanent" value="{{permanent}}" min="0" step="1" aria-label="{{label}} {{localize 'spycraft.combat.attributePermanent'}}"></label>
+			</li>
+			{{/each}}
+		</ul>
+	</div>
 	{{!-- The point buy, under the strip in edit mode only (the partial is edit-only). --}}
 	{{> spycraft-point-buy tableClass="spycraft-table"}}
 
 	<div class="spycraft-field">
 		<div class="spycraft-field__column">
 			<section class="spycraft-file-section" aria-label="{{localize 'spycraft.agent.file.attacks'}}">
-				<h2 class="spycraft-file-head" data-tooltip="{{localize 'spycraft.attack.targetHint'}}">{{localize "spycraft.agent.file.attacks"}} <span class="spycraft-file-head__end">{{localize "spycraft.agent.file.attacksHint"}}</span></h2>
+				<h2 class="spycraft-file-head" data-tooltip="{{localize 'spycraft.attack.targetHint'}}">{{localize "spycraft.agent.file.attacks"}}</h2>
 				{{!-- A grid: the caption line and each weapon a subgrid of it, so the numbers line up in columns. --}}
 				<ol class="spycraft-list spycraft-weapons">
 					<li class="spycraft-list__head spycraft-weapons__head" aria-hidden="true">
@@ -52,35 +65,36 @@ tab. --}}
 			<section class="spycraft-file-section" aria-label="{{localize 'spycraft.agent.file.actions'}}">
 				<h2 class="spycraft-file-head">{{localize "spycraft.agent.file.actions"}}</h2>
 				{{!-- Every stance and action the class abilities, feats, Talent and Specialty give, once each, with where it's
-				from. One that two give (Witty's and Playboy's charm) is one row with both counts and both names. Each opens
-				on what its source says (the ability's, feat's, Talent's or Specialty's text, each source's under its name
-				when two give it), else the rule's own hint. The line holds buttons, so it lies over the fold's summary from
-				outside, as a feat's does on the Abilities tab. --}}
+				from. One that two give (Witty's and Playboy's charm) is one row with both counts and both names. Once the GC
+				has imported the book, each opens on its source's own words there (each source's under its name when two give
+				it); before that, or where the import didn't find the source, it doesn't open at all. The line holds buttons,
+				so it lies over the fold's summary from outside, as a feat's does on the Abilities tab. --}}
 				<ul class="spycraft-list spycraft-file-actions">
 					{{#each field.actions}}
 					<li class="spycraft-file-row spycraft-file-actions__item">
 						<div class="spycraft-list__row spycraft-file-row__over">
 							<span class="spycraft-file-actions__label">{{label}}</span>
+							{{!-- The pin: just after the name, shown on hover or focus, and always while pinned. --}}
+							{{> spycraft-file-pin name=label}}
 							<span class="spycraft-file-note spycraft-file-actions__source">{{source}}</span>
 							{{> spycraft-file-action}}
-							{{!-- The pin and the fold's arrow: after the switch or button, ending the row. Their place is kept at rest
-							(so every row's control lines up), but they show only on hover or focus, or while pinned. --}}
+							{{!-- The fold's arrow: after the switch or button, ending the row. Its place is kept at rest, and on a
+							row with nothing to open (so every row's control lines up), but it shows only on hover or focus. --}}
 							<span class="spycraft-file-actions__tools">
 								<span class="spycraft-file-actions__tools-in">
-									{{> spycraft-file-pin name=label}}
-									<i class="fa-solid fa-chevron-right spycraft-file-actions__caret" inert></i>
+									<i class="fa-solid fa-chevron-right spycraft-file-actions__caret{{#unless texts.length}} spycraft-file-actions__caret--none{{/unless}}" inert></i>
 								</span>
 							</span>
 						</div>
+						{{#if texts.length}}
 						<details class="spycraft-file-actions__fold" data-keep-open="action:{{refs.[0]}}">
 							<summary class="spycraft-list__row"><span class="sr-only">{{label}}</span></summary>
 							{{#each texts}}
 							{{#if (gt ../texts.length 1)}}<h4 class="spycraft-file-subhead">{{source}}</h4>{{/if}}
 							{{> spycraft-ability-text moreClass="spycraft-list__more"}}
-							{{else}}
-							<div class="spycraft-list__more spycraft-ability__text"><p>{{#if hint}}{{hint}}{{else}}{{localize "spycraft.agent.file.noActionText"}}{{/if}}</p></div>
 							{{/each}}
 						</details>
+						{{/if}}
 					</li>
 					{{/each}}
 				</ul>

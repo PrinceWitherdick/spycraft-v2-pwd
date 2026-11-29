@@ -21,7 +21,9 @@ export function membershipContext(actor) {
 	if (organization && !options.some((option) => option.value === organization.id)) {
 		options.push({ value: organization.id, label: organization.name });
 	}
-	const context = { options, id: membership.id, leader: membership.leader, name: organization?.name ?? "", lines: [] };
+	// The agent's Profile has one field for it: an organization picked from the list, or a name typed (`system.faction`).
+	const typed = organization?.name ?? (actor.type === "agent" ? actor.system.faction ?? "" : "");
+	const context = { options, id: membership.id, leader: membership.leader, name: organization?.name ?? "", typed, lines: [] };
 	if (!organization) return context;
 
 	const system = organization.system;
@@ -47,4 +49,27 @@ export function membershipContext(actor) {
 		picks.legalImmunity ? t("spycraft.organization.immunityPick", { rating: picks.legalImmunity }) : ""
 	].filter(Boolean).join(", "));
 	return context;
+}
+
+/**
+ * The Profile's Organization field, typed or picked from its list, as the agent's data: a name that matches one of the
+ * world's organizations links it (`system.organization.id`); anything else unlinks it and is kept as the Faction's name
+ * (`system.faction`). A name left as it was changes nothing, so an organization this user can't see stays linked. For a
+ * sheet's _processFormData.
+ * @param {Actor} actor
+ * @param {object} data The expanded form data, changed in place.
+ * @returns {object} The same data.
+ */
+export function organizationFormData(actor, data) {
+	if (!("organizationName" in data)) return data;
+	const typed = String(data.organizationName ?? "").trim();
+	delete data.organizationName;
+	const current = organizationOf(actor);
+	if (typed === (current?.name ?? actor.system.faction ?? "")) return data;
+	const key = typed.toLocaleLowerCase();
+	const match = key ? organizationOptions().find((option) => option.value && option.label.toLocaleLowerCase() === key) : null;
+	foundry.utils.mergeObject(data, match
+		? { system: { organization: { id: match.value } } }
+		: { system: { organization: { id: "", leader: false }, faction: typed } });
+	return data;
 }

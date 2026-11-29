@@ -111,6 +111,23 @@ export function vehicleWeaponType(name) {
 	return VEHICLE_WEAPON_NAMES[String(name).split(",")[0].trim().toLowerCase()] ?? "";
 }
 
+/** A melee or hurled weapon's sub-category codes (p227, "Sub-Category (SC)"). */
+export const WEAPON_SUB_CATEGORIES = Object.freeze(["AX", "BW", "CL", "FL", "HG", "HM", "KN", "MG", "PA", "PD", "SP", "ST", "SW", "TW", "WP"]);
+
+/**
+ * What kind of weapon it is, for a reader who doesn't know the model ("Walther PPK" is a holdout pistol): a melee or
+ * hurled weapon's sub-category (Knife, Hand Grenade; p227), else its category (Service Pistol, Explosive; p301). A
+ * vehicle weapon has none, since Table 4.29 starts its name with its type (p246–249), and nor does Unarmed.
+ * @param {{category?: string, subCategory?: string}} [weapon]
+ * @returns {string} A localization key (spycraft.weaponSubCategories.* or spycraft.weaponCategories.*), or "".
+ */
+export function weaponTypeKey({ category = "", subCategory = "" } = {}) {
+	if (category === "vehicle" || category === "unarmed") return "";
+	const sub = String(subCategory ?? "").trim().toUpperCase();
+	if (WEAPON_SUB_CATEGORIES.includes(sub)) return `spycraft.weaponSubCategories.${sub}`;
+	return Object.hasOwn(WEAPON_CATEGORIES, category) ? `spycraft.weaponCategories.${category}` : "";
+}
+
 /**
  * Table 4.80: Firearm Upgrade Locations (p317). Every firearm has an optics
  * location; these are the rail and underbarrel counts, which the non-standard

@@ -1,26 +1,24 @@
-{{!-- A weapon on the agent file, as a ledger row (design A): its name, mount, draw and drop buttons and pin, then its
+{{!-- A weapon on the agent file, as a ledger row (design A): its name, pin and mount, then its
 attack as a roll pill and its damage, error and threat, and range in the list's columns (the list is a grid, each row a
-subgrid of it). Under them one dim line, as the mockup's (agent-file-tabs.html): its ammunition, shots, reloads and
-qualities run together with dots, then In hand, then Reload at the far end. The shots stay a field. Used for the agent's
+subgrid of it). Under them one dim line, as the mockup's (agent-file-tabs.html): what kind of weapon it is (Holdout Pistol,
+Knife), its ammunition, shots, reloads and qualities run together with dots, then In hand, then the draw and drop buttons
+and Reload at the far end. The shots stay a field. Used for the agent's
 weapons on the Field tab and a vehicle's on the Gear tab. --}}
 <li class="spycraft-weapon-card draggable" data-item-id="{{id}}" data-pin-drag data-pin-kind="{{pinKind}}" data-pin-ref="{{pinRef}}">
 	<span class="spycraft-weapon-card__title">
 		<button type="button" class="spycraft-weapon-card__name" data-action="editItem"><span class="spycraft-list__name-text" data-tooltip="{{name}}">{{name}}</span></button>
+		{{!-- The pin: just after the name, shown on hover or focus, and always while pinned. --}}
+		{{> spycraft-file-pin}}
 		{{#if mount}}<span class="spycraft-weapon-card__mount">{{mount}}</span>{{/if}}
-		{{!-- Draw, drop and pin: over the name's end, shown on hover or focus (and while pinned), so at rest the line is
-		the mockup's, the name alone. In hand, under it, says what's drawn. --}}
-		<span class="spycraft-weapon-card__tools">
-			{{#if ready}}{{> spycraft-ready-buttons}}{{/if}}
-			{{> spycraft-file-pin}}
-		</span>
 	</span>
 	<span class="spycraft-weapon-card__cell spycraft-weapon-card__cell--attack"><button type="button" class="spycraft-roll spycraft-file-roll{{#if untrained}} spycraft-file-roll--bad{{/if}}" data-action="rollAttack" {{#unless rollable}}disabled{{/unless}} data-tooltip="{{rollHint}}{{#if untrained}}. {{localize 'spycraft.check.untrained'}}{{/if}}{{#if baseHint}}. {{baseHint}}{{/if}}" aria-label="{{rollHint}}: {{name}} {{attack}}">{{#if pillIcon}}<i class="fa-solid {{pillIcon}}" inert></i>{{/if}}{{attack}}</button></span>
 	<span class="spycraft-weapon-card__cell">{{damage}}</span>
 	<span class="spycraft-weapon-card__cell">{{errorThreat}}</span>
 	<span class="spycraft-weapon-card__cell">{{#if range}}{{range}}{{else}}—{{/if}}</span>
-	{{#if (or ammo qualities.length ready.drawn)}}
+	{{#if (or weaponType ammo qualities.length ready)}}
 	<div class="spycraft-weapon-card__ammo">
 		<span class="spycraft-weapon-card__ammo-text">
+			{{~#if weaponType}}<span class="spycraft-weapon-card__type">{{weaponType}}</span>{{#if (or ammo qualities.length)}} · {{/if}}{{/if~}}
 			{{~#if ammo~}}
 			<span data-tooltip="{{ammo.sourcesHint}}">{{ammo.code}}{{#if ammo.special}} · {{ammo.special}}{{/if}} · <span class="spycraft-weapon-card__shots">{{> spycraft-shots}}</span> {{localize "spycraft.agent.file.shotsWord"}} · <span{{#if ammo.noReloads}} class="spycraft-weapon-card__reloads--out"{{/if}}>{{ammo.reloadsLabel}}</span></span>
 			{{~#if qualities.length}} · {{/if~}}
@@ -28,6 +26,9 @@ weapons on the Field tab and a vehicle's on the Gear tab. --}}
 			{{~#if qualities.length}}<span class="spycraft-weapon-card__tags">{{> spycraft-quality-tags}}</span>{{/if~}}
 		</span>
 		{{#if ready.drawn}}<span class="spycraft-ops__chip spycraft-weapon-card__in-hand">{{localize "spycraft.agent.file.inHand"}}</span>{{/if}}
+		{{!-- Draw and drop: before Reload, shown on hover or focus (and while dropped), so at rest the line is the
+		mockup's. Their room is kept at rest, so showing them moves nothing. --}}
+		{{#if ready}}<span class="spycraft-weapon-card__tools">{{> spycraft-ready-buttons}}</span>{{/if}}
 		{{#if ammo}}{{#if @root.editable}}<button type="button" class="spycraft-file-button spycraft-file-button--ghost spycraft-weapon-card__reload" data-action="reloadWeapon" data-tooltip="{{localize 'spycraft.ammo.reloadHint'}}" aria-label="{{localize 'spycraft.ammo.reload'}}: {{name}}"><i class="fa-solid fa-rotate" inert></i><span>{{localize "spycraft.ammo.reload"}}</span></button>{{/if}}{{/if}}
 	</div>
 	{{/if}}

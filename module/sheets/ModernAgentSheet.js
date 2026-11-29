@@ -12,14 +12,51 @@ import { ALL_THEME_CLASSES, applyAgentFileTheme } from "./agent-file-theme.js";
 import { bindFilterButtons, bindSearchField, watchWidth } from "./actor-sheets.js";
 import { AgentSheet } from "./AgentSheet.js";
 import { pickSourceOptions } from "./gear-labels.js";
-import { VEHICLE_RECORD_HEADS } from "./gear-columns.js";
 import { inventoryEntry } from "../data-models/agent.js";
 import { emptyPickCategory, gearScope, loadZones, picksOverrun } from "../rules/gear-ledger.js";
 import { loadWeightOf } from "../rules/gear.js";
 import { attackKindOf } from "../rules/combat.js";
+import { weaponTypeKey } from "../rules/weapons.js";
+
+/**
+ * A vehicle's spec on the Gear list and the Wealth tab's Possessions, in reading order: what it is and holds, how it
+ * moves, how tough it is, then how far it goes. Each its record's key (Table 4.16–4.27, p238–246), the words before it, the long
+ * name a shortened one gives as its hint, and the words its value is set in.
+ */
+const VEHICLE_SPEC = Object.freeze([
+	{ key: "size", label: "spycraft.gearColumns.size" },
+	{ key: "occupancy", label: "spycraft.gearColumns.occupancy" },
+	{ key: "mph", label: "spycraft.agent.file.vehicleSpec.speed", value: "spycraft.agent.file.vehicleSpec.mph" },
+	{ key: "accelerationTurning", label: "spycraft.agent.file.vehicleSpec.accelerationTurning", hint: "spycraft.gearColumns.accelerationTurning" },
+	{ key: "defenseSave", label: "spycraft.gearColumns.defenseSave" },
+	{ key: "cargo", label: "spycraft.gearColumns.cargo" },
+	{ key: "rangeFuel", label: "spycraft.gearColumns.rangeFuel" }
+]);
 
 /** Past this many dice the tray shows a count rather than a die for each. */
 const TRAY_DICE = 8;
+
+/**
+ * Warnings that tell how the agent stands in play rather than a mistake in the build: a note, not a thing to fix. Each
+ * is drawn as a bold title and a line (spycraft.agent.file.note.<name>), then a link to the tab that deals with it. The
+ * Classic sheet draws the warning's own words.
+ */
+const NOTE_WARNINGS = new Map([
+	["spycraft.warnings.encumbered", { name: "encumbered", tab: "gear" }],
+	["spycraft.warnings.drained", { name: "drained", tab: "career" }],
+	["spycraft.warnings.ranksWaiting", { name: "ranksWaiting", tab: "main" }],
+	["spycraft.warnings.picksRestricted", { name: "picksRestricted", tab: "gear" }]
+]);
+
+/**
+ * "See your {tab}." split round the tab's name ("Gear tab"), so the name alone is the link.
+ * @param {string} tab The tab's id.
+ * @returns {{before: string, after: string, tabName: string}}
+ */
+function seeTab(tab) {
+	const [before = "", after = ""] = t("spycraft.agent.file.seeTab", { tab: "\u0000" }).split("\u0000");
+	return { before, after, tabName: t("spycraft.agent.file.tabLink", { name: t(`spycraft.agent.fileTabs.${tab}`) }) };
+}
 
 /**
  * Each die's outline in the tray, drawn on a 20-unit square, with its pip at the shape's middle: a d4 a triangle, a d6
@@ -168,14 +205,36 @@ export class ModernAgentSheet extends AgentSheet {
 		const context = await super._prepareContext(options);
 		if (context.start) return context;
 		const field = this.#fieldContext(context);
+		const kit = this.#gearTabContext(context);
 		return Object.assign(context, {
 			file: this.#fileContext(context),
 			field,
 			pins: this.#pinsContext(field),
 			pinCap: PIN_CAP,
 			powers: this.#abilitiesContext(context),
-			kit: this.#gearTabContext(context),
+			kit,
+			possessionItems: ModernAgentSheet.#possessionRows(context.possessionItems, kit.groups),
 			career: this.#careerContext(context)
+		});
+	}
+
+	/**
+	 * The Wealth tab's Possessions (p218): each item's details as the Gear list has them, on a line under its name with its
+	 * qualities, and whether Possessions or Lifestyle bought it, to read against the picks in the section's head.
+	 * @param {object[]} items The base sheet's possession rows.
+	 * @param {{rows: object[]}[]} groups The Gear list's groups (#gearTabContext).
+	 * @returns {object[]}
+	 */
+	static #possessionRows(items, groups) {
+		const listed = new Map(groups.flatMap((group) => group.rows.map((row) => [row.id, row])));
+		return items.map((item) => {
+			const row = listed.get(item.id);
+			if (!row) return item;
+			// A vehicle's spec sheet, each value after its name, then its notes; any other item's line of words.
+			const facts = row.spec
+				? [...row.spec.map(({ label, hint, value }) => ({ label, labelHint: hint, value })), ...(row.specNotes ?? []).map((value) => ({ value }))]
+				: row.details ? [{ value: row.details }] : [];
+			return { ...item, facts, qualities: row.qualities ?? [], sourceLabel: row.sourceLabel };
 		});
 	}
 
@@ -376,22 +435,34 @@ export class ModernAgentSheet extends AgentSheet {
 		const missionIds = new Set(mission.keys());
 		const sources = new Map(pickSourceOptions().map(({ value, label }) => [value, label]));
 		const armor = new Map(context.armor.map((row) => [row.id, row]));
-		const vehicles = new Map(context.vehicles.map((row) => [row.id, row]));
 		// Each row's pounds as the load counts them: a worn diving hardsuit's 8 lbs. underwater too (p286).
 		const underwater = this.actor.statuses.has("underwater");
-		const rows = gear.groups.flatMap((group) => group.items.map((row) => {
-			const item = this.actor.items.get(row.id);
-			const scope = gearScope(row, missionIds);
-			const pounds = item ? loadWeightOf(inventoryEntry(item), underwater) : null;
-			return {
-				...row,
-				...(mission.get(row.id) ?? {}),
-				scope,
-				weight: pounds > 0 ? Math.round(pounds * 10) / 10 : "—",
-				sourceLabel: row.source ? sources.get(row.source) ?? row.source : "",
-				details: this.#gearRowDetails(row, armor.get(row.id), vehicles.get(row.id))
-			};
+		// The list in groups by kind (Weapons, Armor, Gear…), each under its own head, so a vehicle's record isn't read
+		// against a pistol's. A vehicle's record is a line of named values under its name, as the Possessions draw it; every
+		// other item has its line of words.
+		const groups = gear.groups.filter((group) => group.items.length).map((group) => ({
+			type: group.type,
+			label: group.label,
+			rows: group.items.map((row) => {
+				const item = this.actor.items.get(row.id);
+				const scope = gearScope(row, missionIds);
+				const pounds = item ? loadWeightOf(inventoryEntry(item), underwater) : null;
+				const spec = group.type === "vehicle" && item ? ModernAgentSheet.#vehicleSpec(item) : null;
+				const category = mission.get(row.id)?.category ?? "";
+				return {
+					...row,
+					...(mission.get(row.id) ?? {}),
+					scope,
+					weight: pounds > 0 ? Math.round(pounds * 10) / 10 : "—",
+					sourceLabel: row.source ? sources.get(row.source) ?? row.source : "",
+					details: spec ? "" : this.#gearRowDetails(row, armor.get(row.id)),
+					spec,
+					// Under the spec sheet: its pick's category, then how the agent came by it (a pick's mode, upgrades).
+					specNotes: spec ? [category, ...(row.facts ?? []).filter((fact) => fact.extra).map((fact) => fact.value)].filter(Boolean) : []
+				};
+			})
 		}));
+		const rows = groups.flatMap((group) => group.rows);
 		const counts = {
 			mission: rows.filter((row) => row.scope === "mission").length,
 			owned: rows.filter((row) => row.scope === "owned").length,
@@ -411,7 +482,7 @@ export class ModernAgentSheet extends AgentSheet {
 				over: bar.over,
 				heavy
 			},
-			rows,
+			groups,
 			counts,
 			filter: this.#gearFilter ?? (counts.mission ? "mission" : "all"),
 			pickRows,
@@ -436,26 +507,34 @@ export class ModernAgentSheet extends AgentSheet {
 	}
 
 	/**
-	 * A gear row's line under its name: worn armor's facts (DR, resistances, Defense, ACP, Speed, Notice DC), a vehicle's
-	 * record (size to range and fuel, as the Classic sheet's columns), or the row's own short line.
+	 * A gear row's line of words: worn armor's facts (DR, resistances, Defense, ACP, Speed, Notice DC), or the row's own
+	 * short line (a weapon's damage, error/threat, attack and shots). It sits beside the name when it fits, else under it,
+	 * wrapping.
 	 * @param {object} row An inventory row.
 	 * @param {object} [armor] Its worn armor's entry (context.armor).
-	 * @param {object} [vehicle] Its vehicle's entry (context.vehicles).
 	 * @returns {string}
 	 */
-	#gearRowDetails(row, armor, vehicle) {
-		if (armor) {
-			const { resistances, notice } = armor.facts;
-			const fact = new Map(ModernAgentSheet.#armorFacts(armor.facts).map(({ key, label, value }) => [key, `${label} ${value}`]));
-			return [fact.get("dr"), resistances, fact.get("defense"), fact.get("acp"), fact.get("speed"), notice ? `${t("spycraft.gearColumns.noticeDc")} ${notice}` : ""]
-				.filter(Boolean).join(" · ");
-		}
-		if (vehicle) {
-			const heads = [...VEHICLE_RECORD_HEADS.head, ...VEHICLE_RECORD_HEADS.band];
-			const values = [...vehicle.columns, ...vehicle.band];
-			return heads.map((head, index) => (values[index] || values[index] === 0 ? `${t(head.short)} ${values[index]}` : "")).filter(Boolean).join(" · ");
-		}
-		return row.info ?? "";
+	#gearRowDetails(row, armor) {
+		if (!armor) return row.info ?? "";
+		const { resistances, notice } = armor.facts;
+		const fact = new Map(ModernAgentSheet.#armorFacts(armor.facts).map(({ key, label, value }) => [key, `${label} ${value}`]));
+		return [fact.get("dr"), resistances, fact.get("defense"), fact.get("acp"), fact.get("speed"), notice ? `${t("spycraft.gearColumns.noticeDc")} ${notice}` : ""]
+			.filter(Boolean).join(" · ");
+	}
+
+	/**
+	 * A vehicle's spec sheet: its record's values, each under its full name, those it has (VEHICLE_SPEC). A tractor-trailer's
+	 * are the rig's, with its sleeper cab and trailers (Table 4.19, p240; M120).
+	 * @param {Item} vehicle
+	 * @returns {{label: string, hint: string, value: string}[]}
+	 */
+	static #vehicleSpec(vehicle) {
+		const system = vehicle.system;
+		return VEHICLE_SPEC.map(({ key, label, hint, value }) => {
+			const raw = system.equipped?.[key] ?? system[key];
+			if (!raw && raw !== 0) return null;
+			return { label: t(label), hint: hint ? t(hint) : "", value: value ? t(value, { [key]: raw }) : String(raw) };
+		}).filter(Boolean);
 	}
 
 	/**
@@ -596,13 +675,12 @@ export class ModernAgentSheet extends AgentSheet {
 		const kinds = { featStance: "stance", featAction: "action", featMove: "move" };
 		const sources = sourceList();
 		// The actions by where they're from, one that two sources give shown once with both counts (Witty's and Playboy's
-		// charm, p23, p26; module/rules/action-groups.js).
+		// charm, p23, p26; module/rules/action-groups.js). Each carries its source's text from the GC's import of the book
+		// alone, never the system's own description: until the book is imported, an action has nothing to open on.
 		const entries = [
-			...context.classes.flatMap((cls) => cls.abilities.map((ability) => ({
-				source: ability.text, buttons: ability.buttons, text: ability.hasText && { book: ability.book, description: ability.description }
-			}))),
-			...context.feats.map((feat) => ({ source: feat.name, buttons: feat.buttons, text: feat.description && { description: feat.description } })),
-			...context.originRows.map((origin) => ({ source: origin.name, buttons: origin.buttons, text: origin.description && { description: origin.description } }))
+			...context.classes.flatMap((cls) => cls.abilities.map((ability) => ({ source: ability.text, buttons: ability.buttons, text: ability.book && { book: ability.book } }))),
+			...context.feats.map((feat) => ({ source: feat.name, buttons: feat.buttons, text: feat.book && { book: feat.book } })),
+			...context.originRows.map((origin) => ({ source: origin.name, buttons: origin.buttons, text: origin.book && { book: origin.book } }))
 		];
 		// What each action's source says, to open under its row: a merged action's every source's, each once.
 		const texts = new Map(entries.flatMap(({ source, buttons, text }) => (text ? buttons.map((button) => [button.ref, { source, ...text }]) : [])));
@@ -622,15 +700,22 @@ export class ModernAgentSheet extends AgentSheet {
 		const [unarmed, melee, ranged] = context.attacks.rows;
 		const bases = { melee, ranged };
 		const knowledge = context.checks[0];
+		// Attribute damage held, named in its cell's hint; the fields are under the strip (p19).
+		const damage = new Map(context.combat.attributeDamage.map((row) => [row.key, row]));
 		return {
-			attributes: context.attributes.map((attribute) => ({
-				...attribute,
-				modLabel: attribute.conditions ? attribute.tempModLabel : attribute.permanentModLabel,
-				score: attribute.conditions ? attribute.tempValue : attribute.permanent,
-				tooltip: attribute.conditions
-					? `${attribute.label}. ${t("spycraft.agent.file.attributeTemp", { score: attribute.permanent, mod: attribute.permanentModLabel })}`
-					: attribute.label
-			})),
+			attributes: context.attributes.map((attribute) => {
+				const held = damage.get(attribute.key);
+				return {
+					...attribute,
+					modLabel: attribute.conditions ? attribute.tempModLabel : attribute.permanentModLabel,
+					score: attribute.conditions ? attribute.tempValue : attribute.permanent,
+					tooltip: [
+						attribute.label,
+						attribute.conditions && t("spycraft.agent.file.attributeTemp", { score: attribute.permanent, mod: attribute.permanentModLabel }),
+						(held?.temporary || held?.permanent) && t("spycraft.combat.attributeDamaged", held)
+					].filter(Boolean).join(". ")
+				};
+			}),
 			skills: rows,
 			knowledge: { ...knowledge, search: knowledge.short.toLocaleLowerCase(game.i18n.lang) },
 			skillFilter: filter,
@@ -665,10 +750,15 @@ export class ModernAgentSheet extends AgentSheet {
 	 * @returns {object}
 	 */
 	#weaponCard(weapon, bases = {}) {
-		const kind = attackKindOf(this.actor.items.get(weapon.id)?.system);
+		const system = this.actor.items.get(weapon.id)?.system;
+		const kind = attackKindOf(system);
 		const base = ["unarmed", "melee"].includes(kind) ? bases.melee : bases.ranged;
+		const typeKey = weaponTypeKey(system ?? {});
 		return {
 			...weapon,
+			// What kind of weapon it is (Holdout Pistol, Knife), first on the dim line under the name: a model's name alone
+			// doesn't say.
+			weaponType: typeKey ? t(typeKey) : "",
 			errorThreat: weapon.errorThreat ? String(weapon.errorThreat).replace(/\s*\/\s*/g, " / ") : weapon.errorThreat,
 			// The attack pill's words, as the shared attack button's (attack-button.hbs): an explosive's own (set it, build it).
 			rollHint: t(weapon.attackHint),
@@ -705,12 +795,31 @@ export class ModernAgentSheet extends AgentSheet {
 		const dice = context.actionDice;
 		const value = system.actionDice.value;
 		const shown = Math.max(dice.start, value);
-		const warnings = context.header?.warnings?.length ?? 0;
+		// The warnings, the build's mistakes first, then the notes on how the agent stands in play (a heavy load), which
+		// aren't mistakes and aren't counted as things to fix.
+		const listed = system.warnings.map(({ key, data }) => {
+			const note = NOTE_WARNINGS.get(key);
+			// A mistake's bold title ("Picks overspent."), by its key under spycraft.warnings; none if it has none.
+			if (!note) {
+				const title = `spycraft.agent.file.fixTitle.${key.replace(/^spycraft\.warnings\./, "")}`;
+				return { text: t(key, data), note: false, title: game.i18n.has(title) ? t(title) : "" };
+			}
+			const words = `spycraft.agent.file.note.${note.name}`;
+			return { text: t(key, data), note: true, title: t(`${words}.title`), body: t(`${words}.body`, data), tab: note.tab, see: seeTab(note.tab) };
+		});
+		const warnings = [...listed.filter((entry) => !entry.note), ...listed.filter((entry) => entry.note)];
+		const fixes = warnings.filter((entry) => !entry.note).length;
+		const notes = warnings.length - fixes;
+		const parts = [];
+		if (fixes) parts.push(fixes === 1 ? t("spycraft.agent.file.thingToFix") : t("spycraft.agent.file.thingsToFix", { count: fixes }));
+		if (notes) parts.push(notes === 1 ? t("spycraft.agent.file.oneNote") : t("spycraft.agent.file.notes", { count: notes }));
 		return {
 			codeName: system.details.codeName?.trim() || "",
 			stamp: this.#stamp(),
-			// The warnings' folded line (header.hbs).
-			warningsLine: warnings === 1 ? t("spycraft.agent.file.thingToFix") : t("spycraft.agent.file.thingsToFix", { count: warnings }),
+			// The warnings' folded line (header.hbs); amber, not red, when nothing needs fixing.
+			warnings,
+			warningsLine: parts.join(" · "),
+			warningsNotesOnly: !fixes,
 			meters: {
 				health: [
 					// Blood of Heroes' temporary vitality, a second slice past the value (p84).
@@ -784,8 +893,8 @@ export class ModernAgentSheet extends AgentSheet {
 	}
 
 	/**
-	 * The Gear list's filter: this mission's gear, what's owned, or all. It hides rows without a redraw, and keeps what
-	 * was picked across the next one.
+	 * The Gear list's filter: this mission's gear, what's owned, or all. It hides rows without a redraw, and a kind's head
+	 * when it leaves that kind none, and keeps what was picked across the next one.
 	 * @param {string} [initial]
 	 */
 	#bindGearFilter(initial) {
@@ -797,6 +906,14 @@ export class ModernAgentSheet extends AgentSheet {
 			const rows = [...tab.querySelectorAll(".spycraft-file-gear__list > .spycraft-file-gear-row")];
 			for (const row of rows) row.hidden = filter !== "all" && row.dataset.scope !== filter;
 			if (none) none.hidden = rows.some((row) => !row.hidden);
+			// A head stands over the rows after it, up to the next head.
+			let head = null;
+			for (const entry of tab.querySelectorAll(".spycraft-file-gear__list > :is([data-gear-group], .spycraft-file-gear-row)")) {
+				if (entry.matches("[data-gear-group]")) {
+					head = entry;
+					head.hidden = true;
+				} else if (head && !entry.hidden) head.hidden = false;
+			}
 		};
 		bindFilterButtons(tab, "gear", this.#gearFilter ?? initial ?? "all", (choice) => { this.#gearFilter = choice; }, () => {
 			apply();
@@ -948,5 +1065,7 @@ export class ModernAgentSheet extends AgentSheet {
 	 */
 	#markTab(tab) {
 		this.element?.classList.toggle("spycraft-file--field", tab === "main");
+		// A warning's note says "See below." in place of its link on the tab it points to (header.hbs).
+		if (this.element) this.element.dataset.fileTab = tab;
 	}
 }

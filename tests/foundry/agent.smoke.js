@@ -7,11 +7,14 @@
  */
 import { weaponsOf } from "../../module/actions/attack.js";
 import { IMPORT_MACRO_IMG } from "../../module/importer/macro.js";
+import { bookKey, forgetBookText, setBookTextForTests } from "../../module/importer/book-text.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { SKILLS } from "../../module/config.js";
 import { signed } from "../../module/i18n.js";
-import { answerDialog, describe, expect, giveItems, importFromPack, it, lastCard, makeActor, renderSheet, sceneWithTokens, stage, waitFor } from "./harness.js";
+import {
+	answerDialog, createInOrder, describe, expect, fromPack, giveItems, importFromPack, it, lastCard, makeActor, renderSheet, sceneWithTokens, stage, waitFor
+} from "./harness.js";
 import {
 	BUY, boughtAttributes, change, click, fillNext, find, flagOf, giveFeats, loc, newMessage, openTab, openWindow, pause, redraw, setEditMode, setSetting, warningKeys
 } from "./helpers.js";
@@ -20,6 +23,19 @@ import { checkSheet, expectClean } from "./sheet-checks.js";
 /** A new agent with bought scores. */
 function agent(scores = BUY, system = {}) {
 	return makeActor("agent", { system: { attributes: boughtAttributes(scores), ...system } });
+}
+
+/**
+ * Give an agent pack entries linked to them, as the builder and a drop do, so the book's text (keyed by the entry,
+ * bookKey) reaches them; giveItems' copies aren't linked. A feat's prerequisites are waived, as giveFeats does.
+ * @returns {Promise<Item[]>}
+ */
+async function giveLinked(actor, pack, names) {
+	const data = await Promise.all([].concat(names).map(async (name) => {
+		const entry = await fromPack(pack, name);
+		return foundry.utils.mergeObject(entry.toObject(), { _stats: { compendiumSource: entry.uuid }, ...(entry.type === "feat" ? { "system.waived": true } : {}) });
+	}));
+	return createInOrder(actor, "Item", data);
 }
 
 /** The agent's owned item of a type and name. */
@@ -836,6 +852,10 @@ describe("agent", () => {
 		const { capacity } = pistol.system.ammoState;
 		expect(find(card(), ".spycraft-weapon-card__ammo-text").textContent.replace(/\s+/g, " ").trim(), "code, shots and reloads on one line").toMatch(new RegExp(`· /${capacity} shots ·`));
 		expect(find(sheet, `.spycraft-weapon-card[data-item-id="${club.id}"]`).querySelector("input[data-item-field]"), "no ammunition without an ammo code").toBe(null);
+		// Each line starts with what kind of weapon it is: the pistol's category, the club's (a blunt weapon with no
+		// sub-category) on a line of its own.
+		expect(find(card(), ".spycraft-weapon-card__ammo-text").textContent.trim(), "the pistol's type first").toMatch(new RegExp(`^${game.i18n.localize("spycraft.weaponCategories.servicePistol")} · `));
+		expect(find(sheet, `.spycraft-weapon-card[data-item-id="${club.id}"] .spycraft-weapon-card__type`).textContent, "the club's type").toBe(game.i18n.localize("spycraft.weaponCategories.blunt"));
 		// The last card is the unarmed attack; the base attacks are closed under the list.
 		expect(tab.querySelector(".spycraft-weapons > :last-child").classList.contains("spycraft-weapon-card--unarmed")).toBe(true);
 
@@ -850,20 +870,29 @@ describe("agent", () => {
 
 	it("gathers every stance and action into the Field tab's Actions", async () => {
 		const actor = await makeActor("agent");
-		await giveFeats(actor, ["Vital Points Basics"]);
+		await giveLinked(actor, "feats", "Vital Points Basics");
 		await waitFor(() => actor.system.rules.some((rule) => rule.kind === "stance"), { message: "the feat's stance" });
+		forgetBookText();
 		const sheet = await renderSheet(actor);
 		await openTab(sheet, "main");
 		const fieldStance = () => find(sheet, ".tab[data-tab=main] .spycraft-file-actions [data-action=featStance]");
 		expect(fieldStance().dataset.tooltip, "where it's from").toContain("Vital Points Basics");
 		expect(fieldStance().getAttribute("aria-pressed")).toBe("false");
-		// Its row opens on the feat's own description.
+		// With no import its row has nothing to open, not even the feat's own description; once the book is imported it
+		// opens on the book's words, the opening sentence as flavor.
+		const fold = () => fieldStance().closest(".spycraft-file-actions__item").querySelector(".spycraft-file-actions__fold");
+		expect(fold(), "no fold with no import").toBeNull();
 		const feat = actor.items.find((item) => item.name === "Vital Points Basics");
-		const featText = new DOMParser().parseFromString(feat.system.description, "text/html").body.textContent.trim().slice(0, 40);
-		expect(featText, "the feat has a description").toBeTruthy();
-		const fold = fieldStance().closest(".spycraft-file-actions__item").querySelector(".spycraft-file-actions__fold");
-		expect(fold.open, "closed at first").toBe(false);
-		expect(fold.querySelector(".spycraft-ability__text").textContent, "the feat's description").toContain(featText);
+		try {
+			setBookTextForTests({ [bookKey(feat)]: { page: 1, text: "Smoke flavor sentence.\n\nSmoke: a paraphrase of the feat's benefit." } });
+			await redraw(sheet, () => sheet.render());
+			expect(fold().open, "closed at first").toBe(false);
+			expect(fold().querySelector(".spycraft-ability__flavor")?.textContent.trim(), "the book's flavor").toBe("Smoke flavor sentence.");
+			expect(fold().querySelector(".spycraft-ability__text").textContent, "the book's text").toContain("a paraphrase of the feat's benefit");
+		} finally {
+			forgetBookText();
+		}
+		await redraw(sheet, () => sheet.render());
 		const ref = fieldStance().dataset.ref;
 		await redraw(sheet, () => fieldStance().click());
 		await waitFor(() => actor.system.stance === ref, { message: "the stance taken" });
@@ -877,13 +906,22 @@ describe("agent", () => {
 	it("shows the charm Witty and Playboy both give once, with both uses, under both names (p23, p26, p31)", async () => {
 		const { spendRuleUses } = await import("../../module/actions/feat-rules.js");
 		const actor = await makeActor("agent");
-		await giveItems(actor, "talents", "Witty");
-		await giveItems(actor, "specialties", "Playboy");
+		await giveLinked(actor, "talents", "Witty");
+		await giveLinked(actor, "specialties", "Playboy");
 		const charms = () => actor.system.rules.filter((rule) => rule.kind === "action" && rule.key === "charm");
 		await waitFor(() => charms().length === 2, { message: "both charms" });
 		const [wittys, playboys] = ["Witty", "Playboy"].map((name) => charms().find((rule) => rule.name === name));
-		const sheet = await renderSheet(actor);
-		await openTab(sheet, "main");
+		// The book imported for both while the sheet is drawn, so the merged row opens on each one's words (checked before
+		// any redraw).
+		let sheet;
+		try {
+			setBookTextForTests(Object.fromEntries(actor.items.filter((item) => ["talent", "specialty"].includes(item.type))
+				.map((item) => [bookKey(item), { page: 1, text: `Smoke: ${item.name}'s paraphrase.` }])));
+			sheet = await renderSheet(actor);
+			await openTab(sheet, "main");
+		} finally {
+			forgetBookText();
+		}
 		const tab = () => find(sheet, ".tab[data-tab=main]");
 		const charmButtons = () => [...tab().querySelectorAll(".spycraft-file-actions [data-action=featAction]")]
 			.filter((button) => [wittys.ref, playboys.ref].includes(button.dataset.ref));
@@ -1165,8 +1203,8 @@ describe("agent", () => {
 		const tab = await openTab(sheet, "gear");
 		// The car is a gear row, its numbers from Size to Range/Fuel on the line under it (p502).
 		const carRow = find(tab, `.spycraft-file-gear-row[data-item-id="${car.id}"]`);
-		const facts = find(carRow, ".spycraft-file-gear-row__info").textContent;
-		for (const head of ["spycraft.gearColumns.size", "spycraft.gearColumns.mph", "spycraft.agent.record.rangeFuel"]) expect(facts, head).toContain(loc(head));
+		const facts = find(carRow, ".spycraft-file-gear-row__notes").textContent;
+		for (const head of ["spycraft.gearColumns.size", "spycraft.agent.file.vehicleSpec.speed", "spycraft.gearColumns.rangeFuel"]) expect(facts, head).toContain(loc(head));
 		expect(tab.querySelector(".spycraft-vehicle-list"), "no vehicle table").toBe(null);
 		const weapons = find(tab, ".spycraft-weapons--vehicle");
 		find(weapons, `.spycraft-weapon-card[data-item-id="${gun.id}"] [data-action=rollAttack]`);
@@ -1176,6 +1214,28 @@ describe("agent", () => {
 		const field = find(sheet, ".tab[data-tab=main]");
 		expect(field.querySelector(`[data-item-id="${gun.id}"], [data-item-id="${mount.id}"], .spycraft-vehicle-list`), "no vehicle or its weapons on the Field tab").toBe(null);
 		expectClean(tab, "the Gear tab with vehicles");
+	});
+
+	it("shows each Possession's numbers and what bought it on the Wealth tab", async () => {
+		const actor = await makeActor("agent");
+		const [pistol] = await giveItems(actor, "weapons", "Beretta 92, 9mm P");
+		const [car] = await giveItems(actor, "vehicles", "Car, compact");
+		await pistol.update({ "system.pick.source": "possession" });
+		await car.update({ "system.pick.source": "lifestyle" });
+		const sheet = await renderSheet(actor);
+		const tab = await openTab(sheet, "wealth");
+		const row = (item) => find(tab, `.spycraft-file-possession[data-item-id="${item.id}"]`);
+		// Under each name, its details as the Gear list has them: a weapon's line, a vehicle's spec, label before value (p218).
+		const gearLine = find(sheet, `.tab[data-tab=gear] .spycraft-file-gear-row[data-item-id="${pistol.id}"]`).textContent;
+		const pistolLine = find(row(pistol), ".spycraft-file-possession__facts").textContent;
+		expect(pistolLine, "the pistol's damage").toContain(String(pistol.system.damageText ?? pistol.system.damage));
+		expect(gearLine, "as on the Gear list").toContain(pistolLine.split(" · ")[0]);
+		const spec = [...row(car).querySelectorAll(".spycraft-file-possession__fact--pair")].map((fact) => fact.textContent.trim());
+		expect(spec.some((fact) => fact.startsWith(loc("spycraft.gearColumns.size"))), `the car's Size (${spec})`).toBe(true);
+		// Which of Possessions or Lifestyle bought each, to read against the picks in the head.
+		expect(find(row(pistol), ".spycraft-ops__chip").textContent.trim()).toBe(loc("spycraft.pickSources.possession"));
+		expect(find(row(car), ".spycraft-ops__chip").textContent.trim()).toBe(loc("spycraft.pickSources.lifestyle"));
+		expectClean(tab, "the Wealth tab's Possessions");
 	});
 
 	it("lays out the Gear tab: the checks and the load first, the rest closed until opened, a row's menu (M152)", async () => {
@@ -1215,11 +1275,18 @@ describe("agent", () => {
 		filter("owned").click();
 		expect(find(tab, ".spycraft-file-gear__list"), "no redraw").toBe(list);
 		expect([gearRow(pistol).hidden, gearRow(kit).hidden], "the kit alone").toEqual([true, false]);
+		// Each kind under its own head, a head the filter leaves empty hidden with its rows.
+		const kinds = () => [...find(sheet, ".tab[data-tab=gear]").querySelectorAll(".spycraft-file-gear__list > [data-gear-group]")].filter((head) => !head.hidden).map((head) => head.dataset.gearGroup);
+		expect(kinds(), "the kit's kind alone").toEqual([kit.type]);
 		await redraw(sheet, () => actor.update({ "system.xp": actor.system.xp + 1 }));
 		expect(filter("owned").getAttribute("aria-pressed"), "kept").toBe("true");
 		expect([gearRow(pistol).hidden, gearRow(kit).hidden], "and applied").toEqual([true, false]);
 		filter("all").click();
 		expect([gearRow(pistol).hidden, gearRow(kit).hidden], "both").toEqual([false, false]);
+		expect(kinds(), "the kinds in order").toEqual(["weapon", "armor", kit.type]);
+		// A weapon and armor keep their line of words; only a vehicle has a spec line under it.
+		expect(find(gearRow(pistol), ".spycraft-file-gear-row__info").textContent, "the weapon's damage on its line").toContain(String(pistol.system.damageText ?? pistol.system.damage));
+		expect(find(sheet, ".tab[data-tab=gear]").querySelector(".spycraft-file-gear-row__notes"), "no spec line without a vehicle").toBe(null);
 
 		stage("closed until opened, and kept open through a redraw");
 		const folds = [...tab.querySelectorAll("details.spycraft-file-fold")];

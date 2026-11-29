@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ATTRIBUTES, PROFICIENCIES } from "../../module/config.js";
 import { readPack } from "../../scripts/files.js";
@@ -10,11 +12,13 @@ import {
 	VEHICLE_WEAPON_TYPES,
 	WEAPON_CATEGORIES,
 	WEAPON_QUALITIES,
+	WEAPON_SUB_CATEGORIES,
 	attackAsOf,
 	attackBasics,
 	fireModes,
 	upgradeLocations,
-	vehicleWeaponType
+	vehicleWeaponType,
+	weaponTypeKey
 } from "../../module/rules/weapons.js";
 
 describe("Table 4.77: weapon basics (p301)", () => {
@@ -134,5 +138,40 @@ describe("weapons attacked with by their own proficiency (M137, p252)", () => {
 		expect(attackAsOf({ proficiency: "lasso", attribute: "dex" }, known)).toBeNull();
 		expect(attackAsOf(undefined, known)).toBeNull();
 		expect(attackBasics("blunt", { proficiencies: [], as: null })).toMatchObject({ attribute: "str", penalty: -2 });
+	});
+});
+describe("weaponTypeKey: what kind of weapon a row says it is (p227, p301)", () => {
+	const lang = JSON.parse(readFileSync(join(import.meta.dirname, "../../languages/en.json"), "utf8"));
+	const words = (key) => key.split(".").reduce((node, part) => node?.[part], lang);
+
+	it("names a firearm or explosive by its category", () => {
+		expect(weaponTypeKey({ category: "holdoutPistol" })).toBe("spycraft.weaponCategories.holdoutPistol");
+		expect(weaponTypeKey({ category: "explosive", subCategory: "" })).toBe("spycraft.weaponCategories.explosive");
+	});
+
+	it("names a melee or hurled weapon by its sub-category, whatever its case", () => {
+		expect(weaponTypeKey({ category: "edged", subCategory: "KN" })).toBe("spycraft.weaponSubCategories.KN");
+		expect(weaponTypeKey({ category: "hurled", subCategory: " hg " })).toBe("spycraft.weaponSubCategories.HG");
+		expect(weaponTypeKey({ category: "exoticEdged", subCategory: "XX" })).toBe("spycraft.weaponCategories.exoticEdged");
+	});
+
+	it("names no type for Unarmed, a vehicle weapon (its name is its type) or an unknown category", () => {
+		expect(weaponTypeKey({ category: "unarmed" })).toBe("");
+		expect(weaponTypeKey({ category: "vehicle", subCategory: "cannon" })).toBe("");
+		expect(weaponTypeKey({ category: "toString" })).toBe("");
+		expect(weaponTypeKey()).toBe("");
+	});
+
+	it("has words in en.json for every category and sub-category", () => {
+		for (const category of Object.keys(WEAPON_CATEGORIES)) {
+			const key = weaponTypeKey({ category });
+			if (key) expect(typeof words(key), key).toBe("string");
+		}
+		for (const sub of WEAPON_SUB_CATEGORIES) expect(typeof words(`spycraft.weaponSubCategories.${sub}`), sub).toBe("string");
+	});
+
+	it("knows every sub-category the weapons pack uses", () => {
+		const used = new Set([...readPack("weapons").values()].map((doc) => doc.system?.category === "vehicle" ? "" : doc.system?.subCategory).filter(Boolean));
+		for (const sub of used) expect(WEAPON_SUB_CATEGORIES, sub).toContain(sub);
 	});
 });

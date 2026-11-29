@@ -19,10 +19,20 @@ draws its own Wealth panels. --}}
 				{{#each wealthStats}}
 				<tr>
 					<th scope="row"><label for="{{@root.rootId}}-wealth-{{key}}">{{label}}</label></th>
-					<td class="spycraft-file-wealth__rank"><input type="number" id="{{@root.rootId}}-wealth-{{key}}" class="spycraft-inline-edit" name="system.wealth.{{key}}" value="{{value}}" min="1" max="10" step="1"></td>
+					{{!-- The rank bought, and beside it what origin and feat bonuses add, since the row buys the total. --}}
+					<td class="spycraft-file-wealth__rank"><span class="spycraft-file-wealth__rank-line"><input type="number" id="{{@root.rootId}}-wealth-{{key}}" class="spycraft-inline-edit" name="system.wealth.{{key}}" value="{{value}}" min="1" max="10" step="1">{{#if bonusLabel}}<span class="spycraft-file-wealth__bonus" data-tooltip="{{bonusHint}}">{{bonusLabel}}</span>{{/if}}</span></td>
 					<td class="spycraft-file-wealth__buys">
 						{{#if (eq key "lifestyle")}}
 						{{localize "spycraft.agent.housing"}}: {{localize "spycraft.agent.housingValue" count=@root.system.wealth.housing}} · {{localize "spycraft.agent.vehicle"}}: {{localize "spycraft.agent.vehicleValue" caliber=@root.vehicleLabel}} · <span data-tooltip="{{localize 'spycraft.agent.appearanceHint'}}">{{localize "spycraft.agent.appearanceMod"}} <b>{{@root.appearanceLabel}}</b></span>
+						{{!-- Lifestyles 5 and 10's other choice (Table 4.1 *, p218), opened for the vehicles and homes taken instead. --}}
+						{{#if @root.system.wealth.alternatives}}
+						<details class="spycraft-file-wealth__choice" data-keep-open="wealth:lifestyle">
+							<summary><span>{{localize "spycraft.agent.file.lifestyleChoice" count=@root.system.wealth.alternatives}}</span></summary>
+							<dl class="spycraft-facts">
+								{{#with @root}}{{> spycraft-lifestyle-instead}}{{/with}}
+							</dl>
+						</details>
+						{{/if}}
 						{{else if (eq key "spendingCash")}}
 						{{localize "spycraft.agent.missionCash"}}: <b>${{@root.cashLabel}}</b> · <span data-tooltip="{{localize 'spycraft.cash.onHandHint'}}">{{localize "spycraft.cash.onHand"}}: <b>{{@root.onHandLabel}}</b></span>
 						{{else if (eq key "possessions")}}
@@ -39,15 +49,6 @@ draws its own Wealth panels. --}}
 				</tr>
 			</tbody>
 		</table>
-		{{!-- Lifestyles 5 and 10's alternatives (Table 4.1 *, p218), and in edit mode the homes kept instead. --}}
-		{{#if system.wealth.alternatives}}
-		<details class="spycraft-file-more" data-keep-open="wealth:lifestyle">
-			<summary>{{localize "spycraft.agent.alternatives"}}</summary>
-			<dl class="spycraft-facts">
-				{{> spycraft-lifestyle-facts}}
-			</dl>
-		</details>
-		{{/if}}
 		{{!-- Money and standing in the field (p222–224), and moving Wealth between missions (p217). --}}
 		{{#if editable}}
 		<div class="spycraft-ops__bar spycraft-file-wealth__actions">
@@ -65,16 +66,24 @@ draws its own Wealth panels. --}}
 			{{localize "spycraft.wealth.possessions"}}
 			<span class="spycraft-file-head__end">{{localize "spycraft.agent.possessions"}}: {{system.wealth.possessionPicks}}</span>
 		</h2>
-		{{!-- The gear from Possessions or Lifestyle (p218), each item's Caliber, and a weapon's draw/holster buttons (p358). --}}
+		{{!-- The gear from Possessions or Lifestyle (p218): each item's picture and name, a weapon's draw/holster buttons
+		(p358), which of the two bought it and its Caliber; under the name its details as the Gear list has them (a vehicle's
+		spec, each value after its name) and its qualities (ModernAgentSheet#possessionRows). --}}
 		{{#if possessionItems.length}}
 		<ul class="spycraft-list spycraft-file-possessions">
 			{{#each possessionItems}}
-			<li class="spycraft-list__row" data-item-id="{{id}}">
+			<li class="spycraft-list__row spycraft-file-possession" data-item-id="{{id}}">
 				<img class="spycraft-file-class__img" src="{{img}}" alt="">
-				<button type="button" class="spycraft-file-row-name spycraft-item__name" data-action="editItem">{{name}}</button>
-				{{#if ready}}<span class="spycraft-ready-group">{{> spycraft-ready-buttons}}</span>{{/if}}
-				<span class="spycraft-file-row__spacer"></span>
-				<span class="spycraft-file-note" data-tooltip="{{localize 'spycraft.gearColumns.caliber'}}">{{localize "spycraft.gearColumns.caliber"}} {{caliber}}</span>
+				<span class="spycraft-file-possession__line">
+					<button type="button" class="spycraft-file-row-name spycraft-item__name" data-action="editItem">{{name}}</button>
+					{{#if ready}}<span class="spycraft-ready-group">{{> spycraft-ready-buttons}}</span>{{/if}}
+					<span class="spycraft-file-row__spacer"></span>
+					{{#if sourceLabel}}<span class="spycraft-ops__chip spycraft-ops__chip--muted">{{sourceLabel}}</span>{{/if}}
+					<span class="spycraft-file-note"><span data-tooltip="{{localize 'spycraft.gearColumns.caliber'}}">{{localize "spycraft.gearColumns.caliber"}} {{caliber}}</span></span>
+				</span>
+				{{#if (or facts.length qualities.length)}}
+				<p class="spycraft-file-possession__facts">{{#each facts}}{{#unless @first}} · {{/unless}}<span class="spycraft-file-possession__fact{{#if label}} spycraft-file-possession__fact--pair{{/if}}">{{#if label}}<span class="spycraft-file-possession__label"{{#if labelHint}} data-tooltip="{{labelHint}}"{{/if}}>{{label}}</span> {{/if}}<span class="spycraft-file-possession__value">{{value}}</span></span>{{/each}}{{#if qualities.length}}{{#if facts.length}} · {{/if}}{{> spycraft-quality-tags}}{{/if}}</p>
+				{{/if}}
 			</li>
 			{{/each}}
 		</ul>

@@ -6,7 +6,8 @@ shows them as its own ticks, source dropdown and Delete. The Classic sheet's Bac
 instead. --}}
 {{#*inline "spycraft-file-gear-row"}}
 {{!-- A gear row, a subgrid of its list: the name and what's true of it, Caliber, where it came from, weight, and its
-menu or edit mode's controls; its details under it, or on its line when there's room (ModernAgentSheet#fitGearLines). --}}
+menu or edit mode's controls; under it a vehicle's spec sheet, or any other item's line of words, on its line when
+there's room (ModernAgentSheet#fitGearLines). --}}
 <li class="spycraft-file-row spycraft-file-gear-row{{#if overCaliber}} spycraft-item--unmet{{/if}}{{#if unassigned}} spycraft-item--unassigned{{/if}}" data-item-id="{{id}}" data-source="{{source}}" data-scope="{{scope}}" data-inventory>
 	<span class="spycraft-file-gear-row__main">
 		<button type="button" class="spycraft-file-row-name" data-action="editItem">{{name}}</button>
@@ -34,7 +35,15 @@ menu or edit mode's controls; its details under it, or on its line when there's 
 		<button type="button" class="spycraft-plain-button spycraft-icon spycraft-play-only spycraft-file-gear-row__menu" data-gear-menu aria-haspopup="menu" aria-label="{{localize 'spycraft.agent.file.rowMenu' name=name}}" data-tooltip="{{localize 'spycraft.agent.file.rowMenuHint'}}"><i class="fa-solid fa-ellipsis-vertical" inert></i></button>
 		{{/if}}
 	</span>
-	{{#if (or details qualities.length category)}}<p class="spycraft-list__more spycraft-file-gear-row__info">{{#if category}}{{category}}{{#if (or details qualities.length)}} · {{/if}}{{/if}}{{details}}{{#if qualities.length}}{{#if details}} · {{/if}}{{> spycraft-quality-tags}}{{/if}}</p>{{/if}}
+	{{#if spec}}
+	{{!-- A vehicle's spec under its name as the Wealth tab's Possessions draw it (wealth.hbs): each value after its name
+	in small capitals, a line breaking between them, never inside one; then its category, its pick's mode and upgrades,
+	and its qualities. --}}
+	<p class="spycraft-file-gear-row__notes spycraft-file-possession__facts">{{#each spec}}{{#unless @first}} · {{/unless}}<span class="spycraft-file-possession__fact spycraft-file-possession__fact--pair"><span class="spycraft-file-possession__label"{{#if hint}} data-tooltip="{{hint}}"{{/if}}>{{label}}</span> <span class="spycraft-file-possession__value">{{value}}</span></span>{{/each}}{{#each specNotes}} · {{this}}{{/each}}{{#if qualities.length}} · {{> spycraft-quality-tags}}{{/if}}</p>
+	{{else if (or details qualities.length category)}}
+	{{!-- Any other item: its line of words, on its line when there's room, else under it, wrapping rather than cut off. --}}
+	<p class="spycraft-list__more spycraft-file-gear-row__info">{{#if category}}{{category}}{{#if (or details qualities.length)}} · {{/if}}{{/if}}{{details}}{{#if qualities.length}}{{#if details}} · {{/if}}{{> spycraft-quality-tags}}{{/if}}</p>
+	{{/if}}
 </li>
 {{/inline}}
 
@@ -85,7 +94,11 @@ menu or edit mode's controls; its details under it, or on its line when there's 
 						<span>{{localize "spycraft.agent.file.gearCols.lb"}}</span>
 						<span></span>
 					</li>
-					{{#each kit.rows}}{{> spycraft-file-gear-row}}{{/each}}
+					{{#each kit.groups}}
+					{{!-- Each kind under its own head (ModernAgentSheet#bindGearFilter hides a head the filter leaves empty). --}}
+					<li class="spycraft-file-subhead spycraft-file-gear__group" data-gear-group="{{type}}">{{label}}</li>
+					{{#each rows}}{{> spycraft-file-gear-row}}{{/each}}
+					{{/each}}
 				</ol>
 				<p class="spycraft-placeholder" data-gear-none hidden>{{localize "spycraft.loadout.noMissionGear"}}</p>
 				{{#if gear.missionUnassigned}}<p class="spycraft-hint">{{localize "spycraft.loadout.unassignedHint"}}</p>{{/if}}

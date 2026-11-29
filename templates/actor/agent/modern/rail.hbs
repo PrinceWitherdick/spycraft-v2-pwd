@@ -69,10 +69,13 @@ Defense; Initiative and the saves roll from their tiles; the conditions held, wi
 		{{> spycraft-conditions noHint=true picker=true}}
 	</section>
 
+	{{!-- Only while there's an injury or an exposure to show: the attribute damage is on the Field tab, under the strip. --}}
+	{{#if (or file.anyInjury combat.exposure.length)}}
 	<section class="spycraft-file-section spycraft-file-rail__injuries{{#unless file.anyInjury}} spycraft-file-rail__injuries--none{{/unless}}" aria-label="{{localize 'spycraft.combat.injuries'}}">
 		<h2 class="spycraft-file-head">{{localize "spycraft.combat.injuries"}}</h2>
-		{{> spycraft-injuries}}
+		{{> spycraft-injuries noAttributeDamage=true}}
 	</section>
+	{{/if}}
 
 	{{!-- The pins (M153): what the player chose to keep in sight, each a button that does it, with its readout. The pin
 	beside each takes it off. An empty well says how to pin, to an owner only. --}}

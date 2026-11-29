@@ -115,15 +115,72 @@ describe("org", () => {
 		await click(sheet, `tr[data-actor-id="${agent.id}"] [data-action=toggleLeader]`);
 		await waitFor(() => agent.system.organization.leader, { message: "the agent to lead" });
 		await waitFor(() => picksOf(agent)[0]?.system.powerRating === "7", { message: "the leader's pick" });
-		// The agent's Dossier shows what it belongs to.
+		// The agent's Dossier names it in the Profile, with the Leader box and what it gives.
 		const agentSheet = await checkSheet(agent);
 		agentSheet.changeTab("dossier", "primary", { force: true });
-		const panel = await waitFor(() => agentSheet.element.querySelector(".spycraft-membership"), { message: "the membership panel" });
-		expect(panel.querySelector("select[name='system.organization.id']").value).toBe(organization.id);
-		expectClean(panel, "the membership panel");
+		const card = await waitFor(() => agentSheet.element.querySelector(".spycraft-file-dossier__card"), { message: "the profile card" });
+		expect(card.querySelector("input[name='organizationName']").value, "the organization's name").toBe(organization.name);
+		expect(card.querySelector("input[name='system.organization.leader']")?.checked, "the Leader box").toBe(true);
+		expect(card.textContent, "what it gives").toContain(loc("spycraft.organization.picksLine"));
+		expect(agentSheet.element.querySelector(".spycraft-membership"), "no panel of its own").toBe(null);
+		expectClean(card, "the profile card");
 		await click(sheet, `tr[data-actor-id="${agent.id}"] [data-action=removeMember]`);
 		await waitFor(() => !agent.system.organization.id, { message: "the agent to leave" });
 		await waitFor(() => picksOf(agent).length === 0, { message: "the bonus pick to go" });
+	}, SLOW);
+
+	it("the Profile's one Organization field picks from its own list or takes a typed name", async () => {
+		const organization = await importFromPack("organizations", "Isolated Cell");
+		const other = await importFromPack("organizations", "Global Protectorate");
+		const agent = await makeActor("agent", { system: { allegiance: "faction", faction: "Smoke Outfit" } });
+		const sheet = await sheetOn(agent, "dossier");
+		const tab = () => sheet.element.querySelector(".tab[data-tab=dossier]");
+		const field = () => tab()?.querySelector(".spycraft-combo > input[name='organizationName']");
+		const list = () => tab()?.querySelector(".spycraft-combo__list");
+		const shown = () => [...list().querySelectorAll("[role=option]")].filter((option) => !option.hidden).map((option) => option.dataset.value);
+		const option = (name) => [...list().querySelectorAll("[role=option]")].find((entry) => entry.dataset.value === name);
+		const toggle = () => tab().querySelector(".spycraft-combo__toggle").click();
+		await waitFor(field, { message: "the Organization field" });
+		expect(field().value, "the typed name").toBe("Smoke Outfit");
+		expect(tab().querySelectorAll("[name='organizationName'], [name='system.faction'], [name='system.organization.id']").length, "one field").toBe(1);
+		// The arrow shows every organization, whatever the field holds.
+		toggle();
+		await waitFor(() => list().matches(":popover-open"), { message: "the list to open" });
+		expect(field().getAttribute("aria-expanded"), "the field says so").toBe("true");
+		expect(shown(), "the field's own organization listed").toContain(organization.name);
+		expect(shown(), "the other listed").toContain(other.name);
+		option(organization.name).click();
+		await waitFor(() => game.actors.get(agent.system.organization.id)?.name === organization.name, { message: "the picked one to link" });
+		await waitFor(() => field()?.value === organization.name, { message: "the linked name shown" });
+		expect(agent.system.faction, "the typed name kept").toBe("Smoke Outfit");
+		// Linked, the arrow still lists the others, the one held marked, so another can be picked.
+		toggle();
+		await waitFor(() => list().matches(":popover-open"), { message: "the list to open again" });
+		expect(shown(), "the others still listed").toContain(other.name);
+		expect(option(organization.name).getAttribute("aria-selected"), "the one held marked").toBe("true");
+		option(other.name).click();
+		await waitFor(() => game.actors.get(agent.system.organization.id)?.name === other.name, { message: "the other to link" });
+		// Typing narrows the list; Escape closes it and leaves the window open.
+		await waitFor(field, { message: "the field redrawn" });
+		field().focus();
+		field().value = "isolat";
+		field().dispatchEvent(new Event("input", { bubbles: true }));
+		await waitFor(() => list().matches(":popover-open"), { message: "the list to open on typing" });
+		expect(shown().every((name) => name.toLowerCase().includes("isolat")), `only the matches (${shown()})`).toBe(true);
+		field().dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+		await waitFor(() => !list().matches(":popover-open"), { message: "Escape to close the list" });
+		expect(sheet.rendered, "the window still open").toBe(true);
+		// A listed name typed, in any case, links that organization; a name the world doesn't have unlinks it and is kept.
+		change(field(), organization.name.toUpperCase());
+		await waitFor(() => game.actors.get(agent.system.organization.id)?.name === organization.name, { message: "the typed listed name to link" });
+		await waitFor(field, { message: "the field redrawn" });
+		change(field(), "Smoke Other Outfit");
+		await waitFor(() => !agent.system.organization.id && agent.system.faction === "Smoke Other Outfit", { message: "the typed name to unlink" });
+		// Cleared, it belongs to none.
+		await waitFor(() => field()?.value === "Smoke Other Outfit", { message: "the typed name shown" });
+		change(field(), "");
+		await waitFor(() => agent.system.faction === "", { message: "the name cleared" });
+		await waitFor(() => field()?.placeholder === loc("spycraft.organization.none"), { message: "None shown" });
 	}, SLOW);
 
 	it("an NPC joins from its own membership panel", async () => {
