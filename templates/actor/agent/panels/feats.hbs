@@ -23,6 +23,7 @@ the end for the fold's arrow. --}}
 	<h2 class="spycraft-heading">
 		{{localize "spycraft.agent.record.featAbilities"}}
 		<span class="spycraft-muted">{{localize "spycraft.agent.taken" taken=system.allowances.feats.taken allowed=system.allowances.feats.allowed}}</span>
+		<button type="button" class="spycraft-plain-button spycraft-icon" data-action="openFeatTree" data-tooltip="{{localize 'spycraft.featTree.window.open'}}" aria-label="{{localize 'spycraft.featTree.window.open'}}"><i class="fa-solid fa-sitemap" inert></i></button>
 		{{#if editable}}<button type="button" class="spycraft-plain-button spycraft-icon spycraft-edit-only" data-action="createItem" data-type="feat" data-tooltip="{{localize 'spycraft.agent.addFeat'}}" aria-label="{{localize 'spycraft.agent.addFeat'}}"><i class="fa-solid fa-plus" inert></i></button>{{/if}}
 	</h2>
 	{{#if originFeats}}

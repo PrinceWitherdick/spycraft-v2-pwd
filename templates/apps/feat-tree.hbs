@@ -6,12 +6,13 @@
 <button type="button" class="spycraft-feat-tree__node{{#if stub}} spycraft-feat-tree__node--stub{{/if}}" data-feat-node data-action="pickFeatNode"
         data-uuid="{{uuid}}"{{#if stub}} data-tree="{{tree}}"{{/if}} data-state="{{state}}" data-name="{{name}}" data-met="{{met}}" data-taken="{{taken}}"
         data-path="{{path}}" aria-pressed="{{#if selected}}true{{else}}false{{/if}}" aria-label="{{label}}"{{#if hasGates}} aria-describedby="{{lineId}}"{{/if}}
-        {{#if dim}}data-dim{{/if}} style="--spycraft-feat-col: {{col}}; --spycraft-feat-row: {{row}}">
+        {{#if dim}}data-dim{{/if}}{{#if draggable}} draggable="true"{{/if}} style="--spycraft-feat-col: {{col}}; --spycraft-feat-row: {{row}}">
 	<span class="spycraft-feat-tree__words">
 		{{#if stub}}<span class="spycraft-feat-tree__from">{{fromLabel}}</span>{{/if}}
-		{{!-- The state icon marks the name, so it sits on the name's line, centred on its words. --}}
+		{{!-- The state icon marks the name, so it sits on the name's line, centred on its words. A plain node (no agent,
+		      M165's window) has none. --}}
 		<span class="spycraft-feat-tree__name-line">
-			<i class="{{icon}} spycraft-feat-tree__state" inert></i>
+			{{#if icon}}<i class="{{icon}} spycraft-feat-tree__state" inert></i>{{/if}}
 			<span class="spycraft-feat-tree__name">{{shownName}}</span>
 			{{#if bonus}}<span class="spycraft-feat-tree__bonus">{{localize "spycraft.featTree.bonus"}}</span>{{/if}}
 		</span>
@@ -24,14 +25,14 @@
 	{{#each links}}
 	<li>
 		<button type="button" class="spycraft-plain-button spycraft-link-button" data-action="pickFeatNode" data-uuid="{{uuid}}" data-tree="{{tree}}" data-state="{{state}}">
-			<i class="{{icon}} spycraft-feat-tree__mark" inert></i><span><span class="sr-only">{{stateLabel}}: </span>{{name}}</span>
+			<i class="{{icon}} spycraft-feat-tree__mark" inert></i><span>{{#if stateLabel}}<span class="sr-only">{{stateLabel}}: </span>{{/if}}{{name}}</span>
 		</button>
 		{{#if elsewhere}}<span class="spycraft-muted">{{treeLabel}}</span>{{/if}}
 	</li>
 	{{/each}}
 </ul>
 {{/inline}}
-<div class="spycraft-feat-tree" data-tree="{{tree}}">
+<div class="spycraft-feat-tree{{#if plain}} spycraft-feat-tree--plain{{/if}}" data-tree="{{tree}}">
 	<nav class="spycraft-catalog__sources spycraft-feat-tree__tabs" role="tablist" aria-label="{{localize 'spycraft.featTree.trees'}}">
 		{{#each tabs}}
 		<button type="button" class="spycraft-catalog__source{{#if active}} active{{/if}}" data-action="pickFeatTree" data-tree="{{key}}"
@@ -72,10 +73,19 @@
 			{{#with detail}}
 			<div class="spycraft-feat-tree__head">
 				<h4 class="spycraft-feat-tree__title" data-state="{{state}}">
-					<i class="{{icon}} spycraft-feat-tree__state" inert></i>
+					{{#if icon}}<i class="{{icon}} spycraft-feat-tree__state" inert></i>{{/if}}
 					<button type="button" class="spycraft-plain-button spycraft-link-button" data-action="viewItem" data-uuid="{{uuid}}" data-tooltip="{{localize 'spycraft.builder.view'}}">{{name}}</button>
 				</h4>
-				<p class="spycraft-feat-tree__meta">{{treeLabel}} · {{stateLabel}}</p>
+				<p class="spycraft-feat-tree__meta">{{treeLabel}}{{#if stateLabel}} · {{stateLabel}}{{/if}}</p>
+				{{#if window}}
+				{{!-- The feat tree window (M165): one button that adds the feat to the agent through the sheet's own drop. --}}
+				{{#if window.add}}
+				<div class="spycraft-feat-tree__actions">
+					<button type="button" class="spycraft-button" data-action="addToAgent" data-uuid="{{uuid}}"{{#if againHint}} data-tooltip="{{againHint}}"{{/if}}>{{window.add}}</button>
+				</div>
+				{{/if}}
+				{{#if window.note}}<p class="spycraft-hint spycraft-feat-tree__note">{{window.note}}</p>{{/if}}
+				{{else}}
 				<div class="spycraft-feat-tree__actions">
 					{{!-- The table's own buttons: Selected puts it back (onRemoveItem), Take again takes another copy (p173; M138). --}}
 					{{#if heldId}}
@@ -85,13 +95,14 @@
 					<button type="button" class="spycraft-button" data-action="addFeat" data-uuid="{{uuid}}" aria-pressed="false">{{localize "spycraft.builder.select"}}</button>
 					{{/if}}
 				</div>
+				{{/if}}
 			</div>
 			{{#if terms.length}}
 			<section class="spycraft-feat-tree__section">
 				<h5 class="spycraft-feat-tree__subhead">{{localize "spycraft.featTree.needs"}}</h5>
 				<ul class="spycraft-list spycraft-feat-tree__terms">
 					{{#each terms}}
-					<li data-status="{{status}}"{{#if (eq status "unmet")}} class="spycraft-hint--bad"{{/if}}><i class="{{icon}} spycraft-feat-tree__mark" inert></i><span><span class="sr-only">{{label}}: </span>{{text}}</span></li>
+					<li data-status="{{status}}"{{#if (eq status "unmet")}} class="spycraft-hint--bad"{{/if}}><i class="{{icon}} spycraft-feat-tree__mark" inert></i><span>{{#if label}}<span class="sr-only">{{label}}: </span>{{/if}}{{text}}</span></li>
 					{{/each}}
 				</ul>
 			</section>

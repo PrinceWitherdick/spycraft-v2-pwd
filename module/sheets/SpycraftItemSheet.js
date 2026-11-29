@@ -30,6 +30,8 @@ import { crossClassSlots } from "../rules/cross-class.js";
 import { FIELD_SLOTS } from "../rules/expertise.js";
 import { OWN_PICKS, optionPickKey, ownPickCount } from "../rules/feat-rules.js";
 import { VEHICLE_WEAPON_TYPES, WEAPON_CATEGORIES } from "../rules/weapons.js";
+import { weaponKind } from "../rules/animation-preset.js";
+import { EFFECT_KINDS } from "../rules/effect-catalogue.js";
 import { caliberNumeral } from "../rules/wealth.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { GEAR_COLUMNS, GEAR_FLAGS, GEAR_LINKS, GEAR_TAIL, UPGRADE_COLUMNS } from "./gear-columns.js";
@@ -37,6 +39,7 @@ import { categoryLabel, categoryOptions, isWearable, kitSummary, pickSourceOptio
 import { describeGrant, describeRule, grantChoiceOptions, grantKeyOptions, originPickContext } from "./grant-labels.js";
 import { contactContext, subplotContext } from "./dossier-context.js";
 import { strategyCardContext } from "../apps/strategy-card.js";
+import { FeatTreeApp } from "../apps/FeatTreeApp.js";
 import { strategiesFor } from "../rules/conflict-strategies.js";
 import { CONFLICT_KEYS } from "../rules/conflicts.js";
 import { qualityTags } from "./quality-tags.js";
@@ -74,9 +77,25 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 			addEntry: SpycraftItemSheet.#onAddEntry,
 			removeEntry: SpycraftItemSheet.#onRemoveEntry,
 			gearPlay: SpycraftItemSheet.#onGearPlay,
-			subplotPlay: SpycraftItemSheet.#onSubplotPlay
+			subplotPlay: SpycraftItemSheet.#onSubplotPlay,
+			showInTree: SpycraftItemSheet.#onShowInTree
 		}
 	};
+
+	/** A feat in the feat tree window (M165): on its agent when it has one. */
+	static #onShowInTree() {
+		return FeatTreeApp.open({ feat: this.item });
+	}
+
+	/**
+	 * A sheet that can't be edited (a locked compendium's feat) switches its controls off, but "Show in the feat tree"
+	 * only looks, so it stays on.
+	 * @override
+	 */
+	_toggleDisabled(disabled) {
+		super._toggleDisabled(disabled);
+		for (const button of this.element?.querySelectorAll("[data-action=showInTree]") ?? []) button.disabled = false;
+	}
 
 	// The window scrolls as a whole; see .spycraft-item-window in the stylesheet.
 	static PARTS = {
@@ -224,6 +243,17 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 			selects.push(this.#gearKindSelect());
 		}
 		if (item.type === "weapon") selects.push(select("category", "weaponCategory", Object.keys(WEAPON_CATEGORIES), (key) => t(`spycraft.weaponCategories.${key}`)));
+		// What its attack looks like on the map, where its category picks wrong (M163): the one change a GC can make without
+		// Automated Animations' menus.
+		if (item.type === "weapon") {
+			const byCategory = weaponKind({ category: system.category, subCategory: system.subCategory, damage: system.damage, qualities: system.qualities });
+			const kindLabel = (kind) => t(`spycraft.gear.animationKinds.${kind}`);
+			selects.push({
+				...select("animation", "animation", ["", ...EFFECT_KINDS], (kind) => (kind ? kindLabel(kind)
+					: byCategory ? t("spycraft.gear.animationFrom", { kind: kindLabel(byCategory) }) : t("spycraft.gear.animationNone"))),
+				hint: "spycraft.gear.animationHint"
+			});
+		}
 		// A melee weapon may be scaled for a Small or Large character (p302).
 		if (item.type === "weapon" && SCALED_CATEGORIES.includes(system.category)) {
 			selects.push({ ...select("scale", "scale", WEAPON_SCALES, (scale) => t(`spycraft.gear.scales.${scale || "none"}`)), hint: "spycraft.gear.scaleHint" });

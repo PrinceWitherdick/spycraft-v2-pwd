@@ -1,6 +1,6 @@
 /**
  * The feat tree view (M164): one feat tree at a time as bands of chains, with a detail panel for the feat selected.
- * The builder's Feats step draws it (templates/apps/feat-tree.hbs), and M165's window will too, so nothing here reaches
+ * The builder's Feats step draws it (templates/apps/feat-tree.hbs), and so does M165's window (FeatTreeApp), so nothing here reaches
  * into the builder: it takes the same rows the feat table shows, so the two views can't disagree about what's
  * available, and the graph read once from the catalog (module/rules/feat-tree.js).
  *
@@ -15,7 +15,7 @@ import { featTreeLabel } from "../sheets/feat-labels.js";
 import { templatePath } from "../system-id.js";
 import { featShown } from "./agent-builder/feat-sort.js";
 
-/** The view's template, registered as a partial: the builder's Feats step draws it, and M165's window will. */
+/** The view's template, registered as a partial: the builder's Feats step draws it, and so does M165's window. */
 export const FEAT_TREE_PARTIALS = Object.freeze({ "spycraft-feat-tree": templatePath("apps/feat-tree.hbs") });
 
 /** Each state's icon, style and all, so colour isn't the only sign of it: an open ring for a feat that can be taken. */
@@ -26,8 +26,14 @@ const STATE_ICONS = Object.freeze({
 	locked: "fa-solid fa-lock"
 });
 
-/** Each prerequisite term's mark in the detail panel, by its status from checkPrerequisites. */
-const TERM_ICONS = Object.freeze({ met: "fa-solid fa-check", unmet: "fa-solid fa-xmark", unknown: "fa-solid fa-question" });
+/**
+ * Each prerequisite term's mark in the detail panel, by its status from checkPrerequisites; a plain term, with no agent
+ * to test it against (M165's window), has a bare marker.
+ */
+const TERM_ICONS = Object.freeze({ met: "fa-solid fa-check", unmet: "fa-solid fa-xmark", unknown: "fa-solid fa-question", plain: "fa-solid fa-angle-right" });
+
+/** A node's state with no agent to test it against (featTreeContext's `plain`). */
+const PLAIN = "plain";
 
 /** The tree shown when none is chosen. */
 const DEFAULT_FEAT_TREE = "basicCombat";
@@ -56,12 +62,16 @@ const DEFAULT_FEAT_TREE = "basicCombat";
  * @param {string} [options.idPrefix]        Makes the requirement lines' ids unique in the page.
  * @param {string[]} [options.slotTrees]     Trees an open bonus feat pick takes: their tabs get a mark, and their feats
  *                                           that can be taken a Bonus tag.
+ * @param {boolean} [options.plain]          No agent to test the feats against (M165's window with none): every node is
+ *                                           plain, with no state, and each tab counts its feats.
+ * @param {boolean} [options.draggable]      Nodes drag as their feats (M165's window), to drop on a sheet.
  * @returns {object}
  */
-export function featTreeContext({ rows, graph, tree, filter = {}, selected = "", idPrefix = "spycraft-feat-tree", slotTrees = [] }) {
-	const slots = new Set(slotTrees);
+export function featTreeContext({ rows, graph, tree, filter = {}, selected = "", idPrefix = "spycraft-feat-tree", slotTrees = [], plain = false, draggable = false }) {
+	const slots = new Set(plain ? [] : slotTrees);
 	const byUuid = new Map(rows.map((row) => [row.uuid, row]));
-	const state = (row) => nodeState({ met: row.met, unknown: row.unknown, taken: row.taken });
+	const state = (row) => (plain ? PLAIN : nodeState({ met: row.met, unknown: row.unknown, taken: row.taken }));
+	const stateLabel = (current) => (current === PLAIN ? "" : t(`spycraft.featTree.states.${current}`));
 	const dimFilter = { search: filter.search ?? "", available: Boolean(filter.available), tree: "" };
 	let index = 0;
 
@@ -82,8 +92,9 @@ export function featTreeContext({ rows, graph, tree, filter = {}, selected = "",
 			bonus,
 			tree: entry.tree,
 			state: current,
-			icon: STATE_ICONS[current],
-			label: `${row.name}${place.stub ? ` (${featTreeLabel(entry.tree)})` : ""}: ${t(`spycraft.featTree.states.${current}`)}${bonus ? `. ${t("spycraft.featTree.bonusHint")}` : ""}`,
+			icon: STATE_ICONS[current] ?? "",
+			label: `${row.name}${place.stub ? ` (${featTreeLabel(entry.tree)})` : ""}${current === PLAIN ? "" : `: ${stateLabel(current)}`}${bonus ? `. ${t("spycraft.featTree.bonusHint")}` : ""}`,
+			draggable,
 			gates,
 			hasGates: gates.length > 0,
 			lineId: `${idPrefix}-line-${index++}`,
@@ -128,13 +139,17 @@ export function featTreeContext({ rows, graph, tree, filter = {}, selected = "",
 			active: key === tree,
 			taken,
 			open,
-			count: `${taken}/${open}`,
+			count: plain ? `${own.length}` : `${taken}/${open}`,
 			slot: slots.has(key),
-			tooltip: `${t("spycraft.featTree.tabCounts", { taken, open })}${slots.has(key) ? `. ${t("spycraft.featTree.slotTab")}` : ""}`
+			tooltip: plain ? t("spycraft.featTree.tabFeats", { count: own.length })
+				: `${t("spycraft.featTree.tabCounts", { taken, open })}${slots.has(key) ? `. ${t("spycraft.featTree.slotTab")}` : ""}`
 		};
 	});
 
-	return { tree, treeLabel: featTreeLabel(tree), tabs, bands, loose, detail: detailContext(byUuid, graph, selected, state), empty: !bands.length && !loose.length };
+	return {
+		tree, treeLabel: featTreeLabel(tree), tabs, bands, loose, plain,
+		detail: detailContext(byUuid, graph, selected, state, stateLabel), empty: !bands.length && !loose.length
+	};
 }
 
 /**
@@ -142,7 +157,7 @@ export function featTreeContext({ rows, graph, tree, filter = {}, selected = "",
  * The description is the caller's to enrich.
  * @returns {object|null}
  */
-function detailContext(byUuid, graph, selected, state) {
+function detailContext(byUuid, graph, selected, state, stateLabel) {
 	const row = byUuid.get(selected);
 	const entry = graph.nodes.get(selected);
 	if (!row || !entry) return null;
@@ -151,7 +166,7 @@ function detailContext(byUuid, graph, selected, state) {
 		if (!other) return null;
 		const linkState = state(other);
 		return { uuid: id, name: other.name, tree: other.tree, treeLabel: featTreeLabel(other.tree), elsewhere: other.tree !== entry.tree,
-			state: linkState, icon: STATE_ICONS[linkState], stateLabel: t(`spycraft.featTree.states.${linkState}`) };
+			state: linkState, icon: STATE_ICONS[linkState] ?? TERM_ICONS.plain, stateLabel: stateLabel(linkState) };
 	};
 	const detailState = state(row);
 	return {
@@ -160,9 +175,11 @@ function detailContext(byUuid, graph, selected, state) {
 		tree: entry.tree,
 		treeLabel: featTreeLabel(entry.tree),
 		state: detailState,
-		icon: STATE_ICONS[detailState],
-		stateLabel: t(`spycraft.featTree.states.${detailState}`),
-		terms: (row.terms ?? []).map(({ text, status }) => ({ text, status, icon: TERM_ICONS[status], label: t(`spycraft.featTree.terms.${status}`) })),
+		icon: STATE_ICONS[detailState] ?? "",
+		stateLabel: stateLabel(detailState),
+		terms: (row.terms ?? []).map(({ text, status }) => ({
+			text, status, icon: TERM_ICONS[status] ?? TERM_ICONS.plain, label: status === PLAIN ? "" : t(`spycraft.featTree.terms.${status}`)
+		})),
 		needs: entry.parents.map(link).filter(Boolean),
 		opens: entry.children.map(link).filter(Boolean),
 		taken: Boolean(row.taken),

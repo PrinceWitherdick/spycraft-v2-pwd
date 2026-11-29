@@ -19,6 +19,7 @@ import { internals } from "./internals.js";
 import { draftItems } from "./shared.js";
 import { firstClassArt } from "./class-art.js";
 import { featTreeContext, shownFeatTree } from "../feat-tree-view.js";
+import { featRow } from "../feat-catalog.js";
 import { SETTINGS, safeSetting } from "../../settings.js";
 
 /**
@@ -187,32 +188,12 @@ export async function featsContext(app) {
 		}
 		return trees.get(tree);
 	};
+	// The rows are the feat tree window's too (module/apps/feat-catalog.js featRow), so the two can't drift apart.
+	const held = owned.map((feat) => ({ id: feat._id, name: feat.name }));
 	const catalog = kit.catalog.feat.map((entry) => {
-		const tree = entry.system.tree ?? "";
-		const prerequisites = entry.system.prerequisites ?? "";
-		const { facts: treeFacts, boost } = forTree(tree);
-		const check = prerequisitesWithBoost(entry.requirements, treeFacts, boost).result;
-		const taken = ownedIds.has(entry.name.toLowerCase());
-		// A feat that may be taken more than once offers another copy while it's under its cap (p173; M138).
-		const held = taken ? owned.filter((feat) => feat.name.toLowerCase() === entry.name.toLowerCase()).length : 0;
-		const maxTimes = entry.system.maxTimes ?? null;
-		const again = taken && entry.system.repeatable && (maxTimes == null || held < maxTimes);
-		return {
-			uuid: entry.uuid,
-			name: entry.name,
-			tree,
-			treeLabel: featTreeLabel(tree),
-			prerequisites: prerequisites || "—",
-			met: check.met,
-			unmet: check.met ? "" : t("spycraft.agent.requirementsUnmet", { list: check.unmet.join(", ") }),
-			// The tree view's marks: every term's status, and whether some can't be checked (sneak attack dice).
-			terms: check.terms,
-			unknown: check.unknown.length > 0,
-			taken,
-			heldId: ownedIds.get(entry.name.toLowerCase()) ?? "",
-			againHint: again ? t("spycraft.builder.takeAgainHint", { held, max: maxTimes == null ? "" : t("spycraft.builder.takeAgainMax", { max: maxTimes }) }) : "",
-			hidden: !featShown({ name: entry.name, tree, met: check.met, taken }, filter)
-		};
+		const { facts: treeFacts, boost } = forTree(entry.system.tree ?? "");
+		const row = featRow(entry, prerequisitesWithBoost(entry.requirements, treeFacts, boost).result, held);
+		return { ...row, hidden: !featShown(row, filter) };
 	});
 	filter.view ||= safeSetting(SETTINGS.featView, "list") === "tree" ? "tree" : "list";
 	const treeView = filter.view === "tree";

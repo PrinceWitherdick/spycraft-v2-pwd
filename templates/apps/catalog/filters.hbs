@@ -7,6 +7,12 @@
 	<button type="button" class="spycraft-catalog__clear{{#if clearClass}} {{clearClass}}{{/if}}" data-action="clearFilters">
 		<i class="fa-solid fa-filter-circle-xmark" inert></i> {{localize "spycraft.catalog.clear"}}
 	</button>
+	{{!-- The catalog browser's Feats list opens the feat trees in their own window (M165). --}}
+	{{#if treeButton}}
+	<button type="button" class="spycraft-catalog__clear" data-action="openFeatTree" data-tooltip="{{localize 'spycraft.featTree.window.open'}}">
+		<i class="fa-solid fa-sitemap" inert></i> {{localize "spycraft.featTree.views.tree"}}
+	</button>
+	{{/if}}
 </div>
 
 {{#each groups}}

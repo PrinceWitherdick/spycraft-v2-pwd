@@ -133,3 +133,33 @@ describe("shownFeatTree", () => {
 		expect(view.shownFeatTree("", [])).toBe("basicCombat");
 	});
 });
+
+describe("featTreeContext with no agent (M165's window)", () => {
+	const plainRows = FEATS.map(([uuid, name, tree, text]) => ({ uuid, name, tree, met: true, unknown: false, taken: false,
+		terms: parsePrerequisites(text).map((term) => ({ text: term.text, status: "plain" })) }));
+
+	it("draws every node plain, with no state or icon, and counts each tab's feats", () => {
+		const context = view.featTreeContext({ rows: plainRows, graph: GRAPH, tree: "chase", plain: true, slotTrees: ["chase"] });
+		const nodes = [...context.bands[0].nodes, ...context.loose];
+		expect(context.plain).toBe(true);
+		expect(nodes.map((node) => [node.state, node.icon, node.bonus])).toEqual(Array.from({ length: 4 }, () => ["plain", "", false]));
+		expect(nodes.find((node) => node.name === "Flying Kick").label).toBe("Flying Kick");
+		expect(nodes.find((node) => node.stub).label).toBe("Kick Basics (spycraft.featTrees.unarmedCombat)");
+		expect(context.tabs.find((tab) => tab.key === "chase")).toMatchObject({ count: "3", slot: false });
+		expect(context.tabs.find((tab) => tab.key === "chase").tooltip).toContain("spycraft.featTree.tabFeats");
+		expect(JSON.parse(context.bands[0].edges).map((edge) => edge.kind)).toEqual(["open", "open"]);
+	});
+
+	it("lists a plain feat's terms unmarked in the panel", () => {
+		const { detail } = view.featTreeContext({ rows: plainRows, graph: GRAPH, tree: "chase", selected: "c:fly", plain: true });
+		expect(detail).toMatchObject({ state: "plain", icon: "", stateLabel: "" });
+		expect(detail.terms.map(({ text, status, label }) => [text, status, label])).toEqual([["Kick Basics", "plain", ""], ["Acrobatics 4", "plain", ""]]);
+		expect(detail.needs.map((link) => [link.name, link.stateLabel])).toEqual([["Kick Basics", ""]]);
+	});
+
+	it("makes its nodes draggable only when asked", () => {
+		const drawn = (draggable) => view.featTreeContext({ rows: plainRows, graph: GRAPH, tree: "chase", plain: true, draggable }).bands[0].nodes;
+		expect(drawn(true).every((node) => node.draggable)).toBe(true);
+		expect(drawn(false).some((node) => node.draggable)).toBe(false);
+	});
+});

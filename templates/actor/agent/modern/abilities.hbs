@@ -137,6 +137,7 @@ its stances and actions, its tree, and edit mode's Edit and Delete. --}}
 				<h2 class="spycraft-file-head">
 					{{localize "spycraft.agent.file.feats"}}
 					<span class="spycraft-file-head__end">{{localize "spycraft.agent.taken" taken=system.allowances.feats.taken allowed=system.allowances.feats.allowed}}</span>
+					<button type="button" class="spycraft-plain-button spycraft-icon" data-action="openFeatTree" data-tooltip="{{localize 'spycraft.featTree.window.open'}}" aria-label="{{localize 'spycraft.featTree.window.open'}}"><i class="fa-solid fa-sitemap" inert></i></button>
 					{{#if editable}}<button type="button" class="spycraft-plain-button spycraft-icon spycraft-edit-only" data-action="createItem" data-type="feat" data-tooltip="{{localize 'spycraft.agent.addFeat'}}" aria-label="{{localize 'spycraft.agent.addFeat'}}"><i class="fa-solid fa-plus" inert></i></button>{{/if}}
 				</h2>
 				{{#if originFeats}}<p class="spycraft-hint">{{localize "spycraft.agent.originFeats" feats=originFeats}}</p>{{/if}}

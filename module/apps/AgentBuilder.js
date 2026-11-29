@@ -14,7 +14,7 @@ import { CREATION_STEPS, LEVEL_STEPS, creationSteps, levelSteps, levelUpRefusal 
 import { PICKED_TYPES } from "../rules/gear.js";
 import { heldKey } from "../rules/gear-picker.js";
 import { checkPrerequisites, parsePrerequisites } from "../rules/prerequisites.js";
-import { featGraph } from "../rules/feat-tree.js";
+import { featLookups } from "./feat-catalog.js";
 import { startingNetWorth } from "../rules/wealth.js";
 import { BOOK_TEXT_HOOK, SETTINGS, getSetting } from "../settings.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
@@ -687,9 +687,8 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 		for (const type of ["feat", "class"]) {
 			catalog[type] = catalog[type].map((entry) => ({ ...entry, requirements: parsePrerequisites(entry.system.prerequisites ?? "") }));
 		}
-		catalog.featsByName = new Map(catalog.feat.map((entry) => [entry.name.toLowerCase(), entry]));
-		// The feat tree view's links, read once; each render lays out only the tree it shows (M164).
-		catalog.featGraph = featGraph(catalog.feat.map((entry) => ({ id: entry.uuid, name: entry.name, tree: entry.system.tree ?? "", requirements: entry.requirements })));
+		// The feats by name, and the feat tree view's links, read once; each render lays out only the tree it shows (M164).
+		Object.assign(catalog, featLookups(catalog.feat));
 		this.#catalog = catalog;
 	}
 

@@ -6,6 +6,10 @@ import { SYSTEM_ID, packId, templatePath } from "../system-id.js";
 import { clearCatalogSearch, listenToCatalogControls, markFilters, openEntry, updateCatalogCount } from "./catalog-filters.js";
 import { SOURCE_ROWS, catalogRow } from "./catalog-sources.js";
 import { SingletonApp } from "./SingletonApp.js";
+import { FeatTreeApp } from "./FeatTreeApp.js";
+
+/** The list of feats, which offers the feat tree window. */
+const FEATS_SOURCE = "feats";
 
 /** The world changes that can change a list. */
 const WORLD_HOOKS = ["createItem", "updateItem", "deleteItem", "createActor", "updateActor", "deleteActor"];
@@ -40,7 +44,8 @@ export class CatalogBrowser extends SingletonApp {
 			pickSource: CatalogBrowser.#onPickSource,
 			toggleChip: CatalogBrowser.#onToggleChip,
 			openRow: CatalogBrowser.#onOpenRow,
-			clearFilters: CatalogBrowser.#onClearFilters
+			clearFilters: CatalogBrowser.#onClearFilters,
+			openFeatTree: CatalogBrowser.#onOpenFeatTree
 		}
 	};
 
@@ -133,6 +138,8 @@ export class CatalogBrowser extends SingletonApp {
 			groups: buildFacetGroups(SOURCE_ROWS[source.key].groups(), rows, active),
 			rows: rows.map((row) => ({ ...row, hidden: this.#hides(row, active) })),
 			query: this.#query,
+			// The Feats list opens the feat trees in their own window (M165).
+			featTreeButton: source.key === FEATS_SOURCE,
 			searchLabel: t("spycraft.catalog.search", { list: t(`spycraft.catalog.sources.${source.key}`) }),
 			dragHint: t(source.documentName === "Actor" ? "spycraft.catalog.dragActor" : "spycraft.catalog.dragItem")
 		});
@@ -246,6 +253,12 @@ export class CatalogBrowser extends SingletonApp {
 	/** @this {CatalogBrowser} */
 	static #onOpenRow(_event, target) {
 		return openEntry(target.dataset.uuid);
+	}
+
+	/** The feat trees in their own window (M165), on the player's own agent if they have one. */
+	static #onOpenFeatTree() {
+		const character = game.user.character;
+		return FeatTreeApp.open(character?.type === "agent" ? { actor: character } : {});
 	}
 }
 
