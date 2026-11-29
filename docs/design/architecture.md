@@ -908,7 +908,11 @@ attacker's token to its target, or every Strafe target, after Dice So Nice lands
   to A-A's menus, labelled "Spycraft Pistol" and so on. No weapon's name contains such a label,
   so only the kind reaches them. They have exactly the keys A-A 7's data models give an entry
   (`AA_SCHEMA_VERSION`, 5). Each is stamped `metaData: {name: "Spycraft", version, hash}`, the hash
-  being of what it plays, after A-A's `readEntry` has filled it in. When `PRESET_VERSION` rises, the
+  being of what it plays, after A-A's `readEntry` has filled it in. Automated Animations 7.1.0, the
+  release for Foundry 14, has no `getMenu`, `setMenu` or data models: `aaMenus` then reads and writes
+  each menu as A-A's own setting (`aaAutorec-<menu>`), with a UUIDv4 id per new entry, as A-A's own
+  manager does. The install waits (up to 10 s) for JB2A to give Sequencer its database, since A-A is
+  often ready first, so a custom path the installed JB2A lacks gives way to its fallback (`installedPath`). When `PRESET_VERSION` rises, the
   next load adds new kinds and replaces the system's older entries whose hash still matches what
   they shipped as (`planPresetUpdate`); version 1's entries carry no hash, so they're matched against
   `module/rules/animation-preset-v1.js`, its builder frozen as it shipped. An entry a GC edited, or
@@ -957,11 +961,45 @@ and is the only code that uses Sequencer. Each verb takes points in pixels and s
   deleted. On `canvasReady` the GM ends any whose Region is gone. A smoke or gas cloud's release also puffs where
   it lands. The world setting "Animate Fire, Smoke and Gas" (`lingeringEffects`) turns them off, and what's showing
   goes with it. The effects aren't masked to a Region's shape: a fire is drawn square by square, a cloud as one circle.
+- **Flash, impact and movement (M158).** Played here in either setup, not through A-A's entries: A-A 7.1's source
+  section can't turn toward the target, its target section plays on a miss too, and it has no token movement (nor
+  has Sequencer 4.2 a MotionManager). `attackExtras` says what a kind gets. A firearm's muzzle flashes at the
+  barrel's end (`barrelPoint`), turned toward each target, once a round (`flash`), unless a suppressor is fitted
+  or built in (`suppressorFitted` in `weapon-quirks.js`); each target it hit takes a small strike as the round
+  lands (`impact`). A long gun or heavy weapon recoils, a melee weapon or a blow lunges, and a target hit shakes
+  (`move`, `MOTIONS`, `motionOffset`): only the token's picture moves, by about a tenth of a square, on each client
+  (the system's socket tells the others), so nothing that watches movement sees it. A calm viewer (the client
+  setting or photosensitive mode) sees no movement.
+- **Marks (M158, `module/actions/attack-marks.js`).** Activating a critical hit on an attack card marks the targets
+  it hit (`jb2a.ui.critical.red`); activating an error marks the attacker (`jb2a.ui.critical_miss.red`). The outcome
+  before an update is kept on `preUpdateChatMessage`, compared after it (`newMarks`), and the client that made the
+  update plays the mark. The world setting "Mark Critical Hits and Errors" (`effectMarks`) turns them off.
+- **Attacks without A-A (M163).** `play` in `animations.js` decides who plays an attack: A-A when it's active, else
+  this layer, never both. `ownLook` gives the kind's free Sequencer path (or a fallback the installed JB2A has), its
+  options and a knife's throw; `shot` stretches a projectile to each target once a round, missing those not hit;
+  `swing` plays a weapon's swing at the attacker as A-A 7.1's `meleeAnimation` does (turned toward a target in reach,
+  anchored at 0.4, the attacker's width in squares × 5), past reach throwing a knife or moving the swing toward the
+  target; `onToken` plays a stun gun's static. A charge's explosion is left to its blast Region. A weapon's "Animates
+  as" select (`system.animation`) changes its kind in both setups.
+- **Ammunition (M159).** The round loaded's `AMMO_KINDS` key (`ammo`, from `roll.js`) picks a look in `AMMO_LOOKS`
+  (p322–323): a tracer's or flechette's own kind (an A-A entry tried after the weapon's own name, before its kind's),
+  an incendiary's fire or an armor-piercing round's sparks as the strike, a non-lethal round's blue strike, a blank's
+  flash alone, an illumination round's hanging light. Only a gun's rounds change its look.
+- **Everything else (M162, `module/actions/table-effects.js`).** One-off: a heal's glow (`healTracks` and First
+  Aid's scene damage), a vehicle's hit and its destruction (kept on `preUpdateActor`, played on `updateActor` by the
+  client that made it), the ground crack under a fall or broken scenery. Lasting, kept by the active GM, persisted and
+  named `<system id>-last-<what>-<id>`: a stunned or burning token's stars or flames (`shownConditions`, on effect and
+  token hooks), a destroyed vehicle's smoke, a timed charge's blinking light (`chargeBlinks`, seen only by the GMs and
+  the setter's owners). `refreshTableEffects` puts them right on `canvasReady`, on `deleteCombat` and when a setting
+  changes. A gadget's laser or electric attack is its own kind (`weaponKind`).
+- **The GC's controls (M161).** The Settings page's "Weapon effects" group, with a menu that puts the "Spycraft …"
+  entries back as shipped (`resetAnimationEntries`, `planPresetReset`). The welcome card counts Automated Animations
+  and socketlib as optional (`featureStatus` `full` and `extras`).
 
 **Welcome card** (`module/chat/welcome-card.js`, `module/rules/recommended-modules.js`). The first
 time the active GC loads a world, the GCs are whispered a card naming the free modules the system
-makes use of, by feature: 3D dice (Dice So Nice) and weapon animations (Automated Animations,
-Sequencer, socketlib and either JB2A). Which modules are on is read each time the card is drawn, so
+makes use of, by feature: 3D dice (Dice So Nice) and weapon animations (Sequencer and either JB2A,
+with Automated Animations and socketlib adding A-A's menus). Which modules are on is read each time the card is drawn, so
 a feature's tag says "Working" or names what it still needs, and a GC's button opens Manage Modules.
 The `welcomePosted` setting keeps it to once; `game.system.api.postWelcome()` posts it again.
 
@@ -1422,8 +1460,13 @@ check card import none of the features:
   the check, the rules); `previewCheck` only those registered `preview`, which answer at once and ask nothing (the
   dialog's Table 7.1 odds, a group's team roller). `rollSkillCheck`'s `parts` are merged after the situations.
 - **Dialog parts** (`registerCheckDialogPart`): a feature's own controls in the roll dialog (a template
-  beside the DC, a `section` template of form groups of its own before the DC's, a hint, a `render` that wires them
-  and may add to the Table 7.1 odds), such as the DC tables' button. `applies` and `context` are given the dialog's
+  beside the DC, or with `slot: "options"` among the ticks under the Advanced fold (M184), a `section` template of form
+  groups of its own in the fold's "This check" group, a hint, a `render` that wires them and may add to the read-out's
+  bonus and Table 7.1 odds), such as the DC tables' button. `module/actions/check-dialog.js` fills the read-out and
+  counts the fold's changes after every part's `refresh`. The Knowledge, save and attack dialogs (M185) use the same
+  pieces through `wireQuickDialog` and the `spycraft-check-readout` partial; the attack's read-out starts from the
+  targeting readout's estimate (`module/actions/attack-dialog.js`), and its fold keeps its own `attackAdvancedOpen`. A
+  control that starts set as standard says so with `data-standard` (the attack's Finesse box). `applies` and `context` are given the dialog's
   input: the roller, the skill, the checks offered, the request, the tags gained, the conflict and the group.
 - **Card fields** (`registerCardFields` in `module/chat/check-card.js`): a provider is given the roller, the card's
   state and, for a skill check, what its roll knows (`{featRules, rules, ruleContext, ticked, quick, usesLeft}`; `{}`
@@ -8296,6 +8339,25 @@ are in `docs/ROADMAP.md`.
   registered with the builder's step templates.
 - The tree's actions (`pickFeatView`, `pickFeatTree`, `pickFeatNode`) draw only the step part. `pickFeatNode` keeps
   each band's sideways scroll and returns focus to the node. Taking and putting back reuse `addFeat` and `removeItem`.
+
+**The feat tree window (M165).** `module/apps/FeatTreeApp.js`, a `SingletonApp` (`<system>-feat-tree`), draws the
+same partial on its own, for an agent or for none: `FeatTreeApp.open({actor, tree, feat})`.
+- `module/apps/feat-catalog.js` is what the builder and the window share: `loadFeatCatalog` (the feats compendium's
+  index through `packEntries`, then the world's feats), `featLookups` (by name, and the graph), and `featRow`, the one
+  row builder for the feat table, the builder's tree and the window. `featsContext` and the window both call it, so
+  taken, met and Take again can't drift between them.
+- With an agent, a row's check is `prerequisitesWithBoost` against `boostedFacts(prerequisiteFacts, tree,
+  prerequisiteBoosts)` with no Intense Study boost (the window offers no level-up picks), and a feat held takes the
+  agent's own `featChecks` entry. With none, `plainCheck` lists the terms unmarked and `featTreeContext({plain: true})`
+  draws every node with no state.
+- Nodes are `draggable` and the window's `dragstart` sets `{type: "Item", uuid}`. "Add to {name}" calls `addToAgent`,
+  which runs `dropActorSheetData` and then the agent sheet's own `_onDropDocument`, so the sheet's refusal of a second
+  non-repeatable copy applies. The button shows only to owners while `allowances.feats.taken < allowed`.
+- It follows the agent with `updateActor` and the agent's item hooks (one debounced redraw), closes on `deleteActor`,
+  and reads the feats again when a world feat or one in the feats compendium changes.
+- Ways in: `openFeatTree` in the Feats panel head of both agent sheets, the Catalog Browser's Tree button on its Feats
+  list (on the user's own agent, if any), and a feat sheet's `showInTree`, which opens on the feat (a copy held by an
+  agent is found by name, on that agent).
 
 ## Archetypes (M35)
 

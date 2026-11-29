@@ -93,6 +93,9 @@ columns, clips. Tall enough for the tab rail beside it. Core and the rail's clam
 	--spycraft-window-pad-end: var(--spycraft-space-lg);
 	padding: var(--spycraft-space-md) var(--spycraft-window-pad-end) 0;
 	overflow: visible;
+	/* Still cut off at the window's foot, top and left: a window shrunk by hand drew what it couldn't fit (the file
+	card, the header, the dice tray) on below its frame. The right stays open for the rail. tests/foundry/short-window. */
+	clip-path: inset(0 -100vw 0 0);
 }
 
 .spycraft-agent .spycraft-agent-top {

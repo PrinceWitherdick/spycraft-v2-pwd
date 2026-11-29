@@ -173,6 +173,7 @@ Signika's heaviest face is 700, so a stroke round the letters thickens them past
 }
 
 .spycraft-agent-classic .spycraft-line > input,
+.spycraft-agent-classic .spycraft-combo > input,
 .spycraft-agent-classic .spycraft-line > select,
 .spycraft-agent-classic .spycraft-line__value {
 	box-sizing: border-box;

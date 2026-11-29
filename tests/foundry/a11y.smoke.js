@@ -409,6 +409,39 @@ describe("a11y", () => {
 		}
 	}, LONG);
 
+	// The feat tree window (M165), on an agent with a feat selected: every node named, reached by Tab, ringed.
+	it("the feat tree window", async () => {
+		const { FeatTreeApp } = await import("../../module/apps/FeatTreeApp.js");
+		const { giveItems } = await import("./harness.js");
+		const actor = await makeActor("agent", { system: { attributes: { int: { base: 14 }, wis: { base: 14 }, cha: { base: 14 } } } });
+		const [soldier] = await giveItems(actor, "classes", "Soldier");
+		await actor.update({ "system.advancement": [{ class: soldier.id, vitality: 12, attribute: "" }] });
+		const open = async () => {
+			if (FeatTreeApp.instance?.rendered && FeatTreeApp.instance.selected) return FeatTreeApp.instance;
+			const app = await FeatTreeApp.open({ actor, tree: "style" });
+			const node = await waitFor(() => app.element.querySelector(".spycraft-feat-tree [data-feat-node][data-state=available]:not(.spycraft-feat-tree__node--stub)"), { message: "a Style feat" });
+			node.click();
+			await waitFor(() => app.element.querySelector("[data-action=addToAgent]"), { message: "the Add button" });
+			// The selected node takes focus back, which traces its path and fades the rest; the audit reads the tree at rest.
+			document.activeElement?.blur();
+			await waitFor(() => !app.element.querySelector(".spycraft-feat-tree.is-tracing"), { message: "the trace cleared" });
+			return app;
+		};
+		try {
+			const views = await auditWindow("feat-tree-window", open);
+			expectMeasured(views, SCHEMES.length);
+			expectKeyboard(views);
+			expectReadable(views);
+			for (const view of views) {
+				const nodes = view.order.filter((stop) => stop.path.includes("spycraft-feat-tree__node"));
+				expect(nodes.length, `${view.scheme}: nodes reached by Tab`).toBeGreaterThan(10);
+				expect(nodes.filter((stop) => !stop.name), `${view.scheme}: nodes with no name`).toEqual([]);
+			}
+		} finally {
+			await FeatTreeApp.instance?.close({ animate: false });
+		}
+	}, LONG);
+
 	it("the Gear Picks window", async () => {
 		const agent = await importFromPack("agents");
 		await classic(agent, "ClassicAgentSheet");

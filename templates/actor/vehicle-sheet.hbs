@@ -21,7 +21,7 @@
 
 	<section class="spycraft-panel">
 		<h2 class="spycraft-heading">{{localize "spycraft.vehicle.driving"}}</h2>
-		<p>
+		<p class="spycraft-vehicle__crew">
 			{{#if driver}}
 			<span data-uuid="{{system.driver}}">
 			{{localize "spycraft.vehicle.driver" name=driver}}{{#if driverDex includeZero=true}} <span class="spycraft-muted">({{localize "spycraft.attributesAbbr.dex"}} {{driverDex}})</span>{{/if}}
@@ -33,7 +33,7 @@
 			<span class="spycraft-muted">{{localize "spycraft.vehicle.noDriver"}}</span>
 			{{/if}}
 		</p>
-		<p>
+		<p class="spycraft-vehicle__crew">
 			{{localize "spycraft.vehicle.occupants"}}:
 			{{#each occupants}}
 			<span class="spycraft-chip" data-uuid="{{uuid}}">{{name}}

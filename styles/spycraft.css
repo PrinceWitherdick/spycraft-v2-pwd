@@ -48,6 +48,16 @@ body.theme-dark .spycraft.application:not(.theme-light),
 }
 
 /*
+ * Core shrinks a minimizing window with an inline max-width and max-height (the title bar's size), but a min-width or
+ * min-height outranks a max, so our sheets' minimums (agent-sheet.css, classic-worksheet.css…) held the frame at 600 ×
+ * 200, a blank box under the bar. While minimizing and minimized the minimums give way; they're back as it maximizes.
+ */
+.application[class*="spycraft"]:is(.minimized, .minimizing) {
+	min-width: 0 !important;
+	min-height: 0 !important;
+}
+
+/*
  * Black-and-white checkboxes in place of Foundry's orange, like ticks on the
  * printed sheet. Disabled and read-only boxes keep Foundry's grey. A tick reads
  * its colours from the --spycraft-tick-* tokens, set here for each theme at no
@@ -107,6 +117,29 @@ body.theme-dark .spycraft.application:not(.theme-light),
 		--button-hover-border-color: var(--spycraft-button-hover-edge);
 		--button-hover-text-color: var(--spycraft-button-hover-text);
 		--button-focus-outline-color: var(--spycraft-button-hover-edge);
+	}
+}
+
+/*
+ * Dropdowns and text fields: core's light theme fills them with 10% black, a heavy grey on our near-white paper. A lighter wash,
+ * in the same layer as the buttons above, so a window that styles its own selects (the Classic sheets, the ops look)
+ * keeps them. A disabled select keeps core's darker fill, so it still reads as off. The open list drops core's
+ * parchment for the window's paper. The dark theme is unchanged.
+ */
+:where(.spycraft) {
+	--spycraft-select-bg: rgb(0 0 0 / 4%);
+}
+
+@layer variables.spycraft {
+	:where(body.theme-light .spycraft.application:not(.theme-dark), .spycraft.application.theme-light) {
+		--color-select-option-bg: var(--spycraft-paper);
+	}
+
+	/* Text fields take the same wash, and lose core's inset shadow (which selects never had), so a field and the
+	dropdown beside it read as one grey. */
+	:where(body.theme-light .spycraft.application:not(.theme-dark), .spycraft.application.theme-light) :where(select, textarea, input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"])):not(:disabled) {
+		--input-background-color: var(--spycraft-select-bg);
+		--input-box-shadow: none;
 	}
 }
 
@@ -368,6 +401,11 @@ body.theme-light .spycraft.application:not(.theme-dark),
 	height: auto;
 }
 
+/* In edit mode the name's field and one under it (an organization's concept) stand apart. */
+.spycraft .spycraft-header__text > :is(input, select) + :is(input, select) {
+	margin-top: 0.25rem;
+}
+
 .spycraft .spycraft-header__type {
 	margin: 0.25rem 0 0;
 	opacity: 0.7;
@@ -409,6 +447,15 @@ Classic banner, keeps it. */
 	}
 }
 
+/* A dialog's fields stand apart. Core spaces the parts of a dialog's form with a gap and gives a form group no margin,
+so a template that wraps its parts in one root would stack its fields edge to edge. That root stacks them as the check
+dialogs do. In :where(), so a dialog with a layout of its own keeps it. The layout audit's `stack` check measures it. */
+:where(.spycraft-dialog .dialog-content > div:only-child) {
+	display: flex;
+	flex-direction: column;
+	gap: 0.35rem;
+}
+
 .spycraft .spycraft-subheading {
 	font-size: 0.95rem;
 	margin: 0.5rem 0 0.25rem;
@@ -445,6 +492,24 @@ Classic banner, keeps it. */
 
 .spycraft .spycraft-notes prose-mirror {
 	min-height: 8rem;
+}
+
+/* Core shows a toggled editor's edit button as a block on hover, which drops its icon below the middle: a grid centres
+it, the icon's line no taller than its glyph. It's laid out unseen until the editor is hovered, so the layout batch can
+measure it; open, it's disabled and core's display: none still hides it. */
+.spycraft prose-mirror > button.toggle:enabled {
+	display: grid;
+	place-items: center;
+	padding: 0;
+	visibility: hidden;
+}
+
+.spycraft prose-mirror:hover > button.toggle:enabled {
+	visibility: visible;
+}
+
+.spycraft prose-mirror > button.toggle > i {
+	line-height: 1;
 }
 
 /* The description sits just under its heading, the section's gap alone between them: the heading's margin and the
@@ -815,4 +880,83 @@ hint runs under the name. A chosen row is ruled in the ink. */
 	font-size: 0.85rem;
 	color: var(--color-text-secondary, currentColor);
 	line-height: 1.3;
+}
+
+/* A text field with a list to pick from or type past (module/apps/combo-field.js): the field fills the box, the arrow sits
+bare at its right end over room left for it, and the list opens in the top layer under the field. A look sets the list's
+fill and ink with --spycraft-combo-fill and --spycraft-combo-ink. The arrow takes a press over at least 24px square, centred on
+the field however short. */
+.spycraft-combo {
+	position: relative;
+	display: flex;
+	min-width: 0;
+}
+
+.spycraft-combo > input {
+	flex: 1;
+	min-width: 0;
+	padding-inline-end: calc(var(--spycraft-target, 24px) + 2px);
+}
+
+.spycraft .spycraft-combo > .spycraft-combo__toggle {
+	position: absolute;
+	top: 50%;
+	inset-inline-end: 0;
+	translate: 0 -50%;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: var(--spycraft-target, 24px);
+	height: max(100%, var(--spycraft-target, 24px));
+	min-height: 0;
+	margin: 0;
+	padding: 0;
+	border: none;
+	background: none;
+	box-shadow: none;
+	color: inherit;
+	line-height: 1;
+	opacity: 0.75;
+	cursor: pointer;
+}
+
+.spycraft .spycraft-combo > .spycraft-combo__toggle:hover {
+	opacity: 1;
+}
+
+.spycraft-combo__list[popover] {
+	position: fixed;
+	inset: auto;
+	box-sizing: border-box;
+	max-height: 14rem;
+	margin: 0;
+	padding: 2px 0;
+	overflow-y: auto;
+	border: 1px solid currentColor;
+	border-radius: 2px;
+	background: var(--spycraft-combo-fill, var(--background, #fcfcfa));
+	box-shadow: 0 4px 12px rgb(0 0 0 / 30%);
+	color: var(--spycraft-combo-ink, var(--color-text-primary, #191813));
+	font: inherit;
+	font-size: 0.85rem;
+}
+
+.spycraft-combo__option {
+	display: block;
+	padding: 0.25rem 0.6rem;
+	white-space: nowrap;
+	cursor: pointer;
+}
+
+.spycraft-combo__option[hidden] {
+	display: none;
+}
+
+.spycraft-combo__option:hover,
+.spycraft-combo__option--active {
+	background: color-mix(in srgb, currentColor 14%, transparent);
+}
+
+.spycraft-combo__option[aria-selected="true"] {
+	font-weight: bold;
 }

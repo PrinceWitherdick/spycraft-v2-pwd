@@ -273,6 +273,11 @@ step's thick rule sits on the strip's hairline, and each step ends in its status
 	width: 3.5rem;
 }
 
+/* A feat taken that may be taken again holds Selected over Take again: they stand apart, not edge to edge. */
+.spycraft-builder .spycraft-builder__table td > button + button {
+	margin-top: 0.25rem;
+}
+
 /* The heads are classic.css's ink column heads, in a slimmer band. Foundry's core styles box a table's head row in a
 light rule and fill. */
 .spycraft-builder .spycraft-builder__table > thead {

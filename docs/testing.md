@@ -52,12 +52,16 @@ check that a release boots, not to run the whole suite.
 
 `--modules` links the named folders from your Foundry's `Data/modules` into the sandbox, rather than
 copying them (JB2A alone is gigabytes), and enables them in the world. The links are removed before
-the sandbox is deleted. `animations.smoke.js` needs Automated Animations and has nothing to test
-without it:
+the sandbox is deleted. `animations.smoke.js` needs Sequencer and a JB2A, and has nothing to test
+without them. Run it twice, once with Automated Animations (its entries, and A-A playing the attacks) and once
+without (the system's own layer playing them, M163); the blasts, flashes and marks run in both:
 
 ```sh
 npm run smoke -- --batch animations --modules sequencer,socketlib,autoanimations,JB2A_DnD5e
+npm run smoke -- --batch animations --modules sequencer,socketlib,JB2A_DnD5e
 ```
+
+Last run 2026-11-28 with Automated Animations 7.1.0, Sequencer 4.2.3, socketlib 1.1.4 and JB2A_DnD5e 0.9.3.
 
 The unit tests check the Sequencer paths the entries name against `tests/fixtures/jb2a-free-paths.json`, the free
 JB2A's path list with the stretched files' range suffixes folded. To refresh it for a new JB2A, save the module's

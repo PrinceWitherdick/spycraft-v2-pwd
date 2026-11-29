@@ -1,6 +1,8 @@
 import { registerAmmo } from "./module/actions/ammo.js";
 import { registerAnimations } from "./module/actions/animations.js";
 import { registerEffects } from "./module/actions/effects.js";
+import { registerAttackMarks } from "./module/actions/attack-marks.js";
+import { registerTableEffects } from "./module/actions/table-effects.js";
 import { registerAreas } from "./module/actions/area.js";
 import { registerEffectRegistry } from "./module/actions/effect-registry.js";
 import { registerAttacks, rollAttack } from "./module/actions/attack.js";
@@ -84,7 +86,8 @@ import { CampaignQualitiesApp } from "./module/apps/CampaignQualitiesApp.js";
 import { CatalogBrowser } from "./module/apps/CatalogBrowser.js";
 import { headerButton } from "./module/apps/header-button.js";
 import { registerImagePreview } from "./module/apps/image-preview.js";
-import { registerHintReach } from "./module/apps/hint-reach.js";
+import { registerComboFields } from "./module/apps/combo-field.js";
+import { registerHintReach, registerNoCloseHint } from "./module/apps/hint-reach.js";
 import { registerBookArtButtons } from "./module/importer/book-art.js";
 import { MissionLedger } from "./module/apps/MissionLedger.js";
 import { GM_TOOLKIT_TYPE, openGmToolkit, registerGmToolkitHooks } from "./module/actions/gm-toolkit.js";
@@ -299,6 +302,10 @@ Hooks.once("init", () => {
 	registerImagePreview();
 	// A hover hint shows over its title's words, not a row's or a cell's empty width (module/apps/hint-reach.js).
 	registerHintReach();
+	// No "Close Window" hint on a window's × (module/apps/hint-reach.js).
+	registerNoCloseHint();
+	// A text field with a list to pick from or type past (module/apps/combo-field.js).
+	registerComboFields();
 	// Every diagram button shows the book's picture, or its page (module/importer/book-art.js).
 	registerBookArtButtons();
 	// A combatant's fluid Initiative for the round (module/data-models/combatant.js).
@@ -413,6 +420,10 @@ Hooks.once("init", () => {
 	registerAnimations();
 	// Blasts, cones and what they leave, drawn with Sequencer whether or not A-A is on (M157).
 	registerEffects();
+	// An activated critical hit's or error's mark on the map (M158).
+	registerAttackMarks();
+	// Healing, conditions, vehicles, set charges and the ground cracking (M162).
+	registerTableEffects();
 	// The GCs are told once which free modules the system makes use of.
 	registerWelcomeCard();
 	registerAmmo();

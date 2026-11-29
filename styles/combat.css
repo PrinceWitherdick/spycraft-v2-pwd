@@ -10,6 +10,11 @@
 	width: 2rem;
 }
 
+/* A held weapon's draw and drop buttons stack under its roll button in the narrow cell, standing apart. */
+.spycraft .spycraft-attacks__roll > button + button {
+	margin-top: 0.25rem;
+}
+
 /* An NPC's shots and its Reload (p447; M125): the count and the button on one centred line. */
 .spycraft .spycraft-attacks__ammo {
 	display: inline-flex;
@@ -159,15 +164,48 @@ its chip's end, the line saying what conditions do to the numbers, and the Misc 
 	box-shadow: inset 0 -2px 0 var(--spycraft-selected, currentColor);
 }
 
-/* The token HUD's "for … rounds" box, over its statuses (module/actions/condition-tips.js). */
+/* The token HUD's search and "for … rounds" boxes, over its statuses and kept there as they scroll
+ * (module/actions/condition-tips.js). Core's palette is a grid of a fixed height: its rows stand at the top, rather
+ * than stretching to fill it as the search leaves fewer. */
+#token-hud .status-effects:has(> .spycraft-hud-tools) {
+	align-content: start;
+}
+
+.spycraft-hud-tools {
+	position: sticky;
+	z-index: 1;
+	top: calc(-1 * var(--effect-gap, 3px));
+	display: flex;
+	flex-direction: column;
+	grid-column: 1 / -1;
+	gap: 0.25rem;
+	margin: calc(-1 * var(--effect-gap, 3px)) calc(-1 * var(--effect-gap, 3px)) 0;
+	padding: var(--effect-gap, 3px);
+	background: var(--control-bg-color, #000c);
+	/* The palette's colour is see-through; the icons scrolled under stay a blur. */
+	backdrop-filter: blur(6px);
+}
+
+#token-hud .spycraft-hud-tools .spycraft-hud-search {
+	width: 100%;
+	height: 1.5rem;
+	box-shadow: none;
+}
+
+.spycraft-hud-tools__none {
+	margin: 0;
+	color: var(--color-text-light-highlight, #fff);
+	font-size: var(--font-size-12, 0.75rem);
+	text-align: center;
+}
+
 .spycraft-hud-rounds {
 	display: flex;
-	grid-column: 1 / -1;
 	align-items: center;
 	justify-content: center;
 	gap: 0.25rem;
 	width: 100%;
-	margin: 0 0 0.25rem;
+	margin: 0;
 	color: var(--color-text-light-highlight, #fff);
 	font-size: var(--font-size-12, 0.75rem);
 	white-space: nowrap;
@@ -251,6 +289,13 @@ the agent sheet does, so the window mustn't clip it. */
 	overflow: visible;
 }
 
+/* The smallest a rail sheet shrinks to, tall enough for its header and the rail beside the tab. At no specificity, so
+a sheet's own (classic-worksheet.css, gc-toolkit.css) wins. Core and the rail's clamp (actor-sheets.js) read these. */
+:where(.spycraft-rail-sheet).application {
+	min-width: 420px;
+	min-height: 260px;
+}
+
 .spycraft-rail-sheet .window-content {
 	position: relative;
 	display: flex;
@@ -263,6 +308,9 @@ the agent sheet does, so the window mustn't clip it. */
 	--spycraft-window-pad-end: 0.75rem;
 	padding: 0.5rem var(--spycraft-window-pad-end) 0;
 	overflow: visible;
+	/* Still cut off at the window's foot, top and left, as the agent sheet's is (styles/agent-sheet.css); the right
+	stays open for the rail. */
+	clip-path: inset(0 -100vw 0 0);
 }
 
 /*
@@ -309,6 +357,21 @@ right padding (core's 1rem, as --spycraft-window-pad-end falls back to) and keep
 .spycraft-vehicle .spycraft-vehicle__motion > button {
 	flex: 0 1 auto;
 	width: auto;
+}
+
+/* The driver and the occupants: each one's name and buttons on one centred row, which wraps whole, the rows apart. A
+core button is a block, so in a line of words each would stand on a line of its own, edge to edge with the next. */
+.spycraft-vehicle .spycraft-vehicle__crew {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.25rem 0.5rem;
+}
+
+.spycraft-vehicle .spycraft-vehicle__crew > [data-uuid] {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.25rem;
 }
 
 /* Upgrades and Mechanisms on a vehicle (M42): one row each, its name, choice, problem and remove button. */

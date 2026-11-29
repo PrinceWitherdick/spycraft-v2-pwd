@@ -570,7 +570,21 @@
       "empty": "This tree has no feats.",
       "bonus": "Bonus",
       "bonusHint": "It can fill an open bonus feat pick",
-      "slotTab": "An open bonus feat pick can take a feat from this tree"
+      "slotTab": "An open bonus feat pick can take a feat from this tree",
+      "tabFeats": "{count} feats",
+      "window": {
+        "title": "Feat trees",
+        "titleFor": "{title}: {name}",
+        "open": "Show the feat trees",
+        "show": "Show in the feat tree",
+        "agent": "Marked for {name}",
+        "noAgent": "No agent chosen: open the trees from an agent's sheet to see what they can take.",
+        "noAgentPanel": "Open the trees from an agent's sheet to see whether they can take it.",
+        "drag": "Drag a feat onto a sheet to add it",
+        "add": "Add to {name}",
+        "held": "{name} has this feat.",
+        "levelUp": "{name} has no feat choice open: new feats come with a level, from Level Up."
+      }
     },
     "feat": {
       "tree": "Feat tree",
@@ -697,7 +711,6 @@
         "focusesOf": "{skill} focuses",
         "actions": "Actions",
         "actionFrom": "{kind} · from {source}",
-        "noActionText": "Its source has no description yet.",
         "actionKinds": {
           "stance": "Stance",
           "action": "Action",
@@ -717,13 +730,17 @@
           "errorThreat": "Err / Thr",
           "range": "Range"
         },
+        "vehicleSpec": {
+          "speed": "Speed",
+          "mph": "{mph} MPH",
+          "accelerationTurning": "Accel/Turn"
+        },
         "load": "Load: {load}",
         "loadHint": "Weight carried, against the most that's still a Light load ({light} lbs.)",
         "rowMenu": "More for {name}",
         "rowMenuHint": "Open, delete, or say where it came from",
         "moveTo": "Came from: {source}",
         "attacks": "Attacks",
-        "attacksHint": "Press a bonus to attack",
         "shotsWord": "shots",
         "armorWorn": "Armor worn",
         "inHand": "In hand",
@@ -733,6 +750,47 @@
         "withAction": "With an action",
         "thingsToFix": "{count} things to fix",
         "thingToFix": "1 thing to fix",
+        "oneNote": "1 note",
+        "notes": "{count} notes",
+        "seeTab": "See your {tab}.",
+        "tabLink": "{name} tab",
+        "seeBelow": "See below.",
+        "note": {
+          "encumbered": { "title": "Overencumbered!", "body": "You're carrying too much." },
+          "drained": { "title": "Drained!", "body": "Down {levels} Career Level(s), so you count as Level {level} until a mission's end recovers them (p343). {feats} feat(s) are forfeit with them." },
+          "ranksWaiting": { "title": "Ranks waiting.", "body": "{count} skill rank(s) are recorded for Career Level 1. They count once you take Level 1." },
+          "picksRestricted": { "title": "Restricted gear.", "body": "The mission's gear restrictions take {count} picks (Table 7.8)." }
+        },
+        "fixTitle": {
+          "contactsOver": "Too many contacts.", "contactPeople": "Contact over grade.", "pointBuyRange": "Score out of range.", "pointBuyOver": "Point buy overspent.",
+          "grantsUnchosen": "Choice needed.", "increaseUnchosen": "Increase unchosen.", "missingClass": "Missing class.", "classTooEarly": "Class too early.",
+          "classOverMax": "Too many levels.", "firstClassNotBase": "Not a base class.", "vitalityUnrolled": "Vitality unrolled.", "wealthOver": "Wealth overspent.",
+          "skillPointsOver": "Skill points overspent.", "ranksOverMax": "Too many ranks.", "ranksStale": "Stray ranks.", "focusesOver": "Too many focuses.",
+          "proficienciesOver": "Too many proficiencies.", "featPrerequisites": "Feat prerequisites unmet.", "classPrerequisites": "Class prerequisites unmet.",
+          "pickCategory": "Category needed.", "picksOver": "Picks overspent.",
+          "longTerm": { "reserveItems": "Long-Term Gear.", "overNetWorth": "Over Net Worth." },
+          "caliberOver": "Over Caliber.", "pickModeCategory": "Pick not offered.", "raisedPicksOver": "Too many raised picks.", "possessionsOver": "Too many Possessions.",
+          "lifestyleVehicleOver": "Vehicle beyond Lifestyle.", "lifestyleHomes": "Home beyond Lifestyle.", "standingOnly": "Not a pick.", "traumaPlates": "Plates don't fit.",
+          "upgradeRepeated": "Upgrade repeated.", "commonItemsOver": "Too many Common Items.", "missionItemsOver": "Too many Common Items.", "reserveOver": "Reserve overfull.",
+          "upgradesOver": "Too many upgrades.", "wornTwice": "Worn twice.", "madeForOther": "Wrong fit.", "housingsOver": "Housing overfull.", "housingsUnsized": "Housing unsized.",
+          "vehicleMounts": { "full": "Mounts full.", "notFirmpoint": "No firmpoint." },
+          "vehicleUpgrade": {
+            "notForKind": "Upgrade doesn't fit.", "engine": "Upgrade doesn't fit.", "tires": "Upgrade doesn't fit.", "ergonomic": "Upgrade doesn't fit.", "offRoad": "Upgrade doesn't fit.",
+            "emergency": "Upgrade doesn't fit.", "technical": "Upgrade doesn't fit.", "twice": "Upgrade repeated.", "mount": "No upgrades.", "factory": "Factory only."
+          },
+          "turretHousing": "Needs a vehicle.", "startingScoreOver": "Score too high.", "allegianceCampaign": "Wrong allegiance.", "toolsOver": "Over Tools.",
+          "noCrossroads": "No Crossroads.", "levelsBetweenMissions": "Too many levels.", "cakewalkOver": "Too many checks.", "featOutsideTree": "Feat outside its tree.",
+          "bonusFeatTrees": "Bonus feat outside its tree.", "picksLost": "Picks lost.", "featsOver": "Too many feats.", "interestsOver": "Too many Interests.",
+          "originFeatMissing": "Bonus feat missing.", "featOptionNamed": "Option unchosen.", "maxFirst": "Ranks out of order.", "crossClassRepeated": "Ability repeated.",
+          "crossClassHeld": "Ability already held.", "originFocusLimit": "Focus missing.", "originPicksOpen": "Picks to make.", "originPicksBad": "Bad pick.",
+          "bankedUnspent": "Points unspent.", "subplotRequired": "Subplot needed.", "secretWeaponSplit": "Mixed weapons.", "secretWeaponKind": "Wrong weapon.",
+          "homeland": "Homeland focus.", "featContactMissing": "Contact missing.", "originContactsOver": "Too many contacts.", "featChoice": "Choice needed.",
+          "featRefused": { "repeated": "Feat repeated.", "tooMany": "Feat at its limit." },
+          "featRepeated": "Feat repeated.", "burned": "Burned.", "restrictedOptions": "Not allowed.", "upgradeQuality": "Missing quality.", "upgradeBarred": "Upgrade barred.",
+          "upgradeBarredQuality": "Upgrade barred.", "upgradeFit": "Upgrade doesn't fit.", "upgradeLocation": "Location full.", "favoredNotPossession": "Not a Possession.",
+          "favoredCaliber": "Over Caliber.", "favoredRepeated": "Item repeated.", "signatureNotFavored": "Not Favored Gear.", "trademarkNotSignature": "Not Signature Gear.",
+          "lieutenant": { "level": "Lieutenant limit.", "feats": "Lieutenant limit.", "contacts": "Lieutenant limit.", "subplots": "Lieutenant limit.", "gear": "Lieutenant limit." }
+        },
         "gearList": "Gear",
         "gearFilters": {
           "mission": "On this mission {count}",
@@ -763,7 +821,8 @@
           "spentOn": "Spent on",
           "rank": "Rank",
           "buys": "What it buys"
-        }
+        },
+        "lifestyleChoice": "Or instead: any {count} options from lower Lifestyles"
       },
       "start": {
         "lead": "How would you like to make this agent?",
@@ -946,6 +1005,7 @@
       "netWorth": "Net Worth ($)",
       "wealth": "Wealth",
       "wealthSummary": "{total} Wealth, {unspent} unspent",
+      "wealthBonusHint": "Bonuses from your origin and feats raise it to {total}, and it buys what {total} buys.",
       "appearance": "Appearance modifier",
       "appearanceMod": "Appearance mod",
       "appearanceHint": "Applies to Cultures, Impress, Networking and Profession checks",
@@ -1788,7 +1848,7 @@
       "upgradesOver": "More upgrades are installed than available in: {categories}.",
       "wornTwice": "Only one armor, one helmet and one shield can be worn at a time.",
       "madeForOther": "{name} was made for someone else, so it can't be worn and gives no protection (p286).",
-      "encumbered": "The agent's load slows them down. See Carrying on the Gear tab.",
+      "encumbered": "Overencumbered! You're carrying too much.",
       "housingsOver": "{count} gadget housing(s) hold more Mechanisms than their Size allows.",
       "housingsUnsized": "{count} gadget housing(s) have no Size. Choose one on a Mechanism in it.",
       "vehicleMounts": {
@@ -2239,7 +2299,25 @@
       },
       "rolledTwice": "Rolled twice: kept {kept} over {other}",
       "conditionBlocked": "{name}'s condition rules that check out.",
-      "villainLine": "Aimed at a {rank}: threat range {cut} narrower, and {cost} more action dice to activate a critical success (p449–450)."
+      "villainLine": "Aimed at a {rank}: threat range {cut} narrower, and {cost} more action dice to activate a critical success (p449–450).",
+      "advanced": "Advanced",
+      "advancedCount": "{count} changed",
+      "advancedStandard": "All standard",
+      "groups": { "made": "How it's made", "bonuses": "Bonuses", "thisCheck": "This check", "thisSave": "This save", "thisAttack": "This attack" },
+      "modifier": "Modifier",
+      "modifierHint": "An unnamed modifier. The named ones (discretionary, gear, morale) are under Advanced.",
+      "modifierHintKnowledge": "An unnamed modifier. The discretionary one is under Advanced.",
+      "modifierHintSave": "An unnamed modifier. The discretionary one is under Advanced.",
+      "modifierHintAttack": "An unnamed modifier. The named ones (discretionary, gear, morale) and the threat and error ranges are under Advanced.",
+      "readout": {
+        "label": "Roll",
+        "odds": "{chance}% against DC {dc}",
+        "meets": "Meets DC {dc}",
+        "short": "Short of DC {dc}",
+        "oddsDefense": "{chance}% against Defense {dc}",
+        "hintAttack": "A Standard Attack with this weapon as the map stands, with the modifiers and the cover chosen here. The action, trick and boxes under Advanced are added on the card.",
+        "hint": "The check as it stands in this window. Boxes ticked under Advanced, and what the roll asks as it's made, are added on the card."
+      }
     },
     "checks": {
       "balance": "Balance",
@@ -3490,6 +3568,23 @@
       "vehicle": "Vehicle Weapon",
       "gadget": "Gadget attack"
     },
+    "weaponSubCategories": {
+      "AX": "Axe",
+      "BW": "Bow",
+      "CL": "Club",
+      "FL": "Flail",
+      "HG": "Hand Grenade",
+      "HM": "Hammer",
+      "KN": "Knife",
+      "MG": "Makeshift Grenade",
+      "PA": "Polearm",
+      "PD": "Personal Defense",
+      "SP": "Spear",
+      "ST": "Staff",
+      "SW": "Sword",
+      "TW": "Thrown Weapon",
+      "WP": "Whip"
+    },
     "fireModes": {
       "S": "Single-Shot",
       "B": "Burst",
@@ -3997,6 +4092,7 @@
       "air": "Air",
       "water": "Water",
       "weaponCategory": "Weapon category",
+      "animation": "Animates as",
       "category": "Category",
       "vehicleType": "Vehicle type",
       "slot": "Slot",
@@ -4185,6 +4281,58 @@
       "fuels": {
         "napalm": "Napalm",
         "field": "Gasoline or other field fuel"
+      },
+      "animationHint": "What the weapon's attack looks like on the map with Sequencer and a JB2A module. Blank picks it by the weapon's category; another kind changes it for this weapon alone. With Automated Animations, an entry of its own for the weapon in A-A wins over this.",
+      "animationFrom": "By its category ({kind})",
+      "animationNone": "By its category (none)",
+      "animationKinds": {
+        "pistol": "Pistol",
+        "smg": "SMG",
+        "rifle": "Rifle",
+        "sniperRifle": "Sniper rifle",
+        "shotgun": "Shotgun (slug)",
+        "shotgunShot": "Shotgun (shot)",
+        "machineGun": "Machine gun",
+        "laser": "Laser",
+        "electric": "Electric arc",
+        "tracerRound": "Tracer round",
+        "flechetteRound": "Flechette round",
+        "dart": "Dart",
+        "flamethrower": "Flamethrower",
+        "grenadeLauncher": "Grenade launcher",
+        "rocketLauncher": "Rocket launcher",
+        "artillery": "Artillery",
+        "explosive": "Explosive",
+        "grenade": "Grenade",
+        "flashbang": "Flash/bang",
+        "smokeGrenade": "Smoke grenade",
+        "gasGrenade": "Gas grenade",
+        "incendiaryGrenade": "Incendiary grenade",
+        "molotov": "Molotov",
+        "pipeBomb": "Pipe bomb",
+        "thrown": "Thrown weapon",
+        "bow": "Bow",
+        "crossbow": "Crossbow",
+        "rock": "Rock",
+        "boomerang": "Boomerang",
+        "javelin": "Javelin",
+        "throwingAxe": "Throwing axe",
+        "spray": "Spray",
+        "stunGun": "Stun gun",
+        "garrote": "Garrote",
+        "knife": "Knife",
+        "sword": "Sword",
+        "chainsaw": "Chainsaw",
+        "scythe": "Scythe",
+        "axe": "Axe",
+        "club": "Club",
+        "hammer": "Hammer",
+        "staff": "Staff",
+        "flail": "Flail",
+        "whip": "Whip",
+        "spear": "Spear",
+        "polearm": "Polearm",
+        "unarmed": "Unarmed"
       },
       "roundWeight": "Each round it fires weighs {weight} lbs. on its own: those loaded and in its stockpile count toward what's carried.",
       "vehicleReload": "The weapon lists no ammunition: each extra stockpile costs {upgrades} upgrade, or ${value} of street value."
@@ -5021,6 +5169,9 @@
       "attributeDamageHint": "Points taken off each score. Temporary damage heals when the mission ends or with surgery; permanent damage only with surgery.",
       "attributeTemporary": "Temporary",
       "attributePermanent": "Permanent",
+      "attributeTemporaryShort": "Temp",
+      "attributePermanentShort": "Perm",
+      "attributeDamaged": "Attribute damage: {temporary} temporary, {permanent} permanent",
       "exposed": "{amount} {type} damage without a break. Fatigue and {attribute} damage from it can't heal until the character escapes it.",
       "escapeExposure": "Escaped it",
       "initiativeCheck": "Initiative check",
@@ -6381,7 +6532,8 @@
         "onBuild": "Edit on the Stat block tab",
         "gear": "Gear",
         "gearOnBuild": "Add weapons, gear and equipment on the Stat block tab",
-        "equipmentLine": "{kind} to pick: {counts}"
+        "equipmentLine": "{kind} to pick: {counts}",
+        "equipmentCount": "{count} × Caliber {caliber}"
       },
       "legs": "Legs",
       "legsHint": "4 or more legs carry 50% more at each load (p349).",
@@ -6486,6 +6638,22 @@
       "lingeringEffects": {
         "name": "Animate Fire, Smoke and Gas",
         "hint": "With Sequencer and a JB2A module active, fire, smoke and gas on the map show flames or a drifting cloud while they last. Turn it off on slow machines or big maps."
+      },
+      "effectMarks": {
+        "name": "Mark Critical Hits and Errors",
+        "hint": "With Sequencer and a JB2A module active, activating a critical hit on an attack card marks its target on the map, and activating an error marks the attacker. A charge set on a timer blinks on its square, for the GC and whoever set it, while it counts down."
+      },
+      "conditionEffects": {
+        "name": "Animate Conditions on Tokens",
+        "hint": "With Sequencer and a JB2A module active, a stunned token shows stars and a burning one flames while the condition lasts."
+      },
+      "animationReset": {
+        "name": "Reset the System's Automated Animations Entries",
+        "label": "Reset entries",
+        "hint": "Puts back the \"Spycraft …\" entries in Automated Animations' Automatic Recognition menus as the system ships them, edited or deleted ones too. Your own entries under other names stay.",
+        "confirm": "Put back every \"Spycraft …\" entry in Automated Animations' menus as the system ships it? Changes you made to those entries are lost, and any you deleted come back.",
+        "done": "Put back {count} weapon animation entries in Automated Animations' menus.",
+        "noModule": "Automated Animations isn't on in this world, so there are no entries to reset."
       },
       "initiativeMode": {
         "name": "Initiative",
@@ -9855,7 +10023,7 @@
       "groups": {
         "table": "The game",
         "map": "Reading the map",
-        "effects": "Animations and effects",
+        "effects": "Weapon effects",
         "rulebook": "The rulebook",
         "browser": "This browser"
       }
@@ -9916,11 +10084,12 @@
         },
         "animations": {
           "name": "Weapon animations",
-          "text": "When an attack hits, the shot, blade, grenade or blast plays from the attacker's token to the target's, and a burst or Autofire fires round after round. Each weapon gets an animation for its kind, so there's nothing to set up. Target a token before you attack; misses don't animate. The free JB2A is enough, and the Patreon JB2A adds proper grenades."
+          "text": "Attacks play on the map: the shot, blade or grenade from the attacker's token to the target's, past it on a miss, a burst round after round, a gun's muzzle flash, blasts where they go off, and fire, smoke and gas while they last. Each weapon looks like its kind, so there's nothing to set up; target a token before you attack. Sequencer and a JB2A are all it needs. With Automated Animations (and socketlib) too, the attacks play through its menus, where you can change any weapon's or kind's. The free JB2A is enough; the Patreon JB2A adds proper grenades."
         }
       },
       "working": "Working",
       "needs": "Needs {modules}",
+      "workingWithout": "Working (add {modules} to edit them in its menus)",
       "on": "On in this world",
       "off": "Not on in this world",
       "manage": "Manage Modules",
@@ -9936,6 +10105,8 @@
       "organization": "Organization",
       "leader": "Leader",
       "leaderHint": "Leaders take the first number of the Image's bonus picks, members the second (Table 6.20).",
+      "showList": "Show the organizations",
+      "typedHint": "The organization this agent belongs to (p391). Pick one of the world's from the list to link it and gain what it gives, or type the name of one the world doesn't have.",
       "boostLine": "Boosts +2 per die",
       "siteLine": "Sites (+4 Requests)",
       "picksLine": "Bonus picks",
@@ -12927,7 +13098,6 @@
       "impossible": "Impossible",
       "useCheck": "Make the other check instead",
       "chance": "{chance}% to succeed",
-      "chanceHint": "Chance of success against this DC (Table 7.1): {chance}%, before the modifiers in this window.",
       "cardLine": "{table}: {picks}",
       "observerLine": "The observer's check: {modifier}, error range {error}.",
       "time": "Time: {time}.",

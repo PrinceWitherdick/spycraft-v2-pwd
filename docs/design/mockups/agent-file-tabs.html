@@ -302,8 +302,8 @@ const bar = (pct, kind = "") => `<div class="bar ${kind}"><i style="width:${pct}
 /* ---------- The agent: invented, in our own words ---------- */
 const ATTRS = [["Str", "−1", 9], ["Dex", "+1", 13], ["Con", "+1", 12], ["Int", "+1", 12], ["Wis", "+1", 13], ["Cha", "+2", 14]];
 const WEAPONS = [
-	{ name: "SiG-Sauer P239, .40 S&W", kind: "Handgun", atk: "+4", dmg: "1d12", et: "1–2 / 20", range: "20 ft.", ammo: "7M4", shots: 7, cap: 7, mags: 4, tags: ["TKD"], ready: true },
-	{ name: "Beretta 92, 9mm P", kind: "Handgun", atk: "+4", dmg: "1d10+1", et: "1–2 / 20", range: "25 ft.", ammo: "15M4", shots: 11, cap: 15, mags: 4, tags: [] },
+	{ name: "SiG-Sauer P239, .40 S&W", kind: "Backup Pistol", atk: "+4", dmg: "1d12", et: "1–2 / 20", range: "20 ft.", ammo: "7M4", shots: 7, cap: 7, mags: 4, tags: ["TKD"], ready: true },
+	{ name: "Beretta 92, 9mm P", kind: "Service Pistol", atk: "+4", dmg: "1d10+1", et: "1–2 / 20", range: "25 ft.", ammo: "15M4", shots: 11, cap: 15, mags: 4, tags: [] },
 	{ name: "Unarmed", kind: "Unarmed", atk: "+2", dmg: "1d3−1", et: "1 / 20", range: "—", tags: [] }
 ];
 const ACTIONS = [
@@ -354,14 +354,14 @@ const attrStrip = () => `<ul class="attr-strip">${ATTRS.map(([a, mod, score]) =>
 const attrTiles = () => `<div class="grid g6">${ATTRS.map(([a, mod, score]) => `<div class="tile"><span class="tile__label t">${a}</span><span class="tile__val t num">${mod}</span><span class="tile__sub t num">${score}</span></div>`).join("")}</div>`;
 const skillPills = (pairs) => pairs.map(([a, v]) => roll(v, pairs.length > 1 ? a.toUpperCase() : "")).join("");
 const skillRows = () => SKILLS.map(([name, pairs, cls, focuses]) => `<li><span class="dot${cls ? "" : " off"}" title="${cls ? "Class skill" : "Cross-class skill"}"></span><span class="name t">${name}</span>${focuses ? `<span class="note t">${focuses} focuses</span>` : ""}${pairs.length === 1 ? `<span class="note t">${pairs[0][0].toUpperCase()}</span>` : ""}${skillPills(pairs)}</li>`).join("");
-const ammoLine = (w) => w.ammo ? `${w.ammo} · <b class="num">${w.shots}/${w.cap}</b> shots · ${w.mags} mags${w.tags.length ? ` · ${w.tags.join(", ")}` : ""}` : "";
+const ammoLine = (w) => w.ammo ? `${w.kind} · ${w.ammo} ·<b class="num">${w.shots}/${w.cap}</b> shots · ${w.mags} mags${w.tags.length ? ` · ${w.tags.join(", ")}` : ""}` : "";
 const useCell = (a) => a.stance ? `<span class="switch" role="switch" aria-checked="false" title="Take the stance"></span>` : `${pips(a.on, a.max)}`;
 
 const fieldA = () => `
 	${attrStrip()}
 	<div class="cols" style="grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr)">
 		<div class="stack">
-			<section>${h("Attacks", "Press a bonus to attack")}
+			<section>${h("Attacks")}
 				<table class="tbl"><thead><tr><th>${t("Weapon")}</th><th>${t("Attack")}</th><th>${t("Damage")}</th><th>${t("Err / Thr")}</th><th>${t("Range")}</th></tr></thead><tbody>
 				${WEAPONS.map((w) => `<tr${w.ammo ? ' class="no-rule"' : ""}><th>${t(w.name)}</th><td>${roll(w.atk)}</td><td>${t(w.dmg)}</td><td>${t(w.et)}</td><td>${t(w.range)}</td></tr>${w.ammo ? `<tr class="sub-line"><td colspan="5"><span class="line">${t(ammoLine(w))}${w.ready ? chip("In hand", "accent") : ""}<button type="button" class="btn btn--ghost" style="margin-left:auto;height:22px">${I.load}${t("Reload")}</button></span></td></tr>` : ""}`).join("")}
 				</tbody></table>

@@ -8,13 +8,15 @@ Milestones M1–M53 and M55–M162 of the audits are built (`docs/ROADMAP.md`; b
 time; the roadmap says which is which. The agent file (`docs/plans/m148-m154-agent-file.md`) has M148 built and approved,
 in two themes (green terminal and white paper, paper the default), M149 (the frame, file card and rail), M150 (the Field
 tab), M151 (the Abilities tab), M152 (the other tabs) and M153 (pins) built. Weapon effects
-(`docs/plans/m155-m163-weapon-effects.md`) has M155–M157 built; M158–M163 are planned, as is M154 (off hold, after Alex
-has played on it). The feat tree view (`docs/plans/m164-m165-feat-tree.md`): M164 built and smoke-tested; M165
-planned. M166 (Dramatic Conflicts from the GC Toolkit, `docs/plans/m166-toolkit-conflicts.md`) is built and
+(`docs/plans/m155-m163-weapon-effects.md`) has M155–M159 and M161–M163 built and smoke-tested (A-A 7.1.0); M160 (sound) is
+dropped. M154 is planned (off hold, after Alex has played on it). The feat tree view (`docs/plans/m164-m165-feat-tree.md`): M164 and M165 (the tree as its own
+window) built and smoke-tested. M166 (Dramatic Conflicts from the GC Toolkit, `docs/plans/m166-toolkit-conflicts.md`) is built and
 smoke-tested (`gm-toolkit` and `layout` batches, 2026-11-27).
 M167–M175 (Alex's UI list of 2026-11-27) are built and smoke-tested. M176–M182 (the agent file's tabs rebuilt as
 design A, "Ledger", `PLAN.md`, `docs/design/mockups/agent-file-tabs.html`) are built and smoke-tested. M183 (more of the
-book's pictures from the GC's import, `PLAN-book-pictures.md`) is built and smoke-tested.
+book's pictures from the GC's import, `PLAN-book-pictures.md`) is built and smoke-tested. M184 (the skill check dialog
+as a quick roll with an Advanced fold, `PLAN-check-dialog.md`, `docs/design/mockups/check-dialog.html` option A) is built
+and smoke-tested, and M185 (the Knowledge, save and attack dialogs on the same pattern) is built and smoke-tested.
 Nothing has been released yet. M54's release tooling is in place, but the rename the Spycraft name needs waits on the
 IP owners, and Alex handles that.
 
@@ -121,6 +123,10 @@ against the next entry in a row. The rules are in `docs/design/classic-style.md`
   scrollbar sits on the window's edge as the agent sheet's does. The audit's `edge` check measures that. A framed
   panel that scrolls (the agent sheet's rail) is the exception: it stands off the foot by the gap it stands under the
   title bar, so its frame is whole.
+- **Fields never touch.** A boxed field or control with another under it (two selects in a form's rows, buttons
+  stacked in a cell) stands at least 2px above it, the Classic record's thinnest hairline. A dialog whose template wraps
+  its parts in one root gets the check dialogs' 0.35rem gap from `spycraft.css`; core spaces only the dialog's own
+  children. The audit's `stack` check measures it, and the layout batch draws every template in `templates/dialogs`.
 - **A heading's button stands clear of its rule.** A boxed button in a heading with a rule under it sits at least 2px
   above the rule (`spycraft.css` pads such a heading's foot 3px). The audit's `rule` check measures it.
 - The batch measures at 1×. For a new chip or button, also run the `text-centring` skill at 1.25× and 1.5×.
@@ -145,6 +151,6 @@ against the next entry in a row. The rules are in `docs/design/classic-style.md`
 - `docs/design/classic-style.md`: the Classic sheets' style guide (tokens and shared pieces in `styles/classic.css`).
 - `docs/design/ops-style.md`: the ops look's style guide, for the Intel Phase window, the mission globe and the
   Toolkit's Intel files (tokens and shared pieces in `styles/ops.css`).
-- `docs/ROADMAP.md`: milestones M0–M183.
+- `docs/ROADMAP.md`: milestones M0–M185.
 - `CHANGELOG.md`: what each release holds.
 - `docs/LEGAL.md`: the OGL and Product Identity rules.

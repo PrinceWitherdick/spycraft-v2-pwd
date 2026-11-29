@@ -12,6 +12,8 @@
 <p class="spycraft-placeholder">{{localize "spycraft.combat.noInjuries"}}</p>
 {{/if}}
 
+{{!-- The agent file draws attribute damage under its attribute strip instead (noAttributeDamage; modern/main.hbs). --}}
+{{#unless noAttributeDamage}}
 <details class="spycraft-attribute-damage"{{#if combat.attributeDamaged}} open{{/if}}>
 	<summary><span data-tooltip="{{localize 'spycraft.combat.attributeDamageHint'}}">{{localize "spycraft.combat.attributeDamage"}}</span></summary>
 	<div class="spycraft-attribute-damage__grid">
@@ -23,6 +25,7 @@
 		{{#each combat.attributeDamage}}<input type="number" name="system.attributeDamage.{{key}}.permanent" value="{{permanent}}" min="0" step="1" aria-label="{{label}} {{localize 'spycraft.combat.attributePermanent'}}">{{/each}}
 	</div>
 </details>
+{{/unless}}
 {{#each combat.exposure}}
 <p class="spycraft-attribute-damage__exposure">
 	<span>{{localize "spycraft.combat.exposed" type=label amount=amount attribute=attribute}}</span>

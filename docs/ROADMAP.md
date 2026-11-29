@@ -6056,7 +6056,8 @@ brief are in `docs/plans/m148-m154-agent-file.md`.
 
 An audit of the JB2A weapon animations against Automated Animations 7, Sequencer 10, the free JB2A and what Cyberpunk
 RED's players get (2026-11-24). The findings and each milestone's brief are in `docs/plans/m155-m163-weapon-effects.md`.
-M155, M156 and M157 are built; the rest isn't.
+M155–M159 and M161–M163 are built and smoke-tested (2026-11-28, Automated Animations 7.1.0, Sequencer 4.2.3,
+JB2A_DnD5e 0.9.3); M160 (sound) is dropped.
 
 - **M155:** fix what's there: entries in A-A 7's shape and updatable, our own "animate on damage" setting, misses that
   miss. Built; see below.
@@ -6064,15 +6065,16 @@ M155, M156 and M157 are built; the rest isn't.
   Built; see below.
 - **M157:** blasts, cones and things that land, through a small Sequencer layer of our own; what a blast leaves behind.
   Built; see below.
-- **M158:** muzzle flash, impact, token movement, and marks for critical hits and errors.
-- **M159:** ammunition that changes the look.
-- **M160:** sound (waits on Alex's answer about shipping files).
-- **M161:** the GC's settings, the welcome card and a wiki page.
-- **M162:** everything else that could animate.
+- **M158:** muzzle flash, impact, token movement, and marks for critical hits and errors. Built; see below.
+- **M159:** ammunition that changes the look. Built after M163; see below.
+- **M160:** sound. Dropped (Alex, 2026-11-28: not enough use to justify it). The system plays no sounds; a GC can
+  add them through Automated Animations' own sound options.
+- **M161:** the GC's settings, the welcome card and a wiki page. Built; see below.
+- **M162:** everything else that could animate. Built (all seven rows); see below.
 - **M163:** attacks without Automated Animations, through Sequencer and a JB2A alone; built after M158. Both setups are
-  supported (Alex, 2026-11-24).
+  supported (Alex, 2026-11-24). Built; see below.
 
-### M155: Fix what's there (built; smoke tests written, not yet run in Foundry)
+### M155: Fix what's there (built; smoke-tested 2026-11-28, see below)
 
 - **Entries in A-A 7's shape.** `entry()` in `module/rules/animation-preset.js` gives each entry exactly the keys
   Automated Animations 7.0.0's data models have (`src/data/entries.js`, `fields.js`): `isReturning`, empty strings
@@ -6102,7 +6104,7 @@ M155, M156 and M157 are built; the rest isn't.
   the batch has run against A-A 7. Run it before calling M155 smoke-tested:
   `npm run smoke -- --batch animations --modules sequencer,socketlib,autoanimations,JB2A_DnD5e`.
 
-### M156: The right animation for each weapon (built; smoke tests written, not yet run in Foundry)
+### M156: The right animation for each weapon (built; smoke-tested 2026-11-28, see below)
 
 - **The catalogue.** `module/rules/effect-catalogue.js` holds one row per kind (43 now): the A-A database pick for
   the free JB2A and, where it has better, the Patreon one; a custom Sequencer path where neither database has the
@@ -6134,7 +6136,7 @@ M155, M156 and M157 are built; the rest isn't.
 - Not run here: two smoke tests were added to `tests/foundry/animations.smoke.js` (a Molotov and a blowgun, a
   shotgun's shot). Run the animations batch with its modules.
 
-### M157: Blasts, cones and things that land (built; smoke tests written, not yet run in Foundry)
+### M157: Blasts, cones and things that land (built; smoke-tested 2026-11-28, see below)
 
 - **The layer.** `module/actions/effects.js` is the only code that uses Sequencer: `projectile`, `burst`, `cone`,
   `mark` and `linger`, in pixels and squares, behind Sequencer and a JB2A module (not A-A). What plays is data in
@@ -6179,6 +6181,166 @@ M155, M156 and M157 are built; the rest isn't.
   `autoanimations`: `npm run smoke -- --batch animations --modules sequencer,socketlib,JB2A_DnD5e`.
 - **Looks to check by eye:** blast sizes against the shading (JB2A's explosion files don't fill their frames), the
   shake's strength, the cone spray, the gas tint, and the flames' density on a big fire.
+
+### M155–M157 smoke-tested, with what the first run found (2026-11-28)
+
+The animations batch ran for the first time on a machine with the modules (Automated Animations 7.1.0, Sequencer
+4.2.3, socketlib 1.1.4, JB2A_DnD5e 0.9.3), with and without A-A. At first 12 of 15 tests failed. Fixed:
+
+- **A-A 7.1.0 has no `getMenu`, `setMenu` or `DataModels`** (the audit read a different A-A 7 API). The install threw
+  on `getMenu`, so no "Spycraft" entry ever reached the menus. `aaMenus` (`module/actions/animations.js`) now reads
+  and writes each menu as A-A's own `aaAutorec-<menu>` setting where the newer API is missing, giving each new entry a
+  UUIDv4 id, which A-A's settings require. The strict-validation smoke test checks the stored entries' hashes instead
+  where there are no data models.
+- **The install ran before JB2A had loaded Sequencer's database**, so `entryExists` said no to every custom path and
+  the rows fell back (or, the other way, a path the installed JB2A lacks was kept). It waits up to 10 s for the
+  database now (`installedPath`). The whip's `jb2a.melee_attack.03.trail.01.01.blueyellow`, in the free fixture
+  (0.9.4), isn't in 0.9.3, so it falls back to the mace there.
+- Test fixes: targeting before the tokens' arrows were drawn (`tokensDrawn`), the shotgun test needing an agent's
+  loaded round (it passes `shot` now), and `effectsDuring` stopping in the gap between one effect and the next.
+- Seen once and not again: Sequencer's "Cannot set properties of null (setting 'volume')", logged when an effect is
+  torn down while it's still loading (the shotgun's four quick rounds).
+- Result: 15 of 15 with A-A, 7 of 7 without (`--modules sequencer,socketlib,JB2A_DnD5e`).
+
+### M158: Flash, impact and movement (built; smoke-tested 2026-11-28)
+
+- **Played by the system's own layer in both setups, not through A-A's entries** (a departure from the brief): A-A
+  7.1's source section can't turn toward the target, its target section plays on a miss too, and it has no token
+  movement; Sequencer 4.2.3 has no `MotionManager` either. So no preset version was needed and no "…, suppressed"
+  entries ship. `attackExtras` (`module/rules/effect-catalogue.js`) says what each kind gets.
+- **Muzzle flash** (`flash`): `jb2a.muzzle_flash.single.01.yellow` at the barrel's end (`barrelPoint`, the edge of the
+  shooter's token toward the target), turned toward it, once a round of a burst or a machine gun's three, on every
+  firearm kind. None when a suppressor is fitted or built in: `suppressorFitted` (`module/actions/weapon-quirks.js`,
+  an intact suppressor upgrade installed in the gun, or the `suppressed` quirk), passed from `roll.js` and Cover Fire.
+- **Impact** (`impact`): `jb2a.impact.010.orange`, small, on each target a firearm hit, as the round lands; a miss
+  gets none.
+- **Movement** (`move`, `MOTIONS`, `motionOffset`): a long gun or heavy weapon recoils, a melee weapon or a blow lunges
+  and a target hit shakes, by about a tenth of a square. Only the token's picture moves, on each client (the system's
+  socket, `system.<id>`, tells the others), so nothing that watches token movement sees it. A calm viewer ("Shake and
+  Flash for Blasts" off, or photosensitive mode) sees none.
+- **Marks** (`module/actions/attack-marks.js`): activating a critical hit on an attack card marks the targets it hit
+  with `jb2a.ui.critical.red`; activating an error marks the attacker with `jb2a.ui.critical_miss.red`. Found by the
+  card's outcome before and after each update (`newMarks`), played by the client that made it. A world setting, "Mark
+  Critical Hits and Errors" (`effectMarks`, on), turns them off; it's on the GC Toolkit's Settings page.
+- **Tests:** `tests/rules/effect-catalogue.test.js` (paths in the free JB2A, extras by kind and suppressor, barrel,
+  motion offsets, marks), `tests/effects.test.js` (flash, impact, move with a hand-stepped ticker and the calm viewer),
+  `tests/animations.test.js` (what an attack asks for). Smoke, `animations.smoke.js` "weapon effects": a pistol's flash
+  and strike, none through a fitted suppressor or on a miss, a lunge that moves the picture and not the token, a
+  critical's mark and an error's.
+- **Looks to check by eye:** the flash's anchor and size at the barrel, the impact file, how far and fast the recoil,
+  lunge and shake go.
+
+### M163: Attacks without Automated Animations (built; smoke-tested 2026-11-28)
+
+- **Who plays** (`play`, `module/actions/animations.js`): A-A when it's active; else, with Sequencer and a JB2A, the
+  system's own layer; else nothing. Never both. The flash, impact, movement and marks (M158) and everything M157 draws
+  are the system's in either setup.
+- **From the same rows** (`ownLook`, `module/rules/effect-catalogue.js`): each kind's free Sequencer path, or where the
+  installed JB2A lacks it a fallback it has (`PATH_FALLBACKS`, then one per menu), the row's options (a burst's or
+  machine gun's repeats, shot's `randomOffset`, the spray's tint) and a knife's throw (`thrownPath`).
+- **Ranged** (`shot`, `module/actions/effects.js`): a projectile stretched from the attacker to each target, once a
+  round (a burst's rounds up to 6, else the row's repeat), mirrored at random, past a target it missed (`missed()`).
+- **Melee** (`swing`): read from A-A 7.1.0's `meleeAnimation`: the swing at the attacker turned toward a target in
+  reach, anchored at 0.4, sized by the attacker's token (its width in squares × 5); past reach (`squaresBetween`
+  against 1 + reach) a knife is thrown and anything else swings toward the target (`moveTowards`).
+- **On the token** (`onToken`): a stun gun's static, a garrote's mark.
+- **Skipped, with the reason:** a launched or thrown charge's explosion at the target (the rows' `secondary`): every
+  kind that has one makes a blast area, which M157 already draws where its Region goes down, so it would go off twice.
+- **What the GC loses without A-A, and the escape hatch:** no menu to change one weapon's or one kind's look, and a
+  weapon's own A-A settings are ignored. A weapon's sheet has an "Animates as" select (`system.animation`, M156), blank
+  for its category's kind or any kind named; it works in both setups (with A-A, an entry for the weapon's name still
+  wins).
+- **Tests:** unit, `tests/animations.test.js` (who plays, never both; bullets with misses and repeats; a thrown grenade
+  at a token; a knife in reach with its throw; unarmed; a stun gun), `tests/effects.test.js` (the verbs against a fake
+  `Sequence`), `tests/rules/effect-catalogue.test.js` (every kind's look and fallback in the free JB2A). Smoke:
+  `animations.smoke.js` "attacks without Automated Animations", which runs only with A-A off (a pistol with its flash,
+  a knife and a blow, a miss, a burst). `docs/testing.md` has both runs.
+
+### M159: Ammunition (built; smoke-tested 2026-11-28)
+
+- **By round, not by name** (`AMMO_LOOKS`, `ammoLook`, `module/rules/effect-catalogue.js`): the round loaded's
+  `AMMO_KINDS` key (module/rules/ammo.js `ammoProfile`), passed from `roll.js` as `ammo`. Only rounds Special
+  Ammunition lists (p322–323, each checked on its page): tracer (p323) a bright blue track; flechette (p322) a spread
+  of small rounds; shot and rock salt (p323) the shotgun's spray, which M156's `shot` flag folds into; armor-piercing
+  incendiary (p322) a small fire where it hits; armor-piercing, APDS and sabot (p322–323) sparks; non-lethal (p323) a
+  blue strike, not an orange one; a blank (p322, "no projectile") its flash and nothing else; illumination (p323) a
+  light hanging over the target for 6 seconds, from a launcher too. Any other round looks like ball (FMJ). Only a gun's
+  rounds change its look.
+- **A-A's entries, preset version 5:** "Spycraft Tracer Round" and "Spycraft Flechette Round" (new rows `tracerRound`,
+  `flechetteRound`). The round's entry goes in `extraNames` ahead of the kind's, not in `overrideNames` as the brief
+  said: A-A tries `overrideNames` before the weapon's own name, so a GC's entry for the weapon would lose to the round;
+  after it, it wins, which is what the brief wanted. The strikes, the blank and the flare are the system's (M158's
+  layer), so they look the same in both setups; without A-A the round's kind plays (M163).
+- **Not added:** a dart or tranquilizer round (the ammunition lists have none; dart guns already animate as darts,
+  M156).
+- **Tests:** `tests/rules/effect-catalogue.test.js` (every look names an `AMMO_KINDS` round and a free JB2A path; by
+  round; not for a bow), `tests/rules/animation-preset.test.js` (names, the tracer's entry), `tests/animations.test.js`
+  (A-A told the tracer's entry, the tracer's track without A-A, an incendiary's fire, a blank's flash alone). Smoke: a
+  tracer's track against ball, in both setups.
+- **Looks to check by eye:** the tracer's blue bullet, the spark and fire strikes, and the flare's light.
+
+### M161: The GC's controls, and the wiki (built; smoke-tested 2026-11-28)
+
+- **"Weapon effects"** is the GC Toolkit Settings page's group (it was "Animations and effects"): "Animate weapons
+  on", "Animate Fire, Smoke and Gas", "Mark Critical Hits and Errors" (M158), and a button, **Reset the System's
+  Automated Animations Entries** (a registered settings menu, `animationResetMenu`, also in Foundry's Configure
+  Settings). It asks, then puts every "Spycraft …" entry back as shipped, edited or deleted ones too, keeping each
+  one's id, and leaves the GC's own entries (`planPresetReset`, `resetAnimationEntries`). "Shake and Flash for Blasts"
+  stays under This browser, since it's each player's.
+- **No sound** (M160 is dropped): no sound setting or slot.
+- **The welcome card** (`module/rules/recommended-modules.js`): Automated Animations and socketlib are `optional` now.
+  The animations row reads "Needs Sequencer, JB2A" without them, "Working (add Automated Animations, socketlib to edit
+  them in its menus)" with them alone, and "Working" with all four; its text says what each level gives.
+- **`wiki/Weapon-Animations.md`** (in the sidebar): what plays when, the modules at each level, free against Patreon
+  JB2A, changing one weapon (its "Animates as" select, A-A's item button, an entry by its name) or a whole kind (the
+  "Spycraft …" entries, the reset), what's lost without A-A, and the settings that turn pieces off.
+- **Tests:** `tests/rules/recommended-modules.test.js` (the three levels), `tests/rules/animation-preset.test.js`
+  (`planPresetReset`), `animations.smoke.js` (a reset puts back an edited and a deleted entry), `welcome.smoke.js`
+  (the tag at each level). The layout batch drew the Settings page and the weapon sheet's new select.
+
+### M162: Everything else that could animate (built; smoke-tested 2026-11-28)
+
+All seven rows (Alex, 2026-11-28), through the system's own layer, so they play with Automated Animations or
+without: `module/actions/table-effects.js`, its looks in `module/rules/effect-catalogue.js`.
+
+- **Healing:** a patient whose vitality, wounds, subdual or stress went down glows (`jb2a.healing_generic`), from
+  `healTracks` (First Aid, p144; medkits and gadgets; a strike that heals) and First Aid's scene damage healed.
+- **Stunned:** dizzy stars while the token is stunned (p344), which is how a flash/bang's bang (p336) and a blast's
+  failed Fortitude save (p338) leave it.
+- **On fire:** flames on the token while it's burning (p339).
+- **Gadget attacks by damage type** (the Attack Mechanism, p281): laser fires `jb2a.lasershot.red`, electric
+  `jb2a.electric_arc.01`, any other type a round. New kinds `laser` and `electric`, with A-A entries ("Spycraft Laser",
+  "Spycraft Electric Arc"); preset version 6.
+- **Vehicles:** a vehicle's hit as an item (each failed Damage save, p226, a collision's or crash's too, p336–337,
+  p367) bursts on it; one that becomes destroyed blows up, and smoke rises from the wreck until it's repaired or the
+  token goes (under "Animate Fire, Smoke and Gas").
+- **A set charge's countdown** (p314–315): a light blinks red on a timed charge's square while it's armed, for the GMs
+  and whoever owns the character who set it (Sequencer's `forUsers`); it goes out once the charge goes off, is
+  disarmed or its card is deleted. Under "Mark Critical Hits and Errors".
+- **The ground cracks** where a character lands from a fall on something hard (p338; not into water) and beside one
+  who breaks scenery with a Smash (p118, p226, a door included, Table 4.8).
+- **What lasts** (the conditions, the wreck, the charge) is the active GM's, named (`<system id>-last-…`), started or
+  ended as an effect, a token, a vehicle or a charge card changes, and put right on `canvasReady` and when a fight is
+  deleted. The conditions and the wreck are persisted on their token. The charge's light isn't persisted: in the
+  smoke batch Sequencer 4.2.3 made no persisted effect at a point once others had come and gone, though it did alone,
+  so it plays for up to an hour and the GM's next scene draw starts it again. A token's condition effects wait 150 ms
+  for its statuses to settle, since a status arrives as several effect changes in a row. It goes with its token. A new world setting, "Animate Conditions on
+  Tokens" (`conditionEffects`, on), turns the stars and flames off.
+- **Tests:** `tests/rules/effect-catalogue.test.js` (paths in the free JB2A, the conditions shown, a vehicle's hit
+  and destruction, when a charge blinks), `tests/rules/animation-preset.test.js` (a gadget's kind by damage type).
+  Smoke, `animations.smoke.js` "everything else that animates": a heal's glow, stars and flames that end with the stun
+  and with the token, a gadget's laser and arc (A-A's entry with A-A), a vehicle's hit, wreck smoke and its clearing, a
+  timed charge's light going out when it goes off, the ground crack.
+- **Looks to check by eye:** the stars' and flames' size on a token, the wreck's smoke, the charge light's red, the
+  crack's size.
+
+**The queries batch's Reflex save test** ("the player boosts their Reflex save against the GM's blast") failed when
+the agent's random Reflex save passed: since M152 a passed save is folded into the area card and posts no card to
+boost. It now rolls the saves with a 3, so the save fails and its card comes; it then passed 5 of 5 runs alone with
+the attack marks on.
+
+The test-macros check that McGunz carries every animated kind skips a round's look (`round: true` rows, M159), and
+the macro gives him an Attack Mechanism's laser and electric attack (no compendium weapon is one).
 
 ## The feat tree view (M164–M165)
 The briefs are in `docs/plans/m164-m165-feat-tree.md`.
@@ -6234,8 +6396,42 @@ The briefs are in `docs/plans/m164-m165-feat-tree.md`.
   pack feats and holds the plan's counts, and `tests/rules/feat-tree-view.test.js`). The full run is 17,587, all
   passing.
 
-### M165: The feat tree as its own window (planned)
-Opened from the sheet, the Catalog Browser and a feat; built after M164 passes its smoke run.
+### M165: The feat tree as its own window (built; smoke-tested 2026-11-28)
+The builder's tree view in a window of its own (`module/apps/FeatTreeApp.js`, a `SingletonApp`;
+`templates/apps/feat-tree-window.hbs`), to look at the trees without a builder open.
+- **One set of rows.** The feat table's row-building moved out of `featsContext` into `module/apps/feat-catalog.js`
+  (`featRow`, with `loadFeatCatalog` and `featLookups`), which the builder and the window both call, so taken, met and
+  Take again can't drift. The window reads the feats as the builder does: the compendium's index (`packEntries`), then
+  the world's own.
+- **For an agent or for none.** With an agent, each feat is checked against `boostedFacts(prerequisiteFacts, tree,
+  prerequisiteBoosts)`, and a feat held takes the agent's own `featChecks` entry, so its panel marks what the sheet
+  marks. With none, `featTreeContext({plain: true})` draws every node with no state, each tab counts its feats, and the
+  panel lists the terms unmarked.
+- **Ways in.** An icon button in the Feats heading of both agent sheets (Classic and the agent file's Abilities tab),
+  on that agent; a Tree button beside the Catalog Browser's search on its Feats list, on the user's own agent if they
+  have one; and "Show in the feat tree" under a feat sheet's prerequisites, on that feat (a copy an agent holds is found
+  by name, on its agent; it stays pressable on a locked compendium's sheet).
+- **Taking a feat.** Nodes drag as `{type: "Item", uuid}`, so a sheet takes one as it takes a compendium row. The
+  panel's "Add to {name}", for the agent's owners, runs `dropActorSheetData` and the sheet's own `_onDropDocument`, so
+  the M138/M147 refusal of a second non-repeatable copy applies (Q3's default). It shows only while a feat choice is
+  open; otherwise the panel says new feats come with a level, from Level Up.
+- **Staying current.** It redraws (debounced) on the agent's updates and its items' create, update and delete, closes
+  when the agent is deleted, and reads the feats again when a world feat or one in the feats compendium changes.
+- **Judgement calls:** the window offers no search or "only available" tick (the plan didn't ask; the builder keeps
+  them); with no agent named, an open window keeps the agent it has; the Catalog Browser's button opens on the user's
+  assigned agent; a window of its own takes the builder's tokens (`.spycraft-feat-tree-app` in `classic.css`) and
+  `claimKeyboard`, as the builder does, so Tab leaves its header.
+- **Tests.** Unit: `tests/rules/feat-catalog.test.js` (4) and 3 more in `tests/rules/feat-tree-view.test.js` (plain
+  nodes, plain panel, draggable); the full run is 18,702, all passing. Smoke: `feat-tree.smoke.js` gains 2 tests
+  (opening from the sheet, states against `featChecks`, Add once then refused, drag to the sheet, redraw on a feat
+  deleted, close with the agent; plain from a feat sheet and the Catalog Browser, and the Level Up note), the layout
+  batch "the feat tree window and its ways in (M165)" (agent and plain windows, the Catalog's Tree button held to the
+  search box's height, the feat sheet's link), and the a11y batch "the feat tree window". `npm run smoke -- --batch
+  feat-tree,builder,feats` 44/44, `--batch layout` and `--batch a11y` pass. The `text-centring` audit at 1×, 1.25× and
+  1.5× on the window's bands, loose grid, panel and its button, intro line, the Catalog's search line and the feat
+  sheet's link found nothing over the limits (worst: a node's icon row 1.2px).
+- No pack entry changed, so `overlap`, `premades` and `pack` weren't needed. The wiki's Guides have no feats page, so
+  no screenshot was added to `wiki/shots.json`.
 
 ### M166: Dramatic Conflicts from the GC Toolkit (built; smoke-tested 2026-11-27)
 A second door to the New Conflict dialog and the tracker, from the GC's own sheet. It adds no rules and stores nothing.
@@ -6373,6 +6569,50 @@ for a GC with no picture); a weapon's kind in its "From the book" fold and the G
 description step to take the class picture as a new agent's portrait and token (off by default). The import window
 counts the pictures. Smoke-tested (`layout`, `conflict`, `areas`, `gm-toolkit`, `gear`, `builder`); the text-centring
 skill ran at 1×, 1.25× and 1.5×. A GC must read the book again to get the pictures; Alex checks them in his world.
+
+## M184: The skill check dialog as a quick roll (built, 2026-11-28)
+From `PLAN-check-dialog.md`, option A of `docs/design/mockups/check-dialog.html`. `templates/dialogs/check.hbs` shows
+the check, the DC (with its parts' buttons), one unnamed modifier and a read-out of the roll; a retry and a targeted
+character's disposition stand above it as live rows with an amber edge. The rest folds under Advanced in four groups
+(How it's made, Bonuses, This check, Hail Mary). Every field keeps its name, type and values, and a closed fold still
+submits. The fold counts what's off its standard value, hides its empty groups, opens itself when the game set
+something inside (a likely feat box, an auto-ticked One hand, a preset Made with), and otherwise opens as the player
+last left it (client setting `checkAdvancedOpen`). On a screen too short for the open fold, the content scrolls above
+the Roll button. The read-out (`module/actions/check-dialog.js`, `module/rules/check-readout.js`) shows the formula
+("1d20 + 6", "10 + 6" when taken), the modifiers as the card names them (`modifierLabel`, now shared with the card) and
+Table 7.1's odds, or meets/short of the DC when taken; it counts the dialog's synergy, gear and typed modifiers
+(`defaultCheck`'s new `synergy`, `gearChoice` and `typed`), not the boxes under Advanced. A GC's request shows no odds.
+Dialog parts gain `slot: "options"` (the tag boxes, R&R's Interest), drawn with the fold's ticks. Field hints became
+hover hints on their names. A plain Athletics check's dialog went from 1068px to 313px tall (755px with the fold open).
+Smoke-tested (`rolls`, `tables`, `check-fields`, `check-tags`, `check-dcs`, `m141-checks`, `m44-checks`, `medicine`,
+`hints`, `layout`, then `smoke:all`); the text-centring skill and the layout audit ran on the dialog, closed and open,
+at 1×, 1.25× and 1.5× in both themes with no finding. The Knowledge, save and attack dialogs followed in M185 (Alex's
+answer to Q5 of the plan).
+
+## M185: The Knowledge, save and attack dialogs as quick rolls (built, 2026-11-28)
+The three dialogs on M184's pattern, reusing `module/actions/check-dialog.js` (now with `wireQuickDialog`), the
+`spycraft-check-readout` partial and `module/rules/check-readout.js` (`offStandard` reads a control's own
+`data-standard`). Every field keeps its name, type and values; a closed fold still submits.
+- **Knowledge:** what it's for, the DC and a Modifier above; How it's made (take, with Photographic Memory), Bonuses
+  (synergy, discretionary, Interests) and This check (rules' boxes) folded. The read-out assembles the check as
+  `rollKnowledgeCheck` does with the rules that certainly apply.
+- **Save:** the DC and a Modifier above; This save (take 10, a Reflex save's cover, the condition resisted, rules' boxes)
+  and Bonuses folded. The read-out is `saveBonus` with the dialog's choices.
+- **Attack:** the target line, the action and trick with the fields they show (`toggleAttackFields`), a charge's
+  fieldset, a cruise missile's rounds, self-guided and indirect fire, the distance and cover, a Modifier and the count's
+  cost line stay above, since the action decides which fields show and the map fills the distance and cover. Options
+  (aim, brace, flanking, melee, hands, finesse, improvised, sneak attack dice), Bonuses (named modifiers, threat and
+  error ranges, tradeoffs) and This attack (doubled dice, rules' and the target's cover boxes) fold. A box the map or
+  gear ticks opens it; Finesse starts ticked as standard. The read-out (`module/actions/attack-dialog.js`) is the
+  targeting readout's Standard Attack estimate plus the typed modifiers, against the Defense with the cover chosen, and
+  hidden from players when the GC withholds the Defense; a club or bash shows no estimate. The attack's fold has its own
+  client setting, `attackAdvancedOpen`, since its options are not a check's; the check, Knowledge and save dialogs
+  share `checkAdvancedOpen`.
+- On a short screen the content scrolls above the Roll button, as M184's.
+Heights (with a target, before → closed / open): Knowledge 488 → 354 / 512px, Reflex save 447 → 276 / 484px, attack
+with a rifle 867 → 412 / 804px. Smoke-tested (new `layout`, `rolls` and `combat` tests, then `smoke:all`); the
+text-centring skill and the layout audit ran on all three, closed and open, at 1×, 1.25× and 1.5× in both themes with
+no finding.
 
 ## Before going public
 See "Before any public release" in `docs/LEGAL.md`, and M54's rename. The Spycraft name is Product Identity.

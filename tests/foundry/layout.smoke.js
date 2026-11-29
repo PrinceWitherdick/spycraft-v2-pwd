@@ -285,6 +285,61 @@ describe("layout", () => {
 		}
 	}, BUILDING);
 
+	// The feat tree window (M165): on an agent, the Style tree's bands, stubs and loose feats with a feat selected and its
+	// "Add to" button; plain, with no agent; and its ways in: the Catalog Browser's Tree button beside the search box, and
+	// a feat sheet's "Show in the feat tree".
+	it("the feat tree window and its ways in (M165)", async () => {
+		const { FeatTreeApp } = await import("../../module/apps/FeatTreeApp.js");
+		const { fromPack, giveItems } = await import("./harness.js");
+		const findings = [];
+		const audit = (where, element) => findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
+		const actor = await makeActor("agent", { system: { attributes: { int: { base: 14 }, wis: { base: 14 }, cha: { base: 14 } } } });
+		const [soldier] = await giveItems(actor, "classes", "Soldier");
+		await actor.update({ "system.advancement": [{ class: soldier.id, vitality: 12, attribute: "" }] });
+		const app = await FeatTreeApp.open({ actor, tree: "style" });
+		const node = await waitFor(() => app.element.querySelector(".spycraft-feat-tree [data-feat-node][data-state=available]:not(.spycraft-feat-tree__node--stub)"), { message: "a Style feat to take" });
+		await redraw(app, () => node.click());
+		await waitFor(() => app.element.querySelector("[data-action=addToAgent]"), { message: "the Add button" });
+		await frames();
+		audit("feat tree window", app.element);
+		const tree = app.element.querySelector(".spycraft-feat-tree");
+		expect(tree.querySelector(".spycraft-feat-tree__node--stub"), "a stub drawn").toBeTruthy();
+		expect(tree.querySelector(".spycraft-feat-tree__loose [data-feat-node]"), "loose feats drawn").toBeTruthy();
+		const measured = auditLayout(app.element, { all: true });
+		const inside = (selector) => measured.filter(({ path }) => path.includes(selector)).length;
+		expect(inside("spycraft-feat-tree__node"), "nodes measured").toBeGreaterThan(10);
+		expect(inside("spycraft-catalog__source"), "tabs measured").toBeGreaterThanOrEqual(13);
+		expect(inside("spycraft-feat-tree__actions"), "the Add button measured").toBeGreaterThan(0);
+		expect(inside("spycraft-feat-tree-app__intro"), "the agent's line measured").toBeGreaterThan(0);
+
+		await FeatTreeApp.open({ actor: null, tree: "style" });
+		await redraw(app, () => app.element.querySelector(".spycraft-feat-tree [data-feat-node]:not(.spycraft-feat-tree__node--stub)").click());
+		await frames();
+		audit("plain feat tree window", app.element);
+		expect(app.element.querySelector(".spycraft-feat-tree--plain"), "the plain tree").toBeTruthy();
+		await app.close({ animate: false });
+
+		await game.system.api.openCatalog("feats");
+		const catalog = await openWindow(CatalogBrowser.DEFAULT_OPTIONS.id);
+		const line = await waitFor(() => catalog.source === "feats" && catalog.element.querySelector("[data-action=openFeatTree]")?.closest(".spycraft-catalog__search-line"), { message: "the Tree button" });
+		audit("catalog's search line", line);
+		// The audit's field check leaves out a control with no box of its own, as the Clear and Tree buttons draw in some
+		// themes, so their height is held to the search box's here.
+		const searchHeight = line.querySelector("input[type=search]").getBoundingClientRect().height;
+		for (const button of line.querySelectorAll("button")) {
+			expect(Math.abs(button.getBoundingClientRect().height - searchHeight) <= 1, `${button.textContent.trim()} is the search box's height`).toBe(true);
+		}
+		await catalog.close({ animate: false });
+
+		const feat = await fromPack("feats", node.dataset.name);
+		await feat.sheet.render({ force: true });
+		const link = await waitFor(() => feat.sheet.rendered && feat.sheet.element.querySelector(".spycraft-feat__tree-link"), { message: "Show in the feat tree" });
+		audit("feat sheet", feat.sheet.element);
+		expect(auditLayout(link, { all: true }).length, "the link measured").toBeGreaterThan(0);
+		await feat.sheet.close({ animate: false });
+		expect(findings, listed(findings)).toEqual([]);
+	}, BUILDING);
+
 	// The Back's Interests given up with its button, the GC's Hidden tags on the Dossier, and the builder's Discredited
 	// fall (M139).
 	it("the Interests given up, a hidden Subplot's tags and the builder's Discredited row (M139)", async () => {
@@ -438,7 +493,11 @@ describe("layout", () => {
 		const { giveItems } = await import("./harness.js");
 		const { addStatus } = await import("../../module/actions/conditions.js");
 		const actor = await onModern(await premadeAgent());
-		await actor.update({ "system.details.codeName": "Kestrel", "system.stress": 3, "system.injuries": [{ key: "brokenLimb", limb: "arm", missions: 2 }] });
+		await actor.update({
+			"system.details.codeName": "Kestrel", "system.stress": 3, "system.injuries": [{ key: "brokenLimb", limb: "arm", missions: 2 }],
+			// Attribute damage held, so its fields under the strip (edit mode) are drawn with held cells.
+			"system.attributeDamage.str.temporary": 2, "system.attributeDamage.dex.permanent": 1
+		});
 		for (const id of ["fatigued", "flanked", "shaken1"]) await addStatus(actor, id, { swap: false });
 		const [pistol] = await giveItems(actor, "weapons", "Beretta 92, 9mm P");
 		const [vest] = await giveItems(actor, "armor", "Tactical vest");
@@ -452,14 +511,27 @@ describe("layout", () => {
 		// The rail's pins (M153): a skill, the weapon and the stance, so each kind of pin is drawn and measured.
 		const stance = actor.system.rules.find((rule) => rule.kind === "stance");
 		await actor.update({ "system.pins": [{ kind: "skill", ref: "athletics" }, { kind: "item", ref: pistol.id }, { kind: "action", ref: stance.ref }] });
-		const { findings, measured, kinds } = await sweepAgentFile(actor, {
-			// Every action opened on its source's text, the charm's under both names.
-			prepare: (root) => {
-				root.querySelector("[data-skill-filter=all]").click();
-				for (const fold of root.querySelectorAll(".spycraft-file-actions__fold")) fold.open = true;
-			},
-			parts: (sheet) => [".spycraft-file-rail", ".spycraft-file-top", ".tab[data-tab=main]"].map((selector) => sheet.element.querySelector(selector))
-		});
+		// The book imported for the feats, Talent and Specialty, so their actions have folds to open: an action opens only
+		// on the book's words. A flavor sentence and two paragraphs each.
+		const { bookKey } = await import("../../module/importer/book-text.js");
+		setBookTextForTests(Object.fromEntries(actor.items.filter((item) => ["feat", "talent", "specialty"].includes(item.type)).map((item) => [
+			bookKey(item),
+			{ page: 1, text: `Smoke flavor for ${item.name}.\n\nSmoke: a paraphrase of what it gives, long enough to wrap onto a second line in the fold.\n\nSmoke: a second paragraph.` }
+		])));
+		let swept;
+		try {
+			swept = await sweepAgentFile(actor, {
+				// Every action opened on its source's text, the charm's under both names.
+				prepare: (root) => {
+					root.querySelector("[data-skill-filter=all]").click();
+					for (const fold of root.querySelectorAll(".spycraft-file-actions__fold")) fold.open = true;
+				},
+				parts: (sheet) => [".spycraft-file-rail", ".spycraft-file-top", ".tab[data-tab=main]"].map((selector) => sheet.element.querySelector(selector))
+			});
+		} finally {
+			forgetBookText();
+		}
+		const { findings, measured, kinds } = swept;
 		expect(findings, listed(findings)).toEqual([]);
 		// The Field tab's filter bar, skill rows, weapon card, actions and armor line added well over a hundred (M150).
 		expect(measured.get(null), "pieces measured").toBeGreaterThan(200);
@@ -500,6 +572,10 @@ describe("layout", () => {
 		const [car] = await giveItems(actor, "vehicles", "Car, compact");
 		const [gun] = await giveItems(actor, "upgrades", "Machine gun, general purpose");
 		await gun.update({ "system.installedIn": car.id });
+		// A leader of an organization, so the Profile draws the Leader box and what it gives under the Organization field.
+		const { importFromPack } = await import("./harness.js");
+		const outfit = await importFromPack("organizations", "Global Protectorate");
+		await actor.update({ "system.organization": { id: outfit.id, leader: true } });
 		await actor.createEmbeddedDocuments("Item", [
 			{ name: "Layout double", type: "subplot", system: { kind: "amnesia" } },
 			{ name: "Layout fixer", type: "contact", system: { people: [{ kind: "consultant", grade: "acquaintance", name: "Doc", skill: "analysis" }] } }
@@ -514,6 +590,62 @@ describe("layout", () => {
 		// Each tab's rows, chips, tiles and buttons were measured, not skipped.
 		const counts = JSON.stringify(Object.fromEntries(measured));
 		for (const [id, least] of [["gear", 100], ["dossier", 40], ["wealth", 20], ["career", 20]]) expect(measured.get(id) ?? 0, `${id} pieces measured (${counts})`).toBeGreaterThan(least);
+	}, BUILDING);
+
+	// An overloaded agent's note: not a thing to fix, so an amber line of its own, not a fold, with its link to the Gear
+	// tab in reach, and the link turns to that tab.
+	it("the agent file's overloaded note and its Gear tab link", async () => {
+		const { onModern } = await import("./helpers.js");
+		const { giveItems } = await import("./harness.js");
+		const actor = await onModern(await makeActor("agent"));
+		await giveItems(actor, "armor", "Diving hardsuit (sealed)");
+		await waitFor(() => actor.system.loadout.carrying.load === "overloaded", { message: `overloaded (${actor.system.loadout.carrying.load})` });
+		let drawn = 0;
+		const { findings, measured } = await sweepAgentFile(actor, {
+			parts: (sheet) => {
+				const note = sheet.element.querySelector(".spycraft-file-warnings--notes");
+				expect(note, "the note's amber block, not a fold").toBeTruthy();
+				expect(note.querySelector(".spycraft-file-warnings__link"), "the note's Gear tab link").toBeTruthy();
+				drawn += 1;
+				return [note];
+			}
+		});
+		expect(findings, listed(findings)).toEqual([]);
+		expect(drawn, "the note in both looks, both widths, play and edit").toBe(8);
+		expect(measured.get(null) ?? 0, "the note's pieces measured").toBeGreaterThan(0);
+		// The link turns to the Gear tab.
+		const sheet = await renderSheet(actor);
+		sheet.element.querySelector(".spycraft-file-warnings__link").click();
+		await waitFor(() => sheet.tabGroups.primary === "gear", { message: `on the Gear tab (${sheet.tabGroups.primary})` });
+		// There, "See below." stands in for the link.
+		const shown = (selector) => sheet.element.querySelector(`.spycraft-file-warnings--notes ${selector}`)?.getClientRects().length > 0;
+		await waitFor(() => shown(".spycraft-file-warnings__here") && !shown(".spycraft-file-warnings__see"), { message: "\"See below.\" in place of the link on the Gear tab" });
+		await sheet.close({ animate: false });
+	}, BUILDING);
+
+	// A Celebrity's +1 Lifestyle beside the rank bought, and the Lifestyle 5 it makes: the choice of lower Lifestyles'
+	// options folded in the Lifestyle row, opened, its home selects in edit mode (Table 4.1 *, p218).
+	it("the agent file's Wealth rank bonus and Lifestyle choice", async () => {
+		const { onModern } = await import("./helpers.js");
+		const { giveItems } = await import("./harness.js");
+		const actor = await onModern(await makeActor("agent", { system: { wealth: { lifestyle: 4 } } }));
+		await giveItems(actor, "specialties", "Celebrity");
+		await waitFor(() => actor.system.wealth.statTotals?.lifestyle === 5, { message: `Lifestyle 5 with the Celebrity's bonus (${actor.system.wealth.statTotals?.lifestyle})` });
+		let drawn = 0;
+		const { findings, measured } = await sweepAgentFile(actor, {
+			tabs: ["wealth"],
+			prepare: (tab) => {
+				const fold = tab.querySelector("details.spycraft-file-wealth__choice");
+				const bonus = tab.querySelector(".spycraft-file-wealth__bonus");
+				expect(fold, "the Lifestyle choice's fold").toBeTruthy();
+				expect(bonus?.textContent, "the Lifestyle's bonus").toBe("+1");
+				fold.open = true;
+				drawn += 1;
+			}
+		});
+		expect(findings, listed(findings)).toEqual([]);
+		expect(drawn, "the Wealth tab in both looks").toBe(2);
+		expect(measured.get("wealth") ?? 0, "Wealth pieces measured").toBeGreaterThan(20);
 	}, BUILDING);
 
 	// The agent file's Career Levels: each level's values (its number, the class's dropdown, the roll, Vitality, skill
@@ -644,6 +776,8 @@ describe("layout", () => {
 		const [car] = await giveItems(actor, "vehicles", "Car, compact");
 		const [gun] = await giveItems(actor, "upgrades", "Machine gun, general purpose");
 		await gun.update({ "system.installedIn": car.id });
+		// More rows of words, a kit's long enough to need a wide line.
+		await giveItems(actor, "gear", ["Disguise Kit I", "Grapple gun, standard", "Appraisal Kit II"]);
 		const sheet = await renderSheet(actor);
 		const tab = await openTab(sheet, "gear");
 		// Every row shown, so each is laid out (the list starts on the mission's gear when there's any).
@@ -662,7 +796,28 @@ describe("layout", () => {
 				else if (info.getBoundingClientRect().right > controls.getBoundingClientRect().left) problems.push(`${where}: ${name}'s details run under its controls`);
 			}
 			for (const row of rows().filter((row) => !oneLine().includes(row))) {
-				if (!row.querySelector(":scope > .spycraft-file-gear-row__info")) problems.push(`${where}: a two-line row's details aren't under it`);
+				const info = row.querySelector(":scope > .spycraft-file-gear-row__info");
+				const name = row.querySelector(".spycraft-file-row-name").textContent.trim();
+				if (!info) problems.push(`${where}: a two-line row's details aren't under it`);
+				// Under the row, the words wrap onto more lines rather than run off in an ellipsis.
+				else if (info.scrollWidth > info.clientWidth + 1) problems.push(`${where}: ${name}'s details are cut short under it`);
+			}
+			// A vehicle's spec line, as the Possessions draw it: inside its row, and a line breaking between its pairs, never
+			// inside one.
+			for (const notes of tab.querySelectorAll(".spycraft-file-gear-row > .spycraft-file-gear-row__notes")) {
+				if (!notes.checkVisibility()) continue;
+				const row = notes.closest(".spycraft-file-gear-row");
+				const name = row.querySelector(".spycraft-file-row-name").textContent.trim();
+				if (notes.getBoundingClientRect().right > row.getBoundingClientRect().right + 1) problems.push(`${where}: ${name}'s spec line runs past its row`);
+				for (const pair of notes.querySelectorAll(".spycraft-file-possession__fact--pair")) {
+					if (new Set([...pair.getClientRects()].map((rect) => Math.round(rect.top))).size > 1) problems.push(`${where}: ${name}'s "${pair.textContent.trim()}" breaks across lines`);
+				}
+			}
+			// Each kind under its own head, and a head over rows of its kind only.
+			for (const head of tab.querySelectorAll(".spycraft-file-gear__list > [data-gear-group]")) {
+				if (!head.checkVisibility()) continue;
+				const next = head.nextElementSibling;
+				if (!next?.matches(".spycraft-file-gear-row")) problems.push(`${where}: the ${head.dataset.gearGroup} head has no rows under it`);
 			}
 			problems.push(...auditLayout(tab).map((finding) => `${where}: ${finding.kind} ${finding.off}px "${finding.text}" (${finding.path})`));
 		};
@@ -697,8 +852,29 @@ describe("layout", () => {
 		const well = tab.querySelector(".spycraft-notes > :is(prose-mirror, .editor-content)");
 		const pad = parseFloat(getComputedStyle(tab).paddingBottom);
 		const gap = tab.getBoundingClientRect().bottom - pad - well.getBoundingClientRect().bottom;
+		// The edit button (laid out unseen until hovered) stands in from the well's corner, its icon in its middle.
+		const button = well.querySelector(":scope > button.toggle");
+		const icon = button?.querySelector("i");
+		const box = button?.getBoundingClientRect();
+		const inner = well.getBoundingClientRect();
+		const wellStyle = getComputedStyle(well);
+		const buttonStyle = button && getComputedStyle(button);
+		const glyph = icon?.getBoundingClientRect();
+		const inset = box && {
+			top: box.top - inner.top - parseFloat(wellStyle.borderTopWidth),
+			right: inner.right - parseFloat(wellStyle.borderRightWidth) - box.right
+		};
+		const off = box && glyph && {
+			x: (glyph.left + glyph.right) / 2 - (box.left + parseFloat(buttonStyle.borderLeftWidth) + box.right - parseFloat(buttonStyle.borderRightWidth)) / 2,
+			y: (glyph.top + glyph.bottom) / 2 - (box.top + parseFloat(buttonStyle.borderTopWidth) + box.bottom - parseFloat(buttonStyle.borderBottomWidth)) / 2
+		};
 		await sheet.close({ animate: false });
 		expect(Math.abs(gap), `the well stops ${gap}px above the tab's padding`).toBeLessThan(1.5);
+		expect(box?.width, "the notes' edit button is laid out").toBeGreaterThan(0);
+		expect(inset.top, `the edit button stands ${inset.top}px under the well's top`).toBeGreaterThan(5);
+		expect(inset.right, `the edit button stands ${inset.right}px in from the well's right`).toBeGreaterThan(5);
+		expect(Math.abs(off.x), `the edit icon sits ${off.x}px off the button's middle across`).toBeLessThan(1);
+		expect(Math.abs(off.y), `the edit icon sits ${off.y}px off the button's middle down`).toBeLessThan(1);
 	}, BUILDING);
 
 	// The Settings page runs each group down two columns where it's wide enough, as on the agent sheet, and keeps to one
@@ -780,6 +956,8 @@ describe("layout", () => {
 			const name = sheetClass.split(".").pop();
 			for (const { id } of sheet.constructor.TABS?.primary?.tabs ?? [{}]) {
 				if (id) await openTab(sheet, id);
+				// The agent file folds the homes into its Lifestyle row.
+				for (const fold of sheet.element.querySelectorAll("details[data-keep-open='wealth:lifestyle']")) fold.open = true;
 				const selects = [...sheet.element.querySelectorAll("select[name^='system.wealth.homes.']")].filter((select) => select.offsetParent);
 				if (!selects.length) continue;
 				homes += selects.length;
@@ -1325,6 +1503,8 @@ describe("layout", () => {
 		await setSetting("campaign", { qualities: ["bigBudget"], year: null });
 		const npc = await makeActor("npc", { system: { category: "special" } });
 		await giveItems(npc, "weapons", PISTOL);
+		// Drawn, the pistol has its roll, holster and drop buttons all before its name.
+		await npc.items.find((item) => item.type === "weapon").update({ "system.ready": "drawn" });
 		// The modern NPC sheet draws the shared combat section on its Combat tab; the Classic one its Record's Gear box.
 		for (const sheetClass of Object.keys(CONFIG.Actor.sheetClasses.npc)) {
 			const classic = /classic/i.test(sheetClass);
@@ -1333,6 +1513,15 @@ describe("layout", () => {
 			if (!classic) await openTab(sheet, "combat");
 			const shots = await waitFor(() => sheet.element.querySelector(".spycraft-attacks__ammo"), { message: `the NPC's shots (${sheetClass})` });
 			audit(`npc shots (${classic ? "classic" : "modern"})`, shots.closest("tr"));
+			if (classic) {
+				// The Record's roll column is fixed: it must widen for the draw and drop buttons, or they lie over the name.
+				const row = shots.closest("tr");
+				const drop = row.querySelector("[data-action=dropWeapon]");
+				expect(Boolean(drop), "the drawn pistol's drop button").toBe(true);
+				const name = row.querySelector("[data-action=editItem]").getBoundingClientRect();
+				const cell = row.querySelector("td").getBoundingClientRect();
+				expect(drop.getBoundingClientRect().right <= cell.right && cell.right <= name.left, "the Record's draw and drop buttons stay in their column, clear of the name").toBe(true);
+			}
 			await sheet.close({ animate: false });
 		}
 		await setSetting("campaign", { qualities: [], year: null });
@@ -1428,6 +1617,136 @@ describe("layout", () => {
 		await rollSkillCheck(snoop, "investigation", { check: "research" });
 		expect(findings, listed(findings)).toEqual([]);
 		expect(measured, "the pieces measured").toBeGreaterThan(6);
+	}, BUILDING);
+
+	// M184: the skill check dialog as a quick roll, closed and with Advanced open. Every row is drawn: a feat's box, a
+	// failed try this scene (the retry row), a targeted NPC (the disposition row), a Hands-On check's tag box, a check
+	// with a Chapter 2 table (the DC's button), and a focus skill's Focus.
+	it("the roll dialog, quick and with Advanced open (M184)", async () => {
+		const { rollSkillCheck } = await import("../../module/actions/check.js");
+		const { linked, pause, releaseTargets, rollGcCheck, setSetting, tokenOf, tokensDrawn, viewScene } = await import("./helpers.js");
+		const findings = [];
+		const measured = { closed: 0, open: 0 };
+		const audit = (where, element, kind) => {
+			expect(element, where).toBeTruthy();
+			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
+			measured[kind] += auditLayout(element, { all: true }).length;
+		};
+		const agent = await makeActor("agent", {
+			...linked, name: "Layout Roller",
+			system: { skills: { athletics: { bought: [4] }, drive: { bought: [4], focuses: ["Standard Ground Vehicles"] } } }
+		});
+		const [feat] = await agent.createEmbeddedDocuments("Item", [{
+			name: "Layout Nerve", type: "feat", system: { rules: [{ id: "nerve", kind: "modifier", roll: "skill", value: 2, text: "Steady yourself", uses: { per: "session", max: 1 } }] }
+		}]);
+		await waitFor(() => agent.system.rules?.some((rule) => rule.ref === `feat:${feat.id}/nerve`), { message: "the feat's rule" });
+		const mark = await makeActor("npc", { ...linked, name: "Layout Mark" });
+		await viewScene([{ actor: agent, x: 5, y: 5 }, { actor: mark, x: 7, y: 5 }]);
+		releaseTargets();
+		await tokensDrawn();
+		await pause(500);
+		await setSetting("checkAdvancedOpen", false);
+		try {
+			// A Swim failed this scene, then the NPC targeted.
+			await rollGcCheck(agent, "athletics", "swim", { values: { dc: 60 }, natural: 2 });
+			tokenOf(mark).setTarget(true, { releaseOthers: true });
+			let drawn = null;
+			answerDialog(async (_dialog, element) => {
+				const root = element.querySelector(".spycraft-check-dialog--quick");
+				const fold = root.querySelector(".spycraft-check-dialog__advanced");
+				drawn = {
+					retry: Boolean(root.querySelector(".spycraft-check-dialog__live [name=retry]")),
+					disposition: Boolean(root.querySelector(".spycraft-check-dialog__live [name=useDisposition]")),
+					closed: !fold.open
+				};
+				audit("quick roll, closed", element, "closed");
+				fold.open = true;
+				await pause(150);
+				drawn.tag = !root.querySelector("[data-check-tag=HDO]").closest("[hidden]");
+				drawn.feat = Boolean(root.querySelector("[name='featRules.0']"));
+				audit("quick roll, Advanced open", element, "open");
+				// Swim, which has a Chapter 2 table, draws the DC's button.
+				const check = root.querySelector("[name=check]");
+				change(check, [...check.options].find((option) => option.value.startsWith("swim|")).value);
+				await pause(150);
+				drawn.table = !root.querySelector("[data-dc-table]").hidden;
+				audit("quick roll, Swim", element, "open");
+			});
+			await rollSkillCheck(agent, "athletics", { check: "bind" });
+			expect(drawn, "the dialog answered").toBeTruthy();
+			expect(drawn).toEqual({ retry: true, disposition: true, closed: true, tag: true, feat: true, table: true });
+			releaseTargets();
+			answerDialog((_dialog, element) => {
+				expect(element.querySelector("[name=focus]"), "the Focus row").toBeTruthy();
+				audit("quick roll, a focus skill", element, "closed");
+			});
+			await rollSkillCheck(agent, "drive");
+		} finally {
+			await setSetting("checkAdvancedOpen", false);
+		}
+		expect(findings, listed(findings)).toEqual([]);
+		expect(measured.closed, "the pieces measured, closed").toBeGreaterThan(8);
+		expect(measured.open, "the pieces measured, open").toBeGreaterThan(measured.closed + 8);
+	}, BUILDING);
+
+	// M185: the Knowledge, save and attack dialogs on M184's pattern, each closed and with Advanced open. The attack is
+	// made with a two-handed rifle beside a pistol, so its fold opens on its own (One hand ticked), and with a feat's box.
+	it("the Knowledge, save and attack dialogs, quick and with Advanced open (M185)", async () => {
+		const { rollKnowledgeCheck } = await import("../../module/actions/check.js");
+		const { promptSave } = await import("../../module/actions/save.js");
+		const { rollAttack } = await import("../../module/actions/attack.js");
+		const { PISTOL, RIFLE, agentWithGear, pause, releaseTargets, setSetting, tokensDrawn, viewScene } = await import("./helpers.js");
+		const findings = [];
+		const measured = { closed: 0, open: 0 };
+		const seen = [];
+		const audit = (where, element, kind) => {
+			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
+			measured[kind] += auditLayout(element, { all: true }).length;
+		};
+		const both = (name) => answerDialog(async (_dialog, element) => {
+			const fold = element.querySelector(".spycraft-check-dialog--quick .spycraft-check-dialog__advanced");
+			expect(fold, `${name}'s fold`).toBeTruthy();
+			seen.push({ name, open: fold.open });
+			fold.open = false;
+			await pause(150);
+			audit(`${name}, closed`, element, "closed");
+			fold.open = true;
+			await pause(150);
+			audit(`${name}, Advanced open`, element, "open");
+			return undefined;
+		});
+		const agent = await agentWithGear([RIFLE, PISTOL]);
+		const [feat] = await agent.createEmbeddedDocuments("Item", [{
+			name: "Layout Steady", type: "feat",
+			system: { rules: [{ id: "steady", kind: "modifier", roll: "attack", value: 1, text: "Steady aim", uses: { per: "session", max: 1 } }] }
+		}]);
+		await waitFor(() => agent.system.rules?.some((rule) => rule.ref === `feat:${feat.id}/steady`), { message: "the feat's rule" });
+		const npc = await importFromPack("npcs", "Thug");
+		releaseTargets();
+		await viewScene([{ actor: agent, disposition: CONST.TOKEN_DISPOSITIONS.FRIENDLY }, { actor: npc, disposition: CONST.TOKEN_DISPOSITIONS.HOSTILE }]);
+		const [agentToken, npcToken] = await tokensDrawn(agent, npc);
+		const actor = agentToken.actor;
+		for (const name of [RIFLE, PISTOL]) await actor.items.find((item) => item.name === name).update({ "system.ready": "drawn" });
+		await setSetting("checkAdvancedOpen", false);
+		await setSetting("attackAdvancedOpen", false);
+		try {
+			both("knowledge");
+			await rollKnowledgeCheck(actor);
+			both("reflex save");
+			await promptSave(actor, "reflex");
+			npcToken.setTarget(true, { releaseOthers: true });
+			both("attack");
+			await rollAttack(actor, { weapon: actor.items.find((item) => item.name === RIFLE).id });
+		} finally {
+			releaseTargets();
+			await setSetting("checkAdvancedOpen", false);
+			await setSetting("attackAdvancedOpen", false);
+		}
+		expect(seen.map(({ name }) => name)).toEqual(["knowledge", "reflex save", "attack"]);
+		expect(seen.find(({ name }) => name === "attack").open, "the attack's fold opens with One hand ticked").toBe(true);
+		expect(findings, listed(findings)).toEqual([]);
+		expect(measured.closed, "the pieces measured, closed").toBeGreaterThan(8);
+		expect(measured.open, "the pieces measured, open").toBeGreaterThan(measured.closed + 8);
 	}, BUILDING);
 
 	// The Intel Phase window (M127, M131–M132), with a player's premade agent holding mission gear, a bundle offered
@@ -1834,10 +2153,14 @@ describe("layout", () => {
 		tokenOf(target).setTarget(true, { releaseOthers: true });
 		await hideFrom(agent, []);
 		let tick = 0;
-		answerDialog((_dialog, element) => {
+		answerDialog(async (_dialog, element) => {
 			const box = element.querySelector("input[name=unaware]");
 			tick = box ? 1 : 0;
-			audit("attack options", box?.closest("fieldset"));
+			// The options sit under the attack dialog's Advanced fold (M185), which the ticked box opens; opened here anyway.
+			const fold = element.querySelector(".spycraft-check-dialog__advanced");
+			if (fold) fold.open = true;
+			await new Promise((resolve) => { setTimeout(resolve, 150); });
+			audit("attack options", box?.closest(".spycraft-attack-dialog__options"));
 		});
 		await rollAttack(agent);
 		expect(tick, "the unaware tick drawn").toBe(1);
@@ -2312,6 +2635,68 @@ describe("layout", () => {
 		expect([...measured.values()].reduce((sum, count) => sum + count, 0), "pieces measured").toBeGreaterThan(4);
 	}, BUILDING);
 
+	// The fields of every dialog's form stand apart (the `stack` check), drawn first with real content in Spend
+	// Reputation, then every template in templates/dialogs with stand-in lists, so each form's rows are drawn.
+	it("every dialog's fields stand apart", async () => {
+		const { formDialog } = await import("../../module/actions/check.js");
+		const { deliveryLocationOptions } = await import("../../module/actions/gear.js");
+		const findings = [];
+		let measured = 0;
+		let seen = 0;
+		const audit = (where) => answerDialog((dialog, element) => {
+			seen += 1;
+			findings.push(...auditLayout(element).filter(({ kind }) => kind === "stack").map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
+			measured += auditLayout(element, { all: true }).filter(({ kind }) => kind === "stack").length;
+			return dismissed(dialog);
+		});
+		const pick = (choice) => ({
+			intro: "Layout intro, long enough to run onto a second line of the dialog's width.",
+			choice,
+			caliberLabel: "Caliber",
+			caliberHint: "Up to the mission's Caliber.",
+			caliberOptions: [{ value: 1, label: "I (2 Reputation)" }, { value: 2, label: "II (4 Reputation)" }],
+			caliber: 1,
+			locationOptions: deliveryLocationOptions()
+		});
+		audit("spend reputation");
+		formDialog("field-pick", pick({ name: "category", label: "Category", options: [{ value: "E", label: "Electronic" }] }), "Layout spend");
+		await waitFor(() => seen === 1, { message: "Spend Reputation drawn" });
+		expect(measured, "Spend Reputation's fields measured").toBeGreaterThan(1);
+		const { files } = await foundry.applications.apps.FilePicker.implementation.browse("data", `${SYSTEM_PATH}/templates/dialogs`);
+		// Stand-in lists for whatever a template lays out: a select's options, a list's entries.
+		// An entry's own `options` serve a select drawn per entry, and any key of the list a chosen thing's (field-pick's
+		// `choice.options`, a charge's `charge.directions`). The location's list is the stub's own, as a partial given a
+		// hash copies only a context's own keys, and words a template localizes (the feat toggles' legend, a check's hint)
+		// are left out.
+		const options = [{ value: "a", label: "Layout one" }, { value: "b", label: "Layout two" }];
+		const entries = options.map((entry) => ({ ...entry, name: entry.label, options }));
+		// Handlebars asks a value for toHTML (a SafeString's) before it writes it.
+		const list = new Proxy(entries, { get: (target, key) => (key in target || typeof key === "symbol" || key === "toHTML" ? target[key] : options) });
+		const stub = new Proxy({ locationOptions: options, toggleLegend: "", hint: "", label: "" }, {
+			get: (target, key) => (typeof key === "symbol" ? undefined : key in target ? target[key] : key === "length" ? 2 : list),
+			has: () => true
+		});
+		const skipped = [];
+		for (const file of files.filter((path) => path.endsWith(".hbs"))) {
+			const name = file.split("/").pop().replace(/\.hbs$/, "");
+			let content;
+			try {
+				content = await foundry.applications.handlebars.renderTemplate(file, stub);
+			} catch (err) {
+				skipped.push(`${name}: ${err.message.slice(0, 200)}`);
+				continue;
+			}
+			if (!/<(select|input|textarea|button)\b/.test(content)) continue;
+			const before = seen;
+			audit(name);
+			formDialog(name, stub, `Layout ${name}`).catch(() => skipped.push(name));
+			await waitFor(() => seen > before || skipped.includes(name), { message: `${name} drawn`, timeout: 3000 }).catch(() => skipped.push(name));
+		}
+		expect(skipped, "every dialog template drawn").toEqual([]);
+		expect(findings, listed(findings)).toEqual([]);
+		expect(measured, "stacked fields measured").toBeGreaterThan(20);
+	}, BUILDING);
+
 	// A confirmation in the system's look (module/dialogs.js), such as the builder's "replace the choices made?", and
 	// core's delete dialog, which the system's documents give the same look: their Yes and No buttons.
 	it("a confirmation and the delete dialog", async () => {
@@ -2726,8 +3111,10 @@ describe("layout", () => {
 		}
 		agentToken.control({ releaseOthers: true });
 		canvas.hud.token.bind(agentToken);
-		const hudBox = await waitFor(() => canvas.hud.token.element?.querySelector(".spycraft-hud-rounds"), { message: "the HUD's rounds box" });
-		audit("token HUD rounds box", hudBox);
+		await waitFor(() => canvas.hud.token.element?.querySelector(".spycraft-hud-rounds"), { message: "the HUD's rounds box" });
+		canvas.hud.token.togglePalette("effects", true);
+		// Its search and rounds boxes, over the statuses.
+		audit("token HUD tools", canvas.hud.token.element.querySelector(".spycraft-hud-tools"));
 		expect(findings, listed(findings)).toEqual([]);
 		expect(measured, "the pieces measured").toBeGreaterThan(10);
 		await canvas.hud.token.close();

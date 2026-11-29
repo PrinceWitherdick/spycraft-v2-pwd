@@ -72,6 +72,17 @@ export function titleRects(element) {
 }
 
 /**
+ * No hint on a window's close button: an × needs no "Close Window". Core writes it into every ApplicationV2's frame;
+ * this takes the hint off and keeps the aria-label for screen readers. Call once, at init.
+ */
+export function registerNoCloseHint() {
+	Hooks.on("renderApplicationV2", (app, element) => {
+		const frame = element?.closest?.(".application") ?? element;
+		frame?.querySelector?.(".window-header [data-action='close']")?.removeAttribute("data-tooltip");
+	});
+}
+
+/**
  * Hold core's hover hints to their words. Call once, at init: it wraps core's TooltipManager#activate, which both the
  * hover delay and code call, and follows the pointer on the document.
  */

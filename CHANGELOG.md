@@ -9,6 +9,32 @@ and drafts the release with that section as its notes.
 Nothing has been released yet. This is everything built so far, by roadmap milestone (docs/ROADMAP.md).
 
 ### Characters
+- An agent's organization is one field in the Profile, where it was named twice (a typed name there, a list in a panel
+  at the Dossier's foot). Pick one of the world's organizations from its list to link it, or type a name the world
+  doesn't have. Linked, the Leader box and what the organization gives follow in the Profile, on the Classic sheet's
+  Back too.
+- An action on the agent file's Field tab opens on its source's own words from the book once the GC has imported it,
+  the opening sentence set apart. Before that it doesn't open at all, where it used to show the whole of the feat's,
+  Talent's or Specialty's written description.
+- A minimized agent sheet, Classic sheet, NPC, organization or vehicle worksheet, or GC Toolkit shrinks to its title
+  bar. Their minimum sizes held them at a blank box under the bar (the agent file at 600 × 200).
+- A sheet or the GC Toolkit shrunk by hand cuts off what it can't fit at its bottom edge, instead of drawing it on below
+  the window; the tab rail still hangs off the right. The Modern NPC and organization sheets no longer shrink below
+  420 × 260, nor the GC Toolkit below 480 × 260.
+- Each weapon on the agent file's Field tab says what kind of weapon it is, first on the dim line under its name: a
+  firearm's or explosive's category (Holdout Pistol, Assault Rifle, Explosive), a melee or hurled weapon's
+  sub-category (Knife, Sword, Hand Grenade; p227). A vehicle's weapons, already named by their type, don't.
+- The agent file's Gear list stands each kind of gear under its own head (Weapons, Armor, Gear, Kits, Vehicles…). A
+  vehicle's record is a line under its name as the Wealth tab's Possessions draw it, each value after its name in
+  small capitals. Other gear keeps its line of words, which wraps instead of running off in an ellipsis. A head the
+  filter leaves empty hides with its rows.
+- The agent file's Possessions, on the Wealth tab, show each item's details on a line under its name, as the Gear list
+  has them (a weapon's damage, error/threat, attack and shots; armor's DR, Defense and ACP; a vehicle's spec), with its
+  qualities, and a chip saying whether Possessions or Lifestyle bought it.
+- The agent file's Wealth table shows an origin's or feat's bonus beside the rank bought ("4 +1"), since the row buys
+  what the total buys. At Lifestyle 5 or 10 the choice of lower Lifestyles' options folds under the Lifestyle row, its
+  words saying what it is ("Or instead: any 2 options from lower Lifestyles") and its caret beside them. It used to be
+  a bare "Or instead" over the money buttons, with its caret at the window's far edge.
 - An agent's tokens go by its code name, or its name when it has none. Changing either renames the prototype token
   and the agent's tokens on scenes that still went by the old one; a token given a name of its own keeps it.
 - The rulebook import also saves the book's pictures of each Dramatic Conflict, its combat diagrams and its kinds of
@@ -47,6 +73,9 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
 - The builder's Feats step can show the feats as a tree, one feat tree at a time: chains drawn with their links,
   what each feat needs and opens, the path lit on hover, and Select and Selected in a panel beside it. The list or
   the tree is remembered for each player (M164).
+- The feat trees open in a window of their own, from an agent sheet's Feats heading, the Catalog Browser's Feats list
+  and a feat's "Show in the feat tree": marked for that agent (or plain, with none), its feats dragged onto a sheet or
+  added with "Add to {name}" while a feat choice is open, and kept up to date as the agent changes (M165).
 - Agents have a home region, chosen in the builder and on the Profile panel: the Level 1 Cultures focus must be it,
   and Communication checks made to the agent read it (M126).
 - Hide an item here keeps a scenery stash for later searches to find, and Safe House records the mission's safe house
@@ -115,6 +144,16 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
     Intimidate and Profession too.
 
 ### Checks and conflicts
+- The skill check dialog is a quick roll (M184): the check, the DC, one modifier and a read-out of the roll (the dice
+  and bonus, where the bonus comes from, and the chance against the DC) show at once, and the rest folds under
+  Advanced in four named groups. The fold counts what's been changed in it, opens by itself when the game set
+  something there, and otherwise opens as each player last left it. A retry or a target's disposition stays in view
+  above it, and each field's explanation is a hover hint on its name.
+- The Knowledge, save and attack dialogs follow the skill check's (M185). Knowledge shows what it's for, the DC and a
+  modifier; a save its DC and a modifier; an attack its action and trick, the distance and cover, and a modifier. Each
+  has a read-out of the roll (an attack's against the target's Defense, unless the GC hides it) and folds the rest under
+  Advanced. The attack's options, such as aiming, bracing and flanking, open its fold when the map or gear sets one.
+  The attack dialog remembers its fold apart from the other three, which share one.
 - Skill checks, saves and contests as chat cards with action dice, threats and errors (M2).
 - What skill checks do: Medicine and recovery, social checks, morale and crowds, bluffing and cheating,
   lingering results, skill tags, the body, vehicles and deception, and talking across lines (M26, M27, M36–M38,
@@ -164,6 +203,8 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
     turn panel.
   - A timed condition's chip shows the rounds it has left. In a fight, the sheet and the token HUD have a "For …
     rounds" box: a condition added there lasts that long, or until removed when it's empty.
+  - The token HUD's statuses have a search box over them, which takes the focus as they open. Typing shows only the
+    ones it names, Enter gives or takes the one left, and Escape clears it. The search stays as the HUD redraws.
   - The sheet says what conditions do to Defense, Initiative, saves and attacks, in a line under the conditions, in
     the Modern sheet's breakdowns and on the Classic record's Misc boxes.
 - Round and fight bookends, and the dials (M156):
@@ -740,6 +781,29 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
   Suppressive Fire and a Strafe's empty squares get their rounds. Fire, smoke and gas loop flames or a cloud while
   they last. A player setting turns off screen shake and flashes, as Foundry's photosensitive mode does, and a world
   setting turns off the lingering effects (M157).
+- Weapon animations work with Automated Animations 7.1.0, the release for Foundry 14: the system's entries reach its
+  menus (they never did before), after JB2A has loaded, so a look the installed JB2A lacks gives way to its fallback.
+- With Sequencer and a JB2A module, a gun's muzzle flashes toward its target, unless a suppressor is fitted, and each
+  target it hit takes a small strike. Long guns and heavy weapons kick back, melee attackers lunge and a target hit
+  shakes, the token's picture only and by a tenth of a square. Activating a critical hit marks its target and
+  activating an error marks the attacker; a world setting, "Mark Critical Hits and Errors", turns the marks off
+  (M158).
+- Weapon attacks animate without Automated Animations too, with only Sequencer and a JB2A: a projectile per round to
+  each target, past one it missed, a swing turned toward a target in reach (a knife thrown past it), a stun gun's
+  static on its target, from the same look per kind of weapon as A-A's entries. A weapon's sheet has "Animates as", to
+  pick another kind's look for that weapon in either setup (M163).
+- The round loaded changes the look: a tracer's bright track, flechette's spread, an incendiary's fire or an
+  armor-piercing round's sparks where it hits, a non-lethal round's blue strike, a blank's flash and nothing else, and
+  an illumination round's light hanging over the target (M159).
+- The GC Toolkit's Settings page has a "Weapon effects" group, with a button that puts back the system's Automated
+  Animations entries as shipped, after asking. The welcome card says weapon animations work with Sequencer and a JB2A,
+  and what Automated Animations adds. A wiki page, "Weapon animations", says what plays, with which modules, and how
+  to change or turn off each piece (M161).
+- With Sequencer and a JB2A, more plays on the map: a patient glows as they heal, a stunned token sees stars and a
+  burning one is in flames while it lasts, a gadget's laser fires a beam and its electricity an arc, a vehicle bursts
+  when it's hit and blows up when it's destroyed, leaving its wreck smoking, a timed charge's square blinks for the GC
+  and whoever set it while it counts down, and the ground cracks under a fall or a Smash that breaks scenery. A world
+  setting, "Animate Conditions on Tokens", turns off the stars and flames (M162).
 
 ### Checks and conflicts (November 2026 audit)
 - Skill-check side rules (M58): footing while balancing, climbing or swimming; surprise bonuses on surprise checks;
@@ -1110,6 +1174,14 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
   Soldier carrying one weapon of every kind that animates differently, for trying the weapon animations out.
 
 ### Under the hood
+- Fields and buttons no longer touch the one under them. Spend Reputation and Net Worth, Swap gear, a Request, Sell,
+  Move Wealth, building an item, an invention's contagion, the cash ledger, an NPC's
+  Reputation and swarm, and an organization's economy, expansion and goal dialogs space their rows as the check
+  dialogs do. So do an organization's name and concept fields, the agent file's code name and name fields in edit
+  mode, an Impending Doom's Set and Clear deadline buttons, a builder feat's Selected and Take again, an NPC weapon's
+  roll and draw buttons, and the Fluid window's turn panel, whose spacing had gone missing. The vehicle sheet's driver
+  and occupants keep their buttons on one row beside their names, where each button stood on a line of its own. The
+  layout tests now measure this in every window and draw every dialog.
 - Every confirmation and question the system asks now opens in its own dialog look, in the colour scheme of the
   window it came from: the builder's "replace your choices with this archetype?", the Finish confirmations, conceding
   or deleting a conflict, Start Session, clearing the mission ledger, and the rest. So do Foundry's Create Item, the

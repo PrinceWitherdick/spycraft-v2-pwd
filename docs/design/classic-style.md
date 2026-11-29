@@ -50,7 +50,7 @@ Shared Classic pieces are scoped to `.spycraft-classic`. A family's layout is sc
 ## Tokens
 
 All are set on the window in `classic.css`.
-- The first group is on `.spycraft-agent, .spycraft-builder, .spycraft-classic`, since the builder and the Modern agent sheet draw ticks and add bars too.
+- The first group is on `.spycraft-agent, .spycraft-builder, .spycraft-fluid-app, .spycraft-classic`, since the builder and the Modern agent sheet draw ticks and add bars too, and the Fluid window's turn panel is spaced and sized on its scales.
 - The rest are on `.spycraft-classic`.
 
 | Token | Value | Use |
@@ -387,6 +387,14 @@ The builder's Feats step in its tree view (M164; `templates/apps/feat-tree.hbs`,
   it. Both only fade, so neither needs the Motion gate.
 - The tabs are the Catalog Browser's (`spycraft-catalog__source`). The detail panel sits beside the tree and drops
   under it below 44rem (a container query).
+- The feat tree window (M165, `.spycraft-feat-tree-app`) takes the builder's tokens from `classic.css`. Its body has no
+  padding; one scroller runs to the window's foot and right edge and pads itself, 3px on the right. A line over the tree
+  names the agent and the feats taken, with the drag hint at its far end. With no agent the tree is plain
+  (`.spycraft-feat-tree--plain`): no state icons, so the lines under a name start with it, and the panel's terms take a
+  bare `fa-angle-right` mark. The panel's one button is "Add to {name}"; when there's none to offer, a hint says why.
+- Its ways in: a bare `fa-sitemap` icon button in each agent sheet's Feats heading, a Tree button beside the Catalog
+  Browser's search box (the Clear button's class, so the field's height), and a bare link button with its icon under a
+  feat sheet's prerequisites.
 
 ## Keyboard and focus
 
@@ -489,6 +497,11 @@ too. `--spycraft-bad` is core's error red, lightened in the dark theme (`spycraf
   the edge. Beside a part that keeps the foot, reach into it with a negative margin and pad it back. The layout audit's
   `foot` check measures it.
 - A panel's direct children have no block margin of their own, so its gap alone spaces them. A class rule can still give one a margin.
+- Fields never touch: a boxed field or control with another under it stands at least 2px above it, the record's
+  thinnest hairline. Core spaces a dialog's own children and gives a form group no margin, so a dialog template that
+  wraps its parts in one root stacks them with the check dialogs' 0.35rem gap (`spycraft.css`, in `:where()`, so a
+  dialog's own layout wins). The layout audit's `stack` check measures it, and the layout batch draws every dialog
+  template.
 - A list the system lays out takes `.spycraft-list`: no bullets, and no framework margin under its entries. Lists in rich text (descriptions, journals, briefings) never carry it and keep their margins.
 
 ## Motion

@@ -109,4 +109,20 @@ describe("hints", () => {
 			await mouse(2, 2);
 		}
 	});
+
+	it("gives a window's close button no hint, a sheet's or a dialog's", async () => {
+		const sheet = await renderSheet(await makeActor("npc"));
+		const dialog = new foundry.applications.api.DialogV2({ window: { title: "Smoke" }, content: "<p>Smoke</p>", buttons: [{ action: "ok", label: "OK" }] });
+		await dialog.render({ force: true });
+		try {
+			for (const app of [sheet, dialog]) {
+				const close = app.element.querySelector(".window-header [data-action='close']");
+				expect(Boolean(close), `${app.constructor.name} draws a close button`).toBe(true);
+				expect(close.hasAttribute("data-tooltip"), `${app.constructor.name}'s close button has no hint`).toBe(false);
+				expect(Boolean(close.getAttribute("aria-label")), "it keeps its aria-label").toBe(true);
+			}
+		} finally {
+			await dialog.close();
+		}
+	});
 });

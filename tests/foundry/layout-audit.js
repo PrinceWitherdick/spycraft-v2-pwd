@@ -15,7 +15,9 @@
  *  - a scroller's edge: the same scroller, with nothing drawn beside it on the right, runs to the window's right
  *    edge, so its scrollbar sits there, as the agent sheet's does. `off` is the strip, in pixels;
  *  - a heading's button: a boxed button in a heading ruled underneath stands at least RULE_CLEARANCE above the rule.
- *    `off` is how far short of it the button falls.
+ *    `off` is how far short of it the button falls;
+ *  - a stack of fields: a boxed field or control with another under it (two selects in a form's rows) stands at least
+ *    STACK_GAP above it, so their edges don't touch. `off` is how far short of it the gap falls.
  *
  * Each finding is { kind, path, text, off }, with `off` in CSS pixels and + meaning the words sit low. Words
  * are centred on their capitals (or on the x-height, for all-lowercase words), found from the font's own
@@ -24,10 +26,15 @@
 
 /** How far off each kind may sit, in CSS pixels (the skill's limits; docs/design/classic-style.md). A field's
 neighbour is held to its height, + meaning the neighbour is taller. */
-export const LIMITS = { chip: 1, row: 1.5, tick: 1.5, line: 1, field: 1, foot: 1, edge: 1, rule: 0 };
+export const LIMITS = { chip: 1, row: 1.5, tick: 1.5, line: 1, field: 1, foot: 1, edge: 1, rule: 0, stack: 0 };
 
 /** The least gap between a heading's button and the rule under the heading, in CSS pixels. */
 export const RULE_CLEARANCE = 2;
+/** The least gap between a boxed field or control and the one under it, in CSS pixels: the Classic record's thinnest
+hairline between ruled boxes (docs/design/classic-style.md). */
+export const STACK_GAP = 2;
+/** How far apart two fields may stand and still be measured as a stack, in CSS pixels. */
+const STACK_REACH = 24;
 /** A heading. */
 const HEADING = "h1, h2, h3, h4, h5, h6, .spycraft-heading, [role=heading]";
 
@@ -258,7 +265,9 @@ export function auditLayout(root, { all = false } = {}) {
 			if (line.length < 2) continue;
 			const [first] = line;
 			const worst = line.reduce((a, b) => (Math.abs(b.middle - first.middle) > Math.abs(a.middle - first.middle) ? b : a));
-			if (worst !== first) report("line", worst.child, `${worst.text}" against "${first.text}`, worst.middle - first.middle);
+			// A line whose entries share a middle exactly is still measured (all), held against its second entry.
+			const other = worst !== first ? worst : line[1];
+			if (worst !== first || all) report("line", other.child, `${other.text}" against "${first.text}`, other.middle - first.middle);
 		}
 	}
 	// A field and the buttons beside it: in a flex row, a control on the field's line is the field's height, so the
@@ -331,6 +340,32 @@ export function auditLayout(root, { all = false } = {}) {
 			const text = (control.textContent.trim() || control.getAttribute("aria-label") || control.tagName.toLowerCase()).slice(0, 30);
 			report("rule", control, `"${text}" ${round(clearance)}px above its heading's rule`, Math.max(0, RULE_CLEARANCE - clearance));
 		}
+	}
+	// A field or control stands clear of the one under it: two boxes whose edges touch read as one (CLAUDE.md, "Layout").
+	// Each is held to the nearest boxed piece above it that it overlaps across, in the same clipping box: a row scrolled
+	// under a window's footer isn't stacked on the footer's button.
+	const clipper = (el) => {
+		for (let up = el.parentElement; up; up = up.parentElement) if (getComputedStyle(up).overflowY !== "visible") return up;
+		return null;
+	};
+	const boxes = [...root.querySelectorAll(`${FIELD}, textarea, ${CONTROL}`)]
+		.filter((el) => visible(el) && !el.matches(GLYPH) && boxed(el) && !turned(el, root))
+		.map((el) => ({ el, rect: el.getBoundingClientRect(), clip: clipper(el) }))
+		.filter(({ rect }) => rect.width > 0 && rect.height > 0);
+	for (const lower of boxes) {
+		let upper = null;
+		for (const other of boxes) {
+			if (other === lower || other.clip !== lower.clip || other.el.contains(lower.el) || lower.el.contains(other.el)) continue;
+			const across = Math.min(other.rect.right, lower.rect.right) - Math.max(other.rect.left, lower.rect.left);
+			// Above it: its foot no lower than this one's middle, and its top above this one's.
+			if (across <= 2 || other.rect.top >= lower.rect.top || other.rect.bottom > (lower.rect.top + lower.rect.bottom) / 2) continue;
+			if (!upper || other.rect.bottom > upper.rect.bottom) upper = other;
+		}
+		if (!upper) continue;
+		const gap = lower.rect.top - upper.rect.bottom;
+		if (gap > STACK_REACH) continue;
+		const name = (el) => (el.tagName === "SELECT" ? el.selectedOptions[0]?.textContent : el.value || el.textContent)?.trim() || el.getAttribute("aria-label") || el.tagName.toLowerCase();
+		report("stack", lower.el, `"${name(lower.el).slice(0, 30)}" ${round(gap)}px under "${name(upper.el).slice(0, 30)}"`, Math.max(0, STACK_GAP - gap));
 	}
 	return found;
 }

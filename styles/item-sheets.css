@@ -8,6 +8,16 @@
 	overflow-y: auto;
 }
 
+/* A field's buttons, such as an Impending Doom's Set and Clear deadline, stand in a row beside its words and apart, as
+core's own forms lay them out. The item sheet isn't a core form, so its fields are blocks otherwise and the buttons
+stack edge to edge. */
+.spycraft-item-window .form-fields:has(> button) {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+}
+
 .spycraft-item-window .spycraft-class__details {
 	display: grid;
 	grid-template-columns: 1fr 1fr;

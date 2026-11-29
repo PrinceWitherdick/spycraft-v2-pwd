@@ -22,15 +22,17 @@
 	--spycraft-rail-top: calc(0.5rem + var(--spycraft-toolkit-banner) + 16px);
 }
 
-/* Stonetop's boxed strip: a faint ground with a slate rule under it. */
+/* Stonetop's boxed strip: a faint ground with a slate rule under it. It runs to the window's edges, out through the
+content's top and side padding (styles/combat.css), and pads itself by as much, so its words and rule stay put. */
 .spycraft-gm-toolkit .spycraft-gm-toolkit__header {
 	display: flex;
 	align-items: center;
 	gap: 12px;
 	flex: none;
 	box-sizing: border-box;
-	min-height: var(--spycraft-toolkit-banner);
-	padding: 6px 12px 8px;
+	min-height: calc(0.5rem + var(--spycraft-toolkit-banner));
+	margin: -0.5rem calc(-1 * var(--spycraft-window-pad-end)) 0;
+	padding: calc(6px + 0.5rem) calc(12px + var(--spycraft-window-pad-end)) 8px;
 	border-bottom: 2px solid slategrey;
 	background: var(--spycraft-faint);
 }
