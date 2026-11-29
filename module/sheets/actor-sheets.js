@@ -38,6 +38,7 @@ const PARTIALS = Object.freeze({
 	"spycraft-wealth-summary": "actor/agent/parts/wealth-summary.hbs",
 	"spycraft-wealth-actions": "actor/agent/parts/wealth-actions.hbs",
 	"spycraft-lifestyle-facts": "actor/agent/parts/lifestyle-facts.hbs",
+	"spycraft-lifestyle-instead": "actor/agent/parts/lifestyle-instead.hbs",
 	"spycraft-possession-items": "actor/agent/parts/possession-items.hbs",
 	// The agent file's focuses and fortes (its Career tab) and its weapon cards (the Field tab, a vehicle's on Gear).
 	"spycraft-file-focuses": "actor/agent/modern/focuses.hbs",
@@ -95,6 +96,9 @@ const PARTIALS = Object.freeze({
 	"spycraft-request-note": "dialogs/request-note.hbs",
 	// Feats' and class abilities' rules a roll dialog asks about (module/actions/feat-rules.js).
 	"spycraft-feat-toggles": "dialogs/feat-toggles.hbs",
+	// The roll dialogs' read-out, on the check, Knowledge, save and attack dialogs (M184, M185).
+	// In a folder of its own: the layout batch draws every template in templates/dialogs as a dialog of its own.
+	"spycraft-check-readout": "dialogs/parts/check-readout.hbs",
 	// Where a pick is delivered, on the Request and field pick dialogs.
 	"spycraft-delivery-location": "dialogs/delivery-location.hbs",
 	// A button that shows one of the book's diagrams, on the area card and the blast dialog.
@@ -504,8 +508,10 @@ function clampBesideRail(app, pos) {
 	let width = typeof pos.width === "number" ? pos.width : element.offsetWidth;
 	pos.left = Math.clamp(pos.left, 0, room(width));
 	if (typeof pos.width === "number") {
-		if (!minWidths.has(element)) minWidths.set(element, parseFloat(getComputedStyle(element).minWidth) || 0);
-		width = Math.max(Math.min(pos.width, clientWidth - pos.left - rail), minWidths.get(element));
+		// A minimized window's min-width is released (spycraft.css), so it's only read, and kept, from a full one.
+		const minimized = element.matches(".minimized, .minimizing");
+		if (!minimized && !minWidths.has(element)) minWidths.set(element, parseFloat(getComputedStyle(element).minWidth) || 0);
+		width = Math.max(Math.min(pos.width, clientWidth - pos.left - rail), minWidths.get(element) ?? 0);
 		pos.width = width;
 		// Held at its min-width, it may still be too wide where it stands.
 		pos.left = Math.min(pos.left, room(width));

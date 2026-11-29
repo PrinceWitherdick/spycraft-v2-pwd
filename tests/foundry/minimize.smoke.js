@@ -19,16 +19,40 @@ function drawnBelowHeader(sheet) {
 	return drawn.slice(0, 5).map((element) => element.className || element.tagName);
 }
 
-/** Minimize a sheet, check it draws nothing below its bar, and put it back. */
+/** The frame's easing (core eases max-width and max-height) run out, and its `transitionend` events sent. */
+async function settled(sheet) {
+	await Promise.all(sheet.element.getAnimations().map((animation) => animation.finished.catch(() => {})));
+	// The events go out at the next frame's update, after `finished` resolves.
+	for (let frame = 0; frame < 2; frame++) await new Promise((resolve) => requestAnimationFrame(resolve));
+}
+
+/**
+ * Minimize a sheet, check it draws nothing below its bar and its frame is the bar's size, and put it back at its size.
+ * Each step waits out the frame's easing: core's transition wait ends on the first `transitionend`, so a maximize sent
+ * before the minimize's last `transitionend` has gone out ends its wait at once and sets the old height under a bar-high max.
+ */
 async function expectMinimizedBare(sheet, label) {
 	await waitFor(() => sheet.rendered && !sheet.element.classList.contains("spycraft-ops--boot"), { message: `${label} drawn` });
+	const before = sheet.element.getBoundingClientRect();
 	await sheet.minimize();
 	await waitFor(() => sheet.minimized && sheet.element.classList.contains("minimized"), { message: `${label} minimized` });
+	await settled(sheet);
 	expect(getComputedStyle(sheet.element.querySelector(".window-content")).display, `${label}: its body`).toBe("none");
 	expect(drawnBelowHeader(sheet), `${label}: drawn below the bar`).toEqual([]);
+	// The frame itself shrinks to the bar: a CSS min-width or min-height outranks core's max-width and max-height, and
+	// held the agent sheets at 600 × 200, a blank box under the bar.
+	const frame = sheet.element.getBoundingClientRect();
+	const bar = sheet.element.querySelector(":scope > .window-header").getBoundingClientRect();
+	const minimizedWidth = parseFloat(getComputedStyle(sheet.element).getPropertyValue("--minimized-width")) || 200;
+	expect(Math.round(frame.height - bar.height) <= 2, `${label}: frame ${Math.round(frame.height)}px tall, bar ${Math.round(bar.height)}px`).toBe(true);
+	expect(Math.round(frame.width) <= minimizedWidth + 2, `${label}: frame ${Math.round(frame.width)}px wide, minimized ${minimizedWidth}px`).toBe(true);
 	await sheet.maximize();
 	await waitFor(() => !sheet.minimized && !sheet.element.classList.contains("maximizing"), { message: `${label} restored` });
+	await settled(sheet);
 	expect(getComputedStyle(sheet.element.querySelector(".window-content")).display, `${label}: its body back`).not.toBe("none");
+	const after = sheet.element.getBoundingClientRect();
+	const back = Math.abs(after.width - before.width) <= 2 && Math.abs(after.height - before.height) <= 2;
+	expect(back, `${label}: back at ${Math.round(after.width)} × ${Math.round(after.height)}, was ${Math.round(before.width)} × ${Math.round(before.height)}`).toBe(true);
 	await sheet.close();
 }
 
