@@ -72,6 +72,35 @@ describe("m155-conditions", () => {
 		await canvas.hud.token.close();
 	}, SLOW);
 
+	it("the HUD's search shows the statuses it names, keeps them as the HUD redraws, and Enter gives the one left", async () => {
+		const { agent, agentToken } = await inAFight();
+		const hud = await openHud(agentToken);
+		const search = () => hud.querySelector(".spycraft-hud-search");
+		const shown = () => [...hud.querySelectorAll("[data-status-id]")].filter((control) => !control.hidden).map((control) => control.dataset.statusId);
+		expect(shown().length, "every status with nothing typed").toBe(HUD_STATUSES.length);
+		const typed = (value) => {
+			search().value = value;
+			search().dispatchEvent(new Event("input", { bubbles: true }));
+		};
+		typed(loc("spycraft.conditions.sickened").slice(0, 4).toUpperCase());
+		expect(shown(), "only sickened, whatever the case").toEqual(["sickened"]);
+		// The one left stands just under the boxes, not down a stretched row of the palette's height.
+		const under = hud.querySelector("[data-status-id=sickened]").getBoundingClientRect().top - hud.querySelector(".spycraft-hud-tools").getBoundingClientRect().bottom;
+		expect(under, "sickened just under the search").toBeLessThan(8);
+		search().dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+		await waitFor(() => effectOf(agent, "sickened"), { message: "sickened from the HUD's search" });
+		// Core draws the HUD again with the new status; the search stays.
+		await waitFor(() => hud.querySelector("[data-status-id=sickened].active"), { message: "the HUD drawn again" });
+		expect(search().value.toLowerCase(), "the search kept").toBe(loc("spycraft.conditions.sickened").slice(0, 4).toLowerCase());
+		expect(shown(), "still filtered").toEqual(["sickened"]);
+		typed("zzzz");
+		expect(shown(), "nothing matches").toEqual([]);
+		expect(hud.querySelector(".spycraft-hud-tools__none").hidden, "says so").toBe(false);
+		search().dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+		expect(shown().length, "Escape clears it").toBe(HUD_STATUSES.length);
+		await canvas.hud.token.close();
+	}, SLOW);
+
 	it("the sheet's chips show the rounds left and say what each does", async () => {
 		const { thug } = await inAFight();
 		const actor = canvas.tokens.placeables.find((token) => token.document.actorId === thug.id).actor;

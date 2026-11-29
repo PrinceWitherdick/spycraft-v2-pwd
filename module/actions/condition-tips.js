@@ -111,6 +111,9 @@ const HUD_WAIT = 2000;
 /** The rounds typed in the token HUD's box, by the actor's uuid, while it's open. */
 const hudRounds = new Map();
 
+/** The search typed over the token HUD's statuses, by the actor's uuid, while it's open: core draws the HUD again as a status toggles. */
+const hudSearches = new Map();
+
 /** The status last clicked in the token HUD: {actor, id, at, rounds}, for its toggle (takeHudRounds). */
 let hudClick = null;
 
@@ -148,10 +151,78 @@ export async function toggledForRounds(actor, id, rounds, toggle) {
 	}
 }
 
+/** Keep the HUD's own keys and clicks off a box over its statuses. */
+const keepToBox = (input) => {
+	for (const kind of ["click", "pointerdown", "keydown"]) input.addEventListener(kind, (event) => event.stopPropagation());
+};
+
 /**
- * The token HUD's statuses (M155): only the book's conditions and the stances, each with its tooltip, and in a fight a
- * "for … rounds" box over them. Core leaves out the statuses registered with `hud: false`; any it still draws are
- * taken out here.
+ * Show the HUD's statuses whose names hold a search, and say so when none do.
+ * @param {HTMLElement} palette
+ * @param {string} search
+ * @returns {HTMLElement[]} The statuses shown.
+ */
+function filterHud(palette, search) {
+	const query = search.trim().toLowerCase();
+	const shown = [];
+	for (const control of palette.querySelectorAll("[data-status-id]")) {
+		const match = !query || (control.dataset.spycraftName ?? "").includes(query);
+		control.hidden = !match;
+		if (match) shown.push(control);
+	}
+	const none = palette.querySelector(".spycraft-hud-tools__none");
+	if (none) none.hidden = shown.length > 0;
+	return shown;
+}
+
+/**
+ * The search box over the token HUD's statuses: their names filter as it's typed, Enter toggles the only one left,
+ * Escape clears it. It takes the focus as the palette opens.
+ * @param {TokenHUD} hud
+ * @param {HTMLElement} root The HUD's element.
+ * @param {HTMLElement} palette
+ * @param {Actor} actor
+ * @returns {HTMLElement} The box's row.
+ */
+function hudSearch(hud, root, palette, actor) {
+	const label = t("spycraft.combat.searchConditions");
+	const input = Object.assign(document.createElement("input"), { type: "search", placeholder: label, autocomplete: "off", value: hudSearches.get(actor.uuid) ?? "" });
+	input.classList.add("spycraft-hud-search");
+	input.setAttribute("aria-label", label);
+	keepToBox(input);
+	input.addEventListener("input", () => {
+		if (input.value) hudSearches.set(actor.uuid, input.value);
+		else hudSearches.delete(actor.uuid);
+		filterHud(palette, input.value);
+	});
+	input.addEventListener("keydown", (event) => {
+		if (event.key === "Enter") {
+			event.preventDefault();
+			const shown = filterHud(palette, input.value);
+			if (shown.length === 1) shown[0].click();
+		} else if (event.key === "Escape") {
+			event.preventDefault();
+			input.value = "";
+			input.dispatchEvent(new Event("input"));
+			input.blur();
+		}
+	});
+	// Core hands the focus back to the canvas as the palette opens; the box takes it after.
+	root.querySelector(".control-icon[data-palette=effects]")?.addEventListener("click", () => setTimeout(() => {
+		if (hud.activePalette === "effects" && input.isConnected) input.focus();
+	}));
+	const none = Object.assign(document.createElement("p"), { textContent: t("spycraft.combat.noConditionsMatch"), hidden: true });
+	none.classList.add("spycraft-hud-tools__none");
+	const tools = document.createElement("div");
+	tools.classList.add("spycraft-hud-tools");
+	tools.append(input, none);
+	return tools;
+}
+
+/**
+ * The token HUD's statuses (M155): only the book's conditions and the stances, each with its tooltip, a search box over
+ * them, and in a fight a "for … rounds" box. Core leaves out the statuses registered with `hud: false`; any it still
+ * draws are taken out here.
  * @param {TokenHUD} hud
  * @param {HTMLElement|object} html
  */
@@ -166,6 +237,8 @@ function decorateHud(hud, html) {
 			control.remove();
 			continue;
 		}
+		const status = CONFIG.statusEffects[id];
+		control.dataset.spycraftName = (CONDITIONS[id] ? t(`spycraft.conditions.${id}`) : game.i18n.localize(status?.name ?? id)).toLowerCase();
 		if (!CONDITIONS[id]) continue;
 		const tip = heldTooltip(actor, id);
 		delete control.dataset.tooltip;
@@ -173,8 +246,21 @@ function decorateHud(hud, html) {
 		control.setAttribute("aria-label", t(`spycraft.conditions.${id}`));
 	}
 	const palette = controls[0]?.parentElement;
+	if (!palette) return;
+	// The search goes in once; the rounds box follows the fight, so a palette decorated before it began gains one.
+	let tools = palette.querySelector(".spycraft-hud-tools");
+	if (!tools) {
+		tools = hudSearch(hud, root, palette, actor);
+		palette.prepend(tools);
+		filterHud(palette, hudSearches.get(actor.uuid) ?? "");
+	}
 	// In a fight under way, a condition added by hand may be given for some rounds.
-	if (!palette || !actor.isOwner || !inCombat(actor) || palette.querySelector(".spycraft-hud-rounds")) return;
+	const shown = tools.querySelector(".spycraft-hud-rounds");
+	if (!actor.isOwner || !inCombat(actor)) {
+		shown?.remove();
+		return;
+	}
+	if (shown) return;
 	const label = document.createElement("label");
 	label.classList.add("spycraft-hud-rounds");
 	const input = document.createElement("input");
@@ -189,15 +275,17 @@ function decorateHud(hud, html) {
 		if (rounds) hudRounds.set(actor.uuid, rounds);
 		else hudRounds.delete(actor.uuid);
 	});
-	// Keep the HUD's own keys and clicks off the box.
-	for (const kind of ["click", "pointerdown", "keydown"]) input.addEventListener(kind, (event) => event.stopPropagation());
+	keepToBox(input);
 	const words = (key) => Object.assign(document.createElement("span"), { textContent: t(key) });
 	// The hint is on the words, not the box (CLAUDE.md, "Layout").
 	const title = words("spycraft.conditionTips.roundsFor");
 	title.dataset.tooltip = t("spycraft.conditionTips.forRoundsHint");
 	label.append(title, input, words("spycraft.conditionTips.roundsUnit"));
-	palette.prepend(label);
-	// A click on a status the actor hasn't got, with rounds typed, gives it for those rounds (takeHudRounds).
+	tools.insertBefore(label, tools.lastElementChild);
+	// A click on a status the actor hasn't got, with rounds typed, gives it for those rounds (takeHudRounds). Listened
+	// for once, should the box come and go with the fight on one palette.
+	if (palette.dataset.spycraftRounds) return;
+	palette.dataset.spycraftRounds = "1";
 	palette.addEventListener("click", (event) => {
 		const id = event.target.closest?.("[data-status-id]")?.dataset.statusId;
 		const rounds = hudRounds.get(actor.uuid);
@@ -234,6 +322,7 @@ export function registerConditionHud() {
 	// The rounds typed go with the HUD.
 	Hooks.on("closeTokenHUD", () => {
 		hudRounds.clear();
+		hudSearches.clear();
 		hudClick = null;
 	});
 	// The sheets' "for … rounds" box comes with a fight and goes with it, and their chips count the rounds down: an open
