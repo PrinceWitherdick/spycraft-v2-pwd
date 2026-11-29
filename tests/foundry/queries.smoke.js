@@ -812,8 +812,12 @@ describe("queries", () => {
 		const area = await newMessage(before, (message) => flagOf(message, "area"), "the area card");
 		expect(flagOf(area, "area").targets.some((entry) => entry.actor === agent.uuid), "the agent caught").toBe(true);
 		stage("the saves");
-		await clickCard(area, "[data-area-action=saves]");
-		const reflex = await newMessage(before, (message) => cardState(message)?.save?.key === "reflex" && cardState(message)?.actor === agent.uuid, "the agent's Reflex save");
+		// A save that passes with nothing left to do on it is folded into the area card, with no card to boost (M152), so
+		// the agent's save fails here (a 3 against the blast's DC 12) and posts the card the player boosts.
+		const reflex = await withDice(everyDie(3), async () => {
+			await clickCard(area, "[data-area-action=saves]");
+			return newMessage(before, (message) => cardState(message)?.save?.key === "reflex" && cardState(message)?.actor === agent.uuid, "the agent's Reflex save");
+		});
 		const result = cardOutcome(cardState(reflex)).result;
 		stage("the player's boost");
 		await playerClick(card(reflex, "[data-check-action=boost]"));

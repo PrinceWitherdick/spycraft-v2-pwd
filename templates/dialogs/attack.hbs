@@ -1,4 +1,7 @@
-<div class="spycraft-check-dialog spycraft-attack-dialog">
+{{!-- The attack dialog as a quick roll (M185, on M184's pattern). What the attack is, its action and trick (with the
+fields they show, attack.js toggleAttackFields), the distance and cover the map gives, one modifier and a read-out stand
+above; the options, named modifiers and rules' boxes fold under Advanced. Every field keeps its name, type and values. --}}
+<div class="spycraft-check-dialog spycraft-check-dialog--quick spycraft-attack-dialog">
 	<p class="hint">
 		{{#if charge}}{{localize "spycraft.explosives.setHint"}}{{else if limited}}{{localize "spycraft.disarm.opposedHint"}}{{else if target}}{{localize "spycraft.attack.against" target=target}}{{else if aimedAt}}{{aimedAt}}{{else}}{{localize "spycraft.attack.noTarget"}}{{/if}}
 		{{#if untrained}} · <strong>{{localize "spycraft.check.untrained"}}</strong>{{/if}}
@@ -32,21 +35,19 @@
 
 	{{#if aimItems.length}}
 	<div class="form-group" data-show-action="standardAttack">
-		<label for="spycraft-attack-aim-item">{{localize "spycraft.itemDefense.aimAt"}}</label>
+		<label for="spycraft-attack-aim-item"><span data-tooltip="{{localize 'spycraft.itemDefense.aimHint'}}">{{localize "spycraft.itemDefense.aimAt"}}</span></label>
 		<div class="form-fields">
 			<select id="spycraft-attack-aim-item" name="aimItem"><option value="">{{localize "spycraft.itemDefense.aimHolder"}}</option>{{selectOptions aimItems valueAttr="value" labelAttr="label"}}</select>
 		</div>
-		<p class="hint">{{localize "spycraft.itemDefense.aimHint"}}</p>
 	</div>
 	{{/if}}
 
 	{{#if cruise}}
 	<div class="form-group">
-		<label for="spycraft-attack-cruise">{{localize "spycraft.attack.cruiseRounds"}}</label>
+		<label for="spycraft-attack-cruise"><span data-tooltip="{{localize 'spycraft.attack.cruiseHint'}}">{{localize "spycraft.attack.cruiseRounds"}}</span></label>
 		<div class="form-fields">
 			<input id="spycraft-attack-cruise" type="number" name="cruiseRounds" value="{{cruiseRounds}}" min="0" step="1">
 		</div>
-		<p class="hint">{{localize "spycraft.attack.cruiseHint"}}</p>
 	</div>
 	{{/if}}
 
@@ -63,11 +64,10 @@
 
 	{{#unless limited}}
 	<div class="form-group" data-show-action="{{trickActions}}">
-		<label for="spycraft-attack-trick">{{localize "spycraft.attack.trick"}}</label>
+		<label for="spycraft-attack-trick"><span data-tooltip="{{localize 'spycraft.attack.trickHint'}}">{{localize "spycraft.attack.trick"}}</span></label>
 		<div class="form-fields">
 			<select id="spycraft-attack-trick" name="trick">{{selectOptions trickOptions selected=trickSelected valueAttr="value" labelAttr="label"}}</select>
 		</div>
-		<p class="hint">{{localize "spycraft.attack.trickHint"}}</p>
 	</div>
 
 	<fieldset class="spycraft-check-dialog__modifiers" data-toggled>
@@ -130,68 +130,86 @@
 	{{/if}}
 
 	<div class="form-group">
-		<label for="spycraft-attack-cover">{{localize "spycraft.attack.cover"}}</label>
+		<label for="spycraft-attack-cover"><span data-tooltip="{{localize 'spycraft.attack.coverHint'}}">{{localize "spycraft.attack.cover"}}</span></label>
 		<div class="form-fields">
 			<select id="spycraft-attack-cover" name="cover">{{selectOptions coverOptions selected=coverSelected valueAttr="value" labelAttr="label"}}</select>
 		</div>
-		<p class="hint">{{localize "spycraft.attack.coverHint"}}</p>
 	</div>
-	{{!-- The target's rules that may make cover of ¼ to ¾ a quarter better and can't be told from the map (Aquatic
-		Training, Home Turf, p208–209; M89). --}}
-	{{> "spycraft-feat-toggles" featToggles=coverToggles toggleField="coverRules" toggleLegend="spycraft.coverFeats.targetToggles"}}
 	{{/unless}}
 
-	<fieldset class="spycraft-attack-dialog__options">
-		<legend>{{localize "spycraft.attack.options"}}</legend>
-		{{#unless limited}}
-		<label><input type="checkbox" name="aim" {{checked aimed}}> <span data-tooltip="{{localize 'spycraft.attack.aimHint'}}">{{localize "spycraft.attack.aim"}}</span></label>
-		<label><input type="checkbox" name="brace" {{checked braced}}> <span data-tooltip="{{localize 'spycraft.attack.braceHint'}}">{{localize "spycraft.attack.brace"}}</span></label>
-		{{!-- Match-grade rounds add Wis on a Standard Attack that's aimed and braced (p323). --}}
-		{{#if matchGrade}}<label data-show-action="standardAttack"><input type="checkbox" name="calculated"> <span data-tooltip="{{localize 'spycraft.attack.calculatedHint'}}">{{localize "spycraft.attack.calculated"}}</span></label>{{/if}}
-		<label><input type="checkbox" name="flanking" {{checked flanks}} {{disabled unflankable}}> <span data-tooltip="{{localize 'spycraft.attack.flankingHint'}}">{{localize "spycraft.attack.flanking"}}</span></label>
-		{{#if unawareShown}}<label><input type="checkbox" name="unaware" {{checked unawareTicked}}> <span data-tooltip="{{localize 'spycraft.attack.unawareHint'}}">{{localize "spycraft.attack.unaware"}}</span></label>{{/if}}
-		{{#if (or ranged melee)}}
-		{{!-- A thrown melee weapon is a ranged attack, and may fire into or out of melee (p303, p330). --}}
-		<label {{#unless ranged}}data-show-thrown {{/unless}}><input type="checkbox" name="intoMelee" {{checked intoMelee}}> <span data-tooltip="{{localize 'spycraft.attack.intoMeleeHint'}}">{{localize "spycraft.attack.intoMelee"}}</span></label>
-		<label {{#unless ranged}}data-show-thrown {{/unless}}><input type="checkbox" name="outOfMelee" {{checked outOfMelee}}> <span data-tooltip="{{localize 'spycraft.attack.outOfMeleeHint'}}">{{localize "spycraft.attack.outOfMelee"}}</span></label>
-		{{/if}}
-		{{/unless}}
-		{{#if oneHanded}}<label><input type="checkbox" name="twoHands"> <span data-tooltip="{{localize 'spycraft.attack.twoHandsHint'}}">{{localize "spycraft.attack.twoHands"}}</span></label>{{/if}}
-		{{#if twoHanded}}<label><input type="checkbox" name="oneHand" {{checked oneHandSelected}}> <span data-tooltip="{{localize 'spycraft.attack.oneHandHint'}}">{{localize "spycraft.attack.oneHand"}}</span></label>{{/if}}
-		{{#unless limited}}
-		{{#if melee}}<label><input type="checkbox" name="thrown"> <span data-tooltip="{{localize 'spycraft.attack.thrownHint'}}">{{localize "spycraft.attack.thrown"}}</span></label>{{/if}}
-		{{#if finesse}}<label><input type="checkbox" name="finesse" checked> <span data-tooltip="{{localize 'spycraft.weaponQualities.FIN.hint'}}">{{localize "spycraft.weaponQualities.FIN.name"}}</span></label>{{/if}}
-		{{#if convertible}}<label><input type="checkbox" name="convert"> <span data-tooltip="{{localize 'spycraft.attack.convertHint'}}">{{localize "spycraft.attack.convert"}}</span></label>{{/if}}
-		<label><input type="checkbox" name="improvised" {{checked improvisedSelected}}> <span data-tooltip="{{localize 'spycraft.attack.improvisedHint'}}">{{localize "spycraft.attack.improvised"}}</span></label>
-		<label><span data-tooltip="{{localize 'spycraft.attack.sneakHint'}}">{{localize "spycraft.attack.sneak"}}</span> <input type="number" name="sneak" value="{{sneak}}" min="0" step="1"></label>
-		{{/unless}}
-	</fieldset>
+	<div class="form-group">
+		<label for="spycraft-attack-unnamed"><span data-tooltip="{{localize 'spycraft.check.modifierHintAttack'}}">{{localize "spycraft.check.modifier"}}</span></label>
+		<div class="form-fields"><input id="spycraft-attack-unnamed" type="number" name="{{quickModifier.name}}" value="0" step="1"></div>
+	</div>
+
+	{{> spycraft-check-readout readoutHint="spycraft.check.readout.hintAttack" noOdds=limited}}
 	{{!-- What the choices would cost the count at round's end, filled in as they change (roll.js showCost). --}}
 	<p class="hint" data-initiative-cost hidden></p>
 
-	{{> "spycraft-feat-toggles"}}
-
-	{{#if tradeoffs.length}}
-	<fieldset class="spycraft-feat-toggles">
-		<legend>{{localize "spycraft.featRules.tradeoffs"}}</legend>
-		{{#each tradeoffs}}
-		<label class="spycraft-feat-toggles__entry"><strong>{{name}}</strong>: {{text}} <input type="number" name="tradeoff-{{index}}" min="0" max="{{max}}" step="1" value="0"> <span class="spycraft-muted">(0–{{max}})</span></label>
-		{{/each}}
-	</fieldset>
-	{{/if}}
-
-	<fieldset class="spycraft-check-dialog__modifiers spycraft-attack-dialog__columns">
-		<legend>{{localize "spycraft.check.modifiersLegend"}}</legend>
-		{{#each modifierFields}}
-		<label>{{localize label}} <input type="number" name="{{name}}" value="0"{{#if range}} min="{{range.min}}" max="{{range.max}}"{{/if}} step="1"></label>
-		{{/each}}
-		<label><span data-tooltip="{{localize 'spycraft.attack.threatIncreaseHint'}}">{{localize "spycraft.attack.threatIncrease"}}</span> <input type="number" name="threatIncrease" value="0" step="1"></label>
-		<label><span data-tooltip="{{localize 'spycraft.attack.errorIncreaseHint'}}">{{localize "spycraft.attack.errorIncrease"}}</span> <input type="number" name="errorIncrease" value="0" step="1"></label>
-	</fieldset>
-
-	<div class="form-group">
-		<label for="spycraft-attack-doubled">{{localize "spycraft.check.doubled"}}</label>
-		<div class="form-fields"><input id="spycraft-attack-doubled" type="checkbox" name="doubled"></div>
-		<p class="hint">{{#if accurate}}{{localize "spycraft.check.doubledAccurate"}}{{else}}{{localize "spycraft.check.doubledHint"}}{{/if}}</p>
+	<details class="spycraft-check-dialog__advanced">
+		<summary><span class="spycraft-check-dialog__advanced-title">{{localize "spycraft.check.advanced"}}</span><span class="spycraft-check-dialog__advanced-count"></span></summary>
+		<div class="spycraft-check-dialog__advanced-body">
+	<div class="spycraft-check-dialog__group" data-group="options">
+		<h4 class="spycraft-check-dialog__group-title"><span>{{localize "spycraft.attack.options"}}</span></h4>
+		<div class="spycraft-attack-dialog__options">
+			{{#unless limited}}
+			<label><input type="checkbox" name="aim" {{checked aimed}}> <span data-tooltip="{{localize 'spycraft.attack.aimHint'}}">{{localize "spycraft.attack.aim"}}</span></label>
+			<label><input type="checkbox" name="brace" {{checked braced}}> <span data-tooltip="{{localize 'spycraft.attack.braceHint'}}">{{localize "spycraft.attack.brace"}}</span></label>
+			{{!-- Match-grade rounds add Wis on a Standard Attack that's aimed and braced (p323). --}}
+			{{#if matchGrade}}<label data-show-action="standardAttack"><input type="checkbox" name="calculated"> <span data-tooltip="{{localize 'spycraft.attack.calculatedHint'}}">{{localize "spycraft.attack.calculated"}}</span></label>{{/if}}
+			<label><input type="checkbox" name="flanking" {{checked flanks}} {{disabled unflankable}}> <span data-tooltip="{{localize 'spycraft.attack.flankingHint'}}">{{localize "spycraft.attack.flanking"}}</span></label>
+			{{#if unawareShown}}<label><input type="checkbox" name="unaware" {{checked unawareTicked}}> <span data-tooltip="{{localize 'spycraft.attack.unawareHint'}}">{{localize "spycraft.attack.unaware"}}</span></label>{{/if}}
+			{{#if (or ranged melee)}}
+			{{!-- A thrown melee weapon is a ranged attack, and may fire into or out of melee (p303, p330). --}}
+			<label {{#unless ranged}}data-show-thrown {{/unless}}><input type="checkbox" name="intoMelee" {{checked intoMelee}}> <span data-tooltip="{{localize 'spycraft.attack.intoMeleeHint'}}">{{localize "spycraft.attack.intoMelee"}}</span></label>
+			<label {{#unless ranged}}data-show-thrown {{/unless}}><input type="checkbox" name="outOfMelee" {{checked outOfMelee}}> <span data-tooltip="{{localize 'spycraft.attack.outOfMeleeHint'}}">{{localize "spycraft.attack.outOfMelee"}}</span></label>
+			{{/if}}
+			{{/unless}}
+			{{#if oneHanded}}<label><input type="checkbox" name="twoHands"> <span data-tooltip="{{localize 'spycraft.attack.twoHandsHint'}}">{{localize "spycraft.attack.twoHands"}}</span></label>{{/if}}
+			{{#if twoHanded}}<label><input type="checkbox" name="oneHand" {{checked oneHandSelected}}> <span data-tooltip="{{localize 'spycraft.attack.oneHandHint'}}">{{localize "spycraft.attack.oneHand"}}</span></label>{{/if}}
+			{{#unless limited}}
+			{{#if melee}}<label><input type="checkbox" name="thrown"> <span data-tooltip="{{localize 'spycraft.attack.thrownHint'}}">{{localize "spycraft.attack.thrown"}}</span></label>{{/if}}
+			{{!-- Finesse starts ticked, so ticked is its standard (module/actions/check-dialog.js). --}}
+			{{#if finesse}}<label><input type="checkbox" name="finesse" checked data-standard="on"> <span data-tooltip="{{localize 'spycraft.weaponQualities.FIN.hint'}}">{{localize "spycraft.weaponQualities.FIN.name"}}</span></label>{{/if}}
+			{{#if convertible}}<label><input type="checkbox" name="convert"> <span data-tooltip="{{localize 'spycraft.attack.convertHint'}}">{{localize "spycraft.attack.convert"}}</span></label>{{/if}}
+			<label><input type="checkbox" name="improvised" {{checked improvisedSelected}}> <span data-tooltip="{{localize 'spycraft.attack.improvisedHint'}}">{{localize "spycraft.attack.improvised"}}</span></label>
+			<label><span data-tooltip="{{localize 'spycraft.attack.sneakHint'}}">{{localize "spycraft.attack.sneak"}}</span> <input type="number" name="sneak" value="{{sneak}}" min="0" step="1"></label>
+			{{/unless}}
+		</div>
 	</div>
+
+	<div class="spycraft-check-dialog__group" data-group="bonuses">
+		<h4 class="spycraft-check-dialog__group-title"><span>{{localize "spycraft.check.groups.bonuses"}}</span></h4>
+		<fieldset class="spycraft-check-dialog__modifiers spycraft-attack-dialog__columns">
+			<legend>{{localize "spycraft.check.modifiersLegend"}}</legend>
+			{{#each modifierFields}}
+			<label>{{localize label}} <input type="number" name="{{name}}" value="0"{{#if range}} min="{{range.min}}" max="{{range.max}}"{{/if}} step="1"></label>
+			{{/each}}
+			<label><span data-tooltip="{{localize 'spycraft.attack.threatIncreaseHint'}}">{{localize "spycraft.attack.threatIncrease"}}</span> <input type="number" name="threatIncrease" value="0" step="1"></label>
+			<label><span data-tooltip="{{localize 'spycraft.attack.errorIncreaseHint'}}">{{localize "spycraft.attack.errorIncrease"}}</span> <input type="number" name="errorIncrease" value="0" step="1"></label>
+		</fieldset>
+		{{#if tradeoffs.length}}
+		<fieldset class="spycraft-feat-toggles">
+			<legend>{{localize "spycraft.featRules.tradeoffs"}}</legend>
+			{{#each tradeoffs}}
+			<label class="spycraft-feat-toggles__entry"><strong>{{name}}</strong>: {{text}} <input type="number" name="tradeoff-{{index}}" min="0" max="{{max}}" step="1" value="0"> <span class="spycraft-muted">(0–{{max}})</span></label>
+			{{/each}}
+		</fieldset>
+		{{/if}}
+	</div>
+
+	<div class="spycraft-check-dialog__group" data-group="thisAttack">
+		<h4 class="spycraft-check-dialog__group-title"><span>{{localize "spycraft.check.groups.thisAttack"}}</span></h4>
+		<div class="spycraft-check-dialog__ticks">
+			<label class="checkbox"><input id="spycraft-attack-doubled" type="checkbox" name="doubled"> <span data-tooltip="{{#if accurate}}{{localize 'spycraft.check.doubledAccurate'}}{{else}}{{localize 'spycraft.check.doubledHint'}}{{/if}}">{{localize "spycraft.check.doubled"}}</span></label>
+		</div>
+		{{> "spycraft-feat-toggles"}}
+		{{#unless limited}}
+		{{!-- The target's rules that may make cover of ¼ to ¾ a quarter better and can't be told from the map (Aquatic
+			Training, Home Turf, p208–209; M89). --}}
+		{{> "spycraft-feat-toggles" featToggles=coverToggles toggleField="coverRules" toggleLegend="spycraft.coverFeats.targetToggles"}}
+		{{/unless}}
+	</div>
+		</div>
+	</details>
 </div>

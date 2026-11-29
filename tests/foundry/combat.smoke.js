@@ -940,4 +940,53 @@ describe("combat", () => {
 		await click(sheet.element, "[data-action=clearDriver]");
 		await waitFor(() => vehicle.system.driver === "", { message: "the driver to be cleared" });
 	});
+
+	// M185: the attack dialog on M184's pattern. Its read-out reads the targeting readout's estimate, with the Modifier and
+	// cover chosen, against the target's Defense; its fold remembers its own state, apart from the skill check's.
+	it("the attack dialog's read-out and Advanced fold (M185)", async () => {
+		const { agent, rifle } = await battlefield();
+		await rifle.update({ "system.ready": "drawn" });
+		await setSetting("checkAdvancedOpen", false);
+		await setSetting("attackAdvancedOpen", false);
+		const formula = (element) => element.querySelector(".spycraft-check-dialog__formula").textContent;
+		const bonusOf = (element) => {
+			const [, sign, size] = formula(element).match(/([+−]) (\d+)$/) ?? [];
+			return sign ? (sign === "−" ? -1 : 1) * Number(size) : null;
+		};
+		try {
+			let seen = {};
+			answerDialog(async (_dialog, element) => {
+				const fold = element.querySelector(".spycraft-check-dialog__advanced");
+				seen.closed = !fold.open;
+				seen.cost = Boolean(element.querySelector("[data-initiative-cost]"));
+				seen.plain = { bonus: bonusOf(element), odds: element.querySelector(".spycraft-check-dialog__odds").textContent };
+				change(element.querySelector("[name=unnamed]"), "2");
+				seen.unnamed = bonusOf(element);
+				change(element.querySelector("[name=cover]"), "2");
+				seen.covered = element.querySelector(".spycraft-check-dialog__odds").textContent;
+				change(element.querySelector("[name=cover]"), "0");
+				fold.open = true;
+				await waitFor(() => setting("attackAdvancedOpen") === true, { message: "the attack fold's state saved" });
+				seen.check = setting("checkAdvancedOpen");
+				seen.final = bonusOf(element);
+			});
+			const card = await withDice(everyDie(11), () => rollAttack(agent, { weapon: rifle.id }));
+			expect(seen.closed, "the fold starts closed").toBe(true);
+			expect(seen.cost, "the count's cost line stays above the fold").toBe(true);
+			expect(seen.plain.odds).toContain("%");
+			expect(seen.unnamed).toBe(seen.plain.bonus + 2);
+			expect(seen.covered === seen.plain.odds, "cover moves the odds").toBe(false);
+			expect(seen.check, "the skill check's fold state is apart").toBe(false);
+			expect(seen.final, "the read-out's bonus is the card's").toBe(cardState(card).bonus);
+			seen = null;
+			answerDialog((_dialog, element) => {
+				seen = element.querySelector(".spycraft-check-dialog__advanced").open;
+			});
+			await withDice(everyDie(11), () => rollAttack(agent, { weapon: rifle.id }));
+			expect(seen, "the next attack opens open").toBe(true);
+		} finally {
+			await setSetting("attackAdvancedOpen", false);
+			await setSetting("checkAdvancedOpen", false);
+		}
+	});
 });

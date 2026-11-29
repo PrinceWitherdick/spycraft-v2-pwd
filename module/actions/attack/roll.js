@@ -94,8 +94,9 @@ import { emptyBesideOf } from "../stance-moves.js";
 import { finalRuleOf } from "../../rules/known-boxes.js";
 import { drawnWeapons, isImprovised, readyForAttack, readyToUse } from "../readiness.js";
 import { handsFor, heldOneHanded } from "../../rules/readiness.js";
-import { manualCost } from "../weapon-quirks.js";
+import { manualCost, suppressorFitted } from "../weapon-quirks.js";
 import { startDisarm } from "../disarm.js";
+import { wireAttackDialog } from "../attack-dialog.js";
 import { disarmInRange } from "../../rules/disarm.js";
 import { COMPASS, SETTING } from "../../rules/explosives.js";
 import { inReach, targetSituation, weaponSituation } from "./situation.js";
@@ -563,7 +564,9 @@ export async function rollAttack(actor, {
 		armor: target?.actor.type === "vehicle" ? "M" : armor.armorType,
 		helmet: armor.helmet,
 		coverOptions: coverOptions(),
-		modifierFields: modifierFields(["discretionary", "gear", "morale", "unnamed"]),
+		// The unnamed modifier stands above the Advanced fold, the named ones in it (M185).
+		quickModifier: modifierFields(["unnamed"])[0],
+		modifierFields: modifierFields(["discretionary", "gear", "morale"]),
 		untrained: !sighted.trained,
 		// Out of sight, the attack is made with Indirect (p302); the hint says whether that's trained.
 		indirect: indirectCapable,
@@ -653,6 +656,9 @@ export async function rollAttack(actor, {
 				showCost(root);
 				dialog.setPosition({ height: "auto" });
 			});
+			// The read-out and the Advanced fold (M185), wired last so the fields above react first.
+			// A club or shield bash is no Standard Attack with the weapon fired, so it has no estimate.
+			wireAttackDialog(root, dialog, { actor, weapon: way === "fire" && !bash ? weapon : undefined, target, from });
 		}
 	});
 	if (!form) return null;
@@ -726,7 +732,7 @@ export async function rollAttack(actor, {
 	if (!untargeted && !(await readyForAttack(actor, weapon))) return null;
 	// Cover Fire and Suppressive Fire make no attack check of their own (p358, p363).
 	if (action === "coverFire" || action === "suppressiveFire") {
-		return layDownFire(actor, weapon, action, { target, feet, category, strMod: actor.system.attributes.str.mod, effects, ammo, from, load: profile.load });
+		return layDownFire(actor, weapon, action, { target, feet, category, strMod: actor.system.attributes.str.mod, effects, ammo, from, load: profile.load, ammoKind: profile.kind });
 	}
 	// A grapple is an opposed Athletics contest (p359), and so is a Clobber, its trick (p178; M90).
 	if (action === "grapple") {
@@ -1138,6 +1144,10 @@ export async function rollAttack(actor, {
 	// The features' fields on the card, once its costs are paid: Gun-Fu's vengeance, Snake Strike's die.
 	Object.assign(stepContext, { featWeapon: finalContext.weapon, featTarget: finalContext.target, applied: [...attackRules.applied, ...damageRules.applied] });
 	const stepFields = await attackStepFields("card", stepContext);
+	// How the attack looks: a shotgun firing shot sprays it, a slug is one round (module/rules/ammo.js); a suppressor hides
+	// the muzzle flash (M158); the round loaded may change it, a tracer's track, an incendiary's fire, a blank's nothing
+	// (M159). Kept on the card, so a hit animated as its damage is rolled looks the same, after the suppressor may be gone.
+	const look = { shot: Boolean(effects.shot), ammo: profile.kind, suppressed: suppressorFitted(actor, weapon) };
 	const card = {
 		actor: actor.uuid,
 		attribute: basics.attribute,
@@ -1198,6 +1208,7 @@ export async function rollAttack(actor, {
 			// Safe action: a critical failure can't make it explode, so the chamber explosion row isn't offered (p304; M151).
 			...(has("SAF") ? { safeAction: true } : {}),
 			shots: assembled.shots,
+			look,
 			ammo: fired ? { left: fired.loaded, capacity: ammo.capacity } : null,
 			// Deleting the card gives these shots back (module/actions/ammo.js).
 			fired: fired && assembled.shots ? firedRecord(actor, weapon, assembled.shots) : null,
@@ -1345,13 +1356,12 @@ export async function rollAttack(actor, {
 			const state = posted ? cardState(posted) : null;
 			return state ? hitUuids(state, cardOutcome(state)) : null;
 		};
-		// A shotgun firing shot sprays it; a slug is one round (module/rules/ammo.js).
-		const shot = Boolean(effects.shot);
+		const { shot, ammo, suppressed } = look;
 		animateAttack(actor, weapon, action === "strafe" ? strafed.map((entry) => entry.token) : [target?.token], {
-			message, rounds: action === "strafe" ? 1 : assembled.shots, reach, hits: hitsOn(message), shot
+			message, rounds: action === "strafe" ? 1 : assembled.shots, reach, hits: hitsOn(message), shot, ammo, suppressed
 		});
 		for (const extra of extraCards) {
-			animateAttack(actor, weapon, [extra.token], { message: extra.message, rounds: assembled.shots, reach, hits: hitsOn(extra.message), shot });
+			animateAttack(actor, weapon, [extra.token], { message: extra.message, rounds: assembled.shots, reach, hits: hitsOn(extra.message), shot, ammo, suppressed });
 		}
 		// What A-A can't aim at: a charge thrown at a square, and the squares a Strafe sweeps between its targets (M157).
 		if (aimSpot && !target?.token) animateThrow(actor, weapon, aimSpot, message);

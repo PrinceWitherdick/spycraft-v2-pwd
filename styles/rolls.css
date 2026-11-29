@@ -115,6 +115,244 @@
 }
 
 /*
+ * The skill check dialog as a quick roll (M184; templates/dialogs/check.hbs): the check, the DC, one modifier, what the
+ * game set, and a read-out of the roll, with the rest under an Advanced fold in named groups. Only this dialog carries
+ * --quick; the other roll dialogs share .spycraft-check-dialog and keep their look. A dialog isn't a Classic sheet, so
+ * the read-out's ink pair is set here as classic.css sets it.
+ */
+.spycraft-check-dialog--quick {
+	--spycraft-ink: var(--color-text-primary, #191813);
+	--spycraft-on-ink: var(--background, #fcfcfa);
+	--spycraft-check-muted: color-mix(in srgb, currentColor 72%, transparent);
+}
+
+/* On a screen too short for the open fold, core stops the window at the screen's foot and clips its content
+(.window-content doesn't scroll), so the dialog's content scrolls above the Roll button, which stays in reach. */
+.application:has(.spycraft-check-dialog--quick) .dialog-form {
+	display: flex;
+	flex: 1 1 auto;
+	flex-direction: column;
+	min-height: 0;
+}
+
+.application .dialog-content:has(> .spycraft-check-dialog--quick) {
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow-y: auto;
+}
+
+/* Words trimmed to their capitals, so each sits on the middle of its row (CLAUDE.md, "Text must sit vertically centred"). */
+.spycraft-check-dialog__readout-word,
+.spycraft-check-dialog__formula,
+.spycraft-check-dialog__breakdown,
+.spycraft-check-dialog--quick .spycraft-check-dialog__odds,
+.spycraft-check-dialog__advanced-title,
+.spycraft-check-dialog__advanced-count,
+.spycraft-check-dialog__group-title > span {
+	display: inline-block;
+	line-height: 1;
+	text-box: trim-both cap alphabetic;
+}
+
+/* The read-out: an ink chip butted to a bordered box, like the record sheet's label chips. */
+.spycraft-check-dialog__readout {
+	display: flex;
+	align-items: center;
+	gap: 0.6rem;
+	min-height: 2.25rem;
+	padding-right: 0.6rem;
+	border: 1.5px solid var(--spycraft-ink);
+	border-radius: 4px;
+	overflow: hidden;
+}
+
+.spycraft-check-dialog__readout-chip {
+	display: flex;
+	flex: none;
+	align-items: center;
+	align-self: stretch;
+	padding-inline: 0.55rem;
+	background: var(--spycraft-ink);
+	color: var(--spycraft-on-ink);
+	font-size: var(--font-size-11, 0.6875rem);
+	font-weight: bold;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
+.spycraft-check-dialog__formula {
+	flex: none;
+	font-size: var(--font-size-16, 1rem);
+	font-weight: bold;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+/* One line, ended with an ellipsis; its hover hint holds the whole. The padding gives the clipped box back its
+descenders, and the margin takes it away again, so the trimmed box still sits on the row's middle. */
+.spycraft-check-dialog__breakdown {
+	flex: 1 1 auto;
+	min-width: 0;
+	padding-block: 0.3em;
+	margin-block: -0.3em;
+	overflow: hidden;
+	color: var(--spycraft-check-muted);
+	font-size: var(--font-size-12, 0.75rem);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.spycraft-check-dialog--quick .spycraft-check-dialog__odds {
+	flex: none;
+	margin-left: auto;
+	color: var(--spycraft-good);
+	font-weight: bold;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+/* What the game set (a retry, a target's disposition), in view above the fold with an amber edge. */
+.spycraft-check-dialog__live {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.25rem 0.6rem;
+	padding: 0.35rem 0.5rem;
+	border-left: 3px solid var(--spycraft-warn, currentColor);
+	background: var(--spycraft-faint);
+}
+
+.spycraft-check-dialog__live-note {
+	color: var(--spycraft-check-muted);
+	font-size: var(--font-size-12, 0.75rem);
+}
+
+/* The fold: a rule above, its title and count in one row. Its caret is every fold's (agent-sheet-sections.css), at the
+right end and turning down as it opens (still under prefers-reduced-motion); the count stands just before it. */
+.spycraft-check-dialog__advanced {
+	border-top: 1px solid var(--spycraft-rule);
+}
+
+.spycraft-check-dialog__advanced > summary {
+	min-height: 2rem;
+	font-weight: bold;
+}
+
+.spycraft-check-dialog--quick .spycraft-check-dialog__advanced > summary::after {
+	margin-left: 0;
+}
+
+.spycraft-check-dialog__advanced > summary:focus-visible {
+	outline: 2px solid var(--spycraft-button-hover-edge);
+	outline-offset: 1px;
+}
+
+.spycraft-check-dialog__advanced-count {
+	margin-left: auto;
+	color: var(--spycraft-check-muted);
+	font-size: var(--font-size-12, 0.75rem);
+	font-weight: normal;
+}
+
+.spycraft-check-dialog__advanced-body,
+.spycraft-check-dialog__group {
+	display: flex;
+	flex-direction: column;
+	gap: 0.35rem;
+}
+
+.spycraft-check-dialog__advanced-body {
+	padding-bottom: 0.25rem;
+}
+
+/* A group's title: small capitals with a hairline to the right. */
+.spycraft-check-dialog__group-title {
+	display: flex;
+	align-items: center;
+	gap: 0.4rem;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	color: var(--spycraft-check-muted);
+	font-family: var(--font-body, inherit);
+	font-size: var(--font-size-11, 0.6875rem);
+	font-weight: bold;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
+.spycraft-check-dialog__group-title::after {
+	content: "";
+	flex: 1;
+	border-top: 1px solid var(--spycraft-rule);
+}
+
+.spycraft-check-dialog__group-title > .spycraft-muted {
+	font-weight: normal;
+	letter-spacing: 0;
+	text-transform: none;
+}
+
+.spycraft-check-dialog__ticks {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 0.35rem;
+}
+
+.spycraft-check-dialog__tags {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.35rem 0.75rem;
+}
+
+.spycraft-check-dialog__tags:empty {
+	display: none;
+}
+
+/* The typed modifiers, up to four boxes in a row with their names above. The attack dialog keeps its own columns (combat.css). */
+.spycraft-check-dialog--quick:not(.spycraft-attack-dialog) .spycraft-check-dialog__modifiers {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 0.35rem;
+}
+
+.spycraft-check-dialog--quick:not(.spycraft-attack-dialog) .spycraft-check-dialog__modifiers label {
+	flex-direction: column;
+	align-items: stretch;
+	gap: 0.2rem;
+	min-width: 0;
+	font-size: var(--font-size-12, 0.75rem);
+}
+
+.spycraft-check-dialog--quick:not(.spycraft-attack-dialog) .spycraft-check-dialog__modifiers label > span {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.spycraft-check-dialog--quick:not(.spycraft-attack-dialog) .spycraft-check-dialog__modifiers input {
+	width: 100%;
+}
+
+/* The Hail Mary's ticks stand under the group's title, with no box of their own, drawn as the fold's other ticks. */
+.spycraft-check-dialog--quick .spycraft-check-dialog__hail-mary {
+	gap: 0.35rem;
+	padding: 0;
+	border: 0;
+}
+
+/* Every tick in the dialog one size, with its words a little under the rows' (core's label.checkbox draws 12px). */
+.spycraft-check-dialog--quick label:has(> input[type="checkbox"]) {
+	font-size: var(--font-size-13, 0.8125rem);
+}
+
+.spycraft-check-dialog--quick label > input[type="checkbox"] {
+	--checkbox-size: var(--font-size-16);
+}
+
+/*
  * Chat cards, in the record sheet's look: near-white paper, ink rules, an ink
  * banner for the title, and boxed numbers. As in mythic-bastionland-pwd and
  * stonetop-pwd, a message that holds one of our cards takes the card's paper

@@ -1,0 +1,142 @@
+/**
+ * The roll dialogs' Advanced fold and read-out (M184, templates/dialogs/check.hbs; M185, the Knowledge, save and attack
+ * dialogs). The fold says how many of its
+ * controls stand off their standard values, hides its empty groups, opens itself when the game set something inside it,
+ * and otherwise opens as the player last left it. The read-out shows the roll as it stands: the dice and bonus, where the
+ * bonus comes from, and Table 7.1's odds against the DC (p399), or whether a check taken as 10 or 20 meets it (p99–100).
+ */
+import { modifierLabel } from "../chat/check-card.js";
+import { signed, t } from "../i18n.js";
+import { offStandard, readoutFormula, takeOutcome } from "../rules/check-readout.js";
+import { chanceOfSuccess } from "../rules/core-tables.js";
+import { SETTINGS, safeSetting, setSetting } from "../settings.js";
+
+/**
+ * Whether an element is hidden, or under a hidden ancestor below `within`.
+ * @param {HTMLElement} element
+ * @param {HTMLElement} within
+ * @returns {boolean}
+ */
+function hiddenWithin(element, within) {
+	for (let node = element; node && node !== within; node = node.parentElement) {
+		if (node.hidden) return true;
+	}
+	return false;
+}
+
+/**
+ * The named controls under an element that a player may change: no hidden inputs, no buttons.
+ * @param {HTMLElement} element
+ * @returns {HTMLElement[]}
+ */
+const controlsIn = (element) => [...element.querySelectorAll("[name]")]
+	.filter((control) => control.type !== "hidden" && control.tagName !== "BUTTON");
+
+/**
+ * Wire the Advanced fold: its count, its empty groups, and whether it starts open.
+ * @param {HTMLElement} root The dialog's `.spycraft-check-dialog`.
+ * @param {{setPosition?: Function}|null} dialog The DialogV2, to fit its window to the fold.
+ * @param {object} [options]
+ * @param {string} [options.setting] The client setting that remembers whether the player left it open: the skill check,
+ *   Knowledge and save dialogs share SETTINGS.checkAdvancedOpen; the attack dialog keeps its own (M185).
+ * @returns {{refresh: () => void}} Counts the fold and hides its empty groups again, as after any change. The first call
+ *   also opens the fold, so it comes once the parts have hidden what doesn't apply.
+ */
+export function wireAdvancedFold(root, dialog, { setting = SETTINGS.checkAdvancedOpen } = {}) {
+	const fold = root.querySelector(".spycraft-check-dialog__advanced");
+	if (!fold) return { refresh: () => {} };
+	const count = fold.querySelector(".spycraft-check-dialog__advanced-count");
+	const groups = [...fold.querySelectorAll(".spycraft-check-dialog__group")];
+	const changed = () => offStandard(controlsIn(fold).map((control) => ({
+		type: control.type,
+		value: control.value,
+		checked: Boolean(control.checked),
+		first: control.tagName === "SELECT" ? control.options[0]?.value ?? null : null,
+		hidden: hiddenWithin(control, fold),
+		// A control that starts set as standard names it (data-standard), such as an attack's Finesse box.
+		standard: control.dataset.standard ?? null
+	})));
+	let byCode = false;
+	let first = true;
+	const refresh = () => {
+		for (const group of groups) {
+			group.hidden = !controlsIn(group).some((control) => !hiddenWithin(control, group));
+		}
+		const changes = changed();
+		if (count) count.textContent = changes ? t("spycraft.check.advancedCount", { count: changes }) : t("spycraft.check.advancedStandard");
+		if (!first) return;
+		// On the first count, after the parts have hidden what doesn't apply: the game set something inside (a likely feat
+		// box, an auto-ticked One hand, a preset Made with), so it opens, unsaved. Otherwise it opens as the player left it.
+		first = false;
+		const open = changes > 0 || Boolean(safeSetting(setting, false));
+		if (fold.open !== open) {
+			byCode = true;
+			fold.open = open;
+		}
+	};
+	fold.addEventListener("toggle", () => {
+		if (byCode) byCode = false;
+		else setSetting(setting, fold.open);
+		dialog?.setPosition?.({ height: "auto" });
+	});
+	return { refresh };
+}
+
+/**
+ * Fill the read-out with the roll as it stands.
+ * @param {HTMLElement} root The dialog's `.spycraft-check-dialog`.
+ * @param {object} input
+ * @param {number} [input.take=0] 10 or 20 when taken.
+ * @param {number|null} input.bonus Null with no attribute chosen.
+ * @param {object[]} [input.modifiers=[]] The assembled check's modifiers.
+ * @param {number|null} [input.dc=null] The DC, or an attack's Defense with its cover.
+ * @param {"dc"|"defense"} [input.against="dc"] What the odds are against, in their words.
+ * @param {number|null} [input.chance] The chance in percent, when the caller works it out (an attack's, hitChance);
+ *   else Table 7.1's.
+ */
+export function fillReadout(root, { take = 0, bonus, modifiers = [], dc = null, against = "dc", chance = null }) {
+	const formula = root.querySelector(".spycraft-check-dialog__formula");
+	if (formula) formula.textContent = readoutFormula({ take, bonus });
+	const breakdown = root.querySelector(".spycraft-check-dialog__breakdown");
+	if (breakdown) {
+		const text = bonus === null ? "" : modifiers.filter((modifier) => modifier.value && modifier.applied !== false)
+			.map((modifier) => `${modifierLabel(modifier)} ${signed(modifier.value)}`).join(" · ");
+		breakdown.textContent = text;
+		if (text) breakdown.dataset.tooltip = text;
+		else delete breakdown.dataset.tooltip;
+	}
+	// A GC's request shows no odds, so its dialog has no odds line.
+	const odds = root.querySelector(".spycraft-check-dialog__odds");
+	if (!odds) return;
+	if (bonus === null || !Number.isFinite(dc)) {
+		odds.textContent = "";
+		return;
+	}
+	const taken = takeOutcome({ take, bonus, dc });
+	odds.textContent = taken ? t(`spycraft.check.readout.${taken}`, { dc })
+		: t(against === "defense" ? "spycraft.check.readout.oddsDefense" : "spycraft.check.readout.odds", { chance: chance ?? chanceOfSuccess(dc, bonus), dc });
+}
+
+/**
+ * Wire a roll dialog built on the quick roll's pieces (M185: the Knowledge, save and attack dialogs): its read-out, worked
+ * out again on every change and keystroke, and its Advanced fold. A form built off the page (quickForm) shows nothing,
+ * so nothing is wired for it.
+ * @param {HTMLElement|null} root The dialog's `.spycraft-check-dialog--quick`.
+ * @param {{setPosition?: Function}|null} dialog
+ * @param {object} options
+ * @param {() => object} options.readout fillReadout's input as the dialog stands.
+ * @param {string} [options.setting] wireAdvancedFold's.
+ * @returns {() => void} Works it all out again, as after a change made from code.
+ */
+export function wireQuickDialog(root, dialog, { readout, setting }) {
+	if (!root?.isConnected) return () => {};
+	const fold = wireAdvancedFold(root, dialog, { setting });
+	const update = () => {
+		fillReadout(root, readout());
+		fold.refresh();
+	};
+	root.addEventListener("change", update);
+	root.addEventListener("input", update);
+	update();
+	return update;
+}

@@ -281,6 +281,7 @@ function handsOnPenalty(actor) {
 const TAG_BOXES = {
 	applies: ({ checks, extraTags = [] }) => [...checks.flatMap((row) => row.tags), ...extraTags].some((tag) => ["HDO", "LNG", "RMT"].includes(tag)),
 	template: "dialogs/check-tags.hbs",
+	slot: "options",
 	render(root, { actor, skill, field, chosen, effects, extraTags = [] }) {
 		const boxes = [...root.querySelectorAll("[data-check-tag]")];
 		const oneHand = field("oneHand");

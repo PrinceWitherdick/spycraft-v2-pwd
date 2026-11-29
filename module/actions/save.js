@@ -14,6 +14,7 @@ import { MODIFIER_TYPES, stackModifiers } from "../rules/modifiers.js";
 import { coverOptions, formDialog, num, requestClosed, requestDc, requestDiscretionary, requestNote, shakenBarsTake, underwaterOf } from "./check.js";
 import { rollRules, rollerContext, ruleToggles, spendRuleUses, tickedRules, firstRound } from "./feat-rules.js";
 import { cargoReflexRaise } from "./guarding.js";
+import { wireQuickDialog } from "./check-dialog.js";
 import { COVER_SCOPE } from "./cover-feats.js";
 
 /**
@@ -194,7 +195,35 @@ export async function promptSave(actor, key, { request } = {}) {
 			...Object.keys(REPEAT_RESIST).map((id) => ({ value: id, label: t(`spycraft.conditions.${id}`) }))
 		],
 		range: MODIFIER_TYPES.discretionary
-	}, saveTitle(key), { icon: "fa-solid fa-shield-heart", width: 400 });
+	}, saveTitle(key), {
+		icon: "fa-solid fa-shield-heart", width: 400,
+		// The read-out (M185): the save's bonus as rollSave counts it, with the cover, condition and modifiers chosen and the
+		// rules that certainly apply, worked out once for each set of choices.
+		render: (_event, dialog) => {
+			const root = dialog.element.querySelector(".spycraft-check-dialog--quick");
+			const value = (name) => root?.querySelector(`[name="${name}"]`)?.value;
+			const kept = new Map();
+			const bonusFor = (cover, resists, modifiers) => {
+				const at = JSON.stringify([cover, resists, modifiers]);
+				if (!kept.has(at)) kept.set(at, saveBonus(actor, key, { raiseCover: true, cover, resists: resists ? [resists] : [], modifiers }).stacked);
+				return kept.get(at);
+			};
+			wireQuickDialog(root, dialog, {
+				readout: () => {
+					const stacked = bonusFor(num(value("cover")), value("resists") ?? "", {
+						discretionary: requestDiscretionary({ discretionary: value("discretionary") }, request), unnamed: num(value("unnamed"))
+					});
+					const typedDc = value("dc");
+					return {
+						take: early.effects.saveTake10 && root.querySelector("[name=take10]")?.checked ? 10 : 0,
+						bonus: stacked.total,
+						modifiers: stacked.modifiers,
+						dc: typedDc ? Number(typedDc) : null
+					};
+				}
+			});
+		}
+	});
 	if (!form || requestClosed(request)) return null;
 	return rollSave(actor, key, {
 		dc: requestDc(request, form.dc),

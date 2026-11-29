@@ -48,7 +48,7 @@ import { sharedInterests } from "../rules/interests.js";
 import { heldGoalDice } from "./membership.js";
 import { attemptsAt, lastFailure } from "./check-fields.js";
 import { actorToken, sceneCharacters, targetedActor } from "./scene.js";
-import { chanceOfSuccess } from "../rules/core-tables.js";
+import { fillReadout, wireAdvancedFold, wireQuickDialog } from "./check-dialog.js";
 import { keptNatural, ruleCardNumbers } from "../rules/check-feats.js";
 import { timeComplexity } from "../rules/workshop.js";
 import { conflictRuleContext } from "./vehicle-feats.js";
@@ -386,7 +386,9 @@ function previewModifiers(actor, skill, check, context) {
 /**
  * @typedef {object} CheckDialogPart Something more in the skill check dialog, such as a Chapter 2 table's button.
  * @property {(input: CheckDialogPartInput) => boolean} applies Whether the dialog shows it, given the checks it offers.
- * @property {string} [template] A template under templates/, rendered beside the DC field.
+ * @property {string} [template] A template under templates/, rendered where `slot` says.
+ * @property {"dc"|"options"} [slot="dc"] Where its `template` is drawn: beside the DC field, or with the ticks under the
+ *   skill check dialog's Advanced fold (M184).
  * @property {string} [section] A template under templates/ rendered as form groups of its own, before the DC's, such as
  *   an organization's facet a check is aimed at (module/actions/organization.js).
  * @property {(input: CheckDialogPartInput) => object} [context] The templates' data.
@@ -886,72 +888,103 @@ export async function chooseMany({ title, icon, hint = "", entries, ok, picks = 
 }
 
 /**
- * Table 7.1's odds for the roll dialog's hint (p399), or "" without a DC.
- * @param {number|null} dc
- * @param {number|null} bonus
- * @returns {string}
- */
-function oddsHint(dc, bonus) {
-	if (bonus === null || !Number.isFinite(dc)) return "";
-	return t("spycraft.tables.chanceHint", { chance: chanceOfSuccess(dc, bonus) });
-}
-
-/**
  * Work something out once for each check and attribute a dialog has chosen, and keep it, since every keystroke asks.
  * @template T
  * @param {() => {check: string|null, attribute: string|null}} chosen
  * @param {(check: string|null, attribute: string|null) => T} work
+ * @param {() => string} [more] Whatever else the work reads, as a key, such as the dialog's synergy choice.
  * @returns {() => T} What the choice as it stands comes to.
  */
-function memoByChoice(chosen, work) {
+function memoByChoice(chosen, work, more = () => "") {
 	const kept = new Map();
 	return () => {
 		const { check, attribute } = chosen();
-		const key = `${check ?? ""}|${attribute ?? ""}`;
+		const key = `${check ?? ""}|${attribute ?? ""}|${more()}`;
 		if (!kept.has(key)) kept.set(key, work(check, attribute));
 		return kept.get(key);
 	};
 }
 
 /**
- * Wire the roll dialog's parts (registerCheckDialogPart) and Table 7.1's odds under the DC (p399), which count the
- * check modifiers the parts bring.
+ * The roll dialog's choices the read-out's bonus reads besides the check (M184), as rollSkillCheck hands them on: the
+ * focus, forte, synergy, gear, Multitasking, the Interests claimed and the typed modifiers. A part the dialog doesn't
+ * show is left to defaultCheck's default.
+ * @param {(name: string) => HTMLElement|null} field
+ * @param {RollRequest|null} request
+ * @returns {{synergy: string|null|undefined, gearChoice: string, hasFocus?: boolean, interests: object, typed: object}}
+ */
+function previewChoices(field, request) {
+	const value = (name) => field(name)?.value;
+	const synergy = value("synergy") ?? "auto";
+	const focus = field("focus");
+	const forte = field("forte");
+	return {
+		synergy: synergy === "auto" ? undefined : (synergy || null),
+		gearChoice: value("gearGrade") ?? "auto",
+		...(focus ? { hasFocus: Boolean(focus.value) } : {}),
+		// As interestPlan reads the dialog's.
+		interests: { interests: value("interests"), interestUse: value("interestUse") },
+		typed: {
+			...(forte ? { forte: Boolean(forte.value) } : {}),
+			multitasking: Boolean(field("multitasking")?.checked),
+			discretionary: requestDiscretionary({ discretionary: value("discretionary") }, request),
+			gear: num(value("gear")),
+			morale: num(value("morale")),
+			extraSynergy: num(value("extraSynergy")),
+			unnamed: num(value("unnamed"))
+		}
+	};
+}
+
+/**
+ * Wire the roll dialog's parts (registerCheckDialogPart), its read-out of the roll with Table 7.1's odds (p399), which
+ * count the check modifiers the parts bring, and its Advanced fold (M184; module/actions/check-dialog.js).
  * @param {Actor} actor
  * @param {string} skill
  * @param {CheckDialogPart[]} parts Those the dialog shows.
  * @param {string[]} extraTags Tags the check gains as it's made.
- * @param {object} preview What the odds read besides the check chosen, as previewCheck takes it: whom the check is aimed
- *   at, the Dramatic Conflict, the forced mode, and the roller's rule context (`roller`, rollerContext's).
+ * @param {object} preview What the read-out reads besides the dialog's choices, as previewCheck takes it: whom the check
+ *   is aimed at, the Dramatic Conflict, the forced mode, and the roller's rule context (`roller`, rollerContext's), with
+ *   the GC's `request`, whose modifier counts.
  * @returns {(event: Event, dialog: foundry.applications.api.DialogV2) => void}
  */
-function wireCheckDialog(actor, skill, parts, extraTags, { roller, ...preview }) {
+function wireCheckDialog(actor, skill, parts, extraTags, { roller, request = null, ...preview }) {
 	return (event, dialog) => {
 		const root = dialog.element.querySelector(".spycraft-check-dialog");
 		if (!root) return;
 		const field = (name) => root.querySelector(`[name="${name}"]`);
 		const chosen = () => parseCheckChoice(field("check")?.value);
-		// The rules that certainly apply to the chosen check, and the bonus with them.
+		// The rules that certainly apply to the chosen check, and the check with them and the dialog's choices.
 		const rulesOf = memoByChoice(chosen, (check, attribute) => quickRules(actor, skill, check ? findCheck(skill, check) : null, attribute ?? "", {
 			aimedAt: preview.aimedAt, roller
 		}));
-		const bonusOf = memoByChoice(chosen, (check, attribute) => (attribute ? previewCheck(actor, skill, check, attribute, { ...preview, featRules: rulesOf() }).bonus : null));
+		const previewOf = memoByChoice(chosen, (check, attribute) => (attribute
+			? previewCheck(actor, skill, check, attribute, { ...preview, ...previewChoices(field, request), featRules: rulesOf(), quiet: true }) : null),
+		() => JSON.stringify(previewChoices(field, request)));
 		const bonus = (extra = 0) => {
-			const value = bonusOf();
+			const value = previewOf()?.bonus ?? null;
 			return value === null ? null : value + extra;
 		};
 		let update = () => {};
 		const helpers = { actor, skill, field, chosen, bonus, effects: () => rulesOf().effects, extraTags, refresh: () => update() };
-		// The parts listen first, so a part's own reaction to a change comes before the odds are worked out again.
+		// The parts listen first, so a part's own reaction to a change comes before the read-out is worked out again.
 		const wired = parts.map((part) => part.render?.(root, helpers) ?? {});
-		update = liveSummary(root, ".spycraft-check-dialog__odds", () => {
+		// A form built off the page (quickForm) shows nothing, so the costly bonus isn't worked out for it.
+		const shown = root.isConnected;
+		const fold = shown ? wireAdvancedFold(root, dialog) : { refresh: () => {} };
+		update = () => {
 			for (const part of wired) part.refresh?.();
-			// Without a DC there are no odds, so the costly bonus isn't worked out.
-			const typed = field("dc")?.value;
-			const dc = typed === "" || typed == null ? null : Number(typed);
-			if (!Number.isFinite(dc)) return "";
-			const modifier = wired.reduce((total, part) => total + (part.modifier?.() ?? 0), 0);
-			return oddsHint(dc, bonus(modifier));
-		});
+			if (shown) {
+				const typed = field("dc")?.value;
+				const dc = typed === "" || typed == null ? null : Number(typed);
+				const modifier = wired.reduce((total, part) => total + (part.modifier?.() ?? 0), 0);
+				fillReadout(root, { take: Number(field("take")?.value) || 0, bonus: bonus(modifier), modifiers: previewOf()?.modifiers ?? [], dc });
+			}
+			fold.refresh();
+		};
+		root.addEventListener("change", () => update());
+		root.addEventListener("input", () => update());
+		update();
 	};
 }
 
@@ -1472,20 +1505,31 @@ async function updateIfAny(actor, update) {
  * @param {string|null} [options.forcedMode] The mode the GC or a group forces (p91, p93).
  * @param {number} [options.capBonus=0] More to the result cap, such as a situation's.
  * @param {object[]} [options.modifiers=[]] More modifiers, stacked with the rules' (a situation's, situationModifiers).
+ * @param {string|null} [options.synergy] The skill lending synergy, null for none; left out, the best the check lists
+ *   (the roll dialog's Synergy choice, p99).
+ * @param {string} [options.gearChoice="auto"] The roll dialog's gear choice.
+ * @param {{discretionary?: number, gear?: number, morale?: number, extraSynergy?: number, unnamed?: number,
+ *   forte?: boolean, multitasking?: boolean, interest?: number}} [options.typed]
+ *   The roll dialog's typed modifiers and choices, as rollSkillCheck hands them on (p98).
+ * @param {boolean} [options.hasFocus] Whether the focus counts (the roll dialog's Focus); left out, whether the character
+ *   has one. An alternate identity's Profession focus counts while the agent is in it (p211; M86).
  * @returns {object} As assembleCheck.
  */
 export function defaultCheck(actor, skill, row, attribute, {
 	tags = [], action = "", featRules = quickRules(actor, skill, row, attribute, { tags, action }), aimedAt = null, senseRange = true,
-	conflict = null, forcedMode = null, capBonus = 0, modifiers = []
+	conflict = null, forcedMode = null, capBonus = 0, modifiers = [], synergy, gearChoice = "auto", typed = {},
+	hasFocus = focusesOf(actor, skill).length > 0
 } = {}) {
 	const base = baseCheckChoices(actor, row, taggedRow(row, { untyped: tags }), attribute, featRules, {
-		aimedAt, senseRange, conflict: conflict?.type ?? null, mode: { forced: forcedMode }
+		gearChoice, aimedAt, senseRange, conflict: conflict?.type ?? null, mode: { forced: forcedMode }
 	});
 	return assembleWith(actor, skill, row, attribute, featRules, {
 		...base.choices,
-		// An alternate identity's Profession focus counts while the agent is in it (p211; M86).
-		hasFocus: focusesOf(actor, skill).length > 0,
-		synergy: autoSynergy(actor, row, conflict?.synergy ?? []),
+		...typed,
+		hasFocus,
+		// For Multitasking's penalty.
+		resolveRanks: actor.system.skills.resolve?.ranks ?? 0,
+		synergy: synergy === undefined ? autoSynergy(actor, row, conflict?.synergy ?? []) : synergy,
 		capBonus: base.choices.capBonus + capBonus,
 		featModifiers: [...base.choices.featModifiers, ...modifiers]
 	});
@@ -1606,18 +1650,33 @@ export async function rollQuickCheck(actor, {
  * @param {string|null} checkKey
  * @param {string} attribute
  * @param {object} [options] As for defaultCheck, such as the roll dialog's target and rules.
- * @returns {{bonus: number, ranks: number}}
+ * @param {{interests?: string, interestUse?: string}|null} [options.interests] The roll dialog's Interests claimed, as
+ *   interestPlan reads them.
+ * @param {number} [options.shared=0] The Interests the targeted NPC shares.
+ * @param {boolean} [options.quiet=false] Warn of nothing, as a read-out worked out on every change mustn't.
+ * @returns {{bonus: number, ranks: number, modifiers: object[]}} The modifiers are the assembled check's.
  */
 export function previewCheck(actor, skill, checkKey, attribute, options = {}) {
 	const row = checkKey ? findCheck(skill, checkKey) : null;
-	const { tags = [], action = "", aimedAt = null } = options;
+	const { tags = [], action = "", aimedAt = null, interests = null, shared = 0, quiet = false } = options;
 	const featRules = options.featRules ?? quickRules(actor, skill, row, attribute, { tags, action });
+	const checkTags = taggedRow(row, { untyped: tags })?.tags ?? [];
 	const modifiers = previewModifiers(actor, skill, row?.key ?? null, {
 		aimedAt, quick: true, preview: true, typedDc: null, skill, check: row?.key ?? null, attribute, featRules, ruleEffects: featRules.effects,
-		tags: taggedRow(row, { untyped: tags })?.tags ?? []
+		tags: checkTags
 	});
-	return { bonus: defaultCheck(actor, skill, row, attribute, { ...options, featRules, modifiers }).bonus, ranks: actor.system.skills[skill].ranks };
+	const interest = interests ? interestPlan(actor, interests, { shared, tags: checkTags, quiet }).check : 0;
+	const typed = interest ? { ...options.typed, interest } : options.typed;
+	const assembled = defaultCheck(actor, skill, row, attribute, { ...options, featRules, modifiers, ...(typed ? { typed } : {}) });
+	return { bonus: assembled.bonus, ranks: actor.system.skills[skill].ranks, modifiers: assembled.modifiers };
 }
+
+/**
+ * A preview's bonus and ranks alone, for a group check's entry, which keeps no modifiers.
+ * @param {ReturnType<typeof previewCheck>} preview
+ * @returns {{bonus: number, ranks: number}}
+ */
+export const bonusAndRanks = ({ bonus, ranks }) => ({ bonus, ranks });
 
 /**
  * Ask for, then roll, one of an agent's skill checks.
@@ -1779,9 +1838,11 @@ export async function rollSkillCheck(actor, skill, {
 	const dialogParts = DIALOG_PARTS.filter((part) => part.applies(partInput));
 	const renderPart = (template, part) => (template
 		? foundry.applications.handlebars.renderTemplate(templatePath(template), part.context?.(partInput) ?? {}) : "");
-	const partFields = await Promise.all(dialogParts.map(async (part) => ({
-		fields: await renderPart(part.template, part), section: await renderPart(part.section, part), hint: part.hint ?? ""
-	})));
+	const partFields = await Promise.all(dialogParts.map(async (part) => {
+		const drawn = await renderPart(part.template, part);
+		const options = part.slot === "options";
+		return { fields: options ? "" : drawn, options: options ? drawn : "", section: await renderPart(part.section, part), hint: part.hint ?? "" };
+	}));
 
 	const form = await formDialog("check", {
 		request: requestNote(request),
@@ -1811,7 +1872,9 @@ export async function rollSkillCheck(actor, skill, {
 		gearOptions: gearOptions(),
 		madeWithOptions: madeWithChoices.length ? checkItemOptions(madeWithChoices) : null,
 		madeWithChoice: madeWithChoices.some((item) => item.id === presetItemId) ? presetItemId : "",
-		modifierFields: modifierFields(["discretionary", "gear", "morale", "extraSynergy", "unnamed"]),
+		// The unnamed modifier stands above the Advanced fold, the named ones in it (M184).
+		quickModifier: modifierFields(["unnamed"])[0],
+		modifierFields: modifierFields(["discretionary", "gear", "morale", "extraSynergy"]),
 		takeOptions: { 0: "spycraft.check.rollDie", 10: "spycraft.check.take10", 20: "spycraft.check.take20" },
 		untrained: data.ranks === 0 || config.focus,
 		dice: t("spycraft.check.diceLeft", { value: dice.value, die: dice.die }),
@@ -1838,7 +1901,9 @@ export async function rollSkillCheck(actor, skill, {
 		})) : null,
 		dialogParts: partFields
 	}, t("spycraft.check.title", { skill: t(`spycraft.skills.${skill}`) }), {
-		render: wireCheckDialog(actor, skill, dialogParts, gained, { aimedAt, conflict: conflict ?? null, forcedMode: forceMode, roller })
+		render: wireCheckDialog(actor, skill, dialogParts, gained, {
+			aimedAt, conflict: conflict ?? null, forcedMode: forceMode, roller, request: request ?? null, shared: shared.length
+		})
 	});
 	if (!form || requestClosed(request)) return null;
 
@@ -2199,9 +2264,30 @@ export async function rollKnowledgeCheck(actor, { request, fixed = null } = {}) 
 		synergyOptions: [{ value: "", label: t("spycraft.check.synergyNone") }, ...synergyOptions(actor, null, [])],
 		// A question, a route or another task: what a critical result brings (p101).
 		kindOptions: KNOWLEDGE_KINDS.map((value) => ({ value, label: t(`spycraft.knowledge.kinds.${value}`) })),
-		modifierFields: modifierFields(["discretionary", "unnamed"]),
+		// The unnamed modifier stands above the Advanced fold (M185).
+		modifierFields: modifierFields(["discretionary"]),
 		interests: interestDialog(actor, { knowledge: true })
-	}, t("spycraft.check.knowledge"));
+	}, t("spycraft.check.knowledge"), {
+		// The read-out (M185): Career Level, Int, insight, the synergy and modifiers chosen, and the rules that certainly apply.
+		render: (_event, dialog) => {
+			const root = dialog.element.querySelector(".spycraft-check-dialog--quick");
+			const value = (name) => root?.querySelector(`[name="${name}"]`)?.value;
+			wireQuickDialog(root, dialog, {
+				readout: () => {
+					const synergy = value("synergy") || null;
+					const assembled = assembleKnowledgeCheck({
+						careerLevel: actor.system.careerLevel,
+						intMod: actor.system.attributes.int.mod,
+						insight: actor.system.knowledgeInsight,
+						synergyRanks: synergy ? actor.system.skills[synergy]?.ranks ?? 0 : 0,
+						choices: { synergy, discretionary: requestDiscretionary({ discretionary: value("discretionary") }, request), unnamed: num(value("unnamed")), featModifiers: early.modifiers }
+					});
+					const typed = value("dc");
+					return { take: Number(value("take")) || 0, bonus: assembled.bonus, modifiers: assembled.modifiers, dc: typed ? Number(typed) : null };
+				}
+			});
+		}
+	});
 	if (!form || requestClosed(request)) return null;
 
 	const synergy = form.synergy || null;

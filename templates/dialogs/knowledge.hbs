@@ -1,55 +1,18 @@
-<div class="spycraft-check-dialog">
+{{!-- The Knowledge check dialog as a quick roll (M185, on M184's pattern): what it's for, the DC, one modifier and a
+read-out, with the rest under an Advanced fold. Every field keeps its name, type and values. --}}
+<div class="spycraft-check-dialog spycraft-check-dialog--quick">
 	<p class="hint">{{localize "spycraft.check.knowledgeHint"}}</p>
 
 	{{> spycraft-request-note}}
 
 	<div class="form-group">
-		<label for="spycraft-knowledge-kind">{{localize "spycraft.knowledge.kind"}}</label>
+		<label for="spycraft-knowledge-kind"><span data-tooltip="{{localize 'spycraft.knowledge.kindHint'}}">{{localize "spycraft.knowledge.kind"}}</span></label>
 		<div class="form-fields">
 			<select id="spycraft-knowledge-kind" name="kind">
 				{{selectOptions kindOptions valueAttr="value" labelAttr="label"}}
 			</select>
 		</div>
-		<p class="hint">{{localize "spycraft.knowledge.kindHint"}}</p>
 	</div>
-
-	{{#if takeOptions}}
-	<div class="form-group">
-		<label for="spycraft-knowledge-take">{{localize "spycraft.check.take"}}</label>
-		<div class="form-fields">
-			<select id="spycraft-knowledge-take" name="take">{{selectOptions takeOptions selected="0" localize=true}}</select>
-		</div>
-	</div>
-	{{/if}}
-
-	<div class="form-group">
-		<label for="spycraft-knowledge-synergy">{{localize "spycraft.check.synergy"}}</label>
-		<div class="form-fields">
-			<select id="spycraft-knowledge-synergy" name="synergy">
-				{{selectOptions synergyOptions valueAttr="value" labelAttr="label"}}
-			</select>
-		</div>
-		<p class="hint">{{localize "spycraft.check.knowledgeSynergyHint"}}</p>
-	</div>
-
-	<fieldset class="spycraft-check-dialog__modifiers">
-		<legend>{{localize "spycraft.check.modifiersLegend"}}</legend>
-		{{#each modifierFields}}
-		<label><span {{#if hint}} data-tooltip="{{localize hint}}"{{/if}}>{{localize label}}</span> <input type="number" name="{{name}}" value="0"{{#if range}} min="{{range.min}}" max="{{range.max}}"{{/if}} step="1"></label>
-		{{/each}}
-	</fieldset>
-
-	{{> "spycraft-feat-toggles"}}
-
-	{{#if interests}}
-	<div class="form-group">
-		<label for="spycraft-knowledge-interests">{{localize "spycraft.interests.related"}}</label>
-		<div class="form-fields">
-			<select id="spycraft-knowledge-interests" name="interests">{{selectOptions interests.countOptions selected="0" valueAttr="value" labelAttr="label"}}</select>
-		</div>
-		<p class="hint">{{interests.hint}}</p>
-	</div>
-	{{/if}}
 
 	<div class="form-group">
 		{{#if request}}
@@ -72,4 +35,62 @@
 		</div>
 		{{/if}}
 	</div>
+
+	<div class="form-group">
+		<label for="spycraft-knowledge-unnamed"><span data-tooltip="{{localize 'spycraft.check.modifierHintKnowledge'}}">{{localize "spycraft.check.modifier"}}</span></label>
+		<div class="form-fields">
+			<input id="spycraft-knowledge-unnamed" type="number" name="unnamed" value="0" step="1">
+		</div>
+	</div>
+
+	{{> spycraft-check-readout readoutHint="spycraft.check.readout.hint" noOdds=(or request fixedDc)}}
+
+	<details class="spycraft-check-dialog__advanced">
+		<summary><span class="spycraft-check-dialog__advanced-title">{{localize "spycraft.check.advanced"}}</span><span class="spycraft-check-dialog__advanced-count"></span></summary>
+		<div class="spycraft-check-dialog__advanced-body">
+	<div class="spycraft-check-dialog__group" data-group="made">
+		<h4 class="spycraft-check-dialog__group-title"><span>{{localize "spycraft.check.groups.made"}}</span></h4>
+		{{#if takeOptions}}
+		<div class="form-group">
+			<label for="spycraft-knowledge-take">{{localize "spycraft.check.take"}}</label>
+			<div class="form-fields">
+				<select id="spycraft-knowledge-take" name="take">{{selectOptions takeOptions selected="0" localize=true}}</select>
+			</div>
+		</div>
+		{{/if}}
+	</div>
+
+	<div class="spycraft-check-dialog__group" data-group="bonuses">
+		<h4 class="spycraft-check-dialog__group-title"><span>{{localize "spycraft.check.groups.bonuses"}}</span></h4>
+		<div class="form-group">
+			<label for="spycraft-knowledge-synergy"><span data-tooltip="{{localize 'spycraft.check.knowledgeSynergyHint'}}">{{localize "spycraft.check.synergy"}}</span></label>
+			<div class="form-fields">
+				<select id="spycraft-knowledge-synergy" name="synergy">
+					{{selectOptions synergyOptions valueAttr="value" labelAttr="label"}}
+				</select>
+			</div>
+		</div>
+		<fieldset class="spycraft-check-dialog__modifiers">
+			<legend>{{localize "spycraft.check.modifiersLegend"}}</legend>
+			{{#each modifierFields}}
+			<label><span {{#if hint}} data-tooltip="{{localize hint}}"{{/if}}>{{localize label}}</span> <input type="number" name="{{name}}" value="0"{{#if range}} min="{{range.min}}" max="{{range.max}}"{{/if}} step="1"></label>
+			{{/each}}
+		</fieldset>
+		{{#if interests}}
+		<div class="form-group">
+			<label for="spycraft-knowledge-interests">{{localize "spycraft.interests.related"}}</label>
+			<div class="form-fields">
+				<select id="spycraft-knowledge-interests" name="interests">{{selectOptions interests.countOptions selected="0" valueAttr="value" labelAttr="label"}}</select>
+			</div>
+			<p class="hint">{{interests.hint}}</p>
+		</div>
+		{{/if}}
+	</div>
+
+	<div class="spycraft-check-dialog__group" data-group="thisCheck">
+		<h4 class="spycraft-check-dialog__group-title"><span>{{localize "spycraft.check.groups.thisCheck"}}</span></h4>
+		{{> "spycraft-feat-toggles"}}
+	</div>
+		</div>
+	</details>
 </div>

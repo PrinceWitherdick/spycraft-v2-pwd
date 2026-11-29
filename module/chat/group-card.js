@@ -1,5 +1,5 @@
 import { spendGcDice } from "../actions/action-dice.js";
-import { askNumber, chooseOption, givesCrossCheck, previewCheck, rollSkillCheck } from "../actions/check.js";
+import { askNumber, bonusAndRanks, chooseOption, givesCrossCheck, previewCheck, rollSkillCheck } from "../actions/check.js";
 import { postResult, sceneEpoch } from "../actions/check-results.js";
 import { keyOf } from "../actions/hazards.js";
 import { inSight, readsMap } from "../actions/map-reading.js";
@@ -478,7 +478,7 @@ async function addEavesdropper(message) {
 	const entry = { actor: actor.uuid, name: actorToken(actor)?.name ?? actor.name, role: "eavesdropper", ...GROUP_MODE_RULES.innuendo.check };
 	const kept = keptResults([...taking, actor.uuid], message.id)[keyOf(actor.uuid)];
 	await syncGroup(message, {
-		participants: [...state.participants, { ...entry, ...previewCheck(actor, entry.skill, entry.check, entry.attribute) }],
+		participants: [...state.participants, { ...entry, ...bonusAndRanks(previewCheck(actor, entry.skill, entry.check, entry.attribute)) }],
 		...(kept ? { kept: { ...(state.kept ?? {}), [keyOf(actor.uuid)]: kept } } : {})
 	});
 }

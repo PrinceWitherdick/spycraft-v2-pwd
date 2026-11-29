@@ -472,6 +472,15 @@ function veiledLine(state, outcome) {
 }
 
 /**
+ * A check modifier's name as the card shows it, and the roll dialog's read-out (M184).
+ * @param {{label: string, name?: string, skill?: string}} modifier One of an assembled check's modifiers.
+ * @returns {string}
+ */
+export const modifierLabel = (modifier) => (modifier.skill
+	? t("spycraft.check.modifiers.synergyFrom", { skill: t(`spycraft.skills.${modifier.skill}`) })
+	: modifier.name ?? t(`spycraft.check.modifiers.${modifier.label}`));
+
+/**
  * The card's HTML for a state.
  * @param {object} state
  * @returns {Promise<string>}
@@ -480,9 +489,7 @@ function renderCheckCard(state) {
 	const outcome = cardOutcome(state);
 	const ranges = formatRanges(state);
 	const modifiers = cardModifiers(state).modifiers.map((modifier) => ({
-		label: modifier.skill
-			? t("spycraft.check.modifiers.synergyFrom", { skill: t(`spycraft.skills.${modifier.skill}`) })
-			: modifier.name ?? t(`spycraft.check.modifiers.${modifier.label}`),
+		label: modifierLabel(modifier),
 		value: signed(modifier.value),
 		type: modifier.type ? t(`spycraft.check.types.${modifier.type}`) : "",
 		applied: modifier.applied

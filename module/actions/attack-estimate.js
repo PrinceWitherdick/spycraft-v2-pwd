@@ -172,6 +172,8 @@ function estimateAttack(actor, weapon, target, { situation, roller, standing, si
 			?? defenseFor(target.actor, actor, { ignoreDodge: types.includes("laser") || Boolean(effects.noDodge), effects, ranged, rules: defense, weapon, chaseEdge: situation.chase?.edge ?? null, sights }),
 		// With the rises the target's feats likely give (Aquatic Training, Home Turf, p208–209; M89).
 		cover: coverDefense(raisedCover(situation.coverStep, situation.coverRules.rises), { coverStep: effects.coverStep ?? 0 }),
+		// What moves any other cover chosen, as the attack's roll counts it: the rises and the attacker's steps through it.
+		coverRules: { rises: situation.coverRules.rises ?? 0, coverStep: effects.coverStep ?? 0 },
 		range: ranged && increment ? range : null,
 		flags
 	};

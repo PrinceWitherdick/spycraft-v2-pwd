@@ -7,10 +7,10 @@
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { adjustAgentDice, awardDie, missionThreatLevel, refundRollerDice, rollActionDice, spendAgentDice } from "../../module/actions/action-dice.js";
 import { rollKnowledgeCheck, rollSkillCheck } from "../../module/actions/check.js";
-import { rollSave } from "../../module/actions/save.js";
+import { promptSave, rollSave } from "../../module/actions/save.js";
 import { cardOutcome } from "../../module/rules/check-card.js";
 import { answerDialog, describe, dialogLog, expect, giveItems, it, lastCard, makeActor, renderSheet, sceneWithTokens, waitFor } from "./harness.js";
-import { change, fillNext, flagOf, loc, pause, pickHeaderControl, rendered, setSetting, setting, warnedBy, withDice } from "./helpers.js";
+import { RIFLE, agentWithGear, change, fill, fillNext, flagOf, loc, pause, pickHeaderControl, releaseTargets, rendered, setSetting, setting, warnedBy, withDice } from "./helpers.js";
 import { expectClean } from "./sheet-checks.js";
 
 /** A Soldier 2 with 4 ranks of Athletics and some action dice. */
@@ -477,6 +477,173 @@ describe("rolls", () => {
 		expect(game.messages.size, "no cooperative check for an uncoordinated group").toBe(before);
 		expect(app.rendered, "the window stays open").toBe(true);
 		await app.close({ animate: false });
+	}, { timeout: 30_000 });
+
+	// M184: the dialog as a quick roll. The Advanced fold's count, its opening by itself and as the player left it, and the
+	// read-out's formula and odds as the dialog changes.
+	it("the roll dialog's Advanced fold and read-out (M184)", async () => {
+		releaseTargets();
+		const standard = loc("spycraft.check.advancedStandard");
+		const fold = (element) => element.querySelector("details.spycraft-check-dialog__advanced");
+		const count = (element) => element.querySelector(".spycraft-check-dialog__advanced-count").textContent;
+		const formula = (element) => element.querySelector(".spycraft-check-dialog__formula").textContent;
+		const odds = (element) => element.querySelector(".spycraft-check-dialog__odds")?.textContent ?? null;
+		/** The formula's bonus: "1d20 + 6" is 6, "1d20 − 2" is -2. */
+		const bonusOf = (element) => {
+			const [, sign, size] = formula(element).match(/([+−]) (\d+)$/) ?? [];
+			return sign ? (sign === "−" ? -1 : 1) * Number(size) : null;
+		};
+		await setSetting("checkAdvancedOpen", false);
+		try {
+			// 5 Acrobatics ranks lend +1 synergy (p99).
+			const actor = await roller();
+			await actor.update({ "system.skills.acrobatics.bought": [4, 1] });
+			await waitFor(() => actor.system.skills.acrobatics.ranks === 5, { message: "5 Acrobatics ranks" });
+			// (a) A plain roll opens with the fold closed, all standard. (b) Take 10 in the closed fold counts as 1 change,
+			// puts 10 in place of the die, and the card takes 10.
+			let seen = null;
+			answerDialog((_dialog, element) => {
+				seen = { open: fold(element).open, count: count(element) };
+				change(element.querySelector("[name=take]"), "10");
+				seen.changed = count(element);
+				seen.formula = formula(element);
+			});
+			const taken = await withDice([[11, 20]], () => rollSkillCheck(actor, "athletics", { check: "swim" }));
+			expect(seen.open, "the fold starts closed").toBe(false);
+			expect(seen.count).toBe(standard);
+			expect(seen.changed).toBe(loc("spycraft.check.advancedCount", { count: 1 }));
+			expect(seen.formula.startsWith("10 + "), seen.formula).toBe(true);
+			expect(stateOf(taken).take).toBe(10);
+
+			// (e) The formula and odds follow the modifier and the synergy; (6) the formula's bonus is the card's, with the
+			// check, synergy, gear and typed modifiers changed.
+			seen = {};
+			answerDialog((_dialog, element) => {
+				change(element.querySelector("[name=dc]"), "15");
+				seen.plain = { bonus: bonusOf(element), odds: odds(element) };
+				change(element.querySelector("[name=unnamed]"), "3");
+				seen.unnamed = { bonus: bonusOf(element), odds: odds(element) };
+				change(element.querySelector("[name=synergy]"), "");
+				seen.none = bonusOf(element);
+				change(element.querySelector("[name=synergy]"), "acrobatics");
+				seen.acrobatics = bonusOf(element);
+				fill(element, { gearGrade: "0", discretionary: "2", morale: "1" });
+				seen.final = bonusOf(element);
+			});
+			const message = await withDice([[11, 20]], () => rollSkillCheck(actor, "athletics", { check: "swim" }));
+			expect(seen.plain.odds).toContain("%");
+			expect(seen.unnamed.bonus).toBe(seen.plain.bonus + 3);
+			expect(seen.unnamed.odds === seen.plain.odds, "the odds move with the bonus").toBe(false);
+			expect(seen.acrobatics).toBe(seen.none + 1);
+			expect(seen.final, "the read-out's bonus is the card's").toBe(stateOf(message).bonus);
+
+			// (d) The player opening the fold is remembered, and the next dialog opens open.
+			answerDialog(async (_dialog, element) => {
+				fold(element).open = true;
+				await waitFor(() => setting("checkAdvancedOpen") === true, { message: "the fold's state saved" });
+			});
+			await withDice([[11, 20]], () => rollSkillCheck(actor, "athletics", { check: "swim" }));
+			seen = null;
+			answerDialog((_dialog, element) => {
+				seen = fold(element).open;
+			});
+			await withDice([[11, 20]], () => rollSkillCheck(actor, "athletics", { check: "swim" }));
+			expect(seen, "the next dialog opens open").toBe(true);
+			await setSetting("checkAdvancedOpen", false);
+
+			// (c) A box the game ticks inside the fold opens it: a drawn rifle leaves no hand free for a Hands-On check (p103).
+			const gunner = await agentWithGear([RIFLE]);
+			await gunner.items.find((item) => item.name === RIFLE).update({ "system.ready": "drawn" });
+			seen = null;
+			answerDialog((_dialog, element) => {
+				seen = { open: fold(element).open, oneHand: element.querySelector("[name=oneHand]").checked, count: count(element) };
+			});
+			await withDice([[11, 20]], () => rollSkillCheck(gunner, "athletics", { check: "bind" }));
+			expect(seen.oneHand, "One hand ticked").toBe(true);
+			expect(seen.open, "the fold opens by itself").toBe(true);
+			expect(seen.count).toBe(loc("spycraft.check.advancedCount", { count: 1 }));
+			expect(setting("checkAdvancedOpen"), "opened by the game, not saved").toBe(false);
+
+			// (f) A GC's request shows no odds. It's closed by the time the dialog is, so nothing is rolled.
+			seen = null;
+			answerDialog((_dialog, element) => {
+				seen = { odds: element.querySelector(".spycraft-check-dialog__odds"), formula: formula(element) };
+			});
+			const request = { message: "m184", dc: 15, hideDc: false, threat: 0, error: 0, modifier: 2, mode: null, stillOpen: () => false };
+			expect(await rollSkillCheck(actor, "athletics", { check: "swim", request }), "nothing rolled").toBeFalsy();
+			expect(seen.odds, "no odds on a request").toBe(null);
+			expect(seen.formula.startsWith("1d20 "), seen.formula).toBe(true);
+		} finally {
+			await setSetting("checkAdvancedOpen", false);
+		}
+	}, { timeout: 30_000 });
+
+	// M185: the Knowledge and save dialogs on M184's pattern. Their read-outs follow the dialog and match the card, their
+	// folds count what's changed and share the skill check's remembered state.
+	it("the Knowledge and save dialogs' read-outs and folds (M185)", async () => {
+		releaseTargets();
+		const formula = (element) => element.querySelector(".spycraft-check-dialog__formula").textContent;
+		const bonusOf = (element) => {
+			const [, sign, size] = formula(element).match(/([+−]) (\d+)$/) ?? [];
+			return sign ? (sign === "−" ? -1 : 1) * Number(size) : null;
+		};
+		const count = (element) => element.querySelector(".spycraft-check-dialog__advanced-count").textContent;
+		await setSetting("checkAdvancedOpen", false);
+		try {
+			const actor = await roller();
+			// Knowledge: the Modifier and the discretionary modifier move the bonus; the card's is the read-out's.
+			let seen = {};
+			answerDialog((_dialog, element) => {
+				seen.open = element.querySelector(".spycraft-check-dialog__advanced").open;
+				seen.plain = bonusOf(element);
+				change(element.querySelector("[name=unnamed]"), "2");
+				seen.unnamed = bonusOf(element);
+				change(element.querySelector("[name=discretionary]"), "1");
+				seen.count = count(element);
+				change(element.querySelector("[name=dc]"), "20");
+				seen.odds = element.querySelector(".spycraft-check-dialog__odds").textContent;
+				seen.final = bonusOf(element);
+			});
+			const knowledge = await withDice([[11, 20]], () => rollKnowledgeCheck(actor));
+			expect(seen.open, "the fold starts closed").toBe(false);
+			expect(seen.unnamed).toBe(seen.plain + 2);
+			expect(seen.count).toBe(loc("spycraft.check.advancedCount", { count: 1 }));
+			expect(seen.odds).toContain("%");
+			expect(seen.final, "the Knowledge read-out's bonus is the card's").toBe(stateOf(knowledge).bonus);
+
+			// A Reflex save: cover and the Modifier move the bonus; the card's is the read-out's.
+			seen = {};
+			answerDialog((_dialog, element) => {
+				seen.plain = bonusOf(element);
+				change(element.querySelector("[name=cover]"), "2");
+				seen.cover = bonusOf(element);
+				seen.count = count(element);
+				change(element.querySelector("[name=unnamed]"), "-1");
+				change(element.querySelector("[name=dc]"), "15");
+				seen.odds = element.querySelector(".spycraft-check-dialog__odds").textContent;
+				seen.final = bonusOf(element);
+			});
+			const save = await withDice([[11, 20]], () => promptSave(actor, "reflex"));
+			expect(seen.cover > seen.plain, "½ cover helps a Reflex save").toBe(true);
+			expect(seen.count).toBe(loc("spycraft.check.advancedCount", { count: 1 }));
+			expect(seen.odds).toContain("%");
+			expect(seen.final, "the save read-out's bonus is the card's").toBe(stateOf(save).bonus);
+
+			// The player opening the save's fold is remembered for the skill check's too: one setting for the three.
+			answerDialog(async (_dialog, element) => {
+				element.querySelector(".spycraft-check-dialog__advanced").open = true;
+				await waitFor(() => setting("checkAdvancedOpen") === true, { message: "the fold's state saved" });
+			});
+			await withDice([[11, 20]], () => promptSave(actor, "fortitude"));
+			seen = null;
+			answerDialog((_dialog, element) => {
+				seen = element.querySelector(".spycraft-check-dialog__advanced").open;
+			});
+			await withDice([[11, 20]], () => rollSkillCheck(actor, "athletics", { check: "swim" }));
+			expect(seen, "the skill check opens open").toBe(true);
+		} finally {
+			await setSetting("checkAdvancedOpen", false);
+		}
 	}, { timeout: 30_000 });
 
 	it("refuses a group check with nobody in it", async () => {

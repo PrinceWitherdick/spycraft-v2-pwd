@@ -76,6 +76,8 @@ export function situationTags(modifiers) {
  * @property {number} bonus        The attack bonus.
  * @property {number|null} defense The target's Defense, without cover.
  * @property {number} cover        The Defense its cover adds.
+ * @property {{rises: number, coverStep: number}} [coverRules] What moves other cover chosen: the target's rises, and the
+ *   steps the attacker sees through (module/actions/attack-dialog.js).
  * @property {object[]} modifiers  assembleAttack's.
  * @property {{increments: number, penalty: number}|null} range Range increments, for a ranged attack.
  * @property {string[]} flags      TARGET_FLAGS.

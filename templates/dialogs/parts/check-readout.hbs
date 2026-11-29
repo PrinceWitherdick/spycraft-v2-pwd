@@ -1,0 +1,9 @@
+{{!-- A roll dialog's read-out (M184, M185; module/actions/check-dialog.js fillReadout): an ink chip butted to the roll as
+it stands, where its bonus comes from, and the odds. `readoutHint` says what it leaves out; `noOdds` (a GC's request)
+leaves the odds out. --}}
+<div class="spycraft-check-dialog__readout">
+	<span class="spycraft-check-dialog__readout-chip"><span class="spycraft-check-dialog__readout-word" data-tooltip="{{localize readoutHint}}">{{localize "spycraft.check.readout.label"}}</span></span>
+	<span class="spycraft-check-dialog__formula"></span>
+	<span class="spycraft-check-dialog__breakdown"></span>
+	{{#unless noOdds}}<span class="spycraft-check-dialog__odds"></span>{{/unless}}
+</div>

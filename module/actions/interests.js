@@ -41,19 +41,20 @@ export function interestDialog(actor, { knowledge = false, shared = [] } = {}) {
  * @param {boolean} [options.knowledge=false]
  * @param {number} [options.shared=0] Interests the targeted NPC shares.
  * @param {string[]} [options.tags] The check's tags: shared Interests help only Disposition checks.
+ * @param {boolean} [options.quiet=false] Warn of nothing, for a roll dialog's read-out (module/actions/check.js).
  * @returns {{count: number, check: number, boost: number, used: number}}
  */
-export function interestPlan(actor, form, { knowledge = false, shared = 0, tags = [] } = {}) {
+export function interestPlan(actor, form, { knowledge = false, shared = 0, tags = [], quiet = false } = {}) {
 	if (actor.type !== "agent") return { count: 0, check: 0, boost: 0, used: 0 };
 	const boosting = !knowledge && form.interestUse !== "shared";
 	let count = Number(form.interests) || 0;
 	if (!knowledge && !boosting) {
 		const allowed = sharedClaim({ count, shared, tags });
-		if (allowed < count) warn(tags.includes("DSP") ? "spycraft.interests.notShared" : "spycraft.interests.notDisposition");
+		if (allowed < count && !quiet) warn(tags.includes("DSP") ? "spycraft.interests.notShared" : "spycraft.interests.notDisposition");
 		count = allowed;
 	}
 	const claim = applyInterests({ count, used: actor.system.interestUses, limit: actor.system.interestLimit });
-	if (claim.short) warn("spycraft.interests.limited", { count: claim.count });
+	if (claim.short && !quiet) warn("spycraft.interests.limited", { count: claim.count });
 	return { count: claim.count, check: boosting ? 0 : claim.bonus, boost: boosting ? claim.bonus : 0, used: claim.used };
 }
 

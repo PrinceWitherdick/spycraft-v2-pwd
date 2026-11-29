@@ -5,7 +5,7 @@
 	{ "image": "gear-picks", "page": "Players-Guide-Gear-and-the-mission", "after": "The Gear Picks window", "alt": "The Gear Picks window for Julian Ashcombe, with his picks by category" },
 	{ "image": "agent-sheet-front", "page": "Players-Guide-The-agent-sheet", "after": "The Front", "alt": "The Classic agent sheet's Front for Julian Ashcombe, a premade gentleman spy" },
 	{ "image": "agent-sheet-back", "page": "Players-Guide-The-agent-sheet", "after": "The Back", "alt": "The Classic agent sheet's Back for Julian Ashcombe, with his subplot, contacts, proficiencies and abilities" },
-	{ "image": "check-dialog", "page": "Players-Guide-Rolling-checks-and-action-dice", "after": "Making a check", "alt": "The dialog for an Athletics (Climb) check, with its check type, modifiers, DC and options" },
+	{ "image": "check-dialog", "page": "Players-Guide-Rolling-checks-and-action-dice", "after": "Making a check", "alt": "The dialog for an Athletics (Climb) check as a quick roll: the check, the DC, a modifier and a read-out of the roll, with the rest folded under Advanced" },
 	{ "image": "check-card", "page": "Players-Guide-Rolling-checks-and-action-dice", "after": "The card", "alt": "An Athletics (Climb) check's card in the chat log: a 15 on the die, succeeding against DC 15, with buttons to boost it" },
 	{ "image": "attack-card", "page": "Players-Guide-Combat-on-the-map", "after": "Attacking", "alt": "An attack's card in the chat log for Anton Varek's Glock 17, with the roll and buttons to boost it or set the Defense" },
 	{ "image": "conflict-board", "page": "Players-Guide-Dramatic-Conflicts", "after": "The board", "alt": "The Dramatic Conflicts window showing a chase, with the agents on one side and their pursuers on the other" },

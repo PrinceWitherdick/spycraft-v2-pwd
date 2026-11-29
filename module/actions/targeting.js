@@ -52,7 +52,7 @@ let generation = 0;
 const enabled = () => Boolean(safeSetting(TARGET_READOUT, false));
 
 /** @returns {boolean} Whether this user's readout shows targets' Defense: always for the GC, else as the GC allows. */
-const showsDefense = () => game.user.isGM || Boolean(safeSetting(TARGET_READOUT_DEFENSE, true));
+export const showsDefense = () => game.user.isGM || Boolean(safeSetting(TARGET_READOUT_DEFENSE, true));
 
 /**
  * The token this user attacks from: the first they control that has an

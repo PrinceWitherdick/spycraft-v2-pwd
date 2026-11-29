@@ -1,4 +1,4 @@
-import { checkGroups, chooseOption, parseCheck, previewCheck } from "../actions/check.js";
+import { bonusAndRanks, checkGroups, chooseOption, parseCheck, previewCheck } from "../actions/check.js";
 import { activeAgents } from "../actions/action-dice.js";
 import { postGroupCard } from "../chat/group-card.js";
 import { checkName, parseDc, t, warn } from "../i18n.js";
@@ -202,7 +202,7 @@ export class GroupCheckApp extends SingletonApp {
 				name: actor.name,
 				role: roles[key],
 				...own,
-				...previewCheck(actor, own.skill, own.check, own.attribute)
+				...bonusAndRanks(previewCheck(actor, own.skill, own.check, own.attribute))
 			};
 		});
 		await postGroupCard({
