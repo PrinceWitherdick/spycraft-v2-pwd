@@ -1,7 +1,10 @@
 {{!-- The skill check dialog as a quick roll (M184): the check, the DC, one modifier and a read-out of the roll, with the
 rest under an Advanced fold in named groups. Every field keeps its name, type and values; a field in the closed fold still
 submits. module/actions/check-dialog.js fills the read-out, counts what's changed in the fold and opens it when the game
-set something there. --}}
+set something there. M187: the player picks no mode; the check's row sets it (a GC's request or a group may force one),
+and the mode note says when the roll posts blind. A `data-option` control is
+shown only when the chosen check takes it (module/rules/check-options.js), and put back to its standard value when
+hidden. The modifier guide lists what the game counts. --}}
 <div class="spycraft-check-dialog spycraft-check-dialog--quick">
 	{{> spycraft-request-note}}
 	{{#if forceMode}}<p class="hint">{{forceModeHint}}</p>{{/if}}
@@ -25,6 +28,8 @@ set something there. --}}
 		</div>
 	</div>
 	{{/if}}
+	{{!-- What the game decided of the check's mode, filled when the roll would be hidden. --}}
+	<p class="hint spycraft-check-dialog__mode-note" hidden></p>
 
 	<div class="form-group">
 		{{#if request}}
@@ -50,6 +55,7 @@ set something there. --}}
 			<input id="spycraft-check-unnamed" type="number" name="{{quickModifier.name}}" value="0"{{#if quickModifier.range}} min="{{quickModifier.range.min}}" max="{{quickModifier.range.max}}"{{/if}} step="1">
 		</div>
 	</div>
+	{{> spycraft-modifier-guide}}
 
 	{{!-- What the game set for this roll stays in view, above the fold. --}}
 	{{#if retry}}
@@ -59,7 +65,7 @@ set something there. --}}
 	</div>
 	{{/if}}
 	{{#if target}}
-	<div class="spycraft-check-dialog__live">
+	<div class="spycraft-check-dialog__live" data-option="useDisposition">
 		<label class="checkbox"><input id="spycraft-check-disposition" type="checkbox" name="useDisposition" checked> <span data-tooltip="{{localize 'spycraft.disposition.useOnCheckHint'}}">{{localize "spycraft.disposition.useOnCheck" name=target.name grade=target.grade}}</span></label>
 	</div>
 	{{/if}}
@@ -71,14 +77,6 @@ set something there. --}}
 		<div class="spycraft-check-dialog__advanced-body">
 			<div class="spycraft-check-dialog__group" data-group="made">
 				<h4 class="spycraft-check-dialog__group-title"><span>{{localize "spycraft.check.groups.made"}}</span></h4>
-				{{#unless forceMode}}
-				<div class="form-group">
-					<label for="spycraft-check-mode"><span data-tooltip="{{localize 'spycraft.check.modeHint'}}">{{localize "spycraft.check.mode"}}</span></label>
-					<div class="form-fields">
-						<select id="spycraft-check-mode" name="mode">{{selectOptions modeOptions selected="active" localize=true}}</select>
-					</div>
-				</div>
-				{{/unless}}
 				{{#unless noTake}}
 				<div class="form-group">
 					<label for="spycraft-check-take">{{localize "spycraft.check.take"}}</label>
@@ -89,24 +87,20 @@ set something there. --}}
 				{{/unless}}
 				<div class="spycraft-check-dialog__ticks">
 					{{#if crossCheck}}
-					<label class="checkbox"><input id="spycraft-check-cross" type="checkbox" name="crossCheck"> <span data-tooltip="{{localize 'spycraft.check.crossCheckHint'}}">{{localize "spycraft.check.crossCheck"}}</span></label>
+					<label class="checkbox" data-option="crossCheck"><input id="spycraft-check-cross" type="checkbox" name="crossCheck"> <span data-tooltip="{{localize 'spycraft.check.crossCheckHint'}}">{{localize "spycraft.check.crossCheck"}}</span></label>
 					{{/if}}
 					<label class="checkbox"><input id="spycraft-check-multitasking" type="checkbox" name="multitasking"> <span data-tooltip="{{localize 'spycraft.check.multitaskingHint'}}">{{localize "spycraft.check.multitasking"}}</span></label>
 					{{#if opposedBox}}
 					<label class="checkbox"><input id="spycraft-check-opposed" type="checkbox" name="opposed"> <span data-tooltip="{{localize 'spycraft.check.opposedHint'}}">{{localize "spycraft.check.opposed"}}</span></label>
 					{{/if}}
-					<label class="checkbox"><input id="spycraft-check-doubled" type="checkbox" name="doubled"> <span data-tooltip="{{localize 'spycraft.check.doubledHint'}}">{{localize "spycraft.check.doubled"}}</span></label>
 				</div>
 			</div>
 
 			<div class="spycraft-check-dialog__group" data-group="bonuses">
 				<h4 class="spycraft-check-dialog__group-title"><span>{{localize "spycraft.check.groups.bonuses"}}</span></h4>
-				{{#if forteOptions}}
-				<div class="form-group">
-					<label for="spycraft-check-forte">{{localize "spycraft.check.forte"}}</label>
-					<div class="form-fields">
-						<select id="spycraft-check-forte" name="forte">{{selectOptions forteOptions valueAttr="value" labelAttr="label"}}</select>
-					</div>
+				{{#if forteHint}}
+				<div class="spycraft-check-dialog__ticks">
+					<label class="checkbox"><input id="spycraft-check-forte" type="checkbox" name="forte"> <span data-tooltip="{{forteHint}}">{{localize "spycraft.check.forte"}}</span></label>
 				</div>
 				{{/if}}
 				<div class="form-group">
@@ -117,7 +111,7 @@ set something there. --}}
 						</select>
 					</div>
 				</div>
-				<div class="form-group">
+				<div class="form-group" data-option="gearGrade">
 					<label for="spycraft-check-gear"><span data-tooltip="{{localize 'spycraft.check.gearHint'}}">{{localize "spycraft.check.gearLabel"}}</span></label>
 					<div class="form-fields">
 						<select id="spycraft-check-gear" name="gearGrade">
@@ -135,12 +129,6 @@ set something there. --}}
 					</div>
 				</div>
 				{{/if}}
-				<fieldset class="spycraft-check-dialog__modifiers">
-					<legend>{{localize "spycraft.check.modifiersLegend"}}</legend>
-					{{#each modifierFields}}
-					<label><span {{#if hint}} data-tooltip="{{localize hint}}"{{/if}}>{{localize label}}</span> <input type="number" name="{{name}}" value="0"{{#if range}} min="{{range.min}}" max="{{range.max}}"{{/if}} step="1"></label>
-					{{/each}}
-				</fieldset>
 				{{#if interests}}
 				<div class="form-group">
 					<label for="spycraft-check-interests">{{localize "spycraft.interests.related"}}</label>
@@ -156,7 +144,7 @@ set something there. --}}
 			<div class="spycraft-check-dialog__group" data-group="thisCheck">
 				<h4 class="spycraft-check-dialog__group-title"><span>{{localize "spycraft.check.groups.thisCheck"}}</span></h4>
 				{{#if bribeOptions}}
-				<div class="form-group">
+				<div class="form-group" data-option="bribeInstead">
 					<label for="spycraft-check-bribe"><span data-tooltip="{{localize 'spycraft.check.bribeInsteadHint'}}">{{localize "spycraft.check.bribeInstead"}}</span></label>
 					<div class="form-fields">
 						<select id="spycraft-check-bribe" name="bribeInstead">{{selectOptions bribeOptions valueAttr="value" labelAttr="label"}}</select>
@@ -164,7 +152,7 @@ set something there. --}}
 				</div>
 				{{/if}}
 				{{#if sizeOptions}}
-				<div class="form-group">
+				<div class="form-group" data-option="buildSize">
 					<label for="spycraft-check-size"><span data-tooltip="{{localize 'spycraft.investment.sizeHint'}}">{{localize "spycraft.investment.size"}}</span></label>
 					<div class="form-fields">
 						<select id="spycraft-check-size" name="buildSize">{{selectOptions sizeOptions selected="M" valueAttr="value" labelAttr="label"}}</select>
@@ -185,7 +173,7 @@ set something there. --}}
 					<label><input type="checkbox" name="hailMaryUntrained"> {{localize "spycraft.check.hailMaryUntrained"}}</label>
 					{{/if}}
 					<label><input type="checkbox" name="hailMaryNoCap"> {{localize "spycraft.check.hailMaryNoCap"}}</label>
-					<label><input type="checkbox" name="hailMaryActive"> {{localize "spycraft.check.hailMaryActive"}}</label>
+					<label data-option="hailMaryActive"><input type="checkbox" name="hailMaryActive"> {{localize "spycraft.check.hailMaryActive"}}</label>
 				</fieldset>
 			</div>
 		</div>

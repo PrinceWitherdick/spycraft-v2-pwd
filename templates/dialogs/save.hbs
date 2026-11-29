@@ -1,5 +1,6 @@
 {{!-- The save dialog as a quick roll (M185, on M184's pattern): the DC, one modifier and a read-out, with the rest under
-an Advanced fold. Every field keeps its name, type and values. --}}
+an Advanced fold. Every field keeps its name, type and values. M187: the discretionary field went; the modifier guide
+lists what counts. --}}
 <div class="spycraft-check-dialog spycraft-check-dialog--quick">
 	{{> spycraft-request-note}}
 
@@ -17,6 +18,7 @@ an Advanced fold. Every field keeps its name, type and values. --}}
 		<label for="spycraft-save-unnamed"><span data-tooltip="{{localize 'spycraft.check.modifierHintSave'}}">{{localize "spycraft.check.modifier"}}</span></label>
 		<div class="form-fields"><input id="spycraft-save-unnamed" type="number" name="unnamed" value="0" step="1"></div>
 	</div>
+	{{> spycraft-modifier-guide}}
 
 	{{> spycraft-check-readout readoutHint="spycraft.check.readout.hint" noOdds=request}}
 
@@ -45,14 +47,6 @@ an Advanced fold. Every field keeps its name, type and values. --}}
 			</div>
 		</div>
 		{{> "spycraft-feat-toggles"}}
-	</div>
-
-	<div class="spycraft-check-dialog__group" data-group="bonuses">
-		<h4 class="spycraft-check-dialog__group-title"><span>{{localize "spycraft.check.groups.bonuses"}}</span></h4>
-		<fieldset class="spycraft-check-dialog__modifiers">
-			<legend>{{localize "spycraft.check.modifiersLegend"}}</legend>
-			<label><span>{{localize "spycraft.check.types.discretionary"}}</span> <input type="number" name="discretionary" value="0" min="{{range.min}}" max="{{range.max}}" step="1"></label>
-		</fieldset>
 	</div>
 		</div>
 	</details>

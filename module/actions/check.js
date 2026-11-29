@@ -10,7 +10,7 @@ import { checksFor, findCheck, startingCheck } from "../rules/checks-table.js";
 import { doublesDice } from "../rules/classes.js";
 import { ACTIONS, COVER_LEVELS, dispositionSide } from "../rules/combat.js";
 import { checkConditions, conditionCosts, steadyModifiers, underwaterPenalty } from "../rules/conditions.js";
-import { checkGearEffect, kitFor } from "../rules/gear.js";
+import { checkGearEffect, kitFor, takesGear } from "../rules/gear.js";
 import { GROUP_ROLE_RULES } from "../rules/group-checks.js";
 import { MODIFIER_TYPES, synergyBonus } from "../rules/modifiers.js";
 import { ANIMAL_CHECKS, checkNoCritical } from "../rules/npc.js";
@@ -48,7 +48,8 @@ import { sharedInterests } from "../rules/interests.js";
 import { heldGoalDice } from "./membership.js";
 import { attemptsAt, lastFailure } from "./check-fields.js";
 import { actorToken, sceneCharacters, targetedActor } from "./scene.js";
-import { fillReadout, wireAdvancedFold, wireQuickDialog } from "./check-dialog.js";
+import { fillModeNote, fillReadout, guideRows, wireAdvancedFold, wireCheckOptions, wireModifierGuide, wireQuickDialog } from "./check-dialog.js";
+import { checkOptionsShown } from "../rules/check-options.js";
 import { keptNatural, ruleCardNumbers } from "../rules/check-feats.js";
 import { timeComplexity } from "../rules/workshop.js";
 import { conflictRuleContext } from "./vehicle-feats.js";
@@ -539,14 +540,10 @@ function qualityChoices(actor, row, { conflict = null } = {}) {
 }
 
 /**
- * The modifiers a roll dialog asks for, each named type with its range (p98).
- * An unnamed modifier has no range.
+ * The modifiers a roll dialog asks for, a named type with its range (p98). Since M187 the dialogs ask for one unnamed
+ * modifier, which has no range; the game counts the named ones itself, and the modifier guide says which.
  */
 const MODIFIER_FIELDS = {
-	discretionary: { type: "discretionary", label: "spycraft.check.types.discretionary" },
-	gear: { type: "gear", label: "spycraft.check.types.gear" },
-	morale: { type: "morale", label: "spycraft.check.types.morale" },
-	extraSynergy: { type: "synergy", label: "spycraft.check.modifiers.extraSynergy", hint: "spycraft.check.extraSynergyHint" },
 	unnamed: { label: "spycraft.check.modifiers.unnamed" }
 };
 
@@ -925,12 +922,10 @@ function previewChoices(field, request) {
 		// As interestPlan reads the dialog's.
 		interests: { interests: value("interests"), interestUse: value("interestUse") },
 		typed: {
-			...(forte ? { forte: Boolean(forte.value) } : {}),
+			...(forte ? { forte: Boolean(forte.checked) } : {}),
 			multitasking: Boolean(field("multitasking")?.checked),
-			discretionary: requestDiscretionary({ discretionary: value("discretionary") }, request),
-			gear: num(value("gear")),
-			morale: num(value("morale")),
-			extraSynergy: num(value("extraSynergy")),
+			// The dialog asks for no discretionary modifier of its own (M187); a GC's request brings one.
+			discretionary: requestDiscretionary({}, request),
 			unnamed: num(value("unnamed"))
 		}
 	};
@@ -946,9 +941,16 @@ function previewChoices(field, request) {
  * @param {object} preview What the read-out reads besides the dialog's choices, as previewCheck takes it: whom the check
  *   is aimed at, the Dramatic Conflict, the forced mode, and the roller's rule context (`roller`, rollerContext's), with
  *   the GC's `request`, whose modifier counts.
+ * @param {object} [shown] What decides which of the fold's controls the chosen check takes (M187; checkOptionsShown):
+ * @param {boolean} [shown.bribeable=false] The roll may be swapped for a Bribe at all.
+ * @param {boolean} [shown.building=false] The roll sizes its own Project Investment.
+ * @param {object|null} [shown.group] The group check it belongs to, which may make it a Cross-Check.
+ * @param {string[]} [shown.untypedTags] The tags an untyped check carries.
  * @returns {(event: Event, dialog: foundry.applications.api.DialogV2) => void}
  */
-function wireCheckDialog(actor, skill, parts, extraTags, { roller, request = null, ...preview }) {
+function wireCheckDialog(actor, skill, parts, extraTags, { roller, request = null, ...preview }, {
+	bribeable = false, building = false, group = null, untypedTags = []
+} = {}) {
 	return (event, dialog) => {
 		const root = dialog.element.querySelector(".spycraft-check-dialog");
 		if (!root) return;
@@ -972,9 +974,26 @@ function wireCheckDialog(actor, skill, parts, extraTags, { roller, request = nul
 		// A form built off the page (quickForm) shows nothing, so the costly bonus isn't worked out for it.
 		const shown = root.isConnected;
 		const fold = shown ? wireAdvancedFold(root, dialog) : { refresh: () => {} };
+		// The mode the roll would be made in, and the controls the chosen check takes (M187), as rollSkillCheck reads them.
+		const forced = preview.forcedMode ?? null;
+		let mode = "active";
+		const options = shown ? wireCheckOptions(root, () => {
+			const { check } = chosen();
+			const row = check ? findCheck(skill, check) : null;
+			const { effects } = rulesOf();
+			const kept = withoutTags(taggedRow(row, { gained: extraTags, untyped: untypedTags }), effects.dropTags);
+			const crossCheck = crossCheckFor(row, effects, group);
+			const madeActive = !forced && Boolean(field("crossCheck")?.checked) && crossCheck && !(row?.modes ?? []).includes("active");
+			mode = checkModeFor(effects, { forced, crossCheck: madeActive, row });
+			return checkOptionsShown(row, { forced, mode, crossCheck, tags: kept?.tags ?? [], bribeable, building });
+		}) : { refresh: () => {} };
+		if (shown) wireModifierGuide(root, dialog);
 		update = () => {
 			for (const part of wired) part.refresh?.();
 			if (shown) {
+				// Shown and hidden before the read-out and the fold's count, so a control just hidden and reset isn't counted.
+				options.refresh();
+				fillModeNote(root, mode, Boolean(forced));
 				const typed = field("dc")?.value;
 				const dc = typed === "" || typed == null ? null : Number(typed);
 				const modifier = wired.reduce((total, part) => total + (part.modifier?.() ?? 0), 0);
@@ -1179,7 +1198,7 @@ function gearChoices(actor, row, gearChoice, dropped = []) {
 	const armor = (tagged("ACP") ? (actor.system.armorCheckPenalty ?? 0) : 0) + (tagged("VIS") ? (actor.system.visionPenalty ?? 0) : 0);
 	// A miniature kit's Result cap boost raises the kit's result cap modifier (p281).
 	const withKit = actor.type === "agent" && choice !== "0" && !gear.fails && gear.gear >= 0
-		&& Boolean(used?.gearBonus || used?.tags?.includes("GER") || used?.tags?.includes("GRO"));
+		&& takesGear(used);
 	const kitItem = withKit ? kitFor(used, actor.system.loadout?.kits, actor.system.loadout?.kitItems) : null;
 	const miniatureCap = kitItem ? actor.items.get(kitItem)?.system.miniature?.cap ?? 0 : 0;
 	return { gear, kitItem, choices: { kit: gear.gear, capBonus: gear.cap + miniatureCap, armor } };
@@ -1343,21 +1362,21 @@ function quickRules(actor, skill, row, attribute, { tags = [], action = "", aime
 /**
  * What a check's rules put on its card: the result it succeeds up to anyway (All Over the World and its kin,
  * p33), the natural roll it counts a lower one as (Practice Makes Perfect, p202), and whether its boosts roll 2
- * dice a die (p65): a core ability such as astute or dexterous (module/rules/classes.js), a rule, or the box.
+ * dice a die (p65): a core ability such as astute or dexterous (module/rules/classes.js) or a rule. The dialog's box for
+ * it went in M187, since these cover every source.
  * @param {Actor} actor
  * @param {object} featRules As rollRules gives them.
  * @param {object} check
  * @param {string} check.attribute
  * @param {string} check.skill
  * @param {string|null} [check.check]
- * @param {boolean} [check.doubled=false] The dialog's box.
  * @returns {{autoSucceed?: number, naturalFloor?: number, errorCost?: number, synergyMax?: number, anyError?: boolean,
  *   boostCap?: number, challengeBonus?: number, moreAdvantages?: number, autoSucceedDc?: number, perDie: number}}
  */
-function ruleCardFields(actor, featRules, { attribute, skill, check = null, doubled = false }) {
+function ruleCardFields(actor, featRules, { attribute, skill, check = null }) {
 	return {
 		...ruleCardNumbers(featRules.effects),
-		perDie: doubled || featRules.effects.doubleBoost || doublesDice(actor.system.doubledDice, { attribute, skill, check, firstRound: firstRound() }) ? 2 : 1
+		perDie: featRules.effects.doubleBoost || doublesDice(actor.system.doubledDice, { attribute, skill, check, firstRound: firstRound() }) ? 2 : 1
 	};
 }
 
@@ -1376,7 +1395,7 @@ function ruleCardFields(actor, featRules, { attribute, skill, check = null, doub
  * @param {boolean} [options.senseRange=true] As for conditionChoices.
  * @param {string|null} [options.conflict] The Dramatic Conflict's type.
  * @param {object} [options.mode] What checkModeFor reads besides the effects and the row: the forced mode, a Cross-Check
- *   made actively, and the mode chosen.
+ *   made actively, and any mode chosen (the roll dialog chooses none since M187).
  * @returns {{kept: object|null, gear: ReturnType<typeof gearChoices>, conditions: ReturnType<typeof conditionChoices>,
  *   choices: object}} The row as the rules leave it, what the gear and conditions came to, and the choices as
  *   assembleCheck takes them, for the caller to add to.
@@ -1744,11 +1763,8 @@ export async function rollSkillCheck(actor, skill, {
 	const focuses = focusesOf(actor, skill);
 	// The focus the dialog starts on: the check's own if the character has it, else their first (Field of Expertise, p86; M98).
 	const focusChoice = focuses.includes(preselected?.focus) ? preselected.focus : (focuses[0] ?? NO_FOCUS);
-	// Each forte by its focus and the part of it studied (p100).
-	const fortes = [...(data.fortes ?? [])].map((forte, index) => ({
-		value: String(index + 1),
-		label: [forte.focus, forte.detail].filter(Boolean).join(": ")
-	}));
+	// Each forte by its focus and the part of it studied (p100); only one counts, so the dialog asks only whether one does.
+	const fortes = [...(data.fortes ?? [])].map((forte) => [forte.focus, forte.detail].filter(Boolean).join(": "));
 	const dice = rollerDice(actor);
 	const allowedAttributes = preselected?.attributes ?? untypedAttributes(skill, extraAttribute);
 	const choiceAttribute = allowedAttributes.includes(preselectAttribute) ? preselectAttribute : allowedAttributes[0];
@@ -1827,7 +1843,9 @@ export async function rollSkillCheck(actor, skill, {
 	// Bribe-tagged check, a Cross-Check made actively, and the Size of what a Project Investment builds.
 	const aimedUuid = other?.uuid ?? "";
 	const offered = checks.filter((row) => (!request && !standIn) || row.key === preselected?.key);
-	const bribeable = !request && !group && !conflict && !insteadOf && !standIn && offered.some((row) => row.tags.includes("BRB"));
+	// Whether the roll may be swapped for a Bribe at all; the dialog shows the choice only on a Bribe-tagged check (M187).
+	const swappable = !request && !group && !conflict && !insteadOf && !standIn;
+	const bribeable = swappable && offered.some((row) => row.tags.includes("BRB"));
 	// A task that sets its own investment has already sized its DC.
 	const building = !complexTask?.investment && offered.some((row) => ["low", "medium", "high"].includes(row.pji));
 	// More for the dialog from elsewhere, such as a Chapter 2 table to set the DC from (module/actions/dc-tables.js), or
@@ -1862,8 +1880,7 @@ export async function rollSkillCheck(actor, skill, {
 		focusOptions: [...focuses.map((focus) => ({ value: focus, label: focus })), { value: NO_FOCUS, label: t("spycraft.check.noFocus") }],
 		focusChoice,
 		// Only one forte counts on a check (p100).
-		forteOptions: fortes.length ? [{ value: "", label: t("spycraft.check.noForte") }, ...fortes] : null,
-		modeOptions: { active: "spycraft.check.modes.active", secret: "spycraft.check.modes.secret", passive: "spycraft.check.modes.passive" },
+		forteHint: fortes.length ? t("spycraft.check.forteHint", { fortes: fortes.join(", ") }) : "",
 		synergyOptions: [
 			{ value: "auto", label: t("spycraft.check.synergyAuto") },
 			{ value: "", label: t("spycraft.check.synergyNone") },
@@ -1872,9 +1889,9 @@ export async function rollSkillCheck(actor, skill, {
 		gearOptions: gearOptions(),
 		madeWithOptions: madeWithChoices.length ? checkItemOptions(madeWithChoices) : null,
 		madeWithChoice: madeWithChoices.some((item) => item.id === presetItemId) ? presetItemId : "",
-		// The unnamed modifier stands above the Advanced fold, the named ones in it (M184).
+		// One unnamed modifier stands above the Advanced fold (M184); the guide says what the game counts itself (M187).
 		quickModifier: modifierFields(["unnamed"])[0],
-		modifierFields: modifierFields(["discretionary", "gear", "morale", "extraSynergy"]),
+		guideRows: guideRows("check"),
 		takeOptions: { 0: "spycraft.check.rollDie", 10: "spycraft.check.take10", 20: "spycraft.check.take20" },
 		untrained: data.ranks === 0 || config.focus,
 		dice: t("spycraft.check.diceLeft", { value: dice.value, die: dice.die }),
@@ -1903,11 +1920,12 @@ export async function rollSkillCheck(actor, skill, {
 	}, t("spycraft.check.title", { skill: t(`spycraft.skills.${skill}`) }), {
 		render: wireCheckDialog(actor, skill, dialogParts, gained, {
 			aimedAt, conflict: conflict ?? null, forcedMode: forceMode, roller, request: request ?? null, shared: shared.length
-		})
+		}, { bribeable: swappable, building: !complexTask?.investment, group: group ?? null, untypedTags: [conflict?.tags, complexTask?.tags, presetTags].find((tags) => tags?.length) ?? [] })
 	});
 	if (!form || requestClosed(request)) return null;
 
-	// The chosen check and attribute; an untyped check follows the player's mode choice.
+	// The chosen check and attribute. Its row sets the mode, an untyped check's is active, unless the GC or a group forces
+	// one (M187).
 	const { check: checkKey, attribute } = parseCheckChoice(form.check);
 	const row = checkKey ? findCheck(skill, checkKey) : null;
 	// An attribute picked in place of the check's own spends a use of the rule that allows it, as the card posts (p81; M107).
@@ -1945,7 +1963,7 @@ export async function rollSkillCheck(actor, skill, {
 	}
 	if (refused.needsApproval) ui.notifications.info(t("spycraft.check.retry.needsApproval"));
 	// A Cross-Check made actively takes triple the time (p103); the player asks for it, since it's usually secret.
-	const crossCheck = !forceMode && Boolean(form.crossCheck) && crossCheckFor(row, earlyRules.effects, group) && !row.modes.includes("active");
+	const crossCheck = !forceMode && Boolean(form.crossCheck) && crossCheckFor(row, earlyRules.effects, group) && !(row?.modes ?? []).includes("active");
 	const synergy = form.synergy === "auto" ? autoSynergy(actor, row, conflict?.synergy ?? []) : (form.synergy || null);
 	const take = Number(form.take) || 0;
 	// Persistent's take 10 on a Challenge (p32).
@@ -1967,7 +1985,7 @@ export async function rollSkillCheck(actor, skill, {
 	// The gear, conditions, qualities and rules every check takes (baseCheckChoices). The GC's or a group's mode stands,
 	// and a Cross-Check made actively is active.
 	const { kept, gear: { gear, kitItem }, conditions, choices: base } = baseCheckChoices(actor, row, tagged, attribute, featRules, {
-		gearChoice: form.gearGrade, aimedAt, conflict: conflict?.type ?? null, mode: { forced: forceMode, crossCheck, chosen: form.mode }
+		gearChoice: form.gearGrade, aimedAt, conflict: conflict?.type ?? null, mode: { forced: forceMode, crossCheck }
 	});
 	if (gear.fails) return refuseRoll("spycraft.check.gearFails", { gear: gear.name });
 	// A shoddy, sabotaged or faulty kit adds its error range to the checks made with it (p130, p405).
@@ -2046,11 +2064,9 @@ export async function rollSkillCheck(actor, skill, {
 		hasFocus: Boolean(form.focus),
 		forte: Boolean(form.forte),
 		synergy,
-		// The GC's discretionary modifier joins any the player adds, within the type's range (p94).
+		// The GC's discretionary modifier, from a request, within the type's range (p94). The dialog asks for no named
+		// modifier of its own (M187): the game counts gear, morale and synergy, and what the player types is unnamed.
 		discretionary: requestDiscretionary(form, request),
-		gear: num(form.gear),
-		morale: num(form.morale),
-		extraSynergy: num(form.extraSynergy),
 		unnamed: num(form.unnamed) + (situation?.modifier ?? 0),
 		multitasking: Boolean(form.multitasking) || Boolean(situation?.multitasking),
 		resolveRanks: actor.system.skills.resolve.ranks,
@@ -2219,7 +2235,7 @@ export async function rollSkillCheck(actor, skill, {
 		// Common and rare spectacle move the Triumph (p408, p410), and comedy of errors caps the dice on an error (p408).
 		triumphAt: fromCampaign.triumphAt,
 		errorLimit: fromCampaign.errorLimit,
-		...ruleCardFields(actor, featRules, { attribute, skill, check: row?.key ?? null, doubled: Boolean(form.doubled) }),
+		...ruleCardFields(actor, featRules, { attribute, skill, check: row?.key ?? null }),
 		// The highest the cap may go, which Well-Rounded's boosts don't lift past (a recording's result, p288).
 		...(Number.isFinite(situation?.capMax) ? { capMax: situation.capMax } : {}),
 		// Related Interests add to each boosting die (p55).
@@ -2264,8 +2280,8 @@ export async function rollKnowledgeCheck(actor, { request, fixed = null } = {}) 
 		synergyOptions: [{ value: "", label: t("spycraft.check.synergyNone") }, ...synergyOptions(actor, null, [])],
 		// A question, a route or another task: what a critical result brings (p101).
 		kindOptions: KNOWLEDGE_KINDS.map((value) => ({ value, label: t(`spycraft.knowledge.kinds.${value}`) })),
-		// The unnamed modifier stands above the Advanced fold (M185).
-		modifierFields: modifierFields(["discretionary"]),
+		// One unnamed modifier stands above the Advanced fold (M185); the guide says what else counts (M187).
+		guideRows: guideRows("knowledge"),
 		interests: interestDialog(actor, { knowledge: true })
 	}, t("spycraft.check.knowledge"), {
 		// The read-out (M185): Career Level, Int, insight, the synergy and modifiers chosen, and the rules that certainly apply.
@@ -2280,7 +2296,7 @@ export async function rollKnowledgeCheck(actor, { request, fixed = null } = {}) 
 						intMod: actor.system.attributes.int.mod,
 						insight: actor.system.knowledgeInsight,
 						synergyRanks: synergy ? actor.system.skills[synergy]?.ranks ?? 0 : 0,
-						choices: { synergy, discretionary: requestDiscretionary({ discretionary: value("discretionary") }, request), unnamed: num(value("unnamed")), featModifiers: early.modifiers }
+						choices: { synergy, discretionary: requestDiscretionary({}, request), unnamed: num(value("unnamed")), featModifiers: early.modifiers }
 					});
 					const typed = value("dc");
 					return { take: Number(value("take")) || 0, bonus: assembled.bonus, modifiers: assembled.modifiers, dc: typed ? Number(typed) : null };

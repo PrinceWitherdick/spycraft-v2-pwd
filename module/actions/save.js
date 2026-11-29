@@ -10,11 +10,11 @@ import { hitSaves } from "../rules/feat-rules.js";
 import { againstContext } from "../rules/known-boxes.js";
 import { shotSaveBonus } from "../rules/field-gear.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { MODIFIER_TYPES, stackModifiers } from "../rules/modifiers.js";
+import { stackModifiers } from "../rules/modifiers.js";
 import { coverOptions, formDialog, num, requestClosed, requestDc, requestDiscretionary, requestNote, shakenBarsTake, underwaterOf } from "./check.js";
 import { rollRules, rollerContext, ruleToggles, spendRuleUses, tickedRules, firstRound } from "./feat-rules.js";
 import { cargoReflexRaise } from "./guarding.js";
-import { wireQuickDialog } from "./check-dialog.js";
+import { guideRows, wireQuickDialog } from "./check-dialog.js";
 import { COVER_SCOPE } from "./cover-feats.js";
 
 /**
@@ -194,7 +194,8 @@ export async function promptSave(actor, key, { request } = {}) {
 			{ value: "", label: t("spycraft.save.resistsNone") },
 			...Object.keys(REPEAT_RESIST).map((id) => ({ value: id, label: t(`spycraft.conditions.${id}`) }))
 		],
-		range: MODIFIER_TYPES.discretionary
+		// One unnamed modifier; the guide says what else counts (M187).
+		guideRows: guideRows("save")
 	}, saveTitle(key), {
 		icon: "fa-solid fa-shield-heart", width: 400,
 		// The read-out (M185): the save's bonus as rollSave counts it, with the cover, condition and modifiers chosen and the
@@ -211,7 +212,7 @@ export async function promptSave(actor, key, { request } = {}) {
 			wireQuickDialog(root, dialog, {
 				readout: () => {
 					const stacked = bonusFor(num(value("cover")), value("resists") ?? "", {
-						discretionary: requestDiscretionary({ discretionary: value("discretionary") }, request), unnamed: num(value("unnamed"))
+						discretionary: requestDiscretionary({}, request), unnamed: num(value("unnamed"))
 					});
 					const typedDc = value("dc");
 					return {

@@ -12,8 +12,8 @@ import { estimateTargets } from "./attack-estimate.js";
 import { wireQuickDialog } from "./check-dialog.js";
 import { showsDefense } from "./targeting.js";
 
-/** The dialog's typed modifiers the read-out adds, as rollAttack stacks them (p98). */
-const TYPED = ["discretionary", "gear", "morale", "unnamed"];
+/** The dialog's typed modifier the read-out adds, as rollAttack stacks it (p98): one unnamed field since M187. */
+const TYPED = ["unnamed"];
 
 /**
  * A Standard Attack's estimate with the weapon against the target, or null when there's none to make (no target, no

@@ -1,6 +1,8 @@
 {{!-- The attack dialog as a quick roll (M185, on M184's pattern). What the attack is, its action and trick (with the
 fields they show, attack.js toggleAttackFields), the distance and cover the map gives, one modifier and a read-out stand
-above; the options, named modifiers and rules' boxes fold under Advanced. Every field keeps its name, type and values. --}}
+above; the options and rules' boxes fold under Advanced. Every field keeps its name, type and values. M187: the named
+modifier fields, Threat range +, Error range + and Doubled action dice went, since the game counts their sources; the
+options split into what the map set and how the player attacks; the modifier guide lists what counts. --}}
 <div class="spycraft-check-dialog spycraft-check-dialog--quick spycraft-attack-dialog">
 	<p class="hint">
 		{{#if charge}}{{localize "spycraft.explosives.setHint"}}{{else if limited}}{{localize "spycraft.disarm.opposedHint"}}{{else if target}}{{localize "spycraft.attack.against" target=target}}{{else if aimedAt}}{{aimedAt}}{{else}}{{localize "spycraft.attack.noTarget"}}{{/if}}
@@ -141,6 +143,7 @@ above; the options, named modifiers and rules' boxes fold under Advanced. Every 
 		<label for="spycraft-attack-unnamed"><span data-tooltip="{{localize 'spycraft.check.modifierHintAttack'}}">{{localize "spycraft.check.modifier"}}</span></label>
 		<div class="form-fields"><input id="spycraft-attack-unnamed" type="number" name="{{quickModifier.name}}" value="0" step="1"></div>
 	</div>
+	{{> spycraft-modifier-guide}}
 
 	{{> spycraft-check-readout readoutHint="spycraft.check.readout.hintAttack" noOdds=limited}}
 	{{!-- What the choices would cost the count at round's end, filled in as they change (roll.js showCost). --}}
@@ -149,8 +152,9 @@ above; the options, named modifiers and rules' boxes fold under Advanced. Every 
 	<details class="spycraft-check-dialog__advanced">
 		<summary><span class="spycraft-check-dialog__advanced-title">{{localize "spycraft.check.advanced"}}</span><span class="spycraft-check-dialog__advanced-count"></span></summary>
 		<div class="spycraft-check-dialog__advanced-body">
-	<div class="spycraft-check-dialog__group" data-group="options">
-		<h4 class="spycraft-check-dialog__group-title"><span>{{localize "spycraft.attack.options"}}</span></h4>
+	{{!-- What the map and the statuses ticked, which the player may correct, apart from the player's own choices (M187). --}}
+	<div class="spycraft-check-dialog__group" data-group="situation">
+		<h4 class="spycraft-check-dialog__group-title"><span>{{localize "spycraft.check.groups.situation"}}</span></h4>
 		<div class="spycraft-attack-dialog__options">
 			{{#unless limited}}
 			<label><input type="checkbox" name="aim" {{checked aimed}}> <span data-tooltip="{{localize 'spycraft.attack.aimHint'}}">{{localize "spycraft.attack.aim"}}</span></label>
@@ -165,6 +169,12 @@ above; the options, named modifiers and rules' boxes fold under Advanced. Every 
 			<label {{#unless ranged}}data-show-thrown {{/unless}}><input type="checkbox" name="outOfMelee" {{checked outOfMelee}}> <span data-tooltip="{{localize 'spycraft.attack.outOfMeleeHint'}}">{{localize "spycraft.attack.outOfMelee"}}</span></label>
 			{{/if}}
 			{{/unless}}
+		</div>
+	</div>
+
+	<div class="spycraft-check-dialog__group" data-group="handling">
+		<h4 class="spycraft-check-dialog__group-title"><span>{{localize "spycraft.check.groups.handling"}}</span></h4>
+		<div class="spycraft-attack-dialog__options">
 			{{#if oneHanded}}<label><input type="checkbox" name="twoHands"> <span data-tooltip="{{localize 'spycraft.attack.twoHandsHint'}}">{{localize "spycraft.attack.twoHands"}}</span></label>{{/if}}
 			{{#if twoHanded}}<label><input type="checkbox" name="oneHand" {{checked oneHandSelected}}> <span data-tooltip="{{localize 'spycraft.attack.oneHandHint'}}">{{localize "spycraft.attack.oneHand"}}</span></label>{{/if}}
 			{{#unless limited}}
@@ -178,16 +188,8 @@ above; the options, named modifiers and rules' boxes fold under Advanced. Every 
 		</div>
 	</div>
 
-	<div class="spycraft-check-dialog__group" data-group="bonuses">
-		<h4 class="spycraft-check-dialog__group-title"><span>{{localize "spycraft.check.groups.bonuses"}}</span></h4>
-		<fieldset class="spycraft-check-dialog__modifiers spycraft-attack-dialog__columns">
-			<legend>{{localize "spycraft.check.modifiersLegend"}}</legend>
-			{{#each modifierFields}}
-			<label>{{localize label}} <input type="number" name="{{name}}" value="0"{{#if range}} min="{{range.min}}" max="{{range.max}}"{{/if}} step="1"></label>
-			{{/each}}
-			<label><span data-tooltip="{{localize 'spycraft.attack.threatIncreaseHint'}}">{{localize "spycraft.attack.threatIncrease"}}</span> <input type="number" name="threatIncrease" value="0" step="1"></label>
-			<label><span data-tooltip="{{localize 'spycraft.attack.errorIncreaseHint'}}">{{localize "spycraft.attack.errorIncrease"}}</span> <input type="number" name="errorIncrease" value="0" step="1"></label>
-		</fieldset>
+	<div class="spycraft-check-dialog__group" data-group="thisAttack">
+		<h4 class="spycraft-check-dialog__group-title"><span>{{localize "spycraft.check.groups.thisAttack"}}</span></h4>
 		{{#if tradeoffs.length}}
 		<fieldset class="spycraft-feat-toggles">
 			<legend>{{localize "spycraft.featRules.tradeoffs"}}</legend>
@@ -196,13 +198,6 @@ above; the options, named modifiers and rules' boxes fold under Advanced. Every 
 			{{/each}}
 		</fieldset>
 		{{/if}}
-	</div>
-
-	<div class="spycraft-check-dialog__group" data-group="thisAttack">
-		<h4 class="spycraft-check-dialog__group-title"><span>{{localize "spycraft.check.groups.thisAttack"}}</span></h4>
-		<div class="spycraft-check-dialog__ticks">
-			<label class="checkbox"><input id="spycraft-attack-doubled" type="checkbox" name="doubled"> <span data-tooltip="{{#if accurate}}{{localize 'spycraft.check.doubledAccurate'}}{{else}}{{localize 'spycraft.check.doubledHint'}}{{/if}}">{{localize "spycraft.check.doubled"}}</span></label>
-		</div>
 		{{> "spycraft-feat-toggles"}}
 		{{#unless limited}}
 		{{!-- The target's rules that may make cover of ¼ to ¾ a quarter better and can't be told from the map (Aquatic

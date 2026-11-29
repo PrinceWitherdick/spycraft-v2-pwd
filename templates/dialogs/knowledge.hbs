@@ -1,5 +1,6 @@
 {{!-- The Knowledge check dialog as a quick roll (M185, on M184's pattern): what it's for, the DC, one modifier and a
-read-out, with the rest under an Advanced fold. Every field keeps its name, type and values. --}}
+read-out, with the rest under an Advanced fold. Every field keeps its name, type and values. M187: the named modifier
+fields went; the modifier guide lists what counts. --}}
 <div class="spycraft-check-dialog spycraft-check-dialog--quick">
 	<p class="hint">{{localize "spycraft.check.knowledgeHint"}}</p>
 
@@ -42,6 +43,7 @@ read-out, with the rest under an Advanced fold. Every field keeps its name, type
 			<input id="spycraft-knowledge-unnamed" type="number" name="unnamed" value="0" step="1">
 		</div>
 	</div>
+	{{> spycraft-modifier-guide}}
 
 	{{> spycraft-check-readout readoutHint="spycraft.check.readout.hint" noOdds=(or request fixedDc)}}
 
@@ -70,12 +72,6 @@ read-out, with the rest under an Advanced fold. Every field keeps its name, type
 				</select>
 			</div>
 		</div>
-		<fieldset class="spycraft-check-dialog__modifiers">
-			<legend>{{localize "spycraft.check.modifiersLegend"}}</legend>
-			{{#each modifierFields}}
-			<label><span {{#if hint}} data-tooltip="{{localize hint}}"{{/if}}>{{localize label}}</span> <input type="number" name="{{name}}" value="0"{{#if range}} min="{{range.min}}" max="{{range.max}}"{{/if}} step="1"></label>
-			{{/each}}
-		</fieldset>
 		{{#if interests}}
 		<div class="form-group">
 			<label for="spycraft-knowledge-interests">{{localize "spycraft.interests.related"}}</label>

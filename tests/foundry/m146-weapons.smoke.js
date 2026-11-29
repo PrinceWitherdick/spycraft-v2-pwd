@@ -202,7 +202,7 @@ describe("m146 weapons", () => {
 		await face(agent);
 		const gun = () => agent.items.get(boomerang.id);
 		expect(gun().system.quirks.returns).toBe(true);
-		const miss = await attack(agent, gun(), { discretionary: -40 }, 10);
+		const miss = await attack(agent, gun(), { unnamed: -4 }, 10);
 		expect(cardState(miss).attack.returns?.token, "the square it was thrown from").toBeTruthy();
 		await waitFor(() => gun().system.ready === "dropped", { message: "out of the hand once thrown" });
 		await rendered(miss, (element) => element.querySelector("[data-card-extra=catchBoomerang]"));
@@ -210,7 +210,7 @@ describe("m146 weapons", () => {
 		await waitFor(() => gun().system.ready === "drawn", { message: "caught" });
 		await rendered(miss, (element) => !element.querySelector("[data-card-extra=catchBoomerang]"));
 		stage("the thrower moved off the square");
-		const moved = await attack(agent, gun(), { discretionary: -40 }, 10);
+		const moved = await attack(agent, gun(), { unnamed: -4 }, 10);
 		await waitFor(() => gun().system.ready === "dropped", { message: "thrown again" });
 		await tokenOf(agent).document.update({ x: tokenOf(agent).document.x + canvas.scene.grid.size }, { animate: false });
 		const shown = await warningsDuring(() => clickCard(moved, "[data-card-extra=catchBoomerang]"));
@@ -228,7 +228,7 @@ describe("m146 weapons", () => {
 		const { agent, weapons: [boomerang] } = await armedAgent(["Boomerang"]);
 		const { combat } = await face(agent, { combat: true });
 		const gun = () => agent.items.get(boomerang.id);
-		const miss = await attack(agent, gun(), { discretionary: -40 }, 10);
+		const miss = await attack(agent, gun(), { unnamed: -4 }, 10);
 		const { combat: thrownIn, round } = cardState(miss).attack.returns;
 		expect([thrownIn, round], "the fight and round it was thrown in").toEqual([combat.id, combat.round]);
 		await waitFor(() => gun().system.ready === "dropped", { message: "out of the hand once thrown" });

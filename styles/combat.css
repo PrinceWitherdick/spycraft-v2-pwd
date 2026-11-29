@@ -625,10 +625,6 @@ core button is a block, so in a line of words each would stand on a line of its 
 	gap: 0.2rem 1rem;
 }
 
-.spycraft-attack-dialog .spycraft-check-dialog__modifiers.spycraft-attack-dialog__columns {
-	grid-template-columns: repeat(2, 1fr);
-}
-
 .spycraft-attack-dialog .spycraft-check-dialog__modifiers > label {
 	justify-content: space-between;
 }

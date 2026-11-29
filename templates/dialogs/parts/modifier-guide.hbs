@@ -1,0 +1,13 @@
+{{!-- The roll dialogs' modifier guide (M187; module/rules/modifier-guide.js): what modifies the roll, how much, and
+whether the game counts it, it's typed into Modifier, or it's a box under Advanced. Read-only, closed by default, and
+remembered per client (module/actions/check-dialog.js wireModifierGuide). The context's `guideRows` hold its words. --}}
+{{#if guideRows}}
+<details class="spycraft-check-dialog__guide">
+	<summary><span class="spycraft-check-dialog__guide-title">{{localize "spycraft.check.guide.title"}}</span></summary>
+	<table class="spycraft-check-dialog__guide-table">
+		<thead><tr><th scope="col">{{localize "spycraft.check.guide.what"}}</th><th scope="col">{{localize "spycraft.check.guide.amount"}}</th><th scope="col">{{localize "spycraft.check.guide.who"}}</th></tr></thead>
+		<tbody>{{#each guideRows}}<tr data-guide-row="{{key}}"><th scope="row">{{label}}</th><td>{{amount}}</td><td>{{who}}</td></tr>{{/each}}</tbody>
+	</table>
+	<p class="hint">{{localize "spycraft.check.guide.stacking"}}</p>
+</details>
+{{/if}}

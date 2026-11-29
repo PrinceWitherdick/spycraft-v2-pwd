@@ -9,6 +9,7 @@ import { modifierLabel } from "../chat/check-card.js";
 import { signed, t } from "../i18n.js";
 import { offStandard, readoutFormula, takeOutcome } from "../rules/check-readout.js";
 import { chanceOfSuccess } from "../rules/core-tables.js";
+import { modifierGuide } from "../rules/modifier-guide.js";
 import { SETTINGS, safeSetting, setSetting } from "../settings.js";
 
 /**
@@ -83,6 +84,98 @@ export function wireAdvancedFold(root, dialog, { setting = SETTINGS.checkAdvance
 }
 
 /**
+ * Show only the controls the chosen check takes (M187; module/rules/check-options.js checkOptionsShown): each element
+ * marked `data-option="<name>"` is shown or hidden as `read()` says, and a control hidden is put back to the value the
+ * template gave it (a tick as drawn, or a select's option marked selected), so nothing stale reaches the roll and a
+ * control that comes back reads as it first did. No event is sent for the reset.
+ * @param {HTMLElement} root The dialog's `.spycraft-check-dialog`.
+ * @param {() => Record<string, boolean>} read Which options the dialog as it stands shows.
+ * @returns {{refresh: () => void}} Works it out again, as after any change.
+ */
+export function wireCheckOptions(root, read) {
+	const options = [...root.querySelectorAll("[data-option]")];
+	const refresh = () => {
+		if (!options.length) return;
+		const shown = read();
+		for (const element of options) {
+			const show = shown[element.dataset.option] ?? true;
+			element.hidden = !show;
+			if (show) continue;
+			for (const control of element.matches("[name]") ? [element] : element.querySelectorAll("[name]")) {
+				if (control.type === "checkbox") control.checked = control.defaultChecked;
+				else if (control.tagName === "SELECT") {
+					const drawn = [...control.options].findIndex((option) => option.defaultSelected);
+					control.selectedIndex = Math.max(0, drawn);
+				}
+			}
+		}
+	};
+	return { refresh };
+}
+
+/**
+ * Say in the dialog when the check's mode hides its roll (M187): a secret or passive check posts blind, to the GC alone
+ * (p91). An active check, or one whose mode the GC's request or a group sets (which says so itself), shows nothing.
+ * @param {HTMLElement} root The dialog's `.spycraft-check-dialog`.
+ * @param {string} mode The mode the roll would be made in.
+ * @param {boolean} [forced=false] The mode is forced, and the dialog already says so.
+ */
+export function fillModeNote(root, mode, forced = false) {
+	const note = root.querySelector(".spycraft-check-dialog__mode-note");
+	if (!note) return;
+	const said = !forced && (mode === "secret" || mode === "passive");
+	note.hidden = !said;
+	note.textContent = said ? t(`spycraft.check.modeNote.${mode}`) : "";
+}
+
+/**
+ * A guide row's amount in words: "−4 to +4", "up to +5", "−2 / −6" or "Varies", with the error range it adds.
+ * @param {import("../rules/modifier-guide.js").GuideRow} row
+ * @returns {string}
+ */
+function guideAmount(row) {
+	const amount = row.form === "range" ? t("spycraft.check.guide.range", { min: signed(row.values[0]), max: signed(row.values[1]) })
+		: row.form === "upTo" ? t("spycraft.check.guide.upTo", { max: signed(row.values[0]) })
+			: row.form === "varies" ? t("spycraft.check.guide.varies")
+				: row.values.map((value) => signed(value)).join(" / ");
+	return row.error ? t("spycraft.check.guide.error", { amount, error: signed(row.error) }) : amount;
+}
+
+/**
+ * The modifier guide's rows in words, for a roll dialog's context (`guideRows`; templates/dialogs/parts/modifier-guide.hbs).
+ * @param {"check"|"knowledge"|"save"|"attack"} kind
+ * @returns {{key: string, label: string, amount: string, who: string}[]}
+ */
+export const guideRows = (kind) => modifierGuide(kind).map((row) => ({
+	key: row.key,
+	label: t(`spycraft.check.guide.rows.${row.key}`),
+	amount: guideAmount(row),
+	who: t(`spycraft.check.guide.${row.who}`)
+}));
+
+/**
+ * Wire the modifier guide's fold (M187): it opens as the player last left it, in any roll dialog, and fits the window
+ * to it. It holds no field, so it never counts as changed.
+ * @param {HTMLElement|null} root The dialog's `.spycraft-check-dialog`.
+ * @param {{setPosition?: Function}|null} dialog
+ */
+export function wireModifierGuide(root, dialog) {
+	const guide = root?.querySelector(".spycraft-check-dialog__guide");
+	if (!guide || !root.isConnected) return;
+	let byCode = false;
+	const open = Boolean(safeSetting(SETTINGS.modifierGuideOpen, false));
+	if (guide.open !== open) {
+		byCode = true;
+		guide.open = open;
+	}
+	guide.addEventListener("toggle", () => {
+		if (byCode) byCode = false;
+		else setSetting(SETTINGS.modifierGuideOpen, guide.open);
+		dialog?.setPosition?.({ height: "auto" });
+	});
+}
+
+/**
  * Fill the read-out with the roll as it stands.
  * @param {HTMLElement} root The dialog's `.spycraft-check-dialog`.
  * @param {object} input
@@ -119,7 +212,7 @@ export function fillReadout(root, { take = 0, bonus, modifiers = [], dc = null, 
 
 /**
  * Wire a roll dialog built on the quick roll's pieces (M185: the Knowledge, save and attack dialogs): its read-out, worked
- * out again on every change and keystroke, and its Advanced fold. A form built off the page (quickForm) shows nothing,
+ * out again on every change and keystroke, its Advanced fold, and its modifier guide (M187). A form built off the page (quickForm) shows nothing,
  * so nothing is wired for it.
  * @param {HTMLElement|null} root The dialog's `.spycraft-check-dialog--quick`.
  * @param {{setPosition?: Function}|null} dialog
@@ -131,6 +224,7 @@ export function fillReadout(root, { take = 0, bonus, modifiers = [], dc = null, 
 export function wireQuickDialog(root, dialog, { readout, setting }) {
 	if (!root?.isConnected) return () => {};
 	const fold = wireAdvancedFold(root, dialog, { setting });
+	wireModifierGuide(root, dialog);
 	const update = () => {
 		fillReadout(root, readout());
 		fold.refresh();

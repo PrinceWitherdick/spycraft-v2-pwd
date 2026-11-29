@@ -148,6 +148,7 @@
 .spycraft-check-dialog--quick .spycraft-check-dialog__odds,
 .spycraft-check-dialog__advanced-title,
 .spycraft-check-dialog__advanced-count,
+.spycraft-check-dialog__guide-title,
 .spycraft-check-dialog__group-title > span {
 	display: inline-block;
 	line-height: 1;
@@ -211,8 +212,10 @@ descenders, and the margin takes it away again, so the trimmed box still sits on
 	white-space: nowrap;
 }
 
-/* What the game set (a retry, a target's disposition), in view above the fold with an amber edge. */
-.spycraft-check-dialog__live {
+/* What the game set (a retry, a target's disposition) or decided (a hidden roll's mode, M187), in view above the fold
+with an amber edge. */
+.spycraft-check-dialog__live,
+.spycraft-check-dialog--quick .spycraft-check-dialog__mode-note {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
@@ -222,18 +225,32 @@ descenders, and the margin takes it away again, so the trimmed box still sits on
 	background: var(--spycraft-faint);
 }
 
+.spycraft-check-dialog--quick .spycraft-check-dialog__mode-note {
+	margin: 0;
+	color: inherit;
+	font-size: var(--font-size-12, 0.75rem);
+}
+
+.spycraft-check-dialog--quick .spycraft-check-dialog__mode-note[hidden],
+.spycraft-check-dialog--quick [data-option][hidden] {
+	display: none;
+}
+
 .spycraft-check-dialog__live-note {
 	color: var(--spycraft-check-muted);
 	font-size: var(--font-size-12, 0.75rem);
 }
 
-/* The fold: a rule above, its title and count in one row. Its caret is every fold's (agent-sheet-sections.css), at the
-right end and turning down as it opens (still under prefers-reduced-motion); the count stands just before it. */
-.spycraft-check-dialog__advanced {
+/* The fold, and the modifier guide's (M187): a rule above, the title (and the fold's count) in one row. The caret is
+every fold's (agent-sheet-sections.css), at the right end and turning down as it opens (still under
+prefers-reduced-motion); the Advanced fold's count stands just before it. */
+.spycraft-check-dialog__advanced,
+.spycraft-check-dialog__guide {
 	border-top: 1px solid var(--spycraft-rule);
 }
 
-.spycraft-check-dialog__advanced > summary {
+.spycraft-check-dialog__advanced > summary,
+.spycraft-check-dialog__guide > summary {
 	min-height: 2rem;
 	font-weight: bold;
 }
@@ -242,9 +259,54 @@ right end and turning down as it opens (still under prefers-reduced-motion); the
 	margin-left: 0;
 }
 
-.spycraft-check-dialog__advanced > summary:focus-visible {
+.spycraft-check-dialog__advanced > summary:focus-visible,
+.spycraft-check-dialog__guide > summary:focus-visible {
 	outline: 2px solid var(--spycraft-button-hover-edge);
 	outline-offset: 1px;
+}
+
+/* The guide: what modifies the roll, how much, and what to do about it, in hairline rows. A row's words may wrap. */
+.spycraft-check-dialog__guide-table {
+	width: 100%;
+	margin: 0 0 0.35rem;
+	border-collapse: collapse;
+	border: 0;
+	background: none;
+	font-size: var(--font-size-12, 0.75rem);
+}
+
+.spycraft-check-dialog__guide-table :is(th, td) {
+	padding: 0.3rem 0.4rem 0.3rem 0;
+	border: 0;
+	border-bottom: 1px solid var(--spycraft-rule);
+	background: none;
+	text-align: left;
+	vertical-align: middle;
+}
+
+.spycraft-check-dialog__guide-table thead th {
+	color: var(--spycraft-check-muted);
+	font-size: var(--font-size-11, 0.6875rem);
+	font-weight: bold;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
+.spycraft-check-dialog__guide-table tbody th {
+	font-weight: normal;
+}
+
+.spycraft-check-dialog__guide-table td:nth-child(2) {
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.spycraft-check-dialog__guide-table td:last-child {
+	color: var(--spycraft-check-muted);
+}
+
+.spycraft-check-dialog__guide > .hint {
+	margin: 0 0 0.35rem;
 }
 
 .spycraft-check-dialog__advanced-count {
@@ -309,31 +371,6 @@ right end and turning down as it opens (still under prefers-reduced-motion); the
 
 .spycraft-check-dialog__tags:empty {
 	display: none;
-}
-
-/* The typed modifiers, up to four boxes in a row with their names above. The attack dialog keeps its own columns (combat.css). */
-.spycraft-check-dialog--quick:not(.spycraft-attack-dialog) .spycraft-check-dialog__modifiers {
-	display: grid;
-	grid-template-columns: repeat(4, minmax(0, 1fr));
-	gap: 0.35rem;
-}
-
-.spycraft-check-dialog--quick:not(.spycraft-attack-dialog) .spycraft-check-dialog__modifiers label {
-	flex-direction: column;
-	align-items: stretch;
-	gap: 0.2rem;
-	min-width: 0;
-	font-size: var(--font-size-12, 0.75rem);
-}
-
-.spycraft-check-dialog--quick:not(.spycraft-attack-dialog) .spycraft-check-dialog__modifiers label > span {
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-
-.spycraft-check-dialog--quick:not(.spycraft-attack-dialog) .spycraft-check-dialog__modifiers input {
-	width: 100%;
 }
 
 /* The Hail Mary's ticks stand under the group's title, with no box of their own, drawn as the fold's other ticks. */

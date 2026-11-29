@@ -62,6 +62,7 @@ import { activeCampaign, cqbRangeOf } from "../campaign.js";
 import { catchPhraseOffer, isPlayerOrSpecial } from "../campaign-play.js";
 import { rangeBand } from "../../rules/campaign-qualities.js";
 import { coverOptions, formDialog, modifierFields, naturalD20, num, steadyAttributeMod } from "../check.js";
+import { guideRows } from "../check-dialog.js";
 import { CHEAP_SHOT_WEAKNESSES, UNDERWATER, attackBlock, conditionCosts } from "../../rules/conditions.js";
 import { hasCondition, hiddenFrom, removeStatuses } from "../conditions.js";
 import { answerTaunt, finalAttackBlock, rageBlock, tauntAllows } from "../condition-play.js";
@@ -564,9 +565,9 @@ export async function rollAttack(actor, {
 		armor: target?.actor.type === "vehicle" ? "M" : armor.armorType,
 		helmet: armor.helmet,
 		coverOptions: coverOptions(),
-		// The unnamed modifier stands above the Advanced fold, the named ones in it (M185).
+		// One unnamed modifier stands above the Advanced fold (M185); the guide says what the game counts itself (M187).
 		quickModifier: modifierFields(["unnamed"])[0],
-		modifierFields: modifierFields(["discretionary", "gear", "morale"]),
+		guideRows: guideRows("attack"),
 		untrained: !sighted.trained,
 		// Out of sight, the attack is made with Indirect (p302); the hint says whether that's trained.
 		indirect: indirectCapable,
@@ -596,8 +597,6 @@ export async function rollAttack(actor, {
 		// A trick chosen already, such as one whose move was made first (module/actions/style-moves.js, M69).
 		// A group attack's Burst (M154) is one of the basic tricks.
 		trickSelected: preset?.trick && (featTricks.some((rule) => rule.key === preset.trick) || tricks.includes(preset.trick)) ? preset.trick : "none",
-		// Accurate doubles an attack's boosting dice (p51, p65); the box covers other sources.
-		accurate: doublesDice(actor.system.doubledDice, { attack: true }),
 		grappling: isGrappling(actor),
 		matchGrade: Boolean(effects.matchGrade),
 		aimed,
@@ -993,15 +992,14 @@ export async function rollAttack(actor, {
 			convert: Boolean(form.convert),
 			calledShot: { armor: form.armor ?? "", helmet: Boolean(form.helmet) },
 			surfaces: Math.min(num(form.surfaces), bounceLimit(actor)),
-			discretionary: num(form.discretionary),
-			gear: num(form.gear),
+			// The dialog asks for one unnamed modifier (M187); the game counts the named ones and the ranges' sources.
 			unnamed: num(form.unnamed),
 			// Violent widens every threat range by 2 (p410).
 			// A chase's Attack Advantage chosen more than once widens it too (p369).
-			threatIncrease: num(form.threatIncrease) + campaign.attackThreat + attackRules.threat + (chase?.edge?.threat ?? 0),
+			threatIncrease: campaign.attackThreat + attackRules.threat + (chase?.edge?.threat ?? 0),
 			// All thumbs widens the error range of every attack made with a weapon (p448); clumsy after moving widens it
 			// too (p448), and a Disarm's own +2 comes with its action (p358). Diurnal and nocturnal cost 4 in the wrong light (p449–450).
-			errorIncrease: num(form.errorIncrease) + (weapon && actor.system.allThumbs ? ALL_THUMBS_ERROR : 0)
+			errorIncrease: (weapon && actor.system.allThumbs ? ALL_THUMBS_ERROR : 0)
 				+ standing.npc.errorIncrease + attackRules.error + heatError + confused
 				+ (underwater && kind === "melee" ? UNDERWATER.meleeError : 0) + (underwater && kind === "explosive" ? UNDERWATER.explosiveError : 0)
 				// A Shoddy Item event's, sabotage's and a fault's error range (p130, p405).
@@ -1017,7 +1015,7 @@ export async function rollAttack(actor, {
 			// Both Guns Blazing takes a handgun's final attack penalty away (p86).
 			finalPenalty: finalFrom && !effects.noFinalPenalty ? FINAL_ATTACK[finalFrom].penalty : 0,
 			// Adjusted fire's morale with an indirect attack at the same target (p302).
-			morale: num(form.morale) + (indirect ? adjustedMorale : 0)
+			morale: indirect ? adjustedMorale : 0
 		}
 	});
 
@@ -1178,8 +1176,8 @@ export async function rollAttack(actor, {
 		...(effects.hitInitiative > 0 ? { hitFluid: { value: effects.hitInitiative, label: attackRules.applied.find((rule) => rule.key === "hitInitiative")?.name ?? "" } } : {}),
 		// A standard NPC's threats stay threats unless it's treacherous (p331).
 		noCritical: actor.type === "npc" && !actor.system.special && !actor.system.treacherous,
-		// Accurate rolls 2 dice a boost (p51, p65); the box stands for any other ability that does.
-		perDie: form.doubled || doublesDice(actor.system.doubledDice, { attack: true, firstRound: firstRound() }) ? 2 : 1,
+		// Accurate, and every other ability that does, rolls 2 dice a boost (p51, p65).
+		perDie: doublesDice(actor.system.doubledDice, { attack: true, firstRound: firstRound() }) ? 2 : 1,
 		// Bloodbath makes a player or special character's threat on a hit a critical unless they pay (p408).
 		autoCritical: activeCampaign().autoCriticals && isPlayerOrSpecial(actor),
 		...(catchPhrase ? { catchPhrase } : {}),

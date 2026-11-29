@@ -35,6 +35,8 @@ export const SETTINGS = Object.freeze({
 	checkAdvancedOpen: "checkAdvancedOpen",
 	// The attack dialog's own (M185): its fold holds the attack's options, not a check's.
 	attackAdvancedOpen: "attackAdvancedOpen",
+	// Whether the roll dialogs' modifier guide opens, as the player last left it (M187); every roll dialog shares it.
+	modifierGuideOpen: "modifierGuideOpen",
 	// Whether a conflict outside combat reveals and resolves by itself (M160), and whether its nudges make a sound.
 	conflictAutoAdvance: "conflictAutoAdvance",
 	conflictSound: "conflictSound",
@@ -237,6 +239,7 @@ export function registerSettings() {
 	game.settings.register(SYSTEM_ID, SETTINGS.featView, { scope: "client", config: false, type: String, default: "list" });
 	game.settings.register(SYSTEM_ID, SETTINGS.checkAdvancedOpen, { scope: "client", config: false, type: Boolean, default: false });
 	game.settings.register(SYSTEM_ID, SETTINGS.attackAdvancedOpen, { scope: "client", config: false, type: Boolean, default: false });
+	game.settings.register(SYSTEM_ID, SETTINGS.modifierGuideOpen, { scope: "client", config: false, type: Boolean, default: false });
 	game.settings.register(SYSTEM_ID, SETTINGS.conflictLastStart, { scope: "client", config: false, type: Object, default: {} });
 	game.settings.register(SYSTEM_ID, SETTINGS.campaign, {
 		scope: "world",

@@ -45,8 +45,8 @@ describe("check-fields", () => {
 	it("makes a Cross-Check active by taking triple the time (p103)", async () => {
 		releaseTargets();
 		const agent = await makeActor("agent");
-		// The mode select's "active" alone leaves it secret.
-		const secret = await rollGcCheck(agent, "falsify", "disguise", { values: { mode: "active" } });
+		// Disguise is secret by its row, which sets the mode (M187).
+		const secret = await rollGcCheck(agent, "falsify", "disguise", { values: {} });
 		const active = await rollGcCheck(agent, "falsify", "disguise", { values: { crossCheck: true } });
 		expect(cardState(secret).mode).toBe("secret");
 		expect(cardState(active).mode).toBe("active");

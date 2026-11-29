@@ -90,7 +90,9 @@ describe("m113-costs", () => {
 	it("a chamber explosion destroys the gun, hurts the shooter for 2d6 and calls for a Fortitude save at DC 20 (p332)", async () => {
 		const { agent, pistol } = await range();
 		// Two more points of error range let 4 dice reach the last rows.
-		const card = await missBadly(agent, pistol, 4, { errorIncrease: 2 });
+		// A fault widens the pistol's error range by 2, where the game reads it (the dialog's Error range + went in M187).
+		await pistol.update({ "system.fault": { error: 2 } });
+		const card = await missBadly(agent, pistol, 4);
 		const vitality = agent.system.vitality.value;
 		const count = game.messages.size;
 		await applyMiss(card, "chamberExplosion");
@@ -104,7 +106,9 @@ describe("m113-costs", () => {
 
 	it("a stray hit's damage card goes to the token the GC targets (p332)", async () => {
 		const { agent, foe, bystander, pistol } = await range();
-		const card = await missBadly(agent, pistol, 2, { errorIncrease: 1 });
+		// A fault widens the pistol's error range by 1 (the dialog's Error range + went in M187).
+		await pistol.update({ "system.fault": { error: 1 } });
+		const card = await missBadly(agent, pistol, 2);
 		releaseTargets();
 		tokenOf(bystander).setTarget(true, { releaseOthers: true });
 		let count = game.messages.size;
@@ -114,7 +118,7 @@ describe("m113-costs", () => {
 
 		stage("with nobody targeted, the GC picks from those in reach of the foe shot at (M151)");
 		tokenOf(foe).setTarget(true, { releaseOthers: true });
-		const second = await missBadly(agent, pistol, 2, { errorIncrease: 1 });
+		const second = await missBadly(agent, pistol, 2);
 		releaseTargets();
 		fillNext({ choice: tokenOf(bystander).id });
 		count = game.messages.size;
