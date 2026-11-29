@@ -536,6 +536,18 @@ export function kitGradeForCaliber(caliber) {
 	return Math.min(3, Math.max(1, caliber));
 }
 
+/** The tags that make a check use gear: Gear and Gear Only (p103). */
+export const GEAR_TAGS = Object.freeze(["GER", "GRO"]);
+
+/**
+ * Whether a check is made with gear, so its gear grade matters (p103): it carries a gear tag, or its row names gear it
+ * benefits from besides (`gearBonus`).
+ * @param {{gearBonus?: unknown}|null} row
+ * @param {string[]} [tags] The tags it carries as made; the row's by default.
+ * @returns {boolean}
+ */
+export const takesGear = (row, tags = row?.tags ?? []) => Boolean(row?.gearBonus) || tags.some((tag) => GEAR_TAGS.includes(tag));
+
 /**
  * What a check's gear means for the roll (p103, p215). A Gear (GER) check
  * without its gear takes −4; a Gear Only (GRO) check fails outright.
@@ -545,8 +557,7 @@ export function kitGradeForCaliber(caliber) {
  * @returns {{gear: number, cap: number, fails: boolean}}
  */
 export function gearTagEffect({ tags, grade }) {
-	const gear = tags.includes("GER") || tags.includes("GRO");
-	if (!gear) return { gear: 0, cap: 0, fails: false };
+	if (!tags.some((tag) => GEAR_TAGS.includes(tag))) return { gear: 0, cap: 0, fails: false };
 	if (grade <= 0) return { gear: tags.includes("GER") ? NO_GEAR_PENALTY : 0, cap: 0, fails: !tags.includes("GER") };
 	const kit = KIT_GRADES[Math.min(3, grade)];
 	return { gear: kit.bonus, cap: kit.cap, fails: false };

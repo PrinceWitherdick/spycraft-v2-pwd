@@ -18,6 +18,13 @@ import { WEAPON_CATEGORIES } from "./weapons.js";
 /** Firing into melee, or while in it: −4 and +2 error range, each (p330). */
 export const MELEE_FIRE = Object.freeze({ penalty: -4, error: 2 });
 
+/** Aim and Brace each give +1, unnamed, so they stack (p356). */
+export const AIM_BONUS = 1;
+export const BRACE_BONUS = 1;
+
+/** A flanking attacker's bonus: +2 with an unarmed or melee attack, +1 with a ranged one (p343). */
+export const FLANKING_BONUS = Object.freeze({ melee: 2, ranged: 1 });
+
 /** Switching lethal and subdual damage costs −4 (p347). */
 export const CONVERT_PENALTY = -4;
 
@@ -484,15 +491,18 @@ export function maxIncrements(category, thrown, strMod = 0) {
 	return SHORT_FIREARMS.includes(category) ? 5 : 10;
 }
 
+/** The usual penalty per range increment beyond the first (p349). */
+export const RANGE_STEP = 2;
+
 /**
  * The range penalty (p349): −2 per increment beyond the first, or −3 for a
  * mortar or rocket launcher (p317, module/rules/weapon-handling.js rangeStep).
  * @param {number} distance In feet.
  * @param {number|null} increment
- * @param {number} [step=2] The penalty per increment.
+ * @param {number} [step=RANGE_STEP] The penalty per increment.
  * @returns {{penalty: number, increments: number}}
  */
-export function rangePenalty(distance, increment, step = 2) {
+export function rangePenalty(distance, increment, step = RANGE_STEP) {
 	if (!increment || !(distance > 0)) return { penalty: 0, increments: 1 };
 	const increments = Math.max(1, Math.ceil(distance / increment));
 	return { penalty: increments > 1 ? -step * (increments - 1) : 0, increments };
@@ -643,9 +653,9 @@ export function assembleAttack({
 		{ label: "reach", value: has("RCH") && options.reachAdjacent && !feat.noReachPenalty ? REACH_ADJACENT_PENALTY : 0 },
 		{ label: "improvised", type: "gear", value: options.improvised && !feat.noImprovisedPenalty ? IMPROVISED.attack : 0 },
 		// Aim and Brace are unnamed and stack; Aim helps Standard Attacks, Brace those and Autofire (p356).
-		{ label: "aim", value: options.aim && action === "standardAttack" ? 1 + (feat.aimBonus ?? 0) : 0 },
-		{ label: "brace", value: options.brace && (action === "standardAttack" || autofire) ? 1 : 0 },
-		{ label: "flanking", value: options.flanking ? (ranged ? 1 : 2) + (feat.flankBonus ?? 0) : 0 },
+		{ label: "aim", value: options.aim && action === "standardAttack" ? AIM_BONUS + (feat.aimBonus ?? 0) : 0 },
+		{ label: "brace", value: options.brace && (action === "standardAttack" || autofire) ? BRACE_BONUS : 0 },
+		{ label: "flanking", value: options.flanking ? FLANKING_BONUS[ranged ? "ranged" : "melee"] + (feat.flankBonus ?? 0) : 0 },
 		{ label: "target", value: options.target ?? 0 },
 		{ label: "conditions", value: options.conditions ?? 0 },
 		{
