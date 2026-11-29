@@ -433,10 +433,10 @@ registerCardChange({
   can roll for an absent player. The button opens the usual check, save or Knowledge dialog
   (`request` option on `rollSkillCheck`, `promptSave`, `rollKnowledgeCheck`):
   - The GC's values are fixed. The DC shows as text, the check list holds only the requested check,
-    and a forced mode replaces the mode choice.
+    and a forced mode sets the roll's mode, the one way to choose it since M187.
   - The player still picks focus, forte, synergy, gear, Hail Mary and interests.
-  - The adjustments feed `threatIncrease`/`errorIncrease` and the discretionary modifier, which
-    stacks with the player's own and is clamped as usual.
+  - The adjustments feed `threatIncrease`/`errorIncrease` and the discretionary modifier, the roll's only one since
+    M187, clamped as usual.
   - The check card links back through `check.rollRequest` and notes that the GC asked for it.
 - **The pop-up.** Posting the card also sends the `spycraft-v2-pwd.rollRequest` user query to each
   agent's player (`answererFor`, as a stand off does). The query isn't awaited. The player gets Roll
@@ -1468,6 +1468,20 @@ check card import none of the features:
   targeting readout's estimate (`module/actions/attack-dialog.js`), and its fold keeps its own `attackAdvancedOpen`. A
   control that starts set as standard says so with `data-standard` (the attack's Finesse box). `applies` and `context` are given the dialog's
   input: the roller, the skill, the checks offered, the request, the tags gained, the conflict and the group.
+- **What the dialog shows by check** (M187): the player picks no mode. `checkModeFor` takes the row's own (an untyped
+  check's is active), and only a GC's request or a group forces another; the mode note under the check says when the
+  roll would post blind. A control marked `data-option` (crossCheck, useDisposition, gearGrade, bribeInstead, buildSize,
+  hailMaryActive) is shown as `checkOptionsShown` (`module/rules/check-options.js`) says for the chosen check, with the
+  same tests the roll makes; `wireCheckOptions` hides it and puts it back to its standard value before the read-out
+  and the fold's count. Forte is one box (only one counts, p100). The named modifier fields, Doubled action dice and
+  the attack's Threat range + and Error range + went: the game counts their sources (kits, conditions, ranks, rules,
+  `doublesDice`, a weapon's `addedError`), a GC's request still brings a discretionary modifier, and one unnamed
+  Modifier takes the rest.
+- **The modifier guide** (M187): `modifierGuide(kind)` (`module/rules/modifier-guide.js`) gives each roll dialog's
+  rows (what, how much from the rules' own constants, the page, and whether it's counted, typed or a box under
+  Advanced); `guideRows` words them and the `spycraft-modifier-guide` partial draws them as a fold under the Modifier
+  row in the skill check, Knowledge, save and attack dialogs. `wireModifierGuide` opens it as the client setting
+  `modifierGuideOpen` says; it holds no field, so the Advanced fold never counts it.
 - **Card fields** (`registerCardFields` in `module/chat/check-card.js`): a provider is given the roller, the card's
   state and, for a skill check, what its roll knows (`{featRules, rules, ruleContext, ticked, quick, usesLeft}`; `{}`
   on any other card), and returns fields for the new card, which the state rolled overrides. `rolledFromDialog`
@@ -7418,6 +7432,18 @@ descends.
   owner), `hotbarDrop` (`macroData`: a weapon → `quickAttack`, a panel action → `combatAction`; one macro per key, by
   the `turnMacro` flag), the token HUD's button, and keybindings (Alt+T, Alt+A, Alt+E; unarmed, second weapon, Press
   and Reload unbound). The smoke harness turns `turnPanelOpens` off for the run.
+- **Once a fight, and folds (M186).** `onTurnChange` runs on `turnPanelStep` (`module/rules/turn-panel.js`), with the
+  module's `auto` state (`{ combatId, opened }`, forgotten on a reload): the panel opens (`open`, or the GC's
+  `openFollow`) on the user's first turn of a fight and otherwise only follows while `FluidInitiativeApp.isOpenFor` says
+  one is on screen. `follow` renders without `force`, since core's forced render maximizes and brings to front, and
+  never makes the window. The player's notice and sound come on every own turn, whatever `turnPanelOpens` says. The
+  hidden client setting `turnPanelState` (`turnPanelRecord`, `saveTurnPanel`, a one-level merge into `folds`) keeps the
+  folds the user opened and the window's last `left`/`top`, read in the constructor (clamped to the viewport) and
+  written in `_onClose`. The template draws a strip, the movement, an attention block and the weapons, then four
+  `details[data-fold]` (`attacks`, `move`, `prepare`, `initiative`; `move` and `prepare` are inline partials, drawn
+  outside `.spycraft-turn` before the fight starts). `foldStates` gives each summary's state and `needed`; a needed
+  fold is drawn open and its toggles aren't saved, and the open state comes from the context on every render, never
+  the DOM. Closed folds keep their controls in the DOM.
 - **Quick attacks.** `rollAttack`'s `quick` passes `formDialog`'s `quick`, which renders the form off the page, runs
   its render wiring with a stand-in dialog and reads it with `FormDataExtended`, as DialogV2.input would; the shotgun's
   fire-or-club question is skipped (fire). Shift-click on a sheet's attack button, a readout row

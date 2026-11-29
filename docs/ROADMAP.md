@@ -6614,5 +6614,65 @@ with a rifle 867 → 412 / 804px. Smoke-tested (new `layout`, `rolls` and `comba
 text-centring skill and the layout audit ran on all three, closed and open, at 1×, 1.25× and 1.5× in both themes with
 no finding.
 
+## M186: The turn panel, quieter and in layers (built, 2026-11-28)
+Alex's two complaints about M153's turn panel (`FluidInitiativeApp`), from `PLAN-turn-panel.md`.
+- **It opens once a fight.** `onTurnChange` (`module/actions/turn.js`) runs on the pure `turnPanelStep`
+  (`module/rules/turn-panel.js`): the panel opens itself on the user's first turn of a fight, and after that only keeps
+  up while it's open. `FluidInitiativeApp.follow` renders the GC's follow window without `force`, so it neither
+  un-minimizes nor comes forward, and never makes a window; `openFollow` makes it, and `isOpenFor` says whether one is
+  on screen. Closed, it stays closed for the fight; Alt+T, the tracker's bolt, the token HUD and the sheet's menu still
+  open and raise it. A player's every turn brings the notice and sound, now even with `turnPanelOpens` off. A reload
+  forgets that it opened, so it opens once more.
+- **It shows less at once.** Always shown: a strip (the count as an ink chip on its boxed number, an arrow to the count
+  once modifiers are pending, the half-action pips, Acting now or Waiting), the movement in three facts, what needs
+  attention (reminders, bad ones first, conditions, Undo, the exerted tick, behind an edge that's red when a reminder
+  is) and the weapons. The rest sits in four folds, each with its state on the summary: Special attacks (and the stand
+  off tick), Move and stance (stances, maneuvers, Withdraw), Prepare and defend (Aim, Brace, Anticipate, Diversion,
+  defences, Ready or Trigger and Cancel, Regroup, Refresh) and Initiative (the bonus, the GC's raise, Press, Delay, a
+  Joint Action, the round's modifiers, quick events and a typed one). `foldStates` gives each fold's state and holds
+  Prepare open for a Ready and Initiative for a Press owed, without saving. A fold the user opens is kept on this client
+  in the hidden `turnPanelState` setting, with where the window last stood. Every control keeps its `data-action`,
+  dataset and hotbar drag, and stays in the DOM in a closed fold.
+- The window's title is "Turn: {name}". Six keys left unused went.
+Heights (before → after): a plain turn 1190 → 411px; the layout test's turn (six conditions, nine reminders, two
+weapons, a modifier pending) 1608 → 935px with the folds closed (58%), 1652px open. Smoke-tested (`m153-turn`: the
+first test rewritten as "opens once and then only keeps up", two added for the folds and the strip; `layout`'s M153 test
+audits the folds closed and open; then `smoke:all`); the text-centring skill ran on the strip's chips, the summaries,
+the tags and the buttons, folds closed and open, at 1×, 1.25× and 1.5× in both themes with no finding.
+
+## M187: Fewer options in the roll dialogs, and a modifier guide (built, 2026-11-28)
+Alex found the skill check and attack dialogs too complicated, from `PLAN.md`.
+- **Check type went.** It mattered only for an untyped check and the two rows listing active and secret (Chemistry,
+  Fabrication); the other 98 scripted checks ignored it. The player now picks no mode: the row sets it (Chemistry and
+  Fabrication take their first, active; an untyped check is active), and the mode note under the check says when the
+  roll posts blind. A GC who wants a secret or passive check asks with Request a Roll, which forces the mode, as a group
+  does. (A "Roll in secret" box for the untyped and two-mode cases was built first and dropped the same day at Alex's
+  word: a secret check is the GC's call, since its point is that the character can't tell how it went.)
+- **Cut:** the named modifier fields (discretionary, gear, morale, extra synergy) in the skill check, Knowledge and save
+  dialogs; Doubled action dice (`doubleBoost` and `doublesDice` cover every source; `doubleBoost` is check-scoped, so
+  attacks have only `doublesDice`); the attack's discretionary, gear, morale, Threat range + and Error range +. A GC's
+  request still adds its discretionary modifier. Forte is a box, since only one counts (p100).
+- **Shown by check** (`checkOptionsShown`, wired by `wireCheckOptions`, hidden controls reset before the read-out and
+  the fold's count): Cross-Check made active, the target's disposition (DSP), Gear (GER, GRO or `gearBonus`,
+  now one test, `takesGear` in `module/rules/gear.js`), Bribe instead (BRB), Size (a sized Project Investment) and Hail
+  Mary's active (any roll not active, forced or not, as `assembleCheck` allows).
+- **The modifier guide** (`module/rules/modifier-guide.js`, partial `spycraft-modifier-guide`, client setting
+  `modifierGuideOpen`): a read-only fold under Modifier in all four dialogs. Amounts come from the rules' constants
+  (`AIM_BONUS`, `BRACE_BONUS`, `FLANKING_BONUS` and `RANGE_STEP` now exported from `module/rules/combat.js`). Pages
+  checked: p94, p98, p100, p101, p103, p303, p330, p342, p343, p347, p349, p356, p459.
+- The attack's Options group split into "As the map stands" and "How you attack"; its Bonuses group went, the
+  trade-offs moving to This attack.
+- Controls in a plain Athletics check's fold (4 ranks): 12 before, 4 after (Roll or take, Multi-tasking, Synergy, Hail
+  Mary's cap); 5 with no ranks. The attack's fold: 6 fewer.
+- Departures: numbered M187 (M186 was the turn panel); the attack's group titles sit under `spycraft.check.groups`
+  beside the others; the layout audit doesn't measure a table's cells or a fold's summary, so the layout tests assert
+  the guide's rows are drawn and a temporary batch measured the cells, the guide's title, the mode note and the ticks.
+- Tests rewritten: `rolls` doubled boost (now a feat's `doubleBoost`), the save's and M184's typed modifiers, M185's
+  Knowledge synergy; `check-fields` Cross-Check (no mode select); `m146-weapons` (an unnamed −4, as the clamped
+  discretionary −40 was); `m113-costs` (a weapon fault's error range for Error range +). New: `rolls` "the roll dialog
+  shows only what the check takes (M187)"; `layout`'s M184 test draws Coercion (disposition and Gear) and the guide,
+  M185's opens each dialog's guide. Smoke: the plan's batches, then `smoke:all` (0 failed, 7 known flakes). Centring:
+  1,116 pieces in five dialog states, both themes, at 1×, 1.25× and 1.5×, no finding (the mode note −1px, at the limit).
+
 ## Before going public
 See "Before any public release" in `docs/LEGAL.md`, and M54's rename. The Spycraft name is Product Identity.

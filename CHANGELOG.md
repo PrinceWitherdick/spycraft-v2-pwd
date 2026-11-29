@@ -154,6 +154,21 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
   has a read-out of the roll (an attack's against the target's Defense, unless the GC hides it) and folds the rest under
   Advanced. The attack's options, such as aiming, bracing and flanking, open its fold when the map or gear sets one.
   The attack dialog remembers its fold apart from the other three, which share one.
+- Fewer options in the roll dialogs, and a modifier guide (M187):
+  - The Check type select is gone. Each check is active, secret or passive as the book says (an untyped check is
+    active), and the dialog says so under the check when the roll will go to the GC alone. A GC who wants a secret or
+    passive roll asks for one with Request a Roll.
+  - The named modifier fields (discretionary, gear, morale, extra synergy), Doubled action dice, and the attack's
+    Threat range + and Error range + are gone. The game already counts their sources: kits, conditions, ranks, feats
+    and abilities, a weapon's faults. A GC's request still brings its own discretionary modifier, and one Modifier
+    field takes anything else.
+  - A box the chosen check doesn't take is hidden and reset: Bribe instead, Gear, the target's disposition, a
+    Cross-Check made active, an item's Size, and Hail Mary's 4-die active. Forte is one box.
+  - "What modifies this roll", a fold under the Modifier field in the skill check, Knowledge, save and attack dialogs,
+    lists each modifier, its size, and whether it's counted for you, typed in, or a box under Advanced. It opens as
+    each player last left it.
+  - The attack's options are split into "As the map stands" (aim, brace, flanking, melee fire) and "How you attack"
+    (hands, thrown, finesse, switching damage, improvised, sneak).
 - Skill checks, saves and contests as chat cards with action dice, threats and errors (M2).
 - What skill checks do: Medicine and recovery, social checks, morale and crowds, bluffing and cheating,
   lingering results, skill tags, the body, vehicles and deception, and talking across lines (M26, M27, M36–M38,
@@ -270,6 +285,14 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
     typed in.
   - The stand off question has a "don't ask me this fight" tick, and the GC's NPCs aren't asked unless their panel
     says to.
+- The turn panel, quieter and in layers (M186):
+  - It opens itself once a fight, on your first turn. After that it keeps up with the turns where it is, without
+    coming to the front or springing open when minimized, and if you close it, it stays closed until you open it again.
+    A player still gets the notice and sound on each of their turns, even with the panel's own setting off.
+  - It shows the count, the half actions and whose turn it is in a strip at the top, then the movement, anything that
+    needs attention and the weapons. Special attacks, Move and stance, Prepare and defend, and Initiative fold away,
+    each saying in a word what's going on inside (Readied, Prone, Press first…). A fold you open stays open, and a
+    Ready or a Press owed opens its fold until it's dealt with. The window opens where you last left it.
 - Applying hits (M152):
   - Players apply their own hits from the damage card, and hits on their own characters from the GC's, through the
     GC's client. A world setting turns this off, or applies a player's hit as the damage is rolled. Areas, cover,

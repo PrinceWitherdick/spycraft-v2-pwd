@@ -24,6 +24,7 @@ import { CHECK_MODES, CHECKS } from "../module/rules/checks-table.js";
 import { CLASS_TABLE_NUMBERS } from "../module/rules/classes.js";
 import { GROUP_MODES, GROUP_ROLES, TEAM_NEEDS } from "../module/rules/group-checks.js";
 import { MODIFIER_TYPES } from "../module/rules/modifiers.js";
+import { GUIDE_KINDS, GUIDE_WHO, modifierGuide } from "../module/rules/modifier-guide.js";
 import { OPEN_KEYS } from "../module/rules/grants.js";
 import { WEALTH_STATS } from "../module/rules/wealth.js";
 import { GEAR_KINDS } from "../module/rules/gear-kinds.js";
@@ -36,7 +37,7 @@ import { GEAR_FLAGS, GEAR_LINKS, gearColumnLabels } from "../module/sheets/gear-
 import { ATTACK_ACTIONS, ATTACK_MODIFIER_LABELS, ATTACK_TRICKS, COVER_LEVELS, CRITICAL_MISSES, ENCOUNTER_DISTANCES, FINAL_ATTACK } from "../module/rules/combat.js";
 import { AMMO_KINDS, AMMO_LOADS } from "../module/rules/ammo.js";
 import { CONDITIONS } from "../module/rules/conditions.js";
-import { MOVE_BANDS, PANEL_STANCES } from "../module/rules/turn-panel.js";
+import { MOVE_BANDS, PANEL_STANCES, TURN_FOLDS } from "../module/rules/turn-panel.js";
 import { HEALTH_WORDS, NPC_HEALTH_MODES } from "../module/rules/crowd.js";
 import { DIAL_LEVELS, NOTE_LEVELS } from "../module/rules/dials.js";
 import { TIP_LINE_KEYS } from "../module/rules/condition-tips.js";
@@ -196,6 +197,9 @@ describe("localization", () => {
 		...under("check.types", Object.keys(MODIFIER_TYPES)),
 		...under("check.modifiers", CHECK_MODIFIER_LABELS),
 		...under("check.cantTake", TAKE_REFUSALS),
+		// The roll dialogs' modifier guide (M187): each row's words and what to do about it.
+		...under("check.guide.rows", [...new Set(GUIDE_KINDS.flatMap((kind) => modifierGuide(kind).map((row) => row.key)))]),
+		...under("check.guide", GUIDE_WHO),
 		...under("dice.gcDie", Object.keys(GC_DICE)),
 		...under("group.modes", GROUP_MODES),
 		...under("group.roles", GROUP_ROLES),
@@ -496,6 +500,7 @@ describe("localization", () => {
 		...under("turnPanel.reminders", ["mustPress", "splitCheck", "taunted", "readied", "aiming", "aimLost", "refreshing", "bleeding", "burning", "holdingBreath"]),
 		...["undo", "undone"].flatMap((part) => under(`turnPanel.${part}`, ["press", "delay"])),
 		...under("turnPanel.undoRefused", ["none", "moved", "acted"]),
+		...under("turnPanel.folds", TURN_FOLDS),
 		...under("turnPanel.actions", Object.keys(PANEL_STANCES)),
 		...["turnPanel", "attackStarred", "endTurn", "attackUnarmed", "attackSecondary", "press", "reload"].flatMap((key) => under(`keybindings.${key}`, ["name", "hint"])),
 		...["turnPanelOpens", "turnPanelSound"].flatMap((key) => under(`settings.${key}`, ["name", "hint"])),

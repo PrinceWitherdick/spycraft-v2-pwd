@@ -13,10 +13,13 @@ dropped. M154 is planned (off hold, after Alex has played on it). The feat tree 
 window) built and smoke-tested. M166 (Dramatic Conflicts from the GC Toolkit, `docs/plans/m166-toolkit-conflicts.md`) is built and
 smoke-tested (`gm-toolkit` and `layout` batches, 2026-11-27).
 M167–M175 (Alex's UI list of 2026-11-27) are built and smoke-tested. M176–M182 (the agent file's tabs rebuilt as
-design A, "Ledger", `PLAN.md`, `docs/design/mockups/agent-file-tabs.html`) are built and smoke-tested. M183 (more of the
+design A, "Ledger", `PLAN.md` in git history at `c9c7558e`, `docs/design/mockups/agent-file-tabs.html`) are built and
+smoke-tested. M183 (more of the
 book's pictures from the GC's import, `PLAN-book-pictures.md`) is built and smoke-tested. M184 (the skill check dialog
 as a quick roll with an Advanced fold, `PLAN-check-dialog.md`, `docs/design/mockups/check-dialog.html` option A) is built
 and smoke-tested, and M185 (the Knowledge, save and attack dialogs on the same pattern) is built and smoke-tested.
+M186 (the turn panel opening once a fight and drawn in folds, `PLAN-turn-panel.md`) is built and smoke-tested.
+M187 (fewer options in the roll dialogs, shown by the chosen check, and a modifier guide, `PLAN.md`) is built and smoke-tested.
 Nothing has been released yet. M54's release tooling is in place, but the rename the Spycraft name needs waits on the
 IP owners, and Alex handles that.
 
@@ -151,6 +154,6 @@ against the next entry in a row. The rules are in `docs/design/classic-style.md`
 - `docs/design/classic-style.md`: the Classic sheets' style guide (tokens and shared pieces in `styles/classic.css`).
 - `docs/design/ops-style.md`: the ops look's style guide, for the Intel Phase window, the mission globe and the
   Toolkit's Intel files (tokens and shared pieces in `styles/ops.css`).
-- `docs/ROADMAP.md`: milestones M0–M185.
+- `docs/ROADMAP.md`: milestones M0–M187.
 - `CHANGELOG.md`: what each release holds.
 - `docs/LEGAL.md`: the OGL and Product Identity rules.

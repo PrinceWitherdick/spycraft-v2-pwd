@@ -1656,7 +1656,10 @@ describe("layout", () => {
 				const fold = root.querySelector(".spycraft-check-dialog__advanced");
 				drawn = {
 					retry: Boolean(root.querySelector(".spycraft-check-dialog__live [name=retry]")),
-					disposition: Boolean(root.querySelector(".spycraft-check-dialog__live [name=useDisposition]")),
+					// Bind reads no disposition, so its row is hidden (M187); Coercion draws it below.
+					disposition: Boolean(root.querySelector("[data-option=useDisposition]")?.hidden),
+					// Bind is a secret check, so the dialog says so.
+					modeNote: !root.querySelector(".spycraft-check-dialog__mode-note").hidden,
 					closed: !fold.open
 				};
 				audit("quick roll, closed", element, "closed");
@@ -1671,10 +1674,29 @@ describe("layout", () => {
 				await pause(150);
 				drawn.table = !root.querySelector("[data-dc-table]").hidden;
 				audit("quick roll, Swim", element, "open");
+				// The modifier guide open (M187), audited with the rest. Its summary and its table's cells are no chip, tick or
+				// flex row of entries, so the audit doesn't measure them; the text-centring skill's run checks them instead.
+				const guide = root.querySelector(".spycraft-check-dialog__guide");
+				guide.open = true;
+				await pause(150);
+				audit("quick roll, the guide open", element, "open");
+				drawn.guide = [...guide.querySelectorAll("tbody tr")].filter((row) => row.getClientRects().length).length > 5;
 			});
 			await rollSkillCheck(agent, "athletics", { check: "bind" });
 			expect(drawn, "the dialog answered").toBeTruthy();
-			expect(drawn).toEqual({ retry: true, disposition: true, closed: true, tag: true, feat: true, table: true });
+			expect(drawn).toEqual({ retry: true, disposition: true, modeNote: true, closed: true, tag: true, feat: true, table: true, guide: true });
+			// A Disposition-tagged Gear check draws the disposition row and the Gear select (M187).
+			let coercion = null;
+			answerDialog(async (_dialog, element) => {
+				const root = element.querySelector(".spycraft-check-dialog--quick");
+				const shown = (name) => !root.querySelector(`[data-option=${name}]`).hidden;
+				coercion = { disposition: shown("useDisposition"), gear: shown("gearGrade") };
+				root.querySelector(".spycraft-check-dialog__advanced").open = true;
+				await pause(150);
+				audit("quick roll, a Disposition check", element, "open");
+			});
+			await rollSkillCheck(agent, "intimidate", { check: "coercion" });
+			expect(coercion).toEqual({ disposition: true, gear: true });
 			releaseTargets();
 			answerDialog((_dialog, element) => {
 				expect(element.querySelector("[name=focus]"), "the Focus row").toBeTruthy();
@@ -1683,6 +1705,7 @@ describe("layout", () => {
 			await rollSkillCheck(agent, "drive");
 		} finally {
 			await setSetting("checkAdvancedOpen", false);
+			await setSetting("modifierGuideOpen", false);
 		}
 		expect(findings, listed(findings)).toEqual([]);
 		expect(measured.closed, "the pieces measured, closed").toBeGreaterThan(8);
@@ -1697,7 +1720,8 @@ describe("layout", () => {
 		const { rollAttack } = await import("../../module/actions/attack.js");
 		const { PISTOL, RIFLE, agentWithGear, pause, releaseTargets, setSetting, tokensDrawn, viewScene } = await import("./helpers.js");
 		const findings = [];
-		const measured = { closed: 0, open: 0 };
+		const measured = { closed: 0, open: 0, guide: 0 };
+		let guideTitles = 0;
 		const seen = [];
 		const audit = (where, element, kind) => {
 			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
@@ -1713,6 +1737,14 @@ describe("layout", () => {
 			fold.open = true;
 			await pause(150);
 			audit(`${name}, Advanced open`, element, "open");
+			// The modifier guide open as well (M187), its rows measured.
+			const guide = element.querySelector(".spycraft-check-dialog__guide");
+			expect(guide, `${name}'s modifier guide`).toBeTruthy();
+			guide.open = true;
+			await pause(150);
+			audit(`${name}, the guide open`, element, "guide");
+			guideTitles += [...guide.querySelectorAll("tbody tr")].some((row) => row.getClientRects().length) ? 1 : 0;
+			guide.open = false;
 			return undefined;
 		});
 		const agent = await agentWithGear([RIFLE, PISTOL]);
@@ -1741,12 +1773,15 @@ describe("layout", () => {
 			releaseTargets();
 			await setSetting("checkAdvancedOpen", false);
 			await setSetting("attackAdvancedOpen", false);
+			await setSetting("modifierGuideOpen", false);
 		}
 		expect(seen.map(({ name }) => name)).toEqual(["knowledge", "reflex save", "attack"]);
 		expect(seen.find(({ name }) => name === "attack").open, "the attack's fold opens with One hand ticked").toBe(true);
 		expect(findings, listed(findings)).toEqual([]);
 		expect(measured.closed, "the pieces measured, closed").toBeGreaterThan(8);
 		expect(measured.open, "the pieces measured, open").toBeGreaterThan(measured.closed + 8);
+		expect(measured.guide, "the pieces measured, the guide open too").toBeGreaterThanOrEqual(measured.open);
+		expect(guideTitles, "each dialog's guide drew its rows").toBe(3);
 	}, BUILDING);
 
 	// The Intel Phase window (M127, M131–M132), with a player's premade agent holding mission gear, a bundle offered
@@ -3003,11 +3038,32 @@ describe("layout", () => {
 			"system.refreshRound": combat.round
 		});
 		await postNote(actor, "Layout split check.", { flags: { splitCheck: { actor: actor.uuid, skill: "athletics", check: "climb", attribute: "str", combat: combat.id, round: 0 } } });
+		const { SYSTEM_ID } = await import("../../module/system-id.js");
+		const { frames, pause } = await import("./helpers.js");
+		await game.settings.set(SYSTEM_ID, "turnPanelState", {});
 		const app = await FluidInitiativeApp.open(combatant);
 		const panel = await waitFor(() => app.element?.querySelectorAll(".spycraft-turn__reminder").length >= 9 && app.element.querySelector(".spycraft-turn"), { message: "every reminder" });
 		expect(panel.querySelectorAll(".spycraft-turn__condition").length, "the conditions").toBeGreaterThan(2);
 		expect(panel.querySelectorAll(".spycraft-turn__weapon").length, "two weapons and unarmed").toBe(3);
-		audit("turn panel", app.element);
+		// A modifier pending, so the Initiative fold's state and the strip's next count are drawn too (M186).
+		app.element.querySelector("[data-action=event][data-event=terrain]").click();
+		await waitFor(() => app.element.querySelector(".spycraft-turn-strip__next"), { message: "the next count" });
+		// Past the debounced redraws the modifier sets off, which would draw the held folds open again.
+		await pause(200);
+		// The folds closed (the Ready and the Press owed hold two open; shut them for this), then all four open (M186).
+		const folds = () => [...app.element.querySelectorAll("details.spycraft-turn-fold")];
+		expect(folds().length, "four folds").toBe(4);
+		for (const fold of folds()) fold.open = false;
+		await frames();
+		const closed = auditLayout(app.element, { all: true }).length;
+		audit("turn panel, folds closed", app.element);
+		for (const fold of folds()) fold.open = true;
+		await frames();
+		const open = auditLayout(app.element, { all: true }).length;
+		audit("turn panel, folds open", app.element);
+		expect(closed, "measured with the folds closed").toBeGreaterThan(10);
+		expect(open, "more measured with them open").toBeGreaterThan(closed);
+		await game.settings.set(SYSTEM_ID, "turnPanelState", {});
 		thugToken.setTarget(true, { releaseOthers: true });
 		agentToken.control({ releaseOthers: true });
 		await refreshTargeting();
