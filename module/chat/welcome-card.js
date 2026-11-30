@@ -3,7 +3,7 @@ import { isSeedingGM } from "../macros.js";
 import { RECOMMENDED_FEATURES, featureStatus } from "../rules/recommended-modules.js";
 import { SETTINGS, getSetting, setSetting } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { appendControls, renderCard } from "./cards.js";
+import { appendControls, postSystemCard, renderCard } from "./cards.js";
 
 /**
  * The welcome card: whispered to the GCs the first time a world loads with
@@ -32,12 +32,7 @@ export async function postWelcome() {
 		text: t(`spycraft.welcome.features.${feature.key}.text`),
 		modules: feature.modules
 	}));
-	return ChatMessage.implementation.create({
-		speaker: { alias: game.system.title },
-		content: await renderCard("welcome-card", { system: game.system.title, features }),
-		whisper: game.users.filter((user) => user.isGM).map((user) => user.id),
-		flags: { [SYSTEM_ID]: { [FLAG]: true } }
-	});
+	return postSystemCard(FLAG, await renderCard("welcome-card", { system: game.system.title, features }));
 }
 
 /** Post the card once a world, from the active GC's client. A GC who deletes it keeps it deleted. */

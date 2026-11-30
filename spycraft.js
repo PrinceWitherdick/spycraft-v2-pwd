@@ -168,6 +168,7 @@ import { registerRetarget } from "./module/actions/retarget.js";
 import { registerGroupCard } from "./module/chat/group-card.js";
 import { registerTaskCard, startComplexTask } from "./module/chat/task-card.js";
 import { postWelcome, registerWelcomeCard } from "./module/chat/welcome-card.js";
+import { registerSessionCard } from "./module/chat/session-card.js";
 import { registerFeatRules, syncRules } from "./module/actions/feat-rules.js";
 import { registerCheckFeats } from "./module/actions/check-feats.js";
 import { registerOriginRules } from "./module/actions/origin-rules.js";
@@ -426,6 +427,8 @@ Hooks.once("init", () => {
 	registerTableEffects();
 	// The GCs are told once which free modules the system makes use of.
 	registerWelcomeCard();
+	// As the GC opens the world, a card with Start session on it, never two in a row.
+	registerSessionCard();
 	registerAmmo();
 	registerDamage();
 	// A deleted scene's timed effects leave Foundry's expiry registry (a core gap).

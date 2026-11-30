@@ -2549,6 +2549,7 @@
       "startSession": "Start session",
       "startSessionConfirm": "Refill the action dice of {names} to their Career Level's count, and set the GC's dice to 1 per agent plus 2 per point of Caliber? Unspent dice are lost.",
       "sessionStarted": "Session started: {count} agents refilled; the GC has {gc} dice.",
+      "sessionCard": "Ready to play? Start the session to refill the agents' action dice and the GC's.",
       "notEnough": "{name} needs {count} action dice but has {value}.",
       "gcNotEnough": "The GC needs {count} action dice but has {value}.",
       "notOwner": "You don't control {name}.",

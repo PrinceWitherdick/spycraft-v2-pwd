@@ -160,6 +160,19 @@ export function whisperTo({ self = true, owners = null } = {}) {
 }
 
 /**
+ * Whisper a card of the system's own to every GC.
+ * @param {string} flag The system flag that marks it, for its render hook.
+ * @param {string} content Its HTML.
+ * @returns {Promise<ChatMessage>}
+ */
+export const postSystemCard = (flag, content) => ChatMessage.implementation.create({
+	speaker: { alias: game.system.title },
+	content,
+	whisper: whisperTo({ self: false }),
+	flags: { [SYSTEM_ID]: { [flag]: true } }
+});
+
+/**
  * Post a one-line note, such as who rolled what, as a chat card.
  * @param {Actor|null} actor
  * @param {string} text
