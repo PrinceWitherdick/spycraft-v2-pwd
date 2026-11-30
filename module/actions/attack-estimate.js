@@ -80,7 +80,7 @@ function estimateAttack(actor, weapon, target, { situation, roller, standing, si
 	const category = system?.category ?? "unarmed";
 	const kind = attackKindOf(weapon?.system ?? { category });
 	const name = weapon?.name ?? "";
-	const base = { id: weapon?.id ?? "", name, bonus: 0, defense: null, cover: 0, modifiers: [], range: null };
+	const base = { id: weapon?.id ?? "", name, kind, bonus: 0, defense: null, cover: 0, modifiers: [], range: null, maxFeet: null };
 	const profile = ammoProfile(actor, weapon);
 	const qualityList = [...(system?.qualityList ?? []), ...parseQualities(profile.qualities ?? "")];
 	const has = (code) => qualityList.some((quality) => quality.code === code);
@@ -175,6 +175,7 @@ function estimateAttack(actor, weapon, target, { situation, roller, standing, si
 		// What moves any other cover chosen, as the attack's roll counts it: the rises and the attacker's steps through it.
 		coverRules: { rises: situation.coverRules.rises ?? 0, coverStep: effects.coverStep ?? 0 },
 		range: ranged && increment ? range : null,
+		maxFeet: ranged && increment ? increment * limit : null,
 		flags
 	};
 }
@@ -186,7 +187,7 @@ function estimateAttack(actor, weapon, target, { situation, roller, standing, si
  * @param {Actor} actor
  * @param {Token} from The attacker's token.
  * @param {{token: Token, actor: Actor}[]} targets
- * @returns {{token: Token, distance: number|null, estimates: import("../rules/targeting.js").AttackEstimate[],
+ * @returns {{token: Token, distance: number|null, situation: import("./attack.js").TargetSituation, estimates: import("../rules/targeting.js").AttackEstimate[],
  *   block: {key: string, data?: object}|null}[]}
  */
 export function estimateTargets(actor, from, targets) {
@@ -204,6 +205,6 @@ export function estimateTargets(actor, from, targets) {
 		const situation = targetSituation(actor, target, from, { inCqb, holders });
 		const estimates = weapons.map((weapon) => estimateAttack(actor, weapon, target, { situation, roller, standing, sights: sights.get(weapon) }));
 		const block = interruptsStandOff(actor, target.actor) ? { key: "spycraft.standOff.noInterrupt", data: { name: target.token.name } } : null;
-		return { token: target.token, distance: situation.distance, estimates, block };
+		return { token: target.token, distance: situation.distance, situation, estimates, block };
 	});
 }

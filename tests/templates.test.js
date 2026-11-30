@@ -711,6 +711,33 @@ describe("Item sheets (M194)", () => {
 		expect(names.filter((name) => !allowed.has(name))).toEqual([]);
 	});
 });
+
+describe("The turn panel and the targeting readout (M197)", () => {
+	const source = (path) => readFileSync(join(root, "templates", path), "utf8");
+
+	it("leaves the attack dialog's actions and the modifiers the system files out of the panel", () => {
+		const panel = source("apps/fluid-initiative.hbs");
+		for (const gone of ["data-action=\"attackAction\"", "data-action=\"event\"", "data-fold=\"attacks\""]) expect(panel).not.toContain(gone);
+		expect(panel.match(/data-action="standOffAsk"/g)).toHaveLength(1);
+	});
+
+	it("greys a special attack without disabling it, so its reason can be read", () => {
+		const [button] = source("hud/target-readout.hbs").match(/<button[^>]*data-target-action[\s\S]*?<\/button>/);
+		expect(button).toContain("aria-disabled");
+		expect(button).toContain("data-tooltip");
+		expect(button).not.toMatch(/(?<!aria-)disabled\b/);
+	});
+});
+
+describe("The turn panel's Move and stance (M193)", () => {
+	it("draws its buttons three to a row, without icons", () => {
+		const source = readFileSync(join(root, "templates/apps/fluid-initiative.hbs"), "utf8");
+		const [, fold] = source.match(/\{\{#\*inline "foldMove"\}\}([\s\S]*?)\{\{\/inline\}\}/);
+		expect(fold.match(/spycraft-fluid__buttons--thirds/g)).toHaveLength(2);
+		expect(fold).not.toContain("<i ");
+	});
+});
+
 describe("Agent file folds", () => {
 	it("puts nothing pressable in a summary", () => {
 		const pressable = AGENT_FILE_TEMPLATES.flatMap((file) => openingTags(readFileSync(file, "utf8"))

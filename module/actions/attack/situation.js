@@ -6,6 +6,7 @@ import {
 	squaresApart,
 	standsOpposite
 } from "../../rules/combat.js";
+import { SQUARE_FEET } from "../../rules/areas.js";
 import { qualityValue } from "../../rules/gear-codes.js";
 import { cqbRangeOf } from "../campaign.js";
 import { hasCondition, hiddenFrom } from "../conditions.js";
@@ -20,9 +21,6 @@ import { ignoredCoverOf } from "../../rules/guarding.js";
 import { coverParts, coverRulesOf } from "../cover-feats.js";
 
 /** Where attacker and target stand (p329–330, p343–344): distance, melee, flanking, Reach and the target's situation. */
-
-/** A 5-ft. square; a Medium character's Reach (p329). */
-export const SQUARE = 5;
 
 /**
  * A token's footprint in grid squares.
@@ -201,6 +199,15 @@ export function targetSituation(actor, target, from, { inCqb, holders } = {}) {
 }
 
 /**
+ * A distance as Melee Range measures it (p329): the map's own is taken from edge to edge, so a Large or bigger target
+ * next to the attacker is adjacent; one the player typed is taken as given.
+ * @param {number|null} feet
+ * @param {TargetSituation} situation
+ * @returns {number|null}
+ */
+export const measuredFeet = (feet, situation) => (feet === situation.distance && situation.edge != null ? situation.edge : feet);
+
+/**
  * Whether an attack at a distance is within the attacker's Reach, Melee Range (p329). While the distance is the
  * map's, it's measured from edge to edge, so a Large or bigger target next to the attacker is in reach; a distance
  * the player typed is taken as given. With no distance, a melee or unarmed attack is taken to be in reach.
@@ -213,8 +220,7 @@ export function targetSituation(actor, target, from, { inCqb, holders } = {}) {
  */
 export function inReach(feet, situation, { reach, melee }) {
 	if (!(feet > 0)) return melee;
-	const measured = feet === situation.distance && situation.edge != null ? situation.edge : feet;
-	return measured <= reach;
+	return measuredFeet(feet, situation) <= reach;
 }
 
 /**
@@ -231,7 +237,7 @@ export function inReach(feet, situation, { reach, melee }) {
  * @returns {{reach: number, melee: boolean, flanks: boolean}}
  */
 export function weaponSituation(situation, { qualityList, trained, kind, size = "M" }, target) {
-	const reach = sizeReach(size, SQUARE) + (trained && qualityList.some((quality) => quality.code === "RCH") ? qualityValue(qualityList, "RCH") ?? 0 : 0);
+	const reach = sizeReach(size, SQUARE_FEET) + (trained && qualityList.some((quality) => quality.code === "RCH") ? qualityValue(qualityList, "RCH") ?? 0 : 0);
 	const melee = kind === "melee" || kind === "unarmed";
 	// Neither counts against a target that can't be flanked (situation.unflankable).
 	const flanks = target ? situation.flankedStatus || situation.flanksWith({ melee, reach }) : false;

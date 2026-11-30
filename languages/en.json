@@ -85,7 +85,6 @@
       "weapons": "Weapons",
       "modifiers": "This round's modifiers",
       "folds": {
-        "attacks": "Special attacks",
         "move": "Move and stance",
         "prepare": "Prepare and defend",
         "initiative": "Initiative"
@@ -100,7 +99,6 @@
         "pending": "{total} this round"
       },
       "attackHint": "Attack at your target. Shift-click to roll the dialog's defaults without it.",
-      "attackActionHint": "Opens the attack dialog on this action, with the starred weapon.",
       "stanceHint": "A half action on your turn (p355, p358, p362).",
       "undoHint": "Takes the count back to where it was. Only until you act again.",
       "undo": {
@@ -5403,6 +5401,7 @@
       "unrolledRoll": "Roll for them and start",
       "unrolledStart": "Start anyway",
       "surpriseTitle": "Surprise round",
+      "slowedByTerrain": "Slowed by terrain ({value})",
       "surpriseHint": "Tick everyone who may act in the surprise round: the members of the group that won the opposed team Blend/Stealth or Sneak/Hide check, less any who couldn't take part in it. Each takes one free, half or full action, in Initiative order.",
       "surpriseSave": "Set the surprise round",
       "surpriseRound": "Surprise round",
@@ -6795,6 +6794,12 @@
         "underwater": "Can't be used underwater",
         "tooSmall": "Target too small to guide onto",
         "guidanceBlind": "Guidance can't find it"
+      },
+      "actions": {
+        "label": "Special attacks",
+        "hint": "Opens the attack window on this. Weapon: {weapon}.",
+        "notHelpless": "{name} isn't helpless, and a Coup de Grace needs a helpless opponent (p358).",
+        "stillGuarded": "{name} is helpless, but must also be held, paralyzed or unconscious for a Coup de Grace (p86)."
       }
     },
     "vehicleFeats": {

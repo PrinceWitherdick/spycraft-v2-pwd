@@ -28,4 +28,12 @@
 		</li>
 		{{/each}}
 	</ol>
+	{{!-- The special attacks that can be made on the target (M197); one that can't yet is greyed, its hint saying why. --}}
+	{{#if actions.length}}
+	<div class="spycraft-target-readout__actions" role="group" aria-label="{{localize 'spycraft.targeting.actions.label'}}">
+		{{#each actions}}
+		<button type="button" class="spycraft-target-readout__action{{#if barred}} spycraft-barred{{/if}}" data-target-action="{{action}}"{{#if barred}} aria-disabled="true"{{/if}} data-tooltip="{{tip}}">{{label}}</button>
+		{{/each}}
+	</div>
+	{{/if}}
 </section>

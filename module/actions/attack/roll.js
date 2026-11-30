@@ -3,6 +3,7 @@ import { cardState, postCheckCard } from "../../chat/check-card.js";
 import { t, warn } from "../../i18n.js";
 import { fireShots } from "../../rules/ammo.js";
 import { hitUuids } from "../../rules/animation-preset.js";
+import { SQUARE_FEET } from "../../rules/areas.js";
 import { cardOutcome } from "../../rules/check-card.js";
 import { thrownIncrement } from "../../rules/gear.js";
 import {
@@ -69,14 +70,14 @@ import { answerTaunt, finalAttackBlock, rageBlock, tauntAllows } from "../condit
 import { convertsToSubdual } from "../../rules/condition-play.js";
 import { sneakCounts } from "../../rules/close-combat.js";
 import { targetKind } from "../damage.js";
-import { actorSize, isGrappling, pinning, startClobber, startGrapple } from "../grapple.js";
+import { actorSize, isGrappling, startClobber, startGrapple } from "../grapple.js";
 import { delayAttack, missileInFlight } from "../hang-time.js";
 import { attackBarred } from "../attack-bars.js";
 import { attackStepFields, runAttackSteps } from "../attack-steps.js";
 import { clubStandIn, fireOrClub } from "../holds.js";
 import { shieldStandIn } from "../shield-bash.js";
 import { isShield } from "../../rules/shields.js";
-import { coupAllowed, coverHitIgnored } from "../../rules/guarding.js";
+import { coverHitIgnored } from "../../rules/guarding.js";
 import { raisedCover } from "../../rules/cover-feats.js";
 import { coverRulesOf } from "../cover-feats.js";
 import { combatantOf, firstUntrainedUse, fluidCostLine, inCombat } from "../initiative.js";
@@ -100,7 +101,8 @@ import { startDisarm } from "../disarm.js";
 import { wireAttackDialog } from "../attack-dialog.js";
 import { disarmInRange } from "../../rules/disarm.js";
 import { COMPASS, SETTING } from "../../rules/explosives.js";
-import { inReach, targetSituation, weaponSituation } from "./situation.js";
+import { coupDeGraceAllowed, coupOnPinned, coupOnSprawled } from "./coup.js";
+import { inReach, measuredFeet, targetSituation, weaponSituation } from "./situation.js";
 import { reachGap } from "../../rules/strikes.js";
 import { defenseFor, defenseRulesFor } from "./defense.js";
 import { adjustmentsOn, findLock, guidedBlind, guidedSignature, tooSmallToGuide } from "./guidance.js";
@@ -123,43 +125,6 @@ const UNARMED = "unarmed";
  * Out, Brush, a push away from the attacker, and an Atemi's attribute point (module/actions/feat-rules.js `forceHitSaves`).
  */
 const ON_HIT_KEYS = ["save", "status", "rounds", "on", "hurt", "knockOut", "initiativeLoss", "push", "pushOnce", "attributeHit"];
-
-/**
- * Whether a Coup de Grace may be made on a target: only a helpless one (p358), and with Uncanny Dodge V only one also
- * held, paralyzed or unconscious (p86).
- * @param {Actor} target
- * @returns {boolean}
- */
-function coupDeGraceAllowed(target) {
-	if (!hasCondition(target, "helpless")) return false;
-	return !target.system.featEffects?.neverFlatFooted || ["held", "paralyzed", "unconscious"].some((id) => hasCondition(target, id));
-}
-
-/**
- * Whether a trick lets a Coup de Grace be made on a target who's only sprawled (Curb Stomp, p187), unless the target's
- * Armor Mastery bars any Coup de Grace short of helpless (p174; module/rules/guarding.js coupAllowed, M80).
- * @param {object|null} trick A feat's trick rule.
- * @param {Actor} target
- * @returns {boolean}
- */
-const coupOnSprawled = (trick, target) => coupAllowed({
-	helpless: false, trick: Boolean(trick?.coupSprawled) && hasCondition(target, "sprawled"), guarded: Boolean(target?.system?.featEffects?.coupNeedsHelpless)
-});
-
-/**
- * Whether a grapple trick opened this Coup de Grace on an opponent the attacker pins (Death Grip, Back Breaker,
- * p190–191; M110; module/actions/grapple.js), unless the target's Armor Mastery bars any Coup de Grace short of helpless
- * (p174). Only the trick's own dialog allows it.
- * @param {Actor} actor
- * @param {object|null} preset The dialog's preset, whose `coupPinned` names the trick rule's ref.
- * @param {Actor|null} target
- * @returns {boolean}
- */
-const coupOnPinned = (actor, preset, target) => coupAllowed({
-	helpless: false,
-	trick: Boolean(preset?.coupPinned) && actorRules(actor).some((rule) => rule.ref === preset.coupPinned && rule.coupPinned) && pinning(actor, target),
-	guarded: Boolean(target?.system?.featEffects?.coupNeedsHelpless)
-});
 
 /**
  * Whether a feat's trick may be made against the target: one with `against` needs a target with one of those
@@ -445,6 +410,8 @@ export async function rollAttack(actor, {
 		if (action === "kick" || action === "pummel") return kind === "unarmed";
 		// Curb Stomp makes one unarmed on a target who's only sprawled (p187).
 		if (action === "coupDeGrace") {
+			// Only on an adjacent opponent (p358; M197), as the map stands.
+			if (target && situation.distance !== null && measuredFeet(situation.distance, situation) > SQUARE_FEET) return false;
 			return !target || coupDeGraceAllowed(target.actor) || coupTricks.some((trick) => coupOnSprawled(trick, target.actor)) || coupOnPinned(actor, preset, target.actor);
 		}
 		// Unarmed, or holding a 1-handed weapon (p359); a garrote, or any melee weapon to Clobber with (p305, p178).
@@ -470,7 +437,7 @@ export async function rollAttack(actor, {
 	if (target && hiddenFrom(target.actor, actor)) warn("spycraft.attack.targetHidden", { name: target.token.name });
 	// Feats' and class abilities' rules (module/actions/feat-rules.js): those the dialog can't decide are boxes.
 	// How far past the attacker's Reach a melee target stands, edge to edge on the map (Dueling Basics, p180; M74).
-	const gapAt = (feet) => (melee && target && feet > 0 ? reachGap(feet === situation.distance && situation.edge != null ? situation.edge : feet, reach) : undefined);
+	const gapAt = (feet) => (melee && target && feet > 0 ? reachGap(measuredFeet(feet, situation), reach) : undefined);
 	// M151: what the system can tell of the boxes it used to ask. A square beside the attacker free to step into (Circling
 	// Stance, p181), read only for a character whose rules ask it; the action rule a feat's final attack comes from
 	// (Opportunist, p177), unknown in the dialog unless its button opened it; Snake Strike's die with this weapon (p177);
@@ -717,6 +684,9 @@ export async function rollAttack(actor, {
 		if (kickTargets === false) return null;
 	}
 	const feet = num(form.distance);
+	// As the player typed it, else the map's, which Melee Range measures edge to edge (p329).
+	const measured = feet > 0 ? feet : distance;
+	const meleeFeet = measuredFeet(measured, situation);
 	// A Disarm needs an opponent holding a weapon (p358), known before any weapon is drawn for it.
 	if (action === "disarm" && !opposed) {
 		if (!target) return warn("spycraft.disarm.noTarget");
@@ -735,7 +705,7 @@ export async function rollAttack(actor, {
 	}
 	// A grapple is an opposed Athletics contest (p359), and so is a Clobber, its trick (p178; M90).
 	if (action === "grapple") {
-		const grappling = { target, weapon, distance: feet > 0 ? feet : distance, reach };
+		const grappling = { target, weapon, distance: meleeFeet, reach };
 		const posted = featTrick?.clobber ? await startClobber(actor, grappling)
 			: await startGrapple(actor, { ...grappling, convert: Boolean(form.convert), anyHands: grappleWith, untrained: !sighted.trained });
 		// Grapple has the Proficiency tag: untrained, it takes the round, which nothing shortens (Table 5.15, p354).
@@ -800,7 +770,7 @@ export async function rollAttack(actor, {
 	// goes first; this attack card is the acting side's check.
 	let disarmContest = null;
 	if (action === "disarm" && !opposed) {
-		if (disarmInRange({ feet: feet > 0 ? feet : distance, ranged, reach, cqb: cqbRangeOf(actor) }) === false) {
+		if (disarmInRange({ feet: ranged ? measured : meleeFeet, ranged, reach, cqb: cqbRangeOf(actor) }) === false) {
 			warn("spycraft.disarm.outOfRange", { name: target.token.name });
 			if (!game.user.isGM) return null;
 		}

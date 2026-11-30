@@ -4,14 +4,17 @@ import { safeSetting } from "../settings.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { attackerBlock, estimateTargets } from "./attack-estimate.js";
 import { actorToken, currentTargets } from "./scene.js";
+import { attackerFacts, readoutActions } from "./target-actions.js";
 
 /**
  * The targeting readout: on this user's canvas only, a line from their token
  * to each token they target, with the distance, and beside the target what a
  * Standard Attack with each carried weapon would need to hit it
- * (module/actions/attack-estimate.js). The lines are drawn on the controls
- * layer; the labels are HTML in the HUD's measurement layer, as core's ruler
- * places its own, so they follow the canvas as it pans and zooms.
+ * (module/actions/attack-estimate.js), with the special attacks that can be
+ * made on it as buttons (module/actions/target-actions.js, M197). The lines are
+ * drawn on the controls layer; the labels are HTML in the HUD's measurement
+ * layer, as core's ruler places its own, so they follow the canvas as it pans
+ * and zooms.
  */
 
 /** Client setting: show the readout. */
@@ -32,6 +35,7 @@ const OUTLINE = 0x000000;
  * @property {number|null} distance
  * @property {object[]} rows   readoutRow()s.
  * @property {number} best     bestRow().
+ * @property {object[]} actions readoutActions().
  * @property {HTMLElement|null} chip    The distance label.
  * @property {HTMLElement|null} readout
  * @property {{width: number, height: number}|null} size The readout's, unscaled; it changes only when rebuilt.
@@ -80,7 +84,8 @@ function labels() {
 	if (!root) {
 		root = document.createElement("div");
 		root.classList.add("spycraft-targeting");
-		root.addEventListener("click", onRowClick);
+		root.addEventListener("click", onClick);
+		// A button's own Enter and Space click it; a row isn't one.
 		root.addEventListener("keydown", (event) => {
 			if (event.key === "Enter" || event.key === " ") onRowClick(event);
 		});
@@ -99,11 +104,43 @@ async function onRowClick(event) {
 	if (!row || !actor?.isOwner || row.classList.contains("is-unusable")) return;
 	event.preventDefault();
 	const tokenId = row.closest(".spycraft-target")?.dataset.tokenId;
-	// The row's target becomes the only one, so the attack goes where the row says.
-	const token = tokenId ? canvas.tokens.get(tokenId) : null;
-	if (token && game.user.targets.size > 1) token.setTarget(true, { releaseOthers: true });
+	aimOnlyAt(tokenId);
 	const { rollAttack } = await import("./attack.js");
 	await rollAttack(actor, { weapon: row.dataset.weaponId || null, quick: true });
+}
+
+/**
+ * Make a readout's target the only one, so the attack goes where the readout says.
+ * @param {string|undefined} tokenId
+ */
+function aimOnlyAt(tokenId) {
+	const token = tokenId ? canvas.tokens.get(tokenId) : null;
+	if (token && game.user.targets.size > 1) token.setTarget(true, { releaseOthers: true });
+}
+
+/**
+ * A special attack clicked (M197): the attack dialog on its action, or why it can't be made.
+ * @param {HTMLElement} button
+ */
+async function onActionClick(button) {
+	const actor = attacker?.actor;
+	const tokenId = button.closest(".spycraft-target")?.dataset.tokenId;
+	const entry = entries.find(({ token }) => token.id === tokenId);
+	const chosen = entry?.actions.find(({ action }) => action === button.dataset.targetAction);
+	if (!chosen || !actor?.isOwner) return;
+	if (chosen.barred) return void ui.notifications.warn(chosen.reasons.join(" "));
+	aimOnlyAt(tokenId);
+	const { rollAttack } = await import("./attack.js");
+	await rollAttack(actor, { weapon: chosen.weapon || null, preset: { action: chosen.action, ...(chosen.trick ? { trick: chosen.trick } : {}) } });
+}
+
+/**
+ * A click in the readouts: a special attack's, or a weapon's row.
+ * @param {Event} event
+ */
+function onClick(event) {
+	const button = event.target.closest?.("[data-target-action]");
+	return button ? onActionClick(button) : onRowClick(event);
 }
 
 /** Make the line layer for a new canvas. */
@@ -175,9 +212,13 @@ async function rebuild() {
 	const showDefense = showsDefense();
 	try {
 		const block = attackerBlock(from.actor);
+		const shared = attackerFacts(from.actor);
 		built = estimateTargets(from.actor, from, targets).map((entry) => {
 			const rows = entry.estimates.map((estimate) => readoutRow(estimate, { showDefense }));
-			return { token: entry.token, distance: entry.distance, rows, best: bestRow(rows), block: block ?? entry.block };
+			return {
+				token: entry.token, distance: entry.distance, rows, best: bestRow(rows), block: block ?? entry.block,
+				actions: readoutActions(from.actor, entry, rows, shared)
+			};
 		});
 		const units = canvas.grid.units || "";
 		html = await Promise.all(built.map((entry) => foundry.applications.handlebars.renderTemplate(templatePath("hud/target-readout.hbs"), {
@@ -186,7 +227,8 @@ async function rebuild() {
 			caption: t("spycraft.targeting.caption", { name: from.name }),
 			block: entry.block ? t(entry.block.key, entry.block.data) : "",
 			defenseHidden: showDefense ? "" : t("spycraft.targeting.defenseHidden"),
-			rows: entry.rows.map((row, index) => rowContext(row, index === entry.best))
+			rows: entry.rows.map((row, index) => rowContext(row, index === entry.best)),
+			actions: entry.actions
 		})));
 	} catch (error) {
 		console.error(`${SYSTEM_ID} | The targeting readout failed`, error);
@@ -293,9 +335,9 @@ export const refreshTargeting = () => rebuild();
 
 /**
  * What the readout shows, for tests.
- * @returns {{tokenId: string, distance: number|null, rows: object[], best: number, block: {key: string, data?: object}|null}[]}
+ * @returns {{tokenId: string, distance: number|null, rows: object[], best: number, block: {key: string, data?: object}|null, actions: object[]}[]}
  */
-export const targetReadouts = () => entries.map(({ token, distance, rows, best, block }) => ({ tokenId: token.id, distance, rows, best, block }));
+export const targetReadouts = () => entries.map(({ token, distance, rows, best, block, actions }) => ({ tokenId: token.id, distance, rows, best, block, actions }));
 
 /**
  * The line layer, for tests.

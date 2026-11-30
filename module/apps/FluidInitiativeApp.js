@@ -30,7 +30,7 @@ import { actorToken } from "../actions/scene.js";
 import { ACTION_DRAG, saveTurnPanel, turnPanelRecord } from "../actions/turn.js";
 import { CONDITIONS } from "../rules/conditions.js";
 import { barText, heldRounds, heldTooltip } from "../actions/condition-tips.js";
-import { HAND_SOURCE, PANEL_ATTACKS, PANEL_STANCES, aimLost, conditionBars, foldStates, handEntered, movementLeft, stanceChoices, standOffAsked, turnReminders } from "../rules/turn-panel.js";
+import { HAND_SOURCE, PANEL_STANCES, aimLost, conditionBars, foldStates, handEntered, movementLeft, stanceChoices, standOffAsked, turnReminders } from "../rules/turn-panel.js";
 import { combatantExerted, roundPace, setExerted } from "../actions/exertion.js";
 import { doublesInitiative, raiseOpponentCount } from "../actions/dramatic.js";
 import { rollerDice } from "../actions/action-dice.js";
@@ -38,16 +38,10 @@ import { startManeuver } from "../actions/maneuvers.js";
 import { MANEUVER_KEYS } from "../rules/maneuvers.js";
 import { parseDc, signed, t, warn } from "../i18n.js";
 import { FLUID_EVENTS, PRESS_MINIMUM, delayFloor, jointActionLimit, limitFluid, regroupGain } from "../rules/initiative.js";
+import { screenWidth } from "../dialogs.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
-
-/**
- * Table 5.2 events a player records by hand, with fixed values (p326). The
- * Initiative actions record their own, and so do attacks (Kick, Called Shot,
- * both hands, tactical and untrained weapons, final attacks).
- */
-const QUICK_EVENTS = Object.freeze(["terrain", "standOff"]);
 
 /**
  * A whole number typed into one of the window's inputs, or null when it's blank.
@@ -80,7 +74,6 @@ const PANEL_ACTIONS = Object.freeze({
 	maneuver: (combatant, data) => startManeuver(combatant.actor, data.maneuver),
 	attackWith: (combatant, data) => rollAttack(combatant.actor, { weapon: data.weapon || null, quick: data.quick === "true" || data.quick === true }),
 	reload: (combatant, data) => reloadOn(combatant.actor, data.weapon),
-	attackAction: (combatant, data) => attackOn(combatant.actor, data.attack),
 	stance: (combatant, data) => changeStance(combatant, data.stance),
 	undoTurn: (combatant) => undoTurnChange(combatant)
 });
@@ -91,8 +84,18 @@ const PANEL_ACTIONS = Object.freeze({
  */
 const windowId = (combatant) => `${SYSTEM_ID}-fluid-${combatant.id}`;
 
-/** The panel's width, which its saved place keeps on screen. */
-const PANEL_WIDTH = 360;
+/** The panel's width, its three columns side by side (M193). */
+const PANEL_WIDTH = 880;
+
+/** The panel's width on this screen: a small one takes what there is, and the columns stack (M193). */
+const panelWidth = () => Math.min(PANEL_WIDTH, screenWidth());
+
+/**
+ * Whether this client left a fold open: each starts open, the panel being wide enough for all of them (M193).
+ * @param {string} key
+ * @param {object} [record] turnPanelRecord(), for a caller that asks of several folds.
+ */
+const foldLeftOpen = (key, record = turnPanelRecord()) => record.folds?.[key] ?? true;
 
 /**
  * Where the panel last stood on this client, kept on screen (M186); empty with nothing saved, so core centres it.
@@ -102,7 +105,7 @@ function savedPosition() {
 	const { left, top } = turnPanelRecord().position ?? {};
 	if (!Number.isFinite(left) || !Number.isFinite(top)) return {};
 	const clamp = (value, max) => Math.round(Math.min(Math.max(0, value), Math.max(0, max)));
-	return { left: clamp(left, window.innerWidth - PANEL_WIDTH), top: clamp(top, window.innerHeight - 100) };
+	return { left: clamp(left, window.innerWidth - panelWidth()), top: clamp(top, window.innerHeight - 100) };
 }
 
 /** The id of the GC's one window that follows the NPCs' turns (M153). */
@@ -110,8 +113,8 @@ const FOLLOW_ID = `${SYSTEM_ID}-fluid-follow`;
 
 /**
  * The Initiative actions the shared gate greys (M153), by their buttons' data-action (also the ACTIONS key it asks of),
- * in the panel's rows: each button's icon, its name and hint (written out, so the templates test finds the keys), and
- * the context field shown after its name.
+ * in the panel's rows: each button's icon (none in the Move and stance fold's three-across rows, M193), its name and
+ * hint (written out, so the templates test finds the keys), and the context field shown after its name.
  */
 const GATED_ROWS = Object.freeze({
 	prepare: {
@@ -121,7 +124,7 @@ const GATED_ROWS = Object.freeze({
 		diversion: { icon: "fa-masks-theater", label: "spycraft.combat.diversion", hint: "spycraft.combat.diversionHint" }
 	},
 	move: {
-		withdraw: { icon: "fa-person-walking-arrow-loop-left", label: "spycraft.combat.withdraw", hint: "spycraft.combat.withdrawHint" }
+		withdraw: { label: "spycraft.combat.withdraw", hint: "spycraft.combat.withdrawHint" }
 	},
 	defence: {
 		totalDefense: { icon: "fa-shield", label: "spycraft.combat.totalDefense", hint: "spycraft.combat.totalDefenseHint" },
@@ -175,7 +178,7 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 	 * @param {object} [options]
 	 */
 	constructor(combatant, options = {}) {
-		super({ ...options, id: options.id ?? windowId(combatant), position: { ...savedPosition(), ...options.position } });
+		super({ ...options, id: options.id ?? windowId(combatant), position: { width: panelWidth(), ...savedPosition(), ...options.position } });
 		this.combatant = combatant;
 		/** A render that waits for a burst of changes (several statuses at once, say) to finish. */
 		this.renderSoon = foundry.utils.debounce(() => this.render(), 50);
@@ -192,7 +195,6 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 			delay: FluidInitiativeApp.#onDelay,
 			cancelReady: FluidInitiativeApp.#onCancelReady,
 			joint: FluidInitiativeApp.#onJoint,
-			event: FluidInitiativeApp.#onEvent,
 			other: FluidInitiativeApp.#onOther,
 			remove: FluidInitiativeApp.#onRemove,
 			exerted: FluidInitiativeApp.#onExerted,
@@ -298,8 +300,8 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 		const pendingTotal = limitFluid(system.pendingEntries.map((entry) => entry.value));
 		const aimTarget = system.aimTarget ? fromUuidSync(system.aimTarget)?.name ?? "" : "";
 		const statuses = combatant.actor?.statuses ?? new Set();
+		const record = turnPanelRecord();
 		// Each fold's state line, and whether the turn holds it open (M186); else as this client left it.
-		const saved = turnPanelRecord().folds ?? {};
 		const folds = Object.fromEntries(Object.entries(foldStates({
 			stance: statuses.has("prone") ? "prone" : statuses.has("crouched") ? "crouched" : null,
 			readied: system.readyRound !== null,
@@ -310,7 +312,7 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 		})).map(([key, { state, needed }]) => {
 			// The pending total reads with its sign.
 			const data = state?.data && "total" in state.data ? { ...state.data, total: signed(state.data.total) } : state?.data;
-			return [key, { open: needed || Boolean(saved[key]), needed, state: state ? t(FOLD_STATES[state.key], data) : "" }];
+			return [key, { open: needed || foldLeftOpen(key, record), needed, state: state ? t(FOLD_STATES[state.key], data) : "" }];
 		}));
 		return Object.assign(context, values, {
 			appId: this.id,
@@ -359,15 +361,13 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 			}))])),
 			// Hand-entered modifiers are their owner's to take off; the GC may take off any (M153).
 			ownerRemoves: combatant.isOwner,
-			turn: started && combatant.actor ? this.#turnContext(facts) : null,
-			events: fluid ? QUICK_EVENTS.map((event) => ({ event, label: t(`spycraft.combat.events.${event}`), value: signed(FLUID_EVENTS[event].value) })) : []
+			turn: started && combatant.actor ? this.#turnContext(facts) : null
 		});
 	}
 
 	/**
 	 * What the turn panel shows of the turn under way (M153): the round's movement left, conditions held with their
-	 * rounds left and bars, reminders (the bad ones first, M186), weapons, and the attack dialog's actions and stance
-	 * changes.
+	 * rounds left and bars, reminders (the bad ones first, M186), weapons and stance changes.
 	 * @param {object} facts refusalFacts for the combatant's actor.
 	 * @returns {object}
 	 */
@@ -426,7 +426,6 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 				};
 			}),
 			unarmed: gateOf(attackGate, "spycraft.turnPanel.attackHint"),
-			attacks: PANEL_ATTACKS.map((action) => ({ action, label: actionName(action), ...gateOf(actionRefusal(actor, action, { turn: false, facts }), "spycraft.turnPanel.attackActionHint") })),
 			stances: stanceChoices(statuses).map((stance) => ({ stance, label: actionName(stance), ...gateOf(actionRefusal(actor, stance, { facts }), "spycraft.turnPanel.stanceHint") })),
 			undo: system.turnUndo && turnUndoOffered(combatant) ? t(`spycraft.turnPanel.undo.${system.turnUndo.kind}`) : "",
 			standOffAsk: standOffAsked(system.standOffAsk, actor.hasPlayerOwner)
@@ -452,11 +451,13 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 		// in the page, which matches the record and so writes nothing; one the turn holds open isn't the user's choice.
 		for (const fold of this.element.querySelectorAll("details[data-fold]")) {
 			const key = fold.dataset.fold;
+			let last = fold.open;
 			fold.addEventListener("toggle", () => {
 				// The event comes after the change, so the window may have closed or redrawn since.
 				if (!this.rendered || !fold.isConnected) return;
-				const kept = Boolean(turnPanelRecord().folds?.[key]);
-				if (!context.folds?.[key]?.needed && fold.open !== kept) {
+				const flipped = fold.open !== last;
+				last = fold.open;
+				if (flipped && !context.folds?.[key]?.needed && fold.open !== foldLeftOpen(key)) {
 					saveTurnPanel({ folds: { [key]: fold.open } }).catch((error) => console.error(error));
 				}
 				this.setPosition({ height: "auto" });
@@ -500,15 +501,11 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 		await jointAction(this.combatant, members);
 	}
 
-	static async #onEvent(_event, target) {
-		const event = target.dataset.event;
-		if (FLUID_EVENTS[event]?.value !== undefined) await addByHand(this.combatant, event, FLUID_EVENTS[event].value);
-	}
-
 	static async #onOther() {
 		const value = typedNumber(this.element, "otherValue");
 		const label = this.element.querySelector("[name=otherLabel]")?.value ?? "";
-		if (value) await addByHand(this.combatant, "other", value, label);
+		// Under a source its owner may remove (M153).
+		if (value) await setFluid(this.combatant.actor, `${HAND_SOURCE}other-${foundry.utils.randomID()}`, [{ event: "other", value, label }], { combatant: this.combatant });
 	}
 
 	static async #onRemove(_event, target) {
@@ -527,17 +524,6 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 }
 
 /**
- * A modifier typed in from the panel, under a source its owner may remove (M153).
- * @param {Combatant} combatant
- * @param {string} event
- * @param {number} value
- * @param {string} [label]
- */
-function addByHand(combatant, event, value, label = "") {
-	return setFluid(combatant.actor, `${HAND_SOURCE}${event}-${foundry.utils.randomID()}`, [{ event, value, label }], { combatant });
-}
-
-/**
  * Reload a weapon by id (p361).
  * @param {Actor} actor
  * @param {string} weaponId
@@ -545,18 +531,6 @@ function addByHand(combatant, event, value, label = "") {
 function reloadOn(actor, weaponId) {
 	const weapon = actor?.items.get(weaponId);
 	return weapon ? reloadWeapon(actor, weapon) : warn("spycraft.turnPanel.noWeapon");
-}
-
-/**
- * Open the attack dialog on one of its actions (Grapple, Disarm, Coup de Grace, Cover Fire, Suppressive Fire), with
- * the starred weapon, or unarmed for a grapple or without one.
- * @param {Actor} actor
- * @param {string} action
- */
-function attackOn(actor, action) {
-	if (!PANEL_ATTACKS.includes(action)) return null;
-	const weapon = action === "grapple" ? null : weaponSlots(actor).primary ?? null;
-	return rollAttack(actor, { weapon: weapon?.id ?? null, preset: { action } });
 }
 
 /**

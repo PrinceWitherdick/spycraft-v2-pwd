@@ -113,6 +113,50 @@
 	color: #ff8a80;
 }
 
+/* The special attacks (M197), which take clicks though the labels' layer lets them through. */
+.spycraft-targeting .spycraft-target-readout__actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.3rem;
+	margin-top: 0.4rem;
+}
+
+/* A 24px press square, its words' capitals in the middle. A block, as a box that trims its words must be. */
+.spycraft-targeting .spycraft-target-readout__action {
+	display: inline-block;
+	flex: none;
+	width: auto;
+	height: auto;
+	min-height: 24px;
+	margin: 0;
+	padding: calc((24px - 1cap) / 2 - 1px) 0.5rem;
+	border: 1px solid rgba(255, 255, 255, 0.35);
+	border-radius: 4px;
+	background: rgba(255, 255, 255, 0.08);
+	box-shadow: none;
+	color: inherit;
+	font: inherit;
+	line-height: 1;
+	white-space: nowrap;
+	text-box: trim-both cap alphabetic;
+	pointer-events: auto;
+	cursor: pointer;
+}
+
+.spycraft-targeting .spycraft-target-readout__action:hover,
+.spycraft-targeting .spycraft-target-readout__action:focus-visible {
+	background: rgba(255, 255, 255, 0.2);
+	border-color: rgba(255, 255, 255, 0.6);
+	outline: none;
+}
+
+/* Greyed, still hoverable for its reason, and refused with it if clicked. */
+.spycraft-targeting .spycraft-target-readout__action.spycraft-barred {
+	opacity: 0.5;
+	cursor: help;
+}
+
 /* ---------- Vehicle crew card (module/actions/vehicle-crew.js) ---------- */
 
 /* Placed like the targeting readout; the card itself takes clicks, so its names open sheets. */

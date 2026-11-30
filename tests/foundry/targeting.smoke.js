@@ -1,14 +1,15 @@
 /**
  * The targeting readout (module/actions/targeting.js): a line and a distance to each token this user
  * targets, and beside it an estimate of a Standard Attack with each carried weapon, which must agree
- * with the attack the dialog's defaults make.
+ * with the attack the dialog's defaults make. At its foot, the special attacks that can be made on the target (M197).
  */
+import { rollAttack } from "../../module/actions/attack.js";
 import { addStatus, removeStatuses } from "../../module/actions/conditions.js";
 import { refreshTargeting, targetReadouts, targetingOverlay } from "../../module/actions/targeting.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
-import { describe, expect, importFromPack, it, stage, waitFor } from "./harness.js";
-import { agentWithGear, attackFromSheet, fight, PISTOL, RIFLE, setSetting, tokenOf, tokensDrawn, viewScene } from "./helpers.js";
+import { answerDialog, describe, dialogLog, expect, giveItems, importFromPack, it, makeActor, stage, waitFor } from "./harness.js";
+import { SLOW, agentWithGear, attackFromSheet, fight, giveFeats, newMessage, pause, PISTOL, RIFLE, setSetting, tokenOf, tokensDrawn, viewScene, warnedBy } from "./helpers.js";
 import { asPlayer, givePlayer } from "./player.js";
 
 /**
@@ -52,6 +53,38 @@ async function moveTo(token, x, y) {
 	await token.document.update({ x: x * 100, y: y * 100 }, { animate: false });
 	await waitFor(() => token.document.x === x * 100, { message: "the token to move" });
 	await refreshTargeting();
+}
+
+/** @returns {HTMLElement|null} A special attack's button on the first readout, or on a token's. */
+const actionButton = (action, token = null) => document.querySelector(`#hud .spycraft-target${token ? `[data-token-id="${token.id}"]` : ""} .spycraft-target-readout__action[data-target-action="${action}"]`);
+
+/** @returns {string[]} The special attacks on the readout, a "!" after those greyed. */
+const actionsShown = () => [...document.querySelectorAll("#hud .spycraft-target-readout__action")]
+	.map((button) => button.dataset.targetAction + (button.classList.contains("spycraft-barred") ? "!" : ""));
+
+/** Work the readout out now, and list its special attacks. */
+async function actionsNow() {
+	await refreshTargeting();
+	return actionsShown();
+}
+
+/** Arm the Thug, who carries nothing, with a pistol put away. */
+const arm = async (thug) => (await giveItems(thug, "weapons", [PISTOL]))[0];
+
+/** What the attack dialog opened by an act shows, closing it. */
+async function dialogFrom(act) {
+	let seen = null;
+	answerDialog((dialog, element) => {
+		seen = {
+			title: dialog.title,
+			action: element.querySelector("[name=action]")?.value,
+			trick: element.querySelector("[name=trick]")?.value,
+			actions: [...element.querySelectorAll("[name=action] option")].map((option) => option.value)
+		};
+		return null;
+	});
+	act();
+	return waitFor(() => seen, { message: "the attack dialog" });
 }
 
 describe("targeting", () => {
@@ -232,9 +265,175 @@ describe("targeting", () => {
 		release();
 	});
 
+	it("offers Cover Fire at a distance, and greys a Disarm with nothing to disarm (M197)", async () => {
+		const { rifle, pistol, thug, agentToken } = await aiming();
+		await rifle.update({ "system.ready": "drawn" });
+		const held = await arm(thug);
+		await held.update({ "system.ready": "stowed" });
+		expect(await actionsNow(), "at 10 ft.").toEqual(["disarm!", "coverFire"]);
+		const disarm = actionButton("disarm");
+		const reason = game.i18n.format("spycraft.disarm.unarmed", { name: thug.token?.name ?? thug.name });
+		expect(disarm.dataset.tooltip, "its reason").toBe(reason);
+		expect(disarm.getAttribute("aria-disabled"), "marked").toBe("true");
+		expect(disarm.disabled, "not disabled, so it can be hovered").toBe(false);
+		const dialogs = dialogLog.length;
+		const warned = await warnedBy(() => disarm.click());
+		expect(warned, "clicked, it says why").toContain(reason);
+		await pause(150);
+		expect(dialogLog.length, "and opens nothing").toBe(dialogs);
+
+		stage("the Thug draws");
+		await held.update({ "system.ready": "drawn" });
+		await waitFor(() => actionsShown().includes("disarm"), { message: "Disarm live, on its own" });
+		for (const action of ["disarm", "coverFire"]) {
+			const seen = await dialogFrom(() => actionButton(action).click());
+			expect(seen.action, "its own action").toBe(action);
+			expect(seen.title, "the drawn rifle").toContain(rifle.name);
+		}
+
+		stage("the rifle runs low, then the pistol, which would stand in for it");
+		await rifle.update({ "system.shots": 4 });
+		await waitFor(() => targetReadouts()[0]?.actions.find(({ action }) => action === "coverFire")?.weapon === pistol.id, { message: "Cover Fire with the pistol" });
+		await pistol.update({ "system.shots": 4 });
+		await waitFor(() => !actionsShown().includes("coverFire"), { message: "no Cover Fire with 4 shots" });
+		expect(agentToken.controlled, "still the attacker").toBe(true);
+		release();
+	}, SLOW);
+
+	it("offers Grapple and Coup de Grace on an adjacent target, the latter greyed until they're helpless (M197)", async () => {
+		const { agent, rifle, thug, thugToken } = await aiming();
+		await rifle.update({ "system.ready": "drawn" });
+		await (await arm(thug)).update({ "system.ready": "drawn" });
+		expect(await actionsNow(), "at 10 ft.").toEqual(["disarm", "coverFire"]);
+		await moveTo(thugToken, 6, 5);
+		// Adjacent, the Thug is engaged in melee, which bars Cover Fire (p358).
+		expect(actionsShown(), "adjacent").toEqual(["grapple", "disarm", "coupDeGrace!"]);
+		expect(actionButton("coupDeGrace").dataset.tooltip, "why not").toBe(game.i18n.format("spycraft.targeting.actions.notHelpless", { name: thugToken.name }));
+		const grapple = await dialogFrom(() => actionButton("grapple").click());
+		expect(grapple.action, "the Grapple action").toBe("grapple");
+		expect(grapple.title, "unarmed").toContain(game.i18n.localize("spycraft.attack.unarmed"));
+		expect(grapple.actions, "not in the dialog either").not.toContain("coupDeGrace");
+
+		stage("helpless");
+		await addStatus(thug, "helpless");
+		await waitFor(() => actionsShown().includes("coupDeGrace"), { message: "Coup de Grace live" });
+		const coup = await dialogFrom(() => actionButton("coupDeGrace").click());
+		expect(coup.action, "the Coup de Grace action").toBe("coupDeGrace");
+
+		stage("helpless, 10 ft. off");
+		await moveTo(thugToken, 7, 5);
+		expect(actionsShown().some((action) => action.startsWith("coupDeGrace")), "none from afar").toBe(false);
+		const far = await dialogFrom(() => rollAttack(agent, { weapon: rifle.id }));
+		expect(far.actions, "nor in the dialog").not.toContain("coupDeGrace");
+
+		stage("sprawled and adjacent");
+		await removeStatuses(thug, ["helpless"]);
+		await addStatus(thug, "sprawled");
+		await moveTo(thugToken, 6, 5);
+		expect(actionsShown(), "not without Curb Stomp").toContain("coupDeGrace!");
+		await giveFeats(agent, ["Dirty Fighting Supremacy"]);
+		await waitFor(() => actionsShown().includes("coupDeGrace"), { message: "Curb Stomp allows it (p187)" });
+		const stomp = await dialogFrom(() => actionButton("coupDeGrace").click());
+		expect([stomp.action, stomp.trick], "on Curb Stomp").toEqual(["coupDeGrace", "curbStomp"]);
+		release();
+	}, SLOW);
+
+	it("measures to a Large target's edge: a Grapple starts, and a Coup de Grace is offered (p329; M197)", async () => {
+		const { agent, thug, thugToken } = await aiming();
+		await thugToken.document.update({ x: 600, y: 500, width: 2, height: 2 }, { animate: false });
+		await waitFor(() => thugToken.document.width === 2 && thugToken.document.x === 600, { message: "the Thug to grow" });
+		await addStatus(thug, "helpless");
+		expect(await actionsNow(), "adjacent, though its center is 10 ft. off").toEqual(["grapple", "disarm!", "coupDeGrace"]);
+		const count = game.messages.size;
+		answerDialog(() => undefined);
+		await rollAttack(agent, { weapon: null, preset: { action: "grapple" } });
+		await newMessage(count, (message) => message.getFlag(SYSTEM_ID, "contest"), "the grapple's contest");
+		release();
+	}, SLOW);
+
+	it("a special attack greys for what bars the attacker, and takes one key or click (M197)", async () => {
+		const { agent, agentToken, thug, thugToken } = await aiming();
+		await moveTo(thugToken, 6, 5);
+		expect(actionsShown(), "free to act").toEqual(["grapple", "disarm!", "coupDeGrace!"]);
+		stage("a key on a button clicks it once");
+		const dialogs = dialogLog.length;
+		const seen = await dialogFrom(() => {
+			// As a browser does it: the keydown, then the click it makes of a button.
+			const button = actionButton("grapple");
+			button.focus();
+			button.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+			button.click();
+		});
+		expect(seen.action).toBe("grapple");
+		await pause(150);
+		expect(dialogLog.length - dialogs, "one dialog").toBe(1);
+
+		stage("stunned");
+		await addStatus(agent, "stunned");
+		await waitFor(() => actionsShown().includes("grapple!"), { message: "Grapple greyed" });
+		expect(actionButton("grapple").dataset.tooltip, "the gate's reason").toBe(game.i18n.format("spycraft.combat.cantAct", { name: agent.name }));
+		expect(actionButton("coupDeGrace").dataset.tooltip, "both reasons").toContain(game.i18n.format("spycraft.targeting.actions.notHelpless", { name: thugToken.name }));
+		await removeStatuses(agent, ["stunned"]);
+		await waitFor(() => actionsShown().includes("grapple"), { message: "Grapple back" });
+
+		stage("two targets");
+		const source = await thug.getTokenDocument?.({ x: 500, y: 600, disposition: CONST.TOKEN_DISPOSITIONS.HOSTILE })
+			?? thugToken.document.clone({ x: 500, y: 600 });
+		const [created] = await canvas.scene.createEmbeddedDocuments("Token", [{ ...source.toObject(), _id: undefined }]);
+		const second = await waitFor(() => created.object?.targetArrows && created.object, { message: "the second Thug on the map" });
+		second.setTarget(true, { releaseOthers: false });
+		await waitFor(() => actionButton("grapple", second) && actionButton("grapple", thugToken), { message: "both readouts" });
+		const other = await dialogFrom(() => actionButton("grapple", second).click());
+		expect(other.action).toBe("grapple");
+		expect([...game.user.targets].map((token) => token.id), "the button's target alone").toEqual([second.id]);
+		expect(agentToken.controlled, "still the attacker").toBe(true);
+		release();
+	}, SLOW);
+
+	it("has no special attacks against a vehicle, nor for a player who doesn't own the attacker (M197)", async () => {
+		const agent = await agentWithGear();
+		await givePlayer(agent);
+		const thug = await importFromPack("npcs", "Thug");
+		const car = await makeActor("vehicle");
+		const scene = await viewScene([
+			{ actor: agent, x: 5, y: 5, disposition: CONST.TOKEN_DISPOSITIONS.FRIENDLY },
+			{ actor: thug, x: 6, y: 5, disposition: CONST.TOKEN_DISPOSITIONS.HOSTILE },
+			{ actor: car, x: 5, y: 7, disposition: CONST.TOKEN_DISPOSITIONS.HOSTILE }
+		]);
+		const [agentToken, thugToken, carToken] = await tokensDrawn(agent, thug, car);
+		agentToken.control({ releaseOthers: true });
+		carToken.setTarget(true, { releaseOthers: true });
+		await waitFor(() => targetReadouts().length === 1, { message: "the vehicle's readout" });
+		expect(await actionsNow(), "against a vehicle").toEqual([]);
+		expect(targetReadouts()[0].rows.length, "its rows all the same").toBe(3);
+		release();
+
+		stage("the player's page");
+		await scene.update({ tokenVision: false });
+		await scene.activate();
+		await waitFor(() => asPlayer((id) => canvas.ready && canvas.scene?.id === id && canvas.tokens.placeables.length === 3, scene.id), {
+			message: "the player's canvas", timeout: 30_000
+		});
+		const playerActions = (from) => asPlayer(async ({ from: id, to }) => {
+			const { refreshTargeting, targetReadouts: readouts } = await import(`/systems/${game.system.id}/module/actions/targeting.js`);
+			canvas.tokens.get(id).control({ releaseOthers: true });
+			canvas.tokens.get(to).setTarget(true, { releaseOthers: true });
+			await refreshTargeting();
+			return readouts()[0]?.actions.map((entry) => entry.action) ?? null;
+		}, { from: from.id, to: thugToken.id });
+		expect(await playerActions(agentToken), "their own agent").toContain("grapple");
+		await agent.update({ ownership: { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER, [game.users.find((user) => !user.isGM).id]: CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER } });
+		await waitFor(() => asPlayer((id) => game.actors.get(id)?.isOwner === false, agent.id), { message: "the agent no longer theirs" });
+		const theirs = await playerActions(agentToken);
+		expect(theirs?.length ?? 0, "someone else's agent").toBe(0);
+		await asPlayer(() => canvas.tokens.setTargets([]));
+		release();
+	}, SLOW);
+
 	it("leaves nothing behind on another scene", async () => {
 		await aiming();
 		const before = targetingOverlay()?.container;
+		expect((await actionsNow()).length > 0, "special attacks to leave behind").toBe(true);
 		const other = await importFromPack("npcs", "Thug");
 		await viewScene([other]);
 		expect(before?.destroyed, "the old layer taken down").toBe(true);

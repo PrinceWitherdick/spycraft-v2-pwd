@@ -73,6 +73,7 @@ export function situationTags(modifiers) {
  * @typedef {object} AttackEstimate
  * @property {string} id           The weapon's id, or "" unarmed.
  * @property {string} name
+ * @property {string} kind         attackKindOf: "unarmed", "melee", "hurled", "firearm" or "explosive".
  * @property {number} bonus        The attack bonus.
  * @property {number|null} defense The target's Defense, without cover.
  * @property {number} cover        The Defense its cover adds.
@@ -80,6 +81,7 @@ export function situationTags(modifiers) {
  *   steps the attacker sees through (module/actions/attack-dialog.js).
  * @property {object[]} modifiers  assembleAttack's.
  * @property {{increments: number, penalty: number}|null} range Range increments, for a ranged attack.
+ * @property {number|null} maxFeet Its maximum range, for a ranged attack.
  * @property {string[]} flags      TARGET_FLAGS.
  */
 

@@ -714,6 +714,17 @@ export function assembleAttack({
 }
 
 /**
+ * Whether Cover Fire reaches its opponent: within half the weapon's maximum range (p358).
+ * @param {number|null} feet How far off they are; null unknown.
+ * @param {number|null} maxFeet The weapon's maximum range; null or 0 when it has none.
+ * @returns {boolean|null} Null while the distance is unknown.
+ */
+export function coverFireInRange(feet, maxFeet) {
+	if (!maxFeet) return true;
+	return feet === null ? null : feet <= maxFeet / 2;
+}
+
+/**
  * Shots an attack uses (Table 5.15): 1 for a Standard Attack or a final
  * attack, 2 more for a burst, 3 per Autofire volley (25 with gatling), 3 per
  * square strafed, 5 for Cover Fire and Suppressive Fire, none for unarmed

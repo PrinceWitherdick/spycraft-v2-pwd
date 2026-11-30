@@ -576,18 +576,6 @@ core button is a block, so in a line of words each would stand on a line of its 
 	width: auto;
 }
 
-.spycraft-fluid-app .spycraft-fluid__events {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 0.25rem;
-}
-
-.spycraft-fluid-app .spycraft-fluid__events button {
-	flex: none;
-	width: auto;
-	font-size: 0.8rem;
-}
-
 .spycraft-fluid-app .spycraft-fluid__exerted {
 	display: flex;
 	align-items: center;

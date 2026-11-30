@@ -41,6 +41,13 @@
 	font-size: 0.85rem;
 }
 
+/* Move and stance, and Ready's row: short names, three to a row (M193). A name too wide for a third keeps its width and
+the row wraps to two, so none is ever clipped; a row's last buttons fill it. */
+.spycraft-fluid-app .spycraft-fluid__buttons--thirds button {
+	flex: 1 1 30%;
+	white-space: nowrap;
+}
+
 .spycraft-fluid-app .spycraft-fluid__joint {
 	display: flex;
 	flex-direction: column;
@@ -152,9 +159,9 @@ grows the button evenly about its lines. */
 	outline: 2px solid var(--color-border-highlight, currentColor);
 }
 
-/* The turn panel (M153; in layers, M186): a strip with the count, half actions and whose turn; the movement, what needs
-attention and the weapons; then four folds, each with its state in a line, holding the rest. Greyed actions keep the
-reason on hover. */
+/* The turn panel (M153; in layers, M186; wide, M193): a strip with the count, the movement, half actions and whose
+turn; what needs attention; then three columns, of the weapons and three folds, each fold with its state in a line.
+Greyed actions keep the reason on hover. */
 .spycraft-fluid-app {
 	/* A row's height. The Classic sheets' --spycraft-row-height isn't set in this window. */
 	--spycraft-turn-row: 1.7rem;
@@ -276,17 +283,46 @@ to the box's height and centres its words, which are trimmed in a span of their 
 	color: var(--spycraft-on-ink);
 }
 
-.spycraft-fluid-app .spycraft-turn {
-	display: flex;
-	flex-direction: column;
-	gap: var(--spycraft-space-sm);
+/* The columns (M193), laid out as the wide forms' are (rolls.css). The first two are a little wider, for the weapons'
+names and Prepare and defend's. */
+.spycraft-fluid-app .spycraft-turn-columns {
+	--spycraft-columns-gap: var(--spycraft-space-sm) 1rem;
+	--spycraft-columns-row-gap: var(--spycraft-space-sm);
+	--spycraft-columns-flex: 1 1 14rem;
 }
 
-/* The movement: three facts side by side, each a caption over its value. */
+.spycraft-fluid-app .spycraft-turn-column--weapons {
+	--spycraft-columns-flex: 1.2 1 16rem;
+}
+
+.spycraft-fluid-app .spycraft-turn-column--wide {
+	--spycraft-columns-flex: 1 1 17.5rem;
+}
+
+/* A column's first title stands under the strip's rule, so only the titles below it have their own. */
+.spycraft-fluid-app .spycraft-turn-column > .spycraft-turn-fold:first-child {
+	border-top: 0;
+}
+
+.spycraft-fluid-app .spycraft-turn__title {
+	display: flex;
+	align-items: center;
+	min-height: var(--spycraft-turn-row);
+	/* As a fold's body under its summary: the column's gap is for what's between the sections. */
+	margin: 0 0 calc(-1 * var(--spycraft-space-sm));
+	padding: 0;
+	border: 0;
+	font-family: inherit;
+	font-size: inherit;
+	font-weight: var(--spycraft-weight-bold);
+	line-height: 1;
+}
+
+/* The movement: three facts side by side in the strip, each a caption over its value. */
 .spycraft-fluid-app .spycraft-turn__facts {
-	display: grid;
-	grid-template-columns: repeat(3, 1fr);
-	gap: var(--spycraft-space-sm);
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--spycraft-space-xs) 1.25rem;
 	margin: 0;
 }
 
@@ -317,9 +353,9 @@ to the box's height and centres its words, which are trimmed in a span of their 
 reminder is bad. */
 .spycraft-fluid-app .spycraft-turn__attention {
 	display: flex;
-	flex-direction: column;
-	align-items: flex-start;
-	gap: var(--spycraft-space-sm);
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--spycraft-space-xs) 1.25rem;
 	padding: var(--spycraft-space-xs) 0 var(--spycraft-space-xs) var(--spycraft-space-md);
 	border-left: 3px solid var(--spycraft-faint);
 }
@@ -328,8 +364,8 @@ reminder is bad. */
 	border-left-color: var(--color-level-error, #c0392b);
 }
 
-.spycraft-fluid-app .spycraft-turn__attention > ul {
-	align-self: stretch;
+.spycraft-fluid-app .spycraft-turn__attention > button {
+	width: auto;
 }
 
 /* A fold: a hairline above, its title and its state in one row, the shared caret at the right (agent-sheet-sections.css). */
@@ -368,7 +404,20 @@ reminder is bad. */
 	padding-bottom: var(--spycraft-space-sm);
 }
 
+/* The Initiative bonus, and Press beside it. */
+.spycraft-fluid-app .spycraft-turn-fold__pair {
+	display: flex;
+	align-items: center;
+	gap: var(--spycraft-space-md);
+}
+
+.spycraft-fluid-app .spycraft-turn-fold__pair > button {
+	flex: 1;
+	width: auto;
+}
+
 .spycraft-fluid-app .spycraft-turn-fold__line,
+.spycraft-fluid-app .spycraft-turn-fold__body > :is(.spycraft-hint, .spycraft-placeholder),
 .spycraft-fluid-app .spycraft-turn-fold__heading {
 	margin: 0;
 }
@@ -393,6 +442,12 @@ reminder is bad. */
 	margin: 0;
 	padding: 0;
 	list-style: none;
+}
+
+/* Reminders and conditions run across the panel and wrap (M193). */
+.spycraft-fluid-app :is(.spycraft-turn__conditions, .spycraft-turn__reminders) {
+	flex-flow: row wrap;
+	column-gap: 1.25rem;
 }
 
 .spycraft-fluid-app .spycraft-turn__condition,

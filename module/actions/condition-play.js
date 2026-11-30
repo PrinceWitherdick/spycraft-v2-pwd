@@ -28,7 +28,7 @@ import { BURIED_FLAG, addStatus, addStatuses, hasCondition, heldConditions, hidd
 import { combatantOf, onRoundStart } from "./initiative.js";
 import { tokenCenter } from "./area.js";
 import { inSight, readsMap, sceneWeather } from "./map-reading.js";
-import { drawnWeapons, dropWeapon, fittedWeapon } from "./readiness.js";
+import { disarmable, dropWeapon } from "./readiness.js";
 import { actingActor, actorToken, actorsInPlay, distanceBetween, onClockTick, shownName } from "./scene.js";
 
 /**
@@ -238,7 +238,7 @@ async function endOnHurt(actor, _changes, options, userId) {
 async function dropHeld(effect) {
 	const actor = effect.parent;
 	if (!game.user.isActiveGM || !(actor instanceof Actor) || !conditionModifiers(effect.statuses).noHold) return;
-	const held = drawnWeapons(actor).filter((weapon) => !fittedWeapon(actor, weapon));
+	const { held } = disarmable(actor);
 	if (!held.length) return;
 	for (const weapon of held) await dropWeapon(actor, weapon, { reason: "condition" });
 	await postNote(actor, t("spycraft.conditions.play.drops", { name: shownName(actor), items: held.map((weapon) => weapon.name).join(", ") }));

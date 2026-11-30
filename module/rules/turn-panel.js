@@ -191,9 +191,6 @@ export const handEntered = (source) => String(source ?? "").startsWith(HAND_SOUR
  */
 export const standOffAsked = (ask, playerOwned) => (typeof ask === "boolean" ? ask : Boolean(playerOwned));
 
-/** The attack dialog's actions the panel opens it on (p355–363). */
-export const PANEL_ATTACKS = Object.freeze(["grapple", "disarm", "coupDeGrace", "coverFire", "suppressiveFire"]);
-
 /** The stance changes the panel offers, and the status each gains or loses (p355, p358, p362). */
 export const PANEL_STANCES = Object.freeze({
 	crouch: { gain: "crouched" },
@@ -240,7 +237,7 @@ export function turnPanelStep(state, turn) {
 }
 
 /** The turn panel's folds, in the order it draws them (M186). */
-export const TURN_FOLDS = Object.freeze(["attacks", "move", "prepare", "initiative"]);
+export const TURN_FOLDS = Object.freeze(["move", "prepare", "initiative"]);
 
 /**
  * Each of the turn panel's folds' one-line state, and whether the turn needs it open (M186): a Ready waits on Trigger
@@ -252,7 +249,7 @@ export const TURN_FOLDS = Object.freeze(["attacks", "move", "prepare", "initiati
  * @param {boolean} [facts.refreshing]
  * @param {boolean} [facts.mustPress]
  * @param {number} [facts.pendingTotal] The round's modifiers, within ±10.
- * @returns {Record<"attacks"|"move"|"prepare"|"initiative", {state: {key: string, data?: object}|null, needed: boolean}>}
+ * @returns {Record<"move"|"prepare"|"initiative", {state: {key: string, data?: object}|null, needed: boolean}>}
  *   Keys under spycraft.turnPanel.
  */
 export function foldStates(facts = {}) {
@@ -262,7 +259,6 @@ export function foldStates(facts = {}) {
 	const total = Number(facts.pendingTotal) || 0;
 	const initiative = facts.mustPress ? { key: "foldState.mustPress" } : total !== 0 ? { key: "foldState.pending", data: { total } } : null;
 	return {
-		attacks: { state: null, needed: false },
 		move: { state: facts.stance === "prone" || facts.stance === "crouched" ? { key: `foldState.${facts.stance}` } : null, needed: false },
 		prepare: { state: prepare, needed: Boolean(facts.readied) },
 		initiative: { state: initiative, needed: Boolean(facts.mustPress) }

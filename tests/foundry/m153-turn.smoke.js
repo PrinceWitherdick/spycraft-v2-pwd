@@ -11,9 +11,11 @@ import { refreshTargeting, targetReadouts } from "../../module/actions/targeting
 import { macroData, quickAttack } from "../../module/actions/turn.js";
 import { FluidInitiativeApp } from "../../module/apps/FluidInitiativeApp.js";
 import { cardState } from "../../module/chat/check-card.js";
+import { MANEUVER_KEYS } from "../../module/rules/maneuvers.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, dialogLog, expect, importFromPack, it, waitFor } from "./harness.js";
-import { PISTOL, RIFLE, SLOW, agentWithGear, everyDie, fight, newMessage, pause, tokensDrawn, viewScene, withDice } from "./helpers.js";
+import { PISTOL, RIFLE, SLOW, agentWithGear, everyDie, fight, frames, newMessage, pause, tokensDrawn, viewScene, warnedBy, withDice, withSetting } from "./helpers.js";
+import { asPlayer, givePlayer } from "./player.js";
 
 /** The agent with a rifle and pistol, and a Thug 10 ft. away, targeted, in a started fight with the agent's turn first. */
 async function agentsTurn(npcName = "Thug") {
@@ -94,13 +96,17 @@ describe("m153-turn", () => {
 
 	it("the panel's folds keep what they hold (M186)", async () => {
 		const record = () => game.settings.get(SYSTEM_ID, "turnPanelState");
-		await game.settings.set(SYSTEM_ID, "turnPanelState", {});
+		// Every fold left closed (a fold starts open, M193).
+		const left = { folds: { move: false, prepare: false, initiative: false } };
+		await game.settings.set(SYSTEM_ID, "turnPanelState", left);
+		// The spent pip is the redraw's sign, drawn with the budget dial above off (M188).
+		await game.settings.set(SYSTEM_ID, "budgetDial", "warn");
 		try {
 			const { combat, combatant } = await agentsTurn();
 			const app = await FluidInitiativeApp.open(combatant);
 			const fold = (key) => app.element.querySelector(`details.spycraft-turn-fold[data-fold="${key}"]`);
 			await waitFor(() => fold("initiative"), { message: "the folds" });
-			expect(["attacks", "move", "prepare", "initiative"].map((key) => fold(key)?.open), "all four closed").toEqual([false, false, false, false]);
+			expect(["move", "prepare", "initiative"].map((key) => fold(key)?.open), "as they were left").toEqual([false, false, false]);
 			expect(app.element.querySelector("[data-action=regroup]"), "Regroup drawn in its closed fold").toBeTruthy();
 
 			// A Ready holds Prepare open, with its state on the summary, and writes nothing.
@@ -108,7 +114,7 @@ describe("m153-turn", () => {
 			await waitFor(() => fold("prepare")?.open, { message: "Prepare opened by the Ready" });
 			expect(fold("prepare").querySelector("summary").textContent, "its state").toContain(game.i18n.localize("spycraft.turnPanel.foldState.readied"));
 			await pause(100);
-			expect(record(), "nothing written").toEqual({});
+			expect(record(), "nothing written").toEqual(left);
 			await combatant.update({ "system.readyRound": null });
 			await waitFor(() => fold("prepare") && !fold("prepare").open, { message: "Prepare closed again" });
 
@@ -125,7 +131,99 @@ describe("m153-turn", () => {
 			expect(fold("initiative").querySelector("summary").textContent, "its state").toContain(game.i18n.localize("spycraft.turnPanel.foldState.mustPress"));
 			await app.close({ animate: false });
 		} finally {
-			await game.settings.set(SYSTEM_ID, "turnPanelState", {});
+			release();
+		}
+	}, SLOW);
+
+	it("Move and stance stands three to a row, nothing clipped (M193)", async () => {
+		await game.settings.set(SYSTEM_ID, "turnPanelState", {});
+		try {
+			const { agent, combatant } = await agentsTurn();
+			const app = await FluidInitiativeApp.open(combatant);
+			await waitFor(() => app.element?.querySelector("details[data-fold=move]"), { message: "the Move fold" });
+			const open = async () => {
+				for (const fold of app.element.querySelectorAll("details[data-fold=move], details[data-fold=prepare]")) fold.open = true;
+				await frames();
+			};
+			const buttons = () => [...app.element.querySelectorAll("details[data-fold=move] button")];
+			const names = (list) => list.map((button) => button.dataset.stance ?? button.dataset.maneuver ?? button.dataset.action);
+			const rows = () => [...Map.groupBy(buttons(), (button) => Math.round(button.getBoundingClientRect().top)).values()].map(names);
+			const checkFit = () => {
+				for (const button of buttons()) {
+					expect(button.scrollWidth <= button.clientWidth, `${button.textContent} fits`).toBe(true);
+					expect(button.querySelector("i"), `${button.textContent} has no icon`).toBe(null);
+					expect(getComputedStyle(button).minWidth, `${button.textContent} keeps its width`).toBe("auto");
+				}
+			};
+			await open();
+			const maneuvers = [MANEUVER_KEYS.slice(0, 3), MANEUVER_KEYS.slice(3)];
+			expect(MANEUVER_KEYS.length, "six maneuvers").toBe(6);
+			expect(rows(), "standing").toEqual([["crouch", "dropProne", "withdraw"], ...maneuvers]);
+			checkFit();
+			for (const button of app.element.querySelectorAll("details[data-fold=prepare] button")) {
+				expect(button.querySelectorAll("i").length, `${button.textContent} keeps its icon`).toBe(1);
+			}
+
+			await addStatus(agent, "prone");
+			await waitFor(() => app.element.querySelector("[data-stance=standUp]") && !app.element.querySelector("[data-stance=crouch]"), { message: "Stand Up" });
+			await open();
+			expect(rows(), "prone").toEqual([["standUp", "withdraw"], ...maneuvers]);
+			checkFit();
+			await agent.toggleStatusEffect("prone", { active: false });
+			await waitFor(() => app.element.querySelector("[data-stance=crouch]"), { message: "standing again" });
+
+			await addStatus(agent, "crouched");
+			await waitFor(() => app.element.querySelector("[data-stance=standUp]") && app.element.querySelector("[data-stance=dropProne]"), { message: "crouched" });
+			await open();
+			expect(rows(), "crouched").toEqual([["dropProne", "standUp", "withdraw"], ...maneuvers]);
+			checkFit();
+			await app.close({ animate: false });
+
+			// Before the fight starts there are no stances: Withdraw with the count rolled, nothing without it.
+			const early = await CONFIG.Combat.documentClass.create({});
+			const [waiting] = await early.createEmbeddedDocuments("Combatant", [{ actorId: agent.id, initiative: 12 }]);
+			const before = await FluidInitiativeApp.open(waiting);
+			await waitFor(() => before.element?.querySelector("details[data-fold=move] [data-action=withdraw]"), { message: "the panel before the fight" });
+			before.element.querySelector("details[data-fold=move]").open = true;
+			await frames();
+			const drawn = [...before.element.querySelectorAll("details[data-fold=move] button")];
+			expect(names(drawn), "before the fight").toEqual(["withdraw", ...MANEUVER_KEYS]);
+			expect(new Set(drawn.map((button) => Math.round(button.getBoundingClientRect().top))).size, "three rows").toBe(3);
+			await waiting.update({ initiative: null });
+			await waitFor(() => !before.element.querySelector("[data-action=withdraw]"), { message: "no count, no buttons" });
+			expect(before.element.querySelectorAll("details[data-fold=move] button").length, "an empty fold").toBe(0);
+			await before.close({ animate: false });
+			await early.delete();
+		} finally {
+			release();
+		}
+	}, SLOW);
+
+	it("the panel stands wide and short: three columns side by side, every fold open (M193)", async () => {
+		await game.settings.set(SYSTEM_ID, "turnPanelState", {});
+		try {
+			const { combatant } = await agentsTurn();
+			const app = await FluidInitiativeApp.open(combatant);
+			await waitFor(() => app.element?.querySelector("details[data-fold=initiative]"), { message: "the folds" });
+			await frames();
+			const folds = [...app.element.querySelectorAll("details.spycraft-turn-fold")];
+			expect(folds.map((fold) => [fold.dataset.fold, fold.open]), "every fold open").toEqual([["move", true], ["prepare", true], ["initiative", true]]);
+			const tops = () => new Set([...app.element.querySelectorAll(".spycraft-turn-column")].map((column) => Math.round(column.getBoundingClientRect().top)));
+			expect(app.element.querySelectorAll(".spycraft-turn-column").length, "three columns").toBe(3);
+			expect(tops().size, "side by side").toBe(1);
+			const box = app.element.getBoundingClientRect();
+			expect(box.height < box.width * 0.6, `${Math.round(box.width)} by ${Math.round(box.height)}: wider than tall`).toBe(true);
+			const page = app.element.querySelector(".spycraft-fluid");
+			expect(page.scrollHeight <= page.clientHeight, "nothing to scroll to").toBe(true);
+
+			// Narrowed, the columns go under one another, and no button loses any of its name.
+			app.setPosition({ width: 360, height: "auto" });
+			await waitFor(() => tops().size === 3, { message: "the columns stacked" });
+			for (const button of app.element.querySelectorAll(".spycraft-fluid__buttons button")) {
+				expect(button.scrollWidth <= button.clientWidth, `${button.textContent.trim()} fits`).toBe(true);
+			}
+			await app.close({ animate: false });
+		} finally {
 			release();
 		}
 	}, SLOW);
@@ -164,14 +262,25 @@ describe("m153-turn", () => {
 		release();
 	}, SLOW);
 
-	it("a Delay can't be taken back once a half action is spent", async () => {
+	it("a Delay taken back after acting is warned of, or refused at enforce (M188)", async () => {
 		const { combatant } = await agentsTurn();
 		await delayCombatant(combatant, 25);
 		await waitFor(() => combatant.initiative === 25, { message: "the Delay" });
 		await combatant.update({ "system.spent": 1, "system.actions": 1 });
-		await undoTurnChange(combatant);
-		await pause(200);
-		expect(combatant.initiative, "the Delay stands").toBe(25);
+		const app = await FluidInitiativeApp.open(combatant);
+		const undoButton = () => app.element?.querySelector("[data-action=undoTurn]");
+		await withSetting("budgetDial", "enforce", async () => {
+			await waitFor(() => app.element?.querySelector(".spycraft-turn") && !undoButton(), { message: "no take-back at enforce" });
+			await undoTurnChange(combatant);
+			await pause(200);
+			expect(combatant.initiative, "the Delay stands").toBe(25);
+		});
+		// At the default the panel offers it, and it's taken back with a warning: the GC's call.
+		await waitFor(() => undoButton(), { message: "the take-back offered at the default" });
+		const shown = await warnedBy(() => undoTurnChange(combatant), "the warning");
+		expect(shown, "warned").toContain(game.i18n.format("spycraft.turnPanel.undoAnyway", { name: combatant.name }));
+		await waitFor(() => combatant.initiative === 30, { message: "the count back" });
+		await app.close({ animate: false });
 		release();
 	}, SLOW);
 
@@ -200,6 +309,114 @@ describe("m153-turn", () => {
 			await newMessage(count, (message) => cardState(message)?.attack, "the attack card");
 		});
 		release();
+	}, SLOW);
+
+	it("the panel leaves special attacks to the readout, and the stand-off tick is with the defences (M197)", async () => {
+		const { agentToken, combatant, combat } = await agentsTurn();
+		const app = await FluidInitiativeApp.open(combatant);
+		await waitFor(() => app.element?.querySelector("details[data-fold=prepare]"), { message: "the folds" });
+		for (const gone of ["[data-action=attackAction]", "[data-action=event]", ".spycraft-fluid__events", "details[data-fold=attacks]"]) {
+			expect(app.element.querySelector(gone), gone).toBe(null);
+		}
+		const ticks = () => [...app.element.querySelectorAll("[data-action=standOffAsk]")];
+		expect(ticks().length, "one tick").toBe(1);
+		expect(Boolean(ticks()[0].closest("details[data-fold=prepare]")), "in Prepare and defend").toBe(true);
+		expect(ticks()[0].checked, "an agent with no player isn't asked").toBe(false);
+		ticks()[0].click();
+		await waitFor(() => combatant.system.standOffAsk === true, { message: "the tick kept" });
+
+		// With no count in a started fight there's no Prepare and defend, and the tick stands under the weapons.
+		await combatant.update({ initiative: null });
+		await waitFor(() => !app.element.querySelector("details[data-fold=prepare]"), { message: "no Prepare and defend" });
+		expect(ticks().length, "still one tick").toBe(1);
+		expect(Boolean(ticks()[0].closest(".spycraft-turn-column--weapons")), "under the weapons").toBe(true);
+		await app.close({ animate: false });
+		await combat.delete();
+
+		// Before the fight there's none.
+		const early = await fight([agentToken], [20]);
+		const before = await FluidInitiativeApp.open(early.combatants.contents[0]);
+		await waitFor(() => before.element?.querySelector("details[data-fold=prepare]"), { message: "the panel before the fight" });
+		expect(before.element.querySelector("[data-action=standOffAsk]"), "no tick before the fight").toBe(null);
+		await before.close({ animate: false });
+		release();
+	}, SLOW);
+
+	it("the GC files Slowed by terrain from the tracker's row menu, and only the GC takes it off (M197)", async () => {
+		const label = game.i18n.format("spycraft.combat.slowedByTerrain", { value: "−2" });
+		const { agent, agentToken, combatant, combat } = await agentsTurn();
+		await givePlayer(agent);
+		await waitFor(() => ui.combat.viewed?.id === combat.id, { message: "the fight in the tracker" });
+		const entry = () => ui.combat._getEntryContextOptions().find((option) => option.label === label);
+		const row = document.createElement("li");
+		row.dataset.combatantId = combatant.id;
+		expect(Boolean(entry()?.visible(row)), "in the GC's menu").toBe(true);
+		await entry().onClick(row);
+		await waitFor(() => combatant.system.pendingEntries.length === 1, { message: "the modifier" });
+		const [filed] = combatant.system.pendingEntries;
+		expect([filed.event, filed.value], "Table 5.2's").toEqual(["terrain", -2]);
+		const app = await FluidInitiativeApp.open(combatant);
+		await waitFor(() => app.element?.querySelector(".spycraft-fluid__pending [data-action=remove]"), { message: "the GC's ×" });
+
+		// The owner's panel lists it without an ×, and takes off only what they typed themselves.
+		const owners = await asPlayer(async ({ id, combat: combatId }) => {
+			const { FluidInitiativeApp: App } = await import(`/systems/${game.system.id}/module/apps/FluidInitiativeApp.js`);
+			const { waitFor: wait } = await import(`/systems/${game.system.id}/tests/foundry/dom.js`);
+			const mine = game.combats.get(combatId).combatants.get(id);
+			const panel = await App.open(mine);
+			const removable = () => [...panel.element.querySelectorAll(".spycraft-fluid__pending li")].map((item) => Boolean(item.querySelector("[data-action=remove]")));
+			await wait(() => removable().length === 1, { message: "the GC's modifier" });
+			const first = removable();
+			panel.element.querySelector("[name=otherLabel]").value = "Mine";
+			panel.element.querySelector("[name=otherValue]").value = "1";
+			panel.element.querySelector("[data-action=other]").click();
+			await wait(() => removable().length === 2, { message: "the player's own" });
+			const both = removable();
+			const element = document.createElement("li");
+			element.dataset.combatantId = id;
+			const offered = ui.combat._getEntryContextOptions().filter((option) => option.icon.includes("fa-person-hiking")).map((option) => option.visible(element));
+			await panel.close({ animate: false });
+			return { first, both, offered };
+		}, { id: combatant.id, combat: combat.id });
+		expect(owners.first, "no × on the GC's").toEqual([false]);
+		expect([...owners.both].sort(), "an × on their own alone").toEqual([false, true]);
+		expect(owners.offered, "hidden in the player's menu").toEqual([false]);
+
+		const remove = await waitFor(() => app.element.querySelector(`.spycraft-fluid__pending [data-action=remove][data-source="${filed.source}"]`), { message: "the ×" });
+		remove.click();
+		await waitFor(() => !combatant.system.pendingEntries.some(({ event }) => event === "terrain"), { message: "the GC takes it off" });
+		await app.close({ animate: false });
+
+		await withSetting("initiativeMode", "static", () => {
+			expect(Boolean(entry()?.visible(row)), "not in the static variant").toBe(false);
+		});
+		await combat.delete();
+		const early = await fight([agentToken], [20]);
+		row.dataset.combatantId = early.combatants.contents[0].id;
+		await waitFor(() => ui.combat.viewed?.id === early.id, { message: "the new fight in the tracker" });
+		expect(Boolean(entry()?.visible(row)), "not before the fight starts").toBe(false);
+		release();
+	}, SLOW);
+
+	it("a weapon row's dialog offers every special attack the panel used to (M197)", async () => {
+		const { combatant, rifle } = await agentsTurn();
+		// The actions the dialog of a weapon's row lists, and the dialog closed.
+		const offered = async (weapon) => {
+			let actions = [];
+			answerDialog((_dialog, element) => {
+				actions = [...element.querySelectorAll("[name=action] option")].map((option) => option.value);
+				return null;
+			});
+			await FluidInitiativeApp.runAction(combatant, "attackWith", { weapon });
+			return actions;
+		};
+		expect(rifle.system.ammoState.loaded >= 5, "a loaded rifle").toBe(true);
+		const unarmed = await offered("");
+		for (const action of ["grapple", "disarm"]) expect(unarmed, "unarmed").toContain(action);
+		const armed = await offered(rifle.id);
+		for (const action of ["disarm", "coverFire", "suppressiveFire"]) expect(armed, "the rifle").toContain(action);
+		release();
+		expect(await offered(""), "with no target").toContain("coupDeGrace");
 	}, SLOW);
 
 	it("a weapon dropped on the hotbar makes a quick attack macro", async () => {

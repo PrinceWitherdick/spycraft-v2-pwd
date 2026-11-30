@@ -3,7 +3,7 @@ import { cardState } from "../../chat/check-card.js";
 import { t, warn } from "../../i18n.js";
 import { askActiveGm } from "../../queries.js";
 import { fireShots } from "../../rules/ammo.js";
-import { ACTIONS, coverFireDc, shotsUsed } from "../../rules/combat.js";
+import { ACTIONS, coverFireDc, coverFireInRange, shotsUsed } from "../../rules/combat.js";
 import { SYSTEM_ID } from "../../system-id.js";
 import { animateAttack, animateZone } from "../animations.js";
 import { AMMO_FLAG, firedRecord } from "../ammo.js";
@@ -93,7 +93,7 @@ export async function layDownFire(actor, weapon, action, { target, feet, categor
 		// Only within half the weapon's maximum range (p358), as the round and the campaign stretch or shorten it.
 		const { increment, limit } = weaponRange(weapon.system, category, { thrown: 0, strMod, effects });
 		const reach = increment ? increment * limit : null;
-		if (reach && feet > reach / 2) return warn("spycraft.attack.coverFireRange", { feet: Math.floor(reach / 2) });
+		if (coverFireInRange(feet, reach) === false) return warn("spycraft.attack.coverFireRange", { feet: Math.floor(reach / 2) });
 	}
 	if (fired) await weapon.update({ "system.shots": fired.loaded });
 	const note = await postNote(actor, t(`spycraft.attack.${action}Note`, { name: actor.name, weapon: weapon.name, target: target?.token.name ?? "" }), {

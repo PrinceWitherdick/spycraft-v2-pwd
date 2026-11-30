@@ -1,9 +1,9 @@
 import { combatantBudget, initiativeGroups, setUpSurprise } from "../actions/combat-actions.js";
 import { chaseOperators } from "../actions/conflict.js";
 import { showsBudget } from "../actions/dials.js";
-import { fluidLabel, initiativeMode } from "../actions/initiative.js";
+import { addFluid, fluidLabel, initiativeMode } from "../actions/initiative.js";
 import { signed, t } from "../i18n.js";
-import { limitFluid } from "../rules/initiative.js";
+import { FLUID_EVENTS, limitFluid } from "../rules/initiative.js";
 import { drawWaiting, forEachTracker, mountUnderHeader } from "../chat/waiting.js";
 import { SETTINGS, getSetting } from "../settings.js";
 import { combatWindowPosition, noteCombatWindowClosed } from "./combat-window.js";
@@ -73,7 +73,8 @@ export class SpycraftCombatTracker extends CombatTracker {
 	}
 
 	/**
-	 * A combatant's row menu (M154): roll its kind's Initiative again, and attack with all of its kind on the map.
+	 * A combatant's row menu (M154): roll its kind's Initiative again, attack with all of its kind on the
+	 * map, and for the GC file Table 5.2's −2 for slowing terrain (M197).
 	 * **Unsure:** v14's entry callbacks are read here as v14's encounter menu's are (label, visible, onClick); the
 	 * row is found from whichever argument is an element.
 	 * @override
@@ -99,6 +100,17 @@ export class SpycraftCombatTracker extends CombatTracker {
 				icon: "fa-solid fa-people-arrows",
 				visible: (...args) => Boolean(this.viewed?.started) && mayAttackTogether(kindTokens(combatantOf(...args))),
 				onClick: (...args) => attackWithGroup(kindTokens(combatantOf(...args)))
+			},
+			// Where no Region or scene surface files it as they move (p326–327). It isn't filed as typed in by hand, so only the
+			// GC may take it off.
+			{
+				label: t("spycraft.combat.slowedByTerrain", { value: signed(FLUID_EVENTS.terrain.value) }),
+				icon: "fa-solid fa-person-hiking",
+				visible: (...args) => game.user.isGM && Boolean(this.viewed?.started) && initiativeMode() === "fluid" && Boolean(combatantOf(...args)?.actor),
+				onClick: (...args) => {
+					const combatant = combatantOf(...args);
+					if (combatant?.actor) return addFluid(combatant.actor, "terrain", FLUID_EVENTS.terrain.value, "", { combatant });
+				}
 			},
 			...(super._getEntryContextOptions?.() ?? [])
 		];

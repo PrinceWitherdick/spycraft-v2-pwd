@@ -91,6 +91,18 @@ export const fittedWeapon = (actor, weapon) => {
 	return actor?.type === "npc" && isAugmentedItem(actor.system.qualities ?? [], { name: weapon.name, fitted: marked });
 };
 
+/**
+ * What a target holds, for a Disarm: a character with nothing drawn can't be disarmed (p358), nor can what an augmented
+ * NPC or animal is fitted with (p448).
+ * @param {Actor} target
+ * @returns {{state: "held"|"unarmed"|"fitted", held: Item[]}} The weapons that can be disarmed, and why when none can.
+ */
+export function disarmable(target) {
+	const drawn = drawnWeapons(target);
+	const held = drawn.filter((item) => !fittedWeapon(target, item));
+	return { state: !drawn.length ? "unarmed" : held.length ? "held" : "fitted", held };
+}
+
 /** The item flag marking what an augmented character has built in (p448). */
 export const FITTED_FLAG = "fitted";
 

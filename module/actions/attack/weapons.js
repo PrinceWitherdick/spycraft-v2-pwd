@@ -8,7 +8,7 @@ import { gearEntryOf } from "../../rules/gear-rules.js";
 import { thrownIncrement } from "../../rules/gear.js";
 import { hostModifiers } from "../../rules/vehicle-qualities.js";
 import { rangeStep } from "../../rules/weapon-handling.js";
-import { SQUARE } from "./situation.js";
+import { SQUARE_FEET } from "../../rules/areas.js";
 import { vehicleAboard } from "../vehicle-qualities.js";
 import { chaseMotion } from "../conflict.js";
 import { fittedWeapon } from "../readiness.js";
@@ -136,7 +136,7 @@ export function weaponRange(system, category, { thrown, strMod, effects, load = 
 	// The increment as the weapon's upgrades leave it (a heavy or extended barrel, a sawed-off shotgun, p317–320); a
 	// bomb's is the aircraft's speed.
 	const printed = range.perMph ? bombIncrement(mph) : system?.rangeIncrement ?? range.increment;
-	const base = thrown ? SQUARE * Math.max(2, strMod + 1) : scaledIncrement(printed, effects.rangeScale ?? 1) + (printed ? effects.rangeAdd ?? 0 : 0);
+	const base = thrown ? SQUARE_FEET * Math.max(2, strMod + 1) : scaledIncrement(printed, effects.rangeScale ?? 1) + (printed ? effects.rangeAdd ?? 0 : 0);
 	const scaled = base ? base * activeCampaign().rangeIncrements : base;
 	// An overloaded thrower can't throw at all, which the attack refuses before it gets here (throwBlocked).
 	const increment = thrown || attackKind(category) === "hurled" ? thrownIncrement(scaled, load) ?? scaled : scaled;

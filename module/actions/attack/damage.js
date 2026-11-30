@@ -20,7 +20,7 @@ import { actorSize } from "../grapple.js";
 import { warheadHit } from "../../rules/vehicle-qualities.js";
 import { sneakCounts } from "../../rules/close-combat.js";
 import { NPC_QUALITIES } from "../../rules/npc-qualities.js";
-import { SQUARE } from "./situation.js";
+import { SQUARE_FEET } from "../../rules/areas.js";
 import { basicsFor, heldProficiencies } from "./weapons.js";
 import { SYSTEM_ID } from "../../system-id.js";
 import { LOADED_CONTAGION_FLAG } from "../../rules/contagions.js";
@@ -87,7 +87,7 @@ export function damageFor(actor, {
 	// converted between lethal and subdual, unless Bludgeon turns lethal to subdual (p195). A ranged or thrown attack adds
 	// them only within CQB Range, which gladiators and gunmen move (p341, p409), or as many range increments as Ranged
 	// Sneak Attack reaches (p82).
-	const farShot = (thrown > 0 || (kind !== "melee" && kind !== "unarmed")) && rangeBand(feet, { reach: sizeReach(actorSize(actor), SQUARE), cqb: cqbRangeOf(actor) }) === "long";
+	const farShot = (thrown > 0 || (kind !== "melee" && kind !== "unarmed")) && rangeBand(feet, { reach: sizeReach(actorSize(actor), SQUARE_FEET), cqb: cqbRangeOf(actor) }) === "long";
 	const sneakJoins = sneakCounts({
 		action, convert: Boolean(form.convert), toSubdual: convertedToSubdual(form, types),
 		convertSneak: Boolean(effects.convertSneak), far: farShot, increments, reach: effects.sneakIncrements ?? 0

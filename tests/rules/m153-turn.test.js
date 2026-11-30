@@ -5,6 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { CONDITIONS } from "../../module/rules/conditions.js";
 import {
+	TURN_FOLDS,
 	aimLost,
 	conditionBars,
 	foldStates,
@@ -215,9 +216,10 @@ describe("the turn panel opening by itself (M186)", () => {
 describe("the turn panel's folds (M186)", () => {
 	it("are all quiet on a plain turn", () => {
 		const folds = foldStates({ stance: null, readied: false, aimTarget: "", refreshing: false, mustPress: false, pendingTotal: 0 });
-		expect(Object.values(folds).map((fold) => fold.state)).toEqual([null, null, null, null]);
+		expect(Object.values(folds).map((fold) => fold.state)).toEqual([null, null, null]);
 		expect(Object.values(folds).some((fold) => fold.needed)).toBe(false);
-		expect(Object.keys(foldStates())).toEqual(["attacks", "move", "prepare", "initiative"]);
+		expect(Object.keys(foldStates())).toEqual(["move", "prepare", "initiative"]);
+		expect(Object.keys(foldStates())).toEqual([...TURN_FOLDS]);
 	});
 
 	it("say the stance on Move and stance", () => {
@@ -235,9 +237,5 @@ describe("the turn panel's folds (M186)", () => {
 	it("say a Press owed before the round's modifiers, and hold Initiative open for it", () => {
 		expect(foldStates({ mustPress: true, pendingTotal: 3 }).initiative).toEqual({ state: { key: "foldState.mustPress" }, needed: true });
 		expect(foldStates({ pendingTotal: -2 }).initiative).toEqual({ state: { key: "foldState.pending", data: { total: -2 } }, needed: false });
-	});
-
-	it("never hold Special attacks open", () => {
-		expect(foldStates({ readied: true, mustPress: true, stance: "prone" }).attacks).toEqual({ state: null, needed: false });
 	});
 });

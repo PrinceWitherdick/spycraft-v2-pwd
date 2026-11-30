@@ -20,6 +20,7 @@ import {
 	attackKind,
 	attributeDamage,
 	coverFireDc,
+	coverFireInRange,
 	coverTakesHit,
 	criticalEffect,
 	criticalEffectDice,
@@ -158,6 +159,12 @@ describe("Strafe (p362–363)", () => {
 describe("Cover Fire and final attacks (p358, p363)", () => {
 	it("sets the Will DC at 10 + the ranged attack bonus", () => {
 		expect(coverFireDc(7)).toBe(17);
+	});
+
+	it("reaches half the weapon's maximum range, if it has one and the distance is known", () => {
+		expect([250, 255, null].map((feet) => coverFireInRange(feet, 500))).toEqual([true, false, null]);
+		expect([null, 0].map((maxFeet) => coverFireInRange(9999, maxFeet))).toEqual([true, true]);
+		expect(coverFireInRange(null, null)).toBe(true);
 	});
 
 	it("gives Suppressive Fire's final attack −4 and no Aim", () => {
