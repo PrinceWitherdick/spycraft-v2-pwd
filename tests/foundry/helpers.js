@@ -62,6 +62,39 @@ export async function warnedBy(act, message = "a warning") {
 	return shown;
 }
 
+/** Run `act`, then wait for the warning that marks its refusal: a button's handler runs after the click. */
+export async function refusedWith(key, data, act) {
+	const text = loc(key, data);
+	const shown = [];
+	const original = ui.notifications.warn;
+	ui.notifications.warn = (message, ...rest) => {
+		shown.push(String(message));
+		return original.call(ui.notifications, message, ...rest);
+	};
+	try {
+		await act();
+		await waitFor(() => shown.includes(text), { message: `the warning "${text}"` });
+	} finally {
+		ui.notifications.warn = original;
+	}
+}
+
+/**
+ * Run a body with a world setting set, and put it back.
+ * @param {string} key
+ * @param {unknown} value
+ * @param {() => Promise<unknown>} body
+ */
+export async function withSetting(key, value, body) {
+	const before = game.settings.get(SYSTEM_ID, key);
+	await game.settings.set(SYSTEM_ID, key, value);
+	try {
+		return await body();
+	} finally {
+		await game.settings.set(SYSTEM_ID, key, before);
+	}
+}
+
 // ---- Dice ----
 
 /**

@@ -1,5 +1,6 @@
 import { combatantBudget, initiativeGroups, setUpSurprise } from "../actions/combat-actions.js";
 import { chaseOperators } from "../actions/conflict.js";
+import { showsBudget } from "../actions/dials.js";
 import { fluidLabel, initiativeMode } from "../actions/initiative.js";
 import { signed, t } from "../i18n.js";
 import { limitFluid } from "../rules/initiative.js";
@@ -14,11 +15,10 @@ import { ConflictTracker, conflictsAlongside } from "./ConflictTracker.js";
 const { CombatTracker } = foundry.applications.sidebar.tabs;
 
 /**
- * The combat tracker with fluid Initiative (p325–327): each combatant shows
- * the round's pending change to its count, what it's made of, whether it
- * must Press, the half actions it has left, and what it has readied or
- * joined; its owner can open the Initiative actions. The GC's encounter menu
- * sets up a surprise round and rolls Initiative for groups of opponents.
+ * The combat tracker with fluid Initiative (p325–327): each combatant shows the round's pending change to its count, what
+ * it's made of, whether it must Press, the half actions it has left (the budget dial above off), and what it has readied
+ * or joined; its owner can open the Initiative actions. The GC's encounter menu sets up a surprise round and rolls
+ * Initiative for groups of opponents.
  */
 export class SpycraftCombatTracker extends CombatTracker {
 	static DEFAULT_OPTIONS = {
@@ -121,6 +121,7 @@ export class SpycraftCombatTracker extends CombatTracker {
 		if (title && combat.isSurpriseRound) title.textContent = t("spycraft.combat.surpriseRound");
 		const surprise = new Set(combat.surpriseList);
 		const operators = chaseOperators(combat);
+		const budgetShown = showsBudget();
 		const passing = passesOverUnable();
 		const healthMode = npcHealthMode();
 		for (const row of this.element.querySelectorAll("li.combatant[data-combatant-id]")) {
@@ -185,8 +186,8 @@ export class SpycraftCombatTracker extends CombatTracker {
 				details.append(ammo);
 			}
 			if (details.childElementCount) (row.querySelector(".token-name") ?? row).append(details);
-			// The half actions left this round, for the owner and GM (p325).
-			if (combat.started && combatant.isOwner) {
+			// The half actions left this round, for the owner and GM (p325), while the budget dial shows them (M188).
+			if (combat.started && combatant.isOwner && budgetShown) {
 				const left = Math.max(0, combatantBudget(combatant, operators).halves - system.spent);
 				const actions = document.createElement("span");
 				actions.className = "spycraft-fluid-actions";

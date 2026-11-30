@@ -116,6 +116,7 @@
         "moved": "{name}'s turn has moved on, so the Press or Delay stands.",
         "acted": "{name} has acted since, so the Press or Delay stands."
       },
+      "undoAnyway": "{name} has acted since the Press or Delay. Taken back anyway: the GC's call.",
       "standOffAsk": "Offer stand offs",
       "standOffAskHint": "Whether an attack from CQB Range asks this character about a stand off (p361). Players are asked by default, the GC's NPCs aren't.",
       "standOffQuiet": "Don't ask me this fight",
@@ -5435,6 +5436,7 @@
       "fightDefensivelyHint": "Declared at the start of your count, a free action: −4 with attacks and skill checks, +2 dodge, for 1 full round (p359).",
       "fightDefensivelyTaken": "{name} fights defensively: −4 with attacks and skill checks and +2 dodge for 1 full round.",
       "fightDefensivelyLate": "{name} has already acted this turn: Fight Defensively is declared at the start of the count.",
+      "fightDefensivelyAnyway": "{name} has already acted this turn, and Fight Defensively is declared at the start of the count (p359). Allowed anyway: the GC's call.",
       "divertBackfireLabel": "Diversion backfired",
       "forfeitedHalves": "{name} gives up {count} half action(s) of this count, as agreed earlier.",
       "split": {
@@ -17191,7 +17193,7 @@
       "settings": {
         "budgetDial": {
           "name": "The round's action budget",
-          "hint": "Enforce refuses an action the round has no half actions left for. Warn lets it through with a warning, as before. Off says nothing."
+          "hint": "Off, the default, leaves the round's half actions to the GC: no dots in the combat tracker, no pips in the turn panel and no warning past them. Warn shows the half actions left and warns past them. Enforce also refuses an action the round has none left for, and anything that had to come before the character acted."
         },
         "movementDial": {
           "name": "Players' movement limits",

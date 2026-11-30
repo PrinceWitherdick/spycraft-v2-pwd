@@ -48,6 +48,24 @@ export function budgetRefuses({ spent, actions = 0, time, budget }) {
 }
 
 /**
+ * Whether the round's half actions are shown and spoken of at a level of the budget dial (M188): at off the tracker's
+ * dots, the turn panel's pips and the split-check prompt all go, and the GC keeps count (p325).
+ * @param {unknown} level
+ * @returns {boolean}
+ */
+export const budgetShown = (level) => dialLevel(level, "off") !== "off";
+
+/**
+ * What the budget dial does with something done too late in the turn, after the character has acted (Fight
+ * Defensively, p359; taking back a Press or Delay): refused at enforce, else warned of and let through, since the GC
+ * may allow it (M188). Unlike dialVerdict, off warns too.
+ * @param {unknown} level
+ * @param {boolean} late
+ * @returns {"refuse"|"warn"|"pass"}
+ */
+export const lateVerdict = (level, late) => (!late ? "pass" : dialLevel(level, "off") === "enforce" ? "refuse" : "warn");
+
+/**
  * The level of the can't-act refusal (p342–344) for this actor and user: the dial covers the GC acting for a character
  * no player owns; anyone else is always refused.
  * @param {object} input

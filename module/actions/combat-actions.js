@@ -37,7 +37,7 @@ import { SYSTEM_ID } from "../system-id.js";
 import { rollRollerDice, spendRollerDice } from "./action-dice.js";
 import { activeCampaign } from "./campaign.js";
 import { ambushOf } from "./ambush.js";
-import { actionNoteMode, cantActDial, dial } from "./dials.js";
+import { actionNoteMode, cantActDial, dial, lateAction, showsBudget } from "./dials.js";
 import { budgetRefuses } from "../rules/dials.js";
 import { ANY_CHECK, chooseMany, confirm, registerCheckSituation, rollQuickCheck, rollSkillCheck } from "./check.js";
 import { addStatus, hasCondition, heldConditions, removeStatuses, stabilize } from "./conditions.js";
@@ -171,8 +171,9 @@ function noteCantAct(actor) {
 export function actionUpdate(combatant, time) {
 	if (!combatant?.combat?.started || !time) return null;
 	const result = spendAction({ spent: combatant.system.spent, actions: combatant.system.actions, time, budget: combatantBudget(combatant) });
-	// The budget dial at off says nothing (M156); at enforce the gate refused what it could see coming (actionRefusal).
-	if (result.over && dial("budget") !== "off") warn("spycraft.combat.overBudget", { name: combatant.name });
+	// The budget dial at off says nothing (M156) and shows nothing (M188); the count is still kept for the rules that
+	// read it. At enforce the gate refused what it could see coming (actionRefusal).
+	if (result.over && showsBudget()) warn("spycraft.combat.overBudget", { name: combatant.name });
 	// Any action taken means the round's last action is no longer a move, which hides an invisible character (p344).
 	return { "system.spent": result.spent, "system.actions": result.actions, ...(combatant.system.movedLast ? { "system.movedLast": false } : {}) };
 }
@@ -736,14 +737,16 @@ export async function totalDefenseCombatant(combatant) {
 /**
  * Fight Defensively (p359): declared at the start of the character's count, a free action giving −4 with attack and
  * skill checks and +2 dodge for 1 full round (the fightDefensively status). Once the character has spent an action,
- * moved or attacked this turn it's too late.
+ * moved or attacked this turn it's too late: refused with the budget dial at enforce, else warned of and allowed, the
+ * GC's call (M188).
  * @param {Combatant} combatant
  */
 export async function fightDefensivelyCombatant(combatant) {
 	const system = combatant.system;
-	if (combatant.combat?.started && (system.spent > 0 || system.travelled > 0 || system.attacked)) {
-		return warn("spycraft.combat.fightDefensivelyLate", { name: combatant.name });
-	}
+	const late = Boolean(combatant.combat?.started && (system.spent > 0 || system.travelled > 0 || system.attacked));
+	const verdict = lateAction(late);
+	if (verdict === "refuse") return warn("spycraft.combat.fightDefensivelyLate", { name: combatant.name });
+	if (verdict === "warn") warn("spycraft.combat.fightDefensivelyAnyway", { name: combatant.name });
 	if (!(await beginAction(combatant, "fightDefensively"))) return;
 	await addStatus(combatant.actor, "fightDefensively");
 	await actionNote(combatant.actor, t("spycraft.combat.fightDefensivelyTaken", { name: combatant.name }));
@@ -1569,6 +1572,8 @@ const SPLIT_QUERY = `${SYSTEM_ID}.splitCheckUsed`;
  */
 async function splitSituation(actor, context) {
 	if (context.quick || context.preview || context.cardExtra?.[SPLIT_FLAG] || context.complexTask) return null;
+	// With the budget dial off nobody sees the count this would ask from, so the GC rules on it (M188).
+	if (!showsBudget()) return null;
 	const combatant = combatantOf(actor);
 	const combat = combatant?.combat;
 	if (!combat?.started || combat.combatant?.id !== combatant.id || !combatant.isOwner) return null;

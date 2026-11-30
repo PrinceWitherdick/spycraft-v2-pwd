@@ -22,7 +22,7 @@ import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, expect, it, makeActor, messagesSince, stage, waitFor } from "./harness.js";
 import {
 	SLOW, agentWithGear, attackFromSheet, cardElement, clickCard, everyDie, fight, fillNext, flagOf, linked, loc, newMessage, releaseTargets, rendered, tokenOf,
-	tokensDrawn, viewScene, warnedBy, withDice
+	tokensDrawn, viewScene, warnedBy, withDice, withSetting
 } from "./helpers.js";
 
 const { FRIENDLY, HOSTILE } = CONST.TOKEN_DISPOSITIONS;
@@ -176,29 +176,43 @@ describe("m142-combat", () => {
 	}, SLOW);
 
 	it("a full-action check with a half action left is split, and rolled on the next count (p326)", async () => {
+		// The prompt asks from the count the budget dial shows (M188).
+		await withSetting("budgetDial", "warn", async () => {
+			const foe = await makeActor("npc", { system: { category: "special" } });
+			const { agent, combat, combatant } = await battle([{ actor: foe, x: 9, y: 2 }]);
+			await setSpent(combatant, 1);
+			fillNext({});
+			answerDialog(() => "yes");
+			const note = await rollSkillCheck(agent, "search", { check: "perception" });
+			expect(flagOf(note, "splitCheck")?.check).toBe("perception");
+			await waitFor(() => combatant.system.spent === 2 && combatant.getFlag(SYSTEM_ID, "forfeitHalves") === 1, { message: "the half spent, and the next count's ahead" });
+			const finishOn = (message, what) => waitFor(() => cardElement(message)?.querySelector("[data-note-action=finish]"), { message: what });
+			await finishOn(note, "the note's Finish button");
+			const early = await warnedBy(() => clickCard(note, "[data-note-action=finish]"));
+			expect(early).toContain(loc("spycraft.combat.split.notYet", { name: agent.name }));
+			expect(Boolean(flagOf(game.messages.get(note.id), "splitCheck")?.used), "the early try doesn't spend the note").toBe(false);
+			stage("the next round");
+			await combat.nextRound();
+			await waitFor(() => combat.combatant?.id === combatant.id && combatant.system.spent === 1, { message: "the next count, its first half given" });
+			await finishOn(note, "the note's Finish button on the next count");
+			const count = game.messages.size;
+			fillNext({});
+			await clickCard(game.messages.get(note.id), "[data-note-action=finish]");
+			const card = await newMessage(count, (message) => cardState(message)?.check === "perception", "the check rolled");
+			expect(cardState(card).splitCheck).toBe(true);
+			await waitFor(() => flagOf(game.messages.get(note.id), "splitCheck")?.used, { message: "the note used" });
+		});
+	}, SLOW);
+
+	it("with the budget dial off a full-action check isn't split (M188)", async () => {
 		const foe = await makeActor("npc", { system: { category: "special" } });
-		const { agent, combat, combatant } = await battle([{ actor: foe, x: 9, y: 2 }]);
+		const { agent, combatant } = await battle([{ actor: foe, x: 9, y: 2 }]);
 		await setSpent(combatant, 1);
 		fillNext({});
-		answerDialog(() => "yes");
-		const note = await rollSkillCheck(agent, "search", { check: "perception" });
-		expect(flagOf(note, "splitCheck")?.check).toBe("perception");
-		await waitFor(() => combatant.system.spent === 2 && combatant.getFlag(SYSTEM_ID, "forfeitHalves") === 1, { message: "the half spent, and the next count's ahead" });
-		const finishOn = (message, what) => waitFor(() => cardElement(message)?.querySelector("[data-note-action=finish]"), { message: what });
-		await finishOn(note, "the note's Finish button");
-		const early = await warnedBy(() => clickCard(note, "[data-note-action=finish]"));
-		expect(early).toContain(loc("spycraft.combat.split.notYet", { name: agent.name }));
-		expect(Boolean(flagOf(game.messages.get(note.id), "splitCheck")?.used), "the early try doesn't spend the note").toBe(false);
-		stage("the next round");
-		await combat.nextRound();
-		await waitFor(() => combat.combatant?.id === combatant.id && combatant.system.spent === 1, { message: "the next count, its first half given" });
-		await finishOn(note, "the note's Finish button on the next count");
-		const count = game.messages.size;
-		fillNext({});
-		await clickCard(game.messages.get(note.id), "[data-note-action=finish]");
-		const card = await newMessage(count, (message) => cardState(message)?.check === "perception", "the check rolled");
-		expect(cardState(card).splitCheck).toBe(true);
-		await waitFor(() => flagOf(game.messages.get(note.id), "splitCheck")?.used, { message: "the note used" });
+		const message = await rollSkillCheck(agent, "search", { check: "perception" });
+		expect(flagOf(message, "splitCheck"), "no split note").toBeFalsy();
+		expect(cardState(message)?.check, "rolled at once").toBe("perception");
+		expect(combatant.getFlag(SYSTEM_ID, "forfeitHalves"), "nothing given up ahead").toBeFalsy();
 	}, SLOW);
 
 	it("an enraged or fixated character's count ends with a note of what they didn't do (p343)", async () => {

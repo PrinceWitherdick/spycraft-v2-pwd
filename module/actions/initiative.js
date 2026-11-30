@@ -10,6 +10,7 @@ import { stackModifiers } from "../rules/modifiers.js";
 import { SETTINGS, getSetting } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { actionNote, canAct, ownTurn } from "./combat-actions.js";
+import { lateAction } from "./dials.js";
 import { initiativeCount } from "./dramatic.js";
 import { NOTICE_OPTION, QUIET_OPTION, fluidLabel, fluidList, registerInitiativeNotices } from "./initiative-notices.js";
 
@@ -291,20 +292,40 @@ function undoRecord(kind, combatant) {
  * @param {Combatant} combatant
  * @returns {string|null} A key under spycraft.turnPanel.undoRefused.
  */
-export function turnUndoBlock(combatant) {
+function turnUndoBlock(combatant) {
 	const combat = combatant.combat;
 	if (!combat?.started) return "none";
 	return turnUndoRefusal(combatant.system.turnUndo, { round: combat.round, turn: combat.turn, spent: combatant.system.spent, actions: combatant.system.actions });
 }
 
 /**
- * Take back a combatant's last Press or Delay, until they act again (M153): the count, Press's once a round and the
- * steps delayed go back, and the turn stays theirs.
+ * Whether what refuses taking a Press or Delay back is only that the character has acted, with the budget dial not
+ * enforcing (M188): it's warned of and done.
+ * @param {string|null} refused turnUndoBlock's.
+ */
+const undoAnyway = (refused) => refused === "acted" && lateAction(true) === "warn";
+
+/**
+ * Whether the turn panel offers to take back a combatant's last Press or Delay (M153): while nothing refuses it, and
+ * after the character has acted too unless the budget dial enforces (M188), when undoTurnChange warns.
+ * @param {Combatant} combatant
+ * @returns {boolean}
+ */
+export function turnUndoOffered(combatant) {
+	const refused = turnUndoBlock(combatant);
+	return !refused || undoAnyway(refused);
+}
+
+/**
+ * Take back a combatant's last Press or Delay (M153): the count, Press's once a round and the steps delayed go back,
+ * and the turn stays theirs. After the character has acted it's refused with the budget dial at enforce, else warned of
+ * and done, the GC's call (M188); once the round or turn has moved on, or with nothing to take back, always refused.
  * @param {Combatant} combatant
  */
 export async function undoTurnChange(combatant) {
 	const refused = turnUndoBlock(combatant);
-	if (refused) return warn(`spycraft.turnPanel.undoRefused.${refused}`, { name: combatant.name });
+	if (undoAnyway(refused)) warn("spycraft.turnPanel.undoAnyway", { name: combatant.name });
+	else if (refused) return warn(`spycraft.turnPanel.undoRefused.${refused}`, { name: combatant.name });
 	const record = combatant.system.turnUndo;
 	const { update, turn } = turnUndoUpdate(record);
 	if (!(await updateCombatant(combatant, update, { combatTurn: turn }))) return;

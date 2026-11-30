@@ -20,7 +20,8 @@ import {
 	triggerReady,
 	withdrawCombatant
 } from "../actions/combat-actions.js";
-import { delayCombatant, fluidLabel, initiativeBonus, initiativeMode, pressCombatant, removeFluid, setFluid, turnUndoBlock, undoTurnChange } from "../actions/initiative.js";
+import { delayCombatant, fluidLabel, initiativeBonus, initiativeMode, pressCombatant, removeFluid, setFluid, turnUndoOffered, undoTurnChange } from "../actions/initiative.js";
+import { BUDGET_HOOK, showsBudget } from "../actions/dials.js";
 import { rollAttack, weaponSlots } from "../actions/attack.js";
 import { reloadWeapon, shotsLabel, tracksAmmo } from "../actions/ammo.js";
 import { addStatus, ownStatuses, removeStatuses } from "../actions/conditions.js";
@@ -280,6 +281,8 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 		const budget = combatantBudget(combatant);
 		const halves = Math.max(budget.halves, system.spent);
 		const started = Boolean(combatant.combat?.started);
+		// The half actions show while the budget dial is above off (M188); the surprise round's tags are its rule, not a count.
+		const showBudget = started && showsBudget();
 		// Tactical Commander's use, while one's left, takes any number along (p72; M106).
 		const command = started ? await commandRule(combatant.actor) : null;
 		// What the shared gate asks whatever the action, once for all the buttons (M153).
@@ -325,7 +328,9 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 			fluid,
 			isGM: game.user.isGM,
 			started,
-			// The round's half actions, spent and left (p325); the owner or GM may correct them.
+			// The round's half actions, spent and left (p325), while the budget dial shows them (M188); the owner or GM may
+			// correct them.
+			showBudget,
 			pips: Array.from({ length: halves }, (_, index) => ({ index: index + 1, spent: index < system.spent, extra: index >= budget.halves })),
 			oneAction: budget.oneAction,
 			// An Ambush critical success's actions in the surprise round (p170; M141).
@@ -404,7 +409,6 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 			.sort((a, b) => Number(b.bad) - Number(a.bad));
 		const { weapons, primary } = weaponSlots(actor);
 		const attackGate = actionRefusal(actor, null, { turn: false, facts });
-		const undoBlocked = turnUndoBlock(combatant);
 		return {
 			moved: `${move.moved} ${units}`,
 			standardLeft: `${move.standardLeft} ${units}`,
@@ -424,7 +428,7 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 			unarmed: gateOf(attackGate, "spycraft.turnPanel.attackHint"),
 			attacks: PANEL_ATTACKS.map((action) => ({ action, label: actionName(action), ...gateOf(actionRefusal(actor, action, { turn: false, facts }), "spycraft.turnPanel.attackActionHint") })),
 			stances: stanceChoices(statuses).map((stance) => ({ stance, label: actionName(stance), ...gateOf(actionRefusal(actor, stance, { facts }), "spycraft.turnPanel.stanceHint") })),
-			undo: system.turnUndo && !undoBlocked ? t(`spycraft.turnPanel.undo.${system.turnUndo.kind}`) : "",
+			undo: system.turnUndo && turnUndoOffered(combatant) ? t(`spycraft.turnPanel.undo.${system.turnUndo.kind}`) : "",
 			standOffAsk: standOffAsked(system.standOffAsk, actor.hasPlayerOwner)
 		};
 	}
@@ -599,6 +603,9 @@ export function registerFluidInitiativeApp() {
 		if (!(actor instanceof Actor)) return;
 		for (const app of panelsWhere((panel) => panel.combatant.combat?.getCombatantsByActor(actor).includes(panel.combatant))) app.renderSoon();
 	};
+	Hooks.on(BUDGET_HOOK, () => {
+		for (const app of panelsWhere(() => true)) app.render();
+	});
 	Hooks.on("createActiveEffect", onEffect);
 	Hooks.on("deleteActiveEffect", onEffect);
 }

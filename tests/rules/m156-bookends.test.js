@@ -4,10 +4,12 @@ import {
 	DIAL_LEVELS,
 	NOTE_LEVELS,
 	budgetRefuses,
+	budgetShown,
 	cantActLevel,
 	dialLevel,
 	dialVerdict,
 	flatFootedPlan,
+	lateVerdict,
 	noteMode,
 	offTurnFree
 } from "../../module/rules/dials.js";
@@ -95,6 +97,22 @@ describe("the dials (M156 item 3)", () => {
 		expect(budgetRefuses({ spent: 2, time: "half", budget: actionBudget({ pressed: true }) })).toBe(false);
 		// The surprise round's one action (p325).
 		expect(budgetRefuses({ spent: 1, actions: 1, time: "half", budget: actionBudget({ surprise: true }) })).toBe(true);
+	});
+
+	it("shows the round's half actions only with the budget dial above off (M188)", () => {
+		expect(budgetShown("enforce")).toBe(true);
+		expect(budgetShown("warn")).toBe(true);
+		expect(budgetShown("off")).toBe(false);
+		expect(budgetShown(undefined)).toBe(false);
+		expect(budgetShown("nonsense")).toBe(false);
+	});
+
+	it("refuses what comes too late only at enforce, and warns of it below (p359; M188)", () => {
+		for (const level of [...DIAL_LEVELS, undefined]) expect(lateVerdict(level, false)).toBe("pass");
+		expect(lateVerdict("enforce", true)).toBe("refuse");
+		expect(lateVerdict("warn", true)).toBe("warn");
+		expect(lateVerdict("off", true)).toBe("warn");
+		expect(lateVerdict(undefined, true)).toBe("warn");
 	});
 
 	it("lets the GC turn down the can't-act refusal only for characters no player owns (p342–344)", () => {

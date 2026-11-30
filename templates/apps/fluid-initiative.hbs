@@ -56,14 +56,17 @@
 	</label>
 	{{/inline}}
 
-	{{!-- The strip (M186): the count and where the round's modifiers take it, the half actions, and whose turn. --}}
+	{{!-- The strip (M186): the count and where the round's modifiers take it, the half actions while the budget dial shows
+	them (M188), the surprise round's tags, and whose turn. --}}
 	<header class="spycraft-turn-strip">
 		<div class="spycraft-turn-strip__count">
 			<span class="spycraft-turn-strip__box"><span class="spycraft-turn-strip__chip"><span>{{localize "spycraft.combat.count"}}</span></span><span class="spycraft-turn-strip__value">{{count}}</span></span>
 			{{#if showNext}}<span class="spycraft-turn-strip__next"><span data-tooltip="{{localize 'spycraft.turnPanel.nextCountHint'}}">→ {{nextCount}}</span></span>{{/if}}
 		</div>
 		{{#if started}}
+		{{#if (or showBudget oneAction surpriseActions)}}
 		<div class="spycraft-turn-strip__budget spycraft-fluid__budget">
+			{{#if showBudget}}
 			<span class="spycraft-turn-strip__caption"><span data-tooltip="{{localize 'spycraft.combat.budgetHint'}}">{{localize "spycraft.combat.budget"}}</span></span>
 			<span class="spycraft-fluid__pips">
 				{{#each pips}}
@@ -72,9 +75,11 @@
 				<em>{{localize "spycraft.combat.budgetNone"}}</em>
 				{{/each}}
 			</span>
+			{{/if}}
 			{{#if oneAction}}<span class="spycraft-tag">{{localize "spycraft.combat.surpriseOne"}}</span>{{/if}}
 			{{#if surpriseActions}}<span class="spycraft-tag">{{localize "spycraft.combat.surpriseActions" count=surpriseActions}}</span>{{/if}}
 		</div>
+		{{/if}}
 		<span class="spycraft-turn-strip__state{{#if acting}} spycraft-turn-strip__state--acting{{/if}}">{{#if acting}}{{localize "spycraft.turnPanel.acting"}}{{else}}{{localize "spycraft.turnPanel.waiting"}}{{/if}}</span>
 		{{/if}}
 	</header>

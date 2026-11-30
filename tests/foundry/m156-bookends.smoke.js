@@ -8,9 +8,10 @@
 import { addStatus } from "../../module/actions/conditions.js";
 import { actionRefusal, takeAction } from "../../module/actions/combat-actions.js";
 import { postWrapUp } from "../../module/actions/wrap-up.js";
+import { FluidInitiativeApp } from "../../module/apps/FluidInitiativeApp.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { describe, expect, importFromPack, it, makeActor, stage, waitFor } from "./harness.js";
-import { PISTOL, SLOW, agentWithGear, attackFromSheet, cardElement, fight, flagOf, linked, makePlayer, newMessage, pause, tokensDrawn, viewScene, warnedBy } from "./helpers.js";
+import { PISTOL, SLOW, agentWithGear, attackFromSheet, cardElement, fight, flagOf, linked, makePlayer, newMessage, pause, tokensDrawn, viewScene, warnedBy, withSetting } from "./helpers.js";
 
 /** The agent and a Thug on a scene, the Thug hostile and targeted, in a started fight at counts 20 and 10. */
 async function startedFight() {
@@ -25,22 +26,6 @@ async function startedFight() {
 	const combatant = combat.combatants.find((entry) => entry.tokenId === agentToken.id);
 	const thug = combat.combatants.find((entry) => entry.tokenId === npcToken.id);
 	return { combat, combatant, thug, agent: agentToken.actor, npcToken, pistol: agentToken.actor.items.find((item) => item.name === PISTOL) };
-}
-
-/**
- * Run a body with a world setting set, and put it back.
- * @param {string} key
- * @param {unknown} value
- * @param {() => Promise<unknown>} body
- */
-async function withSetting(key, value, body) {
-	const before = game.settings.get(SYSTEM_ID, key);
-	await game.settings.set(SYSTEM_ID, key, value);
-	try {
-		return await body();
-	} finally {
-		await game.settings.set(SYSTEM_ID, key, before);
-	}
 }
 
 describe("m156-bookends", () => {
@@ -106,7 +91,7 @@ describe("m156-bookends", () => {
 		expect(card.content).toContain("Smoke fire");
 	}, SLOW);
 
-	it("the budget dial refuses at enforce and keeps quiet at off", async () => {
+	it("the budget dial refuses at enforce, and shows nothing at off", async () => {
 		const { combatant, agent } = await startedFight();
 		await combatant.update({ "system.spent": 2 });
 		await withSetting("budgetDial", "enforce", async () => {
@@ -127,6 +112,28 @@ describe("m156-bookends", () => {
 				ui.notifications.warn = original;
 			}
 			expect(shown, "no over-budget warning").toEqual([]);
+		});
+
+		// Off is the default (M188), and shows no half actions in the tracker or the turn panel.
+		expect(game.settings.settings.get(`${SYSTEM_ID}.budgetDial`).default, "off by default").toBe("off");
+		const row = () => ui.combat.element?.querySelector(`li.combatant[data-combatant-id="${combatant.id}"]`);
+		await withSetting("budgetDial", "off", async () => {
+			await ui.combat.render();
+			await waitFor(() => row()?.querySelector(".spycraft-fluid-badge"), { message: "the row drawn" });
+			expect(row().querySelector(".spycraft-fluid-actions"), "no dots").toBeFalsy();
+			const app = await FluidInitiativeApp.open(combatant);
+			await waitFor(() => app.element?.querySelector(".spycraft-turn-strip__state"), { message: "the strip" });
+			expect(app.element.querySelector(".spycraft-fluid__pip"), "no pips").toBeFalsy();
+			expect(app.element.querySelector(".spycraft-turn-strip__budget"), "no budget block").toBeFalsy();
+			// Turned up with the panel open, the pips come without opening it again (the dial's onChange).
+			await game.settings.set(SYSTEM_ID, "budgetDial", "warn");
+			// The half action taken at off still counted (M188): three spent, so three pips, each spent.
+			const spent = combatant.system.spent;
+			expect(spent, "the count kept at off").toBe(3);
+			await waitFor(() => app.element?.querySelectorAll(".spycraft-fluid__pip").length === spent, { message: "the pips drawn" });
+			expect(app.element.querySelectorAll(".spycraft-fluid__pip--spent").length, "all spent").toBe(spent);
+			await waitFor(() => row()?.querySelector(".spycraft-fluid-actions"), { message: "the dots drawn" });
+			await app.close({ animate: false });
 		});
 	}, SLOW);
 

@@ -15,8 +15,8 @@ import { cardOutcome } from "../../module/rules/check-card.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { describe, expect, giveItems, it, makeActor, messagesSince, stage, waitFor } from "./harness.js";
 import {
-	PISTOL, SLOW, agentWithGear, attackFromSheet, cardElement, clickCard, everyDie, fight, fillNext, flagOf, newMessage, releaseTargets, setDc, setSetting,
-	tokenOf, tokensDrawn, viewScene, withDice
+	PISTOL, SLOW, agentWithGear, attackFromSheet, cardElement, clickCard, everyDie, fight, fillNext, flagOf, newMessage, refusedWith, releaseTargets, setDc, setSetting,
+	tokenOf, tokensDrawn, viewScene, withDice, withSetting
 } from "./helpers.js";
 
 const { FRIENDLY, HOSTILE, NEUTRAL } = CONST.TOKEN_DISPOSITIONS;
@@ -211,7 +211,7 @@ describe("m113-costs", () => {
 		}
 	}, SLOW);
 
-	it("Total Defense is a full action from the Fluid window, and Fight Defensively only before anything else (p359, p363)", async () => {
+	it("Total Defense is a full action from the Fluid window, and Fight Defensively after acting is warned of, or refused at enforce (p359, p363; M188)", async () => {
 		const { agent, combatant } = await range({ combat: true });
 		const app = await FluidInitiativeApp.open(combatant);
 		const press = async (action) => {
@@ -220,18 +220,17 @@ describe("m113-costs", () => {
 		};
 		await press("totalDefense");
 		await waitFor(() => agent.statuses.has("totalDefense") && combatant.system.spent === 2 && combatant.system.movedHalves === 2, { message: "Total Defense" });
-		// Refused with a warning, and nothing after it (module/actions/combat-actions.js fightDefensivelyCombatant).
-		const late = game.i18n.format("spycraft.combat.fightDefensivelyLate", { name: combatant.name });
-		const warned = [];
-		const original = ui.notifications.warn.bind(ui.notifications);
-		ui.notifications.warn = (text, options) => (warned.push(String(text)), original(text, options));
-		try {
-			await press("fightDefensively");
-			await waitFor(() => warned.includes(late), { message: `the warning "${late}"` });
-		} finally {
-			ui.notifications.warn = original;
-		}
-		expect(agent.statuses.has("fightDefensively"), "too late once a full action is spent").toBe(false);
+		// Too late once a full action is spent (module/actions/combat-actions.js fightDefensivelyCombatant): refused at
+		// enforce, else warned of and allowed, the GC's call.
+		const pressWarned = (key) => refusedWith(key, { name: combatant.name }, () => press("fightDefensively"));
+		await withSetting("budgetDial", "enforce", async () => {
+			await pressWarned("spycraft.combat.fightDefensivelyLate");
+			expect(agent.statuses.has("fightDefensively"), "refused at enforce").toBe(false);
+		});
+		await pressWarned("spycraft.combat.fightDefensivelyAnyway");
+		await waitFor(() => agent.statuses.has("fightDefensively"), { message: "allowed anyway at the default" });
+		await agent.toggleStatusEffect("fightDefensively", { active: false });
+		await waitFor(() => !agent.statuses.has("fightDefensively"), { message: "the status taken off" });
 		await combatant.update({ "system.spent": 0, "system.movedHalves": 0 });
 		await press("fightDefensively");
 		await waitFor(() => agent.statuses.has("fightDefensively"), { message: "fighting defensively" });
