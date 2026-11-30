@@ -71,7 +71,7 @@ Mission Gear lines; an attack draws it anyway. --}}
 							{{selectOptions options selected=weapon.id valueAttr="value" labelAttr="label"}}
 						</select>
 						<button type="button" class="spycraft-plain-button spycraft-icon spycraft-edit-only" data-action="editItem" data-tooltip="{{localize 'spycraft.agent.edit'}}" aria-label="{{localize 'spycraft.agent.edit'}}: {{weapon.name}}"><i class="fa-solid fa-pen" inert></i></button>
-						{{else}}<button type="button" class="spycraft-plain-button spycraft-link-button" data-action="editItem" data-tooltip="{{weapon.name}}">{{weapon.name}}</button>{{/if}}
+						{{else}}<button type="button" class="spycraft-plain-button spycraft-link-button" data-action="viewItem" data-tooltip="{{weapon.name}}">{{weapon.name}}</button>{{/if}}
 					</span>
 				</th>
 				{{> spycraft-attack-cell untrained=weapon.untrained attack=weapon.attack}}
@@ -207,7 +207,7 @@ Mission Gear lines; an attack draws it anyway. --}}
 					<tbody>
 						{{#each armor}}
 						<tr data-item-id="{{id}}">
-							<th scope="row"><button type="button" class="spycraft-plain-button spycraft-link-button" data-action="editItem" data-tooltip="{{name}}">{{name}}</button></th>
+							<th scope="row"><button type="button" class="spycraft-plain-button spycraft-link-button" data-action="viewItem" data-tooltip="{{name}}">{{name}}</button></th>
 							{{#each columns}}<td>{{this}}</td>{{/each}}
 						</tr>
 						{{else}}

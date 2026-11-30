@@ -1171,6 +1171,7 @@
       "npcHint": "What this NPC cares about, separated by commas. An agent who shares one gains +1 with Disposition checks to win it over (p55)."
     },
     "subplot": {
+      "howItStands": "How it stands",
       "collectorsUnarmed": "Unarmed",
       "collectorsArmed": "Each carries a {weapon}.",
       "collectorsWeapon": "Weapon",
@@ -1843,7 +1844,7 @@
       "proficienciesOver": "More weapon proficiencies are taken than the {allowed} allowed.",
       "featPrerequisites": "{count} feat(s) have prerequisites the agent doesn't meet, so they do nothing until they're met again. Tick \"Prerequisites waived\" on a feat a class or Specialty granted by name.",
       "classPrerequisites": "{name}'s prerequisites aren't met, so its abilities don't work until they are.",
-      "pickCategory": "{count} mission pick(s) need a category to count against. Open the item to choose one.",
+      "pickCategory": "{count} mission pick(s) need a category to count against. Edit the item to choose one.",
       "picksOver": "More mission picks are spent than the {allowed} the classes and Charisma allow.",
       "longTerm": {
         "reserveItems": "{count} Common Items are held in Reserve, but Gear checks aren't used under Long-Term Gear: choose every Common Item in the Intel Phase (p224).",
@@ -2059,6 +2060,10 @@
     "item": {
       "source": "Source",
       "sourceHint": "Book and page this entry comes from, e.g. \"Spycraft 2.0 Rulebook p174\".",
+      "editMode": "Edit mode: change this item's details, numbers and description",
+      "showInChat": "Show in chat",
+      "fitted": "Fitted with",
+      "blank": "Nothing is written here yet. The switch in the title bar shows the fields to fill in.",
       "description": "Description"
     },
     "check": {
@@ -4505,7 +4510,7 @@
       "summary": "Gadget in {housing}: {count} of {max} Mechanisms · Knowledge DC {dc} · Damage save {save}",
       "gadgetIn": "Gadget in {housing}",
       "destroyedLine": "Every Mechanism is lost, so the Housing is destroyed.",
-      "noHousing": "Not built into a Housing yet: pick one under On this agent.",
+      "noHousing": "Not built into a Housing yet: edit it, and pick one under On this agent.",
       "lostLine": "Lost to one of the gadget's failed Damage saves.",
       "restore": "Put back",
       "chosen": "Chosen: {choice}",

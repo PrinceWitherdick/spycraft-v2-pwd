@@ -1,0 +1,21 @@
+{{!-- A Talent or Specialty to read: its benefits, with a field for a choice one leaves open on an agent, and Test
+Subject's qualities. --}}
+{{#if grants.length}}
+<section>
+	<h2 class="spycraft-heading">{{localize "spycraft.grants.heading"}}</h2>
+	<ul class="spycraft-list spycraft-item-read__lines">
+		{{#each grants}}
+		<li>
+			{{#if choosable}}
+			<label class="spycraft-item-read__choice">
+				<span>{{summary}}</span>
+				<select name="system.grants.{{index}}.choice">{{selectOptions choiceOptions selected=choice blank="—"}}</select>
+			</label>
+			{{else}}{{summary}}{{/if}}
+		</li>
+		{{/each}}
+	</ul>
+</section>
+{{/if}}
+{{#if originPicks.length}}<section>{{> spycraft-item-origin-picks}}</section>{{/if}}
+{{> spycraft-item-read-rules rules=originRules hint=(localize "spycraft.featRules.sheetHint")}}

@@ -18,6 +18,7 @@ import {
 } from "../config.js";
 import { activeCampaign } from "../actions/campaign.js";
 import { setDoomDeadline } from "../actions/impending-doom.js";
+import { postItemCard } from "../actions/item-card.js";
 import { signed, t } from "../i18n.js";
 import { bookTextFor } from "../importer/book-text.js";
 import { weaponKindArt } from "../importer/book-art.js";
@@ -38,6 +39,9 @@ import { GEAR_COLUMNS, GEAR_FLAGS, GEAR_LINKS, GEAR_TAIL, UPGRADE_COLUMNS } from
 import { categoryLabel, categoryOptions, isWearable, kitSummary, pickSourceOptions } from "./gear-labels.js";
 import { describeGrant, describeRule, grantChoiceOptions, grantKeyOptions, originPickContext } from "./grant-labels.js";
 import { contactContext, subplotContext } from "./dossier-context.js";
+import { EditModeMixin } from "./edit-mode.js";
+import { featTreeLabel } from "./feat-labels.js";
+import { chosenLabel, classFacts, contactFacts, featFacts, fittedTo, gearFacts, ownedFacts, subplotFacts } from "./item-facts.js";
 import { strategyCardContext } from "../apps/strategy-card.js";
 import { FeatTreeApp } from "../apps/FeatTreeApp.js";
 import { strategiesFor } from "../rules/conflict-strategies.js";
@@ -64,10 +68,16 @@ const NEW_ENTRIES = {
 };
 
 /**
- * The sheet for every item type: name, picture, source and description,
- * plus a class's table and details, or a Talent's or Specialty's grants.
+ * The sheet for every item type. It opens to read (M194): the item's numbers, rules and description, with fields only
+ * for what changes in play or is chosen on an agent. The title bar's switch turns it into the form that edits the
+ * rest: name, picture, source and description, plus a class's table and details, or a Talent's or Specialty's grants.
  */
-export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
+export class SpycraftItemSheet extends EditModeMixin(HandlebarsApplicationMixin(ItemSheetV2)) {
+	static EDIT_MODE_HINT = "spycraft.item.editMode";
+
+	/** They work on a sheet that can't be edited too, such as a locked compendium's feat. */
+	static LOOK_ONLY = [...super.LOOK_ONLY, "showInTree", "showInChat", "viewLinked"];
+
 	static DEFAULT_OPTIONS = {
 		classes: [SYSTEM_ID, "spycraft", "spycraft-item-window"],
 		position: { width: 520, height: 620 },
@@ -78,7 +88,9 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 			removeEntry: SpycraftItemSheet.#onRemoveEntry,
 			gearPlay: SpycraftItemSheet.#onGearPlay,
 			subplotPlay: SpycraftItemSheet.#onSubplotPlay,
-			showInTree: SpycraftItemSheet.#onShowInTree
+			showInTree: SpycraftItemSheet.#onShowInTree,
+			showInChat: SpycraftItemSheet.#onShowInChat,
+			viewLinked: SpycraftItemSheet.#onViewLinked
 		}
 	};
 
@@ -87,18 +99,21 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 		return FeatTreeApp.open({ feat: this.item });
 	}
 
-	/**
-	 * A sheet that can't be edited (a locked compendium's feat) switches its controls off, but "Show in the feat tree"
-	 * only looks, so it stays on.
-	 * @override
-	 */
-	_toggleDisabled(disabled) {
-		super._toggleDisabled(disabled);
-		for (const button of this.element?.querySelectorAll("[data-action=showInTree]") ?? []) button.disabled = false;
+	/** Show the item in chat: its name, what it is and its description. */
+	static #onShowInChat() {
+		const tree = this.item.type === "feat" ? featTreeLabel(this.item.system.tree) : "";
+		return postItemCard(this.item, [tree || t(`TYPES.Item.${this.item.type}`)]);
+	}
+
+	/** Open the owned item a button names: what this one is fitted to, or what's fitted to it. */
+	static #onViewLinked(_event, target) {
+		return this.item.parent?.items?.get(target.dataset.linked)?.sheet.render(true);
 	}
 
 	// The window scrolls as a whole; see .spycraft-item-window in the stylesheet.
 	static PARTS = {
+		// The whole sheet, to read. The rest are the form's.
+		read: { template: templatePath("item/read.hbs") },
 		header: { template: templatePath("item/header.hbs") },
 		// A Dramatic Conflict Strategy drawn as its card (templates/apps/conflict/strategy-card.hbs).
 		strategy: { template: templatePath("item/strategy.hbs") },
@@ -121,9 +136,42 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 		return options;
 	}
 
+	/**
+	 * An agent's class has nothing more to edit than the ability picks its read sheet already offers (#classLocked).
+	 * @override
+	 */
+	get _hasEditMode() {
+		return this.isEditable && !this.#classLocked;
+	}
+
+	/**
+	 * An item made from a button or the Items directory opens to be filled in, as there's nothing to read yet. One
+	 * brought in from a compendium opens to read.
+	 * @override
+	 */
+	_configureRenderOptions(options) {
+		if (options.isFirstRender && options.renderContext === "createItem" && !this.item.system.description) this._presetEditMode(true);
+		super._configureRenderOptions(options);
+	}
+
+	/** Closed, the sheet goes back to opening to read. @override */
+	_onClose(options) {
+		super._onClose(options);
+		this._presetEditMode(false);
+	}
+
+	/** Core replaces parts one by one and leaves the others, so the switch's other look is taken out first. @override */
+	_replaceHTML(result, content, options) {
+		const parts = [...content.querySelectorAll(":scope > [data-application-part]")];
+		if (parts.some((part) => (part.dataset.applicationPart === "read") !== ("read" in result))) for (const part of parts) part.remove();
+		super._replaceHTML(result, content, options);
+	}
+
 	/** @override */
 	_configureRenderParts(options) {
 		const parts = super._configureRenderParts(options);
+		if (!this.editMode) return { read: parts.read };
+		delete parts.read;
 		if (this.item.type !== "class") {
 			delete parts.class;
 			delete parts.abilities;
@@ -140,8 +188,7 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 	/**
 	 * A class on an agent is that agent's own copy, but its tier, table and abilities are the class's: they're
 	 * changed on the class in the Items directory or a compendium, never from an agent. Only the ability picks,
-	 * which are the agent's own, can be made here. The templates draw the rest disabled (`classLocked`, with
-	 * `editable` off), and _processFormData keeps only the picks.
+	 * which are the agent's own, can be made here: the sheet only reads, and _processFormData keeps only the picks.
 	 */
 	get #classLocked() {
 		return this.item.type === "class" && this.item.parent instanceof Actor;
@@ -166,8 +213,7 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 		// A weapon with no picture of its own shows the book's picture of its kind, captioned as that (module/rules/book-art.js).
 		if (item.type === "weapon" && !context.bookText?.art) context.kindArt = await weaponKindArt(item.system.category);
 		if (item.type === "class") Object.assign(context, this.#classContext(), { abilities: await this.#abilitiesContext() });
-		// An agent's class shows the class but takes only its ability picks (#classLocked).
-		if (this.#classLocked) Object.assign(context, { editable: false, classLocked: true });
+		context.classLocked = this.#classLocked;
 		if (item.type === "feat") Object.assign(context, this.#featContext());
 		if (ORIGIN_TYPES.includes(item.type)) {
 			context.grants = this.#grantsContext();
@@ -183,7 +229,54 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 		if (item.type === "subplot") context.subplot = subplotContext(item);
 		if (item.type === "contact") context.contact = contactContext(item);
 		if (item.type === "strategy") Object.assign(context, this.#strategyContext());
+		if (!this.editMode) context.read = this.#readContext(context);
 		return context;
+	}
+
+	/**
+	 * What the sheet shows to read beyond the form's context: the item's filled-in fields as facts, and which kind's
+	 * template draws it.
+	 * @param {object} context
+	 */
+	#readContext(context) {
+		const item = this.item;
+		const system = item.system;
+		const gear = context.gear;
+		const read = {
+			gear: Boolean(gear), origin: ORIGIN_TYPES.includes(item.type),
+			...Object.fromEntries(["feat", "class", "contact", "subplot", "strategy"].map((type) => [type, item.type === type])),
+			subtitle: [context.typeLabel, system.source].filter(Boolean).join(" · "),
+			facts: []
+		};
+		if (gear) {
+			read.facts = gearFacts(item, gear);
+			read.flags = gear.flags.filter((flag) => flag.value).map((flag) => t(flag.label)).join(" · ");
+			read.owned = ownedFacts(item, gear);
+			read.fitted = fittedTo(item);
+			read.liveSelects = gear.ownedSelects.filter((select) => select.live);
+			read.variants = (gear.variants ?? []).filter((row) => row.streetValue || row.time || row.complexity);
+		}
+		else if (read.feat) {
+			read.facts = featFacts(item);
+			read.choice = chosenLabel(context.choiceOptions, system.choice);
+			read.pick = context.pickOptions ? chosenLabel(context.pickOptions, system.pick) : system.pick;
+		}
+		else if (read.class) {
+			read.facts = classFacts(item);
+			read.classSkills = context.skillOptions.filter((skill) => skill.selected).map((skill) => skill.label).join(", ");
+			read.hasTable = context.rows.some((row) => row.abilities || row.gear || row.numbers.some(({ value }) => value));
+		}
+		else if (read.origin) {
+			if (system.category) read.facts = [{ label: t("spycraft.origin.category"), value: chosenLabel(context.originCategories, system.category) }];
+			// What a benefit leaves open is the agent's to choose.
+			const chooses = this.isEditable && item.parent instanceof Actor;
+			context.grants = context.grants.map((grant) => ({ ...grant, choosable: chooses && grant.open && grant.choiceOptions.length > 0 }));
+		}
+		else if (read.contact) read.facts = contactFacts(item, context.contact);
+		else if (read.subplot) read.facts = subplotFacts(item, context.subplot);
+		read.blank = this._hasEditMode && !system.description && !context.bookText && !context.kindArt && !read.facts.length
+			&& !context.grants?.length && !context.card;
+		return read;
 	}
 
 	/**
@@ -251,7 +344,7 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 			selects.push({
 				...select("animation", "animation", ["", ...EFFECT_KINDS], (kind) => (kind ? kindLabel(kind)
 					: byCategory ? t("spycraft.gear.animationFrom", { kind: kindLabel(byCategory) }) : t("spycraft.gear.animationNone"))),
-				hint: "spycraft.gear.animationHint"
+				hint: "spycraft.gear.animationHint", setup: true
 			});
 		}
 		// A melee weapon may be scaled for a Small or Large character (p302).
@@ -274,9 +367,11 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 		if (item.type === "vehicle") selects.push(select("vehicleType", "vehicleType", VEHICLE_TYPES, (type) => t(`spycraft.vehicleTypes.${type}`)));
 		if (item.type === "ammunition") {
 			// Blank reads the kind from the name, which the select shows in its first option (p322–323).
-			selects.push(select("kind", "ammoKind", ["", ...Object.keys(AMMO_KINDS)], (kind) => (kind
-				? t(`spycraft.ammo.kinds.${kind}`)
-				: t("spycraft.ammo.fromName", { kind: t(`spycraft.ammo.kinds.${system.ammoKind}`) }))));
+			const kindLabel = (kind) => t(`spycraft.ammo.kinds.${kind}`);
+			selects.push({
+				...select("kind", "ammoKind", ["", ...Object.keys(AMMO_KINDS)], (kind) => (kind ? kindLabel(kind) : t("spycraft.ammo.fromName", { kind: kindLabel(system.ammoKind) }))),
+				fact: kindLabel(system.ammoKind)
+			});
 			selects.push(select("load", "ammoLoad", AMMO_LOADS, (load) => t(`spycraft.ammo.loads.${load || "none"}`)));
 		}
 
@@ -330,6 +425,8 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 			ownedSelects: actor ? this.#ownedSelects() : [],
 			// Batteries, software, sealed suits, sabotage and resource picks in play (module/sheets/gear-play.js).
 			play: gearPlayContext(item),
+			// Gear's count goes down as it's used, so the read sheet has a field for it (M194).
+			countsQuantity: Boolean(actor) && item.type === "gear",
 			// A computer's Power Rating lost to viruses (p279).
 			computer: Boolean(system.computer),
 			// Goggles' optics, each a standalone sight (p279), and what's worn over armor to hide it (p227).
@@ -352,7 +449,7 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 		// Each gear kind's label (module/rules/gear-kinds.js GEAR_KINDS); "none" is none of them.
 		const label = (kind) => t(`spycraft.gearKinds.${kind}`);
 		return {
-			name: "system.gearKind", label: "spycraft.gear.gearKind", hint: "spycraft.gear.gearKindHint", value: system.gearKind,
+			name: "system.gearKind", label: "spycraft.gear.gearKind", hint: "spycraft.gear.gearKindHint", value: system.gearKind, setup: true,
 			options: GEAR_KIND_CHOICES.map((kind) => ({
 				value: kind, label: kind ? label(kind) : t("spycraft.gear.gearKindFromName", { kind: label(named ?? "none") })
 			}))
@@ -376,7 +473,8 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 			selects.push(entry("system.housingSize", "spycraft.gear.housingSize", system.housingSize, ["", ...SIZE_ORDER],
 				(size) => (size ? t(`spycraft.sizes.${size}`) : t("spycraft.gear.housingSizeOwn")), "spycraft.gear.housingSizeHint"));
 			// What was chosen when it was requested: an attribute, a skill, a damage type, a check, an item (p281–283).
-			selects.push(...mechanismChoices(item));
+			// They may still be to choose, so the read sheet has them too (`live`; M194), as it does Mount on.
+			selects.push(...mechanismChoices(item).map((select) => ({ ...select, live: true })));
 		}
 		// A towable or tripod-mountable vehicle weapon may come towed or on a tripod (p304).
 		if (item.type === "weapon" && system.mounts?.length) {
@@ -393,8 +491,11 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 		if (item.type === "weapon" && system.launcher) {
 			const hosts = item.parent.items.filter((other) => other.type === "weapon" && other.id !== item.id
 				&& (other.id === system.mountedOn || underbarrelFit({ name: item.name }, { name: other.name, ...other.system }).fits));
-			selects.push(entry("system.mountedOn", "spycraft.gear.mountedOn", system.mountedOn, ["", ...hosts.map((host) => host.id)],
-				(id) => (id ? item.parent.items.get(id)?.name ?? id : t("spycraft.gear.notMounted")), "spycraft.gear.mountedOnHint"));
+			selects.push({
+				...entry("system.mountedOn", "spycraft.gear.mountedOn", system.mountedOn, ["", ...hosts.map((host) => host.id)],
+					(id) => (id ? item.parent.items.get(id)?.name ?? id : t("spycraft.gear.notMounted")), "spycraft.gear.mountedOnHint"),
+				live: true
+			});
 		}
 		// A custom grip or stock helps the one it was fitted to; anyone else takes a penalty with it (p318).
 		// Armor made for one wearer, and personal tailoring, serve only the one they were fitted to (p286–287; M146).
@@ -414,8 +515,11 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 			}
 		}
 		if (item.type === "ammunition") {
-			selects.push(entry("system.paidWith", "spycraft.gear.paidWith", system.paidWith, AMMO_PAYMENTS,
-				(payment) => t(`spycraft.gear.payments.${payment}`), "spycraft.gear.paidWithHint"));
+			selects.push({
+				...entry("system.paidWith", "spycraft.gear.paidWith", system.paidWith, AMMO_PAYMENTS,
+					(payment) => t(`spycraft.gear.payments.${payment}`), "spycraft.gear.paidWithHint"),
+				always: true
+			});
 		}
 		return selects;
 	}
@@ -754,6 +858,8 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 		const data = super._processFormData(event, form, formData);
 		if (this.item.type === "class") this.#classFormData(data);
 		if (this.#classLocked) return data.system?.picks ? { system: { picks: data.system.picks } } : {};
+		// Read, an origin's form holds only a grant's choice, so each row goes over the grant it already is (M194).
+		if (ORIGIN_TYPES.includes(this.item.type)) listFormData(this.item, data, ["grants"]);
 		// An origin's pick: a new option clears its own pick, a terrain or damage type for the old one (M112).
 		if (ORIGIN_TYPES.includes(this.item.type) && data.system?.picks) {
 			const stored = this.item.system._source.picks ?? [];

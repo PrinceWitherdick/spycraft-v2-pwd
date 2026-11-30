@@ -1,0 +1,71 @@
+{{!-- A gear item to read: its columns as the gear tables print them, then what's in play on its agent. --}}
+{{> spycraft-item-facts facts=read.facts}}
+{{#if read.flags}}<p class="spycraft-hint">{{read.flags}}</p>{{/if}}
+
+{{#if read.variants.length}}
+<table class="spycraft-table">
+	<thead>
+		<tr>
+			<th scope="col"></th>
+			<th scope="col">{{localize "spycraft.gearColumns.streetValue"}}</th>
+			<th scope="col">{{localize "spycraft.gearColumns.time"}}</th>
+			<th scope="col">{{localize "spycraft.gearColumns.complexity"}}</th>
+		</tr>
+	</thead>
+	<tbody>
+		{{#each read.variants}}<tr><th scope="row">{{localize label}}</th><td>{{streetValue}}</td><td>{{time}}</td><td>{{complexity}}</td></tr>{{/each}}
+	</tbody>
+</table>
+{{/if}}
+
+{{#if gear.qualities.length}}
+<ul class="spycraft-qualities">
+	{{#each gear.qualities}}<li class="{{#unless known}}spycraft-warning-text{{/unless}}"><span data-tooltip="{{hint}}">{{label}}</span></li>{{/each}}
+</ul>
+{{/if}}
+{{#if gear.upgradedQualities}}<p class="spycraft-hint"><span data-tooltip="{{localize 'spycraft.gear.upgradedHint'}}">{{localize "spycraft.gear.upgraded"}}</span>: {{gear.upgradedQualities}}</p>{{/if}}
+{{#each gear.summary}}<p class="spycraft-hint">{{this}}</p>{{/each}}
+{{#if gear.restricted}}<p class="spycraft-hint"><i class="fa-solid fa-scale-balanced" inert></i> <span data-tooltip="{{localize 'spycraft.gear.restrictedHint'}}">{{localize "spycraft.gear.restricted"}}</span></p>{{/if}}
+{{#if gear.includes.length}}<p class="spycraft-hint">{{localize "spycraft.gear.includes"}}: {{gear.includes}}</p>{{/if}}
+
+{{#if gear.owned}}
+<section class="spycraft-item-read__section">
+	<h2 class="spycraft-heading">{{localize "spycraft.gear.owned"}}</h2>
+	{{> spycraft-item-facts facts=read.owned}}
+	{{#if read.fitted.length}}
+	<dl class="spycraft-item-facts">
+		<div>
+			<dt><span>{{localize "spycraft.item.fitted"}}</span></dt>
+			{{#each read.fitted}}<dd><button type="button" class="spycraft-plain-button spycraft-link-button" data-action="viewLinked" data-linked="{{id}}">{{name}}</button></dd>{{/each}}
+		</div>
+	</dl>
+	{{/if}}
+	{{#if system.worthless}}<p class="spycraft-hint spycraft-hint--bad">{{localize "spycraft.gear.worthless"}}</p>
+	{{else if system.shoddyError}}<p class="spycraft-hint spycraft-hint--bad">{{localize "spycraft.gear.shoddyError" error=system.shoddyError}}</p>{{/if}}
+	{{#if gear.condition}}<p class="spycraft-hint spycraft-hint--bad">{{gear.condition}}</p>{{/if}}
+	<div class="spycraft-gear-item__grid">
+		{{#if gear.countsQuantity}}
+		<label>
+			<span>{{localize "spycraft.gearColumns.quantity"}}</span>
+			<input type="number" name="system.quantity" value="{{system.quantity}}" min="0" step="1">
+		</label>
+		{{/if}}
+		{{> spycraft-item-ammo-fields}}
+		{{#each read.liveSelects}}
+		<label>
+			<span data-tooltip="{{localize hint}}">{{localize label}}</span>
+			<select name="{{name}}">{{selectOptions options selected=value valueAttr="value" labelAttr="label"}}</select>
+		</label>
+		{{/each}}
+		{{> spycraft-item-under-field}}
+	</div>
+	{{#if gear.ammo.partials}}<p class="spycraft-hint"><span data-tooltip="{{localize 'spycraft.ammo.partialsHint'}}">{{localize "spycraft.ammo.partials"}}</span>: {{gear.ammo.partials}}</p>{{/if}}
+	<div class="spycraft-item-read__ticks">
+		<label class="spycraft-checkbox"><input type="checkbox" name="system.carried" {{checked system.carried}}> {{localize "spycraft.gear.carried"}}</label>
+		{{#if gear.wearable}}<label class="spycraft-checkbox"><input type="checkbox" name="system.worn" {{checked system.worn}}> {{localize "spycraft.gear.worn"}}</label>{{/if}}
+		{{#if gear.launcherStock}}<label class="spycraft-checkbox"><input type="checkbox" name="system.standalone" {{checked system.standalone}}> <span data-tooltip="{{localize 'spycraft.gear.launcherStockHint'}}">{{localize "spycraft.gear.launcherStock"}}</span></label>{{/if}}
+	</div>
+	{{> spycraft-item-optics-field}}
+	{{#if gear.play}}{{> spycraft-item-gear-buttons}}{{/if}}
+</section>
+{{/if}}

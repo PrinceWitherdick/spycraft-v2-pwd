@@ -19,7 +19,7 @@ list isn't drawn in play. --}}
 				{{#each dossier.subplots}}
 				<li class="spycraft-file-row spycraft-file-subplot" data-item-id="{{id}}">
 					<div class="spycraft-list__row">
-						<button type="button" class="spycraft-file-row-name" data-action="editItem">{{name}}</button>
+						<button type="button" class="spycraft-file-row-name" data-action="viewItem">{{name}}</button>
 						<span class="spycraft-file-subplot__tags">{{> spycraft-subplot-tags}}</span>
 						<span class="spycraft-file-row__spacer"></span>
 						{{#if rollable}}<button type="button" class="spycraft-file-roll" data-action="rollSubplot" data-tooltip="{{rollLabel}}" aria-label="{{rollLabel}}"><i class="{{rollIcon}}" inert></i></button>{{/if}}
@@ -50,7 +50,7 @@ list isn't drawn in play. --}}
 				{{#each dossier.contacts}}
 				<li class="spycraft-file-row spycraft-contact-entry" data-item-id="{{id}}">
 					<div class="spycraft-list__row">
-						<button type="button" class="spycraft-file-row-name" data-action="editItem">{{name}}</button>
+						<button type="button" class="spycraft-file-row-name" data-action="viewItem">{{name}}</button>
 						<span class="spycraft-file-row__spacer"></span>
 						<span class="spycraft-file-note">{{grade}}{{#if circle}} · {{circle}}{{/if}}</span>
 						{{#if status}}<span class="spycraft-file-note spycraft-hint--bad">{{status}}</span>{{/if}}

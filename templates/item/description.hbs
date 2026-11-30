@@ -1,24 +1,5 @@
 <section class="spycraft-page spycraft-notes">
-	{{#unless summaryOnCard}}
 	<h2 class="spycraft-heading">{{localize "spycraft.item.description"}}</h2>
-	{{#if editable}}
 	<prose-mirror name="system.description" value="{{system.description}}" document-uuid="{{item.uuid}}" toggled="true">{{{enrichedDescription}}}</prose-mirror>
-	{{else}}
-	<div class="editor-content">{{{enrichedDescription}}}</div>
-	{{/if}}
-	{{/unless}}
-	{{#if bookText}}
-	<details class="spycraft-book-text">
-		<summary>{{localize "spycraft.importer.fromTheBook" page=bookText.page}}</summary>
-		{{#if bookText.art}}<img class="spycraft-book-text__art" src="{{bookText.art}}" alt="{{item.name}}">{{/if}}
-		{{#if kindArt}}{{> spycraft-kind-art kindArt class="spycraft-book-text__kind"}}{{/if}}
-		<div class="spycraft-book-text__body">{{bookText.text}}</div>
-	</details>
-	{{else if kindArt}}
-	{{!-- No text from the book, but the book's picture of the weapon's kind. --}}
-	<details class="spycraft-book-text">
-		<summary>{{localize "spycraft.bookArt.kindSummary"}}</summary>
-		{{> spycraft-kind-art kindArt class="spycraft-book-text__kind"}}
-	</details>
-	{{/if}}
+	{{> spycraft-item-book-text}}
 </section>

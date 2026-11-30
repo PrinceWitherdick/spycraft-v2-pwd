@@ -1,0 +1,25 @@
+{{!-- An owned item's ammunition: its stockpiles, or what it's loaded with and what's left. --}}
+{{#if gear.stockpiles}}
+<label>
+	<span>{{localize "spycraft.gearColumns.stockpiles"}}</span>
+	<input type="number" name="system.stockpiles" value="{{system.stockpiles}}" min="0" step="1">
+</label>
+{{/if}}
+{{#if gear.ammo}}
+{{#if gear.ammo.choices}}
+<label>
+	<span>{{localize "spycraft.ammo.choice"}}</span>
+	<select name="system.ammoChoice" data-dtype="Number">{{selectOptions gear.ammo.choices selected=system.ammoChoice valueAttr="value" labelAttr="label"}}</select>
+</label>
+{{/if}}
+{{#if gear.ammo.weapon}}
+<label>
+	<span data-tooltip="{{localize 'spycraft.ammo.blankFull'}}">{{localize "spycraft.ammo.shotsLoaded"}}</span>
+	<input type="number" name="system.shots" value="{{gear.ammo.shots}}" min="0" max="{{gear.ammo.capacity}}" step="1" placeholder="{{gear.ammo.capacity}}">
+</label>
+{{/if}}
+<label>
+	<span data-tooltip="{{localize 'spycraft.ammo.blankFull'}}">{{localize "spycraft.ammo.reloadsLeft"}}</span>
+	<input type="number" name="system.reloads" value="{{gear.ammo.reloads}}" min="0" step="1" placeholder="{{gear.ammo.fullReloads}}">
+</label>
+{{/if}}

@@ -20,7 +20,7 @@ import { LODGING_NAME } from "../../module/rules/resource-picks.js";
 import { gearPlayContext } from "../../module/sheets/gear-play.js";
 import { answerDialog, describe, expect, fromPack, giveItems, it, makeActor, renderSheet, stage, waitFor } from "./harness.js";
 import {
-	SLOW, advanceClock, clickCard, everyDie, fillNext, flagOf, linked, loc, newMessage, pause, releaseTargets, rendered, setEditMode, setSetting,
+	itemForm, SLOW, advanceClock, clickCard, everyDie, fillNext, flagOf, linked, loc, newMessage, pause, releaseTargets, rendered, setEditMode, setSetting,
 	tokenOf, tokensDrawn, viewScene, warnedBy, warningKeys, withDice
 } from "./helpers.js";
 import { expectClean } from "./sheet-checks.js";
@@ -172,7 +172,7 @@ describe("m120-gear-picks", () => {
 		expect(warningKeys(actor)).not.toContain("spycraft.warnings.caliberOver");
 		expect(warningKeys(actor)).not.toContain("spycraft.warnings.pickModeCategory");
 		// The sheet offers it with the other ways a pick is made.
-		const sheet = await renderSheet(mechanisms[0]);
+		const sheet = await itemForm(mechanisms[0]);
 		const mode = await waitFor(() => sheet.element?.querySelector("select[name='system.pick.mode']"), { message: "the pick mode select" });
 		expect([...mode.options].map((option) => option.value)).toContain("split3");
 		expect(mode.value).toBe("split3");
@@ -205,7 +205,7 @@ describe("m120-gear-picks", () => {
 		await actor.updateEmbeddedDocuments("Item", [first, second].map((item) => ({ _id: item.id, "system.installedIn": vest.id })));
 		await waitFor(() => warningKeys(actor).includes("spycraft.warnings.upgradeRepeated"), { message: "the warning for the repeat" });
 		// The armor's sheet shows the flag as a tick.
-		const sheet = await renderSheet(vest);
+		const sheet = await itemForm(vest);
 		const tick = await waitFor(() => sheet.element?.querySelector("input[name='system.traumaPlates']"), { message: "the trauma plates tick" });
 		expect(tick.checked).toBe(true);
 		expectClean(sheet.element, "the armor's sheet");
@@ -306,7 +306,7 @@ describe("m120-gear-picks", () => {
 		expect(rig.system.equipped, "the cab alone").toBe(null);
 		expect(rig.system.trailerLimit).toBe(2);
 		stage("the sheet's options");
-		const sheet = await renderSheet(rig);
+		const sheet = await itemForm(rig);
 		await waitFor(() => sheet.element?.querySelector("input[name='system.sleeperCab']"), { message: "the sleeper cab tick" });
 		expect(sheet.element.querySelectorAll("select[name^='system.trailers.']"), "a select for each trailer it may tow").toHaveLength(2);
 		expectClean(sheet.element, "the tractor-trailer's sheet");

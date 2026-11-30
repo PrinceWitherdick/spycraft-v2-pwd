@@ -11,9 +11,9 @@ import { cardState } from "../../module/chat/check-card.js";
 import { SHIELD_BASH_FLAG } from "../../module/rules/shields.js";
 import { gearPlayContext, runGearPlay } from "../../module/sheets/gear-play.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
-import { answerDialog, describe, expect, giveItems, it, makeActor, renderSheet, stage, waitFor } from "./harness.js";
+import { answerDialog, describe, expect, giveItems, it, makeActor, stage, waitFor } from "./harness.js";
 import {
-	PISTOL, agentWithGear, fight, fillNext, loc, makePlayer, newMessage, pause, releaseTargets, setSetting, setting, tokenOf, tokensDrawn, viewScene,
+	itemForm, PISTOL, agentWithGear, fight, fillNext, loc, makePlayer, newMessage, pause, releaseTargets, setSetting, setting, tokenOf, tokensDrawn, viewScene,
 	warnedBy, warningKeys, withDice, SLOW
 } from "./helpers.js";
 
@@ -85,7 +85,7 @@ describe("m146-armor", () => {
 		await waitFor(() => agent.system.loadout.protection.defense === -1 && agent.system.loadout.protection.acp === -1, { message: "tailored to −1/−1" });
 		expect(suit.system.carriedWeight, "8 lbs. less 5%, rounded down").toBe(7);
 		stage("the fitted-to select");
-		const sheet = await renderSheet(tailoring);
+		const sheet = await itemForm(tailoring);
 		await waitFor(() => sheet.element.querySelector("select[name='system.fittedTo']"), { message: "who it's fitted to" });
 		await sheet.close();
 		stage("someone else's");

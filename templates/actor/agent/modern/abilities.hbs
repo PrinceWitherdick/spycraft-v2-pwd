@@ -7,10 +7,10 @@ All or With an action, hide the rows that don't match (ModernAgentSheet#bindAbil
 {{#*inline "spycraft-file-row-controls"}}
 {{#if buttons.length}}<span class="spycraft-file-row__controls">{{#each buttons}}{{#if (eq action "featStance")}}<span class="spycraft-file-note">{{label}}</span>{{/if}}{{> spycraft-file-action}}{{/each}}</span>{{/if}}
 {{/inline}}
-{{!-- A feat's line: its name, which shows it in chat (or opens it in edit mode), how it's held, what's wrong with it,
+{{!-- A feat's line: its name, which opens its sheet to read, how it's held, what's wrong with it,
 its stances and actions, its tree, and edit mode's Edit and Delete. --}}
 {{#*inline "spycraft-file-feat-line"}}
-<button type="button" class="spycraft-file-row-name spycraft-item__name" data-action="openFeat">{{name}}</button>
+<button type="button" class="spycraft-file-row-name spycraft-item__name" data-action="viewItem">{{name}}</button>
 {{#if holdLabel}}<span class="spycraft-file-note">{{holdLabel}}</span>{{/if}}
 {{#if unchosen}}<span class="spycraft-warning-text spycraft-file-row-icon" data-tooltip="{{localize 'spycraft.featRules.unchosen'}}"><i class="fa-solid fa-list-check" inert></i></span>{{/if}}
 {{#if status}}<span class="{{#if unmet}}spycraft-warning-text{{else}}spycraft-muted{{/if}} spycraft-file-row-icon" data-tooltip="{{status}}"><i class="fa-solid {{icon}}" inert></i></span>{{/if}}
@@ -104,7 +104,7 @@ its stances and actions, its tree, and edit mode's Edit and Delete. --}}
 					{{#if item}}
 					<li class="spycraft-file-row spycraft-origin__half" data-item-id="{{item.id}}" data-search="{{search}}" data-has-action="{{hasAction}}">
 						<div class="spycraft-list__row">
-							<button type="button" class="spycraft-file-row-name spycraft-item__name" data-action="editItem">{{item.name}}</button>
+							<button type="button" class="spycraft-file-row-name spycraft-item__name" data-action="viewItem">{{item.name}}</button>
 							<span class="spycraft-file-note">{{label}}</span>
 							<span class="spycraft-file-row__spacer"></span>
 							{{> spycraft-file-row-controls}}

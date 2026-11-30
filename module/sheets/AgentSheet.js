@@ -18,7 +18,6 @@ import { RespecApp } from "../apps/RespecApp.js";
 import { campaignRecordContext } from "./campaign-context.js";
 import { featHoldLabel, featStatus, featTreeLabel } from "./feat-labels.js";
 import { gearCheck, requestCheck } from "../actions/gear.js";
-import { postItemCard } from "../actions/item-card.js";
 import { callContact, directPerson } from "../actions/contacts.js";
 import { rollSubplot, setSubplotRaise, toggleSubplot } from "../actions/dossier.js";
 import { giveUpInterest } from "../actions/interests.js";
@@ -228,7 +227,6 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 			loseLevel: AgentSheet.#onLoseLevel,
 			rollVitality: AgentSheet.#onRollVitality,
 			createItem: AgentSheet.#onCreateItem,
-			openFeat: AgentSheet.#onOpenFeat,
 			openFeatTree: AgentSheet.#onOpenFeatTree,
 			requestCheck: AgentSheet.#onRequestCheck,
 			gearCheck: AgentSheet.#onGearCheck,
@@ -1557,14 +1555,6 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 	/** The feat trees in their own window, marked for this agent (M165). */
 	static #onOpenFeatTree() {
 		return FeatTreeApp.open({ actor: this.actor });
-	}
-
-	/** A feat's name: in edit mode it opens the feat, otherwise it shows the feat in chat. */
-	static async #onOpenFeat(_event, target) {
-		const feat = this.actor.items.get(target.closest("[data-item-id]")?.dataset.itemId);
-		if (!feat) return;
-		if (this.editMode) feat.sheet.render(true);
-		else await postItemCard(feat, [featTreeLabel(feat.system.tree)]);
 	}
 
 	/** The picks by category, in their own window (module/apps/GearPicksApp.js), for the Classic sheet's Mission Gear. */

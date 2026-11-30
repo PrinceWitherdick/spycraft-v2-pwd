@@ -1,0 +1,23 @@
+{{!-- A contact to read: who they are, their people, and how they stand this mission. --}}
+{{> spycraft-item-facts facts=read.facts}}
+{{#if system.favored}}<p class="spycraft-hint">{{localize "spycraft.contacts.favored"}}</p>{{/if}}
+{{#if contact.people.length}}
+<section>
+	<h2 class="spycraft-heading">{{localize "spycraft.contacts.people"}} <span class="spycraft-muted{{#if contact.peopleBad}} spycraft-hint--bad{{/if}}">{{contact.peopleLine}}</span></h2>
+	<ul class="spycraft-list spycraft-item-read__lines">{{#each contact.people}}<li>{{label}}</li>{{/each}}</ul>
+</section>
+{{/if}}
+<section class="spycraft-item-read__section">
+	<h2 class="spycraft-heading">{{localize "spycraft.contacts.thisMission"}}</h2>
+	<div class="spycraft-gear-item__grid">
+		<label>
+			<span>{{localize "spycraft.contacts.dodgingLabel"}}</span>
+			<input type="number" name="system.dodging" value="{{system.dodging}}" min="0" step="1">
+		</label>
+		<label>
+			<span>{{localize "spycraft.contacts.unavailableLabel"}}</span>
+			<select name="system.unavailable">{{selectOptions contact.unavailableOptions selected=system.unavailable valueAttr="value" labelAttr="label"}}</select>
+		</label>
+	</div>
+	<p class="spycraft-hint">{{localize "spycraft.contacts.resetHint"}}</p>
+</section>

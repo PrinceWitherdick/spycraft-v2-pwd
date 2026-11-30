@@ -106,6 +106,25 @@ const PARTIALS = Object.freeze({
 	"spycraft-book-art-button": "chat/book-art-button.hbs",
 	// The book's picture of a weapon's kind, in an item's book text and the Gear Picker's detail.
 	"spycraft-kind-art": "item/kind-art.hbs",
+	// What an item's sheet shows both to read and to edit (M194).
+	"spycraft-item-ammo-fields": "item/parts/ammo-fields.hbs",
+	"spycraft-item-book-text": "item/parts/book-text.hbs",
+	"spycraft-item-gear-buttons": "item/parts/gear-buttons.hbs",
+	"spycraft-item-optics-field": "item/parts/optics-field.hbs",
+	"spycraft-item-origin-picks": "item/parts/origin-picks.hbs",
+	"spycraft-item-requirements": "item/parts/requirements.hbs",
+	"spycraft-item-tree-link": "item/parts/tree-link.hbs",
+	"spycraft-item-under-field": "item/parts/under-field.hbs",
+	// What it shows to read, by the kind of item.
+	"spycraft-item-facts": "item/read/facts.hbs",
+	"spycraft-item-read-abilities": "item/read/abilities.hbs",
+	"spycraft-item-read-class": "item/read/class.hbs",
+	"spycraft-item-read-contact": "item/read/contact.hbs",
+	"spycraft-item-read-feat": "item/read/feat.hbs",
+	"spycraft-item-read-gear": "item/read/gear.hbs",
+	"spycraft-item-read-origin": "item/read/origin.hbs",
+	"spycraft-item-read-rules": "item/read/rules.hbs",
+	"spycraft-item-read-subplot": "item/read/subplot.hbs",
 	// Their stance and action buttons, on a feat's or class ability's row.
 	"spycraft-rule-buttons": "actor/rule-buttons.hbs",
 	// A Strategy card and its back, in the Dramatic Conflicts window and on the Strategy item's sheet.
@@ -133,9 +152,15 @@ export async function registerActorPartials() {
  * Each is called with the sheet as `this`.
  */
 export const actorSheetActions = {
-	/** Open an owned item's sheet. */
-	editItem(_event, target) {
+	/** Show an owned item: its sheet, to read. */
+	viewItem(_event, target) {
 		this.actor.items.get(target.closest("[data-item-id]")?.dataset.itemId)?.sheet.render(true);
+	},
+
+	/** Edit an owned item: its sheet with its fields showing (M194), or as it opens for a sheet with no edit switch. */
+	editItem(_event, target) {
+		const sheet = this.actor.items.get(target.closest("[data-item-id]")?.dataset.itemId)?.sheet;
+		return sheet?.startEditing ? sheet.startEditing() : sheet?.render(true);
 	},
 
 	/** Delete an owned item; an agent's class takes its Career Levels with it (ClassModel). */

@@ -142,6 +142,7 @@ Subplots' grid. The Classic sheet's picks row drops its rule under the heads. */
 }
 
 .spycraft .spycraft-qualities li {
+	margin: 0;
 	padding: 0 0.35rem;
 	border: 1px solid var(--spycraft-rule);
 	border-radius: 3px;

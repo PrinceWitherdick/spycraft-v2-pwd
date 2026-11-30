@@ -69,13 +69,15 @@ describe("m98-expertise", () => {
 		const sheet = await renderSheet(cls);
 		const field = (fieldName) => sheet.element.querySelector(`[name="${fieldName}"]`);
 		expect(Boolean(sheet.element.querySelector(".spycraft-class__locked"))).toBe(true);
-		for (const locked of ["name", "system.tier", "system.coreAbility", "system.table.0.abilities"]) expect(field(locked)?.disabled).toBe(true);
+		// It only reads (M194): no switch, and no field but the picks.
+		expect(sheet.element.querySelector(".spycraft-edit-toggle")).toBe(null);
+		for (const locked of ["name", "system.tier", "system.coreAbility", "system.table.0.abilities"]) expect(field(locked)).toBe(null);
 		expect(field(`system.abilities.${index}.name`)).toBe(null);
 		expect(sheet.element.querySelector("[data-action='addEntry']")).toBe(null);
 		expect(field(`abilityPicks.${index}.0`).disabled).toBe(false);
-		// A locked field forced open still doesn't reach the class; the pick sent with it does.
-		field("name").disabled = false;
-		field("name").value = "Renamed";
+		// A field for the class put in the form doesn't reach it; the pick sent with it does.
+		const forced = Object.assign(document.createElement("input"), { name: "name", value: "Renamed" });
+		sheet.element.querySelector(".spycraft-item-read").append(forced);
 		change(field(`abilityPicks.${index}.0`), "science");
 		await waitFor(() => actor.system.featEffects?.expertField?.[0]?.skill === "science", { message: "the key skill" });
 		expect(cls.name).toBe(name);

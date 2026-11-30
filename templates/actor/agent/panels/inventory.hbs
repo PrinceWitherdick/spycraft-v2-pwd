@@ -13,7 +13,7 @@
 		<li class="spycraft-item {{#if overCaliber}}spycraft-item--unmet{{/if}}" data-item-id="{{id}}">
 			<img src="{{img}}" alt="">
 			<span class="spycraft-item__text">
-				<span class="spycraft-item__name"><button type="button" class="spycraft-plain-button spycraft-link-button" data-action="editItem">{{name}}</button>{{#if quantity}} <span class="spycraft-muted">×{{quantity}}</span>{{/if}}</span>
+				<span class="spycraft-item__name"><button type="button" class="spycraft-plain-button spycraft-link-button" data-action="viewItem">{{name}}</button>{{#if quantity}} <span class="spycraft-muted">×{{quantity}}</span>{{/if}}</span>
 				<span class="spycraft-muted">{{info}}{{#if qualities.length}}{{#if info}} · {{/if}}{{> spycraft-quality-tags}}{{/if}}</span>
 			</span>
 			<span class="spycraft-inventory__caliber" data-tooltip="{{#if overCaliber}}{{localize 'spycraft.loadout.overCaliber'}}{{else}}{{localize 'spycraft.gearColumns.caliber'}}{{/if}}">{{caliber}}</span>

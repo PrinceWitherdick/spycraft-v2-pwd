@@ -215,6 +215,13 @@ export async function setEditMode(sheet, on) {
 		&& (!redraws || Boolean(sheet.element.querySelector("input[name='name']")) === on), { message: `edit mode ${on ? "on" : "off"}` });
 }
 
+/** An item's sheet, open with its fields showing: it opens to read (M194). */
+export async function itemForm(item) {
+	const sheet = await renderSheet(item);
+	await setEditMode(sheet, true);
+	return sheet;
+}
+
 /** Fail if a field name is in the sheet's form twice, which would save it as a list. Radio groups share theirs. */
 export function expectNamesOnce(sheet, where) {
 	const names = [...sheet.element.querySelectorAll("[name]")].filter((field) => field.type !== "radio").map((field) => field.name);

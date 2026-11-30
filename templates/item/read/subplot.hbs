@@ -1,0 +1,35 @@
+{{!-- A Subplot to read: its kind and what it's about, how far it has come, and how it ended. --}}
+{{> spycraft-item-facts facts=read.facts}}
+<p class="spycraft-hint">{{subplot.kindHint}}</p>
+{{#if system.crossroads}}<p class="spycraft-hint{{#if subplot.crossroadsBad}} spycraft-hint--bad{{/if}}">{{subplot.crossroadsHint}}</p>{{/if}}
+{{#if subplot.hiddenLine}}<p class="spycraft-hint">{{subplot.hiddenLine}}</p>{{/if}}
+<section class="spycraft-item-read__section">
+	<h2 class="spycraft-heading">{{localize "spycraft.subplot.howItStands"}}</h2>
+	<ul class="spycraft-list spycraft-item-read__lines">{{#each subplot.lines}}<li>{{this}}</li>{{/each}}</ul>
+	{{#if subplot.doom.timed}}
+	{{!-- An Impending Doom's time limit (p57; M139). --}}
+	<div class="form-group">
+		<label>{{localize "spycraft.subplot.doom.deadline"}}</label>
+		<div class="form-fields">
+			{{!-- The time left is one of the lines above. --}}
+			{{#unless subplot.doom.hasDeadline}}<span>{{subplot.doom.deadlineLine}}</span>{{/unless}}
+			{{#if editable}}
+			<button type="button" data-action="subplotPlay" data-play="setDeadline"><i class="fa-solid fa-hourglass-half" inert></i> {{localize "spycraft.subplot.doom.setDeadline"}}</button>
+			{{#if subplot.doom.hasDeadline}}<button type="button" data-action="subplotPlay" data-play="clearDeadline"><i class="fa-solid fa-xmark" inert></i> {{localize "spycraft.subplot.doom.clearDeadline"}}</button>{{/if}}
+			{{/if}}
+		</div>
+	</div>
+	{{/if}}
+	{{#if subplot.counts}}
+	<div class="spycraft-gear-item__grid">
+		<label>
+			<span>{{subplot.progressLabel}}</span>
+			<input type="number" name="system.progress" value="{{system.progress}}" min="0" step="1">
+		</label>
+	</div>
+	{{/if}}
+	<div class="spycraft-item-read__ticks">
+		<label class="spycraft-checkbox"><input type="checkbox" name="system.completed" {{checked system.completed}}> {{localize "spycraft.agent.completed"}}</label>
+		<label class="spycraft-checkbox"><input type="checkbox" name="system.failed" {{checked system.failed}}> <span data-tooltip="{{localize 'spycraft.subplot.failedHint'}}">{{localize "spycraft.subplot.failed"}}</span></label>
+	</div>
+</section>

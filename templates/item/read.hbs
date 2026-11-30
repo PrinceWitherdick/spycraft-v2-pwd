@@ -1,0 +1,37 @@
+{{!-- An item's sheet to read (M194): its filled-in fields, rules and description, with fields only for what changes in
+play or is chosen on an agent. The title bar's switch shows the form instead (the sheet's other parts). --}}
+<div class="spycraft-page spycraft-item-read spycraft-item-read--{{item.type}}">
+	<header class="spycraft-header">
+		<img class="spycraft-header__img" src="{{item.img}}" alt="">
+		<div class="spycraft-header__text">
+			<h1 class="spycraft-item-read__name">{{item.name}}</h1>
+			<p class="spycraft-header__type">{{read.subtitle}}</p>
+		</div>
+		<button type="button" class="spycraft-plain-button spycraft-icon spycraft-item-read__chat" data-action="showInChat" data-tooltip="{{localize 'spycraft.item.showInChat'}}" aria-label="{{localize 'spycraft.item.showInChat'}}"><i class="fa-solid fa-comment" inert></i></button>
+	</header>
+
+	{{#if read.blank}}<p class="spycraft-hint">{{localize "spycraft.item.blank"}}</p>{{/if}}
+	{{#if read.gear}}{{> spycraft-item-read-gear}}{{/if}}
+	{{#if read.feat}}{{> spycraft-item-read-feat}}{{/if}}
+	{{#if read.origin}}{{> spycraft-item-facts facts=read.facts}}{{/if}}
+	{{#if read.class}}{{> spycraft-item-read-class}}{{/if}}
+	{{#if read.contact}}{{> spycraft-item-read-contact}}{{/if}}
+	{{#if read.subplot}}{{> spycraft-item-read-subplot}}{{/if}}
+	{{#if read.strategy}}
+	{{#if card}}{{> spycraft-strategy-card card}}
+	{{else}}<p class="spycraft-hint spycraft-hint--bad">{{localize "spycraft.strategy.unknownRules"}}</p>{{/if}}
+	{{/if}}
+
+	{{#if enrichedDescription}}{{#unless summaryOnCard}}
+	<section class="spycraft-notes">
+		<h2 class="spycraft-heading">{{localize "spycraft.item.description"}}</h2>
+		<div class="editor-content">{{{enrichedDescription}}}</div>
+	</section>
+	{{/unless}}{{/if}}
+
+	{{#if read.origin}}{{> spycraft-item-read-origin}}{{/if}}
+	{{#if read.class}}{{> spycraft-item-read-abilities}}{{/if}}
+	{{> spycraft-item-read-rules rules=featRules hint=(localize "spycraft.featRules.sheetHint")}}
+	{{> spycraft-item-read-rules rules=gear.rules hint=(localize "spycraft.gear.rulesHint")}}
+	{{> spycraft-item-book-text}}
+</div>

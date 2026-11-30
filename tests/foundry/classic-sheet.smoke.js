@@ -92,7 +92,7 @@ describe("classic-sheet", () => {
 		const feat = find(back, ".spycraft-feat:has(> details)");
 		const details = find(feat, "details");
 		const summary = find(details, "summary");
-		const name = find(feat, ".spycraft-feat__over [data-action=openFeat]");
+		const name = find(feat, ".spycraft-feat__over [data-action=viewItem]");
 		// A summary is a button itself, so nothing in it may be pressed or focused (C4 of docs/plans/ui-style-audit.md).
 		expect(summary.querySelectorAll("button, a, input, select, textarea, [tabindex], [data-action]").length, "nothing pressable in the fold").toBe(0);
 		expect(find(summary, ".sr-only").textContent.trim(), "the fold named for its feat").toBe(name.textContent.trim());

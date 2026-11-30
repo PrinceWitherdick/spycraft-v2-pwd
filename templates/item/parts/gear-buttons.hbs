@@ -1,0 +1,11 @@
+{{!-- What can be done with an owned item now, and how it stands (module/sheets/gear-play.js). --}}
+<div class="spycraft-gear-play">
+	{{#each gear.play.lines}}<p class="spycraft-hint">{{this}}</p>{{/each}}
+	{{#if gear.play.buttons.length}}
+	<div class="spycraft-gear-play__buttons">
+		{{#each gear.play.buttons}}
+		<button type="button" data-action="gearPlay" data-play="{{play}}" data-value="{{value}}"><i class="{{icon}}" inert></i> {{label}}</button>
+		{{/each}}
+	</div>
+	{{/if}}
+</div>

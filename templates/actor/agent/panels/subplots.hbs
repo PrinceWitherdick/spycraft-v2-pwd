@@ -26,7 +26,7 @@
 						{{#if rollable}}<button type="button" class="spycraft-plain-button spycraft-icon" data-action="rollSubplot" data-tooltip="{{rollLabel}}" aria-label="{{rollLabel}}"><i class="{{rollIcon}}" inert></i></button>{{/if}}
 						{{#if @root.editable}}<button type="button" class="spycraft-plain-button spycraft-icon spycraft-edit-only" data-action="deleteItem" data-tooltip="{{localize 'spycraft.agent.delete'}}" aria-label="{{localize 'spycraft.agent.delete'}}"><i class="fa-solid fa-trash" inert></i></button>{{/if}}
 					</span>
-					<button type="button" class="spycraft-plain-button spycraft-link-button" data-action="editItem">{{name}}</button> <span class="spycraft-muted">({{kind}})</span>
+					<button type="button" class="spycraft-plain-button spycraft-link-button" data-action="viewItem">{{name}}</button> <span class="spycraft-muted">({{kind}})</span>
 					{{> spycraft-subplot-tags}}
 					<div class="spycraft-muted spycraft-subplots__summary">{{summary}}</div>
 				</td>

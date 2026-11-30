@@ -1,0 +1,11 @@
+{{!-- An item's facts (module/sheets/item-facts.js): takes `facts`. --}}
+{{#if facts.length}}
+<dl class="spycraft-item-facts">
+	{{#each facts}}
+	<div>
+		<dt><span{{#if hint}} data-tooltip="{{hint}}"{{/if}}>{{label}}</span></dt>
+		<dd>{{#if itemId}}<button type="button" class="spycraft-plain-button spycraft-link-button" data-action="viewLinked" data-linked="{{itemId}}">{{value}}</button>{{else}}{{value}}{{/if}}</dd>
+	</div>
+	{{/each}}
+</dl>
+{{/if}}

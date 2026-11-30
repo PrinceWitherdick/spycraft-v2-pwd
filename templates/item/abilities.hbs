@@ -1,7 +1,7 @@
 <section class="spycraft-page spycraft-ability-editor">
 	<h2 class="spycraft-heading">
 		{{localize "spycraft.class.abilities"}}
-		{{#if editable}}<a class="spycraft-icon" data-action="addEntry" data-list="abilities" data-tooltip="{{localize 'spycraft.class.addAbility'}}"><i class="fa-solid fa-plus" inert></i></a>{{/if}}
+		<a class="spycraft-icon" data-action="addEntry" data-list="abilities" data-tooltip="{{localize 'spycraft.class.addAbility'}}"><i class="fa-solid fa-plus" inert></i></a>
 	</h2>
 	<p class="hint">{{localize "spycraft.class.abilitiesHint"}}</p>
 	{{#each abilities}}
@@ -11,53 +11,17 @@
 			{{#if levels}}<span class="spycraft-muted">{{localize "spycraft.class.gainedAt" levels=levels}}</span>{{/if}}
 			{{#if unused}}<span class="spycraft-muted" data-tooltip="{{localize 'spycraft.class.unusedHint'}}">{{localize "spycraft.class.unused"}}</span>{{/if}}
 		</summary>
-		{{#if @root.editable}}
 		<div class="spycraft-ability__fields">
 			<input type="text" name="system.abilities.{{index}}.name" value="{{name}}" aria-label="{{localize 'spycraft.class.abilityName'}}" autocomplete="off">
 			<a class="spycraft-icon" data-action="removeEntry" data-list="abilities" data-index="{{index}}" data-tooltip="{{localize 'spycraft.class.removeAbility'}}"><i class="fa-solid fa-trash" inert></i></a>
 		</div>
 		<textarea name="system.abilities.{{index}}.description" rows="5" aria-label="{{localize 'spycraft.item.description'}}">{{description}}</textarea>
-		{{/if}}
 		<div class="spycraft-ability__text">{{{enriched}}}</div>
 		{{#if ruleLines.length}}
 		<ul class="spycraft-feat-rules">
 			{{#each ruleLines}}<li><span data-tooltip="{{localize 'spycraft.featRules.sheetHint'}}">{{this}}</span></li>{{/each}}
 		</ul>
 		{{/if}}
-		{{#each picks}}
-		<label class="spycraft-ability__pick">{{localize "spycraft.featRules.choice"}}
-			<select name="abilityPicks.{{../index}}.{{slot}}">{{selectOptions options selected=selected blank="—" valueAttr="value" labelAttr="label"}}</select>
-		</label>
-		{{/each}}
-		{{!-- A cross-class pick's own options (module/rules/cross-class.js, p42). --}}
-		{{#each crossPicks}}
-		{{#each picks}}
-		<label class="spycraft-ability__pick">{{../label}}
-			<select name="crossPicks.{{../crossIndex}}.{{slot}}">{{selectOptions options selected=selected blank="—" valueAttr="value" labelAttr="label"}}</select>
-		</label>
-		{{/each}}
-		{{/each}}
-		{{!-- A chosen option's own picks (Hard-Wired's skills, p39). --}}
-		{{#each optionPicks}}
-		{{#each picks}}
-		<label class="spycraft-ability__pick">{{../label}}
-			<select name="optionPicks.{{../../index}}.{{../optionKey}}.{{slot}}">{{selectOptions options selected=selected blank="—" valueAttr="value" labelAttr="label"}}</select>
-		</label>
-		{{/each}}
-		{{/each}}
-		{{!-- The ability's own picks beside its options (Weapon Specialist's proficiencies, p51; M80). --}}
-		{{#each ownPicks}}
-		{{#if typed}}
-		{{!-- A typed focus (Field of Expertise's, p86; M98). --}}
-		<label class="spycraft-ability__pick">{{label}}
-			<input type="text" name="ownPicks.{{../index}}.{{slot}}" value="{{selected}}" autocomplete="off">
-		</label>
-		{{else}}
-		<label class="spycraft-ability__pick">{{localize "spycraft.guarding.ownPick"}}
-			<select name="ownPicks.{{../index}}.{{slot}}">{{selectOptions options selected=selected blank="—" valueAttr="value" labelAttr="label"}}</select>
-		</label>
-		{{/if}}
-		{{/each}}
 	</details>
 	{{else}}
 	<p class="spycraft-hint">{{localize "spycraft.class.noAbilities"}}</p>

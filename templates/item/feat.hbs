@@ -14,16 +14,9 @@
 		<p class="hint">{{localize "spycraft.feat.prerequisitesHint"}}</p>
 	</div>
 	{{#if requirements.length}}
-	<ul class="spycraft-requirements">
-		{{#each requirements}}<li class="spycraft-requirement spycraft-requirement--{{status}}"><span data-tooltip="{{tooltip}}">{{text}}</span></li>{{/each}}
-	</ul>
+	{{> spycraft-item-requirements}}
 	{{/if}}
-	{{#if system.tree}}
-	{{!-- The feat in the feat tree window, with what it rests on and opens (M165). --}}
-	<p class="spycraft-feat__tree-link">
-		<button type="button" class="spycraft-plain-button spycraft-link-button" data-action="showInTree"><i class="fa-solid fa-sitemap" inert></i> {{localize "spycraft.featTree.window.show"}}</button>
-	</p>
-	{{/if}}
+	{{> spycraft-item-tree-link}}
 	{{#if featRules.length}}
 	<h3 class="spycraft-subheading" data-tooltip="{{localize 'spycraft.featRules.sheetHint'}}">{{localize "spycraft.featRules.sheetHeading"}}</h3>
 	<ul class="spycraft-feat-rules">

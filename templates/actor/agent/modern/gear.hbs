@@ -10,7 +10,7 @@ menu or edit mode's controls; under it a vehicle's spec sheet, or any other item
 there's room (ModernAgentSheet#fitGearLines). --}}
 <li class="spycraft-file-row spycraft-file-gear-row{{#if overCaliber}} spycraft-item--unmet{{/if}}{{#if unassigned}} spycraft-item--unassigned{{/if}}" data-item-id="{{id}}" data-source="{{source}}" data-scope="{{scope}}" data-inventory>
 	<span class="spycraft-file-gear-row__main">
-		<button type="button" class="spycraft-file-row-name" data-action="editItem">{{name}}</button>
+		<button type="button" class="spycraft-file-row-name" data-action="viewItem">{{name}}</button>
 		{{#if quantity}}<span class="spycraft-file-note">×{{quantity}}</span>{{/if}}
 		{{#if delayed}}<span class="spycraft-file-note" data-tooltip="{{localize 'spycraft.delayedDetails.hint'}}">{{localize "spycraft.delayedDetails.note"}}</span>{{/if}}
 		{{#if ready.drawn}}<span class="spycraft-ops__chip spycraft-ops__chip--good">{{localize "spycraft.agent.file.inHand"}}</span>{{/if}}

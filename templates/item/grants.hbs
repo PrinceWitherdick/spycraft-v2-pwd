@@ -1,7 +1,7 @@
 <section class="spycraft-page spycraft-grant-editor">
 	<h2 class="spycraft-heading">
 		{{localize "spycraft.grants.heading"}}
-		{{#if editable}}<a class="spycraft-icon" data-action="addEntry" data-list="grants" data-tooltip="{{localize 'spycraft.grants.add'}}"><i class="fa-solid fa-plus" inert></i></a>{{/if}}
+		<a class="spycraft-icon" data-action="addEntry" data-list="grants" data-tooltip="{{localize 'spycraft.grants.add'}}"><i class="fa-solid fa-plus" inert></i></a>
 	</h2>
 	<p class="hint">{{localize "spycraft.grants.hint"}}</p>
 	{{#each grants}}
@@ -58,35 +58,13 @@
 			<input type="hidden" name="system.grants.{{index}}.text" value="{{text}}">
 			{{/if}}
 
-			{{#if @root.editable}}
 			<a class="spycraft-icon" data-action="removeEntry" data-list="grants" data-index="{{index}}" data-tooltip="{{localize 'spycraft.grants.remove'}}"><i class="fa-solid fa-trash" inert></i></a>
-			{{/if}}
 		</div>
 	</fieldset>
 	{{else}}
 	<p class="spycraft-hint">{{localize "spycraft.grants.none"}}</p>
 	{{/each}}
-	{{#if originPicks.length}}
-	{{!-- Test Subject's NPC qualities, each with the GC's approval (p27; M112). --}}
-	<h3 class="spycraft-subheading">{{localize "spycraft.origin.picksHeading"}}</h3>
-	<p class="hint">{{localize "spycraft.origin.picksHint"}}</p>
-	<div class="spycraft-grant__fields spycraft-origin-picks">
-		{{#each originPicks}}
-		<label>
-			<span>{{localize "spycraft.origin.pick" number=number}}</span>
-			<select name="system.picks.{{slot}}.option">{{selectOptions options selected=option valueAttr="value" labelAttr="label" blank="—"}}</select>
-		</label>
-		{{#if pickOptions.length}}
-		<label>
-			<span>{{localize "spycraft.origin.ownPick"}}</span>
-			<select name="system.picks.{{slot}}.pick">{{selectOptions pickOptions selected=pick valueAttr="value" labelAttr="label" blank="—"}}</select>
-		</label>
-		{{else}}
-		<input type="hidden" name="system.picks.{{slot}}.pick" value="{{pick}}">
-		{{/if}}
-		{{/each}}
-	</div>
-	{{/if}}
+	{{> spycraft-item-origin-picks}}
 	{{#if originRules.length}}
 	<h3 class="spycraft-subheading" data-tooltip="{{localize 'spycraft.featRules.sheetHint'}}">{{localize "spycraft.featRules.sheetHeading"}}</h3>
 	<ul class="spycraft-feat-rules">

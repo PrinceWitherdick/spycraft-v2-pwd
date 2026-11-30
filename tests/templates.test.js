@@ -673,6 +673,30 @@ describe.each([
 	});
 });
 
+
+describe("Item sheets (M194)", () => {
+	it("opens an item to read from its name, and to edit only from a pencil", () => {
+		const wrong = walk(join(root, "templates/actor"), ".hbs").flatMap((file) => openingTags(readFileSync(file, "utf8"))
+			.filter(({ attrs }) => /data-action="(editItem|openItem|openFeat)"/.test(attrs) && !/spycraft-edit-only/.test(attrs))
+			.map(({ line }) => `${relative(root, file)}:${line}`));
+		expect(wrong, "a name's button is data-action=\"viewItem\"; editItem is the pencil's (spycraft-edit-only)").toEqual([]);
+	});
+
+	it("has fields to read only for what changes in play or is chosen on an agent", () => {
+		const allowed = new Set([
+			"system.quantity", "system.stockpiles", "system.ammoChoice", "system.shots", "system.reloads", "system.under", "system.carried", "system.worn",
+			"system.standalone", "system.optics", "system.choice", "system.pick", "system.dodging", "system.unavailable", "system.progress",
+			"system.completed", "system.failed", "tiePicks.{{index}}", "system.grants.{{index}}.choice", "{{name}}",
+			"abilityPicks.{{../index}}.{{slot}}", "crossPicks.{{../crossIndex}}.{{slot}}", "optionPicks.{{../../index}}.{{../optionKey}}.{{slot}}",
+			"ownPicks.{{../index}}.{{slot}}", "system.picks.{{slot}}.option", "system.picks.{{slot}}.pick"
+		]);
+		// With the parts it shares with the form.
+		const names = ["read", "parts"].flatMap((folder) => walk(join(root, "templates/item", folder), ".hbs")).flatMap((file) =>
+			[...readFileSync(file, "utf8").matchAll(/<(?:input|select|textarea|multi-checkbox|prose-mirror)[^>]*? name="([^"]*)"/g)].map((match) => match[1]));
+		expect(names.length).toBeGreaterThan(10);
+		expect(names.filter((name) => !allowed.has(name))).toEqual([]);
+	});
+});
 describe("Agent file folds", () => {
 	it("puts nothing pressable in a summary", () => {
 		const pressable = AGENT_FILE_TEMPLATES.flatMap((file) => openingTags(readFileSync(file, "utf8"))

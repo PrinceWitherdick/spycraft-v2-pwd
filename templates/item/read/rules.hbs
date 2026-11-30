@@ -1,0 +1,8 @@
+{{!-- What an item does, as the rolls read it: folded under a description that already says it in words. Takes `rules` and
+the heading's `hint`. --}}
+{{#if rules.length}}
+<details class="spycraft-item-read__rules" data-sync="rules" {{#unless @root.enrichedDescription}}open{{/unless}}>
+	<summary><span data-tooltip="{{hint}}">{{localize "spycraft.featRules.sheetHeading"}}</span></summary>
+	<ul class="spycraft-feat-rules">{{#each rules}}<li>{{this}}</li>{{/each}}</ul>
+</details>
+{{/if}}

@@ -65,7 +65,7 @@ export class VehicleSheet extends EditModeMixin(HandlebarsApplicationMixin(Actor
 			jamming: VehicleSheet.#onJamming,
 			vtl: VehicleSheet.#onVtl,
 			startChase: VehicleSheet.#onStartChase,
-			openItem: actorSheetActions.editItem,
+			viewItem: actorSheetActions.viewItem,
 			removeItem: actorSheetActions.deleteItem
 		}
 	};

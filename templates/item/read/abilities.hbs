@@ -1,0 +1,55 @@
+{{!-- A class's abilities to read, with an agent's picks for them. --}}
+{{#if abilities.length}}
+<section>
+	<h2 class="spycraft-heading">{{localize "spycraft.class.abilities"}}</h2>
+	{{#each abilities}}
+	<details class="spycraft-ability" data-sync="ability-{{index}}" {{#if open}}open{{/if}}>
+		<summary>
+			<span class="spycraft-ability__name">{{name}}</span>
+			{{#if levels}}<span class="spycraft-muted">{{localize "spycraft.class.gainedAt" levels=levels}}</span>{{/if}}
+		</summary>
+		<div class="spycraft-ability__text">{{{enriched}}}</div>
+		{{#if ruleLines.length}}
+		<ul class="spycraft-feat-rules">
+			{{#each ruleLines}}<li><span data-tooltip="{{localize 'spycraft.featRules.sheetHint'}}">{{this}}</span></li>{{/each}}
+		</ul>
+		{{/if}}
+		{{!-- An agent's picks. --}}
+		{{#each picks}}
+		<label class="spycraft-ability__pick">{{localize "spycraft.featRules.choice"}}
+			<select name="abilityPicks.{{../index}}.{{slot}}">{{selectOptions options selected=selected blank="—" valueAttr="value" labelAttr="label"}}</select>
+		</label>
+		{{/each}}
+		{{!-- A cross-class pick's own options (module/rules/cross-class.js, p42). --}}
+		{{#each crossPicks}}
+		{{#each picks}}
+		<label class="spycraft-ability__pick">{{../label}}
+			<select name="crossPicks.{{../crossIndex}}.{{slot}}">{{selectOptions options selected=selected blank="—" valueAttr="value" labelAttr="label"}}</select>
+		</label>
+		{{/each}}
+		{{/each}}
+		{{!-- A chosen option's own picks (Hard-Wired's skills, p39). --}}
+		{{#each optionPicks}}
+		{{#each picks}}
+		<label class="spycraft-ability__pick">{{../label}}
+			<select name="optionPicks.{{../../index}}.{{../optionKey}}.{{slot}}">{{selectOptions options selected=selected blank="—" valueAttr="value" labelAttr="label"}}</select>
+		</label>
+		{{/each}}
+		{{/each}}
+		{{!-- The ability's own picks beside its options (Weapon Specialist's proficiencies, p51; M80). --}}
+		{{#each ownPicks}}
+		{{#if typed}}
+		{{!-- A typed focus (Field of Expertise's, p86; M98). --}}
+		<label class="spycraft-ability__pick">{{label}}
+			<input type="text" name="ownPicks.{{../index}}.{{slot}}" value="{{selected}}" autocomplete="off">
+		</label>
+		{{else}}
+		<label class="spycraft-ability__pick">{{localize "spycraft.guarding.ownPick"}}
+			<select name="ownPicks.{{../index}}.{{slot}}">{{selectOptions options selected=selected blank="—" valueAttr="value" labelAttr="label"}}</select>
+		</label>
+		{{/if}}
+		{{/each}}
+	</details>
+	{{/each}}
+</section>
+{{/if}}

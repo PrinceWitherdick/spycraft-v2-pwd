@@ -32,7 +32,7 @@
 		<li class="spycraft-item {{#if overCaliber}}spycraft-item--unmet{{/if}} {{#if unassigned}}spycraft-item--unassigned{{/if}}" data-item-id="{{id}}">
 			<img src="{{img}}" alt="">
 			<span class="spycraft-item__text">
-				<span class="spycraft-item__name"><button type="button" class="spycraft-plain-button spycraft-link-button" data-action="editItem">{{name}}</button>{{#if quantity}} <span class="spycraft-muted">×{{quantity}}</span>{{/if}}{{#if delayed}} <span class="spycraft-muted" data-tooltip="{{localize 'spycraft.delayedDetails.hint'}}">{{localize "spycraft.delayedDetails.note"}}</span>{{/if}}</span>
+				<span class="spycraft-item__name"><button type="button" class="spycraft-plain-button spycraft-link-button" data-action="viewItem">{{name}}</button>{{#if quantity}} <span class="spycraft-muted">×{{quantity}}</span>{{/if}}{{#if delayed}} <span class="spycraft-muted" data-tooltip="{{localize 'spycraft.delayedDetails.hint'}}">{{localize "spycraft.delayedDetails.note"}}</span>{{/if}}</span>
 				{{#if category}}<span class="spycraft-muted">{{category}}</span>{{/if}}
 			</span>
 			{{#if ready}}<span class="spycraft-ready-group">{{> spycraft-ready-buttons}}</span>{{/if}}

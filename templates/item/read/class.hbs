@@ -1,0 +1,34 @@
+{{!-- A class to read: its numbers, class skills and table. Its abilities follow its description (read/abilities.hbs). --}}
+{{> spycraft-item-facts facts=read.facts}}
+{{#if classLocked}}<p class="spycraft-hint spycraft-class__locked"><i class="fa-solid fa-lock" inert></i> {{localize "spycraft.class.lockedHint"}}</p>{{/if}}
+{{#if read.classSkills}}
+<section>
+	<h2 class="spycraft-heading">{{localize "spycraft.class.classSkills"}}</h2>
+	<p class="spycraft-item-read__line">{{read.classSkills}}</p>
+</section>
+{{/if}}
+{{#if read.hasTable}}
+<section>
+	<h2 class="spycraft-heading">{{localize "spycraft.class.table"}}</h2>
+	<table class="spycraft-table spycraft-class-table">
+		<thead>
+			<tr>
+				<th scope="col">{{localize "spycraft.classTable.level"}}</th>
+				{{#each columns}}<th scope="col">{{label}}</th>{{/each}}
+				<th scope="col">{{localize "spycraft.classTable.gear"}}</th>
+				<th scope="col">{{localize "spycraft.classTable.abilities"}}</th>
+			</tr>
+		</thead>
+		<tbody>
+			{{#each rows}}
+			<tr>
+				<th scope="row">{{level}}</th>
+				{{#each numbers}}<td>{{value}}</td>{{/each}}
+				<td>{{gear}}</td>
+				<td>{{abilities}}</td>
+			</tr>
+			{{/each}}
+		</tbody>
+	</table>
+</section>
+{{/if}}

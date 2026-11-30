@@ -11,9 +11,9 @@ import { armedOf, rollerContext, rollRules } from "../../module/actions/feat-rul
 import { drawWeapon } from "../../module/actions/readiness.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
-import { answerDialog, describe, expect, fromPack, giveItems, it, makeActor, renderSheet, waitFor } from "./harness.js";
+import { answerDialog, describe, expect, fromPack, giveItems, it, makeActor, waitFor } from "./harness.js";
 import {
-	SLOW, RIFLE, agentWithGear, everyDie, fight, fillNext, giveFeats, newMessage, releaseTargets, tokenOf, tokensDrawn, viewScene, withDice
+	SLOW, RIFLE, agentWithGear, everyDie, fight, fillNext, giveFeats, itemForm, newMessage, releaseTargets, tokenOf, tokensDrawn, viewScene, withDice
 } from "./helpers.js";
 
 const { FRIENDLY, HOSTILE } = CONST.TOKEN_DISPOSITIONS;
@@ -184,7 +184,7 @@ describe("m67-weapons-in-hand", () => {
 		const [feat] = await giveFeats(agent, "Academic Contacts");
 		const [contact] = await agent.createEmbeddedDocuments("Item", [{ name: "Smoke professor", type: "contact", system: { gainedFrom: "networking" } }]);
 		expect(contact.system.grade).toBe("acquaintance");
-		const sheet = await renderSheet(contact);
+		const sheet = await itemForm(contact);
 		const select = await waitFor(() => sheet.element.querySelector("select[name='system.themeFeat']"), { message: "the theme field" });
 		expect([...select.options].map((option) => option.value)).toEqual(["", "Academic Contacts"]);
 		await contact.update({ "system.themeFeat": "Academic Contacts" });

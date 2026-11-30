@@ -107,7 +107,7 @@ tab. --}}
 				<ul class="spycraft-list">
 					{{#each field.armor}}
 					<li class="spycraft-list__row spycraft-armor-line" data-item-id="{{id}}">
-						<button type="button" class="spycraft-armor-line__name" data-action="editItem"><span class="spycraft-list__name-text"{{#if tooltip}} data-tooltip="{{tooltip}}"{{/if}}>{{name}}</span></button>
+						<button type="button" class="spycraft-armor-line__name" data-action="viewItem"><span class="spycraft-list__name-text"{{#if tooltip}} data-tooltip="{{tooltip}}"{{/if}}>{{name}}</span></button>
 						<span class="spycraft-file-note">{{#each facts}}{{#unless @first}} · {{/unless}}{{label}} <b>{{value}}</b>{{/each}}</span>
 					</li>
 					{{/each}}

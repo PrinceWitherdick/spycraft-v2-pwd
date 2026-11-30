@@ -1,0 +1,21 @@
+{{#if originPicks.length}}
+{{!-- Test Subject's NPC qualities, each with the GC's approval (p27; M112). --}}
+<h3 class="spycraft-subheading">{{localize "spycraft.origin.picksHeading"}}</h3>
+<p class="hint">{{localize "spycraft.origin.picksHint"}}</p>
+<div class="spycraft-grant__fields spycraft-origin-picks">
+	{{#each originPicks}}
+	<label>
+		<span>{{localize "spycraft.origin.pick" number=number}}</span>
+		<select name="system.picks.{{slot}}.option">{{selectOptions options selected=option valueAttr="value" labelAttr="label" blank="—"}}</select>
+	</label>
+	{{#if pickOptions.length}}
+	<label>
+		<span>{{localize "spycraft.origin.ownPick"}}</span>
+		<select name="system.picks.{{slot}}.pick">{{selectOptions pickOptions selected=pick valueAttr="value" labelAttr="label" blank="—"}}</select>
+	</label>
+	{{else}}
+	<input type="hidden" name="system.picks.{{slot}}.pick" value="{{pick}}">
+	{{/if}}
+	{{/each}}
+</div>
+{{/if}}

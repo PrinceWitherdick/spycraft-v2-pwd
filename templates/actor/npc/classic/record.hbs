@@ -203,7 +203,7 @@
 					{{#with weapon}}
 					<td class="spycraft-npc-record__roll"><div class="spycraft-worksheet__cell">{{> spycraft-attack-button}}</div></td>
 					<td>
-						<button type="button" class="spycraft-plain-button spycraft-link-button" data-action="editItem" data-tooltip="{{name}}">{{name}}</button>
+						<button type="button" class="spycraft-plain-button spycraft-link-button" data-action="viewItem" data-tooltip="{{name}}">{{name}}</button>
 						<span class="spycraft-muted">{{details}}{{#if qualities.length}}{{#if details}} · {{/if}}{{> spycraft-quality-tags}}{{/if}}</span>
 						{{#if shots}}<span class="spycraft-attacks__ammo"><span data-tooltip="{{localize 'spycraft.ammo.npcShotsHint'}}">{{shots}}</span> <button type="button" class="spycraft-icon-button" data-action="reloadWeapon" data-tooltip="{{localize 'spycraft.ammo.reload'}}" aria-label="{{localize 'spycraft.ammo.reload'}}"><i class="fa-solid fa-rotate" inert></i></button></span>{{/if}}
 					</td>
@@ -213,7 +213,7 @@
 				{{else if item}}
 				<tr data-item-id="{{item.id}}">
 					<td></td>
-					<td colspan="2"><button type="button" class="spycraft-plain-button spycraft-link-button" data-action="editItem">{{item.name}}</button> <span class="spycraft-muted">{{item.typeLabel}}</span></td>
+					<td colspan="2"><button type="button" class="spycraft-plain-button spycraft-link-button" data-action="viewItem">{{item.name}}</button> <span class="spycraft-muted">{{item.typeLabel}}</span></td>
 				</tr>
 				{{else}}
 				<tr><td></td><td colspan="2">{{equipment}}</td></tr>

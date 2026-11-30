@@ -68,7 +68,7 @@
 		<ul class="spycraft-list spycraft-vehicle__upgrades" data-cargo>
 			{{#each cargo.rows}}
 			<li data-item-id="{{id}}">
-				<a data-action="openItem">{{name}}</a>
+				<a data-action="viewItem">{{name}}</a>
 				<span class="spycraft-muted">{{size}} · {{weight}}</span>
 				{{#if problem}}<span class="spycraft-hint spycraft-hint--bad">{{problem}}</span>{{/if}}
 				<button type="button" class="spycraft-icon-button" data-action="removeItem" data-tooltip="{{localize 'spycraft.vehicle.cargo.unload'}}" aria-label="{{localize 'spycraft.vehicle.cargo.unload'}}"><i class="fa-solid fa-xmark" inert></i></button>
@@ -107,7 +107,7 @@
 		<ul class="spycraft-list spycraft-vehicle__upgrades" data-upgrades>
 			{{#each upgrades}}
 			<li data-item-id="{{id}}">
-				<a data-action="openItem">{{name}}</a>
+				<a data-action="viewItem">{{name}}</a>
 				{{#if asksChoice}}{{#if @root.editMode}}<input type="text" value="{{choice}}" data-item-choice="{{id}}" placeholder="{{localize 'spycraft.vehicleUpgrades.choice'}}" aria-label="{{localize 'spycraft.vehicleUpgrades.choice'}}" autocomplete="off">{{else if choice}}<span class="spycraft-muted">{{choice}}</span>{{/if}}{{/if}}
 				{{#if problem}}<span class="spycraft-hint spycraft-hint--bad">{{problem}}</span>{{/if}}
 				{{#if @root.editMode}}<button type="button" class="spycraft-icon-button" data-action="removeItem" aria-label="{{localize 'spycraft.vehicleUpgrades.remove'}}"><i class="fa-solid fa-xmark" inert></i></button>{{/if}}

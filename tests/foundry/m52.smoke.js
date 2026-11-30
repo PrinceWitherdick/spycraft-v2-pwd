@@ -10,7 +10,7 @@ import { postNote } from "../../module/chat/cards.js";
 import { gearEntryOf } from "../../module/rules/gear-rules.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, expect, fromPack, giveItems, it, makeActor, stage, waitFor } from "./harness.js";
-import { RIFLE, clickCard, flagOf, loc, rendered, warningKeys } from "./helpers.js";
+import { itemForm, RIFLE, clickCard, flagOf, loc, rendered, warningKeys } from "./helpers.js";
 
 /** An owned item by name. */
 const owned = (actor, name) => actor.items.find((item) => item.name === name);
@@ -32,9 +32,7 @@ describe("m52", () => {
 		expect(machete.system.sizeCategory).toBe("S");
 		expect(agent.system.loadout.upgrades.W.used, "1 more upgrade").toBe(1);
 		stage("the sheet");
-		const sheet = machete.sheet;
-		await sheet.render({ force: true });
-		await waitFor(() => sheet.rendered, { message: "the weapon sheet" });
+		const sheet = await itemForm(machete);
 		expect(Boolean(sheet.element.querySelector("select[name='system.scale']")), "the Scale select").toBe(true);
 		expect(sheet.element.textContent).toContain(loc("spycraft.gear.scaled.large", { size: loc("spycraft.sizes.S"), threat: "19–20", damage: "1d10+1" }));
 		await sheet.close();

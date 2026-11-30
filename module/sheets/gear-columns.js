@@ -63,18 +63,21 @@ export const GEAR_FLAGS = {
 	gear: ["reputationOnly", "perTeam"], mechanism: ["reputationOnly"], armor: ["traumaPlates"]
 };
 
-/** Owned-item links: which field points at which kind of owned item (or Common Item). */
+/** Owned-item links: which field points at which kind of owned item (or Common Item), which it's fitted to unless `fitted` says no. */
 export const GEAR_LINKS = {
 	weapon: [
 		{ key: "installedIn", types: ["vehicle"] },
 		// What the stockpile it came with is, when it isn't standard (p322).
-		{ key: "stockpileAmmo", types: ["ammunition"], hint: "spycraft.gear.stockpileAmmoHint", none: "spycraft.gear.standardAmmo" }
+		{ key: "stockpileAmmo", types: ["ammunition"], hint: "spycraft.gear.stockpileAmmoHint", none: "spycraft.gear.standardAmmo", fitted: false }
 	],
 	// An armor upgrade may go in a helmet or other protective gear that's itself from Table 4.14.
 	upgrade: [{ key: "installedIn", types: ["weapon", "armor", "vehicle", "upgrade"] }],
 	ammunition: [{ key: "weapon", types: ["weapon"], label: "forWeapon" }],
 	mechanism: [{ key: "housing", types: GEAR_TYPES.filter((type) => type !== "mechanism"), commonItems: true, hint: "spycraft.gear.housingHint" }]
 };
+
+/** The fields that fit an item to the one they name: the links above, and the rifle an underbarrel launcher is on. */
+export const FITTED_FIELDS = Object.freeze([...new Set(Object.values(GEAR_LINKS).flat().filter(({ fitted }) => fitted !== false).map(({ key }) => key)), "mountedOn"]);
 
 /** Every spycraft.gearColumns key the lists above use. */
 export function gearColumnLabels() {

@@ -1,0 +1,9 @@
+{{!-- Goggles' optics, each a standalone sight (p279). --}}
+{{#if gear.optics}}
+<fieldset class="spycraft-fieldset">
+	<legend><span data-tooltip="{{localize 'spycraft.fieldGear.opticsHint'}}">{{localize "spycraft.fieldGear.optics"}}</span></legend>
+	<multi-checkbox name="system.optics" class="spycraft-checkboxes">
+		{{#each gear.optics}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+	</multi-checkbox>
+</fieldset>
+{{/if}}

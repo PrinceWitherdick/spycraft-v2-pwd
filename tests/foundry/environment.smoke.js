@@ -16,7 +16,7 @@ import { cardState } from "../../module/chat/check-card.js";
 import { describe, expect, it, makeActor, renderSheet, waitFor } from "./harness.js";
 import { expectClean } from "./sheet-checks.js";
 import {
-	FUNDED, advanceClock, applyResult, clickCard, fillNext, flagOf, loc, newMessage, rollGcCheck, setSetting, setting, withDice, SLOW
+	itemForm, FUNDED, advanceClock, applyResult, clickCard, fillNext, flagOf, loc, newMessage, rollGcCheck, setSetting, setting, withDice, SLOW
 } from "./helpers.js";
 
 /** A task card's state. */
@@ -213,7 +213,7 @@ describe("environment", () => {
 		expect(prop.system.computer, "none of them, whatever the name").toBe(false);
 		await laptop.update({ "system.gearKind": "" });
 		expect(laptop.system.computer, "blank reads the name again").toBe(false);
-		const sheet = await renderSheet(prop);
+		const sheet = await itemForm(prop);
 		await waitFor(() => sheet.element?.querySelector("select[name='system.gearKind']"), { message: "the kind select" });
 		expect(sheet.element.querySelector("select[name='system.gearKind']").value).toBe("none");
 		await sheet.close();

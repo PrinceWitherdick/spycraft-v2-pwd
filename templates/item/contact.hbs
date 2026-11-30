@@ -46,7 +46,7 @@
 	<h2 class="spycraft-heading">
 		{{localize "spycraft.contacts.people"}}
 		<span class="spycraft-muted{{#if contact.peopleBad}} spycraft-hint--bad{{/if}}">{{contact.peopleLine}}</span>
-		{{#if editable}}<a class="spycraft-icon" data-action="addEntry" data-list="people" data-tooltip="{{localize 'spycraft.contacts.addPerson'}}" aria-label="{{localize 'spycraft.contacts.addPerson'}}"><i class="fa-solid fa-plus" inert></i></a>{{/if}}
+		<a class="spycraft-icon" data-action="addEntry" data-list="people" data-tooltip="{{localize 'spycraft.contacts.addPerson'}}" aria-label="{{localize 'spycraft.contacts.addPerson'}}"><i class="fa-solid fa-plus" inert></i></a>
 	</h2>
 	<p class="hint">{{localize "spycraft.contacts.peopleHint"}}</p>
 	{{#each contact.people}}
@@ -81,9 +81,7 @@
 			{{!-- Array rows are saved whole, so the mission's marks ride along. --}}
 			<input type="hidden" name="system.people.{{index}}.summoned" value="{{#if summoned}}true{{else}}false{{/if}}" data-dtype="Boolean">
 			<input type="hidden" name="system.people.{{index}}.withdrawn" value="{{#if withdrawn}}true{{else}}false{{/if}}" data-dtype="Boolean">
-			{{#if @root.editable}}
 			<a class="spycraft-icon" data-action="removeEntry" data-list="people" data-index="{{index}}" data-tooltip="{{localize 'spycraft.agent.delete'}}" aria-label="{{localize 'spycraft.agent.delete'}}"><i class="fa-solid fa-trash" inert></i></a>
-			{{/if}}
 		</div>
 	</fieldset>
 	{{else}}

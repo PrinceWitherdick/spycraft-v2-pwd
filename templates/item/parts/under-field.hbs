@@ -1,0 +1,7 @@
+{{!-- What an owned suit of armor is hidden under (p227). --}}
+{{#if gear.under}}
+<label>
+	<span data-tooltip="{{localize 'spycraft.fieldGear.underHint'}}">{{localize "spycraft.fieldGear.under"}}</span>
+	<select name="system.under">{{selectOptions gear.under selected=system.under valueAttr="value" labelAttr="label"}}</select>
+</label>
+{{/if}}

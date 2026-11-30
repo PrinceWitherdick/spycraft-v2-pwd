@@ -74,3 +74,101 @@ stack edge to edge. */
 	flex: 1;
 	min-width: 12rem;
 }
+
+/* ---------- To read (M194) ---------- */
+
+/* The page's gap alone spaces its parts. Core gives its headings, lists and paragraphs margins of their own. */
+.spycraft-item-window .spycraft-item-read :is(.spycraft-heading, .spycraft-hint, .spycraft-item-facts, .spycraft-qualities, .spycraft-requirements, .spycraft-feat__tree-link) {
+	margin: 0;
+}
+
+.spycraft-item-window .spycraft-item-read > section {
+	display: flex;
+	flex-direction: column;
+	gap: 0.35rem;
+}
+
+.spycraft-item-window .spycraft-item-read .spycraft-item-read__section {
+	gap: 0.5rem;
+}
+
+.spycraft-item-window .spycraft-item-read__name {
+	margin: 0;
+	border: none;
+	font-size: 1.5rem;
+	line-height: 1.15;
+	overflow-wrap: anywhere;
+}
+
+/* Show in chat, at the header's end: a press box of WCAG 2.2's 24px, its icon in the middle. */
+.spycraft-item-window .spycraft-item-read__chat {
+	display: grid;
+	place-items: center;
+	align-self: flex-start;
+	width: 24px;
+	height: 24px;
+	padding: 0;
+}
+
+.spycraft-item-window .spycraft-item-read__chat > i {
+	line-height: 1;
+}
+
+/* The item's filled-in fields: each a small label over its value. */
+.spycraft-item-window .spycraft-item-facts {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+	gap: 0.5rem 0.75rem;
+}
+
+.spycraft-item-window .spycraft-item-facts dt {
+	font-size: 0.75rem;
+	font-weight: normal;
+	opacity: 0.75;
+}
+
+.spycraft-item-window .spycraft-item-facts dd {
+	margin: 0;
+	font-weight: bold;
+	overflow-wrap: anywhere;
+}
+
+.spycraft-item-window .spycraft-item-read__line {
+	margin: 0;
+}
+
+.spycraft-item-window .spycraft-item-read__lines {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+}
+
+.spycraft-item-window .spycraft-item-read__ticks {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.25rem 1rem;
+}
+
+/* The description's last line ends it, with the page's gap alone under it. */
+.spycraft-item-window .spycraft-item-read .editor-content > :last-child {
+	margin-bottom: 0;
+}
+
+.spycraft-item-window .spycraft-item-read__rules > summary {
+	font-weight: bold;
+	cursor: pointer;
+}
+
+/* A choice made on an agent: what's chosen, then its field. */
+.spycraft-item-window .spycraft-item-read__choice {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.25rem 0.5rem;
+}
+
+.spycraft-item-window .spycraft-item-read__choice > :is(select, input) {
+	flex: 1 1 10rem;
+	width: auto;
+}

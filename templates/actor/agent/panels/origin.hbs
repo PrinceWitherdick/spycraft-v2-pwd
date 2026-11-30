@@ -6,7 +6,7 @@
 			{{#if item}}
 			<div class="spycraft-item" data-item-id="{{item.id}}">
 				<img src="{{item.img}}" alt="">
-				<button type="button" class="spycraft-plain-button spycraft-link-button spycraft-item__name" data-action="editItem">{{item.name}}</button>
+				<button type="button" class="spycraft-plain-button spycraft-link-button spycraft-item__name" data-action="viewItem">{{item.name}}</button>
 				{{#if @root.editable}}
 				<button type="button" class="spycraft-plain-button spycraft-icon spycraft-edit-only" data-action="editItem" data-tooltip="{{localize 'spycraft.agent.edit'}}" aria-label="{{localize 'spycraft.agent.edit'}}"><i class="fa-solid fa-pen" inert></i></button>
 				<button type="button" class="spycraft-plain-button spycraft-icon spycraft-edit-only" data-action="deleteItem" data-tooltip="{{localize 'spycraft.agent.delete'}}" aria-label="{{localize 'spycraft.agent.delete'}}"><i class="fa-solid fa-trash" inert></i></button>

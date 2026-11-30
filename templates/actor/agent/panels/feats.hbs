@@ -4,7 +4,7 @@ the end for the fold's arrow. --}}
 {{#*inline "spycraft-feat-row"}}
 <img src="{{img}}" alt="">
 {{#if ghost}}<span class="spycraft-plain-button spycraft-link-button spycraft-item__name">{{name}}</span>
-{{else}}<button type="button" class="spycraft-plain-button spycraft-link-button spycraft-item__name" data-action="openFeat">{{name}}</button>{{/if}}
+{{else}}<button type="button" class="spycraft-plain-button spycraft-link-button spycraft-item__name" data-action="viewItem">{{name}}</button>{{/if}}
 <span class="spycraft-muted">{{treeLabel}}{{#if holdLabel}} · {{holdLabel}}{{/if}}</span>
 {{#if unchosen}}<span class="spycraft-warning-text" data-tooltip="{{localize 'spycraft.featRules.unchosen'}}"><i class="fa-solid fa-list-check" inert></i></span>{{/if}}
 {{#if status}}<span class="{{#if unmet}}spycraft-warning-text{{else}}spycraft-muted{{/if}}" data-tooltip="{{status}}"><i class="fa-solid {{icon}}" inert></i></span>{{/if}}
@@ -36,7 +36,7 @@ the end for the fold's arrow. --}}
 		<li class="spycraft-item spycraft-feat" data-item-id="{{id}}">
 			<div class="spycraft-feat__row">
 				<img src="{{img}}" alt="">
-				<button type="button" class="spycraft-plain-button spycraft-link-button spycraft-item__name" data-action="editItem">{{name}}</button>
+				<button type="button" class="spycraft-plain-button spycraft-link-button spycraft-item__name" data-action="viewItem">{{name}}</button>
 				<span class="spycraft-muted">{{label}}</span>
 			</div>
 			{{> spycraft-rule-buttons}}

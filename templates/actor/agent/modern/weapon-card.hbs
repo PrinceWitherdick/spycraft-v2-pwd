@@ -6,7 +6,7 @@ and Reload at the far end. The shots stay a field. Used for the agent's
 weapons on the Field tab and a vehicle's on the Gear tab. --}}
 <li class="spycraft-weapon-card draggable" data-item-id="{{id}}" data-pin-drag data-pin-kind="{{pinKind}}" data-pin-ref="{{pinRef}}">
 	<span class="spycraft-weapon-card__title">
-		<button type="button" class="spycraft-weapon-card__name" data-action="editItem"><span class="spycraft-list__name-text" data-tooltip="{{name}}">{{name}}</span></button>
+		<button type="button" class="spycraft-weapon-card__name" data-action="viewItem"><span class="spycraft-list__name-text" data-tooltip="{{name}}">{{name}}</span></button>
 		{{!-- The pin: just after the name, shown on hover or focus, and always while pinned. --}}
 		{{> spycraft-file-pin}}
 		{{#if mount}}<span class="spycraft-weapon-card__mount">{{mount}}</span>{{/if}}

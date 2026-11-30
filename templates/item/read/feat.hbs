@@ -1,0 +1,37 @@
+{{!-- A feat to read: its tree, its prerequisites (met or not, on an agent) and what's chosen for it. --}}
+{{> spycraft-item-facts facts=read.facts}}
+{{#if chain}}<p class="spycraft-hint">{{localize "spycraft.feat.chain" chain=chain.chain step=chain.step}}</p>{{/if}}
+{{#if requirements.length}}
+<section>
+	<h2 class="spycraft-heading">{{localize "spycraft.feat.prerequisites"}}</h2>
+	{{> spycraft-item-requirements}}
+</section>
+{{/if}}
+{{#if owned}}{{#if system.waived}}<p class="spycraft-hint">{{localize "spycraft.feat.waived"}}</p>{{/if}}{{/if}}
+{{> spycraft-item-tree-link}}
+{{#if owned}}
+{{#if editable}}
+{{#if choiceOptions.length}}
+<label class="spycraft-item-read__choice">
+	<span>{{localize "spycraft.featRules.choice"}}</span>
+	<select name="system.choice">{{selectOptions choiceOptions selected=system.choice blank="—" valueAttr="value" labelAttr="label"}}</select>
+</label>
+{{/if}}
+{{#each tiePicks}}
+<label class="spycraft-item-read__choice">
+	<span>{{label}}</span>
+	<select name="tiePicks.{{index}}">{{selectOptions options selected=selected valueAttr="value" labelAttr="label"}}</select>
+</label>
+{{/each}}
+{{#if system.pickKind}}
+<label class="spycraft-item-read__choice">
+	<span>{{pickLabel}}</span>
+	{{#if pickOptions}}<select name="system.pick">{{selectOptions pickOptions selected=system.pick blank="—" valueAttr="value" labelAttr="label"}}</select>
+	{{else}}<input type="text" name="system.pick" value="{{system.pick}}" autocomplete="off">{{/if}}
+</label>
+{{/if}}
+{{else}}
+{{#if read.choice}}<p class="spycraft-hint">{{localize "spycraft.featRules.choice"}}: {{read.choice}}</p>{{/if}}
+{{#if read.pick}}<p class="spycraft-hint">{{pickLabel}}: {{read.pick}}</p>{{/if}}
+{{/if}}
+{{/if}}

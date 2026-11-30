@@ -4,7 +4,6 @@
 	{{else}}
 	<p class="spycraft-hint spycraft-hint--bad">{{localize "spycraft.strategy.unknownRules"}}</p>
 	{{/if}}
-	{{#if editable}}
 	<details class="spycraft-strategy-sheet__rules" {{#unless card}}open{{/unless}}>
 		<summary>{{localize "spycraft.strategy.linkedRules"}}</summary>
 		<div class="form-group">
@@ -21,5 +20,4 @@
 		</div>
 		<p class="hint">{{localize "spycraft.strategy.linkedHint"}}</p>
 	</details>
-	{{/if}}
 </section>

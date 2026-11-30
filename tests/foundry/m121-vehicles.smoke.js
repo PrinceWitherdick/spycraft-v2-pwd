@@ -22,7 +22,7 @@ import { PILOT_MULTITASK_FLAG } from "../../module/rules/weapon-handling.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, createInOrder, describe, expect, giveItems, it, makeActor, messagesSince, renderSheet, stage, waitFor } from "./harness.js";
 import {
-	SLOW, advanceClock, applyResult, change, clickCard, drop, everyDie, fillNext, flagOf, linked, loc, newMessage, makePlayer, onModern, releaseTargets,
+	itemForm, SLOW, advanceClock, applyResult, change, clickCard, drop, everyDie, fillNext, flagOf, linked, loc, newMessage, makePlayer, onModern, releaseTargets,
 	rollGcCheck, tokenOf, tokensDrawn, viewScene, warnedBy, withDice
 } from "./helpers.js";
 
@@ -316,14 +316,14 @@ describe("M121 qualities lost to critical hits (p296, p304)", () => {
 		expect(sword.system.condition, "it held its save").toBe("intact");
 		expect(ornament(), "no Impress bonus left").toBe(false);
 		// The weapon's sheet shows the count, and takes one typed in; a plain weapon's has no such field.
-		const sheet = await renderSheet(sword);
+		const sheet = await itemForm(sword);
 		const field = () => sheet.element.querySelector("input[name='system.criticalsTaken']");
 		expect(field()?.value, "the count on its sheet").toBe("1");
 		change(field(), "2");
 		await waitFor(() => sword.system.criticalsTaken === 2, { message: "the count typed in" });
 		await sheet.close({ animate: false });
 		const [plain] = await agent.createEmbeddedDocuments("Item", [{ name: "Smoke plain knife", type: "weapon", system: { category: "edged" } }]);
-		const plainSheet = await renderSheet(plain);
+		const plainSheet = await itemForm(plain);
 		expect(plainSheet.element.querySelector("input[name='system.criticalsTaken']"), "no field on a plain weapon").toBe(null);
 		await plainSheet.close({ animate: false });
 		// Whole but for the ornament, it's still something a Repair check may be made on.

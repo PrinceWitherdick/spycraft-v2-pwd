@@ -236,7 +236,7 @@
 			{{#each ownedItems}}
 			<li class="spycraft-item" data-item-id="{{id}}">
 				<img src="{{img}}" alt="" width="24" height="24">
-				<button type="button" class="spycraft-plain-button spycraft-link-button" data-action="editItem">{{name}}</button>
+				<button type="button" class="spycraft-plain-button spycraft-link-button" data-action="viewItem">{{name}}</button>
 				<span class="spycraft-muted">{{typeLabel}}</span>
 				{{#if @root.editMode}}
 				<button type="button" class="spycraft-icon-button" data-action="deleteItem" aria-label="{{localize 'spycraft.agent.delete'}}"><i class="fa-solid fa-trash" inert></i></button>

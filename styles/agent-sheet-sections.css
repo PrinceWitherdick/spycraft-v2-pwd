@@ -709,6 +709,7 @@ lie their lines over their folds the same way (.spycraft-file-row__over), and fr
 }
 
 .spycraft .spycraft-requirement {
+	margin: 0;
 	padding: 0.125rem 0.5rem;
 	border: 1px solid var(--spycraft-rule);
 	border-radius: 3px;
