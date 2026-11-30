@@ -2309,10 +2309,16 @@ overlay (agent-sheet-sections.css), short of the fold's caret. */
 	flex: 1 1 auto;
 }
 
-/* A feat's name keeps its words, up to most of the line; its tree is cut short first. */
+/* A feat's name keeps its words, up to most of the line; its tree is cut short first, all but wholly before the name
+gives way. A line with a stance and edit mode's buttons is too short for all of them, and a name that never gave way
+pushed Delete off the line and the tab sideways. */
 .spycraft-agent-modern.spycraft-ops .spycraft-file-abilities .spycraft-feat__row > button.spycraft-file-row-name {
-	flex-shrink: 0;
+	flex-shrink: 1;
 	max-width: 65%;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-file-abilities .spycraft-feat__row > .spycraft-file-row__tree {
+	flex-shrink: 1000;
 }
 
 /* The Talent's and Specialty's lines don't fold, so their actions wrap under the name when the line is short of room. */

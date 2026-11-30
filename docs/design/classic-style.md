@@ -179,6 +179,7 @@ and for a screen reader (`aria-hidden` on the short words, `sr-only` the long on
   - `.spycraft-panel--bare`: no border or banner, like the record's unboxed lines.
   - `.spycraft-panel--open`: the banner without the box around it, so the content runs to the banner's edges.
   - `.spycraft-panel--flush`: the first line sits 1px under the banner.
+  - `.spycraft-panel--headless`: boxed with no banner, its first row off the border above by the gap kept at its foot.
 - On the worksheets, `.spycraft-worksheet__box-panel` runs the banner and rows out to the border with nothing between, as the book's boxes do.
 
 ### A box in a banner
@@ -502,6 +503,12 @@ too. `--spycraft-bad` is core's error red, lightened in the dark theme (`spycraf
   wraps its parts in one root stacks them with the check dialogs' 0.35rem gap (`spycraft.css`, in `:where()`, so a
   dialog's own layout wins). The layout audit's `stack` check measures it, and the layout batch draws every dialog
   template.
+- A scroller never scrolls sideways. A box set to scroll up and down scrolls sideways too, and counts its end padding
+  after its rows, so anything past its content box on the right draws a sideways scrollbar. That includes words wider
+  than their box, a button's press square (its `::before`), and a fold's turned caret. Give a fold's caret a square box
+  and its summary `0.2em` of end padding, so it stays inside while it turns (`rolls.css`, `combat-rounds.css`). Don't
+  scroll a `fieldset`: Chrome lays out its rows without room for its scrollbar. Scroll a `div` inside it instead. The
+  layout audit's `sideways` check measures it.
 - A list the system lays out takes `.spycraft-list`: no bullets, and no framework margin under its entries. Lists in rich text (descriptions, journals, briefings) never carry it and keep their margins.
 
 ## Motion

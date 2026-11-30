@@ -25,7 +25,7 @@ export class CampaignQualitiesApp extends SingletonApp {
 	};
 
 	static PARTS = {
-		main: { template: templatePath("apps/campaign-qualities.hbs"), scrollable: [".spycraft-campaign__list"] }
+		main: { template: templatePath("apps/campaign-qualities.hbs"), scrollable: [".spycraft-campaign__scroll"] }
 	};
 
 	/** Unsaved ticks, kept across a re-render such as a genre being applied. @type {Set<string>|null} */

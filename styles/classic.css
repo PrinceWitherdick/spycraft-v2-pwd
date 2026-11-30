@@ -733,6 +733,12 @@ the window has no foot of its own (agent-sheet.css). */
 	inset: min(0px, (100% - var(--spycraft-target)) / 2);
 }
 
+/* A class's open-all arrow ends on the tab's right edge, so its square reaches out to the left only: past the edge it
+made the tab scroll sideways. */
+.spycraft-classic .spycraft-plain-button.spycraft-abilities-toggle::before {
+	inset-inline: min(0px, 100% - var(--spycraft-target)) 0;
+}
+
 .spycraft-classic .spycraft-link-button {
 	padding-block: max(0px, (var(--spycraft-target) - 1lh) / 2);
 	margin-block: min(0px, (1lh - var(--spycraft-target)) / 2);

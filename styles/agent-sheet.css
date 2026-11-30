@@ -649,6 +649,12 @@ sides, so a row's boxes keep their places and the action dice stay under the che
 	text-align: center;
 }
 
+/* Defense's row ends at the tab's right edge on the narrowest sheet, so its last caption ("Armor") hangs out to the left
+only: past the edge it made the tab scroll sideways. */
+.spycraft-agent-classic .spycraft-record__defense > .spycraft-cell:last-child > .spycraft-cell__caption {
+	justify-content: flex-end;
+}
+
 /* The columns spread across the tab, the spare room between them. The grid's first rows are the attribute
 table's, sized as its cells are (below), so a statistic set in a row is level with that attribute: Vitality with
 STR, Wounds with DEX, Defense and the Gear check with INT, and Initiative and the action dice with CHA. Each of

@@ -3,15 +3,15 @@
  * icons and rows. Each window is drawn with real content, and a finding names the piece and how far off it is.
  * CLAUDE.md asks for a window to be added here when its layout is added or restyled.
  */
-import { answerDialog, describe, expect, importFromPack, it, makeActor, renderSheet, waitFor } from "./harness.js";
-import { BUILDING, builderWindow, change, click, featTreeBuilder, frames, makePlayer, openTab, openWindow, redraw } from "./helpers.js";
+import { answerDialog, describe, expect, giveItems, importFromPack, it, makeActor, renderSheet, waitFor } from "./harness.js";
+import { itemForm, BUILDING, builderWindow, change, click, featTreeBuilder, frames, makePlayer, openTab, openWindow, redraw, setEditMode } from "./helpers.js";
 import { auditLayout } from "./layout-audit.js";
 import { windowId } from "../../module/apps/AgentBuilder.js";
 import { CatalogBrowser } from "../../module/apps/CatalogBrowser.js";
 import { CREATION_STEPS } from "../../module/rules/creation.js";
 import { anotherButton } from "../../module/rules/gear-picker.js";
 import { forgetBookText, setBookTextForTests } from "../../module/importer/book-text.js";
-import { SYSTEM_PATH, packId } from "../../module/system-id.js";
+import { SYSTEM_ID, SYSTEM_PATH, packId } from "../../module/system-id.js";
 
 /** A new agent's builder, with an origin and a class taken, so every step has its rows. */
 async function filledBuilder() {
@@ -69,8 +69,7 @@ async function sweepAgentFile(actor, { tabs = [null], prepare, parts = (_sheet, 
 						await frames();
 						const where = [theme, id, width, editing ? "edit" : "play"].filter(Boolean).join(" ");
 						for (const part of parts(sheet, tab)) {
-							findings.push(...auditLayout(part).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
-							const all = auditLayout(part, { all: true });
+							const all = measure(findings, where, part);
 							measured.set(id, (measured.get(id) ?? 0) + all.length);
 							for (const { kind } of all) kinds.set(kind, (kinds.get(kind) ?? 0) + 1);
 						}
@@ -94,6 +93,19 @@ const dismissed = (dialog) => {
 	return new Promise(() => {});
 };
 
+/**
+ * Audit a piece once, for both what's off and how much was measured.
+ * @param {object[]} findings What's off is added here, each saying where it is.
+ * @param {string} where
+ * @param {Element} element
+ * @returns {object[]} Every piece measured.
+ */
+function measure(findings, where, element) {
+	const all = auditLayout(element, { all: true });
+	findings.push(...all.filter(({ over }) => over).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
+	return all;
+}
+
 /** A readable list of findings, for the failure message. */
 const listed = (findings) => findings.map(({ kind, path, text, off }) => `${kind} ${off > 0 ? "+" : ""}${off}px "${text}" (${path})`).join("\n");
 
@@ -104,8 +116,7 @@ describe("layout", () => {
 		const measured = new Map();
 		for (const step of CREATION_STEPS) {
 			await goTo(step);
-			findings.push(...auditLayout(builder.element).map((finding) => ({ ...finding, path: `${step}: ${finding.path}` })));
-			for (const { kind } of auditLayout(builder.element, { all: true })) measured.set(kind, (measured.get(kind) ?? 0) + 1);
+			for (const { kind } of measure(findings, step, builder.element)) measured.set(kind, (measured.get(kind) ?? 0) + 1);
 		}
 		expect(findings, listed(findings)).toEqual([]);
 		// A pass means something: the proficiency grid's ticks and their rows were measured, not skipped.
@@ -130,7 +141,6 @@ describe("layout", () => {
 	// qualities that contradict each other, so the money note and the warning are drawn too.
 	it("the campaign qualities window", async () => {
 		const { setSetting } = await import("./helpers.js");
-		const { SYSTEM_ID } = await import("../../module/system-id.js");
 		await setSetting("campaign", { qualities: ["historical", "bleak", "spirited"], year: 1940 });
 		try {
 			await game.system.api.openCampaign();
@@ -164,7 +174,6 @@ describe("layout", () => {
 	it("the Rulebook Importer and Rulebook Setup windows", async () => {
 		const { BookImportApp } = await import("../../module/importer/BookImportApp.js");
 		const { RulebookSetup } = await import("../../module/rulebook/RulebookSetup.js");
-		const { SYSTEM_ID } = await import("../../module/system-id.js");
 		const before = game.settings.get(SYSTEM_ID, "bookText");
 		await game.settings.set(SYSTEM_ID, "bookText", "spycraft-v2-pwd-book/book-text.json?1");
 		setBookTextForTests({ "feats.layoutA": { page: 1, text: "" }, "feats.layoutB": { page: 2, text: "" } });
@@ -411,8 +420,7 @@ describe("layout", () => {
 			if (picker.tab !== tab) await redraw(picker, () => click(picker, `[data-action=pickTab][data-tab=${tab}]`));
 			first().querySelector(".spycraft-catalog__title").click();
 			await waitFor(() => picker.element.querySelector(".spycraft-gear-picker__detail-title"), { message: `a ${tab} row's details` });
-			findings.push(...auditLayout(picker.element).map((finding) => ({ ...finding, path: `${tab}: ${finding.path}` })));
-			for (const { kind } of auditLayout(picker.element, { all: true })) measured.set(kind, (measured.get(kind) ?? 0) + 1);
+			for (const { kind } of measure(findings, tab, picker.element)) measured.set(kind, (measured.get(kind) ?? 0) + 1);
 		}
 		// A service pistol's details with the book's picture of its kind (a stand-in), under its own icon; with no import,
 		// none. The rows never show it.
@@ -475,8 +483,7 @@ describe("layout", () => {
 				const name = sheetClass.split(".").pop();
 				for (const { id } of sheet.constructor.TABS?.primary?.tabs ?? [{}]) {
 					if (id) await openTab(sheet, id);
-					findings.push(...auditLayout(sheet.element).map((finding) => ({ ...finding, path: `${name} ${id ?? ""}: ${finding.path}` })));
-					measured += auditLayout(sheet.element, { all: true }).length;
+					measured += measure(findings, `${name} ${id ?? ""}`, sheet.element).length;
 				}
 				await sheet.close({ animate: false });
 			}
@@ -484,6 +491,135 @@ describe("layout", () => {
 			expect(measured, "pieces measured").toBeGreaterThan(20);
 		}, BUILDING);
 	}
+
+	// The Stat block tab's Qualities rows that other entries stand for, on both layouts: each names its feats, scores or
+	// skills, gives the limit (the skills over it, in the warning colour), and holds a button to the panel that edits them.
+	it("the NPC's Qualities rows from its feats, attributes and skilled skills", async () => {
+		const npc = await makeActor("npc", {
+			system: { skilled: ["athletics", "notice", "sneak", "bluff"].map((skill, i) => ({ skill, grade: 5 - i, focus: "" })) }
+		});
+		await npc.update({ "system.attributes.str.base": 14 });
+		await giveItems(npc, "feats", ["Iron Will", "Charmer"]);
+		const findings = [];
+		const problems = [];
+		for (const sheetClass of Object.keys(CONFIG.Actor.sheetClasses.npc)) {
+			await npc.update({ "flags.core.sheetClass": sheetClass });
+			const sheet = await renderSheet(npc);
+			const name = sheetClass.split(".").pop();
+			await openTab(sheet, "build");
+			const table = sheet.element.querySelector(".spycraft-tab.active .spycraft-npc-qualities");
+			const rows = table.querySelectorAll(".spycraft-npc-qualities__derived");
+			if (rows.length !== 3) problems.push(`${name}: ${rows.length} of 3 derived rows drawn`);
+			if (!table.querySelector(".spycraft-npc-qualities__derived .spycraft-warning-text")) problems.push(`${name}: the skills over the limit aren't flagged`);
+			findings.push(...auditLayout(table).map((finding) => ({ ...finding, path: `${name}: ${finding.path}` })));
+			await sheet.close({ animate: false });
+		}
+		expect(problems, problems.join("\n")).toEqual([]);
+		expect(findings, listed(findings)).toEqual([]);
+	}, BUILDING);
+
+	// The agent sheets' tools, once the title bar's menu (M190): the Classic record's row under its Action Dice, and the
+	// agent file's row atop its Field tab. The drained-level buttons are the GC Toolkit's (M191).
+	it("the agent sheets' tool rows (M190)", async () => {
+		const agent = await makeActor("agent", { name: "Layout Tools" });
+		await agent.update({ "system.drained": 1 });
+		const findings = [];
+		const problems = [];
+		for (const sheetClass of Object.keys(CONFIG.Actor.sheetClasses.agent)) {
+			await agent.update({ "flags.core.sheetClass": sheetClass });
+			const sheet = await renderSheet(agent);
+			const name = sheetClass.split(".").pop();
+			const classic = /classic/i.test(sheetClass);
+			await openTab(sheet, classic ? "front" : "main");
+			const row = sheet.element.querySelector(`.spycraft-tab.active ${classic ? ".spycraft-record__tools" : ".spycraft-file-tools"}`);
+			const count = row?.querySelectorAll("button").length ?? 0;
+			if (count !== (classic ? 6 : 3)) problems.push(`${name}: ${count} tool buttons drawn`);
+			if (row && !auditLayout(row.parentElement, { all: true }).length) problems.push(`${name}: nothing measured`);
+			if (row) findings.push(...auditLayout(row.parentElement).map((finding) => ({ ...finding, path: `${name} tools: ${finding.path}` })));
+			await sheet.close({ animate: false });
+		}
+		expect(problems, problems.join("\n")).toEqual([]);
+		expect(findings, listed(findings)).toEqual([]);
+	}, BUILDING);
+
+	// The NPC sheets' dice row over the In play buttons, and the Stat block tab's Copy and Import row, on both layouts:
+	// once entries in the title bar's menu (M189).
+	it("the NPC sheets' dice row and stat block row (M189)", async () => {
+		const npc = await makeActor("npc", { name: "Layout Dice", system: { category: "special" } });
+		await npc.update({ "system.drained": 1 });
+		const findings = [];
+		const problems = [];
+		for (const sheetClass of Object.keys(CONFIG.Actor.sheetClasses.npc)) {
+			await npc.update({ "flags.core.sheetClass": sheetClass });
+			const sheet = await renderSheet(npc);
+			const name = sheetClass.split(".").pop();
+			await setEditMode(sheet, true);
+			await openTab(sheet, "combat");
+			const panel = sheet.element.querySelector(".spycraft-tab.active .spycraft-npc-play");
+			const dice = panel?.querySelectorAll(".spycraft-npc-play__dice button").length ?? 0;
+			if (dice !== 6) problems.push(`${name}: ${dice} of 6 dice buttons drawn`);
+			if (!panel?.querySelector(".spycraft-npc-play__buttons:not(.spycraft-npc-play__dice) button")) problems.push(`${name}: no In play buttons under the dice row`);
+			const measured = (root) => auditLayout(root, { all: true }).length;
+			if (panel && !measured(panel)) problems.push(`${name}: nothing measured in the dice row`);
+			if (panel) findings.push(...auditLayout(panel).map((finding) => ({ ...finding, path: `${name} dice row: ${finding.path}` })));
+			await openTab(sheet, "build");
+			const tools = sheet.element.querySelector(".spycraft-tab.active .spycraft-npc__statblock-tools");
+			if (tools?.querySelectorAll("button").length !== 2) problems.push(`${name}: ${tools?.querySelectorAll("button").length ?? 0} of 2 stat block buttons drawn`);
+			if (tools && !measured(tools.parentElement)) problems.push(`${name}: nothing measured on the Stat block tab`);
+			if (tools) findings.push(...auditLayout(tools.parentElement).map((finding) => ({ ...finding, path: `${name} stat block row: ${finding.path}` })));
+			await sheet.close({ animate: false });
+		}
+		expect(problems, problems.join("\n")).toEqual([]);
+		expect(findings, listed(findings)).toEqual([]);
+	}, BUILDING);
+
+	// The NPC's Disposition tab with characters to feel about, on both layouts: each portrait on its row's middle beside
+	// its name, the GC's three buttons in one row, and the Notes tab's edit button clear of any scrollbar however long
+	// the notes run.
+	it("the NPC's Disposition rows and buttons, and its Notes' edit button", async () => {
+		const { addDispositionToward } = await import("../../module/actions/disposition.js");
+		const npc = await makeActor("npc", {
+			system: { notes: Array.from({ length: 60 }, (_, i) => `<p>Layout note ${i}, long enough to run well across the tab.</p>`).join("") }
+		});
+		await addDispositionToward(npc, await makeActor("agent", { name: "Layout Ally" }));
+		await addDispositionToward(npc, await makeActor("npc", { name: "Layout Rival" }));
+		const findings = [];
+		const problems = [];
+		for (const sheetClass of Object.keys(CONFIG.Actor.sheetClasses.npc)) {
+			await npc.update({ "flags.core.sheetClass": sheetClass });
+			const sheet = await renderSheet(npc);
+			const name = sheetClass.split(".").pop();
+			await openTab(sheet, "disposition");
+			const tab = sheet.element.querySelector(".spycraft-tab.active[data-tab=disposition]");
+			findings.push(...auditLayout(tab).map((finding) => ({ ...finding, path: `${name} disposition: ${finding.path}` })));
+			const rows = [...tab.querySelectorAll(".spycraft-disposition tbody tr")];
+			if (rows.length < 2) problems.push(`${name}: ${rows.length} disposition rows drawn`);
+			for (const row of rows) {
+				const img = row.querySelector(".spycraft-disposition__who > img").getBoundingClientRect();
+				const words = row.querySelector(".spycraft-disposition__name").getBoundingClientRect();
+				const box = row.getBoundingClientRect();
+				const off = (img.top + img.bottom) / 2 - (box.top + box.bottom) / 2;
+				if (Math.abs(off) > 1) problems.push(`${name}: a portrait sits ${off}px off its row's middle`);
+				if (img.height < 32) problems.push(`${name}: a portrait is ${img.height}px tall`);
+				if (words.left < img.right) problems.push(`${name}: a name sits under its portrait`);
+			}
+			const buttons = [...tab.querySelectorAll(".spycraft-disposition__actions > button")];
+			if (buttons.length !== 3) problems.push(`${name}: ${buttons.length} of the GC's buttons drawn`);
+			if (new Set(buttons.map((button) => Math.round(button.getBoundingClientRect().top))).size > 1) problems.push(`${name}: the GC's buttons are on more than one line`);
+			await openTab(sheet, "notes");
+			const notes = sheet.element.querySelector(".spycraft-tab.active[data-tab=notes]");
+			const toggle = notes.querySelector("prose-mirror > button.toggle");
+			const content = notes.querySelector("prose-mirror .editor-content");
+			const right = notes.getBoundingClientRect().left + notes.clientLeft + notes.clientWidth;
+			if (!toggle?.getBoundingClientRect().width) problems.push(`${name}: the notes' edit button isn't laid out`);
+			else if (toggle.getBoundingClientRect().right > right) problems.push(`${name}: the notes' edit button runs ${toggle.getBoundingClientRect().right - right}px under the tab's scrollbar`);
+			if (content.scrollHeight > content.clientHeight + 1) problems.push(`${name}: the notes scroll inside the editor, under its edit button`);
+			if (notes.scrollHeight <= notes.clientHeight) problems.push(`${name}: the long notes don't scroll the tab`);
+			await sheet.close({ animate: false });
+		}
+		expect(findings, listed(findings)).toEqual([]);
+		expect(problems).toEqual([]);
+	}, BUILDING);
 
 	// The agent file's rail, card and Field tab (M149, M150), with three conditions and an injury, a firearm, armor worn
 	// and a stance feat so every row is drawn: both looks, at the default width and at 720 (where the rail is a strip over
@@ -930,8 +1066,7 @@ describe("layout", () => {
 		const measured = new Map();
 		const ticked = new Set();
 		const audit = (where, element) => {
-			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
-			for (const { kind, text } of auditLayout(element, { all: true })) {
+			for (const { kind, text } of measure(findings, where, element)) {
 				measured.set(kind, (measured.get(kind) ?? 0) + 1);
 				if (kind === "tick") ticked.add(text);
 			}
@@ -941,7 +1076,7 @@ describe("layout", () => {
 			[lodging, "[data-play=putUpCover]"], [drone, "[data-play=power]"], [detention, "[data-play=endDetention]"],
 			[heirloom, "input[name='system.criticalsTaken']"]
 		]) {
-			const sheet = await renderSheet(item);
+			const sheet = await itemForm(item);
 			await waitFor(() => sheet.element?.querySelector(selector), { message: `${item.name}'s ${selector}` });
 			audit(item.name, sheet.element);
 			await sheet.close({ animate: false });
@@ -985,7 +1120,6 @@ describe("layout", () => {
 	// modification, each switched on, and the Damage save a wall's sheet now holds.
 	it("the gadget Mechanisms' buttons and a wall's Damage save (M122)", async () => {
 		const { runGearPlay } = await import("../../module/sheets/gear-play.js");
-		const { SYSTEM_ID } = await import("../../module/system-id.js");
 		const { viewScene } = await import("./helpers.js");
 		const actor = await makeActor("agent");
 		const fromPack = async (name) => (await game.packs.find((entry) => entry.metadata.name === "gadgets").getDocuments({ name }))[0].toObject();
@@ -1009,8 +1143,7 @@ describe("layout", () => {
 		]) {
 			const sheet = await renderSheet(byName(name));
 			await waitFor(() => sheet.element?.querySelector(selector), { message: `${name}'s ${selector}` });
-			findings.push(...auditLayout(sheet.element).map((finding) => ({ ...finding, path: `${name}: ${finding.path}` })));
-			rows += auditLayout(sheet.element, { all: true }).filter((entry) => entry.kind === "row").length;
+			rows += measure(findings, name, sheet.element).filter((entry) => entry.kind === "row").length;
 			await sheet.close({ animate: false });
 		}
 		await viewScene([]);
@@ -1029,7 +1162,6 @@ describe("layout", () => {
 	it("the conflict tracker's endings, its held stage and its drawer (M123)", async () => {
 		const { conflictAction, getConflict } = await import("../../module/actions/conflict.js");
 		const { ConflictTracker } = await import("../../module/apps/ConflictTracker.js");
-		const { SYSTEM_ID } = await import("../../module/system-id.js");
 		const start = async (type, a, b) => getConflict((await game.system.api.startConflict({ type, name: `Layout ${type}`, sides: { a: { actors: [a.uuid] }, b: { actors: [b.uuid] } } })).id);
 		const [agent, organization, flier, other] = await Promise.all([
 			makeActor("agent"), makeActor("organization", { name: "Layout Outfit" }), makeActor("agent"), makeActor("agent")
@@ -1037,8 +1169,7 @@ describe("layout", () => {
 		const findings = [];
 		let measured = 0;
 		const audit = (where, element) => {
-			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
-			measured += auditLayout(element, { all: true }).length;
+			measured += measure(findings, where, element).length;
 		};
 		const shown = async (id, selector) => {
 			await ConflictTracker.show(id);
@@ -1094,7 +1225,6 @@ describe("layout", () => {
 	it("the conflict tracker's round at the table (M160)", async () => {
 		const { conflictAction, getConflict } = await import("../../module/actions/conflict.js");
 		const { ConflictTracker } = await import("../../module/apps/ConflictTracker.js");
-		const { SYSTEM_ID } = await import("../../module/system-id.js");
 		const { setSetting, setting } = await import("./helpers.js");
 		const [leader, helper, rival, organization] = await Promise.all([
 			makeActor("agent", { name: "Layout leader" }), makeActor("agent", { name: "Layout helper" }), makeActor("agent", { name: "Layout rival" }),
@@ -1104,8 +1234,7 @@ describe("layout", () => {
 		let measured = 0;
 		const audit = (where, element) => {
 			if (!element) return;
-			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
-			measured += auditLayout(element, { all: true }).length;
+			measured += measure(findings, where, element).length;
 		};
 		const shown = async (id, selector) => {
 			await ConflictTracker.show(id);
@@ -1161,14 +1290,12 @@ describe("layout", () => {
 		const { setBookArtForTests } = await import("../../module/importer/book-art.js");
 		const { postConflictCard } = await import("../../module/actions/conflict/run.js");
 		const { getConflict } = await import("../../module/actions/conflict.js");
-		const { SYSTEM_ID } = await import("../../module/system-id.js");
 		const art = `${SYSTEM_PATH}/assets/icons/macros/test-only.svg`;
 		const [hunter, quarry] = await Promise.all([makeActor("agent", { name: "Layout art hunter" }), makeActor("agent", { name: "Layout art quarry" })]);
 		const findings = [];
 		const kinds = new Map();
 		const audit = (where, element) => {
-			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
-			for (const { kind } of auditLayout(element, { all: true })) kinds.set(kind, (kinds.get(kind) ?? 0) + 1);
+			for (const { kind } of measure(findings, where, element)) kinds.set(kind, (kinds.get(kind) ?? 0) + 1);
 		};
 		const shown = async (id, selector) => {
 			await ConflictTracker.show(id);
@@ -1211,6 +1338,49 @@ describe("layout", () => {
 		expect([...kinds.values()].reduce((sum, count) => sum + count, 0), "the pieces measured").toBeGreaterThan(2);
 	}, BUILDING);
 
+	// Every kind of item's sheet, to read and to edit (M194), on an agent and from the compendium, so a class's table and
+	// picks, a feat's prerequisites, a benefit's choice, a Subplot's ticks and a weapon's facts and fields are all drawn.
+	it("every kind of item's sheet, to read and in its form (M194)", async () => {
+		const actor = await makeActor("agent", { name: "Layout items" });
+		const items = [];
+		for (const [pack, name] of [
+			["weapons", "Colt M16, 5.56x45mm NATO"], ["weapons", "Beretta 92, 9mm P"], ["armor", "Tactical vest"], ["upgrades", "Laser sight, standard"],
+			["vehicles", "Tractor-trailer"], ["gear", "Disguise Kit I"], ["gadgets", "Skill boost"], ["talents", "Brainy"], ["specialties", "Test Subject"],
+			["feats", "Armor Basics"], ["classes", "Soldier"]
+		]) items.push(...await giveItems(actor, pack, name));
+		const [rifle] = items;
+		await items.find((item) => item.type === "upgrade").update({ "system.installedIn": rifle.id });
+		await rifle.update({ "system.pick.source": "mission", "system.failedSaves": 1 });
+		items.push(...await actor.createEmbeddedDocuments("Item", [
+			{ name: "Layout rounds", type: "ammunition", system: { weapon: rifle.id, stockpiles: 2 } },
+			{ name: "Layout binoculars", type: "gear", system: { category: "T", caliber: 1, quantity: 3 } },
+			{ name: "Layout debt", type: "subplot", system: { kind: "mistakenIdentity", details: "A long story", progress: 1, challenges: 4 } },
+			{ name: "Layout friend", type: "contact", system: { people: [{ kind: "consultant", grade: "acquaintance", name: "Layout helper", skill: "science" }] } }
+		]));
+		items.push(await (await import("./harness.js")).fromPack("strategies"));
+		const findings = [];
+		const measured = { read: 0, form: 0 };
+		const look = (item, mode, element) => {
+			measured[mode] += measure(findings, `${item.name} (${mode})`, element).length;
+		};
+		for (const item of items) {
+			const sheet = await renderSheet(item);
+			expect(sheet.element.querySelector(".spycraft-item-read"), `${item.name} to read`).toBeTruthy();
+			for (const fold of sheet.element.querySelectorAll("details")) fold.open = true;
+			await frames();
+			look(item, "read", sheet.element);
+			if (sheet.element.querySelector(".spycraft-edit-toggle")) {
+				await setEditMode(sheet, true);
+				await frames();
+				look(item, "form", sheet.element);
+			}
+			await sheet.close({ animate: false });
+		}
+		expect(findings, listed(findings)).toEqual([]);
+		expect(measured.read, "pieces measured to read").toBeGreaterThan(20);
+		expect(measured.form, "pieces measured in the forms").toBeGreaterThan(20);
+	}, BUILDING);
+
 	// A weapon sheet's "From the book" fold with the book's picture of its kind (a stand-in) and its caption.
 	it("a weapon sheet's fold with the book's picture of its kind", async () => {
 		const { setBookArtForTests } = await import("../../module/importer/book-art.js");
@@ -1248,8 +1418,7 @@ describe("layout", () => {
 		const kinds = new Map();
 		const audit = (where, element) => {
 			expect(element, where).toBeTruthy();
-			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
-			for (const { kind } of auditLayout(element, { all: true })) kinds.set(kind, (kinds.get(kind) ?? 0) + 1);
+			for (const { kind } of measure(findings, where, element)) kinds.set(kind, (kinds.get(kind) ?? 0) + 1);
 		};
 		forgetBookText();
 		try {
@@ -1296,14 +1465,12 @@ describe("layout", () => {
 	it("the conflict tracker's start and ended list (M161)", async () => {
 		const { conflictAction } = await import("../../module/actions/conflict.js");
 		const { ConflictTracker } = await import("../../module/apps/ConflictTracker.js");
-		const { SYSTEM_ID } = await import("../../module/system-id.js");
 		const [hunter, quarry] = await Promise.all([makeActor("agent", { name: "Layout start hunter" }), makeActor("agent", { name: "Layout start quarry" })]);
 		const findings = [];
 		let measured = 0;
 		const audit = (where, element) => {
 			if (!element) return;
-			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
-			measured += auditLayout(element, { all: true }).length;
+			measured += measure(findings, where, element).length;
 		};
 		answerDialog((_dialog, element) => {
 			const type = element.querySelector("[name=type]");
@@ -1352,14 +1519,12 @@ describe("layout", () => {
 		const { conflictAction, getConflict, sideAdvantages, sideStrategies } = await import("../../module/actions/conflict.js");
 		const { ConflictTracker } = await import("../../module/apps/ConflictTracker.js");
 		const { StrategyHand } = await import("../../module/apps/StrategyHand.js");
-		const { SYSTEM_ID } = await import("../../module/system-id.js");
 		const { setSetting } = await import("./helpers.js");
 		const findings = [];
 		let measured = 0;
 		const audit = (where, element) => {
 			if (!element) return;
-			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
-			measured += auditLayout(element, { all: true }).length;
+			measured += measure(findings, where, element).length;
 		};
 		const shown = async (id, selector) => {
 			await ConflictTracker.show(id);
@@ -1423,7 +1588,6 @@ describe("layout", () => {
 	it("the conflict tracker's terminal tick, seized devices and money offer (M159)", async () => {
 		const { conflictAction } = await import("../../module/actions/conflict.js");
 		const { ConflictTracker } = await import("../../module/apps/ConflictTracker.js");
-		const { SYSTEM_ID } = await import("../../module/system-id.js");
 		const [hacker, owner, cop] = await Promise.all([
 			makeActor("agent", { name: "Layout hacker" }), makeActor("agent", { name: "Layout sysop" }), makeActor("agent", { name: "Layout cop" })
 		]);
@@ -1431,8 +1595,7 @@ describe("layout", () => {
 		let measured = 0;
 		const audit = (where, element) => {
 			expect(element, where).toBeTruthy();
-			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
-			measured += auditLayout(element, { all: true }).length;
+			measured += measure(findings, where, element).length;
 		};
 		const shown = async (id, selector) => {
 			await ConflictTracker.show(id);
@@ -1479,8 +1642,7 @@ describe("layout", () => {
 		let measured = 0;
 		const audit = (where, element) => {
 			expect(element, where).toBeTruthy();
-			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
-			measured += auditLayout(element, { all: true }).length;
+			measured += measure(findings, where, element).length;
 		};
 		await changeMission((ledger) => {
 			ledger.plot = "A courier carries the codes across the border.";
@@ -1503,7 +1665,7 @@ describe("layout", () => {
 		await setSetting("campaign", { qualities: ["bigBudget"], year: null });
 		const npc = await makeActor("npc", { system: { category: "special" } });
 		await giveItems(npc, "weapons", PISTOL);
-		// Drawn, the pistol has its roll, holster and drop buttons all before its name.
+		// Drawn, the pistol still has only its roll button before its name: an NPC's attack draws its weapon itself.
 		await npc.items.find((item) => item.type === "weapon").update({ "system.ready": "drawn" });
 		// The modern NPC sheet draws the shared combat section on its Combat tab; the Classic one its Record's Gear box.
 		for (const sheetClass of Object.keys(CONFIG.Actor.sheetClasses.npc)) {
@@ -1513,14 +1675,14 @@ describe("layout", () => {
 			if (!classic) await openTab(sheet, "combat");
 			const shots = await waitFor(() => sheet.element.querySelector(".spycraft-attacks__ammo"), { message: `the NPC's shots (${sheetClass})` });
 			audit(`npc shots (${classic ? "classic" : "modern"})`, shots.closest("tr"));
+			const row = shots.closest("tr");
+			expect(row.querySelector("[data-action=cycleReady], [data-action=dropWeapon]"), `no draw or drop button (${sheetClass})`).toBe(null);
 			if (classic) {
-				// The Record's roll column is fixed: it must widen for the draw and drop buttons, or they lie over the name.
-				const row = shots.closest("tr");
-				const drop = row.querySelector("[data-action=dropWeapon]");
-				expect(Boolean(drop), "the drawn pistol's drop button").toBe(true);
-				const name = row.querySelector("[data-action=editItem]").getBoundingClientRect();
+				// The Record's roll column is fixed: its roll button stays in it, clear of the name.
+				const roll = row.querySelector("[data-action=rollAttack]").getBoundingClientRect();
+				const name = row.querySelector("[data-action=viewItem]").getBoundingClientRect();
 				const cell = row.querySelector("td").getBoundingClientRect();
-				expect(drop.getBoundingClientRect().right <= cell.right && cell.right <= name.left, "the Record's draw and drop buttons stay in their column, clear of the name").toBe(true);
+				expect(roll.right <= cell.right && cell.right <= name.left, "the Record's roll button stays in its column, clear of the name").toBe(true);
 			}
 			await sheet.close({ animate: false });
 		}
@@ -1545,7 +1707,6 @@ describe("layout", () => {
 	// What M126 adds: Cold Read's and Intercept Communication's cards with their buttons, a Stash Item (Scenery) card's
 	// Hide an item here, and the roll dialog with a spoiled square's box (Red Herrings) and a covered-up event's select.
 	it("the asked abilities' cards, a scenery stash's button and the roll dialog's new boxes (M126)", async () => {
-		const { SYSTEM_ID } = await import("../../module/system-id.js");
 		const { useFeatAction } = await import("../../module/actions/feat-rules.js");
 		const { rollSkillCheck } = await import("../../module/actions/check.js");
 		const { cardElement, fillNext, linked, newMessage, rendered, tokensDrawn, viewScene, pause, releaseTargets, tokenOf } = await import("./helpers.js");
@@ -1555,8 +1716,7 @@ describe("layout", () => {
 		let measured = 0;
 		const audit = (where, element) => {
 			expect(element, where).toBeTruthy();
-			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
-			measured += auditLayout(element, { all: true }).length;
+			measured += measure(findings, where, element).length;
 		};
 		const classAgent = async (name, levels) => {
 			const agent = await makeActor("agent", { ...linked, name: `Layout ${name}` });
@@ -1629,8 +1789,7 @@ describe("layout", () => {
 		const measured = { closed: 0, open: 0 };
 		const audit = (where, element, kind) => {
 			expect(element, where).toBeTruthy();
-			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
-			measured[kind] += auditLayout(element, { all: true }).length;
+			measured[kind] += measure(findings, where, element).length;
 		};
 		const agent = await makeActor("agent", {
 			...linked, name: "Layout Roller",
@@ -1646,67 +1805,62 @@ describe("layout", () => {
 		await tokensDrawn();
 		await pause(500);
 		await setSetting("checkAdvancedOpen", false);
-		try {
-			// A Swim failed this scene, then the NPC targeted.
-			await rollGcCheck(agent, "athletics", "swim", { values: { dc: 60 }, natural: 2 });
-			tokenOf(mark).setTarget(true, { releaseOthers: true });
-			let drawn = null;
-			answerDialog(async (_dialog, element) => {
-				const root = element.querySelector(".spycraft-check-dialog--quick");
-				const fold = root.querySelector(".spycraft-check-dialog__advanced");
-				drawn = {
-					retry: Boolean(root.querySelector(".spycraft-check-dialog__live [name=retry]")),
-					// Bind reads no disposition, so its row is hidden (M187); Coercion draws it below.
-					disposition: Boolean(root.querySelector("[data-option=useDisposition]")?.hidden),
-					// Bind is a secret check, so the dialog says so.
-					modeNote: !root.querySelector(".spycraft-check-dialog__mode-note").hidden,
-					closed: !fold.open
-				};
-				audit("quick roll, closed", element, "closed");
-				fold.open = true;
-				await pause(150);
-				drawn.tag = !root.querySelector("[data-check-tag=HDO]").closest("[hidden]");
-				drawn.feat = Boolean(root.querySelector("[name='featRules.0']"));
-				audit("quick roll, Advanced open", element, "open");
-				// Swim, which has a Chapter 2 table, draws the DC's button.
-				const check = root.querySelector("[name=check]");
-				change(check, [...check.options].find((option) => option.value.startsWith("swim|")).value);
-				await pause(150);
-				drawn.table = !root.querySelector("[data-dc-table]").hidden;
-				audit("quick roll, Swim", element, "open");
-				// The modifier guide open (M187), audited with the rest. Its summary and its table's cells are no chip, tick or
-				// flex row of entries, so the audit doesn't measure them; the text-centring skill's run checks them instead.
-				const guide = root.querySelector(".spycraft-check-dialog__guide");
-				guide.open = true;
-				await pause(150);
-				audit("quick roll, the guide open", element, "open");
-				drawn.guide = [...guide.querySelectorAll("tbody tr")].filter((row) => row.getClientRects().length).length > 5;
-			});
-			await rollSkillCheck(agent, "athletics", { check: "bind" });
-			expect(drawn, "the dialog answered").toBeTruthy();
-			expect(drawn).toEqual({ retry: true, disposition: true, modeNote: true, closed: true, tag: true, feat: true, table: true, guide: true });
-			// A Disposition-tagged Gear check draws the disposition row and the Gear select (M187).
-			let coercion = null;
-			answerDialog(async (_dialog, element) => {
-				const root = element.querySelector(".spycraft-check-dialog--quick");
-				const shown = (name) => !root.querySelector(`[data-option=${name}]`).hidden;
-				coercion = { disposition: shown("useDisposition"), gear: shown("gearGrade") };
-				root.querySelector(".spycraft-check-dialog__advanced").open = true;
-				await pause(150);
-				audit("quick roll, a Disposition check", element, "open");
-			});
-			await rollSkillCheck(agent, "intimidate", { check: "coercion" });
-			expect(coercion).toEqual({ disposition: true, gear: true });
-			releaseTargets();
-			answerDialog((_dialog, element) => {
-				expect(element.querySelector("[name=focus]"), "the Focus row").toBeTruthy();
-				audit("quick roll, a focus skill", element, "closed");
-			});
-			await rollSkillCheck(agent, "drive");
-		} finally {
-			await setSetting("checkAdvancedOpen", false);
-			await setSetting("modifierGuideOpen", false);
-		}
+		// A Swim failed this scene, then the NPC targeted.
+		await rollGcCheck(agent, "athletics", "swim", { values: { dc: 60 }, natural: 2 });
+		tokenOf(mark).setTarget(true, { releaseOthers: true });
+		let drawn = null;
+		answerDialog(async (_dialog, element) => {
+			const root = element.querySelector(".spycraft-check-dialog--quick");
+			const fold = root.querySelector(".spycraft-check-dialog__advanced");
+			drawn = {
+				retry: Boolean(root.querySelector(".spycraft-check-dialog__live [name=retry]")),
+				// Bind reads no disposition, so its row is hidden (M187); Coercion draws it below.
+				disposition: Boolean(root.querySelector("[data-option=useDisposition]")?.hidden),
+				// Bind is a secret check, so the dialog says so.
+				modeNote: !root.querySelector(".spycraft-check-dialog__mode-note").hidden,
+				closed: !fold.open
+			};
+			audit("quick roll, closed", element, "closed");
+			fold.open = true;
+			await pause(150);
+			drawn.tag = !root.querySelector("[data-check-tag=HDO]").closest("[hidden]");
+			drawn.feat = Boolean(root.querySelector("[name='featRules.0']"));
+			audit("quick roll, Advanced open", element, "open");
+			// Swim, which has a Chapter 2 table, draws the DC's button.
+			const check = root.querySelector("[name=check]");
+			change(check, [...check.options].find((option) => option.value.startsWith("swim|")).value);
+			await pause(150);
+			drawn.table = !root.querySelector("[data-dc-table]").hidden;
+			audit("quick roll, Swim", element, "open");
+			// The modifier guide open (M187), audited with the rest. Its summary and its table's cells are no chip, tick or
+			// flex row of entries, so the audit doesn't measure them; the text-centring skill's run checks them instead.
+			const guide = root.querySelector(".spycraft-check-dialog__guide");
+			guide.open = true;
+			await pause(150);
+			audit("quick roll, the guide open", element, "open");
+			drawn.guide = [...guide.querySelectorAll("tbody tr")].filter((row) => row.getClientRects().length).length > 5;
+		});
+		await rollSkillCheck(agent, "athletics", { check: "bind" });
+		expect(drawn, "the dialog answered").toBeTruthy();
+		expect(drawn).toEqual({ retry: true, disposition: true, modeNote: true, closed: true, tag: true, feat: true, table: true, guide: true });
+		// A Disposition-tagged Gear check draws the disposition row and the Gear select (M187).
+		let coercion = null;
+		answerDialog(async (_dialog, element) => {
+			const root = element.querySelector(".spycraft-check-dialog--quick");
+			const shown = (name) => !root.querySelector(`[data-option=${name}]`).hidden;
+			coercion = { disposition: shown("useDisposition"), gear: shown("gearGrade") };
+			root.querySelector(".spycraft-check-dialog__advanced").open = true;
+			await pause(150);
+			audit("quick roll, a Disposition check", element, "open");
+		});
+		await rollSkillCheck(agent, "intimidate", { check: "coercion" });
+		expect(coercion).toEqual({ disposition: true, gear: true });
+		releaseTargets();
+		answerDialog((_dialog, element) => {
+			expect(element.querySelector("[name=focus]"), "the Focus row").toBeTruthy();
+			audit("quick roll, a focus skill", element, "closed");
+		});
+		await rollSkillCheck(agent, "drive");
 		expect(findings, listed(findings)).toEqual([]);
 		expect(measured.closed, "the pieces measured, closed").toBeGreaterThan(8);
 		expect(measured.open, "the pieces measured, open").toBeGreaterThan(measured.closed + 8);
@@ -1724,8 +1878,7 @@ describe("layout", () => {
 		let guideTitles = 0;
 		const seen = [];
 		const audit = (where, element, kind) => {
-			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
-			measured[kind] += auditLayout(element, { all: true }).length;
+			measured[kind] += measure(findings, where, element).length;
 		};
 		const both = (name) => answerDialog(async (_dialog, element) => {
 			const fold = element.querySelector(".spycraft-check-dialog--quick .spycraft-check-dialog__advanced");
@@ -1771,9 +1924,6 @@ describe("layout", () => {
 			await rollAttack(actor, { weapon: actor.items.find((item) => item.name === RIFLE).id });
 		} finally {
 			releaseTargets();
-			await setSetting("checkAdvancedOpen", false);
-			await setSetting("attackAdvancedOpen", false);
-			await setSetting("modifierGuideOpen", false);
 		}
 		expect(seen.map(({ name }) => name)).toEqual(["knowledge", "reflex save", "attack"]);
 		expect(seen.find(({ name }) => name === "attack").open, "the attack's fold opens with One hand ticked").toBe(true);
@@ -1782,6 +1932,104 @@ describe("layout", () => {
 		expect(measured.open, "the pieces measured, open").toBeGreaterThan(measured.closed + 8);
 		expect(measured.guide, "the pieces measured, the guide open too").toBeGreaterThanOrEqual(measured.open);
 		expect(guideTitles, "each dialog's guide drew its rows").toBe(3);
+	}, BUILDING);
+
+	// The wide windows (M196): a roll dialog's open folds stand beside its fields, their titles where they were clicked; the
+	// GC's windows and dialogs stand in columns, none of them near a screen tall, and stack them when narrow.
+	it("the roll dialogs' folds beside the fields, and the GC's windows in columns (M196)", async () => {
+		const { rollSkillCheck } = await import("../../module/actions/check.js");
+		const { GcDicePanel } = await import("../../module/apps/GcDicePanel.js");
+		const { GroupCheckApp } = await import("../../module/apps/GroupCheckApp.js");
+		const { RollRequestApp } = await import("../../module/apps/RollRequestApp.js");
+		const { askNewConflict } = await import("../../module/apps/conflict-start.js");
+		const { startComplexTask } = await import("../../module/chat/task-card.js");
+		const { pause, setSetting, viewScene } = await import("./helpers.js");
+		const findings = [];
+		let measured = 0;
+		const audit = (where, element) => {
+			measured += measure(findings, where, element).length;
+		};
+		const agents = [];
+		for (let index = 0; index < 4; index++) agents.push(await premadeAgent());
+		const thug = await importFromPack("npcs", "Thug");
+		await viewScene([{ actor: agents[0], x: 5, y: 5 }, { actor: thug, x: 8, y: 5, disposition: CONST.TOKEN_DISPOSITIONS.HOSTILE }]);
+		await setSetting("checkAdvancedOpen", false);
+		await setSetting("modifierGuideOpen", false);
+		let seen = null;
+		answerDialog(async (dialog, element) => {
+			const root = element.querySelector(".spycraft-check-dialog--quick");
+			const main = root.querySelector(".spycraft-check-dialog__main");
+			const part = (key) => root.querySelector(`.spycraft-check-dialog__${key}`);
+			seen = { base: element.offsetWidth, steps: [] };
+			for (const key of ["advanced", "guide"]) {
+				const summary = part(key).querySelector("summary");
+				const offset = () => Math.round(summary.getBoundingClientRect().top - element.getBoundingClientRect().top);
+				const width = main.offsetWidth;
+				const before = offset();
+				summary.click();
+				await pause(300);
+				const body = part(key).querySelector(key === "guide" ? "table" : ".spycraft-check-dialog__advanced-body").getBoundingClientRect();
+				seen.steps.push({
+					beside: root.dataset.beside, moved: Math.abs(offset() - before) > 2, width: Math.abs(main.offsetWidth - width) <= 12,
+					right: body.left >= main.getBoundingClientRect().right, inside: body.right <= element.getBoundingClientRect().right
+				});
+				audit(`the skill check, ${key} open`, element);
+			}
+			const box = element.getBoundingClientRect();
+			seen.wide = box.width > box.height;
+			// A control in the column beside still submits, and the folds closed give the width back.
+			for (const key of ["guide", "advanced"]) part(key).querySelector("summary").click();
+			await pause(300);
+			seen.closed = { beside: root.dataset.beside ?? "", width: element.offsetWidth };
+		});
+		await rollSkillCheck(agents[0], "athletics", { check: "bind" });
+		const step = { moved: false, width: true, right: true, inside: true };
+		expect(seen.steps).toEqual([{ beside: "advanced", ...step }, { beside: "advanced guide", ...step }]);
+		expect(seen.wide, "wider than tall with both open").toBe(true);
+		expect(seen.closed, "as it was").toEqual({ beside: "", width: seen.base });
+
+		for (const App of [GcDicePanel, GroupCheckApp, RollRequestApp]) {
+			const app = await App.open();
+			await waitFor(() => app.rendered && app.element.querySelector(".spycraft-form-columns"), { message: App.name });
+			await frames();
+			const columns = () => [...app.element.querySelectorAll(".spycraft-form-columns__column")].map((column) => Math.round(column.getBoundingClientRect().left));
+			expect(new Set(columns()).size, `${App.name}: side by side`).toBe(2);
+			const box = app.element.getBoundingClientRect();
+			expect(box.height < box.width, `${App.name}: ${Math.round(box.width)} by ${Math.round(box.height)}, wider than tall`).toBe(true);
+			audit(App.name, app.element);
+			app.setPosition({ width: 420, height: "auto" });
+			await frames();
+			expect(new Set(columns()).size, `${App.name}: stacked when narrow`).toBe(1);
+			audit(`${App.name}, narrow`, app.element);
+			await app.close({ animate: false });
+		}
+		// A Group Check's other kinds draw other rows.
+		const group = await GroupCheckApp.open();
+		for (const mode of ["opposed", "cooperative", "innuendo"]) {
+			change(group.element.querySelector("[name=mode]"), mode);
+			await pause(150);
+			audit(`GroupCheckApp, ${mode}`, group.element);
+		}
+		await group.close({ animate: false });
+
+		for (const [name, ask] of [["Start a Dramatic Conflict", askNewConflict], ["Complex Task", startComplexTask]]) {
+			let shape = null;
+			answerDialog(async (dialog, element) => {
+				await pause(150);
+				const box = element.getBoundingClientRect();
+				shape = { wide: box.width > box.height };
+				audit(name, element);
+				// Closed with nothing left for the harness to press, so nothing is started.
+				await dialog.close({ animate: false });
+				element.replaceChildren();
+			});
+			ask();
+			await waitFor(() => shape, { message: name });
+			expect(shape, name).toEqual({ wide: true });
+			await waitFor(() => ![...foundry.applications.instances.values()].some((app) => app instanceof foundry.applications.api.DialogV2 && app.rendered), { message: `${name} closed` });
+		}
+		expect(findings, listed(findings)).toEqual([]);
+		expect(measured, "the pieces measured").toBeGreaterThan(60);
 	}, BUILDING);
 
 	// The Intel Phase window (M127, M131–M132), with a player's premade agent holding mission gear, a bundle offered
@@ -1837,8 +2085,7 @@ describe("layout", () => {
 		const ledger = await waitFor(() => foundry.applications.instances.get(`${game.system.id}-mission-ledger`)?.rendered
 			&& foundry.applications.instances.get(`${game.system.id}-mission-ledger`), { message: "the mission ledger" });
 		const section = ledger.element.querySelector("[data-bundle-drop]");
-		findings.push(...auditLayout(section).map((finding) => ({ ...finding, path: `ledger bundle: ${finding.path}` })));
-		const ledgerMeasured = auditLayout(section, { all: true }).length;
+		const ledgerMeasured = measure(findings, `ledger bundle`, section).length;
 		await app.close({ animate: false });
 		await ledger.close({ animate: false });
 		expect(findings, listed(findings)).toEqual([]);
@@ -1870,8 +2117,7 @@ describe("layout", () => {
 		const findings = [];
 		const measured = new Map();
 		const audit = (element, where) => {
-			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
-			for (const { kind } of auditLayout(element, { all: true })) measured.set(kind, (measured.get(kind) ?? 0) + 1);
+			for (const { kind } of measure(findings, where, element)) measured.set(kind, (measured.get(kind) ?? 0) + 1);
 		};
 		const opened = (id, selector, what) => waitFor(() => {
 			const app = foundry.applications.instances.get(`${game.system.id}-${id}`);
@@ -1943,6 +2189,7 @@ describe("layout", () => {
 		await (await waitFor(() => BriefingViewer.instance?.rendered && BriefingViewer.instance, { message: "the GC's copy of the briefing" })).close({ animate: false });
 		const agent = await premadeAgent();
 		await agent.update({
+			"system.drained": 1,
 			"system.actionDice.value": 3,
 			"system.actionDice.fleeting": [{ count: 1, lasts: "combat", source: "Hot-Blooded" }],
 			"system.actionDice.extra": [{ id: "layoutBait", die: 4, count: 1, lasts: "scene", source: "Bait and Switch", item: "" }]
@@ -1952,7 +2199,6 @@ describe("layout", () => {
 			type: "chase", name: "Layout chase", sides: { a: { actors: [agent.uuid] }, b: { actors: [], bonus: 0, label: "Layout pursuers" } }
 		});
 		// The Campaign panel with a setup and two qualities, so its lines and tags are drawn.
-		const { SYSTEM_ID } = await import("../../module/system-id.js");
 		const campaignBefore = { setup: game.settings.get(SYSTEM_ID, "campaignSetup"), campaign: game.settings.get(SYSTEM_ID, "campaign") };
 		await game.settings.set(SYSTEM_ID, "campaignSetup", { done: true, organization: "Office of Strategic Affairs", campaign: "Operation Layout" });
 		await game.settings.set(SYSTEM_ID, "campaign", { qualities: ["gritty", "eliteOps"], year: null });
@@ -1980,8 +2226,7 @@ describe("layout", () => {
 				await new Promise((resolve) => setTimeout(resolve, 400));
 				for (const { kind } of auditLayout(sheet.element, { all: true })) intel.set(kind, (intel.get(kind) ?? 0) + 1);
 			}
-			findings.push(...auditLayout(sheet.element).map((finding) => ({ ...finding, path: `${id}: ${finding.path}` })));
-			measured += auditLayout(sheet.element, { all: true }).length;
+			measured += measure(findings, id, sheet.element).length;
 		}
 		await sheet.close({ animate: false });
 		await game.settings.set(SYSTEM_ID, "campaignSetup", campaignBefore.setup);
@@ -2078,8 +2323,7 @@ describe("layout", () => {
 		const findings = [];
 		const measured = new Map();
 		const audit = (root, where) => {
-			findings.push(...auditLayout(root).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
-			for (const { kind } of auditLayout(root, { all: true })) measured.set(kind, (measured.get(kind) ?? 0) + 1);
+			for (const { kind } of measure(findings, where, root)) measured.set(kind, (measured.get(kind) ?? 0) + 1);
 		};
 		for (const style of ["terminal", "typewriter", "dossier", "cipher"]) {
 			await page.update({ "system.style": style });
@@ -2138,8 +2382,7 @@ describe("layout", () => {
 		const findings = [];
 		let measured = 0;
 		const audit = (where, element) => {
-			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
-			measured += auditLayout(element, { all: true }).length;
+			measured += measure(findings, where, element).length;
 		};
 		for (const [item, selector] of [
 			[doom, "[data-play=clearDeadline]"],
@@ -2178,8 +2421,7 @@ describe("layout", () => {
 		let measured = 0;
 		const audit = (where, element) => {
 			expect(element, where).toBeTruthy();
-			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
-			measured += auditLayout(element, { all: true }).length;
+			measured += measure(findings, where, element).length;
 		};
 		const agent = await makeActor("agent", { ...linked, name: "Layout sneak" });
 		const target = await makeActor("agent", { ...linked, name: "Layout mark" });
@@ -2221,13 +2463,11 @@ describe("layout", () => {
 		const { ConflictTracker } = await import("../../module/apps/ConflictTracker.js");
 		const { IntelApp } = await import("../../module/apps/IntelApp.js");
 		const { offerGrowth } = await import("../../module/actions/organization.js");
-		const { SYSTEM_ID } = await import("../../module/system-id.js");
 		const { cardElement, makePlayer, newMessage, rendered, setSetting, setting } = await import("./helpers.js");
 		const findings = [];
 		let measured = 0;
 		const audit = (where, element) => {
-			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
-			measured += auditLayout(element, { all: true }).length;
+			measured += measure(findings, where, element).length;
 		};
 		const start = async (type, a, b) => getConflict((await game.system.api.startConflict({ type, name: `Layout ${type}`, sides: { a: { actors: [a.uuid] }, b: { actors: [b.uuid] } } })).id);
 		const force = async (id, changes) => {
@@ -2285,13 +2525,11 @@ describe("layout", () => {
 	it("the Skydiving card, the Concentration prompt and the façade recheck note (M141)", async () => {
 		const { addStatus } = await import("../../module/actions/conditions.js");
 		const { postNote } = await import("../../module/chat/cards.js");
-		const { SYSTEM_ID } = await import("../../module/system-id.js");
 		const { cardElement, linked, newMessage, rendered, rollGcCheck, viewScene } = await import("./helpers.js");
 		const findings = [];
 		let measured = 0;
 		const audit = (where, element) => {
-			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
-			measured += auditLayout(element, { all: true }).length;
+			measured += measure(findings, where, element).length;
 		};
 		const note = async (actor, flags, selector) => {
 			const count = game.messages.size;
@@ -2323,13 +2561,11 @@ describe("layout", () => {
 		const { bringEvent, bringWeather, eventState } = await import("../../module/actions/events.js");
 		const { offerJoinRolls } = await import("../../module/actions/disposition.js");
 		const { postNote } = await import("../../module/chat/cards.js");
-		const { SYSTEM_ID } = await import("../../module/system-id.js");
 		const { cardElement, fight, makePlayer, newMessage, onModern, rendered, setSetting, tokenOf, viewScene } = await import("./helpers.js");
 		const findings = [];
 		let measured = 0;
 		const audit = (where, element) => {
-			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
-			measured += auditLayout(element, { all: true }).length;
+			measured += measure(findings, where, element).length;
 		};
 		const card = async (act, flag, selector) => {
 			const count = game.messages.size;
@@ -2382,13 +2618,11 @@ describe("layout", () => {
 	// interceptor's Set up).
 	it("the dart gun's poison note and the gear sheets' new In play buttons (M145)", async () => {
 		const { giveItems } = await import("./harness.js");
-		const { SYSTEM_ID } = await import("../../module/system-id.js");
 		const { cardElement, newMessage, rendered } = await import("./helpers.js");
 		const findings = [];
 		let measured = 0;
 		const audit = (where, element) => {
-			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
-			measured += auditLayout(element, { all: true }).length;
+			measured += measure(findings, where, element).length;
 		};
 		const agent = await makeActor("agent", { name: "Layout Listener" });
 		const count = game.messages.size;
@@ -2413,7 +2647,6 @@ describe("layout", () => {
 	// dialog's Rounds in flight for a cruise missile.
 	it("the held attack's paint and Shoot it down, the unlit spray's Douse and Ignite, a hot casing and Rounds in flight (M146)", async () => {
 		const { giveItems } = await import("./harness.js");
-		const { SYSTEM_ID } = await import("../../module/system-id.js");
 		const { postNote } = await import("../../module/chat/cards.js");
 		const { postDamageCard } = await import("../../module/chat/damage-card.js");
 		const { rollAttack } = await import("../../module/actions/attack.js");
@@ -2421,8 +2654,7 @@ describe("layout", () => {
 		const findings = [];
 		let measured = 0;
 		const audit = (where, element) => {
-			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
-			measured += auditLayout(element, { all: true }).length;
+			measured += measure(findings, where, element).length;
 		};
 		const card = async (act, flag, selector) => {
 			const count = game.messages.size;
@@ -2478,15 +2710,13 @@ describe("layout", () => {
 	// What M147 adds: the Switcheroo card's Spot the decoy and Fetch the cargo buttons, and the GC's note offering to
 	// cancel contradictory Crowd Control instructions.
 	it("the Switcheroo's Spot and Fetch buttons and Crowd Control's cancel (M147)", async () => {
-		const { SYSTEM_ID } = await import("../../module/system-id.js");
 		const { postNote } = await import("../../module/chat/cards.js");
 		const { SWITCHEROO_FLAG } = await import("../../module/rules/class-extras.js");
 		const { cardElement, newMessage, rendered } = await import("./helpers.js");
 		const findings = [];
 		let measured = 0;
 		const audit = (where, element) => {
-			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
-			measured += auditLayout(element, { all: true }).length;
+			measured += measure(findings, where, element).length;
 		};
 		const agent = await makeActor("agent", { name: "Layout Transporter", prototypeToken: { actorLink: true } });
 		let count = game.messages.size;
@@ -2516,8 +2746,7 @@ describe("layout", () => {
 		const findings = [];
 		let measured = 0;
 		const audit = (where, element) => {
-			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
-			measured += auditLayout(element, { all: true }).length;
+			measured += measure(findings, where, element).length;
 		};
 		const player = await makePlayer();
 		const agent = await makeActor("agent", { name: "Layout Wearer", ownership: { [player.id]: CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER } });
@@ -2528,7 +2757,7 @@ describe("layout", () => {
 		await shieldSheet.close();
 		const [tailoring] = await giveItems(agent, "upgrades", ["Personal tailoring"]);
 		await tailoring.update({ "system.installedIn": suit.id });
-		const tailoringSheet = await renderSheet(tailoring);
+		const tailoringSheet = await itemForm(tailoring);
 		const fitted = await waitFor(() => tailoringSheet.element.querySelector("select[name='system.fittedTo']"), { message: "the Fitted to select" });
 		audit("tailoring's Fitted to", fitted.closest("label") ?? fitted.parentElement);
 		await tailoringSheet.close();
@@ -2555,8 +2784,7 @@ describe("layout", () => {
 		const findings = [];
 		let measured = 0;
 		const audit = (where, element) => {
-			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
-			measured += auditLayout(element, { all: true }).length;
+			measured += measure(findings, where, element).length;
 		};
 		const agent = await makeActor("agent", { name: "Layout Grenadier" });
 		const [shotgun, launcher, rifle, boomerang] = await giveItems(agent, "weapons", [
@@ -2592,12 +2820,10 @@ describe("layout", () => {
 		const { cardElement, newMessage, onModern, rendered } = await import("./helpers.js");
 		const { crashVehicle } = await import("../../module/actions/vehicles.js");
 		const { postDamageCard } = await import("../../module/chat/damage-card.js");
-		const { SYSTEM_ID } = await import("../../module/system-id.js");
 		const findings = [];
 		let measured = 0;
 		const audit = (where, element) => {
-			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
-			measured += auditLayout(element, { all: true }).length;
+			measured += measure(findings, where, element).length;
 		};
 		const pilot = await makeActor("agent", { name: "Layout Pilot" });
 		const rider = await makeActor("agent", { name: "Layout Rider" });
@@ -2645,8 +2871,7 @@ describe("layout", () => {
 		const findings = [];
 		const measured = new Map();
 		const audit = (where, press) => answerDialog((_dialog, element) => {
-			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
-			for (const { kind } of auditLayout(element, { all: true })) measured.set(kind, (measured.get(kind) ?? 0) + 1);
+			for (const { kind } of measure(findings, where, element)) measured.set(kind, (measured.get(kind) ?? 0) + 1);
 			return press?.(element);
 		});
 		// Sent to the GC alone, so no player's viewer opens.
@@ -2740,8 +2965,7 @@ describe("layout", () => {
 		const measured = new Map();
 		const audit = (where) => answerDialog((dialog, element) => {
 			expect([...dialog.element.classList], `${where} in the system's look`).toContain("spycraft-dialog");
-			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
-			for (const { kind } of auditLayout(element, { all: true })) measured.set(kind, (measured.get(kind) ?? 0) + 1);
+			for (const { kind } of measure(findings, where, element)) measured.set(kind, (measured.get(kind) ?? 0) + 1);
 			return "no";
 		});
 		audit("confirmation");
@@ -2788,12 +3012,11 @@ describe("layout", () => {
 			for (const edit of [false, true]) {
 				await setEditMode(sheet, edit);
 				const where = `${name} ${edit ? "edit" : "play"}`;
-				for (const selector of ["[data-seats]", "[data-wind]", "[data-action=sensorSweep]", "[data-cargo] [data-item-id]", "[data-cargo-total]", "[data-lost-qualities]",
+				for (const selector of ["[data-seats]", "[data-wind]", "[data-action=sensorSweep]", "[data-action=startChase]", "[data-cargo] [data-item-id]", "[data-cargo-total]", "[data-lost-qualities]",
 					"select[name='system.wind.heading']", "input[name='system.criticalsTaken']", ...(edit ? ["input[name='system.seatsRemoved']", "input[name='system.cargoSeats']"] : [])]) {
 					expect(sheet.element.querySelector(selector), `${where}: ${selector}`).toBeTruthy();
 				}
-				findings.push(...auditLayout(sheet.element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
-				seen.set(where, auditLayout(sheet.element, { all: true }));
+				seen.set(where, measure(findings, where, sheet.element));
 			}
 			await sheet.close({ animate: false });
 		}
@@ -2802,6 +3025,7 @@ describe("layout", () => {
 		// each sheet's cargo rows and Critical hits box as the layout draws them.
 		for (const [where, all] of seen) {
 			expect(all.some(({ kind, text }) => kind === "row" && text === sweep), `${where}: the Sensor sweep button`).toBe(true);
+			expect(all.some(({ kind, text }) => kind === "row" && text === game.i18n.localize("spycraft.conflict.starting.chaseFromVehicle")), `${where}: the Start a chase button (M192)`).toBe(true);
 			expect(all.length, `${where}: pieces measured`).toBeGreaterThan(15);
 		}
 		const classic = [...seen].filter(([where]) => where.startsWith("ClassicVehicleSheet")).flatMap(([, all]) => all);
@@ -2816,7 +3040,6 @@ describe("layout", () => {
 	it("the Classic windows at their minimum widths", async () => {
 		const { setEditMode, editToggle } = await import("./helpers.js");
 		const { overflows } = await import("./a11y-audit.js");
-		const { SYSTEM_ID } = await import("../../module/system-id.js");
 		const classic = async (actor, sheet) => {
 			await actor.update({ "flags.core.sheetClass": `${SYSTEM_ID}.${sheet}` });
 			return actor;
@@ -2872,8 +3095,7 @@ describe("layout", () => {
 					await frames();
 					expect(Math.round(app.position.width), `${where}: held at its minimum`).toBe(Math.round(smallest));
 					breaks.push(...[...overflows(app.element, { layout: true })].filter((entry) => !base.has(entry)).map((entry) => `${where}: ${entry}`));
-					findings.push(...auditLayout(app.element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
-					measured += auditLayout(app.element, { all: true }).length;
+					measured += measure(findings, where, app.element).length;
 					views++;
 				}
 			}
@@ -2893,7 +3115,6 @@ describe("layout", () => {
 	it("the Fluid window's surprise round actions tag", async () => {
 		const { FluidInitiativeApp } = await import("../../module/apps/FluidInitiativeApp.js");
 		const { sceneEpoch } = await import("../../module/actions/check-results.js");
-		const { SYSTEM_ID } = await import("../../module/system-id.js");
 		const { fight, tokensDrawn, viewScene } = await import("./helpers.js");
 		const agent = await makeActor("agent", { prototypeToken: { actorLink: true } });
 		const mark = await makeActor("npc", { name: "Smoke Mark", prototypeToken: { actorLink: true } });
@@ -2919,8 +3140,7 @@ describe("layout", () => {
 		let measured = 0;
 		const audit = (where, element) => {
 			expect(element, where).toBeTruthy();
-			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
-			measured += auditLayout(element, { all: true }).length;
+			measured += measure(findings, where, element).length;
 		};
 		const agent = await agentWithGear([RIFLE]);
 		const one = await makeActor("agent", { ...linked, name: "Layout strafed 1" });
@@ -2971,8 +3191,7 @@ describe("layout", () => {
 		let measured = 0;
 		const audit = (where, element) => {
 			expect(element, where).toBeTruthy();
-			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
-			measured += auditLayout(element, { all: true }).length;
+			measured += measure(findings, where, element).length;
 		};
 		const agent = await makeActor("agent", { ...linked, name: "Layout shooter" });
 		const one = await makeActor("agent", { ...linked, name: "Layout hit one" });
@@ -3015,9 +3234,10 @@ describe("layout", () => {
 		let measured = 0;
 		const audit = (where, element) => {
 			expect(element, where).toBeTruthy();
-			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
-			measured += auditLayout(element, { all: true }).length;
+			measured += measure(findings, where, element).length;
 		};
+		// The pips are measured with the budget dial above off (M188), and the strip without them at off below.
+		await game.settings.set(SYSTEM_ID, "budgetDial", "warn");
 		const agent = await agentWithGear();
 		const thug = await importFromPack("npcs", "Thug");
 		await viewScene([{ actor: agent, x: 5, y: 5 }, { actor: thug, x: 7, y: 5, disposition: CONST.TOKEN_DISPOSITIONS.HOSTILE }]);
@@ -3038,21 +3258,23 @@ describe("layout", () => {
 			"system.refreshRound": combat.round
 		});
 		await postNote(actor, "Layout split check.", { flags: { splitCheck: { actor: actor.uuid, skill: "athletics", check: "climb", attribute: "str", combat: combat.id, round: 0 } } });
-		const { SYSTEM_ID } = await import("../../module/system-id.js");
 		const { frames, pause } = await import("./helpers.js");
 		await game.settings.set(SYSTEM_ID, "turnPanelState", {});
 		const app = await FluidInitiativeApp.open(combatant);
 		const panel = await waitFor(() => app.element?.querySelectorAll(".spycraft-turn__reminder").length >= 9 && app.element.querySelector(".spycraft-turn"), { message: "every reminder" });
-		expect(panel.querySelectorAll(".spycraft-turn__condition").length, "the conditions").toBeGreaterThan(2);
+		expect(app.element.querySelectorAll(".spycraft-turn__condition").length, "the conditions").toBeGreaterThan(2);
 		expect(panel.querySelectorAll(".spycraft-turn__weapon").length, "two weapons and unarmed").toBe(3);
 		// A modifier pending, so the Initiative fold's state and the strip's next count are drawn too (M186).
-		app.element.querySelector("[data-action=event][data-event=terrain]").click();
+		app.element.querySelector("[name=otherLabel]").value = "Layout";
+		app.element.querySelector("[name=otherValue]").value = "-2";
+		app.element.querySelector("[data-action=other]").click();
 		await waitFor(() => app.element.querySelector(".spycraft-turn-strip__next"), { message: "the next count" });
 		// Past the debounced redraws the modifier sets off, which would draw the held folds open again.
 		await pause(200);
-		// The folds closed (the Ready and the Press owed hold two open; shut them for this), then all four open (M186).
+		// The folds closed (the Ready and the Press owed hold two open; shut them for this), then all three open (M186).
 		const folds = () => [...app.element.querySelectorAll("details.spycraft-turn-fold")];
-		expect(folds().length, "four folds").toBe(4);
+		expect(folds().length, "three folds").toBe(3);
+		expect(app.element.querySelector("details[data-fold=prepare] [data-action=standOffAsk]"), "the stand-off tick").toBeTruthy();
 		for (const fold of folds()) fold.open = false;
 		await frames();
 		const closed = auditLayout(app.element, { all: true }).length;
@@ -3061,14 +3283,40 @@ describe("layout", () => {
 		await frames();
 		const open = auditLayout(app.element, { all: true }).length;
 		audit("turn panel, folds open", app.element);
+		// Narrowed, the three columns go to two and then one (M193).
+		const { width } = app.position;
+		for (const narrow of [620, 360]) {
+			app.setPosition({ width: narrow, height: "auto" });
+			await frames();
+			audit(`turn panel, ${narrow}px`, app.element);
+		}
+		app.setPosition({ width, height: "auto" });
+		await frames();
 		expect(closed, "measured with the folds closed").toBeGreaterThan(10);
 		expect(open, "more measured with them open").toBeGreaterThan(closed);
+		// With the budget dial off (the default, M188) the strip has no half actions: measured without them too.
+		await game.settings.set(SYSTEM_ID, "budgetDial", "off");
+		await waitFor(() => app.element?.querySelector(".spycraft-turn-strip__state") && !app.element.querySelector(".spycraft-turn-strip__budget"), { message: "the strip without its budget" });
+		for (const fold of folds()) fold.open = false;
+		await frames();
+		const off = auditLayout(app.element, { all: true }).length;
+		audit("turn panel, budget off", app.element);
+		expect(off, "measured with the budget off").toBeGreaterThan(10);
 		await game.settings.set(SYSTEM_ID, "turnPanelState", {});
 		thugToken.setTarget(true, { releaseOthers: true });
 		agentToken.control({ releaseOthers: true });
 		await refreshTargeting();
 		const readout = await waitFor(() => document.querySelector("#hud .spycraft-target-readout__row[role=button]")?.closest(".spycraft-target-readout"), { message: "the readout" });
 		audit("readout", readout);
+		// Its special attacks (M197): Cover Fire and a greyed Disarm at 10 ft., then all four beside the agent, the two
+		// not being opposed here, with a greyed Coup de Grace.
+		const shown = () => [...document.querySelectorAll("#hud .spycraft-target-readout__action")].map((button) => button.dataset.targetAction);
+		expect(shown(), "the special attacks at 10 ft.").toEqual(["disarm", "coverFire"]);
+		await thugToken.document.update({ x: 600, y: 500 }, { animate: false });
+		await refreshTargeting();
+		await waitFor(() => shown().join() === "grapple,disarm,coverFire,coupDeGrace", { message: "the special attacks beside the agent" });
+		expect(document.querySelector("#hud [data-target-action=coupDeGrace].spycraft-barred"), "Coup de Grace greyed").toBeTruthy();
+		audit("readout, beside the agent", document.querySelector("#hud .spycraft-target-readout"));
 		expect(findings, listed(findings)).toEqual([]);
 		expect(measured, "the pieces measured").toBeGreaterThan(10);
 		canvas.tokens.setTargets([]);
@@ -3085,9 +3333,10 @@ describe("layout", () => {
 		let measured = 0;
 		const audit = (where, element) => {
 			expect(element, where).toBeTruthy();
-			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
-			measured += auditLayout(element, { all: true }).length;
+			measured += measure(findings, where, element).length;
 		};
+		// The rows' half-action dots are measured with the budget dial above off (M188).
+		await game.settings.set(SYSTEM_ID, "budgetDial", "warn");
 		const agent = await agentWithGear();
 		const thug = await importFromPack("npcs", "Thug");
 		await viewScene([
@@ -3119,6 +3368,13 @@ describe("layout", () => {
 			return popout?.querySelectorAll(".spycraft-crowd-row").length >= 3 && popout;
 		}, { message: "the crowd rows" });
 		audit("tracker rows", tracker);
+		// At off (the default, M188) the rows have no half-action dots: measured that way too.
+		await game.settings.set(SYSTEM_ID, "budgetDial", "off");
+		const plain = await waitFor(() => {
+			const popout = ui.combat.popout?.element;
+			return popout?.querySelectorAll(".spycraft-crowd-row").length >= 3 && !popout.querySelector(".spycraft-fluid-actions") && popout;
+		}, { message: "the rows without dots" });
+		audit("tracker rows, budget off", plain);
 		await ui.combat.popout?.close();
 		expect(findings, listed(findings)).toEqual([]);
 		expect(measured, "the pieces measured").toBeGreaterThan(10);
@@ -3134,8 +3390,7 @@ describe("layout", () => {
 		let measured = 0;
 		const audit = (where, element) => {
 			expect(element, where).toBeTruthy();
-			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
-			measured += auditLayout(element, { all: true }).length;
+			measured += measure(findings, where, element).length;
 		};
 		const agent = await agentWithGear();
 		const thug = await importFromPack("npcs", "Thug");
@@ -3188,8 +3443,7 @@ describe("layout", () => {
 		let measured = 0;
 		const audit = (where, element) => {
 			expect(element, where).toBeTruthy();
-			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
-			measured += auditLayout(element, { all: true }).length;
+			measured += measure(findings, where, element).length;
 		};
 		const agent = await agentWithGear();
 		const thug = await importFromPack("npcs", "Thug");
@@ -3231,8 +3485,7 @@ describe("layout", () => {
 		let measured = 0;
 		const audit = (where, element) => {
 			expect(element, where).toBeTruthy();
-			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
-			measured += auditLayout(element, { all: true }).length;
+			measured += measure(findings, where, element).length;
 		};
 		const agent = await agentWithGear([]);
 		const thug = await importFromPack("npcs", "Thug");
@@ -3259,4 +3512,15 @@ describe("layout", () => {
 		expect(findings, listed(findings)).toEqual([]);
 		expect(measured, "the pieces measured").toBeGreaterThan(2);
 	}, BUILDING);
+
+	// The session card the GC finds as the world opens: its words and its Start session button.
+	it("the session card's Start session button", async () => {
+		const { postSessionCard } = await import("../../module/chat/session-card.js");
+		const message = await postSessionCard();
+		const content = await waitFor(() => ui.chat?.element?.querySelector(`[data-message-id="${message.id}"] .message-content:has(.spycraft-card-controls)`), { message: "the session card's button" });
+		const findings = auditLayout(content);
+		expect(findings, listed(findings)).toEqual([]);
+		expect(auditLayout(content, { all: true }).length, "the card's pieces measured").toBeGreaterThan(0);
+		await message.delete();
+	});
 });

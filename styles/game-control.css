@@ -98,12 +98,22 @@ field and the buttons beside it, stands one height, from one property (CLAUDE.md
 	margin-right: 0.2rem;
 }
 
+/* The fieldset only groups the ticks, and the div in it scrolls (campaign-qualities.hbs). */
 .spycraft-campaign .spycraft-campaign__list {
 	--spycraft-option-icon: 0px;
+	display: flex;
 	flex: 1;
+	flex-direction: column;
 	min-width: 0;
 	min-height: 0;
 	margin: 0 calc(3px - var(--spycraft-window-pad-end)) 0 0;
+	padding: 0;
+	border: none;
+}
+
+.spycraft-campaign .spycraft-campaign__scroll {
+	flex: 1;
+	min-height: 0;
 	/* Room for a row's focus ring, which a scroller would cut off. */
 	padding: 3px;
 	overflow-y: auto;

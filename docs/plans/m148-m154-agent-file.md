@@ -405,7 +405,7 @@ One column under about 620px of tab width.
        cells with a caption line, and shows `{{> spycraft-skill-spending}}` and the skill-point count above the list.
        In play mode those cells are in the DOM and hidden.
    - **Filter bar** over the list: a search field, and two chips, "Trained" and "All". Trained shows skills with
-     ranks, plus any pinned (M153). It's the default once the agent has any ranks; a new agent starts on All. Filter by
+     ranks, plus any pinned (M153). The list opens on All (Alex, 2026-11-28). Filter by
      setting `hidden` on rows in `_onRender` (§7). Add `ranked: skill.ranks > 0` to each row in `#skillsContext`
      if nothing there says it. `skillColumns` splits the rows in two for the tables; the list wants them in one, so
      add a `skills` entry to the context and leave `skillColumns` for Classic.

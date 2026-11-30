@@ -6674,5 +6674,234 @@ Alex found the skill check and attack dialogs too complicated, from `PLAN.md`.
   M185's opens each dialog's guide. Smoke: the plan's batches, then `smoke:all` (0 failed, 7 known flakes). Centring:
   1,116 pieces in five dialog states, both themes, at 1×, 1.25× and 1.5×, no finding (the mode note −1px, at the limit).
 
+## M188: Half actions left to the GC by default (built, 2026-11-28)
+Alex asked whether tracking each character's half actions was worth the clutter ("I don't think even the dnd5e system
+does that"), from `PLAN.md`.
+- **The budget dial's off is real, and the default.** `DIALS.budget.default` is `"off"`. At off (`showsBudget`, from the
+  pure `budgetShown`) the tracker's rows draw no `●`/`○` dots, the turn panel's strip no caption or pips (its budget
+  block only for the surprise round's "One action only" / "N actions" tags, `showStripBudget`), and `splitSituation`
+  never asks to split a full-action check (p326). The dial's `onChange` redraws the tracker and open turn panels.
+- **Too late warns.** Fight Defensively after acting (p359) and a Press or Delay taken back after acting (M153) are
+  refused only at enforce (`lateVerdict`, `lateAction`); at warn and off they warn (`fightDefensivelyAnyway`,
+  `turnPanel.undoAnyway`) and go through, and the panel offers the take-back (`turnUndoOffered`). A turn that has
+  moved on, or nothing to take back, is still refused.
+- **The count is still kept.** `system.spent`, `actions` and `movedHalves` are written exactly as before, for the rules
+  that read them (Fight Defensively's check, the take-back, class dice "has anyone acted", Joint Action, the attack
+  card's refund, forfeited halves, the Incidental refund). Warn and enforce are unchanged; forfeit notes still post.
+- Tests: `budgetShown` and `lateVerdict` in `m156-bookends.test.js`; `withSetting` moved to `tests/foundry/helpers.js`.
+  Smoke tests that read the pips or split prompt run at warn (`combat` Press and Delay, `m153-turn` folds, `m142-combat`
+  split); new: `m142-combat` "with the budget dial off a full-action check isn't split", `m156-bookends` checks the
+  default, no dots or pips at off and the redraw; `m113-costs` and `m153-turn` test the warning and enforce's refusal;
+  `layout` measures the turn panel's strip and the tracker's rows at warn and at off.
+
+## M189: The NPC sheet's menu entries moved into the sheet (built, 2026-11-29)
+Alex asked for the NPC sheet's title-bar menu ("Toggle Options") to hold only Foundry's own entries (Configure Sheet,
+Configure Ownership, Prototype Token, detach and so on), with Heal vitality, Heal wounds, Boost Defense and the rest in
+the sheet itself, from `PLAN.md`.
+
+| Menu entry | Now |
+| --- | --- |
+| Open turn panel | Already a button on the Combat tab in a fight (`templates/actor/combat.hbs`); only left the menu. |
+| Heal vitality, Boost Defense with a die | The Combat tab's In play panel, a dice row over its other buttons. GC only. |
+| Heal wounds | The same row. GC only, special NPCs only. |
+| Find an improvised weapon | The same row. Owner. |
+| Drain a level | The same row. GC only. |
+| Recover a drained level | The same row. GC only, while a level is drained. |
+| Copy stat block | A row at the top of the Stat block tab. Everyone who sees the sheet, even unable to edit it (`_toggleDisabled` keeps it on). |
+| Import stat block | The same row, unlocked only. |
+
+- **Who sees what changed on purpose.** Healing and the boost spend the GC's dice, and `healWithDice` /
+  `boostDefenseWithDice` return silently for a non-GC on an NPC, so a player-owner's three menu entries did nothing:
+  the sheet draws them for the GC only. On a standard NPC Heal wounds did what Heal vitality does (lowers the scene's
+  damage), so it is drawn on special NPCs only. Recover a drained level shows only while one is drained. Heal and
+  Boost stay enabled in a fight or with a boost held, and warn why as before.
+- `NpcSheet` declares no `window.controls`; `ClassicNpcSheet` inherits that. No handler changed. `DICE_CONTROLS` stays
+  for the agent sheets (`AgentSheet`).
+- Tests: `templates.test.js` "NPC sheet menu (M189)" rejects header controls in the NPC sheets' source. `gc-dice`
+  clicks the dice row's buttons where it picked menu entries; `npc`'s stat block helpers read the Stat block tab, and
+  two new tests check the menu holds none of ours and which buttons a GC (special/drained and standard NPC, both
+  sheets), an owning player and an observer see, the last two on the player's own client. `layout` measures both rows
+  on both NPC sheets.
+- Smoke (2026-11-29): `npc`, `gc-dice`, `layout` and `a11y` pass, and the text-centring audit reads every new button
+  −0.5px at 1×, 1.25× and 1.5× on both sheets. `smoke:all`: 7 flaky, each passing alone. Two failed alone, both in
+  M188's tests and both test bugs: `m142-combat` used `toBeUndefined`, which the harness doesn't have, and
+  `m156-bookends` waited for 2 pips after a half action taken at off had made the count 3. Both fixed and passing.
+  `npc`'s feral test read `feralCombat` once the status landed, before its update; it now waits for both.
+- The agent sheets' menu followed in M190. The vehicle sheets' Start a chase followed in M192. The GC's Guide (`packs/src/journal/gcs-guide.json`) now points to the Combat tab; run `npm run pack`
+  with Foundry closed to put it in the compendium. The wiki's NPC shot is the Record tab, so it is still current.
+
+## M190: The agent sheets' menu entries moved into the sheet (built, 2026-11-29)
+Alex, after M189: "I believe we have a similar issue with the agent sheets". The agent sheets added nine entries to the
+title bar's menu (`AgentSheet.DEFAULT_OPTIONS.window.controls`). Placement as Alex chose it:
+
+| Entry | Classic sheet | Agent file (Modern) |
+| --- | --- | --- |
+| Heal vitality, Heal wounds, Boost Defense with a die | A row across the Front under the block the Action Dice end | Already in the rail's Action Dice tray |
+| Find an improvised weapon, Rest | The same row (owner) | A row at the top of the Field tab's left column (owner) |
+| Strategies | The same row (everyone who sees the sheet) | The same Field row |
+| Drain a level, Recover a drained level | The same row, GC only; Recover while one is drained | The same Field row |
+| Open turn panel | The same row, in a fight | The same Field row, in a fight |
+
+- One list, `agentTools(actor, { dice })` in `module/sheets/combat-context.js`, replaces `DICE_CONTROLS`; `AgentSheet`'s
+  context carries `tools.record` (all) and `tools.field` (no dice spends). `AgentSheet` keeps Strategies enabled on a
+  sheet the user can't edit (`_toggleDisabled`). No handler changed. Recover a drained level now shows only while a
+  level is drained, and Drain/Recover only to the GC (they were already GC-only in the menu).
+- The Field row is `.spycraft-file-tools`, the rail tray's buttons in a wrapping row (`styles/agent-file.css`, trimmed to
+  their capitals as the tray's are); the Classic row is a `.spycraft-button-row` of `.spycraft-button`s between the record's top block and its body:
+  inside the top block's grid it took a column of its own and pushed the Front 243px sideways.
+- Tests: `templates.test.js` "Actor sheet menus (M189, M190)" covers the three agent sheet files too. `combat` (Rest),
+  `m162-record` (Strategies), `m51` (Drain a level) and `rolls` (Heal vitality, Heal wounds) click the sheet's buttons;
+  `pickHeaderControl` is gone from `helpers.js`. New in `agent`: the menu holds none of ours and each sheet draws its
+  rows, and an owning player and an observer see what they should, on the player's client. `layout` measures both rows.
+- The Players' Guide's "The header menu" section is now "Healing, resting and other tools"; run `npm run pack` with
+  Foundry closed.
+- Smoke (2026-11-29): `agent`, `rolls`, `m51`, `m162-record`, `layout` and `a11y` pass; the text-centring audit reads
+  the new buttons −0.4 to −0.5px at 1×, 1.25× and 1.5× on both sheets. `smoke:all`: no failures, 8 flaky (each passing
+  alone); group 3 broke on a locked sandbox folder (EPERM) and its batches, rerun together, passed 199 of 200, the one
+  being `combat`'s fire test on core's `Canvas.ping` long-press error, which fails on HEAD too (M192). M191 was being
+  written in the same tree during these runs, so the full run isn't of one fixed state.
+
+## M191: Every drain takes a level, and the GC Toolkit drains agents (built, 2026-11-29)
+
+A character loses levels each time they're drained (p342), but only the drained status's arrival took one, so a failed
+stress save (Table 5.8) or a contagion (p155, p190) did nothing to a character drained already.
+
+- `drainAgain` (`module/actions/drain.js`) is what a stress save and a contagion's phase now call: the status on a
+  character without it, another level on one with it. Drains queue per character, so two at once each count.
+- Drain a level and Recover a drained level left the agent sheets for each agent's card in the GC Toolkit's Agents panel,
+  which also counts the levels drained. The NPC sheets keep theirs. Taking the status off still gives every level back.
+
+## M192: The vehicle sheets' Start a chase moved into the sheet (built, 2026-11-29)
+The last system entry in an actor sheet's title-bar menu, after M189 and M190. Start a chase (M161) is a GC-only button
+beside Crash in the driving buttons both vehicle sheets share (`templates/actor/vehicle/motion.hbs`). `VehicleSheet` no
+longer overrides `_getHeaderControls`; the handler is unchanged. `templates.test.js` guards both vehicle sheets'
+source, `m161-start` clicks the button on both and checks an owning player has none, and `layout` measures it.
+
+Smoke (2026-11-29): `m161-start`, `layout`, `a11y`, `agent`, `gc-dice` and `npc` pass. `combat` passed once and failed
+its fire test once (below). `smoke:all` wasn't run again. Centring: the driving buttons are -0.5px at 1x, 1.25x and 1.5x
+on both sheets, and the audit flags a button broken on purpose.
+
+`combat`'s fire test fails on HEAD too (2 of 2 batch runs). Likely cause: the Suppressive Fire test before it sends a
+`pointerdown` with no `pointerup`, so core's long press fires during it. Not fixed here.
+
+## M193: The turn panel, wide and in three columns (built, 2026-11-29)
+
+Alex asked whether the turn panel's buttons do more than spend a half action, and to leave those that don't to the GC.
+Every handler was read against one test: beyond its time, does the button change anything the rules read that nothing
+else on the panel does? Nearly all do. The exceptions are Grapple, Disarm, Coup de Grace, Cover Fire and Suppressive Fire
+(they only preset the attack dialog's Action field) and the "Slowed by terrain" and "Stand Off" chips (the system files
+both changes itself, so a press can count one twice). Alex asked for the layout change first, and on
+seeing it asked for a much shorter panel that uses the width.
+
+- The panel is 880px wide instead of 360, in three columns: Weapons and Special attacks; Move and stance, and Prepare and
+  defend; Initiative. The movement stands in the strip, and reminders and conditions run across under it. With every fold
+  open a plain turn is about 400px tall (it was about 900). Folds start open; one the user closes stays closed. A window
+  made narrower, or a small screen, takes two columns, then one.
+- Ready, Regroup and Refresh share a row (a Ready's Trigger and Cancel make it two rows of two), and the Initiative
+  bonus and Press share one.
+- Move and stance is three buttons to a row without icons: the stances and Withdraw, then the six maneuvers
+  (`.spycraft-fluid__buttons--thirds`). A standing agent's fold goes from five rows to three. A name too wide for a third
+  wraps the row instead of clipping. No button left and no handler changed.
+- Only that fold lost its icons, which repeated. Prepare and defend's tell its buttons apart.
+- Barred buttons are still drawn, greyed with the reason: hiding them would reshuffle the panel as conditions change.
+- Tests: `m153-turn` checks the rows, fit and icons standing, crouched, prone and before the fight;
+  `templates.test.js` guards the fold's markup; another `m153-turn` test checks the columns, the open folds and the
+  panel's shape, then narrows it; `layout` measures it at 620px and 360px too.
+
+Smoke (2026-11-29, each batch by itself, on a frozen copy of the tree with HEAD's `scripts/smoke.js`, another session being
+partway through the runner): `m153-turn` 13, `layout` 76, `a11y` 9, `combat` 45, `queries` 20, `m155-conditions` 9 and
+`m156-bookends` 9, no failures. Centring: the whole panel, before the fight, on a turn and with every reminder, and at
+620px and 360px, has nothing off-centre at 1x, 1.25x and 1.5x, and the audit flags the buttons when broken on purpose. No
+shot in `wiki/shots.json` shows the panel.
+
+The removals (the Special attacks fold and the two modifier chips) were built in M197. The plan is `docs/plans/m193-turn-panel.md`.
+
+## M194: Items open to read (built, 2026-11-29)
+Alex: "I don't like that when I tap on items it opens the editor for the item." Every item type's sheet was one form that
+saved as you typed, whether or not the actor sheet was in edit mode.
+
+- `SpycraftItemSheet` takes `EditModeMixin`: it opens on `templates/item/read.hbs`, the filled-in fields as facts
+  (`module/sheets/item-facts.js`), with fields only for what changes in play or is chosen on an agent. The title bar's
+  switch shows the form. An agent's class has no switch: its picks are all there is to change.
+- A name on any actor sheet is `viewItem`; the pencil is `editItem`, which opens the form. A new item opens in its form.
+  Closed, a sheet goes back to opening to read.
+- A feat's name posted it to chat; every item's sheet has a Show in chat button instead. A gear item lists what's fitted
+  to it. What an item does, as the rolls read it, folds under its description.
+- `.spycraft-qualities` and `.spycraft-requirements` entries lose core's list margin, which left the chips uneven.
+
+Smoke: `item-read` (9 tests) is new, and `layout` draws every kind of item's sheet to read and in its form. Centring:
+nothing over the limits at 1x, 1.25x and 1.5x. `smoke:all` (2026-11-29): 1,763 passed, 0 failed, 1 flaky.
+
+## M195: A smoke suite that can't hang, and runs what a change needs (built, 2026-11-29)
+A full run had taken 50 minutes. One group's page froze 2 minutes in, and nothing noticed for 41; 20 tests were flaky.
+
+- `smoke.js` follows the run test by test. A page silent for a test's timeout and a minute fails that test as frozen, and
+  the rest go on in a new sandbox. Cleaning up after a test has a limit of its own. Why that page froze isn't known.
+- The flakes were leaks, fixed at the source. A target left on by one test was every later check's (13 of the 20): the
+  harness aims at no one after each test. A pointerdown with no pointerup fired core's long press half a second into the
+  next test (4): `quickMoves` puts it off. Two tests took the first of documents made together for the first named. One
+  opened a window on its way out.
+- `smoke:all` copies the system once and runs everything on the copy. It evens groups out by how long batches took, runs a
+  group's failures again together, runs a broken group once more and picks 1 to 3 groups at once by the free memory.
+- `smoke:all -- --changed [files]` runs only what a change needs (`scripts/smoke-select.js`, `docs/testing.md`).
+- After a test, the harness waits for the server to go quiet (36 ms on average) where it waited 100.
+
+`smoke:all` at 3 groups: 563 s, 1,763 passed, 0 failed, 1 flaky (that one fixed after).
+
+## M196: Shorter, wider windows (built, 2026-11-29)
+
+After M193 Alex asked which other windows are as tall as the turn panel was, and to fix all the worst. Nearly every window
+was measured with what its scroller hides, on a 1600 by 1000 screen with six agents.
+
+| Window | Before | After |
+| --- | --- | --- |
+| Attack dialog, both folds open | 460 x 1217 | 1340 x 581 |
+| Skill check dialog, both folds open | 460 x 1309 | 1340 x 577 |
+| Start a Dramatic Conflict | 520 x 978 | 880 x 629 |
+| Action Dice | 380 x 922 | 820 x 571 |
+| Request a Roll | 520 x 887 | 820 x 452 |
+| Group Check | 520 x 879 | 820 x 408 |
+| Complex Task | 460 x 850 | 720 x 360 |
+
+- The roll dialogs (the save and Knowledge dialogs too) keep their closed size. An open fold's content stands beside the
+  fields and the window widens; the fold's title stays where it was clicked. The modifier guide comes after the read-out.
+- The GC's windows stand in two columns (`.spycraft-form-columns`) that stack when narrow. Hints moved to hover: the
+  conflict's groups, the task's error range, time limit, examining and pressure, the request's hidden DC and pop-up, and
+  the Group Check's NPCs. A Group Check's lists scroll past five rows, as Request a Roll's do.
+- Every field keeps its name, type and values; no handler changed.
+- Tests: `layout`'s "the roll dialogs' folds beside the fields, and the GC's windows in columns (M196)".
+- Still tall, and left for Alex: the table picker (853), Campaign Setup (736), Gear Picks (709), the security device
+  dialog (621) and Campaign Qualities' one long column. The wiki's `roll-request` and `group-check` shots are out of date.
+
+Smoke (2026-11-29): `smoke:all -- --changed` over these files ran 159 batches, 1,532 passed, 0 failed, 0 flaky. `a11y` (by
+itself) 9 passed. Centring at 1x, 1.25x and 1.5x: every chip and icon row within 0.7px, each flagged when broken on
+purpose. Its `line` check reports two pairs (Conflict and Who takes part; GC dice and Scene), which are separate
+columns' first titles, not entries in one row.
+
+## M197: Special attacks on the targeting readout (built, 2026-11-29)
+
+After M193's audit Alex asked for Grapple, Disarm, Coup de Grace and Cover Fire as context-sensitive buttons on a targeted
+token, as Stonetop offers Clash and Let Fly, and the panel's copies gone. The plan is `PLAN.md`.
+
+- The targeting readout has buttons at its foot: Grapple, Disarm, Cover Fire and Coup de Grace, each only where its reach,
+  range and shots allow. A Coup de Grace on an adjacent target who isn't helpless, and a Disarm on one holding nothing,
+  are greyed and say why on hover. A button opens the attack dialog on its action with the readiest weapon that reaches.
+  It shows in and out of a fight, and on allies, as the rows do.
+- The turn panel loses its Special attacks fold and the "Slowed by terrain" and "Stand Off" chips. Suppressive Fire is
+  in a firearm's dialog. "Offer stand offs" is under Prepare and defend. The panel keeps Other change.
+- The GC's "Slowed by terrain (−2)" is in the combat tracker's row menu, for ground no Region or surface marks. Only the
+  GC can take it off. There's no Stand Off entry, since accepting one files its −5.
+- Two rules fixes, so no button offers what the roll refuses: a Grapple, a Clobber and a melee Disarm measure to a Large
+  target's edge (an adjacent one was "not adjacent"), and a Coup de Grace is offered only on an adjacent target (p358).
+- A hotbar macro made from one of the five old buttons says the panel doesn't know its action.
+- Tests: `tests/rules/target-actions.test.js`; `targeting`'s five M197 tests; `m153-turn`'s three, one proving a weapon
+  row's dialog lists all five actions; `layout` measures the readout's buttons at 10 ft. and beside the agent.
+
+Smoke (2026-11-29): `smoke:all` passed with 0 failed and 3 flaky: `m162-record`'s first three tests logged a
+`ConflictTracker` redraw error in their group ("Cannot read properties of undefined (reading 'a')", `#sideContext`) and
+pass alone. `a11y` (by itself) 9 passed. Centring at 1x, 1.25x and 1.5x: the buttons within 0.4px and the moved tick within
+0.7px, the audit flagging a button broken on purpose. The row menu's entry was pressed in the real menu. No shot in
+`wiki/shots.json` shows the panel or the readout.
+
 ## Before going public
 See "Before any public release" in `docs/LEGAL.md`, and M54's rename. The Spycraft name is Product Identity.

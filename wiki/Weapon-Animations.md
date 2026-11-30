@@ -45,7 +45,7 @@ either way.
 
 ## Changing a weapon's animation
 
-- **One weapon, either setup:** on the weapon's sheet, **Animates as** picks another kind's look for that weapon
+- **One weapon, either setup:** on the weapon's sheet, with the switch in its title bar on, **Animates as** picks another kind's look for that weapon
   (blank is its category's).
 - **One weapon, with Automated Animations:** open the weapon's sheet and press A-A's button in its header, then set
   the animation there. Or add an entry named for the weapon in A-A's Automatic Recognition menu: the weapon's own name

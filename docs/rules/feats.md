@@ -62,7 +62,7 @@ For each of these, the feat's own entry is followed over the tree's summary side
 - **Chains:** most combat trees run **Basics → Mastery → Supremacy**. Store each feat's tree and
   its place in the chain so the sheet can show progress.
 - **Stances:** melee and unarmed feats grant stances, and only one stance can be active at a time.
-  **Tricks** are special actions the feats unlock.
+  **Tricks** are extra moves the feats unlock, most of them chosen as an attack is made.
 - **Lost prerequisites** (p173): the character keeps the feat but gets nothing from it until they're met again. An
   expert class whose requirements are lost keeps its numbers but loses its abilities (p67).
 - **Temporary feats** can't meet prerequisites for permanent or virtual feats, or expert class requirements. One the

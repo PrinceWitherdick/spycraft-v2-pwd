@@ -19,7 +19,18 @@ book's pictures from the GC's import, `PLAN-book-pictures.md`) is built and smok
 as a quick roll with an Advanced fold, `PLAN-check-dialog.md`, `docs/design/mockups/check-dialog.html` option A) is built
 and smoke-tested, and M185 (the Knowledge, save and attack dialogs on the same pattern) is built and smoke-tested.
 M186 (the turn panel opening once a fight and drawn in folds, `PLAN-turn-panel.md`) is built and smoke-tested.
-M187 (fewer options in the roll dialogs, shown by the chosen check, and a modifier guide, `PLAN.md`) is built and smoke-tested.
+M187 (fewer options in the roll dialogs, shown by the chosen check, and a modifier guide, `PLAN.md` in git history at
+`0d003dce`) is built and smoke-tested. M188 (half actions left to the GC by default: the budget dial's off hides the
+tracker's dots and the turn panel's pips, `docs/plans/m188-half-actions.md`) is built and smoke-tested. M189 (the NPC
+sheets' title-bar menu entries moved onto the Combat and Stat block tabs, `docs/plans/m189-npc-menu.md`) is built and smoke-tested. M190 (the
+agent sheets' title-bar menu entries moved under the Classic record's Action Dice and atop the agent file's Field tab)
+is built and smoke-tested.
+M192 (the vehicle sheets' Start a chase moved from the title-bar menu to the driving buttons) is built and smoke-tested.
+M193 (the turn panel wide, in three columns with every fold open, `docs/plans/m193-turn-panel.md`) is built and smoke-tested.
+M196 (the roll dialogs' folds beside their fields, and the GC's tall windows in columns) is built and smoke-tested.
+M194 (items open to read, with a switch for the form) and M195 (the smoke suite's watchdog, leak fixes and `--changed`)
+are built and smoke-tested. M197 (special attacks as buttons on the targeting readout, and out of the turn panel, `PLAN.md`) is
+built and smoke-tested.
 Nothing has been released yet. M54's release tooling is in place, but the rename the Spycraft name needs waits on the
 IP owners, and Alex handles that.
 
@@ -61,7 +72,8 @@ Full details are in `docs/LEGAL.md`.
 ```sh
 npm test          # vitest: rules tables, templates/localization, leak guard
 npm run smoke     # the in-Foundry suite (tests/foundry) in a throwaway sandbox; see docs/testing.md
-npm run smoke:all # every batch, in groups side by side, failures re-run alone (flaky vs failing)
+npm run smoke:all # every batch, in groups side by side, failures re-run (flaky vs failing)
+npm run smoke:all -- --changed [files]  # only the batches a change needs since the last full run (docs/testing.md)
 npm run a11y:report  # count the a11y batch's records (npm run smoke -- --batch a11y) into .smoke/ui-audit/summary.md
 npm run lint      # eslint flat config
 npm run build     # esbuild bundle to dist/ (CI checks it builds)
@@ -126,6 +138,9 @@ against the next entry in a row. The rules are in `docs/design/classic-style.md`
   scrollbar sits on the window's edge as the agent sheet's does. The audit's `edge` check measures that. A framed
   panel that scrolls (the agent sheet's rail) is the exception: it stands off the foot by the gap it stands under the
   title bar, so its frame is whole.
+- **Scrollers never scroll sideways.** Nothing in a scrolling box stands past its content box on the right: not words
+  wider than their box, a button's press square, or a fold's caret while it turns. The audit's `sideways` check
+  measures it (`docs/design/classic-style.md`).
 - **Fields never touch.** A boxed field or control with another under it (two selects in a form's rows, buttons
   stacked in a cell) stands at least 2px above it, the Classic record's thinnest hairline. A dialog whose template wraps
   its parts in one root gets the check dialogs' 0.35rem gap from `spycraft.css`; core spaces only the dialog's own
@@ -154,6 +169,6 @@ against the next entry in a row. The rules are in `docs/design/classic-style.md`
 - `docs/design/classic-style.md`: the Classic sheets' style guide (tokens and shared pieces in `styles/classic.css`).
 - `docs/design/ops-style.md`: the ops look's style guide, for the Intel Phase window, the mission globe and the
   Toolkit's Intel files (tokens and shared pieces in `styles/ops.css`).
-- `docs/ROADMAP.md`: milestones M0–M187.
+- `docs/ROADMAP.md`: milestones M0–M197.
 - `CHANGELOG.md`: what each release holds.
 - `docs/LEGAL.md`: the OGL and Product Identity rules.

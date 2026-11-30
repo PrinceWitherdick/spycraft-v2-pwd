@@ -38,10 +38,10 @@ every layout shares: the context, the actions, the edit switch, the form handlin
     skills, weapons and actions the player chose, from `system.pins` (`{ kind, ref }`, at most 12;
     `module/rules/pins.js`), each a button that does the thing with its readout. `ModernAgentSheet#pinsContext` leaves
     out a pin whose target isn't on the sheet (a weapon deleted, a feat given up, an action shown only while a status is
-    held) without writing; the next pin or unpin writes the list without it. A pin goes on by its toggle
-    (`modern/pin-toggle.hbs`, `data-action="togglePin"`) on a skill row, weapon card or Actions button, or by dragging a
-    skill row or weapon card onto the rail (`ModernAgentSheet#bindPinDrag`; a weapon's drag carries core's Item data
-    too). Trained shows a pinned skill even without ranks;
+    held) without writing; the next pin or unpin writes the list without it. A pin goes on by dragging a skill
+    row, weapon card or Special Actions row onto the rail (`ModernAgentSheet#_onDragStart`; a weapon's drag carries core's Item
+    data too), and comes off by the toggle beside it on the rail (`modern/pin-toggle.hbs`, `data-action="togglePin"`).
+    The Field tab's rows have no toggle of their own. Trained shows a pinned skill even without ranks;
   - the file card (`modern/header.hbs`) over the open tab: photo, code name, name, classes and origin, and a stamp
     with the agent's state. Off the Field tab it's one line, by the window's `spycraft-file--field` class;
   - the tabs: Field (`main`), Abilities, Gear, Dossier, Wealth, Career and Notes, their words under
@@ -75,10 +75,12 @@ every layout shares: the context, the actions, the edit switch, the form handlin
     vehicle's weapons under it; beside it the picks by category (only those with a pick drawn in play) and More, the
     Common Items, Reserve, team pick and trades, Possessions and carrying capacity as closed folds
     (`spycraft-file-fold`, `data-keep-open="gear:…"`). A gear row holds its name, chips, draw and drop buttons, Caliber,
-    where it came from, weight and, in play, its `⋮`, which opens core's `ContextMenu` (`ModernAgentSheet#bindGearMenu`,
-    bound once to the window's element in `_onFirstRender`) with Edit, Delete and where it came from; edit mode shows
-    the worn and carried ticks, the source dropdown and Delete instead. Its details (worn armor's facts, a vehicle's
-    record) go under it, or on its line when there's room (`#fitGearLines`). The Career tab (`modern/career.hbs`,
+    where it came from, weight and its carried button, in play and edit mode alike: a tap steps it carried, worn (armor
+    and protective gear), left behind (`cycleCarry`, `rules/carrying.js`; none on a vehicle, a kit that stays put or an
+    installed upgrade). Edit mode adds the source dropdown and Delete. Armor and protective gear added to an existing
+    agent start worn unless something worn takes the slot (`wearOnArrival` in `data-models/gear.js`), and what's put on or
+    left behind brings its other fields with it however it's changed (`carryConsequences`, in `GearItemModel#_preUpdate`).
+    Its details (worn armor's facts, a vehicle's record) go under it, or on its line when there's room (`#fitGearLines`). The Career tab (`modern/career.hbs`,
     M181; `career` in the context) draws its own markup: a band with the Career Level, the classes, the XP to the next
     level and Level up, then the Career Levels and the classes; the focuses and fortes are there in edit mode only. The
     point buy and the skill-point spending stay on the Field tab in edit mode, beside what they change (drawing them
@@ -393,7 +395,8 @@ registerCardChange({
   allowed before the roller boosts or activates anything. On an attack that hit an NPC in a
   dramatic scene it's the NPC's die, as many as the GC likes, until the attack misses or its damage
   is rolled. A DC the GC sets later keeps the boosts.
-- **Healing and Defense with dice** (p64, p335, p399): the agent and NPC sheets' header menus heal
+- **Healing and Defense with dice** (p64, p335, p399): buttons under the Classic agent record's Action Dice, in the
+  agent file rail's dice tray (M190), and on the NPC sheets' Combat tab (M189) heal
   with dice outside combat (an NPC from the GC's pool; a standard NPC loses damage this scene) and
   boost Defense, which gives the `defenseBoost` status (+2 Defense for the die's roll in rounds, one
   at a time).
@@ -656,7 +659,8 @@ expired ones are deleted.
   Table 5.15 time against it as attacks, reloads and Initiative actions are taken
   (`system.spent` / `actions`). Going over warns rather than refusing, since final attacks and
   character options legitimately add more. The window's pips and the tracker's dots show what's
-  left, and the owner or GC can correct them.
+  left while the budget dial is at warn or enforce, and the owner or GC can correct them; at off, the
+  default (M188), the count is kept for the rules that read it and nothing shows.
 - **What stops an action:** `canAct` refuses a character with a `noActions` condition, one who
   didn't win the surprise round, and on their own turn one who must Press first. Attacks are also
   refused while paralyzed or held (except a grapple), bound (except a Kick), or terrified with
@@ -1003,6 +1007,11 @@ with Automated Animations and socketlib adding A-A's menus). Which modules are o
 a feature's tag says "Working" or names what it still needs, and a GC's button opens Manage Modules.
 The `welcomePosted` setting keeps it to once; `game.system.api.postWelcome()` posts it again.
 
+**Session card** (`module/chat/session-card.js`). Each time the active GC opens the world, the GCs are whispered a note
+with the GC panel's Start session button on it (flag `sessionCard`). It isn't posted while the chat's newest message is
+already one, so reloads never stack two in a row. The card's button and the panel's both go through
+`confirmStartSession`, which asks, then calls `startSession` for the agents in play. The button stays live on every card.
+
 **Ammunition** (`module/rules/ammo.js`, `module/actions/ammo.js`): an agent's weapons count their
 shots; NPCs' don't.
 - A weapon stores the ammo code it was picked with (`ammoChoice`), the shots in it and the reloads
@@ -1181,8 +1190,8 @@ and nothing installed opens unlocked. The columns are read from `_source`, as ty
 - `VehicleSheet` is Modern, one page, picked in Configure Sheet.
 
 **Natural healing** (p335, p341–342, `module/rules/healing.js`, `module/actions/rest.js`). The
-Rest entry in an agent sheet's header menu (beside Heal vitality and Heal wounds, which spend
-action dice) and the Rest button on a special NPC's Combat tab let time pass outside combat: the
+Rest button on an agent sheet (under the Classic record's Action Dice, or atop the agent file's
+Field tab; M190) and the Rest button on a special NPC's Combat tab let time pass outside combat: the
 minutes, hours or days, whether the character rested (light activity only), whether they slept
 an hour or more, and for an agent whether they indulged an Interest (stress ×2 for an hour or
 more, p55). A Treatment check applied today sets the first day's rate (×2, ×3, ×5, or none after an
@@ -1357,6 +1366,21 @@ by bonus. The GC always sees everything. Targets the user can't see are left out
 - *Left out:* dialog choices (tricks, called shots, tradeoffs, the GC's modifiers, feats that need a box), Autofire
   and Strafe, and thrown melee weapons (a melee weapon beyond Reach is marked out of reach).
 
+- *Special attacks (M197):* the foot of each readout has buttons for Grapple, Disarm, Cover Fire and Coup de Grace. The
+  pure choice is `targetActions` (`module/rules/target-actions.js`); `readoutActions` (`module/actions/target-actions.js`)
+  reads the actors into it. The estimate gives it each weapon's `kind` and `maxFeet`, and `estimateTargets`' entries carry
+  their `situation`. A button is hidden when the target is out of its reach or range (Grapple: too big; Cover Fire: no
+  firearm with 5 shots, or the target engaged in melee; Coup de Grace: not adjacent). One that's shown is greyed, with
+  every reason as its tooltip, when `actionRefusal` or the Stand Off refuses it, a Disarm's target holds nothing to
+  disarm, or a Coup de Grace's isn't helpless (Curb Stomp's, sprawled). It's `aria-disabled`, never `disabled`, so it can
+  be hovered, and a click warns the reasons. A live one makes its target the only one and opens `rollAttack` with
+  `preset.action` and the readiest weapon that reaches (`byReadiness`: in hand, unarmed, then to be drawn). Only for an
+  attacker the user owns, and only between agents and NPCs. Suppressive Fire is aimed at a square (p363), so it stays in
+  the dialog.
+- *Reach:* `measuredFeet` (`attack/situation.js`) is a distance as Melee Range measures it, edge to edge. `inReach` uses
+  it, and since M197 so do a Grapple, a Clobber and a melee Disarm, so an adjacent Large target counts. The dialog lists a
+  Coup de Grace only on an adjacent target (p358); who may take one is in `attack/coup.js`.
+
 **Vehicle crew card:** `module/actions/vehicle-crew.js`, template `templates/hud/vehicle-crew.hbs`. When a user selects
 a vehicle's token, their own canvas shows a card beside it with the vehicle's seats and everyone aboard (`aboardOf`,
 driver first and marked, with their Dex). Clicking a name opens that actor's sheet, if the user may see it. Getting in
@@ -1482,6 +1506,12 @@ check card import none of the features:
   Advanced); `guideRows` words them and the `spycraft-modifier-guide` partial draws them as a fold under the Modifier
   row in the skill check, Knowledge, save and attack dialogs. `wireModifierGuide` opens it as the client setting
   `modifierGuideOpen` says; it holds no field, so the Advanced fold never counts it.
+- **Folds beside the fields (M196).** `.spycraft-check-dialog__main` holds the fields and the read-out; the guide and the
+  Advanced fold follow it. `fitFolds` (`module/actions/check-dialog.js`) names the open folds the screen has room for in
+  the root's `data-beside` and sets the window's width. There the `details` is `display: contents`: its summary stays in
+  the first column, where it was clicked, and `::details-content` takes a column of its own. A browser without
+  `::details-content`, or a screen without the room, keeps the content under the summary. `formDialog` never opens wider
+  than the screen. Other wide forms use `.spycraft-form-columns` and `__column` (`styles/rolls.css`).
 - **Card fields** (`registerCardFields` in `module/chat/check-card.js`): a provider is given the roller, the card's
   state and, for a skill check, what its roll knows (`{featRules, rules, ruleContext, ticked, quick, usesLeft}`; `{}`
   on any other card), and returns fields for the new card, which the state rolled overrides. `rolledFromDialog`
@@ -6722,7 +6752,9 @@ Pure rules: `module/rules/conflict-endings.js` (`ENDING_MOVES`, `endingMovesFor`
   immunity is a `registerMoraleExemption` (module/actions/morale.js), and its synergy an `ANY_CHECK` situation
   registered `quick`, so both reach a Morale check rolled with no dialog too.
 - **The harness.** `deleteCreated` waits on `subplotCardsSettled` after deleting a test's messages, so a Subplot card's
-  update can't reach the server after its agent is gone (found in M125's group runs).
+  update can't reach the server after its agent is gone (found in M125's group runs). `restoreSettings` waits on
+  `conflictsSettled`, since a deleted card's slot is freed in the conflicts' queue, and a save after the store was put
+  back left part of a conflict in it, which every later draw of the tracker failed on (m162-record, 2026-11-29).
 
 ## Fixes against the book (M137)
 
@@ -7332,10 +7364,15 @@ descends.
   `offTurnFree` and `flatFootedPlan`.
 - **The dials.** `module/actions/dials.js` registers the world settings (`DIALS`: `budgetDial`, `movementDial`,
   `offTurnMovesFree`, `npcCantActDial`, `flatFootedDial`, `actionNotes`, `roundHeadline`) and reads them (`dial`,
-  `tick`, `actionNoteMode`, `cantActDial`). The Settings page's GC-only `fight` group lists them. Readers:
+  `tick`, `actionNoteMode`, `cantActDial`, `showsBudget`, `lateAction`). `budgetDial` defaults to off (M188), and its
+  `onChange` redraws the tracker and calls `BUDGET_HOOK` for the open turn panels. The Settings page's GC-only `fight`
+  group lists them. Readers:
   `actionBlock`, `canAct`/`mayTakeAction` (`noteCantAct`), `actionRefusal` (the budget at enforce), `actionUpdate`
   (its warning), `actionNote` (Aim, Brace, Press and the rest of the routine action notes), `onPreMoveToken` and
-  `onMoveToken` (`freeMove`) in `module/actions/exertion.js`, and `startCombat`.
+  `onMoveToken` (`freeMove`) in `module/actions/exertion.js`, and `startCombat`. `showsBudget` (the budget dial above
+  off): `CombatTracker`'s dots, `FluidInitiativeApp`'s pips (`showBudget`) and `splitSituation`'s
+  prompt. `lateAction` (`lateVerdict`: refuse at enforce, else warn): `fightDefensivelyCombatant` after acting, and
+  `undoTurnChange`/`turnUndoOffered` for a Press or Delay taken back after acting.
 - **The round's end.** `#settleCombatant` keeps `#endOfRoundHarm`'s lines for the owner's whisper (`tell`) and pushes
   the reeling into `headline`; `#endRound` compares the combat flag `downAtRound` with who's down now and posts the
   public line when `roundHeadline` is on.
@@ -7423,8 +7460,8 @@ descends.
   looks an ACTIONS key up under `combat`, `attack.actions`, `maneuvers.names` and `turnPanel.actions`.
 - **The panel.** `FluidInitiativeApp` gains `#turnContext` (movement through `roundPace`, exported from `exertion.js`
   and shared with `moveFor`), buttons greyed by `actionRefusal` (`spycraft-barred`, `aria-disabled`; still clickable,
-  so a click warns the reason), weapon rows, the attack dialog's actions (`rollAttack`'s `preset.action`, with the
-  starred weapon) and stances (status changes, charged by `onStatusChange`). `follow(combatant)` keeps one GC window
+  so a click warns the reason), weapon rows and stances (status changes, charged by `onStatusChange`). The attack
+  dialog's other actions are the targeting readout's (M197). `follow(combatant)` keeps one GC window
   (`FOLLOW_ID`) on the turn's combatant; hooks re-render every panel showing a combatant
   (`panelsOf`). `runAction` is the panel's actions for macros. Elements with `data-drag-action` drag to the hotbar.
 - **Turns.** `module/actions/turn.js`: the client settings `turnPanelOpens` and `turnPanelSound`, `combatTurnChange` and
@@ -7439,11 +7476,18 @@ descends.
   never makes the window. The player's notice and sound come on every own turn, whatever `turnPanelOpens` says. The
   hidden client setting `turnPanelState` (`turnPanelRecord`, `saveTurnPanel`, a one-level merge into `folds`) keeps the
   folds the user opened and the window's last `left`/`top`, read in the constructor (clamped to the viewport) and
-  written in `_onClose`. The template draws a strip, the movement, an attention block and the weapons, then four
-  `details[data-fold]` (`attacks`, `move`, `prepare`, `initiative`; `move` and `prepare` are inline partials, drawn
+  written in `_onClose`. The template draws a strip, the movement, an attention block and the weapons, then three
+  `details[data-fold]` (`move`, `prepare`, `initiative`; M197 took out `attacks`, and the hand chips for terrain and Stand
+  Off, which `onMoveToken` and `answerOffer` file; `move` and `prepare` are inline partials, drawn
   outside `.spycraft-turn` before the fight starts). `foldStates` gives each summary's state and `needed`; a needed
   fold is drawn open and its toggles aren't saved, and the open state comes from the context on every render, never
-  the DOM. Closed folds keep their controls in the DOM.
+  the DOM. Closed folds keep their controls in the DOM. `move` draws two `.spycraft-fluid__buttons--thirds` groups
+  (stances and Withdraw; the maneuvers), three to a row and without icons, wrapping to two before a label would clip
+  (M193).
+- **Wide (M193).** `PANEL_WIDTH` is 880 (`panelWidth` takes less on a small screen). The movement is in the strip, the
+  attention block runs across, and `.spycraft-turn-columns` wraps three `.spycraft-turn-column`s by their flex bases:
+  weapons, `move` and `prepare`, `initiative`. Before the fight the first isn't drawn. A fold starts open
+  (`foldLeftOpen`); `turnPanelState` keeps the ones closed.
 - **Quick attacks.** `rollAttack`'s `quick` passes `formDialog`'s `quick`, which renders the form off the page, runs
   its render wiring with a stand-in dialog and reads it with `FormDataExtended`, as DialogV2.input would; the shotgun's
   fire-or-club question is skipped (fire). Shift-click on a sheet's attack button, a readout row
@@ -7457,7 +7501,10 @@ descends.
   `travelled`. Squares touching `stoppingSquares` are marked. **Unsure** of v14's names; without `_getSegmentStyle` the
   class isn't installed.
 - **Stand offs.** `combatant.system.standOffAsk` (null for the default); `offerStandOff` skips a combatant in a started
-  fight that `standOffAsked` says not to ask; the question's tick sets it false.
+  fight that `standOffAsked` says not to ask; the question's tick sets it false. The panel's tick is at the foot of
+  `prepare`, or under the weapons while the combatant has no count (M197).
+- **Slowed by terrain (M197).** The tracker's row menu (`_getEntryContextOptions`) has the GC's −2, for ground no Region or
+  scene surface marks. It's filed with `addFluid`, outside the `hand-` source, so its owner can't take it off.
 
 ## A conflict's state (M157)
 
@@ -7682,7 +7729,7 @@ conflict actions.
 
 - **The dialog** (`askNewConflict`, opened by `ConflictTracker.startNew(preset)`). A preset gives the type, a combat and
   sides: `startChaseFrom(combat)` reads the combat's sides by token disposition (a player's or friendly token on the
-  Predator's), and the vehicle sheet's "Start a chase" puts the vehicle there. A side the preset leaves empty takes the
+  Predator's), and the vehicle sheets' "Start a chase" button (beside Crash, M192) puts the vehicle there. A side the preset leaves empty takes the
   GC's targets (Prey) or controlled tokens (Predator). The type select shows its setup group, the quick and quiet
   ticks and the pursuit; `create` gets `setup` (only `DIALOG_SETUP`'s keys, read as the default's kind), `combat`,
   `quiet` and `dialog: true`. A successful start is remembered by type in `conflictLastStart`.
@@ -8530,6 +8577,18 @@ already reads a PDF the GC picked on the server.
 
   On the second printing it reads and matches all 137 cards. The importer runs it on those pages
   as it reads them, for the `strategies` pack, and `findEntries` for the rest.
+- **Item sheets open to read (M194).** `SpycraftItemSheet` has `EditModeMixin`'s switch: off, one part (`read`,
+  `templates/item/read.hbs` and `templates/item/read/`) draws the whole sheet; on, the form's parts do. `_replaceHTML`
+  takes the other look's parts out, since core leaves parts it isn't given.
+  - The read page shows facts (`module/sheets/item-facts.js`): the form's selects and columns that hold something.
+    It has fields only for what changes in play (ammunition, carried, worn, a count, a Subplot's progress, a contact's
+    availability) or is chosen on an agent (a feat's option, a class's and origin's picks, a benefit's choice, a
+    Mechanism's choice, Mount on). Those keep the form's names. A select in `ownedSelects` gets one with `live: true`.
+  - The read page's form is only part of the document, so `_processFormData` merges list rows (`listFormData`) into
+    what's stored. A new field in a list on the read page needs the same.
+  - `_hasEditMode` is off for an agent's class: its picks are all there is to change, and the read page has them.
+  - A new item (`renderContext` "createItem") with no description opens in its form. Closing a sheet puts it back to
+    reading. `viewItem` (names) opens a sheet, `editItem` (pencils) calls its `startEditing`.
 - `SpycraftItemSheet` shows an entry's text, and its picture, under "From the book", found through
   its compendium id or the `compendiumSource` of a copy. The agent sheet's Class Abilities panel
   shows each ability's book text instead of our summary: the flavor in italics, then the rules.

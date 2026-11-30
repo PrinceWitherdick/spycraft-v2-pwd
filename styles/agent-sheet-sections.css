@@ -666,6 +666,20 @@ lie their lines over their folds the same way (.spycraft-file-row__over), and fr
 	opacity: 0.6;
 }
 
+/* In a window that scrolls, the caret in a square box: the chevron's own box is narrower than tall, so turned it stood
+past the fold's right edge, and the roll dialogs and the turn panel drew a sideways scrollbar for it. The summary's end
+padding holds the square's corners in while it turns (at 45° it stands a fifth of its side wider). */
+:is(.spycraft-check-dialog__advanced, .spycraft-check-dialog__guide, .spycraft-fluid-app .spycraft-turn-fold) > summary {
+	padding-inline-end: 0.2em;
+}
+
+:is(.spycraft-check-dialog__advanced, .spycraft-check-dialog__guide, .spycraft-fluid-app .spycraft-turn-fold) > summary::after {
+	flex: none;
+	width: 1em;
+	line-height: 1;
+	text-align: center;
+}
+
 .spycraft details[open] > summary::after,
 .spycraft-card details[open] > summary::after {
 	rotate: 90deg;

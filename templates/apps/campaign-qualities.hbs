@@ -17,8 +17,11 @@ Save. Every quality the system applies drops the Applied tag; only a reminder sa
 		{{#each conflicts}}<p class="spycraft-hint--bad"><i class="fa-solid fa-triangle-exclamation" inert></i> {{this}}</p>{{/each}}
 	</section>
 
-	<fieldset class="spycraft-option-list spycraft-campaign__list">
+	{{!-- The fieldset groups the ticks; the div inside scrolls. A fieldset that scrolls lays its rows out without its
+	scrollbar's room, so they stood under the bar and the list scrolled sideways. --}}
+	<fieldset class="spycraft-campaign__list">
 		<legend class="sr-only">{{localize "spycraft.campaign.appTitle"}}</legend>
+		<div class="spycraft-option-list spycraft-campaign__scroll">
 		{{#each qualities}}
 		<label class="spycraft-option-list__row spycraft-campaign__quality">
 			<span class="spycraft-option-list__line">
@@ -35,6 +38,7 @@ Save. Every quality the system applies drops the Applied tag; only a reminder sa
 			<span class="spycraft-option-list__hint">{{text}}</span>
 		</label>
 		{{/each}}
+		</div>
 	</fieldset>
 
 	<footer class="spycraft-campaign__foot">

@@ -9,10 +9,30 @@ and drafts the release with that section as its notes.
 Nothing has been released yet. This is everything built so far, by roadmap milestone (docs/ROADMAP.md).
 
 ### Characters
+- Items open to read, not to edit (M194). Clicking a weapon's, feat's, Talent's, class's, Subplot's or contact's name
+  shows its numbers, rules and description, with the fields you use in play (shots and reloads, carried and worn, a
+  feat's option, a class's picks). The switch in the window's title bar shows the rest to edit, the pencil on a row goes
+  straight there, and a new item opens there. A feat's name used to post it to chat: every item's window has a Show in
+  chat button now. A gear item also lists what's fitted to it, each a click away.
+- The NPC sheets keep their tools in the sheet, not the title bar's menu (M189). Healing an NPC with your dice,
+  boosting its Defense, finding an improvised weapon and draining or recovering a level are buttons in the Combat
+  tab's In play panel, and Copy stat block and Import stat block are at the top of the Stat block tab. The menu holds
+  only Foundry's own entries.
+- The agent sheets do the same (M190). On the Classic sheet, Heal vitality, Heal wounds, Boost Defense, Find an
+  improvised weapon, Rest and Strategies are a row under the Action Dice on the Front, with the GC's Drain and Recover
+  a level (since moved, M191). On the agent file the dice spends stay in the rail's Action Dice tray and the rest are a row at the top of
+  the Field tab, with Open turn panel there during a fight. Someone who can only view an agent still has Strategies,
+  and can open its items to read, as on every sheet they can see.
+- Start a chase is a button beside Crash on both vehicle sheets, for the GC, not an entry in the title bar's menu (M192).
+- Every drain takes a level (M191). A failed stress save, or a poison or disease that drains, takes another from a
+  character already drained, where it used to do nothing. The GC drains an agent by hand, and gives a level back, from
+  the agent's card in the GC Toolkit, no longer the agent's sheet; the card says how many levels are drained.
 - An agent's organization is one field in the Profile, where it was named twice (a typed name there, a list in a panel
   at the Dossier's foot). Pick one of the world's organizations from its list to link it, or type a name the world
   doesn't have. Linked, the Leader box and what the organization gives follow in the Profile, on the Classic sheet's
   Back too.
+- The agent file's Field tab heads the stances and actions from abilities, feats, the Talent and the Specialty
+  "Special Actions", as the actions every character has aren't among them.
 - An action on the agent file's Field tab opens on its source's own words from the book once the GC has imported it,
   the opening sentence set apart. Before that it doesn't open at all, where it used to show the whole of the feat's,
   Talent's or Specialty's written description.
@@ -154,6 +174,11 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
   has a read-out of the roll (an attack's against the target's Defense, unless the GC hides it) and folds the rest under
   Advanced. The attack's options, such as aiming, bracing and flanking, open its fold when the map or gear sets one.
   The attack dialog remembers its fold apart from the other three, which share one.
+- Shorter, wider windows (M196):
+  - A roll dialog's Advanced and What modifies this roll open beside the fields, and the window widens to fit, so Roll
+    stays on the screen. On a screen without the room they open under their titles, as before.
+  - The GC's Action Dice, Request a Roll, Group Check, Start a Dramatic Conflict and Complex Task windows stand in two
+    columns, with the longer explanations in their labels' hover hints. A narrowed window stacks the columns.
 - Fewer options in the roll dialogs, and a modifier guide (M187):
   - The Check type select is gone. Each check is active, secret or passive as the book says (an untyped check is
     active), and the dialog says so under the check when the roll will go to the GC alone. A GC who wants a secret or
@@ -232,7 +257,13 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
   - "The fight's dials", on the GC Toolkit's Settings page: the round's action budget (enforce, warn or off),
     players' movement limits (enforce, warn or off, and "off-turn moves are free"), whether the GC's own characters
     may act through a condition that allows no actions, flat-footed as a fight starts, and who sees the notes for Aim,
-    Brace, Press and the like (everyone, the GC or nobody). Each starts as the system worked before.
+    Brace, Press and the like (everyone, the GC or nobody). Each starts as the system worked before, except the
+    action budget, which starts at off.
+  - The round's half actions are left to the GC by default (M188): the combat tracker shows no dots, the turn panel no
+    pips, and a full-action check with one half action left rolls at once instead of asking to split it over two
+    rounds. Turn "The round's action budget" to Warn or Enforce on the GC Toolkit's Settings page to bring them back.
+  - Fight Defensively after the character has acted, and taking back a Press or Delay after acting, now warn and go
+    through, the GC's call. They're still refused with the action budget at Enforce.
   - With "Show Targets' DC in Attack Estimates" off, a player's attack card says hit or miss and whether it beat, met or
     fell short of the Defense, without the number. The GC still sees it.
 - Running a crowd (M154):
@@ -273,8 +304,7 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
   - It shows what's true now: half actions left, feet moved and what's left of the move and of a Run, the count next
     round, and each condition held with its rounds left and what it bars. Reminders list a Press due, a Ready, an Aim
     and whether it's lost, a Refresh, bleeding, fire, a held breath, a Taunt and a split check to finish.
-  - Each weapon has its shots, an attack button and Reload; Grapple, Disarm, Coup de Grace, Cover Fire, Suppressive
-    Fire, Crouch, Drop Prone and Stand Up are buttons too. Actions the character can't take now are greyed, with the
+  - Each weapon has its shots, an attack button and Reload; Crouch, Drop Prone and Stand Up are buttons too. Actions the character can't take now are greyed, with the
     reason on hover. It opens from the sheet's header, the NPC's Combat tab and the token HUD.
   - Shift-click a weapon to attack with the dialog's defaults and no dialog; a targeting readout's row does the same.
     Dragging a weapon or a panel action to the hotbar makes a macro. Keys open the panel (Alt+T), attack with the
@@ -290,9 +320,23 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
     coming to the front or springing open when minimized, and if you close it, it stays closed until you open it again.
     A player still gets the notice and sound on each of their turns, even with the panel's own setting off.
   - It shows the count, the half actions and whose turn it is in a strip at the top, then the movement, anything that
-    needs attention and the weapons. Special attacks, Move and stance, Prepare and defend, and Initiative fold away,
+    needs attention and the weapons. Move and stance, Prepare and defend, and Initiative fold away,
     each saying in a word what's going on inside (Readied, Prone, Press first…). A fold you open stays open, and a
     Ready or a Press owed opens its fold until it's dealt with. The window opens where you last left it.
+  - It's wide and short now (M193): weapons, what you do, and Initiative stand in three columns, so
+    the folds start open and nothing needs scrolling to. The movement is in the strip at the top, and conditions and
+    reminders run across. A narrowed window puts the columns under one another. Move and stance stands three buttons to
+    a row, without icons, and Withdraw is with the stances.
+  - Its special attacks have moved to the targeting readout (M197), and Suppressive Fire is in a firearm's attack window.
+    The "Slowed by terrain" and "Stand Off" buttons are gone, since both are counted for you. Offer stand offs is under
+    Prepare and defend.
+- Special attacks on the targeting readout (M197):
+  - Target a token and the readout beside it offers Grapple, Disarm, Cover Fire and Coup de Grace where they can reach.
+    Each opens the attack window with the action and a weapon picked. Coup de Grace is greyed on an adjacent target who
+    isn't helpless, and Disarm on one holding nothing; hover to see why.
+  - The GC can right-click a combatant in the tracker for "Slowed by terrain (−2)", where the map doesn't count it.
+  - A grapple or a melee disarm reaches a Large opponent next to you, and a Coup de Grace is offered only on an adjacent
+    one.
 - Applying hits (M152):
   - Players apply their own hits from the damage card, and hits on their own characters from the GC's, through the
     GC's client. A world setting turns this off, or applies a player's hit as the damage is rolled. Areas, cover,
@@ -964,6 +1008,15 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
   - Enter takes the step's main action, and the face-off stacks its two sides in a narrow window.
 
 ### Gear
+- Each row of the agent file's Gear list shows whether the item is carried, worn or left behind, in play as well as edit
+  mode. A tap steps it along: carried, then worn if it can be worn, then left behind, then carried again. New gear
+  starts carried. Armor, and the helmet, shield or gas mask it comes with, starts worn unless the agent already wears
+  something in that slot.
+- Carried, worn and in hand agree wherever they're changed. Gear put on is carried, and gear left behind is taken off and
+  a drawn weapon stowed, from the Classic sheet's ticks and the item's own window as from the agent file's button. Armor
+  kept from one mission to the next (Long-Term Gear), or whose details are left for later, isn't worn until it's put on.
+- The Gear list's ⋮ menu is gone. Edit mode's dropdown for where an item came from is now drawn as a dropdown, sized
+  to its choice, and a long name wraps instead of being cut short.
 - Gear, weapons, armor, vehicles, gadget mechanisms, upgrades and ammunition compendiums, with their rules
   as data (M4, M28, M42).
 - Gear in the field: readying weapons, night vision and thermal optics, armor under clothes, field medicine,

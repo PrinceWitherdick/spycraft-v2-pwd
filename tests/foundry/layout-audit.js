@@ -17,7 +17,10 @@
  *  - a heading's button: a boxed button in a heading ruled underneath stands at least RULE_CLEARANCE above the rule.
  *    `off` is how far short of it the button falls;
  *  - a stack of fields: a boxed field or control with another under it (two selects in a form's rows) stands at least
- *    STACK_GAP above it, so their edges don't touch. `off` is how far short of it the gap falls.
+ *    STACK_GAP above it, so their edges don't touch. `off` is how far short of it the gap falls;
+ *  - a scroller's sides: a box that scrolls (up and down, or both ways) holds what's in it to its width, so it draws no
+ *    sideways scrollbar. A box made to scroll up and down scrolls sideways too in CSS, so a row a pixel too wide or a
+ *    fold's turned caret gets a scrollbar. `off` is how far its contents stand past its width, in whole pixels.
  *
  * Each finding is { kind, path, text, off }, with `off` in CSS pixels and + meaning the words sit low. Words
  * are centred on their capitals (or on the x-height, for all-lowercase words), found from the font's own
@@ -26,7 +29,7 @@
 
 /** How far off each kind may sit, in CSS pixels (the skill's limits; docs/design/classic-style.md). A field's
 neighbour is held to its height, + meaning the neighbour is taller. */
-export const LIMITS = { chip: 1, row: 1.5, tick: 1.5, line: 1, field: 1, foot: 1, edge: 1, rule: 0, stack: 0 };
+export const LIMITS = { chip: 1, row: 1.5, tick: 1.5, line: 1, field: 1, foot: 1, edge: 1, rule: 0, stack: 0, sideways: 0 };
 
 /** The least gap between a heading's button and the rule under the heading, in CSS pixels. */
 export const RULE_CLEARANCE = 2;
@@ -186,15 +189,57 @@ function textLines(el) {
 }
 
 /**
+ * What stands furthest past a scroller's content box on the right, for a sideways finding: an in-flow box's margin
+ * edge, or a placed or turned box's own edge, and words wider than their box. A scroller counts its end padding after
+ * its in-flow content, so a row reaching into that padding already scrolls.
+ */
+function overhang(scroller) {
+	const style = getComputedStyle(scroller);
+	const box = scroller.getBoundingClientRect();
+	const content = box.left + scroller.clientLeft + scroller.clientWidth - parseFloat(style.paddingRight);
+	const reach = [];
+	// A box that clips what's in it (a screen reader's words) holds them in.
+	const clipped = (el) => {
+		for (let up = el.parentElement; up && up !== scroller; up = up.parentElement) if (getComputedStyle(up).overflowX !== "visible") return true;
+		return false;
+	};
+	for (const el of scroller.querySelectorAll("*")) {
+		if (!visible(el) || clipped(el)) continue;
+		const cs = getComputedStyle(el);
+		const placed = /absolute|fixed/.test(cs.position) || turned(el, scroller);
+		const rect = el.getBoundingClientRect();
+		reach.push({ el, right: rect.right + (placed ? 0 : Math.max(0, parseFloat(cs.marginRight) || 0)) });
+		// A placed ::before or ::after (a Classic button's press square) reaches as far as its right offset lets it.
+		if (cs.position !== "static") {
+			for (const which of ["::before", "::after"]) {
+				const ps = getComputedStyle(el, which);
+				if (ps.content === "none" || ps.position !== "absolute" || !ps.right.endsWith("px")) continue;
+				reach.push({ el, right: rect.right - parseFloat(cs.borderRightWidth) - parseFloat(ps.right), pseudo: which });
+			}
+		}
+		if (cs.overflowX !== "visible") continue;
+		for (const node of ownText(el)) {
+			const range = document.createRange();
+			range.selectNodeContents(node);
+			reach.push({ el, right: range.getBoundingClientRect().right, words: true });
+		}
+	}
+	const past = reach.filter((entry) => entry.right > content + 0.01).sort((a, b) => b.right - a.right).slice(0, 3);
+	return past.map(({ el, right, words, pseudo }) => `${path(el)}${words ? " (its words)" : pseudo ?? ""} +${Math.round((right - content) * 100) / 100}px`).join("; ") || "nothing past its content box";
+}
+
+/**
  * Every place under `root` whose words sit further off their middle than LIMITS allows.
  * @param {Element} root
  * @param {{ all?: boolean }} [options]  all: report every measurement, not only those over the limits.
- * @returns {{ kind: string, path: string, text: string, off: number }[]}
+ * @returns {{ kind: string, path: string, text: string, off: number, over: boolean }[]} `over`: past its limit, which the
+ *   rounded `off` can't always say.
  */
 export function auditLayout(root, { all = false } = {}) {
 	const found = [];
 	const report = (kind, el, text, off) => {
-		if ((all || Math.abs(off) > LIMITS[kind]) && !turned(el, root)) found.push({ kind, path: path(el), text, off: round(off) });
+		const over = Math.abs(off) > LIMITS[kind];
+		if ((all || over) && !turned(el, root)) found.push({ kind, path: path(el), text, off: round(off), over });
 	};
 	for (const el of root.querySelectorAll("*")) {
 		if (!visible(el) || el.matches(`${GLYPH}, ${TICK}`) || el.closest("svg")) continue;
@@ -366,6 +411,16 @@ export function auditLayout(root, { all = false } = {}) {
 		if (gap > STACK_REACH) continue;
 		const name = (el) => (el.tagName === "SELECT" ? el.selectedOptions[0]?.textContent : el.value || el.textContent)?.trim() || el.getAttribute("aria-label") || el.tagName.toLowerCase();
 		report("stack", lower.el, `"${name(lower.el).slice(0, 30)}" ${round(gap)}px under "${name(upper.el).slice(0, 30)}"`, Math.max(0, STACK_GAP - gap));
+	}
+	// A scroller draws no sideways scrollbar: what's in it stays inside its width (CLAUDE.md, "Layout"). A field scrolls its
+	// own words, so it's left out. The browser draws the bar when the rounded scrollWidth passes the rounded clientWidth, so
+	// that's the test. (The smoke browser hides its scrollbars, so the bar's height can't be read instead.)
+	for (const el of [root, ...root.querySelectorAll("*")]) {
+		// Nearly every box is ruled out by its widths, before its style need be worked out.
+		if (!all && el.scrollWidth <= el.clientWidth) continue;
+		if (!visible(el) || el.matches("textarea, select, input") || !/auto|scroll/.test(getComputedStyle(el).overflowX)) continue;
+		const over = el.scrollWidth - el.clientWidth;
+		if (over > 0 || all) report("sideways", el, `scrolls ${over}px sideways${over > 0 ? `: ${overhang(el)}` : ""}`, over);
 	}
 	return found;
 }
