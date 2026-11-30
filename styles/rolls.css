@@ -21,6 +21,48 @@
 	gap: 0.35rem;
 }
 
+/* A wide form's columns (M196), and the turn panel's (M193): side by side while each has its least width, else under
+one another. A window sets its own gaps and widths on --spycraft-columns-*. */
+.spycraft-form-columns {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	gap: var(--spycraft-columns-gap, 0.75rem 1.25rem);
+}
+
+.spycraft-form-columns__column {
+	display: flex;
+	flex: var(--spycraft-columns-flex, 1 1 20rem);
+	flex-direction: column;
+	gap: var(--spycraft-columns-row-gap, 0.5rem);
+	min-width: 0;
+}
+
+.spycraft-form-columns__column > :is(.form-group, fieldset) {
+	margin: 0;
+}
+
+/* A Complex Task's fields, two to a row (M196). */
+.spycraft-complex-dialog__fields {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+	align-items: start;
+	gap: 0.5rem 1.25rem;
+}
+
+.spycraft-complex-dialog__fields > .form-group {
+	margin: 0;
+}
+
+.spycraft-complex-dialog__fields > .form-group > label {
+	line-height: 1.2;
+}
+
+.spycraft-complex-dialog .spycraft-complex-dialog__tick {
+	font-size: var(--font-size-14, 0.875rem);
+	min-height: var(--input-height);
+}
+
 .spycraft-check-dialog fieldset {
 	display: flex;
 	flex-wrap: wrap;
@@ -126,16 +168,17 @@
 	--spycraft-check-muted: color-mix(in srgb, currentColor 72%, transparent);
 }
 
-/* On a screen too short for the open fold, core stops the window at the screen's foot and clips its content
-(.window-content doesn't scroll), so the dialog's content scrolls above the Roll button, which stays in reach. */
-.application:has(.spycraft-check-dialog--quick) .dialog-form {
+/* A tall dialog's root is marked spycraft-dialog-scroll. On a screen too short for it (or for its open fold), core stops
+the window at the screen's foot and clips its content (.window-content doesn't scroll), so the dialog's content scrolls
+above the Roll button, which stays in reach. */
+.application:has(.spycraft-dialog-scroll) .dialog-form {
 	display: flex;
 	flex: 1 1 auto;
 	flex-direction: column;
 	min-height: 0;
 }
 
-.application .dialog-content:has(> .spycraft-check-dialog--quick) {
+.application .dialog-content:has(> .spycraft-dialog-scroll) {
 	flex: 1 1 auto;
 	min-height: 0;
 	overflow-y: auto;
@@ -241,6 +284,62 @@ with an amber edge. */
 	font-size: var(--font-size-12, 0.75rem);
 }
 
+/* The fields and the read-out, in one column. */
+.spycraft-check-dialog__main {
+	display: flex;
+	flex-direction: column;
+	gap: 0.35rem;
+	min-width: 0;
+}
+
+/*
+ * An open fold's content beside the fields (M196; module/actions/check-dialog.js fitFolds names the folds in
+ * data-beside and sets their columns). The details has no box of its own, so its title keeps its place under the read-out, where it was
+ * clicked, while its content takes a column the dialog's whole height. The last row takes what the column has over.
+ */
+.spycraft-check-dialog--quick[data-beside] {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) var(--spycraft-beside);
+	grid-template-rows: auto auto auto 1fr;
+	column-gap: var(--spycraft-beside-gap);
+}
+
+.spycraft-check-dialog--quick[data-beside] > *,
+.spycraft-check-dialog--quick[data-beside] > details > summary {
+	grid-column: 1;
+}
+
+.spycraft-check-dialog--quick[data-beside~="advanced"] > .spycraft-check-dialog__advanced,
+.spycraft-check-dialog--quick[data-beside~="guide"] > .spycraft-check-dialog__guide {
+	display: contents;
+}
+
+.spycraft-check-dialog--quick[data-beside~="advanced"] > .spycraft-check-dialog__advanced > summary,
+.spycraft-check-dialog--quick[data-beside~="guide"] > .spycraft-check-dialog__guide > summary {
+	border-top: 1px solid var(--spycraft-rule);
+}
+
+.spycraft-check-dialog--quick[data-beside~="advanced"] > .spycraft-check-dialog__advanced::details-content,
+.spycraft-check-dialog--quick[data-beside~="guide"] > .spycraft-check-dialog__guide::details-content {
+	grid-column: 2;
+	grid-row: 1 / -1;
+	min-width: 0;
+	/* A title trimmed to its capitals stands a hair above its box, which the content's own box would cut off. */
+	padding-block-start: 3px;
+	padding-inline-start: 12px;
+	border-inline-start: 1px solid var(--spycraft-rule);
+}
+
+.spycraft-check-dialog--quick[data-beside="advanced guide"] > .spycraft-check-dialog__guide::details-content {
+	grid-column: 3;
+}
+
+/* The caret points back from the column it opened. */
+.spycraft-check-dialog--quick[data-beside~="advanced"] > .spycraft-check-dialog__advanced[open] > summary::after,
+.spycraft-check-dialog--quick[data-beside~="guide"] > .spycraft-check-dialog__guide[open] > summary::after {
+	rotate: 180deg;
+}
+
 /* The fold, and the modifier guide's (M187): a rule above, the title (and the fold's count) in one row. The caret is
 every fold's (agent-sheet-sections.css), at the right end and turning down as it opens (still under
 prefers-reduced-motion); the Advanced fold's count stands just before it. */
@@ -302,6 +401,7 @@ prefers-reduced-motion); the Advanced fold's count stands just before it. */
 }
 
 .spycraft-check-dialog__guide-table td:last-child {
+	white-space: nowrap;
 	color: var(--spycraft-check-muted);
 }
 
@@ -886,9 +986,16 @@ the border instead. */
 	font-size: 0.85rem;
 }
 
+.spycraft-gc-dice .spycraft-gc-dice__columns {
+	--spycraft-columns-gap: 0.9rem 1.25rem;
+	--spycraft-columns-row-gap: 0.9rem;
+}
+
+/* The agents two to a row while there's room (M196). */
 .spycraft-gc-dice .spycraft-gc-dice__agents {
-	display: flex;
-	flex-direction: column;
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+	column-gap: 1.25rem;
 }
 
 .spycraft-gc-dice .spycraft-gc-dice__agents > li {
@@ -1091,13 +1198,15 @@ clear of the clip. */
 	gap: 0.35rem;
 }
 
-/* Five agents show at a time; the rest scroll. */
+/* Five agents show at a time; the rest scroll. A Group Check's lists too (M196). */
+.spycraft-group-check .spycraft-group-check__agents,
 .spycraft-roll-request .spycraft-roll-request__agents {
 	--spycraft-agent-row: 2rem;
 	max-height: calc(5 * var(--spycraft-agent-row) + 4 * 0.25rem);
 	overflow-y: auto;
 }
 
+.spycraft-group-check .spycraft-group-check__agents li,
 .spycraft-roll-request .spycraft-roll-request__agents li {
 	flex: none;
 	height: var(--spycraft-agent-row);
@@ -1110,6 +1219,18 @@ clear of the clip. */
 
 .spycraft-roll-request .spycraft-page > .hint {
 	margin: 0;
+}
+
+/* The DC, and Hide from players beside it. */
+.spycraft-roll-request .form-fields:has(> .spycraft-checkbox) {
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+}
+
+.spycraft-roll-request .form-fields:has(> .spycraft-checkbox) > input {
+	flex: 1;
+	min-width: 0;
 }
 
 .spycraft-roll-request .form-group > .hint {

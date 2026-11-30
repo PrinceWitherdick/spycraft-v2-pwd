@@ -1,26 +1,30 @@
 {{!-- The save dialog as a quick roll (M185, on M184's pattern): the DC, one modifier and a read-out, with the rest under
 an Advanced fold. Every field keeps its name, type and values. M187: the discretionary field went; the modifier guide
 lists what counts. --}}
-<div class="spycraft-check-dialog spycraft-check-dialog--quick">
-	{{> spycraft-request-note}}
+<div class="spycraft-check-dialog spycraft-check-dialog--quick spycraft-dialog-scroll">
+	{{!-- The fields and the read-out; an open fold's content stands beside them (M196). --}}
+	<div class="spycraft-check-dialog__main">
+		{{> spycraft-request-note}}
 
-	<div class="form-group">
-		{{#if request}}
-		<label>{{localize "spycraft.check.dc"}}</label>
-		<div class="form-fields"><span class="spycraft-request-note__dc">{{request.dc}}</span></div>
-		{{else}}
-		<label for="spycraft-save-dc">{{localize "spycraft.check.dc"}}</label>
-		<div class="form-fields"><input id="spycraft-save-dc" type="number" name="dc" step="1" placeholder="{{localize 'spycraft.check.dcUnknown'}}"></div>
-		{{/if}}
+		<div class="form-group">
+			{{#if request}}
+			<label>{{localize "spycraft.check.dc"}}</label>
+			<div class="form-fields"><span class="spycraft-request-note__dc">{{request.dc}}</span></div>
+			{{else}}
+			<label for="spycraft-save-dc">{{localize "spycraft.check.dc"}}</label>
+			<div class="form-fields"><input id="spycraft-save-dc" type="number" name="dc" step="1" placeholder="{{localize 'spycraft.check.dcUnknown'}}"></div>
+			{{/if}}
+		</div>
+
+		<div class="form-group">
+			<label for="spycraft-save-unnamed"><span data-tooltip="{{localize 'spycraft.check.modifierHintSave'}}">{{localize "spycraft.check.modifier"}}</span></label>
+			<div class="form-fields"><input id="spycraft-save-unnamed" type="number" name="unnamed" value="0" step="1"></div>
+		</div>
+
+		{{> spycraft-check-readout readoutHint="spycraft.check.readout.hint" noOdds=request}}
 	</div>
 
-	<div class="form-group">
-		<label for="spycraft-save-unnamed"><span data-tooltip="{{localize 'spycraft.check.modifierHintSave'}}">{{localize "spycraft.check.modifier"}}</span></label>
-		<div class="form-fields"><input id="spycraft-save-unnamed" type="number" name="unnamed" value="0" step="1"></div>
-	</div>
 	{{> spycraft-modifier-guide}}
-
-	{{> spycraft-check-readout readoutHint="spycraft.check.readout.hint" noOdds=request}}
 
 	<details class="spycraft-check-dialog__advanced">
 		<summary><span class="spycraft-check-dialog__advanced-title">{{localize "spycraft.check.advanced"}}</span><span class="spycraft-check-dialog__advanced-count"></span></summary>

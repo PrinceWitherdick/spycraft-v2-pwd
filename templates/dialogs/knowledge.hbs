@@ -1,51 +1,55 @@
 {{!-- The Knowledge check dialog as a quick roll (M185, on M184's pattern): what it's for, the DC, one modifier and a
 read-out, with the rest under an Advanced fold. Every field keeps its name, type and values. M187: the named modifier
 fields went; the modifier guide lists what counts. --}}
-<div class="spycraft-check-dialog spycraft-check-dialog--quick">
-	<p class="hint">{{localize "spycraft.check.knowledgeHint"}}</p>
+<div class="spycraft-check-dialog spycraft-check-dialog--quick spycraft-dialog-scroll">
+	{{!-- The fields and the read-out; an open fold's content stands beside them (M196). --}}
+	<div class="spycraft-check-dialog__main">
+		<p class="hint">{{localize "spycraft.check.knowledgeHint"}}</p>
 
-	{{> spycraft-request-note}}
+		{{> spycraft-request-note}}
 
-	<div class="form-group">
-		<label for="spycraft-knowledge-kind"><span data-tooltip="{{localize 'spycraft.knowledge.kindHint'}}">{{localize "spycraft.knowledge.kind"}}</span></label>
-		<div class="form-fields">
-			<select id="spycraft-knowledge-kind" name="kind">
-				{{selectOptions kindOptions valueAttr="value" labelAttr="label"}}
-			</select>
+		<div class="form-group">
+			<label for="spycraft-knowledge-kind"><span data-tooltip="{{localize 'spycraft.knowledge.kindHint'}}">{{localize "spycraft.knowledge.kind"}}</span></label>
+			<div class="form-fields">
+				<select id="spycraft-knowledge-kind" name="kind">
+					{{selectOptions kindOptions valueAttr="value" labelAttr="label"}}
+				</select>
+			</div>
 		</div>
+
+		<div class="form-group">
+			{{#if request}}
+			<label>{{localize "spycraft.check.dc"}}</label>
+			<div class="form-fields"><span class="spycraft-request-note__dc">{{request.dc}}</span></div>
+			{{else if fixedDc}}
+			<label>{{localize "spycraft.check.dc"}}</label>
+			<div class="form-fields"><span class="spycraft-request-note__dc">{{fixedDc}}</span></div>
+			{{else}}
+			<label for="spycraft-knowledge-dc">{{localize "spycraft.check.dc"}}</label>
+			<div class="form-fields">
+				<select id="spycraft-knowledge-dc" name="dc">
+					<option value="">{{localize "spycraft.check.dcUnknown"}}</option>
+					<option value="10">{{localize "spycraft.check.knowledgeDc.10"}}</option>
+					<option value="20">{{localize "spycraft.check.knowledgeDc.20"}}</option>
+					<option value="30">{{localize "spycraft.check.knowledgeDc.30"}}</option>
+					<option value="40">{{localize "spycraft.check.knowledgeDc.40"}}</option>
+					<option value="50">{{localize "spycraft.check.knowledgeDc.50"}}</option>
+				</select>
+			</div>
+			{{/if}}
+		</div>
+
+		<div class="form-group">
+			<label for="spycraft-knowledge-unnamed"><span data-tooltip="{{localize 'spycraft.check.modifierHintKnowledge'}}">{{localize "spycraft.check.modifier"}}</span></label>
+			<div class="form-fields">
+				<input id="spycraft-knowledge-unnamed" type="number" name="unnamed" value="0" step="1">
+			</div>
+		</div>
+
+		{{> spycraft-check-readout readoutHint="spycraft.check.readout.hint" noOdds=(or request fixedDc)}}
 	</div>
 
-	<div class="form-group">
-		{{#if request}}
-		<label>{{localize "spycraft.check.dc"}}</label>
-		<div class="form-fields"><span class="spycraft-request-note__dc">{{request.dc}}</span></div>
-		{{else if fixedDc}}
-		<label>{{localize "spycraft.check.dc"}}</label>
-		<div class="form-fields"><span class="spycraft-request-note__dc">{{fixedDc}}</span></div>
-		{{else}}
-		<label for="spycraft-knowledge-dc">{{localize "spycraft.check.dc"}}</label>
-		<div class="form-fields">
-			<select id="spycraft-knowledge-dc" name="dc">
-				<option value="">{{localize "spycraft.check.dcUnknown"}}</option>
-				<option value="10">{{localize "spycraft.check.knowledgeDc.10"}}</option>
-				<option value="20">{{localize "spycraft.check.knowledgeDc.20"}}</option>
-				<option value="30">{{localize "spycraft.check.knowledgeDc.30"}}</option>
-				<option value="40">{{localize "spycraft.check.knowledgeDc.40"}}</option>
-				<option value="50">{{localize "spycraft.check.knowledgeDc.50"}}</option>
-			</select>
-		</div>
-		{{/if}}
-	</div>
-
-	<div class="form-group">
-		<label for="spycraft-knowledge-unnamed"><span data-tooltip="{{localize 'spycraft.check.modifierHintKnowledge'}}">{{localize "spycraft.check.modifier"}}</span></label>
-		<div class="form-fields">
-			<input id="spycraft-knowledge-unnamed" type="number" name="unnamed" value="0" step="1">
-		</div>
-	</div>
 	{{> spycraft-modifier-guide}}
-
-	{{> spycraft-check-readout readoutHint="spycraft.check.readout.hint" noOdds=(or request fixedDc)}}
 
 	<details class="spycraft-check-dialog__advanced">
 		<summary><span class="spycraft-check-dialog__advanced-title">{{localize "spycraft.check.advanced"}}</span><span class="spycraft-check-dialog__advanced-count"></span></summary>

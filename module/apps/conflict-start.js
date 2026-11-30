@@ -184,7 +184,7 @@ export async function askNewConflict(preset = {}) {
 		],
 		candidates
 	}, t("spycraft.conflict.newTitle"), {
-		label: t("spycraft.conflict.start"), icon: "fa-solid fa-chess-knight", okIcon: "fa-solid fa-flag", width: 520,
+		label: t("spycraft.conflict.start"), icon: "fa-solid fa-chess-knight", okIcon: "fa-solid fa-flag", width: 880,
 		render: (_event, dialog) => wireDialog(dialog.element)
 	});
 	if (!form) return null;

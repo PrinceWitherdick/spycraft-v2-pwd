@@ -5,72 +5,76 @@ set something there. M187: the player picks no mode; the check's row sets it (a 
 and the mode note says when the roll posts blind. A `data-option` control is
 shown only when the chosen check takes it (module/rules/check-options.js), and put back to its standard value when
 hidden. The modifier guide lists what the game counts. --}}
-<div class="spycraft-check-dialog spycraft-check-dialog--quick">
-	{{> spycraft-request-note}}
-	{{#if forceMode}}<p class="hint">{{forceModeHint}}</p>{{/if}}
+<div class="spycraft-check-dialog spycraft-check-dialog--quick spycraft-dialog-scroll">
+	{{!-- The fields and the read-out; an open fold's content stands beside them (M196). --}}
+	<div class="spycraft-check-dialog__main">
+		{{> spycraft-request-note}}
+		{{#if forceMode}}<p class="hint">{{forceModeHint}}</p>{{/if}}
 
-	<div class="form-group">
-		<label for="spycraft-check-choice">{{localize "spycraft.check.check"}}</label>
-		<div class="form-fields">
-			<select id="spycraft-check-choice" name="check">
-				{{selectOptions checkOptions selected=checkChoice valueAttr="value" labelAttr="label"}}
-			</select>
+		<div class="form-group">
+			<label for="spycraft-check-choice">{{localize "spycraft.check.check"}}</label>
+			<div class="form-fields">
+				<select id="spycraft-check-choice" name="check">
+					{{selectOptions checkOptions selected=checkChoice valueAttr="value" labelAttr="label"}}
+				</select>
+			</div>
 		</div>
-	</div>
 
-	{{#if focusSkill}}
-	<div class="form-group">
-		<label for="spycraft-check-focus"><span data-tooltip="{{localize 'spycraft.check.focusHint'}}">{{localize "spycraft.check.focus"}}</span></label>
-		<div class="form-fields">
-			<select id="spycraft-check-focus" name="focus">
-				{{selectOptions focusOptions selected=focusChoice valueAttr="value" labelAttr="label"}}
-			</select>
-		</div>
-	</div>
-	{{/if}}
-	{{!-- What the game decided of the check's mode, filled when the roll would be hidden. --}}
-	<p class="hint spycraft-check-dialog__mode-note" hidden></p>
-
-	<div class="form-group">
-		{{#if request}}
-		<label>{{localize "spycraft.check.dc"}}</label>
-		<div class="form-fields"><span class="spycraft-request-note__dc">{{request.dc}}</span>{{#each dialogParts}}{{{fields}}}{{/each}}</div>
-		{{else}}
-		<label for="spycraft-check-dc">{{localize "spycraft.check.dc"}}</label>
-		<div class="form-fields">
-			<input id="spycraft-check-dc" type="number" name="dc" value="{{dc}}" step="1" placeholder="{{localize 'spycraft.check.dcUnknown'}}">
-			{{!-- Parts from elsewhere (registerCheckDialogPart in module/actions/check.js), such as a Chapter 2 table's button. --}}
-			{{#each dialogParts}}{{{fields}}}{{/each}}
+		{{#if focusSkill}}
+		<div class="form-group">
+			<label for="spycraft-check-focus"><span data-tooltip="{{localize 'spycraft.check.focusHint'}}">{{localize "spycraft.check.focus"}}</span></label>
+			<div class="form-fields">
+				<select id="spycraft-check-focus" name="focus">
+					{{selectOptions focusOptions selected=focusChoice valueAttr="value" labelAttr="label"}}
+				</select>
+			</div>
 		</div>
 		{{/if}}
-		{{#if campaignDc}}<p class="hint">{{campaignDc}}</p>{{/if}}
-		{{#unless request}}
-		{{#each dialogParts}}{{#if hint}}<p class="hint {{hint}}"></p>{{/if}}{{/each}}
-		{{/unless}}
-	</div>
+		{{!-- What the game decided of the check's mode, filled when the roll would be hidden. --}}
+		<p class="hint spycraft-check-dialog__mode-note" hidden></p>
 
-	<div class="form-group">
-		<label for="spycraft-check-unnamed"><span data-tooltip="{{localize 'spycraft.check.modifierHint'}}">{{localize "spycraft.check.modifier"}}</span></label>
-		<div class="form-fields">
-			<input id="spycraft-check-unnamed" type="number" name="{{quickModifier.name}}" value="0"{{#if quickModifier.range}} min="{{quickModifier.range.min}}" max="{{quickModifier.range.max}}"{{/if}} step="1">
+		<div class="form-group">
+			{{#if request}}
+			<label>{{localize "spycraft.check.dc"}}</label>
+			<div class="form-fields"><span class="spycraft-request-note__dc">{{request.dc}}</span>{{#each dialogParts}}{{{fields}}}{{/each}}</div>
+			{{else}}
+			<label for="spycraft-check-dc">{{localize "spycraft.check.dc"}}</label>
+			<div class="form-fields">
+				<input id="spycraft-check-dc" type="number" name="dc" value="{{dc}}" step="1" placeholder="{{localize 'spycraft.check.dcUnknown'}}">
+				{{!-- Parts from elsewhere (registerCheckDialogPart in module/actions/check.js), such as a Chapter 2 table's button. --}}
+				{{#each dialogParts}}{{{fields}}}{{/each}}
+			</div>
+			{{/if}}
+			{{#if campaignDc}}<p class="hint">{{campaignDc}}</p>{{/if}}
+			{{#unless request}}
+			{{#each dialogParts}}{{#if hint}}<p class="hint {{hint}}"></p>{{/if}}{{/each}}
+			{{/unless}}
 		</div>
+
+		<div class="form-group">
+			<label for="spycraft-check-unnamed"><span data-tooltip="{{localize 'spycraft.check.modifierHint'}}">{{localize "spycraft.check.modifier"}}</span></label>
+			<div class="form-fields">
+				<input id="spycraft-check-unnamed" type="number" name="{{quickModifier.name}}" value="0"{{#if quickModifier.range}} min="{{quickModifier.range.min}}" max="{{quickModifier.range.max}}"{{/if}} step="1">
+			</div>
+		</div>
+
+		{{!-- What the game set for this roll stays in view, above the fold. --}}
+		{{#if retry}}
+		<div class="spycraft-check-dialog__live">
+			<label class="checkbox"><input id="spycraft-check-retry" type="checkbox" name="retry"{{#if retry.checked}} checked{{/if}}> <span>{{localize "spycraft.check.retry.label"}}</span></label>
+			<span class="spycraft-check-dialog__live-note">{{retry.hint}}</span>
+		</div>
+		{{/if}}
+		{{#if target}}
+		<div class="spycraft-check-dialog__live" data-option="useDisposition">
+			<label class="checkbox"><input id="spycraft-check-disposition" type="checkbox" name="useDisposition" checked> <span data-tooltip="{{localize 'spycraft.disposition.useOnCheckHint'}}">{{localize "spycraft.disposition.useOnCheck" name=target.name grade=target.grade}}</span></label>
+		</div>
+		{{/if}}
+
+		{{> spycraft-check-readout readoutHint="spycraft.check.readout.hint" noOdds=request}}
 	</div>
+
 	{{> spycraft-modifier-guide}}
-
-	{{!-- What the game set for this roll stays in view, above the fold. --}}
-	{{#if retry}}
-	<div class="spycraft-check-dialog__live">
-		<label class="checkbox"><input id="spycraft-check-retry" type="checkbox" name="retry"{{#if retry.checked}} checked{{/if}}> <span>{{localize "spycraft.check.retry.label"}}</span></label>
-		<span class="spycraft-check-dialog__live-note">{{retry.hint}}</span>
-	</div>
-	{{/if}}
-	{{#if target}}
-	<div class="spycraft-check-dialog__live" data-option="useDisposition">
-		<label class="checkbox"><input id="spycraft-check-disposition" type="checkbox" name="useDisposition" checked> <span data-tooltip="{{localize 'spycraft.disposition.useOnCheckHint'}}">{{localize "spycraft.disposition.useOnCheck" name=target.name grade=target.grade}}</span></label>
-	</div>
-	{{/if}}
-
-	{{> spycraft-check-readout readoutHint="spycraft.check.readout.hint" noOdds=request}}
 
 	<details class="spycraft-check-dialog__advanced">
 		<summary><span class="spycraft-check-dialog__advanced-title">{{localize "spycraft.check.advanced"}}</span><span class="spycraft-check-dialog__advanced-count"></span></summary>

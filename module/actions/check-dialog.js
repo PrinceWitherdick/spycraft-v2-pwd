@@ -6,6 +6,7 @@
  * bonus comes from, and Table 7.1's odds against the DC (p399), or whether a check taken as 10 or 20 meets it (p99–100).
  */
 import { modifierLabel } from "../chat/check-card.js";
+import { screenWidth } from "../dialogs.js";
 import { signed, t } from "../i18n.js";
 import { offStandard, readoutFormula, takeOutcome } from "../rules/check-readout.js";
 import { chanceOfSuccess } from "../rules/core-tables.js";
@@ -32,6 +33,44 @@ function hiddenWithin(element, within) {
  */
 const controlsIn = (element) => [...element.querySelectorAll("[name]")]
 	.filter((control) => control.type !== "hidden" && control.tagName !== "BUTTON");
+
+/** How wide an open fold's content stands beside the fields, and the gap before it: the columns styles/rolls.css draws. */
+const SIDE_WIDTHS = { advanced: 400, guide: 432 };
+const SIDE_GAP = 24;
+
+/** Each roll dialog's width with nothing open, by its root. */
+const baseWidths = new WeakMap();
+
+/**
+ * Fit a roll dialog's window to its open folds (M196): each one's content stands in a column of its own beside the
+ * fields while the screen has room for it, so the window widens rather than growing past the screen's foot. With room
+ * for one of two, the Advanced fold has the column and the guide stays under its title. A browser that can't place a
+ * fold's content apart from its title keeps both under it.
+ * @param {HTMLElement} root The dialog's `.spycraft-check-dialog--quick`.
+ * @param {{setPosition?: Function, position?: {width: number}, element?: HTMLElement}|null} dialog
+ * @param {object} [options]
+ * @param {boolean} [options.centre=false] As the dialog opens, so it stands in the middle at its new width.
+ */
+function fitFolds(root, dialog, { centre = false } = {}) {
+	if (!dialog?.setPosition || !root.isConnected) return;
+	if (!baseWidths.has(root)) baseWidths.set(root, Number(dialog.position?.width) || dialog.element?.offsetWidth || 460);
+	const base = baseWidths.get(root);
+	const open = ["advanced", "guide"].filter((part) => root.querySelector(`.spycraft-check-dialog__${part}`)?.open);
+	const room = CSS.supports("selector(details::details-content)") ? screenWidth() : 0;
+	let width = base;
+	const beside = [];
+	for (const part of open) {
+		const wider = width + SIDE_WIDTHS[part] + SIDE_GAP;
+		if (wider > room) continue;
+		width = wider;
+		beside.push(part);
+	}
+	if (beside.length) root.dataset.beside = beside.join(" ");
+	else delete root.dataset.beside;
+	root.style.setProperty("--spycraft-beside", beside.map((part) => `${SIDE_WIDTHS[part]}px`).join(" "));
+	root.style.setProperty("--spycraft-beside-gap", `${SIDE_GAP}px`);
+	dialog.setPosition({ width, height: "auto", ...(centre ? { left: Math.round((window.innerWidth - width) / 2) } : {}) });
+}
 
 /**
  * Wire the Advanced fold: its count, its empty groups, and whether it starts open.
@@ -73,12 +112,13 @@ export function wireAdvancedFold(root, dialog, { setting = SETTINGS.checkAdvance
 		if (fold.open !== open) {
 			byCode = true;
 			fold.open = open;
+			fitFolds(root, dialog, { centre: true });
 		}
 	};
 	fold.addEventListener("toggle", () => {
 		if (byCode) byCode = false;
 		else setSetting(setting, fold.open);
-		dialog?.setPosition?.({ height: "auto" });
+		fitFolds(root, dialog);
 	});
 	return { refresh };
 }
@@ -167,11 +207,12 @@ export function wireModifierGuide(root, dialog) {
 	if (guide.open !== open) {
 		byCode = true;
 		guide.open = open;
+		fitFolds(root, dialog, { centre: true });
 	}
 	guide.addEventListener("toggle", () => {
 		if (byCode) byCode = false;
 		else setSetting(SETTINGS.modifierGuideOpen, guide.open);
-		dialog?.setPosition?.({ height: "auto" });
+		fitFolds(root, dialog);
 	});
 }
 

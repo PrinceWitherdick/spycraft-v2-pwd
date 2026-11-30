@@ -6,6 +6,9 @@
 
 import { adopt, ownerNow } from "./apps/window-owner.js";
 
+/** How wide a window may be on this screen: a small one takes what there is, with a little to spare (M193, M196). */
+export const screenWidth = () => window.innerWidth - 20;
+
 /**
  * The colour scheme a window is drawn in: its own sheet theme (core's sheet configuration), else the applications'
  * scheme from core's UI settings. Null when neither names one (the browser's).

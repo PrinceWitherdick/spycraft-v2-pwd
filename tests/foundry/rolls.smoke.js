@@ -10,7 +10,7 @@ import { rollKnowledgeCheck, rollQuickCheck, rollSkillCheck } from "../../module
 import { promptSave, rollSave } from "../../module/actions/save.js";
 import { cardOutcome } from "../../module/rules/check-card.js";
 import { answerDialog, describe, dialogLog, expect, giveItems, it, lastCard, makeActor, renderSheet, sceneWithTokens, waitFor } from "./harness.js";
-import { RIFLE, agentWithGear, change, fillNext, flagOf, loc, pause, pickHeaderControl, releaseTargets, rendered, setSetting, setting, warnedBy, withDice } from "./helpers.js";
+import { RIFLE, agentWithGear, change, click, fillNext, flagOf, loc, pause, releaseTargets, rendered, setSetting, setting, warnedBy, withDice } from "./helpers.js";
 import { expectClean } from "./sheet-checks.js";
 
 /** A Soldier 2 with 4 ranks of Athletics and some action dice. */
@@ -218,13 +218,13 @@ describe("rolls", () => {
 		await spendAgentDice(actor, 1);
 		expect(actor.system.actionDice.spent).toBe(2);
 
-		// The sheet's header menu spends dice on vitality (p335).
+		// The sheet's Heal vitality spends dice on vitality (p335).
 		await actor.update(actor.system.healthUpdate("vitality", 5));
 		const sheet = await renderSheet(actor);
 		fillNext({ value: 2 });
 		const count = game.messages.size;
 		await withDice([[3, 4], [2, 4]], async () => {
-			pickHeaderControl(sheet, "healVitality");
+			await click(sheet, "[data-action=healVitality]");
 			await waitFor(() => game.messages.size > count, { message: "the healing note" });
 		});
 		expect(actor.system.actionDice.value).toBe(2);
@@ -232,7 +232,7 @@ describe("rolls", () => {
 		// And 2 wound points a die.
 		await actor.update(actor.system.healthUpdate("wounds", 10));
 		fillNext({ value: 1 });
-		pickHeaderControl(sheet, "healWounds");
+		await click(sheet, "[data-action=healWounds]");
 		await waitFor(() => actor.system.wounds.value === 12, { message: "the wounds to heal" });
 		expect(actor.system.actionDice.value).toBe(1);
 		expect(actor.system.actionDice.spent, "the dice healed with").toBe(5);
@@ -471,9 +471,13 @@ describe("rolls", () => {
 		expectClean(card, "the NPC group's card");
 
 		await squad.update({ "system.qualities": [{ key: "uncoordinated", rank: 1 }] });
+		// The card is posted before its window closes; opened again too soon, it's the one on its way out.
+		await waitFor(() => !foundry.applications.instances.has(app.id), { message: "the first window closed" });
 		app = await open();
 		change(app.element.querySelector("[name=mode]"), "cooperative");
-		const [squadRow] = app.element.querySelectorAll("input[name^='npcs.'][name$='.include']");
+		// By its token: tokens made together needn't come in the order given, so the squad's row may not be the first.
+		const squadRow = [...app.element.querySelectorAll("input[name^='npcs.'][name$='.include']")]
+			.find((row) => canvas.scene.tokens.get(row.name.split(".")[1])?.actorId === squad.id);
 		squadRow.checked = true;
 		const key = squadRow.name.split(".")[1];
 		app.element.querySelector(`[name=lead][value="${key}"]`).checked = true;
@@ -499,88 +503,84 @@ describe("rolls", () => {
 			return sign ? (sign === "−" ? -1 : 1) * Number(size) : null;
 		};
 		await setSetting("checkAdvancedOpen", false);
-		try {
-			// 5 Acrobatics ranks lend +1 synergy (p99).
-			const actor = await roller();
-			await actor.update({ "system.skills.acrobatics.bought": [4, 1] });
-			await waitFor(() => actor.system.skills.acrobatics.ranks === 5, { message: "5 Acrobatics ranks" });
-			// (a) A plain roll opens with the fold closed, all standard. (b) Take 10 in the closed fold counts as 1 change,
-			// puts 10 in place of the die, and the card takes 10.
-			let seen = null;
-			answerDialog((_dialog, element) => {
-				seen = { open: fold(element).open, count: count(element) };
-				change(element.querySelector("[name=take]"), "10");
-				seen.changed = count(element);
-				seen.formula = formula(element);
-			});
-			const taken = await withDice([[11, 20]], () => rollSkillCheck(actor, "athletics", { check: "swim" }));
-			expect(seen.open, "the fold starts closed").toBe(false);
-			expect(seen.count).toBe(standard);
-			expect(seen.changed).toBe(loc("spycraft.check.advancedCount", { count: 1 }));
-			expect(seen.formula.startsWith("10 + "), seen.formula).toBe(true);
-			expect(stateOf(taken).take).toBe(10);
+		// 5 Acrobatics ranks lend +1 synergy (p99).
+		const actor = await roller();
+		await actor.update({ "system.skills.acrobatics.bought": [4, 1] });
+		await waitFor(() => actor.system.skills.acrobatics.ranks === 5, { message: "5 Acrobatics ranks" });
+		// (a) A plain roll opens with the fold closed, all standard. (b) Take 10 in the closed fold counts as 1 change,
+		// puts 10 in place of the die, and the card takes 10.
+		let seen = null;
+		answerDialog((_dialog, element) => {
+			seen = { open: fold(element).open, count: count(element) };
+			change(element.querySelector("[name=take]"), "10");
+			seen.changed = count(element);
+			seen.formula = formula(element);
+		});
+		const taken = await withDice([[11, 20]], () => rollSkillCheck(actor, "athletics", { check: "swim" }));
+		expect(seen.open, "the fold starts closed").toBe(false);
+		expect(seen.count).toBe(standard);
+		expect(seen.changed).toBe(loc("spycraft.check.advancedCount", { count: 1 }));
+		expect(seen.formula.startsWith("10 + "), seen.formula).toBe(true);
+		expect(stateOf(taken).take).toBe(10);
 
-			// (e) The formula and odds follow the modifier and the synergy; (6) the formula's bonus is the card's, with the
-			// check, synergy and the typed modifier changed (M187: the named modifier fields went, and Swim takes no gear, so
-			// its Gear select is hidden; Multi-tasking asks for its second check, so it isn't ticked here).
-			seen = {};
-			answerDialog((_dialog, element) => {
-				change(element.querySelector("[name=dc]"), "15");
-				seen.plain = { bonus: bonusOf(element), odds: odds(element) };
-				change(element.querySelector("[name=unnamed]"), "3");
-				seen.unnamed = { bonus: bonusOf(element), odds: odds(element) };
-				change(element.querySelector("[name=synergy]"), "");
-				seen.none = bonusOf(element);
-				change(element.querySelector("[name=synergy]"), "acrobatics");
-				seen.acrobatics = bonusOf(element);
-				seen.final = bonusOf(element);
-			});
-			const message = await withDice([[11, 20]], () => rollSkillCheck(actor, "athletics", { check: "swim" }));
-			expect(seen.plain.odds).toContain("%");
-			expect(seen.unnamed.bonus).toBe(seen.plain.bonus + 3);
-			expect(seen.unnamed.odds === seen.plain.odds, "the odds move with the bonus").toBe(false);
-			expect(seen.acrobatics).toBe(seen.none + 1);
-			expect(seen.final, "the read-out's bonus is the card's").toBe(stateOf(message).bonus);
+		// (e) The formula and odds follow the modifier and the synergy; (6) the formula's bonus is the card's, with the
+		// check, synergy and the typed modifier changed (M187: the named modifier fields went, and Swim takes no gear, so
+		// its Gear select is hidden; Multi-tasking asks for its second check, so it isn't ticked here).
+		seen = {};
+		answerDialog((_dialog, element) => {
+			change(element.querySelector("[name=dc]"), "15");
+			seen.plain = { bonus: bonusOf(element), odds: odds(element) };
+			change(element.querySelector("[name=unnamed]"), "3");
+			seen.unnamed = { bonus: bonusOf(element), odds: odds(element) };
+			change(element.querySelector("[name=synergy]"), "");
+			seen.none = bonusOf(element);
+			change(element.querySelector("[name=synergy]"), "acrobatics");
+			seen.acrobatics = bonusOf(element);
+			seen.final = bonusOf(element);
+		});
+		const message = await withDice([[11, 20]], () => rollSkillCheck(actor, "athletics", { check: "swim" }));
+		expect(seen.plain.odds).toContain("%");
+		expect(seen.unnamed.bonus).toBe(seen.plain.bonus + 3);
+		expect(seen.unnamed.odds === seen.plain.odds, "the odds move with the bonus").toBe(false);
+		expect(seen.acrobatics).toBe(seen.none + 1);
+		expect(seen.final, "the read-out's bonus is the card's").toBe(stateOf(message).bonus);
 
-			// (d) The player opening the fold is remembered, and the next dialog opens open.
-			answerDialog(async (_dialog, element) => {
-				fold(element).open = true;
-				await waitFor(() => setting("checkAdvancedOpen") === true, { message: "the fold's state saved" });
-			});
-			await withDice([[11, 20]], () => rollSkillCheck(actor, "athletics", { check: "swim" }));
-			seen = null;
-			answerDialog((_dialog, element) => {
-				seen = fold(element).open;
-			});
-			await withDice([[11, 20]], () => rollSkillCheck(actor, "athletics", { check: "swim" }));
-			expect(seen, "the next dialog opens open").toBe(true);
-			await setSetting("checkAdvancedOpen", false);
+		// (d) The player opening the fold is remembered, and the next dialog opens open.
+		answerDialog(async (_dialog, element) => {
+			fold(element).open = true;
+			await waitFor(() => setting("checkAdvancedOpen") === true, { message: "the fold's state saved" });
+		});
+		await withDice([[11, 20]], () => rollSkillCheck(actor, "athletics", { check: "swim" }));
+		seen = null;
+		answerDialog((_dialog, element) => {
+			seen = fold(element).open;
+		});
+		await withDice([[11, 20]], () => rollSkillCheck(actor, "athletics", { check: "swim" }));
+		expect(seen, "the next dialog opens open").toBe(true);
+		await setSetting("checkAdvancedOpen", false);
 
-			// (c) A box the game ticks inside the fold opens it: a drawn rifle leaves no hand free for a Hands-On check (p103).
-			const gunner = await agentWithGear([RIFLE]);
-			await gunner.items.find((item) => item.name === RIFLE).update({ "system.ready": "drawn" });
-			seen = null;
-			answerDialog((_dialog, element) => {
-				seen = { open: fold(element).open, oneHand: element.querySelector("[name=oneHand]").checked, count: count(element) };
-			});
-			await withDice([[11, 20]], () => rollSkillCheck(gunner, "athletics", { check: "bind" }));
-			expect(seen.oneHand, "One hand ticked").toBe(true);
-			expect(seen.open, "the fold opens by itself").toBe(true);
-			expect(seen.count).toBe(loc("spycraft.check.advancedCount", { count: 1 }));
-			expect(setting("checkAdvancedOpen"), "opened by the game, not saved").toBe(false);
+		// (c) A box the game ticks inside the fold opens it: a drawn rifle leaves no hand free for a Hands-On check (p103).
+		const gunner = await agentWithGear([RIFLE]);
+		await gunner.items.find((item) => item.name === RIFLE).update({ "system.ready": "drawn" });
+		seen = null;
+		answerDialog((_dialog, element) => {
+			seen = { open: fold(element).open, oneHand: element.querySelector("[name=oneHand]").checked, count: count(element) };
+		});
+		await withDice([[11, 20]], () => rollSkillCheck(gunner, "athletics", { check: "bind" }));
+		expect(seen.oneHand, "One hand ticked").toBe(true);
+		expect(seen.open, "the fold opens by itself").toBe(true);
+		expect(seen.count).toBe(loc("spycraft.check.advancedCount", { count: 1 }));
+		expect(setting("checkAdvancedOpen"), "opened by the game, not saved").toBe(false);
 
-			// (f) A GC's request shows no odds. It's closed by the time the dialog is, so nothing is rolled.
-			seen = null;
-			answerDialog((_dialog, element) => {
-				seen = { odds: element.querySelector(".spycraft-check-dialog__odds"), formula: formula(element) };
-			});
-			const request = { message: "m184", dc: 15, hideDc: false, threat: 0, error: 0, modifier: 2, mode: null, stillOpen: () => false };
-			expect(await rollSkillCheck(actor, "athletics", { check: "swim", request }), "nothing rolled").toBeFalsy();
-			expect(seen.odds, "no odds on a request").toBe(null);
-			expect(seen.formula.startsWith("1d20 "), seen.formula).toBe(true);
-		} finally {
-			await setSetting("checkAdvancedOpen", false);
-		}
+		// (f) A GC's request shows no odds. It's closed by the time the dialog is, so nothing is rolled.
+		seen = null;
+		answerDialog((_dialog, element) => {
+			seen = { odds: element.querySelector(".spycraft-check-dialog__odds"), formula: formula(element) };
+		});
+		const request = { message: "m184", dc: 15, hideDc: false, threat: 0, error: 0, modifier: 2, mode: null, stillOpen: () => false };
+		expect(await rollSkillCheck(actor, "athletics", { check: "swim", request }), "nothing rolled").toBeFalsy();
+		expect(seen.odds, "no odds on a request").toBe(null);
+		expect(seen.formula.startsWith("1d20 "), seen.formula).toBe(true);
 	}, { timeout: 30_000 });
 
 	// M185: the Knowledge and save dialogs on M184's pattern. Their read-outs follow the dialog and match the card, their
@@ -594,64 +594,60 @@ describe("rolls", () => {
 		};
 		const count = (element) => element.querySelector(".spycraft-check-dialog__advanced-count").textContent;
 		await setSetting("checkAdvancedOpen", false);
-		try {
-			const actor = await roller();
-			// 5 Acrobatics ranks, so it may lend the Knowledge check synergy (p101).
-			await actor.update({ "system.skills.acrobatics.bought": [4, 1] });
-			// Knowledge: the Modifier and the synergy move the bonus; the card's is the read-out's. (M187 took the
-			// discretionary field away; the synergy select stands in the fold.)
-			let seen = {};
-			answerDialog((_dialog, element) => {
-				seen.open = element.querySelector(".spycraft-check-dialog__advanced").open;
-				seen.plain = bonusOf(element);
-				change(element.querySelector("[name=unnamed]"), "2");
-				seen.unnamed = bonusOf(element);
-				change(element.querySelector("[name=synergy]"), "acrobatics");
-				seen.count = count(element);
-				change(element.querySelector("[name=dc]"), "20");
-				seen.odds = element.querySelector(".spycraft-check-dialog__odds").textContent;
-				seen.final = bonusOf(element);
-			});
-			const knowledge = await withDice([[11, 20]], () => rollKnowledgeCheck(actor));
-			expect(seen.open, "the fold starts closed").toBe(false);
-			expect(seen.unnamed).toBe(seen.plain + 2);
-			expect(seen.count).toBe(loc("spycraft.check.advancedCount", { count: 1 }));
-			expect(seen.odds).toContain("%");
-			expect(seen.final, "the Knowledge read-out's bonus is the card's").toBe(stateOf(knowledge).bonus);
+		const actor = await roller();
+		// 5 Acrobatics ranks, so it may lend the Knowledge check synergy (p101).
+		await actor.update({ "system.skills.acrobatics.bought": [4, 1] });
+		// Knowledge: the Modifier and the synergy move the bonus; the card's is the read-out's. (M187 took the
+		// discretionary field away; the synergy select stands in the fold.)
+		let seen = {};
+		answerDialog((_dialog, element) => {
+			seen.open = element.querySelector(".spycraft-check-dialog__advanced").open;
+			seen.plain = bonusOf(element);
+			change(element.querySelector("[name=unnamed]"), "2");
+			seen.unnamed = bonusOf(element);
+			change(element.querySelector("[name=synergy]"), "acrobatics");
+			seen.count = count(element);
+			change(element.querySelector("[name=dc]"), "20");
+			seen.odds = element.querySelector(".spycraft-check-dialog__odds").textContent;
+			seen.final = bonusOf(element);
+		});
+		const knowledge = await withDice([[11, 20]], () => rollKnowledgeCheck(actor));
+		expect(seen.open, "the fold starts closed").toBe(false);
+		expect(seen.unnamed).toBe(seen.plain + 2);
+		expect(seen.count).toBe(loc("spycraft.check.advancedCount", { count: 1 }));
+		expect(seen.odds).toContain("%");
+		expect(seen.final, "the Knowledge read-out's bonus is the card's").toBe(stateOf(knowledge).bonus);
 
-			// A Reflex save: cover and the Modifier move the bonus; the card's is the read-out's.
-			seen = {};
-			answerDialog((_dialog, element) => {
-				seen.plain = bonusOf(element);
-				change(element.querySelector("[name=cover]"), "2");
-				seen.cover = bonusOf(element);
-				seen.count = count(element);
-				change(element.querySelector("[name=unnamed]"), "-1");
-				change(element.querySelector("[name=dc]"), "15");
-				seen.odds = element.querySelector(".spycraft-check-dialog__odds").textContent;
-				seen.final = bonusOf(element);
-			});
-			const save = await withDice([[11, 20]], () => promptSave(actor, "reflex"));
-			expect(seen.cover > seen.plain, "½ cover helps a Reflex save").toBe(true);
-			expect(seen.count).toBe(loc("spycraft.check.advancedCount", { count: 1 }));
-			expect(seen.odds).toContain("%");
-			expect(seen.final, "the save read-out's bonus is the card's").toBe(stateOf(save).bonus);
+		// A Reflex save: cover and the Modifier move the bonus; the card's is the read-out's.
+		seen = {};
+		answerDialog((_dialog, element) => {
+			seen.plain = bonusOf(element);
+			change(element.querySelector("[name=cover]"), "2");
+			seen.cover = bonusOf(element);
+			seen.count = count(element);
+			change(element.querySelector("[name=unnamed]"), "-1");
+			change(element.querySelector("[name=dc]"), "15");
+			seen.odds = element.querySelector(".spycraft-check-dialog__odds").textContent;
+			seen.final = bonusOf(element);
+		});
+		const save = await withDice([[11, 20]], () => promptSave(actor, "reflex"));
+		expect(seen.cover > seen.plain, "½ cover helps a Reflex save").toBe(true);
+		expect(seen.count).toBe(loc("spycraft.check.advancedCount", { count: 1 }));
+		expect(seen.odds).toContain("%");
+		expect(seen.final, "the save read-out's bonus is the card's").toBe(stateOf(save).bonus);
 
-			// The player opening the save's fold is remembered for the skill check's too: one setting for the three.
-			answerDialog(async (_dialog, element) => {
-				element.querySelector(".spycraft-check-dialog__advanced").open = true;
-				await waitFor(() => setting("checkAdvancedOpen") === true, { message: "the fold's state saved" });
-			});
-			await withDice([[11, 20]], () => promptSave(actor, "fortitude"));
-			seen = null;
-			answerDialog((_dialog, element) => {
-				seen = element.querySelector(".spycraft-check-dialog__advanced").open;
-			});
-			await withDice([[11, 20]], () => rollSkillCheck(actor, "athletics", { check: "swim" }));
-			expect(seen, "the skill check opens open").toBe(true);
-		} finally {
-			await setSetting("checkAdvancedOpen", false);
-		}
+		// The player opening the save's fold is remembered for the skill check's too: one setting for the three.
+		answerDialog(async (_dialog, element) => {
+			element.querySelector(".spycraft-check-dialog__advanced").open = true;
+			await waitFor(() => setting("checkAdvancedOpen") === true, { message: "the fold's state saved" });
+		});
+		await withDice([[11, 20]], () => promptSave(actor, "fortitude"));
+		seen = null;
+		answerDialog((_dialog, element) => {
+			seen = element.querySelector(".spycraft-check-dialog__advanced").open;
+		});
+		await withDice([[11, 20]], () => rollSkillCheck(actor, "athletics", { check: "swim" }));
+		expect(seen, "the skill check opens open").toBe(true);
 	}, { timeout: 30_000 });
 
 	// M187: the roll dialog shows only what the chosen check takes. The game works the mode out and says when the roll is
@@ -672,85 +668,81 @@ describe("rolls", () => {
 			change(select, [...select.options].find((option) => option.value.startsWith(`${key}|`)).value);
 		};
 		await setSetting("modifierGuideOpen", false);
-		try {
-			const actor = await roller();
-			// (a) Swim is active: no mode note, nothing for Hail Mary to buy; it takes no gear.
-			let seen = null;
-			answerDialog((_dialog, element) => {
-				const root = element.querySelector(".spycraft-check-dialog--quick");
-				seen = { note: note(root), hailMaryActive: shown(root, "hailMaryActive"), gear: shown(root, "gearGrade") };
-			});
-			const swim = await withDice([[11, 20]], () => rollSkillCheck(actor, "athletics", { check: "swim" }));
-			expect(seen).toEqual({ note: "", hailMaryActive: false, gear: false });
-			expect(swim.blind, "an active check posts openly").toBeFalsy();
+		const actor = await roller();
+		// (a) Swim is active: no mode note, nothing for Hail Mary to buy; it takes no gear.
+		let seen = null;
+		answerDialog((_dialog, element) => {
+			const root = element.querySelector(".spycraft-check-dialog--quick");
+			seen = { note: note(root), hailMaryActive: shown(root, "hailMaryActive"), gear: shown(root, "gearGrade") };
+		});
+		const swim = await withDice([[11, 20]], () => rollSkillCheck(actor, "athletics", { check: "swim" }));
+		expect(seen).toEqual({ note: "", hailMaryActive: false, gear: false });
+		expect(swim.blind, "an active check posts openly").toBeFalsy();
 
-			// (b, e, f) Bind is secret: the note says so, the card posts blind, Hail Mary may buy it active, and its Gear
-			// Only tag shows the Gear select.
-			answerDialog((_dialog, element) => {
-				const root = element.querySelector(".spycraft-check-dialog--quick");
-				seen = { note: note(root), hailMaryActive: shown(root, "hailMaryActive"), gear: shown(root, "gearGrade") };
-			});
-			const bind = await withDice([[11, 20]], () => rollSkillCheck(actor, "athletics", { check: "bind" }));
-			expect(seen).toEqual({ note: loc("spycraft.check.modeNote.secret"), hailMaryActive: true, gear: true });
-			expect(stateOf(bind).mode).toBe("secret");
-			expect(bind.blind, "a secret check posts blind").toBe(true);
+		// (b, e, f) Bind is secret: the note says so, the card posts blind, Hail Mary may buy it active, and its Gear
+		// Only tag shows the Gear select.
+		answerDialog((_dialog, element) => {
+			const root = element.querySelector(".spycraft-check-dialog--quick");
+			seen = { note: note(root), hailMaryActive: shown(root, "hailMaryActive"), gear: shown(root, "gearGrade") };
+		});
+		const bind = await withDice([[11, 20]], () => rollSkillCheck(actor, "athletics", { check: "bind" }));
+		expect(seen).toEqual({ note: loc("spycraft.check.modeNote.secret"), hailMaryActive: true, gear: true });
+		expect(stateOf(bind).mode).toBe("secret");
+		expect(bind.blind, "a secret check posts blind").toBe(true);
 
-			// (c) The player picks no mode, even on an untyped check: it's active and posts openly. A GC wanting it secret
-			// or passive asks for it with Request a Roll, which forces the mode.
-			answerDialog((_dialog, element) => {
-				const root = element.querySelector(".spycraft-check-dialog--quick");
-				seen = { modeField: Boolean(root.querySelector("[name=mode], [name=secret]")), note: note(root), hailMaryActive: shown(root, "hailMaryActive") };
-			});
-			const untyped = await withDice([[11, 20]], () => rollSkillCheck(actor, "athletics", { check: "" }));
-			expect(seen).toEqual({ modeField: false, note: "", hailMaryActive: false });
-			expect(stateOf(untyped).mode).toBe("active");
-			expect(untyped.blind, "an untyped check posts openly").toBeFalsy();
+		// (c) The player picks no mode, even on an untyped check: it's active and posts openly. A GC wanting it secret
+		// or passive asks for it with Request a Roll, which forces the mode.
+		answerDialog((_dialog, element) => {
+			const root = element.querySelector(".spycraft-check-dialog--quick");
+			seen = { modeField: Boolean(root.querySelector("[name=mode], [name=secret]")), note: note(root), hailMaryActive: shown(root, "hailMaryActive") };
+		});
+		const untyped = await withDice([[11, 20]], () => rollSkillCheck(actor, "athletics", { check: "" }));
+		expect(seen).toEqual({ modeField: false, note: "", hailMaryActive: false });
+		expect(stateOf(untyped).mode).toBe("active");
+		expect(untyped.blind, "an untyped check posts openly").toBeFalsy();
 
-			// (d) Bribe instead shows for Black Market (Bribe-tagged), and changing to Streetwise's own Bribe check hides it,
-			// resets it and drops it from the fold's count.
-			answerDialog((dialog, element) => {
-				const root = element.querySelector(".spycraft-check-dialog--quick");
-				pickCheck(root, "blackMarket");
-				const bribe = root.querySelector("[name=bribeInstead]");
-				seen = { shown: shown(root, "bribeInstead") };
-				change(bribe, bribe.options[1].value);
-				seen.counted = count(root);
-				pickCheck(root, "bribe");
-				seen.hidden = !shown(root, "bribeInstead");
-				seen.reset = bribe.value;
-				seen.standard = count(root);
-				// Closed unrolled; the answer never settles, so no button is pressed.
-				dialog.close();
-				return new Promise(() => {});
-			});
-			expect(await rollSkillCheck(actor, "streetwise", { check: "blackMarket" }), "closed, nothing rolled").toBeFalsy();
-			expect(seen).toEqual({
-				shown: true, counted: loc("spycraft.check.advancedCount", { count: 1 }), hidden: true, reset: "", standard: loc("spycraft.check.advancedStandard")
-			});
+		// (d) Bribe instead shows for Black Market (Bribe-tagged), and changing to Streetwise's own Bribe check hides it,
+		// resets it and drops it from the fold's count.
+		answerDialog((dialog, element) => {
+			const root = element.querySelector(".spycraft-check-dialog--quick");
+			pickCheck(root, "blackMarket");
+			const bribe = root.querySelector("[name=bribeInstead]");
+			seen = { shown: shown(root, "bribeInstead") };
+			change(bribe, bribe.options[1].value);
+			seen.counted = count(root);
+			pickCheck(root, "bribe");
+			seen.hidden = !shown(root, "bribeInstead");
+			seen.reset = bribe.value;
+			seen.standard = count(root);
+			// Closed unrolled; the answer never settles, so no button is pressed.
+			dialog.close();
+			return new Promise(() => {});
+		});
+		expect(await rollSkillCheck(actor, "streetwise", { check: "blackMarket" }), "closed, nothing rolled").toBeFalsy();
+		expect(seen).toEqual({
+			shown: true, counted: loc("spycraft.check.advancedCount", { count: 1 }), hidden: true, reset: "", standard: loc("spycraft.check.advancedStandard")
+		});
 
-			// (g) A check made without its dialog keeps its row's mode: a secret one posts blind.
-			const quick = await withDice([[11, 20]], () => rollQuickCheck(actor, { skill: "athletics", check: "bind", attribute: "str" }));
-			expect(stateOf(quick).mode).toBe("secret");
-			expect(quick.blind, "a quick secret check posts blind").toBe(true);
+		// (g) A check made without its dialog keeps its row's mode: a secret one posts blind.
+		const quick = await withDice([[11, 20]], () => rollQuickCheck(actor, { skill: "athletics", check: "bind", attribute: "str" }));
+		expect(stateOf(quick).mode).toBe("secret");
+		expect(quick.blind, "a quick secret check posts blind").toBe(true);
 
-			// (h) The guide starts closed and lists its rows; opened, it's remembered for the next dialog.
-			answerDialog(async (_dialog, element) => {
-				const guide = element.querySelector(".spycraft-check-dialog__guide");
-				seen = { open: guide.open, rows: guide.querySelectorAll("tbody tr").length };
-				guide.open = true;
-				await waitFor(() => setting("modifierGuideOpen") === true, { message: "the guide's state saved" });
-			});
-			await withDice([[11, 20]], () => rollSkillCheck(actor, "athletics", { check: "swim" }));
-			expect(seen.open, "the guide starts closed").toBe(false);
-			expect(seen.rows, "the guide's rows").toBeGreaterThan(5);
-			answerDialog((_dialog, element) => {
-				seen = element.querySelector(".spycraft-check-dialog__guide").open;
-			});
-			await withDice([[11, 20]], () => rollSkillCheck(actor, "athletics", { check: "swim" }));
-			expect(seen, "the next dialog opens with the guide open").toBe(true);
-		} finally {
-			await setSetting("modifierGuideOpen", false);
-		}
+		// (h) The guide starts closed and lists its rows; opened, it's remembered for the next dialog.
+		answerDialog(async (_dialog, element) => {
+			const guide = element.querySelector(".spycraft-check-dialog__guide");
+			seen = { open: guide.open, rows: guide.querySelectorAll("tbody tr").length };
+			guide.open = true;
+			await waitFor(() => setting("modifierGuideOpen") === true, { message: "the guide's state saved" });
+		});
+		await withDice([[11, 20]], () => rollSkillCheck(actor, "athletics", { check: "swim" }));
+		expect(seen.open, "the guide starts closed").toBe(false);
+		expect(seen.rows, "the guide's rows").toBeGreaterThan(5);
+		answerDialog((_dialog, element) => {
+			seen = element.querySelector(".spycraft-check-dialog__guide").open;
+		});
+		await withDice([[11, 20]], () => rollSkillCheck(actor, "athletics", { check: "swim" }));
+		expect(seen, "the next dialog opens with the guide open").toBe(true);
 	}, { timeout: 30_000 });
 
 	it("refuses a group check with nobody in it", async () => {

@@ -1057,7 +1057,7 @@ the height of one without (CLAUDE.md, "Layout"). */
 	display: flex;
 	flex-direction: column;
 	gap: 0.25rem;
-	max-height: 16rem;
+	max-height: 22rem;
 	margin: 0;
 	padding: 0;
 	overflow-y: auto;

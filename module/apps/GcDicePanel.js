@@ -83,7 +83,7 @@ export class GcDicePanel extends SingletonApp {
 		classes: ["spycraft", "spycraft-gc-dice"],
 		tag: "section",
 		window: { title: "spycraft.dice.panelTitle", icon: "fa-solid fa-dice", resizable: true },
-		position: { width: 380, height: "auto" },
+		position: { width: 820, height: "auto" },
 		actions: {
 			adjust: GcDicePanel.#onAdjust,
 			hint: GcDicePanel.#onHint,

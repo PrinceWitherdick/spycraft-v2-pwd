@@ -183,14 +183,6 @@ export async function click(root, selector) {
 	return element;
 }
 
-/** Pick an entry from a window's header menu, by its action, failing the test if the menu doesn't offer it. */
-export function pickHeaderControl(app, action) {
-	const control = [...app._headerControlButtons()].find((entry) => entry.action === action);
-	expect(control, `the header menu's ${action}`).toBeTruthy();
-	const entry = [...app._headerControlContextEntries()].find((other) => other.label === control.label);
-	entry.onClick(new PointerEvent("click"), document.createElement("li"));
-}
-
 /** Each actor type's Modern sheet, which Configure Sheet offers beside its Classic one. */
 const MODERN_SHEETS = Object.freeze({ agent: "ModernAgentSheet", organization: "OrganizationSheet", npc: "NpcSheet", vehicle: "VehicleSheet" });
 

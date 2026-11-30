@@ -343,7 +343,7 @@ export async function startComplexTask(preset = {}) {
 		pressure: Boolean(preset.pressure),
 		subject: preset.subject ?? "",
 		subjectOptions: [{ value: "", label: t("spycraft.complex.noSubject") }, ...candidates.map((actor) => ({ value: actor.uuid, label: actor.name }))]
-	}, t("spycraft.complex.start"), { label: t("spycraft.complex.post"), icon: "fa-solid fa-list-check", okIcon: "fa-solid fa-list-check" });
+	}, t("spycraft.complex.start"), { label: t("spycraft.complex.post"), icon: "fa-solid fa-list-check", okIcon: "fa-solid fa-list-check", width: 720 });
 	if (!form) return null;
 	const parsed = parseCheck(form.check);
 	if (!parsed) return warn("spycraft.group.noCheck");

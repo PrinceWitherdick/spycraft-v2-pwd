@@ -35,7 +35,7 @@ export class RollRequestApp extends SingletonApp {
 		classes: ["spycraft", "spycraft-roll-request"],
 		tag: "form",
 		window: { title: "spycraft.rollRequest.appTitle", icon: "fa-solid fa-bullhorn", resizable: true },
-		position: { width: 520, height: "auto" },
+		position: { width: 820, height: "auto" },
 		// The handler closes the window itself, so a request it refuses isn't lost.
 		form: { handler: RollRequestApp.#onSubmit, closeOnSubmit: false }
 	};

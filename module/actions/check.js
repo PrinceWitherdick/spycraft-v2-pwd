@@ -53,7 +53,7 @@ import { checkOptionsShown } from "../rules/check-options.js";
 import { keptNatural, ruleCardNumbers } from "../rules/check-feats.js";
 import { timeComplexity } from "../rules/workshop.js";
 import { conflictRuleContext } from "./vehicle-feats.js";
-import { spycraftDialog } from "../dialogs.js";
+import { screenWidth, spycraftDialog } from "../dialogs.js";
 import { cashCommit, hasCash } from "./cash.js";
 
 /**
@@ -580,7 +580,8 @@ export async function formDialog(template, context, title, {
 	return spycraftDialog.input({
 		window: { title, icon },
 		...(classes ? { classes } : {}),
-		position: { width },
+		// A small screen takes what there is (M196).
+		position: { width: Math.min(width, screenWidth()) },
 		content,
 		ok: { label, icon: okIcon },
 		rejectClose: false,

@@ -1,5 +1,5 @@
 {{!-- The GC's Action Dice window (module/apps/GcDicePanel.js; styles/rolls.css): the GC's pool and a die from it rolled
-at the size the use calls for (p399), then the mission, the scene and the agents, each under its own heading. Every
+at the size the use calls for (p399) over the mission, the scene beside them, and the agents across under both (M196). Every
 button but the steppers is one piece, .spycraft-gc-dice__button: a block trimmed to its capitals, one control tall. The
 mission's and the scene's tools are GcDicePanel's TOOLS, each drawn as below. --}}
 {{#*inline "spycraft-gc-dice-tool"}}
@@ -8,67 +8,73 @@ mission's and the scene's tools are GcDicePanel's TOOLS, each drawn as below. --
 </button>
 {{/inline}}
 <div class="spycraft-page spycraft-gc-dice__page">
-	<section class="spycraft-gc-dice__bank">
-		<div class="spycraft-gc-dice__pool">
-			<button type="button" class="spycraft-gc-dice__step" data-action="adjust" data-change="-1" data-tooltip="{{localize 'spycraft.dice.remove'}}" aria-label="{{localize 'spycraft.dice.remove'}}"><i class="fa-solid fa-minus" inert></i></button>
-			<div class="spycraft-stat spycraft-gc-dice__count">
-				<span class="spycraft-stat__label">{{localize "spycraft.dice.gcPool"}}</span>
-				<span class="spycraft-stat__value">{{dice}}</span>
-			</div>
-			<button type="button" class="spycraft-gc-dice__step" data-action="adjust" data-change="1" data-tooltip="{{localize 'spycraft.dice.add'}}" aria-label="{{localize 'spycraft.dice.add'}}"><i class="fa-solid fa-plus" inert></i></button>
-		</div>
-		<div class="spycraft-gc-dice__roll">
-			<select name="die" aria-label="{{localize 'spycraft.dice.dieSize'}}">
-				{{selectOptions dieOptions valueAttr="value" labelAttr="label"}}
-			</select>
-			<button type="button" class="spycraft-gc-dice__button" data-action="rollDie"><i class="fa-solid fa-dice fa-fw" inert></i> {{localize "spycraft.dice.rollGcDie"}}</button>
-		</div>
-	</section>
+	<div class="spycraft-form-columns spycraft-gc-dice__columns">
+		<div class="spycraft-form-columns__column">
+			<section class="spycraft-gc-dice__bank">
+				<div class="spycraft-gc-dice__pool">
+					<button type="button" class="spycraft-gc-dice__step" data-action="adjust" data-change="-1" data-tooltip="{{localize 'spycraft.dice.remove'}}" aria-label="{{localize 'spycraft.dice.remove'}}"><i class="fa-solid fa-minus" inert></i></button>
+					<div class="spycraft-stat spycraft-gc-dice__count">
+						<span class="spycraft-stat__label">{{localize "spycraft.dice.gcPool"}}</span>
+						<span class="spycraft-stat__value">{{dice}}</span>
+					</div>
+					<button type="button" class="spycraft-gc-dice__step" data-action="adjust" data-change="1" data-tooltip="{{localize 'spycraft.dice.add'}}" aria-label="{{localize 'spycraft.dice.add'}}"><i class="fa-solid fa-plus" inert></i></button>
+				</div>
+				<div class="spycraft-gc-dice__roll">
+					<select name="die" aria-label="{{localize 'spycraft.dice.dieSize'}}">
+						{{selectOptions dieOptions valueAttr="value" labelAttr="label"}}
+					</select>
+					<button type="button" class="spycraft-gc-dice__button" data-action="rollDie"><i class="fa-solid fa-dice fa-fw" inert></i> {{localize "spycraft.dice.rollGcDie"}}</button>
+				</div>
+			</section>
 
-	<section class="spycraft-gc-dice__section">
-		<h2 class="spycraft-heading">
-			<span>{{localize "spycraft.dice.mission"}}</span>
-			<span class="spycraft-heading__end"><span class="spycraft-muted">{{localize "spycraft.dice.caliberShort"}}</span> <strong>{{caliber}}</strong></span>
-		</h2>
-		<div class="spycraft-gc-dice__grid spycraft-gc-dice__grid--three">
-			<button type="button" class="spycraft-gc-dice__button" data-action="raiseCaliber" {{#unless canRaise}}disabled{{/unless}} data-tooltip="{{localize 'spycraft.dice.raiseCaliberHint'}}">
-				<i class="fa-solid fa-arrow-up fa-fw" inert></i> {{localize "spycraft.dice.raiseCaliber"}}
-			</button>
-			<button type="button" class="spycraft-gc-dice__button" data-action="lowerCaliber" {{#unless canLower}}disabled{{/unless}} data-tooltip="{{localize 'spycraft.dice.lowerCaliberHint'}}">
-				<i class="fa-solid fa-arrow-down fa-fw" inert></i> {{localize "spycraft.dice.lowerCaliber"}}
-			</button>
-			<button type="button" class="spycraft-gc-dice__button" data-action="hint" data-tooltip="{{localize 'spycraft.dice.hintHint'}}">
-				<i class="fa-solid fa-lightbulb fa-fw" inert></i> {{localize "spycraft.dice.hint"}}
-			</button>
+			<section class="spycraft-gc-dice__section">
+				<h2 class="spycraft-heading">
+					<span>{{localize "spycraft.dice.mission"}}</span>
+					<span class="spycraft-heading__end"><span class="spycraft-muted">{{localize "spycraft.dice.caliberShort"}}</span> <strong>{{caliber}}</strong></span>
+				</h2>
+				<div class="spycraft-gc-dice__grid spycraft-gc-dice__grid--three">
+					<button type="button" class="spycraft-gc-dice__button" data-action="raiseCaliber" {{#unless canRaise}}disabled{{/unless}} data-tooltip="{{localize 'spycraft.dice.raiseCaliberHint'}}">
+						<i class="fa-solid fa-arrow-up fa-fw" inert></i> {{localize "spycraft.dice.raiseCaliber"}}
+					</button>
+					<button type="button" class="spycraft-gc-dice__button" data-action="lowerCaliber" {{#unless canLower}}disabled{{/unless}} data-tooltip="{{localize 'spycraft.dice.lowerCaliberHint'}}">
+						<i class="fa-solid fa-arrow-down fa-fw" inert></i> {{localize "spycraft.dice.lowerCaliber"}}
+					</button>
+					<button type="button" class="spycraft-gc-dice__button" data-action="hint" data-tooltip="{{localize 'spycraft.dice.hintHint'}}">
+						<i class="fa-solid fa-lightbulb fa-fw" inert></i> {{localize "spycraft.dice.hint"}}
+					</button>
+				</div>
+				<div class="spycraft-gc-dice__grid">
+					{{#each missionTools}}{{> spycraft-gc-dice-tool}}{{/each}}
+				</div>
+				<div class="spycraft-gc-dice__settings">
+					<label class="spycraft-gc-dice__threat">
+						<span data-tooltip="{{localize 'spycraft.dice.threatLevelHint' default=threatLevel.default min=threatLevelMin max=threatLevelMax}}">{{localize "spycraft.dice.threatLevel"}}</span>
+						<input type="number" name="threatLevel" value="{{#if threatLevelShown}}{{threatLevel.value}}{{/if}}" placeholder="{{threatLevel.default}}" min="1" max="20" step="1">
+					</label>
+					<label>
+						<input type="checkbox" name="intelPhase" {{checked intelPhase}}> <span data-tooltip="{{localize 'spycraft.dice.intelPhaseHint'}}">{{localize "spycraft.dice.intelPhase"}}</span>
+					</label>
+				</div>
+				{{#if campaign}}
+				<p class="spycraft-muted spycraft-gc-dice__campaign" data-tooltip="{{localize 'spycraft.campaign.inPlayHint'}}"><i class="fa-solid fa-masks-theater" inert></i> {{campaign}}</p>
+				{{/if}}
+			</section>
 		</div>
-		<div class="spycraft-gc-dice__grid">
-			{{#each missionTools}}{{> spycraft-gc-dice-tool}}{{/each}}
-		</div>
-		<div class="spycraft-gc-dice__settings">
-			<label class="spycraft-gc-dice__threat">
-				<span data-tooltip="{{localize 'spycraft.dice.threatLevelHint' default=threatLevel.default min=threatLevelMin max=threatLevelMax}}">{{localize "spycraft.dice.threatLevel"}}</span>
-				<input type="number" name="threatLevel" value="{{#if threatLevelShown}}{{threatLevel.value}}{{/if}}" placeholder="{{threatLevel.default}}" min="1" max="20" step="1">
-			</label>
-			<label>
-				<input type="checkbox" name="intelPhase" {{checked intelPhase}}> <span data-tooltip="{{localize 'spycraft.dice.intelPhaseHint'}}">{{localize "spycraft.dice.intelPhase"}}</span>
-			</label>
-		</div>
-		{{#if campaign}}
-		<p class="spycraft-muted spycraft-gc-dice__campaign" data-tooltip="{{localize 'spycraft.campaign.inPlayHint'}}"><i class="fa-solid fa-masks-theater" inert></i> {{campaign}}</p>
-		{{/if}}
-	</section>
 
-	<section class="spycraft-gc-dice__section">
-		<h2 class="spycraft-heading">{{localize "spycraft.dice.scene"}}</h2>
-		<div class="spycraft-gc-dice__settings">
-			<label>
-				<input type="checkbox" name="dramatic" {{checked dramatic}}> <span data-tooltip="{{localize 'spycraft.dice.dramaticHint'}}">{{localize "spycraft.dice.dramatic"}}</span>
-			</label>
+		<div class="spycraft-form-columns__column">
+			<section class="spycraft-gc-dice__section">
+				<h2 class="spycraft-heading">{{localize "spycraft.dice.scene"}}</h2>
+				<div class="spycraft-gc-dice__settings">
+					<label>
+						<input type="checkbox" name="dramatic" {{checked dramatic}}> <span data-tooltip="{{localize 'spycraft.dice.dramaticHint'}}">{{localize "spycraft.dice.dramatic"}}</span>
+					</label>
+				</div>
+				<div class="spycraft-gc-dice__grid spycraft-gc-dice__tools">
+					{{#each sceneTools}}{{> spycraft-gc-dice-tool}}{{/each}}
+				</div>
+			</section>
 		</div>
-		<div class="spycraft-gc-dice__grid spycraft-gc-dice__tools">
-			{{#each sceneTools}}{{> spycraft-gc-dice-tool}}{{/each}}
-		</div>
-	</section>
+	</div>
 
 	<section class="spycraft-gc-dice__section">
 		<h2 class="spycraft-heading">{{localize "spycraft.dice.agents"}}</h2>

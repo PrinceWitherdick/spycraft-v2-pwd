@@ -76,7 +76,7 @@ export class GroupCheckApp extends SingletonApp {
 		classes: ["spycraft", "spycraft-group-check"],
 		tag: "form",
 		window: { title: "spycraft.group.appTitle", icon: "fa-solid fa-people-group", resizable: true },
-		position: { width: 520, height: "auto" },
+		position: { width: 820, height: "auto" },
 		// The handler closes the window itself, so a setup it refuses isn't lost.
 		form: { handler: GroupCheckApp.#onSubmit, closeOnSubmit: false }
 	};

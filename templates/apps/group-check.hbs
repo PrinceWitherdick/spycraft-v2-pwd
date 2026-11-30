@@ -1,54 +1,4 @@
 <div class="spycraft-page">
-	<div class="form-group">
-		<label for="spycraft-group-mode">{{localize "spycraft.group.mode"}}</label>
-		<div class="form-fields">
-			<select id="spycraft-group-mode" name="mode">{{selectOptions modeOptions selected="team" localize=true}}</select>
-		</div>
-		<p class="hint spycraft-only" data-modes="team">{{localize "spycraft.group.hints.team"}}</p>
-		<p class="hint spycraft-only" data-modes="cooperative">{{localize "spycraft.group.hints.cooperative"}}</p>
-		<p class="hint spycraft-only" data-modes="opposed">{{localize "spycraft.group.hints.opposed"}}</p>
-		<p class="hint spycraft-only" data-modes="directed">{{localize "spycraft.group.hints.directed"}}</p>
-		<p class="hint spycraft-only" data-modes="innuendo">{{localize "spycraft.group.hints.innuendo"}}</p>
-	</div>
-
-	<div class="form-group spycraft-only" data-modes="team cooperative opposed directed">
-		<label for="spycraft-group-check">{{localize "spycraft.check.check"}}</label>
-		<div class="form-fields">
-			<select id="spycraft-group-check" name="check">
-				{{#each checkGroups}}
-				<optgroup label="{{label}}">
-					{{#each options}}<option value="{{value}}">{{label}}</option>{{/each}}
-				</optgroup>
-				{{/each}}
-			</select>
-		</div>
-	</div>
-
-	<div class="form-group spycraft-only" data-modes="innuendo">
-		<label for="spycraft-group-grade">{{localize "spycraft.dcTables.innuendo.groups.message.label"}}</label>
-		<div class="form-fields">
-			<select id="spycraft-group-grade" name="grade">{{selectOptions gradeOptions selected="simple" localize=true}}</select>
-		</div>
-	</div>
-
-	<div class="form-group spycraft-only" data-modes="team">
-		<label for="spycraft-group-need">{{localize "spycraft.group.need"}}</label>
-		<div class="form-fields">
-			<select id="spycraft-group-need" name="need">{{selectOptions needOptions selected="best" localize=true}}</select>
-		</div>
-	</div>
-
-	<div class="form-group spycraft-only" data-modes="team cooperative directed">
-		<label for="spycraft-group-dc">{{localize "spycraft.check.dc"}}</label>
-		<div class="form-fields"><input id="spycraft-group-dc" type="number" name="dc" step="1" placeholder="{{localize 'spycraft.check.dcUnknown'}}"></div>
-	</div>
-
-	<div class="form-group spycraft-only" data-modes="opposed">
-		<label for="spycraft-group-ties">{{localize "spycraft.group.breakTies"}}</label>
-		<div class="form-fields"><input id="spycraft-group-ties" type="checkbox" name="breakTies" checked></div>
-		<p class="hint">{{localize "spycraft.group.breakTiesHint"}}</p>
-	</div>
-
 	{{#*inline "participantRow"}}
 	<li>
 		<input type="checkbox" name="{{list}}.{{row.id}}.include" {{checked row.included}} aria-label="{{row.name}}">
@@ -66,35 +16,91 @@
 	</li>
 	{{/inline}}
 
-	<fieldset>
-		<legend>{{localize "spycraft.group.participants"}}</legend>
-		{{#if agents.length}}
-		<ul class="spycraft-group-check__agents">
-			{{#each agents}}{{> participantRow list="agents" row=this checkGroups=@root.checkGroups}}{{/each}}
-		</ul>
-		{{else}}
-		<p class="spycraft-placeholder">{{localize "spycraft.group.noAgents"}}</p>
-		{{/if}}
-	</fieldset>
+	{{!-- The check, and beside it who takes part (M196). --}}
+	<div class="spycraft-form-columns">
+		<div class="spycraft-form-columns__column">
+			<div class="form-group">
+				<label for="spycraft-group-mode">{{localize "spycraft.group.mode"}}</label>
+				<div class="form-fields">
+					<select id="spycraft-group-mode" name="mode">{{selectOptions modeOptions selected="team" localize=true}}</select>
+				</div>
+				<p class="hint spycraft-only" data-modes="team">{{localize "spycraft.group.hints.team"}}</p>
+				<p class="hint spycraft-only" data-modes="cooperative">{{localize "spycraft.group.hints.cooperative"}}</p>
+				<p class="hint spycraft-only" data-modes="opposed">{{localize "spycraft.group.hints.opposed"}}</p>
+				<p class="hint spycraft-only" data-modes="directed">{{localize "spycraft.group.hints.directed"}}</p>
+				<p class="hint spycraft-only" data-modes="innuendo">{{localize "spycraft.group.hints.innuendo"}}</p>
+			</div>
 
-	{{#if npcs.length}}
-	<fieldset>
-		<legend>{{localize "spycraft.group.npcs"}}</legend>
-		<p class="hint">{{localize "spycraft.group.npcsHint"}}</p>
-		<ul class="spycraft-group-check__agents">
-			{{#each npcs}}{{> participantRow list="npcs" row=this checkGroups=@root.checkGroups}}{{/each}}
-		</ul>
-	</fieldset>
-	{{/if}}
+			<div class="form-group spycraft-only" data-modes="team cooperative opposed directed">
+				<label for="spycraft-group-check">{{localize "spycraft.check.check"}}</label>
+				<div class="form-fields">
+					<select id="spycraft-group-check" name="check">
+						{{#each checkGroups}}
+						<optgroup label="{{label}}">
+							{{#each options}}<option value="{{value}}">{{label}}</option>{{/each}}
+						</optgroup>
+						{{/each}}
+					</select>
+				</div>
+			</div>
 
-	<fieldset class="spycraft-only" data-modes="opposed">
-		<legend>{{localize "spycraft.group.gcSide"}}</legend>
-		<p class="hint">{{localize "spycraft.group.gcSideHint"}}</p>
-		<div class="spycraft-group-check__gc">
-			<input type="text" name="gcLabel" placeholder="{{localize 'spycraft.group.gcLabel'}}" aria-label="{{localize 'spycraft.group.gcLabel'}}">
-			<input type="number" name="gcBonus" value="0" step="1" aria-label="{{localize 'spycraft.group.gcBonus'}}">
+			<div class="form-group spycraft-only" data-modes="innuendo">
+				<label for="spycraft-group-grade">{{localize "spycraft.dcTables.innuendo.groups.message.label"}}</label>
+				<div class="form-fields">
+					<select id="spycraft-group-grade" name="grade">{{selectOptions gradeOptions selected="simple" localize=true}}</select>
+				</div>
+			</div>
+
+			<div class="form-group spycraft-only" data-modes="team">
+				<label for="spycraft-group-need">{{localize "spycraft.group.need"}}</label>
+				<div class="form-fields">
+					<select id="spycraft-group-need" name="need">{{selectOptions needOptions selected="best" localize=true}}</select>
+				</div>
+			</div>
+
+			<div class="form-group spycraft-only" data-modes="team cooperative directed">
+				<label for="spycraft-group-dc">{{localize "spycraft.check.dc"}}</label>
+				<div class="form-fields"><input id="spycraft-group-dc" type="number" name="dc" step="1" placeholder="{{localize 'spycraft.check.dcUnknown'}}"></div>
+			</div>
+
+			<div class="form-group spycraft-only" data-modes="opposed">
+				<label for="spycraft-group-ties">{{localize "spycraft.group.breakTies"}}</label>
+				<div class="form-fields"><input id="spycraft-group-ties" type="checkbox" name="breakTies" checked></div>
+				<p class="hint">{{localize "spycraft.group.breakTiesHint"}}</p>
+			</div>
+
+			<fieldset class="spycraft-only" data-modes="opposed">
+				<legend>{{localize "spycraft.group.gcSide"}}</legend>
+				<p class="hint">{{localize "spycraft.group.gcSideHint"}}</p>
+				<div class="spycraft-group-check__gc">
+					<input type="text" name="gcLabel" placeholder="{{localize 'spycraft.group.gcLabel'}}" aria-label="{{localize 'spycraft.group.gcLabel'}}">
+					<input type="number" name="gcBonus" value="0" step="1" aria-label="{{localize 'spycraft.group.gcBonus'}}">
+				</div>
+			</fieldset>
 		</div>
-	</fieldset>
+
+		<div class="spycraft-form-columns__column">
+			<fieldset>
+				<legend>{{localize "spycraft.group.participants"}}</legend>
+				{{#if agents.length}}
+				<ul class="spycraft-list spycraft-group-check__agents">
+					{{#each agents}}{{> participantRow list="agents" row=this checkGroups=@root.checkGroups}}{{/each}}
+				</ul>
+				{{else}}
+				<p class="spycraft-placeholder">{{localize "spycraft.group.noAgents"}}</p>
+				{{/if}}
+			</fieldset>
+
+			{{#if npcs.length}}
+			<fieldset>
+				<legend><span data-tooltip="{{localize 'spycraft.group.npcsHint'}}">{{localize "spycraft.group.npcs"}}</span></legend>
+				<ul class="spycraft-list spycraft-group-check__agents">
+					{{#each npcs}}{{> participantRow list="npcs" row=this checkGroups=@root.checkGroups}}{{/each}}
+				</ul>
+			</fieldset>
+			{{/if}}
+		</div>
+	</div>
 
 	<footer class="form-footer">
 		<button type="submit"><i class="fa-solid fa-comment-dots" inert></i> {{localize "spycraft.group.post"}}</button>
