@@ -98,7 +98,8 @@
 	</section>
 	{{/unless}}
 
-	<section class="spycraft-panel">
+	{{#if attributesShown}}
+	<section class="spycraft-panel" data-entries="attributes">
 		<h2 class="spycraft-heading">{{localize "spycraft.npc.attributes"}}</h2>
 		<p class="spycraft-hint">{{localize "spycraft.npc.attributesHint"}}</p>
 		<div class="spycraft-npc__grid">
@@ -113,6 +114,7 @@
 			{{/each}}
 		</div>
 	</section>
+	{{/if}}
 
 	<section class="spycraft-panel">
 		<h2 class="spycraft-heading">{{localize "spycraft.npc.qualities"}}</h2>
@@ -154,12 +156,16 @@
 					</td>
 				</tr>
 				{{/each}}
+				{{!-- Qualities other entries stand for (feats, origins, attributes, skilled): what they are, the limit,
+				      and a button to the panel that edits them. --}}
 				{{#each derivedQualities}}
-				<tr class="spycraft-muted">
+				<tr class="spycraft-npc-qualities__derived">
 					<th scope="row" data-tooltip="{{hint}}">{{label}}</th>
-					<td colspan="2">{{localize "spycraft.npc.fromItems"}}</td>
+					<td colspan="2">{{names}}{{#if limit}} <span class="{{#if over}}spycraft-warning-text{{else}}spycraft-muted{{/if}}">· {{limit}}</span>{{/if}}</td>
 					<td class="spycraft-strong">{{xp}}</td>
-					<td></td>
+					<td class="spycraft-row-buttons">
+						<button type="button" class="spycraft-icon-button" data-action="showEntries" data-panel="{{entries}}" data-tooltip="{{goTo}}" aria-label="{{goTo}}"><i class="fa-solid fa-arrow-turn-down" inert></i></button>
+					</td>
 				</tr>
 				{{/each}}
 			</tbody>
@@ -173,7 +179,7 @@
 	</section>
 
 	{{#unless classic}}
-	<section class="spycraft-panel">
+	<section class="spycraft-panel" data-entries="skilled">
 		<h2 class="spycraft-heading">{{localize "spycraft.npc.skilled"}}</h2>
 		<p class="spycraft-hint">{{localize "spycraft.npc.skilledHint"}}</p>
 		<table class="spycraft-table spycraft-npc-skilled">
@@ -238,7 +244,7 @@
 		{{/if}}
 	</section>
 
-	<section class="spycraft-panel">
+	<section class="spycraft-panel" data-entries="items">
 		<h2 class="spycraft-heading">{{localize "spycraft.npc.items"}}</h2>
 		<p class="spycraft-hint">{{localize "spycraft.npc.itemsHint"}}</p>
 		<ul class="spycraft-item-list">

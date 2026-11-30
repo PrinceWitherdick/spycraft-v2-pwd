@@ -133,6 +133,17 @@ export function defaultAttributes(category) {
 	return Object.fromEntries(ATTRIBUTES.map((key) => [key, category === "animal" && key === "int" ? ANIMAL_INT : NPC_ATTRIBUTE]));
 }
 
+/**
+ * How far an NPC's attributes stand from their starting scores (p447, p454): what the superior (+) and inferior (−)
+ * attribute qualities changed, each point 1 XP (p450, p453).
+ * @param {Record<string, number>|undefined} scores Its scores; one missing is at its start.
+ * @param {"standard"|"special"|"animal"} category
+ * @returns {Record<string, number>}
+ */
+export function attributeShifts(scores, category) {
+	return Object.fromEntries(Object.entries(defaultAttributes(category)).map(([key, start]) => [key, (scores?.[key] ?? start) - start]));
+}
+
 /* -------------------------------------------- */
 /*  Equipment (p445–447)                        */
 /* -------------------------------------------- */
@@ -328,8 +339,7 @@ export function npcXp(input) {
 	const { category } = input;
 	const base = countedGrades(category).reduce((sum, key) => sum + Math.max(0, Math.trunc(input.grades?.[key] ?? 0)), 0);
 	const gear = equipmentXp(input.equipment, category, input.group, input.group ? squadEquipment(input.qualities) : {});
-	const defaults = defaultAttributes(category);
-	const attributes = ATTRIBUTES.reduce((sum, key) => sum + ((input.attributes?.[key] ?? defaults[key]) - defaults[key]), 0);
+	const attributes = Object.values(attributeShifts(input.attributes, category)).reduce((sum, shift) => sum + shift, 0);
 	const parts = {
 		entries: (input.qualities ?? []).reduce((sum, entry) => sum + qualityXp(entry), 0),
 		skilled: (input.skilled ?? []).reduce((sum, entry) => sum + NPC_QUALITIES.skilled.xp * Math.max(0, Math.trunc(entry.grade ?? 0)), 0),

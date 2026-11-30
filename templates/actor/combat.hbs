@@ -35,14 +35,12 @@
 <section class="spycraft-panel">
 	<h2 class="spycraft-heading">{{localize "spycraft.combat.savesAndHarm"}}</h2>
 	<div class="spycraft-stats">
+		{{!-- Each save's box is its roll, as the agent sheets' saves are. --}}
 		{{#each combat.saves}}
-		<div class="spycraft-stat">
+		<button type="button" class="spycraft-stat spycraft-stat--roll" data-action="rollSave" data-save="{{key}}" data-tooltip="{{localize 'spycraft.save.roll'}}" aria-label="{{localize 'spycraft.save.roll'}}: {{label}} {{total}}">
 			<span class="spycraft-stat__label">{{label}}</span>
-			<span class="spycraft-stat__value">
-				<button type="button" class="spycraft-roll" data-action="rollSave" data-save="{{key}}" data-tooltip="{{localize 'spycraft.save.roll'}}" aria-label="{{localize 'spycraft.save.roll'}}: {{label}}"><i class="fa-solid fa-dice-d20" inert></i></button>
-				{{total}}
-			</span>
-		</div>
+			<span class="spycraft-stat__value">{{total}}</span>
+		</button>
 		{{/each}}
 		<label class="spycraft-stat">
 			<span data-tooltip="{{combat.stress.label}}" class="spycraft-stat__label">{{localize "spycraft.combat.stress"}}</span>

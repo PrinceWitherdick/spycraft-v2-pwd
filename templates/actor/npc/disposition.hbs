@@ -22,9 +22,13 @@
 			<tbody>
 				{{#each disposition.rows}}
 				<tr data-agent-id="{{id}}">
-					{{#if @root.isGM}}<td><input type="checkbox" data-loyalty aria-label="{{localize 'spycraft.disposition.sideHint'}}"></td>{{/if}}
-					<td><img src="{{img}}" alt="" width="24" height="24"> {{name}}
-						{{#if npc}}{{#if @root.editable}}<button type="button" class="spycraft-icon-button" data-action="removeDisposition" aria-label="{{localize 'spycraft.disposition.remove'}}" data-tooltip="{{localize 'spycraft.disposition.remove'}}"><i class="fa-solid fa-xmark" inert></i></button>{{/if}}{{/if}}
+					{{#if @root.isGM}}<td><label class="spycraft-tick-target"><input type="checkbox" data-loyalty aria-label="{{localize 'spycraft.disposition.sideHint'}}"></label></td>{{/if}}
+					<td>
+						<span class="spycraft-disposition__who">
+							<img src="{{img}}" alt="" width="36" height="36">
+							<span class="spycraft-disposition__name">{{name}}</span>
+							{{#if npc}}{{#if @root.editable}}<button type="button" class="spycraft-icon-button" data-action="removeDisposition" aria-label="{{localize 'spycraft.disposition.remove'}}" data-tooltip="{{localize 'spycraft.disposition.remove'}}"><i class="fa-solid fa-xmark" inert></i></button>{{/if}}{{/if}}
+						</span>
 					</td>
 					<td>
 						<select data-disposition aria-label="{{localize 'spycraft.disposition.grade'}}" {{#unless @root.editable}}disabled{{/unless}}>
@@ -41,11 +45,7 @@
 				{{/each}}
 			</tbody>
 		</table>
-		<p class="hint">{{localize "spycraft.disposition.limitHint"}} {{localize "spycraft.disposition.dropHint"}}</p>
-		{{#if @root.isGM}}
-		<button type="button" data-action="joinCombat"><i class="fa-solid fa-hand-fist" inert></i> {{localize "spycraft.disposition.rollJoin"}}</button>
-		<button type="button" data-action="loyalty" data-tooltip="{{localize 'spycraft.disposition.loyaltyButtonHint'}}"><i class="fa-solid fa-scale-unbalanced" inert></i> {{localize "spycraft.disposition.loyaltyButton"}}</button>
-		{{/if}}
+		<p class="spycraft-hint">{{localize "spycraft.disposition.limitHint"}} {{localize "spycraft.disposition.dropHint"}}</p>
 		{{else}}
 		<p class="spycraft-placeholder">{{localize "spycraft.disposition.noAgents"}}</p>
 		{{/if}}
@@ -55,8 +55,15 @@
 			{{#each disposition.personal}}<li>{{name}} <strong>{{level}}</strong></li>{{/each}}
 		</ul>
 		{{/if}}
+		{{!-- The GC's buttons in one row: joining a fight and choosing a side need characters to feel about. --}}
 		{{#if @root.isGM}}
-		<button type="button" data-action="question" data-tooltip="{{localize 'spycraft.snitch.buttonHint'}}"><i class="fa-solid fa-comment-dots" inert></i> {{localize "spycraft.snitch.button"}}</button>
+		<p class="spycraft-button-row spycraft-disposition__actions">
+			{{#unless disposition.immune}}{{#if disposition.rows.length}}
+			<button type="button" data-action="joinCombat"><i class="fa-solid fa-hand-fist" inert></i> {{localize "spycraft.disposition.rollJoin"}}</button>
+			<button type="button" data-action="loyalty" data-tooltip="{{localize 'spycraft.disposition.loyaltyButtonHint'}}"><i class="fa-solid fa-scale-unbalanced" inert></i> {{localize "spycraft.disposition.loyaltyButton"}}</button>
+			{{/if}}{{/unless}}
+			<button type="button" data-action="question" data-tooltip="{{localize 'spycraft.snitch.buttonHint'}}"><i class="fa-solid fa-comment-dots" inert></i> {{localize "spycraft.snitch.button"}}</button>
+		</p>
 		{{/if}}
 		{{#if editMode}}
 		{{#unless classic}}

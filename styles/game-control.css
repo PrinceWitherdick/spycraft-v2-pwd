@@ -250,11 +250,56 @@ field and the buttons beside it, stands one height, from one property (CLAUDE.md
 	font-weight: normal;
 }
 
-.spycraft-ledger .spycraft-ledger__agents img,
-.spycraft-disposition img {
+.spycraft-ledger .spycraft-ledger__agents img {
 	vertical-align: middle;
 	border: none;
 	object-fit: cover;
+}
+
+/* A character on the NPC's Disposition tab: the portrait, the name and the GC's remove button on one line, each on its
+middle. The portrait stands about the height of the row's disposition select. */
+.spycraft .spycraft-disposition .spycraft-disposition__who {
+	display: flex;
+	align-items: center;
+	gap: var(--spycraft-space-sm, 0.5rem);
+}
+
+.spycraft .spycraft-disposition .spycraft-disposition__who > img {
+	flex: none;
+	width: 2.25rem;
+	height: 2.25rem;
+	border: none;
+	object-fit: cover;
+}
+
+.spycraft .spycraft-disposition .spycraft-disposition__name {
+	flex: 1;
+	text-align: start;
+	white-space: normal;
+}
+
+/* The GC's buttons sit side by side at their own widths, as the record's roll row does. */
+.spycraft .spycraft-disposition__actions > button {
+	flex: none;
+	width: auto;
+}
+
+/* An NPC's facts (the Build tab's category and tier, the Disposition tab's Interests and region): a term column and
+its values beside it, as the agent's facts are laid out. */
+.spycraft-npc .spycraft-npc__facts {
+	display: grid;
+	grid-template-columns: max-content 1fr;
+	gap: var(--spycraft-space-xs, 0.25rem) var(--spycraft-space-xl, 1.5rem);
+	margin: 0;
+}
+
+.spycraft-npc .spycraft-npc__facts dt {
+	color: var(--spycraft-soft, color-mix(in srgb, currentColor 80%, transparent));
+}
+
+.spycraft-npc .spycraft-npc__facts dd {
+	margin: 0;
+	font-weight: var(--spycraft-weight-bold, bold);
 }
 
 .spycraft-ledger .spycraft-ledger__subplots {

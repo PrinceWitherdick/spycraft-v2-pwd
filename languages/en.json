@@ -6145,13 +6145,13 @@
         "level": "Class level",
         "modifier": "Modifier"
       },
-      "fromItems": "From other entries",
+      "xpAmount": "{xp} XP",
       "derivedQualities": {
-        "feat": "Feats: {count}",
-        "specialty": "Specialty: {name}",
-        "talented": "Talent: {name}",
         "attributes": "Superior and inferior attributes",
-        "skilled": "Skilled: {count} skills"
+        "limit": "{count} of {max}",
+        "overLimit": "{count} of {max}, over the limit",
+        "goTo": "Go to {panel}",
+        "panels": { "items": "Feats and origin", "attributes": "Attributes", "skilled": "the skilled skills" }
       },
       "makeWeapon": "Make weapon",
       "makeWeaponHint": "Add this natural attack to the NPC as a weapon, so the Combat tab can roll it.",

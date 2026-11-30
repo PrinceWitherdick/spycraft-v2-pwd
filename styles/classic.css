@@ -126,6 +126,12 @@ sets its own colour, like an ink head's paper, keeps it. A coloured hint keeps i
 	border-radius: var(--spycraft-radius);
 }
 
+/* A boxed panel with no banner (the NPC's Combat tab opens on one, with vitality, wounds and Defense, and its Build tab):
+with no banner to stand under, its first row stands off the border above by the gap it keeps at its foot. */
+.spycraft-classic .spycraft-panel--headless {
+	padding-top: var(--spycraft-space-md);
+}
+
 /* A panel drawn without its heading or border, like the record sheet's unboxed lines. */
 .spycraft-classic .spycraft-panel--bare {
 	--spycraft-panel-inset: 0;

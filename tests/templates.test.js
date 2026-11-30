@@ -274,7 +274,8 @@ describe("localization", () => {
 		...under("npc.rewardParts", ["base", "gear", "qualities", "floored", "total", "mission", "reputation", "perScene"]),
 		...under("npc.commands", Object.keys(ANIMAL_COMMANDS).filter((key) => ANIMAL_COMMANDS[key] === "task")),
 		...under("npc.commands", [...new Set(Object.values(ANIMAL_COMMANDS).filter((command) => command !== "task"))]),
-		...under("npc.derivedQualities", ["feat", "specialty", "talented", "attributes", "skilled"]),
+		...under("npc.derivedQualities", ["attributes", "limit", "overLimit", "goTo"]),
+		...under("npc.derivedQualities.panels", ["items", "attributes", "skilled"]),
 		// Dramatic Conflicts (M7).
 		...under("conflict.types", CONFLICT_KEYS),
 		...under("conflict.roles", ROLES),

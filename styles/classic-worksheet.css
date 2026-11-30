@@ -562,19 +562,9 @@ each piece hangs its descent below the line's box. */
 	width: 4.5rem;
 }
 
+/* The roll button alone: an NPC's weapons have no draw or drop buttons, since its attack draws them itself. */
 .spycraft-npc-classic .spycraft-npc-record__col-roll {
-	--spycraft-npc-roll-buttons: 1;
-	width: calc(var(--spycraft-npc-roll-buttons) * 1.5rem + (var(--spycraft-npc-roll-buttons) - 1) * var(--spycraft-space-sm) + 2 * var(--spycraft-space-xs) + 0.3rem);
-}
-
-/* A weapon in the hands puts its draw button (and, drawn, its drop button) beside the roll (ready-buttons.hbs): the
-fixed column widens to hold them all, so none lies over the weapon's name. */
-.spycraft-npc-classic .spycraft-npc-record__gear:has(.spycraft-ready) .spycraft-npc-record__col-roll {
-	--spycraft-npc-roll-buttons: 2;
-}
-
-.spycraft-npc-classic .spycraft-npc-record__gear:has(.spycraft-ready__drop) .spycraft-npc-record__col-roll {
-	--spycraft-npc-roll-buttons: 3;
+	width: calc(1.5rem + 2 * var(--spycraft-space-xs) + 0.3rem);
 }
 
 .spycraft-npc-classic .spycraft-worksheet__table td.spycraft-npc-record__bonus,

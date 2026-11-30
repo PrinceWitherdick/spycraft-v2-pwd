@@ -494,6 +494,21 @@ dialogs do. In :where(), so a dialog with a layout of its own keeps it. The layo
 	min-height: 8rem;
 }
 
+/* A Notes tab's notes run down to the window's foot, so the editor, open, has the whole tab to write in. One class
+more than a worksheet's flex: none on its tab's children (classic-worksheet.css). */
+.spycraft .spycraft-tab[data-tab="notes"].active > .spycraft-notes,
+.spycraft .spycraft-tab[data-tab="notes"].active > .spycraft-notes > :is(prose-mirror, .editor-content) {
+	flex: 1 0 auto;
+}
+
+/* Read, the notes run their full length and the tab scrolls, with its scrollbar in its own gutter. Core scrolls them
+inside the editor instead, and that scrollbar ran under the edit button in the editor's corner. Open, core's own
+scrolling stays, under the editor's menu. */
+.spycraft .spycraft-notes prose-mirror.inactive .editor-content {
+	position: static;
+	overflow: visible;
+}
+
 /* Core shows a toggled editor's edit button as a block on hover, which drops its icon below the middle: a grid centres
 it, the icon's line no taller than its glyph. It's laid out unseen until the editor is hovered, so the layout batch can
 measure it; open, it's disabled and core's display: none still hides it. */
@@ -679,6 +694,39 @@ tables (rolls.css), and a window that wants another head (the Classic ink heads,
 	border: 1px solid var(--spycraft-faint);
 	border-radius: 4px;
 	text-align: center;
+}
+
+/* A stat whose box is its roll (an NPC's saves): core's button plate and hover, and the stat's own shape. */
+.spycraft button.spycraft-stat--roll {
+	justify-content: center;
+	width: auto;
+	height: auto;
+	min-height: 0;
+	margin: 0;
+	font: inherit;
+	line-height: normal;
+	border-color: var(--button-border-color);
+	cursor: pointer;
+}
+
+.spycraft button.spycraft-stat--roll:hover {
+	border-color: var(--button-hover-border-color);
+}
+
+/* The label and number trimmed to their capitals and baseline, so the box centres the letters, not their line boxes
+(the number's line box runs a descender's depth under it, which left the pair 2px high). Blocks, so the trim reaches them. */
+.spycraft button.spycraft-stat--roll > :is(.spycraft-stat__label, .spycraft-stat__value) {
+	display: block;
+}
+
+@supports (text-box: trim-both cap alphabetic) {
+	.spycraft button.spycraft-stat--roll {
+		gap: 0.4rem;
+	}
+
+	.spycraft button.spycraft-stat--roll > :is(.spycraft-stat__label, .spycraft-stat__value) {
+		text-box: trim-both cap alphabetic;
+	}
 }
 
 .spycraft .spycraft-stat__label {

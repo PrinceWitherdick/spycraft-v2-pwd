@@ -15,7 +15,7 @@ import { signed, t } from "../i18n.js";
 import { cheatFateCost } from "../rules/action-dice.js";
 import { DAMAGE_KINDS } from "../rules/damage.js";
 import { DISPOSITIONS, DISPOSITION_ORDER } from "../rules/disposition.js";
-import { EQUIPMENT_KINDS, NPC_CATEGORIES, countedGrades, reputationXp, startingEquipment } from "../rules/npc.js";
+import { EQUIPMENT_KINDS, NPC_CATEGORIES, attributeShifts, countedGrades, reputationXp, startingEquipment } from "../rules/npc.js";
 import {
 	ANIMAL_COMMANDS,
 	ALTERNATE_IDENTITY,
@@ -24,7 +24,9 @@ import {
 	NPC_QUALITIES,
 	PRESENCE_QUALITIES,
 	SEEK_TARGETS,
+	SKILLED_LIMIT,
 	TERRAINS,
+	featLimit,
 	mountCapacity,
 	naturalAttack,
 	qualityXp,
@@ -86,6 +88,9 @@ function lists() {
 	return fixedLists;
 }
 
+/** How far an NPC's attributes stand from their starting scores (module/rules/npc.js). @param {object} system The NPC's system data. */
+const shiftsOf = (system) => attributeShifts(Object.fromEntries(ATTRIBUTES.map((key) => [key, system.attributes[key].base])), system.category);
+
 /**
  * An NPC's qualities as its stat block writes them (p445), in order: its entries, then the owned feats, Specialty and
  * Talent and the attributes away from 10 that count as qualities. Each comes with the quality's key, for its hint.
@@ -95,8 +100,8 @@ function lists() {
 export function npcQualityLines(actor) {
 	const system = actor.system;
 	const itemNames = (type) => actor.items.filter((item) => item.type === type).map((item) => item.name);
-	const attributes = (above) => ATTRIBUTES.filter((key) => (above ? system.attributes[key].base > 10 : system.attributes[key].base < 10)
-		&& !(system.animal && key === "int" && system.attributes[key].base === 2))
+	const shifts = shiftsOf(system);
+	const attributes = (above) => ATTRIBUTES.filter((key) => (above ? shifts[key] > 0 : shifts[key] < 0))
 		.map((key) => `${t(`spycraft.attributesAbbr.${key}`)} ${system.attributes[key].base}`);
 	const listed = (key, names) => (names.length ? [{ key, text: `${qualityLabel(key).toLowerCase()} (${names.join(", ")})` }] : []);
 	return [
@@ -153,6 +158,7 @@ export class NpcSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplication
 			makeWeapon: NpcSheet.#onMakeWeapon,
 			addSkilled: NpcSheet.#onAddSkilled,
 			deleteSkilled: NpcSheet.#onDeleteSkilled,
+			showEntries: NpcSheet.#onShowEntries,
 			copyStatBlock: NpcSheet.#onCopyStatBlock,
 			importStatBlock: NpcSheet.#onImportStatBlock,
 			joinCombat: NpcSheet.#onJoinCombat,
@@ -267,6 +273,9 @@ export class NpcSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplication
 					mod: signed(attribute.mod)
 				};
 			}),
+			// Locked, the box shows only while a superior or inferior attribute moves a score off its start (p450, p453):
+			// the book's stat block has no attributes line, and every other NPC's are the starting scores (p454).
+			attributesShown: this.editMode || Object.values(shiftsOf(system)).some((shift) => shift !== 0),
 			choiceLists: fixed.choiceLists,
 			qualities: system.qualities.map((entry, index) => this.#qualityRow(entry, index)),
 			qualityOptions: fixed.qualityOptions,
@@ -515,7 +524,7 @@ export class NpcSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplication
 			choice: Boolean(def?.choice),
 			list: def?.choice && def.choice !== "text" ? def.choice : null,
 			value: entry.choice,
-			xp: signed(qualityXp(entry)),
+			xp: t("spycraft.npc.xpAmount", { xp: signed(qualityXp(entry)) }),
 			attack: attack ? [attack.damage, attack.errorThreat, attack.qualities].filter(Boolean).join(" · ") : "",
 			// A removable quality's item may be lost, and its quality with it (p450).
 			removable: entry.key === "removableQuality",
@@ -524,19 +533,82 @@ export class NpcSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplication
 		};
 	}
 
-	/** The qualities other entries stand for: owned feats and origins, attributes and skilled. */
+	/**
+	 * The qualities other entries stand for (p449–453): the owned feats, Specialty and Talent, the attributes off their
+	 * start, and the skilled skills. Each row names its entries, gives a counted quality's limit (featLimit,
+	 * SKILLED_LIMIT), and points at the panel that edits them: `entries` matches a data-entries on build.hbs, or on the
+	 * Classic Record for its skills (#onShowEntries).
+	 */
 	#derivedQualities() {
 		const system = this.actor.system;
 		const { parts } = system.xp;
-		const named = (type) => this.actor.items.find((item) => item.type === type)?.name;
+		const owned = (type) => this.actor.items.filter((item) => item.type === type).sort((a, b) => a.sort - b.sort).map((item) => item.name);
 		const rows = [];
-		const feats = this.actor.items.filter((item) => item.type === "feat").length;
-		if (feats) rows.push({ key: "feat", label: t("spycraft.npc.derivedQualities.feat", { count: feats }), xp: parts.feats });
-		if (named("specialty")) rows.push({ key: "specialty", label: t("spycraft.npc.derivedQualities.specialty", { name: named("specialty") }), xp: parts.specialty });
-		if (named("talent")) rows.push({ key: "talented", label: t("spycraft.npc.derivedQualities.talented", { name: named("talent") }), xp: parts.talent });
-		if (parts.attributes) rows.push({ key: parts.attributes > 0 ? "superiorAttribute" : "inferiorAttribute", label: t("spycraft.npc.derivedQualities.attributes"), xp: parts.attributes });
-		if (system.skilled.length) rows.push({ key: "skilled", label: t("spycraft.npc.derivedQualities.skilled", { count: system.skilled.length }), xp: parts.skilled });
-		return rows.map((row) => ({ ...row, hint: qualityHint(row.key), xp: signed(row.xp) }));
+		const feats = owned("feat");
+		if (feats.length) {
+			const max = featLimit(new Set(system.qualities.map((entry) => entry.key)));
+			rows.push({ key: "feat", names: feats, max, xp: parts.feats, entries: "items" });
+		}
+		const specialty = owned("specialty");
+		if (specialty.length) rows.push({ key: "specialty", names: specialty, xp: parts.specialty, entries: "items" });
+		const talent = owned("talent");
+		if (talent.length) rows.push({ key: "talented", names: talent, xp: parts.talent, entries: "items" });
+		const shifts = Object.entries(shiftsOf(system)).map(([key, shift]) => ({ key, shift })).filter(({ shift }) => shift);
+		if (shifts.length) {
+			const up = shifts.some(({ shift }) => shift > 0);
+			const down = shifts.some(({ shift }) => shift < 0);
+			rows.push({
+				key: up ? "superiorAttribute" : "inferiorAttribute",
+				label: up && down ? t("spycraft.npc.derivedQualities.attributes") : null,
+				names: shifts.map(({ key }) => `${t(`spycraft.attributesAbbr.${key}`)} ${system.attributes[key].base}`),
+				xp: parts.attributes,
+				entries: "attributes"
+			});
+		}
+		if (system.skilled.length) {
+			rows.push({
+				key: "skilled",
+				names: system.skilled.map((entry) => `${t(`spycraft.skills.${entry.skill}`)} ${gradeNumeral(entry.grade)}`),
+				max: SKILLED_LIMIT[system.category],
+				xp: parts.skilled,
+				entries: "skilled"
+			});
+		}
+		return rows.map((row) => {
+			const count = row.names.length;
+			const over = row.max !== undefined && count > row.max;
+			return {
+				key: row.key,
+				label: row.label ?? qualityLabel(row.key),
+				hint: qualityHint(row.key),
+				names: row.names.join(", "),
+				limit: row.max === undefined ? "" : t(`spycraft.npc.derivedQualities.${over ? "overLimit" : "limit"}`, { count, max: row.max }),
+				over,
+				xp: t("spycraft.npc.xpAmount", { xp: signed(row.xp) }),
+				entries: row.entries,
+				goTo: t("spycraft.npc.derivedQualities.goTo", { panel: t(`spycraft.npc.derivedQualities.panels.${row.entries}`) })
+			};
+		});
+	}
+
+	/**
+	 * Turns to the panel a derived quality's entries are edited on, the tab first when it's another (the Classic
+	 * Record's skills), and moves focus to its heading.
+	 * @this {NpcSheet}
+	 * @param {PointerEvent} event
+	 * @param {HTMLElement} target
+	 */
+	static #onShowEntries(event, target) {
+		const panel = this.element.querySelector(`[data-entries="${target.dataset.panel}"]`);
+		if (!panel) return;
+		const tab = panel.closest(".tab[data-group='primary']")?.dataset.tab;
+		if (tab && tab !== this.tabGroups.primary) this.changeTab(tab, "primary");
+		panel.scrollIntoView({ block: "start", behavior: "smooth" });
+		const heading = panel.querySelector(".spycraft-heading");
+		if (heading) {
+			heading.tabIndex = -1;
+			heading.focus({ preventScroll: true });
+		}
 	}
 
 	/** Equipment by kind and Caliber, with what each row adds to the XP reward. */

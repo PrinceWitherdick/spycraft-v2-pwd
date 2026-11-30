@@ -7,15 +7,39 @@
 import { cardState } from "../../module/chat/check-card.js";
 import { cardOutcome } from "../../module/rules/check-card.js";
 import { countedGrades } from "../../module/rules/npc.js";
+import { npcQualityLines, npcStatBlock } from "../../module/sheets/NpcSheet.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
-import { answerDialog, describe, expect, giveItems, importFromPack, it, makeActor, messagesSince, sceneWithTokens, stage, sweep, waitFor } from "./harness.js";
+import { answerDialog, describe, expect, giveItems, importFromPack, it, makeActor, messagesSince, renderSheet, sceneWithTokens, stage, sweep, waitFor } from "./harness.js";
 import {
-	change, click, clickCard, editToggle, everyDie, expectClassicDefault, expectNamesOnce, expectPairsLevel, expectPortraitTopLeft, WORKSHEET_BANNERS, expectScrollsUnsquashed, fight, fill, fillNext, flagOf, inked, loc, newMessage, onModern, openTab, pause,
+	change, click, clickCard, editToggle, everyDie, expectClassicDefault, find, expectNamesOnce, expectPairsLevel, expectPortraitTopLeft, WORKSHEET_BANNERS, expectScrollsUnsquashed, fight, fill, fillNext, flagOf, inked, loc, newMessage, onModern, openTab, pause,
 	rendered, setEditMode, setSetting, setting, sheetOn, SLOW, tokenOf, tokensDrawn, withDice
 } from "./helpers.js";
+import { PLAYER_ID, asPlayer } from "./player.js";
 import { checkSheet, expectClean } from "./sheet-checks.js";
 
 // ---- Helpers ----
+
+/** The header menu's entries for this user, by action. */
+const menuActions = (sheet) => [...sheet._headerControlButtons()].map((control) => control.action);
+
+/** Whether the Stat block tab offers Import stat block (M189). */
+const importShown = (sheet) => Boolean(sheet.element.querySelector("[data-action=importStatBlock]"));
+
+/** Run the Stat block tab's Copy stat block and return what it put on the clipboard. */
+async function copiedStatBlock(sheet) {
+	find(sheet, "[data-action=copyStatBlock]");
+	const clipboard = game.clipboard;
+	const real = clipboard.copyPlainText;
+	let copied = null;
+	clipboard.copyPlainText = async (text) => { copied = text; };
+	try {
+		await sheet.options.actions.copyStatBlock.call(sheet);
+	} finally {
+		clipboard.copyPlainText = real;
+	}
+	expect(copied, "the copied stat block").toBeTruthy();
+	return copied;
+}
 
 /** The sample NPCs' names. */
 const sampleNames = () => game.packs.get(`${SYSTEM_ID}.npcs`).index.filter((row) => row.type === "npc").map((row) => row.name).sort();
@@ -137,6 +161,56 @@ describe("npc", () => {
 		expectClean(sheet.element, "the build tab");
 	});
 
+	// The book's stat block has no attributes line: every score is its start unless a superior or inferior attribute
+	// moves it (p450, p453, p454), so a locked sheet shows the box only then. An animal's Int starts at 2 (p447).
+	it("the Attributes box shows on a locked sheet only while a score is off its start", async () => {
+		const npc = await makeActor("npc");
+		const sheet = await sheetOn(npc, "build");
+		const shown = () => [...sheet.element.querySelectorAll(".spycraft-heading")].some((heading) => heading.textContent.trim() === loc("spycraft.npc.attributes"));
+		await setEditMode(sheet, false);
+		await waitFor(() => !shown(), { message: "no Attributes box at the starting scores" });
+		await npc.update({ "system.attributes.str.base": 14 });
+		await waitFor(shown, { message: "the Attributes box with Str 14" });
+		await npc.update({ "system.attributes.str.base": 10 });
+		await waitFor(() => !shown(), { message: "the box gone with Str back at 10" });
+		await setEditMode(sheet, true);
+		await waitFor(shown, { message: "the box in edit mode" });
+		await setEditMode(sheet, false);
+		await npc.update({ "system.category": "animal" });
+		await waitFor(() => npc.system.attributes.int.base === 2, { message: "the animal's Int at 2" });
+		expect(shown(), "an animal's Int of 2 is its start").toBe(false);
+		await npc.update({ "system.attributes.int.base": 4 });
+		await waitFor(shown, { message: "the box with the animal's Int raised" });
+		const lines = npcQualityLines(npc).map((line) => line.text);
+		expect(lines.some((text) => text.includes(`${loc("spycraft.attributesAbbr.int")} 4`) && text.startsWith(loc("spycraft.npc.qualityNames.superiorAttribute").toLowerCase())), `superior, not inferior: ${lines.join("; ")}`).toBe(true);
+	});
+
+	// Feat and skilled are qualities (p449, p452), edited elsewhere: their rows name the entries, give the limit (5
+	// feats, 3 skills for a standard NPC), and turn to the panel that edits them, the Classic Record's for skills.
+	it("the Qualities rows for feats and skilled skills name them, give the limit and go to their panel", async () => {
+		const npc = await makeActor("npc", {
+			system: { skilled: ["athletics", "notice", "sneak", "bluff"].map((skill) => ({ skill, grade: 4, focus: "" })) }
+		});
+		await giveItems(npc, "feats", ["Iron Will"]);
+		const sheet = await sheetOn(npc, "build");
+		const row = (key) => [...sheet.element.querySelectorAll(".spycraft-tab.active .spycraft-npc-qualities__derived")]
+			.find((tr) => tr.querySelector("th").textContent.trim() === loc(`spycraft.npc.qualityNames.${key}`));
+		await waitFor(() => row("feat") && row("skilled"), { message: "the feat and skilled rows" });
+		const feat = row("feat").textContent;
+		expect(feat.includes("Iron Will") && feat.includes("1 of 5") && feat.includes("+2 XP"), feat).toBe(true);
+		const skilled = row("skilled");
+		expect(skilled.textContent.includes(`${loc("spycraft.skills.athletics")} IV`), skilled.textContent).toBe(true);
+		expect(skilled.querySelector(".spycraft-warning-text")?.textContent.includes("4 of 3"), "four skills flagged over the standard NPC's 3").toBe(true);
+		skilled.querySelector("[data-action=showEntries]").click();
+		await waitFor(() => sheet.tabGroups.primary === "record", { message: "the Classic sheet turned to its Record for the skills" });
+		await sheet.close({ animate: false });
+		await onModern(npc);
+		const modern = await sheetOn(npc, "build");
+		await click(modern, ".spycraft-tab.active .spycraft-npc-qualities__derived [data-panel=skilled]");
+		expect(modern.tabGroups.primary, "the Modern sheet's skilled panel is on the Stat block tab").toBe("build");
+		await waitFor(() => document.activeElement === modern.element.querySelector("[data-entries=skilled] .spycraft-heading"), { message: "focus on the Skilled heading" });
+	});
+
 	it("qualities added on the sheet apply, and deleting them takes them back", async () => {
 		const thug = await importFromPack("npcs", "Thug");
 		const sheet = await sheetOn(thug, "build");
@@ -183,12 +257,17 @@ describe("npc", () => {
 		it(`${name}'s stat block reads back into a blank NPC`, async () => {
 			const original = await importFromPack("npcs", name);
 			const source = await sheetOn(original, "build");
-			const text = source.element.querySelector(".spycraft-npc__statblock").textContent.trim();
+			const text = (await copiedStatBlock(source)).trim();
 			expect(text).toContain(name);
 			const copy = await makeActor("npc");
 			const sheet = await sheetOn(copy, "build");
+			// Import is on the Stat block tab, for an owner with the sheet unlocked (a blank NPC opens unlocked).
+			await setEditMode(sheet, false);
+			expect(importShown(sheet), "Import hidden locked").toBe(false);
+			await setEditMode(sheet, true);
+			expect(importShown(sheet), "Import shown unlocked").toBe(true);
 			fillNext({ text });
-			await click(sheet.element, "[data-action=importStatBlock]");
+			await sheet.options.actions.importStatBlock.call(sheet);
 			await waitFor(() => copy.name === original.name, { message: "the import" });
 			await waitFor(() => copy.items.size === original.items.filter((item) => ["feat", "talent", "specialty"].includes(item.type)).length,
 				{ message: "the feats and origins" });
@@ -204,7 +283,7 @@ describe("npc", () => {
 			expect(names(copy)).toEqual(names(original));
 			// The GC's adjustment isn't in a stat block, so the XP differs by it.
 			expect(copy.system.xp.total + (original.system.xpAdjustment ?? 0)).toBe(original.system.xp.total);
-			await waitFor(() => sheet.element.querySelector(".spycraft-npc__statblock")?.textContent.trim().length > 0, { message: "the copy's stat block" });
+			expect(npcStatBlock(copy).trim().length, "the copy's stat block").toBeGreaterThan(0);
 		});
 	}
 
@@ -256,8 +335,8 @@ describe("npc", () => {
 		await combat.startCombat();
 		const sheet = await sheetOn(npc, "combat");
 		await click(sheet.element, "[data-action=feral]");
-		await waitFor(() => npc.statuses.has("enraged"), { message: "the rage" });
-		expect(npc.system.feralCombat).toBe(combat.id);
+		// The rage's status is set before its combat is written (feralRage, module/actions/npc-play.js): wait for both.
+		await waitFor(() => npc.statuses.has("enraged") && npc.system.feralCombat === combat.id, { message: "the rage, marked for this combat" });
 		await waitFor(() => sheet.element.querySelector("[data-action=feral]")?.disabled, { message: "the button to grey out" });
 	});
 
@@ -363,7 +442,59 @@ describe("npc", () => {
 		await giveItems(trooper, "feats", (await game.packs.get(`${SYSTEM_ID}.feats`).getIndex()).contents[0].name);
 		await trooper.update({ "system.stress": 3, "system.subdual": 2 });
 		const sheet = await checkSheet(trooper);
-		expect(sheet.element.querySelector(".spycraft-npc__statblock").textContent).toContain("Special Forces Trooper");
+		expect(await copiedStatBlock(sheet)).toContain("Special Forces Trooper");
+	});
+
+	it("the title bar's menu holds only core's entries, and the sheet holds ours (M189)", async () => {
+		const ours = ["turnPanel", "healVitality", "healWounds", "boostDefense", "findImprovised", "drainLevel", "recoverLevel", "copyStatBlock", "importStatBlock"];
+		const dice = (sheet) => [...sheet.element.querySelectorAll(".spycraft-npc-play__dice [data-action]")].map((button) => button.dataset.action);
+		const special = await makeActor("npc", { name: "Smoke Menu Special", system: { category: "special" } });
+		await special.update({ "system.drained": 1 });
+		const standard = await makeActor("npc", { name: "Smoke Menu Standard" });
+		for (const sheetClass of Object.keys(CONFIG.Actor.sheetClasses.npc)) {
+			const name = sheetClass.split(".").pop();
+			for (const npc of [special, standard]) await npc.update({ "flags.core.sheetClass": sheetClass });
+			const sheet = await renderSheet(special);
+			const menu = menuActions(sheet);
+			expect(ours.filter((action) => menu.includes(action)), `${name}: none of ours in the menu`).toEqual([]);
+			expect((sheet.options.window.controls ?? []).filter((control) => String(control.label).startsWith("spycraft.")), `${name}: no system controls`).toEqual([]);
+			await openTab(sheet, "combat");
+			expect(dice(sheet), `${name}: a special, drained NPC's dice row`).toEqual(["healVitality", "healWounds", "boostDefense", "findImprovised", "drainLevel", "recoverLevel"]);
+			await openTab(sheet, "build");
+			expect(sheet.element.querySelectorAll("[data-action=copyStatBlock]").length, `${name}: one Copy stat block`).toBe(1);
+			await sheet.close({ animate: false });
+			const plain = await renderSheet(standard);
+			await openTab(plain, "combat");
+			expect(dice(plain), `${name}: a standard NPC's dice row`).toEqual(["healVitality", "boostDefense", "findImprovised", "drainLevel"]);
+			await plain.close({ animate: false });
+		}
+	});
+
+	it("a player sees only Find an improvised weapon in the dice row, and an observer only Copy stat block (M189)", async () => {
+		if (typeof window.smokePlayer !== "function") return;
+		const npc = await makeActor("npc", { name: "Smoke Player NPC", system: { category: "special" } });
+		await npc.update({ "system.drained": 1 });
+		const look = (id) => asPlayer(async (actorId) => {
+			const { renderSheet: render } = await import(`/systems/${game.system.id}/tests/foundry/dom.js`);
+			const sheet = await render(game.actors.get(actorId));
+			const copy = sheet.element.querySelector("[data-action=copyStatBlock]");
+			const seen = {
+				dice: [...sheet.element.querySelectorAll(".spycraft-npc-play__dice [data-action]")].map((button) => button.dataset.action),
+				copy: Boolean(copy), copyEnabled: Boolean(copy && !copy.disabled),
+				menu: [...sheet._headerControlButtons()].map((control) => control.action).filter(Boolean)
+			};
+			await sheet.close({ animate: false });
+			return seen;
+		}, id);
+		const { OWNER, OBSERVER } = CONST.DOCUMENT_OWNERSHIP_LEVELS;
+		for (const [level, dice] of [[OWNER, ["findImprovised"]], [OBSERVER, []]]) {
+			await npc.update({ [`ownership.${PLAYER_ID}`]: level });
+			await waitFor(() => asPlayer((id) => game.actors.get(id)?.testUserPermission(game.user, "OBSERVER") ?? false, npc.id), { message: "the player to see the NPC" });
+			const seen = await look(npc.id);
+			expect(seen.dice, `level ${level}: the dice row`).toEqual(dice);
+			expect(seen.copyEnabled, `level ${level}: Copy stat block works`).toBe(true);
+			expect(seen.menu.filter((action) => ["healVitality", "boostDefense", "findImprovised", "copyStatBlock"].includes(action)), `level ${level}: the menu`).toEqual([]);
+		}
 	});
 
 	it("NPCs open the Classic sheet, the book's record sheet, and Configure Sheet offers Modern", async () => {
