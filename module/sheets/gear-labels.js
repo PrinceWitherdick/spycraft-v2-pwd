@@ -4,6 +4,7 @@ import { PICK_SOURCES } from "../rules/gear.js";
 import { KEPT_SOURCE } from "../rules/long-term-gear.js";
 import { SETTINGS, safeSetting } from "../settings.js";
 import { caliberNumeral } from "../rules/wealth.js";
+import { carryState, wearableGear } from "../rules/carrying.js";
 
 /**
  * Labels and select options the gear sheets and dialogs share.
@@ -34,12 +35,34 @@ export const pickSourceOptions = () => [
 export const kitSummary = (grade) => t("spycraft.gear.kitSummary", { grade: caliberNumeral(grade), effect: t(`spycraft.gear.kitEffects.${grade}`) });
 
 /**
- * Armor, and Table 4.14's helmets, shields and other protective gear, can be
- * worn. The rest of Table 4.14 is installed in another piece (p286–288).
+ * Whether an item can be worn (module/rules/carrying.js).
  * @param {Item} item
  * @returns {boolean}
  */
-export const isWearable = (item) => item.type === "armor" || (item.type === "upgrade" && item.system.target === "armor" && Boolean(item.system.slot));
+export const isWearable = (item) => wearableGear({ type: item.type, target: item.system.target, slot: item.system.slot });
+
+/**
+ * An item as the carrying rules read it (module/rules/carrying.js).
+ * @param {Item} item
+ * @returns {{carried?: boolean, worn?: boolean, wearable: boolean}}
+ */
+export const carryEntry = (item) => ({ carried: item.system.carried, worn: item.system.worn, wearable: isWearable(item) });
+
+/** Each place an item can be: its icon. */
+const CARRY_ICONS = Object.freeze({ carried: "fa-suitcase", worn: "fa-shirt", leftBehind: "fa-box-archive" });
+
+/**
+ * An inventory row's carried button: where the item is and its icon (module/rules/carrying.js).
+ * None for what's never carried: a vehicle, a kit that stays put, or an upgrade installed in something (p219–220).
+ * @param {Item} item
+ * @returns {{state: string, icon: string, label: string}|null}
+ */
+export function carryControl(item) {
+	const system = item.system;
+	if (item.type === "vehicle" || system.portable === false || system.installedIn || !("carried" in system)) return null;
+	const state = carryState(carryEntry(item));
+	return { state, icon: CARRY_ICONS[state], label: t(`spycraft.gear.carry.${state}`) };
+}
 
 /**
  * The armor columns an inventory line shows: DR, resistances, Defense and armor check penalties.

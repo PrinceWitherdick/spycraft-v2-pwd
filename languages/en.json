@@ -697,7 +697,6 @@
         "pins": "Pins",
         "pinsCount": "{count} of {cap}",
         "pinsEmpty": "Pin a skill, weapon or action to keep it here, or drag one onto the rail.",
-        "pin": "Pin to the rail",
         "unpin": "Take off the rail",
         "pinLabel": "Pin {name} to the rail",
         "pinsFull": "The rail holds {count} pins at most. Take one off first.",
@@ -725,7 +724,7 @@
         "focusCount": "{count} focuses",
         "focusCountOne": "1 focus",
         "focusesOf": "{skill} focuses",
-        "actions": "Actions",
+        "actions": "Special Actions",
         "actionFrom": "{kind} · from {source}",
         "actionKinds": {
           "stance": "Stance",
@@ -753,9 +752,6 @@
         },
         "load": "Load: {load}",
         "loadHint": "Weight carried, against the most that's still a Light load ({light} lbs.)",
-        "rowMenu": "More for {name}",
-        "rowMenuHint": "Open, delete, or say where it came from",
-        "moveTo": "Came from: {source}",
         "attacks": "Attacks",
         "shotsWord": "shots",
         "armorWorn": "Armor worn",
@@ -4210,6 +4206,11 @@
       "chooseCategory": "Choose a category",
       "carried": "Carried",
       "worn": "Worn",
+      "carry": {
+        "carried": "Carried",
+        "worn": "Worn",
+        "leftBehind": "Left behind"
+      },
       "portable": "Portable",
       "perTeam": "One per team member",
       "firstStockpile": "A first-stockpile choice",

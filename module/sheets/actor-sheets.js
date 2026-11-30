@@ -43,7 +43,7 @@ const PARTIALS = Object.freeze({
 	// The agent file's focuses and fortes (its Career tab) and its weapon cards (the Field tab, a vehicle's on Gear).
 	"spycraft-file-focuses": "actor/agent/modern/focuses.hbs",
 	"spycraft-file-weapon": "actor/agent/modern/weapon-card.hbs",
-	// A stance or action, on the Field tab's Actions row and the Abilities tab's rows.
+	// A stance or action, on the Field tab's Special Actions and the Abilities tab's rows.
 	"spycraft-file-action": "actor/agent/modern/action-button.hbs",
 	// The toggle that pins a skill, weapon or action to the rail (M153).
 	"spycraft-file-pin": "actor/agent/modern/pin-toggle.hbs",

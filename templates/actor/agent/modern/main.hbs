@@ -75,14 +75,13 @@ tab. --}}
 				from. One that two give (Witty's and Playboy's charm) is one row with both counts and both names. Once the GC
 				has imported the book, each opens on its source's own words there (each source's under its name when two give
 				it); before that, or where the import didn't find the source, it doesn't open at all. The line holds buttons,
-				so it lies over the fold's summary from outside, as a feat's does on the Abilities tab. --}}
+				so it lies over the fold's summary from outside, as a feat's does on the Abilities tab. A row is pinned by dragging it
+				onto the rail, as a skill row or weapon card is, and taken off by the rail's own pin. --}}
 				<ul class="spycraft-list spycraft-file-actions">
 					{{#each field.actions}}
-					<li class="spycraft-file-row spycraft-file-actions__item">
+					<li class="spycraft-file-row spycraft-file-actions__item draggable" data-pin-drag data-pin-kind="{{pinKind}}" data-pin-ref="{{pinRef}}">
 						<div class="spycraft-list__row spycraft-file-row__over">
 							<span class="spycraft-file-actions__label">{{label}}</span>
-							{{!-- The pin: just after the name, shown on hover or focus, and always while pinned. --}}
-							{{> spycraft-file-pin name=label}}
 							<span class="spycraft-file-note spycraft-file-actions__source">{{source}}</span>
 							{{> spycraft-file-action}}
 							{{!-- The fold's arrow: after the switch or button, ending the row. Its place is kept at rest, and on a
@@ -153,7 +152,6 @@ tab. --}}
 				<li class="spycraft-list__row draggable" data-ranked="true" data-search="{{search}}" data-pinned="{{pinned}}" data-pin-drag data-pin-kind="{{pinKind}}" data-pin-ref="{{pinRef}}">
 					<span class="spycraft-list__mark spycraft-list__mark--blank"></span>
 					<button type="button" class="spycraft-list__name spycraft-skill-name" data-action="{{action}}"><span class="spycraft-list__name-text" data-tooltip="{{tooltip}}">{{short}}</span></button>
-					{{> spycraft-file-pin name=short}}
 					<span class="spycraft-list__cell spycraft-list__cell--dim spycraft-list__cell--attrs">{{localize "spycraft.attributesAbbr.int"}}</span>
 					<span class="spycraft-list__cell spycraft-list__cell--edit"></span>
 					<span class="spycraft-list__cell spycraft-list__cell--edit"></span>
@@ -169,7 +167,6 @@ tab. --}}
 					{{!-- The name rolls the check, and fills the row. Its hint is on the words alone (an inline span), so the popup
 					shows only over the name, not the row's empty width. --}}
 					<button type="button" class="spycraft-list__name spycraft-skill-name" data-action="rollSkill" data-skill="{{key}}"><span class="spycraft-list__name-text" data-tooltip="{{hint}}">{{label}}</span></button>
-					{{> spycraft-file-pin name=label}}
 					{{!-- The focuses known: the note opens them under the row (ModernAgentSheet#onToggleFocuses). --}}
 					{{#if focusCount}}<button type="button" class="spycraft-file-note spycraft-list__count" data-action="toggleFocuses" data-tooltip="{{localize 'spycraft.agent.focusSkillHint'}}">{{focusCount}}</button>{{/if}}
 					{{#if lone}}<span class="spycraft-list__cell spycraft-list__cell--dim spycraft-list__cell--attrs" data-tooltip="{{localize 'spycraft.agent.keyAttributes'}}">{{lone.abbr}}</span>{{/if}}

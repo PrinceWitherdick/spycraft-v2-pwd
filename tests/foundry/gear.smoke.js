@@ -8,7 +8,7 @@ import { SYSTEM_ID } from "../../module/system-id.js";
 import { grantCaliberRise } from "../../module/actions/gear.js";
 import { previewCheck } from "../../module/actions/check.js";
 import { answerDialog, describe, expect, giveItems, it, makeActor, renderSheet, waitFor } from "./harness.js";
-import { change, fillNext, find, loc, makePlayer, pause, redraw, rendered, setSetting, setting, sheetOn as sheetOnTab, warnedBy, warningKeys, withDice } from "./helpers.js";
+import { itemForm, change, fillNext, find, loc, makePlayer, pause, redraw, rendered, setSetting, setting, sheetOn as sheetOnTab, warnedBy, warningKeys, withDice } from "./helpers.js";
 import { checkSheet, expectClean } from "./sheet-checks.js";
 
 /**
@@ -46,6 +46,13 @@ async function soldier({ levels = 3, cha = 10, str = 14, allegiance = "faction",
 /** An inventory row's control for an owned item. */
 const rowField = (sheet, item, field) => find(sheet, `.spycraft-inventory [data-item-id="${item.id}"] [data-item-field="${field}"]`);
 
+/** Tap a Gear row's carried button until the item is where it's wanted: carried, worn or left behind. */
+async function carryTo(sheet, item, state) {
+	const button = () => find(sheet, `.spycraft-inventory [data-item-id="${item.id}"] [data-action=cycleCarry]`);
+	for (let taps = 0; taps < 3 && button().dataset.carry !== state; taps++) await redraw(sheet, () => button().click());
+	expect(button().dataset.carry, `${item.name} ${state}`).toBe(state);
+}
+
 /** The picks row of a category on the Gear tab. */
 const categoryRow = (sheet, letter) => find(sheet, `input[name='system.gear.reserve.picks.${letter}']`).closest("tr");
 
@@ -68,7 +75,7 @@ describe("gear", () => {
 		const fold = async (item) => {
 			const sheet = await renderSheet(item);
 			await sheet.render();
-			await waitFor(() => sheet.rendered && sheet.element.querySelector(".spycraft-notes"), { message: `${item.name}'s description` });
+			await waitFor(() => sheet.rendered && sheet.element.querySelector(".spycraft-item-read"), { message: `${item.name} to read` });
 			return sheet;
 		};
 		try {
@@ -155,17 +162,23 @@ describe("gear", () => {
 		const actor = await soldier({ levels: 1 });
 		const before = { defense: actor.system.defense.total, speed: actor.system.speed, reflex: actor.system.saves.reflex.total };
 		const [armor] = await giveItems(actor, "armor", "Hobbyist’s armor");
-		expect(actor.system.defense.total, "not worn yet").toBe(before.defense);
+		// Armor added to an agent starts worn, and so do the helmet and shield it comes with, each in a slot of its own.
+		const { arrivalsSettled } = await import("../../module/actions/gear-arrivals.js");
+		await arrivalsSettled();
+		const included = actor.items.filter((item) => item.system.includedWith === armor.id);
+		expect(armor.system.worn, "worn as it came").toBe(true);
+		expect(included.length, "its helmet and shield").toBeGreaterThan(0);
+		expect(included.every((item) => item.system.worn), "worn with it").toBe(true);
+		// The suit alone, to read its own numbers: Hobbyist's armor (Table 4.13): DR 4/1, Defense −4, ACP −3, Speed −10 ft.
+		for (const item of included) await item.update({ "system.worn": false });
 		const sheet = await sheetOn(actor, "gear");
-		// Hobbyist's armor (Table 4.13): DR 4/1, Defense −4, ACP −3, Speed −10 ft.
-		await redraw(sheet, () => change(rowField(sheet, armor, "system.worn"), true));
 		const system = actor.system;
-		expect(system.defense.armor).toBe(-4);
-		expect(system.defense.total).toBe(before.defense - 4);
+		expect(system.defense.armor, "armor Defense").toBe(-4);
+		expect(system.defense.total, "Defense worn").toBe(before.defense - 4);
 		expect(system.speed).toBe(before.speed - 10);
 		expect(system.armorCheckPenalty).toBe(-3);
 		expect(system.saves.reflex.armor).toBe(-3);
-		expect(system.saves.reflex.total).toBe(before.reflex - 3);
+		expect(system.saves.reflex.total, "Reflex worn").toBe(before.reflex - 3);
 		expect(system.loadout.protection.dr).toEqual({ melee: 4, ranged: 1 });
 		expect(system.loadout.protection.armorType).toBe("M");
 		expect(find(sheet, ".tab[data-tab=gear] .spycraft-capacity__footer").innerText).toContain("4/1");
@@ -186,8 +199,9 @@ describe("gear", () => {
 			await second.update({ "system.worn": false });
 			await shield.update({ "system.worn": false });
 		});
-		await redraw(sheet, () => change(rowField(sheet, armor, "system.worn"), false));
-		expect(actor.system.defense.total).toBe(before.defense);
+		// Carried, not worn: no Defense, Speed or penalty from it.
+		await carryTo(sheet, armor, "carried");
+		expect(actor.system.defense.total, "Defense carried").toBe(before.defense);
 		expect(actor.system.speed).toBe(before.speed);
 		expect(actor.system.armorCheckPenalty).toBe(0);
 	});
@@ -202,7 +216,7 @@ describe("gear", () => {
 		const sheet = await sheetOn(actor, "gear");
 		expect(find(sheet, ".spycraft-load--current")).toBeTruthy();
 		// Left behind, it weighs nothing.
-		await redraw(sheet, () => change(rowField(sheet, suit, "system.carried"), false));
+		await carryTo(sheet, suit, "leftBehind");
 		expect(actor.system.loadout.carrying.weight).toBe(0);
 		expect(actor.system.loadout.carrying.load).toBe("light");
 		expect(actor.system.speed).toBe(30);
@@ -318,7 +332,7 @@ describe("gear", () => {
 		for (const item of [sniffer, poison]) await item.update({ "system.pick.source": "mission" });
 		// Set each one's pick to split on its own sheet (p228): E Caliber II and T Caliber I.
 		for (const item of [sniffer, poison]) {
-			const itemSheet = await renderSheet(item);
+			const itemSheet = await itemForm(item);
 			const select = find(itemSheet, "select[name='system.pick.mode']");
 			change(select, "split");
 			await waitFor(() => item.system.pick.mode === "split", { message: `${item.name}'s pick mode` });

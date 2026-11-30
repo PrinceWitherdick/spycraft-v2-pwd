@@ -1,38 +1,35 @@
 {{!-- The agent file's Gear tab (M152; design A, "Ledger"), in the order it's reached for on a mission: a band with the
 Request and Gear checks and the load carried; then, at the left, every item the agent has as one list, filtered to this
 mission's, what's owned or all, and a vehicle's weapons; at the right, the picks by category and the rest, each closed
-until opened (p219–224). In play a row's rare actions are in its ⋮ menu (ModernAgentSheet#bindGearMenu); edit mode
-shows them as its own ticks, source dropdown and Delete. The Classic sheet's Back lays out the shared panels (panels/)
-instead. --}}
+until opened (p219–224). A row's carried button shows in play and edit mode alike; edit mode adds its source dropdown
+and Delete. The Classic sheet's Back lays out the shared panels (panels/) instead. --}}
 {{#*inline "spycraft-file-gear-row"}}
 {{!-- A gear row, a subgrid of its list: the name and what's true of it, Caliber, where it came from, weight, and its
-menu or edit mode's controls; under it a vehicle's spec sheet, or any other item's line of words, on its line when
+carried button and edit mode's Delete; under it a vehicle's spec sheet, or any other item's line of words, on its line when
 there's room (ModernAgentSheet#fitGearLines). --}}
-<li class="spycraft-file-row spycraft-file-gear-row{{#if overCaliber}} spycraft-item--unmet{{/if}}{{#if unassigned}} spycraft-item--unassigned{{/if}}" data-item-id="{{id}}" data-source="{{source}}" data-scope="{{scope}}" data-inventory>
+<li class="spycraft-file-row spycraft-file-gear-row{{#if overCaliber}} spycraft-item--unmet{{/if}}{{#if unassigned}} spycraft-item--unassigned{{/if}}" data-item-id="{{id}}" data-source="{{source}}" data-scope="{{scope}}">
 	<span class="spycraft-file-gear-row__main">
 		<button type="button" class="spycraft-file-row-name" data-action="viewItem">{{name}}</button>
 		{{#if quantity}}<span class="spycraft-file-note">×{{quantity}}</span>{{/if}}
 		{{#if delayed}}<span class="spycraft-file-note" data-tooltip="{{localize 'spycraft.delayedDetails.hint'}}">{{localize "spycraft.delayedDetails.note"}}</span>{{/if}}
 		{{#if ready.drawn}}<span class="spycraft-ops__chip spycraft-ops__chip--good">{{localize "spycraft.agent.file.inHand"}}</span>{{/if}}
-		{{#if worn}}<span class="spycraft-ops__chip spycraft-ops__chip--muted spycraft-play-only">{{localize "spycraft.gear.worn"}}</span>{{/if}}
 		{{#if ready}}<span class="spycraft-ready-group">{{> spycraft-ready-buttons}}</span>{{/if}}
 	</span>
 	<span class="spycraft-file-gear-row__cell spycraft-inventory__caliber" data-tooltip="{{#if overCaliber}}{{localize 'spycraft.loadout.overCaliber'}}{{else}}{{localize 'spycraft.gearColumns.caliber'}}{{/if}}">{{caliber}}</span>
 	<span class="spycraft-file-gear-row__cell spycraft-file-gear-row__from">
 		<span class="spycraft-play-only">{{#if unassigned}}<span class="spycraft-ops__chip spycraft-ops__chip--bad">{{localize "spycraft.agent.file.noSource"}}</span>{{else if sourceLabel}}<span class="spycraft-ops__chip{{#if (eq scope 'mission')}} spycraft-ops__chip--good{{/if}}">{{sourceLabel}}</span>{{/if}}</span>
 		{{#if @root.editable}}
-		<select class="spycraft-inline-edit spycraft-edit-only" data-item-field="system.pick.source" aria-label="{{localize 'spycraft.gear.source'}}: {{name}}" data-tooltip="{{localize 'spycraft.gear.sourceHint'}}">
+		<select class="spycraft-file-gear-row__source spycraft-edit-only" data-item-field="system.pick.source" aria-label="{{localize 'spycraft.gear.source'}}: {{name}}" data-tooltip="{{localize 'spycraft.gear.sourceHint'}}">
 			{{selectOptions sourceOptions selected=source valueAttr="value" labelAttr="label"}}
 		</select>
 		{{/if}}
 	</span>
 	<span class="spycraft-file-gear-row__cell">{{weight}}</span>
 	<span class="spycraft-file-gear-row__tools">
+		{{!-- Carried, worn or left behind, in play and edit mode alike: a tap steps it on (ModernAgentSheet#onCycleCarry). --}}
+		{{#if carry}}<button type="button" class="spycraft-plain-button spycraft-icon spycraft-file-gear-row__carry" data-action="cycleCarry" data-carry="{{carry.state}}" aria-label="{{carry.label}}: {{name}}" data-tooltip="{{carry.label}}"{{#unless @root.editable}} disabled{{/unless}}><i class="fa-solid {{carry.icon}}" inert></i></button>{{/if}}
 		{{#if @root.editable}}
-		{{#if wearable}}<label class="spycraft-file-gear-row__tick spycraft-edit-only" data-tooltip="{{localize 'spycraft.gear.worn'}}"><input type="checkbox" data-item-field="system.worn" {{checked worn}} aria-label="{{localize 'spycraft.gear.worn'}}: {{name}}"><i class="fa-solid fa-shirt" inert></i></label>{{/if}}
-		<label class="spycraft-file-gear-row__tick spycraft-edit-only" data-tooltip="{{localize 'spycraft.gear.carried'}}"><input type="checkbox" data-item-field="system.carried" {{checked carried}} aria-label="{{localize 'spycraft.gear.carried'}}: {{name}}"><i class="fa-solid fa-suitcase" inert></i></label>
 		<button type="button" class="spycraft-plain-button spycraft-icon spycraft-edit-only" data-action="deleteItem" data-tooltip="{{localize 'spycraft.agent.delete'}}" aria-label="{{localize 'spycraft.agent.delete'}}: {{name}}"><i class="fa-solid fa-trash" inert></i></button>
-		<button type="button" class="spycraft-plain-button spycraft-icon spycraft-play-only spycraft-file-gear-row__menu" data-gear-menu aria-haspopup="menu" aria-label="{{localize 'spycraft.agent.file.rowMenu' name=name}}" data-tooltip="{{localize 'spycraft.agent.file.rowMenuHint'}}"><i class="fa-solid fa-ellipsis-vertical" inert></i></button>
 		{{/if}}
 	</span>
 	{{#if spec}}

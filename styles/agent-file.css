@@ -358,8 +358,7 @@ on the Field tab, under the strip). */
 }
 
 /*
- * The toggle that pins a row (pin-toggle.hbs): a bare icon, a full press (24px), shown while its row is hovered or holds
- * the focus, and always while it's on, in the chosen colour.
+ * The toggle that takes a pin off the rail (pin-toggle.hbs): a bare icon, a full press (24px), in the chosen colour. The Field tab's rows have none: they're dragged onto the rail.
  */
 .spycraft-agent-modern.spycraft-ops .spycraft-pin-toggle {
 	display: flex;
@@ -373,56 +372,17 @@ on the Field tab, under the strip). */
 	padding: 0;
 	border: none;
 	background: none;
-	color: var(--spycraft-ops-dim);
+	color: var(--spycraft-ops-amber);
 	font-size: 0.75rem;
-	opacity: 0;
 	cursor: pointer;
 }
 
 .spycraft-agent-modern.spycraft-ops .spycraft-pin-toggle > i {
 	margin: 0;
-	transform: rotate(30deg);
-}
-
-.spycraft-agent-modern.spycraft-ops :is(.spycraft-list__row, .spycraft-weapon-card, .spycraft-file-actions__item, .spycraft-file-pin):is(:hover, :focus-within) .spycraft-pin-toggle,
-.spycraft-agent-modern.spycraft-ops .spycraft-pin-toggle[aria-pressed="true"] {
-	opacity: 1;
 }
 
 .spycraft-agent-modern.spycraft-ops .spycraft-pin-toggle:is(:hover, :focus-visible) {
-	color: var(--spycraft-ops-phosphor);
-}
-
-.spycraft-agent-modern.spycraft-ops .spycraft-pin-toggle[aria-pressed="true"] {
 	color: var(--spycraft-ops-amber);
-}
-
-.spycraft-agent-modern.spycraft-ops .spycraft-pin-toggle[aria-pressed="true"] > i {
-	transform: none;
-}
-
-/*
- * A skill row has no width to spare beside a focus count, so its toggle takes the class-skill mark's place, over the
- * row's start: the mark steps 2px in so the name starts past the toggle's full press, and hides while the toggle shows.
- * The mark keeps its words for a screen reader.
- */
-.spycraft-agent-modern.spycraft-ops .spycraft-skills .spycraft-list__row {
-	position: relative;
-}
-
-.spycraft-agent-modern.spycraft-ops .spycraft-skills :is(.spycraft-list__row, .spycraft-list__head) > .spycraft-list__mark {
-	margin-inline-start: 2px;
-}
-
-.spycraft-agent-modern.spycraft-ops .spycraft-skills .spycraft-list__row > .spycraft-pin-toggle {
-	position: absolute;
-	inset-block: 0;
-	inset-inline-start: 0;
-	margin-block: auto;
-}
-
-.spycraft-agent-modern.spycraft-ops .spycraft-skills .spycraft-list__row:has(> .spycraft-pin-toggle):is(:hover, :focus-within, [data-pinned="true"]) > .spycraft-list__mark {
-	opacity: 0;
 }
 
 /* ---------- The dice tray ---------- */
@@ -3056,21 +3016,61 @@ possession__facts): this places it in the Gear list's grid. */
 	font-size: 0.75rem;
 }
 
-/* Worn and carried: a tick and its icon in one label. */
-.spycraft-agent-modern.spycraft-ops .spycraft-file-gear-row__tick {
-	display: flex;
-	flex: none;
-	flex-direction: row;
-	align-items: center;
-	gap: 0.25rem;
-	margin: 0;
+/* Carried, worn or left behind: an icon a tap steps on, lit while it's on the agent, dim left behind. A viewer sees it
+unpressable at full strength. */
+.spycraft-agent-modern.spycraft-ops .spycraft-file-gear-row__carry {
+	color: var(--spycraft-ops-phosphor);
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-file-gear-row__carry[data-carry="leftBehind"] {
 	color: var(--spycraft-ops-dim);
 }
 
-.spycraft-agent-modern.spycraft-ops .spycraft-file-gear-row__from > select {
-	width: 8.5rem;
+.spycraft-agent-modern.spycraft-ops .spycraft-file-gear-row__carry:disabled {
+	opacity: 1;
+	cursor: default;
+}
+
+/* Edit mode's say in where an item came from: a dropdown boxed as play's chip is, in its capitals, its arrow always
+drawn so it reads as a thing to change, and only as wide as its choice (as play's chip is) so the name keeps its room.
+Its line is its height, so its words sit in its middle. */
+.spycraft-agent-modern.spycraft-ops .spycraft-file-gear-row__from > select.spycraft-file-gear-row__source {
+	field-sizing: content;
+	width: auto;
+	max-width: 9rem;
 	height: var(--spycraft-file-small);
-	font-size: 0.8rem;
+	margin: 0;
+	padding: 0 1.25rem 0 0.4rem;
+	border: 1px solid var(--spycraft-ops-edge);
+	border-radius: 2px;
+	background: var(--spycraft-ops-tint) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23888' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 0.4rem center / 0.55rem;
+	color: var(--spycraft-ops-text);
+	font-family: var(--spycraft-ops-font-readout);
+	font-size: 1rem;
+	line-height: var(--spycraft-file-small);
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	appearance: none;
+	cursor: pointer;
+}
+
+/* On paper, the words of play's chip: the body font's bold capitals (styles/ops.css). */
+.spycraft-agent-modern.spycraft-ops.spycraft-ops--paper .spycraft-file-gear-row__from > select.spycraft-file-gear-row__source {
+	font-family: var(--font-body);
+	font-size: 0.75rem;
+	font-weight: 700;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-file-gear-row__from > select.spycraft-file-gear-row__source:is(:hover, :focus-visible) {
+	border-color: var(--spycraft-ops-phosphor);
+}
+
+/* Edit mode's dropdown and Delete take some of the name's room: a long name wraps onto a second line rather than being
+cut short. */
+.spycraft-agent-modern.spycraft-ops.spycraft-editing .spycraft-file-gear-row button.spycraft-file-row-name {
+	white-space: normal;
+	text-align: left;
+	overflow-wrap: anywhere;
 }
 
 .spycraft-agent-modern.spycraft-ops .spycraft-file-gear-row__tools > .spycraft-icon,
@@ -3635,7 +3635,7 @@ text out absolutely inside the well, so long notes scroll in the well rather tha
  * or opens, a tick's label, a fold's summary, an icon button. Each sits in a row taller than that already.
  */
 .spycraft-agent-modern.spycraft-ops :is(button.spycraft-list__name, button.spycraft-file-row-name, button.spycraft-weapon-card__name,
-.spycraft-file-ticks label, .spycraft-point-buy > summary, .spycraft-file-gear-row__tick, .spycraft-subplots__done, .spycraft-focus-row label) {
+.spycraft-file-ticks label, .spycraft-point-buy > summary, .spycraft-subplots__done, .spycraft-focus-row label) {
 	min-height: var(--spycraft-file-small);
 }
 

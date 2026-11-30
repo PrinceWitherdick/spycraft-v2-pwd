@@ -37,6 +37,8 @@ describe("m146-armor", () => {
 		const npc = await makeActor("npc", { name: "Smoke Bashed" });
 		const [shield] = await giveItems(agent, "armor", ["Shield, tactical"]);
 		stage("not worn");
+		// Armor added to an agent starts worn; carried in hand only, it can't strike.
+		await shield.update({ "system.worn": false });
 		expect((await warnedBy(() => rollAttack(agent, { weapon: shield.id }))).join(" "), "worn first")
 			.toContain(loc("spycraft.shieldBash.notWorn", { shield: shield.name }));
 		await shield.update({ "system.worn": true });

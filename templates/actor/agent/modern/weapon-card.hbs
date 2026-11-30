@@ -1,4 +1,4 @@
-{{!-- A weapon on the agent file, as a ledger row (design A): its name, pin and mount, then its
+{{!-- A weapon on the agent file, as a ledger row (design A): its name and mount (dragged onto the rail to pin it), then its
 attack as a roll pill and its damage, error and threat, and range in the list's columns (the list is a grid, each row a
 subgrid of it). Under them one dim line, as the mockup's (agent-file-tabs.html): what kind of weapon it is (Holdout Pistol,
 Knife), its ammunition, shots, reloads and qualities run together with dots, then In hand, then the draw and drop buttons
@@ -7,8 +7,6 @@ weapons on the Field tab and a vehicle's on the Gear tab. --}}
 <li class="spycraft-weapon-card draggable" data-item-id="{{id}}" data-pin-drag data-pin-kind="{{pinKind}}" data-pin-ref="{{pinRef}}">
 	<span class="spycraft-weapon-card__title">
 		<button type="button" class="spycraft-weapon-card__name" data-action="viewItem"><span class="spycraft-list__name-text" data-tooltip="{{name}}">{{name}}</span></button>
-		{{!-- The pin: just after the name, shown on hover or focus, and always while pinned. --}}
-		{{> spycraft-file-pin}}
 		{{#if mount}}<span class="spycraft-weapon-card__mount">{{mount}}</span>{{/if}}
 	</span>
 	<span class="spycraft-weapon-card__cell spycraft-weapon-card__cell--attack"><button type="button" class="spycraft-roll spycraft-file-roll{{#if untrained}} spycraft-file-roll--bad{{/if}}" data-action="rollAttack" {{#unless rollable}}disabled{{/unless}} data-tooltip="{{rollHint}}{{#if untrained}}. {{localize 'spycraft.check.untrained'}}{{/if}}{{#if baseHint}}. {{baseHint}}{{/if}}" aria-label="{{rollHint}}: {{name}} {{attack}}">{{#if pillIcon}}<i class="fa-solid {{pillIcon}}" inert></i>{{/if}}{{attack}}</button></span>

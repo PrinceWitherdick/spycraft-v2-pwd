@@ -67,6 +67,13 @@ async function leveledAgent(plan, scores = BUY) {
 
 /** The header's warning lines. */
 // textContent, since the agent file folds its warnings away (a closed fold's words have no innerText).
+/** Drag a row (a skill, weapon card or action) onto the agent file's rail, as a player pins it. */
+function dragOntoRail(sheet, row) {
+	const transfer = new DataTransfer();
+	row.dispatchEvent(new DragEvent("dragstart", { bubbles: true, dataTransfer: transfer }));
+	sheet.element.querySelector(".spycraft-file-rail").dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: transfer }));
+}
+
 const warnings = (sheet) => [...sheet.element.querySelectorAll(".spycraft-warnings li")].map((li) => li.textContent.trim());
 
 describe("agent", () => {
@@ -252,21 +259,22 @@ describe("agent", () => {
 		expect(find(sheet, `li[data-item-id="${ironWill.id}"]`).classList.contains("spycraft-item--unmet")).toBe(false);
 		expect(warnings(sheet).length, "a prerequisite warning").toBeGreaterThan(0);
 
-		// A feat's row folds open onto its description, and stays open through a redraw. Its name shows the feat in
-		// chat, or in edit mode opens it, without folding it either way.
+		// A feat's row folds open onto its description, and stays open through a redraw. Its name opens
+		// the feat to read, in edit mode too, without folding it (M194).
 		const ironWillRow = () => find(sheet, `li[data-item-id="${ironWill.id}"]`);
 		const ironWillFold = () => find(ironWillRow(), "details");
-		const ironWillName = () => find(ironWillRow(), ".spycraft-feat__row [data-action=openFeat]");
+		const ironWillName = () => find(ironWillRow(), ".spycraft-feat__row [data-action=viewItem]");
 		expect(ironWillFold().open, "folded at first").toBe(false);
 		expect(find(ironWillRow(), ".spycraft-ability__text").textContent.trim(), "Iron Will's description").not.toBe("");
-		const count = game.messages.size;
-		ironWillName().click();
-		const card = await newMessage(count, (message) => message.content.includes("spycraft-item-card"), "Iron Will's card");
-		expect(card.content, "the card names the feat").toContain(ironWill.name);
-		expect(ironWill.sheet.rendered, "no sheet outside edit mode").toBe(false);
-		await setEditMode(sheet, true);
-		ironWillName().click();
-		await waitFor(() => ironWill.sheet.rendered, { message: "Iron Will's sheet" });
+		for (const on of [false, true]) {
+			await setEditMode(sheet, on);
+			ironWillName().click();
+			await waitFor(() => ironWill.sheet.rendered && ironWill.sheet.element.querySelector(".spycraft-item-read"), { message: "Iron Will to read" });
+			await ironWill.sheet.close();
+		}
+		// The pencil beside it opens the feat's fields.
+		find(ironWillRow(), ".spycraft-feat__row [data-action=editItem]").click();
+		await waitFor(() => ironWill.sheet.rendered && ironWill.sheet.element.querySelector("input[name=name]"), { message: "Iron Will's fields" });
 		await ironWill.sheet.close();
 		await setEditMode(sheet, false);
 		expect(ironWillFold().open, "the name leaves the fold shut").toBe(false);
@@ -753,12 +761,14 @@ describe("agent", () => {
 		const list = find(tab, ".spycraft-skills");
 		const ranked = Object.entries(actor.system.skills).filter(([, skill]) => skill.ranks > 0).map(([key]) => key);
 		expect(ranked.length, "the premade has ranks").toBeGreaterThan(0);
-		expect(find(tab, "[data-skill-filter=trained]").getAttribute("aria-pressed"), "Trained, once there are ranks").toBe("true");
-		expect(shownIn(list).sort(), "only the ranked skills").toEqual([...ranked].sort());
-
-		stage("All, then a search");
-		find(tab, "[data-skill-filter=all]").click();
+		expect(find(tab, "[data-skill-filter=all]").getAttribute("aria-pressed"), "All by default").toBe("true");
 		expect(shownIn(list), "every skill").toHaveLength(Object.keys(SKILLS).length);
+
+		stage("Trained, then All and a search");
+		find(tab, "[data-skill-filter=trained]").click();
+		expect(shownIn(list).sort(), "only the ranked skills").toEqual([...ranked].sort());
+		find(tab, "[data-skill-filter=all]").click();
+		expect(shownIn(list), "every skill again").toHaveLength(Object.keys(SKILLS).length);
 		const search = find(tab, "input[data-skill-search]");
 		expect(search.name, "the search never submits").toBe("");
 		const typed = loc("spycraft.skills.athletics").slice(0, 4);
@@ -954,9 +964,10 @@ describe("agent", () => {
 		await openTab(sheet, "main");
 
 		stage("pinned, then one copy spent: the other is pressed, from the row and the rail");
-		const pinRef = find(charm().closest(".spycraft-file-actions__item"), "[data-action=togglePin]").dataset.pinRef;
-		expect(pinRef, "pinned by the first copy").toBe(wittys.ref);
-		await redraw(sheet, () => find(charm().closest(".spycraft-file-actions__item"), "[data-action=togglePin]").click());
+		const charmRow = () => charm().closest(".spycraft-file-actions__item");
+		expect(charmRow().querySelector("[data-action=togglePin]"), "no pin toggle on an action").toBe(null);
+		expect(charmRow().dataset.pinRef, "pinned by the first copy").toBe(wittys.ref);
+		await redraw(sheet, () => dragOntoRail(sheet, charmRow()));
 		expect(actor.system.pins).toEqual([{ kind: "action", ref: wittys.ref }]);
 		await redraw(sheet, () => spendRuleUses(actor, [wittys]));
 		expect(uses()).toBe("1/2");
@@ -986,19 +997,19 @@ describe("agent", () => {
 		const railPin = (key) => rail().querySelector(`.spycraft-file-pin[data-pin="${key}"]`);
 		find(rail(), ".spycraft-file-pins__empty");
 
-		stage("a skill: its toggle shows on focus, pins it, and Trained keeps it without ranks");
-		const toggle = () => find(tab(), "[data-skill-row=athletics] [data-action=togglePin]");
-		expect(toggle().getAttribute("aria-pressed")).toBe("false");
-		expect(toggle().getAttribute("aria-label"), "named").toContain(loc("spycraft.skills.athletics"));
-		expect(getComputedStyle(toggle()).opacity, "hidden until wanted").toBe("0");
-		toggle().focus();
-		// A headless page without the window's focus matches no :focus, so this holds only where the browser has it.
-		// Core's buttons fade, so it's waited for.
-		if (toggle().matches(":focus")) await waitFor(() => getComputedStyle(toggle()).opacity === "1", { message: "shown on focus", timeout: 2000 });
-		await redraw(sheet, () => toggle().click());
+		stage("a skill: dragged onto the rail, its pin there to take it off, and Trained keeps it without ranks");
+		const skillRow = (key) => find(tab(), `[data-skill-row=${key}]`);
+		expect(tab().querySelector(".spycraft-file-actions [data-action=togglePin], .spycraft-skills [data-action=togglePin], .spycraft-weapon-card [data-action=togglePin]"), "no pin toggle on the Field tab's rows").toBe(null);
+		expect(skillRow("athletics").draggable, "a skill row can be dragged").toBe(true);
+		await redraw(sheet, () => dragOntoRail(sheet, skillRow("athletics")));
 		expect(actor.system.pins).toEqual([{ kind: "skill", ref: "athletics" }]);
-		expect(toggle().getAttribute("aria-pressed"), "on").toBe("true");
-		expect(getComputedStyle(toggle()).opacity, "always shown while on").toBe("1");
+		const railToggle = () => find(railPin("skill:athletics"), "[data-action=togglePin]");
+		expect(railToggle().getAttribute("aria-pressed"), "on").toBe("true");
+		expect(railToggle().getAttribute("aria-label"), "named").toContain(loc("spycraft.skills.athletics"));
+		expect(getComputedStyle(railToggle()).opacity, "always shown on the rail").toBe("1");
+		dragOntoRail(sheet, skillRow("athletics"));
+		await pause(300);
+		expect(actor.system.pins, "dropped again, it stays pinned").toEqual([{ kind: "skill", ref: "athletics" }]);
 		const pills = [...tab().querySelectorAll("[data-skill-row=athletics] .spycraft-skills__pills > .spycraft-file-roll")];
 		const bonus = pills.map((pill) => pill.lastChild.textContent.trim()).join("/");
 		expect(find(railPin("skill:athletics"), ".spycraft-file-pin__value").textContent.trim(), "its bonus on the rail").toBe(bonus);
@@ -1017,9 +1028,7 @@ describe("agent", () => {
 		const pistol = actor.items.getName("Beretta 92, 9mm P");
 		const card = find(tab(), `.spycraft-weapon-card[data-item-id="${pistol.id}"]`);
 		expect(card.draggable, "a card can be dragged").toBe(true);
-		const transfer = new DataTransfer();
-		card.dispatchEvent(new DragEvent("dragstart", { bubbles: true, dataTransfer: transfer }));
-		await redraw(sheet, () => rail().dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: transfer })));
+		await redraw(sheet, () => dragOntoRail(sheet, card));
 		expect(actor.system.pins.at(-1), "pinned by the drop").toEqual({ kind: "item", ref: pistol.id });
 		expect(railPin(`item:${pistol.id}`).dataset.itemId).toBe(pistol.id);
 		count = game.messages.size;
@@ -1028,10 +1037,11 @@ describe("agent", () => {
 		const attack = await newMessage(count, (message) => cardState(message)?.attack, "the attack card");
 		expect(cardState(attack).attack.weapon.id).toBe(pistol.id);
 
-		stage("a stance, from the Actions row, taken from the rail");
-		const stanceToggle = () => find(tab(), ".spycraft-file-actions__item:has([data-action=featStance]) [data-action=togglePin]");
-		const ref = stanceToggle().dataset.pinRef;
-		await redraw(sheet, () => stanceToggle().click());
+		stage("a stance, its Actions row dragged onto the rail, taken from the rail");
+		const stanceRow = () => find(tab(), ".spycraft-file-actions__item:has([data-action=featStance])");
+		expect(stanceRow().draggable, "an action's row can be dragged").toBe(true);
+		const ref = stanceRow().dataset.pinRef;
+		await redraw(sheet, () => dragOntoRail(sheet, stanceRow()));
 		const stance = () => find(railPin(`action:${ref}`), "[data-action=featStance]");
 		expect(stance().dataset.ref).toBe(ref);
 		await redraw(sheet, () => stance().click());
@@ -1045,8 +1055,8 @@ describe("agent", () => {
 		expect(railPin(`item:${pistol.id}`), "not drawn").toBe(null);
 		expect(rail().querySelectorAll(".spycraft-file-pin"), "the skill and the stance stay").toHaveLength(2);
 		const glock = actor.items.getName("Glock 17, 9mm P");
-		await redraw(sheet, () => find(tab(), `.spycraft-weapon-card[data-item-id="${glock.id}"] [data-action=togglePin]`).click());
-		expect(actor.system.pins.map((pin) => pin.ref), "and the next toggle drops it from the agent").toEqual(["athletics", ref, glock.id]);
+		await redraw(sheet, () => dragOntoRail(sheet, find(tab(), `.spycraft-weapon-card[data-item-id="${glock.id}"]`)));
+		expect(actor.system.pins.map((pin) => pin.ref), "and the next pin drops it from the agent").toEqual(["athletics", ref, glock.id]);
 
 		stage("taken off from the rail; the rail holds 12 at most");
 		await redraw(sheet, () => find(railPin("skill:athletics"), "[data-action=togglePin]").click());
@@ -1055,17 +1065,17 @@ describe("agent", () => {
 		await redraw(sheet, () => actor.update({ "system.pins": twelve }));
 		expect(rail().querySelectorAll(".spycraft-file-pin")).toHaveLength(12);
 		const thirteenth = Object.keys(SKILLS)[12];
-		find(tab(), `[data-skill-row=${thirteenth}] [data-action=togglePin]`).click();
+		dragOntoRail(sheet, skillRow(thirteenth));
 		await pause(300);
 		expect(actor.system.pins, "no thirteenth").toHaveLength(12);
 
 		stage("a pin not drawn now (an action shown only while a status is held) stays, until room is needed");
 		const hidden = { kind: "action", ref: "feat:notHeldNow/0" };
 		await redraw(sheet, () => actor.update({ "system.pins": [twelve[0], hidden] }));
-		await redraw(sheet, () => find(tab(), `[data-skill-row=${twelve[1].ref}] [data-action=togglePin]`).click());
-		expect(actor.system.pins, "kept through a toggle").toEqual([twelve[0], hidden, twelve[1]]);
+		await redraw(sheet, () => dragOntoRail(sheet, skillRow(twelve[1].ref)));
+		expect(actor.system.pins, "kept through a pin").toEqual([twelve[0], hidden, twelve[1]]);
 		await redraw(sheet, () => actor.update({ "system.pins": [...twelve.slice(0, 11), hidden] }));
-		await redraw(sheet, () => find(tab(), `[data-skill-row=${thirteenth}] [data-action=togglePin]`).click());
+		await redraw(sheet, () => dragOntoRail(sheet, skillRow(thirteenth)));
 		expect(actor.system.pins, "given up for the thirteenth").toEqual([...twelve.slice(0, 11), { kind: "skill", ref: thirteenth }]);
 
 		stage("another agent's weapon dropped on the rail is copied here, not pinned");
@@ -1238,7 +1248,7 @@ describe("agent", () => {
 		expectClean(tab, "the Wealth tab's Possessions");
 	});
 
-	it("lays out the Gear tab: the checks and the load first, the rest closed until opened, a row's menu (M152)", async () => {
+	it("lays out the Gear tab: the checks and the load first, the rest closed until opened, a row's carried button", async () => {
 		const actor = await makeActor("agent");
 		const [pistol] = await giveItems(actor, "weapons", "Beretta 92, 9mm P");
 		const [vest] = await giveItems(actor, "armor", "Tactical vest");
@@ -1304,41 +1314,49 @@ describe("agent", () => {
 		expect(reserveFields().every(Boolean), "every field in play").toBe(true);
 		expect(reserveFields().some((field) => !field.checkVisibility()), "the empty ones not drawn in play").toBe(true);
 
-		stage("a row's own buttons in place of its menu, in edit mode");
+		stage("a row's carried button in play; no menu, and the source dropdown and Delete only in edit mode");
 		const row = () => find(sheet, `.spycraft-inventory [data-item-id="${vest.id}"]`);
+		const carry = (item) => find(gearRow(item), "[data-action=cycleCarry]");
 		expect(find(row(), "select[data-item-field='system.pick.source']").checkVisibility(), "no source dropdown in play").toBe(false);
-		expect(find(row(), "[data-gear-menu]").checkVisibility(), "the menu in play").toBe(true);
+		expect(row().querySelector("[data-gear-menu]"), "no menu").toBe(null);
+		// Armor added to an agent starts worn; anything else starts carried.
+		expect(actor.items.get(vest.id).system.worn, "the vest worn as it came").toBe(true);
+		expect([carry(vest).dataset.carry, carry(pistol).dataset.carry], "worn and carried").toEqual(["worn", "carried"]);
+		expect(carry(vest).checkVisibility(), "the carried button in play").toBe(true);
 		change(toggle(), true);
 		await waitFor(() => sheet.element.classList.contains("spycraft-editing"), { message: "edit mode" });
 		expect(reserveFields().every(Boolean) && reserveFields().every((field) => field.checkVisibility()), "every field drawn in edit mode").toBe(true);
 		expect(find(sheet, ".tab[data-tab=gear] [data-action=createItem][data-type=armor]"), "Add gear's kinds").toBeTruthy();
 		expect(find(row(), "select[data-item-field='system.pick.source']").checkVisibility(), "the source dropdown").toBe(true);
 		expect(find(row(), "[data-action=deleteItem]").checkVisibility(), "Delete").toBe(true);
-		expect(find(row(), "[data-gear-menu]").checkVisibility(), "no menu in edit mode").toBe(false);
-		change(toggle(), false);
+		expect(carry(vest).checkVisibility(), "the carried button in edit mode").toBe(true);
 
-		stage("the row's menu says where it came from");
-		find(row(), "[data-gear-menu]").click();
-		const menu = await waitFor(() => document.querySelector("#context-menu"), { message: "the row's menu" });
-		const entries = [...menu.querySelectorAll(".context-item")].map((entry) => entry.textContent.trim());
-		const cameFrom = (source) => game.i18n.format("spycraft.agent.file.moveTo", { source: loc(`spycraft.pickSources.${source}`) });
-		for (const entry of [loc("spycraft.agent.edit"), loc("spycraft.agent.delete"), cameFrom("possession")]) expect(entries, entry).toContain(entry);
-		expect(entries, "not where it came from already").not.toContain(cameFrom("none"));
-		const possession = [...menu.querySelectorAll(".context-item")].find((entry) => entry.textContent.trim() === cameFrom("possession"));
-		await redraw(sheet, () => possession.click());
-		expect(actor.items.get(vest.id).system.pick.source, "a Possession now").toBe("possession");
+		stage("edit mode's dropdown says where it came from");
+		await redraw(sheet, () => change(find(row(), "select[data-item-field='system.pick.source']"), "possession"));
+		await waitFor(() => actor.items.get(vest.id).system.pick.source === "possession", { message: "a Possession now" });
 		expect(row().dataset.source).toBe("possession");
+		change(toggle(), false);
+		await waitFor(() => !sheet.element.classList.contains("spycraft-editing"), { message: "play" });
 
-		stage("a mission row's menu has Delete too, as edit mode gives every row the button");
-		// The first menu goes as its entry is picked; a click while it's still closing would open nothing.
-		await waitFor(() => !document.querySelector("#context-menu"), { message: "the first menu closed" });
-		find(sheet, `.spycraft-file-gear-row[data-scope=mission][data-item-id="${pistol.id}"] [data-gear-menu]`).click();
-		const missionMenu = await waitFor(() => document.querySelector("#context-menu"), { message: "the mission row's menu" });
-		const missionEntries = [...missionMenu.querySelectorAll(".context-item")].map((entry) => entry.textContent.trim());
-		expect(missionEntries, "Edit").toContain(loc("spycraft.agent.edit"));
-		expect(missionEntries, "Delete").toContain(loc("spycraft.agent.delete"));
-		await ui.context?.close({ animate: false });
-		await waitFor(() => !document.querySelector("#context-menu"), { message: "the menu closed" });
+		stage("a tap steps the armor worn, left behind, carried, worn; the pistol carried, left behind, carried");
+		const vestAt = () => ({ carried: actor.items.get(vest.id).system.carried, worn: actor.items.get(vest.id).system.worn });
+		await redraw(sheet, () => carry(vest).click());
+		expect(vestAt(), "left behind").toEqual({ carried: false, worn: false });
+		expect(carry(vest).dataset.carry).toBe("leftBehind");
+		await redraw(sheet, () => carry(vest).click());
+		expect(vestAt(), "carried").toEqual({ carried: true, worn: false });
+		await redraw(sheet, () => carry(vest).click());
+		expect(vestAt(), "worn again").toEqual({ carried: true, worn: true });
+		await redraw(sheet, () => carry(pistol).click());
+		expect(actor.items.get(pistol.id).system.carried, "the pistol left behind").toBe(false);
+		await redraw(sheet, () => carry(pistol).click());
+		expect(actor.items.get(pistol.id).system.carried, "and carried").toBe(true);
+
+		stage("a second suit of armor starts carried, not worn, while one is worn");
+		const [spare] = await giveItems(actor, "armor", "Tactical vest");
+		expect(actor.items.get(spare.id).system.worn, "the spare not worn").toBe(false);
+		expect(actor.items.get(spare.id).system.carried, "but carried").toBe(true);
+		await spare.delete();
 
 		stage("the Career tab's focuses, in edit mode only");
 		const career = await openTab(sheet, "career");
@@ -1475,7 +1493,61 @@ describe("agent", () => {
 		});
 		await click(sheet, ".spycraft-dice-tray [data-action=healVitality]");
 		await waitFor(() => title, { message: "the healing dialog" });
-		expect(title, "the header menu's dialog").toBe(loc("spycraft.dice.heal"));
+		expect(title, "the menu's old dialog").toBe(loc("spycraft.dice.heal"));
+	});
+
+	it("the agent sheets' title-bar menu holds only core's entries, and the sheet holds ours (M190)", async () => {
+		const ours = ["turnPanel", "healVitality", "healWounds", "boostDefense", "findImprovised", "drainLevel", "recoverLevel", "rest", "strategies"];
+		const actor = await agent();
+		await actor.update({ "system.drained": 1 });
+		expect(actor.system.drained, "a level drained").toBe(1);
+		const actions = (sheet, selector) => [...sheet.element.querySelectorAll(`${selector} [data-action]`)].map((button) => button.dataset.action);
+		for (const sheetClass of Object.keys(CONFIG.Actor.sheetClasses.agent)) {
+			const name = sheetClass.split(".").pop();
+			await actor.update({ "flags.core.sheetClass": sheetClass });
+			const sheet = await renderSheet(actor);
+			const menu = [...sheet._headerControlButtons()].map((control) => control.action);
+			expect(ours.filter((action) => menu.includes(action)), `${name}: none of ours in the menu`).toEqual([]);
+			if (/classic/i.test(sheetClass)) {
+				expect(actions(sheet, ".spycraft-record__tools"), `${name}: the record's tools`)
+					.toEqual(["healVitality", "healWounds", "boostDefense", "findImprovised", "rest", "strategies"]);
+			} else {
+				expect(actions(sheet, ".spycraft-file-tools"), `${name}: the Field tab's tools`).toEqual(["findImprovised", "rest", "strategies"]);
+				expect(actions(sheet, ".spycraft-dice-tray__spend"), `${name}: the rail's dice spends`).toEqual(["healVitality", "healWounds", "boostDefense"]);
+			}
+			await sheet.close({ animate: false });
+		}
+		await actor.unsetFlag("core", "sheetClass");
+	});
+
+	it("a player sees no GC tools on an agent sheet, and an observer only Strategies (M190)", async () => {
+		if (typeof window.smokePlayer !== "function") return;
+		const { PLAYER_ID, asPlayer } = await import("./player.js");
+		const actor = await agent();
+		await actor.update({ "system.drained": 1 });
+		await giveItems(actor, "weapons", "Beretta 92, 9mm P");
+		const look = (id) => asPlayer(async (actorId) => {
+			const { renderSheet: render, waitFor: wait } = await import(`/systems/${game.system.id}/tests/foundry/dom.js`);
+			const sheet = await render(game.actors.get(actorId));
+			const buttons = [...sheet.element.querySelectorAll(":is(.spycraft-record__tools, .spycraft-file-tools, .spycraft-dice-tray__spend) [data-action]")];
+			const seen = { actions: buttons.map((button) => button.dataset.action), enabled: buttons.filter((button) => !button.disabled).map((button) => button.dataset.action) };
+			// An item's name opens it to read, whoever sees the sheet.
+			const item = game.actors.get(actorId).items.find((entry) => entry.type === "weapon");
+			sheet.element.querySelector(`[data-item-id="${item.id}"] [data-action=viewItem]`).click();
+			seen.read = Boolean(await wait(() => item.sheet.rendered && item.sheet.element.querySelector(".spycraft-item-read"), { message: "the weapon to read" }));
+			await item.sheet.close({ animate: false });
+			await sheet.close({ animate: false });
+			return seen;
+		}, id);
+		const { OWNER, OBSERVER } = CONST.DOCUMENT_OWNERSHIP_LEVELS;
+		for (const [level, expected] of [[OWNER, ["healVitality", "healWounds", "boostDefense", "findImprovised", "rest", "strategies"]], [OBSERVER, ["strategies"]]]) {
+			await actor.update({ [`ownership.${PLAYER_ID}`]: level });
+			await waitFor(() => asPlayer((id) => game.actors.get(id)?.testUserPermission(game.user, "OBSERVER") ?? false, actor.id), { message: "the player to see the agent" });
+			const seen = await look(actor.id);
+			expect([...seen.actions].sort(), `level ${level}: the tools`).toEqual([...expected].sort());
+			expect([...seen.enabled].sort(), `level ${level}: all enabled`).toEqual([...expected].sort());
+			expect(seen.read, `level ${level}: an item's name opens it`).toBe(true);
+		}
 	});
 
 });

@@ -192,6 +192,9 @@ describe("m115 environments on the clock", () => {
 		const agent = await makeActor("agent", { name: "Smoke Hazmat" });
 		const [suit] = await giveItems(agent, "armor", "NBC Gear, Level 4");
 		await suit.update({ "system.worn": true });
+		// Its gas mask comes with it and is worn too (+4 against contagion, p286–287): every roll counts it.
+		const { arrivalsSettled } = await import("../../module/actions/gear-arrivals.js");
+		await arrivalsSettled();
 		const primary = await withDice([[10, 20]], () => rollSave(agent, "fortitude", { against: contagionReasons({ contagion: "basic.lethalPoison", stage: "primary" }), consequence: { type: "contagion" } }));
 		const secondary = await withDice([[10, 20]], () => rollSave(agent, "fortitude", { against: contagionReasons({ contagion: "basic.lethalPoison", stage: "secondary" }), consequence: { type: "contagion" } }));
 		expect(cardState(primary).bonus - cardState(secondary).bonus, "+10 against the Primary Phase only").toBe(10);

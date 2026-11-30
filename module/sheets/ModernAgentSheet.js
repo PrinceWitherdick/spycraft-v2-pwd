@@ -1,7 +1,6 @@
 import { isPending } from "../actions/build-review.js";
 import { groupActions } from "../rules/action-groups.js";
 import { applyOpsMotion, bootOps, decodeText } from "../apps/ops/motion.js";
-import { dialogClasses } from "../dialogs.js";
 import { signed, t } from "../i18n.js";
 import { matchesSearch } from "../rules/catalog.js";
 import { fileStamp } from "../rules/file-stamp.js";
@@ -11,7 +10,8 @@ import { templatePath } from "../system-id.js";
 import { ALL_THEME_CLASSES, applyAgentFileTheme } from "./agent-file-theme.js";
 import { bindFilterButtons, bindSearchField, watchWidth } from "./actor-sheets.js";
 import { AgentSheet } from "./AgentSheet.js";
-import { pickSourceOptions } from "./gear-labels.js";
+import { carryEntry, pickSourceOptions } from "./gear-labels.js";
+import { carryChanges, nextCarryState } from "../rules/carrying.js";
 import { inventoryEntry } from "../data-models/agent.js";
 import { emptyPickCategory, gearScope, loadZones, picksOverrun } from "../rules/gear-ledger.js";
 import { loadWeightOf } from "../rules/gear.js";
@@ -112,7 +112,7 @@ function sourceList() {
  * panels with the Classic sheet's Back. Its own templates are in templates/actor/agent/modern/.
  */
 export class ModernAgentSheet extends AgentSheet {
-	/** The skills list's filter, "trained" or "all", once the user picks one; until then it follows the ranks (§7). */
+	/** The skills list's filter, "trained" or "all", once the user picks one; until then All (§7). */
 	#skillFilter = null;
 
 	/** What's typed in the skills list's search field, kept across redraws: the field has no name, so it never submits. */
@@ -138,7 +138,8 @@ export class ModernAgentSheet extends AgentSheet {
 		position: { width: 920, height: 860 },
 		actions: {
 			togglePin: ModernAgentSheet.#onTogglePin,
-			toggleFocuses: ModernAgentSheet.#onToggleFocuses
+			toggleFocuses: ModernAgentSheet.#onToggleFocuses,
+			cycleCarry: ModernAgentSheet.#onCycleCarry
 		}
 	};
 
@@ -259,7 +260,7 @@ export class ModernAgentSheet extends AgentSheet {
 	 * The rail's pins (M153): each a button that does the thing, with its readout. A pin whose target isn't drawn now (a
 	 * weapon deleted, a feat given up, an action that shows only while a status is held) isn't drawn either, but stays on
 	 * the actor until a deleted item's pin is dropped or room is needed (#setPin). Each skill row, weapon card and action
-	 * on the Field tab learns whether it's pinned, for its toggle.
+	 * on the Field tab learns whether it's pinned and what its drag onto the rail pins.
 	 * @param {object} field The Field tab's context, which this marks.
 	 * @returns {object[]}
 	 */
@@ -320,13 +321,27 @@ export class ModernAgentSheet extends AgentSheet {
 	}
 
 	/**
-	 * Pin a skill, weapon or action to the rail, or take it off (M153).
+	 * The toggle beside a pin on the rail takes it off (M153).
 	 * @this {ModernAgentSheet}
 	 * @param {PointerEvent} _event
 	 * @param {HTMLElement} target
 	 */
 	static async #onTogglePin(_event, target) {
 		await this.#setPin({ kind: target.dataset.pinKind, ref: target.dataset.pinRef });
+	}
+
+	/**
+	 * A gear row's carried button: carried, then worn if it can be, then left behind, then carried again
+	 * (module/rules/carrying.js).
+	 * @this {ModernAgentSheet}
+	 * @param {PointerEvent} _event
+	 * @param {HTMLElement} target
+	 */
+	static async #onCycleCarry(_event, target) {
+		const item = this.actor.items.get(target.closest("[data-item-id]")?.dataset.itemId);
+		if (!item || !this.isEditable) return;
+		const entry = carryEntry(item);
+		await item.update(carryChanges(nextCarryState(entry), entry));
 	}
 
 	/**
@@ -384,9 +399,9 @@ export class ModernAgentSheet extends AgentSheet {
 	}
 
 	/**
-	 * Dragging a skill row or a weapon card (`.draggable`, core's drag and drop) onto the rail pins it (M153); the toggle
-	 * on each is the keyboard's way. Core gives a weapon its Item drag data, so it drops on the hotbar or another sheet
-	 * as any item does, and the pin rides along with it.
+	 * Dragging a skill row, a weapon card or an action's row (`.draggable`, core's drag and drop) onto the rail pins it
+	 * (M153), the only way on; the toggle beside each pin on the rail takes it off. Core gives a weapon its Item drag data,
+	 * so it drops on the hotbar or another sheet as any item does, and the pin rides along with it.
 	 * @override
 	 */
 	_onDragStart(event) {
@@ -538,32 +553,6 @@ export class ModernAgentSheet extends AgentSheet {
 	}
 
 	/**
-	 * The menu a gear row's ⋮ opens in play (M152): open the item, delete it, or say where it came from, the rare
-	 * actions edit mode shows as the row's own buttons and source dropdown.
-	 */
-	#bindGearMenu() {
-		const itemOf = (target) => this.actor.items.get(target.closest("[data-item-id]")?.dataset.itemId);
-		const sourceOf = (target) => target.closest("[data-item-id]")?.dataset.source ?? "";
-		const icon = (name) => `<i class="fa-solid ${name}" inert></i>`;
-		new foundry.applications.ux.ContextMenu(this.element, "[data-gear-menu]", [
-			{ label: t("spycraft.agent.edit"), icon: icon("fa-pen"), onClick: (_event, target) => itemOf(target)?.sheet.render(true) },
-			{
-				// Only the inventory's rows, as in edit mode: the Mission Gear's are the mission's.
-				label: t("spycraft.agent.delete"), icon: icon("fa-trash"),
-				visible: (target) => "inventory" in (target.closest("[data-item-id]")?.dataset ?? {}),
-				onClick: (_event, target) => itemOf(target)?.deleteDialog({ classes: dialogClasses(this) })
-			},
-			...pickSourceOptions().map(({ value, label }) => ({
-				label: t("spycraft.agent.file.moveTo", { source: label }),
-				icon: icon("fa-right-left"),
-				group: "source",
-				visible: (target) => sourceOf(target) !== value,
-				onClick: (_event, target) => itemOf(target)?.update({ "system.pick.source": value })
-			}))
-		], { jQuery: false, fixed: true, eventName: "click", relative: "target" });
-	}
-
-	/**
 	 * The Abilities tab (M151): the class abilities by class, the feats by tree, the Talent and Specialty with what they
 	 * grant, and the weapon proficiencies, each row with the words its search matches.
 	 * @param {object} context
@@ -670,8 +659,8 @@ export class ModernAgentSheet extends AgentSheet {
 					: known.length ? t("spycraft.agent.file.focusCountOne") : ""
 			};
 		});
-		// Trained, the default once the agent has ranks; a new agent starts on All (§7).
-		const filter = this.#skillFilter ?? (rows.some((row) => row.ranked) ? "trained" : "all");
+		// All until the user picks Trained (§7).
+		const filter = this.#skillFilter ?? "all";
 		const kinds = { featStance: "stance", featAction: "action", featMove: "move" };
 		const sources = sourceList();
 		// The actions by where they're from, one that two sources give shown once with both counts (Witty's and Playboy's
@@ -724,7 +713,7 @@ export class ModernAgentSheet extends AgentSheet {
 			// A vehicle's weapons go with it, on the Gear tab.
 			vehicleWeapons: context.vehicleWeapons.map((weapon) => this.#weaponCard(weapon, bases)),
 			unarmed,
-			// Every action once, each with its source's name, for the Actions list and the pins (#pinsContext): the same
+			// Every action once, each with its source's name, for the Special Actions list and the pins (#pinsContext): the same
 			// objects as the groups', so a pin's mark reaches the row.
 			actions: actionGroups.flatMap((group) => group.buttons),
 			armor: context.armor.map((armor) => {
@@ -876,9 +865,6 @@ export class ModernAgentSheet extends AgentSheet {
 		// screen is put in order: the hidden tabs' panels counted too would keep a tab opened soon after blank for a second.
 		bootOps(this.element, ".spycraft-ops__panel, .spycraft-tab.active .spycraft-panel");
 		decodeText(this.element.querySelector(".spycraft-file-card__code"));
-		// The window's element outlasts its redraws, so the gear rows' menu is bound to it once, editable or not: the ⋮
-		// is drawn only while the sheet is, which can start after it opens.
-		this.#bindGearMenu();
 	}
 
 	/** @override */

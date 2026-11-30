@@ -38,6 +38,7 @@ import { GEAR_KIND_CHOICES, gearKindOf } from "../rules/gear-kinds.js";
 import { optimizedBoost, sabotageError, workingPower } from "../rules/repair.js";
 import { epochs, missionNow } from "../actions/feat-rules.js";
 import { BOOST_FLAG, activeBoost, boostedPower, ownedNumbers } from "../rules/gear-feats.js";
+import { carryConsequences, startsWorn, wearableGear } from "../rules/carrying.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { REQUESTED_FLAG } from "../rules/requested-gear.js";
 import { sealedSuit } from "../rules/sealed.js";
@@ -295,11 +296,13 @@ class GearItemModel extends foundry.abstract.TypeDataModel {
 	}
 
 	/**
-	 * A Possession set down or picked up keeps Clean and Polished's record of when it left its owner (p199): picked up
-	 * after more than 24 hours, the feat no longer counts for it until it's cleaned.
+	 * An item put on is carried, and one left behind is taken off and out of hand (module/rules/carrying.js). A Possession
+	 * set down or picked up keeps Clean and Polished's record of when it left its owner (p199): picked up after more than
+	 * 24 hours, the feat no longer counts for it until it's cleaned.
 	 * @override
 	 */
 	async _preUpdate(changes, options, user) {
+		if (changes.system) Object.assign(changes.system, carryConsequences(changes.system, this._source, { wearable: isWorn(this) }));
 		const carried = changes.system?.carried;
 		const owner = this.parent?.parent;
 		if (typeof carried === "boolean" && carried !== this._source.carried && this.pick?.source === "possession"
@@ -869,6 +872,38 @@ export class WeaponModel extends GearItemModel {
 }
 
 /**
+ * Whether an item's model is of something worn on its own, as it's stored.
+ * @param {GearItemModel} model
+ * @returns {boolean}
+ */
+const isWorn = (model) => wearableGear({ type: model.parent?.type, target: model._source.target, slot: model._source.slot });
+
+/**
+ * Armor and protective gear added to an agent starts worn, and so carried, unless something worn already takes its slot
+ * (module/rules/carrying.js). An agent made with its items in hand (a premade, an import) keeps them as they came.
+ * Pieces added together (a kit, a drop of several) share their creation's options, which remember the slots the batch
+ * has filled, so only the first in each slot starts worn.
+ * @param {ArmorModel|UpgradeModel} model The item's system data, before it's created.
+ * @param {object} options The creation's options, one object for the whole batch.
+ */
+function wearOnArrival(model, options) {
+	const holder = model.parent?.parent;
+	const slot = model._source.slot;
+	if (holder?.type !== "agent" || !isWorn(model) || model._source.installedIn) return;
+	if (!holder.isToken && !holder.collection?.has(holder.id)) return;
+	if (!BATCH_WORN.has(options)) BATCH_WORN.set(options, new Set());
+	const batch = BATCH_WORN.get(options);
+	const wornSlots = [...batch, ...holder.items.filter((item) => item.system?.worn && item.system.slot).map((item) => item.system.slot)];
+	if (model._source.worn || startsWorn(slot, wornSlots)) {
+		batch.add(slot);
+		if (!model._source.worn) model.updateSource({ worn: true, carried: true });
+	}
+}
+
+/** Each creation batch's slots filled so far, by its options object (wearOnArrival). */
+const BATCH_WORN = new WeakMap();
+
+/**
  * Armor and protective gear (Table 4.13): type, DR, resistances, Defense and
  * armor check penalties, Speed and the Notice/Search DC to spot it.
  */
@@ -915,6 +950,7 @@ export class ArmorModel extends GearItemModel {
 		if (holder?.type === "agent" && !this._source.fittedTo && upgradeEffects([], { own: this._source.rules ?? [] }).fittedWearer) {
 			this.updateSource({ fittedTo: holder.id });
 		}
+		wearOnArrival(this, options);
 	}
 
 	/** @override */
@@ -1010,13 +1046,15 @@ export class UpgradeModel extends GearItemModel {
 	}
 
 	/**
-	 * An upgrade that arrives installed is fitted to whoever has it, unless it was fitted to someone already.
+	 * An upgrade that arrives installed is fitted to whoever has it, unless it was fitted to someone already. Protective
+	 * gear worn on its own (a helmet, a shield) starts worn, as armor does.
 	 * @override
 	 */
 	async _preCreate(data, options, user) {
 		if ((await super._preCreate(data, options, user)) === false) return false;
 		const holder = this.parent?.parent;
 		if (holder && this._source.installedIn && !this._source.fittedTo) this.updateSource({ fittedTo: holder.id });
+		wearOnArrival(this, options);
 	}
 
 	/**

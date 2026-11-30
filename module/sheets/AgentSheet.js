@@ -42,7 +42,7 @@ import { featRefusal } from "../rules/agent.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { RailSheetMixin, actorSheetActions, enrichNotes, healthFormData, interestsFormData, languagesContext, typedDeltaFormData } from "./actor-sheets.js";
 import { agentTools, bindConditionSearch, combatActions, readyControl, statusContext, weaponRow } from "./combat-context.js";
-import { armorInfo, categoryLabel, isWearable, kitSummary, pickSourceOptions } from "./gear-labels.js";
+import { armorInfo, carryControl, categoryLabel, isWearable, kitSummary, pickSourceOptions } from "./gear-labels.js";
 import { gearPicksContext } from "./gear-picks-context.js";
 import { VEHICLE_RECORD_HEADS } from "./gear-columns.js";
 import { dossierLists } from "./dossier-context.js";
@@ -1007,7 +1007,8 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 			source: system.pick.source,
 			carried: system.carried,
 			wearable: isWearable(item),
-			worn: system.worn
+			worn: system.worn,
+			carry: carryControl(item)
 		};
 	}
 

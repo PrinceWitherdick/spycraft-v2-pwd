@@ -7,6 +7,7 @@
  */
 
 import { CATEGORY_LETTERS, GEAR_TYPES } from "../config.js";
+import { ONE_A_SLOT } from "./carrying.js";
 import { KEPT_SOURCE, keptGearValue } from "./long-term-gear.js";
 import { WORTHLESS } from "./events.js";
 import { housingMax } from "./gear-feats.js";
@@ -1516,7 +1517,7 @@ export function deriveLoadout({
 	// Worn armor and protective gear, Table 4.14's included, each with the
 	// upgrades installed in it (p286–288).
 	const worn = inventory.filter((item) => ["armor", "upgrade"].includes(item.type) && item.slot && item.worn);
-	for (const slot of ["armor", "helmet", "shield"]) {
+	for (const slot of ONE_A_SLOT) {
 		if (worn.filter((item) => item.slot === slot).length > 1) warning("spycraft.warnings.wornTwice", { slot });
 	}
 	const piece = (item) => ({

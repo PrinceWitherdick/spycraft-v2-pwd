@@ -1,11 +1,11 @@
 import { canonical } from "./canonical.js";
 
 /**
- * The agent file's Actions, gathered by where they come from, with one action that two sources grant shown once. Witty
- * and Playboy each give the same charm (p23, p26): an agent with both has two uses a session, each source's tracked on
- * its own, as two classes' same-named abilities are (p31). The two copies do the same thing at the same time, so the
- * Field tab draws them as one button holding both counts, and pressing it spends a copy that has a use left. Pure: no
- * Foundry globals.
+ * The agent file's Special Actions, gathered by where they come from, with one action that two sources grant shown
+ * once. Witty and Playboy each give the same charm (p23, p26): an agent with both has two uses a session, each source's
+ * tracked on its own, as two classes' same-named abilities are (p31). The two copies do the same thing at the same time,
+ * so the Field tab draws them as one button holding both counts, and pressing it spends a copy that has a use left.
+ * Pure: no Foundry globals.
  */
 
 /**
@@ -44,10 +44,10 @@ function mergeCopies(copies) {
 }
 
 /**
- * The Actions row's buttons by source, in the order given. A button with a `same` key that another source's button
- * shares is merged with it (mergeCopies) and goes in a group of its own, named for all its sources, where the first
- * of them stood. Each button comes back with `sources` (the names it's from) and `refs` (every copy's ref; `ref` is
- * the one to press).
+ * The Special Actions list's buttons by source, in the order given. A button with a `same` key that another source's
+ * button shares is merged with it (mergeCopies) and goes in a group of its own, named for all its sources, where the
+ * first of them stood. Each button comes back with `sources` (the names it's from) and `refs` (every copy's ref; `ref`
+ * is the one to press).
  * @param {{source: string, buttons: object[]}[]} entries Each source's name and its buttons (ruleButtons).
  * @returns {{sources: string[], buttons: object[]}[]}
  */
