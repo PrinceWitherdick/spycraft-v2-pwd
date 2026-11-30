@@ -18,8 +18,8 @@ import {
 	answerDialog, describe, dialogLog, expect, fromPack, importFromPack, it, makeActor, messagesSince, renderSheet, stage, waitFor
 } from "./harness.js";
 import {
-	agentWithGear, attackFromSheet, cardElement, change, click, clickCard, everyDie, fight, fillNext, flagOf, loc, newMessage, onModern, openWindow, pickHeaderControl, PISTOL, rendered, RIFLE,
-	setDc, setSetting, setting, tokenOf, tokensDrawn, viewScene, withDice
+	agentWithGear, attackFromSheet, cardElement, change, click, clickCard, everyDie, fight, fillNext, flagOf, loc, newMessage, onModern, openWindow, PISTOL, rendered, RIFLE,
+	setDc, setSetting, setting, tokenOf, tokensDrawn, viewScene, withDice, withSetting
 } from "./helpers.js";
 import { checkSheet, expectClean } from "./sheet-checks.js";
 
@@ -162,26 +162,29 @@ describe("combat", () => {
 	});
 
 	it("Press and Delay from the window", async () => {
-		const { agentToken, npcToken } = await battlefield();
-		const combat = await fight([agentToken, npcToken], [40, 10]);
-		await combat.startCombat();
-		const combatant = combatantFor(combat, agentToken);
-		const app = await openFluid(combat, combatant);
-		// Press: 20 off a count of 25 or more, once a round, for a half action more.
-		await click(app.element, "[data-action=press]:not([disabled])");
-		await waitFor(() => combatant.initiative === 20 && combatant.system.pressed, { message: "Press to take 20" });
-		await waitFor(() => app.element.querySelector("[data-action=press]")?.disabled, { message: "Press to grey out" });
-		await waitFor(() => app.element.querySelectorAll(".spycraft-fluid__pip").length === 3, { message: "a third half action" });
-		// Delay to a lower count; it's still this combatant's turn.
-		const delayTo = 18;
-		await waitFor(() => app.element.querySelector("[name=delayTo]"), { message: "the Delay field" });
-		app.element.querySelector("[name=delayTo]").value = String(delayTo);
-		await click(app.element, "[data-action=delay]");
-		await waitFor(() => combatant.initiative === delayTo, { message: "Delay to move the count" });
-		expect(combatant.system.delayed).toBe(2);
-		expect(combat.combatant.id, "still this combatant's turn").toBe(combatant.id);
-		await combat.nextRound();
-		await waitFor(() => combat.round === 2 && combatant.system.pressed === false, { message: "the round to end" });
+		// The pips show with the budget dial above off (M188).
+		await withSetting("budgetDial", "warn", async () => {
+			const { agentToken, npcToken } = await battlefield();
+			const combat = await fight([agentToken, npcToken], [40, 10]);
+			await combat.startCombat();
+			const combatant = combatantFor(combat, agentToken);
+			const app = await openFluid(combat, combatant);
+			// Press: 20 off a count of 25 or more, once a round, for a half action more.
+			await click(app.element, "[data-action=press]:not([disabled])");
+			await waitFor(() => combatant.initiative === 20 && combatant.system.pressed, { message: "Press to take 20" });
+			await waitFor(() => app.element.querySelector("[data-action=press]")?.disabled, { message: "Press to grey out" });
+			await waitFor(() => app.element.querySelectorAll(".spycraft-fluid__pip").length === 3, { message: "a third half action" });
+			// Delay to a lower count; it's still this combatant's turn.
+			const delayTo = 18;
+			await waitFor(() => app.element.querySelector("[name=delayTo]"), { message: "the Delay field" });
+			app.element.querySelector("[name=delayTo]").value = String(delayTo);
+			await click(app.element, "[data-action=delay]");
+			await waitFor(() => combatant.initiative === delayTo, { message: "Delay to move the count" });
+			expect(combatant.system.delayed).toBe(2);
+			expect(combat.combatant.id, "still this combatant's turn").toBe(combatant.id);
+			await combat.nextRound();
+			await waitFor(() => combat.round === 2 && combatant.system.pressed === false, { message: "the round to end" });
+		});
 	});
 
 	it("a Ready action waits for its trigger and drops the count to it", async () => {
@@ -468,7 +471,7 @@ describe("combat", () => {
 		const app = await openFluid(combat, combatant);
 		stage("checking the window");
 		expect(app.element.querySelector("[data-action=press]"), "no Press button").toBe(null);
-		expect(app.element.querySelector("[data-action=event]"), "no Table 5.2 buttons").toBe(null);
+		expect(app.element.querySelector("[data-action=delay]"), "no Delay").toBe(null);
 		stage("adding Aim");
 		await addFluid(agent, "aim", 1, "", { combatant });
 		expect(combatant.system.pendingEntries).toHaveLength(0);
@@ -874,7 +877,7 @@ describe("combat", () => {
 			element.querySelector("[name=amount]").value = "2";
 			element.querySelector("[name=unit]").value = "hour";
 		});
-		pickHeaderControl(sheet, "rest");
+		await click(sheet, "[data-action=rest]");
 		await newMessage(count, (message) => message.content.includes(game.i18n.format("spycraft.rest.cardTitle", { name: agent.name })), "the rest card");
 		// 1 vitality per Career Level each hour of rest (p335); stress below Wisdom goes a point a minute (p341).
 		expect(agent.system.vitality.value).toBe(Math.min(agent.system.vitality.max, 1 + 2 * agent.system.careerLevel));
@@ -953,40 +956,35 @@ describe("combat", () => {
 			const [, sign, size] = formula(element).match(/([+−]) (\d+)$/) ?? [];
 			return sign ? (sign === "−" ? -1 : 1) * Number(size) : null;
 		};
-		try {
-			let seen = {};
-			answerDialog(async (_dialog, element) => {
-				const fold = element.querySelector(".spycraft-check-dialog__advanced");
-				seen.closed = !fold.open;
-				seen.cost = Boolean(element.querySelector("[data-initiative-cost]"));
-				seen.plain = { bonus: bonusOf(element), odds: element.querySelector(".spycraft-check-dialog__odds").textContent };
-				change(element.querySelector("[name=unnamed]"), "2");
-				seen.unnamed = bonusOf(element);
-				change(element.querySelector("[name=cover]"), "2");
-				seen.covered = element.querySelector(".spycraft-check-dialog__odds").textContent;
-				change(element.querySelector("[name=cover]"), "0");
-				fold.open = true;
-				await waitFor(() => setting("attackAdvancedOpen") === true, { message: "the attack fold's state saved" });
-				seen.check = setting("checkAdvancedOpen");
-				seen.final = bonusOf(element);
-			});
-			const card = await withDice(everyDie(11), () => rollAttack(agent, { weapon: rifle.id }));
-			expect(seen.closed, "the fold starts closed").toBe(true);
-			expect(seen.cost, "the count's cost line stays above the fold").toBe(true);
-			expect(seen.plain.odds).toContain("%");
-			expect(seen.unnamed).toBe(seen.plain.bonus + 2);
-			expect(seen.covered === seen.plain.odds, "cover moves the odds").toBe(false);
-			expect(seen.check, "the skill check's fold state is apart").toBe(false);
-			expect(seen.final, "the read-out's bonus is the card's").toBe(cardState(card).bonus);
-			seen = null;
-			answerDialog((_dialog, element) => {
-				seen = element.querySelector(".spycraft-check-dialog__advanced").open;
-			});
-			await withDice(everyDie(11), () => rollAttack(agent, { weapon: rifle.id }));
-			expect(seen, "the next attack opens open").toBe(true);
-		} finally {
-			await setSetting("attackAdvancedOpen", false);
-			await setSetting("checkAdvancedOpen", false);
-		}
+		let seen = {};
+		answerDialog(async (_dialog, element) => {
+			const fold = element.querySelector(".spycraft-check-dialog__advanced");
+			seen.closed = !fold.open;
+			seen.cost = Boolean(element.querySelector("[data-initiative-cost]"));
+			seen.plain = { bonus: bonusOf(element), odds: element.querySelector(".spycraft-check-dialog__odds").textContent };
+			change(element.querySelector("[name=unnamed]"), "2");
+			seen.unnamed = bonusOf(element);
+			change(element.querySelector("[name=cover]"), "2");
+			seen.covered = element.querySelector(".spycraft-check-dialog__odds").textContent;
+			change(element.querySelector("[name=cover]"), "0");
+			fold.open = true;
+			await waitFor(() => setting("attackAdvancedOpen") === true, { message: "the attack fold's state saved" });
+			seen.check = setting("checkAdvancedOpen");
+			seen.final = bonusOf(element);
+		});
+		const card = await withDice(everyDie(11), () => rollAttack(agent, { weapon: rifle.id }));
+		expect(seen.closed, "the fold starts closed").toBe(true);
+		expect(seen.cost, "the count's cost line stays above the fold").toBe(true);
+		expect(seen.plain.odds).toContain("%");
+		expect(seen.unnamed).toBe(seen.plain.bonus + 2);
+		expect(seen.covered === seen.plain.odds, "cover moves the odds").toBe(false);
+		expect(seen.check, "the skill check's fold state is apart").toBe(false);
+		expect(seen.final, "the read-out's bonus is the card's").toBe(cardState(card).bonus);
+		seen = null;
+		answerDialog((_dialog, element) => {
+			seen = element.querySelector(".spycraft-check-dialog__advanced").open;
+		});
+		await withDice(everyDie(11), () => rollAttack(agent, { weapon: rifle.id }));
+		expect(seen, "the next attack opens open").toBe(true);
 	});
 });

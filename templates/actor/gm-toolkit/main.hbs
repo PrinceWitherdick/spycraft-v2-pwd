@@ -128,7 +128,7 @@ Title the GC has awarded each (Table 1.16, p56). module/sheets/toolkit-agents.js
 						<span class="spycraft-gm-toolkit__agent-text">
 							<span class="spycraft-gm-toolkit__agent-name">{{name}}{{#if players}} <span class="spycraft-muted">({{players}})</span>{{/if}}</span>
 							<span class="spycraft-gm-toolkit__agent-meta">
-								{{localize "spycraft.gmToolkit.agents.level" level=careerLevel}} · {{localize "spycraft.gmToolkit.agents.completed" count=completed}}
+								{{localize "spycraft.gmToolkit.agents.level" level=careerLevel}} · {{localize "spycraft.gmToolkit.agents.completed" count=completed}}{{#if drained}} · {{localize "spycraft.gmToolkit.agents.drained" count=drained}}{{/if}}
 							</span>
 						</span>
 					</a>
@@ -158,14 +158,19 @@ Title the GC has awarded each (Table 1.16, p56). module/sheets/toolkit-agents.js
 						</li>
 					</ul>
 				</div>
-				{{!-- The Title, as a medal badge that opens its window: gold while a Title is held. A dot on it says the
-				      next Title is in reach, or that the one held hasn't been earned yet; the tooltip says which. --}}
-				<button type="button" class="spycraft-gm-toolkit__title{{#if held}} is-held{{/if}}" data-action="crossroads"
-				        aria-label="{{titleTip}}" data-tooltip="{{titleTip}}">
-					<i class="fa-solid fa-medal" inert></i>
-					{{#if badge}}<span class="spycraft-gm-toolkit__badge spycraft-gm-toolkit__badge--{{badge}}" inert><i class="fa-solid {{badgeIcon}}"></i></span>{{/if}}
-				</button>
-				<button type="button" class="spycraft-icon-button" data-action="requestRoll" data-tooltip="{{localize 'spycraft.rollRequest.askAgent' name=name}}" aria-label="{{localize 'spycraft.rollRequest.askAgent' name=name}}"><i class="fa-solid fa-bullhorn" inert></i></button>
+				{{!-- Two by two: the Title and the roll request, then the GC's drained levels (p342–343; M191). --}}
+				<div class="spycraft-gm-toolkit__agent-actions">
+					{{!-- The Title, as a medal badge that opens its window: gold while a Title is held. A dot on it says the
+					      next Title is in reach, or that the one held hasn't been earned yet; the tooltip says which. --}}
+					<button type="button" class="spycraft-gm-toolkit__title{{#if held}} is-held{{/if}}" data-action="crossroads"
+					        aria-label="{{titleTip}}" data-tooltip="{{titleTip}}">
+						<i class="fa-solid fa-medal" inert></i>
+						{{#if badge}}<span class="spycraft-gm-toolkit__badge spycraft-gm-toolkit__badge--{{badge}}" inert><i class="fa-solid {{badgeIcon}}"></i></span>{{/if}}
+					</button>
+					<button type="button" class="spycraft-icon-button" data-action="requestRoll" data-tooltip="{{localize 'spycraft.rollRequest.askAgent' name=name}}" aria-label="{{localize 'spycraft.rollRequest.askAgent' name=name}}"><i class="fa-solid fa-bullhorn" inert></i></button>
+					<button type="button" class="spycraft-icon-button" data-action="drainLevel" data-tooltip="{{localize 'spycraft.drain.button'}}" aria-label="{{localize 'spycraft.drain.buttonOf' name=name}}"><i class="fa-solid fa-droplet-slash" inert></i></button>
+					<button type="button" class="spycraft-icon-button" data-action="recoverLevel" data-tooltip="{{localize 'spycraft.drain.recoverButton'}}" aria-label="{{localize 'spycraft.drain.recoverButtonOf' name=name}}" {{#unless drained}}disabled{{/unless}}><i class="fa-solid fa-droplet" inert></i></button>
+				</div>
 			</li>
 			{{/each}}
 		</ul>

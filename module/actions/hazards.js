@@ -1,6 +1,7 @@
 import { appendControls, flagState, postCard, renderCard } from "../chat/cards.js";
 import { cardState } from "../chat/check-card.js";
 import { t, unitText, warn } from "../i18n.js";
+import { drainedBy } from "./drain.js";
 import { askActiveGm, mayPlaceOn } from "../queries.js";
 import {
 	FIRE,
@@ -778,7 +779,8 @@ export async function contagionEffect(actor, effect, reason, tally = null) {
 	// An invented contagion may bring several conditions, some lasting until they're lost as usual (Table 2.41).
 	for (const condition of [effect.condition, ...(effect.conditions ?? [])].filter(Boolean)) {
 		if (!condition.duration) {
-			await addStatus(actor, condition.id);
+			// Each drain takes a level, even from a character drained already (p342).
+			if (!(await drainedBy(actor, condition.id))) await addStatus(actor, condition.id);
 			lines.push(t(`spycraft.conditions.${condition.id}`));
 			continue;
 		}

@@ -498,14 +498,6 @@ core button is a block, so in a line of words each would stand on a line of its 
 	flex: 1;
 }
 
-.spycraft-npc .spycraft-npc__statblock {
-	padding: 0.4rem 0.5rem;
-	border: 1px solid var(--color-border-light-tertiary, #7a7971);
-	border-radius: 4px;
-	font-size: 0.85rem;
-	user-select: text;
-}
-
 .spycraft-npc .spycraft-npc__reminders {
 	margin: 0.5rem 0 0;
 	padding-left: 1.1rem;

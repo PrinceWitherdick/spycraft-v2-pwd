@@ -36,7 +36,7 @@ import { formatQuality, formatStatBlock } from "../rules/stat-block.js";
 import { REGIONS } from "../rules/talk.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { RailSheetMixin, actorSheetActions, enrichNotes, healthFormData, interestsFormData, languagesContext, listFormData, typedDeltaFormData } from "./actor-sheets.js";
-import { DICE_CONTROLS, bindConditionSearch, combatActions, combatContext } from "./combat-context.js";
+import { bindConditionSearch, combatActions, combatContext, diceTool } from "./combat-context.js";
 import { EditModeMixin } from "./edit-mode.js";
 import { membershipContext } from "./membership-context.js";
 
@@ -110,7 +110,7 @@ export function npcQualityLines(actor) {
 }
 
 /**
- * An NPC written out as a stat block (p445), as the Stat block tab shows it
+ * An NPC written out as a stat block (p445), as the Stat block tab's Copy stat block copies it
  * and the Intel window passes on when it's found out (module/actions/intel.js).
  * @param {Actor} actor
  * @returns {string}
@@ -145,11 +145,7 @@ export class NpcSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplication
 	static DEFAULT_OPTIONS = {
 		classes: [SYSTEM_ID, "spycraft", "spycraft-actor-window", "spycraft-rail-sheet", "spycraft-npc"],
 		position: { width: 720, height: 800 },
-		window: {
-			resizable: true,
-			// The GC's dice spent healing the NPC or boosting its Defense, in the header's menu (p399).
-			controls: [...DICE_CONTROLS]
-		},
+		window: { resizable: true },
 		form: { submitOnChange: true },
 		actions: {
 			addQuality: NpcSheet.#onAddQuality,
@@ -215,6 +211,9 @@ export class NpcSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplication
 		return !source.qualities.length && !source.skilled.length && !this.actor.items.size
 			&& Object.entries(source.grades).every(([key, grade]) => grade === gradeFields[key]?.initial);
 	}
+
+	/** Copy stat block only reads, so anyone who sees the sheet keeps it (M189). */
+	static LOOK_ONLY = [...super.LOOK_ONLY, "copyStatBlock"];
 
 	/** @override */
 	async _prepareContext(options) {
@@ -290,7 +289,6 @@ export class NpcSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplication
 			originNotes: [...system.origin.feats, ...system.origin.notes],
 			reward: this.#rewardRows(),
 			qualityLines,
-			statBlock: npcStatBlock(actor, qualityLines),
 			combatStats: this.#combatStats(),
 			play: this.#playContext(),
 			reminders: [...new Set(system.qualities.map((entry) => entry.key))].filter((key) => NPC_QUALITIES[key])
@@ -419,8 +417,18 @@ export class NpcSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplication
 			const smaller = SIZE_ORDER[SIZE_ORDER.indexOf(system.size ?? "M") - 1];
 			if (smaller) lines.push(t("spycraft.npc.play.mountCarries", { count: mountCapacity(system.size ?? "M", smaller), size: t(`spycraft.sizes.${smaller}`) }));
 		}
+		// What the GC's dice and the fight's harm do to the NPC, once in the title bar's menu (p64, p335, p342, p349, p399;
+		// M189). Healing and the boost spend the GC's dice, so only the GC is offered them; a standard NPC has no wounds to
+		// heal apart from its damage this scene (healWithDice, module/actions/action-dice.js).
+		const gc = game.user.isGM;
+		const dice = [
+			...[...(gc ? ["healVitality", ...(system.special ? ["healWounds"] : []), "boostDefense"] : []), ...(owner ? ["findImprovised"] : [])].map(diceTool),
+			...(gc ? [button("drainLevel", t("spycraft.drain.button"), "fa-solid fa-droplet-slash")] : []),
+			...(gc && system.drained > 0 ? [button("recoverLevel", t("spycraft.drain.recoverButton"), "fa-solid fa-droplet")] : [])
+		];
 		return {
 			buttons,
+			dice,
 			lines,
 			alternate: traits.has("alternateIdentity") || system.alternateForm,
 			camouflaged: traits.has("camouflaged"),
@@ -694,7 +702,7 @@ export class NpcSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplication
 	}
 
 	static async #onCopyStatBlock() {
-		await game.clipboard.copyPlainText(this.element.querySelector(".spycraft-npc__statblock")?.textContent ?? "");
+		await game.clipboard.copyPlainText(npcStatBlock(this.actor));
 		ui.notifications.info(t("spycraft.npc.copied"));
 	}
 

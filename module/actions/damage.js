@@ -33,6 +33,7 @@ import { campaignHit } from "../rules/campaign-qualities.js";
 import { stressScale } from "../rules/class-abilities.js";
 import { coolCustomerScene } from "./cool-customer.js";
 import { addStatus, addStatuses, gainConditionOn, removeStatuses, swapLines } from "./conditions.js";
+import { drainedBy } from "./drain.js";
 import { fluidCostLine, setFluid } from "./initiative.js";
 import { rollSave } from "./save.js";
 import { registerVehicleDamage, vehicleCritical } from "./vehicle-damage.js";
@@ -641,7 +642,8 @@ async function resolveSave(message, state) {
 			break;
 		}
 		case "shaken":
-			await gainConditionOn(actor, consequence.condition);
+			// Table 5.8's last row drains a level each time, the status held already or not (p341–342).
+			if (!(await drainedBy(actor, consequence.condition))) await gainConditionOn(actor, consequence.condition);
 			lines.push(t("spycraft.damage.nowCondition", { condition: t(`spycraft.conditions.${consequence.condition}`) }));
 			break;
 		case "takedown":

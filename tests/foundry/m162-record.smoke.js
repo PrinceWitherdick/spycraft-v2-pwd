@@ -10,7 +10,7 @@ import { conflictAction, getConflict, sideAdvantages, sideStrategies, undoFor } 
 import { ConflictTracker } from "../../module/apps/ConflictTracker.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, expect, it, makeActor, stage, waitFor } from "./harness.js";
-import { click, pickHeaderControl, setSetting } from "./helpers.js";
+import { click, setSetting } from "./helpers.js";
 
 const TRACKER_ID = `${SYSTEM_ID}-conflicts`;
 
@@ -152,7 +152,7 @@ describe("m162-record", () => {
 	it("an agent's Strategies from their sheet", async () => {
 		const agent = await makeActor("agent", { name: "M162 practice" });
 		const sheet = await agent.sheet.render({ force: true });
-		pickHeaderControl(sheet, "strategies");
+		await click(sheet, "[data-action=strategies]");
 		const hand = await waitFor(() => foundry.applications.instances.get(`${SYSTEM_ID}-strategies-${agent.id}`)?.element?.querySelector(".spycraft-strategy-card"), { message: "the hand" });
 		expect(hand, "a card").toBeTruthy();
 		const app = foundry.applications.instances.get(`${SYSTEM_ID}-strategies-${agent.id}`);

@@ -2,6 +2,7 @@ import { appendControls, flagState, postNote, postNotes } from "../chat/cards.js
 import { MISSION_END_ORDER, registerMissionEnd } from "./mission-steps.js";
 import { cardState } from "../chat/check-card.js";
 import { t, warn } from "../i18n.js";
+import { keyedQueue } from "../queries.js";
 import { cardOutcome } from "../rules/check-card.js";
 import { DRAIN_RECOVERY, drainRecoveryDc, drainRoom, restoredQualities } from "../rules/drain.js";
 import { MAX_GRADE } from "../rules/npc-tables.js";
@@ -14,8 +15,9 @@ import { actorsInPlay, shownName } from "./scene.js";
  * The drained condition in play (p342–343; the rules are in module/rules/drain.js):
  * - the drained status and the levels drained move together: the status arriving (a stress threshold, Table 5.8, or a
  *   hand on the token HUD) drains the first level, and taking it off by hand gives every level back;
- * - "Drain a level" on the sheet drains another: an agent's latest Career Level, a special NPC's Threat Level, or a
- *   standard NPC's grades and a quality the GC picks;
+ * - each later drain takes another, the status held already (drainAgain): a failed stress save, a contagion;
+ * - "Drain a level", the GC Toolkit's for an agent and the sheet's for an NPC, does it by hand: an agent's latest Career
+ *   Level, a special NPC's Threat Level, or a standard NPC's grades and a quality the GC picks;
  * - at a mission's end, a card for each drained character rolls Resolve (Wis) at DC 15 + 5 a level, and success
  *   recovers the latest level.
  *
@@ -26,6 +28,9 @@ import { actorsInPlay, shownName } from "./scene.js";
 /** The status, and the flag on recovery cards and their checks. */
 const STATUS = "drained";
 const FLAG = "drainRecovery";
+
+/** Drains run one after another for each character, so two at once (a save and a contagion) each take a level. */
+const drains = keyedQueue();
 
 /** @param {Actor} actor @returns {boolean} A standard NPC or animal: grades and a quality, not levels (p343). */
 const standardCharacter = (actor) => actor.type === "npc" && !actor.system.special;
@@ -78,6 +83,45 @@ async function pickQuality(actor) {
  */
 export async function drainLevel(actor, { status = true } = {}) {
 	if (!game.user.isGM || !["agent", "npc"].includes(actor?.type)) return false;
+	return drains(actor.uuid, () => takeLevel(actor, status));
+}
+
+/**
+ * Drain a character by a save or a contagion (p341, p155, p190): the status, whose arrival drains the first level, or
+ * another level if they hold it already, as a character loses levels each time they're drained (p342). GM only.
+ *
+ * A later drain isn't waited for: a standard NPC's asks the GC which quality goes, and the card or the clock that
+ * brought it shouldn't stand still until they answer.
+ * @param {Actor} actor
+ * @returns {Promise<void>}
+ */
+async function drainAgain(actor) {
+	if (!ownStatuses(actor).has(STATUS)) {
+		await addStatus(actor, STATUS);
+		return;
+	}
+	drainLevel(actor, { status: false }).catch((error) => console.error(error));
+}
+
+/**
+ * Drain a character when what's given them is the drained condition, which each time costs a level (drainAgain).
+ * @param {Actor} actor
+ * @param {string} condition The condition a save or a contagion gives.
+ * @returns {Promise<boolean>} Whether it was; any other condition is the caller's to give.
+ */
+export async function drainedBy(actor, condition) {
+	if (condition !== STATUS) return false;
+	await drainAgain(actor);
+	return true;
+}
+
+/**
+ * Take a level from a character, its turn in the queue come.
+ * @param {Actor} actor
+ * @param {boolean} status Give the drained status too.
+ * @returns {Promise<boolean>} Whether a level was drained.
+ */
+async function takeLevel(actor, status) {
 	if (actor.system.construct) {
 		warn("spycraft.drain.construct", { name: actor.name });
 		return false;

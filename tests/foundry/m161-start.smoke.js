@@ -9,8 +9,9 @@
 import { conflictAction, getConflict, sideStrategies } from "../../module/actions/conflict.js";
 import { ConflictTracker } from "../../module/apps/ConflictTracker.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
-import { answerDialog, describe, expect, it, makeActor, stage, waitFor } from "./harness.js";
+import { answerDialog, describe, expect, it, makeActor, renderSheet, stage, waitFor } from "./harness.js";
 import { change, click, fill, loc, setSetting, setting, SLOW } from "./helpers.js";
+import { PLAYER_ID, asPlayer } from "./player.js";
 
 const TRACKER_ID = `${SYSTEM_ID}-conflicts`;
 
@@ -139,6 +140,47 @@ describe("m161-start", () => {
 		const strip = await waitFor(() => ui.combat.element?.querySelector(".spycraft-combat-conflicts"), { message: "the strip" });
 		expect(strip.textContent).toContain("M161 chase");
 		await combat.delete();
+	}, SLOW);
+
+	it("the GC starts a chase from a vehicle sheet's driving buttons, and the title bar's menu holds nothing of ours (M192)", async () => {
+		const vehicle = await makeActor("vehicle", { name: "M192 car" });
+		for (const sheetClass of Object.keys(CONFIG.Actor.sheetClasses.vehicle)) {
+			const name = sheetClass.split(".").pop();
+			await vehicle.update({ "flags.core.sheetClass": sheetClass });
+			const sheet = await renderSheet(vehicle);
+			expect([...sheet._headerControlButtons()].map((control) => control.action).includes("startChase"), `${name}: not in the menu`).toBe(false);
+			const buttons = sheet.element.querySelectorAll(".spycraft-vehicle__motion [data-action=startChase]");
+			expect(buttons.length, `${name}: one Start a chase button`).toBe(1);
+			let asked = null;
+			answerDialog((_dialog, element) => {
+				const row = [...element.querySelectorAll(".spycraft-new-conflict__candidates li")].find((entry) => entry.dataset.name === vehicle.name);
+				asked = { type: element.querySelector("[name=type]").value, side: row?.querySelector("select")?.value };
+				return null;
+			});
+			await click(sheet, "[data-action=startChase]");
+			await waitFor(() => asked, { message: `${name}: the new-conflict dialog` });
+			expect(asked, `${name}: a chase, the vehicle the Predator's`).toEqual({ type: "chase", side: "predator" });
+			await sheet.close({ animate: false });
+		}
+	}, SLOW);
+
+	it("a player who owns a vehicle has no Start a chase button (M192)", async () => {
+		const vehicle = await makeActor("vehicle", { name: "M192 player's car" });
+		await vehicle.update({ [`ownership.${PLAYER_ID}`]: CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER });
+		await waitFor(() => asPlayer((id) => game.actors.get(id)?.isOwner ?? false, vehicle.id), { message: "the player to own the vehicle" });
+		for (const sheetClass of Object.keys(CONFIG.Actor.sheetClasses.vehicle)) {
+			await vehicle.update({ "flags.core.sheetClass": sheetClass });
+			await waitFor(() => asPlayer(({ id, wanted }) => game.actors.get(id)?.getFlag("core", "sheetClass") === wanted, { id: vehicle.id, wanted: sheetClass }), { message: "the layout on the player's page" });
+			const seen = await asPlayer(async (id) => {
+				const { sheet } = game.actors.get(id);
+				await sheet.render({ force: true });
+				const has = (action) => Boolean(sheet.element.querySelector(`[data-action=${action}]`));
+				const found = { accelerate: has("accelerate"), startChase: has("startChase") };
+				await sheet.close({ animate: false });
+				return found;
+			}, vehicle.id);
+			expect(seen, sheetClass).toEqual({ accelerate: true, startChase: false });
+		}
 	}, SLOW);
 
 	it("ended conflicts leave the tabs, Clear all takes them, and a group is deleted together", async () => {

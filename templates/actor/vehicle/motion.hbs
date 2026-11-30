@@ -5,3 +5,5 @@
 <button type="button" data-action="travel" data-tooltip="{{localize 'spycraft.vehicle.travel.buttonHint'}}"><i class="fa-solid fa-road" inert></i> {{localize "spycraft.vehicle.travel.button"}}</button>
 <button type="button" data-action="collide" data-tooltip="{{localize 'spycraft.vehicle.collideHint'}}"><i class="fa-solid fa-car-burst" inert></i> {{localize "spycraft.vehicle.collide"}}</button>
 {{#if isGM}}<button type="button" data-action="crash" data-tooltip="{{localize 'spycraft.vehicle.crashHint'}}"><i class="fa-solid fa-explosion" inert></i> {{localize "spycraft.vehicle.crash"}}</button>{{/if}}
+{{!-- A chase with this vehicle in it, the GC's to start (M161): once in the title bar's menu (M192). --}}
+{{#if isGM}}<button type="button" data-action="startChase" data-tooltip="{{localize 'spycraft.conflict.starting.chaseFromVehicleHint'}}"><i class="fa-solid fa-car-side" inert></i> {{localize "spycraft.conflict.starting.chaseFromVehicle"}}</button>{{/if}}

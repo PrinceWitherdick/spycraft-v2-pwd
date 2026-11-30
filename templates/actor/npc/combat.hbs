@@ -17,6 +17,15 @@
 
 	<section class="spycraft-panel spycraft-npc-play">
 		<h2 class="spycraft-heading">{{localize "spycraft.npc.play.heading"}}</h2>
+		{{!-- The GC's dice on healing and Defense, an improvised weapon and a drained level (p64, p335, p342, p349): once
+		      in the title bar's menu (M189). --}}
+		{{#if play.dice.length}}
+		<div class="spycraft-npc-play__buttons spycraft-npc-play__dice" role="group" aria-label="{{localize 'spycraft.npc.play.diceGroup'}}">
+			{{#each play.dice}}
+			<button type="button" data-action="{{action}}" {{#if hint}}data-tooltip="{{hint}}"{{/if}}><i class="{{icon}}" inert></i> {{label}}</button>
+			{{/each}}
+		</div>
+		{{/if}}
 		<div class="spycraft-npc-play__buttons">
 			{{#each play.buttons}}
 			<button type="button" data-action="{{action}}" {{#if quality}}data-quality="{{quality}}"{{/if}} {{#if ref}}data-ref="{{ref}}"{{/if}} {{#if hint}}data-tooltip="{{hint}}"{{/if}} {{#if disabled}}disabled{{/if}}><i class="{{icon}}" inert></i> {{label}}</button>

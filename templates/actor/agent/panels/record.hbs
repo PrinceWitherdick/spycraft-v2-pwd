@@ -174,6 +174,13 @@ Mission Gear lines; an attack draws it anyway. --}}
 		</div>
 		{{> spycraft-bonus-dice}}
 	</div>
+	{{!-- Spending dice, resting, an improvised weapon and the Strategies hand, under the block the Action Dice end, across the sheet so they wrap: once the title bar's menu (M190; agentTools,
+	      module/sheets/combat-context.js). --}}
+	<div class="spycraft-button-row spycraft-record__tools" role="group" aria-label="{{localize 'spycraft.agent.toolsGroup'}}">
+		{{#each tools.record}}
+		<button type="button" class="spycraft-button" data-action="{{action}}"{{#if hint}} data-tooltip="{{hint}}"{{/if}}><i class="{{icon}}" inert></i> {{label}}</button>
+		{{/each}}
+	</div>
 
 	{{!-- The record sheet's next block (p501): saves over base attacks, beside the weapons over the armor. --}}
 	<div class="spycraft-record__body">

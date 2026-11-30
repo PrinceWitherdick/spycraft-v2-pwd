@@ -7,12 +7,14 @@ import { estimateTargets } from "../../module/actions/attack-estimate.js";
 import { rollKnowledgeCheck, rollQuickCheck } from "../../module/actions/check.js";
 import { addStatus, removeStatuses } from "../../module/actions/conditions.js";
 import { drainLevel, offerDrainRecovery, recoverLevel } from "../../module/actions/drain.js";
+import { contagionEffect } from "../../module/actions/hazards.js";
+import { rollSave } from "../../module/actions/save.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { postTaskCard } from "../../module/chat/task-card.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { describe, expect, it, makeActor, stage, waitFor } from "./harness.js";
 import {
-	advanceClock, cardElement, clickCard, fillNext, flagOf, loc, newMessage, pickHeaderControl, releaseTargets, rendered, tokenOf,
+	advanceClock, cardElement, clickCard, fillNext, flagOf, loc, newMessage, releaseTargets, rendered, tokenOf,
 	tokensDrawn, viewScene, warningKeys, withDice
 } from "./helpers.js";
 
@@ -67,19 +69,24 @@ describe("m51", () => {
 		expect(element.textContent, "the card's line").toContain(loc("spycraft.npc.villains.henchman"));
 	});
 
-	it("the drained status drains a level, the GC's control another, never below Level 1, and taking it off gives them back (p342–343)", async () => {
+	it("the drained status drains a level, the GC Toolkit's button another, never below Level 1, and taking it off gives them back (p342–343)", async () => {
 		const agent = await makeActor("agent", { system: { advancement: THREE_LEVELS } });
 		expect(agent.system.careerLevel).toBe(3);
 		await addStatus(agent, "drained");
 		await waitFor(() => agent.system.drained === 1, { message: "the first level drained" });
 		expect(agent.system.careerLevel, "Level 2 while drained").toBe(2);
 		expect(warningKeys(agent)).toContain("spycraft.warnings.drained");
-		stage("the header control");
-		const sheet = agent.sheet;
-		await sheet.render({ force: true });
-		await waitFor(() => sheet.rendered, { message: "the sheet" });
-		pickHeaderControl(sheet, "drainLevel");
+		stage("the Toolkit's Drain a level");
+		const toolkit = await game.system.api.openGmToolkit();
+		const row = (action) => `[data-agent-id="${agent.id}"] [data-action=${action}]`;
+		await waitFor(() => toolkit.rendered && toolkit.element.querySelector(`${row("recoverLevel")}:not([disabled])`), { message: "the agent's row, drained" });
+		toolkit.element.querySelector(row("drainLevel")).click();
 		await waitFor(() => agent.system.drained === 2, { message: "the second level drained" });
+		toolkit.element.querySelector(row("recoverLevel")).click();
+		await waitFor(() => agent.system.drained === 1, { message: "a level recovered from the Toolkit" });
+		toolkit.element.querySelector(row("drainLevel")).click();
+		await waitFor(() => agent.system.drained === 2, { message: "drained again" });
+		await toolkit.close({ animate: false });
 		expect(agent.system.careerLevel).toBe(1);
 		expect(await drainLevel(agent), "no draining below Level 1").toBe(false);
 		stage("recovering");
@@ -89,6 +96,37 @@ describe("m51", () => {
 		await removeStatuses(agent, ["drained"]);
 		await waitFor(() => agent.system.drained === 0, { message: "every level back" });
 		expect(agent.system.careerLevel).toBe(3);
+	});
+
+	it("a failed stress save and a contagion each drain a level from a character drained already (p155, p341–342)", async () => {
+		const agent = await makeActor("agent", { system: { advancement: Array.from({ length: 5 }, () => ({ class: "", vitality: 4, attribute: "" })) } });
+		const failed = async (level) => {
+			const count = game.messages.size;
+			const card = await withDice([[2, 20]], () => rollSave(agent, "will", { dc: 28, reason: "Stress", consequence: { type: "shaken", condition: "drained" } }));
+			const save = card ?? await newMessage(count, (message) => cardState(message)?.save, "the save");
+			await clickCard(save, "[data-check-action=resolve]");
+			await waitFor(() => agent.system.drained === level, { message: `${level} drained by stress` });
+		};
+		stage("stress, twice");
+		await failed(1);
+		await failed(2);
+		expect(agent.statuses.has("drained")).toBe(true);
+		stage("a contagion");
+		const effect = { attributes: [], condition: null, lethal: null, conditions: [{ id: "drained", duration: null, unit: null }] };
+		await contagionEffect(agent, effect, "Contagion");
+		await waitFor(() => agent.system.drained === 3, { message: "a third by the contagion" });
+		stage("at the floor");
+		await contagionEffect(agent, effect, "Contagion");
+		await contagionEffect(agent, effect, "Contagion");
+		await waitFor(() => agent.system.drained === 4, { message: "the last level above the first" });
+		await new Promise((resolve) => setTimeout(resolve, 300));
+		expect(agent.system.drained, "never below Level 1").toBe(4);
+		expect(agent.system.careerLevel).toBe(1);
+		stage("two at once, on a character not drained yet");
+		const other = await makeActor("agent", { system: { advancement: THREE_LEVELS } });
+		await contagionEffect(other, effect, "Contagion");
+		await contagionEffect(other, effect, "Contagion");
+		await waitFor(() => other.system.drained === 2, { message: "both drains counted" });
 	});
 
 	it("drains a standard NPC's grades and a quality the GC picks, and gives them back (p343)", async () => {

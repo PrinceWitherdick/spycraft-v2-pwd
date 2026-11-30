@@ -33,6 +33,13 @@ tab. --}}
 
 	<div class="spycraft-field">
 		<div class="spycraft-field__column">
+			{{!-- The turn panel in a fight, an improvised weapon, resting and the Strategies hand: once the title bar's menu
+			(M190; agentTools, module/sheets/combat-context.js). The dice spends are in the rail's tray. --}}
+			<div class="spycraft-file-tools" role="group" aria-label="{{localize 'spycraft.agent.toolsGroup'}}">
+				{{#each tools.field}}
+				<button type="button" class="spycraft-ops__button" data-action="{{action}}"{{#if hint}} data-tooltip="{{hint}}"{{/if}}><i class="{{icon}}" inert></i> {{label}}</button>
+				{{/each}}
+			</div>
 			<section class="spycraft-file-section" aria-label="{{localize 'spycraft.agent.file.attacks'}}">
 				<h2 class="spycraft-file-head" data-tooltip="{{localize 'spycraft.attack.targetHint'}}">{{localize "spycraft.agent.file.attacks"}}</h2>
 				{{!-- A grid: the caption line and each weapon a subgrid of it, so the numbers line up in columns. --}}

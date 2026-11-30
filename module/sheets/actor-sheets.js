@@ -323,10 +323,12 @@ export function addEditToggle(app, { checked, tooltip, onChange }) {
  * shown). A hidden element has no width, so it's laid out when it's next shown.
  * @param {HTMLElement} element
  * @param {() => void} fit
- * @param {{now?: boolean}} [options] `now`: lay it out at once too, not only when the observer first reports.
+ * @param {{now?: boolean, defer?: boolean}} [options] `now`: lay it out at once too, not only when the observer first
+ *   reports. `defer`: lay it out in the frame after a change, where laying it out resizes the element itself (the
+ *   browser logs a ResizeObserver loop otherwise).
  * @returns {ResizeObserver} To disconnect when the element is drawn again or the window closes.
  */
-export function watchWidth(element, fit, { now = false } = {}) {
+export function watchWidth(element, fit, { now = false, defer = false } = {}) {
 	let width = -1;
 	if (now) {
 		fit();
@@ -335,7 +337,8 @@ export function watchWidth(element, fit, { now = false } = {}) {
 	const observer = new ResizeObserver(() => {
 		if (element.clientWidth === width) return;
 		width = element.clientWidth;
-		fit();
+		if (defer) requestAnimationFrame(() => element.isConnected && fit());
+		else fit();
 	});
 	observer.observe(element);
 	return observer;

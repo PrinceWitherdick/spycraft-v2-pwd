@@ -673,6 +673,19 @@ describe.each([
 	});
 });
 
+// The NPC and agent sheets' actions are buttons in the sheet; the title bar's menu keeps only core's and modules'
+// entries (M189, M190).
+describe("Actor sheet menus (M189, M190, M192)", () => {
+	it("adds nothing to the NPC, agent or vehicle sheets' title-bar menu", () => {
+		for (const name of ["NpcSheet.js", "ClassicNpcSheet.js", "AgentSheet.js", "ModernAgentSheet.js", "ClassicAgentSheet.js", "VehicleSheet.js", "ClassicVehicleSheet.js"]) {
+			const source = readFileSync(join(root, "module/sheets", name), "utf8");
+			const message = `${name}: the NPC, agent and vehicle sheets add nothing to the title bar's menu; put it in the sheet`;
+			expect(source, message).not.toMatch(/controls\s*:/);
+			expect(source, message).not.toMatch(/_getHeaderControls/);
+			expect(source, message).not.toMatch(/DICE_CONTROLS/);
+		}
+	});
+});
 
 describe("Item sheets (M194)", () => {
 	it("opens an item to read from its name, and to edit only from a pencil", () => {

@@ -18,7 +18,7 @@
 
 .spycraft-gm-toolkit .spycraft-gm-toolkit__agent-row {
 	display: grid;
-	grid-template-columns: minmax(0, 1fr) auto auto;
+	grid-template-columns: minmax(0, 1fr) auto;
 	align-items: start;
 	gap: 12px;
 	/* Whole pixels, so the round Title badge lands on the pixel grid and its glyph doesn't snap off its ring. */
@@ -183,7 +183,13 @@ right, the name growing to push them there, so they line up from card to card. *
  * a Title, a dim outline while they hold none. The card's bullhorn is sized to
  * match it.
  */
-.spycraft-gm-toolkit .spycraft-gm-toolkit__agent-row > button {
+.spycraft-gm-toolkit .spycraft-gm-toolkit__agent-actions {
+	display: grid;
+	grid-template-columns: auto auto;
+	gap: 6px 12px;
+}
+
+.spycraft-gm-toolkit .spycraft-gm-toolkit__agent-actions > button {
 	width: 2rem;
 	height: 2rem;
 }

@@ -9,7 +9,16 @@
 	</datalist>
 	{{/each}}
 
-	<section class="spycraft-panel">
+	{{!-- The NPC written the book's way (p445): copied by anyone who sees the sheet, read back in by an owner
+	      unlocked. Once in the title bar's menu (M189). --}}
+	<div class="spycraft-button-row spycraft-npc__statblock-tools" role="group" aria-label="{{localize 'spycraft.npc.statBlock'}}">
+		<button type="button" class="spycraft-button" data-action="copyStatBlock"><i class="fa-solid fa-copy" inert></i> {{localize "spycraft.npc.copyStatBlock"}}</button>
+		{{#if editMode}}
+		<button type="button" class="spycraft-button" data-action="importStatBlock"><i class="fa-solid fa-file-import" inert></i> {{localize "spycraft.npc.import"}}</button>
+		{{/if}}
+	</div>
+
+	<section class="spycraft-panel spycraft-panel--headless">
 		{{#if editMode}}
 		<div class="spycraft-npc__grid">
 			{{#unless classic}}
@@ -272,18 +281,6 @@
 			</div>
 			{{/if}}
 		</div>
-	</section>
-
-	<section class="spycraft-panel">
-		<h2 class="spycraft-heading">{{localize "spycraft.npc.statBlock"}}</h2>
-		<p class="spycraft-hint">{{localize "spycraft.npc.statBlockHint"}}</p>
-		<p class="spycraft-npc__statblock">{{statBlock}}</p>
-		<p class="spycraft-button-row">
-			<button type="button" class="spycraft-button" data-action="copyStatBlock"><i class="fa-solid fa-copy" inert></i> {{localize "spycraft.npc.copy"}}</button>
-			{{#if editMode}}
-			<button type="button" class="spycraft-button" data-action="importStatBlock"><i class="fa-solid fa-file-import" inert></i> {{localize "spycraft.npc.import"}}</button>
-			{{/if}}
-		</p>
 	</section>
 
 	{{> spycraft-membership locked=(not editMode)}}

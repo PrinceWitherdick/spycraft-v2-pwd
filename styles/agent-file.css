@@ -548,7 +548,21 @@ on the Field tab, under the strip). */
 	gap: 0.3rem;
 }
 
-.spycraft-agent-modern.spycraft-ops .spycraft-dice-tray__spend > .spycraft-ops__button {
+/* The Field tab's tools (M190): the same buttons in a wrapping row, each as wide as its words. */
+.spycraft-agent-modern.spycraft-ops .spycraft-file-tools {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.3rem;
+	margin: 0 0 0.5rem;
+}
+
+.spycraft-agent-modern.spycraft-ops .spycraft-file-tools > .spycraft-ops__button {
+	flex: 0 0 auto;
+	width: auto;
+}
+
+.spycraft-agent-modern.spycraft-ops :is(.spycraft-dice-tray__spend, .spycraft-file-tools) > .spycraft-ops__button {
 	--spycraft-dice-button: 1.75rem;
 	justify-content: center;
 	min-width: 0;
@@ -560,7 +574,7 @@ on the Field tab, under the strip). */
 /* Trimmed to their capitals, a block and not core's flex row, so the words sit in the middle at any zoom (CLAUDE.md,
 "Layout"): the padding is what's left of the button's height, split over and under them. */
 @supports (text-box: trim-both cap alphabetic) {
-	.spycraft-agent-modern.spycraft-ops .spycraft-dice-tray__spend > .spycraft-ops__button {
+	.spycraft-agent-modern.spycraft-ops :is(.spycraft-dice-tray__spend, .spycraft-file-tools) > .spycraft-ops__button {
 		display: block;
 		padding-block: calc((var(--spycraft-dice-button) - 2px - 1cap) / 2);
 		overflow: hidden;
@@ -570,7 +584,7 @@ on the Field tab, under the strip). */
 		text-overflow: ellipsis;
 	}
 
-	.spycraft-agent-modern.spycraft-ops .spycraft-dice-tray__spend > .spycraft-ops__button > i {
+	.spycraft-agent-modern.spycraft-ops :is(.spycraft-dice-tray__spend, .spycraft-file-tools) > .spycraft-ops__button > i {
 		margin-inline-end: 0.375rem;
 	}
 }

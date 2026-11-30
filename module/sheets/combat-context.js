@@ -365,21 +365,47 @@ async function healDice(actor, track) {
 	if (count) await healWithDice(actor, count, track);
 }
 
+/** What healing and boosting with dice and an improvised weapon (p64, p335, p349, p399) are on the agent and NPC sheets. */
+const DICE_TOOLS = Object.freeze({
+	healVitality: { label: "spycraft.dice.healVitality", icon: "fa-solid fa-heart-pulse", hint: "spycraft.dice.healHint" },
+	healWounds: { label: "spycraft.dice.healWounds", icon: "fa-solid fa-kit-medical", hint: "spycraft.dice.healWoundsHint" },
+	boostDefense: { label: "spycraft.dice.boostDefenseControl", icon: "fa-solid fa-shield-halved", hint: "spycraft.dice.boostDefenseHint" },
+	findImprovised: { label: "spycraft.improvised.find", icon: "fa-solid fa-chair" }
+});
+
 /**
- * The header menu's entries for spending dice on healing and Defense (p64, p335, p399), which combatActions handle.
+ * One of those buttons, which combatActions handles.
+ * @param {keyof DICE_TOOLS} action
+ * @returns {{action: string, label: string, icon: string, hint?: string}}
  */
-export const DICE_CONTROLS = Object.freeze([
-	// The turn panel, in a fight (M153; module/apps/FluidInitiativeApp.js).
-	{ action: "turnPanel", icon: "fa-solid fa-bolt", label: "spycraft.turnPanel.open", ownership: "OWNER" },
-	{ action: "healVitality", icon: "fa-solid fa-heart-pulse", label: "spycraft.dice.healVitality", ownership: "OWNER" },
-	{ action: "healWounds", icon: "fa-solid fa-kit-medical", label: "spycraft.dice.healWounds", ownership: "OWNER" },
-	{ action: "boostDefense", icon: "fa-solid fa-shield-halved", label: "spycraft.dice.boostDefenseControl", ownership: "OWNER" },
-	// An improvised weapon found nearby for 1 action die and a Gear check (Table 5.12, p349).
-	{ action: "findImprovised", icon: "fa-solid fa-chair", label: "spycraft.improvised.find", ownership: "OWNER" },
-	// The GC drains a level, or gives one back, beyond what the drained status does itself (p342–343).
-	{ action: "drainLevel", icon: "fa-solid fa-droplet-slash", label: "spycraft.drain.button", visible: () => game.user.isGM },
-	{ action: "recoverLevel", icon: "fa-solid fa-droplet", label: "spycraft.drain.recoverButton", visible: () => game.user.isGM }
-]);
+export function diceTool(action) {
+	const { label, icon, hint } = DICE_TOOLS[action];
+	return { action, label: t(label), icon, ...(hint ? { hint: t(hint) } : {}) };
+}
+
+/**
+ * The agent sheets' buttons for the turn panel, spending dice on healing and Defense (p64, p335, p399), an improvised
+ * weapon (Table 5.12, p349), resting (p335) and the Strategies hand (M162), which combatActions and AgentSheet handle.
+ * The GC drains and recovers an agent's levels from the GC Toolkit's Agents panel (M191). Once the header's menu (M190):
+ * the Classic record draws them all under its Action Dice; the agent file keeps the dice in its rail and the rest atop
+ * its Field tab (`dice: false`).
+ * @param {Actor} actor
+ * @param {{dice?: boolean}} [options]
+ * @returns {{action: string, label: string, icon: string, hint?: string}[]}
+ */
+export function agentTools(actor, { dice = true } = {}) {
+	const owner = actor.isOwner;
+	const button = (action, label, icon, hint) => ({ action, label: t(label), icon, ...(hint ? { hint: t(hint) } : {}) });
+	return [
+		...(owner && inCombat(actor) ? [button("turnPanel", "spycraft.turnPanel.open", "fa-solid fa-bolt", "spycraft.turnPanel.openHint")] : []),
+		...(owner && dice ? ["healVitality", "healWounds", "boostDefense"].map(diceTool) : []),
+		...(owner ? [
+			diceTool("findImprovised"),
+			button("rest", "spycraft.rest.button", "fa-solid fa-bed", "spycraft.rest.hint")
+		] : []),
+		button("strategies", "spycraft.conflict.practice.button", "fa-solid fa-chess-knight", "spycraft.conflict.practice.hint")
+	];
+}
 
 /**
  * Handlers for the section's buttons, for a sheet's DEFAULT_OPTIONS.actions.

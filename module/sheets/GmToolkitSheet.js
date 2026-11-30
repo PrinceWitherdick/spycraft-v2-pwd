@@ -17,6 +17,7 @@ import { BOOK_TEXT_HOOK, CAMPAIGN_HOOK, CONFLICT_HOOK, INTEL_FILES_HOOK, RULEBOO
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { RailSheetMixin, watchWidth } from "./actor-sheets.js";
 import { SETTINGS_TAB_ENTRY, SETTINGS_TAB_PART, SettingsTabMixin } from "./settings-tab.js";
+import { drainLevel, recoverLevel } from "../actions/drain.js";
 import { agentRow, toolkitAgentsContext } from "./toolkit-agents.js";
 import { CAMPAIGN_PANEL_SETTINGS, toolkitCampaignContext } from "./toolkit-campaign.js";
 import { toolkitConflictsContext } from "./toolkit-conflicts.js";
@@ -59,6 +60,13 @@ function fitAgentHeads(list) {
 }
 
 /**
+ * The agent whose row in the Agents panel a button is on.
+ * @param {HTMLElement} target
+ * @returns {Actor|undefined}
+ */
+const agentOf = (target) => game.actors.get(target.closest("[data-agent-id]")?.dataset.agentId);
+
+/**
  * The GM Toolkit's sheet (module/actions/gm-toolkit.js), after Stonetop's GM
  * Toolkit: a banner with the toolkit's name and, at its far end, the grey book
  * that opens the GM's copy of the rulebook, and pages picked from the tab rail
@@ -88,6 +96,8 @@ export class GmToolkitSheet extends RailSheetMixin(SettingsTabMixin(RedrawIfChan
 			openAgent: GmToolkitSheet.#onOpenAgent,
 			crossroads: GmToolkitSheet.#onCrossroads,
 			requestRoll: GmToolkitSheet.#onRequestRoll,
+			drainLevel: GmToolkitSheet.#onDrainLevel,
+			recoverLevel: GmToolkitSheet.#onRecoverLevel,
 			openDicePanel: () => GcDicePanel.open(),
 			// The Intel Phase window: briefings, the mission bundle and the team's gear (M127).
 			openIntelPhase: () => IntelPhaseApp.open(),
@@ -244,7 +254,7 @@ export class GmToolkitSheet extends RailSheetMixin(SettingsTabMixin(RedrawIfChan
 		if (list !== this.#agentsList) {
 			this.#agentsFit?.disconnect();
 			this.#agentsList = list;
-			this.#agentsFit = list ? watchWidth(list, () => fitAgentHeads(list), { now: true }) : null;
+			this.#agentsFit = list ? watchWidth(list, () => fitAgentHeads(list), { now: true, defer: true }) : null;
 		}
 		const page = this.#intelPage;
 		applyOpsMotion(page);
@@ -422,12 +432,12 @@ export class GmToolkitSheet extends RailSheetMixin(SettingsTabMixin(RedrawIfChan
 
 	/** Open an agent's sheet from the Agents panel. */
 	static #onOpenAgent(_event, target) {
-		game.actors.get(target.closest("[data-agent-id]")?.dataset.agentId)?.sheet.render(true);
+		agentOf(target)?.sheet.render(true);
 	}
 
 	/** Open the window that awards an agent's Crossroads Title (module/apps/CrossroadsApp.js). */
 	static #onCrossroads(_event, target) {
-		const agent = game.actors.get(target.closest("[data-agent-id]")?.dataset.agentId);
+		const agent = agentOf(target);
 		if (agent) CrossroadsApp.open(agent);
 	}
 
@@ -436,8 +446,20 @@ export class GmToolkitSheet extends RailSheetMixin(SettingsTabMixin(RedrawIfChan
 	 * button, of the agents whose players are logged in.
 	 */
 	static #onRequestRoll(_event, target) {
-		const agent = game.actors.get(target.closest("[data-agent-id]")?.dataset.agentId);
+		const agent = agentOf(target);
 		RollRequestApp.open(agent ? { agents: [agent] } : {});
+	}
+
+	/** Drain an agent of their latest Career Level (p342; module/actions/drain.js). */
+	static async #onDrainLevel(_event, target) {
+		const agent = agentOf(target);
+		if (agent) await drainLevel(agent);
+	}
+
+	/** Give an agent back the latest level drained from them (p343). */
+	static async #onRecoverLevel(_event, target) {
+		const agent = agentOf(target);
+		if (agent) await recoverLevel(agent);
 	}
 
 	/** @override */

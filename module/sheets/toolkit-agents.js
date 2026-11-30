@@ -9,7 +9,8 @@ import { crossroadsStanding } from "../rules/subplots.js";
  * The GC Toolkit's Agents panel (module/sheets/GmToolkitSheet.js): each agent
  * in the world with the Crossroads Title the GC has awarded them (Table 1.16,
  * p56). A Title is earned by finishing a Crossroads Subplot, which is the GC's
- * to judge, so it's awarded here rather than on the agent's own sheet.
+ * to judge, so it's awarded here rather than on the agent's own sheet. So are
+ * the levels the GC drains by hand, and gives back (p342–343; M191).
  */
 
 /**
@@ -109,6 +110,7 @@ export function agentRow(actor) {
 		img: actor.img,
 		careerLevel,
 		completed,
+		drained: system.drained ?? 0,
 		attributes: attributeStrip(actor),
 		kit: kitLine(actor),
 		players: game.users.filter((user) => !user.isGM && actor.testUserPermission(user, "OWNER")).map((user) => user.name).join(", "),

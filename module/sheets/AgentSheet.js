@@ -41,7 +41,7 @@ import { SETTINGS, getSetting } from "../settings.js";
 import { featRefusal } from "../rules/agent.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { RailSheetMixin, actorSheetActions, enrichNotes, healthFormData, interestsFormData, languagesContext, typedDeltaFormData } from "./actor-sheets.js";
-import { DICE_CONTROLS, bindConditionSearch, combatActions, readyControl, statusContext, weaponRow } from "./combat-context.js";
+import { agentTools, bindConditionSearch, combatActions, readyControl, statusContext, weaponRow } from "./combat-context.js";
 import { armorInfo, categoryLabel, isWearable, kitSummary, pickSourceOptions } from "./gear-labels.js";
 import { gearPicksContext } from "./gear-picks-context.js";
 import { VEHICLE_RECORD_HEADS } from "./gear-columns.js";
@@ -208,16 +208,7 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 		classes: [SYSTEM_ID, "spycraft", "spycraft-actor-window", "spycraft-agent"],
 		// Wide enough for the Classic sheet's Front: its three columns and two columns of skills, each of the record sheet's eleven (p501).
 		position: { width: 1240, height: 880 },
-		window: {
-			resizable: true,
-			// Spending action dice on healing and Defense, and resting, in the header's menu (p64, p335).
-			controls: [
-				...DICE_CONTROLS,
-				{ action: "rest", icon: "fa-solid fa-bed", label: "spycraft.rest.button", ownership: "OWNER" },
-				// The agent's Strategies outside a conflict (M162 item 5).
-				{ action: "strategies", icon: "fa-solid fa-chess-knight", label: "spycraft.conflict.practice.button", ownership: "OBSERVER" }
-			]
-		},
+		window: { resizable: true },
 		form: { submitOnChange: true },
 		actions: {
 			gainLevel: AgentSheet.#onGainLevel,
@@ -336,6 +327,9 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 		return super._onDropItem(event, item);
 	}
 
+	/** The Strategies hand only shows, so anyone who sees the sheet keeps it (M190). */
+	static LOOK_ONLY = [...super.LOOK_ONLY, "strategies"];
+
 	/** @override */
 	async _prepareContext(options) {
 		const context = await super._prepareContext(options);
@@ -358,6 +352,9 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 			actor,
 			system,
 			header: this.#headerContext(),
+			// Once the header menu's entries (M190): all of them under the Classic record's Action Dice, and all but the
+			// dice spends (in the rail's tray) atop the agent file's Field tab.
+			tools: { record: agentTools(actor), field: agentTools(actor, { dice: false }) },
 			vehicleHeads: VEHICLE_RECORD_HEADS,
 			attributes: ATTRIBUTES.map((key) => ({
 				key,
