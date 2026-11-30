@@ -125,8 +125,11 @@ describe("m144-events", () => {
 		stage("a failed save blows them east");
 		tokenOf(agent).control({ releaseOthers: true });
 		const count = game.messages.size;
-		await withDice(everyDie(1), () => clickCard(card, "[data-event-action=applyFury]"));
-		await waitFor(() => messagesSince(count).some((message) => message.content.includes(`${loc("spycraft.events.weather.directions.e")} (p403–404)`)), { message: "the push names the way" });
+		// The save rolls after the click's answered, so the dice stay fixed until the push.
+		await withDice(everyDie(1), async () => {
+			await clickCard(card, "[data-event-action=applyFury]");
+			await waitFor(() => messagesSince(count).some((message) => message.content.includes(`${loc("spycraft.events.weather.directions.e")} (p403–404)`)), { message: "the push names the way" });
+		});
 
 		stage("the sloop's heading follows its token");
 		const token = tokenOf(boat).document;

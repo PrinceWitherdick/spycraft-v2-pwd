@@ -11,6 +11,8 @@
  *   npm run smoke                      every batch
  *   npm run smoke -- --batch combat    only tests/foundry/combat.smoke.js (comma-separate several)
  *   npm run smoke -- --grep reload     tests whose "batch > name" contains the text
+ *   npm run smoke -- --titles x.json   the tests a JSON list names, each "batch > name"
+ *   npm run smoke -- --coverage        write what each batch runs to <out>/coverage.json (scripts/smoke-select.js)
  *   npm run smoke -- --full            the long sweeps over every entry, not a sample (see harness.js sweep)
  *   npm run smoke -- --headed          watch it in a browser window
  *   npm run smoke -- --keep            leave the server running afterwards, to poke at by hand
@@ -19,22 +21,28 @@
  *   npm run smoke -- --out .smoke/x   write results.json, foundry.log and final.png there (default .smoke)
  *   npm run smoke -- --batch a11y      the accessibility audit, written to <out>/ui-audit (npm run a11y:report)
  *
+ * A page that freezes (nothing from it for a test's timeout and a minute) is given up on: the test it froze in fails,
+ * and the rest go on in a new sandbox.
+ *
  * npm run smoke:all runs every batch in groups at once (scripts/smoke-all.js).
  *
  * Environment: FOUNDRY_APP (Foundry's resources/app folder), FOUNDRY_DATA (the dataPath holding
  * Config/license.json) and SMOKE_ROOT (where sandboxes go).
  */
-import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { SYSTEM_ID } from "../module/system-id.js";
 import { ROOT } from "./files.js";
 import { PLAYER_ID, describe, joinGame, withSandbox } from "./sandbox.js";
+import { addCoverage } from "./smoke-select.js";
 
 const { values: args } = parseArgs({
 	options: {
 		batch: { type: "string" },
 		grep: { type: "string" },
+		titles: { type: "string" },
+		coverage: { type: "boolean", default: false },
 		full: { type: "boolean", default: false },
 		headed: { type: "boolean", default: false },
 		keep: { type: "boolean", default: false },
@@ -123,9 +131,88 @@ async function exposeAuditTools(page, out) {
 	await page.exposeFunction("smokeSave", (name, text) => writeFileSync(file(name), text));
 }
 
+/** Grace past a test's own timeout, and for what runs between tests (loading the batches, cleaning up), before the page counts as frozen. */
+const GRACE = 60_000;
+/** How many times a run whose page froze may go on in a new sandbox. */
+const RESTARTS = 3;
+
+/**
+ * Run the suite in one sandbox, following it test by test. A page that stops reporting has frozen: its own timeouts
+ * can't fire, so the run is given up on, with the results so far and the test it froze in.
+ * @param {object} options withSandbox's.
+ * @param {object} run What run.js takes: batches, grep, titles, skip and full.
+ * @param {(batch: string, coverage: object[]) => void} [onCoverage] Given what each batch ran, if asked for.
+ * @returns {Promise<object>} The results, page errors, Foundry's log and the test frozen in, if it froze.
+ */
+function runSuite(options, run, onCoverage) {
+	return withSandbox(options, async ({ page, browser, port, log, errors }) => {
+		// Errors before the suite starts (boot, ready hooks) count against the run; the suite
+		// catches its own while tests run.
+		const pageErrors = errors.splice(0);
+		await joinPlayer(browser, page, port, pageErrors);
+		await exposeAuditTools(page, join(ROOT, args.out));
+		const out = join(ROOT, args.out);
+		const results = [];
+		let current = null;
+		let heard = Date.now();
+		let profiler = null;
+		if (onCoverage) {
+			profiler = await page.context().newCDPSession(page);
+			await profiler.send("Profiler.enable");
+			await profiler.send("Profiler.startPreciseCoverage", { callCount: true, detailed: false });
+		}
+		const takeCoverage = async (name) => {
+			if (profiler && name) onCoverage(name, (await profiler.send("Profiler.takePreciseCoverage")).result);
+		};
+		let file = "boot";
+		await page.exposeFunction("smokeReport", async (event) => {
+			heard = Date.now();
+			if (event.event === "start") {
+				if (event.file !== file) await takeCoverage(file);
+				file = event.file;
+				current = event;
+			} else {
+				current = null;
+				results.push(event.result);
+				if (!event.result.ok) console.log(`  failed: ${event.result.batch} > ${event.result.name}`);
+			}
+		});
+		pageErrors.push(...errors.splice(0));
+		let watch;
+		const frozen = new Promise((resolve) => {
+			watch = setInterval(() => {
+				const silent = Date.now() - heard;
+				if (silent > (current?.timeout ?? 0) + GRACE) resolve({ frozen: current, silent });
+			}, 1000);
+			page.on("crash", () => resolve({ frozen: current, silent: 0, crashed: true }));
+		});
+		const suite = page.evaluate(async ({ id, run }) => (await import(`/systems/${id}/tests/foundry/run.js`)).run(run), { id: SYSTEM_ID, run });
+		// Given up on, it rejects when the browser closes.
+		suite.catch(() => {});
+		const outcome = await Promise.race([suite, frozen]);
+		clearInterval(watch);
+		errors.length = 0;
+		mkdirSync(out, { recursive: true });
+		if (Object.hasOwn(outcome, "frozen")) {
+			const what = outcome.crashed ? "The page crashed" : `The page froze (nothing for ${Math.round(outcome.silent / 1000)}s)`;
+			console.log(`${what} ${current ? `in: ${current.batch} > ${current.name}` : "between tests"}`);
+			if (current) results.push({ file: current.file, batch: current.batch, name: current.name, ok: false, error: what, ms: outcome.silent, dialogs: [] });
+			return { results, pageErrors, log: log.join(""), stopped: true, at: current };
+		}
+		await takeCoverage(file);
+		await page.screenshot({ path: join(out, "final.png") });
+		if (args.keep) {
+			report(outcome, pageErrors, []);
+			console.log(`\nLeft running at http://localhost:${port} (Gamemaster or Player, no passwords). Ctrl+C to stop.`);
+			await new Promise(() => {});
+		}
+		return { results: outcome.results, pageErrors, log: log.join(""), stopped: false, at: null };
+	});
+}
+
 async function main() {
 	const wanted = args.batch?.split(",");
-	const batches = readdirSync(join(ROOT, "tests/foundry"))
+	const batches = readdirSync(join(process.env.SMOKE_SYSTEM ?? ROOT, "tests/foundry"))
 		.filter((file) => file.endsWith(".smoke.js"))
 		.map((file) => file.slice(0, -".smoke.js".length))
 		.filter((name) => !wanted || wanted.includes(name));
@@ -136,34 +223,41 @@ async function main() {
 		modules: args.modules?.split(",").filter(Boolean),
 		bundle: args.bundle
 	};
-	const passed = await withSandbox(options, async ({ page, browser, port, log, errors }) => {
-		// Errors before the suite starts (boot, ready hooks) count against the run; the suite
-		// catches its own while tests run.
-		const pageErrors = errors.splice(0);
-		await joinPlayer(browser, page, port, pageErrors);
-		await exposeAuditTools(page, join(ROOT, args.out));
-		pageErrors.push(...errors.splice(0));
-		const outcome = await page.evaluate(async ({ id, batches, grep, full }) => {
-			const { run } = await import(`/systems/${id}/tests/foundry/run.js`);
-			return run({ batches, grep, full });
-		}, { id: SYSTEM_ID, batches, grep: args.grep ?? null, full: args.full });
-		errors.length = 0;
-		const out = join(ROOT, args.out);
-		mkdirSync(out, { recursive: true });
-		writeFileSync(join(out, "results.json"), JSON.stringify({ ...outcome, pageErrors }, null, 2));
-		writeFileSync(join(out, "foundry.log"), log.join(""));
-		await page.screenshot({ path: join(out, "final.png") });
-		// Pack or world data that fails validation, which Foundry repairs on load and only logs.
-		// eslint-disable-next-line no-control-regex
-		const serverWarnings = log.join("").split("\n").filter((line) => line.includes("validation errors")).map((line) => line.replace(/\x1b\[\d+m/g, "").trim());
-		const passed = report(outcome, pageErrors, serverWarnings);
-		if (args.keep) {
-			console.log(`\nLeft running at http://localhost:${port} (Gamemaster or Player, no passwords). Ctrl+C to stop.`);
-			await new Promise(() => {});
+	const titles = args.titles ? JSON.parse(readFileSync(args.titles, "utf8")) : null;
+	const out = join(ROOT, args.out);
+	const all = { results: [], pageErrors: [], log: "" };
+	const coverage = {};
+	const onCoverage = args.coverage ? (name, scripts) => addCoverage(coverage, name, scripts, process.env.SMOKE_SYSTEM ?? ROOT) : null;
+	// Why the run never finished, if it didn't: the sandbox broke, or its page kept freezing.
+	let unfinished = "";
+	for (let go = 0; ; go++) {
+		const done = all.results.map((result) => `${result.batch} > ${result.name}`);
+		const part = await runSuite(options, { batches, grep: args.grep ?? null, titles, skip: done, full: args.full }, onCoverage).catch((error) => ({ broke: error }));
+		if (part.broke) {
+			unfinished = String(part.broke);
+			break;
 		}
-		return passed;
-	}).catch(() => false);
-	process.exit(passed ? 0 : 1);
+		all.results.push(...part.results);
+		all.pageErrors.push(...part.pageErrors);
+		all.log += part.log;
+		if (!part.stopped) break;
+		// Frozen again before its first test finished, or too often: more sandboxes won't help.
+		if (go >= RESTARTS || (!part.at && !part.results.length)) {
+			unfinished = "the page kept freezing";
+			break;
+		}
+		console.log("Going on with the rest in a new sandbox.");
+	}
+	mkdirSync(out, { recursive: true });
+	writeFileSync(join(out, "results.json"), JSON.stringify({ results: all.results, pageErrors: all.pageErrors, unfinished }, null, 2));
+	writeFileSync(join(out, "foundry.log"), all.log);
+	if (args.coverage) writeFileSync(join(out, "coverage.json"), JSON.stringify(coverage));
+	// Pack or world data that fails validation, which Foundry repairs on load and only logs.
+	// eslint-disable-next-line no-control-regex
+	const serverWarnings = all.log.split("\n").filter((line) => line.includes("validation errors")).map((line) => line.replace(/\x1b\[\d+m/g, "").trim());
+	const passed = report(all, all.pageErrors, serverWarnings);
+	if (unfinished) console.log(`\nThe run didn't finish: ${unfinished}`);
+	process.exit(passed && !unfinished ? 0 : 1);
 }
 
 await main();

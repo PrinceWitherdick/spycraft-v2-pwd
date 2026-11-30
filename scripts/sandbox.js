@@ -9,17 +9,20 @@
  * afterwards it stops Foundry and deletes the sandbox.
  *
  * Environment: FOUNDRY_APP (Foundry's resources/app folder), FOUNDRY_DATA (the dataPath holding
- * Config/license.json), SMOKE_ROOT (where sandboxes go) and SMOKE_GPU (0 to draw the canvas on the CPU).
+ * Config/license.json), SMOKE_ROOT (where sandboxes go), SMOKE_GPU (0 to draw the canvas on the CPU) and SMOKE_SYSTEM
+ * (a system buildSystem made, to copy in place of the checkout: scripts/smoke-all.js makes one for all its groups),
+ * SMOKE_DISCARD (0 to leave the sandbox for the caller to delete) and SMOKE_PORT (where to start looking for a port).
  */
 import { spawn } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
+import { rm } from "node:fs/promises";
 import { createServer } from "node:net";
 import { join } from "node:path";
 import { compilePack } from "@foundryvtt/foundryvtt-cli";
 import { chromium } from "playwright-core";
 import { SYSTEM_ID } from "../module/system-id.js";
 import { BUNDLE_OUTFILE } from "./bundle.js";
-import { ROOT } from "./files.js";
+import { ROOT, SYSTEM_FILES } from "./files.js";
 
 const APP = process.env.FOUNDRY_APP ?? "Z:/Foundry/Foundry Virtual Tabletop/resources/app";
 const FOUNDRY_DATA = process.env.FOUNDRY_DATA ?? "Z:/Foundry/FoundryVTT";
@@ -28,10 +31,6 @@ const WORLD = "spycraft-smoke";
 // Headless Chromium draws WebGL on the CPU (SwiftShader) unless told to use the GPU, and Foundry's
 // canvas then keeps the CPU busy: tests run slower, and runs side by side starve each other.
 const GPU_ARGS = process.env.SMOKE_GPU === "0" ? [] : process.platform === "win32" ? ["--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist"] : ["--enable-gpu", "--ignore-gpu-blocklist"];
-// What system.json loads, plus the suite itself and the GM's test macros, which the world reads
-// when it loads (module/test-macros.js). Packs are compiled rather than copied, since the built
-// ones may be locked by an open world.
-const SYSTEM_FILES = ["system.json", "spycraft.js", "module", "templates", "styles", "languages", "assets", "tests/foundry", "tests/macros"];
 // Foundry ids are 16 letters or digits. tests/foundry/player.js knows the player's.
 export const GM_ID = "smokeGamemaster1";
 export const PLAYER_ID = "smokePlayer00001";
@@ -45,19 +44,33 @@ export const freePort = (port) => new Promise((resolve) => {
 	server.listen(port, "127.0.0.1", () => server.close(() => resolve(port)));
 });
 
+/** Take the links to your Foundry's modules out of a sandbox. */
+function unlinkModules(dataPath) {
+	const modules = join(dataPath, "Data/modules");
+	if (!existsSync(modules)) return;
+	for (const entry of readdirSync(modules, { withFileTypes: true })) {
+		if (entry.isSymbolicLink()) unlinkSync(join(modules, entry.name));
+	}
+}
+
 /**
- * Delete the sandbox. The modules in its Data/modules are junctions to your Foundry's own (JB2A alone
+ * Delete a sandbox. The modules in its Data/modules are junctions to your Foundry's own (JB2A alone
  * is gigabytes), so they're unlinked first: deleting the sandbox can never reach the real folders.
  * @param {string} dataPath
  */
-export function removeSandbox(dataPath) {
-	const modules = join(dataPath, "Data/modules");
-	if (existsSync(modules)) {
-		for (const entry of readdirSync(modules, { withFileTypes: true })) {
-			if (entry.isSymbolicLink()) unlinkSync(join(modules, entry.name));
-		}
-	}
-	rmSync(dataPath, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
+export async function discardSandbox(dataPath) {
+	unlinkModules(dataPath);
+	await rm(dataPath, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
+}
+
+/**
+ * Copy the system as a sandbox holds it, its packs compiled from packs/src.
+ * @param {string} dest
+ */
+export async function buildSystem(dest) {
+	for (const file of SYSTEM_FILES) cpSync(join(ROOT, file), join(dest, file), { recursive: true });
+	const { packs = [] } = JSON.parse(readFileSync(join(ROOT, "system.json"), "utf8"));
+	await Promise.all(packs.map((pack) => compileQuietly(join(ROOT, "packs/src", pack.name), join(dest, pack.path))));
 }
 
 /**
@@ -68,7 +81,7 @@ export function removeSandbox(dataPath) {
  *   to link in and enable. `bundle`: load the release bundle in place of the unbundled entry.
  */
 export async function buildSandbox(dataPath, port, { modules = [], bundle = false } = {}) {
-	removeSandbox(dataPath);
+	await discardSandbox(dataPath);
 	const config = join(dataPath, "Config");
 	mkdirSync(config, { recursive: true });
 	const license = join(FOUNDRY_DATA, "Config/license.json");
@@ -79,10 +92,9 @@ export async function buildSandbox(dataPath, port, { modules = [], bundle = fals
 	}, null, 2));
 
 	const system = join(dataPath, "Data/systems", SYSTEM_ID);
-	for (const file of SYSTEM_FILES) cpSync(join(ROOT, file), join(system, file), { recursive: true });
+	if (process.env.SMOKE_SYSTEM) cpSync(process.env.SMOKE_SYSTEM, system, { recursive: true });
+	else await buildSystem(system);
 	if (bundle) useBundle(system);
-	const { packs = [] } = JSON.parse(readFileSync(join(ROOT, "system.json"), "utf8"));
-	for (const pack of packs) await compileQuietly(join(ROOT, "packs/src", pack.name), join(system, pack.path));
 
 	const world = join(dataPath, "Data/worlds", WORLD);
 	mkdirSync(world, { recursive: true });
@@ -176,7 +188,7 @@ export async function startFoundry(dataPath, port) {
 
 /**
  * Stop Foundry and wait for it to exit, when it has let go of its databases and the sandbox can be
- * deleted. One that won't exit is given up on after `timeout`; removeSandbox retries a locked file.
+ * deleted. One that won't exit is given up on after `timeout`; discardSandbox retries a locked file.
  * @param {import("node:child_process").ChildProcess} server
  * @param {number} [timeout]
  */
@@ -243,7 +255,7 @@ export async function joinGame(page, port, userId) {
  * @returns {Promise<T>} What `body` returns.
  */
 export async function withSandbox({ headless = true, viewport = { width: 1600, height: 1000 }, modules, bundle, consoleErrors = true } = {}, body) {
-	const port = await freePort(30100 + (process.pid % 400) * 2);
+	const port = await freePort(Number(process.env.SMOKE_PORT) || 30100 + (process.pid % 400) * 2);
 	const dataPath = join(SMOKE_ROOT, `p${port}`).replaceAll("\\", "/");
 	let server = null;
 	let log = [];
@@ -269,8 +281,10 @@ export async function withSandbox({ headless = true, viewport = { width: 1600, h
 		if (log.length) console.error(`\nFoundry's log:\n${log.join("").slice(-4000)}`);
 		throw error;
 	} finally {
-		await browser?.close().catch(() => {});
+		// A frozen page mustn't hold up the rest: the browser is killed if it won't close.
+		if (browser) await Promise.race([browser.close().catch(() => {}), sleep(STOP_TIMEOUT)]);
 		if (server) await stopFoundry(server);
-		removeSandbox(dataPath);
+		// Deleting one takes seconds, so a runner of many (scripts/smoke-all.js) does it alongside the next.
+		if (process.env.SMOKE_DISCARD !== "0") await discardSandbox(dataPath);
 	}
 }

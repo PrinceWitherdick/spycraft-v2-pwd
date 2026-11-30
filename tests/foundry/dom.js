@@ -19,6 +19,19 @@ export const waits = { abandoned: () => false, Failure: Error };
  */
 export function quickMoves() {
 	CONFIG.Token.movement.defaultSpeed = 600;
+	// A test's pointerdown with no pointerup is a long press half a second later, by when the next test is running and
+	// core's ping throws on a scene that's gone. No test long-presses.
+	foundry.canvas.interaction.MouseInteractionManager.LONG_PRESS_DURATION_MS = 2 ** 31 - 1;
+}
+
+/**
+ * Aim at no one. A token whose scene was deleted is only dropped from the set: un-targeting it through the canvas throws.
+ */
+export function releaseTargets() {
+	for (const token of [...game.user.targets]) {
+		if (token.document?.parent && game.scenes.has(token.document.parent.id)) token.setTarget(false, { releaseOthers: false });
+		else game.user.targets.delete(token);
+	}
 }
 
 /**

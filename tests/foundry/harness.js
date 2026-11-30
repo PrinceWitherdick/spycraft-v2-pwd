@@ -10,12 +10,18 @@
 import { BY_HAND_FLAG } from "../../module/apps/agent-builder/shared.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { STORE_DEFAULTS, ensureStore, getStored, setStored, storeEntry } from "../../module/world-store.js";
-import { dialogButton, renderSheet, waitFor, waits } from "./dom.js";
+import { dialogButton, releaseTargets, renderSheet, waitFor, waits } from "./dom.js";
 
 export { renderSheet, waitFor };
 
 const tests = [];
 let batch = "";
+let file = "";
+
+/** The batch file being imported (run.js), which its tests are recorded under. @param {string} name */
+export function inFile(name) {
+	file = name;
+}
 
 /** Whether the long sweeps run in full (npm run smoke -- --full, or any --grep), set before the batches load. */
 export const sweeps = { full: false };
@@ -43,7 +49,7 @@ export function describe(name, body) {
  * @param {{ timeout?: number }} [options]
  */
 export function it(name, body, { timeout = 60_000 } = {}) {
-	tests.push({ batch, name, body, timeout });
+	tests.push({ file, batch, name, body, timeout });
 }
 
 class AssertionError extends Error {}
@@ -104,18 +110,20 @@ for (const name of WORLD_COLLECTIONS) {
 	});
 }
 
-const worldSettings = () => [...game.settings.settings.values()]
-	.filter((setting) => setting.namespace === SYSTEM_ID && setting.scope === "world" && !Object.hasOwn(STORE_DEFAULTS, setting.key));
+const ownSettings = () => [...game.settings.settings.values()]
+	.filter((setting) => setting.namespace === SYSTEM_ID && ["world", "client"].includes(setting.scope) && !Object.hasOwn(STORE_DEFAULTS, setting.key));
 
-/** The world settings, and what the world store holds in place of the settings it replaced. */
+/** The world's settings and this client's, and what the world store holds in place of the settings it replaced. */
 function snapshotSettings() {
 	return {
-		settings: new Map(worldSettings().map((setting) => [setting.key, foundry.utils.deepClone(game.settings.get(SYSTEM_ID, setting.key))])),
+		settings: new Map(ownSettings().map((setting) => [setting.key, foundry.utils.deepClone(game.settings.get(SYSTEM_ID, setting.key))])),
 		store: new Map(Object.keys(STORE_DEFAULTS).map((key) => [key, foundry.utils.deepClone(getStored(key))]))
 	};
 }
 
 async function restoreSettings({ settings, store }) {
+	// A conflict's save still queued (a deleted card frees its slot) would put part of it back once it's gone.
+	await (await import("../../module/actions/conflict/run.js")).conflictsSettled();
 	for (const [key, value] of settings) {
 		const now = game.settings.get(SYSTEM_ID, key);
 		if (show(now) !== show(value)) await game.settings.set(SYSTEM_ID, key, value);
@@ -294,10 +302,51 @@ export async function sceneWithTokens(entries, { timeout = 10_000 } = {}) {
 // ---- Running ----
 
 /**
- * Run the registered tests whose "batch > name" contains grep.
- * @param {{ grep?: string|null }} options
+ * Tell scripts/smoke.js how far the run has got, so it can tell a frozen page from a slow test and keep the results of
+ * one that froze. Awaited, so it may read the page between tests. A page with no runner (--keep) has no one to tell.
+ * @param {object} event
  */
-export async function runTests({ grep = null } = {}) {
+const tell = (event) => globalThis.smokeReport?.(event);
+
+/** When the page last heard from the server or spoke to it. */
+let lastTalk = 0;
+/** How long the server must be silent for a test's hooks to have settled, and how long to wait for that. */
+const QUIET = 30;
+const SETTLE = 250;
+
+/** Wait for the hooks a test set off to settle, so their errors land on it: until the server has gone quiet. */
+async function settle() {
+	const start = performance.now();
+	let now = start;
+	while (now - Math.max(lastTalk, start) < QUIET && now - start < SETTLE) {
+		await new Promise((resolve) => setTimeout(resolve, 10));
+		now = performance.now();
+	}
+}
+
+/** A step's outcome, or an error if it never comes: a cleanup that hangs would stop the whole run. */
+async function within(step, ms) {
+	let timer;
+	const late = new Promise((_, reject) => {
+		timer = setTimeout(() => reject(new Error(`cleaning up took over ${ms / 1000}s`)), ms);
+	});
+	try {
+		return await Promise.race([step(), late]);
+	} finally {
+		clearTimeout(timer);
+	}
+}
+
+/**
+ * Run the registered tests: those whose "batch > name" contains `grep`, or that `titles` lists, and that `skip` doesn't.
+ * @param {{ grep?: string|null, titles?: string[]|null, skip?: string[] }} options
+ */
+export async function runTests({ grep = null, titles = null, skip = [] } = {}) {
+	const wanted = titles && new Set(titles);
+	const unwanted = new Set(skip);
+	const talked = () => (lastTalk = performance.now());
+	game.socket.onAny?.(talked);
+	game.socket.onAnyOutgoing?.(talked);
 	const results = [];
 	const pageErrors = [];
 	const onError = (event) => pageErrors.push(event.error?.stack ?? event.reason?.stack ?? String(event.reason ?? event.message));
@@ -329,7 +378,11 @@ export async function runTests({ grep = null } = {}) {
 		for (const test of tests) {
 			const title = `${test.batch} > ${test.name}`;
 			if (grep && !title.toLowerCase().includes(grep.toLowerCase())) continue;
-			results.push(await runOne(test, pageErrors));
+			if ((wanted && !wanted.has(title)) || unwanted.has(title)) continue;
+			await tell({ event: "start", file: test.file, batch: test.batch, name: test.name, timeout: test.timeout });
+			const result = await runOne(test, pageErrors);
+			results.push(result);
+			await tell({ event: "done", result });
 		}
 	} finally {
 		window.removeEventListener("error", onError);
@@ -378,8 +431,7 @@ async function runOne(test, pageErrors) {
 		} finally {
 			clearTimeout(timer);
 		}
-		// Let hooks the test set off settle, so their errors land on this test.
-		await new Promise((resolve) => setTimeout(resolve, 100));
+		await settle();
 		if (pageErrors.length) error = `errors logged during the test:\n${pageErrors.join("\n")}`;
 	} catch (thrown) {
 		error = thrown instanceof AssertionError ? thrown.message : thrown?.stack ?? String(thrown);
@@ -393,13 +445,14 @@ async function runOne(test, pageErrors) {
 		await new Promise((resolve) => setTimeout(resolve, 500));
 	}
 	const cleanup = [];
-	for (const step of [() => closeAppsSince(apps), deleteCreated, () => restoreSettings(settings)]) {
+	// A target left on would be aimed at by every later check, until its scene went.
+	for (const step of [() => closeAppsSince(apps), async () => releaseTargets(), deleteCreated, () => restoreSettings(settings)]) {
 		try {
-			await step();
+			await within(step, 30_000);
 		} catch (thrown) {
 			cleanup.push(thrown?.stack ?? String(thrown));
 		}
 	}
 	if (cleanup.length) error = `${error ? `${error}\n` : ""}cleanup failed:\n${cleanup.join("\n")}`;
-	return { batch: test.batch, name: test.name, ok: !error, error, ms: Math.round(performance.now() - start), dialogs: [...dialogLog] };
+	return { file: test.file, batch: test.batch, name: test.name, ok: !error, error, ms: Math.round(performance.now() - start), dialogs: [...dialogLog] };
 }

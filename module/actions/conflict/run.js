@@ -69,6 +69,9 @@ export async function conflictAction(action, data) {
  */
 export const queued = serialQueue();
 
+/** @returns {Promise<void>} Resolves once what's queued on this client has been saved. */
+export const conflictsSettled = async () => void await queued(() => undefined);
+
 /**
  * @param {string} action
  * @param {object} data

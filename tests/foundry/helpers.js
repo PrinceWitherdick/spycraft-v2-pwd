@@ -11,11 +11,11 @@ import { OPERATED_FLAG, addOperated } from "../../module/rules/drivers.js";
 import { SETTINGS, getSetting, setSetting as setSettingOf } from "../../module/settings.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, expect, giveItems, makeActor, messagesSince, renderSheet, sceneWithTokens, stage, waitFor } from "./harness.js";
-import { openWindow } from "./dom.js";
+import { openWindow, releaseTargets } from "./dom.js";
 
 // openTab(sheet, id), sheetOn(document, tab) and openWindow(id) live in dom.js, which tests/foundry/wiki-shots.js
 // shares; the batches take them from here.
-export { openTab, openWindow, sheetOn } from "./dom.js";
+export { openTab, openWindow, releaseTargets, sheetOn } from "./dom.js";
 
 /**
  * Give an agent compendium feats as granted by name, so prerequisites the test doesn't set up don't make them
@@ -126,17 +126,6 @@ export function fillNext(values = {}, action) {
  */
 export async function operatedFor(vehicle, driver, hours = 4) {
 	await vehicle.setFlag(SYSTEM_ID, OPERATED_FLAG, addOperated(vehicle.getFlag(SYSTEM_ID, OPERATED_FLAG), driver.uuid, hours * 3600));
-}
-
-/**
- * Aim at no one, so no check reads a target left from another test. A token whose scene an earlier batch deleted is
- * only dropped from the set: un-targeting it through the canvas throws.
- */
-export function releaseTargets() {
-	for (const token of [...game.user.targets]) {
-		if (token.document?.parent && game.scenes.has(token.document.parent.id)) token.setTarget(false, { releaseOthers: false });
-		else game.user.targets.delete(token);
-	}
 }
 
 // ---- Sheets and windows ----

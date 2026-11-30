@@ -19,6 +19,12 @@ export function systemFile(url) {
 	if (!url.startsWith(prefix)) throw new Error(`Not a path in the system's folder: ${url}`);
 	return join(ROOT, url.slice(prefix.length));
 }
+/**
+ * The system as a smoke sandbox holds it: what system.json loads, plus the suite itself and the GM's test macros, which
+ * the world reads when it loads (module/test-macros.js). Packs are compiled rather than copied, since the built ones may
+ * be locked by an open world.
+ */
+export const SYSTEM_FILES = Object.freeze(["system.json", "spycraft.js", "module", "templates", "styles", "languages", "assets", "tests/foundry", "tests/macros"]);
 export const PACKS_SRC = join(ROOT, "packs", "src");
 /** Written descriptions that several compendium entries share, by the book's heading. */
 export const PACKS_TEXT = join(ROOT, "packs", "text");

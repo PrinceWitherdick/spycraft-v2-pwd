@@ -26,8 +26,10 @@ npm run smoke -- --out .smoke/x      # write the results, log and screenshot the
 A single run of every batch crashes Chromium, so run the whole suite with `smoke:all`:
 
 ```sh
-npm run smoke:all                    # every batch but animations, in groups, 2 at a time
-npm run smoke:all -- --jobs 3        # more groups at once
+npm run smoke:all                    # every batch but animations, in groups
+npm run smoke:all -- --changed       # only the batches the changes since the last full run need
+npm run smoke:all -- --changed module/rules/wealth.js templates/item   # the same, for those files or folders
+npm run smoke:all -- --jobs 3        # how many groups at once (by default 1 to 3, as the free memory holds)
 npm run smoke:all -- --group 12      # at most 12 batches a group (default 18)
 npm run smoke:all -- --no-retry      # skip running the failures again
 npm run smoke:all -- --full          # with the long sweeps in full
@@ -40,11 +42,30 @@ cover. A `--grep` registers the whole sweep too, so any one of them can be run b
 loop with `sweep(all, pick)` from `harness.js`, which gives every entry under `--full` and otherwise
 the ones `pick` keeps.
 
-It splits the batches into groups of about equal size. `smoke.js` runs each group in its own
-sandbox and server. Every test that fails in a group then runs again by itself. One that passes
-alone is reported as flaky, and only one that fails alone too fails the run. Each group's output
-and results go in `.smoke/all/`. The runner holds the lock folder `Z:\tmp\spycraft-smoke-lock`
-while it runs, and waits for it if another session's run holds it.
+It copies the system once, as it starts, and every group and retry runs on that copy, so editing the checkout
+meanwhile doesn't change what's tested. It splits the batches into groups that take about as long, going by how long
+each took last time (`.smoke/times.json`). `smoke.js` runs each group in its own sandbox and server. A group's failures
+then run again together in a fresh sandbox, and any that fail there run by themselves. One that passes is reported as
+flaky, and only one that fails every time fails the run. Each group's output and results go in `.smoke/all/`. The
+runner holds the lock folder `Z:\tmp\spycraft-smoke-lock` while it runs, and waits for it if another session's run
+holds it.
+
+**A page that freezes** can't time its own tests out, so `smoke.js` follows the run test by test. If nothing comes for a
+test's timeout and a minute, it fails that test as frozen and goes on with the rest in a new sandbox, up to 3 times. A
+group whose sandbox broke before any results runs once more.
+
+**`--changed`** (`scripts/smoke-select.js`) runs what your changes need, in place of everything. A full run records
+which of the system's functions each batch runs, and keeps the system as it was, in `.smoke/last-full/`. Against that:
+
+- a changed line of `module/` picks the batches that ran the function it's in. One in no function (an import, a
+  constant) picks the batches that run something in the file that most batches don't;
+- a template picks the batches that run what draws it, through its partials;
+- a changed string picks the batches that name it or run or draw what shows it;
+- a test file picks itself, a helper the batches that use it, and a pack entry the batches that name it.
+
+`boot`, `documents` and `layout` always run. A change to the harness runs everything. It prints what each changed file
+picked. "Changed" is since the last full run, so in a tree other sessions are editing, name your own files. Only the GC's
+page is recorded. Use it while building, and the whole suite before calling a wide change done.
 
 `--bundle` loads `dist/spycraft.js` in place of the unbundled entry, as a release does. The tests
 still import the unbundled modules, so module state the bundle keeps isn't the tests'. Use it to
@@ -88,6 +109,7 @@ The defaults can be overridden with these environment variables:
 - `FOUNDRY_APP`: Foundry's `resources/app` folder.
 - `FOUNDRY_DATA`: the dataPath that holds `Config/license.json`.
 - `SMOKE_ROOT`: where sandboxes go.
+- `SMOKE_SYSTEM`: a copy of the system to run in place of the checkout (`smoke:all` sets it).
 - `SMOKE_GPU`: `0` to draw the canvas on the CPU. By default Chromium is told to use the GPU,
   since headless Chromium otherwise draws WebGL in software (SwiftShader). Canvas tests then run
   about 5 times slower, and runs side by side starve each other of CPU.
@@ -101,8 +123,9 @@ instances the system uses.
 `tests/foundry/harness.js` provides `describe`, `it` and `expect`, and cleans up after every test:
 
 - it deletes the world documents the test created;
-- it puts the system's world settings back;
+- it puts the system's world settings, its client's settings and the store back;
 - it closes the windows the test opened;
+- it aims at no one, as a target left on would be every later check's;
 - it answers each dialog with its default button, unless the test queued an answer with
   `answerDialog()`.
 
@@ -227,8 +250,8 @@ Without them, the batch focuses by script, skips hovers and screenshots, and lea
 
 A briefing's viewer plays for seconds. A test finishes it with `viewer.skip()` and then awaits `viewer.finished`, or
 opens it already finished with `BriefingViewer.show(record, { animate: false })`. Setting the client setting
-`briefingMotion` to `"off"` does the same for everything that opens. A test that changes a client setting puts it back
-itself, since the harness restores only world settings and the store. `m128-briefings.smoke.js` drives the player's
+`briefingMotion` to `"off"` does the same for everything that opens. The harness puts the GC's client settings
+back after the test, as it does world settings and the store; a player's page's are the test's own to put back. `m128-briefings.smoke.js` drives the player's
 viewer through `asPlayer`.
 
 The layout audit leaves out turned elements (a dossier's stamps): a rotated box's bounds aren't its edges.

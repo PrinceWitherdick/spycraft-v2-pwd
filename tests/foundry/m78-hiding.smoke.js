@@ -16,7 +16,7 @@ import { endScene } from "../../module/actions/scene.js";
 import { stashedItems } from "../../module/actions/stash.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
-import { answerDialog, describe, expect, giveItems, it, makeActor, messagesSince, stage, waitFor } from "./harness.js";
+import { answerDialog, createInOrder, describe, expect, giveItems, it, makeActor, messagesSince, stage, waitFor } from "./harness.js";
 import {
 	agentWithGear, clickCard, everyDie, fillNext, giveFeats, loc, newMessage, releaseTargets, tokenOf, tokensDrawn, viewScene, withDice
 } from "./helpers.js";
@@ -61,7 +61,7 @@ async function classAgent(name, levels, data = {}) {
 
 /** Two light items and a heavy one, as gear. */
 async function smallGear(actor) {
-	return actor.createEmbeddedDocuments("Item", [
+	return createInOrder(actor, "Item", [
 		{ name: "Smoke lockpick", type: "gear", system: { weight: 0.5 } },
 		{ name: "Smoke toolbox", type: "gear", system: { weight: 3 } }
 	]);
