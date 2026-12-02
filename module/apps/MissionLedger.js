@@ -15,7 +15,7 @@ import {
 	postCrucialTask,
 	saveMission
 } from "../actions/mission.js";
-import { addBundleEntry, addBundleItem, reclaimBundle, removeBundleEntry } from "../actions/intel-phase.js";
+import { addBundleItem, reclaimBundle, removeBundleEntry } from "../actions/intel-phase.js";
 import { formDialog } from "../actions/check.js";
 import { CALIBERS, CATEGORY_LETTERS } from "../config.js";
 import { parseDc, qualityName, signed, t } from "../i18n.js";
@@ -47,6 +47,7 @@ import { EVENT_KEYS, REVIEW_CALIBER_FLOOR, reviewAccomplishment, reviewCaliber }
 import { caliberNumeral } from "../rules/wealth.js";
 import { categoryOptions } from "../sheets/gear-labels.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
+import { BUNDLE_ADD_ACTIONS } from "./bundle-actions.js";
 import { SingletonApp } from "./SingletonApp.js";
 import { IntelPhaseApp } from "./IntelPhaseApp.js";
 import { bundleContext } from "./intel-phase/bundle-context.js";
@@ -118,8 +119,7 @@ export class MissionLedger extends SingletonApp {
 			placeDevice: MissionLedger.#onPlaceDevice,
 			bringReserve: MissionLedger.#onBringReserve,
 			postCrucial: (_event, target) => postCrucialTask(Number(target.closest("[data-index]")?.dataset.index)),
-			addBundlePick: MissionLedger.#onAddBundlePick,
-			addBundleCommon: MissionLedger.#onAddBundleCommon,
+			...BUNDLE_ADD_ACTIONS,
 			removeBundleEntry: (_event, target) => removeBundleEntry(target.dataset.id),
 			openIntelPhase: () => IntelPhaseApp.open()
 		}
@@ -271,24 +271,6 @@ export class MissionLedger extends SingletonApp {
 		// NPCs dragged in from the sidebar or a compendium join the antagonists.
 		this.element.addEventListener("dragover", (event) => event.preventDefault());
 		this.element.addEventListener("drop", (event) => this.#onDrop(event));
-	}
-
-	/**
-	 * Add a bundle pick with no item chosen yet, at the Caliber picked beside the button.
-	 * @this {MissionLedger}
-	 */
-	static #onAddBundlePick() {
-		const caliber = Number(this.element.querySelector("[data-new-bundle-caliber]")?.value) || 1;
-		return addBundleEntry("pick", { caliber });
-	}
-
-	/**
-	 * Add a Common Item to the bundle, by the name typed beside the button.
-	 * @this {MissionLedger}
-	 */
-	static #onAddBundleCommon() {
-		const input = this.element.querySelector("[data-new-bundle-common]");
-		return addBundleEntry("common", { name: String(input?.value ?? "").trim() });
 	}
 
 	/** @param {DragEvent} event */
@@ -446,7 +428,7 @@ export class MissionLedger extends SingletonApp {
 		if (entry) await placeDevice({ key: entry.key, pr: entry.pr, dice: entry.dice });
 	}
 
-	/** Bring a reserve event now (p432): the event's own dialog, as the GC Toolkit opens it. */
+	/** Bring a reserve event now (p432): the event's own dialog, as Game Control opens it. */
 	static async #onBringReserve(_event, target) {
 		const entry = currentMission().reserveEvents[Number(target.closest("[data-index]")?.dataset.index)];
 		if (entry?.event) await promptEvent(entry.event);

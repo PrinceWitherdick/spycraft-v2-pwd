@@ -1,13 +1,13 @@
 import { t, warn } from "../i18n.js";
 import { succeeded } from "../rules/check-card.js";
-import { INTERFERENCE, MILE } from "../rules/electronics.js";
+import { MILE } from "../rules/electronics.js";
 import { synergyBonus, wholeNumber } from "../rules/modifiers.js";
 import { SENSOR_SWEEP_TAGS, sensorSweep, vehicleSensors } from "../rules/vehicle-qualities.js";
 import { askFields, rollSkillCheck } from "./check.js";
 import { actorRef, patientOf, postResult, registerResult } from "./check-results.js";
 import { chaseRange } from "./conflict.js";
 import { vehicleJammers } from "./drone-links.js";
-import { jammersOnPath } from "./electronics.js";
+import { interferenceFields, interferenceOf, jammersOnPath } from "./electronics.js";
 import { actorToken, actorsInPlay, currentTargets, distanceBetween } from "./scene.js";
 import { signatureOf } from "./vehicle-qualities.js";
 import { aboardOf } from "./vehicles.js";
@@ -103,7 +103,6 @@ export async function sweepWithSensors(vehicle) {
 	const aimed = currentTargets().map(({ actor }) => actor).find((actor) => others.includes(actor)) ?? null;
 	const targets = aimed ? [aimed, ...others.filter((other) => other !== aimed)] : others;
 	const kindName = (kind) => t(`spycraft.vehicle.signatureKinds.${kind}`);
-	const none = { value: "", label: t("spycraft.electronics.noInterference") };
 	const form = await askFields({
 		title: t("spycraft.vehicle.sensors.title", { name: vehicle.name }),
 		icon: "fa-solid fa-satellite-dish",
@@ -127,8 +126,7 @@ export async function sweepWithSensors(vehicle) {
 			{ name: "signature", label: t("spycraft.vehicle.sensors.signature"), value: "", min: 0 },
 			{ name: "miles", label: t("spycraft.vehicle.sensors.miles"), value: "", min: 0 },
 			{ name: "power", label: t("spycraft.vehicle.sensors.power"), value: "", min: 0 },
-			{ name: "interference", label: t("spycraft.electronics.interference"), value: "", options: [none, ...Object.keys(INTERFERENCE).map((key) => ({ value: key, label: t(`spycraft.electronics.interferences.${key}`) }))] },
-			{ name: "interferenceFeet", label: t("spycraft.electronics.interferenceFeet"), value: 0, min: 0 }
+			...interferenceFields()
 		],
 		ok: t("spycraft.vehicle.sensors.ok")
 	});
@@ -146,8 +144,7 @@ export async function sweepWithSensors(vehicle) {
 	// sweep at, and guessing 0 would find any target whatever lies between.
 	const feet = form.miles === "" || form.miles === undefined ? feetBetween(vehicle, target) : Math.max(0, Number(form.miles) || 0) * MILE;
 	if (feet === null) return warn("spycraft.vehicle.sensors.noDistance", { name: vehicle.name, target: target?.name ?? t("spycraft.vehicle.sensors.something") });
-	const environment = INTERFERENCE[form.interference];
-	const jammers = [...jammersBetween(vehicle, target), ...(environment ? [{ ...environment, feet: Number(form.interferenceFeet) || 0 }] : [])];
+	const jammers = [...jammersBetween(vehicle, target), ...interferenceOf(form)];
 	const sweep = sensorSweep({ power, feet, signature, jammers });
 	const names = { name: vehicle.name, target: target?.name ?? t("spycraft.vehicle.sensors.something"), kind: kindName(sensor.kind) };
 	const lines = [

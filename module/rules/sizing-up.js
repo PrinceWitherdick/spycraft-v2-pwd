@@ -117,6 +117,15 @@ export function specialCharacter({ type, category = "", promoted = false, partne
 }
 
 /**
+ * Whether an actor is special as Current Dossier reads it (p49, p443): specialCharacter, read off its system data.
+ * @param {{type: string, system?: object}} actor
+ * @returns {boolean}
+ */
+export const isSpecialCharacter = ({ type, system }) => specialCharacter({
+	type, category: system?.category, promoted: system?.promoted, partner: system?.isPartner
+});
+
+/**
  * The gear a dossier lists for Current Dossier (p49): an agent's mission gear by its pick source (their Possessions
  * aren't mission gear), and everything an NPC carries, since an NPC's gear is all for the mission (p443). Each name
  * once, with how many.

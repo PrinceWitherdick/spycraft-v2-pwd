@@ -16,29 +16,7 @@ import { EQUIPMENT_KINDS, NPC_CATEGORIES, countedGrades } from "./npc.js";
 import { NATURAL_ATTACKS, NPC_QUALITIES, RESOLVE_STEP, SEEK_TARGETS, TERRAINS, entryRank, extendedTrainingRank } from "./npc-qualities.js";
 import { gradeNumeral, numeralGrade } from "./npc-tables.js";
 import { DAMAGE_KINDS } from "./damage.js";
-import { SIZES, SIZE_ORDER } from "./gear-codes.js";
-
-/**
- * Split on a separator outside parentheses.
- * @param {string} text
- * @param {string} separator One character.
- * @returns {string[]} Trimmed, non-empty parts.
- */
-export function splitOutside(text, separator) {
-	const parts = [];
-	let depth = 0;
-	let current = "";
-	for (const char of text) {
-		if (char === "(") depth++;
-		if (char === ")") depth = Math.max(0, depth - 1);
-		if (char === separator && depth === 0) {
-			parts.push(current);
-			current = "";
-		} else current += char;
-	}
-	parts.push(current);
-	return parts.map((part) => part.trim()).filter(Boolean);
-}
+import { SIZES, SIZE_ORDER, splitOutside } from "./gear-codes.js";
 
 /**
  * Words as a camelCase key: "Sense Motive" is "senseMotive", "low-light vision" "lowLightVision".

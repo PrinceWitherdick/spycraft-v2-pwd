@@ -10,7 +10,7 @@ import { CYLINDER_TURN, cylinderRuns, magazineSwitchTime, turnCylinder } from ".
 import { button, registerGearPlay } from "../sheets/gear-play.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { postResult } from "./check-results.js";
-import { combatantOf, shotClock } from "./initiative.js";
+import { combatantOf, shotClock, spendInFight } from "./initiative.js";
 import { readyToUse } from "./readiness.js";
 import { destroyedUpdate } from "./repair.js";
 import { registerItemDefense } from "./item-defense.js";
@@ -42,19 +42,6 @@ export const SINGLE_FLAG = "singleShot";
 function roundOf(actor) {
 	const combat = combatantOf(actor)?.combat;
 	return combat?.started ? { combat: combat.id, round: combat.round } : null;
-}
-
-/**
- * Count an action against a character's round, in a started fight only.
- * @param {Actor} actor
- * @param {"half"|"full"} time
- * @returns {Promise<boolean>} Whether it was counted.
- */
-async function spend(actor, time) {
-	if (!combatantOf(actor)?.combat?.started) return false;
-	const { takeAction } = await import("./combat-actions.js");
-	await takeAction(actor, time);
-	return true;
 }
 
 /**
@@ -94,6 +81,15 @@ export function manualCost(weapon) {
 export const reloadQuirks = (weapon) => (weapon?.system?.quirks?.spring ? { "system.unwound": true, "system.windSpent": 0 } : {});
 
 /**
+ * The working suppressors fitted to a weapon.
+ * @param {Actor|null} actor
+ * @param {Item} weapon
+ * @returns {Item[]}
+ */
+const fittedSuppressors = (actor, weapon) => (actor?.items ?? []).filter((item) => item.type === "upgrade" && item.system.installedIn === weapon.id
+	&& item.system.condition === "intact" && isSuppressor(item.name));
+
+/**
  * Whether a gun is fired through a suppressor: one built in (its `suppressed` quirk), or an intact one fitted (p303).
  * @param {Actor|null} actor
  * @param {Item|null} weapon
@@ -102,8 +98,7 @@ export const reloadQuirks = (weapon) => (weapon?.system?.quirks?.spring ? { "sys
 export function suppressorFitted(actor, weapon) {
 	if (!weapon || weapon.type !== "weapon") return false;
 	if (weapon.system?.quirks?.suppressed) return true;
-	return (actor?.items ?? []).some((item) => item.type === "upgrade" && item.system.installedIn === weapon.id
-		&& item.system.condition === "intact" && isSuppressor(item.name));
+	return fittedSuppressors(actor, weapon).length > 0;
 }
 
 /**
@@ -135,8 +130,7 @@ export async function afterQuirkAttack(actor, weapon, { mode, action, load = "",
 	}
 	if (Object.keys(flags).length) await weapon.update({ [`flags.${SYSTEM_ID}`]: flags });
 	if (!quirks.subsonicSuppressor) return;
-	const fitted = (actor.items ?? []).filter((item) => item.type === "upgrade" && item.system.installedIn === weapon.id
-		&& item.system.condition === "intact" && isSuppressor(item.name));
+	const fitted = fittedSuppressors(actor, weapon);
 	if (!suppressorBurns({ subsonicSuppressor: true, suppressed: fitted.length > 0, subsonic })) return;
 	await actor.updateEmbeddedDocuments("Item", fitted.map((item) => ({ _id: item.id, ...destroyedUpdate(item) })));
 	await postNote(actor, t("spycraft.quirks.suppressorDestroyed", { weapon: weapon.name, suppressor: fitted.map((item) => item.name).join(", ") }));
@@ -197,7 +191,7 @@ async function windSpring(weapon) {
 	if (!actor?.isOwner || !weapon.system.quirks?.spring) return;
 	if (!weapon.system.unwound) return warn("spycraft.quirks.alreadyWound", { weapon: weapon.name });
 	const needed = windActions(actor.system.attributes?.str?.value);
-	const fighting = await spend(actor, "full");
+	const fighting = await spendInFight(actor, "full");
 	const progress = windProgress(needed, fighting ? (weapon.system.windSpent ?? 0) + 1 : needed);
 	if (progress.done) {
 		await weapon.update({ "system.unwound": false, "system.windSpent": 0 });
@@ -224,7 +218,7 @@ async function switchOperation(weapon) {
 	} else {
 		if (!readyToUse(weapon)) return warn("spycraft.quirks.switchReady", { weapon: weapon.name });
 		// A day/night sight's eyepieces take 2 half actions to swap, spent together (p318; M146).
-		await spend(actor, weapon.system.quirks.switchHalves > 1 ? "full" : SWITCH_TIME);
+		await spendInFight(actor, weapon.system.quirks.switchHalves > 1 ? "full" : SWITCH_TIME);
 	}
 	const switched = !weapon.system.switched;
 	await weapon.update({ "system.switched": switched });
@@ -254,7 +248,7 @@ async function switchMagazine(weapon) {
 	if (!actor?.isOwner || !system.quirks?.twin || !system.otherMagazine) return;
 	const { basicsFor } = await import("./attack/weapons.js");
 	const time = magazineSwitchTime(basicsFor(actor, weapon).trained);
-	if (time !== "free") await spend(actor, time);
+	if (time !== "free") await spendInFight(actor, time);
 	await weapon.update({
 		"system.shots": system.otherMagazine.loaded, "system.loadedAmmo": system.secondAmmo, "system.magazine": system.secondMagazine,
 		"system.secondShots": system.ammoState.loaded, "system.secondAmmo": system.loadedAmmo, "system.secondMagazine": system.magazine
@@ -286,7 +280,7 @@ async function turnWeaponCylinder(weapon) {
 	}
 	const turned = turnCylinder(rounds, id);
 	if (!turned) return;
-	await spend(actor, CYLINDER_TURN);
+	await spendInFight(actor, CYLINDER_TURN);
 	// A new magazine id: shots given back by a card deleted from before the turn would go in the wrong chambers.
 	await weapon.update({ "system.chambers": turned, "system.magazine": foundry.utils.randomID() });
 	return postResult(actor, weapon.name, [t("spycraft.quirks.cylinder.turned", { name: actor.name, weapon: weapon.name, ammo: stockpileName(actor, weapon, id) })]);

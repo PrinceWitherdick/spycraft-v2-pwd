@@ -6,7 +6,7 @@ import { SETTINGS } from "../module/settings.js";
 import { SYSTEM_ID } from "../module/system-id.js";
 
 // scene.js brings in the data models, which need Foundry to load.
-vi.mock("../module/actions/scene.js", () => ({ actorToken: (actor) => actor?.token ?? null }));
+vi.mock("../module/actions/scene.js", () => ({ placedToken: (actor) => actor?.token?.object ?? null }));
 // The Sequencer layer is tested in tests/effects.test.js; here, what it's asked to fly.
 vi.mock("../module/actions/effects.js", () => ({
 	projectile: vi.fn(async () => {}),

@@ -1,10 +1,12 @@
+import { flagState, flaggedMessages, ownersAndGms } from "../chat/cards.js";
 import { SETTINGS, getSetting } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
 import {
 	CHARGE_MARKER, CONDITION_LOOKS, GROUND_CRACK, HEALING_LOOK, VEHICLE_LOOKS, chargeBlinks, shownConditions, vehicleChange
 } from "../rules/effect-catalogue.js";
-import { effectsReady, endNamed, mark, persistAt, persistOn, playAt, playingNames } from "./effects.js";
-import { actorToken } from "./scene.js";
+import { effectsReady, endNamed, keepsEffects, mark, persistAt, persistOn, playAt, playingNames } from "./effects.js";
+import { placedToken } from "./scene.js";
+import { watchVehicleUpdate } from "./vehicles.js";
 
 /**
  * Everything else that animates (M162), through the system's own Sequencer layer (module/actions/effects.js), so it
@@ -22,9 +24,6 @@ const PREFIX = `${SYSTEM_ID}-last-`;
 
 /** The charge card's flag (module/actions/explosives.js FLAG). */
 const CHARGE_FLAG = "charge";
-
-/** The update option carrying a vehicle's failed saves and state before the update, on the client making it. */
-const VEHICLE_BEFORE = `${SYSTEM_ID}VehicleBefore`;
 
 /** The lasting effects being started now, so two hooks at once don't start one twice. */
 const starting = new Set();
@@ -67,16 +66,6 @@ async function startOnce(name, start) {
 	}
 }
 
-/** @returns {boolean} Whether this client keeps the lasting effects: the active GM's, with Sequencer and a JB2A. */
-const keeps = () => game.users.activeGM === game.user && effectsReady();
-
-/**
- * The token on this scene that stands for an actor.
- * @param {Actor|null|undefined} actor
- * @returns {Token|null}
- */
-const tokenOf = (actor) => actorToken(actor)?.object ?? null;
-
 /** @returns {Token[]} The tokens on this scene. */
 const sceneTokens = () => (canvas?.ready ? canvas.tokens?.placeables ?? [] : []);
 
@@ -95,7 +84,7 @@ const lastingName = (what, id) => `${PREFIX}${what}-${id}`;
  * @param {Actor} actor
  */
 export function animateHealing(actor) {
-	const token = tokenOf(actor);
+	const token = placedToken(actor);
 	if (token && effectsReady()) void mark(token, HEALING_LOOK.path, HEALING_LOOK.scale);
 }
 
@@ -104,7 +93,7 @@ export function animateHealing(actor) {
  * @param {Actor} actor
  */
 export function animateGroundCrack(actor) {
-	const token = tokenOf(actor);
+	const token = placedToken(actor);
 	if (token?.center && effectsReady()) void playAt(token.center, GROUND_CRACK);
 }
 
@@ -135,16 +124,6 @@ async function syncToken(token, playing = playingNames()) {
 }
 
 /**
- * The users who may see a charge: the GMs and whoever owns the character who set it (its card goes to them, p314).
- * @param {object} state
- * @returns {string[]}
- */
-function chargeViewers(state) {
-	const setter = state.actor ? globalThis.fromUuidSync(state.actor) : null;
-	return game.users.filter((user) => user.isGM || setter?.testUserPermission?.(user, "OWNER")).map((user) => user.id);
-}
-
-/**
  * Bring a charge card's blinking light in line with it: on while it counts down on this scene (chargeBlinks), off
  * once it's gone off, been disarmed or its card deleted.
  * @param {ChatMessage} message
@@ -152,14 +131,15 @@ function chargeViewers(state) {
  * @param {boolean} [deleted=false]
  */
 async function syncCharge(message, playing, deleted = false) {
-	const state = message.flags?.[SYSTEM_ID]?.[CHARGE_FLAG];
+	const state = flagState(message, CHARGE_FLAG);
 	if (!state) return;
 	const name = lastingName("charge", message.id);
 	const wanted = !deleted && chargeBlinks(state, canvas?.scene?.id) && getSetting(SETTINGS.effectMarks);
 	if (wanted && !playing.has(name) && !starting.has(name)) {
 		// Not awaited: it plays until it's ended (effects.js persistAt). Held a moment, so two hooks at once start one.
 		holdStarting(name);
-		void persistAt(state.point, CHARGE_MARKER, name, chargeViewers(state));
+		// The GCs and whoever owns the character who set it see it, as its card goes to them (p314).
+		void persistAt(state.point, CHARGE_MARKER, name, ownersAndGms(state.actor ? fromUuidSync(state.actor) : null));
 	}
 	else if (!wanted && playing.has(name)) await endNamed(name);
 }
@@ -169,7 +149,7 @@ async function syncCharge(message, playing, deleted = false) {
  * @returns {Promise<void>}
  */
 export async function refreshTableEffects() {
-	if (!canvas?.ready || !keeps()) return;
+	if (!canvas?.ready || !keepsEffects()) return;
 	// A scene drawn again took with it what was starting a moment ago, so it may start again.
 	starting.clear();
 	holds.clear();
@@ -182,7 +162,7 @@ export async function refreshTableEffects() {
 			if (name.startsWith(`${PREFIX}charge-`) ? !game.messages.get(id) : !tokens.has(id)) await endNamed(name);
 		}
 		for (const token of sceneTokens()) await syncToken(token, playing);
-		for (const message of game.messages) await syncCharge(message, playing);
+		for (const message of flaggedMessages(CHARGE_FLAG)) await syncCharge(message, playing);
 	} catch (error) {
 		console.error(`${SYSTEM_ID} | Couldn't refresh the lasting effects`, error);
 	}
@@ -193,7 +173,7 @@ export async function refreshTableEffects() {
  * @param {Actor|null|undefined} actor
  */
 function syncActor(actor) {
-	if (!actor || !keeps() || !canvas?.ready) return;
+	if (!actor || !keepsEffects() || !canvas?.ready) return;
 	// A status comes as several effect changes in a row, and the actor's statuses are read only once they settle, so a
 	// passing moment without one doesn't end its effect.
 	clearTimeout(pendingSync.get(actor));
@@ -219,25 +199,22 @@ export function registerTableEffects() {
 	}
 	Hooks.on("createToken", (token) => syncActor(token.actor));
 	Hooks.on("deleteToken", (token) => {
-		if (!keeps()) return;
+		if (!keepsEffects()) return;
 		for (const name of playingNames()) if (name.startsWith(PREFIX) && name.endsWith(`-${token.id}`)) void endNamed(name);
 	});
 	Hooks.on("canvasReady", () => void refreshTableEffects());
 	// A fight's end clears the conditions that lasted rounds; put the tokens right once it's gone.
 	Hooks.on("deleteCombat", () => void refreshTableEffects());
 
-	// A vehicle hit or wrecked: kept before the update on the client making it, played after it by that client.
-	Hooks.on("preUpdateActor", (actor, _changes, options) => {
-		if (actor.type !== "vehicle") return;
-		options[VEHICLE_BEFORE] = { failedSaves: actor.system.failedSaves ?? 0, state: actor.system.state };
+	Hooks.on("updateActor", (actor) => {
+		if (actor.type === "vehicle") syncActor(actor);
 	});
-	Hooks.on("updateActor", (actor, _changes, options, userId) => {
-		if (actor.type !== "vehicle") return;
-		syncActor(actor);
-		const before = options[VEHICLE_BEFORE];
-		if (!before || userId !== game.user.id || !effectsReady()) return;
+	// A vehicle hit or wrecked, played by the client that made the change. What it was is the snapshot module/actions/vehicles.js
+	// takes for loss of control.
+	watchVehicleUpdate((actor, before, userId) => {
+		if (userId !== game.user.id || !effectsReady()) return;
 		const change = vehicleChange(before, { failedSaves: actor.system.failedSaves ?? 0, state: actor.system.state });
-		const token = tokenOf(actor);
+		const token = placedToken(actor);
 		if (!token) return;
 		if (change.destroyed) void mark(token, VEHICLE_LOOKS.destroyed.path, VEHICLE_LOOKS.destroyed.scale);
 		else if (change.hit) void mark(token, VEHICLE_LOOKS.hit.path, VEHICLE_LOOKS.hit.scale);
@@ -245,7 +222,7 @@ export function registerTableEffects() {
 
 	// A set charge's card: its light blinks while it counts down.
 	const onCharge = (deleted) => (message) => {
-		if (!keeps() || !message.flags?.[SYSTEM_ID]?.[CHARGE_FLAG]) return;
+		if (!flagState(message, CHARGE_FLAG) || !keepsEffects()) return;
 		void syncCharge(message, playingNames(), deleted).catch((error) => console.error(error));
 	};
 	Hooks.on("createChatMessage", onCharge(false));

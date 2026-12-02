@@ -51,6 +51,7 @@ import { vehicleCritical } from "./vehicle-damage.js";
 import { registerVehicleSensors } from "./vehicle-sensors.js";
 import { registerVehicleTravel } from "./vehicle-travel.js";
 import { wholeNumber } from "../rules/modifiers.js";
+import { watchUpdate } from "./update-before.js";
 
 /**
  * Vehicles outside chases (module/rules/vehicles.js): getting in and out and
@@ -65,12 +66,6 @@ import { wholeNumber } from "../rules/modifiers.js";
  * 295, p336–337, p367). Fuel on the clock is module/actions/vehicle-travel.js,
  * drones' control links module/actions/drone-links.js.
  */
-
-/**
- * Update option holding each vehicle's state before the update, by actor id, to tell whether it lost control. One
- * update of several actors (burnFuel's) shares its options among them.
- */
-const BEFORE = "spycraftVehicleBefore";
 
 /** Chat flag on a spin-out or forced landing card. */
 const CONTROL_FLAG = "lossOfControl";
@@ -224,9 +219,10 @@ export async function repairVehicle(vehicle) {
 }
 
 /**
- * What decides whether a vehicle loses control, with the speed it was going.
+ * What decides whether a vehicle loses control, with the speed it was going, and its failed saves (the table's hit
+ * effect, module/actions/table-effects.js).
  * @param {Actor} vehicle
- * @returns {import("../rules/vehicles.js").VehicleSnapshot & {mph: number}}
+ * @returns {import("../rules/vehicles.js").VehicleSnapshot & {mph: number, failedSaves: number}}
  */
 function snapshotOf(vehicle) {
 	const system = vehicle.system;
@@ -234,7 +230,8 @@ function snapshotOf(vehicle) {
 	const chase = CRASHING.busy(vehicle.uuid) ? null : chaseMotion(vehicle);
 	return {
 		moving: Boolean(system.moving) || Boolean(chase), state: system.state, immobilized: Boolean(system.immobilized),
-		fuel: system.fuelHours ?? null, rotors: Boolean(system.rotorsShattered), mph: chase?.mph ?? system.currentMph ?? 0
+		fuel: system.fuelHours ?? null, rotors: Boolean(system.rotorsShattered), mph: chase?.mph ?? system.currentMph ?? 0,
+		failedSaves: system.failedSaves ?? 0
 	};
 }
 
@@ -279,6 +276,23 @@ export async function boardVehicle(vehicle, actor) {
 	else await vehicle.update({ "system.occupants": [...system.occupants, actor.uuid] });
 	await chargeEntry(actor, vehicle, "board");
 	return true;
+}
+
+/**
+ * Put someone at a vehicle's wheel as a chase begins (p366, M200), at no cost: they leave any other vehicle they were
+ * in, and whoever drove it rides along. A drone's operator is in neither (p294).
+ * @param {Actor} vehicle
+ * @param {Actor} actor
+ */
+export async function seatDriver(vehicle, actor) {
+	const system = vehicle.system;
+	if (!vehicle.isOwner || actor.type === "vehicle" || system.driver === actor.uuid) return;
+	const drone = hasQuality(system.qualityList ?? [], "DRN");
+	const other = drone ? null : vehicleAboard(actor)?.vehicle;
+	if (other && other !== vehicle && other.isOwner) await removeFromVehicle(other, actor.uuid);
+	const occupants = system.occupants.filter((uuid) => uuid !== actor.uuid);
+	if (system.driver && !drone) occupants.push(system.driver);
+	await vehicle.update({ "system.driver": actor.uuid, "system.occupants": occupants });
 }
 
 /**
@@ -979,27 +993,27 @@ function partitionControls(state, message) {
 
 // ---------- Watching for trouble ----------
 
+/** What else follows a vehicle's updates with its snapshot from before (watchVehicleUpdate). */
+const vehicleWatchers = [];
+
 /**
- * Remember a vehicle's state before an update, to tell afterward whether it lost control.
- * @param {Actor} actor
- * @param {object} _changes
- * @param {object} options
+ * Follow every vehicle's updates with its snapshotOf from before, on every client: one snapshot, taken once, for loss of
+ * control here and the table's effects (module/actions/table-effects.js).
+ * @param {(actor: Actor, before: ReturnType<typeof snapshotOf>, userId: string) => void} after
  */
-function beforeUpdate(actor, _changes, options) {
-	if (actor.type === "vehicle") options[BEFORE] = { ...options[BEFORE], [actor.id]: snapshotOf(actor) };
+export function watchVehicleUpdate(after) {
+	vehicleWatchers.push(after);
 }
 
 /**
  * After an update on the client that made it: a moving vehicle that broke, or an air vehicle immobilized or out of
  * fuel, loses control; one destroyed, or whose rotors shattered, crashes (p292–293).
  * @param {Actor} actor
- * @param {object} _changes
- * @param {object} options
+ * @param {ReturnType<typeof snapshotOf>} before
  * @param {string} userId
  */
-async function afterUpdate(actor, _changes, options, userId) {
-	const before = options[BEFORE]?.[actor.id];
-	if (actor.type !== "vehicle" || userId !== game.user.id || !before) return;
+async function afterUpdate(actor, before, userId) {
+	if (userId !== game.user.id) return;
 	const lost = lossOfControl(before, snapshotOf(actor), movementOf(actor.system.vehicleType) === "air");
 	if (!lost) return;
 	try {
@@ -1066,8 +1080,16 @@ export function registerVehicles() {
 	for (const key of PILOT_CHECKS) registerCheckSituation(key, pilotMultitasks, { everyRoll: true });
 	// Moving vehicles, and those in chases run alongside, burn a minute of fuel each round (p227, p367).
 	onRoundStart((combat) => vehicleRound(combat, chaseVehicles(combat)));
-	Hooks.on("preUpdateActor", beforeUpdate);
-	Hooks.on("updateActor", afterUpdate);
+	watchVehicleUpdate(afterUpdate);
+	watchUpdate("Actor", "vehicle", (actor) => (actor.type === "vehicle" ? snapshotOf(actor) : undefined), (actor, before, userId) => {
+		for (const after of vehicleWatchers) {
+			try {
+				after(actor, before, userId);
+			} catch (error) {
+				console.error(error);
+			}
+		}
+	});
 	Hooks.on("renderChatMessageHTML", activateControlCard);
 	Hooks.on("renderChatMessageHTML", activateCrashCard);
 	registerSaveConsequence("crash", resolveCrash);

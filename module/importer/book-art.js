@@ -113,8 +113,8 @@ export async function weaponKindArt(category) {
 /** @param {string} key A diagram's BOOK_ART key. @returns {string} Our name for it. */
 const diagramLabel = (key) => t(`spycraft.bookArt.diagrams.${key.replace(/^diagram\./, "")}`);
 
-/** @returns {boolean} Whether this user can open the rulebook at a page. */
-const canOpenPage = () => hasRulebook() && game.user.isGM;
+/** @returns {boolean} Whether this user can open the rulebook at a page: a GC, with a kept copy (module/rulebook/). */
+export const canOpenPage = () => hasRulebook() && game.user.isGM;
 
 /**
  * What a diagram button shows: the picture, or failing that (for a GC with a kept rulebook) the page it's on.
@@ -163,7 +163,7 @@ export function bookArtButton(key) {
 }
 
 /**
- * Every diagram button (`button[data-book-art]`, the spycraft-book-art-button partial and the GC Toolkit's), wherever
+ * Every diagram button (`button[data-book-art]`, the spycraft-book-art-button partial and Game Control's), wherever
  * it's drawn: one listener on the document, registered once at init, so a chat card, a dialog or a sheet needs no
  * wiring of its own. When it can show nothing, it says the GC hasn't imported the book's pictures.
  */

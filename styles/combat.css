@@ -10,11 +10,6 @@
 	width: 2rem;
 }
 
-/* A held weapon's draw and drop buttons stack under its roll button in the narrow cell, standing apart. */
-.spycraft .spycraft-attacks__roll > button + button {
-	margin-top: 0.25rem;
-}
-
 /* An NPC's shots and its Reload (p447; M125): the count and the button on one centred line. */
 .spycraft .spycraft-attacks__ammo {
 	display: inline-flex;

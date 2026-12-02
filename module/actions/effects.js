@@ -171,10 +171,7 @@ export function cone(from, rotation, length, look) {
  * @param {number} [scale=1] Of the token.
  * @returns {Promise<void>}
  */
-export function mark(token, path, scale = 1) {
-	if (!token || !path) return Promise.resolve();
-	return run(path, (sequence) => sequence.effect().file(path).attachTo(token).scaleToObject(scale));
-}
+export const mark = (token, path, scale = 1) => onToken([token], path, scale);
 
 /* -------------------------------------------- */
 /*  Attacks without Automated Animations (M163)  */
@@ -286,13 +283,6 @@ export function onToken(tokens, path, scale = 1) {
 export function playingNames() {
 	return new Set((globalThis.Sequencer?.EffectManager?.effects ?? []).map((effect) => effect.data?.name).filter(Boolean));
 }
-
-/**
- * End the effects with a name.
- * @param {string} name
- * @returns {Promise<void>}
- */
-export const endNamed = (name) => endLinger(name);
 
 /**
  * Keep an effect on a token until it's ended by name: a condition's, a wreck's smoke. Persisted on the scene, so it's
@@ -435,7 +425,7 @@ export function impact(targets, look, { rounds = 1, spacing = 250 } = {}) {
 }
 
 /** The movements playing, by token, so a second one waits for none and two never fight over the token. */
-const moving = new WeakMap();
+const moving = new WeakSet();
 
 /**
  * Play a token's movement on this client, by moving its picture only: the token itself doesn't move, so nothing that
@@ -463,7 +453,7 @@ function showMotion(uuid, motion, toward) {
 		const offset = motionOffset(motion, (globalThis.performance.now() - start) / row.duration, toward, size);
 		token.mesh.position.set(token.center.x + offset.x, token.center.y + offset.y);
 	};
-	moving.set(token, tick);
+	moving.add(token);
 	ticker.add(tick);
 }
 
@@ -508,14 +498,15 @@ function lingerLook(hazard) {
 	return null;
 }
 
-/** @returns {boolean} Whether this client keeps the lingering effects: the active GM's, with the world's setting on. */
-const keepsLingering = () => game.users.activeGM === game.user && effectsReady();
+/** @returns {boolean} Whether this client keeps the effects that last: the active GM's, with Sequencer and a JB2A. */
+export const keepsEffects = () => game.users.activeGM === game.user && effectsReady();
 
 /**
- * End a Region's lingering effects.
+ * End the effects with a name.
  * @param {string} name
+ * @returns {Promise<void>}
  */
-async function endLinger(name) {
+export async function endNamed(name) {
 	try {
 		await globalThis.Sequencer?.EffectManager?.endEffects({ name });
 	} catch (error) {
@@ -531,9 +522,9 @@ async function endLinger(name) {
  */
 export async function linger(region) {
 	const key = lingerLook(region.getFlag(SYSTEM_ID, HAZARD_FLAG));
-	if (!key || !keepsLingering()) return;
+	if (!key || !keepsEffects()) return;
 	const name = lingerName(region);
-	await endLinger(name);
+	await endNamed(name);
 	if (!getSetting(SETTINGS.lingeringEffects)) return;
 	const look = LINGER_LOOKS[key];
 	const spots = lingerSpots(region.shapes, region.parent.grid.size, look.perSquare);
@@ -556,11 +547,11 @@ export async function linger(region) {
  * @returns {Promise<void>}
  */
 export async function refreshLingering() {
-	if (!canvas?.ready || !keepsLingering()) return;
+	if (!canvas?.ready || !keepsEffects()) return;
 	const scene = canvas.scene;
-	const names = new Set((globalThis.Sequencer?.EffectManager?.effects ?? []).map((effect) => effect.data?.name).filter((name) => name?.startsWith(LINGER_PREFIX)));
+	const names = new Set([...playingNames()].filter((name) => name.startsWith(LINGER_PREFIX)));
 	for (const name of names) {
-		if (!scene.regions.get(name.slice(LINGER_PREFIX.length)) || !getSetting(SETTINGS.lingeringEffects)) await endLinger(name);
+		if (!scene.regions.get(name.slice(LINGER_PREFIX.length)) || !getSetting(SETTINGS.lingeringEffects)) await endNamed(name);
 	}
 	if (!getSetting(SETTINGS.lingeringEffects)) return;
 	for (const region of scene.regions) {
@@ -621,7 +612,7 @@ export function registerEffects() {
 		if (changes.shapes && region.parent === canvas?.scene) void linger(region);
 	});
 	Hooks.on("deleteRegion", (region) => {
-		if (keepsLingering() && lingerLook(region.getFlag(SYSTEM_ID, HAZARD_FLAG))) void endLinger(lingerName(region));
+		if (keepsEffects() && lingerLook(region.getFlag(SYSTEM_ID, HAZARD_FLAG))) void endNamed(lingerName(region));
 	});
 	Hooks.on("canvasReady", () => void refreshLingering());
 	// Another client's token movement (move), muzzle flash (flash) or strike (impact), which each viewer plays for themself.

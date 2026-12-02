@@ -14,7 +14,7 @@ const MINUS = "−";
  */
 export function readoutFormula({ take = 0, bonus = null } = {}) {
 	const base = take === 10 || take === 20 ? String(take) : "1d20";
-	if (bonus === null || !Number.isFinite(bonus)) return base;
+	if (!Number.isFinite(bonus)) return base;
 	return `${base} ${bonus < 0 ? MINUS : "+"} ${Math.abs(bonus)}`;
 }
 
@@ -48,6 +48,6 @@ export function offStandard(fields) {
  */
 export function takeOutcome({ take = 0, bonus, dc }) {
 	if (take !== 10 && take !== 20) return null;
-	if (bonus === null || bonus === undefined || !Number.isFinite(bonus) || dc === null || dc === undefined || !Number.isFinite(dc)) return null;
+	if (!Number.isFinite(bonus) || !Number.isFinite(dc)) return null;
 	return take + bonus >= dc ? "meets" : "short";
 }

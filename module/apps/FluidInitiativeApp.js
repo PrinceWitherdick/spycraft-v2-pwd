@@ -324,11 +324,11 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 			acting: started && combatant.combat.combatant?.id === combatant.id,
 			folds,
 			bonus: signed(bonus),
+			// Hand-entered modifiers are their owner's to take off; the GC may take off any (M153).
 			pending: pending.map((entry) => ({ ...entry, removable: game.user.isGM || (combatant.isOwner && handEntered(entry.source)) })),
 			total: signed(pendingTotal),
 			raw: signed(system.pendingTotal),
 			fluid,
-			isGM: game.user.isGM,
 			started,
 			// The round's half actions, spent and left (p325), while the budget dial shows them (M188); the owner or GM may
 			// correct them.
@@ -342,7 +342,6 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 			// Bleeding hurts more after attacking or moving (p342); the owner or GM may correct what was recorded.
 			bleeding: Boolean(combatant.actor?.statuses.has("bleeding")),
 			exerted: combatantExerted(combatant),
-			pressed: system.pressed,
 			// In a dramatic scene the GC's dice may raise an opponent's count at any time (p426).
 			gcRaise: game.user.isGM && Number.isFinite(count) && doublesInitiative(combatant) ? { die: rollerDice(combatant.actor).die } : null,
 			delayFloor: Number.isFinite(count) ? delayFloor({ count, bonus, delayed: system.delayed }) : 0,
@@ -359,8 +358,6 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 				action, icon: button.icon, label: t(button.label), value: button.value ? values[button.value] : "",
 				drag: button.drag !== false, disabled: button.disabled ? values[button.disabled] : false, ...gate(action, button.hint)
 			}))])),
-			// Hand-entered modifiers are their owner's to take off; the GC may take off any (M153).
-			ownerRemoves: combatant.isOwner,
 			turn: started && combatant.actor ? this.#turnContext(facts) : null
 		});
 	}
@@ -460,10 +457,16 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 				if (flipped && !context.folds?.[key]?.needed && fold.open !== foldLeftOpen(key)) {
 					saveTurnPanel({ folds: { [key]: fold.open } }).catch((error) => console.error(error));
 				}
-				this.setPosition({ height: "auto" });
+				this.#fitSoon();
 			});
 		}
 	}
+
+	/** Fit the window to its folds, once for all those drawn open together, each of which fires toggle. */
+	#fitSoon = foundry.utils.debounce(() => {
+		// The window may have left the page since.
+		if (this.rendered && this.element.isConnected) this.setPosition({ height: "auto" });
+	}, 0);
 
 	/** @override */
 	_onClose(options) {

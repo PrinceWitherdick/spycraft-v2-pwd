@@ -3,7 +3,7 @@ import { money, signed, t } from "../i18n.js";
 import { adjustedThreatLevel } from "../rules/action-dice.js";
 import { threatChange } from "../rules/threat-level.js";
 import { SETTINGS, getSetting, setSetting } from "../settings.js";
-import { activeAgents, countsAsPlayerCharacter, missionThreatLevel, playerAgents } from "./action-dice.js";
+import { activeAgents, missionThreatLevel, playerAgents, teamLevels } from "./action-dice.js";
 import { activeCampaign } from "./campaign.js";
 import { formatReward } from "./mission.js";
 import { MISSION_START_ORDER, registerMissionStart } from "./mission-steps.js";
@@ -59,7 +59,7 @@ function threatChangeContext(from, to) {
 			id: actor.id, name: actor.name, careerLevel: actor.system.careerLevel, allegiance: actor.system.allegiance
 		})),
 		// As a session's start counts them (startSession): a personal lieutenant isn't one of the team (p206).
-		teamLevels: activeAgents().filter(countsAsPlayerCharacter).map((actor) => actor.system.careerLevel),
+		teamLevels: teamLevels(activeAgents()),
 		money: activeCampaign().money
 	});
 	const { rewards, difficulty } = change;

@@ -8,8 +8,7 @@ import {
 	climaxReached,
 	discreditedCharged,
 	legacySubplot,
-	subplotDc,
-	subplotThreatLevel
+	subplotDc
 } from "../rules/subplots.js";
 import { adjustGcDice, playerAgents } from "./action-dice.js";
 import { inIntelPhase } from "./campaign.js";
@@ -21,8 +20,7 @@ import { cardOutcome } from "../rules/check-card.js";
 import { LIAISON_GOAL_BONUS, SUBPLOT_PACING, challengeRefusal } from "../rules/subplots.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { actorsInPlay } from "./scene.js";
-import { bringNemesis, chargeDiscredited, postActivationPrompts, rollSubplotSave, sendCollectors } from "./subplot-play.js";
-import { currentThreatLevel } from "./threat-level.js";
+import { bringNemesis, chargeDiscredited, itemThreatLevel, postActivationPrompts, rollSubplotSave, sendCollectors } from "./subplot-play.js";
 
 /**
  * Subplots in play (p55–61) and moving the Dossier's old rows into items.
@@ -32,15 +30,6 @@ import { currentThreatLevel } from "./threat-level.js";
  * out marks completed Subplots paid and clears the activations. What each
  * kind does past that is in module/actions/subplot-play.js.
  */
-
-/**
- * A Subplot's Threat Level this mission (p55–58).
- * @param {Item} item
- * @returns {number}
- */
-export const itemThreatLevel = (item) => subplotThreatLevel({
-	threatLevel: currentThreatLevel(), raise: item.system.raise, crossroads: item.system.crossroads, finale: item.system.finale
-});
 
 /**
  * @param {Actor} actor

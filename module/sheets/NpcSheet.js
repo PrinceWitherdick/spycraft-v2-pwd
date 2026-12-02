@@ -38,7 +38,7 @@ import { formatQuality, formatStatBlock } from "../rules/stat-block.js";
 import { REGIONS } from "../rules/talk.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { RailSheetMixin, actorSheetActions, enrichNotes, healthFormData, interestsFormData, languagesContext, listFormData, typedDeltaFormData } from "./actor-sheets.js";
-import { bindConditionSearch, combatActions, combatContext, diceTool } from "./combat-context.js";
+import { bindConditionSearch, combatActions, combatContext, sheetTool } from "./combat-context.js";
 import { EditModeMixin } from "./edit-mode.js";
 import { membershipContext } from "./membership-context.js";
 
@@ -120,9 +120,9 @@ export function npcQualityLines(actor) {
  * @param {Actor} actor
  * @returns {string}
  */
-export function npcStatBlock(actor, qualityLines = npcQualityLines(actor)) {
+export function npcStatBlock(actor) {
 	const system = actor.system;
-	const qualities = qualityLines.map((line) => line.text);
+	const qualities = npcQualityLines(actor).map((line) => line.text);
 	return formatStatBlock({
 		name: actor.name,
 		category: system.category,
@@ -431,7 +431,7 @@ export class NpcSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplication
 		// heal apart from its damage this scene (healWithDice, module/actions/action-dice.js).
 		const gc = game.user.isGM;
 		const dice = [
-			...[...(gc ? ["healVitality", ...(system.special ? ["healWounds"] : []), "boostDefense"] : []), ...(owner ? ["findImprovised"] : [])].map(diceTool),
+			...[...(gc ? ["healVitality", ...(system.special ? ["healWounds"] : []), "boostDefense"] : []), ...(owner ? ["findImprovised"] : [])].map(sheetTool),
 			...(gc ? [button("drainLevel", t("spycraft.drain.button"), "fa-solid fa-droplet-slash")] : []),
 			...(gc && system.drained > 0 ? [button("recoverLevel", t("spycraft.drain.recoverButton"), "fa-solid fa-droplet")] : [])
 		];

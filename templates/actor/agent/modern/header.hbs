@@ -38,7 +38,7 @@ and the sheet's warnings. --}}
 		<p class="spycraft-file-warnings__line">
 			<i class="fa-solid fa-triangle-exclamation" inert></i>
 			<span class="spycraft-file-warnings__count">{{title}}</span>
-			<span class="spycraft-file-warnings__first">{{body}} <span class="spycraft-file-warnings__see" data-tab="{{tab}}">{{see.before}}<button type="button" class="spycraft-plain-button spycraft-link-button spycraft-file-warnings__link" data-action="tab" data-group="primary" data-tab="{{tab}}">{{see.tabName}}</button>{{see.after}}</span><span class="spycraft-file-warnings__here" data-tab="{{tab}}">{{localize "spycraft.agent.file.seeBelow"}}</span></span>
+			<span class="spycraft-file-warnings__first">{{body}} {{> spycraft-file-see-tab}}</span>
 		</p>
 		{{/each}}
 	</div>
@@ -52,7 +52,7 @@ and the sheet's warnings. --}}
 		</summary>
 		<ul class="spycraft-warnings" aria-label="{{localize 'spycraft.agent.warnings'}}">
 			{{#each file.warnings}}
-			<li><i class="fa-solid {{#if note}}fa-circle-info{{else}}fa-triangle-exclamation{{/if}}" inert></i> {{#if note}}<b>{{title}}</b> {{body}} <span class="spycraft-file-warnings__see" data-tab="{{tab}}">{{see.before}}<button type="button" class="spycraft-plain-button spycraft-link-button spycraft-file-warnings__link" data-action="tab" data-group="primary" data-tab="{{tab}}">{{see.tabName}}</button>{{see.after}}</span><span class="spycraft-file-warnings__here" data-tab="{{tab}}">{{localize "spycraft.agent.file.seeBelow"}}</span>{{else}}{{#if title}}<b>{{title}}</b> {{/if}}{{text}}{{/if}}</li>
+			<li><i class="fa-solid {{#if note}}fa-circle-info{{else}}fa-triangle-exclamation{{/if}}" inert></i> {{#if note}}<b>{{title}}</b> {{body}} {{> spycraft-file-see-tab}}{{else}}{{#if title}}<b>{{title}}</b> {{/if}}{{text}}{{/if}}</li>
 			{{/each}}
 		</ul>
 	</details>

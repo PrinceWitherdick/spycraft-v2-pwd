@@ -21,7 +21,7 @@ import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { enrichOnce } from "./enrich-once.js";
 import { FEAT_TREE_PARTIALS, activateFeatTree } from "./feat-tree-view.js";
 import { GearPicker, gearPickerCatalog } from "./GearPicker.js";
-import { packEntries, pickCatalog } from "./pack-entries.js";
+import { packEntries, pickCatalog, worldEntries } from "./pack-entries.js";
 import {
 	onAddContact, onAddEntry, onAddFeat, onAddForte, onAddSubplot, onAdjustAttribute, onAdjustSkill, onBack, onChooseArchetype,
 	onChooseClass, onChooseLevelClass, onChooseOrigin, onFilterOrigins, onGoStep, onNext, onRemoveEntry, onRemoveForte, onRemoveItem, onRollAge, onRollHeight,
@@ -677,12 +677,8 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 	async #loadCatalog() {
 		const types = Object.keys(CATALOG_PACKS);
 		const packs = await Promise.all(types.map((type) => packEntries(CATALOG_PACKS[type].pack, CATALOG_PACKS[type].fields, [type])));
-		const catalog = Object.fromEntries(types.map((type, index) => {
-			// Homebrew the GM has made in the world comes after the book's.
-			const world = game.items.filter((item) => item.type === type && item.visible)
-				.map((item) => ({ uuid: item.uuid, name: item.name, img: item.img, system: item.system }));
-			return [type, [...packs[index], ...world]];
-		}));
+		// Homebrew the GM has made in the world comes after the book's.
+		const catalog = Object.fromEntries(types.map((type, index) => [type, [...packs[index], ...worldEntries([type])]]));
 		// A feat's or expert class's prerequisites are read once, not on every render.
 		for (const type of ["feat", "class"]) {
 			catalog[type] = catalog[type].map((entry) => ({ ...entry, requirements: parsePrerequisites(entry.system.prerequisites ?? "") }));

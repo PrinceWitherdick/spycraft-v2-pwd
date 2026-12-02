@@ -24,6 +24,31 @@ import { actorToken, distanceBetween, targetedActor } from "./scene.js";
  */
 
 /**
+ * The form fields that ask for interference along a signal's path (Table 4.65): its kind, "" for none, and its reach.
+ * @returns {object[]} For askFields.
+ */
+export const interferenceFields = () => [
+	{
+		name: "interference", label: t("spycraft.electronics.interference"), value: "",
+		options: [
+			{ value: "", label: t("spycraft.electronics.noInterference") },
+			...Object.keys(INTERFERENCE).map((key) => ({ value: key, label: t(`spycraft.electronics.interferences.${key}`) }))
+		]
+	},
+	{ name: "interferenceFeet", label: t("spycraft.electronics.interferenceFeet"), value: 0, min: 0 }
+];
+
+/**
+ * The interference those fields were given, as a jammer on the path; none when they name none.
+ * @param {{interference: string, interferenceFeet: number|string}} form
+ * @returns {object[]}
+ */
+export function interferenceOf(form) {
+	const environment = INTERFERENCE[form.interference];
+	return environment ? [{ ...environment, feet: Number(form.interferenceFeet) || 0 }] : [];
+}
+
+/**
  * The programs running on a computer.
  * @param {Item} computer
  * @returns {Item[]}
@@ -45,13 +70,26 @@ export const computersOf = (actor) => (actor?.items ?? []).filter((item) => item
 export const runningComputers = (actor) => computersOf(actor).filter((item) => !item.system.poweredDown);
 
 /**
+ * Whether an item is a working computer: intact and powered up.
+ * @param {Item|null} item
+ * @returns {boolean}
+ */
+export const isWorkingComputer = (item) => Boolean(item?.system?.computer && item.system.condition === "intact" && !item.system.poweredDown);
+
+/**
+ * The computers an actor has working: intact and powered up.
+ * @param {Actor|null} actor
+ * @returns {Item[]}
+ */
+export const workingComputers = (actor) => (actor?.items ?? []).filter(isWorkingComputer);
+
+/**
  * The best computer an actor has working: intact, powered up, of the highest Power Rating.
  * @param {Actor|null} actor
  * @returns {Item|null}
  */
 export function bestComputer(actor) {
-	const working = (actor?.items ?? []).filter((item) => item.system.computer && item.system.condition === "intact" && !item.system.poweredDown);
-	return working.sort((a, b) => (b.system.powerValue ?? 0) - (a.system.powerValue ?? 0))[0] ?? null;
+	return workingComputers(actor).sort((a, b) => (b.system.powerValue ?? 0) - (a.system.powerValue ?? 0))[0] ?? null;
 }
 
 /**
@@ -183,7 +221,6 @@ export async function pickUpSignal(item) {
 	const target = game.user.targets.first() ?? null;
 	const measured = distanceBetween(own, target) ?? 0;
 	const jammers = own ? jammersOnPath(own.center, (target ?? own).center) : [];
-	const none = { value: "", label: t("spycraft.electronics.noInterference") };
 	const signal = item.system.owned.signal;
 	const form = await askFields({
 		title: t("spycraft.electronics.signalTitle", { item: item.name }),
@@ -196,14 +233,12 @@ export async function pickUpSignal(item) {
 			{ name: "power", label: t("spycraft.electronics.signalPower"), value: item.system.powerValue == null ? 1 : signal.power, min: 1 },
 			{ name: "increment", label: t("spycraft.electronics.increment"), value: signal.increment ?? 100, min: 1 },
 			{ name: "feet", label: t("spycraft.electronics.distance"), value: measured, min: 0 },
-			{ name: "interference", label: t("spycraft.electronics.interference"), value: "", options: [none, ...Object.keys(INTERFERENCE).map((key) => ({ value: key, label: t(`spycraft.electronics.interferences.${key}`) }))] },
-			{ name: "interferenceFeet", label: t("spycraft.electronics.interferenceFeet"), value: 0, min: 0 }
+			...interferenceFields()
 		],
 		ok: t("spycraft.electronics.listen")
 	});
 	if (!form) return null;
-	const environment = INTERFERENCE[form.interference];
-	const all = [...jammers, ...(environment ? [{ ...environment, feet: Number(form.interferenceFeet) || 0 }] : [])];
+	const all = [...jammers, ...interferenceOf(form)];
 	const reception = signalReception({ power: Number(form.power), increment: Number(form.increment), feet: Number(form.feet), jammers: all });
 	const type = t(`spycraft.electronics.signals.${form.type}`);
 	const line = t(`spycraft.electronics.reception.${reception.status}`, { type, increments: reception.increments, power: reception.power, dc: reception.dc });

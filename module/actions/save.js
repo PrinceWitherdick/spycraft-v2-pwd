@@ -1,7 +1,7 @@
 import { postCheckCard } from "../chat/check-card.js";
 import { doublesDice } from "../rules/classes.js";
 import { SAVES } from "../config.js";
-import { saveTitle, t } from "../i18n.js";
+import { parseDc, saveTitle, t } from "../i18n.js";
 import { PLAIN_CHECK, cardOutcome, saveResolvable } from "../rules/check-card.js";
 import { COVER } from "../rules/combat.js";
 import { raisedCover } from "../rules/cover-feats.js";
@@ -212,14 +212,13 @@ export async function promptSave(actor, key, { request } = {}) {
 			wireQuickDialog(root, dialog, {
 				readout: () => {
 					const stacked = bonusFor(num(value("cover")), value("resists") ?? "", {
-						discretionary: requestDiscretionary({}, request), unnamed: num(value("unnamed"))
+						discretionary: requestDiscretionary(request), unnamed: num(value("unnamed"))
 					});
-					const typedDc = value("dc");
 					return {
 						take: early.effects.saveTake10 && root.querySelector("[name=take10]")?.checked ? 10 : 0,
 						bonus: stacked.total,
 						modifiers: stacked.modifiers,
-						dc: typedDc ? Number(typedDc) : null
+						dc: parseDc(value("dc"))
 					};
 				}
 			});
@@ -230,7 +229,7 @@ export async function promptSave(actor, key, { request } = {}) {
 		dc: requestDc(request, form.dc),
 		cover: num(form.cover),
 		raiseCover: true,
-		modifiers: { discretionary: requestDiscretionary(form, request), unnamed: num(form.unnamed) },
+		modifiers: { discretionary: requestDiscretionary(request), unnamed: num(form.unnamed) },
 		resists: form.resists ? [form.resists] : [],
 		request,
 		ticked: tickedRules(form, featToggles),

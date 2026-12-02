@@ -136,6 +136,20 @@ export function weaponKind(system) {
 }
 
 /**
+ * The kind a weapon animates as, and its round's look (M159): a shotgun's shot, a tracer's or flechette's own kind.
+ * @param {{category?: string, subCategory?: string, animation?: string}|null|undefined} system
+ * @param {{shot: boolean, ammo: string}} options As animationNames takes them.
+ * @returns {{base: string|null, kind: string|null, round: object}} The weapon's own kind, and the one it plays as.
+ */
+export function attackKind(system, { shot, ammo }) {
+	const base = weaponKind(system);
+	const round = ammoLook(shot && ammo === "standard" ? "shot" : ammo, base);
+	// Shot is a shotgun's alone.
+	const kind = round.kind && (round.kind !== "shotgunShot" || base === "shotgun") ? round.kind : base;
+	return { base, kind, round };
+}
+
+/**
  * The names A-A tries after a weapon's own: its kind's entry.
  * @param {{category?: string, subCategory?: string, animation?: string}|null|undefined} system
  * @param {object} [options]
@@ -145,12 +159,8 @@ export function weaponKind(system) {
  * @returns {string[]}
  */
 export function animationNames(system, { shot = false, ammo = "standard" } = {}) {
-	const kind = weaponKind(system);
-	if (!kind) return [];
-	const round = ammoLook(shot && ammo === "standard" ? "shot" : ammo, kind).kind;
-	// Shot is a shotgun's alone.
-	const own = round && (round !== "shotgunShot" || kind === "shotgun") ? [kindLabel(round)] : [];
-	return [...new Set([...own, kindLabel(kind)])];
+	const { base, kind } = attackKind(system, { shot, ammo });
+	return base ? [...new Set([kindLabel(kind), kindLabel(base)])] : [];
 }
 
 /**

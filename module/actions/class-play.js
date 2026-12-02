@@ -12,7 +12,7 @@ import { isTactical, unarmedDamage } from "../rules/combat.js";
 import { parseDamage } from "../rules/damage.js";
 import { markValues } from "../rules/feat-uses.js";
 import { wholeNumber } from "../rules/modifiers.js";
-import { specialCharacter } from "../rules/sizing-up.js";
+import { isSpecialCharacter } from "../rules/sizing-up.js";
 import { TIME_UNITS } from "../rules/time.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { registerAttackBar } from "./attack-bars.js";
@@ -315,8 +315,7 @@ function lieTold(actor, rule, target) {
  */
 async function runLie(actor, rule, { target }) {
 	const { told, dc } = lieTold(actor, rule, shownName(target));
-	const special = specialCharacter({ type: target.type, category: target.system?.category, promoted: target.system?.promoted, partner: target.system?.isPartner });
-	const due = lieSaveDue({ special, targetLevel: target.system?.careerLevel ?? 0, level: actor.system.careerLevel ?? 0 });
+	const due = lieSaveDue({ special: isSpecialCharacter(target), targetLevel: target.system?.careerLevel ?? 0, level: actor.system.careerLevel ?? 0 });
 	await postNote(actor, told);
 	if (due) await askOrRun(QUERY, answer, { op: "lieSave", target: target.uuid, dc, name: rule.name });
 }

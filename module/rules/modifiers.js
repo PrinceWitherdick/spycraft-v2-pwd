@@ -50,6 +50,28 @@ export const clamp = (value, { min, max }) => Math.min(max, Math.max(min, value)
 export const wholeNumber = (value, { min = 0, max = Infinity } = {}) => clamp(Math.trunc(Number(value)) || 0, { min, max });
 
 /**
+ * A DC or other whole number typed into a form, or null when it's blank or not a number.
+ * @param {unknown} value
+ * @returns {number|null}
+ */
+export function parseDc(value) {
+	if (value === null || value === undefined || String(value).trim() === "") return null;
+	const dc = Math.trunc(Number(value));
+	return Number.isFinite(dc) ? dc : null;
+}
+
+/**
+ * A count typed into a form (a rating, a Power Rating, money): parseDc's whole number, at least 0, or null when it's
+ * blank or not a number.
+ * @param {unknown} value
+ * @returns {number|null}
+ */
+export const parseCount = (value) => {
+	const count = parseDc(value);
+	return count === null ? null : Math.max(0, count);
+};
+
+/**
  * The synergy range with a check whose maximum a feat raises (Always Get Your Man, Escape and Evasion Training, p208),
  * or nothing to change when it isn't raised.
  * @param {number|null|undefined} max

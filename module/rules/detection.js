@@ -84,12 +84,19 @@ const SETTLED = Object.freeze({ failure: "detect", success: "escape" });
 /** The covert checks that read a table, as a DC table lists its checks. */
 const checksOf = (kind) => Object.keys(COVERT_CHECKS).filter((key) => (kind === "character") === Boolean(COVERT_CHECKS[key].character));
 
-/** The scenery rows both tables share (Tables 2.25 and 2.43), apart from the line of sight and the walls. */
+/** The scenery rows both tables share (Tables 2.25 and 2.43), apart from the line of sight. */
 const TERRAIN = Object.freeze([
 	row("obscuring", null, [-6, 2]),
 	row("cluttered", null, [-4, 1]),
 	row("sparse", [-4, 1], null),
 	row("barren", [-8, 3], null)
+]);
+const WALLS = Object.freeze([
+	row("wall1", null, [-4, 1]),
+	row("wall6", null, [-6, 2]),
+	row("wall11", null, [-8, 3]),
+	row("wall24", null, [-10, 4]),
+	row("wallThick", null, null, { auto: "success" })
 ]);
 const SOUND = Object.freeze([row("quiet", null, [-2, 0]), row("loud", [-2, 0], null)]);
 const BACKDROP = Object.freeze([row("blends", null, [-2, 0]), row("clashes", [-2, 0], null)]);
@@ -146,11 +153,7 @@ export const CHARACTER_DETECTION = Object.freeze({
 		{
 			key: "sightline", pick: "one", rows: [
 				row("noSight", null, [-6, 2]),
-				row("wall1", null, [-4, 1]),
-				row("wall6", null, [-6, 2]),
-				row("wall11", null, [-8, 3]),
-				row("wall24", null, [-10, 4]),
-				row("wallThick", null, null, { auto: "success" })
+				...WALLS
 			]
 		},
 		{
@@ -203,11 +206,7 @@ export const ITEM_DETECTION = Object.freeze({
 		{
 			key: "sightline", pick: "one", rows: [
 				row("noSight", null, [-10, 2]),
-				row("wall1", null, [-4, 1]),
-				row("wall6", null, [-6, 2]),
-				row("wall11", null, [-8, 3]),
-				row("wall24", null, [-10, 4]),
-				row("wallThick", null, null, { auto: "success" })
+				...WALLS
 			]
 		},
 		{ key: "distance", pick: "count", rows: [row("per30", null, [-2, 0], { per: true })] },

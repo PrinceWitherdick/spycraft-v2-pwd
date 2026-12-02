@@ -1,0 +1,4 @@
+{{!-- A warning's note's link to the tab that deals with it, or "See below." on that tab (ModernAgentSheet #markTab shows
+one of them). No space may come of it: it ends a sentence. --}}
+{{~""~}}
+<span class="spycraft-file-warnings__see" data-tab="{{tab}}">{{see.before}}<button type="button" class="spycraft-plain-button spycraft-link-button spycraft-file-warnings__link" data-action="tab" data-group="primary" data-tab="{{tab}}">{{see.tabName}}</button>{{see.after}}</span><span class="spycraft-file-warnings__here" data-tab="{{tab}}" hidden>{{localize "spycraft.agent.file.seeBelow"}}</span>{{~""~}}

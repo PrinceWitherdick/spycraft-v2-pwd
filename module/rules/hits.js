@@ -520,6 +520,22 @@ function finishSpecial(target, state, plan, { stress, critical = false }) {
 }
 
 /**
+ * The saves a flash or bang shot calls for, which deals no damage of its own: none from a status that shuts it out.
+ * @param {HitTarget} target
+ * @param {Hit} hit
+ * @param {{type: string, amount: number, resistance: object, statuses: Set<string>}} shot
+ * @returns {SaveRequest[]}
+ */
+function shotSaves(target, hit, { type, amount, resistance, statuses }) {
+	if (statuses.has(SAVE_IMMUNITY[type])) return [];
+	const reduction = reduceFor(target, { amount, type, ap: hit.ap, resistance });
+	return [
+		...(reduction.amount > 0 ? [dazzleSave(type, reduction.amount)] : []),
+		...(type === "bang" && amount > BLAST_TAKEDOWN ? [takedownSave(amount)] : [])
+	];
+}
+
+/**
  * A special character (an agent or special NPC) takes a hit (p331–342):
  * vitality or wounds, stress and subdual, the saves big hits call for, and
  * any critical injury, all at once.
@@ -555,10 +571,7 @@ export async function planSpecialHit(target, hit, dice) {
 			}
 			const resistance = resistanceTo(target.combat.resistances, type);
 			if (kind.track === "save") {
-				if (statuses.has(SAVE_IMMUNITY[type])) continue;
-				const reduction = reduceFor(target, { amount, type, ap: hit.ap, resistance });
-				if (reduction.amount > 0) plan.saves.push(dazzleSave(type, reduction.amount));
-				if (type === "bang" && amount > BLAST_TAKEDOWN) plan.saves.push(takedownSave(amount));
+				plan.saves.push(...shotSaves(target, hit, { type, amount, resistance, statuses }));
 				continue;
 			}
 			const reduction = reduceFor(target, { amount, type, ap: hit.ap, dr: drAgainstHit(target.combat, hit), resistance });
@@ -856,10 +869,7 @@ export async function planStandardHit(target, hit, { roll }) {
 			}
 			const resistance = resistanceTo(target.combat.resistances, type);
 			if (kind.track === "save") {
-				if (statuses.has(SAVE_IMMUNITY[type])) continue;
-				const reduction = reduceFor(target, { amount, type, ap: hit.ap, resistance });
-				if (reduction.amount > 0) await settle(dazzleSave(type, reduction.amount));
-				if (type === "bang" && amount > BLAST_TAKEDOWN) await settle(takedownSave(amount));
+				for (const request of shotSaves(target, hit, { type, amount, resistance, statuses })) await settle(request);
 				continue;
 			}
 			const reduction = reduceFor(target, { amount, type, ap: hit.ap, dr: drAgainstHit(target.combat, hit), resistance });

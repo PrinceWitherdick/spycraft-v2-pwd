@@ -14,6 +14,7 @@
  * - "Not the Face!" resists Charisma damage by the Charisma modifier under Total Defense or Fighting Defensively (p206).
  */
 import { registerCardChange } from "./card-changes.js";
+import { sideCoverSteps } from "./team.js";
 
 /** How near the cargo must be for Protect the Package and You Better Think Again (p85), in feet. */
 export const CARGO_REACH = 15;
@@ -168,13 +169,7 @@ export function ignoredCoverOf({ ignored, personal = 0, scenery = 0 }) {
  * @returns {number}
  */
 export function ignoringCoverSteps(entries) {
-	let steps = 0;
-	for (const entry of entries ?? []) {
-		if (!entry?.ignores) continue;
-		const reaches = entry.within == null || (Number.isFinite(entry.feet) && entry.feet <= entry.within);
-		if (reaches) steps = Math.max(steps, Math.max(0, Math.min(4, Number(entry.steps) || 0)));
-	}
-	return steps;
+	return sideCoverSteps((entries ?? []).filter((entry) => entry?.ignores));
 }
 
 /**

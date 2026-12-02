@@ -86,6 +86,19 @@ export function combatantOf(actor) {
 }
 
 /**
+ * Count an action against a character's round, in a started fight only.
+ * @param {Actor} actor
+ * @param {"free"|"half"|"full"|"round"} time
+ * @returns {Promise<boolean>} Whether it was counted.
+ */
+export async function spendInFight(actor, time) {
+	if (!combatantOf(actor)?.combat?.started) return false;
+	const { takeAction } = await import("./combat-actions.js");
+	await takeAction(actor, time);
+	return true;
+}
+
+/**
  * When it is for a character's shots (M119, module/rules/weapon-quirks.js firedThisRound): their own started fight
  * and its round, which isn't always the one a client is viewing, or "" outside one; and the world and real clocks.
  * @param {Actor|null|undefined} actor

@@ -11,6 +11,7 @@ import { ALL_THEME_CLASSES, applyAgentFileTheme } from "./agent-file-theme.js";
 import { bindFilterButtons, bindSearchField, watchWidth } from "./actor-sheets.js";
 import { AgentSheet } from "./AgentSheet.js";
 import { carryEntry, pickSourceOptions } from "./gear-labels.js";
+import { chosenLabel } from "./item-facts.js";
 import { carryChanges, nextCarryState } from "../rules/carrying.js";
 import { inventoryEntry } from "../data-models/agent.js";
 import { emptyPickCategory, gearScope, loadZones, picksOverrun } from "../rules/gear-ledger.js";
@@ -506,7 +507,7 @@ export class ModernAgentSheet extends AgentSheet {
 			// How many picks are spent past what's allowed: the total's overrun, or else the categories' (p220–221).
 			overLine: gear.picks.over ? t("spycraft.agent.file.picksOver", { count: picksOverrun(gear.picks) }) : "",
 			// The team pick's category, or none, for its fold's line.
-			teamPickLabel: gear.teamPickOptions.find((option) => option.value === (this.actor.system.gear.teamPick ?? ""))?.label ?? "",
+			teamPickLabel: chosenLabel(gear.teamPickOptions, this.actor.system.gear.teamPick),
 			commonLine: `${gear.personalLabel} · ${gear.missionLabel}`
 		};
 	}
@@ -1051,7 +1052,9 @@ export class ModernAgentSheet extends AgentSheet {
 	 */
 	#markTab(tab) {
 		this.element?.classList.toggle("spycraft-file--field", tab === "main");
-		// A warning's note says "See below." in place of its link on the tab it points to (header.hbs).
-		if (this.element) this.element.dataset.fileTab = tab;
+		// A warning's note says "See below." in place of its link on the tab it points to (see-tab.hbs).
+		for (const note of this.element?.querySelectorAll(".spycraft-file-warnings__see, .spycraft-file-warnings__here") ?? []) {
+			note.hidden = (note.dataset.tab === tab) === note.classList.contains("spycraft-file-warnings__see");
+		}
 	}
 }

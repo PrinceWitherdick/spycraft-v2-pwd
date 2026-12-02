@@ -44,6 +44,7 @@ import { applyDamage, registerSaveConsequence } from "./damage.js";
 import { standingAmount } from "./gear.js";
 import { rollSave } from "./save.js";
 import { currentThreatLevel } from "./threat-level.js";
+import { watchUpdate } from "./update-before.js";
 
 /**
  * Subplots in play, past activating them and their Challenges (p55–61):
@@ -77,7 +78,7 @@ const COMPELLED_ICON = "icons/svg/target.svg";
  * @param {Item} item
  * @returns {number}
  */
-const threatOf = (item) => subplotThreatLevel({
+export const itemThreatLevel = (item) => subplotThreatLevel({
 	threatLevel: currentThreatLevel(), raise: item.system.raise, crossroads: item.system.crossroads, finale: item.system.finale
 });
 
@@ -101,7 +102,7 @@ export async function rollSubplotSave(item) {
 		return null;
 	}
 	return rollSave(actor, "will", {
-		dc: subplotDc(item.system.kind, threatOf(item)),
+		dc: subplotDc(item.system.kind, itemThreatLevel(item)),
 		reason: t("spycraft.subplot.saveReason", { name: item.name }),
 		consequence: { type: "subplot", subplot: item.uuid, kind: item.system.kind, focus: item.system.details || item.name },
 		cardExtra: { ...SAVE_RANGES, noCriticals: false, [SAVE_LINK]: { subplot: item.uuid } }
@@ -293,9 +294,6 @@ const WITHDRAW_FLAG = "collectorsWithdraw";
 
 /** The Debts whose collectors' withdrawal the GC has been told of, until their tokens go. */
 const WITHDRAW_TOLD = new Set();
-
-/** The option a change to an agent carries their wounds, injuries and consciousness in, from before it. */
-const HARM_BEFORE = "spycraftCollectorsBefore";
 
 /**
  * @param {Actor} actor
@@ -690,12 +688,8 @@ export function registerSubplotPlay() {
 	Hooks.on("updateItem", (item, changes, options) => afterAmnesiaChange(item, changes, options).catch((error) => console.error(error)));
 	Hooks.on("renderChatMessageHTML", activateAmnesiaCard);
 	// A Debt's collectors withdraw once the agent is hurt badly enough (p57; M139).
-	Hooks.on("preUpdateActor", (actor, _changes, options) => {
-		if (actor.type === "agent" && activeOf(actor, "debt").length) options[HARM_BEFORE] = harmOf(actor);
-	});
-	Hooks.on("updateActor", (actor, _changes, options) => {
-		if (options[HARM_BEFORE]) checkCollectors(actor, options[HARM_BEFORE]).catch((error) => console.error(error));
-	});
+	const harmBefore = (actor) => (actor.type === "agent" && activeOf(actor, "debt").length ? harmOf(actor) : undefined);
+	watchUpdate("Actor", "collectors", harmBefore, (actor, before) => checkCollectors(actor, before).catch((error) => console.error(error)));
 	Hooks.on("createActiveEffect", (effect) => {
 		if (effect.statuses?.has("unconscious") && effect.parent instanceof Actor) checkCollectors(effect.parent, null).catch((error) => console.error(error));
 	});

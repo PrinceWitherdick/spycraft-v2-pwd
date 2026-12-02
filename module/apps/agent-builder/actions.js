@@ -132,6 +132,17 @@ export async function onChooseClass(_event, target) {
 }
 
 /**
+ * Drop a class no level is in any more, unless the agent came with it.
+ * @param {object} kit
+ * @param {object} draft
+ * @param {string} id The class's id, or "".
+ */
+function dropUnusedClass(kit, draft, id) {
+	if (!id || kit.base.has(id) || draft.system.advancement.some((entry) => entry.class === id)) return;
+	draft.items = draft.items.filter((item) => item._id !== id);
+}
+
+/**
  * Level mode: put the new level in a class the agent has, or one it enters
  * (p29, p66). A class fetched for this level and then not taken goes again,
  * and the vitality die is rolled for the class chosen. The chosen card's
@@ -144,8 +155,7 @@ export async function onChooseLevelClass(_event, target) {
 			const entry = draft.system.advancement.at(-1);
 			const previous = entry.class;
 			Object.assign(entry, { class: "", vitality: 0 });
-			const unused = previous && !kit.base.has(previous) && !draft.system.advancement.some((other) => other.class === previous);
-			if (unused) draft.items = draft.items.filter((item) => item._id !== previous);
+			dropUnusedClass(kit, draft, previous);
 		});
 		return;
 	}
@@ -160,8 +170,7 @@ export async function onChooseLevelClass(_event, target) {
 		const previous = entry.class;
 		if (data) draft.items.push(data);
 		Object.assign(entry, { class: id, vitality: 0 });
-		const unused = previous && previous !== id && !kit.base.has(previous) && !draft.system.advancement.some((other) => other.class === previous);
-		if (unused) draft.items = draft.items.filter((item) => item._id !== previous);
+		dropUnusedClass(kit, draft, previous);
 	});
 }
 

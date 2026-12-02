@@ -1772,7 +1772,26 @@ function withoutSettled(rule) {
  * @param {string} [ref] The stance rule's ref the character holds (`system.stance`).
  * @returns {string}
  */
-export const stanceKeyOf = (rules, ref) => (ref ? rules.find((rule) => rule.kind === "stance" && rule.ref === ref)?.key ?? "" : "");
+const stanceKeyOf = (rules, ref) => (ref ? rules.find((rule) => rule.kind === "stance" && rule.ref === ref)?.key ?? "" : "");
+
+/**
+ * What a character's rules read of it, whatever the roll: the context its derived numbers are worked out in.
+ * @param {object} input The character's derivation input (module/rules/agent.js, module/rules/npc.js).
+ * @param {object[]} rules Its rules (sourceRules).
+ * @param {object} options
+ * @param {string} [options.armor="none"] The armor type worn.
+ * @param {{name: string}[]} options.feats The feats that count.
+ * @returns {object}
+ */
+export const derivedContextOf = (input, rules, { armor = "none", feats }) => ({
+	armor, statuses: input.conditions ?? [], marks: input.marks ?? [], feats: feats.map((feat) => feat.name),
+	// The weapons held ready, with those its rules count as always readied (Knife Basics, Steel Rain, p181, p184).
+	armed: input.weapons ? armedWith(input.weapons, { rules, improvised: (weapon) => Boolean(weapon.improvised) }) : input.armed ?? [],
+	// What it drives, or null (module/rules/vehicle-feats.js drivingFacts): Death Ride's DR (p194).
+	driving: input.driving ?? null,
+	// The stance it's in: Side Stance's Defense, Closed Stance's square (p180, p186).
+	stance: stanceKeyOf(rules, input.stance)
+});
 
 /**
  * The parts of an action whose counts may be formulas (sourceRules works them out), each with the problem the pack

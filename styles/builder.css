@@ -373,10 +373,6 @@ on its line as the others are, with an arrow after them. */
 	height: 1.5rem;
 }
 
-.spycraft-builder .spycraft-builder__owned button.spycraft-icon[hidden] {
-	display: none;
-}
-
 .spycraft-builder .spycraft-builder__grants select {
 	flex: 1 1 8rem;
 }

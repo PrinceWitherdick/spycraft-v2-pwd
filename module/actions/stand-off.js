@@ -25,7 +25,7 @@ import { applyDamage, targetKind } from "./damage.js";
 import { dropVulnerable } from "./grapple.js";
 import { addFluid, combatantOf } from "./initiative.js";
 import { rollSave } from "./save.js";
-import { actorToken, distanceBetween, shownName } from "./scene.js";
+import { actorToken, distanceBetween, goneActorUuid, shownName } from "./scene.js";
 import { spycraftDialog } from "../dialogs.js";
 
 /**
@@ -436,8 +436,8 @@ async function onDeleted(message) {
  */
 async function onTokenDeleted(token) {
 	if (game.user !== game.users.activeGM) return;
-	if (token.actorLink && token.parent?.tokens.some((other) => other.id !== token.id && other.actorId === token.actorId)) return;
-	const uuid = token.actorLink ? `Actor.${token.actorId}` : (token.actor?.uuid ?? `${token.uuid}.Actor.${token.actorId}`);
+	const uuid = goneActorUuid(token);
+	if (!uuid) return;
 	for (const message of contestsOf(uuid, "standOff")) {
 		const state = contestState(message);
 		await updateContest(message, await leave(message, state, uuid, t("spycraft.standOff.gone", { name: token.name })));

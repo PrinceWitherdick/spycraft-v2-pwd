@@ -461,11 +461,6 @@ pages), wherever the panel is drawn. A cell's height here includes its padding. 
 	text-transform: uppercase;
 }
 
-.spycraft-agent-classic .spycraft-caption--minor {
-	font-size: var(--spycraft-font-xs);
-	color: var(--spycraft-soft);
-}
-
 .spycraft-agent-classic .spycraft-caption .spycraft-muted {
 	letter-spacing: normal;
 	text-transform: none;

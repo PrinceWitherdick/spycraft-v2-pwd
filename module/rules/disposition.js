@@ -5,7 +5,7 @@
  * no Foundry dependency. Page numbers are PDF page indexes (printed page + 2).
  */
 import { SKILLS } from "../config.js";
-import { fieldParts } from "./expertise.js";
+import { fieldParts, sameFocus } from "./expertise.js";
 
 /**
  * Table 7.14: Disposition Effects (p459), best to worst. `intimacy` and
@@ -416,14 +416,6 @@ export function silenceCost({ villain = "standard", special = false } = {}) {
  * @property {{skill: string, focus: string}} [focus] A focus the NPC needs as well (Science (Mathematics)).
  * @property {number} [steps=1]    Grades better.
  */
-
-/**
- * Whether two focus names are the same, case and spacing aside: focuses are typed in.
- * @param {string} a
- * @param {string} b
- * @returns {boolean}
- */
-const sameFocus = (a, b) => String(a ?? "").trim().toLowerCase() === String(b ?? "").trim().toLowerCase();
 
 /**
  * How many grades better an NPC's disposition toward a character starts, from the character's `friendlyStart`

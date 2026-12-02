@@ -25,7 +25,7 @@ import { SCENE_END_STATUSES, conditionModifiers } from "../rules/conditions.js";
 import { TAUNTER_DROPS, tauntProblem } from "../rules/maneuvers.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { BURIED_FLAG, addStatus, addStatuses, hasCondition, heldConditions, hiddenFrom, hideFrom, ownStatuses, removeStatuses, statusFocus } from "./conditions.js";
-import { combatantOf, onRoundStart } from "./initiative.js";
+import { combatantOf, onRoundStart, spendInFight } from "./initiative.js";
 import { tokenCenter } from "./area.js";
 import { inSight, readsMap, sceneWeather } from "./map-reading.js";
 import { disarmable, dropWeapon } from "./readiness.js";
@@ -111,9 +111,9 @@ export async function rollCalming(target, kind) {
 	if (!check) return warn("spycraft.conditions.play.calmGone", { name: target.name });
 	const actor = calmer(target);
 	if (!actor) return warn("spycraft.conditions.play.calmNoRoller");
-	const { canAct, takeAction } = await import("./combat-actions.js");
+	const { canAct } = await import("./combat-actions.js");
 	if (!canAct(actor)) return null;
-	if (check.time === "round" && combatantOf(actor)?.combat?.started) await takeAction(actor, "round");
+	if (check.time === "round") await spendInFight(actor, "round");
 	const { rollQuickCheck } = await import("./check.js");
 	return rollQuickCheck(actor, {
 		skill: check.skill, attribute: check.attribute, tags: [...CALMING_TAGS], dc: check.dc, aimedAt: target,

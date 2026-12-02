@@ -16,7 +16,7 @@ window's turn panel takes its type and spacing scales. */
 .spycraft-feat-tree-app,
 .spycraft-fluid-app,
 .spycraft-classic {
-	--spycraft-ink:var(--color-text-primary, #191813);
+	--spycraft-ink: var(--color-text-primary, #191813);
 	--spycraft-on-ink: var(--background, #fcfcfa);
 	/* A hover, a zebra stripe or a focused field: the faintest wash of ink. */
 	--spycraft-tint: color-mix(in srgb, var(--spycraft-ink) 6%, transparent);

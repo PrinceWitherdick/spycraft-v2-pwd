@@ -1,13 +1,13 @@
 import { activeCampaign } from "../actions/campaign.js";
 import { cashOf } from "../actions/cash.js";
-import { itemThreatLevel, subplotButton } from "../actions/dossier.js";
+import { subplotButton } from "../actions/dossier.js";
 import { personLabel } from "../actions/contacts.js";
 import { standingAmount } from "../actions/gear.js";
 import { CONTACT_GRADES, SKILLS } from "../config.js";
 import { money, signed, t, unitText } from "../i18n.js";
 import { contagionName } from "../actions/hazards.js";
 import { heldContagion } from "../actions/impending-doom.js";
-import { hidingAmnesia } from "../actions/subplot-play.js";
+import { hidingAmnesia, itemThreatLevel } from "../actions/subplot-play.js";
 import { contagion, contagionIds } from "../rules/contagions.js";
 import { CONTACT_CIRCLES, CONTACT_SOURCES, PERSON_KINDS, SPECIALIST_LEVELS, THEMED_GRADE, gradeIndex, laterThemes } from "../rules/contacts.js";
 import { INTEREST_STRESS_RATE, interestsLeft } from "../rules/interests.js";

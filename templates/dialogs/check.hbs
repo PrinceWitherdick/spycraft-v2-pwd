@@ -54,7 +54,7 @@ hidden. The modifier guide lists what the game counts. --}}
 		<div class="form-group">
 			<label for="spycraft-check-unnamed"><span data-tooltip="{{localize 'spycraft.check.modifierHint'}}">{{localize "spycraft.check.modifier"}}</span></label>
 			<div class="form-fields">
-				<input id="spycraft-check-unnamed" type="number" name="{{quickModifier.name}}" value="0"{{#if quickModifier.range}} min="{{quickModifier.range.min}}" max="{{quickModifier.range.max}}"{{/if}} step="1">
+				<input id="spycraft-check-unnamed" type="number" name="unnamed" value="0" step="1">
 			</div>
 		</div>
 
@@ -77,7 +77,7 @@ hidden. The modifier guide lists what the game counts. --}}
 	{{> spycraft-modifier-guide}}
 
 	<details class="spycraft-check-dialog__advanced">
-		<summary><span class="spycraft-check-dialog__advanced-title">{{localize "spycraft.check.advanced"}}</span><span class="spycraft-check-dialog__advanced-count"></span></summary>
+		{{> spycraft-advanced-summary}}
 		<div class="spycraft-check-dialog__advanced-body">
 			<div class="spycraft-check-dialog__group" data-group="made">
 				<h4 class="spycraft-check-dialog__group-title"><span>{{localize "spycraft.check.groups.made"}}</span></h4>

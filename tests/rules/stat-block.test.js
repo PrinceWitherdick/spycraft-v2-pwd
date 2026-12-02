@@ -6,9 +6,9 @@ import {
 	parseEquipment,
 	parseQualities,
 	parseSkills,
-	parseStatBlock,
-	splitOutside
+	parseStatBlock
 } from "../../module/rules/stat-block.js";
+import { splitOutside } from "../../module/rules/gear-codes.js";
 
 // Hand-written stat blocks in the book's shape (p445), not copied from it.
 const DOCK_WORKER = "Dock Worker (Standard NPC — 30 XP): Init III; Atk IV; Def IV; Resilience V; Damage Save: VI; "

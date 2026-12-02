@@ -19,6 +19,7 @@ import { sceneEpoch } from "./check-results.js";
 import { askOrRun } from "../queries.js";
 import { actorToken, onClockTick } from "./scene.js";
 import { epochs, registerActionPart } from "./feat-rules.js";
+import { watchUpdate } from "./update-before.js";
 
 /**
  * The NPCs that come with gear and resource picks (module/rules/resource-picks.js, p283–285, p291): made from the
@@ -626,26 +627,17 @@ export function registerCompanions() {
 		if (DOWN_STATUSES.some((status) => effect.statuses?.has(status))) shaken(effect.parent, { down: true }).catch((error) => console.error(error));
 	});
 	// A critical injury is added on the GC's client, as damage is applied there; how many there were is read first.
-	Hooks.on("preUpdateActor", (actor, change, options) => {
-		if (change.system?.injuries && actor.getFlag(SYSTEM_ID, FLAG)) options[`${SYSTEM_ID}Injuries`] = actor.system.injuries?.length ?? 0;
-		// Friends on the Force's officers leave once one loses a wound point (p48; M104): how many were lost is read first.
-		if ((change.system?.wounds || change.system?.vitality) && actor.getFlag(SYSTEM_ID, FLAG)?.leavesWounded) {
-			options[`${SYSTEM_ID}Wounds`] = Number(actor.system.wounds?.damage) || 0;
-		}
-	});
-	Hooks.on("updateActor", (actor, change, options) => {
-		const before = options[`${SYSTEM_ID}Injuries`];
+	const injuriesBefore = (actor, change) => (change.system?.injuries && actor.getFlag(SYSTEM_ID, FLAG) ? actor.system.injuries?.length ?? 0 : undefined);
+	watchUpdate("Actor", "injuries", injuriesBefore, (actor, before) => {
 		if (!game.user.isGM || !Number.isFinite(before)) return;
 		if ((actor.system.injuries?.length ?? 0) > before) shaken(actor, { injured: true }).catch((error) => console.error(error));
 	});
-	// ... or more than half their vitality (p48; M104).
-	// The count read first is the updating client's; should it not reach the GC, the officers arrived unhurt and leave at
-	// their first lost wound point, so none lost before is the same reading.
-	Hooks.on("updateActor", (actor, change, options) => {
-		if (!game.users.activeGM?.isSelf) return;
-		if (!(change.system?.wounds || change.system?.vitality) || !actor.getFlag(SYSTEM_ID, FLAG)?.leavesWounded) return;
-		const kept = options[`${SYSTEM_ID}Wounds`];
-		const before = Number.isFinite(kept) ? kept : 0;
+	// Friends on the Force's officers leave once one loses a wound point (p48; M104): how many were lost is read first ...
+	// or more than half their vitality (p48; M104).
+	const hurt = (actor, change) => (change.system?.wounds || change.system?.vitality) && actor.getFlag(SYSTEM_ID, FLAG)?.leavesWounded;
+	const woundsBefore = (actor, change) => (hurt(actor, change) ? Number(actor.system.wounds?.damage) || 0 : undefined);
+	watchUpdate("Actor", "wounds", woundsBefore, (actor, before, _userId, change) => {
+		if (!game.users.activeGM?.isSelf || !hurt(actor, change)) return;
 		const { wounds, vitality } = actor.system;
 		if (woundedOut({ woundsBefore: before, wounds: wounds?.damage, vitality: vitality?.damage, vitalityMax: vitality?.max })) {
 			withdraw(worldActor(actor), "wounded").catch((error) => console.error(error));

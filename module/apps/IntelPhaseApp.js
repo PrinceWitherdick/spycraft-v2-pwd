@@ -4,7 +4,6 @@ import { currentMission, currentReview, inIntelPhase } from "../actions/campaign
 import { confirm } from "../actions/check.js";
 import { openLocationEditor, openLocator, showLocation } from "../actions/locator.js";
 import {
-	addBundleEntry,
 	addBundleItem,
 	assignHolders,
 	castVote,
@@ -39,6 +38,7 @@ import { INTEL_FILES_HOOK, INTEL_PHASE_HOOK, MISSION_HOOK, SETTINGS, getSetting 
 import { categoryLabel, categoryOptions } from "../sheets/gear-labels.js";
 import { gearPicksContext } from "../sheets/gear-picks-context.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
+import { BUNDLE_ADD_ACTIONS } from "./bundle-actions.js";
 import { SingletonApp } from "./SingletonApp.js";
 import { RedrawIfChanged } from "./redraw-if-changed.js";
 import { bundleContext } from "./intel-phase/bundle-context.js";
@@ -120,7 +120,7 @@ export class IntelPhaseApp extends RedrawIfChanged(SingletonApp) {
 			preview: onBriefingPage(briefingOf, previewBriefing),
 			newBriefing: () => createBriefing(),
 			openPage: onBriefingPage(briefingOf, openBriefingPage),
-			// The GC's Intel files, where every briefing is kept (the GC Toolkit's page).
+			// The GC's Intel files, where every briefing is kept (Game Control's page).
 			openIntelFiles: () => game.system.api.openGmToolkit("intel"),
 			// The mission's place: the globe, the GC's form for it, and showing it to the team.
 			viewLocation: () => openLocator({ animate: true }),
@@ -132,8 +132,7 @@ export class IntelPhaseApp extends RedrawIfChanged(SingletonApp) {
 			decide: (_event, target) => decideBundle(target.dataset.status),
 			issue: () => issueBundle(),
 			assignHolders: () => assignHolders(),
-			addBundlePick: IntelPhaseApp.#onAddBundlePick,
-			addBundleCommon: IntelPhaseApp.#onAddBundleCommon,
+			...BUNDLE_ADD_ACTIONS,
 			reclaim: (_event, target) => reclaimBundleEntry(target.dataset.id),
 			removeEntry: (_event, target) => removeBundleEntry(target.dataset.id),
 			openLedger: async () => (await import("./MissionLedger.js")).MissionLedger.open(),
@@ -608,18 +607,6 @@ export class IntelPhaseApp extends RedrawIfChanged(SingletonApp) {
 		const out = items.filter((entry) => entry.issued).length;
 		if (status === "accepted" && out && !await confirm(t("spycraft.bundle.reopen"), t("spycraft.bundle.reopenConfirm", { count: out }))) return;
 		return withdrawBundle();
-	}
-
-	/** Add a bundle pick with no item chosen yet, at the Caliber picked beside the button. @this {IntelPhaseApp} */
-	static #onAddBundlePick() {
-		const caliber = Number(this.element.querySelector("[data-new-bundle-caliber]")?.value) || 1;
-		return addBundleEntry("pick", { caliber });
-	}
-
-	/** Add a Common Item to the bundle, by the name typed beside the button. @this {IntelPhaseApp} */
-	static #onAddBundleCommon() {
-		const input = this.element.querySelector("[data-new-bundle-common]");
-		return addBundleEntry("common", { name: String(input?.value ?? "").trim() });
 	}
 
 	/**

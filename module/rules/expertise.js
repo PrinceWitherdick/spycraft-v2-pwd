@@ -15,7 +15,13 @@ export const KEY_SKILL_RANKS = 6;
 /** The slots of Field of Expertise's own picks: the key skill's focus, then the related Profession focus. */
 export const FIELD_SLOTS = Object.freeze(["keyFocus", "profession"]);
 
-const sameFocus = (a, b) => String(a ?? "").trim().toLowerCase() === String(b ?? "").trim().toLowerCase();
+/**
+ * Whether two focus names are the same, case and spacing aside: focuses are typed in.
+ * @param {string} a
+ * @param {string} b
+ * @returns {boolean}
+ */
+export const sameFocus = (a, b) => String(a ?? "").trim().toLowerCase() === String(b ?? "").trim().toLowerCase();
 const focusSkill = (skill) => Boolean(SKILLS[skill]?.focus);
 
 /**

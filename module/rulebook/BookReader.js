@@ -1,5 +1,6 @@
 import { SingletonApp } from "../apps/SingletonApp.js";
 import { t } from "../i18n.js";
+import { canOpenPage } from "../importer/book-art.js";
 import { looksLikeTheRulebook, readerPage, rulebookViewerUrl } from "../rules/rulebook.js";
 import { EXPECTED_PAGES } from "../rules/book-text.js";
 import { RULEBOOK_HOOK } from "../settings.js";
@@ -253,7 +254,7 @@ export class BookReader extends SingletonApp {
  * @returns {BookReader|null} Null when there's no copy, or this user isn't a GM.
  */
 export function openRulebook({ page } = {}) {
-	if (!hasRulebook() || !game.user.isGM) return null;
+	if (!canOpenPage()) return null;
 	const open = openReader();
 	if (open) {
 		open.goToPage(page);
@@ -289,6 +290,6 @@ export function followRulebook() {
  * @returns {BookReader|null}
  */
 export function reopenableReader() {
-	if (!hasRulebook() || !game.user.isGM) return null;
+	if (!canOpenPage()) return null;
 	return openReader() ?? new BookReader();
 }

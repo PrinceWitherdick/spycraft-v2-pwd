@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MODIFIER_TYPES, clamp, stackModifiers, synergyBonus, wholeNumber } from "../../module/rules/modifiers.js";
+import { MODIFIER_TYPES, clamp, parseCount, parseDc, stackModifiers, synergyBonus, wholeNumber } from "../../module/rules/modifiers.js";
 
 describe("MODIFIER_TYPES (p98)", () => {
 	it("gives each named type its range", () => {
@@ -45,6 +45,31 @@ describe("wholeNumber", () => {
 		expect(wholeNumber(12, { max: 10 })).toBe(10);
 		expect(wholeNumber("x", { min: 1, max: 5 })).toBe(1);
 		expect(wholeNumber(Infinity)).toBe(Infinity);
+	});
+});
+
+describe("parseDc and parseCount", () => {
+	it("read a blank or anything that isn't a number as null", () => {
+		for (const value of [null, undefined, "", "  ", "abc", Number.NaN, Infinity, "-Infinity"]) {
+			expect(parseDc(value)).toBeNull();
+			expect(parseCount(value)).toBeNull();
+		}
+	});
+
+	it("cut what's typed to a whole number toward 0", () => {
+		expect(parseDc("15")).toBe(15);
+		expect(parseDc(" 7 ")).toBe(7);
+		expect(parseDc(2.9)).toBe(2);
+		expect(parseDc("-2.5")).toBe(-2);
+		expect(parseDc(0)).toBe(0);
+		expect(parseCount("4.8")).toBe(4);
+		expect(parseCount(0)).toBe(0);
+	});
+
+	it("keep a negative DC, but count no less than 0", () => {
+		expect(parseDc(-3)).toBe(-3);
+		expect(parseCount(-3)).toBe(0);
+		expect(parseCount("-1")).toBe(0);
 	});
 });
 

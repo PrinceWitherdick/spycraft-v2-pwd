@@ -208,6 +208,24 @@ async function applyFacade(message, state, tier) {
 }
 
 /**
+ * Ask the GC which forgery a check is made against, or none: the thing is genuine.
+ * @param {{facade: Facade, holder: Actor, ref: FacadeRef}[]} forgeries
+ * @param {string} check The check's title.
+ * @returns {Promise<FacadeRef|null|undefined>} Null for something genuine; undefined when the picker was closed.
+ */
+async function pickForgery(forgeries, check) {
+	const choice = await chooseOption({
+		title: t("spycraft.facade.pickTitle", { check }), label: t("spycraft.facade.pick"),
+		options: [
+			{ value: "", label: t("spycraft.facade.genuine") },
+			...forgeries.map((entry) => ({ value: entry.ref.id, label: facadeName(entry.facade, entry.holder) }))
+		]
+	});
+	if (choice === null) return undefined;
+	return forgeries.find((entry) => entry.ref.id === choice)?.ref ?? null;
+}
+
+/**
  * The façade a check to see through one is made against: the one the GC started it from, the disguise the GC aimed
  * at, or for Authenticate and Examine Media a forgery the GC picks. Never on a player's client, which would give it
  * away.
@@ -219,15 +237,8 @@ async function facadeFor(actor, key, { aimedAt, cardExtra }) {
 	if (Object.values(OBSERVER_CHECKS).includes(key)) return aimedAt && aimedAt !== actor ? disguiseOn(aimedAt) : null;
 	const forgeries = forgeriesFor(key).filter((entry) => entry.facade.by !== actor.uuid);
 	if (!forgeries.length) return null;
-	const choice = await chooseOption({
-		title: t("spycraft.facade.pickTitle", { check: checkTitle(...key.split(".")) }), label: t("spycraft.facade.pick"),
-		options: [
-			{ value: "", label: t("spycraft.facade.genuine") },
-			...forgeries.map((entry) => ({ value: entry.ref.id, label: facadeName(entry.facade, entry.holder) }))
-		]
-	});
-	if (choice === null) return false;
-	return forgeries.find((entry) => entry.ref.id === choice)?.ref ?? null;
+	const picked = await pickForgery(forgeries, checkTitle(...key.split(".")));
+	return picked === undefined ? false : picked;
 }
 
 /** Options for one of Tables 2.29–2.30's observer groups, with "none" first for the attitude. */
@@ -372,15 +383,8 @@ async function askAuthenticate(message, state) {
 	if (!state.apply.askFake || !examiner) return { facade: null };
 	const forgeries = forgeriesFor(AUTHENTICATE).filter((entry) => entry.facade.by !== examiner.uuid);
 	if (!forgeries.length) return { facade: null };
-	const choice = await chooseOption({
-		title: t("spycraft.facade.pickTitle", { check: checkTitle("analysis", "authenticate") }), label: t("spycraft.facade.pick"),
-		options: [
-			{ value: "", label: t("spycraft.facade.genuine") },
-			...forgeries.map((entry) => ({ value: entry.ref.id, label: facadeName(entry.facade, entry.holder) }))
-		]
-	});
-	if (choice === null) return null;
-	return { facade: forgeries.find((entry) => entry.ref.id === choice)?.ref ?? null };
+	const picked = await pickForgery(forgeries, checkTitle("analysis", "authenticate"));
+	return picked === undefined ? null : { facade: picked };
 }
 
 /**

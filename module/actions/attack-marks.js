@@ -5,7 +5,8 @@ import { MARKS, newMarks } from "../rules/effect-catalogue.js";
 import { SETTINGS, getSetting } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { mark } from "./effects.js";
-import { actorToken } from "./scene.js";
+import { placedToken } from "./scene.js";
+import { watchUpdate } from "./update-before.js";
 
 /**
  * The marks an attack card's buttons set off (M158): a critical hit's on its target as it's activated, an error's on
@@ -14,15 +15,12 @@ import { actorToken } from "./scene.js";
  * and Sequencer shows them to everyone. A world setting turns them off.
  */
 
-/** The update option carrying a card's outcome before the update, on the client making it. */
-const BEFORE = `${SYSTEM_ID}MarkOutcome`;
-
 /**
  * The token of the actor with a uuid, on this scene.
  * @param {string|undefined} uuid
  * @returns {Token|null}
  */
-const tokenAt = (uuid) => (uuid ? actorToken(globalThis.fromUuidSync(uuid))?.object ?? null : null);
+const tokenAt = (uuid) => (uuid ? placedToken(fromUuidSync(uuid)) : null);
 
 /**
  * Who an attack's critical hit marks: those it hit (hitUuids: its target, or each Strafe target its result beat), or its
@@ -60,16 +58,16 @@ function playMarks(message, before) {
 
 /** Called during init. */
 export function registerAttackMarks() {
-	Hooks.on("preUpdateChatMessage", (message, _changes, options) => {
+	const outcomeNow = (message) => {
 		const state = cardState(message);
-		if (!state?.attack || !getSetting(SETTINGS.effectMarks)) return;
+		if (!state?.attack || !getSetting(SETTINGS.effectMarks)) return undefined;
 		const { critical, criticalFailure } = cardOutcome(state);
-		options[BEFORE] = { critical, criticalFailure };
-	});
-	Hooks.on("updateChatMessage", (message, _changes, options, userId) => {
-		if (userId !== game.user.id || !options[BEFORE]) return;
+		return { critical, criticalFailure };
+	};
+	watchUpdate("ChatMessage", "marks", outcomeNow, (message, before, userId) => {
+		if (userId !== game.user.id) return;
 		try {
-			playMarks(message, options[BEFORE]);
+			playMarks(message, before);
 		} catch (error) {
 			console.error(`${SYSTEM_ID} | Couldn't mark the attack`, error);
 		}

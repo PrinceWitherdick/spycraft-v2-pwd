@@ -10,7 +10,7 @@ import { abilitySource, sourceRules } from "../../../module/rules/feat-rules.js"
 import { ruleProblems } from "../../../module/rules/rule-problems.js";
 import { MISSION_SOURCES } from "../../../module/rules/gear.js";
 import {
-	FINGERPRINTS_DC, HIDE_DIE_COST, MARK_SKILLS, SHOOTER_DETAILS, dossierGear, fingerprintsDc, hideable, markSkills, maySizeUp,
+	FINGERPRINTS_DC, HIDE_DIE_COST, MARK_SKILLS, SHOOTER_DETAILS, dossierGear, fingerprintsDc, hideable, isSpecialCharacter, markSkills, maySizeUp,
 	shooterReading, sizedUpThisMission, skillReading, specialCharacter, withSizedUp
 } from "../../../module/rules/sizing-up.js";
 import { rulesOf } from "./feat-data.js";
@@ -112,6 +112,17 @@ describe("M101 Current Dossier (p49)", () => {
 		expect(specialCharacter({ type: "npc", category: "animal", partner: true })).toBe(true);
 		expect(specialCharacter({ type: "npc", category: "standard", partner: true })).toBe(false);
 		expect(specialCharacter({ type: "vehicle" })).toBe(false);
+	});
+
+	it("reads an actor's own data the same way", () => {
+		expect(isSpecialCharacter({ type: "agent" })).toBe(true);
+		expect(isSpecialCharacter({ type: "npc", system: { category: "special" } })).toBe(true);
+		expect(isSpecialCharacter({ type: "npc", system: { category: "standard" } })).toBe(false);
+		expect(isSpecialCharacter({ type: "npc", system: { category: "standard", promoted: true } })).toBe(true);
+		// An animal partner is read from isPartner.
+		expect(isSpecialCharacter({ type: "npc", system: { category: "animal", isPartner: true } })).toBe(true);
+		expect(isSpecialCharacter({ type: "npc", system: { category: "animal", partner: true } })).toBe(false);
+		expect(isSpecialCharacter({ type: "npc" })).toBe(false);
 	});
 
 	it("lists an agent's mission gear but not their Possessions, and all an NPC carries", () => {

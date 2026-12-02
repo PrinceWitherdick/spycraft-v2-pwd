@@ -73,6 +73,43 @@ function fitFolds(root, dialog, { centre = false } = {}) {
 }
 
 /**
+ * Run something on every change and keystroke in a roll dialog, once each: a select, tick or radio sends `change` right
+ * after its `input`, when the parts have reacted to it, so only a typed field's `input` counts.
+ * @param {HTMLElement} root
+ * @param {() => void} update
+ */
+export function onDialogChange(root, update) {
+	root.addEventListener("change", () => update());
+	root.addEventListener("input", (event) => {
+		if (!event.target.matches?.("select, input:is([type=checkbox], [type=radio])")) update();
+	});
+}
+
+/**
+ * A fold that opens as the player last left it, and fits the window to it: opening it from code isn't remembered.
+ * @param {HTMLDetailsElement} fold
+ * @param {HTMLElement} root The dialog's `.spycraft-check-dialog`.
+ * @param {{setPosition?: Function}|null} dialog
+ * @param {string} setting The client setting that remembers it.
+ * @returns {(needed?: boolean) => void} Opens the fold when it's needed or was left open, and else closes it.
+ */
+function rememberFold(fold, root, dialog, setting) {
+	let byCode = false;
+	fold.addEventListener("toggle", () => {
+		if (byCode) byCode = false;
+		else setSetting(setting, fold.open);
+		fitFolds(root, dialog);
+	});
+	return (needed = false) => {
+		const open = needed || Boolean(safeSetting(setting, false));
+		if (fold.open === open) return;
+		byCode = true;
+		fold.open = open;
+		fitFolds(root, dialog, { centre: true });
+	};
+}
+
+/**
  * Wire the Advanced fold: its count, its empty groups, and whether it starts open.
  * @param {HTMLElement} root The dialog's `.spycraft-check-dialog`.
  * @param {{setPosition?: Function}|null} dialog The DialogV2, to fit its window to the fold.
@@ -96,7 +133,7 @@ export function wireAdvancedFold(root, dialog, { setting = SETTINGS.checkAdvance
 		// A control that starts set as standard names it (data-standard), such as an attack's Finesse box.
 		standard: control.dataset.standard ?? null
 	})));
-	let byCode = false;
+	const open = rememberFold(fold, root, dialog, setting);
 	let first = true;
 	const refresh = () => {
 		for (const group of groups) {
@@ -108,18 +145,8 @@ export function wireAdvancedFold(root, dialog, { setting = SETTINGS.checkAdvance
 		// On the first count, after the parts have hidden what doesn't apply: the game set something inside (a likely feat
 		// box, an auto-ticked One hand, a preset Made with), so it opens, unsaved. Otherwise it opens as the player left it.
 		first = false;
-		const open = changes > 0 || Boolean(safeSetting(setting, false));
-		if (fold.open !== open) {
-			byCode = true;
-			fold.open = open;
-			fitFolds(root, dialog, { centre: true });
-		}
+		open(changes > 0);
 	};
-	fold.addEventListener("toggle", () => {
-		if (byCode) byCode = false;
-		else setSetting(setting, fold.open);
-		fitFolds(root, dialog);
-	});
 	return { refresh };
 }
 
@@ -202,18 +229,7 @@ export const guideRows = (kind) => modifierGuide(kind).map((row) => ({
 export function wireModifierGuide(root, dialog) {
 	const guide = root?.querySelector(".spycraft-check-dialog__guide");
 	if (!guide || !root.isConnected) return;
-	let byCode = false;
-	const open = Boolean(safeSetting(SETTINGS.modifierGuideOpen, false));
-	if (guide.open !== open) {
-		byCode = true;
-		guide.open = open;
-		fitFolds(root, dialog, { centre: true });
-	}
-	guide.addEventListener("toggle", () => {
-		if (byCode) byCode = false;
-		else setSetting(SETTINGS.modifierGuideOpen, guide.open);
-		fitFolds(root, dialog);
-	});
+	rememberFold(guide, root, dialog, SETTINGS.modifierGuideOpen)();
 }
 
 /**
@@ -260,18 +276,15 @@ export function fillReadout(root, { take = 0, bonus, modifiers = [], dc = null, 
  * @param {object} options
  * @param {() => object} options.readout fillReadout's input as the dialog stands.
  * @param {string} [options.setting] wireAdvancedFold's.
- * @returns {() => void} Works it all out again, as after a change made from code.
  */
 export function wireQuickDialog(root, dialog, { readout, setting }) {
-	if (!root?.isConnected) return () => {};
+	if (!root?.isConnected) return;
 	const fold = wireAdvancedFold(root, dialog, { setting });
 	wireModifierGuide(root, dialog);
 	const update = () => {
 		fillReadout(root, readout());
 		fold.refresh();
 	};
-	root.addEventListener("change", update);
-	root.addEventListener("input", update);
+	onDialogChange(root, update);
 	update();
-	return update;
 }

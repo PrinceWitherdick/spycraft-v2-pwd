@@ -1,4 +1,5 @@
 import { ATTRIBUTES } from "../config.js";
+import { HEALTH_TRACKS } from "../data-models/fields.js";
 import { t } from "../i18n.js";
 import { CONSTRUCT_IMMUNE_ATTRIBUTES, EXPOSURE_TYPES, WIS_ZERO, attributeLossOverflow, wisZeroSeconds, zeroAttributeConditions } from "../rules/attribute-damage.js";
 import { resistedAttributeDamage } from "../rules/guarding.js";
@@ -16,6 +17,22 @@ import { onClockTick } from "./scene.js";
  * the loss takes below 0 turn into subdual or stress (module/rules/attribute-damage.js).
  * Temporary damage and exposure clear at the end of the mission.
  */
+
+/**
+ * Bring vitality and wounds that a change took below 0 back up to it (p19).
+ * @param {Actor} actor
+ * @param {{vitality: number, wounds: number}} before Their values before the change.
+ * @returns {Promise<object>} What's left over, for the subdual, stress and unconsciousness it becomes (attributeLossOverflow).
+ */
+async function settleBelowZero(actor, before) {
+	const overflow = attributeLossOverflow(before, { vitality: actor.system.vitality?.value, wounds: actor.system.wounds?.value });
+	const update = {};
+	for (const track of HEALTH_TRACKS) {
+		if (overflow[track] !== null) Object.assign(update, actor.system.healthUpdate(track, overflow[track]));
+	}
+	if (Object.keys(update).length) await actor.update(update);
+	return overflow;
+}
 
 /**
  * Damage one of an actor's attributes, and apply what the lower score brings.
@@ -41,11 +58,7 @@ export async function damageAttribute(actor, { attribute, amount = 1, permanent 
 	const lines = [t(`spycraft.damage.attributeLoss.${kind}`, { attribute: label, amount, score }), ...(resisted ? [t("spycraft.guarding.chaResisted", { amount: resisted })] : [])];
 
 	// A lower Con can take vitality and wounds with it (p19).
-	const overflow = attributeLossOverflow(before, { vitality: actor.system.vitality?.value, wounds: actor.system.wounds?.value });
-	const update = {};
-	if (overflow.vitality !== null) Object.assign(update, actor.system.healthUpdate("vitality", overflow.vitality));
-	if (overflow.wounds !== null) Object.assign(update, actor.system.healthUpdate("wounds", overflow.wounds));
-	if (Object.keys(update).length) await actor.update(update);
+	const overflow = await settleBelowZero(actor, before);
 	// The rest comes as subdual and stress, with the threshold saves they may call for (p341).
 	for (const type of ["subdual", "stress"]) {
 		if (!overflow[type]) continue;
@@ -124,12 +137,8 @@ async function settleBoostEnd(actor, options) {
 	const settled = SETTLED.get(options) ?? new Set();
 	if (settled.has(actor.uuid)) return;
 	SETTLED.set(options, settled.add(actor.uuid));
-	const overflow = attributeLossOverflow(before, { vitality: actor.system.vitality?.value, wounds: actor.system.wounds?.value });
+	const overflow = await settleBelowZero(actor, before);
 	if (!overflow.subdual && !overflow.stress) return;
-	const update = {};
-	if (overflow.vitality !== null) Object.assign(update, actor.system.healthUpdate("vitality", overflow.vitality));
-	if (overflow.wounds !== null) Object.assign(update, actor.system.healthUpdate("wounds", overflow.wounds));
-	if (Object.keys(update).length) await actor.update(update);
 	const reason = t("spycraft.damage.boostEnded");
 	for (const type of ["subdual", "stress"]) {
 		if (overflow[type]) await applyDamage(actor, { amounts: [overflow[type]], types: [type], ignoreDr: true, reason });

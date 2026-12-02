@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkOptionsShown } from "../../module/rules/check-options.js";
+import { checkOptionsShown, crossCheckOffered } from "../../module/rules/check-options.js";
 import { CHECKS } from "../../module/rules/checks-table.js";
 import { checkMode } from "../../module/rules/checks.js";
 
@@ -15,6 +15,18 @@ describe("the mode with no choice made (M187)", () => {
 			expect(checkMode(entry, undefined)).toBe(checkMode(entry, "active"));
 		}
 		expect(checkMode(null, undefined), "an untyped check").toBe("active");
+	});
+});
+
+describe("crossCheckOffered (p103)", () => {
+	it("offers a Cross-Check made actively only of a check not already active, with no mode forced", () => {
+		expect(crossCheckOffered(secretOnly, { crossCheck: true })).toBe(true);
+		expect(crossCheckOffered(secretOnly, { crossCheck: false }), "not a Cross-Check").toBe(false);
+		expect(crossCheckOffered(secretOnly, {}), "crossCheck left out").toBe(false);
+		expect(crossCheckOffered(activeOnly, { crossCheck: true }), "already active").toBe(false);
+		expect(crossCheckOffered(either, { crossCheck: true }), "may be made active").toBe(false);
+		expect(crossCheckOffered(secretOnly, { crossCheck: true, forced: "secret" }), "a forced mode").toBe(false);
+		expect(crossCheckOffered(null, { crossCheck: true }), "an untyped check").toBe(true);
 	});
 });
 

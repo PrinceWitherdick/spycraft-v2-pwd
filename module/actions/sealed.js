@@ -4,10 +4,9 @@ import { AIR_LOSS, breachDamage, keepsOut, worseBreach } from "../rules/sealed.j
 import { registerGearPlay } from "../sheets/gear-play.js";
 import { rollSkillCheck } from "./check.js";
 import { postResult, registerResult } from "./check-results.js";
-import { takeAction } from "./combat-actions.js";
 import { addStatus, removeStatuses } from "./conditions.js";
 import { onHitLanded } from "./damage.js";
-import { combatantOf, onRoundStart } from "./initiative.js";
+import { onRoundStart, spendInFight } from "./initiative.js";
 import { onClockTick } from "./scene.js";
 
 /**
@@ -127,10 +126,7 @@ export async function resealSuit(suit) {
 		cardExtra: { reason: t("spycraft.sealed.resealReason", { suit: suit.name }), apply: { kind: "reseal", by: "owner", suit: suit.uuid } }
 	});
 	if (!message) return null;
-	if (combatantOf(actor)?.combat?.started) {
-		await takeAction(actor, "full");
-		await addStatus(actor, "flatFooted");
-	}
+	if (await spendInFight(actor, "full")) await addStatus(actor, "flatFooted");
 	return message;
 }
 

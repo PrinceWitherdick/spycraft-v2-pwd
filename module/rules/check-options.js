@@ -5,10 +5,19 @@
  * agree. The player picks no mode: the check's row sets it, an untyped check's is active, and a GC's request or a group
  * may force one (p91). Pure functions with no Foundry dependency. Page numbers are PDF pages (printed page + 2).
  */
+import { PRICED_LEVELS } from "./check-fields.js";
 import { takesGear } from "./gear.js";
 
-/** The Project Investment levels whose item's Size the roll asks for (p103); "special" sizes its own. */
-const SIZED_INVESTMENTS = Object.freeze(["low", "medium", "high"]);
+/**
+ * Whether a check may be asked for as a Cross-Check made actively (p103): only one not already active, whose mode nothing
+ * else sets.
+ * @param {object|null} row The Table 2.9 row, or null for an untyped check.
+ * @param {object} context
+ * @param {string|null} [context.forced] A mode the GC's request or a group role sets.
+ * @param {boolean} [context.crossCheck] crossCheckFor(row, effects, group).
+ * @returns {boolean}
+ */
+export const crossCheckOffered = (row, { forced = null, crossCheck = false }) => !forced && Boolean(crossCheck) && !(row?.modes ?? []).includes("active");
 
 /**
  * Which of the roll dialog's controls the chosen check takes. A control not listed is always shown.
@@ -26,15 +35,15 @@ const SIZED_INVESTMENTS = Object.freeze(["low", "medium", "high"]);
  */
 export function checkOptionsShown(row, { forced = null, mode = "active", crossCheck = false, tags = row?.tags ?? [], bribeable = false, building = false } = {}) {
 	return {
-		// A Cross-Check made actively (p103): asked only of a check not already active, as the roll asks.
-		crossCheck: !forced && Boolean(crossCheck) && !(row?.modes ?? []).includes("active"),
+		crossCheck: crossCheckOffered(row, { forced, crossCheck }),
 		// Only a Disposition-tagged check reads the target's disposition (p459).
 		useDisposition: tags.includes("DSP"),
 		// A kit's grade counts only on a check made with gear (p103, p215).
 		gearGrade: takesGear(row, tags),
 		// A Bribe in place of a Bribe-tagged check (p103).
 		bribeInstead: Boolean(bribeable) && tags.includes("BRB"),
-		buildSize: Boolean(building) && SIZED_INVESTMENTS.includes(row?.pji),
+		// The levels whose item's Size the roll asks for (p103); "special" sizes its own.
+		buildSize: Boolean(building) && PRICED_LEVELS.includes(row?.pji),
 		// Four dice make a passive or secret check active, even one the GC made so; an active check has nothing to buy (p65).
 		hailMaryActive: mode !== "active"
 	};

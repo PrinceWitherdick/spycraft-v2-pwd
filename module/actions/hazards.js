@@ -660,6 +660,25 @@ export function contagionName(id) {
 /* -------------------------------------------- */
 
 /**
+ * Roll a held contagion's save, noting on its entry the card it waits on. The caller writes the hazards.
+ * @param {Actor} actor
+ * @param {object} hazards The actor's hazards, which a save rolled on the spot moves the contagion on in.
+ * @param {object} entry The contagion's entry in them.
+ * @param {{stage: string, reason: string}} options
+ * @returns {Promise<string[]>} Lines for a card, when rolled on the spot.
+ */
+async function saveAgainstContagion(actor, hazards, entry, { stage, reason }) {
+	const save = contagionSave(contagion(entry.contagion), stage, entry.doses, entry.dcShift ?? 0);
+	const result = await hazardSave(actor, "fortitude", {
+		// Disease or poison, its delivery and phase, which protective gear and shots read (p285–287; M115).
+		dc: save.dc, reason, modifiers: { unnamed: save.modifier }, against: contagionReasons(entry),
+		consequence: { type: "contagion", id: entry.id, onSuccess: true }, context: { hazards }
+	});
+	if (result.onCard) entry.pending = result.card?.id ?? null;
+	return result.lines;
+}
+
+/**
  * Roll the saves contagions call for once their onset has passed.
  * @param {{inPlay: () => Actor[]}} tick
  */
@@ -685,17 +704,8 @@ async function tickContagions({ inPlay }) {
 				continue;
 			}
 			if (entry.due > now) continue;
-			const save = contagionSave(table, entry.stage, entry.doses, entry.dcShift ?? 0);
 			const reason = t("spycraft.area.contagionReason", { contagion: contagionName(entry.contagion), stage: t(`spycraft.area.stages.${entry.stage}`) });
-			const result = await hazardSave(actor, "fortitude", {
-				// Disease or poison, its delivery and phase, which protective gear and shots read (p285–287; M115).
-				dc: save.dc, reason, modifiers: { unnamed: save.modifier }, against: contagionReasons(entry),
-				consequence: { type: "contagion", id: entry.id, onSuccess: true },
-				// On the spot, the contagion moves on in these hazards, written below.
-				context: { hazards }
-			});
-			if (result.onCard) entry.pending = result.card?.id ?? null;
-			lines.push(...result.lines);
+			lines.push(...await saveAgainstContagion(actor, hazards, entry, { stage: entry.stage, reason }));
 			changed = true;
 		}
 		if (changed) await saveHazards(actor, hazards);
@@ -857,17 +867,11 @@ export function doomHeldDamage(actor) {
 export async function rollDoomSave(actor, uuid) {
 	const hazards = hazardsOf(actor);
 	const entry = hazards.contagions.find((other) => other.doom === uuid);
-	const table = entry ? contagion(entry.contagion) : null;
-	if (!table) return [];
-	const save = contagionSave(table, "secondary", entry.doses, entry.dcShift ?? 0);
-	const result = await hazardSave(actor, "fortitude", {
-		dc: save.dc, reason: t("spycraft.subplot.doom.saveReason", { contagion: contagionName(entry.contagion) }),
-		modifiers: { unnamed: save.modifier }, against: contagionReasons(entry),
-		consequence: { type: "contagion", id: entry.id, onSuccess: true }, context: { hazards }
-	});
-	if (result.onCard) entry.pending = result.card?.id ?? null;
+	if (!entry || !contagion(entry.contagion)) return [];
+	const reason = t("spycraft.subplot.doom.saveReason", { contagion: contagionName(entry.contagion) });
+	const lines = await saveAgainstContagion(actor, hazards, entry, { stage: "secondary", reason });
 	await saveHazards(actor, hazards);
-	return result.lines;
+	return lines;
 }
 
 /**

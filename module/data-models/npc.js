@@ -1,14 +1,7 @@
-import { epochs, isImprovised, runningCombats } from "../actions/feat-rules.js";
-import { conditionAddsOf } from "../actions/conditions.js";
-import { markValues, marksInForce } from "../rules/feat-uses.js";
+import { epochs, runningCombats } from "../actions/feat-rules.js";
 import { lentInForce } from "../rules/lent-feats.js";
 import { LENT_TRAINING_FLAG, lentTrainingInForce } from "../rules/team-marks.js";
-import { exertionBonuses } from "../rules/athletics.js";
-import { CALTROPS_SPEED_FLAG, caltropsSpeed } from "../rules/weapon-handling.js";
-import { windSlows } from "../rules/events.js";
-import { actorWind } from "../actions/weather.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { drivingOf } from "../actions/vehicle-feats.js";
 import { classAbilityDefinition } from "../actions/class-abilities.js";
 import { currentThreatLevel } from "../actions/threat-level.js";
 import { partnerThreatLevel } from "../rules/partners.js";
@@ -28,6 +21,7 @@ import { membershipField } from "./organization.js";
 import { gearEntryOf } from "../rules/gear-rules.js";
 import { carryingCapacity } from "../rules/gear.js";
 import { natureField, personalShiftsField } from "./campaign-fields.js";
+import { characterInputs } from "./character-inputs.js";
 import { prepareOwnedGear } from "./gear.js";
 
 const fields = foundry.data.fields;
@@ -381,30 +375,7 @@ export class NpcModel extends foundry.abstract.TypeDataModel {
 			xpAdjustment: this.xpAdjustment,
 			vitality: this.vitality,
 			wounds: this.wounds,
-			// Statuses are gathered from Active Effects before this runs (Actor#prepareEmbeddedDocuments).
-			conditions: [...(this.parent.statuses ?? [])],
-			// The numbers some held statuses add to their own, from each effect's `adds` flag (a doubled Cheap Shot's, an
-			// Atemi's, Undermine's; M65, module/actions/conditions.js statusAdds).
-			conditionAdds: conditionAddsOf(this.parent),
-			// Its feats' marks in force, such as a rage's (module/actions/feat-rules.js).
-			marks: marksInForce(this.marks, now),
-			// The weapons carried, which deriveNpc narrows to those held ready, for feats that ask what the character holds
-			// (module/rules/feat-rules.js armedWith).
-			weapons: items.filter((item) => item.type === "weapon")
-				.map((item) => ({ id: item.id, name: item.name, system: item.system, improvised: isImprovised(item) })),
-			// The vehicle or mount it drives (module/actions/vehicle-feats.js).
-			driving: drivingOf(this.parent),
-			stance: this.stance,
-			markValues: markValues(this.marks, now),
-			// Speed Push and Power Lifting in force (p118–119).
-			exertion: exertionBonuses(this.parent.flags?.[SYSTEM_ID]?.exertion, game.time?.worldTime ?? 0),
-			// Caltrops slow whoever failed their save to the end of the scene (p307).
-			// The wind where they stand slows them too (Table 7.3, p404; M144): a tornado to the 5-ft. step alone.
-			hampered: caltropsSpeed(this.parent.flags?.[SYSTEM_ID]?.[CALTROPS_SPEED_FLAG], now.scene) + windSlows(actorWind(this.parent)),
-			stress: this.stress,
-			subdual: this.subdual,
-			injuries: this.injuries,
-			attributeDamage: this.attributeDamage,
+			...characterInputs(this, now, items),
 			promoted: this.promoted,
 			alternateForm: this.alternateForm,
 			reputationCosts: this.reputationCosts,

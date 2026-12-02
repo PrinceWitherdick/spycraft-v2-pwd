@@ -22,7 +22,7 @@ import { hiddenFrom } from "./conditions.js";
 import { combatantOf } from "./initiative.js";
 import { actorSize } from "./grapple.js";
 import { tumbleFeetLeft } from "./body-outcomes.js";
-import { actorToken, distanceBetween } from "./scene.js";
+import { actorToken, distanceBetween, placedToken } from "./scene.js";
 import { sideEffect } from "./team-rules.js";
 
 /**
@@ -451,8 +451,7 @@ export const sceneDarkness = () => canvas.environment?.darknessLevel ?? canvas.s
  * @returns {Token|null}
  */
 function tokenFor(actor) {
-	if (!canvas.ready || !actor) return null;
-	return actorToken(actor)?.object ?? null;
+	return canvas.ready && actor ? placedToken(actor) : null;
 }
 
 /** The `when` conditions read from the map, which only the rules that use them pay for. */
@@ -812,6 +811,26 @@ function onPreUpdateWall(wall, changes, _options, userId) {
 }
 
 /**
+ * Add a field for one of the system's flags to a document's sheet, after its last field. GC only, and only once.
+ * @param {HTMLElement} html
+ * @param {object} field
+ * @param {string} field.marker  The class that marks it.
+ * @param {string} field.label
+ * @param {string} field.hint
+ * @param {() => string} field.control The input's HTML.
+ */
+function addFlagField(html, { marker, label, hint, control }) {
+	if (!game.user.isGM || !(html instanceof HTMLElement) || html.querySelector(`.${marker}`)) return;
+	const form = html.querySelector("form") ?? (html.tagName === "FORM" ? html : null);
+	const anchor = form?.querySelector(".form-group:last-of-type, fieldset:last-of-type");
+	if (!anchor) return;
+	const group = document.createElement("div");
+	group.className = `form-group ${marker}`;
+	group.innerHTML = `<label>${label}</label><div class="form-fields">${control()}</div><p class="hint">${hint}</p>`;
+	anchor.after(group);
+}
+
+/**
  * Add a select for one of the system's flags to a Region's or scene's sheet, after its last field.
  * @param {Scene|RegionDocument} target The scene or Region being configured.
  * @param {HTMLElement} html
@@ -823,18 +842,14 @@ function onPreUpdateWall(wall, changes, _options, userId) {
  */
 function addFlagSelect(target, html, { key, keys, label, hint = `spycraft.mapReading.${key}Hint` }) {
 	// A nested flag ("weather.fog") is marked spycraft-weather-fog-field.
-	const marker = `spycraft-${key.replaceAll(".", "-")}-field`;
-	if (!game.user.isGM || !(html instanceof HTMLElement) || html.querySelector(`.${marker}`)) return;
-	const form = html.querySelector("form") ?? (html.tagName === "FORM" ? html : null);
-	const anchor = form?.querySelector(".form-group:last-of-type, fieldset:last-of-type");
-	if (!anchor) return;
-	const current = target.getFlag(SYSTEM_ID, key) ?? "";
-	const options = ["", ...keys].map((choice) => `<option value="${choice}"${choice === current ? " selected" : ""}>${choice ? label(choice) : "—"}</option>`).join("");
-	const group = document.createElement("div");
-	group.className = `form-group ${marker}`;
-	group.innerHTML = `<label>${t(`spycraft.mapReading.${key}`)}</label><div class="form-fields"><select name="flags.${SYSTEM_ID}.${key}">${options}</select></div>`
-		+ `<p class="hint">${t(hint)}</p>`;
-	anchor.after(group);
+	addFlagField(html, {
+		marker: `spycraft-${key.replaceAll(".", "-")}-field`, label: t(`spycraft.mapReading.${key}`), hint: t(hint),
+		control: () => {
+			const current = target.getFlag(SYSTEM_ID, key) ?? "";
+			const options = ["", ...keys].map((choice) => `<option value="${choice}"${choice === current ? " selected" : ""}>${choice ? label(choice) : "—"}</option>`).join("");
+			return `<select name="flags.${SYSTEM_ID}.${key}">${options}</select>`;
+		}
+	});
 }
 
 /**
@@ -946,18 +961,13 @@ async function onKilled(effect) {
  * @param {HTMLElement} html
  */
 function addWallSaveField(wall, html) {
-	const marker = "spycraft-wall-save-field";
-	if (!game.user.isGM || !(html instanceof HTMLElement) || html.querySelector(`.${marker}`)) return;
-	const form = html.querySelector("form") ?? (html.tagName === "FORM" ? html : null);
-	const anchor = form?.querySelector(".form-group:last-of-type, fieldset:last-of-type");
-	if (!anchor) return;
-	const value = wall.getFlag(SYSTEM_ID, WALL_SAVE_FLAG);
-	const group = document.createElement("div");
-	group.className = `form-group ${marker}`;
-	group.innerHTML = `<label>${t("spycraft.mapReading.wallSave")}</label><div class="form-fields">`
-		+ `<input type="number" step="1" name="flags.${SYSTEM_ID}.${WALL_SAVE_FLAG}" value="${Number.isFinite(value) ? value : ""}" placeholder="${DEFAULT_WALL_SAVE}"></div>`
-		+ `<p class="hint">${t("spycraft.mapReading.wallSaveHint", { save: DEFAULT_WALL_SAVE })}</p>`;
-	anchor.after(group);
+	addFlagField(html, {
+		marker: "spycraft-wall-save-field", label: t("spycraft.mapReading.wallSave"), hint: t("spycraft.mapReading.wallSaveHint", { save: DEFAULT_WALL_SAVE }),
+		control: () => {
+			const value = wall.getFlag(SYSTEM_ID, WALL_SAVE_FLAG);
+			return `<input type="number" step="1" name="flags.${SYSTEM_ID}.${WALL_SAVE_FLAG}" value="${Number.isFinite(value) ? value : ""}" placeholder="${DEFAULT_WALL_SAVE}">`;
+		}
+	});
 }
 
 /** Called during init. */

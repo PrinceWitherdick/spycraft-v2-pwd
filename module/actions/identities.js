@@ -1,7 +1,7 @@
 import { postNote } from "../chat/cards.js";
 import { cardState, linkedCheckCards, registerCardControls } from "../chat/check-card.js";
 import { t, warn } from "../i18n.js";
-import { askAnswerer } from "../queries.js";
+import { askAnswerer, serialQueue } from "../queries.js";
 import { cardOutcome } from "../rules/check-card.js";
 import { contestAttacker } from "../rules/close-combat.js";
 import { opposedSides } from "../rules/combat.js";
@@ -34,7 +34,7 @@ import { postResult, refuse, registerResult } from "./check-results.js";
 import { contestState } from "./contest.js";
 import { registerDoppelganger } from "./doppelganger.js";
 import { actorRules, missionNow, registerActionPart, spendRuleUses, usesLeftFor } from "./feat-rules.js";
-import { specialCharacter } from "../rules/sizing-up.js";
+import { isSpecialCharacter } from "../rules/sizing-up.js";
 import { shownName, targetedActor } from "./scene.js";
 import { CARGO_FLAG, cargoOf } from "./guarding.js";
 
@@ -197,8 +197,7 @@ function personaOfCharacter(actor) {
 async function prepareTargetPersona(actor, rule) {
 	const target = targetedActor();
 	if (target === actor) return refuse("spycraft.classAbilities.thousandFaces.targetSelf", { action: rule.label || rule.text });
-	const special = specialCharacter({ type: target.type, category: target.system?.category, promoted: target.system?.promoted, partner: target.system?.isPartner });
-	if (!special) return refuse("spycraft.classAbilities.thousandFaces.notSpecial", { name: shownName(target) });
+	if (!isSpecialCharacter(target)) return refuse("spycraft.classAbilities.thousandFaces.notSpecial", { name: shownName(target) });
 	if (personasOf(actor).some((item) => personaOf(item).from === target.uuid)) return refuse("spycraft.classAbilities.thousandFaces.already", { name: shownName(target) });
 	const known = personaDefinition(personaOfCharacter(target));
 	const definition = personaDefined(known) ? known : await askPersona(t("spycraft.classAbilities.thousandFaces.title", { name: shownName(target) }), known, false);
@@ -542,8 +541,11 @@ async function offerHarmless(combat) {
 	}));
 }
 
-/** The GM's pending writes of the combat flag `harmless`, one after another. */
-let harmlessWrites = Promise.resolve();
+/**
+ * The GM's pending writes of the combat flag `harmless`, one after another. A failed write is the caller's to report; the
+ * next one still goes ahead.
+ */
+const harmlessWrites = serialQueue();
 
 /**
  * Change a fight's Terminally Harmless entries, after any change already on its way, so two Applies or an Apply and an
@@ -554,15 +556,12 @@ let harmlessWrites = Promise.resolve();
  * @returns {Promise<boolean>} Whether they were written.
  */
 function writeHarmless(combat, change) {
-	const write = harmlessWrites.then(async () => {
+	return harmlessWrites(async () => {
 		const entries = change(harmlessOf(combat));
 		if (!entries) return false;
 		await combat.setFlag(SYSTEM_ID, HARMLESS_FLAG, entries);
 		return true;
 	});
-	// A failed write is the caller's to report; the next one still goes ahead.
-	harmlessWrites = write.catch(() => {});
-	return write;
 }
 
 /**

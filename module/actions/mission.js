@@ -32,6 +32,7 @@ import { SETTINGS, getSetting, setSetting } from "../settings.js";
 import { activeAgents, missionThreatLevel, playerAgents, spendGcDice } from "./action-dice.js";
 import { activeCampaign, activeQualityKeys, currentMission, inIntelPhase, scriptedQualitiesXp, seasonCampaign } from "./campaign.js";
 import { subplotPayoutUpdates } from "./dossier.js";
+import { watchUpdate } from "./update-before.js";
 import { awardCompletions, projectedCompletions } from "./subplot-play.js";
 import { spycraftDialog } from "../dialogs.js";
 
@@ -95,12 +96,6 @@ export async function saveMission(ledger) {
 }
 
 /**
- * The update option holding each agent's standing before an update, by actor id: one
- * updateDocuments call shares its options among all the agents it changes.
- */
-const STANDING_BEFORE = "spycraftStandingBefore";
-
-/**
  * Tell the GC an agent has fallen to burned or targeted for liquidation (p442),
  * with a button to take their mission gear back, which they lose access to.
  * @param {Actor} actor
@@ -113,27 +108,15 @@ async function noteStanding(actor) {
 }
 
 /**
- * Remember an agent's standing before an update, to tell afterward whether it fell.
- * @param {Actor} actor
- * @param {object} _changes
- * @param {object} options
- */
-function standingBeforeUpdate(actor, _changes, options) {
-	if (actor.type === "agent") options[STANDING_BEFORE] = { ...options[STANDING_BEFORE], [actor.id]: actor.system.standing };
-}
-
-/**
  * After an update, on the client that made it only: an agent whose Reputation
  * or Net Worth fell far enough to burn them or target them for liquidation
  * gets the GC's note, whatever lowered it (p442).
  * @param {Actor} actor
- * @param {object} _changes
- * @param {object} options
+ * @param {string} before The agent's standing before the update.
  * @param {string} userId
  */
-async function standingAfterUpdate(actor, _changes, options, userId) {
-	if (actor.type !== "agent" || userId !== game.user.id) return;
-	if (!standingWorsened(options[STANDING_BEFORE]?.[actor.id], actor.system.standing)) return;
+async function standingAfterUpdate(actor, before, userId) {
+	if (userId !== game.user.id || !standingWorsened(before, actor.system.standing)) return;
 	try {
 		await noteStanding(actor);
 	} catch (error) {
@@ -183,8 +166,7 @@ export function registerMission() {
 	}, { order: MISSION_START_ORDER.intelPhase });
 	// Each agent's and special NPC's critical injuries heal 1 increment before the mission starts (Table 5.5, p334; M142).
 	registerMissionStart(() => healMissionInjuries(), { order: MISSION_START_ORDER.injuries });
-	Hooks.on("preUpdateActor", standingBeforeUpdate);
-	Hooks.on("updateActor", standingAfterUpdate);
+	watchUpdate("Actor", "standing", (actor) => (actor.type === "agent" ? actor.system.standing : undefined), standingAfterUpdate);
 	for (const hook of ["createChatMessage", "updateChatMessage"]) Hooks.on(hook, (message) => noteTriumph(message).catch((error) => console.error(error)));
 }
 
@@ -222,7 +204,7 @@ export async function changeMission(change) {
 
 /**
  * Start or end the mission's Intel Phase (p219, p400). New Mission starts it, and the first scene's end ends it, so
- * the GC need only tick the box on the dice panel when play doesn't go that way. GM only.
+ * the GC need only tick the box on Game Control's Mission page when play doesn't go that way. GM only.
  * @param {boolean} on
  */
 export async function setIntelPhase(on) {

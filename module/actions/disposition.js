@@ -165,8 +165,9 @@ export function targetedNpc() {
 }
 
 /**
- * What a targeted NPC's disposition does to an agent's check (p459), with
- * diplomatic's +1 (p408). Nothing against a villain, or for anyone but an agent.
+ * What a targeted NPC's disposition does to a check aimed at it (p459): an agent's, or another NPC's, since every
+ * NPC has a disposition toward every other. Diplomatic adds 1 to a positive bonus for a player or special character
+ * (p408). Nothing against a villain.
  * @param {Actor} roller
  * @param {Actor|null} npc
  * @param {string} skill
@@ -174,9 +175,10 @@ export function targetedNpc() {
  * @returns {{name: string, grade: string, modifier: number, threat: number, error: number, column: string}|null}
  */
 export function dispositionFor(roller, npc, skill, check) {
-	if (roller?.type !== "agent" || !npc || npc.system.dispositionImmune) return null;
+	if (!["agent", "npc"].includes(roller?.type) || !npc || npc === roller || npc.system.dispositionImmune) return null;
 	const grade = npc.system.dispositionToward(roller.id);
-	const effect = dispositionCheck(skill, check, grade, { bonus: activeCampaign().dispositionBonus });
+	const diplomatic = roller.type === "agent" || Boolean(roller.system.special);
+	const effect = dispositionCheck(skill, check, grade, { bonus: diplomatic ? activeCampaign().dispositionBonus : 0 });
 	return effect ? { ...effect, name: npc.name, grade } : null;
 }
 

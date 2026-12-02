@@ -49,8 +49,8 @@ import {
 	EFFECTS,
 	apartBest,
 	apartModifiers,
-	armedWith,
 	classFeatCounts,
+	derivedContextOf,
 	derivedModifiers,
 	doubledDiceOf,
 	featCountByTree,
@@ -63,7 +63,6 @@ import {
 	ruleEffects,
 	sourceGrants,
 	sourceRules,
-	stanceKeyOf,
 	withApartResistances,
 	withRuleResistances
 } from "./feat-rules.js";
@@ -854,15 +853,7 @@ function deriveOnce(input, lapsed) {
 		actionDice: input.actionDiceHeld ?? 0
 	});
 	const activeFeats = owned.filter((feat) => !idle.has(feat.id));
-	const derivedContext = {
-		armor: protection.armorType || "none", statuses: input.conditions ?? [], marks: input.marks ?? [], feats: activeFeats.map((feat) => feat.name),
-		// The weapons held ready, with those its rules count as always readied (Knife Basics, Steel Rain, p181, p184).
-		armed: input.weapons ? armedWith(input.weapons, { rules, improvised: (weapon) => Boolean(weapon.improvised) }) : input.armed ?? [],
-		// What the agent drives, or null (module/rules/vehicle-feats.js drivingFacts): Death Ride's DR (p194).
-		driving: input.driving ?? null,
-		// The stance it's in: Side Stance's Defense, Closed Stance's square (p180, p186).
-		stance: stanceKeyOf(rules, input.stance)
-	};
+	const derivedContext = derivedContextOf(input, rules, { armor: protection.armorType || "none", feats: activeFeats });
 	const derivedBy = derivedModifiers(rules, derivedContext);
 	// An NPC quality's benefit (Test Subject, p27) doesn't combine with the same benefit from gear or a class ability:
 	// the better one counts (p448).

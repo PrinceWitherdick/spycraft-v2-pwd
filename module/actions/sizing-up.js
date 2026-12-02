@@ -6,7 +6,7 @@ import { askAnswerer } from "../queries.js";
 import { MISSION_SOURCES } from "../rules/gear.js";
 import {
 	DEDUCTION_FLAG, HIDE_DIE_COST, MARK_SKILLS, SHOOTER_DETAILS, deductionThisSession, deductionTier, dossierGear, fingerprintsDc,
-	globalSearchHours, hideable, markSkills, maySizeUp, shooterReading, skillReading, specialCharacter, withSizedUp
+	globalSearchHours, hideable, isSpecialCharacter, markSkills, maySizeUp, shooterReading, skillReading, withSizedUp
 } from "../rules/sizing-up.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { rollerDice, spendRollerDice } from "./action-dice.js";
@@ -275,9 +275,7 @@ function fingerprintNotes(state, outcome) {
 function prepareGear(actor, rule) {
 	const target = sizedUpTarget(actor, rule);
 	if (!target) return false;
-	const special = specialCharacter({ type: target.type, category: target.system?.category, promoted: target.system?.promoted,
-		partner: target.system?.isPartner });
-	if (!special) return refuse("spycraft.sizingUp.gear.notSpecial", { name: shownName(target) });
+	if (!isSpecialCharacter(target)) return refuse("spycraft.sizingUp.gear.notSpecial", { name: shownName(target) });
 	return { target };
 }
 
@@ -313,9 +311,7 @@ const DEDUCTION_CARD = "deductionCard";
 function specialTarget(actor, rule) {
 	const target = sizedUpTarget(actor, rule);
 	if (!target) return false;
-	const special = specialCharacter({ type: target.type, category: target.system?.category, promoted: target.system?.promoted,
-		partner: target.system?.isPartner });
-	return special ? target : refuse("spycraft.sizingUp.notSpecial", { name: shownName(target), action: rule.label || rule.text });
+	return isSpecialCharacter(target) ? target : refuse("spycraft.sizingUp.notSpecial", { name: shownName(target), action: rule.label || rule.text });
 }
 
 /**

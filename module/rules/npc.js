@@ -17,7 +17,7 @@ import { actionDice, attributeModifier, resultCap } from "./core-tables.js";
 import { buildUpTracks, deathThreshold, itemCondition } from "./damage.js";
 import { totalGrants } from "./grants.js";
 import { heldGear } from "./gear-rules.js";
-import { abilitySource, armedWith, derivedModifiers, featCountByTree, expandSourceRules, heldFeats, heldOrigins, readCell, resolveSourceRules, ruleEffects, sourceGrants, stanceKeyOf, withRuleResistances } from "./feat-rules.js";
+import { abilitySource, derivedContextOf, derivedModifiers, featCountByTree, expandSourceRules, heldFeats, heldOrigins, readCell, resolveSourceRules, ruleEffects, sourceGrants, withRuleResistances } from "./feat-rules.js";
 import { abilityKey, readAbility } from "./classes.js";
 import {
 	CONSTRUCT_IMMUNITIES,
@@ -189,7 +189,7 @@ export function equipmentToPick(allowed, owned = []) {
 		const left = Array.from({ length: 5 }, (_, index) => wholeNumber(allowed?.[kind]?.[index]));
 		for (const item of owned) {
 			if (!EQUIPMENT_ITEM_TYPES[kind].includes(item.type)) continue;
-			const index = Math.min(5, Math.max(1, Math.trunc(Number(item.caliber) || 0))) - 1;
+			const index = wholeNumber(item.caliber, { min: 1, max: 5 }) - 1;
 			if (left[index] > 0) left[index] -= 1;
 		}
 		return [kind, left];
@@ -545,15 +545,7 @@ export function deriveNpc(input) {
 		base: { fortitude: stats.resilience, reflex: stats.resilience, will: stats.resilience },
 		featCount: featCountByTree(input.featItems)
 	});
-	const derivedContext = {
-		armor: "none", statuses, marks: input.marks ?? [], feats: (input.featItems ?? []).map((feat) => feat.name),
-		// The weapons held ready, with those its rules count as always readied (Knife Basics, Steel Rain, p181, p184).
-		armed: input.weapons ? armedWith(input.weapons, { rules, improvised: (weapon) => Boolean(weapon.improvised) }) : input.armed ?? [],
-		// What it drives, or null (Death Ride, p194).
-		driving: input.driving ?? null,
-		// The stance it's in: Side Stance's Defense, Closed Stance's square (p180, p186).
-		stance: stanceKeyOf(rules, input.stance)
-	};
+	const derivedContext = { ...derivedContextOf(input, rules, { feats: input.featItems ?? [] }), statuses };
 	const derivedBy = derivedModifiers(rules, derivedContext);
 	// What its rules do to it whatever the roll (the "actor" effects, module/rules/feat-rules.js).
 	const featEffects = ruleEffects(rules, "actor", derivedContext).effects;

@@ -17,6 +17,7 @@ import { attackConditionPenalty } from "../rules/combat.js";
 import { conditionTooltip, heldRounds, heldTooltip } from "../actions/condition-tips.js";
 import { inCombat } from "../actions/initiative.js";
 import { STRESS_THRESHOLDS, SUBDUAL_THRESHOLDS, TABLE_OF_OUCH } from "../rules/damage.js";
+import { bindSearchField } from "./actor-sheets.js";
 import { qualityTags } from "./quality-tags.js";
 import { dialogClasses, spycraftDialog } from "../dialogs.js";
 
@@ -253,24 +254,12 @@ export function bindConditionSearch(sheet) {
 	};
 	input.value = conditionSearches.get(sheet) ?? "";
 	apply();
-	input.addEventListener("input", () => {
-		conditionSearches.set(sheet, input.value);
-		apply();
-	});
-	// The box isn't a field of the actor: keep it from submitting the sheet's form.
-	input.addEventListener("change", (event) => event.stopPropagation());
-	input.addEventListener("keydown", (event) => {
-		if (event.key === "Enter") event.preventDefault();
-	});
+	bindSearchField(input, (value) => conditionSearches.set(sheet, value), apply);
 	// The "for … rounds" box (M155) isn't a field either, and keeps what's typed while the sheet re-renders.
 	const rounds = sheet.element.querySelector("input[data-condition-rounds]");
 	if (!rounds) return;
 	rounds.value = conditionRounds.get(sheet) ?? "";
-	rounds.addEventListener("input", () => conditionRounds.set(sheet, rounds.value));
-	rounds.addEventListener("change", (event) => event.stopPropagation());
-	rounds.addEventListener("keydown", (event) => {
-		if (event.key === "Enter") event.preventDefault();
-	});
+	bindSearchField(rounds, (value) => conditionRounds.set(sheet, value));
 }
 
 /**
@@ -365,28 +354,34 @@ async function healDice(actor, track) {
 	if (count) await healWithDice(actor, count, track);
 }
 
-/** What healing and boosting with dice and an improvised weapon (p64, p335, p349, p399) are on the agent and NPC sheets. */
-const DICE_TOOLS = Object.freeze({
+/**
+ * The agent and NPC sheets' buttons: the turn panel, healing and boosting with dice (p64, p335, p399), an improvised
+ * weapon (p349), resting (p335) and the Strategies hand.
+ */
+const TOOLS = Object.freeze({
 	healVitality: { label: "spycraft.dice.healVitality", icon: "fa-solid fa-heart-pulse", hint: "spycraft.dice.healHint" },
 	healWounds: { label: "spycraft.dice.healWounds", icon: "fa-solid fa-kit-medical", hint: "spycraft.dice.healWoundsHint" },
 	boostDefense: { label: "spycraft.dice.boostDefenseControl", icon: "fa-solid fa-shield-halved", hint: "spycraft.dice.boostDefenseHint" },
-	findImprovised: { label: "spycraft.improvised.find", icon: "fa-solid fa-chair" }
+	findImprovised: { label: "spycraft.improvised.find", icon: "fa-solid fa-chair" },
+	turnPanel: { label: "spycraft.turnPanel.open", icon: "fa-solid fa-bolt", hint: "spycraft.turnPanel.openHint" },
+	rest: { label: "spycraft.rest.button", icon: "fa-solid fa-bed", hint: "spycraft.rest.hint" },
+	strategies: { label: "spycraft.conflict.practice.button", icon: "fa-solid fa-chess-knight", hint: "spycraft.conflict.practice.hint" }
 });
 
 /**
  * One of those buttons, which combatActions handles.
- * @param {keyof DICE_TOOLS} action
+ * @param {keyof TOOLS} action
  * @returns {{action: string, label: string, icon: string, hint?: string}}
  */
-export function diceTool(action) {
-	const { label, icon, hint } = DICE_TOOLS[action];
+export function sheetTool(action) {
+	const { label, icon, hint } = TOOLS[action];
 	return { action, label: t(label), icon, ...(hint ? { hint: t(hint) } : {}) };
 }
 
 /**
  * The agent sheets' buttons for the turn panel, spending dice on healing and Defense (p64, p335, p399), an improvised
  * weapon (Table 5.12, p349), resting (p335) and the Strategies hand (M162), which combatActions and AgentSheet handle.
- * The GC drains and recovers an agent's levels from the GC Toolkit's Agents panel (M191). Once the header's menu (M190):
+ * The GC drains and recovers an agent's levels from Game Control's Agents page (M191). Once the header's menu (M190):
  * the Classic record draws them all under its Action Dice; the agent file keeps the dice in its rail and the rest atop
  * its Field tab (`dice: false`).
  * @param {Actor} actor
@@ -395,16 +390,12 @@ export function diceTool(action) {
  */
 export function agentTools(actor, { dice = true } = {}) {
 	const owner = actor.isOwner;
-	const button = (action, label, icon, hint) => ({ action, label: t(label), icon, ...(hint ? { hint: t(hint) } : {}) });
 	return [
-		...(owner && inCombat(actor) ? [button("turnPanel", "spycraft.turnPanel.open", "fa-solid fa-bolt", "spycraft.turnPanel.openHint")] : []),
-		...(owner && dice ? ["healVitality", "healWounds", "boostDefense"].map(diceTool) : []),
-		...(owner ? [
-			diceTool("findImprovised"),
-			button("rest", "spycraft.rest.button", "fa-solid fa-bed", "spycraft.rest.hint")
-		] : []),
-		button("strategies", "spycraft.conflict.practice.button", "fa-solid fa-chess-knight", "spycraft.conflict.practice.hint")
-	];
+		...(owner && inCombat(actor) ? ["turnPanel"] : []),
+		...(owner && dice ? ["healVitality", "healWounds", "boostDefense"] : []),
+		...(owner ? ["findImprovised", "rest"] : []),
+		"strategies"
+	].map(sheetTool);
 }
 
 /**

@@ -2,6 +2,7 @@ import { t } from "../i18n.js";
 import { boostedFacts, prerequisitesWithBoost } from "../rules/feat-picks.js";
 import { claimKeyboard } from "../sheets/actor-sheets.js";
 import { SYSTEM_ID, packId, templatePath } from "../system-id.js";
+import { openEntry } from "./catalog-filters.js";
 import { enrichOnce } from "./enrich-once.js";
 import { featRow, loadFeatCatalog, plainCheck } from "./feat-catalog.js";
 import { activateFeatTree, featTreeContext, rememberTreeScroll, shownFeatTree } from "./feat-tree-view.js";
@@ -176,11 +177,9 @@ export class FeatTreeApp extends SingletonApp {
 		return Object.assign(context, {
 			featTree,
 			agent: actor ? {
-				name: actor.name,
 				line: t("spycraft.featTree.window.agent", { name: actor.name }),
 				taken: feats ? t("spycraft.agent.taken", feats) : ""
-			} : null,
-			dragHint: t("spycraft.featTree.window.drag")
+			} : null
 		});
 	}
 
@@ -292,8 +291,8 @@ export class FeatTreeApp extends SingletonApp {
 	}
 
 	/** @this {FeatTreeApp} */
-	static async #onViewItem(_event, target) {
-		(await fromUuid(target.dataset.uuid))?.sheet.render(true);
+	static #onViewItem(_event, target) {
+		return openEntry(target.dataset.uuid);
 	}
 
 	/** @this {FeatTreeApp} */

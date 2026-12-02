@@ -107,18 +107,19 @@ export function parseAmmo(text) {
 }
 
 /**
- * Split a list on commas that aren't inside parentheses.
+ * Split on a separator outside parentheses.
  * @param {string} text
- * @returns {string[]}
+ * @param {string} separator One character.
+ * @returns {string[]} Trimmed, non-empty parts.
  */
-function splitTopLevel(text) {
+export function splitOutside(text, separator) {
 	const parts = [];
 	let depth = 0;
 	let current = "";
 	for (const char of text) {
 		if (char === "(") depth++;
 		if (char === ")") depth = Math.max(0, depth - 1);
-		if (char === "," && depth === 0) {
+		if (char === separator && depth === 0) {
 			parts.push(current);
 			current = "";
 		} else current += char;
@@ -142,7 +143,7 @@ export const QUALITY_ALIASES = Object.freeze({ ACS: "UPG", NAP: "NUL" });
  * @returns {{code: string, param: string}[]} Codes in upper case; `param` is "" when there's none.
  */
 export function parseQualities(text) {
-	return splitTopLevel(plain(text)).flatMap((part) => {
+	return splitOutside(plain(text), ",").flatMap((part) => {
 		const match = part.match(/^([A-Za-z]{2,3})\b\s*(?:\((.*)\))?$/);
 		if (!match) return [];
 		const code = match[1].toUpperCase();
@@ -157,7 +158,7 @@ export function parseQualities(text) {
  * @returns {string[]}
  */
 export function unknownQualities(text, catalog) {
-	return splitTopLevel(plain(text)).filter((part) => {
+	return splitOutside(plain(text), ",").filter((part) => {
 		const [quality] = parseQualities(part);
 		return !quality || !catalog[quality.code];
 	});
@@ -171,7 +172,7 @@ export function unknownQualities(text, catalog) {
  */
 export function qualityParts(text) {
 	if (!plain(text)) return [];
-	return splitTopLevel(String(text).replace(/\s+/g, " ").trim()).map((part) => {
+	return splitOutside(String(text).replace(/\s+/g, " ").trim(), ",").map((part) => {
 		const [quality] = parseQualities(part);
 		return { text: part, code: quality?.code ?? "", param: quality?.param ?? "" };
 	});
@@ -293,7 +294,7 @@ export function parseArmorDr(text) {
  * @returns {{type: string, value: number|"all"}[]}
  */
 export function parseResistances(text) {
-	return splitTopLevel(plain(text)).flatMap((part) => {
+	return splitOutside(plain(text), ",").flatMap((part) => {
 		const match = part.match(/^([A-Za-z]{2})\s*(?:\((all)\)|(\d+))$/i);
 		if (!match) return [];
 		return [{ type: match[1].toUpperCase(), value: match[2] ? "all" : Number(match[3]) }];

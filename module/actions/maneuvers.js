@@ -1,4 +1,3 @@
-import { postNote } from "../chat/cards.js";
 import { t, warn } from "../i18n.js";
 import { ACTIONS } from "../rules/combat.js";
 import { timeOverrides } from "../rules/action-time.js";
@@ -649,13 +648,6 @@ export async function followUpUsed(_message, state, { id }, user) {
 	if (!entry || entry.used || !fromUuidSync(entry.by)?.testUserPermission(user, "OWNER")) return null;
 	return { followUps: (state.followUps ?? []).map((item) => (item.id === id ? { ...item, used: true } : item)) };
 }
-
-/**
- * Post a maneuver's outcome on its own when the contest's resolve can't (it always can; kept for macros).
- * @param {Actor} actor
- * @param {string} text
- */
-export const noteManeuver = (actor, text) => postNote(actor, text);
 
 /** Called during init. */
 export function registerManeuvers() {

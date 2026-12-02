@@ -159,6 +159,13 @@ describe("vitalityForLevel (p61)", () => {
 		expect(vitalityForLevel({ die: 8, roll: 11, conMod: 0, first: false })).toBe(8);
 	});
 
+	it("takes fragile's few points in place of the roll, with Con, at least 1 (p409)", () => {
+		expect(vitalityForLevel({ die: 10, roll: 0, conMod: 0, first: false, fixed: 3 })).toBe(3);
+		expect(vitalityForLevel({ die: 10, roll: 7, conMod: 2, first: false, fixed: 3 })).toBe(5);
+		expect(vitalityForLevel({ die: 8, roll: 0, conMod: -3, first: false, fixed: 2 })).toBe(1);
+		expect(vitalityForLevel({ die: 12, roll: 0, conMod: 1, first: true, fixed: 4 })).toBe(13);
+	});
+
 	it("waits for a roll", () => {
 		expect(vitalityForLevel({ die: 8, roll: 0, conMod: 0, first: false })).toBeNull();
 	});

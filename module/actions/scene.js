@@ -92,6 +92,24 @@ export function actorsInPlay({ allScenes = false, type = null } = {}) {
 }
 
 /**
+ * The token placed on the canvas that stands for an actor.
+ * @param {Actor|null|undefined} actor
+ * @returns {Token|null} None when it's on another scene.
+ */
+export const placedToken = (actor) => actorToken(actor)?.object ?? null;
+
+/**
+ * The UUID of the character a deleted token takes off its scene, or null when another of a linked actor's tokens is
+ * still there. A token that wasn't linked takes its actor with it, so the UUID may no longer resolve.
+ * @param {TokenDocument} token
+ * @returns {string|null}
+ */
+export function goneActorUuid(token) {
+	if (!token.actorLink) return token.actor?.uuid ?? `${token.uuid}.Actor.${token.actorId}`;
+	return token.parent?.tokens.some((other) => other.id !== token.id && other.actorId === token.actorId) ? null : `Actor.${token.actorId}`;
+}
+
+/**
  * The token that stands for an actor: an unlinked token's own, else its first
  * on the scene being viewed.
  * @param {Actor|null|undefined} actor

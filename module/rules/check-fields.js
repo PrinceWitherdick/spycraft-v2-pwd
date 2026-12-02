@@ -175,7 +175,7 @@ export const PROJECT_INVESTMENTS = Object.freeze([
 export const INVESTMENT_SIZE_MULTIPLIERS = Object.freeze({ L: 2, H: 4, G: 8, C: 16, E: 32, V: 64 });
 
 /** The Project Investment levels Table 2.8 prices; "special" sets its own. */
-const PRICED_LEVELS = Object.freeze(["low", "medium", "high"]);
+export const PRICED_LEVELS = Object.freeze(["low", "medium", "high"]);
 
 /**
  * What building an item of a Size multiplies a Project Investment check's DC, time and money by (p103): 2 for Large up

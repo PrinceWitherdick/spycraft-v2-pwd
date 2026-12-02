@@ -79,7 +79,7 @@ export const EFFECT_ROWS = Object.freeze({
 	// A slug is one heavy round; shot, a spread of small ones (the round loaded decides, module/rules/ammo.js).
 	shotgun: { label: "Shotgun", menu: "range", free: bullet("2"), path: "jb2a.bullet.02.orange" },
 	shotgunShot: {
-		label: "Shotgun (shot)", menu: "range", free: bullet("1"), path: "jb2a.bullet.01.orange",
+		label: "Shotgun (shot)", spread: true, menu: "range", free: bullet("1"), path: "jb2a.bullet.01.orange",
 		options: { repeat: 4, repeatDelay: 30, randomOffset: true }
 	},
 	machineGun: { label: "Machine Gun", menu: "range", free: bullet("2"), path: "jb2a.bullet.02.orange", options: { repeat: 3, repeatDelay: 120 } },
@@ -92,7 +92,8 @@ export const EFFECT_ROWS = Object.freeze({
 		label: "Tracer Round", round: true, menu: "range", free: custom("range", "jb2a.bullet.03.blue"), fallback: bullet("1"), path: "jb2a.bullet.03.blue"
 	},
 	flechetteRound: {
-		label: "Flechette Round", round: true, menu: "range", free: bullet("1"), path: "jb2a.bullet.01.orange", options: { repeat: 3, repeatDelay: 30, randomOffset: true }
+		label: "Flechette Round", round: true, spread: true, menu: "range", free: bullet("1"), path: "jb2a.bullet.01.orange",
+		options: { repeat: 3, repeatDelay: 30, randomOffset: true }
 	},
 	// Dart guns, blowguns and darts: the Patreon JB2A's dart, the free one's bolt.
 	dart: { label: "Dart", menu: "range", free: bolt(), patreon: patreonRange("dart"), path: "jb2a.bolt.physical.orange" },

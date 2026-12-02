@@ -44,7 +44,7 @@ import { addStatuses, hasCondition, heldByAnother, removeStatuses } from "./cond
 import { contestsOf, postContest, registerContestKind } from "./contest.js";
 import { combatantOf } from "./initiative.js";
 import { readsMap } from "./map-reading.js";
-import { actorToken, shownName } from "./scene.js";
+import { actorToken, goneActorUuid, shownName } from "./scene.js";
 import { drawnWeapons, dropWeapon as dropReady, handHeld } from "./readiness.js";
 import { manipulateGear, registerGrappleGear } from "./grapple-gear.js";
 import { endNoose, endPinSuffocation, spreadByTouch, startNoose, startSuffocation } from "./hazards.js";
@@ -1142,11 +1142,10 @@ async function onEffectDeleted(effect) {
  */
 async function onTokenDeleted(token) {
 	if (game.user !== game.users.activeGM) return;
-	const scene = token.parent;
-	if (token.actorLink && scene?.tokens.some((other) => other.id !== token.id && other.actorId === token.actorId)) return;
-	const uuid = token.actorLink ? `Actor.${token.actorId}` : (token.actor?.uuid ?? `${token.uuid}.Actor.${token.actorId}`);
+	const uuid = goneActorUuid(token);
+	if (!uuid) return;
 	const self = token.actorLink ? fromUuidSync(uuid) : null;
-	const candidates = new Set([...game.actors, ...(scene?.tokens.map((other) => other.actor) ?? [])].filter(Boolean));
+	const candidates = new Set([...game.actors, ...(token.parent?.tokens.map((other) => other.actor) ?? [])].filter(Boolean));
 	for (const actor of candidates) {
 		// Most characters hold no one: read only the records there are.
 		if (actor.uuid === uuid || !actor.getFlag(SYSTEM_ID, RECORD_FLAG)) continue;
