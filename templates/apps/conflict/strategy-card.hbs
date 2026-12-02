@@ -1,29 +1,38 @@
-<article class="spycraft-strategy-card spycraft-strategy-card--{{side}}{{#if blocked}} spycraft-strategy-card--blocked{{/if}}{{#if unknown}} spycraft-strategy-card--unknown{{/if}}{{#if picked}} spycraft-strategy-card--picked{{/if}}{{#if compact}} spycraft-strategy-card--compact{{/if}}{{#if best}} spycraft-strategy-card--best{{/if}}" data-strategy="{{key}}"{{#if advantageKeys}} data-advantages="{{advantageKeys}}"{{/if}}>
+<article class="spycraft-strategy-card spycraft-strategy-card--{{side}}{{#if blocked}} spycraft-strategy-card--blocked{{/if}}{{#if unknown}} spycraft-strategy-card--unknown{{/if}}{{#if picked}} spycraft-strategy-card--picked{{/if}}{{#if best}} spycraft-strategy-card--best{{/if}}" data-strategy="{{key}}"{{#if advantageKeys}} data-advantages="{{advantageKeys}}"{{/if}}>
 	<header class="spycraft-strategy-card__head">
 		{{#if pickSide}}
 		<button type="button" class="spycraft-strategy-card__name spycraft-strategy-card__pick" data-action="pick" data-side="{{pickSide}}" data-strategy="{{key}}" aria-pressed="{{#if picked}}true{{else}}false{{/if}}" {{#if blocked}}disabled{{/if}}>{{name}}</button>
 		{{else}}
 		<h3 class="spycraft-strategy-card__name">{{name}}</h3>
 		{{/if}}
-		{{#if roundTotal}}<span class="spycraft-strategy-card__mod" data-tooltip="{{parts}}" aria-label="{{localize 'spycraft.conflict.table.roundTotal' total=roundTotal parts=parts}}">{{roundTotal}}</span>
+		{{#if roundTotal}}<span class="spycraft-strategy-card__mod{{#if parts}} spycraft-strategy-card__hinted{{/if}}" {{#if parts}}data-tooltip="{{parts}}"{{/if}} aria-label="{{localize 'spycraft.conflict.table.roundTotal' total=roundTotal parts=parts}}" {{#if pickSide}}{{#unless blocked}}data-action="pick" data-side="{{pickSide}}" data-strategy="{{key}}"{{/unless}}{{/if}}>{{roundTotal}}</span>
 		{{else}}<span class="spycraft-strategy-card__mod">{{modifier}}</span>{{/if}}
 	</header>
 	<p class="spycraft-strategy-card__meta">{{sideLabel}}{{#if check}} · {{check}}{{/if}}{{#if time}} · {{time}}{{/if}}{{#if publicity}} · {{publicity}}{{/if}}</p>
 	{{#if requires.length}}
 	<ul class="spycraft-strategy-card__requires" aria-label="{{localize 'spycraft.strategy.requires'}}">
-		{{#each requires}}<li class="spycraft-strategy-card__term--{{status}}">{{#if icon}}<i class="{{icon}}" inert></i> {{/if}}{{text}}</li>{{/each}}
+		{{#each requires}}
+		{{#if hint}}
+		<li class="spycraft-strategy-card__term--{{status}}"><span class="spycraft-strategy-card__hinted" data-tooltip="{{hint}}" {{#if ../pickSide}}{{#unless ../blocked}}data-action="pick" data-side="{{../pickSide}}" data-strategy="{{../key}}"{{/unless}}{{/if}}><i class="{{icon}}" inert></i> {{text}}</span></li>
+		{{else}}
+		<li class="spycraft-strategy-card__term--{{status}}">{{#if icon}}<i class="{{icon}}" inert></i> {{/if}}{{text}}</li>
+		{{/if}}
+		{{/each}}
 	</ul>
 	{{else}}
 	<p class="spycraft-strategy-card__requires spycraft-muted">{{localize "spycraft.strategy.noRequirements"}}</p>
 	{{/if}}
 	{{#if reason}}<p class="spycraft-strategy-card__reason">{{reason}}</p>{{/if}}
+	{{#if special}}<p><strong>{{localize "spycraft.strategy.special"}}:</strong> {{special}}</p>{{/if}}
+	{{#if flavor}}<p class="spycraft-strategy-card__flavor">{{flavor}}</p>{{/if}}
+	<p class="spycraft-strategy-card__label" aria-hidden="true">{{localize "spycraft.strategy.advantages"}}</p>
 	<ul class="spycraft-strategy-card__advantages" aria-label="{{localize 'spycraft.strategy.advantages'}}">
 		{{#if anyText}}
 		<li>{{anyText}}</li>
-		{{else if compact}}
-		{{#each advantages}}<li><strong data-tooltip="{{text}}" tabindex="0">{{name}}</strong></li>{{/each}}
 		{{else}}
-		{{#each advantages}}<li><strong>{{name}}:</strong> {{text}}</li>{{/each}}
+		{{#each advantages}}
+		<li><p><strong>{{name}}:</strong> {{> spycraft-conflict-lead-text this}}</p>{{#each more}}<p{{#if bullet}} class="spycraft-strategy-card__bullet"{{/if}}>{{text}}</p>{{/each}}</li>
+		{{/each}}
 		{{/if}}
 	</ul>
 	<footer class="spycraft-strategy-card__foot">

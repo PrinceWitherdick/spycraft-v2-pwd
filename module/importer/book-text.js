@@ -1,9 +1,11 @@
 import { t, warn } from "../i18n.js";
 import {
-	ART_PACKS, EXPECTED_PAGES, LANDMARKS, RECORD_LOGO, findEntries, missingLandmarks, pageLines, portraitFor, sourcePage
+	ART_PACKS, EXPECTED_PAGES, LANDMARKS, RECORD_LOGO, findEntries, linesIn, missingLandmarks, pageLines, portraitFor, sourcePage
 } from "../rules/book-text.js";
 import { STRATEGY_CARD_PAGES, matchStrategyCards, readStrategyCards } from "../rules/strategy-cards.js";
 import { POSSESSION_PAGES, readPossessionText } from "../rules/possessions.js";
+import { QUALITY_TEXT_PAGES, readQualityText } from "../rules/quality-text.js";
+import { GENRE_TEXT_PAGES, readGenreText } from "../rules/genre-text.js";
 import { BOOK_DIR, hasRulebook, isOwnCopy, keepRulebook, makeDataFolder, uploadToData } from "../rulebook/store.js";
 import { BOOK_TEXT_HOOK, SETTINGS, getSetting, setSetting } from "../settings.js";
 import { SYSTEM_ID, packId, templatePath } from "../system-id.js";
@@ -61,18 +63,35 @@ const PACK_READERS = Object.entries(PACK_READING).filter(([, reading]) => readin
 /** @param {{key: string}} entry @returns {string} The pack an entry looked for is in. */
 const packOf = (entry) => entry.key.split(".")[0];
 
+/** How long a redraw on new book text waits: an import sets the text and the logo, so it's done once. */
+const BOOK_TEXT_REDRAW_MS = 250;
+
 /**
  * Called during init: when the world's text or logo changes, every client
- * forgets the old text, and its open agent sheets draw the new. An import
- * sets both, so the redraw waits a moment to do it once.
+ * forgets the old text, and its open agent sheets and Strategies draw the new.
+ * The windows that draw the book's text (the conflict windows, the Campaign
+ * Qualities window) follow it themselves (followBookText).
  */
 export function registerBookText() {
 	Hooks.on(BOOK_TEXT_HOOK, forgetBookText);
 	Hooks.on(BOOK_TEXT_HOOK, foundry.utils.debounce(() => {
 		for (const app of foundry.applications.instances.values()) {
-			if (app.document?.type === "agent" && app.rendered) app.render();
+			if (["agent", "strategy"].includes(app.document?.type) && app.rendered) app.render();
 		}
-	}, 250));
+	}, BOOK_TEXT_REDRAW_MS));
+}
+
+/**
+ * Redraw a window that draws the book's text when the world's text or logo changes, while it's open. For its first
+ * render; registerBookText's listener, made at init, forgets the old text first.
+ * @param {foundry.applications.api.ApplicationV2} app
+ * @returns {() => void} Stops following, for the window's close.
+ */
+export function followBookText(app) {
+	const id = Hooks.on(BOOK_TEXT_HOOK, foundry.utils.debounce(() => {
+		if (app.rendered) app.render();
+	}, BOOK_TEXT_REDRAW_MS));
+	return () => Hooks.off(BOOK_TEXT_HOOK, id);
 }
 
 /** Stops a second import starting while one runs. */
@@ -159,9 +178,10 @@ export function forgetBookText() {
  * Stand in for an import, for the smoke tests: these entries are what bookText() gives until forgetBookText().
  * Nothing is written.
  * @param {Record<string, {page: number, text: string, art?: string}>} entries By "<pack>.<id>".
+ * @param {Record<string, object>} [tables={}] What bookTable() gives, by name, such as "qualities".
  */
-export function setBookTextForTests(entries) {
-	loaded = Promise.resolve({ entries: new Map(Object.entries(entries)), tables: {}, art: {} });
+export function setBookTextForTests(entries, tables = {}) {
+	loaded = Promise.resolve({ entries: new Map(Object.entries(entries)), tables, art: {} });
 }
 
 /**
@@ -320,9 +340,13 @@ export async function importBookText() {
 		// The conflicts', diagrams' and weapons' pictures (module/rules/book-art.js).
 		const pictures = await saveBookArt(pdf);
 		// Table 7.16's rows, the book's own text, for the Random Possessions roller (module/actions/possessions.js).
-		const possessions = readPossessionText(POSSESSION_PAGES.flatMap((number) => pages.get(number) ?? []).map((line) => line.text));
+		const possessions = readPossessionText(linesIn(pages, POSSESSION_PAGES).map((line) => line.text));
+		// The campaign qualities' descriptions, by key, for the Campaign Qualities window (module/rules/quality-text.js).
+		const qualities = readQualityText(linesIn(pages, QUALITY_TEXT_PAGES));
+		// Each genre's first paragraph, by key, for the same window's By genre tab (module/rules/genre-text.js).
+		const genres = readGenreText(linesIn(pages, GENRE_TEXT_PAGES));
 		const saved = await saveText({
-			entries: found, tables: { possessions },
+			entries: found, tables: { possessions, qualities, genres },
 			pages: pdf.numPages, importedAt: new Date().toISOString(), systemVersion: game.system.version
 		});
 		if (!saved) {

@@ -1,6 +1,9 @@
 import { advantageEntry, durationLabel } from "../actions/conflict.js";
 import { signed, skillLabel, t } from "../i18n.js";
-import { describeTerm, strategyCardData } from "../rules/conflict-view.js";
+import { bookText } from "../importer/book-text.js";
+import { STRATEGIES } from "../rules/conflict-strategies.js";
+import { cantTellHint, describeTerm, strategyCardData } from "../rules/conflict-view.js";
+import { cardParagraphs, cardWords } from "../rules/strategy-cards.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { packEntries } from "./pack-entries.js";
 
@@ -18,16 +21,17 @@ const STATUS_ICONS = Object.freeze({
  * item's sheet.
  * @param {object} row A STRATEGIES row.
  * @param {object} [options]
- * @param {{term: object, met: boolean|null}[]} [options.terms] The side's verdict on each requirement (checkStrategy).
+ * @param {{term: object, met: boolean|null, missing?: object[]}[]} [options.terms] The side's verdict on each requirement (checkStrategy).
  * @param {boolean|null} [options.met] The side's verdict on the card.
  * @param {boolean} [options.picked] This side's pick this round.
  * @param {string} [options.pickSide] Make the card a pick button for this side.
- * @param {boolean} [options.compact] Advantages by name, their text as tooltips.
  * @param {string} [options.uuid] The compendium entry to open from the card.
+ * @param {Map<string, object>} [options.texts] The cards' words from the GC's import (strategyTexts). Without a card's, it has ours.
  * @returns {object}
  */
-export function strategyCardContext(row, { terms, met, picked, pickSide = "", compact = false, uuid = "" } = {}) {
+export function strategyCardContext(row, { terms, met, picked, pickSide = "", uuid = "", texts } = {}) {
 	const card = strategyCardData(row, { terms, met, picked });
+	const words = texts?.get(`${row.conflict}.${row.key}`);
 	return {
 		key: card.key,
 		name: t(`spycraft.conflict.strategies.${card.key}`),
@@ -38,16 +42,27 @@ export function strategyCardContext(row, { terms, met, picked, pickSide = "", co
 		check: card.skill ? t("spycraft.strategy.check", { check: skillLabel(...card.skill) }) : "",
 		time: card.time ? t("spycraft.strategy.roundLength", { time: durationLabel(card.time) }) : "",
 		publicity: card.publicity ? t("spycraft.strategy.publicity", { change: signed(card.publicity) }) : "",
-		requires: card.requires.map(({ term, status }) => ({ text: describeTerm(term, t), status, icon: STATUS_ICONS[status] })),
+		requires: card.requires.map(({ term, status, missing }) => ({
+			text: describeTerm(term, t),
+			status,
+			icon: STATUS_ICONS[status],
+			hint: cantTellHint(missing, card.unknown, t)
+		})),
 		reason: card.reason ? t("spycraft.strategy.needs", { requires: describeTerm(card.reason, t) }) : "",
-		advantages: card.advantages === "any" ? [] : card.advantages.map((key) => advantageEntry(card.conflict, key, 1)),
-		anyText: card.advantages === "any" ? t("spycraft.conflict.anyAdvantage") : "",
+		special: words?.special ?? "",
+		flavor: words?.flavor ?? "",
+		// The book's words from the import, else ours. The first paragraph follows the Advantage's name on its line.
+		advantages: card.advantages === "any" ? [] : card.advantages.map((key) => {
+			const entry = advantageEntry(card.conflict, key, 1);
+			const [first, ...more] = cardParagraphs(words?.advantages[key] ?? "");
+			return first ? { name: entry.name, lead: "", rest: first.text, more } : { ...entry, more: [] };
+		}),
+		anyText: card.advantages === "any" ? words?.ability || t("spycraft.conflict.anyAdvantage") : "",
 		blocked: card.blocked,
 		unknown: card.unknown,
 		picked: card.picked,
 		page: t("spycraft.strategy.page", { page: card.page }),
 		pickSide,
-		compact,
 		uuid
 	};
 }
@@ -65,4 +80,25 @@ export async function strategyUuids() {
 		console.warn(`${SYSTEM_ID} | Couldn't index the Strategy cards.`, error);
 		return new Map();
 	}
+}
+
+/** The words read from each loaded import, so a render doesn't read the cards again. */
+const readTexts = new WeakMap();
+
+/**
+ * Every Strategy card's own words, from the GC's import of the rulebook (module/importer/). Nothing of them is part of
+ * the system (docs/LEGAL.md). Empty without an import.
+ * @returns {Promise<Map<string, import("../rules/strategy-cards.js").CardWords>>} By "conflict.key".
+ */
+export async function strategyTexts() {
+	const entries = await bookText();
+	if (!entries.size) return new Map();
+	if (!readTexts.has(entries)) {
+		const uuids = await strategyUuids();
+		readTexts.set(entries, cardWords(STRATEGIES.flatMap(({ conflict, key, advantages }) => {
+			const text = entries.get(`strategies.${uuids.get(`${conflict}.${key}`)?.split(".").at(-1)}`)?.text;
+			return text ? [{ conflict, key, advantages, text }] : [];
+		})));
+	}
+	return readTexts.get(entries);
 }

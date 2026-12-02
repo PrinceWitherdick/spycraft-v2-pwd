@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { STRATEGIES } from "../../module/rules/conflict-strategies.js";
-import { STRATEGY_CARD_PAGES, matchStrategyCards, readStrategyCards } from "../../module/rules/strategy-cards.js";
+import { STRATEGY_CARD_PAGES, cardParagraphs, cardParts, cardWords, matchStrategyCards, readStrategyCards } from "../../module/rules/strategy-cards.js";
 
 /**
  * Made-up strategy cards in pdf.js's shape. Every word on them is invented;
@@ -134,5 +134,53 @@ describe("matchStrategyCards", () => {
 	it("covers every page the Strategies cite", () => {
 		const pages = STRATEGIES.map((row) => row.page);
 		expect(STRATEGY_CARD_PAGES).toEqual({ first: Math.min(...pages), last: Math.max(...pages) });
+	});
+});
+
+// The cards' words are invented here too.
+describe("cardParts", () => {
+	it("splits a card into its flavor and its Advantages", () => {
+		expect(cardParts("You wobble with style. Advantages\n\nLead: The widget moves.\n\nPublic Support: Everyone claps.", ["lead", "publicSupport"])).toEqual({
+			special: "", flavor: "You wobble with style.", advantages: { lead: "The widget moves.", publicSupport: "Everyone claps." }, ability: ""
+		});
+	});
+
+	it("takes the Special line off the flavor, however its lines were read", () => {
+		const parts = cardParts("Special: The widget\n\nspins twice.\n\nYou spin it.\n\nAdvantages\n\nLead†: It moves.", ["lead"]);
+		expect(parts).toMatchObject({ special: "The widget spins twice.", flavor: "You spin it.", advantages: { lead: "It moves." } });
+	});
+
+	it("keeps an Advantage's later paragraphs and bullets with it", () => {
+		const { advantages } = cardParts("Flavor. Advantages\n\nSlip: Pick one.\n\n• A widget.\n\n• A gizmo.\n\nLead: It moves.", ["slip", "lead"]);
+		expect(advantages).toEqual({ slip: "Pick one.\n\n• A widget.\n\n• A gizmo.", lead: "It moves." });
+		expect(cardParagraphs(advantages.slip)).toEqual([{ text: "Pick one.", bullet: false }, { text: "A widget.", bullet: true }, { text: "A gizmo.", bullet: true }]);
+	});
+
+	it("leaves out an Advantage the Strategy doesn't offer, and one the card doesn't print", () => {
+		expect(cardParts("Flavor. Advantages\n\nLead: It moves.\n\nStress: It frets.\n\nAnd frets.", ["lead", "shred"]).advantages).toEqual({ lead: "It moves." });
+	});
+
+	it("takes a class ability's Strategy whole", () => {
+		expect(cardParts("Flavor. Advantages\n\nSpend a widget.", "any")).toEqual({ special: "", flavor: "Flavor.", advantages: {}, ability: "Spend a widget." });
+	});
+
+	it("has nothing for a text that isn't a card's", () => {
+		expect(cardParts("Nothing of the kind.", ["lead"])).toEqual({ special: "", flavor: "", advantages: {}, ability: "" });
+		expect(cardParts("Advantages\n\nLead: It moves.", ["lead"])).toMatchObject({ flavor: "", advantages: { lead: "It moves." } });
+	});
+});
+
+describe("cardWords", () => {
+	const card = (conflict, key, text) => ({ conflict, key, advantages: ["lead"], text: `Flavor. Advantages\n\nLead: ${text}` });
+
+	it("completes a text cut short from the same conflict's other cards", () => {
+		const words = cardWords([card("chase", "a", "The widget moves and"), card("chase", "b", "The widget moves and stops."), card("hacking", "c", "The widget moves and")]);
+		expect(words.get("chase.a").advantages.lead).toBe("The widget moves and stops.");
+		expect(words.get("hacking.c").advantages.lead).toBe("The widget moves and");
+	});
+
+	it("keeps a card's own shorter wording", () => {
+		const words = cardWords([card("chase", "a", "It moves."), card("chase", "b", "It moves. It stops.")]);
+		expect(words.get("chase.a").advantages.lead).toBe("It moves.");
 	});
 });

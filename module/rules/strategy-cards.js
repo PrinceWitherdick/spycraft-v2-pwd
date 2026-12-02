@@ -9,7 +9,7 @@
  * above it, its name is the tall text at its top, and the rest is its body.
  */
 import { linesToText, normalizeName, pageLines, withoutWatermark } from "./book-text.js";
-import { CONFLICT_KEYS } from "./conflicts.js";
+import { ADVANTAGES, CONFLICT_KEYS } from "./conflicts.js";
 
 /** The pages the cards are printed on. */
 export const STRATEGY_CARD_PAGES = Object.freeze({ first: 478, last: 493 });
@@ -22,6 +22,9 @@ export const CARD_HEIGHT = 240;
 
 /** Text at least this tall is a card's name or foot; its body is set at 5–7 points. */
 export const CARD_NAME_HEIGHT = 9;
+
+/** Every Advantage's name, as normalizeName writes it. */
+const ADVANTAGE_NAMES = new Set(ADVANTAGES.map(normalizeName));
 
 /** Anything this tall is decoration across the page, not a card's. */
 const DECORATION_HEIGHT = 30;
@@ -124,4 +127,80 @@ export function matchStrategyCards(cards, entries) {
 		found[entry.key] = { page: best.card.page, text: best.card.text };
 	}
 	return { found, missing };
+}
+
+/**
+ * A card's own words, as the import read them: an Advantage's text may run to several paragraphs.
+ * @typedef {object} CardWords
+ * @property {string} special The Special line, without its label.
+ * @property {string} flavor
+ * @property {Record<string, string>} advantages Each Advantage's text, by key.
+ * @property {string} ability A class ability's Strategy's text, in place of Advantages.
+ */
+
+/** Where a card's Advantages start: the word alone, or closing the flavor's last line. */
+const ADVANTAGES_START = /(?:^|\s)Advantages(?=\n\n|$)/;
+
+/** An Advantage's lead-in, with the table's footnote marks. */
+const LEAD_IN = /^([A-Z][A-Za-z ]*?)[\s†‡∆*]*:\s*/;
+
+/**
+ * A card's imported text in its parts.
+ * @param {string} text readStrategyCards' text.
+ * @param {string[]|"any"} advantages The Strategy's Advantage keys, or "any" for a class ability's.
+ * @returns {CardWords}
+ */
+export function cardParts(text, advantages) {
+	const words = { special: "", flavor: "", advantages: {}, ability: "" };
+	const start = ADVANTAGES_START.exec(text ?? "");
+	if (!start) return words;
+	// The head's lines may have been read as paragraphs of their own, so they're run together; Special is one sentence.
+	const head = text.slice(0, start.index).replace(/\s+/g, " ").trim();
+	const special = /^Special:\s*(.*?[.!?])(?:\s+|$)(.*)$/.exec(head);
+	words.special = special?.[1] ?? "";
+	words.flavor = special ? special[2] : head;
+	// The times sign's glyph reads as a yen sign.
+	const paragraphs = text.slice(start.index + start[0].length).replace(/(\d) ¥ /g, "$1 × ").split(/\n\n+/).map((part) => part.trim()).filter(Boolean);
+	if (advantages === "any") return { ...words, ability: paragraphs.join("\n\n") };
+	const keys = new Map(advantages.map((key) => [normalizeName(key), key]));
+	let current = "";
+	for (const paragraph of paragraphs) {
+		const lead = LEAD_IN.exec(paragraph);
+		const key = lead && keys.get(normalizeName(lead[1]));
+		// A lead-in the Strategy doesn't offer starts something that isn't shown (Fluster's card, against Table 6.5).
+		if (key || (lead && ADVANTAGE_NAMES.has(normalizeName(lead[1])))) current = key ?? "";
+		if (key) words.advantages[key] = paragraph.slice(lead[0].length);
+		else if (current) words.advantages[current] += `\n\n${paragraph}`;
+	}
+	return words;
+}
+
+/**
+ * Every imported card's words. A text cut short in print is completed from another of its conflict's cards that has
+ * the same Advantage in full.
+ * @param {{conflict: string, key: string, advantages: string[]|"any", text: string}[]} cards
+ * @returns {Map<string, CardWords>} By "conflict.key".
+ */
+export function cardWords(cards) {
+	const read = cards.map(({ conflict, key, advantages, text }) => ({ conflict, key, words: cardParts(text, advantages) }));
+	const texts = {};
+	for (const { conflict, words } of read) {
+		for (const [key, text] of Object.entries(words.advantages)) (texts[`${conflict}.${key}`] ??= new Set()).add(text);
+	}
+	for (const { conflict, words } of read) {
+		for (const [key, text] of Object.entries(words.advantages)) {
+			const whole = /[.!?)”]$/.test(text) ? null : [...texts[`${conflict}.${key}`]].find((other) => other !== text && other.startsWith(text));
+			if (whole) words.advantages[key] = whole;
+		}
+	}
+	return new Map(read.map(({ conflict, key, words }) => [`${conflict}.${key}`, words]));
+}
+
+/**
+ * A text's paragraphs, each with whether it's a bulleted one.
+ * @param {string} text
+ * @returns {{text: string, bullet: boolean}[]}
+ */
+export function cardParagraphs(text) {
+	return text.split(/\n\n+/).filter(Boolean).map((part) => ({ text: part.replace(/^•\s*/, ""), bullet: part.startsWith("•") }));
 }

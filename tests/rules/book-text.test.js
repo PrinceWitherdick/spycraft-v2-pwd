@@ -4,6 +4,7 @@ import {
 	clearPaper,
 	RECORD_LOGO,
 	findEntries,
+	linesIn,
 	linesToText,
 	missingLandmarks,
 	nameAliases,
@@ -11,6 +12,7 @@ import {
 	normalizeName,
 	paintedImages,
 	pageLines,
+	pageRange,
 	pageStarts,
 	portraitFor,
 	rgbaPixels,
@@ -293,6 +295,15 @@ describe("helpers", () => {
 
 	it("checks the landmarks", () => {
 		expect(missingLandmarks(new Map([[29, [{ text: "Table 1.3: made up" }]]]))).toEqual([442, 459]);
+	});
+
+	it("lists a range's pages and gathers their lines", () => {
+		expect(pageRange({ first: 7, last: 9 })).toEqual([7, 8, 9]);
+		expect(pageRange({ first: 7, last: 7 })).toEqual([7]);
+		const pages = new Map([[7, [{ text: "a" }]], [9, [{ text: "b" }, { text: "c" }]]]);
+		expect(linesIn(pages, { first: 7, last: 9 }).map((line) => line.text)).toEqual(["a", "b", "c"]);
+		expect(linesIn(pages, [9, 7]).map((line) => line.text)).toEqual(["b", "c", "a"]);
+		expect(linesIn(pages, [8])).toEqual([]);
 	});
 });
 

@@ -1,10 +1,11 @@
 import { buildConflict, sideModifiers, sideStrategies } from "../actions/conflict.js";
 import { keyOptions, signed, t } from "../i18n.js";
+import { followBookText } from "../importer/book-text.js";
 import { CONFLICT_KEYS } from "../rules/conflicts.js";
 import { handOrder } from "../rules/conflict-view.js";
 import { PRACTICE_ROLES, practiceSides } from "../rules/conflict-record.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
-import { strategyCardContext, strategyUuids } from "./strategy-card.js";
+import { strategyCardContext, strategyTexts, strategyUuids } from "./strategy-card.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -58,6 +59,9 @@ export class StrategyHand extends HandlebarsApplicationMixin(ApplicationV2) {
 	/** What the hand is shown for. */
 	#choice = { type: "chase", role: "predator", vehicle: "", hideBlocked: false };
 
+	/** Stops redrawing on new book text, while the window is closed. @type {(() => void)|null} */
+	#bookTextOff = null;
+
 	/** @override */
 	get title() {
 		return t("spycraft.conflict.practice.titleFor", { name: this.actor?.name ?? "" });
@@ -76,12 +80,12 @@ export class StrategyHand extends HandlebarsApplicationMixin(ApplicationV2) {
 		const chosenVehicle = type === "chase" && vehicles.some((actor) => actor.uuid === vehicle) ? vehicle : "";
 		const conflict = buildConflict({ type, name: "", sides: practiceSides(role, this.actor.uuid, chosenVehicle) });
 		const key = role === "prey" ? "b" : "a";
-		const uuids = await strategyUuids();
+		const [uuids, texts] = await Promise.all([strategyUuids(), strategyTexts()]);
 		const cards = sideStrategies(conflict, key).map(({ strategy, met, terms }) => {
 			const picked = { ...conflict, strategies: { ...conflict.strategies, [key]: strategy.key } };
 			const { modifier } = sideModifiers(picked, key);
 			return {
-				...strategyCardContext(strategy, { terms, met, compact: true, uuid: uuids.get(`${type}.${strategy.key}`) ?? "" }),
+				...strategyCardContext(strategy, { terms, met, texts, uuid: uuids.get(`${type}.${strategy.key}`) ?? "" }),
 				roundTotal: signed(modifier)
 			};
 		});
@@ -100,6 +104,22 @@ export class StrategyHand extends HandlebarsApplicationMixin(ApplicationV2) {
 			covers: (conflict.sides[key].covers ?? []).join(", ")
 		});
 		return context;
+	}
+
+	/**
+	 * The cards hold the book's text where the GC imported it, so new text redraws them.
+	 * @override
+	 */
+	async _onFirstRender(context, options) {
+		await super._onFirstRender(context, options);
+		this.#bookTextOff = followBookText(this);
+	}
+
+	/** @override */
+	_onClose(options) {
+		super._onClose(options);
+		this.#bookTextOff?.();
+		this.#bookTextOff = null;
 	}
 
 	/** @override */

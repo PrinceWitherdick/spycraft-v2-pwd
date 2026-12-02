@@ -42,7 +42,7 @@ import { contactContext, subplotContext } from "./dossier-context.js";
 import { EditModeMixin } from "./edit-mode.js";
 import { featTreeLabel } from "./feat-labels.js";
 import { chosenLabel, classFacts, contactFacts, featFacts, fittedTo, gearFacts, ownedFacts, subplotFacts } from "./item-facts.js";
-import { strategyCardContext } from "../apps/strategy-card.js";
+import { strategyCardContext, strategyTexts } from "../apps/strategy-card.js";
 import { FeatTreeApp } from "../apps/FeatTreeApp.js";
 import { strategiesFor } from "../rules/conflict-strategies.js";
 import { CONFLICT_KEYS } from "../rules/conflicts.js";
@@ -228,7 +228,7 @@ export class SpycraftItemSheet extends EditModeMixin(HandlebarsApplicationMixin(
 		if (GEAR_TYPES.includes(item.type)) context.gear = this.#gearContext();
 		if (item.type === "subplot") context.subplot = subplotContext(item);
 		if (item.type === "contact") context.contact = contactContext(item);
-		if (item.type === "strategy") Object.assign(context, this.#strategyContext());
+		if (item.type === "strategy") Object.assign(context, this.#strategyContext(await strategyTexts()));
 		if (!this.editMode) context.read = this.#readContext(context);
 		return context;
 	}
@@ -304,13 +304,18 @@ export class SpycraftItemSheet extends EditModeMixin(HandlebarsApplicationMixin(
 		if (play === "setDeadline" || play === "clearDeadline") await setDoomDeadline(this.item, play === "clearDeadline");
 	}
 
-	/** A Strategy's card, read from the rules row it names, and the choices that link it to one. */
-	#strategyContext() {
+	/**
+	 * A Strategy's card, read from the rules row it names, and the choices that link it to one.
+	 * @param {Map<string, object>} texts The cards' words from the GC's import.
+	 */
+	#strategyContext(texts) {
 		const system = this.item.system;
 		return {
-			card: system.rules ? strategyCardContext(system.rules) : null,
+			card: system.rules ? strategyCardContext(system.rules, { texts }) : null,
 			// The compendium's summary says what the card shows; a copy that can be edited keeps its notes in view.
 			summaryOnCard: Boolean(system.rules) && !this.isEditable,
+			// The card carries the book's own words once they're imported, so "From the book" would say them twice.
+			...(system.rules && texts.has(`${system.rules.conflict}.${system.rules.key}`) ? { bookText: null } : {}),
 			strategyRules: {
 				conflicts: CONFLICT_KEYS.map((key) => ({ value: key, label: t(`spycraft.conflict.types.${key}`) })),
 				keys: strategiesFor(system.conflict).map((row) => ({ value: row.key, label: t(`spycraft.conflict.strategies.${row.key}`) }))
@@ -433,7 +438,7 @@ export class SpycraftItemSheet extends EditModeMixin(HandlebarsApplicationMixin(
 			optics: actor && item.type === "gear" && system.itemKind === "goggles"
 				? GOGGLE_OPTICS.map((value) => ({ value, label: t(`spycraft.fieldGear.optic.${value}`), selected: system.optics?.has(value) }))
 				: null,
-			under: actor && item.type === "armor"
+			under: actor && (item.type === "armor" || ["hidden", "seen"].includes(system.concealment?.state))
 				? COVER_LAYERS.map((value) => ({ value, label: t(`spycraft.fieldGear.layers.${value || "none"}`) }))
 				: null
 		};

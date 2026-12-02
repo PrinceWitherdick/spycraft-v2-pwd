@@ -846,6 +846,21 @@ export function sourcePage(source) {
 	return match ? Number(match[1]) : null;
 }
 
+/**
+ * Every page number from a range's first to its last, both included.
+ * @param {{first: number, last: number}} range
+ * @returns {number[]}
+ */
+export const pageRange = ({ first, last }) => Array.from({ length: last - first + 1 }, (_, i) => first + i);
+
+/**
+ * The lines read from some pages, in page order; a page that wasn't read adds none.
+ * @param {Map<number, Line[]>} pages
+ * @param {number[]|{first: number, last: number}} range Page numbers, or a range of them.
+ * @returns {Line[]}
+ */
+export const linesIn = (pages, range) => (Array.isArray(range) ? range : pageRange(range)).flatMap((number) => pages.get(number) ?? []);
+
 /*
  * Pictures. Most of the book's are frames behind tables and sidebars, or
  * scenes that aren't about any one entry; the pictures of weapons on the
