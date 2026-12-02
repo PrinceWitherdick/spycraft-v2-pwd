@@ -67,8 +67,8 @@ const api = () => foundry.applications.api.DialogV2;
 
 /**
  * A DialogV2 call's options, styled, and kept in front of the window it's opened from (module/apps/window-owner.js):
- * the one given, or else the window in front as it opens, found before the dialog takes the front itself. Styling
- * still follows the window given alone.
+ * the one given, or else the window in front as it opens, found before the dialog takes the front itself. It's drawn
+ * in that window's colour scheme, so Rest from a paper agent file opens light in a dark Foundry (M198).
  * @param {object} [options]
  * @param {ApplicationV2} [app]
  * @returns {object}
@@ -77,7 +77,7 @@ function owned(options = {}, app) {
 	const owner = ownerNow(app);
 	const render = options.render;
 	return {
-		...styled(options, app),
+		...styled(options, owner ?? app),
 		render: (event, dialog) => {
 			// Each redraw asks again; adopting twice is a no-op.
 			adopt(owner, dialog);

@@ -2,13 +2,13 @@
  * Gear (milestone M4): the Gear tab's mission picks against the class codes and Charisma, the
  * Reserve, upgrade trades, split and traded-down picks, Common Items and Possessions; worn armor on
  * Defense, Speed, the armor check penalty and Reflex; weight and load; Request and Gear checks; and
- * the GC panel's new mission, Caliber rise and end of mission. Items come from the compendiums.
+ * Game Control's new mission, Caliber rise and end of mission (its Mission page). Items come from the compendiums.
  */
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { grantCaliberRise } from "../../module/actions/gear.js";
 import { previewCheck } from "../../module/actions/check.js";
 import { answerDialog, describe, expect, giveItems, it, makeActor, renderSheet, waitFor } from "./harness.js";
-import { itemForm, change, fillNext, find, loc, makePlayer, pause, redraw, rendered, setSetting, setting, sheetOn as sheetOnTab, warnedBy, warningKeys, withDice } from "./helpers.js";
+import { itemForm, change, closeGameControl, fillNext, find, loc, makePlayer, openGameControl, pause, redraw, rendered, setSetting, setting, sheetOn as sheetOnTab, warnedBy, warningKeys, withDice } from "./helpers.js";
 import { checkSheet, expectClean } from "./sheet-checks.js";
 
 /**
@@ -415,15 +415,14 @@ describe("gear", () => {
 		const [rifle] = await giveItems(actor, "weapons", "AI AW, 7.62×51mm NATO");
 		await rifle.update({ "system.pick.source": "mission" });
 		expect(actor.system.loadout.tooHigh).toEqual([rifle.id]);
-		const panel = await game.system.api.openGcDice();
-		await waitFor(() => panel.rendered, { message: "the GC dice panel" });
+		const panel = await openGameControl("mission");
 		fillNext({ caliber: 3 });
-		panel.element.querySelector("[data-action=newMission]").click();
+		panel.element.querySelector(".tab[data-tab=mission] [data-action=newMission]").click();
 		await waitFor(() => setting("missionCaliber") === 3, { message: "the new Caliber" });
 		// Agents check their gear against it straight away.
 		await waitFor(() => actor.system.loadout.missionCaliber === 3, { message: "the agent to follow" });
 		expect(actor.system.loadout.tooHigh).toEqual([]);
-		await panel.close({ animate: false });
+		await closeGameControl(panel);
 	});
 
 	it("gives every player's agent Reserve when the Caliber rises", async () => {
@@ -433,9 +432,8 @@ describe("gear", () => {
 		const actor = await soldier({ levels: 1 });
 		await actor.update({ [`ownership.${user.id}`]: CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER });
 		const loner = await soldier({ levels: 1, name: "Smoke Loner" });
-		const panel = await game.system.api.openGcDice();
-		await waitFor(() => panel.rendered, { message: "the GC dice panel" });
-		panel.element.querySelector("[data-action=raiseCaliber]").click();
+		const panel = await openGameControl("mission");
+		panel.element.querySelector(".tab[data-tab=mission] [data-action=raiseCaliber]").click();
 		await waitFor(() => setting("missionCaliber") === 2, { message: "the Caliber to rise" });
 		// 1 Reserve pick and 3 Reserve Common Items a step (p223), and 2 dice for the GC (p400).
 		await waitFor(() => actor.system.gear.reserve.bonusPicks === 1, { message: "the bonus pick" });
@@ -447,7 +445,7 @@ describe("gear", () => {
 		expect(actor.system.gear.reserve.bonusItems).toBe(9);
 		// Bonus Reserve doesn't count against the Wisdom limit.
 		expect(warningKeys(actor)).not.toContain("spycraft.warnings.reserveOver");
-		await panel.close({ animate: false });
+		await closeGameControl(panel);
 	});
 
 	it("returns mission gear at the end of the mission", async () => {
@@ -466,10 +464,9 @@ describe("gear", () => {
 			"system.gear.missionItems": ["Rope"],
 			"system.gear.commonItems": ["Wallet"]
 		});
-		const panel = await game.system.api.openGcDice();
-		await waitFor(() => panel.rendered, { message: "the GC dice panel" });
+		const panel = await openGameControl("mission");
 		answerDialog(() => "yes");
-		panel.element.querySelector("[data-action=endMission]").click();
+		panel.element.querySelector(".tab[data-tab=mission] [data-action=endMission]").click();
 		// The mission pick and the upgrade in it go back (p214, p224); Possessions and found gear stay.
 		await waitFor(() => !actor.items.has(mission.id), { message: "the mission gear to go" });
 		expect(actor.items.has(barrel.id), "the upgrade goes with its item").toBe(false);
@@ -480,7 +477,7 @@ describe("gear", () => {
 		expect(actor.system.gear.reserve.items).toBe(0);
 		expect(actor.system.gear.teamPick).toBe("");
 		expect([...actor.system.gear.commonItems]).toEqual(["Wallet"]);
-		await panel.close({ animate: false });
+		await closeGameControl(panel);
 	});
 
 	it("renders a full loadout from every gear compendium cleanly", async () => {

@@ -5,7 +5,7 @@
  */
 import { answerDialog, describe, expect, it, makeActor, renderSheet, waitFor } from "./harness.js";
 import { ownerOf } from "../../module/apps/window-owner.js";
-import { spycraftDialog } from "../../module/dialogs.js";
+import { schemeOf, spycraftDialog } from "../../module/dialogs.js";
 
 /** The classes of the next dialog, answered with the button given (the default one if none). */
 function nextDialogClasses(action) {
@@ -64,6 +64,24 @@ describe("dialogs", () => {
 		expect(seen.afterRaise, "in front after the sheet is raised").toBe(true);
 		expect(seen.afterClick, "in front after the sheet is clicked").toBe(true);
 		await sheet.close({ animate: false });
+	});
+
+	it("a dialog that names no window takes the colour scheme of the sheet in front, and so does the next (M198)", async () => {
+		const actor = await makeActor("agent", { name: "Smoke themed dialog agent" });
+		const sheet = await renderSheet(actor);
+		const other = schemeOf(null) === "dark" ? "light" : "dark";
+		sheet.element.classList.remove("theme-light", "theme-dark");
+		sheet.element.classList.add("themed", `theme-${other}`);
+		sheet.bringToFront();
+		for (const which of ["the first", "one asked as the first closes"]) {
+			const seen = nextDialogClasses("yes");
+			await spycraftDialog.confirm({ window: { title: "Smoke themed dialog" }, content: "<p>Smoke</p>" });
+			expect(seen.classes, which).toContain(`theme-${other}`);
+		}
+		await sheet.close({ animate: false });
+		const seen = nextDialogClasses("yes");
+		await spycraftDialog.confirm({ window: { title: "Smoke themed dialog" }, content: "<p>Smoke</p>" });
+		expect(seen.classes, "with the sheet closed").not.toContain(`theme-${other}`);
 	});
 
 	it("ending a combat asks in the system's look", async () => {

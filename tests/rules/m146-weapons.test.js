@@ -182,4 +182,17 @@ describe("the day/night sight (p318, p319)", () => {
 		expect(ignored(true, "dim")).toBeUndefined();
 		expect(ignored(true, "bright")).toBeUndefined();
 	});
+
+	it("a plain night vision sight magnifies only while it works, the Javelin's built-in one too (p319; M198)", () => {
+		const weapon = { id: "rifle", type: "weapon", name: "Rifle", rules: [], carried: true, category: "assaultRifle", ready: "drawn" };
+		const ignoredBy = (items, light) => ruleEffects(sourceRules(heldGear(items)), "attack", { weapon: { id: "rifle" }, aimed: true, light }).effects.ignoredIncrements;
+		for (const [file, increments] of [["1-5x-4x", [2]], ["4-1x-8x", [2, 4]], ["8-1x-16x", [3, 5, 7]]]) {
+			const upgrade = { id: "s", type: "upgrade", name: "Sight", rules: rulesOf("upgrades", `sight-night-vision-${file}`), carried: true, installedIn: "rifle" };
+			for (const light of ["none", "faint"]) expect(ignoredBy([weapon, upgrade], light), `${file} ${light}`).toEqual(increments);
+			for (const light of ["dim", "moderate", "bright"]) expect(ignoredBy([weapon, upgrade], light), `${file} ${light}`).toBeUndefined();
+		}
+		const javelin = [{ ...weapon, rules: rulesOf("weapons", "raytheon-javelin-cal5") }];
+		expect(ignoredBy(javelin, "bright"), "its telescopic sight").toEqual([2]);
+		expect(ignoredBy(javelin, "faint")).toEqual(expect.arrayContaining([3, 5, 7]));
+	});
 });

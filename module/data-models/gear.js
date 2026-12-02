@@ -26,7 +26,7 @@ import { parseRange } from "../rules/combat.js";
 import { itemCondition, qualitySaveBonus } from "../rules/damage.js";
 import { chargeTriggers, detonatorOf, directional, explosiveForm } from "../rules/explosives.js";
 import { READINESS } from "../rules/readiness.js";
-import { COVER_LAYERS, GOGGLE_OPTICS, armorConcealment, weaponHandling } from "../rules/field-gear.js";
+import { COVER_LAYERS, GOGGLE_OPTICS, armorConcealment, upgradedNoticeDc, weaponHandling } from "../rules/field-gear.js";
 import { weaponQuirks } from "../rules/weapon-quirks.js";
 import { ASIDE_FLAG, CONFRONT_FLAG, awayRecord, polishLapsed } from "../rules/own-gear.js";
 import { markedIn } from "../rules/epochs.js";
@@ -401,11 +401,15 @@ class GearItemModel extends foundry.abstract.TypeDataModel {
 	 * @returns {{name: string, rules: object[]}[]}
 	 */
 	get installedUpgrades() {
+		return this.installedUpgradeItems.map(upgradeWithRules);
+	}
+
+	/** @returns {Item[]} The intact upgrade Items installed in this item on its owner. */
+	get installedUpgradeItems() {
 		const id = this.parent?.id;
 		const items = this.parent?.parent?.items;
 		if (!id || !items) return [];
-		return items.filter((item) => item.type === "upgrade" && item.system.installedIn === id && item.system.condition === "intact")
-			.map((item) => ({ name: item.name, rules: fittedRules(item.system.rules, item.system.foreign) }));
+		return items.filter((item) => item.type === "upgrade" && item.system.installedIn === id && item.system.condition === "intact");
 	}
 
 	/** The category this item's pick counts against (p213). */
@@ -450,6 +454,13 @@ class GearItemModel extends foundry.abstract.TypeDataModel {
 		this.standingCost = parseStandingCost(this.reputation);
 	}
 }
+
+/**
+ * An installed upgrade as its effects read it: its name and its rules, as fitted (module/rules/gear-rules.js).
+ * @param {Item} item
+ * @returns {{name: string, rules: object[]}}
+ */
+const upgradeWithRules = (item) => ({ name: item.name, rules: fittedRules(item.system.rules, item.system.foreign) });
 
 /**
  * An item's carried weight as its upgrades' weight rules leave it (p287, p318–321).
@@ -965,7 +976,8 @@ export class ArmorModel extends GearItemModel {
 		super.prepareDerivedData();
 		deriveArmorColumns(this);
 		// Weight reduction lightens it (p287).
-		const installed = this.installedUpgrades;
+		const upgrades = this.installedUpgradeItems;
+		const installed = upgrades.map(upgradeWithRules);
 		if (installed.some((upgrade) => upgrade.rules.length)) applyUpgradeWeight(this, upgradeEffects(installed, { caliber: this.caliber }));
 		// A sealed suit's air, and while it's breached, what's left of its protection (p286).
 		const sealed = sealedSuit({ rules: this.rules, breach: this.breach, airUsed: this.airUsed, dr: this.dr, resistanceList: this.resistanceList });
@@ -978,8 +990,15 @@ export class ArmorModel extends GearItemModel {
 		// adjusted: the loadout halves that together with the upgrades built into it (module/rules/gear.js).
 		this.buckledDr = this.dr;
 		if (this.unbuckled && this.dr) this.dr = unbuckledDr(this.dr);
-		// Whether it shows under what's worn over it, and the Notice/Search DC to spot it (p227).
-		this.concealment = armorConcealment({ noticeDc: this.noticeDc, armorType: this.armorType, under: this.under });
+		// Whether it shows under what's worn over it, and the Notice/Search DC to spot it (p227), with the upgrades built
+		// into it (Table 4.14, p235; M198).
+		// Personal tailoring fitted to someone else gives none of its columns (p287), as in the loadout. Read from source
+		// data, since the upgrades may not be prepared yet.
+		const noticeDcs = upgrades
+			.filter(({ system }) => !system.slot && !(system.foreign && upgradeEffects([], { own: system._source.rules ?? [] }).fittedWearer))
+			.map((item) => item.system.noticeDc);
+		this.spotColumn = upgradedNoticeDc(this.noticeDc, noticeDcs);
+		this.concealment = armorConcealment({ noticeDc: this.spotColumn, armorType: this.armorType, under: this.under });
 		applyMiniature(this);
 	}
 }
@@ -1004,6 +1023,8 @@ export class UpgradeModel extends GearItemModel {
 			// Armor upgrades worn on their own: the slot they take, and on an agent, whether they're worn.
 			slot: new fields.StringField({ required: true, blank: true, initial: "", choices: ["", ...ARMOR_SLOTS] }),
 			worn: new fields.BooleanField({ required: true, initial: false }),
+			// Those worn on their own: what's worn over them to hide them (p227; M198).
+			under: new fields.StringField({ required: true, blank: true, initial: "", choices: COVER_LAYERS }),
 			// Upgrades aren't bound to the mission's Caliber (p214).
 			caliber: countField({ initial: 0, max: 5 }),
 			target: new fields.StringField({ required: true, initial: "weapon", choices: UPGRADE_TARGETS }),
@@ -1077,6 +1098,8 @@ export class UpgradeModel extends GearItemModel {
 	prepareDerivedData() {
 		super.prepareDerivedData();
 		if (this.target === "armor") deriveArmorColumns(this);
+		// Protective gear worn on its own has a Notice/Search DC of its own (Table 4.14, p235; M198).
+		this.concealment = this.target === "armor" && this.slot ? armorConcealment({ noticeDc: this.noticeDc, under: this.under }) : null;
 		// A detonator or blasting cap of Table 4.61, from its name (p276, p315); null for any other upgrade.
 		this.detonator = detonatorOf(this.parent?.name);
 	}

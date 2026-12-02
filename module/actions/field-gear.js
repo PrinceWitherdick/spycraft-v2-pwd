@@ -27,7 +27,7 @@ import { healTracks, postResult } from "./check-results.js";
 import { addStatus, removeStatuses, stabilize } from "./conditions.js";
 import { epochs } from "./feat-rules.js";
 import { startLight } from "./hazards.js";
-import { combatantOf } from "./initiative.js";
+import { spendInFight } from "./initiative.js";
 import { sceneDarkness } from "./map-reading.js";
 import { targetedActor } from "./scene.js";
 
@@ -57,19 +57,6 @@ const QUERY = `${SYSTEM_ID}.fieldGear`;
 const ANCHORED_FLAG = "anchored";
 const REELING_FLAG = "reeling";
 const SKIN_FLAG = "liquidSkin";
-
-/**
- * Count an action against a character's round, in a started fight only.
- * @param {Actor} actor
- * @param {"free"|"half"|"full"} time
- * @returns {Promise<boolean>} Whether it was counted.
- */
-async function spend(actor, time) {
-	if (!combatantOf(actor)?.combat?.started) return false;
-	const { takeAction } = await import("./combat-actions.js");
-	await takeAction(actor, time);
-	return true;
-}
 
 /**
  * Use one of an item's count up: the quantity drops by 1, and the last one goes.
@@ -146,7 +133,7 @@ async function applyMedical(item) {
 	if (reason) return warn(reason, { name: patient.name, item: item.name });
 	const lines = await askOrRun(QUERY, answer, { action: "treat", item: item.uuid, patient: patient.uuid, kind }, { local: patient.isOwner });
 	if (!lines) return;
-	await spend(actor, "half");
+	await spendInFight(actor, "half");
 	await useOne(item);
 	await postResult(actor, item.name, [t("spycraft.fieldGear.applied", { name: actor.name, item: item.name, patient: patient.name }), ...lines]);
 }
@@ -221,7 +208,7 @@ function rangedBonus(actor) {
 async function fireGrapple(item) {
 	const actor = item.parent;
 	if (!actor?.isOwner) return;
-	await spend(actor, "full");
+	await spendInFight(actor, "full");
 	const roll = await new Roll(`1d20 + ${rangedBonus(actor)}`).evaluate();
 	const anchored = roll.total >= GRAPPLE_GUN.dc;
 	await item.update({ [`flags.${SYSTEM_ID}.${ANCHORED_FLAG}`]: anchored, [`flags.${SYSTEM_ID}.${REELING_FLAG}`]: 0 });
@@ -237,7 +224,7 @@ async function fireGrapple(item) {
 async function reelGrapple(item) {
 	const actor = item.parent;
 	if (!actor?.isOwner) return;
-	const fighting = await spend(actor, "full");
+	const fighting = await spendInFight(actor, "full");
 	const left = fighting ? Math.max(0, (item.getFlag(SYSTEM_ID, REELING_FLAG) || reelActions(kindOf(item))) - 1) : 0;
 	await item.update({ [`flags.${SYSTEM_ID}.${REELING_FLAG}`]: left, [`flags.${SYSTEM_ID}.${ANCHORED_FLAG}`]: left > 0 });
 	await postResult(actor, item.name, [left
@@ -252,7 +239,7 @@ async function reelGrapple(item) {
 async function runWinch(item) {
 	const actor = item.parent;
 	if (!actor?.isOwner) return;
-	await spend(actor, "free");
+	await spendInFight(actor, "free");
 	await postResult(actor, item.name, [t("spycraft.fieldGear.winch", { name: actor.name, feet: GRAPPLE_GUN.winchFeet })]);
 }
 
@@ -300,7 +287,7 @@ async function useGear(item) {
 	const actor = item.parent;
 	if (!actor?.isOwner || !usedInHand(item)) return;
 	const inUse = item.system.ready === "drawn";
-	await spend(actor, "half");
+	await spendInFight(actor, "half");
 	await item.update({ "system.ready": inUse ? "stowed" : "drawn" });
 	await postResult(actor, item.name, [t(inUse ? "spycraft.fieldGear.putAwayDone" : "spycraft.fieldGear.inUseDone", { name: actor.name, item: item.name })]);
 }
@@ -335,7 +322,7 @@ async function shineFlashlight(item) {
 	if (!actor?.isOwner || !isFlashlight(item)) return;
 	const target = targetedActor();
 	if (!target?.system.defense || target === actor) return warn("spycraft.fieldGear.shineTarget");
-	await spend(actor, FLASHLIGHT.time);
+	await spendInFight(actor, FLASHLIGHT.time);
 	const roll = await new Roll(`1d20 + ${rangedBonus(actor)}`).evaluate();
 	const defense = attackDefense(target.system.defense);
 	const hits = flashlightHits({ natural: roll.dice[0]?.total ?? 0, total: roll.total, defense });
@@ -360,7 +347,7 @@ async function workAssembly(weapon) {
 	const actor = weapon.parent;
 	const needed = weapon.system.handling?.assembly ?? 0;
 	if (!actor?.isOwner || !needed) return;
-	const fighting = await spend(actor, "half");
+	const fighting = await spendInFight(actor, "half");
 	const progress = assemblyProgress(needed, fighting ? (weapon.system.assemblySpent ?? 0) + 1 : needed);
 	const assembling = Boolean(weapon.system.apart);
 	if (progress.done) {
@@ -385,9 +372,9 @@ async function workAssembly(weapon) {
  */
 export function hiddenArmor(actor) {
 	const harder = actor?.system?.featEffects?.armorSpotDc ?? [];
-	return (actor?.items ?? []).filter((item) => item.type === "armor" && item.system.worn && spottable(item.system.concealment))
+	return (actor?.items ?? []).filter((item) => ["armor", "upgrade"].includes(item.type) && item.system.worn && spottable(item.system.concealment))
 		.map((item) => ({
-			name: item.name, dc: armorSpotDc(item.system.concealment.dc, item.system.armorType, harder),
+			name: item.name, dc: armorSpotDc(item.system.concealment.dc, item.system.armorType ?? "", harder),
 			disguised: item.system.concealment.state === "disguised"
 		}));
 }
@@ -470,7 +457,7 @@ function fieldPlay(item, { editable, button }) {
 		if (item.system.assemblySpent) lines.push(t("spycraft.fieldGear.progressLine", { spent: item.system.assemblySpent, needed }));
 		if (editable) buttons.push(button("workAssembly", item.system.apart ? "spycraft.fieldGear.assemble" : "spycraft.fieldGear.takeApart", "fa-solid fa-screwdriver-wrench"));
 	}
-	if (item.type === "armor" && item.system.worn && item.system.concealment) {
+	if (["armor", "upgrade"].includes(item.type) && item.system.worn && item.system.concealment) {
 		const concealment = item.system.concealment;
 		if (concealment.state !== "none") lines.push(t(`spycraft.fieldGear.concealment.${concealment.state}`, { dc: concealment.dc ?? "" }));
 	}

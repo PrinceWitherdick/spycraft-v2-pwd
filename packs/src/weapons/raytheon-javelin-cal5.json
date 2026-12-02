@@ -70,8 +70,13 @@
 				],
 				"when": {
 					"item": true,
-					"aimed": true
-				}
+					"aimed": true,
+					"light": [
+						"none",
+						"faint"
+					]
+				},
+				"text": "Night vision working: faint light or darker"
 			},
 			{
 				"id": "upg-sightNightVision81x16x-3",
@@ -84,7 +89,7 @@
 				"text": "Night vision sight: no low-light vision penalties while there's at least dim light; useless in twilight or brighter."
 			}
 		],
-		"rulesVersion": 5
+		"rulesVersion": 6
 	},
 	"effects": [],
 	"folder": "6838aa9cb886d26d",

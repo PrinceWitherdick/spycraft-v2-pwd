@@ -15,6 +15,9 @@ const children = new WeakMap();
 /** Window to the opener that adopted it. */
 const owners = new WeakMap();
 
+/** Window to the opener it had as it closed: core leaves a closed window as the active one. */
+const formerOwners = new WeakMap();
+
 /**
  * Whether `app` is `ancestor` or sits under it in the chain of openers, read through `ownerOf`.
  * Pure, so the rule is tested without Foundry.
@@ -55,6 +58,26 @@ export function raiseOrder(app, childrenOf) {
 	return order;
 }
 
+/**
+ * The nearest window still open from `app` up through the openers closed windows had: a question asked right after
+ * another closes still belongs to the sheet that asked the first (M198).
+ * Pure, so the rule is tested without Foundry.
+ * @template T
+ * @param {T|null|undefined} app
+ * @param {(app: T) => boolean} isOpen
+ * @param {(app: T) => T|undefined} formerOwnerOf
+ * @returns {T|null}
+ */
+export function nearestOpen(app, isOpen, formerOwnerOf) {
+	const seen = new Set();
+	let at = app;
+	while (at && !isOpen(at) && !seen.has(at)) {
+		seen.add(at);
+		at = formerOwnerOf(at);
+	}
+	return at && isOpen(at) ? at : null;
+}
+
 /** @param {unknown} app @returns {boolean} Whether it's a framed window that's drawn. */
 const framed = (app) => app instanceof foundry.applications.api.ApplicationV2 && app.rendered && Boolean(app.hasFrame);
 
@@ -65,8 +88,8 @@ const framed = (app) => app instanceof foundry.applications.api.ApplicationV2 &&
  * @returns {ApplicationV2|null}
  */
 export function ownerNow(app) {
-	const candidate = app ?? ui.activeWindow;
-	return framed(candidate) && !candidate.minimized ? candidate : null;
+	const candidate = nearestOpen(app ?? ui.activeWindow, framed, (closed) => formerOwners.get(closed));
+	return candidate && !candidate.minimized ? candidate : null;
 }
 
 /**
@@ -84,7 +107,9 @@ export function adopt(owner, child) {
 	if (!children.has(owner)) children.set(owner, new Set());
 	children.get(owner).add(child);
 	child.addEventListener?.("close", () => {
-		children.get(owners.get(child))?.delete(child);
+		const last = owners.get(child);
+		children.get(last)?.delete(child);
+		if (last) formerOwners.set(child, last);
 		owners.delete(child);
 	}, { once: true });
 	child.bringToFront();

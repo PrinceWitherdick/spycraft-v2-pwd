@@ -137,6 +137,34 @@ describe("field-gear", () => {
 		expect(report.whisper.length, "for the GC alone").toBeGreaterThan(0);
 	});
 
+	it("armor upgrades change the Notice DC, and protective gear worn on its own has one (Table 4.14, p235; M198)", async () => {
+		releaseTargets();
+		const agent = await agentWithGear([]);
+		const [vest] = await giveItems(agent, "armor", ["Duty vest, Class IIA"]);
+		await vest.update({ "system.worn": true, "system.under": "clothing" });
+		const [plates] = await giveItems(agent, "upgrades", ["Trauma plates"]);
+		await plates.update({ "system.installedIn": vest.id });
+		await waitFor(() => vest.system.concealment.dc === 14, { message: "the plates' −2" });
+		const [tailoring] = await giveItems(agent, "upgrades", ["Personal tailoring"]);
+		await tailoring.update({ "system.installedIn": vest.id });
+		await waitFor(() => vest.system.concealment.dc === 18, { message: "the tailoring's +4" });
+		await tailoring.update({ "system.fittedTo": "someoneElse00000" });
+		await waitFor(() => vest.system.concealment.dc === 14, { message: "none of it, fitted to someone else" });
+		stage("pads worn on their own");
+		const [pads] = await giveItems(agent, "upgrades", ["Knee and elbow pads"]);
+		await pads.update({ "system.worn": true });
+		expect(pads.system.concealment.state, "nothing over them").toBe("seen");
+		const sheet = await renderSheet(pads);
+		expect(sheet.element.querySelector("select[name='system.under']"), "the Worn under select").toBeTruthy();
+		expectClean(sheet.element, "the pads' sheet");
+		await sheet.close();
+		await pads.update({ "system.under": "clothing" });
+		const guard = await makeActor("npc", { system: { category: "special" } });
+		const card = await withDice(everyDie(19), () => rollQuickCheck(guard, { skill: "notice", check: "awareness", attribute: "wis", aimedAt: agent }));
+		const found = (cardState(card).armorSpot?.armor ?? []).map(({ name, dc }) => `${name} ${dc}`).sort();
+		expect(found).toEqual([`${vest.name} 14`, `${pads.name} 16`].sort());
+	});
+
 	it("atropine stabilizes, a blood expander stops bleeding, and liquid skin heals 1d6 then 1d4 (p285)", async () => {
 		const agent = await agentWithGear([]);
 		const [atropine, expander, skin] = await giveItems(agent, "gear", [

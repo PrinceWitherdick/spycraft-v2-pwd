@@ -659,7 +659,7 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 					.map((other) => other.name).join(", ");
 				const facts = {
 					dr: armor.damageReduction, resistances: armor.resistances, defense: armor.defensePenalty,
-					acp: armor.armorCheckPenalty, speed: armor.speed, notice: armor.noticeDc
+					acp: armor.armorCheckPenalty, speed: armor.speed, notice: armor.spotColumn
 				};
 				// The Classic sheet's columns, in the record sheet's order; the agent file names each fact.
 				const columns = [facts.dr, facts.resistances, facts.defense, facts.acp, facts.speed, facts.notice, pounds(armor.weight), special];

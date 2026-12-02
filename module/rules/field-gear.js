@@ -209,6 +209,24 @@ export function armorConcealment({ noticeDc, armorType = "", under = "" }) {
 	return { state: "hidden", dc };
 }
 
+/**
+ * Armor's Notice/Search DC column with its upgrades': personal tailoring's +4 and the trauma plates' –2 change a DC,
+ * keeping its "D"; armor that's obvious, as clothing or lists nothing stays so (Table 4.14, p235; M198).
+ * @param {string} noticeDc The armor's column as printed.
+ * @param {string[]} changes Its installed upgrades' columns.
+ * @returns {string}
+ */
+export function upgradedNoticeDc(noticeDc, changes = []) {
+	const match = String(noticeDc ?? "").trim().match(/^(\d+)\s*(d?)$/i);
+	if (!match) return noticeDc ?? "";
+	// A change is signed; a column of its own (a helmet's "obvious") isn't one.
+	const change = changes.reduce((sum, text) => {
+		const signed = String(text ?? "").trim().match(/^([+\-–−])\s*(\d+)$/);
+		return signed ? sum + (signed[1] === "+" ? 1 : -1) * Number(signed[2]) : sum;
+	}, 0);
+	return `${Math.max(0, Number(match[1]) + change)}${match[2]}`;
+}
+
 /** Whether a Notice or Search check may find armor in this state: it's hidden or disguised. */
 export const spottable = (concealment) => ["hidden", "disguised"].includes(concealment?.state);
 

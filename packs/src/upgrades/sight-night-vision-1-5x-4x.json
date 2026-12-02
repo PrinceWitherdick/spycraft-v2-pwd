@@ -70,8 +70,13 @@
 				],
 				"when": {
 					"item": true,
-					"aimed": true
-				}
+					"aimed": true,
+					"light": [
+						"none",
+						"faint"
+					]
+				},
+				"text": "Night vision working: faint light or darker"
 			},
 			{
 				"kind": "note",
@@ -83,7 +88,7 @@
 				"text": "Night vision sight: no low-light vision penalties while there's at least dim light; useless in twilight or brighter."
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "f41febdd62042efa",

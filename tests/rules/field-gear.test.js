@@ -24,6 +24,7 @@ import {
 	readyCountChange,
 	reelActions,
 	spottable,
+	upgradedNoticeDc,
 	swimLoad,
 	swimWeight,
 	weaponHandling
@@ -96,6 +97,14 @@ describe("armor under clothes (p227)", () => {
 		expect(armorConcealment({ noticeDc: "16", armorType: "M", under: "clothing" })).toEqual({ state: "seen", dc: null });
 		expect(armorConcealment({ noticeDc: "16", armorType: "M", under: "overcoat" })).toEqual({ state: "hidden", dc: 16 });
 		expect(armorConcealment({ noticeDc: "20", armorType: "F", under: "overcoat" })).toEqual({ state: "seen", dc: null });
+	});
+
+	it("counts the upgrades built into it (Table 4.14, p235)", () => {
+		expect(upgradedNoticeDc("16", ["+4"])).toBe("20");
+		expect(upgradedNoticeDc("16", ["–2"])).toBe("14");
+		expect(upgradedNoticeDc("20D", ["+4", "–2", "", "—"])).toBe("22D");
+		expect(upgradedNoticeDc("16", ["obvious", "24"]), "a column of its own").toBe("16");
+		for (const column of ["obvious", "as clothing", "—", ""]) expect(upgradedNoticeDc(column, ["+4"])).toBe(column);
 	});
 
 	it("reads D, obvious and as clothing", () => {
