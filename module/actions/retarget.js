@@ -2,12 +2,12 @@ import { cardState, registerCardControls, rewriteCheckCard } from "../chat/check
 import { damageCardState, registerDamageControls, reviseDamageCard } from "../chat/damage-card.js";
 import { t, warn } from "../i18n.js";
 import { retargetRefusal, retargetedState } from "../rules/apply-hits.js";
-import { coverDefense, rangePenalty } from "../rules/combat.js";
+import { SQUARE_FEET } from "../rules/areas.js";
+import { RANGE_STEP, coverDefense, rangePenalty } from "../rules/combat.js";
 import { defenseFor, defenseRulesFor } from "./attack/defense.js";
 import { sightedRange } from "./attack/options.js";
 import { targetSituation } from "./attack/situation.js";
 import { raisedCover } from "../rules/cover-feats.js";
-import { coverRulesOf } from "./cover-feats.js";
 import { targetKind } from "./damage.js";
 import { actorToken, currentTargets } from "./scene.js";
 
@@ -49,11 +49,11 @@ async function retargetAttack(message) {
 	// As the attack read its first target (module/actions/attack/roll.js): the new target's cover with its own feats'
 	// rises (p208–209), less the steps the attacker's feats take off (p182, p184).
 	const cover = situation
-		? coverDefense(raisedCover(situation.coverStep ?? 0, coverRulesOf(token.actor).rises), { coverStep: reading.coverStep ?? 0 }) : 0;
+		? coverDefense(raisedCover(situation.coverStep ?? 0, situation.coverRules.rises), { coverStep: reading.coverStep ?? 0 }) : 0;
 	const feet = situation?.distance ?? null;
 	const range = ranged && Number.isFinite(feet) && attack.rangeIncrement
-		? sightedRange(attacker, rangePenalty(feet, attack.rangeIncrement, reading.step ?? 2).penalty) : null;
-	const adjacent = Number.isFinite(situation?.edge) ? situation.edge <= 5 : Number.isFinite(feet) && feet <= 5;
+		? sightedRange(attacker, rangePenalty(feet, attack.rangeIncrement, reading.step ?? RANGE_STEP).penalty) : null;
+	const adjacent = Number.isFinite(situation?.edge) ? situation.edge <= SQUARE_FEET : Number.isFinite(feet) && feet <= SQUARE_FEET;
 	const next = retargetedState(state, { uuid: token.actor.uuid, name: token.name, defense, cover, range, adjacent });
 	if (await rewriteCheckCard(message, next)) {
 		ui.notifications.info(t("spycraft.retarget.done", { name: token.name, dc: next.dc }));

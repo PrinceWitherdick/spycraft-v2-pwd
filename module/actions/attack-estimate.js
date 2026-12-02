@@ -47,7 +47,7 @@ import { raisedCover } from "../rules/cover-feats.js";
  * @param {Actor} actor
  * @returns {Item[]}
  */
-const carriedWeapons = (actor) => weaponsOf(actor).filter((item) => item.system.carried !== false);
+export const carriedWeapons = (actor) => weaponsOf(actor).filter((item) => item.system.carried !== false);
 
 /**
  * Why the attacker can't make a Standard Attack right now, if they can't, as rollAttack checks it: no actions, the
@@ -187,11 +187,12 @@ function estimateAttack(actor, weapon, target, { situation, roller, standing, si
  * @param {Actor} actor
  * @param {Token} from The attacker's token.
  * @param {{token: Token, actor: Actor}[]} targets
+ * @param {object} [options]
+ * @param {(Item|null)[]} [options.weapons] Those to estimate, null for unarmed: every carried weapon and then unarmed.
  * @returns {{token: Token, distance: number|null, situation: import("./attack.js").TargetSituation, estimates: import("../rules/targeting.js").AttackEstimate[],
  *   block: {key: string, data?: object}|null}[]}
  */
-export function estimateTargets(actor, from, targets) {
-	const weapons = [...carriedWeapons(actor), null];
+export function estimateTargets(actor, from, targets, { weapons = [...carriedWeapons(actor), null] } = {}) {
 	const roller = rollerContext(actor);
 	const standing = attackerStanding(actor);
 	// Whether the attacker flanks everyone in CQB Range is theirs alone (Tac-Squad Supremacy, p177): read once.

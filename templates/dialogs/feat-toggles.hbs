@@ -1,10 +1,11 @@
 {{!-- Feats' and class abilities' rules the system can't decide alone (module/actions/feat-rules.js): a box each,
 	ticked when it applies, and ticked to start with when it's likely. `featToggles` is the list; each box's name carries
 	its index. Another character's rules, such as an attack target's cover rules, pass their own list, `toggleField` for
-	the boxes' names (tickedRules' field) and `toggleLegend`. --}}
+	the boxes' names (tickedRules' field), `toggleLegend` with its `toggleName`, and `toggleShow` for the attack dialog's
+	data-show-attack. --}}
 {{#if featToggles.length}}
-<fieldset class="spycraft-feat-toggles">
-	<legend>{{#if toggleLegend}}{{localize toggleLegend}}{{else}}{{localize "spycraft.featRules.toggles"}}{{/if}}</legend>
+<fieldset class="spycraft-feat-toggles"{{#if toggleShow}} data-show-attack="{{toggleShow}}"{{/if}}>
+	<legend>{{#if toggleLegend}}{{localize toggleLegend name=toggleName}}{{else}}{{localize "spycraft.featRules.toggles"}}{{/if}}</legend>
 	{{#each featToggles}}
 	<label class="spycraft-feat-toggles__entry">
 		<input type="checkbox" name="{{#if ../toggleField}}{{../toggleField}}{{else}}featRules{{/if}}.{{index}}" {{checked likely}}>

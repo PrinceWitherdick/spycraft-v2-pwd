@@ -8,7 +8,7 @@ import { coverDefense } from "../rules/combat.js";
 import { raisedCover } from "../rules/cover-feats.js";
 import { hitChance } from "../rules/targeting.js";
 import { SETTINGS } from "../settings.js";
-import { estimateTargets } from "./attack-estimate.js";
+import { carriedWeapons, estimateTargets } from "./attack-estimate.js";
 import { wireQuickDialog } from "./check-dialog.js";
 import { showsDefense } from "./targeting.js";
 
@@ -27,8 +27,9 @@ const TYPED = ["unnamed"];
 function estimateFor(actor, weapon, target, from) {
 	if (weapon === undefined || !target?.token || !from) return null;
 	try {
-		const [entry] = estimateTargets(actor, from, [target]);
-		return entry?.estimates.find((estimate) => estimate.id === (weapon?.id ?? "")) ?? null;
+		if (weapon && !carriedWeapons(actor).includes(weapon)) return null;
+		const [entry] = estimateTargets(actor, from, [target], { weapons: [weapon] });
+		return entry.estimates[0];
 	} catch (err) {
 		console.warn("Spycraft | the attack dialog's estimate", err);
 		return null;

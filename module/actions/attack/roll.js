@@ -11,8 +11,8 @@ import {
 	ATTACK_ACTIONS,
 	COUP_DE_GRACE,
 	ATTACK_TRICKS,
+	RANGE_STEP,
 	AUTOFIRE,
-	COVER,
 	FINAL_ATTACK,
 	SQUARE_DEFENSE,
 	STRAFE,
@@ -62,7 +62,7 @@ import { aimArea } from "../area.js";
 import { activeCampaign, cqbRangeOf } from "../campaign.js";
 import { catchPhraseOffer, isPlayerOrSpecial } from "../campaign-play.js";
 import { rangeBand } from "../../rules/campaign-qualities.js";
-import { coverOptions, formDialog, modifierFields, naturalD20, num, steadyAttributeMod } from "../check.js";
+import { coverOptions, formDialog, naturalD20, num, steadyAttributeMod } from "../check.js";
 import { guideRows } from "../check-dialog.js";
 import { CHEAP_SHOT_WEAKNESSES, UNDERWATER, attackBlock, conditionCosts } from "../../rules/conditions.js";
 import { hasCondition, hiddenFrom, removeStatuses } from "../conditions.js";
@@ -160,6 +160,7 @@ const targetOpen = (actor) => ["flatFooted", "helpless", "vulnerable"].some((sta
  * Show only the attack dialog's fields the chosen action and trick use, and
  * hide a section left with none. Hidden fields are disabled too, so they're
  * neither submitted nor validated. A trick only goes with a Standard Attack.
+ * `data-show-attack` lists "action:trick" pairs, "*" for any trick.
  * @param {HTMLElement} root
  */
 function toggleAttackFields(root) {
@@ -170,10 +171,11 @@ function toggleAttackFields(root) {
 	const trick = trickActions.includes(action) ? trickSelect?.value : "none";
 	// Firing into or out of melee only matters to a melee weapon once it's thrown (p303, p330).
 	const thrown = Boolean(root.querySelector("[name=thrown]")?.checked);
-	for (const element of root.querySelectorAll("[data-show-action], [data-show-trick], [data-show-thrown]")) {
-		const { showAction, showTrick, showThrown } = element.dataset;
+	for (const element of root.querySelectorAll("[data-show-action], [data-show-trick], [data-show-thrown], [data-show-attack]")) {
+		const { showAction, showTrick, showThrown, showAttack } = element.dataset;
 		const shown = (!showAction || showAction.split(" ").includes(action)) && (!showTrick || showTrick.split(" ").includes(trick))
-			&& (showThrown === undefined || thrown);
+			&& (showThrown === undefined || thrown)
+			&& (!showAttack || showAttack.split(" ").some((pair) => pair === `${action}:${trick}` || pair === `${action}:*`));
 		element.hidden = !shown;
 		for (const field of element.querySelectorAll("input, select")) field.disabled = !shown;
 	}
@@ -456,7 +458,19 @@ export async function rollAttack(actor, {
 	const featToggles = ruleToggles(actor, [...offeredRules.values()]);
 	// The target's rules that may make their cover ¼ better and can't be told, asked too: ticked to start with when likely
 	// (Aquatic Training, Home Turf, p208–209; M89).
-	const coverToggles = target ? ruleToggles(target.actor, situation.coverRules.offered) : [];
+	// Each further target's too, while the choices so far attack it (attacksOthers): a Strafe, a dart's or shuriken's
+	// attacks (p306–307), Hurricane Kick's (p188).
+	const attacksOthers = [
+		...(actions.includes("strafe") ? ["strafe:*"] : []),
+		...(standardEffects.flurry > 1 ? tricks.map((trick) => `standardAttack:${trick}`) : []),
+		...featTricks.filter((rule) => rule.split).flatMap((rule) => trickActionsOf(rule).map((action) => `${action}:${rule.key}`))
+	].join(" ");
+	const coverTargets = targets.slice(0, attacksOthers ? undefined : 1)
+		.filter((entry, index, list) => list.findIndex((other) => other.actor === entry.actor) === index)
+		.map(({ actor: other, token }, index) => ({
+			actor: other, name: token.name, field: index ? `coverRules-${token.id}` : "coverRules", show: index ? attacksOthers : "",
+			toggles: ruleToggles(other, (index ? coverRulesOf(other) : situation.coverRules).offered)
+		}));
 	// Tradeoffs the player may take on this attack: a penalty for damage (All-Out Attack, Bullseye).
 	// No Quarter gives up sneak attack dice, as many as the character has (p197).
 	const sneakHeld = (actor.system.sneakAttack ?? 0) + (standardEffects.sneakDice ?? 0);
@@ -533,7 +547,6 @@ export async function rollAttack(actor, {
 		helmet: armor.helmet,
 		coverOptions: coverOptions(),
 		// One unnamed modifier stands above the Advanced fold (M185); the guide says what the game counts itself (M187).
-		quickModifier: modifierFields(["unnamed"])[0],
 		guideRows: guideRows("attack"),
 		untrained: !sighted.trained,
 		// Out of sight, the attack is made with Indirect (p302); the hint says whether that's trained.
@@ -578,7 +591,7 @@ export async function rollAttack(actor, {
 		outOfMelee: situation.outOfMelee,
 		// A hostage gives ½ cover (p344); walls between the two give what the map shows (p347).
 		coverSelected: situation.coverStep,
-		coverToggles,
+		coverTargets,
 		featToggles,
 		tradeoffs,
 		// A Disarm's opposed check and a charge's setting check ask nothing of a target, its range or its cover.
@@ -731,7 +744,8 @@ export async function rollAttack(actor, {
 		square: Math.max(1, Math.trunc(num(form[`square-${entry.token.id}`])) || entry.square),
 		spans: Math.max(1, Math.trunc(num(form[`spans-${entry.token.id}`])) || entry.spans),
 		distance: num(form[`distance-${entry.token.id}`]) || entry.distance,
-		cover: COVER[num(form[`cover-${entry.token.id}`])]?.defense ?? 0
+		// In quarters; what it adds to Defense is worked out once the attack's rules are read (coverAgainst).
+		cover: num(form[`cover-${entry.token.id}`])
 	}))) : [];
 	if (action === "strafe" && !strafed.length) return warn("spycraft.attack.strafeNoTargets");
 	const lastSquare = Math.max(0, ...strafed.map((entry) => entry.square));
@@ -1015,9 +1029,14 @@ export async function rollAttack(actor, {
 	// An indirect fire attack meets its square's Defense, whatever cover stands in it (p302, p331).
 	// A feat may make up to ¾ cover count a step less (Sharpshooter Basics, CQB Supremacy, p182, p184).
 	// The target's cover of ¼ to ¾ may first be ¼ better (Aquatic Training, Home Turf, p208–209; M89).
-	const coverRises = target ? coverRulesOf(target.actor, { ticked: tickedRules(form, coverToggles, "coverRules") }).rises : 0;
-	const coverSteps = raisedCover(num(form.cover), coverRises);
+	const raisedFor = (entry, steps) => {
+		const boxes = coverTargets.find((other) => other.actor === entry?.actor);
+		return raisedCover(steps, coverRulesOf(entry?.actor, { ticked: boxes ? tickedRules(form, boxes.toggles, boxes.field) : null }).rises);
+	};
+	const coverSteps = raisedFor(target, num(form.cover));
 	const cover = coverDefense(coverSteps, { coverStep: effects.coverStep ?? 0, indirect });
+	// A further target's cover, better and worse by the same rules.
+	const coverAgainst = (entry, steps) => coverDefense(raisedFor(entry, steps), { coverStep: effects.coverStep ?? 0 });
 	const ignoreDodge = damage.types.includes("laser") || (action === "autofire" && has("GAT")) || Boolean(effects.noDodge);
 	// Each target's feats and abilities that certainly apply against this attack, for its Defense and the threat it cuts.
 	const targetRules = new Map();
@@ -1061,7 +1080,7 @@ export async function rollAttack(actor, {
 		const range = scoped(incrementsTo(entry.distance));
 		if (outOfRange(range.increments, increment, reachLimit)) warn("spycraft.attack.strafeOutOfRange", { name: entry.token.name });
 		return {
-			uuid: entry.actor.uuid, name: entry.token.name, square: entry.square, defense: defenseOf(entry.actor), cover: entry.cover,
+			uuid: entry.actor.uuid, name: entry.token.name, square: entry.square, defense: defenseOf(entry.actor), cover: coverAgainst(entry, entry.cover),
 			range: sightedRange(actor, range.penalty),
 			...criticalAgainst(entry.actor, (own ?? damage).types),
 			...(own ? { damage: own } : {})
@@ -1240,7 +1259,7 @@ export async function rollAttack(actor, {
 			rangeIncrement: increment ?? null,
 			// What a GC's Change target reads again against another target (M152): the range step, whether it's ranged and
 			// ignores dodge, and the cover steps the attacker's feats take off.
-			retarget: { ranged, step: step ?? 2, ignoreDodge, coverStep: effects.coverStep ?? 0 },
+			retarget: { ranged, step: step ?? RANGE_STEP, ignoreDodge, coverStep: effects.coverStep ?? 0 },
 			// What the gear and feats leave to the players for this attack: a holster's ready time, a suppressor's noise (module/rules/gear-rules.js).
 			notes: [
 				...new Set(ruleNotes(rules.filter((rule) => rule.scope === "attack"), "attack", finalContext).map((note) => note.text)),
@@ -1263,10 +1282,10 @@ export async function rollAttack(actor, {
 		}
 	};
 	/**
-	 * One of a split trick's attacks at another opponent (Hurricane Kick, p188): their Defense with no cover, their
+	 * One of a split trick's attacks at another opponent (Hurricane Kick, p188): their Defense and cover, their
 	 * critical range and price, and nothing the first target alone brings (Dueling Mastery's count, and the steps'
-	 * fields bound to the target, such as Gun-Fu's vengeance and Snake Strike's die). A dart's or shuriken's (M151) meets
-	 * its target's cover too. The attack bonus stays the first attack's.
+	 * fields bound to the target, such as Gun-Fu's vengeance and Snake Strike's die). Each target's cover is
+	 * read from the map, as the first's was (p347). The attack bonus stays the first attack's.
 	 * @param {{token: Token, actor: Actor}} entry
 	 * @returns {object} What the card takes in place of the first target's.
 	 */
@@ -1274,11 +1293,10 @@ export async function rollAttack(actor, {
 		const own = criticalAgainst(entry.actor, damage.types);
 		const { missedInitiative: _missed, ...rest } = card.attack;
 		for (const key of stepFields.targetBound) delete rest[key];
-		// A dart's or shuriken's other attacks (p306–307; M151) are thrown, so each target's cover is read from the map as
-		// the first's was, and only one within 5 ft. is adjacent.
+		// A dart's or shuriken's other attacks (p306–307; M151) are thrown, so only one within 5 ft. is adjacent.
 		const thrownAt = flurry > 1;
 		const near = thrownAt ? (distanceBetween(from, entry.token) ?? Infinity) <= 5 : true;
-		const coverAt = thrownAt ? coverDefense(situationOf(entry).coverStep ?? 0, { coverStep: effects.coverStep ?? 0 }) : 0;
+		const coverAt = coverAgainst(entry, situationOf(entry).coverStep ?? 0);
 		return {
 			dc: defenseOf(entry.actor) + coverAt,
 			threat: own.threat,
@@ -1304,7 +1322,7 @@ export async function rollAttack(actor, {
 		message = await postCheckCard(actor, { ...card, natural, ...(rolledTwice ? { rolledTwice } : {}), ...rolled.fields, ...(group ? { crowd: group } : {}) }, roll);
 		for (let extra = 1; extra < Math.max(1, featTrick?.attacks ?? 1, flurry); extra++) {
 			const again = await new Roll("1d20").evaluate();
-			// A Hurricane Kick at another opponent meets their own Defense and critical range (p188; M74).
+			// A Hurricane Kick at another opponent meets their own Defense, cover and critical range (p188; M74).
 			const aimedAt = kickTargets?.[extra - 1];
 			const elsewhere = aimedAt && aimedAt.actor !== target?.actor ? kickAt(aimedAt) : { attack: { ...card.attack, fired: null } };
 			const extraCard = await postCheckCard(actor, { ...card, ruleUses: undefined, ...elsewhere, natural: again.total }, again);
@@ -1324,12 +1342,11 @@ export async function rollAttack(actor, {
 			const state = posted ? cardState(posted) : null;
 			return state ? hitUuids(state, cardOutcome(state)) : null;
 		};
-		const { shot, ammo, suppressed } = look;
 		animateAttack(actor, weapon, action === "strafe" ? strafed.map((entry) => entry.token) : [target?.token], {
-			message, rounds: action === "strafe" ? 1 : assembled.shots, reach, hits: hitsOn(message), shot, ammo, suppressed
+			message, rounds: action === "strafe" ? 1 : assembled.shots, reach, hits: hitsOn(message), ...look
 		});
 		for (const extra of extraCards) {
-			animateAttack(actor, weapon, [extra.token], { message: extra.message, rounds: assembled.shots, reach, hits: hitsOn(extra.message), shot, ammo, suppressed });
+			animateAttack(actor, weapon, [extra.token], { message: extra.message, rounds: assembled.shots, reach, hits: hitsOn(extra.message), ...look });
 		}
 		// What A-A can't aim at: a charge thrown at a square, and the squares a Strafe sweeps between its targets (M157).
 		if (aimSpot && !target?.token) animateThrow(actor, weapon, aimSpot, message);
