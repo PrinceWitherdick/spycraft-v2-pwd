@@ -79,16 +79,18 @@ import { clockAt } from "../actions/class-play.js";
 import { documentOf as getActor } from "../actions/vehicle-feats.js";
 import { aboardOf } from "../actions/vehicles.js";
 import { SYSTEM_ID, packId, templatePath } from "../system-id.js";
-import { IntelApp } from "./IntelApp.js";
+import { followBookText } from "../importer/book-text.js";
 import { SingletonApp } from "./SingletonApp.js";
-import { strategyCardContext, strategyUuids } from "./strategy-card.js";
+import { strategyCardContext, strategyTexts, strategyUuids } from "./strategy-card.js";
 import { spycraftDialog } from "../dialogs.js";
+import { LeadSlide } from "./lead-slide.js";
+import { chaseInputs } from "../actions/conflict/actions-endings.js";
+import { askUsing } from "./conflict-using.js";
 import { FIELD_OPTIONS, askNewConflict, sidesFromCombat } from "./conflict-start.js";
 import { viewStrategy } from "./StrategyHand.js";
 import { UNDO_HOOK } from "../actions/conflict/undo.js";
-import { conflictArt } from "../importer/book-art.js";
 import { asksClock, inTheDark, leadFollows, nextRoundDue, splitEnded } from "../rules/conflict-start.js";
-import { entersMain, historyStrip, lastMove, leadPath, mainAction } from "../rules/conflict-record.js";
+import { entersMain, historyStrip, lastStep, mainAction } from "../rules/conflict-record.js";
 
 /** The guides' Dramatic Conflicts pages (packs/src/journal), by who reads them (M162 item 4). */
 const GUIDE_PAGES = Object.freeze({
@@ -335,6 +337,16 @@ function inputValue(input) {
 const playedByPlayers = (conflict, key) => game.users.some((user) => user.active && !user.isGM && controlsSide(conflict, key, user));
 
 /**
+ * A conflict's type, or "" when its name already says it: an unnamed conflict is named for its type.
+ * @param {object} conflict
+ * @returns {string}
+ */
+function typeLabel(conflict) {
+	const label = t(`spycraft.conflict.types.${conflict.type}`);
+	return conflict.name === label ? "" : label;
+}
+
+/**
  * Who won a conflict, once it's over: "" while it runs.
  * @param {object} conflict
  * @returns {string}
@@ -472,6 +484,14 @@ const npcCards = (options) => options.map((option) => ({ key: option.strategy.ke
  */
 const pickerCounts = (picker) => Object.fromEntries([...picker.querySelectorAll("li input[type=number]")].map((input) => [input.name, Number(input.value) || 0]));
 
+/** An Advantage's text as templates/apps/conflict/lead-text.hbs draws it, for a text changed in place. */
+function leadNodes({ lead, rest }) {
+	if (!lead) return [rest];
+	const strong = document.createElement("strong");
+	strong.textContent = lead;
+	return [strong, ` ${rest}`];
+}
+
 /**
  * The changes a conflict holds that nobody has applied or set aside (M160 item 5).
  * @param {object} conflict
@@ -505,25 +525,25 @@ const quickRolled = (conflict) => {
 };
 
 /**
- * The window for running Dramatic Conflicts (p365–390). The Lead bar and a
- * strip of the round's steps sit on top, with one line saying what this
- * user should do now; below them only the current step shows: a hand of
- * Strategy cards to pick from, the face-off of the revealed cards and their
- * rolls, the winner's Advantages, the checks they call for, then the next
- * round. Everyone can open it; each user acts only for the sides they
- * control, and the GC runs the rounds from a drawer of controls players
- * never see.
+ * The window for running Dramatic Conflicts (p365–390). The board on top
+ * holds the Lead bar and a strip of the round's steps. Below it are two
+ * columns (M199). The workspace (the stage) shows only the current step: a
+ * hand of Strategy cards to pick from, the face-off of the revealed cards
+ * and their rolls, the winner's Advantages, the checks they call for, then
+ * the next round. The rail beside it says what this user should do now and
+ * holds its buttons and both sides. Everyone can open it; each user acts
+ * only for the sides they control. The GC's controls (the drawer part),
+ * which players never see, take the workspace's place while they're open.
  */
 export class ConflictTracker extends SingletonApp {
 	static DEFAULT_OPTIONS = {
 		id: `${SYSTEM_ID}-conflicts`,
-		classes: ["spycraft", "spycraft-conflicts"],
+		classes: ["spycraft", "spycraft-conflicts", "spycraft-conflict-window"],
 		tag: "section",
 		window: { title: "spycraft.conflict.appTitle", icon: "fa-solid fa-chess-knight", resizable: true },
-		position: { width: 780, height: 760 },
+		position: { width: 1040, height: 720 },
 		actions: {
 			select: ConflictTracker.#onSelect,
-			newConflict: ConflictTracker.#onNew,
 			pick: ConflictTracker.#onPick,
 			showHand: ConflictTracker.#onShowHand,
 			viewStrategy,
@@ -536,6 +556,7 @@ export class ConflictTracker extends SingletonApp {
 			inflict: ConflictTracker.#onInflict,
 			quickVersion: ConflictTracker.#onQuick,
 			leapAboard: ConflictTracker.#onLeap,
+			startChase: ConflictTracker.#onStartChase,
 			fightRead: ConflictTracker.#onFight,
 			fightPredator: ConflictTracker.#onFight,
 			fightPrey: ConflictTracker.#onFight,
@@ -569,14 +590,22 @@ export class ConflictTracker extends SingletonApp {
 			// The record and teaching (M162).
 			showRecord: ConflictTracker.#onShowRecord,
 			conflictHelp: ConflictTracker.#onHelp,
-			openIntel: () => IntelApp.open()
+			// The GC's (M199): their controls, and the Toolkit, where conflicts start.
+			// (Not "toggleControls", which is core's own action for a window's title-bar menu.)
+			gcControls: ConflictTracker.#onToggleControls,
+			openToolkit: () => game.system.api.openGmToolkit("conflicts")
 		}
 	};
 
 	static PARTS = {
 		tabs: { template: templatePath("apps/conflict/tabs.hbs") },
 		board: { template: templatePath("apps/conflict/board.hbs") },
-		stage: { template: templatePath("apps/conflict/stage.hbs"), scrollable: [""] },
+		rail: { template: templatePath("apps/conflict/rail.hbs"), scrollable: [""] },
+		stage: {
+			template: templatePath("apps/conflict/stage.hbs"),
+			// Each step's own scroller: the shown hand's, the picker's, or the stage's.
+			scrollable: [".spycraft-conflict__hand:not([hidden])", ".spycraft-conflict__picker", ".spycraft-conflict__stage"].map((parent) => `${parent} > .spycraft-conflict__work-body`)
+		},
 		drawer: { template: templatePath("apps/conflict/drawer.hbs"), scrollable: [".spycraft-conflict__drawer-body"] }
 	};
 
@@ -586,8 +615,11 @@ export class ConflictTracker extends SingletonApp {
 	/** The hand on show when this user plays both sides: `{id, round, side}`. */
 	#hand = null;
 
-	/** Whether the GC's drawer is open. */
+	/** Whether the GC's controls are open, in the workspace's place. */
 	#drawerOpen = false;
+
+	/** Stops redrawing on new book text, while the window is closed. @type {(() => void)|null} */
+	#bookTextOff = null;
 
 	/** The winner's Advantages' text at each count, by Advantage, for the picker to show as counts change. */
 	#levels = new Map();
@@ -600,6 +632,9 @@ export class ConflictTracker extends SingletonApp {
 
 	/** The round of the history on show under the board, `{id, index}` (M162 item 1). */
 	#record = null;
+
+	/** The Lead's tile sliding along its bar as the Lead moves. */
+	#slide = new LeadSlide();
 
 	/** What this user's call to action was on each conflict, for the nudges (M160 item 1). */
 	static seen = new Map();
@@ -641,26 +676,32 @@ export class ConflictTracker extends SingletonApp {
 		const memo = new RenderMemo();
 		// Ended conflicts whose ending is settled leave the tabs for a list of their own (M161 item 5).
 		const { tabs, ended } = splitEnded(list, memo.unsettled);
+		const pairOf = (entry) => (entry.group ? t("spycraft.conflict.pairOf", { order: (entry.group.order ?? 0) + 1, size: entry.group.size ?? 1 }) : "");
 		const tab = (entry) => ({
-			id: entry.id, name: entry.name, type: t(`spycraft.conflict.types.${entry.type}`), active: entry.id === conflict?.id, ended: entry.status === "ended",
+			id: entry.id, name: entry.name, detail: [typeLabel(entry), pairOf(entry)].filter(Boolean).join(" · "), active: entry.id === conflict?.id, ended: entry.status === "ended",
 			// Badged while it asks something of this user, or while its ending waits on its winner (M160 items 1, 8).
 			yours: entry.status === "active" && memo.cta(entry).tone === "act",
 			unsettled: memo.unsettled(entry),
 			// A quiet start, for the GC (M161 item 6).
-			quiet: isGM && inTheDark(entry, otherSide(entry.predator)),
-			pair: entry.group ? t("spycraft.conflict.pairOf", { order: (entry.group.order ?? 0) + 1, size: entry.group.size ?? 1 }) : ""
+			quiet: isGM && inTheDark(entry, otherSide(entry.predator))
 		});
 		Object.assign(context, {
 			isGM,
 			tabs: tabs.map(tab),
 			ended: ended.length ? { list: ended.map(tab), count: ended.length, open: ended.some((entry) => entry.id === conflict?.id) } : null,
+			// One conflict alone has nothing to switch to (M199).
+			showTabs: tabs.length > 1 || ended.length > 0,
 			board: null,
+			rail: null,
 			stage: null,
 			drawer: null
 		});
-		if (!conflict) return context;
-		const uuids = await strategyUuids();
-		const sides = Object.fromEntries(["a", "b"].map((key) => [key, this.#sideContext(conflict, key, uuids, memo)]));
+		if (!conflict) {
+			this.#drawerOpen = false;
+			return context;
+		}
+		const [uuids, texts] = await Promise.all([strategyUuids(), strategyTexts()]);
+		const sides = Object.fromEntries(["a", "b"].map((key) => [key, this.#sideContext(conflict, key, { uuids, texts }, memo)]));
 		const byId = new Map(list.map((entry) => [entry.id, entry]));
 		/** What the board, the stage and the drawer all read. */
 		const view = {
@@ -677,7 +718,9 @@ export class ConflictTracker extends SingletonApp {
 			grouped: Boolean(conflict.group),
 			prompts: (conflict.prompts ?? []).map((prompt) => this.#promptContext(conflict, prompt))
 		};
-		// What this user should do now (the board's call to action) and the GC's buttons (the stage's foot) read the same facts.
+		// A finished conflict's ending, for the rail's buttons and the stage's line.
+		view.ending = this.#endingContext(conflict, view.stage, memo);
+		// What this user should do now and the GC's buttons, both in the rail, read the same facts.
 		view.facts = {
 			...memo.facts(conflict),
 			// Once for the Advantage (M157).
@@ -696,28 +739,22 @@ export class ConflictTracker extends SingletonApp {
 			endings: conflictEndingMoves(conflict),
 			leap: Boolean(conflict.leap) && (conflict.status !== "active" || conflict.leap.round === conflict.round)
 		};
-		// A partial render (a pick, another hand) draws only the stage, so only its context is worked out.
+		// A partial render (a pick, another hand) draws only its part, so only its context is worked out.
 		const drawing = (part) => !options.parts || options.parts.includes(part);
-		if (drawing("board")) {
-			context.board = this.#boardContext(view);
-			// The book's picture for the conflict's type, when the GC imported it (module/importer/book-art.js).
-			Object.assign(context.board, await conflictArt(conflict.type));
-		}
+		if (drawing("board")) context.board = this.#boardContext(view);
+		if (drawing("rail")) context.rail = this.#railContext(view);
 		if (drawing("stage")) context.stage = this.#stageContext(view);
 		if (isGM && drawing("drawer")) context.drawer = this.#drawerContext(view);
 		return context;
 	}
 
 	/**
-	 * The top of the window: the Lead, the round, the step strip and what to do now.
+	 * The top of the window: the Lead, the round and the step strip.
 	 * @param {object} view What _prepareContext works out for every part.
 	 */
-	#boardContext({ conflict, stage, sides, isGM, active, grouped, facts: ctaFacts, memo, read }) {
+	#boardContext({ conflict, stage, sides, isGM, active, grouped, memo, read }) {
 		const lead = Math.max(0, Math.min(LEAD_MAX, conflict.lead));
-		const cta = callToAction(ctaFacts);
 		const allPairs = grouped ? groupPairs(conflict) : [];
-		const pairs = allPairs.filter((pair) => pair.status === "active");
-		const step = conflict.step;
 		const facts = this.#infoLines(conflict);
 		if (conflict.combat) facts.push(t("spycraft.conflict.info.combat"));
 		// A slow conflict's next round on the game clock, and the GC's own note (M161 item 5).
@@ -728,28 +765,27 @@ export class ConflictTracker extends SingletonApp {
 		if (isGM && inTheDark(conflict, otherSide(conflict.predator))) facts.push(t("spycraft.conflict.starting.quietLine"));
 		// The Lead follows the setup until the first reveal (M161 item 2).
 		if (isGM && leadFollows(conflict)) facts.push(t("spycraft.conflict.starting.leadFollows"));
-		// The count before the round reveals or resolves by itself, which the GC may stop (M160 item 2).
-		const count = isGM && active ? autoCountdown(conflict) : null;
-		// Where the Lead started and which way it last moved, and the rounds so far (M162 item 1).
+		// Which way the Lead last moved, and the rounds so far (M162 item 1).
 		const history = conflict.history ?? [];
-		const start = conflict.startLead ?? leadPath(history)[0] ?? null;
-		const move = lastMove(history);
+		const step = lastStep(history);
+		const move = step ? Math.sign(step.to - step.from) : 0;
 		const shownRecord = this.#record?.id === conflict.id ? history[this.#record.index] ?? null : null;
 		// The GC's last step on this conflict, which they may take back (M162 item 2).
 		const undo = isGM && active ? undoFor(conflict.id, read) : null;
 		return {
 			name: conflict.name,
-			type: t(`spycraft.conflict.types.${conflict.type}`),
+			type: typeLabel(conflict),
 			round: t("spycraft.conflict.roundOf", { round: conflict.round }),
 			duration: durationLabel(conflict.duration),
 			elapsed: durationLabel(conflict.elapsed),
 			lead: {
 				value: conflict.lead,
 				cells: Array.from({ length: LEAD_MAX + 1 }, (_, index) => ({
-					value: index, here: index === lead, goal: index === 0 || index === LEAD_MAX, start: index === start && start !== lead
+					value: index, here: index === lead, goal: index === 0 || index === LEAD_MAX
 				})),
-				start: start == null ? "" : t("spycraft.conflict.record.started", { lead: start }),
 				move: move ? { icon: move < 0 ? "fa-solid fa-arrow-left" : "fa-solid fa-arrow-right", text: t(`spycraft.conflict.record.moved.${move < 0 ? "predator" : "prey"}`) } : null,
+				// The arrow over the bar, from where the Lead was to where it is: none when the Lead isn't where that move left it.
+				arrow: step && step.to === lead ? { from: Math.min(step.from, step.to), cells: Math.abs(step.to - step.from), back: step.to < step.from } : null,
 				nudge: isGM && active,
 				predator: sides[sideOf(conflict, "predator")].sideName,
 				prey: sides[sideOf(conflict, "prey")].sideName,
@@ -771,8 +807,6 @@ export class ConflictTracker extends SingletonApp {
 			strip: stepStrip(stage).map((entry) => ({
 				...entry, label: t(`spycraft.conflict.stages.${entry.key}`), current: entry.state === "current", done: entry.state === "done"
 			})),
-			cta: { text: localizeMessage(cta), tone: cta.tone, icon: cta.icon },
-			auto: count ? { step: count.step, text: t(`spycraft.conflict.table.autoIn.${count.step}`, { seconds: count.left }) } : null,
 			group: grouped ? {
 				name: conflict.group.name,
 				order: t(`spycraft.conflict.pursuitOrder.${conflict.group.kind}`),
@@ -780,66 +814,124 @@ export class ConflictTracker extends SingletonApp {
 				pairs: allPairs.map((pair) => ({
 					id: pair.id, name: pair.name, lead: pair.lead, step: t(`spycraft.conflict.steps.${pair.step}`), here: pair.id === conflict.id,
 					yours: pair.status === "active" && memo.cta(pair).tone === "act"
-				})),
-				canReveal: isGM && active && pairs.every((pair) => pair.step === "choose" && pair.picked.a && pair.picked.b),
-				isChoose: active && step === "choose",
-				canResolve: isGM && active && pairs.some((pair) => pair.step === "roll") && pairs.every((pair) => pair.step !== "choose"),
-				canNext: isGM && active && pairs.every((pair) => ["outside", "paused"].includes(pair.step))
+				}))
 			} : null
 		};
 	}
 
 	/**
-	 * The middle of the window: only what the current step needs, and its buttons.
+	 * The rail (M199): what to do now and its buttons, the round's result, both sides and, for the GC, the way to their
+	 * controls.
 	 * @param {object} view What _prepareContext works out for every part.
 	 */
-	#stageContext(view) {
-		const { conflict, stage, ordered, active, prompts, isGM } = view;
+	#railContext({ conflict, stage, ordered, sides, active, grouped, isGM, facts, ending }) {
+		const cta = callToAction(facts);
 		const winner = conflict.outcome?.winner;
 		const suggestion = isGM && active && conflict.round === 1 && conflict.step === "choose" ? suggestedLead(conflict) : null;
-		const context = {
-			key: stage,
-			// The round's result stays up until the next round begins.
-			outcome: winner ? `${t("spycraft.conflict.wonRound", { name: sideName(conflict, winner), margin: conflict.outcome.margin })} · ${t("spycraft.conflict.advantageCount", { count: conflict.outcome.advantages ?? 0 })}` : "",
-			// The GC sees the setup's suggested Lead before the first round is under way.
-			suggested: suggestion && suggestion.lead !== conflict.lead ? suggestion.lead : null,
-			impervious: Boolean(suggestion?.impervious),
-			concede: [],
-			actions: stageActions(view.facts).map((button) => ({ ...button, label: t(button.label), tooltip: button.tooltip ? t(button.tooltip) : "" })),
-			// What Enter takes (M162 item 6).
-			main: "",
-			applied: []
-		};
-		if (active) {
-			context.concede = ordered.filter((side) => side.controls)
-				.map((side) => ({ key: side.key, label: t("spycraft.conflict.concedeSide", { name: side.label }) }));
-		}
+		// The count before the round reveals or resolves by itself, which the GC may stop (M160 item 2).
+		const count = isGM && active ? autoCountdown(conflict) : null;
+		const actions = [...(grouped ? this.#groupActions(conflict) : []), ...stageActions(facts)];
+		// What Enter takes (M162 item 6), and the button that leads: the same one, before it's enabled too.
+		const main = mainAction(stage, actions);
+		const lead = mainAction(stage, actions, { enabledOnly: false });
+		const primary = [...actions].sort((a, b) => Number(b.action === lead) - Number(a.action === lead));
+		const controlled = active ? ordered.filter((side) => side.controls) : [];
 		// The core commands a hack's Advantages left the winner this round, on the opponent's computer (p375).
-		context.commands = active && conflict.type === "hacking" ? ordered.filter((side) => side.controls).flatMap((side) => {
+		const commands = conflict.type === "hacking" ? controlled.flatMap((side) => {
 			const left = conflict.sides[side.key].commands ?? {};
 			if (!conflict.sides[otherSide(side.key)].computer) return [];
 			return ROUND_GRANTS.filter((grant) => left[grant] > 0)
 				.map((grant) => ({ key: side.key, grant, label: t(`spycraft.coreCommand.use.${grant}`, { name: side.label, count: left[grant] }) }));
 		}) : [];
+		// A user who plays both sides presses one's card to choose for it.
+		const shown = controlled.length > 1 ? activeHand(controlled, this.#hand, conflict) : "";
+		return {
+			cta: { text: localizeMessage(cta), tone: cta.tone, icon: cta.icon },
+			auto: count ? { step: count.step, text: t(`spycraft.conflict.table.autoIn.${count.step}`, { seconds: count.left }) } : null,
+			primary: primary.map((button) => ({
+				...button, label: t(button.label), tooltip: button.tooltip ? t(button.tooltip) : "", main: button.action === main
+			})),
+			// The GC sees the setup's suggested Lead before the first round is under way. It may be 0, so a flag shows it.
+			suggest: Boolean(suggestion) && suggestion.lead !== conflict.lead && suggestion.lead != null,
+			suggested: suggestion?.lead ?? null,
+			impervious: Boolean(suggestion?.impervious),
+			// The round's result stays up until the next round begins.
+			outcome: winner ? `${t("spycraft.conflict.wonRound", { name: sides[winner].sideName, margin: conflict.outcome.margin })} · ${t("spycraft.conflict.advantageCount", { count: conflict.outcome.advantages ?? 0 })}` : "",
+			faceDown: ["choose", "reveal"].includes(stage),
+			sides: ordered.map((side) => ({
+				key: side.key, role: side.role, roleLabel: side.roleLabel, label: side.label, name: side.sideName, picked: side.picked, pickedBy: side.pickedBy,
+				strategy: side.card?.name ?? "", roll: side.roll,
+				choosable: controlled.length > 1 && side.controls, active: side.key === shown
+			})),
+			ending,
+			commands,
+			more: commands.length > 0 || Boolean(ending && (ending.asks.length || ending.decline || ending.pass)),
+			concede: controlled.map((side) => ({ key: side.key, label: t("spycraft.conflict.concedeSide", { name: side.label }) })),
+			controls: isGM ? { open: this.#drawerOpen, badge: pendingChanges(conflict).length } : null
+		};
+	}
+
+	/**
+	 * The GC's buttons for a group, whose pairs reveal, resolve and move on together.
+	 * @param {object} conflict
+	 * @returns {{action: string, icon: string, label: string, disabled?: boolean}[]}
+	 */
+	#groupActions(conflict) {
+		if (!game.user.isGM || conflict.status !== "active") return [];
+		const pairs = groupPairs(conflict).filter((pair) => pair.status === "active");
+		return [
+			...(conflict.step === "choose" ? [{
+				action: "groupReveal", icon: "fa-solid fa-eye", label: "spycraft.conflict.groupReveal",
+				disabled: !pairs.every((pair) => pair.step === "choose" && pair.picked.a && pair.picked.b)
+			}] : []),
+			...(pairs.some((pair) => pair.step === "roll") && pairs.every((pair) => pair.step !== "choose")
+				? [{ action: "groupResolve", icon: "fa-solid fa-gavel", label: "spycraft.conflict.groupResolve" }] : []),
+			...(pairs.every((pair) => ["outside", "paused"].includes(pair.step))
+				? [{ action: "groupNext", icon: "fa-solid fa-forward-step", label: "spycraft.conflict.groupNext" }] : [])
+		];
+	}
+
+	/**
+	 * A finished conflict's ending: the winner's player asks for a move, the GC confirms or turns it down, and either may
+	 * pass (M160 item 8). Null while nothing waits on it.
+	 * @param {object} conflict
+	 * @param {string} stage
+	 * @param {RenderMemo} memo
+	 */
+	#endingContext(conflict, stage, memo) {
+		if (stage !== "ended" || !memo.unsettled(conflict)) return null;
+		const isGM = game.user.isGM;
+		const winnerPlays = ["a", "b"].includes(conflict.winner) && controlsSide(conflict, conflict.winner);
+		const ask = conflict.endingAsk;
+		return {
+			asks: !isGM && winnerPlays ? conflictEndingMoves(conflict).map((move) => ({
+				move, label: t(`spycraft.conflict.endingMoves.${move}`), tooltip: t(`spycraft.conflict.endingMoves.${move}Hint`), asked: ask?.move === move
+			})) : [],
+			asked: ask ? t("spycraft.conflict.table.endingAskedBy", { user: game.users.get(ask.user)?.name ?? "", move: t(`spycraft.conflict.endingMoves.${ask.move}`) }) : "",
+			decline: isGM && Boolean(ask),
+			pass: isGM || winnerPlays
+		};
+	}
+
+	/**
+	 * The workspace: only the current step's matter.
+	 * @param {object} view What _prepareContext works out for every part.
+	 */
+	#stageContext(view) {
+		const { conflict, stage, ordered, prompts, isGM } = view;
+		const context = {
+			key: stage,
+			// Drawn hidden while the GC's controls have its place.
+			covered: isGM && this.#drawerOpen,
+			applied: [],
+			// Who asked for which ending move, while the GC weighs it.
+			endingAsked: view.ending?.asked ?? ""
+		};
 		// The devices Seize Control took, until the next round's reveal (p375; M159).
 		context.seized = conflict.type === "hacking" ? ordered.flatMap((side) => (conflict.sides[side.key].seized ?? [])
 			.map((entry) => t("spycraft.coreCommand.seizedLine", { name: side.label, device: entry.name, computer: conflict.sides[otherSide(side.key)].label }))) : [];
 		// The changes still waiting, where the GC is looking as the round ends (M160 item 5).
 		context.pending = isGM && ["next", "ended"].includes(stage) ? pendingChanges(conflict) : [];
-		// A finished conflict's ending: the winner's player asks for a move, the GC confirms or turns it down, and either
-		// may pass (M160 item 8).
-		if (stage === "ended" && view.memo.unsettled(conflict)) {
-			const winnerPlays = ["a", "b"].includes(conflict.winner) && controlsSide(conflict, conflict.winner);
-			const ask = conflict.endingAsk;
-			context.ending = {
-				asks: !isGM && winnerPlays ? conflictEndingMoves(conflict).map((move) => ({
-					move, label: t(`spycraft.conflict.endingMoves.${move}`), tooltip: t(`spycraft.conflict.endingMoves.${move}Hint`), asked: ask?.move === move
-				})) : [],
-				asked: ask ? t("spycraft.conflict.table.endingAskedBy", { user: game.users.get(ask.user)?.name ?? "", move: t(`spycraft.conflict.endingMoves.${ask.move}`) }) : "",
-				decline: isGM && Boolean(ask),
-				pass: isGM || winnerPlays
-			};
-		}
 		if (conflict.applied && ["checks", "next"].includes(stage)) {
 			context.applied = Object.entries(conflict.applied.choices).map(([key, count]) => advantageEntry(conflict.type, key, count));
 		}
@@ -862,26 +954,22 @@ export class ConflictTracker extends SingletonApp {
 			default:
 				context.ended = winnerText(conflict);
 		}
-		context.foot = context.concede.length > 0 || context.commands.length > 0 || context.actions.length > 0 || Boolean(context.ending);
-		context.main = mainAction(stage, [...context.actions, ...(context.advantages?.picker ? [{ action: "applyAdvantages" }] : [])]);
-		for (const button of context.actions) button.main = button.action === context.main;
-		if (context.advantages) context.advantages.main = context.main === "applyAdvantages";
+		// What Enter takes while the winner chooses (M162 item 6).
+		if (context.advantages?.picker) context.advantages.main = mainAction(stage, [{ action: "applyAdvantages" }]) === "applyAdvantages";
+		// A step with a scroller of its own shows the seized devices in it.
+		for (const part of [context.choose, context.advantages]) if (part) part.seized = context.seized;
 		return context;
 	}
 
 	/**
-	 * The hands to pick from (only the sides this user plays), and a face-down
-	 * card for each side showing whether it has picked.
+	 * The hands to pick from: only the sides this user plays. A user who plays neither sees what they're waiting on.
 	 * @param {object} view What _prepareContext works out for every part.
 	 */
-	#chooseContext({ conflict, ordered }) {
+	#chooseContext({ conflict, ordered, facts }) {
 		const controlled = ordered.filter((side) => side.controls);
 		const shown = activeHand(controlled, this.#hand, conflict);
 		return {
-			backs: ordered.map((side) => ({ key: side.key, label: side.sideName, picked: side.picked, pickedBy: side.pickedBy })),
-			switcher: controlled.length > 1
-				? controlled.map((side) => ({ key: side.key, label: side.sideName, picked: side.picked, active: side.key === shown }))
-				: [],
+			waiting: controlled.length ? "" : localizeMessage(callToAction(facts)),
 			hands: controlled.map((side) => ({
 				key: side.key,
 				active: side.key === shown,
@@ -908,8 +996,8 @@ export class ConflictTracker extends SingletonApp {
 		this.#levels.clear();
 		context.picker = offered.map((key) => {
 			const levels = Array.from({ length: Math.max(1, count) }, (_, index) => advantageEntry(conflict.type, key, index + 1));
-			this.#levels.set(key, levels.map((level) => level.text));
-			return { key, name: levels[0].name, text: levels[0].text };
+			this.#levels.set(key, levels);
+			return { ...levels[0], key };
 		});
 		// The counts the winner had set stand through a render (M160 item 3).
 		const kept = keptCounts(this.#picks.get(`${conflict.id}|${conflict.round}`)?.counts, offered, count);
@@ -937,7 +1025,7 @@ export class ConflictTracker extends SingletonApp {
 	}
 
 	/**
-	 * The GC's drawer: the type's setup, each side's own fields, the changes
+	 * The GC's controls: the type's setup, each side's own fields, the changes
 	 * waiting to be applied, and ending or deleting the conflict.
 	 * @param {object} view What _prepareContext works out for every part.
 	 */
@@ -966,10 +1054,10 @@ export class ConflictTracker extends SingletonApp {
 	 * One side as the tracker shows it.
 	 * @param {object} conflict
 	 * @param {string} key
-	 * @param {Map<string, string>} uuids The Strategy cards' compendium entries.
+	 * @param {{uuids: Map<string, string>, texts: Map<string, object>}} cards The Strategy cards' compendium entries, and their words from the GC's import.
 	 * @param {RenderMemo} memo
 	 */
-	#sideContext(conflict, key, uuids, memo) {
+	#sideContext(conflict, key, { uuids, texts }, memo) {
 		const side = conflict.sides[key];
 		const role = roleOf(conflict, key);
 		// Who controls it, its roll and its helpers', and what the call to action reads of it (sideState).
@@ -1005,7 +1093,7 @@ export class ConflictTracker extends SingletonApp {
 			controls,
 			mine: cta.mine,
 			picked: cta.picked,
-			card: strategy ? strategyCardContext(strategy, { uuid: uuidOf(strategy) }) : null,
+			card: strategy ? strategyCardContext(strategy, { uuid: uuidOf(strategy), texts }) : null,
 			modifiers: modifiers?.rows.map((row) => ({
 				label: t(`spycraft.conflict.modifiers.${row.label}`), value: signed(row.value), error: row.error ? signed(row.error) : ""
 			})) ?? [],
@@ -1042,7 +1130,7 @@ export class ConflictTracker extends SingletonApp {
 			const best = new Set(npc ? bestCards(npcCards(options)) : []);
 			// Each card's whole modifier this round, its parts on hover (M160 item 6).
 			context.hand = handOrder(options.map(({ strategy: entry, met, terms, total, rows }) => ({
-				...strategyCardContext(entry, { terms, met, picked: entry.key === picked, pickSide: key, compact: true, uuid: uuidOf(entry) }),
+				...strategyCardContext(entry, { terms, met, picked: entry.key === picked, pickSide: key, uuid: uuidOf(entry), texts }),
 				roundTotal: signed(total),
 				parts: rows.map((row) => `${t(`spycraft.conflict.modifiers.${row.label}`)} ${signed(row.value)}`).join(" · "),
 				best: best.has(entry.key),
@@ -1123,10 +1211,6 @@ export class ConflictTracker extends SingletonApp {
 					if (id) conflictAction("patch", { id, path: input.dataset.path, value: inputValue(input) });
 				});
 			}
-			const drawer = element.matches("details.spycraft-conflict__drawer") ? element : element.querySelector("details.spycraft-conflict__drawer");
-			drawer?.addEventListener("toggle", () => {
-				this.#drawerOpen = drawer.open;
-			});
 		}
 		if (partId === "stage") {
 			// Keep the Advantages' count, and what each comes to, in view as the winner picks.
@@ -1172,7 +1256,7 @@ export class ConflictTracker extends SingletonApp {
 	}
 
 	/**
-	 * A hand's filters and its Advantages' text on focus and click, not only on hover (M160 item 6).
+	 * A hand's filters (M160 item 6).
 	 * @param {HTMLElement} element The stage.
 	 */
 	#attachHand(element) {
@@ -1198,12 +1282,6 @@ export class ConflictTracker extends SingletonApp {
 			});
 		}
 		apply();
-		for (const entry of element.querySelectorAll(".spycraft-strategy-card__advantages [data-tooltip]")) {
-			const show = () => game.tooltip?.activate(entry);
-			entry.addEventListener("focus", show);
-			entry.addEventListener("click", show);
-			entry.addEventListener("blur", () => game.tooltip?.deactivate());
-		}
 	}
 
 	/**
@@ -1232,7 +1310,7 @@ export class ConflictTracker extends SingletonApp {
 			row.classList.toggle("spycraft-conflict__advantage--chosen", value > 0);
 			const text = row.querySelector(".spycraft-conflict__advantage-text");
 			const levels = this.#levels.get(row.dataset.key) ?? [];
-			if (text && levels.length) text.textContent = levels[Math.min(levels.length, Math.max(1, value)) - 1];
+			if (text && levels.length) text.replaceChildren(...leadNodes(levels[Math.min(levels.length, Math.max(1, value)) - 1]));
 			const add = row.querySelector("[data-action=stepAdvantage][data-change='1']");
 			if (add) add.disabled = left <= 0;
 			const remove = row.querySelector("[data-action=stepAdvantage][data-change='-1']");
@@ -1241,12 +1319,12 @@ export class ConflictTracker extends SingletonApp {
 	}
 
 	/**
-	 * Count the board's seconds down in place, without drawing it again (M160 item 2).
-	 * @returns {boolean} Whether the board needs no redraw: it shows no count, or the one running, counted down here.
+	 * Count the rail's seconds down in place, without drawing it again (M160 item 2).
+	 * @returns {boolean} Whether the rail needs no redraw: it shows no count, or the one running, counted down here.
 	 */
 	tickCount() {
 		const line = this.element?.querySelector(".spycraft-conflict__auto[data-step]");
-		// The board shown has no count to draw: another conflict's is ticking. Its start and stop redraw the board.
+		// The rail shown has no count to draw: another conflict's is ticking. Its start and stop redraw the rail.
 		if (!line) return true;
 		const stored = line && this.selected ? getSetting(SETTINGS.conflicts)?.[this.selected] : null;
 		const count = game.user.isGM && stored?.status === "active" ? autoCountdown(stored) : null;
@@ -1285,18 +1363,64 @@ export class ConflictTracker extends SingletonApp {
 	 */
 	async _onFirstRender(context, options) {
 		await super._onFirstRender(context, options);
+		// The Strategy cards hold the book's text where the GC imported it, so new text redraws them.
+		this.#bookTextOff = followBookText(this);
 		this.element.addEventListener("keydown", (event) => {
 			if (!entersMain(event, event.target?.tagName)) return;
-			const button = this.element.querySelector(".spycraft-conflict__stage [data-main]:not([disabled])");
-			if (!button) return;
+			const button = this.element.querySelector("[data-main]:not([disabled])");
+			// The Advantages' Apply is out of sight while the GC's controls are open.
+			if (!button?.checkVisibility()) return;
 			event.preventDefault();
 			button.click();
 		});
 	}
 
-	/** Start a conflict from the dialog (GC; M161). */
-	static async #onNew() {
-		await ConflictTracker.startNew();
+	/** @override */
+	_onClose(options) {
+		super._onClose(options);
+		this.#slide.reset();
+		this.#bookTextOff?.();
+		this.#bookTextOff = null;
+	}
+
+	/** @override */
+	async _onRender(context, options) {
+		await super._onRender(context, options);
+		if (!options.parts || options.parts.includes("board")) this.#slide.drawn(this.selected, this.element.querySelector(".spycraft-conflict__leadbar"));
+		this.element.classList.toggle("spycraft-conflicts--empty", !this.selected);
+		// The parts draw whether the GC's controls are open themselves (the stage's covered, the rail's controls.open, the
+		// drawer's open), so they're right from the first paint; the window's own class is the one thing no part draws.
+		this.element.classList.toggle("spycraft-conflicts--controls", this.#drawerOpen);
+	}
+
+	/**
+	 * Open the GC's controls in the workspace's place, or close them (M199). Nothing is drawn again, so a half-typed
+	 * field stands.
+	 * @param {boolean} [open=true]
+	 */
+	showControls(open = true) {
+		this.#drawerOpen = Boolean(open);
+		this.#syncControls();
+	}
+
+	/**
+	 * Show the GC's controls or the workspace, whichever is open, and mark the rail's toggle, in place: what a render's
+	 * parts draw from #drawerOpen, for a change made without one (showControls).
+	 */
+	#syncControls() {
+		const drawer = this.element?.querySelector(".spycraft-conflict__drawer");
+		const open = this.#drawerOpen && Boolean(drawer);
+		if (drawer) drawer.hidden = !open;
+		const stage = this.element?.querySelector(".spycraft-conflict__stage");
+		if (stage) stage.hidden = open;
+		this.element?.classList.toggle("spycraft-conflicts--controls", open);
+		this.element?.querySelector(".spycraft-conflict__rail [data-action=gcControls]")?.setAttribute("aria-pressed", String(open));
+	}
+
+	static #onToggleControls(_event, target) {
+		this.showControls(!this.#drawerOpen);
+		// "Back to the round" has gone from under the keyboard's focus; the rail's toggle takes it.
+		if (!target.checkVisibility()) this.element.querySelector(".spycraft-conflict__rail [data-action=gcControls]")?.focus();
 	}
 
 	/**
@@ -1343,15 +1467,19 @@ export class ConflictTracker extends SingletonApp {
 		if (game.users.activeGM !== game.user) await rememberPick(conflict, side, strategy, answer.picked);
 		// The saved pick draws the rest again.
 		this.#hand = null;
-		this.render({ parts: ["stage"] });
+		this.render({ parts: ["rail", "stage"] });
 	}
 
 	/** Show another side's hand, for a user who plays both. */
-	static #onShowHand(_event, target) {
+	static async #onShowHand(_event, target) {
 		const conflict = getConflict(this.selected);
 		if (!conflict) return;
-		this.#hand = { id: conflict.id, round: conflict.round, side: target.dataset.side };
-		this.render({ parts: ["stage"] });
+		const { side } = target.dataset;
+		this.#hand = { id: conflict.id, round: conflict.round, side };
+		// The GC's controls would cover it.
+		this.showControls(false);
+		await this.render({ parts: ["rail", "stage"] });
+		this.element?.querySelector(`.spycraft-conflict__rail [data-action=showHand][data-side="${side}"]`)?.focus();
 	}
 
 	/** Add or remove one of an Advantage, within what the winner may take. */
@@ -1377,6 +1505,18 @@ export class ConflictTracker extends SingletonApp {
 	static async #onSimple(_event, target) {
 		const answer = await conflictAction(target.dataset.action, { id: this.selected });
 		if (answer?.id) ConflictTracker.show(answer.id);
+	}
+
+	/** A manhunt's chase: what each side travels in is asked first (M200). */
+	static async #onStartChase() {
+		const conflict = getConflict(this.selected);
+		if (!conflict) return;
+		const using = await askUsing("chase", { sides: chaseInputs(conflict) });
+		if (!using) return;
+		const answer = await conflictAction("startChase", { id: conflict.id, using: using.sides });
+		if (answer?.id) ConflictTracker.show(answer.id);
+		// A chase refused (another GC started it, or not now) puts back those seated for it.
+		else await using.unseat();
 	}
 
 	/**
@@ -1439,7 +1579,7 @@ export class ConflictTracker extends SingletonApp {
 	/** The GC stops the count: the step waits for its button this round (M160 item 2). */
 	static #onStopAuto() {
 		stopAuto(getConflict(this.selected));
-		this.render({ parts: ["board"] });
+		this.render({ parts: ["rail"] });
 	}
 
 	/** A helper sits the round out, or comes back to it (M160 item 4). */
@@ -1681,6 +1821,8 @@ export class ConflictTracker extends SingletonApp {
 		const winner = this.element.querySelector("[name=endWinner]")?.value ?? "none";
 		const left = pendingChanges(getConflict(this.selected) ?? {}).length;
 		if (left && !await this.#goOn("spycraft.conflict.table.changesTitle", t("spycraft.conflict.table.changesLeft", { count: left }))) return;
+		// The ending takes the controls' place.
+		this.showControls(false);
 		await conflictAction("end", { id: this.selected, winner });
 	}
 
@@ -1690,7 +1832,9 @@ export class ConflictTracker extends SingletonApp {
 		// A group's pairs go together (M161 item 5).
 		const text = conflict.group ? t("spycraft.conflict.starting.deleteGroup", { count: groupPairs(conflict).length, name: conflict.group.name ?? conflict.name })
 			: t("spycraft.conflict.deleteConfirm");
-		if (await confirm(t("spycraft.conflict.delete"), text, { app: this })) await conflictAction("delete", { id: conflict.id });
+		if (!await confirm(t("spycraft.conflict.delete"), text, { app: this })) return;
+		this.showControls(false);
+		await conflictAction("delete", { id: conflict.id });
 	}
 
 	/** Clear the ended conflicts listed apart from the tabs (M161 item 5). */
@@ -1780,11 +1924,11 @@ export function registerConflictTracker() {
 		}
 	});
 	// The GC's count before a round reveals or resolves by itself (M160 item 2): a second's tick counts down in place,
-	// and a count starting, stopping or running out draws the board again.
+	// and a count starting, stopping or running out draws the rail again.
 	Hooks.on(AUTO_HOOK, (options) => {
 		const app = ConflictTracker.instance;
 		if (!app?.rendered || (options?.tick && app.tickCount())) return;
-		app.render({ parts: ["board"] });
+		app.render({ parts: ["rail"] });
 	});
 	// A step the GC can take back, kept once its own save had drawn the window (M162 item 2).
 	Hooks.on(UNDO_HOOK, () => {

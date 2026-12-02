@@ -1,34 +1,34 @@
-{{#if picker}}
 <section class="spycraft-conflict__picker" data-count="{{count}}">
-	<header class="spycraft-conflict__picker-head">
-		<h3 class="spycraft-heading">{{localize "spycraft.conflict.chooseAdvantages"}}</h3>
-		<span class="spycraft-conflict__left"></span>
-	</header>
-	<p class="spycraft-hint">{{localize "spycraft.conflict.teach.repeat"}}</p>
-	<ul class="spycraft-conflict__advantage-grid">
-		{{#each picker}}
-		<li class="spycraft-conflict__advantage" data-key="{{key}}">
-			<div class="spycraft-conflict__advantage-head">
-				<strong>{{name}}</strong>
-				<span class="spycraft-conflict__counter">
-					<button type="button" class="spycraft-icon-button" data-action="stepAdvantage" data-key="{{key}}" data-change="-1" aria-label="{{localize 'spycraft.conflict.removeOne' name=name}}"><i class="fa-solid fa-minus" inert></i></button>
-					<input type="number" name="{{key}}" min="0" max="{{../count}}" step="1" value="{{value}}" aria-label="{{name}}">
-					<button type="button" class="spycraft-icon-button" data-action="stepAdvantage" data-key="{{key}}" data-change="1" aria-label="{{localize 'spycraft.conflict.addOne' name=name}}"><i class="fa-solid fa-plus" inert></i></button>
-				</span>
-			</div>
-			<p class="spycraft-conflict__advantage-text">{{text}}</p>
-		</li>
-		{{/each}}
-	</ul>
-	{{#if smash}}<label data-extra="spendSmash"><input type="checkbox" name="spendSmash"> {{localize "spycraft.conflict.spendSmash"}}</label>{{/if}}
-	{{#if roomOptions}}<label data-extra="roomGrade" hidden>{{localize "spycraft.conflict.roomTo"}} <select name="roomGrade">{{selectOptions roomOptions valueAttr="value" labelAttr="label"}}</select></label>{{/if}}
-	{{#if smashInstead}}<label data-extra="smashInstead" hidden>{{localize "spycraft.conflict.smashInstead"}} <input type="number" name="smashInstead" min="0" max="{{smashInstead}}" step="1" value="0"></label>{{/if}}
-	{{#if wipes}}<label data-extra="wipes" hidden>{{wipes.label}} <input type="number" name="wipes" min="0" max="{{wipes.max}}" step="1" value="0"></label>{{/if}}
-	{{#if impactOptions}}<label data-extra="impactTarget" hidden>{{localize "spycraft.conflict.impactTarget"}} <select name="impactTarget">{{selectOptions impactOptions valueAttr="value" labelAttr="label"}}</select></label>{{/if}}
-	<div class="spycraft-conflict__buttons">
-		<button type="button" class="spycraft-conflict__primary" data-action="applyAdvantages" {{#if main}}data-main{{/if}}><i class="fa-solid fa-check" inert></i> {{localize "spycraft.conflict.apply"}}</button>
+	<div class="spycraft-conflict__work-head">
+		<header class="spycraft-conflict__picker-head">
+			<h3 class="spycraft-heading">{{localize "spycraft.conflict.chooseAdvantages"}}</h3>
+			<span class="spycraft-conflict__left"></span>
+			<span class="spycraft-conflict__spacer"></span>
+			<button type="button" class="spycraft-conflict__primary" data-action="applyAdvantages" {{#if main}}data-main{{/if}}><i class="fa-solid fa-check" inert></i> {{localize "spycraft.conflict.apply"}}</button>
+		</header>
+		<p class="spycraft-hint">{{localize "spycraft.conflict.teach.repeat"}}</p>
+	</div>
+	<div class="spycraft-conflict__work-body">
+		<ul class="spycraft-conflict__advantage-grid">
+			{{#each picker}}
+			<li class="spycraft-conflict__advantage" data-key="{{key}}">
+				<div class="spycraft-conflict__advantage-head">
+					<strong>{{name}}</strong>
+					<span class="spycraft-conflict__counter">
+						<button type="button" class="spycraft-icon-button" data-action="stepAdvantage" data-key="{{key}}" data-change="-1" aria-label="{{localize 'spycraft.conflict.removeOne' name=name}}"><i class="fa-solid fa-minus" inert></i></button>
+						<input type="number" name="{{key}}" min="0" max="{{../count}}" step="1" value="{{value}}" aria-label="{{name}}">
+						<button type="button" class="spycraft-icon-button" data-action="stepAdvantage" data-key="{{key}}" data-change="1" aria-label="{{localize 'spycraft.conflict.addOne' name=name}}"><i class="fa-solid fa-plus" inert></i></button>
+					</span>
+				</div>
+				<p class="spycraft-conflict__advantage-text">{{> spycraft-conflict-lead-text this}}</p>
+			</li>
+			{{/each}}
+		</ul>
+		{{#if smash}}<label data-extra="spendSmash"><input type="checkbox" name="spendSmash"> {{localize "spycraft.conflict.spendSmash"}}</label>{{/if}}
+		{{#if roomOptions}}<label data-extra="roomGrade" hidden>{{localize "spycraft.conflict.roomTo"}} <select name="roomGrade">{{selectOptions roomOptions valueAttr="value" labelAttr="label"}}</select></label>{{/if}}
+		{{#if smashInstead}}<label data-extra="smashInstead" hidden>{{localize "spycraft.conflict.smashInstead"}} <input type="number" name="smashInstead" min="0" max="{{smashInstead}}" step="1" value="0"></label>{{/if}}
+		{{#if wipes}}<label data-extra="wipes" hidden>{{wipes.label}} <input type="number" name="wipes" min="0" max="{{wipes.max}}" step="1" value="0"></label>{{/if}}
+		{{#if impactOptions}}<label data-extra="impactTarget" hidden>{{localize "spycraft.conflict.impactTarget"}} <select name="impactTarget">{{selectOptions impactOptions valueAttr="value" labelAttr="label"}}</select></label>{{/if}}
+		{{> spycraft-conflict-seized this}}
 	</div>
 </section>
-{{else}}
-<p class="spycraft-placeholder">{{localize "spycraft.conflict.winnerChoosing"}}</p>
-{{/if}}

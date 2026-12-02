@@ -1,17 +1,18 @@
 <header class="spycraft-conflict__board">
 	{{#if board}}
-	<div class="spycraft-conflict__title{{#if board.art}} spycraft-conflict__title--art{{/if}}">
-		{{#if board.art}}<img class="spycraft-conflict__art" src="{{board.art}}" alt="" data-preview-name="{{board.artName}}" loading="lazy">{{/if}}
+	<div class="spycraft-conflict__title">
 		<div class="spycraft-conflict__title-row">
-			<h2 class="spycraft-heading">{{board.name}}</h2>
+			<div class="spycraft-conflict__title-words">
+				<h2 class="spycraft-heading">{{board.name}}</h2>
+				<p class="spycraft-muted">
+					<span>{{#if board.type}}{{board.type}} · {{/if}}{{board.round}}</span>
+					<span data-tooltip="{{localize 'spycraft.conflict.roundLengthHint'}}"><i class="fa-solid fa-hourglass-half" inert></i> {{board.duration}}</span>
+					<span data-tooltip="{{localize 'spycraft.conflict.elapsedHint'}}"><i class="fa-solid fa-clock" inert></i> {{board.elapsed}}</span>
+				</p>
+			</div>
 			{{#if board.undo}}<button type="button" data-action="undo" data-tooltip="{{board.undo.tooltip}}"><i class="fa-solid fa-rotate-left" inert></i> {{localize "spycraft.conflict.undo.button"}}</button>{{/if}}
 			<button type="button" class="spycraft-icon-button" data-action="conflictHelp" aria-label="{{board.help}}" data-tooltip="{{board.help}}"><i class="fa-solid fa-circle-question" inert></i></button>
 		</div>
-		<p class="spycraft-muted">
-			{{board.type}} · {{board.round}}
-			<span data-tooltip="{{localize 'spycraft.conflict.roundLengthHint'}}"><i class="fa-solid fa-hourglass-half" inert></i> {{board.duration}}</span>
-			<span data-tooltip="{{localize 'spycraft.conflict.elapsedHint'}}"><i class="fa-solid fa-clock" inert></i> {{board.elapsed}}</span>
-		</p>
 	</div>
 
 	<section class="spycraft-conflict__leadbar" aria-label="{{localize 'spycraft.conflict.lead'}}">
@@ -22,9 +23,12 @@
 		</div>
 		<div class="spycraft-conflict__track-row">
 			{{#if board.lead.nudge}}<button type="button" class="spycraft-icon-button" data-action="lead" data-change="-1" aria-label="{{localize 'spycraft.conflict.leadDown'}}" data-tooltip="{{localize 'spycraft.conflict.leadDown'}}"><i class="fa-solid fa-minus" inert></i></button>{{/if}}
-			<ol class="spycraft-conflict__track">
-				{{#each board.lead.cells}}<li class="{{#if here}}spycraft-conflict__cell--here{{/if}} {{#if goal}}spycraft-conflict__cell--goal{{/if}} {{#if start}}spycraft-conflict__cell--start{{/if}}" {{#if here}}aria-current="true"{{/if}} {{#if start}}data-tooltip="{{@root.board.lead.start}}"{{/if}}>{{value}}</li>{{/each}}
-			</ol>
+			<div class="spycraft-conflict__track-box">
+				{{#if board.lead.arrow}}<span class="spycraft-conflict__arrow {{#if board.lead.arrow.back}}spycraft-conflict__arrow--back{{/if}}" style="--from: {{board.lead.arrow.from}}; --cells: {{board.lead.arrow.cells}};" aria-hidden="true"></span>{{/if}}
+				<ol class="spycraft-list spycraft-conflict__track">
+					{{#each board.lead.cells}}<li class="{{#if here}}spycraft-conflict__cell--here{{/if}} {{#if goal}}spycraft-conflict__cell--goal{{/if}}" {{#if here}}aria-current="true"{{/if}}>{{value}}</li>{{/each}}
+				</ol>
+			</div>
 			{{#if board.lead.nudge}}<button type="button" class="spycraft-icon-button" data-action="lead" data-change="1" aria-label="{{localize 'spycraft.conflict.leadUp'}}" data-tooltip="{{localize 'spycraft.conflict.leadUp'}}"><i class="fa-solid fa-plus" inert></i></button>{{/if}}
 		</div>
 		<div class="spycraft-conflict__wins spycraft-muted">
@@ -34,7 +38,7 @@
 	</section>
 
 	{{#if board.facts.length}}
-	<ul class="spycraft-conflict__facts">
+	<ul class="spycraft-list spycraft-conflict__facts">
 		{{#each board.facts}}<li>{{#if hint}}<span data-tooltip="{{hint}}">{{text}} <i class="fa-solid fa-circle-info spycraft-muted" aria-label="{{hint}}"></i></span>{{else}}{{text}}{{/if}}</li>{{/each}}
 	</ul>
 	{{/if}}
@@ -42,7 +46,7 @@
 	{{#if board.record}}
 	<nav class="spycraft-conflict__record" aria-label="{{localize 'spycraft.conflict.record.strip'}}">
 		<span class="spycraft-muted">{{localize "spycraft.conflict.record.strip"}}</span>
-		<ol>
+		<ol class="spycraft-list">
 			{{#each board.record.entries}}<li><button type="button" class="spycraft-conflict__record-chip spycraft-conflict__record-chip--{{kind}} {{#if active}}active{{/if}}" data-action="showRecord" data-index="{{index}}" data-tooltip="{{tooltip}}" aria-pressed="{{#if active}}true{{else}}false{{/if}}"><i class="{{icon}}" inert></i> {{label}}</button></li>{{/each}}
 		</ol>
 	</nav>
@@ -55,24 +59,12 @@
 		{{/each}}
 	</ol>
 
-	<p class="spycraft-conflict__cta spycraft-conflict__cta--{{board.cta.tone}}" role="status" aria-live="polite"><i class="{{board.cta.icon}}" inert></i> {{board.cta.text}}</p>
-	{{#if board.auto}}
-	<p class="spycraft-conflict__auto" data-step="{{board.auto.step}}"><i class="fa-solid fa-stopwatch" inert></i> <span>{{board.auto.text}}</span> <button type="button" data-action="stopAuto"><i class="fa-solid fa-hand" inert></i> {{localize "spycraft.conflict.table.stopAuto"}}</button></p>
-	{{/if}}
-
 	{{#if board.group}}
 	<section class="spycraft-conflict__group">
 		<p><strong>{{board.group.name}}</strong> <span class="spycraft-muted">{{board.group.order}}</span></p>
 		<ol>
 			{{#each board.group.pairs}}<li class="{{#if here}}spycraft-conflict__pair--here{{/if}}">{{#if yours}}<i class="fa-solid fa-circle-exclamation spycraft-conflict__yours" data-tooltip="{{localize 'spycraft.conflict.table.yoursHint'}}" aria-label="{{localize 'spycraft.conflict.table.yoursHint'}}"></i> {{/if}}<button type="button" class="spycraft-link" data-action="select" data-id="{{id}}">{{name}}</button> <span class="spycraft-muted">{{localize "spycraft.conflict.lead"}} {{lead}} · {{step}}</span></li>{{/each}}
 		</ol>
-		{{#if @root.isGM}}
-		<div class="spycraft-conflict__buttons">
-			{{#if board.group.isChoose}}<button type="button" data-action="groupReveal" {{#unless board.group.canReveal}}disabled{{/unless}}><i class="fa-solid fa-eye" inert></i> {{localize "spycraft.conflict.groupReveal"}}</button>{{/if}}
-			{{#if board.group.canResolve}}<button type="button" data-action="groupResolve"><i class="fa-solid fa-gavel" inert></i> {{localize "spycraft.conflict.groupResolve"}}</button>{{/if}}
-			{{#if board.group.canNext}}<button type="button" data-action="groupNext"><i class="fa-solid fa-forward-step" inert></i> {{localize "spycraft.conflict.groupNext"}}</button>{{/if}}
-		</div>
-		{{/if}}
 	</section>
 	{{/if}}
 	{{/if}}

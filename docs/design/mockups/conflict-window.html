@@ -1,0 +1,368 @@
+<title>Conflict Window Layouts</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Signika:wght@400;600;700&display=swap">
+<style>
+/* Layout: a step switcher on top, then one band per option: notes above, the mocked window below in its own sideways scroller. */
+:root {
+	--bg: #e6e9ec;
+	--fg: #1d2327;
+	--soft: #48525a;
+	--paper: #fcfcfa;
+	--ink: #191813;
+	--box: #ffffff;
+	--tint: rgb(25 24 19 / 6%);
+	--rule: rgb(25 24 19 / 22%);
+	--btn-bg: rgb(28 93 153 / 5%);
+	--btn-edge: #8e9aa4;
+	--btn-text: #1d2327;
+	--btn-hover: #1c5d99;
+	--good: #2e7d32;
+	--pred: #a84a08;
+	--prey: #1c5d99;
+	--sel: #c8641a;
+	--on-sel: #ffffff;
+	--sel-tint: rgb(200 100 26 / 13%);
+	--shadow: 0 6px 22px rgb(20 30 40 / 22%);
+	--font: "Signika", "Segoe UI", system-ui, sans-serif;
+	--h: 28px;
+}
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme="light"]) {
+		--bg: #14181c; --fg: #dde4ea; --soft: #a9b4bd; --paper: #24282c; --ink: #e9e7df; --box: #1a1d20;
+		--tint: rgb(233 231 223 / 8%); --rule: rgb(233 231 223 / 26%);
+		--btn-bg: rgb(124 160 204 / 12%); --btn-edge: #6b7c8a; --btn-text: #dde4ea; --btn-hover: #7cb9e8;
+		--good: #7cc47f; --pred: #f0a04b; --prey: #7cb9e8; --sel: #e8912d; --on-sel: #1a1206;
+		--sel-tint: rgb(232 145 45 / 16%); --shadow: 0 6px 22px rgb(0 0 0 / 55%);
+		color-scheme: dark;
+	}
+}
+:root[data-theme="dark"] {
+	--bg: #14181c; --fg: #dde4ea; --soft: #a9b4bd; --paper: #24282c; --ink: #e9e7df; --box: #1a1d20;
+	--tint: rgb(233 231 223 / 8%); --rule: rgb(233 231 223 / 26%);
+	--btn-bg: rgb(124 160 204 / 12%); --btn-edge: #6b7c8a; --btn-text: #dde4ea; --btn-hover: #7cb9e8;
+	--good: #7cc47f; --pred: #f0a04b; --prey: #7cb9e8; --sel: #e8912d; --on-sel: #1a1206;
+	--sel-tint: rgb(232 145 45 / 16%); --shadow: 0 6px 22px rgb(0 0 0 / 55%);
+	color-scheme: dark;
+}
+
+body {
+	background: var(--bg);
+	color: var(--fg);
+	font-family: var(--font);
+	font-size: 15px;
+	line-height: 1.5;
+	padding-block: 28px 56px;
+	padding-left: max(16px, env(safe-area-inset-left, 0px));
+	padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.page { max-width: 1080px; margin: 0 auto; display: flex; flex-direction: column; gap: 32px; }
+.intro { display: flex; flex-direction: column; gap: 10px; }
+h1 { font-size: 1.7rem; line-height: 1.15; margin: 0; text-wrap: balance; }
+h2 { font-size: 1.25rem; line-height: 1.2; margin: 0; text-wrap: balance; }
+p { margin: 0; max-width: 65ch; }
+.lede { color: var(--soft); }
+
+.switch { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 0; background: var(--bg); border-bottom: 1.5px solid var(--ink); }
+.switch__label { font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--soft); }
+.seg { display: inline-flex; flex-wrap: wrap; }
+.seg .btn { border-radius: 0; margin-left: -1.5px; position: relative; }
+.seg .btn:first-child { border-radius: 4px 0 0 4px; margin-left: 0; }
+.seg .btn:last-child { border-radius: 0 4px 4px 0; }
+.seg .btn[aria-pressed="true"] { z-index: 1; }
+
+.opt { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.opt__notes { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px 36px; align-items: start; }
+.opt__notes > div { display: flex; flex-direction: column; gap: 6px; }
+.opt__notes ul { margin: 0; padding-left: 1.1em; display: flex; flex-direction: column; gap: 4px; font-size: 0.9rem; }
+.opt__tag { font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--soft); }
+.opt__size { font-size: 0.85rem; color: var(--soft); font-variant-numeric: tabular-nums; }
+.frame { overflow-x: auto; padding: 4px 4px 26px; margin: 0 -4px; }
+@media (max-width: 760px) { .opt__notes { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- The mocked window ---------- */
+.win { width: var(--w); height: var(--hgt); display: flex; flex-direction: column; background: var(--paper); color: var(--ink); border-radius: 6px; box-shadow: var(--shadow); overflow: hidden; font-size: 13px; line-height: 1.3; }
+.win__bar { flex: none; display: flex; align-items: center; height: 30px; padding: 0 10px; background: var(--ink); color: var(--paper); font-weight: 600; }
+.win__body { flex: 1; min-height: 0; padding: 10px 12px 0; }
+.t { display: block; line-height: 1; text-box: trim-both cap alphabetic; }
+.muted { color: var(--soft); }
+.win ul, .win ol { margin: 0; padding: 0; list-style: none; }
+.win :is(select, input, button):focus-visible, .switch button:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; height: var(--h); padding: 0 10px; border: 1.5px solid var(--btn-edge); border-radius: 4px; background: var(--btn-bg); color: var(--btn-text); font: inherit; font-size: 13px; white-space: nowrap; cursor: pointer; flex: 0 0 auto; }
+.btn:hover { border-color: var(--btn-hover); color: var(--btn-hover); }
+.btn[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.btn--go { border-color: var(--sel); background: var(--sel); color: var(--on-sel); font-weight: 700; }
+.btn--go:hover { border-color: var(--sel); color: var(--on-sel); filter: brightness(1.08); }
+.btn--quiet { border-color: transparent; background: none; color: var(--soft); }
+.btn--sq { width: var(--h); padding: 0; }
+.btn--wide { width: 100%; height: 34px; }
+.win select, .win input { box-sizing: border-box; height: var(--h); min-width: 0; width: 100%; padding: 0 6px; border: 1.5px solid var(--btn-edge); border-radius: 4px; background: var(--box); color: inherit; font: inherit; }
+
+/* The board: title, Lead, chips, steps. */
+.board { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.title { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.title b { font-size: 16px; }
+.title .muted { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ends, .wins { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ends { font-weight: 700; height: 14px; }
+.wins { font-size: 11px; color: var(--soft); height: 10px; }
+.pred { color: var(--pred); }
+.prey { color: var(--prey); }
+.trackrow { display: flex; align-items: center; gap: 4px; }
+.track { flex: 1; display: grid; grid-template-columns: repeat(11, 1fr); border: 1.5px solid var(--rule); border-radius: 6px; overflow: hidden; background: linear-gradient(to right, color-mix(in srgb, var(--pred) 24%, transparent), transparent 45%, transparent 55%, color-mix(in srgb, var(--prey) 24%, transparent)); }
+.track li { display: grid; place-items: center; height: 28px; border-left: 1px solid var(--rule); font-variant-numeric: tabular-nums; }
+.track li:first-child { border-left: none; }
+.track li.goal { font-weight: 700; }
+.track li.here { margin: 2px; height: 24px; border-left: none; border-radius: 4px; background: var(--sel); color: var(--on-sel); font-weight: 700; font-size: 15px; }
+.chips { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.chip { display: inline-block; padding: 6px 9px; border: 1px solid var(--rule); border-radius: 999px; background: var(--tint); font-size: 12px; line-height: 1; text-box: trim-both cap alphabetic; white-space: nowrap; }
+.steps { display: flex; border-bottom: 1px solid var(--rule); }
+.steps li { flex: 1; display: grid; place-items: center; height: 26px; border-bottom: 3px solid transparent; color: var(--soft); white-space: nowrap; }
+.steps li.done { color: var(--ink); }
+.steps li.now { border-bottom-color: var(--sel); color: var(--ink); font-weight: 700; }
+.steps--down { flex-direction: column; border-bottom: none; border-left: 1px solid var(--rule); }
+.steps--down li { flex: none; place-items: center start; height: 22px; padding-left: 9px; border-bottom: none; border-left: 3px solid transparent; margin-left: -2px; }
+.steps--down li.now { border-left-color: var(--sel); }
+
+/* The rail: what to do now, its button, the sides. */
+.rail { display: flex; flex-direction: column; gap: 9px; min-width: 0; min-height: 0; }
+.cta { padding: 8px 9px; border-left: 4px solid var(--sel); border-radius: 4px; background: var(--sel-tint); font-weight: 700; }
+.result { font-weight: 700; }
+.sub { display: flex; align-items: center; gap: 8px; height: 10px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--soft); }
+.sub::after { content: ""; flex: 1; border-top: 1px solid var(--rule); }
+.backs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.back { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 58px; padding: 6px; border: 1.5px solid var(--sel); border-radius: 6px; background: repeating-linear-gradient(45deg, var(--tint) 0 7px, transparent 7px 14px); text-align: center; }
+.back b { font-size: 12px; }
+.back span { font-size: 12px; color: var(--sel); font-weight: 700; }
+.sides { display: flex; flex-direction: column; }
+.sides li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 8px; padding: 6px 0; border-bottom: 1px solid var(--rule); }
+.sides li b { grid-column: 1; }
+.sides li small { grid-column: 1; font-size: 12px; color: var(--soft); }
+.sides li strong { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-size: 17px; font-variant-numeric: tabular-nums; }
+.rail__foot { margin-top: auto; display: flex; flex-direction: column; gap: 6px; padding-bottom: 10px; }
+.badge { display: inline-block; min-width: 8px; margin-left: 7px; padding: 4px 5px; border-radius: 999px; background: var(--sel); color: var(--on-sel); font-size: 11px; font-weight: 700; line-height: 1; text-align: center; text-box: trim-both cap alphabetic; }
+.bar { display: flex; align-items: center; gap: 8px; }
+.bar .cta { flex: 1; min-width: 0; }
+.strip { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font-size: 12px; }
+
+/* The workspace: a head that stays and a body that scrolls. */
+.work { display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; }
+.work__head { flex: none; display: flex; flex-direction: column; gap: 7px; }
+.work__head .row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.work__head b { font-size: 15px; }
+.work__head select { width: auto; }
+.grow { flex: 1; }
+.work__body { flex: 1; min-height: 0; overflow-y: auto; padding: 2px 6px 12px 2px; scrollbar-width: thin; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 8px; }
+.card { display: flex; flex-direction: column; gap: 5px; padding: 8px 9px; border: 1px solid var(--rule); border-top: 4px solid var(--rule); border-radius: 6px; background: var(--tint); font-size: 12px; }
+.card--best { border-color: var(--good); }
+.card--picked { outline: 2px solid var(--sel); outline-offset: 1px; background: var(--sel-tint); }
+.card--off { opacity: 0.5; }
+.card__head { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+.card__head b { font-size: 13.5px; }
+.card__adv { display: flex; flex-wrap: wrap; gap: 3px; }
+.card__adv .chip { padding: 5px 7px; background: none; font-size: 11.5px; }
+.faceoff { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: start; gap: 12px; }
+.faceoff > i { align-self: center; font-style: normal; font-weight: 700; color: var(--soft); }
+.con { display: flex; flex-direction: column; gap: 7px; }
+.con h3 { margin: 0; font-size: 14px; }
+.mods li { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; font-size: 12px; }
+.mods li.total { border-top: 1px solid var(--rule); font-weight: 700; }
+.roll { font-size: 15px; }
+.advs { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
+.adv { display: flex; flex-direction: column; gap: 6px; padding: 8px 9px; border: 1px solid var(--rule); border-radius: 6px; font-size: 12px; }
+.adv--on { border-color: var(--sel); background: var(--sel-tint); }
+.adv__head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.adv__head b { font-size: 13.5px; }
+.count { display: flex; align-items: center; gap: 3px; }
+.count input { width: 34px; text-align: center; }
+.left { display: inline-block; padding: 7px 10px; border-radius: 999px; background: var(--sel-tint); font-weight: 700; line-height: 1; text-box: trim-both cap alphabetic; }
+
+/* GC controls, in the workspace's place. */
+.ctl { display: grid; grid-template-columns: repeat(var(--ctl-cols, 3), minmax(0, 1fr)); gap: 10px 16px; align-items: start; }
+.ctl section { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.ctl h3 { margin: 0; padding-bottom: 4px; border-bottom: 1.5px solid var(--ink); font-size: 13.5px; }
+.fld { display: flex; flex-direction: column; gap: 4px; }
+.fld > label { font-size: 12px; font-weight: 600; }
+.tick { display: flex; align-items: center; gap: 7px; }
+.tick input { width: 15px; height: 15px; margin: 0; flex: 0 0 auto; accent-color: var(--ink); }
+.work__foot { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 0 10px; border-top: 1px solid var(--rule); }
+.work__foot select { width: auto; }
+
+/* Option A: the board across the top, the workspace and the rail beneath. */
+.win--a { --w: 1040px; --hgt: 640px; }
+.win--a .win__body { display: grid; grid-template-columns: minmax(0, 1fr) 250px; grid-template-rows: auto minmax(0, 1fr); gap: 10px 14px; }
+.win--a .board { grid-column: 1 / -1; }
+.win--a .rail { padding-left: 12px; border-left: 1px solid var(--rule); }
+/* Option B: the cards the window's full height, everything else in a right column. */
+.win--b { --w: 1040px; --hgt: 640px; }
+.win--b .win__body { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 14px; }
+.win--b .side { display: flex; flex-direction: column; gap: 9px; min-height: 0; padding-left: 12px; border-left: 1px solid var(--rule); }
+.win--b .side .rail { flex: 1; }
+.win--b .track li { height: 26px; }
+.win--b .track li.here { height: 22px; }
+/* Option C: today's single column, with the call to action and its button on one bar. */
+.win--c { --w: 780px; --hgt: 700px; --ctl-cols: 3; }
+.win--c .win__body { display: flex; flex-direction: column; gap: 8px; }
+.win--c .work { flex: 1; }
+</style>
+
+<div class="page">
+	<header class="intro">
+		<h1>The Dramatic Conflicts window: three layouts</h1>
+		<p class="lede">Each keeps the 0–10 Lead tracker, its chips and the step strip. Each drops New conflict, the Intel button, the picture and the lone "Chase Chase" tab. They differ in where the cards go and where the step's button lives. Switch the step to see what each layout puts where.</p>
+	</header>
+
+	<nav class="switch" aria-label="Step shown">
+		<span class="switch__label">Show</span>
+		<div class="seg" id="views">
+			<button type="button" class="btn" id="view-reveal" data-view="reveal" aria-pressed="true"><span class="t">Reveal</span></button>
+			<button type="button" class="btn" id="view-roll" data-view="roll" aria-pressed="false"><span class="t">Roll</span></button>
+			<button type="button" class="btn" id="view-adv" data-view="adv" aria-pressed="false"><span class="t">Advantages</span></button>
+			<button type="button" class="btn" id="view-controls" data-view="controls" aria-pressed="false"><span class="t">GC controls</span></button>
+		</div>
+	</nav>
+
+	<section class="opt">
+		<div class="opt__notes">
+			<div>
+				<span class="opt__tag">Option A · the plan's default</span>
+				<h2>Tracker on top, cards left, rail right</h2>
+				<span class="opt__size">1040 × 720 in Foundry (drawn 640 tall here)</span>
+			</div>
+			<ul>
+				<li>The tracker keeps its full width.</li>
+				<li>What to do now and its button sit together at the top of the rail, on every step.</li>
+				<li>The rail keeps both sides' Strategies and rolls in view after the Roll step.</li>
+				<li>GC controls take the cards' place, in three columns, and scroll.</li>
+			</ul>
+		</div>
+		<div class="frame"><div class="win win--a" data-opt="a"></div></div>
+	</section>
+
+	<section class="opt">
+		<div class="opt__notes">
+			<div>
+				<span class="opt__tag">Option B</span>
+				<h2>Cards the full height, everything else in a right column</h2>
+				<span class="opt__size">1040 × 720 in Foundry (drawn 640 tall here)</span>
+			</div>
+			<ul>
+				<li>The cards get the window's full height, about twice what A gives them.</li>
+				<li>The tracker shrinks to a third of the window, and the steps read down, not across.</li>
+				<li>The right column is crowded; on a short window its foot scrolls.</li>
+			</ul>
+		</div>
+		<div class="frame"><div class="win win--b" data-opt="b"></div></div>
+	</section>
+
+	<section class="opt">
+		<div class="opt__notes">
+			<div>
+				<span class="opt__tag">Option C · the smallest change</span>
+				<h2>One column, with the button on the call-to-action bar</h2>
+				<span class="opt__size">780 × 760 in Foundry, as today (drawn 700 tall here)</span>
+			</div>
+			<ul>
+				<li>Same shape as today. The step's button moves up beside the line that says what to do.</li>
+				<li>The two face-down cards shrink to one line, so the hand starts higher.</li>
+				<li>Nothing moves to a left column; the cards still share the height with the board.</li>
+			</ul>
+		</div>
+		<div class="frame"><div class="win win--c" data-opt="c"></div></div>
+	</section>
+</div>
+
+<script>
+const T = (s) => `<span class="t">${s}</span>`;
+const btn = (label, cls = "", attrs = "") => `<button type="button" class="btn ${cls}" ${attrs}>${T(label)}</button>`;
+const STAGE = { reveal: 1, roll: 2, adv: 3, controls: 1 };
+const STEPS = ["Choose", "Reveal", "Roll", "Advantages", "Checks", "Next round"];
+const CTA = {
+	reveal: ["Both sides have picked. Reveal the Strategies.", "Reveal"],
+	roll: ["Both sides have rolled. Resolve the round.", "Resolve the round"],
+	adv: ["Choose 2 Advantages for the Agents.", ""]
+};
+CTA.controls = CTA.reveal;
+
+const title = () => `<div class="title"><b>${T("Rooftop Chase")}</b><span class="muted">Chase · Round 2 · 1 round a turn · 1 round so far</span>${btn("Undo last step")}${btn("?", "btn--sq", 'aria-label="The guide"')}</div>`;
+const lead = () => `
+	<div class="ends"><span class="pred">${T("Agents (Predator)")}</span><span>${T("Lead 6")}</span><span class="prey">${T("Pursuers (Prey)")}</span></div>
+	<div class="trackrow">${btn("−", "btn--sq", 'aria-label="Lead down"')}<ol class="track">${Array.from({ length: 11 }, (_, i) => `<li class="${i === 6 ? "here" : ""} ${i === 0 || i === 10 ? "goal" : ""}">${T(i)}</li>`).join("")}</ol>${btn("+", "btn--sq", 'aria-label="Lead up"')}</div>
+	<div class="wins"><span>${T("The Predator wins at 0")}</span><span>${T("The Prey wins at 10")}</span></div>`;
+const chips = () => `<ul class="chips"><li class="chip">Distance: 120 ft. (20 ft. a point of Lead)</li><li class="chip">Fuel used: 1 minute</li><li class="chip">Round 1: Lead 5 → 6</li></ul>`;
+const steps = (view, down = false) => `<ol class="steps ${down ? "steps--down" : ""}">${STEPS.map((s, i) => `<li class="${i < STAGE[view] ? "done" : i === STAGE[view] ? "now" : ""}">${T((i < STAGE[view] ? "✓ " : "") + s)}</li>`).join("")}</ol>`;
+
+const sides = (view) => (STAGE[view] < 2
+	? `<div class="backs"><div class="back"><b>${T("Agents")}</b><span>${T("Picked")}</span></div><div class="back"><b>${T("Pursuers")}</b><span>${T("Picked")}</span></div></div>`
+	: `<ul class="sides"><li><b class="pred">Agents</b><small>“Go, Go, Go!” · Drive</small><strong>23</strong></li><li><b class="prey">Pursuers</b><small>Clip · Drive</small><strong>17</strong></li></ul>`);
+const toggle = (view) => btn(`GC controls<span class="badge">2</span>`, "", `data-view="${view === "controls" ? "reveal" : "controls"}" aria-pressed="${view === "controls"}"`);
+const rail = (view) => `
+	<aside class="rail">
+		<div class="cta">${CTA[view][0]}</div>
+		${CTA[view][1] ? btn(CTA[view][1], "btn--go btn--wide") : ""}
+		${view === "adv" ? `<div class="result">The Agents won round 2 by 6 · 2 Advantages</div>` : ""}
+		<div class="sub">${T("The sides")}</div>
+		${sides(view)}
+		<div class="rail__foot">${btn("Concede for the Agents", "btn--quiet")}${toggle(view)}</div>
+	</aside>`;
+
+const CARDS = [
+	["“Go, Go, Go!”", "−4", "No requirements", ["Lead", "Crisis"], "picked best"], ["Buy Time", "−4", "No requirements", ["Pause"], "best"],
+	["Quick Reverse", "−8", "Lead 2–6", ["Lead", "Swap"], ""], ["Set Up", "−4", "No requirements", ["Room", "Impact"], ""],
+	["Clip", "−4", "Lead 1–3", ["Impact"], "off"], ["Eat My Dust", "−2", "Lead 7–9", ["Lead"], "off"],
+	["Daredevil", "−6", "No requirements", ["Crisis", "Lead"], ""], ["Herd", "−2", "No requirements", ["Room"], ""],
+	["Vanish", "−10", "Lead 8–9", ["Lead", "Pause"], "off"], ["Hairpin Turn", "−4", "Turning 4+", ["Crisis"], ""],
+	["Barnstorm", "−6", "No requirements", ["Crisis", "Room"], ""], ["Stunt", "−8", "No requirements", ["Lead", "Impact"], ""]
+];
+const card = ([name, mod, req, adv, mark]) => `<article class="card ${mark.split(" ").filter(Boolean).map((m) => `card--${m}`).join(" ")}"><div class="card__head"><b>${name}</b><span>${mod}</span></div><span class="muted">${req}</span><div class="card__adv">${adv.map((a) => `<span class="chip">${a}</span>`).join("")}</div><span class="muted">Chase · example card</span></article>`;
+const hand = (o) => `
+	<div class="work__head">
+		<div class="row"><b>${T("Your hand: Agents (Predator)")}</b><span class="grow"></span>${btn("Random")}${btn("Best modifier")}</div>
+		<div class="row"><label class="tick" for="${o}-hide"><input type="checkbox" id="${o}-hide"> Hide blocked</label><label for="${o}-by">Advantage</label><select id="${o}-by"><option>Any</option><option>Lead</option></select><span class="muted">Pick one card. You can change it until the GC reveals.</span></div>
+	</div>
+	<div class="work__body"><div class="cards">${CARDS.map(card).join("")}</div></div>`;
+
+const con = (cls, who, c, mods, total, roll) => `<section class="con"><h3 class="${cls}">${who}</h3>${card(c)}<ul class="mods">${mods.map(([l, v]) => `<li><span>${l}</span><b>${v}</b></li>`).join("")}<li class="total"><span>Total</span><b>${total}</b></li></ul><div class="roll">Result <b>${roll}</b></div></section>`;
+const faceoff = () => `<div class="work__body"><div class="faceoff">${con("pred", "Predator: Agents", CARDS[0], [["Strategy", "−4"], ["Top speed", "+2"]], "−2", 23)}<i>VS</i>${con("prey", "Prey: Pursuers", CARDS[4], [["Strategy", "−4"]], "−4", 17)}</div></div>`;
+
+const ADVS = [["Lead", 1, "Move the Lead 1 point your way."], ["Crisis", 1, "The other driver makes a Crisis check or crashes."], ["Pause", 0, "The chase holds for a round."], ["Room", 0, "Change the terrain's Room by a grade."], ["Impact", 0, "Strike the other vehicle."], ["Swap", 0, "Trade the Predator and Prey roles."], ["Smash", 0, "Gain Smash for the next Impact."], ["Flee", 0, "Break away at Lead 9 or more."]];
+const picker = (o) => `
+	<div class="work__head"><div class="row"><b>${T("Choose Advantages")}</b><span class="left">0 left</span><span class="grow"></span>${btn("Apply", "btn--go")}</div><span class="muted">An Advantage may be taken more than once.</span></div>
+	<div class="work__body"><ul class="advs">${ADVS.map(([n, v, text], i) => `<li class="adv ${v ? "adv--on" : ""}"><div class="adv__head"><b>${n}</b><span class="count">${btn("−", "btn--sq", `aria-label="One less ${n}"`)}<input id="${o}-adv${i}" value="${v}" aria-label="${n}">${btn("+", "btn--sq", `aria-label="One more ${n}"`)}</span></div><span>${text}</span></li>`).join("")}</ul></div>`;
+
+const sel = (id, label, opts) => `<div class="fld"><label for="${id}">${label}</label><select id="${id}">${opts.map((x) => `<option>${x}</option>`).join("")}</select></div>`;
+const num = (id, label, v) => `<div class="fld"><label for="${id}">${label}</label><input id="${id}" value="${v}"></div>`;
+const side = (o, k, name, roller, acc, turn, top) => `<section><h3>${name}</h3>${num(`${o}-${k}-label`, "Name", name.split(" (")[0])}${sel(`${o}-${k}-roller`, "Rolls", [roller, "A flat bonus"])}${num(`${o}-${k}-bonus`, "Bonus", 0)}${num(`${o}-${k}-reserve`, "Reserve", 0)}${num(`${o}-${k}-acc`, "Acceleration", acc)}${num(`${o}-${k}-turn`, "Turning", turn)}${num(`${o}-${k}-top`, "Top speed", top)}${sel(`${o}-${k}-class`, "Chase class", ["Standard ground vehicle", "Foot"])}</section>`;
+const controls = (o) => `
+	<div class="work__head"><div class="row"><b>${T("GC controls")}</b><span class="muted">Chase, Spycraft 2.0 p366</span><span class="grow"></span>${btn("Back to the round", "", 'data-view="reveal"')}</div></div>
+	<div class="work__body"><div class="ctl">
+		<section><h3>Setup</h3>${sel(`${o}-combat`, "Alongside a fight", ["No combat"])}${sel(`${o}-room`, "Room", ["Open", "Close", "Crowded", "Tight"])}<label class="tick" for="${o}-ships"><input type="checkbox" id="${o}-ships"> Ships or other slow craft</label>${sel(`${o}-smash`, "Smash held by", ["Nobody", "Agents", "Pursuers"])}${num(`${o}-smashp`, "Smash points", 0)}${num(`${o}-alt-a`, "Agents' altitude", "")}${num(`${o}-alt-b`, "Pursuers' altitude", "")}${num(`${o}-note`, "GC's note", "")}</section>
+		${side(o, "a", "Agents (Predator)", "Julian Ashcombe", 4, 5, 110)}
+		${side(o, "b", "Pursuers (Prey)", "A flat bonus", 3, 4, 95)}
+	</div></div>
+	<div class="work__foot"><select id="${o}-winner" aria-label="Winner"><option>Agents</option><option>Pursuers</option><option>Nobody</option></select>${btn("End the conflict")}${btn("Delete")}</div>`;
+
+const work = (view, o) => `<section class="work">${{ reveal: hand, roll: faceoff, adv: picker, controls }[view](o)}</section>`;
+
+const LAYOUT = {
+	a: (v) => `<div class="board">${title()}${lead()}${chips()}${steps(v)}</div>${work(v, "a")}${rail(v)}`,
+	b: (v) => `${work(v, "b")}<div class="side"><div class="board">${title().replace(/<span class="muted">.*?<\/span>/, '<span class="muted">Chase · Round 2</span>').replace("Undo last step", "Undo")}${lead()}${chips()}${steps(v, true)}</div>${rail(v)}</div>`,
+	c: (v) => `<div class="board">${title()}${lead()}${chips()}${steps(v)}</div>
+		<div class="bar"><div class="cta">${CTA[v][0]}</div>${CTA[v][1] ? btn(CTA[v][1], "btn--go") : ""}</div>
+		<div class="strip">${STAGE[v] < 2 ? `<span><b class="pred">Agents</b> picked ✓</span><span><b class="prey">Pursuers</b> picked ✓</span>` : `<span><b class="pred">Agents</b> “Go, Go, Go!” · <b>23</b></span><span><b class="prey">Pursuers</b> Clip · <b>17</b></span>`}<span class="grow"></span>${btn("Concede", "btn--quiet")}${toggle(v)}</div>
+		${work(v, "c")}`
+};
+
+function show(view) {
+	for (const win of document.querySelectorAll(".win")) {
+		win.innerHTML = `<div class="win__bar">${T("Dramatic Conflicts")}</div><div class="win__body">${LAYOUT[win.dataset.opt](view)}</div>`;
+	}
+	for (const b of document.querySelectorAll("#views .btn")) b.setAttribute("aria-pressed", String(b.dataset.view === view));
+}
+document.addEventListener("click", (event) => {
+	const view = event.target.closest("[data-view]")?.dataset.view;
+	if (view) show(view);
+});
+show("reveal");
+</script>

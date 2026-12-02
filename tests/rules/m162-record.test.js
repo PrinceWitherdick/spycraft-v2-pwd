@@ -10,6 +10,9 @@ import {
 	entersMain,
 	historyStrip,
 	lastMove,
+	lastStep,
+	slideMs,
+	slidePosition,
 	leadPath,
 	mainAction,
 	practiceSides,
@@ -87,6 +90,17 @@ describe("round history (item 1)", () => {
 		expect(lastMove([{ from: 5, to: 3 }, { from: 3, to: 3 }])).toBe(-1);
 		expect(lastMove([{ from: 5, to: 3 }, { from: 3, to: 7 }])).toBe(1);
 		expect(lastMove([])).toBe(0);
+		expect(lastStep([{ from: 5, to: 3 }, { from: 3, to: 7 }, { from: 7, to: 7 }])).toEqual({ from: 3, to: 7 });
+		expect(lastStep([])).toBe(null);
+	});
+
+	it("slides the Lead's tile", () => {
+		expect(slideMs({ from: 5, to: 6 })).toBe(525);
+		expect(slideMs({ from: 0, to: 10 })).toBe(1000);
+		const slide = { from: 2, to: 6, started: 100 };
+		expect(slidePosition(slide, 100)).toBe(2);
+		expect(slidePosition(slide, 100 + slideMs(slide) / 2)).toBe(5.5);
+		expect(slidePosition(slide, 5000)).toBe(6);
 	});
 
 	it("the strip lists every entry with its move", () => {
@@ -145,6 +159,7 @@ describe("keys and narrow windows (item 6)", () => {
 		expect(mainAction("roll", [{ action: "rollOff" }, { action: "resolve" }])).toBe("resolve");
 		expect(mainAction("reveal", [{ action: "quickVersion" }, { action: "reveal" }])).toBe("reveal");
 		expect(mainAction("choose", [{ action: "reveal", disabled: true }])).toBe("");
+		expect(mainAction("choose", [{ action: "reveal", disabled: true }], { enabledOnly: false })).toBe("reveal");
 		expect(mainAction("next", [{ action: "startChase" }, { action: "groupNext" }])).toBe("groupNext");
 		expect(mainAction("advantages", [{ action: "applyAdvantages" }])).toBe("applyAdvantages");
 		expect(mainAction("ended", [{ action: "nextRound" }])).toBe("");

@@ -3,10 +3,32 @@
 /* ---------- Dramatic Conflicts (M7) ---------- */
 
 /*
- * The window is a board (the Lead and the round's steps), a stage that shows
- * only the current step and scrolls, and the GC's drawer at the foot.
+ * The window (M199) is a board (the Lead and the round's steps) over two columns: the workspace (the stage), which
+ * shows only the current step and scrolls, and the rail, which says what to do now. The GC's controls take the
+ * workspace's place. The window's body has no foot: the workspace and the rail run to its bottom edge.
  */
-.spycraft-conflicts .window-content {
+.spycraft-conflict-window {
+	container: spycraft-conflict-window / inline-size;
+}
+
+.spycraft-conflict-window .window-content {
+	--spycraft-window-pad-end: 0.75rem;
+	display: grid;
+	grid-template-areas: "tabs tabs" "board board" "work rail";
+	grid-template-rows: auto auto minmax(0, 1fr);
+	grid-template-columns: minmax(0, 1fr) 17rem;
+	gap: 0 0.75rem;
+	padding: 0.6rem var(--spycraft-window-pad-end) 0 0.75rem;
+	overflow: hidden;
+}
+
+/* No conflict on show: the stage alone. */
+.spycraft-conflicts--empty.spycraft-conflict-window .window-content {
+	grid-template-areas: "tabs tabs" "board board" "work work";
+}
+
+/* An agent's Strategies outside a conflict, which share these parts (M162 item 5). */
+.spycraft-strategy-hand .window-content {
 	display: flex;
 	flex-direction: column;
 	gap: 0.5rem;
@@ -24,10 +46,11 @@
 
 .spycraft-conflicts .spycraft-conflict__tabs {
 	display: flex;
-	flex: none;
+	grid-area: tabs;
 	flex-wrap: wrap;
 	align-items: center;
 	gap: 0.25rem;
+	margin-bottom: 0.5rem;
 }
 
 .spycraft-conflicts .spycraft-conflict__tabs button {
@@ -36,8 +59,7 @@
 	padding: 0 0.6rem;
 }
 
-.spycraft-conflicts .spycraft-conflict__tabs button.active,
-.spycraft-conflicts .spycraft-conflict__hand-tabs button.active {
+.spycraft-conflicts .spycraft-conflict__tabs button.active {
 	border-color: var(--spycraft-selected);
 	font-weight: bold;
 }
@@ -46,27 +68,21 @@
 
 .spycraft-conflicts .spycraft-conflict__board {
 	display: flex;
-	flex: none;
+	grid-area: board;
 	flex-direction: column;
 	gap: 0.4rem;
+	min-width: 0;
+	margin-bottom: 0.6rem;
 }
 
 .spycraft-conflicts .spycraft-conflict__board:empty {
 	display: none;
 }
 
-.spycraft-conflicts .spycraft-conflict__title {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: baseline;
-	justify-content: space-between;
-	gap: 0 1rem;
-}
-
 /*
- * The book's picture for a conflict's type (module/importer/book-art.js conflictArt): on the board, in the New Conflict
- * dialog and on a card. The head it stands in sizes it (--spycraft-art-height, --spycraft-art-width) and lays it beside
- * its two rows (the shared grid below the dialog's rules).
+ * The book's picture for a conflict's type (module/importer/book-art.js conflictArt): in the New Conflict dialog and
+ * on a card. The head it stands in sizes it (--spycraft-art-height, --spycraft-art-width) and lays it beside its two
+ * rows (the shared grid below the dialog's rules).
  */
 :is(.spycraft-conflict__art, .spycraft-card .spycraft-conflict-card__art) {
 	display: block;
@@ -77,7 +93,7 @@
 	border: none;
 }
 
-/* The name, Undo last step and the guide's "?" (M162). */
+/* The name, the round and its times, Undo last step and the guide's "?" (M162), on one line. */
 .spycraft-conflicts .spycraft-conflict__title-row {
 	display: flex;
 	align-items: center;
@@ -93,10 +109,26 @@
 	padding: 0 0.6rem;
 }
 
+/* The name, large, with the round and its times standing on its baseline. */
+.spycraft-conflicts .spycraft-conflict__title-words {
+	display: flex;
+	flex: 1;
+	align-items: baseline;
+	gap: 0.6rem;
+	min-width: 0;
+}
+
+.spycraft-conflicts .spycraft-conflict__title-words > .spycraft-heading {
+	font-size: 1.75rem;
+}
+
 .spycraft-conflicts .spycraft-conflict__title p {
 	display: flex;
+	flex: 1;
 	flex-wrap: wrap;
+	align-items: baseline;
 	gap: 0 0.6rem;
+	min-width: 0;
 	margin: 0;
 }
 
@@ -146,15 +178,62 @@
 
 .spycraft-conflicts .spycraft-conflict__track-row .spycraft-icon-button {
 	flex: none;
+	margin-top: 10px; /* the arrow's lane over the bar */
+}
+
+/* The bar, and the lane over it for the arrow. */
+.spycraft-conflicts .spycraft-conflict__track-box {
+	position: relative;
+	flex: 1;
+	min-width: 0;
+	margin-top: 10px;
+}
+
+/* From the middle of the cell the Lead was in to the middle of the one it's in now: black, or light on a dark window. */
+.spycraft-conflicts .spycraft-conflict__arrow {
+	position: absolute;
+	bottom: calc(100% + 6px);
+	left: calc((var(--from) + 0.5) / 11 * 100%);
+	width: calc(var(--cells) / 11 * 100%);
+	height: 2px;
+	color: light-dark(#000, #fff);
+	background: currentColor;
+	pointer-events: none;
+}
+
+/* Its head, and the dot it starts from. */
+.spycraft-conflicts .spycraft-conflict__arrow::before,
+.spycraft-conflicts .spycraft-conflict__arrow::after {
+	position: absolute;
+	top: 50%;
+	background: currentColor;
+	content: "";
+}
+
+.spycraft-conflicts .spycraft-conflict__arrow::before {
+	left: 0;
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	transform: translate(-50%, -50%);
+}
+
+.spycraft-conflicts .spycraft-conflict__arrow::after {
+	right: 0;
+	width: 10px;
+	height: 12px;
+	clip-path: polygon(0 0, 100% 50%, 0 100%);
+	transform: translateY(-50%);
+}
+
+.spycraft-conflicts .spycraft-conflict__arrow--back {
+	transform: scaleX(-1);
 }
 
 /* Eleven cells from the Predator's goal (0) to the Prey's (10), shading from one side's colour to the other's. */
 .spycraft-conflicts .spycraft-conflict__track {
 	display: grid;
-	flex: 1;
 	grid-template-columns: repeat(11, 1fr);
-	margin: 0;
-	padding: 0;
 	overflow: hidden;
 	border: 1px solid var(--spycraft-rule);
 	border-radius: 6px;
@@ -162,7 +241,6 @@
 		color-mix(in srgb, var(--spycraft-predator) 22%, transparent),
 		transparent 45%, transparent 55%,
 		color-mix(in srgb, var(--spycraft-prey) 22%, transparent));
-	list-style: none;
 }
 
 .spycraft-conflicts .spycraft-conflict__track li {
@@ -182,6 +260,7 @@
 }
 
 .spycraft-conflicts .spycraft-conflict__track li.spycraft-conflict__cell--here {
+	height: calc(1.9rem - 4px);
 	margin: 2px;
 	border-left: none;
 	border-radius: 4px;
@@ -191,14 +270,26 @@
 	font-weight: bold;
 }
 
+/* Each number trimmed to its figures, so the font's line box doesn't draw it high (CLAUDE.md, "Layout"). */
+@supports (text-box: trim-both cap alphabetic) {
+	.spycraft-conflicts .spycraft-conflict__track li {
+		display: block;
+		box-sizing: border-box;
+		padding-block: calc((1.9rem - 1cap) / 2);
+		text-align: center;
+		text-box: trim-both cap alphabetic;
+	}
+
+	.spycraft-conflicts .spycraft-conflict__track li.spycraft-conflict__cell--here {
+		padding-block: calc((1.9rem - 4px - 1cap) / 2);
+	}
+}
+
 .spycraft-conflicts .spycraft-conflict__facts {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
 	gap: 0.25rem;
-	margin: 0;
-	padding: 0;
-	list-style: none;
 }
 
 .spycraft-conflicts .spycraft-conflict__facts li {
@@ -219,12 +310,6 @@ the height of one without (CLAUDE.md, "Layout"). */
 }
 
 /* The round's steps, the current one underlined. */
-/* Where the Lead started this conflict (M162 item 1). */
-.spycraft-conflicts .spycraft-conflict__track li.spycraft-conflict__cell--start {
-	outline: 2px dashed var(--spycraft-selected);
-	outline-offset: -4px;
-}
-
 /* The rounds so far, each opening its record (M162 item 1). */
 .spycraft-conflicts .spycraft-conflict__record {
 	display: flex;
@@ -239,13 +324,6 @@ the height of one without (CLAUDE.md, "Layout"). */
 	flex-wrap: wrap;
 	align-items: center;
 	gap: 0.25rem;
-	margin: 0;
-	padding: 0;
-	list-style: none;
-}
-
-.spycraft-conflicts .spycraft-conflict__record li {
-	margin: 0;
 }
 
 .spycraft-conflicts .spycraft-conflict__record-chip {
@@ -298,6 +376,144 @@ the height of one without (CLAUDE.md, "Layout"). */
 	border-bottom-color: var(--spycraft-selected);
 	font-weight: bold;
 	opacity: 1;
+}
+
+/* A heading with words or buttons beside it: no rule of its own, and its line trimmed to its capitals, so the row
+shares one middle. */
+.spycraft-conflicts :is(.spycraft-conflict__title-words, .spycraft-conflict__picker-head, .spycraft-conflict__drawer-head) > .spycraft-heading {
+	display: block;
+	padding: 0;
+	border: none;
+	line-height: 1;
+}
+
+@supports (text-box: trim-both cap alphabetic) {
+	.spycraft-conflicts :is(.spycraft-conflict__title-words, .spycraft-conflict__picker-head, .spycraft-conflict__drawer-head) > .spycraft-heading {
+		text-box: trim-both cap alphabetic;
+	}
+}
+
+/* ---------- The rail (M199) ---------- */
+
+/* With nothing on its right, it reaches into the window's right padding, so its scrollbar sits on the window's edge. */
+.spycraft-conflicts .spycraft-conflict__rail {
+	display: flex;
+	grid-area: rail;
+	flex-direction: column;
+	gap: 0.55rem;
+	min-width: 0;
+	min-height: 0;
+	margin-right: calc(-1 * var(--spycraft-window-pad-end));
+	padding: 0 3px 0.75rem 0.75rem;
+	overflow-y: auto;
+	border-left: 1px solid var(--spycraft-rule);
+}
+
+.spycraft-conflicts .spycraft-conflict__rail > * {
+	flex: none;
+}
+
+.spycraft-conflicts .spycraft-conflict__rail p {
+	margin: 0;
+}
+
+/* A button a line, the rail's width; long words wrap. */
+.spycraft-conflicts .spycraft-conflict__rail-buttons {
+	display: flex;
+	flex-direction: column;
+	gap: 0.3rem;
+}
+
+.spycraft-conflicts .spycraft-conflict__rail-buttons button {
+	width: 100%;
+	height: auto;
+	min-height: var(--button-size, 2rem);
+	margin: 0;
+	padding-block: 0.35rem;
+	line-height: 1.2;
+	white-space: normal;
+}
+
+/* The words trimmed to their capitals, so they sit in the button's middle. */
+@supports (text-box: trim-both cap alphabetic) {
+	.spycraft-conflicts .spycraft-conflict__rail-buttons button > span:not(.spycraft-conflict__badge) {
+		text-box: trim-both cap alphabetic;
+	}
+}
+
+.spycraft-conflicts .spycraft-conflict__rail-buttons button[data-main]:not(:disabled) {
+	background: var(--spycraft-selected);
+	color: var(--color-light-1, #f7f3e8);
+}
+
+.spycraft-conflicts .spycraft-conflict__rail-foot {
+	margin-top: auto;
+}
+
+.spycraft-conflicts--controls .spycraft-conflict__rail [data-action="gcControls"] {
+	border-color: var(--spycraft-selected);
+	font-weight: bold;
+}
+
+.spycraft-conflicts .spycraft-conflict__sides {
+	display: flex;
+	flex-direction: column;
+	gap: 0.3rem;
+}
+
+.spycraft-conflicts .spycraft-conflict__backs {
+	display: flex;
+	flex-direction: column;
+	gap: 0.4rem;
+}
+
+.spycraft-conflicts .spycraft-conflict__backs .spycraft-strategy-card--back {
+	gap: 0.15rem;
+	min-height: 4rem;
+	padding-block: 0.35rem;
+}
+
+.spycraft-conflicts .spycraft-conflict__backs .spycraft-strategy-card__emblem {
+	font-size: 1.1rem;
+}
+
+.spycraft-conflicts .spycraft-conflict__side-lines {
+	display: flex;
+	flex-direction: column;
+}
+
+.spycraft-conflicts .spycraft-conflict__side-lines li {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	padding: 0.35rem 0;
+	border-bottom: 1px solid var(--spycraft-rule);
+}
+
+.spycraft-conflicts .spycraft-conflict__side-lines li > div {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-width: 0;
+}
+
+.spycraft-conflicts .spycraft-conflict__side-lines strong {
+	flex: none;
+	max-width: 50%;
+	font-size: 1.2em;
+	font-variant-numeric: tabular-nums;
+}
+
+.spycraft-conflicts .spycraft-conflict__side-role {
+	font-weight: bold;
+}
+
+.spycraft-conflicts .spycraft-conflict__side-role--predator {
+	color: var(--spycraft-predator);
+}
+
+.spycraft-conflicts .spycraft-conflict__side-role--prey {
+	color: var(--spycraft-prey);
 }
 
 /* What this user should do now. */
@@ -354,33 +570,57 @@ the height of one without (CLAUDE.md, "Layout"). */
 	text-decoration: underline;
 }
 
-/* ---------- The stage ---------- */
+/* ---------- The workspace ---------- */
 
+/* A step's head stays; its body (.spycraft-conflict__work-body) scrolls, to the window's foot. */
 .spycraft-conflicts .spycraft-conflict__stage {
 	display: flex;
-	flex: 1 1 auto;
+	grid-area: work;
 	flex-direction: column;
-	gap: 0.6rem;
+	gap: 0.5rem;
+	min-width: 0;
 	min-height: 0;
-	overflow-y: auto;
-	padding-right: 0.2rem;
 }
 
-.spycraft-conflicts .spycraft-conflict__stage-foot {
+/* Room on every side for a picked card's outline and a hovered card's lift. */
+.spycraft-conflicts .spycraft-conflict__work-body {
+	flex: 1 1 auto;
+	min-height: 0;
+	padding: 4px 6px 0.75rem 4px;
+	overflow-y: auto;
+}
+
+.spycraft-conflicts .spycraft-conflict__work-body:not(.spycraft-conflict__cards) {
 	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 0.4rem;
-	margin-top: auto;
-	padding-top: 0.4rem;
-	border-top: 1px solid var(--spycraft-rule);
+	flex-direction: column;
+	gap: 0.6rem;
+}
+
+.spycraft-conflicts .spycraft-conflict__work-body:not(.spycraft-conflict__cards) > * {
+	flex: none;
+}
+
+.spycraft-conflicts .spycraft-conflict__work-head {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	gap: 0.3rem;
+}
+
+.spycraft-conflicts .spycraft-conflict__work-head p {
+	margin: 0;
+}
+
+.spycraft-conflicts .spycraft-conflict__toolkit {
+	flex: none;
+	align-self: flex-start;
+	width: auto;
 }
 
 .spycraft-conflicts .spycraft-conflict__spacer {
 	flex: 1;
 }
 
-.spycraft-conflicts .spycraft-conflict__stage-foot button,
 .spycraft-conflicts .spycraft-conflict__buttons button,
 .spycraft-conflicts .spycraft-conflict__controls button,
 .spycraft-conflicts .spycraft-conflict__controls select {
@@ -420,15 +660,6 @@ the height of one without (CLAUDE.md, "Layout"). */
 	font-weight: bold;
 }
 
-/* Choosing: a face-down card for each side, then this user's hand. */
-.spycraft-conflicts .spycraft-conflict__table {
-	display: grid;
-	grid-template-columns: minmax(0, 12rem) auto minmax(0, 12rem);
-	align-items: center;
-	justify-content: center;
-	gap: 0.75rem;
-}
-
 .spycraft-conflicts .spycraft-conflict__versus {
 	font-size: 1.2em;
 	font-weight: bold;
@@ -436,29 +667,33 @@ the height of one without (CLAUDE.md, "Layout"). */
 	opacity: 0.6;
 }
 
-.spycraft-conflicts .spycraft-conflict__hand-tabs {
-	display: flex;
-	gap: 0.25rem;
-}
-
-.spycraft-conflicts .spycraft-conflict__hand-tabs button {
-	width: auto;
-}
-
+/* Choosing: this user's hand. */
 .spycraft-conflicts .spycraft-conflict__hand {
 	display: flex;
+	flex: 1 1 auto;
 	flex-direction: column;
 	gap: 0.4rem;
+	min-height: 0;
+}
+
+.spycraft-conflicts .spycraft-conflict__hand-head {
+	flex: none;
 }
 
 .spycraft-conflicts .spycraft-conflict__hand-head p {
 	margin: 0;
+	padding-top: 0.4rem;
 }
 
 .spycraft-conflicts .spycraft-conflict__cards {
 	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr));
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+	align-content: start;
 	gap: 0.5rem;
+}
+
+.spycraft-conflicts .spycraft-conflict__cards > .spycraft-conflict__applied-box {
+	grid-column: 1 / -1;
 }
 
 /* The face-off: both revealed cards, each side's check under its card. */
@@ -578,25 +813,42 @@ the height of one without (CLAUDE.md, "Layout"). */
 	gap: 0.3rem;
 }
 
-/* Advantages: a card each, with a counter. */
+/* Advantages: a card each, with a counter. The count left and Apply stay above them. */
 .spycraft-conflicts .spycraft-conflict__picker {
 	display: flex;
+	flex: 1 1 auto;
 	flex-direction: column;
 	gap: 0.5rem;
+	min-height: 0;
 }
 
 .spycraft-conflicts .spycraft-conflict__picker-head {
 	display: flex;
-	align-items: baseline;
-	justify-content: space-between;
-	gap: 0.5rem;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.3rem 0.5rem;
 }
 
+.spycraft-conflicts .spycraft-conflict__picker-head > button {
+	flex: none;
+	width: auto;
+}
+
+/* A block, so its words trim to their capitals and sit on its middle. */
 .spycraft-conflicts .spycraft-conflict__left {
+	display: inline-block;
 	padding: 0.05rem 0.6rem;
 	border-radius: 999px;
 	background: color-mix(in srgb, var(--spycraft-selected) 18%, transparent);
 	font-weight: bold;
+	line-height: 1;
+}
+
+@supports (text-box: trim-both cap alphabetic) {
+	.spycraft-conflicts .spycraft-conflict__left {
+		padding-block: 0.4rem;
+		text-box: trim-both cap alphabetic;
+	}
 }
 
 .spycraft-conflicts .spycraft-conflict__left--done {
@@ -621,6 +873,7 @@ the height of one without (CLAUDE.md, "Layout"). */
 	display: flex;
 	flex-direction: column;
 	gap: 0.3rem;
+	margin: 0;
 	padding: 0.45rem 0.55rem;
 	border: 1px solid var(--spycraft-rule);
 	border-radius: 6px;
@@ -671,25 +924,30 @@ the height of one without (CLAUDE.md, "Layout"). */
 	width: auto;
 }
 
-/* ---------- The GC's drawer ---------- */
+/* ---------- The GC's controls ---------- */
 
+/* In the workspace's place while they're open: a head and a foot that stay, and a body that scrolls between them. */
 .spycraft-conflicts .spycraft-conflict__drawer {
 	display: flex;
-	flex: none;
+	grid-area: work;
 	flex-direction: column;
-	max-height: 50%;
-	border: 1px solid var(--spycraft-rule);
-	border-radius: 6px;
+	min-width: 0;
+	min-height: 0;
+	container: spycraft-conflict-controls / inline-size;
 }
 
-.spycraft-conflicts .spycraft-conflict__drawer > summary {
+.spycraft-conflicts .spycraft-conflict__drawer-head {
 	display: flex;
+	flex: none;
+	flex-wrap: wrap;
 	align-items: center;
-	gap: 0.4rem;
-	padding: 0.3rem 0.6rem;
-	background: var(--spycraft-faint);
-	font-weight: bold;
-	cursor: pointer;
+	gap: 0.3rem 0.5rem;
+	padding-bottom: 0.4rem;
+}
+
+.spycraft-conflicts .spycraft-conflict__drawer-head > button {
+	flex: none;
+	width: auto;
 }
 
 .spycraft-conflicts .spycraft-conflict__badge {
@@ -716,31 +974,103 @@ the height of one without (CLAUDE.md, "Layout"). */
 
 .spycraft-conflicts .spycraft-conflict__drawer-body {
 	display: flex;
+	flex: 1 1 auto;
 	flex-direction: column;
 	gap: 0.6rem;
 	min-height: 0;
+	padding: 2px 6px 0.6rem 2px;
 	overflow-y: auto;
-	padding: 0.5rem 0.6rem;
+}
+
+.spycraft-conflicts .spycraft-conflict__drawer-body > * {
+	flex: none;
 }
 
 .spycraft-conflicts .spycraft-conflict__drawer-body p {
 	margin: 0;
 }
 
+/* Setup, Predator, Prey. */
 .spycraft-conflicts .spycraft-conflict__drawer-grid {
 	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
-	gap: 0.75rem;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	align-items: start;
+	gap: 0.75rem 1rem;
+}
+
+@container spycraft-conflict-controls (max-width: 40rem) {
+	.spycraft-conflicts .spycraft-conflict__drawer-grid {
+		grid-template-columns: minmax(0, 1fr);
+	}
 }
 
 .spycraft-conflicts .spycraft-conflict__drawer-section {
 	display: flex;
 	flex-direction: column;
-	gap: 0.2rem;
+	gap: 0.4rem;
+	min-width: 0;
 }
 
-.spycraft-conflicts .spycraft-conflict__field {
-	margin: 0.1rem 0;
+/* A label over its field, and its hint under it. */
+.spycraft-conflicts .spycraft-conflict__drawer-section .spycraft-conflict__field {
+	flex-flow: column nowrap;
+	align-items: stretch;
+	gap: 0.15rem;
+	margin: 0;
+}
+
+.spycraft-conflicts .spycraft-conflict__drawer-section .spycraft-conflict__field > * {
+	flex: none;
+}
+
+.spycraft-conflicts .spycraft-conflict__drawer-section .spycraft-conflict__field > label {
+	line-height: 1.25;
+}
+
+.spycraft-conflicts .spycraft-conflict__drawer-section .form-fields :is(input, select) {
+	min-width: 0;
+}
+
+.spycraft-conflicts .spycraft-conflict__drawer > .spycraft-conflict__controls {
+	flex: none;
+	padding: 0.5rem 0 0.75rem;
+	border-top: 1px solid var(--spycraft-rule);
+}
+
+/* The winner's select and the buttons beside it, one height. */
+.spycraft-conflicts .spycraft-conflict__controls > :is(button, select) {
+	height: var(--input-height, 2rem);
+	min-height: 0;
+	margin: 0;
+}
+
+/* A narrow window stacks the rail over the workspace (M199). On a short one the whole body scrolls. */
+@container spycraft-conflict-window (max-width: 44rem) {
+	.spycraft-conflict-window .window-content,
+	.spycraft-conflicts--empty.spycraft-conflict-window .window-content {
+		grid-template-areas: "tabs" "board" "rail" "work";
+		grid-template-rows: max-content max-content max-content minmax(20rem, 1fr);
+		grid-template-columns: minmax(0, 1fr);
+		overflow: hidden auto;
+	}
+
+	.spycraft-conflicts .spycraft-conflict__rail {
+		min-height: auto;
+		margin-right: 0;
+		padding: 0 0 0.6rem;
+		overflow: visible;
+		border-left: none;
+	}
+
+	.spycraft-conflicts .spycraft-conflict__backs {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.spycraft-conflicts .spycraft-conflict__title-row,
+	.spycraft-conflicts .spycraft-conflict__steps {
+		flex-wrap: wrap;
+	}
 }
 
 /* A Rating the GC typed, with its button back to the document's (M158). */
@@ -820,7 +1150,7 @@ the height of one without (CLAUDE.md, "Layout"). */
 	gap: 0.3rem;
 	padding: 0.5rem 0.6rem;
 	border: 1px solid var(--spycraft-rule);
-	border-top: 4px solid var(--spycraft-card-side);
+	border-left: 4px solid var(--spycraft-card-side);
 	border-radius: 6px;
 	background: var(--spycraft-faint);
 	font-size: 0.85rem;
@@ -864,6 +1194,7 @@ the height of one without (CLAUDE.md, "Layout"). */
 /* A card in a hand is one big button: its name stretched over the whole card. */
 .spycraft .spycraft-strategy-card__pick {
 	flex: 1;
+	justify-content: flex-start;
 	width: auto;
 	height: auto;
 	min-height: 0;
@@ -929,20 +1260,29 @@ the height of one without (CLAUDE.md, "Layout"). */
 .spycraft .spycraft-strategy-card__advantages {
 	display: flex;
 	flex-direction: column;
-	gap: 0.15rem;
+	gap: 0.4rem;
 }
 
-.spycraft .spycraft-strategy-card--compact .spycraft-strategy-card__advantages {
-	flex-direction: row;
-	flex-wrap: wrap;
-	gap: 0.2rem;
+.spycraft .spycraft-strategy-card__advantages li {
+	display: flex;
+	flex-direction: column;
+	gap: 0.3rem;
+	margin: 0;
 }
 
-.spycraft .spycraft-strategy-card--compact .spycraft-strategy-card__advantages li {
-	padding: 0 0.4rem;
-	border: 1px solid var(--spycraft-rule);
-	border-radius: 999px;
-	cursor: help;
+.spycraft .spycraft-strategy-card__flavor {
+	font-style: italic;
+}
+
+.spycraft .spycraft-strategy-card__label {
+	font-weight: bold;
+}
+
+/* A bulleted paragraph hangs from its bullet. */
+.spycraft .spycraft-strategy-card__bullet {
+	display: list-item;
+	margin-left: 1.1rem;
+	list-style: disc outside;
 }
 
 .spycraft .spycraft-strategy-card__foot {
@@ -978,8 +1318,21 @@ the height of one without (CLAUDE.md, "Layout"). */
 	background: color-mix(in srgb, var(--spycraft-selected) 10%, transparent);
 }
 
+/* A card the window can't check: dashed, but for the band on its left, which only shows the side. */
 .spycraft .spycraft-strategy-card--unknown {
-	border-style: dashed;
+	border-style: dashed dashed dashed solid;
+}
+
+/* A requirement's words, or the round's modifier, over the stretched pick button, so the hint opens; on a card that can
+be picked, a press there picks it too. */
+.spycraft .spycraft-strategy-card__hinted {
+	position: relative;
+	z-index: 1;
+	cursor: help;
+}
+
+.spycraft .spycraft-strategy-card__hinted[data-action="pick"] {
+	cursor: pointer;
 }
 
 .spycraft .spycraft-strategy-card--blocked {
@@ -992,13 +1345,27 @@ the height of one without (CLAUDE.md, "Layout"). */
 	align-items: center;
 	justify-content: center;
 	min-height: 6.5rem;
-	border-top-width: 1px;
+	border-left-width: 1px;
 	background: repeating-linear-gradient(45deg, var(--spycraft-faint) 0 8px, transparent 8px 16px);
 	text-align: center;
 }
 
 .spycraft .spycraft-strategy-card--ready {
 	border-color: var(--spycraft-selected);
+}
+
+/* The side a user who plays both is choosing for; its name is a button stretched over the card. */
+.spycraft .spycraft-strategy-card--shown {
+	outline: 2px solid var(--spycraft-selected);
+	outline-offset: -1px;
+	background-color: color-mix(in srgb, var(--spycraft-selected) 14%, transparent);
+}
+
+.spycraft .spycraft-strategy-card__back-name .spycraft-strategy-card__pick {
+	justify-content: center;
+	border: none;
+	font: inherit;
+	white-space: normal;
 }
 
 .spycraft .spycraft-strategy-card__emblem {
@@ -1112,6 +1479,16 @@ the height of one without (CLAUDE.md, "Layout"). */
 }
 
 .spycraft-dialog .spycraft-new-conflict__combat {
+	margin: 0;
+}
+
+/* What each side uses (M200): a side's rows one under another. */
+.spycraft-dialog .spycraft-conflict-using fieldset {
+	flex-direction: column;
+	flex-wrap: nowrap;
+}
+
+.spycraft-dialog .spycraft-conflict-using .form-group {
 	margin: 0;
 }
 
@@ -1259,11 +1636,9 @@ the height of one without (CLAUDE.md, "Layout"). */
 }
 
 /*
- * A head with the type's picture beside its two rows: the board's name over its type line, the dialog's type and name,
- * a card's title over its tags. After each head's own rules, which it overrides (the dialog's head is otherwise
+ * A head with the type's picture beside its two rows: the dialog's type and name, a card's title over its tags. After each head's own rules, which it overrides (the dialog's head is otherwise
  * display: contents).
  */
-.spycraft-conflicts .spycraft-conflict__title--art,
 .spycraft-dialog .spycraft-new-conflict__head--art,
 .spycraft-card .spycraft-conflict-card__header--art {
 	display: grid;
@@ -1272,7 +1647,7 @@ the height of one without (CLAUDE.md, "Layout"). */
 	gap: var(--spycraft-art-gap, 0.2rem 1rem);
 }
 
-:is(.spycraft-conflict__title--art, .spycraft-new-conflict__head--art, .spycraft-conflict-card__header--art) > :is(.spycraft-conflict__art, .spycraft-conflict-card__art) {
+:is(.spycraft-new-conflict__head--art, .spycraft-conflict-card__header--art) > :is(.spycraft-conflict__art, .spycraft-conflict-card__art) {
 	grid-column: 2;
 	grid-row: 1 / span 2;
 }

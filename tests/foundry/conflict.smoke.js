@@ -11,7 +11,7 @@ import { cardState } from "../../module/chat/check-card.js";
 import { CONFLICT_KEYS, publicityLimit } from "../../module/rules/conflicts.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, dialogLog, expect, it, makeActor, messagesSince, waitFor } from "./harness.js";
-import { cardWith, change, click, fill, loc, rendered, setting, SLOW } from "./helpers.js";
+import { cardWith, change, click, fill, loc, named, rendered, setSides, setting, SLOW } from "./helpers.js";
 import { expectClean } from "./sheet-checks.js";
 
 const TRACKER_ID = `${SYSTEM_ID}-conflicts`;
@@ -154,6 +154,42 @@ describe("conflict", () => {
 		expect(getConflict(conflict.id).picked.a).toBe(false);
 	}, SLOW);
 
+	it("a card the window can't check says why, over its words, and a press there picks it", async () => {
+		const agent = await makeActor("agent");
+		// A flat side has no Ratings, so Cut Off's Acceleration or Turning 7 can't be told.
+		const conflict = await start("chase", flat(0, "Pursuers"), side(agent));
+		const app = await tracker(conflict.id);
+		const find = (selector) => app.element.querySelector(`.spycraft-conflict__hand[data-side=a]:not([hidden]) .spycraft-strategy-card[data-strategy=cutOff]${selector}`);
+		await waitFor(() => find(" .spycraft-strategy-card__requires .spycraft-strategy-card__hinted"), { message: "Cut Off's requirement with its hint" });
+		const style = getComputedStyle(find(""));
+		expect(find("").classList.contains("spycraft-strategy-card--unknown"), "marked as unknown").toBe(true);
+		expect(style.borderLeftStyle, "the side's band").toBe("solid");
+		const texts = [...find("").querySelectorAll(".spycraft-strategy-card__advantages > li")].map((entry) => entry.textContent.trim());
+		expect(texts.length, "its Advantages").toBe(2);
+		for (const text of texts) expect(text, "an Advantage with its text").toMatch(/^[^:]+: \S.{10,}/);
+		expect(style.borderTopStyle, "the rest of its edge").toBe("dashed");
+		await foundry.nue?.Tour?.activeTour?.exit?.();
+		ui.notifications?.clear?.();
+		app.bringToFront();
+		find("").scrollIntoView({ block: "center" });
+		await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+		const words = find(" .spycraft-strategy-card__requires .spycraft-strategy-card__hinted");
+		const [box] = words.getClientRects();
+		const [x, y] = [(box.left + box.right) / 2, (box.top + box.bottom) / 2];
+		expect(document.elementFromPoint(x, y) === words, "the words over the card's button").toBe(true);
+		const missing = ["acceleration", "turning"].map((key) => loc(`spycraft.conflict.stats.${key}`)).join(", ");
+		expect(words.dataset.tooltip).toBe(loc("spycraft.strategy.cantTellPlay", { missing }));
+		await globalThis.smokeMouse(x, y);
+		await waitFor(() => game.tooltip.element?.matches?.("[data-strategy=cutOff].spycraft-strategy-card__hinted"), { message: "the hint on hover" });
+		const pill = find(" .spycraft-strategy-card__mod").getBoundingClientRect();
+		await globalThis.smokeMouse((pill.left + pill.right) / 2, (pill.top + pill.bottom) / 2);
+		await waitFor(() => game.tooltip.element?.matches?.(".spycraft-strategy-card__mod"), { message: "the modifier's parts on hover" });
+		document.elementFromPoint(x, y).click();
+		await until(conflict.id, (entry) => entry.picked.a, "the pick");
+		expect(setting("conflictPicks")[conflict.id]?.a?.strategy).toBe("cutOff");
+		await globalThis.smokeMouse(1, 1);
+	}, SLOW);
+
 	it("a Strategy card opens its compendium entry", async () => {
 		const agent = await makeActor("agent");
 		const conflict = await start("chase", side(agent), flat(0, "Pursuers"));
@@ -167,6 +203,38 @@ describe("conflict", () => {
 		expect(sheet.element.querySelector(".spycraft-strategy-card")).toBeTruthy();
 		expectClean(sheet.element, "the Strategy sheet");
 		await sheet.close();
+	}, SLOW);
+
+	it("a card has the words of the GC's import, and ours without one", async () => {
+		const { forgetBookText, setBookTextForTests } = await import("../../module/importer/book-text.js");
+		const { strategyUuids } = await import("../../module/apps/strategy-card.js");
+		const agent = await makeActor("agent");
+		const conflict = await start("chase", side(agent), flat(0, "Pursuers"));
+		const id = (await strategyUuids()).get("chase.buyTime").split(".").at(-1);
+		const shown = async () => {
+			const app = await tracker(conflict.id);
+			await app.render({ parts: ["stage"] });
+			return app.element.querySelector(".spycraft-conflict__hand[data-side=a] .spycraft-strategy-card[data-strategy=buyTime]");
+		};
+		try {
+			setBookTextForTests({ [`strategies.${id}`]: { page: 1, text: "Special: A smoke special.\n\nA smoke flavor. Advantages\n\nPause: A smoke pause.\n\n• A smoke bullet." } });
+			const card = await shown();
+			expect(card.querySelector(".spycraft-strategy-card__flavor").textContent).toBe("A smoke flavor.");
+			expect(getComputedStyle(card.querySelector(".spycraft-strategy-card__flavor")).fontStyle).toBe("italic");
+			expect(card.textContent).toContain("A smoke special.");
+			expect(card.querySelector(".spycraft-strategy-card__advantages").textContent).toContain("A smoke pause.");
+			expect(card.querySelector(".spycraft-strategy-card__bullet").textContent).toBe("A smoke bullet.");
+			const item = await fromUuid((await strategyUuids()).get("chase.buyTime"));
+			await item.sheet.render({ force: true });
+			await waitFor(() => item.sheet.element?.querySelector(".spycraft-strategy-card__flavor")?.textContent === "A smoke flavor.", { message: "the opened card's flavor" });
+			expect(item.sheet.element.querySelector(".spycraft-book-text"), "not said twice").toBe(null);
+			await item.sheet.close();
+		} finally {
+			forgetBookText();
+		}
+		const card = await shown();
+		expect(card.querySelector(".spycraft-strategy-card__flavor"), "no flavor without an import").toBe(null);
+		expect(card.querySelector(".spycraft-strategy-card__advantages").textContent).toContain(loc("spycraft.conflict.advantages.pause"));
 	}, SLOW);
 
 	it("Strategies stay secret until the GM reveals them", async () => {
@@ -400,17 +468,10 @@ describe("conflict", () => {
 		answerDialog((_dialog, element) => {
 			expectClean(element, "the new-conflict dialog");
 			fill(element, { type: "manhunt", name: "Smoke hunt" });
-			for (const row of element.querySelectorAll(".spycraft-new-conflict__candidates li")) {
-				const name = row.dataset.name;
-				const select = row.querySelector("select");
-				if (name === hunter.name) select.value = "predator";
-				if (name === prey.name) select.value = "prey";
-			}
+			setSides(element, { [hunter.name]: "predator", [prey.name]: "prey" });
 		});
-		await click(app, "[data-action=newConflict]");
-		const conflict = await waitFor(() => Object.values(setting("conflicts")).find((entry) => entry.name === "Smoke hunt"), {
-			message: "the manhunt"
-		});
+		await ConflictTracker.startNew();
+		const conflict = await named("Smoke hunt");
 		expect(conflict.type).toBe("manhunt");
 		expect(conflict.sides.a.roller).toBe(hunter.uuid);
 		expect(conflict.sides.b.roller).toBe(prey.uuid);
@@ -423,9 +484,10 @@ describe("conflict", () => {
 		expectClean(shown.element, "the manhunt tracker");
 	}, SLOW);
 
-	// The book's conflict pictures (module/importer/book-art.js), stood in for by a test image: the tracker's title, the
-	// new-conflict dialog's picture swapping with the type, and a conflict card's header. With no import, none of them.
-	it("the book's conflict pictures in the tracker, the dialog and the card, and none without an import", async () => {
+	// The book's conflict pictures (module/importer/book-art.js), stood in for by a test image: the new-conflict
+	// dialog's picture swapping with the type, and a conflict card's header. With no import, neither. The tracker never
+	// shows one (M199).
+	it("the book's conflict pictures in the dialog and the card, none without an import, and none in the tracker", async () => {
 		const { setBookArtForTests } = await import("../../module/importer/book-art.js");
 		const { forgetBookText } = await import("../../module/importer/book-text.js");
 		const { postConflictCard } = await import("../../module/actions/conflict/run.js");
@@ -443,7 +505,6 @@ describe("conflict", () => {
 			const bare = await start("chase", side(hunter), side(quarry));
 			let app = await tracker(bare.id);
 			expect(app.element.querySelector(".spycraft-conflict__art"), "no picture with no import").toBeNull();
-			expect(app.element.querySelector(".spycraft-conflict__title--art"), "the title as it was").toBeNull();
 			expect(cardArt(await cardOf(bare, "Smoke art bare")), "no picture on the card").toBeNull();
 			let dialogArt = "unset";
 			answerDialog((_dialog, element) => {
@@ -456,14 +517,8 @@ describe("conflict", () => {
 			await setBookArtForTests({ "conflict.chase": art, "conflict.manhunt": art });
 			const shown = await start("chase", side(hunter), side(quarry));
 			app = await tracker(shown.id);
-			const picture = await waitFor(() => app.element.querySelector(".spycraft-conflict__title--art .spycraft-conflict__art"), { message: "the chase's picture" });
-			expect(picture.getAttribute("src")).toBe(art);
-			expect(picture.dataset.previewName).toBe(loc("spycraft.bookArt.conflictArt", { type: loc("spycraft.conflict.types.chase") }));
+			expect(app.element.querySelector(".spycraft-conflict__art"), "no picture in the tracker").toBeNull();
 			expect(cardArt(await cardOf(shown, "Smoke art shown"))?.getAttribute("src"), "the card's picture").toBe(art);
-			// A type with no picture shows none.
-			const hack = await start("hacking", side(hunter), side(quarry));
-			app = await tracker(hack.id);
-			expect(app.element.querySelector(".spycraft-conflict__art"), "no picture for a type without one").toBeNull();
 			// The dialog: the chase's picture, hidden for a hack, back for a manhunt.
 			const states = [];
 			answerDialog((_dialog, element) => {
@@ -486,6 +541,23 @@ describe("conflict", () => {
 		} finally {
 			forgetBookText();
 		}
+	}, SLOW);
+
+	it("shows its tabs only with something to switch to, and no New conflict or Intel (M199)", async () => {
+		const [hunter, quarry] = await Promise.all([makeActor("agent"), makeActor("agent")]);
+		for (const old of Object.keys(setting("conflicts") ?? {})) await conflictAction("delete", { id: old });
+		const begin = (type) => game.system.api.startConflict({ type, sides: { a: { actors: [hunter.uuid] }, b: { actors: [quarry.uuid] } } });
+		const { id } = await begin("chase");
+		const app = await tracker(id);
+		expect(app.element.querySelector(".spycraft-conflict__tabs").checkVisibility(), "one conflict, no tabs").toBe(false);
+		expect(app.element.querySelector("[data-action=newConflict], [data-action=openIntel]")).toBeNull();
+		await begin("manhunt");
+		const tabs = await waitFor(() => {
+			const buttons = [...app.element.querySelectorAll(".spycraft-conflict__tabs > button")];
+			return buttons.length === 2 && buttons;
+		}, { message: "two tabs" });
+		expect(app.element.querySelector(".spycraft-conflict__tabs").checkVisibility()).toBe(true);
+		expect(tabs.map((button) => button.textContent.trim()).sort()).toEqual([loc("spycraft.conflict.types.chase"), loc("spycraft.conflict.types.manhunt")]);
 	}, SLOW);
 
 	it("a chase chain makes a pair per hunter that reveal together", async () => {

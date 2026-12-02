@@ -1,6 +1,6 @@
 /**
  * M162: the record, undo and teaching. A round's record in the conflict's history and the strip under the board that
- * opens it; the GC's nudge of the Lead logged; the Lead bar's start mark and last move; Undo last step for reveal,
+ * opens it; the GC's nudge of the Lead logged; the Lead bar's arrow; Undo last step for reveal,
  * resolve, the Advantages and next round, refused across an ending; the ending card's story; the guide's "?"; Enter
  * taking the step's main action; and an agent's Strategies from their sheet.
  *
@@ -60,7 +60,7 @@ describe("m162-record", () => {
 		const answer = await game.system.api.startConflict({ type: "seduction", name: "M162 record", sides: { a: { actors: [], label: "M162 charmer" }, b: { actors: [], label: "M162 mark" } } });
 		const id = answer.id;
 
-		stage("round 1 played: its record and the start mark");
+		stage("round 1 played: its record and the Lead's arrow");
 		const after = await playRound(id);
 		expect(after.history?.length, "one round recorded").toBe(1);
 		const [record] = after.history;
@@ -71,7 +71,7 @@ describe("m162-record", () => {
 		await click(app, ".spycraft-conflict__record [data-action=showRecord][data-index='0']");
 		app = await tracker(id, ".spycraft-conflict__record-shown");
 		expect(app.element.querySelector(".spycraft-conflict__record-shown").textContent, "the round's words").toContain("1");
-		if (after.lead !== after.startLead) expect(app.element.querySelector(".spycraft-conflict__cell--start"), "the start mark").toBeTruthy();
+		if (after.lead !== after.startLead) expect(app.element.querySelector(".spycraft-conflict__arrow"), "the Lead's arrow").toBeTruthy();
 
 		stage("the GC's nudge");
 		await conflictAction("patch", { id, path: "lead", value: Math.min(9, getConflict(id).lead + 1) });
@@ -79,6 +79,31 @@ describe("m162-record", () => {
 		// The harness has no toMatchObject.
 		const { kind, round } = nudged.history.at(-1);
 		expect({ kind, round }).toEqual({ kind: "nudge", round: 1 });
+
+		stage("the Lead's tile slides, and a redraw goes on with it");
+		const board = () => app.element.querySelector(".spycraft-conflict__leadbar");
+		const tile = () => board().querySelector(".spycraft-conflict__cell--here");
+		const middle = ({ left, right }) => (left + right) / 2;
+		const lead = getConflict(id).lead;
+		await waitFor(() => Number(tile()?.textContent) === lead && !tile().getAnimations().length, { message: "the nudge's slide ended" });
+		const next = lead >= 5 ? lead - 3 : lead + 3;
+		await conflictAction("patch", { id, path: "lead", value: next });
+		const [motion] = await waitFor(() => {
+			const motions = Number(tile()?.textContent) === next ? tile().getAnimations() : [];
+			return motions.length ? motions : null;
+		}, { message: "the tile sliding" });
+		expect(board().querySelector(".spycraft-conflict__arrow").getAnimations().length, "the arrow grows with it").toBe(1);
+		motion.pause();
+		motion.currentTime = 0;
+		const home = middle(board().querySelectorAll(".spycraft-conflict__track > li")[lead].getBoundingClientRect());
+		expect(Math.abs(middle(tile().getBoundingClientRect()) - home) <= 3, "it sets out from the cell it left").toBe(true);
+		await app.render({ parts: ["board"] });
+		// On a slow machine the slide may be over by now, which leaves the tile at rest.
+		const [resumed] = tile().getAnimations();
+		if (resumed) expect(resumed.currentTime > 0, "the redraw goes on with the slide").toBe(true);
+		await waitFor(() => !tile().getAnimations().length, { message: "the tile at rest" });
+		await app.render({ parts: ["board"] });
+		expect(tile().getAnimations().length, "no slide without a move").toBe(0);
 		await conflictAction("delete", { id });
 	});
 

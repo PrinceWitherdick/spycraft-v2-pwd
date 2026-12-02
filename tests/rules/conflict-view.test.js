@@ -1,18 +1,23 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { findStrategy } from "../../module/rules/conflict-strategies.js";
+import { STRATEGIES, findStrategy } from "../../module/rules/conflict-strategies.js";
 import { checkStrategy } from "../../module/rules/conflicts.js";
 import {
 	STAGES,
 	activeHand,
 	advantageMessage,
+	cantTellHint,
 	callToAction,
 	describeTerm,
 	handOrder,
+	leadText,
 	stageActions,
 	stageOf,
 	stepStrip,
 	strategyCardData
 } from "../../module/rules/conflict-view.js";
+
+const en = JSON.parse(readFileSync(new URL("../../languages/en.json", import.meta.url), "utf8"));
 
 /** A stand-in for game.i18n.format: the key, then its data. */
 const format = (key, data) => (data ? `${key.split(".").at(-1)}(${Object.values(data).join(",")})` : key.split(".").at(-1));
@@ -120,6 +125,25 @@ describe("advantageMessage", () => {
 	});
 });
 
+describe("leadText", () => {
+	const key = "spycraft.conflict.advantageText";
+	const texts = en.spycraft.conflict.advantageText;
+
+	it("splits the words a text opens on from the rest", () => {
+		expect(leadText(`${key}.chase.crisis`, "Obstacles: everyone rolls: now.")).toEqual({ lead: "Obstacles:", rest: "everyone rolls: now." });
+	});
+
+	it("leaves a sentence with a colon in it whole", () => {
+		expect(leadText(`${key}.any.silhouette`, texts.any.silhouette)).toEqual({ lead: "", rest: texts.any.silhouette });
+	});
+
+	it("finds the opening words of every text listed as having them", () => {
+		const led = Object.entries(texts).flatMap(([type, entries]) => Object.entries(entries)
+			.map(([name, text]) => leadText(`${key}.${type}.${name}`, text).lead)).filter(Boolean);
+		expect(led.sort()).toEqual(["A test of wills:", "False clues:", "Feelings in the open:", "Loyalty and suspicion come to a head:", "Obstacles:"]);
+	});
+});
+
 describe("strategyCardData", () => {
 	it("lists requirements without a verdict when nothing is checked", () => {
 		const card = strategyCardData(findStrategy("chase", "clip"));
@@ -133,6 +157,46 @@ describe("strategyCardData", () => {
 		expect(card.blocked).toBe(true);
 		expect(card.reason).toEqual({ lead: [1, 2] });
 		expect(card.requires[0].status).toBe("unmet");
+	});
+
+	it("says what isn't known for a requirement it can't check", () => {
+		const row = findStrategy("chase", "cutOff");
+		const hint = (facts) => {
+			const card = strategyCardData(row, checkStrategy(row, facts));
+			expect(card.unknown).toBe(true);
+			return cantTellHint(card.requires[0].missing, card.unknown, format);
+		};
+		expect(hint({ lead: 2 })).toBe("cantTellPlay(acceleration, turning)");
+		// Turning 4 fails its half, so only Acceleration is in question.
+		expect(hint({ lead: 2, stats: { turning: 4 } })).toBe("cantTellPlay(acceleration)");
+		const known = strategyCardData(row, checkStrategy(row, { lead: 2, stats: { turning: 7 } }));
+		expect(known.requires[0]).not.toHaveProperty("missing");
+		expect(cantTellHint(known.requires[0].missing, true, format)).toBe("");
+	});
+
+	it("promises nothing for an uncertain requirement on a card another rules out", () => {
+		const row = findStrategy("chase", "stunt");
+		const card = strategyCardData(row, checkStrategy(row, { lead: 5, feats: [] }));
+		const missing = card.requires.flatMap((entry) => entry.missing ?? []);
+		expect(card.blocked).toBe(true);
+		expect(cantTellHint(missing, card.unknown, format)).toBe("cantTell(acceleration, turning)");
+	});
+
+	it("has a word for every requirement that can't be told", () => {
+		const known = (key) => key.split(".").reduce((value, part) => value?.[part], en);
+		const say = (key, data) => {
+			expect(typeof known(key), key).toBe("string");
+			return data ? known(key).replace(/\{(\w+)\}/g, (_, name) => data[name]) : known(key);
+		};
+		let hints = 0;
+		for (const row of STRATEGIES) {
+			for (const { missing } of checkStrategy(row, { lead: 5 }).terms) {
+				if (!missing) continue;
+				hints++;
+				expect(cantTellHint(missing, true, say)).toMatch(/^Can't tell\. Not known for this side: [^{}]+\. /);
+			}
+		}
+		expect(hints).toBeGreaterThan(20);
 	});
 
 	it("keeps a class ability's open Advantage", () => {

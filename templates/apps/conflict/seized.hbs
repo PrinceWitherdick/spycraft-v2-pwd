@@ -1,0 +1,8 @@
+{{#if seized.length}}
+<section class="spycraft-conflict__applied-box">
+	<h3 class="spycraft-heading">{{localize "spycraft.coreCommand.seizedHeading"}}</h3>
+	<ul class="spycraft-conflict__applied">
+		{{#each seized}}<li>{{this}}</li>{{/each}}
+	</ul>
+</section>
+{{/if}}

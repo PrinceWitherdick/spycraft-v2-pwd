@@ -5,6 +5,7 @@
  * a rule.
  */
 import { SIDES } from "./conflicts.js";
+import { parseDc } from "./modifiers.js";
 
 /**
  * @typedef {object} RoundRecord
@@ -29,13 +30,6 @@ import { SIDES } from "./conflicts.js";
  */
 
 /**
- * A whole number, or null.
- * @param {unknown} value
- * @returns {number|null}
- */
-const whole = (value) => (Number.isFinite(Number(value)) && value !== null && value !== "" ? Math.trunc(Number(value)) : null);
-
-/**
  * A round as the conflict holds it once its result is known (after the Advantages are applied, a no-contest resolve,
  * or a round that ended the conflict).
  * @param {object} conflict The conflict after the step. `roundLead` is the Lead at the reveal.
@@ -45,16 +39,16 @@ export function roundRecord(conflict) {
 	const strategies = conflict?.strategies ?? {};
 	if (!SIDES.every((side) => strategies[side])) return null;
 	const outcome = conflict.outcome ?? null;
-	const lead = whole(conflict.lead) ?? 5;
+	const lead = parseDc(conflict.lead) ?? 5;
 	return {
 		kind: "round",
-		round: whole(conflict.round) ?? 1,
+		round: parseDc(conflict.round) ?? 1,
 		strategies: { a: strategies.a, b: strategies.b },
-		results: Object.fromEntries(SIDES.map((side) => [side, whole(conflict.results?.[side]?.result)])),
+		results: Object.fromEntries(SIDES.map((side) => [side, parseDc(conflict.results?.[side]?.result)])),
 		winner: SIDES.includes(outcome?.winner) ? outcome.winner : "",
-		margin: whole(outcome?.margin) ?? 0,
+		margin: parseDc(outcome?.margin) ?? 0,
 		advantages: { ...(conflict.applied?.choices ?? {}) },
-		from: whole(conflict.roundLead) ?? lead,
+		from: parseDc(conflict.roundLead) ?? lead,
 		to: lead,
 		noContest: !outcome
 	};
@@ -103,7 +97,7 @@ export function withNudge(history, { round, from, to }) {
  */
 export function leadPath(history, start = null) {
 	const list = Array.isArray(history) ? history : [];
-	const first = whole(start) ?? list[0]?.from ?? null;
+	const first = parseDc(start) ?? list[0]?.from ?? null;
 	if (first == null) return [];
 	const path = [first];
 	for (const entry of list) {
@@ -114,12 +108,42 @@ export function leadPath(history, start = null) {
 }
 
 /**
+ * The last change of the Lead, by a round or the GC's nudge, or null with none yet.
+ * @param {object[]|undefined} history
+ * @returns {{from: number, to: number}|null}
+ */
+export function lastStep(history) {
+	const moved = (Array.isArray(history) ? history : []).findLast((entry) => entry.to !== entry.from);
+	return moved ? { from: moved.from, to: moved.to } : null;
+}
+
+/**
+ * How long the Lead's tile takes to slide along the bar, in milliseconds: longer the further it goes, to a point.
+ * @param {{from: number, to: number}} slide
+ * @returns {number}
+ */
+export function slideMs({ from, to }) {
+	return Math.min(1000, 450 + 75 * Math.abs(to - from));
+}
+
+/**
+ * Where the Lead's tile is, partway through its slide: quick to set out, easing in.
+ * @param {{from: number, to: number, started: number}} slide
+ * @param {number} now On the same clock as `started`.
+ * @returns {number} The Lead, with a fraction between two cells.
+ */
+export function slidePosition({ from, to, started }, now) {
+	const part = Math.max(0, Math.min(1, (now - started) / slideMs({ from, to })));
+	return to - (to - from) * (1 - part) ** 3;
+}
+
+/**
  * Which way the Lead last moved: -1 toward 0 (the Predator's end), 1 toward 10 (the Prey's), 0 not at all yet.
  * @param {object[]|undefined} history
  * @returns {-1|0|1}
  */
 export function lastMove(history) {
-	const moved = (Array.isArray(history) ? history : []).findLast((entry) => entry.to !== entry.from);
+	const moved = lastStep(history);
 	return moved ? Math.sign(moved.to - moved.from) : 0;
 }
 
@@ -209,11 +233,12 @@ const MAIN_ACTIONS = Object.freeze({
  * The step's main action among the buttons shown.
  * @param {string} stage stageOf(conflict)
  * @param {{action: string, disabled?: boolean}[]} buttons
+ * @param {{enabledOnly?: boolean}} [options] `enabledOnly: false` finds it before it's enabled too (the button that leads).
  * @returns {string} The action, or "".
  */
-export function mainAction(stage, buttons) {
+export function mainAction(stage, buttons, { enabledOnly = true } = {}) {
 	const wanted = MAIN_ACTIONS[stage] ?? [];
-	const button = (buttons ?? []).find((entry) => wanted.includes(entry.action) && !entry.disabled);
+	const button = (buttons ?? []).find((entry) => wanted.includes(entry.action) && !(enabledOnly && entry.disabled));
 	return button?.action ?? "";
 }
 

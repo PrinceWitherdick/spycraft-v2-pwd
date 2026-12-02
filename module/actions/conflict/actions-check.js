@@ -2,6 +2,7 @@ import { postNote } from "../../chat/cards.js";
 import { money, signed, t } from "../../i18n.js";
 import { edgeLapsed } from "../../rules/conflict-scenes.js";
 import { findStrategy } from "../../rules/conflict-strategies.js";
+import { parseCount } from "../../rules/modifiers.js";
 import {
 	CONFLICT_TYPES, PACES, ROLES, SIDES, clampLead, crisisPrompts, incentivesOf, moneyOffer, otherSide, roleOf, sideOf, smashAfter, strategyUseRule
 } from "../../rules/conflicts.js";
@@ -178,7 +179,7 @@ export const needsGroup = (conflict, data) => (conflict.group && !data?.internal
  * @param {unknown} value The offer typed.
  */
 function settleMoneyOffer(conflict, value) {
-	const offer = value === "" || value == null || !Number.isFinite(Number(value)) ? null : Math.max(0, Math.trunc(Number(value)));
+	const offer = parseCount(value);
 	conflict.setup.moneyOffer = offer;
 	const read = offer == null ? null : moneyOffer(offer, bribeFloor(conflict));
 	conflict.setup.moneyShort = Boolean(read?.short);

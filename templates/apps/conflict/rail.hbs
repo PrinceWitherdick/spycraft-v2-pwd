@@ -1,0 +1,53 @@
+<aside class="spycraft-conflict__rail" aria-label="{{localize 'spycraft.conflict.rail.label'}}" {{#unless rail}}hidden{{/unless}}>
+	{{#if rail}}
+	<p class="spycraft-conflict__cta spycraft-conflict__cta--{{rail.cta.tone}}" role="status" aria-live="polite"><i class="{{rail.cta.icon}}" inert></i> {{rail.cta.text}}</p>
+	{{#if rail.primary.length}}
+	<div class="spycraft-conflict__rail-buttons">
+		{{#each rail.primary}}<button type="button" class="spycraft-conflict__primary" data-action="{{action}}" {{#if main}}data-main{{/if}} {{#if disabled}}disabled{{/if}} {{#if tooltip}}data-tooltip="{{tooltip}}"{{/if}}><i class="{{icon}}" inert></i> <span>{{label}}</span></button>{{/each}}
+	</div>
+	{{/if}}
+	{{#if rail.auto}}
+	<p class="spycraft-conflict__auto" data-step="{{rail.auto.step}}"><i class="fa-solid fa-stopwatch" inert></i> <span>{{rail.auto.text}}</span> <button type="button" data-action="stopAuto"><i class="fa-solid fa-hand" inert></i> {{localize "spycraft.conflict.table.stopAuto"}}</button></p>
+	{{/if}}
+	{{#if rail.suggest}}
+	<div class="spycraft-conflict__rail-buttons">
+		<p class="spycraft-hint">{{localize "spycraft.conflict.suggestedLead" lead=rail.suggested}}</p>
+		<button type="button" data-action="useSuggestedLead"><span>{{localize "spycraft.conflict.useSuggested"}}</span></button>
+	</div>
+	{{/if}}
+	{{#if rail.impervious}}<p class="spycraft-hint spycraft-hint--bad">{{localize "spycraft.conflict.impervious"}}</p>{{/if}}
+	{{#if rail.outcome}}<p class="spycraft-conflict__outcome"><i class="fa-solid fa-trophy" inert></i> {{rail.outcome}}</p>{{/if}}
+	<section class="spycraft-conflict__sides">
+		<h3 class="spycraft-heading">{{localize "spycraft.conflict.rail.sides"}}</h3>
+		{{#if rail.faceDown}}
+		<div class="spycraft-conflict__backs" role="group" aria-label="{{localize 'spycraft.conflict.hand.switch'}}">
+			{{#each rail.sides}}{{> spycraft-strategy-back this label=name}}{{/each}}
+		</div>
+		{{else}}
+		<ul class="spycraft-list spycraft-conflict__side-lines">
+			{{#each rail.sides}}
+			<li data-side="{{key}}">
+				<div>
+					<span class="spycraft-conflict__side-role spycraft-conflict__side-role--{{role}}">{{roleLabel}}: {{label}}</span>
+					{{#if strategy}}<span class="spycraft-muted">{{strategy}}</span>{{/if}}
+				</div>
+				{{#if roll}}<strong>{{roll}}</strong>{{/if}}
+			</li>
+			{{/each}}
+		</ul>
+		{{/if}}
+	</section>
+	{{#if rail.more}}
+	<div class="spycraft-conflict__rail-buttons">
+		{{#each rail.ending.asks}}<button type="button" class="spycraft-conflict__primary" data-action="askEnding" data-move="{{move}}" data-tooltip="{{tooltip}}" {{#if asked}}disabled{{/if}}><i class="fa-solid fa-hand" inert></i> <span>{{localize "spycraft.conflict.table.askFor" move=label}}</span></button>{{/each}}
+		{{#if rail.ending.decline}}<button type="button" data-action="declineEnding"><i class="fa-solid fa-xmark" inert></i> <span>{{localize "spycraft.conflict.table.declineEnding"}}</span></button>{{/if}}
+		{{#if rail.ending.pass}}<button type="button" data-action="passEnding" data-tooltip="{{localize 'spycraft.conflict.table.passEndingHint'}}"><i class="fa-solid fa-forward" inert></i> <span>{{localize "spycraft.conflict.table.passEnding"}}</span></button>{{/if}}
+		{{#each rail.commands}}<button type="button" data-action="coreCommands" data-side="{{key}}" data-grant="{{grant}}"><i class="fa-solid fa-terminal" inert></i> <span>{{label}}</span></button>{{/each}}
+	</div>
+	{{/if}}
+	<div class="spycraft-conflict__rail-buttons spycraft-conflict__rail-foot">
+		{{#each rail.concede}}<button type="button" class="spycraft-conflict__concede" data-action="concede" data-side="{{key}}"><i class="fa-solid fa-flag" inert></i> <span>{{label}}</span></button>{{/each}}
+		{{#if rail.controls}}<button type="button" data-action="gcControls" aria-pressed="{{#if rail.controls.open}}true{{else}}false{{/if}}"><i class="fa-solid fa-sliders" inert></i> <span>{{localize "spycraft.conflict.drawer"}}</span>{{#if rail.controls.badge}} <span class="spycraft-conflict__badge" data-tooltip="{{localize 'spycraft.conflict.changesTitle'}}">{{rail.controls.badge}}</span>{{/if}}</button>{{/if}}
+	</div>
+	{{/if}}
+</aside>

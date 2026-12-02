@@ -288,6 +288,33 @@ export function describeTerm(term, format) {
 }
 
 /**
+ * What a requirement would need to be known, in words.
+ * @param {object} term A part that can't be told (conflicts.js unknownTerms).
+ * @param {(key: string, data?: object) => string} format Localizes a key.
+ * @returns {string}
+ */
+function describeMissing(term, format) {
+	if (term.stat) return format(`spycraft.conflict.stats.${term.stat}`);
+	if (term.feat) return format("spycraft.strategy.cantTellFeats");
+	if (term.ability) return format("spycraft.strategy.cantTellAbilities");
+	if (term.approach) return format("spycraft.strategy.cantTellApproach");
+	return describeTerm(term, format);
+}
+
+/**
+ * Why a requirement can't be told, for its hint on the card.
+ * @param {object[]} missing The parts that aren't known (checkStrategy).
+ * @param {boolean} playable Whether the card may be played all the same.
+ * @param {(key: string, data?: object) => string} format Localizes a key.
+ * @returns {string} Empty when nothing's missing.
+ */
+export function cantTellHint(missing, playable, format) {
+	if (!missing?.length) return "";
+	const names = [...new Set(missing.map((term) => describeMissing(term, format)))].join(", ");
+	return format(`spycraft.strategy.${playable ? "cantTellPlay" : "cantTell"}`, { missing: names });
+}
+
+/**
  * An Advantage taken a number of times: the keys for its name and for what
  * it comes to, with the numbers that text needs.
  * @param {string} type The conflict.
@@ -306,18 +333,37 @@ export function advantageMessage(type, key, count, has) {
 }
 
 /**
+ * The Advantage texts that open on what they're about ("Obstacles: …"), drawn bold. The rest with a colon in them are
+ * sentences, so they're listed rather than guessed.
+ */
+const LED_TEXTS = new Set(["any.fakeOut", "chase.crisis", "brainwashing.crisis", "infiltration.crisis", "seduction.crisis"]
+	.map((key) => `spycraft.conflict.advantageText.${key}`));
+
+/**
+ * An Advantage's text in the words it opens on, colon and all, and the rest.
+ * @param {string} key The text's key (advantageMessage).
+ * @param {string} text The text, localized.
+ * @returns {{lead: string, rest: string}} No lead when it opens on a sentence.
+ */
+export function leadText(key, text) {
+	const end = LED_TEXTS.has(key) ? text.indexOf(": ") : -1;
+	return end < 0 ? { lead: "", rest: text } : { lead: text.slice(0, end + 1), rest: text.slice(end + 2) };
+}
+
+/**
  * A Strategy as a card shows it, before any words: its numbers, its
  * requirements and whether each holds, and whether it may be played.
  * @param {object} row A STRATEGIES row.
  * @param {object} [options]
- * @param {{term: object, met: boolean|null}[]} [options.terms] checkStrategy's terms; without them the requirements are just listed.
+ * @param {{term: object, met: boolean|null, missing?: object[]}[]} [options.terms] checkStrategy's terms; without them the requirements are just listed.
  * @param {boolean|null} [options.met] checkStrategy's verdict.
  * @param {boolean} [options.picked] This side's pick this round.
  * @returns {object}
  */
 export function strategyCardData(row, { terms = null, met = true, picked = false } = {}) {
-	const requires = (terms ?? row.requires.map((term) => ({ term, met: undefined }))).map(({ term, met: termMet }) => ({
+	const requires = (terms ?? row.requires.map((term) => ({ term, met: undefined }))).map(({ term, met: termMet, missing }) => ({
 		term,
+		...(missing?.length ? { missing } : {}),
 		status: termMet === undefined ? "neutral" : termMet === false ? "unmet" : termMet === null ? "unknown" : "met"
 	}));
 	return {

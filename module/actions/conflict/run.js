@@ -1,6 +1,6 @@
 import { flaggedMessages, postCard, renderCard, toneLine } from "../../chat/cards.js";
 import { localizeMessage, t, warn } from "../../i18n.js";
-import { advantageMessage } from "../../rules/conflict-view.js";
+import { advantageMessage, leadText } from "../../rules/conflict-view.js";
 import { SIDES, clampLead, durationMessage, otherSide, roleOf } from "../../rules/conflicts.js";
 import { askActiveGm, serialQueue } from "../../queries.js";
 import { SETTINGS, getSetting, setSetting } from "../../settings.js";
@@ -256,9 +256,10 @@ export function durationLabel(seconds) {
  * @param {string} type
  * @param {string} key
  * @param {number} count
- * @returns {{name: string, count: number, text: string}}
+ * @returns {{name: string, count: number, text: string, lead: string, rest: string}} The text whole, and as leadText splits it.
  */
 export function advantageEntry(type, key, count) {
 	const message = advantageMessage(type, key, count, (entry) => game.i18n.has(entry));
-	return { name: t(message.name), count, text: t(message.text, message.data) };
+	const text = t(message.text, message.data);
+	return { name: t(message.name), count, text, ...leadText(message.text, text) };
 }

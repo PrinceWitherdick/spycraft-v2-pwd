@@ -1126,16 +1126,29 @@ export const strategyUseKeys = (strategies) => [...new Set(strategies.flatMap((s
 	.filter((term) => term.uses).flatMap((term) => Object.values(term.uses))))];
 
 /**
+ * The parts of a requirement that can't be told: the term itself, or the open halves of an "or".
+ * @param {object} term
+ * @param {object} facts As for termMet.
+ * @returns {object[]} Empty when the requirement's verdict is known.
+ */
+export function unknownTerms(term, facts) {
+	if (termMet(term, facts) !== null) return [];
+	return term.any ? term.any.flatMap((inner) => unknownTerms(inner, facts)) : [term];
+}
+
+/**
  * Whether a side may pick a Strategy (p365): every requirement must hold.
  * @param {object} strategy
  * @param {object} facts As for termMet.
- * @returns {{met: boolean|null, terms: {term: object, met: boolean|null}[]}} `met` is null when some can't be told and none fail.
+ * @returns {{met: boolean|null, terms: {term: object, met: boolean|null, missing?: object[]}[]}} `met` is null when some
+ * can't be told and none fail; a term that can't be told lists the parts that aren't known (unknownTerms).
  */
 export function checkStrategy(strategy, facts) {
 	// A class ability's Strategy spends a use of the ability, so it's closed once none is left (p369, p374, p377, p378,
 	// p386; M108).
 	const terms = strategy.requires.flatMap((term) => {
 		const met = termMet(term, facts);
+		if (met === null) return [{ term, met, missing: unknownTerms(term, facts) }];
 		return met === true && abilityUsesLeft(term, facts) === 0 ? [{ term, met }, { term: { usesLeft: true }, met: false }] : [{ term, met }];
 	});
 	const met = terms.some((entry) => entry.met === false) ? false : terms.some((entry) => entry.met === null) ? null : true;

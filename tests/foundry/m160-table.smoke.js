@@ -106,6 +106,33 @@ describe("m160-table", () => {
 		expect(applied.applied.choices).toEqual({ lead: 1 });
 	}, SLOW);
 
+	it("an Advantage's text has the words it opens on in bold, whatever the count", async () => {
+		const driver = await makeActor("agent", { name: "M160 bold driver" });
+		const runner = await makeActor("agent", { name: "M160 bold runner" });
+		const { id } = await started({ type: "chase", name: "M160 bold", sides: { a: { actors: [driver.uuid] }, b: { actors: [runner.uuid] } } });
+		await patchStored(id, (conflict) => {
+			conflict.step = "advantages";
+			conflict.strategies = { a: "goGoGo", b: "buyTime" };
+			conflict.outcome = { winner: "a", margin: 6, advantages: 3, shift: 0, ruined: [] };
+		});
+		const app = await tracker(id, ".spycraft-conflict__picker");
+		const entry = app.element.querySelector(".spycraft-conflict__advantage[data-key=crisis]");
+		expect(entry, "the Crisis to choose").toBeTruthy();
+		const text = entry.querySelector(".spycraft-conflict__advantage-text");
+		const whole = loc("spycraft.conflict.advantageText.chase.crisis");
+		const lead = whole.slice(0, whole.indexOf(": ") + 1);
+		const bold = () => {
+			expect(text.textContent.trim()).toBe(whole);
+			expect(text.querySelector("strong")?.textContent).toBe(lead);
+			expect(Number(getComputedStyle(text.querySelector("strong")).fontWeight)).toBeGreaterThan(Number(getComputedStyle(text).fontWeight));
+		};
+		bold();
+		entry.querySelector("[data-action=stepAdvantage][data-change='1']").click();
+		bold();
+		const other = app.element.querySelector(".spycraft-conflict__advantage[data-key=lead] .spycraft-conflict__advantage-text");
+		if (other) expect(other.querySelector("strong"), "a plain sentence stays plain").toBe(null);
+	}, SLOW);
+
 	it("a helper sits the round out, and the changes wait where the GC is looking", async () => {
 		const leader = await makeActor("agent", { name: "M160 leader" });
 		const helper = await makeActor("agent", { name: "M160 helper" });

@@ -275,8 +275,9 @@ describe("queries", () => {
 		await waitFor(() => playerHas(`${tracker} [data-action=pick][data-side=a]`), { message: "the player's tracker with their Strategies" });
 		expect(await playerHas(`${tracker} [data-action=pick][data-side=b]`), "the other side's Strategies").toBe(false);
 		expect(await playerHas(`${tracker} [data-action=reveal]`), "the GM's reveal").toBe(false);
-		expect(await playerHas(`${tracker} [data-action=newConflict]`), "the GM's new-conflict button").toBe(false);
 		expect(await playerHas(`${tracker} .spycraft-conflict__drawer`), "the GC's drawer").toBe(false);
+		expect(await playerHas(`${tracker} .spycraft-conflict__rail`), "the player's rail").toBe(true);
+		expect(await playerHas(`${tracker} [data-action=gcControls]`), "the GC's way to the controls").toBe(false);
 		expect(await playerHas(`${tracker} [data-path]`), "the GC's setup fields").toBe(false);
 		expect(await playerHas(`${tracker} .spycraft-strategy-card--back[data-side=b]`), "the other side face down").toBe(true);
 
