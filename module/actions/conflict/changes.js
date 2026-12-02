@@ -53,6 +53,13 @@ export function coverItemsOf(side) {
 }
 
 /**
+ * The cover identity an infiltrator was said to go in under (p377, M200), while it isn't blown.
+ * @param {object} side
+ * @returns {{id: string, rating: number, owner: string}|null}
+ */
+export const chosenCover = (side) => (side.using?.cover ? coverItemsOf(side).find((entry) => entry.id === side.using.cover) ?? null : null);
+
+/**
  * A change waiting for the GM.
  * @param {string} kind "cover", "disposition", "personal", "note", "site", "intel", "intelNote", "relocate" or "conditioning".
  * @param {string} text What it does, in words.
@@ -258,7 +265,7 @@ export function advantageChanges(conflict, winnerSide, counts, { coverCut = 0 } 
 
 /**
  * What an infiltrator's Steal or destroy ending changes (p381; M123): 1 of the organization's Site benefits, shut as a
- * Raid's is, and the cover identity they're in blown, read as their highest-rated one still standing.
+ * Raid's is, and the cover identity they're in blown: the one they went in under (M200), or their highest-rated one standing.
  * @param {object} conflict
  * @returns {object[]}
  */
@@ -266,7 +273,7 @@ export function stealChanges(conflict) {
 	const predator = conflict.sides[sideOf(conflict, "predator")];
 	const organization = actorOf(conflict.sides[sideOf(conflict, "prey")].organization);
 	const entries = organization ? [change("site", t("spycraft.conflict.changes.stolen", { name: predator.label, organization: organization.name }), { organization: organization.uuid })] : [];
-	const current = coverItemsOf(predator).sort((a, b) => b.rating - a.rating)[0];
+	const current = chosenCover(predator) ?? coverItemsOf(predator).sort((a, b) => b.rating - a.rating)[0];
 	if (current) {
 		entries.push(change("cover", t("spycraft.conflict.changes.coverBlown", { name: actorOf(current.owner)?.name ?? predator.label, from: current.rating }), {
 			item: current.id, to: 0, blown: true

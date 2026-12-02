@@ -26,7 +26,7 @@ import {
 import { accessPointFor, carriedSilhouettes, crackedBefore, priorBackDoor, wonOverFor } from "../../rules/intel.js";
 import { terminalPower } from "../../rules/core-commands.js";
 import { RATINGS } from "../../rules/organizations.js";
-import { bestComputer } from "../electronics.js";
+import { bestComputer, isWorkingComputer } from "../electronics.js";
 import { customWarePower } from "../gear-feats.js";
 import { securityRating } from "../../rules/workbench.js";
 import { intelEffects, intelStore, turnedCharacter } from "../intel.js";
@@ -37,6 +37,7 @@ import { documentOf as actorOf, sideDriving } from "../vehicle-feats.js";
 import { CONFLICT_VERSION, shipsOnly, sideDrivers } from "../../rules/chase-fleet.js";
 import { turningOf } from "../vehicle-qualities.js";
 import { dialogSetup } from "../../rules/conflict-start.js";
+import { USING_NONE } from "../../rules/conflict-using.js";
 import { SETUP } from "./constants.js";
 import { conflictRoundLength, heldIceMan, knowersOf, levelsOf } from "./reading.js";
 import { coverItemsOf, hackParties } from "./changes.js";
@@ -50,9 +51,10 @@ import { sideVehicleActors } from "./chases.js";
  * the roller's best working computer.
  * @param {Actor[]} vehicles The side's, its leader first.
  * @param {Actor|null} rollerActor
+ * @param {string} [using] The computer the side was said to use (M200): its item while it works, "none" for none.
  * @returns {object} The stats, with `computer` the computer item itself (or null).
  */
-export function readStats(vehicles, rollerActor) {
+export function readStats(vehicles, rollerActor, using = "") {
 	const stats = { acceleration: null, turning: null, top: null, chaseClass: "foot", mode: "foot", computer: null, tops: [], classes: [] };
 	const [vehicle] = vehicles;
 	if (vehicle) {
@@ -73,7 +75,8 @@ export function readStats(vehicles, rollerActor) {
 			{ rating: rollerActor.system.conditionEffects?.footRatings }));
 	}
 	// The computer the roller hacks with or defends: their best working one, which a core command acts on (p278, p376).
-	const computer = bestComputer(rollerActor);
+	const chosen = using && using !== USING_NONE ? actorOf(using) : null;
+	const computer = using === USING_NONE ? null : isWorkingComputer(chosen) ? chosen : bestComputer(rollerActor);
 	return { ...stats, computer: computer ?? null };
 }
 
@@ -112,7 +115,7 @@ export function refreshSide(conflict, sideKey) {
 		side.drivers = drivers;
 		side.actors = [...new Set([...(side.actors ?? []), ...drivers.filter(Boolean)])];
 	}
-	const { computer, ...fresh } = readStats(vehicles, actorOf(side.roller));
+	const { computer, ...fresh } = readStats(vehicles, actorOf(side.roller), side.using?.computer);
 	const typed = side.typed ?? {};
 	const shift = side.shift ?? {};
 	const internal = conflict.type === "hacking" && conflict.setup?.access === "internal" && sideKey === conflict.predator;
@@ -137,10 +140,11 @@ export function refreshSide(conflict, sideKey) {
  * Ratings (p391); it never rolls. Every other character helps the one who
  * rolls (p365).
  * @param {string} type
- * @param {object} input {actors, roller, label, bonus}
+ * @param {object} input {actors, roller, label, bonus}, and what it was said to use (withUsing, M200): {unlisted,
+ *   computer, computerPower, cover}
  * @returns {object}
  */
-function buildSide(type, { actors = [], roller = "", label = "", bonus = 0 }) {
+function buildSide(type, { actors = [], roller = "", label = "", bonus = 0, unlisted = null, computer: using = "", computerPower, cover = "" }) {
 	const all = actors.map(actorOf).filter(Boolean);
 	// A character a Conspiracy turned stays out of any chase on the organization's behalf this mission (p379).
 	const effects = type === "chase" ? intelEffects() : [];
@@ -159,7 +163,7 @@ function buildSide(type, { actors = [], roller = "", label = "", bonus = 0 }) {
 	const rollerActor = (chosen?.system.isCharacter ? chosen : null) ?? driver ?? found.find((actor) => actor.system.isCharacter) ?? null;
 	const organization = found.find((actor) => actor.type === "organization") ?? organizationOf(rollerActor);
 	const ratings = organization?.system.ratings;
-	const { computer, ...read } = readStats(vehicles, rollerActor);
+	const { computer, ...read } = readStats(vehicles, rollerActor, using);
 	const stats = { ...read, computer: null, careerLevel: null };
 	const helpers = [...new Set([...found.filter((actor) => actor.system.isCharacter), ...drivers.filter(Boolean)].filter((actor) => actor !== rollerActor).map((actor) => actor.uuid))];
 	const side = {
@@ -173,6 +177,8 @@ function buildSide(type, { actors = [], roller = "", label = "", bonus = 0 }) {
 		// The Ratings the GC typed in the drawer, which a fresh read keeps, and what Photo Finish took off (M158).
 		typed: {},
 		shift: {},
+		// The computer and the cover identity the side was said to use (M200).
+		using: { computer: using, cover },
 		computer: computer?.uuid ?? "",
 		organization: organization?.uuid ?? "",
 		bonus: Math.trunc(Number(bonus) || 0),
@@ -187,6 +193,21 @@ function buildSide(type, { actors = [], roller = "", label = "", bonus = 0 }) {
 		splinter: null
 	};
 	if (computer) side.stats.computer = computer.system.powerValue ?? 0;
+	// A computer with no item, at the Power Rating the GC gave it.
+	if (Number.isFinite(computerPower)) {
+		side.computer = "";
+		side.stats.computer = computerPower;
+		side.typed.computer = true;
+	}
+	// A vehicle with no sheet: its Table 6.2 row and the Ratings the GC gave it stand as typed in the drawer.
+	if (unlisted && !vehicles.length) {
+		const given = {
+			acceleration: unlisted.acceleration ?? null, turning: unlisted.turning ?? null, top: unlisted.top ?? null,
+			chaseClass: unlisted.chaseClass, mode: chaseModeFor(unlisted.chaseClass)
+		};
+		Object.assign(side.stats, given);
+		for (const stat of Object.keys(given)) side.typed[stat] = true;
+	}
 	side.covers = coverItemsOf(side).map((entry) => entry.rating);
 	return side;
 }

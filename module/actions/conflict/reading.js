@@ -40,6 +40,8 @@ import { conflictEffects, preySecurity, withRoomEase } from "./setup.js";
 import { flies } from "./chases.js";
 import { upgradeConflict } from "../../rules/chase-fleet.js";
 import { inTheDark } from "../../rules/conflict-start.js";
+import { coverRating } from "../../rules/conflict-using.js";
+import { chosenCover } from "./changes.js";
 
 // ---------- Reading conflicts ----------
 
@@ -247,7 +249,7 @@ export function sideFacts(conflict, sideKey) {
 		computer: hackingPrey ? iceManRating(side.stats?.computer, "computer", iceMan) : side.stats?.computer ?? null,
 		// Custom 'Ware's computer runs security software of its own Power Rating (p38; M93).
 		security: hackingPrey ? iceManRating(preySecurity(conflict), "security", iceMan) : null,
-		coverIdentity: covers.length ? Math.max(...covers) : 0,
+		coverIdentity: coverRating(covers, chosenCover(side)?.rating),
 		goals: orgRating("goals"),
 		history: orgRating("history"),
 		image: orgRating("image"),

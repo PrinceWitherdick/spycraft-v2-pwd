@@ -166,6 +166,16 @@ const ambushEnding = (move, role, speed, key, data = {}, tone = undefined) => (c
 	return { lines: [{ text: t(key, { names: namesOf(team) || roleName(next, role), ...data }), ...(tone ? { tone } : {}) }] };
 });
 
+/**
+ * The sides a manhunt's chase begins with (p387): the Predator first.
+ * @param {object} conflict The manhunt.
+ * @returns {{a: object, b: object}} As startConflict's.
+ */
+export const chaseInputs = (conflict) => Object.fromEntries(ROLES.map((role, index) => {
+	const side = conflict.sides[sideOf(conflict, role)];
+	return [SIDES[index], { actors: side.actors, roller: side.roller, label: side.label, bonus: side.bonus }];
+}));
+
 Object.assign(HANDLERS, {
 	/**
 	 * The infiltrator stays inside (p381): no rounds run until they seek a new benefit, and they may slip away at any
@@ -556,14 +566,13 @@ Object.assign(HANDLERS, {
 	 */
 	startChase: {
 		gm: true,
-		async run(conflict) {
+		async run(conflict, { using = {} } = {}) {
 			// Once for the Advantage that gave it, and not while the last is still run (M157).
 			if (conflict.type !== "manhunt" || conflict.status !== "active" || !((conflict.applied?.choices?.chase ?? 0) > 0)) return { warning: "spycraft.conflict.notNow" };
 			if (conflict.chase?.round === conflict.round || chaseRunning(conflict)) return { warning: "spycraft.conflict.chaseStarted" };
-			const sides = Object.fromEntries(ROLES.map((role, index) => {
-				const side = conflict.sides[sideOf(conflict, role)];
-				return [SIDES[index], { actors: side.actors, roller: side.roller, label: side.label, bonus: side.bonus }];
-			}));
+			// What each side was said to travel in (M200) goes over the manhunt's own sides.
+			const given = chaseInputs(conflict);
+			const sides = Object.fromEntries(SIDES.map((key) => [key, { ...given[key], ...(using?.[key] ?? {}) }]));
 			const chase = buildConflict({ type: "chase", name: t("spycraft.conflict.chaseFrom", { name: conflict.name }), sides });
 			chase.lead = holdLead(conflict.lead);
 			chase.sides.a.reserve = CHASE_RESERVE;

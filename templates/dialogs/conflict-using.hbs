@@ -1,0 +1,21 @@
+{{!-- What each side of a new conflict uses, where the sides don't say (M200, module/apps/conflict-using.js). --}}
+<div class="spycraft-check-dialog spycraft-conflict-using spycraft-dialog-scroll">
+	<p class="hint">{{intro}}</p>
+	{{#each groups}}
+	<fieldset>
+		<legend>{{legend}}</legend>
+		{{#each rows}}
+		<div class="form-group">
+			<label for="spycraft-conflict-using-{{id}}">{{label}}</label>
+			<div class="form-fields">
+				{{#if options}}
+				<select id="spycraft-conflict-using-{{id}}" name="{{name}}">{{selectOptions options selected=value valueAttr="value" labelAttr="label"}}</select>
+				{{else}}
+				<input id="spycraft-conflict-using-{{id}}" type="number" name="{{name}}" value="{{value}}" min="0" step="1">
+				{{/if}}
+			</div>
+		</div>
+		{{/each}}
+	</fieldset>
+	{{/each}}
+</div>

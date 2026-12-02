@@ -1,6 +1,8 @@
 import { t } from "../../i18n.js";
 import { chaseClasses, chaseTops, sideVehicles } from "../../rules/chase-fleet.js";
+import { fuelLine } from "../../rules/conflict-using.js";
 import { chaseDistance, chaseSpeed, publicityLimit, sideOf } from "../../rules/conflicts.js";
+import { chaseSideVehicles } from "./chases.js";
 import { registerConflictKind } from "./kinds.js";
 
 // ---------- The tracker's lines about each type's state of play (module/apps/ConflictTracker.js), a line or {text, hint} ----------
@@ -23,7 +25,9 @@ registerConflictKind("chase", {
 		const speed = chaseSpeed(setup.room, chaseTops(conflict));
 		// A short note beside each type's own state, as a hint (M162 item 4).
 		if (speed != null) lines.push({ text: t("spycraft.conflict.info.speed", { speed }), hint: t("spycraft.conflict.teach.room") });
-		lines.push(t("spycraft.conflict.info.fuel", { minutes: conflict.round - (conflict.step === "choose" ? 1 : 0) }));
+		// Only vehicles burn fuel, and only those with any on record (p367).
+		const fuel = fuelLine(conflict, chaseSideVehicles(conflict).some((vehicle) => Number.isFinite(vehicle.system.fuelHours)));
+		if (fuel) lines.push(t(`spycraft.conflict.info.${fuel.key}`, { minutes: fuel.minutes }));
 		if (setup.smash?.side) {
 			lines.push({ text: t("spycraft.conflict.info.smash", { name: conflict.sides[setup.smash.side].label, points: setup.smash.points }), hint: t("spycraft.conflict.teach.smash") });
 		}

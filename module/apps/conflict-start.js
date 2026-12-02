@@ -11,6 +11,7 @@ import {
 } from "../rules/conflicts.js";
 import { SETTINGS, getSetting, setSetting } from "../settings.js";
 import { bookArtPaths } from "../importer/book-text.js";
+import { askUsing } from "./conflict-using.js";
 
 /** The roles for a second, third and fourth hunting group in a chain or a hunt (p366, p385). */
 const HUNTER_ROLES = Object.freeze(["predator2", "predator3", "predator4"]);
@@ -198,11 +199,18 @@ export async function askNewConflict(preset = {}) {
 	// More hunting groups make a chain or several hunters after one Prey (p366, p385).
 	const hunters = HUNTER_ROLES.map((role) => ({ actors: members(role), label: "", bonus: 0 }));
 	const setup = data.setup?.[data.type] ?? {};
+	// What each side uses, where that isn't clear (M200). Closing it starts nothing.
+	const using = await askUsing(data.type, { sides, hunters }, setup);
+	if (!using) return null;
 	const answer = await startConflict({
-		type: data.type, name: data.name, pursuit: data.pursuit, sides, hunters, setup,
+		type: data.type, name: data.name, pursuit: data.pursuit, sides: using.sides, hunters: using.hunters, setup,
 		combat: data.combat ?? "", quiet: Boolean(data.quiet) && QUIET_TYPES.includes(data.type), dialog: true
 	});
-	if (!answer?.id) return null;
+	if (!answer?.id) {
+		// Those put at the wheel for it go back.
+		await using.unseat();
+		return null;
+	}
 	// The next conflict of this type can start the same way (M161 item 7).
 	await setSetting(SETTINGS.conflictLastStart, rememberStart(memory, {
 		type: data.type, labels: { predator: data.predator?.label ?? "", prey: data.prey?.label ?? "" }, setup

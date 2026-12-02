@@ -10,7 +10,7 @@ import { conflictAction, getConflict, sideStrategies } from "../../module/action
 import { ConflictTracker } from "../../module/apps/ConflictTracker.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, expect, it, makeActor, renderSheet, stage, waitFor } from "./harness.js";
-import { change, click, fill, loc, setSetting, setting, SLOW } from "./helpers.js";
+import { click, fill, loc, named, setSetting, setSides, setting, SLOW } from "./helpers.js";
 import { PLAYER_ID, asPlayer } from "./player.js";
 
 const TRACKER_ID = `${SYSTEM_ID}-conflicts`;
@@ -36,17 +36,6 @@ async function pickBoth(id) {
 /** A conflict's cards. */
 const cardsOf = (id) => game.messages.contents.filter((message) => message.flags?.[SYSTEM_ID]?.conflictCard?.id === id);
 
-/** Put actors on the dialog's sides by name. */
-function sides(element, roles) {
-	for (const row of element.querySelectorAll(".spycraft-new-conflict__candidates li")) {
-		const role = roles[row.dataset.name];
-		if (role) change(row.querySelector("select"), role);
-	}
-}
-
-/** The conflict the dialog started, by name. */
-const named = (name) => waitFor(() => Object.values(setting("conflicts")).find((entry) => entry.name === name), { message: name });
-
 describe("m161-start", () => {
 	it("the dialog's setup moves the Lead, and the begins card waits for the first reveal", async () => {
 		const hunter = await makeActor("agent", { name: "M161 hunter" });
@@ -64,7 +53,7 @@ describe("m161-start", () => {
 			const shown = [...element.querySelectorAll(".spycraft-new-conflict__candidates li:not([hidden])")].map((row) => row.dataset.name);
 			expect(shown, "the search").toContain(hunter.name);
 			expect(shown, "the search").not.toContain(quarry.name);
-			sides(element, { [hunter.name]: "predator", [quarry.name]: "prey" });
+			setSides(element, { [hunter.name]: "predator", [quarry.name]: "prey" });
 		});
 		await ConflictTracker.startNew();
 		const conflict = await named("M161 hunt");
@@ -94,7 +83,7 @@ describe("m161-start", () => {
 			expect(element.querySelector("[name='predator.label']").value).toBe("M161 Bureau");
 			expect(element.querySelector("[name='setup.manhunt.radius']").value).toBe("country");
 			fill(element, { name: "M161 same" });
-			sides(element, { [hunter.name]: "predator", [quarry.name]: "prey" });
+			setSides(element, { [hunter.name]: "predator", [quarry.name]: "prey" });
 		});
 		await ConflictTracker.startNew();
 		expect((await named("M161 same")).setup.radius, "the remembered radius").toBe("country");
@@ -105,7 +94,7 @@ describe("m161-start", () => {
 		const quarry = await makeActor("agent", { name: "M161 quiet quarry" });
 		answerDialog((_dialog, element) => {
 			fill(element, { type: "manhunt", name: "M161 quiet", quiet: true });
-			sides(element, { [hunter.name]: "predator", [quarry.name]: "prey" });
+			setSides(element, { [hunter.name]: "predator", [quarry.name]: "prey" });
 		});
 		await ConflictTracker.startNew();
 		const conflict = await named("M161 quiet");
@@ -131,7 +120,7 @@ describe("m161-start", () => {
 			expect(element.querySelector("[name=type]").value, "a chase").toBe("chase");
 			expect(element.querySelector("[name=combat]").value, "the fight").toBe(combat.id);
 			fill(element, { name: "M161 chase" });
-			sides(element, { [agent.name]: "predator", [thug.name]: "prey" });
+			setSides(element, { [agent.name]: "predator", [thug.name]: "prey" });
 		});
 		await ConflictTracker.startChaseFrom(combat);
 		const conflict = await named("M161 chase");
@@ -152,10 +141,12 @@ describe("m161-start", () => {
 			const buttons = sheet.element.querySelectorAll(".spycraft-vehicle__motion [data-action=startChase]");
 			expect(buttons.length, `${name}: one Start a chase button`).toBe(1);
 			let asked = null;
-			answerDialog((_dialog, element) => {
+			answerDialog(async (dialog, element) => {
 				const row = [...element.querySelectorAll(".spycraft-new-conflict__candidates li")].find((entry) => entry.dataset.name === vehicle.name);
 				asked = { type: element.querySelector("[name=type]").value, side: row?.querySelector("select")?.value };
-				return null;
+				// Only looked at: closed, with nothing left for the harness to press, so no chase starts and asks what it uses.
+				await dialog.close({ animate: false });
+				element.replaceChildren();
 			});
 			await click(sheet, "[data-action=startChase]");
 			await waitFor(() => asked, { message: `${name}: the new-conflict dialog` });
