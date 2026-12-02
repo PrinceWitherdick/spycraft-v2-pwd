@@ -69,7 +69,7 @@ describe("m51", () => {
 		expect(element.textContent, "the card's line").toContain(loc("spycraft.npc.villains.henchman"));
 	});
 
-	it("the drained status drains a level, the GC Toolkit's button another, never below Level 1, and taking it off gives them back (p342–343)", async () => {
+	it("the drained status drains a level, Game Control's button another, never below Level 1, and taking it off gives them back (p342–343)", async () => {
 		const agent = await makeActor("agent", { system: { advancement: THREE_LEVELS } });
 		expect(agent.system.careerLevel).toBe(3);
 		await addStatus(agent, "drained");
@@ -77,7 +77,7 @@ describe("m51", () => {
 		expect(agent.system.careerLevel, "Level 2 while drained").toBe(2);
 		expect(warningKeys(agent)).toContain("spycraft.warnings.drained");
 		stage("the Toolkit's Drain a level");
-		const toolkit = await game.system.api.openGmToolkit();
+		const toolkit = await game.system.api.openGmToolkit("agents");
 		const row = (action) => `[data-agent-id="${agent.id}"] [data-action=${action}]`;
 		await waitFor(() => toolkit.rendered && toolkit.element.querySelector(`${row("recoverLevel")}:not([disabled])`), { message: "the agent's row, drained" });
 		toolkit.element.querySelector(row("drainLevel")).click();

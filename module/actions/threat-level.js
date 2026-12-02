@@ -38,8 +38,8 @@ export function refreshThreatLevel() {
 }
 
 /**
- * The events that can move it: the GC's setting (which fires the panel's
- * hook), players joining or leaving, and agents gaining or losing levels.
+ * The events that can move it: the GC's setting (which fires the
+ * gcActionDice hook), players joining or leaving, and agents gaining or losing levels.
  */
 export function registerThreatLevel() {
 	Hooks.once("ready", refreshThreatLevel);

@@ -19,7 +19,7 @@ The system id appears in `module/system-id.js` only. ESLint rejects it anywhere 
 
 **Dialogs go through `module/dialogs.js`.** `spycraftDialog.confirm/prompt/wait/input` are core's DialogV2 helpers with
 the system's classes (`spycraft spycraft-dialog`) and the colour scheme of the window passed as their second argument,
-so a dialog raised from a sheet with its own theme matches it. ESLint rejects a bare `DialogV2.confirm` (or `prompt`,
+or else of the window in front (M198), so a dialog raised from a sheet with its own theme matches it. ESLint rejects a bare `DialogV2.confirm` (or `prompt`,
 `wait`, `input`, `new DialogV2`) anywhere else in `module/`. Core's own document dialogs get the same look from the
 document classes: Create Actor/Item and the delete "Are you sure?" (`SpycraftActor`, `SpycraftItem`), and End Combat
 (`SpycraftCombat`). `tests/foundry/dialogs.smoke.js` checks them.
@@ -98,7 +98,7 @@ every layout shares: the context, the actions, the edit switch, the form handlin
     there are no blank Subplot cells or contact blocks (`subplots` and `contacts` in `dossier-context.js`, beside
     the Classic sheet's padded `subplotRows` and `contactSlots`).
 - `ClassicAgentSheet` is the default. It follows the book's record sheet (p501–502). It has Front and Back tabs, Notes, and
-  the GC Toolkit's Settings page, which it gets through `SettingsTabMixin`. Its templates are in
+  Game Control's Settings page, which it gets through `SettingsTabMixin`. Its templates are in
   `templates/actor/agent/classic/`.
   - It has no header part. The header is the record sheet's top lines (`agent/header.hbs`, with the
     imported logo), so only the Front draws it, above the record (`panels/record.hbs`, the statistics
@@ -130,8 +130,7 @@ Each browser's layout comes from the `agentSheet` client setting (`module/sheets
 It defaults to "World default", which follows the sheet the GC set as the world's default in core's
 Configure Sheet (Classic if none). At ready, and whenever it changes, the chosen layout is marked as
 the agents' default, and any open agent sheet reopens in it. An agent given a sheet of its own from its
-Sheet Configuration keeps that sheet. The setting is in Foundry's Configure Settings and first in the
-GC Toolkit's Settings page's "This browser" group (`module/rules/settings-tab.js`), and Configure Sheet
+Sheet Configuration keeps that sheet. The setting is in Foundry's Configure Settings and first in Game Control's Settings page's "This browser" group (`module/rules/settings-tab.js`), and Configure Sheet
 offers both layouts. The smoke harness sets the setting to `modern` for the run, because most of the
 suite was written on the Modern sheet.
 
@@ -141,7 +140,7 @@ per-browser client setting, `openSheets`, keyed by world and document uuid. The 
 the window's position, whether it's minimized, and the tab in each tab group. Sheets over compendium
 entries aren't saved. Windows that aren't document sheets opt in with
 `registerRestorableWindow(className, reopen, keyOf?)` in `spycraft.js`:
-- the GC's windows (the dice panel, mission ledger, group check, roll request, campaign qualities and importer)
+- the GC's windows (the mission ledger, group check, roll request, campaign qualities and importer)
   reopen for GCs only;
 - the Dramatic Conflicts window reopens for everyone;
 - the Agent Builder is saved per agent and mode, or per user for an agent not created yet
@@ -159,7 +158,7 @@ seen stays shut. The client setting "Reopen Windows on Reload" turns this off.
 - `vehicle`: a vehicle on the map, with the vehicle item's columns, a driver (an actor dropped on
   its sheet), whether it's moving and how fast, the fuel it has burned, and the Damage saves it has
   failed (M5, M30).
-- `gmToolkit`: the GC's own sheet, one per world. See "The GC Toolkit" below.
+- `gmToolkit`: the GC's own sheet, one per world. See "Game Control" below.
 - `organization`: a Faction, the Agency or any other organization, with its five Power Ratings and
   what they unfold into. Agents and NPCs name the one they belong to (M9). The GC's mission ledger is
   kept in the world store, not a document of its own (M8, M55).
@@ -370,16 +369,16 @@ registerCardChange({
 - An agent's pool is `system.actionDice.value`, plus an `awarded` count for serial XP. The die size
   and the session's starting count are derived.
 - The GC's pool, the mission Caliber, the Threat Level and whether the scene is dramatic are world
-  settings. GCs use the Action Dice panel on the Token controls to:
+  settings. GCs use Game Control's Action dice and Mission pages (M202; the Action Dice window before) to:
   - start a session;
-  - set the Threat Level (blank means the team's default, p425), as the GC Toolkit's Threat Level panel does.
-    Both store Table 7.5's step (`threatAdjustment`, −2 to +2), not a level, and show what a step changes before
-    it applies (`module/actions/threat-adjust.js`, `module/rules/threat-level.js`). The `threatLevel` setting is a
-    fixed level for tests and macros; applying a step clears it;
   - mark a scene dramatic, scripted or prompted for 4 dice (module/actions/dramatic.js);
   - record hints and Caliber rises;
   - award dice;
   - roll a GC die of any size.
+- The Threat Level is set from Game Control's banner, from the team's default (p425). It stores Table 7.5's
+  step (`threatAdjustment`, −2 to +2), not a level, and shows what a step changes before it applies
+  (`module/actions/threat-adjust.js`, `module/rules/threat-level.js`). The `threatLevel` setting is a fixed level
+  for tests and macros; applying a step clears it.
 - Starting a session gives each agent 1 extra die per 2 points the Threat Level is above the team's
   average Career Level (p63).
 - **Dramatic GC dice** explode on a 1 as well as the maximum (p426). The system registers its own
@@ -424,7 +423,7 @@ registerCardChange({
 
 **Roll requests** (`module/apps/RollRequestApp.js`, `module/chat/request-card.js`,
 `module/rules/roll-requests.js`):
-- **The GC's window.** Request a Roll (the GC's hotbar slot 2, Token controls, the GC Toolkit's Agents
+- **The GC's window.** Request a Roll (the GC's hotbar slot 2, Token controls, Game Control's Agents
   page, or `game.system.api.openRollRequest({ agents })`) asks agents for a skill check, a save or a Knowledge
   check. It sets:
   - the DC, and whether to hide it;
@@ -1344,8 +1343,8 @@ increments, melee fire, reach, flanking, cover, the target's and attacker's cond
 self-guided weapon at a target smaller than Large). When no natural roll reaches the DC the row says so rather than
 "needs 20+". A target in a Gladiators Stand Off the attacker isn't part of gets a note, as the attack refuses it.
 The best usable row is starred. Nothing is synced, and a client setting
-(`targetReadout`, on by default, on the GC Toolkit's Settings page) turns it off. A world setting,
-`targetReadoutDefense` (on by default, in the Settings page's GC-only Table group), keeps targets' Defense secret.
+(`targetReadout`, on by default, on Game Control's Settings page) turns it off. A world setting,
+`targetReadoutDefense` (on by default, in the Settings page's GC-only fight group, under What players see and do), keeps targets' Defense secret.
 With it off, players' rows show the bonus and its modifiers but no DC, roll needed or chance, and the best row goes
 by bonus. The GC always sees everything. Targets the user can't see are left out.
 - *Sharing with the attack:* `rollAttack` and the estimate read the same `targetSituation`/`weaponSituation`
@@ -1387,7 +1386,7 @@ driver first and marked, with their Dex). Clicking a name opens that actor's she
 and out stays on the vehicle sheet. It's drawn the way the targeting readout's labels are: HTML in `#hud #measurement`,
 placed by `placeReadout` and kept to the screen by `visibleCanvas`. The card takes pointer events, but its container
 doesn't. It's rebuilt (debounced) on a control change, or a change to the vehicle or anyone on the card, and moved
-on pan or a token move. Nothing is synced. A client setting, `vehicleCrewCard` (on by default, on the GC Toolkit's
+on pan or a token move. Nothing is synced. A client setting, `vehicleCrewCard` (on by default, on Game Control's
 Settings page), turns it off.
 
 **Known simplifications:**
@@ -1450,7 +1449,7 @@ Settings page), turns it off.
   explosive attacks; and the blast dialog's underwater box. Aquatic NPCs ignore it.
 - Suffocation (p351): a failed held-breath save drops a special character to 0 vitality or knocks
   anyone else out; next round they breathe if they can, else drop to 0 wounds and start dying.
-- Terminal Situations (p352): a GC dice panel button; the opponent spends 1 action die and the victim
+- Terminal Situations (p352): a button on Game Control's Mission page; the opponent spends 1 action die and the victim
   falls unconscious or drops to −9 wounds, dying.
 - Fixated keeps its source (`statusFocus`) and blinds the character to everyone else; hidden may name
   whom it hides from (`hideFrom`, `hiddenFrom`).
@@ -1578,7 +1577,7 @@ owes. The subdual goes into `exertionSubdual` too, which rest won't heal without
 March's card gives Table 2.22's overland rate. A Jump card (DC 10) lists each kind of jump's distance at the
 jumper's Speed, from Table 2.11.
 
-**Falls** (p108–109, p338). The GC's Fall (the Action Dice panel, with tokens selected, or the Fall button
+**Falls** (p108–109, p338). The GC's Fall (Game Control's Mission page, with tokens selected, or the Fall button
 on a Climb failed by 5 or more or critically, or a Balance critical failure) asks for the distance, solid
 ground or water, a soft landing, a dive and the water's depth. It posts a fall card (`fall` flag). Each
 faller's owner rolls Acrobatics/Falling from it (DC 20, or a dive's), linked back by `fall` in the check's
@@ -1669,7 +1668,7 @@ crowd's error range modifier joins checks it makes (`qualityChoices`) and Crowd-
 - the most recent effect this scene, from the actor's `morale` flag;
 - an NPC's disposition toward its leader, chosen in the dialog (NPC-to-NPC dispositions are M32's).
 
-The check reaches it in three ways: the sheet's Resolve/Morale (the situation), the GC Toolkit's Morale button for
+The check reaches it in three ways: the sheet's Resolve/Morale (the situation), Game Control's Morale button for
 selected tokens (`moraleSelected`, one check each or one applied to all), and a Triumph's witnesses
 (`rollMorale`, DC 40).
 
@@ -2032,25 +2031,32 @@ set such dice on any side. A shaken roller pays the surcharge from them too (p34
 scene (p382), and a seduction's Charm and Disappoint by the next mission (p389), from the grades
 kept on the NPC's disposition entry (`scene` and `temporary`).
 
-**The window** (`module/apps/ConflictTracker.js`, `templates/apps/conflict/`) has four parts:
-- `tabs`: the conflicts.
-- `board`: the Lead bar, the round, the facts (distance, publicity, Smash), the step strip, the
-  call to action and a chain's pairs.
-- `stage`: only the current step. It's one of:
-  - the hands and face-down cards (`choose.hbs`);
+**The window** (`module/apps/ConflictTracker.js`, `templates/apps/conflict/`) has five parts, laid out as the board over a
+workspace and a rail (M199; stacked when the window is under 44rem wide):
+- `tabs`: the conflicts, hidden while there's only one.
+- `board`: the Lead bar, the round, the facts (distance, publicity, Smash), the step strip and a
+  chain's pairs.
+- `rail`: the call to action, the step's buttons (a group's, when grouped), the count before an
+  automatic step, the round's result, both sides (face down while choosing, each a button that shows
+  its hand for a user who plays both, then their Strategies and rolls), Concede and the GC's toggle for their controls. It's always in view.
+- `stage`, the workspace: only the current step. Its head stays and one `.spycraft-conflict__work-body`
+  scrolls. It's one of:
+  - the hands (`choose.hbs`);
   - the face-off (`faceoff.hbs`);
   - the Advantage counters (`advantages.hbs`);
   - the prompted checks (`checks.hbs`);
   - the next round or the result.
 
-  Its foot holds the step's buttons and Concede.
-- `drawer`: the GC's controls. It's dropped from players' renders, so they never get the setup's
+- `drawer`: the GC's controls, in the workspace's place while they're open (`showControls`; the action is `gcControls`,
+  since core keeps `toggleControls` for a window's title-bar menu). It's dropped from players' renders, so they never get the setup's
   inputs.
 
 Its partials are registered with the sheets' in `module/sheets/actor-sheets.js`. The Strategy card
 partial (`spycraft-strategy-card`, localized by `module/apps/strategy-card.js`) is shared with the
-Strategy item's sheet. The cards find their compendium entries through `packEntries`
-(`module/apps/pack-entries.js`), the cached index the agent builder also reads. The same file loads one
+Strategy item's sheet, and is drawn whole everywhere. Its words are the book's, from the GC's import alone (`strategyTexts`, `cardWords` in `module/rules/strategy-cards.js`): the flavor,
+the Special line and each Advantage's text. None of it is in the repository. A world with no import, and an Advantage
+the card doesn't print (Fluster's Shred, Table 6.5), reads our short `conflict.advantageText`.
+The cards find their compendium entries through `packEntries` (`module/apps/pack-entries.js`), the cached index the agent builder also reads. The same file loads one
 compendium document by name (`packDocumentByName`) or by a pick from the index (`packDocumentWhere`), and lists the
 world's own visible items of some types in the same shape (`worldEntries`).
 
@@ -2191,7 +2197,10 @@ book's text.
 - `book-text.js`: the importer's reader (see below).
 
 **Where the campaign lives.** `module/actions/campaign.js` puts together the season's qualities
-(the `campaign` world setting, edited in `CampaignQualitiesApp` from the settings menu) and the
+(the `campaign` world setting: its qualities edited in `CampaignQualitiesApp` from the settings menu, a chip per quality
+ticked over two tabs, one with a cell per quality, each with its icon from `assets/icons/qualities`, drawn by
+`npm run icons -- qualities`, and its description, the book's from the GC's import (`bookTable("qualities")`) or ours,
+and one with each genre's suggestions; its historical year set on Game Control's Campaign page, `setSeasonYear`) and the
 mission's (the ledger's `qualities`, scripted for XP or added in play for GC dice, p400). The result
 is cached and worked out again when either setting changes. If the set in play changes, every
 actor, including unlinked tokens, is derived again.
@@ -2287,7 +2296,10 @@ Those grades are `temporary` on the NPC's entry and undone by the next New Missi
 **Readings of the book to know about:**
 - "1 per 3 career levels" keeps each progression's first level: feats at 1 and then every 2 or 4,
   Interests at 2, proficiencies at 3. Attribute points come at multiples of the new spacing.
-- Fragile's "2, 3 or 4 vitality a level" replaces the roll and the Con modifier.
+- Fragile's "2, 3 or 4 vitality a level" replaces the vitality die's roll; the Con modifier still adds, and a level
+  never gives less than 1.
+- Every NPC's disposition changes checks aimed at it, another NPC's as well as an agent's (p459). Diplomatic's +1 goes
+  to player and special characters only (p408).
 - Subplot XP is 25 or 100 × the Subplot's Threat Level (the mission's, plus the GC's raise, a
   Crossroads Subplot's increase and a finale), added after the multiplier. A Level 0 character's
   multiplier is taken as 1.
@@ -2319,7 +2331,7 @@ Those grades are `temporary` on the NPC's entry and undone by the next New Missi
 **Known simplifications:**
 - Whether an action is meant to harm or hinder is the GC's call under black and white: the +2 goes
   on every attack and targeted check against the other nature. Which act is exemplary is the GC's
-  too; the GC dice panel's "Exemplary act" button gives the die (`grantExemplaryDie`). It isn't an
+  too; the scales on an agent's row of Game Control's Action dice page give the die (`grantExemplaryDie`). It isn't an
   award, so it earns no XP and the GC gains nothing (p408 says only that the character gains it).
 - Gunmen (p409): Aim and Brace last through any move short of a Run, by the character or the
   target (`ranThisMove`: more than 2 × Speed this round). The target leaving line of sight is the
@@ -3202,8 +3214,9 @@ parts, and `module/actions/companions.js` the arrivals:
   ticked.
 - `coverRulesOf(actor, {ticked})` reads the `cover` scope with `rollerContext`: `{rises, offered}`. Without `ticked`
   the likely ones count, as the targeting readout (`targetSituation`'s `coverRules`), blast saves and Superior Cover
-  take them. The attack dialog draws the target's offered rules with the feat-toggles partial (`coverToggles`,
-  `toggleField="coverRules"`), and `tickedRules(form, coverToggles, "coverRules")` feeds `coverRulesOf` after it. A
+  take them. The attack dialog draws each target's offered rules with the feat-toggles partial (`coverTargets`), under its
+  name: the first's boxes are `coverRules.N`, another's `coverRules-<token id>.N`, shown (`data-show-attack`) while the
+  action and trick attack it (a Strafe, a flurry, a split trick). `tickedRules` feeds `coverRulesOf` after it. A
   Reflex save from promptSave reads the `cover` scope with the save's (`raiseCover`), so the rises are asked among its
   feat toggles. `raisedCover(steps, rises)` applies them before `coverDefense` and before a save's cover Reflex bonus.
 - The condition `settledBy: <mark>` is true while the character holds the mark and unknown (asked) otherwise, so a
@@ -4098,7 +4111,7 @@ module/actions/kept-results.js.
   task's id) on a slow structure's Challenge. The `structure` result writes `threatRefund` in, or `errorCost` out
   (`errorOwed` when it isn't on hand), from the task's `invention`. `INVENTION_TASK.onFailed` posts the lost materials
   (a slow structure's cost again; a quick one loses none). `repairStructure()` is the GC's panel button
-  (`repairStructure`, GcDicePanel): `structureRepair`, paid from a chosen agent's cash, or "destroyed" when the squares
+  (`repairStructure`, Game Control's Mission page): `structureRepair`, paid from a chosen agent's cash, or "destroyed" when the squares
   repaired reach the total.
 - Chemistry (p151–152): `buildChecksFor` gives explosive weapons and acid gear to `science.chemistry` (Build's medium
   investment and threat/error). `itemSkills` now returns `["chemistry"]` for them alone, so Electronics and Mechanics
@@ -4731,7 +4744,7 @@ spending the investment's money, and the restriction a virtual feat passes on.
   `deriveLoadout`'s `restrictions`, `burned`, `restricted` (items outside the GC's list), `kitItems` and `kitFor`.
 - `disposition.js`: `automaticShiftAllowed`, one ability's shift a mission (p459).
 
-**GC events** (`module/actions/events.js`): the GC dice panel's Event button picks an event, then its details in
+**GC events** (`module/actions/events.js`): the Mission page's Event button (Game Control) picks an event, then its details in
 `templates/dialogs/gc-event.hbs`. The trigger box comes ticked when `detectTrigger` sees one: errors recorded on the
 agent this mission (each check card with an error writes `flags.missionErrors`: check, item, ranged, Knowledge,
 mission, scene), the ledger's objectives, or the exposure the ledger and the mission log hold (Award now logs each
@@ -4993,7 +5006,7 @@ world store's `inventions` holds `{contagions}`, set into the rules at setup and
   Market, with Apply results that write to the ledger. The GC's buttons roll the other haggler's check or the House
   and set the DC from it. Bribes are checked against cash on hand and paid when accepted, liquidated Wealth and a
   Request for money are written in.
-- `encounters.js`: the GC dice panel's Encounter (Table 5.1, whispered to the GC) and Odds (Table 7.1) buttons.
+- `encounters.js`: the Mission page's Encounter (Table 5.1, whispered to the GC) and Odds (Table 7.1) buttons.
 
 **Readings:**
 - Table 2.46 skips a win by exactly 3, so it takes the 90%/110% rows.
@@ -6396,7 +6409,7 @@ the phase).
 
 ## The ops look (M129)
 
-The Intel Phase window, the Transmit dialog and the GC Toolkit's Intel files page are drawn as a field terminal. The
+The Intel Phase window, the Transmit dialog and Game Control's Intel files page are drawn as a field terminal. The
 guide is `docs/design/ops-style.md`; `tests/ops-style.test.js` checks it.
 
 - **`styles/ops.css`** loads third, after `spycraft.css` and `classic.css`. Under `.spycraft-ops` it sets the look's
@@ -6461,7 +6474,7 @@ and plays for each player it was sent to, in one of four looks.
 
 ### Intel files (M130)
 
-What became of each briefing, kept across missions, and the GC Toolkit page that shows it.
+What became of each briefing, kept across missions, and Game Control page that shows it.
 
 - **State:** store key `intelFiles`, `{files: {[pageUuid]: {shown, shownAt, shownMission, shownBy, sent}}}`, where
   `sent` is the newest 20 sendings: `{id, at, mission, to, audience, reader, style, receipts}`. `id` is the
@@ -7733,6 +7746,12 @@ conflict actions.
   GC's targets (Prey) or controlled tokens (Predator). The type select shows its setup group, the quick and quiet
   ticks and the pursuit; `create` gets `setup` (only `DIALOG_SETUP`'s keys, read as the default's kind), `combat`,
   `quiet` and `dialog: true`. A successful start is remembered by type in `conflictLastStart`.
+- **What they're using (M200).** `askUsing` (`module/apps/conflict-using.js`) follows the dialog, and a manhunt's Start
+  a chase. `usingQuestions` (`module/rules/conflict-using.js`) says what's unclear, and it opens only for that. Its
+  answers go through `withUsing` into `buildSide`: a vehicle or organization joins the side's actors, one with no sheet
+  is typed Ratings (`side.typed`), and `side.using` keeps the chosen computer (read by `refreshSide` while it works) and
+  cover identity (`chosenCover`). `seatDriver` puts the driver at the wheel at no cost. Closing it starts nothing.
+  Conflicts started by the API or by the police event ask nothing.
 - **The deferred start.** `buildConflict` with `dialog` sets `announced: false` and `leadFollows: true`. `patch` of
   anything but the Lead, name or note works the Lead out again while `leadFollows` holds (round 1, Choose); a patched
   Lead sets it false and Use suggested sets it true. `startsNow` (run.js) marks it announced in `reveal`,
@@ -7772,8 +7791,9 @@ conflict actions.
   written. `patch` of the Lead with `startLead` set and the conflict active adds a nudge (`withNudge` folds a round's
   clicks); after the reveal it also moves `roundLead`, so the round's move starts from it. An ending move that
   reopens a conflict keeps the history.
-- **The board.** The Lead bar's cell at `startLead` (or the path's first) is marked unless the Lead is there; `lastMove`
-  gives the arrow. `historyStrip` makes the chips; `#record` (`{id, index}`) is the entry shown, by `recordLine`
+- **The board.** `lastMove` gives the arrow beside the Lead, and `lastStep` the one over the bar, from where the Lead was
+  before its last move to where it is. `LeadSlide` (`module/apps/lead-slide.js`) slides the Lead's tile and grows that
+  arrow as the Lead moves, and goes on with the slide when the board is drawn again. `historyStrip` makes the chips; `#record` (`{id, index}`) is the entry shown, by `recordLine`
   (endings.js), which the ending card's `storySections` also uses.
 - **Undo.** `runQueuedAction` runs each handler through `withUndo`. For an `UNDOABLE` action on the active GM's client
   it deep-clones the conflicts the step touches (a group's pairs for a group step) and the secret picks held for them,
@@ -7813,7 +7833,7 @@ conflict actions.
 - `subplotChallenge`: a Subplot's count after one of its Challenge cards changes, by the difference.
 
 **The task card** (`module/chat/task-card.js`, `templates/chat/task-card.hbs`). The GC posts one from
-the GC dice panel's "Complex Task" or `game.system.api.startComplexTask(preset)`: the character, the
+the Mission page's "Complex Task" (Game Control) or `game.system.api.startComplexTask(preset)`: the character, the
 check, its DC, the Challenges (speed-frame and thriller applied, p410), the error rise and
 pressure. The card stores that in its `complexTask` flag, and the character's owner rolls the
 next check from it. Each check card names the task (`complexTask: {message, kind}`), and
@@ -7889,7 +7909,7 @@ client moves them into items when the world loads (`module/actions/dossier.js`).
     back to its target counting the reward), so the ledger's XP counts them before the Award marks
     them.
 - *The Intel Phase* (`intelPhase` on the ledger, `inIntelPhase()` in `campaign.js`): New Mission
-  sets it, End scene clears it, and the GC dice panel's box sets it either way (`setIntelPhase`). It
+  sets it, End scene clears it, and the Mission page's tick sets it either way (`setIntelPhase`). It
   gates qualities added for dice, Under Review, and Subplot activations and raises. Outside it, the
   gear picks panel says gear comes by Request check and a player's cakewalk picks are locked.
 - *Contacts* (`module/actions/contacts.js`): **Call** on a consultant or specialist makes the
@@ -8517,7 +8537,7 @@ rebuilds the preview, the builder's catalog and gear list, and its class-entry c
 
 This follows Mythic Bastionland (`mythic-bastionland-pwd/module/book-art/pdf.js`): the GC picks
 their own PDF, and it's read in their browser with Foundry's bundled pdf.js. Once the text is saved,
-a copy of the PDF is kept for the GC Toolkit's reader (see "The GC Toolkit" below), unless the world
+a copy of the PDF is kept for Game Control's reader (see "Game Control" below), unless the world
 already reads a PDF the GC picked on the server.
 - `module/rules/book-text.js` (pure, tested with made-up pages):
   - `pageLines` turns pdf.js's text items into lines, dropping the watermark and footer. It finds
@@ -8560,7 +8580,9 @@ already reads a PDF the GC picked on the server.
     `portraitFor` picks a class's portrait (see below).
 - `module/importer/` checks the page count (502) and three landmark captions, then reads all the
   pages (a few seconds). It saves each class's portrait to `Data/spycraft-v2-pwd-book/art/` and
-  `{entries: {"<pack>.<id>": {page, text, art?, abilities?}}, tables: {possessions}}` (Table 7.16's rows, M34) as
+  `{entries: {"<pack>.<id>": {page, text, art?, abilities?}}, tables: {possessions, qualities, genres}}` (Table 7.16's
+  rows, M34; each campaign quality's description by key, read from p408–410 by `module/rules/quality-text.js`; each
+  genre's first paragraph by key, read from p411–424 by `module/rules/genre-text.js`) as
   `Data/spycraft-v2-pwd-book/book-text.json`,
   and points the `bookText` world setting at it. It's outside `systems/` so an update can't touch
   it. Every client fetches it once.
@@ -8632,10 +8654,10 @@ still read). A diagram button is the `spycraft-book-art-button` partial, and one
 (`registerBookArtButtons`, at init) answers every one. The import window counts them
 ("Pictures: n of 26") and asks for a new read when some are missing.
 
-Where they show, each only with an import, with no empty box without one: the conflict's picture in
-the tracker's title, beside the New Conflict dialog's type (swapped with it) and in a conflict card's
-header; diagram buttons on area cards (blast, deviation; decided on the click, since the card is
-stored HTML every user sees), in the blast dialog and as a Diagrams list on the GC Toolkit. A
+Where they show, each only with an import, with no empty box without one: the conflict's picture
+beside the New Conflict dialog's type (swapped with it) and in a conflict card's header (the tracker's title lost
+its own in M199); diagram buttons on area cards (blast, deviation; decided on the click, since the card is
+stored HTML every user sees), in the blast dialog and as a Diagrams list in Game Control. A
 button opens Foundry's `ImagePopout`, or for a GC with a kept rulebook and no picture, the rulebook at
 the page. `WEAPON_ART` maps weapon categories to kinds: a weapon's "From the book" fold and the Gear
 Picker's detail pane show its kind's picture captioned as the kind, never written to the item's
@@ -8645,7 +8667,7 @@ agent's `img` and token (`finish.js`, only over the default image).
 Nothing the importer produces is committed. The dialog tells the GC that Foundry serves the Data
 folder.
 
-## The GC Toolkit
+## Game Control
 
 A copy of Stonetop's GM Toolkit, ported through `mythic-bastionland-pwd`'s AppV2 version.
 - **The actor** (`module/actions/gm-toolkit.js`, type `gmToolkit`, `GmToolkitModel` with an empty
@@ -8656,13 +8678,22 @@ A copy of Stonetop's GM Toolkit, ported through `mythic-bastionland-pwd`'s AppV2
   refuses to delete the last. It is hidden from Create Actor once it exists. Each GC is given it
   as their character, once (the `gmToolkitAssigned` user flag), so core's C key opens it. A GC who
   already had a character keeps theirs. Chat that core would sign as the toolkit is signed with the
-  GC's name instead. GCs also get a "GC Toolkit" button in the Actors directory header, and
+  GC's name instead. GCs also get a "Game Control" button in the Actors directory header, and
   `game.system.api.openGmToolkit()`.
 - **The sheet** (`module/sheets/GmToolkitSheet.js`). It has a Stonetop-style banner: the name, and
-  at the far end grey glyphs with no button chrome. The book opens the world's copy of the rulebook.
+  at the far end the Threat Level's button, then grey glyphs with no button chrome. The book opens the world's copy of the rulebook.
   With no copy it is dimmed and opens the Rulebook PDF setup instead. The bullhorn beside it asks the
   agents whose players are logged in for a roll (see Roll requests). The pages hang off the shared
-  tab rail: a main page, Action dice, Intel files (see Briefings) and Settings.
+  tab rail: Agents, Conflicts, Action dice, Mission, Intel files (see Briefings), Campaign and Settings (M201, M202).
+  Each part signs what it shows (`RedrawIfChanged`), and a change redraws the banner and the page in
+  sight only if that differs. A page out of sight is marked, and catches up when the GC turns to it.
+- **The Threat Level** (the banner, `module/sheets/toolkit-threat.js`, `module/actions/threat-adjust.js`).
+  The button shows the mission's level and the step taken, in the bad colour when a macro has fixed it.
+  It drops a panel (`.spycraft-drop-panel`, `module/apps/drop-panel.js`) with the team's default and
+  Table 7.5's five steps. The panel is the browser's own popover, in the top layer, so it shuts before
+  a step's dialog opens. A redraw of the banner reopens it (`DropPanelsMixin`). Its placement under or
+  over its button, and Escape and resizing shutting it, are `module/apps/anchored-popover.js`, which the
+  combo field's list shares.
 - **The Action dice page** (`module/sheets/toolkit-dice.js`, `templates/actor/gm-toolkit/dice.hbs`).
   Every place action dice are kept, and what each holds now. The GC's pool is the `gcActionDice`
   setting. Each agent's pool is `system.actionDice.value`, with its `fleeting` part that goes at a
@@ -8671,21 +8702,37 @@ A copy of Stonetop's GM Toolkit, ported through `mythic-bastionland-pwd`'s AppV2
   Dramatic Conflict sides keep their own `reserve`, such as a manhunt's Chase dice. A row also notes
   a personal lieutenant's ceiling and any animal partner that spends the agent's dice. The page
   stores nothing. After any actor change, `gcActionDice` hook or `CONFLICT_HOOK`, it is redrawn
-  only if its context has changed. The heading's dice button opens `GcDicePanel`, where the dice
-  are changed.
-- **The Agents panel** (the main page, `module/sheets/toolkit-agents.js`). A card for each agent in
+  only if its context has changed. Over the table sit the GC's controls (M202; the Action Dice window
+  before): the pool's steppers, a die rolled at the size chosen (kept through redraws in the sheet's
+  `#gcDie`), Hint and Start session. Each agent's row has steppers on the pool, what a session starts
+  them with, the away mark for a player not logged in, and the award and exemplary-act buttons
+  (`DICE_ACTIONS`). The die size has no name, so the sheet's form never sends it (`data-gc-die`).
+- **The Mission page** (`module/sheets/toolkit-mission.js`, `templates/actor/gm-toolkit/mission.hbs`, M202).
+  The mission's tools beside the scene's, as the Action Dice window had them: the Caliber raised or
+  lowered, New and End mission, the ledger, the Intel Phase window and tick, the campaign qualities in
+  play, the Dramatic scene tick and the scene tools (`MISSION_TOOLS`, `MISSION_ACTIONS`). The ticks have
+  no name (`data-mission-toggle`, handled in the sheet's `_onChangeForm`). It's redrawn on the
+  `gcActionDice` hook (the Caliber and a dramatic scene are among its settings), `MISSION_HOOK` and
+  `CAMPAIGN_HOOK`. The Threat Level's field went with the window: the banner sets it.
+- **The Agents page** (`module/sheets/toolkit-agents.js`). A card for each agent in
   the world: the portrait and name, a line of Career Level and Subplots completed, the six attributes
   as conditions leave them (one a condition changes is marked), the weapons in the Primary and
   Secondary Weapon boxes (`weaponSlots` in `module/actions/attack.js`, shared with the agent sheet)
-  and the armor worn. Under Routine the panel says titles give nothing (p410). It redraws as agents,
+  and the armor worn. Under Routine the page says titles give nothing (p410). It redraws as agents,
   their items and effects, or the season change. Each card's bullhorn asks just that agent for a roll.
-- **The Dramatic Conflicts panel** (the main page, between Threat Level and Agents; `module/sheets/toolkit-conflicts.js`,
-  M166). A chip per conflict type, in `CONFLICT_KEYS`' order, opens the New Conflict dialog on that type
+- **The Conflicts page** (`module/sheets/toolkit-conflicts.js`, M166). A chip per conflict type, in `CONFLICT_KEYS`' order, opens the New Conflict dialog on that type
   (`ConflictTracker.startNew({ type })`, M161's `askNewConflict`), and the tracker on the conflict it starts. The active conflicts follow,
   a group's pairs one row each, as `conflictList()` orders them: the name, the type, "Predator vs Prey" read through
   `sideOf`, the Lead and the round. A row opens the tracker on its conflict, and the heading's knight opens the tracker
-  as it was. The panel stores nothing. `CONFLICT_HOOK` redraws the main page only when the panel's context or the
-  Threat Level's has changed, so a pick or a prompt doesn't.
+  as it was. The page stores nothing, and a pick or a prompt
+  doesn't redraw it. The book's diagrams are under them (see the importer). The tracker's Open Game Control opens here.
+- **The Campaign page** (`module/sheets/toolkit-campaign.js`, `module/actions/campaign-setup.js`). The agents'
+  Organization and the campaign's name, which new agents take (`agentSetupUpdate`), are the `campaignSetup` setting; the
+  fields have no `name`, so the sheet's form sends nothing, and `_onChangeForm` writes them (`setCampaignName`). The
+  starting level and initiative rules are the Settings page's rows (`data-setting`). Then the season's qualities, with a
+  button to `CampaignQualitiesApp`. It's shown once, to the active GC on a world's first load (`offerCampaignSetup`, the
+  setting's `done`). The `setupMenu` entry in Foundry's settings window is `CampaignPageMenu`, which draws nothing and
+  opens this page.
 - **Crossroads Titles** (`module/apps/CrossroadsApp.js`). Each card's Title button names the title
   held and what it gives. A badge marks a title held but not earned, or the next one in reach, and the
   tooltip says which. The button opens a window per agent that explains Crossroads Subplots and lists
@@ -8694,7 +8741,7 @@ A copy of Stonetop's GM Toolkit, ported through `mythic-bastionland-pwd`'s AppV2
   which writes the agent's `system.crossroads`. Finishing the Subplot is the GC's call, so a title
   not yet earned can still be awarded, and it is flagged.
 - **The macro** (`module/actions/toolkit-macro.js`, `module/rules/hotbar.js`). The world is given a
-  GC Toolkit macro once, and each GC gets it in hotbar slot 1 once. A macro already in slot 1 moves
+  Game Control macro once, and each GC gets it in hotbar slot 1 once. A macro already in slot 1 moves
   to the first empty slot, skipping slot 0, which is kept for Import Book. It runs after Import Book's
   own ready step, since each writes the whole hotbar. A Request a Roll macro follows the same way into
   slot 2 (its own seeded setting and user flag), so existing worlds get it once too.
@@ -8702,6 +8749,12 @@ A copy of Stonetop's GM Toolkit, ported through `mythic-bastionland-pwd`'s AppV2
   shows the rows Foundry's settings window would, read from each setting's registration (choice,
   tick box or bounded number). It stores nothing of its own, and writes only the settings its
   groups list. It also offers the campaign, rulebook and importer menus, and "All settings".
+  Each group is in sections, each under a small subheading (a group of one section has none). A
+  section's entry can be drawn `under` another setting of its section, indented as part of it, and
+  dimmed (`is-idle`) while that setting holds one of its `offWhen` values: Off-turn moves are free
+  under the movement dial (idle at off), Modern Sheet Look under Agent Sheet (idle on Classic), and
+  the Automated Animations reset under Animate Weapons On. A search keeps a shown entry's parent
+  shown. The map group's names drop their "Map reading:" there (`trimLabels`); Foundry's window keeps it.
 - **The rulebook** (`module/rulebook/`, `module/rules/rulebook.js`). The `rulebookPdf` world setting
   holds a Data path. `RulebookSetup` copies a local PDF to
   `Data/spycraft-v2-pwd-book/spycraft-2.0-rulebook.pdf`, or picks one already on the server. The

@@ -9,7 +9,7 @@ const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
 /**
  * The GC's award of an agent's Crossroads Title (Table 1.16, p55–56), opened
- * from the agent's card in the GC Toolkit (module/sheets/toolkit-agents.js).
+ * from the agent's card in Game Control (module/sheets/toolkit-agents.js).
  * Each Title is listed with what it needs (a Career Level, completed Subplots
  * and every lower Title), how far its Subplot's Threat Level rises, and what
  * it gives. Finishing the Subplot is the GC's to judge, so any Title may be

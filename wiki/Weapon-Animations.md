@@ -59,7 +59,7 @@ either way.
 
 ## Turning pieces off
 
-On the GC Toolkit's Settings page, under **Weapon effects**:
+On Game Control's Settings page, under **Weapon effects**:
 
 - **Animate weapons on**: as the attack is made, or as a hit's damage is rolled.
 - **Animate Fire, Smoke and Gas**: off for slow machines or big maps.

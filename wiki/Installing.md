@@ -27,7 +27,7 @@ npm run pack
 
 ## Your first world
 
-Create a world using **Spycraft 2.0 - by PWD** and launch it as a GC. The first time it loads, the system makes the GC Toolkit, puts its macros on each user's hotbar and shows the GCs a welcome card. [Setting up a world](GCs-Guide-Setting-up-a-world) explains each of these.
+Create a world using **Spycraft 2.0 - by PWD** and launch it as a GC. The first time it loads, the system makes Game Control, puts its macros on each user's hotbar and shows the GCs a welcome card. [Setting up a world](GCs-Guide-Setting-up-a-world) explains each of these.
 
 ## Recommended modules
 

@@ -32,7 +32,7 @@ const OVERRIDES = [
 	{ file: "styles/rolls.css", token: "--spycraft-on-ink", why: "chat cards aren't sheets and draw their own fixed paper" }
 ];
 
-/** The stylesheets whose Classic rules take the scales. sheet-extras.css is mostly the GC Toolkit's, which isn't Classic. */
+/** The stylesheets whose Classic rules take the scales. sheet-extras.css is mostly Game Control's, which isn't Classic. */
 const SCALED = [...CLASSIC, "styles/sheet-extras.css"];
 /** A rule written for a Classic window: each of its selectors starts in one. Rules for every window (.spycraft) aren't. */
 const CLASSIC_SCOPE = /^(:is\()?\.spycraft-(classic|agent|builder|agent-classic|worksheet-sheet|npc-classic|organization-classic|vehicle-classic)(?![\w-])/;

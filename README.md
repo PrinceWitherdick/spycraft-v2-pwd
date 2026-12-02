@@ -22,7 +22,7 @@ system, and [docs/ROADMAP.md](docs/ROADMAP.md) gives the details. The system has
 - **Gear:** gear, weapons, armor, vehicles, gadgets, upgrades and ammunition compendiums, with their
   rules as data. That includes fit, the loadout, gear in the field, fuel and drone links.
 - **For the GC:** NPCs, organizations and vehicles, each with a Classic sheet after the book's record
-  sheets and a Modern one, the GC Toolkit (campaign qualities, the mission ledger, mission
+  sheets and a Modern one, Game Control (campaign qualities, the mission ledger, mission
   tools, disposition, GC action dice), a Guides compendium, and an optional rulebook importer.
 
 ## Install

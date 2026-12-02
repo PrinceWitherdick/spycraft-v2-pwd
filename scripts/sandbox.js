@@ -112,7 +112,7 @@ export async function buildSandbox(dataPath, port, { modules = [], bundle = fals
 	}));
 	await compileQuietly(users, join(world, "data/users"));
 
-	// The GC's campaign setup counts as seen, so it never opens over a test (module/apps/CampaignSetupApp.js).
+	// The GC's campaign setup counts as seen, so it never opens over a test (module/actions/campaign-setup.js).
 	const settings = join(dataPath, "settings-src");
 	mkdirSync(settings, { recursive: true });
 	writeFileSync(join(settings, "campaign-setup.json"), JSON.stringify({

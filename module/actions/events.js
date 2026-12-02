@@ -91,7 +91,7 @@ import { windOf, windyScenes } from "./weather.js";
 import { HAZARD_AGAINST } from "../rules/known-boxes.js";
 
 /**
- * GC events in play (p401–406): the GC Toolkit's Event button picks one,
+ * GC events in play (p401–406): Game Control's Event button picks one,
  * works out its cost from the dice and whether a trigger has happened (the
  * system spots the ones it can), spends the GC's dice and posts a card to
  * the GC with what it brings. Events the system can carry out do so: a

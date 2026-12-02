@@ -11,13 +11,13 @@
 	{ "image": "conflict-board", "page": "Players-Guide-Dramatic-Conflicts", "after": "The board", "alt": "The Dramatic Conflicts window showing a chase, with the agents on one side and their pursuers on the other" },
 	{ "image": "welcome-card", "page": "GCs-Guide-Setting-up-a-world", "after": "What a new world gets", "alt": "The welcome card in the chat log, naming the recommended modules and whether each is on" },
 	{ "image": "token-tools", "page": "GCs-Guide-Setting-up-a-world", "after": "The Token tools", "alt": "The Token controls on the left of the map, with the system's tools added" },
-	{ "image": "gc-toolkit-agents", "page": "GCs-Guide-The-GC-Toolkit", "after": "The Agents panel", "alt": "The GC Toolkit's Agents panel, with a card for each of three agents" },
-	{ "image": "action-dice", "page": "GCs-Guide-The-Action-Dice-panel", "alt": "The Action Dice panel, with the GC's 6 dice, the mission and the scene tools" },
+	{ "image": "gc-toolkit-agents", "page": "GCs-Guide-Game-Control", "after": "The Agents page", "alt": "Game Control's Agents page, with a card for each of three agents" },
+	{ "image": "action-dice", "page": "GCs-Guide-Action-dice-and-mission-tools", "alt": "Game Control's Action dice page, with the GC's 6 dice and each agent's pool" },
 	{ "image": "mission-ledger", "page": "GCs-Guide-Missions-the-ledger-and-the-Intel-Phase", "after": "The mission ledger", "alt": "The mission ledger, with its antagonists, objectives, complications and the mission's XP" },
 	{ "image": "npc-sheet", "page": "GCs-Guide-NPCs-and-organizations", "after": "Sample NPCs", "alt": "The Classic sheet of the Hitman, a sample NPC, on its Record tab" },
 	{ "image": "organization-sheet", "page": "GCs-Guide-NPCs-and-organizations", "after": "Organizations", "alt": "The Classic sheet of a sample agency, on its Worksheet tab" },
 	{ "image": "roll-request", "page": "GCs-Guide-Group-checks-and-roll-requests", "after": "Request a Roll", "alt": "The Request a Roll window, asking three agents for a check" },
 	{ "image": "group-check", "page": "GCs-Guide-Group-checks-and-roll-requests", "after": "The Group Check window", "alt": "The Group Check window, with the kinds of group check and who takes part" },
-	{ "image": "gc-toolkit-settings", "page": "GCs-Guide-World-settings", "after": "The Settings page", "alt": "The GC Toolkit's Settings page, gathering the system's world settings" },
+	{ "image": "gc-toolkit-settings", "page": "GCs-Guide-World-settings", "after": "The Settings page", "alt": "Game Control's Settings page, gathering the system's world settings" },
 	{ "image": "importer", "page": "GCs-Guide-The-importer-and-the-rulebook-reader", "after": "The importer", "alt": "The rulebook importer before a PDF is chosen" }
 ]

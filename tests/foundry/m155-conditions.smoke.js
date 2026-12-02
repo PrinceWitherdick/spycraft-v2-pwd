@@ -48,7 +48,7 @@ describe("m155-conditions", () => {
 		const shown = [...hud.querySelectorAll("[data-status-id]")].map((control) => control.dataset.statusId);
 		expect(shown, "every one in order").toEqual([...HUD_STATUSES]);
 		const sickened = hud.querySelector("[data-status-id=sickened]");
-		expect(sickened.dataset.tooltipHtml ?? "", "sickened's tooltip").toContain(loc("spycraft.conditionTips.page", { page: 344 }));
+		expect(sickened.dataset.tooltipHtml ?? "", "sickened's tooltip, its page on a line of its own").toContain(`<span class="spycraft-tip-page">${loc("spycraft.conditionTips.page", { page: 344 })}</span>`);
 		expect(sickened.dataset.tooltipHtml ?? "", "its numbers").toContain(loc("spycraft.conditionTips.lines.attack", { value: "−2" }));
 		await canvas.hud.token.close();
 	}, SLOW);

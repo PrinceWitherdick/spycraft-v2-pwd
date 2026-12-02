@@ -9,7 +9,7 @@ import { SYSTEM_ID, SYSTEM_PATH } from "../system-id.js";
  * yet (module/apps/AgentBuilder.js), with no need for Foundry's Create Actor
  * permission. It opens the draft they left, or the build waiting for the GC,
  * just as it opens a new one. It's kept in each player's first hotbar slot, as
- * the GC Toolkit macro is in the GC's (module/actions/toolkit-macro.js).
+ * Game Control macro is in the GC's (module/actions/toolkit-macro.js).
  */
 
 /** Marks the world's copy of the macro, so a GC's rename doesn't lose it. */

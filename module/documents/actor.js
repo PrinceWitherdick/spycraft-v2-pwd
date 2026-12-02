@@ -31,7 +31,7 @@ const DEFAULT_BARS = Object.freeze({ agent: ["vitality", "wounds"], npc: ["healt
 /**
  * The system's actors. Agents start with the spy and NPCs with a blank face rather than the
  * mystery man: core asks for the default artwork when an actor is made without a picture,
- * for its prototype token, and for the file picker's reset. Create Actor offers the GC Toolkit
+ * for its prototype token, and for the file picker's reset. Create Actor offers Game Control
  * only as offersGmToolkit says. And switching on hidden or fixated from the token HUD asks
  * whom it's about.
  */

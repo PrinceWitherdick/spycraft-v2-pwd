@@ -24,8 +24,8 @@ The system is a tool for people who own the *Spycraft 2.0 Rulebook*. It includes
 
 **GCs**
 1. [Setting up a world](GCs-Guide-Setting-up-a-world)
-2. [The GC Toolkit](GCs-Guide-The-GC-Toolkit)
-3. [The Action Dice panel](GCs-Guide-The-Action-Dice-panel)
+2. [Game Control](GCs-Guide-Game-Control)
+3. [Action dice and mission tools](GCs-Guide-Action-dice-and-mission-tools)
 4. [Running combat](GCs-Guide-Running-combat)
 
 ## What the system does
@@ -34,6 +34,6 @@ The system is a tool for people who own the *Spycraft 2.0 Rulebook*. It includes
 - **Checks and conflicts:** skill checks, saves and contests with action dice, what each skill check does, Complex Tasks, Dramatic Conflicts, conditions, Subplots and the Intel Phase.
 - **Combat:** Initiative, attacks, damage, cover, grapples, areas and explosives. The rules read the map for reach, light, sight and hearing.
 - **Gear:** compendiums of gear, weapons, armor, vehicles, gadgets, upgrades and ammunition, with their rules as data. That includes fit, the loadout, gear in the field, fuel and drone links.
-- **For the GC:** NPCs, organizations, the GC Toolkit (campaign qualities, the mission ledger, mission tools, disposition, GC action dice), a Guides compendium, and an optional rulebook importer.
+- **For the GC:** NPCs, organizations, Game Control (campaign qualities, the mission ledger, mission tools, disposition, GC action dice), a Guides compendium, and an optional rulebook importer.
 
 The guides in this wiki are the same ones the system ships in its **Guides** compendium, so you can read them inside Foundry too.

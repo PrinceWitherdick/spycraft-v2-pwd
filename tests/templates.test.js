@@ -331,6 +331,7 @@ describe("localization", () => {
 		// Game Control tools (M8).
 		...Object.keys(CAMPAIGN_QUALITIES).flatMap((key) => under(`campaign.qualities.${key}`, ["name", "text"])),
 		...under("campaign.genres", Object.keys(GENRES)),
+		...under("campaign.genreText", Object.keys(GENRES)),
 		...under("disposition.grades", DISPOSITION_ORDER),
 		...under("disposition", ["errorRange", "threatRange"]),
 		...under("crossroads", CROSSROADS_ORDER),
@@ -584,7 +585,7 @@ describe("localization", () => {
 
 /*
  * The Classic sheets' controls reach the keyboard and a screen reader (C3 of docs/plans/ui-style-audit.md): the agent
- * sheet and its Gear Picks, and the NPC, organization and vehicle worksheets. The Modern agent sheet and the GC Toolkit
+ * sheet and its Gear Picks, and the NPC, organization and vehicle worksheets. The Modern agent sheet and Game Control
  * are left out, and so are the Modern vehicle sheet and the Modern NPC and organization sheets' headers, which no Classic
  * sheet draws.
  */

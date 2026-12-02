@@ -6,7 +6,7 @@ import { askFields } from "./check.js";
 import { postResult } from "./check-results.js";
 
 /**
- * Two of the GC's tables (p325, p399), from the GC dice panel: Table 5.1's
+ * Two of the GC's tables (p325, p399), from Game Control's Mission page: Table 5.1's
  * base encounter distance between groups that meet, and Table 7.1's chance
  * that a bonus meets a DC.
  */

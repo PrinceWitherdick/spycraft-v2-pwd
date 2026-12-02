@@ -1,19 +1,29 @@
 /**
  * The layout audit: words that sit off the middle of what they're centred in, measured in the page.
  *
- * A port of the text-centring skill's centre-audit.js for the smoke suite (layout.smoke.js), with two
+ * A port of the text-centring skill's centre-audit.js for the smoke suite (layout.smoke.js), with
  * additions the skill's copy can't see:
  *  - a tick row: a checkbox or radio beside its words, as in the builder's proficiency grid;
- *  - a mixed line: the entries of one flex or grid row whose words share a line, whatever their class, so
- *    a muted "Forte" is held to the same middle as the proficiency beside it;
+ *  - a mixed line: the entries of one flex row whose words share a line, whatever their class, so
+ *    a muted "Forte" is held to the same middle as the proficiency beside it. A grid that centres its items
+ *    (align-items: center) is held the same way along each of its rows, and a tick among them to the words beside it,
+ *    as a campaign quality's cell holds its tick, name and XP pill;
+ *  - a bar of cells: a grid that draws a box and lays its cells in one row, like the conflict's Lead bar, holds the
+ *    words of a cell that holds nothing else on the middle of the cell's box, as a chip does;
  *  - a field's neighbours: a button or select beside a text field, in one flex row, is the field's height, if it
  *    draws a box (a bare icon button has no height to match);
+ *  - a run of chips: chips of one kind beside each other in one row stand one height. Foundry's margin under every list
+ *    entry but the last, in a row that stretches its entries, draws the last one taller. `off` is how far the chip's
+ *    height is from the first one's;
  *  - a scroller's foot: a window's scrolling part with nothing drawn below it runs to the window's bottom edge, so
  *    what scrolls isn't cut off a strip of the window's padding above the edge. Its own padding keeps its last line
  *    clear. `off` is the strip, in pixels. A framed panel stands off the foot by the body's top padding instead, so its
  *    frame is whole, and `off` is how far it misses that;
  *  - a scroller's edge: the same scroller, with nothing drawn beside it on the right, runs to the window's right
  *    edge, so its scrollbar sits there, as the agent sheet's does. `off` is the strip, in pixels;
+ *  - a scroller's seam: any scroller that's cut off, with a part close under it ruled across its top (a footer), meets
+ *    the rule, so what scrolls is cut off at the rule, not a strip of blank window above it. `off` is the strip, in
+ *    pixels;
  *  - a heading's button: a boxed button in a heading ruled underneath stands at least RULE_CLEARANCE above the rule.
  *    `off` is how far short of it the button falls;
  *  - a stack of fields: a boxed field or control with another under it (two selects in a form's rows) stands at least
@@ -29,13 +39,15 @@
 
 /** How far off each kind may sit, in CSS pixels (the skill's limits; docs/design/classic-style.md). A field's
 neighbour is held to its height, + meaning the neighbour is taller. */
-export const LIMITS = { chip: 1, row: 1.5, tick: 1.5, line: 1, field: 1, foot: 1, edge: 1, rule: 0, stack: 0, sideways: 0 };
+export const LIMITS = { chip: 1, cell: 1, row: 1.5, tick: 1.5, line: 1, field: 1, height: 1, foot: 1, edge: 1, seam: 1, rule: 0, stack: 0, sideways: 0 };
 
 /** The least gap between a heading's button and the rule under the heading, in CSS pixels. */
 export const RULE_CLEARANCE = 2;
 /** The least gap between a boxed field or control and the one under it, in CSS pixels: the Classic record's thinnest
 hairline between ruled boxes (docs/design/classic-style.md). */
 export const STACK_GAP = 2;
+/** How far under a scroller a ruled part may stand and still be measured as its seam, in CSS pixels. */
+const SEAM_REACH = 32;
 /** How far apart two fields may stand and still be measured as a stack, in CSS pixels. */
 const STACK_REACH = 24;
 /** A heading. */
@@ -228,6 +240,12 @@ function overhang(scroller) {
 	return past.map(({ el, right, words, pseudo }) => `${path(el)}${words ? " (its words)" : pseudo ?? ""} +${Math.round((right - content) * 100) / 100}px`).join("; ") || "nothing past its content box";
 }
 
+/** Whether a grid's item is centred in its row: it sets align-self: center, or leaves it to a grid that centres. */
+function centredInRow(child, gridStyle) {
+	const self = getComputedStyle(child).alignSelf;
+	return /center/.test(self) || (/auto|normal/.test(self) && /center/.test(gridStyle.alignItems));
+}
+
 /**
  * Every place under `root` whose words sit further off their middle than LIMITS allows.
  * @param {Element} root
@@ -279,15 +297,23 @@ export function auditLayout(root, { all = false } = {}) {
 
 	// The entries of a flex row whose words share a line: their letters share a middle, whatever each entry's class.
 	// A row set on its baseline, like a label and its value written on a rule, holds them to one baseline instead.
-	// (Grid cells are left out: a grid's columns are separate boxes, whose words needn't line up.)
+	// A grid's items are held so only where they're centred in their rows: a grid that stretches or starts them lays out
+	// columns of separate boxes, whose words needn't line up. A tick among a grid's items is held to the words beside it
+	// (a tick in a flex row is its label's, measured above).
 	for (const row of root.querySelectorAll("*")) {
 		if (!visible(row)) continue;
 		const style = getComputedStyle(row);
-		if (!/flex/.test(style.display) || style.flexDirection.startsWith("column")) continue;
-		const onBaseline = /baseline/.test(style.alignItems);
+		const grid = /grid/.test(style.display);
+		if (grid ? !/center/.test(style.alignItems) : (!/flex/.test(style.display) || style.flexDirection.startsWith("column"))) continue;
+		const onBaseline = !grid && /baseline/.test(style.alignItems);
 		const entries = [];
 		for (const child of row.children) {
-			if (!visible(child) || child.matches(`${GLYPH}, ${TICK}`)) continue;
+			if (!visible(child) || (grid && !centredInRow(child, style))) continue;
+			if (grid && child.matches(TICK)) {
+				entries.push({ child, middle: tickMiddle(child), rect: child.getBoundingClientRect(), tick: true });
+				continue;
+			}
+			if (child.matches(`${GLYPH}, ${TICK}`)) continue;
 			// An entry of several lines, such as a name over its details, is centred as a block, not on one line.
 			if (textLines(child) > 1) continue;
 			const words = [child, ...child.querySelectorAll("*")].map(label).find(Boolean);
@@ -307,12 +333,34 @@ export function auditLayout(root, { all = false } = {}) {
 			else lines.push([entry]);
 		}
 		for (const line of lines) {
-			if (line.length < 2) continue;
-			const [first] = line;
-			const worst = line.reduce((a, b) => (Math.abs(b.middle - first.middle) > Math.abs(a.middle - first.middle) ? b : a));
+			const words = line.filter(({ tick }) => !tick);
+			const [first] = words;
+			if (!first) continue;
+			for (const { child, middle } of line.filter(({ tick }) => tick)) report("tick", child, `a tick beside "${first.text}"`, first.middle - middle);
+			if (words.length < 2) continue;
+			const worst = words.reduce((a, b) => (Math.abs(b.middle - first.middle) > Math.abs(a.middle - first.middle) ? b : a));
 			// A line whose entries share a middle exactly is still measured (all), held against its second entry.
-			const other = worst !== first ? worst : line[1];
+			const other = worst !== first ? worst : words[1];
 			if (worst !== first || all) report("line", other.child, `${other.text}" against "${first.text}`, other.middle - first.middle);
+		}
+	}
+	// A bar of cells: a grid that draws a box (a border or a fill) and lays its cells in one row. A cell that holds
+	// nothing but one line of its own words holds them on the middle of its box, as a chip does. A chip is measured above.
+	for (const bar of root.querySelectorAll("*")) {
+		if (bar.children.length < 2 || !visible(bar) || !/grid/.test(getComputedStyle(bar).display) || !boxed(bar)) continue;
+		const cells = [...bar.children].filter(visible);
+		// Where each cell's area starts: its margin's top edge (the Lead's own cell stands in from its edges).
+		const top = (cell) => cell.getBoundingClientRect().top - parseFloat(getComputedStyle(cell).marginTop);
+		if (cells.length < 2 || cells.some((cell) => Math.abs(top(cell) - top(cells[0])) > 1)) continue;
+		for (const cell of cells) {
+			const [node] = ownText(cell);
+			if (!node || cell.children.length) continue;
+			const cs = getComputedStyle(cell);
+			if (isChip(cell, cs)) continue;
+			const middle = lettersMiddle({ node, holder: cell });
+			if (middle == null) continue;
+			const rect = cell.getBoundingClientRect();
+			report("cell", cell, node.textContent.trim().slice(0, 30), middle - (rect.top + parseFloat(cs.borderTopWidth) + rect.bottom - parseFloat(cs.borderBottomWidth)) / 2);
 		}
 	}
 	// A field and the buttons beside it: in a flex row, a control on the field's line is the field's height, so the
@@ -333,6 +381,21 @@ export function auditLayout(root, { all = false } = {}) {
 			}
 		}
 	}
+	// Chips of one kind beside each other in one row stand one height: no chip is stretched into the margin another has.
+	for (const row of root.querySelectorAll("*")) {
+		if (row.children.length < 2 || !visible(row)) continue;
+		const style = getComputedStyle(row);
+		if (!/flex|grid/.test(style.display) || (/flex/.test(style.display) && style.flexDirection.startsWith("column"))) continue;
+		const chips = [...row.children].filter((child) => visible(child) && child.textContent.trim() && textLines(child) === 1 && isChip(child, getComputedStyle(child)));
+		const firsts = [];
+		for (const chip of chips) {
+			const rect = chip.getBoundingClientRect();
+			const kind = `${chip.tagName} ${chip.classList[0] ?? ""}`;
+			const first = firsts.find((other) => other.kind === kind && Math.min(other.rect.bottom, rect.bottom) - Math.max(other.rect.top, rect.top) > Math.min(other.rect.height, rect.height) / 2);
+			if (!first) firsts.push({ kind, rect, chip });
+			else report("height", chip, `"${chip.textContent.trim().slice(0, 30)}" ${round(rect.height)}px beside "${first.chip.textContent.trim().slice(0, 30)}" ${round(first.rect.height)}px`, rect.height - first.rect.height);
+		}
+	}
 	// A scroller at the window's foot runs to its bottom edge (CLAUDE.md, "Layout"). Only the outermost scroller under
 	// the window's body is held to it, and only with nothing drawn below it: a footer or a row of buttons is the foot.
 	// A body that scrolls itself holds its padding inside, and a part placed out of the flow (the tab rail) is no foot.
@@ -346,18 +409,37 @@ export function auditLayout(root, { all = false } = {}) {
 		let inner = false;
 		for (let up = el.parentElement; up && up !== content.parentElement; up = up.parentElement) inner ||= scrolls(up);
 		const rect = el.getBoundingClientRect();
-		if (inner || rect.height < 40) continue;
+		if (rect.height < 40) continue;
 		const box = content.getBoundingClientRect();
 		const contentStyle = getComputedStyle(content);
 		const edge = box.bottom - parseFloat(contentStyle.borderBottomWidth);
 		const others = [...content.querySelectorAll("*")].filter((other) => !el.contains(other) && !other.contains(el) && visible(other));
+		const under = (r) => r.height > 0 && r.top >= rect.bottom - 0.5 && r.top < edge - 0.5 && r.left < rect.right - 0.5 && r.right > rect.left + 0.5;
+		// A part ruled across its top under a scroller that's cut off meets it: what scrolls is cut off at the rule, not a
+		// strip of blank window above it. The nearest part below, if it's ruled on top only (a boxed button isn't a rule),
+		// is held to it; any scroller, a window's or one inside it. A part well clear of it is no seam.
+		if (el.scrollHeight > el.clientHeight + 1) {
+			let nearest = null;
+			for (const other of others) {
+				const r = other.getBoundingClientRect();
+				if (!under(r)) continue;
+				if (!nearest || r.top < nearest.top - 0.5 || (Math.abs(r.top - nearest.top) <= 0.5 && nearest.el.contains(other))) nearest = { el: other, top: r.top };
+			}
+			const ruled = (style) => parseFloat(style.borderTopWidth) > 0 && style.borderTopStyle !== "none" && !(parseFloat(style.borderBottomWidth) > 0 && style.borderBottomStyle !== "none");
+			if (nearest && nearest.top - rect.bottom < SEAM_REACH) {
+				// The rule may be on the nearest part or on one it sits in, flush with it.
+				let ruleEl = null;
+				for (let up = nearest.el; up && up !== content && !up.contains(el); up = up.parentElement) {
+					if (Math.abs(up.getBoundingClientRect().top - nearest.top) > 0.5) break;
+					if (ruled(getComputedStyle(up))) ruleEl = up;
+				}
+				if (ruleEl) report("seam", ruleEl, `its rule stands ${round(nearest.top - rect.bottom)}px under the scroller`, nearest.top - rect.bottom);
+			}
+		}
+		if (inner) continue;
 		// Drawn below it inside the window: a part scrolled out of view past the edge, in a scroller beside it, isn't, and
 		// nor is a part beside it (the open tab's rows level with the rail's foot).
-		const below = others.some((other) => {
-			const r = other.getBoundingClientRect();
-			return r.height > 0 && r.top >= rect.bottom - 0.5 && r.top < edge - 0.5 && r.left < rect.right - 0.5 && r.right > rect.left + 0.5;
-		});
-		if (below) continue;
+		if (others.some((other) => under(other.getBoundingClientRect()))) continue;
 		// A framed panel draws its own edge, so it stands off the foot by the gap the body keeps over its top, its frame
 		// whole (the agent sheet's rail).
 		const framed = el.matches(".spycraft-ops__panel, .spycraft-panel");

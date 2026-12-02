@@ -14,7 +14,7 @@ import { applyDamage, isCharacter } from "./damage.js";
 import { animateGroundCrack } from "./table-effects.js";
 
 /**
- * Falls (p108–109, p338). The GC's Fall tool (the Action Dice panel, or a
+ * Falls (p108–109, p338). The GC's Fall tool (Game Control's Mission page, or a
  * failed Climb or Balance card) asks for the distance and what the fallers
  * land on, and posts a fall card. Each faller's player may roll an
  * Acrobatics/Falling check from it, which links back to the card (`fall` in

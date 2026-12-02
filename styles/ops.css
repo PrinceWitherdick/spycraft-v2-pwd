@@ -1,5 +1,5 @@
 /*
- * The "ops" look (docs/design/ops-style.md): the Intel Phase window, the GC Toolkit's Intel files and the Transmit
+ * The "ops" look (docs/design/ops-style.md): the Intel Phase window, Game Control's Intel files and the Transmit
  * dialog, drawn as a field terminal. Dark and green in both of Foundry's themes: each surface carries
  * `spycraft-ops themed theme-dark`, so core's dark variables apply under it. Every colour is a token here; the other
  * ops stylesheets (intel-phase.css, intel-files.css) name none (tests/ops-style.test.js).

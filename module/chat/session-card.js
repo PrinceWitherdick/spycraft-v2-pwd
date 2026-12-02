@@ -6,7 +6,7 @@ import { SYSTEM_ID } from "../system-id.js";
 import { appendControls, postSystemCard, renderCard } from "./cards.js";
 
 /**
- * The session card: as the GC opens the world, a note whispered to the GCs with the GC panel's Start session button
+ * The session card: as the GC opens the world, a note whispered to the GCs with Game Control's Start session button
  * on it, so a night's play starts in one click. It isn't posted again while it's still the chat's last message, so
  * reloading the world never stacks two in a row.
  */
@@ -16,7 +16,7 @@ const FLAG = "sessionCard";
 
 /**
  * Ask, then refill every logged-in player's agent and the GC's pool (p63, p399). An absent player's agent keeps its
- * dice. The GC panel's Start session and the card's button both come here.
+ * dice. Game Control's Start session (its Action dice page) and the card's button both come here.
  * @param {ApplicationV2} [app] The window it's asked from, if any.
  * @returns {Promise<boolean>} Whether the session started.
  */

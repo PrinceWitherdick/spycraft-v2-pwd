@@ -1,5 +1,5 @@
 /**
- * A window shrunk by hand keeps its content inside. The agent sheets and the rail sheets (the GC Toolkit, the NPC,
+ * A window shrunk by hand keeps its content inside. The agent sheets and the rail sheets (Game Control, the NPC,
  * organization and Classic vehicle sheets) don't clip, so their tab rail can hang off the right edge; whatever couldn't
  * fit a short window (the file card, the header, the rail's strip) drew on below the frame. Each window here is shrunk to
  * its smallest, and nothing of it may be found just below its bottom edge.
@@ -116,9 +116,9 @@ describe("short window", () => {
 		}
 	});
 
-	it("the GC Toolkit keeps its content inside", async () => {
+	it("Game Control keeps its content inside", async () => {
 		const sheet = await game.system.api.openGmToolkit();
 		await waitFor(() => sheet?.rendered && sheet.element?.isConnected, { message: "the toolkit's sheet" });
-		await expectClippedWhenShort(sheet, "the GC Toolkit");
+		await expectClippedWhenShort(sheet, "Game Control");
 	});
 });

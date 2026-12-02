@@ -16,7 +16,7 @@ import { actorsInPlay, shownName } from "./scene.js";
  * - the drained status and the levels drained move together: the status arriving (a stress threshold, Table 5.8, or a
  *   hand on the token HUD) drains the first level, and taking it off by hand gives every level back;
  * - each later drain takes another, the status held already (drainAgain): a failed stress save, a contagion;
- * - "Drain a level", the GC Toolkit's for an agent and the sheet's for an NPC, does it by hand: an agent's latest Career
+ * - "Drain a level", Game Control's for an agent and the sheet's for an NPC, does it by hand: an agent's latest Career
  *   Level, a special NPC's Threat Level, or a standard NPC's grades and a quality the GC picks;
  * - at a mission's end, a card for each drained character rolls Resolve (Wis) at DC 15 + 5 a level, and success
  *   recovers the latest level.

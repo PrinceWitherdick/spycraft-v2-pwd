@@ -10,7 +10,7 @@ import { postResult, rollAmount } from "./check-results.js";
  * on a d20 by the NPC's kind. What each result finds is the book's own
  * text, which the importer reads from the user's PDF; without it, the card
  * gives the result for the GC to look up. The dice a result calls for are
- * rolled either way. The GC dice panel rolls for the selected NPCs, and
+ * rolled either way. Game Control's Mission page rolls for the selected NPCs, and
  * other code (searching a body) can call rollPossessions.
  */
 
@@ -49,7 +49,7 @@ export async function rollPossessions({ npc = null, kind = null, bonus = 0 } = {
 }
 
 /**
- * The GC dice panel's button: roll the pockets of each selected NPC, or with none selected, a list the GC picks.
+ * The Mission page's button (Game Control): roll the pockets of each selected NPC, or with none selected, a list the GC picks.
  * @returns {Promise<void>}
  */
 export async function rollSelectedPossessions() {

@@ -19,7 +19,7 @@ import { spycraftDialog } from "../dialogs.js";
  * `@Redact[words]` in the text shows players a black bar the length of the words, and the GC the words, marked.
  * Like Foundry's own secret blocks, it only hides them on screen: the page's text reaches every client that can see it.
  *
- * The GC's Intel files (module/rules/intel-files.js, the GC Toolkit's Intel files page) keep what became of each
+ * The GC's Intel files (module/rules/intel-files.js, Game Control's Intel files page) keep what became of each
  * briefing across missions: when it was sent and to whom, whether the GC counts it as shown, and which players opened
  * it and read it to the end. A player's browser reports those two moments to the GC's by a query of its own.
  */
@@ -101,7 +101,7 @@ export function briefingHeading(system) {
 }
 
 /**
- * A window action on the briefing a control belongs to (the Intel Phase window's list, the GC Toolkit's Intel files).
+ * A window action on the briefing a control belongs to (the Intel Phase window's list, Game Control's Intel files).
  * @param {(target: HTMLElement) => Promise<JournalEntryPage|null>} pageOf How the window finds the page.
  * @param {(page: JournalEntryPage) => unknown} run
  * @returns {(event: Event, target: HTMLElement) => Promise<unknown>}
@@ -446,7 +446,7 @@ export function readTally(sending) {
 }
 
 /**
- * Open a briefing's journal entry at its page, as the Intel Phase window and the GC Toolkit's Intel files do.
+ * Open a briefing's journal entry at its page, as the Intel Phase window and Game Control's Intel files do.
  * @param {JournalEntryPage} page
  */
 export const openBriefingPage = (page) => page.parent?.sheet?.render({ force: true, pageId: page.id });

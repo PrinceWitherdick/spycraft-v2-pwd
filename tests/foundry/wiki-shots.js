@@ -178,7 +178,7 @@ const SHOTS = {
 		return element;
 	},
 	"gc-toolkit-agents": async () => {
-		const toolkit = await api().openGmToolkit();
+		const toolkit = await api().openGmToolkit("agents");
 		await waitFor(() => toolkit.element?.querySelector("[data-agent-id]"), { message: "the Toolkit's agents", timeout: WAIT });
 		return toolkit.element;
 	},
@@ -188,8 +188,11 @@ const SHOTS = {
 		return toolkit.element;
 	},
 	"action-dice": async () => {
+		// Game Control's Action dice page, once the Action Dice window (M202).
 		await game.settings.set(ID, "gcActionDice", 6);
-		return windowOf(() => api().openGcDice(), `${ID}-gc-dice`);
+		const toolkit = await api().openGcDice();
+		await waitFor(() => toolkit.element?.querySelector(".tab[data-tab=dice].active [data-holder=gc]"), { message: "the Toolkit's Action dice", timeout: WAIT });
+		return toolkit.element;
 	},
 	"mission-ledger": () => windowOf(() => api().openLedger(), `${ID}-mission-ledger`),
 	"npc-sheet": () => sheet(world.npc),

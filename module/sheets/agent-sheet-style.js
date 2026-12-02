@@ -8,7 +8,7 @@ import { ModernAgentSheet } from "./ModernAgentSheet.js";
  * setting, so each browser has its own. Left at its default it follows the
  * world's default sheet, which the GC sets in core's Configure Sheet. An
  * agent given a sheet of its own from the sheet's header keeps that sheet.
- * It's in Foundry's settings window and on the GC Toolkit's Settings page
+ * It's in Foundry's settings window and on Game Control's Settings page
  * (module/rules/settings-tab.js).
  */
 

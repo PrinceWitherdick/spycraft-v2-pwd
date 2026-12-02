@@ -27,7 +27,7 @@ import { DEVICE_AGAINST } from "../rules/known-boxes.js";
 
 /**
  * Security devices in play (Table 7.9, p439–441). The GC places a lock,
- * sensor or trap on the map from the GC Toolkit or a ledger row: a Region the
+ * sensor or trap on the map from Game Control or a ledger row: a Region the
  * GC alone sees covers its target area, and a card whispered to the GC keeps
  * its state and buttons. Its Move button (or an agent's own device's owner, from the gear sheet) puts its area
  * somewhere else, and a lock or contact plate on the door nearest there.

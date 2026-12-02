@@ -38,7 +38,7 @@ import { spycraftDialog } from "../dialogs.js";
 /** Actor flag: the session in which the actor last used their catch phrase (p408). */
 const CATCH_PHRASE_FLAG = "catchPhraseSession";
 
-/** @returns {number} The session now, counted from the GC panel's Start session. */
+/** @returns {number} The session now, counted from Game Control's Start session. */
 const currentSession = () => safeSetting(SETTINGS.session, 1);
 
 /**

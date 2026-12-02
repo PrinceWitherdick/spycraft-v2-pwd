@@ -4,7 +4,7 @@ import { isDown, wrapUpSummary } from "../rules/bookends.js";
 
 /**
  * The fight's wrap-up card (M156): as a fight ends, the active GC gets a card of who fell, the rounds fought and any
- * hazard still burning on the scene, with End scene (otherwise on the GC's dice panel), Rest for the fight's special
+ * hazard still burning on the scene, with End scene (otherwise on Game Control's Mission page), Rest for the fight's special
  * characters, and a reload of everyone's weapons from their stockpiles. M149's deleteCombat handler takes the fight's
  * own statuses off (module/documents/combat.js); hazard Regions stay on the scene, as before.
  */

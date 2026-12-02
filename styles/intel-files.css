@@ -1,4 +1,4 @@
-/* The GC Toolkit's Intel files page (templates/actor/gm-toolkit/intel.hbs, module/sheets/toolkit-intel.js): a filing
+/* Game Control's Intel files page (templates/actor/gm-toolkit/intel.hbs, module/sheets/toolkit-intel.js): a filing
 cabinet of the GC's briefings. A drawer for each folder of the Journal, a manila folder for each briefing, and the
 folder laid open on a navy panel. Drawn in the ops look (styles/ops.css, docs/design/ops-style.md), whose tokens hold
 every colour: this file names none. Drawers and folders open in place, without a redraw, so their slide plays. */

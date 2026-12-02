@@ -22,7 +22,7 @@
  * Then a test mission for the Intel Phase (M127–M136), in the mission ledger: its name, a place on the mission globe,
  * objectives (some told to the team, one kept back), the example NPCs, a gear restriction, security, a time limit and a
  * draft bundle, with the Intel Phase started. Four briefings go with it, one in each look, in the "Level 5 test
- * briefings" Journal folder and one unfiled, so the GC Toolkit's Intel files have two drawers. Two are transmitted to
+ * briefings" Journal folder and one unfiled, so Game Control's Intel files have two drawers. Two are transmitted to
  * the test players, quietly so they don't play on the GC's screen, with read receipts as if some had read them; one is marked shown
  * by hand, as if read aloud; the last isn't shown yet. A ledger holding some other mission is replaced only if the GC
  * says so.
@@ -958,7 +958,7 @@ async function main() {
 		+ `${missionNotes.length ? `<ul>${missionNotes.map((note) => `<li><em>${note}</em></li>`).join("")}</ul>` : ""}`
 		+ `<ul>${briefingRows.join("")}</ul>`
 		+ "<p>The Intel Phase window offers the bundle, shows the team the globe and starts the countdown."
-		+ " The GC Toolkit's Intel files hold the briefings.</p>";
+		+ " Game Control's Intel files hold the briefings.</p>";
 
 	await ChatMessage.create({
 		content: `<h3>Level ${LEVEL} test agents</h3><ul>${rows.join("")}</ul>${arsenalHtml}<h3>Example sheets</h3><ul>${exampleRows.join("")}</ul>${missionHtml}`,

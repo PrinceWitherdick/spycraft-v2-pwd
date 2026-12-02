@@ -24,7 +24,7 @@ XP by itself. Its Reputation and Net Worth rewards change by **Table 7.5**:
 | Increased by 1 | +1 | +$50,000 |
 | Increased by 2 | +2 | +$100,000 |
 
-Each character's XP and rewards use the lower of the adjusted TL and their Career Level (p425, p440). The GC Toolkit's
+Each character's XP and rewards use the lower of the adjusted TL and their Career Level (p425, p440). Game Control's
 Threat Level panel stores the step, and shows what it changes before applying it.
 
 **Mission structure:** an **Intel Phase**, then 2 or more **scenes**, each standard or dramatic.

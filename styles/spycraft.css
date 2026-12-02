@@ -286,6 +286,31 @@ body.theme-light .spycraft.application:not(.theme-dark),
 	}
 }
 
+/*
+ * A text button: a labelled button one control tall, drawn as a block, not core's flex button, so its line is trimmed to
+ * the capitals and centred in its height (docs/design/classic-style.md). A window sets the height for all of its own at
+ * once with --spycraft-text-button-height (core's field height by default), so they stand as tall as its fields. Each
+ * use sets its padding and width, and an icon in it is inline, before the words.
+ */
+:where(.spycraft) :where(.spycraft-text-button) {
+	display: block;
+	flex: none;
+	box-sizing: border-box;
+	width: auto;
+	height: var(--spycraft-text-button-height, var(--input-height, 1.9rem));
+	min-height: 0;
+	margin: 0;
+	align-content: center;
+	line-height: 1;
+	white-space: nowrap;
+}
+
+@supports (text-box: trim-both cap alphabetic) {
+	:where(.spycraft) :where(.spycraft-text-button) {
+		text-box: trim-both cap alphabetic;
+	}
+}
+
 :where(.spycraft) :where(.spycraft-plain-button) {
 	padding: 0;
 	border: none;
@@ -989,6 +1014,32 @@ the field however short. */
 	font-size: 0.85rem;
 }
 
+/* A panel dropped from a button (module/apps/drop-panel.js), which places it: in the page's top layer, over every window. */
+.spycraft-drop-panel[popover] {
+	position: fixed;
+	inset: auto;
+	box-sizing: border-box;
+	max-width: calc(100vw - 16px);
+	margin: 0;
+	padding: 0.75rem;
+	border: 1px solid var(--spycraft-rule);
+	border-radius: 4px;
+	background: var(--background, #fcfcfa);
+	box-shadow: 0 4px 12px rgb(0 0 0 / 30%);
+	color: var(--color-text-primary, #191813);
+}
+
+/* Core's dark background is a tenth see-through, and what's under the list or the panel would show among its words. */
+@supports (color: rgb(from red r g b / 1)) {
+	.spycraft-combo__list[popover] {
+		background: rgb(from var(--spycraft-combo-fill, var(--background, #fcfcfa)) r g b / 1);
+	}
+
+	.spycraft-drop-panel[popover] {
+		background: rgb(from var(--background, #fcfcfa) r g b / 1);
+	}
+}
+
 .spycraft-combo__option {
 	display: block;
 	padding: 0.25rem 0.6rem;
@@ -996,8 +1047,19 @@ the field however short. */
 	cursor: pointer;
 }
 
-.spycraft-combo__option[hidden] {
-	display: none;
+/* A group's caption, over its entries: small capitals in the hints' ink, not an entry. */
+.spycraft-combo__caption {
+	display: block;
+	padding: 0.4rem 0.6rem 0.15rem;
+	font-size: 0.7rem;
+	font-weight: bold;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	color: var(--color-text-secondary, currentColor);
+}
+
+.spycraft-combo__group + .spycraft-combo__group {
+	border-top: 1px solid var(--spycraft-rule);
 }
 
 .spycraft-combo__option:hover,
@@ -1007,4 +1069,12 @@ the field however short. */
 
 .spycraft-combo__option[aria-selected="true"] {
 	font-weight: bold;
+}
+
+/* A page number on a line of its own sits at the right, under what it cites: a condition's tooltip's page
+(module/actions/condition-tips.js), as the Campaign Qualities window's descriptions' pages do (game-control.css). Foundry
+draws tooltips outside every sheet, so this isn't scoped to one. */
+.spycraft-tip-page {
+	display: block;
+	text-align: right;
 }

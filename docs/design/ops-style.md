@@ -1,13 +1,13 @@
 # The ops look
 
-The Intel Phase window, the mission globe and its form, the GC Toolkit's Intel files page, the Transmit dialog and the
+The Intel Phase window, the mission globe and its form, Game Control's Intel files page, the Transmit dialog and the
 agent file (the Modern agent sheet, being rebuilt; `docs/plans/m148-m154-agent-file.md`) are drawn as a
 field terminal:
 brushed metal around dark green panels, phosphor headings, amber highlights and navy cards. The mood and palette
 follow the rulebook's pages. The shapes are our own: the book's page layout is Product Identity
 (`docs/LEGAL.md`), so nothing here copies its frames, furniture or art.
 
-The Classic sheets and the rest of the GC Toolkit keep the Classic look (`docs/design/classic-style.md`).
+The Classic sheets and the rest of Game Control keep the Classic look (`docs/design/classic-style.md`).
 
 `tests/ops-style.test.js` checks the rules below, and that this guide names every token and shared piece.
 

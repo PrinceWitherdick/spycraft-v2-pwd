@@ -83,9 +83,9 @@ describe("minimize", () => {
 		}
 	});
 
-	it("the GC Toolkit shows only its title bar", async () => {
+	it("Game Control shows only its title bar", async () => {
 		const sheet = await game.system.api.openGmToolkit();
 		await waitFor(() => sheet?.rendered && sheet.element?.isConnected, { message: "the toolkit's sheet" });
-		await expectMinimizedBare(sheet, "the GC Toolkit");
+		await expectMinimizedBare(sheet, "Game Control");
 	});
 });

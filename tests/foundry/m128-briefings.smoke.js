@@ -5,7 +5,7 @@
  * in late sees it finished, and someone not sent it never sees it.
  *
  * M130: the GC's Intel files. Sending a briefing puts it on file as shown, each player's browser tells the GC's when it
- * opens the briefing and when it has shown all of it, and the GC Toolkit's Intel files page keeps them as folders.
+ * opens the briefing and when it has shown all of it, and Game Control's Intel files page keeps them as folders.
  */
 import {
 	briefingHtml,
@@ -410,7 +410,7 @@ describe("m128-briefings", () => {
 		expect(fileOf(page), "the other kept").toBeTruthy();
 	});
 
-	it("the GC Toolkit's Intel files keep each briefing as a folder: opened, ticked shown, and filtered", async () => {
+	it("Game Control's Intel files keep each briefing as a folder: opened, ticked shown, and filtered", async () => {
 		const folder = await CONFIG.Folder.documentClass.create({ name: "Smoke drawer", type: "JournalEntry" });
 		const filed = await makeBriefing({ subject: "The pier", classification: "topSecret" });
 		await filed.parent.update({ folder: folder.id });

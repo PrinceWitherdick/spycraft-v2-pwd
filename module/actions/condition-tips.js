@@ -42,7 +42,7 @@ function lineText({ key, data }) {
 }
 
 /**
- * The plain lines of a condition's tooltip: what it does, what it brings, how it ends, and its page.
+ * The plain lines of a condition's tooltip: what it does, what it brings and how it ends. Its page is conditionTooltip's.
  * @param {string} id
  * @param {object} [options]
  * @param {object[]} [options.adds=[]] Numbers the held status adds to its own.
@@ -57,12 +57,12 @@ export function conditionLines(id, { adds = [], rounds = null } = {}) {
 	if (tip.implies.length) lines.push(t("spycraft.conditionTips.implies", { conditions: tip.implies.map((other) => t(`spycraft.conditions.${other}`)).join(", ") }));
 	if (rounds !== null) lines.push(t("spycraft.turnPanel.roundsLeft", { rounds }));
 	else if (tip.ends) lines.push(t(`spycraft.conditionTips.ends.${tip.ends}`));
-	if (tip.page) lines.push(t("spycraft.conditionTips.page", { page: tip.page }));
 	return lines;
 }
 
 /**
- * A condition's tooltip as HTML for `data-tooltip-html`: its name, then a line for each thing it does.
+ * A condition's tooltip as HTML for `data-tooltip-html`: its name, then a line for each thing it does, and its page on a
+ * line of its own at the right (.spycraft-tip-page in spycraft.css).
  * @param {string} id
  * @param {object} [options] As for conditionLines.
  * @returns {string}
@@ -71,7 +71,9 @@ export function conditionTooltip(id, options = {}) {
 	if (!CONDITIONS[id]) return "";
 	const escape = foundry.utils.escapeHTML;
 	const name = `<strong>${escape(t(`spycraft.conditions.${id}`))}</strong>`;
-	return [name, ...conditionLines(id, options).map(escape)].join("<br>");
+	const page = conditionTip(id)?.page;
+	const pageLine = page ? `<span class="spycraft-tip-page">${escape(t("spycraft.conditionTips.page", { page }))}</span>` : "";
+	return [name, ...conditionLines(id, options).map(escape)].join("<br>") + pageLine;
 }
 
 /**

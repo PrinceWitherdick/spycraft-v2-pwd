@@ -1,7 +1,7 @@
 {
 	"_id": "xl49NOhLuwFZ5bPY",
 	"_key": "!macros!xl49NOhLuwFZ5bPY",
-	"name": "GC Toolkit",
+	"name": "Game Control",
 	"type": "script",
 	"img": "systems/spycraft-v2-pwd/assets/icons/actors/gm-toolkit.svg",
 	"scope": "global",

@@ -5,7 +5,7 @@
       "npc": "NPC",
       "vehicle": "Vehicle",
       "organization": "Organization",
-      "gmToolkit": "GC Toolkit"
+      "gmToolkit": "Game Control"
     },
     "Item": {
       "class": "Class",
@@ -2509,7 +2509,6 @@
     "dice": {
       "intelPhase": "Intel Phase",
       "intelPhaseHint": "The mission's briefing and gear picks (p219, p400). New Mission starts it and the first scene's end ends it. Qualities for dice, Under Review, Subplot activations and raises, and cakewalk picks come only now.",
-      "panelTitle": "Action Dice",
       "gc": "GC",
       "gcPool": "GC dice",
       "mission": "Mission",
@@ -2536,8 +2535,6 @@
       },
       "rollGcDie": "Spend and roll",
       "gcRolled": "GC action die (d{die}): {total}",
-      "agents": "Agents",
-      "noAgents": "No player owns an agent yet.",
       "offline": "away",
       "offlineHint": "This agent's player isn't logged in. You can still award or change their dice, and they keep them for when they log in. Start session refills only the agents in play.",
       "award": "Award",
@@ -2560,8 +2557,6 @@
       "healVitality": "Heal vitality",
       "healHint": "Outside combat, each die spent heals vitality equal to its roll. An NPC's come from the GC's dice, and a standard NPC's damage this scene drops instead.",
       "healed": "{name} spends {count} action dice and heals {total} vitality.",
-      "threatLevel": "Threat Level",
-      "threatLevelHint": "Leave blank for the team's default ({default}). The GC may shift it by up to 2 ({min}–{max}). Agents get 1 extra die per 2 points it's above the team's average level.",
       "dramatic": "Dramatic scene",
       "dramaticHint": "Scripted as a complication, or prompted for 4 of the GC's dice. In a dramatic scene the GC's dice explode on a 1 as well as on their maximum, opponents' Initiative doubles (at most 50), the GC may put up to 3 dice on a DC and dice on an NPC's Defense against a hit, and anyone who dies can't return. It ends with the scene.",
       "gcRolledDramatic": "GC action die (d{die}, dramatic): {total}",
@@ -7199,6 +7194,12 @@
       "requires": "Needs",
       "noRequirements": "No requirements",
       "needs": "Needs {requires}",
+      "special": "Special",
+      "cantTell": "Can't tell. Not known for this side: {missing}.",
+      "cantTellPlay": "Can't tell. Not known for this side: {missing}. The card may still be played, if the GC agrees.",
+      "cantTellFeats": "its feats",
+      "cantTellAbilities": "its class abilities",
+      "cantTellApproach": "the approach",
       "advantages": "Advantages",
       "page": "p{page}",
       "view": "Open the card",
@@ -7282,7 +7283,9 @@
       "removeOne": "Remove one {name}",
       "drawer": "GC controls",
       "concedeSide": "Concede for {name}",
-      "new": "New conflict",
+      "controlsBack": "Back to the round",
+      "openToolkit": "Open Game Control",
+      "rail": { "label": "This round", "sides": "The sides" },
       "newTitle": "Start a Dramatic Conflict",
       "start": "Start",
       "type": "Conflict",
@@ -7556,7 +7559,8 @@
         "mismatched": "These vehicles are badly mismatched: settle the chase with a single opposed check (p366).",
         "combat": "Running alongside the combat: its rounds start the Conflict rounds.",
         "speed": "Everyone is moving at {speed} MPH.",
-        "fuel": "Fuel used: {minutes} minute(s).",
+        "fuel": "Fuel used: {minutes} minute(s) per vehicle (1 a round).",
+        "fuelCombat": "Each combat round burns 1 minute of a vehicle's fuel.",
         "smash": "{name} has {points} Smash.",
         "publicity": "Publicity {publicity} of {limit}.",
         "backDoor": "Back door installed at Lead {lead}.",
@@ -8324,12 +8328,36 @@
         "chaseFromVehicle": "Start a chase",
         "chaseFromVehicleHint": "Set up a chase with this vehicle on the Predator's side, alongside the fight it's in."
       },
+      "using": {
+        "title": "{type}: what are they using?",
+        "side": "{name} ({role})",
+        "intro": {
+          "chase": "A chase's Ratings, checks, distance and fuel come from what each side travels in. Whoever you pick to drive takes the wheel.",
+          "hacking": "Each side's computer decides its Strategies and how long a round takes.",
+          "infiltration": "The cover identity decides the Predator's Strategies, and the organization the Prey's and the starting Lead."
+        },
+        "vehicle": "Travels",
+        "onFoot": "On foot",
+        "drivenBy": "{name} (driven by {driver})",
+        "unlisted": "In a vehicle with no sheet",
+        "driver": "Driver",
+        "driverOf": "Who drives {name}",
+        "noDriver": "No one",
+        "chaseClass": "Kind of vehicle",
+        "computer": "Computer",
+        "computerOption": "{name}, Power Rating {power} ({owner})",
+        "otherComputer": "A computer with no item",
+        "power": "Power Rating",
+        "cover": "Cover identity",
+        "coverOption": "{name}, Power Rating {power} ({owner})",
+        "organization": "Organization",
+        "noOrganization": "None"
+      },
       "record": {
         "strip": "Rounds",
         "story": "How it went",
         "turned": "What turned it",
         "path": "The Lead: {path}",
-        "started": "The Lead started here, at {lead}",
         "moved": {
           "predator": "Last moved toward the Predator's end",
           "prey": "Last moved toward the Prey's end"
@@ -8501,9 +8529,11 @@
       "menuLabel": "Choose qualities",
       "menuHint": "The season's campaign qualities (p407–410), which bend the rules to suit a genre.",
       "intro": "Qualities ticked here are in play all season and change every mission's XP. A mission's own qualities go in the mission ledger.",
-      "genre": "Genre",
-      "applyGenre": "Add genre's",
-      "applyGenreHint": "Tick the qualities the book suggests for this genre, as well as any already ticked.",
+      "tabs": { "qualities": "Qualities", "genres": "By genre" },
+      "genresIntro": "Each genre's suggested qualities (p411–424). Hover over a quality to read it, and click it to select it or take it off, or add the genre's whole list.",
+      "applyGenre": "Add all",
+      "applyGenreHint": "Select every quality the book suggests for this genre, as well as any already selected. Qualities that can't be in play together are left for you to choose.",
+      "genreLeft": "{genre} also suggests {names}, but they can't all be in play together. Click the one you want.",
       "clear": "Clear",
       "xp": "{xp} XP",
       "gcDice": "{count} GC dice",
@@ -8511,6 +8541,12 @@
       "seasonsOnly": "Seasons only",
       "reminder": "Reminder",
       "reminderHint": "The system doesn't apply this quality; it's listed for the table to remember.",
+      "chosen": "Selected",
+      "noneChosen": "None yet: select a quality below.",
+      "unpick": "Untick",
+      "unpickName": "Untick {name}",
+      "openPage": "Open the rulebook at this page",
+      "ourWords": "Each description here is a short one in our own words. Read your rulebook in with the Rulebook Importer to see the book's own.",
       "year": "Historical year",
       "yearHint": "The year a historical season is set in, which scales money (Table 7.4, p409).",
       "money": "Money ×{multiplier}",
@@ -8533,6 +8569,19 @@
         "pulp": "Pulp",
         "street": "Street",
         "western": "Western"
+      },
+      "genreText": {
+        "apocalyptic": "Civilization has fallen, and the agents are among the survivors, scavenging and fighting to stay alive in what's left of it.",
+        "chopSockey": "Martial arts action in the style of kung fu and Hong Kong cinema: bare-handed fights, acrobatic stunts and larger-than-life plots.",
+        "conspiracy": "A hidden power pulls the strings. The agents, caught in its web, peel back one layer of lies only to find another under it.",
+        "espionage": "The system's default: highly skilled spies working for an agency, sent around the globe against villains with world-sized schemes.",
+        "horror": "Ordinary people meet something terrible. Dread, fragility and the slow cost of fear are the point.",
+        "lightHearted": "Spies played for laughs: jokes, pratfalls and outlandish plans, with lower stakes and heroes who seldom stay down for long.",
+        "military": "Soldiers rather than spies: a chain of command, a unit and its orders, against an enemy on the other side of the line.",
+        "nearFuture": "Tomorrow's world of cybernetics, gene-tailoring and megacorporations, with the agents working on its margins.",
+        "pulp": "Two-fisted adventure from the years between the world wars: daring heroes, lost ruins and villains who defy belief.",
+        "street": "Crime close to the ground: cops, crooks and gangs, heists and cons, in one city rather than across the globe.",
+        "western": "The frontier: lone gunmen, lawless towns, and personal quests for justice, revenge or redemption."
       },
       "qualities": {
         "bigBudget": {
@@ -9008,7 +9057,7 @@
     },
     "mission": {
       "triumphTicked": "{name}'s Triumph earns the team +10% XP this mission, once (p99). It's ticked on the Mission Ledger.",
-      "intelOnly": "The GC adds qualities for dice during the Intel Phase (p400). Tick Intel Phase on the dice panel, or start a New Mission.",
+      "intelOnly": "The GC adds qualities for dice during the Intel Phase (p400). Tick Intel Phase on Game Control's Mission page, or start a New Mission.",
       "appTitle": "Mission Ledger",
       "withheld": "A critical objective failed, so no one is paid the Caliber's base Reputation or Net Worth (p441). The Threat Level shift, Accomplishment checks and exposure still count.",
       "design": {
@@ -9777,6 +9826,9 @@
       "toolkit": {
         "title": "Threat Level",
         "intro": "The team's default is its Career Levels added up, divided by 5 and rounded up. You may move it by up to 2 either way, or let the players choose (Table 7.5). A harder mission pays more Reputation and Net Worth, an easier one less, and XP and NPCs follow the level.",
+        "label": "Threat Level {level}",
+        "labelShifted": "Threat Level {level} ({shift})",
+        "buttonTip": "The team's default is {level}. Move it by up to 2, seeing what that changes first.",
         "summary": "TL {level}",
         "default": "team default {level}",
         "stepTip": "{step}: Threat Level {level}",
@@ -9791,7 +9843,7 @@
       "menuLabel": "Read my rulebook",
       "menuHint": "Optional: read the book's own text for compendium entries from your copy of the PDF.",
       "macroName": "Import Book",
-      "intro": "The system's descriptions are short and in our own words. If you own the Spycraft 2.0 Rulebook (second printing), this reads each compendium entry's text, and each class's portrait, from your PDF so item sheets can show them under \"From the book\". It also saves the book's pictures of each Dramatic Conflict, its combat diagrams and its kinds of weapon, for the conflict tracker, area cards, the GC Toolkit and weapon sheets.",
+      "intro": "The system's descriptions are short and in our own words. If you own the Spycraft 2.0 Rulebook (second printing), this reads each compendium entry's text, and each class's portrait, from your PDF so item sheets can show them under \"From the book\". It also saves the book's pictures of each Dramatic Conflict, its combat diagrams and its kinds of weapon, for the conflict tracker, area cards, Game Control and weapon sheets, and each campaign quality's description for the Campaign Qualities window.",
       "have": "{count} entries have the book's text.",
       "picturesHave": "Pictures: {count} of {total}.",
       "picturesAgain": "Read the book again to add the newer pictures.",
@@ -9800,7 +9852,7 @@
       "none": "This world has no text from the book.",
       "served": "The text and the copy of the PDF are saved in the Data folder under {folder}. Foundry serves that folder, so anyone signed in to this Foundry could fetch it. Keep it to your own table.",
       "choose": "Choose your PDF of the rulebook's second printing ({pages} pages).",
-      "private": "The PDF is read in this browser. The text for compendium entries is saved, and so is a copy of the PDF for the book button on the GC Toolkit, unless the world already reads a PDF you picked on the server.",
+      "private": "The PDF is read in this browser. The text for compendium entries is saved, and so is a copy of the PDF for the book button in Game Control, unless the world already reads a PDF you picked on the server.",
       "pdf": "Rulebook PDF",
       "start": "Import the book",
       "forget": "Forget the text",
@@ -9838,19 +9890,22 @@
       }
     },
     "gmToolkit": {
-      "name": "GC Toolkit",
+      "name": "Game Control",
       "tabs": {
-        "main": "Toolkit",
+        "agents": "Agents",
+        "conflicts": "Conflicts",
         "dice": "Action dice",
-        "intel": "Intel files"
+        "mission": "Mission",
+        "intel": "Intel files",
+        "campaign": "Campaign"
       },
       "rulebook": "Open the rulebook",
       "rulebookSetup": "Choose the rulebook PDF to open here",
-      "relaunch": "This world was launched before the GC Toolkit existed. Return to Setup and launch the world again, then try once more.",
-      "gmOnly": "Only a GC can make the GC Toolkit.",
-      "onlyOne": "This world already has a GC Toolkit.",
-      "keep": "The GC Toolkit is the GC's own sheet and can't be deleted.",
-      "activeGcMakes": "The GC Toolkit is made by the active GC's browser ({name}). It will be there once they've loaded the world.",
+      "relaunch": "This world was launched before Game Control existed. Return to Setup and launch the world again, then try once more.",
+      "gmOnly": "Only a GC can make Game Control.",
+      "onlyOne": "This world already has its Game Control.",
+      "keep": "Game Control is the GC's own sheet and can't be deleted.",
+      "activeGcMakes": "Game Control is made by the active GC's browser ({name}). It will be there once they've loaded the world.",
       "agents": {
         "title": "Agents",
         "intro": "Each agent in the world, with the Crossroads Title you've awarded them for finishing a Crossroads Subplot (Table 1.16). A Title adds XP each mission or action dice each session.",
@@ -9870,15 +9925,15 @@
         "nextReady": "May take a Crossroads Subplot for {title} (Career Level {level}, {subplots} Subplots completed).",
         "none": "No agents in this world yet."
       },
+      "mission": {
+        "intro": "Your tools for the mission and the scene in play. The mission's Threat Level is on the banner, and the dice are on the Action dice page."
+      },
       "campaign": {
         "title": "Campaign",
-        "intro": "New agents take the Organization and campaign name where theirs are blank, and the qualities are in play all season. Point at a quality for its rule.",
-        "organization": "Organization",
-        "name": "Campaign name",
-        "unset": "Not set",
+        "intro": "A few things about this game. New agents take the Organization and campaign name where theirs are blank, and the qualities are in play all season. Each is saved as you change it.",
         "qualities": "Campaign qualities",
         "noQualities": "No campaign qualities chosen.",
-        "edit": "Edit campaign setup…"
+        "chooseQualities": "Choose qualities…"
       },
       "conflicts": {
         "title": "Dramatic Conflicts",
@@ -9890,14 +9945,18 @@
       },
       "dice": {
         "title": "Action dice",
-        "intro": "Every action die in play: where it's kept and how many each place holds now. Starting a session deals new pools to you and the agents, and clears their bonus dice and every goal die.",
-        "openPanel": "Open the action dice panel",
+        "intro": "Every action die in play: where it's kept and how many each place holds now. Add or remove dice by hand, roll one of yours, and award an agent a die from their row. Starting a session deals new pools to you and the agents in play, and clears their bonus dice and every goal die.",
+        "tool": "Game Control: action dice",
+        "startSessionHint": "Refill the dice of the agents whose players are logged in, and set yours to 1 per agent plus 2 per point of Caliber. Unspent dice are lost.",
+        "start": "A session starts them with {dice}",
         "gcTotal": "GC holds",
         "agentTotal": "Agents hold",
         "holder": "Holder",
         "pool": "Pool",
         "held": "Bonus dice",
+        "heldHint": "Dice of another size, held apart from the pool for a fight, a scene or the session: Bait and Switch, Improved Fortune, Fortune's Fool, and Favored Gear's dice for one item (p43, p70, p191, p199)",
         "goal": "Goal dice",
+        "goalHint": "Dice an organization's leaders grant a member each session, spent only on what that goal supports. An NPC's are yours to spend (p391)",
         "total": "Total",
         "spent": "Spent",
         "spentHint": "Dice spent this session, as the record sheet tallies them",
@@ -9915,38 +9974,7 @@
         "noNpcGoal": "No NPC holds goal dice this session.",
         "conflictTitle": "Conflict dice",
         "noConflict": "No conflict being played holds dice of its own.",
-        "conflictEntry": "{conflict}: {side}, {count} dice",
-        "storesTitle": "Where action dice are kept",
-        "stores": {
-          "gcPool": {
-            "label": "The GC's pool",
-            "text": "1 die per player character and 2 per point of Caliber at each session's start, plus 1 per hint, 2 per Caliber rise and 1 per die awarded. Rolled at the NPC's own die size (p399)."
-          },
-          "pool": {
-            "label": "An agent's pool",
-            "text": "Their Career Level's dice, of its die size, plus any for a Threat Level above the team's average and for a Crossroads Title. Awards add to it. Unspent dice are lost when the next session starts (p63)."
-          },
-          "fleeting": {
-            "label": "Fleeting dice",
-            "text": "Pool dice that go at the end of the fight or scene that gave them, such as Hot-Blooded's or Adrenaline Junkie's. They're spent first (p73, p83)."
-          },
-          "held": {
-            "label": "Bonus dice",
-            "text": "Dice of another size, held apart from the pool for a fight, a scene or the session: Bait and Switch, Improved Fortune, Fortune's Fool, and Favored Gear's dice for one item (p43, p70, p191, p199)."
-          },
-          "goal": {
-            "label": "Goal dice",
-            "text": "Dice an organization's leaders grant a member each session, spent only on what that goal supports. An NPC's are yours to spend (p391)."
-          },
-          "conflict": {
-            "label": "Conflict dice",
-            "text": "Dice a Dramatic Conflict's side holds for that conflict's checks only, such as a manhunt's Chase dice (p387)."
-          },
-          "partner": {
-            "label": "Shared dice",
-            "text": "An animal partner keeps no dice of its own and spends its agent's. A personal lieutenant's pool holds 1 die at most (p203, p206)."
-          }
-        }
+        "conflictEntry": "{conflict}: {side}, {count} dice"
       },
       "titles": {
         "appTitle": "Crossroads Title",
@@ -10044,16 +10072,16 @@
       "openTab": "Open in a new browser tab",
       "menuName": "Rulebook PDF",
       "menuLabel": "Choose the rulebook PDF",
-      "menuHint": "The copy of the rulebook that the book button on the GC Toolkit opens.",
+      "menuHint": "The copy of the rulebook that the book button in Game Control opens.",
       "copying": "Copying the rulebook into the Data folder…",
-      "copied": "The rulebook is ready to read from the GC Toolkit.",
+      "copied": "The rulebook is ready to read from Game Control.",
       "copyFailed": "Couldn't copy the rulebook into the Data folder.",
       "notPdf": "That file doesn't look like a PDF. The reader will try it anyway.",
       "otherEdition": "This PDF has {pages} pages; the second printing has {expected}. Page numbers in this system may land on the wrong page.",
       "turnToPage": "Turn to page {page}",
       "setup": {
         "title": "Rulebook PDF",
-        "intro": "Choose your own copy of the Spycraft 2.0 Rulebook, and the GC Toolkit's book button opens it in Foundry's PDF viewer, with its outline and search.",
+        "intro": "Choose your own copy of the Spycraft 2.0 Rulebook, and Game Control's book button opens it in Foundry's PDF viewer, with its outline and search.",
         "current": "The world reads:",
         "none": "This world has no copy of the rulebook yet.",
         "served": "A PDF chosen from this computer is copied into the Data folder under {folder}. Foundry serves that folder, so anyone signed in to this Foundry could fetch it. Keep it to your own table.",
@@ -10077,25 +10105,39 @@
         "effects": "Weapon effects",
         "rulebook": "The rulebook",
         "browser": "This browser"
+      },
+      "sections": {
+        "campaign": "The campaign",
+        "optional": "Optional rules",
+        "mission": "Missions",
+        "conflicts": "Dramatic Conflicts",
+        "turns": "Turns",
+        "movement": "Movement",
+        "npcs": "The GC's characters",
+        "players": "What players see and do",
+        "walls": "Walls and blasts",
+        "moving": "Moving",
+        "senses": "Seeing and hearing",
+        "morale": "Feats and morale",
+        "windows": "Sheets and windows",
+        "onMap": "On the map",
+        "sound": "Sound",
+        "motion": "Motion"
       }
     },
     "campaignSetup": {
-      "title": "Campaign Setup",
-      "intro": "A few things about this game, asked once. New agents take the names where theirs are blank; you can change all of it later from the GC Toolkit's Settings page.",
-      "organization": "The agents' Organization",
-      "organizationPlaceholder": "Type a name, or pick one below",
+      "organization":"The agents' Organization",
+      "organizationPlaceholder": "Pick one from the list, or type your own",
+      "showList": "Show the ready-made names",
       "organizationHint": "Who the agents work for. A new Faction agent gets it as their Faction; a Freelancer doesn't.",
       "campaign": "Campaign name",
       "campaignHint": "Written on each new agent's sheet as their campaign.",
-      "qualities": "Campaign qualities…",
-      "save": "Save",
-      "notNow": "Not now",
       "menuName": "Campaign Setup",
       "menuLabel": "Campaign setup",
-      "menuHint": "The agents' Organization and the campaign's name, which new agents take, with the starting level and initiative.",
+      "menuHint": "The agents' Organization and the campaign's name, which new agents take, with the starting level and initiative, on Game Control's Campaign page.",
       "presets": {
         "real": "Real intelligence services",
-        "generic": "Generic names"
+        "generic": "Example names"
       }
     },
     "createActor": {
@@ -10115,7 +10157,7 @@
         "npc": { "label": "NPC", "hint": "A non-player character, from a nameless thug to a mastermind." },
         "vehicle": { "label": "Vehicle", "hint": "A car, boat, aircraft or other vehicle with its own sheet." },
         "organization": { "label": "Organization", "hint": "An agency or group that agents and NPCs belong to." },
-        "gmToolkit": { "label": "GC Toolkit", "hint": "The world's one GC Toolkit, for running the game." }
+        "gmToolkit": { "label": "Game Control", "hint": "The GC's own window for running the game, one per world." }
       }
     },
     "testMacros": {
@@ -16426,7 +16468,7 @@
       "lectureFixated": "{name} is fixated on {by} for {rounds} rounds."
     },
     "coverFeats": {
-      "targetToggles": "The target's cover",
+      "targetToggles": "{name}'s cover",
       "hunkerEnds": "{name} has no cover left, so Superior Cover's DR ends."
     },
     "shieldBash": {

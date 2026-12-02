@@ -497,6 +497,10 @@ too. `--spycraft-bad` is core's error red, lightened in the dark theme (`spycraf
   window's body has no bottom padding, and the scroller pads its own foot, so what scrolls isn't cut off a strip above
   the edge. Beside a part that keeps the foot, reach into it with a negative margin and pad it back. The layout audit's
   `foot` check measures it.
+- A footer ruled across its top meets the scroller above it: the rule stands on the scroller's bottom edge, so what
+  scrolls is cut off at the rule, not a strip of blank window above it. Take back the window's gap with a negative
+  margin on the footer and keep the footer's own top padding (the campaign qualities window). The layout audit's
+  `seam` check measures it.
 - A panel's direct children have no block margin of their own, so its gap alone spaces them. A class rule can still give one a margin.
 - Fields never touch: a boxed field or control with another under it stands at least 2px above it, the record's
   thinnest hairline. Core spaces a dialog's own children and gives a form group no margin, so a dialog template that

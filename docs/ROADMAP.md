@@ -5163,8 +5163,8 @@ vehicle models, the item and vehicle sheets, and the attack, event and new turn-
   cover until their next Initiative Count. **Skipped:** the tractor-trailer's parts. Vehicles on the map have no
   trailers; each pack trailer can already go on the map as its own vehicle, with its own Defense, save, cargo and no
   occupants, so Table 4.72's results are held to the part hit.
-- **Not built:** #19 (API rounds' AP 3) waited on Q17 (built under M147). Plain magnified night-vision sights should also lose their
-  magnification in twilight or brighter (p319); and no armor upgrade's Notice DC column is applied anywhere yet.
+- **Not built:** #19 (API rounds' AP 3) waited on Q17 (built under M147). Plain magnified night-vision sights' magnification in twilight
+  or brighter (p319) and the armor upgrades' Notice DC column were built in M198.
 - Notes and counters: weapon notes 80 → 67, upgrade notes 54 → 41, armor notes 23 → 20, gear notes 41 → 40; the CMP
   quality's reminder is gone. New stored fields: the gear model's `secondShots`, `secondAmmo`, `secondMagazine`,
   `chambers`; `ArmorModel.fittedTo`; the vehicle model's `firingPorts`. New effects `twinMagazines`, `cylinder`,
@@ -5200,7 +5200,7 @@ vehicle models, the item and vehicle sheets, and the attack, event and new turn-
   found locked and re-run). The two left fail without M146: m68's Photographic Memory (known on main) and Noor
   Castellane's "Burned" premade warning (recorded under M145).
 
-### M147: Class abilities left as counters (built; not yet smoke-tested in Foundry)
+### M147: Class abilities left as counters (built; smoke-tested since, in full runs to 2026-11-29)
 The last three action rules that only counted uses, which M126 left to the GC. On 2026-11-25 Alex said to build them
 and to settle the audit's remaining open questions as close to the rules as written as possible. Pure rules are in
 `module/rules/class-extras.js` and `module/rules/doppelganger.js`; the Foundry side is in `module/actions/class-extras.js`
@@ -5256,7 +5256,7 @@ and `module/actions/doppelganger.js`.
   updated `m140-costs` test (Q5), the layout batch's new M147 test, `npm run premades` (the Gentleman Spy and Deep Cover
   premades hold the Faceman's older rule), `npm run pack` and `npm run smoke -- --bundle --batch boot`.
 
-### M148: The seventh gap audit (built; not yet smoke-tested in Foundry)
+### M148: The seventh gap audit (built; smoke-tested since, in full runs to 2026-11-29)
 Three auditors read PDF p13–493 against the code on 2026-11-25. They found ten gaps, nine of them real, and all nine are
 built rules as written. The findings and judgement calls are in `docs/plans/m148.md`.
 - **Diving hardsuit (p286).** `depthImmune` 2,000: `depthShielded` (`module/rules/diving.js`) lets the minutes pass
@@ -5283,7 +5283,7 @@ built rules as written. The findings and judgement calls are in `docs/plans/m148
   `m57-combat.smoke.js`, `npm run premades` (premades holding the Scientist or Virtuoso), `npm run pack` and the layout
   batch. Generous on a damage card uses the card's usual button.
 
-### M149: A fight's state (built; not yet smoke-tested in Foundry)
+### M149: A fight's state (built; smoke-tested since, in full runs to 2026-11-29)
 The first of the combat audit's milestones (`docs/plans/m149-m156.md` §4). Faults in a fight's state, not its numbers.
 - **The round reached twice.** `alreadyRun` (`module/rules/initiative.js`). Combat flags `settledRound` and
   `startedRound`: `#endRound` and `_onStartRound` (reeling, `advanceHazards`, the round-start listeners) do nothing for
@@ -5323,7 +5323,7 @@ The first of the combat audit's milestones (`docs/plans/m149-m156.md` §4). Faul
   the stale save card, the deleted attack card, the deleted fight, the deleted holder, two hits at once), the combat,
   grapples and areas batches, and two-GC tests (the harness logs in one GC). M147's and M148's batches are still unrun.
 
-### M150: Actions and conditions against the book (built; not yet smoke-tested in Foundry)
+### M150: Actions and conditions against the book (built; smoke-tested since, in full runs to 2026-11-29)
 `docs/plans/m149-m156.md` §4, items 1–15.
 - **One gate.** `mayTakeAction` (`module/actions/combat-actions.js`): `canAct`, the turn (skipped for an attack, which
   may come off-turn, and a free maneuver), `barredActions`, `animalMay`, `attackBlock` for attack-group actions, and a
@@ -5363,7 +5363,7 @@ The first of the combat audit's milestones (`docs/plans/m149-m156.md` §4). Faul
 - **Not run (no Foundry in the cloud session):** `tests/foundry/m150-actions.smoke.js`, the layout batch's new M150 test
   and the `text-centring` skill. The `m46-conditions` batch has no new tests; the held and stunned cases are in M150's.
 
-### M152: Applying hits (built; not yet smoke-tested in Foundry)
+### M152: Applying hits (built; smoke-tested since, in full runs to 2026-11-29)
 `docs/plans/m149-m156.md` §4, M152 items 1–5. Built after M150, as the plan's order has it.
 - **A player applies their own hit (Q1's default).** The world setting `playersApply`: off, "their own hits" (the
   default) or "automatically on Roll damage". A player's Apply on their damage card, or on the GC's card aimed at their
@@ -5396,7 +5396,7 @@ The first of the combat audit's milestones (`docs/plans/m149-m156.md` §4). Faul
   Round's question, a folded save), the layout batch's new M152 test and the `text-centring` skill at 1.25× and 1.5×.
   Two-client tests use the query handler with a stand-in user, as M149's do.
 
-### M153: Your turn (built; not yet smoke-tested in Foundry)
+### M153: Your turn (built; smoke-tested since, in full runs to 2026-11-29)
 `docs/plans/m149-m156.md` §4, M153 items 1–5.
 - **The turn panel (Q7's default).** `FluidInitiativeApp` opens itself as a turn starts (`module/actions/turn.js`,
   client settings `turnPanelOpens` and `turnPanelSound`), with a notice for a player; the GC has one window that
@@ -5425,7 +5425,7 @@ The first of the combat audit's milestones (`docs/plans/m149-m156.md` §4). Faul
   bands), the layout batch's new M153 test (every reminder, three conditions, two weapons, the readout's buttons) and
   the `text-centring` skill at 1.25× and 1.5×. The harness now turns `turnPanelOpens` off for the run.
 
-### M154: Running a crowd (built; not yet smoke-tested in Foundry)
+### M154: Running a crowd (built; smoke-tested since, in full runs to 2026-11-29)
 `docs/plans/m149-m156.md` §4, M154 items 1–5.
 - **Group Initiative where the GC clicks.** "Roll for them and start", core's Roll All and Roll NPCs roll by kind
   (`rollByKind`, `initiativeRolls` in `module/rules/crowd.js`): each player's character alone, everyone else one check
@@ -5456,7 +5456,7 @@ The first of the combat audit's milestones (`docs/plans/m149-m156.md` §4). Faul
   card and the tracker's rows) and the `text-centring` skill at 1.25× and 1.5×. Also unread: v14's combatant row menu
   arguments, which the menu reads from whichever argument is an element.
 
-### M155: Conditions at a glance (built; not yet smoke-tested in Foundry)
+### M155: Conditions at a glance (built; smoke-tested since, in full runs to 2026-11-29)
 `docs/plans/m149-m156.md` §4, M155 items 1–4.
 - **The token HUD.** `CONFIG.statusEffects` is registered in `statusOrder()` (`module/rules/condition-tips.js`): the
   book's 44 conditions in its order (`BOOK_CONDITIONS`, p342–344), then Fight Defensively and Total Defense, then every
@@ -5494,7 +5494,7 @@ The first of the combat audit's milestones (`docs/plans/m149-m156.md` §4). Faul
   tooltips), the layout batch's new M155 test (the tools row, the chips with rounds, the numbers line, the picker and
   the HUD's rounds box) and the `text-centring` skill at 1.25× and 1.5×. The new pictures weren't looked at in a
   browser either.
-### M156: Round and fight bookends, and the dials (built; not yet smoke-tested in Foundry)
+### M156: Round and fight bookends, and the dials (built; smoke-tested since, in full runs to 2026-11-29)
 `docs/plans/m149-m156.md` §4, M156 items 1–4.
 - **Players hear their own harm.** `#endOfRoundHarm`'s lines (the dying roll with its d% and Con, bleeding, a flier's
   subdual) go into the owner's round whisper and notice before the count's line (`ownRoundLine` in
@@ -5542,7 +5542,7 @@ The first of the combat audit's milestones (`docs/plans/m149-m156.md` §4). Faul
   public line, the wrap-up card and its Reload, a fire named on it, each dial, the hidden Defense), the layout batch's
   new M156 test (the wrap-up card and the dials' rows) and the `text-centring` skill at 1.25× and 1.5× (not available
   in the cloud session). Two-client tests weren't written: the player's whisper is checked by its recipients.
-### M151: Boxes the system can tick (built; not yet smoke-tested in Foundry)
+### M151: Boxes the system can tick (built; smoke-tested since, in full runs to 2026-11-29)
 `docs/plans/m149-m156.md` §4, M151's ten rows, "Card notes that repeat what's applied" and "Stray hits". Every entry's
 page was read in `.extract/pages/` first; none of the auditors' readings was wrong. Pure rules in
 `module/rules/known-boxes.js`; each box stays asked where there's no fight or no map to read it from.
@@ -5590,7 +5590,7 @@ page was read in `.extract/pages/` first; none of the auditors' readings was wro
   pick and a shuriken's split, both existing dialogs) and the `text-centring` skill. Uncanny Dodge III, Rough Living's
   hazards and the stray hit's damage aren't in the smoke batch.
 
-### M157: A conflict's state (built; not yet smoke-tested in Foundry)
+### M157: A conflict's state (built; smoke-tested since, in full runs to 2026-11-29)
 `docs/plans/m157-m162.md` §3, M157 items 1–22. The pages the numbers rest on (p195, p369, p372, p379, p387) were
 read in `.extract/pages/` first. Details in `docs/design/architecture.md`, "A conflict's state (M157)".
 - **1–4. What a player can write.** A reserve refund needs its spend's token and gives back no more, once. A prompt is
@@ -5625,7 +5625,7 @@ read in `.extract/pages/` first. Details in `docs/design/architecture.md`, "A co
   combat), the layout batch (the face-off's new hint line and the stage's Cancel button, both in windows the batch
   already draws) and the `text-centring` skill for the Cancel button.
 
-### M158: Chases against the book (built; not yet smoke-tested in Foundry)
+### M158: Chases against the book (built; smoke-tested since, in full runs to 2026-11-29)
 `docs/plans/m157-m162.md` §3, M158 items 1–9. The pages the numbers rest on (p291, p365–369) were read in
 `.extract/pages/` first. Details in `docs/design/architecture.md`, "Chases against the book (M158)".
 - **1. Car against car.** A vehicle's Defense sets its Ratings against the vehicle the attacker drives or rides in
@@ -5657,7 +5657,7 @@ read in `.extract/pages/` first. Details in `docs/design/architecture.md`, "A co
   drawer's typed mark and its icon button, in a window the batch already draws) and the `text-centring` skill for
   that button.
 
-### M159: The other conflicts against the book (built; not yet smoke-tested in Foundry)
+### M159: The other conflicts against the book (built; smoke-tested since, in full runs to 2026-11-29)
 `docs/plans/m157-m162.md` §3, M159 items 1–14. The pages the numbers rest on (p139, p236–237, p373–376, p382–383, p388,
 p460) were read in `.extract/pages/` first. Details in `docs/design/architecture.md`, "The other conflicts against the
 book (M159)".
@@ -5693,7 +5693,7 @@ book (M159)".
   batch's new M159 test (the terminal tick, the seized devices, the money offer) and the `text-centring` skill for the
   sheet's Finish now button.
 
-### M160: The round at the table (built; not yet smoke-tested in Foundry)
+### M160: The round at the table (built; smoke-tested since, in full runs to 2026-11-29)
 `docs/plans/m157-m162.md` §3, M160 items 1–9. No page numbers changed; the pages the window reads (p365–369, p381,
 p388) were the ones M157 and M158 read. Details in `docs/design/architecture.md`, "The round at the table (M160)".
 - **1. Your move.** A player whose call to action turns into one asking something of them gets a notice, the window on
@@ -5727,7 +5727,7 @@ p388) were the ones M157 and M158 read. Details in `docs/design/architecture.md`
   card's foot) and the `text-centring` skill for the new buttons. The nudges need a player client and aren't in a
   batch yet.
 
-### M161: Starting and keeping conflicts (built; not yet smoke-tested in Foundry)
+### M161: Starting and keeping conflicts (built; smoke-tested since, in full runs to 2026-11-29)
 `docs/plans/m157-m162.md` §3, M161 items 1–7. No page numbers changed. Details in `docs/design/architecture.md`,
 "Starting and keeping conflicts (M161)".
 - **1. Sides from the map.** The GC's controlled tokens start on the Predator's side and their targets on the Prey's
@@ -5757,7 +5757,7 @@ p388) were the ones M157 and M158 read. Details in `docs/design/architecture.md`
   layout batch's new M161 test (the dialog, the ended list, the drawer's controls, the combat tracker's strip) and the
   `text-centring` skill for the new buttons.
 
-### M162: The record, undo and teaching (built; not yet smoke-tested in Foundry)
+### M162: The record, undo and teaching (built; smoke-tested since, in full runs to 2026-11-29)
 `docs/plans/m157-m162.md` §3, M162 items 1–6. No page numbers changed; the guides' notes (Smash p367, publicity p384,
 silhouettes p375, the Room p366) were read in `.extract/pages/` first. Details in `docs/design/architecture.md`, "The
 record, undo and teaching (M162)".
@@ -5765,7 +5765,8 @@ record, undo and teaching (M162)".
   Lead from (at the reveal, `roundLead`) and to (`roundRecord`, `withRecord`), written as the Advantages are applied, a
   round has no contest or ends by a Great Escape, and at Next round for a round not yet written. The GC's hand nudge
   once the conflict is under way goes in it too (`withNudge`, clicks in a round folded into one). A strip under the
-  board opens any entry; the Lead bar marks where it started (`startLead`) and which way it last moved (`lastMove`).
+  board opens any entry; the Lead bar shows which way it last moved (`lastMove`), with an arrow from
+  where it was (`lastStep`; it replaced a mark on the starting Lead).
 - **2. Undo last step.** The active GM's client keeps the conflicts as they were before reveal, resolve, the Advantages
   and next round, and a group's (`withUndo`, one step deep, with the reveal's secret picks). Undo last step, beside the
   name, restores them after asking, and lists what it can't take back as the step noted it (`noteLeftover`: stress,
@@ -5912,7 +5913,7 @@ brief are in `docs/plans/m148-m154-agent-file.md`.
   Configure Sheet and through `agentSheet` (M154's first item).
 - **Not done.** Dialogs opened through `formDialog`, `askNumber` and the like (Rest, Heal vitality) take the page's
   colour scheme, not the sheet's, so a paper file in a dark Foundry raises dark dialogs; only those given
-  `dialogClasses(sheet)` (the condition picker, delete) follow the sheet.
+  `dialogClasses(sheet)` (the condition picker, delete) follow the sheet. (Fixed in M198.)
 - **Not run:** `npm run smoke:all`. The layout batch's other failures (the builder, the gear picker, the catalog, the
   Fluid window, the Intel Phase window, the Classic sheets at their minimum widths) are in windows M149 doesn't touch,
   most from the new `field` check; the a11y batch's Classic sheet and feat-tree failures likewise. M164's feat-tree
@@ -6345,7 +6346,7 @@ the macro gives him an Attack Mechanism's laser and electric attack (no compendi
 ## The feat tree view (M164–M165)
 The briefs are in `docs/plans/m164-m165-feat-tree.md`.
 
-### M164: The feat graph, and a tree view in the builder (built; smoke tests written, not yet run in Foundry)
+### M164: The feat graph, and a tree view in the builder (built; smoke-tested since, in full runs to 2026-11-29)
 
 - **The graph** (`module/rules/feat-tree.js`, pure). `featGraph` joins feats by the feats their prerequisites name; a
   feat inside an "or" is a dashed link, and every other term (BAB, ranks, "2 Unarmed Combat feats", the chosen Basic
@@ -6559,7 +6560,7 @@ Its own markup: one table of what each statistic is spent on and what it buys, t
 steppers, Q4); the money and standing actions as one row of words; the Possessions as rows.
 
 ## M183: More of the book's pictures (built, 2026-11-27)
-From `PLAN-book-pictures.md`. The GC's optional import also saves 26 named pictures from their own PDF
+From `docs/plans/m183-book-pictures.md`. The GC's optional import also saves 26 named pictures from their own PDF
 (`module/rules/book-art.js`, `module/importer/book-art.js`): one per Dramatic Conflict, nine combat diagrams and ten
 kinds of weapon. Lifted pictures are found by place (0.9 overlap); diagrams are drawn from the page, clamped above the
 watermark. Every box was checked against the second printing; the range and size diagrams' boxes were tightened to
@@ -6571,7 +6572,7 @@ counts the pictures. Smoke-tested (`layout`, `conflict`, `areas`, `gm-toolkit`, 
 skill ran at 1×, 1.25× and 1.5×. A GC must read the book again to get the pictures; Alex checks them in his world.
 
 ## M184: The skill check dialog as a quick roll (built, 2026-11-28)
-From `PLAN-check-dialog.md`, option A of `docs/design/mockups/check-dialog.html`. `templates/dialogs/check.hbs` shows
+From `docs/plans/m184-m185-check-dialog.md`, option A of `docs/design/mockups/check-dialog.html`. `templates/dialogs/check.hbs` shows
 the check, the DC (with its parts' buttons), one unnamed modifier and a read-out of the roll; a retry and a targeted
 character's disposition stand above it as live rows with an amber edge. The rest folds under Advanced in four groups
 (How it's made, Bonuses, This check, Hail Mary). Every field keeps its name, type and values, and a closed fold still
@@ -6615,7 +6616,7 @@ text-centring skill and the layout audit ran on all three, closed and open, at 1
 no finding.
 
 ## M186: The turn panel, quieter and in layers (built, 2026-11-28)
-Alex's two complaints about M153's turn panel (`FluidInitiativeApp`), from `PLAN-turn-panel.md`.
+Alex's two complaints about M153's turn panel (`FluidInitiativeApp`), from `docs/plans/m186-turn-panel.md`.
 - **It opens once a fight.** `onTurnChange` (`module/actions/turn.js`) runs on the pure `turnPanelStep`
   (`module/rules/turn-panel.js`): the panel opens itself on the user's first turn of a fight, and after that only keeps
   up while it's open. `FluidInitiativeApp.follow` renders the GC's follow window without `force`, so it neither
@@ -6881,7 +6882,7 @@ columns' first titles, not entries in one row.
 ## M197: Special attacks on the targeting readout (built, 2026-11-29)
 
 After M193's audit Alex asked for Grapple, Disarm, Coup de Grace and Cover Fire as context-sensitive buttons on a targeted
-token, as Stonetop offers Clash and Let Fly, and the panel's copies gone. The plan is `PLAN.md`.
+token, as Stonetop offers Clash and Let Fly, and the panel's copies gone. The plan is `docs/plans/m197-special-attacks.md`.
 
 - The targeting readout has buttons at its foot: Grapple, Disarm, Cover Fire and Coup de Grace, each only where its reach,
   range and shots allow. A Coup de Grace on an adjacent target who isn't helpless, and a Disarm on one holding nothing,
@@ -6902,6 +6903,100 @@ Smoke (2026-11-29): `smoke:all` passed with 0 failed and 3 flaky: `m162-record`'
 pass alone. `a11y` (by itself) 9 passed. Centring at 1x, 1.25x and 1.5x: the buttons within 0.4px and the moved tick within
 0.7px, the audit flagging a button broken on purpose. The row menu's entry was pressed in the real menu. No shot in
 `wiki/shots.json` shows the panel or the readout.
+
+## M198: Small leftovers (built, 2026-11-30)
+Alex asked for the small work still open after M197, less Boost's Dice So Nice dice.
+
+- **Dialogs match their window.** `owned` (`module/dialogs.js`) styles a dialog that names no window as the one it's
+  opened from, the window in front, so Rest or Heal vitality from a paper agent file opens light in a dark Foundry. A
+  question asked as another closes belongs to the sheet that asked the first (`nearestOpen`, `window-owner.js`): core
+  leaves the closed dialog as the active window. Judgement call: a button pressed in chat counts as asked from the
+  sheet in front, as it already did for what stays in front of what.
+- **Night vision sights (p319).** The three magnified sights, and the Javelin's built in, magnify only in faint light or
+  darker, as the day/night sight's night eyepiece does (M146). With the map's light unread, the attack dialog asks.
+- **Armor upgrades' Notice/Search DC (Table 4.14, p235).** Personal tailoring's +4 and the trauma plates' −2 change the
+  DC of the armor they're in (`upgradedNoticeDc`), unless the tailoring was fitted to someone else. Protective gear
+  worn on its own (knee pads, Nomex underwear, tactical glasses) has a DC and a Worn under field of its own, and a Notice
+  check aimed at its wearer finds it. Judgement call: it hides under clothing, as partial armor does.
+- The finished plans in the root moved to `docs/plans`. Headings here that still said "not yet smoke-tested" were
+  brought up to date. Plans and mentions of `PLAN.md` in older entries are as written.
+
+Smoke (2026-11-30): `smoke:all -- --changed` ran 182 batches with 0 failed and 1 flaky (`m119-weapons`' flamethrower threat
+test, which passed on its retry). `a11y` wasn't run. The wiki's `gc-toolkit-agents` picture was retaken. `npm run pack` wasn't run: Foundry was open.
+
+## M199: The Dramatic Conflicts window as a workspace and a rail (built, 2026-11-30)
+Alex's review of the window: the Lead tracker and the step strip are liked, the rest needed organizing. The plan is
+`docs/plans/m199-conflict-window.md`, the layout option A of `docs/design/mockups/conflict-window.html`.
+
+- **Workspace and rail.** The board keeps the top at full width. Under it the step's matter is on the left and scrolls;
+  the rail on the right says what to do now and holds its buttons, always in view. The rail keeps both sides'
+  Strategies and rolls in view after the Roll step. Reveal no longer sits under the hand's cards, and the Advantages'
+  Apply stays above them. The window opens at 1040×720, and stacks when narrow.
+- **GC controls** take the workspace's place, in three columns that scroll, with End and Delete always in view. A
+  `<details>`'s content box never shrank, so the old drawer couldn't scroll. Ending or deleting closes them.
+- **Gone from the window:** New conflict (it's on the GC Toolkit; with no conflict on, the window has a button there), the
+  Intel button, the book's picture, and the tabs while there's only one conflict. An unnamed conflict's tab and title
+  say "Chase" once.
+- **Where the build differs from the plan.** The toggle's action is `gcControls`: core owns `toggleControls`. A group's
+  rail holds the pair's other buttons too (a fight, a Raid, a file transfer), which the plan's "or" would have dropped, and
+  Enter now takes a group's button. Seized devices still show while choosing and at the Advantages, in their scroller
+  (`seized.hbs`). Someone who plays neither side sees what they're waiting on. The facts' chips stand one height, and
+  the row headings sit on the middle of their rows.
+- Tests: `layout`'s M199 test, `conflict`'s tabs test, and the window's older tests moved to the rail and `showControls`.
+
+Smoke (2026-11-30): the 16 batches that drive the window (159 tests), `layout` (78), `a11y` (9) and the bundle's `boot` (7) passed.
+The `smoke:all -- --changed` sweep wasn't run. Centring at 1x, 1.25x and 1.5x: the window's seven layout tests pass. The
+wiki's `conflict-board` pictures were retaken. `npm run pack` wasn't run, for the two guides' new wording.
+
+## M200: What a conflict's sides are using (built, 2026-12-01)
+Alex: the chase's "Fuel used" chip was unclear, and a new conflict should ask what each side is using where it isn't clear.
+
+- **Asked after the new-conflict dialog,** only where needed, and before a manhunt's chase. A chase: what a side with no
+  vehicle travels in, and who drives a vehicle with no driver (p366). A hack: the computer, unless the roller holds the
+  side's only one (p373). An infiltration: the cover identity among several, and a missing organization (p377). Nothing in
+  the rules of the other types depends on an item picked for the side.
+- **The fuel chip** shows only with a vehicle that burns fuel, counts rounds that are over (it counted the one under way
+  once it was revealed), and alongside a combat says the combat's rounds burn it (p367).
+- Judgement calls: a vehicle the side drives or rides in is offered first, and asked about, as it may be parked. Driving
+  costs no action. The chosen cover's Rating stands for the side while it has one of that Rating, then its highest. A
+  vehicle with no sheet tracks no fuel or damage.
+- Tests: `tests/rules/m200-using.test.js`, the `m200-using` batch, `layout`'s M200 test.
+
+Smoke (2026-12-01): `smoke:all -- --changed` on M200's files ran 62 batches; one failure, `m161-start`'s M192 test, which
+started a chase it meant only to look at, and passes now that it closes the dialog. The conflict dialog's wiki pictures
+weren't retaken.
+
+## M201: The GC Toolkit's first page split up (built, 2026-12-01)
+Alex: too much was on the Toolkit's first page, and would the Threat Level sit in the top bar?
+
+- **Pages.** Agents (opened first), Conflicts (the Dramatic Conflicts and the book's diagrams), Action dice, Intel files,
+  Campaign (the campaign setup, edited in place) and Settings. The conflict window's Open the GC Toolkit opens on Conflicts.
+- **The Threat Level** is a button on the banner, "Threat Level 2 (+1)", in the bad colour when a macro has fixed it. It
+  drops a panel with the team's default, Table 7.5's five steps and what the step does to the rewards. Not − and +
+  buttons: each move asks first, so −1 to +2 would ask three times.
+- **`module/apps/drop-panel.js`** places any such panel (the browser's popover) and keeps its Escape from closing the window.
+- **Redraws.** Every page is weighed only in sight and drawn only if what it shows changed, as Action dice and Intel files
+  were. An agent's card no longer waits on the conflicts or the campaign.
+- **The Campaign Setup window became the Campaign page** (Alex: so it needn't be opened just to edit). Its fields are
+  saved as they're changed, the qualities' button opens their window, and a new world opens the Toolkit there once.
+  `module/apps/campaign-page-menu.js` keeps Campaign setup in Foundry's settings window, opening the page.
+- Along the way: the GC's guide said a step pays "0,000", for $50,000; and an agent's organization list let what's under it
+  show through in the dark theme, as core's background there is a tenth see-through.
+
+## M202: The Action Dice window merged into Game Control (built, 2026-12-01)
+Alex: merge the Action Dice window into Game Control's Action dice page; we don't need both.
+
+- **The Action dice page** has the window's dice controls over its table: the GC's pool with − and +, a die rolled at the
+  size chosen (kept through the page's redraws), Hint and Start session. Each agent's row has − and + on the pool, what a
+  session starts them with, *away* for a player not logged in, and a gift (an award) and, under black and white, the
+  scales (an exemplary act) beside their awards. A lieutenant's row has no gift, as a pool with a ceiling earns none.
+- **A Mission page**, after Action dice, has the window's other half (Alex picked a page of its own over the dice page):
+  the Caliber, New and End mission, the ledger, the Intel Phase window and tick and the qualities in play, beside the
+  Dramatic scene tick and the scene tools (`module/sheets/toolkit-mission.js`).
+- **The window is gone** (`GcDicePanel`, `templates/apps/gc-dice.hbs`). The dice in the Token tools and
+  `game.system.api.openGcDice()` open Game Control on its Action dice page. Its Threat Level field went too: the banner
+  sets the level by Table 7.5's steps. A window saved open from before isn't reopened.
+- The GC's guide page "The Action Dice panel" is now "Action dice and mission tools", and the wiki's links follow it.
 
 ## Before going public
 See "Before any public release" in `docs/LEGAL.md`, and M54's rename. The Spycraft name is Product Identity.

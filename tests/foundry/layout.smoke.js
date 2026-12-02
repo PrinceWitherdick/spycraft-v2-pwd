@@ -4,7 +4,7 @@
  * CLAUDE.md asks for a window to be added here when its layout is added or restyled.
  */
 import { answerDialog, describe, expect, giveItems, importFromPack, it, makeActor, renderSheet, waitFor } from "./harness.js";
-import { itemForm, BUILDING, builderWindow, change, click, featTreeBuilder, frames, makePlayer, openTab, openWindow, redraw, setEditMode } from "./helpers.js";
+import { itemForm, BUILDING, builderWindow, change, click, featTreeBuilder, frames, makePlayer, openTab, openWindow, redraw, setEditMode, setSides } from "./helpers.js";
 import { auditLayout } from "./layout-audit.js";
 import { windowId } from "../../module/apps/AgentBuilder.js";
 import { CatalogBrowser } from "../../module/apps/CatalogBrowser.js";
@@ -124,47 +124,140 @@ describe("layout", () => {
 		expect(measured.get("line") ?? 0, "rows measured").toBeGreaterThan(10);
 	}, BUILDING);
 
-	// The GC's campaign setup: its fields, the ready-made names' chips and the footer's buttons.
-	it("the campaign setup window", async () => {
-		const { CampaignSetupApp } = await import("../../module/apps/CampaignSetupApp.js");
-		await CampaignSetupApp.open();
-		const app = await waitFor(() => CampaignSetupApp.instance?.rendered && CampaignSetupApp.instance, { message: "the setup window" });
-		const findings = auditLayout(app.element).map((finding) => ({ ...finding, path: `campaign setup: ${finding.path}` }));
-		const kinds = auditLayout(app.element, { all: true }).map(({ kind }) => kind);
-		await app.close({ animate: false });
+	// The GC's campaign setup, on Game Control's Campaign page: its fields, the ready-made names' chips, the season's
+	// qualities and their button, and the historical quality's year with its money note, at the toolkit's opening width
+	// and its narrowest.
+	it("Game Control's Campaign page, its Organization's list open", async () => {
+		const before = game.settings.get(SYSTEM_ID, "campaign");
+		await game.settings.set(SYSTEM_ID, "campaign", { qualities: ["gritty", "eliteOps", "historical"], year: 1940 });
+		const sheet = await game.system.api.openGmToolkit("campaign");
+		const findings = [];
+		const kinds = [];
+		try {
+			const page = await waitFor(() => sheet?.rendered && sheet.element.querySelector(".tab[data-tab=campaign].active [data-quality]")?.closest(".tab"), { message: "the Campaign page" });
+			for (const width of [820, 480]) {
+				sheet.setPosition({ width });
+				await frames();
+				findings.push(...auditLayout(page).map((finding) => ({ ...finding, path: `campaign page ${width}: ${finding.path}` })));
+				kinds.push(...auditLayout(page, { all: true }).map(({ kind }) => kind));
+				// The list opens under its field, wholly on the screen, and scrolls only up and down.
+				page.querySelector(".spycraft-combo__toggle").click();
+				const list = await waitFor(() => page.querySelector(".spycraft-combo__list:popover-open"), { message: "the list open" });
+				const field = page.querySelector("[data-campaign-name=organization]").getBoundingClientRect();
+				const box = list.getBoundingClientRect();
+				expect(box.top >= field.bottom && box.bottom <= window.innerHeight, `the list under its field at ${width}`).toBe(true);
+				expect(list.scrollWidth <= list.clientWidth, `the list doesn't scroll sideways at ${width}`).toBe(true);
+				page.querySelector(".spycraft-combo__toggle").click();
+				await waitFor(() => !list.matches(":popover-open"), { message: "the list shut" });
+			}
+		} finally {
+			sheet.setPosition({ width: 820 });
+			sheet.changeTab("agents", "primary", { force: true });
+			await sheet.close({ animate: false });
+			await game.settings.set(SYSTEM_ID, "campaign", before);
+		}
 		expect(findings, listed(findings)).toEqual([]);
-		expect(kinds.filter((kind) => kind === "chip").length, "the chips measured").toBeGreaterThan(10);
+		// The two quality tags and the button, at both widths, and the Organization's arrow beside its field.
+		expect(kinds.filter((kind) => kind === "chip").length, "the chips measured").toBeGreaterThanOrEqual(4);
 	});
 
-	// The season's campaign qualities: the genre bank's select and buttons, every quality's tick, name and tag pills on
-	// one line, a conflict's warning, and the foot's year field beside Save. A historical season with a year, and two
-	// qualities that contradict each other, so the money note and the warning are drawn too.
+	// The season's campaign qualities: the genre bank's select and buttons, a chip for each quality ticked, every
+	// quality a cell in a grid of several columns (its tick, icon, name and XP pill on a line, its tags, and its
+	// description), a conflict's warning, and the foot's XP beside Save. Two qualities that contradict each other, so the
+	// warning is drawn too. Bleak's description stands in for an import (invented words, never the book's), with its
+	// paragraphs kept.
 	it("the campaign qualities window", async () => {
 		const { setSetting } = await import("./helpers.js");
 		await setSetting("campaign", { qualities: ["historical", "bleak", "spirited"], year: 1940 });
+		setBookTextForTests({}, {
+			qualities: { bleak: "Stand-in words for a test.\n\nA second paragraph of them." },
+			genres: { horror: "Stand-in words for a genre's opening, in place of an import." }
+		});
 		try {
 			await game.system.api.openCampaign();
 			const app = await openWindow(`${SYSTEM_ID}-campaign-qualities`);
 			expect(app.element.querySelector(".spycraft-hint--bad"), "the conflict's warning").toBeTruthy();
-			expect(app.element.querySelector(".spycraft-campaign__money"), "the money note").toBeTruthy();
 			const findings = auditLayout(app.element).map((finding) => ({ ...finding, path: `campaign qualities: ${finding.path}` }));
 			const kinds = auditLayout(app.element, { all: true }).map(({ kind }) => kind);
-			// The audit reads a tick only beside its holder's own words. Here the name is a span of its own, trimmed to its
-			// capitals so it shares a middle with the tags, so its box is its capitals: the tick sits on that box's middle.
+			// The audit holds each cell's tick, title and XP pill to one middle (a grid that centres its rows), and the name
+			// and its notes beside it (the title's row). Here: the icon is drawn beside them, and the description stands
+			// under them all.
 			const rows = [...app.element.querySelectorAll(".spycraft-campaign__quality")];
+			const cell = (row, kind, off) => findings.push({ kind, path: `campaign qualities: a quality's ${kind}`, text: row.textContent.trim().slice(0, 30), off: Math.round(off * 10) / 10 });
+			const middle = (rect) => (rect.top + rect.bottom) / 2;
+			let beside = 0;
 			for (const row of rows) {
-				const tick = row.querySelector("input[type=checkbox]").getBoundingClientRect();
-				const name = row.querySelector(".spycraft-campaign__name").getBoundingClientRect();
-				const off = Math.round(((name.top + name.bottom) / 2 - (tick.top + tick.bottom) / 2) * 10) / 10;
-				if (Math.abs(off) > 1.5) findings.push({ kind: "tick", path: "campaign qualities: a quality's tick", text: row.textContent.trim().slice(0, 30), off });
+				const name = row.querySelector(".spycraft-campaign__title").getBoundingClientRect();
+				const tags = row.querySelector(".spycraft-campaign__tags")?.getBoundingClientRect();
+				const nameOnly = row.querySelector(".spycraft-campaign__name").getBoundingClientRect();
+				if (tags && Math.abs(middle(tags) - middle(nameOnly)) < 2) beside++;
+				const xp = row.querySelector(".spycraft-campaign__xp").getBoundingClientRect();
+				const icon = row.querySelector(".spycraft-campaign__icon");
+				const iconBox = icon.getBoundingClientRect();
+				if (!/qualities\/\w+\.svg/.test(getComputedStyle(icon).maskImage) || iconBox.height < 24) cell(row, "icon", 0);
+				const text = row.querySelector(".spycraft-campaign__text").getBoundingClientRect();
+				const above = Math.max(iconBox.bottom, xp.bottom, name.bottom);
+				if (text.top < above + 2 || text.height < 10) cell(row, "description under its line", text.top - above);
 			}
+			const columns = new Set(rows.map((row) => Math.round(row.getBoundingClientRect().left))).size;
+			const bleak = app.element.querySelector("input[data-quality=bleak]").closest("label");
+			expect(bleak.querySelector(".spycraft-campaign__text").textContent, "the imported description").toContain("A second paragraph");
+			expect(bleak.querySelector(".spycraft-campaign__text").getClientRects().length > 0 && bleak.querySelector(".spycraft-campaign__text").offsetHeight, "its paragraphs kept").toBeGreaterThan(30);
+			// A chip for each tick, in the cells' order; pressing one unticks its cell and drops it.
+			const chips = () => [...app.element.querySelectorAll("[data-campaign-chosen] .spycraft-campaign__chip")].map((chip) => chip.dataset.quality);
+			expect(chips().sort(), "the chips").toEqual(["bleak", "historical", "spirited"]);
+			app.element.querySelector("[data-campaign-chosen] [data-quality=spirited]").click();
+			await waitFor(() => chips().length === 2, { message: "the chip to go" });
+			expect(app.element.querySelector("input[data-quality=spirited]").checked, "spirited unticked").toBe(false);
+			app.element.querySelector("input[data-quality=gritty]").click();
+			await waitFor(() => chips().includes("gritty"), { message: "a chip for a new tick" });
+
+			// The By genre tab: a card per genre, a chip per quality it suggests, pressed while it's ticked, each with its
+			// description as its hint. Pressing one ticks its cell; Add all ticks the rest, and a conflict it makes shows at once.
+			app.element.querySelector("[data-action=tab][data-tab=genres]").click();
+			const genres = app.element.querySelector("[data-panel=genres]");
+			await waitFor(() => genres.classList.contains("active") && !app.element.querySelector("[data-panel=qualities]").classList.contains("active"), { message: "the genres tab shown" });
+			findings.push(...auditLayout(app.element).map((finding) => ({ ...finding, path: `campaign qualities, by genre: ${finding.path}` })));
+			kinds.push(...auditLayout(genres, { all: true }).map(({ kind }) => kind));
+			const genreChips = [...genres.querySelectorAll(".spycraft-campaign__genre-chip")];
+			expect(genres.querySelectorAll(".spycraft-campaign__genre").length, "a card per genre").toBe(11);
+			expect(genreChips.length, "a chip per suggestion").toBe(50);
+			expect(genreChips.every((chip) => chip.dataset.tooltip?.length > 10), "every chip's description").toBe(true);
+			const horror = genres.querySelector("[data-genre=horror]");
+			// Each card's first paragraph, the import's (horror's stand-in) or ours, with its page, between the head and chips.
+			expect(horror.querySelector(".spycraft-campaign__genre-text").textContent, "the imported paragraph").toContain("Stand-in words for a genre");
+			expect(horror.querySelector(".spycraft-campaign__genre-text").textContent, "its page").toContain("p416");
+			for (const card of genres.querySelectorAll(".spycraft-campaign__genre")) {
+				const text = card.querySelector(".spycraft-campaign__genre-text");
+				const head = card.querySelector(".spycraft-campaign__genre-head").getBoundingClientRect();
+				const chipsBox = card.querySelector(".spycraft-campaign__genre-chips").getBoundingClientRect();
+				const box = text?.getBoundingClientRect();
+				if (!box || box.height < 10 || !text.querySelector(".spycraft-campaign__page-ref") || box.top < head.bottom || box.bottom > chipsBox.top) {
+					findings.push({ kind: "genre paragraph", path: `campaign qualities, by genre: ${card.dataset.genre}`, text: text?.textContent.slice(0, 30) ?? "", off: 0 });
+				}
+			}
+			expect(horror.querySelector("[data-quality=bleak]").getAttribute("aria-pressed"), "a ticked quality pressed").toBe("true");
+			horror.querySelector("[data-quality=fragile]").click();
+			await waitFor(() => app.element.querySelector("input[data-quality=fragile]").checked, { message: "a chip ticking its cell" });
+			expect(chips(), "its Selected chip").toContain("fragile");
+			expect(app.element.querySelector(".spycraft-hint--bad"), "no conflict yet").toBe(null);
+			horror.querySelector("[data-action=applyGenre]").click();
+			await waitFor(() => app.element.querySelector("input[data-quality=tense]").checked, { message: "Add all ticking the rest" });
+			expect(app.element.querySelector("input[data-quality=fastGrowth]").checked, "every one ticked").toBe(true);
+			app.element.querySelector("[data-panel=genres] [data-genre=lightHearted] [data-quality=bulletproof]").click();
+			await waitFor(() => app.element.querySelector("[data-campaign-conflicts] .spycraft-hint--bad"), { message: "the conflict a chip makes, at once" });
 			await app.close({ animate: false });
 			expect(findings, listed(findings)).toEqual([]);
-			// Every quality's XP pill and tick were measured, not skipped.
+			// Every quality's XP pill and tick were measured, not skipped, in more than one column, with the Selected chips
+			// and every genre's chips (60 + 3 + 50).
 			expect(rows.length, "the qualities listed").toBe(60);
-			expect(kinds.filter((kind) => kind === "chip").length, "the pills measured").toBeGreaterThan(59);
-			expect(kinds.filter((kind) => kind === "field").length, "the controls beside a field measured").toBeGreaterThan(2);
+			expect(columns, "the grid's columns").toBeGreaterThanOrEqual(3);
+			expect(beside, "the notes beside their names, where they fit").toBeGreaterThan(20);
+			expect(kinds.filter((kind) => kind === "chip").length, "the pills measured").toBeGreaterThan(112);
+			expect(kinds.filter((kind) => kind === "line").length, "the chips' rows and the cells' lines measured").toBeGreaterThan(60);
+			expect(kinds.filter((kind) => kind === "tick").length, "every cell's tick measured").toBeGreaterThanOrEqual(60);
 		} finally {
+			forgetBookText();
 			await setSetting("campaign", { qualities: [], year: null });
 		}
 	});
@@ -519,7 +612,7 @@ describe("layout", () => {
 	}, BUILDING);
 
 	// The agent sheets' tools, once the title bar's menu (M190): the Classic record's row under its Action Dice, and the
-	// agent file's row atop its Field tab. The drained-level buttons are the GC Toolkit's (M191).
+	// agent file's row atop its Field tab. The drained-level buttons are Game Control's (M191).
 	it("the agent sheets' tool rows (M190)", async () => {
 		const agent = await makeActor("agent", { name: "Layout Tools" });
 		await agent.update({ "system.drained": 1 });
@@ -1013,9 +1106,9 @@ describe("layout", () => {
 		expect(Math.abs(off.y), `the edit icon sits ${off.y}px off the button's middle down`).toBeLessThan(1);
 	}, BUILDING);
 
-	// The Settings page runs each group down two columns where it's wide enough, as on the agent sheet, and keeps to one
-	// in the GC Toolkit's narrower window. The every-tab sweeps above measure its rows at both widths.
-	it("the Settings page's columns on the agent sheet and the GC Toolkit", async () => {
+	// The Settings page runs each group's sections down two columns where it's 46rem wide or more: on the agent sheet, and
+	// in Game Control's window at its first 820px too. The every-tab sweeps above measure its rows.
+	it("the Settings page's columns on the agent sheet and Game Control", async () => {
 		const columns = (sheet) => {
 			const group = sheet.element.querySelector(".spycraft-settings__group[data-settings-group=table]");
 			return new Set([...group.querySelectorAll(".spycraft-settings__row")].map((row) => Math.round(row.getBoundingClientRect().left))).size;
@@ -1031,7 +1124,7 @@ describe("layout", () => {
 		const toolkit = await game.system.api.openGmToolkit();
 		await waitFor(() => toolkit?.rendered, { message: "the toolkit" });
 		await openTab(toolkit, "settings");
-		expect(columns(toolkit), "the toolkit's columns").toBe(1);
+		expect(columns(toolkit), "the toolkit's columns").toBe(2);
 		await toolkit.close({ animate: false });
 		expect(findings, listed(findings)).toEqual([]);
 	}, BUILDING);
@@ -1183,12 +1276,11 @@ describe("layout", () => {
 		let app = await shown(infiltration.id, "[data-action=endStayInside]");
 		// The parts M123 adds: the stage's buttons, the tabs, and the drawer's fields. The strategy cards and the board's
 		// facts are older, measured there apart (see M123's ROADMAP entry).
-		const added = (where) => { for (const part of app.element.querySelectorAll(".spycraft-conflict__stage-foot, .spycraft-conflict__tabs, .spycraft-conflict__drawer > summary, [data-path]")) audit(where, part.closest(".form-group") ?? part); };
+		const added = (where) => { for (const part of app.element.querySelectorAll(".spycraft-conflict__rail, .spycraft-conflict__tabs, [data-path]")) audit(where, part.closest(".form-group") ?? part); };
 		added("ended infiltration");
 		await conflictAction("endStayInside", { id: infiltration.id });
 		app = await shown(infiltration.id, "[data-action=seekBenefit]");
-		const drawer = app.element.querySelector("details.spycraft-conflict__drawer");
-		if (drawer) drawer.open = true;
+		app.showControls();
 		await waitFor(() => app.element.querySelector("[data-path='setup.posting']"), { message: "the posting select" });
 		added("infiltrator inside");
 		const { setSetting, setting } = await import("./helpers.js");
@@ -1204,14 +1296,12 @@ describe("layout", () => {
 		const [hacker, sysop, cop, suspect] = await Promise.all([makeActor("agent"), makeActor("agent"), makeActor("agent"), makeActor("agent")]);
 		const hack = await start("hacking", hacker, sysop);
 		app = await shown(hack.id, "[data-action=startTransfer]");
-		const hackDrawer = app.element.querySelector("details.spycraft-conflict__drawer");
-		if (hackDrawer) hackDrawer.open = true;
+		app.showControls();
 		await waitFor(() => app.element.querySelector("[data-path='combat']"), { message: "the hack's combat select" });
 		added("a hack");
 		const interrogation = await start("interrogation", cop, suspect);
 		app = await shown(interrogation.id, "[data-action=inflict]");
-		const askDrawer = app.element.querySelector("details.spycraft-conflict__drawer");
-		if (askDrawer) askDrawer.open = true;
+		app.showControls();
 		await waitFor(() => app.element.querySelector("[data-path='setup.incentives.money']"), { message: "the incentive ticks" });
 		added("an interrogation");
 		await app.close({ animate: false });
@@ -1273,7 +1363,7 @@ describe("layout", () => {
 		const infiltration = await game.system.api.startConflict({ type: "infiltration", name: "Layout ending", sides: { a: { actors: [leader.uuid] }, b: { actors: [organization.uuid] } } });
 		await conflictAction("end", { id: infiltration.id, winner: "a" });
 		app = await shown(infiltration.id, "[data-action=passEnding]");
-		audit("an unsettled ending's buttons", app.element.querySelector(".spycraft-conflict__stage-foot"));
+		audit("an unsettled ending's buttons", app.element.querySelector(".spycraft-conflict__rail"));
 		audit("the tabs' marks", app.element.querySelector(".spycraft-conflict__tabs"));
 		await app.close({ animate: false });
 		const card = await waitFor(() => ui.chat?.element?.querySelector(".spycraft-conflict-card__foot"), { message: "a conflict card's Open the conflict" });
@@ -1282,10 +1372,9 @@ describe("layout", () => {
 		expect(measured, "the M160 pieces").toBeGreaterThan(5);
 	}, BUILDING);
 
-	// The book's conflict pictures (a stand-in image): the tracker's title row beside its picture, the new-conflict
-	// dialog's type and name beside the type's picture, and a conflict card's header. The title stands no taller than
-	// the picture needs.
-	it("the book's conflict pictures in the tracker, the dialog and the card", async () => {
+	// The book's conflict pictures (a stand-in image): the new-conflict dialog's type and name beside the type's picture,
+	// and a conflict card's header. The tracker has none (M199).
+	it("the book's conflict pictures in the dialog and the card", async () => {
 		const { ConflictTracker } = await import("../../module/apps/ConflictTracker.js");
 		const { setBookArtForTests } = await import("../../module/importer/book-art.js");
 		const { postConflictCard } = await import("../../module/actions/conflict/run.js");
@@ -1297,28 +1386,10 @@ describe("layout", () => {
 		const audit = (where, element) => {
 			for (const { kind } of measure(findings, where, element)) kinds.set(kind, (kinds.get(kind) ?? 0) + 1);
 		};
-		const shown = async (id, selector) => {
-			await ConflictTracker.show(id);
-			return waitFor(() => {
-				const app = foundry.applications.instances.get(`${SYSTEM_ID}-conflicts`);
-				return app?.rendered && app.selected === id && app.element?.querySelector(selector) ? app : null;
-			}, { message: selector });
-		};
 		forgetBookText();
 		try {
-			const plain = getConflict((await game.system.api.startConflict({ type: "chase", name: "Layout art plain", sides: { a: { actors: [hunter.uuid] }, b: { actors: [quarry.uuid] } } })).id);
-			let app = await shown(plain.id, ".spycraft-conflict__title");
-			const plainHeight = app.element.querySelector(".spycraft-conflict__title").getBoundingClientRect().height;
 			await setBookArtForTests({ "conflict.chase": art, "conflict.manhunt": art });
 			const pictured = getConflict((await game.system.api.startConflict({ type: "chase", name: "Layout art pictured", sides: { a: { actors: [hunter.uuid] }, b: { actors: [quarry.uuid] } } })).id);
-			app = await shown(pictured.id, ".spycraft-conflict__title--art .spycraft-conflict__art");
-			const picture = app.element.querySelector(".spycraft-conflict__art");
-			await waitFor(() => picture.complete && picture.naturalWidth, { message: "the stand-in picture loaded" });
-			const title = app.element.querySelector(".spycraft-conflict__title");
-			expect(title.getBoundingClientRect().height, "the title no taller than its picture needs")
-				.toBeLessThanOrEqual(Math.max(plainHeight, picture.getBoundingClientRect().height) + 1);
-			audit("the tracker's title with its picture", title);
-			await app.close({ animate: false });
 			await postConflictCard(pictured, { title: "Layout art card", lines: [{ text: "Layout art card" }] });
 			const card = await waitFor(() => [...(ui.chat?.element?.querySelectorAll(".spycraft-conflict-card__header--art") ?? [])].at(-1), { message: "a conflict card with its picture" });
 			audit("a conflict card's header with its picture", card);
@@ -1335,7 +1406,7 @@ describe("layout", () => {
 			forgetBookText();
 		}
 		expect(findings, listed(findings)).toEqual([]);
-		expect([...kinds.values()].reduce((sum, count) => sum + count, 0), "the pieces measured").toBeGreaterThan(2);
+		expect([...kinds.values()].reduce((sum, count) => sum + count, 0), "the pieces measured").toBeGreaterThan(1);
 	}, BUILDING);
 
 	// Every kind of item's sheet, to read and to edit (M194), on an agent and from the compendium, so a class's table and
@@ -1408,8 +1479,8 @@ describe("layout", () => {
 	});
 
 	// The book's diagrams (stand-in pictures): an area card's two buttons under its deviation, the blast dialog's button,
-	// and the GC Toolkit's Diagrams row of pills.
-	it("the book's diagram buttons on an area card, the blast dialog and the GC Toolkit", async () => {
+	// and Game Control's Diagrams row of pills.
+	it("the book's diagram buttons on an area card, the blast dialog and Game Control", async () => {
 		const { setBookArtForTests, bookArtButton, diagramLink } = await import("../../module/importer/book-art.js");
 		const { formDialog } = await import("../../module/actions/check.js");
 		const { templatePath } = await import("../../module/system-id.js");
@@ -1445,7 +1516,7 @@ describe("layout", () => {
 			const sheet = await game.system.api.openGmToolkit();
 			await sheet.render();
 			// An earlier test may have left the toolkit on another page.
-			sheet.changeTab("main", "primary");
+			sheet.changeTab("conflicts", "primary");
 			const row = await waitFor(() => sheet.rendered && sheet.element.querySelector(".spycraft-gm-toolkit__diagram-list")?.checkVisibility()
 				&& sheet.element.querySelector(".spycraft-gm-toolkit__diagram-list"), { message: "the toolkit's diagrams in sight" });
 			audit("the toolkit's diagrams", row.closest("section"));
@@ -1480,11 +1551,7 @@ describe("layout", () => {
 			audit("the dialog's candidates", element.querySelector(".spycraft-new-conflict__candidates"));
 			element.querySelector("[name=quiet]").checked = true;
 			element.querySelector("[name=name]").value = "Layout quiet";
-			for (const row of element.querySelectorAll(".spycraft-new-conflict__candidates li")) {
-				const select = row.querySelector("select");
-				if (row.dataset.name === hunter.name) select.value = "predator";
-				if (row.dataset.name === quarry.name) select.value = "prey";
-			}
+			setSides(element, { [hunter.name]: "predator", [quarry.name]: "prey" });
 		});
 		const id = await ConflictTracker.startNew();
 		await conflictAction("patch", { id, path: "note", value: "Layout: the GC's note" });
@@ -1496,7 +1563,7 @@ describe("layout", () => {
 			return shown?.rendered && shown.element?.querySelector("[data-action=tellPrey]") && shown.element.querySelector(".spycraft-conflict__ended") ? shown : null;
 		}, { message: "Tell the Prey and the ended list" });
 		app.element.querySelector(".spycraft-conflict__ended").open = true;
-		app.element.querySelector(".spycraft-conflict__drawer").open = true;
+		app.showControls();
 		audit("the tabs and the ended list", app.element.querySelector(".spycraft-conflict__tabs"));
 		audit("the board's facts", app.element.querySelector(".spycraft-conflict__facts"));
 		audit("the drawer's controls", app.element.querySelector(".spycraft-conflict__controls"));
@@ -1513,8 +1580,34 @@ describe("layout", () => {
 		expect(measured, "the M161 pieces").toBeGreaterThan(5);
 	}, BUILDING);
 
-	// What M162 adds: the board's title row with Undo last step and the guide's "?", the Lead bar's start mark and last
-	// move, the strip of rounds with one opened, the face-off stacked in a narrow window, and an agent's Strategies.
+	// What M200 adds: the dialog asking what each side uses, every row of it shown.
+	it("what a conflict's sides are using (M200)", async () => {
+		const { askUsing } = await import("../../module/apps/conflict-using.js");
+		const [hunter, quarry] = await Promise.all([makeActor("agent", { name: "Layout using hunter" }), makeActor("agent", { name: "Layout using quarry" })]);
+		const car = await makeActor("vehicle", { name: "Layout using car", system: { vehicleType: "standardGround", mph: "50/100" } });
+		const findings = [];
+		let measured = 0;
+		for (const [type, pick] of [["chase", { "a.vehicle": car.uuid, "b.vehicle": "unlisted" }], ["hacking", { "a.computer": "other", "b.computer": "" }]]) {
+			answerDialog(async (dialog, element) => {
+				for (const [name, value] of Object.entries(pick)) {
+					const select = element.querySelector(`[name="${name}"]`);
+					select.value = value;
+					select.dispatchEvent(new Event("change", { bubbles: true }));
+				}
+				await frames();
+				measured += measure(findings, type, element).length;
+				// Only looked at: closed, with nothing left for the harness to press.
+				await dialog.close({ animate: false });
+				element.replaceChildren();
+			});
+			expect(await askUsing(type, { sides: { a: { actors: [hunter.uuid] }, b: { actors: [quarry.uuid] } } }), type).toBe(null);
+		}
+		expect(findings, listed(findings)).toEqual([]);
+		expect(measured, "the M200 pieces").toBeGreaterThan(5);
+	}, BUILDING);
+
+	// What M162 adds: the board's title row with Undo last step and the guide's "?", the Lead bar's arrow for its
+	// last move, the strip of rounds with one opened, the face-off stacked in a narrow window, and an agent's Strategies.
 	it("the conflict tracker's record, undo and teaching (M162)", async () => {
 		const { conflictAction, getConflict, sideAdvantages, sideStrategies } = await import("../../module/actions/conflict.js");
 		const { ConflictTracker } = await import("../../module/apps/ConflictTracker.js");
@@ -1566,7 +1659,22 @@ describe("layout", () => {
 		app.element.querySelector(".spycraft-conflict__record [data-action=showRecord]").click();
 		app = await shown(id, ".spycraft-conflict__record-shown");
 		audit("the title row with Undo and ?", app.element.querySelector(".spycraft-conflict__title-row"));
-		audit("the Lead bar with its start mark", app.element.querySelector(".spycraft-conflict__leadbar"));
+		audit("the Lead bar with its arrow", app.element.querySelector(".spycraft-conflict__leadbar"));
+		for (const motion of app.element.querySelector(".spycraft-conflict__leadbar").getAnimations({ subtree: true })) motion.finish();
+		// Each number in the middle of its cell, measured by the audit as a bar of cells.
+		const track = app.element.querySelector(".spycraft-conflict__track");
+		const bar = track.getBoundingClientRect();
+		expect(auditLayout(track.parentElement, { all: true }).filter(({ kind }) => kind === "cell").length, "the Lead bar's cells measured").toBe(11);
+		// The arrow over the bar ends in the middle of the Lead's cell, and stands clear of the bar and the line above it.
+		const arrow = app.element.querySelector(".spycraft-conflict__arrow");
+		expect(arrow, "the Lead's arrow").toBeTruthy();
+		const shaft = arrow.getBoundingClientRect();
+		const here = track.querySelector(".spycraft-conflict__cell--here").getBoundingClientRect();
+		const tip = arrow.classList.contains("spycraft-conflict__arrow--back") ? shaft.left : shaft.right;
+		expect(Math.abs(tip - (here.left + here.right) / 2) <= 2, "the arrow's tip over the Lead").toBe(true);
+		expect(shaft.bottom + 5 <= bar.top, "the arrow's head over the bar").toBe(true);
+		const ends = app.element.querySelector(".spycraft-conflict__ends").getBoundingClientRect();
+		expect(shaft.top - 5 >= ends.bottom, "the arrow's head under the names").toBe(true);
 		audit("the strip of rounds", app.element.querySelector(".spycraft-conflict__record"));
 		await app.close({ animate: false });
 		const agent = await makeActor("agent", { name: "Layout practice" });
@@ -1581,6 +1689,164 @@ describe("layout", () => {
 		await conflictAction("delete", { id });
 		expect(findings, listed(findings)).toEqual([]);
 		expect(measured, "the M162 pieces").toBeGreaterThan(5);
+	}, BUILDING);
+
+	// What M199 makes of the Dramatic Conflicts window: the workspace and the rail under the board, and the GC's controls
+	// in the workspace's place.
+	it("the conflict window's workspace and rail (M199)", async () => {
+		const { conflictAction, getConflict, sideStrategies } = await import("../../module/actions/conflict.js");
+		const { ConflictTracker } = await import("../../module/apps/ConflictTracker.js");
+		const { setSetting, setting } = await import("./helpers.js");
+		const [hunter, quarry] = await Promise.all([makeActor("agent", { name: "Layout rail hunter" }), makeActor("agent", { name: "Layout rail quarry" })]);
+		const findings = [];
+		const counts = {};
+		const audit = (where, element) => {
+			expect(element, where).toBeTruthy();
+			counts[where] = measure(findings, where, element).length;
+			expect(counts[where], `${where}: pieces measured`).toBeGreaterThan(0);
+		};
+		const shown = async (id, selector) => {
+			await ConflictTracker.show(id);
+			return waitFor(() => {
+				const found = foundry.applications.instances.get(`${SYSTEM_ID}-conflicts`);
+				return found?.rendered && found.selected === id && found.element?.querySelector(selector) ? found : null;
+			}, { message: selector });
+		};
+		// Wholly inside the window's body, with nothing scrolled.
+		const inView = (app, selector) => {
+			const element = app.element.querySelector(selector);
+			expect(element?.checkVisibility(), `${selector} shown`).toBe(true);
+			const box = element.getBoundingClientRect();
+			const body = app.element.querySelector(".window-content").getBoundingClientRect();
+			expect(box.top >= body.top && box.bottom <= body.bottom && box.right <= body.right, `${selector} in view: ${box.top}–${box.bottom} in ${body.top}–${body.bottom}`).toBe(true);
+		};
+		const sized = async (app, width, height) => {
+			app.setPosition({ width, height });
+			await frames();
+		};
+		const store = async (id, change) => {
+			const all = foundry.utils.deepClone(setting("conflicts"));
+			change(all[id]);
+			await setSetting("conflicts", all);
+		};
+		for (const old of Object.keys(setting("conflicts") ?? {})) await conflictAction("delete", { id: old });
+		await setSetting("conflictAutoAdvance", false);
+		const { id } = await game.system.api.startConflict({ type: "chase", sides: { a: { actors: [hunter.uuid] }, b: { actors: [quarry.uuid] } } });
+		let app = await shown(id, ".spycraft-conflict__rail [data-action=reveal]");
+		expect(app.element.querySelector(".spycraft-conflict__tabs").checkVisibility(), "one conflict has no tabs").toBe(false);
+		for (const side of ["a", "b"]) {
+			const option = sideStrategies(getConflict(id), side).find((entry) => entry.met !== false);
+			await conflictAction("pick", { id, side, strategy: option.strategy.key });
+		}
+		app = await shown(id, ".spycraft-conflict__rail [data-action=reveal][data-main]");
+		await frames();
+		audit("choosing, the whole window", app.element);
+		audit("the rail while choosing", app.element.querySelector(".spycraft-conflict__rail"));
+		// The name and the round stand on one baseline.
+		const foot = (selector) => {
+			const element = app.element.querySelector(`.spycraft-conflict__title-words ${selector}`);
+			const mark = document.createElement("span");
+			mark.style.cssText = "display: inline-block; width: 1px; height: 0";
+			element.append(mark);
+			const { bottom } = mark.getBoundingClientRect();
+			mark.remove();
+			return bottom;
+		};
+		expect(Math.abs(foot("h2") - foot("p > span")), "the name and the round on one line").toBeLessThanOrEqual(1);
+		// A side's card shows its hand, the GC's controls out of the way and the focus kept.
+		const back = (side) => `.spycraft-strategy-card--back[data-side=${side}] [data-action=showHand]`;
+		for (const side of ["b", "a"]) {
+			app.showControls(true);
+			app.element.querySelector(back(side)).click();
+			await waitFor(() => app.element.querySelector(`.spycraft-conflict__hand[data-side=${side}]`)?.checkVisibility()
+				&& document.activeElement === app.element.querySelector(back(side)), { message: `side ${side}'s hand` });
+			expect(app.element.querySelectorAll(".spycraft-strategy-card--shown").length, "one side marked").toBe(1);
+			expect(app.element.querySelector(back(side)).getAttribute("aria-pressed")).toBe("true");
+			audit(`side ${side} on show`, app.element);
+		}
+		audit("a hand's head", app.element.querySelector(".spycraft-conflict__hand:not([hidden]) .spycraft-conflict__hand-head"));
+		audit("a card in the hand", app.element.querySelector(".spycraft-conflict__hand:not([hidden]) .spycraft-strategy-card"));
+		for (const [width, height] of [[1040, 720], [780, 600]]) {
+			await sized(app, width, height);
+			const cards = app.element.querySelector(".spycraft-conflict__hand:not([hidden]) > .spycraft-conflict__work-body");
+			expect(cards.clientHeight, `room for the cards at ${width}×${height}`).toBeGreaterThan(80);
+			expect(cards.scrollHeight, `the cards scroll at ${width}×${height}`).toBeGreaterThan(cards.clientHeight);
+			inView(app, ".spycraft-conflict__cta");
+			inView(app, "[data-action=reveal]");
+		}
+		// A card whose requirement can't be told: its dashed edge, its band and its words with a hint.
+		await store(id, (conflict) => {
+			Object.assign(conflict.sides.a.stats, { acceleration: null, turning: null });
+			Object.assign(conflict.sides.b.stats, { acceleration: null, turning: null });
+		});
+		app = await shown(id, ".spycraft-conflict__hand:not([hidden]) .spycraft-strategy-card--unknown .spycraft-strategy-card__requires .spycraft-strategy-card__hinted");
+		audit("a card the GC judges", app.element.querySelector(".spycraft-conflict__hand:not([hidden]) .spycraft-strategy-card--unknown"));
+		// A narrow window: the rail over the workspace, and nothing sideways.
+		await sized(app, 420, 720);
+		const rail = app.element.querySelector(".spycraft-conflict__rail").getBoundingClientRect();
+		expect(rail.bottom, "the rail above the workspace").toBeLessThanOrEqual(app.element.querySelector(".spycraft-conflict__stage").getBoundingClientRect().top + 1);
+		const body = app.element.querySelector(".window-content");
+		expect(body.scrollWidth, "nothing sideways").toBeLessThanOrEqual(body.clientWidth);
+		audit("the narrow window", app.element);
+		await sized(app, 1040, 720);
+
+		await store(id, (conflict) => {
+			conflict.strategies = { a: "goGoGo", b: "goGoGo" };
+			conflict.step = "roll";
+		});
+		app = await shown(id, ".spycraft-conflict__faceoff");
+		audit("rolling, the whole window", app.element);
+		audit("the rail with the sides' Strategies", app.element.querySelector(".spycraft-conflict__rail"));
+		expect(app.element.querySelectorAll(".spycraft-conflict__side-lines li").length, "both sides").toBe(2);
+
+		await store(id, (conflict) => {
+			conflict.step = "advantages";
+			conflict.outcome = { winner: "a", margin: 6, advantages: 2 };
+		});
+		app = await shown(id, "[data-action=applyAdvantages]");
+		audit("the Advantages, the whole window", app.element);
+		audit("the picker's head", app.element.querySelector(".spycraft-conflict__picker > .spycraft-conflict__work-head"));
+		inView(app, "[data-action=applyAdvantages]");
+
+		// The GC's controls, with changes waiting.
+		await store(id, (conflict) => {
+			conflict.step = "outside";
+			conflict.changes = [{ id: "layoutRail", text: "Layout: a change still waiting", status: "" }];
+		});
+		app = await shown(id, ".spycraft-conflict__rail .spycraft-conflict__badge");
+		app.showControls();
+		await frames();
+		audit("the toggle and its badge", app.element.querySelector(".spycraft-conflict__rail-foot"));
+		audit("the controls, the whole window", app.element);
+		audit("the controls' head", app.element.querySelector(".spycraft-conflict__drawer-head"));
+		const sections = [...app.element.querySelectorAll(".spycraft-conflict__drawer-section")];
+		expect(sections.length, "Setup, the Predator and the Prey").toBe(3);
+		sections.forEach((section, index) => audit(`the controls' section ${index + 1}`, section));
+		expect(new Set(sections.map((section) => Math.round(section.getBoundingClientRect().top))).size, "one top edge").toBe(1);
+		audit("the controls' foot", app.element.querySelector(".spycraft-conflict__controls"));
+		expect(app.element.querySelector(".spycraft-conflict__stage").checkVisibility(), "the workspace gives its place").toBe(false);
+		await sized(app, 1040, 480);
+		const fields = app.element.querySelector(".spycraft-conflict__drawer-body");
+		expect(fields.scrollHeight, "the controls scroll").toBeGreaterThan(fields.clientHeight);
+		fields.scrollTop = 40;
+		expect(fields.scrollTop, "the controls scrolled").toBeGreaterThan(0);
+		inView(app, "[data-action=end]");
+		inView(app, "[data-action=delete]");
+		// A render keeps them open.
+		await app.render();
+		expect(app.element.querySelector(".spycraft-conflict__drawer").checkVisibility(), "open across a render").toBe(true);
+		app.element.querySelector(".spycraft-conflict__drawer-head [data-action=gcControls]").click();
+		await waitFor(() => !app.element.querySelector(".spycraft-conflict__drawer").checkVisibility(), { message: "the controls closed" });
+		expect(app.element.querySelector(".spycraft-conflict__stage").checkVisibility(), "the workspace back").toBe(true);
+
+		await conflictAction("delete", { id });
+		const empty = await waitFor(() => app.element.querySelector("[data-action=openToolkit]"), { message: "the way to the Toolkit" });
+		expect(empty.checkVisibility(), "the Toolkit's button shown").toBe(true);
+		await sized(app, 1040, 720);
+		audit("no conflict", app.element);
+		await app.close({ animate: false });
+		expect(findings, listed(findings)).toEqual([]);
+		expect(Object.keys(counts).length, "the pieces measured").toBeGreaterThan(15);
 	}, BUILDING);
 
 	// What M159 adds: a hack's setup with the terminal tick under Internal Access, the stage's seized devices, and an
@@ -1608,14 +1874,14 @@ describe("layout", () => {
 		await conflictAction("patch", { id: hack.id, path: "setup.access", value: "internal" });
 		await conflictAction("seizeDevice", { id: hack.id, side: "a", device: "Layout lobby camera" });
 		const opened = (app) => {
-			const drawer = app.element.querySelector("details.spycraft-conflict__drawer");
-			if (drawer) drawer.open = true;
+			app.showControls();
 			return app;
 		};
 		// Each field with the setup around it: a number field and its hint have no words beside them to hold to.
 		let app = opened(await shown(hack.id, "[data-path='setup.terminal']"));
 		audit("the terminal tick", app.element.querySelector("[data-path='setup.terminal']").closest(".spycraft-conflict__drawer-section"));
 		app = await shown(hack.id, ".spycraft-conflict__applied-box");
+		app.showControls(false);
 		audit("the seized devices", app.element.querySelector(".spycraft-conflict__applied-box"));
 		const interrogation = await game.system.api.startConflict({ type: "interrogation", name: "Layout offer", sides: { a: { actors: [cop.uuid] }, b: { actors: [owner.uuid] } } });
 		await conflictAction("patch", { id: interrogation.id, path: "setup.incentives.money", value: true });
@@ -1938,7 +2204,6 @@ describe("layout", () => {
 	// GC's windows and dialogs stand in columns, none of them near a screen tall, and stack them when narrow.
 	it("the roll dialogs' folds beside the fields, and the GC's windows in columns (M196)", async () => {
 		const { rollSkillCheck } = await import("../../module/actions/check.js");
-		const { GcDicePanel } = await import("../../module/apps/GcDicePanel.js");
 		const { GroupCheckApp } = await import("../../module/apps/GroupCheckApp.js");
 		const { RollRequestApp } = await import("../../module/apps/RollRequestApp.js");
 		const { askNewConflict } = await import("../../module/apps/conflict-start.js");
@@ -1988,7 +2253,8 @@ describe("layout", () => {
 		expect(seen.wide, "wider than tall with both open").toBe(true);
 		expect(seen.closed, "as it was").toEqual({ beside: "", width: seen.base });
 
-		for (const App of [GcDicePanel, GroupCheckApp, RollRequestApp]) {
+		// Game Control's Mission page, once the Action Dice window's, is measured with Game Control's pages.
+		for (const App of [GroupCheckApp, RollRequestApp]) {
 			const app = await App.open();
 			await waitFor(() => app.rendered && app.element.querySelector(".spycraft-form-columns"), { message: App.name });
 			await frames();
@@ -2159,10 +2425,10 @@ describe("layout", () => {
 		expect(measured.get("tick") ?? 0, "the found pictures' ticks").toBe(2);
 	}, BUILDING);
 
-	// The GC Toolkit's pages, with a premade agent holding dice in every place an agent keeps them, so the Agents
+	// Game Control's pages, with a premade agent holding dice in every place an agent keeps them, so the Agents
 	// panel's cards and the Action dice page's totals, notes and lists are drawn. The Intel files page has a drawer of
 	// three briefings: one not sent, one sent and read by the player, and one marked shown by hand, with a folder open.
-	it("the GC Toolkit's pages", async () => {
+	it("Game Control's pages", async () => {
 		const { setBriefingShown, transmitBriefing } = await import("../../module/actions/briefing.js");
 		const { asPlayer } = await import("./player.js");
 		const { conflictAction } = await import("../../module/actions/conflict.js");
@@ -2207,13 +2473,35 @@ describe("layout", () => {
 		const findings = [];
 		let measured = 0;
 		const intel = new Map();
-		const main = new Map();
+		const chips = new Map();
+		const tally = (id, element) => chips.set(id, auditLayout(element, { all: true }).filter(({ kind }) => kind === "chip").length);
+		// The banner's Threat Level chip, and the panel it drops with a step taken, so its reward line is drawn (M201).
+		const adjustmentBefore = game.settings.get(SYSTEM_ID, "threatAdjustment");
+		await game.settings.set(SYSTEM_ID, "threatAdjustment", 1);
+		const threat = await waitFor(() => sheet.element.querySelector(".spycraft-gm-toolkit__threat:has(.spycraft-gm-toolkit__threat-reward)"), { message: "the step's reward" });
+		tally("banner", sheet.element.querySelector(".spycraft-gm-toolkit__header"));
+		for (const width of [820, 480]) {
+			sheet.setPosition({ width });
+			await frames();
+			const panel = sheet.element.querySelector(".spycraft-gm-toolkit__threat");
+			panel.showPopover();
+			await frames();
+			tally("threat", panel);
+			measured += measure(findings, `the banner and its Threat Level at ${width}`, sheet.element.querySelector(".spycraft-gm-toolkit__header")).length;
+			const box = panel.getBoundingClientRect();
+			expect(box.left >= 0 && box.top >= 0 && box.right <= window.innerWidth && box.bottom <= window.innerHeight, `the panel on the screen at ${width}`).toBe(true);
+			const header = sheet.element.querySelector(".spycraft-gm-toolkit__header").getBoundingClientRect();
+			const last = sheet.element.querySelector(".spycraft-gm-toolkit__header > .spycraft-gm-toolkit__glyph:last-of-type").getBoundingClientRect();
+			expect(last.right, `the banner's glyphs inside it at ${width}`).toBeLessThanOrEqual(header.right);
+			panel.hidePopover();
+		}
+		sheet.setPosition({ width: 820 });
+		expect(threat.isConnected, "the panel measured is the one drawn").toBe(true);
+		await game.settings.set(SYSTEM_ID, "threatAdjustment", adjustmentBefore);
 		for (const { id } of sheet.constructor.TABS.primary.tabs) {
 			await openTab(sheet, id);
-			if (id === "main") {
-				await waitFor(() => sheet.element.querySelector(`[data-conflict-id="${chase.id}"]`), { message: "the chase's row" });
-				for (const { kind } of auditLayout(sheet.element, { all: true })) main.set(kind, (main.get(kind) ?? 0) + 1);
-			}
+			if (id === "conflicts") await waitFor(() => sheet.element.querySelector(`[data-conflict-id="${chase.id}"]`), { message: "the chase's row" });
+			if (["conflicts", "dice", "mission", "campaign"].includes(id)) tally(id, sheet.element.querySelector(`.tab[data-tab="${id}"]`));
 			if (id === "intel") {
 				// The sent briefing's folder laid open, once its read count has come in, so its facts, receipts and buttons are drawn.
 				const file = await waitFor(() => {
@@ -2235,9 +2523,15 @@ describe("layout", () => {
 		await agent.delete();
 		await folder.delete({ deleteSubfolders: true, deleteContents: true });
 		expect(findings, listed(findings)).toEqual([]);
-		// The Dramatic Conflicts panel's seven chips were measured beside the Threat Level's five steps, the Campaign
-		// panel's two quality tags and its button.
-		expect(main.get("chip") ?? 0, "the main page's chips").toBeGreaterThanOrEqual(15);
+		// The Threat Level's chip and its five steps, the Dramatic Conflicts panel's seven chips, the Campaign page's two
+		// quality tags and its button, and the Action dice and Mission pages' buttons.
+		expect(chips.get("banner"), "the banner's chip").toBeGreaterThanOrEqual(1);
+		expect(chips.get("threat"), "the Threat Level's steps").toBeGreaterThanOrEqual(5);
+		expect(chips.get("conflicts"), "the Conflicts page's chips").toBeGreaterThanOrEqual(7);
+		expect(chips.get("campaign"), "the Campaign page's chips").toBeGreaterThanOrEqual(3);
+		// The Action dice page's three labelled buttons and the Mission page's eighteen (M202).
+		expect(chips.get("dice"), "the Action dice page's buttons").toBeGreaterThanOrEqual(3);
+		expect(chips.get("mission"), "the Mission page's buttons").toBeGreaterThanOrEqual(18);
 		expect(measured, "pieces measured").toBeGreaterThan(10);
 		// The cabinet's chips (filters, the drawer's label and count, the folders' tabs, the receipts), its Shown ticks
 		// and its rows of an icon or a light beside words were measured, not skipped.
@@ -2246,41 +2540,53 @@ describe("layout", () => {
 		expect(intel.get("row") ?? 0, "the cabinet's icon rows").toBeGreaterThan(3);
 	}, BUILDING);
 
-	// The Action Dice window: the pool and its roll, the mission's and the scene's buttons, a logged-in player's agent and
-	// an absent player's, marked away.
-	it("the GC's Action Dice window", async () => {
+	// Game Control's Action dice and Mission pages (M202; once the Action Dice window): the pool and its roll, the
+	// mission's and the scene's buttons in two columns, a logged-in player's agent and an absent player's, marked away, in
+	// a dramatic scene with campaign qualities in play.
+	it("Game Control's Action dice and Mission pages", async () => {
 		const { givePlayer } = await import("./player.js");
+		const { closeGameControl, openGameControl } = await import("./helpers.js");
 		const agent = await premadeAgent();
 		await givePlayer(agent);
 		const absent = await makePlayer();
 		const away = await premadeAgent();
 		await away.update({ [`ownership.${absent.id}`]: CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER });
-		const panel = await game.system.api.openGcDice();
-		await waitFor(() => panel?.rendered && panel.element.querySelector(`[data-actor-id="${agent.id}"]`)
-			&& panel.element.querySelector(`[data-actor-id="${away.id}"] .spycraft-gc-dice__offline`), { message: "the panel with both agents' rows" });
-		const findings = auditLayout(panel.element);
+		const before = { dramatic: game.settings.get(SYSTEM_ID, "dramaticScene"), campaign: game.settings.get(SYSTEM_ID, "campaign") };
+		await game.settings.set(SYSTEM_ID, "dramaticScene", true);
+		await game.settings.set(SYSTEM_ID, "campaign", { qualities: ["gritty", "eliteOps"], year: null });
+		const sheet = await openGameControl("dice");
+		await waitFor(() => sheet.element.querySelector(`tr[data-agent-id="${agent.id}"]`)
+			&& sheet.element.querySelector(`tr[data-agent-id="${away.id}"] .spycraft-gc-dice__offline`), { message: "the page with both agents' rows" });
+		const findings = [];
 		const kinds = new Map();
-		for (const { kind } of auditLayout(panel.element, { all: true })) kinds.set(kind, (kinds.get(kind) ?? 0) + 1);
-		await panel.close({ animate: false });
+		for (const { kind } of measure(findings, "the Action dice page", sheet.element)) kinds.set(kind, (kinds.get(kind) ?? 0) + 1);
+		await openTab(sheet, "mission");
+		await waitFor(() => sheet.element.querySelector(".tab[data-tab=mission] .spycraft-gc-dice__campaign"), { message: "the qualities in play" });
+		await frames();
+		const columns = [...sheet.element.querySelectorAll(".tab[data-tab=mission] .spycraft-form-columns__column")].map((column) => Math.round(column.getBoundingClientRect().left));
+		expect(new Set(columns).size, "the mission and the scene side by side").toBe(2);
+		for (const { kind } of measure(findings, "the Mission page", sheet.element)) kinds.set(kind, (kinds.get(kind) ?? 0) + 1);
+		await closeGameControl(sheet);
+		await game.settings.set(SYSTEM_ID, "dramaticScene", before.dramatic);
+		await game.settings.set(SYSTEM_ID, "campaign", before.campaign);
 		await Actor.implementation.deleteDocuments([agent.id, away.id]);
 		expect(findings, listed(findings)).toEqual([]);
-		// The 23 labelled buttons (the roll, three for the Caliber, four for the mission, twelve tools, two Awards and
-		// Start session) were measured as chips and as icon rows, the two ticks, the roll beside its die, and both agents'
-		// rows.
-		expect(kinds.get("chip") ?? 0, "the buttons as chips").toBeGreaterThanOrEqual(23);
-		expect(kinds.get("row") ?? 0, "the buttons' icons").toBeGreaterThanOrEqual(23);
+		// The 21 labelled buttons (the roll, the hint and Start session on the Action dice page; two for the Caliber, four
+		// for the mission and twelve tools on the Mission page) were measured as chips and as icon rows, the two ticks, and
+		// the roll beside its die.
+		expect(kinds.get("chip") ?? 0, "the buttons as chips").toBeGreaterThanOrEqual(21);
+		expect(kinds.get("row") ?? 0, "the buttons' icons").toBeGreaterThanOrEqual(21);
 		expect(kinds.get("tick") ?? 0, "the Intel Phase and Dramatic ticks").toBeGreaterThanOrEqual(2);
 		expect(kinds.get("field") ?? 0, "the roll beside its die").toBeGreaterThanOrEqual(1);
-		expect(kinds.get("line") ?? 0, "both agents' rows").toBeGreaterThanOrEqual(2);
 	}, BUILDING);
 
 	// The Agents cards set their attributes all beside their names or all under them, never some of each: a name too long
 	// to share its line puts every card's attributes under its name, at the left; shortened, every card's go beside.
-	it("the GC Toolkit's agent cards agree on where the attributes go", async () => {
+	it("Game Control's agent cards agree on where the attributes go", async () => {
 		const short = await makeActor("agent", { name: "Lark" });
 		const long = await makeActor("agent", { name: "An agent whose code name runs on and on, far past the room the attributes leave" });
 		const sheet = await game.system.api.openGmToolkit();
-		await openTab(sheet, "main");
+		await openTab(sheet, "agents");
 		const list = await waitFor(() => sheet.rendered && sheet.element.querySelector(`[data-agent-id="${long.id}"]`)?.closest(".spycraft-gm-toolkit__agent-list"), { message: "the cards" });
 		/** Where each card's attributes sit: beside the name (one line) or under it, and whether at the card's left. */
 		const places = () => [short, long].map(({ id }) => {
@@ -2494,7 +2800,7 @@ describe("layout", () => {
 		const infiltration = await start("infiltration", mole, organization);
 		await force(infiltration.id, { step: "outside", setup: { approach: "high" }, duration: 4 * 3600, raid: { status: "pending", round: 1 } });
 		let app = await shown(infiltration.id, "[data-action=raidCaught]");
-		audit("the Raid's buttons", app.element.querySelector(".spycraft-conflict__stage-foot"));
+		audit("the Raid's buttons", app.element.querySelector(".spycraft-conflict__rail"));
 		audit("the involvement facts", app.element.querySelector(".spycraft-conflict__facts"));
 		const manhunt = await start("manhunt", hunter, quarry);
 		await force(manhunt.id, { step: "prompts", prompts: [{ id: "layoutProfile", kind: "profile", side: "a", dc: 15, status: "", flat: null }] });
@@ -3135,7 +3441,7 @@ describe("layout", () => {
 	it("the Strafe chain's squares and the blast saves' move-out tick (M150)", async () => {
 		const { rollAttack } = await import("../../module/actions/attack.js");
 		const { formDialog } = await import("../../module/actions/check.js");
-		const { RIFLE, agentWithGear, change, linked, tokenOf, tokensDrawn, viewScene } = await import("./helpers.js");
+		const { RIFLE, agentWithGear, change, giveFeats, linked, tokenOf, tokensDrawn, viewScene } = await import("./helpers.js");
 		const findings = [];
 		let measured = 0;
 		const audit = (where, element) => {
@@ -3145,6 +3451,8 @@ describe("layout", () => {
 		const agent = await agentWithGear([RIFLE]);
 		const one = await makeActor("agent", { ...linked, name: "Layout strafed 1" });
 		const two = await makeActor("agent", { ...linked, name: "Layout strafed 2" });
+		// Each one's cover box, asked under its name.
+		for (const target of [one, two]) await giveFeats(target, ["Home Turf"]);
 		const hostile = CONST.TOKEN_DISPOSITIONS.HOSTILE;
 		await viewScene([{ actor: agent, x: 5, y: 5 }, { actor: one, x: 8, y: 5, disposition: hostile }, { actor: two, x: 9, y: 5, disposition: hostile }]);
 		await tokensDrawn(agent, one, two);
@@ -3159,6 +3467,9 @@ describe("layout", () => {
 			// The whole dialog: a label's words before its number field have nothing beside them to hold to, so the
 			// chain's rows alone measure nothing; the dialog's ticks, selects and buttons around them do.
 			expect(field?.closest("fieldset"), "strafe chain").toBeTruthy();
+			const boxes = element.querySelectorAll("input[name^=coverRules]");
+			expect([...boxes].filter((box) => !box.closest("[hidden]")).length, "each target's cover box").toBe(2);
+			element.querySelector(".spycraft-check-dialog__advanced").open = true;
 			audit("strafe chain", element);
 		});
 		const rifle = agent.items.find((item) => item.name === RIFLE);
@@ -3433,7 +3744,7 @@ describe("layout", () => {
 		await agentSheet.close();
 	}, BUILDING);
 
-	// What M156 adds: the wrap-up card's lines and its three buttons, and the dials' rows on the GC Toolkit's Settings
+	// What M156 adds: the wrap-up card's lines and its three buttons, and the dials' rows on Game Control's Settings
 	// page (choices and ticks).
 	it("the wrap-up card and the fight's dials on the Settings page (M156)", async () => {
 		const { postWrapUp } = await import("../../module/actions/wrap-up.js");

@@ -1,6 +1,6 @@
 /**
  * Roll requests (module/apps/RollRequestApp.js, module/chat/request-card.js): the GC asks agents for a
- * check, save or Knowledge check from the window or the GC Toolkit; each agent rolls from the card
+ * check, save or Knowledge check from the window or Game Control; each agent rolls from the card
  * through its usual dialog with the GC's DC and adjustments fixed; and the card keeps up with the
  * results, putting a hidden DC on each roll once it's made. The GC's hotbar opens it from slot 2. The pop-up a player gets is in
  * queries.smoke.js, which has a player's page.
@@ -175,10 +175,10 @@ describe("roll-request", () => {
 		expectClean(card, "the request card with a hidden result");
 	}, SLOW);
 
-	it("opens from an agent's row in the GC Toolkit, asking that agent", async () => {
+	it("opens from an agent's row in Game Control, asking that agent", async () => {
 		const agent = await roller("Smoke Asked");
 		const other = await roller("Smoke Unasked");
-		const sheet = await game.system.api.openGmToolkit();
+		const sheet = await game.system.api.openGmToolkit("agents");
 		await waitFor(() => sheet?.rendered && sheet.element?.querySelector(`[data-agent-id="${agent.id}"] [data-action=requestRoll]`), {
 			message: "the agent's row in the toolkit"
 		});

@@ -3,7 +3,7 @@ import { DIAL_LEVELS, NOTE_LEVELS, budgetShown, cantActLevel, dialLevel, lateVer
 import { SYSTEM_ID } from "../system-id.js";
 
 /**
- * The fight's dials (M156): world settings that turn the system's automation down, on the GC Toolkit's Settings page
+ * The fight's dials (M156): world settings that turn the system's automation down, on Game Control's Settings page
  * (module/rules/settings-tab.js). The rules are in module/rules/dials.js; the defaults are what the system did before,
  * except the budget dial's, which is off since M188.
  */

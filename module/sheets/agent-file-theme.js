@@ -5,7 +5,7 @@ import { SYSTEM_ID } from "../system-id.js";
  * Which look the agent file (the Modern agent sheet, docs/plans/m148-m154-agent-file.md) takes in this browser: the
  * paper file, dark ink on white (`spycraft-ops--paper` under core's light theme), or the field terminal, green on dark
  * like the Intel Phase window. Both have the same markup; the paper file is the ops tokens' second set of values
- * (styles/ops.css). A client setting, on the GC Toolkit's Settings page beside the agent sheet's.
+ * (styles/ops.css). A client setting, on Game Control's Settings page beside the agent sheet's.
  */
 
 /** Client setting holding the look. */

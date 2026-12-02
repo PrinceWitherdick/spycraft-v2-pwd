@@ -10,15 +10,15 @@ in two themes (green terminal and white paper, paper the default), M149 (the fra
 tab), M151 (the Abilities tab), M152 (the other tabs) and M153 (pins) built. Weapon effects
 (`docs/plans/m155-m163-weapon-effects.md`) has M155–M159 and M161–M163 built and smoke-tested (A-A 7.1.0); M160 (sound) is
 dropped. M154 is planned (off hold, after Alex has played on it). The feat tree view (`docs/plans/m164-m165-feat-tree.md`): M164 and M165 (the tree as its own
-window) built and smoke-tested. M166 (Dramatic Conflicts from the GC Toolkit, `docs/plans/m166-toolkit-conflicts.md`) is built and
+window) built and smoke-tested. M166 (Dramatic Conflicts from Game Control, `docs/plans/m166-toolkit-conflicts.md`) is built and
 smoke-tested (`gm-toolkit` and `layout` batches, 2026-11-27).
 M167–M175 (Alex's UI list of 2026-11-27) are built and smoke-tested. M176–M182 (the agent file's tabs rebuilt as
 design A, "Ledger", `PLAN.md` in git history at `c9c7558e`, `docs/design/mockups/agent-file-tabs.html`) are built and
 smoke-tested. M183 (more of the
-book's pictures from the GC's import, `PLAN-book-pictures.md`) is built and smoke-tested. M184 (the skill check dialog
-as a quick roll with an Advanced fold, `PLAN-check-dialog.md`, `docs/design/mockups/check-dialog.html` option A) is built
+book's pictures from the GC's import, `docs/plans/m183-book-pictures.md`) is built and smoke-tested. M184 (the skill check dialog
+as a quick roll with an Advanced fold, `docs/plans/m184-m185-check-dialog.md`, `docs/design/mockups/check-dialog.html` option A) is built
 and smoke-tested, and M185 (the Knowledge, save and attack dialogs on the same pattern) is built and smoke-tested.
-M186 (the turn panel opening once a fight and drawn in folds, `PLAN-turn-panel.md`) is built and smoke-tested.
+M186 (the turn panel opening once a fight and drawn in folds, `docs/plans/m186-turn-panel.md`) is built and smoke-tested.
 M187 (fewer options in the roll dialogs, shown by the chosen check, and a modifier guide, `PLAN.md` in git history at
 `0d003dce`) is built and smoke-tested. M188 (half actions left to the GC by default: the budget dial's off hides the
 tracker's dots and the turn panel's pips, `docs/plans/m188-half-actions.md`) is built and smoke-tested. M189 (the NPC
@@ -29,8 +29,16 @@ M192 (the vehicle sheets' Start a chase moved from the title-bar menu to the dri
 M193 (the turn panel wide, in three columns with every fold open, `docs/plans/m193-turn-panel.md`) is built and smoke-tested.
 M196 (the roll dialogs' folds beside their fields, and the GC's tall windows in columns) is built and smoke-tested.
 M194 (items open to read, with a switch for the form) and M195 (the smoke suite's watchdog, leak fixes and `--changed`)
-are built and smoke-tested. M197 (special attacks as buttons on the targeting readout, and out of the turn panel, `PLAN.md`) is
-built and smoke-tested.
+are built and smoke-tested. M197 (special attacks as buttons on the targeting readout, and out of the turn panel,
+`docs/plans/m197-special-attacks.md`) is built and smoke-tested.
+M191 (every drain takes a level, and Game Control drains agents) is built and smoke-tested. M198 (small leftovers: dialogs in
+their window's colour scheme, night vision sights' magnification, armor upgrades' Notice DC) is built and smoke-tested. M199 (the Dramatic Conflicts window as a workspace and a rail,
+`docs/plans/m199-conflict-window.md`) is built and smoke-tested.
+M200 (a new conflict asks what each side is using, where that isn't clear) is built and smoke-tested.
+M201 (Game Control's first page split into Agents, Conflicts and Campaign, the Campaign Setup window merged into the
+Campaign page, and the Threat Level on its banner) is built and smoke-tested. M202 (the Action Dice window merged into
+Game Control: its dice controls on the Action dice page, its mission and scene tools on a new Mission page) is built and
+smoke-tested.
 Nothing has been released yet. M54's release tooling is in place, but the rename the Spycraft name needs waits on the
 IP owners, and Alex handles that.
 
@@ -83,7 +91,7 @@ npm run book:push # .extract -> the private book repo, after checking for the wa
 npm run book:pull # the private book repo -> .extract (cloud sessions do this in a SessionStart hook)
 npm run parse     # .extract -> packs/src; keeps written descriptions and grants, gear text from packs/text
 npm run overlap   # flag descriptions that share long runs of words with the book
-npm run icons     # redraw the NPC pictures in assets/icons/npcs from game-icons.net (needs network)
+npm run icons     # redraw the NPC pictures and campaign quality icons from game-icons.net (needs network; -- qualities for those alone)
 npm run globe     # rebuild the mission globe's map in assets/globe from Natural Earth (needs network)
 npm run premades  # rebuild packs/src/agents, one agent per archetype, in a sandbox (--check only reports)
 npm run cross-class  # copy the cross-class abilities' data into the Pointman and Schemer (--check only reports)
@@ -137,7 +145,8 @@ against the next entry in a row. The rules are in `docs/design/classic-style.md`
   With nothing beside it on the right, it also reaches into the window's right padding (keeping 3px of its own), so its
   scrollbar sits on the window's edge as the agent sheet's does. The audit's `edge` check measures that. A framed
   panel that scrolls (the agent sheet's rail) is the exception: it stands off the foot by the gap it stands under the
-  title bar, so its frame is whole.
+  title bar, so its frame is whole. A footer ruled across its top meets the scroller over it, with no blank strip
+  between them; the audit's `seam` check measures it.
 - **Scrollers never scroll sideways.** Nothing in a scrolling box stands past its content box on the right: not words
   wider than their box, a button's press square, or a fold's caret while it turns. The audit's `sideways` check
   measures it (`docs/design/classic-style.md`).
@@ -169,6 +178,6 @@ against the next entry in a row. The rules are in `docs/design/classic-style.md`
 - `docs/design/classic-style.md`: the Classic sheets' style guide (tokens and shared pieces in `styles/classic.css`).
 - `docs/design/ops-style.md`: the ops look's style guide, for the Intel Phase window, the mission globe and the
   Toolkit's Intel files (tokens and shared pieces in `styles/ops.css`).
-- `docs/ROADMAP.md`: milestones M0–M197.
+- `docs/ROADMAP.md`: milestones M0–M202.
 - `CHANGELOG.md`: what each release holds.
 - `docs/LEGAL.md`: the OGL and Product Identity rules.

@@ -17,7 +17,7 @@ const CREATE_ACTOR_OPTIONS = Object.freeze([
 
 /**
  * The rows this person is offered. A player makes an agent through the builder and nothing else; a GC gets every row,
- * the GC Toolkit only while the world has none (one per world), and only types they may create.
+ * Game Control only while the world has none (one per world), and only types they may create.
  * @param {{isGM: boolean, haveToolkit?: boolean, canCreate?: (type: string) => boolean}} who
  * @returns {{id: string, type: string, icon: string, label: string, hint: string}[]}
  */

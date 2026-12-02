@@ -14,7 +14,7 @@ import { coolCustomerScene } from "./cool-customer.js";
  * Initiative is doubled and the GC's dice may raise it, the GC may put up to
  * 3 dice on a DC and dice on an NPC's Defense against a hit, and anyone who
  * dies stays dead. The scene is a world setting the GC turns on from the
- * action dice panel, by script or for 4 dice (p400).
+ * Mission page of Game Control, by script or for 4 dice (p400).
  */
 
 /** Flag on a character who died in a dramatic scene, who can't return (p426). */

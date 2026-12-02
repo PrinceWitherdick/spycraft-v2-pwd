@@ -9,6 +9,14 @@ and drafts the release with that section as its notes.
 Nothing has been released yet. This is everything built so far, by roadmap milestone (docs/ROADMAP.md).
 
 ### Characters
+- A dialog opens in the colours of the window it's asked from, so Rest from a paper agent file is light even when
+  Foundry is dark. Magnified night vision sights magnify only in faint light or darker. Personal tailoring and trauma
+  plates change how hard armor is to spot, and knee pads, Nomex underwear and tactical glasses can be hidden or found
+  too (M198).
+- The other targets of a dart's, shuriken's or Hurricane Kick's attacks, and each of a Strafe's, have their whole cover:
+  Aquatic Training and Home Turf make it better (p208–209), and Sharpshooter Basics and CQB Supremacy make it worse
+  (p183–184), as they always did for the first target. Where the map can't tell, the attack dialog asks for each target
+  by name.
 - Items open to read, not to edit (M194). Clicking a weapon's, feat's, Talent's, class's, Subplot's or contact's name
   shows its numbers, rules and description, with the fields you use in play (shots and reloads, carried and worn, a
   feat's option, a class's picks). The switch in the window's title bar shows the rest to edit, the pencil on a row goes
@@ -26,7 +34,7 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
 - Start a chase is a button beside Crash on both vehicle sheets, for the GC, not an entry in the title bar's menu (M192).
 - Every drain takes a level (M191). A failed stress save, or a poison or disease that drains, takes another from a
   character already drained, where it used to do nothing. The GC drains an agent by hand, and gives a level back, from
-  the agent's card in the GC Toolkit, no longer the agent's sheet; the card says how many levels are drained.
+  the agent's card in Game Control, no longer the agent's sheet; the card says how many levels are drained.
 - An agent's organization is one field in the Profile, where it was named twice (a typed name there, a list in a panel
   at the Dossier's foot). Pick one of the world's organizations from its list to link it, or type a name the world
   doesn't have. Linked, the Leader box and what the organization gives follow in the Profile, on the Classic sheet's
@@ -36,11 +44,11 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
 - An action on the agent file's Field tab opens on its source's own words from the book once the GC has imported it,
   the opening sentence set apart. Before that it doesn't open at all, where it used to show the whole of the feat's,
   Talent's or Specialty's written description.
-- A minimized agent sheet, Classic sheet, NPC, organization or vehicle worksheet, or GC Toolkit shrinks to its title
+- A minimized agent sheet, Classic sheet, NPC, organization or vehicle worksheet, or Game Control shrinks to its title
   bar. Their minimum sizes held them at a blank box under the bar (the agent file at 600 × 200).
-- A sheet or the GC Toolkit shrunk by hand cuts off what it can't fit at its bottom edge, instead of drawing it on below
+- A sheet or Game Control shrunk by hand cuts off what it can't fit at its bottom edge, instead of drawing it on below
   the window; the tab rail still hangs off the right. The Modern NPC and organization sheets no longer shrink below
-  420 × 260, nor the GC Toolkit below 480 × 260.
+  420 × 260, nor Game Control below 480 × 260.
 - Each weapon on the agent file's Field tab says what kind of weapon it is, first on the dim line under its name: a
   firearm's or explosive's category (Holdout Pistol, Assault Rifle, Explosive), a melee or hurled weapon's
   sub-category (Knife, Sword, Hand Grenade; p227). A vehicle's weapons, already named by their type, don't.
@@ -58,8 +66,8 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
 - An agent's tokens go by its code name, or its name when it has none. Changing either renames the prototype token
   and the agent's tokens on scenes that still went by the old one; a token given a name of its own keeps it.
 - The rulebook import also saves the book's pictures of each Dramatic Conflict, its combat diagrams and its kinds of
-  weapon. They show in the conflict tracker, the New Conflict dialog and conflict cards; as diagram buttons on area
-  cards, the blast dialog and the GC Toolkit; and in a weapon's "From the book" fold and the Gear Picker. The builder
+  weapon. They show in the New Conflict dialog and conflict cards; as diagram buttons on area
+  cards, the blast dialog and Game Control; and in a weapon's "From the book" fold and the Gear Picker. The builder
   can take the class picture as a new agent's portrait. A GC who has already imported the book must read it again to
   get them (M183).
 - The agent file's tabs are rebuilt as a ledger: one-line rows with numbers in columns, and a tinted value you press to
@@ -164,6 +172,18 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
     Intimidate and Profession too.
 
 ### Checks and conflicts
+- Starting a Dramatic Conflict asks the GC what each side is using, where that isn't clear (M200): what a chase's side
+  travels in (a vehicle and its driver, one with no sheet, or on foot), which computer each side of a hack is at, which
+  cover identity an infiltrator goes in under, and which organization they infiltrate. A manhunt's chase asks too. The
+  chase's fuel shows only when a vehicle in it burns any, and says it's a minute a round.
+- The Dramatic Conflicts window has the board on top, the step's cards on the left and a rail on the right with what to do
+  now and its buttons, always in view (M199). While choosing, the GC clicks a side's card there to choose for it. The GC's controls open in the cards' place and scroll. New conflict is in Game Control; the Intel button and the picture are gone from the window. An Advantage's text that opens on what it's about,
+  such as a chase Crisis's "Obstacles:", has those words in bold.
+- Once the GC has imported the rulebook, a Strategy card reads as the book prints it: its flavor in italics, its Special
+  line and each Advantage's whole text. Without an import it has the system's own short text. A hand's cards, in the Dramatic Conflicts window and an agent's Strategies, show the whole card, where they used to show the
+  Advantages' names alone. Hovering over a card's modifier shows what it's made of.
+- A Strategy card whose requirement can't be checked says what isn't known when you hover over the requirement. Its edge is
+  dashed, but the band down its left edge, which shows the side, is solid.
 - The skill check dialog is a quick roll (M184): the check, the DC, one modifier and a read-out of the roll (the dice
   and bonus, where the bonus comes from, and the chance against the DC) show at once, and the rest folds under
   Advanced in four named groups. The fold counts what's been changed in it, opens by itself when the game set
@@ -254,14 +274,14 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
   - A fight that ends gives the GC a card: the rounds fought, who went down, any fire, gas or light still on the map,
     and buttons for End scene, Rest (each special character's Rest dialog in turn) and "Reload everyone", which fills
     each weapon from its stockpiles without taking an action.
-  - "The fight's dials", on the GC Toolkit's Settings page: the round's action budget (enforce, warn or off),
+  - "The fight's dials", on Game Control's Settings page: the round's action budget (enforce, warn or off),
     players' movement limits (enforce, warn or off, and "off-turn moves are free"), whether the GC's own characters
     may act through a condition that allows no actions, flat-footed as a fight starts, and who sees the notes for Aim,
     Brace, Press and the like (everyone, the GC or nobody). Each starts as the system worked before, except the
     action budget, which starts at off.
   - The round's half actions are left to the GC by default (M188): the combat tracker shows no dots, the turn panel no
     pips, and a full-action check with one half action left rolls at once instead of asking to split it over two
-    rounds. Turn "The round's action budget" to Warn or Enforce on the GC Toolkit's Settings page to bring them back.
+    rounds. Turn "The round's action budget" to Warn or Enforce on Game Control's Settings page to bring them back.
   - Fight Defensively after the character has acted, and taking back a Press or Delay after acting, now warn and go
     through, the GC's call. They're still refused with the action budget at Enforce.
   - With "Show Targets' DC in Attack Estimates" off, a player's attack card says hit or miss and whether it beat, met or
@@ -862,7 +882,7 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
 - The round loaded changes the look: a tracer's bright track, flechette's spread, an incendiary's fire or an
   armor-piercing round's sparks where it hits, a non-lethal round's blue strike, a blank's flash and nothing else, and
   an illumination round's light hanging over the target (M159).
-- The GC Toolkit's Settings page has a "Weapon effects" group, with a button that puts back the system's Automated
+- Game Control's Settings page has a "Weapon effects" group, with a button that puts back the system's Automated
   Animations entries as shipped, after asking. The welcome card says weapon animations work with Sequencer and a JB2A,
   and what Automated Animations adds. A wiki page, "Weapon animations", says what plays, with which modules, and how
   to change or turn off each piece (M161).
@@ -997,7 +1017,8 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
 - The record, undo and teaching (M162):
   - Each conflict keeps its rounds: the Strategies, results, winner, margin, Advantages and the Lead from and to. A
     strip of rounds under the board opens any of them, and the GC's hand moves of the Lead are logged there too. The
-    Lead bar marks where the Lead started and which way it last moved.
+    Lead bar has an arrow from where the Lead was before its last move to where it is now, and the Lead's box slides
+    there as it moves (not for a browser asking for reduced motion, nor in Foundry's photosensitive mode).
   - "Undo last step" takes back the GC's last reveal, resolve, Advantages or next round, one step deep and never across
     an ending, and lists what it can't take back (stress rolled, dice given, damage cards, Intel effects, time passed).
   - The ending card tells the story: the Lead's path, each round, and the Advantages that turned it.
@@ -1106,21 +1127,33 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
   - Voice control works a Housing that isn't carried, as Remote control does.
 
 ### For the GC
-- The Action Dice window lists every agent a player owns, not just those logged in, so the GC can award or change an
-  absent player's dice; such an agent is marked "away", and Start session still refills only the agents in play.
-- A Campaign Setup window asks a GC, once, for the agents' Organization (with ready-made names to pick), the
-  campaign's name, the starting level and the initiative rules; new agents take the names (M175). It is laid out as
-  the Settings page is, each setting with its hint, and the ready-made name in the field is lit.
-- The GC Toolkit's main page opens with a Campaign panel: the Organization, campaign name, starting level and
-  initiative rules, the season's campaign qualities (each with its rule in its tooltip) and the XP they make, and a
-  button that opens the Campaign Setup window to change them.
-- The Campaign Qualities window is redrawn: the genre picker in a panel at the top, each quality a row you can tick
-  anywhere, with its XP, GC dice and page on the name's line and its rule under it, and the historical year, the
-  season's XP (kept up as you tick) and Save in a bar at the foot. A ticked quality is outlined.
+- The GC can award or change an absent player's agent's dice: Game Control's Action dice page marks such an agent
+  "away", and Start session still refills only the agents in play.
+- Game Control has a Campaign page where the GC sets up the campaign, each field saved as it's changed: the agents'
+  Organization (a ready-made name picked from its list, or their own typed), the campaign's name, the starting level and
+  the initiative rules, then the season's campaign qualities (each with its rule in its tooltip), the XP they make,
+  and a button that chooses them. New agents take the two names (M175). The Toolkit opens there the first time a GC
+  loads a new world, and Campaign setup in Foundry's settings opens it too (M201: it was a window of its own).
+- The Campaign Qualities window is redrawn, in two tabs under a Selected row with a chip for each quality ticked (press
+  one to untick it) and Clear. The Qualities tab shows each quality as a card in several columns, with an icon of its
+  own (from game-icons.net, CC BY 3.0; a fast or slow quality wears a rabbit or a snail in its corner), its tick, name
+  and XP on one line, its GC dice or Seasons only in faded italics after the name, and its description with its page,
+  which opens a kept rulebook there. Where the GC has read in their rulebook, the description is the book's own (the
+  importer reads p408–410 too); otherwise it's ours. Tick a card anywhere; a ticked one is outlined and its icon turns
+  the selected colour. The By genre tab shows each genre's suggestions as chips, each with its description on hover:
+  press one to select it or take it off, or Add all for the genre's list. A conflict between two qualities shows as
+  soon as both are ticked. The season's XP (kept up as you tick) and Save sit in a bar at the foot.
+- The historical quality's year is set on Game Control's Campaign page, under the season's qualities, while
+  Historical is one of them, with what money is worth that year. It was in the Campaign Qualities window.
 - The sidebar's Create Actor opens the system's own list: an agent through the builder, a blank or premade agent, an
-  NPC, a vehicle, an Organization or the GC Toolkit (M174).
+  NPC, a vehicle, an Organization or Game Control (M174).
 - The Settings page has a search box, and offers every setting Foundry's own window shows, map reading and
   animations included; the test macros are always given, with no setting (M167, M168).
+- The Settings page's groups are in sections under their own headings, in two columns from Game Control's first width:
+  the game's campaign, missions, optional rules and Dramatic Conflicts; the fight's turns, movement, the GC's characters and what players see and do; the map's walls,
+  moving, senses and morale; and this browser's sheets, map, sound and motion. Off-turn moves are free sits indented
+  under the movement dial, Modern Sheet Look under Agent Sheet and the animation reset under Animate Weapons On, each
+  dimmed while the setting above leaves it idle. The map's settings lose their repeated "Map reading:".
 - A sheet's dialogs and pickers stay in front of the sheet when it's clicked (M173).
 - GC events and the mission (M125):
   - An event card's Bring them in makes the event's NPCs from their samples at its Tier, in an Events folder, with
@@ -1156,22 +1189,29 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
     upgrades boxed under it.
 - The vehicle sheet's MPH field shows the vehicle table's MPH rather than the speed it's going, so
   saving the sheet no longer overwrites it.
-- The GC Toolkit: campaign qualities, the mission ledger, mission tools, disposition, GC action dice and
+- Game Control: campaign qualities, the mission ledger, mission tools, disposition, GC action dice and
   dramatic scenes, and an optional importer that reads your own copy of the rulebook (M8, M25, M32).
-- The GC Toolkit has an Action dice page that lists every place action dice are kept and what each holds now.
+- Game Control has an Action dice page that lists every place action dice are kept and what each holds now.
   It shows the GC's pool and each agent's pool, the agent's dice that go at a fight's or scene's end, bonus dice of
   other sizes, goal dice held by agents and NPCs, and dice a conflict's side holds. Each row also has the dice spent
   this session and awarded this serial, and the page gives totals for the GC and for the agents.
-- The GC Toolkit's main page holds the mission's Threat Level: the level, the team's default, and Table 7.5's five
+- The Action Dice window is part of Game Control now (M202). The Action dice page has its dice controls over the table:
+  the GC's pool with − and +, a die of the chosen size to spend and roll, Hint and Start session, and on each agent's row
+  − and + on the pool, what a session starts them with, and buttons to award a die or, under black and white, give one
+  for an exemplary act. A new Mission page has the rest: the Caliber, New and End mission, the ledger, the Intel Phase and
+  the qualities in play, beside the Dramatic scene tick and the scene tools. The dice in the Token tools open Game
+  Control on its Action dice page.
+- Game Control's first page, which held everything, is now three: Agents, Conflicts and Campaign. The mission's Threat
+  Level is a button on the banner, in sight from every page (M201).
+- Game Control's banner holds the mission's Threat Level: click it for the team's default and Table 7.5's five
   steps (decreased by 2 or 1, the default, increased by 1 or 2). Steps that would take the level below 1 or above 20
   are greyed out. The level is stored as the step, so it follows the team's default as agents level up. Before a step
   applies, a dialog shows what it changes, old beside new: Table 7.5's Reputation and Net Worth reward, the
   Accomplishment and quick hack DCs, the Security Device limit, the NPCs rebuilt at the new level, and each agent's
-  XP multiplier, extra session dice and reward. Once applied, the same summary goes to chat. The action dice panel's
-  Threat Level field goes through the same dialog. A world that had set a Threat Level has it turned into a step once.
-- The GC Toolkit's main page has a Dramatic Conflicts panel: a button per conflict type opens the New Conflict dialog
+  XP multiplier, extra session dice and reward. Once applied, the same summary goes to chat. A world that had set a Threat Level has it turned into a step once.
+- Game Control has a Conflicts page: a button per conflict type opens the New Conflict dialog
   on it, and the running conflicts are listed with their sides, Lead and round, each opening the tracker (M166).
-- An Intel Phase window for the whole table (M127), opened from the Token tools, the action dice panel or the
+- An Intel Phase window for the whole table (M127), opened from the Token tools, Game Control's Mission page or the
   mission ledger. It opens for the players when a mission starts and when the GC offers a bundle.
   - The mission bundle holds real items (p431). The GC drops gear on the ledger's Mission bundle section, or adds a
     pick by Caliber to fill later and Common Items by name. The ledger shows what the bundle would cost until the
@@ -1193,7 +1233,7 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
     sounds off or the animation down (Briefing sounds, Briefing animation), and follows its reduced-motion choice.
   - A player who logs in after a briefing was sent sees it, finished. With a reader named, the others wait on a
     placard until they choose to look.
-- The Intel Phase window, the Transmit dialog and the GC Toolkit's Intel files are drawn as a field terminal
+- The Intel Phase window, the Transmit dialog and Game Control's Intel files are drawn as a field terminal
   (M129): brushed metal, dark green panels, phosphor headings and amber highlights, dark in both of Foundry's themes.
   Windows power up as they open. The Briefing animation setting, and each browser's reduced-motion choice, turn the
   movement down or off.
@@ -1208,7 +1248,7 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
     the globe again. Skip, Replay, the briefings' sounds, and the Briefing animation setting all apply.
   - The map is bundled (Natural Earth, public domain), so the globe works with no network. Pictures from the web
     are fetched by each browser that shows them.
-- Intel files (M130): a page of the GC Toolkit that keeps every briefing the GC has written, as folders in a filing
+- Intel files (M130): a page of Game Control that keeps every briefing the GC has written, as folders in a filing
   cabinet with a drawer for each Journal folder.
   - Each folder shows whether its briefing has been shown to the players. Sending one marks it; a tick marks one by
     hand, for a briefing read aloud. The record is kept from mission to mission.

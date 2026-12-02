@@ -2,7 +2,7 @@
  * The GC's Intel files (module/actions/briefing.js, module/sheets/toolkit-intel.js): what's kept about each briefing
  * across missions. When it was sent, to whom, who opened it and who read it to the end, and whether the GC counts it
  * as shown to the players. These are the table's conventions, not the book's rules, so nothing here cites a page.
- * Pure: the GC Toolkit's Intel files page reads it.
+ * Pure: Game Control's Intel files page reads it.
  */
 
 import { wholeNumber } from "./modifiers.js";
