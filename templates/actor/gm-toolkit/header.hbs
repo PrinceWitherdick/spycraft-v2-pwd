@@ -1,8 +1,12 @@
-{{!-- The toolkit's banner, as on Stonetop's: its name, and at the far end the grey book that opens the GM's
-      copy of the rulebook, then the bullhorn that asks the table for a roll. A world with no copy yet draws the book
-      dimmed, and it opens the setup instead. --}}
+{{!-- The toolkit's banner, as on Stonetop's: its name, and at the far end the mission's Threat Level, then the grey book
+      that opens the GC's copy of the rulebook and the bullhorn that asks the table for a roll. A world with no copy yet
+      draws the book dimmed, and it opens the setup instead. --}}
 <header class="spycraft-gm-toolkit__header">
 	<h1 class="spycraft-gm-toolkit__name">{{actor.name}}</h1>
+	{{!-- The mission's Threat Level, which drops a panel with Table 7.5's steps to move it by (p425).
+	      module/sheets/toolkit-threat.js, module/apps/drop-panel.js --}}
+	<button type="button" id="{{rootId}}-threat-button" class="spycraft-pill spycraft-gm-toolkit__threat-button{{#if threat.fixed}} spycraft-tag--bad{{/if}}" popovertarget="{{rootId}}-threat"
+	        aria-haspopup="dialog" data-tooltip="{{threat.tooltip}}" data-tooltip-direction="DOWN">{{threat.label}}</button>
 	<button type="button" class="spycraft-gm-toolkit__glyph spycraft-gm-toolkit__book{{#unless rulebook.have}} is-unset{{/unless}}" data-action="openRulebook"
 	        aria-label="{{rulebook.tooltip}}" data-tooltip="{{rulebook.tooltip}}" data-tooltip-direction="DOWN">
 		<i class="fa-solid fa-book" inert></i>
@@ -11,4 +15,19 @@
 	        aria-label="{{localize 'spycraft.rollRequest.appTitle'}}" data-tooltip="{{localize 'spycraft.rollRequest.appTitle'}}" data-tooltip-direction="DOWN">
 		<i class="fa-solid fa-bullhorn" inert></i>
 	</button>
+	<section id="{{rootId}}-threat" class="spycraft-drop-panel spycraft-gm-toolkit__threat" popover role="dialog" aria-label="{{localize 'spycraft.threat.toolkit.title'}}">
+		<h2 class="spycraft-heading">
+			<span>{{localize "spycraft.threat.toolkit.title"}}</span>
+			<span class="spycraft-heading__end spycraft-gm-toolkit__threat-level"><strong>{{localize "spycraft.threat.toolkit.summary" level=threat.value}}</strong> <span class="spycraft-muted">{{localize "spycraft.threat.toolkit.default" level=threat.default}}</span></span>
+		</h2>
+		<p class="hint">{{localize "spycraft.threat.toolkit.intro"}}</p>
+		<div class="spycraft-gm-toolkit__threat-steps" role="group" aria-label="{{localize 'spycraft.threat.toolkit.title'}}">
+			{{#each threat.steps}}
+			<button type="button" class="spycraft-pill spycraft-gm-toolkit__threat-step" data-action="adjustThreat" data-adjustment="{{adjustment}}"
+			        aria-pressed="{{#if pressed}}true{{else}}false{{/if}}" data-tooltip="{{tooltip}}" {{#unless allowed}}disabled{{/unless}}>{{label}}</button>
+			{{/each}}
+		</div>
+		{{#if threat.reward}}<p class="hint spycraft-gm-toolkit__threat-reward">{{threat.reward}}</p>{{/if}}
+		{{#if threat.fixed}}<p class="hint spycraft-hint--bad">{{localize "spycraft.threat.toolkit.fixed" level=threat.value}}</p>{{/if}}
+	</section>
 </header>

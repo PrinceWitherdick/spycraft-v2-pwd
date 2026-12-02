@@ -663,8 +663,7 @@ describe("m127-intel-phase", () => {
 	});
 
 	it("asks the GC before raising the Caliber in what the ledger plans as the last scene (p400)", async () => {
-		const { GcDicePanel } = await import("../../module/apps/GcDicePanel.js");
-		const { setting, setSetting } = await import("./helpers.js");
+		const { closeGameControl, openGameControl, setting, setSetting } = await import("./helpers.js");
 		await setSetting("missionCaliber", 2);
 		await setIntelPhase(true);
 		await changeMission((ledger) => {
@@ -674,8 +673,7 @@ describe("m127-intel-phase", () => {
 		// The phase ends: the mission's only planned scene begins.
 		await setIntelPhase(false);
 		expect(currentMission().fieldSince, "the first scene in the field noted").toBe(setting("sceneCount") ?? 1);
-		await GcDicePanel.open();
-		const panel = await openWindow(`${game.system.id}-gc-dice`);
+		const panel = await openGameControl("mission");
 		await click(panel, "[data-action=raiseCaliber]");
 		await pause(500);
 		expect(setting("missionCaliber"), "left alone on No").toBe(2);
@@ -686,7 +684,7 @@ describe("m127-intel-phase", () => {
 		await changeMission((ledger) => { ledger.scenes = 4; });
 		await click(panel, "[data-action=raiseCaliber]");
 		await waitFor(() => setting("missionCaliber") === 4, { message: "raised with no question" });
-		await panel.close({ animate: false });
+		await closeGameControl(panel);
 	});
 
 	it("Sum Up opens an extra Intel Phase: a new session, and only the analyst exchanging gear they chose (p73)", async () => {

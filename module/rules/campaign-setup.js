@@ -1,6 +1,6 @@
 /**
- * The GC's campaign setup (module/apps/CampaignSetupApp.js): the agents' Organization and the campaign's name, asked
- * once when a GC first opens the world, and the names a new agent is given from them (blank fields only).
+ * The GC's campaign setup (Game Control's Campaign page, module/sheets/toolkit-campaign.js): the agents' Organization
+ * and the campaign's name, shown once when a GC first opens the world, and the names a new agent is given from them (blank fields only).
  *
  * The ready-made names are real intelligence services and plainly generic ones written here. Services a player might
  * find controversial in real life (Mossad, the KGB, GRU and SVR) are left out on purpose. None is from the
@@ -29,14 +29,14 @@ export const organizationPresetNames = () => ORGANIZATION_PRESETS.flatMap((group
 /** The longest a name may be. */
 export const NAME_MAX = 120;
 
-/** The setup a world starts with, before the GC has seen the window. */
+/** The setup a world starts with, before the GC has been shown the Campaign page. */
 export const SETUP_DEFAULT = Object.freeze({ done: false, organization: "", campaign: "" });
 
 /** @param {unknown} text @returns {string} Trimmed, one line, at most NAME_MAX long. */
 const cleanName = (text) => String(text ?? "").replace(/\s+/g, " ").trim().slice(0, NAME_MAX);
 
 /**
- * The setup as it's stored: the two names cleaned, and whether the GC has seen the window.
+ * The setup as it's stored: the two names cleaned, and whether the GC has been shown the Campaign page.
  * @param {object} [input]
  * @returns {{done: boolean, organization: string, campaign: string}}
  */

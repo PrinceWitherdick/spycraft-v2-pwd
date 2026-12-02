@@ -6,7 +6,7 @@
 }
 
 /*
- * The GC Toolkit's Agents panel: a card per agent, with the portrait, name, a
+ * Game Control's Agents panel: a card per agent, with the portrait, name, a
  * line of level and Subplots, the attributes and the weapons and armor on the
  * left, the Title the GC awards on the right, and the bullhorn at the far end.
  */
@@ -249,80 +249,31 @@ right, the name growing to push them there, so they line up from card to card. *
 }
 
 /*
- * The GC Toolkit's Campaign panel (templates/actor/gm-toolkit/main.hbs, module/sheets/toolkit-campaign.js): the Campaign
- * Setup window's four answers in a wrapping row, each a small caption over its value, then the season's qualities as a
- * wrapping row of tags under a caption with the XP they make, and the button that opens the window. The tags are a row
- * spaced with gap, Foundry's margin under a list entry zeroed, and trimmed to their capitals (the pill, spycraft.css).
+ * Game Control's Campaign page (templates/actor/gm-toolkit/campaign.hbs, module/sheets/toolkit-campaign.js), drawn with
+ * the Settings page's rows (styles/gc-toolkit.css): a label and its control on one line, the hint under both, a hairline
+ * between rows. The two names take the row's whole width, the label over the field; the Organization's has a list of
+ * ready-made names (the combo, spycraft.css). Then the season's qualities as a wrapping row of tags, spaced with gap,
+ * Foundry's margin under a list entry zeroed (.spycraft-list), and trimmed to their capitals (the pill, spycraft.css), and the button that
+ * chooses them.
  */
-.spycraft-gm-toolkit .spycraft-gm-toolkit__campaign {
-	margin-bottom: 0.75rem;
-}
-
-.spycraft-gm-toolkit .spycraft-gm-toolkit__campaign-lines {
-	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
-	gap: 0.5rem 1rem;
-	margin: 0.35rem 0 0;
-}
-
-.spycraft-gm-toolkit .spycraft-gm-toolkit__campaign-lines > div {
-	display: flex;
-	flex-direction: column;
-	gap: 0.15rem;
-	min-width: 0;
-}
-
-.spycraft-gm-toolkit .spycraft-gm-toolkit__campaign-lines dt,
-.spycraft-gm-toolkit .spycraft-gm-toolkit__campaign-caption {
-	font-size: 0.75rem;
-	font-weight: bold;
-	letter-spacing: 0.04em;
-	text-transform: uppercase;
-	color: var(--color-text-secondary, currentColor);
-}
-
-.spycraft-gm-toolkit .spycraft-gm-toolkit__campaign-lines dd {
-	margin: 0;
-	font-weight: bold;
-	overflow-wrap: anywhere;
-}
-
-/* Foundry's ruled serif h3 undone: a small caption in the body's face, the XP in the body's case beside it. */
-.spycraft-gm-toolkit .spycraft-gm-toolkit__campaign-caption {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: baseline;
-	gap: 0.5rem;
-	margin: 0.75rem 0 0.35rem;
-	padding: 0;
-	border: none;
-	font-family: inherit;
-}
-
-/* At the caption's size: the muted words' own 0.85em would fall under the 12px floor. */
-.spycraft-gm-toolkit .spycraft-gm-toolkit__campaign-caption > .spycraft-muted {
-	font-size: 0.75rem;
-	font-weight: normal;
-	letter-spacing: normal;
-	text-transform: none;
+/* More specific than the two-column rows' controls column (gc-toolkit.css), which it keeps whole. */
+.spycraft-gm-toolkit .spycraft-settings .spycraft-settings__row.spycraft-gm-toolkit__campaign-wide {
+	grid-template-columns: minmax(0, 1fr);
 }
 
 .spycraft-gm-toolkit .spycraft-gm-toolkit__qualities {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: 0.35rem;
-	margin: 0;
-	padding: 0;
+	gap: 0.3rem;
 }
 
 .spycraft-gm-toolkit .spycraft-gm-toolkit__qualities > li.spycraft-gm-toolkit__quality {
-	margin: 0;
 	padding: 0.35rem 0.6rem;
 	font-size: 0.85rem;
 }
 
-.spycraft-gm-toolkit .spycraft-gm-toolkit__campaign > .spycraft-placeholder {
+.spycraft-gm-toolkit .spycraft-gm-toolkit__campaign .spycraft-placeholder {
 	margin: 0;
 }
 
@@ -331,12 +282,29 @@ right, the name growing to push them there, so they line up from card to card. *
 }
 
 /*
- * The GC Toolkit's Threat Level panel (templates/actor/gm-toolkit/main.hbs, module/sheets/toolkit-threat.js): the
- * level and the team's default at the heading's far end, then Table 7.5's five steps as a row of chips, the one taken
- * pressed.
+ * The Threat Level on Game Control's banner (templates/actor/gm-toolkit/header.hbs, module/sheets/toolkit-threat.js): a
+ * chip beside the glyphs at its far end, and the panel it drops: the level and the team's default at the heading's far
+ * end, then Table 7.5's five steps as a row of chips, the one taken pressed.
  */
+.spycraft-gm-toolkit button.spycraft-gm-toolkit__threat-button {
+	margin-left: auto;
+	padding: 0.5rem 0.8rem;
+	font-size: 1rem;
+	font-weight: bold;
+}
+
 .spycraft-gm-toolkit .spycraft-gm-toolkit__threat {
-	margin-bottom: 0.75rem;
+	width: 27rem;
+}
+
+.spycraft-gm-toolkit .spycraft-gm-toolkit__threat .spycraft-heading {
+	margin-bottom: 0.5rem;
+	padding-bottom: 4px;
+}
+
+.spycraft-gm-toolkit .spycraft-gm-toolkit__threat .hint {
+	margin: 0;
+	font-size: 0.85rem;
 }
 
 .spycraft-gm-toolkit .spycraft-gm-toolkit__threat-level {
@@ -348,7 +316,7 @@ right, the name growing to push them there, so they line up from card to card. *
 	flex-wrap: wrap;
 	align-items: center;
 	gap: 0.35rem;
-	margin: 0.35rem 0;
+	margin: 0.6rem 0;
 }
 
 .spycraft-gm-toolkit button.spycraft-gm-toolkit__threat-step {
@@ -363,12 +331,8 @@ right, the name growing to push them there, so they line up from card to card. *
 	cursor: not-allowed;
 }
 
-.spycraft-gm-toolkit .spycraft-gm-toolkit__threat-reward {
-	margin: 0;
-}
-
 /*
- * The GC Toolkit's Dramatic Conflicts panel (templates/actor/gm-toolkit/main.hbs, module/sheets/toolkit-conflicts.js):
+ * Game Control's Dramatic Conflicts panel (templates/actor/gm-toolkit/conflicts.hbs, module/sheets/toolkit-conflicts.js):
  * a chip per type that starts one, then the running conflicts, each a row that opens it in the tracker: the name and
  * its type and sides beneath, and at the far end the Lead and the round. A row is a card like the Agents panel's
  * beneath it, in the same sizes: the toolkit isn't a Classic window, so the Classic tokens aren't set here.
@@ -453,8 +417,9 @@ right, the name growing to push them there, so they line up from card to card. *
 }
 
 /*
- * The GC Toolkit's Action dice page (templates/actor/gm-toolkit/dice.hbs): the two totals in a row, a table of every
- * holder's dice by where they're kept, the NPCs' and conflicts' dice, and what each place holds.
+ * Game Control's Action dice page (templates/actor/gm-toolkit/dice.hbs): the GC's controls (styles/gc-toolkit.css), the
+ * two totals in a row, a table of every holder's dice by where they're kept, the NPCs' and conflicts' dice, and what
+ * each place holds.
  */
 .spycraft-gm-toolkit .spycraft-gm-toolkit__dice {
 	display: flex;
@@ -481,6 +446,16 @@ right, the name growing to push them there, so they line up from card to card. *
 
 .spycraft-gm-toolkit .spycraft-gm-toolkit__dice-table tbody th {
 	font-weight: bold;
+}
+
+/* An agent's row has steppers (styles/gc-toolkit.css): each cell's first line is a stepper's height, so its words sit
+level with the counts between the steppers; the notes under them keep a reading line. */
+.spycraft-gm-toolkit .spycraft-gm-toolkit__dice-table tr[data-agent-id] > * {
+	line-height: var(--spycraft-gc-dice-step);
+}
+
+.spycraft-gm-toolkit .spycraft-gm-toolkit__dice-table tr[data-agent-id] .spycraft-gm-toolkit__dice-note {
+	line-height: 1.3;
 }
 
 .spycraft-gm-toolkit .spycraft-gm-toolkit__dice-table .spycraft-gm-toolkit__dice-count {
@@ -513,33 +488,11 @@ right, the name growing to push them there, so they line up from card to card. *
 	border: none;
 }
 
+/* The first one under the table (the NPCs' goal dice) stands well clear of it, so the table reads as the page's own. */
+.spycraft-gm-toolkit h3.spycraft-gm-toolkit__dice-subheading:first-of-type {
+	margin-top: 1.25rem;
+}
+
 .spycraft-gm-toolkit .spycraft-gm-toolkit__dice p {
 	margin: 0;
-}
-
-/* What each place holds: its name, then a line or two on what goes in it and when it empties. A row per place, split by
-a hairline, as the Settings page's rows are (gc-toolkit.css), the words under the name set as its hints are. */
-.spycraft-gm-toolkit .spycraft-gm-toolkit__dice-stores {
-	display: flex;
-	flex-direction: column;
-	margin: 0;
-}
-
-.spycraft-gm-toolkit .spycraft-gm-toolkit__dice-stores > div {
-	padding: 0.4rem 0;
-}
-
-.spycraft-gm-toolkit .spycraft-gm-toolkit__dice-stores > div + div {
-	border-top: 1px solid var(--spycraft-rule);
-}
-
-.spycraft-gm-toolkit .spycraft-gm-toolkit__dice-stores dt {
-	font-weight: bold;
-}
-
-.spycraft-gm-toolkit .spycraft-gm-toolkit__dice-stores dd {
-	margin: 0.15rem 0 0;
-	color: var(--color-text-secondary, currentColor);
-	font-size: 0.85rem;
-	line-height: 1.35;
 }

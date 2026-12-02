@@ -3,12 +3,13 @@ import { MAX_THREAT_LEVEL, THREAT_LEVEL_ADJUSTMENT } from "./rules/action-dice.j
 import { MAX_LEVEL } from "./rules/core-tables.js";
 import { setInventedContagions } from "./rules/contagions.js";
 import { INITIATIVE_MODES } from "./rules/initiative.js";
+import { keyedQueue } from "./queries.js";
 import { SYSTEM_ID } from "./system-id.js";
 import { STORE_DEFAULTS, getStored, isStoreKey, registerStoreHooks, setStored } from "./world-store.js";
 
 /**
- * World settings. All but the last the GC changes from the action dice panel
- * rather than the settings menu.
+ * World settings. All but the last the GC changes from Game Control's Action dice and
+ * Mission pages rather than the settings menu.
  */
 export const SETTINGS = Object.freeze({
 	gcActionDice: "gcActionDice",
@@ -16,7 +17,7 @@ export const SETTINGS = Object.freeze({
 	// How the Caliber moved this mission: {mission, peak, roseScene} (module/actions/caliber.js). Gear picked at the
 	// highest Caliber stays when it falls (p223), and a scene it rose in ends with a gear swap (p224).
 	caliberChanges: "caliberChanges",
-	// The GC's move of the team's default Threat Level, −2 to +2 (Table 7.5, p425), from the GC Toolkit or the panel.
+	// The GC's move of the team's default Threat Level, −2 to +2 (Table 7.5, p425), from Game Control's banner.
 	threatAdjustment: "threatAdjustment",
 	// A fixed Threat Level for tests and macros, which the adjustment's controls clear; 0 means none.
 	threatLevel: "threatLevel",
@@ -68,7 +69,7 @@ export const SETTINGS = Object.freeze({
 	rulebookPdf: "rulebookPdf",
 	// Set once the world has been given the Import Book macro (module/importer/macro.js).
 	bookMacroSeeded: "bookMacroSeeded",
-	// Set once the world has been given the GC Toolkit macro (module/actions/toolkit-macro.js).
+	// Set once the world has been given Game Control macro (module/actions/toolkit-macro.js).
 	toolkitMacroSeeded: "toolkitMacroSeeded",
 	// Set once the world has been given the Request a Roll macro (module/actions/toolkit-macro.js).
 	requestMacroSeeded: "requestMacroSeeded",
@@ -158,6 +159,9 @@ export const RULEBOOK_HOOK = `${SYSTEM_ID}.rulebook`;
 /** Hook fired on every client when a session, mission or scene ends, so what lasted it runs out (module/actions/feat-rules.js epochs). */
 export const PERIOD_HOOK = `${SYSTEM_ID}.period`;
 
+/** Put the map's lasting effects right, as a setting they follow changes. */
+const refreshTable = () => import("./actions/table-effects.js").then(({ refreshTableEffects }) => refreshTableEffects());
+
 /** Called during init. */
 export function registerSettings() {
 	const { BooleanField, NumberField } = foundry.data.fields;
@@ -170,7 +174,7 @@ export function registerSettings() {
 		[SETTINGS.dramaticScene]: new BooleanField({ initial: false })
 	};
 	for (const [key, type] of Object.entries(types)) {
-		// All of them show on the GC's action dice panel, which refreshes on this hook.
+		// All of them show on Game Control's Action dice and Mission pages, which redraw on this hook.
 		// Agents check their mission gear against the Caliber, so it has a hook of its own too.
 		const onChange = () => {
 			Hooks.callAll(`${SYSTEM_ID}.gcActionDice`);
@@ -327,7 +331,7 @@ export function registerSettings() {
 		// Turned off, what's showing goes too; turned on, what's on the map starts again: the hazards' and a wreck's smoke.
 		onChange: () => Promise.all([
 			import("./actions/effects.js").then(({ refreshLingering }) => refreshLingering()),
-			import("./actions/table-effects.js").then(({ refreshTableEffects }) => refreshTableEffects())
+			refreshTable()
 		])
 	});
 	game.settings.register(SYSTEM_ID, SETTINGS.effectMarks, {
@@ -338,7 +342,7 @@ export function registerSettings() {
 		type: Boolean,
 		default: true,
 		// A set charge's blinking light is a mark too (M162).
-		onChange: () => import("./actions/table-effects.js").then(({ refreshTableEffects }) => refreshTableEffects())
+		onChange: refreshTable
 	});
 	game.settings.register(SYSTEM_ID, SETTINGS.conditionEffects, {
 		name: "spycraft.settings.conditionEffects.name",
@@ -347,7 +351,7 @@ export function registerSettings() {
 		config: true,
 		type: Boolean,
 		default: true,
-		onChange: () => import("./actions/table-effects.js").then(({ refreshTableEffects }) => refreshTableEffects())
+		onChange: refreshTable
 	});
 	game.settings.register(SYSTEM_ID, SETTINGS.welcomePosted, { scope: "world", config: false, type: Boolean, default: false });
 
@@ -458,3 +462,25 @@ export function safeSetting(key, fallback) {
  */
 export const setSetting = (key, value, options) => (isStoreKey(key) ? setStored(key, value) : options
 	? game.settings.set(SYSTEM_ID, key, value, options) : game.settings.set(SYSTEM_ID, key, value));
+
+/** Read-modify-writes of a setting, one after another for each key (patchSetting). */
+const settingPatches = keyedQueue();
+
+/**
+ * Change part of an object setting, after any change to the same setting already on its way: two changes in quick
+ * succession (two fields of one form) would otherwise both read it before either was saved, and the second put the
+ * first back. Only the read and the write go in the queue.
+ * @template T
+ * @param {string} key One of SETTINGS.
+ * @param {(stored: T|undefined) => T|null|undefined} patch The value to store, from the one stored (undefined before
+ *   settings are ready); null or undefined to leave it.
+ * @returns {Promise<T|null>} The value stored, or null when it was left.
+ */
+export function patchSetting(key, patch) {
+	return settingPatches(key, async () => {
+		const next = patch(safeSetting(key, undefined));
+		if (next === null || next === undefined) return null;
+		await setSetting(key, next);
+		return next;
+	});
+}

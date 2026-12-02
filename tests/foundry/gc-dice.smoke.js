@@ -12,7 +12,7 @@ import { cardOutcome } from "../../module/rules/check-card.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, expect, it, makeActor, renderSheet, sceneWithTokens, waitFor } from "./harness.js";
-import { cardElement, change, click, clickCard, fight, fillNext, loc, makePlayer, newMessage, refusedWith, rendered, setSetting, setting, tokenOf, withDice } from "./helpers.js";
+import { cardElement, change, click, clickCard, closeGameControl, fight, fillNext, loc, makePlayer, newMessage, openGameControl, refusedWith, rendered, setSetting, setting, tokenOf, withDice } from "./helpers.js";
 
 const { FRIENDLY, HOSTILE } = CONST.TOKEN_DISPOSITIONS;
 
@@ -144,10 +144,9 @@ describe("gc-dice", () => {
 		const combat = await fight([tokenOf(agent), tokenOf(npc)], [12, 14]);
 		await combat.startCombat();
 		await setSetting("gcActionDice", 6);
-		const panel = await game.system.api.openGcDice();
-		await waitFor(() => panel.rendered, { message: "the GC dice panel" });
+		const panel = await openGameControl("mission");
 		fillNext({ choice: "prompted" });
-		change(panel.element.querySelector("input[name=dramatic]"), true);
+		change(panel.element.querySelector("input[data-mission-toggle=dramatic]"), true);
 		await waitFor(() => setting("dramaticScene") === true, { message: "the dramatic scene" });
 		expect(setting("gcActionDice")).toBe(2);
 		const opponent = combat.combatants.find((combatant) => combatant.actorId === npc.id);
@@ -159,19 +158,20 @@ describe("gc-dice", () => {
 		// The scene's end ends it.
 		await endScene();
 		expect(setting("dramaticScene")).toBe(false);
-		await panel.close({ animate: false });
+		await closeGameControl(panel);
 	});
 
-	it("every GC tool's button fits the panel on one line, its label centred on its icon", async () => {
-		const panel = await game.system.api.openGcDice();
-		await waitFor(() => panel.rendered, { message: "the GC dice panel" });
-		const win = panel.element.getBoundingClientRect();
-		const buttons = [...panel.element.querySelectorAll(".spycraft-gc-dice__tools button")];
+	it("every GC tool's button fits Game Control's Mission page on one line, its label centred on its icon", async () => {
+		const panel = await openGameControl("mission");
+		// The page, not the window: the tab rail hangs outside the window's edge.
+		const page = panel.element.querySelector(".tab[data-tab=mission]");
+		const win = page.getBoundingClientRect();
+		const buttons = [...page.querySelectorAll(".spycraft-gc-dice__tools button")];
 		expect(buttons.length, "the tools").toBeGreaterThan(10);
 		for (const button of buttons) {
 			const name = button.dataset.action;
 			const box = button.getBoundingClientRect();
-			expect(box.left >= win.left && box.right <= win.right, `${name} inside the panel`).toBe(true);
+			expect(box.left >= win.left && box.right <= win.right, `${name} inside the page`).toBe(true);
 			expect(button.scrollWidth <= button.clientWidth + 1, `${name} not cut off`).toBe(true);
 			// One line of words, whose middle is the icon's (within the audit's 1.5px for an icon row).
 			const words = [...button.childNodes].find((node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim());
@@ -183,6 +183,6 @@ describe("gc-dice", () => {
 			const text = rects[0];
 			expect(Math.abs((icon.top + icon.bottom) / 2 - (text.top + text.bottom) / 2), `${name}'s label beside its icon`).toBeLessThan(1.5);
 		}
-		await panel.close({ animate: false });
+		await closeGameControl(panel);
 	});
 });

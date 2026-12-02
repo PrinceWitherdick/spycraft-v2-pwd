@@ -1,0 +1,54 @@
+{{!-- The toolkit's Mission page (module/sheets/toolkit-mission.js; styles/gc-toolkit.css): the GC's tools for the mission
+beside those for the scene, which were the Action Dice window's until M202. Every button is one piece,
+.spycraft-gc-dice__button: a text button trimmed to its capitals, one control tall. The tools are toolkit-mission.js's
+MISSION_TOOLS, each drawn as below. The ticks have no name, so the sheet's form never sends them to the Actor: they say
+which they are in data-mission-toggle (GmToolkitSheet's _onChangeForm). --}}
+{{#*inline "spycraft-mission-tool"}}
+<button type="button" class="spycraft-text-button spycraft-gc-dice__button" data-action="{{action}}" data-tooltip="{{localize hint}}">
+	<i class="fa-solid {{icon}} fa-fw" inert></i> {{localize label}}
+</button>
+{{/inline}}
+<section class="tab spycraft-tab spycraft-gm-toolkit__page {{tabs.mission.cssClass}}" data-tab="mission" data-group="primary">
+	<div class="spycraft-gm-toolkit__mission spycraft-gc-dice">
+		<p class="hint">{{localize "spycraft.gmToolkit.mission.intro"}}</p>
+		<div class="spycraft-form-columns spycraft-gc-dice__columns">
+			<section class="spycraft-form-columns__column spycraft-gc-dice__section" data-section="mission">
+				<h2 class="spycraft-heading">
+					<span>{{localize "spycraft.dice.mission"}}</span>
+					<span class="spycraft-heading__end spycraft-gm-toolkit__heading-note spycraft-gm-toolkit__mission-caliber">{{localize "spycraft.dice.caliberShort"}} {{mission.caliber}}</span>
+				</h2>
+				<div class="spycraft-gc-dice__grid spycraft-gc-dice__grid--centred">
+					<button type="button" class="spycraft-text-button spycraft-gc-dice__button" data-action="raiseCaliber" {{#unless mission.canRaise}}disabled{{/unless}} data-tooltip="{{localize 'spycraft.dice.raiseCaliberHint'}}">
+						<i class="fa-solid fa-arrow-up fa-fw" inert></i> {{localize "spycraft.dice.raiseCaliber"}}
+					</button>
+					<button type="button" class="spycraft-text-button spycraft-gc-dice__button" data-action="lowerCaliber" {{#unless mission.canLower}}disabled{{/unless}} data-tooltip="{{localize 'spycraft.dice.lowerCaliberHint'}}">
+						<i class="fa-solid fa-arrow-down fa-fw" inert></i> {{localize "spycraft.dice.lowerCaliber"}}
+					</button>
+				</div>
+				<div class="spycraft-gc-dice__grid spycraft-gc-dice__tools">
+					{{#each mission.missionTools}}{{> spycraft-mission-tool}}{{/each}}
+				</div>
+				<div class="spycraft-gc-dice__settings">
+					<label>
+						<input type="checkbox" data-mission-toggle="intelPhase" {{checked mission.intelPhase}}> <span data-tooltip="{{localize 'spycraft.dice.intelPhaseHint'}}">{{localize "spycraft.dice.intelPhase"}}</span>
+					</label>
+				</div>
+				{{#if mission.campaign}}
+				<p class="spycraft-muted spycraft-gc-dice__campaign"><i class="fa-solid fa-masks-theater" inert></i> <span data-tooltip="{{localize 'spycraft.campaign.inPlayHint'}}">{{mission.campaign}}</span></p>
+				{{/if}}
+			</section>
+
+			<section class="spycraft-form-columns__column spycraft-gc-dice__section" data-section="scene">
+				<h2 class="spycraft-heading"><span>{{localize "spycraft.dice.scene"}}</span></h2>
+				<div class="spycraft-gc-dice__settings">
+					<label>
+						<input type="checkbox" data-mission-toggle="dramatic" {{checked mission.dramatic}}> <span data-tooltip="{{localize 'spycraft.dice.dramaticHint'}}">{{localize "spycraft.dice.dramatic"}}</span>
+					</label>
+				</div>
+				<div class="spycraft-gc-dice__grid spycraft-gc-dice__tools">
+					{{#each mission.sceneTools}}{{> spycraft-mission-tool}}{{/each}}
+				</div>
+			</section>
+		</div>
+	</div>
+</section>

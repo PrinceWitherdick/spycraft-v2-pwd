@@ -1,14 +1,32 @@
-import { gcDice } from "../actions/action-dice.js";
+import {
+	activeAgents,
+	adjustAgentDice,
+	adjustGcDice,
+	awardDie,
+	gcDice,
+	grantExemplaryDie,
+	missionThreatLevel,
+	rollActionDice,
+	spendGcDice,
+	startingDice,
+	teamLevels
+} from "../actions/action-dice.js";
 import { extraDice, extraLabel } from "../actions/bonus-dice.js";
+import { activeCampaign } from "../actions/campaign.js";
+import { dramaticScene } from "../actions/dramatic.js";
 import { heldGoalDice } from "../actions/membership.js";
+import { postNote } from "../chat/cards.js";
+import { confirmStartSession } from "../chat/session-card.js";
 import { byName, t } from "../i18n.js";
-import { GC_DICE } from "../rules/action-dice.js";
+import { DIE_STEPS, GC_DICE, GC_GAINS } from "../rules/action-dice.js";
 import { diceIn } from "../rules/bonus-dice.js";
 import { SETTINGS, getSetting } from "../settings.js";
 
 /**
- * The GC Toolkit's Action dice page (module/sheets/GmToolkitSheet.js): every place action dice are kept, and what each
- * holds now.
+ * Game Control's Action dice page (module/sheets/GmToolkitSheet.js): every place action dice are kept, what each holds
+ * now, and the GC's controls over them, which were the Action Dice window's until M202: the GC's pool raised or lowered,
+ * a die from it rolled at the size the use calls for (p399), a die for a hint (p400), each agent's pool corrected, an
+ * award (p65, p400) or black and white's die for an exemplary act (p408), and the session's start (p63, p399).
  * - The GC's pool, a world setting (p399), rolled at each NPC's own die size (p453–454).
  * - Each agent's pool, `system.actionDice.value`, of their career level's die (p63). Some of it may go at a fight's or a
  *   scene's end (`fleeting`; Hot-Blooded, p73; Adrenaline Junkie, p83).
@@ -38,8 +56,10 @@ const heldText = (entry) => (entry.item ? t("spycraft.gmToolkit.dice.forItem", {
  * One agent's dice, store by store.
  * @param {Actor} actor An agent.
  * @param {Actor[]} partners The animal partners that spend this agent's dice (p203).
+ * @param {{active: Actor[], threatLevel: number, teamLevels: number[]}} team Who's in play, the mission's Threat Level
+ *   and the Career Levels the session's dice count.
  */
-function agentDiceRow(actor, partners = []) {
+function agentDiceRow(actor, partners, team) {
 	const dice = actor.system.actionDice;
 	const held = extraDice(actor);
 	const goal = heldGoalDice(actor).filter((entry) => entry.count > 0);
@@ -62,7 +82,31 @@ function agentDiceRow(actor, partners = []) {
 		total: dice.value + diceIn(held) + diceIn(goal),
 		spent: dice.spent,
 		awarded: dice.awarded,
+		// What a session's start deals them, for a player's agent: the session refills only those (p63, p425).
+		start: actor.hasPlayerOwner ? `${startingDice(dice, team.threatLevel, team.teamLevels)}d${dice.die}` : "",
+		// A player's agent whose player is away: still awarded and corrected, but left out of the session's refill.
+		offline: actor.hasPlayerOwner && !team.active.includes(actor),
+		// A pool with a ceiling earns no awards (p206).
+		canAward: !Number.isFinite(dice.max),
 		notes
+	};
+}
+
+/**
+ * The GC's controls over the pool: the die sizes to roll, the one chosen first, and whether black and white's
+ * exemplary die is offered (p408).
+ * @param {number} chosen The die size the GC last picked.
+ */
+function bankContext(chosen) {
+	const named = Object.values(GC_DICE);
+	const die = DIE_STEPS.includes(chosen) ? chosen : GC_DICE.standard;
+	return {
+		dieOptions: [
+			...Object.entries(GC_DICE).map(([key, value]) => ({ value, label: t(`spycraft.dice.gcDie.${key}`, { die: value }) })),
+			...DIE_STEPS.filter((value) => !named.includes(value)).map((value) => ({ value, label: `d${value}` }))
+		],
+		die,
+		exemplary: activeCampaign().natureBonus > 0
 	};
 }
 
@@ -78,10 +122,11 @@ function conflictDice() {
 }
 
 /**
- * The page's context: the GC's dice, each agent's, the NPCs' goal dice and the conflicts' own, with totals for the GC
- * and for the agents.
+ * The page's context: the GC's controls, the GC's dice, each agent's, the NPCs' goal dice and the conflicts' own, with
+ * totals for the GC and for the agents.
+ * @param {number} [chosenDie] The die size the GC last picked to roll; the standard die for none.
  */
-export function toolkitDiceContext() {
+export function toolkitDiceContext(chosenDie) {
 	const actors = game.actors?.contents ?? [];
 	const npcs = actors.filter((actor) => actor.type === "npc");
 	const agents = actors.filter((actor) => actor.type === "agent").sort(byName);
@@ -90,7 +135,14 @@ export function toolkitDiceContext() {
 		const holder = npc.system.partner;
 		if (holder) partners.set(holder, [...(partners.get(holder) ?? []), npc]);
 	}
-	const rows = agents.map((actor) => agentDiceRow(actor, partners.get(actor.id)));
+	// As startSession counts them: a personal lieutenant isn't one of the team's player characters (p206; M96).
+	const active = activeAgents();
+	const team = {
+		active,
+		threatLevel: missionThreatLevel(active).value,
+		teamLevels: teamLevels(active)
+	};
+	const rows = agents.map((actor) => agentDiceRow(actor, partners.get(actor.id) ?? [], team));
 	const npcGoals = npcs.map((npc) => ({ npc, entries: heldGoalDice(npc).filter((entry) => entry.count > 0) }))
 		.filter(({ entries }) => entries.length)
 		.map(({ npc, entries }) => ({ id: npc.id, name: npc.name, goal: goalText(entries), count: diceIn(entries) }))
@@ -99,6 +151,7 @@ export function toolkitDiceContext() {
 	const pool = gcDice();
 	const npcGoalCount = npcGoals.reduce((sum, row) => sum + row.count, 0);
 	return {
+		bank: bankContext(chosenDie),
 		gc: {
 			pool,
 			dies: Object.entries(GC_DICE).map(([key, die]) => t(`spycraft.dice.gcDie.${key}`, { die })).join(", "),
@@ -108,12 +161,55 @@ export function toolkitDiceContext() {
 		rows,
 		agentTotal: rows.reduce((sum, row) => sum + row.total, 0),
 		npcGoals,
-		conflicts,
-		stores: STORES.map((key) => ({
-			key, label: t(`spycraft.gmToolkit.dice.stores.${key}.label`), text: t(`spycraft.gmToolkit.dice.stores.${key}.text`)
-		}))
+		conflicts
 	};
 }
 
-/** Every way action dice are kept, in the order the page explains them. */
-export const STORES = Object.freeze(["gcPool", "pool", "fleeting", "held", "goal", "conflict", "partner"]);
+/**
+ * The agent a control on Game Control's page is for: their row on the Agents or Action dice page.
+ * @param {HTMLElement} target
+ * @returns {Actor|undefined}
+ */
+export const agentOf = (target) => game.actors.get(target.closest("[data-agent-id]")?.dataset.agentId);
+
+/**
+ * A button's action that does something to the agent whose row it's on, if they're still there.
+ * @param {(actor: Actor) => unknown} act
+ * @returns {(event: Event, target: HTMLElement) => unknown}
+ */
+export const forAgent = (act) => (_event, target) => {
+	const actor = agentOf(target);
+	if (actor) return act(actor);
+};
+
+/**
+ * Spend a GC die of the chosen size and roll it for the GC (p399). It explodes on its maximum, and in a dramatic scene on
+ * a 1 too (p426). @this {GmToolkitSheet}
+ */
+async function onRollGcDie() {
+	const die = Number(this.element.querySelector("[data-gc-die]")?.value) || GC_DICE.standard;
+	if (!(await spendGcDice(1))) return;
+	// The scene as it counts this round, a Tactician's critical moment included (p84).
+	const dramatic = dramaticScene();
+	const roll = await rollActionDice({ count: 1, die, dramatic });
+	const key = dramatic ? "spycraft.dice.gcRolledDramatic" : "spycraft.dice.gcRolled";
+	await postNote(null, t(key, { die, total: roll.total }), { rolls: [roll], mode: "gm" });
+}
+
+/** The page's buttons, by their data-action, for the sheet's actions. */
+export const DICE_ACTIONS = Object.freeze({
+	adjustGcDice: (_event, target) => adjustGcDice(Number(target.dataset.change)),
+	// The GC gains a die for each hint given (p400).
+	gcHint: () => adjustGcDice(GC_GAINS.hint),
+	rollGcDie: onRollGcDie,
+	// Refill every logged-in player's agent and the GC's pool. An absent player's agent keeps its dice.
+	startSession() {
+		return confirmStartSession(this);
+	},
+	adjustAgentDice(_event, target) {
+		const actor = agentOf(target);
+		if (actor) return adjustAgentDice(actor, Number(target.dataset.change));
+	},
+	awardDie: forAgent(awardDie),
+	exemplaryDie: forAgent(grantExemplaryDie)
+});

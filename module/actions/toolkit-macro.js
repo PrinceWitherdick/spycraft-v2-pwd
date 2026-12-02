@@ -3,10 +3,10 @@ import { isSeedingGM, seedMacro, seededMacro } from "../macros.js";
 import { LAST_SLOT, placeInSlot } from "../rules/hotbar.js";
 import { SETTINGS, getSetting, setSetting } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { GM_TOOLKIT_IMAGE } from "./gm-toolkit.js";
+import { GM_TOOLKIT_IMAGE, OLD_NAMES } from "./gm-toolkit.js";
 
 /**
- * The GC's own hotbar macros: the GC Toolkit (module/actions/gm-toolkit.js)
+ * The GC's own hotbar macros: Game Control (module/actions/gm-toolkit.js)
  * in the first slot, as Mythic Bastionland keeps its own, and Request a Roll
  * (module/apps/RollRequestApp.js) beside it, so its number key asks the table
  * for a roll.
@@ -40,11 +40,13 @@ export const REQUEST_MACRO_IMAGE = "icons/svg/dice-target.svg";
 /**
  * Give the world one of the GC's macros, once: a GC who deletes it keeps it
  * deleted. While it exists its script follows the system, and a GC's rename
- * or picture is kept.
- * @param {{flag: string, setting: string, command: string, name: string, img: string}} macro
+ * or picture is kept. One still under a name the system has since dropped takes the new one.
+ * @param {{flag: string, setting: string, command: string, name: string, img: string, oldNames?: string[]}} macro
  */
-async function ensureGcMacro({ flag, setting, command, name, img }) {
+async function ensureGcMacro({ flag, setting, command, name, img, oldNames = [] }) {
 	if (!isSeedingGM()) return;
+	const existing = seededMacro(flag);
+	if (existing && oldNames.includes(existing.name)) await existing.update({ name: t(name) });
 	const created = await seedMacro({
 		flag,
 		seeded: getSetting(setting),
@@ -73,16 +75,17 @@ async function ensureGcHotbar({ flag, hotbarFlag, slot, kept }) {
 	await user.setFlag(SYSTEM_ID, hotbarFlag, true);
 }
 
-/** Give the world the GC Toolkit macro, once. */
+/** Give the world Game Control macro, once. */
 export const ensureToolkitMacro = () => ensureGcMacro({
 	flag: TOOLKIT_MACRO_FLAG,
 	setting: SETTINGS.toolkitMacroSeeded,
 	command: TOOLKIT_MACRO_COMMAND,
 	name: "spycraft.gmToolkit.name",
-	img: GM_TOOLKIT_IMAGE
+	img: GM_TOOLKIT_IMAGE,
+	oldNames: OLD_NAMES
 });
 
-/** Put the GC Toolkit in each GC's slot 1, once. Import Book's slot stays free for it (module/importer/macro.js). */
+/** Put Game Control in each GC's slot 1, once. Import Book's slot stays free for it (module/importer/macro.js). */
 export const ensureToolkitHotbar = () => ensureGcHotbar({
 	flag: TOOLKIT_MACRO_FLAG,
 	hotbarFlag: TOOLKIT_HOTBAR_FLAG,

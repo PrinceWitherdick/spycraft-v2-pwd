@@ -23,7 +23,7 @@ function conflictRow(conflict) {
 }
 
 /**
- * The GC Toolkit's Dramatic Conflicts panel (module/sheets/GmToolkitSheet.js, M166): a chip per type that opens the
+ * Game Control's Dramatic Conflicts panel (module/sheets/GmToolkitSheet.js, M166): a chip per type that opens the
  * New Conflict dialog on it (module/apps/conflict-start.js), and the running conflicts, a group's pairs one row each in
  * the order conflictList gives them. It stores nothing: the conflicts are the world's `conflicts` setting.
  * @returns {{types: object[], rows: object[]}}

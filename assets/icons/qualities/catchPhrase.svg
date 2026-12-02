@@ -1,0 +1,8 @@
+<!-- "Chat bubble" by Delapouite (https://delapouite.com), from game icons dot net (https://game-icons.net/1x1/delapouite/chat-bubble.html); CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/).
+     The catchPhrase campaign quality's icon in the Campaign Qualities window, which uses it as a mask over its ink.
+     The artwork is unchanged.
+     The CREDITS.md beside it lists every icon. Drawn by scripts/icons.js.
+
+     An XML comment may not hold two hyphens in a row: an SVG loaded through an img tag is parsed
+     strictly, and one stray pair breaks the whole picture. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512"><path fill="#fff" d="M229.7 22.66A155.2 235.6 80.24 0 0 23.81 215.6 155.2 235.6 80.24 0 0 236.7 333.4c23.8 55.6-17.1 109.3-83.6 161.1 86.2-28.3 176.2-94.4 179.7-178.7a155.2 235.6 80.24 0 0 155.4-180.1A155.2 235.6 80.24 0 0 229.7 22.66z"/></svg>

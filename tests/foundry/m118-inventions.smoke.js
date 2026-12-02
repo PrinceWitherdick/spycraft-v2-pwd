@@ -2,12 +2,11 @@
  * M118: inventions and building leftovers. An invented poison joins the team's gear picks with 3 doses (p154, p156);
  * a vaccine is a Pharmacology task with its disease's numbers, and its Vaccinate cures it (p156–157); Genetics,
  * Pharmacology and Super-Science retries linger per Challenge (p154, p157); growing food (p154); a slow structure's
- * threat and error on the cash ledger, and its repair from the GC's panel (p153); Chemistry works on acids and
+ * threat and error on the cash ledger, and its repair from Game Control's Mission page (p153); Chemistry works on acids and
  * explosives, which go off on their builder when the task fails for good (p151–152); Table 4.8's scenery saves
  * (p226); and R&R's Interest (p151).
  */
 import { pickCatalog } from "../../module/apps/pack-entries.js";
-import { GcDicePanel } from "../../module/apps/GcDicePanel.js";
 import { cashOf } from "../../module/actions/cash.js";
 import { rollSkillCheck } from "../../module/actions/check.js";
 import { exposeTo, hazardsOf } from "../../module/actions/hazards.js";
@@ -21,7 +20,7 @@ import { vaccineTask } from "../../module/rules/inventions.js";
 import { gearPlayContext, runGearPlay } from "../../module/sheets/gear-play.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { describe, expect, it, makeActor, stage, waitFor } from "./harness.js";
-import { applyResult, cardWith, clickCard, everyDie, fillNext, loc, newMessage, openWindow, releaseTargets, rollGcCheck, withDice } from "./helpers.js";
+import { applyResult, cardWith, clickCard, closeGameControl, everyDie, fillNext, loc, newMessage, openGameControl, releaseTargets, rollGcCheck, withDice } from "./helpers.js";
 
 /** A task card's state. */
 const taskOf = (message) => game.messages.get(message.id)?.flags?.[SYSTEM_ID]?.complexTask ?? null;
@@ -158,9 +157,9 @@ describe("m118 inventions", () => {
 		await repairStructure();
 		await cardWith(loc("spycraft.invention.destroyed", { name: "Smoke Ruin" }));
 		stage("the GC's button");
-		await GcDicePanel.open();
-		const panel = await openWindow(`${SYSTEM_ID}-gc-dice`);
-		expect(panel.element.querySelector("[data-action=repairStructure]")?.textContent.trim()).toBe(loc("spycraft.invention.repairButton"));
+		const panel = await openGameControl("mission");
+		expect(panel.element.querySelector(".tab[data-tab=mission] [data-action=repairStructure]")?.textContent.trim()).toBe(loc("spycraft.invention.repairButton"));
+		await closeGameControl(panel);
 	});
 
 	it("Chemistry repairs an explosive, which Mechanics no longer does (p139, p151)", async () => {

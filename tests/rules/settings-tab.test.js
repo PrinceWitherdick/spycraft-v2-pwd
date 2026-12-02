@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { SETTING_GROUPS, groupsFor, offersMenu, offersSetting, settingMatches, settingRow, settingValue } from "../../module/rules/settings-tab.js";
+import {
+	SETTING_GROUPS, entryIdle, groupsFor, offersMenu, offersSetting, sectionEntries, settingMatches, settingRow, settingValue, trimmedLabel
+} from "../../module/rules/settings-tab.js";
 
 describe("the Settings page's groups", () => {
 	it("keeps the GM's groups from players", () => {
@@ -31,6 +33,49 @@ describe("the Settings page's groups", () => {
 		expect(offersSetting("mapReadingCover", true)).toBe(true);
 		expect(offersSetting("mapReadingCover", false)).toBe(false);
 		expect(offersSetting("effectsMotion", false)).toBe(true);
+	});
+
+	it("gathers each group's settings and windows from its sections", () => {
+		const table = SETTING_GROUPS.find((group) => group.id === "table");
+		expect(table.keys).toEqual(expect.arrayContaining(["initiativeMode", "longTermGear", "conflictAutoAdvance"]));
+		expect(table.menus).toEqual(["setupMenu", "campaignMenu"]);
+		expect(offersMenu("animationResetMenu", true)).toBe(true);
+		expect(offersSetting("offTurnMovesFree", true)).toBe(true);
+	});
+
+	it("gives a group of more than one section a subheading for each, with ids its own", () => {
+		for (const group of SETTING_GROUPS) {
+			const ids = group.sections.map((section) => section.id);
+			expect(new Set(ids).size, group.id).toBe(ids.length);
+			if (group.sections.length > 1) for (const section of group.sections) expect(section.title, `${group.id}.${section.id}`).toMatch(/^spycraft\./);
+		}
+	});
+
+	it("draws an entry under a setting of its own section, after it", () => {
+		const nested = SETTING_GROUPS.flatMap((group) => group.sections).flatMap((section) => {
+			const entries = sectionEntries(section);
+			return entries.map((entry, index) => ({ entry, before: entries.slice(0, index) })).filter(({ entry }) => entry.under);
+		});
+		expect(nested.map(({ entry }) => entry.key ?? entry.menu)).toEqual(["offTurnMovesFree", "animationResetMenu", "agentFileTheme"]);
+		for (const { entry, before } of nested) expect(before.map((other) => other.key), entry.key ?? entry.menu).toContain(entry.under);
+	});
+});
+
+describe("entryIdle", () => {
+	it("is idle only while the setting it's under holds one of its values", () => {
+		const theme = { under: "agentSheet", offWhen: ["classic"] };
+		expect(entryIdle(theme, "classic")).toBe(true);
+		expect(entryIdle(theme, "modern")).toBe(false);
+		expect(entryIdle({ under: "animateOn" }, "attack")).toBe(false);
+	});
+});
+
+describe("trimmedLabel", () => {
+	it("drops what comes before the first colon and begins the rest with a capital", () => {
+		expect(trimmedLabel("Map reading: who sees whom")).toBe("Who sees whom");
+		expect(trimmedLabel("Map reading: weather, noise and distance")).toBe("Weather, noise and distance");
+		expect(trimmedLabel("Initiative")).toBe("Initiative");
+		expect(trimmedLabel("Odd: ")).toBe("Odd: ");
 	});
 });
 

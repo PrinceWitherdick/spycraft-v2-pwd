@@ -13,14 +13,26 @@
  *     </span>
  *   </span>
  *
- * The list opens in the page's top layer, so no window's scroll box clips it. Listeners sit on the document once, so a
- * redrawn sheet needs nothing wired again.
+ * The entries may stand in groups under captions, a group hidden while typing leaves none of its entries
+ * (templates/actor/gm-toolkit/campaign.hbs has them):
+ *   <span class="spycraft-combo__group" role="group" aria-labelledby="CAPTION">
+ *     <span class="spycraft-combo__caption" id="CAPTION">…</span>
+ *     <span class="spycraft-combo__option" role="option" data-value="…">…</span>…
+ *   </span>
+ *
+ * The list opens in the page's top layer, so no window's scroll box clips it (module/apps/anchored-popover.js). Listeners
+ * sit on the document once, so a redrawn sheet needs nothing wired again.
  */
+
+import { placeVertically, shutPopovers } from "./anchored-popover.js";
 
 const COMBO = ".spycraft-combo";
 const FIELD = `${COMBO} > input[role=combobox]`;
 /** The gap between the field and its list, in CSS pixels. */
 const GAP = 2;
+
+/** The combos whose list is open. */
+const openCombos = new Set();
 
 /** @param {Element} combo @returns {{field: HTMLInputElement, list: HTMLElement, options: HTMLElement[]}} */
 function parts(combo) {
@@ -48,15 +60,15 @@ function open(combo, all) {
 		option.setAttribute("aria-selected", String(option.dataset.value === field.value));
 		if (!hidden) shown++;
 	}
+	for (const group of list.querySelectorAll(".spycraft-combo__group")) group.hidden = !group.querySelector("[role=option]:not([hidden])");
 	if (!shown) return close(combo);
 	if (!isOpen(list)) list.showPopover();
+	openCombos.add(combo);
 	field.setAttribute("aria-expanded", "true");
 	const rect = field.getBoundingClientRect();
 	list.style.minWidth = `${rect.width}px`;
 	list.style.left = `${rect.left}px`;
-	const below = window.innerHeight - rect.bottom - GAP;
-	const height = list.offsetHeight;
-	list.style.top = `${height > below && rect.top > below ? rect.top - GAP - height : rect.bottom + GAP}px`;
+	placeVertically(list, rect, { gap: GAP });
 	setActive(combo, options.find((option) => !option.hidden && option.dataset.value === field.value) ?? null);
 }
 
@@ -64,6 +76,7 @@ function open(combo, all) {
 function close(combo) {
 	const { field, list } = parts(combo);
 	if (isOpen(list)) list.hidePopover();
+	openCombos.delete(combo);
 	field.setAttribute("aria-expanded", "false");
 	setActive(combo, null);
 }
@@ -99,10 +112,7 @@ function move(combo, step) {
 
 /** Close every open list but the one in `keep`. @param {Element|null} [keep] */
 function closeOthers(keep = null) {
-	for (const list of document.querySelectorAll(".spycraft-combo__list:popover-open")) {
-		const combo = list.closest(COMBO);
-		if (combo !== keep) close(combo);
-	}
+	for (const combo of [...openCombos]) if (combo !== keep) close(combo);
 }
 
 /** Called during init: the document's listeners. */
@@ -158,15 +168,21 @@ export function registerComboFields() {
 				event.stopImmediatePropagation();
 				choose(combo, active);
 			}
-		} else if (event.key === "Escape" && opened) {
-			event.preventDefault();
-			event.stopImmediatePropagation();
-			close(combo);
 		}
 	}, true);
-	// A list stays by its field: scrolling the page under it, or resizing it, closes it.
+	// Escape closes the field's list and not the window; resizing the screen closes every list.
+	shutPopovers({
+		escape: (event) => {
+			if (!event.target.matches?.(FIELD)) return false;
+			const combo = event.target.closest(COMBO);
+			if (!isOpen(parts(combo).list)) return false;
+			close(combo);
+			return true;
+		},
+		all: closeOthers
+	});
+	// A list stays by its field: scrolling the page under it closes it.
 	window.addEventListener("scroll", (event) => {
 		if (!event.target.closest?.(".spycraft-combo__list")) closeOthers();
 	}, true);
-	window.addEventListener("resize", () => closeOthers());
 }

@@ -10,7 +10,7 @@ import { rollKnowledgeCheck, rollQuickCheck, rollSkillCheck } from "../../module
 import { promptSave, rollSave } from "../../module/actions/save.js";
 import { cardOutcome } from "../../module/rules/check-card.js";
 import { answerDialog, describe, dialogLog, expect, giveItems, it, lastCard, makeActor, renderSheet, sceneWithTokens, waitFor } from "./harness.js";
-import { RIFLE, agentWithGear, change, click, fillNext, flagOf, loc, pause, releaseTargets, rendered, setSetting, setting, warnedBy, withDice } from "./helpers.js";
+import { RIFLE, agentWithGear, change, click, closeGameControl, fillNext, flagOf, loc, openGameControl, pause, releaseTargets, rendered, setSetting, setting, warnedBy, withDice } from "./helpers.js";
 import { expectClean } from "./sheet-checks.js";
 
 /** A Soldier 2 with 4 ranks of Athletics and some action dice. */
@@ -257,23 +257,24 @@ describe("rolls", () => {
 		expect(bleak.total).toBe(4);
 	});
 
-	it("runs the GC's pool from the action dice panel", async () => {
+	it("runs the GC's pool from Game Control's Action dice page", async () => {
 		await setSetting("gcActionDice", 2);
 		await setSetting("missionCaliber", 2);
 		const panel = await game.system.api.openGcDice();
-		await waitFor(() => panel.rendered, { message: "the GC dice panel" });
-		expectClean(panel.element, "the GC dice panel");
+		await waitFor(() => panel.rendered && panel.tabGroups.primary === "dice", { message: "Game Control's Action dice page" });
+		const page = panel.element.querySelector(".tab[data-tab=dice]");
+		expectClean(page, "the Action dice page");
 		const click = async (selector, until) => {
-			panel.element.querySelector(selector).click();
+			panel.element.querySelector(`.tab[data-tab=dice] ${selector}`).click();
 			await waitFor(until, { message: `${selector} to take effect` });
 		};
-		// gc.smoke.js presses the panel's +1 and −1; a hint's die shows on the panel.
-		await click("[data-action=hint]", () => setting("gcActionDice") === 3);
-		await waitFor(() => panel.element.querySelector(".spycraft-stat__value")?.innerText.trim() === "3", { message: "the panel to show 3" });
+		// gc.smoke.js presses the pool's +1 and −1; a hint's die shows on the page.
+		await click("[data-action=gcHint]", () => setting("gcActionDice") === 3);
+		await waitFor(() => panel.element.querySelector(".tab[data-tab=dice] .spycraft-gc-dice__count .spycraft-stat__value")?.innerText.trim() === "3", { message: "the page to show 3" });
 
 		// Rolling a GC die spends one and posts it for the GM.
 		const count = game.messages.size;
-		await withDice([[4, 4], [1, 4]], () => click("[data-action=rollDie]", () => game.messages.size > count));
+		await withDice([[4, 4], [1, 4]], () => click("[data-action=rollGcDie]", () => game.messages.size > count));
 		expect(setting("gcActionDice")).toBe(2);
 		const note = game.messages.contents.at(-1);
 		expect(note.rolls[0].total, "the d4 exploded").toBe(5);
@@ -288,35 +289,33 @@ describe("rolls", () => {
 		// A new session with nobody logged in: the GC's pool is 2 per Caliber (p399).
 		const session = setting("session");
 		answerDialog(() => "yes");
-		panel.element.querySelector("[data-action=startSession]").click();
+		panel.element.querySelector(".tab[data-tab=dice] [data-action=startSession]").click();
 		await waitFor(() => setting("session") === session + 1, { message: "the session to start" });
 		expect(setting("gcActionDice")).toBe(4);
 		expect(dialogLog.at(-1)?.answered).toBe("yes");
-		await panel.close({ animate: false });
+		await closeGameControl(panel);
 	});
 
-	it("sets the Threat Level and dramatic scene from the panel", async () => {
-		const panel = await game.system.api.openGcDice();
-		await waitFor(() => panel.rendered, { message: "the GC dice panel" });
+	it("sets the Threat Level from Game Control's banner and the dramatic scene from its Mission page", async () => {
+		const panel = await openGameControl("mission");
 		const fallback = missionThreatLevel([]).default;
 		expect(missionThreatLevel([]).adjustment).toBe(0);
-		const input = () => panel.element.querySelector("input[name=threatLevel]");
-		expect(input().placeholder).toBe(String(fallback));
+		const step = (adjustment) => `[data-action=adjustThreat][data-adjustment="${adjustment}"]`;
 		// Within 2 of the team's default (p425), stored as the step and confirmed first (Table 7.5).
 		answerDialog(() => "yes");
-		change(input(), "10");
-		await waitFor(() => setting("threatAdjustment") === 2, { message: "the Threat Level to clamp" });
+		await click(panel, step(2));
+		await waitFor(() => setting("threatAdjustment") === 2, { message: "the Threat Level's +2 step" });
 		expect(missionThreatLevel([]).value).toBe(fallback + 2);
-		await waitFor(() => input()?.value === String(fallback + 2), { message: "the panel to redraw" });
+		await waitFor(() => panel.element.querySelector(step(2))?.getAttribute("aria-pressed") === "true", { message: "the banner to redraw" });
 		answerDialog(() => "yes");
-		change(input(), "");
+		await click(panel, step(0));
 		await waitFor(() => setting("threatAdjustment") === 0, { message: "the Threat Level back to the default" });
 		expect(missionThreatLevel([]).adjustment).toBe(0);
 
 		// Scripted, it costs nothing (p400, p435).
 		await setSetting("gcActionDice", 0);
 		fillNext({ choice: "scripted" });
-		const dramatic = panel.element.querySelector("input[name=dramatic]");
+		const dramatic = panel.element.querySelector("input[data-mission-toggle=dramatic]");
 		change(dramatic, true);
 		await waitFor(() => setting("dramaticScene") === true, { message: "the dramatic scene" });
 		// An NPC's boost is a GC die, which explodes on a 1 now.
@@ -331,7 +330,7 @@ describe("rolls", () => {
 		await withDice([[1, npc.system.gcDie ?? 4], [2, npc.system.gcDie ?? 4]], () => press(message, element, "boost", (state) => state.boosts.length === 1));
 		expect(stateOf(message).boosts).toEqual([3]);
 		expect(setting("gcActionDice")).toBe(0);
-		await panel.close({ animate: false });
+		await closeGameControl(panel);
 	});
 
 	it("runs a cooperative check from the Group Check window", async () => {

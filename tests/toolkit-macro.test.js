@@ -33,7 +33,7 @@ afterEach(() => {
 	for (const key of ["game", "CONFIG", "foundry"]) delete globalThis[key];
 });
 
-describe("GC Toolkit macro", () => {
+describe("Game Control macro", () => {
 	it("wears the toolkit's picture", () => {
 		expect(existsSync(systemFile(GM_TOOLKIT_IMAGE))).toBe(true);
 	});
@@ -89,6 +89,16 @@ describe("ensureToolkitMacro", () => {
 		const { create } = installWorld({ seeded: true });
 		await ensureToolkitMacro();
 		expect(create).not.toHaveBeenCalled();
+	});
+
+	it("renames a copy still called GC Toolkit to Game Control, and keeps a GC's own name", async () => {
+		for (const [name, renamed] of [["GC Toolkit", true], ["GM Toolkit", true], ["My kit", false]]) {
+			const existing = worldMacro({ name });
+			installWorld({ seeded: true, existing });
+			await ensureToolkitMacro();
+			if (renamed) expect(existing.update).toHaveBeenCalledWith({ name: "spycraft.gmToolkit.name" });
+			else expect(existing.update).not.toHaveBeenCalled();
+		}
 	});
 });
 

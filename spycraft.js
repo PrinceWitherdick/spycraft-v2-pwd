@@ -87,6 +87,7 @@ import { CatalogBrowser } from "./module/apps/CatalogBrowser.js";
 import { headerButton } from "./module/apps/header-button.js";
 import { registerImagePreview } from "./module/apps/image-preview.js";
 import { registerComboFields } from "./module/apps/combo-field.js";
+import { registerDropPanels } from "./module/apps/drop-panel.js";
 import { registerHintReach, registerNoCloseHint } from "./module/apps/hint-reach.js";
 import { registerBookArtButtons } from "./module/importer/book-art.js";
 import { MissionLedger } from "./module/apps/MissionLedger.js";
@@ -157,7 +158,6 @@ import { AgentBuilder, registerAgentBuilder } from "./module/apps/AgentBuilder.j
 import { GearPicksApp } from "./module/apps/GearPicksApp.js";
 import { registerBuilderLaunch } from "./module/apps/builder-launch.js";
 import { registerNewAgentMacro } from "./module/apps/new-agent-macro.js";
-import { GcDicePanel } from "./module/apps/GcDicePanel.js";
 import { GroupCheckApp } from "./module/apps/GroupCheckApp.js";
 import { RollRequestApp } from "./module/apps/RollRequestApp.js";
 import { registerCheckCard } from "./module/chat/check-card.js";
@@ -218,7 +218,7 @@ import * as initiativeRules from "./module/rules/initiative.js";
 import { deriveNpc, npcXp } from "./module/rules/npc.js";
 import * as npcTables from "./module/rules/npc-tables.js";
 import { parseStatBlock } from "./module/rules/stat-block.js";
-import { BOOK_TEXT_HOOK, CAMPAIGN_HOOK, MISSION_HOOK, SETTINGS, getSetting, registerSettings } from "./module/settings.js";
+import { BOOK_TEXT_HOOK, MISSION_HOOK, SETTINGS, getSetting, registerSettings } from "./module/settings.js";
 import { ClassicAgentSheet } from "./module/sheets/ClassicAgentSheet.js";
 import { ClassicNpcSheet } from "./module/sheets/ClassicNpcSheet.js";
 import { ClassicOrganizationSheet } from "./module/sheets/ClassicOrganizationSheet.js";
@@ -234,7 +234,7 @@ import { registerRestorableWindow, registerSheetRestore, restoreOpenSheets } fro
 import { registerSettingsTabHooks } from "./module/sheets/settings-tab.js";
 import { registerWindowOwners } from "./module/apps/window-owner.js";
 import { offerCampaignSetup, registerCampaignSetupSetting } from "./module/actions/campaign-setup.js";
-import { CampaignSetupApp } from "./module/apps/CampaignSetupApp.js";
+import { CampaignPageMenu } from "./module/apps/campaign-page-menu.js";
 import { VehicleSheet } from "./module/sheets/VehicleSheet.js";
 import { AgentModel } from "./module/data-models/agent.js";
 import { GmToolkitModel } from "./module/data-models/gm-toolkit.js";
@@ -307,6 +307,7 @@ Hooks.once("init", () => {
 	registerNoCloseHint();
 	// A text field with a list to pick from or type past (module/apps/combo-field.js).
 	registerComboFields();
+	registerDropPanels();
 	// Every diagram button shows the book's picture, or its page (module/importer/book-art.js).
 	registerBookArtButtons();
 	// A combatant's fluid Initiative for the round (module/data-models/combatant.js).
@@ -611,7 +612,7 @@ Hooks.once("init", () => {
 	// The tracker pops out in front of everyone when a combat starts (module/apps/combat-window.js).
 	registerCombatWindow();
 	const gmWindow = (App) => () => (game.user.isGM ? (App.instance ?? new App()) : null);
-	for (const App of [GcDicePanel, MissionLedger, GroupCheckApp, RollRequestApp, CampaignQualitiesApp, BookImportApp]) {
+	for (const App of [MissionLedger, GroupCheckApp, RollRequestApp, CampaignQualitiesApp, BookImportApp]) {
 		registerRestorableWindow(App.name, gmWindow(App));
 	}
 	registerRestorableWindow(ConflictTracker.name, () => ConflictTracker.instance ?? new ConflictTracker());
@@ -629,7 +630,7 @@ Hooks.once("init", () => {
 		label: "spycraft.campaignSetup.menuLabel",
 		hint: "spycraft.campaignSetup.menuHint",
 		icon: "fa-solid fa-flag",
-		type: CampaignSetupApp,
+		type: CampaignPageMenu,
 		restricted: true
 	});
 	// Game Control tools (M8): the season's campaign qualities and the optional book importer.
@@ -678,7 +679,8 @@ Hooks.once("init", () => {
 		rollSave,
 		applyDamage,
 		importStatBlock,
-		openGcDice: () => GcDicePanel.open(),
+		// Game Control on its Action dice page, where the GC's dice are run (M202; once the Action Dice window).
+		openGcDice: () => openGmToolkit("dice"),
 		promptEvent,
 		placeDevice,
 		openGroupCheck: () => GroupCheckApp.open(),
@@ -725,7 +727,7 @@ Hooks.once("init", () => {
 // Tokens don't turn to face the way they move unless the GC turns it on (module/documents/actor.js).
 Hooks.once("setup", () => defaultTokenRotation());
 
-// The GC's hotbar macros: the GC Toolkit in slot 1, Request a Roll in slot 2 and Import Book in slot 0. The
+// The GC's hotbar macros: Game Control in slot 1, Request a Roll in slot 2 and Import Book in slot 0. The
 // macros can be made together, but their slots are filled one after another, since each writes the whole hotbar.
 Hooks.once("ready", async () => {
 	await Promise.all([ensureImportMacro(), ensureToolkitMacro(), ensureRequestMacro()]);
@@ -733,8 +735,8 @@ Hooks.once("ready", async () => {
 	await ensureToolkitHotbar();
 	await ensureRequestHotbar();
 });
-// The GC who opens a world first is asked for its campaign setup, once (module/apps/CampaignSetupApp.js).
-Hooks.once("ready", () => offerCampaignSetup(() => CampaignSetupApp.open()));
+// The GC who opens a world first is shown Game Control's Campaign page, once (module/actions/campaign-setup.js).
+Hooks.once("ready", () => offerCampaignSetup(() => CampaignPageMenu.open()));
 // The contagions the agents have invented join the system's (module/actions/inventions.js).
 Hooks.once("setup", () => setInventedContagions(getSetting(SETTINGS.inventions)?.contagions));
 // Subplots and contacts became items; the GM's client moves any Dossier rows from before (module/actions/dossier.js).
@@ -751,18 +753,18 @@ Hooks.once("ready", async () => {
 	await restoreOpenSheets();
 });
 
-// The GC's action dice panel, group checks and roll requests sit with the Token tools, for GMs.
+// Game Control's Action dice page, the ledger, group checks and roll requests sit with the Token tools, for GMs.
 Hooks.on("getSceneControlButtons", (controls) => {
 	if (!controls.tokens) return;
 	const tools = controls.tokens.tools;
 	tools.spycraftGcDice = {
 		name: "spycraftGcDice",
-		title: "spycraft.dice.panelTitle",
+		title: "spycraft.gmToolkit.dice.tool",
 		icon: "fa-solid fa-dice",
 		order: Object.keys(tools).length,
 		button: true,
 		visible: game.user.isGM,
-		onChange: () => GcDicePanel.open()
+		onChange: () => openGmToolkit("dice")
 	};
 	tools.spycraftLedger = {
 		name: "spycraftLedger",
@@ -857,18 +859,9 @@ Hooks.on("modifyTokenAttribute", ({ attribute, isBar }, updates, actor) => {
 // Agents judge their mission gear by the Caliber, so work them out again when it changes.
 Hooks.on(`${SYSTEM_ID}.missionCaliber`, () => rederiveActors(game.actors.filter((entry) => entry.type === "agent")));
 
-// Keep the panel's numbers current as pools change.
-Hooks.on(`${SYSTEM_ID}.gcActionDice`, () => GcDicePanel.refresh());
-// The panel lists the campaign qualities in play; the ledger's rewards follow the agents.
-Hooks.on(CAMPAIGN_HOOK, () => GcDicePanel.refresh());
-// The panel marks the agents whose players are away, and the Threat Level counts those in play.
-Hooks.on("userConnected", () => GcDicePanel.refresh());
 Hooks.on(MISSION_HOOK, () => MissionLedger.refresh());
 // Paying a mission out updates every agent at once, so the ledger redraws once for the lot.
 const refreshLedger = foundry.utils.debounce(() => MissionLedger.refresh(), 100);
 Hooks.on("updateActor", (actor) => {
 	if (actor.type === "agent" || actor.type === "npc") refreshLedger();
-});
-Hooks.on("updateActor", (actor, change) => {
-	if (actor.type === "agent" && foundry.utils.hasProperty(change, "system.actionDice")) GcDicePanel.refresh();
 });

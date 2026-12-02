@@ -6,7 +6,7 @@ import { CROSSROADS_ORDER, CROSSROADS_TITLES, crossroadsBenefits } from "../rule
 import { crossroadsStanding } from "../rules/subplots.js";
 
 /**
- * The GC Toolkit's Agents panel (module/sheets/GmToolkitSheet.js): each agent
+ * Game Control's Agents page (module/sheets/GmToolkitSheet.js): each agent
  * in the world with the Crossroads Title the GC has awarded them (Table 1.16,
  * p56). A Title is earned by finishing a Crossroads Subplot, which is the GC's
  * to judge, so it's awarded here rather than on the agent's own sheet. So are
@@ -78,7 +78,7 @@ function badgeOf({ bad, ready }) {
  * the one held hasn't been earned yet, with the details in its tooltip.
  * @param {Actor} actor
  */
-export function agentRow(actor) {
+function agentRow(actor) {
 	const system = actor.system;
 	const held = system.crossroads ?? "";
 	const careerLevel = system.careerLevel ?? 0;

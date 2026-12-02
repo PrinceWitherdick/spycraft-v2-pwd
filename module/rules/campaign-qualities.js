@@ -178,6 +178,26 @@ export function qualityConflicts(keys) {
 }
 
 /**
+ * What adding a genre's suggestions does to the qualities in play (p411–424). A genre's list is a menu: light-hearted
+ * suggests both cakewalk and comedy of errors (p418), which can't be in play together. So a suggestion that clashes
+ * with another of the genre's, or with one already in play, is left for the GC to choose; the rest are added.
+ * @param {Iterable<string>} suggested The genre's qualities.
+ * @param {Iterable<string>} inPlay    The qualities ticked or in play already.
+ * @returns {{add: string[], left: string[]}} The suggestions to tick, and those left out, in the genre's order.
+ */
+export function genreSuggestions(suggested, inPlay) {
+	const active = new Set(inPlay);
+	const fresh = [...new Set(suggested)].filter((key) => !active.has(key));
+	const add = [];
+	const left = [];
+	for (const key of fresh) {
+		const clashes = qualityConflicts([...active, ...fresh]).some((pair) => pair.includes(key));
+		(clashes ? left : add).push(key);
+	}
+	return { add, left };
+}
+
+/**
  * The XP a set of qualities scripted into a mission or season adds to its
  * base XP reward (p407, p437).
  * @param {Iterable<string>} keys
@@ -647,7 +667,7 @@ export const complexChallenges = (effects, challenges) => Math.max(1, challenges
  */
 export const leadAdvantage = (effects, value) => Math.max(0, value + effects.leadAdvantage);
 
-/** The fixed vitality a level after the first gives under the fragile quality, by vitality die (p409). */
+/** What a level after the first gives in place of the vitality die's roll under the fragile quality, by die (p409). */
 export const FRAGILE_VITALITY = Object.freeze({ 8: 2, 10: 3, 12: 4 });
 
 /**

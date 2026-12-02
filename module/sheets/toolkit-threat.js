@@ -6,16 +6,22 @@ import { threatAdjustments } from "../rules/action-dice.js";
 import { threatShiftReward } from "../rules/mission.js";
 
 /**
- * The GC Toolkit's Threat Level panel (module/sheets/GmToolkitSheet.js): the mission's Threat Level, the team's
- * default, and Table 7.5's five steps to move it by (p425), with what the step taken does to each agent's reward. A
- * step is applied through module/actions/threat-adjust.js, which shows what it changes first.
+ * The Threat Level on Game Control's banner (module/sheets/GmToolkitSheet.js): the button's words, the mission's
+ * level with the step taken from the team's default, and the panel it drops, Table 7.5's five steps to move it by (p425)
+ * with what the step taken does to each agent's reward. A step is applied through module/actions/threat-adjust.js, which
+ * shows what it changes first.
  * @returns {object}
  */
 export function toolkitThreatContext() {
 	const threat = missionThreatLevel(activeAgents());
 	const shift = threat.adjustment;
 	const netWorth = threatShiftReward("netWorth", shift, activeCampaign().money);
+	// The button names a step taken. A fixed level's distance from the default is no step.
+	const label = shift && !threat.fixed ? "labelShifted" : "label";
+	const tooltip = threat.fixed ? t("spycraft.threat.toolkit.fixed", { level: threat.value }) : t("spycraft.threat.toolkit.buttonTip", { level: threat.default });
 	return {
+		label: t(`spycraft.threat.toolkit.${label}`, { level: threat.value, shift: signed(shift) }),
+		tooltip,
 		value: threat.value,
 		default: threat.default,
 		fixed: threat.fixed,

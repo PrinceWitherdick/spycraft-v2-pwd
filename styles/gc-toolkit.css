@@ -1,4 +1,4 @@
-/* The GC Toolkit. system.json loads it after styles/spycraft.css, in its order. */
+/* Game Control. system.json loads it after styles/spycraft.css, in its order. */
 
 /* ---------- GM Toolkit ---------- */
 
@@ -37,7 +37,7 @@ content's top and side padding (styles/combat.css), and pads itself by as much, 
 	background: var(--spycraft-faint);
 }
 
-/* `flex: 0 1 auto`, so the book's auto margin has the rest of the row to push it to the far end. */
+/* `flex: 0 1 auto`, so the Threat Level's auto margin has the rest of the row to push it and the glyphs to the far end. */
 .spycraft-gm-toolkit .spycraft-gm-toolkit__name {
 	flex: 0 1 auto;
 	min-width: 0;
@@ -50,6 +50,15 @@ content's top and side padding (styles/combat.css), and pads itself by as much, 
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
+}
+
+/* Trimmed to its capitals, the name's middle is the Threat Level chip's. Cut off only sideways: the trimmed box is shorter
+than its descenders. */
+@supports (text-box: trim-both cap alphabetic) {
+	.spycraft-gm-toolkit .spycraft-gm-toolkit__name {
+		overflow: clip visible;
+		text-box: trim-both cap alphabetic;
+	}
 }
 
 /*
@@ -88,12 +97,198 @@ content's top and side padding (styles/combat.css), and pads itself by as much, 
 	outline-offset: 2px;
 }
 
-.spycraft-gm-toolkit button.spycraft-gm-toolkit__book {
+.spycraft-gm-toolkit button.spycraft-gm-toolkit__book.is-unset {
+	opacity: 0.4;
+}
+
+/*
+ * The GC's controls on the Action dice page (templates/actor/gm-toolkit/dice.hbs) and the Mission page
+ * (templates/actor/gm-toolkit/mission.hbs), which were the Action Dice window's until M202: the GC's pool, its roll, the
+ * hint and the session's start in a faint box over the dice table, the agents' steppers in its rows, and the mission's
+ * and the scene's tools side by side. Every control is one height, so a row reads as one bar; every labelled button is
+ * one piece, a block trimmed to its capitals (docs/design/classic-style.md, Principles), laid in equal columns with its
+ * icon in a fixed-width slot, so the labels start level down a column.
+ */
+.spycraft-gm-toolkit .spycraft-gc-dice {
+	--spycraft-gc-dice-control: 1.9rem;
+	--spycraft-gc-dice-step: 1.6rem;
+	--spycraft-text-button-height: var(--spycraft-gc-dice-control);
+}
+
+.spycraft-gm-toolkit .spycraft-gm-toolkit__mission {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+}
+
+.spycraft-gm-toolkit .spycraft-gm-toolkit__mission > p {
+	margin: 0;
+}
+
+/* A note at a page heading's far end, in the hints' ink and size: the XP the Campaign page's qualities make, and the
+Mission page's Caliber. One run of words, so it's trimmed to its capitals whole and centres on the heading's
+(.spycraft-heading__end, spycraft.css). The Caliber is bold. */
+.spycraft-gm-toolkit .spycraft-gm-toolkit__heading-note {
+	color: var(--color-text-secondary, currentColor);
+	font-size: 0.85rem;
+}
+
+.spycraft-gm-toolkit .spycraft-gm-toolkit__mission-caliber {
+	font-weight: bold;
+}
+
+/* The GC's pool, its roll, the hint and the session's start in one row while there's room, the start at its far end. */
+.spycraft-gm-toolkit .spycraft-gc-dice__bank {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem 1.25rem;
+	padding: 0.5rem 0.75rem;
+	border: 1px solid var(--spycraft-rule);
+	border-radius: 6px;
+	background: var(--spycraft-faint);
+}
+
+.spycraft-gm-toolkit .spycraft-gc-dice__pool {
+	display: flex;
+	align-items: center;
+	gap: 0.6rem;
+}
+
+.spycraft-gm-toolkit .spycraft-gc-dice__count {
+	min-width: 4.5rem;
+	padding: 0;
+	border: none;
+}
+
+.spycraft-gm-toolkit .spycraft-gc-dice__count .spycraft-stat__value {
+	font-size: 1.75rem;
+	line-height: 1;
+}
+
+/* An icon alone: core's flex button centres it. */
+.spycraft-gm-toolkit button.spycraft-gc-dice__step {
+	flex: none;
+	width: var(--spycraft-gc-dice-control);
+	height: var(--spycraft-gc-dice-control);
+	min-height: 0;
+	margin: 0;
+	padding: 0;
+}
+
+.spycraft-gm-toolkit .spycraft-gc-dice__roll {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+}
+
+.spycraft-gm-toolkit .spycraft-gc-dice__roll select {
+	flex: none;
+	width: 12rem;
+	height: var(--spycraft-gc-dice-control);
+}
+
+.spycraft-gm-toolkit .spycraft-gc-dice__session {
 	margin-left: auto;
 }
 
-.spycraft-gm-toolkit button.spycraft-gm-toolkit__book.is-unset {
-	opacity: 0.4;
+.spycraft-gm-toolkit .spycraft-gc-dice__columns {
+	--spycraft-columns-gap: 0.9rem 1.5rem;
+	--spycraft-columns-row-gap: 0.5rem;
+}
+
+/* The Mission page's two headings side by side are laid out alike, so their words share a line: a heading with words at
+its end (Mission, with its Caliber) centres its row and trims its title to the capitals (styles/spycraft.css), and one
+without (Scene) does the same. */
+.spycraft-gm-toolkit .spycraft-gc-dice__section > .spycraft-heading {
+	align-items: center;
+	min-height: 1lh;
+	margin: 0;
+}
+
+@supports (text-box: trim-both cap alphabetic) {
+	.spycraft-gm-toolkit .spycraft-gc-dice__section > .spycraft-heading > span:first-child {
+		text-box: trim-both cap alphabetic;
+	}
+}
+
+.spycraft-gm-toolkit .spycraft-gc-dice__grid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 0.35rem;
+}
+
+/* A text button (spycraft.css), trimmed to its capitals and centred in the control's height: a grid cell's width, its
+words cut short with an ellipsis. */
+.spycraft-gm-toolkit button.spycraft-gc-dice__button {
+	width: 100%;
+	padding: 0 0.6rem;
+	overflow: hidden;
+	font-size: var(--font-size-13, 0.8125rem);
+	text-align: left;
+	text-overflow: ellipsis;
+}
+
+/* In the bank's row, a button is as wide as its words, not a grid cell's. */
+.spycraft-gm-toolkit .spycraft-gc-dice__bank button.spycraft-gc-dice__button {
+	width: auto;
+}
+
+.spycraft-gm-toolkit .spycraft-gc-dice__button > i {
+	margin-right: 0.3rem;
+	color: var(--color-text-secondary, currentColor);
+}
+
+.spycraft-gm-toolkit .spycraft-gc-dice__grid--centred .spycraft-gc-dice__button {
+	text-align: center;
+}
+
+.spycraft-gm-toolkit .spycraft-gc-dice__button:disabled {
+	opacity: 0.45;
+}
+
+.spycraft-gm-toolkit .spycraft-gc-dice__settings {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.4rem 1rem;
+	min-height: var(--spycraft-gc-dice-control);
+}
+
+.spycraft-gm-toolkit .spycraft-gc-dice__campaign {
+	margin: 0;
+	font-size: 0.85rem;
+}
+
+/* A count between its steppers, or beside its buttons, in a dice table's cell. */
+.spycraft-gm-toolkit .spycraft-gc-dice__stepper {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.3rem;
+	white-space: nowrap;
+}
+
+.spycraft-gm-toolkit .spycraft-gc-dice__value {
+	min-width: 1.25rem;
+	line-height: 1;
+	text-align: center;
+}
+
+.spycraft-gm-toolkit .spycraft-gc-dice__stepper button.spycraft-gc-dice__step {
+	width: var(--spycraft-gc-dice-step);
+	height: var(--spycraft-gc-dice-step);
+	font-size: 0.75rem;
+}
+
+/* An agent whose player is away: still awarded and corrected, but left out of a session's refill. */
+.spycraft-gm-toolkit .spycraft-gc-dice__offline {
+	font-style: italic;
+}
+
+@supports (text-box: trim-both cap alphabetic) {
+	.spycraft-gm-toolkit :is(.spycraft-gc-dice__value, .spycraft-gc-dice__settings label > span) {
+		text-box: trim-both cap alphabetic;
+	}
 }
 
 
@@ -107,8 +302,8 @@ content's top and side padding (styles/combat.css), and pads itself by as much, 
 }
 
 /* The Settings page: a label and its control on one line, the hint under both. One column 42rem at most, so a label
-stays near its control; a page wide enough for two (the agent sheet's, not the GC Toolkit's) runs each group's
-settings down two balanced columns under the group's heading. */
+stays near its control; a page wide enough for two (the agent sheet's and Game Control's, from 46rem) runs each group's
+sections down two balanced columns under the group's heading. */
 .spycraft .spycraft-settings {
 	container: spycraft-settings / inline-size;
 	display: flex;
@@ -126,11 +321,18 @@ settings down two balanced columns under the group's heading. */
 	flex-direction: column;
 }
 
-/* A group's heading a clear step over the bold setting names under it, near Stonetop's 1.3em: at the shared 1.1rem it
-read as one more row. 1.35rem is the Classic scale's xl. The Toolkit's other pages' headings, all but the Intel files', match. */
+/* A heading a clear step over the bold names under it, near Stonetop's 1.3em: at the shared 1.1rem it read as one more
+row. 1.35rem is the Classic scale's xl. The Toolkit's pages' headings, all but the Intel files', match. */
 .spycraft .spycraft-settings__group > .spycraft-heading,
 .spycraft-gm-toolkit .spycraft-gm-toolkit__page:not([data-tab="intel"]) h2.spycraft-heading {
 	font-size: 1.35rem;
+}
+
+/* A Settings page group's heading (data-settings-group) two steps over the names, with its sections' 1.2rem subheadings
+between: at 1.35rem, a subheading big enough to read as one crowded it. The Campaign page's stay at 1.35rem, where their
+headings' end figures are centred. More specific than the rule above, so it wins. */
+.spycraft .spycraft-settings .spycraft-settings__group[data-settings-group] > h2.spycraft-heading {
+	font-size: 1.6rem;
 }
 
 /* A row per setting, split from the next by a hairline, as on Stonetop's Preferences tab: without one, a hint runs on
@@ -161,32 +363,92 @@ a select or a number. */
 	padding-bottom: 0.3rem;
 }
 
-/* Two columns, after the rows' rules so its own rules win where they meet. */
-@container spycraft-settings (min-width: 58rem) {
+/* A group's settings in sections, each under a subheading in the group heading's own serif face (core's h2 font) at
+1.2rem: a step under the group's 1.6rem, and in a face the bold sans setting names don't share, so it can't be taken for
+one. Small capitals at the names' size were. The rules run between a section's rows, not across its subheading. */
+.spycraft .spycraft-settings__section + .spycraft-settings__section {
+	margin-top: 0.75rem;
+}
+
+.spycraft .spycraft-settings__subhead {
+	margin: 0.25rem 0 0.15rem;
+	padding: 0;
+	border: none;
+	font-family: var(--font-h2, serif);
+	font-size: 1.2rem;
+	font-weight: bold;
+	line-height: 1.2;
+	color: var(--color-text-primary, currentColor);
+}
+
+/* A row drawn under another is part of it: indented behind a rule down its left, with no rule over it, close under the
+row it belongs to. */
+.spycraft .spycraft-settings__row.spycraft-settings__row--under {
+	margin-left: 0.55rem;
+	padding-left: 0.75rem;
+	padding-top: 0.15rem;
+	border-left: 2px solid var(--spycraft-rule);
+}
+
+.spycraft .spycraft-settings__row.spycraft-settings__row--under[data-settings-after] {
+	border-top: none;
+}
+
+/* While the row it's under leaves it idle (the Classic sheet chosen, say), it's dimmed but can still be set ahead. */
+.spycraft .spycraft-settings__row.is-idle > * {
+	opacity: 0.55;
+}
+
+/* A settings page's groups (the Settings page's and Game Control's Campaign page's) in two columns of whole sections,
+after the rows' rules so its own rules win where they meet: from 46rem, so Game Control's window at its first 820px has
+them, as the agent sheet does. A column is then 22rem or so, so its controls take at most 11rem and a setting's name
+keeps the rest. */
+@container spycraft-settings (min-width: 46rem) {
 	.spycraft .spycraft-settings > .spycraft-settings__group {
 		display: block;
 		max-width: 80rem;
 		columns: 2;
-		column-gap: 2.5rem;
+		column-gap: 2rem;
 	}
 
 	.spycraft .spycraft-settings__group > .spycraft-heading {
 		column-span: all;
 	}
 
+	/* A section stays whole in its column, so its subheading never ends one column with its rows in the next. A group's
+	only section, with no subheading, runs its rows down both columns instead, keeping a row drawn under another with it. */
+	.spycraft .spycraft-settings__section {
+		break-inside: avoid;
+	}
+
+	.spycraft .spycraft-settings__section:only-of-type {
+		break-inside: auto;
+	}
+
+	.spycraft .spycraft-settings__row--under {
+		break-before: avoid;
+	}
+
+	/* The intro's rule runs as wide as the groups under it. */
+	.spycraft .spycraft-settings > .spycraft-hint:first-child {
+		max-width: 80rem;
+	}
+
 	/* Each row closes on its own rule, so both columns end alike; a rule only between rows would draw one at the top of
 	the second column, under the heading's own. */
-	.spycraft .spycraft-settings__group > .spycraft-settings__row {
+	.spycraft .spycraft-settings__section > .spycraft-settings__row {
+		grid-template-columns: 1fr minmax(7rem, 11rem);
 		break-inside: avoid;
 		border-top: none;
 		border-bottom: 1px solid var(--spycraft-rule);
 	}
 
-	.spycraft .spycraft-settings__row[data-settings-kind="tick"][data-settings-before="tick"] {
+	/* A row with one drawn under it runs on into it, with no rule between, and a run of ticks stays one tight list. */
+	.spycraft .spycraft-settings__section > .spycraft-settings__row:has(+ .spycraft-settings__row--under),
+	.spycraft .spycraft-settings__section > .spycraft-settings__row[data-settings-kind="tick"][data-settings-before="tick"] {
 		border-bottom: none;
 	}
 }
-
 
 /* A select's or a number's name, in bold, so it stands out from the hint under it. A tick's stays the body's weight. */
 .spycraft .spycraft-settings__label {

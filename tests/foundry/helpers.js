@@ -3,6 +3,7 @@
  * settings, players, and armed agents on a scene. The runner itself (describe, it, cleanup) is in
  * harness.js.
  */
+import { activeCampaign, saveSeason } from "../../module/actions/campaign.js";
 import { rollSkillCheck } from "../../module/actions/check.js";
 import { AgentBuilder, windowId } from "../../module/apps/AgentBuilder.js";
 import { endScene } from "../../module/actions/scene.js";
@@ -181,6 +182,29 @@ export async function click(root, selector) {
 	}, { message: `an enabled ${selector}` });
 	element.click();
 	return element;
+}
+
+/**
+ * Game Control on one of its pages, once it's drawn there. Its Action dice and Mission pages hold what was the Action
+ * Dice window until M202.
+ * @param {string} [tab] The page, e.g. "dice" or "mission"; the page it's on already if none.
+ */
+export async function openGameControl(tab) {
+	const sheet = await game.system.api.openGmToolkit(tab);
+	await waitFor(() => sheet?.rendered && sheet.element?.isConnected && (!tab || sheet.tabGroups.primary === tab) ? sheet : null, {
+		message: `Game Control${tab ? ` on its ${tab} page` : ""}`
+	});
+	return sheet;
+}
+
+/**
+ * Close Game Control, left on its first page as it opens: the sheet is kept between tests.
+ * @param {foundry.applications.api.ApplicationV2} [sheet]
+ */
+export async function closeGameControl(sheet) {
+	if (!sheet?.rendered) return;
+	sheet.changeTab("agents", "primary", { force: true });
+	await sheet.close({ animate: false });
 }
 
 /** Each actor type's Modern sheet, which Configure Sheet offers beside its Classic one. */
@@ -438,6 +462,29 @@ export const setting = (key) => getSetting(key);
 
 /** Change a system setting (the harness puts world settings back after the test). */
 export const setSetting = (key, value) => setSettingOf(key, value);
+
+/** Put the season's qualities in play and wait for the campaign to be worked out with them (none clears it). */
+export async function season(...qualities) {
+	await saveSeason({ qualities, year: null });
+	await waitFor(() => activeCampaign().keys.length === qualities.length && qualities.every((key) => activeCampaign().keys.includes(key)), {
+		message: `the season's qualities: ${qualities.join(", ") || "none"}`
+	});
+}
+
+/** The conflict started by name, once it's saved. */
+export const named = (name) => waitFor(() => Object.values(setting("conflicts")).find((entry) => entry.name === name), { message: name });
+
+/**
+ * Put actors on the new-conflict dialog's sides.
+ * @param {HTMLElement} element The dialog's.
+ * @param {Record<string, string>} roles Each actor's role ("predator", "prey"), by its name.
+ */
+export function setSides(element, roles) {
+	for (const row of element.querySelectorAll(".spycraft-new-conflict__candidates li")) {
+		const role = roles[row.dataset.name];
+		if (role) change(row.querySelector("select"), role);
+	}
+}
 
 /** A player user (the harness deletes it after the test). */
 export const makePlayer = () => CONFIG.User.documentClass.create({ name: `Smoke player ${foundry.utils.randomID(4)}`, role: CONST.USER_ROLES.PLAYER });

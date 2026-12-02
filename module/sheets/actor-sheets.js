@@ -88,6 +88,9 @@ const PARTIALS = Object.freeze({
 	"spycraft-quality-tags": "actor/quality-tags.hbs",
 	// A sheet's warnings, under its header on every actor sheet.
 	"spycraft-warnings": "actor/warnings.hbs",
+	// A setting's label, control and hint, on the Settings page and Game Control's Campaign page.
+	"spycraft-setting-row": "actor/setting-row.hbs",
+	"spycraft-file-see-tab": "actor/agent/modern/see-tab.hbs",
 	// A vehicle's driving buttons, its upgrades' buttons and its Defense and hazard hints, on both vehicle sheets.
 	"spycraft-vehicle-motion": "actor/vehicle/motion.hbs",
 	"spycraft-vehicle-devices": "actor/vehicle/devices.hbs",
@@ -100,6 +103,7 @@ const PARTIALS = Object.freeze({
 	// In a folder of its own: the layout batch draws every template in templates/dialogs as a dialog of its own.
 	"spycraft-check-readout": "dialogs/parts/check-readout.hbs",
 	"spycraft-modifier-guide": "dialogs/parts/modifier-guide.hbs",
+	"spycraft-advanced-summary": "dialogs/parts/advanced-summary.hbs",
 	// Where a pick is delivered, on the Request and field pick dialogs.
 	"spycraft-delivery-location": "dialogs/delivery-location.hbs",
 	// A button that shows one of the book's diagrams, on the area card and the blast dialog.
@@ -135,6 +139,8 @@ const PARTIALS = Object.freeze({
 	"spycraft-conflict-faceoff": "apps/conflict/faceoff.hbs",
 	"spycraft-conflict-advantages": "apps/conflict/advantages.hbs",
 	"spycraft-conflict-checks": "apps/conflict/checks.hbs",
+	"spycraft-conflict-seized": "apps/conflict/seized.hbs",
+	"spycraft-conflict-lead-text": "apps/conflict/lead-text.hbs",
 	"spycraft-conflict-field": "apps/conflict/field.hbs",
 	// The search, filters and a row's picture and words, in the catalog browser and the gear picker.
 	"spycraft-catalog-filters": "apps/catalog/filters.hbs",
@@ -349,9 +355,9 @@ export function watchWidth(element, fit, { now = false, defer = false } = {}) {
  * changes the form.
  * @param {HTMLInputElement|null} input
  * @param {(text: string) => void} store
- * @param {() => void} apply
+ * @param {() => void} [apply]
  */
-export function bindSearchField(input, store, apply) {
+export function bindSearchField(input, store, apply = () => {}) {
 	if (!input) return;
 	input.addEventListener("input", () => {
 		store(input.value);
@@ -550,7 +556,7 @@ function clampBesideRail(app, pos) {
 
 /**
  * A sheet whose tab rail hangs off its right edge, and whose open tab scrolls (the agent, NPC, organization and
- * Classic vehicle sheets, and the GC Toolkit): the window keeps the rail in reach (clampBesideRail), and the tabs' scrollbars fade while
+ * Classic vehicle sheets, and Game Control): the window keeps the rail in reach (clampBesideRail), and the tabs' scrollbars fade while
  * they're still (fadeTabScrollbars). The rail is a tab list to the keyboard and to a screen reader (syncRail,
  * keyboardRail), and Tab moves on from every stop, core's keybindings notwithstanding (claimKeyboard).
  * @template {typeof foundry.applications.api.ApplicationV2} T

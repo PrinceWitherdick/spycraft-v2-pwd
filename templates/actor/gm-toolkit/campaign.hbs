@@ -1,0 +1,86 @@
+{{!-- The toolkit's Campaign page (module/sheets/toolkit-campaign.js): the agents' Organization, a ready-made name picked
+      from its list or their own typed, the campaign's name, the starting level, the initiative rules, the season's campaign qualities
+      and, with the historical quality in play, its year, each written as it's changed. Drawn with the Settings page's rows (templates/actor/settings-tab.hbs, styles/gc-toolkit.css): a
+      label and its control, the hint under both, a hairline between rows, each group's rows in one section; the two names
+      take the row's whole width. No
+      control has a name, so the sheet's form never sends one to the Actor: the names say which they are in
+      data-campaign-name and the year data-campaign-year (GmToolkitSheet's _onChangeForm), the two settings in
+      data-setting (SettingsTabMixin). --}}
+<section class="tab spycraft-tab spycraft-gm-toolkit__page {{tabs.campaign.cssClass}}" data-tab="campaign" data-group="primary">
+	<div class="spycraft-settings spycraft-gm-toolkit__campaign">
+		<p class="spycraft-hint">{{localize "spycraft.gmToolkit.campaign.intro"}}</p>
+		<section class="spycraft-settings__group">
+			<h2 class="spycraft-heading"><span>{{localize "spycraft.gmToolkit.campaign.title"}}</span></h2>
+			<div class="spycraft-settings__section">
+				<div class="spycraft-settings__row spycraft-gm-toolkit__campaign-wide">
+					<label class="spycraft-settings__label" for="{{rootId}}-organization">{{localize "spycraft.campaignSetup.organization"}}</label>
+					{{!-- A text field with its own list (module/apps/combo-field.js): pick a ready-made name, or type the agents' own. --}}
+					<span class="spycraft-combo">
+						<input id="{{rootId}}-organization" type="text" data-campaign-name="organization" value="{{campaign.organization}}" maxlength="{{campaign.nameMax}}"
+						       role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="{{rootId}}-organizations"
+						       placeholder="{{localize 'spycraft.campaignSetup.organizationPlaceholder'}}" autocomplete="off">
+						<button type="button" class="spycraft-combo__toggle" tabindex="-1" aria-label="{{localize 'spycraft.campaignSetup.showList'}}"><i class="fa-solid fa-caret-down" inert></i></button>
+						<span class="spycraft-combo__list" id="{{rootId}}-organizations" role="listbox" popover="manual">
+							{{#each campaign.presets}}
+							<span class="spycraft-combo__group" role="group" aria-labelledby="{{@root.rootId}}-organizations-{{@index}}">
+								<span class="spycraft-combo__caption" id="{{@root.rootId}}-organizations-{{@index}}">{{caption}}</span>
+								{{#each names}}<span class="spycraft-combo__option" role="option" data-value="{{this}}">{{this}}</span>{{/each}}
+							</span>
+							{{/each}}
+						</span>
+					</span>
+					<p class="spycraft-hint">{{localize "spycraft.campaignSetup.organizationHint"}}</p>
+				</div>
+
+				<div class="spycraft-settings__row spycraft-gm-toolkit__campaign-wide" data-settings-after="other">
+					<label class="spycraft-settings__label" for="{{rootId}}-campaign-name">{{localize "spycraft.campaignSetup.campaign"}}</label>
+					<input id="{{rootId}}-campaign-name" type="text" data-campaign-name="campaign" value="{{campaign.campaign}}" maxlength="{{campaign.nameMax}}" autocomplete="off">
+					<p class="spycraft-hint">{{localize "spycraft.campaignSetup.campaignHint"}}</p>
+				</div>
+
+				{{!-- Two of the Settings page's settings, drawn as it draws them (the spycraft-setting-row partial). --}}
+				{{#with campaign.level}}
+				<div class="spycraft-settings__row" data-settings-after="other">
+					{{> spycraft-setting-row this idPrefix=(concat @root.rootId "-campaign")}}
+				</div>
+				{{/with}}
+
+				{{#with campaign.initiative}}
+				<div class="spycraft-settings__row" data-settings-after="other">
+					{{> spycraft-setting-row this idPrefix=(concat @root.rootId "-campaign")}}
+				</div>
+				{{/with}}
+			</div>
+		</section>
+
+		{{!-- The season's qualities, each with its rule in its tooltip; the button opens the window that chooses them. --}}
+		<section class="spycraft-settings__group">
+			<h2 class="spycraft-heading">
+				<span>{{localize "spycraft.gmToolkit.campaign.qualities"}}</span>
+				{{#if campaign.xp}}<span class="spycraft-heading__end spycraft-gm-toolkit__heading-note">{{campaign.xp}}</span>{{/if}}
+			</h2>
+			<div class="spycraft-settings__section">
+				{{#if campaign.qualities.length}}
+				<ul class="spycraft-list spycraft-gm-toolkit__qualities">
+					{{#each campaign.qualities}}
+					<li class="spycraft-pill spycraft-tag spycraft-gm-toolkit__quality" data-quality="{{key}}" data-tooltip="{{tooltip}}">{{name}}</li>
+					{{/each}}
+				</ul>
+				{{else}}
+				<p class="spycraft-placeholder">{{localize "spycraft.gmToolkit.campaign.noQualities"}}</p>
+				{{/if}}
+				{{!-- The historical quality's year, only while it's in play, kept with the qualities (data-campaign-year). --}}
+				{{#if campaign.historical}}
+				<div class="spycraft-settings__row">
+					<label class="spycraft-settings__label" for="{{rootId}}-campaign-year">{{localize "spycraft.campaign.year"}}</label>
+					<input id="{{rootId}}-campaign-year" type="number" data-campaign-year value="{{campaign.year}}" min="1875" max="2100" step="1" placeholder="—">
+					<p class="spycraft-hint">{{localize "spycraft.campaign.yearHint"}}{{#if campaign.money}} <span class="spycraft-gm-toolkit__campaign-money">{{campaign.money}}</span>{{/if}}</p>
+				</div>
+				{{/if}}
+				<p class="spycraft-gm-toolkit__campaign-edit">
+					<button type="button" class="spycraft-button" data-action="openQualities"><i class="fa-solid fa-masks-theater" inert></i> {{localize "spycraft.gmToolkit.campaign.chooseQualities"}}</button>
+				</p>
+			</div>
+		</section>
+	</div>
+</section>

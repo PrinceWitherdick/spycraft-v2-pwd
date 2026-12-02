@@ -1,6 +1,6 @@
 /**
  * The GM Toolkit (module/actions/gm-toolkit.js, module/sheets/GmToolkitSheet.js): one per world and
- * the GM's character, its two pages, its Settings page writing real settings, and the grey book
+ * the GM's character, its banner and pages, its Settings page writing real settings, and the grey book
  * that opens the world's copy of the rulebook or, with none, the setup that points at one. Also its
  * macro in the GC's first hotbar slot (module/actions/toolkit-macro.js).
  */
@@ -8,7 +8,6 @@ import { activeAgents, missionThreatLevel } from "../../module/actions/action-di
 import { conflictAction, getConflict } from "../../module/actions/conflict.js";
 import { ASSIGNED_FLAG, GM_TOOLKIT_TYPE, assignGmToolkit, theGmToolkit } from "../../module/actions/gm-toolkit.js";
 import { ConflictTracker } from "../../module/apps/ConflictTracker.js";
-import { GcDicePanel } from "../../module/apps/GcDicePanel.js";
 import { TOOLKIT_MACRO_FLAG, TOOLKIT_SLOT } from "../../module/actions/toolkit-macro.js";
 import { isOwnCopy, keepRulebook } from "../../module/rulebook/store.js";
 import { EXPECTED_PAGES } from "../../module/rules/book-text.js";
@@ -17,7 +16,7 @@ import { INDEX_PAGES } from "../../module/rules/rulebook.js";
 import { offersSetting } from "../../module/rules/settings-tab.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, expect, it, makeActor, stage, waitFor } from "./harness.js";
-import { change, click, find, loc, openWindow, pause, releaseTargets, setSetting, setting } from "./helpers.js";
+import { change, click, find, loc, named, openGameControl, openWindow, pause, releaseTargets, setSetting, setSides, setting } from "./helpers.js";
 import { expectClean } from "./sheet-checks.js";
 
 /**
@@ -57,24 +56,6 @@ const trackerOn = (id) => waitFor(() => {
 	const app = ConflictTracker.instance;
 	return app?.rendered && app.element?.isConnected && app.selected === id ? app : null;
 }, { message: "the tracker on the conflict" });
-
-/**
- * Give the New Conflict dialog's candidates roles, by actor.
- * @param {HTMLElement} element The dialog's.
- * @param {Map<Actor, string>} roles
- */
-function setRoles(element, roles) {
-	for (const row of element.querySelectorAll(".spycraft-new-conflict__candidates li")) {
-		for (const [actor, role] of roles) if (actor.name === row.dataset.name) row.querySelector("select").value = role;
-	}
-}
-
-/** Open the world's toolkit and wait for its sheet. */
-async function openToolkit() {
-	const sheet = await game.system.api.openGmToolkit();
-	await waitFor(() => sheet?.rendered && sheet.element?.isConnected, { message: "the toolkit's sheet" });
-	return sheet;
-}
 
 /**
  * Keep a PDF as the world's book and open it in the reader.
@@ -119,7 +100,7 @@ describe("gm-toolkit", () => {
 		try {
 			await setSetting("rulebookPdf", "");
 			forgetBookText();
-			const sheet = await openToolkit();
+			const sheet = await openGameControl("conflicts");
 			expect(await listed(sheet), "nothing to show").toEqual([]);
 			expect(sheet.element.querySelector(".spycraft-gm-toolkit__diagrams"), "no section").toBeNull();
 			await setBookArtForTests({ "diagram.size": art, "diagram.blast": art });
@@ -141,7 +122,7 @@ describe("gm-toolkit", () => {
 
 	it("is the macro in the GC's first hotbar slot, which opens it", async () => {
 		const macro = game.macros.find((entry) => entry.getFlag(SYSTEM_ID, TOOLKIT_MACRO_FLAG));
-		expect(Boolean(macro), "the GC Toolkit macro").toBe(true);
+		expect(Boolean(macro), "Game Control macro").toBe(true);
 		expect(game.user.hotbar[TOOLKIT_SLOT], "slot 1").toBe(macro.id);
 		await waitFor(() => ui.hotbar.element?.querySelector(`[data-slot="${TOOLKIT_SLOT}"] img`)?.getAttribute("src") === macro.img,
 			{ message: "the toolkit's picture in slot 1 on the bar" });
@@ -220,10 +201,10 @@ describe("gm-toolkit", () => {
 		expect(types, "the types offered").not.toContain(GM_TOOLKIT_TYPE);
 	});
 
-	it("its main page awards each agent's Crossroads Title", async () => {
+	it("its Agents page awards each agent's Crossroads Title", async () => {
 		const agent = await makeActor("agent", { name: "Smoke crossroads agent" });
-		const sheet = await openToolkit();
-		const page = find(sheet, ".tab[data-tab=main]");
+		const sheet = await openGameControl("agents");
+		const page = find(sheet, ".tab[data-tab=agents]");
 		await waitFor(() => page.querySelector(`[data-agent-id="${agent.id}"] [data-action=crossroads]`), { message: "the agent's Title button" });
 		expectClean(find(sheet, ".spycraft-gm-toolkit__agents"), "the Agents panel");
 		const before = theGmToolkit().toObject();
@@ -282,7 +263,7 @@ describe("gm-toolkit", () => {
 
 	it("redraws the Agents panel only for a change an agent's row shows", async () => {
 		const agent = await makeActor("agent", { name: "Smoke toolkit redraw agent" });
-		const sheet = await openToolkit();
+		const sheet = await openGameControl("agents");
 		const row = () => sheet.element.querySelector(`[data-agent-id="${agent.id}"]`);
 		await waitFor(row, { message: "the agent's row" });
 		const drawn = row();
@@ -307,7 +288,7 @@ describe("gm-toolkit", () => {
 		const organization = await makeActor("organization", { name: "Smoke dice organization" });
 		const npc = await makeActor("npc", { name: "Smoke dice NPC" });
 		await npc.update({ "system.organization": { id: organization.id, leader: false, goalDice: [{ goal: "greed", count: 2 }] } });
-		const sheet = await openToolkit();
+		const sheet = await openGameControl();
 		sheet.changeTab("dice", "primary", { force: true });
 		const page = await waitFor(() => sheet.element.querySelector(".tab[data-tab=dice].active"), { message: "the Action dice page" });
 		expectClean(page, "the Action dice page");
@@ -324,7 +305,11 @@ describe("gm-toolkit", () => {
 		expect(cell("pool"), "the fleeting dice").toContain("1 of them go at the end of this scene");
 		expect(cell("held"), "the bonus dice").toContain("Bait and Switch");
 		expect(cell("total"), "pool and bonus dice").toContain("5");
-		for (const key of ["gcPool", "pool", "fleeting", "held", "goal", "conflict", "partner"]) find(sheet, `[data-store-kind=${key}]`);
+		expect(sheet.element.querySelector("[data-store-kind]"), "no list of where dice are kept").toBeNull();
+		for (const key of ["heldHint", "goalHint"]) {
+			const hint = game.i18n.localize(`spycraft.gmToolkit.dice.${key}`);
+			expect([...page.querySelectorAll("thead [data-tooltip]")].some((el) => el.dataset.tooltip === hint), `the ${key} on its header`).toBe(true);
+		}
 
 		stage("it keeps up with the GC's dice and an agent's");
 		await setSetting("gcActionDice", 3);
@@ -332,13 +317,25 @@ describe("gm-toolkit", () => {
 		await agent.update({ "system.actionDice.value": 6 });
 		await waitFor(() => sheet.element.querySelector(`[data-holder="${agent.id}"] [data-store=pool]`)?.textContent.includes("6 d"), { message: "the agent's new pool" });
 
-		stage("the dice button opens the GC's panel");
-		await click(sheet, "[data-action=openDicePanel]");
-		const panel = await openWindow(`${SYSTEM_ID}-gc-dice`);
-		await panel.close({ animate: false });
+		stage("the page's controls run the GC's pool and the agent's (once the Action Dice window's)");
+		for (const selector of ["[data-action=adjustGcDice][data-change='1']", "[data-action=adjustGcDice][data-change='-1']", "[data-action=gcHint]",
+			"[data-action=rollGcDie]", "[data-action=startSession]", "select[data-gc-die]"]) find(page, selector);
+		await click(sheet, "[data-action=adjustGcDice][data-change='1']");
+		await waitFor(() => setting("gcActionDice") === 4, { message: "the GC's +1" });
+		await click(sheet, `[data-holder="${agent.id}"] [data-action=adjustAgentDice][data-change='1']`);
+		await waitFor(() => agent.system.actionDice.value === 7, { message: "the agent's +1" });
+		await click(sheet, `[data-holder="${agent.id}"] [data-action=adjustAgentDice][data-change='-1']`);
+		await waitFor(() => agent.system.actionDice.value === 6, { message: "the agent's −1" });
+		expect(sheet.element.querySelector(`[data-holder="${agent.id}"] [data-action=awardDie]`), "the agent's award button").toBeTruthy();
+		// The die size picked stays through the page's redraws.
+		const sizes = [...sheet.element.querySelectorAll("select[data-gc-die] option")].map((option) => option.value);
+		change(find(sheet, "select[data-gc-die]"), sizes.at(-1));
+		await setSetting("gcActionDice", 5);
+		await waitFor(() => sheet.element.querySelector("[data-holder=gc]")?.textContent.includes("5 dice"), { message: "the page redrawn" });
+		expect(find(sheet, "select[data-gc-die]").value, "the die size kept").toBe(sizes.at(-1));
 
-		// The sheet is kept between tests, so it's left on its main page as it opens.
-		sheet.changeTab("main", "primary", { force: true });
+		// The sheet is kept between tests, so it's left on its first page as it opens.
+		sheet.changeTab("agents", "primary", { force: true });
 		await sheet.close({ animate: false });
 		await Promise.all([agent.delete(), npc.delete(), organization.delete()]);
 		await setSetting("gcActionDice", gcBefore);
@@ -348,10 +345,34 @@ describe("gm-toolkit", () => {
 	it("its Threat Level steps through Table 7.5, showing what a step changes first", async () => {
 		const npc = await makeActor("npc", { name: "Smoke threat NPC" });
 		const team = missionThreatLevel(activeAgents()).default;
-		const sheet = await openToolkit();
+		const sheet = await openGameControl();
 		const panel = () => sheet.element.querySelector(".spycraft-gm-toolkit__threat");
 		const step = (adjustment) => find(sheet, `[data-action=adjustThreat][data-adjustment="${adjustment}"]`);
+		const button = () => find(sheet, ".spycraft-gm-toolkit__threat-button");
+		const isOpen = () => panel().matches(":popover-open");
+		const label = loc("spycraft.threat.toolkit.label", { level: team });
+
+		stage("the banner's button drops the panel under it, from any page");
+		sheet.changeTab("dice", "primary", { force: true });
+		expect(button().textContent.trim(), "the button's words").toBe(label);
+		expect(isOpen(), "shut to begin with").toBe(false);
+		button().click();
+		await waitFor(() => isOpen() && panel().getBoundingClientRect().top >= button().getBoundingClientRect().bottom, { message: "the panel under its button" });
+		expect(Math.abs(panel().getBoundingClientRect().right - button().getBoundingClientRect().right), "their right edges in line").toBeLessThanOrEqual(1);
 		expectClean(panel(), "the Threat Level panel");
+
+		stage("Escape shuts the panel and leaves the toolkit open");
+		button().dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true, cancelable: true }));
+		await waitFor(() => !isOpen(), { message: "the panel shut" });
+		await pause(200);
+		expect(sheet.rendered, "the toolkit still open").toBe(true);
+
+		stage("a redraw of the banner leaves an open panel open");
+		button().click();
+		await waitFor(isOpen, { message: "the panel open" });
+		const opened = panel();
+		await sheet.render({ parts: ["header"] });
+		expect(panel() !== opened && isOpen(), "the new banner's panel open").toBe(true);
 
 		stage("the five steps, the default pressed");
 		expect(step(0).getAttribute("aria-pressed"), "the default step").toBe("true");
@@ -367,6 +388,7 @@ describe("gm-toolkit", () => {
 		});
 		await click(sheet, "[data-action=adjustThreat][data-adjustment=\"1\"]");
 		await waitFor(() => shown, { message: "the confirm dialog" });
+		expect(isOpen(), "the panel made way for the dialog").toBe(false);
 		expect(shown, "the dialog's Table 7.5 rows").toContain("Mission Reputation reward (Table 7.5)");
 		expect(shown, "the dialog's NPC line").toContain(`are built at ${team + 1}`);
 		await pause(200);
@@ -381,34 +403,30 @@ describe("gm-toolkit", () => {
 		await waitFor(() => npc.system.threatLevels.used === team + 1, { message: "the NPC rebuilt at the new level" });
 		await waitFor(() => step(1).getAttribute("aria-pressed") === "true", { message: "the +1 step pressed" });
 		expect(panel().textContent, "Table 7.5's reward").toContain("+1 Reputation");
+		expect(button().textContent.trim(), "the button names the step").toBe(loc("spycraft.threat.toolkit.labelShifted", { level: team + 1, shift: "+1" }));
 
 		stage("a level fixed by a macro is cleared by a step");
 		await setSetting("threatLevel", 9);
 		await waitFor(() => panel()?.querySelector(".spycraft-hint--bad"), { message: "the fixed-level hint" });
+		expect(button().classList.contains("spycraft-tag--bad"), "the button warns of it").toBe(true);
+		expect(button().textContent.trim(), "with no step").toBe(loc("spycraft.threat.toolkit.label", { level: 9 }));
 		answerDialog(() => "yes");
 		await click(sheet, "[data-action=adjustThreat][data-adjustment=\"1\"]");
 		await waitFor(() => setting("threatLevel") === 0, { message: "the fixed level cleared" });
 		expect(missionThreatLevel(activeAgents()).value, "the Threat Level after").toBe(team + 1);
 
-		stage("the GC's panel goes through the same dialog");
-		await GcDicePanel.open();
-		const dice = await openWindow(`${SYSTEM_ID}-gc-dice`);
-		answerDialog(() => "yes");
-		change(find(dice, "[name=threatLevel]"), team + 2);
-		await waitFor(() => setting("threatAdjustment") === 2, { message: "the panel's step stored" });
-		await waitFor(() => step(2).getAttribute("aria-pressed") === "true", { message: "the toolkit keeps up" });
-		await dice.close({ animate: false });
+		sheet.changeTab("agents", "primary", { force: true });
 		await sheet.close({ animate: false });
 		await npc.delete();
 	});
 
-	// M166: the main page's Dramatic Conflicts panel starts a conflict by its type and lists the running ones.
+	// M166: the Conflicts page's Dramatic Conflicts panel starts a conflict by its type and lists the running ones.
 	it("its Dramatic Conflicts panel starts a chase and keeps up", async () => {
 		releaseTargets();
 		canvas.tokens?.releaseAll();
 		const hunter = await makeActor("agent", { name: "Smoke toolkit hunter" });
 		const quarry = await makeActor("agent", { name: "Smoke toolkit quarry" });
-		const sheet = await openToolkit();
+		const sheet = await openGameControl("conflicts");
 		const panel = () => sheet.element.querySelector(".spycraft-gm-toolkit__conflicts");
 		const row = () => panel()?.querySelector("[data-conflict-id]");
 		const before = theGmToolkit().toObject();
@@ -425,10 +443,10 @@ describe("gm-toolkit", () => {
 		answerDialog((_dialog, element) => {
 			type = element.querySelector("[name=type]").value;
 			element.querySelector("[name=name]").value = "Smoke toolkit chase";
-			setRoles(element, new Map([[hunter, "predator"], [quarry, "prey"]]));
+			setSides(element, { [hunter.name]: "predator", [quarry.name]: "prey" });
 		});
 		await click(sheet, "[data-action=newConflict][data-type=chase]");
-		const conflict = await waitFor(() => Object.values(setting("conflicts")).find((entry) => entry.name === "Smoke toolkit chase"), { message: "the chase" });
+		const conflict = await named("Smoke toolkit chase");
 		expect(type, "the type the dialog opened on").toBe("chase");
 		expect(conflict.type).toBe("chase");
 		expect(conflict.sides.a.roller, "the Predator").toBe(hunter.uuid);
@@ -471,10 +489,10 @@ describe("gm-toolkit", () => {
 		await Promise.all([hunter.delete(), quarry.delete()]);
 	});
 
-	it("its Campaign panel shows the setup and the season's qualities, keeps up, and opens the setup", async () => {
-		const { CampaignSetupApp } = await import("../../module/apps/CampaignSetupApp.js");
+	it("its Campaign page shows the setup and the season's qualities, keeps up, and opens the qualities", async () => {
+		const { CampaignQualitiesApp } = await import("../../module/apps/CampaignQualitiesApp.js");
 		const before = { setup: setting("campaignSetup"), campaign: setting("campaign"), level: setting("startingLevel") };
-		const sheet = await openToolkit();
+		const sheet = await openGameControl("campaign");
 		const panel = () => sheet.element.querySelector(".spycraft-gm-toolkit__campaign");
 		try {
 			await setSetting("campaignSetup", { done: true, organization: "", campaign: "" });
@@ -482,39 +500,57 @@ describe("gm-toolkit", () => {
 			await waitFor(() => panel()?.querySelector(".spycraft-placeholder"), { message: "no qualities" });
 			expectClean(panel(), "the Campaign panel");
 			expect(panel().querySelector(".spycraft-placeholder").textContent, "the placeholder").toContain(loc("spycraft.gmToolkit.campaign.noQualities"));
-			expect(panel().querySelectorAll(".spycraft-muted").length, "the blank names say so").toBeGreaterThanOrEqual(2);
+			const field = (name) => panel().querySelector(`[data-campaign-name=${name}]`);
+			expect([field("organization").value, field("campaign").value], "the blank names").toEqual(["", ""]);
+			expect(field("organization").placeholder, "the Organization's prompt").toBe(loc("spycraft.campaignSetup.organizationPlaceholder"));
 
 			stage("the setup and qualities changed elsewhere");
 			await setSetting("campaignSetup", { done: true, organization: "The Bureau", campaign: "Operation Panel" });
 			await setSetting("startingLevel", 3);
 			await setSetting("campaign", { qualities: ["routine", "gritty"], year: null });
-			await waitFor(() => panel()?.textContent.includes("Operation Panel") && panel().querySelectorAll("[data-quality]").length === 2, { message: "the panel redrawn" });
-			const values = [...panel().querySelectorAll(".spycraft-gm-toolkit__campaign-lines dd")].map((dd) => dd.textContent.trim());
-			expect(values.slice(0, 3), "the names and level").toEqual(["The Bureau", "Operation Panel", "3"]);
+			await waitFor(() => panel()?.querySelector("[data-campaign-name=campaign]").value === "Operation Panel" && panel().querySelectorAll("[data-quality]").length === 2, { message: "the panel redrawn" });
+			const values = ["[data-campaign-name=organization]", "[data-campaign-name=campaign]", "[data-setting=startingLevel]"].map((selector) => panel().querySelector(selector).value);
+			expect(values, "the names and level").toEqual(["The Bureau", "Operation Panel", "3"]);
 			const tags = [...panel().querySelectorAll("[data-quality]")];
 			expect(tags.map((tag) => tag.dataset.quality).sort(), "the qualities").toEqual(["gritty", "routine"]);
 			expect(tags.every((tag) => tag.dataset.tooltip.length > 10), "each with its rule").toBe(true);
 			expectClean(panel(), "the Campaign panel, filled");
 
-			stage("the button opens the setup");
-			await click(sheet, "[data-action=openCampaignSetup]");
-			const app = await waitFor(() => CampaignSetupApp.instance?.rendered && CampaignSetupApp.instance, { message: "the setup window" });
-			expect(app.element.querySelector("input[name=organization]").value, "the setup's Organization").toBe("The Bureau");
+			stage("the button opens the qualities");
+			await click(sheet, "[data-action=openQualities]");
+			const app = await waitFor(() => CampaignQualitiesApp.instance?.rendered && CampaignQualitiesApp.instance, { message: "the qualities window" });
 			await app.close({ animate: false });
 		} finally {
 			await setSetting("campaignSetup", before.setup);
 			await setSetting("campaign", before.campaign);
 			await setSetting("startingLevel", before.level);
-			await CampaignSetupApp.instance?.close({ animate: false });
+			await CampaignQualitiesApp.instance?.close({ animate: false });
+			sheet.changeTab("agents", "primary", { force: true });
 			await sheet.close({ animate: false });
 		}
 	});
 
-	it("opens on the main page, with a clean banner and Settings page", async () => {
-		const sheet = await openToolkit();
+	it("a page out of sight catches up when the GC turns to it", async () => {
+		const agent = await makeActor("agent", { name: "Smoke toolkit stale agent" });
+		const sheet = await openGameControl("campaign");
+		const name = () => sheet.element.querySelector(`[data-agent-id="${agent.id}"] .spycraft-gm-toolkit__agent-name`)?.textContent ?? "";
+		expect(name(), "drawn as it opened").toContain("stale agent");
+		const drawn = find(sheet, ".tab[data-tab=agents]");
+		await agent.update({ name: "Smoke toolkit fresh agent" });
+		await pause(250);
+		expect(find(sheet, ".tab[data-tab=agents]"), "not drawn again out of sight").toBe(drawn);
+		sheet.changeTab("agents", "primary");
+		await waitFor(() => name().includes("fresh agent"), { message: "the page caught up" });
+		await sheet.close({ animate: false });
+		await agent.delete();
+	});
+
+	it("opens on the Agents page, with a clean banner and Settings page", async () => {
+		const sheet = await openGameControl("agents");
 		expect(sheet.element.classList.contains("spycraft-gm-toolkit"), "the toolkit's class").toBe(true);
-		expect([...sheet.element.querySelectorAll("nav.spycraft-tab-rail [data-tab]")].map((tab) => tab.dataset.tab)).toEqual(["main", "dice", "intel", "settings"]);
-		expect(find(sheet, ".tab[data-tab=main]").classList.contains("active"), "main page shown first").toBe(true);
+		expect([...sheet.element.querySelectorAll("nav.spycraft-tab-rail [data-tab]")].map((tab) => tab.dataset.tab)).toEqual(["agents", "conflicts", "dice", "mission", "intel", "campaign", "settings"]);
+		expect(sheet.constructor.TABS.primary.initial, "the page it opens on first").toBe("agents");
+		expect(find(sheet, ".tab[data-tab=agents]").classList.contains("active"), "the Agents page shown").toBe(true);
 		expectClean(find(sheet, ".spycraft-gm-toolkit__header"), "the toolkit's banner");
 
 		stage("settings page");
@@ -526,7 +562,7 @@ describe("gm-toolkit", () => {
 	});
 
 	it("the Settings page's search hides what doesn't match, in place", async () => {
-		const sheet = await openToolkit();
+		const sheet = await openGameControl();
 		sheet.changeTab("settings", "primary", { force: true });
 		const page = await waitFor(() => sheet.element.querySelector(".tab[data-tab=settings].active"), { message: "the Settings page" });
 		const search = find(page, "input[data-settings-search]");
@@ -573,7 +609,7 @@ describe("gm-toolkit", () => {
 	});
 
 	it("the Settings page writes the setting and nothing on the actor", async () => {
-		const sheet = await openToolkit();
+		const sheet = await openGameControl();
 		sheet.changeTab("settings", "primary", { force: true });
 		const before = theGmToolkit().toObject();
 		const mode = find(sheet, '[data-setting="initiativeMode"]');
@@ -590,9 +626,45 @@ describe("gm-toolkit", () => {
 		expect(theGmToolkit().toObject().system, "the toolkit's data").toEqual(before.system);
 	});
 
+	it("the Settings page's sections, and an entry under another dimmed while it's idle", async () => {
+		const sheet = await openGameControl();
+		sheet.changeTab("settings", "primary", { force: true });
+		const page = () => sheet.element.querySelector(".tab[data-tab=settings]");
+		await waitFor(() => page()?.classList.contains("active"), { message: "the Settings page" });
+		const row = (key) => find(page(), `[data-setting="${key}"]`).closest("[data-settings-row]");
+		const before = setting("movementDial");
+		try {
+			stage("sections under subheadings, the map's names without their prefix");
+			expect(page().querySelectorAll("[data-settings-group=map] .spycraft-settings__subhead").length, "the map's sections").toBe(4);
+			expect(page().querySelectorAll("[data-settings-group=rulebook] .spycraft-settings__subhead").length, "a one-section group's subheadings").toBe(0);
+			expect(find(row("mapReadingSight"), "label").textContent.trim(), "the map's prefix gone").toBe("Who sees whom");
+			expect(row("offTurnMovesFree").dataset.settingsUnder).toBe("movementDial");
+			expect(find(page(), "[data-menu=animationResetMenu]").closest("[data-settings-row]").dataset.settingsUnder).toBe("animateOn");
+
+			stage("the movement dial off leaves off-turn moves idle, and on again not");
+			change(find(page(), '[data-setting="movementDial"]'), "off");
+			await waitFor(() => row("offTurnMovesFree").classList.contains("is-idle"), { message: "off-turn moves dimmed" });
+			await setSetting("movementDial", "warn");
+			await waitFor(() => !row("offTurnMovesFree").classList.contains("is-idle"), { message: "off-turn moves back, from a change elsewhere" });
+
+			stage("a search for the entry keeps the row it's under");
+			const search = find(page(), "input[data-settings-search]");
+			search.value = game.i18n.localize("spycraft.bookends.settings.offTurnMovesFree.name");
+			search.dispatchEvent(new Event("input", { bubbles: true }));
+			expect(row("offTurnMovesFree").hidden, "the entry").toBe(false);
+			expect(row("movementDial").hidden, "the dial it's under").toBe(false);
+			expect(row("budgetDial").hidden, "another dial").toBe(true);
+			expect(find(page(), "[data-settings-section=turns]").hidden, "a section with nothing shown").toBe(true);
+			search.value = "";
+			search.dispatchEvent(new Event("input", { bubbles: true }));
+		} finally {
+			await setSetting("movementDial", before);
+		}
+	});
+
 	it("with no copy of the book, the grey book opens the setup", async () => {
 		await setSetting("rulebookPdf", "");
-		const sheet = await openToolkit();
+		const sheet = await openGameControl();
 		const book = await waitFor(() => sheet.element.querySelector(".spycraft-gm-toolkit__book.is-unset"), { message: "the dimmed book" });
 		book.click();
 		const setup = await openWindow(`${SYSTEM_ID}-rulebook-setup`);
@@ -600,7 +672,7 @@ describe("gm-toolkit", () => {
 	});
 
 	it("a kept copy lights the book, which opens it in the reader", async () => {
-		const sheet = await openToolkit();
+		const sheet = await openGameControl();
 		stage("keep a copy");
 		const path = await keepRulebook(blankPdf());
 		expect(path, "the kept copy's path, with its version").toMatch(/\.pdf\?v=\d+$/);
@@ -648,6 +720,34 @@ describe("gm-toolkit", () => {
 		stage("follow it");
 		again.click();
 		await waitFor(() => viewer.page === 3, { message: "the reader on page 3" });
+		await forgetBook(reader);
+	});
+
+	// The Campaign Qualities window's page numbers: plain words with no kept book, links that open the reader at the
+	// description's page with one, and a press on one leaves its cell's tick alone.
+	it("the campaign qualities' page numbers open the reader at the page", async () => {
+		const page = (app) => app.element.querySelector("input[data-quality=bleak]").closest("label").querySelector(".spycraft-campaign__page-ref");
+		await game.system.api.openCampaign();
+		let app = await openWindow(`${SYSTEM_ID}-campaign-qualities`);
+		expect(page(app).tagName, "the page with no kept book").toBe("SPAN");
+		await app.close({ animate: false });
+
+		await keepRulebook(blankPdf(Array.from({ length: 410 }, () => "")));
+		await game.system.api.openCampaign();
+		app = await openWindow(`${SYSTEM_ID}-campaign-qualities`);
+		const link = page(app);
+		expect(link.tagName, "the page with a kept book").toBe("BUTTON");
+		const tick = app.element.querySelector("input[data-quality=bleak]");
+		const before = tick.checked;
+		link.click();
+		const reader = await openWindow(`${SYSTEM_ID}-rulebook`);
+		const viewer = await waitFor(() => {
+			const viewerApp = find(reader, "iframe").contentWindow?.PDFViewerApplication;
+			return Number(viewerApp?.pagesCount) === 410 && viewerApp.isInitialViewSet ? viewerApp : null;
+		}, { message: "the PDF open in the viewer", timeout: 20_000 });
+		await waitFor(() => viewer.page === Number(link.dataset.page), { message: `the reader on page ${link.dataset.page}` });
+		expect(tick.checked, "the cell's tick, untouched").toBe(before);
+		await app.close({ animate: false });
 		await forgetBook(reader);
 	});
 

@@ -1,11 +1,12 @@
 import { isSeedingGM } from "../macros.js";
 import { SETUP_DEFAULT, agentDefaults, cleanSetup } from "../rules/campaign-setup.js";
-import { SETTINGS, safeSetting } from "../settings.js";
+import { SETTINGS, patchSetting, safeSetting } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
 
 /**
  * The GC's campaign setup as the rest of the system reads it: the stored names, and what a new agent takes from them.
- * The window is module/apps/CampaignSetupApp.js; the rules module/rules/campaign-setup.js.
+ * The GC sets it on Game Control's Campaign page (module/sheets/toolkit-campaign.js); the rules are
+ * module/rules/campaign-setup.js.
  */
 
 /** @returns {{done: boolean, organization: string, campaign: string}} The world's setup as stored. */
@@ -30,10 +31,29 @@ export function registerCampaignSetupSetting() {
 }
 
 /**
- * Called at ready: the active GC is asked once, the first time they open a world that hasn't seen the window.
- * @param {() => unknown} open Opens the window.
+ * Change one of the setup's names, as the Campaign page does. Both names are one setting, so each write waits for the
+ * one before (patchSetting).
+ * @param {"organization"|"campaign"} field
+ * @param {string} value
+ * @returns {Promise<void>}
  */
-export function offerCampaignSetup(open) {
+export async function setCampaignName(field, value) {
+	const known = ["organization", "campaign"].includes(field);
+	await patchSetting(SETTINGS.campaignSetup, (stored) => {
+		if (!known) return null;
+		const setup = cleanSetup(stored ?? SETUP_DEFAULT);
+		const next = cleanSetup({ ...setup, [field]: value });
+		return next[field] !== setup[field] ? next : null;
+	});
+}
+
+/**
+ * Called at ready: the active GC is shown the Campaign page once, the first time they open a world that hasn't shown it.
+ * It's marked shown first, so it's never shown twice.
+ * @param {() => unknown} open Opens the Campaign page.
+ */
+export async function offerCampaignSetup(open) {
 	if (!isSeedingGM() || campaignSetup().done) return;
-	open();
+	await patchSetting(SETTINGS.campaignSetup, (stored) => ({ ...cleanSetup(stored ?? SETUP_DEFAULT), done: true }));
+	await open();
 }

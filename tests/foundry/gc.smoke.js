@@ -1,8 +1,8 @@
 /**
  * Game Control (M8): the season's campaign qualities, the mission ledger, disposition, exposure
- * and the Award, the GC's action dice panel, and the Dossier's Subplots, contacts and Interests.
+ * and the Award, Game Control's Action dice and Mission pages, and the Dossier's Subplots, contacts and Interests.
  *
- * The ledger and panel count agents a player owns, and the sandbox has only the Gamemaster, so
+ * The ledger and Game Control count agents a player owns, and the sandbox has only the Gamemaster, so
  * those tests make a player of their own and delete it afterwards.
  */
 import { currentMission, saveSeason } from "../../module/actions/campaign.js";
@@ -11,7 +11,7 @@ import { cardState } from "../../module/chat/check-card.js";
 import { CAMPAIGN_QUALITIES } from "../../module/rules/campaign-qualities.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, dialogLog, expect, giveItems, it, makeActor, messagesSince, renderSheet, waitFor } from "./harness.js";
-import { cardWith, change, click, clickCard, drop, fill, loc, makePlayer, newMessage, openWindow, pause, setSetting, setting, SLOW } from "./helpers.js";
+import { cardWith, change, click, clickCard, closeGameControl, drop, fill, find, loc, makePlayer, newMessage, openGameControl, openWindow, pause, setSetting, setting, SLOW } from "./helpers.js";
 import { checkSheet, expectClean } from "./sheet-checks.js";
 
 /** An agent the player owns, at Career Level 1 in a base class. */
@@ -45,10 +45,12 @@ describe("gc", () => {
 		await waitFor(() => agent.system.actionDice.explode === "both", { message: "the agent to follow the season" });
 		expect(agent.system.actionDice.count).toBe(before.count + 2);
 		expect(agent.system.actionDice.die).toBeGreaterThan(before.die);
-		// The GC's panel lists the qualities in play.
-		await game.system.api.openGcDice();
-		const panel = await openWindow(`${SYSTEM_ID}-gc-dice`);
-		expect(panel.element.textContent).toContain(loc("spycraft.campaign.qualities.spirited.name"));
+		// Game Control's Mission page lists the qualities in play.
+		const toolkit = await openGameControl("mission");
+		await waitFor(() => toolkit.element.querySelector(".spycraft-gc-dice__campaign")?.textContent.includes(loc("spycraft.campaign.qualities.spirited.name")), {
+			message: "the qualities in play on the Mission page"
+		});
+		await closeGameControl(toolkit);
 	}, SLOW);
 
 	it("the campaign window refuses qualities that contradict each other", async () => {
@@ -60,13 +62,22 @@ describe("gc", () => {
 		await pause();
 		expect(setting("campaign").qualities).toHaveLength(0);
 		expect(app.rendered, "the window stays open").toBe(true);
-		// A genre's suggestions tick on top of what's ticked, and survive the re-render.
+		// A genre's suggestions, from its card on the By genre tab, tick on top of what's ticked, and survive a re-render.
 		await click(app, "[data-action=clear]");
 		await waitFor(() => !app.element.querySelector("input[data-quality]:checked"), { message: "the ticks to clear" });
-		app.element.querySelector("[name=genre]").value = "horror";
-		await click(app, "[data-action=applyGenre]");
+		await click(app, "[data-action=tab][data-tab=genres]");
+		await click(app, "[data-genre=horror] [data-action=applyGenre]");
 		await waitFor(() => app.element.querySelector("input[data-quality=fragile]:checked"), { message: "horror's suggestions" });
+		await app.render();
+		expect(app.element.querySelector("input[data-quality=fragile]").checked, "kept through a re-render").toBe(true);
+		expect(app.element.querySelector("[data-panel=genres]").classList.contains("active"), "the tab kept through a re-render").toBe(true);
 		expectClean(app.element, "the campaign window with a genre");
+		// Light-hearted suggests cakewalk and comedy of errors, which clash (p418): both are left for the GC, the rest added.
+		await click(app, "[data-genre=lightHearted] [data-action=applyGenre]");
+		await waitFor(() => app.element.querySelector("input[data-quality=bulletproof]:checked"), { message: "light-hearted's suggestions" });
+		expect(app.element.querySelector("input[data-quality=cakewalk]").checked, "cakewalk left to choose").toBe(false);
+		expect(app.element.querySelector("input[data-quality=comedyOfErrors]").checked, "comedy of errors left to choose").toBe(false);
+		expect(app.element.querySelector("[data-campaign-conflicts]").children, "no clash shown").toHaveLength(0);
 	}, SLOW);
 
 	it("a season of fast growth halves the XP each level needs", async () => {
@@ -218,15 +229,15 @@ describe("gc", () => {
 		expectClean(panel, "the Disposition tab");
 		// A new mission starts the limit afresh.
 		answerDialog(() => undefined);
-		await game.system.api.openGcDice();
-		const gc = await openWindow(`${SYSTEM_ID}-gc-dice`);
-		await click(gc, "[data-action=newMission]");
+		const gc = await openGameControl("mission");
+		await click(gc, ".tab[data-tab=mission] [data-action=newMission]");
 		await waitFor(() => !npc.system._source.dispositions.some((entry) => entry.start && entry.start !== entry.grade), {
 			message: "the mission's starting grades to reset"
 		});
+		await closeGameControl(gc);
 	}, SLOW);
 
-	it("the GC panel's buttons change the pool, the Caliber and the mission", async () => {
+	it("Game Control's buttons change the pool, the Caliber and the mission", async () => {
 		const user = await makePlayer();
 		const agent = await playerAgent(user);
 		await agent.createEmbeddedDocuments("Item", [
@@ -234,19 +245,23 @@ describe("gc", () => {
 			{ name: "Smoke keepsake", type: "gear", system: { category: "T", pick: { source: "possession" } } }
 		]);
 		await setSetting("gcActionDice", 3);
-		await game.system.api.openGcDice();
-		const app = await openWindow(`${SYSTEM_ID}-gc-dice`);
-		expectClean(app.element, "the GC panel");
-		await click(app, "[data-action=adjust][data-change='1']");
+		// The pool's controls are on the Action dice page, the Caliber's and the mission's on the Mission page.
+		const dicePage = ".tab[data-tab=dice]";
+		const missionPage = ".tab[data-tab=mission]";
+		const app = await openGameControl("dice");
+		expectClean(find(app, dicePage), "the Action dice page");
+		await click(app, `${dicePage} [data-action=adjustGcDice][data-change='1']`);
 		await waitFor(() => setting("gcActionDice") === 4, { message: "+1 die" });
-		await click(app, "[data-action=adjust][data-change='-1']");
+		await click(app, `${dicePage} [data-action=adjustGcDice][data-change='-1']`);
 		await waitFor(() => setting("gcActionDice") === 3, { message: "−1 die" });
-		await click(app, "[data-action=hint]");
+		await click(app, `${dicePage} [data-action=gcHint]`);
 		await waitFor(() => setting("gcActionDice") === 4, { message: "a hint's die" });
 		// A Caliber rise: 2 GC dice, and every player's agent 1 Reserve pick and 3 Reserve Common Items (p223, p400).
+		app.changeTab("mission", "primary", { force: true });
+		expectClean(find(app, missionPage), "the Mission page");
 		const reserve = { ...agent.system.gear.reserve };
 		const caliber = setting("missionCaliber");
-		await click(app, "[data-action=raiseCaliber]");
+		await click(app, `${missionPage} [data-action=raiseCaliber]`);
 		await waitFor(() => setting("missionCaliber") === caliber + 1 && setting("gcActionDice") === 6, { message: "the Caliber rise" });
 		await waitFor(() => agent.system.gear.reserve.bonusPicks === reserve.bonusPicks + 1, { message: "the Reserve pick" });
 		expect(agent.system.gear.reserve.bonusItems).toBe(reserve.bonusItems + 3);
@@ -255,32 +270,34 @@ describe("gc", () => {
 			expectClean(element, "the new mission dialog");
 			fill(element, { caliber: 3 });
 		});
-		await click(app, "[data-action=newMission]");
+		await click(app, `${missionPage} [data-action=newMission]`);
 		await waitFor(() => setting("missionCaliber") === 3, { message: "Caliber III" });
 		// End mission returns mission gear and keeps Possessions (p224).
 		answerDialog(() => "yes");
-		await click(app, "[data-action=endMission]");
+		await click(app, `${missionPage} [data-action=endMission]`);
 		await waitFor(() => !agent.items.getName("Smoke mission pick"), { message: "the mission pick to go" });
 		expect(agent.items.getName("Smoke keepsake"), "the Possession stays").toBeTruthy();
 		// The Intel Phase record clears after the items go.
 		await waitFor(() => agent.system.gear.reserve.bonusPicks === 0, { message: "the Reserve to clear" });
 		// Start session refills the GC's pool and counts the session.
+		app.changeTab("dice", "primary", { force: true });
 		const session = setting("session");
 		answerDialog(() => "yes");
-		await click(app, "[data-action=startSession]");
+		await click(app, `${dicePage} [data-action=startSession]`);
 		await waitFor(() => setting("session") === session + 1, { message: "the new session" });
 		// Rolling a GC die spends one.
 		const dice = setting("gcActionDice");
 		const before = game.messages.size;
-		await click(app, "[data-action=rollDie]");
+		await click(app, `${dicePage} [data-action=rollGcDie]`);
 		await waitFor(() => setting("gcActionDice") === dice - 1 && messagesSince(before).length, { message: "the GC die" });
-		await waitFor(() => app.rendered && app.element.querySelector(".spycraft-stat__value")?.textContent.trim() === String(dice - 1), {
-			message: "the panel to refresh"
+		await waitFor(() => app.rendered && app.element.querySelector(`${dicePage} .spycraft-gc-dice__count .spycraft-stat__value`)?.textContent.trim() === String(dice - 1), {
+			message: "the page to redraw"
 		});
-		expectClean(app.element, "the GC panel afterwards");
+		expectClean(find(app, dicePage), "the Action dice page afterwards");
+		await closeGameControl(app);
 	}, SLOW);
 
-	it("the GC panel awards an absent player's agent, and Start session leaves its dice alone", async () => {
+	it("Game Control awards an absent player's agent, and Start session leaves its dice alone", async () => {
 		const { givePlayer } = await import("./player.js");
 		const here = await levelUp(await makeActor("agent", { name: "Smoke Present" }));
 		await givePlayer(here);
@@ -288,25 +305,25 @@ describe("gc", () => {
 		const away = await playerAgent(await makePlayer(), { name: "Smoke Absent" });
 		await away.update({ "system.actionDice.value": 7 });
 		await setSetting("gcActionDice", 2);
-		await game.system.api.openGcDice();
-		const app = await openWindow(`${SYSTEM_ID}-gc-dice`);
-		const row = await waitFor(() => app.element.querySelector(`[data-actor-id="${away.id}"]`), { message: "the absent agent's row" });
+		const app = await openGameControl("dice");
+		const row = await waitFor(() => app.element.querySelector(`tr[data-agent-id="${away.id}"]`), { message: "the absent agent's row" });
 		expect(row.querySelector(".spycraft-gc-dice__offline"), "marked away").toBeTruthy();
-		expect(app.element.querySelector(`[data-actor-id="${here.id}"] .spycraft-gc-dice__offline`), "the present one isn't").toBeFalsy();
-		expectClean(app.element, "the GC panel with an absent agent");
+		expect(app.element.querySelector(`tr[data-agent-id="${here.id}"] .spycraft-gc-dice__offline`), "the present one isn't").toBeFalsy();
+		expectClean(find(app, ".tab[data-tab=dice]"), "the Action dice page with an absent agent");
 		const { perGain, awarded } = away.system.actionDice;
-		await click(app, `[data-actor-id="${away.id}"] [data-action=award]`);
+		await click(app, `tr[data-agent-id="${away.id}"] [data-action=awardDie]`);
 		await waitFor(() => away.system.actionDice.awarded === awarded + 1, { message: "the award" });
 		expect(away.system.actionDice.value).toBe(7 + perGain);
 		expect(setting("gcActionDice"), "the GC's die for the award").toBe(3);
-		await click(app, `[data-actor-id="${away.id}"] [data-action=adjustAgent][data-change='1']`);
+		await click(app, `tr[data-agent-id="${away.id}"] [data-action=adjustAgentDice][data-change='1']`);
 		await waitFor(() => away.system.actionDice.value === 8 + perGain, { message: "the absent agent's +1" });
 		// The session refills those in play only.
 		const session = setting("session");
 		answerDialog(() => "yes");
-		await click(app, "[data-action=startSession]");
+		await click(app, ".tab[data-tab=dice] [data-action=startSession]");
 		await waitFor(() => setting("session") === session + 1, { message: "the new session" });
 		expect(away.system.actionDice.value, "the absent agent keeps its dice").toBe(8 + perGain);
+		await closeGameControl(app);
 	}, SLOW);
 
 	it("Subplots on the Dossier: the GM activates one for a die, and the agent rolls its Challenge", async () => {

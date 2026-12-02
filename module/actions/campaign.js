@@ -1,7 +1,7 @@
 import { NO_CAMPAIGN, campaignEffects, cqbRange, isCampaignQuality, qualitiesXp } from "../rules/campaign-qualities.js";
 import { NO_REVIEW, normalizeReview } from "../rules/events.js";
 import { gearRestrictionEffects, normalizeMission } from "../rules/mission.js";
-import { CAMPAIGN_HOOK, MISSION_HOOK, SETTINGS, safeSetting, setSetting } from "../settings.js";
+import { CAMPAIGN_HOOK, MISSION_HOOK, SETTINGS, patchSetting, safeSetting } from "../settings.js";
 import { actorsInPlay, rederiveActors } from "./scene.js";
 
 /**
@@ -22,14 +22,17 @@ let cached = null;
  */
 export const cqbRangeOf = (actor) => Math.max(cqbRange(activeCampaign()), actor?.system?.featEffects?.cqbRange ?? 0);
 
+/**
+ * @param {object} [stored] The campaign setting as stored.
+ * @returns {{qualities: string[], year: number|null}} The season's qualities and the historical year.
+ */
+const seasonOf = (stored = {}) => ({
+	qualities: Array.isArray(stored.qualities) ? stored.qualities.filter(isCampaignQuality) : [],
+	year: Number.isFinite(stored.year) ? stored.year : null
+});
+
 /** @returns {{qualities: string[], year: number|null}} The season's qualities and the historical year. */
-export function seasonCampaign() {
-	const stored = safeSetting(SETTINGS.campaign, {});
-	return {
-		qualities: Array.isArray(stored.qualities) ? stored.qualities.filter(isCampaignQuality) : [],
-		year: Number.isFinite(stored.year) ? stored.year : null
-	};
-}
+export const seasonCampaign = () => seasonOf(safeSetting(SETTINGS.campaign, {}));
 
 /** @returns {import("../rules/mission.js").Ledger} The mission ledger. */
 export const currentMission = () => normalizeMission(safeSetting(SETTINGS.mission, {}));
@@ -68,14 +71,41 @@ export function scriptedQualitiesXp() {
 }
 
 /**
- * Save the season's qualities and year. GM only.
+ * The campaign setting to store for a season.
+ * @param {{qualities: string[], year: number|null}} campaign
+ * @returns {{qualities: string[], year: number|null}}
+ */
+const seasonValue = ({ qualities, year }) => ({
+	qualities: [...new Set(qualities)].filter(isCampaignQuality),
+	year: Number.isFinite(year) ? Math.trunc(year) : null
+});
+
+/**
+ * Save the season's qualities and year, after any change to them on its way (patchSetting). GM only.
  * @param {{qualities: string[], year: number|null}} campaign
  */
-export async function saveSeason({ qualities, year }) {
-	await setSetting(SETTINGS.campaign, {
-		qualities: [...new Set(qualities)].filter(isCampaignQuality),
-		year: Number.isFinite(year) ? Math.trunc(year) : null
-	});
+export async function saveSeason(campaign) {
+	await patchSetting(SETTINGS.campaign, () => seasonValue(campaign));
+}
+
+/**
+ * Set the historical quality's year (p409), keeping the season's qualities as stored when it's written. From Game
+ * Control's Campaign page.
+ * @param {number|null} year Null, or anything not a number, clears it.
+ * @returns {Promise<void>}
+ */
+export async function setSeasonYear(year) {
+	await patchSetting(SETTINGS.campaign, (stored) => seasonValue({ qualities: seasonOf(stored).qualities, year }));
+}
+
+/**
+ * Set the season's qualities, keeping the historical year as stored when they're written. From the Campaign Qualities
+ * window (module/apps/CampaignQualitiesApp.js).
+ * @param {string[]} qualities
+ * @returns {Promise<void>}
+ */
+export async function setSeasonQualities(qualities) {
+	await patchSetting(SETTINGS.campaign, (stored) => seasonValue({ qualities, year: seasonOf(stored).year }));
 }
 
 /** Work every actor out again with the qualities now in play, if they changed. */

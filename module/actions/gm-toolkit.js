@@ -4,7 +4,7 @@ import { isSeedingGM } from "../macros.js";
 import { SYSTEM_ID, SYSTEM_PATH } from "../system-id.js";
 
 /**
- * The GC Toolkit, the Game Control's own sheet, after the one in the Stonetop
+ * Game Control (once the GC Toolkit), the GC's own sheet, after the one in the Stonetop
  * system and mythic-bastionland-pwd/module/actions/gm-toolkit.js. It's an
  * Actor of its own type, so it has a sheet with a tab rail and reopens after a
  * reload as sheets do. Each world has exactly one: the active GM's browser
@@ -32,8 +32,11 @@ export const theGmToolkit = () => gmToolkits()[0] ?? null;
  */
 const knowsTheType = () => Boolean(game.documentTypes?.Actor?.includes(GM_TOOLKIT_TYPE));
 
-/** The name toolkits were made with before the system said GC, which the active GM's browser renames. */
-const OLD_NAME = "GM Toolkit";
+/**
+ * The names toolkits were made with before the window was called Game Control ("GM Toolkit" before the system said
+ * GC), which the active GM's browser renames. A GC's own name is kept.
+ */
+export const OLD_NAMES = Object.freeze(["GM Toolkit", "GC Toolkit"]);
 
 /** The toolkit being made, so asking twice at once makes one. */
 let making = null;
@@ -67,12 +70,12 @@ function makeGmToolkit() {
 export async function ensureGmToolkit() {
 	if (!isSeedingGM()) return theGmToolkit();
 	const toolkit = theGmToolkit();
-	if (toolkit?.name === OLD_NAME) await toolkit.update({ name: t("spycraft.gmToolkit.name") });
+	if (OLD_NAMES.includes(toolkit?.name)) await toolkit.update({ name: t("spycraft.gmToolkit.name") });
 	if (toolkit || !knowsTheType()) return toolkit;
 	try {
 		return await makeGmToolkit();
 	} catch (error) {
-		console.error(`${SYSTEM_ID} | Couldn't make the GC Toolkit`, error);
+		console.error(`${SYSTEM_ID} | Couldn't make Game Control`, error);
 		return null;
 	}
 }
@@ -100,8 +103,15 @@ export async function openGmToolkit(tab) {
 		toolkit = await makeGmToolkit();
 	}
 	if (!toolkit) return null;
-	await toolkit.sheet.render({ force: true, ...(tab ? { tab } : {}) });
-	return toolkit.sheet;
+	const sheet = toolkit.sheet;
+	// Open already, it only turns to the page (which catches up if it went stale out of sight) and comes forward, without
+	// drawing every page again.
+	if (sheet.rendered) {
+		if (tab) sheet.changeTab(tab, "primary");
+		if (sheet.minimized) await sheet.maximize();
+		sheet.bringToFront();
+	} else await sheet.render({ force: true, ...(tab ? { tab } : {}) });
+	return sheet;
 }
 
 /* -------------------------------------------- */
@@ -143,7 +153,7 @@ export function assignGmToolkit() {
 			await user.update({ character: toolkit.id, [`flags.${SYSTEM_ID}.${ASSIGNED_FLAG}`]: true });
 			return toolkit;
 		} catch (error) {
-			console.warn(`${SYSTEM_ID} | Couldn't make the GC Toolkit this GM's character`, error);
+			console.warn(`${SYSTEM_ID} | Couldn't make Game Control this GM's character`, error);
 			return null;
 		} finally {
 			assigning = null;

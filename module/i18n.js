@@ -130,19 +130,29 @@ export const saveTitle = (key) => t("spycraft.save.title", { save: t(`spycraft.s
 export const qualityName = (key) => t(`spycraft.campaign.qualities.${key}.name`);
 
 /**
+ * A campaign quality's description: the book's, where the GC imported their copy (module/rules/quality-text.js), our
+ * words otherwise.
+ * @param {string} key
+ * @param {Record<string, string>} [book] The imported descriptions, by quality.
+ * @returns {string}
+ */
+export const qualityText = (key, book = {}) => book[key] || t(`spycraft.campaign.qualities.${key}.text`);
+
+/**
+ * A campaign quality's hover hint: its XP, then its description.
+ * @param {string} key
+ * @param {number} xp
+ * @param {Record<string, string>} [book] The imported descriptions, by quality.
+ * @returns {string}
+ */
+export const qualityHint = (key, xp, book) => `${t("spycraft.campaign.xp", { xp: signed(xp) })}. ${qualityText(key, book)}`;
+
+/**
  * A check named by a "skill.check" key, as checkTitle writes it.
  * @param {string} key
  * @returns {string} Empty for no key.
  */
 export const checkName = (key) => (key ? checkTitle(...key.split(".")) : "");
 
-/**
- * A DC or other whole number typed into a form, or null when it's blank or not a number.
- * @param {unknown} value
- * @returns {number|null}
- */
-export function parseDc(value) {
-	if (value === null || value === undefined || String(value).trim() === "") return null;
-	const dc = Math.trunc(Number(value));
-	return Number.isFinite(dc) ? dc : null;
-}
+/** A DC typed into a form (module/rules/modifiers.js), here for the sheets and apps that read one. */
+export { parseDc } from "./rules/modifiers.js";

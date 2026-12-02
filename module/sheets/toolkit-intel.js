@@ -3,7 +3,7 @@ import { compareText, formatWhen, t } from "../i18n.js";
 import { FILE_FILTERS, UNFILED, fileCabinet, receiptStage } from "../rules/intel-files.js";
 
 /**
- * The GC Toolkit's Intel files page (templates/actor/gm-toolkit/intel.hbs): the briefings the GC has written, kept as
+ * Game Control's Intel files page (templates/actor/gm-toolkit/intel.hbs): the briefings the GC has written, kept as
  * folders in a filing cabinet, a drawer for each folder of the Journal. Each shows whether it's been shown to the
  * players, when it was sent and to whom, and which of them opened it and read it to the end
  * (module/rules/intel-files.js). From a folder the GC previews a briefing, transmits it, opens its page, or marks it

@@ -1,0 +1,27 @@
+{{!-- A setting's label, control and hint, inside a .spycraft-settings__row: on the Settings page (settings-tab.hbs) and on
+      Game Control's Campaign page (gm-toolkit/campaign.hbs), from settingRow's row (module/rules/settings-tab.js). The
+      control has no name, so the sheet's form never sends it to the Actor: it writes the setting named by its
+      data-setting (SettingsTabMixin, module/sheets/settings-tab.js). One setting can stand on both pages at once, so each
+      page passes its own idPrefix, and the control's id is that and the setting's key. --}}
+{{#if isCheck}}
+<label class="spycraft-settings__label spycraft-settings__label--check">
+	<input type="checkbox" data-setting="{{key}}" {{checked checked}}>
+	<span>{{localize label}}</span>
+</label>
+{{else}}
+<label class="spycraft-settings__label" for="{{idPrefix}}-{{key}}">{{localize label}}</label>
+{{#if isChoice}}
+<select id="{{idPrefix}}-{{key}}" data-setting="{{key}}">
+	{{#each choices}}
+	<option value="{{value}}" {{#if selected}}selected{{/if}}>{{localize label}}</option>
+	{{/each}}
+</select>
+{{/if}}
+{{#if isNumber}}
+<input id="{{idPrefix}}-{{key}}" type="number" data-setting="{{key}}" value="{{value}}" step="{{step}}"
+       {{#if (ne min null)}}min="{{min}}"{{/if}} {{#if (ne max null)}}max="{{max}}"{{/if}}>
+{{/if}}
+{{/if}}
+{{#if hint}}
+<p class="spycraft-hint">{{#if forTable}}<strong class="spycraft-settings__table">{{localize "spycraft.settingsTab.forTable"}}</strong> {{/if}}{{localize hint}}</p>
+{{/if}}

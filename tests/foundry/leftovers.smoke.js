@@ -5,24 +5,16 @@
  * uncoordinated group refused a Joint Action.
  */
 import { grantExemplaryDie } from "../../module/actions/action-dice.js";
-import { activeCampaign, saveSeason } from "../../module/actions/campaign.js";
+import { saveSeason } from "../../module/actions/campaign.js";
 import { jointAction } from "../../module/actions/combat-actions.js";
 import { questionNpc } from "../../module/actions/disposition.js";
 import { interestDialog } from "../../module/actions/interests.js";
 import { forgetIntel, revealIntel } from "../../module/actions/intel.js";
 import { interruptsStandOff } from "../../module/actions/stand-off.js";
-import { GcDicePanel } from "../../module/apps/GcDicePanel.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, expect, it, makeActor, waitFor } from "./harness.js";
-import { cardWith, fight, fill, loc, openWindow, tokenOf, viewScene } from "./helpers.js";
+import { cardWith, closeGameControl, fight, fill, loc, openGameControl, season, tokenOf, viewScene } from "./helpers.js";
 import { PLAYER_ID, givePlayer } from "./player.js";
-
-/** Turn on the season's qualities and wait for them to apply. */
-async function season(...qualities) {
-	await saveSeason({ qualities, year: null });
-	await waitFor(() => qualities.every((key) => activeCampaign() && (key !== "blackAndWhite" || activeCampaign().natureBonus > 0)
-		&& (key !== "gladiators" || activeCampaign().noStandOffJoin)), { message: "the season's qualities" });
-}
 
 describe("leftovers", () => {
 	it("black and white gives a die for an exemplary act, which isn't an award", async () => {
@@ -34,9 +26,9 @@ describe("leftovers", () => {
 		await waitFor(() => agent.system.actionDice.value === value + 1, { message: "the die" });
 		expect(agent.system.actionDice.awarded, "not counted as awarded").toBe(awarded);
 		await cardWith(loc("spycraft.dice.exemplaryGranted", { name: agent.name }));
-		await GcDicePanel.open();
-		const panel = await openWindow(`${SYSTEM_ID}-gc-dice`);
-		expect(panel.element.querySelector(`[data-actor-id="${agent.id}"] [data-action=exemplary]`), "the panel's button").toBeTruthy();
+		const toolkit = await openGameControl("dice");
+		await waitFor(() => toolkit.element.querySelector(`tr[data-agent-id="${agent.id}"] [data-action=exemplaryDie]`), { message: "the Action dice page's button" });
+		await closeGameControl(toolkit);
 		await saveSeason({ qualities: [], year: null });
 	});
 

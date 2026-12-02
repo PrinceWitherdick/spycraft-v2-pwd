@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
 	CAMPAIGN_QUALITIES,
@@ -9,6 +10,7 @@ import {
 	campaignEffects,
 	campaignPenalty,
 	campaignStress,
+	genreSuggestions,
 	historicalMultiplier,
 	progressionLevels,
 	qualitiesXp,
@@ -51,6 +53,36 @@ describe("the campaign quality catalog (p408–410)", () => {
 	it("finds qualities that can't be in play together", () => {
 		expect(qualityConflicts(["faction", "freelance", "gritty"])).toEqual([["faction", "freelance"]]);
 		expect(qualityConflicts(["bleak", "gritty"])).toEqual([]);
+	});
+
+	// A genre's list is a menu: light-hearted suggests cakewalk and comedy of errors both (p418).
+	it("adds a genre's suggestions, leaving the ones that clash for the GC to choose", () => {
+		expect(genreSuggestions(GENRES.lightHearted, [])).toEqual({
+			add: ["bottomlessClip", "bulletproof", "revolvingDoor", "soap"],
+			left: ["cakewalk", "comedyOfErrors"]
+		});
+		// One already in play: what clashes with it is left, and what's in play isn't added again.
+		expect(genreSuggestions(GENRES.lightHearted, ["gritty", "cakewalk"])).toEqual({
+			add: ["bottomlessClip", "revolvingDoor", "soap"],
+			left: ["bulletproof", "comedyOfErrors"]
+		});
+		expect(genreSuggestions(GENRES.horror, ["bleak"])).toEqual({ add: ["fastGrowth", "fragile", "tense"], left: [] });
+		// Every genre but light-hearted adds its whole list to nothing.
+		for (const [genre, keys] of Object.entries(GENRES)) {
+			if (genre !== "lightHearted") expect(genreSuggestions(keys, []).left, genre).toEqual([]);
+		}
+	});
+
+	// The Campaign Qualities window draws each quality's icon as a mask (scripts/icons.js draws them).
+	it("has an icon for every quality, credited, white marks on nothing", () => {
+		const dir = new URL("../../assets/icons/qualities/", import.meta.url);
+		const credits = readFileSync(new URL("CREDITS.md", dir), "utf8");
+		for (const key of Object.keys(CAMPAIGN_QUALITIES)) {
+			const svg = readFileSync(new URL(`${key}.svg`, dir), "utf8");
+			expect(svg, key).toContain("CC BY 3.0");
+			expect(svg.replace(/<!--[\s\S]*?-->/, ""), key).not.toMatch(/fill="#(?!fff"|000")/);
+			expect(credits, key).toContain(`\`${key}.svg\``);
+		}
 	});
 });
 

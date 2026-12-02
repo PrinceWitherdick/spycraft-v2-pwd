@@ -1,5 +1,7 @@
 import { t } from "../i18n.js";
-import { SETTINGS_TAB, groupsFor, offersMenu, offersSetting, settingMatches, settingRow, settingValue } from "../rules/settings-tab.js";
+import {
+	SETTINGS_TAB, entryIdle, groupsFor, offersMenu, offersSetting, sectionEntries, settingMatches, settingRow, settingValue, trimmedLabel
+} from "../rules/settings-tab.js";
 import { safeSetting, setSetting } from "../settings.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { bindSearchField } from "./actor-sheets.js";
@@ -84,23 +86,51 @@ export const settingRowFor = (key) => settingRow(key, shapeOf(registered()?.get(
 export function settingGroupsView(user = game.user) {
 	const settings = registered();
 	if (!settings) return [];
+	/** What an entry drawn under another adds to its row: which it's under, and whether that one leaves it idle. */
+	const nesting = (entry) => entry.under && {
+		under: entry.under, offWhen: (entry.offWhen ?? []).join(" "), idle: entryIdle(entry, currentValue(entry.under))
+	};
+	const settingView = (entry, group) => {
+		const config = settings.get(`${SYSTEM_ID}.${entry.key}`);
+		const row = settingRow(entry.key, shapeOf(config), currentValue(entry.key));
+		if (!row) return null;
+		// Localized here when the group trims it, which the template's localize then leaves as it is.
+		const label = group.trimLabels ? trimmedLabel(game.i18n.localize(row.label)) : row.label;
+		// The rest are this person's own; these change the game for everyone.
+		return { ...row, label, forTable: config.scope === "world", ...nesting(entry) };
+	};
+	const menuView = (entry) => {
+		const menu = game.settings.menus?.get(`${SYSTEM_ID}.${entry.menu}`);
+		return menu && {
+			isMenu: true, id: entry.menu, label: menu.label ?? menu.name, hint: menu.hint ?? "", icon: menu.icon ?? "fa-solid fa-gear", ...nesting(entry)
+		};
+	};
 	return groupsFor(Boolean(user?.isGM))
 		.map((group) => ({
 			id: group.id,
 			title: group.title,
-			rows: group.keys.map((key) => {
-				const config = settings.get(`${SYSTEM_ID}.${key}`);
-				const row = settingRow(key, shapeOf(config), currentValue(key));
-				// The rest are this person's own; these change the game for everyone.
-				return row && { ...row, forTable: config.scope === "world" };
-			}).filter(Boolean),
-			menus: (group.menus ?? []).map((id) => {
-				const menu = game.settings.menus?.get(`${SYSTEM_ID}.${id}`);
-				return menu && { id, label: menu.label ?? menu.name, hint: menu.hint ?? "", icon: menu.icon ?? "fa-solid fa-gear" };
-			}).filter(Boolean)
+			sections: group.sections
+				.map((section) => ({
+					id: section.id,
+					// A group of one section needs no subheading under its own.
+					title: group.sections.length > 1 ? section.title : "",
+					items: sectionEntries(section).map((entry) => (entry.menu ? menuView(entry) : settingView(entry, group))).filter(Boolean)
+				}))
+				.filter((section) => section.items.length)
 		}))
 		// A group with nothing registered would be a heading over nothing.
-		.filter((group) => group.rows.length || group.menus.length);
+		.filter((group) => group.sections.length);
+}
+
+/**
+ * Dim each entry drawn under a setting that leaves it idle, as that setting now stands.
+ * @param {ParentNode} root
+ */
+function markIdle(root) {
+	for (const row of root.querySelectorAll(".spycraft-settings [data-settings-under]")) {
+		const offWhen = row.dataset.settingsOffWhen?.split(" ").filter(Boolean) ?? [];
+		row.classList.toggle("is-idle", entryIdle({ offWhen }, currentValue(row.dataset.settingsUnder)));
+	}
 }
 
 /**
@@ -109,7 +139,7 @@ export function settingGroupsView(user = game.user) {
  * @param {unknown} raw A tick box's `checked`, or any other control's `value`.
  * @returns {Promise<boolean>} Whether it was written.
  */
-export async function changeSetting(key, raw) {
+async function changeSetting(key, raw) {
 	if (!offersSetting(key, Boolean(game.user?.isGM))) return false;
 	const value = settingValue(shapeOf(registered()?.get(`${SYSTEM_ID}.${key}`)), raw);
 	if (value === undefined) return false;
@@ -137,10 +167,11 @@ function openSystemSettings() {
 }
 
 /**
- * Show only the page's rows that answer a search, and the groups that still
- * have one; the rows stay drawn, so the search box keeps its focus and caret.
- * Each row shown is marked with the kind of the shown rows on either side of
- * it, which the page's rules between rows go by (styles/gc-toolkit.css).
+ * Show only the page's rows that answer a search, and the sections and groups
+ * that still have one; the rows stay drawn, so the search box keeps its focus
+ * and caret. A row drawn under another brings that one with it. Each row shown
+ * is marked with the kind of the shown rows on either side of it in its
+ * section, which the page's rules between rows go by (styles/gc-toolkit.css).
  * @param {HTMLElement} root The sheet's element, or the page.
  * @param {string} query
  */
@@ -152,15 +183,26 @@ export function filterSettings(root, query) {
 	};
 	for (const group of root.querySelectorAll("[data-settings-group]")) {
 		const title = group.querySelector(".spycraft-heading")?.textContent ?? "";
-		const rows = [...group.querySelectorAll("[data-settings-row]")];
-		for (const row of rows) row.hidden = !settingMatches(query, [row.textContent, title]);
-		const visible = rows.filter((row) => !row.hidden);
-		visible.forEach((row, index) => {
-			mark(row, "settingsAfter", visible[index - 1]);
-			mark(row, "settingsBefore", visible[index + 1]);
-		});
-		group.hidden = !visible.length;
-		if (visible.length) shown++;
+		let sections = 0;
+		for (const section of group.querySelectorAll("[data-settings-section]")) {
+			const subhead = section.querySelector(".spycraft-settings__subhead")?.textContent ?? "";
+			const rows = [...section.querySelectorAll("[data-settings-row]")];
+			for (const row of rows) row.hidden = !settingMatches(query, [row.textContent, subhead, title]);
+			for (const row of rows) {
+				if (row.hidden || !row.dataset.settingsUnder) continue;
+				const parent = section.querySelector(`[data-setting="${CSS.escape(row.dataset.settingsUnder)}"]`)?.closest("[data-settings-row]");
+				if (parent) parent.hidden = false;
+			}
+			const visible = rows.filter((row) => !row.hidden);
+			visible.forEach((row, index) => {
+				mark(row, "settingsAfter", visible[index - 1]);
+				mark(row, "settingsBefore", visible[index + 1]);
+			});
+			section.hidden = !visible.length;
+			if (visible.length) sections++;
+		}
+		group.hidden = !sections;
+		if (sections) shown++;
 	}
 	const none = root.querySelector(".spycraft-settings__none");
 	if (none) none.hidden = shown > 0;
@@ -178,10 +220,23 @@ export function registerSettingsTabHooks() {
 		const key = id.slice(prefix.length);
 		const value = currentValue(key);
 		for (const control of document.querySelectorAll(`.spycraft-settings [data-setting="${CSS.escape(key)}"]`)) showValue(control, value);
+		markIdle(document);
 	};
 	Hooks.on("clientSettingChanged", (id) => sync(id));
 	// A world setting is a document, made the first time it's set.
 	for (const hook of ["createSetting", "updateSetting"]) Hooks.on(hook, (setting) => sync(setting.key));
+}
+
+/**
+ * A setting's save from a sheet's control: one that fails is logged and the user told it wasn't saved.
+ * @param {Promise<unknown>} saving
+ * @returns {Promise<unknown>} Settles once the save has, never rejecting.
+ */
+export function saveOrWarn(saving) {
+	return saving.catch((error) => {
+		console.error(error);
+		ui.notifications.error(t("spycraft.settingsTab.notSaved"));
+	});
 }
 
 /**
@@ -203,8 +258,17 @@ export const SettingsTabMixin = (Base) => class extends Base {
 	/** @override */
 	async _prepareContext(options) {
 		const context = await super._prepareContext(options);
-		context.settingGroups = context.tabs?.[SETTINGS_TAB] ? settingGroupsView() : [];
 		context.settingsSearch = this.#settingsSearch;
+		return context;
+	}
+
+	/**
+	 * The page's settings are read only when the page itself is drawn, so a redraw of another part reads none of them.
+	 * @override
+	 */
+	async _preparePartContext(partId, context, options) {
+		context = await super._preparePartContext(partId, context, options);
+		if (partId === SETTINGS_TAB) context.settingGroups = context.tabs?.[SETTINGS_TAB] ? settingGroupsView() : [];
 		return context;
 	}
 
@@ -229,12 +293,11 @@ export const SettingsTabMixin = (Base) => class extends Base {
 		const control = event.target;
 		const key = control?.dataset?.setting;
 		if (!key) return super._onChangeForm(formConfig, event);
-		changeSetting(key, control.type === "checkbox" ? control.checked : control.value)
-			.catch((error) => {
-				console.error(error);
-				ui.notifications.error(t("spycraft.settingsTab.notSaved"));
-			})
+		saveOrWarn(changeSetting(key, control.type === "checkbox" ? control.checked : control.value))
 			// Show what was stored: a number held to its bounds, or the old value for one refused.
-			.finally(() => showValue(control, currentValue(key)));
+			.finally(() => {
+				showValue(control, currentValue(key));
+				markIdle(this.element);
+			});
 	}
 };

@@ -17,60 +17,135 @@ import { matchesSearch, searchIndex } from "./catalog.js";
 export const SETTINGS_TAB = "settings";
 
 /**
- * The groups, in the order the page draws them.
+ * One entry of a section: a setting's key, or a registered settings window
+ * (`menu`), offered as a button. An entry `under` another setting of its
+ * section is drawn indented beneath it, as part of it, and dimmed while that
+ * setting holds one of `offWhen`, where the entry does nothing.
+ * @typedef {string|{key?: string, menu?: string, under?: string, offWhen?: string[]}} SectionEntry
+ */
+
+/**
+ * A group, with the setting keys (`keys`) and windows (`menus`) of all its
+ * sections gathered, for the checks below.
+ * @param {{id: string, title: string, gmOnly?: boolean, sections: {id: string, title?: string, items: SectionEntry[]}[]}} group
+ */
+function makeGroup(group) {
+	const entries = group.sections.flatMap(sectionEntries);
+	return Object.freeze({
+		...group,
+		keys: entries.filter((entry) => entry.key).map((entry) => entry.key),
+		menus: entries.filter((entry) => entry.menu).map((entry) => entry.menu)
+	});
+}
+
+/**
+ * The groups, in the order the page draws them, each in sections under
+ * subheadings. A group of one section draws it with no subheading.
  *
  * `gmOnly` groups are drawn for GMs alone, and their settings are refused to
- * anyone else. `menus` are registered settings windows, offered as buttons
- * under the group's rows.
+ * anyone else.
  */
 export const SETTING_GROUPS = Object.freeze([
-	{
+	makeGroup({
 		id: "table",
 		title: "spycraft.settingsTab.groups.table",
-		keys: ["initiativeMode", "startingLevel", "targetReadoutDefense", "exposureFlags", "needsClock", "longTermGear", "conflictAdvancesTime", "conflictAutoAdvance", "netWorthScale", "npcAmmo", "linguistics"],
-		menus: ["setupMenu", "campaignMenu"],
-		gmOnly: true
-	},
-	{
+		gmOnly: true,
+		sections: [
+			// The same two settings and the qualities are on Game Control's Campaign page; the first button turns to it.
+			{ id: "campaign", title: "spycraft.settingsTab.sections.campaign", items: ["initiativeMode", "startingLevel", { menu: "setupMenu" }, { menu: "campaignMenu" }] },
+			// Missions before the book's variants, so the long variants start the second column and the two balance.
+			{ id: "mission", title: "spycraft.settingsTab.sections.mission", items: ["exposureFlags", "needsClock"] },
+			{ id: "optional", title: "spycraft.settingsTab.sections.optional", items: ["longTermGear", "netWorthScale", "linguistics"] },
+			{ id: "conflicts", title: "spycraft.settingsTab.sections.conflicts", items: ["conflictAdvancesTime", "conflictAutoAdvance"] }
+		]
+	}),
+	makeGroup({
 		// The fight's dials (M156, module/actions/dials.js), with M154's passing over and NPC health beside them.
 		id: "fight",
 		title: "spycraft.bookends.settingsGroup",
-		keys: ["budgetDial", "movementDial", "offTurnMovesFree", "npcCantActDial", "flatFootedDial", "actionNotes", "roundHeadline", "passOverUnable", "npcHealth", "playersApply"],
-		gmOnly: true
-	},
-	{
-		// What the system reads off the map (module/actions/map-reading.js MAP_FEATURES).
+		gmOnly: true,
+		sections: [
+			{ id: "turns", title: "spycraft.settingsTab.sections.turns", items: ["budgetDial", "passOverUnable", "flatFootedDial"] },
+			// Off, nothing holds a move to the round, so there's nothing for off-turn moves to be free of.
+			{ id: "movement", title: "spycraft.settingsTab.sections.movement", items: ["movementDial", { key: "offTurnMovesFree", under: "movementDial", offWhen: ["off"] }] },
+			{ id: "npcs", title: "spycraft.settingsTab.sections.npcs", items: ["npcCantActDial", "npcAmmo", "npcHealth"] },
+			{ id: "players", title: "spycraft.settingsTab.sections.players", items: ["targetReadoutDefense", "playersApply", "actionNotes", "roundHeadline"] }
+		]
+	}),
+	makeGroup({
+		// What the system reads off the map (module/actions/map-reading.js MAP_FEATURES). Under the group's heading, each
+		// name's "Map reading:" goes without saying (trimLabels).
 		id: "map",
 		title: "spycraft.settingsTab.groups.map",
-		keys: [
-			"mapReadingCover", "mapReadingBlastWalls", "mapReadingBlastMoves", "mapReadingTerrain", "mapReadingSurfaces", "mapReadingLight",
-			"mapReadingOccupancy", "mapReadingOdds", "mapReadingFleeing", "mapReadingGrapples", "mapReadingFlight", "mapReadingDoors",
-			"mapReadingSight", "mapReadingSenses", "mapReadingMorale"
-		],
-		gmOnly: true
-	},
-	{
+		gmOnly: true,
+		trimLabels: true,
+		sections: [
+			{ id: "walls", title: "spycraft.settingsTab.sections.walls", items: ["mapReadingCover", "mapReadingBlastWalls", "mapReadingBlastMoves"] },
+			{ id: "moving", title: "spycraft.settingsTab.sections.moving", items: ["mapReadingOccupancy", "mapReadingSurfaces", "mapReadingGrapples", "mapReadingFlight", "mapReadingDoors"] },
+			{ id: "senses", title: "spycraft.settingsTab.sections.senses", items: ["mapReadingLight", "mapReadingSenses", "mapReadingSight"] },
+			{ id: "morale", title: "spycraft.settingsTab.sections.morale", items: ["mapReadingTerrain", "mapReadingOdds", "mapReadingFleeing", "mapReadingMorale"] }
+		]
+	}),
+	makeGroup({
 		id: "effects",
 		title: "spycraft.settingsTab.groups.effects",
-		keys: ["animateOn", "lingeringEffects", "effectMarks", "conditionEffects"],
-		// Puts back the system's Automated Animations entries (module/actions/animations.js, M161).
-		menus: ["animationResetMenu"],
-		gmOnly: true
-	},
-	{
+		gmOnly: true,
+		sections: [
+			// The reset puts back the system's Automated Animations entries (module/actions/animations.js, M161), which
+			// Animate Weapons On plays.
+			{ id: "effects", items: ["animateOn", { menu: "animationResetMenu", under: "animateOn" }, "lingeringEffects", "effectMarks", "conditionEffects"] }
+		]
+	}),
+	makeGroup({
 		id: "rulebook",
 		title: "spycraft.settingsTab.groups.rulebook",
-		keys: [],
-		menus: ["rulebookMenu", "importerMenu"],
-		gmOnly: true
-	},
-	{
+		gmOnly: true,
+		sections: [{ id: "rulebook", items: [{ menu: "rulebookMenu" }, { menu: "importerMenu" }] }]
+	}),
+	makeGroup({
 		id: "browser",
 		title: "spycraft.settingsTab.groups.browser",
-		keys: ["agentSheet", "agentFileTheme", "restoreOpenSheets", "combatWindowAuto", "targetReadout", "vehicleCrewCard", "turnPanelOpens", "turnPanelSound", "briefingSound",
-			"briefingMotion", "conflictSound", "effectsMotion"]
-	}
+		sections: [
+			// The look is the Modern sheet's, so it does nothing while this browser opens agents on the Classic one.
+			{ id: "windows", title: "spycraft.settingsTab.sections.windows",
+				items: ["agentSheet", { key: "agentFileTheme", under: "agentSheet", offWhen: ["classic"] }, "restoreOpenSheets", "combatWindowAuto", "turnPanelOpens"] },
+			{ id: "map", title: "spycraft.settingsTab.sections.onMap", items: ["targetReadout", "vehicleCrewCard"] },
+			{ id: "sound", title: "spycraft.settingsTab.sections.sound", items: ["turnPanelSound", "conflictSound", "briefingSound"] },
+			{ id: "motion", title: "spycraft.settingsTab.sections.motion", items: ["briefingMotion", "effectsMotion"] }
+		]
+	})
 ]);
+
+/**
+ * A section's entries, each as an object.
+ * @param {{items: SectionEntry[]}} section
+ * @returns {{key?: string, menu?: string, under?: string, offWhen?: string[]}[]}
+ */
+export function sectionEntries(section) {
+	return section.items.map((item) => (typeof item === "string" ? { key: item } : item));
+}
+
+/**
+ * Whether an entry drawn under another does nothing while that one holds `value`.
+ * @param {{offWhen?: string[]}} entry
+ * @param {unknown} value The setting it's drawn under, as stored.
+ * @returns {boolean}
+ */
+export const entryIdle = (entry, value) => Boolean(entry.offWhen?.includes(String(value)));
+
+/**
+ * A setting's name under a group that says the rest: what follows its first
+ * colon, begun with a capital ("Map reading: who sees whom" is "Who sees
+ * whom"). A name with no colon is left as it is.
+ * @param {string} name As localized.
+ * @returns {string}
+ */
+export function trimmedLabel(name) {
+	const at = name.indexOf(": ");
+	if (at < 0) return name;
+	const rest = name.slice(at + 2).trim();
+	return rest ? rest[0].toLocaleUpperCase() + rest.slice(1) : name;
+}
 
 /**
  * @param {boolean} isGM

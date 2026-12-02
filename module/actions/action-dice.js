@@ -382,7 +382,7 @@ export function rollActionDice({ count, die, bonus = 0, perDie = 1, dramatic = f
  *   default, a fixed level's included.
  */
 export function missionThreatLevel(agents) {
-	const fallback = defaultThreatLevel(agents.filter(countsAsPlayerCharacter).map((actor) => actor.system.careerLevel));
+	const fallback = defaultThreatLevel(teamLevels(agents));
 	const fixed = getSetting(SETTINGS.threatLevel);
 	const value = fixed || adjustedThreatLevel(fallback, getSetting(SETTINGS.threatAdjustment));
 	return { value, default: fallback, adjustment: value - fallback, fixed: Boolean(fixed) };
@@ -396,6 +396,13 @@ export function missionThreatLevel(agents) {
  * @returns {boolean}
  */
 export const countsAsPlayerCharacter = (actor) => !actor.system.lieutenant;
+
+/**
+ * The Career Levels of the agents among these that count as the team's player characters (countsAsPlayerCharacter).
+ * @param {Actor[]} agents
+ * @returns {number[]}
+ */
+export const teamLevels = (agents) => agents.filter(countsAsPlayerCharacter).map((actor) => actor.system.careerLevel);
 
 /**
  * The dice an agent's pool starts a session with, before Improved Fortune and other rules' changes (p63): a pool with a
@@ -438,8 +445,7 @@ export function activeAgents() {
 export async function startSession(agents) {
 	if (!game.user.isGM) return;
 	const threatLevel = missionThreatLevel(agents).value;
-	const team = agents.filter(countsAsPlayerCharacter);
-	const teamLevels = team.map((actor) => actor.system.careerLevel);
+	const levels = teamLevels(agents);
 	// Each Pointman's Improved Fortune adds to every teammate's dice, of the die the Pointman's career level sets, 3 at
 	// most in all (p43). A die the teammate's pool is gains as one of it; another size is held apart for the session.
 	const fortune = fortuneDice(holdersOf(agents, "teamStartingDice").map(({ actor, value }) => ({
@@ -470,7 +476,7 @@ export async function startSession(agents) {
 			...fresh,
 			// Their starting dice (startingDice), and the Improved Fortune dice that join the pool.
 			"system.actionDice.value": parts.reduce((dice, { part, state }) => (part.starting ? part.starting(actor, dice, state) : dice),
-				startingDice(own, threatLevel, teamLevels) + pooled),
+				startingDice(own, threatLevel, levels) + pooled),
 			// Its class abilities count them as starting action dice, whatever their size (p43; M94).
 			"system.actionDice.fortune": fortuneCount,
 			"system.actionDice.extra": [
@@ -479,7 +485,7 @@ export async function startSession(agents) {
 			].reduce((extra, gain) => addExtra(extra, gain), [])
 		};
 	}));
-	await setSetting(SETTINGS.gcActionDice, gcSessionDice({ characters: team.length, caliber }));
+	await setSetting(SETTINGS.gcActionDice, gcSessionDice({ characters: levels.length, caliber }));
 	// A new session: what's allowed once a session may happen again (p99, p408).
 	await setSetting(SETTINGS.session, (getSetting(SETTINGS.session) ?? 1) + 1);
 	// Each organization's leaders may grant their goal dice again (p391).

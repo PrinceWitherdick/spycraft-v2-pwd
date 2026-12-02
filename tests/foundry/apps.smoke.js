@@ -5,12 +5,11 @@
 import { SpycraftCombatTracker } from "../../module/apps/CombatTracker.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, dialogLog, expect, it, makeActor, sceneWithTokens, waitFor } from "./harness.js";
-import { openWindow, pause, setting } from "./helpers.js";
+import { closeGameControl, openWindow, pause, setting } from "./helpers.js";
 import { expectClean } from "./sheet-checks.js";
 
 /** Each opener and the id of the window it opens. */
 const OPENERS = {
-	openGcDice: `${SYSTEM_ID}-gc-dice`,
 	openGroupCheck: `${SYSTEM_ID}-group-check`,
 	openConflicts: `${SYSTEM_ID}-conflicts`,
 	openLedger: `${SYSTEM_ID}-mission-ledger`,
@@ -21,7 +20,6 @@ const OPENERS = {
 
 /** The Token tools the system adds, and the window each opens (the Hazards tool asks first). */
 const TOOLS = {
-	spycraftGcDice: `${SYSTEM_ID}-gc-dice`,
 	spycraftLedger: `${SYSTEM_ID}-mission-ledger`,
 	spycraftGroupCheck: `${SYSTEM_ID}-group-check`,
 	spycraftConflicts: `${SYSTEM_ID}-conflicts`,
@@ -51,7 +49,7 @@ describe("apps", () => {
 	it("the Token controls carry the system's tools", async () => {
 		await ui.controls.render({ reset: true });
 		const tools = tokenTools();
-		for (const name of [...Object.keys(TOOLS), "spycraftHazards"]) {
+		for (const name of [...Object.keys(TOOLS), "spycraftGcDice", "spycraftHazards"]) {
 			expect(tools[name], name).toBeTruthy();
 			expect(tools[name].button, `${name} is a button`).toBe(true);
 			expect(typeof tools[name].onChange, `${name} onChange`).toBe("function");
@@ -70,6 +68,21 @@ describe("apps", () => {
 			expectClean(app.element, id);
 		});
 	}
+
+	// M202: the Action Dice window became Game Control's Action dice and Mission pages.
+	it("openGcDice and the spycraftGcDice tool open Game Control on its Action dice page", async () => {
+		await ui.controls.render({ reset: true });
+		const opens = [() => game.system.api.openGcDice(), () => tokenTools().spycraftGcDice.onChange(new Event("click"), true)];
+		// Both return openGmToolkit's promise of the sheet.
+		for (const open of opens) {
+			const toolkit = await open();
+			expect(toolkit, "Game Control's sheet").toBeTruthy();
+			await waitFor(() => toolkit.rendered && toolkit.tabGroups.primary === "dice", { message: "Game Control on its Action dice page" });
+			const page = await waitFor(() => toolkit.element.querySelector(".tab[data-tab=dice].active"), { message: "the Action dice page" });
+			expectClean(page, "Game Control's Action dice page");
+			await closeGameControl(toolkit);
+		}
+	});
 
 	it("the Hazards tool asks what to start", async () => {
 		await sceneWithTokens([]);

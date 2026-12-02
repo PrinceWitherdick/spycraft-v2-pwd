@@ -1,0 +1,48 @@
+{{!-- The toolkit's Conflicts page: the Dramatic Conflicts, and the book's diagrams. --}}
+<section class="tab spycraft-tab spycraft-gm-toolkit__page {{tabs.conflicts.cssClass}}" data-tab="conflicts" data-group="primary">
+	{{!-- Dramatic Conflicts (M166): a chip per type that opens the New Conflict dialog on it, and the running conflicts,
+	      each opening the tracker on it. module/sheets/toolkit-conflicts.js, module/apps/conflict-start.js --}}
+	<section class="spycraft-gm-toolkit__conflicts">
+		<h2 class="spycraft-heading">
+			<span>{{localize "spycraft.gmToolkit.conflicts.title"}}</span>
+			<button type="button" class="spycraft-icon-button" data-action="openConflicts" data-tooltip="{{localize 'spycraft.gmToolkit.conflicts.open'}}" aria-label="{{localize 'spycraft.gmToolkit.conflicts.open'}}"><i class="fa-solid fa-chess-knight" inert></i></button>
+		</h2>
+		<p class="hint">{{localize "spycraft.gmToolkit.conflicts.intro"}}</p>
+		<div class="spycraft-gm-toolkit__conflict-types" role="group" aria-label="{{localize 'spycraft.conflict.newTitle'}}">
+			{{#each conflicts.types}}
+			<button type="button" class="spycraft-pill spycraft-gm-toolkit__conflict-type" data-action="newConflict" data-type="{{key}}" data-tooltip="{{tooltip}}" aria-label="{{tooltip}}">{{label}}</button>
+			{{/each}}
+		</div>
+		{{#if conflicts.rows.length}}
+		<ul class="spycraft-list spycraft-gm-toolkit__conflict-list">
+			{{#each conflicts.rows}}
+			<li>
+				<button type="button" class="spycraft-plain-button spycraft-gm-toolkit__conflict-row" data-action="showConflict" data-conflict-id="{{id}}">
+					<span class="spycraft-gm-toolkit__conflict-text">
+						<span class="spycraft-gm-toolkit__conflict-name">{{name}}</span>
+						<span class="spycraft-gm-toolkit__conflict-meta">{{meta}}</span>
+					</span>
+					<span class="spycraft-gm-toolkit__conflict-state">{{lead}} · {{round}}</span>
+				</button>
+			</li>
+			{{/each}}
+		</ul>
+		{{else}}
+		<p class="spycraft-placeholder">{{localize "spycraft.conflict.none"}}</p>
+		{{/if}}
+	</section>
+
+	{{!-- The book's combat diagrams, from the GC's import, or the rulebook at their pages (module/importer/book-art.js).
+	      No section when there's neither. --}}
+	{{#if diagrams.length}}
+	<section class="spycraft-gm-toolkit__diagrams">
+		<h2 class="spycraft-heading"><span>{{localize "spycraft.bookArt.diagramsHeading"}}</span></h2>
+		<p class="hint">{{localize "spycraft.bookArt.diagramsHint"}}</p>
+		<div class="spycraft-gm-toolkit__conflict-types spycraft-gm-toolkit__diagram-list" role="group" aria-label="{{localize 'spycraft.bookArt.diagramsHeading'}}">
+			{{#each diagrams}}
+			<button type="button" class="spycraft-pill spycraft-gm-toolkit__conflict-type" data-book-art="{{key}}" data-tooltip="{{tooltip}}" aria-label="{{tooltip}}">{{label}}</button>
+			{{/each}}
+		</div>
+	</section>
+	{{/if}}
+</section>

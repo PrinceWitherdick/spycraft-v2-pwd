@@ -1,4 +1,4 @@
-{{!-- A sheet's Settings page, on the GC Toolkit and the Classic agent sheet; see module/sheets/settings-tab.js. No control has a name, so the sheet's form
+{{!-- A sheet's Settings page, in Game Control and the Classic agent sheet; see module/sheets/settings-tab.js. No control has a name, so the sheet's form
       never sends one to the Actor: each writes the setting named by its data-setting. Labels, hints and choices
       are the settings' own, from their registration. --}}
 <section class="tab spycraft-tab spycraft-gm-toolkit__page {{tabs.settings.cssClass}}" data-tab="settings" data-group="primary">
@@ -12,37 +12,25 @@
 		<section class="spycraft-settings__group" data-settings-group="{{id}}">
 			<h2 class="spycraft-heading">{{localize title}}</h2>
 
-			{{#each rows}}
-			<div class="spycraft-settings__row" data-settings-row data-settings-kind="{{#if isCheck}}tick{{else}}other{{/if}}">
-				{{#if isCheck}}
-				<label class="spycraft-settings__label spycraft-settings__label--check">
-					<input type="checkbox" data-setting="{{key}}" {{checked checked}}>
-					<span>{{localize label}}</span>
-				</label>
-				{{else}}
-				<label class="spycraft-settings__label" for="{{@root.rootId}}-setting-{{key}}">{{localize label}}</label>
-				{{#if isChoice}}
-				<select id="{{@root.rootId}}-setting-{{key}}" data-setting="{{key}}">
-					{{#each choices}}
-					<option value="{{value}}" {{#if selected}}selected{{/if}}>{{localize label}}</option>
-					{{/each}}
-				</select>
-				{{/if}}
-				{{#if isNumber}}
-				<input id="{{@root.rootId}}-setting-{{key}}" type="number" data-setting="{{key}}" value="{{value}}" step="{{step}}"
-				       {{#if (ne min null)}}min="{{min}}"{{/if}} {{#if (ne max null)}}max="{{max}}"{{/if}}>
-				{{/if}}
-				{{/if}}
-				{{#if hint}}
-				<p class="spycraft-hint">{{#if forTable}}<strong class="spycraft-settings__table">{{localize "spycraft.settingsTab.forTable"}}</strong> {{/if}}{{localize hint}}</p>
-				{{/if}}
-			</div>
-			{{/each}}
+			{{#each sections}}
+			<div class="spycraft-settings__section" data-settings-section="{{id}}">
+				{{#if title}}<h3 class="spycraft-settings__subhead">{{localize title}}</h3>{{/if}}
 
-			{{#each menus}}
-			<div class="spycraft-settings__row spycraft-settings__row--menu" data-settings-row data-settings-kind="other">
-				<button type="button" class="spycraft-button" data-action="openSettingsMenu" data-menu="{{id}}"><i class="{{icon}}" inert></i> {{localize label}}</button>
-				{{#if hint}}<p class="spycraft-hint">{{localize hint}}</p>{{/if}}
+				{{!-- A row drawn under another (data-settings-under) is part of it, and dimmed while that one leaves it idle. --}}
+				{{#each items}}
+				{{#if isMenu}}
+				<div class="spycraft-settings__row spycraft-settings__row--menu{{#if under}} spycraft-settings__row--under{{/if}}{{#if idle}} is-idle{{/if}}"
+				     data-settings-row data-settings-kind="other"{{#if under}} data-settings-under="{{under}}" data-settings-off-when="{{offWhen}}"{{/if}}>
+					<button type="button" class="spycraft-button" data-action="openSettingsMenu" data-menu="{{id}}"><i class="{{icon}}" inert></i> {{localize label}}</button>
+					{{#if hint}}<p class="spycraft-hint">{{localize hint}}</p>{{/if}}
+				</div>
+				{{else}}
+				<div class="spycraft-settings__row{{#if under}} spycraft-settings__row--under{{/if}}{{#if idle}} is-idle{{/if}}"
+				     data-settings-row data-settings-kind="{{#if isCheck}}tick{{else}}other{{/if}}"{{#if under}} data-settings-under="{{under}}" data-settings-off-when="{{offWhen}}"{{/if}}>
+					{{> spycraft-setting-row this idPrefix=(concat @root.rootId "-setting")}}
+				</div>
+				{{/if}}
+				{{/each}}
 			</div>
 			{{/each}}
 		</section>

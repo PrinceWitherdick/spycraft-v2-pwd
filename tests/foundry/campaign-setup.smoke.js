@@ -1,47 +1,74 @@
 /**
- * The GC's campaign setup (module/apps/CampaignSetupApp.js): opened from the GC Toolkit's Settings page, a ready-made
- * name filling the Organization field, Save writing the setup and the starting level, and new agents taking the
- * names where theirs are blank. The smoke worlds start with the setup seen (scripts/sandbox.js), so it never opens
- * over another test.
+ * The GC's campaign setup, on Game Control's Campaign page (module/sheets/toolkit-campaign.js): reached from the
+ * Settings page and Foundry's settings window, a ready-made name filling the Organization, each field written as it's
+ * changed, and new agents taking the names where theirs are blank. Shown once when a GC first opens a world; the smoke
+ * worlds start with it shown (scripts/sandbox.js), so it never opens over another test.
  */
 import { describe, expect, it, makeActor, stage, waitFor } from "./harness.js";
-import { change, find, setSetting, setting } from "./helpers.js";
-import { CampaignSetupApp } from "../../module/apps/CampaignSetupApp.js";
-import { SETTINGS } from "../../module/settings.js";
+import { change, find, openWindow, setSetting, setting } from "./helpers.js";
+import { offerCampaignSetup } from "../../module/actions/campaign-setup.js";
+import { theGmToolkit } from "../../module/actions/gm-toolkit.js";
+import { CampaignPageMenu } from "../../module/apps/campaign-page-menu.js";
+import { forgetBookText, setBookTextForTests } from "../../module/importer/book-text.js";
+import { BOOK_TEXT_HOOK, SETTINGS } from "../../module/settings.js";
+import { SYSTEM_ID } from "../../module/system-id.js";
+
+/** The toolkit's Campaign page, once it's in sight. */
+const campaignPage = (toolkit) => waitFor(() => toolkit?.rendered && toolkit.element.querySelector(".tab[data-tab=campaign].active"), { message: "the Campaign page" });
 
 describe("campaign setup", () => {
-	it("isn't asked in a smoke world", () => {
-		expect(setting(SETTINGS.campaignSetup)?.done, "the setup seen").toBe(true);
-		expect(CampaignSetupApp.instance, "no setup window").toBeFalsy();
+	it("isn't shown in a smoke world", () => {
+		expect(setting(SETTINGS.campaignSetup)?.done, "the setup shown").toBe(true);
 	});
 
-	it("fills the Organization from a ready-made name, saves, and new agents take the names", async () => {
-		const before = { setup: setting(SETTINGS.campaignSetup), level: setting(SETTINGS.startingLevel) };
+	it("is set on the Campaign page, each field as it's changed, and new agents take the names", async () => {
+		const before = { setup: setting(SETTINGS.campaignSetup), level: setting(SETTINGS.startingLevel), initiative: setting(SETTINGS.initiativeMode) };
 		const made = [];
+		const toolkit = await game.system.api.openGmToolkit("settings");
 		try {
-			stage("open from the Settings page");
-			const toolkit = await game.system.api.openGmToolkit();
-			await waitFor(() => toolkit?.rendered, { message: "the toolkit" });
-			toolkit.changeTab("settings", "primary", { force: true });
+			await setSetting(SETTINGS.campaignSetup, { done: true, organization: "", campaign: "" });
+
+			stage("the Settings page's button turns to the Campaign page");
 			find(toolkit, "[data-action=openSettingsMenu][data-menu=setupMenu]").click();
-			const app = await waitFor(() => CampaignSetupApp.instance?.rendered && CampaignSetupApp.instance, { message: "the setup window" });
-			await toolkit.close({ animate: false });
+			const page = await campaignPage(toolkit);
+			expect(page.querySelector("[data-campaign-name=organization]"), "the Organization field").toBeTruthy();
 
-			stage("a ready-made name");
-			const chip = find(app, "[data-action=pickPreset][data-name='The Bureau']");
-			chip.click();
-			expect(find(app, "input[name=organization]").value).toBe("The Bureau");
-			expect(chip.getAttribute("aria-pressed"), "the name picked pressed").toBe("true");
-			expect(app.element.querySelectorAll("[data-action=pickPreset][aria-pressed=true]").length, "only that one").toBe(1);
-			change(find(app, "input[name=campaign]"), "Operation Smoke");
-			change(find(app, "input[name=startingLevel]"), "3");
+			stage("the list holds the ready-made names, in their groups");
+			const list = () => find(toolkit, ".tab[data-tab=campaign] .spycraft-combo__list");
+			find(toolkit, ".tab[data-tab=campaign] .spycraft-combo__toggle").click();
+			await waitFor(() => list().matches(":popover-open"), { message: "the list open" });
+			expect(list().querySelectorAll(".spycraft-combo__group").length, "a group per kind").toBe(2);
+			expect(list().querySelectorAll("[role=option]").length, "every ready-made name").toBe(17);
 
-			stage("save");
-			find(app, "button[type=submit]").click();
-			await waitFor(() => setting(SETTINGS.campaignSetup)?.organization === "The Bureau", { message: "the setup saved" });
+			stage("typing narrows the list, and a group with nothing left goes");
+			const organization = find(toolkit, "[data-campaign-name=organization]");
+			organization.value = "Bur";
+			organization.dispatchEvent(new Event("input", { bubbles: true }));
+			const shown = [...list().querySelectorAll("[role=option]:not([hidden])")].map((option) => option.dataset.value);
+			expect(shown, "the names holding it").toEqual(["The Bureau"]);
+			expect([...list().querySelectorAll(".spycraft-combo__group")].map((group) => group.hidden), "the real services' group hidden").toEqual([true, false]);
+
+			stage("a name picked from the list is saved");
+			list().querySelector("[data-value='The Bureau']").click();
+			await waitFor(() => setting(SETTINGS.campaignSetup)?.organization === "The Bureau", { message: "the Organization saved" });
+			expect(list().matches(":popover-open"), "the list shut").toBe(false);
+
+			stage("the agents' own name, typed");
+			change(find(toolkit, "[data-campaign-name=organization]"), "Our own outfit");
+			await waitFor(() => setting(SETTINGS.campaignSetup)?.organization === "Our own outfit", { message: "their own name saved" });
+			change(find(toolkit, "[data-campaign-name=organization]"), "The Bureau");
+			change(find(toolkit, "[data-campaign-name=campaign]"), "  Operation   Smoke ");
+			await waitFor(() => setting(SETTINGS.campaignSetup)?.campaign === "Operation Smoke", { message: "the campaign name saved, tidied" });
 			expect(setting(SETTINGS.campaignSetup)).toEqual({ done: true, organization: "The Bureau", campaign: "Operation Smoke" });
-			expect(setting(SETTINGS.startingLevel)).toBe(3);
-			await waitFor(() => !CampaignSetupApp.instance, { message: "the window closed" });
+			expect(toolkit.actor.toObject().system, "nothing written to the toolkit").toEqual({});
+
+			stage("the level and the initiative rules");
+			change(find(toolkit, ".tab[data-tab=campaign] [data-setting=startingLevel]"), "3");
+			await waitFor(() => setting(SETTINGS.startingLevel) === 3, { message: "the starting level saved" });
+			const initiative = find(toolkit, ".tab[data-tab=campaign] [data-setting=initiativeMode]");
+			const other = [...initiative.options].find((option) => option.value !== before.initiative).value;
+			change(initiative, other);
+			await waitFor(() => setting(SETTINGS.initiativeMode) === other, { message: "the initiative rules saved" });
 
 			stage("new agents");
 			const faction = await makeActor("agent", { name: "Smoke setup Faction agent" });
@@ -57,8 +84,100 @@ describe("campaign setup", () => {
 		} finally {
 			await setSetting(SETTINGS.campaignSetup, before.setup);
 			await setSetting(SETTINGS.startingLevel, before.level);
-			await CampaignSetupApp.instance?.close({ animate: false });
+			await setSetting(SETTINGS.initiativeMode, before.initiative);
+			toolkit.changeTab("agents", "primary", { force: true });
+			await toolkit.close({ animate: false });
 			for (const actor of made) await actor.delete();
+		}
+	});
+
+	// The historical quality's year: no row on the Campaign page without the quality, a row with it, written as it's
+	// changed with the qualities kept, and what money is worth then; the Campaign Qualities window has no year, and
+	// saving there keeps it.
+	it("sets the historical year on the Campaign page, not in the qualities window", async () => {
+		const before = setting(SETTINGS.campaign);
+		const toolkit = await game.system.api.openGmToolkit("campaign");
+		const year = () => toolkit.element.querySelector(".tab[data-tab=campaign] [data-campaign-year]");
+		try {
+			await setSetting(SETTINGS.campaign, { qualities: ["gritty"], year: null });
+			await waitFor(() => toolkit.element.querySelector(".tab[data-tab=campaign] [data-quality=gritty]") && !year(), { message: "the page without a year" });
+
+			stage("historical in play draws the year");
+			await setSetting(SETTINGS.campaign, { qualities: ["gritty", "historical"], year: null });
+			await waitFor(() => year(), { message: "the year's row" });
+			change(year(), "1940");
+			await waitFor(() => setting(SETTINGS.campaign)?.year === 1940, { message: "the year saved" });
+			expect(setting(SETTINGS.campaign).qualities, "the qualities kept").toEqual(["gritty", "historical"]);
+			await waitFor(() => toolkit.element.querySelector(".spycraft-gm-toolkit__campaign-money")?.textContent.includes("0.06"), { message: "the money note" });
+
+			stage("the qualities window has no year, and saving there keeps it");
+			await game.system.api.openCampaign();
+			const app = await openWindow(`${SYSTEM_ID}-campaign-qualities`);
+			expect(app.element.querySelector("[name=year], [data-campaign-year]"), "no year in the window").toBe(null);
+			app.element.querySelector("button[type=submit]").click();
+			await waitFor(() => !app.rendered, { message: "the window saved and closed" });
+			expect(setting(SETTINGS.campaign), "the year kept").toEqual({ qualities: ["gritty", "historical"], year: 1940 });
+
+			stage("a cleared field clears it");
+			change(year(), "");
+			await waitFor(() => setting(SETTINGS.campaign)?.year === null, { message: "the year cleared" });
+		} finally {
+			await setSetting(SETTINGS.campaign, before);
+			toolkit.changeTab("agents", "primary", { force: true });
+			await toolkit.close({ animate: false });
+		}
+	});
+
+	// A quality chip's tooltip is our description, or the GC's imported one (invented words here, never the book's),
+	// redrawn when an import lands.
+	it("the Campaign page's quality tooltips take the imported text", async () => {
+		const before = setting(SETTINGS.campaign);
+		const toolkit = await game.system.api.openGmToolkit("campaign");
+		const chip = () => toolkit.element.querySelector(".tab[data-tab=campaign] [data-quality=gritty]");
+		const ours = game.i18n.localize("spycraft.campaign.qualities.gritty.text");
+		try {
+			await setSetting(SETTINGS.campaign, { qualities: ["gritty"], year: null });
+			await waitFor(() => chip()?.dataset.tooltip.includes(ours), { message: "our words without an import" });
+
+			stage("an import lands");
+			Hooks.callAll(BOOK_TEXT_HOOK);
+			// The hook forgets the loaded text at once; the page redraws a moment later, reading the stand-in.
+			setBookTextForTests({}, { qualities: { gritty: "Stand-in words for a test, in place of an import." } });
+			await waitFor(() => chip()?.dataset.tooltip.includes("Stand-in words for a test"), { message: "the imported words" });
+			expect(chip().dataset.tooltip, "our words gone").not.toContain(ours);
+		} finally {
+			forgetBookText();
+			await setSetting(SETTINGS.campaign, before);
+			toolkit.changeTab("agents", "primary", { force: true });
+			await toolkit.close({ animate: false });
+		}
+	});
+
+	it("Foundry's settings window and a new world's first load open the Campaign page", async () => {
+		const before = setting(SETTINGS.campaignSetup);
+		let toolkit = null;
+		try {
+			stage("the settings window's menu");
+			const menu = game.settings.menus.get(`${game.system.id}.setupMenu`);
+			expect(menu.type, "the menu's class").toBe(CampaignPageMenu);
+			toolkit = theGmToolkit().sheet;
+			await toolkit.close({ animate: false });
+			await new menu.type().render(true);
+			await campaignPage(toolkit);
+			toolkit.changeTab("agents", "primary", { force: true });
+			await toolkit.close({ animate: false });
+
+			stage("a world that hasn't shown it");
+			await setSetting(SETTINGS.campaignSetup, { ...before, done: false });
+			let opened = 0;
+			await offerCampaignSetup(() => opened++);
+			expect(opened, "shown").toBe(1);
+			expect(setting(SETTINGS.campaignSetup).done, "marked shown").toBe(true);
+			await offerCampaignSetup(() => opened++);
+			expect(opened, "not shown twice").toBe(1);
+		} finally {
+			await setSetting(SETTINGS.campaignSetup, before);
+			await toolkit?.close({ animate: false });
 		}
 	});
 });

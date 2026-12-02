@@ -1,51 +1,98 @@
-{{!-- The GC's season's campaign qualities (module/apps/CampaignQualitiesApp.js; styles/game-control.css): a genre's
-suggestions to start from in a bank at the top, every quality as one of the shared option list's rows (a tick, its name
-and tags on one centred line, its rule under the name), and a foot holding the historical year, the season's XP and
-Save. Every quality the system applies drops the Applied tag; only a reminder says so. --}}
+{{!-- The GC's season's campaign qualities (module/apps/CampaignQualitiesApp.js; styles/game-control.css): a note at
+the top, a chip for each quality ticked with Clear at the row's end, two tabs, and a foot holding the season's XP and
+Save. The historical quality's year is set on Game Control's Campaign page (templates/actor/gm-toolkit/campaign.hbs).
+
+The Qualities tab holds every quality as a cell in a grid of as many columns as the window fits. A cell is one label: its
+tick, icon (assets/icons/qualities, drawn by scripts/icons.js, a mask over the ink), name and XP on one centred line, its
+GC dice, Seasons only or Reminder note in faded italics after the name (under it when there's no room), and its
+description under that: the book's own, from the GC's import (module/rules/quality-text.js), or ours. Every quality the
+system applies drops the Reminder tag; only a reminder says so.
+
+The By genre tab holds a card for each genre (p411–424): its name, Add all, its first paragraph (the book's, from the
+GC's import, module/rules/genre-text.js, or ours) with a link to its page, and a chip for each quality it suggests, the
+quality's description its hover hint, pressed while it's ticked; pressing one ticks or unticks it. Both tabs are drawn
+and one is hidden, so switching keeps every tick. --}}
+{{!-- A description's page: a link that opens the GC's rulebook there, or the page number alone. --}}
+{{#*inline "spycraft-campaign-page-ref"}}{{#if @root.canOpenBook}}<button type="button" class="spycraft-plain-button spycraft-campaign__page-ref" data-action="openPage" data-page="{{page}}" data-tooltip="{{localize 'spycraft.campaign.openPage'}}">p{{page}}</button>{{else}}<span class="spycraft-campaign__page-ref">p{{page}}</span>{{/if}}{{/inline}}
 <div class="spycraft-page spycraft-campaign__page">
 	<section class="spycraft-campaign__bank">
 		<p class="spycraft-hint">{{localize "spycraft.campaign.intro"}}</p>
-		<div class="spycraft-campaign__row">
-			<select name="genre" aria-label="{{localize 'spycraft.campaign.genre'}}">
-				{{selectOptions genreOptions localize=true}}
-			</select>
-			<button type="button" class="spycraft-campaign__button" data-action="applyGenre" data-tooltip="{{localize 'spycraft.campaign.applyGenreHint'}}">
-				<i class="fa-solid fa-wand-magic-sparkles fa-fw" inert></i> {{localize "spycraft.campaign.applyGenre"}}
-			</button>
-			<button type="button" class="spycraft-campaign__button" data-action="clear"><i class="fa-solid fa-eraser fa-fw" inert></i> {{localize "spycraft.campaign.clear"}}</button>
-		</div>
-		{{#each conflicts}}<p class="spycraft-hint--bad"><i class="fa-solid fa-triangle-exclamation" inert></i> {{this}}</p>{{/each}}
+		{{#unless fromBook}}<p class="spycraft-hint">{{localize "spycraft.campaign.ourWords"}}</p>{{/unless}}
+		{{!-- Any two qualities ticked that can't be in play together, drawn by the app as the ticks change. --}}
+		<div class="spycraft-campaign__conflicts" data-campaign-conflicts></div>
 	</section>
+
+	{{!-- A chip for each quality ticked, drawn from the ticks by the app (#drawChosen), each unticking its quality. --}}
+	<div class="spycraft-campaign__chosen">
+		<span class="spycraft-campaign__chosen-label">{{localize "spycraft.campaign.chosen"}}</span>
+		<div class="spycraft-campaign__chips" data-campaign-chosen></div>
+		<button type="button" class="spycraft-text-button spycraft-campaign__button spycraft-campaign__clear" data-action="clear"><i class="fa-solid fa-eraser fa-fw" inert></i> {{localize "spycraft.campaign.clear"}}</button>
+	</div>
+
+	{{!-- Core's tabs (CampaignQualitiesApp.TABS): the strip's buttons and the panels share data-group and data-tab, and
+	core's changeTab marks the shown pair active; styles/game-control.css hides the panel that isn't. --}}
+	<nav class="tabs spycraft-campaign__tabs" role="tablist" aria-label="{{localize 'spycraft.campaign.appTitle'}}">
+		{{#each tabs}}
+		<button type="button" class="spycraft-text-button spycraft-campaign__tab {{cssClass}}" id="{{@root.rootId}}-tab-{{id}}" data-action="tab" data-group="{{group}}" data-tab="{{id}}"
+		        role="tab" aria-selected="{{#if active}}true{{else}}false{{/if}}" aria-controls="{{@root.rootId}}-panel-{{id}}">{{localize label}}</button>
+		{{/each}}
+	</nav>
 
 	{{!-- The fieldset groups the ticks; the div inside scrolls. A fieldset that scrolls lays its rows out without its
 	scrollbar's room, so they stood under the bar and the list scrolled sideways. --}}
-	<fieldset class="spycraft-campaign__list">
+	<fieldset class="tab spycraft-campaign__panel spycraft-campaign__list {{tabs.qualities.cssClass}}" id="{{rootId}}-panel-qualities" role="tabpanel" aria-labelledby="{{rootId}}-tab-qualities" data-group="primary" data-tab="qualities" data-panel="qualities">
 		<legend class="sr-only">{{localize "spycraft.campaign.appTitle"}}</legend>
-		<div class="spycraft-option-list spycraft-campaign__scroll">
-		{{#each qualities}}
-		<label class="spycraft-option-list__row spycraft-campaign__quality">
-			<span class="spycraft-option-list__line">
-				<input type="checkbox" name="qualities.{{key}}" data-quality="{{key}}" {{checked checked}}>
-				<span class="spycraft-campaign__name">{{name}}</span>
-				<span class="spycraft-campaign__tags">
-					<span class="spycraft-pill spycraft-tag">{{localize "spycraft.campaign.xp" xp=xp}}</span>
-					{{#if gcDice}}<span class="spycraft-pill spycraft-tag" data-tooltip="{{localize 'spycraft.campaign.gcDiceHint'}}">{{localize "spycraft.campaign.gcDice" count=gcDice}}</span>{{/if}}
-					{{#if seasons}}<span class="spycraft-pill spycraft-tag">{{localize "spycraft.campaign.seasonsOnly"}}</span>{{/if}}
-					{{#unless applied}}<span class="spycraft-pill spycraft-tag spycraft-tag--muted" data-tooltip="{{localize 'spycraft.campaign.reminderHint'}}">{{localize "spycraft.campaign.reminder"}}</span>{{/unless}}
-					<span class="spycraft-campaign__page-ref">p{{page}}</span>
+		<div class="spycraft-campaign__scroll">
+			<div class="spycraft-campaign__grid">
+			{{#each qualities}}
+			<label class="spycraft-campaign__quality">
+				<input type="checkbox" class="spycraft-campaign__tick" name="qualities.{{key}}" data-quality="{{key}}" {{checked checked}}>
+				<span class="spycraft-campaign__icon" style="mask-image: url('{{icon}}')" aria-hidden="true"></span>
+				<span class="spycraft-campaign__title">
+					<span class="spycraft-campaign__name">{{name}}</span>
+					{{#if hasTags}}
+					<span class="spycraft-campaign__tags">
+						{{~#if gcDice}}<span class="spycraft-campaign__tag" data-tooltip="{{localize 'spycraft.campaign.gcDiceHint'}}">{{localize "spycraft.campaign.gcDice" count=gcDice}}</span>{{/if~}}
+						{{~#if seasons}}<span class="spycraft-campaign__tag">{{localize "spycraft.campaign.seasonsOnly"}}</span>{{/if~}}
+						{{~#unless applied}}<span class="spycraft-campaign__tag" data-tooltip="{{localize 'spycraft.campaign.reminderHint'}}">{{localize "spycraft.campaign.reminder"}}</span>{{/unless~}}
+					</span>
+					{{/if}}
 				</span>
-			</span>
-			<span class="spycraft-option-list__hint">{{text}}</span>
-		</label>
-		{{/each}}
+				<span class="spycraft-pill spycraft-tag spycraft-campaign__xp{{#unless xpValue}} spycraft-tag--muted{{/unless}}">{{localize "spycraft.campaign.xp" xp=xp}}</span>
+				<span class="spycraft-campaign__text">{{text}} {{> spycraft-campaign-page-ref}}</span>
+			</label>
+			{{/each}}
+			</div>
 		</div>
 	</fieldset>
 
+	<section class="tab spycraft-campaign__panel {{tabs.genres.cssClass}}" id="{{rootId}}-panel-genres" role="tabpanel" aria-labelledby="{{rootId}}-tab-genres" data-group="primary" data-tab="genres" data-panel="genres">
+		<div class="spycraft-campaign__scroll">
+			<p class="spycraft-hint spycraft-campaign__genres-intro">{{localize "spycraft.campaign.genresIntro"}}</p>
+			<div class="spycraft-campaign__grid">
+			{{#each genres}}
+			<section class="spycraft-campaign__genre" data-genre="{{key}}">
+				<header class="spycraft-campaign__genre-head">
+					<h3 class="spycraft-campaign__genre-name">{{name}}</h3>
+					<button type="button" class="spycraft-text-button spycraft-campaign__button" data-action="applyGenre" data-genre="{{key}}" data-tooltip="{{localize 'spycraft.campaign.applyGenreHint'}}">
+						<i class="fa-solid fa-wand-magic-sparkles fa-fw" inert></i> {{localize "spycraft.campaign.applyGenre"}}
+					</button>
+				</header>
+				<p class="spycraft-campaign__genre-text">{{text}} {{> spycraft-campaign-page-ref}}</p>
+				<div class="spycraft-campaign__genre-chips">
+					{{#each qualities}}
+					<button type="button" class="spycraft-pill spycraft-campaign__genre-chip" data-action="toggleQuality" data-quality="{{key}}"
+					        aria-pressed="{{#if checked}}true{{else}}false{{/if}}" data-tooltip="{{hint}}">{{name}}</button>
+					{{/each}}
+				</div>
+			</section>
+			{{/each}}
+			</div>
+		</div>
+	</section>
+
 	<footer class="spycraft-campaign__foot">
-		<label class="spycraft-campaign__year" for="spycraft-campaign-year"><span data-tooltip="{{localize 'spycraft.campaign.yearHint'}}">{{localize "spycraft.campaign.year"}}</span></label>
-		<input id="spycraft-campaign-year" type="number" name="year" value="{{year}}" min="1875" max="2100" step="1" placeholder="—">
-		{{#if money}}<span class="spycraft-muted spycraft-campaign__money">{{money}}</span>{{/if}}
 		<span class="spycraft-campaign__total" data-campaign-total>{{localize "spycraft.campaign.seasonXp" xp=xp}}</span>
-		<button type="submit" class="spycraft-campaign__button"><i class="fa-solid fa-floppy-disk fa-fw" inert></i> {{localize "spycraft.campaign.save"}}</button>
+		<button type="submit" class="spycraft-text-button spycraft-campaign__button"><i class="fa-solid fa-floppy-disk fa-fw" inert></i> {{localize "spycraft.campaign.save"}}</button>
 	</footer>
 </div>
