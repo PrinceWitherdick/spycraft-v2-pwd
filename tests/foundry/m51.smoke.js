@@ -69,24 +69,22 @@ describe("m51", () => {
 		expect(element.textContent, "the card's line").toContain(loc("spycraft.npc.villains.henchman"));
 	});
 
-	it("the drained status drains a level, Game Control's button another, never below Level 1, and taking it off gives them back (p342–343)", async () => {
+	it("the drained status drains a level, another drain one more, never below Level 1, and taking it off gives them back (p342–343)", async () => {
 		const agent = await makeActor("agent", { system: { advancement: THREE_LEVELS } });
 		expect(agent.system.careerLevel).toBe(3);
 		await addStatus(agent, "drained");
 		await waitFor(() => agent.system.drained === 1, { message: "the first level drained" });
 		expect(agent.system.careerLevel, "Level 2 while drained").toBe(2);
 		expect(warningKeys(agent)).toContain("spycraft.warnings.drained");
-		stage("the Toolkit's Drain a level");
+		stage("Game Control counts the levels, with no buttons for them");
 		const toolkit = await game.system.api.openGmToolkit("agents");
-		const row = (action) => `[data-agent-id="${agent.id}"] [data-action=${action}]`;
-		await waitFor(() => toolkit.rendered && toolkit.element.querySelector(`${row("recoverLevel")}:not([disabled])`), { message: "the agent's row, drained" });
-		toolkit.element.querySelector(row("drainLevel")).click();
-		await waitFor(() => agent.system.drained === 2, { message: "the second level drained" });
-		toolkit.element.querySelector(row("recoverLevel")).click();
-		await waitFor(() => agent.system.drained === 1, { message: "a level recovered from the Toolkit" });
-		toolkit.element.querySelector(row("drainLevel")).click();
-		await waitFor(() => agent.system.drained === 2, { message: "drained again" });
+		const row = `[data-agent-id="${agent.id}"]`;
+		await waitFor(() => toolkit.rendered && toolkit.element.querySelector(row), { message: "the agent's row" });
+		expect(toolkit.element.querySelector(`${row} .spycraft-gm-toolkit__agent-meta`).textContent, "the row's count")
+			.toContain(loc("spycraft.gmToolkit.agents.drained", { count: 1 }));
+		expect(toolkit.element.querySelector(`${row} [data-action=drainLevel], ${row} [data-action=recoverLevel]`), "no drain buttons").toBeNull();
 		await toolkit.close({ animate: false });
+		expect(await drainLevel(agent), "a second level").toBe(true);
 		expect(agent.system.careerLevel).toBe(1);
 		expect(await drainLevel(agent), "no draining below Level 1").toBe(false);
 		stage("recovering");

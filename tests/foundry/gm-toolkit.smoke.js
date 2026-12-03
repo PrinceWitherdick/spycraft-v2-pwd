@@ -432,21 +432,43 @@ describe("gm-toolkit", () => {
 		const before = theGmToolkit().toObject();
 		expectClean(panel(), "the Dramatic Conflicts panel");
 
-		stage("a chip per type, and none running");
-		const chips = [...panel().querySelectorAll("[data-action=newConflict]")];
-		expect(chips.map((chip) => chip.dataset.type), "the chips, Chase first").toEqual([...CONFLICT_KEYS]);
-		expect(chips[0].dataset.tooltip, "the chip's tooltip").toBe(loc("spycraft.gmToolkit.conflicts.start", { type: loc("spycraft.conflict.types.chase") }));
+		stage("Create Dramatic Conflict and no types of its own, and none running");
+		expect(panel().querySelectorAll("[data-action=createConflict]").length, "one Create Dramatic Conflict").toBe(1);
+		expect(panel().querySelector("[data-type], [data-conflict-type]"), "no type on the page").toBeNull();
 		expect(panel().querySelector(".spycraft-placeholder")?.textContent, "the placeholder").toContain(loc("spycraft.conflict.none"));
 
-		stage("the Chase chip opens the dialog on a chase");
+		stage("closing the types' window starts nothing");
+		let shut = false;
+		answerDialog((dialog) => {
+			dialog.close();
+			shut = true;
+			return new Promise(() => {});
+		});
+		const dialogs = () => [...foundry.applications.instances.values()].filter((app) => app.options.classes?.includes("spycraft-conflict-picker") || app.title === loc("spycraft.conflict.newTitle"));
+		await click(sheet, "[data-action=createConflict]");
+		await waitFor(() => shut && !dialogs().length, { message: "the window closed" });
+		await pause(200);
+		expect(dialogs().length, "no dialog left").toBe(0);
+
+		stage("Create Dramatic Conflict asks the type, a card each, and Chase opens the dialog on a chase");
+		let cards = [];
+		let pickerTitle = "";
+		answerDialog((dialog, element) => {
+			pickerTitle = dialog.title;
+			cards = [...element.querySelectorAll("[data-conflict-type]")].map((card) => [card.dataset.conflictType, card.textContent.trim()]);
+			element.querySelector("[data-conflict-type=chase]").click();
+			return new Promise(() => {});
+		});
 		let type = "";
 		answerDialog((_dialog, element) => {
 			type = element.querySelector("[name=type]").value;
 			element.querySelector("[name=name]").value = "Smoke toolkit chase";
 			setSides(element, { [hunter.name]: "predator", [quarry.name]: "prey" });
 		});
-		await click(sheet, "[data-action=newConflict][data-type=chase]");
+		await click(sheet, "[data-action=createConflict]");
 		const conflict = await named("Smoke toolkit chase");
+		expect(pickerTitle, "the types' window").toBe(loc("spycraft.conflict.pickTitle"));
+		expect(cards, "a card per type, in order, each named").toEqual(CONFLICT_KEYS.map((key) => [key, loc(`spycraft.conflict.types.${key}`)]));
 		expect(type, "the type the dialog opened on").toBe("chase");
 		expect(conflict.type).toBe("chase");
 		expect(conflict.sides.a.roller, "the Predator").toBe(hunter.uuid);

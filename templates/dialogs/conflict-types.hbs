@@ -1,0 +1,16 @@
+{{!-- The Create Dramatic Conflict window (module/apps/conflict-picker.js; styles/conflicts.css): a bordered card per
+      type, the book's picture from the GC's import cropped to the card's 3:4 frame (CONFLICT_CROPS), filling it where
+      the crop doesn't fit the picture, or the type's icon, and the name under it. Picking a card closes the window and
+      opens the New Conflict dialog on that type. --}}
+<p class="hint spycraft-conflict-picker__hint">{{localize "spycraft.conflict.pickHint"}}</p>
+<div class="spycraft-conflict-picker__cards" role="group" aria-label="{{localize 'spycraft.conflict.pickTitle'}}">
+	{{#each types}}
+	<button type="button" class="spycraft-plain-button spycraft-picture-card spycraft-conflict-picker__card" data-conflict-type="{{key}}">
+		<span class="spycraft-conflict-picker__art{{#unless art}} spycraft-picture-card__icon{{/unless}}" aria-hidden="true">
+			{{~#if art}}<img class="spycraft-conflict-picker__img{{#unless crop}} spycraft-conflict-picker__img--whole{{/unless}}" src="{{art}}" alt="" style="{{crop}}">
+			{{~else}}<i class="fa-solid {{icon}}" inert></i>{{/if~}}
+		</span>
+		<span class="spycraft-picture-card__name spycraft-conflict-picker__name">{{label}}</span>
+	</button>
+	{{/each}}
+</div>

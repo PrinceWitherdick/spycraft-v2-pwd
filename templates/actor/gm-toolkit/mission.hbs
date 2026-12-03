@@ -1,8 +1,9 @@
 {{!-- The toolkit's Mission page (module/sheets/toolkit-mission.js; styles/gc-toolkit.css): the GC's tools for the mission
 beside those for the scene, which were the Action Dice window's until M202. Every button is one piece,
 .spycraft-gc-dice__button: a text button trimmed to its capitals, one control tall. The tools are toolkit-mission.js's
-MISSION_TOOLS, each drawn as below. The ticks have no name, so the sheet's form never sends them to the Actor: they say
-which they are in data-mission-toggle (GmToolkitSheet's _onChangeForm). --}}
+MISSION_TOOLS, each drawn as below. The Intel Phase is started and ended in its own window, which the Intel Phase tool
+opens. The dramatic scene tick has no name, so the sheet's form never sends it to the Actor: it says what it is in
+data-mission-toggle (GmToolkitSheet's _onChangeForm). --}}
 {{#*inline "spycraft-mission-tool"}}
 <button type="button" class="spycraft-text-button spycraft-gc-dice__button" data-action="{{action}}" data-tooltip="{{localize hint}}">
 	<i class="fa-solid {{icon}} fa-fw" inert></i> {{localize label}}
@@ -27,11 +28,6 @@ which they are in data-mission-toggle (GmToolkitSheet's _onChangeForm). --}}
 				</div>
 				<div class="spycraft-gc-dice__grid spycraft-gc-dice__tools">
 					{{#each mission.missionTools}}{{> spycraft-mission-tool}}{{/each}}
-				</div>
-				<div class="spycraft-gc-dice__settings">
-					<label>
-						<input type="checkbox" data-mission-toggle="intelPhase" {{checked mission.intelPhase}}> <span data-tooltip="{{localize 'spycraft.dice.intelPhaseHint'}}">{{localize "spycraft.dice.intelPhase"}}</span>
-					</label>
 				</div>
 				{{#if mission.campaign}}
 				<p class="spycraft-muted spycraft-gc-dice__campaign"><i class="fa-solid fa-masks-theater" inert></i> <span data-tooltip="{{localize 'spycraft.campaign.inPlayHint'}}">{{mission.campaign}}</span></p>

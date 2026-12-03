@@ -34,9 +34,10 @@ export async function saveBookArt(pdf) {
 			console.warn(`${SYSTEM_ID} | Couldn't draw the book's picture ${entry.key}`);
 			return;
 		}
-		uploads.push(saveArtBlob(entry.key, blob).then((path) => {
-			// A cache-busting query shows a new import's picture where an old one was cached.
-			if (path) saved[entry.key] = `${path}?v=${Date.now()}`;
+		uploads.push(Promise.all([saveArtBlob(entry.key, blob), blobSize(blob)]).then(([path, size]) => {
+			// A cache-busting query shows a new import's picture where an old one was cached; its size goes with it, so a
+			// crop or a gallery's cell needn't load the picture to learn its shape (pictureSize).
+			if (path) saved[entry.key] = `${path}?v=${Date.now()}${size ? `&size=${size[0]}x${size[1]}` : ""}`;
 			else console.warn(`${SYSTEM_ID} | Couldn't save the book's picture ${entry.key}`);
 		}, (error) => console.warn(`${SYSTEM_ID} | Couldn't save the book's picture ${entry.key}`, error)));
 	};
@@ -110,6 +111,73 @@ export async function weaponKindArt(category) {
 	return { src, caption: t("spycraft.bookArt.kind", { category: t(`spycraft.weaponCategories.${category}`) }) };
 }
 
+/**
+ * A saved picture's size, read at the import.
+ * @param {Blob} blob
+ * @returns {Promise<number[]|null>} [width, height], or null when it can't be read.
+ */
+async function blobSize(blob) {
+	try {
+		const bitmap = await createImageBitmap(blob);
+		const size = [bitmap.width, bitmap.height];
+		bitmap.close();
+		return size;
+	} catch {
+		return null;
+	}
+}
+
+/** How long a picture's size is waited for before it's taken as unknown, so a picture that never answers holds nothing. */
+const SIZE_WAIT = 5000;
+
+/** Each picture's size, by path, once it's been read. A picture that couldn't be read isn't kept, so it's tried again. */
+const sizes = new Map();
+
+/**
+ * A picture's size in pixels: for a conflict's crop, which fits only the picture it was made on (conflictCrop), and
+ * Game Control's diagrams. The import writes it into the path (`&size=WxH`); a picture imported before then is loaded.
+ * @param {string|null} src
+ * @returns {Promise<number[]|null>} [width, height], or null when there's no picture or it couldn't be read.
+ */
+export async function pictureSize(src) {
+	if (!src) return null;
+	const written = /[?&]size=(\d+)x(\d+)/.exec(src);
+	if (written) return [Number(written[1]), Number(written[2])];
+	if (!sizes.has(src)) {
+		sizes.set(src, (async () => {
+			// Its size is known once it's loaded: there's no need to decode it.
+			const image = new Image();
+			let timer;
+			try {
+				await new Promise((resolve, reject) => {
+					image.onload = resolve;
+					image.onerror = reject;
+					timer = setTimeout(reject, SIZE_WAIT);
+					image.src = src;
+				});
+				if (image.naturalHeight) return [image.naturalWidth, image.naturalHeight];
+			} catch {
+				// Not read: tried again next time.
+			} finally {
+				clearTimeout(timer);
+			}
+			sizes.delete(src);
+			return null;
+		})());
+	}
+	return sizes.get(src);
+}
+
+/**
+ * A picture's width over its height, so a gallery can show it whole at its own shape (Game Control's diagrams).
+ * @param {string|null} src
+ * @returns {Promise<number|null>} Null when there's no picture or it couldn't be read.
+ */
+export async function pictureRatio(src) {
+	const size = await pictureSize(src);
+	return size ? size[0] / size[1] : null;
+}
+
 /** @param {string} key A diagram's BOOK_ART key. @returns {string} Our name for it. */
 const diagramLabel = (key) => t(`spycraft.bookArt.diagrams.${key.replace(/^diagram\./, "")}`);
 
@@ -119,15 +187,16 @@ export const canOpenPage = () => hasRulebook() && game.user.isGM;
 /**
  * What a diagram button shows: the picture, or failing that (for a GC with a kept rulebook) the page it's on.
  * @param {string} key A diagram's BOOK_ART key.
- * @returns {Promise<{key: string, label: string, tooltip: string}|null>} Null when it can show neither.
+ * @returns {Promise<{key: string, label: string, tooltip: string, art: string|null}|null>} Null when it can show
+ *   neither. `art` is the picture's path, or null when the book opens at its page.
  */
 export async function diagramLink(key) {
 	const picture = bookPicture(key);
 	if (!picture) return null;
-	const art = Boolean(await bookArt(key));
+	const art = await bookArt(key);
 	if (!art && !canOpenPage()) return null;
 	const button = bookArtButton(key);
-	return { ...button, tooltip: art ? button.tooltip : t("spycraft.bookArt.pageButton", { label: button.label, page: picture.page }) };
+	return { ...button, art, tooltip: art ? button.tooltip : t("spycraft.bookArt.pageButton", { label: button.label, page: picture.page }) };
 }
 
 /**

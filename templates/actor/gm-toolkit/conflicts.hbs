@@ -1,17 +1,18 @@
-{{!-- The toolkit's Conflicts page: the Dramatic Conflicts, and the book's diagrams. --}}
+{{!-- The toolkit's Conflicts page: the Dramatic Conflicts, and the book's diagrams. Each diagram is a cell, as Campaign
+      Qualities' are: the book's picture from the GC's import (module/importer/book-art.js), or an icon in its place, and
+      the name under it. --}}
 <section class="tab spycraft-tab spycraft-gm-toolkit__page {{tabs.conflicts.cssClass}}" data-tab="conflicts" data-group="primary">
-	{{!-- Dramatic Conflicts (M166): a chip per type that opens the New Conflict dialog on it, and the running conflicts,
-	      each opening the tracker on it. module/sheets/toolkit-conflicts.js, module/apps/conflict-start.js --}}
+	{{!-- Dramatic Conflicts (M166): Create Dramatic Conflict, which asks the type from a window of cards and opens the New
+	      Conflict dialog on it, and the running conflicts, each opening the tracker on it. module/sheets/toolkit-conflicts.js,
+	      module/apps/conflict-picker.js, module/apps/conflict-start.js --}}
 	<section class="spycraft-gm-toolkit__conflicts">
 		<h2 class="spycraft-heading">
 			<span>{{localize "spycraft.gmToolkit.conflicts.title"}}</span>
 			<button type="button" class="spycraft-icon-button" data-action="openConflicts" data-tooltip="{{localize 'spycraft.gmToolkit.conflicts.open'}}" aria-label="{{localize 'spycraft.gmToolkit.conflicts.open'}}"><i class="fa-solid fa-chess-knight" inert></i></button>
 		</h2>
 		<p class="hint">{{localize "spycraft.gmToolkit.conflicts.intro"}}</p>
-		<div class="spycraft-gm-toolkit__conflict-types" role="group" aria-label="{{localize 'spycraft.conflict.newTitle'}}">
-			{{#each conflicts.types}}
-			<button type="button" class="spycraft-pill spycraft-gm-toolkit__conflict-type" data-action="newConflict" data-type="{{key}}" data-tooltip="{{tooltip}}" aria-label="{{tooltip}}">{{label}}</button>
-			{{/each}}
+		<div class="spycraft-gm-toolkit__conflict-actions">
+			<button type="button" class="spycraft-text-button spycraft-gm-toolkit__create-conflict" data-action="createConflict"><i class="fa-solid fa-plus fa-fw" inert></i> {{localize "spycraft.gmToolkit.conflicts.create"}}</button>
 		</div>
 		{{#if conflicts.rows.length}}
 		<ul class="spycraft-list spycraft-gm-toolkit__conflict-list">
@@ -38,9 +39,13 @@
 	<section class="spycraft-gm-toolkit__diagrams">
 		<h2 class="spycraft-heading"><span>{{localize "spycraft.bookArt.diagramsHeading"}}</span></h2>
 		<p class="hint">{{localize "spycraft.bookArt.diagramsHint"}}</p>
-		<div class="spycraft-gm-toolkit__conflict-types spycraft-gm-toolkit__diagram-list" role="group" aria-label="{{localize 'spycraft.bookArt.diagramsHeading'}}">
+		<div class="spycraft-gm-toolkit__cells spycraft-gm-toolkit__diagram-list" role="group" aria-label="{{localize 'spycraft.bookArt.diagramsHeading'}}">
 			{{#each diagrams}}
-			<button type="button" class="spycraft-pill spycraft-gm-toolkit__conflict-type" data-book-art="{{key}}" data-tooltip="{{tooltip}}" aria-label="{{tooltip}}">{{label}}</button>
+			<button type="button" class="spycraft-plain-button spycraft-picture-card spycraft-gm-toolkit__cell" style="--spycraft-cell-ratio: {{ratio}}" data-book-art="{{key}}" data-tooltip="{{tooltip}}" aria-label="{{tooltip}}">
+				{{#if art}}<img class="spycraft-gm-toolkit__cell-art" src="{{art}}" alt="" loading="lazy">
+				{{~else}}<span class="spycraft-gm-toolkit__cell-art spycraft-picture-card__icon" aria-hidden="true"><i class="fa-solid fa-book-open" inert></i></span>{{/if}}
+				<span class="spycraft-picture-card__name spycraft-gm-toolkit__cell-name">{{label}}</span>
+			</button>
 			{{/each}}
 		</div>
 	</section>

@@ -53,7 +53,8 @@ module/sheets/toolkit-agents.js --}}
 						</li>
 					</ul>
 				</div>
-				{{!-- Two by two: the Title and the roll request, then the GC's drained levels (p342–343; M191). --}}
+				{{!-- The Title and the roll request, side by side. The drained levels are the Drained condition's, by hand
+				      (module/actions/drain.js); the line above only counts them. --}}
 				<div class="spycraft-gm-toolkit__agent-actions">
 					{{!-- The Title, as a medal badge that opens its window: gold while a Title is held. A dot on it says the
 					      next Title is in reach, or that the one held hasn't been earned yet; the tooltip says which. --}}
@@ -63,8 +64,6 @@ module/sheets/toolkit-agents.js --}}
 						{{#if badge}}<span class="spycraft-gm-toolkit__badge spycraft-gm-toolkit__badge--{{badge}}" inert><i class="fa-solid {{badgeIcon}}"></i></span>{{/if}}
 					</button>
 					<button type="button" class="spycraft-icon-button" data-action="requestRoll" data-tooltip="{{localize 'spycraft.rollRequest.askAgent' name=name}}" aria-label="{{localize 'spycraft.rollRequest.askAgent' name=name}}"><i class="fa-solid fa-bullhorn" inert></i></button>
-					<button type="button" class="spycraft-icon-button" data-action="drainLevel" data-tooltip="{{localize 'spycraft.drain.button'}}" aria-label="{{localize 'spycraft.drain.buttonOf' name=name}}"><i class="fa-solid fa-droplet-slash" inert></i></button>
-					<button type="button" class="spycraft-icon-button" data-action="recoverLevel" data-tooltip="{{localize 'spycraft.drain.recoverButton'}}" aria-label="{{localize 'spycraft.drain.recoverButtonOf' name=name}}" {{#unless drained}}disabled{{/unless}}><i class="fa-solid fa-droplet" inert></i></button>
 				</div>
 			</li>
 			{{/each}}

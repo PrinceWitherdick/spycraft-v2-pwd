@@ -333,27 +333,83 @@ right, the name growing to push them there, so they line up from card to card. *
 
 /*
  * Game Control's Dramatic Conflicts panel (templates/actor/gm-toolkit/conflicts.hbs, module/sheets/toolkit-conflicts.js):
- * a chip per type that starts one, then the running conflicts, each a row that opens it in the tracker: the name and
- * its type and sides beneath, and at the far end the Lead and the round. A row is a card like the Agents panel's
- * beneath it, in the same sizes: the toolkit isn't a Classic window, so the Classic tokens aren't set here.
+ * Create Dramatic Conflict, which opens a window of the types as cards (styles/conflicts.css), then the running
+ * conflicts, each a row that opens it in the tracker: the name and its type and sides beneath, and at the far end the
+ * Lead and the round. A row is a card like the Agents panel's beneath it, in the same sizes: the toolkit isn't a Classic
+ * window, so the Classic tokens aren't set here.
  */
 .spycraft-gm-toolkit .spycraft-gm-toolkit__conflicts,
 .spycraft-gm-toolkit .spycraft-gm-toolkit__diagrams {
 	margin-bottom: 0.75rem;
 }
 
-.spycraft-gm-toolkit .spycraft-gm-toolkit__conflict-types {
+.spycraft-gm-toolkit .spycraft-gm-toolkit__conflict-actions {
 	display: flex;
-	flex-wrap: wrap;
 	align-items: center;
-	gap: 0.35rem;
-	margin: 0.35rem 0;
+	gap: 0.5rem;
+	margin: 0.35rem 0 0.6rem;
 }
 
-.spycraft-gm-toolkit button.spycraft-gm-toolkit__conflict-type {
-	padding: 0.4rem 0.7rem;
-	font-size: 0.9rem;
-	text-align: center;
+.spycraft-gm-toolkit button.spycraft-gm-toolkit__create-conflict {
+	flex: none;
+	width: auto;
+}
+
+/* The diagrams: a cell each, unboxed, the book's picture (or an icon in its place) over its name (the shared picture
+card, styles/spycraft.css); hovered, it's tinted. The pictures are every shape from 2:3 to over 2:1, so none is cropped:
+the cells fill rows as a photo gallery's do. A cell's width starts at its picture's shape (--spycraft-cell-ratio, width
+over height, always set by GmToolkitSheet, an icon's 3:4) times the row height and grows in that proportion, so every
+picture in a row stands one height and the row runs the page's width. A row grows to 1.25 times the starting height at
+most, so two pictures left on a line don't fill a window; past that it leaves the space. The last row keeps the
+starting height: its filler takes the space left. */
+.spycraft-gm-toolkit .spycraft-gm-toolkit__cells {
+	--spycraft-cell-height: 7.5rem;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	gap: 0.5rem;
+	margin: 0.35rem 0 0.6rem;
+}
+
+.spycraft-gm-toolkit .spycraft-gm-toolkit__cells::after {
+	content: "";
+	flex: 10000 1 0;
+}
+
+.spycraft-gm-toolkit button.spycraft-gm-toolkit__cell {
+	flex: var(--spycraft-cell-ratio) 1 calc(var(--spycraft-cell-ratio) * var(--spycraft-cell-height));
+	max-width: calc(var(--spycraft-cell-ratio) * var(--spycraft-cell-height) * 1.25);
+	width: auto;
+	min-width: 0;
+	/* The name's foot padding matches the gap over it, so its capitals sit in the middle of the strip under the picture.
+	No padding at the sides, or the pictures in a row would not share a height. */
+	padding: 0 0 0.5rem;
+	border: none;
+	border-radius: 2px;
+}
+
+.spycraft-gm-toolkit button.spycraft-gm-toolkit__cell:hover,
+.spycraft-gm-toolkit button.spycraft-gm-toolkit__cell:focus-visible {
+	background: color-mix(in srgb, currentColor 10%, transparent);
+}
+
+.spycraft-gm-toolkit .spycraft-gm-toolkit__cell-art {
+	width: 100%;
+	height: auto;
+	aspect-ratio: var(--spycraft-cell-ratio);
+	border: none;
+	border-radius: 2px;
+	object-fit: contain;
+}
+
+/* A diagram is on paper, as in the book, since its labels are part of it. */
+.spycraft-gm-toolkit img.spycraft-gm-toolkit__cell-art {
+	display: block;
+	background: #f4f1ea;
+}
+
+.spycraft-gm-toolkit .spycraft-gm-toolkit__cell-art.spycraft-picture-card__icon {
+	font-size: 2rem;
 }
 
 .spycraft-gm-toolkit .spycraft-gm-toolkit__conflict-list {

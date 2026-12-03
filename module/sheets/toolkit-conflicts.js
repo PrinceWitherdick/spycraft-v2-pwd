@@ -1,6 +1,6 @@
 import { conflictList } from "../actions/conflict.js";
 import { t } from "../i18n.js";
-import { CONFLICT_KEYS, sideOf } from "../rules/conflicts.js";
+import { sideOf } from "../rules/conflicts.js";
 
 /**
  * A running conflict as the panel lists it: its name, its type, who is the Predator and who the Prey (side `a` isn't
@@ -23,17 +23,12 @@ function conflictRow(conflict) {
 }
 
 /**
- * Game Control's Dramatic Conflicts panel (module/sheets/GmToolkitSheet.js, M166): a chip per type that opens the
- * New Conflict dialog on it (module/apps/conflict-start.js), and the running conflicts, a group's pairs one row each in
- * the order conflictList gives them. It stores nothing: the conflicts are the world's `conflicts` setting.
- * @returns {{types: object[], rows: object[]}}
+ * Game Control's Dramatic Conflicts panel (module/sheets/GmToolkitSheet.js, M166): Create Dramatic Conflict, which asks
+ * the type (module/apps/conflict-picker.js) and opens the New Conflict dialog on it (module/apps/conflict-start.js), and
+ * the running conflicts, a group's pairs one row each in the order conflictList gives them. It stores nothing: the
+ * conflicts are the world's `conflicts` setting.
+ * @returns {{rows: object[]}}
  */
 export function toolkitConflictsContext() {
-	return {
-		types: CONFLICT_KEYS.map((key) => {
-			const label = t(`spycraft.conflict.types.${key}`);
-			return { key, label, tooltip: t("spycraft.gmToolkit.conflicts.start", { type: label }) };
-		}),
-		rows: conflictList({ active: true }).map(conflictRow)
-	};
+	return { rows: conflictList({ active: true }).map(conflictRow) };
 }

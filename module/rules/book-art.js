@@ -96,6 +96,41 @@ export const DIAGRAM_KEYS = Object.freeze(BOOK_ART.filter((entry) => entry.key.s
 /** @param {string} key @returns {BookPicture|null} */
 export const bookPicture = (key) => BOOK_ART.find((entry) => entry.key === key) ?? null;
 
+/** The shape of a card in the Create Dramatic Conflict window, width over height. */
+export const CONFLICT_CARD_RATIO = 3 / 4;
+
+/**
+ * Each Dramatic Conflict picture's crop for its card in the Create Dramatic Conflict window, chosen by Alex on
+ * 2026-12-02: `crop` is [left, top, width, height] as fractions of the picture the import saves, which is `size`
+ * pixels (wide, high), and each is CONFLICT_CARD_RATIO in pixels. Only numbers: the pictures are the GC's own import.
+ * @type {Readonly<Record<string, {size: number[], crop: number[]}>>}
+ */
+export const CONFLICT_CROPS = Object.freeze({
+	brainwashing: Object.freeze({ size: [298, 436], crop: [0, 0.0518, 1, 0.9113] }),
+	chase: Object.freeze({ size: [455, 292], crop: [0.1191, 0, 0.4813, 1] }),
+	hacking: Object.freeze({ size: [395, 837], crop: [0, 0.4555, 0.8654, 0.5445] }),
+	infiltration: Object.freeze({ size: [513, 1260], crop: [0.152, 0.0073, 0.848, 0.4604] }),
+	interrogation: Object.freeze({ size: [825, 611], crop: [0.2618, 0, 0.5555, 1] }),
+	manhunt: Object.freeze({ size: [381, 482], crop: [0.0108, 0.0531, 0.8526, 0.8986] }),
+	seduction: Object.freeze({ size: [907, 888], crop: [0.4384, 0, 0.5616, 0.7649] })
+});
+
+/**
+ * Where a conflict's picture stands in its card's frame (CONFLICT_CARD_RATIO, clipped) so the frame shows its crop: the
+ * picture's width and offsets as percentages of the frame's, its height following its own shape.
+ * @param {string} type A conflict type's key.
+ * @param {number[]|null} [size] The picture's size in pixels, as it loaded.
+ * @returns {{width: number, left: number, top: number}|null} Null when there's no crop for a picture of that size (an
+ *   import from before pictures were saved as the page shows them, or another printing), to be shown filling the frame.
+ */
+export function conflictCrop(type, size) {
+	const entry = CONFLICT_CROPS[type];
+	if (!entry || !size || size[0] !== entry.size[0] || size[1] !== entry.size[1]) return null;
+	const [x, y, w, h] = entry.crop;
+	const percent = (n) => Math.round(n * 10000) / 100 || 0;
+	return { width: percent(1 / w), left: percent(-x / w), top: percent(-y / h) };
+}
+
 /** Each WEAPON_CATEGORIES key with a picture of its kind (module/rules/weapons.js); the rest have none. */
 export const WEAPON_ART = Object.freeze({
 	edged: "weapon.blade",

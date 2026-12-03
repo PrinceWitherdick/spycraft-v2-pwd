@@ -93,6 +93,69 @@
 	border: none;
 }
 
+/*
+ * The Create Dramatic Conflict window (templates/dialogs/conflict-types.hbs, module/apps/conflict-picker.js): a bordered
+ * card per type, bordered as Game Control's conflict rows are, rows of them centred. A card's frame is 3:4 and clips the
+ * book's picture to its crop (CONFLICT_CROPS, set on the picture as its width and offsets), or the picture fills it
+ * (`spycraft-conflict-picker__img--whole`), or the type's icon stands in the middle. The name is a block trimmed to its
+ * capitals, with the frame's gap above it and as much padding below, so it sits in the middle of the strip under the
+ * frame.
+ */
+.spycraft-conflict-picker .spycraft-conflict-picker__hint {
+	margin: 0 0 0.6rem;
+}
+
+.spycraft-conflict-picker .spycraft-conflict-picker__cards {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 0.75rem;
+	margin: 0 0 0.25rem;
+}
+
+/* A card's frame and hover; the card, its icon and its name are the shared picture card's (styles/spycraft.css). */
+.spycraft-conflict-picker button.spycraft-conflict-picker__card {
+	flex: none;
+	width: 9.5rem;
+	height: auto;
+	min-height: 0;
+	padding: 0.35rem 0.35rem 0.5rem;
+	border: 1px solid color-mix(in srgb, slategrey 45%, transparent);
+	border-radius: 4px;
+	background: none;
+	line-height: normal;
+}
+
+.spycraft-conflict-picker button.spycraft-conflict-picker__card:hover,
+.spycraft-conflict-picker button.spycraft-conflict-picker__card:focus-visible {
+	border-color: var(--color-text-primary, currentColor);
+	background: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+/* The book's picture cropped to a 3:4 frame (CONFLICT_CARD_RATIO). */
+.spycraft-conflict-picker .spycraft-conflict-picker__art {
+	position: relative;
+	display: grid;
+	aspect-ratio: 3 / 4;
+	overflow: hidden;
+	border-radius: 2px;
+}
+
+.spycraft-conflict-picker .spycraft-conflict-picker__art > img {
+	position: absolute;
+	display: block;
+	max-width: none;
+	height: auto;
+	border: none;
+}
+
+.spycraft-conflict-picker .spycraft-conflict-picker__art > img.spycraft-conflict-picker__img--whole {
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
 /* The name, the round and its times, Undo last step and the guide's "?" (M162), on one line. */
 .spycraft-conflicts .spycraft-conflict__title-row {
 	display: flex;

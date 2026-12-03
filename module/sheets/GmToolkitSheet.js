@@ -18,12 +18,12 @@ import { BOOK_TEXT_HOOK, CAMPAIGN_HOOK, CONFLICT_HOOK, INTEL_FILES_HOOK, MISSION
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { RailSheetMixin, watchWidth } from "./actor-sheets.js";
 import { SETTINGS_TAB_ENTRY, SETTINGS_TAB_PART, SettingsTabMixin, saveOrWarn } from "./settings-tab.js";
-import { drainLevel, recoverLevel } from "../actions/drain.js";
 import { toolkitAgentsContext } from "./toolkit-agents.js";
 import { CAMPAIGN_PANEL_SETTINGS, toolkitCampaignContext } from "./toolkit-campaign.js";
 import { toolkitConflictsContext } from "./toolkit-conflicts.js";
-import { diagramLink } from "../importer/book-art.js";
+import { diagramLink, pictureRatio } from "../importer/book-art.js";
 import { bookTable } from "../importer/book-text.js";
+import { pickConflictType } from "../apps/conflict-picker.js";
 import { DIAGRAM_KEYS } from "../rules/book-art.js";
 import { DICE_ACTIONS, agentOf, forAgent, toolkitDiceContext } from "./toolkit-dice.js";
 import { toolkitIntelContext } from "./toolkit-intel.js";
@@ -69,8 +69,9 @@ function fitAgentHeads(list) {
  * that opens the GM's copy of the rulebook and the bullhorn that asks for a roll (module/apps/RollRequestApp.js), and
  * pages picked from the tab rail off the window's right edge:
  * - Agents: the world's agents, with the Crossroads Titles the GC awards them (module/sheets/toolkit-agents.js).
- * - Conflicts: a chip per type of Dramatic Conflict that starts one and the running conflicts, each opening the tracker
- *   (module/sheets/toolkit-conflicts.js, module/apps/conflict-start.js), and the book's diagrams.
+ * - Conflicts: Create Dramatic Conflict, which asks the type from a window of cards (module/apps/conflict-picker.js),
+ *   and the running conflicts, each opening the tracker (module/sheets/toolkit-conflicts.js,
+ *   module/apps/conflict-start.js), and the book's diagrams.
  * - Action dice: every place action dice are kept and what each holds now, with the GC's controls over the GC's pool and
  *   the agents' (module/sheets/toolkit-dice.js).
  * - Mission: the GC's tools for the mission and the scene: the Caliber, the Intel Phase, a dramatic scene, the scene's
@@ -99,16 +100,13 @@ export class GmToolkitSheet extends RailSheetMixin(SettingsTabMixin(DropPanelsMi
 			// Open the window that awards an agent's Crossroads Title (module/apps/CrossroadsApp.js).
 			crossroads: forAgent((agent) => CrossroadsApp.open(agent)),
 			requestRoll: GmToolkitSheet.#onRequestRoll,
-			// Drain an agent of their latest Career Level (p342; module/actions/drain.js), or give back the latest drained (p343).
-			drainLevel: forAgent(drainLevel),
-			recoverLevel: forAgent(recoverLevel),
 			// The Action dice page's controls (module/sheets/toolkit-dice.js).
 			...DICE_ACTIONS,
 			// The Mission page's tools, the Intel Phase window's among them (module/sheets/toolkit-mission.js).
 			...MISSION_ACTIONS,
 			adjustThreat: GmToolkitSheet.#onAdjustThreat,
 			// The Conflicts page (module/sheets/toolkit-conflicts.js).
-			newConflict: GmToolkitSheet.#onNewConflict,
+			createConflict: GmToolkitSheet.#onCreateConflict,
 			showConflict: (_event, target) => ConflictTracker.show(target.dataset.conflictId),
 			openConflicts: () => ConflictTracker.open(),
 			// The Intel files page (module/sheets/toolkit-intel.js).
@@ -214,8 +212,13 @@ export class GmToolkitSheet extends RailSheetMixin(SettingsTabMixin(DropPanelsMi
 		if (partId === "agents") this._signPart(partId, context.agents = toolkitAgentsContext());
 		if (partId === "conflicts") {
 			context.conflicts = toolkitConflictsContext();
-			// The book's diagrams this GC can open, in the book's order.
-			context.diagrams = (await Promise.all(DIAGRAM_KEYS.map((key) => diagramLink(key)))).filter(Boolean);
+			// The book's diagrams this GC can open, in the book's order, each with its picture's shape, so the cells' rows show
+			// every one whole (styles/sheet-extras.css); an icon's cell is 3:4.
+			context.diagrams = (await Promise.all(DIAGRAM_KEYS.map(async (key) => {
+				const cell = await diagramLink(key);
+				if (cell) cell.ratio = (await pictureRatio(cell.art)) ?? 0.75;
+				return cell;
+			}))).filter(Boolean);
 			this._signPart(partId, [context.conflicts, context.diagrams]);
 		}
 		if (partId === "dice") this._signPart(partId, context.dice = toolkitDiceContext(this.#gcDie));
@@ -386,13 +389,13 @@ export class GmToolkitSheet extends RailSheetMixin(SettingsTabMixin(DropPanelsMi
 
 	/**
 	 * The Campaign page's names are written as they're changed, a ready-made Organization picked from its list too, the
-	 * Mission page's ticks start or end what they name, and the Action dice page's die size is kept. None of them is sent
+	 * Mission page's dramatic scene tick starts or ends one, and the Action dice page's die size is kept. None of them is sent
 	 * to the Actor: they have no name, only a data attribute.
 	 * @override
 	 */
 	_onChangeForm(formConfig, event) {
 		const data = event.target?.dataset ?? {};
-		// The Action dice page's die size, kept for its redraws, and the Mission page's ticks.
+		// The Action dice page's die size, kept for its redraws, and the Mission page's dramatic scene tick.
 		if ("gcDie" in data) {
 			this.#gcDie = Number(event.target.value) || 0;
 			return;
@@ -454,11 +457,12 @@ export class GmToolkitSheet extends RailSheetMixin(SettingsTabMixin(DropPanelsMi
 	}
 
 	/**
-	 * Open the New Conflict dialog (module/apps/conflict-start.js) on a chip's type, then the tracker on the conflict it
-	 * starts, settling it the quick way if the GC ticked that (ConflictTracker.startNew).
+	 * Ask which Dramatic Conflict to create (module/apps/conflict-picker.js), then open the New Conflict dialog on it and
+	 * the tracker on the conflict it starts (ConflictTracker.startNew).
 	 */
-	static async #onNewConflict(_event, target) {
-		await ConflictTracker.startNew({ type: target.dataset.type });
+	static async #onCreateConflict() {
+		const type = await pickConflictType(this);
+		if (type) await ConflictTracker.startNew({ type });
 	}
 
 	/** Move the mission's Threat Level by one of Table 7.5's steps, after showing what it changes (p425). */

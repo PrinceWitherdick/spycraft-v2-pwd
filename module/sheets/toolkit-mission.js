@@ -1,5 +1,5 @@
 import { chooseOption, confirm, formDialog } from "../actions/check.js";
-import { activeQualityKeys, currentMission, inIntelPhase } from "../actions/campaign.js";
+import { activeQualityKeys, currentMission } from "../actions/campaign.js";
 import { terminalSituation } from "../actions/combat-actions.js";
 import { endDramaticScene, startDramaticScene } from "../actions/dramatic.js";
 import { rollEncounterDistance, showOdds } from "../actions/encounters.js";
@@ -8,7 +8,6 @@ import { fallSelected } from "../actions/falling.js";
 import { lowerCaliber, raiseCaliber } from "../actions/field-picks.js";
 import { endMission, newMission } from "../actions/gear.js";
 import { repairStructure } from "../actions/inventions.js";
-import { setIntelPhase } from "../actions/mission.js";
 import { moraleSelected } from "../actions/morale.js";
 import { rollSelectedPossessions } from "../actions/possessions.js";
 import { endScene, targetedActor } from "../actions/scene.js";
@@ -28,13 +27,13 @@ import { SETTINGS, getSetting } from "../settings.js";
  * Game Control's Mission page (module/sheets/GmToolkitSheet.js, templates/actor/gm-toolkit/mission.hbs): the GC's tools
  * for the mission and for the scene, which were the Action Dice window's until M202.
  * - The mission: its Caliber raised or lowered (p223, p400), a new mission or its end (p224, p429), the ledger, the
- *   Intel Phase (p219), and the campaign qualities in play (p407).
+ *   Intel Phase's window, where the phase is started and ended (p219), and the campaign qualities in play (p407).
  * - The scene: whether it's dramatic (p400, p426), its end, and the tools the GC reaches for during one.
  * The Threat Level is the banner's (module/sheets/toolkit-threat.js), and the dice the Action dice page's
  * (module/sheets/toolkit-dice.js). Page numbers are PDF pages (printed page + 2).
  */
 
-/** The page's context: the Caliber, the Intel Phase and dramatic scene ticks, the tools and the qualities in play. */
+/** The page's context: the Caliber, the dramatic scene tick, the tools and the qualities in play. */
 export function toolkitMissionContext() {
 	const caliber = getSetting(SETTINGS.missionCaliber);
 	return {
@@ -42,7 +41,6 @@ export function toolkitMissionContext() {
 		canRaise: caliber < MAX_CALIBER,
 		canLower: caliber > Math.min(...CALIBERS),
 		dramatic: getSetting(SETTINGS.dramaticScene),
-		intelPhase: inIntelPhase(),
 		missionTools: MISSION_TOOLS.mission,
 		sceneTools: MISSION_TOOLS.scene,
 		// The campaign qualities in play, the season's and the mission's (p407).
@@ -107,7 +105,7 @@ const MISSION_TOOLS = Object.freeze({
 		// Return every agent's mission gear (p224).
 		tool("endMission", "fa-box-archive", "spycraft.dice.endMission", "spycraft.dice.endMissionHint", () => endMission()),
 		tool("ledger", "fa-book-journal-whills", "spycraft.mission.ledger", "spycraft.mission.ledgerHint", () => MissionLedger.open()),
-		// The Intel Phase window: briefings, the mission bundle and the team's gear (M127).
+		// The Intel Phase window: briefings, the mission bundle and the team's gear (M127), and the phase's start and end.
 		tool("openIntelPhase", "fa-satellite-dish", "spycraft.intelPhase.title", "spycraft.intelPhase.openHint", () => IntelPhaseApp.open())
 	]),
 	scene: Object.freeze([
@@ -136,13 +134,12 @@ export const MISSION_ACTIONS = Object.freeze({
 });
 
 /**
- * A Mission page tick changed (data-mission-toggle): the Intel Phase on or off, or the scene made dramatic, scripted or
- * for 4 dice, or standard again (p400, p426). A dramatic scene turned down leaves the tick clear.
+ * The Mission page's dramatic scene tick changed (data-mission-toggle): the scene made dramatic, scripted or for 4 dice,
+ * or standard again (p400, p426). A dramatic scene turned down leaves the tick clear.
  * @param {HTMLInputElement} box
  * @returns {Promise<void>}
  */
 export async function onMissionToggle(box) {
-	if (box.dataset.missionToggle === "intelPhase") return setIntelPhase(box.checked);
 	if (!box.checked) return endDramaticScene();
 	if (!(await startDramaticScene())) box.checked = false;
 }

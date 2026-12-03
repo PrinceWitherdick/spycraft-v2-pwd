@@ -204,7 +204,8 @@ export async function changeMission(change) {
 
 /**
  * Start or end the mission's Intel Phase (p219, p400). New Mission starts it, and the first scene's end ends it, so
- * the GC need only tick the box on Game Control's Mission page when play doesn't go that way. GM only.
+ * the GC need only press Start or End in the Intel Phase window (module/apps/IntelPhaseApp.js) when play doesn't go that
+ * way. GM only.
  * @param {boolean} on
  */
 export async function setIntelPhase(on) {

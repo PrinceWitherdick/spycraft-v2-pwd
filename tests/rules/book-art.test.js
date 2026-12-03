@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-	BOOK_ART, DIAGRAM_KEYS, MATCH_OVERLAP, PAGE_HEIGHT, PAGE_WIDTH, WATERMARK_TOP, WEAPON_ART,
-	bookPicture, drawBox, opaqueBounds, overlap, pictureAt, topLeftBox, weaponArtKey
+	BOOK_ART, CONFLICT_CARD_RATIO, CONFLICT_CROPS, DIAGRAM_KEYS, MATCH_OVERLAP, PAGE_HEIGHT, PAGE_WIDTH, WATERMARK_TOP, WEAPON_ART,
+	bookPicture, conflictCrop, drawBox, opaqueBounds, overlap, pictureAt, topLeftBox, weaponArtKey
 } from "../../module/rules/book-art.js";
 import { EXPECTED_PAGES } from "../../module/rules/book-text.js";
 import { CONFLICT_KEYS } from "../../module/rules/conflicts.js";
@@ -10,6 +10,29 @@ import { WEAPON_CATEGORIES } from "../../module/rules/weapons.js";
 /** A PaintedImage landing on a top-left [left, top, width, height] box. */
 const painted = (key, [left, top, width, height]) => ({
 	key, width: 10, height: 10, box: [left, PAGE_HEIGHT - top - height, left + width, PAGE_HEIGHT - top]
+});
+
+describe("CONFLICT_CROPS", () => {
+	it("crops every conflict's picture to a card's shape, inside the picture", () => {
+		expect(Object.keys(CONFLICT_CROPS).sort()).toEqual([...CONFLICT_KEYS].sort());
+		for (const [type, { size: [width, height], crop: [x, y, w, h] }] of Object.entries(CONFLICT_CROPS)) {
+			expect(Math.min(x, y, w, h), type).toBeGreaterThanOrEqual(0);
+			expect(x + w, type).toBeLessThanOrEqual(1.0001);
+			expect(y + h, type).toBeLessThanOrEqual(1.0001);
+			expect((w * width) / (h * height), `${type}'s shape`).toBeCloseTo(CONFLICT_CARD_RATIO, 2);
+		}
+	});
+
+	it("places a picture of the cropped size so the frame shows its crop, and leaves any other size whole", () => {
+		// Chase: [0.1191, 0, 0.4813, 1] of 455 × 292.
+		expect(conflictCrop("chase", [455, 292])).toEqual({ width: 207.77, left: -24.75, top: 0 });
+		// Hacking's crop starts 45.55% down a picture that's 54.45% tall in the frame.
+		expect(conflictCrop("hacking", [395, 837]).top).toBe(-83.65);
+		// The squashed infiltration picture an import made before pictures were saved as the page shows them.
+		expect(conflictCrop("infiltration", [513, 451])).toBeNull();
+		expect(conflictCrop("chase", null)).toBeNull();
+		expect(conflictCrop("nonesuch", [455, 292])).toBeNull();
+	});
 });
 
 describe("BOOK_ART", () => {
