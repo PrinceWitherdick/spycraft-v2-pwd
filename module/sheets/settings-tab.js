@@ -1,3 +1,4 @@
+import { markRuleEnds } from "../apps/rule-ends.js";
 import { t } from "../i18n.js";
 import {
 	SETTINGS_TAB, entryIdle, groupsFor, offersMenu, offersSetting, sectionEntries, settingMatches, settingRow, settingValue, trimmedLabel
@@ -206,6 +207,8 @@ export function filterSettings(root, query) {
 	}
 	const none = root.querySelector(".spycraft-settings__none");
 	if (none) none.hidden = shown > 0;
+	// Rows shown or hidden move the columns' ends (module/apps/rule-ends.js).
+	markRuleEnds(root);
 }
 
 /**
@@ -283,6 +286,16 @@ export const SettingsTabMixin = (Base) => class extends Base {
 		const apply = () => filterSettings(this.element, this.#settingsSearch);
 		bindSearchField(search, (text) => { this.#settingsSearch = text; }, apply);
 		apply();
+	}
+
+	/**
+	 * A page shown by its tab is laid out now, before the observer hears of it (module/apps/rule-ends.js), so its rows
+	 * are marked at once.
+	 * @override
+	 */
+	changeTab(tab, group, options) {
+		super.changeTab(tab, group, options);
+		markRuleEnds(this.element);
 	}
 
 	/**

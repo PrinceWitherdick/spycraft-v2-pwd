@@ -11,7 +11,7 @@
 		<p class="spycraft-hint">{{localize "spycraft.gmToolkit.campaign.intro"}}</p>
 		<section class="spycraft-settings__group">
 			<h2 class="spycraft-heading"><span>{{localize "spycraft.gmToolkit.campaign.title"}}</span></h2>
-			<div class="spycraft-settings__section">
+			<div class="spycraft-settings__section" data-ruled-columns>
 				<div class="spycraft-settings__row spycraft-gm-toolkit__campaign-wide">
 					<label class="spycraft-settings__label" for="{{rootId}}-organization">{{localize "spycraft.campaignSetup.organization"}}</label>
 					{{!-- A text field with its own list (module/apps/combo-field.js): pick a ready-made name, or type the agents' own. --}}
@@ -59,7 +59,7 @@
 				<span>{{localize "spycraft.gmToolkit.campaign.qualities"}}</span>
 				{{#if campaign.xp}}<span class="spycraft-heading__end spycraft-gm-toolkit__heading-note">{{campaign.xp}}</span>{{/if}}
 			</h2>
-			<div class="spycraft-settings__section">
+			<div class="spycraft-settings__section" data-ruled-columns>
 				{{#if campaign.qualities.length}}
 				<ul class="spycraft-list spycraft-gm-toolkit__qualities">
 					{{#each campaign.qualities}}

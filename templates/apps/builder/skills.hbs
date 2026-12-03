@@ -97,7 +97,7 @@
 <section class="spycraft-panel">
 	<h3 class="spycraft-caption">{{localize "spycraft.agent.proficiencies"}} <span class="spycraft-muted">{{proficiencyLine}}</span></h3>
 	<p class="spycraft-hint">{{localize "spycraft.builder.proficiencyHint"}}</p>
-	<ul class="spycraft-list spycraft-builder__proficiencies">
+	<ul class="spycraft-list spycraft-builder__proficiencies" data-ruled-columns>
 		{{#each proficiencies}}
 		<li{{#if granted}} class="spycraft-builder__granted"{{/if}}>
 			{{#if granted}}

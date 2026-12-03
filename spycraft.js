@@ -89,6 +89,7 @@ import { registerImagePreview } from "./module/apps/image-preview.js";
 import { registerComboFields } from "./module/apps/combo-field.js";
 import { registerDropPanels } from "./module/apps/drop-panel.js";
 import { registerHintReach, registerNoCloseHint } from "./module/apps/hint-reach.js";
+import { registerRuleEnds } from "./module/apps/rule-ends.js";
 import { registerBookArtButtons } from "./module/importer/book-art.js";
 import { MissionLedger } from "./module/apps/MissionLedger.js";
 import { GM_TOOLKIT_TYPE, openGmToolkit, registerGmToolkitHooks } from "./module/actions/gm-toolkit.js";
@@ -305,6 +306,8 @@ Hooks.once("init", () => {
 	registerHintReach();
 	// No "Close Window" hint on a window's × (module/apps/hint-reach.js).
 	registerNoCloseHint();
+	// No rule under the last row of a column, over the next heading (module/apps/rule-ends.js).
+	registerRuleEnds();
 	// A text field with a list to pick from or type past (module/apps/combo-field.js).
 	registerComboFields();
 	registerDropPanels();

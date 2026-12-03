@@ -9,7 +9,7 @@
 		{{/each}}
 	</div>
 	<p class="spycraft-hint">{{localize "spycraft.builder.wealthHint"}}</p>
-	<dl class="spycraft-builder__derived">
+	<dl class="spycraft-builder__derived" data-ruled-columns>
 		{{#each facts}}
 		<div><dt>{{label}}</dt><dd>{{value}}</dd></div>
 		{{/each}}
@@ -70,7 +70,7 @@
 {{/if}}
 
 <section class="spycraft-panel">
-	<dl class="spycraft-builder__derived">
+	<dl class="spycraft-builder__derived" data-ruled-columns>
 		<div><dt>{{localize "spycraft.loadout.carryingCapacity"}}</dt><dd class="{{#if encumbered}}spycraft-hint--bad{{/if}}">{{carryingLine}}</dd></div>
 		{{#if creation}}<div><dt>{{standing.label}}</dt><dd>{{standing.value}}</dd></div>{{/if}}
 	</dl>
