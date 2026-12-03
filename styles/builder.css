@@ -191,6 +191,15 @@ step's thick rule sits on the strip's hairline, and each step ends in its status
 	border-bottom: 1px solid var(--spycraft-faint);
 }
 
+/* No rule hangs over the next heading: a list that ends its section clears its last row's, and a grid of as many columns
+as fit each cell's with nothing under it (data-rule-end, module/apps/rule-ends.js). Cleared, not removed, so no row
+changes height. */
+.spycraft-builder .spycraft-builder__summary:last-child > div:last-child,
+.spycraft-builder :is(.spycraft-builder__grants, .spycraft-builder__owned, .spycraft-builder__origin-feats):last-child > li:last-child,
+.spycraft-builder :is(.spycraft-builder__derived, .spycraft-builder__proficiencies):last-child > [data-rule-end] {
+	border-bottom-color: transparent;
+}
+
 .spycraft-builder .spycraft-builder__summary dd,
 .spycraft-builder .spycraft-builder__derived dd {
 	margin: 0;

@@ -234,9 +234,8 @@ chain names are (spycraft.css), and the kind's rows indented under it. No margin
 	flex: 1 1 auto;
 }
 
-/* Foundry fills a disabled box with grey, which reads as ticked on the paper sheet; show it empty and faded. */
+/* A disabled empty box: its lock-on brackets faded (styles/spycraft.css). */
 .spycraft-agent input[type="checkbox"]:disabled:not(:checked) {
-	--checkbox-background-color: transparent;
 	opacity: 0.4;
 }
 

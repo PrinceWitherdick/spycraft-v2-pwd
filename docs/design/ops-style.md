@@ -85,7 +85,6 @@ The Classic sheets and the rest of Game Control keep the Classic look (`docs/des
 | `--spycraft-ops-manila-ink` | Writing on a folder |
 | `--spycraft-ops-stamp` | A rubber stamp's ink |
 | `--spycraft-ops-stamp-card` | A stamp's ink on a manila card, deep enough to read on it |
-| `--spycraft-ops-stamp-good` | A stamp's ink on a manila card, for good standing |
 | `--spycraft-ops-chamfer` | A panel's cut corner |
 | `--spycraft-ops-chamfer-small` | A card's cut corner |
 | `--spycraft-ops-font-readout` | The terminal's type; the body font on paper |
@@ -122,7 +121,7 @@ New markup uses the look's own pieces:
 | `spycraft-ops__button--primary` | The one the panel wants pressed, lit. |
 | `spycraft-ops__button--danger` | One that takes something away. |
 | `spycraft-ops__rows` | A list whose even rows carry the amber band. |
-| `spycraft-ops__row` | A centred row of entries with a dotted rule under it. |
+| `spycraft-ops__row` | A centred row of entries with a dotted rule under it; a `spycraft-ops__rows` list that ends its section clears its last row's. |
 | `spycraft-ops__bar` | A wrapping row of buttons or chips, centred, spaced with a gap. |
 | `spycraft-ops__grow` | The entry of a row that takes the spare room, and trims with an ellipsis. |
 | `spycraft-ops__fact` | A name, a dotted leader and a value. |
@@ -160,16 +159,20 @@ A new token needs a value in both sets.
 ## On a sheet
 
 The agent file is read for hours, not glanced at, so it keeps the terminal to its frame and its numbers. Its own
-pieces are in `styles/agent-file.css`, every rule under `.spycraft-agent-modern.spycraft-ops`, the Modern sheet's window
-(`docs/design/mockups/agent-file.html` draws them without Foundry; `npm run mockup` takes its pictures).
+pieces are in `styles/agent-file.css`, every rule under `.spycraft-file-sheet.spycraft-ops`
+(`docs/design/mockups/agent-file.html` draws them without Foundry; `npm run mockup` takes its pictures). Two windows
+carry that scope: the agent file (`spycraft-agent-modern`) and the NPC file (`spycraft-npc-modern`, M203–M207), which
+draws its rail, card and Field tab from the same pieces. What the NPC file alone needs is in `styles/npc-file.css`,
+every rule under `.spycraft-npc-modern`.
 
 - **Body text is the body font** in `--spycraft-ops-text`, at 0.75rem or larger. Phosphor is for headings and lit
   edges only; amber for values.
 - **Numbers that are rolled or tracked are readouts:** the terminal's type, amber, 1rem or larger. Anything smaller
   is the body font.
 - **The file card is typed** in Spycraft Courier Prime, in `--spycraft-ops-manila-ink` on the manila. Only the card,
-  its stamp and the Dossier's profile use manila. The stamp's words are our own: `--spycraft-ops-stamp-card` for
-  trouble, `--spycraft-ops-stamp-good` for an agent in good standing, at 1.25rem so it's large text at 3:1 or better.
+  its stamp and the Dossier's profile use manila. The stamp's words are our own, and only for trouble
+  (Critical, Deceased, Pending approval; an agent in good standing has none): `--spycraft-ops-stamp-card`, at 1.25rem so
+  it's large text at 3:1 or better.
 - **No ink bars and no filled table heads.** A section head is tracked phosphor capitals over a 1px rule. A list's
   captions are one dim line, drawn once; its rows are split by 1px `--spycraft-ops-edge-dim` rules.
 - **One accent per state:** amber is chosen or held (a stance on, a condition held, a die in the pool); phosphor is
@@ -186,7 +189,7 @@ pieces are in `styles/agent-file.css`, every rule under `.spycraft-agent-modern.
 | `spycraft-list` | A light list: `spycraft-list__head` (the caption line), `spycraft-list__row`, `spycraft-list__name` (a `button` when it rolls), `spycraft-list__cell` and `spycraft-list__more` (a row's text, opened). |
 | `spycraft-list-tools` | A search field and its segmented choice (`spycraft-file-seg`) over a list. |
 | `spycraft-weapon-card` | A weapon as a ledger row in the Attacks list (`spycraft-weapons`, a grid; the caption line and each row a subgrid of it): the name, which opens the item and wraps rather than being cut, its pin just after it, then the mount; then the attack as a roll pill (`spycraft-roll spycraft-file-roll`, its own markup, not the shared `attack-button.hbs`), damage, error and threat, and range in columns. Under it, one dim 12px line as the mockup's: its ammunition, the shots field, reloads and qualities run together with dots (`spycraft-weapon-card__ammo-text`), an In hand chip, the draw and drop buttons (`spycraft-weapon-card__tools`, their room kept at rest, shown on hover or focus or while dropped) and a ghost Reload. |
-| `spycraft-file-actions` | The Field tab's actions, a `spycraft-list` row each (`spycraft-file-actions__item`, dragged onto the rail to pin it; it has no pin toggle): its name, where it's from as a dim note, then its control (`action-button.hbs`) and the fold's arrow. An action two sources give (Witty's and Playboy's charm) is one row with both counts, named for both (`module/rules/action-groups.js`). |
+| `spycraft-file-actions` | The Field tab's actions, a `spycraft-list` row each (`spycraft-file-actions__item`, dragged onto the rail to pin it; it has no pin toggle): its name, where it's from as a dim note, then its control (`action-button.hbs`) and the fold's arrow. An action's name is the button that takes it (`spycraft-file-row-name`, faded once spent), with only its uses after the note; a stance's name is words, its switch after the note. An action two sources give (Witty's and Playboy's charm) is one row with both counts, named for both (`module/rules/action-groups.js`). |
 | `spycraft-armor-line` | Armor worn, a list row: its name, then its facts as one dim note with the values bold. |
 | `spycraft-file-roll` | The roll pill: a value pressed to roll it, tinted, phosphor words, filled phosphor while hovered or focused. A trimmed block, 26px tall. `--bad` in the alert colour (an untrained attack); `__cap` is the attribute it's rolled with (STR +3). Never drawn on something that doesn't roll. A skill with one key attribute draws its pill as the name's twin, out of the Tab order; with two, each pill is a button that starts the dialog on its attribute. |
 | `spycraft-file-button` | A tab's button in sentence case, 28px, its words a trimmed span: `--primary` (filled, one to a group at most), `--quiet` (the default, tinted) or `--ghost` (bare until hovered). The shared panels' `spycraft-button` in a tab takes the quiet rank. |
@@ -206,6 +209,21 @@ pieces are in `styles/agent-file.css`, every rule under `.spycraft-agent-modern.
 | `spycraft-file-table` | A table on the file: dim captions over a rule, hairline rows, the name at the left and the numbers in the terminal's type. `spycraft-file-table--even` spreads its columns evenly (Table 4.3's row). |
 | `spycraft-file-pins` | The rail's pins (M153): each `spycraft-file-pin` a one-line plate button (`spycraft-file-pin__do`) with its icon, its words (`__label`) and its readout (`__value`), both trimmed to their capitals, then its pin. A stance that's on is amber. With none, an owner sees a dashed well that says how to pin; the narrow strip leaves the well out. |
 | `spycraft-pin-toggle` | The pin beside each of the rail's pins, which takes it off: a bare icon, a full press, `aria-pressed`, shown amber. The Field tab's skill rows, weapon cards and action rows have none: each is pinned by dragging it onto the rail. |
+
+**The NPC file** (`ModernNpcSheet`, M203–M207) draws the pieces above: its rail holds a special NPC's vitality and
+wounds, or a standard NPC's damage this scene, as meters, then subdual and stress, Defense, Initiative and Speed (with DR,
+the Damage save and Tough when it has them), the saves, the GC's dice (the tray's buttons, with no pool: an NPC spends the
+GC's), the conditions and the injuries, with the attribute damage folded under them. It has no pins. Its card says what
+kind of file it is, the name, type, Threat Level and XP reward, and the motivation and appearance typed. Its Field tab
+leads with a `spycraft-file-band` of the statistics the rail doesn't show; its tabs are Field, Stat block, Disposition and
+Notes, the last three the shared templates restyled. Its own pieces, in `styles/npc-file.css`:
+
+| Class | What it is |
+|---|---|
+| `spycraft-npc-file__about` | The NPC's motivation and appearance, typed on the card under its name; gone off the Field tab, where the card is one line. |
+| `spycraft-npc-file__toggles` | The In play section's live ticks and fields (alternate form, in its terrain, moved this round, the trainer and riders, a construct's failed saves): a wrapping row, each tick or field with its words in one `label`. |
+| `spycraft-npc-file__pick` | One of those fields with its words before it. A multiple select (the riders) sets its words at its top. |
+| `spycraft-npc-file__notes` | What the NPC's qualities let it do, as dim notes, and the Reputation it has spent, each row with its delete button. |
 
 **The tabs are a ledger** (design A, `docs/design/mockups/agent-file-tabs.html`, built 2026-11-27): one-line rows on
 hairlines, numbers in columns, a roll pill the one thing pressed to roll, at most one filled button to a group. The Field,

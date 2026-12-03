@@ -9,8 +9,8 @@ description under that: the book's own, from the GC's import (module/rules/quali
 system applies drops the Reminder tag; only a reminder says so.
 
 The By genre tab holds a card for each genre (p411–424): its name, Add all, its first paragraph (the book's, from the
-GC's import, module/rules/genre-text.js, or ours) with a link to its page, and a chip for each quality it suggests, the
-quality's description its hover hint, pressed while it's ticked; pressing one ticks or unticks it. Both tabs are drawn
+GC's import, module/rules/genre-text.js, or ours), a chip for each quality it suggests, the quality's description its
+hover hint, pressed while it's ticked (pressing one ticks or unticks it), and a link to its page at the card's foot. Both tabs are drawn
 and one is hidden, so switching keeps every tick. --}}
 {{!-- A description's page: a link that opens the GC's rulebook there, or the page number alone. --}}
 {{#*inline "spycraft-campaign-page-ref"}}{{#if @root.canOpenBook}}<button type="button" class="spycraft-plain-button spycraft-campaign__page-ref" data-action="openPage" data-page="{{page}}" data-tooltip="{{localize 'spycraft.campaign.openPage'}}">p{{page}}</button>{{else}}<span class="spycraft-campaign__page-ref">p{{page}}</span>{{/if}}{{/inline}}
@@ -78,13 +78,14 @@ and one is hidden, so switching keeps every tick. --}}
 						<i class="fa-solid fa-wand-magic-sparkles fa-fw" inert></i> {{localize "spycraft.campaign.applyGenre"}}
 					</button>
 				</header>
-				<p class="spycraft-campaign__genre-text">{{text}} {{> spycraft-campaign-page-ref}}</p>
+				<p class="spycraft-campaign__genre-text">{{text}}</p>
 				<div class="spycraft-campaign__genre-chips">
 					{{#each qualities}}
 					<button type="button" class="spycraft-pill spycraft-campaign__genre-chip" data-action="toggleQuality" data-quality="{{key}}"
 					        aria-pressed="{{#if checked}}true{{else}}false{{/if}}" data-tooltip="{{hint}}">{{name}}</button>
 					{{/each}}
 				</div>
+				{{> spycraft-campaign-page-ref}}
 			</section>
 			{{/each}}
 			</div>

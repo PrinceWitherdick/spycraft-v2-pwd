@@ -707,9 +707,7 @@
         "stamp": {
           "deceased": "Deceased",
           "critical": "Critical",
-          "pending": "Pending approval",
-          "freelance": "Freelance",
-          "active": "Active"
+          "pending": "Pending approval"
         },
         "themes": {
           "paper": "Paper file",
@@ -2507,8 +2505,6 @@
       "stillFatigued": "{name} is still fatigued: what tired them still does."
     },
     "dice": {
-      "intelPhase": "Intel Phase",
-      "intelPhaseHint": "The mission's briefing and gear picks (p219, p400). New Mission starts it and the first scene's end ends it. Qualities for dice, Under Review, Subplot activations and raises, and cakewalk picks come only now.",
       "gc": "GC",
       "gcPool": "GC dice",
       "mission": "Mission",
@@ -6067,12 +6063,32 @@
       "spinalInjury": "Spinal injury"
     },
     "npc": {
-      "tabs": {
+      "fileTabs": {
+        "combat": "Field",
         "build": "Stat block",
-        "combat": "Combat",
+        "disposition": "Disposition",
+        "notes": "Notes"
+      },
+      "file": {
+        "kind": { "standard": "NPC file", "special": "Special NPC file", "animal": "Animal file" },
+        "status": "The NPC's condition",
+        "readouts": "Defense, Initiative and Speed",
+        "gcDice": "GC's dice",
+        "gcDiceHint": "What the GC's action dice do for this NPC. The die is the NPC's GC die.",
+        "facts": "Statistics",
+        "attacks": "Attacks",
+        "actions": "Special actions",
+        "inPlay": "In play",
+        "qualities": "Qualities",
         "skills": "Skills",
-        "notes": "Notes",
-        "disposition": "Disposition"
+        "skilled": "Skilled",
+        "skilledHint": "Only the skills the NPC is skilled in, and Knowledge",
+        "notSkilled": "Not skilled",
+        "damageSaveShort": "Dmg. save",
+        "diceShort": { "findImprovised": "Improvise a weapon", "recoverLevel": "Recover a level" },
+        "talentShift": "Its Talent moves the score {shift}, from {base} to {value}",
+        "noSkillsMatch": "No skill matches.",
+        "xpReward": "XP reward"
       },
       "categories": {
         "standard": "Standard NPC",
@@ -6657,7 +6673,7 @@
       },
       "agentFileTheme": {
         "name": "Modern Sheet Look",
-        "hint": "Draw the Modern agent sheet as a paper file (dark ink on white) or a field terminal (green on dark). Only affects this browser."
+        "hint": "Draw the Modern agent and NPC sheets as paper files (dark ink on white) or field terminals (green on dark). Only affects this browser."
       },
       "combatWindowAuto": {
         "name": "Open the Combat Window When Combat Starts",
@@ -7287,6 +7303,8 @@
       "openToolkit": "Open Game Control",
       "rail": { "label": "This round", "sides": "The sides" },
       "newTitle": "Start a Dramatic Conflict",
+      "pickTitle": "Create Dramatic Conflict",
+      "pickHint": "Choose a conflict. You'll pick the Predator and the Prey next.",
       "start": "Start",
       "type": "Conflict",
       "name": "Name",
@@ -9937,9 +9955,9 @@
       },
       "conflicts": {
         "title": "Dramatic Conflicts",
-        "intro": "Start one by its type; the tokens you control start as the Predator and those you target as the Prey. The running conflicts are listed beneath: pick one to open it in the tracker.",
+        "intro": "Create one and choose its type; the tokens you control start as the Predator and those you target as the Prey. The running conflicts are listed beneath: pick one to open it in the tracker.",
         "open": "Open the Dramatic Conflicts tracker",
-        "start": "Start a new {type}",
+        "create": "Create Dramatic Conflict",
         "sides": "{predator} vs {prey}",
         "lead": "Lead {lead}"
       },
@@ -10705,7 +10723,6 @@
       "clearHint": "Buy nothing at this level, to spend its points afresh.",
       "startOver": "Start over",
       "startOverHint": "Undo every change made here.",
-      "cancel": "Cancel",
       "save": "Save",
       "saveAnyway": "Save anyway?",
       "saveAnywayText": "Some levels still spend more points than they have, or leave a skill over its limit. The sheet will warn about it. Save anyway?",
@@ -15987,8 +16004,6 @@
     "drain": {
       "button": "Drain a level",
       "recoverButton": "Recover a drained level",
-      "buttonOf": "Drain {name} of a level",
-      "recoverButtonOf": "Recover a drained level of {name}'s",
       "pickTitle": "Drain {name}",
       "pickHint": "A standard character loses 1 quality of the GC's choice each time they're drained, and each grade drops by 1 (p343).",
       "pickLabel": "Quality lost",

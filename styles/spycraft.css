@@ -58,23 +58,24 @@ body.theme-dark .spycraft.application:not(.theme-light),
 }
 
 /*
- * Black-and-white checkboxes in place of Foundry's orange, like ticks on the
- * printed sheet. Disabled and read-only boxes keep Foundry's grey. A tick reads
- * its colours from the --spycraft-tick-* tokens, set here for each theme at no
- * specificity, so a look or a panel (styles/ops.css, styles/intel-files.css)
- * only gives the tokens its own values, and its ticks inherit them.
+ * Checkboxes drawn as a lock-on in place of Foundry's orange square: four corner brackets in a quiet grey that close
+ * in on a lit centre when ticked, like a sight acquiring a target (drawn below, after the tick's box). Disabled and
+ * read-only boxes keep Foundry's grey. A tick reads its colours from the --spycraft-tick-* tokens, set here for each
+ * theme at no specificity, so a look or a panel (styles/ops.css, styles/intel-files.css) only gives the tokens its own
+ * values, and its ticks inherit them: --spycraft-tick-bg the brackets of an empty box, --spycraft-tick-checked the
+ * brackets and centre of a ticked one. Radios keep Foundry's round glyph in the same colours.
  */
 :where(.spycraft) {
-	--spycraft-tick-bg: var(--color-dark-1, #111);
-	--spycraft-tick-checked: var(--color-dark-1, #111);
+	--spycraft-tick-bg: #66727c;
+	--spycraft-tick-checked: var(--spycraft-button-hover-edge);
 	--spycraft-tick-mark: #fff;
 	/* The keyboard's ring round a tick: core draws none on a checkbox. */
 	--spycraft-tick-focus: var(--spycraft-button-hover-edge);
 }
 
 :where(body.theme-dark .spycraft.application:not(.theme-light), .spycraft.application.theme-dark) {
-	--spycraft-tick-bg: color-mix(in srgb, var(--color-light-1, #f7f3e8) 30%, transparent);
-	--spycraft-tick-checked: var(--color-light-1, #f7f3e8);
+	--spycraft-tick-bg: #8d9ba7;
+	--spycraft-tick-checked: var(--spycraft-button-hover-edge);
 	--spycraft-tick-mark: var(--color-dark-1, #111);
 }
 
@@ -183,6 +184,68 @@ body.theme-dark .spycraft.application:not(.theme-light),
 
 :where(.spycraft) :where(label > input:is([type="checkbox"], [type="radio"])) {
 	margin: 0;
+}
+
+/*
+ * The lock-on. In place of core's Font Awesome square, ::before is the four corner brackets, a mask filled with the
+ * tick's colour at --checkbox-size, and ::after the centre, laid over the brackets' middle. Ticked, the brackets close
+ * in to 80% and the centre grows from nothing. Both read core's --checkbox-* colours, so a disabled box takes core's
+ * grey with no rule of its own. No specificity, in the system layer after core's: a sheet's own tick (classic.css's
+ * ink squares) still wins.
+ */
+:where(.spycraft) :where(input[type="checkbox"]) {
+	position: relative;
+}
+
+:where(.spycraft) :where(input[type="checkbox"])::before {
+	content: "";
+	position: static;
+	border-radius: 0;
+	outline: none;
+	background: var(--checkbox-background-color);
+	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='square'%3E%3Cpath d='M.75 4.5V.75H4.5M11.5.75h3.75V4.5M15.25 11.5v3.75H11.5M4.5 15.25H.75V11.5'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+	transition: transform 0.15s ease-out, background-color 0.15s;
+}
+
+:where(.spycraft) :where(input[type="checkbox"])::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	width: calc(var(--checkbox-size) * 0.375);
+	height: calc(var(--checkbox-size) * 0.375);
+	margin: auto;
+	border-radius: 0;
+	background: var(--checkbox-checked-color);
+	transform: scale(0);
+	transition: transform 0.15s ease-out;
+}
+
+:where(.spycraft) :where(input[type="checkbox"]:is(:checked, :indeterminate))::before {
+	background: var(--checkbox-checked-color);
+	transform: scale(0.8);
+}
+
+:where(.spycraft) :where(input[type="checkbox"]:checked)::after {
+	transform: scale(1);
+}
+
+/* Neither ticked nor clear: a bar across the closed brackets. */
+:where(.spycraft) :where(input[type="checkbox"]:indeterminate)::after {
+	width: calc(var(--checkbox-size) * 0.5);
+	height: calc(var(--checkbox-size) * 0.15);
+	transform: none;
+}
+
+/* Keyboard focus rings the whole square (above), not the brackets. */
+:where(.spycraft) :where(input[type="checkbox"]:focus-visible)::before {
+	outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	:where(.spycraft) :where(input[type="checkbox"])::before,
+	:where(.spycraft) :where(input[type="checkbox"])::after {
+		transition: none;
+	}
 }
 
 /* No text shadows anywhere; Foundry's core styles add them to headings and labels. */
@@ -479,6 +542,79 @@ dialogs do. In :where(), so a dialog with a layout of its own keeps it. The layo
 	display: flex;
 	flex-direction: column;
 	gap: 0.35rem;
+}
+
+/*
+ * A picture card: a button holding a picture, or an icon standing in for it, over its name (the Create Dramatic
+ * Conflict window's types, Game Control's diagrams). Each window sizes and frames its own cards and tints them on hover;
+ * the icon's frame and the name, trimmed to its capitals so it sits in the middle of the strip under the picture, are
+ * drawn here.
+ */
+.spycraft button.spycraft-picture-card {
+	display: flex;
+	flex-direction: column;
+	align-items: stretch;
+	gap: 0.5rem;
+	box-sizing: border-box;
+	margin: 0;
+	text-align: center;
+	cursor: pointer;
+}
+
+.spycraft button.spycraft-picture-card:focus-visible {
+	outline: 2px solid var(--color-border-highlight, currentColor);
+	outline-offset: 1px;
+}
+
+.spycraft .spycraft-picture-card__icon {
+	display: grid;
+	place-items: center;
+	font-size: 2.5rem;
+	background: color-mix(in srgb, currentColor 6%, transparent);
+}
+
+.spycraft .spycraft-picture-card__icon > i {
+	opacity: 0.7;
+}
+
+.spycraft .spycraft-picture-card__name {
+	display: block;
+	font-size: 0.9rem;
+	font-weight: bold;
+	line-height: 1.15;
+	overflow-wrap: anywhere;
+}
+
+@supports (text-box: trim-both cap alphabetic) {
+	.spycraft .spycraft-picture-card__name {
+		text-box: trim-both cap alphabetic;
+	}
+}
+
+/*
+ * Scrollers reach the window's foot and edge (CLAUDE.md, "Layout"). A window's content padding at its end and foot are
+ * properties, core's 1rem unless the window sets its own (on its .window-content), so a part can reach into them. A
+ * scroller with nothing under it or beside it on the right (spycraft-edge-scroller) runs into both, taking the foot
+ * back as its own and keeping 3px at the side, so its scrollbar sits on the window's edge. The layout audit's `foot`
+ * and `edge` checks measure it.
+ */
+:where(.spycraft) .window-content {
+	--spycraft-window-pad-end: 1rem;
+	--spycraft-window-pad-foot: 1rem;
+}
+
+.spycraft .window-content .spycraft-edge-scroller {
+	margin-right: calc(-1 * var(--spycraft-window-pad-end));
+	margin-bottom: calc(-1 * var(--spycraft-window-pad-foot));
+	padding: 0 3px var(--spycraft-window-pad-foot) 0;
+	overflow-y: auto;
+	scrollbar-gutter: stable;
+}
+
+/* No Cancel at a pick's foot (spycraftDialog.pick, module/dialogs.js): picking or the window's close button closes it.
+DialogV2 can't be made without a button, so its foot is hidden instead. */
+.spycraft-dialog--footless .form-footer {
+	display: none;
 }
 
 .spycraft .spycraft-subheading {

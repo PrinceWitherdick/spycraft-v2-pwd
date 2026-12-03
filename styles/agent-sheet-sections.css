@@ -527,6 +527,11 @@ drops its rules under the heads and under its last row. */
 	border-bottom: 1px solid var(--spycraft-faint);
 }
 
+/* A list that ends its panel leaves no rule over the next heading (agent-sheet.css, .spycraft-item). */
+.spycraft-agent .spycraft-abilities:last-child > li:last-child {
+	border-bottom-color: transparent;
+}
+
 /* Each ability's line, folded or not, is the same height with everything on it centered. */
 .spycraft-agent .spycraft-abilities > li:not(:has(> details)),
 .spycraft-agent .spycraft-abilities .spycraft-ability > summary {

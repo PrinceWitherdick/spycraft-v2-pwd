@@ -93,6 +93,12 @@ the row wraps to two, so none is ever clipped; a row's last buttons fill it. */
 	flex-wrap: wrap;
 }
 
+/* The lock-on tick has no words, so no baseline of its own: on the baseline its foot would stand on the words' and it
+would ride high. It sits on the first line's middle instead. */
+.spycraft .spycraft-feat-toggles__entry > input[type="checkbox"] {
+	align-self: center;
+}
+
 .spycraft .spycraft-ability__pick {
 	display: flex;
 	align-items: center;
@@ -178,7 +184,7 @@ edge (as the vehicle sheet's, combat.css). */
 	flex: 1;
 	min-height: 0;
 	gap: var(--spycraft-space-sm);
-	margin-right: calc(-1 * var(--spycraft-window-pad-end, 1rem));
+	margin-right: calc(-1 * var(--spycraft-window-pad-end));
 	padding: 0 3px 1rem 0;
 	overflow-y: auto;
 	scrollbar-gutter: stable;

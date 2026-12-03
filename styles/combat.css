@@ -86,10 +86,16 @@
 }
 
 /* The window that adds a condition (module/sheets/combat-context.js): none held yet, so none faded, in a list that
-scrolls under its search box. */
+scrolls under its search box. With nothing under it (no Cancel at the foot), the list runs to the window's bottom edge
+and into its right padding, taking the foot back as its own and keeping 3px at the side, so its scrollbar sits on the
+window's edge (CLAUDE.md, Scrollers; spycraft-edge-scroller in styles/spycraft.css). The body is padded by those properties. */
+.spycraft-condition-picker .window-content {
+	padding-right: var(--spycraft-window-pad-end);
+	padding-bottom: var(--spycraft-window-pad-foot);
+}
+
 .spycraft-condition-picker .spycraft-conditions {
 	max-height: 22rem;
-	overflow-y: auto;
 }
 
 .spycraft-condition-picker .spycraft-condition {
@@ -228,6 +234,11 @@ its chip's end, the line saying what conditions do to the numbers, and the Misc 
 	border-bottom: 1px solid var(--spycraft-faint);
 }
 
+/* A list that ends its section leaves no rule over the next heading (agent-sheet.css, .spycraft-item). */
+.spycraft :is(.spycraft-injuries, .spycraft-fluid__pending):last-child > li:last-child {
+	border-bottom-color: transparent;
+}
+
 .spycraft .spycraft-injuries li > :first-child,
 .spycraft .spycraft-fluid__pending li > :first-child {
 	flex: 1;
@@ -330,11 +341,11 @@ a sheet's own (classic-worksheet.css, gc-toolkit.css) wins. Core and the rail's 
 }
 
 /* Its scrollbar sits on the window's edge, as the agent sheet's does (styles/agent-sheet.css): it reaches into the window's
-right padding (core's 1rem, as --spycraft-window-pad-end falls back to) and keeps a sliver of its own. */
+right padding (--spycraft-window-pad-end, core's 1rem unless the window sets its own) and keeps a sliver of its own. */
 .spycraft-vehicle .window-content > .spycraft-page {
 	flex: 1;
 	min-height: 0;
-	margin-right: calc(-1 * var(--spycraft-window-pad-end, 1rem));
+	margin-right: calc(-1 * var(--spycraft-window-pad-end));
 	padding-right: 3px;
 	padding-bottom: 1rem;
 	overflow-y: auto;
@@ -421,7 +432,6 @@ core button is a block, so in a line of words each would stand on a line of its 
 	font-size: 0.8rem;
 }
 
-.spycraft-npc .spycraft-header__stats,
 .spycraft-vehicle .spycraft-header__stats {
 	display: flex;
 	gap: 0.5rem;

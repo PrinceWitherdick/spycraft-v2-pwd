@@ -243,6 +243,11 @@ as a dictionary's entries do, each as tall as its own description, so a long one
 	overflow-wrap: anywhere;
 }
 
+/* A genre's page link stands at the card's foot, right, spaced by the card's gap alone. */
+.spycraft-campaign .spycraft-campaign__genre > .spycraft-campaign__page-ref {
+	margin-top: 0;
+}
+
 .spycraft-campaign .spycraft-campaign__genre-chips {
 	display: flex;
 	flex-wrap: wrap;

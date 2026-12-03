@@ -30,7 +30,9 @@
  *    STACK_GAP above it, so their edges don't touch. `off` is how far short of it the gap falls;
  *  - a scroller's sides: a box that scrolls (up and down, or both ways) holds what's in it to its width, so it draws no
  *    sideways scrollbar. A box made to scroll up and down scrolls sideways too in CSS, so a row a pixel too wide or a
- *    fold's turned caret gets a scrollbar. `off` is how far its contents stand past its width, in whole pixels.
+ *    fold's turned caret gets a scrollbar. `off` is how far its contents stand past its width, in whole pixels;
+ *  - a hanging rule: a part's closing rule (a row's hairline along its foot alone, or an <hr>) with nothing drawn
+ *    between it and a heading under it. The heading starts what follows, so the rule is clutter. `off` is 1 for each.
  *
  * Each finding is { kind, path, text, off }, with `off` in CSS pixels and + meaning the words sit low. Words
  * are centred on their capitals (or on the x-height, for all-lowercase words), found from the font's own
@@ -39,7 +41,7 @@
 
 /** How far off each kind may sit, in CSS pixels (the skill's limits; docs/design/classic-style.md). A field's
 neighbour is held to its height, + meaning the neighbour is taller. */
-export const LIMITS = { chip: 1, cell: 1, row: 1.5, tick: 1.5, line: 1, field: 1, height: 1, foot: 1, edge: 1, seam: 1, rule: 0, stack: 0, sideways: 0 };
+export const LIMITS = { chip: 1, cell: 1, row: 1.5, tick: 1.5, line: 1, field: 1, height: 1, foot: 1, edge: 1, seam: 1, rule: 0, stack: 0, sideways: 0, hang: 0 };
 
 /** The least gap between a heading's button and the rule under the heading, in CSS pixels. */
 export const RULE_CLEARANCE = 2;
@@ -50,6 +52,8 @@ export const STACK_GAP = 2;
 const SEAM_REACH = 32;
 /** How far apart two fields may stand and still be measured as a stack, in CSS pixels. */
 const STACK_REACH = 24;
+/** How far over a heading a rule may stand, with nothing between, and still hang over it, in CSS pixels. */
+const HANG_REACH = 48;
 /** A heading. */
 const HEADING = "h1, h2, h3, h4, h5, h6, .spycraft-heading, [role=heading]";
 
@@ -244,6 +248,77 @@ function overhang(scroller) {
 function centredInRow(child, gridStyle) {
 	const self = getComputedStyle(child).alignSelf;
 	return /center/.test(self) || (/auto|normal/.test(self) && /center/.test(gridStyle.alignItems));
+}
+
+/** The nearest box that clips an element (scrolls or hides what overflows it), or null. */
+const clipper = (el) => {
+	for (let up = el.parentElement; up; up = up.parentElement) if (getComputedStyle(up).overflowY !== "visible") return up;
+	return null;
+};
+
+/** Whether a style draws a rule on one side. */
+export const drawsRule = (style, side) => parseFloat(style[`border${side}Width`]) > 0 && style[`border${side}Style`] !== "none"
+	&& !/rgba?\(.*,\s*0\)$|transparent/.test(style[`border${side}Color`]);
+
+/**
+ * Rules that hang over a heading: a part closed by a rule along its foot only (a row's hairline, not a framed box's
+ * edge), or an <hr>, with a heading below it and nothing drawn in between, across where they overlap. Each is reported
+ * once, as a "hang" with `off` 1.
+ * @param {Element} root
+ * @param {Function} report auditLayout's.
+ */
+function hangingRules(root, report) {
+	const headings = [...root.querySelectorAll(HEADING)].filter((heading) => visible(heading) && heading.textContent.trim() && !turned(heading, root));
+	if (!headings.length) return;
+	const all = [...root.querySelectorAll("*")].filter(visible);
+	// What draws something: words of its own, a picture or control, or a box of its own.
+	const draws = all.filter((el) => ownText(el).length || el.matches(`${GLYPH}, ${TICK}, ${FIELD}, ${CONTROL}, textarea, canvas, hr`) || boxed(el));
+	// A row's rule: a list entry's, a table row's or one of a run of like parts each ruled underneath, not a heading's
+	// own underline, a band's edge (a title bar, a tab bar) or one entry marked among others (the conflict's step).
+	const ruledBelow = (el) => drawsRule(getComputedStyle(el), "Bottom");
+	const inRun = (el) => {
+		const row = el.matches("td, th") ? el.parentElement : el;
+		const kin = [...(row.parentElement?.children ?? [])].filter((other) => other !== row && visible(other));
+		if (!kin.length) return row.matches("li, tr, dl > div, [data-ruled-columns] > *");
+		return kin.some((other) => other.tagName === row.tagName && (row.tagName === "TR" ? [...other.children].some(ruledBelow) : ruledBelow(other)));
+	};
+	// A row with another of its list under it, in its column, isn't the last: the rule is between them, though the one
+	// under it be an empty entry line.
+	const rowBelow = (el) => {
+		const row = el.matches("td, th") ? el.parentElement : el;
+		const box = row.getBoundingClientRect();
+		const after = [];
+		for (let next = row.nextElementSibling; next; next = next.nextElementSibling) after.push(next);
+		return after.some((next) => {
+			if (!visible(next)) return false;
+			const r = next.getBoundingClientRect();
+			return r.top >= box.bottom - 1 && r.left < box.right - 1 && r.right > box.left + 1;
+		});
+	};
+	const rules = [];
+	for (const el of all) {
+		const style = getComputedStyle(el);
+		const lone = el.tagName === "HR" || (drawsRule(style, "Bottom") && !drawsRule(style, "Top") && !drawsRule(style, "Left") && !drawsRule(style, "Right")
+			&& !el.matches(HEADING) && inRun(el) && !rowBelow(el));
+		if (!lone) continue;
+		const rect = el.getBoundingClientRect();
+		rules.push({ el, left: rect.left, right: rect.right, y: el.tagName === "HR" ? (rect.top + rect.bottom) / 2 : rect.bottom });
+	}
+	for (const heading of headings) {
+		const h = heading.getBoundingClientRect();
+		for (const rule of rules) {
+			if (rule.el.contains(heading) || heading.contains(rule.el) || clipper(rule.el) !== clipper(heading)) continue;
+			const left = Math.max(rule.left, h.left);
+			const right = Math.min(rule.right, h.right);
+			if (right - left < 24 || rule.y > h.top + 0.5 || h.top - rule.y > HANG_REACH) continue;
+			const between = draws.some((el) => {
+				if (el === rule.el || el.contains(rule.el) || el.contains(heading) || rule.el.contains(el) || heading.contains(el)) return false;
+				const r = el.getBoundingClientRect();
+				return r.bottom > rule.y + 0.5 && r.top < h.top - 0.5 && r.right > left + 0.5 && r.left < right - 0.5;
+			});
+			if (!between) report("hang", rule.el, `a rule ${round(h.top - rule.y)}px over "${heading.textContent.trim().slice(0, 30)}"`, 1);
+		}
+	}
 }
 
 /**
@@ -468,13 +543,12 @@ export function auditLayout(root, { all = false } = {}) {
 			report("rule", control, `"${text}" ${round(clearance)}px above its heading's rule`, Math.max(0, RULE_CLEARANCE - clearance));
 		}
 	}
+	// No rule hangs over a heading: a row's or part's closing rule with nothing drawn between it and a heading under it.
+	// The heading starts what follows, so the rule is clutter (the Settings page's two columns each closed on one).
+	hangingRules(root, report);
 	// A field or control stands clear of the one under it: two boxes whose edges touch read as one (CLAUDE.md, "Layout").
 	// Each is held to the nearest boxed piece above it that it overlaps across, in the same clipping box: a row scrolled
 	// under a window's footer isn't stacked on the footer's button.
-	const clipper = (el) => {
-		for (let up = el.parentElement; up; up = up.parentElement) if (getComputedStyle(up).overflowY !== "visible") return up;
-		return null;
-	};
 	const boxes = [...root.querySelectorAll(`${FIELD}, textarea, ${CONTROL}`)]
 		.filter((el) => visible(el) && !el.matches(GLYPH) && boxed(el) && !turned(el, root))
 		.map((el) => ({ el, rect: el.getBoundingClientRect(), clip: clipper(el) }))

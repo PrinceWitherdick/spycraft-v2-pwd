@@ -6771,6 +6771,9 @@ stress save (Table 5.8) or a contagion (p155, p190) did nothing to a character d
   character without it, another level on one with it. Drains queue per character, so two at once each count.
 - Drain a level and Recover a drained level left the agent sheets for each agent's card in the GC Toolkit's Agents panel,
   which also counts the levels drained. The NPC sheets keep theirs. Taking the status off still gives every level back.
+- Later (2026-12-02), the two buttons left the Agents panel too, at Alex's word: an agent is drained so seldom that the
+  status does it by hand (from the token HUD or either agent sheet's conditions), and the card keeps only the count.
+  `m51` checks the card has the count and no buttons.
 
 ## M192: The vehicle sheets' Start a chase moved into the sheet (built, 2026-11-29)
 The last system entry in an actor sheet's title-bar menu, after M189 and M190. Start a chase (M161) is a GC-only button
@@ -6991,12 +6994,80 @@ Alex: merge the Action Dice window into Game Control's Action dice page; we don'
   session starts them with, *away* for a player not logged in, and a gift (an award) and, under black and white, the
   scales (an exemplary act) beside their awards. A lieutenant's row has no gift, as a pool with a ceiling earns none.
 - **A Mission page**, after Action dice, has the window's other half (Alex picked a page of its own over the dice page):
-  the Caliber, New and End mission, the ledger, the Intel Phase window and tick and the qualities in play, beside the
+  the Caliber, New and End mission, the ledger, the Intel Phase window (which starts and ends the phase) and the qualities in play, beside the
   Dramatic scene tick and the scene tools (`module/sheets/toolkit-mission.js`).
 - **The window is gone** (`GcDicePanel`, `templates/apps/gc-dice.hbs`). The dice in the Token tools and
   `game.system.api.openGcDice()` open Game Control on its Action dice page. Its Threat Level field went too: the banner
   sets the level by Table 7.5's steps. A window saved open from before isn't reopened.
 - The GC's guide page "The Action Dice panel" is now "Action dice and mission tools", and the wiki's links follow it.
+
+## The NPC file: the Modern NPC sheet rebuilt after the agent file (M203–M207)
+Alex (2026-12-02): "We need to create a modern form of the NPC/Animal sheets. Use the modern Agent sheet as
+inspiration." And Modern is the default for NPCs and agents, Classic a switch away. The plan was `PLAN.md` (in git
+history beside this entry).
+
+### M203: The shared scope, the class split and the frame (built, 2026-12-02)
+- **The scope.** `styles/agent-file.css`'s 516 selectors moved from `.spycraft-agent-modern` to `.spycraft-file-sheet`,
+  which `ModernAgentSheet` and the NPC file both carry (the mock-up's window too). Proved a no-op: every element of a
+  premade's agent file (2,285), on all 7 tabs, both looks, play and edit, had the same box and every computed property
+  (custom properties aside: the harness's user colours are random each run) before and after, 63,980 rows alike.
+- **`module/sheets/file-parts.js`:** `markUses` and `USE_DOTS` out of `ModernAgentSheet`, and `keepDetailsOpen` out of
+  `AgentSheet._onRender`, which both files use.
+- **The classes.** `NpcSheet` is the base, registered as neither, without parts or tabs; its combat statistics carry a
+  `key`. `ModernNpcSheet` (`spycraft-npc-modern spycraft-file-sheet spycraft-ops`, 920 × 800, the agent file's width
+  so the Field tab has its two columns) has the Field (id `combat`), Stat block, Disposition and Notes tabs, the
+  file's themes and motion, and redraws in edit mode as `NpcSheet` does. Tabs' words under `spycraft.npc.fileTabs`.
+- **`styles/npc-file.css`**, after `agent-file.css`, every rule under `.spycraft-npc-modern`; `tests/ops-style.test.js`
+  checks it and its pieces (`NPC_PIECES`) in the guide. The Modern Sheet Look setting themes both files, no longer under
+  Agent Sheet.
+- No migration: an NPC flagged for the old `NpcSheet` falls back to the default; nothing is released.
+
+### M204: The file card and the rail (built, 2026-12-02)
+- The rail: a special NPC's vitality and wounds, or a standard NPC's damage this scene, then subdual and stress, as
+  meters taking "+5" and "-7"; Defense, Initiative, Speed, DR, the Damage save ("Dmg. save", the tile is narrow) and
+  Tough; the saves; the GC's dice with short words (Boost Defense, Improvise a weapon, Recover a level), the full name
+  in each hint; the conditions; the injuries. The card: what kind of file, the name, type, Threat Level and XP reward,
+  the motivation and appearance typed (gone off the Field tab), Critical or Deceased stamped; the warnings folded.
+- From the plan: the injuries are always drawn, not only while one is held, since the NPC's attribute damage, folded
+  under them, has no other home on the sheet. The rail scrolls at 800px for the Hitman with three conditions, the
+  injuries' foot below the fold.
+
+### M205: The Field tab (built, 2026-12-02)
+- A band of what the rail doesn't show, the attributes while any is off its start, the tools (turn panel, rest,
+  promote, cheat fate, spend Reputation), the attacks as ledger rows (`weapon-row.hbs`), the special actions (the
+  qualities' buttons as Use, the feats' stances and actions as the agent file draws them), In play (the toggles, the
+  trainer and riders, a construct's failed saves, the notes, the Reputation spent), each quality's reminder folded and
+  kept open across redraws, and the skills with Knowledge (none for an animal), Skilled or All (All first, as the agent
+  file's) and a search, both kept across redraws. The old Skills tab is gone; its rolls are here.
+- From the plan: no draw or drop buttons on a weapon row. An NPC's attack draws a stowed weapon itself, as the Classic
+  sheet's rows say and the layout batch checks; In hand still shows.
+
+### M206: Stat block, Disposition and Notes under the file (built, 2026-12-02)
+- The shared templates, unchanged, restyled by the scope; a field beside a row's buttons (the quality to add) stands at
+  their height. Motivation and appearance are fields on the Disposition tab alone; the Field tab has no build field.
+
+### M207: Modern is the default, and the clean-up (built, 2026-12-02)
+- **Defaults.** `ModernAgentSheet` and `ModernNpcSheet` are registered `makeDefault`; the Classic agent and NPC sheets
+  are a choice in Configure Sheet, and the `agentSheet` setting still offers Classic per browser, its world default now
+  falling back to the agent file. A world whose GC chose a default keeps it; an actor's own pick wins. This is the
+  default half of M154 (the agent file's), done here by Alex's word of 2026-12-02; vehicles and organizations keep
+  Classic.
+- **The suite** makes the Classic NPC sheet the world's default for its run (`CLASSIC_NPC_SHEET` in `harness.js`), as
+  it makes the agent file this browser's, since the NPC tests were written on Classic; the wiki's pictures pin their
+  actors to the Classic sheets their words describe.
+- **Gone:** `templates/actor/npc/header.hbs`, `npc/skills.hbs`, `actor/health-stats.hbs` and its partial, and
+  `spycraft.npc.tabs`.
+- **Tests.** `npc.smoke.js`'s "npc file" block (the window, the rail's meters, stamp and saves, an observer, the
+  attacks and Reload, the skills' rolls, filter and search, the actions, the shared tabs, folds kept open, the default);
+  `layout.smoke.js`'s NPC file sweep (three NPCs, both looks, 920 and 720, play and edit, rail, card, Field, Stat block
+  and Disposition) and its M189, M125 and M144 tests on the file's markup; `a11y.smoke.js`'s NPC file run. The
+  combat batch's conditions-search test moved to the Classic NPC sheet, the one sheet left with that search box.
+
+Smoke (2026-12-02): `smoke:all` ran 201 batches with the defaults flipped: one failure, the combat test above (fixed,
+passes), and m115's diving test failed once in its group and passed on the retry. The `a11y` batch's file tests and the
+`layout` batch's NPC tests pass; the text-centring audit found nothing on the NPC file's rail, card, Field and Stat block
+tabs at 1, 1.25 and 1.5 in both looks. Not done: the by-hand pass in Foundry (§4.4 of the plan) and the wiki's pictures,
+which still show the Classic sheets, pinned to them.
 
 ## Before going public
 See "Before any public release" in `docs/LEGAL.md`, and M54's rename. The Spycraft name is Product Identity.

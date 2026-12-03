@@ -36,7 +36,7 @@ npm run smoke:all -- --full          # with the long sweeps in full
 ```
 
 A few tests repeat one flow over a whole list: every archetype built to Level 10, every sample NPC's
-sheet, the Classic NPC samples on the Modern sheet. By default they run a sample chosen to reach what
+sheet, the Classic NPC samples on the NPC file. By default they run a sample chosen to reach what
 differs; `--full` runs every entry. Run it before a release, or after changing what the sweeps
 cover. A `--grep` registers the whole sweep too, so any one of them can be run by name. Write such a
 loop with `sweep(all, pick)` from `harness.js`, which gives every entry under `--full` and otherwise
@@ -160,15 +160,19 @@ without the harness's dialog answering; `harness.js` and `helpers.js` re-export 
 - `click(app, selector)`: waits for an enabled element in a window or element, then clicks it.
 - `openTab(sheet, id)` and `sheetOn(document, tab)`: show a sheet's tab, or render a sheet on one.
 - `redraw(sheet, act)`: runs `act` and waits for the sheet to finish redrawing.
-- `onModern(actor)`: puts an organization, NPC or vehicle on its Modern sheet; they open Classic.
+- `onModern(actor)`: puts an agent, organization, NPC or vehicle on its Modern sheet (the agent file, the NPC file).
+  Organizations and vehicles open Classic. Agents and NPCs open their files in a new world (M207), but the harness makes
+  the Modern agent sheet this browser's (the `agentSheet` setting) and the Classic NPC sheet the world's default
+  (`CLASSIC_NPC_SHEET`, core's `sheetClasses`) for its run, since the NPC tests were written on Classic. A test that
+  changes the world's default puts the harness's back, naming the registered default first: core skips an empty value.
 - `editToggle(sheet)` and `setEditMode(sheet, on)`: a sheet's title-bar edit switch, and flipping
   it and waiting for the fields (or the text) to show. A sheet whose actor has anything in it opens
   locked, so a test that types into its build fields turns edit mode on first.
 - `inked(element)` and `expectPairsLevel(root)`: whether an element has an ink fill, and a Classic
   sheet's chips and boxes standing level and butted, with each banner box halfway down its banner.
 - `expectNamesOnce(sheet, where)`: no field name twice in a sheet's form (radio groups excepted).
-- `expectClassicDefault(actor, tabs, { blank })`: the actor opens its Classic sheet with these tabs,
-  Configure Sheet offers Classic and Modern, and (with `blank`) a blank one opens unlocked.
+- `expectClassicDefault(actor, tabs, { blank })`: the actor opens its Classic sheet with these tabs (for an NPC, the
+  suite's pinned default), Configure Sheet offers Classic and Modern, and (with `blank`) a blank one opens unlocked.
 - `expectScrollsUnsquashed(sheet, tab, height)`: a sheet made short scrolls its tab rather than
   squashing its boxes.
 - `openWindow(id)`: waits for an application to render.

@@ -3,11 +3,16 @@ cabinet of the GC's briefings. A drawer for each folder of the Journal, a manila
 folder laid open on a navy panel. Drawn in the ops look (styles/ops.css, docs/design/ops-style.md), whose tokens hold
 every colour: this file names none. Drawers and folders open in place, without a redraw, so their slide plays. */
 
+/* The dark page runs to the window's edges: out through the content's left padding (styles/combat.css; a rail sheet pads
+both sides alike, at --spycraft-window-pad-end) as every rail
+sheet's open tab does through its right (styles/agent-sheet.css), so no strip of the light window shows beside it. The
+window's own edge frames it. */
 .spycraft-gm-toolkit .spycraft-intel-files.active {
 	gap: 0.75rem;
+	margin-left: calc(-1 * var(--spycraft-window-pad-end));
 	padding: 0.75rem;
-	border: 1px solid var(--spycraft-ops-chrome-lo);
-	border-radius: 4px;
+	border: none;
+	border-radius: 0;
 }
 
 /* ---------- The head ---------- */

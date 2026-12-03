@@ -434,8 +434,9 @@ keeps the rest. */
 		max-width: 80rem;
 	}
 
-	/* Each row closes on its own rule, so both columns end alike; a rule only between rows would draw one at the top of
-	the second column, under the heading's own. */
+	/* Each row closes on its own rule; a rule only between rows would draw one at the top of the second column, under the
+	heading's own. The row that ends a column or a section (data-rule-end, marked by module/apps/rule-ends.js) has none,
+	so no rule hangs over the next heading and both columns end alike. */
 	.spycraft .spycraft-settings__section > .spycraft-settings__row {
 		grid-template-columns: 1fr minmax(7rem, 11rem);
 		break-inside: avoid;
@@ -447,6 +448,11 @@ keeps the rest. */
 	.spycraft .spycraft-settings__section > .spycraft-settings__row:has(+ .spycraft-settings__row--under),
 	.spycraft .spycraft-settings__section > .spycraft-settings__row[data-settings-kind="tick"][data-settings-before="tick"] {
 		border-bottom: none;
+	}
+
+	/* Clear, not gone: the marks are set as the page is laid out, and a row that changed height would lay it out again. */
+	.spycraft .spycraft-settings__section > .spycraft-settings__row[data-rule-end] {
+		border-bottom-color: transparent;
 	}
 }
 

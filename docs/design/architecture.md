@@ -94,10 +94,10 @@ every layout shares: the context, the actions, the edit switch, the form handlin
     under `.spycraft-classic` or `.spycraft-agent-classic`.
     The file powers up as it opens (`bootOps`), putting in order only the rail and the open tab's panels.
     Every `<details data-keep-open>` keeps the user's opening or closing across redraws, whether or not its template
-    reads the map (`AgentSheet._onRender`). The Wealth and Dossier tabs list only what the agent has:
+    reads the map (`keepDetailsOpen` in `module/sheets/file-parts.js`, which the NPC file shares, as it does `markUses`). The Wealth and Dossier tabs list only what the agent has:
     there are no blank Subplot cells or contact blocks (`subplots` and `contacts` in `dossier-context.js`, beside
     the Classic sheet's padded `subplotRows` and `contactSlots`).
-- `ClassicAgentSheet` is the default. It follows the book's record sheet (p501–502). It has Front and Back tabs, Notes, and
+- `ClassicAgentSheet` follows the book's record sheet (p501–502). It has Front and Back tabs, Notes, and
   Game Control's Settings page, which it gets through `SettingsTabMixin`. Its templates are in
   `templates/actor/agent/classic/`.
   - It has no header part. The header is the record sheet's top lines (`agent/header.hbs`, with the
@@ -121,18 +121,20 @@ The CSS has three scopes, after the pieces every Classic sheet shares (`.spycraf
 - `.spycraft-agent-classic` holds the agent's record-sheet layout: underlined lines with captions, the
   record's grid, and the weapon, armor and skills boxes. It's on the Classic sheet and on its Gear
   Picks window (`GearPicksApp`).
-- `.spycraft-agent-modern.spycraft-ops` holds the agent file's own rules (`styles/agent-file.css`), on top of the ops
-  look's shared pieces (`styles/ops.css`). The old Modern sheet's `styles/modern-sheet.css` is gone (M152): what the
+- `.spycraft-file-sheet.spycraft-ops` holds the agent file's own rules (`styles/agent-file.css`), on top of the ops
+  look's shared pieces (`styles/ops.css`). The NPC file carries the same scope (M203), and adds its own rules under
+  `.spycraft-npc-modern` (`styles/npc-file.css`). The old Modern sheet's `styles/modern-sheet.css` is gone (M152): what the
   file still needed from it (the Wealth tab's tiles and pair of panels, the profile's lines, the focuses' Forte box,
   the point buy's table) moved into `styles/agent-file.css`.
 
 Each browser's layout comes from the `agentSheet` client setting (`module/sheets/agent-sheet-style.js`).
 It defaults to "World default", which follows the sheet the GC set as the world's default in core's
-Configure Sheet (Classic if none). At ready, and whenever it changes, the chosen layout is marked as
+Configure Sheet (the agent file if none, M207; it was Classic before). At ready, and whenever it changes, the chosen layout is marked as
 the agents' default, and any open agent sheet reopens in it. An agent given a sheet of its own from its
 Sheet Configuration keeps that sheet. The setting is in Foundry's Configure Settings and first in Game Control's Settings page's "This browser" group (`module/rules/settings-tab.js`), and Configure Sheet
 offers both layouts. The smoke harness sets the setting to `modern` for the run, because most of the
-suite was written on the Modern sheet.
+suite was written on the Modern sheet, and makes the Classic NPC sheet the world's default for the run (core's
+`sheetClasses`), because the NPC tests were written on it; the NPC file's tests pick it (M207).
 
 **Windows reopen after a reload** (`module/sheets/restore-open-sheets.js`, ported from
 `mythic-bastionland-pwd`). Every actor, item and journal sheet a user has open is saved to a
@@ -1769,11 +1771,31 @@ A special NPC counts ×4 toward the mission. A promoted NPC, and a 'full' specia
 player owns, built with the player character rules), count 300 a scene instead (p400, p454): the
 ledger takes one row per scene for them. The sheet's Stat block tab shows the parts.
 
-**Two sheets.** Locked, both read as text; the title bar's edit switch shows the fields (`EditModeMixin`,
-see Organizations). What changes in play stays live: health and the scene's damage, the Combat tab's
-play controls, the disposition selects, and a removable quality's Item lost box. A new NPC with no
-qualities, skilled skills or items and its grades where they start opens unlocked.
-- `ClassicNpcSheet`, the default, is the book's NPC/Animal Record Sheet (p495). Its Record tab
+**Two sheets** on one base. `NpcSheet` holds the context, actions, form handling and drops, and is registered as
+neither. Locked, both read as text; the title bar's edit switch redraws them with their fields (`EditModeMixin`,
+see Organizations). What changes in play stays live: health and the scene's damage, the play controls, the
+disposition selects, and a removable quality's Item lost box. A new NPC with no qualities, skilled skills or items and
+its grades where they start opens unlocked.
+- `ModernNpcSheet`, the default (M207), is the NPC file (M203–M206), the agent file's look and layout for an NPC. Its
+  window carries `spycraft-npc-modern spycraft-file-sheet spycraft-ops`, so `styles/agent-file.css` draws its pieces;
+  `styles/npc-file.css` adds what's its own, and the `agentFileTheme` setting themes both files. Its templates are in
+  `templates/actor/npc/modern/`:
+  - `rail.hbs`: a special NPC's vitality and wounds, or a standard NPC's damage this scene (`system.sceneDamage`, its
+    bar `system.health`), then subdual and stress, as `spycraft-file-meter`s taking "+5" and "-7"; tiles for Defense,
+    Initiative and Speed, with DR, the Damage save and Tough when it has them; the saves; the GC's dice (`play.dice`,
+    short words); the conditions; and the injuries, always drawn, since the attribute damage folded under them has no
+    other home.
+  - `header.hbs`: the card (what kind of file, the name, type, Threat Level and XP reward, the motivation and appearance
+    typed, a stamp from `fileStamp`) and the warnings folded.
+  - `field.hbs` (tab id `combat`): a band of the statistics the rail doesn't show (`combatStats` split by its `key`), the
+    attributes when any is off its start, the tools (turn panel, rest, promote, cheat fate, Reputation), the attacks
+    (`weapon-row.hbs`, partial `spycraft-npc-file-weapon`; no draw or drop buttons, as an NPC's attack draws), the
+    special actions (the qualities' buttons and the feats' rules through `action-button.hbs`), In play, the qualities'
+    reminders folded, and the skills with Knowledge, Skilled or All and a search. The old Modern sheet's Skills tab
+    went into it (M205).
+  - The Stat block, Disposition and Notes tabs are the shared `npc/build.hbs`, `npc/disposition.hbs` and
+    `actor/notes.hbs`, restyled by the scope.
+- `ClassicNpcSheet` is the book's NPC/Animal Record Sheet (p495). Its Record tab
   (`templates/actor/npc/classic/record.hbs`) is box for box: the name, XP reward and category boxes
   (Standard NPC, Special NPC and Animal, which the paper form leaves out), Motivation and Appearance,
   Statistics (each grade's numeral and bonus, then vitality and wounds or the scene's damage, typed
@@ -1785,11 +1807,10 @@ qualities, skilled skills or items and its grades where they start opens unlocke
   the context drops those from the Stat block and Disposition tabs: a field named twice in a form
   saves as a list. The Combat tab shows health as read-only tiles. It extends `NpcSheet`, adding only
   the `rollOtherSkill` action.
-- `NpcSheet` is Modern, picked in Configure Sheet. NPCs store a `motivation` and an `appearance`
-  line, which it shows on the Disposition tab.
+- NPCs store a `motivation` and an `appearance` line, which the NPC file edits on its Disposition tab and types on its
+  card.
 
-**The Modern sheet** (`module/sheets/NpcSheet.js`) has Combat, Skills, Stat block and Notes tabs. The
-Stat block tab edits everything above, lists what each quality does, makes a weapon from a natural
+**The Stat block tab** (`npc/build.hbs`) edits everything above, lists what each quality does, makes a weapon from a natural
 attack, writes the NPC out as a stat block to copy, and imports one pasted in
 (`module/actions/npc.js`): named feats, Specialties and Talents come from the compendiums, class
 abilities cost the level the class tables give, and anything not understood is reported.
@@ -7909,7 +7930,8 @@ client moves them into items when the world loads (`module/actions/dossier.js`).
     back to its target counting the reward), so the ledger's XP counts them before the Award marks
     them.
 - *The Intel Phase* (`intelPhase` on the ledger, `inIntelPhase()` in `campaign.js`): New Mission
-  sets it, End scene clears it, and the Mission page's tick sets it either way (`setIntelPhase`). It
+  sets it, End scene clears it, and the Intel Phase window's Start and End set it either way
+  (`setIntelPhase`); the Mission page only opens that window. It
   gates qualities added for dice, Under Review, and Subplot activations and raises. Outside it, the
   gear picks panel says gear comes by Request check and a player's cakewalk picks are locked.
 - *Contacts* (`module/actions/contacts.js`): **Call** on a consultant or specialist makes the
@@ -8709,7 +8731,7 @@ A copy of Stonetop's GM Toolkit, ported through `mythic-bastionland-pwd`'s AppV2
   (`DICE_ACTIONS`). The die size has no name, so the sheet's form never sends it (`data-gc-die`).
 - **The Mission page** (`module/sheets/toolkit-mission.js`, `templates/actor/gm-toolkit/mission.hbs`, M202).
   The mission's tools beside the scene's, as the Action Dice window had them: the Caliber raised or
-  lowered, New and End mission, the ledger, the Intel Phase window and tick, the campaign qualities in
+  lowered, New and End mission, the ledger, the Intel Phase window (which starts and ends the phase), the campaign qualities in
   play, the Dramatic scene tick and the scene tools (`MISSION_TOOLS`, `MISSION_ACTIONS`). The ticks have
   no name (`data-mission-toggle`, handled in the sheet's `_onChangeForm`). It's redrawn on the
   `gcActionDice` hook (the Caliber and a dramatic scene are among its settings), `MISSION_HOOK` and
@@ -8720,8 +8742,12 @@ A copy of Stonetop's GM Toolkit, ported through `mythic-bastionland-pwd`'s AppV2
   Secondary Weapon boxes (`weaponSlots` in `module/actions/attack.js`, shared with the agent sheet)
   and the armor worn. Under Routine the page says titles give nothing (p410). It redraws as agents,
   their items and effects, or the season change. Each card's bullhorn asks just that agent for a roll.
-- **The Conflicts page** (`module/sheets/toolkit-conflicts.js`, M166). A chip per conflict type, in `CONFLICT_KEYS`' order, opens the New Conflict dialog on that type
-  (`ConflictTracker.startNew({ type })`, M161's `askNewConflict`), and the tracker on the conflict it starts. The active conflicts follow,
+- **The Conflicts page** (`module/sheets/toolkit-conflicts.js`, M166). Create Dramatic Conflict opens a modal window of the types
+  as bordered cards (`module/apps/conflict-picker.js`, `templates/dialogs/conflict-types.hbs`), in `CONFLICT_KEYS`' order: the
+  book's picture from the GC's import, cropped to the card's 3:4 frame by `CONFLICT_CROPS` (`module/rules/book-art.js`; a crop
+  fits only a picture of the size it was made on, and any other fills the frame), or the type's icon. A card opens the New
+  Conflict dialog on its type (`ConflictTracker.startNew({ type })`, M161's `askNewConflict`), and the tracker on the conflict it
+  starts. The active conflicts follow,
   a group's pairs one row each, as `conflictList()` orders them: the name, the type, "Predator vs Prey" read through
   `sideOf`, the Lead and the round. A row opens the tracker on its conflict, and the heading's knight opens the tracker
   as it was. The page stores nothing, and a pick or a prompt
@@ -8752,8 +8778,8 @@ A copy of Stonetop's GM Toolkit, ported through `mythic-bastionland-pwd`'s AppV2
   Each group is in sections, each under a small subheading (a group of one section has none). A
   section's entry can be drawn `under` another setting of its section, indented as part of it, and
   dimmed (`is-idle`) while that setting holds one of its `offWhen` values: Off-turn moves are free
-  under the movement dial (idle at off), Modern Sheet Look under Agent Sheet (idle on Classic), and
-  the Automated Animations reset under Animate Weapons On. A search keeps a shown entry's parent
+  under the movement dial (idle at off), and the Automated Animations reset under Animate Weapons On.
+  Modern Sheet Look was under Agent Sheet, idle on Classic, until it themed the NPC file too (M203). A search keeps a shown entry's parent
   shown. The map group's names drop their "Map reading:" there (`trimLabels`); Foundry's window keeps it.
 - **The rulebook** (`module/rulebook/`, `module/rules/rulebook.js`). The `rulebookPdf` world setting
   holds a Data path. `RulebookSetup` copies a local PDF to

@@ -342,17 +342,12 @@ What's laid over it is in place from the start and only made visible, so nothing
 
 /* It scrolls to the window's bottom edge, reaching into the window's foot and taking it back as its own; the globe beside
 it keeps the foot. It reaches into the right padding too, so its scrollbar sits on the window's edge as the agent
-sheet's does, with a sliver of padding of its own. */
+sheet's does, with a sliver of padding of its own (spycraft-edge-scroller, styles/spycraft.css). */
 .spycraft-location-editor .spycraft-location-editor__form {
 	display: flex;
 	flex-direction: column;
 	gap: 0.6rem;
 	min-height: 0;
-	margin-right: calc(-1 * var(--spycraft-window-pad-end));
-	margin-bottom: calc(-1 * var(--spycraft-window-pad-foot));
-	padding: 0 3px var(--spycraft-window-pad-foot) 0;
-	overflow-y: auto;
-	scrollbar-gutter: stable;
 }
 
 /* A field: its name, then what's typed. */

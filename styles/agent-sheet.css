@@ -16,6 +16,12 @@
 	border-bottom: 1px solid var(--spycraft-faint);
 }
 
+/* A list that ends its panel leaves no rule under its last row, over the next panel's heading. Cleared, not removed, so
+the row keeps its height. */
+.spycraft :is(ul, ol):last-child > .spycraft-item:last-child {
+	border-bottom-color: transparent;
+}
+
 .spycraft .spycraft-item img {
 	width: 32px;
 	height: 32px;
@@ -213,7 +219,7 @@ caption, and the grid's two row gaps (agent-sheet-sections.css, at .spycraft-lin
 its scrollbar sits on the window's edge. Foundry's thin scrollbar and a sliver of padding stand in for that padding,
 matching the margin on the left; its gutter stays reserved when the tab is too short to scroll. */
 :is(.spycraft-agent, .spycraft-rail-sheet) .spycraft-tab.active {
-	margin-right: calc(-1 * var(--spycraft-window-pad-end, 1rem));
+	margin-right: calc(-1 * var(--spycraft-window-pad-end));
 	scrollbar-gutter: stable;
 	/* The thumb shows only while the tab scrolls, then fades (fadeTabScrollbars in module/sheets/actor-sheets.js). */
 	--spycraft-scroll-thumb: transparent;

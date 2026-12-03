@@ -244,7 +244,9 @@ The agent's record joins chips and boxes the same way inside its own rows (`.spy
 
 **`.spycraft-tick`** is a square ink tick: 0.7rem, with a 1.5px border. `.spycraft-tick--on` fills it.
 
-Checkboxes in Classic tables are drawn as the same square, in place of Foundry's glyph:
+Every other checkbox is the system's lock-on (`styles/spycraft.css`): four corner brackets that close on a lit centre
+when ticked, coloured by the `--spycraft-tick-*` tokens. Checkboxes in Classic tables are drawn as the same square
+instead, like the printed sheet:
 - the agent's tick tables and focus boxes;
 - worksheet tables;
 - `.spycraft-tick-label`.
@@ -513,6 +515,12 @@ too. `--spycraft-bad` is core's error red, lightened in the dark theme (`spycraf
   and its summary `0.2em` of end padding, so it stays inside while it turns (`rolls.css`, `combat-rounds.css`). Don't
   scroll a `fieldset`: Chrome lays out its rows without room for its scrollbar. Scroll a `div` inside it instead. The
   layout audit's `sideways` check measures it.
+- No rule hangs over a heading. Rows ruled underneath go between rows: a list that ends its section clears its last
+  row's rule (`:last-child`), with `border-bottom-color: transparent` so the row keeps its height. Rows laid out in
+  columns (the Settings page's two, a grid of as many as fit) can't be picked out in CSS; mark the container
+  `data-ruled-columns` in its template, and `module/apps/rule-ends.js` marks each part with nothing under it in its
+  column `data-rule-end`; clear that. The layout audit's `hang` check measures it, dotted rules (the ops look's rows)
+  included.
 - A list the system lays out takes `.spycraft-list`: no bullets, and no framework margin under its entries. Lists in rich text (descriptions, journals, briefings) never carry it and keep their margins.
 
 ## Motion

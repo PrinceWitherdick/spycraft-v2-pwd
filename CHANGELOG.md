@@ -9,6 +9,19 @@ and drafts the release with that section as its notes.
 Nothing has been released yet. This is everything built so far, by roadmap milestone (docs/ROADMAP.md).
 
 ### Characters
+- NPCs and animals have a file of their own, after the agent's (M203–M207): the Modern NPC sheet rebuilt in the agent
+  file's look, as a paper file or a field terminal (the Modern Sheet Look setting does both). A rail down the left holds
+  what the GC needs every round: a special NPC's vitality and wounds, or a standard NPC's damage this scene, and subdual
+  and stress, as meters that take "+5" and "-7"; Defense, Initiative and Speed, with DR, the Damage save and Tough; the
+  saves, rolled from their tiles; the GC's dice; the conditions; and the injuries and attribute damage. A card over the
+  tabs gives the name, type, Threat Level, XP reward, motivation and appearance, stamped Critical or Deceased. The Field
+  tab has the attacks as ledger rows, the special actions and feat stances, what the qualities leave in play, each
+  quality's reminder, and the skills as one list with Knowledge, filtered to Skilled or All and searched. The Skills tab
+  is gone: its rolls are on the Field tab. The Stat block, Disposition and Notes tabs are as they were, in the file's
+  look. New worlds open NPCs on the NPC file and agents on the agent file; the Classic sheets are a switch away, in
+  Configure Sheet (and, for agents, the Agent Sheet setting).
+- No window has a Cancel button at its foot: the Add Condition and Respec windows close from their title bar's close
+  button (or Escape), as the Create Dramatic Conflict window does. Add Condition's list now runs to the window's foot.
 - A dialog opens in the colours of the window it's asked from, so Rest from a paper agent file is light even when
   Foundry is dark. Magnified night vision sights magnify only in faint light or darker. Personal tailoring and trauma
   plates change how hard armor is to spot, and knee pads, Nomex underwear and tactical glasses can be hidden or found
@@ -28,13 +41,14 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
   only Foundry's own entries.
 - The agent sheets do the same (M190). On the Classic sheet, Heal vitality, Heal wounds, Boost Defense, Find an
   improvised weapon, Rest and Strategies are a row under the Action Dice on the Front, with the GC's Drain and Recover
-  a level (since moved, M191). On the agent file the dice spends stay in the rail's Action Dice tray and the rest are a row at the top of
+  a level (since dropped, M191). On the agent file the dice spends stay in the rail's Action Dice tray and the rest are a row at the top of
   the Field tab, with Open turn panel there during a fight. Someone who can only view an agent still has Strategies,
   and can open its items to read, as on every sheet they can see.
 - Start a chase is a button beside Crash on both vehicle sheets, for the GC, not an entry in the title bar's menu (M192).
 - Every drain takes a level (M191). A failed stress save, or a poison or disease that drains, takes another from a
-  character already drained, where it used to do nothing. The GC drains an agent by hand, and gives a level back, from
-  the agent's card in Game Control, no longer the agent's sheet; the card says how many levels are drained.
+  character already drained, where it used to do nothing. An agent's sheet no longer has buttons to drain a level or
+  give one back: the Drained condition does it by hand (on, a level; off, every level back), and the agent's card in
+  Game Control says how many levels are drained.
 - An agent's organization is one field in the Profile, where it was named twice (a typed name there, a list in a panel
   at the Dossier's foot). Pick one of the world's organizations from its list to link it, or type a name the world
   doesn't have. Linked, the Leader box and what the organization gives follow in the Profile, on the Classic sheet's
@@ -70,6 +84,9 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
   cards, the blast dialog and Game Control; and in a weapon's "From the book" fold and the Gear Picker. The builder
   can take the class picture as a new agent's portrait. A GC who has already imported the book must read it again to
   get them (M183).
+- The import saves each picture as the page shows it. The Infiltration and Seduction pictures and the Grunt's portrait
+  are stored squashed and mirrored in the book, and came out that way; a GC who imported the book before must read it
+  again to get them right. A picture the page only tilts, such as the pistol's, stays upright.
 - The agent file's tabs are rebuilt as a ledger: one-line rows with numbers in columns, and a tinted value you press to
   roll. A skill with two key attributes has a pill for each, which opens the roll on that attribute. A stance is a
   switch, uses left are dots, and the warnings fold to one line. The Gear tab is one list filtered to this mission's
@@ -1198,19 +1215,25 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
 - The Action Dice window is part of Game Control now (M202). The Action dice page has its dice controls over the table:
   the GC's pool with − and +, a die of the chosen size to spend and roll, Hint and Start session, and on each agent's row
   − and + on the pool, what a session starts them with, and buttons to award a die or, under black and white, give one
-  for an exemplary act. A new Mission page has the rest: the Caliber, New and End mission, the ledger, the Intel Phase and
-  the qualities in play, beside the Dramatic scene tick and the scene tools. The dice in the Token tools open Game
-  Control on its Action dice page.
+  for an exemplary act. A new Mission page has the rest: the Caliber, New and End mission, the ledger, the Intel Phase
+  button and the qualities in play, beside the Dramatic scene tick and the scene tools. The Intel Phase has no tick of its
+  own there: its window, which the button opens, starts and ends it. The dice in the Token tools open Game Control on its
+  Action dice page.
 - Game Control's first page, which held everything, is now three: Agents, Conflicts and Campaign. The mission's Threat
   Level is a button on the banner, in sight from every page (M201).
+- The Conflicts page shows each Dramatic Conflict type and each of the book's diagrams as a cell, as Campaign Qualities
+  does, rather than a chip: the book's picture from the GC's import over its name, or an icon in its place when the
+  pictures weren't imported.
 - Game Control's banner holds the mission's Threat Level: click it for the team's default and Table 7.5's five
   steps (decreased by 2 or 1, the default, increased by 1 or 2). Steps that would take the level below 1 or above 20
   are greyed out. The level is stored as the step, so it follows the team's default as agents level up. Before a step
   applies, a dialog shows what it changes, old beside new: Table 7.5's Reputation and Net Worth reward, the
   Accomplishment and quick hack DCs, the Security Device limit, the NPCs rebuilt at the new level, and each agent's
   XP multiplier, extra session dice and reward. Once applied, the same summary goes to chat. A world that had set a Threat Level has it turned into a step once.
-- Game Control has a Conflicts page: a button per conflict type opens the New Conflict dialog
-  on it, and the running conflicts are listed with their sides, Lead and round, each opening the tracker (M166).
+- Game Control has a Conflicts page: Create Dramatic Conflict opens a window of the conflict types as bordered cards,
+  each the book's picture (cropped to the card, from the GC's import) or an icon, and its name; a card opens the New
+  Conflict dialog on that type. The running conflicts are listed with their sides, Lead and round, each opening the
+  tracker (M166).
 - An Intel Phase window for the whole table (M127), opened from the Token tools, Game Control's Mission page or the
   mission ledger. It opens for the players when a mission starts and when the GC offers a bundle.
   - The mission bundle holds real items (p431). The GC drops gear on the ledger's Mission bundle section, or adds a
@@ -1290,6 +1313,9 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
   Soldier carrying one weapon of every kind that animates differently, for trying the weapon animations out.
 
 ### Under the hood
+- Checkboxes are the system's own: a lock-on, four corner brackets that close on a lit centre when ticked, in place of
+  Foundry's square. Blue on paper, light blue in the dark theme, phosphor in the terminal look, stamp red on an Intel
+  file. The Classic sheet's tables keep their printed ink squares, and radio buttons are unchanged.
 - Fields and buttons no longer touch the one under them. Spend Reputation and Net Worth, Swap gear, a Request, Sell,
   Move Wealth, building an item, an invention's contagion, the cash ledger, an NPC's
   Reputation and swarm, and an organization's economy, expansion and goal dialogs space their rows as the check

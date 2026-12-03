@@ -39,12 +39,13 @@
 	--spycraft-ops-grid: rgb(77 255 136 / 5%);
 	--spycraft-ops-tint: rgb(77 255 136 / 10%);
 	--spycraft-ops-tint-strong: rgb(77 255 136 / 22%);
-	--spycraft-ops-manila: #f2dca2;
-	--spycraft-ops-manila-lo: #dcbd78;
+	/* Manila dimmed to a dusty khaki, as a folder lies under the terminal's light, so the card doesn't glare off the
+	green. Ink 5.3:1 and the stamp 3.9:1 on its shade. */
+	--spycraft-ops-manila: #bfb08a;
+	--spycraft-ops-manila-lo: #a3946c;
 	--spycraft-ops-manila-ink: #2c2110;
 	--spycraft-ops-stamp: #c23a2e;
-	--spycraft-ops-stamp-card: #9a2419;
-	--spycraft-ops-stamp-good: #24477f;
+	--spycraft-ops-stamp-card: #701209;
 	/* A number read off the sheet: amber on the terminal. */
 	--spycraft-ops-value: var(--spycraft-ops-amber);
 	/* Shapes and type. */
@@ -102,6 +103,10 @@
 	--spycraft-ops-grid: transparent;
 	--spycraft-ops-tint: rgb(28 93 153 / 5%);
 	--spycraft-ops-tint-strong: rgb(28 93 153 / 12%);
+	/* On white, the folder keeps its full manila. */
+	--spycraft-ops-manila: #f2dca2;
+	--spycraft-ops-manila-lo: #dcbd78;
+	--spycraft-ops-stamp-card: #9a2419;
 	/* On white, numbers are the body font; only a manila card is typed (agent-file.css sets it back there). */
 	--spycraft-ops-font-readout: var(--font-body);
 	font-variant-numeric: tabular-nums;
@@ -174,7 +179,7 @@
 	--spycraft-button-hover-text: var(--spycraft-ops-phosphor);
 }
 
-/* Ticks: an edge-green square, phosphor once ticked (the tick tokens, styles/spycraft.css), for a window in the look and
+/* Ticks: edge-green lock-on brackets, phosphor once ticked (the tick tokens, styles/spycraft.css), for a window in the look and
 for a page in it inside another window. */
 .spycraft-ops {
 	--spycraft-tick-bg: var(--spycraft-ops-edge);
@@ -497,6 +502,12 @@ other, wrapping under them when the room runs out. */
 	margin: 0;
 	padding: 0.25rem 0.375rem;
 	border-bottom: 1px dotted var(--spycraft-ops-edge-dim);
+}
+
+/* Rows are ruled between them: a list that ends its section clears its last row's, so no rule hangs over the next
+heading (CLAUDE.md, "Layout"). Cleared, not removed, so the row keeps its height. */
+.spycraft-ops .spycraft-ops__rows:last-child > .spycraft-ops__row:last-child {
+	border-bottom-color: transparent;
 }
 
 /*
