@@ -718,11 +718,19 @@ function firstSentence(text) {
 }
 
 /**
+ * A paragraph's lead-in, as the book sets the parts of a feat, Talent or Specialty: one to three capitalized words and
+ * a colon ("Benefit:", "Special Note:", "Bonus Feat:"), with no number, so "At Level 4: …" isn't one.
+ */
+const LEAD_IN = /^([A-Z][a-z]+(?: [A-Z][a-z]+){0,2}):\s+(?=\S)/;
+
+/**
  * A class ability's book text laid out for a sheet. Most abilities open with
  * a sentence on what the ability is like ("You're at home in armor."), which
  * becomes the flavor; one that opens with its rules ("At Level 4, you gain a
  * +1 bonus…") has none, and such an opening always has a number in it. Each
- * paragraph follows, a stage after the first under its printed name.
+ * paragraph follows, a stage after the first under its printed name, and one
+ * that opens on a bold lead-in ("Prerequisites:", "Benefit:", "Special
+ * Note:") under that, so a sheet can set it in bold.
  * @param {{name: string, text: string}[]} stages As abilityTexts finds them.
  * @returns {{flavor: string, paragraphs: {label: string, text: string}[]}}
  */
@@ -731,7 +739,8 @@ export function abilityLayout(stages) {
 	const paragraphs = [];
 	for (const [index, stage] of (stages ?? []).entries()) {
 		const parts = String(stage.text ?? "").split(/\n{2,}/).map((part) => part.replace(/\s+/g, " ").trim()).filter(Boolean);
-		if (index === 0 && parts.length) {
+		// A feat that opens on its Prerequisites has no flavor: "Prerequisites: Weapon Focus." isn't one.
+		if (index === 0 && parts.length && !LEAD_IN.test(parts[0])) {
 			const [first, rest] = firstSentence(parts[0]);
 			if (!/\d/.test(first) && (rest || parts.length > 1)) {
 				flavor = first;
@@ -739,7 +748,12 @@ export function abilityLayout(stages) {
 				else parts.shift();
 			}
 		}
-		parts.forEach((text, part) => paragraphs.push({ label: index > 0 && part === 0 ? stage.name : "", text }));
+		for (const [part, text] of parts.entries()) {
+			const lead = LEAD_IN.exec(text);
+			if (index > 0 && part === 0) paragraphs.push({ label: stage.name, text });
+			else if (lead) paragraphs.push({ label: lead[1], text: text.slice(lead[0].length) });
+			else paragraphs.push({ label: "", text });
+		}
 	}
 	return { flavor, paragraphs };
 }
@@ -887,6 +901,7 @@ export const PORTRAIT = Object.freeze({ minWidth: 90, maxWidth: 300, minAspect: 
  * @property {number} width       In the image's own pixels.
  * @property {number} height
  * @property {number[]} box       Where it lands on the page: [left, bottom, right, top] in points.
+ * @property {number[]} matrix    The transform carrying its unit square onto the page: [a, b, c, d, e, f].
  * @property {object} [inline]    An inline image's pixels.
  */
 
@@ -934,11 +949,61 @@ export function paintedImages(fnArray, argsArray, OPS) {
 				width: inline ? args[0].width : args[1],
 				height: inline ? args[0].height : args[2],
 				box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)],
+				matrix: [...matrix],
 				...(inline ? { inline: args[0] } : {})
 			});
 		}
 	}
 	return images;
+}
+
+/** How far a picture's shape on the page may differ from its pixels' (as a ratio) before it's redrawn to the page's. */
+const PLACED_STRETCH = 0.02;
+
+/** The least tilt (radians) off a quarter turn that's taken out of a picture's placing. */
+const PLACED_TILT = Math.PI / 360;
+
+/**
+ * How to draw a lifted picture as the page shows it. Some of the book's art is stored mirrored, squashed or on its
+ * side, and the page's transform undoes that as it paints it: infiltration's (p380), seduction's (p390) and the
+ * Grunt's portrait (p73) are stored about 2.8 times too wide and mirrored. Those are drawn as the page shows them. A
+ * tilt that isn't a quarter turn is the page's layout, not the picture (the pistol's, p256, is set at 39°), so it's left
+ * out and the picture stays upright. A picture placed upright at its own shape needs nothing, so it's saved pixel for
+ * pixel.
+ * @param {PaintedImage} image
+ * @returns {{width: number, height: number, transform: number[]}|null} The canvas to draw it on, and the transform
+ *   (for a canvas's setTransform) carrying its pixels there; null when its pixels already stand as the page shows them.
+ *   The finer of its two axes keeps its pixels, so nothing is lost.
+ */
+export function placedDrawing({ width, height, matrix }) {
+	if (!matrix || !width || !height) return null;
+	let [a, b, c, d] = matrix;
+	const quarter = Math.PI / 2;
+	const angle = Math.atan2(b, a);
+	const tilt = angle - Math.round(angle / quarter) * quarter;
+	if (Math.abs(tilt) >= PLACED_TILT) {
+		const [cos, sin] = [Math.cos(tilt), Math.sin(tilt)];
+		[a, b, c, d] = [a * cos + b * sin, b * cos - a * sin, c * cos + d * sin, d * cos - c * sin];
+	}
+	// What the turning, and the book's rounded matrices, leave of a zero (the pistol's keeps a 0.01pt shear).
+	const tiny = 0.005 * Math.max(Math.hypot(a, b), Math.hypot(c, d));
+	[a, b, c, d] = [a, b, c, d].map((n) => (Math.abs(n) < tiny ? 0 : n));
+	const upright = b === 0 && c === 0 && a > 0 && d > 0;
+	if (upright && Math.abs((a / width) / (d / height) - 1) <= PLACED_STRETCH) return null;
+	// Points per pixel along the picture's finer axis.
+	const scale = Math.min(Math.hypot(a, b) / width, Math.hypot(c, d) / height);
+	if (!(scale > 0)) return null;
+	const xs = [0, a, c, a + c];
+	const ys = [0, b, d, b + d];
+	const left = Math.min(...xs);
+	const top = Math.max(...ys);
+	// Pixel (x, y) is at (x / width, 1 - y / height) of the unit square, which [a, b, c, d] carries onto the page (y
+	// up); the canvas runs from the placed square's top left, y down, `scale` points to its pixel.
+	return {
+		width: Math.max(1, Math.round((Math.max(...xs) - left) / scale)),
+		height: Math.max(1, Math.round((top - Math.min(...ys)) / scale)),
+		transform: [a / (width * scale), -b / (width * scale), -c / (height * scale), d / (height * scale), (c - left) / scale, (top - d) / scale]
+	};
 }
 
 /**

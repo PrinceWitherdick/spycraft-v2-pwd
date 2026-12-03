@@ -1,4 +1,4 @@
-import { clearPaper, paintedImages, rgbaPixels } from "../rules/book-text.js";
+import { clearPaper, paintedImages, placedDrawing, rgbaPixels } from "../rules/book-text.js";
 import { opaqueBounds } from "../rules/book-art.js";
 
 /**
@@ -111,10 +111,10 @@ function resolveImage(page, image) {
  */
 export async function pictureBlob(page, image, { clear = false, trim = true } = {}) {
 	const decoded = await resolveImage(page, image);
-	const pixels = rgbaPixels(decoded ?? {});
-	if (!pixels) return null;
-	const { width, height } = decoded;
-	if (clear) clearPaper(pixels, width, height);
+	const stored = rgbaPixels(decoded ?? {});
+	if (!stored) return null;
+	if (clear) clearPaper(stored, decoded.width, decoded.height);
+	const { pixels, width, height } = asPlaced(stored, decoded.width, decoded.height, placedDrawing({ ...image, width: decoded.width, height: decoded.height }));
 	const bounds = trim ? opaqueBounds(pixels, width, height) : null;
 	const [x, y, w, h] = bounds ?? [0, 0, width, height];
 	const canvas = document.createElement("canvas");
@@ -126,6 +126,35 @@ export async function pictureBlob(page, image, { clear = false, trim = true } = 
 	} finally {
 		canvas.width = 0;
 		canvas.height = 0;
+	}
+}
+
+/**
+ * A picture's pixels as the page shows it (placedDrawing): mirrored, turned or stretched back, or as stored when it
+ * needs none of that.
+ * @param {Uint8ClampedArray} pixels RGBA, as stored.
+ * @param {number} width
+ * @param {number} height
+ * @param {{width: number, height: number, transform: number[]}|null} placed
+ * @returns {{pixels: Uint8ClampedArray, width: number, height: number}}
+ */
+function asPlaced(pixels, width, height, placed) {
+	if (!placed) return { pixels, width, height };
+	const source = document.createElement("canvas");
+	const target = document.createElement("canvas");
+	try {
+		source.width = width;
+		source.height = height;
+		source.getContext("2d").putImageData(new ImageData(pixels, width, height), 0, 0);
+		target.width = placed.width;
+		target.height = placed.height;
+		const context = target.getContext("2d", { willReadFrequently: true });
+		context.imageSmoothingQuality = "high";
+		context.setTransform(...placed.transform);
+		context.drawImage(source, 0, 0);
+		return { pixels: context.getImageData(0, 0, placed.width, placed.height).data, width: placed.width, height: placed.height };
+	} finally {
+		source.width = source.height = target.width = target.height = 0;
 	}
 }
 

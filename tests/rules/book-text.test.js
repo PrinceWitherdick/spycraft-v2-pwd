@@ -11,6 +11,7 @@ import {
 	nameWords,
 	normalizeName,
 	paintedImages,
+	placedDrawing,
 	pageLines,
 	pageRange,
 	pageStarts,
@@ -266,7 +267,64 @@ describe("pictures", () => {
 			[null, [200, 0, 0, 300, 50, 60], ["img_1", 400, 600], null, null, [[1, 0, 0, 1, 10, 10]], [100, 0, 0, 50, 0, 0], ["g_frame", 700, 350], null, null],
 			OPS
 		);
-		expect(images).toEqual([image("img_1", 400, 600, [50, 60, 250, 360]), image("g_frame", 700, 350, [10, 10, 110, 60])]);
+		expect(images).toEqual([
+			{ ...image("img_1", 400, 600, [50, 60, 250, 360]), matrix: [200, 0, 0, 300, 50, 60] },
+			{ ...image("g_frame", 700, 350, [10, 10, 110, 60]), matrix: [100, 0, 0, 50, 10, 10] }
+		]);
+	});
+
+	describe("placedDrawing", () => {
+		const placed = (width, height, matrix) => {
+			const [img] = paintedImages([OPS.transform, OPS.paintImageXObject], [matrix, ["img", width, height]], OPS);
+			return placedDrawing(img);
+		};
+		// Where a stored pixel lands on the drawn canvas.
+		const at = ([a, b, c, d, e, f], x, y) => [a * x + c * y + e, b * x + d * y + f].map((n) => Math.round(n * 1000) / 1000 + 0);
+
+		it("leaves a picture placed upright at its own shape as stored", () => {
+			expect(placed(400, 600, [200, 0, 0, 300, 50, 60])).toBeNull();
+			expect(placed(400, 600, [201, 0, 0, 300, 50, 60])).toBeNull();
+		});
+
+		it("mirrors and unsquashes a picture stored wide and flipped (infiltration's, p380)", () => {
+			const drawing = placed(702, 494, [-302.4, 0, 0, 594, 307.7, 34.8]);
+			// The finer axis (across) keeps its 702 pixels; the page's shape (302.4 × 594) sets the other.
+			expect(drawing.width).toBe(702);
+			expect(drawing.height).toBe(Math.round(594 / (302.4 / 702)));
+			// Stored left edge lands on the right; the top row stays on top.
+			expect(at(drawing.transform, 0, 0)).toEqual([702, 0]);
+			const [x, y] = at(drawing.transform, 702, 494);
+			expect(x).toBe(0);
+			expect(y).toBeCloseTo(594 / (302.4 / 702), 2);
+		});
+
+		it("flips a picture stored upside down", () => {
+			const drawing = placed(100, 50, [100, 0, 0, -50, 0, 50]);
+			expect([drawing.width, drawing.height]).toEqual([100, 50]);
+			expect(at(drawing.transform, 0, 0)).toEqual([0, 50]);
+			expect(at(drawing.transform, 100, 50)).toEqual([100, 0]);
+		});
+
+		it("keeps a picture upright that the page only tilts (the pistol's, p256)", () => {
+			expect(placed(203, 120, [112.6, 92.62, -54.89, 66.73, 300, 400])).toBeNull();
+		});
+
+		it("takes the tilt out of a mirrored picture but keeps the mirror", () => {
+			const t = Math.PI / 9;
+			const drawing = placed(100, 50, [-100 * Math.cos(t), -100 * Math.sin(t), -50 * Math.sin(t), 50 * Math.cos(t), 0, 0]);
+			expect([drawing.width, drawing.height]).toEqual([100, 50]);
+			expect(at(drawing.transform, 0, 0)).toEqual([100, 0]);
+			expect(at(drawing.transform, 100, 50)).toEqual([0, 50]);
+		});
+
+		it("turns a picture painted a quarter turn", () => {
+			// Its stored top edge runs up the page's left side.
+			const drawing = placed(200, 100, [0, 200, -100, 0, 100, 0]);
+			expect([drawing.width, drawing.height]).toEqual([100, 200]);
+			expect(at(drawing.transform, 0, 0)).toEqual([0, 200]);
+			expect(at(drawing.transform, 200, 0)).toEqual([0, 0]);
+			expect(at(drawing.transform, 0, 100)).toEqual([100, 200]);
+		});
 	});
 
 	it("finds a class's portrait on its page or the next, not a frame or a flat box", () => {
@@ -397,6 +455,25 @@ describe("class abilities", () => {
 		expect(abilityLayout([{ name: "Lucky", text: "You're lucky.\n\nAt Level 9, you reroll." }])).toEqual({
 			flavor: "You're lucky.", paragraphs: [{ label: "", text: "At Level 9, you reroll." }]
 		});
+	});
+
+	it("sets a paragraph's lead-in apart as its label, and takes no flavor from one", () => {
+		expect(abilityLayout([{ name: "", text: "You blend in.\n\nPrerequisites: Level 6+.\n\nBenefit: You hide.\n\nSpecial Note: Once a scene." }])).toEqual({
+			flavor: "You blend in.",
+			paragraphs: [
+				{ label: "Prerequisites", text: "Level 6+." },
+				{ label: "Benefit", text: "You hide." },
+				{ label: "Special Note", text: "Once a scene." }
+			]
+		});
+		expect(abilityLayout([{ name: "", text: "Prerequisites: Quick Draw.\n\nBenefit: You draw." }])).toEqual({
+			flavor: "",
+			paragraphs: [{ label: "Prerequisites", text: "Quick Draw." }, { label: "Benefit", text: "You draw." }]
+		});
+		// A stage's own name stays its first paragraph's label; a sentence with a colon in it isn't a lead-in.
+		expect(abilityLayout([{ name: "Toss", text: "At Level 1, you toss." }, { name: "Toss II", text: "Example: a ball." }]).paragraphs[1])
+			.toEqual({ label: "Toss II", text: "Example: a ball." });
+		expect(abilityLayout([{ name: "", text: "At Level 1, you gain this: a bonus." }]).paragraphs[0].label).toBe("");
 	});
 
 	it("carries a sentence on across a column, and starts an indented paragraph there", () => {
