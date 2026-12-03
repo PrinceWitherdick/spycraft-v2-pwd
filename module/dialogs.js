@@ -88,11 +88,22 @@ function owned(options = {}, app) {
 
 /**
  * DialogV2's static helpers, styled. Each takes the options DialogV2's does, and the window it's opened from.
- * @type {Record<"confirm"|"prompt"|"wait"|"input",(options?: object, app?: ApplicationV2) => Promise<any>>}
+ * @type {Record<"confirm"|"prompt"|"wait"|"input"|"pick",(options?: object, app?: ApplicationV2) => Promise<any>>}
  */
 export const spycraftDialog = {
 	confirm: (options, app) => api().confirm(owned(options, app)),
 	prompt: (options, app) => api().prompt(owned(options, app)),
 	wait: (options, app) => api().wait(owned(options, app)),
-	input: (options, app) => api().input(owned(options, app))
+	input: (options, app) => api().input(owned(options, app)),
+	/**
+	 * A window of choices, picking one of which closes it (a condition, a conflict type): no Cancel at its foot, as the
+	 * window's close button and Escape close it. DialogV2 can't be made without a button, so it's given one and its foot
+	 * is hidden (styles/spycraft.css, `spycraft-dialog--footless`). Resolves null when it's closed.
+	 */
+	pick: (options, app) => api().wait(owned({
+		...options,
+		classes: [...(options.classes ?? []), "spycraft-dialog--footless"],
+		buttons: [{ action: "cancel", label: game.i18n.localize("Cancel") }],
+		rejectClose: false
+	}, app))
 };

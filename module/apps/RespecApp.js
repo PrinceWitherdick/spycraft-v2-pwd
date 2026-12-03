@@ -17,7 +17,7 @@ const windowId = (actor) => `${SYSTEM_ID}-respec-${actor.uuid.replaceAll(".", "-
  * A walk through an agent's Career Levels that buys each one's skill ranks
  * again (p66, p89), one level at a time: the ranks held before the level, what
  * it buys at its own class's prices, and the rank limit it had. Nothing is
- * saved until Save, so a respec can be abandoned part-way. The sheet's skills
+ * saved until Save, so a respec can be abandoned part-way by closing the window (it has no Cancel of its own). The sheet's skills
  * show only the totals, as the record sheet does (p501); this is where the
  * ranks each level bought are changed.
  */
@@ -32,8 +32,7 @@ export class RespecApp extends HandlebarsApplicationMixin(ApplicationV2) {
 			nextLevel: RespecApp.#onNextLevel,
 			clearLevel: RespecApp.#onClearLevel,
 			startOver: RespecApp.#onStartOver,
-			save: RespecApp.#onSave,
-			cancel: RespecApp.#onCancel
+			save: RespecApp.#onSave
 		}
 	};
 
@@ -228,9 +227,5 @@ export class RespecApp extends HandlebarsApplicationMixin(ApplicationV2) {
 		}
 		await actor.update(Object.fromEntries(Object.entries(this.#bought).map(([key, perLevel]) => [`system.skills.${key}.bought`, perLevel])));
 		await this.close();
-	}
-
-	static #onCancel() {
-		this.close();
 	}
 }

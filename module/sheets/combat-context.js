@@ -294,16 +294,14 @@ async function pickCondition(sheet) {
 		`<li data-condition-label="${escape(condition.label)}"><button type="button" class="spycraft-condition${condition.implied ? " spycraft-condition--implied" : ""}" data-pick="${condition.id}" data-tooltip-html="${escape(condition.tip)}">`
 		+ `<span class="spycraft-condition__icon" style="mask-image: url('${condition.img}')" aria-hidden="true"></span> ${escape(condition.label)}</button></li>`).join("");
 	let picked = null;
-	await spycraftDialog.wait({
+	await spycraftDialog.pick({
 		window: { title: t("spycraft.combat.addCondition"), icon: "fa-solid fa-plus" },
 		classes: dialogClasses(sheet, "spycraft-condition-picker"),
 		position: { width: 520 },
 		content: `<div class="spycraft-conditions__tools"><input type="search" class="spycraft-conditions__search" placeholder="${label}" aria-label="${label}" autocomplete="off" autofocus>`
 			+ (context.fighting ? roundsBox() : "") + "</div>"
-			+ `<ul class="spycraft-conditions">${items}</ul>`
+			+ `<ul class="spycraft-conditions spycraft-edge-scroller">${items}</ul>`
 			+ `<p class="spycraft-hint spycraft-conditions__none" hidden>${t("spycraft.combat.noConditionsMatch")}</p>`,
-		buttons: [{ action: "cancel", label: t("Cancel"), icon: "fa-solid fa-xmark", default: true }],
-		rejectClose: false,
 		render: (_event, dialog) => {
 			const root = dialog.element;
 			const input = root.querySelector(".spycraft-conditions__search");
@@ -381,7 +379,7 @@ export function sheetTool(action) {
 /**
  * The agent sheets' buttons for the turn panel, spending dice on healing and Defense (p64, p335, p399), an improvised
  * weapon (Table 5.12, p349), resting (p335) and the Strategies hand (M162), which combatActions and AgentSheet handle.
- * The GC drains and recovers an agent's levels from Game Control's Agents page (M191). Once the header's menu (M190):
+ * An agent's drained levels go by the Drained condition, by hand (module/actions/drain.js). Once the header's menu (M190):
  * the Classic record draws them all under its Action Dice; the agent file keeps the dice in its rail and the rest atop
  * its Field tab (`dice: false`).
  * @param {Actor} actor
