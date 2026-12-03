@@ -981,7 +981,8 @@ describe("agent", () => {
 		await redraw(sheet, () => spendRuleUses(actor, [playboys]));
 		expect(uses()).toBe("0/2");
 		expect(charm().disabled, "spent").toBe(true);
-		expect(charm().textContent.trim(), "says so").toBe(loc("spycraft.agent.file.spent"));
+		expect(charm().getAttribute("aria-label"), "says so").toContain(loc("spycraft.agent.file.spent"));
+		expect(charmRow().querySelector(".spycraft-file-use"), "the name is the button: no Use button on the row").toBe(null);
 		expect(actor.system.pins, "the pin stays put").toEqual([{ kind: "action", ref: wittys.ref }]);
 	});
 
@@ -1444,7 +1445,7 @@ describe("agent", () => {
 		const code = () => find(sheet, ".spycraft-file-card__code").textContent.trim();
 		const stamp = () => find(sheet, ".spycraft-file-card__stamp").textContent.trim();
 		expect(code(), "no code name: the name").toBe(actor.name);
-		expect(stamp(), "a faction agent in good standing").toBe(loc("spycraft.agent.file.stamp.active"));
+		expect(sheet.element.querySelector(".spycraft-file-card__stamp"), "no stamp for an agent in good standing").toBe(null);
 		await redraw(sheet, () => actor.update({ "system.details.codeName": "Kestrel" }));
 		await waitFor(() => code() === "Kestrel", { message: "the code name on the card" });
 		expect(find(sheet, ".spycraft-file-card__name").textContent.trim(), "the name under it").toBe(actor.name);

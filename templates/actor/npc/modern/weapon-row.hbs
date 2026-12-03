@@ -1,0 +1,25 @@
+{{!-- A weapon on the NPC file, as a ledger row in the Attacks list (the agent file's weapon-card.hbs, without its pins or
+its ammunition field): its name, which opens the item, then its attack as a roll pill and its damage, error and threat,
+and range in the list's columns. Under them one dim line: what kind of weapon it is, the shots the NPC has left when the
+GC counts them (the npcAmmo setting, p447), its qualities, then In hand and Reload. No draw or drop buttons: an NPC's attack
+draws a stowed weapon, or picks up a dropped one, itself (attack-button.hbs). --}}
+<li class="spycraft-weapon-card" data-item-id="{{id}}">
+	<span class="spycraft-weapon-card__title">
+		<button type="button" class="spycraft-weapon-card__name" data-action="viewItem"><span class="spycraft-list__name-text" data-tooltip="{{name}}">{{name}}</span></button>
+	</span>
+	<span class="spycraft-weapon-card__cell spycraft-weapon-card__cell--attack"><button type="button" class="spycraft-roll spycraft-file-roll{{#if untrained}} spycraft-file-roll--bad{{/if}}" data-action="rollAttack" {{#unless rollable}}disabled{{/unless}} data-tooltip="{{rollHint}}{{#if untrained}}. {{localize 'spycraft.check.untrained'}}{{/if}}" aria-label="{{rollHint}}: {{name}} {{attack}}">{{#if pillIcon}}<i class="fa-solid {{pillIcon}}" inert></i>{{/if}}{{attack}}</button></span>
+	<span class="spycraft-weapon-card__cell">{{#if damage}}{{damage}}{{else}}—{{/if}}</span>
+	<span class="spycraft-weapon-card__cell">{{#if errorThreat}}{{errorThreat}}{{else}}—{{/if}}</span>
+	<span class="spycraft-weapon-card__cell">{{#if range}}{{range}}{{else}}—{{/if}}</span>
+	{{#if (or weaponType shots qualities.length ready.drawn)}}
+	<div class="spycraft-weapon-card__ammo">
+		<span class="spycraft-weapon-card__ammo-text">
+			{{~#if weaponType}}<span class="spycraft-weapon-card__type">{{weaponType}}</span>{{#if (or shots qualities.length)}} · {{/if}}{{/if~}}
+			{{~#if shots}}<span class="spycraft-weapon-card__shots"><span data-tooltip="{{localize 'spycraft.ammo.npcShotsHint'}}">{{shots}}</span></span>{{#if qualities.length}} · {{/if}}{{/if~}}
+			{{~#if qualities.length}}<span class="spycraft-weapon-card__tags">{{> spycraft-quality-tags}}</span>{{/if~}}
+		</span>
+		{{#if ready.drawn}}<span class="spycraft-ops__chip spycraft-weapon-card__in-hand">{{localize "spycraft.agent.file.inHand"}}</span>{{/if}}
+		{{#if shots}}{{#if @root.editable}}<button type="button" class="spycraft-file-button spycraft-file-button--ghost spycraft-weapon-card__reload" data-action="reloadWeapon" data-tooltip="{{localize 'spycraft.ammo.reloadHint'}}" aria-label="{{localize 'spycraft.ammo.reload'}}: {{name}}"><i class="fa-solid fa-rotate" inert></i><span>{{localize "spycraft.ammo.reload"}}</span></button>{{/if}}{{/if}}
+	</div>
+	{{/if}}
+</li>

@@ -1,10 +1,11 @@
 {{!-- A stance or action an ability or feat gives (ruleButtons, module/actions/feat-rules.js), as the agent file draws it
 (design A): on the Field tab's Actions and on its row on the Abilities tab. A stance is a switch that says whether it's
-on; an action is its uses left as dots (or "n/m" past six), then a quiet button that takes it ("Use", "Spent" once
-none is left). ModernAgentSheet#markUses works out the dots and words. --}}
+on; an action is its uses left as dots (or "n/m" past six), then a quiet button that takes it, saying the action's
+name. With named=true (the Field tab's Special Actions) the row's name is the button that takes it, so only the dots
+are drawn here. file-parts.js#markUses works out the dots and words. --}}
 {{#if (eq action "featStance")}}
 <button type="button" class="spycraft-file-switch{{#if active}} spycraft-active{{/if}}" data-action="{{action}}" data-ref="{{ref}}" aria-pressed="{{#if active}}true{{else}}false{{/if}}" aria-label="{{label}}"{{#if tooltip}} data-tooltip="{{tooltip}}"{{/if}}{{#if disabled}} disabled{{/if}}></button>
 {{else}}
 {{#if dots.length}}<span class="spycraft-file-uses" role="img" aria-label="{{usesLabel}}">{{#each dots}}<i{{#if on}} class="spycraft-file-uses__on"{{/if}}></i>{{/each}}</span>{{else if uses}}<span class="spycraft-file-uses spycraft-file-uses--text" aria-label="{{usesLabel}}">{{uses}}</span>{{/if}}
-<button type="button" class="spycraft-file-button spycraft-file-button--ghost spycraft-file-use{{#if active}} spycraft-active{{/if}}" data-action="{{action}}" data-ref="{{ref}}" aria-label="{{label}}: {{useLabel}}"{{#if tooltip}} data-tooltip="{{tooltip}}"{{/if}}{{#if disabled}} disabled{{/if}}><span>{{useLabel}}</span></button>
+{{#unless named}}<button type="button" class="spycraft-file-button spycraft-file-button--ghost spycraft-file-use{{#if active}} spycraft-active{{/if}}" data-action="{{action}}" data-ref="{{ref}}" aria-label="{{label}}: {{useLabel}}"{{#if tooltip}} data-tooltip="{{tooltip}}"{{/if}}{{#if disabled}} disabled{{/if}}><span>{{useLabel}}</span></button>{{/unless}}
 {{/if}}

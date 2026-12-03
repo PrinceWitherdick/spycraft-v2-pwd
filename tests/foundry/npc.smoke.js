@@ -9,10 +9,10 @@ import { cardOutcome } from "../../module/rules/check-card.js";
 import { countedGrades } from "../../module/rules/npc.js";
 import { npcQualityLines, npcStatBlock } from "../../module/sheets/NpcSheet.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
-import { answerDialog, describe, expect, giveItems, importFromPack, it, makeActor, messagesSince, renderSheet, sceneWithTokens, stage, sweep, waitFor } from "./harness.js";
+import { CLASSIC_NPC_SHEET, answerDialog, describe, expect, giveItems, importFromPack, it, makeActor, messagesSince, renderSheet, sceneWithTokens, stage, sweep, waitFor, withDefaultSheet } from "./harness.js";
 import {
 	change, click, clickCard, editToggle, everyDie, expectClassicDefault, find, expectNamesOnce, expectPairsLevel, expectPortraitTopLeft, WORKSHEET_BANNERS, expectScrollsUnsquashed, fight, fill, fillNext, flagOf, inked, loc, newMessage, onModern, openTab, pause,
-	rendered, setEditMode, setSetting, setting, sheetOn, SLOW, tokenOf, tokensDrawn, withDice
+	redraw, rendered, setEditMode, setSetting, setting, sheetOn, SLOW, tokenOf, tokensDrawn, withDice, withSetting
 } from "./helpers.js";
 import { PLAYER_ID, asPlayer } from "./player.js";
 import { checkSheet, expectClean } from "./sheet-checks.js";
@@ -287,10 +287,10 @@ describe("npc", () => {
 		});
 	}
 
-	it("NPC skill checks roll from the Skills tab with Competence or the skilled grade", async () => {
-		// The Modern sheet has the Skills tab; the Classic sheet rolls from its Record (below).
+	it("NPC skill checks roll from the NPC file's Field tab with Competence or the skilled grade", async () => {
+		// The NPC file lists the skills on its Field tab (M205); the Classic sheet rolls from its Record (below).
 		const thug = await onModern(await importFromPack("npcs", "Thug"));
-		const sheet = await sheetOn(thug, "skills");
+		const sheet = await sheetOn(thug, "combat");
 		const skill = Object.keys(thug.system.skills).find((key) => thug.system.skills[key].available && key === "athletics") ?? "notice";
 		const count = game.messages.size;
 		answerDialog(() => undefined);
@@ -302,7 +302,7 @@ describe("npc", () => {
 		expect(thug.system.skills[skill].ranks).toBe(Math.max(thug.system.stats.competence, thug.system.skills[skill].skilled ?? 0));
 		expect(state.noCritical, "a standard NPC's threats stay threats").toBe(true);
 		expectClean(await rendered(card), "the NPC's check card");
-		expectClean(sheet.element, "the Skills tab");
+		expectClean(sheet.element, "the Field tab");
 	});
 
 	it("a natural attack becomes a weapon the Combat tab rolls", async () => {
@@ -447,7 +447,7 @@ describe("npc", () => {
 
 	it("the title bar's menu holds only core's entries, and the sheet holds ours (M189)", async () => {
 		const ours = ["turnPanel", "healVitality", "healWounds", "boostDefense", "findImprovised", "drainLevel", "recoverLevel", "copyStatBlock", "importStatBlock"];
-		const dice = (sheet) => [...sheet.element.querySelectorAll(".spycraft-npc-play__dice [data-action]")].map((button) => button.dataset.action);
+		const dice = (sheet) => [...sheet.element.querySelectorAll(":is(.spycraft-npc-play__dice, .spycraft-file-rail .spycraft-dice-tray__spend) [data-action]")].map((button) => button.dataset.action);
 		const special = await makeActor("npc", { name: "Smoke Menu Special", system: { category: "special" } });
 		await special.update({ "system.drained": 1 });
 		const standard = await makeActor("npc", { name: "Smoke Menu Standard" });
@@ -479,7 +479,7 @@ describe("npc", () => {
 			const sheet = await render(game.actors.get(actorId));
 			const copy = sheet.element.querySelector("[data-action=copyStatBlock]");
 			const seen = {
-				dice: [...sheet.element.querySelectorAll(".spycraft-npc-play__dice [data-action]")].map((button) => button.dataset.action),
+				dice: [...sheet.element.querySelectorAll(":is(.spycraft-npc-play__dice, .spycraft-file-rail .spycraft-dice-tray__spend) [data-action]")].map((button) => button.dataset.action),
 				copy: Boolean(copy), copyEnabled: Boolean(copy && !copy.disabled),
 				menu: [...sheet._headerControlButtons()].map((control) => control.action).filter(Boolean)
 			};
@@ -497,7 +497,7 @@ describe("npc", () => {
 		}
 	});
 
-	it("NPCs open the Classic sheet, the book's record sheet, and Configure Sheet offers Modern", async () => {
+	it("NPCs open the Classic sheet, the book's record sheet, in the suite's world, and Configure Sheet offers Modern", async () => {
 		const npc = await makeActor("npc", { name: "Smoke Classic NPC" });
 		const sheet = await expectClassicDefault(npc, ["record", "combat", "build", "disposition", "notes"], { blank: "NPC" });
 		// The record sheet's boxes in its order (p495), each under an ink banner.
@@ -519,7 +519,7 @@ describe("npc", () => {
 	}, SLOW);
 
 	it("the sample NPCs render clean on the Classic sheet, locked and unlocked, and some on Modern", async () => {
-		// Modern is on hold: a standard NPC, a special one and an animal check it (every sample under --full).
+		// The NPC file: a standard NPC, a special one and an animal check it (every sample under --full).
 		const onModernToo = new Set(sweep(CLASSIC_SAMPLES, (name) => ["Thug", "Hitman", "Wolf"].includes(name)));
 		for (const name of CLASSIC_SAMPLES) {
 			const actor = await importFromPack("npcs", name);
@@ -546,7 +546,7 @@ describe("npc", () => {
 			// The Modern sheet, locked as text and then with its fields.
 			await onModern(actor);
 			const modern = await checkSheet(actor);
-			expect(modern.constructor.name, `${name} on Modern`).toBe("NpcSheet");
+			expect(modern.constructor.name, `${name} on Modern`).toBe("ModernNpcSheet");
 			expect(modern.element.querySelector(".tab[data-tab=build] input[type=number], .tab[data-tab=build] select"), `${name}'s Stat block locked`).toBe(null);
 			await setEditMode(modern, true);
 			await checkSheet(actor);
@@ -693,4 +693,235 @@ describe("npc", () => {
 		const hitman = await importFromPack("npcs", "Hitman");
 		await expectScrollsUnsquashed(await sheetOn(hitman, "record"), "record", 450);
 	}, SLOW);
+});
+
+/** A roll's card after an act on the sheet, the roll dialog answered with its default. */
+async function rolledFrom(act, what) {
+	const count = game.messages.size;
+	answerDialog(() => undefined);
+	await act();
+	return newMessage(count, (message) => cardState(message), what);
+}
+
+describe("npc file", () => {
+	it("a new NPC opens the NPC file in a world that hasn't chosen, and Classic is one choice away (M207)", async () => {
+		// The harness makes Classic the NPCs' default for the suite's run; this test lifts that and puts it back.
+		const modern = `${SYSTEM_ID}.ModernNpcSheet`;
+		await withDefaultSheet("npc", modern, async () => {
+			const { defaultClass } = foundry.applications.apps.DocumentSheetConfig.getSheetClassesForSubType("Actor", "npc");
+			expect(defaultClass, "the registered default").toBe(modern);
+			const npc = await makeActor("npc", { name: "Smoke Default NPC" });
+			const sheet = await renderSheet(npc);
+			expect(sheet.constructor.name, "a new NPC's sheet").toBe("ModernNpcSheet");
+			expect(editToggle(sheet)?.checked, "a blank NPC opens unlocked").toBe(true);
+			await sheet.close({ animate: false });
+			// Configure Sheet's choice for this NPC alone.
+			await npc.update({ "flags.core.sheetClass": CLASSIC_NPC_SHEET });
+			const classic = await renderSheet(npc);
+			expect(classic.constructor.name, "Classic for this NPC").toBe("ClassicNpcSheet");
+			await classic.close({ animate: false });
+			expect(Object.keys(CONFIG.Actor.sheetClasses.npc).sort(), "Configure Sheet's choices").toEqual([CLASSIC_NPC_SHEET, modern]);
+		});
+	});
+
+	it("an NPC put on Modern opens the NPC file in this browser's look, with four tabs (M203)", async () => {
+		const npc = await onModern(await importFromPack("npcs", "Thug"));
+		await withSetting("agentFileTheme", "paper", async () => {
+			const sheet = await renderSheet(npc);
+			expect(sheet.constructor.name).toBe("ModernNpcSheet");
+			for (const name of ["spycraft-npc-modern", "spycraft-file-sheet", "spycraft-ops", "themed", "theme-light", "spycraft-ops--paper"]) {
+				expect(sheet.element.classList.contains(name), name).toBe(true);
+			}
+			expect(sheet.element.dataset.opsMotion, "the ops motion set").toBeTruthy();
+			expect([...sheet.element.querySelectorAll("nav.spycraft-tab-rail [data-tab]")].map((tab) => tab.dataset.tab), "the tabs").toEqual(["combat", "build", "disposition", "notes"]);
+			expect(sheet.element.classList.contains("spycraft-file--field"), "the card full on the Field tab").toBe(true);
+			await openTab(sheet, "build");
+			expect(sheet.element.classList.contains("spycraft-file--field"), "the card a line on the Stat block tab").toBe(false);
+			// The theme turns the open file without a redraw.
+			const form = sheet.element.querySelector(".tab[data-tab=combat]");
+			await setSetting("agentFileTheme", "terminal");
+			await waitFor(() => sheet.element.classList.contains("theme-dark") && !sheet.element.classList.contains("spycraft-ops--paper"), { message: "the terminal look" });
+			expect(sheet.element.querySelector(".tab[data-tab=combat]"), "no redraw").toBe(form);
+			expectClean(sheet.element, "the NPC file");
+		});
+	});
+
+	it("the rail's meters take +n and -n, the stamp follows the NPC's state, and a save rolls from its tile (M204)", async () => {
+		const hitman = await onModern(await importFromPack("npcs", "Hitman"));
+		const sheet = await renderSheet(hitman);
+		const rail = () => sheet.element.querySelector(".spycraft-file-rail");
+		const vitality = hitman.system.vitality.value;
+		// The Hitman has 5 vitality.
+		change(rail().querySelector("input[name='system.vitality.value']"), "-3");
+		await waitFor(() => hitman.system.vitality.value === vitality - 3, { message: "3 vitality off" });
+		await waitFor(() => rail().querySelector("[role=meter]")?.getAttribute("aria-valuenow") === String(hitman.system.vitality.value), { message: "the meter follows" });
+		const stamp = () => sheet.element.querySelector(".spycraft-file-card__stamp")?.textContent.trim() ?? "";
+		expect(stamp(), "no stamp in good standing").toBe("");
+		await hitman.update(hitman.system.healthUpdate("wounds", 0));
+		await waitFor(() => stamp() === loc("spycraft.agent.file.stamp.critical"), { message: "Critical at 0 wounds" });
+		await hitman.toggleStatusEffect("dead", { active: true });
+		await waitFor(() => stamp() === loc("spycraft.agent.file.stamp.deceased"), { message: "Deceased once dead" });
+		await hitman.toggleStatusEffect("dead", { active: false });
+		const card = await rolledFrom(() => click(sheet.element, ".spycraft-file-rail [data-action=rollSave][data-save=will]"), "the Will save");
+		expect(cardState(card).save, "a save's card").toBeTruthy();
+		for (const on of [false, true]) {
+			await setEditMode(sheet, on);
+			expectNamesOnce(sheet, `the Hitman ${on ? "unlocked" : "locked"}`);
+		}
+		await setEditMode(sheet, false);
+		// A standard NPC's rail has its damage this scene, which takes +3, and no vitality.
+		const thug = await onModern(await importFromPack("npcs", "Thug"));
+		const plain = await renderSheet(thug);
+		const railOf = plain.element.querySelector(".spycraft-file-rail");
+		expect(railOf.querySelector("[name='system.vitality.value']"), "no vitality on a standard NPC").toBe(null);
+		const damage = thug.system.sceneDamage;
+		change(railOf.querySelector("input[name='system.sceneDamage']"), "+3");
+		await waitFor(() => thug.system.sceneDamage === damage + 3, { message: "3 damage this scene" });
+		expectClean(plain.element, "the Thug's file");
+	});
+
+	it("a condition picked on the rail shows there, and an observer's fields are off while Copy stat block works (M204)", async () => {
+		const hitman = await onModern(await importFromPack("npcs", "Hitman"));
+		const sheet = await renderSheet(hitman);
+		const { addStatus } = await import("../../module/actions/conditions.js");
+		await addStatus(hitman, "fatigued", { swap: false });
+		await waitFor(() => sheet.element.querySelector(".spycraft-file-rail [data-condition=fatigued]"), { message: "the condition on the rail" });
+		if (typeof window.smokePlayer !== "function") return;
+		const { OBSERVER } = CONST.DOCUMENT_OWNERSHIP_LEVELS;
+		await hitman.update({ [`ownership.${PLAYER_ID}`]: OBSERVER });
+		await waitFor(() => asPlayer((id) => game.actors.get(id)?.testUserPermission(game.user, "OBSERVER") ?? false, hitman.id), { message: "the player to see the NPC" });
+		const seen = await asPlayer(async (actorId) => {
+			const { renderSheet: render } = await import(`/systems/${game.system.id}/tests/foundry/dom.js`);
+			const file = await render(game.actors.get(actorId));
+			const meter = file.element.querySelector(".spycraft-file-rail input[name='system.vitality.value']");
+			file.changeTab("build", "primary", { force: true });
+			const copy = file.element.querySelector("[data-action=copyStatBlock]");
+			const result = { name: file.constructor.name, meterOff: Boolean(meter?.disabled), copyOn: Boolean(copy && !copy.disabled) };
+			await file.close({ animate: false });
+			return result;
+		}, hitman.id);
+		expect(seen, "the observer's NPC file").toEqual({ name: "ModernNpcSheet", meterOff: true, copyOn: true });
+	});
+
+	it("the Field tab attacks from a weapon row and unarmed, and reloads (M205)", async () => {
+		const { PISTOL } = await import("./helpers.js");
+		await setSetting("npcAmmo", true);
+		try {
+			const hitman = await onModern(await importFromPack("npcs", "Hitman"));
+			const [pistol] = await giveItems(hitman, "weapons", PISTOL);
+			const { npc } = await facingAgent(hitman);
+			const sheet = await sheetOn(npc, "combat");
+			const row = await waitFor(() => sheet.element.querySelector(`.spycraft-weapon-card[data-item-id="${pistol.id}"]`), { message: "the pistol's row" });
+			const card = await rolledFrom(() => click(row, "[data-action=rollAttack]"), "the pistol's attack");
+			expect(cardState(card).attack?.weapon?.id, "the pistol's attack").toBe(pistol.id);
+			const unarmed = await rolledFrom(() => click(sheet.element, ".spycraft-weapon-card--unarmed [data-action=rollAttack]"), "the unarmed attack");
+			expect(cardState(unarmed).attack, "an unarmed attack").toBeTruthy();
+			const reload = await waitFor(() => sheet.element.querySelector(`.spycraft-weapon-card[data-item-id="${pistol.id}"] [data-action=reloadWeapon]`), { message: "Reload" });
+			expect(sheet.element.querySelector(`.spycraft-weapon-card[data-item-id="${pistol.id}"] .spycraft-weapon-card__shots`), "the shots shown").toBeTruthy();
+			expect(reload.disabled, "Reload pressable").toBe(false);
+			expectClean(sheet.element, "the Field tab's attacks");
+		} finally {
+			await setSetting("npcAmmo", false);
+		}
+	});
+
+	it("the Field tab's skills roll by name and pill, filter and search across a redraw, and Knowledge rolls (M205)", async () => {
+		const hitman = await onModern(await importFromPack("npcs", "Hitman"));
+		const sheet = await sheetOn(hitman, "combat");
+		const skills = () => sheet.element.querySelector(".spycraft-field__skills");
+		const skill = hitman.system.skilled[0].skill;
+		const byName = await rolledFrom(() => click(skills(), `.spycraft-skill-name[data-action=rollSkill][data-skill="${skill}"]`), "the skill by name");
+		expect(cardState(byName).skill).toBe(skill);
+		const byPill = await rolledFrom(() => click(skills(), `.spycraft-skills__pills [data-action=rollSkill][data-skill="${skill}"]`), "the skill by its pill");
+		expect(cardState(byPill).skill).toBe(skill);
+		const knowledge = await rolledFrom(() => click(skills(), ".spycraft-skill-name[data-action=rollKnowledge]"), "the Knowledge check");
+		expect(cardState(knowledge).knowledge, "a Knowledge check").toBeTruthy();
+		const shown = () => [...skills().querySelectorAll(".spycraft-list__row[data-search]")].filter((row) => !row.hidden);
+		const available = Object.values(hitman.system.skills).filter((entry) => entry.available).length;
+		expect(shown().length, "All: every skill it can use, and Knowledge").toBe(available + 1);
+		skills().querySelector("[data-skill-filter=skilled]").click();
+		const skilledCount = new Set(hitman.system.skilled.map((entry) => entry.skill)).size;
+		expect(shown().length, "Skilled: its skilled skills, and Knowledge").toBe(skilledCount + 1);
+		const search = skills().querySelector("input[data-skill-search]");
+		search.value = loc(`spycraft.skills.${skill}`).slice(0, 4);
+		search.dispatchEvent(new Event("input", { bubbles: true }));
+		const narrowed = shown().length;
+		expect(narrowed, "the search narrows").toBeLessThanOrEqual(skilledCount + 1);
+		expect(narrowed, "the search keeps the skill").toBeGreaterThan(0);
+		// A redraw keeps both.
+		const stress = hitman.system.stress;
+		await redraw(sheet, () => hitman.update({ "system.stress": stress + 1 }));
+		expect(skills().querySelector("[data-skill-filter=skilled]").getAttribute("aria-pressed"), "Skilled kept").toBe("true");
+		expect(skills().querySelector("input[data-skill-search]").value, "the search kept").toBe(search.value);
+		expect(shown().length, "the rows kept").toBe(narrowed);
+		// An animal makes no Knowledge check.
+		const wolf = await onModern(await importFromPack("npcs", "Wolf"));
+		const animal = await sheetOn(wolf, "combat");
+		expect(animal.element.querySelector("[data-action=rollKnowledge]"), "no Knowledge row on an animal").toBe(null);
+		expectClean(animal.element, "the Wolf's file");
+	});
+
+	it("the Field tab's actions: a feat's stance switches on, a trained animal's command and a feral rage act (M205)", async () => {
+		const { giveFeats } = await import("./helpers.js");
+		const hitman = await onModern(await importFromPack("npcs", "Hitman"));
+		await giveFeats(hitman, ["Vital Points Basics"]);
+		const stance = await waitFor(() => hitman.system.rules.find((rule) => rule.kind === "stance"), { message: "the feat's stance" });
+		const sheet = await sheetOn(hitman, "combat");
+		const toggle = await waitFor(() => sheet.element.querySelector(`.spycraft-file-actions [data-action=featStance][data-ref="${stance.ref}"]`), { message: "the stance's switch" });
+		expect(toggle.getAttribute("aria-pressed")).toBe("false");
+		toggle.click();
+		await waitFor(() => hitman.system.stance === stance.ref, { message: "the stance taken" });
+		await waitFor(() => sheet.element.querySelector(`.spycraft-file-actions [data-action=featStance][data-ref="${stance.ref}"]`)?.getAttribute("aria-pressed") === "true", { message: "the switch on" });
+		// The feral Werewolf's Rage, on its file.
+		const werewolf = await onModern(await importFromPack("npcs", "Werewolf"));
+		const { npc, agentToken, npcToken } = await facingAgent(werewolf);
+		const combat = await fight([agentToken, npcToken]);
+		await combat.startCombat();
+		const feral = await sheetOn(npc, "combat");
+		await click(feral.element, ".spycraft-file-actions [data-action=feral]");
+		await waitFor(() => npc.statuses.has("enraged") && npc.system.feralCombat === combat.id, { message: "the rage, marked for this combat" });
+		await waitFor(() => feral.element.querySelector(".spycraft-file-actions [data-action=feral]")?.disabled, { message: "the button to grey out" });
+		// A trained animal's commands are rows of their own.
+		const wolf = await onModern(await importFromPack("npcs", "Wolf"));
+		await wolf.update({ "system.qualities": [...wolf.system._source.qualities, { key: "guardOnCommand", rank: 1, choice: "" }] });
+		const animal = await sheetOn(wolf, "combat");
+		expect(animal.element.querySelector(".spycraft-file-actions [data-action=command][data-quality=guardOnCommand]"), "the command's row").toBeTruthy();
+	});
+
+	it("the Stat block and Disposition tabs work under the file: Import unlocked only, a disposition chosen, an actor dropped (M206)", async () => {
+		const npc = await onModern(await importFromPack("npcs", "Thug"));
+		const sheet = await sheetOn(npc, "build");
+		await setEditMode(sheet, false);
+		expect(importShown(sheet), "Import hidden locked").toBe(false);
+		expect(sheet.element.querySelector(".tab[data-tab=combat] :is(input, select)[name^='system.grades.']"), "no build fields on the Field tab").toBe(null);
+		await setEditMode(sheet, true);
+		expect(importShown(sheet), "Import shown unlocked").toBe(true);
+		expectNamesOnce(sheet, "the NPC file unlocked");
+		// Motivation and appearance are fields on the Disposition tab alone.
+		for (const name of ["system.motivation", "system.appearance"]) {
+			expect([...sheet.element.querySelectorAll(`[name='${name}']`)].map((field) => field.closest(".tab")?.dataset.tab), name).toEqual(["disposition"]);
+		}
+		await setEditMode(sheet, false);
+		await openTab(sheet, "combat");
+		// An agent dropped on the file joins those the NPC feels about, and the file turns to its Disposition tab.
+		const agent = await makeActor("agent", { name: "Smoke File Ally" });
+		await sheet._onDropActor(new DragEvent("drop"), agent);
+		await waitFor(() => sheet.tabGroups.primary === "disposition", { message: "the Disposition tab" });
+		const select = await waitFor(() => sheet.element.querySelector(`[data-agent-id="${agent.id}"] select[data-disposition]`), { message: "the agent's row" });
+		change(select, "friendly");
+		await waitFor(() => npc.system.dispositionToward(agent.id) === "friendly", { message: "the grade chosen" });
+		expectClean(sheet.element, "the NPC file's Disposition tab");
+	});
+
+	it("an opened quality fold stays open across a redraw (M205)", async () => {
+		const werewolf = await onModern(await importFromPack("npcs", "Werewolf"));
+		const sheet = await sheetOn(werewolf, "combat");
+		const fold = await waitFor(() => sheet.element.querySelector(".tab[data-tab=combat] details[data-keep-open^='quality:']"), { message: "a quality's fold" });
+		const key = fold.dataset.keepOpen;
+		fold.open = true;
+		await waitFor(() => fold.open, { message: "the fold open" });
+		await pause(50);
+		await redraw(sheet, () => werewolf.update({ "system.stress": werewolf.system.stress + 1 }));
+		expect(sheet.element.querySelector(`details[data-keep-open="${key}"]`)?.open, "still open").toBe(true);
+	});
 });

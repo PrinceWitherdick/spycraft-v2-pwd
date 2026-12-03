@@ -36,7 +36,7 @@ import { SIZE_ORDER } from "../rules/gear-codes.js";
 import { TIER_OFFSETS, gradeHealth, gradeNumeral, skillGradeBonus } from "../rules/npc-tables.js";
 import { formatQuality, formatStatBlock } from "../rules/stat-block.js";
 import { REGIONS } from "../rules/talk.js";
-import { SYSTEM_ID, templatePath } from "../system-id.js";
+import { SYSTEM_ID } from "../system-id.js";
 import { RailSheetMixin, actorSheetActions, enrichNotes, healthFormData, interestsFormData, languagesContext, listFormData, typedDeltaFormData } from "./actor-sheets.js";
 import { bindConditionSearch, combatActions, combatContext, sheetTool } from "./combat-context.js";
 import { EditModeMixin } from "./edit-mode.js";
@@ -138,13 +138,12 @@ export function npcStatBlock(actor) {
 }
 
 /**
- * The Modern NPC sheet (p443–454). The Stat block tab builds the NPC the way
- * the book does: grades, attributes, qualities, skilled skills and equipment,
- * with the bonuses each gives at the current Threat Level and the XP
- * reward they add up to. The Combat and Skills tabs roll with the results.
- * Locked, the sheet reads as text; the title bar's edit switch shows its
- * fields. The Classic sheet (ClassicNpcSheet.js) lays the same context out as
- * the book's NPC/Animal Record Sheet.
+ * What both NPC sheets share (p443–454), registered as neither: the context, actions, form handling and drops. The
+ * Stat block tab (npc/build.hbs) builds the NPC the way the book does: grades, attributes, qualities, skilled skills
+ * and equipment, with the bonuses each gives at the current Threat Level and the XP reward they add up to. Locked, a
+ * sheet reads as text; the title bar's edit switch redraws it with its fields. The NPC file (ModernNpcSheet.js, M203)
+ * lays the context out in the agent file's look; the Classic sheet (ClassicNpcSheet.js) as the book's NPC/Animal
+ * Record Sheet. Each declares its own parts and tabs.
  */
 export class NpcSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicationMixin(ActorSheetV2))) {
 	static DEFAULT_OPTIONS = {
@@ -178,30 +177,6 @@ export class NpcSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplication
 			toggleMoved: NpcSheet.#onToggleMoved,
 			...actorSheetActions,
 			...combatActions
-		}
-	};
-
-	static PARTS = {
-		header: { template: templatePath("actor/npc/header.hbs") },
-		tabs: { template: templatePath("actor/tab-rail.hbs") },
-		build: { template: templatePath("actor/npc/build.hbs"), scrollable: [""] },
-		combat: { template: templatePath("actor/npc/combat.hbs"), scrollable: [""] },
-		skills: { template: templatePath("actor/npc/skills.hbs"), scrollable: [""] },
-		disposition: { template: templatePath("actor/npc/disposition.hbs"), scrollable: [""] },
-		notes: { template: templatePath("actor/notes.hbs"), scrollable: [""] }
-	};
-
-	static TABS = {
-		primary: {
-			initial: "combat",
-			labelPrefix: "spycraft.npc.tabs",
-			tabs: [
-				{ id: "combat", icon: "fa-solid fa-crosshairs" },
-				{ id: "skills", icon: "fa-solid fa-list-check" },
-				{ id: "build", icon: "fa-solid fa-sliders" },
-				{ id: "disposition", icon: "fa-solid fa-handshake" },
-				{ id: "notes", icon: "fa-solid fa-book-open" }
-			]
 		}
 	};
 
@@ -371,6 +346,7 @@ export class NpcSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplication
 		const button = (action, label, icon, extra = {}) => ({ action, label, icon, disabled: !owner, ...extra });
 		const name = (key) => qualityLabel(key);
 		const combat = combatantOf(actor)?.combat;
+		const rules = ruleButtons(actor, system.rules ?? []);
 		const buttons = [
 			...Object.keys(PRESENCE_QUALITIES).filter((key) => traits.has(key)).map((key) => button("rollPresence", t("spycraft.npc.play.presence", { quality: name(key) }),
 				"fa-solid fa-ghost", { quality: key, hint: t("spycraft.npc.play.presenceHint", { dc: system.fearDc }) })),
@@ -391,7 +367,7 @@ export class NpcSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplication
 				})] : []),
 			button("spendReputation", t("spycraft.npc.play.reputation"), "fa-solid fa-star-half-stroke", { hint: t("spycraft.npc.reputation.hint") }),
 			// Its feats' stances and actions (module/actions/feat-rules.js).
-			...ruleButtons(actor, system.rules ?? []).map((entry) => button(entry.action, entry.label, entry.icon, {
+			...rules.map((entry) => button(entry.action, entry.label, entry.icon, {
 				ref: entry.ref, hint: entry.active ? `${entry.hint} · ${t("spycraft.featRules.inStance", { stance: entry.label })}` : entry.hint,
 				disabled: !owner || Boolean(entry.disabled)
 			}))
@@ -437,6 +413,9 @@ export class NpcSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplication
 		];
 		return {
 			buttons,
+			// The feats' stances and actions as ruleButtons gave them, whether a stance is on and an action's uses with them,
+			// for the NPC file's Field tab (ModernNpcSheet).
+			rules,
 			dice,
 			lines,
 			alternate: traits.has("alternateIdentity") || system.alternateForm,
@@ -479,7 +458,6 @@ export class NpcSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplication
 			xpHint: system.xp.perScene ? t("spycraft.npc.xpPerScene", { xp: system.xp.total, mission: system.xp.mission })
 				: system.special ? t("spycraft.npc.xpMission", { xp: system.xp.total, mission: system.xp.mission })
 					: t("spycraft.npc.xpLine", { xp: system.xp.total }),
-			damageSave: signed(system.damageSaveTotal),
 			warnings: system.warnings.map(({ key, data = {} }) => t(`spycraft.npc.warnings.${key}`, {
 				...data,
 				quality: data.quality ? qualityLabel(data.quality) : "",
@@ -655,30 +633,30 @@ export class NpcSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplication
 		];
 	}
 
-	/** The numbers the Combat tab leads with. */
+	/** The numbers the Combat tab leads with, each by its key, for the NPC file to split between its rail and Field tab. */
 	#combatStats() {
 		const system = this.actor.system;
-		const stat = (label, value, tooltip) => ({ label, value, tooltip });
+		const stat = (key, label, value, tooltip) => ({ key, label, value, tooltip });
 		const resistances = Object.entries(system.resistanceMap)
 			.map(([type, value]) => `${t(`spycraft.damageTypes.${type}`)} ${value}`).join(", ");
 		return [
-			stat(t("spycraft.agent.defense"), system.defense.total),
-			stat(t("spycraft.agent.initiative"), signed(system.initiative.total)),
-			stat(t("spycraft.agent.melee"), signed(system.attackBonus.melee)),
-			stat(t("spycraft.agent.ranged"), signed(system.attackBonus.ranged)),
-			...(system.special ? [] : [stat(t("spycraft.npc.stats.damageSave"), signed(system.damageSaveTotal))]),
-			...(system.tough ? [stat(t("spycraft.npc.stats.tough"), `${system.toughUsed}/${system.tough}`, t("spycraft.npc.stats.toughUsed", { used: system.toughUsed, tough: system.tough }))] : []),
-			stat(t("spycraft.agent.speed"), t("spycraft.agent.feet", { value: system.speed })),
-			...(system.flightSpeed ? [stat(t("spycraft.npc.stats.flight"), t("spycraft.agent.feet", { value: system.flightSpeed }))] : []),
-			stat(t("spycraft.npc.stats.size"), t(`spycraft.sizes.${system.size}`)),
-			...(system.dr ? [stat(t("spycraft.npc.stats.dr"), system.dr)] : []),
-			...(resistances ? [stat(t("spycraft.npc.stats.resistances"), resistances)] : []),
+			stat("defense", t("spycraft.agent.defense"), system.defense.total),
+			stat("initiative", t("spycraft.agent.initiative"), signed(system.initiative.total)),
+			stat("melee", t("spycraft.agent.melee"), signed(system.attackBonus.melee)),
+			stat("ranged", t("spycraft.agent.ranged"), signed(system.attackBonus.ranged)),
+			...(system.special ? [] : [stat("damageSave", t("spycraft.npc.stats.damageSave"), signed(system.damageSaveTotal))]),
+			...(system.tough ? [stat("tough", t("spycraft.npc.stats.tough"), `${system.toughUsed}/${system.tough}`, t("spycraft.npc.stats.toughUsed", { used: system.toughUsed, tough: system.tough }))] : []),
+			stat("speed", t("spycraft.agent.speed"), t("spycraft.agent.feet", { value: system.speed })),
+			...(system.flightSpeed ? [stat("flight", t("spycraft.npc.stats.flight"), t("spycraft.agent.feet", { value: system.flightSpeed }))] : []),
+			stat("size", t("spycraft.npc.stats.size"), t(`spycraft.sizes.${system.size}`)),
+			...(system.dr ? [stat("dr", t("spycraft.npc.stats.dr"), system.dr)] : []),
+			...(resistances ? [stat("resistances", t("spycraft.npc.stats.resistances"), resistances)] : []),
 			...(system.susceptible.length
-				? [stat(t("spycraft.npc.stats.susceptible"), system.susceptible.map((type) => (DAMAGE_KINDS[type] ? t(`spycraft.damageTypes.${type}`) : type)).join(", "))]
+				? [stat("susceptible", t("spycraft.npc.stats.susceptible"), system.susceptible.map((type) => (DAMAGE_KINDS[type] ? t(`spycraft.damageTypes.${type}`) : type)).join(", "))]
 				: []),
-			stat(t("spycraft.npc.stats.gcDie"), `d${system.gcDie}`),
-			...(system.fearDc ? [stat(t("spycraft.npc.stats.fearDc"), system.fearDc)] : []),
-			...(system.animal ? [stat(t("spycraft.npc.stats.trainingDc"), system.trainingDc)] : [])
+			stat("gcDie", t("spycraft.npc.stats.gcDie"), `d${system.gcDie}`),
+			...(system.fearDc ? [stat("fearDc", t("spycraft.npc.stats.fearDc"), system.fearDc)] : []),
+			...(system.animal ? [stat("trainingDc", t("spycraft.npc.stats.trainingDc"), system.trainingDc)] : [])
 		];
 	}
 

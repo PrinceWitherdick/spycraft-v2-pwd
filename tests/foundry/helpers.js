@@ -208,9 +208,12 @@ export async function closeGameControl(sheet) {
 }
 
 /** Each actor type's Modern sheet, which Configure Sheet offers beside its Classic one. */
-const MODERN_SHEETS = Object.freeze({ agent: "ModernAgentSheet", organization: "OrganizationSheet", npc: "NpcSheet", vehicle: "VehicleSheet" });
+const MODERN_SHEETS = Object.freeze({ agent: "ModernAgentSheet", organization: "OrganizationSheet", npc: "ModernNpcSheet", vehicle: "VehicleSheet" });
 
-/** Put an agent, organization, NPC or vehicle on its Modern sheet (the agent's is the file, M148). */
+/** Each actor type's Classic sheet. */
+const CLASSIC_SHEETS = Object.freeze({ agent: "ClassicAgentSheet", organization: "ClassicOrganizationSheet", npc: "ClassicNpcSheet", vehicle: "ClassicVehicleSheet" });
+
+/** Put an agent, organization, NPC or vehicle on its Modern sheet (the agent's is the file, M148; the NPC's, M203). */
 export async function onModern(actor) {
 	await actor.update({ "flags.core.sheetClass": `${SYSTEM_ID}.${MODERN_SHEETS[actor.type]}` });
 	return actor;
@@ -297,7 +300,9 @@ export function expectPortraitTopLeft(tab) {
 
 /**
  * An actor opens its type's Classic sheet, Configure Sheet offers that and the Modern one, the sheet has these primary
- * tabs, and, when `blank` names the kind of actor, a new, empty one opens with its fields showing.
+ * tabs, and, when `blank` names the kind of actor, a new, empty one opens with its fields showing. Organizations and
+ * vehicles open Classic by default; NPCs open the NPC file (M207), so for an NPC this checks the Classic sheet the suite
+ * makes the world's default for its run (harness.js).
  * @param {Actor} actor An organization, NPC or vehicle.
  * @param {string[]} tabs
  * @param {{ blank?: string }} [options] e.g. "NPC", for "a blank NPC opens unlocked".
@@ -306,8 +311,9 @@ export function expectPortraitTopLeft(tab) {
 export async function expectClassicDefault(actor, tabs, { blank } = {}) {
 	const sheet = await renderSheet(actor);
 	const modern = MODERN_SHEETS[actor.type];
-	expect(sheet.constructor.name, "the default sheet").toBe(`Classic${modern}`);
-	expect(Object.keys(CONFIG.Actor.sheetClasses[actor.type]).sort(), "Configure Sheet's choices").toEqual([`${SYSTEM_ID}.Classic${modern}`, `${SYSTEM_ID}.${modern}`]);
+	const classic = CLASSIC_SHEETS[actor.type];
+	expect(sheet.constructor.name, "the default sheet").toBe(classic);
+	expect(Object.keys(CONFIG.Actor.sheetClasses[actor.type]).sort(), "Configure Sheet's choices").toEqual([`${SYSTEM_ID}.${classic}`, `${SYSTEM_ID}.${modern}`].sort());
 	expect(sheet.constructor.TABS.primary.tabs.map((tab) => tab.id), "its tabs").toEqual(tabs);
 	if (blank) expect(editToggle(sheet)?.checked, `a blank ${blank} opens unlocked`).toBe(true);
 	return sheet;

@@ -229,7 +229,7 @@ import { registerActorPartials } from "./module/sheets/actor-sheets.js";
 import { applyAgentSheetStyle, registerAgentSheetSetting } from "./module/sheets/agent-sheet-style.js";
 import { registerAgentFileThemeSetting } from "./module/sheets/agent-file-theme.js";
 import { GmToolkitSheet } from "./module/sheets/GmToolkitSheet.js";
-import { NpcSheet } from "./module/sheets/NpcSheet.js";
+import { ModernNpcSheet } from "./module/sheets/ModernNpcSheet.js";
 import { OrganizationSheet } from "./module/sheets/OrganizationSheet.js";
 import { registerRestorableWindow, registerSheetRestore, restoreOpenSheets } from "./module/sheets/restore-open-sheets.js";
 import { registerSettingsTabHooks } from "./module/sheets/settings-tab.js";
@@ -332,20 +332,22 @@ Hooks.once("init", () => {
 	};
 
 	const { DocumentSheetConfig } = foundry.applications.apps;
+	// Agents open the agent file (M207); Configure Sheet and the agentSheet setting offer the Classic sheet, the book's
+	// record sheet (module/sheets/agent-sheet-style.js).
 	DocumentSheetConfig.registerSheet(Actor, SYSTEM_ID, ClassicAgentSheet, {
 		types: ["agent"],
-		makeDefault: true,
 		label: "spycraft.agent.sheets.classic"
 	});
-	// Configure Sheet and the agentSheet setting offer Modern too (module/sheets/agent-sheet-style.js).
 	DocumentSheetConfig.registerSheet(Actor, SYSTEM_ID, ModernAgentSheet, {
 		types: ["agent"],
+		makeDefault: true,
 		label: "spycraft.agent.sheets.modern"
 	});
-	// NPCs and animals open the Classic sheet, the book's NPC/Animal Record Sheet (p495); vehicles theirs, after the
-	// record sheet's Vehicle box (p502). Configure Sheet offers Modern for each.
-	DocumentSheetConfig.registerSheet(Actor, SYSTEM_ID, ClassicNpcSheet, { types: ["npc"], makeDefault: true, label: "spycraft.agent.sheets.classic" });
-	DocumentSheetConfig.registerSheet(Actor, SYSTEM_ID, NpcSheet, { types: ["npc"], label: "spycraft.agent.sheets.modern" });
+	// NPCs and animals open the NPC file (M203–M207); Configure Sheet offers the Classic sheet, the book's NPC/Animal Record
+	// Sheet (p495). NpcSheet is the two sheets' shared base, registered as neither. Vehicles open theirs, after the record
+	// sheet's Vehicle box (p502), and Configure Sheet offers Modern.
+	DocumentSheetConfig.registerSheet(Actor, SYSTEM_ID, ClassicNpcSheet, { types: ["npc"], label: "spycraft.agent.sheets.classic" });
+	DocumentSheetConfig.registerSheet(Actor, SYSTEM_ID, ModernNpcSheet, { types: ["npc"], makeDefault: true, label: "spycraft.agent.sheets.modern" });
 	DocumentSheetConfig.registerSheet(Actor, SYSTEM_ID, ClassicVehicleSheet, { types: ["vehicle"], makeDefault: true, label: "spycraft.agent.sheets.classic" });
 	DocumentSheetConfig.registerSheet(Actor, SYSTEM_ID, VehicleSheet, { types: ["vehicle"], label: "spycraft.agent.sheets.modern" });
 	// Organizations open the Classic sheet, the book's Organization Record Worksheet (p496); Configure Sheet offers Modern.

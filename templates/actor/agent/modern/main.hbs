@@ -42,15 +42,8 @@ tab. --}}
 			</div>
 			<section class="spycraft-file-section" aria-label="{{localize 'spycraft.agent.file.attacks'}}">
 				<h2 class="spycraft-file-head" data-tooltip="{{localize 'spycraft.attack.targetHint'}}">{{localize "spycraft.agent.file.attacks"}}</h2>
-				{{!-- A grid: the caption line and each weapon a subgrid of it, so the numbers line up in columns. --}}
 				<ol class="spycraft-list spycraft-weapons">
-					<li class="spycraft-list__head spycraft-weapons__head" aria-hidden="true">
-						<span>{{localize "spycraft.agent.file.weaponStats.weapon"}}</span>
-						<span>{{localize "spycraft.agent.file.weaponStats.attack"}}</span>
-						<span>{{localize "spycraft.agent.file.weaponStats.damage"}}</span>
-						<span>{{localize "spycraft.agent.file.weaponStats.errorThreat"}}</span>
-						<span>{{localize "spycraft.agent.file.weaponStats.range"}}</span>
-					</li>
+					{{> spycraft-file-weapons-head}}
 					{{#each field.weapons}}{{> spycraft-file-weapon}}{{/each}}
 					{{!-- Unarmed, the one attack with no weapon to pick. --}}
 					{{#with field.unarmed}}
@@ -75,15 +68,20 @@ tab. --}}
 				from. One that two give (Witty's and Playboy's charm) is one row with both counts and both names. Once the GC
 				has imported the book, each opens on its source's own words there (each source's under its name when two give
 				it); before that, or where the import didn't find the source, it doesn't open at all. The line holds buttons,
-				so it lies over the fold's summary from outside, as a feat's does on the Abilities tab. A row is pinned by dragging it
+				so it lies over the fold's summary from outside, as a feat's does on the Abilities tab. An action's name is the button
+				that takes it (greyed once spent); a stance's name is words, its switch after them. A row is pinned by dragging it
 				onto the rail, as a skill row or weapon card is, and taken off by the rail's own pin. --}}
 				<ul class="spycraft-list spycraft-file-actions">
 					{{#each field.actions}}
 					<li class="spycraft-file-row spycraft-file-actions__item draggable" data-pin-drag data-pin-kind="{{pinKind}}" data-pin-ref="{{pinRef}}">
 						<div class="spycraft-list__row spycraft-file-row__over">
+							{{#if (eq action "featStance")}}
 							<span class="spycraft-file-actions__label">{{label}}</span>
+							{{else}}
+							<button type="button" class="spycraft-file-row-name spycraft-file-actions__label{{#if active}} spycraft-active{{/if}}" data-action="{{action}}" data-ref="{{ref}}" aria-label="{{label}}: {{useLabel}}"{{#if tooltip}} data-tooltip="{{tooltip}}"{{/if}}{{#if disabled}} disabled{{/if}}>{{label}}</button>
+							{{/if}}
 							<span class="spycraft-file-note spycraft-file-actions__source">{{source}}</span>
-							{{> spycraft-file-action}}
+							{{> spycraft-file-action named=true}}
 							{{!-- The fold's arrow: after the switch or button, ending the row. Its place is kept at rest, and on a
 							row with nothing to open (so every row's control lines up), but it shows only on hover or focus. --}}
 							<span class="spycraft-file-actions__tools">
@@ -129,14 +127,7 @@ tab. --}}
 			</h2>
 			{{!-- Each Career Level's points buy ranks at its own class's prices (p66). Shown in edit mode. --}}
 			{{> spycraft-skill-spending}}
-			{{!-- The filter bar: a search, and Trained or All. Neither submits (ModernAgentSheet#bindSkillFilter). --}}
-			<div class="spycraft-ops__bar spycraft-list-tools">
-				<input type="search" data-skill-search value="{{field.skillSearch}}" placeholder="{{localize 'spycraft.agent.file.findSkill'}}" aria-label="{{localize 'spycraft.agent.file.findSkill'}}" autocomplete="off">
-				<span class="spycraft-file-seg" role="group" aria-label="{{localize 'spycraft.agent.skillsTitle'}}">
-					<button type="button" data-skill-filter="trained" aria-pressed="{{#if (eq field.skillFilter 'trained')}}true{{else}}false{{/if}}" data-tooltip="{{localize 'spycraft.agent.file.trainedHint'}}">{{localize "spycraft.agent.file.trained"}}</button>
-					<button type="button" data-skill-filter="all" aria-pressed="{{#if (eq field.skillFilter 'all')}}true{{else}}false{{/if}}">{{localize "spycraft.agent.file.all"}}</button>
-				</span>
-			</div>
+			{{> spycraft-file-skill-filter kept="trained" keptLabel="spycraft.agent.file.trained" keptHint="spycraft.agent.file.trainedHint" groupLabel="spycraft.agent.skillsTitle"}}
 			<ol class="spycraft-list spycraft-skills">
 				{{!-- Captions for edit mode's cells only: in play the rows stand under the filter bar with none, as the mockup's. --}}
 				<li class="spycraft-list__head spycraft-edit-only" aria-hidden="true">
@@ -173,15 +164,7 @@ tab. --}}
 					<span class="spycraft-list__cell spycraft-list__cell--edit{{#if overMax}} spycraft-hint--bad{{/if}}" data-ranks>{{ranks}}</span>
 					<span class="spycraft-list__cell spycraft-list__cell--edit"><input type="text" inputmode="numeric" data-delta="set" name="system.skills.{{key}}.misc" value="{{misc}}" aria-label="{{label}}: {{localize 'spycraft.agent.misc'}}" autocomplete="off"></span>
 					<span class="spycraft-list__cell spycraft-list__cell--edit spycraft-list__cell--dim">{{resultCap}}</span>
-					{{!-- A pill per key attribute. One is the name's twin, for the pointer, out of the Tab order (the name is the
-					keyboard's); two are a button each, which start the roll dialog on their attribute. --}}
-					<span class="spycraft-list__cell spycraft-skills__pills" data-tooltip="{{bonusTooltip}}">
-						{{#if twoBonuses}}
-						{{#each bonuses}}<button type="button" class="spycraft-file-roll" data-action="rollSkill" data-skill="{{../key}}" data-attribute="{{attribute}}" aria-label="{{../label}} ({{abbr}}) {{total}}"><span class="spycraft-file-roll__cap">{{abbr}}</span>{{total}}</button>{{/each}}
-						{{else}}
-						<button type="button" class="spycraft-file-roll" data-action="rollSkill" data-skill="{{key}}" tabindex="-1" aria-hidden="true">{{bonus}}</button>
-						{{/if}}
-					</span>
+					{{> spycraft-file-skill-pills tooltip=bonusTooltip}}
 				</li>
 				{{#if focuses.length}}
 				{{!-- The focuses known, and which are fortes, as text; they're chosen on the Career tab. The fold has no line of

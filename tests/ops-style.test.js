@@ -12,7 +12,7 @@ const read = (path) => readFileSync(join(ROOT, path), "utf8");
 
 const SHARED = "styles/ops.css";
 /** The stylesheets that draw ops surfaces. */
-const OPS = [SHARED, "styles/intel-phase.css", "styles/intel-files.css", "styles/locator.css", "styles/agent-file.css"].filter((path) => existsSync(join(ROOT, path)));
+const OPS = [SHARED, "styles/intel-phase.css", "styles/intel-files.css", "styles/locator.css", "styles/agent-file.css", "styles/npc-file.css"].filter((path) => existsSync(join(ROOT, path)));
 const GUIDE = "docs/design/ops-style.md";
 
 /** The shared pieces ops.css styles, each by its class. */
@@ -39,6 +39,9 @@ const SHEET_PIECES = [
 	"spycraft-file-roll", "spycraft-file-button", "spycraft-file-switch", "spycraft-file-uses", "spycraft-file-seg", "spycraft-file-band",
 	"spycraft-file-fact", "spycraft-file-cols", "spycraft-file-note", "spycraft-file-warnings"
 ];
+
+/** The NPC file's own pieces (styles/npc-file.css, M203–M207), each named in the guide's "On a sheet". */
+const NPC_PIECES = ["spycraft-npc-file__about", "spycraft-npc-file__toggles", "spycraft-npc-file__pick", "spycraft-npc-file__notes"];
 
 /** The windows and dialogs in the look: each carries the class and core's dark theme. */
 const SURFACES = ["module/apps/IntelPhaseApp.js", "module/actions/briefing.js", "module/apps/LocatorViewer.js", "module/apps/LocationEditor.js"];
@@ -176,7 +179,7 @@ describe("the ops look", () => {
 		for (const piece of PIECES) expect(guide, piece).toContain(`\`${piece}\``);
 	});
 
-	it("styles the agent file's pieces in its own stylesheet, scoped to the sheet, and names each in the guide", () => {
+	it("styles the agent file's pieces in its own stylesheet, scoped to the file sheets, and names each in the guide", () => {
 		const css = read("styles/agent-file.css");
 		const guide = read(GUIDE);
 		for (const piece of SHEET_PIECES) {
@@ -184,7 +187,19 @@ describe("the ops look", () => {
 			expect(guide, piece).toContain(`\`${piece}\``);
 		}
 		for (const { selectors } of rules(css)) {
-			for (const selector of selectors) expect(selector, selector).toMatch(/^\.spycraft-agent-modern(?![\w-])/);
+			for (const selector of selectors) expect(selector, selector).toMatch(/^\.spycraft-file-sheet(?![\w-])/);
+		}
+	});
+
+	it("styles the NPC file's own pieces in its own stylesheet, scoped to the NPC file, and names each in the guide", () => {
+		const css = read("styles/npc-file.css");
+		const guide = read(GUIDE);
+		for (const piece of NPC_PIECES) {
+			expect(css, piece).toMatch(new RegExp(`\\.${piece}(?![\\w-])`));
+			expect(guide, piece).toContain(`\`${piece}\``);
+		}
+		for (const { selectors } of rules(css)) {
+			for (const selector of selectors) expect(selector, selector).toMatch(/^\.spycraft-npc-modern(?![\w-])/);
 		}
 	});
 });

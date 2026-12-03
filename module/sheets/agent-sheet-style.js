@@ -44,12 +44,12 @@ export function registerAgentSheetSetting() {
 
 /**
  * The sheet the world's default names: the one the GC chose in Configure
- * Sheet, or else the one registered as the default (Classic).
+ * Sheet, or else the one registered as the default (Modern, the agent file, M207).
  * @param {Record<string, {cls: Function}>} sheets The agent sheets by id.
  * @returns {Function}
  */
 function worldDefaultSheet(sheets) {
-	return sheets[game.settings.get("core", "sheetClasses")?.Actor?.agent]?.cls ?? ClassicAgentSheet;
+	return sheets[game.settings.get("core", "sheetClasses")?.Actor?.agent]?.cls ?? ModernAgentSheet;
 }
 
 /**

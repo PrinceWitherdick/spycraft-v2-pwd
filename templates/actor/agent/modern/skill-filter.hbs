@@ -1,0 +1,10 @@
+{{!-- The skills list's filter bar, on the agent file's and the NPC file's Field tab: a search, and the kept rows or All.
+Neither submits (file-parts.js bindSkillFilter). Takes `kept` (the filter's value: trained, skilled), `keptLabel` and
+`keptHint` (its button's words and hint) and `groupLabel` (the buttons' group's name), as i18n keys. --}}
+<div class="spycraft-ops__bar spycraft-list-tools">
+	<input type="search" data-skill-search value="{{field.skillSearch}}" placeholder="{{localize 'spycraft.agent.file.findSkill'}}" aria-label="{{localize 'spycraft.agent.file.findSkill'}}" autocomplete="off">
+	<span class="spycraft-file-seg" role="group" aria-label="{{localize groupLabel}}">
+		<button type="button" data-skill-filter="{{kept}}" aria-pressed="{{#if (eq field.skillFilter kept)}}true{{else}}false{{/if}}" data-tooltip="{{localize keptHint}}">{{localize keptLabel}}</button>
+		<button type="button" data-skill-filter="all" aria-pressed="{{#if (eq field.skillFilter 'all')}}true{{else}}false{{/if}}">{{localize "spycraft.agent.file.all"}}</button>
+	</span>
+</div>

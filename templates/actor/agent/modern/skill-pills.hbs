@@ -1,0 +1,10 @@
+{{!-- A skill row's roll pills, on the agent file's and the NPC file's Field tab (file-parts.js skillPills): a pill per key
+attribute. One is the name's twin, for the pointer, out of the Tab order (the name is the keyboard's); two are a button
+each, which start the roll dialog on their attribute. `tooltip` is the cell's hint. --}}
+<span class="spycraft-list__cell spycraft-skills__pills" data-tooltip="{{tooltip}}">
+	{{#if twoBonuses}}
+	{{#each bonuses}}<button type="button" class="spycraft-file-roll" data-action="rollSkill" data-skill="{{../key}}" data-attribute="{{attribute}}" aria-label="{{../label}} ({{abbr}}) {{total}}"><span class="spycraft-file-roll__cap">{{abbr}}</span>{{total}}</button>{{/each}}
+	{{else}}
+	<button type="button" class="spycraft-file-roll" data-action="rollSkill" data-skill="{{key}}" tabindex="-1" aria-hidden="true">{{bonus}}</button>
+	{{/if}}
+</span>

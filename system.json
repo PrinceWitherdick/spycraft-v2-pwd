@@ -30,6 +30,7 @@
     "styles/agent-sheet.css",
     "styles/agent-sheet-sections.css",
     "styles/agent-file.css",
+    "styles/npc-file.css",
     "styles/item-sheets.css",
     "styles/rolls.css",
     "styles/gear.css",

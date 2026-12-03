@@ -308,6 +308,43 @@ export async function sceneWithTokens(entries, { timeout = 10_000 } = {}) {
  */
 const tell = (event) => globalThis.smokeReport?.(event);
 
+/** The sheet the suite opens NPCs on unless a test picks another (M207): the one it was written on. */
+export const CLASSIC_NPC_SHEET = `${SYSTEM_ID}.ClassicNpcSheet`;
+
+/**
+ * Make a sheet the world's default for an actor type, through core's default sheets (applied at once, by the setting's
+ * onChange).
+ * @param {string} type An actor type.
+ * @param {string} sheet The sheet's id ("spycraft-v2-pwd.ClassicNpcSheet").
+ * @returns {Promise<() => Promise<void>>} What puts the world's own back. Core skips an empty value, so it names the
+ *   default there was first (the registered one, if the world had none), then puts the world's own back.
+ */
+export async function setDefaultSheet(type, sheet) {
+	const before = foundry.utils.deepClone(game.settings.get("core", "sheetClasses") ?? {});
+	const { defaultClass } = foundry.applications.apps.DocumentSheetConfig.getSheetClassesForSubType("Actor", type);
+	const set = (value) => game.settings.set("core", "sheetClasses", foundry.utils.mergeObject(foundry.utils.deepClone(before), { Actor: { [type]: value } }));
+	await set(sheet);
+	return async () => {
+		await set(before.Actor?.[type] || defaultClass);
+		await game.settings.set("core", "sheetClasses", before);
+	};
+}
+
+/**
+ * Run a body with a sheet the world's default for an actor type, and put the world's own back.
+ * @param {string} type
+ * @param {string} sheet
+ * @param {() => Promise<unknown>} body
+ */
+export async function withDefaultSheet(type, sheet, body) {
+	const restore = await setDefaultSheet(type, sheet);
+	try {
+		return await body();
+	} finally {
+		await restore();
+	}
+}
+
 /** When the page last heard from the server or spoke to it. */
 let lastTalk = 0;
 /** How long the server must be silent for a test's hooks to have settled, and how long to wait for that. */
@@ -359,6 +396,10 @@ export async function runTests({ grep = null, titles = null, skip = [] } = {}) {
 	// (module/sheets/agent-sheet-style.js). The Classic sheet's tests pick their own.
 	const agentSheet = game.settings.get(SYSTEM_ID, "agentSheet");
 	await game.settings.set(SYSTEM_ID, "agentSheet", "modern");
+	// NPCs open the NPC file in a new world (M207), but the suite was written on the Classic NPC sheet, so it makes
+	// Classic the world's default for its run, through core's default sheets (applied at once, by the setting's
+	// onChange). The NPC file's tests pick it (onModern); a test that changes the world's default puts this back.
+	const restoreNpcSheet = await setDefaultSheet("npc", CLASSIC_NPC_SHEET);
 	// The turn panel opening itself on every turn (M153) would put windows in front of every fight's test; the tests
 	// of it turn it on.
 	const turnPanel = game.settings.get(SYSTEM_ID, "turnPanelOpens");
@@ -390,6 +431,7 @@ export async function runTests({ grep = null, titles = null, skip = [] } = {}) {
 		console.error = consoleError;
 		if (scrolling) await game.settings.set("core", "scrollingStatusText", true);
 		await game.settings.set(SYSTEM_ID, "agentSheet", agentSheet);
+		await restoreNpcSheet();
 		await game.settings.set(SYSTEM_ID, "turnPanelOpens", turnPanel);
 		await game.settings.set(SYSTEM_ID, "conflictAutoAdvance", conflictAuto);
 	}

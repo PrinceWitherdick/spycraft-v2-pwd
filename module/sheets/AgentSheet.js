@@ -49,6 +49,7 @@ import { dossierLists } from "./dossier-context.js";
 import { describeGrant } from "./grant-labels.js";
 import { membershipContext, organizationFormData } from "./membership-context.js";
 import { EditModeMixin } from "./edit-mode.js";
+import { keepDetailsOpen } from "./file-parts.js";
 import { qualityTags } from "./quality-tags.js";
 import { dialogClasses, spycraftDialog } from "../dialogs.js";
 import { featEntry } from "../data-models/agent.js";
@@ -1320,18 +1321,8 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 	/** @override */
 	async _onRender(context, options) {
 		await super._onRender(context, options);
-		for (const details of this.element.querySelectorAll("details[data-keep-open]")) {
-			// One the user opened or closed stays that way; templates draw only the default (the point buy open while invalid).
-			const kept = this.#openDetails.get(details.dataset.keepOpen);
-			if (kept !== undefined) details.open = kept;
-			// Drawing a <details> already open fires a toggle too; only the user's own opening or closing is kept.
-			const drawnOpen = details.open;
-			details.addEventListener("toggle", () => {
-				if (details.open !== drawnOpen || this.#openDetails.has(details.dataset.keepOpen)) {
-					this.#openDetails.set(details.dataset.keepOpen, details.open);
-				}
-			});
-		}
+		// One the user opened or closed stays that way (module/sheets/file-parts.js).
+		keepDetailsOpen(this.element, this.#openDetails);
 		// A class's arrow follows its abilities as they're opened and closed one by one.
 		for (const toggle of this.element.querySelectorAll(".spycraft-abilities-toggle")) {
 			const list = toggle.closest("h3")?.nextElementSibling;

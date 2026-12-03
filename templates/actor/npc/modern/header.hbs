@@ -1,0 +1,43 @@
+{{!-- The NPC's file card (ModernNpcSheet), the agent file's card (agent/modern/header.hbs) for an NPC: the photo clipped
+on, what kind of file it is, the name large, the type, Threat Level and XP reward under it, then the NPC's motivation and
+appearance as typed lines, and a stamp for trouble (deceased; critical at 0 wounds), none otherwise. Edit mode redraws
+the sheet, so the name is words or a field, never both. Then the sheet's warnings, folded to one line. --}}
+<div class="spycraft-agent-top spycraft-file-top">
+	<header class="spycraft-file-card">
+		<figure class="spycraft-file-card__photo">
+			<img class="spycraft-header__img" src="{{actor.img}}" alt="" {{#if editMode}}data-action="editImage" data-edit="img" role="button" tabindex="0" aria-label="{{localize 'spycraft.sheet.editPortrait'}}"{{/if}}>
+		</figure>
+		<div class="spycraft-file-card__lines">
+			<p class="spycraft-file-card__kind">{{file.kind}}</p>
+			{{#if editMode}}
+			<input class="spycraft-header__name" type="text" name="name" value="{{actor.name}}" aria-label="{{localize 'spycraft.sheet.name'}}" autocomplete="off">
+			{{else}}
+			<h2 class="spycraft-file-card__code">{{actor.name}}</h2>
+			{{/if}}
+			<p class="spycraft-file-card__meta spycraft-header__type">
+				{{header.typeLine}} · <span data-tooltip="{{header.levelHint}}">{{header.levelLine}}</span> · <span data-tooltip="{{header.xpHint}}">{{localize "spycraft.npc.file.xpReward"}}</span> <b>{{system.xp.total}}</b>
+			</p>
+			{{#unless editMode}}
+			{{#if file.motivation}}<p class="spycraft-file-card__name spycraft-npc-file__about">{{file.motivation}}</p>{{/if}}
+			{{#if file.appearance}}<p class="spycraft-file-card__name spycraft-npc-file__about">{{file.appearance}}</p>{{/if}}
+			{{/unless}}
+		</div>
+		{{#if file.stamp}}<span class="spycraft-ops__stamp spycraft-file-card__stamp">{{file.stamp}}</span>{{/if}}
+	</header>
+	{{!-- The sheet's warnings, folded to one line that says how many and the first, opened to the whole list and kept that
+	way across redraws. --}}
+	{{#if file.warnings.length}}
+	<details class="spycraft-file-warnings" data-keep-open="warnings">
+		<summary>
+			<i class="fa-solid fa-triangle-exclamation" inert></i>
+			<span class="spycraft-file-warnings__count">{{file.warningsLine}}</span>
+			<span class="spycraft-file-warnings__first">{{file.warnings.[0]}}</span>
+		</summary>
+		<ul class="spycraft-warnings" aria-label="{{localize 'spycraft.npc.warnings.title'}}">
+			{{#each file.warnings}}
+			<li><i class="fa-solid fa-triangle-exclamation" inert></i> {{this}}</li>
+			{{/each}}
+		</ul>
+	</details>
+	{{/if}}
+</div>

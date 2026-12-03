@@ -61,12 +61,17 @@ export async function prepare() {
 	const premades = await game.packs.get(`${ID}.agents`).getDocuments();
 	const agent = async (archetype) => {
 		const source = premades.find((doc) => doc.getFlag(ID, "archetype") === archetype);
-		return Actor.implementation.create({ ...game.actors.fromCompendium(source), ownership: { default: 0, [player.id]: 3 } });
+		// The pictures are of the Classic sheets (their alt text says so); agents open the agent file by default (M207).
+		const data = game.actors.fromCompendium(source);
+		foundry.utils.setProperty(data, "flags.core.sheetClass", `${ID}.ClassicAgentSheet`);
+		return Actor.implementation.create({ ...data, ownership: { default: 0, [player.id]: 3 } });
 	};
 	world.agent = await agent("gentlemanSpy");
 	world.spymaster = await agent("spymaster");
 	world.hitman = await agent("retiredHitman");
 	world.npc = await importFrom("npcs", "Hitman");
+	// Its picture is of the Classic sheet; NPCs open the NPC file by default (M207).
+	await world.npc.update({ "flags.core.sheetClass": `${ID}.ClassicNpcSheet` });
 	world.org = await importFrom("organizations", "Transnational Intelligence Service");
 
 	// A new world draws core's welcome scene first; wait for that, then make ours the active scene

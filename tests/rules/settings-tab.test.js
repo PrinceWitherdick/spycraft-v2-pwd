@@ -56,16 +56,17 @@ describe("the Settings page's groups", () => {
 			const entries = sectionEntries(section);
 			return entries.map((entry, index) => ({ entry, before: entries.slice(0, index) })).filter(({ entry }) => entry.under);
 		});
-		expect(nested.map(({ entry }) => entry.key ?? entry.menu)).toEqual(["offTurnMovesFree", "animationResetMenu", "agentFileTheme"]);
+		// The files' theme isn't under the agents' sheet setting: it themes the NPC file too (M203).
+		expect(nested.map(({ entry }) => entry.key ?? entry.menu)).toEqual(["offTurnMovesFree", "animationResetMenu"]);
 		for (const { entry, before } of nested) expect(before.map((other) => other.key), entry.key ?? entry.menu).toContain(entry.under);
 	});
 });
 
 describe("entryIdle", () => {
 	it("is idle only while the setting it's under holds one of its values", () => {
-		const theme = { under: "agentSheet", offWhen: ["classic"] };
-		expect(entryIdle(theme, "classic")).toBe(true);
-		expect(entryIdle(theme, "modern")).toBe(false);
+		const offTurn = { under: "movementDial", offWhen: ["off"] };
+		expect(entryIdle(offTurn, "off")).toBe(true);
+		expect(entryIdle(offTurn, "by-turn")).toBe(false);
 		expect(entryIdle({ under: "animateOn" }, "attack")).toBe(false);
 	});
 });

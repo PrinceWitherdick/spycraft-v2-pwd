@@ -106,9 +106,9 @@ export const SETTING_GROUPS = Object.freeze([
 		id: "browser",
 		title: "spycraft.settingsTab.groups.browser",
 		sections: [
-			// The look is the Modern sheet's, so it does nothing while this browser opens agents on the Classic one.
+			// The look is the agent file's and the NPC file's (M203), so it counts whichever sheet this browser opens agents on.
 			{ id: "windows", title: "spycraft.settingsTab.sections.windows",
-				items: ["agentSheet", { key: "agentFileTheme", under: "agentSheet", offWhen: ["classic"] }, "restoreOpenSheets", "combatWindowAuto", "turnPanelOpens"] },
+				items: ["agentSheet", "agentFileTheme", "restoreOpenSheets", "combatWindowAuto", "turnPanelOpens"] },
 			{ id: "map", title: "spycraft.settingsTab.sections.onMap", items: ["targetReadout", "vehicleCrewCard"] },
 			{ id: "sound", title: "spycraft.settingsTab.sections.sound", items: ["turnPanelSound", "conflictSound", "briefingSound"] },
 			{ id: "motion", title: "spycraft.settingsTab.sections.motion", items: ["briefingMotion", "effectsMotion"] }

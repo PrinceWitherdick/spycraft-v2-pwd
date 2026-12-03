@@ -337,6 +337,33 @@ describe("a11y", () => {
 		expectKeyboard(views);
 		expectReadable(views);
 	}, LONG);
+
+	// The NPC file (M203–M207): its rail, card, Field, Stat block and Disposition tabs, in each look, in each of Foundry's
+	// schemes, on a special NPC.
+	it("the NPC file's rail, card and tabs", async () => {
+		const { setSetting } = await import("./helpers.js");
+		const npc = await importFromPack("npcs", "Hitman");
+		await classic(npc, "ModernNpcSheet");
+		const views = [];
+		try {
+			for (const look of ["paper", "terminal"]) {
+				await setSetting("agentFileTheme", look);
+				const open = async () => {
+					const sheet = await renderSheet(npc);
+					expect(sheet.element.classList.contains(look === "paper" ? "spycraft-ops--paper" : "theme-dark"), `the sheet in the ${look} look`).toBe(true);
+					return sheet;
+				};
+				views.push(...await auditWindow(`npc-file-${look}`, open, { tabs: ["combat", "build", "disposition"] }));
+				await npc.sheet.close({ animate: false });
+			}
+		} finally {
+			await setSetting("agentFileTheme", "paper");
+		}
+		expectMeasured(views, 2 * SCHEMES.length * 3 * 2);
+		expectKeyboard(views);
+		expectReadable(views);
+	}, LONG);
+
 	it("the rail's tabs and the portrait answer the keyboard", async () => {
 		const agent = await importFromPack("agents");
 		await classic(agent, "ClassicAgentSheet");

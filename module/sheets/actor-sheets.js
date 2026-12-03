@@ -43,6 +43,11 @@ const PARTIALS = Object.freeze({
 	// The agent file's focuses and fortes (its Career tab) and its weapon cards (the Field tab, a vehicle's on Gear).
 	"spycraft-file-focuses": "actor/agent/modern/focuses.hbs",
 	"spycraft-file-weapon": "actor/agent/modern/weapon-card.hbs",
+	// The agent file's and the NPC file's Field tab: a skill row's roll pills, the skills' filter bar and the weapons'
+	// caption line.
+	"spycraft-file-skill-pills": "actor/agent/modern/skill-pills.hbs",
+	"spycraft-file-skill-filter": "actor/agent/modern/skill-filter.hbs",
+	"spycraft-file-weapons-head": "actor/agent/modern/weapons-head.hbs",
 	// A stance or action, on the Field tab's Special Actions and the Abilities tab's rows.
 	"spycraft-file-action": "actor/agent/modern/action-button.hbs",
 	// The toggle that pins a skill, weapon or action to the rail (M153).
@@ -72,8 +77,6 @@ const PARTIALS = Object.freeze({
 	"spycraft-attack-cell": "actor/attack-cell.hbs",
 	"spycraft-combat": "actor/combat.hbs",
 	"spycraft-conditions": "actor/conditions.hbs",
-	// Vitality and wounds, in a special NPC's header (the agent file draws them as meters, modern/rail.hbs).
-	"spycraft-health-stats": "actor/health-stats.hbs",
 	// Dice held apart from the action dice pool, under it on both agent sheets (M85).
 	"spycraft-bonus-dice": "actor/agent/bonus-dice.hbs",
 	"spycraft-injuries": "actor/injuries.hbs",
@@ -91,6 +94,8 @@ const PARTIALS = Object.freeze({
 	// A setting's label, control and hint, on the Settings page and Game Control's Campaign page.
 	"spycraft-setting-row": "actor/setting-row.hbs",
 	"spycraft-file-see-tab": "actor/agent/modern/see-tab.hbs",
+	// A weapon's ledger row on the NPC file's Field tab (M205).
+	"spycraft-npc-file-weapon": "actor/npc/modern/weapon-row.hbs",
 	// A vehicle's driving buttons, its upgrades' buttons and its Defense and hazard hints, on both vehicle sheets.
 	"spycraft-vehicle-motion": "actor/vehicle/motion.hbs",
 	"spycraft-vehicle-devices": "actor/vehicle/devices.hbs",

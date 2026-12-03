@@ -85,7 +85,8 @@ import { BRIEFING_STYLES, CLASSIFICATIONS, STAMPS } from "../module/rules/briefi
 // The agent file's tabs (ModernAgentSheet.TABS, labelPrefix spycraft.agent.fileTabs).
 const AgentFileTabs = ["main", "abilities", "gear", "dossier", "wealth", "career", "notes"];
 const ClassicAgentSheetTabs = ["front", "back", "notes"];
-const NpcSheetTabs = ["combat", "skills", "build", "disposition", "notes"];
+// The NPC file's tabs (ModernNpcSheet, M203).
+const NpcFileTabs = ["combat", "build", "disposition", "notes"];
 const ClassicNpcSheetTabs = ["record", "combat", "build", "disposition", "notes"];
 const ClassicVehicleSheetTabs = ["record", "notes"];
 // The Classic NPC sheet's Record: its category boxes, statistics and Wealth lines (module/sheets/ClassicNpcSheet.js).
@@ -254,7 +255,7 @@ describe("localization", () => {
 		...under("combat.cantPress", PRESS_REFUSALS),
 		...under("save.consequences", SAVE_CONSEQUENCES),
 		...under("settings.initiativeMode", INITIATIVE_MODES),
-		...under("npc.tabs", NpcSheetTabs),
+		...under("npc.fileTabs", NpcFileTabs),
 		...under("npc.classicTabs", ClassicNpcSheetTabs),
 		...under("npc.record", NPC_RECORD),
 		...under("wealth", ["spendingCash", "lifestyle", "possessions"]),
@@ -527,7 +528,7 @@ describe("localization", () => {
 
 	// Quoted keys that name a group of keys, such as a tab label prefix.
 	const prefixes = new Set([
-		"spycraft.agent.classicTabs", "spycraft.agent.fileTabs", "spycraft.npc.tabs", "spycraft.npc.classicTabs", "spycraft.vehicle.classicTabs", "spycraft.damageTypes", "spycraft.npc.terrains", "spycraft.npc.seekTargets",
+		"spycraft.agent.classicTabs", "spycraft.agent.fileTabs", "spycraft.npc.fileTabs", "spycraft.npc.classicTabs", "spycraft.vehicle.classicTabs", "spycraft.damageTypes", "spycraft.npc.terrains", "spycraft.npc.seekTargets",
 		"spycraft.npc.naturalAttacks", "spycraft.conflict.types", "spycraft.conflict.room", "spycraft.conflict.approaches",
 		"spycraft.conflict.access", "spycraft.conflict.posting", "spycraft.conflict.force", "spycraft.conflict.risk", "spycraft.conflict.radius", "spycraft.conflict.authority",
 		"spycraft.conflict.notoriety", "spycraft.conflict.chaseClasses", "spycraft.conflict.modes", "spycraft.conflict.pursuits", "spycraft.organization.tabs", "spycraft.organization.classicTabs",
@@ -585,15 +586,15 @@ describe("localization", () => {
 
 /*
  * The Classic sheets' controls reach the keyboard and a screen reader (C3 of docs/plans/ui-style-audit.md): the agent
- * sheet and its Gear Picks, and the NPC, organization and vehicle worksheets. The Modern agent sheet and Game Control
- * are left out, and so are the Modern vehicle sheet and the Modern NPC and organization sheets' headers, which no Classic
- * sheet draws.
+ * sheet and its Gear Picks, and the NPC, organization and vehicle worksheets. The agent and NPC files and Game Control
+ * are left out (the files take the same rules below), and so are the Modern vehicle sheet and the Modern organization
+ * sheet's header, which no Classic sheet draws.
  */
-const MODERN_ONLY = new Set(["actor/vehicle-sheet.hbs", "actor/npc/header.hbs", "actor/organization/header.hbs"]);
+const MODERN_ONLY = new Set(["actor/vehicle-sheet.hbs", "actor/organization/header.hbs"]);
 const CLASSIC_TEMPLATES = [
 	...templates.filter((file) => {
 		const path = relative(join(root, "templates"), file).replaceAll("\\", "/");
-		return path.startsWith("actor/") && !/^actor\/(agent\/modern|gm-toolkit)\//.test(path) && !MODERN_ONLY.has(path);
+		return path.startsWith("actor/") && !/^actor\/(agent\/modern|npc\/modern|gm-toolkit)\//.test(path) && !MODERN_ONLY.has(path);
 	}),
 	join(root, "templates/apps/gear-picks.hbs")
 ];
@@ -628,12 +629,13 @@ const controlsIn = (files) => files.flatMap((file) => openingTags(readFileSync(f
 /**
  * The agent file's templates (docs/plans/m148-m154-agent-file.md) that its milestones have rewritten, which take the
  * Classic sheets' keyboard and target rules too: every one but the focuses, which keep the Classic Back's markup (the
- * Wealth tab joined them when design A rewrote it). A new template is in unless it's named here.
+ * Wealth tab joined them when design A rewrote it). A new template is in unless it's named here. The NPC file's templates
+ * (actor/npc/modern/, M203) take the same rules.
  */
 const AGENT_FILE_RESTYLED_ONLY = new Set(["focuses.hbs"]);
 const AGENT_FILE_TEMPLATES = templates.filter((file) => {
 	const path = relative(join(root, "templates"), file).replaceAll("\\", "/");
-	return path.startsWith("actor/agent/modern/") && !AGENT_FILE_RESTYLED_ONLY.has(path.slice("actor/agent/modern/".length));
+	return path.startsWith("actor/npc/modern/") || (path.startsWith("actor/agent/modern/") && !AGENT_FILE_RESTYLED_ONLY.has(path.slice("actor/agent/modern/".length)));
 });
 
 /*
@@ -679,7 +681,7 @@ describe.each([
 // entries (M189, M190).
 describe("Actor sheet menus (M189, M190, M192)", () => {
 	it("adds nothing to the NPC, agent or vehicle sheets' title-bar menu", () => {
-		for (const name of ["NpcSheet.js", "ClassicNpcSheet.js", "AgentSheet.js", "ModernAgentSheet.js", "ClassicAgentSheet.js", "VehicleSheet.js", "ClassicVehicleSheet.js"]) {
+		for (const name of ["NpcSheet.js", "ModernNpcSheet.js", "ClassicNpcSheet.js", "AgentSheet.js", "ModernAgentSheet.js", "ClassicAgentSheet.js", "VehicleSheet.js", "ClassicVehicleSheet.js"]) {
 			const source = readFileSync(join(root, "module/sheets", name), "utf8");
 			const message = `${name}: the NPC, agent and vehicle sheets add nothing to the title bar's menu; put it in the sheet`;
 			expect(source, message).not.toMatch(/controls\s*:/);

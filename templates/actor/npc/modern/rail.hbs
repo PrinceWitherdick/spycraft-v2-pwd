@@ -1,0 +1,61 @@
+{{!-- The NPC file's rail (ModernNpcSheet): what the GC needs every round, on every tab, as the agent file's
+(agent/modern/rail.hbs). A special NPC's vitality and wounds, or a standard NPC's damage this scene, then subdual and
+stress, as meters whose fields take "+5" and "-7" (data-delta); Defense, Initiative and Speed, with DR, the Damage save
+and Tough when it has them; the saves, each rolled from its tile; the GC's dice; the conditions held, with a window to
+pick another; and the injuries. All of it is live in play: nothing here waits for edit mode. --}}
+<aside class="spycraft-ops__panel spycraft-file-rail" aria-label="{{localize 'spycraft.npc.file.status'}}">
+	<section class="spycraft-file-section spycraft-file-rail__meters" aria-label="{{localize 'spycraft.agent.file.health'}}">
+		{{#each file.meters.health}}{{> spycraft-file-meter}}{{/each}}
+		<div class="spycraft-file-rail__tracks">
+			{{#each file.meters.tracks}}{{> spycraft-file-meter}}{{/each}}
+		</div>
+	</section>
+
+	<section class="spycraft-file-section" aria-label="{{localize 'spycraft.npc.file.readouts'}}">
+		<div class="spycraft-file-rail__tiles">
+			{{#each file.tiles}}
+			<div class="spycraft-ops__tile">
+				<span class="spycraft-ops__tile-label"><span{{#if tooltip}} data-tooltip="{{tooltip}}"{{/if}}>{{label}}</span></span>
+				<span class="spycraft-ops__tile-value">{{value}}{{#if sub}} <span class="spycraft-ops__tile-sub">{{sub}}</span>{{/if}}</span>
+			</div>
+			{{/each}}
+		</div>
+	</section>
+
+	<section class="spycraft-file-section" aria-label="{{localize 'spycraft.agent.savingThrows'}}">
+		<h2 class="spycraft-file-head">{{localize "spycraft.agent.file.saves"}}</h2>
+		<div class="spycraft-file-rail__saves">
+			{{#each file.saves}}
+			<button type="button" class="spycraft-ops__tile" data-action="rollSave" data-save="{{key}}" aria-label="{{label}} {{total}}" data-tooltip="{{localize 'spycraft.save.roll'}}: {{label}}">
+				<span class="spycraft-ops__tile-label">{{short}}</span>
+				<span class="spycraft-ops__tile-value">{{total}}</span>
+			</button>
+			{{/each}}
+		</div>
+	</section>
+
+	{{!-- The GC's dice on the NPC's healing and Defense, an improvised weapon and a drained level (p64, p335, p342, p349).
+	An NPC has no pool of its own: they spend the GC's. --}}
+	{{#if file.dice.length}}
+	<section class="spycraft-file-section spycraft-dice-tray" aria-label="{{localize 'spycraft.npc.file.gcDice'}}">
+		<h2 class="spycraft-file-head"><span data-tooltip="{{localize 'spycraft.npc.file.gcDiceHint'}}">{{localize "spycraft.npc.file.gcDice"}}</span> <span class="spycraft-file-head__end">{{file.gcDie}}</span></h2>
+		<div class="spycraft-dice-tray__spend" role="group" aria-label="{{localize 'spycraft.npc.play.diceGroup'}}">
+			{{#each file.dice}}
+			<button type="button" class="spycraft-ops__button" data-action="{{action}}"{{#if hint}} data-tooltip="{{hint}}"{{/if}}{{#if disabled}} disabled{{/if}}><i class="{{icon}}" inert></i> {{label}}</button>
+			{{/each}}
+		</div>
+	</section>
+	{{/if}}
+
+	<section class="spycraft-file-section spycraft-file-rail__conditions" aria-label="{{localize 'spycraft.combat.conditions'}}">
+		<h2 class="spycraft-file-head">{{localize "spycraft.combat.conditions"}}</h2>
+		{{> spycraft-conditions noHint=true picker=true}}
+	</section>
+
+	{{!-- Always drawn, unlike the agent file's: the NPC's attribute damage, folded under the injuries, has no other home on
+	this sheet. --}}
+	<section class="spycraft-file-section spycraft-file-rail__injuries" aria-label="{{localize 'spycraft.combat.injuries'}}">
+		<h2 class="spycraft-file-head">{{localize "spycraft.combat.injuries"}}</h2>
+		{{> spycraft-injuries}}
+	</section>
+</aside>

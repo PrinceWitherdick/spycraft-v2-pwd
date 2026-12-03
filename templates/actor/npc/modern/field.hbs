@@ -1,0 +1,172 @@
+{{!-- The NPC file's Field tab (ModernNpcSheet; the agent file's agent/modern/main.hbs for an NPC): the statistics the rail
+doesn't show as one band, the attributes when a quality moves any off its start, then at the left the GC's tools, the
+attacks, the special actions, what's in play and the qualities' reminders, and at the right the skills as one list with
+Knowledge first. Health, Defense, Initiative, Speed, the saves, the GC's dice, conditions and injuries are on the rail
+(rail.hbs); the build on the Stat block tab. --}}
+<section class="tab spycraft-tab {{tabs.combat.cssClass}}" data-tab="combat" data-group="primary">
+	{{#if field.facts.length}}
+	<div class="spycraft-file-band" role="group" aria-label="{{localize 'spycraft.npc.file.facts'}}">
+		{{#each field.facts}}
+		<div class="spycraft-file-fact">
+			<span class="spycraft-file-fact__label"><span{{#if tooltip}} data-tooltip="{{tooltip}}"{{/if}}>{{label}}</span></span>
+			<span class="spycraft-file-fact__value">{{value}}</span>
+		</div>
+		{{/each}}
+	</div>
+	{{/if}}
+	{{#if field.attributes.length}}
+	<ul class="spycraft-file-attrs" aria-label="{{localize 'spycraft.sheet.attributes'}}">
+		{{#each field.attributes}}
+		<li>
+			<div class="spycraft-ops__tile" data-attribute="{{key}}">
+				<span class="spycraft-ops__tile-label"><span{{#if talent}} data-tooltip="{{localize 'spycraft.npc.file.talentShift' shift=talent base=base value=value}}"{{/if}}>{{label}}</span></span>
+				<span class="spycraft-ops__tile-value">{{mod}}</span>
+				<span class="spycraft-ops__tile-sub">{{value}}</span>
+			</div>
+		</li>
+		{{/each}}
+	</ul>
+	{{/if}}
+
+	<div class="spycraft-field">
+		<div class="spycraft-field__column">
+			{{!-- The turn panel in a fight and resting, then what the GC does with the NPC: promote it, cheat fate, spend its
+			Reputation. --}}
+			{{#if field.tools.length}}
+			<div class="spycraft-file-tools" role="group" aria-label="{{localize 'spycraft.agent.toolsGroup'}}">
+				{{#each field.tools}}
+				<button type="button" class="spycraft-ops__button" data-action="{{action}}"{{#if hint}} data-tooltip="{{hint}}"{{/if}}{{#if disabled}} disabled{{/if}}><i class="{{icon}}" inert></i> {{label}}</button>
+				{{/each}}
+			</div>
+			{{/if}}
+
+			<section class="spycraft-file-section" aria-label="{{localize 'spycraft.npc.file.attacks'}}">
+				<h2 class="spycraft-file-head"><span data-tooltip="{{localize 'spycraft.attack.targetHint'}}">{{localize "spycraft.npc.file.attacks"}}</span></h2>
+				<ol class="spycraft-list spycraft-weapons">
+					{{> spycraft-file-weapons-head}}
+					{{#each field.weapons}}{{> spycraft-npc-file-weapon}}{{/each}}
+					{{!-- Unarmed, the one attack with no weapon to pick. --}}
+					<li class="spycraft-weapon-card spycraft-weapon-card--unarmed">
+						<span class="spycraft-weapon-card__title"><span class="spycraft-weapon-card__name"><span class="spycraft-list__name-text" data-tooltip="{{localize 'spycraft.attack.unarmedHint'}}">{{localize "spycraft.attack.unarmed"}}</span></span></span>
+						<span class="spycraft-weapon-card__cell spycraft-weapon-card__cell--attack"><button type="button" class="spycraft-roll spycraft-file-roll" data-action="rollAttack" {{#unless combat.owner}}disabled{{/unless}} data-tooltip="{{localize 'spycraft.attack.roll'}}" aria-label="{{localize 'spycraft.attack.roll'}}: {{localize 'spycraft.attack.unarmed'}} {{field.unarmed}}">{{field.unarmed}}</button></span>
+						<span class="spycraft-weapon-card__cell">—</span>
+						<span class="spycraft-weapon-card__cell">—</span>
+						<span class="spycraft-weapon-card__cell">—</span>
+					</li>
+				</ol>
+			</section>
+
+			{{!-- The NPC's qualities' actions (a presence save, a command, a swarm, a rage) and its feats' stances and actions,
+			one row each: its name, then its control. A feat's is the agent file's (action-button.hbs): a switch for a stance,
+			uses and Use for an action. --}}
+			{{#if field.actions.length}}
+			<section class="spycraft-file-section" aria-label="{{localize 'spycraft.npc.file.actions'}}">
+				<h2 class="spycraft-file-head">{{localize "spycraft.npc.file.actions"}}</h2>
+				<ul class="spycraft-list spycraft-file-actions">
+					{{#each field.actions}}
+					<li class="spycraft-file-row spycraft-file-actions__item">
+						<div class="spycraft-list__row">
+							<span class="spycraft-file-actions__label"><span{{#if tooltip}} data-tooltip="{{tooltip}}"{{/if}}>{{label}}</span></span>
+							{{#if rule}}
+							{{> spycraft-file-action}}
+							{{else}}
+							<button type="button" class="spycraft-file-button spycraft-file-button--ghost spycraft-file-use" data-action="{{action}}"{{#if quality}} data-quality="{{quality}}"{{/if}} aria-label="{{label}}: {{useLabel}}"{{#if disabled}} disabled{{/if}}><span>{{useLabel}}</span></button>
+							{{/if}}
+						</div>
+					</li>
+					{{/each}}
+				</ul>
+			</section>
+			{{/if}}
+
+			{{!-- What the NPC's qualities leave to the GC in play: the toggles, the trainer and riders, a construct's failed saves,
+			then notes on what it can do, and the Reputation it has spent. --}}
+			{{#if (or field.inPlay play.lines.length play.reputation.length)}}
+			<section class="spycraft-file-section spycraft-npc-file__play" aria-label="{{localize 'spycraft.npc.file.inPlay'}}">
+				<h2 class="spycraft-file-head">{{localize "spycraft.npc.file.inPlay"}}</h2>
+				{{#if field.inPlay}}
+				<div class="spycraft-npc-file__toggles">
+					{{#if play.alternate}}
+					<label><input type="checkbox" name="system.alternateForm" {{checked system.alternateForm}}> <span data-tooltip="{{localize 'spycraft.npc.play.alternateFormHint'}}">{{localize "spycraft.npc.play.alternateForm"}}</span></label>
+					{{/if}}
+					{{#if play.camouflaged}}
+					<label><input type="checkbox" name="system.inTerrain" {{checked system.inTerrain}}> <span>{{play.terrainLabel}}</span></label>
+					{{/if}}
+					{{#if play.clumsy}}
+					<label><input type="checkbox" data-action="toggleMoved" {{checked play.moved}} {{#unless play.inCombat}}disabled{{/unless}}> <span data-tooltip="{{localize 'spycraft.npc.play.movedHint'}}">{{localize "spycraft.npc.play.moved"}}</span></label>
+					{{/if}}
+					{{#if play.animal}}
+					<label class="spycraft-npc-file__pick"><span>{{localize "spycraft.npc.play.trainer"}}</span> <select name="system.trainer">{{selectOptions play.agentOptions selected=system.trainer valueAttr="value" labelAttr="label"}}</select></label>
+					<label class="spycraft-npc-file__pick"><span data-tooltip="{{localize 'spycraft.npc.play.riderHint'}}">{{localize "spycraft.npc.play.rider"}}</span> <select name="system.rider" multiple size="{{play.riderRows}}">{{#each play.riderOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+					{{/if}}
+					{{#if play.construct}}
+					<label class="spycraft-npc-file__pick"><span data-tooltip="{{localize 'spycraft.npc.play.failedSavesHint'}}">{{localize "spycraft.npc.play.failedSaves"}}</span>
+						<input type="number" name="system.failedSaves" value="{{system.failedSaves}}" min="0" step="1">
+						<span class="spycraft-file-note">{{play.constructState}}</span>
+					</label>
+					{{/if}}
+				</div>
+				{{/if}}
+				{{#if play.lines.length}}
+				<ul class="spycraft-list spycraft-npc-file__notes">
+					{{#each play.lines}}<li class="spycraft-list__row"><span class="spycraft-file-note">{{this}}</span></li>{{/each}}
+				</ul>
+				{{/if}}
+				{{#if play.reputation.length}}
+				<ul class="spycraft-list spycraft-npc-file__notes">
+					{{#each play.reputation}}
+					<li class="spycraft-list__row" data-index="{{index}}"><span class="spycraft-file-note">{{line}}</span> <button type="button" class="spycraft-icon-button" data-action="deleteReputation" aria-label="{{localize 'spycraft.agent.delete'}}"><i class="fa-solid fa-trash" inert></i></button></li>
+					{{/each}}
+				</ul>
+				{{/if}}
+			</section>
+			{{/if}}
+
+			{{!-- Each quality's reminder of what it does, folded under its name. --}}
+			{{#if field.qualities.length}}
+			<section class="spycraft-file-section" aria-label="{{localize 'spycraft.npc.file.qualities'}}">
+				<h2 class="spycraft-file-head">{{localize "spycraft.npc.file.qualities"}}</h2>
+				<ul class="spycraft-list">
+					{{#each field.qualities}}
+					<li class="spycraft-file-row">
+						<details class="spycraft-file-more" data-keep-open="quality:{{key}}">
+							<summary>{{label}}</summary>
+							<p class="spycraft-list__more">{{hint}}</p>
+						</details>
+					</li>
+					{{/each}}
+				</ul>
+			</section>
+			{{/if}}
+		</div>
+
+		<section class="spycraft-file-section spycraft-field__skills" aria-label="{{localize 'spycraft.npc.file.skills'}}">
+			<h2 class="spycraft-file-head">{{localize "spycraft.npc.file.skills"}}</h2>
+			{{> spycraft-file-skill-filter kept="skilled" keptLabel="spycraft.npc.file.skilled" keptHint="spycraft.npc.file.skilledHint" groupLabel="spycraft.npc.file.skills"}}
+			<ol class="spycraft-list spycraft-skills">
+				{{!-- The Knowledge check, rolled like a skill (p89); an animal makes none. --}}
+				{{#with field.knowledge}}
+				<li class="spycraft-list__row" data-ranked="true" data-search="{{search}}">
+					<span class="spycraft-list__mark spycraft-list__mark--blank"></span>
+					<button type="button" class="spycraft-list__name spycraft-skill-name" data-action="rollKnowledge"><span class="spycraft-list__name-text">{{label}}</span></button>
+					<span class="spycraft-list__cell spycraft-list__cell--dim spycraft-list__cell--attrs">{{localize "spycraft.attributesAbbr.int"}}</span>
+					<span class="spycraft-list__cell spycraft-skills__pills"><button type="button" class="spycraft-file-roll" data-action="rollKnowledge" tabindex="-1" aria-hidden="true">{{total}}</button></span>
+				</li>
+				{{/with}}
+				{{#each field.skills}}
+				<li class="spycraft-list__row{{#if untrained}} spycraft-list__row--dim spycraft-skill--untrained{{/if}}" data-skill-row="{{key}}" data-ranked="{{classSkill}}" data-search="{{search}}">
+					<span class="spycraft-list__mark{{#if classSkill}} spycraft-list__mark--on{{/if}}" role="img"
+						aria-label="{{#if classSkill}}{{localize 'spycraft.npc.skilled'}}{{else}}{{localize 'spycraft.npc.file.notSkilled'}}{{/if}}"
+						{{#if classSkill}}data-tooltip="{{localize 'spycraft.npc.skilled'}}"{{/if}}></span>
+					{{!-- The name rolls the check; its hint is on the words alone. --}}
+					<button type="button" class="spycraft-list__name spycraft-skill-name" data-action="rollSkill" data-skill="{{key}}"><span class="spycraft-list__name-text" data-tooltip="{{hint}}">{{label}}</span></button>
+					{{#if focuses}}<span class="spycraft-file-note">{{focuses}}</span>{{/if}}
+					{{#if lone}}<span class="spycraft-list__cell spycraft-list__cell--dim spycraft-list__cell--attrs" data-tooltip="{{localize 'spycraft.agent.keyAttributes'}}">{{lone.abbr}}</span>{{/if}}
+					{{> spycraft-file-skill-pills}}
+				</li>
+				{{/each}}
+			</ol>
+			<p class="spycraft-file-note" data-skills-none hidden>{{localize "spycraft.npc.file.noSkillsMatch"}}</p>
+		</section>
+	</div>
+</section>

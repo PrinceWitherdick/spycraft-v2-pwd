@@ -1,15 +1,13 @@
 import { isPending } from "../actions/build-review.js";
 import { groupActions } from "../rules/action-groups.js";
-import { applyOpsMotion, bootOps, decodeText } from "../apps/ops/motion.js";
-import { signed, t } from "../i18n.js";
+import { t } from "../i18n.js";
 import { matchesSearch } from "../rules/catalog.js";
-import { fileStamp } from "../rules/file-stamp.js";
 import { meterShare as share } from "../rules/meter.js";
 import { KNOWLEDGE_PIN, PIN_CAP, isPinned, prunePins, togglePin } from "../rules/pins.js";
 import { templatePath } from "../system-id.js";
-import { ALL_THEME_CLASSES, applyAgentFileTheme } from "./agent-file-theme.js";
 import { bindFilterButtons, bindSearchField, watchWidth } from "./actor-sheets.js";
 import { AgentSheet } from "./AgentSheet.js";
+import { bindSkillFilter, FileSheetMixin, fileWeapon, healthMeters, markUses, skillPills, stampLabel, trackMeter } from "./file-parts.js";
 import { carryEntry, pickSourceOptions } from "./gear-labels.js";
 import { chosenLabel } from "./item-facts.js";
 import { carryChanges, nextCarryState } from "../rules/carrying.js";
@@ -17,7 +15,6 @@ import { inventoryEntry } from "../data-models/agent.js";
 import { emptyPickCategory, gearScope, loadZones, picksOverrun } from "../rules/gear-ledger.js";
 import { loadWeightOf } from "../rules/gear.js";
 import { attackKindOf } from "../rules/combat.js";
-import { weaponTypeKey } from "../rules/weapons.js";
 
 /**
  * A vehicle's spec on the Gear list and the Wealth tab's Possessions, in reading order: what it is and holds, how it
@@ -71,29 +68,6 @@ const TRAY_SHAPES = Object.freeze({
 	12: { path: "M10 1.4 18.6 7.6 15.3 17.8H4.7L1.4 7.6Z", pip: 10.3 }
 });
 
-/** Up to this many uses an action draws a dot for each; past it, "n/m". */
-const USE_DOTS = 6;
-
-/**
- * An action button as the file's action control draws it (action-button.hbs): its uses left as dots, and the words on
- * its button, the action's own (the Abilities tab, whose row is its source) or "Use" and "Spent" (the Field tab, whose
- * row names the action).
- * @param {object} button A button from ruleButtons or groupActions, changed in place.
- * @param {{own?: boolean}} [options] Whether the button says the action's name.
- * @returns {object} The button.
- */
-function markUses(button, { own = false } = {}) {
-	const counted = Number.isFinite(button.left) && Number.isFinite(button.max);
-	const dots = counted && button.max > 0 && button.max <= USE_DOTS
-		? Array.from({ length: button.max }, (_, index) => ({ on: index < button.left })) : [];
-	const spent = counted && button.left <= 0 && button.disabled;
-	return Object.assign(button, {
-		dots,
-		usesLabel: counted ? t("spycraft.agent.file.usesLeft", { left: button.left, max: button.max }) : button.uses ?? "",
-		useLabel: own ? button.label : t(spent ? "spycraft.agent.file.spent" : "spycraft.agent.file.use")
-	});
-}
-
 /** @type {{lang: string, format: Intl.ListFormat}|null} Joins an action's sources' names ("Witty and Playboy"), made once per language. */
 let sourceFormat = null;
 
@@ -112,12 +86,12 @@ function sourceList() {
  * are the Field (main), Abilities, Gear, Dossier, Wealth, Career and Notes; the Career and Gear tabs share their
  * panels with the Classic sheet's Back. Its own templates are in templates/actor/agent/modern/.
  */
-export class ModernAgentSheet extends AgentSheet {
-	/** The skills list's filter, "trained" or "all", once the user picks one; until then All (§7). */
-	#skillFilter = null;
-
-	/** What's typed in the skills list's search field, kept across redraws: the field has no name, so it never submits. */
-	#skillSearch = "";
+export class ModernAgentSheet extends FileSheetMixin(AgentSheet, { fieldTab: "main" }) {
+	/**
+	 * The skills list's filter, "trained" or "all", All until the user picks (§7); and what's typed in its search field,
+	 * kept across redraws: the field has no name, so it never submits.
+	 */
+	#skills = { filter: "all", search: "" };
 
 	/** What's typed in the Abilities tab's search field, kept across redraws, as the skills search is. */
 	#abilitySearch = "";
@@ -135,7 +109,8 @@ export class ModernAgentSheet extends AgentSheet {
 	#applyAbilitySearch = null;
 
 	static DEFAULT_OPTIONS = {
-		classes: ["spycraft-agent-modern", "spycraft-ops"],
+		// spycraft-file-sheet scopes styles/agent-file.css, which the NPC file shares (M203).
+		classes: ["spycraft-agent-modern", "spycraft-file-sheet", "spycraft-ops"],
 		position: { width: 920, height: 860 },
 		actions: {
 			togglePin: ModernAgentSheet.#onTogglePin,
@@ -173,34 +148,6 @@ export class ModernAgentSheet extends AgentSheet {
 			]
 		}
 	};
-
-	/**
-	 * The document's sheet theme (core's sheet configuration) is left off: the agent file draws its own light and dark,
-	 * put on as the frame is drawn.
-	 * @override
-	 */
-	_initializeApplicationOptions(options) {
-		options = super._initializeApplicationOptions(options);
-		const own = new Set(["themed", ...ALL_THEME_CLASSES]);
-		options.classes = options.classes.filter((name) => !own.has(name) && !name.startsWith("theme-"));
-		return options;
-	}
-
-	/**
-	 * The window is born in this browser's look; a sheet closed and opened again keeps its options, so each opening
-	 * puts on the look this browser has now.
-	 * @override
-	 */
-	async _renderFrame(options) {
-		const frame = await super._renderFrame(options);
-		applyAgentFileTheme(frame);
-		return frame;
-	}
-
-	/** Put this browser's look on the open window, after the setting changes (module/sheets/agent-file-theme.js). */
-	applyFileTheme() {
-		applyAgentFileTheme(this.element);
-	}
 
 	/** @override */
 	async _prepareContext(options) {
@@ -639,18 +586,9 @@ export class ModernAgentSheet extends AgentSheet {
 		const skills = this.actor.system.skills;
 		const rows = context.skillColumns.flat().map((row) => {
 			const known = focusGroups.get(row.key) ?? [];
-			// A roll pill per key attribute (p89): two show the attribute each is rolled with, and each opens the roll
-			// dialog on it.
-			const bonuses = (skills[row.key]?.bonuses ?? []).map(({ attribute, total }) => ({
-				attribute,
-				abbr: t(`spycraft.attributesAbbr.${attribute}`),
-				total: signed(total)
-			}));
 			return {
 				...row,
-				bonuses,
-				twoBonuses: bonuses.length > 1,
-				lone: bonuses.length === 1 ? bonuses[0] : null,
+				...skillPills(skills[row.key]),
 				ranked: row.ranks > 0,
 				search: row.label.toLocaleLowerCase(game.i18n.lang),
 				bonusTooltip: `${captions.mods} ${row.attributeMods} · ${captions.error} ${row.errorRange} · ${captions.threat} ${row.threatRange}`
@@ -660,8 +598,6 @@ export class ModernAgentSheet extends AgentSheet {
 					: known.length ? t("spycraft.agent.file.focusCountOne") : ""
 			};
 		});
-		// All until the user picks Trained (§7).
-		const filter = this.#skillFilter ?? "all";
 		const kinds = { featStance: "stance", featAction: "action", featMove: "move" };
 		const sources = sourceList();
 		// The actions by where they're from, one that two sources give shown once with both counts (Witty's and Playboy's
@@ -708,8 +644,8 @@ export class ModernAgentSheet extends AgentSheet {
 			}),
 			skills: rows,
 			knowledge: { ...knowledge, search: knowledge.short.toLocaleLowerCase(game.i18n.lang) },
-			skillFilter: filter,
-			skillSearch: this.#skillSearch,
+			skillFilter: this.#skills.filter,
+			skillSearch: this.#skills.search,
 			weapons: context.weapons.map((weapon) => this.#weaponCard(weapon, bases)),
 			// A vehicle's weapons go with it, on the Gear tab.
 			vehicleWeapons: context.vehicleWeapons.map((weapon) => this.#weaponCard(weapon, bases)),
@@ -743,18 +679,9 @@ export class ModernAgentSheet extends AgentSheet {
 		const system = this.actor.items.get(weapon.id)?.system;
 		const kind = attackKindOf(system);
 		const base = ["unarmed", "melee"].includes(kind) ? bases.melee : bases.ranged;
-		const typeKey = weaponTypeKey(system ?? {});
 		return {
-			...weapon,
-			// What kind of weapon it is (Holdout Pistol, Knife), first on the dim line under the name: a model's name alone
-			// doesn't say.
-			weaponType: typeKey ? t(typeKey) : "",
-			errorThreat: weapon.errorThreat ? String(weapon.errorThreat).replace(/\s*\/\s*/g, " / ") : weapon.errorThreat,
-			// The attack pill's words, as the shared attack button's (attack-button.hbs): an explosive's own (set it, build it).
-			rollHint: t(weapon.attackHint),
-			baseHint: base && !weapon.explosive ? `${base.label} ${base.total} = ${base.breakdown}` : "",
-			// Only an explosive's pill shows its icon (set it, build it); a plain attack is its number alone.
-			pillIcon: weapon.explosive ? weapon.attackIcon : ""
+			...fileWeapon(weapon, system),
+			baseHint: base && !weapon.explosive ? `${base.label} ${base.total} = ${base.breakdown}` : ""
 		};
 	}
 
@@ -766,22 +693,8 @@ export class ModernAgentSheet extends AgentSheet {
 	#fileContext(context) {
 		const actor = this.actor;
 		const system = actor.system;
-		const { vitality, wounds } = system;
-		const temp = Math.max(0, vitality.temp ?? 0);
-		// Subdual and stress: thin meters toward the next threshold, quiet at 0 (p341–342).
-		const track = (key, value, next) => ({
-			label: t(`spycraft.combat.${key}`),
-			name: `system.${key}`,
-			delta: "min0",
-			value,
-			max: next,
-			meter: share(value, next),
-			thin: true,
-			amber: true,
-			quiet: !value,
-			tooltip: `${context.combat[key].label}. ${t("spycraft.combat.nextThreshold")}: ${next}`
-		});
-		const lowWounds = wounds.value < wounds.max / 2;
+		// Subdual and stress: their values as the agent's record has them.
+		const track = (key) => trackMeter(key, { ...context.combat[key], value: system[key] });
 		const dice = context.actionDice;
 		const value = system.actionDice.value;
 		const shown = Math.max(dice.start, value);
@@ -805,26 +718,14 @@ export class ModernAgentSheet extends AgentSheet {
 		if (notes) parts.push(notes === 1 ? t("spycraft.agent.file.oneNote") : t("spycraft.agent.file.notes", { count: notes }));
 		return {
 			codeName: system.details.codeName?.trim() || "",
-			stamp: this.#stamp(),
+			stamp: stampLabel(actor, { wounds: system.wounds.value, pending: isPending(actor) }),
 			// The warnings' folded line (header.hbs); amber, not red, when nothing needs fixing.
 			warnings,
 			warningsLine: parts.join(" · "),
 			warningsNotesOnly: !fixes,
 			meters: {
-				health: [
-					// Blood of Heroes' temporary vitality, a second slice past the value (p84).
-					{
-						label: t("spycraft.agent.vitality"), name: "system.vitality.value", delta: "", value: vitality.value, max: vitality.max,
-						meter: share(vitality.value, vitality.max), extra: share(temp, vitality.max), green: true,
-						tooltip: temp ? `${t("spycraft.agent.tempVitality", { value: temp })}. ${t("spycraft.agent.tempVitalityHint")}` : ""
-					},
-					// Wounds turn to the alert colour below half.
-					{
-						label: t("spycraft.agent.wounds"), name: "system.wounds.value", delta: "", value: wounds.value, max: wounds.max,
-						meter: share(wounds.value, wounds.max), amber: !lowWounds, alert: lowWounds
-					}
-				],
-				tracks: [track("subdual", system.subdual, context.combat.subdual.next), track("stress", system.stress, context.combat.stress.next)]
+				health: healthMeters(system),
+				tracks: [track("subdual"), track("stress")]
 			},
 			// Speed's number alone, with its unit small beside it.
 			speed: system.speed,
@@ -844,36 +745,11 @@ export class ModernAgentSheet extends AgentSheet {
 		};
 	}
 
-	/**
-	 * The stamp on the file card (module/rules/file-stamp.js).
-	 * @returns {{label: string, good: boolean}}
-	 */
-	#stamp() {
-		const actor = this.actor;
-		const { key, good } = fileStamp({
-			dead: actor.statuses.has("dead"),
-			wounds: actor.system.wounds.value,
-			pending: isPending(actor),
-			allegiance: actor.system.allegiance
-		});
-		return { label: t(`spycraft.agent.file.stamp.${key}`), good };
-	}
-
-	/** @override */
-	async _onFirstRender(context, options) {
-		await super._onFirstRender(context, options);
-		// The file powers up once as it opens, as the Intel Phase window does, and the code name decodes. Only what's on
-		// screen is put in order: the hidden tabs' panels counted too would keep a tab opened soon after blank for a second.
-		bootOps(this.element, ".spycraft-ops__panel, .spycraft-tab.active .spycraft-panel");
-		decodeText(this.element.querySelector(".spycraft-file-card__code"));
-	}
-
 	/** @override */
 	async _onRender(context, options) {
 		await super._onRender(context, options);
-		applyOpsMotion(this.element);
-		this.#markTab(this.tabGroups.primary);
-		this.#bindSkillFilter(context.field?.skillFilter);
+		// Trained shows the skills with ranks, and any pinned (M153).
+		bindSkillFilter(this.element, this.#skills, (row) => row.dataset.ranked === "true" || row.dataset.pinned === "true");
 		this.#bindAbilitySearch();
 		this.#bindGearFilter(context.kit?.filter);
 		this.#bindGearLines();
@@ -1013,45 +889,9 @@ export class ModernAgentSheet extends AgentSheet {
 	}
 
 
-	/**
-	 * The skills list's filter bar: Trained or All, and the search, which hide rows without a redraw and keep what was
-	 * picked and typed on the sheet across the next one.
-	 * @param {string} [initial]
-	 */
-	#bindSkillFilter(initial) {
-		const list = this.element.querySelector(".spycraft-field__skills");
-		if (!list) return;
-		const search = list.querySelector("input[data-skill-search]");
-		const apply = () => {
-			const filter = this.#skillFilter ?? initial;
-			const text = this.#skillSearch.trim().toLocaleLowerCase(game.i18n.lang);
-			for (const row of list.querySelectorAll(".spycraft-list__row[data-search]")) {
-				// Trained shows the skills with ranks, and any pinned (M153).
-				const trained = row.dataset.ranked === "true" || row.dataset.pinned === "true";
-				row.hidden = (text && !matchesSearch(row.dataset.search, text)) || (filter === "trained" && !trained);
-				// A focus skill's opened focuses go with its row.
-				const more = row.nextElementSibling?.matches(".spycraft-list__focuses") ? row.nextElementSibling : null;
-				if (more) more.hidden = row.hidden;
-			}
-		};
-		bindFilterButtons(list, "skill", this.#skillFilter ?? initial, (choice) => { this.#skillFilter = choice; }, apply);
-		bindSearchField(search, (text) => { this.#skillSearch = text; }, apply);
-		apply();
-	}
-
 	/** @override */
-	changeTab(tab, group, options) {
-		super.changeTab(tab, group, options);
-		if (group === "primary") this.#markTab(tab);
-	}
-
-	/**
-	 * The file card shrinks to a line on every tab but the Field, so the others get its height (a class on the window,
-	 * not a redraw).
-	 * @param {string} tab
-	 */
-	#markTab(tab) {
-		this.element?.classList.toggle("spycraft-file--field", tab === "main");
+	_markTab(tab) {
+		super._markTab(tab);
 		// A warning's note says "See below." in place of its link on the tab it points to (see-tab.hbs).
 		for (const note of this.element?.querySelectorAll(".spycraft-file-warnings__see, .spycraft-file-warnings__here") ?? []) {
 			note.hidden = (note.dataset.tab === tab) === note.classList.contains("spycraft-file-warnings__see");

@@ -18,7 +18,7 @@ import {
 	answerDialog, describe, dialogLog, expect, fromPack, importFromPack, it, makeActor, messagesSince, renderSheet, stage, waitFor
 } from "./harness.js";
 import {
-	agentWithGear, attackFromSheet, cardElement, change, click, clickCard, everyDie, fight, fillNext, flagOf, loc, newMessage, onModern, openWindow, PISTOL, rendered, RIFLE,
+	agentWithGear, attackFromSheet, cardElement, change, click, clickCard, everyDie, fight, fillNext, flagOf, loc, newMessage, openWindow, PISTOL, rendered, RIFLE,
 	setDc, setSetting, setting, tokenOf, tokensDrawn, viewScene, withDice, withSetting
 } from "./helpers.js";
 import { checkSheet, expectClean } from "./sheet-checks.js";
@@ -696,10 +696,10 @@ describe("combat", () => {
 		expectClean(sheet.element, "the agent sheet with conditions");
 	});
 
-	// The NPC sheet's Combat tab draws the conditions with their search box; the agent file lists only those held, with a
-	// window to pick another (templates/actor/agent/modern/rail.hbs).
+	// The Classic NPC sheet's Combat tab draws the conditions with their search box; the agent and NPC files list only those
+	// held, with a window to pick another (templates/actor/agent/modern/rail.hbs, npc/modern/rail.hbs).
 	it("the conditions list shows only held ones until searched, and the search survives a toggle", async () => {
-		const npc = await onModern(await makeActor("npc"));
+		const npc = await makeActor("npc");
 		const sheet = await renderSheet(npc);
 		sheet.changeTab("combat", "primary", { force: true });
 		const shown = () => [...sheet.element.querySelectorAll("li[data-condition-label]:not([hidden]) [data-condition]")].map((button) => button.dataset.condition);

@@ -1,6 +1,6 @@
 {{!-- The agent's file card (ModernAgentSheet): the photo clipped on, the code name large since it's what the table
-calls the agent (the name in its place when there's none), the name, classes and origin under it, and a stamp with the
-agent's state. The names are words in play and fields in edit mode; both are always in the DOM. Then the build offer
+calls the agent (the name in its place when there's none), the name, classes and origin under it, and a stamp for trouble
+(deceased, critical, pending approval), none for an agent in good standing. The names are words in play and fields in edit mode; both are always in the DOM. Then the build offer
 and the sheet's warnings. --}}
 <div class="spycraft-agent-top spycraft-file-top">
 	<header class="spycraft-file-card">
@@ -18,7 +18,7 @@ and the sheet's warnings. --}}
 				{{#if header.levelEarned}}<span class="spycraft-file-card__badge" data-tooltip="{{localize 'spycraft.agent.nextXp'}}: {{header.nextXp}}">{{localize "spycraft.agent.levelEarned"}}</span>{{/if}}
 			</p>
 		</div>
-		<span class="spycraft-ops__stamp spycraft-file-card__stamp{{#if file.stamp.good}} spycraft-file-card__stamp--good{{/if}}">{{file.stamp.label}}</span>
+		{{#if file.stamp}}<span class="spycraft-ops__stamp spycraft-file-card__stamp">{{file.stamp}}</span>{{/if}}
 	</header>
 	{{#if header.build}}
 	<p class="spycraft-build-offer">
