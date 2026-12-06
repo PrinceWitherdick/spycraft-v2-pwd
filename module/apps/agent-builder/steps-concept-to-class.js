@@ -4,7 +4,7 @@ import { archetypeCards } from "../../actions/archetypes.js";
 import { activeCampaign } from "../../actions/campaign.js";
 import { signed, t } from "../../i18n.js";
 import { ARCHETYPE_LEVELS } from "../../rules/archetypes.js";
-import { abilityKey, abilityTitles, tierRules } from "../../rules/classes.js";
+import { abilityKey, abilityTitle, splitAbilities, tierRules } from "../../rules/classes.js";
 import { pointBuyCost } from "../../rules/core-tables.js";
 import { STARTING_LEVELS } from "../../rules/creation.js";
 import { isOpenGrant } from "../../rules/grants.js";
@@ -189,6 +189,28 @@ async function classAbout(app, cls, key) {
 }
 
 /**
+ * Whether the preview's agent holds a class's core ability: only the first base and first expert class give it (p30).
+ * @param {object} app
+ * @param {string} id The class item's id.
+ * @returns {boolean}
+ */
+const holdsCore = (app, id) => Boolean(app.preview.system.classes?.find((cls) => cls.id === id)?.core);
+
+/**
+ * A class table's abilities cell as the builder lists it, capitalized, without a core ability the class doesn't give
+ * this agent (p30; M208).
+ * @param {object} app
+ * @param {Item} item The class.
+ * @param {string} cell
+ * @returns {string}
+ */
+function abilityLine(app, item, cell) {
+	const coreKey = abilityKey(item.system.coreAbility ?? "");
+	const shown = holdsCore(app, item.id) || !coreKey ? splitAbilities(cell) : splitAbilities(cell).filter((entry) => abilityKey(entry) !== coreKey);
+	return shown.map(abilityTitle).join(", ") || "—";
+}
+
+/**
  * The chosen class at a class level: that row of its table, class skills and
  * core ability.
  * @param {string} id
@@ -218,10 +240,11 @@ async function chosenClassContext(app, id, classLevel = 1) {
 			[t("spycraft.agent.wealth"), row.wealth ?? 0],
 			[t("spycraft.builder.gearPicks"), row.gear || "—"]
 		].map(([label, value]) => ({ label, value })),
-		abilities: abilityTitles(row.abilities) || "—",
+		abilities: abilityLine(app, item, row.abilities),
 		classSkills: [...system.classSkills].map((key) => t(`spycraft.skills.${key}`)).sort().join(", "),
 		coreAbility: system.coreAbility,
-		core: Boolean(system.coreAbility),
+		// Only a class that gives this agent its core ability shows it (p30).
+		core: Boolean(system.coreAbility) && holdsCore(app, id),
 		coreDescription: await kit.enrich(`${id}.core`, core?.description)
 	};
 }
@@ -349,7 +372,7 @@ export function reviewContext(app) {
 			const before = kit.before.rows[index]?.value ?? "—";
 			return { ...entry, before, changed: before !== entry.value };
 		}),
-		abilities: item ? (abilityTitles(item.system.rows[row.classLevel - 1]?.abilities) || "—") : "—",
+		abilities: item ? abilityLine(app, item, item.system.rows[row.classLevel - 1]?.abilities) : "—",
 		className: item ? `${item.name} ${row.classLevel}` : "—",
 		nextXp: system.nextLevel.xp == null ? "—" : system.nextLevel.xp.toLocaleString(game.i18n.lang)
 	};

@@ -228,6 +228,17 @@ describe("deriveAgent: levelling", () => {
 		expect(result.classes.find((cls) => cls.id === "analyst").core).toBe(false);
 	});
 
+	it("lists a core ability only on the first base class (p30; M208)", () => {
+		const withCores = Object.fromEntries(Object.entries(CLASSES).map(([id, cls]) => [id, { ...cls, coreAbility: "Opening move" }]));
+		const keys = (result, id) => result.classes.find((cls) => cls.id === id).abilities.map((ability) => ability.key);
+		const second = agent({ classes: withCores, advancement: five("dex") });
+		expect(keys(second, "operator")).toContain("opening move");
+		expect(keys(second, "analyst")).not.toContain("opening move");
+		const analystFirst = agent({ classes: withCores, advancement: [{ class: "analyst", vitality: 0, attribute: "" }, { class: "operator", vitality: 5, attribute: "" }] });
+		expect(keys(analystFirst, "analyst")).toContain("opening move");
+		expect(keys(analystFirst, "operator")).not.toContain("opening move");
+	});
+
 	it("asks for the attribute increase at Level 4", () => {
 		const result = agent({ advancement: five("") });
 		expect(result.warnings.map(({ key }) => key)).toContain("spycraft.warnings.increaseUnchosen");
@@ -724,6 +735,15 @@ describe("deriveAgent: feats as data (module/rules/feat-rules.js)", () => {
 		expect(result.saves.fortitude.total).toBe(plain.saves.fortitude.total + 3);
 		// Fort 3 from Operator 3, and 3 from Great Fortitude.
 		expect(result.vitality.max).toBe(plain.vitality.max + 6);
+	});
+
+	it("counts Great Fortitude in the base save, not as an origin's insight (p176; M208)", () => {
+		const plain = agent();
+		const result = agent({ feats: [greatFortitude] });
+		// Fort 3 from Operator 3, raised by 3.
+		expect(result.saves.fortitude).toMatchObject({ base: 6, insight: 0, total: plain.saves.fortitude.total + 3 });
+		// The Talent's Reflex insight is still insight.
+		expect(result.saves.reflex).toMatchObject({ base: 0, insight: 1 });
 	});
 
 	it("raises the stress thresholds under Iron Will (p176)", () => {

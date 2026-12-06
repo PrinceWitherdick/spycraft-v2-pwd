@@ -398,14 +398,18 @@ function deriveOnce(input, lapsed) {
 	const cores = profile.coreAbilities ? coreAbilityClasses(advancement, (id) => classOf(id)?.tier) : new Set();
 	const classes = Object.entries(input.classes).map(([id, cls]) => {
 		const level = byClass.get(id) ?? 0;
+		const core = cores.has(id);
+		// A class's core ability is held only from the first base class and the first expert class taken (p30), so a
+		// later class's is left out of what it lists, as well as of its rules (M208).
+		const coreKey = abilityKey(cls.coreAbility ?? "");
 		return {
 			id,
 			name: cls.name,
 			tier: cls.tier,
 			level,
-			core: cores.has(id),
+			core,
 			// Each ability's key finds its description on the class (abilityKey).
-			abilities: abilityLevels((cls.table ?? []).slice(0, level))
+			abilities: abilityLevels((cls.table ?? []).slice(0, level)).filter((ability) => core || !coreKey || ability.key !== coreKey)
 		};
 	});
 	// Abilities held from a class's own levels, which a cross-class pick of the same doesn't add again (p42).
@@ -811,8 +815,13 @@ function deriveOnce(input, lapsed) {
 		warnings.push(warning("spycraft.warnings.featsOver", { taken: featsTaken, allowed: feats + fromClasses.temporary }));
 	}
 	const ownedNames = new Set(owned.map((feat) => feat.name.toLowerCase()));
-	const missingOriginFeats = namedOriginFeats.filter((text) => !ownedNames.has(text.toLowerCase()));
+	// A feat the origin names is the Specialty's; one a class ability names (Expert Sharpshooter's, p82) is the class's.
+	const fromOrigin = new Set(originGrants.feats.map((text) => text.toLowerCase()));
+	const missingNamedFeats = namedOriginFeats.filter((text) => !ownedNames.has(text.toLowerCase()));
+	const missingOriginFeats = missingNamedFeats.filter((text) => fromOrigin.has(text.toLowerCase()));
+	const missingClassFeats = missingNamedFeats.filter((text) => !fromOrigin.has(text.toLowerCase()));
 	if (missingOriginFeats.length) warnings.push(warning("spycraft.warnings.originFeatMissing", { names: missingOriginFeats.join(", ") }));
+	if (missingClassFeats.length) warnings.push(warning("spycraft.warnings.classFeatMissing", { names: missingClassFeats.join(", ") }));
 	// Feats a class ability names for one of their options, such as CSI's skill masteries for Examiner (p72, p77).
 	const featOptions = unmetFeatOptions(featGrants, owned);
 	if (featOptions.length) {
@@ -836,6 +845,9 @@ function deriveOnce(input, lapsed) {
 	// Feats' and abilities' rules, their formulas worked out with the agent's numbers, and what they add to the
 	// derived numbers whatever the roll (Toughness's vitality, Armor Basics with its armor type).
 	const featOnly = totalGrants(featGrants, careerLevel, { scores: bought });
+	// Great Fortitude, Lightning Reflexes and Iron Will raise the base save itself (p176), so their bonus is the base's,
+	// not an origin's insight (M208).
+	const saveBase = Object.fromEntries(["fortitude", "reflex", "will"].map((key) => [key, (totals[key] ?? 0) + (featOnly.bonus[key] ?? 0)]));
 	const rules = resolveSourceRules(expanded, {
 		careerLevel,
 		markValue: input.markValues ?? {},
@@ -846,7 +858,7 @@ function deriveOnce(input, lapsed) {
 		bab: totals.bab,
 		bdb: totals.defense,
 		// A save's base bonus: the classes', and what feats add to it (Great Fortitude, p176).
-		base: Object.fromEntries(["fortitude", "reflex", "will"].map((key) => [key, (totals[key] ?? 0) + (featOnly.bonus[key] ?? 0)])),
+		base: saveBase,
 		featCount: featCountByTree(input.feats),
 		// The Lifestyle appearance modifier (Bloodstain Resistant, p203) and the action dice held (The Dice are Hot, p191).
 		appearance: lifestyle.appearance,
@@ -987,7 +999,7 @@ function deriveOnce(input, lapsed) {
 			resistances, armorType: protection.armorType, helmet: protection.helmet, calledShotDr: protection.calledShotDr
 		}),
 		// The armor check penalty applies to every Reflex save (p225).
-		saves: saveParts({ base: totals, mod, insight: ruleInsight, conditions, armor: { reflex: armorAcp } }),
+		saves: saveParts({ base: saveBase, mod, insight: (key) => ruleInsight(key) - (featOnly.bonus[key] ?? 0), conditions, armor: { reflex: armorAcp } }),
 		defense: defenseParts({
 			classBonus: totals.defense, dexMod: mod("dex"), origin: grants.defense + fromRules("defense"), armor: armorDefense, conditions, size: sizeMod,
 			dodge: fromRules("dodge"),
@@ -1202,18 +1214,17 @@ function ruleSources(input, idle, proficiencies = input.proficiencies ?? []) {
  * A class's abilities as rule sources (module/rules/feat-rules.js): each
  * ability up to its level, with its legacy stage (p31) and the options picked.
  * @param {object} input deriveAgent's.
- * @param {{id: string, name: string, level: number, core: boolean, abilities: object[]}} cls deriveAgent's, with its abilities held.
+ * @param {{id: string, name: string, level: number, abilities: object[]}} cls deriveAgent's, with its abilities held.
  * @param {object} legacy legacyAbilities's.
  * @param {Set<string>} [native] Cross-class keys of the abilities held from classes' own levels (heldAbilities).
  * @param {Set<string>} [folded] Cross-class picks counted in a legacy ability held already (heldAbilities).
  * @returns {import("./feat-rules.js").RuleSource[]}
  */
-function classAbilitySources(input, { id, name, level, core, abilities }, legacy, native = new Set(), folded = new Set()) {
+function classAbilitySources(input, { id, name, level, abilities }, legacy, native = new Set(), folded = new Set()) {
 	const source = input.classes[id];
-	// A class's core ability counts only from the first base class and the first expert class taken (p30).
-	const coreKey = abilityKey(source.coreAbility ?? "");
+	// `abilities` leaves out a core ability the class doesn't give (p30; deriveAgent's classes).
 	return heldAbilities({
-		classes: [{ id, name, level, table: source.table ?? [], abilities: abilities.filter((ability) => core || !coreKey || ability.key !== coreKey) }],
+		classes: [{ id, name, level, table: source.table ?? [], abilities }],
 		sources: { [id]: source.abilities ?? [] },
 		legacy,
 		picks: { [id]: source.picks ?? [] },

@@ -103,11 +103,12 @@ export function missionPickState(actor) {
 		},
 		status: () => [
 			...picks.categories.filter((entry) => entry.class || entry.spent).map((entry) => ({
-				label: t("spycraft.intelPhase.categoryLine", { category: categoryLabel(entry.key), left: pickRoom(picks, entry.key).class, class: entry.class }),
+				// Used of the class's own, as the sidebar's "Picks used" heading reads (M208): what the Charisma picks took is theirs.
+				label: t("spycraft.intelPhase.categoryLine", { category: categoryLabel(entry.key), used: entry.spent - (entry.charisma ?? 0), class: entry.class }),
 				over: entry.over > 0
 			})),
 			...(picks.charisma.bonus ? [{
-				label: t("spycraft.intelPhase.charismaLine", { left: Math.max(0, picks.charisma.bonus - picks.charisma.used), bonus: picks.charisma.bonus }),
+				label: t("spycraft.intelPhase.charismaLine", { used: picks.charisma.used, bonus: picks.charisma.bonus }),
 				over: false
 			}] : []),
 			{ label: t("spycraft.loadout.total", picks.total), over: picks.total.spent > picks.total.allowed },

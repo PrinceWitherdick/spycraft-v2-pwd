@@ -13,7 +13,7 @@ import { cardState } from "../../module/chat/check-card.js";
 import { SKILLS } from "../../module/config.js";
 import { signed } from "../../module/i18n.js";
 import {
-	answerDialog, createInOrder, describe, expect, fromPack, giveItems, importFromPack, it, lastCard, makeActor, renderSheet, sceneWithTokens, stage, waitFor
+	answerDialog, createInOrder, describe, dialogLog, expect, fromPack, giveItems, importFromPack, it, lastCard, makeActor, renderSheet, sceneWithTokens, stage, waitFor
 } from "./harness.js";
 import {
 	BUY, boughtAttributes, change, click, fillNext, find, flagOf, giveFeats, loc, newMessage, openTab, openWindow, pause, redraw, setEditMode, setSetting, warningKeys
@@ -169,8 +169,15 @@ describe("agent", () => {
 		await redraw(sheet, () => find(sheet, "[data-action=rollVitality][data-index='1']").click());
 		expect(game.messages.size).toBe(messages + 1);
 
-		// Ranks bought at level 4 go with it.
+		// Ranks bought at level 4 go with it, once the player says yes; no leaves the level alone (M208).
 		await actor.update({ "system.skills.athletics.bought": [4, 1, 0, 1] });
+		const asked = dialogLog.length;
+		answerDialog(() => "no");
+		find(sheet, "[data-action=loseLevel]").click();
+		await waitFor(() => dialogLog.length > asked && dialogLog.at(-1).answered, { message: "the Undo's question, answered no" });
+		await pause();
+		expect(actor.system._source.advancement).toHaveLength(4);
+		answerDialog(() => "yes");
 		await redraw(sheet, () => find(sheet, "[data-action=loseLevel]").click());
 		expect(actor.system.careerLevel).toBe(3);
 		expect(actor.system._source.skills.athletics.bought).toEqual([4, 1, 0]);

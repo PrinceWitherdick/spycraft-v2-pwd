@@ -57,8 +57,12 @@ describe("splitAbilities", () => {
 
 describe("abilityTitle", () => {
 	it.each([
-		["Fortunes of war II", "Fortunes Of War II"],
-		["One in a million 1/session", "One In A Million 1/session"],
+		["Fortunes of war II", "Fortunes of War II"],
+		["One in a million 1/session", "One in a Million 1/session"],
+		["The world is not enough", "The World Is Not Enough"],
+		["In the zone", "In the Zone"],
+		["Fight on", "Fight On"],
+		["Shortest way to the heart", "Shortest Way to the Heart"],
 		["Portable cover (1/4 cover)", "Portable Cover (1/4 cover)"],
 		["Two-faced", "Two-Faced"],
 		["\"Any time, any place\"", "\"Any Time, Any Place\""],

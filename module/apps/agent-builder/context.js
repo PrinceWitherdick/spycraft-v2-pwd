@@ -139,9 +139,14 @@ function archetypeContext(app) {
 	const archetype = archetypeByKey(app.draft.archetype);
 	if (!archetype) return null;
 	const name = t(`spycraft.archetypes.${archetype.key}.name`);
+	// Past the plan's last level (Level 10), the level is the player's own (M208).
+	const pastPlan = app.mode === "level" && (app.draft.level ?? 0) > archetype.classes.length;
+	const line = pastPlan
+		? t("spycraft.archetypes.pastPlan", { name, level: archetype.classes.length })
+		: t(app.mode === "level" ? "spycraft.archetypes.followingLevel" : "spycraft.archetypes.following", { name });
 	return {
 		icon: archetype.icon,
-		line: t(app.mode === "level" ? "spycraft.archetypes.followingLevel" : "spycraft.archetypes.following", { name }),
+		line,
 		notes: kit.archetypeNotes.map((entry) => t(entry.key, entry.data))
 	};
 }

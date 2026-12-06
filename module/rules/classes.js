@@ -279,17 +279,31 @@ export function optionsForSlot(ability, chosen, slot) {
 	return options.filter(({ key }) => key === chosen[slot] || (taken[key] ?? 0) < allowed(key));
 }
 
+/** Short words a title keeps in lower case unless first or last: "Fortunes of War", "One in a Million", "Fight On". */
+const TITLE_SMALL_WORDS = new Set(["a", "an", "and", "at", "by", "for", "in", "of", "on", "or", "the", "to"]);
+
 /**
  * A class ability's name with each word capitalized, as sheets show it: the
- * tables print "Fight on, fortunes of war II". A bracketed note and a
+ * tables print "Fight on, fortunes of war II". Short words stay lower case
+ * unless first or last ("Fortunes of War II", "Fight On"). A bracketed note and a
  * "1/session" stay as they are: "Portable Cover (1/4 cover)".
  * @param {string} entry
  * @returns {string}
  */
 export function abilityTitle(entry) {
-	return String(entry ?? "").replace(/\([^)]*\)|[^()]+/g, (part) => (part.startsWith("(")
+	const text = String(entry ?? "");
+	return text.replace(/\([^)]*\)|[^()]+/g, (part, at) => (part.startsWith("(")
 		? part
-		: part.replace(/(^|[\s\-–])([“"'‘’]*)(\p{Ll})/gu, (_match, before, quote, letter) => `${before}${quote}${letter.toUpperCase()}`)));
+		: part.replace(/(^|[\s\-–])([“"'‘’]*)(\p{Ll})(\p{L}*)/gu, (match, before, quote, letter, rest, offset) => {
+			// Neither the first word nor the last, as the packs' names have it ("Fight On"): the last is followed by
+			// nothing but a stage numeral, uses or a bracketed note.
+			const start = at + offset + before.length;
+			const after = text.slice(start + quote.length + 1 + rest.length).replace(/\([^)]*\)/g, "").replace(/\d+\/\p{L}+/gu, "")
+				.replace(/\b[IVX]+\b/g, "");
+			const inside = /\p{L}/u.test(text.slice(0, start)) && /\p{L}/u.test(after);
+			const small = inside && before.trim() === "" && !quote && TITLE_SMALL_WORDS.has(letter + rest);
+			return small ? match : `${before}${quote}${letter.toUpperCase()}${rest}`;
+		})));
 }
 
 /**

@@ -147,6 +147,12 @@ const CLASSES = {
 	plain: {
 		name: "Plain", tier: "base", vitalityDie: 10, skillPoints: 6, proficiencies: 4,
 		classSkills: ["notice"], table: table(20)
+	},
+	// An ability that names a feat, as Expert Sharpshooter does (p82).
+	marksman: {
+		name: "Marksman", tier: "base", vitalityDie: 10, skillPoints: 4, proficiencies: 5,
+		classSkills: ["notice"], table: table(20, { 1: "Steady aim" }),
+		abilities: [{ name: "Steady Aim", grants: [{ type: "feat", text: "Gift" }] }]
 	}
 };
 
@@ -206,6 +212,18 @@ describe("deriveAgent: feats at creation", () => {
 		// The Specialty's named feat is counted in the allowance, so it counts as taken however it's marked.
 		const origin = build({ grants: [{ type: "feat", text: "Gift" }], feats: [feat("One"), named] });
 		expect(origin.allowances.feats).toMatchObject({ allowed: 2, taken: 2 });
+	});
+
+	it("calls a feat a class ability names the class's, not the Specialty's (M208)", () => {
+		const result = build({ cls: "marksman" });
+		expect(result.warnings).toContainEqual({ key: "spycraft.warnings.classFeatMissing", data: { names: "Gift" } });
+		expect(has(result, "originFeatMissing")).toBe(false);
+		expect(has(build({ cls: "marksman", feats: [{ ...feat("Gift"), waived: true }] }), "classFeatMissing")).toBe(false);
+		// Both at once: each under its own.
+		const both = build({ cls: "marksman", grants: [{ type: "feat", text: "Advisor" }] });
+		expect(both.warnings).toContainEqual({ key: "spycraft.warnings.originFeatMissing", data: { names: "Advisor" } });
+		expect(both.warnings).toContainEqual({ key: "spycraft.warnings.classFeatMissing", data: { names: "Gift" } });
+		expect(WARNING_STEPS.classFeatMissing).toBe("feats");
 	});
 
 	it("leaves an 'any' feat to its tree", () => {

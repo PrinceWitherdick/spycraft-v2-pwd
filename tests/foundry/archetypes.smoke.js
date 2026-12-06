@@ -13,7 +13,7 @@ import { answerDialog, describe, expect, it, makeActor, renderSheet, sweep, wait
 import { BUILDING, builderWindow, change, click, find, redraw, setSetting, setting } from "./helpers.js";
 import { expectClean } from "./sheet-checks.js";
 import { ARCHETYPE_FLAG, applyMissionKit } from "../../module/actions/archetypes.js";
-import { LEVELS_APPLIED_HOOK, windowId } from "../../module/apps/AgentBuilder.js";
+import { AgentBuilder, LEVELS_APPLIED_HOOK, windowId } from "../../module/apps/AgentBuilder.js";
 import { ARCHETYPES, archetypeByKey } from "../../module/archetypes/index.js";
 import { WARNING_STEPS } from "../../module/rules/creation.js";
 import { SETTINGS } from "../../module/settings.js";
@@ -195,6 +195,15 @@ describe("archetypes", () => {
 				// Feats have their options, and what the agent carries is a light load.
 				const keys = actor.system.warnings.map((warning) => warning.key.split(".").at(-1));
 				expect(keys.filter((warningKey) => ["featChoice", "featOptionNamed", "encumbered"].includes(warningKey))).toEqual([]);
+
+				// Level 11 is past the plan, and the window says so (M208).
+				await actor.update({ "system.xp": 200_000 });
+				AgentBuilder.open(actor, { mode: "level" });
+				const eleventh = await builderWindow(windowId(actor, "level"));
+				expect(eleventh.draft.level).toBe(11);
+				const name = game.i18n.localize(`spycraft.archetypes.${key}.name`);
+				expect(eleventh.element.textContent).toContain(game.i18n.format("spycraft.archetypes.pastPlan", { name, level: 10 }));
+				await eleventh.close();
 			} finally {
 				await setSetting(SETTINGS.startingLevel, before);
 			}

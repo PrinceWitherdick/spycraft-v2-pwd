@@ -792,6 +792,10 @@ describe("level mode", () => {
 		await redraw(builder, () => card("Scout").querySelector("[data-action=chooseLevelClass]").click());
 		const scout = builder.draft.items.find((item) => item.type === "class" && item.name === "Scout");
 		expect(builder.draft.system.advancement.at(-1).class).toBe(scout._id);
+		// A second base class gives no core ability (p30; M208): Scout 1's line has Stalker but not Trailblazer.
+		const line = await waitFor(() => [...builder.element.querySelectorAll("p")].find((entry) => entry.textContent.includes("Stalker")), { message: "the Scout's abilities line" });
+		expect(line.textContent).not.toContain("Trailblazer");
+		expect(builder.element.querySelector(".spycraft-builder__core"), "no Core block").toBeNull();
 		await redraw(builder, () => card("Soldier").querySelector("[data-action=chooseLevelClass]").click());
 		expect(builder.draft.system.advancement.at(-1).class).toBe(soldier.id);
 		expect(builder.draft.items.some((item) => item.name === "Scout")).toBe(false);

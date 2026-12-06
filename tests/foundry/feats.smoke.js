@@ -6,6 +6,7 @@
 import { rollKnowledgeCheck, rollSkillCheck } from "../../module/actions/check.js";
 import { enterStance, forceHitSaves, rollRules, rollerContext, syncRules, useFeatAction } from "../../module/actions/feat-rules.js";
 import { rollAttack } from "../../module/actions/attack.js";
+import { saveParts } from "../../module/actions/save.js";
 import { addStatus } from "../../module/actions/conditions.js";
 import { boost, cardState } from "../../module/chat/check-card.js";
 import { suggestedLead } from "../../module/actions/conflict.js";
@@ -91,6 +92,16 @@ describe("feats", () => {
 		await feat.update({ "system.choice": "moderate" });
 		await waitFor(() => !agent.system.warnings.some((warning) => warning.key === "spycraft.warnings.featChoice"), { message: "the warning to go" });
 		expectClean(sheet.element, "the feat's sheet");
+	});
+
+	it("puts Great Fortitude's +3 in the base save, with no Origin line on the card (p176; M208)", async () => {
+		const agent = await makeAgent();
+		const before = agent.system.saves.fortitude;
+		await giveFeats(agent, ["Great Fortitude"]);
+		await waitFor(() => agent.system.saves.fortitude.total === before.total + 3, { message: "Great Fortitude's +3" });
+		expect(agent.system.saves.fortitude).toMatchObject({ base: before.base + 3, insight: before.insight });
+		const parts = saveParts(agent, "fortitude");
+		expect(parts.find((part) => part.label === "insight").value, "no Origin line").toBe(0);
 	});
 
 	it("offers Weapon Focus only the agent's proficiencies, never Unarmed (p178; M208)", async () => {
