@@ -123,7 +123,16 @@ async function finish(app) {
 		if (!confirmed) return;
 	}
 	// A player's build is written as the GC's is, with no approval to wait for; the GC looks the sheet over later.
-	const actor = await commit(app);
+	let actor;
+	try {
+		actor = await commit(app);
+	} catch (error) {
+		// The player has been warned, and the build is kept to finish again.
+		if (!(error instanceof AgentNotCreated)) throw error;
+		// Unless the GM's client made the agent after all and cleared the draft: nothing is left here to finish.
+		if (app.user && !app.constructor.hasDraft(app.user)) await app.close({ discard: true });
+		return;
+	}
 	// A Discredited Subplot taken in the builder costs its fall now, from the starting standing (p57; M139).
 	if (!levelMode) await chargeBuiltDiscredited(actor);
 	await app.close();
@@ -229,22 +238,26 @@ async function createAgent(app) {
 	const portrait = await portraitPath(app);
 	if (portrait) Object.assign(data, { img: portrait, prototypeToken: { texture: { src: portrait } } });
 	if (game.user.isGM || game.user.can("ACTOR_CREATE")) return makeAgent(data, app.user);
+	// The GM's client makes an agent only for a user with a build kept, and a build that isn't made stays kept. Finish
+	// stops the debounced save, so one changed and finished at once is kept here first.
+	if (!app.constructor.hasDraft(app.user)) await app.user.setFlag(SYSTEM_ID, DRAFT_FLAG, JSON.stringify(serialize(app)));
 	const gm = game.users.activeGM;
 	if (!gm) {
 		warn("spycraft.builder.noGM");
-		throw new Error("No GM is logged in to create the agent.");
+		throw new AgentNotCreated("No GM is logged in to create the agent.");
 	}
 	let id;
 	try {
-		id = await gm.query(CREATE_QUERY, { data }, { timeout: CREATE_TIMEOUT });
+		id = await gm.query(CREATE_QUERY, { data, token: createToken(app) }, { timeout: CREATE_TIMEOUT });
 	} catch (error) {
+		console.error(error);
 		warn("spycraft.builder.createFailed");
-		throw error;
+		throw new AgentNotCreated("The GM's client didn't answer.");
 	}
 	const actor = game.actors.get(id);
 	if (actor) return actor;
 	warn("spycraft.builder.createFailed");
-	throw new Error("The GM's client didn't create the agent.");
+	throw new AgentNotCreated("The GM's client didn't create the agent.");
 }
 
 /** The query a player's Finish sends the active GM when Foundry doesn't let them create actors (createAgent). */
@@ -252,6 +265,21 @@ const CREATE_QUERY = `${SYSTEM_ID}.createAgent`;
 
 /** How long a player waits for the GM's client to create their agent, in ms. */
 const CREATE_TIMEOUT = 60_000;
+
+/** A player's agent the GM's client couldn't make, or didn't answer for in time: they've been warned already. */
+class AgentNotCreated extends Error {}
+
+/** Each window's token for the createAgent query, the same on every try, so a retry gets the agent a late answer made. */
+const CREATE_TOKENS = new WeakMap();
+
+/** @returns {string} The window's createAgent token. */
+function createToken(app) {
+	if (!CREATE_TOKENS.has(app)) CREATE_TOKENS.set(app, foundry.utils.randomID());
+	return CREATE_TOKENS.get(app);
+}
+
+/** The active GM's answers to createAgent, by user and token: the agent's id, or the creation under way. */
+const CREATED = new Map();
 
 /**
  * Create the agent for a user: theirs alone unless they're a GM, their
@@ -271,13 +299,33 @@ async function makeAgent(data, user) {
 }
 
 /**
- * The active GM's client creates the agent a player built, as theirs (createAgent).
- * @param {{data: object}} query
+ * The active GM's client creates the agent a player built, as theirs (createAgent). Only for a user with a build kept
+ * (a player can't make agents any other way), and once for each of their window's tokens: a try again after an answer
+ * that came too late gets the agent already made. Only what a build writes is taken from the request.
+ * @param {{data: object, token: string}} query
  * @param {{user: User}} context The player who asked.
- * @returns {Promise<string>} The agent's id.
+ * @returns {Promise<string|null>} The agent's id, or null when the user has no build to make.
  */
-async function answerCreate({ data }, { user }) {
-	return (await makeAgent(data, user)).id;
+async function answerCreate({ data, token } = {}, { user } = {}) {
+	if (!user || typeof token !== "string" || !token) return null;
+	const key = `${user.id}.${token}`;
+	if (CREATED.has(key)) return CREATED.get(key);
+	if (!user.getFlag(SYSTEM_ID, DRAFT_FLAG) || !data || typeof data !== "object") return null;
+	const { name, system, items, img } = data;
+	const made = { name: String(name || t("spycraft.builder.unnamed")), system, items: Array.isArray(items) ? items : [] };
+	const archetype = data.flags?.[SYSTEM_ID]?.[ARCHETYPE_FLAG];
+	if (typeof archetype === "string" && archetype) made.flags = { [SYSTEM_ID]: { [ARCHETYPE_FLAG]: archetype } };
+	if (typeof img === "string" && img) Object.assign(made, { img, prototypeToken: { texture: { src: img } } });
+	const creating = makeAgent(made, user).then((actor) => actor.id);
+	CREATED.set(key, creating);
+	try {
+		const id = await creating;
+		CREATED.set(key, id);
+		return id;
+	} catch (error) {
+		CREATED.delete(key);
+		throw error;
+	}
 }
 
 /** Called during init. */

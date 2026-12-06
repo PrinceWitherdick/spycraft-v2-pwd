@@ -8409,14 +8409,23 @@ are in `docs/ROADMAP.md`.
   (`spycraft.builder.noGM`) and the build is kept to finish again; a failure warns
   `spycraft.builder.createFailed` and keeps it too. The query rides Foundry's own socket, so it
   doesn't share `system.<id>`, which the weapon effects use (`module/actions/effects.js`).
+- The GM's client answers only a user with a build kept (the player's Finish keeps the draft first,
+  if it hasn't been saved yet), so the query is no way round Foundry's `ACTOR_CREATE`. It takes only
+  what a build writes (name, system, items, the archetype flag and the portrait), never ownership.
+  Each window sends one token on every try, and the GM's client makes one agent for each token: a try
+  again after an answer that came too late gets the agent already made, not a second.
 - A player's Finish at creation, on a new agent or one of their own, whispers every GC a notice
   (`build-notice.hbs`, flag `buildNotice: {actor}`) with a button that opens the agent's sheet. It's
   a notice, not an approval: nothing waits on it.
 - The GC can still build a player's new agent for them (New agent's "Whose" choice): the window is
   titled with the player's name, and its Finish makes the agent theirs.
 - An open window reads its draft again when another user changes it (unless it has changes of its
-  own not yet saved), and closes once the build is written: the player's own, when the GC's client
-  creates their agent.
+  own not yet saved), and closes once the build is written, by anyone, itself aside: the player's own
+  when the GC's client creates their agent, and the GC's on the same build, since that client is the
+  one writing it. It closes without saving, so a build already made can't be kept and finished again.
+- Builds waiting for approval from before M208 have their `review` flag cleared by the active GM's
+  client when the world loads (`clearOldReviews`); the whispers about them stay, with no buttons.
+  A player's own copy of the GC's notice has no button either.
 
 **Readings of the book to know about:**
 - Table 1.17's modifiers count from Level 1, skill points included, as a Talent's do. The book

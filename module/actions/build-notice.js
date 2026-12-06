@@ -29,13 +29,13 @@ export async function noticeBuild(actor) {
 }
 
 /**
- * The notice's button, for whoever may open the agent.
+ * The notice's button, for a GM. The player who built the agent sees their own whisper too, with no button.
  * @param {ChatMessage} message
  * @param {HTMLElement} html
  */
 function activateNotice(message, html) {
 	const notice = flagState(message, BUILD_NOTICE_FLAG);
-	if (!notice || !fromUuidSync(notice.actor)?.isOwner) return;
+	if (!notice || !game.user.isGM || !fromUuidSync(notice.actor)?.isOwner) return;
 	const controls = [{ action: "sheet", label: t("spycraft.builder.notice.open"), icon: "fa-solid fa-id-card" }];
 	appendControls(html, controls, "buildNotice", async () => {
 		const actor = fromUuidSync(notice.actor);
@@ -45,7 +45,28 @@ function activateNotice(message, html) {
 	});
 }
 
+/** The flag a build waiting for the GC's approval was marked with, before M208. */
+const OLD_REVIEW_FLAG = "review";
+
+/**
+ * Builds sent for the GC's approval before M208 are builds like any other now: the active GM's client clears the
+ * approval flag from users and agents when the world loads. The whispers about them stay, as text with no buttons.
+ */
+export async function clearOldReviews() {
+	if (game.user !== game.users.activeGM) return;
+	const holders = [...game.users, ...game.actors.filter((actor) => actor.type === "agent")]
+		.filter((holder) => holder.getFlag(SYSTEM_ID, OLD_REVIEW_FLAG) !== undefined);
+	for (const holder of holders) {
+		try {
+			await holder.unsetFlag(SYSTEM_ID, OLD_REVIEW_FLAG);
+		} catch (error) {
+			console.error(error);
+		}
+	}
+}
+
 /** Called during init. */
 export function registerBuildNotice() {
 	Hooks.on("renderChatMessageHTML", activateNotice);
+	Hooks.once("ready", () => clearOldReviews());
 }

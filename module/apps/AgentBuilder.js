@@ -243,14 +243,6 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 	}
 
 	/**
-	 * Open the build kept on an agent or, for an agent not created yet, a user.
-	 * @param {Actor|User} holder
-	 */
-	static openFor(holder) {
-		return holder.documentName === "User" ? this.openNew(holder) : this.open(holder);
-	}
-
-	/**
 	 * The open window for the build kept on an agent or user, if there is one.
 	 * @param {Actor|User} holder
 	 * @returns {AgentBuilder|undefined}

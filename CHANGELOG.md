@@ -14,7 +14,9 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
   window opens straight after. A player Foundry doesn't let create actors has the GC's browser make it for them, which
   needs a GC logged in. The GC is whispered "{player} made {agent}." with a button to open its sheet, and looks it over
   when they like. Gone with the approval: Send to the GC, Withdraw, Send back and Approve in the builder, the Actors
-  directory's Review buttons, and the agent file's Pending approval stamp.
+  directory's Review buttons, and the agent file's Pending approval stamp. Builds that were waiting for approval are
+  builds like any other: their approval mark is cleared when the GC opens the world, and the old whispers about them
+  have no buttons.
 - NPCs and animals have a file of their own, after the agent's (M203–M207): the Modern NPC sheet rebuilt in the agent
   file's look, as a paper file or a field terminal (the Modern Sheet Look setting does both). A rail down the left holds
   what the GC needs every round: a special NPC's vitality and wounds, or a standard NPC's damage this scene, and subdual

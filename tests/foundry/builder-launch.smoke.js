@@ -183,6 +183,41 @@ describe("builder launch", () => {
 		}
 	}, BUILDING);
 
+	it("makes a player's agent from the createAgent query only while they have a build kept, once for each token, and closes the GM's window on it unsaved", async () => {
+		const player = playerUser();
+		const answer = CONFIG.queries[`${SYSTEM_ID}.createAgent`];
+		const name = "Query Recruit";
+		const { NONE, OWNER } = CONST.DOCUMENT_OWNERSHIP_LEVELS;
+		// Only what a build writes is taken: an ownership asked for is not.
+		const data = { name, system: {}, items: [], ownership: { default: OWNER } };
+		const made = () => game.actors.filter((actor) => actor.name === name);
+		try {
+			// No build kept, so no agent: a player can't make agents through the query at will.
+			expect(await answer({ data, token: "first" }, { user: player })).toBe(null);
+			expect(made().length).toBe(0);
+			await player.setFlag(SYSTEM_ID, DRAFT_FLAG, JSON.stringify({ name }));
+			// The GM has the same build open, with a change not yet saved.
+			AgentBuilder.openNew(player);
+			const builder = await builderWindow(newWindowId(player));
+			await redraw(builder, () => change(find(builder, "[name=name]"), "GM's Edit"));
+			// Two tries with one token, as a retry after an answer too late: one agent.
+			const [id, again] = await Promise.all([answer({ data, token: "second" }, { user: player }), answer({ data, token: "second" }, { user: player })]);
+			expect(again).toBe(id);
+			expect(await answer({ data, token: "second" }, { user: player }), "a try once the draft is cleared").toBe(id);
+			expect(made().length).toBe(1);
+			const actor = game.actors.get(id);
+			expect(actor.testUserPermission(player, "OWNER")).toBe(true);
+			expect(actor.ownership.default).toBe(NONE);
+			// The GM's window closes without keeping its change as a draft, so the build can't be finished twice.
+			await waitFor(() => !builder.rendered, { message: "the GM's window to close" });
+			await new Promise((resolve) => setTimeout(resolve, 2500));
+			expect(AgentBuilder.hasDraft(player), "the draft kept again").toBe(false);
+		} finally {
+			await Actor.implementation.deleteDocuments(made().map((actor) => actor.id));
+			await clearBuild(player);
+		}
+	}, BUILDING);
+
 	it("writes a build on a player's own agent at once too, and tells the GM", async () => {
 		const player = playerUser();
 		const actor = await makeActor("agent");
