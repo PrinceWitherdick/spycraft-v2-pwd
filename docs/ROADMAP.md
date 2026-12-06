@@ -7115,19 +7115,23 @@ and `npm run build` pass; the smoke tests below are written and still to run.
 | 7 | A class ability's feat reported as the Specialty's | `classFeatMissing`. |
 | 8 | Great Fortitude and the like shown as "Origin (Insight)" | They raise the base save (p176); the total is the same. |
 | 9 | A second base class lists its core ability | Left out of its abilities and the builder's lines (p30). |
-| 10 | The attack dialog's read-out ignores Distance, Aimed, Braced and the trade-offs | **Not built** (phase 6, left for a local session). |
-| 11 | Weapon rows leave out the forte and One Shot | **Not built** (phase 6). |
+| 10 | The attack dialog's read-out ignores Distance, Aimed, Braced and the trade-offs | `attackEstimator` works the estimate out again for the dialog's choices; another action or a trick says it counts at the roll. |
+| 11 | Weapon rows leave out the forte and One Shot | `standingAttack`: the forte, the loaded round and weapon-only rules, in the bonus and the error and threat ranges (p30, p82). |
 | 12 | Past an archetype's Level 10 plan, the level window still follows it | It says the plan has ended. |
 | 13 | Combat Instincts offered against an attacker who isn't adjacent | Needs `adjacent` (p174). |
-| 14 | Wording | "Picks used"; "Fortunes of War II", "Fight On". The attack dialog's stray feat boxes are phase 6, **not built**. |
+| 14 | Wording | "Picks used"; "Fortunes of War II", "Fight On". The dialog gives no box to a rule the action and trick settle, and knows the range band. |
 
-- **Unit tests:** `tests/rules/class-numerals.test.js`, `ability-picks.test.js`, `feats/m209-level-20.test.js`, and
+- **Phase 6** was built afterwards in another cloud session, also without Foundry.
+- **Unit tests:** `tests/rules/class-numerals.test.js`, `ability-picks.test.js`, `feats/m209-level-20.test.js`,
+  `standing-attack.test.js`, and
   new cases in `feats/m137-fixes.test.js`, `agent.test.js`, `creation.test.js`, `classes.test.js` and
   `modifiers.test.js`.
 - **Smoke tests written, to run on the Foundry machine:** `feats` (Combat Instincts adjacent and at 20 ft., Great
   Fortitude's card, Weapon Focus's list), `builder` (Fight On's choice at creation and Soldier 3, the Specialty's tree,
   Weapon Focus's pick, the Scout's line without Trailblazer), `agent` (Undo asks), `archetypes` (Level 11 past the plan)
-  and `layout` (the Class step's choices at creation and Soldier 6, the Feats step with Weapon Focus owned). Then
+  and `layout` (the Class step's choices at creation and Soldier 6, the Feats step with Weapon Focus owned, the attack
+  dialog's note for another action); phase 6's in `m137-fixes` (a Sniper 9's rifle row, the bolt-action dialog's boxes)
+  and `combat` (the read-out with Aim and a distance typed). Then
   `npm run premades -- --check` and `npm run smoke:all`.
 - **Checked by script instead of `premades --check`:** no premade or archetype plan gains `abilityPicksOpen` or
   `originFeatTree`.

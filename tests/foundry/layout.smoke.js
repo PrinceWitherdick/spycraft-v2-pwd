@@ -2418,6 +2418,15 @@ describe("layout", () => {
 			audit(`${name}, the guide open`, element, "guide");
 			guideTitles += [...guide.querySelectorAll("tbody tr")].some((row) => row.getClientRects().length) ? 1 : 0;
 			guide.open = false;
+			// The attack's read-out with another action chosen, its note in place of the odds (M209).
+			const action = element.querySelector("[name=action]");
+			if (name === "attack" && action) {
+				change(action, "autofire");
+				await pause(150);
+				seen.push({ name: "attack note", note: element.querySelector(".spycraft-check-dialog__odds")?.textContent ?? "" });
+				audit(`${name}, another action's note`, element, "open");
+				change(action, "standardAttack");
+			}
 			return undefined;
 		});
 		const agent = await agentWithGear([RIFLE, PISTOL]);
@@ -2445,7 +2454,8 @@ describe("layout", () => {
 		} finally {
 			releaseTargets();
 		}
-		expect(seen.map(({ name }) => name)).toEqual(["knowledge", "reflex save", "attack"]);
+		expect(seen.map(({ name }) => name)).toEqual(["knowledge", "reflex save", "attack", "attack note"]);
+		expect(seen.at(-1).note, "the note drawn").toBe(game.i18n.localize("spycraft.attack.readoutAction"));
 		expect(seen.find(({ name }) => name === "attack").open, "the attack's fold opens with One hand ticked").toBe(true);
 		expect(findings, listed(findings)).toEqual([]);
 		expect(measured.closed, "the pieces measured, closed").toBeGreaterThan(8);

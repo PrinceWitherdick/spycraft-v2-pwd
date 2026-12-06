@@ -7,19 +7,25 @@
  *
  * The classes, feats and gear come from the compendiums. Dice are set where an outcome is tested.
  */
+import { rollAttack } from "../../module/actions/attack.js";
 import { useCharge } from "../../module/actions/battery.js";
 import { rollSkillCheck } from "../../module/actions/check.js";
 import { attemptsAt, lastFailure } from "../../module/actions/check-fields.js";
 import { detectTrigger, logEvent } from "../../module/actions/events.js";
 import { gainReactionDice } from "../../module/actions/hit-triggers.js";
 import { endScene } from "../../module/actions/scene.js";
-import { basicsFor, weaponRange } from "../../module/actions/attack/weapons.js";
+import { attackBonus, basicsFor, standingAttack, weaponRange } from "../../module/actions/attack/weapons.js";
+import { combatContext } from "../../module/sheets/combat-context.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { abilityKey } from "../../module/rules/classes.js";
 import { matchWhen } from "../../module/rules/feat-conditions.js";
 import { weaponDescriptor } from "../../module/rules/feat-rules.js";
-import { describe, expect, giveItems, it, makeActor, waitFor } from "./harness.js";
-import { PISTOL, SLOW, fight, fillNext, pause, giveFeats, linked, makePlayer, newMessage, setSetting, setting, tokenOf, viewScene, warnedBy, withDice } from "./helpers.js";
+import { answerDialog, describe, expect, giveItems, it, makeActor, waitFor } from "./harness.js";
+import { releaseTargets } from "./dom.js";
+import {
+	PISTOL, RIFLE, SLOW, attackFromSheet, everyDie, fight, fillNext, pause, giveFeats, linked, makePlayer, newMessage, setSetting, setting, tokenOf, tokensDrawn, viewScene,
+	warnedBy, withDice
+} from "./helpers.js";
 
 /** An agent with levels in one compendium class, and options picked for its abilities. */
 async function classAgent(name, levels, picks = []) {
@@ -53,6 +59,56 @@ describe("m137-fixes", () => {
 			expect(matchWhen({ weapon: rule.when.weapon }, { weapon: descriptor(axe) }), `${rule.id} with the axe`).toBe(true);
 			expect(matchWhen({ weapon: rule.when.weapon }, { weapon: descriptor(pistol) }), `${rule.id} with a 1-handed pistol`).toBe(false);
 		}
+	}, SLOW);
+
+	it("a weapon row shows the forte, Magic Touch and One Shot with a rifle, and the bare numbers with a pistol (p30, p82; M209)", async () => {
+		const sniper = await classAgent("Sniper", 9, [["Perfect Killer", "oneShot"]]);
+		await sniper.update({ "system.proficiencies": ["rifle", "handgun"], "system.proficiencyFortes": ["rifle"] });
+		const [rifle, pistol] = await giveItems(sniper, "weapons", ["AI AW, 7.62×51mm NATO", PISTOL]);
+		await waitFor(() => sniper.system.rules?.some((rule) => rule.name === "Magic Touch" && rule.id === "attack"), { timeout: 20_000, message: "Magic Touch's rule" });
+		const bare = (weapon) => attackBonus(sniper, weapon);
+		const withRifle = standingAttack(sniper, rifle);
+		expect(withRifle.bonus, "forte +1 and Magic Touch +2").toBe(bare(rifle) + 3);
+		expect(withRifle.error, "One Shot takes the error range to 0").toBe(0);
+		expect(withRifle.errorThreat).toBe("0/19–20");
+		const withPistol = standingAttack(sniper, pistol);
+		expect(withPistol.bonus).toBe(bare(pistol));
+		expect(withPistol.errorThreat).toBe(pistol.system.errorThreat);
+		// The rows the sheets draw read the same.
+		const rows = combatContext(sniper).weapons;
+		expect(rows.find((row) => row.id === rifle.id)).toMatchObject({ attack: `+${bare(rifle) + 3}`, errorThreat: "0/19–20" });
+	}, SLOW);
+
+	it("the attack dialog asks no box the roll settles: CQB Basics within CQB Range, Soldier of Fortune without Autofire (M209)", async () => {
+		releaseTargets();
+		const agent = await makeActor("agent", { ...linked, name: "Smoke Soldier of Fortune" });
+		await agent.update({ "system.proficiencies": ["rifle"] });
+		await giveFeats(agent, ["CQB Basics"]);
+		await giveItems(agent, "specialties", "Soldier of Fortune");
+		const [boltAction, carbine] = await giveItems(agent, "weapons", ["AI AW, 7.62×51mm NATO", RIFLE]);
+		await waitFor(() => ["CQB Basics", "Soldier of Fortune"].every((name) => agent.system.rules?.some((rule) => rule.name === name && rule.roll === "attack")),
+			{ timeout: 20_000, message: "CQB Basics' and Soldier of Fortune's attack rules" });
+		const target = await makeActor("npc");
+		// 20 ft. apart: within CQB Range (p329).
+		await viewScene([
+			{ actor: agent, x: 5, y: 5, disposition: CONST.TOKEN_DISPOSITIONS.FRIENDLY },
+			{ actor: target, x: 9, y: 5, disposition: CONST.TOKEN_DISPOSITIONS.HOSTILE }
+		]);
+		const [, targetToken] = await tokensDrawn(agent, target);
+		targetToken.setTarget(true, { releaseOthers: true });
+		let boxes = null;
+		answerDialog((_dialog, element) => {
+			boxes = [...element.querySelectorAll("[name^='featRules.']")].map((box) => box.closest("label")?.textContent.trim() ?? box.name);
+		});
+		const count = game.messages.size;
+		await withDice(everyDie(15), () => rollAttack(agent, { weapon: boltAction.id }));
+		const card = await newMessage(count, (message) => cardState(message)?.attack, "the bolt-action rifle's card");
+		expect(boxes, "no box for either rule").toEqual([]);
+		expect(cardState(card).modifiers.some((modifier) => modifier.name === "CQB Basics"), "CQB Basics counted").toBe(true);
+		expect(cardState(card).modifiers.some((modifier) => modifier.name === "Soldier of Fortune"), "no Soldier of Fortune without Autofire").toBe(false);
+		const autofire = await attackFromSheet(agent, carbine, { action: "autofire", volleys: 1 });
+		expect(cardState(autofire).modifiers.some((modifier) => modifier.name === "Soldier of Fortune"), "Soldier of Fortune with Autofire").toBe(true);
+		releaseTargets();
 	}, SLOW);
 
 	it("Dueling Supremacy's +2 is a dodge bonus, lost while vulnerable (p180, p344)", async () => {

@@ -13,6 +13,7 @@ import { addFluid } from "../../module/actions/initiative.js";
 import { SpycraftCombatTracker } from "../../module/apps/CombatTracker.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { cardOutcome } from "../../module/rules/check-card.js";
+import { AIM_BONUS } from "../../module/rules/combat.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import {
 	answerDialog, describe, dialogLog, expect, fromPack, importFromPack, it, makeActor, messagesSince, renderSheet, stage, waitFor
@@ -986,5 +987,39 @@ describe("combat", () => {
 		});
 		await withDice(everyDie(11), () => rollAttack(agent, { weapon: rifle.id }));
 		expect(seen, "the next attack opens open").toBe(true);
+	});
+
+	// M209: the read-out follows the dialog's Aim, Brace, distance and the rest, as the roll counts them; another action
+	// says it's counted at the roll.
+	it("the attack dialog's read-out counts Aim and the distance typed, and says another action counts at the roll (M209)", async () => {
+		const { agent, rifle } = await battlefield();
+		await rifle.update({ "system.ready": "drawn" });
+		const formula = (element) => element.querySelector(".spycraft-check-dialog__formula").textContent;
+		const odds = (element) => element.querySelector(".spycraft-check-dialog__odds").textContent;
+		const bonusOf = (element) => {
+			const [, sign, size] = formula(element).match(/([+−]) (\d+)$/) ?? [];
+			return sign ? (sign === "−" ? -1 : 1) * Number(size) : null;
+		};
+		const seen = {};
+		answerDialog((_dialog, element) => {
+			const aim = element.querySelector("[name=aim]");
+			change(aim, false);
+			seen.plain = bonusOf(element);
+			change(aim, true);
+			seen.aimed = bonusOf(element);
+			// Far off: the range penalty comes in (p329).
+			change(element.querySelector("[name=distance]"), String(rifle.system.rangeIncrement * 3 || 300));
+			seen.far = bonusOf(element);
+			change(element.querySelector("[name=action]"), "autofire");
+			seen.note = odds(element);
+			change(element.querySelector("[name=action]"), "standardAttack");
+			seen.back = odds(element);
+		});
+		const card = await withDice(everyDie(11), () => rollAttack(agent, { weapon: rifle.id }));
+		expect(seen.aimed, "Aim's +1").toBe(seen.plain + AIM_BONUS);
+		expect(seen.far, "the range penalty").toBeLessThan(seen.aimed);
+		expect(seen.far, "the read-out's bonus is the card's").toBe(cardState(card).bonus);
+		expect(seen.note).toBe(game.i18n.localize("spycraft.attack.readoutAction"));
+		expect(seen.back).toContain("%");
 	});
 });

@@ -8527,9 +8527,25 @@ An agent built to Level 20 by hand (Soldier 5 / Sniper 10 / Scout 5) and played 
 - **Words.** `abilityTitle` keeps a, an, and, at, by, for, in, of, on, or, the and to in lower case unless first or
   last ("Fortunes of War II", "Fight On"). The gear picker's sidebar heading reads "Picks used", and the Intel Phase's
   lines under it count used, not left.
-- **Left for a local session:** the plan's phase 6 (weapon rows with the forte and weapon-only rules, the attack
-  dialog's read-out with its Advanced choices, and feat boxes the dialog could settle), since it changes what's drawn
-  and needs Foundry to check.
+- **Weapon rows (phase 6.1).** `standingAttack(actor, weapon)` (`module/actions/attack/weapons.js`, on the pure
+  `module/rules/standing-attack.js`) is what every attack with a weapon starts from: `attackBonus`, the forte with its
+  proficiency, the loaded round's own bonus and ranges, and the rules asked about nothing but the weapon
+  (`weaponOnlyRule`: an attack modifier with no uses whose `when` has only `weapon`, read with `matchWhen` against the
+  weapon's descriptor), stacked as the roll stacks them; the error range widened for untrained use, a hot load, all
+  thumbs and a fault, never below 0. `attackLabel` and `weaponRow` give its bonus and its error and threat
+  (`errorThreatLabel`, or the weapon's own text when nothing changes them), so both agent sheets' rows, the Gear tab's
+  line and the NPC sheet's weapon rows show what the roll will use (Magic Touch's +2 and One Shot's error 0 on a rifle,
+  p82). `attackBonus` stays the bare number for Cover Fire's DC and an item's defense.
+- **The attack dialog's read-out (phase 6.2).** `attackEstimator` (`module/actions/attack-estimate.js`) reads the map
+  once and works out the Standard Attack again for the dialog's choices (`AttackChoices`: Distance, Aim, Brace, both
+  hands, one hand, improvised, into and out of melee, flanking and the trade-offs taken), through the same
+  `estimateAttack` the targeting readout uses, so the read-out and the roll add up the same way. With another action or
+  a trick chosen, the odds give way to a line saying those count at the roll (`spycraft.attack.readoutAction`;
+  `fillReadout`'s `note`).
+- **The dialog's feat boxes (phase 6.3).** The dialog's rule context has the range band once a target and distance
+  are known, and a rule the action and trick chosen settle either way, for every action and trick the dialog offers, is
+  settled at the roll and gets no box (CQB Basics within CQB Range, Soldier of Fortune's Autofire bonus on a weapon
+  that can't Autofire). A rule with uses keeps its box.
 
 ## Archetypes (M35)
 

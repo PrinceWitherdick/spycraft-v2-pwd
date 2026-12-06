@@ -4721,6 +4721,7 @@
       "noTarget": "No target. The GC can set the Defense on the card.",
       "against": "Against {target}",
       "aimedAt": "Aimed at a square {feet} ft. away: its Defense is 15. A hit goes off there; a miss deviates from it.",
+      "readoutAction": "Shown for a Standard Attack. Your action and trick are counted when you roll.",
       "action": "Action",
       "actions": {
         "standardAttack": "Standard Attack",

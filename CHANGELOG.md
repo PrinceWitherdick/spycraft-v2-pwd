@@ -25,7 +25,12 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
   Fortitude, Iron Will and Lightning Reflexes count in the base save, not as an origin's bonus. A second base class no
   longer lists its core ability. A missing feat a class ability names says so, not that it's the Specialty's. Undo
   this level asks first. Past an archetype's Level 10, the level window says the plan has ended. Ability names read
-  "Fortunes of War II", and the gear picker counts picks used.
+  "Fortunes of War II", and the gear picker counts picks used. A weapon's row on the sheets shows the attack bonus and
+  error and threat ranges the roll will use, with the forte, the loaded round and the abilities that always apply to
+  that weapon (a Sniper's Magic Touch and One Shot on a rifle). The attack dialog's read-out follows its Distance, Aim,
+  Brace, hands, melee fire, flanking and trade-offs, and says when another action or a trick will only count at the
+  roll; it no longer asks about a feat the action chosen and the range already settle (CQB Basics up close, Soldier of
+  Fortune's Autofire bonus with a rifle that can't Autofire).
 - NPCs and animals have a file of their own, after the agent's (M203–M207): the Modern NPC sheet rebuilt in the agent
   file's look, as a paper file or a field terminal (the Modern Sheet Look setting does both). A rail down the left holds
   what the GC needs every round: a special NPC's vitality and wounds, or a standard NPC's damage this scene, and subdual

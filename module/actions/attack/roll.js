@@ -449,12 +449,20 @@ export async function rollAttack(actor, {
 	const attackContext = {
 		...roller, weapon: weaponContext, aimed, braced: actor.statuses.has("braced"),
 		emptyBeside: besideFree, finalRule: presetRule, mapLight: readsMap("light"),
+		// Melee, CQB or beyond as the map stands (p329), as the roll reads the distance the dialog starts from (M209).
+		band: target && distance != null ? rangeBand(distance, { reach, cqb: cqbRangeOf(actor) }) : undefined,
 		target: target ? { ...targetContext(target.actor, actor, dialogRules, { weapon: weapon?.id ?? "" }), flanked: flanks, reachGap: gapAt(distance) } : undefined
 	};
+	// A rule the action and trick chosen settle either way is settled at the roll, which reads them, so it gets no box
+	// (M209): CQB Basics' +1 within CQB Range, or Soldier of Fortune's with Autofire on a weapon that can't Autofire. One
+	// with uses is always asked.
+	const choices = actions.flatMap((action) => [...new Set(["none", ...tricks, ...featTricks.map((rule) => rule.key)])].map((trick) => ({ action, trick })));
+	const settled = ({ rule }) => !rule.uses
+		&& choices.every((choice) => matchWhen(rule.when, { ...attackContext, ...(rule.roll ? { roll: rule.roll } : {}), ...choice }) !== undefined);
 	const offeredRules = new Map([
 		...rollRules(actor, "attack", attackContext, { scope: "attack", rules: dialogRules }).offered,
 		...rollRules(actor, "damage", attackContext, { rules: dialogRules }).offered
-	].map((entry) => [entry.ref, entry]));
+	].filter((entry) => !settled(entry)).map((entry) => [entry.ref, entry]));
 	const featToggles = ruleToggles(actor, [...offeredRules.values()]);
 	// The target's rules that may make their cover ¼ better and can't be told, asked too: ticked to start with when likely
 	// (Aquatic Training, Home Turf, p208–209; M89).
@@ -637,7 +645,7 @@ export async function rollAttack(actor, {
 			});
 			// The read-out and the Advanced fold (M185), wired last so the fields above react first.
 			// A club or shield bash is no Standard Attack with the weapon fired, so it has no estimate.
-			wireAttackDialog(root, dialog, { actor, weapon: way === "fire" && !bash ? weapon : undefined, target, from });
+			wireAttackDialog(root, dialog, { actor, weapon: way === "fire" && !bash ? weapon : undefined, target, from, tradeoffs });
 		}
 	});
 	if (!form) return null;
