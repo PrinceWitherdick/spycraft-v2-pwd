@@ -34,6 +34,7 @@ describe("nothing from the book reaches git", () => {
 		expect(files.filter((file) => file.startsWith(".extract/"))).toEqual([]);
 	});
 
+	// It reads every tracked file, which outlasts vitest's 5s when the whole suite loads the disk: a longer wait, the same check.
 	it("tracks no text carrying the purchase watermark", () => {
 		// A tracked file deleted from the working tree is still tracked until the deletion is committed, so what git
 		// holds of it is read instead: nothing git knows goes unchecked.
@@ -44,7 +45,7 @@ describe("nothing from the book reaches git", () => {
 			.filter((file) => !BINARY.has(extname(file).toLowerCase()))
 			.filter((file) => WATERMARK.test(text(file)));
 		expect(marked).toEqual([]);
-	});
+	}, 60_000);
 });
 
 describe("cleanPage", () => {
