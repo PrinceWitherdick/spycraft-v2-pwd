@@ -24,6 +24,7 @@ import {
 	installedModifiers, pilotMultitask, sightedRange, sureAttackTime, withMultitask,
 	targetSituation, tooSmallToGuide, weaponRange, weaponSituation, weaponsOf
 } from "./attack.js";
+import { tradeoffPenalty } from "./attack/options.js";
 import { cqbRangeOf } from "./campaign.js";
 import { steadyAttributeMod } from "./check.js";
 import { actionBlock, braceCovers } from "./combat-actions.js";
@@ -77,8 +78,8 @@ export function attackerBlock(actor) {
  * @property {boolean} [twoHands]  A 1-handed weapon held in both, for recoil (p303).
  * @property {boolean} [oneHand]   A 2-handed weapon held in one, at −4 (p349).
  * @property {boolean} [improvised]
- * @property {{rule: object, name: string, ref: string, amount: number}[]} [tradeoffs] Penalties taken for damage
- *   (All-Out Attack, Bullseye); a trade of sneak attack dice changes the threat range, not the bonus.
+ * @property {{tradeoff: object, amount: number}[]} [tradeoffs] Penalties taken for damage (All-Out Attack, Bullseye), each
+ *   a trade-off as rollAttack lists it; a trade of sneak attack dice changes the threat range, not the bonus.
  */
 
 /**
@@ -91,10 +92,11 @@ export function attackerBlock(actor) {
  * @param {object} input.roller rollerContext(actor).
  * @param {import("./attack.js").AttackerStanding} input.standing attackerStanding(actor).
  * @param {string[]} input.sights sightsOf(actor, weapon).
+ * @param {object[]} input.rules actorRules(actor).
  * @param {AttackChoices} [input.choices] The attack dialog's choices, where they differ from the map's (M209).
  * @returns {import("../rules/targeting.js").AttackEstimate}
  */
-function estimateAttack(actor, weapon, target, { situation, roller, standing, sights, choices = {} }) {
+function estimateAttack(actor, weapon, target, { situation, roller, standing, sights, rules, choices = {} }) {
 	const system = weapon?.system;
 	const category = system?.category ?? "unarmed";
 	const kind = attackKindOf(weapon?.system ?? { category });
@@ -140,14 +142,12 @@ function estimateAttack(actor, weapon, target, { situation, roller, standing, si
 		feet, increments: ranged && feet > 0 ? rangePenalty(feet, early.increment, early.step).increments : 1, ammo: profile.kind,
 		target: { ...targetContext(target.actor, actor), flanked: flanking, adjacent }
 	};
-	// Gathered once, for the attack's rules and the vehicle weapon's sure time below.
-	const rules = actorRules(actor);
 	const attackRules = rollRules(actor, "attack", context, { scope: "attack", base: profile.effects, rules });
 	if (has("IMP")) Object.assign(attackRules.effects, IMPRECISE_EFFECTS);
 	attackRules.modifiers.push(...installedModifiers(actor, weapon));
 	// The trade-offs the dialog takes, as the roll counts them: a penalty on the attack for damage (p170–197).
-	for (const { rule, name: tradeName, ref, amount } of choices.tradeoffs ?? []) {
-		if (amount > 0 && rule.trade !== "sneak" && matchWhen(rule.when, context) !== false) attackRules.modifiers.push({ label: "feat", name: tradeName, value: -amount, ref });
+	for (const { tradeoff, amount } of choices.tradeoffs ?? []) {
+		if (amount > 0 && tradeoff.rule.trade !== "sneak" && matchWhen(tradeoff.rule.when, context) !== false) attackRules.modifiers.push(tradeoffPenalty(tradeoff, amount));
 	}
 	// A pilot's full-action vehicle weapon in a chase is fired by multi-tasking (p299, p100; M121), as rollAttack counts it.
 	if (category === "vehicle") {
@@ -220,13 +220,15 @@ function estimateAttack(actor, weapon, target, { situation, roller, standing, si
  * @param {Token} from The attacker's token.
  * @param {{token: Token, actor: Actor}[]} targets
  * @param {object} [options]
- * @param {(Item|null)[]} [options.weapons] Those to estimate, null for unarmed: every carried weapon and then unarmed.
  * @returns {{token: Token, distance: number|null, situation: import("./attack.js").TargetSituation, estimates: import("../rules/targeting.js").AttackEstimate[],
  *   block: {key: string, data?: object}|null}[]}
  */
-export function estimateTargets(actor, from, targets, { weapons = [...carriedWeapons(actor), null] } = {}) {
+export function estimateTargets(actor, from, targets) {
+	const weapons = [...carriedWeapons(actor), null];
 	const roller = rollerContext(actor);
 	const standing = attackerStanding(actor);
+	// Read once for every target and weapon.
+	const rules = actorRules(actor);
 	// Whether the attacker flanks everyone in CQB Range is theirs alone (Tac-Squad Supremacy, p177): read once.
 	const inCqb = flanksInCqb(actor);
 	// Each side's holders of side-wide rules, read once for all its members targeted.
@@ -236,7 +238,7 @@ export function estimateTargets(actor, from, targets, { weapons = [...carriedWea
 	return targets.map((target) => {
 		// The distance is the chase's in one (p367), as the attack dialog starts from.
 		const situation = targetSituation(actor, target, from, { inCqb, holders });
-		const estimates = weapons.map((weapon) => estimateAttack(actor, weapon, target, { situation, roller, standing, sights: sights.get(weapon) }));
+		const estimates = weapons.map((weapon) => estimateAttack(actor, weapon, target, { situation, roller, standing, sights: sights.get(weapon), rules }));
 		const block = interruptsStandOff(actor, target.actor) ? { key: "spycraft.standOff.noInterrupt", data: { name: target.token.name } } : null;
 		return { token: target.token, distance: situation.distance, situation, estimates, block };
 	});
@@ -253,6 +255,6 @@ export function estimateTargets(actor, from, targets, { weapons = [...carriedWea
  */
 export function attackEstimator(actor, weapon, target, from) {
 	const situation = targetSituation(actor, target, from, { inCqb: flanksInCqb(actor), holders: cachedHolders() });
-	const shared = { situation, roller: rollerContext(actor), standing: attackerStanding(actor), sights: sightsOf(actor, weapon) };
+	const shared = { situation, roller: rollerContext(actor), standing: attackerStanding(actor), sights: sightsOf(actor, weapon), rules: actorRules(actor) };
 	return (choices = {}) => estimateAttack(actor, weapon, target, { ...shared, choices });
 }

@@ -36,8 +36,15 @@ export const asChoice = (option) => ({ value: option.key, label: option.label ||
  * @param {Iterable<string>} classSkills
  * @returns {PickChoice[]}
  */
-const skillChoices = (kind, classSkills) => (kind === "classSkill" ? [...(classSkills ?? [])] : Object.keys(SKILLS))
+export const skillChoices = (kind, classSkills) => (kind === "classSkill" ? [...(classSkills ?? [])] : Object.keys(SKILLS))
 	.map((skill) => ({ value: skill, labelKey: `spycraft.skills.${skill}` }));
+
+/**
+ * Weapon proficiencies as choices.
+ * @param {string[]} keys
+ * @returns {PickChoice[]}
+ */
+export const proficiencyChoices = (keys) => keys.map((value) => ({ value, labelKey: `spycraft.proficiencies.${value}` }));
 
 /**
  * Every ability's choices at a class level, as the class sheet lists them, whether or not it asks for any.
@@ -83,7 +90,7 @@ export function abilityPickParts({ abilities, rows, classLevel, picks = [], clas
 		// form keeps picks only beside those.
 		const ownCount = gainedTimes > 0 ? ownPickCount(ability, chosen) : 0;
 		const ownChoices = ownCount && ability.picks.kind === "proficiency"
-			? (held.length ? held : PROFICIENCIES).map((value) => ({ value, labelKey: `spycraft.proficiencies.${value}` }))
+			? proficiencyChoices(held.length ? held : PROFICIENCIES)
 			: ownCount ? skillChoices(ability.picks.kind, classSkills) : [];
 		const ownChosen = picks.filter((pick) => pick.ability === optionPickKey(key, OWN_PICKS)).map((pick) => pick.option);
 		// Focuses are typed, each slot with a label of its own (Field of Expertise's key skill focus and Profession focus,

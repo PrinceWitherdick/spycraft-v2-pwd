@@ -1951,9 +1951,16 @@ export function raiseTreeInsight(rules, names, by = 0) {
  * @param {object} [options]
  * @param {Set<string>} [options.ticked]       Refs of the boxes ticked.
  * @param {(rule: object) => number} [options.usesLeft] Uses left of a rule with `uses`.
+ * @param {object[]} [options.later] What the roll may yet learn before it's made, each a choice the dialog offers (an
+ *   attack's action and trick, M209). A rule this context can't tell, but each of these settles either way, is settled
+ *   at the roll, so it's neither applied nor asked. One with uses is always asked.
  * @returns {{applied: object[], offered: OfferedRule[]}}
  */
-export function splitRules(rules, fits, context, { ticked = new Set(), usesLeft = () => Infinity } = {}) {
+export function splitRules(rules, fits, context, { ticked = new Set(), usesLeft = () => Infinity, later = [] } = {}) {
+	// The context's keys the later choices fill in: only a rule asking about one of them may be settled by them.
+	const laterKeys = Object.keys(later[0] ?? {});
+	const settledLater = (rule) => !rule.uses && laterKeys.some((key) => Object.hasOwn(rule.when ?? {}, key))
+		&& later.every((choice) => matchWhen(rule.when, { ...context, ...choice }) !== undefined);
 	const applied = [];
 	const offered = [];
 	for (const rule of rules ?? []) {
@@ -1963,7 +1970,7 @@ export function splitRules(rules, fits, context, { ticked = new Set(), usesLeft 
 		if (match === false) continue;
 		// A rule with uses is always the player's choice, so a use isn't spent unasked.
 		if (match === true && !rule.uses) applied.push(rule);
-		else {
+		else if (match !== undefined || !settledLater(rule)) {
 			// Rules of one source with the same `box` are asked as one: Short Con's wider error range and shorter time.
 			const ref = boxRef(rule);
 			// A likely rule's box starts ticked (Aquatic Training's cover, p208; M89).
@@ -2035,6 +2042,29 @@ export function rollFieldModifiers(rules, roll, context, options = {}) {
 	for (const rule of rules ?? []) if (rule.kind === "modifier" && rule.roll === roll) byField[rule.field ?? "bonus"]?.push(rule);
 	const rollContext = { ...context, roll };
 	return Object.fromEntries(MODIFIER_FIELDS.map((field) => [field, modifierPart(splitRules(byField[field], () => true, rollContext, options))]));
+}
+
+/**
+ * Whether one of a character's rules changes every attack with a weapon it fits, whatever else is true: an attack
+ * modifier asked about nothing but the weapon (Magic Touch's +1 with a two-handed firearm, One Shot's narrower error
+ * range, p82; Weapon Focus's forte, p178), or about nothing at all. A rule with uses is the player's choice each time.
+ * @param {object} rule A resolved rule.
+ * @returns {boolean}
+ */
+export const weaponOnlyRule = (rule) => rule?.kind === "modifier" && rule.roll === "attack" && !rule.uses
+	&& Object.keys(rule.when ?? {}).every((key) => key === "weapon");
+
+/**
+ * What a character's weapon-only rules (weaponOnlyRule) do to every attack with a weapon (M209): their modifiers, and
+ * what they add to the threat and error ranges, as rollRules gives them to the roll.
+ * @param {object[]} rules
+ * @param {object} weapon The weapon as rules read it (weaponDescriptor).
+ * @returns {{modifiers: object[], threat: number, error: number}}
+ */
+export function weaponRuleParts(rules, weapon) {
+	const parts = rollFieldModifiers((rules ?? []).filter(weaponOnlyRule), "attack", { weapon });
+	const sum = (field) => parts[field].modifiers.reduce((total, modifier) => total + (Number(modifier.value) || 0), 0);
+	return { modifiers: parts.bonus.modifiers, threat: sum("threat"), error: sum("error") };
 }
 
 /**

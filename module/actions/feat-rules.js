@@ -315,11 +315,12 @@ export async function spendFor(actor, rules, act, { refused = "spycraft.check.ch
  * @param {object} [options.base] Effects to start from.
  * @param {object[]} [options.rules] The actor's rules, when the roll has already read them (actorRules).
  * @param {Actor|null} [options.target] The character the check is aimed at, if any; the roller themself counts as none.
+ * @param {object[]} [options.later] Choices the roll may yet make that settle rules this context can't (splitRules).
  * @returns {{modifiers: object[], threat: number, error: number, cap: number, effects: object, offered: object[], applied: object[]}}
  */
-export function rollRules(actor, roll, context, { ticked = new Set(), scope = null, base = {}, rules = actorRules(actor), target = null } = {}) {
+export function rollRules(actor, roll, context, { ticked = new Set(), scope = null, base = {}, rules = actorRules(actor), target = null, later = [] } = {}) {
 	// A Complex Task's check counts uses a task on its card (Long Con, p70).
-	const options = { ticked, usesLeft: usesLeftFor(actor, context?.taskId ? { task: context.taskId } : {}) };
+	const options = { ticked, later, usesLeft: usesLeftFor(actor, context?.taskId ? { task: context.taskId } : {}) };
 	const parts = rollFieldModifiers(rules, roll, context, options);
 	const sum = (field) => parts[field].modifiers.reduce((total, modifier) => total + (Number(modifier.value) || 0), 0);
 	const effects = scope ? ruleEffects(rules, scope, context, { ...options, base }) : { effects: { ...base }, offered: [], applied: [] };

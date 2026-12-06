@@ -51,9 +51,9 @@ import {
 } from "../../rules/combat.js";
 import { doublesDice } from "../../rules/classes.js";
 import { parseDamage } from "../../rules/damage.js";
-import { hasQuality, parseErrorThreat, parseQualities, qualityValue } from "../../rules/gear-codes.js";
+import { hasQuality, parseQualities, qualityValue } from "../../rules/gear-codes.js";
 import { anticipatedThreat, attackFluid, massiveFluid } from "../../rules/initiative.js";
-import { ALL_THUMBS_ERROR, villainCheck } from "../../rules/npc-qualities.js";
+import { villainCheck } from "../../rules/npc-qualities.js";
 import { BASE_THREAT } from "../../rules/skills.js";
 import { spendRollerDice } from "../action-dice.js";
 import { animateAttack, animateSweep, animateThrow } from "../animations.js";
@@ -106,8 +106,10 @@ import { inReach, measuredFeet, targetSituation, weaponSituation } from "./situa
 import { reachGap } from "../../rules/strikes.js";
 import { defenseFor, defenseRulesFor } from "./defense.js";
 import { adjustmentsOn, findLock, guidedBlind, guidedSignature, tooSmallToGuide } from "./guidance.js";
-import { carrierMph, combatOf, fireBasics, installedModifiers, weaponRange } from "./weapons.js";
-import { attackOptions, attackTime, attackerStanding, barredUnderwater, pilotMultitask, sightedRange, sureAttackTime, windBars, withMultitask } from "./options.js";
+import { carrierMph, combatOf, fireBasics, installedModifiers, weaponRange, weaponRanges } from "./weapons.js";
+import {
+	attackOptions, attackTime, attackerStanding, barredUnderwater, pilotMultitask, sightedRange, sureAttackTime, tradeoffAmount, tradeoffPenalty, windBars, withMultitask
+} from "./options.js";
 import { layDownFire, suppress } from "./lay-down-fire.js";
 import { convertedToSubdual, damageFor, damageTypes, standardDamage } from "./damage.js";
 import { carriedDefense, carriedItems } from "../item-defense.js";
@@ -297,7 +299,9 @@ export async function rollAttack(actor, {
 	if (!allowed) return warn("spycraft.attack.trainedOnly", { weapon: weapon.name });
 	// An underbarrel launcher fires only mounted on its rifle, or alone with its detachable stock fitted (p272, p312; M119).
 	if (system?.mayFire === false) return warn("spycraft.attack.underbarrelOnly", { weapon: weapon.name });
-	const ammoRanges = profile.errorThreat ? parseErrorThreat(profile.errorThreat) : { error: null, threat: null };
+	// The round loaded may print its own error and threat ranges (p322–323); the error range's sources the weapon always
+	// brings come with them.
+	const ranges = weaponRanges(actor, weapon, profile);
 	// An agent's shots are counted (p225, p356); an empty weapon can't Autofire, Strafe or burst.
 	const ammo = tracksAmmo(actor, weapon) ? system.ammoState : null;
 	const loaded = ammo ? ammo.loaded : Infinity;
@@ -454,15 +458,12 @@ export async function rollAttack(actor, {
 		target: target ? { ...targetContext(target.actor, actor, dialogRules, { weapon: weapon?.id ?? "" }), flanked: flanks, reachGap: gapAt(distance) } : undefined
 	};
 	// A rule the action and trick chosen settle either way is settled at the roll, which reads them, so it gets no box
-	// (M209): CQB Basics' +1 within CQB Range, or Soldier of Fortune's with Autofire on a weapon that can't Autofire. One
-	// with uses is always asked.
-	const choices = actions.flatMap((action) => [...new Set(["none", ...tricks, ...featTricks.map((rule) => rule.key)])].map((trick) => ({ action, trick })));
-	const settled = ({ rule }) => !rule.uses
-		&& choices.every((choice) => matchWhen(rule.when, { ...attackContext, ...(rule.roll ? { roll: rule.roll } : {}), ...choice }) !== undefined);
+	// (M209): CQB Basics' +1 within CQB Range, or Soldier of Fortune's with Autofire on a weapon that can't Autofire.
+	const later = actions.flatMap((action) => [...new Set(["none", ...tricks, ...featTricks.map((rule) => rule.key)])].map((trick) => ({ action, trick })));
 	const offeredRules = new Map([
-		...rollRules(actor, "attack", attackContext, { scope: "attack", rules: dialogRules }).offered,
-		...rollRules(actor, "damage", attackContext, { rules: dialogRules }).offered
-	].filter((entry) => !settled(entry)).map((entry) => [entry.ref, entry]));
+		...rollRules(actor, "attack", attackContext, { scope: "attack", rules: dialogRules, later }).offered,
+		...rollRules(actor, "damage", attackContext, { rules: dialogRules, later }).offered
+	].map((entry) => [entry.ref, entry]));
 	const featToggles = ruleToggles(actor, [...offeredRules.values()]);
 	// The target's rules that may make their cover ¼ better and can't be told, asked too: ticked to start with when likely
 	// (Aquatic Training, Home Turf, p208–209; M89).
@@ -860,7 +861,7 @@ export async function rollAttack(actor, {
 	// The tradeoffs taken: the penalty on the attack, the damage for it, and a miss that leaves the attacker flat-footed.
 	for (const tradeoff of tradeoffs) {
 		if (matchWhen(tradeoff.rule.when, finalContext) === false) continue;
-		const amount = Math.max(0, Math.min(tradeoff.max, Math.trunc(num(form[`tradeoff-${tradeoff.index}`]))));
+		const amount = tradeoffAmount(tradeoff, form[`tradeoff-${tradeoff.index}`]);
 		if (!amount) continue;
 		if (tradeoff.rule.trade === "sneak") {
 			const given = Math.min(amount, sneakDealt - sneakGiven);
@@ -868,7 +869,7 @@ export async function rollAttack(actor, {
 			attackRules.threat += given;
 			continue;
 		}
-		attackRules.modifiers.push({ label: "feat", name: tradeoff.name, value: -amount, ref: tradeoff.ref });
+		attackRules.modifiers.push(tradeoffPenalty(tradeoff, amount));
 		damageRules.modifiers.push({ label: "feat", name: tradeoff.name, value: amount * (tradeoff.rule.damage ?? 1), ref: tradeoff.ref });
 		if (tradeoff.rule.missFlatFooted) attackRules.effects.missFlatFooted = true;
 	}
@@ -940,7 +941,7 @@ export async function rollAttack(actor, {
 	// Overheat: Full Auto fire in rounds running widens the error range until the weapon cools (p304).
 	const overheats = has("OVH") && Boolean(weapon);
 	const heatNow = { combat: game.combat?.started ? game.combat.id : "", round: game.combat?.started ? game.combat.round : 0, scene: epochs().scene };
-	const heatError = overheats ? overheatError(system.heat, heatNow, ammoRanges.error ?? system?.errorRange ?? null) : 0;
+	const heatError = overheats ? overheatError(system.heat, heatNow, ranges.errorRange) : 0;
 	// Chaff and flares the target launched this round confuse thermal- and radar-guided missiles (p294).
 	const confused = target?.actor.type === "vehicle" && confusedByCountermeasures(guidance, target.actor.system.countermeasures, roundKey())
 		? COUNTERMEASURES_ERROR : 0;
@@ -962,8 +963,8 @@ export async function rollAttack(actor, {
 		basics,
 		kind,
 		qualities: qualityList,
-		errorRange: ammoRanges.error ?? system?.errorRange ?? null,
-		threatRange: ammoRanges.threat ?? system?.threatRange ?? null,
+		errorRange: ranges.errorRange,
+		threatRange: ranges.threatRange,
 		action,
 		trick,
 		volleys,
@@ -989,19 +990,15 @@ export async function rollAttack(actor, {
 			// Violent widens every threat range by 2 (p410).
 			// A chase's Attack Advantage chosen more than once widens it too (p369).
 			threatIncrease: campaign.attackThreat + attackRules.threat + (chase?.edge?.threat ?? 0),
-			// All thumbs widens the error range of every attack made with a weapon (p448); clumsy after moving widens it
-			// too (p448), and a Disarm's own +2 comes with its action (p358). Diurnal and nocturnal cost 4 in the wrong light (p449–450).
-			errorIncrease: (weapon && actor.system.allThumbs ? ALL_THUMBS_ERROR : 0)
+			// All thumbs, a fault and a hot load come with the weapon (weaponRanges). Clumsy after moving widens it too (p448),
+			// and a Disarm's own +2 comes with its action (p358). Diurnal and nocturnal cost 4 in the wrong light (p449–450).
+			errorIncrease: ranges.errorIncrease
 				+ standing.npc.errorIncrease + attackRules.error + heatError + confused
 				+ (underwater && kind === "melee" ? UNDERWATER.meleeError : 0) + (underwater && kind === "explosive" ? UNDERWATER.explosiveError : 0)
-				// A Shoddy Item event's, sabotage's and a fault's error range (p130, p405).
-				+ (weapon?.system.addedError ?? 0)
 				// A chase target's Defense Advantage chosen more than once widens the error range against it (p369).
 				+ (chase?.edge?.error ?? 0)
 				// A Black Cat's curse (p191).
-				+ conditionCosts(actor.system.conditionEffects).error
-				// Hot-loaded rounds (p319; M146).
-				+ (weapon ? profile.error ?? 0 : 0),
+				+ conditionCosts(actor.system.conditionEffects).error,
 			// What the final attack comes from, whose error range it takes (Suppressive Fire's +1, p363; M150).
 			finalFrom,
 			// Both Guns Blazing takes a handgun's final attack penalty away (p86).

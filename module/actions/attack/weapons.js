@@ -1,7 +1,7 @@
 import { signed } from "../../i18n.js";
 import { scaledIncrement } from "../../rules/ammo.js";
 import { combatProfile } from "../../rules/character.js";
-import { attackKind, bombIncrement, canFireIndirect, maxIncrements, parseRange } from "../../rules/combat.js";
+import { assembleAttack, attackKind, attackKindOf, bombIncrement, canFireIndirect, maxIncrements, parseRange } from "../../rules/combat.js";
 import { WEAPON_CATEGORIES, attackBasics } from "../../rules/weapons.js";
 import { activeCampaign } from "../campaign.js";
 import { gearEntryOf } from "../../rules/gear-rules.js";
@@ -15,10 +15,10 @@ import { chaseMotion } from "../conflict.js";
 import { fittedWeapon } from "../readiness.js";
 import { ammoProfile } from "../ammo.js";
 import { actorRules } from "../feat-rules.js";
-import { weaponDescriptor } from "../../rules/feat-rules.js";
+import { formatRanges } from "../../rules/checks.js";
+import { weaponDescriptor, weaponRuleParts } from "../../rules/feat-rules.js";
 import { parseErrorThreat, parseQualities } from "../../rules/gear-codes.js";
-import { BASE_ERROR, BASE_THREAT, UNTRAINED_ERROR } from "../../rules/skills.js";
-import { errorThreatLabel, standingAttack as standingRanges } from "../../rules/standing-attack.js";
+import { BASE_ERROR, BASE_THREAT } from "../../rules/skills.js";
 
 /** An attacker's weapons and how they use them (Table 4.77, p301, p303, p349), and the bonus a sheet shows. */
 
@@ -169,15 +169,16 @@ export function carrierMph(actor, weapon) {
 }
 
 /**
- * The attack bonus a sheet shows for a weapon: what every attack with it starts from (standingAttack).
+ * The attack bonus a sheet shows for a weapon, and its error and threat ranges: what every attack with it starts from
+ * (standingAttack).
  * @param {Actor} actor
  * @param {Item|null} weapon
+ * @param {object[]} [rules] The actor's rules, when the sheet has read them already (actorRules).
  * @returns {{label: string, allowed: boolean, trained: boolean, errorThreat: string}}
  */
-export function attackLabel(actor, weapon) {
-	const { allowed } = fireBasics(actor, weapon);
-	const standing = standingAttack(actor, weapon);
-	return { label: signed(standing.bonus), allowed, trained: standing.trained, errorThreat: standing.errorThreat };
+export function attackLabel(actor, weapon, rules = undefined) {
+	const { bonus, allowed, trained, errorThreat } = standingAttack(actor, weapon, rules);
+	return { label: signed(bonus), allowed, trained, errorThreat };
 }
 
 /**
@@ -194,45 +195,83 @@ export function attackBonus(actor, weapon) {
 }
 
 /**
- * What every attack with a weapon starts from, as the attack's roll counts it (M209; module/rules/standing-attack.js):
- * attackBonus, the forte with its proficiency (p30), the loaded round's own bonus and ranges (p322–323), and the rules
- * asked about nothing but the weapon (Magic Touch, One Shot, p82; Weapon Focus, p178); its error range widened for
- * untrained use (p330), a hot load (p319), all thumbs (p448) or a fault (p130). The sheets' weapon rows show it.
+ * A forte with a weapon category's proficiency: +1 with every attack using it (p30).
+ * @param {Actor} actor
+ * @param {string} category
+ * @returns {number}
+ */
+export const forteFor = (actor, category) => (actor.system.proficiencyFortes?.has?.(WEAPON_CATEGORIES[category]?.proficiency ?? "") ? 1 : 0);
+
+/**
+ * A weapon's error and threat ranges, its loaded round's where the round prints its own (p322–323), and what always
+ * widens its error range: all thumbs (p448), a Shoddy Item event, sabotage or a fault (p130, p405), a hot load (p319;
+ * M146). Null ranges are the usual 1 and 20. Unarmed has none of them.
  * @param {Actor} actor
  * @param {Item|null} weapon
- * @returns {{bonus: number, error: number, threat: number, errorThreat: string, trained: boolean}}
- *   `errorThreat` is the weapon's own text when nothing changes it.
+ * @param {object} profile ammoProfile(actor, weapon).
+ * @returns {{errorRange: number|null, threatRange: number|null, errorIncrease: number}}
  */
-export function standingAttack(actor, weapon) {
+export function weaponRanges(actor, weapon, profile) {
+	const ammo = profile.errorThreat ? parseErrorThreat(profile.errorThreat) : { error: null, threat: null };
+	const system = weapon?.system;
+	return {
+		errorRange: ammo.error ?? system?.errorRange ?? null,
+		threatRange: ammo.threat ?? system?.threatRange ?? null,
+		errorIncrease: weapon ? (actor.system.allThumbs ? ALL_THUMBS_ERROR : 0) + (system.addedError ?? 0) + (profile.error ?? 0) : 0
+	};
+}
+
+/**
+ * What every attack with a weapon starts from (M209), put together by the roll's own assembleAttack from what holds
+ * whatever the target, the map or the dialog's choices: the base, the key attribute, untrained use and Size (Table
+ * 4.77, p301), the forte (p30), the loaded round (p322–323), the campaign's every-attack modifiers (p410), and the rules
+ * asked about nothing but the weapon (Magic Touch, One Shot, p82; Weapon Focus, p178). The sheets' weapon rows show it.
+ * @param {Actor} actor
+ * @param {Item|null} weapon
+ * @param {object[]} [rules] The actor's rules, when already read (actorRules).
+ * @returns {{bonus: number, error: number, threat: number, errorThreat: string, allowed: boolean, trained: boolean}}
+ *   `errorThreat` is the weapon's own text when nothing changes its ranges.
+ */
+export function standingAttack(actor, weapon, rules = actorRules(actor)) {
 	const system = weapon?.system;
 	const category = system?.category ?? "unarmed";
 	const profile = ammoProfile(actor, weapon);
 	const qualityList = [...(system?.qualityList ?? []), ...parseQualities(profile.qualities ?? "")];
-	const { sighted } = fireBasics(actor, weapon, qualityList);
-	const ammoRanges = profile.errorThreat ? parseErrorThreat(profile.errorThreat) : { error: null, threat: null };
-	const error = ammoRanges.error ?? system?.errorRange ?? null;
-	const threat = ammoRanges.threat ?? system?.threatRange ?? null;
-	const standing = standingRanges({
-		bonus: attackBonus(actor, weapon),
-		forte: actor.system.proficiencyFortes?.has?.(WEAPON_CATEGORIES[category]?.proficiency ?? "") ? 1 : 0,
-		rules: actorRules(actor),
-		weapon: {
-			...weaponDescriptor(system, { name: weapon?.name ?? "", id: weapon?.id ?? null, category, qualityList }),
-			readied: true, trained: Boolean(sighted.trained)
-		},
-		extra: profile.effects.attack ? [{ label: "ammo", value: profile.effects.attack }] : [],
-		error,
-		threat,
-		errorIncrease: (sighted.trained ? 0 : UNTRAINED_ERROR)
-			+ (weapon ? (actor.system.allThumbs ? ALL_THUMBS_ERROR : 0) + (system.addedError ?? 0) + (profile.error ?? 0) : 0)
+	const { sighted, allowed } = fireBasics(actor, weapon, qualityList);
+	const ranges = weaponRanges(actor, weapon, profile);
+	const weaponRules = weaponRuleParts(rules, {
+		...weaponDescriptor(system, { name: weapon?.name ?? "", id: weapon?.id ?? null, category, qualityList }),
+		readied: true, trained: Boolean(sighted.trained)
 	});
-	const printed = profile.errorThreat || system?.errorThreat || "";
-	const unchanged = standing.error === (error ?? BASE_ERROR) && standing.threat === (threat ?? BASE_THREAT);
+	const { baseAttack, sizeModifier } = combatOf(actor);
+	const campaign = activeCampaign();
+	const assembled = assembleAttack({
+		base: baseAttack,
+		attributeMod: actor.system.attributes[sighted.attribute]?.mod ?? 0,
+		basics: sighted,
+		kind: attackKindOf(system ?? { category }),
+		qualities: qualityList,
+		errorRange: ranges.errorRange,
+		threatRange: ranges.threatRange,
+		options: {
+			npc: actor.type !== "agent",
+			size: sizeModifier,
+			campaign: campaign.attack,
+			forte: forteFor(actor, category),
+			ammo: profile.effects.attack ? [{ value: profile.effects.attack }] : [],
+			feats: weaponRules.modifiers,
+			threatIncrease: campaign.attackThreat + weaponRules.threat,
+			errorIncrease: ranges.errorIncrease + weaponRules.error
+		}
+	});
+	const unchanged = assembled.error === (ranges.errorRange ?? BASE_ERROR) && assembled.threat === (ranges.threatRange ?? BASE_THREAT);
+	const written = formatRanges(assembled);
 	return {
-		bonus: standing.bonus,
-		error: standing.error,
-		threat: standing.threat,
-		errorThreat: unchanged ? printed : errorThreatLabel(standing.error, standing.threat),
+		bonus: assembled.bonus,
+		error: assembled.error,
+		threat: assembled.threat,
+		errorThreat: unchanged ? profile.errorThreat || system?.errorThreat || "" : `${written.error}/${written.threat}`,
+		allowed,
 		trained: Boolean(sighted.trained)
 	};
 }

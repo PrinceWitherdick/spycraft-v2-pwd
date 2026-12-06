@@ -7123,7 +7123,7 @@ and `npm run build` pass; the smoke tests below are written and still to run.
 
 - **Phase 6** was built afterwards in another cloud session, also without Foundry.
 - **Unit tests:** `tests/rules/class-numerals.test.js`, `ability-picks.test.js`, `feats/m209-level-20.test.js`,
-  `standing-attack.test.js`, and
+  `weapon-rule-parts.test.js`, and
   new cases in `feats/m137-fixes.test.js`, `agent.test.js`, `creation.test.js`, `classes.test.js` and
   `modifiers.test.js`.
 - **Smoke tests written, to run on the Foundry machine:** `feats` (Combat Instincts adjacent and at 20 ft., Great

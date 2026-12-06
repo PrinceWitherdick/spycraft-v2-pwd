@@ -1,13 +1,15 @@
 /**
- * M209, phase 6.1: what every attack with a weapon starts from, for the sheets' weapon rows. The Sniper's rules come
- * from the class pack, Weapon Focus's from the feat pack. Page numbers are PDF pages.
+ * M209, phase 6.1: what every attack with a weapon starts from, for the sheets' weapon rows: the rules asked only about
+ * the weapon (weaponRuleParts), put together by the roll's own assembleAttack, as standingAttack does. The Sniper's rules
+ * come from the class pack, Weapon Focus's from the feat pack. Page numbers are PDF pages.
  */
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { abilityLevels } from "../../module/rules/classes.js";
-import { abilitySource, heldAbilities, heldFeats, sourceRules, weaponDescriptor } from "../../module/rules/feat-rules.js";
-import { errorThreatLabel, standingAttack, weaponOnlyRule } from "../../module/rules/standing-attack.js";
+import { formatRanges } from "../../module/rules/checks.js";
+import { assembleAttack } from "../../module/rules/combat.js";
+import { abilitySource, heldAbilities, heldFeats, sourceRules, weaponDescriptor, weaponOnlyRule, weaponRuleParts } from "../../module/rules/feat-rules.js";
 
 const PACKS = fileURLToPath(new URL("../../packs/src/", import.meta.url));
 const doc = (path) => JSON.parse(readFileSync(`${PACKS}${path}.json`, "utf8"));
@@ -29,8 +31,17 @@ function weaponFocus(pick) {
 	return sourceRules(heldFeats([{ id: "wf", name: feat.name, grants: feat.system.grants, rules: feat.system.rules, pick }]));
 }
 
-const boltAction = weaponDescriptor({ category: "boltActionRifle", hands: 2 }, { name: "Bolt-action rifle" });
-const pistol = weaponDescriptor({ category: "servicePistol", hands: 1 }, { name: "Service pistol" });
+const boltAction = { ...weaponDescriptor({ category: "boltActionRifle", hands: 2 }, { name: "Bolt-action rifle" }), readied: true, trained: true };
+const pistol = { ...weaponDescriptor({ category: "servicePistol", hands: 1 }, { name: "Service pistol" }), readied: true, trained: true };
+
+/** A trained firearm attack from a bonus and the weapon's ranges, with the weapon-only rules, as standingAttack builds it. */
+function standingAttack({ bonus, forte = 0, rules = [], weapon, error = null, threat = null, errorIncrease = 0 }) {
+	const parts = weaponRuleParts(rules, weapon);
+	return assembleAttack({
+		base: bonus, attributeMod: 0, basics: { trained: true, penalty: 0 }, kind: "firearm", errorRange: error, threatRange: threat,
+		options: { forte, feats: parts.modifiers, threatIncrease: parts.threat, errorIncrease: errorIncrease + parts.error }
+	});
+}
 
 describe("weaponOnlyRule", () => {
 	it("takes an attack modifier asked only about the weapon, or about nothing", () => {
@@ -46,7 +57,7 @@ describe("weaponOnlyRule", () => {
 	});
 });
 
-describe("standingAttack (p30, p82, p178, p301)", () => {
+describe("weaponRuleParts with assembleAttack (p30, p82, p178, p301)", () => {
 	it("gives a Sniper 9 with the Rifle forte +3 and no error range on a bolt-action rifle", () => {
 		const result = standingAttack({ bonus: 10, forte: 1, rules: sniperRules(9), weapon: boltAction, error: 1, threat: 20 });
 		expect(result.bonus).toBe(13);
@@ -84,10 +95,10 @@ describe("standingAttack (p30, p82, p178, p301)", () => {
 	});
 });
 
-describe("errorThreatLabel (p301)", () => {
-	it("prints ranges as the book does", () => {
-		expect(errorThreatLabel(1, 20)).toBe("1/20");
-		expect(errorThreatLabel(2, 19)).toBe("1–2/19–20");
-		expect(errorThreatLabel(0, 20)).toBe("0/20");
+describe("formatRanges (p301)", () => {
+	it("prints ranges as the book does, and no error range as a dash", () => {
+		expect(formatRanges({ error: 1, threat: 20 })).toEqual({ error: "1", threat: "20" });
+		expect(formatRanges({ error: 2, threat: 19 })).toEqual({ error: "1–2", threat: "19–20" });
+		expect(formatRanges({ error: 0, threat: 20 })).toEqual({ error: "—", threat: "20" });
 	});
 });

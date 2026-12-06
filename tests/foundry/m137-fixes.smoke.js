@@ -70,13 +70,13 @@ describe("m137-fixes", () => {
 		const withRifle = standingAttack(sniper, rifle);
 		expect(withRifle.bonus, "forte +1 and Magic Touch +2").toBe(bare(rifle) + 3);
 		expect(withRifle.error, "One Shot takes the error range to 0").toBe(0);
-		expect(withRifle.errorThreat).toBe("0/19–20");
+		expect(withRifle.errorThreat).toBe("—/19–20");
 		const withPistol = standingAttack(sniper, pistol);
 		expect(withPistol.bonus).toBe(bare(pistol));
 		expect(withPistol.errorThreat).toBe(pistol.system.errorThreat);
 		// The rows the sheets draw read the same.
 		const rows = combatContext(sniper).weapons;
-		expect(rows.find((row) => row.id === rifle.id)).toMatchObject({ attack: `+${bare(rifle) + 3}`, errorThreat: "0/19–20" });
+		expect(rows.find((row) => row.id === rifle.id)).toMatchObject({ attack: `+${bare(rifle) + 3}`, errorThreat: "—/19–20" });
 	}, SLOW);
 
 	it("the attack dialog asks no box the roll settles: CQB Basics within CQB Range, Soldier of Fortune without Autofire (M209)", async () => {

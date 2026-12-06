@@ -5,7 +5,7 @@ import { t } from "../i18n.js";
  * @param {import("../rules/ability-picks.js").PickChoice[]} options
  * @returns {{value: string, label: string}[]}
  */
-const localizedChoices = (options) => options.map(({ value, label, labelKey }) => ({ value, label: labelKey ? t(labelKey) : label }));
+export const localizedChoices = (options) => options.map(({ value, label, labelKey }) => ({ value, label: labelKey ? t(labelKey) : label }));
 
 /**
  * One slot with its choices' and its own label localized.

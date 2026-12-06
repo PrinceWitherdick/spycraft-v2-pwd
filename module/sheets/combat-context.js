@@ -5,6 +5,7 @@ import { cycleReady, dropWeapon, findImprovised, handHeld } from "../actions/rea
 import { escapeExposure } from "../actions/attribute-damage.js";
 import { cureInjury } from "../actions/medicine.js";
 import { addStatus, heldConditions, ownStatuses, removeStatuses } from "../actions/conditions.js";
+import { actorRules } from "../actions/feat-rules.js";
 import { drainLevel, recoverLevel } from "../actions/drain.js";
 import { rest } from "../actions/rest.js";
 import { promptSave } from "../actions/save.js";
@@ -68,10 +69,10 @@ export function readyControl(actor, item) {
  * an explosive, a button that sets it or builds a bomb (p314).
  * @param {Actor} actor
  * @param {Item} item
+ * @param {object} [attack] attackLabel(actor, item), when the sheet has it already.
  * @returns {{id: string, name: string, img: string, attack: string, errorThreat: string, allowed: boolean, rollable: boolean, untrained: boolean, explosive: boolean}}
  */
-export function weaponRow(actor, item) {
-	const attack = attackLabel(actor, item);
+export function weaponRow(actor, item, attack = attackLabel(actor, item)) {
 	const system = item.system;
 	const explosive = system.category === "explosive" ? system.explosiveForm : null;
 	return {
@@ -99,9 +100,11 @@ export function weaponRow(actor, item) {
  */
 export function combatContext(actor, book = null) {
 	const system = actor.system;
+	// Read once for every weapon's attack.
+	const rules = actorRules(actor);
 	return {
 		weapons: weaponsOf(actor).map((item) => {
-			const row = weaponRow(actor, item);
+			const row = weaponRow(actor, item, attackLabel(actor, item, rules));
 			return {
 				...row,
 				details: [item.system.damageText ?? item.system.damage, row.errorThreat, item.system.range].filter(Boolean).join(" · "),
@@ -110,7 +113,7 @@ export function combatContext(actor, book = null) {
 				shots: actor.type === "npc" && tracksAmmo(actor, item) ? shotsLabel(item) : ""
 			};
 		}),
-		unarmed: attackLabel(actor, null).label,
+		unarmed: attackLabel(actor, null, rules).label,
 		owner: actor.isOwner,
 		// In a fight, the turn panel opens from here too (M153).
 		fighting: actor.isOwner && inCombat(actor),

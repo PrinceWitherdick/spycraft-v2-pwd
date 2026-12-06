@@ -8527,15 +8527,17 @@ An agent built to Level 20 by hand (Soldier 5 / Sniper 10 / Scout 5) and played 
 - **Words.** `abilityTitle` keeps a, an, and, at, by, for, in, of, on, or, the and to in lower case unless first or
   last ("Fortunes of War II", "Fight On"). The gear picker's sidebar heading reads "Picks used", and the Intel Phase's
   lines under it count used, not left.
-- **Weapon rows (phase 6.1).** `standingAttack(actor, weapon)` (`module/actions/attack/weapons.js`, on the pure
-  `module/rules/standing-attack.js`) is what every attack with a weapon starts from: `attackBonus`, the forte with its
-  proficiency, the loaded round's own bonus and ranges, and the rules asked about nothing but the weapon
-  (`weaponOnlyRule`: an attack modifier with no uses whose `when` has only `weapon`, read with `matchWhen` against the
-  weapon's descriptor), stacked as the roll stacks them; the error range widened for untrained use, a hot load, all
-  thumbs and a fault, never below 0. `attackLabel` and `weaponRow` give its bonus and its error and threat
-  (`errorThreatLabel`, or the weapon's own text when nothing changes them), so both agent sheets' rows, the Gear tab's
-  line and the NPC sheet's weapon rows show what the roll will use (Magic Touch's +2 and One Shot's error 0 on a rifle,
-  p82). `attackBonus` stays the bare number for Cover Fire's DC and an item's defense.
+- **Weapon rows (phase 6.1).** `standingAttack(actor, weapon)` (`module/actions/attack/weapons.js`) is what every
+  attack with a weapon starts from, put together by the roll's own `assembleAttack`: the base, the key attribute, Size,
+  the campaign's attack modifier and threat, the forte with its proficiency (`forteFor`), the loaded round's own bonus
+  and ranges (`weaponRanges`, which the roll uses too), and the rules asked about nothing but the weapon
+  (`weaponOnlyRule`: an attack modifier with no uses whose `when` has only `weapon`; `weaponRuleParts` reads them with
+  `rollFieldModifiers` against the weapon's descriptor, readied and trained or not). The error range widens for
+  untrained use, a hot load, all thumbs and a fault, never below 0. `attackLabel` and `weaponRow` give its bonus and
+  its error and threat (`formatRanges`, "—" for no error range, or the weapon's own text when nothing changes them), so
+  both agent sheets' rows, the Gear tab's line and the NPC sheet's weapon rows show what the roll will use (Magic
+  Touch's +2 and One Shot's error 0 on a rifle, p82). The sheets read the actor's rules once a render. `attackBonus`
+  stays the bare number for Cover Fire's DC and an item's defense.
 - **The attack dialog's read-out (phase 6.2).** `attackEstimator` (`module/actions/attack-estimate.js`) reads the map
   once and works out the Standard Attack again for the dialog's choices (`AttackChoices`: Distance, Aim, Brace, both
   hands, one hand, improvised, into and out of melee, flanking and the trade-offs taken), through the same

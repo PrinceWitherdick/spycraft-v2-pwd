@@ -10,6 +10,7 @@ import { raisedCover } from "../rules/cover-feats.js";
 import { hitChance } from "../rules/targeting.js";
 import { SETTINGS } from "../settings.js";
 import { attackEstimator, carriedWeapons } from "./attack-estimate.js";
+import { tradeoffAmount } from "./attack/options.js";
 import { wireQuickDialog } from "./check-dialog.js";
 import { showsDefense } from "./targeting.js";
 
@@ -17,8 +18,9 @@ import { showsDefense } from "./targeting.js";
 const TYPED = ["unnamed"];
 
 /**
- * Work out a Standard Attack's estimate with the weapon against the target for the dialog's choices, or null when
- * there's none to make (no target, no token to attack from, a stand-in weapon the estimate doesn't know).
+ * A Standard Attack's estimate with the weapon against the target for the dialog's choices, worked out again only when
+ * a choice it reads changes; null when there's none to make (no target, no token to attack from, a stand-in weapon the
+ * estimate doesn't know, or the estimate failed).
  * @param {Actor} actor
  * @param {Item|null|undefined} weapon Null unarmed; undefined for an attack the estimate doesn't make (a club, a bash).
  * @param {{token: Token, actor: Actor}|null} target
@@ -26,38 +28,30 @@ const TYPED = ["unnamed"];
  * @returns {((choices: import("./attack-estimate.js").AttackChoices) => import("../rules/targeting.js").AttackEstimate|null)|null}
  */
 function estimatorFor(actor, weapon, target, from) {
-	if (weapon === undefined || !target?.token || !from) return null;
-	const failed = (err) => {
-		console.warn("Spycraft | the attack dialog's estimate", err);
-		return null;
+	if (weapon === undefined || !target?.token || !from || (weapon && !carriedWeapons(actor).includes(weapon))) return null;
+	let estimate = null;
+	let last = { key: null, value: null };
+	return (choices) => {
+		// The trade-offs by amount: each one's rule never changes.
+		const key = JSON.stringify({ ...choices, tradeoffs: choices.tradeoffs.map(({ tradeoff, amount }) => [tradeoff.index, amount]) });
+		if (key === last.key) return last.value;
+		let value = null;
+		try {
+			estimate ??= attackEstimator(actor, weapon, target, from);
+			value = estimate(choices);
+		} catch (err) {
+			console.warn("Spycraft | the attack dialog's estimate", err);
+		}
+		last = { key, value };
+		return value;
 	};
-	try {
-		if (weapon && !carriedWeapons(actor).includes(weapon)) return null;
-		const estimate = attackEstimator(actor, weapon, target, from);
-		// Worked out again only when a choice it reads changes, not on every keystroke elsewhere.
-		let last = { key: null, value: null };
-		return (choices) => {
-			const key = JSON.stringify(choices);
-			if (key === last.key) return last.value;
-			let value;
-			try {
-				value = estimate(choices);
-			} catch (err) {
-				value = failed(err);
-			}
-			last = { key, value };
-			return value;
-		};
-	} catch (err) {
-		return failed(err);
-	}
 }
 
 /**
  * The dialog's choices the estimate reads (M209), as rollAttack reads its form: a field that isn't there, or is
  * switched off, is left to the map.
  * @param {(name: string) => HTMLInputElement|null} field
- * @param {{index: number, name: string, ref: string, max: number, rule: object}[]} tradeoffs
+ * @param {{index: number, max: number}[]} tradeoffs As rollAttack lists them.
  * @returns {import("./attack-estimate.js").AttackChoices}
  */
 function dialogChoices(field, tradeoffs) {
@@ -73,9 +67,8 @@ function dialogChoices(field, tradeoffs) {
 		distance: Number(live("distance")?.value) || 0,
 		aim: ticked("aim"), brace: ticked("brace"), intoMelee: ticked("intoMelee"), outOfMelee: ticked("outOfMelee"), flanking: ticked("flanking"),
 		twoHands: ticked("twoHands"), oneHand: ticked("oneHand"), improvised: ticked("improvised"),
-		tradeoffs: tradeoffs.map(({ index, name, ref, max, rule }) => ({
-			rule, name, ref, amount: Math.max(0, Math.min(max, Math.trunc(Number(live(`tradeoff-${index}`)?.value) || 0)))
-		})).filter((tradeoff) => tradeoff.amount)
+		tradeoffs: tradeoffs.map((tradeoff) => ({ tradeoff, amount: tradeoffAmount(tradeoff, live(`tradeoff-${tradeoff.index}`)?.value) }))
+			.filter(({ amount }) => amount)
 	};
 }
 

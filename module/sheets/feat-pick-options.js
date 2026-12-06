@@ -1,6 +1,7 @@
-import { PROFICIENCIES, SKILLS } from "../config.js";
+import { PROFICIENCIES } from "../config.js";
 import { t } from "../i18n.js";
-import { asChoice } from "../rules/ability-picks.js";
+import { asChoice, proficiencyChoices, skillChoices } from "../rules/ability-picks.js";
+import { localizedChoices } from "./ability-pick-labels.js";
 
 /**
  * What a feat's pick may name, as choices for a select; null for free text. Shared by the feat sheet and the builder's
@@ -17,12 +18,11 @@ export function featPickOptions(item) {
 	const { pickKind: kind, pickExclude = [], pick = "" } = item.system;
 	const agent = item.parent?.type === "agent" ? item.parent : null;
 	const keep = (values) => (pick && !values.includes(pick) ? [...values, pick] : values);
-	if (kind === "skill") return Object.keys(SKILLS).map((key) => ({ value: key, label: t(`spycraft.skills.${key}`) }));
+	if (kind === "skill") return localizedChoices(skillChoices(kind));
 	if (kind === "proficiency") {
+		// The agent's own, a Set (the agent model's SetField).
 		const held = agent?.system.proficiencies ?? null;
-		const allowed = held ? new Set(held) : null;
-		const keys = PROFICIENCIES.filter((key) => !pickExclude.includes(key) && (!allowed || allowed.has(key)));
-		return keep(keys).map((key) => ({ value: key, label: t(`spycraft.proficiencies.${key}`) }));
+		return localizedChoices(proficiencyChoices(keep(PROFICIENCIES.filter((key) => !pickExclude.includes(key) && (!held || held.has(key))))));
 	}
 	if (kind === "possession" && agent) {
 		const names = [...new Set(agent.items.filter((entry) => entry.system.pick?.source === "possession").map((entry) => entry.name))];

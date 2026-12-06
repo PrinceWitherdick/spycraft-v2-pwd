@@ -1,4 +1,4 @@
-import { ruleButtons } from "../actions/feat-rules.js";
+import { actorRules, ruleButtons } from "../actions/feat-rules.js";
 import { regionOptions } from "./region-options.js";
 import { loadedAmmoName, reloadSources, reloadWeapon, shotsLabel } from "../actions/ammo.js";
 import { attackLabel, isVehicleWeapon, weaponSlots, weaponsOf } from "../actions/attack.js";
@@ -333,11 +333,16 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 	/** The weapon and vehicle qualities' descriptions from the GC's import, read at each render; null without one. */
 	#gearBook = null;
 
+	/** Each weapon's attack as the sheet shows it (attackLabel), by id ("" unarmed), worked out once a render, and the
+	 * actor's rules, read once for them all. */
+	#attacks = { rules: null, byId: new Map() };
+
 	/** @override */
 	async _prepareContext(options) {
 		const context = await super._prepareContext(options);
 		const actor = this.actor;
 		this.#gearBook = await bookTable("gearQualities");
+		this.#attacks = { rules: null, byId: new Map() };
 		// The first page reads only the agent's name and picture.
 		if (this.#onStartPage) return Object.assign(context, { actor, start: this.#startContext() });
 		const system = actor.system;
@@ -629,7 +634,7 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 					part("spycraft.agent.record.miscMod", system.attack[key] - system.bab - mod(attribute))
 				], {
 					// Unarmed is the one attack with no weapon to pick; only the agent's owners make it.
-					...key === "unarmed" && actor.isOwner ? { action: "rollAttack", tooltip: `${t("spycraft.attack.roll")}: ${attackLabel(actor, null).label}` } : {},
+					...key === "unarmed" && actor.isOwner ? { action: "rollAttack", tooltip: `${t("spycraft.attack.roll")}: ${this.#attackOf(null).label}` } : {},
 					// What conditions add at the roll (M155; module/rules/combat.js attackConditionPenalty).
 					atRoll: attackConditionPenalty(system.conditionEffects, { ranged: key === "ranged", attribute, kind: key === "ranged" ? "firearm" : key })
 				}
@@ -687,7 +692,7 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 		// The record sheet's weapon columns in its order (p501).
 		const lines = new Map(weapons.map((item) => {
 			const weapon = item.system;
-			return [item, this.#weaponLine(item, (row) => [weapon.recoil, weapon.damage, row.errorThreat, weapon.range, sizeHandsCell(weapon), pounds(weapon.weight)])];
+			return [item, this.#weaponLine(item, [weapon.recoil, weapon.damage, this.#attackOf(item).errorThreat, weapon.range, sizeHandsCell(weapon), pounds(weapon.weight)])];
 		}));
 		const options = weapons.map((item) => ({ value: item.id, label: item.name }));
 		const slot = (key, item) => ({
@@ -709,17 +714,14 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 	/**
 	 * A weapon's row and the ammunition line under it, which spans the name, the attack and the columns.
 	 * The damage, error and threat and range are also given by name, for the Modern sheet's columns. The error and
-	 * threat are as every attack with it starts (weaponRow, M209).
+	 * threat are as every attack with it starts (attackLabel, M209).
 	 * @param {Item} item
-	 * @param {(row: object) => Array<string|number|{value: string, hint: string}>} columnsOf The columns, given the row;
-	 *   a cell with a hint has it as its tooltip.
+	 * @param {Array<string|number|{value: string, hint: string}>} columns A cell with a hint has it as its tooltip.
 	 */
-	#weaponLine(item, columnsOf) {
+	#weaponLine(item, columns) {
 		const weapon = item.system;
-		const row = weaponRow(this.actor, item);
-		const columns = columnsOf(row);
 		return {
-			...row,
+			...weaponRow(this.actor, item, this.#attackOf(item)),
 			columns: columns.map((column) => ((column !== null) && (typeof column === "object") ? column : { value: column })),
 			qualities: qualityTags(item, this.#gearBook),
 			span: columns.length + 2,
@@ -773,7 +775,7 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 		const weaponContext = (item) => {
 			const weapon = item.system;
 			const blast = weapon.qualityList.find((quality) => quality.code === "BLS");
-			return this.#weaponLine(item, (row) => [weapon.damage, row.errorThreat, weapon.range, sizeHandsCell(weapon), blast ?(blast.param || "✓") : "—"]);
+			return this.#weaponLine(item, [weapon.damage, this.#attackOf(item).errorThreat, weapon.range, sizeHandsCell(weapon), blast ?(blast.param || "✓") : "—"]);
 		};
 		const vehicles = this.#itemsOf("vehicle").map((item) => {
 			const vehicle = item.system;
@@ -1042,8 +1044,8 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 		switch (item.type) {
 			// Weapon and vehicle qualities follow as tags (#inventoryRow).
 			case "weapon": {
-				const attack = this.#attackLine(item);
-				return parts(system.damageText ?? system.damage, attack.errorThreat, attack.line, shotsLabel(item) && t("spycraft.ammo.shotsLine", { shots: shotsLabel(item) }));
+				return parts(system.damageText ?? system.damage, this.#attackOf(item).errorThreat, this.#attackLine(item),
+					shotsLabel(item) && t("spycraft.ammo.shotsLine", { shots: shotsLabel(item) }));
 			}
 			case "armor": return parts(...armorInfo(system));
 			case "kit": return parts(kitSummary(system.grade));
@@ -1072,16 +1074,29 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 	}
 
 	/**
-	 * A weapon's attack bonus as a line of its gear row (Table 4.77, p301), and its error and threat ranges, each as
-	 * every attack with it starts (attackLabel, M209).
+	 * A weapon's attack, as every attack with it starts (attackLabel, M209), worked out once a render.
+	 * @param {Item|null} weapon Null unarmed.
+	 * @returns {{label: string, allowed: boolean, trained: boolean, errorThreat: string}}
+	 */
+	#attackOf(weapon) {
+		const attacks = this.#attacks;
+		const key = weapon?.id ?? "";
+		if (!attacks.byId.has(key)) {
+			attacks.rules ??= actorRules(this.actor);
+			attacks.byId.set(key, attackLabel(this.actor, weapon, attacks.rules));
+		}
+		return attacks.byId.get(key);
+	}
+
+	/**
+	 * A weapon's attack bonus as a line of its gear row (Table 4.77, p301).
 	 * @param {Item} weapon
-	 * @returns {{line: string, errorThreat: string}}
+	 * @returns {string}
 	 */
 	#attackLine(weapon) {
-		const attack = attackLabel(this.actor, weapon);
-		const line = !attack.allowed ? t("spycraft.loadout.cannotAttack")
-			: attack.trained ? `${t("spycraft.loadout.attack")} ${attack.label}` : t("spycraft.loadout.attackUntrained", { bonus: attack.label });
-		return { line, errorThreat: attack.errorThreat };
+		const attack = this.#attackOf(weapon);
+		if (!attack.allowed) return t("spycraft.loadout.cannotAttack");
+		return attack.trained ? `${t("spycraft.loadout.attack")} ${attack.label}` : t("spycraft.loadout.attackUntrained", { bonus: attack.label });
 	}
 
 	/**
