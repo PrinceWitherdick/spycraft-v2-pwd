@@ -204,9 +204,9 @@ The design is under "Character creation (M10)" in `docs/design/architecture.md`.
    brings (class, vitality, attribute point, skills, feats, Interests, Wealth), and the
    starting-level setting, with the starting XP and each level after 1 in turn.
 5. **Launch and approval** ✅: New agent in the Actors directory, with the draft kept on the user
-   until the agent is created. A player's build goes to the GC, who approves it or sends it back
+   until the agent is created. A player's build went to the GC, who approved it or sent it back
    with a note, from a whisper, the directory or the agent's sheet. Smoke-tested from both clients
-   (`builder.smoke.js`, `builder-review.smoke.js`).
+   (`builder.smoke.js`, `builder-review.smoke.js`). M208 took the approval out.
 
 ## Record sheet pass (built; smoke-tested in Foundry)
 The agent sheet laid out against the record sheet (p501–502) again, and fitted to its default width.
@@ -7068,6 +7068,34 @@ passes), and m115's diving test failed once in its group and passed on the retry
 `layout` batch's NPC tests pass; the text-centring audit found nothing on the NPC file's rail, card, Field and Stat block
 tabs at 1, 1.25 and 1.5 in both looks. Not done: the by-hand pass in Foundry (§4.4 of the plan) and the wiki's pictures,
 which still show the Classic sheets, pinned to them.
+
+## M208: A player's build needs no approval (built, 2026-12-06; smoke not run)
+Alex (2026-12-06): a player's finished build shouldn't wait for the GC. They start play at once, and the GC looks the
+sheet over whenever they like.
+
+- **Finish writes the agent.** A player's Finish in creation mode goes the GC's way (`commit`, `writeBuild`,
+  `createAgent`), on a new agent or one of their own. The sheet opens, and in a game that starts above Level 1 the next
+  level's window opens for the player (p29), as it did for the GC; the approval's whisper used to send them to Level up
+  on the sheet. Level mode is as it was.
+- **Players who may not create actors.** Foundry lets only Assistant GMs and up create actors by default, so a player
+  without `ACTOR_CREATE` asks the active GM's client through a `createAgent` query (`CONFIG.queries`, after 1.0's
+  `requestGM` socket but in the shape v2's other GM requests take). It creates the agent as the player's, clears their
+  draft and makes it their character. No GM logged in warns `spycraft.builder.noGM`; a failure warns `createFailed`.
+  Both keep the build to finish again. The query uses Foundry's own channel, not the weapon effects' `system.<id>`.
+- **The GC is told.** A player's Finish whispers every GC "{user} made {name}." with an Open the agent button
+  (`module/actions/build-notice.js`, `templates/chat/build-notice.hbs`). It's a notice: nothing waits on it.
+- **Gone:** `module/actions/build-review.js` and its flags; the builder's locked state, review banner, Withdraw and Send
+  back; Send to the GC and Approve on Finish; the Actors directory's Review buttons; the agent sheet's Review the build
+  and Waiting for the GC; the agent file's Pending approval stamp; `templates/chat/review-card.hbs`, the step's inert
+  wrapper and their CSS; `spycraft.builder.review.*`. The archetype's banner keeps its look as `spycraft-builder__banner`.
+  The GC building a player's agent for them keeps its title (`spycraft.builder.playerTitle`).
+- **Tests.** `builder-review.smoke.js` is now `builder-launch.smoke.js`: the New Agent macro, the GC's own build, a
+  player's new agent made by the GC's client with the player as owner and character, the level window opening at
+  starting level 2, and the GC's notice and its button; and a build on a player's own agent written at once.
+  `file-stamp.test.js` drops the pending stamp.
+
+Smoke not run (no Foundry where this was built). To run: `npm run smoke -- --batch
+builder-launch,builder,archetypes,agent,layout`.
 
 ## Before going public
 See "Before any public release" in `docs/LEGAL.md`, and M54's rename. The Spycraft name is Product Identity.

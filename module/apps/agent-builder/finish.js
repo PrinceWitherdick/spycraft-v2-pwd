@@ -1,5 +1,5 @@
 import { ARCHETYPE_FLAG } from "../../actions/archetypes.js";
-import { approveBuild, returnBuild, sendForReview, withdrawReview } from "../../actions/build-review.js";
+import { noticeBuild } from "../../actions/build-notice.js";
 import { activeCampaign } from "../../actions/campaign.js";
 import { t, warn } from "../../i18n.js";
 import { ARCHETYPE_LEVELS } from "../../rules/archetypes.js";
@@ -16,16 +16,17 @@ import { firstClassArt } from "./class-art.js";
 
 /**
  * Finishing a build or level in the character builder
- * (module/apps/AgentBuilder.js): the checks, the GC's review of a player's
- * build, and writing it to the agent. The buttons are called with the window
- * as `this`; the rest take it as their first argument, and reach the
- * AgentBuilder class as its constructor, so this module needn't import it back.
+ * (module/apps/AgentBuilder.js): the checks, then writing it to the agent.
+ * A player's build is written at once, with no approval to wait for, and the
+ * GC is told (module/actions/build-notice.js). The buttons are called with
+ * the window as `this`; the rest take it as their first argument, and reach
+ * the AgentBuilder class as its constructor, so this module needn't import it
+ * back.
  */
 
 /**
  * Finish the build (p14): every step's requirements met, or the GM
- * overriding them, and the points left unspent confirmed. A player's build
- * then goes to the GM, whose Finish approves it (p55, p62–63).
+ * overriding them, and the points left unspent confirmed.
  */
 export async function onFinish() {
 	return finish(this);
@@ -102,7 +103,6 @@ function stale(app) {
 
 /** Finish the build or level. */
 async function finish(app) {
-	if (app.locked) return;
 	const levelMode = app.mode === "level";
 	if (stale(app)) return warn("spycraft.builder.levelStale");
 	const status = app.status();
@@ -122,19 +122,16 @@ async function finish(app) {
 		}, app);
 		if (!confirmed) return;
 	}
-	// The GC approves every player's build (p55, p62–63). A level goes straight to the agent.
-	if (!levelMode && !game.user.isGM) return submit(app);
-	const review = app.review;
+	// A player's build is written as the GC's is, with no approval to wait for; the GC looks the sheet over later.
 	const actor = await commit(app);
 	// A Discredited Subplot taken in the builder costs its fall now, from the starting standing (p57; M139).
 	if (!levelMode) await chargeBuiltDiscredited(actor);
 	await app.close();
 	actor.sheet.render(true);
-	const below = app.constructor.belowStartingLevel(actor);
-	// A player's build: they're told, and gain the levels after 1 themselves, from the Career tab.
-	if (review) return approveBuild(review, app.holder, actor, below ? startingLevelSetting() : 0);
-	// A game the GC starts above Level 1 goes on to the next level at once, one at a time (p15, p29).
-	if (below) app.constructor.open(actor, { mode: "level" });
+	// The GC is told of a player's new agent, with a button to its sheet.
+	if (!levelMode) await noticeBuild(actor).catch((error) => console.error(error));
+	// A game the GC starts above Level 1 goes on to the next level at once, one at a time, for whoever finished (p15, p29).
+	if (app.constructor.belowStartingLevel(actor)) app.constructor.open(actor, { mode: "level" });
 }
 
 /**
@@ -159,42 +156,6 @@ async function commit(app) {
 		kit.dirty = true;
 		throw error;
 	}
-}
-
-/**
- * A player's finished build goes to the GM (module/actions/build-review.js),
- * kept as it stands. It can't be changed until the GM sends it back or the
- * player withdraws it.
- */
-async function submit(app) {
-	const kit = internals(app);
-	kit.dirty = true;
-	await kit.saving;
-	await kit.saveDraft();
-	await sendForReview(app.holder, app.draft.name);
-	ui.notifications.info(t("spycraft.builder.review.sent", { name: app.draft.name }));
-	await app.close();
-}
-
-/** Take a build back from the GM, to change it. */
-export async function onWithdraw() {
-	await withdrawReview(this.holder);
-	await this.render();
-}
-
-/** The GM sends a player's build back with a note saying what to change; the GM's own changes are kept with it. */
-export async function onSendBack() {
-	const kit = internals(this);
-	const note = await spycraftDialog.prompt({
-		window: { title: t("spycraft.builder.review.sendBack") },
-		content: `<p>${t("spycraft.builder.review.noteHint")}</p><textarea name="note" rows="4"></textarea>`,
-		ok: { label: t("spycraft.builder.review.sendBack"), icon: "fa-solid fa-reply", callback: (_event, button) => button.form.elements.note.value }
-	}, this);
-	if (note == null) return;
-	await kit.saving;
-	await kit.saveDraft();
-	await returnBuild(this.holder, note.trim());
-	await this.close();
 }
 
 /**
@@ -256,20 +217,70 @@ async function portraitPath(app) {
  * Create an agent not created yet, owned by the user whose build it is,
  * and clear the draft from their flags. Its items keep the draft's ids,
  * which the Career Levels name. A player with no character yet gets this
- * agent as theirs.
+ * agent as theirs. A player Foundry doesn't let create actors (by default
+ * only Assistant GMs and up may) has the active GM's client create it
+ * (CREATE_QUERY).
  * @returns {Promise<Actor>}
  */
 async function createAgent(app) {
 	const { name, system, items } = app.draft;
-	const user = app.user;
-	const { NONE, OWNER } = CONST.DOCUMENT_OWNERSHIP_LEVELS;
-	const data = { name: name || t("spycraft.builder.unnamed"), type: "agent", system, items };
+	const data = { name: name || t("spycraft.builder.unnamed"), system, items };
 	if (app.draft.archetype) data.flags = { [SYSTEM_ID]: { [ARCHETYPE_FLAG]: app.draft.archetype } };
 	const portrait = await portraitPath(app);
 	if (portrait) Object.assign(data, { img: portrait, prototypeToken: { texture: { src: portrait } } });
-	if (!user.isGM) data.ownership = { default: NONE, [user.id]: OWNER };
-	const actor = await Actor.implementation.create(data);
+	if (game.user.isGM || game.user.can("ACTOR_CREATE")) return makeAgent(data, app.user);
+	const gm = game.users.activeGM;
+	if (!gm) {
+		warn("spycraft.builder.noGM");
+		throw new Error("No GM is logged in to create the agent.");
+	}
+	let id;
+	try {
+		id = await gm.query(CREATE_QUERY, { data }, { timeout: CREATE_TIMEOUT });
+	} catch (error) {
+		warn("spycraft.builder.createFailed");
+		throw error;
+	}
+	const actor = game.actors.get(id);
+	if (actor) return actor;
+	warn("spycraft.builder.createFailed");
+	throw new Error("The GM's client didn't create the agent.");
+}
+
+/** The query a player's Finish sends the active GM when Foundry doesn't let them create actors (createAgent). */
+const CREATE_QUERY = `${SYSTEM_ID}.createAgent`;
+
+/** How long a player waits for the GM's client to create their agent, in ms. */
+const CREATE_TIMEOUT = 60_000;
+
+/**
+ * Create the agent for a user: theirs alone unless they're a GM, their
+ * character if they have none, their draft cleared.
+ * @param {object} data The actor's data.
+ * @param {User} user Whose build it is.
+ * @returns {Promise<Actor>}
+ */
+async function makeAgent(data, user) {
+	const { NONE, OWNER } = CONST.DOCUMENT_OWNERSHIP_LEVELS;
+	const made = { ...data, type: "agent" };
+	if (!user.isGM) made.ownership = { default: NONE, [user.id]: OWNER };
+	const actor = await Actor.implementation.create(made);
 	await user.unsetFlag(SYSTEM_ID, DRAFT_FLAG);
 	if (!user.isGM && !user.character) await user.update({ character: actor.id });
 	return actor;
+}
+
+/**
+ * The active GM's client creates the agent a player built, as theirs (createAgent).
+ * @param {{data: object}} query
+ * @param {{user: User}} context The player who asked.
+ * @returns {Promise<string>} The agent's id.
+ */
+async function answerCreate({ data }, { user }) {
+	return (await makeAgent(data, user)).id;
+}
+
+/** Called during init. */
+export function registerFinish() {
+	CONFIG.queries[CREATE_QUERY] = answerCreate;
 }

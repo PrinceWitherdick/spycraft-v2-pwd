@@ -8,17 +8,6 @@
 		{{localize "spycraft.builder.next"}} <i class="fa-solid fa-arrow-right" inert></i>
 	</button>
 	{{/unless}}
-	{{#if locked}}
-	{{!-- A build waiting for the GM is taken back to be changed. --}}
-	<button type="button" class="spycraft-button" data-action="withdraw" data-tooltip="{{localize 'spycraft.builder.review.withdrawHint'}}">
-		<i class="fa-solid fa-rotate-left" inert></i> {{localize "spycraft.builder.review.withdraw"}}
-	</button>
-	{{else}}
-	{{#if reviewing}}
-	<button type="button" class="spycraft-button" data-action="sendBack" data-tooltip="{{localize 'spycraft.builder.review.sendBackHint'}}">
-		<i class="fa-solid fa-reply" inert></i> {{localize "spycraft.builder.review.sendBack"}}
-	</button>
-	{{/if}}
 	{{#if finishLevels}}
 	{{!-- An archetype's plan takes the agent on to the starting level, a level at a time, stopping at anything that blocks. --}}
 	<button type="button" class="spycraft-button" data-action="finishLevels" data-tooltip="{{finishLevels.hint}}" {{#if blocking}}disabled{{/if}}>
@@ -27,7 +16,6 @@
 	{{/if}}
 	<button type="button" class="spycraft-button spycraft-builder__finish" data-action="finish" {{#unless canFinish}}disabled{{/unless}}
 		{{#if blocking}}data-tooltip="{{#if isGM}}{{localize 'spycraft.builder.overrideHint'}}{{else}}{{localize 'spycraft.builder.finishBlocked'}}{{/if}}"{{/if}}>
-		<i class="fa-solid {{finishIcon}}" inert></i> {{finishLabel}}
+		<i class="fa-solid fa-flag-checkered" inert></i> {{localize "spycraft.builder.finish"}}
 	</button>
-	{{/if}}
 </footer>

@@ -1,4 +1,3 @@
-import { isPending } from "../actions/build-review.js";
 import { groupActions } from "../rules/action-groups.js";
 import { t } from "../i18n.js";
 import { matchesSearch } from "../rules/catalog.js";
@@ -718,7 +717,7 @@ export class ModernAgentSheet extends FileSheetMixin(AgentSheet, { fieldTab: "ma
 		if (notes) parts.push(notes === 1 ? t("spycraft.agent.file.oneNote") : t("spycraft.agent.file.notes", { count: notes }));
 		return {
 			codeName: system.details.codeName?.trim() || "",
-			stamp: stampLabel(actor, { wounds: system.wounds.value, pending: isPending(actor) }),
+			stamp: stampLabel(actor, { wounds: system.wounds.value }),
 			// The warnings' folded line (header.hbs); amber, not red, when nothing needs fixing.
 			warnings,
 			warningsLine: parts.join(" · "),

@@ -3,18 +3,9 @@
 		<h2 class="spycraft-heading">{{stepTitle}}</h2>
 		<p class="spycraft-hint">{{stepHint}}</p>
 	</header>
-	{{#if banner}}
-	{{!-- Where the GM's review stands (module/actions/build-review.js). --}}
-	<div class="spycraft-builder__review" role="status">
-		<p><i class="fa-solid {{banner.icon}}" inert></i> {{banner.text}}</p>
-		{{#if banner.note}}
-		<blockquote>{{banner.note}}</blockquote>
-		{{/if}}
-	</div>
-	{{/if}}
 	{{#if archetype}}
 	{{!-- The archetype the draft follows, and what it couldn't make as planned (module/actions/archetypes.js). --}}
-	<div class="spycraft-builder__review" role="status">
+	<div class="spycraft-builder__banner" role="status">
 		<p><i class="fa-solid {{archetype.icon}}" inert></i> {{archetype.line}}</p>
 		{{#if archetype.notes.length}}
 		<ul aria-label="{{localize 'spycraft.archetypes.notesLabel'}}">
@@ -32,8 +23,5 @@
 		{{/each}}
 	</ul>
 	{{/if}}
-	{{!-- A build waiting for the GM can be read but not changed. --}}
-	<div class="spycraft-builder__content" {{#if locked}}inert{{/if}}>
-		{{> (lookup this "partial")}}
-	</div>
+	{{> (lookup this "partial")}}
 </div>

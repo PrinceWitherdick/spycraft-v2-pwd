@@ -3,7 +3,7 @@ import { fillCreation } from "../../actions/archetypes.js";
 import { archetypeByKey } from "../../archetypes/index.js";
 import { rollVitality } from "../../actions/campaign-play.js";
 import { askText } from "../../actions/check.js";
-import { t, warn } from "../../i18n.js";
+import { t } from "../../i18n.js";
 import { namedFeatOption } from "../../rules/agent.js";
 import { toggleChip } from "../../rules/catalog.js";
 import { tierRules } from "../../rules/classes.js";
@@ -32,7 +32,6 @@ import { rememberTreeScroll } from "../feat-tree-view.js";
  */
 export async function onChooseArchetype(_event, target) {
 	const kit = internals(this);
-	if (this.locked) return warn("spycraft.builder.review.locked");
 	if (pressed(target)) {
 		await kit.change((draft) => {
 			draft.archetype = "";

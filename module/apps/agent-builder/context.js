@@ -92,45 +92,14 @@ export async function windowContext(app, context) {
 		first: index === 0,
 		last: index === steps.length - 1,
 		blocking: status.blocking,
-		// A build waiting for the GM says so in place of what it lacks.
-		blockingLine: app.locked ? t("spycraft.builder.review.waiting")
-			: status.blocking ? t(levelMode ? "spycraft.builder.levelBlockingLine" : "spycraft.builder.blockingLine", { count: status.blocking })
-				: t("spycraft.builder.ready"),
+		blockingLine: status.blocking ? t(levelMode ? "spycraft.builder.levelBlockingLine" : "spycraft.builder.blockingLine", { count: status.blocking })
+			: t("spycraft.builder.ready"),
 		canFinish: !status.blocking || game.user.isGM,
 		isGM: game.user.isGM,
 		archetype: archetypeContext(app),
 		finishLevels: finishLevelsContext(app),
-		...approvalContext(app),
 		...await stepContext(app, step)
 	});
-}
-
-/**
- * The footer's Finish, and where the GM's review of a player's build stands
- * (module/actions/build-review.js). A player's Finish sends the build; the
- * GM's approves it.
- */
-function approvalContext(app) {
-	const review = app.review;
-	const { locked, reviewing } = app;
-	const sends = app.mode === "create" && !game.user.isGM;
-	const finish = reviewing ? { label: t("spycraft.builder.review.approve"), icon: "fa-stamp" }
-		: sends ? { label: t("spycraft.builder.review.send"), icon: "fa-paper-plane" }
-			: { label: t("spycraft.builder.finish"), icon: "fa-flag-checkered" };
-	let banner = null;
-	if (review?.state === "pending") {
-		banner = {
-			icon: "fa-hourglass-half",
-			text: reviewing ? t("spycraft.builder.review.pendingLine", { user: game.users.get(review.user)?.name ?? "—" }) : t("spycraft.builder.review.waitingLine")
-		};
-	} else if (review?.state === "returned") banner = { icon: "fa-reply", text: t("spycraft.builder.review.returnedLine"), note: review.note };
-	return {
-		locked,
-		reviewing,
-		banner,
-		finishLabel: finish.label,
-		finishIcon: finish.icon
-	};
 }
 
 /** The archetype the draft follows, and what it couldn't make as planned, for the banner over each step. */

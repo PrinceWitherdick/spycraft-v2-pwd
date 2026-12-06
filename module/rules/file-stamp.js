@@ -4,12 +4,11 @@
  */
 
 /**
- * Dead, then at 0 wounds or fewer (p333), then a build waiting for the GC's approval; otherwise none.
- * @param {{dead?: boolean, wounds: number, pending?: boolean}} agent
- * @returns {"deceased"|"critical"|"pending"|null}
+ * Dead, then at 0 wounds or fewer (p333); otherwise none.
+ * @param {{dead?: boolean, wounds: number}} agent
+ * @returns {"deceased"|"critical"|null}
  */
-export function fileStamp({ dead = false, wounds, pending = false }) {
+export function fileStamp({ dead = false, wounds }) {
 	if (dead) return "deceased";
-	if (wounds <= 0) return "critical";
-	return pending ? "pending" : null;
+	return wounds <= 0 ? "critical" : null;
 }

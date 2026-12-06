@@ -1,7 +1,6 @@
 import { ORIGIN_TYPES } from "../config.js";
 import { fillLevel } from "../actions/archetypes.js";
 import { archetypeByKey } from "../archetypes/index.js";
-import { isPending, reviewOf } from "../actions/build-review.js";
 import { activeCampaign } from "../actions/campaign.js";
 import { standingAmount } from "../actions/gear.js";
 import { standingKey } from "../rules/mission.js";
@@ -29,7 +28,7 @@ import {
 } from "./agent-builder/actions.js";
 import { windowContext } from "./agent-builder/context.js";
 import { loadDraft, serialize } from "./agent-builder/draft.js";
-import { onFinish, onFinishLevels, onSendBack, onWithdraw } from "./agent-builder/finish.js";
+import { onFinish, onFinishLevels } from "./agent-builder/finish.js";
 import { onFilterInput, onInputChange } from "./agent-builder/inputs.js";
 import { keepInternals } from "./agent-builder/internals.js";
 import { gearPickSignature, gearPickState } from "./agent-builder/steps-skills-to-gear.js";
@@ -60,9 +59,8 @@ export { BUILDER_MODES, BY_HAND_FLAG, DRAFT_FLAG, LEVELS_APPLIED_HOOK, LEVEL_DRA
  *
  * An agent not created yet (`openNew`) has its draft kept on the user
  * instead, and a temporary Actor stands in for it
- * until Finish creates it. A player's Finish sends the build to the GM
- * (module/actions/build-review.js), who approves it in this same window or
- * sends it back with a note.
+ * until Finish creates it. A player's Finish writes the agent at once, and
+ * the GM is told (module/actions/build-notice.js).
  */
 export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 	/**
@@ -120,9 +118,7 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 			removeForte: onRemoveForte,
 			rollAge: onRollAge,
 			rollHeight: onRollHeight,
-			finish: onFinish,
-			withdraw: onWithdraw,
-			sendBack: onSendBack
+			finish: onFinish
 		}
 	};
 
@@ -238,7 +234,7 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 
 	/**
 	 * Open the builder for a user's agent not created yet, or bring it
-	 * forward. The GM opens a player's this way to review it.
+	 * forward. The GM opens a player's this way to build it for them.
 	 * @param {User} [user] The current user by default.
 	 */
 	static openNew(user = game.user) {
@@ -284,7 +280,7 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 		if (kind === "new") {
 			const user = game.users.get(id);
 			if (!user || (user !== game.user && !game.user.isGM)) return null;
-			// The GM reopens a player's build only while there's still one to review.
+			// The GM reopens a player's build only while it's still unfinished.
 			if (user !== game.user && !user.getFlag(SYSTEM_ID, DRAFT_FLAG)) return null;
 			return this.windowFor(user) ?? new this(null, { user });
 		}
@@ -436,8 +432,8 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 		if (this.mode === "level") return t("spycraft.builder.levelTitle", { name: this.actor.name, level: this.actor.system.careerLevel + 1 });
 		if (!this.user) return t("spycraft.builder.title", { name: this.actor.name });
 		const name = this.draft?.name || t("spycraft.builder.unnamed");
-		// The GM looking at a player's agent not created yet.
-		if (this.user !== game.user) return t("spycraft.builder.review.title", { name, user: this.user.name });
+		// The GM building a player's agent not created yet.
+		if (this.user !== game.user) return t("spycraft.builder.playerTitle", { name, user: this.user.name });
 		return t("spycraft.builder.title", { name });
 	}
 
@@ -446,24 +442,8 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 		return this.user ?? this.actor;
 	}
 
-	/** @returns {object|null} The build's review by the GM (module/actions/build-review.js); level mode has none. */
-	get review() {
-		return this.mode === "create" ? reviewOf(this.holder) : null;
-	}
-
-	/** @returns {boolean} Whether the player's build is waiting for the GM, so it can't be changed until withdrawn. */
-	get locked() {
-		return this.mode === "create" && !game.user.isGM && isPending(this.holder);
-	}
-
-	/** @returns {boolean} Whether the GM is looking at a build a player has sent for approval. */
-	get reviewing() {
-		return this.mode === "create" && game.user.isGM && isPending(this.holder);
-	}
-
 	/** @returns {boolean} Whether this user may keep the draft where it's kept. */
 	get #canSave() {
-		if (this.locked) return false;
 		if (this.user) return game.users.has(this.user.id) && (game.user.isGM || this.user === game.user);
 		return this.actor.isOwner && game.actors.has(this.actor.id);
 	}
@@ -579,8 +559,6 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 	 * @param {(draft: object) => void} change
 	 */
 	async #change(change) {
-		// A build waiting for the GM stays as it was sent.
-		if (this.locked) return warn("spycraft.builder.review.locked");
 		const before = foundry.utils.deepClone(this.draft);
 		change(this.draft);
 		this.#preview = null;
@@ -613,9 +591,9 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 	}
 
 	/**
-	 * Read the draft again after another user changed it or its review: the
-	 * GM sending a build back, say, or the player withdrawing it. Changes not
-	 * yet saved in this window are kept instead.
+	 * Read the draft again after another user changed it: the GM and the
+	 * player both working on a player's new agent, say. Changes not yet saved
+	 * in this window are kept instead.
 	 */
 	async reload() {
 		if (!this.#loading || this.#dirty || this.#finished) return this.render();

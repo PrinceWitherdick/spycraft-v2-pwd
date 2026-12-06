@@ -8174,7 +8174,7 @@ also gets NPCs and agencies. It opens from a Token tool, a button on the Compend
 
 A builder that walks Chapter 1's steps (p13–63). The rules it needs are built (phase 1), and so is
 the window for Levels 0–1 (phase 2) with its gear step (phase 3), its level mode (phase 4), and its
-launch from the Actors directory with the GC's approval of a player's build (phase 5). The phases
+launch (phase 5). A player's build first went to the GC for approval; since M208 it's written at once. The phases
 are in `docs/ROADMAP.md`.
 
 **Decisions, taken from the book:**
@@ -8186,13 +8186,11 @@ are in `docs/ROADMAP.md`.
   Level 1, Finish gives that level's XP (`startingXp`), and level mode opens for each level after it
   until the agent gets there. The GC can run level mode level after level to build a 'full' special
   NPC with the player rules (p454).
-- **The GC approves a player's build.** The GC must agree to every Interest (p55), may turn down
-  any Subplot (p55), and signs off on age and unusual height or weight (p62–63). A player's Finish
-  sends the build to the GC, who approves it (creating or updating the agent, owned by the player)
-  or sends it back with a note. Players then need no permission to create actors, which Foundry
-  gives only to Assistant GMs and up by default. The build waits in a flag, so no GC needs to be
-  logged in when it's sent. A level gained in level mode goes straight to the agent: the player
-  owns it by then, and the book asks the GC's approval only of what a new character chooses.
+- **A player's build needs no approval (M208).** The GC must agree to every Interest (p55), may turn
+  down any Subplot (p55), and signs off on age and unusual height or weight (p62–63), but Alex chose
+  (2026-12-06) to let a player's Finish write the agent at once, so they can start play, and leave
+  the GC to look the sheet over afterwards. The GC is whispered a notice of it. A level gained in
+  level mode went straight to the agent before, and still does.
 - **Strict, with a GC override.** A finished character meets every step's requirements (p14).
   Finish refuses while `creationSteps` reports a blocking issue; the GC may finish anyway, since the
   GC settles rules questions (p13).
@@ -8304,7 +8302,7 @@ are in `docs/ROADMAP.md`.
   `ClassModel._onDelete` has nothing to take. Then it deletes the items the build removed, updates
   those it changed, creates the new ones with `keepId`, and clears the flag. Finish stops the
   draft being saved again and waits for a save already under way. A player's Finish at creation
-  sends the build to the GC instead (see "Approval" below); the GC's Finish is what writes it.
+  writes the build as the GC's does (see "A player's Finish" below).
 - The summary left of the step, under the steps' strip, shows the Career Level, Talent, Specialty and class, then the preview's
   derived values (the book's Step 8, p61–62), so they follow every choice. Step 8 has no page of its
   own. `railSections` (agent-builder/context.js) groups them under captions: Agent, Health, Combat,
@@ -8398,27 +8396,27 @@ are in `docs/ROADMAP.md`.
     Levels name. A player's agent is owned by them alone, and becomes their character if they
     have none. Then the user's draft flag is cleared.
 
-**Approval** (`module/actions/build-review.js`, `module/apps/builder-launch.js`):
-- A player's Finish at creation checks the steps as the GC's does, then keeps the draft and marks it
-  in the `review` flag beside it (on the agent, or on the user for an agent not created yet):
-  `{state: "pending", user, name, note, at}`. It whispers every GC a card with a Review button, and
-  closes the window.
-- While a build waits, the player's window shows it but can't change it: the step's content is
-  inert, changes are refused, and nothing is saved. Its Withdraw button clears the flag, so the
-  build can be changed and sent again.
-- The GC opens the build from the whisper, the Actors directory (which lists each build waiting,
-  oldest first), or the agent's sheet, whose Build button reads Review the build. The window is the
-  same one, with a note saying who sent it and what the GC signs off on, so the GC can read every
-  step and change what's needed. Their changes are kept on the build.
-- Approve is the GC's Finish, with the override for anything unmet. It writes the build, clears the
-  flag, and whispers the player a card with a button that opens the agent. The player gains the
-  levels after 1 themselves, from the Career tab, in a game that starts higher; the whisper says so.
-- Send back asks for a note, keeps the GC's changes, sets the flag to `returned` with the note, and
-  whispers the player a card that reopens the build. The player's window shows the note until the
-  build is sent again.
-- An open window reads its draft again when another user changes it or its review (unless it has
-  changes of its own not yet saved), and closes once the build is written. The directory redraws
-  when a review changes.
+**A player's Finish** (`module/apps/agent-builder/finish.js`, `module/actions/build-notice.js`,
+`module/apps/builder-launch.js`; M208):
+- A player's Finish checks the steps as the GC's does, without the GC's override, and writes the build
+  at once, as the GC's Finish does: the agent's sheet opens, and in a game that starts above Level 1 the
+  next level's window opens for the player, as it does for the GC.
+- A new agent is the player's alone, and their character if they have none. Foundry lets only
+  Assistant GMs and up create actors by default, so a player without `ACTOR_CREATE` asks the active
+  GM's client through the `createAgent` query (`CONFIG.queries`, as the system's other requests of the
+  GM go): it creates the agent with the player as owner, clears the player's draft flag and sets
+  their character, and answers with the agent's id. With no GM logged in, the player is warned
+  (`spycraft.builder.noGM`) and the build is kept to finish again; a failure warns
+  `spycraft.builder.createFailed` and keeps it too. The query rides Foundry's own socket, so it
+  doesn't share `system.<id>`, which the weapon effects use (`module/actions/effects.js`).
+- A player's Finish at creation, on a new agent or one of their own, whispers every GC a notice
+  (`build-notice.hbs`, flag `buildNotice: {actor}`) with a button that opens the agent's sheet. It's
+  a notice, not an approval: nothing waits on it.
+- The GC can still build a player's new agent for them (New agent's "Whose" choice): the window is
+  titled with the player's name, and its Finish makes the agent theirs.
+- An open window reads its draft again when another user changes it (unless it has changes of its
+  own not yet saved), and closes once the build is written: the player's own, when the GC's client
+  creates their agent.
 
 **Readings of the book to know about:**
 - Table 1.17's modifiers count from Level 1, skill points included, as a Talent's do. The book
@@ -8550,8 +8548,7 @@ rebuilds the preview, the builder's catalog and gear list, and its class-entry c
   with an unrendered builder (the same `#prepare` and `#commit` a window's Finish uses). The first level with
   anything blocking opens filled in, with a warning, for the player to fix. `LEVELS_APPLIED_HOOK` is called with
   the agent when the run is over, which the smoke test waits for.
-- A player's build still goes to the GC for approval (M10). The levels after it are the player's, from the Career
-  tab, where each opens filled in.
+- A player's build is written at once (M208). The levels after it are the player's, each opening filled in.
 - The gear picks panel's Signature kit button runs `applyMissionKit` (Modern Gear tab and the Classic picks window).
   It's shown to the owner of an agent built from an archetype.
 

@@ -158,6 +158,8 @@ import { registerFluidInitiativeApp } from "./module/apps/FluidInitiativeApp.js"
 import { AgentBuilder, registerAgentBuilder } from "./module/apps/AgentBuilder.js";
 import { GearPicksApp } from "./module/apps/GearPicksApp.js";
 import { registerBuilderLaunch } from "./module/apps/builder-launch.js";
+import { registerFinish } from "./module/apps/agent-builder/finish.js";
+import { registerBuildNotice } from "./module/actions/build-notice.js";
 import { registerNewAgentMacro } from "./module/apps/new-agent-macro.js";
 import { GroupCheckApp } from "./module/apps/GroupCheckApp.js";
 import { RollRequestApp } from "./module/apps/RollRequestApp.js";
@@ -494,6 +496,9 @@ Hooks.once("init", () => {
 	registerPackEntries();
 	registerAgentBuilder();
 	registerBuilderLaunch();
+	// A player's Finish asks the GM's client to create the agent when they may not (CONFIG.queries), and the GC is told.
+	registerFinish();
+	registerBuildNotice();
 	// Players start or carry on a new agent from their hotbar's New Agent macro.
 	registerNewAgentMacro();
 	registerActorPartials();

@@ -3,7 +3,6 @@ import { regionOptions } from "./region-options.js";
 import { loadedAmmoName, reloadSources, reloadWeapon, shotsLabel } from "../actions/ammo.js";
 import { attackLabel, isVehicleWeapon, weaponSlots, weaponsOf } from "../actions/attack.js";
 import { missionKitAction } from "../actions/archetypes.js";
-import { isPending } from "../actions/build-review.js";
 import { askText, confirm } from "../actions/check.js";
 import { activeCampaign, activeQualityKeys } from "../actions/campaign.js";
 import { buyFeat, mayGainLevel, rollVitality } from "../actions/campaign-play.js";
@@ -1178,17 +1177,15 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 	 */
 	#startContext() {
 		const drafted = AgentBuilder.hasDraft(this.actor);
-		return { build: drafted || isPending(this.actor) ? this.#buildLabel(drafted) : t("spycraft.agent.start.build") };
+		return { build: drafted ? this.#buildLabel(drafted) : t("spycraft.agent.start.build") };
 	}
 
 	/**
-	 * The Build button's label: to start, to carry on, or for a build waiting
-	 * for the GM's approval (module/actions/build-review.js), to review it.
+	 * The Build button's label: to start, or to carry on.
 	 * @param {boolean} drafted Whether a draft is kept on the agent.
 	 * @returns {string}
 	 */
 	#buildLabel(drafted) {
-		if (isPending(this.actor)) return t(game.user.isGM ? "spycraft.builder.review.open" : "spycraft.builder.review.waitingButton");
 		return t(drafted ? "spycraft.builder.continueBuild" : "spycraft.builder.build");
 	}
 

@@ -81,15 +81,14 @@ export function FileSheetMixin(Base, { fieldTab }) {
 }
 
 /**
- * The stamp on the file card (module/rules/file-stamp.js), in words: Deceased, Critical at 0 wounds, Pending approval;
- * none in good standing.
+ * The stamp on the file card (module/rules/file-stamp.js), in words: Deceased, or Critical at 0 wounds; none in good
+ * standing.
  * @param {Actor} actor
- * @param {{wounds: number, pending?: boolean}} state The wounds left (an NPC with none to run out of passes 1), and
- *   whether a build waits on the GC.
+ * @param {{wounds: number}} state The wounds left (an NPC with none to run out of passes 1).
  * @returns {string}
  */
-export function stampLabel(actor, { wounds, pending = false }) {
-	const key = fileStamp({ dead: actor.statuses.has("dead"), wounds, pending });
+export function stampLabel(actor, { wounds }) {
+	const key = fileStamp({ dead: actor.statuses.has("dead"), wounds });
 	return key ? t(`spycraft.agent.file.stamp.${key}`) : "";
 }
 

@@ -1,6 +1,6 @@
 /**
- * A button for a sidebar directory's header: the Actors directory's Game Control
- * and builds waiting for approval, and the Compendium tab's catalog.
+ * A button for a sidebar directory's header: the Actors directory's Game Control,
+ * and the Compendium tab's catalog.
  * @param {{icon: string, label: string, className?: string, onClick: () => unknown}} button
  * @returns {HTMLButtonElement}
  */

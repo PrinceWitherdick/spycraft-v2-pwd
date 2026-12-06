@@ -9,6 +9,12 @@ and drafts the release with that section as its notes.
 Nothing has been released yet. This is everything built so far, by roadmap milestone (docs/ROADMAP.md).
 
 ### Characters
+- A player's finished agent no longer waits for the GC's approval (M208). Finish makes it at once, as the player's own
+  and their character if they have none, so they can start play; in a game that starts above Level 1 the next level's
+  window opens straight after. A player Foundry doesn't let create actors has the GC's browser make it for them, which
+  needs a GC logged in. The GC is whispered "{player} made {agent}." with a button to open its sheet, and looks it over
+  when they like. Gone with the approval: Send to the GC, Withdraw, Send back and Approve in the builder, the Actors
+  directory's Review buttons, and the agent file's Pending approval stamp.
 - NPCs and animals have a file of their own, after the agent's (M203–M207): the Modern NPC sheet rebuilt in the agent
   file's look, as a paper file or a field terminal (the Modern Sheet Look setting does both). A rail down the left holds
   what the GC needs every round: a special NPC's vitality and wounds, or a standard NPC's damage this scene, and subdual
@@ -130,7 +136,7 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
   (M126).
 - A check longer than 8 hours says how many 8-hour days it takes (M126).
 - Agent sheets (Classic and Modern) with attributes, skills, saves, Defense, vitality and wounds, action dice
-  and Career Levels; level up from the sheet, with the GC's approval (M1, M10, Record sheet pass, M55).
+  and Career Levels; level up from the sheet (M1, M10, Record sheet pass, M55).
 - Compendiums of classes, Talents, Specialties and feats, with their abilities and prerequisites as rules
   data (M3, M13, M40, M44).
 - A character builder that follows Chapter 1's steps, 14 archetypes that fill it in, and a Premade Agents

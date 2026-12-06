@@ -754,40 +754,20 @@ whole (module/apps/image-preview.js). The archetype cards (concept.hbs) keep the
 	font-weight: bold;
 }
 
-/* The step's own content: a wrapper only, so a build waiting for the GM can be made inert. */
-.spycraft-builder .spycraft-builder__content {
-	display: contents;
-}
-
-/* Where the GM's review of a player's build stands, and the GM's note. */
-.spycraft-builder .spycraft-builder__review {
+/* The archetype the draft follows, over the step. */
+.spycraft-builder .spycraft-builder__banner {
 	padding: 0.4rem 0.6rem;
 	border: 1px solid var(--spycraft-warn);
 	border-radius: 4px;
 }
 
-.spycraft-builder .spycraft-builder__review p {
+.spycraft-builder .spycraft-builder__banner p {
 	margin: 0;
 }
 
-.spycraft-builder .spycraft-builder__review i,
-.spycraft-review-card i {
+.spycraft-builder .spycraft-builder__banner i,
+.spycraft-build-notice i {
 	color: var(--spycraft-warn);
-}
-
-.spycraft-builder .spycraft-builder__review blockquote,
-.spycraft-review-card .spycraft-review-card__note {
-	margin: 0.3rem 0 0;
-	padding-left: 0.5rem;
-	border-left: 2px solid var(--spycraft-rule);
-	white-space: pre-wrap;
-}
-
-/* The Actors directory's builds waiting for the GM. */
-.spycraft-directory-builds {
-	display: flex;
-	flex-direction: column;
-	gap: 0.25rem;
 }
 
 /*

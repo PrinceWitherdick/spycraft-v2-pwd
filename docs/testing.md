@@ -279,8 +279,8 @@ Some things the suite can't judge. Check these in a real world after a big chang
   - an agent or NPC onto an organization;
   - an actor onto a vehicle as its driver.
 - **More than one player:** the suite logs in one player (`queries.smoke.js` drives the flows that
-  go through `CONFIG.queries` from their side, and `builder-review.smoke.js` a build sent to the GC
-  for approval), so check what depends on several players at once,
+  go through `CONFIG.queries` from their side, and `builder-launch.smoke.js` a player's build, which
+  the GC's client creates for them), so check what depends on several players at once,
   such as a Dramatic Conflict with an agent from each.
 - **The importer:** reading the second printing's PDF (the suite has no book to feed it).
 

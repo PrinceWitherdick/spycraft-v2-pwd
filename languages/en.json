@@ -706,8 +706,7 @@
         "noMatch": "Nothing here matches.",
         "stamp": {
           "deceased": "Deceased",
-          "critical": "Critical",
-          "pending": "Pending approval"
+          "critical": "Critical"
         },
         "themes": {
           "paper": "Paper file",
@@ -1789,30 +1788,13 @@
         "levelSkillPointsUnspent": "{count} of Career Level {level}'s skill points are left unspent. They're lost once the level is taken.",
         "levelSkillPointsOver": "Career Level {level}'s skill points are overspent."
       },
-      "review": {
-        "title": "{user}'s agent: {name}",
-        "approve": "Approve",
-        "send": "Send to the GC",
-        "sent": "{name} went to the GC for approval.",
-        "sentCard": "{user} sent {name} for your approval.",
-        "waiting": "Waiting for the GC's approval.",
-        "waitingLine": "This build is with the GC for approval. Withdraw it to change anything.",
-        "waitingButton": "Waiting for the GC",
-        "pendingLine": "{user} sent this build for your approval. The GC agrees to each Interest, may turn down any Subplot, and signs off on the age and any unusual height or weight. Change what you need to, then approve the build or send it back with a note.",
-        "returnedLine": "The GC sent this build back:",
-        "returnedCard": "The GC sent {name} back to be changed.",
-        "approvedCard": "The GC approved {name}.",
-        "approvedLevelsCard": "The GC approved {name}. Gain each level up to Career Level {level} with Level up on the agent sheet.",
-        "withdraw": "Withdraw",
-        "withdrawHint": "Take the build back from the GC to change it, then send it again.",
-        "sendBack": "Send back",
-        "sendBackHint": "Return the build to the player with a note saying what to change.",
-        "noteHint": "What should the player change?",
-        "locked": "This build is waiting for the GC. Withdraw it to make changes.",
-        "reviewButton": "Review {name} ({user})",
-        "open": "Review the build",
-        "openAgent": "Open the agent",
-        "gone": "That build has already been approved or taken back."
+      "playerTitle": "{user}'s agent: {name}",
+      "noGM": "No GC is logged in to create the agent. The build is kept: finish it again once a GC has joined.",
+      "createFailed": "The agent couldn't be created. The build is kept: try finishing it again.",
+      "notice": {
+        "card": "{user} made {name}.",
+        "open": "Open the agent",
+        "gone": "That agent has been deleted."
       },
       "newAgent": "New Agent"
     },

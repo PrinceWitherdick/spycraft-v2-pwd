@@ -334,6 +334,21 @@ describe("layout", () => {
 		expect(measured, "the rows measured").toBeGreaterThan(0);
 	});
 
+	// The GC's notice of an agent a player built (M208): its line and its Open the agent button.
+	it("the notice of a player's new agent", async () => {
+		const { BUILD_NOTICE_FLAG } = await import("../../module/actions/build-notice.js");
+		const { postCard, renderCard } = await import("../../module/chat/cards.js");
+		const { rendered } = await import("./helpers.js");
+		const actor = await makeActor("agent", { name: "Layout Recruit" });
+		const text = game.i18n.format("spycraft.builder.notice.card", { user: "Player", name: actor.name });
+		const card = await postCard(null, await renderCard("build-notice", { text }), { flags: { [BUILD_NOTICE_FLAG]: { actor: actor.uuid } } });
+		const element = await rendered(card, (drawn) => drawn.querySelector("[data-build-notice=sheet]"));
+		const findings = [];
+		const measured = measure(findings, "build notice", element).length;
+		expect(findings, listed(findings)).toEqual([]);
+		expect(measured, "the pieces measured").toBeGreaterThan(0);
+	});
+
 	// The class step with the book's pictures, as an import saves them: every class but one has one (a stand-in image
 	// here), so the cards with and without line up; the chosen class's header shows its own.
 	it("the builder's class step with the book's class pictures", async () => {

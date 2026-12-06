@@ -30,7 +30,7 @@ The system is a tool for people who own the *Spycraft 2.0 Rulebook*. It includes
 
 ## What the system does
 
-- **Agents:** Classic and Modern sheets, a character builder that follows Chapter 1, 14 archetypes that fill it in, Premade Agents, and levelling up with the GC's approval. Feats, class abilities, Talents and Specialties apply themselves.
+- **Agents:** Classic and Modern sheets, a character builder that follows Chapter 1, 14 archetypes that fill it in, Premade Agents, and levelling up. Feats, class abilities, Talents and Specialties apply themselves.
 - **Checks and conflicts:** skill checks, saves and contests with action dice, what each skill check does, Complex Tasks, Dramatic Conflicts, conditions, Subplots and the Intel Phase.
 - **Combat:** Initiative, attacks, damage, cover, grapples, areas and explosives. The rules read the map for reach, light, sight and hearing.
 - **Gear:** compendiums of gear, weapons, armor, vehicles, gadgets, upgrades and ammunition, with their rules as data. That includes fit, the loadout, gear in the field, fuel and drone links.
