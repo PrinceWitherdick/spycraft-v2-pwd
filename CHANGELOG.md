@@ -1162,6 +1162,21 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
   soon as both are ticked. The season's XP (kept up as you tick) and Save sit in a bar at the foot.
 - The historical quality's year is set on Game Control's Campaign page, under the season's qualities, while
   Historical is one of them, with what money is worth that year. It was in the Campaign Qualities window.
+- The book's text from the GC's import is shown whole. The By genre tab shows each genre's whole opening, every
+  paragraph before its list of qualities, where it showed only the first. A quality's description reads on past a table
+  set inside it. An item's or class's text is no longer cut at 6,000 characters or after two pages, and leaves out the
+  sidebars printed among it and a feat tree's labels; a feat whose tree's title falls mid-sentence reads on past it, and
+  Battering Blows, set in a page's columns out of order, reads on over the page. A class ability's text carries on past
+  a sidebar onto the next page. An item found under its category's heading (the vehicle weapons' missile and rocket
+  launchers, p313–317) shows the category's whole section, where it showed its opening words. An NPC quality's hint, on
+  both NPC sheets, is the book's own description (p448–453), its paragraphs kept, where it was our summary, and so is a
+  weapon's or vehicle's quality's hint, on every sheet with quality tags (p294–297, p303–304).
+- The book's tables come with the text that names them, as tables: a class's level table after its text, Table 7.4
+  under Historical in the Campaign Qualities window, Tables 7.12 and 7.13 under Natural Attack and Skilled on the NPC
+  sheets, and any table an item's, feat's or ability's text names ("see Table 4.68"), with its rows, columns and notes.
+  A table printed over several pages (the pick tables) isn't shown; a hover hint leaves its table out. A Strategy card
+  shows what it prints under an Advantage the Strategy doesn't offer (Fluster's), set apart after its Advantages.
+  A GC who has already imported the book must read it again.
 - The sidebar's Create Actor opens the system's own list: an agent through the builder, a blank or premade agent, an
   NPC, a vehicle, an Organization or Game Control (M174).
 - The Settings page has a search box, and offers every setting Foundry's own window shows, map reading and

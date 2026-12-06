@@ -8565,7 +8565,9 @@ already reads a PDF the GC picked on the server.
   - `pageLines` turns pdf.js's text items into lines, dropping the watermark and footer. It finds
     each page's body font and size; a heading is text taller than the body, and a lead-in is a bold
     "Name:" run in one font. A lead-in may follow a list bullet, and a name too long for its line
-    starts on the bold line above.
+    starts on the bold line above. A page that's two columns from the top, held right column first
+    (p178, where Battering Blows goes on over the page), is read left to right (`columnOrder`); a
+    page with a sidebar read after its columns keeps its order, for `inFlow`.
   - `findEntries` matches each entry to a heading or lead-in, trying in turn:
     - its name or an alias (`nameAliases`): without bracketed notes, the base item before a comma
       ("Acid, corrosive" is described as "Acid"), without a closing stage numeral ("Reworked
@@ -8584,27 +8586,50 @@ already reads a PDF the GC picked on the server.
 
     It takes pages after the cited one first, since gear is described well after its table. When
     the match has a list with the variant's own item ("Medical gear, blood expander"), that item's
-    text is used. A heading's text runs to the next heading as large, or, when it's a category found
-    by a looser name ("Computers", "Missile Launchers"), to its first lead-in; a lead-in's runs to
-    the next lead-in outside its own bulleted list.
+    text is used. A heading's text runs to the next heading as large, a category's found by a looser
+    name too ("Missile Launchers", p316): its whole section, the items under it included, since the
+    entry is one of them. A lead-in's runs to the next lead-in outside its own bulleted list. The text is never cut: it
+    runs to whatever ends it up to six pages on (`STOP_PAGES`; a class runs over several), and only with nothing ending it
+    that near is it read to two pages past its own (`MAX_EXTRA_PAGES`). Lines set smaller than most
+    of its lines (a class's level table, a sidebar) are dropped, and so are lines in capitals alone (a
+    feat tree's labels). A heading larger than the entry's own that falls mid-sentence is a diagram's
+    title read after the columns, and the text reads on past it (Crew Dog, p193).
   - `abilityTexts` finds each class ability's own text, stage by stage ("Fortunes of War I", "…
     II"). A class's abilities are the lead-ins from its "Core Ability" heading to the next class's.
     Its name and requirements are in a box read after them, so its heading can't mark where they
     start. Where columns are read out of order, a class's last abilities come after the next
     class's heading (the Intruder's, p41). An ability missing from a class's own section is taken
     from the next one, unless another class named it there. Table rows (set smaller) are dropped,
-    and a sidebar (read back at the top of an earlier column) ends the text. On the second printing
+    and so is a sidebar (read back at the top of an earlier column), with the rest of its page: the
+    text goes on on the next page. On the second printing
     it finds every ability of all 30 classes.
   - `abilityLayout` sets an ability's opening sentence apart as flavor, but only when it has no
     number in it. Sentences like "At Level 4, you gain…" are rules, and on the second printing every
-    rules opening has a number.
+    rules opening has a number. A table after the text is a paragraph of its own, kept as its rows.
+  - `pageLines` also gives each line its cells: runs of pieces parted by gaps wider than a space, which is how a
+    table's columns stand (10pt or more apart, p40).
+- `module/rules/book-tables.js` (pure) reads the book's tables with their rows and columns. A table is a caption set
+  smaller than the book's text ("Table 7.12: Natural Attacks"), its heading row under it and its rows below, each
+  cell put in the column whose heading's middle is nearest its own (columns are centred, p451, or set from the left,
+  p40). A cell's words that wrap join their row; a line opening on a footnote's mark starts the notes. A table whose
+  caption is printed on more than one page is left out: those are the pick tables, whose rows are the packs'. The
+  importer puts each table after the text that names it ("see Table 7.12"), and a class's level table after its text
+  (`addTables`, `textsWithTables`), as a paragraph holding a line per row with a tab between cells; no prose holds a
+  tab. `bookBlocks` splits a saved text into prose and tables for the sheets (the `spycraft-book-table` partial),
+  `withoutTables` leaves them out of a hover hint. A table in the reading order is still dropped where it falls (it
+  lands in whichever entry is open on its page); only its naming text carries it. On the second printing it reads
+  190 tables, every class's among them.
   - `paintedImages` places each picture a page paints from pdf.js's operator list, and
     `portraitFor` picks a class's portrait (see below).
 - `module/importer/` checks the page count (502) and three landmark captions, then reads all the
   pages (a few seconds). It saves each class's portrait to `Data/spycraft-v2-pwd-book/art/` and
-  `{entries: {"<pack>.<id>": {page, text, art?, abilities?}}, tables: {possessions, qualities, genres}}` (Table 7.16's
+  `{entries: {"<pack>.<id>": {page, text, art?, abilities?}}, tables: {possessions, qualities, genres, npcQualities, gearQualities}}` (Table 7.16's
   rows, M34; each campaign quality's description by key, read from p408–410 by `module/rules/quality-text.js`; each
-  genre's first paragraph by key, read from p411–424 by `module/rules/genre-text.js`) as
+  genre's opening, every paragraph before its "Campaign Qualities" lead-in, by key, read from p411–424 by `module/rules/genre-text.js`; each NPC quality's description by key, read from p448–453 by
+  `module/rules/npc-quality-text.js` for the NPC sheets' hover hints, Tables 7.12 and 7.13 among them skipped where
+  they fall and carried by the descriptions that name them; the weapon and vehicle qualities' descriptions by code,
+  read from p303–304 and p294–297 by `module/rules/gear-quality-text.js` for the quality tags' hover hints,
+  `qualityTags(item, book)`) as
   `Data/spycraft-v2-pwd-book/book-text.json`,
   and points the `bookText` world setting at it. It's outside `systems/` so an update can't touch
   it. Every client fetches it once.
@@ -8618,6 +8643,9 @@ already reads a PDF the GC picked on the server.
     page footer). The header up to "Modifier" is skipped.
   - **Matching.** `matchStrategyCards` matches by name, preferring the entry's own conflict, then
     the nearest page. Each card is used once, so both Set Up cards are found.
+  - **Its words.** `cardParts` splits a card's text into its Special line (one sentence on every card), flavor and
+    Advantages. What a card prints under an Advantage the Strategy doesn't offer (Fluster's, against Table 6.5) is its
+    `others`, drawn after the Advantages, set apart.
 
   On the second printing it reads and matches all 137 cards. The importer runs it on those pages
   as it reads them, for the `strategies` pack, and `findEntries` for the rest.
