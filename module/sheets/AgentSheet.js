@@ -1493,6 +1493,13 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 	/** Undo the most recent Career Level, with the ranks it bought. */
 	static async #onLoseLevel() {
 		const advancement = foundry.utils.deepClone(this.actor.system._source.advancement);
+		// The sheet doesn't record which level gave each feat, focus, proficiency or Interest, so those stay; ask first,
+		// saying so (M209).
+		const confirmed = await spycraftDialog.confirm({
+			window: { title: t("spycraft.agent.loseLevel") },
+			content: `<p>${t("spycraft.agent.loseLevelConfirm", { level: advancement.length })}</p>`
+		}, this);
+		if (!confirmed) return;
 		advancement.pop();
 		const ranks = Object.entries(this.actor.system._source.skills)
 			.filter(([, skill]) => skill.bought.length > advancement.length)

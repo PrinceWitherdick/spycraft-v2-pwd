@@ -4,7 +4,9 @@ import { archetypeCards } from "../../actions/archetypes.js";
 import { activeCampaign } from "../../actions/campaign.js";
 import { signed, t } from "../../i18n.js";
 import { ARCHETYPE_LEVELS } from "../../rules/archetypes.js";
-import { abilityKey, abilityTitles, tierRules } from "../../rules/classes.js";
+import { abilityKey, abilityTitles, givesAbility, tierRules } from "../../rules/classes.js";
+import { heldPickGroups } from "../../rules/ability-picks.js";
+import { localizedPickParts } from "../../sheets/ability-pick-labels.js";
 import { pointBuyCost } from "../../rules/core-tables.js";
 import { STARTING_LEVELS } from "../../rules/creation.js";
 import { isOpenGrant } from "../../rules/grants.js";
@@ -189,6 +191,50 @@ async function classAbout(app, cls, key) {
 }
 
 /**
+ * A class as the preview's agent holds it (module/rules/agent.js `classes`).
+ * @param {object} app
+ * @param {string} id The class item's id.
+ * @returns {object|undefined}
+ */
+const previewClass = (app, id) => app.preview.system.classes?.find((cls) => cls.id === id);
+
+/**
+ * Whether the preview's agent holds a class's core ability: only the first base and first expert class give it (p30).
+ * @param {object} app
+ * @param {string} id The class item's id.
+ * @returns {boolean}
+ */
+const holdsCore = (app, id) => Boolean(previewClass(app, id)?.core);
+
+/**
+ * A class table's abilities cell as the builder lists it, capitalized, without a core ability the class doesn't give
+ * this agent (p30; M209).
+ * @param {object} app
+ * @param {Item} item The class.
+ * @param {string} cell
+ * @returns {string}
+ */
+function abilityLine(app, item, cell) {
+	return abilityTitles(cell, givesAbility(item.system.coreAbility, holdsCore(app, item.id))) || "—";
+}
+
+/**
+ * The choices a class's abilities ask for at a class level, as the class sheet shows them, for the abilities the agent
+ * holds from it: a core ability it doesn't give asks for nothing (p30; M209).
+ * @param {object} app
+ * @param {Item} item The class, in the preview.
+ * @param {number} classLevel
+ * @returns {object[]}
+ */
+function pickGroupsOf(app, item, classLevel) {
+	const system = item.system;
+	return localizedPickParts(heldPickGroups({
+		abilities: system.abilities, rows: system.rows, classLevel, picks: system.picks, classSkills: system.classSkills,
+		proficiencies: app.preview.system.proficiencies ?? null
+	}, (previewClass(app, item.id)?.abilities ?? []).map((ability) => ability.key)));
+}
+
+/**
  * The chosen class at a class level: that row of its table, class skills and
  * core ability.
  * @param {string} id
@@ -218,10 +264,13 @@ async function chosenClassContext(app, id, classLevel = 1) {
 			[t("spycraft.agent.wealth"), row.wealth ?? 0],
 			[t("spycraft.builder.gearPicks"), row.gear || "—"]
 		].map(([label, value]) => ({ label, value })),
-		abilities: abilityTitles(row.abilities) || "—",
+		abilities: abilityLine(app, item, row.abilities),
 		classSkills: [...system.classSkills].map((key) => t(`spycraft.skills.${key}`)).sort().join(", "),
 		coreAbility: system.coreAbility,
-		core: Boolean(system.coreAbility),
+		// Only a class that gives this agent its core ability shows it (p30).
+		core: Boolean(system.coreAbility) && holdsCore(app, id),
+		// What its abilities ask to choose at this class level (M209).
+		pickGroups: pickGroupsOf(app, item, classLevel),
 		coreDescription: await kit.enrich(`${id}.core`, core?.description)
 	};
 }
@@ -277,7 +326,7 @@ export async function levelClassContext(app) {
 		chosen: chosen && {
 			...chosen,
 			// A class's core ability comes only with the agent's first base and first expert class (p28).
-			core: row.classLevel === 1 && app.preview.system.classes.find((cls) => cls.id === row.classId)?.core,
+			core: row.classLevel === 1 && holdsCore(app, row.classId),
 			vitality: {
 				index,
 				first: row.first,
@@ -349,7 +398,7 @@ export function reviewContext(app) {
 			const before = kit.before.rows[index]?.value ?? "—";
 			return { ...entry, before, changed: before !== entry.value };
 		}),
-		abilities: item ? (abilityTitles(item.system.rows[row.classLevel - 1]?.abilities) || "—") : "—",
+		abilities: item ? abilityLine(app, item, item.system.rows[row.classLevel - 1]?.abilities) : "—",
 		className: item ? `${item.name} ${row.classLevel}` : "—",
 		nextXp: system.nextLevel.xp == null ? "—" : system.nextLevel.xp.toLocaleString(game.i18n.lang)
 	};

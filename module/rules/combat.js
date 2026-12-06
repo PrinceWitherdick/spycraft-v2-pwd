@@ -679,8 +679,8 @@ export function assembleAttack({
 		{ label: "finalAttack", value: action === "finalAttack" ? options.finalPenalty ?? 0 : 0 },
 		// A terminal-guided weapon's Aim actions (p302).
 		{ label: "guidance", value: options.guidance ?? 0 },
-		// A forte with the weapon's proficiency (p30).
-		{ label: "forte", value: options.forte ?? 0 },
+		// A forte with the weapon's proficiency (p30), typed so Weapon Focus's for the same proficiency doesn't add (p178).
+		{ label: "forte", type: "forte", value: options.forte ?? 0 },
 		// Feats' and class abilities' modifiers, each with its source's name (module/rules/feat-rules.js).
 		...(options.feats ?? [])
 	]);

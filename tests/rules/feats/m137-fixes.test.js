@@ -5,7 +5,8 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { matchWhen } from "../../../module/rules/feat-conditions.js";
-import { abilitySource, sourceRules } from "../../../module/rules/feat-rules.js";
+import { abilitySource, heldAbilities, sourceRules } from "../../../module/rules/feat-rules.js";
+import { abilityLevels } from "../../../module/rules/classes.js";
 
 const CLASSES = fileURLToPath(new URL("../../../packs/src/classes/", import.meta.url));
 const classDoc = (file) => JSON.parse(readFileSync(`${CLASSES}${file}.json`, "utf8"));
@@ -51,5 +52,28 @@ describe("M137 the Sniper's 2-handed firearms and hurled weapons (p82)", () => {
 		const [threat, dice] = rules();
 		expect(threat.when.targetStatus).toBe("flatFooted");
 		expect(dice.when.braced).toBe(true);
+	});
+});
+
+describe("Magic Touch as play builds it (p82: +1 from Sniper 5, +2 from Sniper 9)", () => {
+	const sniper = classDoc("sniper").system;
+	/** The Magic Touch attack rule's value for a Sniper of this class level, built through heldAbilities. */
+	const attackAt = (level) => {
+		const classes = [{ id: "s", name: "Sniper", level, abilities: abilityLevels(sniper.table.slice(0, level)) }];
+		const rule = sourceRules(heldAbilities({ classes, sources: { s: sniper.abilities } }))
+			.find((entry) => entry.ref === "ability:s:magic touch/attack");
+		return Number(rule?.value) || 0;
+	};
+
+	it("adds nothing before Level 5", () => {
+		expect(attackAt(4)).toBe(0);
+	});
+
+	it("adds 1 from Level 5 to Level 8", () => {
+		for (const level of [5, 6, 7, 8]) expect(attackAt(level), level).toBe(1);
+	});
+
+	it("adds 2 at Levels 9 and 10", () => {
+		for (const level of [9, 10]) expect(attackAt(level), level).toBe(2);
 	});
 });

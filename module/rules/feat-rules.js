@@ -116,7 +116,7 @@ export const RESISTANCE_TARGETS = Object.freeze({
 export const ABILITY_RULE_FIELDS = Object.freeze(["grants", "rules", "options", "slots", "crossClass"]);
 
 /** The hand-written rule data of a feat. */
-export const FEAT_RULE_FIELDS = Object.freeze(["grants", "rules", "options", "pickKind", "repeatable", "maxTimes", "repeatsDiffer", "rulesVersion"]);
+export const FEAT_RULE_FIELDS = Object.freeze(["grants", "rules", "options", "pickKind", "pickExclude", "repeatable", "maxTimes", "repeatsDiffer", "rulesVersion"]);
 
 /**
  * The hand-written rule data of a Talent or Specialty, beside its grants: an owned copy's grants hold the player's

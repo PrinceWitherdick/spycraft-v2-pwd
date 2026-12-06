@@ -7097,5 +7097,45 @@ sheet over whenever they like.
 Smoke not run (no Foundry where this was built). To run: `npm run smoke -- --batch
 builder-launch,builder,archetypes,agent,layout`.
 
+## M209: Fixes from the Level 20 live test (built 2026-12-06; unit-tested, smoke tests written but not yet run)
+
+On 2026-12-05 an agent was built to Level 20 by hand (Daring, Soldier of Fortune; Soldier 5 / Sniper 10 / Scout 5)
+and played. The plan is `PLAN-level-20-fixes.md`; the design notes are under "Fixes from the Level 20 live test
+(M209)" in `docs/design/architecture.md`. Built in a cloud session, which has no Foundry: `npm test`, `npm run lint`
+and `npm run build` pass; the smoke tests below are written and still to run.
+
+| # | Issue | Done |
+|---|---|---|
+| 1 | Magic Touch added +0 to attacks | Its rule reads `@gained`: +1 from Sniper 5, +2 from 9 (p82). A guard test over every class's staged abilities. |
+| 2 | Weapon Focus stacked with a forte held, and offered Unarmed and proficiencies not held | Both fortes are typed `forte` and count once (p30, p178); the pick list offers held proficiencies, never Unarmed (`pickExclude`). |
+| 3 | Class ability options never asked for in the builder | The Class step shows them; `abilityPicksOpen` blocks there until they're made (`module/rules/ability-picks.js`). |
+| 4 | A Specialty's "any X feat" not enforced | `originFeatTree` blocks on the Feats step (p22–28). |
+| 5 | A feat's pick can't be made in the builder | The Feats step's owned list has each feat's option and pick; `featChoice` blocks there. |
+| 6 | Undo this level acts at one click | It asks first, and says what stays. |
+| 7 | A class ability's feat reported as the Specialty's | `classFeatMissing`. |
+| 8 | Great Fortitude and the like shown as "Origin (Insight)" | They raise the base save (p176); the total is the same. |
+| 9 | A second base class lists its core ability | Left out of its abilities and the builder's lines (p30). |
+| 10 | The attack dialog's read-out ignores Distance, Aimed, Braced and the trade-offs | **Not built** (phase 6, left for a local session). |
+| 11 | Weapon rows leave out the forte and One Shot | **Not built** (phase 6). |
+| 12 | Past an archetype's Level 10 plan, the level window still follows it | It says the plan has ended. |
+| 13 | Combat Instincts offered against an attacker who isn't adjacent | Needs `adjacent` (p174). |
+| 14 | Wording | "Picks used"; "Fortunes of War II", "Fight On". The attack dialog's stray feat boxes are phase 6, **not built**. |
+
+- **Unit tests:** `tests/rules/class-numerals.test.js`, `ability-picks.test.js`, `feats/m209-level-20.test.js`, and
+  new cases in `feats/m137-fixes.test.js`, `agent.test.js`, `creation.test.js`, `classes.test.js` and
+  `modifiers.test.js`.
+- **Smoke tests written, to run on the Foundry machine:** `feats` (Combat Instincts adjacent and at 20 ft., Great
+  Fortitude's card, Weapon Focus's list), `builder` (Fight On's choice at creation and Soldier 3, the Specialty's tree,
+  Weapon Focus's pick, the Scout's line without Trailblazer), `agent` (Undo asks), `archetypes` (Level 11 past the plan)
+  and `layout` (the Class step's choices at creation and Soldier 6, the Feats step with Weapon Focus owned). Then
+  `npm run premades -- --check` and `npm run smoke:all`.
+- **Checked by script instead of `premades --check`:** no premade or archetype plan gains `abilityPicksOpen` or
+  `originFeatTree`.
+- **Decisions on the plan's open questions** (the plan's defaults): existing agents may gain the new warnings, and the
+  GC can override them; Undo leaves the level's feats and the rest, and says so; an unchosen feat pick blocks; the
+  Specialty's tree is filled leniently. A cross-class entry whose slots come from its table cell (Ph.D.) now asks for
+  its own options only once picked, so a Pointman who never took it isn't warned. Small words in ability names stay
+  lower case unless first or last, which matches the packs' own names ("Fight On", "All According to Plan").
+
 ## Before going public
 See "Before any public release" in `docs/LEGAL.md`, and M54's rename. The Spycraft name is Product Identity.

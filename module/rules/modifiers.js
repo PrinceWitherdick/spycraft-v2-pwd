@@ -12,6 +12,8 @@
  * folds every circumstance into a single value within the range (p94).
  * Size has no one range (±16 for Defense and attacks, ±20 for hiding), so it
  * isn't clamped.
+ * A forte isn't one of p98's types, but it is one thing held or not: a feat that grants a forte the character
+ * already has from the proficiency adds nothing more (Weapon Focus, p178; the forte, p30), so it is typed to count once.
  */
 export const MODIFIER_TYPES = Object.freeze({
 	discretionary: { min: -4, max: 4 },
@@ -19,7 +21,8 @@ export const MODIFIER_TYPES = Object.freeze({
 	gear: { min: -4, max: 4 },
 	morale: { min: -4, max: 4 },
 	size: { min: -Infinity, max: Infinity },
-	synergy: { min: -5, max: 5 }
+	synergy: { min: -5, max: 5 },
+	forte: { min: 0, max: 1 }
 });
 
 /**

@@ -1,0 +1,48 @@
+{{!-- The chosen class's ability choices at its class level (M209): one row per ability or option that asks, named as
+the class sheet names them (module/rules/ability-picks.js), read together into the class's picks. --}}
+<div class="spycraft-builder__picks" data-ability-picks data-item-id="{{chosen.id}}">
+	<p><strong>{{localize "spycraft.builder.abilityPicks"}}</strong></p>
+	<ul class="spycraft-builder__grants">
+		{{#each chosen.pickGroups}}
+		{{#if (or picks.length ownPicks.length)}}
+		<li>
+			<span>{{name}}</span>
+			{{#each picks}}
+			<select name="abilityPicks.{{../index}}.{{slot}}" data-ability-pick aria-label="{{../name}}">
+				{{selectOptions options selected=selected valueAttr="value" labelAttr="label" blank=(localize "spycraft.builder.choose")}}
+			</select>
+			{{/each}}
+			{{#each ownPicks}}
+			{{#if typed}}
+			<input type="text" name="ownPicks.{{../index}}.{{slot}}" value="{{selected}}" data-ability-pick placeholder="{{label}}" aria-label="{{label}}" autocomplete="off">
+			{{else}}
+			<select name="ownPicks.{{../index}}.{{slot}}" data-ability-pick aria-label="{{localize 'spycraft.guarding.ownPick'}}">
+				{{selectOptions options selected=selected valueAttr="value" labelAttr="label" blank=(localize "spycraft.builder.choose")}}
+			</select>
+			{{/if}}
+			{{/each}}
+		</li>
+		{{/if}}
+		{{#each crossPicks}}
+		<li>
+			<span>{{label}}</span>
+			{{#each picks}}
+			<select name="crossPicks.{{../crossIndex}}.{{slot}}" data-ability-pick aria-label="{{../label}}">
+				{{selectOptions options selected=selected valueAttr="value" labelAttr="label" blank=(localize "spycraft.builder.choose")}}
+			</select>
+			{{/each}}
+		</li>
+		{{/each}}
+		{{#each optionPicks}}
+		<li>
+			<span>{{label}}</span>
+			{{#each picks}}
+			<select name="optionPicks.{{../../index}}.{{../optionKey}}.{{slot}}" data-ability-pick aria-label="{{../label}}">
+				{{selectOptions options selected=selected valueAttr="value" labelAttr="label" blank=(localize "spycraft.builder.choose")}}
+			</select>
+			{{/each}}
+		</li>
+		{{/each}}
+		{{/each}}
+	</ul>
+</div>

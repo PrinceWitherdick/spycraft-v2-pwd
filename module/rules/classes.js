@@ -279,26 +279,53 @@ export function optionsForSlot(ability, chosen, slot) {
 	return options.filter(({ key }) => key === chosen[slot] || (taken[key] ?? 0) < allowed(key));
 }
 
+/** Short words a title keeps in lower case unless first or last: "Fortunes of War", "One in a Million", "Fight On". */
+const TITLE_SMALL_WORDS = new Set(["a", "an", "and", "at", "by", "for", "in", "of", "on", "or", "the", "to"]);
+
 /**
  * A class ability's name with each word capitalized, as sheets show it: the
- * tables print "Fight on, fortunes of war II". A bracketed note and a
+ * tables print "Fight on, fortunes of war II". Short words stay lower case
+ * unless first or last ("Fortunes of War II", "Fight On"). A bracketed note and a
  * "1/session" stay as they are: "Portable Cover (1/4 cover)".
  * @param {string} entry
  * @returns {string}
  */
 export function abilityTitle(entry) {
-	return String(entry ?? "").replace(/\([^)]*\)|[^()]+/g, (part) => (part.startsWith("(")
+	const text = String(entry ?? "");
+	return text.replace(/\([^)]*\)|[^()]+/g, (part, at) => (part.startsWith("(")
 		? part
-		: part.replace(/(^|[\s\-–])([“"'‘’]*)(\p{Ll})/gu, (_match, before, quote, letter) => `${before}${quote}${letter.toUpperCase()}`)));
+		: part.replace(/(^|[\s\-–])([“"'‘’]*)(\p{Ll})(\p{L}*)/gu, (match, before, quote, letter, rest, offset) => {
+			// Neither the first word nor the last, as the packs' names have it ("Fight On"): the last is followed by
+			// nothing but a stage numeral, uses or a bracketed note.
+			const start = at + offset + before.length;
+			const after = text.slice(start + quote.length + 1 + rest.length).replace(/\([^)]*\)/g, "").replace(/\d+\/\p{L}+/gu, "")
+				.replace(/\b[IVX]+\b/g, "");
+			const inside = /\p{L}/u.test(text.slice(0, start)) && /\p{L}/u.test(after);
+			const small = inside && before.trim() === "" && !quote && TITLE_SMALL_WORDS.has(letter + rest);
+			return small ? match : `${before}${quote}${letter.toUpperCase()}${rest}`;
+		})));
 }
 
 /**
  * A class table's abilities cell with each ability's name capitalized.
  * @param {string} cell
+ * @param {(key: string) => boolean} [keep] Which abilities to list, by key (givesAbility).
  * @returns {string}
  */
-export function abilityTitles(cell) {
-	return splitAbilities(cell).map(abilityTitle).join(", ");
+export function abilityTitles(cell, keep = () => true) {
+	return splitAbilities(cell).filter((entry) => keep(abilityKey(entry))).map(abilityTitle).join(", ");
+}
+
+/**
+ * Which of a class's abilities a holder has from it: all but its core ability, which comes only with the first base
+ * class and the first expert class taken (p30; M209).
+ * @param {string} coreAbility The class's core ability's name, if it has one.
+ * @param {boolean} core Whether the holder has the class's core ability.
+ * @returns {(key: string) => boolean} By abilityKey.
+ */
+export function givesAbility(coreAbility, core) {
+	const coreKey = abilityKey(coreAbility ?? "");
+	return (key) => core || !coreKey || key !== coreKey;
 }
 
 /**

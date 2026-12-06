@@ -22,12 +22,13 @@
 					"max": 1
 				},
 				"when": {
-					"notStatus": "flatFooted"
+					"notStatus": "flatFooted",
+					"adjacent": true
 				},
 				"text": "Strike back with a free final attack at the adjacent attacker who missed you by 5 or more"
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "d1a0ff89f9a04fd4",

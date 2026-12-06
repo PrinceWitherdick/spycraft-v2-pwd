@@ -40,7 +40,7 @@ export const LEVELS_APPLIED_HOOK = `${SYSTEM_ID}.levelsApplied`;
 export const LEVEL_PARTIALS = Object.freeze({ class: "level-class", attributes: "level-attributes" });
 
 /** Partials the steps share. */
-export const SHARED_PARTIALS = Object.freeze(["class-card", "class-row"]);
+export const SHARED_PARTIALS = Object.freeze(["class-card", "class-row", "class-picks"]);
 
 /** The scores the point buy prices (Table 1.1, p17). */
 const POINT_BUY_SCORES = Object.keys(POINT_BUY_COST).map(Number);

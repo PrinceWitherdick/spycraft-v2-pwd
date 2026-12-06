@@ -1,4 +1,5 @@
 import { AGENT_LOOKS, FEAT_TREES, FOCUS_KINDS, FOCUS_OPTIONS, ORIGIN_TYPES, PROFICIENCIES, SKILLS } from "../../config.js";
+import { featChoiceContext } from "../../sheets/feat-pick-options.js";
 import { signed, t } from "../../i18n.js";
 import { focusKindOrder } from "../../rules/focus-kinds.js";
 import { HEIGHT_WEIGHT, RANDOM_AGE, ageCategory, ageYears, contactMerges, originFeatTree } from "../../rules/creation.js";
@@ -231,13 +232,33 @@ export async function featsContext(app) {
 			// One the list shows is put back from its row there. One it doesn't, because a filter hides the row or it has
 			// none (a world feat since deleted), from here. The filters keep this in step as they change (onFilterInput).
 			listed: onShownRow.has(feat._id),
-			...featStatus(system.featChecks[feat._id])
+			...featStatus(system.featChecks[feat._id]),
+			// The feat's own option and pick, saved to the draft by name (M209): Weapon Focus's proficiency, from those
+			// the agent holds (featChoiceContext); null options make the pick a typed field.
+			...featFields(app, feat)
 		})),
 		filter,
 		treeOptions: [{ value: "", label: t("spycraft.builder.allTrees") }, ...FEAT_TREES.map((tree) => ({ value: tree, label: featTreeLabel(tree) }))],
 		sorts: featSortHeadings(filter),
 		catalog: sortFeats(catalog, filter)
 	};
+}
+
+/**
+ * An owned feat's option and pick fields for the Feats step, as its sheet offers them (templates/item/feat.hbs).
+ * @param {object} app
+ * @param {object} feat The draft's feat.
+ * @returns {{choice?: object, pick?: object}}
+ */
+function featFields(app, feat) {
+	const system = feat.system;
+	const { choiceOptions, pickOptions, pickLabel } = featChoiceContext(app.preview.items.get(feat._id) ?? feat);
+	const fields = {};
+	if (choiceOptions.length) fields.choice = { name: `items.${feat._id}.system.choice`, value: system.choice ?? "", options: choiceOptions };
+	if (system.pickKind) {
+		fields.pick = { name: `items.${feat._id}.system.pick`, value: system.pick ?? "", label: pickLabel, options: pickOptions ?? [], typed: pickOptions === null };
+	}
+	return fields;
 }
 
 /**
