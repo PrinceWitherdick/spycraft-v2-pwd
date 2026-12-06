@@ -1,5 +1,6 @@
 import { rangeBand } from "../rules/campaign-qualities.js";
 import {
+	ATTACK_TRICKS,
 	SELF_GUIDANCE,
 	assembleAttack,
 	attackKindOf,
@@ -15,7 +16,7 @@ import {
 import { attackBlock } from "../rules/conditions.js";
 import { parseDamage } from "../rules/damage.js";
 import { matchWhen } from "../rules/feat-conditions.js";
-import { weaponDescriptor } from "../rules/feat-rules.js";
+import { availableTricks, weaponDescriptor } from "../rules/feat-rules.js";
 import { IMPRECISE_EFFECTS, scopedPenalty } from "../rules/gear-rules.js";
 import { parseQualities } from "../rules/gear-codes.js";
 import { ammoProfile, loadedQualities, tracksAmmo } from "./ammo.js";
@@ -95,6 +96,22 @@ export function attackerBlock(actor) {
 export const ESTIMATED_ACTIONS = Object.freeze(["standardAttack", "autofire"]);
 
 /**
+ * The trick an estimate counts, as rollAttack takes the dialog's: one of the book's only with a Standard Attack (p356),
+ * a feat's only with an action it goes with (trickActionsOf). The dialog may leave a trick chosen that the action drops.
+ * @param {string} [trick]
+ * @param {string} action
+ * @param {object} input
+ * @param {object[]} input.rules actorRules(actor).
+ * @param {string} input.kind The attack's kind.
+ * @returns {string} "none" for none.
+ */
+function estimatedTrick(trick, action, { rules, kind }) {
+	if (!trick || trick === "none") return "none";
+	if (ATTACK_TRICKS.includes(trick)) return action === "standardAttack" ? trick : "none";
+	return availableTricks(rules, { kind, action }).some((rule) => rule.key === trick) ? trick : "none";
+}
+
+/**
  * A Standard Attack (or another of ESTIMATED_ACTIONS, with a trick) with one weapon, or unarmed, against a target.
  * @param {Actor} actor
  * @param {Item|null} weapon Null for unarmed.
@@ -142,7 +159,7 @@ function estimateAttack(actor, weapon, target, { situation, roller, standing, si
 	const flanking = (choices.flanking ?? flanks) && !situation.unflankable;
 	const improvised = Boolean(choices.improvised);
 	const action = ESTIMATED_ACTIONS.includes(choices.action) ? choices.action : "standardAttack";
-	const trick = choices.trick || "none";
+	const trick = estimatedTrick(choices.trick, action, { rules, kind });
 	const weaponContext = {
 		...weaponDescriptor(system, { name, id: weapon?.id ?? null, category, qualityList }),
 		readied: true, ranged, improvised

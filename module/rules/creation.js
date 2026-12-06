@@ -8,6 +8,7 @@
 import { ATTRIBUTES, FEAT_TREES } from "../config.js";
 import { featFitsChoice } from "./campaign-qualities.js";
 import { gradeAt, gradeIndex } from "./contacts.js";
+import { fitBonusFeats } from "./feat-picks.js";
 import { MAX_LEVEL, XP_BY_LEVEL, pointBuyCost, POINT_BUY_BUDGET } from "./core-tables.js";
 import { STARTING_NET_WORTH, STARTING_REPUTATION } from "./wealth.js";
 
@@ -235,25 +236,46 @@ export const originFeatTree = (text) => originFeatChoice(text)?.tree ?? null;
 
 /**
  * A Specialty's open feat choices ("any Ranged Combat feat") by tree, and how many of each the feats held for good fill
- * (p22–28, p408–410): those marked for the tree (`choiceTree`), or, with none marked, any that fits it, since agents
- * filled in by hand never mark one. The agent's warning and the builder both read it, so they agree.
+ * (p22–28, p408–410). A feat marked for the tree (`choiceTree`) fills it. The rest are filled by unmarked feats that fit
+ * the tree, since agents filled in by hand never mark one, but only by those the class bonus feats don't need: the
+ * unmarked feats are fitted to the bonus feats' picks first and then to the Specialty's choices left
+ * (module/rules/feat-picks.js fitBonusFeats), so one feat never counts for both. A feat granted by name is the grant's,
+ * never a choice, nor is one the GC waived in. The agent's warning and the builder both read it, so they agree.
  * @param {string[]} texts The origin's feat grants.
- * @param {{tree: string, choiceTree?: string, held?: string}[]} feats The feats held; temporary and virtual ones count
- *   for nothing (p173).
+ * @param {{name?: string, tree: string, choiceTree?: string, held?: string, waived?: boolean, boosted?: boolean}[]} feats The feats held;
+ *   temporary and virtual ones count for nothing (p173).
  * @param {import("./campaign-qualities.js").CampaignEffects} campaign
- * @returns {{tree: string, name: string, count: number, filled: number}[]} `filled` is at most `count`.
+ * @param {object} [options]
+ * @param {import("./feat-picks.js").BonusFeatSlot[]} [options.slots] The class bonus feats' picks.
+ * @param {string[]} [options.named] The feats the origin and class abilities grant by name.
+ * @returns {{tree: string, name: string, count: number, marked: number, filled: number}[]} `marked` and `filled` are at
+ *   most `count`, and `filled` is at least `marked`.
  */
-export function originFeatChoices(texts, feats, campaign) {
-	const permanent = feats.filter((feat) => (feat.held || "permanent") === "permanent");
+export function originFeatChoices(texts, feats, campaign, { slots = [], named = [] } = {}) {
+	const permanent = (feats ?? []).filter((feat) => (feat.held || "permanent") === "permanent");
 	const wanted = new Map();
 	for (const choice of (texts ?? []).map(originFeatChoice).filter(Boolean)) {
 		wanted.set(choice.tree, { count: (wanted.get(choice.tree)?.count ?? 0) + 1, name: choice.name });
 	}
-	return [...wanted].map(([tree, { count, name }]) => {
-		const marked = permanent.filter((feat) => feat.choiceTree === tree).length;
-		const filled = marked || permanent.filter((feat) => featFitsChoice(campaign, feat.tree, tree)).length;
-		return { tree, name, count, filled: Math.min(filled, count) };
+	const choices = [...wanted].map(([tree, { count, name }]) => {
+		const marked = Math.min(count, permanent.filter((feat) => feat.choiceTree === tree).length);
+		return { tree, name, count, marked, filled: marked };
 	});
+	const left = choices.filter((choice) => choice.filled < choice.count);
+	if (!left.length) return choices;
+	const grantedByName = new Set((named ?? []).map((text) => String(text).toLowerCase()));
+	// A feat the GC waived in is no choice either, as the agent's count of feats taken has it.
+	const free = permanent.filter((feat) => !feat.choiceTree && !feat.waived && !grantedByName.has(String(feat.name ?? "").toLowerCase()));
+	// The bonus feats' picks come first, so each takes a feat before a Specialty's choice does: the fitting keeps a pick
+	// once filled, and tries the picks in order.
+	const bonus = (slots ?? []).map(({ trees, count, careerLevel }) => ({ trees, count, careerLevel }));
+	const { taken } = fitBonusFeats({
+		slots: [...bonus, ...left.map((choice) => ({ trees: [choice.tree], count: choice.count - choice.filled, careerLevel: 0 }))],
+		feats: free.map((feat, index) => ({ id: String(index), tree: feat.tree, boosted: feat.boosted })),
+		fits: (tree, slotTree) => featFitsChoice(campaign, tree, slotTree)
+	});
+	left.forEach((choice, index) => { choice.filled += taken[bonus.length + index]; });
+	return choices;
 }
 
 /**

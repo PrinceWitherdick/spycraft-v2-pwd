@@ -25,7 +25,8 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
   Fortitude, Iron Will and Lightning Reflexes count in the base save, not as an origin's bonus. A second base class no
   longer lists its core ability. A missing feat a class ability names says so, not that it's the Specialty's, and one
   both name is asked for under each. The builder counts a Specialty's "any … feat" as its warning does, so a feat of that
-  tree taken by hand fills it there too. Undo
+  tree taken by hand fills it there too, unless a class bonus feat of that tree needs it. Choices still open in a class
+  the level doesn't go to are asked for on the level's Class step too. Undo
   this level asks first. Past an archetype's Level 10, the level window says the plan has ended. Ability names read
   "Fortunes of War II", and the gear picker counts picks used. A weapon's row on the sheets shows the attack bonus and
   error and threat ranges the roll will use, with the forte, the loaded round and the abilities that always apply to

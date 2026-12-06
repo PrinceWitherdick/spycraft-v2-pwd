@@ -1,9 +1,10 @@
-{{!-- The chosen class's ability choices at its class level (M209): one row per ability or option that asks, named as
-the class sheet names them (module/rules/ability-picks.js), read together into the class's picks. --}}
-<div class="spycraft-builder__picks" data-ability-picks data-item-id="{{chosen.id}}">
-	<p><strong>{{localize "spycraft.builder.abilityPicks"}}</strong></p>
+{{!-- A class's ability choices at its class level (M209), given as this partial's context ({id, pickGroups, heading?}):
+one row per ability or option that asks, named as the class sheet names them (module/rules/ability-picks.js), read
+together into the class's picks. --}}
+<div class="spycraft-builder__picks" data-ability-picks data-item-id="{{id}}">
+	<p><strong>{{#if heading}}{{heading}}{{else}}{{localize "spycraft.builder.abilityPicks"}}{{/if}}</strong></p>
 	<ul class="spycraft-builder__grants">
-		{{#each chosen.pickGroups}}
+		{{#each pickGroups}}
 		{{#if (or picks.length ownPicks.length)}}
 		<li>
 			<span>{{name}}</span>
@@ -16,7 +17,7 @@ the class sheet names them (module/rules/ability-picks.js), read together into t
 			{{#if typed}}
 			<input type="text" name="ownPicks.{{../index}}.{{slot}}" value="{{selected}}" data-ability-pick placeholder="{{label}}" aria-label="{{label}}" autocomplete="off">
 			{{else}}
-			<select name="ownPicks.{{../index}}.{{slot}}" data-ability-pick aria-label="{{localize 'spycraft.guarding.ownPick'}}">
+			<select name="ownPicks.{{../index}}.{{slot}}" data-ability-pick aria-label="{{../name}}">
 				{{selectOptions options selected=selected valueAttr="value" labelAttr="label" blank=(localize "spycraft.builder.choose")}}
 			</select>
 			{{/if}}

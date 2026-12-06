@@ -179,7 +179,7 @@ export async function featsContext(app) {
 	// A slot's trees take a feat as the agent's derived checks do: a quality may open more trees (featFitsChoice).
 	const campaign = activeCampaign();
 	// The Specialty's "any … feat" choices and how many the feats taken fill, as the agent's warning counts them.
-	const originChoices = originFeatChoices(system.origin.feats, owned.map((feat) => feat.system), campaign);
+	const originChoices = builderOriginChoices(app, owned, campaign);
 	const treeSeen = new Map();
 	// Each tree's facts and open boost, worked out once for the whole catalog.
 	const trees = new Map();
@@ -247,6 +247,21 @@ export async function featsContext(app) {
 		sorts: featSortHeadings(filter),
 		catalog: sortFeats(catalog, filter)
 	};
+}
+
+/**
+ * The Specialty's "any … feat" choices as the agent's warning counts them (originFeatChoices): the draft's feats, fitted
+ * to the preview's class bonus feats first, with those granted by name left out.
+ * @param {object} app
+ * @param {object[]} owned The draft's feats.
+ * @param {object} [campaign]
+ * @returns {ReturnType<typeof originFeatChoices>}
+ */
+export function builderOriginChoices(app, owned, campaign = activeCampaign()) {
+	const { origin, allowances } = app.preview.system;
+	return originFeatChoices(origin.feats, owned.map((feat) => ({ ...feat.system, name: feat.name })), campaign, {
+		slots: allowances.feats.bonus ?? [], named: allowances.feats.named ?? []
+	});
 }
 
 /**

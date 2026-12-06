@@ -5,7 +5,7 @@ import { activeCampaign } from "../../actions/campaign.js";
 import { signed, t } from "../../i18n.js";
 import { ARCHETYPE_LEVELS } from "../../rules/archetypes.js";
 import { abilityKey, abilityTitles, givesAbility, tierRules } from "../../rules/classes.js";
-import { classPickInput, heldPickGroups } from "../../rules/ability-picks.js";
+import { classPickInput, heldPickGroups, openAbilityPicks } from "../../rules/ability-picks.js";
 import { localizedPickParts } from "../../sheets/ability-pick-labels.js";
 import { pointBuyCost } from "../../rules/core-tables.js";
 import { STARTING_LEVELS } from "../../rules/creation.js";
@@ -232,6 +232,25 @@ function pickGroupsOf(app, item, classLevel) {
 }
 
 /**
+ * Level mode's other classes with ability choices still open (M209): the warning holds the level until they're made, and
+ * the chosen class's block shows only its own. Each lists all of its class's choices, since a change reads the block's
+ * fields back into the class's whole `picks` (inputs.js abilityPick).
+ * @param {object} app
+ * @param {string} [chosenId] The class this level goes to, whose block shows its choices already.
+ * @returns {{id: string, heading: string, pickGroups: object[]}[]}
+ */
+function otherClassPicks(app, chosenId) {
+	return draftItems(app, "class").filter((item) => item._id !== chosenId).flatMap((item) => {
+		const level = previewClass(app, item._id)?.level ?? 0;
+		if (!(level > 0)) return [];
+		const groups = heldPickGroups(classPickInput(item.system, level, app.preview.system.proficiencies ?? null),
+			(previewClass(app, item._id)?.abilities ?? []).map((ability) => ability.key));
+		if (!openAbilityPicks(groups).open) return [];
+		return [{ id: item._id, heading: t("spycraft.builder.classPicks", { name: item.name }), pickGroups: localizedPickParts(groups) }];
+	});
+}
+
+/**
  * The chosen class at a class level: that row of its table, class skills and
  * core ability.
  * @param {string} id
@@ -319,6 +338,7 @@ export async function levelClassContext(app) {
 		level,
 		heldCards,
 		newCards,
+		otherPicks: otherClassPicks(app, row?.classId),
 		withArt: [...heldCards, ...newCards].some((cls) => cls.art),
 		chosen: chosen && {
 			...chosen,

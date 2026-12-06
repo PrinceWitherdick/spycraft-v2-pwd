@@ -400,6 +400,11 @@ describe("layout", () => {
 		const picks = await waitFor(() => level.element.querySelector("[data-ability-picks]"), { message: "Soldier 6's choices" });
 		expect(picks.querySelectorAll("select[data-ability-pick]").length, "Fight On's 3, Weapon Specialist's and its proficiency").toBe(5);
 		expect(measure(findings, "level class picks", picks).length, "the level's choices measured").toBeGreaterThan(0);
+		// The level gone to the Scout instead: the Soldier's open choices in their own panel.
+		await redraw(level, () => level.element.querySelector(".spycraft-builder__card[data-name=\"Scout\"] [data-action=chooseLevelClass]").click());
+		const other = await waitFor(() => level.element.querySelector(`[data-ability-picks][data-item-id="${soldier.id}"]`)?.closest(".spycraft-panel"),
+			{ message: "the Soldier's open choices beside the Scout" });
+		expect(measure(findings, "other class picks", other).length, "the other class's choices measured").toBeGreaterThan(0);
 		expect(findings, listed(findings)).toEqual([]);
 		await level.close();
 	}, BUILDING);

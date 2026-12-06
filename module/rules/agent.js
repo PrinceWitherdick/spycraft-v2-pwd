@@ -971,11 +971,12 @@ function deriveOnce(input, lapsed) {
 	const outsideTree = Object.values(featChecks).filter((check) => check.outsideTree).length;
 	if (outsideTree) warnings.push(warning("spycraft.warnings.featOutsideTree", { count: outsideTree }));
 	// A Specialty's open feat ("any Ranged Combat feat") must be of that tree, or of one a campaign quality opens to it
-	// (p22–28, p408–410). It's filled by a held feat marked for it (`choiceTree`), or, with none marked, by any held feat
-	// that fits: agents filled in by hand never mark one. Only once the choices are made; fewer is "feats to choose".
+	// (p22–28, p408–410). It's filled by a held feat marked for it (`choiceTree`), or by one unmarked that fits and the
+	// class bonus feats don't need: agents filled in by hand never mark one. Only once the choices are made; fewer is
+	// "feats to choose".
 	if (featsTaken >= feats) {
-		const kept = owned.filter((feat) => !forfeit.has(feat.id));
-		for (const { name, count, filled } of originFeatChoices(originGrants.feats, kept, campaign)) {
+		const kept = results.filter(({ feat }) => !forfeit.has(feat.id)).map(({ feat, boosted }) => ({ ...feat, boosted }));
+		for (const { name, count, filled } of originFeatChoices(originGrants.feats, kept, campaign, { slots, named: namedFeats })) {
 			if (filled < count) warnings.push(warning("spycraft.warnings.originFeatTree", { tree: name }));
 		}
 	}

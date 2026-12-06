@@ -1677,6 +1677,8 @@
       "raiseSkill": "Buy a rank of {skill}",
       "choose": "Choose…",
       "abilityPicks": "Choices",
+      "otherPicks": "Choices open in your other classes",
+      "classPicks": "{name}'s choices",
       "select": "Select",
       "selected": "Selected",
       "unchoose": "Click again to put it back",

@@ -154,6 +154,12 @@ const CLASSES = {
 		name: "Plain", tier: "base", vitalityDie: 10, skillPoints: 6, proficiencies: 4,
 		classSkills: ["notice"], table: table(20)
 	},
+	// A bonus feat limited to a tree, as the Hacker's is (p38).
+	gunner: {
+		name: "Gunner", tier: "base", vitalityDie: 10, skillPoints: 4, proficiencies: 5,
+		classSkills: ["notice"], table: table(20, { 1: "Gun feat" }),
+		abilities: [{ name: "Gun Feat", rules: [{ id: "feat", kind: "effect", key: "bonusFeats", value: "@gained", trees: ["rangedCombat"] }] }]
+	},
 	// An ability that names a feat, as Expert Sharpshooter does (p82).
 	marksman: {
 		name: "Marksman", tier: "base", vitalityDie: 10, skillPoints: 4, proficiencies: 5,
@@ -260,17 +266,36 @@ describe("deriveAgent: feats at creation", () => {
 			expect(has(build({ grants, campaign, feats: [feat("One"), feat("Two")] }), "originFeatTree")).toBe(false);
 		});
 
+		it("doesn't count a feat a class bonus feat of the tree needs (M209 review)", () => {
+			// Two choices and a Ranged Combat bonus feat: one Ranged Combat feat fills the bonus feat, not the Specialty too.
+			const short = build({ cls: "gunner", grants, feats: [feat("One"), feat("Two"), ranged("Aim")] });
+			expect(short.allowances.feats).toMatchObject({ allowed: 3, taken: 3 });
+			expect(has(short, "originFeatTree")).toBe(true);
+			expect(has(build({ cls: "gunner", grants, feats: [feat("One"), ranged("Aim"), ranged("Snap")] }), "originFeatTree")).toBe(false);
+		});
+
+		it("doesn't count the feat a grant names, or one the GC waived in", () => {
+			const named = [...grants, { type: "feat", text: "Aim" }];
+			expect(has(build({ grants: named, feats: [feat("One"), feat("Two"), ranged("Aim")] }), "originFeatTree")).toBe(true);
+			expect(has(build({ grants, feats: [feat("One"), feat("Two"), ranged("Aim", { waived: true })] }), "originFeatTree")).toBe(true);
+		});
+
 		it("counts the same for the warning and the builder (originFeatChoices, openOriginTrees)", () => {
 			const texts = ["any Ranged Combat feat", "any Ranged Combat feat", "Advisor", "any Style feat"];
 			const choices = originFeatChoices(texts, [{ tree: "rangedCombat" }, { tree: "basicCombat" }], NO_CAMPAIGN);
 			expect(choices).toEqual([
-				{ tree: "rangedCombat", name: "Ranged Combat", count: 2, filled: 1 },
-				{ tree: "style", name: "Style", count: 1, filled: 0 }
+				{ tree: "rangedCombat", name: "Ranged Combat", count: 2, marked: 0, filled: 1 },
+				{ tree: "style", name: "Style", count: 1, marked: 0, filled: 0 }
 			]);
 			expect(openOriginTrees(choices)).toEqual(["rangedCombat", "style"]);
-			// A feat marked for the tree is the one counted; with one marked, others that fit aren't.
+			// A feat marked for the tree counts, and one unmarked that fits fills the choice left.
 			const marked = [{ tree: "rangedCombat", choiceTree: "rangedCombat" }, { tree: "rangedCombat" }];
-			expect(originFeatChoices(texts, marked, NO_CAMPAIGN)[0].filled).toBe(1);
+			expect(originFeatChoices(texts, marked, NO_CAMPAIGN)[0]).toMatchObject({ marked: 1, filled: 2 });
+			// A class bonus feat's pick of the tree takes an unmarked feat first.
+			const slots = [{ trees: ["rangedCombat"], count: 1, careerLevel: 0 }];
+			expect(originFeatChoices(texts, marked, NO_CAMPAIGN, { slots })[0]).toMatchObject({ marked: 1, filled: 1 });
+			// A feat granted by name is no choice.
+			expect(originFeatChoices(texts, [{ name: "Aim", tree: "rangedCombat" }], NO_CAMPAIGN, { named: ["Aim"] })[0].filled).toBe(0);
 			// A temporary feat fills nothing (p173).
 			expect(originFeatChoices(texts, [{ tree: "style", held: "temporary" }], NO_CAMPAIGN)[1].filled).toBe(0);
 		});

@@ -817,6 +817,23 @@ describe("level mode", () => {
 		await builder.close();
 	}, BUILDING);
 
+	it("asks on the Class step for choices open in another class, when the level goes to a new one (M209)", async () => {
+		const { actor, soldier } = await soldierAt(2);
+		AgentBuilder.open(actor, { mode: "level" });
+		const builder = await levelWindowOf(actor);
+		await goTo(builder, "class");
+		await redraw(builder, () => find(builder, ".spycraft-builder__card[data-name=\"Scout\"] [data-action=chooseLevelClass]").click());
+		// Fight On's Level 1 choice is still open in the Soldier, which this level doesn't go to (p51).
+		expect(levelBlocking(builder)).toContain("spycraft.warnings.abilityPicksOpen");
+		const block = () => builder.element.querySelector(`[data-ability-picks][data-item-id="${soldier.id}"]`);
+		expect(block(), "the Soldier's choices").toBeTruthy();
+		expectClean(builder.element, "level mode's class step with another class's choices");
+		await redraw(builder, () => change(block().querySelector("select[data-ability-pick]"), "feat"));
+		expect(builder.draft.items.find((item) => item._id === soldier.id).system.picks).toEqual([{ ability: "fight on", option: "feat" }]);
+		expect(block(), "gone once made").toBeNull();
+		await builder.close();
+	}, BUILDING);
+
 	it("keeps a level begun, and starts again once the agent's levels change", async () => {
 		const { actor } = await soldierAt(1);
 		AgentBuilder.open(actor, { mode: "level" });
