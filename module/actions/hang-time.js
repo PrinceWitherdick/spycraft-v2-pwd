@@ -205,9 +205,13 @@ async function aimHeld(message) {
 	}
 	const step = stepFor(pending, painter !== attacker);
 	if (step.refusal) return warn(`spycraft.attack.${step.refusal}`, { round: roundOf(pending) });
-	// A designator whose battery counts uses spends one an Aim; a timed one just runs while it's on (p226).
-	if (designator && batteryOf(designator) && batteryOf(designator).kind !== "time" && !(await useCharge(designator))) return;
-	await askOrRun(QUERY, answer, { action: "aim", message: message.id, painter: painter.uuid }, { local: message.isOwner });
+	// A designator whose battery counts uses spends one an Aim; a timed one just runs while it's on (p226). The note's
+	// owner checks the Aim again, since another painter may have come first: a use spent on an Aim it refuses comes back.
+	const charged = Boolean(designator && batteryOf(designator) && batteryOf(designator).kind !== "time");
+	const before = charged ? foundry.utils.deepClone(designator.system._source?.power ?? designator.system.power) : null;
+	if (charged && !(await useCharge(designator))) return;
+	const recorded = await askOrRun(QUERY, answer, { action: "aim", message: message.id, painter: painter.uuid }, { local: message.isOwner });
+	if (charged && !recorded && designator.parent?.items.has(designator.id)) await designator.update({ "system.power": before });
 }
 
 /**
@@ -235,16 +239,17 @@ function stepFor(pending, painted) {
  * Record an Aim on a note, as its owner: checked again, since another painter may have come first.
  * @param {ChatMessage} message
  * @param {Actor} painter
+ * @returns {Promise<boolean>} Whether it was recorded.
  */
 async function recordAim(message, painter) {
 	const pending = flagState(message, FLAG);
-	if (!pending?.guided || pending.rolled) return;
+	if (!pending?.guided || pending.rolled) return false;
 	const attacker = fromUuidSync(pending.state.actor);
 	const recorded = recordedPainter(pending);
-	if (recorded && recorded !== painter.uuid) return;
+	if (recorded && recorded !== painter.uuid) return false;
 	const painted = painter.uuid !== attacker?.uuid;
 	const step = stepFor(pending, painted);
-	if (step.refusal) return;
+	if (step.refusal) return false;
 	const round = roundOf(pending);
 	const path = `flags.${SYSTEM_ID}.${FLAG}.guided`;
 	await message.update({
@@ -257,6 +262,7 @@ async function recordAim(message, painter) {
 		}));
 	}
 	if (!step.first && round != null && round >= pending.round) await rollHeld(game.messages.get(message.id) ?? message);
+	return true;
 }
 
 /**
@@ -368,7 +374,8 @@ async function answer({ action, message: id, painter }) {
 	if (action === "down") await shootDown(message);
 	if (action === "aim") {
 		const actor = painter ? fromUuidSync(painter) : null;
-		if (actor) await recordAim(message, actor);
+		// Whether the Aim was recorded: the painter's client gives back a designator's use when it wasn't.
+		return actor ? recordAim(message, actor) : false;
 	}
 	return true;
 }

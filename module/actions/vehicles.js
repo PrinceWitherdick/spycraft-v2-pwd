@@ -406,13 +406,18 @@ function refuelPayer(vehicle) {
  * Fill a vehicle's tank: what rounds burned and what fuel hits spilled (p227, p292). A full load comes first from a fuel
  * upgrade aboard, each good for 2; otherwise it costs Table 4.28's street value, $10, $250 or $25 an hour of range for a
  * ground, air or water vehicle (p247; M140), paid from the driver's or the user's agent's cash on hand, or waived by the
- * GC. With no agent to pay, the GC's refuel is the GC's waiver.
+ * GC. With no agent to pay, the GC's refuel is the GC's waiver. A full tank with no fuel hit isn't refuelled.
  * @param {Actor} vehicle
  * @returns {Promise<boolean>} Whether it was refuelled.
  */
 export async function refuelVehicle(vehicle) {
 	if (!vehicle.isOwner) return false;
 	const system = vehicle.system;
+	// A full tank, with no fuel hit to mend, takes no load and costs nothing.
+	if (!(Number(system._source?.fuelUsed ?? system.fuelUsed) > 0) && !(Number(system._source?.harm?.fuel ?? system.harm?.fuel) > 0)) {
+		ui.notifications.info(t("spycraft.vehicle.refuelFull", { name: vehicle.name }));
+		return false;
+	}
 	const [load] = fuelLoadsOf(vehicle);
 	let line;
 	if (load) {

@@ -6,7 +6,7 @@ import {
 import { calculatedGain } from "../rules/check-feats.js";
 import { addExtra, fleetingTaken, fortuneDice, gainedDice, refundFleeting } from "../rules/bonus-dice.js";
 import { actionDice as careerDice } from "../rules/core-tables.js";
-import { isDoppelgangerCopy } from "../rules/doppelganger.js";
+import { DOPPELGANGER_FLAG, isDoppelgangerCopy } from "../rules/doppelganger.js";
 import { SETTINGS, getSetting, setSetting } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { dramaticScene } from "./dramatic.js";
@@ -126,12 +126,19 @@ export async function adjustAgentDice(actor, change) {
 }
 
 /**
- * Whose dice a roller spends: an animal partner has none of its own, and spends its holder's (p203; M96). Anyone else
- * spends their own, or the GC's.
+ * Whose dice a roller spends: an animal partner has none of its own, and spends its holder's (p203; M96); a
+ * Doppelganger's copy of an NPC is the Faceman playing a persona, so it spends the Faceman's, not the GC's (p37; M147).
+ * An agent's copy shares the Faceman's pool already (module/actions/doppelganger.js mirrorDice). Anyone else spends
+ * their own, or the GC's.
  * @param {Actor|null|undefined} actor
  * @returns {Actor|null|undefined}
  */
 export function diceHolder(actor) {
+	const copyOf = actor?.type === "agent" ? "" : actor?.getFlag?.(SYSTEM_ID, DOPPELGANGER_FLAG)?.of;
+	if (copyOf) {
+		const faceman = fromUuidSync(copyOf);
+		if (faceman?.type === "agent") return faceman;
+	}
 	const id = actor?.type === "npc" ? actor.system?.partner : "";
 	const holder = id ? game.actors?.get(id) : null;
 	return holder?.type === "agent" ? holder : actor;

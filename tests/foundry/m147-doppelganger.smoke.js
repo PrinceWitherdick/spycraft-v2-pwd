@@ -6,7 +6,7 @@
  *
  * The classes come from the compendium.
  */
-import { playerAgents } from "../../module/actions/action-dice.js";
+import { diceHolder, gcRuns, playerAgents } from "../../module/actions/action-dice.js";
 import { useFeatAction } from "../../module/actions/feat-rules.js";
 import { endMission } from "../../module/actions/gear.js";
 import { DOPPELGANGER_FLAG } from "../../module/rules/doppelganger.js";
@@ -119,6 +119,9 @@ describe("m147-doppelganger", () => {
 		const copy = await waitFor(() => copiesOf(faceman)[0], { message: "the NPC's copy" });
 		await waitFor(() => copy.system.careerLevel === 14, { message: "the NPC's copy at level 14" });
 		expect(boss.system.careerLevel).toBe(18);
+		// The Faceman plays it, so its action dice are the Faceman's, never the GC's (p37).
+		expect(diceHolder(copy)).toBe(faceman);
+		expect(gcRuns(copy)).toBe(false);
 		answerDialog(() => "yes");
 		await endMission();
 		await waitFor(() => !game.actors.has(copy.id), { message: "the NPC's copy gone" });

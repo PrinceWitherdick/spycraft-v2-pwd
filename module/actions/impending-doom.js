@@ -12,6 +12,7 @@ import { addStatus } from "./conditions.js";
 import { contagionName, doomRecord, exposeTo, releaseDoom, rollDoomSave } from "./hazards.js";
 import { organizationOf } from "./membership.js";
 import { MISSION_END_ORDER, registerMissionEnd } from "./mission-steps.js";
+import { onClockTick } from "./scene.js";
 
 /**
  * Impending Doom's forms (p57–58; M139). An enemy force brings surprise dice as it activates (module/actions/
@@ -112,7 +113,8 @@ export async function setDoomDeadline(item, clear = false) {
 
 /**
  * The clock passes an Impending Doom's time limit (p57): the GC is told once, with a card that takes the stake.
- * Active GM only.
+ * Active GM only, as a clock tick (onClockTick), so ticks close together are taken one after another and can't both
+ * find the time limit unmarked.
  */
 async function checkDeadlines() {
 	if (!game.user.isActiveGM) return;
@@ -302,7 +304,7 @@ export function registerImpendingDoom() {
 	Hooks.on("createItem", (item) => {
 		if (isDoom(item)) afterDoomChange(item, { system: item.system.toObject() }).catch((error) => console.error(error));
 	});
-	Hooks.on("updateWorldTime", () => checkDeadlines().catch((error) => console.error(error)));
+	onClockTick(() => checkDeadlines());
 	Hooks.on("renderChatMessageHTML", activateStakeCard);
 }
 
