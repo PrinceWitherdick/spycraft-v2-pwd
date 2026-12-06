@@ -27,7 +27,7 @@ import { RESIST_CHECKS } from "../rules/kept-results.js";
 import { conflictHeldStress } from "../rules/conflict-endings.js";
 import { SETTINGS, getSetting } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { spendGcDice, spendRollerDice } from "./action-dice.js";
+import { spendGcDice, spendRollerDice, teamAgent } from "./action-dice.js";
 import { shiftPersonalDisposition, takesPersonalShifts } from "./campaign-play.js";
 import { changeDisposition, changeDispositions, softenedShifts } from "./disposition.js";
 import { askFields, chooseOption, registerCheckSituation, rollQuickCheck } from "./check.js";
@@ -303,7 +303,7 @@ async function askPace(kind, target) {
  */
 async function askSecond(kind, actor, target) {
 	const others = [...game.user.targets].map((token) => token.actor).filter((other) => other && other !== target && other !== actor);
-	const agents = game.actors.filter((other) => other.type === "agent" && other.hasPlayerOwner && other !== actor && !others.includes(other));
+	const agents = game.actors.filter((other) => teamAgent(other) && other !== actor && !others.includes(other));
 	// The endorser isn't one of them: an Endorsement speaks for someone else (p146).
 	const npcs = kind === "endorsement"
 		? sceneCharacters((token) => token.actor.type === "npc").map((token) => token.actor)

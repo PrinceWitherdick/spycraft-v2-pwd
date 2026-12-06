@@ -83,7 +83,7 @@ import { actorToken, targetedActor } from "./scene.js";
 const QUERY = `${SYSTEM_ID}.gadgets`;
 
 /** Flags: the weapon an Attack Mechanism fires as, and a miniature that's out (p281). */
-const WEAPON_FLAG = "gadget";
+export const WEAPON_FLAG = "gadget";
 const READIED_FLAG = "miniatureOut";
 
 /**

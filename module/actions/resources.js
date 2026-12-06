@@ -14,7 +14,7 @@ import { caliberNumeral } from "../rules/wealth.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { packDocumentWhere, packEntries } from "../apps/pack-entries.js";
 import { registerGearPlay } from "../sheets/gear-play.js";
-import { playerAgents } from "./action-dice.js";
+import { isDoppelgangerCopy, playerAgents } from "./action-dice.js";
 import { pickPoint, placeBlast } from "./area.js";
 import { askFields, chooseOption } from "./check.js";
 import { postResult, rollAmount } from "./check-results.js";
@@ -128,7 +128,7 @@ async function bagEntry(weapon) {
 export async function openBag(bag) {
 	if (!bag?.parent || bag.system.resourceKind !== "bagOfGuns") return [];
 	const rolled = new Set(bag.getFlag(SYSTEM_ID, "bagRolled") ?? []);
-	const team = (game.user.isGM ? playerAgents() : game.actors.filter((actor) => actor.type === "agent" && actor.isOwner));
+	const team = (game.user.isGM ? playerAgents() : game.actors.filter((actor) => actor.type === "agent" && actor.isOwner && !isDoppelgangerCopy(actor)));
 	const agents = [...new Set([bag.parent, ...team])].filter((actor) => actor.type === "agent" && !rolled.has(actor.id));
 	if (!agents.length) {
 		warn("spycraft.bag.allRolled", { item: bag.name });

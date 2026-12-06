@@ -15847,7 +15847,7 @@
         "copyName": "{persona} (played by {name})",
         "failed": "No copy was made for {name}'s Doppelganger: is a GC logged in? The use comes back.",
         "made": "{name} plays {persona} with that character's own sheet (Doppelganger) until the mission ends, without implanted gear or gadgets.",
-        "capped": "{persona} is career level {career}, above the Faceman's class level {level}: the copy plays as Level {level}, which the GC applies.",
+        "capped": "{persona} is career level {career}, above the Faceman's own {own}: the copy plays as Level {level}, the Faceman's class level, which the GC applies.",
         "gc": "Special powers, another species and another character's Doppelganger stay the GC's to rule out.",
         "drop": "Stop playing",
         "dropped": "{name} stops playing the persona; the copy is removed."

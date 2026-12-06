@@ -53,6 +53,7 @@ export async function runMissionSteps(kind, context) {
  * The orders the steps take, in one place so they can be read in sequence.
  */
 export const MISSION_END_ORDER = Object.freeze({
+	doppelganger: 5, // module/actions/class-extras.js: every Doppelganger's copy is removed, first, so no step takes it for an agent (p37; M147)
 	gearHome: 10, // module/actions/events.js: what the team brings home against its gear picks (p406)
 	returnGear: 20, // module/actions/gear.js: mission gear goes back, weapons kept start loaded
 	refillNpcs: 30, // module/actions/gear.js: NPCs' weapons refilled (p447)
@@ -61,8 +62,7 @@ export const MISSION_END_ORDER = Object.freeze({
 	keepGear: 50, // module/actions/gear.js: Long-Term Gear keeps the rest (p224)
 	doom: 55, // module/actions/impending-doom.js: an Impending Doom's contagion save, before attribute damage heals (p57)
 	reset: 60, // module/actions/gear.js: leftovers reset, sales charged, attribute damage healed (p19, p224)
-	drain: 90, // module/actions/drain.js: a drained character may roll to recover (p343)
-	doppelganger: 95 // module/actions/class-extras.js: every Doppelganger's copy is removed, last (p37; M147)
+	drain: 90 // module/actions/drain.js: a drained character may roll to recover (p343)
 });
 
 export const MISSION_START_ORDER = Object.freeze({

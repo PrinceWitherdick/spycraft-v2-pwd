@@ -10,7 +10,7 @@ import {
 	withCrowdOrder
 } from "../../module/rules/class-options.js";
 import {
-	SWITCHEROO_DC, SWITCHEROO_FETCH, SWITCHEROO_WAIT, doppelgangerLeaves, doppelgangerPlayable, switcherooWait
+	SWITCHEROO_DC, SWITCHEROO_FETCH, SWITCHEROO_WAIT, doppelgangerCap, doppelgangerLeaves, doppelgangerPlayable, switcherooWait
 } from "../../module/rules/class-extras.js";
 import { ACTION_COUNTS, expandSourceRules, resolveSourceRules } from "../../module/rules/feat-rules.js";
 
@@ -130,5 +130,13 @@ describe("Doppelganger (p37)", () => {
 		expect(doppelgangerLeaves({ type: "weapon", gadgetWeapon: true })).toBe(true);
 		expect(doppelgangerLeaves({ type: "weapon", pickCategory: "W" })).toBe(false);
 		expect(doppelgangerLeaves({ type: "feat" })).toBe(false);
+	});
+
+	it("caps a persona above the Faceman's own career level at their class level, and no other", () => {
+		// A Level 16 Faceman with 14 Faceman levels: a career level 15 target isn't above them, a 17 is.
+		expect(doppelgangerCap({ career: 15, own: 16, classLevel: 14 })).toBe(0);
+		expect(doppelgangerCap({ career: 17, own: 16, classLevel: 14 })).toBe(14);
+		expect(doppelgangerCap({ career: 16, own: 16, classLevel: 14 })).toBe(0);
+		expect(doppelgangerCap({ career: 20, own: 14, classLevel: 0 })).toBe(0);
 	});
 });

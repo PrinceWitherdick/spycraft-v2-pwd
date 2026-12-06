@@ -38,6 +38,18 @@ export const DOPPELGANGER_FLAG = "doppelganger";
 export const doppelgangerLeaves = (item) => Boolean(item?.fitted || item?.gadgetWeapon || item?.type === "mechanism" || item?.pickCategory === "G");
 
 /**
+ * The level a Doppelganger's persona plays at (p37): when the target's career level is above the Faceman's own, their
+ * class level; otherwise none, and the persona plays at its own.
+ * @param {{career: number, own: number, classLevel: number}} levels The target's career level, the Faceman's, and the
+ *   Faceman's class level.
+ * @returns {number} The capped level, or 0 when uncapped.
+ */
+export function doppelgangerCap({ career, own, classLevel }) {
+	const level = Math.max(0, Math.trunc(Number(classLevel)) || 0);
+	return level && (Number(career) || 0) > (Number(own) || 0) ? level : 0;
+}
+
+/**
  * Whether a Doppelganger may play this persona (p37): a 1,000 Faces persona made from a character whose sheet is still
  * there to copy, not blown.
  * @param {{from?: string|null, blown?: boolean, sheet?: boolean}} persona

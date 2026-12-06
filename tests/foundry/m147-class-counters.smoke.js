@@ -6,6 +6,7 @@
  *
  * The abilities come from their compendium classes.
  */
+import { playerAgents } from "../../module/actions/action-dice.js";
 import { attackBarOn } from "../../module/actions/attack-bars.js";
 import { useFeatAction } from "../../module/actions/feat-rules.js";
 import { endMission } from "../../module/actions/gear.js";
@@ -13,8 +14,8 @@ import { cardState } from "../../module/chat/check-card.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, expect, giveItems, it, makeActor, waitFor } from "./harness.js";
 import {
-	BUY, SLOW, advanceClock, boughtAttributes, clickCard, fillNext, flagOf, linked, newMessage, releaseTargets, tokenOf, tokensDrawn, viewScene,
-	warnedBy
+	BUY, SLOW, advanceClock, boughtAttributes, clickCard, fillNext, flagOf, linked, newMessage, releaseTargets, rendered, tokenOf, tokensDrawn,
+	viewScene, warnedBy
 } from "./helpers.js";
 
 const { FRIENDLY, HOSTILE } = CONST.TOKEN_DISPOSITIONS;
@@ -129,6 +130,9 @@ describe("m147 class abilities", () => {
 		await clickCard(card, "[data-switcheroo=fetch]");
 		await waitFor(() => game.time.worldTime === clock + 3600, { message: "an hour on the clock" });
 		await waitFor(() => flagOf(now(card), "switcheroo").fetched, { message: "the cargo fetched" });
+		// Once: the button is gone, and the clock stays where the hour left it.
+		await rendered(card, (element) => !element.querySelector("[data-switcheroo=fetch]"));
+		expect(game.time.worldTime).toBe(clock + 3600);
 		tokenOf(examiner)?.release();
 	}, SLOW);
 
@@ -167,11 +171,18 @@ describe("m147 class abilities", () => {
 		expect(copy.items.has(pistol.id), "the pistol comes").toBe(true);
 		expect(copy.items.has(implant.id), "the implant stays").toBe(false);
 		expect(copy.ownership).toEqual(faceman.ownership);
+		// It stands on the Faceman's side, whatever side the Baron is on, and isn't one of the team.
+		expect(copy.prototypeToken.disposition).toBe(faceman.prototypeToken.disposition);
+		expect(playerAgents()).not.toContain(copy);
+		// A token placed for it goes with it.
+		await canvas.scene.createEmbeddedDocuments("Token", [(await copy.getTokenDocument({ x: 700, y: 500 })).toObject()]);
+		await waitFor(() => canvas.scene.tokens.some((token) => token.actorId === copy.id), { message: "the copy's token" });
 		expect(copy.system.skilled.find((entry) => entry.skill === "profession")?.focus).toBe("Banker");
 		// One copy at a time, and once a mission.
 		expect(await useFeatAction(faceman, action.ref)).toBe(false);
 		await clickCard(card, "[data-doppelganger=drop]");
 		await waitFor(() => !copyOf(), { message: "the copy removed" });
+		expect(canvas.scene.tokens.some((token) => token.actorId === copy.id), "the copy's token removed").toBe(false);
 		// A fresh mission's use: End Mission removes the copy too.
 		await faceman.update({ "system.featUses": [] });
 		await play();

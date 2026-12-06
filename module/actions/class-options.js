@@ -50,6 +50,9 @@ import { documentOf as resolved } from "./vehicle-feats.js";
 /** The flag on a Crowd Control card: {by, byName, text, targets, combat, round, at}. */
 const CROWD_CARD = "crowdCard";
 
+/** The Crowd Control cards still being kept on their NPCs (crowdFrom), each after the one before. */
+let crowdQueue = Promise.resolve();
+
 /** The flag on the GC's note offering to end a fight whose opponents were all talked down: {combat}. */
 const DIPLOMACY_END = "diplomacyEnd";
 
@@ -296,7 +299,8 @@ async function runCrowd(actor, _rule, { targets, text, count }) {
 
 /**
  * Keep a Crowd Control card's orders on its NPCs. Active GC only, as the card is made. Where another character's
- * conflicting orders already stand for the same round, both are cancelled on those NPCs (p71).
+ * conflicting orders already stand for the same round, both are cancelled on those NPCs (p71). Cards are taken one at a
+ * time (crowdQueue), since each reads an NPC's orders before writing them back.
  * @param {ChatMessage} message
  */
 async function crowdFrom(message) {
@@ -413,7 +417,7 @@ export function registerClassOptions() {
 	// Crowd Control (p71; M147): an NPC following orders this round makes no attack, as its orders may hold none.
 	registerActionPart({ field: "crowd", posts: true, prepare: prepareCrowd, run: runCrowd });
 	Hooks.on("createChatMessage", (message) => {
-		crowdFrom(message).catch((error) => console.error(error));
+		crowdQueue = crowdQueue.then(() => crowdFrom(message)).catch((error) => console.error(error));
 	});
 	registerAttackBar("crowdOrders", {
 		standing: (attacker) => Boolean(crowdOrderNow(attacker.getFlag?.(SYSTEM_ID, CROWD_FLAG), crowdNow())),

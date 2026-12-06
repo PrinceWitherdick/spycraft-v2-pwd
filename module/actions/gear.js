@@ -28,7 +28,7 @@ import { freeRequestCalibers, freeRequestReaches, freeRequestSure } from "../rul
 import { SETTINGS, getSetting, setSetting } from "../settings.js";
 import { categoryLabel } from "../sheets/gear-labels.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { activeAgents, agentDice, missionThreatLevel, playerAgents, rollRollerDice, spendRollerDice } from "./action-dice.js";
+import { activeAgents, agentDice, isDoppelgangerCopy, missionThreatLevel, playerAgents, rollRollerDice, spendRollerDice } from "./action-dice.js";
 import { refillUpdates } from "./ammo.js";
 import { healedAttributes } from "./attribute-damage.js";
 import { doomHeldDamage } from "./hazards.js";
@@ -868,7 +868,8 @@ function clearedGear() {
  * @returns {Promise<number|null>} Items removed, or null if cancelled.
  */
 export async function endMission() {
-	const gear = game.actors.filter((actor) => actor.type === "agent").map((actor) => ({ actor, ...missionGearOf(actor) }));
+	// A Doppelganger's copy isn't one of the agents: End Mission removes it first (module/actions/class-extras.js).
+	const gear = game.actors.filter((actor) => actor.type === "agent" && !isDoppelgangerCopy(actor)).map((actor) => ({ actor, ...missionGearOf(actor) }));
 	const count = gear.reduce((sum, { ids }) => sum + ids.length, 0);
 	const confirmed = await spycraftDialog.confirm({
 		window: { title: t("spycraft.dice.endMission") },

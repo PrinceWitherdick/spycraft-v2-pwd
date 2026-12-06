@@ -5,8 +5,10 @@ import {
 } from "../rules/action-dice.js";
 import { calculatedGain } from "../rules/check-feats.js";
 import { addExtra, fleetingTaken, fortuneDice, gainedDice, refundFleeting } from "../rules/bonus-dice.js";
+import { DOPPELGANGER_FLAG } from "../rules/class-extras.js";
 import { actionDice as careerDice } from "../rules/core-tables.js";
 import { SETTINGS, getSetting, setSetting } from "../settings.js";
+import { SYSTEM_ID } from "../system-id.js";
 import { dramaticScene } from "./dramatic.js";
 import { gainPoolDice } from "./bonus-dice.js";
 import { askNumber } from "./check.js";
@@ -409,12 +411,27 @@ export function startingDice(own, threatLevel, teamLevels) {
 	return sessionDice({ count: own.count, threatLevel, teamLevels }) * (own.perGain ?? 1);
 }
 
+/**
+ * Whether the actor is a Doppelganger's copy of a persona (module/actions/class-extras.js, p37): the Faceman's players
+ * own it, but it's the Faceman playing someone else, not one of the team.
+ * @param {Actor|null} actor
+ * @returns {boolean}
+ */
+export const isDoppelgangerCopy = (actor) => Boolean(actor?.getFlag?.(SYSTEM_ID, DOPPELGANGER_FLAG));
+
+/**
+ * Whether the actor is one of the team: an agent a player owns, other than a Doppelganger's copy.
+ * @param {Actor|null} actor
+ * @returns {boolean}
+ */
+export const teamAgent = (actor) => actor?.type === "agent" && actor.hasPlayerOwner && !isDoppelgangerCopy(actor);
+
 /** @returns {Actor[]} Every agent a player owns, logged in or not: the team. */
-export const playerAgents = () => game.actors.filter((actor) => actor.type === "agent" && actor.hasPlayerOwner);
+export const playerAgents = () => game.actors.filter(teamAgent);
 
 /** @returns {Actor[]} The agents owned by players who are logged in. */
 export function activeAgents() {
-	return game.actors.filter((actor) => actor.type === "agent"
+	return game.actors.filter((actor) => actor.type === "agent" && !isDoppelgangerCopy(actor)
 		&& game.users.some((user) => user.active && !user.isGM && actor.testUserPermission(user, "OWNER")));
 }
 

@@ -1273,6 +1273,57 @@ describe("layout", () => {
 		expect(measured, "M146's vehicle pieces measured").toBeGreaterThan(3);
 	}, BUILDING);
 
+	// What M147 adds: the Switcheroo card's Spot the decoy and Fetch the cargo, and the Doppelganger card's Stop playing.
+	it("the Switcheroo's and Doppelganger's card buttons (M147)", async () => {
+		const { giveItems } = await import("./harness.js");
+		const { cardElement, fillNext, flagOf, linked, newMessage, releaseTargets, rendered, tokenOf, tokensDrawn, viewScene } = await import("./helpers.js");
+		const { useFeatAction } = await import("../../module/actions/feat-rules.js");
+		const { SYSTEM_ID } = await import("../../module/system-id.js");
+		const findings = [];
+		let measured = 0;
+		const audit = (where, element) => {
+			expect(element, where).toBeTruthy();
+			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
+			measured += auditLayout(element, { all: true }).length;
+		};
+		const classAgent = async (name, levels) => {
+			const agent = await makeActor("agent", { ...linked, name: `Layout ${name}` });
+			const [cls] = await giveItems(agent, "classes", name);
+			if (cls.system.prerequisites) await cls.update({ "system.prerequisites": "" });
+			await agent.update({ "system.advancement": Array.from({ length: levels }, (_, index) => ({ class: cls.id, vitality: index ? 6 : 0, attribute: "" })) });
+			await waitFor(() => agent.system.careerLevel === levels, { message: `${name} ${levels}` });
+			return agent;
+		};
+		const actionOf = (actor, key) => waitFor(() => actor.system.rules?.find((rule) => rule.kind === "action" && rule.key === key), { timeout: 20_000, message: key });
+		const transporter = await classAgent("Transporter", 10);
+		const faceman = await classAgent("Faceman", 14);
+		const baron = await makeActor("npc", { ...linked, name: "Layout Baron", system: { category: "special" } });
+		await viewScene([{ actor: transporter, x: 2, y: 2 }, { actor: faceman, x: 4, y: 2 }, { actor: baron, x: 6, y: 2 }]);
+		await tokensDrawn(transporter, faceman, baron);
+		releaseTargets();
+		let count = game.messages.size;
+		fillNext({ text: "Layout briefcase" });
+		expect(await useFeatAction(transporter, (await actionOf(transporter, "switcheroo")).ref)).toBe(true);
+		const switcheroo = await newMessage(count, (message) => flagOf(message, "switcheroo"), "the Switcheroo's card");
+		await rendered(switcheroo, (element) => element.querySelector("[data-switcheroo=spot]") && element.querySelector("[data-switcheroo=fetch]"));
+		audit("the Switcheroo card", cardElement(switcheroo));
+		tokenOf(baron).setTarget(true, { releaseOthers: true });
+		const faces = await waitFor(() => faceman.system.rules?.find((rule) => rule.newPersona?.from === "target"), { message: "the 1,000 Faces rule" });
+		expect(await useFeatAction(faceman, faces.ref)).toBe(true);
+		await waitFor(() => faceman.items.find((item) => item.flags?.[SYSTEM_ID]?.persona?.from === baron.uuid), { message: "the persona" });
+		releaseTargets();
+		count = game.messages.size;
+		expect(await useFeatAction(faceman, (await actionOf(faceman, "doppelganger")).ref)).toBe(true);
+		const doppelganger = await newMessage(count, (message) => flagOf(message, "doppelgangerCard"), "the Doppelganger card");
+		const copy = await waitFor(() => game.actors.find((actor) => actor.getFlag(SYSTEM_ID, "doppelganger")?.holder === faceman.uuid), { message: "the copy" });
+		await copy.sheet?.close({ animate: false });
+		await rendered(doppelganger, (element) => element.querySelector("[data-doppelganger=drop]"));
+		audit("the Doppelganger card", cardElement(doppelganger));
+		await copy.delete();
+		expect(findings, listed(findings)).toEqual([]);
+		expect(measured, "M147's card buttons measured").toBeGreaterThan(2);
+	}, BUILDING);
+
 	// The dialogs the Intel Phase and a briefing raise: who a briefing is sent to, with a player's tick drawn, and which
 	// category pays for a kit.
 	it("the Transmit and kit category dialogs", async () => {

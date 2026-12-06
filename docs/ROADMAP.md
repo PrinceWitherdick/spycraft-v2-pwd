@@ -5234,7 +5234,7 @@ built once Alex said yes (Q1). Pure rules are in `module/rules/class-options.js`
   and the localization checks of the new keys. The full run stands at 17,450, all passing.
 - Smoke: `tests/foundry/m147-class-counters.smoke.js` (3 tests) is written but wasn't run: the session that built it
   had no Foundry. Run `npm run smoke -- --batch m147-class-counters,m68-luck,premades,mission-tools` before calling it
-  smoke-tested. No markup or CSS changed, so the layout batch doesn't need a run.
+  smoke-tested. The new card buttons are in the layout batch too (see the review fixes below).
 - The two smoke failures M146 recorded, both fixed in the same change:
   - *m68's Photographic Memory:* the test expected a Knowledge check taken as 20 to stay boostable. The code sets
     `boostable: false` on any take 10 or 20, as skill checks do (`assembleCheck`) and as the core rules have it (`docs/rules/core-mechanic.md`), so the
@@ -5244,6 +5244,28 @@ built once Alex said yes (Q1). Pure rules are in `module/rules/class-options.js`
     Discredited Subplot) and holds no mission gear. `deriveLoadout` warned every Burned agent, even one holding nothing,
     which the sheet's standing line already says. It now warns only while mission items are held, as the lieutenant's
     warning does. A unit test covers the empty case.
+- The branch's code review, fixed:
+  - *A copy counted as one of the team:* a copy of an agent-type source has the Faceman's players as owners, so
+    `playerAgents()` took it in (threat level, team size, check assists, dossier totals) and End Mission's steps treated
+    it as an agent. `teamAgent` and `isDoppelgangerCopy` (`module/actions/action-dice.js`) now leave copies out of
+    `playerAgents`, `activeAgents`, the organization, Slander/Endorsement, Intel and Bag of Guns lists, and End
+    Mission's agents. End Mission removes copies first (order 5) rather than last.
+  - *The level cap:* p37 caps a target above the Faceman's own career level, at their class level. The card compared
+    the target with the class level. `doppelgangerCap` (unit tested) now works it out.
+  - *Fetch the cargo, again and again:* the card was marked fetched only by its owner, so another owner of the
+    Transporter could move the clock an hour per click. The GC's client now marks it (the `classExtras` query's `fetch`)
+    before the clock moves, and refuses a card already fetched. With no GC logged in, nothing happens but the warning,
+    rather than a note blaming the fight's clock.
+  - *The copy's side:* its prototype token kept the source's disposition, often hostile. It takes the Faceman's.
+  - *Tokens left behind:* "Stop playing" and End Mission deleted the copy but not the linked tokens placed for it.
+    `removeCopies` deletes them on every scene first.
+  - *Crowd orders racing:* two cards close together each read an NPC's orders before writing them, so one could be lost
+    and a clash missed. `crowdFrom` now takes cards one at a time.
+  - *The gadget weapon flag* is imported from `module/actions/gadgets.js` (`WEAPON_FLAG`), not written out again.
+  - *Layout:* the Switcheroo's and Doppelganger's card buttons are in `tests/foundry/layout.smoke.js`. Neither it nor
+    the extended M147 smoke tests have been run (no Foundry in the session); run
+    `npm run smoke -- --batch layout,m147-class-counters,m68-luck,premades,mission-tools`, and the `text-centring`
+    skill on the new buttons at 1.25× and 1.5×.
 
 ## Before going public
 See "Before any public release" in `docs/LEGAL.md`, and M54's rename. The Spycraft name is Product Identity.
