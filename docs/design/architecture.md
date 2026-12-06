@@ -8486,8 +8486,8 @@ An agent built to Level 20 by hand (Soldier 5 / Sniper 10 / Scout 5) and played 
   forte (`assembleAttack`) are both typed `forte`, a named type of range 0–1 in `MODIFIER_TYPES`, so the two never
   stack and the card names whichever counts (p30, p178). Combat Instincts' reaction needs `adjacent` (p174).
 - **Feat picks.** A feat's `pickExclude` lists picks it may not name (Weapon Focus's Unarmed). `featPickOptions`
-  (`module/sheets/feat-pick-options.js`) is the one list of what a pick may name, for the feat sheet and the builder:
-  on an agent, a proficiency pick offers only the proficiencies held.
+  (`module/sheets/feat-pick-options.js`) is the one list of what a pick may name, and `featChoiceContext` the option
+  and pick fields, for the feat sheet and the builder: on an agent, a proficiency pick offers only the proficiencies held.
 - **Saves.** `saves.<key>.base` is the classes' base save plus what feats raise it by (Great Fortitude, Iron Will,
   Lightning Reflexes, p176), the same number `@base.<save>` gives rules; `insight` is what's left. The total is as
   before, and the save card's "Origin" line no longer carries a feat. Brainwashing's starting Lead reads the base
@@ -8501,7 +8501,7 @@ An agent built to Level 20 by hand (Soldier 5 / Sniper 10 / Scout 5) and played 
     or one a campaign quality opens to it. A feat marked for it (`choiceTree`) fills it; with none marked, any held
     permanent feat that fits does, so agents filled in by hand don't warn.
   - `abilityPicksOpen` (Class): class ability choices still open in held, working classes, from
-    `module/rules/ability-picks.js`. `deriveAgent` also returns `abilityPicks: {open, byClass}`.
+    `module/rules/ability-picks.js` (`heldPickGroups`, which the builder's Class step shares).
   - `featChoice` (Feats): an owned feat's option or pick not made. It was only confirmed at the end before.
 - **`module/rules/ability-picks.js`** (pure) holds the class sheet's choice slots, lifted from
   `SpycraftItemSheet#abilitiesContext`: `abilityPickParts` (every ability's option slots, a cross-class pick's own

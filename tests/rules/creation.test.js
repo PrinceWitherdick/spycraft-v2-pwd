@@ -21,6 +21,7 @@ import {
 	levelSteps,
 	levelUpRefusal,
 	mergedContact,
+	originFeatChoice,
 	originFeatTree,
 	sizeForAge,
 	startingXp
@@ -122,6 +123,8 @@ describe("merging contacts at creation (p20)", () => {
 		expect(originFeatTree("any Advanced Skill feat")).toBe("advancedSkill");
 		expect(originFeatTree("Combat Instincts")).toBeNull();
 		expect(originFeatTree("any Juggling feat")).toBeNull();
+		expect(originFeatChoice("any Ranged Combat feat")).toEqual({ tree: "rangedCombat", name: "Ranged Combat" });
+		expect(originFeatChoice("Combat Instincts")).toBeNull();
 	});
 });
 

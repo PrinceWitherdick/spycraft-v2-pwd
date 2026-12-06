@@ -27,7 +27,8 @@ import { OWN_PICKS, optionPickKey, ownPickCount } from "./feat-rules.js";
  * @property {PickSlot[]} ownPicks
  */
 
-const asChoice = (option) => ({ value: option.key, label: option.label || option.key });
+/** An option as a choice for a select: its key, labelled as written. */
+export const asChoice = (option) => ({ value: option.key, label: option.label || option.key });
 
 /**
  * Skills to pick from: a class's own class skills, or any.
@@ -113,6 +114,18 @@ const slotsOf = (group) => [...group.picks, ...group.crossPicks.flatMap((entry) 
  * @returns {AbilityPicks[]}
  */
 export const abilityPickGroups = (input) => abilityPickParts(input).filter((group) => slotsOf(group).length);
+
+/**
+ * The abilities that ask for a choice, of those the holder has from the class: a core ability it doesn't give asks for
+ * nothing (p30; M208).
+ * @param {Parameters<typeof abilityPickParts>[0]} input
+ * @param {Iterable<string>} held The keys of the abilities held from the class.
+ * @returns {AbilityPicks[]}
+ */
+export function heldPickGroups(input, held) {
+	const keys = new Set(held);
+	return abilityPickGroups(input).filter((group) => keys.has(group.key));
+}
 
 /**
  * How many of the choices are still open, and the abilities that have any: every slot with nothing chosen, typed

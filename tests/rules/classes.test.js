@@ -4,6 +4,7 @@ import {
 	abilityLevels,
 	abilityTitle,
 	abilityTitles,
+	givesAbility,
 	canGainLevel,
 	classLevels,
 	classTotals,
@@ -77,6 +78,12 @@ describe("abilityTitle", () => {
 	it("capitalizes each ability in a table cell", () => {
 		expect(abilityTitles("—   Accurate, fight on")).toBe("Accurate, Fight On");
 		expect(abilityTitles("")).toBe("");
+	});
+
+	it("leaves out a core ability the class doesn't give (p30)", () => {
+		expect(abilityTitles("Accurate, fight on", givesAbility("Accurate", false))).toBe("Fight On");
+		expect(abilityTitles("Accurate, fight on", givesAbility("Accurate", true))).toBe("Accurate, Fight On");
+		expect(givesAbility("", false)("accurate")).toBe(true);
 	});
 });
 

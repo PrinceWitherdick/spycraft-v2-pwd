@@ -214,17 +214,23 @@ export function contactMerges({ gainedFrom, base, improvements = 0 }) {
 }
 
 /**
- * The tree a Specialty's open feat choice is limited to, such as "any Style
- * feat" (p22–28).
+ * A Specialty's open feat choice, such as "any Style feat" (p22–28): the tree it's limited to and the words naming it.
+ * @param {string} text The grant's text.
+ * @returns {{tree: string, name: string}|null} A FEAT_TREES key and "Style"; null for a feat named outright.
+ */
+export function originFeatChoice(text) {
+	const match = /^any (.+?) feat$/i.exec(String(text ?? "").trim());
+	if (!match) return null;
+	const tree = match[1].toLowerCase().replace(/\s+(\w)/g, (_, letter) => letter.toUpperCase());
+	return FEAT_TREES.includes(tree) ? { tree, name: match[1] } : null;
+}
+
+/**
+ * The tree a Specialty's open feat choice is limited to (originFeatChoice).
  * @param {string} text The grant's text.
  * @returns {string|null} A FEAT_TREES key, or null for a feat named outright.
  */
-export function originFeatTree(text) {
-	const match = /^any (.+?) feat$/i.exec(String(text ?? "").trim());
-	if (!match) return null;
-	const key = match[1].toLowerCase().replace(/\s+(\w)/g, (_, letter) => letter.toUpperCase());
-	return FEAT_TREES.includes(key) ? key : null;
-}
+export const originFeatTree = (text) => originFeatChoice(text)?.tree ?? null;
 
 /**
  * The builder's steps, in the book's order (p14). The book's Step 8, the

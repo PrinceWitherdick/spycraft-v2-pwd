@@ -37,7 +37,7 @@ import { describeGrant, describeRule, grantChoiceOptions, grantKeyOptions, origi
 import { contactContext, subplotContext } from "./dossier-context.js";
 import { EditModeMixin } from "./edit-mode.js";
 import { featTreeLabel } from "./feat-labels.js";
-import { featPickOptions } from "./feat-pick-options.js";
+import { featChoiceContext } from "./feat-pick-options.js";
 import { localizedPickParts } from "./ability-pick-labels.js";
 import { abilityPickParts, picksFromForm } from "../rules/ability-picks.js";
 import { chosenLabel, classFacts, contactFacts, featFacts, fittedTo, gearFacts, ownedFacts, subplotFacts } from "./item-facts.js";
@@ -666,9 +666,7 @@ export class SpycraftItemSheet extends EditModeMixin(HandlebarsApplicationMixin(
 				...system.grants.map((grant) => describeGrant(grant, this.item.parent?.system.careerLevel ?? 1)),
 				...system.rules.map(describeRule)
 			],
-			choiceOptions: system.options.map((option) => ({ value: option.key, label: option.label || option.key })),
-			pickOptions: featPickOptions(this.item),
-			pickLabel: system.pickKind ? t(`spycraft.featRules.pick.${system.pickKind}`) : "",
+			...featChoiceContext(this.item),
 			tiePicks: this.#tiePicks()
 		};
 	}

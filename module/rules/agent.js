@@ -16,6 +16,7 @@ import {
 	classTotals,
 	coreAbilityClasses,
 	formatGearPicks,
+	givesAbility,
 	legacyAbilities,
 	skillPointsForLevel,
 	tierRules,
@@ -37,8 +38,8 @@ import {
 import { sizeModifier } from "./combat.js";
 import { SIZE_ORDER } from "./gear-codes.js";
 import { conditionModifiers, losesDexForRanks, vulnerableOnlyFlatFooted, withClimbingFeats } from "./conditions.js";
-import { agingModifiers, checkPointBuy, originFeatTree } from "./creation.js";
-import { abilityPickGroups, openAbilityPicks } from "./ability-picks.js";
+import { agingModifiers, checkPointBuy, originFeatChoice } from "./creation.js";
+import { heldPickGroups, openAbilityPicks } from "./ability-picks.js";
 import { drainedLevels, forfeitFeats } from "./drain.js";
 import { permanentLoss } from "./attribute-damage.js";
 import { combatProfile, defenseParts, initiativeParts, injurySpeed, saveParts, skillBonuses, temporaryAttributes } from "./character.js";
@@ -402,7 +403,7 @@ function deriveOnce(input, lapsed) {
 		const core = cores.has(id);
 		// A class's core ability is held only from the first base class and the first expert class taken (p30), so a
 		// later class's is left out of what it lists, as well as of its rules (M208).
-		const coreKey = abilityKey(cls.coreAbility ?? "");
+		const gives = givesAbility(cls.coreAbility, core);
 		return {
 			id,
 			name: cls.name,
@@ -410,7 +411,7 @@ function deriveOnce(input, lapsed) {
 			level,
 			core,
 			// Each ability's key finds its description on the class (abilityKey).
-			abilities: abilityLevels((cls.table ?? []).slice(0, level)).filter((ability) => core || !coreKey || ability.key !== coreKey)
+			abilities: abilityLevels((cls.table ?? []).slice(0, level)).filter((ability) => gives(ability.key))
 		};
 	});
 	// Abilities held from a class's own levels, which a cross-class pick of the same doesn't add again (p42).
@@ -972,9 +973,8 @@ function deriveOnce(input, lapsed) {
 	if (featsTaken >= feats) {
 		const permanent = owned.filter((feat) => heldAs(feat) === "permanent" && !forfeit.has(feat.id));
 		const wanted = new Map();
-		for (const text of originGrants.feats) {
-			const tree = originFeatTree(text);
-			if (tree) wanted.set(tree, { count: (wanted.get(tree)?.count ?? 0) + 1, name: /^any (.+?) feat$/i.exec(text.trim())[1] });
+		for (const choice of originGrants.feats.map(originFeatChoice).filter(Boolean)) {
+			wanted.set(choice.tree, { count: (wanted.get(choice.tree)?.count ?? 0) + 1, name: choice.name });
 		}
 		for (const [tree, { count, name }] of wanted) {
 			const marked = permanent.filter((feat) => feat.choiceTree === tree).length;
@@ -997,22 +997,19 @@ function deriveOnce(input, lapsed) {
 	}
 	// Class ability choices still open (Fight On, Perfect Killer, Weapon Specialist…; M208), in classes held and working.
 	// A core ability the class doesn't give this agent asks for nothing (p30).
-	const abilityPicks = { open: 0, byClass: {} };
+	let openPicks = 0;
 	const openNames = [];
 	for (const cls of classes) {
 		if (!(cls.level > 0) || cls.lapsed) continue;
 		const source = classOf(cls.id);
-		const held = new Set(cls.abilities.map((ability) => ability.key));
-		const groups = abilityPickGroups({
+		const open = openAbilityPicks(heldPickGroups({
 			abilities: source.abilities ?? [], rows: source.table ?? [], classLevel: cls.level, picks: source.picks ?? [],
 			classSkills: source.classSkills ?? [], proficiencies: proficienciesHeld
-		}).filter((group) => held.has(group.key));
-		const open = openAbilityPicks(groups);
-		abilityPicks.byClass[cls.id] = open;
-		abilityPicks.open += open.open;
+		}, cls.abilities.map((ability) => ability.key)));
+		openPicks += open.open;
 		openNames.push(...open.names.map((name) => `${name} (${cls.name})`));
 	}
-	if (abilityPicks.open) warnings.push(warning("spycraft.warnings.abilityPicksOpen", { count: abilityPicks.open, names: openNames.join(", ") }));
+	if (openPicks) warnings.push(warning("spycraft.warnings.abilityPicksOpen", { count: openPicks, names: openNames.join(", ") }));
 
 	const derived = {
 		careerLevel,
@@ -1125,8 +1122,6 @@ function deriveOnce(input, lapsed) {
 		},
 		maxRanks,
 		focusPool: { total: focusPool, used: Math.min(focusOverflow, focusPool), remaining: focusPool - focusOverflow },
-		// Class ability choices still open, in all and by class id (M208).
-		abilityPicks,
 		allowances: {
 			proficiencies: { allowed: proficiencies, taken: proficienciesTaken },
 			interests: { allowed: interests, taken: input.interestsTaken },

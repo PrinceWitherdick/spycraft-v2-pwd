@@ -4,8 +4,8 @@ import { archetypeCards } from "../../actions/archetypes.js";
 import { activeCampaign } from "../../actions/campaign.js";
 import { signed, t } from "../../i18n.js";
 import { ARCHETYPE_LEVELS } from "../../rules/archetypes.js";
-import { abilityKey, abilityTitle, splitAbilities, tierRules } from "../../rules/classes.js";
-import { abilityPickGroups } from "../../rules/ability-picks.js";
+import { abilityKey, abilityTitles, givesAbility, tierRules } from "../../rules/classes.js";
+import { heldPickGroups } from "../../rules/ability-picks.js";
 import { localizedPickParts } from "../../sheets/ability-pick-labels.js";
 import { pointBuyCost } from "../../rules/core-tables.js";
 import { STARTING_LEVELS } from "../../rules/creation.js";
@@ -191,12 +191,20 @@ async function classAbout(app, cls, key) {
 }
 
 /**
+ * A class as the preview's agent holds it (module/rules/agent.js `classes`).
+ * @param {object} app
+ * @param {string} id The class item's id.
+ * @returns {object|undefined}
+ */
+const previewClass = (app, id) => app.preview.system.classes?.find((cls) => cls.id === id);
+
+/**
  * Whether the preview's agent holds a class's core ability: only the first base and first expert class give it (p30).
  * @param {object} app
  * @param {string} id The class item's id.
  * @returns {boolean}
  */
-const holdsCore = (app, id) => Boolean(app.preview.system.classes?.find((cls) => cls.id === id)?.core);
+const holdsCore = (app, id) => Boolean(previewClass(app, id)?.core);
 
 /**
  * A class table's abilities cell as the builder lists it, capitalized, without a core ability the class doesn't give
@@ -207,9 +215,7 @@ const holdsCore = (app, id) => Boolean(app.preview.system.classes?.find((cls) =>
  * @returns {string}
  */
 function abilityLine(app, item, cell) {
-	const coreKey = abilityKey(item.system.coreAbility ?? "");
-	const shown = holdsCore(app, item.id) || !coreKey ? splitAbilities(cell) : splitAbilities(cell).filter((entry) => abilityKey(entry) !== coreKey);
-	return shown.map(abilityTitle).join(", ") || "—";
+	return abilityTitles(cell, givesAbility(item.system.coreAbility, holdsCore(app, item.id))) || "—";
 }
 
 /**
@@ -222,11 +228,10 @@ function abilityLine(app, item, cell) {
  */
 function pickGroupsOf(app, item, classLevel) {
 	const system = item.system;
-	const held = new Set((app.preview.system.classes?.find((cls) => cls.id === item.id)?.abilities ?? []).map((ability) => ability.key));
-	return localizedPickParts(abilityPickGroups({
+	return localizedPickParts(heldPickGroups({
 		abilities: system.abilities, rows: system.rows, classLevel, picks: system.picks, classSkills: system.classSkills,
 		proficiencies: app.preview.system.proficiencies ?? null
-	}).filter((group) => held.has(group.key)));
+	}, (previewClass(app, item.id)?.abilities ?? []).map((ability) => ability.key)));
 }
 
 /**
@@ -321,7 +326,7 @@ export async function levelClassContext(app) {
 		chosen: chosen && {
 			...chosen,
 			// A class's core ability comes only with the agent's first base and first expert class (p28).
-			core: row.classLevel === 1 && app.preview.system.classes.find((cls) => cls.id === row.classId)?.core,
+			core: row.classLevel === 1 && holdsCore(app, row.classId),
 			vitality: {
 				index,
 				first: row.first,

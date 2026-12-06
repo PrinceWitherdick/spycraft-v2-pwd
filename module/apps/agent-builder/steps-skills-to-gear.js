@@ -1,5 +1,5 @@
 import { AGENT_LOOKS, FEAT_TREES, FOCUS_KINDS, FOCUS_OPTIONS, ORIGIN_TYPES, PROFICIENCIES, SKILLS } from "../../config.js";
-import { featPickOptions } from "../../sheets/feat-pick-options.js";
+import { featChoiceContext } from "../../sheets/feat-pick-options.js";
 import { signed, t } from "../../i18n.js";
 import { focusKindOrder } from "../../rules/focus-kinds.js";
 import { HEIGHT_WEIGHT, RANDOM_AGE, ageCategory, ageYears, contactMerges, originFeatTree } from "../../rules/creation.js";
@@ -234,7 +234,7 @@ export async function featsContext(app) {
 			listed: onShownRow.has(feat._id),
 			...featStatus(system.featChecks[feat._id]),
 			// The feat's own option and pick, saved to the draft by name (M208): Weapon Focus's proficiency, from those
-			// the agent holds (featPickOptions); null options make the pick a typed field.
+			// the agent holds (featChoiceContext); null options make the pick a typed field.
 			...featFields(app, feat)
 		})),
 		filter,
@@ -252,21 +252,11 @@ export async function featsContext(app) {
  */
 function featFields(app, feat) {
 	const system = feat.system;
+	const { choiceOptions, pickOptions, pickLabel } = featChoiceContext(app.preview.items.get(feat._id) ?? feat);
 	const fields = {};
-	if (system.options?.length) {
-		fields.choice = {
-			name: `items.${feat._id}.system.choice`, value: system.choice ?? "",
-			options: system.options.map((option) => ({ value: option.key, label: option.label || option.key }))
-		};
-	}
+	if (choiceOptions.length) fields.choice = { name: `items.${feat._id}.system.choice`, value: system.choice ?? "", options: choiceOptions };
 	if (system.pickKind) {
-		const item = app.preview.items.get(feat._id);
-		const options = item ? featPickOptions(item) : null;
-		fields.pick = {
-			name: `items.${feat._id}.system.pick`, value: system.pick ?? "",
-			label: t(`spycraft.featRules.pick.${system.pickKind}`),
-			options: options ?? [], typed: options === null
-		};
+		fields.pick = { name: `items.${feat._id}.system.pick`, value: system.pick ?? "", label: pickLabel, options: pickOptions ?? [], typed: pickOptions === null };
 	}
 	return fields;
 }

@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { abilityPickGroups, abilityPickParts, openAbilityPicks, picksFromForm } from "../../module/rules/ability-picks.js";
+import { abilityPickGroups, abilityPickParts, heldPickGroups, openAbilityPicks, picksFromForm } from "../../module/rules/ability-picks.js";
 
 const CLASSES = fileURLToPath(new URL("../../packs/src/classes/", import.meta.url));
 const classDoc = (file) => JSON.parse(readFileSync(`${CLASSES}${file}.json`, "utf8")).system;
@@ -50,6 +50,10 @@ describe("the Soldier's Fight On (p51)", () => {
 
 	it("leaves out an ability that asks for nothing", () => {
 		expect(groups("soldier", 1).map((group) => group.name)).toEqual(["Fight On"]);
+		const system = classDoc("soldier");
+		const input = { abilities: system.abilities, rows: system.table, classLevel: 1 };
+		expect(heldPickGroups(input, ["fight on"]).map((group) => group.name)).toEqual(["Fight On"]);
+		expect(heldPickGroups(input, ["accurate"])).toEqual([]);
 		expect(abilityPickParts({ abilities: classDoc("soldier").abilities, rows: classDoc("soldier").table, classLevel: 1 }).length).toBe(classDoc("soldier").abilities.length);
 	});
 });

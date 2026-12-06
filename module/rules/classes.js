@@ -309,10 +309,23 @@ export function abilityTitle(entry) {
 /**
  * A class table's abilities cell with each ability's name capitalized.
  * @param {string} cell
+ * @param {(key: string) => boolean} [keep] Which abilities to list, by key (givesAbility).
  * @returns {string}
  */
-export function abilityTitles(cell) {
-	return splitAbilities(cell).map(abilityTitle).join(", ");
+export function abilityTitles(cell, keep = () => true) {
+	return splitAbilities(cell).filter((entry) => keep(abilityKey(entry))).map(abilityTitle).join(", ");
+}
+
+/**
+ * Which of a class's abilities a holder has from it: all but its core ability, which comes only with the first base
+ * class and the first expert class taken (p30; M208).
+ * @param {string} coreAbility The class's core ability's name, if it has one.
+ * @param {boolean} core Whether the holder has the class's core ability.
+ * @returns {(key: string) => boolean} By abilityKey.
+ */
+export function givesAbility(coreAbility, core) {
+	const coreKey = abilityKey(coreAbility ?? "");
+	return (key) => core || !coreKey || key !== coreKey;
 }
 
 /**
