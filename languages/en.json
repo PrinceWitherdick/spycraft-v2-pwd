@@ -2133,7 +2133,8 @@
         "gear": "Gear",
         "morale": "Morale",
         "size": "Size",
-        "synergy": "Synergy"
+        "synergy": "Synergy",
+        "forte": "Forte"
       },
       "modifiers": {
         "ranks": "Ranks",

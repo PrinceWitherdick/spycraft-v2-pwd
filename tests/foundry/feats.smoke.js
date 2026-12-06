@@ -92,6 +92,21 @@ describe("feats", () => {
 		await waitFor(() => !agent.system.warnings.some((warning) => warning.key === "spycraft.warnings.featChoice"), { message: "the warning to go" });
 		expectClean(sheet.element, "the feat's sheet");
 	});
+
+	it("offers Weapon Focus only the agent's proficiencies, never Unarmed (p178; M208)", async () => {
+		const agent = await makeActor("agent", { system: { proficiencies: ["handgun", "unarmed"] } });
+		const [feat] = await giveFeats(agent, ["Weapon Focus"]);
+		const sheet = await renderSheet(feat);
+		const select = await waitFor(() => sheet.element.querySelector("select[name='system.pick']"), { message: "the pick select" });
+		const values = [...select.options].map((option) => option.value).filter(Boolean);
+		expect(values).toContain("handgun");
+		expect(values).not.toContain("unarmed");
+		expect(values).not.toContain("rifle");
+		// The compendium's copy carries the exclusion, so a sheet off an agent leaves Unarmed out too.
+		const loose = (await fromPack("feats", "Weapon Focus")).system;
+		expect(loose.pickExclude).toEqual(["unarmed"]);
+		expectClean(sheet.element, "the feat's sheet");
+	});
 });
 
 describe("feat stances, tricks, hits, reactions and actions", () => {
@@ -133,11 +148,12 @@ describe("feat stances, tricks, hits, reactions and actions", () => {
 		expect(cardState(card).save.consequence.condition).toBe("nauseated");
 	});
 
-	it("offers the target's reaction on an attack that misses it by 5 (Combat Instincts, p174)", async () => {
+	/** A Thug's attack on an agent with Combat Instincts, missing by 5 or more, from `gap` squares off; its card. */
+	const instinctsCard = async (gap) => {
 		const agent = await makeAgent();
 		await giveFeats(agent, ["Combat Instincts"]);
 		const npc = await importFromPack("npcs", "Thug");
-		await viewScene([{ actor: agent, disposition: CONST.TOKEN_DISPOSITIONS.FRIENDLY }, { actor: npc, disposition: CONST.TOKEN_DISPOSITIONS.HOSTILE }]);
+		await viewScene([{ actor: agent, x: 5, disposition: CONST.TOKEN_DISPOSITIONS.FRIENDLY }, { actor: npc, x: 5 + gap, disposition: CONST.TOKEN_DISPOSITIONS.HOSTILE }]);
 		const agentToken = tokenOf(agent);
 		// Let the tokens finish drawing before targeting, or Foundry's target arrows have nothing to draw on.
 		await tokensDrawn(agent, npc);
@@ -145,9 +161,17 @@ describe("feat stances, tricks, hits, reactions and actions", () => {
 		const count = game.messages.size;
 		fillNext({});
 		await withDice(everyDie(2), () => rollAttack(tokenOf(npc).actor));
-		const card = await newMessage(count, (message) => cardState(message)?.attack, "the attack card");
-		const element = await rendered(card, (html) => html.querySelector("[data-card-extra]"));
+		return newMessage(count, (message) => cardState(message)?.attack, "the attack card");
+	};
+
+	it("offers the target's reaction on an adjacent attack that misses it by 5 (Combat Instincts, p174)", async () => {
+		const element = await rendered(await instinctsCard(1), (html) => html.querySelector("[data-card-extra]"));
 		expect(element.querySelector("[data-card-extra]").textContent).toContain("Combat Instincts");
+	});
+
+	it("offers no Combat Instincts against an attacker 20 ft. off (p174; M208)", async () => {
+		const element = await rendered(await instinctsCard(4));
+		expect(element.querySelector("[data-card-extra]")?.textContent ?? "").not.toContain("Combat Instincts");
 	});
 
 	it("takes an action for its use and sets its status and mark (Berserker Basics, p185)", async () => {

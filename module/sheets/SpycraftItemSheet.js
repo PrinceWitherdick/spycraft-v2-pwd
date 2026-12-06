@@ -41,6 +41,7 @@ import { describeGrant, describeRule, grantChoiceOptions, grantKeyOptions, origi
 import { contactContext, subplotContext } from "./dossier-context.js";
 import { EditModeMixin } from "./edit-mode.js";
 import { featTreeLabel } from "./feat-labels.js";
+import { featPickOptions } from "./feat-pick-options.js";
 import { chosenLabel, classFacts, contactFacts, featFacts, fittedTo, gearFacts, ownedFacts, subplotFacts } from "./item-facts.js";
 import { strategyCardContext, strategyTexts } from "../apps/strategy-card.js";
 import { FeatTreeApp } from "../apps/FeatTreeApp.js";
@@ -668,7 +669,7 @@ export class SpycraftItemSheet extends EditModeMixin(HandlebarsApplicationMixin(
 				...system.rules.map(describeRule)
 			],
 			choiceOptions: system.options.map((option) => ({ value: option.key, label: option.label || option.key })),
-			pickOptions: this.#pickOptions(system.pickKind),
+			pickOptions: featPickOptions(this.item),
 			pickLabel: system.pickKind ? t(`spycraft.featRules.pick.${system.pickKind}`) : "",
 			tiePicks: this.#tiePicks()
 		};
@@ -699,25 +700,6 @@ export class SpycraftItemSheet extends EditModeMixin(HandlebarsApplicationMixin(
 			options: ties.map((key) => ({ value: key, label: t(`spycraft.attributes.${key}`) })),
 			selected: tieTarget(ties, grants[index].choice)
 		}));
-	}
-
-	/**
-	 * What a feat's pick may name, as choices for a select; null for free text.
-	 * @param {string} kind
-	 * @returns {{value: string, label: string}[]|null}
-	 */
-	#pickOptions(kind) {
-		if (kind === "skill") return Object.keys(SKILLS).map((key) => ({ value: key, label: t(`spycraft.skills.${key}`) }));
-		if (kind === "proficiency") return PROFICIENCIES.map((key) => ({ value: key, label: t(`spycraft.proficiencies.${key}`) }));
-		// On an agent, one of their Possessions (Favored, Signature and Trademark Gear, p199), and the pick as it stands
-		// though it names none of them now; elsewhere, typed.
-		if (kind === "possession" && this.item.parent?.type === "agent") {
-			const names = [...new Set(this.item.parent.items.filter((item) => item.system.pick?.source === "possession").map((item) => item.name))];
-			const pick = this.item.system.pick;
-			if (pick && !names.includes(pick)) names.push(pick);
-			return names.sort((a, b) => a.localeCompare(b)).map((name) => ({ value: name, label: name }));
-		}
-		return null;
 	}
 
 	/** Each ability's description, with the class levels whose table entries name it. */
