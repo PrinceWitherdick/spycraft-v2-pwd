@@ -1,11 +1,15 @@
 import { t, warn } from "../i18n.js";
 import {
-	ART_PACKS, EXPECTED_PAGES, LANDMARKS, RECORD_LOGO, findEntries, linesIn, missingLandmarks, pageLines, portraitFor, sourcePage
+	ART_PACKS, EXPECTED_PAGES, LANDMARKS, RECORD_LOGO, findEntries, linesIn, missingLandmarks, normalizeName, pageLines, portraitFor, sourcePage
 } from "../rules/book-text.js";
 import { STRATEGY_CARD_PAGES, matchStrategyCards, readStrategyCards } from "../rules/strategy-cards.js";
 import { POSSESSION_PAGES, readPossessionText } from "../rules/possessions.js";
 import { QUALITY_TEXT_PAGES, readQualityText } from "../rules/quality-text.js";
 import { GENRE_TEXT_PAGES, readGenreText } from "../rules/genre-text.js";
+import { NPC_QUALITY_TEXT_PAGES, readNpcQualityText } from "../rules/npc-quality-text.js";
+import { GEAR_QUALITY_TEXT_PAGES, readGearQualityText } from "../rules/gear-quality-text.js";
+import { VEHICLE_QUALITIES, WEAPON_QUALITIES } from "../rules/weapons.js";
+import { addTables, readBookTables, textsWithTables } from "../rules/book-tables.js";
 import { BOOK_DIR, hasRulebook, isOwnCopy, keepRulebook, makeDataFolder, uploadToData } from "../rulebook/store.js";
 import { BOOK_TEXT_HOOK, SETTINGS, getSetting, setSetting } from "../settings.js";
 import { SYSTEM_ID, packId, templatePath } from "../system-id.js";
@@ -68,7 +72,7 @@ const BOOK_TEXT_REDRAW_MS = 250;
 
 /**
  * Called during init: when the world's text or logo changes, every client
- * forgets the old text, and its open agent sheets and Strategies draw the new.
+ * forgets the old text, and its open agent, NPC, vehicle and weapon sheets and Strategies draw the new.
  * The windows that draw the book's text (the conflict windows, the Campaign
  * Qualities window) follow it themselves (followBookText).
  */
@@ -76,7 +80,7 @@ export function registerBookText() {
 	Hooks.on(BOOK_TEXT_HOOK, forgetBookText);
 	Hooks.on(BOOK_TEXT_HOOK, foundry.utils.debounce(() => {
 		for (const app of foundry.applications.instances.values()) {
-			if (["agent", "strategy"].includes(app.document?.type) && app.rendered) app.render();
+			if (["agent", "npc", "strategy", "vehicle", "weapon"].includes(app.document?.type) && app.rendered) app.render();
 		}
 	}, BOOK_TEXT_REDRAW_MS));
 }
@@ -98,7 +102,8 @@ export function followBookText(app) {
 let running = false;
 
 /**
- * The loaded file: its entries by "<pack>.<id>", the tables read whole (Table 7.16's rows, module/rules/possessions.js),
+ * The loaded file: its entries by "<pack>.<id>", the tables read whole (Table 7.16's rows, module/rules/possessions.js;
+ * the campaign qualities', genres' and NPC qualities' descriptions by key, the weapon and vehicle qualities' by code),
  * and, from an import before the bookArt setting, the named pictures' paths by BOOK_ART key (module/rules/book-art.js).
  * @type {Promise<{entries: Map<string, {page: number, text: string, art?: string, abilities?: object}>, tables: object, art: Record<string, string>}>|null}
  */
@@ -329,6 +334,10 @@ export async function importBookText() {
 
 		const entries = await wantedEntries();
 		const { found } = findEntries(pages, entries.filter((entry) => !read.has(packOf(entry))));
+		// The book's tables, rows and columns, each after the text that names it and a class's own after its text
+		// (module/rules/book-tables.js). Before the Strategy cards join, whose cards are drawn from their own reader.
+		const tables = readBookTables(pages);
+		addTables(found, tables, new Map(entries.filter((entry) => packOf(entry) === "classes").map((entry) => [entry.key, entry.name])), normalizeName);
 		for (const [name, { match }] of PACK_READERS) Object.assign(found, match(read.get(name), entries.filter((entry) => packOf(entry) === name)).found);
 		const count = Object.keys(found).length;
 		// The pictures' folders, made once for the portraits, the logo and the named pictures.
@@ -342,11 +351,18 @@ export async function importBookText() {
 		// Table 7.16's rows, the book's own text, for the Random Possessions roller (module/actions/possessions.js).
 		const possessions = readPossessionText(linesIn(pages, POSSESSION_PAGES).map((line) => line.text));
 		// The campaign qualities' descriptions, by key, for the Campaign Qualities window (module/rules/quality-text.js).
-		const qualities = readQualityText(linesIn(pages, QUALITY_TEXT_PAGES));
-		// Each genre's first paragraph, by key, for the same window's By genre tab (module/rules/genre-text.js).
+		const qualities = textsWithTables(readQualityText(linesIn(pages, QUALITY_TEXT_PAGES)), tables);
+		// Each genre's opening, by key, for the same window's By genre tab (module/rules/genre-text.js).
 		const genres = readGenreText(linesIn(pages, GENRE_TEXT_PAGES));
+		// The NPC qualities' descriptions, by key, for the NPC sheets' hover hints (module/rules/npc-quality-text.js).
+		const npcQualities = textsWithTables(readNpcQualityText(linesIn(pages, NPC_QUALITY_TEXT_PAGES)), tables);
+		// The weapon and vehicle qualities' descriptions, by code, for the quality tags' hover hints (module/rules/gear-quality-text.js).
+		const gearQualities = {
+			weapons: readGearQualityText(linesIn(pages, GEAR_QUALITY_TEXT_PAGES.weapons), Object.keys(WEAPON_QUALITIES)),
+			vehicles: readGearQualityText(linesIn(pages, GEAR_QUALITY_TEXT_PAGES.vehicles), Object.keys(VEHICLE_QUALITIES))
+		};
 		const saved = await saveText({
-			entries: found, tables: { possessions, qualities, genres },
+			entries: found, tables: { possessions, qualities, genres, npcQualities, gearQualities },
 			pages: pdf.numPages, importedAt: new Date().toISOString(), systemVersion: game.system.version
 		});
 		if (!saved) {

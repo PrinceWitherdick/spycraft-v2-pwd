@@ -8,6 +8,8 @@
  * Page numbers are PDF page indexes (printed page + 2).
  */
 
+import { bookBlocks } from "./book-tables.js";
+
 /** The second printing's page count. */
 export const EXPECTED_PAGES = 502;
 
@@ -34,10 +36,10 @@ export const FOOTER_Y = 45;
 /** A heading's text is at least this much taller than the page's body text. */
 export const HEADING_SCALE = 1.2;
 
-/** Longest text kept for one entry, in characters. */
-export const MAX_ENTRY_CHARS = 6000;
+/** How far past the page an entry starts on its end (the next start that ends it) is looked for. */
+export const STOP_PAGES = 6;
 
-/** Pages an entry's text may run on to past the page it starts on. */
+/** Pages an entry's text runs on to past the page it starts on when nothing within STOP_PAGES ends it. */
 export const MAX_EXTRA_PAGES = 2;
 
 /**
@@ -59,6 +61,7 @@ export const MAX_EXTRA_PAGES = 2;
  * @property {string|null} lead   A bold "Name:" run it starts with, without the colon.
  * @property {boolean} [bold]     All of it is in one bold font with no colon: a lead-in's first line, when it wraps.
  * @property {boolean} [bullet]   Its lead-in follows a list bullet.
+ * @property {{x: number, end: number, text: string}[]|null} [cells] Its runs of words parted by wide gaps, for a table's row (book-tables.js).
  */
 
 /**
@@ -128,7 +131,7 @@ export function pageLines(items, { footerY = FOOTER_Y } = {}) {
 		if (item.hasEOL) current.closed = true;
 	}
 
-	return groups.map(({ y, items: pieces }) => {
+	return columnOrder(groups.map(({ y, items: pieces }) => {
 		const visible = pieces.filter((item) => item.str.trim());
 		const size = Math.max(0, ...visible.map((item) => item.height));
 		const heading = visible.length > 0 && bodySize > 0 && visible.every((item) => item.height >= bodySize * HEADING_SCALE);
@@ -136,9 +139,38 @@ export function pageLines(items, { footerY = FOOTER_Y } = {}) {
 		return {
 			text: joinPieces(pieces), x: visible[0]?.transform[4] ?? 0, y, heading, size, lead,
 			bold: !heading && !lead && boldLine(pieces, body, bodySize),
-			bullet: Boolean(lead) && BULLET.test(visible[0].str)
+			bullet: Boolean(lead) && BULLET.test(visible[0].str),
+			cells: lineCells(pieces)
 		};
-	}).filter((line) => line.text.trim());
+	}).filter((line) => line.text.trim()));
+}
+
+/** Fewest lines a run is to be a column of its own, not a page's title or a caption. */
+const COLUMN_LINES = 5;
+
+/** How far apart two columns' first lines may stand and still both start at the page's top, in points. */
+const COLUMN_TOPS = 40;
+
+/**
+ * A page's lines with its columns left to right. A few pages hold their right column first (p178, where Battering
+ * Blows starts in the right column and goes on over the page, after the left column's feats): a page that's two
+ * columns, both from the top, the right one read first, is read the other way. A sidebar read after the columns is a
+ * run of its own and keeps its place, so inFlow still finds it.
+ * @param {Line[]} lines In the page's own order.
+ * @returns {Line[]}
+ */
+function columnOrder(lines) {
+	const runs = [];
+	for (const line of lines) {
+		const run = runs.at(-1);
+		if (run && Math.abs(line.x - run.at(-1).x) <= COLUMN_GAP) run.push(line);
+		else runs.push([line]);
+	}
+	if (runs.length !== 2) return lines;
+	const [first, second] = runs;
+	const swapped = first.length >= COLUMN_LINES && second.length >= COLUMN_LINES
+		&& first[0].x > second[0].x + COLUMN_GAP && Math.abs(first[0].y - second[0].y) <= COLUMN_TOPS;
+	return swapped ? [...second, ...first] : lines;
 }
 
 /**
@@ -177,6 +209,37 @@ const round = (value) => Math.round((value ?? 0) * 10) / 10;
  * @returns {string}
  */
 const joinPieces = (pieces) => pieces.map((item) => item.str).join("").replace(/\s+/g, " ").trim();
+
+/** How wide a gap between two pieces of a line is, against their height, to part a table's cells rather than words. */
+const CELL_GAP = 0.8;
+
+/**
+ * A line's cells, where it's a table's row: runs of pieces parted by gaps wider than a word's space (Table 1.8's
+ * columns stand 10pt or more apart, p40). Null when pdf.js gave no widths.
+ * @param {TextItem[]} pieces
+ * @returns {{x: number, end: number, text: string}[]|null}
+ */
+function lineCells(pieces) {
+	const visible = pieces.filter((item) => item.str.trim());
+	if (!visible.length || visible.some((item) => typeof item.width !== "number")) return null;
+	const cells = [];
+	let end = null;
+	for (const item of pieces) {
+		// A space between words stays with its cell; a gap is measured between the words either side of it.
+		if (!item.str.trim()) {
+			cells.at(-1)?.pieces.push(item);
+			continue;
+		}
+		const x = item.transform[4];
+		if (end === null || x - end > (item.height || 1) * CELL_GAP) cells.push({ x, pieces: [] });
+		cells.at(-1).pieces.push(item);
+		end = x + item.width;
+	}
+	return cells.map((cell) => {
+		const last = cell.pieces.findLast((item) => item.str.trim());
+		return { x: cell.x, end: last.transform[4] + last.width, text: joinPieces(cell.pieces) };
+	});
+}
 
 /**
  * The bold run a line opens with, when it's a "Name:" lead-in: set in
@@ -577,6 +640,7 @@ function listItemsNear(starts, name, page) {
 export function findEntries(pages, entries) {
 	const numbers = [...pages.keys()].sort((a, b) => a - b);
 	const starts = numbers.flatMap((page) => pageStarts(page, pages.get(page)));
+	const bookSize = bookTextSize(pages);
 	// Names in the plural and bulleted list items (such as the campaign types' "Transport") are only taken near the cited page.
 	const byKey = new Map();
 	const nearOnly = new Map();
@@ -605,9 +669,7 @@ export function findEntries(pages, entries) {
 		// The first name printed anywhere wins, so a variant falls back on its base item only when it has no text of its own.
 		const names = [entry.name, ...(entry.aliases ?? nameAliases(entry.name, entry.type))];
 		let candidates = [];
-		let exact = false;
 		for (const key of names.map(normalizeName).filter(Boolean)) {
-			exact = byKey.has(key);
 			candidates = byKey.get(key) ?? (nearOnly.get(key) ?? []).filter(near);
 			if (candidates.length) break;
 		}
@@ -623,8 +685,9 @@ export function findEntries(pages, entries) {
 		}
 		const nearest = candidates.reduce((a, b) => (distance(b) < distance(a) ? b : a));
 		const best = listItem(starts, nearest, entry.name) ?? nearest;
-		// A heading found by a looser name is a category's ("Computers", "Missile Launchers"): only its opening words are about the entry.
-		const text = entryText(pages, starts, best, !exact);
+		// A heading found by a looser name is a category's ("Computers", "Missile Launchers"): its whole section is shown, the
+		// items printed under it included, since the entry is one of them.
+		const text = entryText(pages, starts, best, false, bookSize);
 		if (!text) {
 			missing.push(entry.key);
 			continue;
@@ -699,7 +762,7 @@ export function abilityTexts(pages, starts, classes) {
 			const start = starts[index];
 			if (seen.has(start.key)) continue;
 			seen.add(start.key);
-			const text = entryText(pages, starts, index, false, true);
+			const text = entryText(pages, starts, index, true);
 			if (text) (found[wanted.get(abilityName(start.name))] ??= []).push({ name: start.name, text });
 		}
 		result[entry.key] = found;
@@ -730,15 +793,18 @@ const LEAD_IN = /^([A-Z][a-z]+(?: [A-Z][a-z]+){0,2}):\s+(?=\S)/;
  * +1 bonus…") has none, and such an opening always has a number in it. Each
  * paragraph follows, a stage after the first under its printed name, and one
  * that opens on a bold lead-in ("Prerequisites:", "Benefit:", "Special
- * Note:") under that, so a sheet can set it in bold.
+ * Note:") under that, so a sheet can set it in bold. A table after the text (module/rules/book-tables.js) is a
+ * paragraph of its own, kept as its rows.
  * @param {{name: string, text: string}[]} stages As abilityTexts finds them.
- * @returns {{flavor: string, paragraphs: {label: string, text: string}[]}}
+ * @returns {{flavor: string, paragraphs: {label: string, text: string, table?: object}[]}}
  */
 export function abilityLayout(stages) {
 	let flavor = "";
 	const paragraphs = [];
 	for (const [index, stage] of (stages ?? []).entries()) {
-		const parts = String(stage.text ?? "").split(/\n{2,}/).map((part) => part.replace(/\s+/g, " ").trim()).filter(Boolean);
+		const blocks = bookBlocks(stage.text);
+		const tables = blocks.filter((block) => block.table);
+		const parts = blocks.filter((block) => !block.table).map((block) => block.text.replace(/\s+/g, " ").trim()).filter(Boolean);
 		// A feat that opens on its Prerequisites has no flavor: "Prerequisites: Weapon Focus." isn't one.
 		if (index === 0 && parts.length && !LEAD_IN.test(parts[0])) {
 			const [first, rest] = firstSentence(parts[0]);
@@ -754,6 +820,7 @@ export function abilityLayout(stages) {
 			else if (lead) paragraphs.push({ label: lead[1], text: text.slice(lead[0].length) });
 			else paragraphs.push({ label: "", text });
 		}
+		for (const { table } of tables) paragraphs.push({ label: "", text: "", table });
 	}
 	return { flavor, paragraphs };
 }
@@ -791,48 +858,134 @@ function fuzzyCandidates(starts, words, names, page) {
  * @param {Map<number, Line[]>} pages
  * @param {Start[]} starts In page and line order.
  * @param {number} index
- * @param {boolean} [intro] A heading's text stops at its first lead-in too.
  * @param {boolean} [flow]  Keep to the text's own column flow (inFlow).
+ * @param {number|null} [bookSize] The book's text size (bookTextSize), for an entry not read in flow.
  * @returns {string}
  */
-function entryText(pages, starts, index, intro = false, flow = false) {
+function entryText(pages, starts, index, flow = false, bookSize = null) {
 	const from = starts[index];
-	const stops = (next) => ends(from, next) || (intro && from.kind === "heading" && !next.sub);
-	const stop = starts.slice(index + 1).find((next) => stops(next) && next.page <= from.page + MAX_EXTRA_PAGES);
+	const stops = (next) => ends(from, next);
+	/** Headings passed over: a diagram's title, not the text's end. */
+	const passed = [];
+	const isPassed = (page, line) => passed.some((start) => start.page === page && line >= start.line && line < start.line + start.lines);
+	/** @param {Start|undefined} stop @returns {Line[]} The text's lines up to the stop, or the fallback's pages. */
+	const read = (stop) => {
+		const lines = [];
+		for (let page = from.page; page <= (stop ? stop.page : from.page + MAX_EXTRA_PAGES); page++) {
+			const onPage = pages.get(page);
+			if (!onPage) break;
+			// A heading's text starts on the line after it; a lead-in's own line carries its first words.
+			const first = page === from.page ? from.line + (from.kind === "heading" ? from.lines : 0) : 0;
+			// A wrapped lead-in's name starts on the line above it.
+			const last = stop && stop.page === page ? stop.line - (stop.short ? 1 : 0) : onPage.length;
+			for (let line = first; line < last; line++) {
+				if (!isPassed(page, line)) lines.push(flow ? { ...onPage[line], page } : onPage[line]);
+			}
+			if (stop && stop.page === page) break;
+		}
+		return flow ? inFlow(lines, from.size) : withoutSmaller(lines, bookSize);
+	};
+	/** @param {Start} start @returns {boolean} Whether a start is read after the columns: it stands above the line before it. */
+	const afterColumns = (start) => {
+		const onPage = pages.get(start.page) ?? [];
+		return start.line > 0 && onPage[start.line].y > onPage[start.line - 1].y;
+	};
+	// The text runs whole to whatever ends it, however long; with nothing ending it near, to the fallback's pages. A
+	// heading larger than the entry's that falls mid-sentence, read after the columns (it stands above the line before
+	// it), is a diagram's title (the Chase feats' tree, p193, before Crew Dog's text goes on over the page), so it's
+	// passed over.
+	let stop;
 	let lines = [];
-	for (let page = from.page; page <= from.page + MAX_EXTRA_PAGES; page++) {
-		const onPage = pages.get(page);
-		if (!onPage) break;
-		// A heading's text starts on the line after it; a lead-in's own line carries its first words.
-		const first = page === from.page ? from.line + (from.kind === "heading" ? from.lines : 0) : 0;
-		// A wrapped lead-in's name starts on the line above it.
-		const last = stop && stop.page === page ? stop.line - (stop.short ? 1 : 0) : onPage.length;
-		lines.push(...onPage.slice(first, last).map((line) => (flow ? { ...line, page } : line)));
-		if (stop && stop.page === page) break;
+	for (const next of starts.slice(index + 1)) {
+		if (next.page > from.page + STOP_PAGES) break;
+		if (!stops(next)) continue;
+		lines = read(next);
+		const words = lines.filter((line) => line.text).at(-1)?.text ?? "";
+		if (from.kind === "heading" && next.kind === "heading" && next.size > from.size + 1 && words && !SENTENCE_END.test(words) && afterColumns(next)) {
+			passed.push(next);
+			continue;
+		}
+		stop = next;
+		break;
 	}
-	if (flow) lines = inFlow(lines, from.size);
+	if (!stop) lines = read(undefined);
 	if (from.kind === "lead" && lines.length) {
 		lines[0] = { ...lines[0], text: lines[0].text.slice(lines[0].text.indexOf(":") + 1).trim(), lead: null };
 	}
-	const text = linesToText(lines.filter((line) => line.text));
-	return text.length > MAX_ENTRY_CHARS ? `${text.slice(0, MAX_ENTRY_CHARS).replace(/\s+\S*$/, "")} …` : text;
+	return linesToText(lines.filter((line) => line.text));
 }
+
+/**
+ * An entry's lines without a table's or a sidebar's, set smaller than its text (a class's level table, p40), and
+ * without a feat tree's labels. Its first line is at its text's size. The rows read as broken prose, and their numbers
+ * are in the packs.
+ * @param {Line[]} lines
+ * @param {number|null} [bookSize] The book's text size (bookTextSize).
+ * @returns {Line[]}
+ */
+function withoutSmaller(lines, bookSize) {
+	const text = lines.filter((line) => !line.heading && line.text);
+	// Its first line is the text's own, at its size; a feat tree read after it (p183) can outnumber its lines. But a
+	// first line off the book's text size, a sub-title over the text or a table's row under its heading, is passed over
+	// for the first at the book's size, when more of the entry's words are set in that.
+	let size = text[0]?.size;
+	if (size !== undefined && bookSize && Math.abs(size - bookSize) > 0.4) {
+		const atBook = text.find((line) => Math.abs(line.size - bookSize) <= 0.4);
+		const letters = (at) => text.filter((line) => Math.abs(line.size - at) <= 0.4).reduce((sum, line) => sum + line.text.length, 0);
+		if (atBook && letters(atBook.size) > letters(size)) size = atBook.size;
+	}
+	return lines.filter((line) => line.heading || (!(size && line.size < size - 0.4) && !treeLabel(line)));
+}
+
+/**
+ * The book's text size: the size most of its words are set in.
+ * @param {Map<number, Line[]>} pages
+ * @returns {number|null}
+ */
+function bookTextSize(pages) {
+	const counts = new Map();
+	for (const lines of pages.values()) {
+		for (const line of lines) if (!line.heading) counts.set(round(line.size), (counts.get(round(line.size)) ?? 0) + line.text.length);
+	}
+	return mostCommon(counts);
+}
+
+/**
+ * Whether a line is a feat tree's label: a feat's name set in capitals, at the text's own size, in the diagram read
+ * after the columns it sits beside (the Chase feats' tree, p193). The text's own lines have small letters.
+ * @param {Line} line
+ * @returns {boolean}
+ */
+const treeLabel = (line) => !line.lead && /[A-Z]{3}/.test(line.text) && !/[a-z]/.test(line.text);
+
+/** How a sentence, or a paragraph that's a list's or a heading's, ends. */
+const SENTENCE_END = /[.!?:;)\]”"’]$/;
 
 /**
  * Lines of running text, without what's printed among them: a table's lines
  * are set smaller, and are dropped; a sidebar is read after the columns it
- * sits beside, back at the top of an earlier column on the same page, and
- * ends the text (the Brawler's table and the Pointman's sidebar, p67 and p43).
+ * sits beside, back at the top of an earlier column on the same page, so the
+ * rest of its page is dropped (the Brawler's table and the Pointman's sidebar,
+ * p67 and p43). Text that breaks off mid-sentence there goes on on the next
+ * page (p43); text that ends a sentence there ends with it, so a next page that
+ * opens on something else isn't taken.
  * @param {(Line & {page: number})[]} lines
  * @param {number} size The text's size.
  * @returns {Line[]}
  */
 function inFlow(lines, size) {
 	const kept = [];
+	let skipping = null;
 	for (const line of lines) {
+		if (line.page === skipping) continue;
+		skipping = null;
 		if (line.size < size - 0.4) continue;
 		const previous = kept.at(-1);
-		if (previous && line.page === previous.page && line.x < previous.x - COLUMN_GAP && line.y > previous.y) break;
+		if (previous && line.page === previous.page && line.x < previous.x - COLUMN_GAP && line.y > previous.y) {
+			if (SENTENCE_END.test(previous.text)) break;
+			skipping = line.page;
+			continue;
+		}
 		kept.push(line);
 	}
 	return kept;

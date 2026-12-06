@@ -28,28 +28,31 @@ describe("readQualityText", () => {
 		expect(found.wireFu).toBe("People float. Not A Quality (+5 XP): This one isn't on the list.");
 	});
 
-	it("ends a description at a table inside it", () => {
+	// p408: Table 7.4 is set by Historical, its caption read after its rows.
+	it("skips a table's caption inside a description and goes on after it", () => {
 		y = 700;
 		const found = readQualityText([
 			line("Historical (Seasons Only: +0 XP): Pick a year,"),
 			line("and money changes (see below)."),
 			line("Table 7.4: Money by Year"),
-			line("1900–1950"),
-			line("× 0.5")
+			line("The rest of the rule"),
+			line("comes after it.")
 		]);
-		expect(found).toEqual({ historical: "Pick a year, and money changes (see below)." });
+		expect(found).toEqual({ historical: "Pick a year, and money changes (see below). The rest of the rule comes after it." });
 	});
 
-	it("ends a description at smaller type, a table with no caption read", () => {
+	it("skips a table's smaller rows and footnote and goes on after them", () => {
 		y = 700;
 		const found = readQualityText([
 			line("Historical (Seasons Only: +0 XP): Pick a year."),
 			{ ...line("Year Modifier*", 60), size: 8 },
 			{ ...line("1900–1950 × 0.5", 60), size: 7.5 },
 			{ ...line("* Multiply money by this.", 60), size: 7.5 },
+			// A new paragraph after the table, indented, as linesToText reads one.
+			line("The rest of the rule.", 60),
 			line("Hybrid (Seasons Only: +0 XP): Both at once.")
 		]);
-		expect(found).toEqual({ historical: "Pick a year.", hybrid: "Both at once." });
+		expect(found).toEqual({ historical: "Pick a year.\n\nThe rest of the rule.", hybrid: "Both at once." });
 	});
 
 	it("reads p408–410", () => {

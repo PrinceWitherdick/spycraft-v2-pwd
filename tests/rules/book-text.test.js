@@ -127,6 +127,142 @@ describe("findEntries", () => {
 	});
 });
 
+/**
+ * A page of one paragraph of invented prose, its first line indented, optionally under a heading or over a table.
+ * @param {string} word A word to tell the page's lines apart by.
+ * @param {{heading?: string, lines?: number, table?: number}} [options] `table`: how many smaller rows follow.
+ */
+const prosePage = (word, { heading, lines = 3, table = 0 } = {}) => {
+	const rows = [];
+	let y = 700;
+	if (heading) {
+		rows.push([heading, { y, h: 12, font: "display" }]);
+		y -= 14;
+	}
+	for (let i = 0; i < lines; i++) rows.push([`${word} line ${i + 1} of made-up words.`, { x: i ? 60 : 70, y: (y -= 11), eol: true }]);
+	// A table's rows, set smaller, among the prose.
+	for (let i = 0; i < table; i++) rows.push([`Row ${i + 1} +${i} +${i}`, { x: 60, y: (y -= 10), h: 7.5, eol: true }]);
+	return pageLines(page(rows));
+};
+
+// The book's long entries, a class over several pages (p32–55), are read whole to whatever ends them.
+describe("long entries", () => {
+	it("reads an entry whole across more pages than the fallback allows, to its stop", () => {
+		const pages = new Map([
+			[10, prosePage("Alpha", { heading: "GADGETEER" })],
+			[11, prosePage("Bravo")],
+			[12, prosePage("Charlie")],
+			[13, prosePage("Delta")],
+			[14, prosePage("Echo", { heading: "TINKERER" })]
+		]);
+		const { text } = findEntries(pages, [{ key: "classes.a", name: "Gadgeteer", page: 10 }]).found["classes.a"];
+		for (const word of ["Alpha", "Bravo", "Charlie", "Delta"]) expect(text).toContain(`${word} line 3 of made-up words.`);
+		expect(text).not.toContain("Echo");
+		expect(text).not.toMatch(/…$/);
+	});
+
+	it("reads only the fallback pages when nothing ends the entry", () => {
+		const pages = new Map([
+			[10, prosePage("Alpha", { heading: "GADGETEER" })],
+			[11, prosePage("Bravo")],
+			[12, prosePage("Charlie")],
+			[13, prosePage("Delta")]
+		]);
+		const { text } = findEntries(pages, [{ key: "classes.a", name: "Gadgeteer", page: 10 }]).found["classes.a"];
+		expect(text).toContain("Charlie line 3");
+		expect(text).not.toContain("Delta");
+	});
+
+	it("never cuts a long entry's text", () => {
+		// 55 lines of about 160 characters: well past the 6000 the text was once cut at.
+		const word = `Alpha${" filler".repeat(20)}`;
+		const pages = new Map([[10, prosePage(word, { heading: "GADGETEER", lines: 55 })], [11, prosePage("Bravo", { heading: "TINKERER" })]]);
+		const { text } = findEntries(pages, [{ key: "classes.a", name: "Gadgeteer", page: 10 }]).found["classes.a"];
+		expect(text.length).toBeGreaterThan(8000);
+		expect(text.endsWith(`${word} line 55 of made-up words.`)).toBe(true);
+	});
+
+	// The Chase feats' tree (p193): its labels in capitals, then its title, read after the columns, mid-sentence.
+	it("leaves a feat tree's labels out, and reads on past its title when it falls mid-sentence", () => {
+		const first = pageLines(page([
+			["DOODLING", { y: 700, h: 12, font: "display" }],
+			["You doodle well.", { x: 90, y: 688, eol: true }],
+			["Benefit:", { x: 90, y: 677, font: "bold" }],
+			[" Once a scene, your doodle", { x: 125, y: 677, eol: true }],
+			["counts as a", { x: 80, y: 666, eol: true }],
+			["SCRIBBLING", { x: 100, y: 600, font: "bold", eol: true }],
+			["Level 3+", { x: 110, y: 590, h: 7, eol: true }],
+			["SKETCHING MASTERY", { x: 200, y: 600, eol: true }],
+			["Doodle Feats", { x: 220, y: 700, h: 19, font: "display", eol: true }]
+		]));
+		const second = pageLines(page([
+			["map of the area.", { x: 80, y: 700, eol: true }],
+			["SKETCHING", { y: 680, h: 12, font: "display" }],
+			["You sketch.", { x: 90, y: 668, eol: true }]
+		]));
+		const { text } = findEntries(new Map([[50, first], [51, second]]), [{ key: "feats.d", name: "Doodling", page: 50 }]).found["feats.d"];
+		expect(text).toBe("You doodle well.\n\nBenefit: Once a scene, your doodle counts as a map of the area.");
+	});
+
+	it("ends at a larger heading after a whole sentence", () => {
+		const first = pageLines(page([
+			["DOODLING", { y: 700, h: 12, font: "display" }],
+			["You doodle well.", { x: 90, y: 688, eol: true }],
+			["Sketch Feats", { x: 80, y: 600, h: 19, font: "display", eol: true }],
+			["Sketching is drawing, faster.", { x: 90, y: 580, eol: true }]
+		]));
+		const { text } = findEntries(new Map([[50, first]]), [{ key: "feats.d", name: "Doodling", page: 50 }]).found["feats.d"];
+		expect(text).toBe("You doodle well.");
+	});
+
+	it("ends at a larger heading in the text's flow, even after a list with no stop", () => {
+		const first = pageLines(page([
+			["DOODLING", { y: 700, h: 12, font: "display" }],
+			["You doodle well with:", { x: 90, y: 688, eol: true }],
+			["pens and pencils", { x: 90, y: 677, eol: true }],
+			["Sketch Feats", { x: 80, y: 600, h: 19, font: "display", eol: true }],
+			["Sketching is drawing, faster.", { x: 90, y: 580, eol: true }]
+		]));
+		const { text } = findEntries(new Map([[50, first]]), [{ key: "feats.d", name: "Doodling", page: 50 }]).found["feats.d"];
+		expect(text).toBe("You doodle well with: pens and pencils");
+	});
+
+	it("keeps an entry's text under a sub-title set a little larger than it", () => {
+		const first = pageLines(page([
+			["GADGETEER", { y: 700, h: 12, font: "display" }],
+			["A made-up sub-title", { x: 70, y: 686, h: 10, eol: true }],
+			["Alpha line 1 of made-up words.", { x: 70, y: 674, eol: true }],
+			["Alpha line 2 of made-up words.", { x: 60, y: 663, eol: true }]
+		]));
+		const pages = new Map([[10, first], [11, prosePage("Bravo", { heading: "TINKERER" })]]);
+		const { text } = findEntries(pages, [{ key: "classes.a", name: "Gadgeteer", page: 10 }]).found["classes.a"];
+		expect(text).toContain("Alpha line 2 of made-up words.");
+	});
+
+	// p178 holds its right column first: Battering Blows starts there and goes on over the page.
+	it("reads a page whose right column is held first left to right", () => {
+		const column = (x, word, count) => Array.from({ length: count }, (_, i) => [`${word} ${i + 1}.`, { x, y: 690 - i * 11, eol: true }]);
+		const lines = pageLines(page([...column(330, "Right", 6), ...column(80, "Left", 6)]));
+		expect(lines.map((line) => line.text)).toEqual([
+			"Left 1.", "Left 2.", "Left 3.", "Left 4.", "Left 5.", "Left 6.", "Right 1.", "Right 2.", "Right 3.", "Right 4.", "Right 5.", "Right 6."
+		]);
+		// Columns in order with a sidebar read after them, back at the left, keep the page's order (inFlow drops it).
+		const sidebar = pageLines(page([...column(80, "Left", 6), ...column(330, "Right", 6), ...column(80, "Box", 3)]));
+		expect(sidebar.map((line) => line.text).slice(-3)).toEqual(["Box 1.", "Box 2.", "Box 3."]);
+		// A title above a lone right column, or a short run, isn't a column.
+		const titled = pageLines(page([["Title.", { x: 330, y: 700, eol: true }], ...column(80, "Left", 6)]));
+		expect(titled[0].text).toBe("Title.");
+	});
+
+	// A class's level table (p40) is set smaller than its prose.
+	// Table 1.2 after Fit (p21) has more rows than the Talent has lines.
+	it("drops a table set smaller than the entry's text, even one with more lines than the text", () => {
+		const pages = new Map([[10, prosePage("Alpha", { heading: "GADGETEER", table: 12 })], [11, prosePage("Bravo", { heading: "TINKERER" })]]);
+		const { text } = findEntries(pages, [{ key: "classes.a", name: "Gadgeteer", page: 10 }]).found["classes.a"];
+		expect(text).toBe("Alpha line 1 of made-up words. Alpha line 2 of made-up words. Alpha line 3 of made-up words.");
+	});
+});
+
 /** A bullet as the book sets it: smaller, in a font of its own. */
 const bullet = (x, y) => ["• ", { x, y, h: 6, font: "symbol" }];
 
@@ -215,8 +351,8 @@ describe("finding gear by kind", () => {
 		expect(find("Zapper, ranged")).toBeNull();
 	});
 
-	it("reads only a category heading's opening words", () => {
-		expect(find("Doodad, small").text).toBe("Every doodad has a size.");
+	it("reads a category heading's whole section, the items printed under it included", () => {
+		expect(find("Doodad, small").text).toBe("Every doodad has a size.\n\nBig Doodad: Very large.");
 	});
 
 	it("matches makers' models across slashes and spellings, and a wrapped name", () => {
@@ -421,6 +557,55 @@ describe("class abilities", () => {
 			],
 			"Tinker's Luck": [{ name: "Tinker's Luck", text: "Luck favors you. At Level 9, you may reroll 1 die." }]
 		});
+	});
+
+	// The Pointman's sidebar (p43) is read after the columns it sits beside.
+	it("drops the rest of a sidebar's page and goes on with the ability on the next page", () => {
+		const first = page([
+			["CORE ABILITY", { x: 60, y: 700, h: 12, font: "display", eol: true }],
+			["Roam:", { x: 60, y: 688, font: "bold" }],
+			[" At Level 1, you roam.", { x: 90, y: 688, eol: true }],
+			["Wander:", { x: 300, y: 500, font: "bold" }],
+			[" At Level 2, you wander far,", { x: 345, y: 500, eol: true }],
+			["and then", { x: 291, y: 489, eol: true }],
+			["A MADE-UP ASIDE", { x: 60, y: 560, h: 8, font: "side", eol: true }],
+			["Asides sit in boxes of their own.", { x: 60, y: 549, eol: true }],
+			["More words in the box.", { x: 60, y: 538, eol: true }]
+		]);
+		const second = page([
+			["further still.", { x: 51, y: 700, eol: true }],
+			["Rest:", { x: 60, y: 689, font: "bold" }],
+			[" At Level 3, you rest.", { x: 90, y: 689, eol: true }],
+			["WANDERER", { x: 300, y: 300, h: 19, font: "display", eol: true }],
+			["A class that never stays put.", { x: 300, y: 280, eol: true }]
+		]);
+		const { found: read } = findEntries(new Map([[70, pageLines(first)], [71, pageLines(second)]]), [
+			{ key: "classes.w", name: "Wanderer", page: 70, abilities: ["Roam", "Wander", "Rest"] }
+		]);
+		expect(read["classes.w"].abilities.Wander).toEqual([{ name: "Wander", text: "At Level 2, you wander far, and then further still." }]);
+		expect(read["classes.w"].abilities.Rest).toEqual([{ name: "Rest", text: "At Level 3, you rest." }]);
+	});
+
+	it("ends an ability at a sidebar when its text ends a sentence there", () => {
+		const first = page([
+			["CORE ABILITY", { x: 60, y: 700, h: 12, font: "display", eol: true }],
+			["Roam:", { x: 60, y: 688, font: "bold" }],
+			[" At Level 1, you roam.", { x: 90, y: 688, eol: true }],
+			["Wander:", { x: 300, y: 500, font: "bold" }],
+			[" At Level 2, you wander far.", { x: 345, y: 500, eol: true }],
+			["A MADE-UP ASIDE", { x: 60, y: 560, h: 8, font: "side", eol: true }],
+			["Asides sit in boxes of their own.", { x: 60, y: 549, eol: true }]
+		]);
+		// The next page opens on words that aren't the ability's.
+		const second = page([
+			["Someone else's opening words.", { x: 51, y: 700, eol: true }],
+			["WANDERER", { x: 300, y: 300, h: 19, font: "display", eol: true }],
+			["A class that never stays put.", { x: 300, y: 280, eol: true }]
+		]);
+		const { found: read } = findEntries(new Map([[70, pageLines(first)], [71, pageLines(second)]]), [
+			{ key: "classes.w", name: "Wanderer", page: 70, abilities: ["Roam", "Wander"] }
+		]);
+		expect(read["classes.w"].abilities.Wander).toEqual([{ name: "Wander", text: "At Level 2, you wander far." }]);
 	});
 
 	it("leaves an ability another class names where it's printed", () => {

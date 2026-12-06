@@ -10,7 +10,8 @@ const heading = (text) => ({ ...line(text), size: 12, heading: true });
 const lead = (text) => ({ ...line(text, 60), lead: text.split(":")[0] });
 
 describe("readGenreText", () => {
-	it("keeps each genre's first paragraph, from its heading, by its key", () => {
+	// p411–424: a genre's heading, its paragraphs, then its "Campaign Qualities:" lead-in.
+	it("keeps each genre's whole opening, from its heading to its lead-in, by its key", () => {
 		y = 700;
 		const found = readGenreText([
 			line("The end of the last genre's text."),
@@ -26,7 +27,30 @@ describe("readGenreText", () => {
 			heading("SIDEBAR TITLE"),
 			line("Words in a box.")
 		]);
-		expect(found).toEqual({ lightHearted: "Spies slip on bananas, and everyone laughs.", nearFuture: "Chrome and neon everywhere." });
+		expect(found).toEqual({
+			lightHearted: "Spies slip on bananas, and everyone laughs.\n\nA second paragraph, indented. Its second line.",
+			nearFuture: "Chrome and neon everywhere."
+		});
+	});
+
+	it("keeps every paragraph and bulleted line before the lead-in, and stops at a sidebar's heading", () => {
+		y = 700;
+		const found = readGenreText([
+			heading("WESTERN"),
+			line("Dust and long shadows."),
+			line("A second paragraph, indented.", 60),
+			line("It runs on."),
+			line("A third, with a list after it.", 60),
+			{ ...line("• Horses everywhere."), bullet: true },
+			lead("Campaign Qualities: These suit it."),
+			heading("APOCALYPTIC"),
+			line("Ash on everything."),
+			line("Then more ash.", 60),
+			heading("A SIDEBAR'S TITLE"),
+			line("Words in a box that aren't the genre's.")
+		]);
+		expect(found.western).toBe("Dust and long shadows.\n\nA second paragraph, indented. It runs on.\n\nA third, with a list after it.\n\n• Horses everywhere.");
+		expect(found.apocalyptic).toBe("Ash on everything.\n\nThen more ash.");
 	});
 
 	it("reads p411–424, and links each genre to a page in them", () => {

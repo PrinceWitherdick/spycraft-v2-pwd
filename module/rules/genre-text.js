@@ -1,10 +1,10 @@
 /**
- * Each genre's opening paragraph (p411–424), read from the GC's copy of the rulebook by the importer
+ * Each genre's opening (p411–424), read from the GC's copy of the rulebook by the importer
  * (module/importer/book-text.js) and saved with its text in the Data folder, never in the system (docs/LEGAL.md). The
  * Campaign Qualities window's By genre tab shows it, and our own line where there's no import.
  *
  * Each genre opens with its name as a heading ("Light-Hearted (Comedy)"), then its paragraphs, then its "Campaign
- * Qualities:" lead-in. Only the first paragraph is kept.
+ * Qualities:" lead-in. Every paragraph before the lead-in is kept, a blank line between them.
  * Page numbers are PDF page indexes (printed page + 2).
  */
 
@@ -33,8 +33,8 @@ export const GENRE_PAGES = Object.freeze({
 const KEYS = new Map(Object.keys(GENRES).map((key) => [key.toLowerCase(), key]));
 
 /**
- * Every genre's first paragraph in the pages' lines, by its key: the lines from its heading to the next heading or
- * lead-in, as paragraphs (linesToText), the first of them.
+ * Every genre's opening in the pages' lines, by its key: the lines from its heading to the next heading or lead-in, as
+ * paragraphs (linesToText).
  * @param {import("./book-text.js").Line[]} lines The pages' lines in reading order (pageLines).
  * @returns {Record<string, string>}
  */
@@ -43,7 +43,7 @@ export function readGenreText(lines) {
 	let key = null;
 	let body = [];
 	const close = () => {
-		const text = key && body.length ? linesToText(body).split("\n\n")[0].trim() : "";
+		const text = key && body.length ? linesToText(body).trim() : "";
 		if (text) found[key] = text;
 		key = null;
 		body = [];

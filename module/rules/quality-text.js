@@ -4,8 +4,8 @@
  * Campaign Qualities window shows them, and our own wording where there's no import.
  *
  * Each description opens with its name and its XP in brackets, then a colon: "Name (Seasons Only: +0 XP): …" or
- * "Name (+25 XP, 1 GC Action Die): …". It runs to the next one. A table set inside one (Table 7.4 in Historical), its
- * caption or its rows and note in smaller type, ends it.
+ * "Name (+25 XP, 1 GC Action Die): …". It runs to the next one. A table set among them (Table 7.4, by Historical), its
+ * caption or its rows and note in smaller type, is skipped, and a description it sits inside goes on after it.
  * Page numbers are PDF page indexes (printed page + 2).
  */
 
@@ -56,11 +56,9 @@ export function readQualityText(lines) {
 			if (rest) body.push({ ...line, text: rest, lead: null, heading: false });
 			continue;
 		}
-		// A table's caption, or its rows and footnote, set smaller than the description (Table 7.4 in Historical).
-		if (TABLE.test(text) || (size && Number(line.size) && line.size < size - SMALLER)) {
-			close();
-			continue;
-		}
+		// A table's caption, or its rows and footnote, set smaller than the description (Table 7.4 by Historical): skipped,
+		// and the description goes on after it.
+		if (TABLE.test(text) || (size && Number(line.size) && line.size < size - SMALLER)) continue;
 		if (key) body.push(line);
 	}
 	close();
