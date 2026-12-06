@@ -152,8 +152,15 @@ describe("m68-luck", () => {
 		await rollKnowledgeCheck(agent);
 		const card = await newMessage(count, (message) => cardState(message)?.knowledge, "the Knowledge card");
 		const state = cardState(card);
-		expect([state.take, state.natural, state.mode, state.boostable]).toEqual([20, 20, "active", true]);
+		// Active, but a check taken as 10 or 20 is never boosted (p91), as a skill check taken so isn't.
+		expect([state.take, state.natural, state.mode, state.boostable]).toEqual([20, 20, "active", false]);
 		expect(state.reason).toBe(loc("spycraft.knowledge.takeTime.20"));
+		// Rolled, the active check may be boosted (p202).
+		fillNext({ take: "0" });
+		const rolledAt = game.messages.size;
+		await rollKnowledgeCheck(agent);
+		const rolled = cardState(await newMessage(rolledAt, (message) => cardState(message)?.knowledge, "the rolled Knowledge card"));
+		expect([rolled.take, rolled.mode, rolled.boostable]).toEqual([0, "active", true]);
 	}, SLOW);
 
 	it("Evasion takes 10 on a Reflex save at Level 19; One in a Million makes a Fortitude save a natural 20 (p39, p52)", async () => {

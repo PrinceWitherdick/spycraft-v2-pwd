@@ -4455,7 +4455,7 @@ first; the rest are independent.
 - **M145: Gear in the packs.** Team radios, kits that double, dart poison, field glasses, electronic gear.
 - **M146: Weapons, armor and vehicles in the packs.** Hot loads, capital scale, shield bash, ejection, flamethrower
   fuel and the rest of p266–323.
-- **M147: Class abilities left as counters.** The Switcheroo, Crowd Control and Doppelganger, only if Alex says yes.
+- **M147: Class abilities left as counters.** The Switcheroo, Crowd Control and Doppelganger (Alex said yes, Q1).
 
 ### M137: Fixes against the book (built; smoke-tested in Foundry)
 The first milestone from the late November audit: numbers and conditions that disagreed with the page. Pure rules are
@@ -5199,6 +5199,51 @@ vehicle models, the item and vehicle sheets, and the attack, event and new turn-
   alone (the `rolls` batch's check-card tests passed 17/17 in their own run, after its group's sandbox folder was
   found locked and re-run). The two left fail without M146: m68's Photographic Memory (known on main) and Noor
   Castellane's "Burned" premade warning (recorded under M145).
+
+
+### M147: Class abilities left as counters (built; smoke tests written, not yet run)
+The eleventh and last milestone from the late November audit: the three class abilities M126 left to the GC on purpose,
+built once Alex said yes (Q1). Pure rules are in `module/rules/class-options.js` (`CROWD_FLAG`, `CROWD_PER_CHA`,
+`crowdLimit`, `crowdTargets`, `crowdRound`, `sameCrowdRound`, `ordersConflict`, `crowdClashes`, `withCrowdOrder`,
+`crowdOrderNow`) and the new `module/rules/class-extras.js` (`SWITCHEROO_DC`, `SWITCHEROO_WAIT`, `SWITCHEROO_FETCH`,
+`switcherooWait`, `DOPPELGANGER_FLAG`, `doppelgangerLeaves`, `doppelgangerPlayable`). The Foundry side is in
+`module/actions/class-options.js` (the `crowd` part) and `module/actions/class-extras.js` (the `switcheroo` and
+`doppelganger` parts, the `classExtras` query and End Mission's step). `COUNTERS` in
+`tests/rules/packs/action-rules.test.js` is now empty.
+- **Crowd Control (p71, #2):** a full action. The user targets non-combatant standard NPCs, up to 10 × the Charisma
+  score of them (a crowd counts each person), and gives one set of orders. The GC's client keeps them on each NPC for
+  the next round, while the NPC's attacks warn. Another character's conflicting orders to the same NPCs for the same
+  round cancel both there, and the uses stay spent.
+- **The Switcheroo (p85, #1):** once a session. Its card names the cargo (the named cargo, or asked for). The GC's "Spot
+  the decoy" rolls the selected token's Analysis (Wis) check at DC 15, refused for the first minute of the game clock;
+  the Transporter's "Fetch the cargo" moves the clock an hour.
+- **Doppelganger (p37, #3):** once a mission. The Faceman picks a 1,000 Faces persona whose character still has a
+  sheet. The GC's client copies that sheet for the Faceman's players, without fitted (implanted) items, gadget picks,
+  Mechanisms or gadget weapons. "Stop playing" on the card removes it, and so does End Mission.
+- Choices where the page gives no number:
+  - "Non-combatant" reads as not in a started fight. The NPC quality of that name isn't required.
+  - Orders conflict unless worded the same, case and spacing aside.
+  - Outside a fight, an order holds for the 12 seconds after it's given: the round it's given in, and the next.
+  - The copy keeps the source's current damage and gear but the excluded items. The level cap is shown on the card
+    for the GC to apply, not applied.
+- Left to the GC: what the crowd does; where the real cargo was hidden; the level cap; species, special powers and a
+  source's own Doppelganger.
+- `npm run premades` couldn't run here (it needs Foundry). The two premades holding Doppelganger (the Gentleman Spy and
+  Deep Cover Agent) were given its new `doppelganger` field by hand, as the rebuild would write it.
+- Unit tests: 17,411 before, 14 written (13 in `tests/rules/m147-class-counters.test.js`, 1 in `tests/rules/gear.test.js`),
+  and the localization checks of the new keys. The full run stands at 17,450, all passing.
+- Smoke: `tests/foundry/m147-class-counters.smoke.js` (3 tests) is written but wasn't run: the session that built it
+  had no Foundry. Run `npm run smoke -- --batch m147-class-counters,m68-luck,premades,mission-tools` before calling it
+  smoke-tested. No markup or CSS changed, so the layout batch doesn't need a run.
+- The two smoke failures M146 recorded, both fixed in the same change:
+  - *m68's Photographic Memory:* the test expected a Knowledge check taken as 20 to stay boostable. The code sets
+    `boostable: false` on any take 10 or 20, as skill checks do (`assembleCheck`) and as the core rules have it (`docs/rules/core-mechanic.md`), so the
+    test was wrong. It now expects `false`, and also checks that a rolled Photographic Memory check is active and
+    boostable.
+  - *Noor Castellane's "Burned" warning:* the Impossible Operative's premade starts Burned (Reputation −8 from its
+    Discredited Subplot) and holds no mission gear. `deriveLoadout` warned every Burned agent, even one holding nothing,
+    which the sheet's standing line already says. It now warns only while mission items are held, as the lieutenant's
+    warning does. A unit test covers the empty case.
 
 ## Before going public
 See "Before any public release" in `docs/LEGAL.md`, and M54's rename. The Spycraft name is Product Identity.

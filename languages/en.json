@@ -15725,6 +15725,18 @@
         "baited": "Bait and Switch: {opponent} took the bait, and takes −{penalty} on attacks and skill checks against {name} until the scene ends.",
         "someone": "their opponent"
       },
+      "crowd": {
+        "npcsOnly": "{name} works only on NPCs: target them alone.",
+        "none": "Target the crowd first: non-combatant standard NPCs.",
+        "special": "Crowd Control orders standard NPCs only, not special ones.",
+        "fighting": "Crowd Control orders non-combatants only: one of the targets is in a fight.",
+        "many": "Only {count} NPCs at a time (10 × the Charisma score; a crowd counts each person in it).",
+        "ask": "The orders",
+        "hint": "Clear and brief, no attack actions, and done in 1 round: one set for the whole crowd.",
+        "given": "{name} shouts orders at {names} ({count}): “{order}”. They follow them during the next round (Crowd Control).",
+        "cancelled": "{name}'s and {others}'s orders conflict: {names} follow neither, and both uses are spent.",
+        "barred": "{name} is following {by}'s orders this round (Crowd Control), which hold no attacks."
+      },
       "statusQuo": {
         "npcsOnly": "{name} works only on NPCs: target them alone.",
         "none": "Target the witnesses first: 1 special NPC, or standard NPCs.",
@@ -15816,6 +15828,29 @@
       },
       "coolCustomer": {
         "noDramatic": "A Cool Customer made this a standard scene, and nothing can make it dramatic (p70)."
+      },
+      "switcheroo": {
+        "ask": "What did they take?",
+        "reveal": "Reveal the decoy",
+        "revealed": "{name} reveals that the {cargo} taken was a decoy all along (The Switcheroo). Analysis (Wis) DC {dc} exposes it, but not until 1 minute from now; fetching the real cargo takes {hours} hour.",
+        "spot": "Spot the decoy",
+        "fetch": "Fetch the cargo",
+        "tooSoon": "The decoy for the {cargo} holds up for {seconds} more seconds of game time.",
+        "selectExaminer": "Select the token of whoever examines the decoy.",
+        "fetched": "{name} spends {hours} hour fetching the real {cargo}; the clock moves on.",
+        "fetchedLater": "{name} needs {hours} hour to fetch the real {cargo}; the clock is the fight's, so move it on once the fight ends."
+      },
+      "doppelganger": {
+        "copy": "{name} can't be used by a copy made with Doppelganger.",
+        "playing": "{name} is already playing a persona with Doppelganger.",
+        "none": "{name} has no 1,000 Faces persona made from a character with a sheet to copy.",
+        "copyName": "{persona} (played by {name})",
+        "failed": "No copy was made for {name}'s Doppelganger: is a GC logged in? The use comes back.",
+        "made": "{name} plays {persona} with that character's own sheet (Doppelganger) until the mission ends, without implanted gear or gadgets.",
+        "capped": "{persona} is career level {career}, above the Faceman's class level {level}: the copy plays as Level {level}, which the GC applies.",
+        "gc": "Special powers, another species and another character's Doppelganger stay the GC's to rule out.",
+        "drop": "Stop playing",
+        "dropped": "{name} stops playing the persona; the copy is removed."
       },
       "thousandFaces": {
         "targetSelf": "You can't take your own identity ({action}): target the special character you've disguised yourself as, or clear your targets to describe one.",

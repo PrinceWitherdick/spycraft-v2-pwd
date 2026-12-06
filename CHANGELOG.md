@@ -23,6 +23,13 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
     learning about an event harder.
   - Secret Weapon warns when its gear feats don't share one melee or hurled weapon type, and Spider Supremacy's climb
     gives opponents' surprise checks their morale penalty.
+- The last three class abilities that were only counters (M147):
+  - Crowd Control orders a non-combatant crowd for the next round; another character's conflicting orders cancel both.
+  - The Switcheroo's card lets the GC try to spot the decoy after a minute, and the Transporter fetch the real cargo
+    in an hour.
+  - Doppelganger copies a 1,000 Faces persona's sheet for the Faceman's player, without implants or gadgets, until
+    they stop or the mission ends.
+- A Burned agent holding no mission gear no longer shows the Burned warning; the sheet's standing line says it (M147).
 - Agents have a home region, chosen in the builder and on the Profile panel: the Level 1 Cultures focus must be it,
   and Communication checks made to the agent read it (M126).
 - Hide an item here keeps a scenery stash for later searches to find, and Safe House records the mission's safe house

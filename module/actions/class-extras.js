@@ -1,9 +1,24 @@
+import { appendControls, flagState, postNote } from "../chat/cards.js";
 import { t, warn } from "../i18n.js";
+import { askOrRun } from "../queries.js";
+import {
+	DOPPELGANGER_FLAG, SWITCHEROO_DC, SWITCHEROO_FETCH, doppelgangerLeaves, doppelgangerPlayable, switcherooWait
+} from "../rules/class-extras.js";
+import { classLevels } from "../rules/classes.js";
 import { fieldParts } from "../rules/expertise.js";
+import { spentRecords } from "../rules/feat-uses.js";
+import { BLOWN_FLAG, PERSONA_FLAG } from "../rules/identities.js";
 import { SKILLS } from "../config.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { ANY_CHECK, defaultCheck, previewCheck, registerCheckSituation, rollSkillCheck, skillChecks } from "./check.js";
-import { epochs, registerActionPart } from "./feat-rules.js";
+import { refuse } from "./check-results.js";
+import { ANY_CHECK, askText, chooseItem, defaultCheck, previewCheck, registerCheckSituation, rollSkillCheck, skillChecks } from "./check.js";
+import { advanceClockFor } from "./class-dice.js";
+import { epochs, refundRuleUses, registerActionPart } from "./feat-rules.js";
+import { FITTED_FLAG } from "./readiness.js";
+import { cargoOf } from "./guarding.js";
+import { personasOf } from "./identities.js";
+import { MISSION_END_ORDER, registerMissionEnd } from "./mission-steps.js";
+import { shownName } from "./scene.js";
 
 /**
  * Two class abilities M126 gives handlers (module/rules/class-extras.js):
@@ -12,7 +27,24 @@ import { epochs, registerActionPart } from "./feat-rules.js";
  *   skill checks, so the GC adds it to one by hand.
  * - Nimble's Acrobatics (Raptor, p79): for 1 action die, once a round, a half-action Acrobatics check as a free action.
  *   The action pays the die and opens the check.
+ *
+ * M147 adds the two M126 left as counters (module/rules/class-extras.js):
+ * - The Switcheroo (Transporter, p85): once a session, the Transporter reveals the cargo taken was a decoy. Its card
+ *   gives the GC "Spot the decoy", an Analysis (Wis) check at DC 15 for the selected token, refused for the first minute
+ *   of the game clock; and the Transporter "Fetch the cargo", which moves the clock an hour.
+ * - Doppelganger (Faceman, p37): once a mission, the Faceman picks a 1,000 Faces persona made from a character with a
+ *   sheet, and the GC's client makes a copy of that sheet the Faceman's players own, without implanted gear or gadgets.
+ *   Its card's "Stop playing" removes it, and End Mission removes any left.
  */
+
+/** The GC query making or removing a Doppelganger's copy. */
+const QUERY = `${SYSTEM_ID}.classExtras`;
+
+/** The flag on a Switcheroo's card: {holder, cargo, at, fetched}. */
+const SWITCHEROO_CARD = "switcheroo";
+
+/** The flag on a Doppelganger's card: {holder, copy}. */
+const DOPPELGANGER_CARD = "doppelgangerCard";
 
 /** The flag holding a readied Breakthrough: {scene}. */
 const BREAKTHROUGH_FLAG = "breakthrough";
@@ -106,8 +138,233 @@ function spiderSurpriseSituation(actor, { form }) {
 	return value ? { modifiers: [{ label: "spiderSurprise", name: t("spycraft.classAbilities.spiderSurprise"), type: "morale", value: -value }] } : null;
 }
 
+/* -------------------------------------------- */
+/*  The Switcheroo (p85; M147)                   */
+/* -------------------------------------------- */
+
+/**
+ * The cargo the Switcheroo saves: the Transporter's named cargo, or asked for. Spends nothing.
+ * @param {Actor} actor
+ * @param {object} rule
+ * @returns {Promise<{cargo: string}|false>}
+ */
+async function prepareSwitcheroo(actor, rule) {
+	const named = cargoOf(actor)?.name;
+	const cargo = named || await askText({
+		title: rule.label || rule.text, label: t("spycraft.classAbilities.switcheroo.ask"), icon: "fa-solid fa-box",
+		ok: { label: t("spycraft.classAbilities.switcheroo.reveal"), icon: "fa-solid fa-check" }
+	});
+	return cargo ? { cargo } : false;
+}
+
+/**
+ * Reveal the decoy, with the card the decoy and the real cargo are played from.
+ * @param {Actor} actor
+ * @param {object} _rule
+ * @param {{cargo: string}} state
+ */
+async function runSwitcheroo(actor, _rule, { cargo }) {
+	await postNote(actor, t("spycraft.classAbilities.switcheroo.revealed", {
+		name: shownName(actor), cargo, dc: SWITCHEROO_DC, hours: SWITCHEROO_FETCH / 3600
+	}), { flags: { [SWITCHEROO_CARD]: { holder: actor.uuid, cargo, at: game.time.worldTime, fetched: false } } });
+}
+
+/**
+ * "Spot the decoy": the selected token's Analysis (Wis) check at DC 15, not before a minute has passed (p85).
+ * @param {{cargo: string, at: number}} state
+ */
+async function spotDecoy(state) {
+	const wait = switcherooWait(state.at, game.time.worldTime);
+	if (wait > 0) return warn("spycraft.classAbilities.switcheroo.tooSoon", { cargo: state.cargo, seconds: wait });
+	const examiner = canvas?.tokens?.controlled?.[0]?.actor;
+	if (!examiner) return warn("spycraft.classAbilities.switcheroo.selectExaminer");
+	return rollSkillCheck(examiner, "analysis", { check: "", attribute: "wis", dc: SWITCHEROO_DC, fresh: true });
+}
+
+/**
+ * "Fetch the cargo": an hour on the game clock (p85), once. In a running fight the clock is the combat's, so the card
+ * only says how long it takes.
+ * @param {ChatMessage} message
+ * @param {Actor} holder
+ * @param {{cargo: string}} state
+ */
+async function fetchCargo(message, holder, state) {
+	const moved = await advanceClockFor(holder, SWITCHEROO_FETCH);
+	if (message.isOwner) await message.setFlag(SYSTEM_ID, SWITCHEROO_CARD, { ...state, fetched: true });
+	const key = moved ? "spycraft.classAbilities.switcheroo.fetched" : "spycraft.classAbilities.switcheroo.fetchedLater";
+	await postNote(holder, t(key, { name: shownName(holder), cargo: state.cargo, hours: SWITCHEROO_FETCH / 3600 }));
+}
+
+/**
+ * A Switcheroo card's buttons: "Spot the decoy" for the GC, "Fetch the cargo" for the Transporter's players and the GC
+ * until it's done.
+ * @param {ChatMessage} message
+ * @param {HTMLElement} html
+ */
+function activateSwitcheroo(message, html) {
+	const state = flagState(message, SWITCHEROO_CARD);
+	if (!state?.holder) return;
+	const holder = fromUuidSync(state.holder);
+	const controls = [];
+	if (game.user.isGM) controls.push({ action: "spot", icon: "fa-solid fa-magnifying-glass", label: t("spycraft.classAbilities.switcheroo.spot") });
+	if (!state.fetched && holder?.isOwner) controls.push({ action: "fetch", icon: "fa-solid fa-box-open", label: t("spycraft.classAbilities.switcheroo.fetch") });
+	if (!controls.length) return;
+	appendControls(html, controls, "switcheroo", (button) => (button.dataset.switcheroo === "spot" ? spotDecoy(state) : fetchCargo(message, holder, state)));
+}
+
+/* -------------------------------------------- */
+/*  Doppelganger (p37; M147)                     */
+/* -------------------------------------------- */
+
+/**
+ * The character a persona was made from, if their sheet is still there.
+ * @param {Item} item
+ * @returns {Actor|null}
+ */
+function personaSource(item) {
+	const from = item.getFlag(SYSTEM_ID, PERSONA_FLAG)?.from;
+	const source = from ? fromUuidSync(from) : null;
+	return source instanceof Actor ? source : null;
+}
+
+/** A Faceman's copies in play: the world's actors flagged as theirs. */
+const copiesOf = (actor) => game.actors.filter((other) => other.getFlag(SYSTEM_ID, DOPPELGANGER_FLAG)?.holder === actor.uuid);
+
+/**
+ * The persona to play (p37): a 1,000 Faces persona whose character has a sheet to copy. A copy can't use Doppelganger
+ * itself, and a Faceman plays one copy at a time. Spends nothing.
+ * @param {Actor} actor
+ * @param {object} rule
+ * @returns {Promise<{persona: Item}|false>}
+ */
+async function prepareDoppelganger(actor, rule) {
+	const name = rule.label || rule.text;
+	if (actor.getFlag(SYSTEM_ID, DOPPELGANGER_FLAG)) return refuse("spycraft.classAbilities.doppelganger.copy", { name });
+	if (copiesOf(actor).length) return refuse("spycraft.classAbilities.doppelganger.playing", { name: shownName(actor) });
+	const items = personasOf(actor).filter((item) => doppelgangerPlayable({
+		from: item.getFlag(SYSTEM_ID, PERSONA_FLAG)?.from, sheet: Boolean(personaSource(item)), blown: Boolean(item.getFlag(SYSTEM_ID, BLOWN_FLAG))
+	}));
+	if (!items.length) return refuse("spycraft.classAbilities.doppelganger.none", { name: shownName(actor) });
+	const persona = await chooseItem({ title: name, label: t("spycraft.identities.persona"), items, actor });
+	return persona ? { persona } : false;
+}
+
+/**
+ * The copy's data: the source's whole sheet, without implanted gear or gadgets (p37), owned as the Faceman is, and
+ * flagged so End Mission removes it.
+ * @param {Actor} holder
+ * @param {Actor} source
+ * @param {Item} persona
+ * @returns {object}
+ */
+function copyData(holder, source, persona) {
+	const data = source.toObject();
+	delete data._id;
+	delete data.folder;
+	delete data._stats;
+	const kept = source.items.filter((item) => !doppelgangerLeaves({
+		type: item.type, pickCategory: item.system?.pickCategory, fitted: Boolean(item.getFlag(SYSTEM_ID, FITTED_FLAG)),
+		gadgetWeapon: Boolean(item.getFlag(SYSTEM_ID, "gadget"))
+	})).map((item) => item.id);
+	data.items = data.items.filter((item) => kept.includes(item._id));
+	data.name = t("spycraft.classAbilities.doppelganger.copyName", { persona: source.name, name: holder.name });
+	data.ownership = { ...holder.ownership };
+	data.prototypeToken = { ...data.prototypeToken, name: source.name, actorLink: true };
+	data.flags = { ...data.flags, [SYSTEM_ID]: {
+		...data.flags?.[SYSTEM_ID],
+		[DOPPELGANGER_FLAG]: { holder: holder.uuid, from: source.uuid, persona: persona.id, mission: epochs().mission }
+	} };
+	return data;
+}
+
+/**
+ * Make or remove a copy, on the GC's client, for a user who owns the Faceman.
+ * @param {{action: string, actor: string, persona?: string, copy?: string}} data
+ * @param {{user: User}} context
+ * @returns {Promise<string|boolean>} The copy's uuid when made.
+ */
+async function answer({ action, actor, persona, copy }, { user }) {
+	const holder = await fromUuid(actor ?? "");
+	if (!holder?.testUserPermission(user, "OWNER") || !game.user.isGM) return false;
+	if (action === "drop") {
+		const made = await fromUuid(copy ?? "");
+		if (made?.getFlag(SYSTEM_ID, DOPPELGANGER_FLAG)?.holder !== holder.uuid) return false;
+		await made.delete();
+		return true;
+	}
+	const item = holder.items.get(persona ?? "");
+	const source = item ? personaSource(item) : null;
+	if (!source || copiesOf(holder).length) return false;
+	const made = await Actor.implementation.create(copyData(holder, source, item));
+	return made?.uuid ?? false;
+}
+
+/**
+ * The Faceman's level in the class whose ability this is, for the level cap (p37).
+ * @param {Actor} actor
+ * @returns {number}
+ */
+function facemanLevel(actor) {
+	const cls = actor.items.find((item) => item.type === "class"
+		&& (item.system.abilities ?? []).some((ability) => (ability.rules ?? []).some((rule) => rule.key === "doppelganger")));
+	return cls ? classLevels(actor.system.advancement ?? []).get(cls.id) ?? 0 : 0;
+}
+
+/**
+ * Make the copy through the GC's client, open it, and post the card. Without a copy the use comes back.
+ * @param {Actor} actor
+ * @param {object} rule
+ * @param {{persona: Item}} state
+ */
+async function runDoppelganger(actor, rule, { persona }) {
+	const uuid = await askOrRun(QUERY, answer, { action: "make", actor: actor.uuid, persona: persona.id });
+	const copy = uuid ? await fromUuid(uuid) : null;
+	if (!copy) {
+		if (rule.uses) await refundRuleUses(actor, spentRecords(rule, epochs({ actor })));
+		return warn("spycraft.classAbilities.doppelganger.failed", { name: shownName(actor) });
+	}
+	const source = personaSource(persona);
+	const level = facemanLevel(actor);
+	const lines = [t("spycraft.classAbilities.doppelganger.made", { name: shownName(actor), persona: persona.name })];
+	const career = Number(source?.system?.careerLevel) || 0;
+	if (level && career > level) lines.push(t("spycraft.classAbilities.doppelganger.capped", { persona: persona.name, career, level }));
+	lines.push(t("spycraft.classAbilities.doppelganger.gc"));
+	await postNote(actor, lines.join(" "), { flags: { [DOPPELGANGER_CARD]: { holder: actor.uuid, copy: copy.uuid } } });
+	copy.sheet?.render(true);
+}
+
+/**
+ * A Doppelganger card's "Stop playing", while the copy is there, for the Faceman's players and the GC.
+ * @param {ChatMessage} message
+ * @param {HTMLElement} html
+ */
+function activateDoppelganger(message, html) {
+	const state = flagState(message, DOPPELGANGER_CARD);
+	const holder = state?.holder ? fromUuidSync(state.holder) : null;
+	if (!holder?.isOwner || !fromUuidSync(state.copy ?? "")) return;
+	appendControls(html, [{ action: "drop", icon: "fa-solid fa-masks-theater", label: t("spycraft.classAbilities.doppelganger.drop") }], "doppelganger", async () => {
+		if (await askOrRun(QUERY, answer, { action: "drop", actor: holder.uuid, copy: state.copy })) {
+			await postNote(holder, t("spycraft.classAbilities.doppelganger.dropped", { name: shownName(holder) }));
+		}
+	});
+}
+
+/**
+ * End Mission removes every Doppelganger's copy (p37: once a mission).
+ */
+async function dropCopies() {
+	const copies = game.actors.filter((actor) => actor.getFlag(SYSTEM_ID, DOPPELGANGER_FLAG));
+	if (copies.length) await Actor.implementation.deleteDocuments(copies.map((actor) => actor.id));
+}
+
 /** Called during init. */
 export function registerClassExtras() {
+	CONFIG.queries[QUERY] = answer;
+	registerActionPart({ field: "switcheroo", posts: true, prepare: prepareSwitcheroo, run: runSwitcheroo });
+	Hooks.on("renderChatMessageHTML", activateSwitcheroo);
+	registerActionPart({ field: "doppelganger", posts: true, prepare: prepareDoppelganger, run: runDoppelganger });
+	Hooks.on("renderChatMessageHTML", activateDoppelganger);
+	registerMissionEnd(dropCopies, { order: MISSION_END_ORDER.doppelganger });
 	for (const skill of ["blend", "sneak"]) registerCheckSituation(skillChecks(skill), spiderSurpriseSituation, { everyRoll: true });
 	registerActionPart({ field: "breakthrough", prepare: prepareBreakthrough, run: runBreakthrough });
 	registerCheckSituation(ANY_CHECK, breakthroughSituation);

@@ -155,6 +155,9 @@
 						"uses": {
 							"per": "session",
 							"max": "@startingDice"
+						},
+						"crowd": {
+							"max": "10 * @score.cha"
 						}
 					}
 				]

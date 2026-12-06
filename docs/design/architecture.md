@@ -7095,6 +7095,35 @@ marks the Subplot completed or failed. A count the GC typed stays as the startin
   A critical failure is a failure too, so it costs the stress as well as raising the error range.
 - A critical success is a threat activated with dice, so a natural 20 left unactivated counts 1.
 
+## Class abilities left as counters (M147)
+
+M126 left Crowd Control, the Switcheroo and Doppelganger to the GC; Alex asked for them (Q1), so `COUNTERS` in
+`tests/rules/packs/action-rules.test.js` is empty now.
+
+- **Crowd Control (Counter-Terrorist, p71).** The `crowd` action part (`actions/class-options.js`), its `max` a count in
+  `ACTION_COUNTS` (`10 * @score.cha`). `prepareCrowd` refuses non-NPCs, special NPCs, NPCs in a started fight and more
+  people than `max` (`crowdTargets`; a crowd counts its `crowd`), then asks for the orders. `runCrowd` posts the card
+  (`crowdCard` flag) with `crowdRound`: the fight's next round, or outside a fight the clock's moment. The active GC's
+  `createChatMessage` hook (`crowdFrom`) adds the order to each NPC's `crowdOrders` flag (`withCrowdOrder`), and where
+  `crowdClashes` finds another character's conflicting order for the same round, cancels both on that NPC and posts a
+  note. The `crowdOrders` attack bar warns while `crowdOrderNow` holds: the order's round of the fight, or outside one
+  the 12 seconds after it was given. Orders worded alike, case and spacing aside, don't conflict (`ordersConflict`).
+- **The Switcheroo (Transporter, p85).** The `switcheroo` action part (`actions/class-extras.js`). The cargo is the
+  Transporter's named cargo (`cargoOf`) or asked for. The card (`switcheroo` flag: holder, cargo, `at`, `fetched`) gives
+  the GC "Spot the decoy", the selected token's Analysis (Wis) check at `SWITCHEROO_DC`, refused while `switcherooWait`
+  is above 0; and the Transporter's owners "Fetch the cargo", `advanceClockFor` an hour (left alone in a started fight,
+  as Forage is) and `fetched` set.
+- **Doppelganger (Faceman, p37).** The `doppelganger` action part. `prepareDoppelganger` offers the personas whose
+  `from` still resolves to an actor and aren't blown (`doppelgangerPlayable`), and refuses a copy or a Faceman already
+  playing one. The GC's client answers the `classExtras` query: `copyData` copies the source's whole document without
+  the items `doppelgangerLeaves` names (fitted items, gadget picks, Mechanisms and the weapons they make), with the
+  Faceman's ownership and a `doppelganger` flag {holder, from, persona, mission}. The card (`doppelgangerCard`) says
+  when the source's career level is above the Faceman's class level (the cap is the GC's to apply) and gives "Stop
+  playing", which deletes the copy through the same query. End Mission's last step (`MISSION_END_ORDER.doppelganger`,
+  95) deletes every copy left.
+- Left to the GC: what the crowd does with its orders, and whether two orders worded differently really conflict;
+  where the real cargo was hidden; the level cap, species, special powers and a source's own Doppelganger.
+
 ## Subplots, contacts and Interests
 
 **Rules** (pure, in `module/rules/`):

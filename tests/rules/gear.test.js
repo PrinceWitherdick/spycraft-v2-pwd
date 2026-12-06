@@ -745,6 +745,12 @@ describe("gear restrictions and burned agents (p439, p442)", () => {
 		expect(loadout.warnings.find((warning) => warning.key === "spycraft.warnings.burned")?.data).toEqual({ count: 1 });
 	});
 
+	it("doesn't warn a burned agent who holds no mission gear: nothing breaks the rule (p442)", () => {
+		const loadout = deriveLoadout({ ...base, burned: true, inventory: [item({ name: "Knife", type: "weapon", category: "W", source: "possession" })] });
+		expect(loadout.picks.total.allowed).toBe(0);
+		expect(loadout.warnings.map((warning) => warning.key)).not.toContain("spycraft.warnings.burned");
+	});
+
 	it("counts no worthless kit, and names the best kit's item (p405)", () => {
 		const loadout = deriveLoadout({
 			...base,

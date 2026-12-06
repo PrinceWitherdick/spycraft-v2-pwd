@@ -1220,11 +1220,12 @@ export function deriveLoadout({
 	// Shoe string below Caliber I: the picks are lost (p410). A burned agent has no mission gear at all (p442).
 	const picksLost = pickCaliber < 1 || burned || noMissionGear;
 	if (pickCaliber < 1) warning("spycraft.warnings.picksLost");
-	// A personal lieutenant gains no mission gear either (p206).
+	// A personal lieutenant gains no mission gear either (p206). Either warns only while mission gear is held: a burned
+	// agent holding none breaks no rule, and the sheet's standing line already says they're burned (Noor Castellane,
+	// the Impossible Operative's premade, starts so).
 	if (burned || noMissionGear) {
 		const held = inventory.filter((item) => MISSION_SOURCES.includes(item.source)).length;
-		if (burned) warning("spycraft.warnings.burned", { count: held });
-		else if (held) warning("spycraft.warnings.lieutenant.gear", { count: held });
+		if (held) warning(burned ? "spycraft.warnings.burned" : "spycraft.warnings.lieutenant.gear", { count: held });
 	}
 	const counts = missionPicks({
 		classPicks: picksLost ? {} : classPicks,

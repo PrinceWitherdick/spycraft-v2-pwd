@@ -1780,6 +1780,8 @@ export const ACTION_COUNTS = Object.freeze({
 	// M104: Orders' synergy, its stage (p42), and how many standard NPCs Status Quo may target, the career level (p69).
 	orders: { counts: ["bonus"], needs: "orders need a bonus" },
 	statusQuo: { counts: ["standard"], needs: "status quo needs its standard NPCs' count" },
+	// M147: how many non-combatant standard NPCs Crowd Control may order, 10 × the Charisma score (p71).
+	crowd: { counts: ["max"], needs: "crowd control needs its most NPCs" },
 	// M107: the bonus action dice an action gives (Master Plan's Int modifier, p81), and Forage's stage (p75).
 	bonusDice: { counts: ["count"], needs: "bonus dice need a count" },
 	forage: { counts: ["stage"], needs: "forage needs a stage" },

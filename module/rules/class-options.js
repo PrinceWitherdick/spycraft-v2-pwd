@@ -13,6 +13,9 @@
  *   out, the Pointman and everyone on their side who can see or hear them gain synergy equal to the stage with checks
  *   in support of it. The book gives no end but the order's being carried out; an order not marked so lapses with the
  *   session it was given in, as the ability's uses do.
+ * - Crowd Control (Counter-Terrorist, p71; M147): a full action; up to 10 × the Charisma score of non-combatant standard
+ *   NPCs who see or hear the character follow one set of brief orders during the next round. Two characters giving the
+ *   same NPCs conflicting orders for the same round spend their uses for nothing.
  */
 
 /** The flag on a Pointman keeping their orders in force (p42). */
@@ -241,3 +244,110 @@ export const placatedNow = (flag, now) => Boolean(flag) && !flag.broken && Numbe
  * @returns {boolean}
  */
 export const everyonePlacated = (opponents) => (opponents ?? []).length > 0 && opponents.every(Boolean);
+
+/* -------------------------------------------- */
+/*  Crowd Control (p71; M147)                    */
+/* -------------------------------------------- */
+
+/** The flag on an NPC holding the crowd orders it was given (p71): [{id, by, byName, text, combat, round, at, cancelled}]. */
+export const CROWD_FLAG = "crowdOrders";
+
+/** How many non-combatant standard NPCs Crowd Control reaches per point of Charisma score (p71). */
+export const CROWD_PER_CHA = 10;
+
+/** A round's length on the game clock, in seconds (p328), which orders given outside a fight are followed within. */
+export const CROWD_ROUND_SECONDS = 6;
+
+/**
+ * How many NPCs Crowd Control may order (p71): 10 × the Charisma score.
+ * @param {number} cha The Charisma score.
+ * @returns {number}
+ */
+export const crowdLimit = (cha) => CROWD_PER_CHA * Math.max(0, Math.trunc(Number(cha)) || 0);
+
+/**
+ * Whether Crowd Control may order these NPCs (p71): standard NPCs only, none of them fighting, no more than the limit,
+ * a crowd counting as the people it stands for.
+ * @param {{special: boolean, fighting?: boolean, crowd?: number}[]} targets
+ * @param {number} limit From crowdLimit.
+ * @returns {{count: number, problem: ""|"none"|"special"|"fighting"|"many"}}
+ */
+export function crowdTargets(targets, limit) {
+	const list = targets ?? [];
+	const count = list.reduce((sum, target) => sum + Math.max(1, Math.trunc(Number(target.crowd)) || 1), 0);
+	if (!list.length) return { count, problem: "none" };
+	if (list.some((target) => target.special)) return { count, problem: "special" };
+	if (list.some((target) => target.fighting)) return { count, problem: "fighting" };
+	return { count, problem: count > Math.max(0, Math.trunc(Number(limit)) || 0) ? "many" : "" };
+}
+
+/**
+ * The round crowd orders given now are followed in (p71): in a running fight the combat's next round; outside one, the
+ * round after this moment of the game clock.
+ * @param {{combat?: string|null, round?: number, time: number}} now
+ * @returns {{combat: string|null, round: number|null, at: number}}
+ */
+export const crowdRound = ({ combat = null, round = 0, time }) => (combat
+	? { combat, round: (Math.trunc(Number(round)) || 0) + 1, at: Number(time) || 0 }
+	: { combat: null, round: null, at: Number(time) || 0 });
+
+/**
+ * Whether two orders are followed in the same round (p71): the same round of the same fight, or, outside a fight, given
+ * less than a round apart.
+ * @param {{combat: string|null, round: number|null, at: number}} a
+ * @param {{combat: string|null, round: number|null, at: number}} b
+ * @returns {boolean}
+ */
+export function sameCrowdRound(a, b) {
+	if (a?.combat || b?.combat) return a?.combat === b?.combat && Number(a?.round) === Number(b?.round);
+	return Math.abs((Number(a?.at) || 0) - (Number(b?.at) || 0)) < CROWD_ROUND_SECONDS;
+}
+
+/**
+ * Whether two sets of orders say different things. The page gives no test but conflict; orders worded the same, case
+ * and spacing aside, agree.
+ * @param {string} a
+ * @param {string} b
+ * @returns {boolean}
+ */
+export const ordersConflict = (a, b) => String(a ?? "").trim().replace(/\s+/g, " ").toLowerCase()
+	!== String(b ?? "").trim().replace(/\s+/g, " ").toLowerCase();
+
+/**
+ * The orders on an NPC that a new order cancels with (p71): another character's, for the same round, saying something
+ * else, not cancelled already.
+ * @param {object[]|null|undefined} kept The NPC's CROWD_FLAG.
+ * @param {{by: string, text: string, combat: string|null, round: number|null, at: number}} order
+ * @returns {object[]}
+ */
+export const crowdClashes = (kept, order) => (Array.isArray(kept) ? kept : [])
+	.filter((entry) => entry && !entry.cancelled && entry.by !== order.by && sameCrowdRound(entry, order) && ordersConflict(entry.text, order.text));
+
+/**
+ * The orders an NPC keeps once a new one is added, those whose round may still come or be clashed with: in a fight, its
+ * round not past; outside one, given within the last 2 rounds.
+ * @param {object[]|null|undefined} kept
+ * @param {object} order
+ * @param {{combat?: string|null, round?: number, time: number}} now
+ * @returns {object[]}
+ */
+export function withCrowdOrder(kept, order, now) {
+	const live = (Array.isArray(kept) ? kept : []).filter((entry) => entry && entry.id !== order.id && (entry.combat
+		? entry.combat === now.combat && Number(entry.round) >= (Number(now.round) || 0)
+		: (Number(now.time) || 0) - (Number(entry.at) || 0) < 2 * CROWD_ROUND_SECONDS));
+	return [...live, order];
+}
+
+/**
+ * The order an NPC follows now, if any (p71): not cancelled, and in a running fight for this round of it, or outside
+ * one, given within the last 2 rounds (the round it's given in, and the next).
+ * @param {object[]|null|undefined} kept
+ * @param {{combat?: string|null, round?: number, time: number}} now
+ * @returns {object|null}
+ */
+export function crowdOrderNow(kept, now) {
+	const live = (Array.isArray(kept) ? kept : []).filter((entry) => entry && !entry.cancelled);
+	if (now.combat) return live.find((entry) => entry.combat === now.combat && Number(entry.round) === Number(now.round)) ?? null;
+	return live.find((entry) => !entry.combat && (Number(now.time) || 0) - (Number(entry.at) || 0) < 2 * CROWD_ROUND_SECONDS
+		&& (Number(now.time) || 0) >= (Number(entry.at) || 0)) ?? null;
+}
