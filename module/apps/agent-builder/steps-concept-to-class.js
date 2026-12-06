@@ -5,6 +5,8 @@ import { activeCampaign } from "../../actions/campaign.js";
 import { signed, t } from "../../i18n.js";
 import { ARCHETYPE_LEVELS } from "../../rules/archetypes.js";
 import { abilityKey, abilityTitle, splitAbilities, tierRules } from "../../rules/classes.js";
+import { abilityPickGroups } from "../../rules/ability-picks.js";
+import { localizedPickParts } from "../../sheets/ability-pick-labels.js";
 import { pointBuyCost } from "../../rules/core-tables.js";
 import { STARTING_LEVELS } from "../../rules/creation.js";
 import { isOpenGrant } from "../../rules/grants.js";
@@ -211,6 +213,23 @@ function abilityLine(app, item, cell) {
 }
 
 /**
+ * The choices a class's abilities ask for at a class level, as the class sheet shows them, for the abilities the agent
+ * holds from it: a core ability it doesn't give asks for nothing (p30; M208).
+ * @param {object} app
+ * @param {Item} item The class, in the preview.
+ * @param {number} classLevel
+ * @returns {object[]}
+ */
+function pickGroupsOf(app, item, classLevel) {
+	const system = item.system;
+	const held = new Set((app.preview.system.classes?.find((cls) => cls.id === item.id)?.abilities ?? []).map((ability) => ability.key));
+	return localizedPickParts(abilityPickGroups({
+		abilities: system.abilities, rows: system.rows, classLevel, picks: system.picks, classSkills: system.classSkills,
+		proficiencies: app.preview.system.proficiencies ?? null
+	}).filter((group) => held.has(group.key)));
+}
+
+/**
  * The chosen class at a class level: that row of its table, class skills and
  * core ability.
  * @param {string} id
@@ -245,6 +264,8 @@ async function chosenClassContext(app, id, classLevel = 1) {
 		coreAbility: system.coreAbility,
 		// Only a class that gives this agent its core ability shows it (p30).
 		core: Boolean(system.coreAbility) && holdsCore(app, id),
+		// What its abilities ask to choose at this class level (M208).
+		pickGroups: pickGroupsOf(app, item, classLevel),
 		coreDescription: await kit.enrich(`${id}.core`, core?.description)
 	};
 }

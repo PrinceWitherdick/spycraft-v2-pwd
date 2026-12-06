@@ -38,6 +38,7 @@ import { sizeModifier } from "./combat.js";
 import { SIZE_ORDER } from "./gear-codes.js";
 import { conditionModifiers, losesDexForRanks, vulnerableOnlyFlatFooted, withClimbingFeats } from "./conditions.js";
 import { agingModifiers, checkPointBuy, originFeatTree } from "./creation.js";
+import { abilityPickGroups, openAbilityPicks } from "./ability-picks.js";
 import { drainedLevels, forfeitFeats } from "./drain.js";
 import { permanentLoss } from "./attribute-damage.js";
 import { combatProfile, defenseParts, initiativeParts, injurySpeed, saveParts, skillBonuses, temporaryAttributes } from "./character.js";
@@ -994,6 +995,24 @@ function deriveOnce(input, lapsed) {
 		cls.lapsed = cls.level > 0 && (lapsed.classes.has(cls.id) || !cls.requirements.met);
 		if (cls.lapsed) warnings.push(warning("spycraft.warnings.classPrerequisites", { name: cls.name }));
 	}
+	// Class ability choices still open (Fight On, Perfect Killer, Weapon Specialist…; M208), in classes held and working.
+	// A core ability the class doesn't give this agent asks for nothing (p30).
+	const abilityPicks = { open: 0, byClass: {} };
+	const openNames = [];
+	for (const cls of classes) {
+		if (!(cls.level > 0) || cls.lapsed) continue;
+		const source = classOf(cls.id);
+		const held = new Set(cls.abilities.map((ability) => ability.key));
+		const groups = abilityPickGroups({
+			abilities: source.abilities ?? [], rows: source.table ?? [], classLevel: cls.level, picks: source.picks ?? [],
+			classSkills: source.classSkills ?? [], proficiencies: proficienciesHeld
+		}).filter((group) => held.has(group.key));
+		const open = openAbilityPicks(groups);
+		abilityPicks.byClass[cls.id] = open;
+		abilityPicks.open += open.open;
+		openNames.push(...open.names.map((name) => `${name} (${cls.name})`));
+	}
+	if (abilityPicks.open) warnings.push(warning("spycraft.warnings.abilityPicksOpen", { count: abilityPicks.open, names: openNames.join(", ") }));
 
 	const derived = {
 		careerLevel,
@@ -1106,6 +1125,8 @@ function deriveOnce(input, lapsed) {
 		},
 		maxRanks,
 		focusPool: { total: focusPool, used: Math.min(focusOverflow, focusPool), remaining: focusPool - focusOverflow },
+		// Class ability choices still open, in all and by class id (M208).
+		abilityPicks,
 		allowances: {
 			proficiencies: { allowed: proficiencies, taken: proficienciesTaken },
 			interests: { allowed: interests, taken: input.interestsTaken },

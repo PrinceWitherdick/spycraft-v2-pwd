@@ -6,7 +6,7 @@
 import { answerDialog, describe, expect, giveItems, importFromPack, it, makeActor, renderSheet, waitFor } from "./harness.js";
 import { itemForm, BUILDING, builderWindow, change, click, featTreeBuilder, frames, makePlayer, openTab, openWindow, redraw, setEditMode, setSides } from "./helpers.js";
 import { auditLayout, drawsRule } from "./layout-audit.js";
-import { windowId } from "../../module/apps/AgentBuilder.js";
+import { AgentBuilder, windowId } from "../../module/apps/AgentBuilder.js";
 import { CatalogBrowser } from "../../module/apps/CatalogBrowser.js";
 import { CREATION_STEPS } from "../../module/rules/creation.js";
 import { anotherButton } from "../../module/rules/gear-picker.js";
@@ -364,6 +364,29 @@ describe("layout", () => {
 		} finally {
 			forgetBookText();
 		}
+	}, BUILDING);
+
+	// The Class step's ability choices (M208): Fight On's select at creation, and at Soldier 6 in level mode Fight On's
+	// three, Weapon Specialist's option and its own proficiency.
+	it("the builder's class ability choices", async () => {
+		const { builder, goTo } = await filledBuilder();
+		await goTo("class");
+		const block = await waitFor(() => builder.element.querySelector("[data-ability-picks]"), { message: "the Soldier's choices" });
+		const findings = [];
+		expect(measure(findings, "class picks", block).length, "the choices measured").toBeGreaterThan(0);
+		await builder.close();
+
+		const actor = await makeActor("agent", { name: "Layout Veteran", system: { proficiencies: ["rifle", "handgun"] } });
+		const [soldier] = await giveItems(actor, "classes", "Soldier");
+		await actor.update({ "system.advancement": Array.from({ length: 5 }, () => ({ class: soldier.id, vitality: 6, attribute: "" })), "system.xp": 35000 });
+		AgentBuilder.open(actor, { mode: "level" });
+		const level = await builderWindow(windowId(actor, "level"));
+		await redraw(level, () => click(level, "[data-action=goStep][data-step=class]"));
+		const picks = await waitFor(() => level.element.querySelector("[data-ability-picks]"), { message: "Soldier 6's choices" });
+		expect(picks.querySelectorAll("select[data-ability-pick]").length, "Fight On's 3, Weapon Specialist's and its proficiency").toBe(5);
+		expect(measure(findings, "level class picks", picks).length, "the level's choices measured").toBeGreaterThan(0);
+		expect(findings, listed(findings)).toEqual([]);
+		await level.close();
 	}, BUILDING);
 
 	// The feats step with a repeatable feat taken, whose row offers Take again beside its pressed button (M138).

@@ -5,6 +5,7 @@
 	<tbody><tr>{{#each chosen.row}}<td>{{value}}</td>{{/each}}</tr></tbody>
 </table>
 <p><strong>{{localize "spycraft.builder.abilities"}}</strong> {{chosen.abilities}}</p>
+{{#if chosen.pickGroups.length}}{{> spycraft-builder-class-picks}}{{/if}}
 {{#if chosen.core}}
 <div class="spycraft-builder__core">
 	<p><strong>{{localize "spycraft.agent.core" name=chosen.coreAbility}}</strong></p>

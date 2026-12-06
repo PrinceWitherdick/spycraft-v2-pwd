@@ -1,0 +1,176 @@
+/**
+ * The choices a class's abilities ask for (M208): each ability's option slots (Fight On, p51; Perfect Killer, p82), a
+ * cross-class pick's own options (p42), a chosen option's own picks (Hard-Wired's skills, p39) and the ability's own
+ * picks (Weapon Specialist's proficiencies, p51; Field of Expertise's typed focuses, p86). Lifted from the class sheet
+ * so the builder's Class step and the agent's warnings read the same slots. Pure, with no Foundry globals. Page numbers
+ * are PDF page indexes (printed page + 2).
+ *
+ * A choice is `{value, label}` with the option's own label, or `{value, labelKey}` for a skill or proficiency, which
+ * the caller localizes.
+ */
+import { PROFICIENCIES, SKILLS } from "../config.js";
+import { abilityKey, abilityLevels, countPicks, optionSlots, optionsForSlot } from "./classes.js";
+import { crossClassSlots } from "./cross-class.js";
+import { FIELD_SLOTS } from "./expertise.js";
+import { OWN_PICKS, optionPickKey, ownPickCount } from "./feat-rules.js";
+
+/**
+ * @typedef {{value: string, label?: string, labelKey?: string}} PickChoice
+ * @typedef {{slot: number, options: PickChoice[], selected: string, typed?: boolean, labelKey?: string}} PickSlot
+ * @typedef {object} AbilityPicks
+ * @property {number} index        The ability's place in the class's list, which the form's names use.
+ * @property {string} key          abilityKey of its name.
+ * @property {string} name
+ * @property {PickSlot[]} picks    Its option slots.
+ * @property {{label: string, crossIndex: number, picks: PickSlot[]}[]} crossPicks
+ * @property {{label: string, optionKey: string, picks: PickSlot[]}[]} optionPicks
+ * @property {PickSlot[]} ownPicks
+ */
+
+const asChoice = (option) => ({ value: option.key, label: option.label || option.key });
+
+/**
+ * Skills to pick from: a class's own class skills, or any.
+ * @param {string} kind
+ * @param {Iterable<string>} classSkills
+ * @returns {PickChoice[]}
+ */
+const skillChoices = (kind, classSkills) => (kind === "classSkill" ? [...(classSkills ?? [])] : Object.keys(SKILLS))
+	.map((skill) => ({ value: skill, labelKey: `spycraft.skills.${skill}` }));
+
+/**
+ * Every ability's choices at a class level, as the class sheet lists them, whether or not it asks for any.
+ * @param {object} input
+ * @param {object[]} input.abilities The class's ability list (`system.abilities`).
+ * @param {{abilities: string}[]} input.rows The class's table from Level 1.
+ * @param {number} input.classLevel The level held in the class; 0 off an agent.
+ * @param {{ability: string, option: string}[]} [input.picks] What's chosen (`system.picks`).
+ * @param {Iterable<string>} [input.classSkills]
+ * @param {Iterable<string>|null} [input.proficiencies] The proficiencies the holder has; null or empty for any.
+ * @returns {AbilityPicks[]}
+ */
+export function abilityPickParts({ abilities, rows, classLevel, picks = [], classSkills = [], proficiencies = null }) {
+	const levelsOf = new Map(abilityLevels(rows ?? []).map(({ key, levels }) => [key, levels]));
+	// Each ability's latest table entry so far, for the picks its parentheses allow.
+	const latestText = new Map(abilityLevels((rows ?? []).slice(0, classLevel)).map((entry) => [entry.key, entry.text]));
+	const held = proficiencies ? [...proficiencies] : [];
+	return (abilities ?? []).map((ability, index) => {
+		const key = abilityKey(ability.name);
+		const chosen = picks.filter((pick) => pick.ability === key).map((pick) => pick.option);
+		const gainedTimes = (levelsOf.get(key) ?? []).filter((level) => level <= classLevel).length;
+		const slots = optionSlots(ability, gainedTimes, latestText.get(key));
+		// A cross-class pick with options of its own asks for them too (By Any Means' skill, Ph.D.'s, p42), once it's
+		// picked: Ph.D.'s count comes from its table entry, not how often it was taken.
+		const times = countPicks(chosen);
+		const crossPicks = (ability.crossClass ?? []).flatMap((entry, crossIndex) => {
+			const count = times[entry.key] ? crossClassSlots(entry, times[entry.key]) : 0;
+			if (!count) return [];
+			const own = picks.filter((pick) => pick.ability === entry.key).map((pick) => pick.option);
+			return [{ label: entry.label, crossIndex, picks: Array.from({ length: count }, (_, slot) => ({ slot, options: optionsForSlot(entry, own, slot).map(asChoice), selected: own[slot] ?? "" })) }];
+		});
+		// A chosen option's own picks (Hard-Wired's 3 Hacker class skills, p39).
+		const optionPicks = (ability.options ?? []).filter((option) => option.picks?.count > 0 && chosen.includes(option.key)).map((option) => {
+			const own = picks.filter((pick) => pick.ability === optionPickKey(key, option.key)).map((pick) => pick.option);
+			const choices = skillChoices(option.picks.kind, classSkills);
+			return {
+				label: option.label || option.key, optionKey: option.key,
+				picks: Array.from({ length: option.picks.count }, (_, slot) => ({ slot, options: choices, selected: own[slot] ?? "" }))
+			};
+		});
+		// The ability's own picks beside its options (Weapon Specialist's proficiencies, p51; M80): proficiencies the
+		// character holds, or any on a class of its own. Only once the ability is gained, as its options are, since the
+		// form keeps picks only beside those.
+		const ownCount = gainedTimes > 0 ? ownPickCount(ability, chosen) : 0;
+		const ownChoices = ownCount && ability.picks.kind === "proficiency"
+			? (held.length ? held : PROFICIENCIES).map((value) => ({ value, labelKey: `spycraft.proficiencies.${value}` }))
+			: ownCount ? skillChoices(ability.picks.kind, classSkills) : [];
+		const ownChosen = picks.filter((pick) => pick.ability === optionPickKey(key, OWN_PICKS)).map((pick) => pick.option);
+		// Focuses are typed, each slot with a label of its own (Field of Expertise's key skill focus and Profession focus,
+		// p86; M98).
+		const typed = ability.picks?.kind === "focus";
+		const ownPicks = Array.from({ length: ownCount }, (_, slot) => ({
+			slot, options: ownChoices, selected: ownChosen[slot] ?? "",
+			...(typed ? { typed: true, labelKey: `spycraft.expertise.picks.${FIELD_SLOTS[slot] ?? "keyFocus"}` } : {})
+		}));
+		return {
+			index,
+			key,
+			name: ability.name,
+			picks: Array.from({ length: slots }, (_, slot) => ({ slot, options: optionsForSlot(ability, chosen, slot).map(asChoice), selected: chosen[slot] ?? "" })),
+			crossPicks,
+			optionPicks,
+			ownPicks
+		};
+	});
+}
+
+/** Every slot of one ability's choices. */
+const slotsOf = (group) => [...group.picks, ...group.crossPicks.flatMap((entry) => entry.picks), ...group.optionPicks.flatMap((entry) => entry.picks), ...group.ownPicks];
+
+/**
+ * The abilities that ask for a choice at a class level (abilityPickParts, without those that ask for none).
+ * @param {Parameters<typeof abilityPickParts>[0]} input
+ * @returns {AbilityPicks[]}
+ */
+export const abilityPickGroups = (input) => abilityPickParts(input).filter((group) => slotsOf(group).length);
+
+/**
+ * How many of the choices are still open, and the abilities that have any: every slot with nothing chosen, typed
+ * focuses too.
+ * @param {AbilityPicks[]} groups
+ * @returns {{open: number, names: string[]}}
+ */
+export function openAbilityPicks(groups) {
+	let open = 0;
+	const names = [];
+	for (const group of groups ?? []) {
+		const count = slotsOf(group).filter((slot) => !String(slot.selected ?? "").trim()).length;
+		if (!count) continue;
+		open += count;
+		names.push(group.name);
+	}
+	return { open, names };
+}
+
+/**
+ * A class's `picks` from its form's choices, by ability and slot, as the class sheet and the builder name them:
+ * `abilityPicks.<index>.<slot>`, `crossPicks.<crossIndex>.<slot>`, `optionPicks.<index>.<optionKey>.<slot>` and
+ * `ownPicks.<index>.<slot>`.
+ * @param {object[]} stored The class's ability list as stored.
+ * @param {object} values
+ * @param {Record<string, Record<string, string>>} [values.abilityPicks]
+ * @param {Record<string, Record<string, string>>} [values.crossPicks]
+ * @param {Record<string, Record<string, Record<string, string>>>} [values.optionPicks]
+ * @param {Record<string, Record<string, string>>} [values.ownPicks]
+ * @returns {{ability: string, option: string}[]}
+ */
+export function picksFromForm(stored, { abilityPicks = {}, crossPicks = {}, optionPicks = {}, ownPicks = {} } = {}) {
+	const picks = Object.entries(abilityPicks).flatMap(([index, slots]) => {
+		const ability = abilityKey(stored[Number(index)]?.name ?? "");
+		return Object.values(slots ?? {}).filter(Boolean).map((option) => ({ ability, option }));
+	});
+	// A cross-class pick's own options, under its key (p42).
+	const entries = stored.flatMap((ability) => ability.crossClass ?? []);
+	for (const [crossIndex, slots] of Object.entries(crossPicks ?? {})) {
+		const entry = entries[Number(crossIndex)];
+		if (entry) picks.push(...Object.values(slots ?? {}).filter(Boolean).map((option) => ({ ability: entry.key, option })));
+	}
+	// An option's own picks, under the ability's and option's keys (Hard-Wired's skills, p39).
+	for (const [index, byOption] of Object.entries(optionPicks ?? {})) {
+		const ability = abilityKey(stored[Number(index)]?.name ?? "");
+		for (const [option, slots] of Object.entries(byOption ?? {})) {
+			picks.push(...[...new Set(Object.values(slots ?? {}).filter(Boolean))].map((skill) => ({ ability: optionPickKey(ability, option), option: skill })));
+		}
+	}
+	// The ability's own picks, under its key and OWN_PICKS (Weapon Specialist's proficiencies, p51; M80).
+	for (const [index, slots] of Object.entries(ownPicks ?? {})) {
+		const definition = stored[Number(index)];
+		const ability = abilityKey(definition?.name ?? "");
+		// Typed focuses keep their slots, an empty one too, since each slot means its own thing (p86; M98).
+		const values = definition?.picks?.kind === "focus"
+			? Object.entries(slots ?? {}).sort(([a], [b]) => Number(a) - Number(b)).map(([, value]) => String(value ?? "").trim())
+			: [...new Set(Object.values(slots ?? {}).filter(Boolean))];
+		picks.push(...values.map((value) => ({ ability: optionPickKey(ability, OWN_PICKS), option: value })));
+	}
+	return picks;
+}

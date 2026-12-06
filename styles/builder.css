@@ -386,6 +386,19 @@ on its line as the others are, with an arrow after them. */
 	flex: 1 1 8rem;
 }
 
+/* A class ability's choices on the Class step (M208): its name, then a select (or a typed focus) for each slot. */
+.spycraft-builder .spycraft-builder__picks {
+	margin: 0.25rem 0;
+}
+
+.spycraft-builder .spycraft-builder__picks > p {
+	margin: 0 0 0.15rem;
+}
+
+.spycraft-builder .spycraft-builder__picks input[type="text"] {
+	flex: 1 1 8rem;
+}
+
 .spycraft-builder .spycraft-builder__description {
 	font-size: 0.9rem;
 }

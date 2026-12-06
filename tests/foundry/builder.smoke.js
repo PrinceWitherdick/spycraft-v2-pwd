@@ -305,6 +305,20 @@ describe("builder", () => {
 		expect(builder.preview.system.careerLevel).toBe(1);
 		// Career Level 1 takes the vitality die's maximum: d12 + Con (p61).
 		expect(builder.preview.system.vitality.max).toBe(12 + builder.preview.system.attributes.con.mod);
+		// Fight On asks for its choice at Level 1 and blocks until it's made; each choice changes its allowance at once
+		// (p51; M208).
+		expect(blockingKeys(builder)).toContain("spycraft.warnings.abilityPicksOpen");
+		const fightOn = () => find(builder, "[data-ability-picks] select[data-ability-pick]");
+		const { feats: featsBefore, proficiencies: proficienciesBefore } = builder.preview.system.allowances;
+		await redraw(builder, () => change(fightOn(), "proficiencies"));
+		expect(blockingKeys(builder)).not.toContain("spycraft.warnings.abilityPicksOpen");
+		expect(builder.preview.system.allowances.proficiencies.allowed).toBe(proficienciesBefore.allowed + 2);
+		await redraw(builder, () => change(fightOn(), "feat"));
+		expect(builder.preview.system.allowances.feats.allowed).toBe(featsBefore.allowed + 1);
+		expect(builder.preview.system.allowances.proficiencies.allowed).toBe(proficienciesBefore.allowed);
+		expect(builder.draft.items.find((item) => item.type === "class").system.picks).toEqual([{ ability: "fight on", option: "feat" }]);
+		// The choice's names never reach the draft as paths.
+		expect(builder.draft.abilityPicks).toBeUndefined();
 
 		// Step 4: ranks, a focus, a proficiency and the Level 1 contact.
 		await goTo(builder, "skills");
@@ -769,6 +783,23 @@ describe("level mode", () => {
 		expect(levelBlocking(builder)).not.toContain("spycraft.warnings.grantsUnchosen");
 		expect(builder.preview.system.levels[3].classSkills).toContain("bluff");
 		expect(builder.preview.system.levels[2].classSkills).not.toContain("bluff");
+		await builder.close();
+	}, BUILDING);
+
+	it("asks for Fight On's second choice at Soldier 3, keeping the first (p51; M208)", async () => {
+		const { actor, soldier } = await soldierAt(2);
+		await soldier.update({ "system.picks": [{ ability: "fight on", option: "feat" }] });
+		AgentBuilder.open(actor, { mode: "level" });
+		const builder = await levelWindowOf(actor);
+		await goTo(builder, "class");
+		const selects = () => [...builder.element.querySelectorAll("[data-ability-picks] select[data-ability-pick]")];
+		expect(selects().map((select) => select.value)).toEqual(["feat", ""]);
+		expect(levelBlocking(builder)).toContain("spycraft.warnings.abilityPicksOpen");
+		expectClean(builder.element, "level mode's class step with Fight On's choices");
+		await redraw(builder, () => change(selects()[1], "proficiencies"));
+		expect(levelBlocking(builder)).not.toContain("spycraft.warnings.abilityPicksOpen");
+		expect(builder.draft.items.find((item) => item._id === soldier.id).system.picks)
+			.toEqual([{ ability: "fight on", option: "feat" }, { ability: "fight on", option: "proficiencies" }]);
 		await builder.close();
 	}, BUILDING);
 

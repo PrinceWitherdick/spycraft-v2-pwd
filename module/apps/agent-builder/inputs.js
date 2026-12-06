@@ -1,5 +1,6 @@
 import { ageYears, contactMerges, mergedContact, sizeForAge } from "../../rules/creation.js";
 import { withOriginPick } from "../../rules/origin-options.js";
+import { picksFromForm } from "../../rules/ability-picks.js";
 import { internals } from "./internals.js";
 import { setRanks } from "./shared.js";
 import { featShown } from "./feat-sort.js";
@@ -25,6 +26,7 @@ export async function onInputChange(app, event) {
 	if (input.dataset.toggleSet) return toggleSet(app, input);
 	if (input.dataset.contactMerge) return mergeContact(app, input);
 	if (input.dataset.originPick !== undefined) return originPick(app, input);
+	if (input.dataset.abilityPick !== undefined) return abilityPick(app, input);
 	const path = input.name;
 	if (!path) return;
 	let value = input.value;
@@ -44,6 +46,24 @@ export async function onInputChange(app, event) {
 		else foundry.utils.setProperty(draft, path, value);
 		if (path === "startingLevel") applyStartingLevel(draft);
 		if (path === "system.details.age") draft.system.size = sizeForAge(ageYears(draft.system.details.age), draft.system.size);
+	});
+}
+
+/**
+ * A class ability's choice on the Class step (M208): every choice the class's block shows, named as the class sheet
+ * names them, read together into the class's `picks` (module/rules/ability-picks.js), so the names never reach the draft
+ * as paths.
+ * @param {HTMLElement} input
+ */
+function abilityPick(app, input) {
+	const kit = internals(app);
+	const block = input.closest("[data-ability-picks]");
+	const id = block?.dataset.itemId;
+	if (!id) return undefined;
+	const values = foundry.utils.expandObject(Object.fromEntries([...block.querySelectorAll("[data-ability-pick]")].map((field) => [field.name, field.value])));
+	return kit.change((draft) => {
+		const item = draft.items.find((entry) => entry._id === id);
+		if (item) item.system.picks = picksFromForm(item.system.abilities ?? [], values);
 	});
 }
 
