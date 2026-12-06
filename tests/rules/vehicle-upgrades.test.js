@@ -3,7 +3,7 @@ import { readPack } from "../../scripts/files.js";
 import { upgradeEffects } from "../../module/rules/gear-rules.js";
 import { parseQualities } from "../../module/rules/gear-codes.js";
 import {
-	FIRMPOINT_CATEGORIES, boostRolled, boostedVehicle, fuelRangeAfter, gainVehicleQuality, mountWeapons, printedDollars, refuelCost, sizesOverLarge,
+	FIRMPOINT_CATEGORIES, boostRolled, boostedVehicle, fuelLoadsIn, fuelRangeAfter, gainVehicleQuality, mountWeapons, printedDollars, refuelCost, sizesOverLarge,
 	speedAfter, upgradeKey, upgradeMisfit, upgradedVehicle, vehicleGearProblems, vehicleMounts, vehicleUpgradeTerms, vehicleWeaponSpots, workedTime
 } from "../../module/rules/vehicle-upgrades.js";
 
@@ -312,5 +312,19 @@ describe("refuelCost (Table 4.28's fuel row and ∆, p247; M140)", () => {
 	it("reads the fuel upgrade's column the same way", () => {
 		const fuel = { name: "Fuel, 2 full loads", ground: { streetValue: "$10 × range" }, air: { streetValue: "$250 × range" } };
 		expect(vehicleUpgradeTerms(fuel, { vehicleType: "standardGround", size: "M", range: "7" })).toMatchObject({ fuel: true, value: 70 });
+	});
+});
+
+describe("fuelLoadsIn (Table 4.28, p247; M140)", () => {
+	it("reads the fuel upgrade's 2 full loads from its rule", () => {
+		const fuel = UPGRADES.get("fuel-2-full-loads.json");
+		expect(fuelLoadsIn(fuel.system)).toBe(2);
+	});
+
+	it("gives 0 for an upgrade without the rule, or a bad value", () => {
+		expect(fuelLoadsIn({ rules: [{ kind: "effect", key: "speed", value: 5 }] })).toBe(0);
+		expect(fuelLoadsIn({ rules: [{ kind: "effect", key: "fuelLoads", value: -3 }] })).toBe(0);
+		expect(fuelLoadsIn({ rules: [{ kind: "effect", key: "fuelLoads", value: "x" }] })).toBe(0);
+		expect(fuelLoadsIn(null)).toBe(0);
 	});
 });

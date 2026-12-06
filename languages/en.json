@@ -6319,6 +6319,7 @@
       "refuelWaive": "The GC waives it",
       "refuelLedger": "Refuelling {name}",
       "refuelNoPayer": "Refuelling {name} costs {cost}: be its driver, or have the GC waive it.",
+      "refuelFull": "{name}'s tank is already full.",
       "refuelLoad": "a full load from {upgrade} ({left} of {of} left)",
       "refuelPaid": "{cost} from {name}'s cash on hand",
       "refuelWaived": "the {cost} waived by the GC",

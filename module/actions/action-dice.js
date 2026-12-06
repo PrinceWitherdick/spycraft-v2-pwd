@@ -126,12 +126,18 @@ export async function adjustAgentDice(actor, change) {
 }
 
 /**
- * Whose dice a roller spends: an animal partner has none of its own, and spends its holder's (p203; M96). Anyone else
- * spends their own, or the GC's.
+ * Whose dice a roller spends: an animal partner has none of its own, and spends its holder's (p203; M96); a
+ * Doppelganger's copy is the Faceman playing a persona, so it spends the Faceman's (p37; M147). Anyone else spends their
+ * own, or the GC's.
  * @param {Actor|null|undefined} actor
  * @returns {Actor|null|undefined}
  */
 export function diceHolder(actor) {
+	const copyOf = actor?.getFlag?.(SYSTEM_ID, DOPPELGANGER_FLAG)?.holder;
+	if (copyOf) {
+		const faceman = fromUuidSync(copyOf);
+		if (faceman?.type === "agent") return faceman;
+	}
 	const id = actor?.type === "npc" ? actor.system?.partner : "";
 	const holder = id ? game.actors?.get(id) : null;
 	return holder?.type === "agent" ? holder : actor;

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { pickPrice } from "../../module/rules/gear.js";
 import {
 	canAffordPick,
+	raisedStat,
 	redistributeWealth,
 	reserveItemCash,
 	saleStartingPrice,
@@ -69,5 +70,18 @@ describe("Reputation and Net Worth for picks (Table 4.6, p223)", () => {
 		// The book's Kevin: 2 Reputation buys 1 Caliber I pick.
 		expect(canAffordPick(2, pickPrice(1).reputation)).toBe(true);
 		expect(canAffordPick(3, pickPrice(2).reputation)).toBe(false);
+	});
+});
+
+describe("raisedStat (Silver Spoon, Pack Rat, Home Sweet Home, p199)", () => {
+	it("keeps what feats and origins add, up to 10", () => {
+		expect(raisedStat(7)).toBe(7);
+		expect(raisedStat(12)).toBe(10);
+	});
+
+	it("leaves a 0 at 0 and reads a non-number as 0", () => {
+		expect(raisedStat(0)).toBe(0);
+		expect(raisedStat("x")).toBe(0);
+		expect(raisedStat(4.8)).toBe(4);
 	});
 });

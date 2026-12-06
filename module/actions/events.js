@@ -189,8 +189,27 @@ const nowEpochs = () => ({ scene: sceneEpoch(), mission: missionEpoch() });
  */
 export async function logEvent(kind, data) {
 	if (!game.user.isActiveGM) return;
-	const log = getSetting(SETTINGS.eventLog) ?? {};
-	await setSetting(SETTINGS.eventLog, { ...log, [kind]: [...(log[kind] ?? []).slice(-19), { ...data, ...nowEpochs() }] });
+	const entry = { ...data, ...nowEpochs() };
+	await changeEventLog((log) => ({ ...log, [kind]: [...(log[kind] ?? []).slice(-19), entry] }));
+}
+
+/** The event log's writes on this client, each after the one before. */
+let eventLogQueue = Promise.resolve();
+
+/**
+ * Change the event log, one change at a time on this client: each reads the log the one before it wrote, so changes
+ * made together (several prizes arriving in one batch, a blast as they do) all keep.
+ * @param {(log: object) => object|null} change The log as it should be, or null to leave it.
+ * @returns {Promise<object|null>} What was written.
+ */
+function changeEventLog(change) {
+	const run = eventLogQueue.then(async () => {
+		const next = change(getSetting(SETTINGS.eventLog) ?? {});
+		if (next) await setSetting(SETTINGS.eventLog, next);
+		return next;
+	});
+	eventLogQueue = run.catch(() => null);
+	return run;
 }
 
 /**
@@ -199,7 +218,8 @@ export async function logEvent(kind, data) {
  */
 export async function logGear(gear) {
 	if (!game.user.isGM) return;
-	await setSetting(SETTINGS.eventLog, { ...(getSetting(SETTINGS.eventLog) ?? {}), gear: { ...gear, mission: missionEpoch() } });
+	const mission = missionEpoch();
+	await changeEventLog((log) => ({ ...log, gear: { ...gear, mission } }));
 }
 
 /**
@@ -1050,9 +1070,8 @@ async function runawayRam(message, state) {
  */
 async function logResponsibility(actor, scenes) {
 	if (!game.user.isGM) return;
-	const log = getSetting(SETTINGS.eventLog) ?? {};
 	const entry = { actor: actor.uuid, name: actor.name, untilScene: responsibilityUntil(sceneEpoch(), scenes) };
-	await setSetting(SETTINGS.eventLog, { ...log, responsibilities: [...(log.responsibilities ?? []).slice(-19), entry] });
+	await changeEventLog((log) => ({ ...log, responsibilities: [...(log.responsibilities ?? []).slice(-19), entry] }));
 }
 
 /**
@@ -1062,11 +1081,13 @@ async function logResponsibility(actor, scenes) {
  */
 export async function endSceneResponsibilities(ended) {
 	if (!game.user.isGM) return;
-	const log = getSetting(SETTINGS.eventLog) ?? {};
-	const all = log.responsibilities ?? [];
-	const leaving = all.filter((entry) => responsibilityLeaves(entry, Number(ended)));
+	let leaving = [];
+	await changeEventLog((log) => {
+		const all = log.responsibilities ?? [];
+		leaving = all.filter((entry) => responsibilityLeaves(entry, Number(ended)));
+		return leaving.length ? { ...log, responsibilities: all.filter((entry) => !leaving.includes(entry)) } : null;
+	});
 	if (!leaving.length) return;
-	await setSetting(SETTINGS.eventLog, { ...log, responsibilities: all.filter((entry) => !leaving.includes(entry)) });
 	await postNote(null, leaving.map((entry) => t("spycraft.events.responsibility.leaves", { name: fromUuidSync(entry.actor)?.name ?? entry.name })).join(" "), { mode: "gm" });
 }
 

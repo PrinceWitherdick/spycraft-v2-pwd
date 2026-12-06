@@ -6,7 +6,7 @@
  *
  * The abilities come from their compendium classes.
  */
-import { playerAgents } from "../../module/actions/action-dice.js";
+import { diceHolder, gcRuns, playerAgents } from "../../module/actions/action-dice.js";
 import { attackBarOn } from "../../module/actions/attack-bars.js";
 import { useFeatAction } from "../../module/actions/feat-rules.js";
 import { endMission } from "../../module/actions/gear.js";
@@ -154,6 +154,9 @@ describe("m147 class abilities", () => {
 		// It stands on the Faceman's side, whatever side the Baron is on, and isn't one of the team.
 		expect(copy.prototypeToken.disposition).toBe(faceman.prototypeToken.disposition);
 		expect(playerAgents()).not.toContain(copy);
+		// The Faceman plays it, so it spends and gains the Faceman's action dice, never the GC's (p37).
+		expect(diceHolder(copy)).toBe(faceman);
+		expect(gcRuns(copy)).toBe(false);
 		// A token placed for it goes with it.
 		await canvas.scene.createEmbeddedDocuments("Token", [(await copy.getTokenDocument({ x: 700, y: 500 })).toObject()]);
 		await waitFor(() => canvas.scene.tokens.some((token) => token.actorId === copy.id), { message: "the copy's token" });
