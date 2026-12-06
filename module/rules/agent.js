@@ -37,7 +37,7 @@ import {
 import { sizeModifier } from "./combat.js";
 import { SIZE_ORDER } from "./gear-codes.js";
 import { conditionModifiers, losesDexForRanks, vulnerableOnlyFlatFooted, withClimbingFeats } from "./conditions.js";
-import { agingModifiers, checkPointBuy } from "./creation.js";
+import { agingModifiers, checkPointBuy, originFeatTree } from "./creation.js";
 import { drainedLevels, forfeitFeats } from "./drain.js";
 import { permanentLoss } from "./attribute-damage.js";
 import { combatProfile, defenseParts, initiativeParts, injurySpeed, saveParts, skillBonuses, temporaryAttributes } from "./character.js";
@@ -965,6 +965,22 @@ function deriveOnce(input, lapsed) {
 	if (unmetFeats) warnings.push(warning("spycraft.warnings.featPrerequisites", { count: unmetFeats }));
 	const outsideTree = Object.values(featChecks).filter((check) => check.outsideTree).length;
 	if (outsideTree) warnings.push(warning("spycraft.warnings.featOutsideTree", { count: outsideTree }));
+	// A Specialty's open feat ("any Ranged Combat feat") must be of that tree, or of one a campaign quality opens to it
+	// (p22–28, p408–410). It's filled by a held feat marked for it (`choiceTree`), or, with none marked, by any held feat
+	// that fits: agents filled in by hand never mark one. Only once the choices are made; fewer is "feats to choose".
+	if (featsTaken >= feats) {
+		const permanent = owned.filter((feat) => heldAs(feat) === "permanent" && !forfeit.has(feat.id));
+		const wanted = new Map();
+		for (const text of originGrants.feats) {
+			const tree = originFeatTree(text);
+			if (tree) wanted.set(tree, { count: (wanted.get(tree)?.count ?? 0) + 1, name: /^any (.+?) feat$/i.exec(text.trim())[1] });
+		}
+		for (const [tree, { count, name }] of wanted) {
+			const marked = permanent.filter((feat) => feat.choiceTree === tree).length;
+			const filled = marked || permanent.filter((feat) => featFitsChoice(campaign, feat.tree, tree)).length;
+			if (filled < count) warnings.push(warning("spycraft.warnings.originFeatTree", { tree: name }));
+		}
+	}
 	for (const cls of classes) {
 		const source = classOf(cls.id);
 		if (!tierRules(cls.tier).hasPrerequisites || !source.requirements?.length) continue;

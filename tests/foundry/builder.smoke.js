@@ -381,6 +381,21 @@ describe("builder", () => {
 		const trees = [...builder.element.querySelectorAll("[data-feat-row] > td:first-of-type")].map((cell) => cell.textContent.trim());
 		expect(trees).toEqual([...trees].sort((a, b) => a.localeCompare(b)));
 		expect(find(builder, "th[aria-sort=none] [data-sort=name]")).toBeTruthy();
+		// The Specialty's open feat must be a Ranged Combat feat (p26; M208): the allowance filled with others blocks,
+		// and putting a Ranged Combat feat back in one's place clears it.
+		const pressFeat = (name) => redraw(builder, () => find(builder, `[data-feat-row][data-name="${name}"] button`).click());
+		await pressFeat(feat.name);
+		const allowed = builder.preview.system.allowances.feats.allowed;
+		const others = [...builder.element.querySelectorAll("[data-feat-row][data-met=true]")]
+			.filter((entry) => entry.dataset.tree !== "rangedCombat").slice(0, allowed).map((entry) => entry.dataset.name);
+		for (const name of others) await pressFeat(name);
+		expect(builder.preview.system.allowances.feats.taken).toBe(allowed);
+		expect(blockingKeys(builder)).toContain("spycraft.warnings.originFeatTree");
+		await pressFeat(others[0]);
+		await pressFeat(feat.name);
+		expect(blockingKeys(builder)).not.toContain("spycraft.warnings.originFeatTree");
+		for (const name of others.slice(1)) await pressFeat(name);
+		expect(builder.draft.items.filter((item) => item.type === "feat").map((item) => item.name)).toEqual([feat.name]);
 
 		// Step 9: an age in the Old category changes the attributes (Table 1.17).
 		await goTo(builder, "description");

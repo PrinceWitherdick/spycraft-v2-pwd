@@ -277,6 +277,7 @@ export const WARNING_STEPS = Object.freeze({
 	featsOver: "feats",
 	originFeatMissing: "feats",
 	classFeatMissing: "feats",
+	originFeatTree: "feats",
 	interestsOver: "interests",
 	subplotRequired: "subplots",
 	wealthOver: "gear",

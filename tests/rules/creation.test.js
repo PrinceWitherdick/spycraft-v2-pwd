@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { deriveAgent } from "../../module/rules/agent.js";
 import { classFeatCounts } from "../../module/rules/feat-rules.js";
+import { NO_CAMPAIGN } from "../../module/rules/campaign-qualities.js";
 import { contactAllowance, contactGrade } from "../../module/rules/contacts.js";
 import {
 	AGE_CATEGORIES,
@@ -224,6 +225,31 @@ describe("deriveAgent: feats at creation", () => {
 		expect(both.warnings).toContainEqual({ key: "spycraft.warnings.originFeatMissing", data: { names: "Advisor" } });
 		expect(both.warnings).toContainEqual({ key: "spycraft.warnings.classFeatMissing", data: { names: "Gift" } });
 		expect(WARNING_STEPS.classFeatMissing).toBe("feats");
+	});
+
+	describe("a Specialty's 'any' feat is of its tree (p22–28; M208)", () => {
+		const grants = [{ type: "feat", text: "any Ranged Combat feat" }];
+		const ranged = (name, data = {}) => ({ ...feat(name), tree: "rangedCombat", ...data });
+
+		it("warns when no held feat is of the tree", () => {
+			const result = build({ grants, feats: [feat("One"), feat("Two")] });
+			expect(result.warnings).toContainEqual({ key: "spycraft.warnings.originFeatTree", data: { tree: "Ranged Combat" } });
+			expect(WARNING_STEPS.originFeatTree).toBe("feats");
+		});
+
+		it("is filled by a feat of the tree, marked or not", () => {
+			expect(has(build({ grants, feats: [feat("One"), ranged("Aim")] }), "originFeatTree")).toBe(false);
+			expect(has(build({ grants, feats: [feat("One"), ranged("Aim", { choiceTree: "rangedCombat" })] }), "originFeatTree")).toBe(false);
+		});
+
+		it("waits while feats are still to choose", () => {
+			expect(has(build({ grants, feats: [feat("One")] }), "originFeatTree")).toBe(false);
+		});
+
+		it("takes a feat of a tree a campaign quality opens to it (p408–410)", () => {
+			const campaign = { ...NO_CAMPAIGN, featTrees: ["basicCombat"] };
+			expect(has(build({ grants, campaign, feats: [feat("One"), feat("Two")] }), "originFeatTree")).toBe(false);
+		});
 	});
 
 	it("leaves an 'any' feat to its tree", () => {
