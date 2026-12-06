@@ -1782,6 +1782,8 @@ export const ACTION_COUNTS = Object.freeze({
 	statusQuo: { counts: ["standard"], needs: "status quo needs its standard NPCs' count" },
 	// M147: how many non-combatant standard NPCs Crowd Control may order, 10 × the Charisma score (p71).
 	crowd: { counts: ["max"], needs: "crowd control needs its most NPCs" },
+	// M147: Doppelganger's class level, the cap on a persona above the Faceman's career level (p37).
+	doppelganger: { counts: ["level"], needs: "doppelganger needs a level" },
 	// M107: the bonus action dice an action gives (Master Plan's Int modifier, p81), and Forage's stage (p75).
 	bonusDice: { counts: ["count"], needs: "bonus dice need a count" },
 	forage: { counts: ["stage"], needs: "forage needs a stage" },

@@ -5203,10 +5203,9 @@ vehicle models, the item and vehicle sheets, and the attack, event and new turn-
 
 ### M147: Class abilities left as counters (built; smoke tests written, not yet run)
 The eleventh and last milestone from the late November audit: the three class abilities M126 left to the GC on purpose,
-built once Alex said yes (Q1). Pure rules are in `module/rules/class-options.js` (`CROWD_FLAG`, `CROWD_PER_CHA`,
-`crowdLimit`, `crowdTargets`, `crowdRound`, `sameCrowdRound`, `ordersConflict`, `crowdClashes`, `withCrowdOrder`,
+built once Alex said yes (Q1). Pure rules are in `module/rules/class-options.js` (`CROWD_FLAG`, `crowdTargets`, `crowdRound`, `sameCrowdRound`, `ordersConflict`, `crowdClashes`, `withCrowdOrder`,
 `crowdOrderNow`) and the new `module/rules/class-extras.js` (`SWITCHEROO_DC`, `SWITCHEROO_WAIT`, `SWITCHEROO_FETCH`,
-`switcherooWait`, `DOPPELGANGER_FLAG`, `doppelgangerLeaves`, `doppelgangerPlayable`). The Foundry side is in
+`switcherooWait`, `DOPPELGANGER_FLAG`, `doppelgangerLeaves`, `doppelgangerCap`). The Foundry side is in
 `module/actions/class-options.js` (the `crowd` part) and `module/actions/class-extras.js` (the `switcheroo` and
 `doppelganger` parts, the `classExtras` query and End Mission's step). `COUNTERS` in
 `tests/rules/packs/action-rules.test.js` is now empty.

@@ -12,33 +12,13 @@ import { useFeatAction } from "../../module/actions/feat-rules.js";
 import { endMission } from "../../module/actions/gear.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
-import { answerDialog, describe, expect, giveItems, it, makeActor, waitFor } from "./harness.js";
+import { answerDialog, describe, expect, it, makeActor, waitFor } from "./harness.js";
 import {
-	BUY, SLOW, advanceClock, boughtAttributes, clickCard, fillNext, flagOf, linked, newMessage, releaseTargets, rendered, tokenOf, tokensDrawn,
+	BUY, SLOW, actionOf, advanceClock, boughtAttributes, classAgent, clickCard, fillNext, flagOf, linked, newMessage, releaseTargets, rendered, tokenOf, tokensDrawn,
 	viewScene, warnedBy
 } from "./helpers.js";
 
 const { FRIENDLY, HOSTILE } = CONST.TOKEN_DISPOSITIONS;
-
-/**
- * An agent with levels in one compendium class.
- * @param {string} name
- * @param {number} levels
- * @param {object} [data]
- * @returns {Promise<Actor>}
- */
-async function classAgent(name, levels, data = {}) {
-	const agent = await makeActor("agent", { ...linked, ...data });
-	const [cls] = await giveItems(agent, "classes", name);
-	if (cls.system.prerequisites) await cls.update({ "system.prerequisites": "" });
-	await agent.update({ "system.advancement": Array.from({ length: levels }, (_, index) => ({ class: cls.id, vitality: index ? 6 : 0, attribute: "" })) });
-	await waitFor(() => agent.system.careerLevel === levels, { message: `${name} ${levels}` });
-	return agent;
-}
-
-/** The actor's action rule with this key, once their rules hold it. */
-const actionOf = (actor, key) => waitFor(() => actor.system.rules?.find((rule) => rule.kind === "action" && rule.key === key),
-	{ timeout: 20_000, message: `the ${key} action` });
 
 /** Target these characters' tokens, and no one else. */
 async function targetAll(...actors) {

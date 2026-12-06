@@ -2,12 +2,10 @@ import { appendControls, flagState, postNote } from "../chat/cards.js";
 import { t, warn } from "../i18n.js";
 import { askOrRun } from "../queries.js";
 import {
-	DOPPELGANGER_FLAG, SWITCHEROO_DC, SWITCHEROO_FETCH, doppelgangerCap, doppelgangerLeaves, doppelgangerPlayable, switcherooWait
+	DOPPELGANGER_FLAG, SWITCHEROO_DC, SWITCHEROO_FETCH, doppelgangerCap, doppelgangerLeaves, switcherooWait
 } from "../rules/class-extras.js";
-import { classLevels } from "../rules/classes.js";
 import { fieldParts } from "../rules/expertise.js";
 import { spentRecords } from "../rules/feat-uses.js";
-import { BLOWN_FLAG, PERSONA_FLAG } from "../rules/identities.js";
 import { SKILLS } from "../config.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { refuse } from "./check-results.js";
@@ -18,9 +16,9 @@ import { isDoppelgangerCopy } from "./action-dice.js";
 import { WEAPON_FLAG as GADGET_WEAPON_FLAG } from "./gadgets.js";
 import { FITTED_FLAG } from "./readiness.js";
 import { cargoOf } from "./guarding.js";
-import { personasOf } from "./identities.js";
+import { isBlown, personaOf, personasOf } from "./identities.js";
 import { MISSION_END_ORDER, registerMissionEnd } from "./mission-steps.js";
-import { shownName } from "./scene.js";
+import { actingActor, shownName } from "./scene.js";
 
 /**
  * Two class abilities M126 gives handlers (module/rules/class-extras.js):
@@ -178,7 +176,7 @@ async function runSwitcheroo(actor, _rule, { cargo }) {
 async function spotDecoy(state) {
 	const wait = switcherooWait(state.at, game.time.worldTime);
 	if (wait > 0) return warn("spycraft.classAbilities.switcheroo.tooSoon", { cargo: state.cargo, seconds: wait });
-	const examiner = canvas?.tokens?.controlled?.[0]?.actor;
+	const examiner = actingActor();
 	if (!examiner) return warn("spycraft.classAbilities.switcheroo.selectExaminer");
 	return rollSkillCheck(examiner, "analysis", { check: "", attribute: "wis", dc: SWITCHEROO_DC, fresh: true });
 }
@@ -225,7 +223,7 @@ function activateSwitcheroo(message, html) {
  * @returns {Actor|null}
  */
 function personaSource(item) {
-	const from = item.getFlag(SYSTEM_ID, PERSONA_FLAG)?.from;
+	const from = personaOf(item)?.from;
 	const source = from ? fromUuidSync(from) : null;
 	return source instanceof Actor ? source : null;
 }
@@ -244,9 +242,7 @@ async function prepareDoppelganger(actor, rule) {
 	const name = rule.label || rule.text;
 	if (actor.getFlag(SYSTEM_ID, DOPPELGANGER_FLAG)) return refuse("spycraft.classAbilities.doppelganger.copy", { name });
 	if (copiesOf(actor).length) return refuse("spycraft.classAbilities.doppelganger.playing", { name: shownName(actor) });
-	const items = personasOf(actor).filter((item) => doppelgangerPlayable({
-		from: item.getFlag(SYSTEM_ID, PERSONA_FLAG)?.from, sheet: Boolean(personaSource(item)), blown: Boolean(item.getFlag(SYSTEM_ID, BLOWN_FLAG))
-	}));
+	const items = personasOf(actor).filter((item) => personaSource(item) && !isBlown(item));
 	if (!items.length) return refuse("spycraft.classAbilities.doppelganger.none", { name: shownName(actor) });
 	const persona = await chooseItem({ title: name, label: t("spycraft.identities.persona"), items, actor });
 	return persona ? { persona } : false;
@@ -257,26 +253,27 @@ async function prepareDoppelganger(actor, rule) {
  * flagged so End Mission removes it.
  * @param {Actor} holder
  * @param {Actor} source
- * @param {Item} persona
  * @returns {object}
  */
-function copyData(holder, source, persona) {
+function copyData(holder, source) {
 	const data = source.toObject();
 	delete data._id;
 	delete data.folder;
 	delete data._stats;
-	const kept = source.items.filter((item) => !doppelgangerLeaves({
-		type: item.type, pickCategory: item.system?.pickCategory, fitted: Boolean(item.getFlag(SYSTEM_ID, FITTED_FLAG)),
-		gadgetWeapon: Boolean(item.getFlag(SYSTEM_ID, GADGET_WEAPON_FLAG))
-	})).map((item) => item.id);
-	data.items = data.items.filter((item) => kept.includes(item._id));
+	data.items = data.items.filter(({ _id }) => {
+		const item = source.items.get(_id);
+		return !doppelgangerLeaves({
+			type: item.type, pickCategory: item.system?.pickCategory, fitted: Boolean(item.getFlag(SYSTEM_ID, FITTED_FLAG)),
+			gadgetWeapon: Boolean(item.getFlag(SYSTEM_ID, GADGET_WEAPON_FLAG))
+		});
+	});
 	data.name = t("spycraft.classAbilities.doppelganger.copyName", { persona: source.name, name: holder.name });
 	data.ownership = { ...holder.ownership };
 	// The copy is the Faceman's to play, so its tokens stand on the Faceman's side, whatever side the source was on.
 	data.prototypeToken = { ...data.prototypeToken, name: source.name, actorLink: true, disposition: holder.prototypeToken.disposition };
 	data.flags = { ...data.flags, [SYSTEM_ID]: {
 		...data.flags?.[SYSTEM_ID],
-		[DOPPELGANGER_FLAG]: { holder: holder.uuid, from: source.uuid, persona: persona.id, mission: epochs().mission }
+		[DOPPELGANGER_FLAG]: { holder: holder.uuid, from: source.uuid }
 	} };
 	return data;
 }
@@ -289,10 +286,10 @@ function copyData(holder, source, persona) {
 async function removeCopies(copies) {
 	if (!copies.length) return;
 	const ids = new Set(copies.map((copy) => copy.id));
-	for (const scene of game.scenes) {
+	await Promise.all(game.scenes.map((scene) => {
 		const tokens = scene.tokens.filter((token) => ids.has(token.actorId)).map((token) => token.id);
-		if (tokens.length) await scene.deleteEmbeddedDocuments("Token", tokens);
-	}
+		return tokens.length ? scene.deleteEmbeddedDocuments("Token", tokens) : null;
+	}));
 	await Actor.implementation.deleteDocuments([...ids]);
 }
 
@@ -323,19 +320,8 @@ async function answer({ action, actor, persona, copy, message }, { user }) {
 	const item = holder.items.get(persona ?? "");
 	const source = item ? personaSource(item) : null;
 	if (!source || copiesOf(holder).length) return false;
-	const made = await Actor.implementation.create(copyData(holder, source, item));
+	const made = await Actor.implementation.create(copyData(holder, source));
 	return made?.uuid ?? false;
-}
-
-/**
- * The Faceman's level in the class whose ability this is, for the level cap (p37).
- * @param {Actor} actor
- * @returns {number}
- */
-function facemanLevel(actor) {
-	const cls = actor.items.find((item) => item.type === "class"
-		&& (item.system.abilities ?? []).some((ability) => (ability.rules ?? []).some((rule) => rule.key === "doppelganger")));
-	return cls ? classLevels(actor.system.advancement ?? []).get(cls.id) ?? 0 : 0;
 }
 
 /**
@@ -352,12 +338,11 @@ async function runDoppelganger(actor, rule, { persona }) {
 		return warn("spycraft.classAbilities.doppelganger.failed", { name: shownName(actor) });
 	}
 	const source = personaSource(persona);
-	const level = facemanLevel(actor);
 	const lines = [t("spycraft.classAbilities.doppelganger.made", { name: shownName(actor), persona: persona.name })];
 	// Only a target above the Faceman's own career level is capped, and then at their class level (p37).
 	const career = Number(source?.system?.careerLevel) || 0;
 	const own = Number(actor.system.careerLevel) || 0;
-	const cap = doppelgangerCap({ career, own, classLevel: level });
+	const cap = doppelgangerCap({ career, own, classLevel: rule.doppelganger?.level });
 	if (cap) lines.push(t("spycraft.classAbilities.doppelganger.capped", { persona: persona.name, career, own, level: cap }));
 	lines.push(t("spycraft.classAbilities.doppelganger.gc"));
 	await postNote(actor, lines.join(" "), { flags: { [DOPPELGANGER_CARD]: { holder: actor.uuid, copy: copy.uuid } } });

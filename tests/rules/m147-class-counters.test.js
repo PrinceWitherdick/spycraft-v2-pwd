@@ -6,26 +6,22 @@
 import fs from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
-	CROWD_PER_CHA, CROWD_ROUND_SECONDS, crowdClashes, crowdLimit, crowdOrderNow, crowdRound, crowdTargets, ordersConflict, sameCrowdRound,
+	crowdClashes, crowdOrderNow, crowdRound, crowdTargets, ordersConflict, sameCrowdRound,
 	withCrowdOrder
 } from "../../module/rules/class-options.js";
 import {
-	SWITCHEROO_DC, SWITCHEROO_FETCH, SWITCHEROO_WAIT, doppelgangerCap, doppelgangerLeaves, doppelgangerPlayable, switcherooWait
+	SWITCHEROO_DC, SWITCHEROO_FETCH, SWITCHEROO_WAIT, doppelgangerCap, doppelgangerLeaves, switcherooWait
 } from "../../module/rules/class-extras.js";
 import { ACTION_COUNTS, expandSourceRules, resolveSourceRules } from "../../module/rules/feat-rules.js";
+import { TIME_UNITS } from "../../module/rules/time.js";
+
+const ROUND = TIME_UNITS.round;
 
 const ability = (file, id) => JSON.parse(fs.readFileSync(`packs/src/classes/${file}.json`, "utf8")).system.abilities
 	.flatMap((entry) => entry.rules ?? []).find((rule) => rule.id === id);
 
 describe("Crowd Control (p71)", () => {
-	it("reaches 10 × the Charisma score of NPCs", () => {
-		expect(CROWD_PER_CHA).toBe(10);
-		expect(crowdLimit(14)).toBe(140);
-		expect(crowdLimit(0)).toBe(0);
-		expect(crowdLimit("x")).toBe(0);
-	});
-
-	it("works its most NPCs out from the pack rule's formula", () => {
+	it("reaches 10 × the Charisma score of NPCs, from the pack rule's formula", () => {
 		const rule = ability("counter-terrorist", "crowdControl");
 		expect(rule.crowd).toEqual({ max: "10 * @score.cha" });
 		expect(rule.time).toBe("full");
@@ -53,8 +49,8 @@ describe("Crowd Control (p71)", () => {
 		expect(sameCrowdRound({ combat: "c1", round: 4 }, { combat: "c1", round: 4 })).toBe(true);
 		expect(sameCrowdRound({ combat: "c1", round: 4 }, { combat: "c1", round: 5 })).toBe(false);
 		expect(sameCrowdRound({ combat: "c1", round: 4 }, { combat: null, at: 0 })).toBe(false);
-		expect(sameCrowdRound({ combat: null, at: 100 }, { combat: null, at: 100 + CROWD_ROUND_SECONDS - 1 })).toBe(true);
-		expect(sameCrowdRound({ combat: null, at: 100 }, { combat: null, at: 100 + CROWD_ROUND_SECONDS })).toBe(false);
+		expect(sameCrowdRound({ combat: null, at: 100 }, { combat: null, at: 100 + ROUND - 1 })).toBe(true);
+		expect(sameCrowdRound({ combat: null, at: 100 }, { combat: null, at: 100 + ROUND })).toBe(false);
 	});
 
 	it("reads orders worded alike as agreeing, and anything else as conflicting", () => {
@@ -87,9 +83,9 @@ describe("Crowd Control (p71)", () => {
 		const calm = [{ id: "q", by: "Actor.b", text: "Run!", combat: null, at: 100 }];
 		expect(crowdOrderNow(calm, { time: 99 })).toBeNull();
 		expect(crowdOrderNow(calm, { time: 100 })?.id).toBe("q");
-		expect(crowdOrderNow(calm, { time: 100 + 2 * CROWD_ROUND_SECONDS - 1 })?.id).toBe("q");
-		expect(crowdOrderNow(calm, { time: 100 + 2 * CROWD_ROUND_SECONDS })).toBeNull();
-		expect(withCrowdOrder(calm, next, { time: 100 + 2 * CROWD_ROUND_SECONDS }).map((entry) => entry.id)).toEqual(["n"]);
+		expect(crowdOrderNow(calm, { time: 100 + 2 * ROUND - 1 })?.id).toBe("q");
+		expect(crowdOrderNow(calm, { time: 100 + 2 * ROUND })).toBeNull();
+		expect(withCrowdOrder(calm, next, { time: 100 + 2 * ROUND }).map((entry) => entry.id)).toEqual(["n"]);
 	});
 });
 
@@ -112,15 +108,12 @@ describe("The Switcheroo (p85)", () => {
 describe("Doppelganger (p37)", () => {
 	it("is the Faceman's once-a-mission action", () => {
 		const rule = ability("faceman", "doppelganger");
-		expect(rule.doppelganger).toBe(true);
+		expect(rule.doppelganger).toEqual({ level: "@classLevel" });
 		expect(rule.uses.per).toBe("mission");
-	});
-
-	it("plays a 1,000 Faces persona whose character has a sheet, not blown", () => {
-		expect(doppelgangerPlayable({ from: "Actor.a", sheet: true })).toBe(true);
-		expect(doppelgangerPlayable({ from: "Actor.a", sheet: true, blown: true })).toBe(false);
-		expect(doppelgangerPlayable({ from: "Actor.a", sheet: false })).toBe(false);
-		expect(doppelgangerPlayable({ from: null, sheet: true })).toBe(false);
+		expect(ACTION_COUNTS.doppelganger.counts).toEqual(["level"]);
+		const expanded = expandSourceRules([{ ref: "fm", name: "Doppelganger", source: "", context: { classLevel: 14 }, options: [], rules: [rule] }]);
+		const [resolved] = resolveSourceRules(expanded, {});
+		expect(resolved.doppelganger.level).toBe(14);
 	});
 
 	it("leaves implanted gear and gadgets off the copy", () => {

@@ -4,7 +4,7 @@ import { t } from "../i18n.js";
 import { baitEarned } from "../rules/bonus-dice.js";
 import { cardOutcome } from "../rules/check-card.js";
 import {
-	BAIT_PENALTY, CROWD_FLAG, DIPLOMACY_FLAG, ORDERS_FLAG, PLACATED_FLAG, STATUS_QUO_TAGS, cardBaited, crowdClashes, crowdLimit, crowdOrderNow, crowdRound,
+	BAIT_PENALTY, CROWD_FLAG, DIPLOMACY_FLAG, ORDERS_FLAG, PLACATED_FLAG, STATUS_QUO_TAGS, cardBaited, crowdClashes, crowdOrderNow, crowdRound,
 	crowdTargets, diplomacyDc, diplomacyTargets, everyonePlacated, orderAllies, ordersOf, placatedCount, placatedNow, placatedTargets, statusQuoDc,
 	statusQuoReading, statusQuoTargets, withBaited, withCrowdOrder, withOrder, withoutOrder
 } from "../rules/class-options.js";
@@ -16,7 +16,7 @@ import { askText, rollSkillCheck } from "./check.js";
 import { BAITED_FLAG, epochs, refundRuleUses, registerActionPart } from "./feat-rules.js";
 import { registerAttackBar } from "./attack-bars.js";
 import { isOpponent } from "./dramatic.js";
-import { combatantOf } from "./initiative.js";
+import { inCombat } from "./initiative.js";
 import { shownName } from "./scene.js";
 import { documentOf as resolved } from "./vehicle-feats.js";
 
@@ -82,6 +82,28 @@ async function baitFrom(message) {
 	}));
 }
 
+/**
+ * The characters the user targets for an ability that sways NPCs (Status Quo, Diplomatic Solution, Crowd Control),
+ * other than the actor; refused, with `spycraft.classOptions.<key>.npcsOnly`, when one isn't an NPC.
+ * @param {Actor} actor
+ * @param {object} rule
+ * @param {string} key
+ * @returns {Actor[]|false}
+ */
+function targetedNpcs(actor, rule, key) {
+	const targets = [...game.user.targets].map((token) => token.actor).filter((other) => other && other !== actor);
+	if (targets.some((other) => other.type !== "npc")) return refuse(`spycraft.classOptions.${key}.npcsOnly`, { name: rule.label || rule.text });
+	return targets;
+}
+
+/**
+ * What the target rules (module/rules/class-options.js) read of an NPC: whether it's special, and the people a crowd
+ * stands for.
+ * @param {Actor} npc
+ * @returns {{special: boolean, crowd: number}}
+ */
+const standingOf = (npc) => ({ special: npc.system.damageKind === "special", crowd: npc.system.crowd });
+
 /* -------------------------------------------- */
 /*  Status Quo (p69)                             */
 /* -------------------------------------------- */
@@ -93,10 +115,9 @@ async function baitFrom(message) {
  * @returns {{dc: number, names: string[]}|false}
  */
 function prepareStatusQuo(actor, rule) {
-	const targets = [...game.user.targets].map((token) => token.actor).filter((other) => other && other !== actor);
-	if (targets.some((other) => other.type !== "npc")) return refuse("spycraft.classOptions.statusQuo.npcsOnly", { name: rule.label || rule.text });
-	const { problem } = statusQuoTargets(targets.map((other) => ({ special: other.system.damageKind === "special", crowd: other.system.crowd })),
-		Number(rule.statusQuo?.standard) || 1);
+	const targets = targetedNpcs(actor, rule, "statusQuo");
+	if (!targets) return false;
+	const { problem } = statusQuoTargets(targets.map(standingOf), Number(rule.statusQuo?.standard) || 1);
 	if (problem) return refuse(`spycraft.classOptions.statusQuo.${problem}`, { count: Number(rule.statusQuo?.standard) || 1 });
 	return {
 		dc: statusQuoDc(targets.map((other) => other.system.attributes?.wis?.value ?? 0)),
@@ -143,13 +164,13 @@ function statusQuoNotes(state, outcome) {
  * @returns {{dc: number, targets: {uuid: string, name: string, crowd: number}[], minutes: number}|false}
  */
 function prepareDiplomacy(actor, rule) {
-	const targets = [...game.user.targets].map((token) => token.actor).filter((other) => other && other !== actor);
-	if (targets.some((other) => other.type !== "npc")) return refuse("spycraft.classOptions.diplomacy.npcsOnly", { name: rule.label || rule.text });
+	const targets = targetedNpcs(actor, rule, "diplomacy");
+	if (!targets) return false;
 	const kept = actor.getFlag(SYSTEM_ID, DIPLOMACY_FLAG) ?? {};
 	if (kept.scene && String(kept.scene) === epochs().scene) return refuse("spycraft.classOptions.diplomacy.onceScene", { name: rule.label || rule.text });
 	const burned = targets.filter((other) => (kept.burned ?? []).includes(other.uuid));
 	if (burned.length) return refuse("spycraft.classOptions.diplomacy.burned", { names: burned.map(shownName).join(", ") });
-	const { problem, limit } = diplomacyTargets(targets.map((other) => ({ special: other.system.damageKind === "special", crowd: other.system.crowd })), {
+	const { problem, limit } = diplomacyTargets(targets.map(standingOf), {
 		careerLevel: actor.system.careerLevel, chaMod: actor.system.attributes?.cha?.mod
 	});
 	if (problem) return refuse(`spycraft.classOptions.diplomacy.${problem}`, { count: limit });
@@ -260,7 +281,10 @@ function activateDiplomacyEnd(message, html) {
  * The game's moment for crowd orders: the running fight and its round, and the game clock.
  * @returns {{combat: string|null, round: number, time: number}}
  */
-const crowdNow = () => ({ combat: game.combat?.started ? game.combat.id : null, round: game.combat?.started ? game.combat.round : 0, time: game.time.worldTime });
+function crowdNow() {
+	const combat = game.combat?.started ? game.combat : null;
+	return { combat: combat?.id ?? null, round: combat?.round ?? 0, time: game.time.worldTime };
+}
 
 /**
  * The NPCs the user targets for Crowd Control, and the orders. Spends nothing.
@@ -269,12 +293,10 @@ const crowdNow = () => ({ combat: game.combat?.started ? game.combat.id : null, 
  * @returns {Promise<{targets: {uuid: string, name: string}[], text: string, count: number}|false>}
  */
 async function prepareCrowd(actor, rule) {
-	const targets = [...game.user.targets].map((token) => token.actor).filter((other) => other && other !== actor);
-	if (targets.some((other) => other.type !== "npc")) return refuse("spycraft.classOptions.crowd.npcsOnly", { name: rule.label || rule.text });
-	const max = Number.isFinite(Number(rule.crowd?.max)) ? Math.trunc(Number(rule.crowd.max)) : crowdLimit(actor.system.attributes?.cha?.value);
-	const { problem, count } = crowdTargets(targets.map((other) => ({
-		special: other.system.damageKind === "special", crowd: other.system.crowd, fighting: Boolean(combatantOf(other)?.combat?.started)
-	})), max);
+	const targets = targetedNpcs(actor, rule, "crowd");
+	if (!targets) return false;
+	const max = Math.trunc(Number(rule.crowd?.max)) || 0;
+	const { problem, count } = crowdTargets(targets.map((other) => ({ ...standingOf(other), fighting: inCombat(other) })), max);
 	if (problem) return refuse(`spycraft.classOptions.crowd.${problem}`, { count: max });
 	const text = await askText({
 		title: rule.label || rule.text, label: t("spycraft.classOptions.crowd.ask"), hint: t("spycraft.classOptions.crowd.hint"),
@@ -310,14 +332,16 @@ async function crowdFrom(message) {
 	const now = crowdNow();
 	const { targets: _targets, ...entry } = order;
 	const clashed = [];
-	for (const npc of (order.targets ?? []).map(resolved).filter(Boolean)) {
+	const npcs = [...new Set((order.targets ?? []).map(resolved).filter(Boolean))];
+	// Each NPC's orders are its own, so the writes go out together.
+	await Promise.all(npcs.map((npc) => {
 		const kept = npc.getFlag(SYSTEM_ID, CROWD_FLAG) ?? [];
 		const clashes = crowdClashes(kept, entry);
 		const ids = new Set(clashes.map((other) => other.id));
 		const marked = kept.map((other) => (ids.has(other.id) ? { ...other, cancelled: true } : other));
-		await npc.setFlag(SYSTEM_ID, CROWD_FLAG, withCrowdOrder(marked, { ...entry, cancelled: clashes.length > 0 }, now));
 		if (clashes.length) clashed.push({ npc, by: clashes.map((other) => other.byName) });
-	}
+		return npc.setFlag(SYSTEM_ID, CROWD_FLAG, withCrowdOrder(marked, { ...entry, cancelled: clashes.length > 0 }, now));
+	}));
 	if (!clashed.length) return;
 	const others = [...new Set(clashed.flatMap((entry) => entry.by))].join(", ");
 	await postNote(null, t("spycraft.classOptions.crowd.cancelled", { name: order.byName, others, names: clashed.map((entry) => shownName(entry.npc)).join(", ") }));

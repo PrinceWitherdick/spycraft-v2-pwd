@@ -8,14 +8,17 @@
  *   species, special powers and another character's Doppelganger stay the GC's to apply.
  */
 
+import { wholeNumber } from "./modifiers.js";
+import { TIME_UNITS } from "./time.js";
+
 /** The Switcheroo's Analysis (Wis) DC to expose the decoy (p85). */
 export const SWITCHEROO_DC = 15;
 
 /** How long after the Switcheroo is used before the decoy may be exposed, in seconds (p85: 1 minute). */
-export const SWITCHEROO_WAIT = 60;
+export const SWITCHEROO_WAIT = TIME_UNITS.minute;
 
 /** How long fetching the real cargo takes, in seconds (p85: 1 hour). */
-export const SWITCHEROO_FETCH = 3600;
+export const SWITCHEROO_FETCH = TIME_UNITS.hour;
 
 /**
  * How long until a Switcheroo's decoy may be exposed (p85): 0 once a minute of the game clock has passed since it was
@@ -26,7 +29,7 @@ export const SWITCHEROO_FETCH = 3600;
  */
 export const switcherooWait = (at, now) => Math.max(0, SWITCHEROO_WAIT - ((Number(now) || 0) - (Number(at) || 0)));
 
-/** The flag on a Doppelganger's copy of a persona: {holder, from, persona, mission}. */
+/** The flag on a Doppelganger's copy of a persona: {holder, from}, the Faceman's uuid and the source's. */
 export const DOPPELGANGER_FLAG = "doppelganger";
 
 /**
@@ -45,14 +48,6 @@ export const doppelgangerLeaves = (item) => Boolean(item?.fitted || item?.gadget
  * @returns {number} The capped level, or 0 when uncapped.
  */
 export function doppelgangerCap({ career, own, classLevel }) {
-	const level = Math.max(0, Math.trunc(Number(classLevel)) || 0);
+	const level = wholeNumber(classLevel);
 	return level && (Number(career) || 0) > (Number(own) || 0) ? level : 0;
 }
-
-/**
- * Whether a Doppelganger may play this persona (p37): a 1,000 Faces persona made from a character whose sheet is still
- * there to copy, not blown.
- * @param {{from?: string|null, blown?: boolean, sheet?: boolean}} persona
- * @returns {boolean}
- */
-export const doppelgangerPlayable = (persona) => Boolean(persona?.from && persona.sheet && !persona.blown);

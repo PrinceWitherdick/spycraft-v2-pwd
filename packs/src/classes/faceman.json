@@ -622,7 +622,9 @@
 							"per": "mission",
 							"max": "@cell.uses"
 						},
-						"doppelganger": true
+						"doppelganger": {
+							"level": "@classLevel"
+						}
 					}
 				]
 			}

@@ -76,13 +76,13 @@ const ANSWER_TIMEOUT = 120000;
 /* -------------------------------------------- */
 
 /** @param {Item} item @returns {object|null} Its persona flag. */
-const personaOf = (item) => item?.getFlag?.(SYSTEM_ID, PERSONA_FLAG) ?? null;
+export const personaOf = (item) => item?.getFlag?.(SYSTEM_ID, PERSONA_FLAG) ?? null;
 
 /** @param {Item} item @returns {boolean} A cover identity held as an alternate identity. */
 const isPersona = (item) => item?.system?.pickKind === "coverIdentity" && Boolean(personaOf(item)?.flawless);
 
 /** @param {Item} item @returns {boolean} */
-const isBlown = (item) => Boolean(item?.getFlag?.(SYSTEM_ID, BLOWN_FLAG));
+export const isBlown = (item) => Boolean(item?.getFlag?.(SYSTEM_ID, BLOWN_FLAG));
 
 /**
  * A character's alternate identities: their own, and from Level 7 of a teammate's Usual Suspects, the linked ones.

@@ -18,6 +18,10 @@
  *   same NPCs conflicting orders for the same round spend their uses for nothing.
  */
 
+import { wholeNumber } from "./modifiers.js";
+import { TIME_UNITS } from "./time.js";
+import { headCount } from "./vehicles.js";
+
 /** The flag on a Pointman keeping their orders in force (p42). */
 export const ORDERS_FLAG = "orders";
 
@@ -252,33 +256,20 @@ export const everyonePlacated = (opponents) => (opponents ?? []).length > 0 && o
 /** The flag on an NPC holding the crowd orders it was given (p71): [{id, by, byName, text, combat, round, at, cancelled}]. */
 export const CROWD_FLAG = "crowdOrders";
 
-/** How many non-combatant standard NPCs Crowd Control reaches per point of Charisma score (p71). */
-export const CROWD_PER_CHA = 10;
-
-/** A round's length on the game clock, in seconds (p328), which orders given outside a fight are followed within. */
-export const CROWD_ROUND_SECONDS = 6;
-
-/**
- * How many NPCs Crowd Control may order (p71): 10 × the Charisma score.
- * @param {number} cha The Charisma score.
- * @returns {number}
- */
-export const crowdLimit = (cha) => CROWD_PER_CHA * Math.max(0, Math.trunc(Number(cha)) || 0);
-
 /**
  * Whether Crowd Control may order these NPCs (p71): standard NPCs only, none of them fighting, no more than the limit,
  * a crowd counting as the people it stands for.
  * @param {{special: boolean, fighting?: boolean, crowd?: number}[]} targets
- * @param {number} limit From crowdLimit.
+ * @param {number} limit The rule's `crowd.max`: 10 × the Charisma score.
  * @returns {{count: number, problem: ""|"none"|"special"|"fighting"|"many"}}
  */
 export function crowdTargets(targets, limit) {
 	const list = targets ?? [];
-	const count = list.reduce((sum, target) => sum + Math.max(1, Math.trunc(Number(target.crowd)) || 1), 0);
+	const count = list.reduce((sum, target) => sum + headCount(target.crowd), 0);
 	if (!list.length) return { count, problem: "none" };
 	if (list.some((target) => target.special)) return { count, problem: "special" };
 	if (list.some((target) => target.fighting)) return { count, problem: "fighting" };
-	return { count, problem: count > Math.max(0, Math.trunc(Number(limit)) || 0) ? "many" : "" };
+	return { count, problem: count > wholeNumber(limit) ? "many" : "" };
 }
 
 /**
@@ -300,7 +291,7 @@ export const crowdRound = ({ combat = null, round = 0, time }) => (combat
  */
 export function sameCrowdRound(a, b) {
 	if (a?.combat || b?.combat) return a?.combat === b?.combat && Number(a?.round) === Number(b?.round);
-	return Math.abs((Number(a?.at) || 0) - (Number(b?.at) || 0)) < CROWD_ROUND_SECONDS;
+	return Math.abs((Number(a?.at) || 0) - (Number(b?.at) || 0)) < TIME_UNITS.round;
 }
 
 /**
@@ -323,6 +314,17 @@ export const ordersConflict = (a, b) => String(a ?? "").trim().replace(/\s+/g, "
 export const crowdClashes = (kept, order) => (Array.isArray(kept) ? kept : [])
 	.filter((entry) => entry && !entry.cancelled && entry.by !== order.by && sameCrowdRound(entry, order) && ordersConflict(entry.text, order.text));
 
+/** How long, on the game clock, an order given outside a fight stands: the round it's given in, and the next. */
+const CALM_WINDOW = 2 * TIME_UNITS.round;
+
+/**
+ * Seconds of the game clock since an order was given.
+ * @param {{at: number}} entry
+ * @param {number} time The game clock now.
+ * @returns {number}
+ */
+const sinceGiven = (entry, time) => (Number(time) || 0) - (Number(entry.at) || 0);
+
 /**
  * The orders an NPC keeps once a new one is added, those whose round may still come or be clashed with: in a fight, its
  * round not past; outside one, given within the last 2 rounds.
@@ -334,7 +336,7 @@ export const crowdClashes = (kept, order) => (Array.isArray(kept) ? kept : [])
 export function withCrowdOrder(kept, order, now) {
 	const live = (Array.isArray(kept) ? kept : []).filter((entry) => entry && entry.id !== order.id && (entry.combat
 		? entry.combat === now.combat && Number(entry.round) >= (Number(now.round) || 0)
-		: (Number(now.time) || 0) - (Number(entry.at) || 0) < 2 * CROWD_ROUND_SECONDS));
+		: sinceGiven(entry, now.time) < CALM_WINDOW));
 	return [...live, order];
 }
 
@@ -348,6 +350,8 @@ export function withCrowdOrder(kept, order, now) {
 export function crowdOrderNow(kept, now) {
 	const live = (Array.isArray(kept) ? kept : []).filter((entry) => entry && !entry.cancelled);
 	if (now.combat) return live.find((entry) => entry.combat === now.combat && Number(entry.round) === Number(now.round)) ?? null;
-	return live.find((entry) => !entry.combat && (Number(now.time) || 0) - (Number(entry.at) || 0) < 2 * CROWD_ROUND_SECONDS
-		&& (Number(now.time) || 0) >= (Number(entry.at) || 0)) ?? null;
+	return live.find((entry) => {
+		const since = sinceGiven(entry, now.time);
+		return !entry.combat && since >= 0 && since < CALM_WINDOW;
+	}) ?? null;
 }

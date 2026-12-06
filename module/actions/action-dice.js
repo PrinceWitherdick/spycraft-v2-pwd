@@ -420,18 +420,25 @@ export function startingDice(own, threatLevel, teamLevels) {
 export const isDoppelgangerCopy = (actor) => Boolean(actor?.getFlag?.(SYSTEM_ID, DOPPELGANGER_FLAG));
 
 /**
+ * Whether the actor is an agent of the world's own, not a Doppelganger's copy of one.
+ * @param {Actor|null} actor
+ * @returns {boolean}
+ */
+export const worldAgent = (actor) => actor?.type === "agent" && !isDoppelgangerCopy(actor);
+
+/**
  * Whether the actor is one of the team: an agent a player owns, other than a Doppelganger's copy.
  * @param {Actor|null} actor
  * @returns {boolean}
  */
-export const teamAgent = (actor) => actor?.type === "agent" && actor.hasPlayerOwner && !isDoppelgangerCopy(actor);
+export const teamAgent = (actor) => worldAgent(actor) && actor.hasPlayerOwner;
 
 /** @returns {Actor[]} Every agent a player owns, logged in or not: the team. */
 export const playerAgents = () => game.actors.filter(teamAgent);
 
 /** @returns {Actor[]} The agents owned by players who are logged in. */
 export function activeAgents() {
-	return game.actors.filter((actor) => actor.type === "agent" && !isDoppelgangerCopy(actor)
+	return game.actors.filter((actor) => worldAgent(actor)
 		&& game.users.some((user) => user.active && !user.isGM && actor.testUserPermission(user, "OWNER")));
 }
 

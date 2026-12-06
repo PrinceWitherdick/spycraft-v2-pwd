@@ -7105,7 +7105,8 @@ M126 left Crowd Control, the Switcheroo and Doppelganger to the GC; Alex asked f
   people than `max` (`crowdTargets`; a crowd counts its `crowd`), then asks for the orders. `runCrowd` posts the card
   (`crowdCard` flag) with `crowdRound`: the fight's next round, or outside a fight the clock's moment. The active GC's
   `createChatMessage` hook (`crowdFrom`, one card at a time on `crowdQueue`, since each reads an NPC's orders before
-  writing them back) adds the order to each NPC's `crowdOrders` flag (`withCrowdOrder`), and where
+  writing them back) adds the order to each targeted NPC's `crowdOrders` flag (`withCrowdOrder`), the NPCs written
+  together, and where
   `crowdClashes` finds another character's conflicting order for the same round, cancels both on that NPC and posts a
   note. The `crowdOrders` attack bar warns while `crowdOrderNow` holds: the order's round of the fight, or outside one
   the 12 seconds after it was given. Orders worded alike, case and spacing aside, don't conflict (`ordersConflict`).
@@ -7117,15 +7118,17 @@ M126 left Crowd Control, the Switcheroo and Doppelganger to the GC; Alex asked f
   `advanceClockFor` move the clock an hour (left alone in a started fight, as Forage is). With no GC logged in, nothing
   happens but the query's warning.
 - **Doppelganger (Faceman, p37).** The `doppelganger` action part. `prepareDoppelganger` offers the personas whose
-  `from` still resolves to an actor and aren't blown (`doppelgangerPlayable`), and refuses a copy or a Faceman already
+  `from` still resolves to an actor and aren't blown, and refuses a copy or a Faceman already
   playing one. The GC's client answers the `classExtras` query: `copyData` copies the source's whole document without
   the items `doppelgangerLeaves` names (fitted items, gadget picks, Mechanisms and the weapons they make), with the
-  Faceman's ownership, the Faceman's token disposition and a `doppelganger` flag {holder, from, persona, mission}. The
+  Faceman's ownership, the Faceman's token disposition and a `doppelganger` flag {holder, from}. The
   card (`doppelgangerCard`) says when the source's career level is above the Faceman's own, and the class level it's
-  capped at (`doppelgangerCap`; the cap is the GC's to apply), and gives "Stop playing", which deletes the copy and its
-  tokens on every scene through the same query (`removeCopies`). A copy isn't one of the team: `teamAgent` and
-  `playerAgents`/`activeAgents` (`actions/action-dice.js`) leave out anything `isDoppelgangerCopy`, and End Mission
-  leaves copies out of its agents and removes them in its first step (`MISSION_END_ORDER.doppelganger`, 5).
+  capped at (`doppelgangerCap`, from the rule's `doppelganger.level`, `@classLevel` through `ACTION_COUNTS`; the cap
+  is the GC's to apply), and gives "Stop playing", which deletes the copy and its
+  tokens on every scene through the same query (`removeCopies`). A copy isn't one of the team: `worldAgent` (an agent,
+  not `isDoppelgangerCopy`) and `teamAgent` (a world agent a player owns) in `actions/action-dice.js` leave copies out
+  of `playerAgents`/`activeAgents`, End Mission's agents and a player's own agents in the bag. End Mission removes
+  copies in its first step (`MISSION_END_ORDER.doppelganger`, 5).
 - Left to the GC: what the crowd does with its orders, and whether two orders worded differently really conflict;
   where the real cargo was hidden; the level cap, species, special powers and a source's own Doppelganger.
 

@@ -1275,8 +1275,9 @@ describe("layout", () => {
 
 	// What M147 adds: the Switcheroo card's Spot the decoy and Fetch the cargo, and the Doppelganger card's Stop playing.
 	it("the Switcheroo's and Doppelganger's card buttons (M147)", async () => {
-		const { giveItems } = await import("./harness.js");
-		const { cardElement, fillNext, flagOf, linked, newMessage, releaseTargets, rendered, tokenOf, tokensDrawn, viewScene } = await import("./helpers.js");
+		const {
+			actionOf, cardElement, classAgent, fillNext, flagOf, linked, newMessage, releaseTargets, rendered, tokenOf, tokensDrawn, viewScene
+		} = await import("./helpers.js");
 		const { useFeatAction } = await import("../../module/actions/feat-rules.js");
 		const { SYSTEM_ID } = await import("../../module/system-id.js");
 		const findings = [];
@@ -1286,17 +1287,8 @@ describe("layout", () => {
 			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
 			measured += auditLayout(element, { all: true }).length;
 		};
-		const classAgent = async (name, levels) => {
-			const agent = await makeActor("agent", { ...linked, name: `Layout ${name}` });
-			const [cls] = await giveItems(agent, "classes", name);
-			if (cls.system.prerequisites) await cls.update({ "system.prerequisites": "" });
-			await agent.update({ "system.advancement": Array.from({ length: levels }, (_, index) => ({ class: cls.id, vitality: index ? 6 : 0, attribute: "" })) });
-			await waitFor(() => agent.system.careerLevel === levels, { message: `${name} ${levels}` });
-			return agent;
-		};
-		const actionOf = (actor, key) => waitFor(() => actor.system.rules?.find((rule) => rule.kind === "action" && rule.key === key), { timeout: 20_000, message: key });
-		const transporter = await classAgent("Transporter", 10);
-		const faceman = await classAgent("Faceman", 14);
+		const transporter = await classAgent("Transporter", 10, { name: "Layout Transporter" });
+		const faceman = await classAgent("Faceman", 14, { name: "Layout Faceman" });
 		const baron = await makeActor("npc", { ...linked, name: "Layout Baron", system: { category: "special" } });
 		await viewScene([{ actor: transporter, x: 2, y: 2 }, { actor: faceman, x: 4, y: 2 }, { actor: baron, x: 6, y: 2 }]);
 		await tokensDrawn(transporter, faceman, baron);

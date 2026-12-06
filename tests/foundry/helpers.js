@@ -475,6 +475,26 @@ export async function attackFromSheet(agent, weapon, values = {}, isCard = (mess
 /** Actor data for a linked token, so the actor on the map is the world's. */
 export const linked = { prototypeToken: { actorLink: true } };
 
+/**
+ * An agent with a linked token and levels in one compendium class, its prerequisites waived.
+ * @param {string} name
+ * @param {number} levels
+ * @param {object} [data]
+ * @returns {Promise<Actor>}
+ */
+export async function classAgent(name, levels, data = {}) {
+	const agent = await makeActor("agent", { ...linked, ...data });
+	const [cls] = await giveItems(agent, "classes", name);
+	if (cls.system.prerequisites) await cls.update({ "system.prerequisites": "" });
+	await agent.update({ "system.advancement": Array.from({ length: levels }, (_, index) => ({ class: cls.id, vitality: index ? 6 : 0, attribute: "" })) });
+	await waitFor(() => agent.system.careerLevel === levels, { message: `${name} ${levels}` });
+	return agent;
+}
+
+/** The actor's action rule with this key, once their rules hold it. */
+export const actionOf = (actor, key) => waitFor(() => actor.system.rules?.find((rule) => rule.kind === "action" && rule.key === key),
+	{ timeout: 20_000, message: `the ${key} action` });
+
 /** An agent's Spending Cash of 10: $10,000 on hand, enough for the Project Investments a Repair or Optimize check pays (M140). */
 export const FUNDED = { system: { wealth: { spendingCash: 10 } } };
 
