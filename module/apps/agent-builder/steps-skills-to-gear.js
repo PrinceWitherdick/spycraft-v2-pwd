@@ -2,7 +2,7 @@ import { AGENT_LOOKS, FEAT_TREES, FOCUS_KINDS, FOCUS_OPTIONS, ORIGIN_TYPES, PROF
 import { featChoiceContext } from "../../sheets/feat-pick-options.js";
 import { signed, t } from "../../i18n.js";
 import { focusKindOrder } from "../../rules/focus-kinds.js";
-import { HEIGHT_WEIGHT, RANDOM_AGE, ageCategory, ageYears, contactMerges, originFeatTree } from "../../rules/creation.js";
+import { HEIGHT_WEIGHT, RANDOM_AGE, ageCategory, ageYears, contactMerges, openOriginTrees, originFeatChoices, originFeatTree } from "../../rules/creation.js";
 import { PERSONAL_SOURCES, possessionFit, possessionRoom } from "../../rules/gear.js";
 import { anotherButton, heldByKey, heldKey, pickButton } from "../../rules/gear-picker.js";
 import { SIZE_ORDER } from "../../rules/gear-codes.js";
@@ -178,6 +178,9 @@ export async function featsContext(app) {
 	const open = bonus.filter((slot) => slot.taken < slot.count);
 	// A slot's trees take a feat as the agent's derived checks do: a quality may open more trees (featFitsChoice).
 	const campaign = activeCampaign();
+	// The Specialty's "any … feat" choices and how many the feats taken fill, as the agent's warning counts them.
+	const originChoices = originFeatChoices(system.origin.feats, owned.map((feat) => feat.system), campaign);
+	const treeSeen = new Map();
 	// Each tree's facts and open boost, worked out once for the whole catalog.
 	const trees = new Map();
 	const forTree = (tree) => {
@@ -202,7 +205,7 @@ export async function featsContext(app) {
 	const onShownRow = new Set(treeView ? [] : catalog.filter((entry) => entry.heldId && !entry.hidden).map((entry) => entry.heldId));
 	return {
 		treeView,
-		featTree: treeView ? await featTreeStep(app, catalog, open, slotTrees(app, open, campaign, owned)) : null,
+		featTree: treeView ? await featTreeStep(app, catalog, open, slotTrees(open, campaign, originChoices)) : null,
 		featLine: t("spycraft.agent.taken", system.allowances.feats),
 		// Temporary feats may be held on top of the choices, as the rules' own warning allows.
 		featsOver: system.allowances.feats.taken > system.allowances.feats.allowed + system.allowances.feats.temporary,
@@ -215,10 +218,12 @@ export async function featsContext(app) {
 		originFeats: system.origin.feats.map((text) => {
 			const tree = originFeatTree(text);
 			const entry = tree ? null : kit.catalog.featsByName.get(text.toLowerCase());
+			// The tree's choices fill in order: as many as the feats held fill (originFeatChoices).
+			const nth = tree ? (treeSeen.set(tree, (treeSeen.get(tree) ?? 0) + 1), treeSeen.get(tree)) : 0;
 			return {
 				text,
 				tree: tree && featTreeLabel(tree),
-				filled: tree ? owned.some((feat) => feat.system.choiceTree === tree) : ownedIds.has(text.toLowerCase()),
+				filled: tree ? nth <= (originChoices.find((choice) => choice.tree === tree)?.filled ?? 0) : ownedIds.has(text.toLowerCase()),
 				heldId: tree ? "" : ownedIds.get(text.toLowerCase()) ?? "",
 				uuid: entry?.uuid ?? ""
 			};
@@ -263,16 +268,14 @@ function featFields(app, feat) {
 
 /**
  * The trees an open pick can take a feat from: a class bonus feat slot not yet filled (a campaign quality may open
- * more trees, featFitsChoice), or the Specialty's feat of a tree not yet chosen (p22–28, p38).
- * @param {object} app
+ * more trees, featFitsChoice), or the Specialty's feat of a tree not yet filled (p22–28, p38).
  * @param {object[]} open The class bonus feat slots still open.
  * @param {object} campaign
- * @param {object[]} owned The draft's feats.
+ * @param {ReturnType<typeof originFeatChoices>} originChoices The Specialty's feat choices (originFeatChoices).
  * @returns {string[]}
  */
-function slotTrees(app, open, campaign, owned) {
-	const filled = new Set(owned.map((feat) => feat.system.choiceTree).filter(Boolean));
-	const origin = app.preview.system.origin.feats.map(originFeatTree).filter((tree) => tree && !filled.has(tree));
+function slotTrees(open, campaign, originChoices) {
+	const origin = openOriginTrees(originChoices);
 	return FEAT_TREES.filter((tree) => origin.includes(tree) || open.some((slot) => slot.trees.some((key) => featFitsChoice(campaign, tree, key))));
 }
 

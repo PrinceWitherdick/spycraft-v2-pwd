@@ -292,15 +292,17 @@ const TITLE_SMALL_WORDS = new Set(["a", "an", "and", "at", "by", "for", "in", "o
  */
 export function abilityTitle(entry) {
 	const text = String(entry ?? "");
+	// The first word and the last are found once: the last is followed by nothing but a stage numeral, uses or a
+	// bracketed note, so those are blanked out first.
+	const blank = (match) => " ".repeat(match.length);
+	const plain = text.replace(/\([^)]*\)/g, blank).replace(/\d+\/\p{L}+/gu, blank).replace(/\b[IVX]+\b/g, blank);
+	const first = text.search(/\p{L}/u);
+	const last = Math.max(-1, ...[...plain.matchAll(/\p{L}/gu)].map((match) => match.index));
 	return text.replace(/\([^)]*\)|[^()]+/g, (part, at) => (part.startsWith("(")
 		? part
 		: part.replace(/(^|[\s\-–])([“"'‘’]*)(\p{Ll})(\p{L}*)/gu, (match, before, quote, letter, rest, offset) => {
-			// Neither the first word nor the last, as the packs' names have it ("Fight On"): the last is followed by
-			// nothing but a stage numeral, uses or a bracketed note.
 			const start = at + offset + before.length;
-			const after = text.slice(start + quote.length + 1 + rest.length).replace(/\([^)]*\)/g, "").replace(/\d+\/\p{L}+/gu, "")
-				.replace(/\b[IVX]+\b/g, "");
-			const inside = /\p{L}/u.test(text.slice(0, start)) && /\p{L}/u.test(after);
+			const inside = start > first && start + quote.length + 1 + rest.length <= last;
 			const small = inside && before.trim() === "" && !quote && TITLE_SMALL_WORDS.has(letter + rest);
 			return small ? match : `${before}${quote}${letter.toUpperCase()}${rest}`;
 		})));

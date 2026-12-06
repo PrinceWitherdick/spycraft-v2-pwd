@@ -1,13 +1,14 @@
 import { ATTRIBUTES, SKILLS } from "../../config.js";
 import { fillCreation } from "../../actions/archetypes.js";
 import { archetypeByKey } from "../../archetypes/index.js";
+import { activeCampaign } from "../../actions/campaign.js";
 import { rollVitality } from "../../actions/campaign-play.js";
 import { askText } from "../../actions/check.js";
 import { t } from "../../i18n.js";
 import { namedFeatOption } from "../../rules/agent.js";
 import { toggleChip } from "../../rules/catalog.js";
 import { tierRules } from "../../rules/classes.js";
-import { HEIGHT_DICE, WEIGHT_DICE, heightAndWeight, mergedContact, originFeatTree, sizeForAge } from "../../rules/creation.js";
+import { HEIGHT_DICE, WEIGHT_DICE, heightAndWeight, mergedContact, openOriginTrees, originFeatChoices, sizeForAge } from "../../rules/creation.js";
 import { PERSONAL_SOURCES, PICKED_TYPES } from "../../rules/gear.js";
 import { namedFocus } from "../../rules/grants.js";
 import { markChips } from "../catalog-filters.js";
@@ -217,8 +218,8 @@ export async function onAddFeat(_event, target) {
 	const kit = internals(this);
 	const data = await kit.sourceItem(target.dataset.uuid);
 	if (data?.type !== "feat") return;
-	const filled = new Set(draftItems(this, "feat").map((feat) => feat.system.choiceTree).filter(Boolean));
-	const open = this.preview.system.origin.feats.map(originFeatTree).filter((tree) => tree && !filled.has(tree));
+	const owned = draftItems(this, "feat").map((feat) => feat.system);
+	const open = openOriginTrees(originFeatChoices(this.preview.system.origin.feats, owned, activeCampaign()));
 	if (open.includes(data.system.tree)) data.system.choiceTree = data.system.tree;
 	// A feat a class ability names for an option takes it (CSI's Examiner, p72).
 	const option = namedFeatOption(this.preview.system.allowances.feats.options, data);

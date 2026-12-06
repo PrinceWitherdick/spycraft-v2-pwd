@@ -22,7 +22,7 @@ import { signed, t } from "../i18n.js";
 import { bookTable, bookTextFor } from "../importer/book-text.js";
 import { weaponKindArt } from "../importer/book-art.js";
 import { AMMO_KINDS, AMMO_LOADS, chosenAmmo, stockpileReloads } from "../rules/ammo.js";
-import { CLASS_TABLE_NUMBERS, abilityKey, abilityLevels, blankClassRow, maxClassLevel } from "../rules/classes.js";
+import { CLASS_TABLE_NUMBERS, abilityKey, blankClassRow, maxClassLevel } from "../rules/classes.js";
 import { AMMO_PAYMENTS, ARMOR_TYPES, PICK_MODES, VEHICLE_RELOAD, vehicleReloadValue } from "../rules/gear.js";
 import { SIZE_ORDER } from "../rules/gear-codes.js";
 import { extremeChoices, isOpenGrant, tieTarget } from "../rules/grants.js";
@@ -39,7 +39,7 @@ import { EditModeMixin } from "./edit-mode.js";
 import { featTreeLabel } from "./feat-labels.js";
 import { featChoiceContext } from "./feat-pick-options.js";
 import { localizedPickParts } from "./ability-pick-labels.js";
-import { abilityPickParts, picksFromForm } from "../rules/ability-picks.js";
+import { abilityPickParts, classPickInput, picksFromForm } from "../rules/ability-picks.js";
 import { chosenLabel, classFacts, contactFacts, featFacts, fittedTo, gearFacts, ownedFacts, subplotFacts } from "./item-facts.js";
 import { strategyCardContext, strategyTexts } from "../apps/strategy-card.js";
 import { FeatTreeApp } from "../apps/FeatTreeApp.js";
@@ -701,20 +701,14 @@ export class SpycraftItemSheet extends EditModeMixin(HandlebarsApplicationMixin(
 	/** Each ability's description, with the class levels whose table entries name it. */
 	async #abilitiesContext() {
 		const system = this.item.system;
-		const levelsOf = new Map(abilityLevels(system.rows).map(({ key, levels }) => [key, levels]));
 		const core = abilityKey(system.coreAbility);
 		const { enrichHTML } = foundry.applications.ux.TextEditor.implementation;
 		// On an agent, an ability with options asks for one each time it was gained (module/rules/ability-picks.js).
 		const classLevel = this.item.parent?.system.classes?.find((entry) => entry.id === this.item.id)?.level ?? 0;
 		const careerLevel = this.item.parent?.system.careerLevel ?? 1;
-		const parts = localizedPickParts(abilityPickParts({
-			abilities: system.abilities, rows: system.rows, classLevel, picks: system.picks, classSkills: system.classSkills,
-			proficiencies: this.item.parent?.system.proficiencies ?? null
-		}));
+		const parts = localizedPickParts(abilityPickParts(classPickInput(system, classLevel, this.item.parent?.system.proficiencies ?? null)));
 		return Promise.all(system.abilities.map(async (ability, index) => {
-			const key = abilityKey(ability.name);
-			const levels = levelsOf.get(key) ?? [];
-			const { picks, crossPicks, optionPicks, ownPicks } = parts[index];
+			const { key, levels, picks, crossPicks, optionPicks, ownPicks } = parts[index];
 			return {
 				...ability,
 				index,

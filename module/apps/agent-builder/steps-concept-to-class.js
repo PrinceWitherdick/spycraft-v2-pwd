@@ -5,7 +5,7 @@ import { activeCampaign } from "../../actions/campaign.js";
 import { signed, t } from "../../i18n.js";
 import { ARCHETYPE_LEVELS } from "../../rules/archetypes.js";
 import { abilityKey, abilityTitles, givesAbility, tierRules } from "../../rules/classes.js";
-import { heldPickGroups } from "../../rules/ability-picks.js";
+import { classPickInput, heldPickGroups } from "../../rules/ability-picks.js";
 import { localizedPickParts } from "../../sheets/ability-pick-labels.js";
 import { pointBuyCost } from "../../rules/core-tables.js";
 import { STARTING_LEVELS } from "../../rules/creation.js";
@@ -227,11 +227,8 @@ function abilityLine(app, item, cell) {
  * @returns {object[]}
  */
 function pickGroupsOf(app, item, classLevel) {
-	const system = item.system;
-	return localizedPickParts(heldPickGroups({
-		abilities: system.abilities, rows: system.rows, classLevel, picks: system.picks, classSkills: system.classSkills,
-		proficiencies: app.preview.system.proficiencies ?? null
-	}, (previewClass(app, item.id)?.abilities ?? []).map((ability) => ability.key)));
+	return localizedPickParts(heldPickGroups(classPickInput(item.system, classLevel, app.preview.system.proficiencies ?? null),
+		(previewClass(app, item.id)?.abilities ?? []).map((ability) => ability.key)));
 }
 
 /**

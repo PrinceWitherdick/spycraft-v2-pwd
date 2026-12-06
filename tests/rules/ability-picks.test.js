@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { abilityPickGroups, abilityPickParts, heldPickGroups, openAbilityPicks, picksFromForm } from "../../module/rules/ability-picks.js";
+import { abilityPickParts, classPickInput, heldPickGroups, openAbilityPicks, picksFromForm } from "../../module/rules/ability-picks.js";
 
 const CLASSES = fileURLToPath(new URL("../../packs/src/classes/", import.meta.url));
 const classDoc = (file) => JSON.parse(readFileSync(`${CLASSES}${file}.json`, "utf8")).system;
@@ -12,7 +12,7 @@ const classDoc = (file) => JSON.parse(readFileSync(`${CLASSES}${file}.json`, "ut
 /** A class's choices at a class level, with what's picked. */
 const groups = (file, classLevel, picks = [], extra = {}) => {
 	const system = classDoc(file);
-	return abilityPickGroups({ abilities: system.abilities, rows: system.table, classLevel, picks, classSkills: system.classSkills, ...extra });
+	return heldPickGroups({ ...classPickInput({ ...system, picks }, classLevel), ...extra });
 };
 const named = (list, name) => list.find((group) => group.name === name);
 
@@ -55,6 +55,9 @@ describe("the Soldier's Fight On (p51)", () => {
 		expect(heldPickGroups(input, ["fight on"]).map((group) => group.name)).toEqual(["Fight On"]);
 		expect(heldPickGroups(input, ["accurate"])).toEqual([]);
 		expect(abilityPickParts({ abilities: classDoc("soldier").abilities, rows: classDoc("soldier").table, classLevel: 1 }).length).toBe(classDoc("soldier").abilities.length);
+		// Only the abilities held are built; each part carries its key and the levels it comes at.
+		const only = abilityPickParts({ ...input, only: new Set(["fight on"]) });
+		expect(only).toEqual([expect.objectContaining({ key: "fight on", name: "Fight On", levels: expect.arrayContaining([1]) })]);
 	});
 });
 

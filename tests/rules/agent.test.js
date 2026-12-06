@@ -795,3 +795,16 @@ describe("deriveAgent: the stance held (p180, p186)", () => {
 		expect(outside.featEffects.shareOpponentSquare).toBeUndefined();
 	});
 });
+
+describe("deriveAgent: Weapon Focus's forte (p178; M209)", () => {
+	const focus = (pick) => ({
+		id: `wf-${pick}`, name: "Weapon Focus", tree: "basicCombat", requirements: parsePrerequisites(""), waived: false, choiceTree: "", grants: [], pick,
+		rules: [{ id: "forte", kind: "effect", key: "proficiencyFortes", value: ["@pick"] }]
+	});
+
+	it("holds the picked proficiency's forte beside the origin's", () => {
+		const result = agent({ proficiencies: ["rifle"], feats: [focus("rifle")] });
+		expect(result.proficiencyGrants.fortes).toEqual(["rifle"]);
+		expect(result.proficiencyGrants.held).toEqual(agent({ proficiencies: ["rifle"] }).proficiencyGrants.held);
+	});
+});

@@ -5,40 +5,22 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { assembleAttack } from "../../../module/rules/combat.js";
 import { matchWhen } from "../../../module/rules/feat-conditions.js";
-import { heldFeats, sourceRules } from "../../../module/rules/feat-rules.js";
+import { effectsOf, rulesOf } from "./feat-data.js";
 
 const FEATS = fileURLToPath(new URL("../../../packs/src/feats/", import.meta.url));
 const featDoc = (file) => JSON.parse(readFileSync(`${FEATS}${file}.json`, "utf8"));
 
-/** A held feat's attack modifiers that reach this weapon, as play names them. */
-function featModifiers(file, pick, weapon) {
-	const doc = featDoc(file);
-	const rules = sourceRules(heldFeats([{ id: file, name: doc.name, grants: doc.system.grants, rules: doc.system.rules, pick }]));
-	return rules.filter((rule) => rule.kind === "modifier" && rule.roll === "attack" && matchWhen(rule.when, { weapon }) !== false)
-		.map((rule) => ({ label: "feat", name: rule.name, ...(rule.type ? { type: rule.type } : {}), value: rule.value }));
-}
-
 describe("Weapon Focus's forte (p178; the forte, p30)", () => {
-	const rifle = { kind: "firearm", proficiency: "rifle", hands: 2, ranged: true };
-	const pistol = { kind: "firearm", proficiency: "handgun", hands: 1, ranged: true };
-	const attack = (forte, feats) => assembleAttack({ base: 0, attributeMod: 0, basics: { trained: true, penalty: 0 }, kind: "firearm", options: { forte, feats } });
-
-	it("doesn't stack with the same forte held from the proficiency", () => {
-		const result = attack(1, featModifiers("weapon-focus", "rifle", rifle));
-		expect(result.bonus).toBe(1);
-		expect(result.modifiers.filter((modifier) => modifier.applied)).toHaveLength(1);
+	it("gives the picked proficiency's forte, held as any other forte", () => {
+		expect(effectsOf(rulesOf(["weapon-focus"], { picks: { "weapon-focus": "handgun" } }), "actor", {}).proficiencyFortes).toEqual(["handgun"]);
+		const two = [...rulesOf(["weapon-focus"], { picks: { "weapon-focus": "handgun" } }), ...rulesOf(["weapon-focus"], { picks: { "weapon-focus": "rifle" } })];
+		expect(effectsOf(two, "actor", {}).proficiencyFortes, "taken again for another proficiency").toEqual(["handgun", "rifle"]);
 	});
 
-	it("gives +1, under its own name, where the forte isn't held otherwise", () => {
-		const result = attack(0, featModifiers("weapon-focus", "handgun", pistol));
-		expect(result.bonus).toBe(1);
-		expect(result.modifiers).toEqual([expect.objectContaining({ name: "Weapon Focus", type: "forte", applied: true })]);
-	});
-
-	it("reaches only the picked proficiency's weapons", () => {
-		expect(featModifiers("weapon-focus", "handgun", rifle)).toEqual([]);
+	it("adds no attack modifier of its own, so it can't stack with the same forte", () => {
+		const rules = rulesOf(["weapon-focus"], { picks: { "weapon-focus": "rifle" } });
+		expect(rules.filter((rule) => rule.kind === "modifier")).toEqual([]);
 	});
 
 	it("may not pick Unarmed", () => {

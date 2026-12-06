@@ -1177,6 +1177,9 @@ export const EFFECTS = Object.freeze({
 	// The weapon proficiencies whose Build, Modify and Repair checks are 10 easier, never under DC 5 (Weapon Focus,
 	// p178). Read by module/actions/workshop.js weaponFocusDc.
 	weaponWorkFocus: { scope: "actor", merge: "set" },
+	// The weapon proficiencies whose forte a feat gives (Weapon Focus, p178): held as the origin's are
+	// (module/rules/agent.js proficiencyGrants), so every attack and the sheet's forte tick read one set.
+	proficiencyFortes: { scope: "actor", merge: "set" },
 	// What the Complexity a check's time is read at on Table 2.8 moves by (Breakdown's −10 on Disable, p78). Read by
 	// module/actions/check.js.
 	timeComplexity: { scope: "check", merge: "sum" },

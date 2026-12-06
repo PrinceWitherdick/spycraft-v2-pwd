@@ -118,6 +118,15 @@ describe("feats", () => {
 		expect(loose.pickExclude).toEqual(["unarmed"]);
 		expectClean(sheet.element, "the feat's sheet");
 	});
+
+	it("gives Weapon Focus's proficiency its forte, held as the origin's are (p178; M209)", async () => {
+		const agent = await makeActor("agent", { system: { proficiencies: ["handgun"] } });
+		const [feat] = await giveFeats(agent, ["Weapon Focus"]);
+		await feat.update({ "system.pick": "handgun" });
+		await waitFor(() => agent.system.proficiencyFortes.has("handgun"), { message: "the forte" });
+		expect(agent.system.proficiencyGrants.fortes).toContain("handgun");
+		expect(agent._source.system.proficiencyFortes, "nothing written to the agent").toEqual([]);
+	});
 });
 
 describe("feat stances, tricks, hits, reactions and actions", () => {

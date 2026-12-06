@@ -1,7 +1,7 @@
 /**
  * M209, phase 6.1: what every attack with a weapon starts from, for the sheets' weapon rows: the rules asked only about
  * the weapon (weaponRuleParts), put together by the roll's own assembleAttack, as standingAttack does. The Sniper's rules
- * come from the class pack, Weapon Focus's from the feat pack. Page numbers are PDF pages.
+ * come from the class pack. Page numbers are PDF pages.
  */
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 import { abilityLevels } from "../../module/rules/classes.js";
 import { formatRanges } from "../../module/rules/checks.js";
 import { assembleAttack } from "../../module/rules/combat.js";
-import { abilitySource, heldAbilities, heldFeats, sourceRules, weaponDescriptor, weaponOnlyRule, weaponRuleParts } from "../../module/rules/feat-rules.js";
+import { abilitySource, heldAbilities, sourceRules, weaponDescriptor, weaponOnlyRule, weaponRuleParts } from "../../module/rules/feat-rules.js";
 
 const PACKS = fileURLToPath(new URL("../../packs/src/", import.meta.url));
 const doc = (path) => JSON.parse(readFileSync(`${PACKS}${path}.json`, "utf8"));
@@ -23,12 +23,6 @@ function sniperRules(level) {
 	const oneShot = sourceRules([abilitySource("ability:s:perfect killer", perfectKiller, { options: ["oneShot"], numeral: 1, classLevel: level, gained: 1, cell: {}, optionCount: {} })])
 		.filter((rule) => rule.id === "oneShot");
 	return [...magicTouch, ...oneShot];
-}
-
-/** Weapon Focus held with a pick (p178). */
-function weaponFocus(pick) {
-	const feat = doc("feats/weapon-focus");
-	return sourceRules(heldFeats([{ id: "wf", name: feat.name, grants: feat.system.grants, rules: feat.system.rules, pick }]));
 }
 
 const boltAction = { ...weaponDescriptor({ category: "boltActionRifle", hands: 2 }, { name: "Bolt-action rifle" }), readied: true, trained: true };
@@ -72,12 +66,6 @@ describe("weaponRuleParts with assembleAttack (p30, p82, p178, p301)", () => {
 	it("leaves a pistol at the bare numbers", () => {
 		const result = standingAttack({ bonus: 10, rules: sniperRules(9), weapon: pistol, error: 1, threat: 20 });
 		expect(result).toMatchObject({ bonus: 10, error: 1, threat: 20 });
-	});
-
-	it("counts Weapon Focus's forte once beside the same forte (p178)", () => {
-		expect(standingAttack({ bonus: 5, forte: 1, rules: weaponFocus("rifle"), weapon: boltAction }).bonus).toBe(6);
-		expect(standingAttack({ bonus: 5, forte: 0, rules: weaponFocus("rifle"), weapon: boltAction }).bonus).toBe(6);
-		expect(standingAttack({ bonus: 5, forte: 0, rules: weaponFocus("rifle"), weapon: pistol }).bonus).toBe(5);
 	});
 
 	it("leaves out a rule that needs a flat-footed target (Surprise Shot, p82)", () => {

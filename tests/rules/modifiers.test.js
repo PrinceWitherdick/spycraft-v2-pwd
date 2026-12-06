@@ -9,8 +9,7 @@ describe("MODIFIER_TYPES (p98)", () => {
 			gear: { min: -4, max: 4 },
 			morale: { min: -4, max: 4 },
 			size: { min: -Infinity, max: Infinity },
-			synergy: { min: -5, max: 5 },
-			forte: { min: 0, max: 1 }
+			synergy: { min: -5, max: 5 }
 		});
 		expect(Object.isFrozen(MODIFIER_TYPES)).toBe(true);
 	});

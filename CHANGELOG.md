@@ -18,18 +18,20 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
   builds like any other: their approval mark is cleared when the GC opens the world, and the old whispers about them
   have no buttons.
 - Fixes from a Level 20 agent built and played by hand (M209): the Sniper's Magic Touch adds its +1 and +2 to attacks;
-  Weapon Focus's forte doesn't add to the same forte held already, and offers only the proficiencies the agent has,
-  never Unarmed; Combat Instincts strikes back only at an adjacent attacker. The builder's Class step asks for each
+  Weapon Focus gives its proficiency's forte, which the sheet ticks and which doesn't add to the same forte held
+  already, and offers only the proficiencies the agent has, never Unarmed; Combat Instincts strikes back only at an adjacent attacker. The builder's Class step asks for each
   class ability's choices (Fight On, Perfect Killer, Weapon Specialist…) and won't finish without them, and the Feats
   step asks for a feat's own option and pick there. A Specialty's "any Ranged Combat feat" must be one. Great
   Fortitude, Iron Will and Lightning Reflexes count in the base save, not as an origin's bonus. A second base class no
-  longer lists its core ability. A missing feat a class ability names says so, not that it's the Specialty's. Undo
+  longer lists its core ability. A missing feat a class ability names says so, not that it's the Specialty's, and one
+  both name is asked for under each. The builder counts a Specialty's "any … feat" as its warning does, so a feat of that
+  tree taken by hand fills it there too. Undo
   this level asks first. Past an archetype's Level 10, the level window says the plan has ended. Ability names read
   "Fortunes of War II", and the gear picker counts picks used. A weapon's row on the sheets shows the attack bonus and
   error and threat ranges the roll will use, with the forte, the loaded round and the abilities that always apply to
-  that weapon (a Sniper's Magic Touch and One Shot on a rifle). The attack dialog's read-out follows its Distance, Aim,
-  Brace, hands, melee fire, flanking and trade-offs, and says when another action or a trick will only count at the
-  roll; it no longer asks about a feat the action chosen and the range already settle (CQB Basics up close, Soldier of
+  that weapon (a Sniper's Magic Touch and One Shot on a rifle). The attack dialog's read-out follows its action and trick
+  (Autofire's volleys, a Called Shot, a bounce), Distance, Aim, Brace, hands, melee fire, flanking and trade-offs, and
+  says when an action not rolled against Defense (Disarm, Cover Fire, Strafe) will only count at the roll; it no longer asks about a feat the action chosen and the range already settle (CQB Basics up close, Soldier of
   Fortune's Autofire bonus with a rifle that can't Autofire).
 - NPCs and animals have a file of their own, after the agent's (M203–M207): the Modern NPC sheet rebuilt in the agent
   file's look, as a paper file or a field terminal (the Modern Sheet Look setting does both). A rail down the left holds

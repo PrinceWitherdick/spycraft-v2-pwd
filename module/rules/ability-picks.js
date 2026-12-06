@@ -21,6 +21,7 @@ import { OWN_PICKS, optionPickKey, ownPickCount } from "./feat-rules.js";
  * @property {number} index        The ability's place in the class's list, which the form's names use.
  * @property {string} key          abilityKey of its name.
  * @property {string} name
+ * @property {number[]} levels     The class levels whose table entries name it.
  * @property {PickSlot[]} picks    Its option slots.
  * @property {{label: string, crossIndex: number, picks: PickSlot[]}[]} crossPicks
  * @property {{label: string, optionKey: string, picks: PickSlot[]}[]} optionPicks
@@ -47,6 +48,18 @@ export const skillChoices = (kind, classSkills) => (kind === "classSkill" ? [...
 export const proficiencyChoices = (keys) => keys.map((value) => ({ value, labelKey: `spycraft.proficiencies.${value}` }));
 
 /**
+ * What abilityPickParts reads of a class: its system data, whose `rows` is its table to its last level, or the agent's
+ * class source, which has only the `table`, at a class level.
+ * @param {{abilities?: object[], rows?: object[], table?: object[], picks?: object[], classSkills?: Iterable<string>}} cls
+ * @param {number} classLevel
+ * @param {Iterable<string>|null} [proficiencies] The proficiencies the holder has; null for any.
+ * @returns {Parameters<typeof abilityPickParts>[0]}
+ */
+export const classPickInput = (cls, classLevel, proficiencies = null) => ({
+	abilities: cls.abilities ?? [], rows: cls.rows ?? cls.table ?? [], classLevel, picks: cls.picks ?? [], classSkills: cls.classSkills ?? [], proficiencies
+});
+
+/**
  * Every ability's choices at a class level, as the class sheet lists them, whether or not it asks for any.
  * @param {object} input
  * @param {object[]} input.abilities The class's ability list (`system.abilities`).
@@ -55,17 +68,20 @@ export const proficiencyChoices = (keys) => keys.map((value) => ({ value, labelK
  * @param {{ability: string, option: string}[]} [input.picks] What's chosen (`system.picks`).
  * @param {Iterable<string>} [input.classSkills]
  * @param {Iterable<string>|null} [input.proficiencies] The proficiencies the holder has; null or empty for any.
+ * @param {Set<string>|null} [input.only] Only these abilities, by key; the rest are left out unbuilt.
  * @returns {AbilityPicks[]}
  */
-export function abilityPickParts({ abilities, rows, classLevel, picks = [], classSkills = [], proficiencies = null }) {
+export function abilityPickParts({ abilities, rows, classLevel, picks = [], classSkills = [], proficiencies = null, only = null }) {
 	const levelsOf = new Map(abilityLevels(rows ?? []).map(({ key, levels }) => [key, levels]));
 	// Each ability's latest table entry so far, for the picks its parentheses allow.
 	const latestText = new Map(abilityLevels((rows ?? []).slice(0, classLevel)).map((entry) => [entry.key, entry.text]));
 	const held = proficiencies ? [...proficiencies] : [];
-	return (abilities ?? []).map((ability, index) => {
+	return (abilities ?? []).flatMap((ability, index) => {
 		const key = abilityKey(ability.name);
+		if (only && !only.has(key)) return [];
 		const chosen = picks.filter((pick) => pick.ability === key).map((pick) => pick.option);
-		const gainedTimes = (levelsOf.get(key) ?? []).filter((level) => level <= classLevel).length;
+		const levels = levelsOf.get(key) ?? [];
+		const gainedTimes = levels.filter((level) => level <= classLevel).length;
 		const slots = optionSlots(ability, gainedTimes, latestText.get(key));
 		// A cross-class pick with options of its own asks for them too (By Any Means' skill, Ph.D.'s, p42), once it's
 		// picked: Ph.D.'s count comes from its table entry, not how often it was taken.
@@ -100,15 +116,16 @@ export function abilityPickParts({ abilities, rows, classLevel, picks = [], clas
 			slot, options: ownChoices, selected: ownChosen[slot] ?? "",
 			...(typed ? { typed: true, labelKey: `spycraft.expertise.picks.${FIELD_SLOTS[slot] ?? "keyFocus"}` } : {})
 		}));
-		return {
+		return [{
 			index,
 			key,
 			name: ability.name,
+			levels,
 			picks: Array.from({ length: slots }, (_, slot) => ({ slot, options: optionsForSlot(ability, chosen, slot).map(asChoice), selected: chosen[slot] ?? "" })),
 			crossPicks,
 			optionPicks,
 			ownPicks
-		};
+		}];
 	});
 }
 
@@ -116,22 +133,14 @@ export function abilityPickParts({ abilities, rows, classLevel, picks = [], clas
 const slotsOf = (group) => [...group.picks, ...group.crossPicks.flatMap((entry) => entry.picks), ...group.optionPicks.flatMap((entry) => entry.picks), ...group.ownPicks];
 
 /**
- * The abilities that ask for a choice at a class level (abilityPickParts, without those that ask for none).
- * @param {Parameters<typeof abilityPickParts>[0]} input
- * @returns {AbilityPicks[]}
- */
-export const abilityPickGroups = (input) => abilityPickParts(input).filter((group) => slotsOf(group).length);
-
-/**
  * The abilities that ask for a choice, of those the holder has from the class: a core ability it doesn't give asks for
- * nothing (p30; M209).
+ * nothing (p30; M209). Only those held are built.
  * @param {Parameters<typeof abilityPickParts>[0]} input
- * @param {Iterable<string>} held The keys of the abilities held from the class.
+ * @param {Iterable<string>|null} [held] The keys of the abilities held from the class; null for all of them.
  * @returns {AbilityPicks[]}
  */
-export function heldPickGroups(input, held) {
-	const keys = new Set(held);
-	return abilityPickGroups(input).filter((group) => keys.has(group.key));
+export function heldPickGroups(input, held = null) {
+	return abilityPickParts({ ...input, only: held ? new Set(held) : null }).filter((group) => slotsOf(group).length);
 }
 
 /**
@@ -164,8 +173,8 @@ export function openAbilityPicks(groups) {
  * @param {Record<string, Record<string, string>>} [values.ownPicks]
  * @returns {{ability: string, option: string}[]}
  */
-export function picksFromForm(stored, { abilityPicks = {}, crossPicks = {}, optionPicks = {}, ownPicks = {} } = {}) {
-	const picks = Object.entries(abilityPicks).flatMap(([index, slots]) => {
+export function picksFromForm(stored, { abilityPicks, crossPicks, optionPicks, ownPicks } = {}) {
+	const picks = Object.entries(abilityPicks ?? {}).flatMap(([index, slots]) => {
 		const ability = abilityKey(stored[Number(index)]?.name ?? "");
 		return Object.values(slots ?? {}).filter(Boolean).map((option) => ({ ability, option }));
 	});

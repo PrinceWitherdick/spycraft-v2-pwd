@@ -2421,7 +2421,7 @@ describe("layout", () => {
 			// The attack's read-out with another action chosen, its note in place of the odds (M209).
 			const action = element.querySelector("[name=action]");
 			if (name === "attack" && action) {
-				change(action, "autofire");
+				change(action, "disarm");
 				await pause(150);
 				seen.push({ name: "attack note", note: element.querySelector(".spycraft-check-dialog__odds")?.textContent ?? "" });
 				audit(`${name}, another action's note`, element, "open");

@@ -177,6 +177,21 @@ export const tradeoffAmount = (tradeoff, typed) => Math.max(0, Math.min(tradeoff
 export const tradeoffPenalty = ({ name, ref }, amount) => ({ label: "feat", name, value: -amount, ref });
 
 /**
+ * The most surfaces a Bounce may ricochet off: the attacker's Dex bonus, at least 0 (p356; M150).
+ * @param {Actor} actor
+ * @returns {number}
+ */
+export const bounceLimit = (actor) => Math.max(0, actor.system.attributes?.dex?.mod ?? 0);
+
+/**
+ * The fire mode an attack uses, for recoil (p303): full auto for Autofire and Strafe, burst for a burst, else single.
+ * @param {string} action
+ * @param {string} trick
+ * @returns {"F"|"B"|"S"}
+ */
+export const fireMode = (action, trick) => (action === "autofire" || action === "strafe" ? "F" : trick === "burst" ? "B" : "S");
+
+/**
  * Whether a ranged attack is a hurled one, for the wind (Table 7.3, p404; M144): a hurled weapon's, or a melee or
  * unarmed weapon thrown.
  * @param {{kind: string, category: string}} attack

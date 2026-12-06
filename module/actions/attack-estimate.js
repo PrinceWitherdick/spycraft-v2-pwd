@@ -18,13 +18,13 @@ import { matchWhen } from "../rules/feat-conditions.js";
 import { weaponDescriptor } from "../rules/feat-rules.js";
 import { IMPRECISE_EFFECTS, scopedPenalty } from "../rules/gear-rules.js";
 import { parseQualities } from "../rules/gear-codes.js";
-import { ammoProfile, tracksAmmo } from "./ammo.js";
+import { ammoProfile, loadedQualities, tracksAmmo } from "./ammo.js";
 import {
 	attackOptions, attackerStanding, barredUnderwater, defenseFor, defenseRulesFor, findLock, fireBasics, guidedBlind, guidedSignature, inReach,
 	installedModifiers, pilotMultitask, sightedRange, sureAttackTime, withMultitask,
 	targetSituation, tooSmallToGuide, weaponRange, weaponSituation, weaponsOf
 } from "./attack.js";
-import { tradeoffPenalty } from "./attack/options.js";
+import { bounceLimit, fireMode, tradeoffPenalty } from "./attack/options.js";
 import { cqbRangeOf } from "./campaign.js";
 import { steadyAttributeMod } from "./check.js";
 import { actionBlock, braceCovers } from "./combat-actions.js";
@@ -69,6 +69,12 @@ export function attackerBlock(actor) {
  * What the attack dialog may change of a Standard Attack the map suggests (M209), as rollAttack reads its form. Any
  * left out is the map's and the round's.
  * @typedef {object} AttackChoices
+ * @property {string} [action]     A Standard Attack or Autofire (ESTIMATED_ACTIONS); the targeting readout's is a Standard
+ *   Attack.
+ * @property {string} [trick]      The trick taken, "none" for none.
+ * @property {number} [volleys]    Autofire's volleys (p356).
+ * @property {number} [surfaces]   A bounce's surfaces (p358).
+ * @property {{armor: string, helmet: boolean}} [calledShot] What a Called Shot aims past (p358).
  * @property {number} [distance]   Feet to the target; 0 or less for the map's.
  * @property {boolean} [aim]
  * @property {boolean} [brace]
@@ -83,7 +89,13 @@ export function attackerBlock(actor) {
  */
 
 /**
- * A Standard Attack with one weapon, or unarmed, against a target.
+ * The actions an estimate adds up (M209): those that roll once against the target's Defense as a Standard Attack does.
+ * Any other is counted only at the roll (Cover Fire's DC, a grapple's opposed check, Strafe's squares).
+ */
+export const ESTIMATED_ACTIONS = Object.freeze(["standardAttack", "autofire"]);
+
+/**
+ * A Standard Attack (or another of ESTIMATED_ACTIONS, with a trick) with one weapon, or unarmed, against a target.
  * @param {Actor} actor
  * @param {Item|null} weapon Null for unarmed.
  * @param {{token: Token, actor: Actor}} target
@@ -103,7 +115,7 @@ function estimateAttack(actor, weapon, target, { situation, roller, standing, si
 	const name = weapon?.name ?? "";
 	const base = { id: weapon?.id ?? "", name, kind, bonus: 0, defense: null, cover: 0, modifiers: [], range: null, maxFeet: null };
 	const profile = ammoProfile(actor, weapon);
-	const qualityList = [...(system?.qualityList ?? []), ...parseQualities(profile.qualities ?? "")];
+	const qualityList = loadedQualities(weapon, profile);
 	const has = (code) => qualityList.some((quality) => quality.code === code);
 	const { sighted, outOfSight } = fireBasics(actor, weapon, qualityList);
 	if (outOfSight && (!sighted.allowed || firesOnlyIndirect(category))) return { ...base, flags: ["indirectOnly"] };
@@ -129,6 +141,8 @@ function estimateAttack(actor, weapon, target, { situation, roller, standing, si
 	const braced = choices.brace ?? actor.statuses.has("braced");
 	const flanking = (choices.flanking ?? flanks) && !situation.unflankable;
 	const improvised = Boolean(choices.improvised);
+	const action = ESTIMATED_ACTIONS.includes(choices.action) ? choices.action : "standardAttack";
+	const trick = choices.trick || "none";
 	const weaponContext = {
 		...weaponDescriptor(system, { name, id: weapon?.id ?? null, category, qualityList }),
 		readied: true, ranged, improvised
@@ -138,7 +152,7 @@ function estimateAttack(actor, weapon, target, { situation, roller, standing, si
 	const load = actor.system.loadout?.carrying?.load ?? "light";
 	const early = weaponRange(system, category, { thrown: 0, strMod, effects: profile.effects, load });
 	const context = {
-		...roller, weapon: weaponContext, aimed, braced, action: "standardAttack", trick: "none", band, indirect: false,
+		...roller, weapon: weaponContext, aimed, braced, action, trick, band, indirect: false,
 		feet, increments: ranged && feet > 0 ? rangePenalty(feet, early.increment, early.step).increments : 1, ammo: profile.kind,
 		target: { ...targetContext(target.actor, actor), flanked: flanking, adjacent }
 	};
@@ -152,7 +166,7 @@ function estimateAttack(actor, weapon, target, { situation, roller, standing, si
 	// A pilot's full-action vehicle weapon in a chase is fired by multi-tasking (p299, p100; M121), as rollAttack counts it.
 	if (category === "vehicle") {
 		withMultitask(attackRules, pilotMultitask(actor, {
-			category, time: sureAttackTime(actor, { category, subCategory: system?.subCategory ?? "", action: "standardAttack", rules, context })
+			category, time: sureAttackTime(actor, { category, subCategory: system?.subCategory ?? "", action, rules, context })
 		}));
 	}
 	const effects = attackRules.effects;
@@ -175,26 +189,31 @@ function estimateAttack(actor, weapon, target, { situation, roller, standing, si
 		basics: sighted,
 		kind,
 		qualities: qualityList,
+		action,
+		trick,
+		volleys: action === "autofire" ? Math.max(1, Math.trunc(choices.volleys ?? 1) || 1) : 1,
 		options: {
 			...attackOptions(actor, {
 				system, category, kind, attribute: sighted.attribute, ranged, adjacent, nextTo, target: target.actor, distancePenalty: range.penalty,
 				guide: guidance ? SELF_GUIDANCE[guidance] : null, unlocked: Boolean(guidance && !lock), guided, delay, rules: attackRules, chaseEdge: situation.chase?.edge,
 				choices: {
-					aim: aimed, brace: braced, braceArc: braceCovers(actor, target.token),
+					action, mode: fireMode(action, trick), aim: aimed, brace: braced, braceArc: braceCovers(actor, target.token),
 					intoMelee: choices.intoMelee ?? situation.intoMelee, outOfMelee: choices.outOfMelee ?? situation.outOfMelee,
 					flanking, twoHands: Boolean(choices.twoHands) && system?.hands === 1
 				}
 			}, standing),
 			// As rollAttack adds them from its form (p349).
 			oneHand: Boolean(choices.oneHand) && system?.hands === 2,
-			improvised
+			improvised,
+			calledShot: choices.calledShot,
+			surfaces: Math.max(0, Math.min(Math.trunc(choices.surfaces ?? 0) || 0, bounceLimit(actor)))
 		}
 	});
 	// An agent's shots are counted (p225).
 	if (tracksAmmo(actor, weapon) && system.ammoState.loaded < assembled.shots) flags.push("empty");
 	// Laser damage ignores dodge bonuses (p340).
 	const types = effects.damageTypes?.length ? effects.damageTypes : effects.types ?? (weapon ? parseDamage(profile.damage ?? system.damageText ?? system.damage).types : []);
-	const defense = defenseRulesFor(target.actor, { weapon: weaponContext, band, action: "standardAttack", trick: "none" });
+	const defense = defenseRulesFor(target.actor, { weapon: weaponContext, band, action, trick });
 	return {
 		...base,
 		bonus: assembled.bonus,

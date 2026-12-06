@@ -989,8 +989,8 @@ describe("combat", () => {
 		expect(seen, "the next attack opens open").toBe(true);
 	});
 
-	// M209: the read-out follows the dialog's Aim, Brace, distance and the rest, as the roll counts them; another action
-	// says it's counted at the roll.
+	// M209: the read-out follows the dialog's Aim, Brace, distance and the rest, as the roll counts them; an action it
+	// doesn't add up says it's counted at the roll.
 	it("the attack dialog's read-out counts Aim and the distance typed, and says another action counts at the roll (M209)", async () => {
 		const { agent, rifle } = await battlefield();
 		await rifle.update({ "system.ready": "drawn" });
@@ -1010,7 +1010,8 @@ describe("combat", () => {
 			// Far off: the range penalty comes in (p329).
 			change(element.querySelector("[name=distance]"), String(rifle.system.rangeIncrement * 3 || 300));
 			seen.far = bonusOf(element);
-			change(element.querySelector("[name=action]"), "autofire");
+			// Disarm isn't rolled against Defense as a Standard Attack is (p359).
+			change(element.querySelector("[name=action]"), "disarm");
 			seen.note = odds(element);
 			change(element.querySelector("[name=action]"), "standardAttack");
 			seen.back = odds(element);

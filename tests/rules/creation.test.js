@@ -21,7 +21,9 @@ import {
 	levelSteps,
 	levelUpRefusal,
 	mergedContact,
+	openOriginTrees,
 	originFeatChoice,
+	originFeatChoices,
 	originFeatTree,
 	sizeForAge,
 	startingXp
@@ -227,6 +229,10 @@ describe("deriveAgent: feats at creation", () => {
 		const both = build({ cls: "marksman", grants: [{ type: "feat", text: "Advisor" }] });
 		expect(both.warnings).toContainEqual({ key: "spycraft.warnings.originFeatMissing", data: { names: "Advisor" } });
 		expect(both.warnings).toContainEqual({ key: "spycraft.warnings.classFeatMissing", data: { names: "Gift" } });
+		// One both name is missed under each, not filed as the Specialty's alone.
+		const same = build({ cls: "marksman", grants: [{ type: "feat", text: "Gift" }] });
+		expect(same.warnings).toContainEqual({ key: "spycraft.warnings.originFeatMissing", data: { names: "Gift" } });
+		expect(same.warnings).toContainEqual({ key: "spycraft.warnings.classFeatMissing", data: { names: "Gift" } });
 		expect(WARNING_STEPS.classFeatMissing).toBe("feats");
 	});
 
@@ -252,6 +258,21 @@ describe("deriveAgent: feats at creation", () => {
 		it("takes a feat of a tree a campaign quality opens to it (p408–410)", () => {
 			const campaign = { ...NO_CAMPAIGN, featTrees: ["basicCombat"] };
 			expect(has(build({ grants, campaign, feats: [feat("One"), feat("Two")] }), "originFeatTree")).toBe(false);
+		});
+
+		it("counts the same for the warning and the builder (originFeatChoices, openOriginTrees)", () => {
+			const texts = ["any Ranged Combat feat", "any Ranged Combat feat", "Advisor", "any Style feat"];
+			const choices = originFeatChoices(texts, [{ tree: "rangedCombat" }, { tree: "basicCombat" }], NO_CAMPAIGN);
+			expect(choices).toEqual([
+				{ tree: "rangedCombat", name: "Ranged Combat", count: 2, filled: 1 },
+				{ tree: "style", name: "Style", count: 1, filled: 0 }
+			]);
+			expect(openOriginTrees(choices)).toEqual(["rangedCombat", "style"]);
+			// A feat marked for the tree is the one counted; with one marked, others that fit aren't.
+			const marked = [{ tree: "rangedCombat", choiceTree: "rangedCombat" }, { tree: "rangedCombat" }];
+			expect(originFeatChoices(texts, marked, NO_CAMPAIGN)[0].filled).toBe(1);
+			// A temporary feat fills nothing (p173).
+			expect(originFeatChoices(texts, [{ tree: "style", held: "temporary" }], NO_CAMPAIGN)[1].filled).toBe(0);
 		});
 	});
 

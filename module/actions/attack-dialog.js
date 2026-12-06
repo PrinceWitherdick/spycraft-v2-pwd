@@ -1,6 +1,6 @@
 /**
  * The attack dialog's read-out and Advanced fold (M185; templates/dialogs/attack.hbs, on M184's pieces in
- * module/actions/check-dialog.js). The read-out is the targeting readout's estimate of a Standard Attack with the weapon
+ * module/actions/check-dialog.js). The read-out is the targeting readout's estimate of an attack with the weapon
  * (module/actions/attack-estimate.js), worked out with the dialog's choices (M209), plus its typed modifier and the
  * cover chosen; its odds are against the target's Defense with that cover (p329–331), unless the GC withholds the Defense.
  */
@@ -9,7 +9,7 @@ import { coverDefense } from "../rules/combat.js";
 import { raisedCover } from "../rules/cover-feats.js";
 import { hitChance } from "../rules/targeting.js";
 import { SETTINGS } from "../settings.js";
-import { attackEstimator, carriedWeapons } from "./attack-estimate.js";
+import { ESTIMATED_ACTIONS, attackEstimator, carriedWeapons } from "./attack-estimate.js";
 import { tradeoffAmount } from "./attack/options.js";
 import { wireQuickDialog } from "./check-dialog.js";
 import { showsDefense } from "./targeting.js";
@@ -18,7 +18,7 @@ import { showsDefense } from "./targeting.js";
 const TYPED = ["unnamed"];
 
 /**
- * A Standard Attack's estimate with the weapon against the target for the dialog's choices, worked out again only when
+ * An attack's estimate with the weapon against the target for the dialog's choices, worked out again only when
  * a choice it reads changes; null when there's none to make (no target, no token to attack from, a stand-in weapon the
  * estimate doesn't know, or the estimate failed).
  * @param {Actor} actor
@@ -63,8 +63,13 @@ function dialogChoices(field, tradeoffs) {
 		const input = live(name);
 		return input ? Boolean(input.checked) : undefined;
 	};
+	const number = (name) => Number(live(name)?.value) || 0;
 	return {
-		distance: Number(live("distance")?.value) || 0,
+		action: field("action")?.value ?? "standardAttack",
+		trick: live("trick")?.value || "none",
+		volleys: number("volleys"), surfaces: number("surfaces"),
+		calledShot: { armor: live("armor")?.value ?? "", helmet: Boolean(ticked("helmet")) },
+		distance: number("distance"),
 		aim: ticked("aim"), brace: ticked("brace"), intoMelee: ticked("intoMelee"), outOfMelee: ticked("outOfMelee"), flanking: ticked("flanking"),
 		twoHands: ticked("twoHands"), oneHand: ticked("oneHand"), improvised: ticked("improvised"),
 		tradeoffs: tradeoffs.map((tradeoff) => ({ tradeoff, amount: tradeoffAmount(tradeoff, live(`tradeoff-${tradeoff.index}`)?.value) }))
@@ -74,9 +79,9 @@ function dialogChoices(field, tradeoffs) {
 
 /**
  * Wire the attack dialog's read-out and fold. Called last in its render, after attack.js has wired the fields that
- * follow the action and trick, so their changes come first. The read-out is a Standard Attack's, worked out again with
- * the dialog's Distance, Aim, Brace, hands, improvised, melee fire, flanking and trade-offs (M209); another action or a
- * trick is counted only at the roll, and the read-out says so.
+ * follow the action and trick, so their changes come first. The read-out is worked out again with the dialog's action
+ * and trick, Distance, Aim, Brace, hands, improvised, melee fire, flanking and trade-offs (M209); an action the estimate
+ * doesn't add up (ESTIMATED_ACTIONS) is counted only at the roll, and the read-out says so.
  * @param {HTMLElement|null} root The dialog's `.spycraft-attack-dialog`.
  * @param {{setPosition?: Function}|null} dialog
  * @param {object} input
@@ -107,10 +112,8 @@ export function wireAttackDialog(root, dialog, { actor, weapon, target, from, tr
 				: coverDefense(raisedCover(Number(coverField.value) || 0, rises), { coverStep });
 			const dc = showDefense && estimate.defense != null ? estimate.defense + cover : null;
 			const chance = dc == null ? null : Math.round(hitChance(bonus, dc) * 100);
-			// Another action or a trick changes what the roll adds up, which the estimate doesn't follow.
-			const action = field("action")?.value ?? "standardAttack";
-			const trick = field("trick");
-			const other = action !== "standardAttack" || (trick && !trick.disabled && trick.value !== "none");
+			// An action that isn't rolled against Defense as a Standard Attack is (Cover Fire, a grapple) is counted at the roll.
+			const other = !ESTIMATED_ACTIONS.includes(field("action")?.value ?? "standardAttack");
 			return { bonus, modifiers: [...estimate.modifiers, ...typed], dc, against: "defense", chance, note: other ? t("spycraft.attack.readoutAction") : "" };
 		}
 	});

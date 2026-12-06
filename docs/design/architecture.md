@@ -8489,9 +8489,11 @@ An agent built to Level 20 by hand (Soldier 5 / Sniper 10 / Scout 5) and played 
 
 - **Pack rules.** Magic Touch's attack rule reads `@gained`, the table entries naming it so far, since p82's table
   prints it with no numeral; `tests/rules/class-numerals.test.js` guards every class ability that reads its stage
-  (`@numeral`, `minStage`) against a table entry without one. Weapon Focus's attack modifier and the proficiency's
-  forte (`assembleAttack`) are both typed `forte`, a named type of range 0–1 in `MODIFIER_TYPES`, so the two never
-  stack and the card names whichever counts (p30, p178). Combat Instincts' reaction needs `adjacent` (p174).
+  (`@numeral`, `minStage`) against a table entry without one. Weapon Focus gives the proficiency's forte (p178):
+  its rule is the `proficiencyFortes` effect, which `deriveAgent` adds to `proficiencyGrants.fortes` beside the
+  origin's (and `deriveNpc` to an NPC's `proficiencyFortes`), so the attack's forte (`forteFor`), the sheet's forte tick
+  and the builder read one set and the forte never counts twice (p30). Combat Instincts' reaction needs `adjacent`
+  (p174).
 - **Feat picks.** A feat's `pickExclude` lists picks it may not name (Weapon Focus's Unarmed). `featPickOptions`
   (`module/sheets/feat-pick-options.js`) is the one list of what a pick may name, and `featChoiceContext` the option
   and pick fields, for the feat sheet and the builder: on an agent, a proficiency pick offers only the proficiencies held.
@@ -8503,12 +8505,16 @@ An agent built to Level 20 by hand (Soldier 5 / Sniper 10 / Scout 5) and played 
   it (the first base and first expert class, p30), so the sheets, the rules and the builder's class line agree.
 - **Warnings** (each sent to its builder step by `WARNING_STEPS`):
   - `classFeatMissing` (Feats): a feat a class ability names (Expert Sharpshooter's) isn't held; `originFeatMissing`
-    is now only the origin's.
+    is now only the origin's. Each reads its own source's grants (`originGrants`, and the feats' and abilities'
+    `featOnly`), not a split by name.
   - `originFeatTree` (Feats): once the feat choices are made, a Specialty's "any X feat" has no held feat of that tree
     or one a campaign quality opens to it. A feat marked for it (`choiceTree`) fills it; with none marked, any held
-    permanent feat that fits does, so agents filled in by hand don't warn.
+    permanent feat that fits does, so agents filled in by hand don't warn. `originFeatChoices`
+    (`module/rules/creation.js`) counts it, and the builder's Feats step reads the same count for the origin's ticks,
+    the tree view's open trees and the feat a new pick marks (`openOriginTrees`).
   - `abilityPicksOpen` (Class): class ability choices still open in held, working classes, from
-    `module/rules/ability-picks.js` (`heldPickGroups`, which the builder's Class step shares).
+    `module/rules/ability-picks.js` (`heldPickGroups`, which the builder's Class step shares; only the abilities held are
+    built). `classPickInput` reads a class for all three callers.
   - `featChoice` (Feats): an owned feat's option or pick not made. It was only confirmed at the end before.
 - **`module/rules/ability-picks.js`** (pure) holds the class sheet's choice slots, lifted from
   `SpycraftItemSheet#abilitiesContext`: `abilityPickParts` (every ability's option slots, a cross-class pick's own
@@ -8539,11 +8545,13 @@ An agent built to Level 20 by hand (Soldier 5 / Sniper 10 / Scout 5) and played 
   Touch's +2 and One Shot's error 0 on a rifle, p82). The sheets read the actor's rules once a render. `attackBonus`
   stays the bare number for Cover Fire's DC and an item's defense.
 - **The attack dialog's read-out (phase 6.2).** `attackEstimator` (`module/actions/attack-estimate.js`) reads the map
-  once and works out the Standard Attack again for the dialog's choices (`AttackChoices`: Distance, Aim, Brace, both
-  hands, one hand, improvised, into and out of melee, flanking and the trade-offs taken), through the same
-  `estimateAttack` the targeting readout uses, so the read-out and the roll add up the same way. With another action or
-  a trick chosen, the odds give way to a line saying those count at the roll (`spycraft.attack.readoutAction`;
-  `fillReadout`'s `note`).
+  once and works out the attack again for the dialog's choices (`AttackChoices`: the action and trick, Autofire's
+  volleys, a bounce's surfaces, a Called Shot's armor and helmet, Distance, Aim, Brace, both hands, one hand,
+  improvised, into and out of melee, flanking and the trade-offs taken), through the same `estimateAttack` the targeting
+  readout uses, so the read-out and the roll add up the same way. It adds up the actions rolled once against Defense
+  (`ESTIMATED_ACTIONS`: a Standard Attack and Autofire); with another chosen (Disarm, Cover Fire, Strafe), the odds give
+  way to a line saying it counts at the roll (`spycraft.attack.readoutAction`; `fillReadout`'s `note`). The roll and the
+  estimate share `tradeoffAmount`, `tradeoffPenalty`, `fireMode`, `bounceLimit` and `loadedQualities`.
 - **The dialog's feat boxes (phase 6.3).** The dialog's rule context has the range band once a target and distance
   are known, and a rule the action and trick chosen settle either way, for every action and trick the dialog offers, is
   settled at the roll and gets no box (CQB Basics within CQB Range, Soldier of Fortune's Autofire bonus on a weapon

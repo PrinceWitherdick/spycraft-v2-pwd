@@ -13,11 +13,11 @@ import { SQUARE_FEET } from "../../rules/areas.js";
 import { vehicleAboard } from "../vehicle-qualities.js";
 import { chaseMotion } from "../conflict.js";
 import { fittedWeapon } from "../readiness.js";
-import { ammoProfile } from "../ammo.js";
+import { ammoProfile, loadedQualities } from "../ammo.js";
 import { actorRules } from "../feat-rules.js";
 import { formatRanges } from "../../rules/checks.js";
 import { weaponDescriptor, weaponRuleParts } from "../../rules/feat-rules.js";
-import { parseErrorThreat, parseQualities } from "../../rules/gear-codes.js";
+import { parseErrorThreat } from "../../rules/gear-codes.js";
 import { BASE_ERROR, BASE_THREAT } from "../../rules/skills.js";
 
 /** An attacker's weapons and how they use them (Table 4.77, p301, p303, p349), and the bonus a sheet shows. */
@@ -236,7 +236,7 @@ export function standingAttack(actor, weapon, rules = actorRules(actor)) {
 	const system = weapon?.system;
 	const category = system?.category ?? "unarmed";
 	const profile = ammoProfile(actor, weapon);
-	const qualityList = [...(system?.qualityList ?? []), ...parseQualities(profile.qualities ?? "")];
+	const qualityList = loadedQualities(weapon, profile);
 	const { sighted, allowed } = fireBasics(actor, weapon, qualityList);
 	const ranges = weaponRanges(actor, weapon, profile);
 	const weaponRules = weaponRuleParts(rules, {

@@ -57,7 +57,7 @@ import { villainCheck } from "../../rules/npc-qualities.js";
 import { BASE_THREAT } from "../../rules/skills.js";
 import { spendRollerDice } from "../action-dice.js";
 import { animateAttack, animateSweep, animateThrow } from "../animations.js";
-import { ammoProfile, firedRecord, tracksAmmo } from "../ammo.js";
+import { ammoProfile, firedRecord, loadedQualities, tracksAmmo } from "../ammo.js";
 import { aimArea } from "../area.js";
 import { activeCampaign, cqbRangeOf } from "../campaign.js";
 import { catchPhraseOffer, isPlayerOrSpecial } from "../campaign-play.js";
@@ -108,7 +108,8 @@ import { defenseFor, defenseRulesFor } from "./defense.js";
 import { adjustmentsOn, findLock, guidedBlind, guidedSignature, tooSmallToGuide } from "./guidance.js";
 import { carrierMph, combatOf, fireBasics, installedModifiers, weaponRange, weaponRanges } from "./weapons.js";
 import {
-	attackOptions, attackTime, attackerStanding, barredUnderwater, pilotMultitask, sightedRange, sureAttackTime, tradeoffAmount, tradeoffPenalty, windBars, withMultitask
+	attackOptions, attackTime, attackerStanding, barredUnderwater, bounceLimit, fireMode, pilotMultitask, sightedRange, sureAttackTime, tradeoffAmount, tradeoffPenalty, windBars,
+	withMultitask
 } from "./options.js";
 import { layDownFire, suppress } from "./lay-down-fire.js";
 import { convertedToSubdual, damageFor, damageTypes, standardDamage } from "./damage.js";
@@ -202,13 +203,6 @@ function clubReach(actor, target, situationOf) {
 }
 
 /**
- * The most surfaces a Bounce may ricochet off: the attacker's Dex bonus, at least 0 (p356; M150).
- * @param {Actor} actor
- * @returns {number}
- */
-const bounceLimit = (actor) => Math.max(0, actor.system.attributes?.dex?.mod ?? 0);
-
-/**
  * Ask for, roll and post an attack.
  * @param {Actor} actor
  * @param {object} [options]
@@ -290,7 +284,7 @@ export async function rollAttack(actor, {
 	const profile = ammoProfile(actor, weapon);
 	// The round's effects, joined after the dialog by the feats' and abilities' (module/actions/feat-rules.js).
 	let effects = profile.effects;
-	const qualityList = [...(system?.qualityList ?? []), ...parseQualities(profile.qualities ?? "")];
+	const qualityList = loadedQualities(weapon, profile);
 	const has = (code) => qualityList.some((quality) => quality.code === code);
 	const { sighted, outOfSight, allowed } = fireBasics(actor, weapon, qualityList);
 	const indirectCapable = Boolean(outOfSight);
@@ -683,7 +677,7 @@ export async function rollAttack(actor, {
 	if (!tauntAllows(actor, { attack: true, target: untargeted ? null : target?.actor ?? null })) return null;
 	const featTrick = featTricks.find((rule) => rule.key === form.trick && trickActionsOf(rule).includes(action)) ?? null;
 	const trick = (action === "standardAttack" && tricks.includes(form.trick)) || featTrick ? form.trick : "none";
-	const mode = action === "autofire" || action === "strafe" ? "F" : trick === "burst" ? "B" : "S";
+	const mode = fireMode(action, trick);
 	// The features' steps once the choices are made, before anything is drawn or spent: Vitalize's teammate, a weapon
 	// quirk's refusal.
 	Object.assign(stepContext, { action, trick, featTrick, mode });

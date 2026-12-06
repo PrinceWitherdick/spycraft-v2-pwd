@@ -3247,6 +3247,7 @@
         "camouflageInvisible": "invisible instead of hidden, until a move, an attack or a drawn weapon breaks it",
         "manualAdjustment": "a whack turns a failed check up to DC {value} + 20 into a success",
         "weaponWorkFocus": "Build, Modify and Repair checks on {value} weapons are 10 easier",
+        "proficiencyFortes": "The forte with {value}",
         "timeComplexity": "Complexity {value} for the time it takes",
         "falseStart": "a failed check may be stopped and begun again",
         "passStartDie": "as a fight starts, pass one of its dice to a teammate",
@@ -4721,7 +4722,7 @@
       "noTarget": "No target. The GC can set the Defense on the card.",
       "against": "Against {target}",
       "aimedAt": "Aimed at a square {feet} ft. away: its Defense is 15. A hit goes off there; a miss deviates from it.",
-      "readoutAction": "Shown for a Standard Attack. Your action and trick are counted when you roll.",
+      "readoutAction": "Shown for a Standard Attack. This action is counted when you roll.",
       "action": "Action",
       "actions": {
         "standardAttack": "Standard Attack",

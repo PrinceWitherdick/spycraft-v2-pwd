@@ -10,8 +10,8 @@ import {
 	unarmedDamage
 } from "../../rules/combat.js";
 import { DAMAGE_KINDS, maximizeDice, parseDamage, perDieDamage } from "../../rules/damage.js";
-import { parseQualities, qualityValue } from "../../rules/gear-codes.js";
-import { ammoProfile } from "../ammo.js";
+import { qualityValue } from "../../rules/gear-codes.js";
+import { ammoProfile, loadedQualities } from "../ammo.js";
 import { attackArea } from "../area.js";
 import { cqbRangeOf } from "../campaign.js";
 import { rangeBand } from "../../rules/campaign-qualities.js";
@@ -251,7 +251,7 @@ function unnervingStress(actor, kind) {
 export function standardDamage(actor, weapon) {
 	const category = weapon?.system.category ?? "unarmed";
 	const profile = ammoProfile(actor, weapon);
-	const qualities = [...(weapon?.system.qualityList ?? []), ...parseQualities(profile.qualities ?? "")];
+	const qualities = loadedQualities(weapon, profile);
 	return damageFor(actor, {
 		weapon, kind: attackKindOf(weapon?.system ?? { category }), basics: basicsFor(actor, weapon), action: "standardAttack", trick: "none", form: {},
 		twoHands: false, strength: actor.system.attributes.str.value, profile, qualities, feet: 0, increments: 1

@@ -6,6 +6,7 @@
  */
 
 import { ATTRIBUTES, FEAT_TREES } from "../config.js";
+import { featFitsChoice } from "./campaign-qualities.js";
 import { gradeAt, gradeIndex } from "./contacts.js";
 import { MAX_LEVEL, XP_BY_LEVEL, pointBuyCost, POINT_BUY_BUDGET } from "./core-tables.js";
 import { STARTING_NET_WORTH, STARTING_REPUTATION } from "./wealth.js";
@@ -231,6 +232,36 @@ export function originFeatChoice(text) {
  * @returns {string|null} A FEAT_TREES key, or null for a feat named outright.
  */
 export const originFeatTree = (text) => originFeatChoice(text)?.tree ?? null;
+
+/**
+ * A Specialty's open feat choices ("any Ranged Combat feat") by tree, and how many of each the feats held for good fill
+ * (p22–28, p408–410): those marked for the tree (`choiceTree`), or, with none marked, any that fits it, since agents
+ * filled in by hand never mark one. The agent's warning and the builder both read it, so they agree.
+ * @param {string[]} texts The origin's feat grants.
+ * @param {{tree: string, choiceTree?: string, held?: string}[]} feats The feats held; temporary and virtual ones count
+ *   for nothing (p173).
+ * @param {import("./campaign-qualities.js").CampaignEffects} campaign
+ * @returns {{tree: string, name: string, count: number, filled: number}[]} `filled` is at most `count`.
+ */
+export function originFeatChoices(texts, feats, campaign) {
+	const permanent = feats.filter((feat) => (feat.held || "permanent") === "permanent");
+	const wanted = new Map();
+	for (const choice of (texts ?? []).map(originFeatChoice).filter(Boolean)) {
+		wanted.set(choice.tree, { count: (wanted.get(choice.tree)?.count ?? 0) + 1, name: choice.name });
+	}
+	return [...wanted].map(([tree, { count, name }]) => {
+		const marked = permanent.filter((feat) => feat.choiceTree === tree).length;
+		const filled = marked || permanent.filter((feat) => featFitsChoice(campaign, feat.tree, tree)).length;
+		return { tree, name, count, filled: Math.min(filled, count) };
+	});
+}
+
+/**
+ * The trees of a Specialty's open feat choices still unfilled, once for each choice left (originFeatChoices).
+ * @param {ReturnType<typeof originFeatChoices>} choices
+ * @returns {string[]}
+ */
+export const openOriginTrees = (choices) => choices.flatMap(({ tree, count, filled }) => Array(count - filled).fill(tree));
 
 /**
  * The builder's steps, in the book's order (p14). The book's Step 8, the
