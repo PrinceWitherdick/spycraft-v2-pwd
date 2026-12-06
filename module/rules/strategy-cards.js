@@ -136,10 +136,15 @@ export function matchStrategyCards(cards, entries) {
  * @property {string} flavor
  * @property {Record<string, string>} advantages Each Advantage's text, by key.
  * @property {string} ability A class ability's Strategy's text, in place of Advantages.
+ * @property {string} others What's printed among the Advantages under one the Strategy doesn't offer (Fluster's card,
+ *   against Table 6.5), its lead-in kept: shown after them.
  */
 
 /** Where a card's Advantages start: the word alone, or closing the flavor's last line. */
 const ADVANTAGES_START = /(?:^|\s)Advantages(?=\n\n|$)/;
+
+/** What a paragraph under an Advantage the Strategy doesn't offer belongs to. */
+const OTHER = Symbol("other");
 
 /** An Advantage's lead-in, with the table's footnote marks. */
 const LEAD_IN = /^([A-Z][A-Za-z ]*?)[\s†‡∆*]*:\s*/;
@@ -151,7 +156,7 @@ const LEAD_IN = /^([A-Z][A-Za-z ]*?)[\s†‡∆*]*:\s*/;
  * @returns {CardWords}
  */
 export function cardParts(text, advantages) {
-	const words = { special: "", flavor: "", advantages: {}, ability: "" };
+	const words = { special: "", flavor: "", advantages: {}, ability: "", others: "" };
 	const start = ADVANTAGES_START.exec(text ?? "");
 	if (!start) return words;
 	// The head's lines may have been read as paragraphs of their own, so they're run together; Special is one sentence.
@@ -164,15 +169,18 @@ export function cardParts(text, advantages) {
 	if (advantages === "any") return { ...words, ability: paragraphs.join("\n\n") };
 	const keys = new Map(advantages.map((key) => [normalizeName(key), key]));
 	let current = "";
+	const others = [];
 	for (const paragraph of paragraphs) {
 		const lead = LEAD_IN.exec(paragraph);
 		const key = lead && keys.get(normalizeName(lead[1]));
-		// A lead-in the Strategy doesn't offer starts something that isn't shown (Fluster's card, against Table 6.5).
-		if (key || (lead && ADVANTAGE_NAMES.has(normalizeName(lead[1])))) current = key ?? "";
+		// A lead-in the Strategy doesn't offer starts what's shown apart, after the Advantages (Fluster's card, against
+		// Table 6.5).
+		if (key || (lead && ADVANTAGE_NAMES.has(normalizeName(lead[1])))) current = key ?? OTHER;
 		if (key) words.advantages[key] = paragraph.slice(lead[0].length);
+		else if (current === OTHER) others.push(paragraph);
 		else if (current) words.advantages[current] += `\n\n${paragraph}`;
 	}
-	return words;
+	return { ...words, others: others.join("\n\n") };
 }
 
 /**

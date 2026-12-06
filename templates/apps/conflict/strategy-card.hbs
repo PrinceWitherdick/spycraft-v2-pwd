@@ -35,6 +35,7 @@
 		{{/each}}
 		{{/if}}
 	</ul>
+	{{#each others}}<p class="spycraft-strategy-card__other{{#if bullet}} spycraft-strategy-card__bullet{{/if}}">{{text}}</p>{{/each}}
 	<footer class="spycraft-strategy-card__foot">
 		<span class="spycraft-muted">{{conflictLabel}} · {{page}}</span>
 		{{#if picked}}<span class="spycraft-strategy-card__ribbon">{{localize "spycraft.strategy.yourPick"}}</span>{{/if}}

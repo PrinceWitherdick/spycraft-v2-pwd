@@ -1341,6 +1341,13 @@ shares one middle. */
 	font-weight: bold;
 }
 
+/* What the card prints under an Advantage the Strategy doesn't offer: set apart from its own, after them. */
+.spycraft .spycraft-strategy-card__other {
+	/* --spycraft-muted is the Classic record's; the conflict windows and the Strategy hand aren't Classic. */
+	color: var(--spycraft-muted, color-mix(in srgb, currentColor 70%, transparent));
+	font-size: 0.9em;
+}
+
 /* A bulleted paragraph hangs from its bullet. */
 .spycraft .spycraft-strategy-card__bullet {
 	display: list-item;

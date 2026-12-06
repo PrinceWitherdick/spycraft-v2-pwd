@@ -141,7 +141,7 @@ describe("matchStrategyCards", () => {
 describe("cardParts", () => {
 	it("splits a card into its flavor and its Advantages", () => {
 		expect(cardParts("You wobble with style. Advantages\n\nLead: The widget moves.\n\nPublic Support: Everyone claps.", ["lead", "publicSupport"])).toEqual({
-			special: "", flavor: "You wobble with style.", advantages: { lead: "The widget moves.", publicSupport: "Everyone claps." }, ability: ""
+			special: "", flavor: "You wobble with style.", advantages: { lead: "The widget moves.", publicSupport: "Everyone claps." }, ability: "", others: ""
 		});
 	});
 
@@ -156,16 +156,23 @@ describe("cardParts", () => {
 		expect(cardParagraphs(advantages.slip)).toEqual([{ text: "Pick one.", bullet: false }, { text: "A widget.", bullet: true }, { text: "A gizmo.", bullet: true }]);
 	});
 
-	it("leaves out an Advantage the Strategy doesn't offer, and one the card doesn't print", () => {
-		expect(cardParts("Flavor. Advantages\n\nLead: It moves.\n\nStress: It frets.\n\nAnd frets.", ["lead", "shred"]).advantages).toEqual({ lead: "It moves." });
+	it("sets apart what's under an Advantage the Strategy doesn't offer, and leaves out one the card doesn't print", () => {
+		const parts = cardParts("Flavor. Advantages\n\nLead: It moves.\n\nStress: It frets.\n\nAnd frets.", ["lead", "shred"]);
+		expect(parts.advantages).toEqual({ lead: "It moves." });
+		expect(parts.others).toBe("Stress: It frets.\n\nAnd frets.");
+	});
+
+	it("goes back to an offered Advantage after one it doesn't offer", () => {
+		const parts = cardParts("Flavor. Advantages\n\nStress: It frets.\n\nLead: It moves.\n\nOn and on.", ["lead"]);
+		expect(parts).toMatchObject({ advantages: { lead: "It moves.\n\nOn and on." }, others: "Stress: It frets." });
 	});
 
 	it("takes a class ability's Strategy whole", () => {
-		expect(cardParts("Flavor. Advantages\n\nSpend a widget.", "any")).toEqual({ special: "", flavor: "Flavor.", advantages: {}, ability: "Spend a widget." });
+		expect(cardParts("Flavor. Advantages\n\nSpend a widget.", "any")).toEqual({ special: "", flavor: "Flavor.", advantages: {}, ability: "Spend a widget.", others: "" });
 	});
 
 	it("has nothing for a text that isn't a card's", () => {
-		expect(cardParts("Nothing of the kind.", ["lead"])).toEqual({ special: "", flavor: "", advantages: {}, ability: "" });
+		expect(cardParts("Nothing of the kind.", ["lead"])).toEqual({ special: "", flavor: "", advantages: {}, ability: "", others: "" });
 		expect(cardParts("Advantages\n\nLead: It moves.", ["lead"])).toMatchObject({ flavor: "", advantages: { lead: "It moves." } });
 	});
 });

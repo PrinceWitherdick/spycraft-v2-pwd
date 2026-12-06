@@ -58,6 +58,8 @@ export function strategyCardContext(row, { terms, met, picked, pickSide = "", uu
 			return first ? { name: entry.name, lead: "", rest: first.text, more } : { ...entry, more: [] };
 		}),
 		anyText: card.advantages === "any" ? words?.ability || t("spycraft.conflict.anyAdvantage") : "",
+		// What the card prints under an Advantage the Strategy doesn't offer (Fluster's), after its own.
+		others: cardParagraphs(words?.others ?? ""),
 		blocked: card.blocked,
 		unknown: card.unknown,
 		picked: card.picked,
