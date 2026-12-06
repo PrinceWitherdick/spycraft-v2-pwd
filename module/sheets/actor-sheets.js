@@ -89,6 +89,9 @@ const PARTIALS = Object.freeze({
 	// A box's Rating at its banner's end, on the Classic organization sheet's Worksheet.
 	"spycraft-worksheet-rating": "actor/organization/classic/rating.hbs",
 	"spycraft-quality-tags": "actor/quality-tags.hbs",
+	// A table from the GC's import of the book, after the text that names it, on the item, agent and NPC sheets and in the
+	// Campaign Qualities window (module/rules/book-tables.js).
+	"spycraft-book-table": "actor/book-table.hbs",
 	// A sheet's warnings, under its header on every actor sheet.
 	"spycraft-warnings": "actor/warnings.hbs",
 	// A setting's label, control and hint, on the Settings page and Game Control's Campaign page.

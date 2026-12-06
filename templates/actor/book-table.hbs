@@ -1,0 +1,10 @@
+{{!-- A table from the GC's import of the book (module/rules/book-tables.js), after the text that names it: its caption,
+its heading row, its rows and its notes. Its cells wrap rather than the table scrolling sideways. --}}
+<figure class="spycraft-book-table">
+	{{#if caption}}<figcaption class="spycraft-book-table__caption">{{caption}}</figcaption>{{/if}}
+	<table>
+		<thead><tr>{{#each head}}<th scope="col">{{this}}</th>{{/each}}</tr></thead>
+		<tbody>{{#each rows}}<tr>{{#each this}}<td>{{this}}</td>{{/each}}</tr>{{/each}}</tbody>
+	</table>
+	{{#each notes}}<p class="spycraft-book-table__note">{{this}}</p>{{/each}}
+</figure>{{~!-- Nothing after it: it's drawn in pre-line text, where a newline is a blank line. --~}}
