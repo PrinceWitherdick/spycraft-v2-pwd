@@ -9,6 +9,15 @@ and drafts the release with that section as its notes.
 Nothing has been released yet. This is everything built so far, by roadmap milestone (docs/ROADMAP.md).
 
 ### Characters
+- Fixes from a Level 20 agent built and played by hand (M208): the Sniper's Magic Touch adds its +1 and +2 to attacks;
+  Weapon Focus's forte doesn't add to the same forte held already, and offers only the proficiencies the agent has,
+  never Unarmed; Combat Instincts strikes back only at an adjacent attacker. The builder's Class step asks for each
+  class ability's choices (Fight On, Perfect Killer, Weapon Specialist…) and won't finish without them, and the Feats
+  step asks for a feat's own option and pick there. A Specialty's "any Ranged Combat feat" must be one. Great
+  Fortitude, Iron Will and Lightning Reflexes count in the base save, not as an origin's bonus. A second base class no
+  longer lists its core ability. A missing feat a class ability names says so, not that it's the Specialty's. Undo
+  this level asks first. Past an archetype's Level 10, the level window says the plan has ended. Ability names read
+  "Fortunes of War II", and the gear picker counts picks used.
 - NPCs and animals have a file of their own, after the agent's (M203–M207): the Modern NPC sheet rebuilt in the agent
   file's look, as a paper file or a field terminal (the Modern Sheet Look setting does both). A rail down the left holds
   what the GC needs every round: a special NPC's vitality and wounds, or a standard NPC's damage this scene, and subdual
