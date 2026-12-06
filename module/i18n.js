@@ -2,6 +2,8 @@
  * Small text helpers shared by the sheets, apps and chat cards.
  */
 
+import { withoutTables } from "./rules/book-tables.js";
+
 /**
  * A localized string, formatted when there's data.
  * @param {string} key  Full key, e.g. "spycraft.check.boost".
@@ -139,13 +141,13 @@ export const qualityName = (key) => t(`spycraft.campaign.qualities.${key}.name`)
 export const qualityText = (key, book = {}) => book[key] || t(`spycraft.campaign.qualities.${key}.text`);
 
 /**
- * A campaign quality's hover hint: its XP, then its description.
+ * A campaign quality's hover hint: its XP, then its description, without a table it carries (a tooltip can't hold one).
  * @param {string} key
  * @param {number} xp
  * @param {Record<string, string>} [book] The imported descriptions, by quality.
  * @returns {string}
  */
-export const qualityHint = (key, xp, book) => `${t("spycraft.campaign.xp", { xp: signed(xp) })}. ${qualityText(key, book)}`;
+export const qualityHint = (key, xp, book) => `${t("spycraft.campaign.xp", { xp: signed(xp) })}. ${withoutTables(qualityText(key, book))}`;
 
 /**
  * A check named by a "skill.check" key, as checkTitle writes it.

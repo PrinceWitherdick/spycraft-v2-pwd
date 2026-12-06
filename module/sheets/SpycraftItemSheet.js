@@ -20,7 +20,7 @@ import { activeCampaign } from "../actions/campaign.js";
 import { setDoomDeadline } from "../actions/impending-doom.js";
 import { postItemCard } from "../actions/item-card.js";
 import { signed, t } from "../i18n.js";
-import { bookTextFor } from "../importer/book-text.js";
+import { bookTable, bookTextFor } from "../importer/book-text.js";
 import { weaponKindArt } from "../importer/book-art.js";
 import { AMMO_KINDS, AMMO_LOADS, chosenAmmo, stockpileReloads } from "../rules/ammo.js";
 import { CLASS_TABLE_NUMBERS, abilityKey, abilityLevels, blankClassRow, countPicks, maxClassLevel, optionSlots, optionsForSlot } from "../rules/classes.js";
@@ -55,8 +55,16 @@ import { COVER_LAYERS, GOGGLE_OPTICS } from "../rules/field-gear.js";
 import { SCALED_CATEGORIES, WEAPON_SCALES, underbarrelFit } from "../rules/gear-fit.js";
 import { FLAMETHROWER_FUELS } from "../rules/gear-rules.js";
 import { TRAILER_KINDS, TRAILER_SLOTS } from "../rules/vehicle-upgrades.js";
+import { bookBlocks } from "../rules/book-tables.js";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
+
+/**
+ * An entry's text from the GC's import with its paragraphs and tables apart, for the book-text part to draw.
+ * @param {{page: number, text: string, art?: string}|null} entry bookTextFor's.
+ * @returns {object|null}
+ */
+const withBlocks = (entry) => entry && { ...entry, blocks: bookBlocks(entry.text) };
 const { ItemSheetV2 } = foundry.applications.sheets;
 
 /** What the add buttons put in each editable list. */
@@ -208,7 +216,7 @@ export class SpycraftItemSheet extends EditModeMixin(HandlebarsApplicationMixin(
 				relativeTo: item
 			}),
 			// The book's own words, if the GM read them in from their copy (module/importer/).
-			bookText: await bookTextFor(item)
+			bookText: withBlocks(await bookTextFor(item))
 		});
 		// A weapon with no picture of its own shows the book's picture of its kind, captioned as that (module/rules/book-art.js).
 		if (item.type === "weapon" && !context.bookText?.art) context.kindArt = await weaponKindArt(item.system.category);
@@ -225,7 +233,7 @@ export class SpycraftItemSheet extends EditModeMixin(HandlebarsApplicationMixin(
 			// What depends on the moment, as a feat's rules (module/rules/feat-rules.js), written by hand.
 			context.originRules = (item.system.rules ?? []).filter((rule) => !rule.option || picked.has(rule.option)).map(describeRule);
 		}
-		if (GEAR_TYPES.includes(item.type)) context.gear = this.#gearContext();
+		if (GEAR_TYPES.includes(item.type)) context.gear = this.#gearContext(await bookTable("gearQualities"));
 		if (item.type === "subplot") context.subplot = subplotContext(item);
 		if (item.type === "contact") context.contact = contactContext(item);
 		if (item.type === "strategy") Object.assign(context, this.#strategyContext(await strategyTexts()));
@@ -327,8 +335,9 @@ export class SpycraftItemSheet extends EditModeMixin(HandlebarsApplicationMixin(
 	 * A gear item's columns as the tables print them, the numbers the rules
 	 * read from them, its qualities with their rules as tooltips, and on an
 	 * agent, where it came from and what it's attached to.
+	 * @param {import("./quality-tags.js").GearQualityText|null} book The qualities' descriptions from the GC's import.
 	 */
-	#gearContext() {
+	#gearContext(book) {
 		const item = this.item;
 		const system = item.system;
 		const options = (values, label) => values.map((value) => ({ value, label: label(value) }));
@@ -386,7 +395,7 @@ export class SpycraftItemSheet extends EditModeMixin(HandlebarsApplicationMixin(
 		};
 		const columns = [...(item.type === "upgrade" ? UPGRADE_COLUMNS[system.target] : GEAR_COLUMNS[item.type]), ...GEAR_TAIL].map(column);
 
-		const qualities = qualityTags(item);
+		const qualities = qualityTags(item, book);
 
 		const actor = item.parent;
 		return {

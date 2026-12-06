@@ -8,8 +8,8 @@ GC dice, Seasons only or Reminder note in faded italics after the name (under it
 description under that: the book's own, from the GC's import (module/rules/quality-text.js), or ours. Every quality the
 system applies drops the Reminder tag; only a reminder says so.
 
-The By genre tab holds a card for each genre (p411–424): its name, Add all, its first paragraph (the book's, from the
-GC's import, module/rules/genre-text.js, or ours), a chip for each quality it suggests, the quality's description its
+The By genre tab holds a card for each genre (p411–424): its name, Add all, its opening (the book's, every paragraph, from
+the GC's import, module/rules/genre-text.js, or ours), a chip for each quality it suggests, the quality's description its
 hover hint, pressed while it's ticked (pressing one ticks or unticks it), and a link to its page at the card's foot. Both tabs are drawn
 and one is hidden, so switching keeps every tick. --}}
 {{!-- A description's page: a link that opens the GC's rulebook there, or the page number alone. --}}
@@ -59,7 +59,7 @@ and one is hidden, so switching keeps every tick. --}}
 					{{/if}}
 				</span>
 				<span class="spycraft-pill spycraft-tag spycraft-campaign__xp{{#unless xpValue}} spycraft-tag--muted{{/unless}}">{{localize "spycraft.campaign.xp" xp=xp}}</span>
-				<span class="spycraft-campaign__text">{{text}} {{> spycraft-campaign-page-ref}}</span>
+				<span class="spycraft-campaign__text">{{text}}{{#each tables}}{{> spycraft-book-table this}}{{/each}} {{> spycraft-campaign-page-ref}}</span>
 			</label>
 			{{/each}}
 			</div>

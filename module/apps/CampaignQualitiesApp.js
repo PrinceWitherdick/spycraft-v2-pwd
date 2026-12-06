@@ -2,6 +2,7 @@ import { currentMission, seasonCampaign, setSeasonQualities } from "../actions/c
 import { byName, qualityHint, qualityName, qualityText, signed, t, warn } from "../i18n.js";
 import { CAMPAIGN_QUALITIES, GENRES, genreSuggestions, qualitiesXp, qualityConflicts } from "../rules/campaign-qualities.js";
 import { GENRE_PAGES } from "../rules/genre-text.js";
+import { bookBlocks, withoutTables } from "../rules/book-tables.js";
 import { canOpenPage } from "../importer/book-art.js";
 import { bookTable, followBookText } from "../importer/book-text.js";
 import { openRulebook } from "../rulebook/BookReader.js";
@@ -74,7 +75,7 @@ export class CampaignQualitiesApp extends SingletonApp {
 		const chosen = this.#chosen ?? new Set(season.qualities);
 		// The book's own descriptions where the GC imported their copy (module/rules/quality-text.js), our words otherwise.
 		const book = (await bookTable("qualities")) ?? {};
-		// Each genre's first paragraph the same way (module/rules/genre-text.js).
+		// Each genre's opening, every paragraph of it, the same way (module/rules/genre-text.js).
 		const genreBook = (await bookTable("genres")) ?? {};
 		return Object.assign(context, {
 			rootId: this.id,
@@ -84,7 +85,9 @@ export class CampaignQualitiesApp extends SingletonApp {
 			qualities: Object.entries(CAMPAIGN_QUALITIES).map(([key, quality]) => ({
 				key,
 				name: qualityName(key),
-				text: qualityText(key, book),
+				// Its text, then the tables it names (Table 7.4 under Historical, p409).
+				text: withoutTables(qualityText(key, book)),
+				tables: bookBlocks(qualityText(key, book)).filter((block) => block.table).map((block) => block.table),
 				page: quality.page,
 				icon: qualityIcon(key),
 				xp: signed(quality.xp),

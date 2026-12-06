@@ -164,6 +164,7 @@ export class ModernNpcSheet extends FileSheetMixin(NpcSheet, { fieldTab: "combat
 			unarmed: context.combat.unarmed,
 			actions,
 			inPlay: Boolean(play.alternate || play.camouflaged || play.clumsy || play.animal || play.construct),
+			// The book's description where the GC imported it, in paragraphs and with the tables it names (NpcSheet's blocks).
 			qualities: context.reminders.map((reminder, index) => ({ ...reminder, key: `${index}:${reminder.label}` })),
 			skills: context.skills.map((skill) => ({
 				...skill,

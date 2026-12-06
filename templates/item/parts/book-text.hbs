@@ -3,7 +3,7 @@
 	<summary>{{localize "spycraft.importer.fromTheBook" page=bookText.page}}</summary>
 	{{#if bookText.art}}<img class="spycraft-book-text__art" src="{{bookText.art}}" alt="{{item.name}}">{{/if}}
 	{{#if kindArt}}{{> spycraft-kind-art kindArt class="spycraft-book-text__kind"}}{{/if}}
-	<div class="spycraft-book-text__body">{{bookText.text}}</div>
+	<div class="spycraft-book-text__body">{{#each bookText.blocks}}{{#if table}}{{> spycraft-book-table table}}{{else}}<p>{{text}}</p>{{/if}}{{/each}}</div>
 </details>
 {{else if kindArt}}
 {{!-- No text from the book, but the book's picture of the weapon's kind. --}}

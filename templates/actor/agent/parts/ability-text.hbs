@@ -5,7 +5,7 @@ written for it. On the Classic sheet's Class Abilities panel and the agent file'
 <div class="{{#if moreClass}}{{moreClass}} {{/if}}spycraft-ability__text spycraft-ability__text--book">
 	{{#if book.flavor}}<p class="spycraft-ability__flavor">{{book.flavor}}</p>{{/if}}
 	{{#each book.paragraphs}}
-	<p>{{#if label}}<strong>{{label}}:</strong> {{/if}}{{text}}</p>
+	{{#if table}}{{> spycraft-book-table table}}{{else}}<p>{{#if label}}<strong>{{label}}:</strong> {{/if}}{{text}}</p>{{/if}}
 	{{/each}}
 </div>
 {{else}}

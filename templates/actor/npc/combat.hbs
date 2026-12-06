@@ -10,7 +10,7 @@
 		</div>
 		{{#if reminders.length}}
 		<ul class="spycraft-npc__reminders">
-			{{#each reminders}}<li><strong>{{label}}.</strong> {{hint}}</li>{{/each}}
+			{{#each reminders}}<li><strong>{{label}}.</strong> {{hint}}{{#each tables}}{{> spycraft-book-table this}}{{/each}}</li>{{/each}}
 		</ul>
 		{{/if}}
 	</section>

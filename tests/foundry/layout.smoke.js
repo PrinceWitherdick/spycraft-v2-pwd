@@ -39,6 +39,18 @@ async function filledBuilder() {
 const premadeAgent = () => importFromPack("agents");
 
 /**
+ * A table as the importer saves it after the text that names it (module/rules/book-tables.js): invented words in a
+ * class table's shape, ten columns and a last one long enough to wrap, and a note.
+ */
+const STAND_IN_TABLE = [
+	"Table 9.1: stand-in widgets",
+	["Level", "BAB", "Fort", "Ref", "Will", "Def", "Init", "Wealth", "Gear", "Abilities"].join("\t"),
+	["1", "+0", "+1", "+2", "+0", "+1", "+1", "1", "1G", "A stand-in ability with words enough to wrap in its cell"].join("\t"),
+	["2", "+1", "+2", "+3", "+0", "+2", "+1", "2", "1G, 1S", "Another stand-in"].join("\t"),
+	"* A stand-in note under the table, long enough to run on past one line in a narrow fold."
+].join("\n");
+
+/**
  * Audit an agent file (M148–M153) in both looks, at the default width and at 720 (where the rail is a strip over the
  * card), in play and in edit mode, the look put back after.
  * @param {Actor} actor An agent on the agent file (onModern).
@@ -170,8 +182,9 @@ describe("layout", () => {
 		const { setSetting } = await import("./helpers.js");
 		await setSetting("campaign", { qualities: ["historical", "bleak", "spirited"], year: 1940 });
 		setBookTextForTests({}, {
-			qualities: { bleak: "Stand-in words for a test.\n\nA second paragraph of them." },
-			genres: { horror: "Stand-in words for a genre's opening, in place of an import." }
+			qualities: { bleak: "Stand-in words for a test.\n\nA second paragraph of them.", historical: `Stand-in words naming Table 9.1.\n\n${STAND_IN_TABLE}` },
+			// A genre's whole opening, its paragraphs kept (module/rules/genre-text.js).
+			genres: { horror: "Stand-in words for a genre's opening, in place of an import.\n\nA second paragraph of them, as the book's run on." }
 		});
 		try {
 			await game.system.api.openCampaign();
@@ -203,6 +216,9 @@ describe("layout", () => {
 			const bleak = app.element.querySelector("input[data-quality=bleak]").closest("label");
 			expect(bleak.querySelector(".spycraft-campaign__text").textContent, "the imported description").toContain("A second paragraph");
 			expect(bleak.querySelector(".spycraft-campaign__text").getClientRects().length > 0 && bleak.querySelector(".spycraft-campaign__text").offsetHeight, "its paragraphs kept").toBeGreaterThan(30);
+			// A table the description names, drawn after it as rows in its cell (Table 7.4 under Historical).
+			const historical = app.element.querySelector("input[data-quality=historical]").closest("label");
+			expect(historical.querySelectorAll(".spycraft-campaign__text .spycraft-book-table tbody tr").length, "the table's rows").toBe(2);
 			// A chip for each tick, in the cells' order; pressing one unticks its cell and drops it.
 			const chips = () => [...app.element.querySelectorAll("[data-campaign-chosen] .spycraft-campaign__chip")].map((chip) => chip.dataset.quality);
 			expect(chips().sort(), "the chips").toEqual(["bleak", "historical", "spirited"]);
@@ -754,7 +770,8 @@ describe("layout", () => {
 		const { bookKey } = await import("../../module/importer/book-text.js");
 		setBookTextForTests(Object.fromEntries(actor.items.filter((item) => ["feat", "talent", "specialty"].includes(item.type)).map((item) => [
 			bookKey(item),
-			{ page: 1, text: `Smoke flavor for ${item.name}.\n\nSmoke: a paraphrase of what it gives, long enough to wrap onto a second line in the fold.\n\nSmoke: a second paragraph.` }
+			// A feat's with a table after its text, as the importer adds one it names.
+			{ page: 1, text: `Smoke flavor for ${item.name}.\n\nSmoke: a paraphrase of what it gives, long enough to wrap onto a second line in the fold.\n\nSmoke: a second paragraph.${item.type === "feat" ? `\n\n${STAND_IN_TABLE}` : ""}` }
 		])));
 		let swept;
 		try {
@@ -808,6 +825,9 @@ describe("layout", () => {
 		});
 		const counts = [];
 		const findings = [];
+		// Tough's description stands in for an import, with a table it names after it in its fold.
+		setBookTextForTests({}, { npcQualities: { tough: `Stand-in words naming Table 9.1.\n\n${STAND_IN_TABLE}` } });
+		let toughTable = false;
 		try {
 			for (const [actor, tabs] of [[hitman, [null, "build", "disposition"]], [thug, [null, "build"]], [wolf, [null]]]) {
 				// Edit mode redraws the NPC file, so each part is found again in what's drawn now.
@@ -819,6 +839,7 @@ describe("layout", () => {
 					prepare: (root) => {
 						root.querySelector("[data-skill-filter=all]")?.click();
 						for (const fold of root.querySelectorAll(".spycraft-file-more, .spycraft-file-warnings")) fold.open = true;
+						if (root.querySelector(".spycraft-file-more .spycraft-book-table tbody tr")) toughTable = true;
 					},
 					parts
 				});
@@ -826,8 +847,10 @@ describe("layout", () => {
 				counts.push([actor.name, swept.measured]);
 			}
 		} finally {
+			forgetBookText();
 			await setSetting("npcAmmo", false);
 		}
+		expect(toughTable, "Tough's table drawn in its fold").toBe(true);
 		expect(findings, listed(findings)).toEqual([]);
 		for (const [name, measured] of counts) {
 			expect(measured.get(null) ?? 0, `${name}: the rail, card and Field tab measured`).toBeGreaterThan(80);
@@ -1538,6 +1561,38 @@ describe("layout", () => {
 		expect(measured.read, "pieces measured to read").toBeGreaterThan(20);
 		expect(measured.form, "pieces measured in the forms").toBeGreaterThan(20);
 	}, BUILDING);
+
+	// A class's "From the book" fold with its text and its level table after it, as the importer saves them (a stand-in,
+	// invented words): the table's cells wrap in the sheet's width, at its own width and narrowed, rather than scrolling
+	// sideways.
+	it("a class sheet's fold with a table from the book", async () => {
+		const { bookKey } = await import("../../module/importer/book-text.js");
+		// The compendium's own, which bookKey finds by its pack.
+		const soldier = await (await import("./harness.js")).fromPack("classes", "Soldier");
+		setBookTextForTests({ [bookKey(soldier)]: { page: 30, text: `Stand-in words for a class, in place of an import.\n\n${STAND_IN_TABLE}` } });
+		const findings = [];
+		try {
+			const sheet = await renderSheet(soldier);
+			for (const width of [null, 480]) {
+				if (width) sheet.setPosition({ width });
+				await sheet.render();
+				const fold = await waitFor(() => sheet.element.querySelector(".spycraft-book-text"), { message: "the fold" });
+				fold.open = true;
+				await frames();
+				const table = fold.querySelector(".spycraft-book-table table");
+				expect(table?.querySelectorAll("tbody tr").length, "the table's rows").toBe(2);
+				expect(table.querySelectorAll("thead th").length, "its columns").toBe(10);
+				expect(fold.querySelector(".spycraft-book-table__note")?.textContent, "its note").toContain("stand-in note");
+				const body = fold.querySelector(".spycraft-book-text__body").getBoundingClientRect();
+				expect(table.getBoundingClientRect().right, `${width ?? "its width"}: the table inside the fold`).toBeLessThanOrEqual(body.right + 1);
+				findings.push(...auditLayout(sheet.element).map((finding) => ({ ...finding, path: `class fold at ${width ?? "its width"}: ${finding.path}` })));
+			}
+			await sheet.close({ animate: false });
+		} finally {
+			forgetBookText();
+		}
+		expect(findings, listed(findings)).toEqual([]);
+	});
 
 	// A weapon sheet's "From the book" fold with the book's picture of its kind (a stand-in) and its caption.
 	it("a weapon sheet's fold with the book's picture of its kind", async () => {

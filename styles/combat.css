@@ -509,6 +509,11 @@ core button is a block, so in a line of words each would stand on a line of its 
 	font-size: 0.8rem;
 }
 
+/* Each quality's reminder: ours, or the book's description from the GC's import with its paragraphs kept. */
+.spycraft-npc .spycraft-npc__reminders > li {
+	white-space: pre-line;
+}
+
 /* Qualities in play: presence saves, commands, swarm and the rest. */
 .spycraft-npc .spycraft-npc-play__buttons {
 	display: flex;

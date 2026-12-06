@@ -5,9 +5,11 @@
  * with the edit switch both sheets share.
  */
 import { cardState } from "../../module/chat/check-card.js";
+import { forgetBookText, setBookTextForTests } from "../../module/importer/book-text.js";
 import { cardOutcome } from "../../module/rules/check-card.js";
 import { countedGrades } from "../../module/rules/npc.js";
 import { npcQualityLines, npcStatBlock } from "../../module/sheets/NpcSheet.js";
+import { BOOK_TEXT_HOOK } from "../../module/settings.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { CLASSIC_NPC_SHEET, answerDialog, describe, expect, giveItems, importFromPack, it, makeActor, messagesSince, renderSheet, sceneWithTokens, stage, sweep, waitFor, withDefaultSheet } from "./harness.js";
 import {
@@ -236,6 +238,33 @@ describe("npc", () => {
 		await click(sheet.element, `tr[data-index="${index}"] [data-action=deleteQuality]`);
 		await waitFor(() => !thug.system.qualities.some((entry) => entry.key === "fleet"), { message: "fleet to go" });
 		expect(thug.system.speed).toBe(speed);
+	});
+
+	// A quality's hint is our description, or the GC's imported one (invented words here, never the book's), redrawn
+	// when an import lands: in the Field tab's fold, in paragraphs, and on the Build tab's row.
+	it("a quality's hint takes the imported text, its paragraphs kept", async () => {
+		const npc = await onModern(await makeActor("npc", { name: "Smoke book NPC", system: { qualities: [{ key: "fleet", rank: 1, choice: "" }] } }));
+		const sheet = await sheetOn(npc, "combat");
+		const ours = game.i18n.localize("spycraft.npc.qualityHints.fleet");
+		const fold = () => sheet.element.querySelector("details[data-keep-open^=\"quality:\"] .spycraft-list__more");
+		try {
+			await waitFor(() => fold()?.textContent.includes(ours), { message: "our words without an import" });
+
+			stage("an import lands");
+			Hooks.callAll(BOOK_TEXT_HOOK);
+			// The hook forgets the loaded text at once; the sheet redraws a moment later, reading the stand-in.
+			setBookTextForTests({}, { npcQualities: { fleet: "Stand-in words for a test.\n\nA second paragraph of them." } });
+			await waitFor(() => fold()?.querySelectorAll("p").length === 2, { message: "the imported words, in two paragraphs" });
+			expect(fold().textContent, "the imported words").toContain("Stand-in words for a test.");
+			expect(fold().textContent, "our words gone").not.toContain(ours);
+			expectClean(sheet.element, "the Field tab with the imported hint");
+
+			stage("the Build tab's row");
+			await openTab(sheet, "build");
+			expect(sheet.element.querySelector(".tab[data-tab=build] [data-tooltip*=\"Stand-in words for a test\"]"), "the row's hint").toBeTruthy();
+		} finally {
+			forgetBookText();
+		}
 	});
 
 	it("XP adds up and follows the GC's adjustment", async () => {

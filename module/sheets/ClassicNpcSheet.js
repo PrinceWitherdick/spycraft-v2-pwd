@@ -2,7 +2,6 @@ import { rollSkillCheck } from "../actions/check.js";
 import { ORIGIN_TYPES } from "../config.js";
 import { t } from "../i18n.js";
 import { NPC_CATEGORIES, equipmentToPick } from "../rules/npc.js";
-import { NPC_QUALITIES } from "../rules/npc-qualities.js";
 import { gradeNumeral } from "../rules/npc-tables.js";
 import { templatePath } from "../system-id.js";
 import { blankRows } from "./actor-sheets.js";
@@ -116,7 +115,7 @@ export class ClassicNpcSheet extends NpcSheet {
 		const skills = context.skilled.map((entry) => ({ ...entry, total: skillBonus.get(entry.skill) ?? entry.bonus }));
 		const qualities = context.qualityLines.map((line) => ({
 			text: line.text,
-			hint: NPC_QUALITIES[line.key] ? t(`spycraft.npc.qualityHints.${line.key}`) : ""
+			hint: this._qualityHint(line.key)
 		}));
 		const gear = this.#gearRows(context);
 		const wealth = grades.get("wealth");

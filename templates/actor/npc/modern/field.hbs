@@ -131,7 +131,7 @@ Knowledge first. Health, Defense, Initiative, Speed, the saves, the GC's dice, c
 					<li class="spycraft-file-row">
 						<details class="spycraft-file-more" data-keep-open="quality:{{key}}">
 							<summary>{{label}}</summary>
-							<p class="spycraft-list__more">{{hint}}</p>
+							<div class="spycraft-list__more">{{#each blocks}}{{#if table}}{{> spycraft-book-table table}}{{else}}<p>{{text}}</p>{{/if}}{{/each}}</div>
 						</details>
 					</li>
 					{{/each}}

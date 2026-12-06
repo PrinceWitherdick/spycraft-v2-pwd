@@ -28,7 +28,7 @@ import { attackConditionPenalty } from "../rules/combat.js";
 import { focusKindOrder } from "../rules/focus-kinds.js";
 import { postNote } from "../chat/cards.js";
 import { extraDice, extraLabel, spendExtraDice } from "../actions/bonus-dice.js";
-import { bookTextFor } from "../importer/book-text.js";
+import { bookTable, bookTextFor } from "../importer/book-text.js";
 import { abilityLayout } from "../rules/book-text.js";
 import { abilityTitle, canGainLevel } from "../rules/classes.js";
 import { pointBuyCost } from "../rules/core-tables.js";
@@ -331,10 +331,14 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 	/** The Strategies hand only shows, so anyone who sees the sheet keeps it (M190). */
 	static LOOK_ONLY = [...super.LOOK_ONLY, "strategies"];
 
+	/** The weapon and vehicle qualities' descriptions from the GC's import, read at each render; null without one. */
+	#gearBook = null;
+
 	/** @override */
 	async _prepareContext(options) {
 		const context = await super._prepareContext(options);
 		const actor = this.actor;
+		this.#gearBook = await bookTable("gearQualities");
 		// The first page reads only the agent's name and picture.
 		if (this.#onStartPage) return Object.assign(context, { actor, start: this.#startContext() });
 		const system = actor.system;
@@ -714,7 +718,7 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 		return {
 			...weaponRow(this.actor, item),
 			columns: columns.map((column) => ((column !== null) && (typeof column === "object") ? column : { value: column })),
-			qualities: qualityTags(item),
+			qualities: qualityTags(item, this.#gearBook),
 			span: columns.length + 2,
 			ammo: this.#ammoContext(item),
 			damage: weapon.damage,
@@ -778,7 +782,7 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 				// cab and trailers (Table 4.19, p240; M120).
 				columns: VEHICLE_RECORD_HEADS.head.map(({ key }) => vehicle.equipped?.[key] ?? vehicle[key]),
 				band: VEHICLE_RECORD_HEADS.band.map(({ key }) => vehicle.equipped?.[key] ?? vehicle[key]),
-				qualities: qualityTags(item),
+				qualities: qualityTags(item, this.#gearBook),
 				weapons: vehicleWeapons.filter((weapon) => weapon.system.installedIn === item.id).map(weaponContext)
 			};
 		});
@@ -1002,7 +1006,7 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 			quantity: system.quantity > 1 ? system.quantity : 0,
 			info: facts.map((fact) => fact.value).join(" · "),
 			facts,
-			qualities: ["weapon", "vehicle"].includes(item.type) ? qualityTags(item) : [],
+			qualities: ["weapon", "vehicle"].includes(item.type) ? qualityTags(item, this.#gearBook) : [],
 			overCaliber,
 			sourceOptions,
 			source: system.pick.source,

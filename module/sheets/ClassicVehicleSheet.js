@@ -1,6 +1,7 @@
 import { templatePath } from "../system-id.js";
 import { RailSheetMixin, blankRows } from "./actor-sheets.js";
 import { VEHICLE_RECORD_HEADS } from "./gear-columns.js";
+import { bookTable } from "../importer/book-text.js";
 import { qualityTags } from "./quality-tags.js";
 import { VehicleSheet } from "./VehicleSheet.js";
 
@@ -48,7 +49,7 @@ export class ClassicVehicleSheet extends RailSheetMixin(VehicleSheet) {
 		return Object.assign(context, {
 			vehicleHead: head,
 			vehicleBand: band,
-			qualities: qualityTags(this.actor),
+			qualities: qualityTags(this.actor, await bookTable("gearQualities")),
 			upgradeBlanks: blankRows(Math.min(Number(system.upgrades) || 0, MAX_UPGRADE_LINES), context.upgrades.length)
 		});
 	}

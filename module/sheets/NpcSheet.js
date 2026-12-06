@@ -7,6 +7,8 @@ import {
 import { campaignRecordContext } from "./campaign-context.js";
 import { combatantOf } from "../actions/initiative.js";
 import { importStatBlock, makeNaturalWeapon } from "../actions/npc.js";
+import { bookTable } from "../importer/book-text.js";
+import { bookBlocks, withoutTables } from "../rules/book-tables.js";
 import { cheatFate, cheatedFate, commandAnimal, feralRage, promoteNpc, rollPresence, spendNpcReputation, stopGuarding, swarmAttack } from "../actions/npc-play.js";
 import { movedThisRound } from "../actions/npc-situation.js";
 import { ATTRIBUTES, CALIBERS, ORIGIN_TYPES, SKILLS } from "../config.js";
@@ -54,8 +56,14 @@ const QUALITY_ITEMS = Object.freeze(["feat", ...ORIGIN_TYPES]);
 /** @param {string} key @returns {string} A quality's name. */
 const qualityLabel = (key) => (NPC_QUALITIES[key] ? t(`spycraft.npc.qualityNames.${key}`) : key);
 
-/** @param {string} key @returns {string} A quality's hint. */
-const qualityHint = (key) => (NPC_QUALITIES[key] ? t(`spycraft.npc.qualityHints.${key}`) : "");
+/**
+ * A quality's hint: the book's own description where the GC imported their copy (module/rules/npc-quality-text.js), our
+ * words otherwise.
+ * @param {string} key
+ * @param {Record<string, string>} book The imported descriptions, by key.
+ * @returns {string}
+ */
+const qualityHint = (key, book) => (NPC_QUALITIES[key] ? book[key] || t(`spycraft.npc.qualityHints.${key}`) : "");
 
 /** The sheet's choice lists and names, localized once: they don't change while the world is open. */
 let fixedLists = null;
@@ -193,12 +201,26 @@ export class NpcSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplication
 			&& Object.entries(source.grades).every(([key, grade]) => grade === gradeFields[key]?.initial);
 	}
 
+	/** The book's quality descriptions from the GC's import, read at each render; empty without one. */
+	#book = {};
+
+	/**
+	 * A quality's hover hint, the book's description or ours, without the tables a description carries (a tooltip can't
+	 * hold one). For the Classic sheet's Record too.
+	 * @param {string} key
+	 * @returns {string}
+	 */
+	_qualityHint(key) {
+		return withoutTables(qualityHint(key, this.#book));
+	}
+
 	/** Copy stat block only reads, so anyone who sees the sheet keeps it (M189). */
 	static LOOK_ONLY = [...super.LOOK_ONLY, "copyStatBlock"];
 
 	/** @override */
 	async _prepareContext(options) {
 		const context = await super._prepareContext(options);
+		this.#book = (await bookTable("npcQualities")) ?? {};
 		const actor = this.actor;
 		const system = actor.system;
 		const used = system.threatLevels.used;
@@ -276,8 +298,12 @@ export class NpcSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplication
 			combatStats: this.#combatStats(),
 			play: this.#playContext(),
 			reminders: [...new Set(system.qualities.map((entry) => entry.key))].filter((key) => NPC_QUALITIES[key])
-				.map((key) => ({ label: qualityLabel(key), hint: qualityHint(key) })),
-			combat: combatContext(actor),
+				// The tables a description names (Table 7.12 under Natural Attack, p451) drawn under it.
+				.map((key) => {
+					const blocks = bookBlocks(qualityHint(key, this.#book));
+					return { label: qualityLabel(key), hint: this._qualityHint(key), blocks, tables: blocks.filter((block) => block.table).map((block) => block.table) };
+				}),
+			combat: combatContext(actor, await bookTable("gearQualities")),
 			knowledge: signed(system.knowledge),
 			skills: this.#skillsContext(),
 			disposition: this.#dispositionContext(),
@@ -352,11 +378,11 @@ export class NpcSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplication
 				"fa-solid fa-ghost", { quality: key, hint: t("spycraft.npc.play.presenceHint", { dc: system.fearDc }) })),
 			...(traits.has("captivating") ? [button("captivate", t("spycraft.npc.play.captivate"), "fa-solid fa-heart", { hint: t("spycraft.npc.play.captivateHint") })] : []),
 			...Object.keys(ANIMAL_COMMANDS).filter((key) => traits.has(key)).map((key) => button("command", name(key), "fa-solid fa-bullhorn",
-				{ quality: key, hint: qualityHint(key) })),
+				{ quality: key, hint: this._qualityHint(key) })),
 			...(system.guard?.scene ? [button("stopGuard", t("spycraft.npc.play.stopGuard"), "fa-solid fa-shield-dog")] : []),
-			...(traits.has("swarm") ? [button("swarm", t("spycraft.npc.play.swarm"), "fa-solid fa-bugs", { hint: qualityHint("swarm") })] : []),
+			...(traits.has("swarm") ? [button("swarm", t("spycraft.npc.play.swarm"), "fa-solid fa-bugs", { hint: this._qualityHint("swarm") })] : []),
 			...(traits.has("feral") ? [button("feral", t("spycraft.npc.play.feral"), "fa-solid fa-face-angry", {
-				hint: qualityHint("feral"), disabled: !owner || Boolean(combat && system.feralCombat === combat.id)
+				hint: this._qualityHint("feral"), disabled: !owner || Boolean(combat && system.feralCombat === combat.id)
 			})] : []),
 			...(game.user.isGM && system.category !== "special" && !system.promoted
 				? [button("promote", t("spycraft.npc.play.promote"), "fa-solid fa-arrow-up", { hint: t("spycraft.npc.play.promoteHint") })] : []),
@@ -494,7 +520,7 @@ export class NpcSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplication
 			index,
 			key: entry.key,
 			label: qualityLabel(entry.key),
-			hint: qualityHint(entry.key),
+			hint: this._qualityHint(entry.key),
 			rankLabel: def?.rank ? t(`spycraft.npc.ranks.${def.rank}`) : "",
 			rank: entry.rank,
 			minRank: def?.minRank ?? 1,
@@ -558,7 +584,7 @@ export class NpcSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplication
 			return {
 				key: row.key,
 				label: row.label ?? qualityLabel(row.key),
-				hint: qualityHint(row.key),
+				hint: this._qualityHint(row.key),
 				names: row.names.join(", "),
 				limit: row.max === undefined ? "" : t(`spycraft.npc.derivedQualities.${over ? "overLimit" : "limit"}`, { count, max: row.max }),
 				over,

@@ -92,15 +92,16 @@ export function weaponRow(actor, item) {
 /**
  * The combat section's context.
  * @param {Actor} actor An agent or NPC.
+ * @param {import("./quality-tags.js").GearQualityText|null} [book] The qualities' descriptions from the GC's import.
  * @returns {object}
  */
-export function combatContext(actor) {
+export function combatContext(actor, book = null) {
 	const system = actor.system;
 	return {
 		weapons: weaponsOf(actor).map((item) => ({
 			...weaponRow(actor, item),
 			details: [item.system.damageText ?? item.system.damage, item.system.errorThreat, item.system.range].filter(Boolean).join(" · "),
-			qualities: qualityTags(item),
+			qualities: qualityTags(item, book),
 			// An NPC's shots, when it counts them (p447; M125); an agent's show on its Gear tab.
 			shots: actor.type === "npc" && tracksAmmo(actor, item) ? shotsLabel(item) : ""
 		})),
