@@ -410,6 +410,19 @@ describe("builder", () => {
 		expect(blockingKeys(builder)).not.toContain("spycraft.warnings.originFeatTree");
 		for (const name of others.slice(1)) await pressFeat(name);
 		expect(builder.draft.items.filter((item) => item.type === "feat").map((item) => item.name)).toEqual([feat.name]);
+		// Weapon Focus's proficiency is chosen on the Feats step, from the agent's own, never Unarmed, and blocks until it
+		// is (p178; M208).
+		await redraw(builder, () => find(builder, "[data-feat-row][data-name='Weapon Focus'] [data-action=addFeat]").click());
+		expect(blockingKeys(builder)).toContain("spycraft.warnings.featChoice");
+		const focusId = builder.draft.items.find((item) => item.name === "Weapon Focus")._id;
+		const focusPick = () => find(builder, `.spycraft-builder__owned [data-item-id="${focusId}"] select[data-feat-pick]`);
+		const offered = [...focusPick().options].map((option) => option.value).filter(Boolean);
+		expect(offered).toContain("rifle");
+		expect(offered).not.toContain("unarmed");
+		expect(offered.every((key) => builder.preview.system.proficiencies.has(key)), "only proficiencies held").toBe(true);
+		expectClean(builder.element, "the Feats step with Weapon Focus's pick");
+		await redraw(builder, () => change(focusPick(), "rifle"));
+		expect(blockingKeys(builder)).not.toContain("spycraft.warnings.featChoice");
 
 		// Step 9: an age in the Old category changes the attributes (Table 1.17).
 		await goTo(builder, "description");
@@ -436,6 +449,7 @@ describe("builder", () => {
 		expect(actor.system.careerLevel).toBe(1);
 		expect(actor.system.attributes.int.permanent).toBe(builder.preview.system.attributes.int.permanent);
 		expect(actor.system.skills.athletics.ranks).toBe(4);
+		expect(actor.items.find((item) => item.name === "Weapon Focus")?.system.pick, "Weapon Focus's pick").toBe("rifle");
 		// A Level 1 game starts with 1,000 XP (p29).
 		expect(actor.system.xp).toBe(1000);
 		expect(actor.getFlag(SYSTEM_ID, DRAFT_FLAG)).toBeFalsy();

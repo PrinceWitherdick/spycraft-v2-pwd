@@ -279,6 +279,8 @@ export const WARNING_STEPS = Object.freeze({
 	classFeatMissing: "feats",
 	originFeatTree: "feats",
 	abilityPicksOpen: "class",
+	// A feat's own option or pick, made on the Feats step (M208).
+	featChoice: "feats",
 	interestsOver: "interests",
 	subplotRequired: "subplots",
 	wealthOver: "gear",

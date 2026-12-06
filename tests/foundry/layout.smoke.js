@@ -404,6 +404,12 @@ describe("layout", () => {
 		await redraw(builder, () => row().querySelector("[data-action=addFeat]").click());
 		await redraw(builder, () => row().querySelector("[data-action=addFeat]").click());
 		await waitFor(() => !row()?.querySelector("[data-action=addFeat]"), { message: "no Take again at 3 copies" });
+		// Weapon Focus owned, with its proficiency's select in the owned list (M208).
+		await redraw(builder, () => builder.element.querySelector("[data-feat-row][data-name='Weapon Focus'] [data-action=addFeat]").click());
+		const owned = await waitFor(() => builder.element.querySelector(".spycraft-builder__owned [data-feat-pick]")?.closest("li"), { message: "Weapon Focus's pick" });
+		const ownedFindings = auditLayout(owned).map((finding) => ({ ...finding, path: `feats owned: ${finding.path}` }));
+		expect(ownedFindings, listed(ownedFindings)).toEqual([]);
+		expect(auditLayout(owned, { all: true }).length, "the owned row measured").toBeGreaterThan(0);
 	}, BUILDING);
 
 	// The feat tree view (M164): the Style tree's bands with their stubs, its loose feats, a taken feat selected and the

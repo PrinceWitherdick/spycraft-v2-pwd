@@ -735,7 +735,8 @@ whole (module/apps/image-preview.js). The archetype cards (concept.hbs) keep the
 	width: 5rem;
 }
 
-.spycraft-builder .spycraft-builder__owned select {
+.spycraft-builder .spycraft-builder__owned select,
+.spycraft-builder .spycraft-builder__owned input[type="text"] {
 	flex: 0 1 10rem;
 }
 

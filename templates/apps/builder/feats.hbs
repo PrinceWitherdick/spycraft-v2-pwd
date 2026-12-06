@@ -25,6 +25,21 @@
 			<strong>{{name}}</strong>
 			<span class="spycraft-muted">{{treeLabel}}{{#if choiceLabel}} · {{choiceLabel}}{{/if}}</span>
 			{{#if status}}<span class="{{#if unmet}}spycraft-hint--bad{{else}}spycraft-muted{{/if}}">{{status}}</span>{{/if}}
+			{{!-- The feat's own option and pick (Armor Basics' armor, Weapon Focus's proficiency; M208). --}}
+			{{#if choice}}
+			<select name="{{choice.name}}" aria-label="{{localize 'spycraft.featRules.choice'}}: {{name}}">
+				{{selectOptions choice.options selected=choice.value valueAttr="value" labelAttr="label" blank=(localize "spycraft.builder.choose")}}
+			</select>
+			{{/if}}
+			{{#if pick}}
+			{{#if pick.typed}}
+			<input type="text" name="{{pick.name}}" value="{{pick.value}}" data-feat-pick placeholder="{{pick.label}}" aria-label="{{pick.label}}: {{name}}" autocomplete="off">
+			{{else}}
+			<select name="{{pick.name}}" data-feat-pick aria-label="{{pick.label}}: {{name}}">
+				{{selectOptions pick.options selected=pick.value valueAttr="value" labelAttr="label" blank=(localize "spycraft.builder.choose")}}
+			</select>
+			{{/if}}
+			{{/if}}
 			{{!-- A feat the list below shows is put back from its row there. The trash can is for one it doesn't show, and
 			      the list's filters hide or show it as they change (onFilterInput). --}}
 			<button type="button" class="spycraft-plain-button spycraft-icon" data-action="removeItem" data-feat-remove="{{id}}" data-tooltip="{{localize 'spycraft.builder.remove'}}" aria-label="{{localize 'spycraft.builder.remove'}}: {{name}}" {{#if listed}}hidden{{/if}}><i class="fa-solid fa-trash" inert></i></button>
