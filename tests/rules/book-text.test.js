@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
 	abilityLayout,
 	clearPaper,
+	descriptionCollector,
+	keysByName,
 	RECORD_LOGO,
 	findEntries,
 	linesIn,
@@ -712,5 +714,55 @@ describe("clearPaper", () => {
 		expect(RECORD_LOGO.page).toBe(501);
 		expect(left + width).toBeLessThanOrEqual(609);
 		expect(top + height).toBeLessThanOrEqual(782);
+	});
+});
+
+describe("keysByName", () => {
+	it("finds each key by its lower-case letters, and by any alias", () => {
+		const keys = keysByName({ blackAndWhite: {}, lowLight: {} }, { lowlightvision: "lowLight" });
+		expect(keys.get("blackandwhite")).toBe("blackAndWhite");
+		expect(keys.get("lowlight")).toBe("lowLight");
+		expect(keys.get("lowlightvision")).toBe("lowLight");
+		expect(keys.get("nothing")).toBeUndefined();
+	});
+});
+
+describe("descriptionCollector", () => {
+	// Invented wording, never the book's (docs/LEGAL.md).
+	let y = 700;
+	const line = (text) => ({ text, x: 50, y: (y -= 12), size: 9, heading: false, lead: null, bold: false, bullet: false });
+
+	it("keeps each description's lines under its key, its opening line's rest first", () => {
+		y = 700;
+		const descriptions = descriptionCollector();
+		descriptions.push(line("Nothing is open yet, so this goes."));
+		descriptions.open("first", line("First: it starts here"), "it starts here");
+		descriptions.push(line("and goes on."));
+		expect(descriptions.key).toBe("first");
+		descriptions.open("second", line("Second:"));
+		descriptions.push(line("Only these words."));
+		descriptions.close();
+		expect(descriptions.key).toBeNull();
+		expect(descriptions.found).toEqual({ first: "it starts here and goes on.", second: "Only these words." });
+	});
+
+	it("keeps a key's first description, or its last when asked", () => {
+		const read = (keepFirst) => {
+			y = 700;
+			const descriptions = descriptionCollector({ keepFirst });
+			descriptions.open("twice", line("x"), "The first time.");
+			descriptions.open("twice", line("x"), "The second time.");
+			descriptions.close();
+			return descriptions.found.twice;
+		};
+		expect(read(true)).toBe("The first time.");
+		expect(read(false)).toBe("The second time.");
+	});
+
+	it("keeps nothing for a description with no words", () => {
+		const descriptions = descriptionCollector();
+		descriptions.open("empty");
+		descriptions.close();
+		expect(descriptions.found).toEqual({});
 	});
 });

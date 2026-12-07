@@ -328,6 +328,62 @@ export function pageStarts(page, lines) {
 	return starts;
 }
 
+/** How much smaller than a description's text a line is set to be a table's, a sidebar's or a note's, not its own. */
+export const SMALLER_THAN_TEXT = 0.3;
+
+/**
+ * Each key of a table of entries, by its name reduced as normalizeName reduces the book's ("Black & White" to
+ * "blackandwhite").
+ * @param {object} entries Keyed by camelCase names.
+ * @param {Record<string, string>} [aliases] Printed names that don't reduce to their key's letters, already reduced.
+ * @returns {Map<string, string>}
+ */
+export function keysByName(entries, aliases = {}) {
+	return new Map([...Object.keys(entries).map((key) => [key.toLowerCase(), key]), ...Object.entries(aliases)]);
+}
+
+/**
+ * Gathers descriptions that each run from their opening to the next: the lines pushed while one is open are kept,
+ * as paragraphs (linesToText), under its key once the next opens or the reading closes.
+ * @param {object} [options]
+ * @param {boolean} [options.keepFirst=true] A key read twice keeps its first description; false keeps its last.
+ */
+export function descriptionCollector({ keepFirst = true } = {}) {
+	/** @type {Record<string, string>} */
+	const found = {};
+	let key = null;
+	let body = [];
+	const close = () => {
+		const text = key && body.length ? linesToText(body).trim() : "";
+		if (text && !(keepFirst && found[key])) found[key] = text;
+		key = null;
+		body = [];
+	};
+	return {
+		found,
+		/** @returns {string|null} The key of the description open, if any. */
+		get key() {
+			return key;
+		},
+		/**
+		 * Close the one open and open another.
+		 * @param {string} named Its key.
+		 * @param {Line} [line] The line it opens on.
+		 * @param {string} [rest] That line's words after the opening, which start the description.
+		 */
+		open(named, line = null, rest = "") {
+			close();
+			key = named;
+			if (rest) body.push({ ...line, text: rest, lead: null, heading: false, bold: false });
+		},
+		/** @param {Line} line A line of the one open; none is open, it's passed over. */
+		push(line) {
+			if (key) body.push(line);
+		},
+		close
+	};
+}
+
 /**
  * Lines as paragraphs: a line indented past the one before starts a new
  * paragraph, as does a lead-in; a word broken with a hyphen is joined up.

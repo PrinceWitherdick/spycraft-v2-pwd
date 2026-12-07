@@ -1,6 +1,6 @@
 import { t } from "../i18n.js";
 import { BOOK_ART, bookPicture, drawBox, pictureAt, weaponArtKey } from "../rules/book-art.js";
-import { hasRulebook, versioned } from "../rulebook/store.js";
+import { canOpenPage, versioned } from "../rulebook/store.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { bookArtPaths, saveArtBlob, setBookArtForTests } from "./book-text.js";
 import { drawnBlob, pagePictures, pictureBlob } from "./pdf.js";
@@ -181,8 +181,8 @@ export async function pictureRatio(src) {
 /** @param {string} key A diagram's BOOK_ART key. @returns {string} Our name for it. */
 const diagramLabel = (key) => t(`spycraft.bookArt.diagrams.${key.replace(/^diagram\./, "")}`);
 
-/** @returns {boolean} Whether this user can open the rulebook at a page: a GC, with a kept copy (module/rulebook/). */
-export const canOpenPage = () => hasRulebook() && game.user.isGM;
+/** Whether this user can open the rulebook at a page (module/rulebook/store.js), for the windows that link to it. */
+export { canOpenPage };
 
 /**
  * What a diagram button shows: the picture, or failing that (for a GC with a kept rulebook) the page it's on.

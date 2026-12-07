@@ -1,12 +1,11 @@
 import { SingletonApp } from "../apps/SingletonApp.js";
 import { t } from "../i18n.js";
-import { canOpenPage } from "../importer/book-art.js";
 import { RULEBOOK, bookOf } from "../rules/books.js";
 import { readerPage, rulebookViewerUrl } from "../rules/rulebook.js";
 import { RULEBOOK_HOOK } from "../settings.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { CROSS_REFERENCE_CSS, followedPage, linkCrossReferences } from "./cross-references.js";
-import { bookPdfPath, canKeepRulebook, hasRulebook } from "./store.js";
+import { bookPdfPath, canKeepRulebook, canOpenPage, hasRulebook } from "./store.js";
 
 /**
  * pdf.js's LinkTarget.BLANK. Without it a link out of the book navigates the
@@ -282,7 +281,7 @@ export class BookReader extends SingletonApp {
  * @returns {BookReader|null} Null when there's no copy, or this user isn't a GM.
  */
 export function openRulebook({ page, book = RULEBOOK } = {}) {
-	if (!canOpenPage() || !hasRulebook(book)) return null;
+	if (!canOpenPage(book)) return null;
 	const open = openReader();
 	if (open) {
 		open.showBook(book, page);

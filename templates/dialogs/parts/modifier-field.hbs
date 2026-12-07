@@ -1,0 +1,6 @@
+{{!-- A roll dialog's unnamed modifier (M184, M185): on the check, Knowledge, save and attack dialogs. `prefix` names
+its field's id, `hint` the key of what its title's hover hint says. --}}
+<div class="form-group">
+	<label for="{{prefix}}-unnamed"><span data-tooltip="{{localize hint}}">{{localize "spycraft.check.modifier"}}</span></label>
+	<div class="form-fields"><input id="{{prefix}}-unnamed" type="number" name="unnamed" value="0" step="1"></div>
+</div>

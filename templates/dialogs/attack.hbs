@@ -138,10 +138,7 @@ options split into what the map set and how the player attacks; the modifier gui
 		</div>
 		{{/unless}}
 
-		<div class="form-group">
-			<label for="spycraft-attack-unnamed"><span data-tooltip="{{localize 'spycraft.check.modifierHintAttack'}}">{{localize "spycraft.check.modifier"}}</span></label>
-			<div class="form-fields"><input id="spycraft-attack-unnamed" type="number" name="unnamed" value="0" step="1"></div>
-		</div>
+		{{> spycraft-modifier-field prefix="spycraft-attack" hint="spycraft.check.modifierHintAttack"}}
 
 		{{> spycraft-check-readout readoutHint="spycraft.check.readout.hintAttack" noOdds=limited}}
 		{{!-- What the choices would cost the count at round's end, filled in as they change (roll.js showCost). --}}

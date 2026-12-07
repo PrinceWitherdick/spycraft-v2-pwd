@@ -155,7 +155,7 @@ export function bindSkillFilter(element, state, keeps) {
 	const rows = [...list.querySelectorAll(".spycraft-list__row[data-search]")];
 	const none = list.querySelector("[data-skills-none]");
 	const apply = () => {
-		const text = state.search.trim().toLocaleLowerCase(game.i18n.lang);
+		const text = state.search.trim();
 		for (const row of rows) {
 			row.hidden = (Boolean(text) && !matchesSearch(row.dataset.search, text)) || (state.filter !== "all" && !keeps(row));
 			const more = row.nextElementSibling?.matches(".spycraft-list__focuses") ? row.nextElementSibling : null;

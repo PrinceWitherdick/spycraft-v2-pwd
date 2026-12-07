@@ -110,6 +110,7 @@ const PARTIALS = Object.freeze({
 	// The roll dialogs' read-out, on the check, Knowledge, save and attack dialogs (M184, M185).
 	// In a folder of its own: the layout batch draws every template in templates/dialogs as a dialog of its own.
 	"spycraft-check-readout": "dialogs/parts/check-readout.hbs",
+	"spycraft-modifier-field": "dialogs/parts/modifier-field.hbs",
 	"spycraft-modifier-guide": "dialogs/parts/modifier-guide.hbs",
 	"spycraft-advanced-summary": "dialogs/parts/advanced-summary.hbs",
 	// Where a pick is delivered, on the Request and field pick dialogs.

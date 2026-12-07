@@ -1532,11 +1532,7 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 	 */
 	static async #onRespreadRanks() {
 		const system = this.actor.system;
-		const confirmed = await spycraftDialog.confirm({
-			window: { title: t("spycraft.agent.respreadRanks") },
-			content: `<p>${t("spycraft.agent.respreadRanksConfirm")}</p>`
-		}, this);
-		if (!confirmed) return;
+		if (!await confirm(t("spycraft.agent.respreadRanks"), t("spycraft.agent.respreadRanksConfirm"), { app: this })) return;
 		const bought = distributeRanks({
 			// Ranks Talented's pair gives aren't bought (p203), nor those Skill training lends for the mission (p284).
 			totals: Object.fromEntries(Object.keys(SKILLS).map((key) => {

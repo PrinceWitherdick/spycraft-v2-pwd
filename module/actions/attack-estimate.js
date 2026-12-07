@@ -25,7 +25,7 @@ import {
 	installedModifiers, pilotMultitask, sightedRange, sureAttackTime, withMultitask,
 	targetSituation, tooSmallToGuide, weaponRange, weaponSituation, weaponsOf
 } from "./attack.js";
-import { bounceLimit, fireMode, tradeoffPenalty } from "./attack/options.js";
+import { bounceSurfaces, fireMode, tradeoffPenalty } from "./attack/options.js";
 import { cqbRangeOf } from "./campaign.js";
 import { steadyAttributeMod } from "./check.js";
 import { actionBlock, braceCovers } from "./combat-actions.js";
@@ -223,7 +223,7 @@ function estimateAttack(actor, weapon, target, { situation, roller, standing, si
 			oneHand: Boolean(choices.oneHand) && system?.hands === 2,
 			improvised,
 			calledShot: choices.calledShot,
-			surfaces: Math.max(0, Math.min(Math.trunc(choices.surfaces ?? 0) || 0, bounceLimit(actor)))
+			surfaces: bounceSurfaces(actor, choices.surfaces)
 		}
 	});
 	// An agent's shots are counted (p225).

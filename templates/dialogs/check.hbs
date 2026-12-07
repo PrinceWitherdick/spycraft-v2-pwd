@@ -51,12 +51,7 @@ hidden. The modifier guide lists what the game counts. --}}
 			{{/unless}}
 		</div>
 
-		<div class="form-group">
-			<label for="spycraft-check-unnamed"><span data-tooltip="{{localize 'spycraft.check.modifierHint'}}">{{localize "spycraft.check.modifier"}}</span></label>
-			<div class="form-fields">
-				<input id="spycraft-check-unnamed" type="number" name="unnamed" value="0" step="1">
-			</div>
-		</div>
+		{{> spycraft-modifier-field prefix="spycraft-check" hint="spycraft.check.modifierHint"}}
 
 		{{!-- What the game set for this roll stays in view, above the fold. --}}
 		{{#if retry}}

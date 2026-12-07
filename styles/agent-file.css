@@ -3577,16 +3577,6 @@ name, from the name's edge across the row. */
 	right: 0.5rem;
 }
 
-/* The Notes tab's well runs down to the window's foot, the tab's own bottom padding under it. Core's editor lays its
-text out absolutely inside the well, so long notes scroll in the well rather than growing it. */
-.spycraft-file-sheet.spycraft-ops .spycraft-tab[data-tab="notes"] > .spycraft-notes {
-	flex: 1 0 auto;
-}
-
-.spycraft-file-sheet.spycraft-ops .spycraft-tab[data-tab="notes"] > .spycraft-notes > :is(prose-mirror, .editor-content) {
-	flex: 1 0 auto;
-}
-
 /* ---------- Targets ---------- */
 
 /*

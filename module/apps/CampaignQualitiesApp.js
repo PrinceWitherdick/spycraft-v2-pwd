@@ -1,5 +1,5 @@
 import { currentMission, seasonCampaign, setSeasonQualities } from "../actions/campaign.js";
-import { byName, qualityHint, qualityName, qualityText, signed, t, warn } from "../i18n.js";
+import { byName, formatList, qualityHint, qualityName, qualityText, signed, t, warn } from "../i18n.js";
 import { CAMPAIGN_QUALITIES, GENRES, genreSuggestions, qualitiesXp, qualityConflicts } from "../rules/campaign-qualities.js";
 import { GENRE_PAGES } from "../rules/genre-text.js";
 import { bookBlocks, withoutTables } from "../rules/book-tables.js";
@@ -82,22 +82,25 @@ export class CampaignQualitiesApp extends SingletonApp {
 			fromBook: Object.keys(book).length > 0,
 			// A GC with a kept rulebook (module/rulebook/) can open it at each description's page.
 			canOpenBook: canOpenPage(),
-			qualities: Object.entries(CAMPAIGN_QUALITIES).map(([key, quality]) => ({
-				key,
-				name: qualityName(key),
-				// Its text, then the tables it names (Table 7.4 under Historical, p409).
-				text: withoutTables(qualityText(key, book)),
-				tables: bookBlocks(qualityText(key, book)).filter((block) => block.table).map((block) => block.table),
-				page: quality.page,
-				icon: qualityIcon(key),
-				xp: signed(quality.xp),
-				xpValue: quality.xp,
-				gcDice: quality.gcDice,
-				seasons: Boolean(quality.seasons),
-				applied: Boolean(quality.applied),
-				hasTags: Boolean(quality.gcDice || quality.seasons || !quality.applied),
-				checked: chosen.has(key)
-			})).sort(byName),
+			qualities: Object.entries(CAMPAIGN_QUALITIES).map(([key, quality]) => {
+				const text = qualityText(key, book);
+				return {
+					key,
+					name: qualityName(key),
+					// Its text, then the tables it names (Table 7.4 under Historical, p409).
+					text: withoutTables(text),
+					tables: bookBlocks(text).filter((block) => block.table).map((block) => block.table),
+					page: quality.page,
+					icon: qualityIcon(key),
+					xp: signed(quality.xp),
+					xpValue: quality.xp,
+					gcDice: quality.gcDice,
+					seasons: Boolean(quality.seasons),
+					applied: Boolean(quality.applied),
+					hasTags: Boolean(quality.gcDice || quality.seasons || !quality.applied),
+					checked: chosen.has(key)
+				};
+			}).sort(byName),
 			// Each genre's suggestions, in the book's order, each chip's hint its quality's XP and description.
 			genres: Object.entries(GENRES).map(([key, keys]) => ({
 				key,
@@ -228,7 +231,7 @@ export class CampaignQualitiesApp extends SingletonApp {
 		const { add, left } = genreSuggestions(keys, [...this.#ticked(), ...missionQualityKeys()]);
 		this.#setTicks(add, true);
 		if (left.length) {
-			const names = new Intl.ListFormat(game.i18n.lang, { type: "conjunction" }).format(left.map(qualityName));
+			const names = formatList(left.map(qualityName));
 			ui.notifications.info(t("spycraft.campaign.genreLeft", { genre: t(`spycraft.campaign.genres.${genre}`), names }));
 		}
 	}

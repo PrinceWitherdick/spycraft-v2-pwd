@@ -11,7 +11,7 @@
  * Page numbers are PDF page indexes (printed page + 2).
  */
 
-import { linesToText } from "./book-text.js";
+import { SMALLER_THAN_TEXT, descriptionCollector } from "./book-text.js";
 
 /** The pages each list is printed on. */
 export const GEAR_QUALITY_TEXT_PAGES = Object.freeze({
@@ -22,9 +22,6 @@ export const GEAR_QUALITY_TEXT_PAGES = Object.freeze({
 /** A description's opening: its name, then its code in brackets, then a colon. */
 const HEAD = /^(.+?)\s*\(([A-Z0-9]{2,4})\):\s*/;
 
-/** How much smaller than a description's text a line is set to be a sidebar's or a table's, not the description's. */
-const SMALLER = 0.3;
-
 /**
  * Every quality's description in the pages' lines, by its code. The name and brackets are left off; paragraphs are
  * kept, a blank line between them (linesToText).
@@ -34,34 +31,23 @@ const SMALLER = 0.3;
  */
 export function readGearQualityText(lines, codes) {
 	const known = new Set(codes);
-	const found = {};
-	let code = null;
+	const descriptions = descriptionCollector();
 	let size = 0;
-	let body = [];
-	const close = () => {
-		const text = code && body.length ? linesToText(body).trim() : "";
-		if (text && !found[code]) found[code] = text;
-		code = null;
-		body = [];
-	};
 	for (const line of lines) {
 		const text = String(line?.text ?? "");
 		if (line?.heading) {
-			close();
+			descriptions.close();
 			continue;
 		}
 		const head = text.match(HEAD);
 		if (head && known.has(head[2])) {
-			close();
-			code = head[2];
+			descriptions.open(head[2], line, text.slice(head[0].length).trim());
 			size = Number(line.size) || 0;
-			const rest = text.slice(head[0].length).trim();
-			if (rest) body.push({ ...line, text: rest, lead: null, heading: false, bold: false });
 			continue;
 		}
-		if (size && Number(line.size) && line.size < size - SMALLER) continue;
-		if (code && text) body.push(line);
+		if (size && Number(line.size) && line.size < size - SMALLER_THAN_TEXT) continue;
+		if (text) descriptions.push(line);
 	}
-	close();
-	return found;
+	descriptions.close();
+	return descriptions.found;
 }

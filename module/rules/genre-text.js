@@ -8,7 +8,7 @@
  * Page numbers are PDF page indexes (printed page + 2).
  */
 
-import { linesToText, normalizeName } from "./book-text.js";
+import { descriptionCollector, keysByName, normalizeName } from "./book-text.js";
 import { GENRES } from "./campaign-qualities.js";
 
 /** The pages the genres are printed on. */
@@ -30,7 +30,7 @@ export const GENRE_PAGES = Object.freeze({
 });
 
 /** Each genre's key, by its name reduced as normalizeName reduces the book's ("Light-Hearted (Comedy)" to "lighthearted"). */
-const KEYS = new Map(Object.keys(GENRES).map((key) => [key.toLowerCase(), key]));
+const KEYS = keysByName(GENRES);
 
 /**
  * Every genre's opening in the pages' lines, by its key: the lines from its heading to the next heading or lead-in, as
@@ -39,25 +39,17 @@ const KEYS = new Map(Object.keys(GENRES).map((key) => [key.toLowerCase(), key]))
  * @returns {Record<string, string>}
  */
 export function readGenreText(lines) {
-	const found = {};
-	let key = null;
-	let body = [];
-	const close = () => {
-		const text = key && body.length ? linesToText(body).trim() : "";
-		if (text) found[key] = text;
-		key = null;
-		body = [];
-	};
+	const descriptions = descriptionCollector();
 	for (const line of lines) {
 		if (line?.heading) {
-			close();
+			descriptions.close();
 			const named = KEYS.get(normalizeName(line.text));
-			if (named && !found[named]) key = named;
+			if (named && !descriptions.found[named]) descriptions.open(named);
 			continue;
 		}
-		if (line?.lead) close();
-		else if (key) body.push(line);
+		if (line?.lead) descriptions.close();
+		else descriptions.push(line);
 	}
-	close();
-	return found;
+	descriptions.close();
+	return descriptions.found;
 }

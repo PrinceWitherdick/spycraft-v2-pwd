@@ -1,6 +1,6 @@
 import { postNote } from "../chat/cards.js";
 import { postDamageCard } from "../chat/damage-card.js";
-import { t, warn } from "../i18n.js";
+import { formatList, t, warn } from "../i18n.js";
 import { ANSWER_TIMEOUT, askActiveGm, askAnswerer } from "../queries.js";
 import { DAMAGE_KINDS } from "../rules/damage.js";
 import {
@@ -823,13 +823,6 @@ async function pickDestination(scene, prompt, fits) {
 }
 
 /**
- * Names in a list for a card line.
- * @param {string[]} names
- * @returns {string}
- */
-const listNames = (names) => new Intl.ListFormat(game.i18n.lang, { type: "conjunction" }).format(names);
-
-/**
  * Escape Hold (p359): every hold on the escaper ends, and they take a Standard Move of 5 ft. or more, up to their
  * Speed, to a square the GC picks (the nearest free one if none). Once no one in the grapple is held, all but the
  * leader of the hold leave its square in Initiative order, or wait there while every square around it is taken.
@@ -873,8 +866,8 @@ async function escapeHold(winner, name, { group, leader }) {
 	});
 	const byId = new Map(leaving.map((entry) => [entry.actor.uuid, entry]));
 	await placeTokens(scene, exits.map((exit) => ({ token: byId.get(exit.id).token, square: exit.square })), "exit");
-	if (exits.length) lines.push(t("spycraft.grapple.exits", { names: listNames(exits.map((exit) => byId.get(exit.id).token.name)) }));
-	if (waiting.length) lines.push(t("spycraft.grapple.waitsToExit", { names: listNames(waiting.map((id) => byId.get(id).token.name)) }));
+	if (exits.length) lines.push(t("spycraft.grapple.exits", { names: formatList(exits.map((exit) => byId.get(exit.id).token.name)) }));
+	if (waiting.length) lines.push(t("spycraft.grapple.waitsToExit", { names: formatList(waiting.map((id) => byId.get(id).token.name)) }));
 	return lines;
 }
 
@@ -959,7 +952,7 @@ const sideActors = (side) => side.members.filter((member) => !member.out).map((m
  * @param {object} side
  * @returns {string}
  */
-const sideNames = (side) => listNames(side.members.filter((member) => !member.out).map((member) => member.name));
+const sideNames = (side) => formatList(side.members.filter((member) => !member.out).map((member) => member.name));
 
 /**
  * Resolve a grapple check (p359), on the GM's client.

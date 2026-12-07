@@ -108,7 +108,7 @@ import { defenseFor, defenseRulesFor } from "./defense.js";
 import { adjustmentsOn, findLock, guidedBlind, guidedSignature, tooSmallToGuide } from "./guidance.js";
 import { carrierMph, combatOf, fireBasics, installedModifiers, weaponRange, weaponRanges } from "./weapons.js";
 import {
-	attackOptions, attackTime, attackerStanding, barredUnderwater, bounceLimit, fireMode, pilotMultitask, sightedRange, sureAttackTime, tradeoffAmount, tradeoffPenalty, windBars,
+	attackOptions, attackTime, attackerStanding, barredUnderwater, bounceLimit, bounceSurfaces, fireMode, pilotMultitask, sightedRange, sureAttackTime, tradeoffAmount, tradeoffPenalty, windBars,
 	withMultitask
 } from "./options.js";
 import { layDownFire, suppress } from "./lay-down-fire.js";
@@ -981,7 +981,7 @@ export async function rollAttack(actor, {
 			improvised: Boolean(form.improvised),
 			convert: Boolean(form.convert),
 			calledShot: { armor: form.armor ?? "", helmet: Boolean(form.helmet) },
-			surfaces: Math.min(num(form.surfaces), bounceLimit(actor)),
+			surfaces: bounceSurfaces(actor, form.surfaces),
 			// The dialog asks for one unnamed modifier (M187); the game counts the named ones and the ranges' sources.
 			unnamed: num(form.unnamed),
 			// Violent widens every threat range by 2 (p410).

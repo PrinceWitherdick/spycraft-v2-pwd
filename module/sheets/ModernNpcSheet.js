@@ -1,4 +1,5 @@
 import { t } from "../i18n.js";
+import { searchIndex } from "../rules/catalog.js";
 import { meterShare as share } from "../rules/meter.js";
 import { templatePath } from "../system-id.js";
 import { sheetTool } from "./combat-context.js";
@@ -140,7 +141,6 @@ export class ModernNpcSheet extends FileSheetMixin(NpcSheet, { fieldTab: "combat
 	#fieldContext(context) {
 		const actor = this.actor;
 		const system = actor.system;
-		const lower = (text) => text.toLocaleLowerCase(game.i18n.lang);
 		const play = context.play;
 		const tools = [
 			...(context.combat.fighting ? [sheetTool("turnPanel")] : []),
@@ -168,10 +168,10 @@ export class ModernNpcSheet extends FileSheetMixin(NpcSheet, { fieldTab: "combat
 			skills: context.skills.map((skill) => ({
 				...skill,
 				...skillPills(system.skills[skill.key]),
-				search: lower(skill.label),
+				search: searchIndex(skill.label),
 				tooltip: `${t("spycraft.agent.cap")} ${skill.resultCap} · ${t("spycraft.agent.threat")} ${skill.threatRange} · ${t("spycraft.agent.error")} ${skill.errorRange}`
 			})),
-			knowledge: system.animal ? null : { total: context.knowledge, label: t("spycraft.npc.knowledge"), search: lower(t("spycraft.npc.knowledge")) },
+			knowledge: system.animal ? null : { total: context.knowledge, label: t("spycraft.npc.knowledge"), search: searchIndex(t("spycraft.npc.knowledge")) },
 			skillFilter: this.#skills.filter,
 			skillSearch: this.#skills.search
 		};

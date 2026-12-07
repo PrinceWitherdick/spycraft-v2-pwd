@@ -22,8 +22,8 @@ import { TRAIL_FLAG } from "./area-trail.js";
 /** Region flag on an area the system draws a blast or cone for: {look, maximum, kind}. */
 export const EFFECT_FLAG = "effect";
 
-/** The Region flag holding a hazard (module/actions/hazards.js FLAG). */
-const HAZARD_FLAG = "hazards";
+/** Region, light and actor flag holding a hazard's state (module/actions/hazards.js). */
+export const HAZARD_FLAG = "hazards";
 
 /** Starts the name of every lingering effect; the Region's id follows. */
 const LINGER_PREFIX = `${SYSTEM_ID}-linger-`;

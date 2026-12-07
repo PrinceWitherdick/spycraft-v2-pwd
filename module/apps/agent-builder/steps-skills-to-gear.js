@@ -1,6 +1,6 @@
 import { AGENT_LOOKS, FEAT_TREES, FOCUS_KINDS, FOCUS_OPTIONS, ORIGIN_TYPES, PROFICIENCIES, SKILLS } from "../../config.js";
 import { featChoiceContext } from "../../sheets/feat-pick-options.js";
-import { signed, t } from "../../i18n.js";
+import { formatList, signed, t } from "../../i18n.js";
 import { focusKindOrder } from "../../rules/focus-kinds.js";
 import { HEIGHT_WEIGHT, RANDOM_AGE, ageCategory, ageYears, contactMerges, openOriginTrees, originFeatChoices, originFeatTree } from "../../rules/creation.js";
 import { PERSONAL_SOURCES, possessionFit, possessionRoom } from "../../rules/gear.js";
@@ -213,7 +213,7 @@ export async function featsContext(app) {
 		// The class bonus feats limited to trees, and how many of the feats taken fit each (p38).
 		bonusLines: bonus.map((slot) => t("spycraft.builder.bonusFeats", {
 			name: slot.className || slot.name, count: slot.count, taken: slot.taken,
-			trees: new Intl.ListFormat(game.i18n.lang, { type: "disjunction" }).format(slot.trees.map(featTreeLabel))
+			trees: formatList(slot.trees.map(featTreeLabel), "disjunction")
 		})),
 		originFeats: system.origin.feats.map((text) => {
 			const tree = originFeatTree(text);

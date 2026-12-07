@@ -103,6 +103,12 @@ export const hasRulebook = (key = RULEBOOK) => Boolean(bookPdfPath(key));
 
 /**
  * @param {string} [key=RULEBOOK] A book's key.
+ * @returns {boolean} Whether this user can open the book at a page: a GC, with a kept copy of it.
+ */
+export const canOpenPage = (key = RULEBOOK) => game.user.isGM && hasRulebook(key);
+
+/**
+ * @param {string} [key=RULEBOOK] A book's key.
  * @returns {boolean} Whether the world's copy of the book is the one keepRulebook makes, named for the book, rather
  *   than a file the GM chose on the server, which only the GM replaces.
  */

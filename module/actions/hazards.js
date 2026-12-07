@@ -51,6 +51,7 @@ import { wholeNumber } from "../rules/modifiers.js";
 import { THERMITE, fadesByDie, lowersFire, thermiteFade } from "../rules/weapon-quirks.js";
 import { contagionKeptOut, onWornAir } from "./sealed.js";
 import { windOf } from "./weather.js";
+import { HAZARD_FLAG } from "./effects.js";
 import { windFireSave } from "../rules/events.js";
 import { damageCarriedItem } from "./item-damage.js";
 import { HAZARD_AGAINST } from "../rules/known-boxes.js";
@@ -69,7 +70,7 @@ import { HAZARD_AGAINST } from "../rules/known-boxes.js";
  */
 
 /** Region, light and actor flag holding a hazard's state. */
-const FLAG = "hazards";
+const FLAG = HAZARD_FLAG;
 
 /** Chat flag on a hazard card: the fires and actors it offers to tend. */
 const CARD_FLAG = "hazardCard";

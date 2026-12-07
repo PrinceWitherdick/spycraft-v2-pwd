@@ -10,7 +10,7 @@
  * Page numbers are PDF page indexes (printed page + 2).
  */
 
-import { linesToText, normalizeName } from "./book-text.js";
+import { SMALLER_THAN_TEXT, descriptionCollector, keysByName, normalizeName } from "./book-text.js";
 import { NPC_QUALITIES } from "./npc-qualities.js";
 
 /** The pages the descriptions are printed on. */
@@ -25,14 +25,11 @@ const OPENED = /^(.+?)\s*\([^()]*$/;
 /** The rest of a wrapped bracket: no bracket opened before it closes, then a colon. */
 const CLOSED = /^[^()]*\):\s*/;
 
-/** How much smaller than a description's text a line is set to be a table's or a note's, not the description's. */
-const SMALLER = 0.3;
-
 /** Printed names that don't reduce to their key's letters. */
 const ALIASES = Object.freeze({ alternateidentityform: "alternateIdentity" });
 
 /** Each quality's key, by its name reduced as normalizeName reduces the book's ("Low-Light Vision" to "lowlightvision"). */
-const KEYS = new Map([...Object.keys(NPC_QUALITIES).map((key) => [key.toLowerCase(), key]), ...Object.entries(ALIASES)]);
+const KEYS = keysByName(NPC_QUALITIES, ALIASES);
 
 /** @param {string} name As printed. @returns {string|undefined} Its quality's key. */
 const keyOf = (name) => KEYS.get(normalizeName(name));
@@ -44,21 +41,11 @@ const keyOf = (name) => KEYS.get(normalizeName(name));
  * @returns {Record<string, string>}
  */
 export function readNpcQualityText(lines) {
-	const found = {};
-	let key = null;
+	const descriptions = descriptionCollector();
 	let size = 0;
-	let body = [];
-	const close = () => {
-		const text = key && body.length ? linesToText(body).trim() : "";
-		if (text && !found[key]) found[key] = text;
-		key = null;
-		body = [];
-	};
 	const open = (named, line, rest) => {
-		close();
-		key = named;
+		descriptions.open(named, line, rest);
 		size = Number(line.size) || 0;
-		if (rest) body.push({ ...line, text: rest, lead: null, heading: false, bold: false });
 	};
 	// How much of the next line is a wrapped bracket's end, to be left off.
 	let cut = 0;
@@ -67,7 +54,7 @@ export function readNpcQualityText(lines) {
 		cut = 0;
 		const text = String(line?.text ?? "");
 		// A table's caption, rows and notes, set smaller than the description (Table 7.12, p451).
-		if (size && Number(line.size) && line.size < size - SMALLER) continue;
+		if (size && Number(line.size) && line.size < size - SMALLER_THAN_TEXT) continue;
 		const head = text.match(HEAD);
 		const named = head && keyOf(head[1]);
 		if (named) {
@@ -83,8 +70,8 @@ export function readNpcQualityText(lines) {
 			cut = closing[0].length;
 			continue;
 		}
-		if (key && text) body.push(line);
+		if (text) descriptions.push(line);
 	}
-	close();
-	return found;
+	descriptions.close();
+	return descriptions.found;
 }

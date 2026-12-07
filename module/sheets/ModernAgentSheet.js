@@ -1,6 +1,6 @@
 import { groupActions } from "../rules/action-groups.js";
 import { formatList, t } from "../i18n.js";
-import { matchesSearch } from "../rules/catalog.js";
+import { matchesSearch, searchIndex } from "../rules/catalog.js";
 import { meterShare as share } from "../rules/meter.js";
 import { KNOWLEDGE_PIN, PIN_CAP, isPinned, prunePins, togglePin } from "../rules/pins.js";
 import { templatePath } from "../system-id.js";
@@ -499,7 +499,6 @@ export class ModernAgentSheet extends FileSheetMixin(AgentSheet, { fieldTab: "ma
 	 * @returns {object}
 	 */
 	#abilitiesContext(context) {
-		const lower = (...words) => words.filter(Boolean).join(" ").toLocaleLowerCase(game.i18n.lang);
 		// A row's own buttons say only what they do, by the action's name; the row says where they're from.
 		// A row with none gives no stance or action, for the With an action filter.
 		const own = (buttons = []) => ({
@@ -513,7 +512,7 @@ export class ModernAgentSheet extends FileSheetMixin(AgentSheet, { fieldTab: "ma
 				...ability,
 				...own(ability.buttons),
 				keepOpen: `ability:${cls.id}:${ability.key}`,
-				search: lower(ability.text, cls.name)
+				search: searchIndex(ability.text, cls.name)
 			}))
 		}));
 		// The feats by tree, in the order of each tree's first feat on the sheet, drawn as one list, each with its tree.
@@ -521,7 +520,7 @@ export class ModernAgentSheet extends FileSheetMixin(AgentSheet, { fieldTab: "ma
 		for (const feat of context.feats) {
 			const label = feat.treeLabel || t("spycraft.agent.file.otherFeats");
 			if (!trees.has(label)) trees.set(label, []);
-			trees.get(label).push({ ...feat, treeLabel: label, ...own(feat.buttons), search: lower(feat.name, label) });
+			trees.get(label).push({ ...feat, treeLabel: label, ...own(feat.buttons), search: searchIndex(feat.name, label) });
 		}
 		// The Talent and Specialty, with their actions and reminders (originRows) beside what they grant.
 		const rules = new Map(context.originRows.map((row) => [row.id, row]));
@@ -534,7 +533,7 @@ export class ModernAgentSheet extends FileSheetMixin(AgentSheet, { fieldTab: "ma
 				label,
 				...own(row?.buttons),
 				reminders: row?.reminders ?? [],
-				search: item ? lower(item.name, label) : ""
+				search: item ? searchIndex(item.name, label) : ""
 			};
 		});
 		// The proficiencies in the book's order.
@@ -542,7 +541,7 @@ export class ModernAgentSheet extends FileSheetMixin(AgentSheet, { fieldTab: "ma
 			...entry,
 			held: entry.taken || entry.granted,
 			fortes: entry.forte || entry.forteGranted,
-			search: lower(entry.label)
+			search: searchIndex(entry.label)
 		}));
 		const held = proficiencies.filter((entry) => entry.held);
 		const anyFeats = context.feats.length > 0;
@@ -582,7 +581,7 @@ export class ModernAgentSheet extends FileSheetMixin(AgentSheet, { fieldTab: "ma
 				...row,
 				...skillPills(skills[row.key]),
 				ranked: row.ranks > 0,
-				search: row.label.toLocaleLowerCase(game.i18n.lang),
+				search: searchIndex(row.label),
 				bonusTooltip: `${captions.mods} ${row.attributeMods} · ${captions.error} ${row.errorRange} · ${captions.threat} ${row.threatRange}`
 					+ (row.bonusHint ? `. ${row.bonusHint}` : ""),
 				focuses: known.map((focus) => ({ label: focus.label, forte: focus.forte })),
@@ -633,7 +632,7 @@ export class ModernAgentSheet extends FileSheetMixin(AgentSheet, { fieldTab: "ma
 				};
 			}),
 			skills: rows,
-			knowledge: { ...knowledge, search: knowledge.short.toLocaleLowerCase(game.i18n.lang) },
+			knowledge: { ...knowledge, search: searchIndex(knowledge.short) },
 			skillFilter: this.#skills.filter,
 			skillSearch: this.#skills.search,
 			weapons: context.weapons.map((weapon) => this.#weaponCard(weapon, bases)),
@@ -852,7 +851,7 @@ export class ModernAgentSheet extends FileSheetMixin(AgentSheet, { fieldTab: "ma
 		const groups = [...tab.querySelectorAll("[data-search-group]")].map((group) => ({ group, rows: [...group.querySelectorAll("[data-search]")] }));
 		const none = tab.querySelector("[data-search-none]");
 		const apply = () => {
-			const text = this.#abilitySearch.trim().toLocaleLowerCase(game.i18n.lang);
+			const text = this.#abilitySearch.trim();
 			// With an action: only the rows that give a stance or an action; a row that can't (a proficiency) goes.
 			const actions = this.#abilityFilter === "actions";
 			const narrowed = Boolean(text) || actions;

@@ -184,6 +184,14 @@ export const tradeoffPenalty = ({ name, ref }, amount) => ({ label: "feat", name
 export const bounceLimit = (actor) => Math.max(0, actor.system.attributes?.dex?.mod ?? 0);
 
 /**
+ * The surfaces a Bounce ricochets off, as typed: a whole number, from none to the attacker's limit (p356).
+ * @param {Actor} actor
+ * @param {*} typed
+ * @returns {number}
+ */
+export const bounceSurfaces = (actor, typed) => Math.max(0, Math.min(Math.trunc(Number(typed)) || 0, bounceLimit(actor)));
+
+/**
  * The fire mode an attack uses, for recoil (p303): full auto for Autofire and Strafe, burst for a burst, else single.
  * @param {string} action
  * @param {string} trick
