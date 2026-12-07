@@ -77,34 +77,89 @@ export function splitCells(line) {
 }
 
 /**
+ * A line with `[find, replace]` fixes applied in turn.
+ * @param {string} line
+ * @param {[RegExp, string|Function][]} [fixes=[]]
+ * @returns {string}
+ */
+const applyFixes = (line, fixes = []) => fixes.reduce((text, [find, replace]) => text.replace(find, replace), line);
+
+/**
+ * The header's cells, with a book's fixes applied (BookTables.headerFixes) and
+ * a cell that runs several known column labels together ("Wgt Upg Comp Year",
+ * printed a single space apart) split into one cell per label.
+ * @param {string} line
+ * @param {object|null} book A BookTables config, or null for the rulebook.
+ * @returns {{text: string, start: number}[]}
+ */
+function headerCells(line, book) {
+	const fixed = applyFixes(line, book?.headerFixes);
+	const cells = splitCells(fixed).map((cell) => ({ ...cell, text: stripMarks(cell.text) }));
+	if (!book?.labels) return cells;
+	return cells.flatMap((cell) => {
+		const lower = cell.text.toLowerCase();
+		if (book.labels.has(lower)) return [cell];
+		const words = cell.text.split(" ");
+		if (words.length < 2 || !words.every((word) => book.labels.has(word.toLowerCase()))) return [cell];
+		let start = cell.start;
+		return words.map((word) => {
+			const piece = { text: word, start };
+			start += word.length + 1;
+			return piece;
+		});
+	});
+}
+
+/**
  * Cut pages of table-mode text into table segments: one per table per page,
  * each with its header row and the lines under it. A header is the first
  * line under the title with at least `minHeader` cells, which passes over
  * the one-word headings some tables print above their columns.
+ *
+ * The rulebook's tables are titled "Table 4.36: … (descriptions: See page
+ * 303)". A supplement's (`book`, a BookTables config from gear.js) are titled
+ * "Table 1: Weapons", and get ids of its prefix and the number ("RH.1"); one
+ * without titles (`untitled`) starts a segment at each header line whose first
+ * cell is a column label it names, and the segment's id is the kind that
+ * label stands for ("TMR.weapons"). A running head printed on a line
+ * (`noise`) is dropped first.
  * @param {{page: number, text: string}[]} pages
  * @param {object} [options]
  * @param {number} [options.minHeader=5]
+ * @param {object|null} [options.book=null]
  * @returns {{id: string, title: string, page: number, header: {text: string, start: number}[], lines: {raw: string, text: string}[]}[]}
  */
-export function tableSegments(pages, { minHeader = 5 } = {}) {
+export function tableSegments(pages, { minHeader = 5, book = null } = {}) {
 	const segments = [];
+	const title = book?.title ?? TITLE;
 	for (const { page, text } of pages) {
 		let current = null;
 		for (const raw of String(text).split(/\r?\n/)) {
-			const line = cleanLine(raw);
+			let line = cleanLine(raw);
+			if (book?.noise) line = line.replace(book.noise, "");
 			const trimmed = line.trim();
-			// extract.js strips the purchase watermark; skip any line that still carries it.
-			if (!trimmed || WATERMARK.test(trimmed)) continue;
-			const title = TITLE.exec(trimmed.replace(/\s+/g, " "));
-			if (title) {
-				current = { id: title[1], title: title[2].trim(), page, header: null, lines: [] };
+			// extract.js strips the purchase watermark; skip any line that still carries it. A supplement's page number
+			// is a bare number at the page's foot (`pageNumbers`).
+			if (!trimmed || WATERMARK.test(trimmed) || (book?.pageNumbers && /^\d{1,3}$/.test(trimmed))) continue;
+			const titled = title.exec(trimmed.replace(/\s+/g, " "));
+			if (titled) {
+				current = { id: book ? `${book.prefix}.${titled[1]}` : titled[1], title: (titled[2] ?? "").trim(), page, header: null, lines: [] };
 				segments.push(current);
 				continue;
 			}
+			if (book?.untitled) {
+				const cells = headerCells(line, book);
+				const kind = cells.length >= minHeader ? book.untitled[cells[0].text.toLowerCase()] : null;
+				if (kind) {
+					current = { id: `${book.prefix}.${kind}`, title: "", page, header: cells, lines: [] };
+					segments.push(current);
+					continue;
+				}
+			}
 			if (!current) continue;
 			if (!current.header) {
-				const cells = splitCells(line);
-				if (cells.length >= minHeader) current.header = cells.map((cell) => ({ ...cell, text: stripMarks(cell.text) }));
+				const cells = headerCells(line, book);
+				if (cells.length >= minHeader) current.header = cells;
 				continue;
 			}
 			current.lines.push({ raw: line, text: trimmed });
@@ -199,8 +254,22 @@ function alignCells(pieces, columns) {
  */
 export function assignCells(line, columns) {
 	const pieces = splitCells(line);
+	const indent = pieces[0]?.start ?? 0;
 	const positional = pieces.length !== columns.length;
-	// More cells than columns: join the two that sit closest together until they fit.
+	// A line that doesn't split into one cell per column: first, two pieces that both sit inside one column's span are
+	// one cell that table mode broke on a wide gap ("30  ft.", "UPG (Chylevsky  device)"), unless the second starts where
+	// another column does. A line with cells to spare takes only a bracketed second piece, a quality's parameter set apart
+	// in a continuation ("UPG   (vertical foregrip)"). A line with one piece per column is left alone.
+	const spanEnd = (index) => Math.max(columns[index].end + 1, (columns[index + 1]?.start ?? Infinity) - 2);
+	const within = (piece, index) => piece.start >= columns[index].start - 1 && piece.start + piece.text.length <= spanEnd(index);
+	const startsColumn = (piece) => columns.some((column) => Math.abs(piece.start - column.start) <= 2);
+	for (let i = 0; i + 1 < pieces.length && pieces.length !== columns.length;) {
+		const shared = columns.some((_, index) => within(pieces[i], index) && within(pieces[i + 1], index));
+		const joinable = pieces.length > columns.length || pieces[i + 1].text.startsWith("(");
+		if (shared && joinable && !startsColumn(pieces[i + 1])) pieces.splice(i, 2, { start: pieces[i].start, text: `${pieces[i].text} ${pieces[i + 1].text}` });
+		else i++;
+	}
+	// More cells than columns still: join the two that sit closest together until they fit.
 	while (pieces.length > columns.length) {
 		const gaps = pieces.slice(1).map((piece, index) => piece.start - (pieces[index].start + pieces[index].text.length));
 		const index = gaps.indexOf(Math.min(...gaps));
@@ -211,7 +280,7 @@ export function assignCells(line, columns) {
 	pieces.forEach((piece, index) => {
 		cells[placed[index]] = piece.text;
 	});
-	return { cells, positional };
+	return { cells, positional, indent };
 }
 
 /**
@@ -260,12 +329,23 @@ export function readTable(segments, { groups = null, skip = null, modelLines = f
 	const entries = [];
 	const footnotes = [];
 	const positional = [];
-	for (const segment of segments) {
-		const raws = segment.lines.map(({ raw }) => fixes.reduce((line, [find, replace]) => line.replace(find, replace), raw))
-			.filter((raw) => raw.trim());
-		const columns = columnPositions(segment.header, raws);
+	// Each segment's lines, fixed once.
+	const fixed = segments.map((segment) => segment.lines.map(({ raw }) => applyFixes(raw, fixes)).filter((raw) => raw.trim()));
+	// Columns are learnt from every page the table prints the same header on, at the same places: a page of few, ragged
+	// rows alone would leave them where the header's words fall.
+	const keys = segments.map((segment) => segment.header.map(({ text, start }) => `${text}@${Math.round(start / 4)}`).join("|"));
+	const pooled = new Map();
+	segments.forEach((segment, index) => {
+		if (!pooled.has(keys[index])) pooled.set(keys[index], []);
+		pooled.get(keys[index]).push(...fixed[index]);
+	});
+	for (const [index, segment] of segments.entries()) {
+		const raws = fixed[index];
+		const shared = pooled.get(keys[index]);
+		const columns = columnPositions(segment.header, shared.length > raws.length ? shared : raws);
 		const minFilled = Math.max(3, Math.ceil(columns.length / 2));
 		let inFootnotes = false;
+		const first = entries.length;
 		for (const raw of raws) {
 			const text = raw.trim().replace(/\s+/g, " ");
 			const plainText = stripMarks(text);
@@ -286,18 +366,24 @@ export function readTable(segments, { groups = null, skip = null, modelLines = f
 				inFootnotes = true;
 				continue;
 			}
-			let { cells, positional: moved } = assignCells(raw, columns);
+			let { cells, positional: moved, indent } = assignCells(raw, columns);
 			const filled = cells.filter(Boolean).length;
 			const kind = filled >= minFilled ? "row" : "fragment";
-			// A line of text starting with "+" is a note on the row above, whatever column it starts in.
-			if (kind === "fragment" && text.startsWith("+")) cells = columns.map((_, index) => (index ? "" : text));
+			// A line of text starting with "+" in the table's first half is a note on the row above, whatever column it
+			// starts in; one far to the right ("+20 ft. range" under Qualities) goes on with the cell above it.
+			if (kind === "fragment" && text.startsWith("+") && indent < columns[Math.floor(columns.length / 2)].start) cells = columns.map((_, index) => (index ? "" : text));
 			if (inFootnotes && kind === "fragment") {
 				footnotes.at(-1).text = `${footnotes.at(-1).text} ${text}`;
 				continue;
 			}
 			if (kind === "row" && moved) positional.push({ page: segment.page, text });
-			entries.push({ kind, page: segment.page, cells, afterFootnotes: inFootnotes });
+			entries.push({ kind, page: segment.page, cells, indent, afterFootnotes: inFootnotes });
 		}
+		// A row or fragment indented past the segment's leftmost is a model's configuration or cartridge (This Is My
+		// Rifle, p5), where the model's own line stands at the table's edge.
+		const lines = entries.slice(first).filter((entry) => entry.kind === "row" || entry.kind === "fragment");
+		const left = Math.min(...lines.map((entry) => entry.indent));
+		for (const entry of lines) entry.indented = entry.indent > left + 1;
 	}
 	return { id: segments[0]?.id ?? "", title: segments[0]?.title ?? "", footnotes, positional, ...mergeRows(entries, { skip, modelLines }) };
 }
@@ -312,16 +398,20 @@ function mergeRows(entries, { skip, modelLines }) {
 	let lead = null;
 	let last = null;
 	let parent = null;
+	// Whether a section or group heading has passed since the last item: its first item starts afresh.
+	let fresh = true;
 
 	entries.forEach((entry, index) => {
 		if (entry.kind === "section") {
 			caliber = entry.caliber;
 			lead = last = parent = null;
+			fresh = true;
 			return;
 		}
 		if (entry.kind === "group") {
 			group = entry.label;
 			lead = last = parent = null;
+			fresh = true;
 			return;
 		}
 		const name = stripMarks(entry.cells[0]);
@@ -343,12 +433,17 @@ function mergeRows(entries, { skip, modelLines }) {
 		if (entry.kind === "fragment") {
 			const onlyName = entry.cells.slice(1).every((cell) => !cell);
 			const next = entries[index + 1];
+			// A model's name that table mode broke on a wide gap ("Tsniitochmash SPP-1M  Underwater Pistol"): words
+			// without a digit, in the table's left half, with a row under them.
+			const brokenName = modelLines && Boolean(name) && !onlyName && !/^[.\d(]/.test(name) && next?.kind === "row"
+				&& entry.cells.slice(1).every((cell, column) => !cell || (!/\d/.test(cell) && column + 1 < entry.cells.length / 2));
 			// Names start with a capital or a digit; a lower-case start continues the row above ("light transport").
 			const leads = /^[a-z]/.test(name) ? false : modelLines
-				? Boolean(name) && onlyName && !/^[.\d]/.test(name)
+				? Boolean(name) && (onlyName || brokenName) && !/^[.\d]/.test(name)
 				: Boolean(name) && !isOpen(last) && next?.kind === "row" && !/^\+/.test(stripMarks(next.cells[0]));
 			if (leads) {
-				lead = lead && !modelLines ? { ...lead, cells: lead.cells.map((cell, column) => joinCell(cell, entry.cells[column])) } : entry;
+				const named = brokenName ? { ...entry, cells: entry.cells.map((cell, column) => (column ? "" : entry.cells.filter(Boolean).join(" "))) } : entry;
+				lead = lead && !modelLines ? { ...lead, cells: lead.cells.map((cell, column) => joinCell(cell, named.cells[column])) } : named;
 				return;
 			}
 			if (!last) {
@@ -365,12 +460,15 @@ function mergeRows(entries, { skip, modelLines }) {
 			caliber,
 			group,
 			cells,
+			indented: Boolean(entry.indented),
+			afterSection: fresh,
 			nameParts: { lead: lead ? lead.cells[0] : "", main: entry.cells[0], tails: [] },
 			afterFootnotes: entry.afterFootnotes,
 			subRows: []
 		};
 		items.push(item);
 		lead = null;
+		fresh = false;
 		last = parent = item;
 	});
 	return { items, skipped, orphans };

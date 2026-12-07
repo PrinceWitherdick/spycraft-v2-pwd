@@ -14,6 +14,9 @@
  *   weapons      melee, hurled, firearm and heavy weapons (Tables 4.30–4.59)
  *   vehicles     vehicles (Tables 4.16–4.27)
  *   upgrades     armor, vehicle and weapon upgrades, vehicle weapons, detonators and ammunition (Tables 4.14, 4.28, 4.29, 4.60–4.62)
+ *   (the gear packs also take the Bag Full of Guns supplements' tables, from .extract/books/<key>/table/ where a
+ *   book was extracted with `npm run extract -- --book <key> --table`; a book not extracted keeps its entries as
+ *   they are; module/rules/books.js)
  *   npcs         the sample NPCs and animals (p455–458), the security drone (p285) and the vehicle crew
  *                member (p291), with their feats and origins from the packs above
  *   strategies   the 137 Dramatic Conflict Strategy cards (p478–493), built from
@@ -46,16 +49,17 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { FEAT_TREES } from "../module/config.js";
+import { EXPANSIONS, sourceBook } from "../module/rules/books.js";
 import { abilityKey, classAbilityLevels, maxClassLevel } from "../module/rules/classes.js";
 import { unknownQualities } from "../module/rules/gear-codes.js";
 import { GEAR_RULE_FIELDS } from "../module/rules/gear-rules.js";
 import { VEHICLE_QUALITIES, WEAPON_QUALITIES } from "../module/rules/weapons.js";
-import { EXTRACT, PACKS_SRC, ROOT, pagePath, readPack, readText } from "./files.js";
+import { EXTRACT, PACKS_SRC, ROOT, folderChain, pagePath, readPack, readText } from "./files.js";
 import { CLASS_OVERRIDES, CLASS_PAGES, classSection, parseClassProse, parseClassTables, tableAbilities } from "./parse/classes.js";
 import { classDocument, featDocument, fileName, folderDocument, originDocument } from "./parse/documents.js";
 import { parseFeats } from "./parse/feats.js";
 import { npcDocument, splitStatBlocks } from "./parse/npcs.js";
-import { CELL_FIXES, COMMON_ITEMS, GEAR_TABLES, buildGearEntries, commonItemEntry, gearDocuments, kitEntry, parseKits, readGearTables } from "./parse/gear.js";
+import { BOOK_TABLES, CELL_FIXES, COMMON_ITEMS, GEAR_TABLES, buildGearEntries, commonItemEntry, gearDocuments, kitEntry, parseKits, readGearTables } from "./parse/gear.js";
 import { describe, textIndex } from "./parse/gear-text.js";
 import { parseOrigins } from "./parse/origins.js";
 import { normalizePrerequisites } from "./parse/prerequisites.js";
@@ -67,18 +71,18 @@ const LANG = JSON.parse(readFileSync(join(ROOT, "languages", "en.json"), "utf8")
 /** English names of the feat trees, for the feat pack's folders (p173). */
 const TREE_NAMES = LANG.spycraft.featTrees;
 
-function readPage(mode, page) {
-	const path = pagePath(mode, page);
+function readPage(mode, page, book) {
+	const path = pagePath(mode, page, book);
 	if (!existsSync(path)) {
 		const flag = mode === "table" ? " --table" : mode === "layout" ? " --layout" : "";
-		throw new Error(`Missing ${path}. Run: npm run extract -- --pages ${page}-${page}${flag}`);
+		throw new Error(`Missing ${path}. Run: npm run extract --${book ? ` --book ${book}` : ""} --pages ${page}-${page}${flag}`);
 	}
 	return readFileSync(path, "utf8");
 }
 
-const pages = (mode, first, last) => Array.from({ length: last - first + 1 }, (_, index) => ({
+const pages = (mode, first, last, book) => Array.from({ length: last - first + 1 }, (_, index) => ({
 	page: first + index,
-	text: readPage(mode, first + index)
+	text: readPage(mode, first + index, book)
 }));
 
 /** Every class, with its prose mechanics, table and ability names. */
@@ -245,6 +249,18 @@ function parseNpcs(values) {
 /** The gear packs (Chapter 4): tables, kits and descriptions from packs/text. */
 function parseGear(values, drafts) {
 	const read = readGearTables(pages("table", 228, 277));
+	// The supplements' tables, for each book extracted here (scripts/parse/gear.js BOOK_TABLES).
+	const unread = new Set();
+	for (const book of EXPANSIONS) {
+		const range = BOOK_TABLES[book.key]?.pages;
+		if (!range || !existsSync(pagePath("table", range.first, book.key))) {
+			console.log(`${book.title}: not extracted here, so its entries are kept as they are. To read it: npm run extract -- --book ${book.key} --table`);
+			unread.add(book.key);
+			continue;
+		}
+		const more = readGearTables(pages("table", range.first, range.last, book.key), book.key);
+		for (const key of ["tables", "skipped", "orphans"]) read[key].push(...more[key]);
+	}
 	const { entries, report } = buildGearEntries(read);
 	entries.push(...parseKits(pages("pages", 215, 217)).map(kitEntry));
 	// The sample Common Items with rules of their own (p214; M120).
@@ -276,9 +292,27 @@ function parseGear(values, drafts) {
 			if (!existing || !document.system) continue;
 			for (const key of [...GEAR_RULE_FIELDS, "animation"]) if (existing[key] !== undefined) document.system[key] = existing[key];
 		}
-		writePack(pack, packs.get(pack) ?? [], values);
+		writePack(pack, [...(packs.get(pack) ?? []), ...keptDocuments(before, unread)], values);
 	}
 	reportGear(read, entries, report, unmatched);
+}
+
+/**
+ * A pack's documents from books not extracted here, kept as they are: their entries, and the folders those sit in.
+ * @param {Map<string, object>} before The pack's files (readPack).
+ * @param {Set<string>} unread Book keys.
+ * @returns {{file: string, document: object}[]}
+ */
+function keptDocuments(before, unread) {
+	if (!unread.size) return [];
+	const docs = [...before].map(([file, document]) => ({ file, document }));
+	const kept = docs.filter(({ document }) => document._key.startsWith("!items!") && unread.has(sourceBook(document.system?.source).key));
+	const folders = new Map(docs.filter(({ document }) => document._key.startsWith("!folders!")).map((entry) => [entry.document._id, entry]));
+	const wanted = new Map();
+	for (const { document } of kept) {
+		for (const folder of folderChain(folders, document.folder, (entry) => entry.document.folder)) wanted.set(folder.document._id, folder);
+	}
+	return [...wanted.values(), ...kept];
 }
 
 /** What the gear parse found that needs a person's eye. */

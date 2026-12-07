@@ -303,7 +303,7 @@ export function describe(index, entry) {
 		const override = overrideFor(config.id, [`${entry.group}: ${name}`, name]);
 		const words = name.split(" ");
 		for (let start = 0; start < words.length && !own; start++) {
-			own = findText(index, words.slice(start).join(" "), { files: ["ammunition"], override: start ? "" : override });
+			own = findText(index, words.slice(start).join(" "), { files: config.text, override: start ? "" : override });
 		}
 	} else {
 		const matchName = entry.model ?? entry.name;
@@ -328,7 +328,7 @@ export function describe(index, entry) {
 
 /** "A Caliber II service pistol." in our own words, from the row's table. */
 export function generatedSentence(entry) {
-	const noun = entry.config.noun;
+	const noun = entry.noun ?? entry.config.noun;
 	const article = /^[aeiou]/i.test(noun) ? "An" : "A";
 	if (!entry.system.caliber || entry.caliberKey === "trailer") return `${article} ${noun} from the pick tables.`;
 	if (entry.caliberKey === "rep") return `${article} ${noun} bought only with Reputation or Net Worth.`;

@@ -5,8 +5,10 @@
  * and the few phrases the parser keys on are real.
  */
 import { describe, expect, it } from "vitest";
+import { folderChain } from "../../scripts/files.js";
 import {
-	COMMON_ITEMS, GEAR_TABLES, buildGearEntries, cellValue, commonItemEntry, gearDocuments, kitEntry, parseKits, quantityOf, readGearTable, tidyQualities
+	BOOK_TABLES, COMMON_ITEMS, GEAR_TABLES, buildGearEntries, cellValue, commonItemEntry, gearDocuments, groupCategory, kitEntry, parseKits, quantityOf,
+	readGearTable, tidyQualities
 } from "../../scripts/parse/gear.js";
 import { describe as describeEntry, findText, headingKeys, nameKeys, overrideFor, textIndex } from "../../scripts/parse/gear-text.js";
 import { marksOf, readTable, sectionCaliber, splitCells, stripMarks, tableSegments } from "../../scripts/parse/tables.js";
@@ -459,5 +461,117 @@ describe("gearDocuments", () => {
 		expect(items.map(({ file }) => file)).toEqual(["widget-small-x2-cal1.json", "widget-small-x2-cal2.json"]);
 		expect(new Set(items.map(({ document }) => document._id)).size).toBe(2);
 		expect(items[0].document.system).toMatchObject({ category: "E", quantity: 2, powerRating: "1", source: "Spycraft 2.0 Rulebook p228" });
+	});
+});
+
+describe("the Bag Full of Guns supplements' tables (BOOK_TABLES, EXPANSION_TABLES)", () => {
+	/** A supplement's weapon table in table mode: invented weapons under real group headings, the side running head tacked on. */
+	const widths = [24, 10, 11, 10, 8, 9, 8, 32, 10, 5, 7, 6];
+	const weapons = [
+		"                      TABLE 1: INVENTED WEAPONS",
+		"",
+		// Table mode runs some labels together a single space apart.
+		`${line(widths, ["Weapon Name", "Dmg", "E/T", "Ammo Recoil", "", "Rng SZ/Hand Qualities", "", "", "Wgt Upg Comp Year", "", "", "", "SV"])}   spycraft 2.0 | introduction`,
+		"",
+		"Backup Pistols",
+		"",
+		"Caliber I",
+		"",
+		"Widgetov PM",
+		"",
+		line(widths, ["9×18mm Widget", "1d12", "1–2/20", "12M3", "17", "20  ft.", "D/1h", "—", "1.6  lbs.", "0", "17/+0", "1993", "$250"]),
+		"",
+		"Widgetov PSS  Silent Pistol",
+		"",
+		line(widths, ["7.62×41mm SP-4", "2d4", "1–2/20", "6M9", "8", "20 ft.", "D/1h", "DST, INS, UPG (permanent", "1.8 lbs.", "0", "20/+1", "1983", "R$1,900"]),
+		line(widths, ["", "(AP 1)", "", "", "", "", "", "vertical foregrip)"]),
+		"",
+		"Squad Automatic Weapons   (SAW)",
+		"",
+		"Caliber IV",
+		"",
+		"Gizmo-95",
+		"",
+		line(widths, ["5.8×42mm “heavy round”", "3d6+1", "1–3/19–20", "30M6", "17", "150 ft.", "S/2h", "QKY, 2RB, UPG (bipod)", "8 lbs.", "—", "27/+1", "1995", "R$5,000"]),
+		"                                                      Caliber IV           spycraft 2.0 | introduction",
+		"",
+		"                                                                  7"
+	].join("\n");
+	const config = GEAR_TABLES.find((table) => table.id === "RH.1");
+	const segments = tableSegments([{ page: 6, text: weapons }], { book: BOOK_TABLES["bfog-red-heat"] });
+	const { entries } = buildGearEntries({ tables: [readGearTable(config, segments)] });
+
+	it("cuts a titled segment, with the running head and the page number dropped and merged header labels split", () => {
+		expect(segments).toHaveLength(1);
+		expect(segments[0].id).toBe("RH.1");
+		expect(segments[0].header.map(({ text }) => text)).toEqual(["Weapon Name", "Dmg", "E/T", "Ammo", "Recoil", "Rng", "SZ/Hand", "Qualities", "Wgt", "Upg", "Comp", "Year", "SV"]);
+	});
+
+	it("takes each row's category, icon and noun from its group, and the book from its table", () => {
+		expect(entries.map((entry) => [entry.name, entry.system.category, entry.group])).toEqual([
+			["Widgetov PM, 9×18mm Widget", "backupPistol", "Backup Pistols"],
+			["Widgetov PSS Silent Pistol, 7.62×41mm SP-4", "backupPistol", "Backup Pistols"],
+			["Gizmo-95, 5.8×42mm “heavy round”", "saw", "Squad Automatic Weapons (SAW)"]
+		]);
+		expect(entries[0].icon).toBe("pistol");
+		expect(entries[0].noun).toBe("backup pistol");
+		expect(entries[2].icon).toBe("machineGun");
+		expect(entries[0].system.source).toBe("Bag Full of Guns: Red Heat p6");
+	});
+
+	it("mends a cell table mode broke on a wide gap, a model name printed in two pieces, and a quality's parameter set apart", () => {
+		expect(entries[0].system).toMatchObject({ range: "20 ft.", weight: 1.6, recoil: "17", ammo: "12M3" });
+		expect(entries[1].system).toMatchObject({ damage: "2d4 (AP 1)", qualities: "DST, INS, UPG (permanent vertical foregrip)", weight: 1.8 });
+		expect(entries[2].system.qualities).toBe("QKY, 2RB, UPG (bipod)");
+	});
+
+	it("files them under the book, the group and the Caliber", () => {
+		const docs = gearDocuments(entries).get("weapons");
+		const folders = new Map(docs.filter(({ document }) => document._key.startsWith("!folders!")).map(({ document }) => [document._id, document]));
+		const item = docs.find(({ document }) => document.name === "Gizmo-95, 5.8×42mm “heavy round”").document;
+		const path = folderChain(folders, item.folder).map((folder) => folder.name).reverse();
+		expect(path).toEqual(["Red Heat", "Squad Automatic Weapons (SAW)", "Caliber IV"]);
+	});
+
+	it("reads an untitled book's tables from their header lines, and indented rows as a model's configurations", () => {
+		const rifleWidths = [20, 7, 11, 9, 7, 9, 17, 36, 10, 4, 7, 7];
+		const text = [
+			line(rifleWidths, ["Weapon Name", "Dmg", "E/T", "Ammo Recoil", "", "Rng SZ/Hand Qualities", "", "", "Wgt Upg Comp Year", "", "", "", "SV"]),
+			"",
+			"Caliber IV",
+			"",
+			"FN Widget-L (Mk. 16) — 5.56×45mm NATO",
+			"",
+			`   ${line(rifleWidths, ["Standard", "4d4", "1–2/20", "30M5", "10", "100 ft.", "S/2h", "CLS, DEP, MOD (10 min.),", "7.8 lbs.", "1", "22/+1", "2006", "R$4,295"]).trimStart()}`,
+			`${" ".repeat(75)}RGD, UPG (vertical foregrip)`,
+			`   ${line(rifleWidths, ["Carbine", "4d4", "1–2/20", "30M5", "12", "50 ft.", "T/2h", "CLS, DEP, MOD (10 min.), RGD", "7 lbs.", "—", "22/+1", "2006", "R$4,295"]).trimStart()}`,
+			"",
+			"Upgrade                  Available For                  Location   Cost   Street Value   Time    Comp    Wgt",
+			"",
+			"Airburst Widget          Any standalone or              —          3      R$5,000        1 hr.   35/+2   2 lbs.",
+			"                         underbarrel grenade launcher",
+			"",
+			"    Ammunition Type        Damage             Blast  Increment    Threat Range    Weight      Street Value",
+			"",
+			"Grenade Launcher Ammunition",
+			"",
+			"    20mm widget HE         4d6 (explosive)    5 ft.               20              0.2 lbs.    R$75"
+		].join("\n");
+		const found = tableSegments([{ page: 5, text }], { book: BOOK_TABLES["bfog-rifle"] });
+		expect(found.map((segment) => segment.id)).toEqual(["TMR.weapons", "TMR.upgrades", "TMR.ammunition"]);
+		const tables = found.map((segment) => readGearTable(GEAR_TABLES.find((table) => table.id === segment.id), [segment]));
+		const built = buildGearEntries({ tables }).entries;
+		expect(built.map((entry) => entry.name)).toEqual(["FN Widget-L (Mk. 16), 5.56×45mm NATO, Standard", "FN Widget-L (Mk. 16), 5.56×45mm NATO, Carbine", "Airburst Widget", "20mm widget HE"]);
+		expect(built[0].system).toMatchObject({ category: "assaultRifle", qualities: "CLS, DEP, MOD (10 min.), RGD, UPG (vertical foregrip)", upgrades: 1, source: "Bag Full of Guns: This Is My Rifle p5" });
+		expect(built[1].system).toMatchObject({ weight: 7, upgrades: 0 });
+		expect(built[2].system).toMatchObject({ availableFor: "Any standalone or underbarrel grenade launcher", cost: 3 });
+		expect(built[3].system).toMatchObject({ availableFor: "any grenade launcher", qualities: "BLS (5 ft.)", errorThreat: "—/20", weight: 0.2 });
+	});
+
+	it("names a weapon category by its group heading", () => {
+		expect(groupCategory("Edged Melee Weapons")).toBe("edged");
+		expect(groupCategory("General Purpose Machine Guns (GPMG)")).toBe("gpmg");
+		expect(groupCategory("Heavy  Submachine Guns")).toBe("heavySmg");
+		expect(groupCategory("Toys")).toBeNull();
 	});
 });

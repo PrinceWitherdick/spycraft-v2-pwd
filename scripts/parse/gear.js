@@ -10,6 +10,7 @@
  * Everything here is a pure function over page text and that written text.
  */
 import { VEHICLE_TYPES } from "../../module/config.js";
+import { RULEBOOK, bookOf } from "../../module/rules/books.js";
 import { parseNumber, parseWeight } from "../../module/rules/gear-codes.js";
 import { optionKey } from "../../module/rules/vehicle-upgrades.js";
 import { caliberNumeral, standingCostText } from "../../module/rules/wealth.js";
@@ -98,8 +99,54 @@ export const LINE_FIXES = Object.freeze({
 		[/^\s*RPG-7\s*$/, ""]
 	],
 	// p276: det cord has no upgrade cost; its cells print a column to the left.
-	"4.61": [[/(Det cord, 1 ft\. \(×3\)\s+)3d4\*(\s+)1–3\/—(\s+)—(\s+)/, "$1—$2 3d4*$3 1–3/—$4"]]
+	"4.61": [[/(Det cord, 1 ft\. \(×3\)\s+)3d4\*(\s+)1–3\/—(\s+)—(\s+)/, "$1—$2 3d4*$3 1–3/—$4"]],
+	// This Is My Rifle p5–6: Damage runs into E/T, a second magazine prints under E/T rather than Ammo, a quality's
+	// last word stands apart, and the EGLM's Comp, Year and SV print as one word.
+	"TMR.weapons": [
+		[/(4d4\+2) (1–2\/19[–-]20)/, "$1  $2"],
+		[/^\s+(30M5, or 100D1)(\s*)/, (_, ammo, gap) => `${" ".repeat(36)}${ammo}${" ".repeat(Math.max(2, gap.length - 7))}`],
+		[/^\s+(or 30M5)$/, (_, ammo) => `${" ".repeat(36)}${ammo}`],
+		[/barrel\s{2,}mod\)/, "barrel mod)"],
+		[/(5\.56×45mm)\s{2,}NATO/, "$1 NATO"],
+		[/(MOD \(10 min\.\),) (5\.5 lbs\.)/, "$1  $2"],
+		[/(25\/\+1) (2006) (R\$4,000)/, "$1  $2  $3"]
+	],
+	// Red Heat p6: the ballistic knife's range runs into its size, and a quality's last word stands apart.
+	"RH.1": [
+		[/(10 ft\. × 4) (D\/1h)/, "$1  $2"],
+		[/vertical\s{3,}foregrip\)/, "vertical foregrip)"]
+	],
+	// This Is My Gun p9–10: Damage runs into E/T, and a quality's last words stand apart.
+	"TMG.1": [
+		[/(4d4\+2) (1–2\/19–20)/, "$1  $2"],
+		[/CLS,\s{2}DEP,\s{2}NUL\s{3}\(3R,\s{2}1U\)/, "CLS, DEP, NUL (3R, 1U)"],
+		[/DEP,\s{2}NUL\s{3}\(3R,\s{2}1U\),\s{2}TBR/, "DEP, NUL (3R, 1U), TBR"],
+		[/\(10×\s{2,}telescopic sight,\s{2,}bipod\)/, "(10× telescopic sight, bipod)"],
+		[/integral\s{3,}tripod\)/, "integral tripod)"]
+	],
+	// p11: an ammunition's name runs into what it's available for.
+	"TMG.2": [[/(programmable HE) (Grenade launchers)/, "$1  $2"]],
+	// p10: an upgrade's availability runs into its location.
+	"TMG.3": [[/grenade\s{3,}launcher\s{2,}Rail/, "grenade launcher  Rail"]],
+	// Dragon's Fury p8–9: a cartridge's name and a quality's last words stand apart.
+	"DF.1": [
+		[/“heavy\s{2,}round”/, "“heavy round”"],
+		[/\(Chylevsky\s{2,}device\)/, "(Chylevsky device)"],
+		[/sight,\s{3,}bipod\)/, "sight, bipod)"],
+		[/sight,\s{2,}bipod,\s{2,}muzzle brake\)/, "sight, bipod, muzzle brake)"]
+	],
+	// p10: a blast increment stands far from its BLS.
+	"DF.2": [[/BLS\s{3,}\((\d+ ft\.)\)/, "BLS ($1)"]]
 });
+
+/**
+ * Lines of every supplement's tables, fixed before they're read: a range or weight whose unit table mode sets apart
+ * ("30  ft.", "4.6  lbs.") is one cell.
+ */
+const SUPPLEMENT_FIXES = Object.freeze([
+	[/(\d)\s{2,}(ft\.)/g, "$1 $2"],
+	[/(\d)\s{2,}(lbs?\.)/g, "$1 $2"]
+]);
 
 /** Misprinted names, by the name as printed. */
 export const NAME_FIXES = Object.freeze({
@@ -131,7 +178,23 @@ export const CELL_FIXES = Object.freeze([
 	// p260: the Thompson M1928's Ammo cell prints "special*", and the table's note lists the capacities it may come with.
 	{ table: "4.43", name: "Thompson M1928, .45 ACP", field: "ammo", from: "special", to: "20M6 or 30M4 or 50D3 or 100D1" },
 	// p249: the 25mm Gatling gun alone of the three prints no gatling quality, which every Gatling gun has (p303; M119).
-	{ table: "4.29", name: "Gatling gun, 25mm", field: "qualities", from: "IMP, INA (–4)", to: "GAT, IMP, INA (–4)" }
+	{ table: "4.29", name: "Gatling gun, 25mm", field: "qualities", from: "IMP, INA (–4)", to: "GAT, IMP, INA (–4)" },
+	// This Is My Rifle p5–6: a grenade launcher's damage and threat are its ammunition's (the table's ∆ marks), the XM8's
+	// street value loses a digit, and one threat range prints with a hyphen.
+	{ table: "TMR.weapons", name: "H&K XM29 OICW, 20mm Grenade", field: "damage", from: "", to: "as ammo" },
+	{ table: "TMR.weapons", name: "H&K XM29 OICW, 20mm Grenade", field: "errorThreat", from: "1–2/", to: "1–2/as ammo" },
+	{ table: "TMR.weapons", name: "FN EGLM", field: "damage", from: "", to: "as ammo" },
+	{ table: "TMR.weapons", name: "FN EGLM", field: "errorThreat", from: "1–3/", to: "1–3/as ammo" },
+	{ table: "TMR.weapons", name: "H&K XM8 Lightweight Modular Carbine, 5.56×45mm NATO, Standard", field: "streetValue", from: "R$3,75", to: "R$3,750" },
+	{ table: "TMR.weapons", name: "FN S.C.A.R.-H (Mk. 17), 7.62×51mm NATO, Carbine", field: "errorThreat", from: "1–2/19-20", to: "1–2/19–20" },
+	// This Is My Gun p11: the Frag-12's range bonus and the Taser's one shot are text in the Qualities column; the
+	// description keeps them.
+	{ table: "TMG.2", name: "Frag-12 High Explosive Armor Piercing (HE-AP)", field: "qualities", from: "MIN (10 ft.), +20 ft. range", to: "MIN (10 ft.)" },
+	{ table: "TMG.2", name: "Taser XREP (Extended Range Electronic Projectile)", field: "qualities", from: "Single shot only", to: "" },
+	// p11: its Available For column names the kind of weapon as the rulebook's Table 4.62 does.
+	{ table: "TMG.2", name: "25mm airburst programmable HE", field: "availableFor", from: "Grenade launchers", to: "Any grenade launcher" },
+	// Red Heat p6 has no sub-category column; the ballistic knife is a knife (Table 4.32's KN).
+	{ table: "RH.1", name: "Ballistic knife", field: "subCategory", from: "", to: "KN" }
 ]);
 
 /**
@@ -213,6 +276,56 @@ const WEAPON_TABLE_LIST = [
 	["4.59", "rocketLauncher", "Rocket Launchers", "rocket launcher", "rocketLauncher", { section: ["§ Rocket Launchers"], scope: "§ Rocket Launchers" }]
 ];
 
+/**
+ * What each weapon category's table gives its entries: the folder (the book's
+ * heading for the category), the noun of its generated sentence and its icon.
+ * A supplement's one weapon table holds every category under group headings,
+ * so its rows take these from their group (groupCategory).
+ */
+export const WEAPON_KINDS = Object.freeze(Object.fromEntries(WEAPON_TABLE_LIST.map(([, category, folder, noun, icon]) => [category, { folder, noun, icon }])));
+
+/** A supplement's group heading, e.g. "Backup Pistols" or "Squad Automatic Weapons (SAW)": one naming a category (groupCategory). */
+const WEAPON_GROUP = Object.freeze({ test: (label) => groupCategory(label) !== null });
+
+/**
+ * The weapon category a supplement's group heading names.
+ * @param {string} label e.g. "Semi-Automatic Rifles"
+ * @returns {string|null} A WEAPON_CATEGORIES key.
+ */
+export function groupCategory(label) {
+	const plain = String(label ?? "").replace(/\s*\([A-Z]+\)$/, "").replace(/\s+/g, " ").trim().toLowerCase();
+	return Object.entries(WEAPON_KINDS).find(([, kind]) => kind.folder.toLowerCase() === plain)?.[0] ?? null;
+}
+
+/** The side running head the supplements print, which table mode tacks onto a line. */
+const NOISE = /\s*spycraft 2\.0 \| introduction\s*$/i;
+
+/** A supplement's ammunition tables group their rows as Table 4.62 does. */
+const AMMUNITION_GROUPS = /^[A-Z][A-Za-z ,]* Ammunition(?: \([^)]*\))?$/;
+
+/**
+ * The Bag Full of Guns supplements' tables (module/rules/books.js), read from
+ * `.extract/books/<key>/table/`. Each book's weapons are one table under
+ * category group headings; its upgrades, ammunition, armor and gadgets are
+ * tables of their own, in the rulebook's columns. Entries go in a folder
+ * named for the book (its `short`), then the subfolder given, the group and
+ * the Caliber; their written text is in packs/text/<book>.json.
+ */
+const bookTable = (book, subfolder, config) => ({ ...config, book, folder: [bookOf(book).short, ...(subfolder ? [subfolder] : [])], text: [book] });
+const EXPANSION_TABLES = [
+	bookTable("bfog-rifle", null, { id: "TMR.weapons", pack: "weapons", family: "weapon", category: "assaultRifle", modelLines: true }),
+	bookTable("bfog-rifle", "Weapon Upgrades", { id: "TMR.upgrades", pack: "upgrades", family: "weaponUpgrade", noun: "weapon upgrade", icon: "weaponUpgrade" }),
+	bookTable("bfog-rifle", "Ammunition", { id: "TMR.ammunition", pack: "upgrades", family: "ammunition", noun: "type of ammunition", icon: "ammunition", groups: AMMUNITION_GROUPS }),
+	bookTable("bfog-red-heat", null, { id: "RH.1", pack: "weapons", family: "weapon", groups: WEAPON_GROUP, groupFolders: true, modelLines: true }),
+	bookTable("bfog-gun", null, { id: "TMG.1", pack: "weapons", family: "weapon", groups: WEAPON_GROUP, groupFolders: true, modelLines: true }),
+	bookTable("bfog-gun", "Ammunition", { id: "TMG.2", pack: "upgrades", family: "ammunition", noun: "type of ammunition", icon: "ammunition", groups: AMMUNITION_GROUPS }),
+	bookTable("bfog-gun", "Weapon Upgrades", { id: "TMG.3", pack: "upgrades", family: "weaponUpgrade", noun: "weapon upgrade", icon: "weaponUpgrade" }),
+	bookTable("bfog-gun", null, { id: "TMG.4", pack: "armor", family: "armor", noun: "piece of armor", icon: "armor" }),
+	bookTable("bfog-gun", null, { id: "TMG.5", pack: "gadgets", family: "mechanism", noun: "gadget Mechanism", icon: "mechanism" }),
+	bookTable("bfog-dragons-fury", null, { id: "DF.1", pack: "weapons", family: "weapon", groups: WEAPON_GROUP, groupFolders: true, modelLines: true }),
+	bookTable("bfog-dragons-fury", "Ammunition", { id: "DF.2", pack: "upgrades", family: "ammunition", noun: "type of ammunition", icon: "ammunition", groups: AMMUNITION_GROUPS })
+];
+
 export const GEAR_TABLES = Object.freeze([
 	{ id: "4.9", pack: "gear", family: "gear", category: "E", folder: "Electronic", noun: "Electronic pick", icon: "electronic", text: ["electronic"] },
 	{ id: "4.10", pack: "gadgets", family: "mechanism", folder: null, noun: "gadget Mechanism", icon: "mechanism", text: ["gadgets"] },
@@ -240,21 +353,47 @@ export const GEAR_TABLES = Object.freeze([
 	{ id: "4.61", pack: "upgrades", family: "detonator", folder: "Explosive Detonators", noun: "explosive detonator", icon: "detonator", text: ["weapons"], scope: "§ Raw Explosives" },
 	{
 		id: "4.62", pack: "upgrades", family: "ammunition", folder: "Ammunition", noun: "type of ammunition", icon: "ammunition",
-		text: ["ammunition"], groups: /^[A-Z][A-Za-z ,]* Ammunition(?: \([^)]*\))?$/
-	}
+		text: ["ammunition"], groups: AMMUNITION_GROUPS, extras: EXTRA_AMMUNITION
+	},
+	...EXPANSION_TABLES
 ]);
 
 /** Column headings, as printed, to the fields they fill. */
 const LABELS = Object.freeze({
 	"picks by caliber": "name", "mechanisms by caliber": "name", "armor name": "name", "upgrade name": "name", upgrade: "name",
-	vehicle: "name", "weapon name": "name", "ammunition type": "name",
+	vehicle: "name", "weapon name": "name", "ammunition type": "name", weapon: "name", ammunition: "name", mechanisms: "name",
 	pr: "powerRating", cap: "cap", rng: "range", "sz/hand": "sizeHands", "sz/h": "sizeHands", battery: "battery", save: "damageSave",
 	weight: "weight", wgt: "weight", comp: "complexity", year: "year", "street value": "streetValue", sv: "streetValue", value: "streetValue",
 	"reputation/net worth": "reputation", type: "armorType", dr: "damageReduction", resistances: "resistances", dp: "defensePenalty",
 	acp: "armorCheckPenalty", speed: "speed", "search dc": "noticeDc", upg: "upgrades", size: "size", occ: "occupancy",
 	"a/t": "accelerationTurning", mph: "mph", "d/s": "defenseSave", cargo: "cargo", "r/f": "rangeFuel", qualities: "qualities",
-	damage: "damage", dmg: "damage", "e/t": "errorThreat", ammo: "ammo", rec: "recoil", sc: "subCategory", cost: "cost", time: "time",
-	"available for": "availableFor", location: "location"
+	damage: "damage", dmg: "damage", "e/t": "errorThreat", ammo: "ammo", rec: "recoil", recoil: "recoil", sc: "subCategory", cost: "cost", time: "time",
+	"available for": "availableFor", location: "location",
+	// The supplements' columns: a range spelt out, the armor table's Notice DC, and an ammunition table with its blast and threat apart.
+	range: "range", "notice/search dc": "noticeDc", "blast increment": "blast", "threat range": "threat"
+});
+
+/**
+ * How each supplement's table-mode pages are cut into tables (tables.js
+ * tableSegments), by book key: the pages its tables are on, the prefix of
+ * their ids, their title line or, for a book without titles, the first
+ * column label of each kind of table. `headerFixes` mend header lines table
+ * mode splits or runs together; `labels` lets a header cell holding several
+ * labels a single space apart be split into them. Every supplement drops its
+ * running head (`noise`) and its bare page numbers (`pageNumbers`), and fixes
+ * every line with `lineFixes` before its tables' own LINE_FIXES.
+ */
+const SUPPLEMENT_TABLES = Object.freeze({ noise: NOISE, labels: new Set(Object.keys(LABELS)), pageNumbers: true, lineFixes: SUPPLEMENT_FIXES });
+/** A supplement's table title: "Table 1: Weapons". */
+const NUMBERED_TITLE = /^Table\s+(\d+)\s*:\s*(.*)$/i;
+export const BOOK_TABLES = Object.freeze({
+	"bfog-rifle": {
+		...SUPPLEMENT_TABLES, pages: { first: 5, last: 6 }, prefix: "TMR", untitled: { "weapon name": "weapons", upgrade: "upgrades", "ammunition type": "ammunition" },
+		headerFixes: [[/Blast\s+Increment/, "Blast Increment"]]
+	},
+	"bfog-red-heat": { ...SUPPLEMENT_TABLES, pages: { first: 6, last: 7 }, prefix: "RH", title: NUMBERED_TITLE },
+	"bfog-gun": { ...SUPPLEMENT_TABLES, pages: { first: 9, last: 11 }, prefix: "TMG", title: NUMBERED_TITLE, headerFixes: [[/Notice\/Search\s+DC/, "Notice/Search DC"]] },
+	"bfog-dragons-fury": { ...SUPPLEMENT_TABLES, pages: { first: 7, last: 10 }, prefix: "DF", title: NUMBERED_TITLE }
 });
 
 /**
@@ -300,7 +439,7 @@ export function tidyQualities(text) {
 		const char = value[index];
 		if (char === "(") depth++;
 		if (char === ")") depth = Math.max(0, depth - 1);
-		if (depth === 0 && char === " " && /[A-Z)]$/.test(out) && /^[A-Z]{2,3}\b/.test(value.slice(index + 1)) && !out.endsWith(",")) {
+		if (depth === 0 && char === " " && /[A-Z)]$/.test(out) && /^\d?[A-Z]{2,3}\b/.test(value.slice(index + 1)) && !out.endsWith(",")) {
 			out += ", ";
 			continue;
 		}
@@ -344,10 +483,10 @@ function countOf(text) {
  * @param {{page: number, text: string}[]} pages Table-mode pages, p228–277.
  * @returns {{tables: object[], skipped: object[], orphans: object[]}}
  */
-export function readGearTables(pages) {
-	const segments = tableSegments(pages);
+export function readGearTables(pages, book = RULEBOOK) {
+	const segments = tableSegments(pages, { book: BOOK_TABLES[book] ?? null });
 	const result = { tables: [], skipped: [], orphans: [] };
-	for (const config of GEAR_TABLES) {
+	for (const config of GEAR_TABLES.filter((table) => (table.book ?? RULEBOOK) === book)) {
 		const mine = segments.filter((segment) => segment.id === config.id);
 		if (!mine.length) throw new Error(`Table ${config.id} wasn't found in the extracted pages.`);
 		const table = readGearTable(config, mine);
@@ -363,7 +502,9 @@ export function readGearTables(pages) {
  * @param {ReturnType<typeof tableSegments>} segments The table's segments.
  */
 export function readGearTable(config, segments) {
-	const table = readTable(segments, { groups: config.groups, skip: SKIP, modelLines: config.modelLines, fixes: LINE_FIXES[config.id] ?? [] });
+	const table = readTable(segments, {
+		groups: config.groups, skip: SKIP, modelLines: config.modelLines, fixes: [...(BOOK_TABLES[config.book]?.lineFixes ?? []), ...(LINE_FIXES[config.id] ?? [])]
+	});
 	// Each page's header may order or name its columns differently (Table 4.62 drops a column on p277).
 	const fieldsByPage = new Map(segments.map((segment) => [segment.page, headerFields(segment.header.map(({ text }) => text))]));
 	const rows = table.items.map((item) => rowFields(config, item, fieldsByPage.get(item.page)));
@@ -390,6 +531,8 @@ function rowFields(config, item, fields) {
 		page: item.page,
 		caliber: item.caliber,
 		group: item.group,
+		indented: item.indented,
+		afterSection: item.afterSection,
 		afterFootnotes: item.afterFootnotes,
 		values,
 		marks,
@@ -423,10 +566,10 @@ function applyCellFixes(tableId, name, system, used) {
 /* -------------------------------------------- */
 
 /** The fields every gear model shares (gearSchema in module/data-models/gear.js). */
-function baseSystem({ page, caliber, weight = 0, quantity = 1, complexity = "", year = "", streetValue = "", includes = [] }) {
+function baseSystem({ page, book = RULEBOOK, caliber, weight = 0, quantity = 1, complexity = "", year = "", streetValue = "", includes = [] }) {
 	return {
 		description: "",
-		source: sourceFor(page),
+		source: sourceFor(page, book),
 		caliber,
 		weight,
 		quantity,
@@ -562,7 +705,7 @@ export function buildGearEntries(read) {
 			}
 		}
 		for (const note of used) report.footnotes.push(`${config.id} ${note}`);
-		if (config.family === "ammunition") entries.push(...EXTRA_AMMUNITION.map((extra) => extraAmmunition(config, extra)));
+		entries.push(...(config.extras ?? []).map((extra) => extraAmmunition(config, extra)));
 	}
 	return { entries: dedupe(entries, report), report };
 }
@@ -605,7 +748,7 @@ function buildRow(config, row, notes, state) {
 		case "gear": {
 			const reputationOnly = key === "rep" && config.category !== "R";
 			const system = {
-				...baseSystem({ page, caliber, weight: weightOf(v.weight ?? ""), quantity: quantityOf(row.name), complexity: v.complexity ?? "", year: v.year ?? "",
+				...baseSystem({ page, book: config.book, caliber, weight: weightOf(v.weight ?? ""), quantity: quantityOf(row.name), complexity: v.complexity ?? "", year: v.year ?? "",
 					streetValue: reputationOnly ? "" : v.streetValue ?? "" }),
 				category: config.category,
 				powerRating: v.powerRating ?? "",
@@ -628,7 +771,7 @@ function buildRow(config, row, notes, state) {
 			// When only Reputation or Net Worth buys it, the Street Value column lists that cost (Table 4.10 *, p231; M120).
 			const standing = key === "rep";
 			const system = {
-				...baseSystem({ page, caliber, weight: weightOf(v.weight), quantity: quantityOf(row.name), complexity: v.complexity, year: v.year,
+				...baseSystem({ page, book: config.book, caliber, weight: weightOf(v.weight), quantity: quantityOf(row.name), complexity: v.complexity, year: v.year,
 					streetValue: standing ? "" : v.streetValue }),
 				reputation: standing ? v.streetValue ?? "" : "",
 				reputationOnly: standing,
@@ -654,7 +797,7 @@ function buildRow(config, row, notes, state) {
 			return { entries: [main, ...subs] };
 		}
 		case "armorUpgrade": {
-			const system = upgradeSystem(baseSystem({ page, caliber: 0, weight: weightOf(v.weight), complexity: v.complexity, year: v.year, streetValue: v.streetValue }), {
+			const system = upgradeSystem(baseSystem({ page, book: config.book, caliber: 0, weight: weightOf(v.weight), complexity: v.complexity, year: v.year, streetValue: v.streetValue }), {
 				target: "armor",
 				slot: INSTALLED_ARMOR_UPGRADES.test(row.name) ? "" : armorSlot(row.name, false),
 				cost: countOf(v.cost),
@@ -671,7 +814,7 @@ function buildRow(config, row, notes, state) {
 			return { entries: vehicleEntries(config, row, notes, common, caliber) };
 		case "vehicleUpgrade": {
 			const variant = (suffix) => ({ streetValue: v[`streetValue${suffix}`], time: v[`time${suffix}`], complexity: tidyComplexity(v[`complexity${suffix}`]) });
-			const system = upgradeSystem(baseSystem({ page, caliber: 0 }), {
+			const system = upgradeSystem(baseSystem({ page, book: config.book, caliber: 0 }), {
 				target: "vehicle",
 				cost: countOf(v.cost),
 				group: row.group,
@@ -687,7 +830,7 @@ function buildRow(config, row, notes, state) {
 			return weaponEntries(config, row, notes, common, caliber, state);
 		case "weaponUpgrade":
 		case "detonator": {
-			const system = upgradeSystem(baseSystem({ page, caliber: 0, weight: weightOf(v.weight ?? ""), quantity: quantityOf(row.name),
+			const system = upgradeSystem(baseSystem({ page, book: config.book, caliber: 0, weight: weightOf(v.weight ?? ""), quantity: quantityOf(row.name),
 				complexity: v.complexity ?? "", year: v.year ?? "", streetValue: v.streetValue ?? "" }), {
 				target: "weapon",
 				cost: countOf(v.cost ?? ""),
@@ -703,14 +846,16 @@ function buildRow(config, row, notes, state) {
 			return { entries: [{ ...common, group: system.group, name: row.name, type: "upgrade", icon: config.icon, system }] };
 		}
 		case "ammunition": {
-			const system = ammunitionSystem(baseSystem({ page, caliber: 0, weight: weightOf(v.weight), quantity: quantityOf(row.name), complexity: v.complexity, streetValue: v.streetValue }), {
+			const system = ammunitionSystem(baseSystem({ page, book: config.book, caliber: 0, weight: weightOf(v.weight ?? ""), quantity: quantityOf(row.name), complexity: v.complexity ?? "", streetValue: v.streetValue ?? "" }), {
 				availableFor: v.availableFor ?? GROUP_AVAILABILITY[row.group] ?? "",
-				damage: v.damage,
-				errorThreat: v.errorThreat,
-				qualities: tidyQualities(v.qualities ?? ""),
-				cost: v.cost,
-				// Ω: may be chosen as the first stockpile that comes with the weapon (p275).
-				firstStockpile: row.marks.name.includes(OMEGA)
+				damage: v.damage ?? "",
+				// A table with its threat range in a column of its own has no error range to print.
+				errorThreat: v.errorThreat ?? (v.threat ? `—/${v.threat}` : ""),
+				// Likewise a blast increment of its own is the BLS quality.
+				qualities: tidyQualities(v.qualities ?? (v.blast ? `BLS (${v.blast.trim()})` : "")),
+				cost: v.cost ?? "",
+				// Ω: may be chosen as the first stockpile that comes with the weapon (p275); a supplement says so in a footnote.
+				firstStockpile: row.marks.name.includes(OMEGA) || notes.some((note) => note.field === "name" && FIRST_STOCKPILE.test(note.text))
 			});
 			return { entries: [{ ...common, name: row.name, type: "ammunition", icon: config.icon, system }] };
 		}
@@ -763,7 +908,7 @@ function armorEntry(config, row, name, caliber) {
 	const type = /^[PMF]$/.test(v.armorType) ? v.armorType : "";
 	const slot = armorSlot(name, Boolean(type));
 	const system = {
-		...baseSystem({ page: row.page, caliber, weight: weightOf(v.weight), quantity: quantityOf(name), complexity: v.complexity, year: v.year, streetValue: v.streetValue }),
+		...baseSystem({ page: row.page, book: config.book, caliber, weight: weightOf(v.weight), quantity: quantityOf(name), complexity: v.complexity, year: v.year, streetValue: v.streetValue }),
 		slot,
 		armorType: type,
 		damageReduction: v.damageReduction,
@@ -791,7 +936,7 @@ function vehicleEntries(config, row, notes, common, caliber) {
 			type: "vehicle",
 			icon: config.icon,
 			system: {
-				...baseSystem({ page: source.page, caliber, quantity: quantityOf(name), complexity: v.complexity, year: v.year, streetValue: v.streetValue }),
+				...baseSystem({ page: source.page, book: config.book, caliber, quantity: quantityOf(name), complexity: v.complexity, year: v.year, streetValue: v.streetValue }),
 				vehicleType: config.vehicleType,
 				size: v.size,
 				occupancy: v.occupancy,
@@ -838,7 +983,7 @@ function vehicleEntries(config, row, notes, common, caliber) {
 /** A vehicle weapon, or an ammunition row under the weapon above it (Table 4.29, p246–249). */
 function vehicleWeaponEntries(config, row, common, state) {
 	const v = row.values;
-	const base = baseSystem({ page: row.page, caliber: 0, complexity: v.complexity, year: v.year, streetValue: v.streetValue });
+	const base = baseSystem({ page: row.page, book: config.book, caliber: 0, complexity: v.complexity, year: v.year, streetValue: v.streetValue });
 	if (/^\+/.test(v.cost)) {
 		const weapon = state.weapon;
 		// Like the weapon, its ammunition is Vehicle gear (p301).
@@ -879,8 +1024,11 @@ function weaponEntries(config, row, notes, common, caliber, state) {
 	let name = row.name;
 	if (config.modelLines) {
 		const cartridge = (parts) => parts.filter(Boolean).join(" ");
+		// A Caliber or group heading ends the model above it.
+		if (row.afterSection) model = "";
 		if (row.nameParts.lead) model = row.nameParts.lead;
-		if (row.nameParts.lead || /^[.\d]/.test(row.nameParts.main)) {
+		// A row indented under its model is one of its cartridges or configurations ("Standard", "Carbine"; This Is My Rifle p5).
+		if (row.nameParts.lead || /^[.\d]/.test(row.nameParts.main) || (row.indented && model)) {
 			name = `${model}, ${cartridge([row.nameParts.main, ...row.nameParts.tails])}`;
 		} else {
 			model = row.nameParts.main;
@@ -888,10 +1036,19 @@ function weaponEntries(config, row, notes, common, caliber, state) {
 			name = chamber ? `${model}, ${chamber}` : model;
 		}
 	}
+	// A supplement's model line may carry its cartridge after a dash: "FN SCAR-L (Mk. 16) — 5.56×45mm NATO".
+	name = name.replace(/\s+—\s+/g, ", ");
+	model = model?.replace(/\s+—\s+/g, ", ");
 	const includes = notes.some((note) => POISON.test(note.text)) ? ["12 doses of any Caliber I poison"] : [...(INCLUDES[name] ?? [])];
-	const system = weaponSystem(baseSystem({ page: row.page, caliber, weight: weightOf(v.weight), quantity: quantityOf(name), complexity: v.complexity,
-		year: v.year, streetValue: v.streetValue, includes }), {
-		category: config.category,
+	// A supplement's weapon table takes each row's category from its group heading, or from CATEGORY_FIXES where the
+	// row's weapon isn't what the heading says (an assault rifle's underbarrel grenade launcher).
+	const fixed = (CATEGORY_FIXES[config.id] ?? []).find(([pattern]) => pattern.test(name))?.[1];
+	const category = fixed ?? config.category ?? groupCategory(row.group);
+	if (!category) throw new Error(`${config.id}: no weapon category for "${name}" under "${row.group}".`);
+	const kind = WEAPON_KINDS[category];
+	const system = weaponSystem(baseSystem({ page: row.page, book: config.book, caliber, weight: weightOf(v.weight ?? ""), quantity: quantityOf(name), complexity: v.complexity ?? "",
+		year: v.year ?? "", streetValue: v.streetValue ?? "", includes }), {
+		category,
 		damage: v.damage,
 		errorThreat: v.errorThreat,
 		ammo: v.ammo,
@@ -902,8 +1059,22 @@ function weaponEntries(config, row, notes, common, caliber, state) {
 		subCategory: v.subCategory ?? "",
 		upgrades: countOf(v.upgrades ?? "")
 	});
-	return { entries: [{ ...common, name, model: config.modelLines ? model : name, type: "weapon", icon: config.icon, system }], model };
+	return { entries: [{ ...common, name, model: config.modelLines ? model : name, type: "weapon", icon: config.icon ?? kind.icon, noun: config.noun ?? kind.noun, system }], model };
 }
+
+/**
+ * Rows of a supplement's weapon table whose category isn't its group's or table's, by table id: patterns over the
+ * entry's name and the category each is.
+ */
+export const CATEGORY_FIXES = Object.freeze({
+	// This Is My Rifle (p5–6) is assault rifles, but the XM29's upper half is a 20mm grenade launcher (NSP), the EGLM a
+	// grenade launcher, and the XM26 a shotgun that counts as pump-action.
+	"TMR.weapons": [
+		[/^H&K XM29 OICW, 20mm/i, "grenadeLauncher"],
+		[/^FN EGLM/i, "grenadeLauncher"],
+		[/^XM26 LSS/i, "pumpActionShotgun"]
+	]
+});
 
 /* -------------------------------------------- */
 /*  Kits                                        */
@@ -1007,11 +1178,13 @@ export function commonItemEntry(item) {
 
 /** The folder an entry goes in, as a path of names. */
 function folderPath(entry) {
-	const path = entry.config.folder ? [entry.config.folder] : [];
+	const path = [].concat(entry.config.folder ?? []);
 	if (entry.table === "kits") return [...path, `Grade ${caliberNumeral(entry.system.grade)}`];
 	// A group named like its table's folder (the detonators) adds no level.
-	if (entry.group && entry.pack === "upgrades" && entry.group !== entry.config.folder) return [...path, entry.group];
+	if (entry.group && entry.pack === "upgrades" && entry.group !== path.at(-1)) return [...path, entry.group];
 	if (entry.group === "Included Items" || entry.group === "Trailers") return [...path, entry.group];
+	// A supplement's weapon table holds every category under group headings, each a folder (EXPANSION_TABLES).
+	if (entry.group && entry.config.groupFolders) path.push(entry.group);
 	if (entry.caliberKey === "rep") return [...path, REPUTATION_FOLDER];
 	if (entry.system.caliber) return [...path, `Caliber ${caliberNumeral(entry.system.caliber)}`];
 	return path;
@@ -1082,7 +1255,7 @@ function itemFile(entry, count, files) {
 	const caliber = entry.caliberKey === "rep" ? "-rep" : entry.caliberKey === "trailer" || !entry.system.caliber ? "" : `-cal${entry.system.caliber}`;
 	const candidates = [
 		`${fileSlug(entry.name)}${caliber}`,
-		`${fileSlug(entry.name)}${caliber}-${fileSlug(entry.group || entry.config.folder || entry.table)}`,
+		`${fileSlug(entry.name)}${caliber}-${fileSlug(entry.group || [].concat(entry.config.folder ?? []).join(" ") || entry.table)}`,
 		`${fileSlug(entry.name)}${caliber}-${fileSlug(entry.table)}`
 	];
 	const taken = files.get(entry.pack) ?? new Set();
