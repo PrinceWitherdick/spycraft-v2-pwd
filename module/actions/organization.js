@@ -32,6 +32,7 @@ import { addStatus } from "./conditions.js";
 import { heldGoalDice, membersOf, organizationById, organizationOf, organizationOptions, spendGoalDice } from "./membership.js";
 import { onClockTick, rederiveActors } from "./scene.js";
 import { spycraftDialog } from "../dialogs.js";
+import { sourceFor } from "../rules/books.js";
 
 /**
  * Organizations in play (p391–397): the goal dice the leaders hand out each
@@ -364,7 +365,7 @@ async function pickItem(organization, { pick, rating }) {
 	const base = document ? game.items.fromCompendium(document) : {
 		type: "gear",
 		img: "icons/sundries/documents/document-sealed-signatures-red.webp",
-		system: { category: "T", description: `<p>${t(`spycraft.organization.pickDescriptions.${pick}`)}</p>`, source: "Spycraft 2.0 Rulebook p395" }
+		system: { category: "T", description: `<p>${t(`spycraft.organization.pickDescriptions.${pick}`)}</p>`, source: sourceFor(395) }
 	};
 	return foundry.utils.mergeObject(base, {
 		name: t(`spycraft.organization.pickNames.${pick}`, { name: organization.name }),

@@ -8,6 +8,7 @@ import { postResult, refuse } from "./check-results.js";
 import { registerActionPart } from "./feat-rules.js";
 import { controls } from "./gear.js";
 import { contagionEffect, contagionName } from "./hazards.js";
+import { sourceFor } from "../rules/books.js";
 
 /**
  * M95: patch-ups and pathogens, the Foundry side (module/rules/sick-bay.js). Bandage's kit and halved combat error are
@@ -111,7 +112,7 @@ async function runSample(actor, _rule, { id }) {
 			pick: { source: "possession", category: "T", mode: "" },
 			complexity: entry.complexity,
 			description: `<p>${foundry.utils.escapeHTML(phase("primary"))}</p><p>${foundry.utils.escapeHTML(phase("secondary"))}</p>`,
-			source: "Spycraft 2.0 Rulebook p210"
+			source: sourceFor(210)
 		},
 		flags: { [SYSTEM_ID]: { contagion: id } }
 	}]);

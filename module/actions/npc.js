@@ -8,6 +8,7 @@ import { naturalAttack } from "../rules/npc-qualities.js";
 import { parseStatBlock } from "../rules/stat-block.js";
 import { packId } from "../system-id.js";
 import { formDialog } from "./check.js";
+import { sourceFor } from "../rules/books.js";
 
 /**
  * NPC building from the sheet: importing a stat block written the book's
@@ -128,7 +129,7 @@ export async function makeNaturalWeapon(actor, index) {
 			damage: attack.damage,
 			errorThreat: attack.errorThreat,
 			qualities: attack.qualities,
-			source: "Spycraft 2.0 Rulebook p451"
+			source: sourceFor(451)
 		}
 	}]);
 	if (item) ui.notifications.info(t("spycraft.npc.weaponMade", { name }));

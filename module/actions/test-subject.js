@@ -7,6 +7,7 @@ import { registerCheckSituation } from "./check.js";
 import { refuse } from "./check-results.js";
 import { registerActionPart } from "./feat-rules.js";
 import { FITTED_FLAG } from "./readiness.js";
+import { sourceFor } from "../rules/books.js";
 
 /**
  * M138: Test Subject's NPC qualities that were notes (p27; the qualities on p448–450), played for an agent.
@@ -94,7 +95,7 @@ async function runNaturalWeapon(actor, rule, { attack, key, caliber }) {
 		type: "weapon",
 		name,
 		img: "icons/skills/melee/unarmed-punch-fist.webp",
-		system: { category: "unarmed", caliber, damage: attack.damage, errorThreat: attack.errorThreat, qualities: attack.qualities, source: "Spycraft 2.0 Rulebook p451" },
+		system: { category: "unarmed", caliber, damage: attack.damage, errorThreat: attack.errorThreat, qualities: attack.qualities, source: sourceFor(451) },
 		flags: { [SYSTEM_ID]: { [NATURAL_FLAG]: rule.ref, [FITTED_FLAG]: true } }
 	}]);
 	if (item) await postNote(actor, t("spycraft.testSubject.attackMade", { name: actor.name, item: name, source: rule.name }));

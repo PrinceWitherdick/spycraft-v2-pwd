@@ -999,8 +999,8 @@ const COLUMN_GAP = 120;
  * @param {Map<number, Line[]>} pages At least the LANDMARKS pages.
  * @returns {number[]} The landmark pages that don't match.
  */
-export function missingLandmarks(pages) {
-	return LANDMARKS.filter(({ page, text }) => !(pages.get(page) ?? []).some((line) => line.text.includes(text))).map(({ page }) => page);
+export function missingLandmarks(pages, landmarks = LANDMARKS) {
+	return landmarks.filter(({ page, text }) => !(pages.get(page) ?? []).some((line) => line.text.includes(text))).map(({ page }) => page);
 }
 
 /**

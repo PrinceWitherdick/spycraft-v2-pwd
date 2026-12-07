@@ -36,6 +36,7 @@ import { keepsSeduced, recordSeduced } from "../opponent-facts.js";
 import { documentOf as actorOf } from "../vehicle-feats.js";
 import { charactersOf, hackParty, knowersOf, legacySystemKey, systemKey } from "./reading.js";
 import { sideName } from "./run.js";
+import { sourceFor } from "../../rules/books.js";
 
 // ---------- Changes to documents ----------
 
@@ -548,7 +549,7 @@ export async function applyChange(entry) {
 				if (!owner) return false;
 				await owner.createEmbeddedDocuments("Item", [{
 					name: t("spycraft.conflict.coverName"), type: "gear", img: "icons/tools/tech/camera.webp",
-					system: { category: "T", powerRating: String(entry.to), source: "Spycraft 2.0 Rulebook p236" }
+					system: { category: "T", powerRating: String(entry.to), source: sourceFor(236) }
 				}]);
 				return true;
 			}

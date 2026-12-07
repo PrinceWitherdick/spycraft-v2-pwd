@@ -37,6 +37,7 @@ import { actorRules, missionNow, registerActionPart, spendRuleUses, usesLeftFor 
 import { isSpecialCharacter } from "../rules/sizing-up.js";
 import { shownName, targetedActor } from "./scene.js";
 import { CARGO_FLAG, cargoOf } from "./guarding.js";
+import { sourceFor } from "../rules/books.js";
 
 /**
  * M86: covers, identities and looking harmless, the Foundry side (module/rules/identities.js).
@@ -143,7 +144,7 @@ function personaData({ name, focus, interests }, extra = {}) {
 		img: "icons/sundries/documents/document-sealed-signatures-red.webp",
 		system: {
 			description: `<p>${foundry.utils.escapeHTML(t("spycraft.identities.itemDescription", { power: FLAWLESS.power }))}</p>`,
-			source: "Spycraft 2.0 Rulebook p211",
+			source: sourceFor(211),
 			category: "T",
 			powerRating: String(FLAWLESS.power),
 			pick: { source: "", category: "" },

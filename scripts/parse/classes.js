@@ -9,7 +9,7 @@
 import { abilityLevels } from "../../module/rules/classes.js";
 import { SKILL_KEYS } from "../../module/rules/prerequisites.js";
 import { normalizeRequirements } from "./prerequisites.js";
-import { normalize, titleCase } from "./text.js";
+import { escapeRegExp, normalize, titleCase } from "./text.js";
 
 /**
  * Every class, in book order: its abbreviation from Tables 2.1 and 2.2
@@ -213,7 +213,7 @@ export function tableAbilities(rows, section) {
 /** An ability's name as its prose heading prints it, e.g. "Fortunes of War". */
 function headingFor(key, section) {
 	const flat = normalize(section).replace(/\s+/g, " ");
-	const pattern = new RegExp(`(?:^|[.!"] |\\n| )("?${key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"?)(?: [IVX]+)?(?: \\([^)]*\\))?:`, "i");
+	const pattern = new RegExp(`(?:^|[.!"] |\\n| )("?${escapeRegExp(key)}"?)(?: [IVX]+)?(?: \\([^)]*\\))?:`, "i");
 	const match = pattern.exec(flat);
 	return match ? match[1].replace(/"/g, "") : titleCase(key);
 }

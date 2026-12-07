@@ -30,6 +30,7 @@ import { parseArgs } from "node:util";
 import { marked } from "marked";
 import { SYSTEM_ID } from "../module/system-id.js";
 import { ROOT, readPack } from "./files.js";
+import { escapeRegExp } from "./parse/text.js";
 
 export const WIKI = join(ROOT, "wiki");
 export const OUT = join(ROOT, "dist", "wiki");
@@ -88,7 +89,6 @@ export function readShots() {
 	return JSON.parse(readFileSync(join(WIKI, "shots.json"), "utf8"));
 }
 
-const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /**
  * Where a picture goes in a page: the end of the section `after` heads, or before the first

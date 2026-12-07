@@ -25,6 +25,13 @@ export function pageLines(pages) {
 }
 
 /**
+ * Text to match as itself inside a RegExp.
+ * @param {string} text
+ * @returns {string}
+ */
+export const escapeRegExp = (text) => String(text).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
  * A key made from a name: lower case, words joined by hyphens.
  * @param {string} name
  * @returns {string}

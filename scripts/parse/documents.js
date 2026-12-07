@@ -11,8 +11,10 @@ import { ABILITY_RULE_FIELDS, FEAT_RULE_FIELDS } from "../../module/rules/feat-r
 import { SYSTEM_PATH } from "../../module/system-id.js";
 import { slugify } from "./text.js";
 
-/** Every entry cites the book by PDF page (docs/LEGAL.md). */
-export const sourceFor = (page) => `Spycraft 2.0 Rulebook p${page}`;
+/** Every entry cites its book by PDF page (docs/LEGAL.md): `sourceFor(page, bookKey)`, the rulebook by default. */
+import { sourceFor } from "../../module/rules/books.js";
+
+export { sourceFor };
 
 /**
  * A stable document id from the pack and the entry's name, so links between
