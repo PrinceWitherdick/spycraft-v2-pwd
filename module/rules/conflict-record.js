@@ -70,6 +70,14 @@ export function withRecord(history, record) {
 }
 
 /**
+ * Whether the history holds a round's record already.
+ * @param {object[]|undefined} history
+ * @param {number} round
+ * @returns {boolean}
+ */
+export const hasRoundRecord = (history, round) => Array.isArray(history) && history.some((entry) => entry.kind === "round" && entry.round === round);
+
+/**
  * The history with the GC's hand nudge of the Lead in it. Nudges in the same round between the same two points of
  * play fold into one: three clicks of + are one move of 3.
  * @param {object[]|undefined} history

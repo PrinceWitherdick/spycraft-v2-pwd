@@ -125,8 +125,8 @@ Object.assign(HANDLERS, {
 			if (counts.impact && conflict.type === "chase") await dealImpact(conflict, winnerSide, counts.impact, impactTarget);
 			if (result.notes.includes("smashDefense")) await grantSmashDefense(next, winnerSide);
 			const lasting = lastingEffects(next, winnerSide, counts);
-		if (lasting.length) noteLeftover("intel");
-		await addEffects(lasting);
+			if (lasting.length) noteLeftover("intel");
+			await addEffects(lasting);
 			// A Raid's escape gives the Prey dice as many as the Lead, for the Predator alone (p380).
 			if (counts.raid && conflict.type === "infiltration") await earmarkDice(next, "spycraft.conflictScenes.fromRaid");
 			// Each Convert plays a round of the organization's seduction of the infiltrator (p379).
@@ -268,14 +268,15 @@ Object.assign(HANDLERS, {
 			// What crashes, read while the sides still hold it; then it's out of the chase, with those aboard (p367; M158).
 			const crashes = crashed.map(({ side, actor }) => ({ side, targets: crashTargets(conflict, side, actor) }));
 			const mph = chaseSpeedOf(conflict);
-			const takenOut = crashes.length ? takeOutOfChase(conflict, crashes.flatMap(({ targets }) => crashedOut(targets))) : null;
+			const outUuids = crashes.flatMap(({ targets }) => crashedOut(targets));
+			const takenOut = crashes.length ? takeOutOfChase(conflict, outUuids) : null;
 			const ending = winner ? { winner, reason: "spycraft.conflict.checkDecides" } : takenOut?.ending ?? leadEnding(conflict);
 			if (ending) markEnded(conflict, ending.winner);
 			await save(conflict);
 			if (lines.length) await postRoundCard(conflict, "checks", { heading: t("spycraft.conflict.promptsTitle"), lines });
 			if (takenOut) {
 				await postTakenOut(conflict, { out: takenOut.out, ending: null });
-				await takeOutElsewhere(conflict, crashes.flatMap(({ targets }) => crashedOut(targets)));
+				await takeOutElsewhere(conflict, outUuids);
 			}
 			for (const { side, targets } of crashes) await crashSide(conflict, side, { targets, mph });
 			for (const actor of snapped) {

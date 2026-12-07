@@ -72,7 +72,7 @@ import { gradeBonus } from "../rules/npc-tables.js";
 import { caliberNumeral } from "../rules/wealth.js";
 import { SETTINGS, getSetting, setSetting } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { ANSWER_TIMEOUT, askAnswerer, askOrRun } from "../queries.js";
+import { ANSWER_TIMEOUT, askAnswerer, askOrRun, serialQueue } from "../queries.js";
 import { activeAgents, missionThreatLevel, playerAgents, spendGcDice } from "./action-dice.js";
 import { pickPoint, placeBlast, tokenCenter } from "./area.js";
 import { activeCampaign, currentMission, currentReview, inIntelPhase } from "./campaign.js";
@@ -195,7 +195,7 @@ export async function logEvent(kind, data) {
 }
 
 /** The event log's writes on this client, each after the one before. */
-let eventLogQueue = Promise.resolve();
+const eventLogWrites = serialQueue();
 
 /**
  * Change the event log, one change at a time on this client: each reads the log the one before it wrote, so changes
@@ -204,13 +204,11 @@ let eventLogQueue = Promise.resolve();
  * @returns {Promise<object|null>} What was written.
  */
 function changeEventLog(change) {
-	const run = eventLogQueue.then(async () => {
+	return eventLogWrites(async () => {
 		const next = change(getSetting(SETTINGS.eventLog) ?? {});
 		if (next) await setSetting(SETTINGS.eventLog, next);
 		return next;
 	});
-	eventLogQueue = run.catch(() => null);
-	return run;
 }
 
 /**

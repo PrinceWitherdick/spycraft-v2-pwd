@@ -178,6 +178,16 @@ export function startsNow(conflict) {
 }
 
 /**
+ * Save a conflict, then post its "begins" card if that is due now (startsNow).
+ * @param {object} conflict Changed in place.
+ */
+export async function saveAndBegin(conflict) {
+	const begins = startsNow(conflict);
+	await save(conflict);
+	if (begins) await postBegins(conflict);
+}
+
+/**
  * Post the card saying a conflict begins: its sides, its starting Lead and what it runs through or alongside.
  * @param {object} conflict
  * @param {{lead?: number, told?: boolean}} [options] The Lead it started at; `told` when a quiet start's Prey learns of it.

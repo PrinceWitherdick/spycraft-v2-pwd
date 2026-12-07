@@ -47,15 +47,16 @@ export async function withUndo(action, conflict, run) {
 	const held = getSetting(SETTINGS.conflictPicks) ?? {};
 	const picks = Object.fromEntries(before.filter((entry) => held[entry.id]).map((entry) => [entry.id, foundry.utils.deepClone(held[entry.id])]));
 	const { answer, noted } = await collectLeftovers(run);
+	const current = new Map(before.map((entry) => [entry.id, getConflict(entry.id)]));
 	const changed = before.filter((entry) => {
-		const now = getConflict(entry.id);
+		const now = current.get(entry.id);
 		return now && (now.round !== entry.round || now.step !== entry.step || now.status !== entry.status);
 	});
 	if (answer?.warning || !changed.length) return answer;
 	// One step deep: this one replaces whatever these conflicts kept before.
 	for (const entry of before) forget(entry.id);
 	// A step that ended a conflict can't be taken back (an ending's cards and effects are out in the world).
-	const after = Object.fromEntries(before.map((entry) => [entry.id, placeOf(getConflict(entry.id) ?? entry)]));
+	const after = Object.fromEntries(before.map((entry) => [entry.id, placeOf(current.get(entry.id) ?? entry)]));
 	if (Object.values(after).some((place) => place.status !== "active")) return answer;
 	/** @type {UndoEntry} */
 	const kept = { action, round: conflict.round, before, picks, after, left: undoLeftovers(noted) };

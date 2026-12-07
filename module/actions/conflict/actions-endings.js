@@ -15,7 +15,7 @@ import { changeStanding, formatStanding } from "../gear.js";
 import { intelEffects, removeIntel, settleEffects } from "../intel.js";
 import { documentOf as actorOf } from "../vehicle-feats.js";
 import { CHASE_RESERVE, DAILY_MODIFIERS } from "./constants.js";
-import { activeConflicts, allConflicts, charactersOf, conflictRoundLength, controlsSide, getConflict, knowersOf } from "./reading.js";
+import { activeConflicts, charactersOf, conflictRoundLength, controlsSide, getConflict, knowersOf } from "./reading.js";
 import { postBegins, postConflictCard, save, sideName } from "./run.js";
 import { deletedWith } from "../../rules/conflict-start.js";
 import { applyChange, conflictBarred, sideNotes, stealChanges } from "./changes.js";
@@ -31,7 +31,8 @@ import { conflictKind } from "./kinds.js";
  */
 async function removeConflicts(ids) {
 	if (!ids.length) return;
-	const conflicts = allConflicts();
+	// The others go back as stored, as save() leaves them: every read brings them up to this version's shape.
+	const conflicts = { ...storedConflicts() };
 	for (const id of ids) delete conflicts[id];
 	await setSetting(SETTINGS.conflicts, conflicts);
 	const picks = foundry.utils.deepClone(getSetting(SETTINGS.conflictPicks) ?? {});
@@ -40,6 +41,12 @@ async function removeConflicts(ids) {
 		await setSetting(SETTINGS.conflictPicks, picks);
 	}
 }
+
+/**
+ * The conflicts as stored, not copied: for reading their ids, groups and status, which upgradeConflict leaves alone.
+ * @returns {Record<string, object>}
+ */
+const storedConflicts = () => getSetting(SETTINGS.conflicts) ?? {};
 
 /** The changes being applied on this client, so a second click doesn't apply one twice while the first asks. */
 const applying = onceAtATime();
@@ -406,7 +413,7 @@ Object.assign(HANDLERS, {
 	delete: {
 		gm: true,
 		async run(conflict) {
-			await removeConflicts(deletedWith(Object.values(allConflicts()), conflict));
+			await removeConflicts(deletedWith(Object.values(storedConflicts()), conflict));
 		}
 	},
 
@@ -415,7 +422,7 @@ Object.assign(HANDLERS, {
 		gm: true,
 		create: true,
 		async run(_conflict, { ids = [] }) {
-			const conflicts = allConflicts();
+			const conflicts = storedConflicts();
 			await removeConflicts((Array.isArray(ids) ? ids : []).filter((id) => conflicts[id]?.status === "ended"));
 		}
 	},

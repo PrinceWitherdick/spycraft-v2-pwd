@@ -117,7 +117,7 @@ async function undoHit(message) {
 	if (!undoState(message) || !game.user.isGM || undoing.busy(message.id)) return;
 	// The report is posted while its card's apply is still running: that finishes first (the acid or fire it leaves, the
 	// card's record of the target), so the Undo sees all of it. A player's client may be running it, so the report says.
-	const { appliesSettled } = await import("../chat/damage-card.js");
+	const { appliesSettled, unmarkApplied } = await import("../chat/damage-card.js");
 	await Promise.all([...new Set(undoState(message).entries.map((entry) => String(entry.source ?? "")))].map((id) => appliesSettled(id)));
 	await reportSettled(message.id);
 	const state = undoState(game.messages.get(message.id) ?? message);
@@ -130,10 +130,7 @@ async function undoHit(message) {
 			await restore(actor, entry);
 			// The damage card it came from may apply to them again.
 			const card = game.messages.get(String(entry.source ?? "")) ?? null;
-			if (card) {
-				const { unmarkApplied } = await import("../chat/damage-card.js");
-				await unmarkApplied(card, entry.actor);
-			}
+			if (card) await unmarkApplied(card, entry.actor);
 		}
 		const content = await renderCard("damage-report", { ...state.view, undone: t("spycraft.hitUndo.undone", { name: game.user.name }) });
 		await message.update({ content, [`flags.${SYSTEM_ID}.${UNDO_FLAG}.undone`]: true });

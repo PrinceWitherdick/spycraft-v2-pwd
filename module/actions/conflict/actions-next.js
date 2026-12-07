@@ -22,7 +22,7 @@ import { chaseSideVehicles, smashHolder } from "./chases.js";
 import { crashBailedOut } from "../drivers.js";
 import { wholeNumber } from "../../rules/modifiers.js";
 import { noteLeftover } from "./undo-notes.js";
-import { roundRecord, withRecord } from "../../rules/conflict-record.js";
+import { hasRoundRecord, roundRecord, withRecord } from "../../rules/conflict-record.js";
 
 // ---------- What each type does between rounds ----------
 
@@ -116,7 +116,7 @@ Object.assign(HANDLERS, {
 			// Last round's Strategies, and the locks on this one's (Ghost in the Machine, Shortest Way to the Heart, p39, p70).
 			if (checked) conflict.previous = { ...conflict.strategies };
 			// A round played to its end without a record yet goes in the history before it's wiped (M162 item 1).
-			if (!(conflict.history ?? []).some((entry) => entry.kind === "round" && entry.round === conflict.round)) {
+			if (!hasRoundRecord(conflict.history, conflict.round)) {
 				conflict.history = withRecord(conflict.history, roundRecord(conflict));
 			}
 			conflict.locks = conflict.lockNext ?? {};

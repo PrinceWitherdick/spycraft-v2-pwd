@@ -8,6 +8,7 @@ import {
 	LEFTOVERS,
 	UNDOABLE,
 	entersMain,
+	hasRoundRecord,
 	historyStrip,
 	lastMove,
 	lastStep,
@@ -61,6 +62,13 @@ describe("round history (item 1)", () => {
 		expect(history).toEqual([again]);
 		expect(withRecord(history, roundRecord(played({ round: 3 })))).toHaveLength(2);
 		expect(withRecord(undefined, null)).toEqual([]);
+	});
+
+	it("says whether a round's record is in the history already", () => {
+		const history = withRecord([{ kind: "nudge", round: 3, from: 4, to: 5 }], roundRecord(played()));
+		expect(hasRoundRecord(history, 2)).toBe(true);
+		expect(hasRoundRecord(history, 3)).toBe(false);
+		expect(hasRoundRecord(undefined, 2)).toBe(false);
 	});
 
 	it("logs the GC's nudges, folding clicks in a round into one move", () => {

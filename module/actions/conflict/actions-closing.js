@@ -11,7 +11,7 @@ import { postContest } from "../contest.js";
 import { aboardOf, stopVehicle } from "../vehicles.js";
 import { documentOf as actorOf } from "../vehicle-feats.js";
 import { charactersOf, levelsOf, sideCheck } from "./reading.js";
-import { postBegins, postConflictCard, save, sideName, startsNow } from "./run.js";
+import { postConflictCard, save, saveAndBegin, sideName } from "./run.js";
 import { dealImpact, impactLeap } from "./actions-advantages.js";
 import { finish } from "./endings.js";
 import { chaseSpeedOf, sideVehicleActors } from "./chases.js";
@@ -225,9 +225,7 @@ Object.assign(HANDLERS, {
 				}];
 				conflict.step = "prompts";
 				conflict.quick = { kind: how };
-				const begins = startsNow(conflict);
-				await save(conflict);
-				if (begins) await postBegins(conflict);
+				await saveAndBegin(conflict);
 				await postConflictCard(conflict, { title: t("spycraft.conflictEndings.quickTitle"), lines: [{ text: t("spycraft.conflictEndings.quickCheck", { name: roller.name, dc: target }) }] });
 				return null;
 			}
@@ -244,9 +242,7 @@ Object.assign(HANDLERS, {
 			});
 			conflict.step = "quick";
 			conflict.quick = { kind: how, message: message?.id ?? "" };
-			const begins = startsNow(conflict);
-			await save(conflict);
-			if (begins) await postBegins(conflict);
+			await saveAndBegin(conflict);
 			await postConflictCard(conflict, { title: t("spycraft.conflictEndings.quickTitle"), lines: [{ text: t("spycraft.conflictEndings.quickTask.posted", { name: roller.name, dc: target }) }] });
 			return null;
 		}
@@ -275,9 +271,7 @@ Object.assign(HANDLERS, {
 			});
 			conflict.step = "quick";
 			conflict.quick = { kind: "contest", message: message?.id ?? "" };
-			const begins = startsNow(conflict);
-			await save(conflict);
-			if (begins) await postBegins(conflict);
+			await saveAndBegin(conflict);
 		}
 	},
 

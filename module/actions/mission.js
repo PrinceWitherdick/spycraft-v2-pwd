@@ -151,7 +151,8 @@ export function registerMission() {
 		// A manhunt's Prey who escaped can be found again (p388; M159).
 		const { intelEffects, settleEffects } = await import("./intel.js");
 		const { sceneBarsEnded } = await import("../rules/intel.js");
-		if (sceneBarsEnded(intelEffects()).length !== intelEffects().length) await settleEffects((effects) => sceneBarsEnded(effects));
+		const effects = intelEffects();
+		if (sceneBarsEnded(effects).length !== effects.length) await settleEffects(sceneBarsEnded);
 		await setIntelPhase(false);
 		await startScriptedScene();
 	}, { order: SCENE_END_ORDER.intelPhase });

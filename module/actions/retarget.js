@@ -9,7 +9,7 @@ import { sightedRange } from "./attack/options.js";
 import { targetSituation } from "./attack/situation.js";
 import { raisedCover } from "../rules/cover-feats.js";
 import { targetKind } from "./damage.js";
-import { actorToken, currentTargets } from "./scene.js";
+import { currentTargets, placedToken } from "./scene.js";
 
 /**
  * The wrong target (M152): the GC turns an attack card, or a damage card, on the token they target now. On an attack
@@ -44,7 +44,7 @@ async function retargetAttack(message) {
 	const ranged = reading.ranged ?? !["melee", "unarmed"].includes(attack.kind);
 	const rules = defenseRulesFor(token.actor, { weapon: attack.featWeapon, band: attack.band, action: attack.action, trick: attack.trick, attacker });
 	const defense = defenseFor(token.actor, attacker, { ignoreDodge: Boolean(reading.ignoreDodge), effects: {}, ranged, rules, weapon });
-	const from = actorToken(attacker)?.object ?? null;
+	const from = placedToken(attacker);
 	const situation = from ? targetSituation(attacker, { token, actor: token.actor }, from) : null;
 	// As the attack read its first target (module/actions/attack/roll.js): the new target's cover with its own feats'
 	// rises (p208–209), less the steps the attacker's feats take off (p182, p184).

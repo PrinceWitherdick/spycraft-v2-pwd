@@ -276,11 +276,7 @@ export function chasePilotOf(actor) {
  * @returns {Actor|null}
  */
 function drivenOnSide(side, actor) {
-	for (const uuid of sideVehicles(side)) {
-		const vehicle = actorOf(uuid);
-		if (vehicle?.type === "vehicle" && vehicle.system.driver === actor.uuid) return vehicle;
-	}
-	return null;
+	return sideVehicleActors(side).find((vehicle) => vehicle.system.driver === actor.uuid) ?? null;
 }
 
 /**

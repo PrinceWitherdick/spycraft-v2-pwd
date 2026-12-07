@@ -7,7 +7,7 @@ import { documentOf as actorOf } from "../vehicle-feats.js";
 import { conflictAction, postConflictCard, save, sideName } from "./run.js";
 import { markEnded, postEnding } from "./endings.js";
 import { refreshSide } from "./setup.js";
-import { activeConflicts } from "./reading.js";
+import { activeConflicts, typedStat } from "./reading.js";
 import { HANDLERS } from "./handlers.js";
 import { confirm } from "../check.js";
 
@@ -150,13 +150,12 @@ Object.assign(HANDLERS, {
 	useDocument: {
 		gm: true,
 		async run(conflict, { path }) {
-			const match = /^sides\.([ab])\.(stats\.(\w+)|computer)$/.exec(String(path ?? ""));
-			if (!match) return null;
-			const side = conflict.sides[match[1]];
-			const stat = match[3] ?? "computer";
+			const typed = typedStat(path);
+			if (!typed) return null;
+			const side = conflict.sides[typed.side];
 			side.typed = { ...(side.typed ?? {}) };
-			delete side.typed[stat];
-			refreshSide(conflict, match[1]);
+			delete side.typed[typed.stat];
+			refreshSide(conflict, typed.side);
 			await save(conflict);
 			return null;
 		}

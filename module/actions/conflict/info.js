@@ -1,8 +1,8 @@
 import { t } from "../../i18n.js";
-import { chaseClasses, chaseTops, sideVehicles } from "../../rules/chase-fleet.js";
+import { sideVehicles } from "../../rules/chase-fleet.js";
 import { fuelLine } from "../../rules/conflict-using.js";
-import { chaseDistance, chaseSpeed, publicityLimit, sideOf } from "../../rules/conflicts.js";
-import { chaseSideVehicles } from "./chases.js";
+import { SIDES, publicityLimit, sideOf } from "../../rules/conflicts.js";
+import { chaseFeet, chaseSideVehicles, chaseSpeedOf } from "./chases.js";
 import { registerConflictKind } from "./kinds.js";
 
 // ---------- The tracker's lines about each type's state of play (module/apps/ConflictTracker.js), a line or {text, hint} ----------
@@ -13,16 +13,15 @@ registerConflictKind("chase", {
 		const lines = [];
 		const setup = conflict.setup;
 		// Every vehicle in the chase sets the distance a Lead point is (p366; M158).
-		const { classes, closing } = chaseClasses(conflict);
-		const { feet, mismatched } = chaseDistance(classes, closing);
+		const { feet, mismatched } = chaseFeet(conflict);
 		lines.push(t("spycraft.conflict.info.distance", { feet: feet * Math.max(0, conflict.lead), per: feet }));
 		if (mismatched) lines.push(t("spycraft.conflict.info.mismatched"));
 		// A side of several vehicles, its leader first (p366; M158).
-		for (const side of ["a", "b"]) {
+		for (const side of SIDES) {
 			const vehicles = sideVehicles(conflict.sides[side]).map((uuid) => fromUuidSync(uuid)?.name).filter(Boolean);
 			if (vehicles.length > 1) lines.push(t("spycraft.conflict.fleet.vehicles", { name: conflict.sides[side].label, vehicles: vehicles.join(", ") }));
 		}
-		const speed = chaseSpeed(setup.room, chaseTops(conflict));
+		const speed = chaseSpeedOf(conflict);
 		// A short note beside each type's own state, as a hint (M162 item 4).
 		if (speed != null) lines.push({ text: t("spycraft.conflict.info.speed", { speed }), hint: t("spycraft.conflict.teach.room") });
 		// Only vehicles burn fuel, and only those with any on record (p367).
@@ -32,7 +31,7 @@ registerConflictKind("chase", {
 			lines.push({ text: t("spycraft.conflict.info.smash", { name: conflict.sides[setup.smash.side].label, points: setup.smash.points }), hint: t("spycraft.conflict.teach.smash") });
 		}
 		// Attack and Defense won last round still count against the other participants (p369).
-		for (const side of ["a", "b"]) {
+		for (const side of SIDES) {
 			const edge = conflict.sides[side].edge;
 			if (edge?.attack) lines.push(t("spycraft.conflict.info.attackEdge", { name: conflict.sides[side].label, bonus: edge.attack, threat: edge.threat }));
 			if (edge?.defense) lines.push(t("spycraft.conflict.info.defenseEdge", { name: conflict.sides[side].label, bonus: edge.defense, error: edge.error }));

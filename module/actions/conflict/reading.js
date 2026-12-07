@@ -168,6 +168,16 @@ export const systemKey = (side) => side.computer || legacySystemKey(side);
 export const legacySystemKey = (side) => side.organization || side.roller || `label:${side.label}`;
 
 /**
+ * The side and Rating a tracker path sets that the GC can type over its documents (M158): a side's stat or computer.
+ * @param {unknown} path
+ * @returns {{side: string, stat: string}|null}
+ */
+export function typedStat(path) {
+	const match = /^sides\.([ab])\.(stats\.(\w+)|computer)$/.exec(String(path ?? ""));
+	return match ? { side: match[1], stat: match[3] ?? "computer" } : null;
+}
+
+/**
  * Who a back door or a silhouette belongs to, or is of (p375): a side's
  * characters, or for a side with none the computer it hacks from.
  * @param {object} side

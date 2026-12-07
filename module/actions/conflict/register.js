@@ -95,11 +95,11 @@ export function registerConflicts() {
 	// A round outside a combat reveals and resolves by itself, after a count the GC can stop (M160).
 	registerAuto();
 	Hooks.once("ready", () => {
-		for (const message of game.messages) indexMessage(message);
-		// Cards rolled while no GC was here wait for one to take them (M157): only those whose slot is still open.
 		for (const message of game.messages) {
-			const link = cardState(message)?.conflict;
-			if (slotOpen(storedConflict(link?.id), link)) cardAction(message, "claimCard");
+			if (!indexMessage(message)) continue;
+			// Cards rolled while no GC was here wait for one to take them (M157): only those whose slot is still open.
+			const link = cardState(message).conflict;
+			if (slotOpen(storedConflict(link.id), link)) cardAction(message, "claimCard");
 		}
 	});
 	// A manhunt's Chase dice boost only the chase's own checks (p387).

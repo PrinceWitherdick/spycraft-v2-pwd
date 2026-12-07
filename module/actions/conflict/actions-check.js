@@ -26,10 +26,11 @@ import {
 	rememberPick,
 	sideFacts,
 	sideModifiers,
-	sideStrategies
+	sideStrategies,
+	typedStat
 } from "./reading.js";
 import { helperRolls, readRoll, syncHelp } from "./rolls.js";
-import { durationLabel, postBegins, postConflictCard, postRoundCard, save, sideName, startsNow } from "./run.js";
+import { durationLabel, postBegins, postConflictCard, postRoundCard, save, saveAndBegin, sideName } from "./run.js";
 import { leadFollows } from "../../rules/conflict-start.js";
 import { conflictBarred } from "./changes.js";
 import { leadEnding, markEnded, postEnding } from "./endings.js";
@@ -259,8 +260,8 @@ Object.assign(HANDLERS, {
 				if (conflict.step !== "choose") conflict.roundLead = value;
 			}
 			// A Rating or computer the GC typed stands when the side's documents are read again, until they let it go (M158).
-			const typed = /^sides\.([ab])\.(stats\.(\w+)|computer)$/.exec(path);
-			if (typed) conflict.sides[typed[1]].typed = { ...(conflict.sides[typed[1]].typed ?? {}), [typed[3] ?? "computer"]: true };
+			const typed = typedStat(path);
+			if (typed) conflict.sides[typed.side].typed = { ...(conflict.sides[typed.side].typed ?? {}), [typed.stat]: true };
 			conflictKind(conflict.type).patch?.(conflict, path, value);
 			// A side's computer gives it its Power Rating (Table 6.6, p373).
 			const computer = /^sides\.[ab]\.computer$/.test(path) && value ? actorOf(value) : null;
@@ -383,11 +384,9 @@ Object.assign(HANDLERS, {
 			// Where the Lead stood as the round was revealed, and as the conflict began, for its history (M162 item 1).
 			conflict.roundLead = conflict.lead;
 			conflict.startLead ??= conflict.lead;
-			const begins = startsNow(conflict);
 			const ending = leadEnding(conflict);
 			if (ending) markEnded(conflict, ending.winner);
-			await save(conflict);
-			if (begins) await postBegins(conflict);
+			await saveAndBegin(conflict);
 			const lines = SIDES.map((side) => {
 				const strategy = findStrategy(conflict.type, conflict.strategies[side]);
 				return {
