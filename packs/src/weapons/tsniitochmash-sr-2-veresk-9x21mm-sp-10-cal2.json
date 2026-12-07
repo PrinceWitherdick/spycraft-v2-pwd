@@ -1,0 +1,63 @@
+{
+	"_id": "b7d53ba83d34e9c5",
+	"_key": "!items!b7d53ba83d34e9c5",
+	"name": "Tsniitochmash SR-2 Veresk, 9×21mm SP-10",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-submachine-drum-magazine.webp",
+	"system": {
+		"description": "<p>A post-Soviet submachine gun built around the armor-piercing SP-10 round as a companion to the SR-1 pistol, adopted by the FSB in 2001 and favoured by elite police units for its mix of compact size, penetration and stopping power. Its stock folds over the top of the receiver, leaving the issued red dot sight usable, a folding foregrip sits under the muzzle, and it hides easily under a coat in its shoulder harness.</p>",
+		"source": "Bag Full of Guns: Red Heat p6",
+		"caliber": 2,
+		"weight": 3.8,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "1999",
+		"streetValue": "R$1,500",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "lightSmg",
+		"damage": "1d12 (AP 1)",
+		"errorThreat": "1–2/20",
+		"ammo": "20M5 or 30M4",
+		"recoil": "10",
+		"range": "25 ft.",
+		"sizeHands": "T/1h",
+		"qualities": "CLS, UPG (red dot sight, vertical foregrip)",
+		"subCategory": "",
+		"upgrades": 1,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "upg-sightRedDot-1",
+				"kind": "modifier",
+				"roll": "attack",
+				"type": "gear",
+				"value": 1,
+				"when": {
+					"item": true,
+					"increments": 5
+				}
+			},
+			{
+				"id": "upg-verticalForegrip-1",
+				"kind": "effect",
+				"key": "recoilChange",
+				"value": -1
+			}
+		],
+		"rulesVersion": 1
+	},
+	"effects": [],
+	"folder": "70f8495b8384cbb9",
+	"sort": 300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,41 @@
+{
+	"_id": "8b0d9f43215cedf8",
+	"_key": "!items!8b0d9f43215cedf8",
+	"name": "Interceptor armor, vest only",
+	"type": "armor",
+	"img": "icons/equipment/chest/breastplate-layered-steel-grey.webp",
+	"system": {
+		"description": "<p>The U.S. military's modular body armor, here the outer tactical vest alone, with its removable collar, throat and groin pieces and webbing for pouches. It is the first of three configurations: the vest alone, the vest with ballistic inserts, or the vest with inserts and the arm and side guards added after roadside bombs made upper-arm wounds common. Every Interceptor pick includes the camouflage pattern upgrade free of charge.</p><p>The load-bearing vests now replacing it in the Marines and Army (the MTV and IOTV) also let the wearer work out his carrying capacity as if his Strength were 4 higher.</p>",
+		"source": "Bag Full of Guns: This Is My Gun p11",
+		"caliber": 2,
+		"weight": 7.7,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "1998",
+		"streetValue": "$1,585",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "armor",
+		"armorType": "M",
+		"damageReduction": "2/4",
+		"resistances": "",
+		"defensePenalty": "–3",
+		"armorCheckPenalty": "–1",
+		"speed": "",
+		"noticeDc": "14",
+		"upgrades": 0,
+		"traumaPlates": false,
+		"worn": false
+	},
+	"effects": [],
+	"folder": "16f9d1e0ae51ab49",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

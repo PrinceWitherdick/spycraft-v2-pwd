@@ -1,0 +1,43 @@
+{
+	"_id": "6c68f9116ffe0e24",
+	"_key": "!items!6c68f9116ffe0e24",
+	"name": "NORINCO WJG-002 Laser Dazzler, Laser",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-worn-steel.webp",
+	"system": {
+		"description": "<p>A bullpup-shaped riot-control weapon of the People's Armed Police with a battery behind the pistol grip and a scope on the carrying handle, which fires a green solid-state laser that disrupts vision at range and impairs it at twice that distance, day or night. It also serves as a signal beacon visible for kilometres.</p>",
+		"source": "Bag Full of Guns: Dragon's Fury p8",
+		"caliber": 3,
+		"weight": 11,
+		"quantity": 1,
+		"complexity": "30/+2",
+		"year": "2002",
+		"streetValue": "R$2,500",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "semiAutoRifle",
+		"damage": "4d6 flash",
+		"errorThreat": "1–2/—",
+		"ammo": "30M6",
+		"recoil": "",
+		"range": "50 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "DEP",
+		"subCategory": "",
+		"upgrades": 2,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "d8c44642e35c7d7c",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

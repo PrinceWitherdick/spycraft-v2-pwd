@@ -1,0 +1,38 @@
+{
+	"_id": "2c24f24e120cbcaa",
+	"_key": "!items!2c24f24e120cbcaa",
+	"name": "Frag-12 High Explosive Armor Piercing (HE-AP)",
+	"type": "ammunition",
+	"img": "icons/weapons/ammunition/ammunition-bullet.webp",
+	"system": {
+		"description": "<p>The armor-piercing Frag-12, which gives up its splash for more than twice the penetration, enough to threaten light armored vehicles. Firing it adds 20 ft. to the shotgun's range increment.</p>",
+		"source": "Bag Full of Guns: This Is My Gun p11",
+		"caliber": 0,
+		"weight": 0.2,
+		"quantity": 1,
+		"complexity": "30/+2",
+		"year": "",
+		"streetValue": "R$1,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"availableFor": "Any 12 gauge shotgun",
+		"damage": "2d12 (AP 10)",
+		"errorThreat": "+1/19–20",
+		"qualities": "MIN (10 ft.)",
+		"cost": "4",
+		"firstStockpile": false,
+		"stockpiles": 1,
+		"weapon": ""
+	},
+	"effects": [],
+	"folder": "b2fd4ca7825f646d",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

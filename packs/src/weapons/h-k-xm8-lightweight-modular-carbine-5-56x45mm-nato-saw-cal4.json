@@ -1,0 +1,83 @@
+{
+	"_id": "fdea108b6dff9f22",
+	"_key": "!items!fdea108b6dff9f22",
+	"name": "H&K XM8 Lightweight Modular Carbine, 5.56×45mm NATO, SAW",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-worn-steel.webp",
+	"system": {
+		"description": "<p>Heckler & Koch's G36 descendant, grown from the rifle half of the XM29 and meant to replace the M16 and M4 until the Army shelved it; a few battle-ready prototypes still reach the wealthy and well connected. It is lighter than an M4, comes with a pre-zeroed combat optic with an infrared aiming laser, and converts among four configurations with its MOD quality.</p><p>In SAW mode it counts as a squad automatic weapon and needs the Tactical proficiency (NSP). In carbine and ultracompact form it takes the XM26 LSS shotgun or the AG36 grenade launcher under the barrel; either must come off before it is changed to the sharpshooter or SAW configuration.</p>",
+		"source": "Bag Full of Guns: This Is My Rifle p5",
+		"caliber": 4,
+		"weight": 8.5,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "2005",
+		"streetValue": "R$3,750",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "assaultRifle",
+		"damage": "4d4",
+		"errorThreat": "1–2/20",
+		"ammo": "10M10, 30M5, or 100D1",
+		"recoil": "11",
+		"range": "125 ft.",
+		"sizeHands": "T/2h",
+		"qualities": "CLS, CMP, DEP, MOD (10 min.), NSP (tactical), SUR, UPG (advanced combat sight, bipod)",
+		"subCategory": "",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "upg-sightAdvancedCombat-1",
+				"kind": "modifier",
+				"roll": "attack",
+				"type": "gear",
+				"value": 1,
+				"when": {
+					"item": true,
+					"increments": 5
+				}
+			},
+			{
+				"id": "upg-sightAdvancedCombat-2",
+				"kind": "effect",
+				"key": "ignoredIncrements",
+				"value": [
+					2
+				],
+				"when": {
+					"item": true,
+					"aimed": true
+				}
+			},
+			{
+				"id": "upg-bipod-1",
+				"kind": "effect",
+				"key": "bipodBrace",
+				"value": true
+			},
+			{
+				"id": "upg-bipod-2",
+				"kind": "note",
+				"when": {
+					"item": true
+				},
+				"text": "Bipod: Brace as a free action while prone or with the bipod on a flat surface."
+			}
+		],
+		"rulesVersion": 1
+	},
+	"effects": [],
+	"folder": "09116cf1e8227972",
+	"sort": 800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

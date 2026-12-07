@@ -1,0 +1,38 @@
+{
+	"_id": "548137cc138e4664",
+	"_key": "!items!548137cc138e4664",
+	"name": "40mm airburst programmable HE",
+	"type": "ammunition",
+	"img": "icons/weapons/ammunition/ammunition-bullet.webp",
+	"system": {
+		"description": "<p>Fuse-programmable 40mm grenades for the EGLM: a receiver in each takes the fire control system's range and sets the round to burst after a programmed number of rotations, so it can detonate above a target behind cover. They can only be fired from a weapon fitted with the Airburst Fire Control System.</p><p>Setting a loaded grenade to airburst costs 1 extra half action; the shooter then picks any 5-ft. square inside the weapon's maximum range, and a hit raises the DC of every Reflex save against the blast by 5.</p>",
+		"source": "Bag Full of Guns: This Is My Rifle p6",
+		"caliber": 0,
+		"weight": 0.5,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "R$250 \u0018",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"availableFor": "any grenade launcher",
+		"damage": "4d10 (explosive)",
+		"errorThreat": "—/20",
+		"qualities": "BLS (10 ft. \u0018)",
+		"cost": "",
+		"firstStockpile": false,
+		"stockpiles": 1,
+		"weapon": ""
+	},
+	"effects": [],
+	"folder": "6057a179c28dd5b0",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

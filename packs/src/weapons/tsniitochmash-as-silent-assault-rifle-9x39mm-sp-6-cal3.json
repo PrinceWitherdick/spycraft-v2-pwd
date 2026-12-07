@@ -1,0 +1,43 @@
+{
+	"_id": "1b57f243641a8a28",
+	"_key": "!items!1b57f243641a8a28",
+	"name": "Tsniitochmash AS Silent Assault Rifle, 9×39mm SP-6",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-worn-steel.webp",
+	"system": {
+		"description": "<p>The quietest assault rifle made, with a long integral two-chamber suppressor that hides its report even at close range and a heavy subsonic 9×39mm SP-6 round that still reaches far and punches through armor. Light, with a collapsing stock, it suits an assassin who wants discretion and lethality in equal measure. Its proprietary round is subsonic.</p>",
+		"source": "Bag Full of Guns: Red Heat p7",
+		"caliber": 3,
+		"weight": 5.5,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "1988",
+		"streetValue": "R$1,700",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "assaultRifle",
+		"damage": "1d12+1 (AP 4)",
+		"errorThreat": "1–3/20",
+		"ammo": "20M10 or 10M20",
+		"recoil": "10",
+		"range": "100 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "CLS, INS, NUL (1R)",
+		"subCategory": "",
+		"upgrades": 2,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "7d5d47015e5721cc",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

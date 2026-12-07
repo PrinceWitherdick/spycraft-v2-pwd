@@ -1,0 +1,74 @@
+{
+	"_id": "5cae62db2b5e8270",
+	"_key": "!items!5cae62db2b5e8270",
+	"name": "Barrett XM109 Objective Sniper Weapon, 25×59mm HEDP",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-worn-steel.webp",
+	"system": {
+		"description": "<p>An anti-materiel rifle on the M107's frame for a 25mm high-explosive dual-purpose round, a cousin of the shells fired by gunships and fighting vehicles, meant for light vehicles and fortified positions the .50 BMG can't crack. Only a handful of prototypes exist; its recoil is brutal enough to break a shooter's hands (PUN), and its ranging optic does the wind and distance arithmetic for him.</p>",
+		"source": "Bag Full of Guns: This Is My Gun p9",
+		"caliber": 5,
+		"weight": 33,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "2005",
+		"streetValue": "R$10,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "semiAutoRifle",
+		"damage": "2d12 (AP 25)",
+		"errorThreat": "1–2/18–20",
+		"ammo": "5M4",
+		"recoil": "30",
+		"range": "500 ft.",
+		"sizeHands": "M/2h \u0018",
+		"qualities": "ACC, BLK, BLS (2.5 ft.), PUN, SLA, TKD, UPG (10× telescopic sight, bipod)",
+		"subCategory": "",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "upg-sightTelescopic81x16x-1",
+				"kind": "effect",
+				"key": "ignoredIncrements",
+				"value": [
+					3,
+					5,
+					7
+				],
+				"when": {
+					"item": true,
+					"aimed": true
+				}
+			},
+			{
+				"id": "upg-bipod-1",
+				"kind": "effect",
+				"key": "bipodBrace",
+				"value": true
+			},
+			{
+				"id": "upg-bipod-2",
+				"kind": "note",
+				"when": {
+					"item": true
+				},
+				"text": "Bipod: Brace as a free action while prone or with the bipod on a flat surface."
+			}
+		],
+		"rulesVersion": 1
+	},
+	"effects": [],
+	"folder": "04b791146de7845e",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

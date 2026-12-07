@@ -1,0 +1,74 @@
+{
+	"_id": "cbc72777870807ca",
+	"_key": "!items!cbc72777870807ca",
+	"name": "Jianshe JS, 7.62×54mm Russian",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-worn-steel.webp",
+	"system": {
+		"description": "<p>Two privately developed sniper rifles under one name, finished in 2004 for the army and police. The 7.62mm rifle has a free-floating barrel, an alloy receiver, grip and stock to save weight, and a scope but no iron sights. The 12.7mm rifle fires the Type 54 machine gun round, or the Type 84 APDS for anti-materiel work, through a fluted barrel with a double-baffle muzzle brake and a hydraulic buffer in its tubular stock, with bipod, rear monopod and carrying handle.</p>",
+		"source": "Bag Full of Guns: Dragon's Fury p9",
+		"caliber": 3,
+		"weight": 12,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "2005",
+		"streetValue": "R$2,500",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "boltActionRifle",
+		"damage": "2d10+1",
+		"errorThreat": "1/19–20",
+		"ammo": "5M10",
+		"recoil": "17",
+		"range": "200 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "ACC, MAC (–2), UPG (9× telescopic sight, bipod)",
+		"subCategory": "",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "upg-sightTelescopic81x16x-1",
+				"kind": "effect",
+				"key": "ignoredIncrements",
+				"value": [
+					3,
+					5,
+					7
+				],
+				"when": {
+					"item": true,
+					"aimed": true
+				}
+			},
+			{
+				"id": "upg-bipod-1",
+				"kind": "effect",
+				"key": "bipodBrace",
+				"value": true
+			},
+			{
+				"id": "upg-bipod-2",
+				"kind": "note",
+				"when": {
+					"item": true
+				},
+				"text": "Bipod: Brace as a free action while prone or with the bipod on a flat surface."
+			}
+		],
+		"rulesVersion": 1
+	},
+	"effects": [],
+	"folder": "cafc4c5b06268e9d",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

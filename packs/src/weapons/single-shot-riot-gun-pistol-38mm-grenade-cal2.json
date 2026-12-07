@@ -1,0 +1,43 @@
+{
+	"_id": "4264398a870a6126",
+	"_key": "!items!4264398a870a6126",
+	"name": "Single-Shot Riot Gun, Pistol, 38mm grenade",
+	"type": "weapon",
+	"img": "icons/weapons/ammunition/ammunition-grenade.webp",
+	"system": {
+		"description": "<p>The short-barrelled pistol form of the 38mm riot gun series, a break-action smoothbore like an oversized flare pistol, developed for the People's Armed Police to deliver tear gas in volume. It fires low-velocity non-lethal riot rounds only.</p>",
+		"source": "Bag Full of Guns: Dragon's Fury p9",
+		"caliber": 2,
+		"weight": 3,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "1995",
+		"streetValue": "R$1,400",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "grenadeLauncher",
+		"damage": "as ammo",
+		"errorThreat": "1–2/—",
+		"ammo": "1S8",
+		"recoil": "20",
+		"range": "20 ft.",
+		"sizeHands": "T/1h",
+		"qualities": "INA (–10), SLD (2)",
+		"subCategory": "",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "b42b94707d868c48",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

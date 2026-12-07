@@ -1,0 +1,58 @@
+{
+	"_id": "d62bfa3e9274fbd0",
+	"_key": "!items!d62bfa3e9274fbd0",
+	"name": "Tsniitochmash VSS Silent Sniping Rifle, 9×39mm SP-6",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-worn-steel.webp",
+	"system": {
+		"description": "<p>The marksman's sibling of the AS, a select-fire rifle closer to an accurized battle rifle than a true sniper weapon, firing the same subsonic armor-piercing SP-6 round through a barrel that doubles as a huge suppressor. It swaps the folding stock for a fixed wooden one and comes with a 4× scope; sharpshooters in Chechnya use it widely. Its proprietary round is subsonic.</p>",
+		"source": "Bag Full of Guns: Red Heat p7",
+		"caliber": 3,
+		"weight": 7.5,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "1988",
+		"streetValue": "R$2,200",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "semiAutoRifle",
+		"damage": "1d12+1 (AP 4)",
+		"errorThreat": "1–3/20",
+		"ammo": "20M4 or 10M8",
+		"recoil": "8",
+		"range": "125 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "INS, NFM (S/B/F), NUL (1R), SPA, UPG (4× telescopic sight)",
+		"subCategory": "",
+		"upgrades": 1,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "upg-sightTelescopic15x4x-1",
+				"kind": "effect",
+				"key": "ignoredIncrements",
+				"value": [
+					2
+				],
+				"when": {
+					"item": true,
+					"aimed": true
+				}
+			}
+		],
+		"rulesVersion": 1
+	},
+	"effects": [],
+	"folder": "9d9e1aa726487cee",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

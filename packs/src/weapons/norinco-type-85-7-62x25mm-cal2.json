@@ -1,0 +1,43 @@
+{
+	"_id": "2135a3cdbd965aaf",
+	"_key": "!items!2135a3cdbd965aaf",
+	"name": "NORINCO Type 85, 7.62×25mm",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-submachine-drum-magazine.webp",
+	"system": {
+		"description": "<p>The army's standard submachine gun before the QCW05, in production from 1985 and carried by special forces and the 15th Airborne Corps. A simple all-steel blowback design with polymer grips and a collapsing stock, it fires very fast and is rough to handle on full auto.</p>",
+		"source": "Bag Full of Guns: Dragon's Fury p8",
+		"caliber": 2,
+		"weight": 5,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "1985",
+		"streetValue": "$1,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "heavySmg",
+		"damage": "1d12",
+		"errorThreat": "1–3/20",
+		"ammo": "30M5",
+		"recoil": "12",
+		"range": "30 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "CLS, NFM (S/F), RGD",
+		"subCategory": "",
+		"upgrades": 1,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "b514caf20d5536fe",
+	"sort": 800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

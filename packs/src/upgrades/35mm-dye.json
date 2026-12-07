@@ -1,0 +1,38 @@
+{
+	"_id": "926c5172381c22f3",
+	"_key": "!items!926c5172381c22f3",
+	"name": "35mm dye",
+	"type": "ammunition",
+	"img": "icons/weapons/ammunition/ammunition-bullet.webp",
+	"system": {
+		"description": "<p>Half paintball, half anti-theft dye pack: a 35mm round that splashes the target with fast-drying ink so he can be picked out afterwards. For the rest of the scene his Blend and Disguise checks take a gear penalty equal to the damage the round dealt him, until he has had time to wash and change.</p>",
+		"source": "Bag Full of Guns: Dragon's Fury p10",
+		"caliber": 0,
+		"weight": 0.5,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "",
+		"streetValue": "$50",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"availableFor": "any grenade launcher",
+		"damage": "2d8 subdual",
+		"errorThreat": "—/—",
+		"qualities": "SPL",
+		"cost": "1/—",
+		"firstStockpile": false,
+		"stockpiles": 1,
+		"weapon": ""
+	},
+	"effects": [],
+	"folder": "1b2d0ff582832faf",
+	"sort": 700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

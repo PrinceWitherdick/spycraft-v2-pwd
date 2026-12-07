@@ -1,0 +1,47 @@
+{
+	"_id": "52549c3a9169ed6a",
+	"_key": "!items!52549c3a9169ed6a",
+	"name": "Land Warrior System",
+	"type": "mechanism",
+	"img": "icons/tools/tech/mouse-computer.webp",
+	"system": {
+		"description": "<p>The Army's first integrated soldier system: a weapon-mounted video and thermal sight with a ranging laser, a helmet display, GPS navigation, squad radio and a computer hub, cabled through a flexible backpack frame that fits over Interceptor armor, with buttons on the weapon so the wearer never has to lower it. It struggled with weight, power and cost and was cancelled in 2007, its sets kept for the program that followed.</p><p>It is a single Gadget pick housed in modular armor, or in any Full armor pick, and grants the following:</p><ul><li>Optics: one weapon of the user's choice gains 3 Miniaturized Gear Mechanisms (a consumer-grade video camera, a laser designator and a standard laser sight), built into one 4× thermal sight.</li><li>The hub is a commercial-grade GPS, a Caliber I Miniaturized Gear Mechanism built into the armor.</li><li>Its wearable acoustic shooter detector adds the system's Power Rating to the user's Notice/Awareness and Search/Perception checks to find a character who is shooting.</li></ul>",
+		"source": "Bag Full of Guns: This Is My Gun p11",
+		"caliber": 5,
+		"weight": 10.5,
+		"quantity": 1,
+		"complexity": "35/+2",
+		"year": "1994",
+		"streetValue": "$30,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"reputation": "",
+		"reputationOnly": false,
+		"powerRating": "2",
+		"cap": "",
+		"range": "",
+		"sizeHands": "",
+		"battery": "12 hr.",
+		"damageSave": "+8",
+		"housing": "",
+		"rules": [
+			{
+				"id": "landwarrior-1",
+				"kind": "note",
+				"text": "One Gadget pick housed in modular or Full armor: a 4× thermal sight on one weapon holding a video camera, a laser designator and a standard laser sight; a commercial-grade GPS in the armor; and the Boomerang WAAPS, whose Power Rating is a bonus to Notice/Awareness and Search/Perception checks to locate a shooter."
+			}
+		],
+		"rulesVersion": 1
+	},
+	"effects": [],
+	"folder": "285342d5d0dcc199",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

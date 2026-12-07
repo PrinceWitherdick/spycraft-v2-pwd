@@ -1,0 +1,52 @@
+{
+	"_id": "b215d413c9822eed",
+	"_key": "!items!b215d413c9822eed",
+	"name": "KBP PP-2000, 9mm P",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-submachine-drum-magazine.webp",
+	"system": {
+		"description": "<p>A compact personal defense weapon in the mould of the Steyr TMP and H&K MP7 rather than yet another Kalashnikov offshoot, with a composite receiver, a frame small enough for close quarters and chambering for 9mm Parabellum or the armor-piercing 7N31 round. Built from as few parts as possible, it uses its oversized trigger guard as a foregrip and a spare magazine slotted into the butt as a crude stock.</p>",
+		"source": "Bag Full of Guns: Red Heat p6",
+		"caliber": 2,
+		"weight": 3.3,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "2004",
+		"streetValue": "R$1,200",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "lightSmg",
+		"damage": "1d10+1",
+		"errorThreat": "1–2/20",
+		"ammo": "20M6 or 40M3",
+		"recoil": "12",
+		"range": "15 ft.",
+		"sizeHands": "D/1h",
+		"qualities": "CLS, CMP, UPG (permanent vertical foregrip)",
+		"subCategory": "",
+		"upgrades": 2,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "upg-verticalForegrip-1",
+				"kind": "effect",
+				"key": "recoilChange",
+				"value": -1
+			}
+		],
+		"rulesVersion": 1
+	},
+	"effects": [],
+	"folder": "70f8495b8384cbb9",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

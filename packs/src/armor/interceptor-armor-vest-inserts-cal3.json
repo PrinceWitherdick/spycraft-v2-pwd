@@ -1,0 +1,41 @@
+{
+	"_id": "b2bec51c28e3e9c6",
+	"_key": "!items!b2bec51c28e3e9c6",
+	"name": "Interceptor armor, vest + inserts",
+	"type": "armor",
+	"img": "icons/equipment/chest/breastplate-layered-steel-grey.webp",
+	"system": {
+		"description": "<p>The Interceptor outer vest with its small-arms protective plates fitted, the usual configuration for troops in Iraq and Afghanistan, where it has saved many lives despite a 2005 recall over gaps around the plates. It includes the camouflage pattern upgrade free of charge.</p>",
+		"source": "Bag Full of Guns: This Is My Gun p11",
+		"caliber": 3,
+		"weight": 16,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "2002",
+		"streetValue": "$2,785",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "armor",
+		"armorType": "M",
+		"damageReduction": "3/5",
+		"resistances": "FA4",
+		"defensePenalty": "–3",
+		"armorCheckPenalty": "–2",
+		"speed": "–5 ft.",
+		"noticeDc": "12",
+		"upgrades": 0,
+		"traumaPlates": false,
+		"worn": false
+	},
+	"effects": [],
+	"folder": "d741c9a621d409d3",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

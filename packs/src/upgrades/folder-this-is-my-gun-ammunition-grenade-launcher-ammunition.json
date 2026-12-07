@@ -1,0 +1,12 @@
+{
+	"_id": "19c150a4a3c22e50",
+	"_key": "!folders!19c150a4a3c22e50",
+	"name": "Grenade Launcher Ammunition",
+	"type": "Item",
+	"folder": "feeb2142e605935f",
+	"description": "",
+	"sorting": "a",
+	"sort": 200000,
+	"color": null,
+	"flags": {}
+}

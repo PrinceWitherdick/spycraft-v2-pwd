@@ -1,0 +1,43 @@
+{
+	"_id": "663ca428117e9896",
+	"_key": "!items!663ca428117e9896",
+	"name": "Barrett REC7, 6.8mm Remington SPC",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-worn-steel.webp",
+	"system": {
+		"description": "<p>An upper receiver that converts an existing M16 or M4 to the 6.8mm Remington SPC, a round halfway between 5.56mm and 7.62mm NATO that adds reach and lethality without changing weight, capacity or accessories, and cheaply enough for a stretched budget. A chrome-lined barrel, heavy bolt carrier and stiff recoil spring address the old design's overheating and jams. It takes any attachment made for the M4 or M16, including underbarrel grenade launchers and shotguns.</p>",
+		"source": "Bag Full of Guns: This Is My Gun p10",
+		"caliber": 4,
+		"weight": 8.1,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "2007",
+		"streetValue": "R$2,600",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "assaultRifle",
+		"damage": "2d10",
+		"errorThreat": "1–3/19–20",
+		"ammo": "5M10, 10M10 or 28M5",
+		"recoil": "14",
+		"range": "150 ft.",
+		"sizeHands": "S/2H",
+		"qualities": "DEP, NUL (3R, 1U), TBR",
+		"subCategory": "",
+		"upgrades": 3,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "dd3daae5db5887bb",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

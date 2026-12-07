@@ -1,0 +1,43 @@
+{
+	"_id": "1a8c63840044af84",
+	"_key": "!items!1a8c63840044af84",
+	"name": "Tsniitochmash SPP-1M Underwater Pistol, 4.5mm×40R SPS",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-pistol-brown.webp",
+	"system": {
+		"description": "<p>A boxy four-barrelled pistol for combat divers that fires long steel spikes with far more reach and power than a speargun, and still works out of the water, though dry firing wears its action quickly. The barrels fire in turn and are then reloaded through the breech like a break-action shotgun.</p>",
+		"source": "Bag Full of Guns: Red Heat p6",
+		"caliber": 2,
+		"weight": 2.2,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "1971",
+		"streetValue": "$800",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "servicePistol",
+		"damage": "1d8+2 (AP 2)",
+		"errorThreat": "1–2/20",
+		"ammo": "4M15",
+		"recoil": "11",
+		"range": "20 ft.",
+		"sizeHands": "D/1h",
+		"qualities": "QKY, SLD (2), SUB (50 ft.)",
+		"subCategory": "",
+		"upgrades": 3,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "79a71131b124dcfa",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

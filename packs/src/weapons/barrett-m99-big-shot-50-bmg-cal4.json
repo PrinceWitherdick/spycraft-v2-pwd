@@ -1,0 +1,66 @@
+{
+	"_id": "e6e1604f0232b381",
+	"_key": "!items!e6e1604f0232b381",
+	"name": "Barrett M99 “Big Shot”, .50 BMG",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-worn-steel.webp",
+	"system": {
+		"description": "<p>A single-shot bolt-action rifle built around a one-piece aircraft-aluminium extrusion and a heavy match barrel, for the shots where accuracy matters more than rate of fire; it is a long-range competition mainstay. The .416 Barrett version is lighter and faster than the .50 BMG and may outperform it to 1,000 yards. Either breaks into five major pieces without tools, far easier to carry and conceal than the M82A1.</p>",
+		"source": "Bag Full of Guns: This Is My Gun p10",
+		"caliber": 4,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "1999",
+		"streetValue": "R$3,800",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "boltActionRifle",
+		"damage": "2d12+2 (AP 10)",
+		"errorThreat": "1/18–20",
+		"ammo": "1S30",
+		"recoil": "33",
+		"range": "375 ft.",
+		"sizeHands": "M/2h",
+		"qualities": "ACC, BLK, SLA, TKD, UPG (integral bipod, removable muzzle brake)",
+		"subCategory": "",
+		"upgrades": 25,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "upg-bipod-1",
+				"kind": "effect",
+				"key": "bipodBrace",
+				"value": true
+			},
+			{
+				"id": "upg-bipod-2",
+				"kind": "note",
+				"when": {
+					"item": true
+				},
+				"text": "Bipod: Brace as a free action while prone or with the bipod on a flat surface."
+			},
+			{
+				"id": "upg-muzzleBrakeRifle-1",
+				"kind": "effect",
+				"key": "recoilChange",
+				"value": -2
+			}
+		],
+		"rulesVersion": 1
+	},
+	"effects": [],
+	"folder": "9588d8616db59b3e",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

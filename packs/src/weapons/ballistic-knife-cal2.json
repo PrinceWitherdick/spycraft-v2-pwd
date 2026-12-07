@@ -1,0 +1,43 @@
+{
+	"_id": "f580995f20595a14",
+	"_key": "!items!f580995f20595a14",
+	"name": "Ballistic knife",
+	"type": "weapon",
+	"img": "icons/weapons/swords/machete.webp",
+	"system": {
+		"description": "<p>A survival knife whose blade can be shot off the handle by a hidden spring once a pin in the pommel is pulled and a stud in the handguard flicked, a last-ditch surprise from a fighter who seemed to hold only a knife; short range and poor accuracy keep it from being more. In melee it uses the Edged proficiency; fired, it uses Hurled instead.</p>",
+		"source": "Bag Full of Guns: Red Heat p6",
+		"caliber": 2,
+		"weight": 1,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "1982",
+		"streetValue": "R$150",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "edged",
+		"damage": "1d6+1 (AP 1)",
+		"errorThreat": "1/19–20",
+		"ammo": "",
+		"recoil": "",
+		"range": "10 ft. × 4",
+		"sizeHands": "D/1h",
+		"qualities": "BLD, IMP (only when fired), INA (–2, only when fired), SLD (3)",
+		"subCategory": "KN",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "c0118c6d1e9744d2",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

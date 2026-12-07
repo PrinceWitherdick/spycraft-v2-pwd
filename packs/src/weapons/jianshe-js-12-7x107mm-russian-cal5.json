@@ -1,0 +1,80 @@
+{
+	"_id": "1fd4d86da73717af",
+	"_key": "!items!1fd4d86da73717af",
+	"name": "Jianshe JS, 12.7×107mm Russian",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-worn-steel.webp",
+	"system": {
+		"description": "<p>Two privately developed sniper rifles under one name, finished in 2004 for the army and police. The 7.62mm rifle has a free-floating barrel, an alloy receiver, grip and stock to save weight, and a scope but no iron sights. The 12.7mm rifle fires the Type 54 machine gun round, or the Type 84 APDS for anti-materiel work, through a fluted barrel with a double-baffle muzzle brake and a hydraulic buffer in its tubular stock, with bipod, rear monopod and carrying handle.</p>",
+		"source": "Bag Full of Guns: Dragon's Fury p9",
+		"caliber": 5,
+		"weight": 25,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "2005",
+		"streetValue": "R$6,100",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "boltActionRifle",
+		"damage": "3d8+1 (AP 10)",
+		"errorThreat": "1/18–20",
+		"ammo": "3M10",
+		"recoil": "27",
+		"range": "300 ft.",
+		"sizeHands": "M/2h",
+		"qualities": "ACC, BLK, MAC (–2), SLA, TKD, UPG (9× telescopic sight, bipod, muzzle brake)",
+		"subCategory": "",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "upg-sightTelescopic81x16x-1",
+				"kind": "effect",
+				"key": "ignoredIncrements",
+				"value": [
+					3,
+					5,
+					7
+				],
+				"when": {
+					"item": true,
+					"aimed": true
+				}
+			},
+			{
+				"id": "upg-bipod-1",
+				"kind": "effect",
+				"key": "bipodBrace",
+				"value": true
+			},
+			{
+				"id": "upg-bipod-2",
+				"kind": "note",
+				"when": {
+					"item": true
+				},
+				"text": "Bipod: Brace as a free action while prone or with the bipod on a flat surface."
+			},
+			{
+				"id": "upg-muzzleBrakeRifle-1",
+				"kind": "effect",
+				"key": "recoilChange",
+				"value": -2
+			}
+		],
+		"rulesVersion": 1
+	},
+	"effects": [],
+	"folder": "7b0adc01e671b337",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

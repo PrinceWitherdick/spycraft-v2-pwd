@@ -1,0 +1,38 @@
+{
+	"_id": "79d7dc86833aa0a4",
+	"_key": "!items!79d7dc86833aa0a4",
+	"name": "50mm white phosphorous",
+	"type": "ammunition",
+	"img": "icons/weapons/ammunition/ammunition-bullet.webp",
+	"system": {
+		"description": "<p>A white phosphorus bomb for the silent mortar, whose burning fragments deal fire damage and cannot be put out while they are exposed to air.</p>",
+		"source": "Bag Full of Guns: Dragon's Fury p10",
+		"caliber": 0,
+		"weight": 3.5,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "",
+		"streetValue": "R$225",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"availableFor": "any mortar",
+		"damage": "2d8 fire (AP 20)",
+		"errorThreat": "—/—",
+		"qualities": "BLS (10 ft.)",
+		"cost": "1/—",
+		"firstStockpile": false,
+		"stockpiles": 1,
+		"weapon": ""
+	},
+	"effects": [],
+	"folder": "53dec09e31723c1d",
+	"sort": 300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

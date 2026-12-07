@@ -1,0 +1,69 @@
+{
+	"_id": "f3938da24f894ade",
+	"_key": "!items!f3938da24f894ade",
+	"name": "KBP OTs-38, 7.62×41mm SP-4",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-pistol-brown.webp",
+	"system": {
+		"description": "<p>The world's only silent revolver, the last design of the Stechkin pistols' creator, commissioned by the FSB to succeed the PSS. It fires subsonic SP-4 rounds from the bottom chamber of its cylinder to tame recoil, with an integral suppressor and no muzzle flash, and reloads from flat clips once the spent cases eject, as quick to load as an automatic. A laser sight is built in above the trigger guard; its proprietary round is subsonic.</p>",
+		"source": "Bag Full of Guns: Red Heat p6",
+		"caliber": 2,
+		"weight": 2,
+		"quantity": 1,
+		"complexity": "16/+0",
+		"year": "2000",
+		"streetValue": "R$2,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "serviceRevolver",
+		"damage": "2d4",
+		"errorThreat": "1/20",
+		"ammo": "5M12",
+		"recoil": "7",
+		"range": "20 ft.",
+		"sizeHands": "D/1h",
+		"qualities": "INS, UPG (standard laser sight)",
+		"subCategory": "",
+		"upgrades": 3,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "upg-laserSightStandard-1",
+				"kind": "modifier",
+				"roll": "attack",
+				"type": "gear",
+				"value": 2,
+				"when": {
+					"item": true,
+					"within": 50
+				}
+			},
+			{
+				"id": "upg-laserSightStandard-2",
+				"kind": "modifier",
+				"roll": "skill",
+				"type": "gear",
+				"value": 1,
+				"when": {
+					"action": "threaten",
+					"ask": true
+				},
+				"text": "The target is within 50 ft. and can see your laser dot"
+			}
+		],
+		"rulesVersion": 1
+	},
+	"effects": [],
+	"folder": "7c5ec193d29d4c3f",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

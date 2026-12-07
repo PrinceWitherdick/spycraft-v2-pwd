@@ -1,0 +1,73 @@
+{
+	"_id": "70c979039ba61766",
+	"_key": "!items!70c979039ba61766",
+	"name": "NORINCO QBU-88, 5.8×42mm “heavy round”",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-worn-steel.webp",
+	"system": {
+		"description": "<p>The first of China's new generation of small arms, a semi-automatic designated marksman rifle for fights beyond assault-rifle range. Its 5.8×42mm heavy round keeps its energy well, extending range and penetration, but tends to pass straight through soft targets. A hammer-forged match barrel offsets its modest accuracy, and a short rail takes telescopic and night sights beside folding iron sights.</p>",
+		"source": "Bag Full of Guns: Dragon's Fury p8",
+		"caliber": 3,
+		"weight": 9,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "1995",
+		"streetValue": "R$1,850",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "semiAutoRifle",
+		"damage": "3d6+1",
+		"errorThreat": "1–2/19–20",
+		"ammo": "10M5 or 30M2",
+		"recoil": "16",
+		"range": "175 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "ACC, DST, UPG (8× telescopic sight, bipod)",
+		"subCategory": "",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "upg-sightTelescopic41x8x-1",
+				"kind": "effect",
+				"key": "ignoredIncrements",
+				"value": [
+					2,
+					4
+				],
+				"when": {
+					"item": true,
+					"aimed": true
+				}
+			},
+			{
+				"id": "upg-bipod-1",
+				"kind": "effect",
+				"key": "bipodBrace",
+				"value": true
+			},
+			{
+				"id": "upg-bipod-2",
+				"kind": "note",
+				"when": {
+					"item": true
+				},
+				"text": "Bipod: Brace as a free action while prone or with the bipod on a flat surface."
+			}
+		],
+		"rulesVersion": 1
+	},
+	"effects": [],
+	"folder": "d8c44642e35c7d7c",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

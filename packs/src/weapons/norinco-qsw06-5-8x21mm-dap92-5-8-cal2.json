@@ -1,0 +1,65 @@
+{
+	"_id": "57c73f4e4390bf93",
+	"_key": "!items!57c73f4e4390bf93",
+	"name": "NORINCO QSW06, 5.8×21mm DAP92-5.8",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-pistol-brown.webp",
+	"system": {
+		"description": "<p>A silenced 5.8mm pistol derived from the QSZ-92-5.8 for China's special operations forces, replacing the old Type 67. It fires the DCV05 subsonic cartridge, loads standard DAP92 rounds at need, and unlike earlier Chinese designs has a detachable suppressor.</p>",
+		"source": "Bag Full of Guns: Dragon's Fury p7",
+		"caliber": 2,
+		"weight": 2,
+		"quantity": 1,
+		"complexity": "20/+0",
+		"year": "2006",
+		"streetValue": "R$1,250",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "servicePistol",
+		"damage": "1d12 (AP 2)",
+		"errorThreat": "1–2/20",
+		"ammo": "20M3",
+		"recoil": "14",
+		"range": "30 ft.",
+		"sizeHands": "T/1h",
+		"qualities": "DEP, TBR, UPG (suppressor)",
+		"subCategory": "",
+		"upgrades": 1,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "upg-suppressorHandgunFixed-1",
+				"kind": "effect",
+				"key": "suppressed",
+				"value": true
+			},
+			{
+				"id": "upg-suppressorHandgunFixed-2",
+				"kind": "modifier",
+				"roll": "skill",
+				"value": -4,
+				"when": {
+					"check": [
+						"sleightOfHand.stashItemPerson",
+						"sneak.stashItemScenery"
+					]
+				},
+				"text": "Hiding a weapon with a suppressor attached (Notice and Search DCs −4)"
+			}
+		],
+		"rulesVersion": 1
+	},
+	"effects": [],
+	"folder": "7e34ba6e25e6b8ef",
+	"sort": 600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

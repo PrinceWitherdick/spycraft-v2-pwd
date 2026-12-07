@@ -1,0 +1,52 @@
+{
+	"_id": "869f5f0a80069b49",
+	"_key": "!items!869f5f0a80069b49",
+	"name": "FN S.C.A.R.-L (Mk. 16), 5.56×45mm NATO, Standard",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-worn-steel.webp",
+	"system": {
+		"description": "<p>The light version of FN's modular special-forces rifle, picked after a U.S. Special Operations Command competition to succeed the M4A1 and its close-quarters and marksman variants. Its rugged modular design tolerates dust and sand, and its three stat lines are the standard, carbine and sniper barrels, swapped in the field under the MOD quality.</p>",
+		"source": "Bag Full of Guns: This Is My Rifle p5",
+		"caliber": 4,
+		"weight": 7.8,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "2006",
+		"streetValue": "R$4,295",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "assaultRifle",
+		"damage": "4d4",
+		"errorThreat": "1–2/20",
+		"ammo": "30M5",
+		"recoil": "10",
+		"range": "100 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "CLS, DEP, MOD (10 min.), RGD, UPG (vertical foregrip)",
+		"subCategory": "",
+		"upgrades": 1,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "upg-verticalForegrip-1",
+				"kind": "effect",
+				"key": "recoilChange",
+				"value": -1
+			}
+		],
+		"rulesVersion": 1
+	},
+	"effects": [],
+	"folder": "09116cf1e8227972",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

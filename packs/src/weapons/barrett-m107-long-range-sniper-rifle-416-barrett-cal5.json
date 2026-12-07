@@ -1,0 +1,60 @@
+{
+	"_id": "ff5659c4f1f47153",
+	"_key": "!items!ff5659c4f1f47153",
+	"name": "Barrett M107 Long Range Sniper Rifle, .416 Barrett",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-worn-steel.webp",
+	"system": {
+		"description": "<p>The military's M82A1 successor, here chambered for the lighter, faster .416 Barrett round introduced in 2007, with a shorter barrel and a smaller magazine than its 25mm sibling the XM109. It shares Barrett's boxy, rugged construction.</p>",
+		"source": "Bag Full of Guns: This Is My Gun p9",
+		"caliber": 5,
+		"weight": 33,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "2007",
+		"streetValue": "R$9,500",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "semiAutoRifle",
+		"damage": "4d6 (AP 10)",
+		"errorThreat": "1–2/18–20",
+		"ammo": "10M4",
+		"recoil": "22",
+		"range": "375 ft.",
+		"sizeHands": "M/2h",
+		"qualities": "ACC, BLK, SLA, TKD, UPG (bipod)",
+		"subCategory": "",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "upg-bipod-1",
+				"kind": "effect",
+				"key": "bipodBrace",
+				"value": true
+			},
+			{
+				"id": "upg-bipod-2",
+				"kind": "note",
+				"when": {
+					"item": true
+				},
+				"text": "Bipod: Brace as a free action while prone or with the bipod on a flat surface."
+			}
+		],
+		"rulesVersion": 1
+	},
+	"effects": [],
+	"folder": "04b791146de7845e",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

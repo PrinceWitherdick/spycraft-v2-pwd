@@ -1,0 +1,38 @@
+{
+	"_id": "e252052c3fc8bf83",
+	"_key": "!items!e252052c3fc8bf83",
+	"name": "35mm stun",
+	"type": "ammunition",
+	"img": "icons/weapons/ammunition/ammunition-bullet.webp",
+	"system": {
+		"description": "<p>A 35mm flash-bang grenade that bursts with a deafening, stunning bang.</p>",
+		"source": "Bag Full of Guns: Dragon's Fury p10",
+		"caliber": 0,
+		"weight": 0.5,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "",
+		"streetValue": "$100",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"availableFor": "any grenade launcher",
+		"damage": "3d10 bang",
+		"errorThreat": "—/—",
+		"qualities": "BLS (10 ft.)",
+		"cost": "1/—",
+		"firstStockpile": false,
+		"stockpiles": 1,
+		"weapon": ""
+	},
+	"effects": [],
+	"folder": "1b2d0ff582832faf",
+	"sort": 500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

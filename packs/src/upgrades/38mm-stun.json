@@ -1,0 +1,38 @@
+{
+	"_id": "9e9a8eafc41ecf5d",
+	"_key": "!items!9e9a8eafc41ecf5d",
+	"name": "38mm stun",
+	"type": "ammunition",
+	"img": "icons/weapons/ammunition/ammunition-bullet.webp",
+	"system": {
+		"description": "<p>A 38mm flash-bang round for the riot guns that bursts with a deafening, stunning bang.</p>",
+		"source": "Bag Full of Guns: Dragon's Fury p10",
+		"caliber": 0,
+		"weight": 0.5,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "",
+		"streetValue": "$100",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"availableFor": "any grenade launcher",
+		"damage": "5d6 bang",
+		"errorThreat": "—/—",
+		"qualities": "BLS (10 ft.)",
+		"cost": "1/—",
+		"firstStockpile": false,
+		"stockpiles": 1,
+		"weapon": ""
+	},
+	"effects": [],
+	"folder": "1b2d0ff582832faf",
+	"sort": 900,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

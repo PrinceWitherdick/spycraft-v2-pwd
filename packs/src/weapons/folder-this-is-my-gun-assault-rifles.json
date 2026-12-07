@@ -1,0 +1,12 @@
+{
+	"_id": "bfb7b8fadaef601e",
+	"_key": "!folders!bfb7b8fadaef601e",
+	"name": "Assault Rifles",
+	"type": "Item",
+	"folder": "711e4fbfcfb163b1",
+	"description": "",
+	"sorting": "a",
+	"sort": 300000,
+	"color": null,
+	"flags": {}
+}

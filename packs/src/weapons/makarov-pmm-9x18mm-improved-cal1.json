@@ -1,0 +1,43 @@
+{
+	"_id": "5bf98b366b621aab",
+	"_key": "!items!5bf98b366b621aab",
+	"name": "Makarov PMM, 9×18mm Improved",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-pistol-brown.webp",
+	"system": {
+		"description": "<p>The long-serving Russian service pistol rebuilt in the 1990s for the hotter 9×18mm Improved round and a double-stack magazine. The extra muzzle energy gives it real bite for its size, and like most modern Russian sidearms it is usually loaded with armor-piercing ammunition against lightly armored foes.</p>",
+		"source": "Bag Full of Guns: Red Heat p6",
+		"caliber": 1,
+		"weight": 1.6,
+		"quantity": 1,
+		"complexity": "17/+0",
+		"year": "1993",
+		"streetValue": "$250",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "backupPistol",
+		"damage": "1d12",
+		"errorThreat": "1–2/20",
+		"ammo": "12M3",
+		"recoil": "17",
+		"range": "20 ft.",
+		"sizeHands": "D/1h",
+		"qualities": "",
+		"subCategory": "",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "13c4dc5595118fc7",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

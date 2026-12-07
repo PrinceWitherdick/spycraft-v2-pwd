@@ -1,0 +1,75 @@
+{
+	"_id": "23bdd3794d994ecb",
+	"_key": "!items!23bdd3794d994ecb",
+	"name": "Camouflage frame",
+	"type": "upgrade",
+	"img": "icons/weapons/guns/gun-barrel.webp",
+	"system": {
+		"description": "<p>A finish matched to one type of terrain. The weapon gains the camouflaged (CMF) quality. Fitting and using it need no skill check.</p>",
+		"source": "Bag Full of Guns: This Is My Gun p10",
+		"caliber": 0,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "15/+0",
+		"year": "",
+		"streetValue": "$100",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "",
+		"worn": false,
+		"target": "weapon",
+		"cost": 1,
+		"availableFor": "Any SMG, rifle, or shotgun",
+		"location": "",
+		"time": "30 min.",
+		"group": "",
+		"ground": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"air": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"water": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"damageReduction": "",
+		"resistances": "",
+		"defensePenalty": "",
+		"armorCheckPenalty": "",
+		"speed": "",
+		"noticeDc": "",
+		"damage": "",
+		"errorThreat": "",
+		"sizeHands": "",
+		"qualities": "",
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "camouflage-frame-1",
+				"kind": "note",
+				"when": {
+					"item": true
+				},
+				"text": "Camouflage frame: the weapon gains the CMF quality for one terrain, chosen when it's fitted. No skill check to install or use."
+			}
+		],
+		"rulesVersion": 1
+	},
+	"effects": [],
+	"folder": "bd93733e9094cd7e",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

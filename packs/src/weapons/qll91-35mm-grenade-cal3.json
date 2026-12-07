@@ -1,0 +1,43 @@
+{
+	"_id": "04abb2e35446fb17",
+	"_key": "!items!04abb2e35446fb17",
+	"name": "QLL91, 35mm grenade",
+	"type": "weapon",
+	"img": "icons/weapons/ammunition/ammunition-grenade.webp",
+	"system": {
+		"description": "<p>The shoulder-fired, break-open 35mm sibling of the QLG91, in the M79's pattern, firing the same standard Chinese grenades.</p>",
+		"source": "Bag Full of Guns: Dragon's Fury p9",
+		"caliber": 3,
+		"weight": 6,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "1991",
+		"streetValue": "R$550",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "grenadeLauncher",
+		"damage": "as ammo",
+		"errorThreat": "1–2/—",
+		"ammo": "1S10",
+		"recoil": "",
+		"range": "30 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "INA (–12), SLD (2)",
+		"subCategory": "",
+		"upgrades": 1,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "a6afe67e43f0ad96",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

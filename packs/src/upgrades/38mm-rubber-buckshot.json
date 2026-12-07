@@ -1,0 +1,38 @@
+{
+	"_id": "c1d5754a0485c9f2",
+	"_key": "!items!c1d5754a0485c9f2",
+	"name": "38mm rubber buckshot",
+	"type": "ammunition",
+	"img": "icons/weapons/ammunition/ammunition-bullet.webp",
+	"system": {
+		"description": "<p>A 38mm load of rubber balls that pelts the target and whoever stands beside him (SPL), dealing subdual damage. It may be chosen as a weapon's first stockpile.</p>",
+		"source": "Bag Full of Guns: Dragon's Fury p10",
+		"caliber": 0,
+		"weight": 0.5,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "",
+		"streetValue": "R$50",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"availableFor": "any grenade launcher",
+		"damage": "5d6 subdual",
+		"errorThreat": "—/20",
+		"qualities": "SPL",
+		"cost": "2/—",
+		"firstStockpile": true,
+		"stockpiles": 1,
+		"weapon": ""
+	},
+	"effects": [],
+	"folder": "1b2d0ff582832faf",
+	"sort": 1000,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

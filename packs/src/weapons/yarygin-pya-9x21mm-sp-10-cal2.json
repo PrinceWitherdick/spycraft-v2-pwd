@@ -1,0 +1,43 @@
+{
+	"_id": "2f9cdaf0e4bd4887",
+	"_key": "!items!2f9cdaf0e4bd4887",
+	"name": "Yarygin PYa, 9×21mm SP-10",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-pistol-brown.webp",
+	"system": {
+		"description": "<p>Russia's first thoroughly modern service pistol, an all-steel design with a locked breech, ambidextrous safety and a shrouded hammer that will not snag on the draw; it became the Federation's standard sidearm in 2003 and serves in Chechnya. It chambers a hot-loaded armor-piercing 9mm round of the SP-10 family to defeat light body armor.</p>",
+		"source": "Bag Full of Guns: Red Heat p6",
+		"caliber": 2,
+		"weight": 2,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "2003",
+		"streetValue": "$550",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "servicePistol",
+		"damage": "1d12 (AP 1)",
+		"errorThreat": "1–2/20",
+		"ammo": "17M3",
+		"recoil": "14",
+		"range": "25 ft.",
+		"sizeHands": "D/1h",
+		"qualities": "RGD",
+		"subCategory": "",
+		"upgrades": 3,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "79a71131b124dcfa",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

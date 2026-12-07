@@ -1,0 +1,38 @@
+{
+	"_id": "3c3ff754fb3cbba9",
+	"_key": "!items!3c3ff754fb3cbba9",
+	"name": "35mm HE",
+	"type": "ammunition",
+	"img": "icons/weapons/ammunition/ammunition-bullet.webp",
+	"system": {
+		"description": "<p>The standard high-explosive grenade for the 35mm launchers. It may be chosen as a weapon's first stockpile.</p>",
+		"source": "Bag Full of Guns: Dragon's Fury p10",
+		"caliber": 0,
+		"weight": 0.5,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "",
+		"streetValue": "R$50",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"availableFor": "any grenade launcher",
+		"damage": "6d6 explosive",
+		"errorThreat": "—/—",
+		"qualities": "BLS (10 ft.)",
+		"cost": "1/—",
+		"firstStockpile": true,
+		"stockpiles": 1,
+		"weapon": ""
+	},
+	"effects": [],
+	"folder": "1b2d0ff582832faf",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

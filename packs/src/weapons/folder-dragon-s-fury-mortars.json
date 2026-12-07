@@ -1,0 +1,12 @@
+{
+	"_id": "e65ec0e862463eab",
+	"_key": "!folders!e65ec0e862463eab",
+	"name": "Mortars",
+	"type": "Item",
+	"folder": "84eba9e2a1132464",
+	"description": "",
+	"sorting": "a",
+	"sort": 1000000,
+	"color": null,
+	"flags": {}
+}

@@ -1,0 +1,43 @@
+{
+	"_id": "fd4cb09b645979f9",
+	"_key": "!items!fd4cb09b645979f9",
+	"name": "NORINCO Type 77, 7.65×17mm",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-pistol-brown.webp",
+	"system": {
+		"description": "<p>A 1970s officer's pistol much like the Makarov in size and look, firing the low-powered 7.65mm Type 64 round. Its one novelty is the Chylevsky device, a lever in place of the front of the trigger guard that works the slide so the shooter can reload with one hand.</p><p>Using the device needs a Strength of 12. A reload with it remains a half action, yet it raises the shooter's Initiative Count by his Strength bonus; fitting it to a pistol adds 4 to its Complexity and gives it the quirky quality.</p>",
+		"source": "Bag Full of Guns: Dragon's Fury p7",
+		"caliber": 1,
+		"weight": 1.1,
+		"quantity": 1,
+		"complexity": "20/+0",
+		"year": "1981",
+		"streetValue": "R$150",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "backupPistol",
+		"damage": "2d4",
+		"errorThreat": "1–2/20",
+		"ammo": "8M7",
+		"recoil": "11",
+		"range": "20 ft.",
+		"sizeHands": "D/1h",
+		"qualities": "UPG (Chylevsky device)",
+		"subCategory": "",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "25bea265aaa14131",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

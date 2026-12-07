@@ -1,0 +1,69 @@
+{
+	"_id": "9de37bc592123e93",
+	"_key": "!items!9de37bc592123e93",
+	"name": "H&K XM8 Lightweight Modular Carbine, 5.56×45mm NATO, Standard",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-worn-steel.webp",
+	"system": {
+		"description": "<p>Heckler & Koch's G36 descendant, grown from the rifle half of the XM29 and meant to replace the M16 and M4 until the Army shelved it; a few battle-ready prototypes still reach the wealthy and well connected. It is lighter than an M4, comes with a pre-zeroed combat optic with an infrared aiming laser, and converts among four configurations with its MOD quality.</p><p>In SAW mode it counts as a squad automatic weapon and needs the Tactical proficiency (NSP). In carbine and ultracompact form it takes the XM26 LSS shotgun or the AG36 grenade launcher under the barrel; either must come off before it is changed to the sharpshooter or SAW configuration.</p>",
+		"source": "Bag Full of Guns: This Is My Rifle p5",
+		"caliber": 4,
+		"weight": 6.2,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "2005",
+		"streetValue": "R$3,750",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "assaultRifle",
+		"damage": "4d4",
+		"errorThreat": "1–2/20",
+		"ammo": "10M10, 30M5, or 100D1",
+		"recoil": "13",
+		"range": "125 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "CLS, CMP, DEP, MOD (10 min.), SUR, UPG (advanced combat sight)",
+		"subCategory": "",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "upg-sightAdvancedCombat-1",
+				"kind": "modifier",
+				"roll": "attack",
+				"type": "gear",
+				"value": 1,
+				"when": {
+					"item": true,
+					"increments": 5
+				}
+			},
+			{
+				"id": "upg-sightAdvancedCombat-2",
+				"kind": "effect",
+				"key": "ignoredIncrements",
+				"value": [
+					2
+				],
+				"when": {
+					"item": true,
+					"aimed": true
+				}
+			}
+		],
+		"rulesVersion": 1
+	},
+	"effects": [],
+	"folder": "09116cf1e8227972",
+	"sort": 700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

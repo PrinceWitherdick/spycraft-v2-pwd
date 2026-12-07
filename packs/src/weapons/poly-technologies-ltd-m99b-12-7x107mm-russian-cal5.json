@@ -1,0 +1,66 @@
+{
+	"_id": "9f2651155d1d29ef",
+	"_key": "!items!9f2651155d1d29ef",
+	"name": "Poly Technologies Ltd. M99b, 12.7×107mm Russian",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-worn-steel.webp",
+	"system": {
+		"description": "<p>The export maker's bullpup, drum-fed twin of the M99, an odd layout for an anti-materiel rifle. Otherwise the same gun: gas-operated, free-floating barrel, fair accuracy at best, meant for hard targets and vehicles.</p>",
+		"source": "Bag Full of Guns: Dragon's Fury p8",
+		"caliber": 5,
+		"weight": 26,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "2003",
+		"streetValue": "R$8,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "semiAutoRifle",
+		"damage": "3d8+1 (AP 10)",
+		"errorThreat": "1–2/18–20",
+		"ammo": "5D5",
+		"recoil": "30",
+		"range": "300 ft.",
+		"sizeHands": "M/2h",
+		"qualities": "BLK, SLA, PUN, TKD, UPG (recoil pad, tripod)",
+		"subCategory": "",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "upg-recoilPad-1",
+				"kind": "effect",
+				"key": "recoilChange",
+				"value": -1
+			},
+			{
+				"id": "upg-tripod-1",
+				"kind": "effect",
+				"key": "tripodBrace",
+				"value": true
+			},
+			{
+				"id": "upg-tripod-2",
+				"kind": "note",
+				"when": {
+					"item": true
+				},
+				"text": "Tripod: as a half action, count as Braced until you or the weapon moves."
+			}
+		],
+		"rulesVersion": 1
+	},
+	"effects": [],
+	"folder": "3be499d61039d25f",
+	"sort": 400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

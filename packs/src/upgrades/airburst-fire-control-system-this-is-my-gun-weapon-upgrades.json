@@ -1,0 +1,75 @@
+{
+	"_id": "856e5705713c2d3e",
+	"_key": "!items!856e5705713c2d3e",
+	"name": "Airburst Fire Control System",
+	"type": "upgrade",
+	"img": "icons/weapons/guns/gun-barrel.webp",
+	"system": {
+		"description": "<p>A bulky package of ballistic computer, laser range finder and transmitter that programs airburst ammunition, which works with nothing else. When the target is in the shooter's line of sight, 1 half action spent ranging it with the laser halves (rounded up) the penalty the weapon's inaccurate (INA) quality puts on its next attack.</p>",
+		"source": "Bag Full of Guns: This Is My Gun p10",
+		"caliber": 0,
+		"weight": 2,
+		"quantity": 1,
+		"complexity": "35/+2",
+		"year": "",
+		"streetValue": "R$5000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "",
+		"worn": false,
+		"target": "weapon",
+		"cost": 3,
+		"availableFor": "Any standalone or underbarrel grenade launcher",
+		"location": "Rail",
+		"time": "1 hr.",
+		"group": "",
+		"ground": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"air": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"water": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"damageReduction": "",
+		"resistances": "",
+		"defensePenalty": "",
+		"armorCheckPenalty": "",
+		"speed": "",
+		"noticeDc": "",
+		"damage": "",
+		"errorThreat": "",
+		"sizeHands": "",
+		"qualities": "",
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "afcs-1",
+				"kind": "note",
+				"when": {
+					"item": true
+				},
+				"text": "Airburst fire control: spend a half action to range a target in sight, and the weapon's INA penalty on the next attack at it is halved (rounded up). Needed to fire airburst programmable ammunition."
+			}
+		],
+		"rulesVersion": 1
+	},
+	"effects": [],
+	"folder": "bd93733e9094cd7e",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

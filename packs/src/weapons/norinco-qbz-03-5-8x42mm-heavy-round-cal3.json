@@ -1,0 +1,43 @@
+{
+	"_id": "17ed8c5a6d00c167",
+	"_key": "!items!17ed8c5a6d00c167",
+	"name": "NORINCO QBZ-03, 5.8×42mm “heavy round”",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-worn-steel.webp",
+	"system": {
+		"description": "<p>A rifle of uncertain purpose, perhaps a QBZ-95 replacement, perhaps a Type 81 successor for the police. It drops the bullpup layout for a conventional one resembling the AK-101, mating the Type 81's action and trigger to the Type 87's cartridge and adding a fresh receiver and recoil buffer; the muzzle doubles as a flash hider and launches rifle grenades. Domestic rifles fire 5.8mm, export ones 5.56mm NATO.</p>",
+		"source": "Bag Full of Guns: Dragon's Fury p8",
+		"caliber": 3,
+		"weight": 7.7,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "2003",
+		"streetValue": "R$1100",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "assaultRifle",
+		"damage": "3d6+1",
+		"errorThreat": "1–3/19–20",
+		"ammo": "30M5",
+		"recoil": "18",
+		"range": "150 ft.",
+		"sizeHands": "S/2h \u0018",
+		"qualities": "CLS, DEP",
+		"subCategory": "",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "35d0f910aa93dccf",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

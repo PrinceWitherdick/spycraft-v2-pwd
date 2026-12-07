@@ -1,0 +1,38 @@
+{
+	"_id": "5995cab4d00dd745",
+	"_key": "!items!5995cab4d00dd745",
+	"name": "50mm smoke",
+	"type": "ammunition",
+	"img": "icons/weapons/ammunition/ammunition-bullet.webp",
+	"system": {
+		"description": "<p>A smoke bomb for the silent mortar, laying concealment or marking a position (see Gas Spread and Dispersal). It may be chosen as the mortar's first stockpile.</p>",
+		"source": "Bag Full of Guns: Dragon's Fury p10",
+		"caliber": 0,
+		"weight": 3.5,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "",
+		"streetValue": "R$225",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"availableFor": "any mortar",
+		"damage": "",
+		"errorThreat": "—/—",
+		"qualities": "BLS (15 ft.)",
+		"cost": "1/—",
+		"firstStockpile": true,
+		"stockpiles": 1,
+		"weapon": ""
+	},
+	"effects": [],
+	"folder": "53dec09e31723c1d",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

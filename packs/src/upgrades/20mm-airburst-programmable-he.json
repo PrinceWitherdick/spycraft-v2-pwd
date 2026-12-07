@@ -1,0 +1,38 @@
+{
+	"_id": "a414b78dc68dba98",
+	"_key": "!items!a414b78dc68dba98",
+	"name": "20mm airburst programmable HE",
+	"type": "ammunition",
+	"img": "icons/weapons/ammunition/ammunition-bullet.webp",
+	"system": {
+		"description": "<p>Grenades for the XM29 fitted with a receiver that takes the fire control system's range and sets the round to burst after a programmed number of rotations, detonating above a target behind cover. They can only be fired from a weapon fitted with the Airburst Fire Control System.</p><p>Setting a loaded grenade to airburst costs 1 extra half action; the shooter then picks any 5-ft. square inside the weapon's maximum range, and a hit raises the DC of every Reflex save against the blast by 5.</p>",
+		"source": "Bag Full of Guns: This Is My Rifle p6",
+		"caliber": 0,
+		"weight": 0.2,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "R$75",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"availableFor": "any grenade launcher",
+		"damage": "4d6 (explosive)",
+		"errorThreat": "—/20",
+		"qualities": "BLS (5 ft.)",
+		"cost": "",
+		"firstStockpile": false,
+		"stockpiles": 1,
+		"weapon": ""
+	},
+	"effects": [],
+	"folder": "6057a179c28dd5b0",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

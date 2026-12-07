@@ -1,0 +1,60 @@
+{
+	"_id": "950cf5816559e390",
+	"_key": "!items!950cf5816559e390",
+	"name": "QJY-88, 5.8×42mm “heavy round”",
+	"type": "weapon",
+	"img": "icons/weapons/guns/machine-gun-drum.webp",
+	"system": {
+		"description": "<p>A gas-operated, air-cooled, belt-fed general purpose machine gun with a quick-change barrel, developed to replace the Type 67 but judged too light for company support and adopted in 2005 for smaller units. A two-man crew feeds disintegrating belts from the left; it has a skeleton polymer stock and an integral bipod, and takes a light tripod and optics for sustained fire.</p>",
+		"source": "Bag Full of Guns: Dragon's Fury p9",
+		"caliber": 3,
+		"weight": 26,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "1999",
+		"streetValue": "R$4,400",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "gpmg",
+		"damage": "3d6+1",
+		"errorThreat": "1–3/19–20",
+		"ammo": "200B1",
+		"recoil": "6",
+		"range": "150 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "IMP, SLA, UPG (bipod)",
+		"subCategory": "",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "upg-bipod-1",
+				"kind": "effect",
+				"key": "bipodBrace",
+				"value": true
+			},
+			{
+				"id": "upg-bipod-2",
+				"kind": "note",
+				"when": {
+					"item": true
+				},
+				"text": "Bipod: Brace as a free action while prone or with the bipod on a flat surface."
+			}
+		],
+		"rulesVersion": 1
+	},
+	"effects": [],
+	"folder": "b1f43f24c40414fe",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,43 @@
+{
+	"_id": "78c4d890a1e0f3dc",
+	"_key": "!items!78c4d890a1e0f3dc",
+	"name": "NORINCO QSZ-92-9, 9mm DAP92-9",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-pistol-brown.webp",
+	"system": {
+		"description": "<p>The newest sidearm of China's army and police, a sturdy polymer-framed pistol that borrows from the Beretta 92 and Browning Hi-Power, with an external hammer, ambidextrous safety and a rail under the barrel for lights and lasers. It fires ordinary 9mm Parabellum or the hot-loaded DAP92-9 armor-piercing round, whose steel penetrator pokes out of its jacket.</p>",
+		"source": "Bag Full of Guns: Dragon's Fury p7",
+		"caliber": 2,
+		"weight": 1.7,
+		"quantity": 1,
+		"complexity": "17/+0",
+		"year": "1998",
+		"streetValue": "R$625",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "servicePistol",
+		"damage": "1d10+1 (AP 1)",
+		"errorThreat": "1–2/20",
+		"ammo": "15M4",
+		"recoil": "14",
+		"range": "30 ft.",
+		"sizeHands": "T/1h",
+		"qualities": "DEP",
+		"subCategory": "",
+		"upgrades": 2,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "7e34ba6e25e6b8ef",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

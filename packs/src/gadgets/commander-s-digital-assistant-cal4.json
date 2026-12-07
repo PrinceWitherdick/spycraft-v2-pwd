@@ -1,0 +1,47 @@
+{
+	"_id": "35065a2cf8faba73",
+	"_key": "!items!35065a2cf8faba73",
+	"name": "Commander’s Digital Assistant",
+	"type": "mechanism",
+	"img": "icons/tools/tech/mouse-computer.webp",
+	"system": {
+		"description": "<p>A rugged handheld spun off the Land Warrior program that gives company commanders and above the full tactical picture, with battle-command software, GPS and satellite messaging. It is a single Gadget pick containing two Miniaturized Gear Mechanisms, a commercial-grade GPS (Caliber I) and a satellite radio (Caliber II), both built into a PDA.</p>",
+		"source": "Bag Full of Guns: This Is My Gun p11",
+		"caliber": 4,
+		"weight": 5,
+		"quantity": 1,
+		"complexity": "35/+2",
+		"year": "2007",
+		"streetValue": "R$4,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"reputation": "",
+		"reputationOnly": false,
+		"powerRating": "2",
+		"cap": "",
+		"range": "",
+		"sizeHands": "D/1h",
+		"battery": "5 hr.",
+		"damageSave": "+8",
+		"housing": "",
+		"rules": [
+			{
+				"id": "cda-1",
+				"kind": "note",
+				"text": "One Gadget pick: a commercial-grade GPS (Caliber I) and a satellite radio (Caliber II), both Miniaturized Gear Mechanisms housed in a PDA, with the battle-command software."
+			}
+		],
+		"rulesVersion": 1
+	},
+	"effects": [],
+	"folder": "007b774c297a5cff",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

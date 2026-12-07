@@ -1,0 +1,38 @@
+{
+	"_id": "23785b2986525264",
+	"_key": "!items!23785b2986525264",
+	"name": "35mm HE-I",
+	"type": "ammunition",
+	"img": "icons/weapons/ammunition/ammunition-bullet.webp",
+	"system": {
+		"description": "<p>An incendiary 35mm grenade whose burst deals fire damage. It may be chosen as a weapon's first stockpile.</p>",
+		"source": "Bag Full of Guns: Dragon's Fury p10",
+		"caliber": 0,
+		"weight": 0.5,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "",
+		"streetValue": "R$50",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"availableFor": "any grenade launcher",
+		"damage": "3d6 fire (AP 8)",
+		"errorThreat": "—/—",
+		"qualities": "BLS (5 ft.)",
+		"cost": "2/—",
+		"firstStockpile": true,
+		"stockpiles": 1,
+		"weapon": ""
+	},
+	"effects": [],
+	"folder": "1b2d0ff582832faf",
+	"sort": 300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

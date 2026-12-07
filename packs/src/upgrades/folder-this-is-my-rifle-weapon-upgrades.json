@@ -1,0 +1,12 @@
+{
+	"_id": "52073b11294c3877",
+	"_key": "!folders!52073b11294c3877",
+	"name": "Weapon Upgrades",
+	"type": "Item",
+	"folder": "794e2836ba02899f",
+	"description": "",
+	"sorting": "a",
+	"sort": 100000,
+	"color": null,
+	"flags": {}
+}

@@ -1,0 +1,38 @@
+{
+	"_id": "9f7fac703d371684",
+	"_key": "!items!9f7fac703d371684",
+	"name": "50mm high explosive",
+	"type": "ammunition",
+	"img": "icons/weapons/ammunition/ammunition-bullet.webp",
+	"system": {
+		"description": "<p>The silent mortar's standard high-explosive bomb. It may be chosen as the mortar's first stockpile.</p>",
+		"source": "Bag Full of Guns: Dragon's Fury p10",
+		"caliber": 0,
+		"weight": 3.5,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "",
+		"streetValue": "R$225",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"availableFor": "any mortar",
+		"damage": "4d10 explosive",
+		"errorThreat": "—/20",
+		"qualities": "BLS (10 ft.)",
+		"cost": "1/—",
+		"firstStockpile": true,
+		"stockpiles": 1,
+		"weapon": ""
+	},
+	"effects": [],
+	"folder": "53dec09e31723c1d",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

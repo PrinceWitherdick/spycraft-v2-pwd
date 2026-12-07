@@ -1,0 +1,38 @@
+{
+	"_id": "32c787874b55064a",
+	"_key": "!items!32c787874b55064a",
+	"name": "38mm tear gas",
+	"type": "ammunition",
+	"img": "icons/weapons/ammunition/ammunition-bullet.webp",
+	"system": {
+		"description": "<p>A canister round for the 38mm riot guns that fills its blast area with 1 sample of basic blister poison (see Gas Spread and Dispersal). It may be chosen as a weapon's first stockpile.</p>",
+		"source": "Bag Full of Guns: Dragon's Fury p10",
+		"caliber": 0,
+		"weight": 0.5,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "",
+		"streetValue": "R$50",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"availableFor": "any grenade launcher",
+		"damage": "special",
+		"errorThreat": "—/—",
+		"qualities": "BLS (5 ft.)",
+		"cost": "2/—",
+		"firstStockpile": true,
+		"stockpiles": 1,
+		"weapon": ""
+	},
+	"effects": [],
+	"folder": "1b2d0ff582832faf",
+	"sort": 800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

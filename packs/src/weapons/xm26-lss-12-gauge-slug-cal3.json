@@ -1,0 +1,43 @@
+{
+	"_id": "aef71cb14321e8d2",
+	"_key": "!items!aef71cb14321e8d2",
+	"name": "XM26 LSS, 12 gauge slug",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-double-barrel.webp",
+	"system": {
+		"description": "<p>A bolt-operated, magazine-fed underbarrel shotgun descended from the Masterkey, first carried in Afghanistan by units breaching doors and firing less-lethal rounds at close quarters. Operators praise its smooth action and reliability.</p><p>It mounts under any M4, M16, SCAR or XM8, or takes its included stock and fires on its own; used standalone it gains the CLS quality, weighs 2 lbs. more and is treated as a pump-action shotgun for every rule.</p>",
+		"source": "Bag Full of Guns: This Is My Rifle p6",
+		"caliber": 3,
+		"weight": 3.5,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "2002",
+		"streetValue": "R$2,500",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "pumpActionShotgun",
+		"damage": "2d12",
+		"errorThreat": "1/19–20",
+		"ammo": "5M8",
+		"recoil": "16",
+		"range": "15 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "IMP, TKD, TRO",
+		"subCategory": "",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "edc3fb0c4943b946",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

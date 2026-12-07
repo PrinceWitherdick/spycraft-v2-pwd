@@ -1,0 +1,136 @@
+{
+	"_id": "42b7c9b518540651",
+	"_key": "!items!42b7c9b518540651",
+	"name": "H&K XM29 OICW, 20mm Grenade",
+	"type": "weapon",
+	"img": "icons/weapons/ammunition/ammunition-grenade.webp",
+	"system": {
+		"description": "<p>A famous mothballed prototype that stacks a semi-automatic 20mm grenade launcher on top of a short 5.56mm rifle, under one fire-control sight holding a ballistic computer, thermal optics, a 6× day/night scope and a laser range finder. Heavy, hugely expensive and never fielded, it remains a prize for anyone who wants a single weapon for every job.</p><p>Its two stat lines are one weapon and one pick: neither half can be requested alone, and neither can be fitted to or used with another weapon. The launcher is a grenade launcher for every rule (NSP: Tactical when fired directly, Indirect when fired indirectly), and its sights and fire control system together are a single optic upgrade. Separating the rifle module takes 4 full actions; on its own it gains the DST quality, its recoil rises to 14 and it weighs 5.5 lbs.</p>",
+		"source": "Bag Full of Guns: This Is My Rifle p5",
+		"caliber": 5,
+		"weight": 15.2,
+		"quantity": 1,
+		"complexity": "27/+1",
+		"year": "2000",
+		"streetValue": "R$12,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "grenadeLauncher",
+		"damage": "as ammo",
+		"errorThreat": "1–2/as ammo",
+		"ammo": "6M5",
+		"recoil": "15",
+		"range": "100 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "BLK, IMP, LUG, QKY, NFM (S), NSP (tactical/indirect), UPG (6x day/night sight, airburst fire control system, thermographic sight)",
+		"subCategory": "",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "upg-sightDayNight41x8x-1",
+				"kind": "effect",
+				"key": "operationSwitch",
+				"value": {
+					"to": "night",
+					"halves": 2
+				}
+			},
+			{
+				"id": "upg-sightDayNight41x8x-2",
+				"kind": "effect",
+				"key": "sights",
+				"value": [
+					"nightVision"
+				],
+				"when": {
+					"switched": true
+				}
+			},
+			{
+				"id": "upg-sightDayNight41x8x-3",
+				"kind": "effect",
+				"key": "ignoredIncrements",
+				"value": [
+					2,
+					4
+				],
+				"when": {
+					"item": true,
+					"aimed": true,
+					"switched": false
+				}
+			},
+			{
+				"id": "upg-sightDayNight41x8x-4",
+				"kind": "effect",
+				"key": "ignoredIncrements",
+				"value": [
+					2,
+					4
+				],
+				"when": {
+					"item": true,
+					"aimed": true,
+					"switched": true,
+					"light": [
+						"none",
+						"faint"
+					]
+				},
+				"text": "Night eyepiece working: faint light or darker"
+			},
+			{
+				"id": "upg-sightDayNight41x8x-5",
+				"kind": "note",
+				"scope": "attack",
+				"when": {
+					"item": true,
+					"switched": true,
+					"mapLight": false
+				},
+				"text": "Night vision sight: no low-light vision penalties while there's at least dim light; useless in twilight or brighter."
+			},
+			{
+				"id": "upg-airburstFireControlSystem-1",
+				"kind": "note",
+				"when": {
+					"item": true
+				},
+				"text": "Airburst fire control: spend a half action to range a target in sight, and the weapon's INA penalty on the next attack at it is halved (rounded up). Needed to fire airburst programmable ammunition."
+			},
+			{
+				"id": "upg-sightThermalNoMagnification-1",
+				"kind": "effect",
+				"key": "sights",
+				"value": [
+					"thermal"
+				]
+			},
+			{
+				"id": "upg-sightThermalNoMagnification-2",
+				"kind": "note",
+				"scope": "attack",
+				"when": {
+					"item": true,
+					"mapLight": false
+				},
+				"text": "Thermal sight: no darkness vision penalties against targets warmer than their surroundings (60°–120°), through no more than 2 in. of cover."
+			}
+		],
+		"rulesVersion": 1
+	},
+	"effects": [],
+	"folder": "47caecf0d60851a7",
+	"sort": 500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

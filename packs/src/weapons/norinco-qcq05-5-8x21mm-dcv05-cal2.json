@@ -1,0 +1,65 @@
+{
+	"_id": "a0ea6f0a34110e9d",
+	"_key": "!items!a0ea6f0a34110e9d",
+	"name": "NORINCO QCQ05, 5.8×21mm DCV05",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-submachine-drum-magazine.webp",
+	"system": {
+		"description": "<p>The light assault gun version of the QCW05, in two variants: one for the subsonic DCV05 cartridge and one for the standard DAP92 round. Neither is issued with a suppressor, though the QCW05's can be fitted.</p>",
+		"source": "Bag Full of Guns: Dragon's Fury p8",
+		"caliber": 2,
+		"weight": 4.8,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "2005",
+		"streetValue": "R$2,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "heavySmg",
+		"damage": "1d6+1 (subsonic)",
+		"errorThreat": "1–3/20",
+		"ammo": "50M4",
+		"recoil": "5",
+		"range": "30 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "DST, TBR, UPG (suppressor)",
+		"subCategory": "",
+		"upgrades": 2,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "upg-suppressorSmgFixed-1",
+				"kind": "effect",
+				"key": "suppressed",
+				"value": true
+			},
+			{
+				"id": "upg-suppressorSmgFixed-2",
+				"kind": "modifier",
+				"roll": "skill",
+				"value": -4,
+				"when": {
+					"check": [
+						"sleightOfHand.stashItemPerson",
+						"sneak.stashItemScenery"
+					]
+				},
+				"text": "Hiding a weapon with a suppressor attached (Notice and Search DCs −4)"
+			}
+		],
+		"rulesVersion": 1
+	},
+	"effects": [],
+	"folder": "b514caf20d5536fe",
+	"sort": 600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,68 @@
+{
+	"_id": "479c67940b8074dd",
+	"_key": "!items!479c67940b8074dd",
+	"name": "Advanced Crew Served Weapon, 25mm airburst",
+	"type": "weapon",
+	"img": "icons/weapons/guns/machine-gun-drum.webp",
+	"system": {
+		"description": "<p>A modular crew weapon meant to replace the M2HB heavy machine gun and the Mk. 19 automatic grenade launcher alike: in minutes it converts between a 25mm airburst autocannon (the XM307) and a .50 BMG heavy machine gun (the XM312), on an integral tripod with an airburst fire control system. Its two stat lines are its two configurations (MOD). Half the M2HB's rate of fire and a 25mm round nobody else uses have kept it to limited trials.</p>",
+		"source": "Bag Full of Guns: This Is My Gun p10",
+		"caliber": 5,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "2004",
+		"streetValue": "R$10,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "hmg",
+		"damage": "as ammo",
+		"errorThreat": "1–3/as ammo",
+		"ammo": "100B1",
+		"recoil": "6",
+		"range": "300 ft.",
+		"sizeHands": "M/2h",
+		"qualities": "DEP, MOD (10 min.), NFM (S/B), UPG (airburst fire control system, integral tripod)",
+		"subCategory": "",
+		"upgrades": 52,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "upg-airburstFireControlSystem-1",
+				"kind": "note",
+				"when": {
+					"item": true
+				},
+				"text": "Airburst fire control: spend a half action to range a target in sight, and the weapon's INA penalty on the next attack at it is halved (rounded up). Needed to fire airburst programmable ammunition."
+			},
+			{
+				"id": "upg-tripod-1",
+				"kind": "effect",
+				"key": "tripodBrace",
+				"value": true
+			},
+			{
+				"id": "upg-tripod-2",
+				"kind": "note",
+				"when": {
+					"item": true
+				},
+				"text": "Tripod: as a half action, count as Braced until you or the weapon moves."
+			}
+		],
+		"rulesVersion": 1
+	},
+	"effects": [],
+	"folder": "9e85742a9a42e0d6",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,52 @@
+{
+	"_id": "eade2e857e95cb48",
+	"_key": "!items!eade2e857e95cb48",
+	"name": "TDI KRISS XSMG, .45 ACP",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-submachine-drum-magazine.webp",
+	"system": {
+		"description": "<p>A .45 ACP submachine gun whose in-line barrel and downward-venting action tame recoil so well that it can be fired one-handed with fair accuracy, a strong candidate to take over from the MP5 as the standard American SMG. A two-round burst limiter (2RB) manages its very high cyclic rate, four rails take standard accessories, and its weak point is the small pistol magazine it inherits.</p>",
+		"source": "Bag Full of Guns: This Is My Gun p9",
+		"caliber": 3,
+		"weight": 4.2,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "2007",
+		"streetValue": "R$2,500",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "heavySmg",
+		"damage": "1d12",
+		"errorThreat": "1–3/19–20",
+		"ammo": "13M10 or 28M5",
+		"recoil": "6",
+		"range": "30 ft.",
+		"sizeHands": "T/1h",
+		"qualities": "2RB, CLS, DEP, NUL (3R, 1U), TKD, UPG (vertical foregrip)",
+		"subCategory": "",
+		"upgrades": 1,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "upg-verticalForegrip-1",
+				"kind": "effect",
+				"key": "recoilChange",
+				"value": -1
+			}
+		],
+		"rulesVersion": 1
+	},
+	"effects": [],
+	"folder": "2b73f5dd6b684211",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

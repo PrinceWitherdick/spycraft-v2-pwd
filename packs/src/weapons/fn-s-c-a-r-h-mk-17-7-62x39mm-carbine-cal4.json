@@ -1,0 +1,52 @@
+{
+	"_id": "d217c83612a9a32b",
+	"_key": "!items!d217c83612a9a32b",
+	"name": "FN S.C.A.R.-H (Mk. 17), 7.62×39mm, Carbine",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-worn-steel.webp",
+	"system": {
+		"description": "<p>The heavy SCAR rechambered for the AK-47's cartridge and magazines, so that a unit far from resupply can load what it captures. It keeps the family's modular three-barrel design: the standard, carbine and sniper lines are one weapon reconfigured under the MOD quality.</p>",
+		"source": "Bag Full of Guns: This Is My Rifle p5",
+		"caliber": 4,
+		"weight": 7.8,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "2006",
+		"streetValue": "R$4,250",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "assaultRifle",
+		"damage": "3d6",
+		"errorThreat": "1–2/20",
+		"ammo": "30M5",
+		"recoil": "13",
+		"range": "50 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "CLS, DEP, MOD (10 min.), RGD, UPG (vertical foregrip)",
+		"subCategory": "",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "upg-verticalForegrip-1",
+				"kind": "effect",
+				"key": "recoilChange",
+				"value": -1
+			}
+		],
+		"rulesVersion": 1
+	},
+	"effects": [],
+	"folder": "09116cf1e8227972",
+	"sort": 500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

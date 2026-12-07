@@ -27,12 +27,14 @@ import { GOALS, SITES, TURNING_POINTS, deriveOrganization } from "../module/rule
 import { STRATEGIES, findStrategy } from "../module/rules/conflict-strategies.js";
 import { CONFLICT_KEYS } from "../module/rules/conflicts.js";
 import { EXPECTED_PAGES, sourcePage } from "../module/rules/book-text.js";
+import { BOOK_LIST, EXPANSIONS, sourceBook } from "../module/rules/books.js";
 import { parsePrerequisites, referencedFeats } from "../module/rules/prerequisites.js";
 import { VEHICLE_QUALITIES, VEHICLE_WEAPON_TYPES, WEAPON_CATEGORIES, WEAPON_QUALITIES } from "../module/rules/weapons.js";
 import { VEHICLE_UPGRADE_EFFECTS } from "../module/rules/vehicle-upgrades.js";
 import { SYSTEM_ID, SYSTEM_PATH } from "../module/system-id.js";
 import { TEST_MACROS, TEST_MACRO_FLAG, TEST_MACRO_IMG } from "../module/test-macros.js";
-import { ROOT, readPack, systemFile } from "../scripts/files.js";
+import { ROOT, folderChain, readPack, systemFile } from "../scripts/files.js";
+import { escapeRegExp } from "../scripts/parse/text.js";
 import { PLACEHOLDER_CLASS_ICONS } from "../scripts/parse/documents.js";
 
 const { packs } = JSON.parse(readFileSync(join(ROOT, "system.json"), "utf8"));
@@ -76,7 +78,23 @@ describe("compendium sources", () => {
 	});
 
 	it("cite the book and page on every entry (OGL §8)", () => {
-		for (const { doc } of everyItem) expect(doc.system.source, doc.name).toMatch(/^Spycraft 2\.0 Rulebook p\d+$/);
+		const titles = BOOK_LIST.map((book) => escapeRegExp(book.title)).join("|");
+		const source = new RegExp(`^(?:${titles}) p\\d+$`);
+		for (const { doc } of everyItem) expect(doc.system.source, doc.name).toMatch(source);
+	});
+
+	it("hold each supplement's gear, cited within its pages, in a folder named for it", () => {
+		for (const book of EXPANSIONS) {
+			const own = everyItem.filter(({ doc }) => sourceBook(doc.system.source).key === book.key);
+			expect(own.length, book.title).toBeGreaterThan(0);
+			for (const { pack, doc } of own) {
+				expect(sourcePage(doc.system.source), doc.name).toBeLessThanOrEqual(book.pages);
+				// The folder it sits in, or one above that, is the book's.
+				const folders = new Map(documents[pack].filter((d) => d._key.startsWith("!folders!")).map((d) => [d._id, d]));
+				const names = folderChain(folders, doc.folder).map((folder) => folder.name);
+				expect(names, `${doc.name} in ${names.join(" / ")}`).toContain(book.short);
+			}
+		}
 	});
 
 	it("describe every entry", () => {
@@ -195,7 +213,8 @@ const unlistedQualities = (text, catalog) => unknownQualities(text, catalog).fil
 
 describe("gear (p213–323)", () => {
 	const gearItems = ["gear", "gadgets", "armor", "weapons", "vehicles", "upgrades"].flatMap((pack) => items(pack).map((doc) => ({ pack, doc })));
-	const count = (pack, type) => items(pack).filter((doc) => doc.type === type).length;
+	/** The rulebook's entries of a type; the supplements' are counted apart (module/rules/books.js). */
+	const count = (pack, type) => items(pack).filter((doc) => doc.type === type && sourceBook(doc.system.source).core).length;
 	/** The folders of what no pick buys: the Common Items and the trailers (M120). */
 	const unpicked = new Set(["gear", "vehicles"].flatMap((pack) => documents[pack])
 		.filter((doc) => doc._key.startsWith("!folders!") && ["Common Items", "Trailers"].includes(doc.name)).map((doc) => doc._id));

@@ -1,0 +1,52 @@
+{
+	"_id": "60c3280159341ff6",
+	"_key": "!items!60c3280159341ff6",
+	"name": "Changfeng CF05, 9mm P",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-submachine-drum-magazine.webp",
+	"system": {
+		"description": "<p>A polymer-bodied submachine gun fed from a helical magazine above the barrel, adopted by the People's Armed Police for Beijing's special police after it lost the army's trials to the QCW05, and fielded during the 2008 Olympics. It has no rails, a fixed foregrip and no provision for left-handed use, and its copied helical magazine and cheap polymers make it prone to jams and damage (UNR, FRG).</p>",
+		"source": "Bag Full of Guns: Dragon's Fury p8",
+		"caliber": 2,
+		"weight": 4.6,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "2005",
+		"streetValue": "R$1,150",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "heavySmg",
+		"damage": "1d10+1",
+		"errorThreat": "1–3/20",
+		"ammo": "50D3",
+		"recoil": "6",
+		"range": "30 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "CLS, FRG, NUL (0R), TBR, UNR, UPG (integral vertical foregrip)",
+		"subCategory": "",
+		"upgrades": 2,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "upg-verticalForegrip-1",
+				"kind": "effect",
+				"key": "recoilChange",
+				"value": -1
+			}
+		],
+		"rulesVersion": 1
+	},
+	"effects": [],
+	"folder": "b514caf20d5536fe",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

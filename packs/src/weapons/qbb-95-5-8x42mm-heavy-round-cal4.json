@@ -1,0 +1,60 @@
+{
+	"_id": "3c69e2959e0e51bf",
+	"_key": "!items!3c69e2959e0e51bf",
+	"name": "QBB-95, 5.8×42mm “heavy round”",
+	"type": "weapon",
+	"img": "icons/weapons/guns/machine-gun-drum.webp",
+	"system": {
+		"description": "<p>The squad automatic member of the 1995 light rifle family, sharing most of its parts with the QBZ-95 but carrying a longer, heavier barrel with a bipod and no foregrip; it cannot be converted into the rifle or back. First used during the 1997 Hong Kong handover, it is now preferred over every comparable weapon. It cannot be fired left-handed, tires the shooter in long use, and its drum magazine gets in the way of his arm (QKY).</p>",
+		"source": "Bag Full of Guns: Dragon's Fury p9",
+		"caliber": 4,
+		"weight": 8,
+		"quantity": 1,
+		"complexity": "27/+1",
+		"year": "1995",
+		"streetValue": "R$5,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "saw",
+		"damage": "3d6+1",
+		"errorThreat": "1–3/19–20",
+		"ammo": "30M6 or 80D2",
+		"recoil": "17",
+		"range": "150 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "QKY, UPG (bipod)",
+		"subCategory": "",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "upg-bipod-1",
+				"kind": "effect",
+				"key": "bipodBrace",
+				"value": true
+			},
+			{
+				"id": "upg-bipod-2",
+				"kind": "note",
+				"when": {
+					"item": true
+				},
+				"text": "Bipod: Brace as a free action while prone or with the bipod on a flat surface."
+			}
+		],
+		"rulesVersion": 1
+	},
+	"effects": [],
+	"folder": "14eefb3179145a00",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

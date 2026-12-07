@@ -1,0 +1,66 @@
+{
+	"_id": "55b97140f81ec55b",
+	"_key": "!items!55b97140f81ec55b",
+	"name": "NORINCO M99, .50 BMG",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-worn-steel.webp",
+	"system": {
+		"description": "<p>A little-known anti-materiel rifle of the Chinese army, gas-operated with a free-floating barrel and a conventional box magazine, firing the massive 12.7mm round at home and .50 BMG for export. Its accuracy is only fair by sniper standards, so it is aimed at vehicles and hard targets rather than people.</p>",
+		"source": "Bag Full of Guns: Dragon's Fury p8",
+		"caliber": 5,
+		"weight": 26,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "2003",
+		"streetValue": "R$6,600",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "semiAutoRifle",
+		"damage": "2d12+2 (AP 10)",
+		"errorThreat": "1–2/18–20",
+		"ammo": "5M6",
+		"recoil": "25",
+		"range": "300 ft.",
+		"sizeHands": "M/2h",
+		"qualities": "BLK, SLA, TKD, UPG (recoil pad, tripod)",
+		"subCategory": "",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "upg-recoilPad-1",
+				"kind": "effect",
+				"key": "recoilChange",
+				"value": -1
+			},
+			{
+				"id": "upg-tripod-1",
+				"kind": "effect",
+				"key": "tripodBrace",
+				"value": true
+			},
+			{
+				"id": "upg-tripod-2",
+				"kind": "note",
+				"when": {
+					"item": true
+				},
+				"text": "Tripod: as a half action, count as Braced until you or the weapon moves."
+			}
+		],
+		"rulesVersion": 1
+	},
+	"effects": [],
+	"folder": "3be499d61039d25f",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

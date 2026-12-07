@@ -1,0 +1,74 @@
+{
+	"_id": "29c9bce00b240057",
+	"_key": "!items!29c9bce00b240057",
+	"name": "KAC M110 Semi Automatic Sniper System, 7.62×51mm NATO",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-worn-steel.webp",
+	"system": {
+		"description": "<p>The Army's designation for the latest SR-25, the first privately developed 7.62mm rifle of its class the U.S. has adopted, issued as a complete kit with camouflaged frame, variable scope, bipod, maintenance kit and drag bag. Its removable suppressor keeps the muzzle velocity but is less effective than most: Notice and Search checks to hear it fire take only a –3 penalty, or –5 with subsonic ammunition.</p>",
+		"source": "Bag Full of Guns: This Is My Gun p9",
+		"caliber": 4,
+		"weight": 15,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "2006",
+		"streetValue": "R$2,800",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "semiAutoRifle",
+		"damage": "4d4+2",
+		"errorThreat": "1–2/19–20",
+		"ammo": "10M6 or 20M3",
+		"recoil": "12",
+		"range": "200 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "ACC, CMF, INS, UPG (10× telescopic sight, bipod)",
+		"subCategory": "",
+		"upgrades": 1,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "upg-sightTelescopic81x16x-1",
+				"kind": "effect",
+				"key": "ignoredIncrements",
+				"value": [
+					3,
+					5,
+					7
+				],
+				"when": {
+					"item": true,
+					"aimed": true
+				}
+			},
+			{
+				"id": "upg-bipod-1",
+				"kind": "effect",
+				"key": "bipodBrace",
+				"value": true
+			},
+			{
+				"id": "upg-bipod-2",
+				"kind": "note",
+				"when": {
+					"item": true
+				},
+				"text": "Bipod: Brace as a free action while prone or with the bipod on a flat surface."
+			}
+		],
+		"rulesVersion": 1
+	},
+	"effects": [],
+	"folder": "4502a630c80c1708",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

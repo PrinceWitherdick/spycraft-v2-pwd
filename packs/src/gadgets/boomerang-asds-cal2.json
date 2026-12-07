@@ -1,0 +1,47 @@
+{
+	"_id": "29ce3c728aa655be",
+	"_key": "!items!29ce3c728aa655be",
+	"name": "Boomerang ASDS",
+	"type": "mechanism",
+	"img": "icons/tools/tech/mouse-computer.webp",
+	"system": {
+		"description": "<p>A mast-mounted microphone array that times the shockwave of passing bullets and announces the shooter's clock direction, range and elevation within about a second, by voice and on a screen. It works from a vehicle at speed, ignores slammed doors, bumps and the user's own outgoing fire, and ties into remote weapon stations. Everyone within hearing adds its Power Rating to Notice/Awareness and Search/Perception checks to find a character who is shooting.</p>",
+		"source": "Bag Full of Guns: This Is My Gun p11",
+		"caliber": 2,
+		"weight": 20,
+		"quantity": 1,
+		"complexity": "35/+2",
+		"year": "2007",
+		"streetValue": "$10,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"reputation": "",
+		"reputationOnly": false,
+		"powerRating": "4",
+		"cap": "",
+		"range": "",
+		"sizeHands": "",
+		"battery": "",
+		"damageSave": "+6",
+		"housing": "",
+		"rules": [
+			{
+				"id": "boomerang-1",
+				"kind": "note",
+				"text": "Boomerang: the system's Power Rating is a bonus to Notice/Awareness and Search/Perception checks made to locate a character who is firing a weapon."
+			}
+		],
+		"rulesVersion": 1
+	},
+	"effects": [],
+	"folder": "792469ae8f92ffd5",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

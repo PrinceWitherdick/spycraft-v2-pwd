@@ -1,0 +1,41 @@
+{
+	"_id": "7642f61af4979b69",
+	"_key": "!items!7642f61af4979b69",
+	"name": "Dragon Skin vest",
+	"type": "armor",
+	"img": "icons/equipment/chest/breastplate-layered-steel-grey.webp",
+	"system": {
+		"description": "<p>A flexible vest of overlapping ceramic discs in an aramid cover, scale armor remade in modern materials, that moves far better than rigid plates and spreads its somewhat greater weight evenly. It has tested well enough for the Secret Service, private contractors and some SWAT units to adopt it, while the military's own classified tests remain disputed.</p>",
+		"source": "Bag Full of Guns: This Is My Gun p11",
+		"caliber": 4,
+		"weight": 11,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "2006",
+		"streetValue": "$3,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "armor",
+		"armorType": "P",
+		"damageReduction": "3/6",
+		"resistances": "",
+		"defensePenalty": "–3",
+		"armorCheckPenalty": "–1",
+		"speed": "",
+		"noticeDc": "10",
+		"upgrades": 0,
+		"traumaPlates": false,
+		"worn": false
+	},
+	"effects": [],
+	"folder": "8d1fa01a57e3e5d3",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,38 @@
+{
+	"_id": "a45381517667fbf4",
+	"_key": "!items!a45381517667fbf4",
+	"name": "35mm HE-DP",
+	"type": "ammunition",
+	"img": "icons/weapons/ammunition/ammunition-bullet.webp",
+	"system": {
+		"description": "<p>A dual-purpose 35mm grenade with a shaped charge for armor and a fragmenting case for people. It may be chosen as a weapon's first stockpile.</p>",
+		"source": "Bag Full of Guns: Dragon's Fury p10",
+		"caliber": 0,
+		"weight": 0.5,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "",
+		"streetValue": "R$50",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"availableFor": "any grenade launcher",
+		"damage": "4d6 explosive (AP 10)",
+		"errorThreat": "—/—",
+		"qualities": "BLS (10 ft.)",
+		"cost": "2/—",
+		"firstStockpile": true,
+		"stockpiles": 1,
+		"weapon": ""
+	},
+	"effects": [],
+	"folder": "1b2d0ff582832faf",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

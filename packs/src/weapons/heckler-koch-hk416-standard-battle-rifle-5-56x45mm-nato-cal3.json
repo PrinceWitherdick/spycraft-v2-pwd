@@ -1,0 +1,43 @@
+{
+	"_id": "f48e5d1e8df58a3c",
+	"_key": "!items!f48e5d1e8df58a3c",
+	"name": "Heckler & Koch HK416 Standard Battle Rifle, 5.56×45mm NATO",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-worn-steel.webp",
+	"system": {
+		"description": "<p>The long-barrelled HK416, with the same closed gas system, hardened bolt and rail system as the carbine and the same standard 5.56mm round, which gives it the coalition's ammunition stockpiles but does nothing about complaints over lethality. It takes any attachment made for the M4 or M16, including underbarrel grenade launchers and shotguns.</p>",
+		"source": "Bag Full of Guns: This Is My Gun p10",
+		"caliber": 3,
+		"weight": 8.5,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "2007",
+		"streetValue": "R$2,500",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "assaultRifle",
+		"damage": "4d4",
+		"errorThreat": "1–3/20",
+		"ammo": "20M8 or 30M5",
+		"recoil": "12",
+		"range": "125 ft.",
+		"sizeHands": "S/2H",
+		"qualities": "CLS, DEP, NUL (3R, 1U)",
+		"subCategory": "",
+		"upgrades": 1,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "fc8fd1c5e6973bbc",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

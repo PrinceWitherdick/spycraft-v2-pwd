@@ -1,0 +1,43 @@
+{
+	"_id": "a3137c825a1b12d3",
+	"_key": "!items!a3137c825a1b12d3",
+	"name": "NORINCO QSZ-92-5.8, 5.8×21mm DAP92-5.8",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-pistol-brown.webp",
+	"system": {
+		"description": "<p>The 5.8mm member of the pistol family, a personal defence weapon for officers, special-forces and airborne troops, nearly identical to the 9mm model outside but rebuilt inside for the DAP92 5.8×21mm round, which pierces body armor and light vehicles much as FN's 5.7mm does.</p>",
+		"source": "Bag Full of Guns: Dragon's Fury p7",
+		"caliber": 2,
+		"weight": 1.7,
+		"quantity": 1,
+		"complexity": "17/+0",
+		"year": "2001",
+		"streetValue": "R$1,100",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "servicePistol",
+		"damage": "1d12 (AP 2)",
+		"errorThreat": "1–2/20",
+		"ammo": "20M3",
+		"recoil": "16",
+		"range": "30 ft.",
+		"sizeHands": "T/1h",
+		"qualities": "DEP",
+		"subCategory": "",
+		"upgrades": 2,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "7e34ba6e25e6b8ef",
+	"sort": 300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

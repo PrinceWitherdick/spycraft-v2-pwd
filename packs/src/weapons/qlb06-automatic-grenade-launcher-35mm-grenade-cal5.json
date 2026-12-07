@@ -1,0 +1,78 @@
+{
+	"_id": "c60abc240e29ee99",
+	"_key": "!items!c60abc240e29ee99",
+	"name": "QLB06 Automatic Grenade Launcher, 35mm grenade",
+	"type": "weapon",
+	"img": "icons/weapons/ammunition/ammunition-grenade.webp",
+	"system": {
+		"description": "<p>A man-portable semi-automatic 35mm grenade launcher that looks like an oversized rifle, with a muzzle brake, folding bipod, rifle-style grip and trigger, sights on the carrying handle and a side rail for a scope. Gas impingement and a recoil buffer tame its kick; it feeds HE, HE-DP, HE-I and marking rounds from a drum, giving an infantry squad a direct-fire anti-materiel weapon that one trooper can work.</p>",
+		"source": "Bag Full of Guns: Dragon's Fury p9",
+		"caliber": 5,
+		"weight": 8,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "2006",
+		"streetValue": "R$9,500",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "grenadeLauncher",
+		"damage": "as ammo",
+		"errorThreat": "1–4/—",
+		"ammo": "4M3 or 6M2",
+		"recoil": "20",
+		"range": "80 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "INA (–12), NUL (1R), UPG (3× telescopic sight, bipod, muzzle brake)",
+		"subCategory": "",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "upg-sightTelescopic15x4x-1",
+				"kind": "effect",
+				"key": "ignoredIncrements",
+				"value": [
+					2
+				],
+				"when": {
+					"item": true,
+					"aimed": true
+				}
+			},
+			{
+				"id": "upg-bipod-1",
+				"kind": "effect",
+				"key": "bipodBrace",
+				"value": true
+			},
+			{
+				"id": "upg-bipod-2",
+				"kind": "note",
+				"when": {
+					"item": true
+				},
+				"text": "Bipod: Brace as a free action while prone or with the bipod on a flat surface."
+			},
+			{
+				"id": "upg-muzzleBrakeMachineGun-1",
+				"kind": "effect",
+				"key": "recoilChange",
+				"value": -2
+			}
+		],
+		"rulesVersion": 1
+	},
+	"effects": [],
+	"folder": "ca86ca96c8dd9269",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

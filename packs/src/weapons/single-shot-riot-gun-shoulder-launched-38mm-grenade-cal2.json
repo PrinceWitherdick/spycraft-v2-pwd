@@ -1,0 +1,43 @@
+{
+	"_id": "e8158ff2f911325b",
+	"_key": "!items!e8158ff2f911325b",
+	"name": "Single-Shot Riot Gun, Shoulder-Launched, 38mm grenade",
+	"type": "weapon",
+	"img": "icons/weapons/ammunition/ammunition-grenade.webp",
+	"system": {
+		"description": "<p>The long-barrelled, shoulder-fired form of the 38mm riot gun, a break-action smoothbore for low-velocity non-lethal riot rounds, carried by Chinese police and paramilitary troops.</p>",
+		"source": "Bag Full of Guns: Dragon's Fury p9",
+		"caliber": 2,
+		"weight": 6,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "1995",
+		"streetValue": "R$800",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "grenadeLauncher",
+		"damage": "as ammo",
+		"errorThreat": "1–2/—",
+		"ammo": "1S10",
+		"recoil": "",
+		"range": "30 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "INA (–10), SLD (2)",
+		"subCategory": "",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "b42b94707d868c48",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

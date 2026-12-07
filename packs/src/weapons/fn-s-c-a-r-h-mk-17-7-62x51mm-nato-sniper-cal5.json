@@ -1,0 +1,43 @@
+{
+	"_id": "15861ac946a92521",
+	"_key": "!items!15861ac946a92521",
+	"name": "FN S.C.A.R.-H (Mk. 17), 7.62×51mm NATO, Sniper",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-worn-steel.webp",
+	"system": {
+		"description": "<p>The heavy SCAR in the full-power NATO rifle cartridge, trading magazine capacity for a round that reaches further and hits harder than the SCAR-L's. Like its siblings it reconfigures among standard, carbine and sniper barrels in the field under the MOD quality.</p>",
+		"source": "Bag Full of Guns: This Is My Rifle p5",
+		"caliber": 5,
+		"weight": 9.2,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "2006",
+		"streetValue": "R$4,395",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "assaultRifle",
+		"damage": "4d4+2",
+		"errorThreat": "1–2/19–20",
+		"ammo": "20M7",
+		"recoil": "15",
+		"range": "175 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "CLS, DEP, MOD (10 min.), RGD, SPA",
+		"subCategory": "",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "47caecf0d60851a7",
+	"sort": 300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

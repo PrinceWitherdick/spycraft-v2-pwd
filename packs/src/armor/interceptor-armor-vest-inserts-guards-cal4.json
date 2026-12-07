@@ -1,0 +1,41 @@
+{
+	"_id": "eecc6b409348f7e4",
+	"_key": "!items!eecc6b409348f7e4",
+	"name": "Interceptor armor, vest + inserts + guards",
+	"type": "armor",
+	"img": "icons/equipment/chest/breastplate-layered-steel-grey.webp",
+	"system": {
+		"description": "<p>The full Interceptor: vest, plates, and the deltoid, axillary and side ballistic protectors added against bomb fragments, at a real cost in movement and ventilation in hot weather. It includes the camouflage pattern upgrade free of charge.</p>",
+		"source": "Bag Full of Guns: This Is My Gun p11",
+		"caliber": 4,
+		"weight": 25,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "2005",
+		"streetValue": "$3,785",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "armor",
+		"armorType": "F",
+		"damageReduction": "4/7",
+		"resistances": "EX4, FA4",
+		"defensePenalty": "–4",
+		"armorCheckPenalty": "–3",
+		"speed": "–10 ft.",
+		"noticeDc": "obvious",
+		"upgrades": 0,
+		"traumaPlates": false,
+		"worn": false
+	},
+	"effects": [],
+	"folder": "8d1fa01a57e3e5d3",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}
