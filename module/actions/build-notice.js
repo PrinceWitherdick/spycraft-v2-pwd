@@ -1,4 +1,4 @@
-import { appendControls, flagState, renderCard } from "../chat/cards.js";
+import { appendControls, flagState, postCard, renderCard, whisperTo } from "../chat/cards.js";
 import { t, warn } from "../i18n.js";
 import { SYSTEM_ID } from "../system-id.js";
 
@@ -18,14 +18,10 @@ export const BUILD_NOTICE_FLAG = "buildNotice";
  */
 export async function noticeBuild(actor) {
 	if (game.user.isGM) return null;
-	const ids = game.users.filter((user) => user.isGM).map((user) => user.id);
-	if (!ids.length) return null;
-	return ChatMessage.implementation.create({
-		speaker: { alias: game.user.name },
-		content: await renderCard("build-notice", { text: t("spycraft.builder.notice.card", { user: game.user.name, name: actor.name }) }),
-		whisper: ids,
-		flags: { [SYSTEM_ID]: { [BUILD_NOTICE_FLAG]: { actor: actor.uuid } } }
-	});
+	const whisper = whisperTo({ self: false });
+	if (!whisper.length) return null;
+	const content = await renderCard("build-notice", { text: t("spycraft.builder.notice.card", { user: game.user.name, name: actor.name }) });
+	return postCard(null, content, { mode: "gm", whisper, flags: { [BUILD_NOTICE_FLAG]: { actor: actor.uuid } } });
 }
 
 /**

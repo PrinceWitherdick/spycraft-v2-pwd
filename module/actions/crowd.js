@@ -3,6 +3,7 @@ import { flagState, flaggedMessages, onCardClick, postCard, renderCard } from ".
 import { t, warn } from "../i18n.js";
 import { cardOutcome } from "../rules/check-card.js";
 import { NPC_HEALTH_MODES, attacksTogether, groupCounts, groupRow, healthWord, nearestSeen, showsWord } from "../rules/crowd.js";
+import { SETTINGS, getSetting } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { shotsLabel, tracksAmmo } from "./ammo.js";
 import { rollAttack, weaponSlots, weaponsOf } from "./attack.js";
@@ -16,9 +17,6 @@ import { perceivesToken } from "./senses.js";
  * standard NPCs marked defeated as they drop, how hurt an NPC looks to the players, and the readied weapon's shots.
  * Group Initiative by kind and passing over those who can't act are in module/documents/combat.js.
  */
-
-/** The world setting for how much of an NPC's health players see (Q2, answered: the word). */
-const NPC_HEALTH_SETTING = "npcHealth";
 
 /** A group attack card's flag: its id, title and members' attack cards. */
 const GROUP_FLAG = "groupAttack";
@@ -34,7 +32,7 @@ const OPENED = new Set();
 
 /** @returns {"none"|"word"|"bars"} */
 export function npcHealthMode() {
-	const mode = game.settings.get(SYSTEM_ID, NPC_HEALTH_SETTING);
+	const mode = getSetting(SETTINGS.npcHealth);
 	return NPC_HEALTH_MODES.includes(mode) ? mode : "word";
 }
 
@@ -412,7 +410,8 @@ function addHudButton(hud, html) {
 
 /** Called during init, after the conditions set the token class. */
 export function registerCrowd() {
-	game.settings.register(SYSTEM_ID, NPC_HEALTH_SETTING, {
+	// How much of an NPC's health players see (Q2, answered: the word).
+	game.settings.register(SYSTEM_ID, SETTINGS.npcHealth, {
 		name: "spycraft.settings.npcHealth.name",
 		hint: "spycraft.settings.npcHealth.hint",
 		scope: "world",

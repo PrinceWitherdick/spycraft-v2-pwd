@@ -146,8 +146,9 @@ function foundryDice() {
 }
 
 /**
- * Post a damage report.
- * @param {Actor} actor
+ * Post a damage report: one hit's, or one for several silent hits gathered by their caller, such as a blast's standard
+ * NPCs (M152), with what each changed for the GC's Undo.
+ * @param {Actor|null} actor Who speaks it; null for the GC.
  * @param {object} report
  * @param {string} report.title
  * @param {string} [report.reason]
@@ -157,7 +158,7 @@ function foundryDice() {
  * @param {boolean} [report.settling] A damage card's apply still has steps to run on the report (settleReport).
  * @returns {Promise<ChatMessage|null>}
  */
-async function postReport(actor, { title, reason = "", lines, rolls = [], undo = null, settling = false }) {
+export async function postHitReport(actor, { title, reason = "", lines, rolls = [], undo = null, settling = false }) {
 	if (!lines.length) return null;
 	const content = await renderCard("damage-report", { title, reason, lines });
 	// What the hits changed, for the GC's Undo (M152; module/actions/hit-undo.js), with the words to draw it struck through.
@@ -167,24 +168,13 @@ async function postReport(actor, { title, reason = "", lines, rolls = [], undo =
 }
 
 /**
- * Post one report for several silent hits gathered by their caller, such as a blast's standard NPCs (M152), with what
- * each changed for the GC's Undo.
- * @param {Actor|null} actor Who speaks it; null for the GC.
- * @param {{title: string, reason?: string, lines: string[], rolls?: Roll[], undo?: object[]}} report
- * @returns {Promise<ChatMessage|null>}
- */
-export function postHitReport(actor, report) {
-	return postReport(actor, report);
-}
-
-/**
  * Report what a hit did: posted, or for a silent hit kept in its caller's report, if it gave one.
  * @param {Actor} actor
  * @param {{title: string, reason?: string, lines: string[], rolls?: Roll[]}} entry
  * @param {{silent?: boolean, report?: HitReport|null}} hit
  */
 async function tell(actor, entry, { silent = false, report = null } = {}) {
-	if (!silent) return postReport(actor, entry);
+	if (!silent) return postHitReport(actor, entry);
 	report?.lines.push(...entry.lines);
 	report?.rolls.push(...(entry.rolls ?? []));
 	if (entry.undo && report?.undo) report.undo.push(entry.undo);
@@ -686,7 +676,7 @@ async function resolveSave(message, state) {
 			await SAVE_CONSEQUENCES.get(consequence.type)?.(actor, consequence, { success: outcome.success === true, margin, message, lines, rolls });
 	}
 	await commitCheckChange(message, { type: "resolve" });
-	await postReport(actor, { title: actor.name, lines, rolls });
+	await postHitReport(actor, { title: actor.name, lines, rolls });
 }
 
 /** Called during init. */

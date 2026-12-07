@@ -420,14 +420,23 @@ function aimReach(area) {
 }
 
 /**
+ * Damage dice at their highest roll.
+ * @param {string|null|undefined} formula
+ * @param {*} fallback What's given when there are no dice, or they don't parse.
+ * @returns {Promise<number|*>}
+ */
+export async function maxRoll(formula, fallback) {
+	return formula && Roll.validate(formula) ? (await new Roll(formula).evaluate({ maximize: true })).total : fallback;
+}
+
+/**
  * The last ring a blast could reach, at its dice's highest roll (p345).
  * @param {string} formula The damage dice.
  * @returns {Promise<number>}
  */
 async function aimRings(formula) {
-	if (!formula || !Roll.validate(formula)) return 0;
-	const most = (await new Roll(formula).evaluate({ maximize: true })).total;
-	return Math.max(0, blastRings(Math.max(0, most)));
+	const most = await maxRoll(formula, null);
+	return most == null ? 0 : Math.max(0, blastRings(Math.max(0, most)));
 }
 
 /**
@@ -844,9 +853,10 @@ export async function placeArea({
 	let full = Math.max(0, Math.trunc(amount));
 	const excluded = [...spare];
 	const wholeRings = Math.max(1, Math.trunc(fullRings) || 1);
+	// The dice at their highest, read once: what a smotherer takes, and what the map shows.
+	const most = await maxRoll(damage?.formula, null);
 	if (options.smother && smotherer) {
-		const maximum = (await new Roll(damage.formula).evaluate({ maximize: true })).total;
-		const smothering = smothered({ maximum, rolled: full, con: smotherer.actor.system.attributes?.con?.value ?? 10 });
+		const smothering = smothered({ maximum: most ?? full, rolled: full, con: smotherer.actor.system.attributes?.con?.value ?? 10 });
 		await applyDamage(smotherer.actor, {
 			amounts: [smothering.smothering], types: damage.types, ap: damage.ap ?? null, against: "ranged", blast: true,
 			reason: t("spycraft.area.smothering", { name }), source: `${source || "blast"}-smother`
@@ -864,7 +874,7 @@ export async function placeArea({
 	// What the map shows as it goes down (module/actions/effects.js): by its look, and by its dice at their highest, so
 	// a pipe bomb and a satchel charge differ in more than their radius.
 	const types = area.kind === "cluster" ? [...CLUSTER.types] : damage.types ?? [];
-	const maximum = damage?.formula && Roll.validate(damage.formula) ? (await new Roll(damage.formula).evaluate({ maximize: true })).total : full;
+	const maximum = most ?? full;
 	const effect = (look) => ({ [EFFECT_FLAG]: { look, maximum: Math.max(full, maximum), ...(effectKind ? { kind: effectKind } : {}) } });
 
 	let regionUuid;

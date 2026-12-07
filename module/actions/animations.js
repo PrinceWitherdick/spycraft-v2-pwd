@@ -30,6 +30,34 @@ const SYSTEM_WORKFLOW = `${SYSTEM_ID}Workflow`;
 /** The most rounds a burst or Autofire animates; more only stretches the animation out. */
 const MAX_ROUNDS = 6;
 
+/**
+ * The rounds a burst or Autofire shows, at most MAX_ROUNDS.
+ * @param {number} rounds Rounds fired at each target.
+ * @param {*} single What's shown for a single round.
+ * @returns {number|*}
+ */
+const shownRounds = (rounds, single) => (rounds > 1 ? Math.min(rounds, MAX_ROUNDS) : single);
+
+/**
+ * Reach past the first square, in grid squares.
+ * @param {number} reach In feet.
+ * @returns {number}
+ */
+const reachSquares = (reach) => Math.max(0, reach - SQUARE_FEET) / (canvas.dimensions?.distance || SQUARE_FEET);
+
+/**
+ * Wait for any Dice So Nice roll on a card to land. Dice that can't be waited for aren't.
+ * @param {ChatMessage|null} message
+ * @returns {Promise<void>}
+ */
+async function afterDice(message) {
+	try {
+		if (message?.rolls.length) await diceSoNice()?.waitFor3DAnimationByMessageID?.(message.id);
+	} catch {
+		// The animation doesn't wait for dice that can't be waited for.
+	}
+}
+
 /** @returns {object|null} A-A's API, while the module is active. */
 function animations() {
 	return game.modules.get(MODULE)?.active ? globalThis.AutomatedAnimations ?? null : null;
@@ -65,7 +93,7 @@ function playExtras(source, targets, hit, { base, kind, round }, { rounds, suppr
 	const extras = attackExtras(base, { suppressed });
 	const options = EFFECT_ROWS[kind]?.options ?? {};
 	// A burst's rounds, or a machine gun's own three; a shotgun's spread of shot or a flechette round is one.
-	const shown = { rounds: rounds > 1 ? Math.min(rounds, MAX_ROUNDS) : EFFECT_ROWS[kind]?.spread ? 1 : options.repeat ?? 1, spacing: options.repeatDelay ?? 250 };
+	const shown = { rounds: shownRounds(rounds, EFFECT_ROWS[kind]?.spread ? 1 : options.repeat ?? 1), spacing: options.repeatDelay ?? 250 };
 	const strike = "impact" in round ? round.impact : extras.impact;
 	if (extras.flash) void flash(source, targets, shown);
 	if (strike) void impact(hit, strike, shown);
@@ -94,10 +122,9 @@ function playOwn(source, targets, hit, kind, { rounds, reach }) {
 	if (!look || !targets.length) return;
 	const { repeat = 1, repeatDelay: spacing = 250, size = 1 } = look.options;
 	if (look.menu === "range") {
-		void fire(source, targets, look.path, { hits: hit, rounds: rounds > 1 ? Math.min(rounds, MAX_ROUNDS) : repeat, spacing, look: look.options });
+		void fire(source, targets, look.path, { hits: hit, rounds: shownRounds(rounds, repeat), spacing, look: look.options });
 	} else if (look.menu === "melee") {
-		const squares = Math.max(0, reach - SQUARE_FEET) / (canvas.dimensions?.distance || SQUARE_FEET);
-		void swing(source, targets, look.path, { hits: hit, reach: squares, thrownPath: look.thrownPath, rounds: repeat, spacing, size });
+		void swing(source, targets, look.path, { hits: hit, reach: reachSquares(reach), thrownPath: look.thrownPath, rounds: repeat, spacing, size });
 	} else {
 		// With no target, a look that isn't the target's own plays on the attacker.
 		void onToken(look.options?.playOn === "target" || targets.length ? targets : [source], look.path, size);
@@ -126,11 +153,7 @@ async function play(actor, weapon, targets, { message = null, rounds = 1, reach 
 	const api = animations();
 	const source = placedToken(actor);
 	if (!source || (!api && !effectsReady())) return;
-	try {
-		if (message?.rolls.length) await diceSoNice()?.waitFor3DAnimationByMessageID?.(message.id);
-	} catch {
-		// The animation doesn't wait for dice that can't be waited for.
-	}
+	await afterDice(message);
 	const hit = hits ? targets.filter((token) => hits.includes(token.actor?.uuid)) : targets;
 	// An unarmed attack has no weapon to read.
 	const system = weapon ? weapon.system ?? {} : null;
@@ -156,9 +179,8 @@ async function play(actor, weapon, targets, { message = null, rounds = 1, reach 
 			// After the weapon's own name: the round's entry, then the kind's.
 			extraNames: animationNames(system, { shot, ammo }),
 			// A-A reads a count of 1 as none, and falls back to the entry's own repeat (a machine gun's 3).
-			...(rounds > 1 ? { overrideRepeat: Math.min(rounds, MAX_ROUNDS) } : {}),
-			// Reach past the first square, in grid squares.
-			reach: Math.max(0, reach - SQUARE_FEET) / (canvas.dimensions?.distance || SQUARE_FEET),
+			...(rounds > 1 ? { overrideRepeat: shownRounds(rounds) } : {}),
+			reach: reachSquares(reach),
 			[SYSTEM_WORKFLOW]: true
 		});
 	} catch (error) {
@@ -228,11 +250,7 @@ const projectileOf = (weapon) => projectilePath(weaponKind(weapon?.system ?? nul
 async function flyTo(actor, weapon, points, message) {
 	const source = placedToken(actor);
 	if (!source || !points.length) return;
-	try {
-		if (message?.rolls.length) await diceSoNice()?.waitFor3DAnimationByMessageID?.(message.id);
-	} catch {
-		// The animation doesn't wait for dice that can't be waited for.
-	}
+	await afterDice(message);
 	await projectile(source.center, points, projectileOf(weapon));
 }
 

@@ -287,10 +287,16 @@ export function estimateTargets(actor, from, targets) {
  * @param {Item|null} weapon Null for unarmed.
  * @param {{token: Token, actor: Actor}} target
  * @param {Token} from The attacker's token.
+ * @param {object} [known] What the attack's roll has already read, so it isn't read again.
+ * @param {import("./attack/situation.js").TargetSituation} [known.situation] The target's, from the attacker's token.
+ * @param {object} [known.roller] rollerContext(actor).
+ * @param {object[]} [known.rules] actorRules(actor).
  * @returns {(choices?: AttackChoices) => import("../rules/targeting.js").AttackEstimate}
  */
-export function attackEstimator(actor, weapon, target, from) {
-	const situation = targetSituation(actor, target, from, { inCqb: flanksInCqb(actor), holders: cachedHolders() });
-	const shared = { situation, roller: rollerContext(actor), standing: attackerStanding(actor), sights: sightsOf(actor, weapon), rules: actorRules(actor) };
+export function attackEstimator(actor, weapon, target, from, { situation, roller, rules } = {}) {
+	const shared = {
+		situation: situation ?? targetSituation(actor, target, from, { inCqb: flanksInCqb(actor), holders: cachedHolders() }),
+		roller: roller ?? rollerContext(actor), standing: attackerStanding(actor), sights: sightsOf(actor, weapon), rules: rules ?? actorRules(actor)
+	};
 	return (choices = {}) => estimateAttack(actor, weapon, target, { ...shared, choices });
 }

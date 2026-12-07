@@ -640,7 +640,10 @@ export async function rollAttack(actor, {
 			});
 			// The read-out and the Advanced fold (M185), wired last so the fields above react first.
 			// A club or shield bash is no Standard Attack with the weapon fired, so it has no estimate.
-			wireAttackDialog(root, dialog, { actor, weapon: way === "fire" && !bash ? weapon : undefined, target, from, tradeoffs });
+			wireAttackDialog(root, dialog, {
+				actor, weapon: way === "fire" && !bash ? weapon : undefined, target, from, tradeoffs,
+				known: { situation, roller, rules: dialogRules }
+			});
 		}
 	});
 	if (!form) return null;
@@ -1323,9 +1326,10 @@ export async function rollAttack(actor, {
 			const again = await new Roll("1d20").evaluate();
 			// A Hurricane Kick at another opponent meets their own Defense, cover and critical range (p188; M74).
 			const aimedAt = kickTargets?.[extra - 1];
-			const elsewhere = aimedAt && aimedAt.actor !== target?.actor ? kickAt(aimedAt) : { attack: { ...card.attack, fired: null } };
+			const another = Boolean(aimedAt) && aimedAt.actor !== target?.actor;
+			const elsewhere = another ? kickAt(aimedAt) : { attack: { ...card.attack, fired: null } };
 			const extraCard = await postCheckCard(actor, { ...card, ruleUses: undefined, ...elsewhere, natural: again.total }, again);
-			extraCards.push({ message: extraCard, token: aimedAt && aimedAt.actor !== target?.actor ? aimedAt.token : target?.token });
+			extraCards.push({ message: extraCard, token: another ? aimedAt.token : target?.token });
 		}
 	}
 	// Any error with an improvised weapon destroys it (p349).

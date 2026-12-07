@@ -25,9 +25,10 @@ const TYPED = ["unnamed"];
  * @param {Item|null|undefined} weapon Null unarmed; undefined for an attack the estimate doesn't make (a club, a bash).
  * @param {{token: Token, actor: Actor}|null} target
  * @param {Token|null} from
+ * @param {object} [known] What the attack's roll has already read (attackEstimator's).
  * @returns {((choices: import("./attack-estimate.js").AttackChoices) => import("../rules/targeting.js").AttackEstimate|null)|null}
  */
-function estimatorFor(actor, weapon, target, from) {
+function estimatorFor(actor, weapon, target, from, known) {
 	if (weapon === undefined || !target?.token || !from || (weapon && !carriedWeapons(actor).includes(weapon))) return null;
 	let estimate = null;
 	let last = { key: null, value: null };
@@ -37,7 +38,7 @@ function estimatorFor(actor, weapon, target, from) {
 		if (key === last.key) return last.value;
 		let value = null;
 		try {
-			estimate ??= attackEstimator(actor, weapon, target, from);
+			estimate ??= attackEstimator(actor, weapon, target, from, known);
 			value = estimate(choices);
 		} catch (err) {
 			console.warn("Spycraft | the attack dialog's estimate", err);
@@ -90,10 +91,11 @@ function dialogChoices(field, tradeoffs) {
  * @param {{token: Token, actor: Actor}|null} input.target
  * @param {Token|null} input.from The attacker's token.
  * @param {object[]} [input.tradeoffs] The dialog's trade-offs, as rollAttack lists them.
+ * @param {object} [input.known] What rollAttack has already read: the target's situation, the roller and the rules.
  */
-export function wireAttackDialog(root, dialog, { actor, weapon, target, from, tradeoffs = [] }) {
+export function wireAttackDialog(root, dialog, { actor, weapon, target, from, tradeoffs = [], known }) {
 	if (!root?.isConnected) return;
-	const estimator = estimatorFor(actor, weapon, target, from);
+	const estimator = estimatorFor(actor, weapon, target, from, known);
 	const field = (name) => root.querySelector(`[name="${name}"]`);
 	const startCover = field("cover")?.value ?? null;
 	const showDefense = showsDefense();

@@ -294,7 +294,7 @@ export async function recordAttack(actor, time, { untrained = null, action = nul
 	const charged = doubled ? doubledTime(time) : await actionTimeFor(actor, action, time, { weapon });
 	const spent = actionUpdate(combatant, charged);
 	const update = {
-		...spent, ...(system.attacked ? {} : { "system.attacked": true }), ...also,
+		...spent, ...exertionUpdate(combatant, "attack"), ...also,
 		...(multitasked ? { [`flags.${SYSTEM_ID}.${PILOT_MULTITASK_FLAG}`]: combatant.combat.round } : {})
 	};
 	if (untrained && !system.untrained.has(untrained)) update["system.untrained"] = [...system.untrained, untrained];

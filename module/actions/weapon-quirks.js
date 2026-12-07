@@ -11,6 +11,7 @@ import { button, registerGearPlay } from "../sheets/gear-play.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { postResult } from "./check-results.js";
 import { combatantOf, shotClock, spendInFight } from "./initiative.js";
+import { maxRoll } from "./area.js";
 import { readyToUse } from "./readiness.js";
 import { destroyedUpdate } from "./repair.js";
 import { registerItemDefense } from "./item-defense.js";
@@ -167,7 +168,7 @@ export async function duckbillMisfire(actor, weapon, profile) {
 		// The round's own damage when it prints one, otherwise the gun's.
 		const own = parseDamage(profile.damage ?? "");
 		const formula = own.formula && !own.modifier ? own.formula : parseDamage(weapon.system.damageText ?? weapon.system.damage ?? "").formula;
-		const most = formula && Roll.validate(formula) ? (await new Roll(formula).evaluate({ maximize: true })).total : 0;
+		const most = await maxRoll(formula, 0);
 		const { damageCarriedItem } = await import("./item-damage.js");
 		const saved = await damageCarriedItem(weapon, most);
 		if (saved.failures) await weapon.update({ "system.failedSaves": (weapon.system.failedSaves ?? 0) + saved.failures });

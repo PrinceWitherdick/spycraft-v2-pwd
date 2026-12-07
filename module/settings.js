@@ -81,6 +81,8 @@ export const SETTINGS = Object.freeze({
 	newAgentMacroSeeded: "newAgentMacroSeeded",
 	// The GC's campaign setup, {done, organization, campaign} (module/actions/campaign-setup.js).
 	campaignSetup: "campaignSetup",
+	// What players see of an NPC's health: none, a word or bars (module/actions/crowd.js, which registers it).
+	npcHealth: "npcHealth",
 	// The test macros the world has been given, by key (module/test-macros.js).
 	testMacrosSeeded: "testMacrosSeeded",
 	// Set once the world's agents have had their tokens linked (module/actions/link-agents.js).

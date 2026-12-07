@@ -620,11 +620,12 @@ export function registerConditionPlay() {
 		// Rage, fixation and fear end with the scene (p343–344).
 		const calmed = await endSceneConditions(actors);
 		if (calmed.length) await postNote(null, t("spycraft.conditions.play.sceneEnds", { names: calmed.join(", ") }), { mode: "gm" });
-		// So do the statuses that last a scene, such as a Cheap Shot's weakness (p357). An actor may be listed once per token.
-		for (const actor of new Set(actors)) {
+		// So do the statuses that last a scene, such as a Cheap Shot's weakness (p357). An actor may be listed once per token;
+		// each actor's removals queue on their own (removeStatuses), so the actors go together.
+		await Promise.all([...new Set(actors)].map((actor) => {
 			const held = SCENE_END_STATUSES.filter((id) => actor.statuses?.has(id));
-			if (held.length) await removeStatuses(actor, held);
-		}
+			return held.length ? removeStatuses(actor, held) : null;
+		}));
 	}, { order: SCENE_END_ORDER.conditions });
 	Hooks.on("createActiveEffect", (effect) => {
 		offerCalming(effect).catch((error) => console.error(error));

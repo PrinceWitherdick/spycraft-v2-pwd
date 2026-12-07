@@ -1,4 +1,4 @@
-import { appendControls, flagState, flaggedMessages, postNote } from "../chat/cards.js";
+import { appendControls, flagState, flaggedMessages, postNote, postNotes } from "../chat/cards.js";
 import { t, warn } from "../i18n.js";
 import { onceAtATime } from "../queries.js";
 import {
@@ -367,11 +367,11 @@ async function crowdRoundStarts(combat, changed) {
 			byCard.set(entry.card, list);
 		}
 	}
-	for (const { entry, names } of byCard.values()) {
-		await postNote(null, t("spycraft.classAbilities.crowdControl.follow", { name: entry.byName, names: [...new Set(names)].join(", "), order: entry.text }), {
-			mode: "gm", flags: { [CROWD_ROUND]: { combat: combat.id, round: combat.round } }
-		});
-	}
+	await postNotes([...byCard.values()].map(({ entry, names }) => ({
+		actor: null,
+		text: t("spycraft.classAbilities.crowdControl.follow", { name: entry.byName, names: [...new Set(names)].join(", "), order: entry.text }),
+		options: { mode: "gm", flags: { [CROWD_ROUND]: { combat: combat.id, round: combat.round } } }
+	})));
 }
 
 /* -------------------------------------------- */
