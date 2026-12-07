@@ -1,9 +1,14 @@
 <div class="spycraft-book-import-dialog">
+	{{#if core}}
 	<p>{{localize "spycraft.importer.choose" pages=pages}}</p>
 	<p class="hint">{{localize "spycraft.importer.private"}}</p>
+	{{else}}
+	<p>{{localize "spycraft.importer.chooseBook" title=title pages=pages}}</p>
+	<p class="hint">{{localize "spycraft.importer.privateBook"}}</p>
+	{{/if}}
 	<p class="hint">{{localize "spycraft.importer.served" folder=folder}}</p>
 	<div class="form-group">
-		<label for="spycraft-book-pdf">{{localize "spycraft.importer.pdf"}}</label>
+		<label for="spycraft-book-pdf">{{#if core}}{{localize "spycraft.importer.pdf"}}{{else}}{{localize "spycraft.importer.pdfBook"}}{{/if}}</label>
 		<div class="form-fields"><input id="spycraft-book-pdf" type="file" name="pdf" accept="application/pdf,.pdf"></div>
 	</div>
 </div>

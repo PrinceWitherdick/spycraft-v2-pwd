@@ -1,24 +1,48 @@
-{{!-- The Rulebook Importer (module/importer/BookImportApp.js): what it does, whether this world has the book's text,
-      where that's saved and who can fetch it, and the buttons. Styled with the Rulebook Setup window in gc-toolkit.css. --}}
+{{!-- The Rulebook Importer (module/importer/BookImportApp.js): what it does, whether this world has the rulebook's text,
+      where that's saved and who can fetch it, and the buttons; then each supplement (module/rules/books.js) with its own
+      status and buttons. Styled with the Rulebook Setup window in gc-toolkit.css. --}}
 <div class="spycraft-page">
 	<p>{{localize "spycraft.importer.intro"}}</p>
-	{{#if path}}
-	<div class="spycraft-book-import__status spycraft-book-import__status--have" role="status">
-		<p><strong>{{localize "spycraft.importer.have" count=count}}</strong></p>
-		<p class="spycraft-book-import__pictures">{{localize "spycraft.importer.picturesHave" count=pictures total=picturesTotal}}</p>
-		{{#if picturesMissing}}<p class="spycraft-hint spycraft-book-import__pictures-hint">{{localize "spycraft.importer.picturesAgain"}}</p>{{/if}}
-		<p class="spycraft-hint">{{localize "spycraft.importer.savedAt"}} <code>{{path}}</code></p>
-	</div>
-	{{else}}
-	<div class="spycraft-book-import__status" role="status">
-		<p class="spycraft-placeholder">{{localize "spycraft.importer.none"}}</p>
-	</div>
-	{{/if}}
-	<p class="spycraft-hint">{{localize "spycraft.importer.served" folder=folder}}</p>
-	{{#if canImport}}
-	<footer class="form-footer">
-		{{#if path}}<button type="button" data-action="forget"><i class="fa-solid fa-eraser" inert></i> {{localize "spycraft.importer.forget"}}</button>{{/if}}
-		<button type="button" data-action="import"><i class="fa-solid fa-file-import" inert></i> {{localize "spycraft.importer.start"}}</button>
-	</footer>
-	{{/if}}
+	<section class="spycraft-book-import__book spycraft-book-import__book--rulebook">
+		{{#if path}}
+		<div class="spycraft-book-import__status spycraft-book-import__status--have" role="status">
+			<p><strong>{{localize "spycraft.importer.have" count=count}}</strong></p>
+			<p class="spycraft-book-import__pictures">{{localize "spycraft.importer.picturesHave" count=pictures total=picturesTotal}}</p>
+			{{#if picturesMissing}}<p class="spycraft-hint spycraft-book-import__pictures-hint">{{localize "spycraft.importer.picturesAgain"}}</p>{{/if}}
+			<p class="spycraft-hint">{{localize "spycraft.importer.savedAt"}} <code>{{path}}</code></p>
+		</div>
+		{{else}}
+		<div class="spycraft-book-import__status" role="status">
+			<p class="spycraft-placeholder">{{localize "spycraft.importer.none"}}</p>
+		</div>
+		{{/if}}
+		<p class="spycraft-hint">{{localize "spycraft.importer.served" folder=folder}}</p>
+		{{#if canImport}}
+		<footer class="form-footer">
+			{{#if path}}<button type="button" data-action="forget" data-book="rulebook"><i class="fa-solid fa-eraser" inert></i> {{localize "spycraft.importer.forget"}}</button>{{/if}}
+			<button type="button" data-action="import" data-book="rulebook"><i class="fa-solid fa-file-import" inert></i> {{localize "spycraft.importer.start"}}</button>
+		</footer>
+		{{/if}}
+	</section>
+	<h3 class="spycraft-book-import__heading">{{localize "spycraft.importer.supplements"}}</h3>
+	<p class="spycraft-hint">{{localize "spycraft.importer.supplementsIntro"}}</p>
+	{{#each supplements}}
+	<section class="spycraft-book-import__book" data-book="{{key}}">
+		<div class="spycraft-book-import__status{{#if path}} spycraft-book-import__status--have{{/if}}" role="status">
+			<p><strong>{{title}}</strong></p>
+			{{#if path}}
+			<p>{{localize "spycraft.importer.bookHave" count=count}}</p>
+			<p class="spycraft-hint">{{localize "spycraft.importer.savedAt"}} <code>{{path}}</code></p>
+			{{else}}
+			<p class="spycraft-placeholder">{{localize "spycraft.importer.bookNone" pages=pages}}</p>
+			{{/if}}
+		</div>
+		{{#if ../canImport}}
+		<footer class="form-footer">
+			{{#if path}}<button type="button" data-action="forget" data-book="{{key}}"><i class="fa-solid fa-eraser" inert></i> {{localize "spycraft.importer.forget"}}</button>{{/if}}
+			<button type="button" data-action="import" data-book="{{key}}"><i class="fa-solid fa-file-import" inert></i> {{localize "spycraft.importer.startBook"}}</button>
+		</footer>
+		{{/if}}
+	</section>
+	{{/each}}
 </div>

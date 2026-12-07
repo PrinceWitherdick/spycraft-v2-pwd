@@ -1,27 +1,32 @@
-{{!-- Where the GM points the world at their copy of the rulebook; see module/rulebook/RulebookSetup.js. --}}
+{{!-- Where the GM points the world at their copies of the rulebook and the supplements; see module/rulebook/RulebookSetup.js. --}}
 <div class="spycraft-page">
 	<p>{{localize "spycraft.rulebook.setup.intro"}}</p>
-	{{#if path}}
-	<p><strong>{{localize "spycraft.rulebook.setup.current"}}</strong> <code>{{path}}</code></p>
-	{{else}}
-	<p class="spycraft-placeholder">{{localize "spycraft.rulebook.setup.none"}}</p>
-	{{/if}}
-	<input type="file" accept="application/pdf,.pdf" hidden>
-	<p class="spycraft-hint">{{localize "spycraft.rulebook.setup.served" folder=folder}}</p>
-	<footer class="form-footer">
-		<button type="button" data-action="choose" {{#unless canKeep}}disabled{{/unless}}>
-			<i class="fa-solid fa-file-arrow-up" inert></i> {{localize "spycraft.rulebook.setup.choose"}}
-		</button>
-		<button type="button" data-action="browse" {{#unless canBrowse}}disabled{{/unless}}>
-			<i class="fa-solid fa-folder-open" inert></i> {{localize "spycraft.rulebook.setup.browse"}}
-		</button>
+	{{#each books}}
+	<section class="spycraft-rulebook-setup__book" data-book="{{key}}">
+		{{#unless core}}<p><strong>{{title}}</strong></p>{{/unless}}
 		{{#if path}}
-		<button type="button" data-action="forget">
-			<i class="fa-solid fa-link-slash" inert></i> {{localize "spycraft.rulebook.setup.forget"}}
-		</button>
-		<button type="button" data-action="read">
-			<i class="fa-solid fa-book-open" inert></i> {{localize "spycraft.rulebook.setup.read"}}
-		</button>
+		<p><strong>{{localize "spycraft.rulebook.setup.current"}}</strong> <code>{{path}}</code></p>
+		{{else}}
+		<p class="spycraft-placeholder">{{#if core}}{{localize "spycraft.rulebook.setup.none"}}{{else}}{{localize "spycraft.rulebook.setup.noneBook"}}{{/if}}</p>
 		{{/if}}
-	</footer>
+		<input type="file" accept="application/pdf,.pdf" data-book="{{key}}" hidden>
+		<footer class="form-footer">
+			<button type="button" data-action="choose" {{#unless ../canKeep}}disabled{{/unless}}>
+				<i class="fa-solid fa-file-arrow-up" inert></i> {{localize "spycraft.rulebook.setup.choose"}}
+			</button>
+			<button type="button" data-action="browse" {{#unless ../canBrowse}}disabled{{/unless}}>
+				<i class="fa-solid fa-folder-open" inert></i> {{localize "spycraft.rulebook.setup.browse"}}
+			</button>
+			{{#if path}}
+			<button type="button" data-action="forget">
+				<i class="fa-solid fa-link-slash" inert></i> {{localize "spycraft.rulebook.setup.forget"}}
+			</button>
+			<button type="button" data-action="read">
+				<i class="fa-solid fa-book-open" inert></i> {{localize "spycraft.rulebook.setup.read"}}
+			</button>
+			{{/if}}
+		</footer>
+	</section>
+	{{/each}}
+	<p class="spycraft-hint">{{localize "spycraft.rulebook.setup.served" folder=folder}}</p>
 </div>

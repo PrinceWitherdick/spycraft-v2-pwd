@@ -298,8 +298,13 @@ describe("layout", () => {
 			expect(importer.element.querySelector(".spycraft-book-import__pictures")?.textContent.trim(), "the pictures' count")
 				.toBe(game.i18n.format("spycraft.importer.picturesHave", { count: 0, total: BOOK_ART.length }));
 			expect(importer.element.querySelector(".spycraft-book-import__pictures-hint"), "the hint to read the book again").toBeTruthy();
-			const buttons = [...importer.element.querySelectorAll(".form-footer button")];
+			const buttons = [...importer.element.querySelectorAll(".spycraft-book-import__book--rulebook .form-footer button")];
 			expect(buttons.length, "the importer's buttons").toBe(2);
+			// A section for each supplement (module/rules/books.js), with no text yet and its own import button.
+			const { EXPANSIONS } = await import("../../module/rules/books.js");
+			const sections = [...importer.element.querySelectorAll(".spycraft-book-import__book[data-book]")];
+			expect(sections.map((section) => section.dataset.book), "the supplements' sections").toEqual(EXPANSIONS.map((book) => book.key));
+			for (const section of sections) expect(section.querySelectorAll(".form-footer button").length, `${section.dataset.book}'s buttons`).toBe(1);
 			const tops = buttons.map((button) => Math.round(button.getBoundingClientRect().top));
 			expect(tops[0], "the importer's buttons on one row").toBe(tops[1]);
 			const paragraphs = [...importer.element.querySelectorAll(".spycraft-page p")];

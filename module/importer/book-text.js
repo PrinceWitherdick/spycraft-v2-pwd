@@ -1,6 +1,6 @@
 import { t, warn } from "../i18n.js";
 import {
-	ART_PACKS, EXPECTED_PAGES, LANDMARKS, RECORD_LOGO, findEntries, linesIn, missingLandmarks, normalizeName, pageLines, portraitFor, sourcePage
+	ART_PACKS, RECORD_LOGO, findEntries, linesIn, missingLandmarks, normalizeName, pageLines, portraitFor
 } from "../rules/book-text.js";
 import { STRATEGY_CARD_PAGES, matchStrategyCards, readStrategyCards } from "../rules/strategy-cards.js";
 import { POSSESSION_PAGES, readPossessionText } from "../rules/possessions.js";
@@ -10,7 +10,9 @@ import { NPC_QUALITY_TEXT_PAGES, readNpcQualityText } from "../rules/npc-quality
 import { GEAR_QUALITY_TEXT_PAGES, readGearQualityText } from "../rules/gear-quality-text.js";
 import { VEHICLE_QUALITIES, WEAPON_QUALITIES } from "../rules/weapons.js";
 import { addTables, readBookTables, textsWithTables } from "../rules/book-tables.js";
-import { BOOK_DIR, hasRulebook, isOwnCopy, keepRulebook, makeDataFolder, uploadToData } from "../rulebook/store.js";
+import { BOOK_LIST, RULEBOOK, TEXT_PACKS, bookOf, emptyBookFile, mergeBookTexts } from "../rules/books.js";
+import { wantedEntry } from "../rules/book-aliases.js";
+import { BOOK_DIR, bookTextPath, hasRulebook, isOwnCopy, keepRulebook, makeDataFolder, saveBookTextPath, uploadToData } from "../rulebook/store.js";
 import { BOOK_TEXT_HOOK, SETTINGS, getSetting, setSetting } from "../settings.js";
 import { SYSTEM_ID, packId, templatePath } from "../system-id.js";
 import { drawnBlob, openPdf, pageItems, pagePictures, pictureBlob } from "./pdf.js";
@@ -25,16 +27,14 @@ import { spycraftDialog } from "../dialogs.js";
  * them under "From the book". A copy of the PDF itself is kept there too, for
  * the GM Toolkit to open (module/rulebook/). Nothing it produces is
  * part of the system or its repository.
+ *
+ * The Bag Full of Guns supplements (module/rules/books.js) are read the same
+ * way, one at a time: each has a text file of its own in the Data folder and
+ * a copy of its PDF, and only the entries citing it are looked for in it.
  */
-
-/** The saved file's name. */
-export const BOOK_FILE = "book-text.json";
 
 /** Folder under BOOK_DIR the pictures go to. */
 export const ART_DIR = `${BOOK_DIR}/art`;
-
-/** Packs whose entries have text worth reading. The NPCs' stat blocks are already in their sheets. */
-export const TEXT_PACKS = Object.freeze(["classes", "talents", "specialties", "feats", "gear", "gadgets", "armor", "weapons", "vehicles", "upgrades", "strategies"]);
 
 /**
  * How some TEXT_PACKS are read beyond finding each entry's name on its page.
@@ -102,37 +102,69 @@ export function followBookText(app) {
 let running = false;
 
 /**
- * The loaded file: its entries by "<pack>.<id>", the tables read whole (Table 7.16's rows, module/rules/possessions.js;
- * the campaign qualities', genres' and NPC qualities' descriptions by key, the weapon and vehicle qualities' by code),
- * and, from an import before the bookArt setting, the named pictures' paths by BOOK_ART key (module/rules/book-art.js).
- * @type {Promise<{entries: Map<string, {page: number, text: string, art?: string, abilities?: object}>, tables: object, art: Record<string, string>}>|null}
+ * The loaded files, merged (mergeBookTexts): every book's entries by "<pack>.<id>", the rulebook's tables read whole
+ * (Table 7.16's rows, module/rules/possessions.js; the campaign qualities', genres' and NPC qualities' descriptions by
+ * key; the weapon and vehicle qualities' by code, the supplements' weapon qualities among them), the named pictures'
+ * paths from an import before the bookArt setting (module/rules/book-art.js), and each book's own file by key.
+ * @type {Promise<ReturnType<typeof mergeBookTexts>>|null}
  */
 let loaded = null;
 
 /**
- * The saved file, fetched once per client. Empty when there's none.
- * @returns {Promise<{entries: Map<string, object>, tables: object, art: Record<string, string>}>}
+ * Each saved file read, by its path. Every save gives its file a new version on the path (saveText), so a path read
+ * once is read for good: a new import of one supplement fetches only that book again. A file that couldn't be read is
+ * left out, to be tried again.
+ * @type {Map<string, Promise<import("../rules/books.js").BookFile>>}
+ */
+const fetched = new Map();
+
+/**
+ * One saved file, fetched. Null when it can't be read.
+ * @param {string} path
+ * @returns {Promise<import("../rules/books.js").BookFile|null>}
+ */
+async function fetchBookFile(path) {
+	try {
+		const response = await fetch(foundry.utils.getRoute(path), { cache: "no-cache" });
+		if (!response.ok) return null;
+		const data = await response.json();
+		return { entries: new Map(Object.entries(data.entries ?? {})), tables: data.tables ?? {}, art: data.art ?? {} };
+	} catch (error) {
+		console.error(`${SYSTEM_ID} | Couldn't read the book text at ${path}`, error);
+		return null;
+	}
+}
+
+/**
+ * A saved file, from `fetched` or fetched now. Empty when it can't be read.
+ * @param {string} path
+ * @returns {Promise<import("../rules/books.js").BookFile>}
+ */
+async function bookFile(path) {
+	if (!fetched.has(path)) fetched.set(path, fetchBookFile(path));
+	const file = await fetched.get(path);
+	if (file) return file;
+	fetched.delete(path);
+	return emptyBookFile();
+}
+
+/**
+ * The saved files, read once per client and merged. Empty when there are none.
+ * @returns {Promise<ReturnType<typeof mergeBookTexts>>}
  */
 function bookData() {
 	loaded ??= (async () => {
-		const empty = { entries: new Map(), tables: {}, art: {} };
-		const path = getSetting(SETTINGS.bookText);
-		if (!path) return empty;
-		try {
-			const response = await fetch(foundry.utils.getRoute(path), { cache: "no-cache" });
-			if (!response.ok) return empty;
-			const data = await response.json();
-			return { entries: new Map(Object.entries(data.entries ?? {})), tables: data.tables ?? {}, art: data.art ?? {} };
-		} catch (error) {
-			console.error(`${SYSTEM_ID} | Couldn't read the book text at ${path}`, error);
-			return empty;
-		}
+		const paths = BOOK_LIST.map((book) => [book.key, bookTextPath(book.key)]).filter(([, path]) => path);
+		// Files the world no longer points at are let go.
+		const current = new Set(paths.map(([, path]) => path));
+		for (const path of fetched.keys()) if (!current.has(path)) fetched.delete(path);
+		return mergeBookTexts(new Map(await Promise.all(paths.map(async ([key, path]) => [key, await bookFile(path)]))));
 	})();
 	return loaded;
 }
 
 /**
- * The saved text, by "<pack>.<id>". An empty map when there's none.
+ * The saved text of every imported book, by "<pack>.<id>". An empty map when there's none.
  * @returns {Promise<Map<string, {page: number, text: string, art?: string, abilities?: object}>>}
  */
 export async function bookText() {
@@ -146,6 +178,14 @@ export async function bookText() {
  */
 export async function bookTable(name) {
 	return (await bookData()).tables[name] ?? null;
+}
+
+/**
+ * Each imported book's own file, by key.
+ * @returns {Promise<Map<string, import("../rules/books.js").BookFile>>}
+ */
+export async function importedBooks() {
+	return (await bookData()).books;
 }
 
 /** The smoke tests' pictures (setBookArtForTests), until forgetBookText. */
@@ -164,16 +204,18 @@ export async function bookArtPaths() {
 }
 
 /**
- * Forget the world's imported text and record logo. The files stay in the
- * Data folder for the GC to delete.
+ * Forget a book's imported text; the rulebook's record logo and pictures go with it. The files stay in the Data
+ * folder for the GC to delete.
+ * @param {string} [key=RULEBOOK] The book's key.
  */
-export async function forgetImportedText() {
-	await setSetting(SETTINGS.bookText, "");
+export async function forgetImportedText(key = RULEBOOK) {
+	await saveBookTextPath("", key);
+	if (key !== RULEBOOK) return;
 	await setSetting(SETTINGS.recordLogo, "");
 	await setSetting(SETTINGS.bookArt, {});
 }
 
-/** Forget the loaded text, so the next read fetches it again. */
+/** Forget the merged text, so the next read merges it again from the files the world now points at. */
 export function forgetBookText() {
 	loaded = null;
 	testArt = null;
@@ -184,9 +226,10 @@ export function forgetBookText() {
  * Nothing is written.
  * @param {Record<string, {page: number, text: string, art?: string}>} entries By "<pack>.<id>".
  * @param {Record<string, object>} [tables={}] What bookTable() gives, by name, such as "qualities".
+ * @param {string} [key=RULEBOOK] The book the entries stand for.
  */
-export function setBookTextForTests(entries, tables = {}) {
-	loaded = Promise.resolve({ entries: new Map(Object.entries(entries)), tables, art: {} });
+export function setBookTextForTests(entries, tables = {}, key = RULEBOOK) {
+	loaded = Promise.resolve(mergeBookTexts(new Map([[key, { ...emptyBookFile(), entries: new Map(Object.entries(entries)), tables }]])));
 }
 
 /**
@@ -228,17 +271,20 @@ export async function bookTextFor(item) {
 }
 
 /**
- * Ask for the PDF, in a dialog that says what's read and where it goes.
+ * Ask for a book's PDF, in a dialog that says what's read and where it goes.
+ * @param {import("../rules/books.js").Book} book
  * @returns {Promise<File|null>}
  */
-async function choosePdf() {
+async function choosePdf(book) {
 	const content = document.createElement("div");
 	content.innerHTML = await foundry.applications.handlebars.renderTemplate(templatePath("dialogs/book-import.hbs"), {
-		pages: EXPECTED_PAGES,
-		folder: BOOK_DIR
+		pages: book.pages,
+		folder: BOOK_DIR,
+		title: book.title,
+		core: Boolean(book.core)
 	});
 	return spycraftDialog.prompt({
-		window: { title: t("spycraft.importer.title"), icon: "fa-solid fa-book-open" },
+		window: { title: book.core ? t("spycraft.importer.title") : book.title, icon: "fa-solid fa-book-open" },
 		content,
 		ok: {
 			label: t("spycraft.importer.start"),
@@ -250,44 +296,74 @@ async function choosePdf() {
 }
 
 /**
- * The entries to look for: every compendium entry in TEXT_PACKS that cites a page.
+ * The entries to look for in a book: every compendium entry in TEXT_PACKS that cites one of its pages.
+ * @param {import("../rules/books.js").Book} book
  * @returns {Promise<import("../rules/book-text.js").EntryWanted[]>}
  */
-async function wantedEntries() {
+async function wantedEntries(book) {
 	const indexes = await Promise.all(TEXT_PACKS.map((name) =>
 		game.packs.get(packId(name))?.getIndex({ fields: ["system.source", ...(PACK_READING[name]?.fields ?? [])] })));
 	const entries = [];
 	TEXT_PACKS.forEach((name, i) => {
 		for (const entry of indexes[i] ?? []) {
-			const page = sourcePage(entry.system?.source);
-			if (!page) continue;
-			entries.push({
-				key: `${name}.${entry._id}`, name: entry.name, page, type: entry.type,
-				...PACK_READING[name]?.entry(entry.system ?? {})
-			});
+			const wanted = wantedEntry(book, name, entry);
+			if (wanted) entries.push({ ...wanted, ...PACK_READING[name]?.entry(entry.system ?? {}) });
 		}
 	});
 	return entries;
 }
 
 /**
- * Confirm going on with a PDF that doesn't look like the second printing.
- * @param {string} message
+ * Confirm going on with a PDF that doesn't look like the book: the rulebook's second printing, or the supplement.
+ * @param {import("../rules/books.js").Book} book
+ * @param {"pageMismatch"|"landmarkMismatch"} kind
+ * @param {object} data The message's numbers.
  * @returns {Promise<boolean>}
  */
-function confirmMismatch(message) {
+function confirmMismatch(book, kind, data) {
+	const title = book.core ? t("spycraft.importer.secondPrinting") : book.title;
 	return spycraftDialog.confirm({
-		window: { title: t("spycraft.importer.mismatchTitle"), icon: "fa-solid fa-triangle-exclamation" },
-		content: `<p>${message}</p>`
+		window: { title: t("spycraft.importer.mismatchTitle", { title }), icon: "fa-solid fa-triangle-exclamation" },
+		content: `<p>${t(`spycraft.importer.${kind}`, { ...data, title })}</p>`
 	});
 }
 
 /**
- * Read the book and save its text. GMs, or users who may upload files and
+ * Read every page of a PDF: its lines (pageLines), and what the rulebook's packs with readers of their own read from
+ * their pages (PACK_READERS; the supplements have none).
+ * @param {object} pdf
+ * @param {import("../rules/books.js").Book} book
+ * @returns {Promise<{pages: Map<number, import("../rules/book-text.js").Line[]>, read: Map<string, object[]>}>}
+ */
+async function readPages(pdf, book) {
+	const progress = ui.notifications.info(t("spycraft.importer.reading", { page: 1, last: pdf.numPages }), { progress: true });
+	const pages = new Map();
+	const readers = book.core ? PACK_READERS : [];
+	const read = new Map(readers.map(([name]) => [name, []]));
+	for (let number = 1; number <= pdf.numPages; number++) {
+		if (number % 20 === 0) progress.update({ pct: number / pdf.numPages, message: t("spycraft.importer.reading", { page: number, last: pdf.numPages }) });
+		try {
+			const items = await pageItems(pdf, number);
+			pages.set(number, pageLines(items));
+			for (const [name, { pages: range, read: reader }] of readers) {
+				if (number >= range.first && number <= range.last) read.get(name).push(...reader(number, items));
+			}
+		} catch (error) {
+			console.error(`${SYSTEM_ID} | Couldn't read page ${number}`, error);
+		}
+	}
+	progress.update({ pct: 1 });
+	return { pages, read };
+}
+
+/**
+ * Read a book and save its text. GMs, or users who may upload files and
  * change settings.
+ * @param {string} [key=RULEBOOK] The book's key (module/rules/books.js).
  * @returns {Promise<{found: number, total: number}|null>}
  */
-export async function importBookText() {
+export async function importBookText(key = RULEBOOK) {
+	const book = bookOf(key);
 	if (running) {
 		warn("spycraft.importer.running");
 		return null;
@@ -296,7 +372,7 @@ export async function importBookText() {
 		warn("spycraft.importer.noPermission");
 		return null;
 	}
-	const file = await choosePdf();
+	const file = await choosePdf(book);
 	if (!(file instanceof File)) return null;
 
 	running = true;
@@ -309,83 +385,98 @@ export async function importBookText() {
 			ui.notifications.error(t("spycraft.importer.unreadable", { name: file.name }));
 			return null;
 		}
-		if (pdf.numPages !== EXPECTED_PAGES
-			&& !(await confirmMismatch(t("spycraft.importer.pageMismatch", { pages: pdf.numPages, expected: EXPECTED_PAGES })))) return null;
+		if (pdf.numPages !== book.pages && !(await confirmMismatch(book, "pageMismatch", { pages: pdf.numPages, expected: book.pages }))) return null;
 
-		const progress = ui.notifications.info(t("spycraft.importer.reading", { page: 1, last: pdf.numPages }), { progress: true });
-		const pages = new Map();
-		/** What each pack with a reader of its own read from its pages. */
-		const read = new Map(PACK_READERS.map(([name]) => [name, []]));
-		for (let number = 1; number <= pdf.numPages; number++) {
-			if (number % 20 === 0) progress.update({ pct: number / pdf.numPages, message: t("spycraft.importer.reading", { page: number, last: pdf.numPages }) });
-			try {
-				const items = await pageItems(pdf, number);
-				pages.set(number, pageLines(items));
-				for (const [name, { pages: range, read: reader }] of PACK_READERS) {
-					if (number >= range.first && number <= range.last) read.get(name).push(...reader(number, items));
-				}
-			} catch (error) {
-				console.error(`${SYSTEM_ID} | Couldn't read page ${number}`, error);
-			}
-		}
-		progress.update({ pct: 1 });
-		const missing = missingLandmarks(pages);
-		if (missing.length && !(await confirmMismatch(t("spycraft.importer.landmarkMismatch", { count: missing.length, total: LANDMARKS.length })))) return null;
+		const { pages, read } = await readPages(pdf, book);
+		const missing = missingLandmarks(pages, book.landmarks);
+		if (missing.length && !(await confirmMismatch(book, "landmarkMismatch", { count: missing.length, total: book.landmarks.length }))) return null;
 
-		const entries = await wantedEntries();
-		const { found } = findEntries(pages, entries.filter((entry) => !read.has(packOf(entry))));
-		// The book's tables, rows and columns, each after the text that names it and a class's own after its text
-		// (module/rules/book-tables.js). Before the Strategy cards join, whose cards are drawn from their own reader.
-		const tables = readBookTables(pages);
-		addTables(found, tables, new Map(entries.filter((entry) => packOf(entry) === "classes").map((entry) => [entry.key, entry.name])), normalizeName);
-		for (const [name, { match }] of PACK_READERS) Object.assign(found, match(read.get(name), entries.filter((entry) => packOf(entry) === name)).found);
-		const count = Object.keys(found).length;
-		// The pictures' folders, made once for the portraits, the logo and the named pictures.
-		await makeDataFolder(BOOK_DIR);
-		await makeDataFolder(ART_DIR);
-		const art = await savePortraits(pdf, entries.filter((entry) => ART_PACKS.includes(packOf(entry))));
-		for (const [key, picture] of Object.entries(art)) found[key] = { ...(found[key] ?? { page: picture.page, text: "" }), art: picture.art };
-		const logo = await saveRecordLogo(pdf);
-		// The conflicts', diagrams' and weapons' pictures (module/rules/book-art.js).
-		const pictures = await saveBookArt(pdf);
-		// Table 7.16's rows, the book's own text, for the Random Possessions roller (module/actions/possessions.js).
-		const possessions = readPossessionText(linesIn(pages, POSSESSION_PAGES).map((line) => line.text));
-		// The campaign qualities' descriptions, by key, for the Campaign Qualities window (module/rules/quality-text.js).
-		const qualities = textsWithTables(readQualityText(linesIn(pages, QUALITY_TEXT_PAGES)), tables);
-		// Each genre's opening, by key, for the same window's By genre tab (module/rules/genre-text.js).
-		const genres = readGenreText(linesIn(pages, GENRE_TEXT_PAGES));
-		// The NPC qualities' descriptions, by key, for the NPC sheets' hover hints (module/rules/npc-quality-text.js).
-		const npcQualities = textsWithTables(readNpcQualityText(linesIn(pages, NPC_QUALITY_TEXT_PAGES)), tables);
-		// The weapon and vehicle qualities' descriptions, by code, for the quality tags' hover hints (module/rules/gear-quality-text.js).
-		const gearQualities = {
-			weapons: readGearQualityText(linesIn(pages, GEAR_QUALITY_TEXT_PAGES.weapons), Object.keys(WEAPON_QUALITIES)),
-			vehicles: readGearQualityText(linesIn(pages, GEAR_QUALITY_TEXT_PAGES.vehicles), Object.keys(VEHICLE_QUALITIES))
-		};
-		const saved = await saveText({
-			entries: found, tables: { possessions, qualities, genres, npcQualities, gearQualities },
-			pages: pdf.numPages, importedAt: new Date().toISOString(), systemVersion: game.system.version
-		});
-		if (!saved) {
+		const entries = await wantedEntries(book);
+		const result = book.core ? await saveRulebook(pdf, pages, read, entries) : await saveSupplement(book, pages, entries);
+		if (!result) {
 			ui.notifications.error(t("spycraft.importer.saveFailed"));
 			return null;
 		}
-		// The world takes the logo only with the text, so a failed import leaves both as they were.
-		// A cache-busting query shows a new import's logo where an old one was cached.
-		if (logo) await setSetting(SETTINGS.recordLogo, `${logo}?v=${Date.now()}`);
-		await setSetting(SETTINGS.bookArt, pictures);
-		// Most entries without text are only rows in the book's tables, so the notice says so rather than "X of Y".
-		ui.notifications.info(t("spycraft.importer.done", { found: count, others: entries.length - count, pictures: Object.keys(pictures).length }));
-		// A copy is kept for the GM Toolkit's book, last, so a book that turned out not to be the rulebook is never copied in.
+		// A copy is kept for the GM Toolkit's book, last, so a file that turned out not to be the book is never copied in.
 		// A file the GM chose on the server stays theirs; only the importer's own copy, or none, is replaced.
 		// The parsed book is let go first, rather than held through the upload. The reader follows the setting.
 		await pdf.destroy();
 		pdf = null;
-		if (!hasRulebook() || isOwnCopy()) await keepRulebook(file);
-		return { found: count, total: entries.length };
+		if (!hasRulebook(key) || isOwnCopy(key)) await keepRulebook(file, key);
+		return result;
 	} finally {
 		running = false;
 		await pdf?.destroy();
 	}
+}
+
+/**
+ * The rulebook's import: its entries' text, its tables, the classes' portraits, the record sheet's logo, its named
+ * pictures, and the texts the windows show (Table 7.16, the campaign and NPC qualities, the genres, the weapon and
+ * vehicle qualities), saved as one file.
+ * @returns {Promise<{found: number, total: number}|null>} Null when the file couldn't be saved.
+ */
+async function saveRulebook(pdf, pages, read, entries) {
+	const { found } = findEntries(pages, entries.filter((entry) => !read.has(packOf(entry))));
+	// The book's tables, rows and columns, each after the text that names it and a class's own after its text
+	// (module/rules/book-tables.js). Before the Strategy cards join, whose cards are drawn from their own reader.
+	const tables = readBookTables(pages);
+	addTables(found, tables, new Map(entries.filter((entry) => packOf(entry) === "classes").map((entry) => [entry.key, entry.name])), normalizeName);
+	for (const [name, { match }] of PACK_READERS) Object.assign(found, match(read.get(name), entries.filter((entry) => packOf(entry) === name)).found);
+	const count = Object.keys(found).length;
+	// The pictures' folders, made once for the portraits, the logo and the named pictures.
+	await makeDataFolder(BOOK_DIR);
+	await makeDataFolder(ART_DIR);
+	const art = await savePortraits(pdf, entries.filter((entry) => ART_PACKS.includes(packOf(entry))));
+	for (const [key, picture] of Object.entries(art)) found[key] = { ...(found[key] ?? { page: picture.page, text: "" }), art: picture.art };
+	const logo = await saveRecordLogo(pdf);
+	// The conflicts', diagrams' and weapons' pictures (module/rules/book-art.js).
+	const pictures = await saveBookArt(pdf);
+	// Table 7.16's rows, the book's own text, for the Random Possessions roller (module/actions/possessions.js).
+	const possessions = readPossessionText(linesIn(pages, POSSESSION_PAGES).map((line) => line.text));
+	// The campaign qualities' descriptions, by key, for the Campaign Qualities window (module/rules/quality-text.js).
+	const qualities = textsWithTables(readQualityText(linesIn(pages, QUALITY_TEXT_PAGES)), tables);
+	// Each genre's opening, by key, for the same window's By genre tab (module/rules/genre-text.js).
+	const genres = readGenreText(linesIn(pages, GENRE_TEXT_PAGES));
+	// The NPC qualities' descriptions, by key, for the NPC sheets' hover hints (module/rules/npc-quality-text.js).
+	const npcQualities = textsWithTables(readNpcQualityText(linesIn(pages, NPC_QUALITY_TEXT_PAGES)), tables);
+	// The weapon and vehicle qualities' descriptions, by code, for the quality tags' hover hints (module/rules/gear-quality-text.js).
+	const gearQualities = {
+		weapons: readGearQualityText(linesIn(pages, GEAR_QUALITY_TEXT_PAGES.weapons), Object.keys(WEAPON_QUALITIES)),
+		vehicles: readGearQualityText(linesIn(pages, GEAR_QUALITY_TEXT_PAGES.vehicles), Object.keys(VEHICLE_QUALITIES))
+	};
+	const saved = await saveText(bookOf(RULEBOOK), {
+		entries: found, tables: { possessions, qualities, genres, npcQualities, gearQualities },
+		pages: pdf.numPages, importedAt: new Date().toISOString(), systemVersion: game.system.version
+	});
+	if (!saved) return null;
+	// The world takes the logo only with the text, so a failed import leaves both as they were.
+	// A cache-busting query shows a new import's logo where an old one was cached.
+	if (logo) await setSetting(SETTINGS.recordLogo, `${logo}?v=${Date.now()}`);
+	await setSetting(SETTINGS.bookArt, pictures);
+	// Most entries without text are only rows in the book's tables, so the notice says so rather than "X of Y".
+	ui.notifications.info(t("spycraft.importer.done", { found: count, others: entries.length - count, pictures: Object.keys(pictures).length }));
+	return { found: count, total: entries.length };
+}
+
+/**
+ * A supplement's import: its entries' text, and its new weapon qualities' descriptions by code (its `qualityPages`),
+ * saved as a file of its own.
+ * @param {import("../rules/books.js").Book} book
+ * @returns {Promise<{found: number, total: number}|null>} Null when the file couldn't be saved.
+ */
+async function saveSupplement(book, pages, entries) {
+	const { found } = findEntries(pages, entries);
+	const count = Object.keys(found).length;
+	const gearQualities = book.qualityPages
+		? { weapons: readGearQualityText(linesIn(pages, book.qualityPages), Object.keys(WEAPON_QUALITIES)) }
+		: {};
+	const saved = await saveText(book, {
+		entries: found, tables: { gearQualities }, pages: pages.size, importedAt: new Date().toISOString(), systemVersion: game.system.version
+	});
+	if (!saved) return null;
+	ui.notifications.info(t("spycraft.importer.doneBook", { found: count, total: entries.length, title: book.title }));
+	return { found: count, total: entries.length };
 }
 
 /**
@@ -457,21 +548,22 @@ async function saveRecordLogo(pdf) {
 }
 
 /**
- * Save the text and point the world at it.
+ * Save a book's text and point the world at it: the rulebook's in the setting it always had, a supplement's by key.
+ * @param {import("../rules/books.js").Book} book
  * @param {object} data
  * @returns {Promise<string|null>} The saved path.
  */
-async function saveText(data) {
+async function saveText(book, data) {
 	await makeDataFolder(BOOK_DIR);
 	let path = null;
 	try {
-		path = await uploadToData(BOOK_DIR, new File([JSON.stringify(data)], BOOK_FILE, { type: "application/json" }));
+		path = await uploadToData(BOOK_DIR, new File([JSON.stringify(data)], book.textFile, { type: "application/json" }));
 	} catch (error) {
 		console.error(`${SYSTEM_ID} | Couldn't save the book text`, error);
 	}
 	if (!path) return null;
 	// A cache-busting query makes every client fetch the new file.
 	// The setting's hook makes every client, this one too, forget the old text.
-	await setSetting(SETTINGS.bookText, `${path}?v=${Date.now()}`);
+	await saveBookTextPath(`${path}?v=${Date.now()}`, book.key);
 	return path;
 }

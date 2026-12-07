@@ -55,15 +55,18 @@ import { SCALED_CATEGORIES, WEAPON_SCALES, underbarrelFit } from "../rules/gear-
 import { FLAMETHROWER_FUELS } from "../rules/gear-rules.js";
 import { TRAILER_KINDS, TRAILER_SLOTS } from "../rules/vehicle-upgrades.js";
 import { bookBlocks } from "../rules/book-tables.js";
+import { sourceBook } from "../rules/books.js";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 
 /**
- * An entry's text from the GC's import with its paragraphs and tables apart, for the book-text part to draw.
+ * An entry's text from the GC's import with its paragraphs and tables apart, and the book it cites (module/rules/books.js),
+ * for the book-text part to draw.
  * @param {{page: number, text: string, art?: string}|null} entry bookTextFor's.
+ * @param {Item} item
  * @returns {object|null}
  */
-const withBlocks = (entry) => entry && { ...entry, blocks: bookBlocks(entry.text) };
+const withBlocks = (entry, item) => entry && { ...entry, blocks: bookBlocks(entry.text), book: sourceBook(item.system?.source) };
 const { ItemSheetV2 } = foundry.applications.sheets;
 
 /** What the add buttons put in each editable list. */
@@ -215,7 +218,7 @@ export class SpycraftItemSheet extends EditModeMixin(HandlebarsApplicationMixin(
 				relativeTo: item
 			}),
 			// The book's own words, if the GM read them in from their copy (module/importer/).
-			bookText: withBlocks(await bookTextFor(item))
+			bookText: withBlocks(await bookTextFor(item), item)
 		});
 		// A weapon with no picture of its own shows the book's picture of its kind, captioned as that (module/rules/book-art.js).
 		if (item.type === "weapon" && !context.bookText?.art) context.kindArt = await weaponKindArt(item.system.category);

@@ -85,6 +85,8 @@ export function expect(actual, label = "") {
 			toBeTruthy: () => check(Boolean(actual), `expected ${show(actual)} to be truthy`),
 			toBeFalsy: () => check(!actual, `expected ${show(actual)} to be falsy`),
 			toBeNull: () => check(actual === null, `expected ${show(actual)} to be null`),
+			toBeUndefined: () => check(actual === undefined, `expected ${show(actual)} to be undefined`),
+			toBeDefined: () => check(actual !== undefined, `expected ${show(actual)} to be defined`),
 			toBeFinite: () => check(Number.isFinite(actual), `expected ${show(actual)} to be a finite number`),
 			toBeGreaterThan: (n) => check(actual > n, `expected ${show(actual)} > ${n}`),
 			toBeLessThan: (n) => check(actual < n, `expected ${show(actual)} < ${n}`),

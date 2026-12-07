@@ -578,6 +578,21 @@ room (each sets its own display, which would beat the hidden attribute). */
 	background: var(--spycraft-faint);
 }
 
+/* Each book is a section of its own: its status box and its buttons, a little apart from the next. */
+.spycraft-rulebook-setup .spycraft-rulebook-setup__book,
+.spycraft-book-import .spycraft-book-import__book {
+	display: flex;
+	flex-direction: column;
+	gap: 0.6rem;
+}
+
+.spycraft-book-import .spycraft-book-import__heading {
+	margin: 0.4rem 0 0;
+	padding: 0 0 0.2rem;
+	border-bottom: 1px solid var(--spycraft-rule);
+	font-size: var(--font-size-14);
+}
+
 .spycraft-book-import .spycraft-book-import__status--have {
 	border-inline-start-color: var(--spycraft-good);
 }

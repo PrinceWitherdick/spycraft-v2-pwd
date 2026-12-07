@@ -1,12 +1,12 @@
 import { SingletonApp } from "../apps/SingletonApp.js";
 import { t } from "../i18n.js";
 import { canOpenPage } from "../importer/book-art.js";
-import { looksLikeTheRulebook, readerPage, rulebookViewerUrl } from "../rules/rulebook.js";
-import { EXPECTED_PAGES } from "../rules/book-text.js";
+import { RULEBOOK, bookOf } from "../rules/books.js";
+import { readerPage, rulebookViewerUrl } from "../rules/rulebook.js";
 import { RULEBOOK_HOOK } from "../settings.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { CROSS_REFERENCE_CSS, followedPage, linkCrossReferences } from "./cross-references.js";
-import { canKeepRulebook, hasRulebook, rulebookPath } from "./store.js";
+import { bookPdfPath, canKeepRulebook, hasRulebook } from "./store.js";
 
 /**
  * pdf.js's LinkTarget.BLANK. Without it a link out of the book navigates the
@@ -25,8 +25,8 @@ const FRAME_STYLE = "spycraft-reader-style";
 const EMPTY_TABS_CSS = "#viewAttachments[disabled], #viewLayers[disabled] { display: none; }";
 
 /**
- * The GM's copy of the rulebook, open in Foundry's own PDF viewer, after
- * mythic-bastionland-pwd's BookReader.
+ * The GM's copy of the rulebook, or of a supplement (module/rules/books.js),
+ * open in Foundry's own PDF viewer, after mythic-bastionland-pwd's BookReader.
  *
  * Thin on purpose: the outline, search, thumbnails and the book's own links
  * all belong to the viewer in the frame. It must never re-render, since that
@@ -66,6 +66,19 @@ export class BookReader extends SingletonApp {
 	/** @type {number|null} The page asked for when the reader was opened. */
 	#openedAt = null;
 
+	/** @type {string} The key of the book being read (module/rules/books.js). */
+	#book = RULEBOOK;
+
+	/** @returns {string} The key of the book being read. */
+	get book() {
+		return this.#book;
+	}
+
+	/** @override The book's own name. */
+	get title() {
+		return bookOf(this.#book).title;
+	}
+
 	/** Set once the edition has been checked, so it's said once per file. */
 	#editionChecked = false;
 
@@ -73,8 +86,8 @@ export class BookReader extends SingletonApp {
 	async _prepareContext(options) {
 		const context = await super._prepareContext(options);
 		return Object.assign(context, {
-			src: rulebookViewerUrl(rulebookPath(), { page: this.#openedAt }),
-			frameTitle: t("spycraft.rulebook.title")
+			src: rulebookViewerUrl(bookPdfPath(this.#book), { page: this.#openedAt }),
+			frameTitle: this.title
 		});
 	}
 
@@ -118,7 +131,8 @@ export class BookReader extends SingletonApp {
 				// The page count is only known once the document itself has loaded.
 				viewer.eventBus?.on("pagesinit", () => this.#try("check the rulebook's edition", () => this.#checkEdition(viewer)));
 			});
-			this.#try("link the book's page references", () => this.#linkCrossReferences(viewer));
+			// The rulebook's "(see page 415)" are its own pages; a supplement's point at the rulebook, so they're left alone.
+			if (bookOf(this.#book).core) this.#try("link the book's page references", () => this.#linkCrossReferences(viewer));
 		});
 	}
 
@@ -177,8 +191,9 @@ export class BookReader extends SingletonApp {
 		const pages = Number(viewer?.pagesCount);
 		if (this.#editionChecked || !pages) return;
 		this.#editionChecked = true;
-		if (looksLikeTheRulebook(pages)) return;
-		const message = t("spycraft.rulebook.otherEdition", { pages, expected: EXPECTED_PAGES });
+		const book = bookOf(this.#book);
+		if (pages === book.pages) return;
+		const message = t("spycraft.rulebook.otherEdition", { pages, expected: book.pages, title: book.title });
 		console.info(`${SYSTEM_ID} | ${message}`);
 		if (this.#openedAt) ui.notifications.warn(message);
 	}
@@ -187,14 +202,6 @@ export class BookReader extends SingletonApp {
 	get page() {
 		if (!(Number(this.#viewer?.pagesCount) > 0)) return null;
 		return readerPage(this.#viewer.page);
-	}
-
-	/**
-	 * Remember the page to open at, before the first render builds the URL.
-	 * @param {number} [page]
-	 */
-	openAt(page) {
-		this.#openedAt = readerPage(page);
 	}
 
 	/**
@@ -210,7 +217,26 @@ export class BookReader extends SingletonApp {
 
 	/** @returns {string} The viewer's URL for the book at the page being read, or the one asked for. */
 	#currentUrl() {
-		return rulebookViewerUrl(rulebookPath(), { page: this.page ?? this.#openedAt });
+		return rulebookViewerUrl(bookPdfPath(this.#book), { page: this.page ?? this.#openedAt });
+	}
+
+	/**
+	 * Turn to another book, at a page: the frame is pointed at its file, and the window renamed, without a re-render.
+	 * The same book only turns to the page.
+	 * @param {string} key The book's key.
+	 * @param {number} [page] PDF page.
+	 */
+	showBook(key, page) {
+		bookOf(key);
+		if (key === this.#book) {
+			this.goToPage(page);
+			return;
+		}
+		this.#book = key;
+		this.#openedAt = readerPage(page);
+		this.#editionChecked = false;
+		if (this.window?.title) this.window.title.textContent = this.title;
+		this.reload();
 	}
 
 	/** Open the book again from wherever it now is, after the world is pointed at another file. */
@@ -247,22 +273,24 @@ export class BookReader extends SingletonApp {
 }
 
 /**
- * Open the rulebook, or bring the one already open forward without
- * re-rendering it. GMs only: the book is theirs.
+ * Open a book, the rulebook unless another is named, or bring the reader
+ * already open forward without re-rendering it, turned to that book. GMs
+ * only: the book is theirs.
  * @param {object} [options]
  * @param {number} [options.page] PDF page to turn to.
+ * @param {string} [options.book=RULEBOOK] The book's key (module/rules/books.js).
  * @returns {BookReader|null} Null when there's no copy, or this user isn't a GM.
  */
-export function openRulebook({ page } = {}) {
-	if (!canOpenPage()) return null;
+export function openRulebook({ page, book = RULEBOOK } = {}) {
+	if (!canOpenPage() || !hasRulebook(book)) return null;
 	const open = openReader();
 	if (open) {
-		open.goToPage(page);
+		open.showBook(book, page);
 		open.bringToFront();
 		return open;
 	}
 	const reader = new BookReader();
-	reader.openAt(page);
+	reader.showBook(book, page);
 	reader.render({ force: true });
 	return reader;
 }
@@ -279,7 +307,7 @@ export function followRulebook() {
 	Hooks.on(RULEBOOK_HOOK, () => {
 		const reader = openReader();
 		if (!reader) return;
-		if (hasRulebook()) reader.reload();
+		if (hasRulebook(reader.book)) reader.reload();
 		else reader.close();
 	});
 }

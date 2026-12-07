@@ -60,6 +60,8 @@ export const SETTINGS = Object.freeze({
 	sceneCount: "sceneCount",
 	// Where the book text the importer read was saved (module/importer/).
 	bookText: "bookText",
+	// Where the text read from each Bag Full of Guns supplement was saved, by book key (module/rules/books.js).
+	bookTexts: "bookTexts",
 	// Where the record sheet's logo the importer drew was saved, for the agent sheet's header (module/importer/).
 	recordLogo: "recordLogo",
 	// The named pictures the importer saved, by BOOK_ART key (module/importer/book-art.js), apart from the text so a
@@ -67,6 +69,8 @@ export const SETTINGS = Object.freeze({
 	bookArt: "bookArt",
 	// Where the world's copy of the rulebook PDF is, for the GM Toolkit's reader (module/rulebook/).
 	rulebookPdf: "rulebookPdf",
+	// Where the world's copies of the supplements' PDFs are, by book key (module/rulebook/store.js).
+	bookPdfs: "bookPdfs",
 	// Set once the world has been given the Import Book macro (module/importer/macro.js).
 	bookMacroSeeded: "bookMacroSeeded",
 	// Set once the world has been given Game Control macro (module/actions/toolkit-macro.js).
@@ -271,6 +275,13 @@ export function registerSettings() {
 		default: "",
 		onChange: () => Hooks.callAll(BOOK_TEXT_HOOK)
 	});
+	game.settings.register(SYSTEM_ID, SETTINGS.bookTexts, {
+		scope: "world",
+		config: false,
+		type: Object,
+		default: {},
+		onChange: () => Hooks.callAll(BOOK_TEXT_HOOK)
+	});
 	game.settings.register(SYSTEM_ID, SETTINGS.recordLogo, {
 		scope: "world",
 		config: false,
@@ -292,6 +303,13 @@ export function registerSettings() {
 		config: false,
 		type: String,
 		default: "",
+		onChange: () => Hooks.callAll(RULEBOOK_HOOK)
+	});
+	game.settings.register(SYSTEM_ID, SETTINGS.bookPdfs, {
+		scope: "world",
+		config: false,
+		type: Object,
+		default: {},
 		onChange: () => Hooks.callAll(RULEBOOK_HOOK)
 	});
 	game.settings.register(SYSTEM_ID, SETTINGS.bookMacroSeeded, { scope: "world", config: false, type: Boolean, default: false });

@@ -2,18 +2,20 @@ import { SingletonApp } from "../apps/SingletonApp.js";
 import { t } from "../i18n.js";
 import { isPdfPath } from "../rules/rulebook.js";
 import { RULEBOOK_HOOK } from "../settings.js";
+import { BOOK_LIST, RULEBOOK } from "../rules/books.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { openRulebook } from "./BookReader.js";
 import {
-	BOOK_DIR, canBrowseRulebooks, canKeepRulebook, keepRulebook, rulebookPath, saveRulebookPath, withoutVersion
+	BOOK_DIR, bookPdfPath, canBrowseRulebooks, canKeepRulebook, keepRulebook, saveRulebookPath, withoutVersion
 } from "./store.js";
 
 /**
- * Where the GM says which file is the rulebook, after mythic-bastionland-pwd's
- * RulebookSetup. Two ways in: a PDF on their own computer, copied into the
- * Data folder so it's still there next session, or a file already on the
- * server, which is the whole story on a hosted Foundry. The importer keeps a
- * copy the same way when asked to.
+ * Where the GM says which file is the rulebook, and which each supplement
+ * (module/rules/books.js), after mythic-bastionland-pwd's RulebookSetup. Two
+ * ways in: a PDF on their own computer, copied into the Data folder so it's
+ * still there next session, or a file already on the server, which is the
+ * whole story on a hosted Foundry. The importer keeps a copy the same way
+ * when asked to.
  */
 export class RulebookSetup extends SingletonApp {
 	static DEFAULT_OPTIONS = {
@@ -40,7 +42,7 @@ export class RulebookSetup extends SingletonApp {
 	async _prepareContext(options) {
 		const context = await super._prepareContext(options);
 		return Object.assign(context, {
-			path: withoutVersion(rulebookPath()),
+			books: BOOK_LIST.map((book) => ({ key: book.key, title: book.title, core: Boolean(book.core), path: withoutVersion(bookPdfPath(book.key)) })),
 			folder: BOOK_DIR,
 			canKeep: canKeepRulebook(),
 			canBrowse: canBrowseRulebooks()
@@ -57,9 +59,10 @@ export class RulebookSetup extends SingletonApp {
 	/** @override */
 	_onRender(context, options) {
 		super._onRender(context, options);
-		const input = this.element.querySelector("input[type=file]");
-		// The open reader follows the setting (followRulebook).
-		input?.addEventListener("change", () => keepRulebook(input.files?.[0]));
+		// One file input per book. The open reader follows the setting (followRulebook).
+		for (const input of this.element.querySelectorAll("input[type=file]")) {
+			input.addEventListener("change", () => keepRulebook(input.files?.[0], input.dataset.book || RULEBOOK));
+		}
 	}
 
 	/** @override */
@@ -69,38 +72,44 @@ export class RulebookSetup extends SingletonApp {
 		this.#hook = null;
 	}
 
+	/** @param {HTMLElement} [target] The button pressed. @returns {string} The key of the book its row is for. */
+	static #bookOf(target) {
+		return target?.closest("[data-book]")?.dataset.book || RULEBOOK;
+	}
+
 	/**
-	 * Open the computer's own file dialog. Cleared first, so choosing the same file again still counts.
+	 * Open the computer's own file dialog for a book. Cleared first, so choosing the same file again still counts.
 	 * @this {RulebookSetup}
 	 */
-	static #onChoose() {
-		const input = this.element.querySelector("input[type=file]");
+	static #onChoose(event, target) {
+		const input = this.element.querySelector(`input[type=file][data-book="${RulebookSetup.#bookOf(target)}"]`);
 		if (!input) return;
 		input.value = "";
 		input.click();
 	}
 
 	/** Pick a file already on the server. Foundry files PDFs under "text". */
-	static #onBrowse() {
+	static #onBrowse(event, target) {
+		const key = RulebookSetup.#bookOf(target);
 		const FilePicker = foundry.applications.apps.FilePicker.implementation;
 		new FilePicker({
 			type: "text",
-			current: withoutVersion(rulebookPath()) || `${BOOK_DIR}/`,
+			current: withoutVersion(bookPdfPath(key)) || `${BOOK_DIR}/`,
 			callback: async (path) => {
 				if (!path) return;
 				if (!isPdfPath(path)) ui.notifications.warn(t("spycraft.rulebook.notPdf"));
-				await saveRulebookPath(path);
+				await saveRulebookPath(path, key);
 			}
 		}).render({ force: true });
 	}
 
 	/** The copy stays on the server; only the world's pointer to it goes, and the reader closes (followRulebook). */
-	static async #onForget() {
-		await saveRulebookPath("");
+	static async #onForget(event, target) {
+		await saveRulebookPath("", RulebookSetup.#bookOf(target));
 	}
 
-	static #onRead() {
-		openRulebook();
+	static #onRead(event, target) {
+		openRulebook({ book: RulebookSetup.#bookOf(target) });
 	}
 }
 
