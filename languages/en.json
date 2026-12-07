@@ -3885,6 +3885,42 @@
       "UPG": {
         "name": "Upgrades",
         "hint": "The weapon comes with the upgrades listed in parentheses already installed."
+      },
+      "CMF": {
+        "name": "Camouflaged",
+        "hint": "Finished to match one kind of terrain (named in brackets). Hiding or using the weapon there gives +1 to Sneak/Stash Item (Scenery) and Tactics/Ambush checks."
+      },
+      "LUG": {
+        "name": "Limited Upgrades",
+        "hint": "An odd design with nowhere to hang accessories: it takes no upgrade that needs a rail, optic or underbarrel location, beyond those its UPG quality lists."
+      },
+      "MIN": {
+        "name": "Minimum Range",
+        "hint": "Its rounds arm only after flying the distance in brackets. A target closer than that takes half damage, rounded down, at least 1."
+      },
+      "MOD": {
+        "name": "Modular",
+        "hint": "Rebuilt in the field without tools. Each configuration has a stat line of its own; switching takes the time in brackets and a Mechanics/Modify check against the weapon's Complexity, as for fitting an upgrade. A configuration may belong to another weapon category, and follows that category's rules."
+      },
+      "NSP": {
+        "name": "Non-Standard Proficiencies",
+        "hint": "Bought as part of another weapon, but handled as the category in brackets: using it without that proficiency costs that category's untrained penalty, and that category's special rules apply."
+      },
+      "PUN": {
+        "name": "Punishing",
+        "hint": "Its recoil wears the shooter down: every shot costs them 4 subdual damage less their Strength bonus, which no armor or ability reduces."
+      },
+      "SPL": {
+        "name": "Splash",
+        "hint": "Mildly explosive. Each character in a square adjacent to the target hit makes a Reflex save (DC 15) or takes half the damage dealt, rounded down."
+      },
+      "SUB": {
+        "name": "Submersible",
+        "hint": "Built to fire underwater: the penalties for attacking underwater are halved (rounded down), and it can shoot submerged targets up to 5 range increments away down to the depth in brackets, with half range increments below that. Underwater it can't Autofire, Strafe or use the Burst trick."
+      },
+      "2RB": {
+        "name": "Two-Round Burst",
+        "hint": "A limiter cuts each burst to two shots: the Burst trick spends only 1 extra round, and can't land a third hit."
       }
     },
     "vehicleQualities": {

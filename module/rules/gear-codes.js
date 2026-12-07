@@ -136,7 +136,7 @@ export function splitOutside(text, separator) {
 export const QUALITY_ALIASES = Object.freeze({ ACS: "UPG", NAP: "NUL" });
 
 /**
- * Weapon or vehicle qualities: three-letter codes (AP is two), each with an
+ * Weapon or vehicle qualities: three-letter codes (AP is two; 2RB opens with a digit), each with an
  * optional parameter in parentheses, e.g. "AP (2), TRP (+2), NUL (2R/1U)"
  * (p303, p294). An alias the tables print is read as its quality (QUALITY_ALIASES).
  * @param {string} text
@@ -144,7 +144,8 @@ export const QUALITY_ALIASES = Object.freeze({ ACS: "UPG", NAP: "NUL" });
  */
 export function parseQualities(text) {
 	return splitOutside(plain(text), ",").flatMap((part) => {
-		const match = part.match(/^([A-Za-z]{2,3})\b\s*(?:\((.*)\))?$/);
+		// A code is two or three letters, or a digit and letters (the supplements' 2RB).
+		const match = part.match(/^((?=\d?[A-Za-z])[A-Za-z0-9]{2,3})\b\s*(?:\((.*)\))?$/);
 		if (!match) return [];
 		const code = match[1].toUpperCase();
 		return [{ code: QUALITY_ALIASES[code] ?? code, param: (match[2] ?? "").trim() }];

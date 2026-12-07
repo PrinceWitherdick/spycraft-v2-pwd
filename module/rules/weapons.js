@@ -213,7 +213,18 @@ export const WEAPON_QUALITIES = Object.freeze({
 	TPD: { key: "tripodMountable" },
 	TRP: { key: "tripping", param: "bonus" },
 	UNR: { key: "unreliable" },
-	UPG: { key: "upgrades", param: "text" }
+	UPG: { key: "upgrades", param: "text" },
+	// The Bag Full of Guns supplements' qualities (module/rules/books.js): This Is My Rifle p4 (LUG, MOD, NSP), Red Heat p3
+	// (SUB), This Is My Gun p3 (CMF, MIN, MOD, PUN, SPL, 2RB) and Dragon's Fury p3 (PUN, SPL).
+	CMF: { key: "camouflaged", param: "text" },
+	LUG: { key: "limitedUpgrades" },
+	MIN: { key: "minimumRange", param: "text" },
+	MOD: { key: "modular", param: "text" },
+	NSP: { key: "nonStandardProficiencies", param: "text" },
+	PUN: { key: "punishing" },
+	SPL: { key: "splash" },
+	SUB: { key: "submersible", param: "text" },
+	"2RB": { key: "twoRoundBurst" }
 });
 
 /**

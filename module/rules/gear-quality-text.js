@@ -4,7 +4,8 @@
  * system (docs/LEGAL.md). The sheets show each as its quality tag's hover hint (module/sheets/quality-tags.js), and our
  * own wording where there's no import.
  *
- * Each description opens with its name and its code in brackets, then a colon: "Name (ABC): …". It runs to the next
+ * Each description opens with its name and its code in brackets, then a colon: "Name (ABC): …" (a supplement's
+ * "Two-Round Burst (2RB):" too). It runs to the next
  * one, or to a heading (the vehicle descriptions after the list, p297; the blunt weapons', p304). Lines set smaller
  * (a sidebar's or a table's) are skipped, and a description they sit inside goes on after them.
  * Page numbers are PDF page indexes (printed page + 2).
@@ -19,7 +20,7 @@ export const GEAR_QUALITY_TEXT_PAGES = Object.freeze({
 });
 
 /** A description's opening: its name, then its code in brackets, then a colon. */
-const HEAD = /^(.+?)\s*\(([A-Z]{2,4})\):\s*/;
+const HEAD = /^(.+?)\s*\(([A-Z0-9]{2,4})\):\s*/;
 
 /** How much smaller than a description's text a line is set to be a sidebar's or a table's, not the description's. */
 const SMALLER = 0.3;

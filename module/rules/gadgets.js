@@ -28,6 +28,11 @@ import { miniatureOversize } from "./workbench.js";
  * Longer names come first, so "EMP hardening" isn't read as "EMP".
  */
 const MECHANISMS = [
+	// The Bag Full of Guns supplements' complete gadgets (This Is My Gun p11; module/rules/books.js): each counts as one
+	// Gadget pick, with its benefits in its own text and rules.
+	["boomerang asds", { key: "boomerangAsds" }],
+	["commander's digital assistant", { key: "commandersDigitalAssistant" }],
+	["land warrior system", { key: "landWarriorSystem" }],
 	["ahead of its time", { key: "aheadOfItsTime", option: true }],
 	["ahead of it's time", { key: "aheadOfItsTime", option: true }],
 	["attack", { key: "attack", activation: true, use: true, choice: "damageType" }],

@@ -22,7 +22,7 @@
 import { EFFECTS, ruleEffects, sourceRules } from "./feat-rules.js";
 import { SIZE_ORDER, hasQuality, parseQualities, qualityValue } from "./gear-codes.js";
 import { readyWeapon } from "./readiness.js";
-import { sharedWithLauncher } from "./gear-fit.js";
+import { MACHINE_GUNS, PISTOLS, REVOLVERS, SHOTGUNS, SMGS, sharedWithLauncher } from "./gear-fit.js";
 import { OPPOSED_WEAPON_QUALITIES, fireModeRow, fireModes, upgradeLocations } from "./weapons.js";
 
 /** The hand-written rule data of a gear item, which the parse keeps and owned copies take from the compendium. */
@@ -517,9 +517,16 @@ const SIGHT_BANDS = Object.freeze([
  */
 export const sightBand = (power) => SIGHT_BANDS.find((entry) => Number(power) <= entry.max).band;
 
-/** The handgun and submachine gun categories, whose removable suppressor is the handgun's or the SMG's (Table 4.60). */
-const HANDGUNS = Object.freeze(["backupPistol", "holdoutPistol", "servicePistol", "serviceRevolver", "backupRevolver", "huntingRevolver"]);
-const SUBMACHINE_GUNS = Object.freeze(["lightSmg", "heavySmg"]);
+/** The handgun categories, whose suppressor and muzzle brake are the handgun's (Table 4.60). */
+const HANDGUNS = Object.freeze([...PISTOLS, ...REVOLVERS]);
+/** The machine guns and grenade launchers, whose muzzle brake is the machine gun's (Table 4.60). */
+const HEAVY_BRAKES = Object.freeze([...MACHINE_GUNS, "grenadeLauncher"]);
+
+/**
+ * Factory upgrades that no entry holds: an integral suppressor is the weapon's own INS quality, and Dragon's Fury's
+ * Chylevsky device (module/rules/books.js) is described in its pistols' text, with no row of its own.
+ */
+const NO_ENTRY = /integral suppressor|chylevsky device/;
 
 /**
  * The upgrades a weapon's UPG quality names (p304), as the entries of Table 4.60 that hold their rules. Each name in
@@ -542,25 +549,33 @@ export function factoryUpgrades(param, { category = "" } = {}) {
 		const text = phrase.toLowerCase();
 		const power = Number(text.match(/(\d+(?:\.\d+)?)\s*[x×]/)?.[1] ?? NaN);
 		const band = Number.isFinite(power) ? sightBand(power) : "";
-		if (/integral suppressor/.test(text)) skipped.push(phrase);
+		if (NO_ENTRY.test(text)) skipped.push(phrase);
+		else if (/airburst fire control system/.test(text)) add(phrase, "Airburst Fire Control System");
 		else if (/day\/night sight/.test(text) && band) add(phrase, `Sight, day/night (${band})`);
 		else if (/night vision sight/.test(text)) add(phrase, `Sight, night vision (${band || "no magnification"})`);
-		else if (/thermal sight/.test(text)) add(phrase, `Sight, thermal (${band || "no magnification"})`);
+		else if (/therm(al|ographic) sight/.test(text)) add(phrase, `Sight, thermal (${band || "no magnification"})`);
 		else if (/telescopic sight/.test(text) && band) add(phrase, `Sight, telescopic (${band})`);
 		else if (/advanced combat sight/.test(text)) add(phrase, "Sight, Advanced Combat");
 		else if (/red dot sight/.test(text)) add(phrase, "Sight, red dot");
 		else if (/infrared laser sight/.test(text)) add(phrase, "Laser sight, infrared");
 		else if (/multi-mode laser sight/.test(text)) add(phrase, "Laser sight, multi-mode");
 		else if (/laser sight/.test(text)) add(phrase, "Laser sight, standard");
-		else if (/removable suppressor/.test(text)) {
-			const kind = HANDGUNS.includes(category) ? "handgun" : SUBMACHINE_GUNS.includes(category) ? "SMG" : "rifle";
-			add(phrase, `Suppressor, ${kind} (removable)`);
-		} else if (/tactical flashlight/.test(text)) add(phrase, "Tactical flashlight, visible");
+		else if (/suppressor/.test(text)) {
+			// A suppressor named without "removable" is fitted for good (the supplements' QSW06 and QCW05).
+			const kind = HANDGUNS.includes(category) ? "handgun" : SMGS.includes(category) ? "SMG" : "rifle";
+			add(phrase, `Suppressor, ${kind} (${/removable/.test(text) ? "removable" : "fixed"})`);
+		} else if (/muzzle brake/.test(text)) {
+			const kind = HANDGUNS.includes(category) || SMGS.includes(category) ? "handgun/SMG"
+				: SHOTGUNS.includes(category) ? "shotgun" : HEAVY_BRAKES.includes(category) ? "machine gun" : "rifle";
+			add(phrase, `Muzzle brake, ${kind}`);
+		} else if (/extended barrel/.test(text)) add(phrase, "Barrel, extended");
+		else if (/recoil pad/.test(text)) add(phrase, "Recoil pad");
+		else if (/tactical flashlight/.test(text)) add(phrase, "Tactical flashlight, visible");
 		else if (/tactical sling/.test(text)) add(phrase, "Sling, tactical");
 		else if (/patrol sling/.test(text)) add(phrase, "Sling, patrol");
 		else if (/vertical foregrip/.test(text)) add(phrase, "Vertical foregrip");
-		else if (/^bipod$/.test(text)) add(phrase, "Bipod");
-		else if (/^tripod$/.test(text)) add(phrase, "Tripod");
+		else if (/^(integral )?bipod$/.test(text)) add(phrase, "Bipod");
+		else if (/^(integral )?tripod$/.test(text)) add(phrase, "Tripod");
 		else if (/ported barrel/.test(text)) add(phrase, "Barrel, ported");
 		else unknown.push(phrase);
 	}

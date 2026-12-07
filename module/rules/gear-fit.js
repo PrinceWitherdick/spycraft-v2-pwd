@@ -18,11 +18,13 @@ import { FIREARM_CATEGORIES, NO_UPGRADE_CATEGORIES } from "./weapons.js";
 /*  Available For (Tables 4.60, 4.62)            */
 /* -------------------------------------------- */
 
-const PISTOLS = ["servicePistol", "backupPistol", "holdoutPistol"];
-const REVOLVERS = ["serviceRevolver", "backupRevolver", "huntingRevolver"];
+export const PISTOLS = Object.freeze(["servicePistol", "backupPistol", "holdoutPistol"]);
+export const REVOLVERS = Object.freeze(["serviceRevolver", "backupRevolver", "huntingRevolver"]);
 const RIFLES = ["semiAutoRifle", "assaultRifle", "boltActionRifle"];
-const SHOTGUNS = ["breakActionShotgun", "pumpActionShotgun", "semiAutoShotgun"];
-const SMGS = ["lightSmg", "heavySmg"];
+export const SHOTGUNS = Object.freeze(["breakActionShotgun", "pumpActionShotgun", "semiAutoShotgun"]);
+export const SMGS = Object.freeze(["lightSmg", "heavySmg"]);
+/** The machine guns, which a light machine gun (the SAW) is too. */
+export const MACHINE_GUNS = Object.freeze(["saw", "gpmg", "hmg"]);
 const MELEE = ["blunt", "exoticBlunt", "edged", "exoticEdged"];
 const HURLED = ["hurled", "exoticHurled"];
 
@@ -56,7 +58,7 @@ const NOUNS = Object.freeze([
 	["grenade launcher", ["grenadeLauncher"]],
 	["rocket launcher", ["rocketLauncher"]],
 	["missile launcher", ["missileLauncher"]],
-	["machine gun", ["saw", "gpmg", "hmg"]],
+	["machine gun", MACHINE_GUNS],
 	["handgun", [...PISTOLS, ...REVOLVERS]],
 	["firearm", FIREARM_CATEGORIES],
 	["pistol", PISTOLS],
@@ -71,6 +73,12 @@ const NOUNS = Object.freeze([
 	["bow", ["exoticHurled"], "BW"],
 	["weapon", null]
 ]);
+
+/**
+ * Words before a noun that name no other kind of weapon, so they're read past: the supplements' launchers "standalone"
+ * or "underbarrel" (an airburst fire control system fits either), and the Frag-12's "12 gauge" shotgun (module/rules/books.js).
+ */
+const NEUTRAL_MODIFIERS = /^(?:standalone|underbarrel|\d+ gauge)\s+/;
 
 /** The last word of each noun, which a bare adjective borrows from the next term: "break-action or pump-action shotgun". */
 const NOUN_ENDINGS = new Set(NOUNS.map(([phrase]) => phrase.split(" ").at(-1)));
@@ -128,6 +136,7 @@ function kindOf(phrase) {
 		hands = Number(handed[1]);
 		text = text.slice(handed[0].length);
 	}
+	text = text.replace(NEUTRAL_MODIFIERS, "");
 	const noun = NOUNS.find(([words]) => text === words);
 	if (!noun) return null;
 	return { categories: noun[1], ...(noun[2] ? { sub: noun[2] } : {}), ...(hands ? { hands } : {}) };
@@ -147,10 +156,11 @@ function nounPhrases(list) {
 		const last = term.split(" ").at(-1);
 		if (NOUN_ENDINGS.has(last) || !phrases.length) phrases.unshift(term);
 		else {
-			// Borrow the noun of the next term: its words after the first modifier ("hunting revolver" lends "revolver").
+			// Borrow the noun of the next term: its words after the first modifier ("hunting revolver" lends "revolver",
+			// "underbarrel grenade launcher" lends "grenade launcher").
 			const next = phrases[0];
-			const noun = NOUNS.find(([words]) => next.endsWith(words) && words.split(" ").length === 1)?.[0]
-				?? next.split(" ").slice(-1)[0];
+			const noun = NOUNS.filter(([words]) => next.endsWith(` ${words}`) && !term.endsWith(words.split(" ")[0]))
+				.sort((a, b) => b[0].length - a[0].length)[0]?.[0] ?? next.split(" ").slice(-1)[0];
 			phrases.unshift(`${term} ${noun}`);
 		}
 	}

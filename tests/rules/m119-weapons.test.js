@@ -68,7 +68,8 @@ describe("built-in upgrades (UPG, p304)", () => {
 			const { rules, missing, unknown } = factoryWeaponRules(doc, entryNamed);
 			expect(missing, doc.name).toEqual([]);
 			expect(unknown, doc.name).toEqual([]);
-			if (/integral suppressor$/.test(parseQualities(doc.system.qualities).find((quality) => quality.code === "UPG").param) && rules.length === 0) continue;
+			// A weapon whose factory upgrades are all skipped (an integral suppressor, the supplements' Chylevsky device) has no rules to carry.
+			if (rules.length === 0 && factoryUpgrades(parseQualities(doc.system.qualities).find((quality) => quality.code === "UPG").param, { category: doc.system.category }).mapped.length === 0) continue;
 			expect(rulesList(doc).some((rule) => String(rule.id).startsWith("upg-")), doc.name).toBe(true);
 		}
 		for (const doc of WEAPONS.values()) if (doc.type === "weapon") expect(factoryUpdate(doc, entryNamed), `${doc.name} is current`).toBe(null);
