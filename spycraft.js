@@ -144,7 +144,7 @@ import { rederiveActors } from "./module/actions/scene.js";
 import { registerThreatAdjust } from "./module/actions/threat-adjust.js";
 import { registerThreatLevel } from "./module/actions/threat-level.js";
 import { registerCombatWindow } from "./module/apps/combat-window.js";
-import { SpycraftCombatTracker } from "./module/apps/CombatTracker.js";
+import { SpycraftCombatTracker, registerCombatTracker } from "./module/apps/CombatTracker.js";
 import { ConflictTracker, registerConflictTracker } from "./module/apps/ConflictTracker.js";
 import { IntelApp, registerIntelApp } from "./module/apps/IntelApp.js";
 import { IntelPhaseApp, registerIntelPhaseApp } from "./module/apps/IntelPhaseApp.js";
@@ -508,6 +508,8 @@ Hooks.once("init", () => {
 	registerConflictScenes();
 	registerConflictEndings();
 	registerConflictTracker();
+	// The combat tracker's strip of conflicts alongside the fight (M161 item 4).
+	registerCombatTracker();
 	// What sides learn in conflicts, and what outlasts them (module/actions/intel.js).
 	registerIntel();
 	registerIntelApp();

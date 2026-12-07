@@ -10,14 +10,14 @@ import { tierRules } from "../../rules/classes.js";
 import { HEIGHT_DICE, WEIGHT_DICE, heightAndWeight, mergedContact, sizeForAge } from "../../rules/creation.js";
 import { PERSONAL_SOURCES, PICKED_TYPES } from "../../rules/gear.js";
 import { namedFocus } from "../../rules/grants.js";
-import { markChips } from "../catalog-filters.js";
+import { markChips, openEntry } from "../catalog-filters.js";
 import { internals } from "./internals.js";
 import { POINT_BUY_MAX, POINT_BUY_MIN, draftItems, newId, setRanks } from "./shared.js";
 import { originShown } from "./steps-concept-to-class.js";
 import { builderOriginChoices, rankLevelIndex, skillRanks } from "./steps-skills-to-gear.js";
 import { dialogClasses, spycraftDialog } from "../../dialogs.js";
 import { SETTINGS, setSetting } from "../../settings.js";
-import { rememberTreeScroll } from "../feat-tree-view.js";
+import { showFeatNode } from "../feat-tree-view.js";
 
 /**
  * The character builder's (module/apps/AgentBuilder.js) step buttons: its
@@ -316,17 +316,12 @@ export async function onPickFeatNode(_event, target) {
 	const switching = Boolean(tree) && tree !== filter.tree;
 	filter.node = uuid ?? "";
 	if (switching) filter.tree = tree;
-	const restore = switching ? () => {} : rememberTreeScroll(this.element);
-	await this.render({ parts: ["step"] });
-	restore();
-	// Focus comes back to the node, where the keyboard left it.
-	this.element.querySelector(`.spycraft-feat-tree [data-feat-node][data-uuid="${CSS.escape(filter.node)}"]`)?.focus({ preventScroll: !switching });
+	await showFeatNode(this, filter.node, switching, () => this.render({ parts: ["step"] }));
 }
 
 /** Show a compendium or world item's own sheet, to read it. */
 export async function onViewItem(_event, target) {
-	const document = await fromUuid(target.dataset.uuid);
-	document?.sheet.render(true);
+	await openEntry(target.dataset.uuid);
 }
 
 /**

@@ -327,6 +327,22 @@ export function rememberTreeScroll(root) {
 	};
 }
 
+/**
+ * Redraw a window on a picked feat node and give the node focus back, where the keyboard left it: the builder's tree
+ * view and the feat tree window. Within one tree the sideways scroll is kept and focus doesn't scroll; a node that
+ * switched trees is scrolled to.
+ * @param {foundry.applications.api.ApplicationV2} app
+ * @param {string} uuid The node's feat.
+ * @param {boolean} switching Whether the pick shows another tree.
+ * @param {() => Promise<unknown>} render Redraws the window's tree.
+ */
+export async function showFeatNode(app, uuid, switching, render) {
+	const restore = switching ? () => {} : rememberTreeScroll(app.element);
+	await render();
+	restore();
+	app.element.querySelector(`.spycraft-feat-tree [data-feat-node][data-uuid="${CSS.escape(uuid)}"]`)?.focus({ preventScroll: !switching });
+}
+
 /** The tree first shown: the one chosen, else the first an open bonus slot takes, else Basic Combat. */
 export function shownFeatTree(chosen, openSlots = []) {
 	if (FEAT_TREES.includes(chosen)) return chosen;

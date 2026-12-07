@@ -15,7 +15,8 @@ import { heldKey } from "../rules/gear-picker.js";
 import { checkPrerequisites, parsePrerequisites } from "../rules/prerequisites.js";
 import { featLookups } from "./feat-catalog.js";
 import { startingNetWorth } from "../rules/wealth.js";
-import { BOOK_TEXT_HOOK, SETTINGS, getSetting } from "../settings.js";
+import { SETTINGS, getSetting } from "../settings.js";
+import { followBookText } from "../importer/book-text.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { enrichOnce } from "./enrich-once.js";
 import { FEAT_TREE_PARTIALS, activateFeatTree } from "./feat-tree-view.js";
@@ -155,6 +156,9 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 
 	/** Fits the step strip to the window's width (agent-builder/step-strip.js), redrawn with each render. */
 	#stepStrip = null;
+
+	/** Stops redrawing on new book text, while the window is closed. @type {(() => void)|null} */
+	#bookTextOff = null;
 
 	/** The Origin step's filter: the kind (ORIGIN_CATEGORIES) each half shows, "" for every kind. */
 	#originFilter = { talent: "", specialty: "" };
@@ -709,6 +713,8 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 		this.element.addEventListener("input", (event) => onFilterInput(this, event));
 		// The window is no form, so core's cycleView would take Tab from its header's buttons and its own.
 		claimKeyboard(this.element);
+		// The class cards show the book's pictures (agent-builder/class-art.js): an import redraws them, once, after the text is read again.
+		this.#bookTextOff = followBookText(this);
 	}
 
 	/** @override */
@@ -744,6 +750,8 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 		this.#featTreeOff = null;
 		this.#stepStrip?.disconnect();
 		this.#stepStrip = null;
+		this.#bookTextOff?.();
+		this.#bookTextOff = null;
 		// The picker chooses for this build only.
 		if (this.#gearPicker?.rendered) await this.#gearPicker.close();
 		await this.#saveDraft();
@@ -815,10 +823,6 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 /** Called during init: the step partials, closing an agent's builder when the agent goes, and forgetting changed compendiums and gear. */
 export async function registerAgentBuilder() {
 	Hooks.on("deleteActor", (actor) => closeBuilders(actor));
-	// The class cards show the book's pictures (agent-builder/class-art.js): an import redraws them, once, after the text is read again.
-	Hooks.on(BOOK_TEXT_HOOK, foundry.utils.debounce(() => {
-		for (const app of foundry.applications.instances.values()) if (app instanceof AgentBuilder && app.rendered) app.render();
-	}, 250));
 	for (const hook of ["createItem", "updateItem", "deleteItem"]) {
 		Hooks.on(hook, (item) => {
 			// Open windows' gear steps read it again, whether it's a compendium's (module/apps/pack-entries.js forgets it first) or the world's.

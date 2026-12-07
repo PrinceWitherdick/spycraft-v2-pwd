@@ -5,7 +5,7 @@ import { addFluid, fluidLabel, initiativeMode } from "../actions/initiative.js";
 import { signed, t } from "../i18n.js";
 import { FLUID_EVENTS, limitFluid } from "../rules/initiative.js";
 import { drawWaiting, forEachTracker, mountUnderHeader } from "../chat/waiting.js";
-import { SETTINGS, getSetting } from "../settings.js";
+import { CONFLICT_HOOK, SETTINGS, getSetting } from "../settings.js";
 import { combatWindowPosition, noteCombatWindowClosed } from "./combat-window.js";
 import { FluidInitiativeApp } from "./FluidInitiativeApp.js";
 import { attackWithGroup, kindTokens, mayAttackTogether, npcHealthMode, readiedShots, shownHealthWord } from "../actions/crowd.js";
@@ -289,4 +289,9 @@ function conflictStrip(combat) {
  */
 export function redrawConflicts() {
 	forEachTracker(drawConflicts);
+}
+
+/** Called during init: the strip of conflicts alongside the fight follows each change to them (M161 item 4). */
+export function registerCombatTracker() {
+	Hooks.on(CONFLICT_HOOK, redrawConflicts);
 }

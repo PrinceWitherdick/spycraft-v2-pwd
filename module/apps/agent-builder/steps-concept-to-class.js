@@ -219,16 +219,27 @@ function abilityLine(app, item, cell) {
 }
 
 /**
+ * The choices a class's abilities ask for at a class level, for the abilities the agent holds from it: a core ability it
+ * doesn't give asks for nothing (p30; M209).
+ * @param {object} app
+ * @param {object} system The class's system data.
+ * @param {number} classLevel
+ * @param {object|undefined} held The class as the preview's agent holds it (previewClass).
+ * @returns {object[]}
+ */
+const heldClassPicks = (app, system, classLevel, held) => heldPickGroups(classPickInput(system, classLevel, app.preview.system.proficiencies ?? null),
+	(held?.abilities ?? []).map((ability) => ability.key));
+
+/**
  * The choices a class's abilities ask for at a class level, as the class sheet shows them, for the abilities the agent
- * holds from it: a core ability it doesn't give asks for nothing (p30; M209).
+ * holds from it (heldClassPicks).
  * @param {object} app
  * @param {Item} item The class, in the preview.
  * @param {number} classLevel
  * @returns {object[]}
  */
 function pickGroupsOf(app, item, classLevel) {
-	return localizedPickParts(heldPickGroups(classPickInput(item.system, classLevel, app.preview.system.proficiencies ?? null),
-		(previewClass(app, item.id)?.abilities ?? []).map((ability) => ability.key)));
+	return localizedPickParts(heldClassPicks(app, item.system, classLevel, previewClass(app, item.id)));
 }
 
 /**
@@ -241,10 +252,10 @@ function pickGroupsOf(app, item, classLevel) {
  */
 function otherClassPicks(app, chosenId) {
 	return draftItems(app, "class").filter((item) => item._id !== chosenId).flatMap((item) => {
-		const level = previewClass(app, item._id)?.level ?? 0;
+		const held = previewClass(app, item._id);
+		const level = held?.level ?? 0;
 		if (!(level > 0)) return [];
-		const groups = heldPickGroups(classPickInput(item.system, level, app.preview.system.proficiencies ?? null),
-			(previewClass(app, item._id)?.abilities ?? []).map((ability) => ability.key));
+		const groups = heldClassPicks(app, item.system, level, held);
 		if (!openAbilityPicks(groups).open) return [];
 		return [{ id: item._id, heading: t("spycraft.builder.classPicks", { name: item.name }), pickGroups: localizedPickParts(groups) }];
 	});

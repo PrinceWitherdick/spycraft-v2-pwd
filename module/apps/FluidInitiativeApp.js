@@ -299,15 +299,14 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 		};
 		const pendingTotal = limitFluid(system.pendingEntries.map((entry) => entry.value));
 		const aimTarget = system.aimTarget ? fromUuidSync(system.aimTarget)?.name ?? "" : "";
+		// What the folds' state lines and the turn panel's reminders both read.
+		const held = { readied: system.readyRound !== null, aimTarget, refreshing: values.refreshing, mustPress: fluid && system.mustPress };
 		const statuses = combatant.actor?.statuses ?? new Set();
 		const record = turnPanelRecord();
 		// Each fold's state line, and whether the turn holds it open (M186); else as this client left it.
 		const folds = Object.fromEntries(Object.entries(foldStates({
 			stance: statuses.has("prone") ? "prone" : statuses.has("crouched") ? "crouched" : null,
-			readied: system.readyRound !== null,
-			aimTarget,
-			refreshing: values.refreshing,
-			mustPress: fluid && system.mustPress,
+			...held,
 			pendingTotal
 		})).map(([key, { state, needed }]) => {
 			// The pending total reads with its sign.
@@ -338,14 +337,14 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 			// An Ambush critical success's actions in the surprise round (p170; M141).
 			surpriseActions: budget.surpriseActions > 1 ? budget.surpriseActions : 0,
 			canPress: fluid && !system.pressed && Number.isFinite(count) && count >= PRESS_MINIMUM,
-			mustPress: fluid && system.mustPress,
+			mustPress: held.mustPress,
 			// Bleeding hurts more after attacking or moving (p342); the owner or GM may correct what was recorded.
 			bleeding: Boolean(combatant.actor?.statuses.has("bleeding")),
 			exerted: combatantExerted(combatant),
 			// In a dramatic scene the GC's dice may raise an opponent's count at any time (p426).
 			gcRaise: game.user.isGM && Number.isFinite(count) && doublesInitiative(combatant) ? { die: rollerDice(combatant.actor).die } : null,
 			delayFloor: Number.isFinite(count) ? delayFloor({ count, bonus, delayed: system.delayed }) : 0,
-			readied: system.readyRound !== null,
+			readied: held.readied,
 			readyAt: system.readyAt,
 			aimTarget,
 			jointLimit: command ? t("spycraft.combat.jointAny", { source: command.name })
@@ -358,7 +357,7 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 				action, icon: button.icon, label: t(button.label), value: button.value ? values[button.value] : "",
 				drag: button.drag !== false, disabled: button.disabled ? values[button.disabled] : false, ...gate(action, button.hint)
 			}))])),
-			turn: started && combatant.actor ? this.#turnContext(facts) : null
+			turn: started && combatant.actor ? this.#turnContext(facts, held) : null
 		});
 	}
 
@@ -366,9 +365,11 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 	 * What the turn panel shows of the turn under way (M153): the round's movement left, conditions held with their
 	 * rounds left and bars, reminders (the bad ones first, M186), weapons and stance changes.
 	 * @param {object} facts refusalFacts for the combatant's actor.
+	 * @param {{readied: boolean, aimTarget: string, refreshing: boolean, mustPress: boolean}} held What _prepareContext
+	 *   read of the combatant's readied action, aim, refresh and Press, for the reminders.
 	 * @returns {object}
 	 */
-	#turnContext(facts) {
+	#turnContext(facts, held) {
 		const combatant = this.combatant;
 		const actor = combatant.actor;
 		const system = combatant.system;
@@ -389,13 +390,9 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 			};
 		});
 		const statuses = actor.statuses;
-		const aimName = system.aimTarget ? fromUuidSync(system.aimTarget)?.name ?? "" : "";
 		const reminders = turnReminders({
-			mustPress: initiativeMode() === "fluid" && system.mustPress,
-			readied: system.readyRound !== null,
-			aimTarget: aimName,
+			...held,
 			aimLost: aimLost(system.aimMoved),
-			refreshing: system.refreshRound !== null,
 			bleeding: statuses.has("bleeding"),
 			burning: statuses.has("burning"),
 			holdingBreath: statuses.has("holdingBreath"),

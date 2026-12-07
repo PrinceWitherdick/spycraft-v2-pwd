@@ -1,4 +1,4 @@
-import { advantageEntry, durationLabel } from "../actions/conflict.js";
+import { advantageEntry, durationLabel, sideModifiers, sideStrategies } from "../actions/conflict.js";
 import { signed, skillLabel, t } from "../i18n.js";
 import { bookText } from "../importer/book-text.js";
 import { STRATEGIES } from "../rules/conflict-strategies.js";
@@ -67,6 +67,21 @@ export function strategyCardContext(row, { terms, met, picked, pickSide = "", uu
 		pickSide,
 		uuid
 	};
+}
+
+/**
+ * The Strategies a side may pick this round as cards, each with its whole modifier for this round (M160 item 6): the
+ * Strategy's and the side's situation, as `sideModifiers` would read them with that card picked.
+ * @param {object} conflict
+ * @param {string} key
+ * @returns {{strategy: object, met: boolean|null, terms: object[], total: number, rows: object[], blocked: boolean}[]}
+ */
+export function handOptions(conflict, key) {
+	return sideStrategies(conflict, key).map(({ strategy, met, terms }) => {
+		const picked = { ...conflict, strategies: { ...conflict.strategies, [key]: strategy.key } };
+		const { modifier, rows } = sideModifiers(picked, key);
+		return { strategy, met, terms, total: modifier, rows, blocked: met === false };
+	});
 }
 
 /**

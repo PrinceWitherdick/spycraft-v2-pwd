@@ -1,11 +1,12 @@
-import { buildConflict, sideModifiers, sideStrategies } from "../actions/conflict.js";
+import { buildConflict } from "../actions/conflict.js";
 import { keyOptions, signed, t } from "../i18n.js";
 import { followBookText } from "../importer/book-text.js";
 import { CONFLICT_KEYS } from "../rules/conflicts.js";
 import { handOrder } from "../rules/conflict-view.js";
 import { PRACTICE_ROLES, practiceSides } from "../rules/conflict-record.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
-import { strategyCardContext, strategyTexts, strategyUuids } from "./strategy-card.js";
+import { openEntry } from "./catalog-filters.js";
+import { handOptions, strategyCardContext, strategyTexts, strategyUuids } from "./strategy-card.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -16,8 +17,7 @@ const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
  * @param {HTMLElement} target
  */
 export async function viewStrategy(_event, target) {
-	const item = await fromUuid(target.dataset.uuid);
-	item?.sheet?.render(true);
+	await openEntry(target.dataset.uuid);
 }
 
 /**
@@ -81,14 +81,10 @@ export class StrategyHand extends HandlebarsApplicationMixin(ApplicationV2) {
 		const conflict = buildConflict({ type, name: "", sides: practiceSides(role, this.actor.uuid, chosenVehicle) });
 		const key = role === "prey" ? "b" : "a";
 		const [uuids, texts] = await Promise.all([strategyUuids(), strategyTexts()]);
-		const cards = sideStrategies(conflict, key).map(({ strategy, met, terms }) => {
-			const picked = { ...conflict, strategies: { ...conflict.strategies, [key]: strategy.key } };
-			const { modifier } = sideModifiers(picked, key);
-			return {
-				...strategyCardContext(strategy, { terms, met, texts, uuid: uuids.get(`${type}.${strategy.key}`) ?? "" }),
-				roundTotal: signed(modifier)
-			};
-		});
+		const cards = handOptions(conflict, key).map(({ strategy, met, terms, total }) => ({
+			...strategyCardContext(strategy, { terms, met, texts, uuid: uuids.get(`${type}.${strategy.key}`) ?? "" }),
+			roundTotal: signed(total)
+		}));
 		const shown = handOrder(cards).filter((card) => !(hideBlocked && card.blocked));
 		Object.assign(context, {
 			types: keyOptions(CONFLICT_KEYS, "spycraft.conflict.types"),

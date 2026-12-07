@@ -44,6 +44,21 @@ export class SingletonApp extends HandlebarsApplicationMixin(ApplicationV2) {
 	}
 
 	/**
+	 * Open the window, or the one open or opening, set up by `configure`, and bring it forward: a briefing or the globe
+	 * to play, a conflict or a feat to show.
+	 * @param {(app: SingletonApp) => object|void|Promise<object|void>} configure Sets up the window; returns (or resolves
+	 *   to) any more render options. Only one that returns a promise is waited on, so a plain one opens in the same tick.
+	 * @returns {Promise<SingletonApp>}
+	 */
+	static async play(configure) {
+		const app = windowOf(this);
+		const options = configure(app);
+		await renderOpen(this, app, options instanceof Promise ? await options : options);
+		app.bringToFront?.();
+		return app;
+	}
+
+	/**
 	 * Re-render the window, if it's open or opening. Core queues renders one after another, so a window still on its
 	 * first render draws again with the new data once that's done.
 	 * @param {object} [options] Render options, such as the `parts` to redraw.
@@ -70,18 +85,6 @@ export class PlayingApp extends SingletonApp {
 			}
 		}
 	};
-
-	/**
-	 * Open the window to play something, in place of what it was playing, and bring it forward.
-	 * @param {(app: PlayingApp) => object|void} configure Sets what to play on the window; returns any more render options.
-	 * @returns {Promise<PlayingApp>}
-	 */
-	static async play(configure) {
-		const app = windowOf(this);
-		await renderOpen(this, app, configure(app));
-		app.bringToFront?.();
-		return app;
-	}
 
 	/** The keys that skip to the end. */
 	static SKIP_KEYS = Object.freeze([" "]);

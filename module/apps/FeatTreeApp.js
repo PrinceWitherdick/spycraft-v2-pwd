@@ -5,7 +5,7 @@ import { SYSTEM_ID, packId, templatePath } from "../system-id.js";
 import { openEntry } from "./catalog-filters.js";
 import { enrichOnce } from "./enrich-once.js";
 import { featRow, loadFeatCatalog, plainCheck } from "./feat-catalog.js";
-import { activateFeatTree, featTreeContext, rememberTreeScroll, shownFeatTree } from "./feat-tree-view.js";
+import { activateFeatTree, featTreeContext, showFeatNode, shownFeatTree } from "./feat-tree-view.js";
 import { SingletonApp } from "./SingletonApp.js";
 
 /** The feats' compendium, whose changes make the window read its feats again. */
@@ -51,12 +51,8 @@ export class FeatTreeApp extends SingletonApp {
 	 * @param {Item|string} [options.feat] A feat, or its uuid, to select: its tree is shown.
 	 * @returns {Promise<FeatTreeApp>}
 	 */
-	static async open({ actor, tree, feat } = {}) {
-		const app = this.instance ?? new this();
-		await app.show({ actor, tree, feat });
-		await app.render({ force: true });
-		app.bringToFront?.();
-		return app;
+	static open({ actor, tree, feat } = {}) {
+		return this.play((app) => app.show({ actor, tree, feat }));
 	}
 
 	/** @type {Actor|null} The agent the feats are marked for. */
@@ -284,10 +280,7 @@ export class FeatTreeApp extends SingletonApp {
 		const switching = Boolean(tree) && tree !== this.tree;
 		this.#node = uuid ?? "";
 		if (switching) this.#tree = tree;
-		const restore = switching ? () => {} : rememberTreeScroll(this.element);
-		await this.render();
-		restore();
-		this.element.querySelector(`.spycraft-feat-tree [data-feat-node][data-uuid="${CSS.escape(this.#node)}"]`)?.focus({ preventScroll: !switching });
+		await showFeatNode(this, this.#node, switching, () => this.render());
 	}
 
 	/** @this {FeatTreeApp} */

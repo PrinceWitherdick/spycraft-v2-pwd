@@ -1,6 +1,8 @@
+import { openBriefingPage } from "../actions/briefing.js";
 import { openCoreCommands } from "../actions/core-commands.js";
 import { ROUND_GRANTS } from "../rules/core-commands.js";
 import { askFields, chooseMany, confirm, previewCheck } from "../actions/check.js";
+import { chaseFeet } from "../actions/conflict/chases.js";
 import { HANDLERS } from "../actions/conflict/handlers.js";
 import { conflictKind } from "../actions/conflict/kinds.js";
 import "../actions/conflict/info.js";
@@ -40,7 +42,6 @@ import {
 	sideModifiers,
 	sideName,
 	sideRoller,
-	sideStrategies,
 	stopAuto,
 	suggestedLead,
 	recordLine,
@@ -62,7 +63,6 @@ import {
 	MANHUNT_MODIFIERS,
 	PROMPT_CHECKS,
 	ROLES,
-	chaseDistance,
 	crisisCheck,
 	hackWipes,
 	otherSide,
@@ -71,7 +71,6 @@ import {
 	sideOf,
 	splintered
 } from "../rules/conflicts.js";
-import { chaseClasses } from "../rules/chase-fleet.js";
 import { activeHand, callToAction, handOrder, involvementFacts, stageActions, stageOf, stepStrip } from "../rules/conflict-view.js";
 import { raidPending } from "../rules/conflict-scenes.js";
 import { CONFLICT_HOOK, SETTINGS, getSetting, safeSetting } from "../settings.js";
@@ -81,7 +80,7 @@ import { aboardOf } from "../actions/vehicles.js";
 import { SYSTEM_ID, packId, templatePath } from "../system-id.js";
 import { followBookText } from "../importer/book-text.js";
 import { SingletonApp } from "./SingletonApp.js";
-import { strategyCardContext, strategyTexts, strategyUuids } from "./strategy-card.js";
+import { handOptions, strategyCardContext, strategyTexts, strategyUuids } from "./strategy-card.js";
 import { spycraftDialog } from "../dialogs.js";
 import { LeadSlide } from "./lead-slide.js";
 import { chaseInputs } from "../actions/conflict/actions-endings.js";
@@ -136,16 +135,6 @@ const field = (path, kind, value, extra = {}) => ({
  * @returns {{typed?: boolean, hint?: string}}
  */
 const typedMark = (side, stat) => (side.typed?.[stat] ? { typed: true, hint: t("spycraft.conflict.fleet.typedHint") } : {});
-
-/**
- * The distance a Lead point of every vehicle in a chase, and whether they're mismatched (p366; M158).
- * @param {object} conflict
- * @returns {{feet: number, mismatched: boolean}}
- */
-function fleetDistance(conflict) {
-	const { classes, closing } = chaseClasses(conflict);
-	return chaseDistance(classes, closing);
-}
 
 /**
  * What an interrogation's money offer comes to, for its field (Table 6.11 ††; M159).
@@ -328,13 +317,21 @@ function inputValue(input) {
 }
 
 /**
+ * The logged-in players who own one of a side's actors.
+ * @param {object} conflict
+ * @param {string} key
+ * @returns {User[]}
+ */
+const playersOf = (conflict, key) => game.users.filter((user) => user.active && !user.isGM && controlsSide(conflict, key, user));
+
+/**
  * Whether a side is played by someone other than the GC: a logged-in
  * player owns one of its actors. The GC picks and rolls for the rest.
  * @param {object} conflict
  * @param {string} key
  * @returns {boolean}
  */
-const playedByPlayers = (conflict, key) => game.users.some((user) => user.active && !user.isGM && controlsSide(conflict, key, user));
+const playedByPlayers = (conflict, key) => playersOf(conflict, key).length > 0;
 
 /**
  * A conflict's type, or "" when its name already says it: an unnamed conflict is named for its type.
@@ -500,21 +497,6 @@ function leadNodes({ lead, rest }) {
 const pendingChanges = (conflict) => (conflict.changes ?? []).filter((entry) => !entry.status).map((entry) => ({ id: entry.id, text: entry.text }));
 
 /**
- * The Strategies a side may pick this round as cards, each with its whole modifier for this round (M160 item 6): the
- * Strategy's and the side's situation, as `sideModifiers` would read them with that card picked.
- * @param {object} conflict
- * @param {string} key
- * @returns {{strategy: object, met: boolean|null, terms: object[], total: number, rows: object[], blocked: boolean}[]}
- */
-function handOptions(conflict, key) {
-	return sideStrategies(conflict, key).map(({ strategy, met, terms }) => {
-		const picked = { ...conflict, strategies: { ...conflict.strategies, [key]: strategy.key } };
-		const { modifier, rows } = sideModifiers(picked, key);
-		return { strategy, met, terms, total: modifier, rows, blocked: met === false };
-	});
-}
-
-/**
  * Whether a streamlined interrogation's one check has a roll linked (M157).
  * @param {object} conflict
  * @returns {boolean}
@@ -650,13 +632,14 @@ export class ConflictTracker extends SingletonApp {
 	}
 
 	/**
-	 * Open the window on a conflict.
+	 * Open the window on a conflict, and bring it forward.
 	 * @param {string} [id]
+	 * @returns {Promise<ConflictTracker>}
 	 */
 	static show(id) {
-		const app = this.instance ?? new this();
-		if (id) app.selected = id;
-		return app.render({ force: true });
+		return this.play((app) => {
+			if (id) app.selected = id;
+		});
 	}
 
 	/** @override */
@@ -734,7 +717,7 @@ export class ConflictTracker extends SingletonApp {
 			// Settling it the quick way, before the first round is under way (p366, p373, p382, p384).
 			quick: quickOpen(conflict) && Boolean(QUICK_VERSIONS[conflict.type]),
 			cancelQuick: isGM && quickCancellable(conflict, { rolled: quickRolled(conflict) }),
-			mismatched: quickOpen(conflict) && conflict.type === "chase" && fleetDistance(conflict).mismatched,
+			mismatched: quickOpen(conflict) && conflict.type === "chase" && chaseFeet(conflict).mismatched,
 			// A finished chase's ending moves, and the leap an Impact between vehicles offers (p369).
 			endings: conflictEndingMoves(conflict),
 			leap: Boolean(conflict.leap) && (conflict.status !== "active" || conflict.leap.round === conflict.round)
@@ -1141,7 +1124,7 @@ export class ConflictTracker extends SingletonApp {
 				.map((value) => ({ value, label: t(`spycraft.conflict.advantages.${value}`) }));
 		}
 		// Who picked for a side several players play (M160 item 6).
-		const pickers = game.users.filter((user) => user.active && !user.isGM && controlsSide(conflict, key, user));
+		const pickers = playersOf(conflict, key);
 		const by = conflict.picked?.[key] && pickers.length > 1 ? game.users.get(conflict.pickedBy?.[key] ?? "") : null;
 		context.pickedBy = by ? t("spycraft.conflict.table.pickedBy", { user: by.name }) : "";
 		return context;
@@ -1267,19 +1250,15 @@ export class ConflictTracker extends SingletonApp {
 				card.hidden = !shown;
 			}
 		};
-		for (const box of element.querySelectorAll("[name=hideBlocked]")) {
-			box.addEventListener("change", () => {
-				this.#filters.hideBlocked = box.checked;
-				for (const other of element.querySelectorAll("[name=hideBlocked]")) other.checked = box.checked;
-				apply();
-			});
-		}
-		for (const select of element.querySelectorAll("[name=advantageFilter]")) {
-			select.addEventListener("change", () => {
-				this.#filters.advantage = select.value;
-				for (const other of element.querySelectorAll("[name=advantageFilter]")) other.value = select.value;
-				apply();
-			});
+		// Each filter, its value's property and the field of #filters it sets; every copy of it (one a hand) follows.
+		for (const [name, property, filter] of [["hideBlocked", "checked", "hideBlocked"], ["advantageFilter", "value", "advantage"]]) {
+			for (const input of element.querySelectorAll(`[name=${name}]`)) {
+				input.addEventListener("change", () => {
+					this.#filters[filter] = input[property];
+					for (const other of element.querySelectorAll(`[name=${name}]`)) other[property] = input[property];
+					apply();
+				});
+			}
 		}
 		apply();
 	}
@@ -1354,7 +1333,7 @@ export class ConflictTracker extends SingletonApp {
 			warn("spycraft.conflict.teach.guideMissing");
 			return;
 		}
-		page.parent?.sheet?.render({ force: true, pageId: page.id });
+		openBriefingPage(page);
 	}
 
 	/**
@@ -1686,7 +1665,7 @@ export class ConflictTracker extends SingletonApp {
 	static async askQuick(conflict) {
 		if (!conflict || !quickOpen(conflict)) return;
 		if (conflict.type === "chase") {
-			if (fleetDistance(conflict).mismatched) await conflictAction("singleCheck", { id: conflict.id });
+			if (chaseFeet(conflict).mismatched) await conflictAction("singleCheck", { id: conflict.id });
 			else warn("spycraft.conflict.starting.notMismatched");
 			return;
 		}
@@ -1862,12 +1841,10 @@ function nudge({ fresh = true } = {}) {
 	if (!ids.length) return;
 	const first = active.find((conflict) => conflict.id === ids[0]);
 	const app = ConflictTracker.instance;
-	// The window comes forward on the conflict, unless it's already showing another the player is busy with.
-	const busy = app?.rendered && app.selected && ids.length && app.selected !== first.id && ctaOf(getConflict(app.selected) ?? {}).tone === "act";
-	if (!busy) {
-		ConflictTracker.show(first.id);
-		app?.bringToFront?.();
-	}
+	// The window comes forward on the conflict, unless it's already showing another the player is busy with. Only an
+	// active conflict asks anything (an ended one's call is "done"), and ctas holds each one shown to this player.
+	const busy = app?.rendered && app.selected && app.selected !== first.id && ctas.get(app.selected)?.tone === "act";
+	if (!busy) ConflictTracker.show(first.id);
 	for (const id of ids) {
 		const conflict = active.find((entry) => entry.id === id);
 		ui.notifications.info(t("spycraft.conflict.table.yourMove", { name: conflict.name, what: localizeMessage(ctas.get(id)) }));
@@ -1914,9 +1891,8 @@ function activateConflictCard(_message, html) {
 /** Called during init: keep the window current, tell players when it's their move, and open conflicts from their cards. */
 export function registerConflictTracker() {
 	Hooks.on(CONFLICT_HOOK, () => {
+		// The combat tracker's strip of conflicts alongside the fight follows the hook too (CombatTracker.js, M161 item 4).
 		ConflictTracker.refresh();
-		// The combat tracker's strip of conflicts alongside the fight (M161 item 4).
-		import("./CombatTracker.js").then(({ redrawConflicts }) => redrawConflicts()).catch((error) => console.error(error));
 		try {
 			nudge();
 		} catch (error) {
