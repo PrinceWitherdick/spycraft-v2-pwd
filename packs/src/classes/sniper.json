@@ -436,7 +436,7 @@
 						"id": "attack",
 						"kind": "modifier",
 						"roll": "attack",
-						"value": "@numeral",
+						"value": "@gained",
 						"when": {
 							"weapon": {
 								"ranged": true,
@@ -508,7 +508,7 @@
 				]
 			}
 		],
-		"rulesVersion": 13
+		"rulesVersion": 14
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

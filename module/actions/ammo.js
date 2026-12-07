@@ -17,7 +17,7 @@ import {
 	stockpileReloads
 } from "../rules/ammo.js";
 import { bottomlessClip } from "../rules/campaign-qualities.js";
-import { hasQuality } from "../rules/gear-codes.js";
+import { hasQuality, parseQualities } from "../rules/gear-codes.js";
 import { incidentalCharge } from "../rules/readiness.js";
 import { SETTINGS, getSetting } from "../settings.js";
 import { registerAttackStep } from "./attack-steps.js";
@@ -338,6 +338,14 @@ export function shotsLabel(weapon) {
  * @property {string|null} qualities The round's own qualities column, added to the weapon's.
  * @property {string[]} reminders    Rules left to the table, as keys of spycraft.ammo.reminders.
  */
+
+/**
+ * A weapon's qualities with its loaded round's own added (p322–323), as every attack with it reads them.
+ * @param {Item|null} weapon
+ * @param {AmmoProfile} profile ammoProfile(actor, weapon).
+ * @returns {object[]}
+ */
+export const loadedQualities = (weapon, profile) => [...(weapon?.system.qualityList ?? []), ...parseQualities(profile.qualities ?? "")];
 
 /**
  * What the round an agent's weapon has loaded does to an attack.

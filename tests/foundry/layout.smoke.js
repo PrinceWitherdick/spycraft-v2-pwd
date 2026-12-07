@@ -6,7 +6,7 @@
 import { answerDialog, describe, expect, giveItems, importFromPack, it, makeActor, renderSheet, waitFor } from "./harness.js";
 import { itemForm, BUILDING, builderWindow, change, click, featTreeBuilder, frames, makePlayer, openTab, openWindow, redraw, setEditMode, setSides } from "./helpers.js";
 import { auditLayout, drawsRule } from "./layout-audit.js";
-import { windowId } from "../../module/apps/AgentBuilder.js";
+import { AgentBuilder, windowId } from "../../module/apps/AgentBuilder.js";
 import { CatalogBrowser } from "../../module/apps/CatalogBrowser.js";
 import { CREATION_STEPS } from "../../module/rules/creation.js";
 import { anotherButton } from "../../module/rules/gear-picker.js";
@@ -381,6 +381,34 @@ describe("layout", () => {
 		}
 	}, BUILDING);
 
+	// The Class step's ability choices (M209): Fight On's select at creation, and at Soldier 6 in level mode Fight On's
+	// three, Weapon Specialist's option and its own proficiency.
+	it("the builder's class ability choices", async () => {
+		const { builder, goTo } = await filledBuilder();
+		await goTo("class");
+		const block = await waitFor(() => builder.element.querySelector("[data-ability-picks]"), { message: "the Soldier's choices" });
+		const findings = [];
+		expect(measure(findings, "class picks", block).length, "the choices measured").toBeGreaterThan(0);
+		await builder.close();
+
+		const actor = await makeActor("agent", { name: "Layout Veteran", system: { proficiencies: ["rifle", "handgun"] } });
+		const [soldier] = await giveItems(actor, "classes", "Soldier");
+		await actor.update({ "system.advancement": Array.from({ length: 5 }, () => ({ class: soldier.id, vitality: 6, attribute: "" })), "system.xp": 35000 });
+		AgentBuilder.open(actor, { mode: "level" });
+		const level = await builderWindow(windowId(actor, "level"));
+		await redraw(level, () => click(level, "[data-action=goStep][data-step=class]"));
+		const picks = await waitFor(() => level.element.querySelector("[data-ability-picks]"), { message: "Soldier 6's choices" });
+		expect(picks.querySelectorAll("select[data-ability-pick]").length, "Fight On's 3, Weapon Specialist's and its proficiency").toBe(5);
+		expect(measure(findings, "level class picks", picks).length, "the level's choices measured").toBeGreaterThan(0);
+		// The level gone to the Scout instead: the Soldier's open choices in their own panel.
+		await redraw(level, () => level.element.querySelector(".spycraft-builder__card[data-name=\"Scout\"] [data-action=chooseLevelClass]").click());
+		const other = await waitFor(() => level.element.querySelector(`[data-ability-picks][data-item-id="${soldier.id}"]`)?.closest(".spycraft-panel"),
+			{ message: "the Soldier's open choices beside the Scout" });
+		expect(measure(findings, "other class picks", other).length, "the other class's choices measured").toBeGreaterThan(0);
+		expect(findings, listed(findings)).toEqual([]);
+		await level.close();
+	}, BUILDING);
+
 	// The feats step with a repeatable feat taken, whose row offers Take again beside its pressed button (M138).
 	it("the builder's feat rows with a repeatable feat taken", async () => {
 		const { builder, goTo } = await filledBuilder();
@@ -396,6 +424,12 @@ describe("layout", () => {
 		await redraw(builder, () => row().querySelector("[data-action=addFeat]").click());
 		await redraw(builder, () => row().querySelector("[data-action=addFeat]").click());
 		await waitFor(() => !row()?.querySelector("[data-action=addFeat]"), { message: "no Take again at 3 copies" });
+		// Weapon Focus owned, with its proficiency's select in the owned list (M209).
+		await redraw(builder, () => builder.element.querySelector("[data-feat-row][data-name='Weapon Focus'] [data-action=addFeat]").click());
+		const owned = await waitFor(() => builder.element.querySelector(".spycraft-builder__owned [data-feat-pick]")?.closest("li"), { message: "Weapon Focus's pick" });
+		const ownedFindings = auditLayout(owned).map((finding) => ({ ...finding, path: `feats owned: ${finding.path}` }));
+		expect(ownedFindings, listed(ownedFindings)).toEqual([]);
+		expect(auditLayout(owned, { all: true }).length, "the owned row measured").toBeGreaterThan(0);
 	}, BUILDING);
 
 	// The feat tree view (M164): the Style tree's bands with their stubs, its loose feats, a taken feat selected and the
@@ -2389,6 +2423,15 @@ describe("layout", () => {
 			audit(`${name}, the guide open`, element, "guide");
 			guideTitles += [...guide.querySelectorAll("tbody tr")].some((row) => row.getClientRects().length) ? 1 : 0;
 			guide.open = false;
+			// The attack's read-out with another action chosen, its note in place of the odds (M209).
+			const action = element.querySelector("[name=action]");
+			if (name === "attack" && action) {
+				change(action, "disarm");
+				await pause(150);
+				seen.push({ name: "attack note", note: element.querySelector(".spycraft-check-dialog__odds")?.textContent ?? "" });
+				audit(`${name}, another action's note`, element, "open");
+				change(action, "standardAttack");
+			}
 			return undefined;
 		});
 		const agent = await agentWithGear([RIFLE, PISTOL]);
@@ -2416,7 +2459,8 @@ describe("layout", () => {
 		} finally {
 			releaseTargets();
 		}
-		expect(seen.map(({ name }) => name)).toEqual(["knowledge", "reflex save", "attack"]);
+		expect(seen.map(({ name }) => name)).toEqual(["knowledge", "reflex save", "attack", "attack note"]);
+		expect(seen.at(-1).note, "the note drawn").toBe(game.i18n.localize("spycraft.attack.readoutAction"));
 		expect(seen.find(({ name }) => name === "attack").open, "the attack's fold opens with One hand ticked").toBe(true);
 		expect(findings, listed(findings)).toEqual([]);
 		expect(measured.closed, "the pieces measured, closed").toBeGreaterThan(8);

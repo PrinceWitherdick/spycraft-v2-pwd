@@ -7,14 +7,14 @@ import { t } from "../../i18n.js";
 import { namedFeatOption } from "../../rules/agent.js";
 import { toggleChip } from "../../rules/catalog.js";
 import { tierRules } from "../../rules/classes.js";
-import { HEIGHT_DICE, WEIGHT_DICE, heightAndWeight, mergedContact, originFeatTree, sizeForAge } from "../../rules/creation.js";
+import { HEIGHT_DICE, WEIGHT_DICE, heightAndWeight, mergedContact, sizeForAge } from "../../rules/creation.js";
 import { PERSONAL_SOURCES, PICKED_TYPES } from "../../rules/gear.js";
 import { namedFocus } from "../../rules/grants.js";
 import { markChips } from "../catalog-filters.js";
 import { internals } from "./internals.js";
 import { POINT_BUY_MAX, POINT_BUY_MIN, draftItems, newId, setRanks } from "./shared.js";
 import { originShown } from "./steps-concept-to-class.js";
-import { rankLevelIndex, skillRanks } from "./steps-skills-to-gear.js";
+import { builderOriginChoices, rankLevelIndex, skillRanks } from "./steps-skills-to-gear.js";
 import { dialogClasses, spycraftDialog } from "../../dialogs.js";
 import { SETTINGS, setSetting } from "../../settings.js";
 import { rememberTreeScroll } from "../feat-tree-view.js";
@@ -217,9 +217,10 @@ export async function onAddFeat(_event, target) {
 	const kit = internals(this);
 	const data = await kit.sourceItem(target.dataset.uuid);
 	if (data?.type !== "feat") return;
-	const filled = new Set(draftItems(this, "feat").map((feat) => feat.system.choiceTree).filter(Boolean));
-	const open = this.preview.system.origin.feats.map(originFeatTree).filter((tree) => tree && !filled.has(tree));
-	if (open.includes(data.system.tree)) data.system.choiceTree = data.system.tree;
+	// The builder marks the feat that fills a Specialty's choice, as long as fewer of its tree are marked than it asks
+	// for, so a build it makes says which feat is the Specialty's (originFeatChoices).
+	const open = builderOriginChoices(this, draftItems(this, "feat")).filter((choice) => choice.marked < choice.count);
+	if (open.some((choice) => choice.tree === data.system.tree)) data.system.choiceTree = data.system.tree;
 	// A feat a class ability names for an option takes it (CSI's Examiner, p72).
 	const option = namedFeatOption(this.preview.system.allowances.feats.options, data);
 	if (option) Object.assign(data.system, { choice: option, waived: true });

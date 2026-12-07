@@ -305,6 +305,20 @@ describe("builder", () => {
 		expect(builder.preview.system.careerLevel).toBe(1);
 		// Career Level 1 takes the vitality die's maximum: d12 + Con (p61).
 		expect(builder.preview.system.vitality.max).toBe(12 + builder.preview.system.attributes.con.mod);
+		// Fight On asks for its choice at Level 1 and blocks until it's made; each choice changes its allowance at once
+		// (p51; M209).
+		expect(blockingKeys(builder)).toContain("spycraft.warnings.abilityPicksOpen");
+		const fightOn = () => find(builder, "[data-ability-picks] select[data-ability-pick]");
+		const { feats: featsBefore, proficiencies: proficienciesBefore } = builder.preview.system.allowances;
+		await redraw(builder, () => change(fightOn(), "proficiencies"));
+		expect(blockingKeys(builder)).not.toContain("spycraft.warnings.abilityPicksOpen");
+		expect(builder.preview.system.allowances.proficiencies.allowed).toBe(proficienciesBefore.allowed + 2);
+		await redraw(builder, () => change(fightOn(), "feat"));
+		expect(builder.preview.system.allowances.feats.allowed).toBe(featsBefore.allowed + 1);
+		expect(builder.preview.system.allowances.proficiencies.allowed).toBe(proficienciesBefore.allowed);
+		expect(builder.draft.items.find((item) => item.type === "class").system.picks).toEqual([{ ability: "fight on", option: "feat" }]);
+		// The choice's names never reach the draft as paths.
+		expect(builder.draft.abilityPicks).toBeUndefined();
 
 		// Step 4: ranks, a focus, a proficiency and the Level 1 contact.
 		await goTo(builder, "skills");
@@ -381,6 +395,34 @@ describe("builder", () => {
 		const trees = [...builder.element.querySelectorAll("[data-feat-row] > td:first-of-type")].map((cell) => cell.textContent.trim());
 		expect(trees).toEqual([...trees].sort((a, b) => a.localeCompare(b)));
 		expect(find(builder, "th[aria-sort=none] [data-sort=name]")).toBeTruthy();
+		// The Specialty's open feat must be a Ranged Combat feat (p26; M209): the allowance filled with others blocks,
+		// and putting a Ranged Combat feat back in one's place clears it.
+		const pressFeat = (name) => redraw(builder, () => find(builder, `[data-feat-row][data-name="${name}"] button`).click());
+		await pressFeat(feat.name);
+		const allowed = builder.preview.system.allowances.feats.allowed;
+		const others = [...builder.element.querySelectorAll("[data-feat-row][data-met=true]")]
+			.filter((entry) => entry.dataset.tree !== "rangedCombat").slice(0, allowed).map((entry) => entry.dataset.name);
+		for (const name of others) await pressFeat(name);
+		expect(builder.preview.system.allowances.feats.taken).toBe(allowed);
+		expect(blockingKeys(builder)).toContain("spycraft.warnings.originFeatTree");
+		await pressFeat(others[0]);
+		await pressFeat(feat.name);
+		expect(blockingKeys(builder)).not.toContain("spycraft.warnings.originFeatTree");
+		for (const name of others.slice(1)) await pressFeat(name);
+		expect(builder.draft.items.filter((item) => item.type === "feat").map((item) => item.name)).toEqual([feat.name]);
+		// Weapon Focus's proficiency is chosen on the Feats step, from the agent's own, never Unarmed, and blocks until it
+		// is (p178; M209).
+		await redraw(builder, () => find(builder, "[data-feat-row][data-name='Weapon Focus'] [data-action=addFeat]").click());
+		expect(blockingKeys(builder)).toContain("spycraft.warnings.featChoice");
+		const focusId = builder.draft.items.find((item) => item.name === "Weapon Focus")._id;
+		const focusPick = () => find(builder, `.spycraft-builder__owned [data-item-id="${focusId}"] select[data-feat-pick]`);
+		const offered = [...focusPick().options].map((option) => option.value).filter(Boolean);
+		expect(offered).toContain("rifle");
+		expect(offered).not.toContain("unarmed");
+		expect(offered.every((key) => builder.preview.system.proficiencies.has(key)), "only proficiencies held").toBe(true);
+		expectClean(builder.element, "the Feats step with Weapon Focus's pick");
+		await redraw(builder, () => change(focusPick(), "rifle"));
+		expect(blockingKeys(builder)).not.toContain("spycraft.warnings.featChoice");
 
 		// Step 9: an age in the Old category changes the attributes (Table 1.17).
 		await goTo(builder, "description");
@@ -407,6 +449,7 @@ describe("builder", () => {
 		expect(actor.system.careerLevel).toBe(1);
 		expect(actor.system.attributes.int.permanent).toBe(builder.preview.system.attributes.int.permanent);
 		expect(actor.system.skills.athletics.ranks).toBe(4);
+		expect(actor.items.find((item) => item.name === "Weapon Focus")?.system.pick, "Weapon Focus's pick").toBe("rifle");
 		// A Level 1 game starts with 1,000 XP (p29).
 		expect(actor.system.xp).toBe(1000);
 		expect(actor.getFlag(SYSTEM_ID, DRAFT_FLAG)).toBeFalsy();
@@ -757,6 +800,40 @@ describe("level mode", () => {
 		await builder.close();
 	}, BUILDING);
 
+	it("asks for Fight On's second choice at Soldier 3, keeping the first (p51; M209)", async () => {
+		const { actor, soldier } = await soldierAt(2);
+		await soldier.update({ "system.picks": [{ ability: "fight on", option: "feat" }] });
+		AgentBuilder.open(actor, { mode: "level" });
+		const builder = await levelWindowOf(actor);
+		await goTo(builder, "class");
+		const selects = () => [...builder.element.querySelectorAll("[data-ability-picks] select[data-ability-pick]")];
+		expect(selects().map((select) => select.value)).toEqual(["feat", ""]);
+		expect(levelBlocking(builder)).toContain("spycraft.warnings.abilityPicksOpen");
+		expectClean(builder.element, "level mode's class step with Fight On's choices");
+		await redraw(builder, () => change(selects()[1], "proficiencies"));
+		expect(levelBlocking(builder)).not.toContain("spycraft.warnings.abilityPicksOpen");
+		expect(builder.draft.items.find((item) => item._id === soldier.id).system.picks)
+			.toEqual([{ ability: "fight on", option: "feat" }, { ability: "fight on", option: "proficiencies" }]);
+		await builder.close();
+	}, BUILDING);
+
+	it("asks on the Class step for choices open in another class, when the level goes to a new one (M209)", async () => {
+		const { actor, soldier } = await soldierAt(2);
+		AgentBuilder.open(actor, { mode: "level" });
+		const builder = await levelWindowOf(actor);
+		await goTo(builder, "class");
+		await redraw(builder, () => find(builder, ".spycraft-builder__card[data-name=\"Scout\"] [data-action=chooseLevelClass]").click());
+		// Fight On's Level 1 choice is still open in the Soldier, which this level doesn't go to (p51).
+		expect(levelBlocking(builder)).toContain("spycraft.warnings.abilityPicksOpen");
+		const block = () => builder.element.querySelector(`[data-ability-picks][data-item-id="${soldier.id}"]`);
+		expect(block(), "the Soldier's choices").toBeTruthy();
+		expectClean(builder.element, "level mode's class step with another class's choices");
+		await redraw(builder, () => change(block().querySelector("select[data-ability-pick]"), "feat"));
+		expect(builder.draft.items.find((item) => item._id === soldier.id).system.picks).toEqual([{ ability: "fight on", option: "feat" }]);
+		expect(block(), "gone once made").toBeNull();
+		await builder.close();
+	}, BUILDING);
+
 	it("keeps a level begun, and starts again once the agent's levels change", async () => {
 		const { actor } = await soldierAt(1);
 		AgentBuilder.open(actor, { mode: "level" });
@@ -792,6 +869,10 @@ describe("level mode", () => {
 		await redraw(builder, () => card("Scout").querySelector("[data-action=chooseLevelClass]").click());
 		const scout = builder.draft.items.find((item) => item.type === "class" && item.name === "Scout");
 		expect(builder.draft.system.advancement.at(-1).class).toBe(scout._id);
+		// A second base class gives no core ability (p30; M209): Scout 1's line has Stalker but not Trailblazer.
+		const line = await waitFor(() => [...builder.element.querySelectorAll("p")].find((entry) => entry.textContent.includes("Stalker")), { message: "the Scout's abilities line" });
+		expect(line.textContent).not.toContain("Trailblazer");
+		expect(builder.element.querySelector(".spycraft-builder__core"), "no Core block").toBeNull();
 		await redraw(builder, () => card("Soldier").querySelector("[data-action=chooseLevelClass]").click());
 		expect(builder.draft.system.advancement.at(-1).class).toBe(soldier.id);
 		expect(builder.draft.items.some((item) => item.name === "Scout")).toBe(false);

@@ -16,7 +16,6 @@ import {
 	targetAttackBonus
 } from "../../rules/combat.js";
 import { visionRangePenalty } from "../../rules/npc-qualities.js";
-import { WEAPON_CATEGORIES } from "../../rules/weapons.js";
 import { activeCampaign } from "../campaign.js";
 import { natureModifier } from "../campaign-play.js";
 import { underwaterOf } from "../check.js";
@@ -25,7 +24,7 @@ import { effectsToward, hasCondition } from "../conditions.js";
 import { chasePilotOf } from "../conflict.js";
 import { usesLeftFor } from "../feat-rules.js";
 import { attackQualityEffects } from "../npc-situation.js";
-import { combatOf } from "./weapons.js";
+import { combatOf, forteFor } from "./weapons.js";
 import { windAttack } from "../../rules/events.js";
 import { actorWind } from "../weather.js";
 
@@ -148,8 +147,7 @@ export function attackOptions(actor, {
 			{ value: matchGradeBonus({ calculated, aim, brace, action, wisMod: actor.system.attributes.wis.mod }) }
 		].filter((modifier) => modifier.value),
 		guidance: (guided && !delay ? guidanceModifier(guided) : 0) + (unlocked ? LOCK_ON_PENALTY : 0),
-		// A forte with the weapon's proficiency: +1 with every attack using it (p30).
-		forte: actor.system.proficiencyFortes?.has?.(WEAPON_CATEGORIES[category]?.proficiency ?? "") ? 1 : 0,
+		forte: forteFor(actor, category),
 		feats: [
 			...rules.modifiers,
 			// A chase round's Attack Advantage, against the other chase participants for 1 full round (p369).
@@ -160,6 +158,38 @@ export function attackOptions(actor, {
 		effects
 	};
 }
+
+/**
+ * How much of a trade-off the attacker takes (All-Out Attack, Bullseye; p170–197): what they typed, a whole number
+ * from 0 to the trade-off's most.
+ * @param {{max: number}} tradeoff
+ * @param {unknown} typed
+ * @returns {number}
+ */
+export const tradeoffAmount = (tradeoff, typed) => Math.max(0, Math.min(tradeoff.max, Math.trunc(Number(typed) || 0)));
+
+/**
+ * A trade-off's penalty on the attack, for so much of it taken.
+ * @param {{name: string, ref: string}} tradeoff
+ * @param {number} amount
+ * @returns {object} For the attack's rule modifiers.
+ */
+export const tradeoffPenalty = ({ name, ref }, amount) => ({ label: "feat", name, value: -amount, ref });
+
+/**
+ * The most surfaces a Bounce may ricochet off: the attacker's Dex bonus, at least 0 (p356; M150).
+ * @param {Actor} actor
+ * @returns {number}
+ */
+export const bounceLimit = (actor) => Math.max(0, actor.system.attributes?.dex?.mod ?? 0);
+
+/**
+ * The fire mode an attack uses, for recoil (p303): full auto for Autofire and Strafe, burst for a burst, else single.
+ * @param {string} action
+ * @param {string} trick
+ * @returns {"F"|"B"|"S"}
+ */
+export const fireMode = (action, trick) => (action === "autofire" || action === "strafe" ? "F" : trick === "burst" ? "B" : "S");
 
 /**
  * Whether a ranged attack is a hurled one, for the wind (Table 7.3, p404; M144): a hurled weapon's, or a melee or

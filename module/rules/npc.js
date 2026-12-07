@@ -730,6 +730,8 @@ export function deriveNpc(input) {
 		// Its feats' rules, for the rolls (module/actions/feat-rules.js).
 		rules,
 		featEffects,
+		// The weapon proficiencies it has the forte in, from its feats (Weapon Focus, p178), which attacks read.
+		proficiencyFortes: new Set(featEffects.proficiencyFortes ?? []),
 		xp,
 		warnings: [
 			...npcWarnings({ ...input, category, group, scores, keys: new Set(allEntries.map((entry) => entry.key)) }),

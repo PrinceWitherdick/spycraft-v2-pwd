@@ -27,6 +27,14 @@
 </section>
 {{/if}}
 
+{{!-- Choices still open in the agent's other classes, which the warning asks for before the level is done (M209). --}}
+{{#if otherPicks.length}}
+<section class="spycraft-panel">
+	<h3 class="spycraft-caption">{{localize "spycraft.builder.otherPicks"}}</h3>
+	{{#each otherPicks}}{{> spycraft-builder-class-picks this}}{{/each}}
+</section>
+{{/if}}
+
 <section class="spycraft-panel">
 	<h3 class="spycraft-caption">{{localize "spycraft.builder.heldClasses"}}</h3>
 	{{#if heldCards.length}}

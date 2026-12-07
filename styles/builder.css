@@ -382,8 +382,18 @@ on its line as the others are, with an arrow after them. */
 	height: 1.5rem;
 }
 
-.spycraft-builder .spycraft-builder__grants select {
+.spycraft-builder .spycraft-builder__grants select,
+.spycraft-builder .spycraft-builder__picks input[type="text"] {
 	flex: 1 1 8rem;
+}
+
+/* A class ability's choices on the Class step (M209): its name, then a select (or a typed focus) for each slot. */
+.spycraft-builder .spycraft-builder__picks {
+	margin: 0.25rem 0;
+}
+
+.spycraft-builder .spycraft-builder__picks > p {
+	margin: 0 0 0.15rem;
 }
 
 .spycraft-builder .spycraft-builder__description {
@@ -722,7 +732,8 @@ whole (module/apps/image-preview.js). The archetype cards (concept.hbs) keep the
 	width: 5rem;
 }
 
-.spycraft-builder .spycraft-builder__owned select {
+.spycraft-builder .spycraft-builder__owned select,
+.spycraft-builder .spycraft-builder__owned input[type="text"] {
 	flex: 0 1 10rem;
 }
 

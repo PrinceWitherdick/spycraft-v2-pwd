@@ -1,0 +1,132 @@
+/**
+ * M209: the choices a class's abilities ask for, read from the class packs. Page numbers are PDF pages.
+ */
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+import { abilityPickParts, classPickInput, heldPickGroups, openAbilityPicks, picksFromForm } from "../../module/rules/ability-picks.js";
+
+const CLASSES = fileURLToPath(new URL("../../packs/src/classes/", import.meta.url));
+const classDoc = (file) => JSON.parse(readFileSync(`${CLASSES}${file}.json`, "utf8")).system;
+
+/** A class's choices at a class level, with what's picked. */
+const groups = (file, classLevel, picks = [], extra = {}) => {
+	const system = classDoc(file);
+	return heldPickGroups({ ...classPickInput({ ...system, picks }, classLevel), ...extra });
+};
+const named = (list, name) => list.find((group) => group.name === name);
+
+/** A form's values from groups, as the class sheet and the builder name their selects, with every slot's choice. */
+function formOf(list) {
+	const values = { abilityPicks: {}, crossPicks: {}, optionPicks: {}, ownPicks: {} };
+	for (const group of list) {
+		values.abilityPicks[group.index] = Object.fromEntries(group.picks.map((slot) => [slot.slot, slot.selected]));
+		for (const cross of group.crossPicks) values.crossPicks[cross.crossIndex] = Object.fromEntries(cross.picks.map((slot) => [slot.slot, slot.selected]));
+		for (const option of group.optionPicks) {
+			values.optionPicks[group.index] ??= {};
+			values.optionPicks[group.index][option.optionKey] = Object.fromEntries(option.picks.map((slot) => [slot.slot, slot.selected]));
+		}
+		if (group.ownPicks.length) values.ownPicks[group.index] = Object.fromEntries(group.ownPicks.map((slot) => [slot.slot, slot.selected]));
+	}
+	return values;
+}
+
+describe("the Soldier's Fight On (p51)", () => {
+	it("asks once each time it's gained: 1, 2 and 3 slots at Levels 1, 3 and 5", () => {
+		for (const [level, slots] of [[1, 1], [3, 2], [5, 3]]) expect(named(groups("soldier", level), "Fight On").picks, `Level ${level}`).toHaveLength(slots);
+	});
+
+	it("offers both choices in every slot, which may repeat", () => {
+		const fightOn = named(groups("soldier", 3, [{ ability: "fight on", option: "feat" }]), "Fight On");
+		for (const slot of fightOn.picks) expect(slot.options.map((option) => option.value)).toEqual(["feat", "proficiencies"]);
+		expect(fightOn.picks.map((slot) => slot.selected)).toEqual(["feat", ""]);
+	});
+
+	it("counts the open slots and names their abilities", () => {
+		expect(openAbilityPicks(groups("soldier", 1))).toEqual({ open: 1, names: ["Fight On"] });
+		expect(openAbilityPicks(groups("soldier", 1, [{ ability: "fight on", option: "feat" }]))).toEqual({ open: 0, names: [] });
+		expect(openAbilityPicks(groups("soldier", 3, [{ ability: "fight on", option: "feat" }])).open).toBe(1);
+	});
+
+	it("leaves out an ability that asks for nothing", () => {
+		expect(groups("soldier", 1).map((group) => group.name)).toEqual(["Fight On"]);
+		const system = classDoc("soldier");
+		const input = { abilities: system.abilities, rows: system.table, classLevel: 1 };
+		expect(heldPickGroups(input, ["fight on"]).map((group) => group.name)).toEqual(["Fight On"]);
+		expect(heldPickGroups(input, ["accurate"])).toEqual([]);
+		expect(abilityPickParts({ abilities: classDoc("soldier").abilities, rows: classDoc("soldier").table, classLevel: 1 }).length).toBe(classDoc("soldier").abilities.length);
+		// Only the abilities held are built; each part carries its key and the levels it comes at.
+		const only = abilityPickParts({ ...input, only: new Set(["fight on"]) });
+		expect(only).toEqual([expect.objectContaining({ key: "fight on", name: "Fight On", levels: expect.arrayContaining([1]) })]);
+	});
+});
+
+describe("the Soldier's Weapon Specialist (p51)", () => {
+	it("asks for an option and a proficiency of its own at Level 6, from those held", () => {
+		const specialist = named(groups("soldier", 6, [], { proficiencies: ["rifle", "handgun"] }), "Weapon Specialist");
+		expect(specialist.picks).toHaveLength(1);
+		expect(specialist.ownPicks).toHaveLength(1);
+		expect(specialist.ownPicks[0].options).toEqual([{ value: "rifle", labelKey: "spycraft.proficiencies.rifle" }, { value: "handgun", labelKey: "spycraft.proficiencies.handgun" }]);
+	});
+
+	it("asks for another proficiency when that's the option picked", () => {
+		const picks = [{ ability: "weapon specialist", option: "proficiency" }];
+		expect(named(groups("soldier", 6, picks), "Weapon Specialist").ownPicks).toHaveLength(2);
+	});
+});
+
+describe("the Sniper's Perfect Killer (p82)", () => {
+	it("asks at Levels 4, 6 and 8, each pick a different option", () => {
+		for (const [level, slots] of [[4, 1], [6, 2], [8, 3]]) expect(named(groups("sniper", level), "Perfect Killer").picks, `Level ${level}`).toHaveLength(slots);
+		const killer = named(groups("sniper", 6, [{ ability: "perfect killer", option: "oneShot" }]), "Perfect Killer");
+		expect(killer.picks[1].options.map((option) => option.value)).not.toContain("oneShot");
+		expect(killer.picks[0].options.map((option) => option.value)).toContain("oneShot");
+	});
+
+	it("asks nothing before Level 4", () => {
+		expect(named(groups("sniper", 3), "Perfect Killer")).toBeUndefined();
+	});
+});
+
+describe("the Hacker's Mad Skillz (p38–39)", () => {
+	it("asks for Hard-Wired's 3 class skills once it's picked", () => {
+		const madSkillz = named(groups("hacker", 6, [{ ability: "mad skillz", option: "hardWired" }]), "Mad Skillz");
+		expect(madSkillz.optionPicks).toHaveLength(1);
+		expect(madSkillz.optionPicks[0].picks).toHaveLength(3);
+		expect(madSkillz.optionPicks[0].picks[0].options.map((option) => option.value)).toEqual([...classDoc("hacker").classSkills]);
+		expect(openAbilityPicks([madSkillz])).toEqual({ open: 3, names: ["Mad Skillz"] });
+	});
+});
+
+describe("the Pointman's Cross-Class Ability (p42)", () => {
+	it("asks for a cross-class pick's own options", () => {
+		const picks = [{ ability: "cross-class ability", option: "soldier: fight on" }];
+		const cross = named(groups("pointman", 6, picks), "Cross-Class Ability");
+		expect(cross.crossPicks).toHaveLength(1);
+		expect(cross.crossPicks[0].picks[0].options.map((option) => option.value)).toEqual(["feat", "proficiencies"]);
+	});
+});
+
+describe("picksFromForm", () => {
+	it("gives back the picks the groups were made from", () => {
+		const cases = [
+			["soldier", 5, [{ ability: "fight on", option: "feat" }, { ability: "fight on", option: "proficiencies" }, { ability: "fight on", option: "feat" }]],
+			["soldier", 6, [{ ability: "fight on", option: "feat" }, { ability: "weapon specialist", option: "proficiency" }, { ability: "weapon specialist.own", option: "rifle" }, { ability: "weapon specialist.own", option: "handgun" }]],
+			["sniper", 8, [{ ability: "perfect killer", option: "oneShot" }, { ability: "perfect killer", option: "nest" }, { ability: "perfect killer", option: "sprint" }]],
+			["hacker", 6, [{ ability: "mad skillz", option: "hardWired" }, { ability: "mad skillz.hardWired", option: "computers" }, { ability: "mad skillz.hardWired", option: "electronics" }]],
+			["pointman", 6, [{ ability: "cross-class ability", option: "soldier: fight on" }, { ability: "soldier: fight on", option: "feat" }]]
+		];
+		for (const [file, level, picks] of cases) {
+			const stored = classDoc(file).abilities;
+			const back = picksFromForm(stored, formOf(groups(file, level, picks)));
+			const sorted = (list) => list.map(({ ability, option }) => `${ability}|${option}`).sort();
+			expect(sorted(back), file).toEqual(sorted(picks));
+		}
+	});
+
+	it("drops an empty slot", () => {
+		const stored = classDoc("soldier").abilities;
+		const index = stored.findIndex((ability) => ability.name === "Fight On");
+		expect(picksFromForm(stored, { abilityPicks: { [index]: { 0: "", 1: "feat" } } })).toEqual([{ ability: "fight on", option: "feat" }]);
+	});
+});

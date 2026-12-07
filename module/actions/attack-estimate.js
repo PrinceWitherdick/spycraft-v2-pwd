@@ -1,5 +1,6 @@
 import { rangeBand } from "../rules/campaign-qualities.js";
 import {
+	ATTACK_TRICKS,
 	SELF_GUIDANCE,
 	assembleAttack,
 	attackKindOf,
@@ -14,15 +15,17 @@ import {
 } from "../rules/combat.js";
 import { attackBlock } from "../rules/conditions.js";
 import { parseDamage } from "../rules/damage.js";
-import { weaponDescriptor } from "../rules/feat-rules.js";
+import { matchWhen } from "../rules/feat-conditions.js";
+import { availableTricks, weaponDescriptor } from "../rules/feat-rules.js";
 import { IMPRECISE_EFFECTS, scopedPenalty } from "../rules/gear-rules.js";
 import { parseQualities } from "../rules/gear-codes.js";
-import { ammoProfile, tracksAmmo } from "./ammo.js";
+import { ammoProfile, loadedQualities, tracksAmmo } from "./ammo.js";
 import {
 	attackOptions, attackerStanding, barredUnderwater, defenseFor, defenseRulesFor, findLock, fireBasics, guidedBlind, guidedSignature, inReach,
 	installedModifiers, pilotMultitask, sightedRange, sureAttackTime, withMultitask,
 	targetSituation, tooSmallToGuide, weaponRange, weaponSituation, weaponsOf
 } from "./attack.js";
+import { bounceLimit, fireMode, tradeoffPenalty } from "./attack/options.js";
 import { cqbRangeOf } from "./campaign.js";
 import { steadyAttributeMod } from "./check.js";
 import { actionBlock, braceCovers } from "./combat-actions.js";
@@ -64,7 +67,52 @@ export function attackerBlock(actor) {
 }
 
 /**
- * A Standard Attack with one weapon, or unarmed, against a target.
+ * What the attack dialog may change of a Standard Attack the map suggests (M209), as rollAttack reads its form. Any
+ * left out is the map's and the round's.
+ * @typedef {object} AttackChoices
+ * @property {string} [action]     A Standard Attack or Autofire (ESTIMATED_ACTIONS); the targeting readout's is a Standard
+ *   Attack.
+ * @property {string} [trick]      The trick taken, "none" for none.
+ * @property {number} [volleys]    Autofire's volleys (p356).
+ * @property {number} [surfaces]   A bounce's surfaces (p358).
+ * @property {{armor: string, helmet: boolean}} [calledShot] What a Called Shot aims past (p358).
+ * @property {number} [distance]   Feet to the target; 0 or less for the map's.
+ * @property {boolean} [aim]
+ * @property {boolean} [brace]
+ * @property {boolean} [intoMelee]
+ * @property {boolean} [outOfMelee]
+ * @property {boolean} [flanking]  Never for a target that can't be flanked (p84, p86).
+ * @property {boolean} [twoHands]  A 1-handed weapon held in both, for recoil (p303).
+ * @property {boolean} [oneHand]   A 2-handed weapon held in one, at −4 (p349).
+ * @property {boolean} [improvised]
+ * @property {{tradeoff: object, amount: number}[]} [tradeoffs] Penalties taken for damage (All-Out Attack, Bullseye), each
+ *   a trade-off as rollAttack lists it; a trade of sneak attack dice changes the threat range, not the bonus.
+ */
+
+/**
+ * The actions an estimate adds up (M209): those that roll once against the target's Defense as a Standard Attack does.
+ * Any other is counted only at the roll (Cover Fire's DC, a grapple's opposed check, Strafe's squares).
+ */
+export const ESTIMATED_ACTIONS = Object.freeze(["standardAttack", "autofire"]);
+
+/**
+ * The trick an estimate counts, as rollAttack takes the dialog's: one of the book's only with a Standard Attack (p356),
+ * a feat's only with an action it goes with (trickActionsOf). The dialog may leave a trick chosen that the action drops.
+ * @param {string} [trick]
+ * @param {string} action
+ * @param {object} input
+ * @param {object[]} input.rules actorRules(actor).
+ * @param {string} input.kind The attack's kind.
+ * @returns {string} "none" for none.
+ */
+function estimatedTrick(trick, action, { rules, kind }) {
+	if (!trick || trick === "none") return "none";
+	if (ATTACK_TRICKS.includes(trick)) return action === "standardAttack" ? trick : "none";
+	return availableTricks(rules, { kind, action }).some((rule) => rule.key === trick) ? trick : "none";
+}
+
+/**
+ * A Standard Attack (or another of ESTIMATED_ACTIONS, with a trick) with one weapon, or unarmed, against a target.
  * @param {Actor} actor
  * @param {Item|null} weapon Null for unarmed.
  * @param {{token: Token, actor: Actor}} target
@@ -73,16 +121,18 @@ export function attackerBlock(actor) {
  * @param {object} input.roller rollerContext(actor).
  * @param {import("./attack.js").AttackerStanding} input.standing attackerStanding(actor).
  * @param {string[]} input.sights sightsOf(actor, weapon).
+ * @param {object[]} input.rules actorRules(actor).
+ * @param {AttackChoices} [input.choices] The attack dialog's choices, where they differ from the map's (M209).
  * @returns {import("../rules/targeting.js").AttackEstimate}
  */
-function estimateAttack(actor, weapon, target, { situation, roller, standing, sights }) {
+function estimateAttack(actor, weapon, target, { situation, roller, standing, sights, rules, choices = {} }) {
 	const system = weapon?.system;
 	const category = system?.category ?? "unarmed";
 	const kind = attackKindOf(weapon?.system ?? { category });
 	const name = weapon?.name ?? "";
 	const base = { id: weapon?.id ?? "", name, kind, bonus: 0, defense: null, cover: 0, modifiers: [], range: null, maxFeet: null };
 	const profile = ammoProfile(actor, weapon);
-	const qualityList = [...(system?.qualityList ?? []), ...parseQualities(profile.qualities ?? "")];
+	const qualityList = loadedQualities(weapon, profile);
 	const has = (code) => qualityList.some((quality) => quality.code === code);
 	const { sighted, outOfSight } = fireBasics(actor, weapon, qualityList);
 	if (outOfSight && (!sighted.allowed || firesOnlyIndirect(category))) return { ...base, flags: ["indirectOnly"] };
@@ -96,7 +146,7 @@ function estimateAttack(actor, weapon, target, { situation, roller, standing, si
 	if (tooSmallToGuide(guidance, target.actor)) flags.push("tooSmall");
 	if (guidedBlind(guidance, target.actor)) flags.push("guidanceBlind");
 	const { reach, melee, flanks } = weaponSituation(situation, { qualityList, trained: sighted.trained, kind, size: actorSize(actor) }, target);
-	const feet = situation.distance ?? 0;
+	const feet = choices.distance > 0 ? choices.distance : situation.distance ?? 0;
 	// A melee or unarmed attack must reach the target; Large and bigger tokens are measured edge to edge (p329).
 	const adjacent = inReach(feet, situation, { reach, melee });
 	// In a square next to the target, whatever the Reach (pinned, prone and crouched, p344–345).
@@ -104,29 +154,36 @@ function estimateAttack(actor, weapon, target, { situation, roller, standing, si
 	if (melee && !adjacent) flags.push("outOfReach");
 	const ranged = !melee;
 	const band = rangeBand(feet, { reach, cqb: cqbRangeOf(actor) });
-	const braced = actor.statuses.has("braced");
+	const aimed = choices.aim ?? situation.aimed;
+	const braced = choices.brace ?? actor.statuses.has("braced");
+	const flanking = (choices.flanking ?? flanks) && !situation.unflankable;
+	const improvised = Boolean(choices.improvised);
+	const action = ESTIMATED_ACTIONS.includes(choices.action) ? choices.action : "standardAttack";
+	const trick = estimatedTrick(choices.trick, action, { rules, kind });
 	const weaponContext = {
 		...weaponDescriptor(system, { name, id: weapon?.id ?? null, category, qualityList }),
-		readied: true, ranged, improvised: false
+		readied: true, ranged, improvised
 	};
 	const strMod = actor.system.attributes.str.mod;
 	// The range as the round alone leaves it, for gear that works within so many feet or increments, as rollAttack reads it.
 	const load = actor.system.loadout?.carrying?.load ?? "light";
 	const early = weaponRange(system, category, { thrown: 0, strMod, effects: profile.effects, load });
 	const context = {
-		...roller, weapon: weaponContext, aimed: situation.aimed, braced, action: "standardAttack", trick: "none", band, indirect: false,
+		...roller, weapon: weaponContext, aimed, braced, action, trick, band, indirect: false,
 		feet, increments: ranged && feet > 0 ? rangePenalty(feet, early.increment, early.step).increments : 1, ammo: profile.kind,
-		target: { ...targetContext(target.actor, actor), flanked: flanks, adjacent }
+		target: { ...targetContext(target.actor, actor), flanked: flanking, adjacent }
 	};
-	// Gathered once, for the attack's rules and the vehicle weapon's sure time below.
-	const rules = actorRules(actor);
 	const attackRules = rollRules(actor, "attack", context, { scope: "attack", base: profile.effects, rules });
 	if (has("IMP")) Object.assign(attackRules.effects, IMPRECISE_EFFECTS);
 	attackRules.modifiers.push(...installedModifiers(actor, weapon));
+	// The trade-offs the dialog takes, as the roll counts them: a penalty on the attack for damage (p170–197).
+	for (const { tradeoff, amount } of choices.tradeoffs ?? []) {
+		if (amount > 0 && tradeoff.rule.trade !== "sneak" && matchWhen(tradeoff.rule.when, context) !== false) attackRules.modifiers.push(tradeoffPenalty(tradeoff, amount));
+	}
 	// A pilot's full-action vehicle weapon in a chase is fired by multi-tasking (p299, p100; M121), as rollAttack counts it.
 	if (category === "vehicle") {
 		withMultitask(attackRules, pilotMultitask(actor, {
-			category, time: sureAttackTime(actor, { category, subCategory: system?.subCategory ?? "", action: "standardAttack", rules, context })
+			category, time: sureAttackTime(actor, { category, subCategory: system?.subCategory ?? "", action, rules, context })
 		}));
 	}
 	const effects = attackRules.effects;
@@ -142,27 +199,38 @@ function estimateAttack(actor, weapon, target, { situation, roller, standing, si
 	const lock = guidance ? findLock(actor, weapon, target.actor) : null;
 	if (guidance && !lock) flags.push("lockOn");
 	const delay = ranged && hasHangTime({ category, subCategory: system?.subCategory ?? "", indirect: false, name }) ? hangTime(range.increments) : 0;
-	const guided = isTerminalGuided(qualityList) ? { aimed: situation.aimed, range: sightedRange(actor, range.penalty), rounds: delay } : null;
+	const guided = isTerminalGuided(qualityList) ? { aimed, range: sightedRange(actor, range.penalty), rounds: delay } : null;
 	const assembled = assembleAttack({
 		base: standing.combat.baseAttack,
 		attributeMod: steadyAttributeMod(actor, sighted.attribute, attackRules?.effects?.steadyAttack),
 		basics: sighted,
 		kind,
 		qualities: qualityList,
-		options: attackOptions(actor, {
-			system, category, kind, attribute: sighted.attribute, ranged, adjacent, nextTo, target: target.actor, distancePenalty: range.penalty,
-			guide: guidance ? SELF_GUIDANCE[guidance] : null, unlocked: Boolean(guidance && !lock), guided, delay, rules: attackRules, chaseEdge: situation.chase?.edge,
-			choices: {
-				aim: situation.aimed, brace: braced, braceArc: braceCovers(actor, target.token), intoMelee: situation.intoMelee, outOfMelee: situation.outOfMelee,
-				flanking: flanks
-			}
-		}, standing)
+		action,
+		trick,
+		volleys: action === "autofire" ? Math.max(1, Math.trunc(choices.volleys ?? 1) || 1) : 1,
+		options: {
+			...attackOptions(actor, {
+				system, category, kind, attribute: sighted.attribute, ranged, adjacent, nextTo, target: target.actor, distancePenalty: range.penalty,
+				guide: guidance ? SELF_GUIDANCE[guidance] : null, unlocked: Boolean(guidance && !lock), guided, delay, rules: attackRules, chaseEdge: situation.chase?.edge,
+				choices: {
+					action, mode: fireMode(action, trick), aim: aimed, brace: braced, braceArc: braceCovers(actor, target.token),
+					intoMelee: choices.intoMelee ?? situation.intoMelee, outOfMelee: choices.outOfMelee ?? situation.outOfMelee,
+					flanking, twoHands: Boolean(choices.twoHands) && system?.hands === 1
+				}
+			}, standing),
+			// As rollAttack adds them from its form (p349).
+			oneHand: Boolean(choices.oneHand) && system?.hands === 2,
+			improvised,
+			calledShot: choices.calledShot,
+			surfaces: Math.max(0, Math.min(Math.trunc(choices.surfaces ?? 0) || 0, bounceLimit(actor)))
+		}
 	});
 	// An agent's shots are counted (p225).
 	if (tracksAmmo(actor, weapon) && system.ammoState.loaded < assembled.shots) flags.push("empty");
 	// Laser damage ignores dodge bonuses (p340).
 	const types = effects.damageTypes?.length ? effects.damageTypes : effects.types ?? (weapon ? parseDamage(profile.damage ?? system.damageText ?? system.damage).types : []);
-	const defense = defenseRulesFor(target.actor, { weapon: weaponContext, band, action: "standardAttack", trick: "none" });
+	const defense = defenseRulesFor(target.actor, { weapon: weaponContext, band, action, trick });
 	return {
 		...base,
 		bonus: assembled.bonus,
@@ -188,13 +256,15 @@ function estimateAttack(actor, weapon, target, { situation, roller, standing, si
  * @param {Token} from The attacker's token.
  * @param {{token: Token, actor: Actor}[]} targets
  * @param {object} [options]
- * @param {(Item|null)[]} [options.weapons] Those to estimate, null for unarmed: every carried weapon and then unarmed.
  * @returns {{token: Token, distance: number|null, situation: import("./attack.js").TargetSituation, estimates: import("../rules/targeting.js").AttackEstimate[],
  *   block: {key: string, data?: object}|null}[]}
  */
-export function estimateTargets(actor, from, targets, { weapons = [...carriedWeapons(actor), null] } = {}) {
+export function estimateTargets(actor, from, targets) {
+	const weapons = [...carriedWeapons(actor), null];
 	const roller = rollerContext(actor);
 	const standing = attackerStanding(actor);
+	// Read once for every target and weapon.
+	const rules = actorRules(actor);
 	// Whether the attacker flanks everyone in CQB Range is theirs alone (Tac-Squad Supremacy, p177): read once.
 	const inCqb = flanksInCqb(actor);
 	// Each side's holders of side-wide rules, read once for all its members targeted.
@@ -204,8 +274,23 @@ export function estimateTargets(actor, from, targets, { weapons = [...carriedWea
 	return targets.map((target) => {
 		// The distance is the chase's in one (p367), as the attack dialog starts from.
 		const situation = targetSituation(actor, target, from, { inCqb, holders });
-		const estimates = weapons.map((weapon) => estimateAttack(actor, weapon, target, { situation, roller, standing, sights: sights.get(weapon) }));
+		const estimates = weapons.map((weapon) => estimateAttack(actor, weapon, target, { situation, roller, standing, sights: sights.get(weapon), rules }));
 		const block = interruptsStandOff(actor, target.actor) ? { key: "spycraft.standOff.noInterrupt", data: { name: target.token.name } } : null;
 		return { token: target.token, distance: situation.distance, situation, estimates, block };
 	});
+}
+
+/**
+ * A Standard Attack's estimate with one weapon against one target, worked out again for the attack dialog's choices
+ * (M209): the map is read once, and each call adds up the attack as the roll would with the choices given.
+ * @param {Actor} actor
+ * @param {Item|null} weapon Null for unarmed.
+ * @param {{token: Token, actor: Actor}} target
+ * @param {Token} from The attacker's token.
+ * @returns {(choices?: AttackChoices) => import("../rules/targeting.js").AttackEstimate}
+ */
+export function attackEstimator(actor, weapon, target, from) {
+	const situation = targetSituation(actor, target, from, { inCqb: flanksInCqb(actor), holders: cachedHolders() });
+	const shared = { situation, roller: rollerContext(actor), standing: attackerStanding(actor), sights: sightsOf(actor, weapon), rules: actorRules(actor) };
+	return (choices = {}) => estimateAttack(actor, weapon, target, { ...shared, choices });
 }

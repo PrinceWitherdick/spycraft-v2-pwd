@@ -237,6 +237,8 @@ export class FeatModel extends DescribedModel {
 			// Choices the feat offers ("Pick 1 armor type"), and what kind of thing it names, such as a proficiency.
 			options: optionsField(),
 			pickKind: textField(),
+			// Picks the feat may not name, such as Weapon Focus's Unarmed (p178).
+			pickExclude: new fields.ArrayField(new fields.StringField({ required: true, blank: false })),
 			// May be taken more than once ("Special: You may take this feat…").
 			repeatable: new fields.BooleanField({ required: true, initial: false }),
 			// The most copies a repeatable feat may be held in ("up to 3 times"); null for no limit (p178, p193; M138).

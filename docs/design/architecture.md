@@ -8239,7 +8239,8 @@ are in `docs/ROADMAP.md`.
   table adds a feat choice. Smooth operator and black hat let the agent hold that many temporary
   feats on top for a mission (p35, p37, p50). `allowances.feats` carries `classes` and `temporary`.
 - Warnings: `featsOver`, `interestsOver`, `originFeatMissing` (a feat the Specialty names isn't
-  owned), and, from the agent model, `originContactsOver`.
+  owned), and, from the agent model, `originContactsOver`. M209 added `classFeatMissing`, `originFeatTree`,
+  `abilityPicksOpen` and `featChoice` in its step (see "Fixes from the Level 20 live test (M209)").
 - A feat the Specialty names counts as waived without the player ticking it (p23). A feat marked
   waived that the Specialty doesn't name came from a class ability, so it isn't counted against the
   feat choices.
@@ -8480,6 +8481,81 @@ same partial on its own, for an agent or for none: `FeatTreeApp.open({actor, tre
 - Ways in: `openFeatTree` in the Feats panel head of both agent sheets, the Catalog Browser's Tree button on its Feats
   list (on the user's own agent, if any), and a feat sheet's `showInTree`, which opens on the feat (a copy held by an
   agent is found by name, on that agent).
+
+## Fixes from the Level 20 live test (M209)
+
+An agent built to Level 20 by hand (Soldier 5 / Sniper 10 / Scout 5) and played turned up fourteen issues
+(`PLAN-level-20-fixes.md` on `develop`). What changed, by where it lives:
+
+- **Pack rules.** Magic Touch's attack rule reads `@gained`, the table entries naming it so far, since p82's table
+  prints it with no numeral; `tests/rules/class-numerals.test.js` guards every class ability that reads its stage
+  (`@numeral`, `minStage`) against a table entry without one. Weapon Focus gives the proficiency's forte (p178):
+  its rule is the `proficiencyFortes` effect, which `deriveAgent` adds to `proficiencyGrants.fortes` beside the
+  origin's (and `deriveNpc` to an NPC's `proficiencyFortes`), so the attack's forte (`forteFor`), the sheet's forte tick
+  and the builder read one set and the forte never counts twice (p30). Combat Instincts' reaction needs `adjacent`
+  (p174).
+- **Feat picks.** A feat's `pickExclude` lists picks it may not name (Weapon Focus's Unarmed). `featPickOptions`
+  (`module/sheets/feat-pick-options.js`) is the one list of what a pick may name, and `featChoiceContext` the option
+  and pick fields, for the feat sheet and the builder: on an agent, a proficiency pick offers only the proficiencies held.
+- **Saves.** `saves.<key>.base` is the classes' base save plus what feats raise it by (Great Fortitude, Iron Will,
+  Lightning Reflexes, p176), the same number `@base.<save>` gives rules; `insight` is what's left. The total is as
+  before, and the save card's "Origin" line no longer carries a feat. Brainwashing's starting Lead reads the base
+  saves (p370), so it counts those feats now.
+- **Core abilities.** `deriveAgent`'s `classes[].abilities` leaves out a class's core ability unless the class gives
+  it (the first base and first expert class, p30), so the sheets, the rules and the builder's class line agree.
+- **Warnings** (each sent to its builder step by `WARNING_STEPS`):
+  - `classFeatMissing` (Feats): a feat a class ability names (Expert Sharpshooter's) isn't held; `originFeatMissing`
+    is now only the origin's. Each reads its own source's grants (`originGrants`, and the feats' and abilities'
+    `featOnly`), not a split by name.
+  - `originFeatTree` (Feats): once the feat choices are made, a Specialty's "any X feat" has no held feat of that tree
+    or one a campaign quality opens to it. A feat marked for it (`choiceTree`) fills it; with none marked, any held
+    permanent feat that fits does, so agents filled in by hand don't warn. `originFeatChoices`
+    (`module/rules/creation.js`) counts it, and the builder's Feats step reads the same count for the origin's ticks,
+    the tree view's open trees and the feat a new pick marks (`openOriginTrees`).
+  - `abilityPicksOpen` (Class): class ability choices still open in held, working classes, from
+    `module/rules/ability-picks.js` (`heldPickGroups`, which the builder's Class step shares; only the abilities held are
+    built). `classPickInput` reads a class for all three callers.
+  - `featChoice` (Feats): an owned feat's option or pick not made. It was only confirmed at the end before.
+- **`module/rules/ability-picks.js`** (pure) holds the class sheet's choice slots, lifted from
+  `SpycraftItemSheet#abilitiesContext`: `abilityPickParts` (every ability's option slots, a cross-class pick's own
+  options once picked, a chosen option's own picks and the ability's own), `abilityPickGroups` (those that ask for
+  any), `openAbilityPicks` and `picksFromForm`, which reads the form's `abilityPicks.*`, `crossPicks.*`,
+  `optionPicks.*` and `ownPicks.*` back into `picks`. Labels come back as keys; `localizedPickParts`
+  (`module/sheets/ability-pick-labels.js`) localizes them for the class sheet and the builder.
+- **The builder.** The Class step draws the chosen class's choices at its class level
+  (`templates/apps/builder/class-picks.hbs`, partial `spycraft-builder-class-picks`) under `[data-ability-picks]`;
+  `inputs.js` reads every `[data-ability-pick]` in the block into the draft class's `picks` with `picksFromForm`, so
+  the field names never reach the draft as paths. The Feats step's owned list carries each feat's option and pick
+  (`featFields`), saved by the usual `items.<id>.system.*` names. Past an archetype's plan, the level window says so
+  (`spycraft.archetypes.pastPlan`).
+- **The sheet.** Undo this level asks first (`spycraft.agent.loseLevelConfirm`) and says the feats, focuses,
+  proficiencies and Interests the level gave stay, since the sheet doesn't record which level gave each.
+- **Words.** `abilityTitle` keeps a, an, and, at, by, for, in, of, on, or, the and to in lower case unless first or
+  last ("Fortunes of War II", "Fight On"). The gear picker's sidebar heading reads "Picks used", and the Intel Phase's
+  lines under it count used, not left.
+- **Weapon rows (phase 6.1).** `standingAttack(actor, weapon)` (`module/actions/attack/weapons.js`) is what every
+  attack with a weapon starts from, put together by the roll's own `assembleAttack`: the base, the key attribute, Size,
+  the campaign's attack modifier and threat, the forte with its proficiency (`forteFor`), the loaded round's own bonus
+  and ranges (`weaponRanges`, which the roll uses too), and the rules asked about nothing but the weapon
+  (`weaponOnlyRule`: an attack modifier with no uses whose `when` has only `weapon`; `weaponRuleParts` reads them with
+  `rollFieldModifiers` against the weapon's descriptor, readied and trained or not). The error range widens for
+  untrained use, a hot load, all thumbs and a fault, never below 0. `attackLabel` and `weaponRow` give its bonus and
+  its error and threat (`formatRanges`, "—" for no error range, or the weapon's own text when nothing changes them), so
+  both agent sheets' rows, the Gear tab's line and the NPC sheet's weapon rows show what the roll will use (Magic
+  Touch's +2 and One Shot's error 0 on a rifle, p82). The sheets read the actor's rules once a render. `attackBonus`
+  stays the bare number for Cover Fire's DC and an item's defense.
+- **The attack dialog's read-out (phase 6.2).** `attackEstimator` (`module/actions/attack-estimate.js`) reads the map
+  once and works out the attack again for the dialog's choices (`AttackChoices`: the action and trick, Autofire's
+  volleys, a bounce's surfaces, a Called Shot's armor and helmet, Distance, Aim, Brace, both hands, one hand,
+  improvised, into and out of melee, flanking and the trade-offs taken), through the same `estimateAttack` the targeting
+  readout uses, so the read-out and the roll add up the same way. It adds up the actions rolled once against Defense
+  (`ESTIMATED_ACTIONS`: a Standard Attack and Autofire); with another chosen (Disarm, Cover Fire, Strafe), the odds give
+  way to a line saying it counts at the roll (`spycraft.attack.readoutAction`; `fillReadout`'s `note`). The roll and the
+  estimate share `tradeoffAmount`, `tradeoffPenalty`, `fireMode`, `bounceLimit` and `loadedQualities`.
+- **The dialog's feat boxes (phase 6.3).** The dialog's rule context has the range band once a target and distance
+  are known, and a rule the action and trick chosen settle either way, for every action and trick the dialog offers, is
+  settled at the roll and gets no box (CQB Basics within CQB Range, Soldier of Fortune's Autofire bonus on a weapon
+  that can't Autofire). A rule with uses keeps its box.
 
 ## Archetypes (M35)
 

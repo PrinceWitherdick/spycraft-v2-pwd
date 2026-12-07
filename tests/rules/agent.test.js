@@ -228,6 +228,17 @@ describe("deriveAgent: levelling", () => {
 		expect(result.classes.find((cls) => cls.id === "analyst").core).toBe(false);
 	});
 
+	it("lists a core ability only on the first base class (p30; M209)", () => {
+		const withCores = Object.fromEntries(Object.entries(CLASSES).map(([id, cls]) => [id, { ...cls, coreAbility: "Opening move" }]));
+		const keys = (result, id) => result.classes.find((cls) => cls.id === id).abilities.map((ability) => ability.key);
+		const second = agent({ classes: withCores, advancement: five("dex") });
+		expect(keys(second, "operator")).toContain("opening move");
+		expect(keys(second, "analyst")).not.toContain("opening move");
+		const analystFirst = agent({ classes: withCores, advancement: [{ class: "analyst", vitality: 0, attribute: "" }, { class: "operator", vitality: 5, attribute: "" }] });
+		expect(keys(analystFirst, "analyst")).toContain("opening move");
+		expect(keys(analystFirst, "operator")).not.toContain("opening move");
+	});
+
 	it("asks for the attribute increase at Level 4", () => {
 		const result = agent({ advancement: five("") });
 		expect(result.warnings.map(({ key }) => key)).toContain("spycraft.warnings.increaseUnchosen");
@@ -726,6 +737,15 @@ describe("deriveAgent: feats as data (module/rules/feat-rules.js)", () => {
 		expect(result.vitality.max).toBe(plain.vitality.max + 6);
 	});
 
+	it("counts Great Fortitude in the base save, not as an origin's insight (p176; M209)", () => {
+		const plain = agent();
+		const result = agent({ feats: [greatFortitude] });
+		// Fort 3 from Operator 3, raised by 3.
+		expect(result.saves.fortitude).toMatchObject({ base: 6, insight: 0, total: plain.saves.fortitude.total + 3 });
+		// The Talent's Reflex insight is still insight.
+		expect(result.saves.reflex).toMatchObject({ base: 0, insight: 1 });
+	});
+
 	it("raises the stress thresholds under Iron Will (p176)", () => {
 		expect(agent({ feats: [ironWill] }).stressThreshold).toBe(agent().stressThreshold + 3);
 	});
@@ -773,5 +793,18 @@ describe("deriveAgent: the stance held (p180, p186)", () => {
 		expect(inside.defense.total).toBe(outside.defense.total - 1);
 		expect(inside.featEffects.shareOpponentSquare).toBe(true);
 		expect(outside.featEffects.shareOpponentSquare).toBeUndefined();
+	});
+});
+
+describe("deriveAgent: Weapon Focus's forte (p178; M209)", () => {
+	const focus = (pick) => ({
+		id: `wf-${pick}`, name: "Weapon Focus", tree: "basicCombat", requirements: parsePrerequisites(""), waived: false, choiceTree: "", grants: [], pick,
+		rules: [{ id: "forte", kind: "effect", key: "proficiencyFortes", value: ["@pick"] }]
+	});
+
+	it("holds the picked proficiency's forte beside the origin's", () => {
+		const result = agent({ proficiencies: ["rifle"], feats: [focus("rifle")] });
+		expect(result.proficiencyGrants.fortes).toEqual(["rifle"]);
+		expect(result.proficiencyGrants.held).toEqual(agent({ proficiencies: ["rifle"] }).proficiencyGrants.held);
 	});
 });

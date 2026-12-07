@@ -16,6 +16,7 @@ import {
 	classTotals,
 	coreAbilityClasses,
 	formatGearPicks,
+	givesAbility,
 	legacyAbilities,
 	skillPointsForLevel,
 	tierRules,
@@ -37,7 +38,8 @@ import {
 import { sizeModifier } from "./combat.js";
 import { SIZE_ORDER } from "./gear-codes.js";
 import { conditionModifiers, losesDexForRanks, vulnerableOnlyFlatFooted, withClimbingFeats } from "./conditions.js";
-import { agingModifiers, checkPointBuy } from "./creation.js";
+import { agingModifiers, checkPointBuy, originFeatChoices } from "./creation.js";
+import { classPickInput, heldPickGroups, openAbilityPicks } from "./ability-picks.js";
 import { drainedLevels, forfeitFeats } from "./drain.js";
 import { permanentLoss } from "./attribute-damage.js";
 import { combatProfile, defenseParts, initiativeParts, injurySpeed, saveParts, skillBonuses, temporaryAttributes } from "./character.js";
@@ -398,14 +400,18 @@ function deriveOnce(input, lapsed) {
 	const cores = profile.coreAbilities ? coreAbilityClasses(advancement, (id) => classOf(id)?.tier) : new Set();
 	const classes = Object.entries(input.classes).map(([id, cls]) => {
 		const level = byClass.get(id) ?? 0;
+		const core = cores.has(id);
+		// A class's core ability is held only from the first base class and the first expert class taken (p30), so a
+		// later class's is left out of what it lists, as well as of its rules (M209).
+		const gives = givesAbility(cls.coreAbility, core);
 		return {
 			id,
 			name: cls.name,
 			tier: cls.tier,
 			level,
-			core: cores.has(id),
+			core,
 			// Each ability's key finds its description on the class (abilityKey).
-			abilities: abilityLevels((cls.table ?? []).slice(0, level))
+			abilities: abilityLevels((cls.table ?? []).slice(0, level)).filter((ability) => gives(ability.key))
 		};
 	});
 	// Abilities held from a class's own levels, which a cross-class pick of the same doesn't add again (p42).
@@ -796,23 +802,30 @@ function deriveOnce(input, lapsed) {
 	const fromClasses = classFeatCounts(classFeatRules);
 	const feats = Math.max(0, reached(campaign.levels.feats) + grants.feats.length + fromClasses.bonus + modular.feats
 		+ (input.purchasedFeats ?? 0));
-	// A Specialty's feat granted by name is the agent's whatever its prerequisites (p23).
-	const namedOriginFeats = grants.feats.filter((text) => !/^any /i.test(text));
-	const originFeats = new Set(namedOriginFeats.map((text) => text.toLowerCase()));
+	// What the feats and class abilities grant, apart from the origin's (originGrants).
+	const featOnly = totalGrants(featGrants, careerLevel, { scores: bought });
+	// A feat granted by name, the Specialty's or a class ability's, is the agent's whatever its prerequisites (p23).
+	const named = (text) => !/^any /i.test(text);
+	const namedFeats = grants.feats.filter(named);
+	const grantedByName = new Set(namedFeats.map((text) => text.toLowerCase()));
 	// A feat a class ability names comes on top of the agent's choices; the origin's are counted in `feats` already.
 	// Temporary and virtual feats marked as such come from abilities and resources, not the choices (p173).
 	const chosenFeats = owned.filter((feat) => heldAs(feat) === "permanent"
-		&& (!feat.waived || originFeats.has(feat.name.toLowerCase())));
+		&& (!feat.waived || grantedByName.has(feat.name.toLowerCase())));
 	// A drain forfeits the feats the lost levels gave, the latest taken first (p342).
-	const forfeit = drained ? forfeitFeats(chosenFeats.filter((feat) => !originFeats.has(feat.name.toLowerCase())),
-		feats + fromClasses.temporary - chosenFeats.filter((feat) => originFeats.has(feat.name.toLowerCase())).length) : new Set();
+	const forfeit = drained ? forfeitFeats(chosenFeats.filter((feat) => !grantedByName.has(feat.name.toLowerCase())),
+		feats + fromClasses.temporary - chosenFeats.filter((feat) => grantedByName.has(feat.name.toLowerCase())).length) : new Set();
 	const featsTaken = chosenFeats.length - forfeit.size;
 	if (featsTaken > feats + fromClasses.temporary) {
 		warnings.push(warning("spycraft.warnings.featsOver", { taken: featsTaken, allowed: feats + fromClasses.temporary }));
 	}
 	const ownedNames = new Set(owned.map((feat) => feat.name.toLowerCase()));
-	const missingOriginFeats = namedOriginFeats.filter((text) => !ownedNames.has(text.toLowerCase()));
+	// A feat the origin names is the Specialty's; one a class ability names (Expert Sharpshooter's, p82) is the class's.
+	const missing = (texts) => texts.filter((text) => named(text) && !ownedNames.has(text.toLowerCase()));
+	const missingOriginFeats = missing(originGrants.feats);
+	const missingClassFeats = missing(featOnly.feats);
 	if (missingOriginFeats.length) warnings.push(warning("spycraft.warnings.originFeatMissing", { names: missingOriginFeats.join(", ") }));
+	if (missingClassFeats.length) warnings.push(warning("spycraft.warnings.classFeatMissing", { names: missingClassFeats.join(", ") }));
 	// Feats a class ability names for one of their options, such as CSI's skill masteries for Examiner (p72, p77).
 	const featOptions = unmetFeatOptions(featGrants, owned);
 	if (featOptions.length) {
@@ -835,7 +848,9 @@ function deriveOnce(input, lapsed) {
 
 	// Feats' and abilities' rules, their formulas worked out with the agent's numbers, and what they add to the
 	// derived numbers whatever the roll (Toughness's vitality, Armor Basics with its armor type).
-	const featOnly = totalGrants(featGrants, careerLevel, { scores: bought });
+	// Great Fortitude, Lightning Reflexes and Iron Will raise the base save itself (p176), so their bonus is the base's,
+	// not an origin's insight (M209).
+	const saveBase = Object.fromEntries(["fortitude", "reflex", "will"].map((key) => [key, (totals[key] ?? 0) + (featOnly.bonus[key] ?? 0)]));
 	const rules = resolveSourceRules(expanded, {
 		careerLevel,
 		markValue: input.markValues ?? {},
@@ -846,7 +861,7 @@ function deriveOnce(input, lapsed) {
 		bab: totals.bab,
 		bdb: totals.defense,
 		// A save's base bonus: the classes', and what feats add to it (Great Fortitude, p176).
-		base: Object.fromEntries(["fortitude", "reflex", "will"].map((key) => [key, (totals[key] ?? 0) + (featOnly.bonus[key] ?? 0)])),
+		base: saveBase,
 		featCount: featCountByTree(input.feats),
 		// The Lifestyle appearance modifier (Bloodstain Resistant, p203) and the action dice held (The Dice are Hot, p191).
 		appearance: lifestyle.appearance,
@@ -870,6 +885,8 @@ function deriveOnce(input, lapsed) {
 	const thrusters = thrusterSpeed(featEffects.underwaterSpeed, input.conditions ?? []);
 	const resistances = withApartResistances(withRuleResistances(protection.resistances, derivedBy), apartBy);
 	const ruleInsight = (target) => insight(target) + fromRules(target);
+	// A save's: the feats' untyped bonus is in its base (saveBase), so only the origin's is counted here.
+	const saveInsight = (target) => (grants.insight[target] ?? 0) + (originGrants.bonus[target] ?? 0) + fromRules(target);
 
 	// Prerequisites (p67, p173), against the agent as it stands now: a feat or
 	// class whose prerequisites lapse works again only once they're met.
@@ -901,7 +918,7 @@ function deriveOnce(input, lapsed) {
 		// A temporary feat meets only another temporary feat's prerequisites (p173).
 		const counted = facts.feats.filter((other, at) => at !== index && (heldAs(feat) === "temporary" || other.held !== "temporary"));
 		const others = { ...boostedFacts(facts, feat.tree, prereqBoosts), feats: counted, choice: feat.choice || "" };
-		const waived = Boolean(feat.waived) || originFeats.has(feat.name.toLowerCase());
+		const waived = Boolean(feat.waived) || grantedByName.has(feat.name.toLowerCase());
 		// A feat a pick of Intense Study's could hold, met only at the higher career level, needs that pick.
 		const boost = !waived && heldAs(feat) === "permanent" && !feat.choiceTree ? boostFor(feat.tree) : 0;
 		const { result, base, boosted } = prerequisitesWithBoost(feat.requirements, others, boost);
@@ -910,7 +927,7 @@ function deriveOnce(input, lapsed) {
 	// The feats past the free choices must fit the class bonus feats' trees. A Specialty's choice (`choiceTree`) is
 	// the origin's, not a class's.
 	const fitting = results.filter(({ feat }) => heldAs(feat) === "permanent" && !feat.choiceTree && !forfeit.has(feat.id)
-		&& (!feat.waived || originFeats.has(feat.name.toLowerCase())));
+		&& (!feat.waived || grantedByName.has(feat.name.toLowerCase())));
 	const fitted = fitBonusFeats({
 		slots,
 		feats: fitting.map(({ feat, boosted }) => ({ id: feat.id, tree: feat.tree, boosted })),
@@ -953,6 +970,16 @@ function deriveOnce(input, lapsed) {
 	if (unmetFeats) warnings.push(warning("spycraft.warnings.featPrerequisites", { count: unmetFeats }));
 	const outsideTree = Object.values(featChecks).filter((check) => check.outsideTree).length;
 	if (outsideTree) warnings.push(warning("spycraft.warnings.featOutsideTree", { count: outsideTree }));
+	// A Specialty's open feat ("any Ranged Combat feat") must be of that tree, or of one a campaign quality opens to it
+	// (p22–28, p408–410). It's filled by a held feat marked for it (`choiceTree`), or by one unmarked that fits and the
+	// class bonus feats don't need: agents filled in by hand never mark one. Only once the choices are made; fewer is
+	// "feats to choose".
+	if (featsTaken >= feats) {
+		const kept = results.filter(({ feat }) => !forfeit.has(feat.id)).map(({ feat, boosted }) => ({ ...feat, boosted }));
+		for (const { name, count, filled } of originFeatChoices(originGrants.feats, kept, campaign, { slots, named: namedFeats })) {
+			if (filled < count) warnings.push(warning("spycraft.warnings.originFeatTree", { tree: name }));
+		}
+	}
 	for (const cls of classes) {
 		const source = classOf(cls.id);
 		if (!tierRules(cls.tier).hasPrerequisites || !source.requirements?.length) continue;
@@ -966,6 +993,18 @@ function deriveOnce(input, lapsed) {
 		cls.lapsed = cls.level > 0 && (lapsed.classes.has(cls.id) || !cls.requirements.met);
 		if (cls.lapsed) warnings.push(warning("spycraft.warnings.classPrerequisites", { name: cls.name }));
 	}
+	// Class ability choices still open (Fight On, Perfect Killer, Weapon Specialist…; M209), in classes held and working.
+	// A core ability the class doesn't give this agent asks for nothing (p30).
+	let openPicks = 0;
+	const openNames = [];
+	for (const cls of classes) {
+		if (!(cls.level > 0) || cls.lapsed) continue;
+		const source = classOf(cls.id);
+		const open = openAbilityPicks(heldPickGroups(classPickInput(source, cls.level, proficienciesHeld), cls.abilities.map((ability) => ability.key)));
+		openPicks += open.open;
+		openNames.push(...open.names.map((name) => `${name} (${cls.name})`));
+	}
+	if (openPicks) warnings.push(warning("spycraft.warnings.abilityPicksOpen", { count: openPicks, names: openNames.join(", ") }));
 
 	const derived = {
 		careerLevel,
@@ -987,7 +1026,7 @@ function deriveOnce(input, lapsed) {
 			resistances, armorType: protection.armorType, helmet: protection.helmet, calledShotDr: protection.calledShotDr
 		}),
 		// The armor check penalty applies to every Reflex save (p225).
-		saves: saveParts({ base: totals, mod, insight: ruleInsight, conditions, armor: { reflex: armorAcp } }),
+		saves: saveParts({ base: saveBase, mod, insight: saveInsight, conditions, armor: { reflex: armorAcp } }),
 		defense: defenseParts({
 			classBonus: totals.defense, dexMod: mod("dex"), origin: grants.defense + fromRules("defense"), armor: armorDefense, conditions, size: sizeMod,
 			dodge: fromRules("dodge"),
@@ -1084,7 +1123,7 @@ function deriveOnce(input, lapsed) {
 			// `classes` of the allowed feats come from class abilities; `temporary` ones may be held beyond it for a mission.
 			// `named` are those the origin and class abilities give by name, which the agent must take (p23, p31).
 			// `options`: feats a class ability names for an option, not yet held with it (unmetFeatOptions).
-			feats: { allowed: feats, taken: featsTaken, classes: fromClasses.bonus, temporary: fromClasses.temporary, named: namedOriginFeats, options: featOptions,
+			feats: { allowed: feats, taken: featsTaken, classes: fromClasses.bonus, temporary: fromClasses.temporary, named: namedFeats, options: featOptions,
 				// `bonus`: the class bonus feats limited to trees (the Hacker's Gear or Advanced Skill feats, p38), each with
 				// the feats held that fit it; `free` is the rest of the allowance.
 				bonus: slots.map((slot, index) => ({ ...slot, taken: fitted.taken[index] })), free: Math.max(0, freeFeats - fromClasses.temporary) },
@@ -1092,9 +1131,9 @@ function deriveOnce(input, lapsed) {
 			subplots: subplotLimit(careerLevel) + campaign.subplots + fromRules("subplots")
 		},
 		origin: { feats: originGrants.feats, notes: originGrants.notes, contacts: originGrants.contacts },
-		// The weapon proficiencies and fortes the origin names, held outright (p20; M112): module/data-models/agent.js adds
-		// them to those picked.
-		proficiencyGrants: granted,
+		// The weapon proficiencies and fortes the origin names, held outright (p20; M112), and the fortes feats give
+		// (Weapon Focus, p178): module/data-models/agent.js adds them to those picked.
+		proficiencyGrants: { held: granted.held, fortes: [...new Set([...granted.fortes, ...(featEffects.proficiencyFortes ?? [])])] },
 		// Feats' and class abilities' rules, for the rolls (module/actions/feat-rules.js), and the notes they bring. Woodcraft
 		// raises each Terrain feat's insight bonus (p46).
 		rules: raiseTreeInsight(rules, (input.feats ?? []).filter((feat) => feat.tree === "terrain").map((feat) => feat.name), featEffects.terrainInsight),
@@ -1202,18 +1241,17 @@ function ruleSources(input, idle, proficiencies = input.proficiencies ?? []) {
  * A class's abilities as rule sources (module/rules/feat-rules.js): each
  * ability up to its level, with its legacy stage (p31) and the options picked.
  * @param {object} input deriveAgent's.
- * @param {{id: string, name: string, level: number, core: boolean, abilities: object[]}} cls deriveAgent's, with its abilities held.
+ * @param {{id: string, name: string, level: number, abilities: object[]}} cls deriveAgent's, with its abilities held.
  * @param {object} legacy legacyAbilities's.
  * @param {Set<string>} [native] Cross-class keys of the abilities held from classes' own levels (heldAbilities).
  * @param {Set<string>} [folded] Cross-class picks counted in a legacy ability held already (heldAbilities).
  * @returns {import("./feat-rules.js").RuleSource[]}
  */
-function classAbilitySources(input, { id, name, level, core, abilities }, legacy, native = new Set(), folded = new Set()) {
+function classAbilitySources(input, { id, name, level, abilities }, legacy, native = new Set(), folded = new Set()) {
 	const source = input.classes[id];
-	// A class's core ability counts only from the first base class and the first expert class taken (p30).
-	const coreKey = abilityKey(source.coreAbility ?? "");
+	// `abilities` leaves out a core ability the class doesn't give (p30; deriveAgent's classes).
 	return heldAbilities({
-		classes: [{ id, name, level, table: source.table ?? [], abilities: abilities.filter((ability) => core || !coreKey || ability.key !== coreKey) }],
+		classes: [{ id, name, level, table: source.table ?? [], abilities }],
 		sources: { [id]: source.abilities ?? [] },
 		legacy,
 		picks: { [id]: source.picks ?? [] },

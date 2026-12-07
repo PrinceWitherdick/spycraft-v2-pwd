@@ -5,6 +5,7 @@ import { cycleReady, dropWeapon, findImprovised, handHeld } from "../actions/rea
 import { escapeExposure } from "../actions/attribute-damage.js";
 import { cureInjury } from "../actions/medicine.js";
 import { addStatus, heldConditions, ownStatuses, removeStatuses } from "../actions/conditions.js";
+import { actorRules } from "../actions/feat-rules.js";
 import { drainLevel, recoverLevel } from "../actions/drain.js";
 import { rest } from "../actions/rest.js";
 import { promptSave } from "../actions/save.js";
@@ -63,14 +64,15 @@ export function readyControl(actor, item) {
 }
 
 /**
- * A weapon's row in an attacks table: its attack bonus, or why it can't be used; whether it's drawn, for one held
- * in the hands (p358); and for an explosive, a button that sets it or builds a bomb (p314).
+ * A weapon's row in an attacks table: its attack bonus, or why it can't be used, and its error and threat ranges, each
+ * as every attack with it starts (standingAttack, M209); whether it's drawn, for one held in the hands (p358); and for
+ * an explosive, a button that sets it or builds a bomb (p314).
  * @param {Actor} actor
  * @param {Item} item
- * @returns {{id: string, name: string, img: string, attack: string, allowed: boolean, rollable: boolean, untrained: boolean, explosive: boolean}}
+ * @param {object} [attack] attackLabel(actor, item), when the sheet has it already.
+ * @returns {{id: string, name: string, img: string, attack: string, errorThreat: string, allowed: boolean, rollable: boolean, untrained: boolean, explosive: boolean}}
  */
-export function weaponRow(actor, item) {
-	const attack = attackLabel(actor, item);
+export function weaponRow(actor, item, attack = attackLabel(actor, item)) {
 	const system = item.system;
 	const explosive = system.category === "explosive" ? system.explosiveForm : null;
 	return {
@@ -82,6 +84,7 @@ export function weaponRow(actor, item) {
 		name: item.name,
 		img: item.img,
 		attack: attack.allowed ? attack.label : t("spycraft.loadout.cannotAttack"),
+		errorThreat: attack.errorThreat,
 		allowed: attack.allowed,
 		// Only the actor's owners attack with it; an observer sees the button greyed out.
 		rollable: attack.allowed && actor.isOwner,
@@ -97,15 +100,20 @@ export function weaponRow(actor, item) {
  */
 export function combatContext(actor, book = null) {
 	const system = actor.system;
+	// Read once for every weapon's attack.
+	const rules = actorRules(actor);
 	return {
-		weapons: weaponsOf(actor).map((item) => ({
-			...weaponRow(actor, item),
-			details: [item.system.damageText ?? item.system.damage, item.system.errorThreat, item.system.range].filter(Boolean).join(" · "),
-			qualities: qualityTags(item, book),
-			// An NPC's shots, when it counts them (p447; M125); an agent's show on its Gear tab.
-			shots: actor.type === "npc" && tracksAmmo(actor, item) ? shotsLabel(item) : ""
-		})),
-		unarmed: attackLabel(actor, null).label,
+		weapons: weaponsOf(actor).map((item) => {
+			const row = weaponRow(actor, item, attackLabel(actor, item, rules));
+			return {
+				...row,
+				details: [item.system.damageText ?? item.system.damage, row.errorThreat, item.system.range].filter(Boolean).join(" · "),
+				qualities: qualityTags(item, book),
+				// An NPC's shots, when it counts them (p447; M125); an agent's show on its Gear tab.
+				shots: actor.type === "npc" && tracksAmmo(actor, item) ? shotsLabel(item) : ""
+			};
+		}),
+		unarmed: attackLabel(actor, null, rules).label,
 		owner: actor.isOwner,
 		// In a fight, the turn panel opens from here too (M153).
 		fighting: actor.isOwner && inCombat(actor),

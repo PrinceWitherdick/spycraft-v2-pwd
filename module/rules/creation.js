@@ -6,7 +6,9 @@
  */
 
 import { ATTRIBUTES, FEAT_TREES } from "../config.js";
+import { featFitsChoice } from "./campaign-qualities.js";
 import { gradeAt, gradeIndex } from "./contacts.js";
+import { fitBonusFeats } from "./feat-picks.js";
 import { MAX_LEVEL, XP_BY_LEVEL, pointBuyCost, POINT_BUY_BUDGET } from "./core-tables.js";
 import { STARTING_NET_WORTH, STARTING_REPUTATION } from "./wealth.js";
 
@@ -214,17 +216,74 @@ export function contactMerges({ gainedFrom, base, improvements = 0 }) {
 }
 
 /**
- * The tree a Specialty's open feat choice is limited to, such as "any Style
- * feat" (p22–28).
+ * A Specialty's open feat choice, such as "any Style feat" (p22–28): the tree it's limited to and the words naming it.
+ * @param {string} text The grant's text.
+ * @returns {{tree: string, name: string}|null} A FEAT_TREES key and "Style"; null for a feat named outright.
+ */
+export function originFeatChoice(text) {
+	const match = /^any (.+?) feat$/i.exec(String(text ?? "").trim());
+	if (!match) return null;
+	const tree = match[1].toLowerCase().replace(/\s+(\w)/g, (_, letter) => letter.toUpperCase());
+	return FEAT_TREES.includes(tree) ? { tree, name: match[1] } : null;
+}
+
+/**
+ * The tree a Specialty's open feat choice is limited to (originFeatChoice).
  * @param {string} text The grant's text.
  * @returns {string|null} A FEAT_TREES key, or null for a feat named outright.
  */
-export function originFeatTree(text) {
-	const match = /^any (.+?) feat$/i.exec(String(text ?? "").trim());
-	if (!match) return null;
-	const key = match[1].toLowerCase().replace(/\s+(\w)/g, (_, letter) => letter.toUpperCase());
-	return FEAT_TREES.includes(key) ? key : null;
+export const originFeatTree = (text) => originFeatChoice(text)?.tree ?? null;
+
+/**
+ * A Specialty's open feat choices ("any Ranged Combat feat") by tree, and how many of each the feats held for good fill
+ * (p22–28, p408–410). A feat marked for the tree (`choiceTree`) fills it. The rest are filled by unmarked feats that fit
+ * the tree, since agents filled in by hand never mark one, but only by those the class bonus feats don't need: the
+ * unmarked feats are fitted to the bonus feats' picks first and then to the Specialty's choices left
+ * (module/rules/feat-picks.js fitBonusFeats), so one feat never counts for both. A feat granted by name is the grant's,
+ * never a choice, nor is one the GC waived in. The agent's warning and the builder both read it, so they agree.
+ * @param {string[]} texts The origin's feat grants.
+ * @param {{name?: string, tree: string, choiceTree?: string, held?: string, waived?: boolean, boosted?: boolean}[]} feats The feats held;
+ *   temporary and virtual ones count for nothing (p173).
+ * @param {import("./campaign-qualities.js").CampaignEffects} campaign
+ * @param {object} [options]
+ * @param {import("./feat-picks.js").BonusFeatSlot[]} [options.slots] The class bonus feats' picks.
+ * @param {string[]} [options.named] The feats the origin and class abilities grant by name.
+ * @returns {{tree: string, name: string, count: number, marked: number, filled: number}[]} `marked` and `filled` are at
+ *   most `count`, and `filled` is at least `marked`.
+ */
+export function originFeatChoices(texts, feats, campaign, { slots = [], named = [] } = {}) {
+	const permanent = (feats ?? []).filter((feat) => (feat.held || "permanent") === "permanent");
+	const wanted = new Map();
+	for (const choice of (texts ?? []).map(originFeatChoice).filter(Boolean)) {
+		wanted.set(choice.tree, { count: (wanted.get(choice.tree)?.count ?? 0) + 1, name: choice.name });
+	}
+	const choices = [...wanted].map(([tree, { count, name }]) => {
+		const marked = Math.min(count, permanent.filter((feat) => feat.choiceTree === tree).length);
+		return { tree, name, count, marked, filled: marked };
+	});
+	const left = choices.filter((choice) => choice.filled < choice.count);
+	if (!left.length) return choices;
+	const grantedByName = new Set((named ?? []).map((text) => String(text).toLowerCase()));
+	// A feat the GC waived in is no choice either, as the agent's count of feats taken has it.
+	const free = permanent.filter((feat) => !feat.choiceTree && !feat.waived && !grantedByName.has(String(feat.name ?? "").toLowerCase()));
+	// The bonus feats' picks come first, so each takes a feat before a Specialty's choice does: the fitting keeps a pick
+	// once filled, and tries the picks in order.
+	const bonus = (slots ?? []).map(({ trees, count, careerLevel }) => ({ trees, count, careerLevel }));
+	const { taken } = fitBonusFeats({
+		slots: [...bonus, ...left.map((choice) => ({ trees: [choice.tree], count: choice.count - choice.filled, careerLevel: 0 }))],
+		feats: free.map((feat, index) => ({ id: String(index), tree: feat.tree, boosted: feat.boosted })),
+		fits: (tree, slotTree) => featFitsChoice(campaign, tree, slotTree)
+	});
+	left.forEach((choice, index) => { choice.filled += taken[bonus.length + index]; });
+	return choices;
 }
+
+/**
+ * The trees of a Specialty's open feat choices still unfilled, once for each choice left (originFeatChoices).
+ * @param {ReturnType<typeof originFeatChoices>} choices
+ * @returns {string[]}
+ */
+export const openOriginTrees = (choices) => choices.flatMap(({ tree, count, filled }) => Array(count - filled).fill(tree));
 
 /**
  * The builder's steps, in the book's order (p14). The book's Step 8, the
@@ -276,6 +335,11 @@ export const WARNING_STEPS = Object.freeze({
 	featOutsideTree: "feats",
 	featsOver: "feats",
 	originFeatMissing: "feats",
+	classFeatMissing: "feats",
+	originFeatTree: "feats",
+	abilityPicksOpen: "class",
+	// A feat's own option or pick, made on the Feats step (M209).
+	featChoice: "feats",
 	interestsOver: "interests",
 	subplotRequired: "subplots",
 	wealthOver: "gear",

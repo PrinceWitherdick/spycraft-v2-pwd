@@ -243,8 +243,9 @@ export function wireModifierGuide(root, dialog) {
  * @param {"dc"|"defense"} [input.against="dc"] What the odds are against, in their words.
  * @param {number|null} [input.chance] The chance in percent, when the caller works it out (an attack's, hitChance);
  *   else Table 7.1's.
+ * @param {string} [input.note=""] Words that stand in for the odds, when they'd mislead (an attack's other action, M209).
  */
-export function fillReadout(root, { take = 0, bonus, modifiers = [], dc = null, against = "dc", chance = null }) {
+export function fillReadout(root, { take = 0, bonus, modifiers = [], dc = null, against = "dc", chance = null, note = "" }) {
 	const formula = root.querySelector(".spycraft-check-dialog__formula");
 	if (formula) formula.textContent = readoutFormula({ take, bonus });
 	const breakdown = root.querySelector(".spycraft-check-dialog__breakdown");
@@ -258,6 +259,10 @@ export function fillReadout(root, { take = 0, bonus, modifiers = [], dc = null, 
 	// A GC's request shows no odds, so its dialog has no odds line.
 	const odds = root.querySelector(".spycraft-check-dialog__odds");
 	if (!odds) return;
+	if (note && bonus !== null) {
+		odds.textContent = note;
+		return;
+	}
 	if (bonus === null || !Number.isFinite(dc)) {
 		odds.textContent = "";
 		return;

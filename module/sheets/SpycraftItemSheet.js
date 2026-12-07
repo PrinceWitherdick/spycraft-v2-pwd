@@ -10,7 +10,6 @@ import {
 	GRANT_TYPES,
 	ORIGIN_CATEGORIES,
 	ORIGIN_TYPES,
-	PROFICIENCIES,
 	SKILLS,
 	UPGRADE_TARGETS,
 	VEHICLE_TYPES,
@@ -23,13 +22,10 @@ import { signed, t } from "../i18n.js";
 import { bookTable, bookTextFor } from "../importer/book-text.js";
 import { weaponKindArt } from "../importer/book-art.js";
 import { AMMO_KINDS, AMMO_LOADS, chosenAmmo, stockpileReloads } from "../rules/ammo.js";
-import { CLASS_TABLE_NUMBERS, abilityKey, abilityLevels, blankClassRow, countPicks, maxClassLevel, optionSlots, optionsForSlot } from "../rules/classes.js";
+import { CLASS_TABLE_NUMBERS, abilityKey, blankClassRow, maxClassLevel } from "../rules/classes.js";
 import { AMMO_PAYMENTS, ARMOR_TYPES, PICK_MODES, VEHICLE_RELOAD, vehicleReloadValue } from "../rules/gear.js";
 import { SIZE_ORDER } from "../rules/gear-codes.js";
 import { extremeChoices, isOpenGrant, tieTarget } from "../rules/grants.js";
-import { crossClassSlots } from "../rules/cross-class.js";
-import { FIELD_SLOTS } from "../rules/expertise.js";
-import { OWN_PICKS, optionPickKey, ownPickCount } from "../rules/feat-rules.js";
 import { VEHICLE_WEAPON_TYPES, WEAPON_CATEGORIES } from "../rules/weapons.js";
 import { weaponKind } from "../rules/animation-preset.js";
 import { EFFECT_KINDS } from "../rules/effect-catalogue.js";
@@ -41,6 +37,9 @@ import { describeGrant, describeRule, grantChoiceOptions, grantKeyOptions, origi
 import { contactContext, subplotContext } from "./dossier-context.js";
 import { EditModeMixin } from "./edit-mode.js";
 import { featTreeLabel } from "./feat-labels.js";
+import { featChoiceContext } from "./feat-pick-options.js";
+import { localizedPickParts } from "./ability-pick-labels.js";
+import { abilityPickParts, classPickInput, picksFromForm } from "../rules/ability-picks.js";
 import { chosenLabel, classFacts, contactFacts, featFacts, fittedTo, gearFacts, ownedFacts, subplotFacts } from "./item-facts.js";
 import { strategyCardContext, strategyTexts } from "../apps/strategy-card.js";
 import { FeatTreeApp } from "../apps/FeatTreeApp.js";
@@ -667,9 +666,7 @@ export class SpycraftItemSheet extends EditModeMixin(HandlebarsApplicationMixin(
 				...system.grants.map((grant) => describeGrant(grant, this.item.parent?.system.careerLevel ?? 1)),
 				...system.rules.map(describeRule)
 			],
-			choiceOptions: system.options.map((option) => ({ value: option.key, label: option.label || option.key })),
-			pickOptions: this.#pickOptions(system.pickKind),
-			pickLabel: system.pickKind ? t(`spycraft.featRules.pick.${system.pickKind}`) : "",
+			...featChoiceContext(this.item),
 			tiePicks: this.#tiePicks()
 		};
 	}
@@ -701,78 +698,17 @@ export class SpycraftItemSheet extends EditModeMixin(HandlebarsApplicationMixin(
 		}));
 	}
 
-	/**
-	 * What a feat's pick may name, as choices for a select; null for free text.
-	 * @param {string} kind
-	 * @returns {{value: string, label: string}[]|null}
-	 */
-	#pickOptions(kind) {
-		if (kind === "skill") return Object.keys(SKILLS).map((key) => ({ value: key, label: t(`spycraft.skills.${key}`) }));
-		if (kind === "proficiency") return PROFICIENCIES.map((key) => ({ value: key, label: t(`spycraft.proficiencies.${key}`) }));
-		// On an agent, one of their Possessions (Favored, Signature and Trademark Gear, p199), and the pick as it stands
-		// though it names none of them now; elsewhere, typed.
-		if (kind === "possession" && this.item.parent?.type === "agent") {
-			const names = [...new Set(this.item.parent.items.filter((item) => item.system.pick?.source === "possession").map((item) => item.name))];
-			const pick = this.item.system.pick;
-			if (pick && !names.includes(pick)) names.push(pick);
-			return names.sort((a, b) => a.localeCompare(b)).map((name) => ({ value: name, label: name }));
-		}
-		return null;
-	}
-
 	/** Each ability's description, with the class levels whose table entries name it. */
 	async #abilitiesContext() {
 		const system = this.item.system;
-		const levelsOf = new Map(abilityLevels(system.rows).map(({ key, levels }) => [key, levels]));
 		const core = abilityKey(system.coreAbility);
 		const { enrichHTML } = foundry.applications.ux.TextEditor.implementation;
-		// On an agent, an ability with options asks for one each time it was gained.
+		// On an agent, an ability with options asks for one each time it was gained (module/rules/ability-picks.js).
 		const classLevel = this.item.parent?.system.classes?.find((entry) => entry.id === this.item.id)?.level ?? 0;
 		const careerLevel = this.item.parent?.system.careerLevel ?? 1;
-		// Each ability's latest table entry so far, for the picks its parentheses allow.
-		const latestText = new Map(abilityLevels(system.rows.slice(0, classLevel)).map((entry) => [entry.key, entry.text]));
+		const parts = localizedPickParts(abilityPickParts(classPickInput(system, classLevel, this.item.parent?.system.proficiencies ?? null)));
 		return Promise.all(system.abilities.map(async (ability, index) => {
-			const key = abilityKey(ability.name);
-			const levels = levelsOf.get(key) ?? [];
-			const asChoice = (option) => ({ value: option.key, label: option.label || option.key });
-			const chosen = system.picks.filter((pick) => pick.ability === key).map((pick) => pick.option);
-			const gainedTimes = levels.filter((level) => level <= classLevel).length;
-			const slots = optionSlots(ability, gainedTimes, latestText.get(key));
-			// A cross-class pick with options of its own asks for them too (By Any Means' skill, Ph.D.'s, p42).
-			const times = countPicks(chosen);
-			const crossPicks = (ability.crossClass ?? []).flatMap((entry, crossIndex) => {
-				const count = crossClassSlots(entry, times[entry.key] ?? 0);
-				if (!count) return [];
-				const own = system.picks.filter((pick) => pick.ability === entry.key).map((pick) => pick.option);
-				return [{ label: entry.label, crossIndex, picks: Array.from({ length: count }, (_, slot) => ({ slot, options: optionsForSlot(entry, own, slot).map(asChoice), selected: own[slot] ?? "" })) }];
-			});
-			// A chosen option's own picks (Hard-Wired's 3 Hacker class skills, p39).
-			const pickChoices = (kind) => (kind === "classSkill" ? [...(system.classSkills ?? [])] : Object.keys(SKILLS))
-				.map((skill) => ({ value: skill, label: t(`spycraft.skills.${skill}`) }));
-			const optionPicks = (ability.options ?? []).filter((option) => option.picks?.count > 0 && chosen.includes(option.key)).map((option) => {
-				const own = system.picks.filter((pick) => pick.ability === optionPickKey(key, option.key)).map((pick) => pick.option);
-				const choices = pickChoices(option.picks.kind);
-				return {
-					label: option.label || option.key, optionKey: option.key,
-					picks: Array.from({ length: option.picks.count }, (_, slot) => ({ slot, options: choices, selected: own[slot] ?? "" }))
-				};
-			});
-			// The ability's own picks beside its options (Weapon Specialist's proficiencies, p51; M80): proficiencies the
-			// character holds, or any on a class sheet of its own. Only once the ability is gained, as its options are, since
-			// the form keeps picks only beside those.
-			const ownCount = gainedTimes > 0 ? ownPickCount(ability, chosen) : 0;
-			const held = this.item.parent?.system.proficiencies;
-			const ownChoices = ownCount && ability.picks.kind === "proficiency"
-				? (held?.size ? [...held] : PROFICIENCIES).map((value) => ({ value, label: t(`spycraft.proficiencies.${value}`) }))
-				: ownCount ? pickChoices(ability.picks.kind) : [];
-			const ownChosen = system.picks.filter((pick) => pick.ability === optionPickKey(key, OWN_PICKS)).map((pick) => pick.option);
-			// Focuses are typed, each slot with a label of its own (Field of Expertise's key skill focus and Profession
-			// focus, p86; M98).
-			const typed = ability.picks?.kind === "focus";
-			const ownPicks = Array.from({ length: ownCount }, (_, slot) => ({
-				slot, options: ownChoices, selected: ownChosen[slot] ?? "",
-				...(typed ? { typed: true, label: t(`spycraft.expertise.picks.${FIELD_SLOTS[slot] ?? "keyFocus"}`) } : {})
-			}));
+			const { key, levels, picks, crossPicks, optionPicks, ownPicks } = parts[index];
 			return {
 				...ability,
 				index,
@@ -783,7 +719,7 @@ export class SpycraftItemSheet extends EditModeMixin(HandlebarsApplicationMixin(
 					...(ability.grants ?? []).map((grant) => describeGrant(grant, careerLevel)),
 					...(ability.rules ?? []).map(describeRule)
 				],
-				picks: Array.from({ length: slots }, (_, slot) => ({ slot, options: optionsForSlot(ability, chosen, slot).map(asChoice), selected: chosen[slot] ?? "" })),
+				picks,
 				levels: levels.join(", "),
 				unused: !levels.length && key !== core,
 				open: !ability.description,
@@ -800,35 +736,8 @@ export class SpycraftItemSheet extends EditModeMixin(HandlebarsApplicationMixin(
 	#classFormData(data) {
 		listFormData(this.item, data, ["abilities"]);
 		if (data.abilityPicks) {
-			const stored = this.item.system._source.abilities;
 			data.system ??= {};
-			data.system.picks = Object.entries(data.abilityPicks).flatMap(([index, slots]) => {
-				const ability = abilityKey(stored[Number(index)]?.name ?? "");
-				return Object.values(slots).filter(Boolean).map((option) => ({ ability, option }));
-			});
-			// A cross-class pick's own options, under its key (p42).
-			const entries = stored.flatMap((ability) => ability.crossClass ?? []);
-			for (const [crossIndex, slots] of Object.entries(data.crossPicks ?? {})) {
-				const entry = entries[Number(crossIndex)];
-				if (entry) data.system.picks.push(...Object.values(slots).filter(Boolean).map((option) => ({ ability: entry.key, option })));
-			}
-			// An option's own picks, under the ability's and option's keys (Hard-Wired's skills, p39).
-			for (const [index, byOption] of Object.entries(data.optionPicks ?? {})) {
-				const ability = abilityKey(stored[Number(index)]?.name ?? "");
-				for (const [option, slots] of Object.entries(byOption ?? {})) {
-					data.system.picks.push(...[...new Set(Object.values(slots).filter(Boolean))].map((skill) => ({ ability: optionPickKey(ability, option), option: skill })));
-				}
-			}
-			// The ability's own picks, under its key and OWN_PICKS (Weapon Specialist's proficiencies, p51; M80).
-			for (const [index, slots] of Object.entries(data.ownPicks ?? {})) {
-				const definition = stored[Number(index)];
-				const ability = abilityKey(definition?.name ?? "");
-				// Typed focuses keep their slots, an empty one too, since each slot means its own thing (p86; M98).
-				const values = definition?.picks?.kind === "focus"
-					? Object.entries(slots).sort(([a], [b]) => Number(a) - Number(b)).map(([, value]) => String(value ?? "").trim())
-					: [...new Set(Object.values(slots).filter(Boolean))];
-				data.system.picks.push(...values.map((value) => ({ ability: optionPickKey(ability, OWN_PICKS), option: value })));
-			}
+			data.system.picks = picksFromForm(this.item.system._source.abilities, data);
 			delete data.abilityPicks;
 		}
 		delete data.crossPicks;

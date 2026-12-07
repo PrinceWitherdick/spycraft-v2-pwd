@@ -43,6 +43,8 @@ M203–M207 (the NPC file: the Modern NPC/Animal sheet rebuilt in the agent file
 `spycraft-file-sheet`; Modern the default sheet for NPCs and agents, Classic a choice in Configure Sheet) are built.
 M208 (a player's build written at once with no GC approval, the GC's client creating it for a player who may not create
 actors, and a whisper telling the GC) is built; its smoke batches aren't run yet.
+M209 (fixes from the Level 20 live test, `PLAN-level-20-fixes.md`) is built, phase 6 included; its smoke tests are
+written but not yet run.
 Nothing has been released yet. M54's release tooling is in place, but the rename the Spycraft name needs waits on the
 IP owners, and Alex handles that.
 
@@ -185,6 +187,6 @@ against the next entry in a row. The rules are in `docs/design/classic-style.md`
 - `docs/design/classic-style.md`: the Classic sheets' style guide (tokens and shared pieces in `styles/classic.css`).
 - `docs/design/ops-style.md`: the ops look's style guide, for the Intel Phase window, the mission globe and the
   Toolkit's Intel files (tokens and shared pieces in `styles/ops.css`).
-- `docs/ROADMAP.md`: milestones M0–M208.
+- `docs/ROADMAP.md`: milestones M0–M209.
 - `CHANGELOG.md`: what each release holds.
 - `docs/LEGAL.md`: the OGL and Product Identity rules.
