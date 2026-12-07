@@ -80,6 +80,13 @@ Full details are in `docs/LEGAL.md`.
 - **Page numbers:** code and docs cite **PDF page = printed page + 2**.
 - **Where to look first:** `docs/rules/` summarizes every chapter with page ranges. Verify numbers
   on the cited page before encoding them.
+- **The Bag Full of Guns supplements** (`module/rules/books.js`; M210): four Crafty Games PDFs in
+  `Q:\TTRPGs\TTRPG Books\Spycraft\Full\` (the "Full" files; `scripts/extract.js` BOOK_PDFS). Their gear
+  is in the gear packs, cited "Bag Full of Guns: Red Heat p6" (PDF page = printed page + 1, Dragon's
+  Fury + 0). `npm run extract -- --book bfog-red-heat --table` extracts one to
+  `.extract/books/<key>/`; `npm run parse -- --only gear` reads every book extracted, and keeps the
+  entries of one that isn't. `node scripts/book-items.js --book <key>` then `node scripts/book-audit.js
+  --book <key>` check the importer's read of the real PDF without Foundry.
 
 ## Commands
 

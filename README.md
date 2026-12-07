@@ -47,7 +47,9 @@ the repo is private, Foundry can't download from it, so this works only once the
 
 This system is a tool for people who own the *Spycraft 2.0 Rulebook*. It includes the game
 mechanics, which the book designates as Open Game Content. It doesn't include the book's text, art
-or setting.
+or setting. The weapons, ammunition, upgrades, armor and gadgets of four Crafty Games supplements,
+the *Bag Full of Guns* PDFs (*This Is My Rifle*, *Red Heat*, *This Is My Gun* and *Dragon's Fury*),
+are in the compendiums too, in folders named for each book, on the same terms.
 
 Keep your PDF **outside** Foundry's `Data` folder, because Foundry serves everything in `Data` to
 connected players.
@@ -55,7 +57,8 @@ connected players.
 If you like, the optional importer (the **Import Book** macro in a GC's hotbar slot 0, or
 **Game Settings → Rulebook importer**) reads your PDF in the
 browser and saves each compendium entry's text from the book under `Data/spycraft-v2-pwd-book/`.
-Item sheets then show it under "From the book". The PDF is never uploaded. The saved text is
+Item sheets then show it under "From the book". The same window reads each *Bag Full of Guns*
+supplement you own, from its own PDF. The PDFs are never uploaded. The saved text is
 yours: it's served like anything else in `Data`, so keep it to your own table.
 
 ## Development
@@ -106,6 +109,8 @@ To check that a release boots before tagging, run `npm run build`, then
 - **Code:** MIT (see [LICENSE](LICENSE)).
 - **Game mechanics:** Open Game Content under the Open Game License v1.0a (see
   [LICENSE-OGL.md](LICENSE-OGL.md)), derived from the *Spycraft 2.0 Rulebook*, Copyright 2005
-  Alderac Entertainment Group, by Alexander Flagg, Scott Gearin and Patrick Kapera.
+  Alderac Entertainment Group, by Alexander Flagg, Scott Gearin and Patrick Kapera, and from the
+  *Bag Full of Guns* supplements, Copyright 2006 and 2008 Crafty Games, by Alex Flagg, Marcin
+  Aleksander Skupnik and Hannu Vilppula.
 - **Product Identity:** Spycraft and all related marks are trademarks of Alderac Entertainment
   Group, Inc., used here only to identify the rulebook. See [docs/LEGAL.md](docs/LEGAL.md).

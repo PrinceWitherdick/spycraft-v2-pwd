@@ -20,6 +20,23 @@ all Open Game Content (OGC). We may reproduce and adapt them, provided we meet t
 below. That is a much better position than Mythic Bastionland, where nothing from the book could be
 committed.
 
+## The Bag Full of Guns supplements
+
+Four Crafty Games PDFs for Spycraft 2.0 are in the compendiums too (`module/rules/books.js`): *Bag
+Full of Guns: This Is My Rifle* (2006), *Red Heat* (2006), *This Is My Gun* (2008) and *Dragon's
+Fury* (2008). Each carries the same OGL v1.0a page as the rulebook, designates "all portions" of
+itself Open Game Content subject to its Product Identity, and names as PI the Spycraft marks, trade
+dress and product line names, "Bag Full of Guns" among them. So their weapon, ammunition, upgrade,
+armor and gadget statistics may be committed, as the rulebook's are; their text may not, and the
+importer reads it from the GC's own copy of each book. The product line's name appears in the repo
+only where the rulebook's does: in each entry's `source` ("Bag Full of Guns: Red Heat p6"), to
+identify the book under OGL §8, and in the importer's and reader's windows. Their §15 notices, and
+the copyright line each asks users of its OGC to carry, are in `LICENSE-OGL.md`.
+
+Their PDFs carry no purchase watermark, so the leak checks for the rulebook's watermark find
+nothing in their text; the rule that no page's text is committed stands. `.extract/books/<key>/`
+is where each is extracted (gitignored with the rest of `.extract/`).
+
 ## What is off limits (Product Identity)
 
 The same page reserves these as Product Identity (PI). They must never be committed:

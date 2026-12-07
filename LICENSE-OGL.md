@@ -133,6 +133,18 @@ Alexander Flagg, B.D. Flory, Clayton A. Oliver.
 Spycraft U.S. Militaries Guide Copyright 2004, Alderac Entertainment Group, Inc.; Authors Dave
 McAlister, Clayton A. Oliver, Patrick Kapera.
 
+Bag Full of Guns: This Is My Rifle Copyright 2006, Crafty Games; Author Alex Flagg.
+
+Bag Full of Guns: Red Heat Copyright 2006, Crafty Games; Author Alex Flagg.
+
+Bag Full of Guns: This Is My Gun Copyright 2008, Crafty Games; Authors Alex Flagg, Marcin Aleksander
+Skupnik, Hannu Vilppula.
+
+Bag Full of Guns: Dragon's Fury Copyright 2008, Crafty Games; Authors Alex Flagg, Marcin Aleksander
+Skupnik, Hannu Vilppula.
+
+Spycraft Copyright 2006, Crafty Games. Copyright 2008, Crafty Games.
+
 Spycraft World Militaries Guide Copyright 2004, Alderac Entertainment Group, Inc.; Authors Dave
 McAlister, Clayton A. Oliver, Patrick Kapera.
 

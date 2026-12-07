@@ -8,6 +8,15 @@ and drafts the release with that section as its notes.
 
 Nothing has been released yet. This is everything built so far, by roadmap milestone (docs/ROADMAP.md).
 
+### Books
+- The four Bag Full of Guns supplements (Crafty Games, 2006–2008) join the compendiums (M210): 144 weapons, 36 rounds
+  and upgrades, 8 pieces of armor and 7 gadgets from *This Is My Rifle*, *Red Heat*, *This Is My Gun* and *Dragon's
+  Fury*, each in a folder named for its book, cited "Bag Full of Guns: Red Heat p6", with nine new weapon qualities
+  (camouflaged, limited upgrades, minimum range, modular, non-standard proficiencies, punishing, splash, submersible,
+  two-round burst). The Rulebook Importer reads each book you own from your own PDF, as it reads the rulebook, into a
+  file of its own; the Rulebook PDF window keeps a copy of each and opens it in the reader; an item sheet's "From the
+  book" names the supplement.
+
 ### Characters
 - A player's finished agent no longer waits for the GC's approval (M208). Finish makes it at once, as the player's own
   and their character if they have none, so they can start play; in a game that starts above Level 1 the next level's

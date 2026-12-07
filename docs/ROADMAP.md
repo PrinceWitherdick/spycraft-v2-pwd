@@ -7141,5 +7141,30 @@ and `npm run build` pass; the smoke tests below are written and still to run.
   its own options only once picked, so a Pointman who never took it isn't warned. Small words in ability names stay
   lower case unless first or last, which matches the packs' own names ("Fight On", "All According to Plan").
 
+## M210: The Bag Full of Guns supplements (built 2026-12-06; unit-tested, smoke tests to run)
+
+Alex asked for four Spycraft 2.0 supplements to be supported, the "Bag Full of Guns" PDFs by Crafty Games (*This Is
+My Rifle* and *Red Heat*, 2006; *This Is My Gun* and *Dragon's Fury*, 2008; `Q:\TTRPGs\TTRPG Books\Spycraft\Full\`),
+with their gear in the packs and their text read by the importer. Each is OGL v1.0a, all its portions Open Game
+Content but for the Spycraft marks and product names (`docs/LEGAL.md`, `LICENSE-OGL.md` §15). The design notes are in
+`docs/extraction.md`; the brief is `docs/plans/m210-bag-full-of-guns.md`.
+
+| Piece | Done |
+|---|---|
+| The books | `module/rules/books.js`: each book's key, title, page count, printed-page offset, landmarks, file names and quality pages; `sourceBook` reads the book from a `source` ("Bag Full of Guns: Red Heat p6"). |
+| Extraction | `npm run extract -- --book <key> [--table]` to `.extract/books/<key>/`; `scripts/files.js` `pagePath(mode, page, book)`; `npm run book:push` carries the books' pages; `npm run overlap` reads them. |
+| Parse | `scripts/parse/gear.js` BOOK_TABLES and EXPANSION_TABLES: 11 tables (titled "Table N:", or untitled in *This Is My Rifle*); a weapon's category, folder, noun and icon from its group heading; `tables.js` mends cells split on a wide gap, two-piece model names, indented configurations and merged header labels; `npm run parse -- --only gear` keeps a book's entries when it isn't extracted. 195 new entries, foldered by book. |
+| Text | `packs/text/bfog-*.json`, descriptions in our own words (overlap at 8 words: none). |
+| Qualities | CMF, LUG, MIN, MOD, NSP, PUN, SPL, SUB and 2RB in `module/rules/weapons.js` and `languages/en.json`; `parseQualities` takes a code opening with a digit; the supplements' Available For phrasings and built-in upgrade names (`gear-fit.js`, `gear-rules.js`); the three complete gadgets as Mechanisms with note rules. |
+| Importer | `importBookText(key)`: each book its own file (`book-text-<key>.json`) and setting (`bookTexts`), merged by `mergeBookTexts`; `module/rules/book-aliases.js` names what a book writes an entry up under; the Rulebook Importer window has a row per book; `bookPdfs` keeps a copy of each PDF, the Rulebook PDF window points the world at each, the reader opens any. `node scripts/book-items.js --book <key>` and `book-audit.js --book <key>` run the read in node: every entry found but six Dragon's Fury rounds the book never describes. |
+| Tests | `tests/rules/books.test.js`, new cases in `tests/parse/gear.test.js` and `tests/packs.test.js`; `tests/foundry/layout.smoke.js` draws the importer's rows per book. |
+
+- **Smoke tests to run on the Foundry machine:** `layout` (the importer and setup windows), `apps` (the importer's empty
+  state), then `npm run smoke:all`.
+- **Open:** the supplements' PUN differs between *Dragon's Fury* (4 subdual unless Strength 16+) and *This Is My Gun* (4
+  less the Strength bonus); the hint follows the later book. Dragon's Fury's Chylevsky device has no upgrade row, so it's
+  described on the pistols that carry it and skipped as a factory upgrade. The *Print* PDFs have more pages than the
+  *Full* ones; the importer expects the Full files and asks before reading another.
+
 ## Before going public
 See "Before any public release" in `docs/LEGAL.md`, and M54's rename. The Spycraft name is Product Identity.
