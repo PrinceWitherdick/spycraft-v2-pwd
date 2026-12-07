@@ -31,7 +31,7 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { ROOT } from "./files.js";
 import { SMOKE_ROOT, buildSystem, discardSandbox } from "./sandbox.js";
-import { batchesFor, changedFiles } from "./smoke-select.js";
+import { batchNames, batchesFor, changedFiles } from "./smoke-select.js";
 
 const { values: args, positionals: paths } = parseArgs({
 	allowPositionals: true,
@@ -81,12 +81,11 @@ function jobsFor(groups) {
 function batches(wanted) {
 	const times = readJson(TIMES, {});
 	const suite = join(SYSTEM, "tests/foundry");
-	return readdirSync(suite)
-		.filter((file) => file.endsWith(".smoke.js"))
-		.filter((file) => args.modules || file !== "animations.smoke.js")
+	return batchNames(SYSTEM)
+		.filter((name) => args.modules || name !== "animations")
 		// The accessibility audit only reports, and takes screenshots for minutes: run it on its own (docs/testing.md).
-		.filter((file) => file !== "a11y.smoke.js")
-		.map((file) => ({ name: file.slice(0, -".smoke.js".length), size: statSync(join(suite, file)).size }))
+		.filter((name) => name !== "a11y")
+		.map((name) => ({ name, size: statSync(join(suite, `${name}.smoke.js`)).size }))
 		.filter(({ name }) => !wanted || wanted.includes(name))
 		.map(({ name, size }) => ({ name, seconds: times[name] ?? (size / 1024) * SECONDS_PER_KB }))
 		.sort((a, b) => b.seconds - a.seconds);

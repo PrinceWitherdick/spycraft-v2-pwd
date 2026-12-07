@@ -133,16 +133,10 @@ function push() {
 	}
 	const pages = readdirSync(join(EXTRACT, "pages")).length;
 	git(["commit", "-q", "-m", `Extracted text: ${pages} pages`], { cwd: EXTRACT });
-	const send = () => git([...auth(), "push", "-q", "-u", "origin", "main"], { cwd: EXTRACT, stdio: "inherit" });
-	if (!auth().length) send();
-	else {
-		try {
-			send();
-		} catch {
-			// The failed command's message would print the header, so the token: say only what failed.
-			throw new Error(`git push to ${repo} failed (see git's message above).`);
-		}
-	}
+	const pushArgs = ["push", "-q", "-u", "origin", "main"];
+	const options = { cwd: EXTRACT, stdio: "inherit" };
+	if (!auth().length) git(pushArgs, options);
+	else gitWithToken(pushArgs, options, `git push to ${repo} failed (see git's message above).`);
 	console.log(`Pushed .extract/ to ${repo}.`);
 }
 
@@ -156,12 +150,22 @@ function withAuth(args, options) {
 		return git(args, options);
 	} catch (error) {
 		if (!auth().length) throw error;
-		try {
-			return git([...auth(), ...args], options);
-		} catch {
-			// The failed command's message would print the header, so the token: say only what failed.
-			throw new Error(`git ${args[0]} failed with and without SPYCRAFT_BOOK_TOKEN`);
-		}
+		return gitWithToken(args, options, `git ${args[0]} failed with and without SPYCRAFT_BOOK_TOKEN`);
+	}
+}
+
+/**
+ * Runs a git command with the token. The failed command's message would print the header, so the token: a failure says
+ * only what failed.
+ * @param {string[]} args
+ * @param {object} options
+ * @param {string} failure What the error says.
+ */
+function gitWithToken(args, options, failure) {
+	try {
+		return git([...auth(), ...args], options);
+	} catch {
+		throw new Error(failure);
 	}
 }
 

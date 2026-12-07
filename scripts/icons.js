@@ -209,12 +209,17 @@ function credit(icon) {
 }
 
 /**
- * The icon's marks, drawn in paper or another colour: everything inside its SVG but the black ground.
+ * Each icon's marks as fetched and checked, white, by "author/name": an icon drawn more than once is fetched once.
+ * @type {Map<string, Promise<string>>}
+ */
+const fetchedMarks = new Map();
+
+/**
+ * An icon's SVG, fetched: everything inside it but the black ground, its marks white.
  * @param {string} icon
- * @param {string} [fill=PAPER]
  * @returns {Promise<string>}
  */
-async function marks(icon, fill = PAPER) {
+async function fetchMarks(icon) {
 	const response = await fetch(`${SOURCE}/${icon}.svg`);
 	if (!response.ok) throw new Error(`${icon}: ${response.status} ${response.statusText}`);
 	const svg = await response.text();
@@ -222,7 +227,18 @@ async function marks(icon, fill = PAPER) {
 	if (!/^<path/.test(inner) || /<(?!\/?(path|g)\b)/.test(inner)) throw new Error(`${icon}: unexpected markup`);
 	const fills = new Set([...inner.matchAll(/fill="([^"]*)"/g)].map(([, fill]) => fill));
 	if ([...fills].some((fill) => fill !== "#fff")) throw new Error(`${icon}: unexpected colours ${[...fills].join(", ")}`);
-	return inner.replaceAll('fill="#fff"', `fill="${fill}"`);
+	return inner;
+}
+
+/**
+ * The icon's marks, drawn in paper or another colour: everything inside its SVG but the black ground.
+ * @param {string} icon
+ * @param {string} [fill=PAPER]
+ * @returns {Promise<string>}
+ */
+async function marks(icon, fill = PAPER) {
+	if (!fetchedMarks.has(icon)) fetchedMarks.set(icon, fetchMarks(icon));
+	return (await fetchedMarks.get(icon)).replaceAll('fill="#fff"', `fill="${fill}"`);
 }
 
 /**

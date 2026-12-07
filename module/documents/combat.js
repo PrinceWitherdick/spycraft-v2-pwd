@@ -358,9 +358,7 @@ export class SpycraftCombat extends foundry.documents.Combat {
 		// Those who can't act are passed over (p342–344; M154), behind a world setting.
 		const passing = this.started && passesOverUnable();
 		if (!this.isSurpriseRound && !passing) return super.nextTurn();
-		const { next, passed } = nextActingTurn(turnEntries(this), this.turn ?? -1, {
-			eligible: this.isSurpriseRound ? new Set(this.surpriseList) : null, skipDefeated: Boolean(this.settings?.skipDefeated), passing
-		});
+		const { next, passed } = actingTurn(this, this.turn ?? -1, this.isSurpriseRound, passing);
 		// Their turns still start and end, so durations, hazards' saves and reeling run (M154).
 		if (passed.length) await passOver(this, passed);
 		if (next === null) return this.nextRound();
@@ -847,9 +845,7 @@ function onCombatStart(combat, updateData) {
 function openOn(combat, updateData, surprise) {
 	const passing = passesOverUnable();
 	if (!surprise && !passing) return;
-	const { next, passed } = nextActingTurn(turnEntries(combat), -1, {
-		eligible: surprise ? new Set(combat.surpriseList) : null, skipDefeated: Boolean(combat.settings?.skipDefeated), passing
-	});
+	const { next, passed } = actingTurn(combat, -1, surprise, passing);
 	if (next === null) return;
 	updateData.turn = next;
 	if (passed.length) OPENING_PASSES.set(combat.id, { round: updateData.round, ids: passed });
@@ -884,6 +880,18 @@ async function onRoundOpened(combat, changed, _options, userId) {
 const turnEntries = (combat) => combat.turns.map((combatant) => ({
 	id: combatant.id, defeated: combatant.isDefeated, unable: Boolean(combatant.actor?.system?.conditionEffects?.noActions)
 }));
+
+/**
+ * The next turn after `from` that someone can take (nextActingTurn), and those passed over on the way.
+ * @param {SpycraftCombat} combat
+ * @param {number} from The turn to count from; -1 for the round's start.
+ * @param {boolean} surprise Whether only the surprise round's winners act.
+ * @param {boolean} passing Whether those who can't act are passed over.
+ * @returns {{next: number|null, passed: string[]}}
+ */
+const actingTurn = (combat, from, surprise, passing) => nextActingTurn(turnEntries(combat), from, {
+	eligible: surprise ? new Set(combat.surpriseList) : null, skipDefeated: Boolean(combat.settings?.skipDefeated), passing
+});
 
 /**
  * A round an Ambush made during the fight turned into a surprise round opens on its first eligible combatant (p170;

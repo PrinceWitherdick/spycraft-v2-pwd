@@ -89,6 +89,13 @@ export const saveBookTextPath = (path, key = RULEBOOK) => setPointer("text", key
 export const withoutVersion = (path) => String(path ?? "").split("?")[0];
 
 /**
+ * A path with a cache-busting version on it, so a file saved again under the same name is fetched afresh.
+ * @param {string} path A path with no query.
+ * @returns {string}
+ */
+export const versioned = (path) => `${path}?v=${Date.now()}`;
+
+/**
  * @param {string} [key=RULEBOOK] A book's key.
  * @returns {boolean} Whether the world has been pointed at a copy of the book.
  */
@@ -171,8 +178,8 @@ export async function keepRulebook(file, key = RULEBOOK) {
 	}
 	// The copy keeps its name, so a version on the path changes the setting, which every GM's
 	// reader follows (BookReader), and gets past the old file in anyone's browser cache.
-	const versioned = `${withoutVersion(path)}?v=${Date.now()}`;
-	await saveRulebookPath(versioned, key);
+	const kept = versioned(withoutVersion(path));
+	await saveRulebookPath(kept, key);
 	ui.notifications.info(t("spycraft.rulebook.copied", { title: book.title }));
-	return versioned;
+	return kept;
 }

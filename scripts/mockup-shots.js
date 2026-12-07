@@ -88,6 +88,8 @@ async function main() {
 	const shots = only ? SHOTS.filter((shot) => only.includes(shot.name)) : SHOTS;
 	const fonts = fontDirs();
 	if (!fonts.awesome) console.warn("No Font Awesome found (--fonts or FOUNDRY_APP): the icons won't draw.");
+	// Read once: every shot is given the same fonts.
+	const signika = fonts.signika ? signikaCss(fonts.signika) : null;
 	mkdirSync(OUT, { recursive: true });
 	const server = await serve(fonts);
 	const { port } = server.address();
@@ -98,10 +100,7 @@ async function main() {
 	try {
 		for (const shot of shots) {
 			const page = await browser.newPage({ viewport: { width: shot.width + 80, height: shot.height + 32 }, deviceScaleFactor: 2 });
-			if (fonts.signika) {
-				const css = signikaCss(fonts.signika);
-				await page.route("https://fonts.googleapis.com/**", (route) => route.fulfill({ contentType: "text/css", body: css }));
-			}
+			if (signika) await page.route("https://fonts.googleapis.com/**", (route) => route.fulfill({ contentType: "text/css", body: signika }));
 			const query = [`w=${shot.width}`, `h=${shot.height}`, shot.query].filter(Boolean).join("&");
 			await page.goto(`http://127.0.0.1:${port}/${PAGE}?${query}`, { waitUntil: "networkidle" });
 			await page.evaluate(() => document.fonts.ready);

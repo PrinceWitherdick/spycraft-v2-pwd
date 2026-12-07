@@ -1,6 +1,6 @@
 import { t } from "../i18n.js";
 import { BOOK_ART, bookPicture, drawBox, pictureAt, weaponArtKey } from "../rules/book-art.js";
-import { hasRulebook } from "../rulebook/store.js";
+import { hasRulebook, versioned } from "../rulebook/store.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { bookArtPaths, saveArtBlob, setBookArtForTests } from "./book-text.js";
 import { drawnBlob, pagePictures, pictureBlob } from "./pdf.js";
@@ -37,7 +37,7 @@ export async function saveBookArt(pdf) {
 		uploads.push(Promise.all([saveArtBlob(entry.key, blob), blobSize(blob)]).then(([path, size]) => {
 			// A cache-busting query shows a new import's picture where an old one was cached; its size goes with it, so a
 			// crop or a gallery's cell needn't load the picture to learn its shape (pictureSize).
-			if (path) saved[entry.key] = `${path}?v=${Date.now()}${size ? `&size=${size[0]}x${size[1]}` : ""}`;
+			if (path) saved[entry.key] = `${versioned(path)}${size ? `&size=${size[0]}x${size[1]}` : ""}`;
 			else console.warn(`${SYSTEM_ID} | Couldn't save the book's picture ${entry.key}`);
 		}, (error) => console.warn(`${SYSTEM_ID} | Couldn't save the book's picture ${entry.key}`, error)));
 	};

@@ -226,6 +226,15 @@ function flat(node, prefix = "", into = new Map()) {
 }
 
 /**
+ * The smoke batches in a system's tests/foundry, by name ("combat" for combat.smoke.js), in the folder's order.
+ * @param {string} root The system's folder.
+ * @returns {string[]}
+ */
+export function batchNames(root) {
+	return readdirSync(join(root, "tests/foundry")).filter((file) => file.endsWith(".smoke.js")).map((file) => basename(file, ".smoke.js"));
+}
+
+/**
  * The batches a change needs.
  * @param {object} options
  * @param {Record<string, Record<string, string[]>>} options.coverage What each batch ran (addCoverage).
@@ -236,7 +245,7 @@ function flat(node, prefix = "", into = new Map()) {
  *   the file that needs every batch, if one does.
  */
 export function batchesFor({ coverage, kept, root, files }) {
-	const names = filesUnder(root, "tests/foundry").filter((path) => path.endsWith(".smoke.js")).map((path) => basename(path, ".smoke.js"));
+	const names = batchNames(root);
 	const tests = new Map(names.map((name) => [name, read(root, `tests/foundry/${name}.smoke.js`)]));
 	const modules = filesUnder(kept, "module").filter((path) => path.endsWith(".js")).map((path) => {
 		const source = read(kept, path);

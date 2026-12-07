@@ -12,7 +12,9 @@ import { VEHICLE_QUALITIES, WEAPON_QUALITIES } from "../rules/weapons.js";
 import { addTables, readBookTables, textsWithTables } from "../rules/book-tables.js";
 import { BOOK_LIST, RULEBOOK, TEXT_PACKS, bookOf, emptyBookFile, mergeBookTexts } from "../rules/books.js";
 import { wantedEntry } from "../rules/book-aliases.js";
-import { BOOK_DIR, bookTextPath, hasRulebook, isOwnCopy, keepRulebook, makeDataFolder, saveBookTextPath, uploadToData } from "../rulebook/store.js";
+import {
+	BOOK_DIR, bookTextPath, hasRulebook, isOwnCopy, keepRulebook, makeDataFolder, saveBookTextPath, uploadToData, versioned
+} from "../rulebook/store.js";
 import { BOOK_TEXT_HOOK, SETTINGS, getSetting, setSetting } from "../settings.js";
 import { SYSTEM_ID, packId, templatePath } from "../system-id.js";
 import { drawnBlob, openPdf, pageItems, pagePictures, pictureBlob } from "./pdf.js";
@@ -452,7 +454,7 @@ async function saveRulebook(pdf, pages, read, entries) {
 	if (!saved) return null;
 	// The world takes the logo only with the text, so a failed import leaves both as they were.
 	// A cache-busting query shows a new import's logo where an old one was cached.
-	if (logo) await setSetting(SETTINGS.recordLogo, `${logo}?v=${Date.now()}`);
+	if (logo) await setSetting(SETTINGS.recordLogo, versioned(logo));
 	await setSetting(SETTINGS.bookArt, pictures);
 	// Most entries without text are only rows in the book's tables, so the notice says so rather than "X of Y".
 	ui.notifications.info(t("spycraft.importer.done", { found: count, others: entries.length - count, pictures: Object.keys(pictures).length }));
@@ -506,7 +508,7 @@ async function savePortraits(pdf, entries) {
 				if (!blob) continue;
 				const path = await saveArtBlob(entry.key, blob);
 				// A cache-busting query shows a new import's picture where an old one was cached.
-				if (path) saved[entry.key] = { art: `${path}?v=${Date.now()}`, page: portrait.page };
+				if (path) saved[entry.key] = { art: versioned(path), page: portrait.page };
 			} catch (error) {
 				console.error(`${SYSTEM_ID} | Couldn't save the picture for ${entry.name}`, error);
 			}
@@ -564,6 +566,6 @@ async function saveText(book, data) {
 	if (!path) return null;
 	// A cache-busting query makes every client fetch the new file.
 	// The setting's hook makes every client, this one too, forget the old text.
-	await saveBookTextPath(`${path}?v=${Date.now()}`, book.key);
+	await saveBookTextPath(versioned(path), book.key);
 	return path;
 }

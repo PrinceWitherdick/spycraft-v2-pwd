@@ -565,6 +565,13 @@ function applyCellFixes(tableId, name, system, used) {
 /*  Building entries                            */
 /* -------------------------------------------- */
 
+/**
+ * baseSystem for a table's entry, cited from the table's book.
+ * @param {{book?: string}} config The table's config.
+ * @param {object} fields baseSystem's fields but the book.
+ */
+const bookSystem = (config, fields) => baseSystem({ ...fields, book: config.book });
+
 /** The fields every gear model shares (gearSchema in module/data-models/gear.js). */
 function baseSystem({ page, book = RULEBOOK, caliber, weight = 0, quantity = 1, complexity = "", year = "", streetValue = "", includes = [] }) {
 	return {
@@ -748,7 +755,7 @@ function buildRow(config, row, notes, state) {
 		case "gear": {
 			const reputationOnly = key === "rep" && config.category !== "R";
 			const system = {
-				...baseSystem({ page, book: config.book, caliber, weight: weightOf(v.weight ?? ""), quantity: quantityOf(row.name), complexity: v.complexity ?? "", year: v.year ?? "",
+				...bookSystem(config, { page, caliber, weight: weightOf(v.weight ?? ""), quantity: quantityOf(row.name), complexity: v.complexity ?? "", year: v.year ?? "",
 					streetValue: reputationOnly ? "" : v.streetValue ?? "" }),
 				category: config.category,
 				powerRating: v.powerRating ?? "",
@@ -771,7 +778,7 @@ function buildRow(config, row, notes, state) {
 			// When only Reputation or Net Worth buys it, the Street Value column lists that cost (Table 4.10 *, p231; M120).
 			const standing = key === "rep";
 			const system = {
-				...baseSystem({ page, book: config.book, caliber, weight: weightOf(v.weight), quantity: quantityOf(row.name), complexity: v.complexity, year: v.year,
+				...bookSystem(config, { page, caliber, weight: weightOf(v.weight), quantity: quantityOf(row.name), complexity: v.complexity, year: v.year,
 					streetValue: standing ? "" : v.streetValue }),
 				reputation: standing ? v.streetValue ?? "" : "",
 				reputationOnly: standing,
@@ -797,7 +804,7 @@ function buildRow(config, row, notes, state) {
 			return { entries: [main, ...subs] };
 		}
 		case "armorUpgrade": {
-			const system = upgradeSystem(baseSystem({ page, book: config.book, caliber: 0, weight: weightOf(v.weight), complexity: v.complexity, year: v.year, streetValue: v.streetValue }), {
+			const system = upgradeSystem(bookSystem(config, { page, caliber: 0, weight: weightOf(v.weight), complexity: v.complexity, year: v.year, streetValue: v.streetValue }), {
 				target: "armor",
 				slot: INSTALLED_ARMOR_UPGRADES.test(row.name) ? "" : armorSlot(row.name, false),
 				cost: countOf(v.cost),
@@ -814,7 +821,7 @@ function buildRow(config, row, notes, state) {
 			return { entries: vehicleEntries(config, row, notes, common, caliber) };
 		case "vehicleUpgrade": {
 			const variant = (suffix) => ({ streetValue: v[`streetValue${suffix}`], time: v[`time${suffix}`], complexity: tidyComplexity(v[`complexity${suffix}`]) });
-			const system = upgradeSystem(baseSystem({ page, book: config.book, caliber: 0 }), {
+			const system = upgradeSystem(bookSystem(config, { page, caliber: 0 }), {
 				target: "vehicle",
 				cost: countOf(v.cost),
 				group: row.group,
@@ -830,7 +837,7 @@ function buildRow(config, row, notes, state) {
 			return weaponEntries(config, row, notes, common, caliber, state);
 		case "weaponUpgrade":
 		case "detonator": {
-			const system = upgradeSystem(baseSystem({ page, book: config.book, caliber: 0, weight: weightOf(v.weight ?? ""), quantity: quantityOf(row.name),
+			const system = upgradeSystem(bookSystem(config, { page, caliber: 0, weight: weightOf(v.weight ?? ""), quantity: quantityOf(row.name),
 				complexity: v.complexity ?? "", year: v.year ?? "", streetValue: v.streetValue ?? "" }), {
 				target: "weapon",
 				cost: countOf(v.cost ?? ""),
@@ -846,7 +853,7 @@ function buildRow(config, row, notes, state) {
 			return { entries: [{ ...common, group: system.group, name: row.name, type: "upgrade", icon: config.icon, system }] };
 		}
 		case "ammunition": {
-			const system = ammunitionSystem(baseSystem({ page, book: config.book, caliber: 0, weight: weightOf(v.weight ?? ""), quantity: quantityOf(row.name), complexity: v.complexity ?? "", streetValue: v.streetValue ?? "" }), {
+			const system = ammunitionSystem(bookSystem(config, { page, caliber: 0, weight: weightOf(v.weight ?? ""), quantity: quantityOf(row.name), complexity: v.complexity ?? "", streetValue: v.streetValue ?? "" }), {
 				availableFor: v.availableFor ?? GROUP_AVAILABILITY[row.group] ?? "",
 				damage: v.damage ?? "",
 				// A table with its threat range in a column of its own has no error range to print.
@@ -908,7 +915,7 @@ function armorEntry(config, row, name, caliber) {
 	const type = /^[PMF]$/.test(v.armorType) ? v.armorType : "";
 	const slot = armorSlot(name, Boolean(type));
 	const system = {
-		...baseSystem({ page: row.page, book: config.book, caliber, weight: weightOf(v.weight), quantity: quantityOf(name), complexity: v.complexity, year: v.year, streetValue: v.streetValue }),
+		...bookSystem(config, { page: row.page, caliber, weight: weightOf(v.weight), quantity: quantityOf(name), complexity: v.complexity, year: v.year, streetValue: v.streetValue }),
 		slot,
 		armorType: type,
 		damageReduction: v.damageReduction,
@@ -936,7 +943,7 @@ function vehicleEntries(config, row, notes, common, caliber) {
 			type: "vehicle",
 			icon: config.icon,
 			system: {
-				...baseSystem({ page: source.page, book: config.book, caliber, quantity: quantityOf(name), complexity: v.complexity, year: v.year, streetValue: v.streetValue }),
+				...bookSystem(config, { page: source.page, caliber, quantity: quantityOf(name), complexity: v.complexity, year: v.year, streetValue: v.streetValue }),
 				vehicleType: config.vehicleType,
 				size: v.size,
 				occupancy: v.occupancy,
@@ -983,7 +990,7 @@ function vehicleEntries(config, row, notes, common, caliber) {
 /** A vehicle weapon, or an ammunition row under the weapon above it (Table 4.29, p246–249). */
 function vehicleWeaponEntries(config, row, common, state) {
 	const v = row.values;
-	const base = baseSystem({ page: row.page, book: config.book, caliber: 0, complexity: v.complexity, year: v.year, streetValue: v.streetValue });
+	const base = bookSystem(config, { page: row.page, caliber: 0, complexity: v.complexity, year: v.year, streetValue: v.streetValue });
 	if (/^\+/.test(v.cost)) {
 		const weapon = state.weapon;
 		// Like the weapon, its ammunition is Vehicle gear (p301).
@@ -1046,7 +1053,7 @@ function weaponEntries(config, row, notes, common, caliber, state) {
 	const category = fixed ?? config.category ?? groupCategory(row.group);
 	if (!category) throw new Error(`${config.id}: no weapon category for "${name}" under "${row.group}".`);
 	const kind = WEAPON_KINDS[category];
-	const system = weaponSystem(baseSystem({ page: row.page, book: config.book, caliber, weight: weightOf(v.weight ?? ""), quantity: quantityOf(name), complexity: v.complexity ?? "",
+	const system = weaponSystem(bookSystem(config, { page: row.page, caliber, weight: weightOf(v.weight ?? ""), quantity: quantityOf(name), complexity: v.complexity ?? "",
 		year: v.year ?? "", streetValue: v.streetValue ?? "", includes }), {
 		category,
 		damage: v.damage,
@@ -1176,9 +1183,12 @@ export function commonItemEntry(item) {
 /*  Documents                                   */
 /* -------------------------------------------- */
 
+/** An entry's table's folder, as a new array of names: none, one or a path. */
+const tableFolders = (entry) => [].concat(entry.config.folder ?? []);
+
 /** The folder an entry goes in, as a path of names. */
 function folderPath(entry) {
-	const path = [].concat(entry.config.folder ?? []);
+	const path = tableFolders(entry);
 	if (entry.table === "kits") return [...path, `Grade ${caliberNumeral(entry.system.grade)}`];
 	// A group named like its table's folder (the detonators) adds no level.
 	if (entry.group && entry.pack === "upgrades" && entry.group !== path.at(-1)) return [...path, entry.group];
@@ -1255,7 +1265,7 @@ function itemFile(entry, count, files) {
 	const caliber = entry.caliberKey === "rep" ? "-rep" : entry.caliberKey === "trailer" || !entry.system.caliber ? "" : `-cal${entry.system.caliber}`;
 	const candidates = [
 		`${fileSlug(entry.name)}${caliber}`,
-		`${fileSlug(entry.name)}${caliber}-${fileSlug(entry.group || [].concat(entry.config.folder ?? []).join(" ") || entry.table)}`,
+		`${fileSlug(entry.name)}${caliber}-${fileSlug(entry.group || tableFolders(entry).join(" ") || entry.table)}`,
 		`${fileSlug(entry.name)}${caliber}-${fileSlug(entry.table)}`
 	];
 	const taken = files.get(entry.pack) ?? new Set();

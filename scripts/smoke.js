@@ -29,13 +29,13 @@
  * Environment: FOUNDRY_APP (Foundry's resources/app folder), FOUNDRY_DATA (the dataPath holding
  * Config/license.json) and SMOKE_ROOT (where sandboxes go).
  */
-import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { SYSTEM_ID } from "../module/system-id.js";
 import { ROOT } from "./files.js";
 import { PLAYER_ID, describe, joinGame, withSandbox } from "./sandbox.js";
-import { addCoverage } from "./smoke-select.js";
+import { addCoverage, batchNames } from "./smoke-select.js";
 
 const { values: args } = parseArgs({
 	options: {
@@ -212,10 +212,7 @@ function runSuite(options, run, onCoverage) {
 
 async function main() {
 	const wanted = args.batch?.split(",");
-	const batches = readdirSync(join(process.env.SMOKE_SYSTEM ?? ROOT, "tests/foundry"))
-		.filter((file) => file.endsWith(".smoke.js"))
-		.map((file) => file.slice(0, -".smoke.js".length))
-		.filter((name) => !wanted || wanted.includes(name));
+	const batches = batchNames(process.env.SMOKE_SYSTEM ?? ROOT).filter((name) => !wanted || wanted.includes(name));
 	if (!batches.length) throw new Error(`No batches match ${wanted}.`);
 	const options = {
 		headless: !args.headed,
