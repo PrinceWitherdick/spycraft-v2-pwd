@@ -1517,11 +1517,7 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 		const advancement = foundry.utils.deepClone(this.actor.system._source.advancement);
 		// The sheet doesn't record which level gave each feat, focus, proficiency or Interest, so those stay; ask first,
 		// saying so (M209).
-		const confirmed = await spycraftDialog.confirm({
-			window: { title: t("spycraft.agent.loseLevel") },
-			content: `<p>${t("spycraft.agent.loseLevelConfirm", { level: advancement.length })}</p>`
-		}, this);
-		if (!confirmed) return;
+		if (!await confirm(t("spycraft.agent.loseLevel"), t("spycraft.agent.loseLevelConfirm", { level: advancement.length }), { app: this })) return;
 		advancement.pop();
 		const ranks = Object.entries(this.actor.system._source.skills)
 			.filter(([, skill]) => skill.bought.length > advancement.length)

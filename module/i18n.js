@@ -56,6 +56,17 @@ const whenFormatters = {};
  */
 export const formatWhen = (at, format) => (whenFormatters[format] ??= new Intl.DateTimeFormat(game.i18n.lang, WHEN_FORMATS[format])).format(at);
 
+/** @type {Record<string, Intl.ListFormat>} Each made on first use, like the date formatters. */
+const listFormatters = {};
+
+/**
+ * Words joined as a list in the game's language: "Witty and Playboy".
+ * @param {string[]} items
+ * @param {Intl.ListFormatType} [type] "conjunction" (and), "disjunction" (or) or "unit".
+ * @returns {string}
+ */
+export const formatList = (items, type = "conjunction") => (listFormatters[type] ??= new Intl.ListFormat(game.i18n.lang, { type })).format(items);
+
 /**
  * Localize a message a rules plan returns (module/rules/hits.js), and any messages in its data.
  * @param {{key: string, data?: object}} entry

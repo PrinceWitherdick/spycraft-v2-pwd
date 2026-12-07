@@ -96,7 +96,10 @@ export class GmToolkitSheet extends RailSheetMixin(SettingsTabMixin(DropPanelsMi
 			openRulebook: () => openRulebookOrSetup(),
 			// The Campaign page's window that chooses the season's qualities.
 			openQualities: () => CampaignQualitiesApp.open(),
-			openAgent: GmToolkitSheet.#onOpenAgent,
+			// Open an agent's sheet from the Agents page.
+			openAgent: forAgent((agent) => {
+				agent.sheet.render(true);
+			}),
 			// Open the window that awards an agent's Crossroads Title (module/apps/CrossroadsApp.js).
 			crossroads: forAgent((agent) => CrossroadsApp.open(agent)),
 			requestRoll: GmToolkitSheet.#onRequestRoll,
@@ -470,11 +473,6 @@ export class GmToolkitSheet extends RailSheetMixin(SettingsTabMixin(DropPanelsMi
 		// The panel is drawn over every window, so it makes way for the dialog.
 		target.closest("[popover]")?.hidePopover();
 		await adjustThreatLevel(Number(target.dataset.adjustment));
-	}
-
-	/** Open an agent's sheet from the Agents page. */
-	static #onOpenAgent(_event, target) {
-		agentOf(target)?.sheet.render(true);
 	}
 
 	/**

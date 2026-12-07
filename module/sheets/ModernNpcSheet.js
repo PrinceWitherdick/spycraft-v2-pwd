@@ -2,7 +2,9 @@ import { t } from "../i18n.js";
 import { meterShare as share } from "../rules/meter.js";
 import { templatePath } from "../system-id.js";
 import { sheetTool } from "./combat-context.js";
-import { bindSkillFilter, FileSheetMixin, fileWeapon, healthMeters, keepDetailsOpen, markUses, skillPills, stampLabel, trackMeter } from "./file-parts.js";
+import {
+	bindSkillFilter, FileSheetMixin, fileWeapon, fixesLine, healthMeters, keepDetailsOpen, markUses, RULE_ACTION_KINDS, skillPills, stampLabel, trackMeter
+} from "./file-parts.js";
 import { NpcSheet } from "./NpcSheet.js";
 
 /**
@@ -20,9 +22,6 @@ const DICE_SHORT = Object.freeze({
 	findImprovised: "spycraft.npc.file.diceShort.findImprovised",
 	recoverLevel: "spycraft.npc.file.diceShort.recoverLevel"
 });
-
-/** The feats' stances, actions and moves, which the Field tab draws as the agent file does (action-button.hbs). */
-const RULE_ACTIONS = new Set(["featStance", "featAction", "featMove"]);
 
 /**
  * The Modern NPC sheet, rebuilt as the NPC's file after the agent's (M203–M207, ModernAgentSheet): the ops look in the
@@ -110,7 +109,7 @@ export class ModernNpcSheet extends FileSheetMixin(NpcSheet, { fieldTab: "combat
 			motivation: system.motivation?.trim() ?? "",
 			appearance: system.appearance?.trim() ?? "",
 			warnings,
-			warningsLine: warnings.length === 1 ? t("spycraft.agent.file.thingToFix") : t("spycraft.agent.file.thingsToFix", { count: warnings.length }),
+			warningsLine: fixesLine(warnings.length),
 			meters: { health, tracks: [trackMeter("subdual", context.combat.subdual), trackMeter("stress", context.combat.stress)] },
 			tiles: [
 				tile("defense"),
@@ -149,10 +148,10 @@ export class ModernNpcSheet extends FileSheetMixin(NpcSheet, { fieldTab: "combat
 			...play.buttons.filter((button) => TOOL_ACTIONS.has(button.action))
 		];
 		// The feats' stances and actions, with whether a stance is on and an action's uses: the play buttons carry only
-		// what the Combat tab's plain buttons drew.
+		// what the Combat tab's plain buttons drew; the feats' own (RULE_ACTION_KINDS) are drawn as the agent file draws them.
 		const owner = actor.isOwner;
 		const actions = [
-			...play.buttons.filter((button) => !TOOL_ACTIONS.has(button.action) && !RULE_ACTIONS.has(button.action))
+			...play.buttons.filter((button) => !TOOL_ACTIONS.has(button.action) && !Object.hasOwn(RULE_ACTION_KINDS, button.action))
 				.map((button) => markUses({ ...button, tooltip: button.hint ?? "" })),
 			...play.rules.map((entry) => markUses({ ...entry, rule: true, tooltip: entry.hint, disabled: !owner || Boolean(entry.disabled) }))
 		];

@@ -134,11 +134,10 @@ function showCard(id) {
 
 /**
  * The list's markup, or null with nothing waiting.
- * @param {Combat} combat
+ * @param {ReturnType<typeof waitingIn>} waiting What waits in the fight.
  * @returns {HTMLElement|null}
  */
-function waitingElement(combat) {
-	const { entries, more } = waitingIn(combat);
+function waitingElement({ entries, more }) {
 	if (!entries.length) return null;
 	const box = document.createElement("section");
 	box.className = "spycraft-waiting";
@@ -209,9 +208,17 @@ export function forEachTracker(draw) {
  * Draw the list into a rendered tracker, in place of the one it had.
  * @param {HTMLElement|null|undefined} element The tracker's element.
  * @param {Combat|null} combat
+ * @param {Map<Combat, ReturnType<typeof waitingIn>>|null} [read] What waits in each fight, already read from the chat log
+ *   for this redraw: the sidebar's tracker and its window show the same fight, so the log is read once for both.
  */
-export function drawWaiting(element, combat) {
-	if (element) mountUnderHeader(element, ".spycraft-waiting", combat ? waitingElement(combat) : null);
+export function drawWaiting(element, combat, read = null) {
+	if (!element) return;
+	let waiting = null;
+	if (combat) {
+		waiting = read?.get(combat) ?? waitingIn(combat);
+		read?.set(combat, waiting);
+	}
+	mountUnderHeader(element, ".spycraft-waiting", waiting ? waitingElement(waiting) : null);
 }
 
 /** Set while a redraw waits for the next frame. */
@@ -223,7 +230,8 @@ function queueRedraw() {
 	queued = true;
 	requestAnimationFrame(() => {
 		queued = false;
-		forEachTracker(drawWaiting);
+		const read = new Map();
+		forEachTracker((element, combat) => drawWaiting(element, combat, read));
 	});
 }
 

@@ -155,7 +155,7 @@ export const ownersAndGms = (...actors) => game.users
  * @returns {string[]} User ids.
  */
 export function whisperTo({ self = true, owners = null } = {}) {
-	const ids = game.users.filter((user) => user.isGM || owners?.testUserPermission(user, "OWNER")).map((user) => user.id);
+	const ids = ownersAndGms(owners);
 	return [...new Set(self ? [game.user.id, ...ids] : ids)];
 }
 

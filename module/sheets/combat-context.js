@@ -115,8 +115,6 @@ export function combatContext(actor, book = null) {
 		}),
 		unarmed: attackLabel(actor, null, rules).label,
 		owner: actor.isOwner,
-		// In a fight, the turn panel opens from here too (M153).
-		fighting: actor.isOwner && inCombat(actor),
 		// Special characters heal over time; standard ones at the end of each scene (p335).
 		rests: actor.isOwner && system.damageKind === "special",
 		saves: Object.keys(SAVES).map((key) => ({ key, label: t(`spycraft.saves.${key}`), total: signed(system.saves[key].total) })),
@@ -173,7 +171,8 @@ export function statusContext(actor) {
 		subdual: buildUp(system.subdual, system.subdualThreshold, system.subdualLevel, SUBDUAL_THRESHOLDS),
 		conditions,
 		anyCondition: conditions.some((condition) => condition.held),
-		// In a fight, a condition added by hand may be given for some rounds (M155).
+		// In a fight, the turn panel opens from the combat section (M153), and a condition added by hand may be given
+		// for some rounds (M155).
 		fighting: actor.isOwner && inCombat(actor),
 		conditionNumbers: conditionNumbersLine(actor),
 		injuries: (system.injuries ?? []).map((injury, index) => ({
@@ -201,7 +200,7 @@ export function statusContext(actor) {
  * @param {Actor} actor
  * @returns {string}
  */
-export function conditionNumbersLine(actor) {
+function conditionNumbersLine(actor) {
 	const system = actor.system;
 	const effects = system?.conditionEffects;
 	if (!effects) return "";
@@ -339,7 +338,7 @@ async function pickCondition(sheet) {
  * The "for … rounds" box beside a conditions search in a fight (M155), as HTML: empty is until removed.
  * @returns {string}
  */
-export function roundsBox() {
+function roundsBox() {
 	const escape = foundry.utils.escapeHTML;
 	const hint = escape(t("spycraft.conditionTips.forRoundsHint"));
 	return `<label class="spycraft-conditions__rounds"><span data-tooltip="${hint}">${escape(t("spycraft.conditionTips.roundsFor"))}</span>`

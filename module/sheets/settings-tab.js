@@ -176,7 +176,7 @@ function openSystemSettings() {
  * @param {HTMLElement} root The sheet's element, or the page.
  * @param {string} query
  */
-export function filterSettings(root, query) {
+function filterSettings(root, query) {
 	let shown = 0;
 	const mark = (row, side, next) => {
 		if (next) row.dataset[side] = next.dataset.settingsKind ?? "other";

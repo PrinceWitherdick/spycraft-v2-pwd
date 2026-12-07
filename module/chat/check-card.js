@@ -15,6 +15,7 @@ import { dramaticScene } from "../actions/dramatic.js";
 import { fluidCostLine, shotClock } from "../actions/initiative.js";
 import { inSight, readsMap } from "../actions/map-reading.js";
 import { actorToken } from "../actions/scene.js";
+import { showsDefense } from "../actions/targeting.js";
 import { boostBonus, cardGoalUse, goalPayments, refundGoalDice, spendGoalDice } from "../actions/membership.js";
 import { checkTitle, parseDc, saveTitle, signed, t, warn } from "../i18n.js";
 import {
@@ -28,7 +29,6 @@ import { longCheckDays, wholeTime } from "../rules/check-time.js";
 import { criticalMissOptions, hitsFor, resolveAttack, strafeHits } from "../rules/combat.js";
 import { askActiveGm } from "../queries.js";
 import { veiledOutcome } from "../rules/bookends.js";
-import { safeSetting } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { appendControls, flagState, postCard, renderCard, showDice } from "./cards.js";
 import { spycraftDialog } from "../dialogs.js";
@@ -438,13 +438,6 @@ function campaignNotes(state, outcome) {
 }
 
 /**
- * Whether this user is shown a target's Defense: the GC always, players when the world's targetReadoutDefense is on
- * (module/actions/targeting.js), as on the targeting readout.
- * @returns {boolean}
- */
-const seesDefense = () => Boolean(game.user?.isGM) || Boolean(safeSetting("targetReadoutDefense", true));
-
-/**
  * An attack card draws its outcome both ways, with the Defense and without (M156); each viewer keeps the one for them.
  * The card's state still holds the number, so this hides it from view rather than from a determined player.
  * @param {HTMLElement} html
@@ -452,7 +445,7 @@ const seesDefense = () => Boolean(game.user?.isGM) || Boolean(safeSetting("targe
 function veilDefense(html) {
 	const marked = html.querySelectorAll("[data-spycraft-defense]");
 	if (!marked.length) return;
-	const shown = seesDefense();
+	const shown = showsDefense();
 	for (const element of marked) {
 		if ((element.dataset.spycraftDefense === "shown") === shown) element.hidden = false;
 		else element.remove();

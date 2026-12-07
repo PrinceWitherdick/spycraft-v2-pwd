@@ -189,7 +189,17 @@ export function fileWeapon(weapon, system = {}) {
 }
 
 /** Up to this many uses an action draws a dot for each; past it, "n/m". */
-export const USE_DOTS = 6;
+const USE_DOTS = 6;
+
+/** The feats' stances, actions and moves, by their buttons' action, and the kind each is called (action-button.hbs). */
+export const RULE_ACTION_KINDS = Object.freeze({ featStance: "stance", featAction: "action", featMove: "move" });
+
+/**
+ * The warnings' folded line in the file card's header (header.hbs): "1 thing to fix" or "3 things to fix".
+ * @param {number} count
+ * @returns {string}
+ */
+export const fixesLine = (count) => (count === 1 ? t("spycraft.agent.file.thingToFix") : t("spycraft.agent.file.thingsToFix", { count }));
 
 /**
  * An action button as the file's action control draws it (action-button.hbs): its uses left as dots, and the words on

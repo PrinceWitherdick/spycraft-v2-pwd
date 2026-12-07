@@ -1,12 +1,14 @@
 import { groupActions } from "../rules/action-groups.js";
-import { t } from "../i18n.js";
+import { formatList, t } from "../i18n.js";
 import { matchesSearch } from "../rules/catalog.js";
 import { meterShare as share } from "../rules/meter.js";
 import { KNOWLEDGE_PIN, PIN_CAP, isPinned, prunePins, togglePin } from "../rules/pins.js";
 import { templatePath } from "../system-id.js";
 import { bindFilterButtons, bindSearchField, watchWidth } from "./actor-sheets.js";
 import { AgentSheet } from "./AgentSheet.js";
-import { bindSkillFilter, FileSheetMixin, fileWeapon, healthMeters, markUses, skillPills, stampLabel, trackMeter } from "./file-parts.js";
+import {
+	bindSkillFilter, FileSheetMixin, fileWeapon, fixesLine, healthMeters, markUses, RULE_ACTION_KINDS, skillPills, stampLabel, trackMeter
+} from "./file-parts.js";
 import { carryEntry, pickSourceOptions } from "./gear-labels.js";
 import { chosenLabel } from "./item-facts.js";
 import { carryChanges, nextCarryState } from "../rules/carrying.js";
@@ -66,15 +68,6 @@ const TRAY_SHAPES = Object.freeze({
 	10: { path: "M10 0.8 18.2 6.2 10 19.4 1.8 6.2Z", pip: 8.4 },
 	12: { path: "M10 1.4 18.6 7.6 15.3 17.8H4.7L1.4 7.6Z", pip: 10.3 }
 });
-
-/** @type {{lang: string, format: Intl.ListFormat}|null} Joins an action's sources' names ("Witty and Playboy"), made once per language. */
-let sourceFormat = null;
-
-/** @returns {Intl.ListFormat} */
-function sourceList() {
-	if (sourceFormat?.lang !== game.i18n.lang) sourceFormat = { lang: game.i18n.lang, format: new Intl.ListFormat(game.i18n.lang, { type: "conjunction" }) };
-	return sourceFormat.format;
-}
 
 /**
  * The Modern agent sheet, rebuilt as the agent's file (docs/plans/m148-m154-agent-file.md): the ops look
@@ -597,8 +590,6 @@ export class ModernAgentSheet extends FileSheetMixin(AgentSheet, { fieldTab: "ma
 					: known.length ? t("spycraft.agent.file.focusCountOne") : ""
 			};
 		});
-		const kinds = { featStance: "stance", featAction: "action", featMove: "move" };
-		const sources = sourceList();
 		// The actions by where they're from, one that two sources give shown once with both counts (Witty's and Playboy's
 		// charm, p23, p26; module/rules/action-groups.js). Each carries its source's text from the GC's import of the book
 		// alone, never the system's own description: until the book is imported, an action has nothing to open on.
@@ -611,13 +602,13 @@ export class ModernAgentSheet extends FileSheetMixin(AgentSheet, { fieldTab: "ma
 		const texts = new Map(entries.flatMap(({ source, buttons, text }) => (text ? buttons.map((button) => [button.ref, { source, ...text }]) : [])));
 		const textsOf = (refs) => [...new Map(refs.map((ref) => texts.get(ref)).filter(Boolean).map((text) => [text.source, text])).values()];
 		const actionGroups = groupActions(entries).map((group) => {
-			const source = sources.format(group.sources);
+			const source = formatList(group.sources);
 			return {
 				label: source,
 				buttons: group.buttons.map((button) => markUses(Object.assign(button, {
 					source,
 					texts: textsOf(button.refs),
-					tooltip: [t("spycraft.agent.file.actionFrom", { kind: t(`spycraft.agent.file.actionKinds.${kinds[button.action] ?? "action"}`), source }), button.hint]
+					tooltip: [t("spycraft.agent.file.actionFrom", { kind: t(`spycraft.agent.file.actionKinds.${RULE_ACTION_KINDS[button.action] ?? "action"}`), source }), button.hint]
 						.filter(Boolean).join(". ")
 				})))
 			};
@@ -709,11 +700,13 @@ export class ModernAgentSheet extends FileSheetMixin(AgentSheet, { fieldTab: "ma
 			const words = `spycraft.agent.file.note.${note.name}`;
 			return { text: t(key, data), note: true, title: t(`${words}.title`), body: t(`${words}.body`, data), tab: note.tab, see: seeTab(note.tab) };
 		});
-		const warnings = [...listed.filter((entry) => !entry.note), ...listed.filter((entry) => entry.note)];
-		const fixes = warnings.filter((entry) => !entry.note).length;
-		const notes = warnings.length - fixes;
+		const mistakes = listed.filter((entry) => !entry.note);
+		const noted = listed.filter((entry) => entry.note);
+		const warnings = [...mistakes, ...noted];
+		const fixes = mistakes.length;
+		const notes = noted.length;
 		const parts = [];
-		if (fixes) parts.push(fixes === 1 ? t("spycraft.agent.file.thingToFix") : t("spycraft.agent.file.thingsToFix", { count: fixes }));
+		if (fixes) parts.push(fixesLine(fixes));
 		if (notes) parts.push(notes === 1 ? t("spycraft.agent.file.oneNote") : t("spycraft.agent.file.notes", { count: notes }));
 		return {
 			codeName: system.details.codeName?.trim() || "",

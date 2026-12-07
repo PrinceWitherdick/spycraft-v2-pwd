@@ -300,8 +300,9 @@ export class NpcSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplication
 			reminders: [...new Set(system.qualities.map((entry) => entry.key))].filter((key) => NPC_QUALITIES[key])
 				// The tables a description names (Table 7.12 under Natural Attack, p451) drawn under it.
 				.map((key) => {
-					const blocks = bookBlocks(qualityHint(key, this.#book));
-					return { label: qualityLabel(key), hint: this._qualityHint(key), blocks, tables: blocks.filter((block) => block.table).map((block) => block.table) };
+					const text = qualityHint(key, this.#book);
+					const blocks = bookBlocks(text);
+					return { label: qualityLabel(key), hint: withoutTables(text), blocks, tables: blocks.filter((block) => block.table).map((block) => block.table) };
 				}),
 			combat: combatContext(actor, await bookTable("gearQualities")),
 			knowledge: signed(system.knowledge),

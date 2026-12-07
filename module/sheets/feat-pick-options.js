@@ -14,7 +14,7 @@ import { localizedChoices } from "./ability-pick-labels.js";
  * @param {Item} item A feat.
  * @returns {{value: string, label: string}[]|null}
  */
-export function featPickOptions(item) {
+function featPickOptions(item) {
 	const { pickKind: kind, pickExclude = [], pick = "" } = item.system;
 	const agent = item.parent?.type === "agent" ? item.parent : null;
 	const keep = (values) => (pick && !values.includes(pick) ? [...values, pick] : values);

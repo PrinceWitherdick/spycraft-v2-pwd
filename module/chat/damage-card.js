@@ -65,6 +65,13 @@ const damageState = (message) => flagState(message, FLAG);
 const cardTarget = (state) => (state?.target ? fromUuidSync(state.target) : null);
 
 /**
+ * The actor who dealt a card's hit, if it's still there.
+ * @param {object|null|undefined} state
+ * @returns {Actor|null}
+ */
+const cardAttacker = (state) => (state?.attacker ? fromUuidSync(state.attacker) : null);
+
+/**
  * Whether action dice may boost a hit's damage: plain lethal damage only (p335–342).
  * @param {string[]} types
  * @returns {boolean}
@@ -185,7 +192,7 @@ function hitFrom(message, state, { half = false, critical = "wounds", amounts = 
 		dice: formulaDice(state.formula),
 		attack: Boolean(state.attacker),
 		// Incorporeal characters affect each other normally (p282).
-		fromIncorporeal: Boolean(state.attacker && fromUuidSync(state.attacker)?.system?.featEffects?.incorporeal),
+		fromIncorporeal: Boolean(cardAttacker(state)?.system?.featEffects?.incorporeal),
 		// The carried items the acid hit, which save every round it lingers (p335; M142).
 		...(state.acidItems?.length ? { acidItems: state.acidItems } : {})
 	};
@@ -469,7 +476,7 @@ async function applyThroughCover(message) {
  */
 async function boostHit(message, index) {
 	const state = damageState(message);
-	const actor = state?.attacker ? fromUuidSync(state.attacker) : null;
+	const actor = cardAttacker(state);
 	const hit = state?.hits[index];
 	if (!actor || !hit || hit.boosted || !message.isOwner) return;
 	const spent = await spendRollerDice(actor, 1);
@@ -509,7 +516,7 @@ async function answerGenerous({ message: id, index, total, helper }, { user }) {
 	const message = game.messages.get(id);
 	const state = damageState(message);
 	// As the button asks it (module/actions/check-feats.js generousHelper): the asking user's agent, holding Generous.
-	const holder = state?.attacker ? generousHelper(fromUuidSync(state.attacker), user) : null;
+	const holder = generousHelper(cardAttacker(state), user);
 	if (!message?.isOwner || !helper || holder?.uuid !== helper || !hitBoostable(state, index) || !Number.isFinite(total)) return false;
 	state.hits[index] = { ...state.hits[index], total: state.hits[index].total + total, boosted: true, generous: helper };
 	await saveState(message, state);
@@ -549,7 +556,7 @@ async function pickAcidItems(message) {
 	if (!picked?.size) return;
 	if (picked.size > ACID_ITEMS.most) return warn("spycraft.damage.acidItems.tooMany", { most: ACID_ITEMS.most });
 	const count = acidItemCount(picked.size);
-	const attacker = state.attacker ? fromUuidSync(state.attacker) : null;
+	const attacker = cardAttacker(state);
 	if (attacker && (await spendRollerDice(attacker, count)) === false) return;
 	const items = units.filter(({ item }) => picked.has(item.id)).map(({ item, name, save }) => ({ id: item.id, name, save }));
 	await saveState(message, { ...damageState(message), acidItems: items });
@@ -603,7 +610,7 @@ function injuryOffered(state, target) {
  */
 function applyRefusal(message, state, user) {
 	const target = cardTarget(state);
-	const attacker = state?.attacker ? fromUuidSync(state.attacker) : null;
+	const attacker = cardAttacker(state);
 	return applyHitRefusal({
 		setting: playersApply(),
 		isGM: user.isGM,
@@ -767,7 +774,7 @@ function controlsFor(state, message) {
 	// A hold took the damage's place (Trick Shot, p185; M90).
 	if (state.heldInstead) return [];
 	const controls = [];
-	const attacker = state.attacker ? fromUuidSync(state.attacker) : null;
+	const attacker = cardAttacker(state);
 	const target = cardTarget(state);
 	const untouched = !state.applied.length;
 	// The boosted total is saved to the card, so only its author may boost it.
@@ -957,7 +964,7 @@ export function registerDamageCard() {
  */
 export function damageWaiting(_message, state) {
 	if (!state.target || AREA_DAMAGE.has(state.area?.kind) || state.aimItem) return null;
-	const target = fromUuidSync(state.target);
+	const target = cardTarget(state);
 	if (!target || !targetKind(target)) return null;
 	return {
 		kind: state.cover ? "cover" : "damage",

@@ -174,12 +174,12 @@ export const agentOf = (target) => game.actors.get(target.closest("[data-agent-i
 
 /**
  * A button's action that does something to the agent whose row it's on, if they're still there.
- * @param {(actor: Actor) => unknown} act
+ * @param {(actor: Actor, target: HTMLElement) => unknown} act Given the agent, and the button for what else it holds.
  * @returns {(event: Event, target: HTMLElement) => unknown}
  */
 export const forAgent = (act) => (_event, target) => {
 	const actor = agentOf(target);
-	if (actor) return act(actor);
+	if (actor) return act(actor, target);
 };
 
 /**
@@ -206,10 +206,7 @@ export const DICE_ACTIONS = Object.freeze({
 	startSession() {
 		return confirmStartSession(this);
 	},
-	adjustAgentDice(_event, target) {
-		const actor = agentOf(target);
-		if (actor) return adjustAgentDice(actor, Number(target.dataset.change));
-	},
+	adjustAgentDice: forAgent((actor, target) => adjustAgentDice(actor, Number(target.dataset.change))),
 	awardDie: forAgent(awardDie),
 	exemplaryDie: forAgent(grantExemplaryDie)
 });
