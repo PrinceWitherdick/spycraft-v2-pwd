@@ -60,6 +60,8 @@ const meleeWeapon = (animation, variant = "01") => clip("melee", "weapon", anima
  * @property {object} [patreon]   The clip with the Patreon JB2A, where it has better.
  * @property {object} [fallback]  What plays when a custom path isn't in the installed JB2A.
  * @property {string} path        The free JB2A's Sequencer path for the same look.
+ * @property {string} [fallbackPath] The free JB2A's path for the fallback look, played without A-A where the installed
+ *   JB2A lacks `path`.
  * @property {object} [options]   The primary section's options past A-A's defaults.
  * @property {object} [secondary] What plays where a launched or thrown charge lands, when no blast Region is drawn there
  *   (M163; A-A's entries leave it off, since the system draws the blast where its Region goes down, M157).
@@ -99,7 +101,7 @@ export const EFFECT_ROWS = Object.freeze({
 	dart: { label: "Dart", menu: "range", free: bolt(), patreon: patreonRange("dart"), path: "jb2a.bolt.physical.orange" },
 	flamethrower: {
 		label: "Flamethrower", menu: "range", free: custom("range", "jb2a.fire_jet.orange"), fallback: clip("range", "spell", "firebolt", "01", "orange"),
-		path: "jb2a.fire_jet.orange"
+		path: "jb2a.fire_jet.orange", fallbackPath: "jb2a.fire_bolt.orange"
 	},
 	grenadeLauncher: {
 		label: "Grenade Launcher", menu: "range", free: bomb(), patreon: clip("range", "weapon", "grenadelaunch", "01", "green"),
@@ -108,7 +110,7 @@ export const EFFECT_ROWS = Object.freeze({
 	// A rocket or missile; a fire bolt where the installed JB2A has no missile.
 	rocketLauncher: {
 		label: "Rocket Launcher", menu: "range", free: custom("range", "jb2a.throwable.launch.missile.01.blue"),
-		fallback: clip("range", "spell", "firebolt", "01", "orange"), path: "jb2a.throwable.launch.missile.01.blue", secondary: EXPLOSION
+		fallback: clip("range", "spell", "firebolt", "01", "orange"), path: "jb2a.throwable.launch.missile.01.blue", fallbackPath: "jb2a.fire_bolt.orange", secondary: EXPLOSION
 	},
 	artillery: {
 		label: "Artillery", menu: "range", free: clip("range", "weapon", "cannonball", "01", "black"), path: "jb2a.throwable.launch.cannon_ball.01.black",
@@ -116,7 +118,7 @@ export const EFFECT_ROWS = Object.freeze({
 	},
 	// A set charge's detonator: the blast itself goes off where its Region goes down (M157), sized to the charge.
 	explosive: {
-		label: "Explosive", menu: "ontoken", free: custom("static", "jb2a.impact.fire.01.orange"), fallback: EXPLOSION, path: "jb2a.impact.fire.01.orange",
+		label: "Explosive", menu: "ontoken", free: custom("static", "jb2a.impact.fire.01.orange"), fallback: EXPLOSION, path: "jb2a.impact.fire.01.orange", fallbackPath: "jb2a.explosion.01.orange",
 		options: { size: 0.5 }
 	},
 
@@ -150,7 +152,7 @@ export const EFFECT_ROWS = Object.freeze({
 	crossbow: { label: "Crossbow", menu: "range", free: bolt(), path: "jb2a.bolt.physical.orange" },
 	rock: {
 		label: "Rock", menu: "range", free: custom("range", "jb2a.boulder.toss.02.01.stone.brown"), patreon: patreonRange("boulder"),
-		fallback: thrownDagger(), path: "jb2a.boulder.toss.02.01.stone.brown"
+		fallback: thrownDagger(), path: "jb2a.boulder.toss.02.01.stone.brown", fallbackPath: "jb2a.dagger.throw.01.white"
 	},
 	// Comes back to the thrower: the Patreon JB2A's chakram, the free one's dagger.
 	boomerang: {
@@ -163,11 +165,11 @@ export const EFFECT_ROWS = Object.freeze({
 	// Personal defense.
 	spray: {
 		label: "Spray", menu: "range", free: custom("range", "jb2a.breath_weapons.poison.cone.green"), fallback: bolt(),
-		path: "jb2a.breath_weapons.poison.cone.green", options: { tint: true, tintColor: "#e8a33c" }
+		path: "jb2a.breath_weapons.poison.cone.green", fallbackPath: "jb2a.bolt.physical.orange", options: { tint: true, tintColor: "#e8a33c" }
 	},
 	stunGun: {
 		label: "Stun Gun", menu: "ontoken", free: custom("static", "jb2a.static_electricity.01.blue"), fallback: EXPLOSION,
-		path: "jb2a.static_electricity.01.blue", options: { playOn: "target", size: 1 }
+		path: "jb2a.static_electricity.01.blue", fallbackPath: "jb2a.impact.004.blue", options: { playOn: "target", size: 1 }
 	},
 	garrote: {
 		label: "Garrote", menu: "ontoken", free: custom("static", "jb2a.impact.004.blue"), fallback: EXPLOSION, path: "jb2a.impact.004.blue",
@@ -182,11 +184,11 @@ export const EFFECT_ROWS = Object.freeze({
 	sword: { label: "Sword", menu: "melee", free: meleeWeapon("sword"), path: "jb2a.sword.melee.01.white" },
 	chainsaw: {
 		label: "Chainsaw", menu: "melee", free: custom("melee", "jb2a.melee_generic.slash.01.orange"), fallback: meleeWeapon("greatsword"),
-		path: "jb2a.melee_generic.slash.01.orange", options: { repeat: 3, repeatDelay: 120 }
+		path: "jb2a.melee_generic.slash.01.orange", fallbackPath: "jb2a.greatsword.melee.standard.white", options: { repeat: 3, repeatDelay: 120 }
 	},
 	scythe: {
 		label: "Scythe", menu: "melee", free: custom("melee", "jb2a.melee_attack.05.scythe.01"), fallback: meleeWeapon("glaive"),
-		path: "jb2a.melee_attack.05.scythe.01"
+		path: "jb2a.melee_attack.05.scythe.01", fallbackPath: "jb2a.glaive.melee.01.white"
 	},
 	axe: { label: "Axe", menu: "melee", free: meleeWeapon("handaxe"), path: "jb2a.handaxe.melee.standard.white", thrown: { patreon: patreonRange("handaxe") } },
 	club: { label: "Club", menu: "melee", free: meleeWeapon("club"), path: "jb2a.club.melee.01.white" },
@@ -199,7 +201,7 @@ export const EFFECT_ROWS = Object.freeze({
 	// No JB2A has a whip; a swing's trail with no weapon in it reads as a lash.
 	whip: {
 		label: "Whip", menu: "melee", free: custom("melee", "jb2a.melee_attack.03.trail.01.01.blueyellow"), fallback: meleeWeapon("mace", "02"),
-		path: "jb2a.melee_attack.03.trail.01.01.blueyellow"
+		path: "jb2a.melee_attack.03.trail.01.01.blueyellow", fallbackPath: "jb2a.mace.melee.01.white"
 	},
 	spear: { label: "Spear", menu: "melee", free: meleeWeapon("spear"), path: "jb2a.spear.melee.01.white", thrown: { patreon: patreonRange("spear") } },
 	polearm: { label: "Polearm", menu: "melee", free: meleeWeapon("halberd"), path: "jb2a.halberd.melee.01.white" },
@@ -235,7 +237,7 @@ export function kindLook(kind, { patreon, hasPath = () => true }) {
 	const pick = (pair) => (patreon && pair?.patreon) || pair?.free || null;
 	return {
 		video: usableClip(pick(row), row, hasPath),
-		secondary: row.secondary ? (row.secondary.enableCustom && !hasPath(row.secondary.customPath) ? EXPLOSION : row.secondary) : null,
+		secondary: usableClip(row.secondary, { fallback: EXPLOSION }, hasPath),
 		thrown: pick(row.thrown)
 	};
 }
@@ -565,19 +567,6 @@ export function ammoLook(ammo, kind) {
 /*  Attacks without A-A (M163)                   */
 /* -------------------------------------------- */
 
-/** The free JB2A's path for a row's fallback look, played without A-A where the installed JB2A lacks the row's own. */
-const PATH_FALLBACKS = Object.freeze({
-	flamethrower: "jb2a.fire_bolt.orange",
-	rocketLauncher: "jb2a.fire_bolt.orange",
-	explosive: "jb2a.explosion.01.orange",
-	rock: "jb2a.dagger.throw.01.white",
-	spray: "jb2a.bolt.physical.orange",
-	stunGun: "jb2a.impact.004.blue",
-	chainsaw: "jb2a.greatsword.melee.standard.white",
-	scythe: "jb2a.glaive.melee.01.white",
-	whip: "jb2a.mace.melee.01.white"
-});
-
 /** And past that, something of the same sort. */
 const MENU_FALLBACKS = Object.freeze({
 	range: "jb2a.bullet.01.orange",
@@ -597,7 +586,7 @@ const MENU_FALLBACKS = Object.freeze({
 export function ownLook(kind, { hasPath = () => true } = {}) {
 	const row = EFFECT_ROWS[kind];
 	if (!row) return null;
-	const path = [row.path, PATH_FALLBACKS[kind], MENU_FALLBACKS[row.menu]].find((each) => each && hasPath(each)) ?? row.path;
+	const path = [row.path, row.fallbackPath, MENU_FALLBACKS[row.menu]].find((each) => each && hasPath(each)) ?? row.path;
 	return { menu: row.menu, path, thrownPath: row.thrownPath && hasPath(row.thrownPath) ? row.thrownPath : null, options: { ...(row.options ?? {}) } };
 }
 

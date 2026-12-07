@@ -55,8 +55,8 @@ export function moveBand(feet, pace) {
 export function movementLeft(travelled, pace) {
 	const moved = Math.max(0, Number(travelled) || 0);
 	const bands = moveBands(pace);
-	const { halves } = movementAction({ ...pace, feet: moved });
-	const band = moveBand(moved, pace);
+	const { halves, action } = movementAction({ ...pace, feet: moved });
+	const band = BANDS[action];
 	const standardLeft = moved <= bands.standard ? bands.standard - moved : moved <= bands.second ? bands.second - moved : 0;
 	return { moved, band, standardLeft, runLeft: Math.max(0, bands.run - moved), halves };
 }

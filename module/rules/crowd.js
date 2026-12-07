@@ -18,15 +18,8 @@ const DOWN = Object.freeze(["dead", "dying", "unconscious", "helpless", "broken"
 /** The Damage save's DC a standard NPC's bar runs down to: at 20 or more, most saves fail (p334). */
 const STANDARD_BAR_DC = 20;
 
-/**
- * The scene damage that makes a standard NPC's Damage save DC 20 (p334), the full length of its bar.
- * @returns {number}
- */
-export function standardBarCap() {
-	return STANDARD_BAR_CAP;
-}
-
-const STANDARD_BAR_CAP = (() => {
+/** The scene damage that makes a standard NPC's Damage save DC 20 (p334), the full length of its bar. */
+export const STANDARD_BAR_CAP = (() => {
 	let damage = 0;
 	while (damageSaveDc(damage) < STANDARD_BAR_DC) damage++;
 	return damage;
@@ -39,7 +32,7 @@ const STANDARD_BAR_CAP = (() => {
  * @returns {{value: number, max: number}}
  */
 export function standardHealthBar(sceneDamage) {
-	const max = standardBarCap();
+	const max = STANDARD_BAR_CAP;
 	return { value: max - Math.min(max, Math.max(0, Number(sceneDamage) || 0)), max };
 }
 

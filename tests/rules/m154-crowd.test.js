@@ -12,7 +12,7 @@ import {
 	initiativeRolls,
 	nearestSeen,
 	nextActingTurn,
-	standardBarCap,
+	STANDARD_BAR_CAP,
 	standardHealthBar,
 	surprisePick,
 	toughLeft
@@ -85,7 +85,7 @@ describe("passing over those who can't act (p342–344)", () => {
 
 describe("a standard NPC's bar (p334)", () => {
 	it("runs to the scene damage that makes the save DC 20", () => {
-		const cap = standardBarCap();
+		const cap = STANDARD_BAR_CAP;
 		expect(damageSaveDc(cap)).toBe(20);
 		expect(damageSaveDc(cap - 1)).toBeLessThan(20);
 		expect(cap).toBe(20);

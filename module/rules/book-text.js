@@ -8,7 +8,7 @@
  * Page numbers are PDF page indexes (printed page + 2).
  */
 
-import { bookBlocks } from "./book-tables.js";
+import { bookBlocks, mostCommon } from "./book-tables.js";
 
 /** The second printing's page count. */
 export const EXPECTED_PAGES = 502;
@@ -80,23 +80,6 @@ export function normalizeName(text) {
 		.toLowerCase()
 		.replace(/&/g, "and")
 		.replace(/[^a-z0-9]/g, "");
-}
-
-/**
- * The most common value, weighted.
- * @param {Map<*, number>} counts
- * @returns {*}
- */
-function mostCommon(counts) {
-	let best = null;
-	let most = -1;
-	for (const [value, count] of counts) {
-		if (count > most) {
-			best = value;
-			most = count;
-		}
-	}
-	return best;
 }
 
 /**
@@ -864,7 +847,6 @@ function fuzzyCandidates(starts, words, names, page) {
  */
 function entryText(pages, starts, index, flow = false, bookSize = null) {
 	const from = starts[index];
-	const stops = (next) => ends(from, next);
 	/** Headings passed over: a diagram's title, not the text's end. */
 	const passed = [];
 	const isPassed = (page, line) => passed.some((start) => start.page === page && line >= start.line && line < start.line + start.lines);
@@ -898,7 +880,7 @@ function entryText(pages, starts, index, flow = false, bookSize = null) {
 	let lines = [];
 	for (const next of starts.slice(index + 1)) {
 		if (next.page > from.page + STOP_PAGES) break;
-		if (!stops(next)) continue;
+		if (!ends(from, next)) continue;
 		lines = read(next);
 		const words = lines.filter((line) => line.text).at(-1)?.text ?? "";
 		if (from.kind === "heading" && next.kind === "heading" && next.size > from.size + 1 && words && !SENTENCE_END.test(words) && afterColumns(next)) {

@@ -44,13 +44,33 @@ const CAPTION_GAP = 40;
  */
 
 /** @param {number} value @returns {number} Rounded to a tenth: pdf.js gives a line's size with noise in it. */
-const tenth = (value) => Math.round(value * 10) / 10;
+export const tenth = (value) => Math.round(value * 10) / 10;
 
-/** @param {number[]} values @returns {number|null} The most common, rounded to a tenth. */
-function mostCommon(values) {
-	const counts = new Map();
-	for (const value of values) counts.set(tenth(value), (counts.get(tenth(value)) ?? 0) + 1);
-	return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+/**
+ * The most common value, weighted; the first counted wins a tie.
+ * @param {Map<*, number>} counts
+ * @returns {*}
+ */
+export function mostCommon(counts) {
+	let best = null;
+	let most = -1;
+	for (const [value, count] of counts) {
+		if (count > most) {
+			best = value;
+			most = count;
+		}
+	}
+	return best;
+}
+
+/**
+ * Add to a value's count, rounded to a tenth.
+ * @param {Map<number, number>} counts
+ * @param {number} value
+ * @param {number} [weight]
+ */
+function countTenth(counts, value, weight = 1) {
+	if (weight > 0) counts.set(tenth(value), (counts.get(tenth(value)) ?? 0) + weight);
 }
 /**
  * The column a cell stands in: the one whose heading's middle is nearest its own. Columns are centred under their
@@ -112,7 +132,9 @@ function tableUnder(lines, caption, bodySize, own) {
 	if (taken.length < 2) return null;
 	// The heading may run to two lines, set larger than the rows under it.
 	const headSize = tenth(taken[0].size);
-	const rowSize = mostCommon(taken.map((line) => line.size));
+	const rowCounts = new Map();
+	for (const line of taken) countTenth(rowCounts, line.size);
+	const rowSize = mostCommon(rowCounts);
 	const headLines = headSize > rowSize ? taken.filter((line, index) => tenth(line.size) === headSize && taken.slice(0, index).every((before) => tenth(before.size) === headSize)) : [taken[0]];
 	const columns = headLines[0].cells.map((cell) => ({ ...cell }));
 	if (columns.length < 2) return null;
@@ -148,8 +170,8 @@ function tableUnder(lines, caption, bodySize, own) {
  */
 export function readBookTables(pages) {
 	// The book's text size, by its letters: a page that's mostly a table is set mostly in the table's.
-	const sizes = [];
-	for (const lines of pages.values()) for (const line of lines) sizes.push(...Array(Math.ceil(line.text.length / 20)).fill(line.size));
+	const sizes = new Map();
+	for (const lines of pages.values()) for (const line of lines) countTenth(sizes, line.size, Math.ceil(line.text.length / 20));
 	const bodySize = mostCommon(sizes) ?? 0;
 	const captions = [];
 	for (const [page, lines] of pages) {

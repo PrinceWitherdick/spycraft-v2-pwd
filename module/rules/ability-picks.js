@@ -76,10 +76,13 @@ export function abilityPickParts({ abilities, rows, classLevel, picks = [], clas
 	// Each ability's latest table entry so far, for the picks its parentheses allow.
 	const latestText = new Map(abilityLevels((rows ?? []).slice(0, classLevel)).map((entry) => [entry.key, entry.text]));
 	const held = proficiencies ? [...proficiencies] : [];
+	// The options picked, by the ability (or an option's own picks' key) they were picked for.
+	const pickedFor = Map.groupBy(picks, (pick) => pick.ability);
+	const optionsOf = (ability) => (pickedFor.get(ability) ?? []).map((pick) => pick.option);
 	return (abilities ?? []).flatMap((ability, index) => {
 		const key = abilityKey(ability.name);
 		if (only && !only.has(key)) return [];
-		const chosen = picks.filter((pick) => pick.ability === key).map((pick) => pick.option);
+		const chosen = optionsOf(key);
 		const levels = levelsOf.get(key) ?? [];
 		const gainedTimes = levels.filter((level) => level <= classLevel).length;
 		const slots = optionSlots(ability, gainedTimes, latestText.get(key));
@@ -89,12 +92,12 @@ export function abilityPickParts({ abilities, rows, classLevel, picks = [], clas
 		const crossPicks = (ability.crossClass ?? []).flatMap((entry, crossIndex) => {
 			const count = times[entry.key] ? crossClassSlots(entry, times[entry.key]) : 0;
 			if (!count) return [];
-			const own = picks.filter((pick) => pick.ability === entry.key).map((pick) => pick.option);
+			const own = optionsOf(entry.key);
 			return [{ label: entry.label, crossIndex, picks: Array.from({ length: count }, (_, slot) => ({ slot, options: optionsForSlot(entry, own, slot).map(asChoice), selected: own[slot] ?? "" })) }];
 		});
 		// A chosen option's own picks (Hard-Wired's 3 Hacker class skills, p39).
 		const optionPicks = (ability.options ?? []).filter((option) => option.picks?.count > 0 && chosen.includes(option.key)).map((option) => {
-			const own = picks.filter((pick) => pick.ability === optionPickKey(key, option.key)).map((pick) => pick.option);
+			const own = optionsOf(optionPickKey(key, option.key));
 			const choices = skillChoices(option.picks.kind, classSkills);
 			return {
 				label: option.label || option.key, optionKey: option.key,
@@ -108,7 +111,7 @@ export function abilityPickParts({ abilities, rows, classLevel, picks = [], clas
 		const ownChoices = ownCount && ability.picks.kind === "proficiency"
 			? proficiencyChoices(held.length ? held : PROFICIENCIES)
 			: ownCount ? skillChoices(ability.picks.kind, classSkills) : [];
-		const ownChosen = picks.filter((pick) => pick.ability === optionPickKey(key, OWN_PICKS)).map((pick) => pick.option);
+		const ownChosen = optionsOf(optionPickKey(key, OWN_PICKS));
 		// Focuses are typed, each slot with a label of its own (Field of Expertise's key skill focus and Profession focus,
 		// p86; M98).
 		const typed = ability.picks?.kind === "focus";
