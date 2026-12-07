@@ -10,7 +10,9 @@
  *
  * Needs `pdftotext` on the PATH. `--table` needs the xpdf build (4.x), whose
  * table mode poppler lacks. Options:
- *   --pdf <path>      the rulebook (default: $SPYCRAFT_PDF, then DEFAULT_PDF)
+ *   --book <key>      which book (module/rules/books.js; default: the rulebook). A supplement's
+ *                     pages go to .extract/books/<key>/.
+ *   --pdf <path>      the PDF (default: $SPYCRAFT_PDF for the rulebook, then BOOK_PDFS)
  *   --pages <a-b>     PDF page range (default: every page)
  *   --layout          keep column layout; the default reading order suits
  *                     two-column prose. Writes to .extract/layout/.
@@ -20,13 +22,35 @@
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { parseArgs } from "node:util";
 import { WATERMARK } from "../module/rules/book-text.js";
-import { EXTRACT, pagePath } from "./files.js";
+import { RULEBOOK, bookOf } from "../module/rules/books.js";
+import { ROOT, extractDir, pagePath } from "./files.js";
 
 /** Where the rulebook is kept on the development machine: outside Foundry's Data folder, which Foundry serves to players. */
 export const DEFAULT_PDF ="Z:/Foundry/Books/Spycraft_2.0_Rulebook_Second_Printing.pdf";
+
+/** Where each book's PDF is kept on the development machine, by key (module/rules/books.js). The supplements are the "Full" files. */
+export const BOOK_PDFS = Object.freeze({
+	[RULEBOOK]: DEFAULT_PDF,
+	"bfog-rifle": "Q:/TTRPGs/TTRPG Books/Spycraft/Full/BFOG_This_Is_My_Rifle-Full.pdf",
+	"bfog-red-heat": "Q:/TTRPGs/TTRPG Books/Spycraft/Full/BFOG_Red_Heat-Full.pdf",
+	"bfog-gun": "Q:/TTRPGs/TTRPG Books/Spycraft/Full/BFOG_This_is_my_Gun-Full.pdf",
+	"bfog-dragons-fury": "Q:/TTRPGs/TTRPG Books/Spycraft/Full/BFOG_Dragon's_Fury-Full.pdf"
+});
+
+/**
+ * The PDF a book is read from: `--pdf`, then `SPYCRAFT_PDF` (the rulebook only), then BOOK_PDFS.
+ * @param {string} book A book's key.
+ * @param {string} [chosen] The `--pdf` option.
+ * @returns {string}
+ */
+export function bookPdf(book, chosen) {
+	if (chosen) return chosen;
+	if (book === RULEBOOK && process.env.SPYCRAFT_PDF) return process.env.SPYCRAFT_PDF;
+	return BOOK_PDFS[book];
+}
 
 // The purchase watermark, shared with the in-browser importer so both drop it the same way.
 export { WATERMARK };
@@ -65,15 +89,17 @@ function pageCount(pdf) {
 function main() {
 	const { values } = parseArgs({
 		options: {
+			book: { type: "string", default: RULEBOOK },
 			pdf: { type: "string" },
 			pages: { type: "string" },
 			layout: { type: "boolean", default: false },
 			table: { type: "boolean", default: false }
 		}
 	});
-	const pdf = values.pdf ?? process.env.SPYCRAFT_PDF ?? DEFAULT_PDF;
-	if (!existsSync(pdf)) {
-		console.error(`Rulebook not found at ${pdf}. Pass --pdf <path> or set SPYCRAFT_PDF.`);
+	const book = bookOf(values.book).key;
+	const pdf = bookPdf(book, values.pdf);
+	if (!pdf || !existsSync(pdf)) {
+		console.error(`${bookOf(book).title} not found at ${pdf}. Pass --pdf <path>${book === RULEBOOK ? " or set SPYCRAFT_PDF" : ""}.`);
 		process.exit(1);
 	}
 
@@ -83,7 +109,7 @@ function main() {
 		: [1, total];
 
 	const mode = values.table ? "table" : values.layout ? "layout" : "pages";
-	mkdirSync(join(EXTRACT, mode), { recursive: true });
+	mkdirSync(join(extractDir(book), mode), { recursive: true });
 	for (let page = first; page <= last; page++) {
 		const args = ["-enc", "UTF-8", "-f", String(page), "-l", String(page)];
 		if (mode !== "pages") args.push(`-${mode}`);
@@ -92,9 +118,9 @@ function main() {
 			stdio: ["ignore", "pipe", "ignore"],
 			maxBuffer: 16 * 1024 * 1024
 		});
-		writeFileSync(pagePath(mode, page), cleanPage(text));
+		writeFileSync(pagePath(mode, page, book), cleanPage(text));
 	}
-	console.log(`Wrote pages ${first}–${last} of ${total} to .extract/${mode}/.`);
+	console.log(`Wrote pages ${first}–${last} of ${total} of ${bookOf(book).title} to ${relative(ROOT, join(extractDir(book), mode)).replaceAll("\\", "/")}/.`);
 }
 
 // Run only from the command line, so tests can import cleanPage.

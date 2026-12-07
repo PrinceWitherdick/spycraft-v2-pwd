@@ -96,8 +96,9 @@ function problems({ name, order }) {
 const README = `# Rulebook text (private)
 
 The Spycraft 2.0 Rulebook's pages as plain text, extracted with the code repo's \`npm run extract\`,
-with the purchase watermark stripped. It's copyrighted book text: **keep this repo private**, and
-never add the PDF.
+with the purchase watermark stripped, and under \`books/<key>/\` the Bag Full of Guns supplements'
+(\`npm run extract -- --book <key>\`). It's copyrighted book text: **keep this repo private**, and
+never add a PDF.
 
 The code repo clones this into its gitignored \`.extract/\` folder with \`npm run book:pull\`, for
 sessions that don't have the PDF. \`npm run book:push\` updates it from the machine that does.

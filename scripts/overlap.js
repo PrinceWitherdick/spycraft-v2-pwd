@@ -6,8 +6,9 @@
  * at or over a threshold. Runs through name lists (a class's menu of other
  * classes' abilities, say) are expected; sentences shouldn't be.
  *
- * Reads .extract/pages, so it only runs where the book was extracted. It
- * prints matching runs to the terminal and writes nothing.
+ * Reads .extract/pages, and the supplements' pages under .extract/books/<key>/pages where they were extracted
+ * (module/rules/books.js), so it only runs where the rulebook was extracted. It prints matching runs to the terminal
+ * and writes nothing.
  *
  * Options:
  *   --min <n>    list texts sharing n or more words in a row (default 12)
@@ -16,9 +17,16 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { EXTRACT, PACKS_SRC, ROOT, readPack, readText } from "./files.js";
+import { BOOK_LIST } from "../module/rules/books.js";
+import { EXTRACT, PACKS_SRC, ROOT, extractDir, readPack, readText } from "./files.js";
 
 const PAGES = join(EXTRACT, "pages");
+
+/** Every extracted page of every book: the rulebook's, and each supplement's where it was extracted. */
+function everyPage() {
+	return BOOK_LIST.map((book) => join(extractDir(book.key), "pages")).filter((dir) => existsSync(dir))
+		.flatMap((dir) => readdirSync(dir).map((file) => readFileSync(join(dir, file), "utf8")));
+}
 /** Runs shorter than this are stock phrases ("equal to your starting action dice"). */
 const GRAM = 8;
 
@@ -63,7 +71,7 @@ function main() {
 		console.error("No extracted pages. Run npm run extract first (docs/extraction.md).");
 		process.exit(1);
 	}
-	const book = words(readdirSync(PAGES).map((file) => readFileSync(join(PAGES, file), "utf8")).join(" "));
+	const book = words(everyPage().join(" "));
 	const grams = new Set();
 	for (let i = 0; i + GRAM <= book.length; i++) grams.add(book.slice(i, i + GRAM).join(" "));
 

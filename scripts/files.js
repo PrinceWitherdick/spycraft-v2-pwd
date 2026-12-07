@@ -5,6 +5,7 @@
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { RULEBOOK, extractParts } from "../module/rules/books.js";
 import { SYSTEM_PATH } from "../module/system-id.js";
 
 export const ROOT = join(import.meta.dirname, "..");
@@ -29,14 +30,39 @@ export const PACKS_SRC = join(ROOT, "packs", "src");
 /** Written descriptions that several compendium entries share, by the book's heading. */
 export const PACKS_TEXT = join(ROOT, "packs", "text");
 export const EXTRACT = join(ROOT, ".extract");
+/** Foundry's resources/app, which the sandbox runs and pdf.js is read from; FOUNDRY_APP overrides it. */
+export const FOUNDRY_APP = process.env.FOUNDRY_APP ?? "Z:/Foundry/Foundry Virtual Tabletop/resources/app";
+
+/**
+ * A document's folders, the one it sits in first, then each folder above that.
+ * @template T
+ * @param {Map<string, T>} folders By id.
+ * @param {string|null|undefined} id The folder the document sits in.
+ * @param {(folder: T) => string|null|undefined} [parentOf] A folder's own folder; by default its `folder`.
+ * @returns {T[]}
+ */
+export function folderChain(folders, id, parentOf = (folder) => folder.folder) {
+	const chain = [];
+	for (let folder = folders.get(id); folder && !chain.includes(folder); folder = folders.get(parentOf(folder))) chain.push(folder);
+	return chain;
+}
+
+/**
+ * Where a book's extracted pages go: the rulebook's straight under `.extract/`, a supplement's under
+ * `.extract/books/<key>/` (module/rules/books.js).
+ * @param {string} [book=RULEBOOK] A book's key.
+ * @returns {string}
+ */
+export const extractDir = (book = RULEBOOK) => join(EXTRACT, ...extractParts(book));
 
 /**
  * The file an extracted page is kept in.
  * @param {"pages"|"layout"|"table"} mode
  * @param {number} page A PDF page.
+ * @param {string} [book=RULEBOOK] A book's key.
  * @returns {string}
  */
-export const pagePath = (mode, page) => join(EXTRACT, mode, `${String(page).padStart(3, "0")}.txt`);
+export const pagePath = (mode, page, book = RULEBOOK) => join(extractDir(book), mode, `${String(page).padStart(3, "0")}.txt`);
 
 /**
  * Every written-text map in packs/text: `{ "<book heading>": "<p>…</p>" }`.

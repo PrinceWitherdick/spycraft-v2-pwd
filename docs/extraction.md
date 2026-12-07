@@ -75,6 +75,43 @@ Cloud sessions have no PDF. They get the extracted text from a **private** repo 
 
 **PDF page = printed page + 2**, throughout the book. The docs and code cite PDF pages.
 
+## The Bag Full of Guns supplements (M210)
+
+Four Crafty Games PDFs join the gear packs (`module/rules/books.js`, which names each book, its page
+count, the text that identifies it, and where its text and PDF copy go): *This Is My Rifle*
+(`bfog-rifle`, 7 pages), *Red Heat* (`bfog-red-heat`, 8), *This Is My Gun* (`bfog-gun`, 12) and
+*Dragon's Fury* (`bfog-dragons-fury`, 11), the "Full" files in
+`Q:\TTRPGs\TTRPG Books\Spycraft\Full\` (`scripts/extract.js` BOOK_PDFS). Their PDF page is the
+printed page + 1 (Dragon's Fury + 0), and entries cite them as "Bag Full of Guns: Red Heat p6".
+
+```sh
+npm run extract -- --book bfog-red-heat            # reading order → .extract/books/bfog-red-heat/pages/
+npm run extract -- --book bfog-red-heat --table    # → .extract/books/bfog-red-heat/table/, which the parse reads
+npm run parse -- --only gear                       # every book extracted here; one that isn't keeps its entries
+node scripts/book-items.js --book bfog-red-heat    # pdf.js's text items → .extract/books/bfog-red-heat/items/
+node scripts/book-audit.js --book bfog-red-heat    # the importer's read of them: what it finds and misses
+```
+
+How the parse reads them (`scripts/parse/gear.js` BOOK_TABLES, EXPANSION_TABLES): each book's
+weapons are one table under category group headings ("Backup Pistols", "Assault Rifles"), from
+which each row takes its category, folder, noun and icon; its ammunition, upgrades, armor and
+gadgets are tables of their own in the rulebook's columns. The tables are titled "Table 1: Weapons"
+(ids "RH.1", "TMG.2", "DF.1"), or, in *This Is My Rifle*, not at all, so there a segment starts at
+each header line ("TMR.weapons", "TMR.upgrades", "TMR.ammunition"). Table mode breaks a cell on a
+wide gap ("30  ft."), prints the side running head on a line, splits a two-word model name
+("Tsniitochmash SPP-1M  Underwater Pistol") and indents a model's configurations ("Standard",
+"Carbine"); `tables.js` mends each, and LINE_FIXES, CELL_FIXES and CATEGORY_FIXES hold what it can't.
+Entries go in a folder named for the book, then the group and the Caliber. Descriptions are written
+in `packs/text/bfog-<key>.json`, keyed by the model as the table prints it. The nine new weapon
+qualities (CMF, LUG, MIN, MOD, NSP, PUN, SPL, SUB, 2RB) are in `module/rules/weapons.js` and
+`languages/en.json`.
+
+The importer reads each book the same way as the rulebook, from the GC's own PDF, into a file of its
+own (`book-text-<key>.json`), looking only for the entries that cite it, by their names and the
+headings `module/rules/book-aliases.js` says a book writes them up under; the Rulebook Importer window
+has a row per book. The books' PDFs carry no watermark, and `npm run book:push` sends their extracted
+pages to the private book repo with the rulebook's.
+
 ## pdftotext tips
 
 - **Always use `-enc UTF-8`.** Without it, minus signs, en dashes and "×" come out as `?` or `�`.

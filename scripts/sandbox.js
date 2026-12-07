@@ -22,9 +22,9 @@ import { compilePack } from "@foundryvtt/foundryvtt-cli";
 import { chromium } from "playwright-core";
 import { SYSTEM_ID } from "../module/system-id.js";
 import { BUNDLE_OUTFILE } from "./bundle.js";
-import { ROOT, SYSTEM_FILES } from "./files.js";
+import { FOUNDRY_APP, ROOT, SYSTEM_FILES } from "./files.js";
 
-const APP = process.env.FOUNDRY_APP ?? "Z:/Foundry/Foundry Virtual Tabletop/resources/app";
+const APP = FOUNDRY_APP;
 const FOUNDRY_DATA = process.env.FOUNDRY_DATA ?? "Z:/Foundry/FoundryVTT";
 export const SMOKE_ROOT = process.env.SMOKE_ROOT ?? "Z:/tmp/spycraft-smoke";
 const WORLD = "spycraft-smoke";
