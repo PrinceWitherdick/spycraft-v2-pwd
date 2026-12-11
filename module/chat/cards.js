@@ -1,4 +1,5 @@
 import { SYSTEM_ID, templatePath } from "../system-id.js";
+import { applyChatMode } from "../foundry-compat.js";
 
 /**
  * Shared pieces for the system's chat cards. The pattern follows
@@ -132,7 +133,8 @@ export function cardData(actor, content, { rolls = [], mode, flags, whisper } = 
 		flags: flags ? { [SYSTEM_ID]: flags } : {}
 	};
 	if (rolls.length) data.sound = CONFIG.sounds.dice;
-	ChatMessage.implementation.applyMode(data, mode ?? game.settings.get("core", "messageMode"));
+	// The mode in either core's spelling; this client's own when none is given (M211).
+	applyChatMode(data, mode);
 	if (whisper) data.whisper = whisper;
 	return data;
 }

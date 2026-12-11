@@ -11,6 +11,7 @@ import { FluidInitiativeApp } from "./FluidInitiativeApp.js";
 import { attackWithGroup, kindTokens, mayAttackTogether, npcHealthMode, readiedShots, shownHealthWord } from "../actions/crowd.js";
 import { passesOverUnable } from "../documents/combat.js";
 import { ConflictTracker, conflictsAlongside } from "./ConflictTracker.js";
+import { contextMenuEntry } from "../foundry-compat.js";
 
 const { CombatTracker } = foundry.applications.sidebar.tabs;
 
@@ -46,27 +47,27 @@ export class SpycraftCombatTracker extends CombatTracker {
 	/** @override */
 	_getCombatContextOptions() {
 		return [
-			{
+			contextMenuEntry({
 				label: "spycraft.combat.surpriseTitle",
 				icon: "fa-solid fa-user-ninja",
 				visible: () => game.user.isGM && Boolean(this.viewed) && !this.viewed.started,
-				onClick: () => setUpSurprise(this.viewed)
-			},
+				run: () => setUpSurprise(this.viewed)
+			}),
 			// A chase out of the fight, its sides from the combat's (M161 item 4).
-			{
+			contextMenuEntry({
 				label: "spycraft.conflict.starting.chaseFromFight",
 				icon: "fa-solid fa-car-side",
 				visible: () => game.user.isGM && Boolean(this.viewed),
-				onClick: () => ConflictTracker.startChaseFrom(this.viewed)
-			},
+				run: () => ConflictTracker.startChaseFrom(this.viewed)
+			}),
 			...[
 				["all", "spycraft.combat.groupInitiativeAll", "fa-solid fa-people-group"],
 				["actor", "spycraft.combat.groupInitiativeKinds", "fa-solid fa-users-rectangle"]
-			].map(([by, label, icon]) => ({
+			].map(([by, label, icon]) => contextMenuEntry({
 				label,
 				icon,
 				visible: () => game.user.isGM && Boolean(this.viewed) && initiativeGroups(this.viewed, by).length > 0,
-				onClick: () => this.viewed.rollGroupInitiative(initiativeGroups(this.viewed, by))
+				run: () => this.viewed.rollGroupInitiative(initiativeGroups(this.viewed, by))
 			})),
 			...super._getCombatContextOptions()
 		];
@@ -74,44 +75,42 @@ export class SpycraftCombatTracker extends CombatTracker {
 
 	/**
 	 * A combatant's row menu (M154): roll its kind's Initiative again, attack with all of its kind on the
-	 * map, and for the GC file Table 5.2's −2 for slowing terrain (M197).
-	 * **Unsure:** v14's entry callbacks are read here as v14's encounter menu's are (label, visible, onClick); the
-	 * row is found from whichever argument is an element.
+	 * map, and for the GC file Table 5.2's −2 for slowing terrain (M197). Each entry is spelt for both cores
+	 * (contextMenuEntry, M211); both build the tracker's menu with `jQuery: false`, so the target is the row's element.
 	 * @override
 	 */
 	_getEntryContextOptions() {
-		const combatantOf = (...args) => {
-			const element = args.find((arg) => arg instanceof HTMLElement) ?? args.find((arg) => arg?.currentTarget instanceof HTMLElement)?.currentTarget;
-			const row = element?.closest?.("[data-combatant-id]");
+		const combatantOf = (target) => {
+			const row = target?.closest?.("[data-combatant-id]");
 			return row ? this.viewed?.combatants.get(row.dataset.combatantId) ?? null : null;
 		};
 		return [
-			{
+			contextMenuEntry({
 				label: "spycraft.squad.rollAgain",
 				icon: "fa-solid fa-dice-d20",
-				visible: (...args) => game.user.isGM && (this.viewed?.kindOf?.(combatantOf(...args)).length ?? 0) > 0,
-				onClick: (...args) => {
-					const combatant = combatantOf(...args);
+				visible: (target) => game.user.isGM && (this.viewed?.kindOf?.(combatantOf(target)).length ?? 0) > 0,
+				run: (target) => {
+					const combatant = combatantOf(target);
 					if (combatant) return this.viewed.rollGroupInitiative([this.viewed.kindOf(combatant)]);
 				}
-			},
-			{
+			}),
+			contextMenuEntry({
 				label: "spycraft.squad.attackAllOf",
 				icon: "fa-solid fa-people-arrows",
-				visible: (...args) => Boolean(this.viewed?.started) && mayAttackTogether(kindTokens(combatantOf(...args))),
-				onClick: (...args) => attackWithGroup(kindTokens(combatantOf(...args)))
-			},
+				visible: (target) => Boolean(this.viewed?.started) && mayAttackTogether(kindTokens(combatantOf(target))),
+				run: (target) => attackWithGroup(kindTokens(combatantOf(target)))
+			}),
 			// Where no Region or scene surface files it as they move (p326–327). It isn't filed as typed in by hand, so only the
 			// GC may take it off.
-			{
+			contextMenuEntry({
 				label: t("spycraft.combat.slowedByTerrain", { value: signed(FLUID_EVENTS.terrain.value) }),
 				icon: "fa-solid fa-person-hiking",
-				visible: (...args) => game.user.isGM && Boolean(this.viewed?.started) && initiativeMode() === "fluid" && Boolean(combatantOf(...args)?.actor),
-				onClick: (...args) => {
-					const combatant = combatantOf(...args);
+				visible: (target) => game.user.isGM && Boolean(this.viewed?.started) && initiativeMode() === "fluid" && Boolean(combatantOf(target)?.actor),
+				run: (target) => {
+					const combatant = combatantOf(target);
 					if (combatant?.actor) return addFluid(combatant.actor, "terrain", FLUID_EVENTS.terrain.value, "", { combatant });
 				}
-			},
+			}),
 			...(super._getEntryContextOptions?.() ?? [])
 		];
 	}
