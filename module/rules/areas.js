@@ -207,6 +207,32 @@ export function coneRing(square, { origin, direction, increment, fromEdge = fals
 }
 
 /**
+ * Every square a 90-degree cone reaches out to some ring, with the ring each falls in (p345–347, the "Standard Cone
+ * Area" diagram on p347): the squares coneRing puts in rings 0 to `rings`, so a cone drawn from them and the damage
+ * read from coneRing cover the same squares.
+ * @param {object} cone As coneRing takes it, with `rings`, the outermost ring.
+ * @param {{x: number, y: number}} cone.origin
+ * @param {number} cone.direction
+ * @param {number} cone.increment
+ * @param {number} cone.rings
+ * @param {boolean} [cone.fromEdge=false]
+ * @returns {{x: number, y: number, ring: number}[]}
+ */
+export function coneSquares({ origin, direction, increment, rings, fromEdge = false }) {
+	const last = Math.max(0, Math.trunc(rings));
+	const reach = (last + 2) * Math.max(1, Math.trunc(increment));
+	const cone = { origin, direction, increment, fromEdge };
+	const squares = [];
+	for (let y = origin.y - reach; y <= origin.y + reach; y++) {
+		for (let x = origin.x - reach; x <= origin.x + reach; x++) {
+			const ring = coneRing({ x, y }, cone);
+			if (ring !== null && ring >= 0 && ring <= last) squares.push({ x, y, ring });
+		}
+	}
+	return squares;
+}
+
+/**
  * Whether a point lies inside a 90-degree cone facing out from another (a Brace's area, p356): within 45 degrees either
  * side of the facing (degrees, 0 to the right, 90 down, as coneRing). The cone's own origin is inside it.
  * @param {{x: number, y: number}} from Where the cone opens from.
@@ -887,7 +913,8 @@ export function safeRegionData(data, { flagKey, visibilities }) {
 		name: String(data.name ?? "").slice(0, REGION_LIMITS.name),
 		...(/^#[0-9a-f]{6}$/iu.test(data.color ?? "") ? { color: data.color } : {}),
 		shapes,
-		displayMeasurements: Boolean(data.displayMeasurements),
+		// v14-shaped like the rest: the GM's client that creates it adapts it to its core (module/foundry-compat.js regionData).
+		displayMeasurements: Boolean(data.displayMeasurements), // eslint-disable-line no-restricted-syntax
 		...(visibilities.includes(data.visibility) ? { visibility: data.visibility } : {}),
 		flags: { [flagKey]: JSON.parse(JSON.stringify(flags)) }
 	};

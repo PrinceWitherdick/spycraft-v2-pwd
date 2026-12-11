@@ -5,7 +5,7 @@
   "description": "<p>An unofficial, in-progress system for playing the Spycraft 2.0 roleplaying game. Game mechanics are Open Game Content under the OGL v1.0a; see LICENSE-OGL.md. Not affiliated with or endorsed by Alderac Entertainment Group or Crafty Games.</p>",
   "version": "0.0.1",
   "compatibility": {
-    "minimum": "14",
+    "minimum": "13",
     "verified": "14.363"
   },
   "authors": [

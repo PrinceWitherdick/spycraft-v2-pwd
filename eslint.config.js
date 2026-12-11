@@ -33,6 +33,24 @@ const bareDialog = {
 	message: "Ask with spycraftDialog from module/dialogs.js, so the dialog has the system's look."
 };
 
+// Anything Foundry 13 and 14 spell differently goes through module/foundry-compat.js (M211).
+const compat = (fn) => `Use ${fn} from module/foundry-compat.js: Foundry 13 and 14 spell this differently.`;
+const coreSpellings = [
+	{ selector: "MemberExpression[property.name='operators']", message: compat("deletionUpdate/replacementUpdate") },
+	{ selector: "MemberExpression[property.name=/^Forced(Deletion|Replacement)$/], ObjectPattern > Property[key.name=/^Forced(Deletion|Replacement)$/]", message: compat("deletionUpdate/replacementUpdate/isForcedDeletion") },
+	{ selector: "MemberExpression[object.property.name='utils'][property.name='equals']", message: compat("deepEquals") },
+	{ selector: "MemberExpression[property.name=/^(getEffectStart|getInitialDuration)$/]", message: compat("effectTiming") },
+	{ selector: "MemberExpression[property.name='registry']:matches([object.name='ActiveEffect'], [object.property.name='ActiveEffect'])", message: compat("effectRegistry") },
+	{ selector: "MemberExpression[property.name='placeRegion']", message: compat("placeRegion") },
+	{ selector: "MemberExpression[property.name=/^(applyMode|applyRollMode)$/]", message: compat("applyChatMode") },
+	{ selector: "Literal[value=/^(messageMode|rollMode)$/]", message: compat("currentChatMode/rollMessageOptions") },
+	{ selector: "Property > Literal.key[value=/^-=/], Literal[value=/(^|\\.)-=/], TemplateElement[value.raw=/-=/]", message: compat("deletionUpdate (or deletedIn to read one back)") },
+	{ selector: "Property[key.name='type'][value.value='cone']", message: "Draw a cone as its squares (coneSquares, p345–347); core's cone shape isn't on Foundry 13." },
+	{ selector: "Property[key.name='displayMeasurements']", message: compat("regionData") },
+	{ selector: "MemberExpression[object.property.name='duration'][property.name=/^(value|units)$/]", message: compat("effectDuration") },
+	{ selector: "MemberExpression[object.property.name='start'][property.name='round']", message: compat("effectStart") }
+];
+
 export default [
 	{ ignores: ["node_modules/**", "dist/**", "coverage/**", ".extract/**", ".smoke/**"] },
 	js.configs.recommended,
@@ -50,8 +68,16 @@ export default [
 		}
 	},
 	{
-		files: ["module/**/*.js"],
-		ignores: ["module/dialogs.js"],
+		files: ["module/**/*.js", "spycraft.js"],
+		ignores: ["module/dialogs.js", "module/foundry-compat.js", "module/rules/core-compat.js", "module/actions/effect-expiry.js"],
+		rules: { "no-restricted-syntax": ["error", systemIdLiteral, bareDialog, ...coreSpellings] }
+	},
+	{
+		files: ["module/dialogs.js"],
+		rules: { "no-restricted-syntax": ["error", systemIdLiteral, ...coreSpellings] }
+	},
+	{
+		files: ["module/foundry-compat.js", "module/rules/core-compat.js", "module/actions/effect-expiry.js"],
 		rules: { "no-restricted-syntax": ["error", systemIdLiteral, bareDialog] }
 	},
 	{

@@ -30,6 +30,7 @@ import {
 	circleRing,
 	clusterLeap,
 	coneRing,
+	coneSquares,
 	containedDice,
 	deviate,
 	deviates,
@@ -160,6 +161,34 @@ describe("blast damage", () => {
 		expect(coneRing({ x: -1, y: 0 }, cone)).toBeNull();
 		const wide = { origin: { x: 0, y: 0 }, direction: -45, increment: 2 };
 		expect([0, 1, 2, 3, 4, 5, 6, 7].map((x) => blastDamage(10, coneRing({ x, y: 0 }, wide) ?? -1))).toEqual([10, 10, 5, 5, 2, 2, 1, 1]);
+	});
+
+	it("lists a cone's squares as coneRing rings them, and outlines them whole (p345–347)", () => {
+		const cone = { origin: { x: 0, y: 0 }, direction: -45, increment: 1, rings: 2 };
+		const squares = coneSquares(cone);
+		for (const square of squares) expect(square.ring).toBe(coneRing(square, cone));
+		expect(squares.find((square) => square.x === 0 && square.y === 0)?.ring).toBe(0);
+		expect(squares.some((square) => square.x === -1)).toBe(false);
+		expect(Math.max(...squares.map((square) => square.ring))).toBe(2);
+		// A weapon's cone starts in front of the weapon: its own square is in no ring.
+		expect(coneSquares({ ...cone, fromEdge: true }).some((square) => square.x === 0 && square.y === 0)).toBe(false);
+		// Whatever way it faces, one outline round the squares encloses exactly them (shoelace area = square count).
+		const enclosed = (points) => {
+			let area = 0;
+			for (let i = 0; i < points.length; i += 2) {
+				const j = (i + 2) % points.length;
+				area += points[i] * points[j + 1] - points[j] * points[i + 1];
+			}
+			return Math.abs(area) / 2;
+		};
+		for (const fromEdge of [false, true]) {
+			for (const increment of [1, 2, 3]) {
+				for (let direction = -180; direction < 180; direction += 7.5) {
+					const set = coneSquares({ origin: { x: 3, y: -2 }, direction, increment, rings: 3, fromEdge });
+					expect(enclosed(squaresOutline(set)), `${direction}° ×${increment}${fromEdge ? " from the edge" : ""}`).toBe(set.length);
+				}
+			}
+		}
 	});
 
 	it("draws the off-grid cone", () => {
