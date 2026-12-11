@@ -1194,6 +1194,323 @@ export function raisedPickUpgrades(allowed = [], startingDice = 0) {
 	return { categories, any };
 }
 
+/** deriveLoadout's mission picks against the class codes and Charisma (p220–221), with their warnings. */
+function missionPickCounts({ inventory, picked, classPicks, chaMod, allegiance, stored, pickCaliber, burned, noMissionGear, restrictions, longTerm }, warning) {
+	const unassigned = picked.filter((item) => !item.category).length;
+	if (unassigned) warning("spycraft.warnings.pickCategory", { count: unassigned });
+	const used = {};
+	for (const key of new Set(picked.map((item) => item.category).filter(Boolean))) {
+		used[key] = picksUsed(picked.filter((item) => item.category === key));
+		// Big budget past Caliber V: each pick also brings a Caliber I item of its kind (p408).
+		if (pickCaliber > MAX_PICK_CALIBER) used[key] = bigBudgetPicks(used[key], picksUsed(picked.filter((item) => item.category === key && item.caliber > 1)));
+	}
+	// Shoe string below Caliber I: the picks are lost (p410). A burned agent has no mission gear at all (p442).
+	const picksLost = pickCaliber < 1 || burned || noMissionGear;
+	if (pickCaliber < 1) warning("spycraft.warnings.picksLost");
+	// A personal lieutenant gains no mission gear either (p206).
+	if (burned || noMissionGear) {
+		const held = inventory.filter((item) => MISSION_SOURCES.includes(item.source)).length;
+		if (burned) warning("spycraft.warnings.burned", { count: held });
+		else if (held) warning("spycraft.warnings.lieutenant.gear", { count: held });
+	}
+	const counts = missionPicks({
+		classPicks: picksLost ? {} : classPicks,
+		chaMod: picksLost ? Math.min(0, chaMod) : chaMod,
+		allegiance,
+		used,
+		reserve: stored.reserve.picks,
+		teamPick: stored.teamPick,
+		trades: stored.upgradeTrades,
+		restricted: picksLost ? {} : { picks: restrictions?.picks ?? 0, categories: restrictions?.categories ?? {} }
+	});
+	// Under Long-Term Gear the picks brought are held to their total alone, whatever their categories (p224).
+	const picks = longTerm ? {
+		...counts,
+		categories: counts.categories.map((category) => ({ ...category, over: 0 })),
+		over: counts.total.spent > counts.total.allowed
+	} : counts;
+	if (picks.over) warning("spycraft.warnings.picksOver", { allowed: picks.total.allowed });
+	if (picks.restricted.taken) warning("spycraft.warnings.picksRestricted", { count: picks.restricted.taken });
+	return picks;
+}
+
+/** deriveLoadout's ids of the mission gear outside what the GC allowed (p439), and the picks whose mode their table doesn't offer. */
+function restrictedGear(inventory, picked, restrictions, warning) {
+	// Only the weapons or Mechanisms the GC allowed may be taken on the mission, however they came (p439).
+	const outside = (type, names) => (names ? inventory.filter((item) => MISSION_SOURCES.includes(item.source) && item.type === type
+		&& !names.includes(restrictedName(item.name))).map((item) => item.id) : []);
+	const restricted = [...outside("weapon", restrictions?.weapons ?? null), ...outside("mechanism", restrictions?.gadgets ?? null)];
+	if (restricted.length) warning("spycraft.warnings.restrictedOptions", { count: restricted.length });
+	// Split picks come only from the tables that list them, and trading down only where there are upgrades (p214, p228).
+	// The three-way split is Table 4.10's alone, so only Mechanisms come from it (p231).
+	const wrongMode = picked.filter((item) => (item.mode === "split" && !SPLIT_PICK_CATEGORIES.includes(item.category))
+		|| (item.mode === "split3" && (item.category !== TRIPLE_SPLIT.category || item.type !== "mechanism"))
+		|| (item.mode === "down" && !UPGRADE_CATEGORIES.includes(item.category))).length;
+	if (wrongMode) warning("spycraft.warnings.pickModeCategory", { count: wrongMode });
+	return restricted;
+}
+
+/** deriveLoadout's ids of the gear above its Caliber limit or the Faction's Tools (p221, p223), with the other Caliber warnings. */
+function caliberProblems({ counted, picked, missionCaliber, peakCaliber, caliberFellAt, caliberV, toolLimits, featPicks, longTerm }, warning) {
+	// Mission gear can't be above the mission's Caliber, or 1 above it for the team pick (p221); an
+	// item from a split pick or one traded down sits lower still (p214, p228).
+	// Gear picked before the Caliber fell stays (p223): its limit is the mission's highest Caliber. Gear picked since
+	// reaches only the Caliber now.
+	const pickedSinceFall = (item) => caliberFellAt > 0 && (Number(item.pickedAt) || 0) > caliberFellAt;
+	const baseLimit = (item) => (pickedSinceFall(item) ? missionCaliber : Math.max(missionCaliber, peakCaliber));
+	const caliberLimit = (item) => (item.source === "team" ? teamPickCaliber(baseLimit(item))
+		: pickModeCaliber(item.source === "mission" ? item.mode ?? "" : "", baseLimit(item)));
+	// The mission bundle is the GC's to fill with any gear pick (p431), so neither limit reaches it.
+	// Nor is gear an agent owns under Long-Term Gear, whose count of picks is its only limit (p224).
+	// An item only Reputation or Net Worth buys sits past the Calibers, at a cost of its own (p227): bought that way,
+	// neither limit reaches it.
+	const boughtOutright = (item) => Boolean(item.reputationOnly) && item.source === "reputation";
+	const heldToLimits = (item) => !longTerm && LIMITED_SOURCES.includes(item.source) && item.source !== "bundle" && !boughtOutright(item);
+	const over = counted.filter((item) => heldToLimits(item) && item.caliber > caliberLimit(item));
+	const tooHigh = over.map((item) => item.id);
+	if (tooHigh.length) warning("spycraft.warnings.caliberOver", { count: tooHigh.length, caliber: Math.min(...over.map(baseLimit)) });
+	// Picks taken a Caliber higher only as the feats and abilities allow, and none at Caliber V, where they give
+	// upgrades instead (p39, p52, p74, p80).
+	const raised = raisedPicksOver(picked.filter((item) => item.mode === "up").map((item) => item.category), caliberV ? [] : featPicks?.caliberUp);
+	if (raised) warning("spycraft.warnings.raisedPicksOver", { count: raised });
+	// Nor above what the Faction's Tools make available in its category (p221).
+	const outsideTools = toolLimits ? counted.filter((item) => heldToLimits(item) && item.category
+		&& item.caliber > toolLimit(toolLimits, item.category)).map((item) => item.id) : [];
+	if (outsideTools.length) warning("spycraft.warnings.toolsOver", { count: outsideTools.length });
+	tooHigh.push(...outsideTools.filter((id) => !tooHigh.includes(id)));
+	// What only Reputation or Net Worth buys can't come from a pick, a Request, an origin, Possessions or Lifestyle
+	// (p227). The GC's bundle may hold anything (p431), and under Long-Term Gear what was bought is kept and brought (p224).
+	const standingOnly = longTerm ? [] : counted.filter((item) => item.reputationOnly && item.source && !["reputation", "bundle", KEPT_SOURCE].includes(item.source));
+	if (standingOnly.length) {
+		warning("spycraft.warnings.standingOnly", { count: standingOnly.length, names: standingOnly.map((item) => item.name ?? "").filter(Boolean).join(", ") });
+	}
+	return tooHigh;
+}
+
+/** deriveLoadout's personal vehicles against Lifestyle (Table 4.1, p218): only vehicles, none above its Caliber; null when Lifestyle isn't given. */
+function lifestyleVehicles(counted, lifestyle, warning) {
+	if (lifestyle === null) return null;
+	const limit = personalVehicles(lifestyle);
+	const held = counted.filter((item) => item.source === "lifestyle");
+	// The options taken from lower Lifestyles can't be identical (Table 4.1 *), so each vehicle needs a Caliber of
+	// its own among those on offer.
+	const owned = held.filter((item) => item.type === "vehicle").map((item) => item.caliber);
+	const places = limit.calibers.map((caliber) => ({ count: 1, caliber }));
+	const { unplaced } = fitPossessions(places, owned);
+	const over = held.length - (owned.length - unplaced);
+	// `room` is the best Caliber one more vehicle could have: 0 once every place is taken. What picks a vehicle reads
+	// it (the builder's gear step), since the places left aren't all of the best Caliber.
+	const room = unplaced ? 0 : possessionRoom(places, owned);
+	if (over) warning("spycraft.warnings.lifestyleVehicleOver", { count: over, allowed: limit.count, caliber: limit.caliber });
+	return { allowed: limit.count, caliber: limit.caliber, calibers: limit.calibers, held: held.length, over, room };
+}
+
+/** What deriveLoadout's gear charges in upgrades, each in its host item, and the Common Items its ammunition takes (p214, p301, p322). */
+function upgradeCharges(counted, inventory, byId) {
+	// What upgrades pay for (p214, p301, p322): upgrades and vehicle weapons, in the item they're
+	// installed in; ammunition's extra stockpiles, in the weapon they're for; and turning a weapon's
+	// first stockpile into other ammunition, in that weapon. Ammunition paid in Common Items takes
+	// this mission's Common Items instead.
+	const charges = [];
+	let ammoItems = 0;
+	// What came with another item costs nothing of its own here either: a motorcycle's racing helmet takes no upgrade.
+	for (const item of counted) {
+		if (item.type === "ammunition") {
+			// A vehicle weapon's reloads with no listed cost are 1 upgrade a stockpile (Table 4.29 *, p251; M119).
+			const vehicleWeapon = byId.get(item.weapon ?? "")?.weaponCategory === "vehicle";
+			const price = (stockpiles, conversions) => ammunitionCost({
+				cost: item.ammoCost ?? { upgrades: null, commonItems: null }, stockpiles, conversions,
+				firstStockpile: Boolean(item.firstStockpile), paidWith: item.paidWith, fallback: vehicleWeapon ? VEHICLE_RELOAD.upgrades : 0
+			});
+			const extra = price(item.stockpiles ?? 0, 0);
+			ammoItems += extra.commonItems;
+			if (extra.upgrades) charges.push({ host: item.weapon ?? "", category: item.category, cost: extra.upgrades });
+			for (const weapon of inventory.filter((other) => other.type === "weapon" && other.stockpileAmmo === item.id)) {
+				const conversion = price(0, 1);
+				ammoItems += conversion.commonItems;
+				if (conversion.upgrades) charges.push({ host: weapon.id, category: item.category, cost: conversion.upgrades });
+			}
+		} else if (boughtWithUpgrades(item) && item.cost) {
+			// A Tuxedo liner takes personal tailoring at half cost (p287).
+			const host = item.installedIn ? byId.get(item.installedIn) : null;
+			charges.push({ host: item.installedIn ?? "", category: item.category, cost: item.type === "upgrade" ? installedCost(item, host) : item.cost });
+		}
+		// A tractor-trailer's sleeper cab and each trailer it tows take 1 of its upgrades (Table 4.19 *, p240).
+		if (item.type === "vehicle" && item.optionUpgrades > 0) charges.push({ host: item.id, category: item.category, cost: item.optionUpgrades });
+		// A melee weapon scaled for a Large character costs 1 more upgrade (p302).
+		if (item.type === "weapon" && item.scale === "large") charges.push({ host: item.id, category: item.category, cost: LARGE_SCALE_UPGRADES });
+		// A dart gun whose poison was made Caliber II spends its upgrade on it (p257, p265; M145).
+		if (item.type === "weapon" && item.poisonUpgrades > 0) charges.push({ host: item.id, category: item.category, cost: item.poisonUpgrades });
+	}
+	return { charges, ammoItems };
+}
+
+/** deriveLoadout's upgrades, by category and by item, against what the charges use (p214). */
+function upgradeBudgets({ charges, inventory, byId, missionCaliber, caliberV, featPicks, startingDice, stored }, warning) {
+	// Upgrades (p214): an item's own upgrades, and those a pick traded down brings with it, go
+	// only on that item. Picks traded for upgrades give 2 × Caliber of the category's, for
+	// anything in it: whatever an item's own don't cover, and upgrades not installed yet.
+	// Armor and protective gear traded down always brings 2 (Table 4.13, p234–235). A miniature gear pick takes up to 3
+	// more for each Upgraded Mechanism in its Housing (p281; M122).
+	const ownUpgrades = (item) => (item.upgrades ?? 0) + (item.gadgetUpgrades ?? 0)
+		+ (item.source === "mission" && item.mode === "down" ? tradeDownUpgrades(missionCaliber, item.type) : 0);
+	const itemUpgrades = {};
+	const pooled = {};
+	for (const { host, category, cost } of charges) {
+		const target = byId.get(host);
+		if (!target) {
+			pooled[category] = (pooled[category] ?? 0) + cost;
+			continue;
+		}
+		itemUpgrades[host] ??= { allowed: ownUpgrades(target), used: 0, category };
+		itemUpgrades[host].used += cost;
+	}
+	for (const item of inventory) {
+		if (!itemUpgrades[item.id] && ownUpgrades(item) && !boughtWithUpgrades(item)) {
+			itemUpgrades[item.id] = { allowed: ownUpgrades(item), used: 0, category: item.category };
+		}
+	}
+	for (const entry of Object.values(itemUpgrades)) {
+		const beyond = Math.max(0, entry.used - entry.allowed);
+		if (beyond) pooled[entry.category] = (pooled[entry.category] ?? 0) + beyond;
+	}
+	// At Caliber V, a pick a feat would raise gives the starting action dice in upgrades instead (p39, p52, p74).
+	const bonusUpgrades = caliberV ? raisedPickUpgrades(featPicks?.caliberUp, startingDice) : { categories: {}, any: 0 };
+	const upgrades = Object.fromEntries(UPGRADE_CATEGORIES.map((key) => {
+		const traded = (stored.upgradeTrades[key] ?? 0) * upgradesPerPick(missionCaliber);
+		const bonus = bonusUpgrades.categories[key] ?? 0;
+		const entries = Object.values(itemUpgrades).filter((entry) => entry.category === key);
+		const own = entries.reduce((sum, entry) => sum + entry.allowed, 0);
+		const used = entries.reduce((sum, entry) => sum + entry.used, 0)
+			+ charges.filter((charge) => charge.category === key && !byId.has(charge.host)).reduce((sum, charge) => sum + charge.cost, 0);
+		return [key, { allowed: own + traded + bonus, used, traded, bonus, over: (pooled[key] ?? 0) > traded + bonus }];
+	}));
+	// Those for any category (Gear Prep) cover what's over in all of them together.
+	const short = Object.entries(upgrades).reduce((sum, [key, entry]) => sum + Math.max(0, (pooled[key] ?? 0) - entry.traded - entry.bonus), 0);
+	if (bonusUpgrades.any && short <= bonusUpgrades.any) for (const entry of Object.values(upgrades)) entry.over = false;
+	for (const entry of Object.values(itemUpgrades)) {
+		entry.over = entry.used > entry.allowed && Boolean(upgrades[entry.category]?.over ?? true);
+		delete entry.category;
+	}
+	const overUpgrades = Object.entries(upgrades).filter(([, entry]) => entry.over).map(([key]) => key);
+	if (overUpgrades.length) warning("spycraft.warnings.upgradesOver", { categories: overUpgrades.join(", ") });
+	return { upgrades, itemUpgrades };
+}
+
+/** deriveLoadout's warnings for upgrades and ammunition that don't go where they're installed (p214, p234–235, p304, p317). */
+function installWarnings(inventory, byId, vehicleProblems, warning) {
+	// An upgrade or ammunition goes only on a weapon its Available For allows (Tables 4.60, 4.62): its kind, and the
+	// qualities it must have or lack, such as a suppressor on a threaded barrel (p304). The weapon's own upgrades count:
+	// a threaded barrel gives it the quality. None goes on an explosive or a launcher (p317).
+	for (const item of inventory) {
+		const hostId = item.type === "upgrade" ? item.installedIn : item.type === "ammunition" ? item.weapon : "";
+		const host = hostId ? byId.get(hostId) : null;
+		if (host?.type !== "weapon") continue;
+		const data = { upgrade: item.name ?? "", weapon: host.name ?? "" };
+		if (item.type === "upgrade" && upgradeBarred(host.weaponCategory, item, host.qualityList)) {
+			warning("spycraft.warnings.upgradeBarred", data);
+			continue;
+		}
+		const fit = weaponFit(item.availableFor, fitWeapon(host));
+		if (!fit || fit.fits) continue;
+		if (fit.reason === "quality" && fit.missing.length) warning("spycraft.warnings.upgradeQuality", { ...data, qualities: fit.missing.join(", ") });
+		else if (fit.reason === "quality") warning("spycraft.warnings.upgradeBarredQuality", { ...data, qualities: fit.barred.join(", ") });
+		else warning("spycraft.warnings.upgradeFit", { ...data, availableFor: item.availableFor });
+	}
+	// Trauma plates go only in the armors Table 4.13 marks for them (p234–235, p288).
+	for (const item of inventory) {
+		if (item.type !== "upgrade" || !isTraumaPlates(item.name)) continue;
+		const host = item.installedIn ? byId.get(item.installedIn) : null;
+		if (host && !host.traumaPlates) warning("spycraft.warnings.traumaPlates", { upgrade: item.name ?? "", armor: host.name ?? "" });
+	}
+	// Each upgrade goes in an item once, unless its entry says otherwise (p214). A second weatherproofing is the
+	// vehicle checks' to report (p299).
+	const twice = new Set(vehicleProblems.misfits.filter((entry) => entry.reason === "twice").map((entry) => restrictedName(upgradeTitle(entry.upgrade))));
+	for (const entry of repeatedUpgrades(inventory)) {
+		if (twice.has(restrictedName(upgradeTitle(entry.upgrade)))) continue;
+		warning("spycraft.warnings.upgradeRepeated", { upgrade: entry.upgrade, host: byId.get(entry.host)?.name ?? "", count: entry.count });
+	}
+	// Each firearm location takes 1 upgrade (Table 4.80, p317).
+	for (const weapon of inventory.filter((item) => item.type === "weapon" && item.locations)) {
+		const placed = inventory.filter((item) => item.type === "upgrade" && item.installedIn === weapon.id).map((item) => item.location ?? "");
+		// An underbarrel launcher mounted on it takes its underbarrel location (p272; M119).
+		const mounted = inventory.filter((item) => item.type === "weapon" && item.mountedOn === weapon.id).length;
+		placed.push(...Array(mounted).fill("underbarrel"));
+		const flexibleUnderbarrel = (weapon.qualityList ?? []).some((quality) => quality.code === "NUL" && /U/i.test(quality.param ?? ""));
+		for (const entry of locationsOverfilled(weapon.locations, placed, { flexibleUnderbarrel })) {
+			warning("spycraft.warnings.upgradeLocation", { weapon: weapon.name ?? "", location: entry.location, used: entry.used, allowed: entry.allowed });
+		}
+	}
+}
+
+/** deriveLoadout's worn armor and protective gear, each with the upgrades installed in it (p286–288). */
+function protectionWorn(inventory, load, warning) {
+	const worn = inventory.filter((item) => ["armor", "upgrade"].includes(item.type) && item.slot && item.worn);
+	for (const slot of ONE_A_SLOT) {
+		if (worn.filter((item) => item.slot === slot).length > 1) warning("spycraft.warnings.wornTwice", { slot });
+	}
+	const piece = (item) => ({
+		type: item.armorType ?? "", dr: item.dr, resistances: item.resistances, defense: item.defense, acp: item.acp,
+		speed: item.speed, helmet: item.slot === "helmet", drOnly: item.drOnly ?? ""
+	});
+	// Personal tailoring fitted to someone else gives them none of its columns (p287; M146).
+	const installed = (host) => inventory.filter((item) => item.type === "upgrade" && !item.slot && item.installedIn === host.id && !item.misfit);
+	// Unbuckled armor protects with ½ its DR as worn, the upgrades built into it included, rounded down (p359). A shield
+	// that struck gives no DR for 1 full round after, though its Defense bonus stays (p287; M146).
+	const asWorn = (item) => {
+		const whole = upgradedPiece(piece(item), installed(item).map(piece));
+		if (item.drLost) return { ...whole, dr: { melee: 0, ranged: 0 } };
+		return item.unbuckled && whole.dr ? { ...whole, dr: unbuckledDr(whole.dr) } : whole;
+	};
+	// Armor made for one wearer can't be worn by anyone else: a hobbyist's plate harness (p286; M146).
+	const misfits = worn.filter((item) => item.type === "armor" && item.misfit);
+	for (const item of misfits) warning("spycraft.warnings.madeForOther", { name: item.name ?? "" });
+	return wornProtection(worn.filter((item) => !misfits.includes(item)).map(asWorn), load);
+}
+
+/** deriveLoadout's best kit of each kind (p215), and which item it is. */
+function bestKits(inventory, byId) {
+	// The best kit of each kind (p215), and which item it is, for a shoddy kit's error range (p405). A worthless one
+	// is no kit at all. A kit that serves as another too counts as both (First Aid Kit III's Surgery Kit I, p216; M145).
+	const kits = {};
+	const kitItems = {};
+	for (const item of inventory) {
+		if (item.type !== "kit" || (item.shoddy ?? 0) >= WORTHLESS) continue;
+		const serves = [{ kit: item.kit, grade: item.grade ?? 1 }, ...(item.alsoKit?.kit ? [item.alsoKit] : [])];
+		for (const { kit, grade = 1 } of serves) {
+			if (!kit) continue;
+			if (grade > (kits[kit] ?? 0) || (grade === kits[kit] && (item.shoddy ?? 0) < (byId.get(kitItems[kit])?.shoddy ?? 0))) {
+				kits[kit] = grade;
+				kitItems[kit] = item.id;
+			}
+		}
+	}
+	return { kits, kitItems };
+}
+
+/** deriveLoadout's gadget housings and the Mechanisms in them, against Table 4.66 (p280). */
+function gadgetHousings(inventory, byId, extraMechanisms, warning) {
+	// Gadget housings and the Mechanisms in them, against Table 4.66 (p280): owned items by id, and
+	// Common Items by name. A Size entered on a Mechanism gives its housing one where none is on
+	// record (a Common Item, armor) and overrules the one printed.
+	const housings = {};
+	for (const item of inventory) {
+		if (item.type !== "mechanism" || !item.housing) continue;
+		const owned = byId.get(item.housing);
+		const key = owned ? owned.id : item.housing;
+		housings[key] ??= { count: 0, size: owned?.size ?? "", commonItem: !owned };
+		housings[key].count++;
+		if (item.housingSize) housings[key].size = item.housingSize;
+	}
+	// Micro-Miniaturized's 1 more in each (p199).
+	for (const entry of Object.values(housings)) entry.max = housingMax(GADGET_HOUSINGS[entry.size]?.mechanisms ?? null, { extraMechanisms });
+	const overfull = Object.values(housings).filter((entry) => entry.max !== null && entry.count > entry.max).length;
+	if (overfull) warning("spycraft.warnings.housingsOver", { count: overfull });
+	const unsized = Object.values(housings).filter((entry) => entry.max === null).length;
+	if (unsized) warning("spycraft.warnings.housingsUnsized", { count: unsized });
+	return housings;
+}
+
 /**
  * @typedef {object} StoredGear  What the agent records by hand.
  * @property {{picks: Record<string, number>, bonusPicks: number, items: number, bonusItems: number}} reserve
@@ -1259,145 +1576,21 @@ export function deriveLoadout({
 	// What an item came with costs nothing of its own, and isn't held to the limits apart from it.
 	const counted = inventory.filter((item) => !item.includedWith || !byId.has(item.includedWith));
 	const picked = counted.filter((item) => item.source === "mission" && !boughtWithUpgrades(item));
-	const unassigned = picked.filter((item) => !item.category).length;
-	if (unassigned) warning("spycraft.warnings.pickCategory", { count: unassigned });
-	const used = {};
-	for (const key of new Set(picked.map((item) => item.category).filter(Boolean))) {
-		used[key] = picksUsed(picked.filter((item) => item.category === key));
-		// Big budget past Caliber V: each pick also brings a Caliber I item of its kind (p408).
-		if (pickCaliber > MAX_PICK_CALIBER) used[key] = bigBudgetPicks(used[key], picksUsed(picked.filter((item) => item.category === key && item.caliber > 1)));
-	}
-	// Shoe string below Caliber I: the picks are lost (p410). A burned agent has no mission gear at all (p442).
-	const picksLost = pickCaliber < 1 || burned || noMissionGear;
-	if (pickCaliber < 1) warning("spycraft.warnings.picksLost");
-	// A personal lieutenant gains no mission gear either (p206).
-	if (burned || noMissionGear) {
-		const held = inventory.filter((item) => MISSION_SOURCES.includes(item.source)).length;
-		if (burned) warning("spycraft.warnings.burned", { count: held });
-		else if (held) warning("spycraft.warnings.lieutenant.gear", { count: held });
-	}
-	const counts = missionPicks({
-		classPicks: picksLost ? {} : classPicks,
-		chaMod: picksLost ? Math.min(0, chaMod) : chaMod,
-		allegiance,
-		used,
-		reserve: stored.reserve.picks,
-		teamPick: stored.teamPick,
-		trades: stored.upgradeTrades,
-		restricted: picksLost ? {} : { picks: restrictions?.picks ?? 0, categories: restrictions?.categories ?? {} }
-	});
-	// Under Long-Term Gear the picks brought are held to their total alone, whatever their categories (p224).
-	const picks = longTerm ? {
-		...counts,
-		categories: counts.categories.map((category) => ({ ...category, over: 0 })),
-		over: counts.total.spent > counts.total.allowed
-	} : counts;
-	if (picks.over) warning("spycraft.warnings.picksOver", { allowed: picks.total.allowed });
-	if (picks.restricted.taken) warning("spycraft.warnings.picksRestricted", { count: picks.restricted.taken });
-	// Only the weapons or Mechanisms the GC allowed may be taken on the mission, however they came (p439).
-	const outside = (type, names) => (names ? inventory.filter((item) => MISSION_SOURCES.includes(item.source) && item.type === type
-		&& !names.includes(restrictedName(item.name))).map((item) => item.id) : []);
-	const restricted = [...outside("weapon", restrictions?.weapons ?? null), ...outside("mechanism", restrictions?.gadgets ?? null)];
-	if (restricted.length) warning("spycraft.warnings.restrictedOptions", { count: restricted.length });
-	// Split picks come only from the tables that list them, and trading down only where there are upgrades (p214, p228).
-	// The three-way split is Table 4.10's alone, so only Mechanisms come from it (p231).
-	const wrongMode = picked.filter((item) => (item.mode === "split" && !SPLIT_PICK_CATEGORIES.includes(item.category))
-		|| (item.mode === "split3" && (item.category !== TRIPLE_SPLIT.category || item.type !== "mechanism"))
-		|| (item.mode === "down" && !UPGRADE_CATEGORIES.includes(item.category))).length;
-	if (wrongMode) warning("spycraft.warnings.pickModeCategory", { count: wrongMode });
+	const picks = missionPickCounts({ inventory, picked, classPicks, chaMod, allegiance, stored, pickCaliber, burned, noMissionGear, restrictions, longTerm }, warning);
+	const restricted = restrictedGear(inventory, picked, restrictions, warning);
 
-	// Mission gear can't be above the mission's Caliber, or 1 above it for the team pick (p221); an
-	// item from a split pick or one traded down sits lower still (p214, p228).
-	// Gear picked before the Caliber fell stays (p223): its limit is the mission's highest Caliber. Gear picked since
-	// reaches only the Caliber now.
-	const pickedSinceFall = (item) => caliberFellAt > 0 && (Number(item.pickedAt) || 0) > caliberFellAt;
-	const baseLimit = (item) => (pickedSinceFall(item) ? missionCaliber : Math.max(missionCaliber, peakCaliber));
-	const caliberLimit = (item) => (item.source === "team" ? teamPickCaliber(baseLimit(item))
-		: pickModeCaliber(item.source === "mission" ? item.mode ?? "" : "", baseLimit(item)));
-	// The mission bundle is the GC's to fill with any gear pick (p431), so neither limit reaches it.
-	// Nor is gear an agent owns under Long-Term Gear, whose count of picks is its only limit (p224).
-	// An item only Reputation or Net Worth buys sits past the Calibers, at a cost of its own (p227): bought that way,
-	// neither limit reaches it.
-	const boughtOutright = (item) => Boolean(item.reputationOnly) && item.source === "reputation";
-	const heldToLimits = (item) => !longTerm && LIMITED_SOURCES.includes(item.source) && item.source !== "bundle" && !boughtOutright(item);
-	const over = counted.filter((item) => heldToLimits(item) && item.caliber > caliberLimit(item));
-	const tooHigh = over.map((item) => item.id);
-	if (tooHigh.length) warning("spycraft.warnings.caliberOver", { count: tooHigh.length, caliber: Math.min(...over.map(baseLimit)) });
-	// Picks taken a Caliber higher only as the feats and abilities allow, and none at Caliber V, where they give
-	// upgrades instead (p39, p52, p74, p80).
+	// Picks taken a Caliber higher give upgrades instead at Caliber V (p39, p52, p74, p80).
 	const caliberV = missionCaliber >= MAX_PICK_CALIBER;
-	const raised = raisedPicksOver(picked.filter((item) => item.mode === "up").map((item) => item.category), caliberV ? [] : featPicks?.caliberUp);
-	if (raised) warning("spycraft.warnings.raisedPicksOver", { count: raised });
-	// Nor above what the Faction's Tools make available in its category (p221).
-	const outsideTools = toolLimits ? counted.filter((item) => heldToLimits(item) && item.category
-		&& item.caliber > toolLimit(toolLimits, item.category)).map((item) => item.id) : [];
-	if (outsideTools.length) warning("spycraft.warnings.toolsOver", { count: outsideTools.length });
-	tooHigh.push(...outsideTools.filter((id) => !tooHigh.includes(id)));
-	// What only Reputation or Net Worth buys can't come from a pick, a Request, an origin, Possessions or Lifestyle
-	// (p227). The GC's bundle may hold anything (p431), and under Long-Term Gear what was bought is kept and brought (p224).
-	const standingOnly = longTerm ? [] : counted.filter((item) => item.reputationOnly && item.source && !["reputation", "bundle", KEPT_SOURCE].includes(item.source));
-	if (standingOnly.length) {
-		warning("spycraft.warnings.standingOnly", { count: standingOnly.length, names: standingOnly.map((item) => item.name ?? "").filter(Boolean).join(", ") });
-	}
+	const tooHigh = caliberProblems({ counted, picked, missionCaliber, peakCaliber, caliberFellAt, caliberV, toolLimits, featPicks, longTerm }, warning);
 
 	// Possessions (p219).
 	const personal = counted.filter((item) => item.source === "possession");
 	const fitted = fitPossessions(withFavoredGear(possessionPicks(possessions), featPicks), personal.map(possessionFit));
 	if (fitted.unplaced) warning("spycraft.warnings.possessionsOver", { count: fitted.unplaced });
 
-	// The personal vehicles Lifestyle gives (Table 4.1, p218): only vehicles, none above its Caliber.
-	let vehicles = null;
-	if (lifestyle !== null) {
-		const limit = personalVehicles(lifestyle);
-		const held = counted.filter((item) => item.source === "lifestyle");
-		// The options taken from lower Lifestyles can't be identical (Table 4.1 *), so each vehicle needs a Caliber of
-		// its own among those on offer.
-		const owned = held.filter((item) => item.type === "vehicle").map((item) => item.caliber);
-		const places = limit.calibers.map((caliber) => ({ count: 1, caliber }));
-		const { unplaced } = fitPossessions(places, owned);
-		const over = held.length - (owned.length - unplaced);
-		// `room` is the best Caliber one more vehicle could have: 0 once every place is taken. What picks a vehicle reads
-		// it (the builder's gear step), since the places left aren't all of the best Caliber.
-		const room = unplaced ? 0 : possessionRoom(places, owned);
-		vehicles = { allowed: limit.count, caliber: limit.caliber, calibers: limit.calibers, held: held.length, over, room };
-		if (over) warning("spycraft.warnings.lifestyleVehicleOver", { count: over, allowed: limit.count, caliber: limit.caliber });
-	}
+	const vehicles = lifestyleVehicles(counted, lifestyle, warning);
 
-	// What upgrades pay for (p214, p301, p322): upgrades and vehicle weapons, in the item they're
-	// installed in; ammunition's extra stockpiles, in the weapon they're for; and turning a weapon's
-	// first stockpile into other ammunition, in that weapon. Ammunition paid in Common Items takes
-	// this mission's Common Items instead.
-	const charges = [];
-	let ammoItems = 0;
-	// What came with another item costs nothing of its own here either: a motorcycle's racing helmet takes no upgrade.
-	for (const item of counted) {
-		if (item.type === "ammunition") {
-			// A vehicle weapon's reloads with no listed cost are 1 upgrade a stockpile (Table 4.29 *, p251; M119).
-			const vehicleWeapon = byId.get(item.weapon ?? "")?.weaponCategory === "vehicle";
-			const price = (stockpiles, conversions) => ammunitionCost({
-				cost: item.ammoCost ?? { upgrades: null, commonItems: null }, stockpiles, conversions,
-				firstStockpile: Boolean(item.firstStockpile), paidWith: item.paidWith, fallback: vehicleWeapon ? VEHICLE_RELOAD.upgrades : 0
-			});
-			const extra = price(item.stockpiles ?? 0, 0);
-			ammoItems += extra.commonItems;
-			if (extra.upgrades) charges.push({ host: item.weapon ?? "", category: item.category, cost: extra.upgrades });
-			for (const weapon of inventory.filter((other) => other.type === "weapon" && other.stockpileAmmo === item.id)) {
-				const conversion = price(0, 1);
-				ammoItems += conversion.commonItems;
-				if (conversion.upgrades) charges.push({ host: weapon.id, category: item.category, cost: conversion.upgrades });
-			}
-		} else if (boughtWithUpgrades(item) && item.cost) {
-			// A Tuxedo liner takes personal tailoring at half cost (p287).
-			const host = item.installedIn ? byId.get(item.installedIn) : null;
-			charges.push({ host: item.installedIn ?? "", category: item.category, cost: item.type === "upgrade" ? installedCost(item, host) : item.cost });
-		}
-		// A tractor-trailer's sleeper cab and each trailer it tows take 1 of its upgrades (Table 4.19 *, p240).
-		if (item.type === "vehicle" && item.optionUpgrades > 0) charges.push({ host: item.id, category: item.category, cost: item.optionUpgrades });
-		// A melee weapon scaled for a Large character costs 1 more upgrade (p302).
-		if (item.type === "weapon" && item.scale === "large") charges.push({ host: item.id, category: item.category, cost: LARGE_SCALE_UPGRADES });
-		// A dart gun whose poison was made Caliber II spends its upgrade on it (p257, p265; M145).
-		if (item.type === "weapon" && item.poisonUpgrades > 0) charges.push({ host: item.id, category: item.category, cost: item.poisonUpgrades });
-	}
+	const { charges, ammoItems } = upgradeCharges(counted, inventory, byId);
 
 	// Common Items and the Reserve (p219–221). Under Long-Term Gear there are no Gear checks, so every Common Item is
 	// gained in the Intel Phase (p224): those a Caliber rise gives are chosen then and there, as this mission's.
@@ -1418,161 +1611,20 @@ export function deriveLoadout({
 		- Math.min(stored.reserve.items, extraItems);
 	if (held > limit) warning("spycraft.warnings.reserveOver", { limit });
 
-	// Upgrades (p214): an item's own upgrades, and those a pick traded down brings with it, go
-	// only on that item. Picks traded for upgrades give 2 × Caliber of the category's, for
-	// anything in it: whatever an item's own don't cover, and upgrades not installed yet.
-	// Armor and protective gear traded down always brings 2 (Table 4.13, p234–235). A miniature gear pick takes up to 3
-	// more for each Upgraded Mechanism in its Housing (p281; M122).
-	const ownUpgrades = (item) => (item.upgrades ?? 0) + (item.gadgetUpgrades ?? 0)
-		+ (item.source === "mission" && item.mode === "down" ? tradeDownUpgrades(missionCaliber, item.type) : 0);
-	const itemUpgrades = {};
-	const pooled = {};
-	for (const { host, category, cost } of charges) {
-		const target = byId.get(host);
-		if (!target) {
-			pooled[category] = (pooled[category] ?? 0) + cost;
-			continue;
-		}
-		itemUpgrades[host] ??= { allowed: ownUpgrades(target), used: 0, category };
-		itemUpgrades[host].used += cost;
-	}
-	for (const item of inventory) {
-		if (!itemUpgrades[item.id] && ownUpgrades(item) && !boughtWithUpgrades(item)) {
-			itemUpgrades[item.id] = { allowed: ownUpgrades(item), used: 0, category: item.category };
-		}
-	}
-	for (const entry of Object.values(itemUpgrades)) {
-		const beyond = Math.max(0, entry.used - entry.allowed);
-		if (beyond) pooled[entry.category] = (pooled[entry.category] ?? 0) + beyond;
-	}
-	// At Caliber V, a pick a feat would raise gives the starting action dice in upgrades instead (p39, p52, p74).
-	const bonusUpgrades = caliberV ? raisedPickUpgrades(featPicks?.caliberUp, startingDice) : { categories: {}, any: 0 };
-	const upgrades = Object.fromEntries(UPGRADE_CATEGORIES.map((key) => {
-		const traded = (stored.upgradeTrades[key] ?? 0) * upgradesPerPick(missionCaliber);
-		const bonus = bonusUpgrades.categories[key] ?? 0;
-		const entries = Object.values(itemUpgrades).filter((entry) => entry.category === key);
-		const own = entries.reduce((sum, entry) => sum + entry.allowed, 0);
-		const used = entries.reduce((sum, entry) => sum + entry.used, 0)
-			+ charges.filter((charge) => charge.category === key && !byId.has(charge.host)).reduce((sum, charge) => sum + charge.cost, 0);
-		return [key, { allowed: own + traded + bonus, used, traded, bonus, over: (pooled[key] ?? 0) > traded + bonus }];
-	}));
-	// Those for any category (Gear Prep) cover what's over in all of them together.
-	const short = Object.entries(upgrades).reduce((sum, [key, entry]) => sum + Math.max(0, (pooled[key] ?? 0) - entry.traded - entry.bonus), 0);
-	if (bonusUpgrades.any && short <= bonusUpgrades.any) for (const entry of Object.values(upgrades)) entry.over = false;
-	for (const entry of Object.values(itemUpgrades)) {
-		entry.over = entry.used > entry.allowed && Boolean(upgrades[entry.category]?.over ?? true);
-		delete entry.category;
-	}
-	const overUpgrades = Object.entries(upgrades).filter(([, entry]) => entry.over).map(([key]) => key);
-	if (overUpgrades.length) warning("spycraft.warnings.upgradesOver", { categories: overUpgrades.join(", ") });
-	// An upgrade or ammunition goes only on a weapon its Available For allows (Tables 4.60, 4.62): its kind, and the
-	// qualities it must have or lack, such as a suppressor on a threaded barrel (p304). The weapon's own upgrades count:
-	// a threaded barrel gives it the quality. None goes on an explosive or a launcher (p317).
-	for (const item of inventory) {
-		const hostId = item.type === "upgrade" ? item.installedIn : item.type === "ammunition" ? item.weapon : "";
-		const host = hostId ? byId.get(hostId) : null;
-		if (host?.type !== "weapon") continue;
-		const data = { upgrade: item.name ?? "", weapon: host.name ?? "" };
-		if (item.type === "upgrade" && upgradeBarred(host.weaponCategory, item, host.qualityList)) {
-			warning("spycraft.warnings.upgradeBarred", data);
-			continue;
-		}
-		const fit = weaponFit(item.availableFor, fitWeapon(host));
-		if (!fit || fit.fits) continue;
-		if (fit.reason === "quality" && fit.missing.length) warning("spycraft.warnings.upgradeQuality", { ...data, qualities: fit.missing.join(", ") });
-		else if (fit.reason === "quality") warning("spycraft.warnings.upgradeBarredQuality", { ...data, qualities: fit.barred.join(", ") });
-		else warning("spycraft.warnings.upgradeFit", { ...data, availableFor: item.availableFor });
-	}
-	// Trauma plates go only in the armors Table 4.13 marks for them (p234–235, p288).
-	for (const item of inventory) {
-		if (item.type !== "upgrade" || !isTraumaPlates(item.name)) continue;
-		const host = item.installedIn ? byId.get(item.installedIn) : null;
-		if (host && !host.traumaPlates) warning("spycraft.warnings.traumaPlates", { upgrade: item.name ?? "", armor: host.name ?? "" });
-	}
-	// Each upgrade goes in an item once, unless its entry says otherwise (p214). A second weatherproofing is the
-	// vehicle checks' to report (p299).
+	const { upgrades, itemUpgrades } = upgradeBudgets({ charges, inventory, byId, missionCaliber, caliberV, featPicks, startingDice, stored }, warning);
 	const vehicleProblems = vehicleGearProblems(inventory);
-	const twice = new Set(vehicleProblems.misfits.filter((entry) => entry.reason === "twice").map((entry) => restrictedName(upgradeTitle(entry.upgrade))));
-	for (const entry of repeatedUpgrades(inventory)) {
-		if (twice.has(restrictedName(upgradeTitle(entry.upgrade)))) continue;
-		warning("spycraft.warnings.upgradeRepeated", { upgrade: entry.upgrade, host: byId.get(entry.host)?.name ?? "", count: entry.count });
-	}
-	// Each firearm location takes 1 upgrade (Table 4.80, p317).
-	for (const weapon of inventory.filter((item) => item.type === "weapon" && item.locations)) {
-		const placed = inventory.filter((item) => item.type === "upgrade" && item.installedIn === weapon.id).map((item) => item.location ?? "");
-		// An underbarrel launcher mounted on it takes its underbarrel location (p272; M119).
-		const mounted = inventory.filter((item) => item.type === "weapon" && item.mountedOn === weapon.id).length;
-		placed.push(...Array(mounted).fill("underbarrel"));
-		const flexibleUnderbarrel = (weapon.qualityList ?? []).some((quality) => quality.code === "NUL" && /U/i.test(quality.param ?? ""));
-		for (const entry of locationsOverfilled(weapon.locations, placed, { flexibleUnderbarrel })) {
-			warning("spycraft.warnings.upgradeLocation", { weapon: weapon.name ?? "", location: entry.location, used: entry.used, allowed: entry.allowed });
-		}
-	}
+	installWarnings(inventory, byId, vehicleProblems, warning);
 
 	// Weight and load (p219–220). Vehicles and kits that stay put aren't carried. Underwater, a worn diving hardsuit counts
 	// only 8 lbs. (p286).
 	const weight = Math.round(inventory.reduce((sum, item) => sum + (item.carried ? loadWeightOf(item, underwater) ?? 0 : 0), 0) * 10) / 10;
 	const load = loadFor(strength, weight, size);
 
-	// Worn armor and protective gear, Table 4.14's included, each with the
-	// upgrades installed in it (p286–288).
-	const worn = inventory.filter((item) => ["armor", "upgrade"].includes(item.type) && item.slot && item.worn);
-	for (const slot of ONE_A_SLOT) {
-		if (worn.filter((item) => item.slot === slot).length > 1) warning("spycraft.warnings.wornTwice", { slot });
-	}
-	const piece = (item) => ({
-		type: item.armorType ?? "", dr: item.dr, resistances: item.resistances, defense: item.defense, acp: item.acp,
-		speed: item.speed, helmet: item.slot === "helmet", drOnly: item.drOnly ?? ""
-	});
-	// Personal tailoring fitted to someone else gives them none of its columns (p287; M146).
-	const installed = (host) => inventory.filter((item) => item.type === "upgrade" && !item.slot && item.installedIn === host.id && !item.misfit);
-	// Unbuckled armor protects with ½ its DR as worn, the upgrades built into it included, rounded down (p359). A shield
-	// that struck gives no DR for 1 full round after, though its Defense bonus stays (p287; M146).
-	const asWorn = (item) => {
-		const whole = upgradedPiece(piece(item), installed(item).map(piece));
-		if (item.drLost) return { ...whole, dr: { melee: 0, ranged: 0 } };
-		return item.unbuckled && whole.dr ? { ...whole, dr: unbuckledDr(whole.dr) } : whole;
-	};
-	// Armor made for one wearer can't be worn by anyone else: a hobbyist's plate harness (p286; M146).
-	const misfits = worn.filter((item) => item.type === "armor" && item.misfit);
-	for (const item of misfits) warning("spycraft.warnings.madeForOther", { name: item.name ?? "" });
-	const protection = wornProtection(worn.filter((item) => !misfits.includes(item)).map(asWorn), load);
+	const protection = protectionWorn(inventory, load, warning);
 	if (load !== "light") warning("spycraft.warnings.encumbered", { load });
 
-	// The best kit of each kind (p215), and which item it is, for a shoddy kit's error range (p405). A worthless one
-	// is no kit at all. A kit that serves as another too counts as both (First Aid Kit III's Surgery Kit I, p216; M145).
-	const kits = {};
-	const kitItems = {};
-	for (const item of inventory) {
-		if (item.type !== "kit" || (item.shoddy ?? 0) >= WORTHLESS) continue;
-		const serves = [{ kit: item.kit, grade: item.grade ?? 1 }, ...(item.alsoKit?.kit ? [item.alsoKit] : [])];
-		for (const { kit, grade = 1 } of serves) {
-			if (!kit) continue;
-			if (grade > (kits[kit] ?? 0) || (grade === kits[kit] && (item.shoddy ?? 0) < (byId.get(kitItems[kit])?.shoddy ?? 0))) {
-				kits[kit] = grade;
-				kitItems[kit] = item.id;
-			}
-		}
-	}
-
-	// Gadget housings and the Mechanisms in them, against Table 4.66 (p280): owned items by id, and
-	// Common Items by name. A Size entered on a Mechanism gives its housing one where none is on
-	// record (a Common Item, armor) and overrules the one printed.
-	const housings = {};
-	for (const item of inventory) {
-		if (item.type !== "mechanism" || !item.housing) continue;
-		const owned = byId.get(item.housing);
-		const key = owned ? owned.id : item.housing;
-		housings[key] ??= { count: 0, size: owned?.size ?? "", commonItem: !owned };
-		housings[key].count++;
-		if (item.housingSize) housings[key].size = item.housingSize;
-	}
-	// Micro-Miniaturized's 1 more in each (p199).
-	for (const entry of Object.values(housings)) entry.max = housingMax(GADGET_HOUSINGS[entry.size]?.mechanisms ?? null, { extraMechanisms });
-	const overfull = Object.values(housings).filter((entry) => entry.max !== null && entry.count > entry.max).length;
-	if (overfull) warning("spycraft.warnings.housingsOver", { count: overfull });
-	const unsized = Object.values(housings).filter((entry) => entry.max === null).length;
-	if (unsized) warning("spycraft.warnings.housingsUnsized", { count: unsized });
+	const { kits, kitItems } = bestKits(inventory, byId);
+	const housings = gadgetHousings(inventory, byId, extraMechanisms, warning);
 
 	// Vehicles (p283, p295–299): weapons past their mounts, upgrades that can't go in, hidden turrets out of a vehicle.
 	for (const entry of vehicleProblems.mounts) warning(`spycraft.warnings.vehicleMounts.${entry.reason}`, entry);
