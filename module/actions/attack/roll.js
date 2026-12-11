@@ -202,52 +202,22 @@ function clubReach(actor, target, situationOf) {
 	return { targeted: true, inReach: inReach(situation.distance ?? 0, situation, { reach, melee: true }) };
 }
 
-/**
- * Ask for, roll and post an attack.
- * @param {Actor} actor
- * @param {object} [options]
- * @param {string|null} [options.weapon] An owned weapon's id; null for unarmed.
- * @param {"attack"|"subdue"|"disarm"|null} [options.command] A trained animal's command (p448–453): subdue turns its
- *   damage to subdual, and disarm makes a Disarm action, an opposed check with no DC and 2 more error range (p358).
- * @param {{action?: string, trick?: string, finalFrom?: string, suppressed?: boolean, penalty?: number, penaltyName?: string}|null} [options.preset]
- *   Choices to open the dialog with, such as the final attack a move through suppressive fire draws; `suppressed` when
- *   the target has been suppressed already (module/actions/suppression.js); `penalty` what the final attack takes
- *   (a critical Trip's −4, p363; module/actions/maneuvers.js); `trick` a feat's trick whose move came first
- *   (module/actions/style-moves.js); `coupPinned` the grapple trick's ref that allows a Coup de Grace on an opponent pinned,
- *   with `time` its action's (Death Grip, Back Breaker, p190–191; M110).
- * @param {{contest: object, action: "disarm"|"disarmResist", modifiers: object[], free?: boolean}|null} [options.opposed]
- *   One side's check of an opposed Disarm, linked to its contest card (module/actions/disarm.js, p358): no target or DC,
- *   each side's bonuses for two hands and Size, and no action charged when `free`.
- * @param {{triggers: string[], directional: boolean, kit: boolean}|null} [options.charge] Setting an explosive
- *   (module/actions/explosives.js, p314): a 1-minute check against no target, −4 without a demolitions kit.
- * @param {boolean} [options.gadget=false] A gadget weapon's attack whose Mechanism's use is already spent
- *   (module/actions/gadgets.js).
- * @param {boolean} [options.quick=false] Roll the dialog's defaults without showing it: a Shift-click, a readout row, a
- *   hotbar macro or a keybinding (M153).
- * @param {{token: Token, actor: Actor}[]|null} [options.targets] Who the attack is aimed at, in place of this user's
- *   targets: a group attack's member's own (M154).
- * @param {Token|null} [options.from] The token attacking, in place of the actor's first: a group attack's member.
- * @param {{id: string}|null} [options.group] The group attack the card belongs to (module/actions/crowd.js), kept on the
- *   card as `crowd`: a group check's cards use `group` for their own link.
- * @returns {Promise<ChatMessage|null>}
- */
-export async function rollAttack(actor, {
-	weapon: weaponId = null, command = null, preset = null, opposed = null, charge = null, gadget = false, quick = false, targets: aimedAt = null,
-	from: attackingToken = null, group = null
-} = {}) {
-	if (!actor.isOwner) return warn("spycraft.dice.notOwner", { name: actor.name });
+/** rollAttack's first step: the gates every attack passes, the weapon as it's fired, its target and where it's aimed. */
+async function attackWeapon(state) {
+	const { actor, weaponId, attackingToken, preset, opposed, charge, command, quick, gadget, aimedAt } = state;
+	if (!actor.isOwner) return { result: warn("spycraft.dice.notOwner", { name: actor.name }) };
 	noteNoGm();
 	// The gate every action passes (M150): dazed, stunned and unconscious characters take no actions (p342–344), a
 	// paralyzed one, or a terrified one with nowhere to run on the map, makes no attack at all (p344,
 	// module/actions/map-reading.js), and one in a stand off takes only free actions (p361). An attack may come off the
 	// character's turn (a readied action, a final attack), so the turn isn't asked.
 	const cornered = isCornered(actor);
-	if (!mayTakeAction(actor, null, { turn: false, cornered })) return null;
+	if (!mayTakeAction(actor, null, { turn: false, cornered })) return { result: null };
 	const owned = weaponId ? actor.items.get(weaponId) : null;
 	// A favored weapon set aside for the mission is out of reach (Favored Gear, p199; M92; the gear data model's setAside).
 	if (owned?.system.setAside) {
 		warn("spycraft.ownGear.asideRefused", { name: owned.name });
-		return null;
+		return { result: null };
 	}
 	const from = attackingToken ?? actorToken(actor)?.object;
 	// What the map and the round say of a target, worked out once for it, for the club question and the dialog both.
@@ -259,11 +229,11 @@ export async function rollAttack(actor, {
 	};
 	// A worn shield strikes as a melee weapon of its own (p287; M146).
 	const bash = isShield(owned);
-	if (bash && !owned.system.worn) return warn("spycraft.shieldBash.notWorn", { shield: owned.name });
+	if (bash && !owned.system.worn) return { result: warn("spycraft.shieldBash.notWorn", { shield: owned.name }) };
 	// This… is my Boom Stick!: a readied shotgun may club an opponent in reach, as a heavy club (p185; M90).
 	const way = owned && !bash && !preset && !opposed && !charge && !command && !quick
 		? await fireOrClub(actor, owned, () => clubReach(actor, currentTargets()[0] ?? null, situationOf)) : "fire";
-	if (!way) return null;
+	if (!way) return { result: null };
 	const weapon = bash ? shieldStandIn(actor, owned) : way === "club" ? clubStandIn(actor, owned) : owned;
 	const system = weapon?.system;
 	const category = system?.category ?? "unarmed";
@@ -272,12 +242,12 @@ export async function rollAttack(actor, {
 	// An explosive is set rather than attacked with (p314).
 	if (category === "explosive" && !charge) {
 		const { setCharge } = await import("../explosives.js");
-		return setCharge(actor, weapon, rollAttack);
+		return { result: setCharge(actor, weapon, rollAttack) };
 	}
 	// A gadget's Attack Mechanism spends its use first, and a blast destroys the gadget after (p281).
 	if (category === "gadget" && !gadget) {
 		const { fireGadgetWeapon } = await import("../gadgets.js");
-		return fireGadgetWeapon(actor, weapon, rollAttack);
+		return { result: fireGadgetWeapon(actor, weapon, rollAttack) };
 	}
 	const modes = system?.fireModes ?? [];
 	// The round loaded may print its own error/threat and qualities, and has rules of its own (p322–323).
@@ -290,9 +260,9 @@ export async function rollAttack(actor, {
 	const indirectCapable = Boolean(outOfSight);
 	// A mortar has no direct fire to choose (p302, p316).
 	const indirectOnly = indirectCapable && (!sighted.allowed || firesOnlyIndirect(category));
-	if (!allowed) return warn("spycraft.attack.trainedOnly", { weapon: weapon.name });
+	if (!allowed) return { result: warn("spycraft.attack.trainedOnly", { weapon: weapon.name }) };
 	// An underbarrel launcher fires only mounted on its rifle, or alone with its detachable stock fitted (p272, p312; M119).
-	if (system?.mayFire === false) return warn("spycraft.attack.underbarrelOnly", { weapon: weapon.name });
+	if (system?.mayFire === false) return { result: warn("spycraft.attack.underbarrelOnly", { weapon: weapon.name }) };
 	// The round loaded may print its own error and threat ranges (p322–323); the error range's sources the weapon always
 	// brings come with them.
 	const ranges = weaponRanges(actor, weapon, profile);
@@ -339,35 +309,46 @@ export async function rollAttack(actor, {
 	const untargeted = Boolean(opposed || charge);
 	// A cruise missile in flight shot at from its note: Defense 20, and no one on the map is the target (p300; M146).
 	const missile = preset?.missile ? missileInFlight(preset.missile) : null;
-	if (preset?.missile && !missile) return warn("spycraft.attack.missileGone");
+	if (preset?.missile && !missile) return { result: warn("spycraft.attack.missileGone") };
 	const targets = untargeted || missile ? [] : aimedAt ?? currentTargets();
 	const target = targets[0] ?? null;
 	// Caltrops attack a square, never a character (p307): with someone targeted, the user clears the target first.
-	if (target && earlyEffects("standardAttack").squareOnly) return warn("spycraft.weaponHandling.squareOnly", { weapon: weapon.name });
+	if (target && earlyEffects("standardAttack").squareOnly) return { result: warn("spycraft.weaponHandling.squareOnly", { weapon: weapon.name }) };
 	// The features' steps before the dialog (module/actions/attack-steps.js): a duckbill's misfire, Gladiators' Stand Off.
 	// The same context goes to each later point, with more in it by then.
 	const stepContext = { actor, weapon, target, profile, untargeted };
 	const opened = await runAttackSteps("open", stepContext);
-	if (opened) return opened.result;
+	if (opened) return { result: opened.result };
 	// A target this attacker may not attack for a while: Terminally Harmless fooled them (p76; M86), or they Clobbered it
 	// this round (p178; M90). The GC may still allow it.
-	if (attackBarred(actor, target)) return null;
+	if (attackBarred(actor, target)) return { result: null };
 	// A self-guided weapon must lock on first and can't take on anything smaller than Large (p302).
 	const guidance = weapon ? selfGuidance(qualityList) : null;
 	if (tooSmallToGuide(guidance, target?.actor)) {
 		warn("spycraft.attack.selfGuidedTooSmall", { name: target.token.name });
-		if (!game.user.isGM) return null;
+		if (!game.user.isGM) return { result: null };
 	}
 	// Radar can't pick a ground vehicle out of the clutter, and only sonar finds anything by sonar (p293).
 	if (guidedBlind(guidance, target?.actor)) {
 		warn("spycraft.attack.guidanceBlind", { name: target.token.name });
-		if (!game.user.isGM) return null;
+		if (!game.user.isGM) return { result: null };
 	}
 	const lock = guidance && target ? findLock(actor, weapon, target.actor) : null;
 	// An area attack with no one targeted is thrown or fired at a spot on the map, aimed before the check;
 	// that gives its distance, and where a hit goes off or a miss deviates from (p331, p345, p348).
 	const areaDamage = !target && !untargeted && !missile && weapon ? standardDamage(actor, weapon) : null;
 	const aimSpot = areaDamage?.area?.kind ? await aimArea(weapon.name, areaDamage.area, areaDamage.formula) : null;
+	return { cornered, owned, from, situationOf, bash, way, weapon, system, category, kind, modes, profile, effects,
+		qualityList, has, sighted, outOfSight, indirectCapable, indirectOnly, ranges, ammo, loaded, weaponContext, roller,
+		dialogRules, lentEarly, earlyEffects, volleyLimit, squareLimit, untargeted, missile, targets, target, stepContext,
+		guidance, lock, aimSpot };
+}
+
+/** rollAttack's second step: what the dialog may offer of the weapon and target, the actions, tricks, boxes and tradeoffs. */
+async function attackOffers(state) {
+	const { situationOf, target, aimSpot, from, qualityList, sighted, kind, actor, opposed, command, charge, dialogRules,
+		earlyEffects, weapon, system, modes, volleyLimit, squareLimit, loaded, preset, targets, roller, weaponContext,
+		indirectCapable, category, outOfSight, has, indirectOnly, effects } = state;
 	// What the map and the round already say, for the dialog to start from; the player may change any of it.
 	const situation = situationOf(target);
 	const aimFeet = aimSpot ? distanceBetween(from, aimSpot) : null;
@@ -514,6 +495,18 @@ export async function rollAttack(actor, {
 		hint.textContent = line;
 		hint.hidden = !line;
 	};
+	return { situation, aimFeet, distance, aimed, chase, reach, melee, flanks, unaware, armor, firearm, fixedAction,
+		coupTricks, featTricks, grappleWith, trickToGrapple, actions, tricks, trickActions, strength, chain, gapAt,
+		attackContext, featToggles, coverTargets, tradeoffs, adjustedMorale, fluidFor, showCost };
+}
+
+/** rollAttack's third step: the attack dialog, with what the map and the round already say. */
+async function askAttack(state) {
+	const { target, flanks, actor, weapon, missile, aimSpot, aimFeet, distance, chase, kind, system, has, sighted,
+		actions, tricks, featTricks, trickActions, armor, indirectCapable, guidance, lock, adjustedMorale, indirectOnly,
+		outOfSight, ammo, profile, volleyLimit, firearm, squareLimit, chain, opposed, charge, preset, fixedAction, effects,
+		aimed, situation, unaware, coverTargets, featToggles, tradeoffs, untargeted, quick, trickToGrapple, showCost, way,
+		bash, from, roller, dialogRules } = state;
 	const form = await formDialog("attack", {
 		// Sneak attack dice the feats give, for a target that's flanked or can't defend itself (p341). An ambush's in the
 		// surprise round it opened, against anyone, are a rule's (sneakDice, module/actions/ambush.js, p170).
@@ -646,24 +639,33 @@ export async function rollAttack(actor, {
 			});
 		}
 	});
-	if (!form) return null;
+	if (!form) return { result: null };
+	return { form };
+}
 
+/** rollAttack's fourth step: the dialog's choices read and held to the rules, and the actions that make no attack check of their own. */
+async function attackChosen(state) {
+	const { indirectOnly, indirectCapable, form, outOfSight, sighted, weapon, guidance, target, actions, actor, cornered,
+		untargeted, command, profile, system, tradeoffs, featTricks, tricks, stepContext, targets, from, situationOf, reach,
+		melee, earlyEffects, distance, situation, category, effects, ammo, grappleWith, kind, preset, coupTricks, chain,
+		squareLimit, volleyLimit } = state;
+	let { opposed } = state;
 	// An indirect fire attack targets a square; relayed by a forward observer, it's capped at their Tactics result (p302).
 	const indirect = indirectOnly || (indirectCapable && Boolean(form.indirect));
 	const basics = indirect ? outOfSight : sighted;
-	if (!basics.allowed) return warn("spycraft.attack.trainedOnly", { weapon: weapon.name });
+	if (!basics.allowed) return { result: warn("spycraft.attack.trainedOnly", { weapon: weapon.name }) };
 	const observer = forwardObserver(indirect ? num(form.observer) : 0);
 	// A lock-on check fires nothing; a shot without a lock takes −20 (p302).
 	const lockCheck = Boolean(guidance && form.lockOn && target);
 	const guide = guidance ? SELF_GUIDANCE[guidance] : null;
-	if (!observer.allowed) return warn("spycraft.attack.observerFailed");
+	if (!observer.allowed) return { result: warn("spycraft.attack.observerFailed") };
 	const action = actions.includes(form.action) ? form.action : "standardAttack";
 	// A held character may only try to break free; a bound one can still kick (p342, p344, p360).
 	const limited = attackBlock(actor.system.conditionEffects, action, { cornered });
-	if (limited) return warn(`spycraft.combat.${limited}`, { name: actor.name });
+	if (limited) return { result: warn(`spycraft.combat.${limited}`, { name: actor.name }) };
 	// A nauseated character makes 1 final attack a round (p344).
 	const finalSpent = finalAttackBlock(actor, action);
-	if (finalSpent) return warn(finalSpent.key, finalSpent.data);
+	if (finalSpent) return { result: warn(finalSpent.key, finalSpent.data) };
 	// An enraged character attacks the nearest opponent with lethal damage, taking no option that costs the attack
 	// (p343). A player is stopped; the GC is told, and may go on.
 	const rage = rageBlock(actor, {
@@ -674,10 +676,10 @@ export async function rollAttack(actor, {
 	});
 	if (rage) {
 		warn(rage.key, rage.data);
-		if (!game.user.isGM) return null;
+		if (!game.user.isGM) return { result: null };
 	}
 	// A taunted character must attack the taunter (p363; M142).
-	if (!tauntAllows(actor, { attack: true, target: untargeted ? null : target?.actor ?? null })) return null;
+	if (!tauntAllows(actor, { attack: true, target: untargeted ? null : target?.actor ?? null })) return { result: null };
 	const featTrick = featTricks.find((rule) => rule.key === form.trick && trickActionsOf(rule).includes(action)) ?? null;
 	const trick = (action === "standardAttack" && tricks.includes(form.trick)) || featTrick ? form.trick : "none";
 	const mode = fireMode(action, trick);
@@ -685,14 +687,14 @@ export async function rollAttack(actor, {
 	// quirk's refusal.
 	Object.assign(stepContext, { action, trick, featTrick, mode });
 	const chosen = await runAttackSteps("chosen", stepContext);
-	if (chosen) return chosen.result;
+	if (chosen) return { result: chosen.result };
 	// Hurricane Kick: its kicks may go to other opponents the user targets within reach (p188; M74).
 	let kickTargets = null;
 	if (featTrick?.split && target) {
 		const others = targets.slice(1).filter((entry) => inReach(distanceBetween(from, entry.token) ?? 0, situationOf(entry), { reach, melee }));
 		const { splitKicks } = await import("../strikes.js");
 		kickTargets = await splitKicks(featTrick, target, others);
-		if (kickTargets === false) return null;
+		if (kickTargets === false) return { result: null };
 	}
 	// Darts and shuriken: each of the half action's 2 or 3 Standard Attacks may go at another opponent the user targets,
 	// asked as Hurricane Kick's kicks are (p306–307; M151). Without others targeted, they all go at the first.
@@ -700,7 +702,7 @@ export async function rollAttack(actor, {
 	if (flurryAttacks > 1 && target && targets.length > 1) {
 		const { splitKicks } = await import("../strikes.js");
 		kickTargets = await splitKicks({ attacks: flurryAttacks, text: weapon?.name ?? "" }, target, targets.slice(1), { hint: "spycraft.knownBoxes.flurrySplitHint", tooMany: "spycraft.knownBoxes.flurryTooMany" });
-		if (kickTargets === false) return null;
+		if (kickTargets === false) return { result: null };
 	}
 	const feet = num(form.distance);
 	// As the player typed it, else the map's, which Melee Range measures edge to edge (p329).
@@ -708,19 +710,19 @@ export async function rollAttack(actor, {
 	const meleeFeet = measuredFeet(measured, situation);
 	// A Disarm needs an opponent holding a weapon (p358), known before any weapon is drawn for it.
 	if (action === "disarm" && !opposed) {
-		if (!target) return warn("spycraft.disarm.noTarget");
-		if (!drawnWeapons(target.actor).length) return warn("spycraft.disarm.unarmed", { name: target.token.name });
+		if (!target) return { result: warn("spycraft.disarm.noTarget") };
+		if (!drawnWeapons(target.actor).length) return { result: warn("spycraft.disarm.unarmed", { name: target.token.name }) };
 	}
 	// Cover Fire's opponent may not be engaged in melee (p358), as the dialog's box has it. The GC may go on.
 	if (action === "coverFire" && target && form.intoMelee) {
 		warn("spycraft.attack.coverFireMelee", { name: target.token.name });
-		if (!game.user.isGM) return null;
+		if (!game.user.isGM) return { result: null };
 	}
 	// A weapon not in hand is drawn first, with its own action (p358); hands already full stop the attack.
-	if (!untargeted && !(await readyForAttack(actor, weapon))) return null;
+	if (!untargeted && !(await readyForAttack(actor, weapon))) return { result: null };
 	// Cover Fire and Suppressive Fire make no attack check of their own (p358, p363).
 	if (action === "coverFire" || action === "suppressiveFire") {
-		return layDownFire(actor, weapon, action, { target, feet, category, strMod: actor.system.attributes.str.mod, effects, ammo, from, load: profile.load, ammoKind: profile.kind });
+		return { result: layDownFire(actor, weapon, action, { target, feet, category, strMod: actor.system.attributes.str.mod, effects, ammo, from, load: profile.load, ammoKind: profile.kind }) };
 	}
 	// A grapple is an opposed Athletics contest (p359), and so is a Clobber, its trick (p178; M90).
 	if (action === "grapple") {
@@ -730,16 +732,16 @@ export async function rollAttack(actor, {
 		// Grapple has the Proficiency tag: untrained, it takes the round, which nothing shortens (Table 5.15, p354).
 		if (posted) await takeAction(actor, ACTIONS.grapple.time, { untrained: !sighted.trained, attack: true });
 		if (posted) await answerTaunt(actor, target?.actor ?? null);
-		return posted;
+		return { result: posted };
 	}
 	// Underwater, only unarmed, melee and explosive attacks can be made without special gear (p351).
 	const standing = attackerStanding(actor);
 	const { underwater } = standing;
-	if (barredUnderwater(underwater, kind) && !game.user.isGM) return warn("spycraft.attack.underwaterKind");
+	if (barredUnderwater(underwater, kind) && !game.user.isGM) return { result: warn("spycraft.attack.underwaterKind") };
 	// A Coup de Grace needs a helpless target within reach (p358).
 	// Curb Stomp may make it on a target who's only sprawled (p187).
 	if (action === "coupDeGrace" && (!target || !(coupDeGraceAllowed(target.actor) || coupOnSprawled(featTrick, target.actor) || coupOnPinned(actor, preset, target.actor)))) {
-		return warn(coupTricks.length ? "spycraft.styleMoves.coupNeedsSprawled" : "spycraft.attack.coupNeedsHelpless");
+		return { result: warn(coupTricks.length ? "spycraft.styleMoves.coupNeedsSprawled" : "spycraft.attack.coupNeedsHelpless") };
 	}
 	// In a grapple, the only action besides free ones is the grapple check (p359).
 	if (isGrappling(actor)) ui.notifications.info(t("spycraft.grapple.onlyChecks", { name: actor.name }));
@@ -753,9 +755,9 @@ export async function rollAttack(actor, {
 		// In quarters; what it adds to Defense is worked out once the attack's rules are read (coverAgainst).
 		cover: num(form[`cover-${entry.token.id}`])
 	}))) : [];
-	if (action === "strafe" && !strafed.length) return warn("spycraft.attack.strafeNoTargets");
+	if (action === "strafe" && !strafed.length) return { result: warn("spycraft.attack.strafeNoTargets") };
 	const lastSquare = Math.max(0, ...strafed.map((entry) => entry.square));
-	if (lastSquare > squareLimit) return warn("spycraft.attack.strafeTooFar", { squares: squareLimit });
+	if (lastSquare > squareLimit) return { result: warn("spycraft.attack.strafeTooFar", { squares: squareLimit }) };
 	const volleys = action === "autofire" ? Math.max(1, Math.min(volleyLimit, Math.trunc(num(form.volleys)) || 1))
 		: action === "strafe" ? Math.max(lastSquare, Math.min(squareLimit, Math.trunc(num(form.squares)) || 1))
 			: 1;
@@ -773,18 +775,18 @@ export async function rollAttack(actor, {
 	// (p357). The GC may go on.
 	if (trick === "calledShot" && !(ranged ? Boolean(form.aim) : nextTo)) {
 		warn(ranged ? "spycraft.attack.calledShotAim" : "spycraft.attack.calledShotAdjacent", { name: target?.token.name ?? "" });
-		if (!game.user.isGM) return null;
+		if (!game.user.isGM) return { result: null };
 	}
 	// A tornado makes hurled attacks impossible (Table 7.3, p404; M144). The GC may go on.
 	if (windBars(actor, { ranged, kind, category })) {
 		warn("spycraft.events.weather.noHurled");
-		if (!game.user.isGM) return null;
+		if (!game.user.isGM) return { result: null };
 	}
 	// An overloaded character can't throw anything (Table 4.4, p220); a lighter load shortens the throw's increment.
 	const load = actor.system.loadout?.carrying?.load ?? "light";
 	if ((thrown > 0 || kind === "hurled") && thrownIncrement(1, load) === null) {
 		warn("spycraft.attack.overloadedThrow", { name: actor.name });
-		if (!game.user.isGM) return null;
+		if (!game.user.isGM) return { result: null };
 	}
 	// A Disarm (p358): an opponent in Reach, or CQB Range with a ranged weapon, who holds a weapon. Its contest card
 	// goes first; this attack card is the acting side's check.
@@ -792,16 +794,28 @@ export async function rollAttack(actor, {
 	if (action === "disarm" && !opposed) {
 		if (disarmInRange({ feet: ranged ? measured : meleeFeet, ranged, reach, cqb: cqbRangeOf(actor) }) === false) {
 			warn("spycraft.disarm.outOfRange", { name: target.token.name });
-			if (!game.user.isGM) return null;
+			if (!game.user.isGM) return { result: null };
 		}
 		const started = await startDisarm(actor, {
 			weapon, target: target.actor, targetName: target.token.name, ranged,
 			twoHands: Boolean(form.twoHands && system?.hands === 1) || (system?.hands === 2 && !form.oneHand)
 		});
-		if (!started) return null;
+		if (!started) return { result: null };
 		disarmContest = started.message;
 		opposed = { contest: { message: started.message.id, side: "a", round: 1 }, action: "disarm", modifiers: started.modifiers };
 	}
+	return { indirect, basics, observer, lockCheck, guide, action, featTrick, trick, mode, kickTargets, feet, standing,
+		underwater, strafed, volleys, finalFrom, adjacent, nextTo, band, thrown, ranged, load, disarmContest, opposed };
+}
+
+/** rollAttack's fifth step: the feats' and abilities' rules for the choices made, the attack bonus assembled and the shots it fires. */
+async function attackRuled(state) {
+	const { opposed, charge, form, featToggles, actor, weapon, system, category, thrown, profile, load, situation,
+		lentEarly, qualityList, weaponContext, attackContext, action, trick, band, indirect, preset, finalFrom, feet,
+		ranged, target, adjacent, gapAt, distance, featTrick, command, tradeoffs, has, stepContext, kind, missile, ranges,
+		guidance, standing, basics, volleys, nextTo, guide, lockCheck, lock, chase, mode, underwater, adjustedMorale, ammo,
+		disarmContest } = state;
+	let { effects } = state;
 	// What the check is for, now any Disarm's contest has started: a Disarm's and a charge's meet no Defense, offer no
 	// stand off, and their cards say so (module/actions/exposure-flags.js).
 	const purpose = opposed ? "disarm" : charge ? "charge" : "attack";
@@ -886,7 +900,7 @@ export async function rollAttack(actor, {
 		damageTypes: () => damageTypes(actor, { weapon, action, form, profile: { ...profile, effects }, qualities: qualityList, feet, command })
 	});
 	const ruled = await runAttackSteps("ruled", stepContext);
-	if (ruled) return ruled.result;
+	if (ruled) return { result: ruled.result };
 	// Qualities a feat gives the weapon, such as Axe Basics' armor-piercing (p178).
 	if (effects.addQualities?.length) qualityList.push(...parseQualities(effects.addQualities.join(", ")).filter((quality) => !has(quality.code) && !declined.has(quality.code)));
 	// A trick's or feat's saves on a hit (Haymaker's nausea, Eye Gouge's blindness…), and its reminders.
@@ -1020,9 +1034,21 @@ export async function rollAttack(actor, {
 	if (fired && !fired.enough) {
 		// A Disarm that can't be made takes back the contest it opened.
 		if (disarmContest?.isOwner) await disarmContest.delete();
-		return warn("spycraft.ammo.notEnough", { weapon: weapon.name, loaded: ammo.loaded, needed: assembled.shots });
+		return { result: warn("spycraft.ammo.notEnough", { weapon: weapon.name, loaded: ammo.loaded, needed: assembled.shots }) };
 	}
+	return { purpose, finalContext, rules, attackRules, damageRules, attackAt, setTime, multitask, sneakGiven, onHit,
+		coup, campaign, increment, reachLimit, step, incrementsTo, scoped, twoHands, cruise, delay, guided, overheats,
+		heatNow, nextBonus, assembled, flurry, fired, effects };
+}
 
+/** rollAttack's sixth step: the damage, each target's Defense and critical, the costs paid, and the card's state. */
+async function attackCard(state) {
+	const { actor, weapon, kind, basics, action, trick, form, twoHands, strength, profile, effects, qualityList,
+		incrementsTo, command, thrown, damageRules, sneakGiven, feet, coverTargets, target, indirect, has, weaponContext,
+		ranged, band, unaware, assembled, campaign, strafed, scoped, increment, reachLimit, purpose, missile, lockCheck,
+		guide, guidance, chase, fluidFor, stepContext, distance, finalFrom, attackRules, fired, overheats, system, heatNow,
+		mode, finalContext, observer, owned, opposed, category, volleys, ammo, adjacent, situation, aimSpot, rules, lock,
+		onHit, featTrick, coup, step, multitask, charge } = state;
 	const damageAt = (distance) => damageFor(actor, {
 		weapon, kind, basics, action, trick, form, twoHands, strength, profile: { ...profile, effects }, qualities: qualityList, feet: distance,
 		increments: incrementsTo(distance).increments, command, thrown, featDamage: damageRules.modifiers, sneakGiven
@@ -1116,11 +1142,11 @@ export async function rollAttack(actor, {
 	// Transporter's for their cargo.
 	Object.assign(stepContext, { weaponName: weapon?.name ?? t("spycraft.attack.unarmed"), distance: feet > 0 ? feet : distance });
 	const ready = await runAttackSteps("ready", stepContext);
-	if (ready) return ready.result;
+	if (ready) return { result: ready.result };
 	// Cover Fire's final attack costs 1 action die (p358).
-	if (finalFrom && FINAL_ATTACK[finalFrom].dice && (await spendRollerDice(actor, FINAL_ATTACK[finalFrom].dice)) === false) return null;
+	if (finalFrom && FINAL_ATTACK[finalFrom].dice && (await spendRollerDice(actor, FINAL_ATTACK[finalFrom].dice)) === false) return { result: null };
 	// A feat's or ability's own price in action dice (Fatal Attack's 1, p69).
-	if (effects.diceCost > 0 && (await spendRollerDice(actor, effects.diceCost)) === false) return null;
+	if (effects.diceCost > 0 && (await spendRollerDice(actor, effects.diceCost)) === false) return { result: null };
 	// A feat's or ability's use is spent as the card posts, and given back if it's deleted.
 	const ruleUses = await spendRuleUses(actor, [...attackRules.applied, ...damageRules.applied]);
 	// The shots are gone once the attack is made, before its card posts.
@@ -1283,6 +1309,15 @@ export async function rollAttack(actor, {
 			} : {})
 		}
 	};
+	return { damage, coverAgainst, defenseOf, criticalAgainst, weaponKey, fluid, stepFields, look, card };
+}
+
+/** rollAttack's last step: the card posted or held, its extra attacks, the animation, and the action's time against the round. */
+async function postAttack(state) {
+	const { criticalAgainst, damage, card, stepFields, flurry, from, coverAgainst, situationOf, defenseOf, effects,
+		actor, delay, weapon, guided, cruise, attackRules, stepContext, group, featTrick, kickTargets, target, charge,
+		opposed, action, strafed, assembled, reach, look, aimSpot, nextBonus, setTime, attackAt, multitask, fluid,
+		weaponKey, weaponContext, trick, basics, finalFrom, preset } = state;
 	/**
 	 * One of a split trick's attacks at another opponent (Hurricane Kick, p188): their Defense and cover, their
 	 * critical range and price, and nothing the first target alone brings (Dueling Mastery's count, and the steps'
@@ -1390,5 +1425,48 @@ export async function rollAttack(actor, {
 	// Whoever moves through suppressive fire takes −4 with attacks and skills for a round (p363).
 	// A move through the square has already done so (module/actions/suppression.js).
 	if (finalFrom === "suppressiveFire" && target && !preset?.suppressed && delay === 0) await suppress(target.actor, message);
-	return message;
+	return { result: message };
+}
+
+/**
+ * Ask for, roll and post an attack.
+ * @param {Actor} actor
+ * @param {object} [options]
+ * @param {string|null} [options.weapon] An owned weapon's id; null for unarmed.
+ * @param {"attack"|"subdue"|"disarm"|null} [options.command] A trained animal's command (p448–453): subdue turns its
+ *   damage to subdual, and disarm makes a Disarm action, an opposed check with no DC and 2 more error range (p358).
+ * @param {{action?: string, trick?: string, finalFrom?: string, suppressed?: boolean, penalty?: number, penaltyName?: string}|null} [options.preset]
+ *   Choices to open the dialog with, such as the final attack a move through suppressive fire draws; `suppressed` when
+ *   the target has been suppressed already (module/actions/suppression.js); `penalty` what the final attack takes
+ *   (a critical Trip's −4, p363; module/actions/maneuvers.js); `trick` a feat's trick whose move came first
+ *   (module/actions/style-moves.js); `coupPinned` the grapple trick's ref that allows a Coup de Grace on an opponent pinned,
+ *   with `time` its action's (Death Grip, Back Breaker, p190–191; M110).
+ * @param {{contest: object, action: "disarm"|"disarmResist", modifiers: object[], free?: boolean}|null} [options.opposed]
+ *   One side's check of an opposed Disarm, linked to its contest card (module/actions/disarm.js, p358): no target or DC,
+ *   each side's bonuses for two hands and Size, and no action charged when `free`.
+ * @param {{triggers: string[], directional: boolean, kit: boolean}|null} [options.charge] Setting an explosive
+ *   (module/actions/explosives.js, p314): a 1-minute check against no target, −4 without a demolitions kit.
+ * @param {boolean} [options.gadget=false] A gadget weapon's attack whose Mechanism's use is already spent
+ *   (module/actions/gadgets.js).
+ * @param {boolean} [options.quick=false] Roll the dialog's defaults without showing it: a Shift-click, a readout row, a
+ *   hotbar macro or a keybinding (M153).
+ * @param {{token: Token, actor: Actor}[]|null} [options.targets] Who the attack is aimed at, in place of this user's
+ *   targets: a group attack's member's own (M154).
+ * @param {Token|null} [options.from] The token attacking, in place of the actor's first: a group attack's member.
+ * @param {{id: string}|null} [options.group] The group attack the card belongs to (module/actions/crowd.js), kept on the
+ *   card as `crowd`: a group check's cards use `group` for their own link.
+ * @returns {Promise<ChatMessage|null>}
+ */
+export async function rollAttack(actor, {
+	weapon: weaponId = null, command = null, preset = null, opposed = null, charge = null, gadget = false, quick = false, targets: aimedAt = null,
+	from: attackingToken = null, group = null
+} = {}) {
+	const state = { actor, weaponId, command, preset, opposed, charge, gadget, quick, aimedAt, attackingToken, group };
+	// Each step reads what the steps before it worked out, and may end the attack with its result.
+	for (const step of [attackWeapon, attackOffers, askAttack, attackChosen, attackRuled, attackCard, postAttack]) {
+		const found = await step(state);
+		if ("result" in found) return found.result;
+		Object.assign(state, found);
+	}
+	return null;
 }

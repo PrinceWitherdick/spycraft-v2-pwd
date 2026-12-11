@@ -1678,53 +1678,14 @@ export function previewCheck(actor, skill, checkKey, attribute, options = {}) {
  */
 export const bonusAndRanks = ({ bonus, ranks }) => ({ bonus, ranks });
 
-/**
- * Ask for, then roll, one of an agent's skill checks.
- * @param {Actor} actor
- * @param {string} skill A key of SKILLS.
- * @param {object} [options]
- * @param {string} [options.check]     Preselect a check by key.
- * @param {string} [options.attribute] Preselect its attribute.
- * @param {number|null} [options.dc]   Fill in the DC.
- * @param {{message: string, role: string, error?: number, crossCheck?: boolean}} [options.group] The group check this
- *   roll belongs to, with the error range its table gives every taker (Innuendo, p160), and whether a helper's rules give
- *   the leader's secret check the CrossCheck tag (Ambush Basics, p195).
- * @param {object} [options.conflict] The Dramatic Conflict this roll belongs to (module/actions/conflict.js):
- *   `{id, round, side, prompt}` to link it, plus the `modifier` and `error` increase the round gives it. A roll
- *   without a `prompt` is the round's opposed check. `role` names a group role (a cooperating side's "helper"),
- *   `tags` the skill tags the conflict gives an untyped check (p370–389), and `synergy` skills that may lend
- *   synergy besides the check's own (Tactics for a cooperating side, p365).
- * @param {CheckSituation[]} [options.parts] What the caller's own situation does to the check, put together with the
- *   registered situations' (their modifiers, error ranges, reasons and card state): an Economy check building an
- *   organization (Table 2.39, p152; module/actions/organization.js), a Contact check calling on a contact (Table 2.35,
- *   p146; module/actions/contacts.js), a trained animal's commanded action (p449; module/actions/npc-play.js).
- * @param {boolean} [options.commanded=false] An animal's trainer commands it, so it may make a check an animal
- *   otherwise doesn't, such as entertain on command's untyped Acrobatics Diversion (p447, p449, p358).
- * @param {RollRequest} [options.request] A roll the GC asked for: its check, DC, ranges, modifier and mode are
- *   fixed, and the player picks the rest.
- * @param {{message?: string, subplot?: string, kind: "challenge"|"pressure", error?: number, investment?: object}}
- *   [options.complexTask] A Complex Task's Challenge or pressure check (module/chat/task-card.js): the task card's id,
- *   or the Subplot item's UUID whose task it is, and what its failures have added to the error range. A task that sets
- *   its own Project Investment, such as an item's build (module/actions/building.js), passes it, its DC already sized.
- *   `tags` are the skill tags an untyped Challenge carries (a streamlined manhunt's, p384).
- * @param {object} [options.cardExtra] More for the card's state, such as a link to the card that asked for it.
- * @param {{skill: string, check: string, dc: number|null}} [options.insteadOf] The Bribe-tagged check a Bribe check is
- *   made in place of (p103), with its DC, which the Bribe's own DC starts from.
- * @param {StandIn} [options.standIn] The check this one is made in place of; `check` names the one to make.
- * @param {boolean} [options.fresh=false] A new check the rules call for, never a retry of the last failure.
- * @param {Item|string|null} [options.item] The item it's made with, or its id, which the dialog's Made with starts on
- *   (module/actions/check-item.js).
- * @param {string[]|null} [options.tags] The tags an untyped check carries, when an ability gives it some (Status Quo, p69).
- * @returns {Promise<ChatMessage|null>}
- */
-export async function rollSkillCheck(actor, skill, {
-	check: preselect, attribute: preselectAttribute, dc: presetDc = null, group, conflict, parts = [], commanded = false, request, complexTask,
-	cardExtra = null, insteadOf = null, standIn = null, fresh = false, item: presetItem = null, tags: presetTags = null, extraTags = null
-} = {}) {
+/** rollSkillCheck's first step: the checks the skill offers this character, who it's aimed at, the rules that may apply and the dialog's parts. */
+async function checkOffers(state) {
+	const { skill, actor, commanded, group, conflict, request, preselect, preselectAttribute, standIn, fresh,
+		complexTask, presetItem, insteadOf, extraTags } = state;
 	const config = SKILLS[skill];
 	const data = actor.system.skills[skill];
-	if (!config || !data) return null;
-	if (data.available === false) return refuseRoll("spycraft.npc.animalCantUse", { skill: t(`spycraft.skills.${skill}`) });
+	if (!config || !data) return { result: null };
+	if (data.available === false) return { result: refuseRoll("spycraft.npc.animalCantUse", { skill: t(`spycraft.skills.${skill}`) }) };
 	// An animal makes only some checks (p447), and those its trainer commands.
 	const only = actor.system.animal && !commanded ? ANIMAL_CHECKS : undefined;
 	const checks = checksFor(skill).filter((row) => !only || only.includes(row.key));
@@ -1760,7 +1721,7 @@ export async function rollSkillCheck(actor, skill, {
 	// A check asked for by name that's made as another before anything is asked: a construct's healing (p449; M115).
 	if (!standIn && preselected && preselect === preselected.key) {
 		const instead = await INSTEAD.get(`${skill}.${preselected.key}`)?.(actor, { aimedAt, patient: aimedAt ?? actor });
-		if (instead !== undefined) return instead;
+		if (instead !== undefined) return { result: instead };
 	}
 	// Interests the agent shares with a targeted NPC may help win it over (p55).
 	const shared = disposed ? sharedInterests(actor.system.interestsInPlay ?? [], disposed.system.interests) : [];
@@ -1842,7 +1803,19 @@ export async function rollSkillCheck(actor, skill, {
 		const options = part.slot === "options";
 		return { fields: options ? "" : drawn, options: options ? drawn : "", section: await renderPart(part.section, part), hint: part.hint ?? "" };
 	}));
+	return { config, data, role, noTake, forceMode, preselected, extraAttribute, focuses, focusChoice, fortes, dice,
+		disposed, grade, aimedAt, other, shared, target, campaign, dcShift, failed, retryWaits, waitHint, madeWithChoices,
+		presetItemId, held, roller, ruleContext, taskEpoch, usesLeft, rules, earlyRules, featToggles, checkChoice,
+		substitutes, checkOptions, requested, aimedUuid, offered, swappable, bribeable, building, gained, dialogParts,
+		partFields };
+}
 
+/** rollSkillCheck's second step: the check dialog. */
+async function askCheck(state) {
+	const { request, target, dcShift, requested, checkOptions, checkChoice, presetDc, noTake, forceMode, config, focuses,
+		focusChoice, fortes, actor, skill, preselected, madeWithChoices, presetItemId, data, dice, shared, group, conflict,
+		featToggles, failed, aimedUuid, waitHint, bribeable, offered, earlyRules, building, partFields, dialogParts, gained,
+		aimedAt, roller, swappable, complexTask, presetTags } = state;
 	const form = await formDialog("check", {
 		request: requestNote(request),
 		target,
@@ -1902,8 +1875,15 @@ export async function rollSkillCheck(actor, skill, {
 			aimedAt, conflict: conflict ?? null, forcedMode: forceMode, roller, request: request ?? null, shared: shared.length
 		}, { bribeable: swappable, building: !complexTask?.investment, group: group ?? null, untypedTags: [conflict?.tags, complexTask?.tags, presetTags].find((tags) => tags?.length) ?? [] })
 	});
-	if (!form || requestClosed(request)) return null;
+	if (!form || requestClosed(request)) return { result: null };
+	return { form };
+}
 
+/** rollSkillCheck's third step: the chosen check held to the rules, its retries, gear, conditions and situation, and the DC they leave. */
+async function checkChosen(state) {
+	const { form, skill, extraAttribute, substitutes, actor, held, gained, conflict, complexTask, presetTags, cardExtra,
+		other, aimedUuid, retryWaits, failed, forceMode, earlyRules, group, madeWithChoices, config, rules, ruleContext,
+		featToggles, aimedAt, request, insteadOf, standIn, parts, campaign, disposed, shared } = state;
 	// The chosen check and attribute. Its row sets the mode, an untyped check's is active, unless the GC or a group forces
 	// one (M187).
 	const { check: checkKey, attribute } = parseCheckChoice(form.check);
@@ -1913,17 +1893,17 @@ export async function rollSkillCheck(actor, skill, {
 	const substituted = substitutes && !ownAttributes.includes(attribute) ? substitutes.rules.filter((rule) => [rule.value].flat().includes(attribute)) : [];
 	// A construct never makes Resolve/Morale checks (p449), a group helper's or a conflict's no more than one from the
 	// sheet; Morale's other exemptions are module/actions/morale.js moraleExemption's.
-	if (row?.key === "morale" && actor.system.noMorale) return refuseRoll("spycraft.npc.constructMorale", { name: actor.name });
+	if (row?.key === "morale" && actor.system.noMorale) return { result: refuseRoll("spycraft.npc.constructMorale", { name: actor.name }) };
 	// A stance may rule out a check (Guard Stance's Acrobatics/Tumble, p190).
 	const stance = currentStance(actor, held);
-	if (stanceBarsCheck(stance, skill, row?.key ?? "")) return refuseRoll("spycraft.styleMoves.stanceBarsCheck", { name: actor.name, stance: stance.text, check: checkTitle(skill, row?.key ?? null) });
+	if (stanceBarsCheck(stance, skill, row?.key ?? "")) return { result: refuseRoll("spycraft.styleMoves.stanceBarsCheck", { name: actor.name, stance: stance.text, check: checkTitle(skill, row?.key ?? null) }) };
 	// An untyped check a Dramatic Conflict calls for carries the conflict's tags (p370–389), a Complex Task's Challenge
 	// its own (a streamlined manhunt's, p384), and one an ability calls for its own (Status Quo's, p69; M104).
 	const tagged = taggedRow(row, { gained, untyped: [conflict?.tags, complexTask?.tags, presetTags].find((tags) => tags?.length) ?? [] });
 	// A Bribe check to the same end as a Bribe-tagged check, with Bureaucracy or Streetwise (p103).
 	if (form.bribeInstead && BRIBE_SKILLS.includes(form.bribeInstead)) {
-		if (!row?.tags.includes("BRB")) return refuseRoll("spycraft.check.bribeInsteadUntagged", { check: checkTitle(skill, row?.key ?? null) });
-		return rollSkillCheck(actor, form.bribeInstead, { check: "bribe", insteadOf: { skill, check: row.key, dc: parseDc(form.dc) }, cardExtra });
+		if (!row?.tags.includes("BRB")) return { result: refuseRoll("spycraft.check.bribeInsteadUntagged", { check: checkTitle(skill, row?.key ?? null) }) };
+		return { result: rollSkillCheck(actor, form.bribeInstead, { check: "bribe", insteadOf: { skill, check: row.key, dc: parseDc(form.dc) }, cardExtra }) };
 	}
 	// Only a Crowd-tagged check targets a crowd as one (p103); any other reaches one person in it.
 	if (row && other?.system?.crowdRow && !row.tags.includes("CWD")) {
@@ -1932,14 +1912,14 @@ export async function rollSkillCheck(actor, skill, {
 	// A retry of this scene's failed tries at the check, against the same target (p104).
 	const attempts = form.retry && row ? attemptsAt(actor, skill, row.key, aimedUuid) : { failures: 0, criticalFailure: false };
 	const refused = retryCheck(row, attempts);
-	if (!refused.allowed) return refuseRoll(`spycraft.check.retry.${refused.reason}`, { check: checkTitle(skill, row.key) });
+	if (!refused.allowed) return { result: refuseRoll(`spycraft.check.retry.${refused.reason}`, { check: checkTitle(skill, row.key) }) };
 	// Too soon: the failed try's time hasn't passed (p104; M141). The GC may overrule; a player waits. The clock may
 	// have moved while the dialog was open, so the wait is read again.
 	const wait = retryWaits && attempts.failures && failed.check === row.key && failed.target === aimedUuid ? retryWaitText(failed) : "";
 	if (wait) {
 		const data = { check: checkTitle(skill, row.key), time: wait };
-		if (!game.user.isGM) return refuseRoll("spycraft.check.retry.tooSoon", data);
-		if (!(await confirm(t("spycraft.check.retry.tooSoonTitle"), t("spycraft.check.retry.overrule", data)))) return refuseRoll("spycraft.check.retry.tooSoon", data);
+		if (!game.user.isGM) return { result: refuseRoll("spycraft.check.retry.tooSoon", data) };
+		if (!(await confirm(t("spycraft.check.retry.tooSoonTitle"), t("spycraft.check.retry.overrule", data)))) return { result: refuseRoll("spycraft.check.retry.tooSoon", data) };
 	}
 	if (refused.needsApproval) ui.notifications.info(t("spycraft.check.retry.needsApproval"));
 	// A Cross-Check made actively takes triple the time (p103); the player asks for it, since it's usually secret.
@@ -1967,18 +1947,18 @@ export async function rollSkillCheck(actor, skill, {
 	const { kept, gear: { gear, kitItem }, conditions, choices: base } = baseCheckChoices(actor, row, tagged, attribute, featRules, {
 		gearChoice: form.gearGrade, aimedAt, conflict: conflict?.type ?? null, mode: { forced: forceMode, crossCheck }
 	});
-	if (gear.fails) return refuseRoll("spycraft.check.gearFails", { gear: gear.name });
+	if (gear.fails) return { result: refuseRoll("spycraft.check.gearFails", { gear: gear.name }) };
 	// A shoddy, sabotaged or faulty kit adds its error range to the checks made with it (p130, p405).
 	const shoddy = kitItem ? actor.items.get(kitItem)?.system.addedError ?? 0 : 0;
 	// So does the item it's made with, its Field Test cut or Assembly's +2 among it (p77, p405), unless it's that kit.
 	const itemError = madeWith && madeWith.id !== kitItem ? madeWith.system.addedError ?? 0 : 0;
 	// A paralyzed character makes no Str or Dex checks and a bound one none with the Grasp or Hands-On tags; one who
 	// may take no actions still makes passive checks (p342–344).
-	if (conditions.blocked) return refuseRoll("spycraft.check.conditionBlocked", { name: actor.name });
+	if (conditions.blocked) return { result: refuseRoll("spycraft.check.conditionBlocked", { name: actor.name }) };
 	// Past 10 range increments the check can't reach its target by sight or hearing (p352); the GC decides what's left.
 	if (conditions.senses.out) warn("spycraft.mapReading.outOfSenses", { name: aimedAt?.name ?? "", target: actor.name, feet: conditions.senses.feet });
-	if (base.mode !== "passive" && actor.system.conditionEffects?.noActions) return refuseRoll("spycraft.combat.cantAct", { name: actor.name });
-	if (shakenBarsTake(conditions.noTake, take)) return null;
+	if (base.mode !== "passive" && actor.system.conditionEffects?.noActions) return { result: refuseRoll("spycraft.combat.cantAct", { name: actor.name }) };
+	if (shakenBarsTake(conditions.noTake, take)) return { result: null };
 	// The patient, restraint or load may set the DC and add error range (M26), as may the rows picked from the check's
 	// table (Chapter 2), and the features' own bonuses come in (Stone Cold's, a pose's, p148, p207). A helper or a
 	// conflict's roll keeps its own, but for what counts on every roll. The caller's parts join them.
@@ -1989,8 +1969,8 @@ export async function rollSkillCheck(actor, skill, {
 		// What the roller's rules do to the check (a Suit's free bribe, p27), and the tags they leave it.
 		featRules, ruleEffects: featRules.effects, tags: kept?.tags ?? []
 	}, !conflict && (!group || ["leader", "member"].includes(group.role)) ? "all" : "everyRoll", parts);
-	if (situation === false) return null;
-	if (situation && "rolledInstead" in situation) return situation.rolledInstead;
+	if (situation === false) return { result: null };
+	if (situation && "rolledInstead" in situation) return { result: situation.rolledInstead };
 	// An earlier critical success's result, kept without a roll (p148–170; M116): nothing is spent on it.
 	const keptRoll = situation?.kept ?? null;
 	// A situation that counts the check's retries itself (a social check's, Therapy's) gives their error range apart.
@@ -2038,6 +2018,16 @@ export async function rollSkillCheck(actor, skill, {
 	// Spider Supremacy's −5, p196, p198).
 	const addedDc = (situation?.addedDc ?? 0) + (Number(featRules.effects.checkDc) || 0);
 	const interests = interestPlan(actor, form, { shared: shared.length, tags: tagged?.tags ?? [] });
+	return { attribute, row, substituted, tagged, attempts, crossCheck, synergy, take, persistentTake, madeWith,
+		checkContext, ticked, featRules, kept, kitItem, base, shoddy, itemError, situation, keptRoll, retry, situationError,
+		fromCampaign, disposition, honorable, penalized, dc, investment, dcMultiplier, addedDc, interests };
+}
+
+/** rollSkillCheck's fourth step: the bonus and ranges assembled, taking 10 or 20, and the DC as the card holds it. */
+async function checkAssembled(state) {
+	const { base, form, synergy, request, situation, actor, take, conflict, disposition, interests, fromCampaign,
+		penalized, complexTask, group, situationError, retry, shoddy, itemError, tagged, other, aimedAt, skill, row,
+		attribute, featRules, persistentTake, role, dc, cardExtra, dcMultiplier, addedDc, dcShift, honorable } = state;
 	const choices = {
 		...base,
 		// An empty choice may come back as "" or null.
@@ -2094,18 +2084,18 @@ export async function rollSkillCheck(actor, skill, {
 			take10Error: featRules.effects.take10Error ?? 0,
 			take20Error: featRules.effects.take20Error ?? 0
 		});
-		if (!allowed.allowed) return refuseRoll(`spycraft.check.cantTake.${allowed.reason}`, { take });
+		if (!allowed.allowed) return { result: refuseRoll(`spycraft.check.cantTake.${allowed.reason}`, { take }) };
 		if (allowed.needsApproval) ui.notifications.info(t("spycraft.check.takeNeedsApproval", { take }));
 		// Attention to Detail lifts the result cap of a check taken as 20 (p202).
 		if (take === 20 && featRules.effects.take20NoCap) assembled.cap = null;
 	}
 	// A recording caps the Examine Media checks made on it at its Perception result, whatever lifts the cap (p288), and a
 	// cap below 5 bars the check, as a Language check with no shared tongue's does (p90).
-	if (capRefused(assembled, situation?.capMax)) return null;
+	if (capRefused(assembled, situation?.capMax)) return { result: null };
 	// Long Con sets the result to the DC + 1, so it needs the DC, unless it's a conflict round's opposed check, which
 	// the other side's result settles (p70).
 	if (featRules.effects.declareResult && dc == null && !(conflict && !conflict.prompt) && !cardExtra?.contest) {
-		return refuseRoll("spycraft.sureSuccess.longConNeedsDc");
+		return { result: refuseRoll("spycraft.sureSuccess.longConNeedsDc") };
 	}
 	// The DC as the card holds it (composeDc), as the card puts one the GC sets later together: a build's Size, what's
 	// added, then cakewalk and comedy of errors move every DC, and bulletproof and gritty Medicine's too (p408–409), and
@@ -2117,21 +2107,31 @@ export async function rollSkillCheck(actor, skill, {
 	// M108). Refused before anything is spent when there's no DC yet or it's too high.
 	const skipMost = Number(featRules.effects.skipCheck) > 0 ? Number(featRules.effects.skipCheck) + SUCCEED_OVER : 0;
 	if (skipMost && !skipCheckReaches(cardDc, skipMost)) {
-		return refuseRoll(cardDc == null ? "spycraft.sureSuccess.skip.needsDc" : "spycraft.sureSuccess.skip.tooHard", { dc: cardDc ?? "", most: skipMost });
+		return { result: refuseRoll(cardDc == null ? "spycraft.sureSuccess.skip.needsDc" : "spycraft.sureSuccess.skip.tooHard", { dc: cardDc ?? "", most: skipMost }) };
 	}
+	return { choices, assembled, villain, cardDc, skipMost };
+}
+
+/** rollSkillCheck's last step: what the roll spends, the die, and the card. */
+async function postCheck(state) {
+	const { keptRoll, actor, investment, situation, skill, row, assembled, interests, take, featRules, skipMost,
+		substituted, taskEpoch, checkContext, kept, attribute, config, choices, form, cardDc, gained, dcShift, dc,
+		dcMultiplier, disposition, disposed, grade, persistentTake, fromCampaign, crossCheck, attempts, retry, kitItem,
+		madeWith, insteadOf, standIn, other, villain, honorable, complexTask, request, group, conflict, addedDc, cardExtra,
+		rules, ticked, usesLeft } = state;
 	// A Hail Mary's dice pay any shaken surcharge too (p65, p344). The roller's own go with the roll's other changes to
 	// them, unless a situation may yet call the roll off; then they're spent now, and handed back if it does.
 	// A single check's Project Investment is spent as it's made, whatever the result (p103–104; M140): an agent pays it
 	// from cash on hand once the roll is sure, and without it is refused before anything is spent. Only agents' money is
 	// tracked, so an NPC's card shows the cost alone. A kept result is no new try, and spends nothing.
 	const charge = keptRoll || actor.type !== "agent" ? 0 : investmentCharge(investment);
-	if (charge && !hasCash(actor, charge)) return null;
+	if (charge && !hasCash(actor, charge)) return { result: null };
 	const commits = [
 		...(situation?.commits ?? []),
 		...(charge ? [cashCommit(actor, charge, t("spycraft.investment.ledger", { check: checkTitle(skill, row.key) }))] : [])
 	];
 	const hailMary = assembled.hailMaryCost && !keptRoll ? await spendRollerDiceWith(actor, assembled.hailMaryCost) : { total: 0, update: {} };
-	if (hailMary === false) return null;
+	if (hailMary === false) return { result: null };
 	if (commits.length) await updateIfAny(actor, hailMary.update);
 	// What a situation does only once the roll is sure, such as a Challenge's money (module/actions/building.js). One that
 	// calls the roll off takes back those already done, latest first: a Challenge's money and a Project Investment may
@@ -2140,7 +2140,7 @@ export async function rollSkillCheck(actor, skill, {
 		if (await commit()) continue;
 		for (const done of commits.slice(0, index).reverse()) await done.undo?.();
 		await refundRollerDice(actor, hailMary.total);
-		return null;
+		return { result: null };
 	}
 	const interestsUsed = keptRoll ? { update: {}, boost: 0 } : interestsTaken(interests, assembled.boostable);
 
@@ -2153,7 +2153,7 @@ export async function rollSkillCheck(actor, skill, {
 	await updateIfAny(actor, { ...(commits.length ? {} : hailMary.update), ...interestsUsed.update, ...ruleUses.update });
 	// The rules' context with the tags they leave the check, for what the card offers.
 	const cardContext = { ...checkContext, tags: kept?.tags ?? [] };
-	return postCheckCard(actor, {
+	return { result: postCheckCard(actor, {
 		actor: actor.uuid,
 		skill,
 		check: row?.key ?? null,
@@ -2233,7 +2233,61 @@ export async function rollSkillCheck(actor, skill, {
 		...(cardExtra ?? {})
 	// What the features' registered fields read (registerCardFields): the re-rolls, Shill's cheaper critical, the whack,
 	// False Start, Long Con, a skipped check, …I Know What I'm Doing's die and the Challenges a Complex Task needs.
-	}, roll, { context: { featRules, rules, ruleContext: cardContext, ticked, quick: false, usesLeft } });
+	}, roll, { context: { featRules, rules, ruleContext: cardContext, ticked, quick: false, usesLeft } }) };
+}
+
+/**
+ * Ask for, then roll, one of an agent's skill checks.
+ * @param {Actor} actor
+ * @param {string} skill A key of SKILLS.
+ * @param {object} [options]
+ * @param {string} [options.check]     Preselect a check by key.
+ * @param {string} [options.attribute] Preselect its attribute.
+ * @param {number|null} [options.dc]   Fill in the DC.
+ * @param {{message: string, role: string, error?: number, crossCheck?: boolean}} [options.group] The group check this
+ *   roll belongs to, with the error range its table gives every taker (Innuendo, p160), and whether a helper's rules give
+ *   the leader's secret check the CrossCheck tag (Ambush Basics, p195).
+ * @param {object} [options.conflict] The Dramatic Conflict this roll belongs to (module/actions/conflict.js):
+ *   `{id, round, side, prompt}` to link it, plus the `modifier` and `error` increase the round gives it. A roll
+ *   without a `prompt` is the round's opposed check. `role` names a group role (a cooperating side's "helper"),
+ *   `tags` the skill tags the conflict gives an untyped check (p370–389), and `synergy` skills that may lend
+ *   synergy besides the check's own (Tactics for a cooperating side, p365).
+ * @param {CheckSituation[]} [options.parts] What the caller's own situation does to the check, put together with the
+ *   registered situations' (their modifiers, error ranges, reasons and card state): an Economy check building an
+ *   organization (Table 2.39, p152; module/actions/organization.js), a Contact check calling on a contact (Table 2.35,
+ *   p146; module/actions/contacts.js), a trained animal's commanded action (p449; module/actions/npc-play.js).
+ * @param {boolean} [options.commanded=false] An animal's trainer commands it, so it may make a check an animal
+ *   otherwise doesn't, such as entertain on command's untyped Acrobatics Diversion (p447, p449, p358).
+ * @param {RollRequest} [options.request] A roll the GC asked for: its check, DC, ranges, modifier and mode are
+ *   fixed, and the player picks the rest.
+ * @param {{message?: string, subplot?: string, kind: "challenge"|"pressure", error?: number, investment?: object}}
+ *   [options.complexTask] A Complex Task's Challenge or pressure check (module/chat/task-card.js): the task card's id,
+ *   or the Subplot item's UUID whose task it is, and what its failures have added to the error range. A task that sets
+ *   its own Project Investment, such as an item's build (module/actions/building.js), passes it, its DC already sized.
+ *   `tags` are the skill tags an untyped Challenge carries (a streamlined manhunt's, p384).
+ * @param {object} [options.cardExtra] More for the card's state, such as a link to the card that asked for it.
+ * @param {{skill: string, check: string, dc: number|null}} [options.insteadOf] The Bribe-tagged check a Bribe check is
+ *   made in place of (p103), with its DC, which the Bribe's own DC starts from.
+ * @param {StandIn} [options.standIn] The check this one is made in place of; `check` names the one to make.
+ * @param {boolean} [options.fresh=false] A new check the rules call for, never a retry of the last failure.
+ * @param {Item|string|null} [options.item] The item it's made with, or its id, which the dialog's Made with starts on
+ *   (module/actions/check-item.js).
+ * @param {string[]|null} [options.tags] The tags an untyped check carries, when an ability gives it some (Status Quo, p69).
+ * @returns {Promise<ChatMessage|null>}
+ */
+export async function rollSkillCheck(actor, skill, {
+	check: preselect, attribute: preselectAttribute, dc: presetDc = null, group, conflict, parts = [], commanded = false, request, complexTask,
+	cardExtra = null, insteadOf = null, standIn = null, fresh = false, item: presetItem = null, tags: presetTags = null, extraTags = null
+} = {}) {
+	const state = { actor, skill, preselect, preselectAttribute, presetDc, group, conflict, parts, commanded, request,
+		complexTask, cardExtra, insteadOf, standIn, fresh, presetItem, presetTags, extraTags };
+	// Each step reads what the steps before it worked out, and may end the check with its result.
+	for (const step of [checkOffers, askCheck, checkChosen, checkAssembled, postCheck]) {
+		const found = await step(state);
+		if ("result" in found) return found.result;
+		Object.assign(state, found);
+	}
+	return null;
 }
 
 /**
