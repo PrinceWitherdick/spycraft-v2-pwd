@@ -14,6 +14,7 @@
  * SMOKE_DISCARD (0 to leave the sandbox for the caller to delete) and SMOKE_PORT (where to start looking for a port).
  */
 import { spawn } from "node:child_process";
+import { pbkdf2Sync } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
 import { rm } from "node:fs/promises";
 import { createServer } from "node:net";
@@ -98,17 +99,24 @@ export async function buildSandbox(dataPath, port, { modules = [], bundle = fals
 
 	const world = join(dataPath, "Data/worlds", WORLD);
 	mkdirSync(world, { recursive: true });
+	// The world is made for whichever Foundry runs it (FOUNDRY_APP), so a v13 install can run the suite too.
+	const { release } = JSON.parse(readFileSync(join(FOUNDRY_APP, "package.json"), "utf8"));
 	writeFileSync(join(world, "world.json"), JSON.stringify({
-		id: WORLD, title: "Spycraft smoke test", system: SYSTEM_ID, coreVersion: "14.363",
-		compatibility: { minimum: "14", verified: "14" }, description: ""
+		id: WORLD, title: "Spycraft smoke test", system: SYSTEM_ID, coreVersion: `${release.generation}.${release.build}`,
+		compatibility: { minimum: String(release.generation), verified: String(release.generation) }, description: ""
 	}, null, 2));
 	const users = join(dataPath, "users-src");
 	mkdirSync(users, { recursive: true });
+	// v14 takes an empty password as none; v13 checks every login against a salted hash, so give it the empty one's.
+	const salt = "spycraftsmoke";
+	const password = release.generation < 14
+		? { password: pbkdf2Sync("", salt, 1000, 64, "sha512").toString("hex"), passwordSalt: salt }
+		: { password: "" };
 	writeFileSync(join(users, "gamemaster.json"), JSON.stringify({
-		_id: GM_ID, name: "Gamemaster", role: 4, password: "", _key: `!users!${GM_ID}`
+		_id: GM_ID, name: "Gamemaster", role: 4, ...password, _key: `!users!${GM_ID}`
 	}));
 	writeFileSync(join(users, "player.json"), JSON.stringify({
-		_id: PLAYER_ID, name: "Player", role: 1, password: "", _key: `!users!${PLAYER_ID}`
+		_id: PLAYER_ID, name: "Player", role: 1, ...password, _key: `!users!${PLAYER_ID}`
 	}));
 	await compileQuietly(users, join(world, "data/users"));
 
