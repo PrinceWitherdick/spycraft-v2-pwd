@@ -141,7 +141,7 @@ export async function applyMiss(message, key) {
 	const lines = [];
 	const rolls = [];
 	if (effect.status) {
-		await addStatus(actor, effect.status, effect.rounds ? { rounds: effect.rounds } : undefined);
+		await addStatus(actor, effect.status, effect.rounds ? { rounds: effect.rounds, prompter: actor } : undefined);
 		lines.push(t("spycraft.criticalMiss.status", { name, condition: t(`spycraft.conditions.${effect.status}`) }));
 	}
 	if (effect.loseAim) {

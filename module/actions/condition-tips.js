@@ -2,8 +2,9 @@ import { signed, t } from "../i18n.js";
 import { CONDITIONS } from "../rules/conditions.js";
 import { conditionTip, handRounds, onHud, roundsLeft } from "../rules/condition-tips.js";
 import { actionName } from "./combat-actions.js";
-import { durationOf, statusAdds, statusEffectsOf } from "./conditions.js";
+import { statusAdds, statusEffectsOf } from "./conditions.js";
 import { inCombat } from "./initiative.js";
+import { effectDuration, effectTiming, isTimed } from "../foundry-compat.js";
 
 /**
  * Conditions at a glance (M155; module/rules/condition-tips.js): each condition's tooltip, built from its numbers, on
@@ -92,7 +93,7 @@ export function heldRounds(actor, id) {
  * @param {ActiveEffect} effect
  * @returns {number|null}
  */
-export const effectRounds = (effect) => roundsLeft(effect?.duration, { temporary: Boolean(effect?.isTemporary), roundTime: CONFIG.time?.roundTime || 0 });
+export const effectRounds = (effect) => (effect ? roundsLeft(effectDuration(effect), { temporary: isTimed(effect), roundTime: CONFIG.time?.roundTime || 0 }) : null);
 
 /**
  * A held condition's tooltip, with the numbers its effect adds and the rounds it has left.
@@ -297,7 +298,8 @@ function decorateHud(hud, html) {
 
 /**
  * The effect a click on the token HUD makes, given for the rounds typed beside it, as the system's own timed
- * conditions are (durationOf: the rounds, expiring at the turn's start).
+ * conditions are (effectTiming: the rounds, expiring at the turn's start). A GC's own click has no prompting character,
+ * so it runs from the turn it was given in.
  * @param {ActiveEffect} effect
  * @param {object} _data
  * @param {object} _options
@@ -307,8 +309,8 @@ function timeHudEffect(effect, _data, _options, userId) {
 	const toggled = timing;
 	if (!toggled || userId !== game.user.id) return;
 	const statuses = [...(effect.statuses ?? [])];
-	if (statuses.length !== 1 || statuses[0] !== toggled.id || effect.parent?.uuid !== toggled.actor || effect.isTemporary) return;
-	effect.updateSource({ duration: durationOf(toggled.rounds) });
+	if (statuses.length !== 1 || statuses[0] !== toggled.id || effect.parent?.uuid !== toggled.actor || isTimed(effect)) return;
+	effect.updateSource(effectTiming(toggled.rounds, "rounds", { start: false }));
 }
 
 /** Called during init: the token HUD's tooltips, its marks left out and its rounds box. */

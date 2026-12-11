@@ -4,6 +4,7 @@ import { REST_RECOVERY, effectSeconds, downtimeIncrements, healInjuries, recover
 import { SYSTEM_ID } from "../system-id.js";
 import { postResult } from "./check-results.js";
 import { addStatus, removeStatuses } from "./conditions.js";
+import { effectDuration } from "../foundry-compat.js";
 import { targetKind } from "./damage.js";
 import { inExposure } from "./environment.js";
 import { cureInjuries } from "./medicine.js";
@@ -79,7 +80,7 @@ async function knockoutLeft(effect) {
 	const kept = Number(effect.getFlag(SYSTEM_ID, WAKE_FLAG));
 	if (Number.isFinite(kept)) return kept;
 	// An effect with no time of its own reads as an endless duration.
-	const { value, units } = effect.duration ?? {};
+	const { value, units } = effectDuration(effect);
 	const given = effectSeconds(value, units);
 	if (given !== null) return given;
 	const { knockout, unit } = REST_RECOVERY.unconscious;

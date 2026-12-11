@@ -308,7 +308,7 @@ const isFlashlight = (item) => kindOf(item) === "flashlight";
 async function dazzle(item, targetUuid) {
 	const target = targetUuid ? await fromUuid(targetUuid) : null;
 	if (!isFlashlight(item) || !target) return null;
-	await addStatus(target, "dazzled", { rounds: FLASHLIGHT.rounds });
+	await addStatus(target, "dazzled", { rounds: FLASHLIGHT.rounds, prompter: item.parent ?? null });
 	return [t("spycraft.fieldGear.dazzled", { name: target.name, penalty: FLASHLIGHT.vision, rounds: FLASHLIGHT.rounds })];
 }
 

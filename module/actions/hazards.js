@@ -55,7 +55,7 @@ import { HAZARD_FLAG } from "./effects.js";
 import { windFireSave } from "../rules/events.js";
 import { damageCarriedItem } from "./item-damage.js";
 import { HAZARD_AGAINST } from "../rules/known-boxes.js";
-import { deletionEntry, deletionUpdate } from "../foundry-compat.js";
+import { deletionEntry, deletionUpdate, regionData as coreRegionData, regionShape } from "../foundry-compat.js";
 
 /**
  * Harm that lasts (p335–340, p348, p351, p337): gas and smoke clouds that
@@ -320,7 +320,7 @@ export async function startGas({ scene, name, point, increment, smoke, contagion
 		inhaled: {}
 	};
 	const [region] = await scene.createEmbeddedDocuments("Region", [
-		regionData({ scene, name, kind: "gas", center: point, radius: increment / 2, flags: { [FLAG]: hazard }, aimed })
+		coreRegionData(regionData({ scene, name, kind: "gas", center: point, radius: increment / 2, flags: { [FLAG]: hazard }, aimed }))
 	]);
 	const lines = [t("spycraft.area.released", { name, minutes: linger.total })];
 	if (region) lines.push(...(await breatheGas(region, { first: true })));
@@ -353,7 +353,7 @@ export async function startFire({ scene, name, squares, damage, lasting = "" }) 
 		kind: "fire", name, damage: Math.min(FIRE.max, Math.max(1, Math.trunc(num(form.damage)) || damage)),
 		saveBonus: Math.trunc(num(form.saveBonus)), squares, totals: {}, ap: fireApOf(form.ap), ...(lasting ? { lasting } : {})
 	};
-	await scene.createEmbeddedDocuments("Region", [{ ...fireRegion(scene, name, squares), flags: { [SYSTEM_ID]: { [FLAG]: hazard } } }]);
+	await scene.createEmbeddedDocuments("Region", [coreRegionData({ ...fireRegion(scene, name, squares), flags: { [SYSTEM_ID]: { [FLAG]: hazard } } })]);
 	await postHazardCard(name, [t("spycraft.area.fireStarted", { name, damage: hazard.damage })]);
 }
 
@@ -997,7 +997,7 @@ const fireSquares = (fire) => new Set(fire.squares.map(({ x, y }) => `${x},${y}`
  */
 function inCloud(token, region) {
 	const gas = region.getFlag(SYSTEM_ID, FLAG);
-	const shape = region.shapes[0];
+	const shape = regionShape(region);
 	if (!gas || !shape) return false;
 	const increments = gasState({ round: gas.round, wind: gas.wind, linger: gas.linger }).increments;
 	const zero = groundZero(toSquares(region.parent, shape), gas.increment);
@@ -1135,7 +1135,7 @@ async function fireRoundEnds(scene, rolls, writes) {
 			lines.push(t("spycraft.area.fireOut", { name: fire.name }));
 			continue;
 		}
-		writes.Region.update.push({ _id: region.id, shapes: fireRegion(scene, fire.name, fire.squares).shapes, [`flags.${SYSTEM_ID}.${FLAG}`]: fire });
+		writes.Region.update.push({ _id: region.id, ...coreRegionData({ shapes: fireRegion(scene, fire.name, fire.squares).shapes }), [`flags.${SYSTEM_ID}.${FLAG}`]: fire });
 	}
 	return lines;
 }
@@ -1159,8 +1159,10 @@ function gasRoundEnds(scene, writes) {
 			continue;
 		}
 		const radius = (state.increments - 0.5) * gas.increment * scene.grid.size;
-		const shape = { ...foundry.utils.deepClone(region._source.shapes[0]), radius: Math.max(scene.grid.size / 2, radius) };
-		writes.Region.update.push({ _id: region.id, shapes: [shape], [`flags.${SYSTEM_ID}.${FLAG}.round`]: round });
+		// Read from the stored data, as v14 holds it, and written back for the running core.
+		const stored = regionShape({ shapes: region._source.shapes, flags: region._source.flags });
+		const shape = { ...foundry.utils.deepClone(stored), radius: Math.max(scene.grid.size / 2, radius) };
+		writes.Region.update.push({ _id: region.id, ...coreRegionData({ shapes: [shape] }), [`flags.${SYSTEM_ID}.${FLAG}.round`]: round });
 	}
 	return lines;
 }

@@ -55,10 +55,11 @@ import { vehicleCrewEffects } from "./vehicle-feats.js";
 /**
  * @typedef {import("../rules/hits.js").Hit & {
  *   strength?: number, muscle?: boolean, reason?: string, source?: string, silent?: boolean, report?: HitReport,
- *   fromIncorporeal?: boolean
+ *   fromIncorporeal?: boolean, prompter?: string|null
  * }} Hit `strength` and `muscle` are for an item's save; `source` keys the fluid
  *   Initiative the hit costs; `silent` posts no report, and with `report` its lines and rolls go there instead, for the
- *   caller's own card; `fromIncorporeal`: an incorporeal attacker dealt it (p282).
+ *   caller's own card; `fromIncorporeal`: an incorporeal attacker dealt it (p282); `prompter`: the uuid of the
+ *   character who dealt it, whose Initiative Count the rounds of a condition it brings run to (p348).
  */
 
 /**
@@ -240,7 +241,7 @@ const inHitQueue = (actor, task) => hitQueue(actor.uuid, task);
  * @param {HitReport} [options.report] Where a silent plan's lines and rolls go.
  * @param {Roll[]} [options.rolls]
  */
-async function applyPlan(actor, plan, { title, reason = "", source = foundry.utils.randomID(), silent = false, report = null, rolls = [], written = false, snapshot = null, settling = false }) {
+async function applyPlan(actor, plan, { title, reason = "", source = foundry.utils.randomID(), silent = false, report = null, rolls = [], written = false, snapshot = null, settling = false, prompter = null }) {
 	const fields = written ? snapshot : await writePlan(actor, plan);
 	const held = new Set(actor.statuses);
 	const removed = plan.remove.filter((id) => held.has(id));
@@ -252,7 +253,8 @@ async function applyPlan(actor, plan, { title, reason = "", source = foundry.uti
 	const added = [];
 	const byRounds = Map.groupBy(plan.add, (entry) => entry.rounds ?? 0);
 	for (const [rounds, entries] of byRounds) {
-		const ids = await addStatuses(actor, entries.map((entry) => entry.id), { rounds: rounds || undefined });
+		// A timed one runs to the count of whoever dealt the hit (p348).
+		const ids = await addStatuses(actor, entries.map((entry) => entry.id), { rounds: rounds || undefined, prompter });
 		if (!rounds) added.push(...ids);
 		else lines.push(...swapLines(actor, entries.map((entry) => entry.id)));
 	}
@@ -409,7 +411,7 @@ export async function applyReportedDamage(actor, hit) {
 	const { plan, before, dice, snapshot } = await inHitQueue(actor, () => planAndWrite(actor, kind, cut, hit));
 	const reportId = await applyPlan(actor, plan, {
 		title, reason: hit.reason, source: hit.source, silent: hit.silent, report: hit.report, rolls: dice.rolls, written: true, snapshot,
-		settling: Boolean(hit.settling)
+		settling: Boolean(hit.settling), prompter: hit.prompter ?? null
 	});
 	const lost = {
 		vitality: Math.max(0, before.vitality - (actor.system.vitality?.value ?? 0)),
@@ -597,6 +599,8 @@ async function resolveSave(message, state) {
 	const outcome = cardOutcome(state);
 	if (!actor || !saveResolvable(state, outcome)) return;
 	const consequence = state.save.consequence;
+	// Whose action forced the save: a timed condition failing it brings runs to that character's count (p348).
+	const prompter = consequence.prompter ?? consequence.attacker ?? null;
 	const margin = Math.max(1, (state.dc ?? 0) - outcome.result);
 	const lines = [];
 	const rolls = [];
@@ -608,7 +612,7 @@ async function resolveSave(message, state) {
 			// A critical injury, and for a severe one wounds at −9 and the dying that brings (p333).
 			const dice = foundryDice();
 			const plan = await planInjury({ ...hitTarget(actor), chooseLimb }, consequence, dice);
-			await applyPlan(actor, plan, { title: t("spycraft.damage.injuryTitle", { name: actor.name }), rolls: dice.rolls });
+			await applyPlan(actor, plan, { title: t("spycraft.damage.injuryTitle", { name: actor.name }), rolls: dice.rolls, prompter });
 			break;
 		}
 		case "fatal":
@@ -618,7 +622,7 @@ async function resolveSave(message, state) {
 			break;
 		case "knockout": {
 			const time = knockoutTime(SUBDUAL_THRESHOLDS.find((row) => row.knockout === consequence.knockout), state.dc, outcome.result);
-			await addStatus(actor, "unconscious", { rounds: time.unit === "round" ? time.count : undefined });
+			await addStatus(actor, "unconscious", { rounds: time.unit === "round" ? time.count : undefined, prompter });
 			lines.push(t("spycraft.damage.knockedOut", { count: time.count, unit: t(`spycraft.time.${time.unit}`) }));
 			if (consequence.fatigue) await gainConditionOn(actor, "fatigued");
 			// Cold costs a point of temporary Con, heat one of Str (p336, p339).
@@ -626,7 +630,7 @@ async function resolveSave(message, state) {
 				lines.push(...(await damageAttribute(actor, { attribute: EXPOSURE[consequence.exposure].attribute, amount: 1 })));
 			}
 			if (consequence.electric) {
-				await addStatus(actor, "nauseated", { rounds: (await new Roll("1d6").evaluate()).total });
+				await addStatus(actor, "nauseated", { rounds: (await new Roll("1d6").evaluate()).total, prompter });
 				await setFluid(actor, `${message.id}.electric`, [{ event: "electrical", value: electricalFluid(consequence.electric) }]);
 			}
 			break;
@@ -650,7 +654,7 @@ async function resolveSave(message, state) {
 			// A condition for the rounds rolled, such as electrical damage's 2d6 rounds of paralysis (p338).
 			const rounds = consequence.rounds ? (await new Roll(String(consequence.rounds)).evaluate()) : null;
 			if (rounds) rolls.push(rounds);
-			const added = await gainConditionOn(actor, consequence.condition, rounds ? { rounds: rounds.total } : undefined);
+			const added = await gainConditionOn(actor, consequence.condition, rounds ? { rounds: rounds.total, prompter } : undefined);
 			for (const id of added ?? []) {
 				const condition = t(`spycraft.conditions.${id}`);
 				lines.push(rounds ? t("spycraft.damage.nowConditionRounds", { condition, rounds: rounds.total }) : t("spycraft.damage.nowCondition", { condition }));
@@ -659,7 +663,8 @@ async function resolveSave(message, state) {
 		}
 		case "coverFire":
 			// −4 with attacks and skills for a round; failing by 5 or more opens a final attack (p358).
-			await addStatus(actor, "suppressed", { rounds: 1 });
+			// Until the shooter's count comes round again (p348, p358): the consequence names the shooter.
+			await addStatus(actor, "suppressed", { rounds: 1, prompter });
 			lines.push(t("spycraft.damage.nowCondition", { condition: t("spycraft.conditions.suppressed") }));
 			if (margin >= COVER_FIRE.failBy) lines.push(t("spycraft.attack.coverFireFinal", { name: consequence.name ?? "" }));
 			break;
@@ -668,7 +673,7 @@ async function resolveSave(message, state) {
 			// Stunned and deafened by bang, or blinded by flash, and 1d4 stress (p336, p340).
 			const dice = foundryDice();
 			const plan = await planDazzle(hitTarget(actor), consequence.type, margin, dice);
-			await applyPlan(actor, plan, { title: actor.name, rolls: dice.rolls });
+			await applyPlan(actor, plan, { title: actor.name, rolls: dice.rolls, prompter });
 			break;
 		}
 		default:

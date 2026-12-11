@@ -1,5 +1,6 @@
 import { SYSTEM_ID } from "../system-id.js";
 import { shapeCenter } from "./area-rings.js";
+import { regionShape } from "../foundry-compat.js";
 
 /**
  * A deviated shot's trail on the map (p348): a crosshair on the spot it was
@@ -65,7 +66,7 @@ function drawTrail(region) {
 	eraseTrail(region.id);
 	if (!layer || region.parent !== canvas.scene || (region.hidden && !game.user.isGM)) return;
 	const from = region.getFlag(SYSTEM_ID, TRAIL_FLAG);
-	const landed = shapeCenter(region.shapes?.[0]);
+	const landed = shapeCenter(regionShape(region));
 	if (!from || !landed) return;
 	const size = canvas.grid.size;
 	const graphics = new PIXI.Graphics();

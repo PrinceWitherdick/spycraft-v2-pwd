@@ -39,7 +39,8 @@ import { cashOf } from "./cash.js";
 import { missionEpoch } from "./check-results.js";
 import { askNumber, formDialog } from "./check.js";
 import { makeSampleNpc } from "./companions.js";
-import { durationOf, gainConditionOn, hasCondition } from "./conditions.js";
+import { gainConditionOn, hasCondition } from "./conditions.js";
+import { effectTiming } from "../foundry-compat.js";
 import { applyDamage, registerSaveConsequence } from "./damage.js";
 import { standingAmount } from "./gear.js";
 import { rollSave } from "./save.js";
@@ -192,13 +193,14 @@ async function resolveSubplotSave(actor, consequence, { margin, message, lines }
  * @param {{count: number, unit: "round"|"minute"}} compelled
  */
 async function compel(actor, consequence, { count, unit }) {
+	// The character's own Compulsion: no one else's action brought it, so it runs from now.
+	const timing = effectTiming(count, `${unit}s`);
 	await actor.createEmbeddedDocuments("ActiveEffect", [{
 		name: t("spycraft.subplot.compelledEffect", { focus: consequence.focus }),
 		img: COMPELLED_ICON,
 		description: t("spycraft.subplot.compelledText", { focus: consequence.focus }),
-		duration: durationOf(count, `${unit}s`),
-		start: foundry.documents.ActiveEffect.implementation.getEffectStart(),
-		flags: { [SYSTEM_ID]: { [SUBPLOT_FLAG]: { subplot: consequence.subplot } } }
+		...timing,
+		flags: { [SYSTEM_ID]: { ...timing.flags?.[SYSTEM_ID], [SUBPLOT_FLAG]: { subplot: consequence.subplot } } }
 	}]);
 }
 

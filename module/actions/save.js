@@ -48,9 +48,13 @@ export function saveParts(actor, key) {
  * @param {Actor} target
  * @param {{name: string, save?: object}[]} onHit
  * @param {number} damage What the hit dealt.
+ * @param {string} [attacker=""] The attacker's uuid, named in each consequence as its prompter (p348).
  */
-export async function rollHitSaves(target, onHit, damage) {
-	for (const entry of hitSaves(onHit, damage)) await rollSave(target, entry.save, { dc: entry.dc, reason: entry.name, consequence: entry.consequence });
+export async function rollHitSaves(target, onHit, damage, attacker = "") {
+	for (const entry of hitSaves(onHit, damage)) {
+		const consequence = entry.consequence && attacker ? { ...entry.consequence, prompter: attacker } : entry.consequence;
+		await rollSave(target, entry.save, { dc: entry.dc, reason: entry.name, consequence });
+	}
 }
 
 /**

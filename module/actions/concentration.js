@@ -87,7 +87,7 @@ async function onCheckPosted(message) {
 	const rounds = concentrationRounds(row.time);
 	if (rounds === 0) return;
 	if (concentrationOf(actor)) await removeStatuses(actor, [STATUS]);
-	await addStatus(actor, STATUS, { rounds: rounds ?? undefined, flags: { concentration: { message: message.id, hits: [] } } });
+	await addStatus(actor, STATUS, { rounds: rounds ?? undefined, prompter: actor, flags: { concentration: { message: message.id, hits: [] } } });
 }
 
 /**

@@ -232,15 +232,14 @@ export async function dropCaltrops({ actor, point, name: weapon, message = "" })
 		await postNote(actor, t("spycraft.weaponHandling.caltropsAgain", { weapon: name }));
 		return null;
 	}
-	const { createRegion } = await import("./area.js");
-	const uuid = await createRegion(scene, {
+	const { createRegion, measured } = await import("./area.js");
+	const uuid = await createRegion(scene, measured({
 		name: t("spycraft.weaponHandling.caltropsRegion", { weapon: name }),
 		color: "#8d6e63",
 		shapes: [{ type: "rectangle", x: square.x * size, y: square.y * size, width: size, height: size }],
-		displayMeasurements: false,
 		visibility: CONST.REGION_VISIBILITY.ALWAYS,
 		flags: { [SYSTEM_ID]: { [CALTROPS_FLAG]: { name, actor: actor?.uuid ?? "", message, gathered: 0 } } }
-	});
+	}, false));
 	await postNote(actor, t("spycraft.weaponHandling.caltropsDropped", { weapon: name, rounds: CALTROPS.clearRounds }));
 	// Its attack card now offers to gather them (M119).
 	rerender(message);

@@ -7,7 +7,9 @@ import { sightGone } from "./map-reading.js";
 import { CONSTRUCT_IMMUNITIES } from "../rules/npc-qualities.js";
 import { sumAdds } from "../rules/hit-triggers.js";
 import { smellsActor } from "./senses.js";
-import { deletionUpdate } from "../foundry-compat.js";
+import { deletionUpdate, effectDuration, effectStart, effectTiming, isTimed } from "../foundry-compat.js";
+
+export { durationOf } from "../rules/core-compat.js";
 
 /**
  * Conditions as status effects (p342–344). Each condition in
@@ -110,8 +112,8 @@ function outlasts(held, rounds) {
 	// Foundry measures what's left in seconds both in a fight and out of one; in rounds only in a fight.
 	const roundTime = CONFIG.time?.roundTime || 0;
 	const left = (effect) => {
-		if (!effect.isTemporary) return Infinity;
-		const duration = effect.duration ?? {};
+		if (!isTimed(effect)) return Infinity;
+		const duration = effectDuration(effect);
 		return roundTime ? duration.secondsRemaining ?? Infinity : (duration.remaining ?? Infinity);
 	};
 	const remaining = Math.max(...held.map(left));
@@ -133,20 +135,9 @@ export const REPLACED_OPTIONS = Object.freeze({ [SYSTEM_ID]: { replaced: true } 
 export function heldSince(effect) {
 	const began = effect.flags?.[SYSTEM_ID]?.began;
 	if (began) return began;
-	const start = effect.start;
+	const start = effectStart(effect);
 	return start ? { time: start.time ?? null, combat: start.combat ?? null, round: start.round ?? null } : null;
 }
-
-/**
- * An effect's duration in rounds (or minutes), or none. A rounds expiry event has to be named:
- * Foundry only fills it in for a duration given at construction.
- * @param {number} [value]
- * @param {"rounds"|"minutes"} [units="rounds"]
- * @returns {object}
- */
-export const durationOf = (value, units = "rounds") => (value > 0
-	? { value, units, expiry: units === "rounds" ? "turnStart" : null, expired: false }
-	: { value: null, units: "seconds", expiry: null, expired: false });
 
 /**
  * What giving an actor a status takes: a new effect, or the longer length
@@ -155,9 +146,12 @@ export const durationOf = (value, units = "rounds") => (value > 0
  * @param {Actor} actor
  * @param {string} id
  * @param {number} [rounds] How long it lasts, in rounds.
+ * @param {object|null} [flags]
+ * @param {Actor|TokenDocument|string|null} [prompter] Whose action brought it: a length in rounds runs to the start
+ *   of that character's Initiative Count (p348; module/foundry-compat.js effectTiming).
  * @returns {Promise<{create?: object, update?: object, remove?: string[]}|null>}
  */
-async function statusEffectChange(actor, id, rounds, flags = null) {
+async function statusEffectChange(actor, id, rounds, flags = null, prompter = null) {
 	if (!CONFIG.statusEffects[id]) return null;
 	const held = statusEffectsOf(actor, id).filter((effect) => effect.active);
 	if (held.length && !outlasts(held, rounds)) return null;
@@ -176,14 +170,23 @@ async function statusEffectChange(actor, id, rounds, flags = null) {
 		const after = flags?.after ?? ownFlags.after ?? rest.map((effect) => effect.flags?.[SYSTEM_ID]?.after).find(Boolean);
 		// The new length counts from now, but the status has been held since it began: what follows it counts that.
 		const began = ownFlags.began ?? heldSince(kept);
-		const about = { [`flags.${SYSTEM_ID}`]: { ...flags, ...(after ? { after } : {}), began } };
-		return { update: { _id: kept.id, duration: durationOf(rounds), start: ActiveEffect.getEffectStart(), ...about }, remove: rest.map((effect) => effect.id) };
+		// The longer length restarts from the new prompter's count (p342, p348). v13 keeps the start in the system's
+		// flags, which go in with the rest of them.
+		const { flags: timingFlags, ...timing } = effectTiming(rounds, "rounds", { prompter });
+		const about = { [`flags.${SYSTEM_ID}`]: { ...timingFlags?.[SYSTEM_ID], ...flags, ...(after ? { after } : {}), began } };
+		return { update: { _id: kept.id, ...timing, ...about }, remove: rest.map((effect) => effect.id) };
 	}
 	const effect = await ActiveEffect.fromStatusEffect(id, { parent: actor });
-	if (rounds > 0) effect.updateSource({ duration: durationOf(rounds) });
+	let own = flags;
+	if (rounds > 0) {
+		// Core starts a new effect itself (v14), unless a prompter's count starts it (p348).
+		const { flags: timingFlags, ...timing } = effectTiming(rounds, "rounds", { prompter, start: false });
+		effect.updateSource(timing);
+		if (timingFlags?.[SYSTEM_ID]) own = { ...timingFlags[SYSTEM_ID], ...flags };
+	}
 	if (CONDITIONS[id]?.overlay) effect.updateSource({ "flags.core.overlay": true });
 	// Whom a status is about: the one a fixated character can't look away from, those a hidden one is hidden from.
-	if (flags) effect.updateSource({ [`flags.${SYSTEM_ID}`]: flags });
+	if (own) effect.updateSource({ [`flags.${SYSTEM_ID}`]: own });
 	return { create: effect.toObject() };
 }
 
@@ -222,11 +225,13 @@ export function swapLines(actor, ids) {
  * @param {object} [options.flags] The system's flags for new statuses: `source` (a fixated character's focus), `from`
  *   (whom a hidden character is hidden from).
  * @param {boolean} [options.swap=true] False gives the statuses named, as one picked by hand should be.
+ * @param {Actor|TokenDocument|string|null} [options.prompter] Whose action brought them: a length in rounds runs to the
+ *   start of that character's Initiative Count (p348). None for a GC's hand or the surroundings.
  * @returns {Promise<string[]>} The statuses added or lengthened.
  */
-export async function addStatuses(actor, ids, { rounds, flags = null, swap = true } = {}) {
+export async function addStatuses(actor, ids, { rounds, flags = null, swap = true, prompter = null } = {}) {
 	const unique = [...new Set(swap ? ids.map((id) => statusInPlaceOf(actor, id)) : ids)];
-	const changes = await Promise.all(unique.map((id) => statusEffectChange(actor, id, rounds, flags)));
+	const changes = await Promise.all(unique.map((id) => statusEffectChange(actor, id, rounds, flags, prompter)));
 	const created = changes.flatMap((change) => (change?.create ? [change.create] : []));
 	const updated = changes.flatMap((change) => (change?.update ? [change.update] : []));
 	const removed = changes.flatMap((change) => change?.remove ?? []);
@@ -261,19 +266,20 @@ export async function addStatus(actor, id, options) {
  * @param {boolean} [options.sum=false] Add these to the numbers it holds already (a second Atemi on the same scene),
  *   rather than put them in their place.
  * @param {object|null} [options.flags] Other system flags for a new effect, such as what follows it (M73's `after`).
+ * @param {Actor|TokenDocument|string|null} [options.prompter] Whose action brought it (p348), as for addStatuses.
  * @returns {Promise<boolean>} Whether the actor holds the status now.
  */
-export async function addStatusWithAdds(actor, id, adds, { rounds, sum = false, flags = null } = {}) {
+export async function addStatusWithAdds(actor, id, adds, { rounds, sum = false, flags = null, prompter = null } = {}) {
 	const held = statusEffectsOf(actor, id).find((effect) => effect.active);
 	const before = held?.flags?.[SYSTEM_ID]?.adds ?? null;
 	const next = sum ? sumAdds(before, adds) : adds;
 	if (!held) {
-		await addStatuses(actor, [id], { rounds, swap: false, flags: next || flags ? { ...flags, ...(next ? { adds: next } : {}) } : null });
+		await addStatuses(actor, [id], { rounds, swap: false, prompter, flags: next || flags ? { ...flags, ...(next ? { adds: next } : {}) } : null });
 		return statusEffectsOf(actor, id).some((entry) => entry.active);
 	}
 	// A status held already keeps its effect, lengthened if this lasts longer, and its numbers change in place, in one
 	// update. They keep the same fields or gain some, so Foundry's merge of the flag leaves them right.
-	const change = await statusEffectChange(actor, id, rounds, flags);
+	const change = await statusEffectChange(actor, id, rounds, flags, prompter);
 	const addsChanged = !foundry.utils.objectsEqual({ adds: before }, { adds: next });
 	// The flags given (what follows it, such as Mental Leap's exhaustion) go on the held effect even when the length
 	// doesn't change.
@@ -310,11 +316,13 @@ export const conditionAddsOf = (actor) => (actor.effects?.filter((effect) => eff
  * @param {string} id
  * @param {string|number|null} [rounds]
  * @param {object|null} [flags] System flags for its effect, such as what follows it (M73's `after`).
+ * @param {object} [options]
+ * @param {Actor|TokenDocument|string|null} [options.prompter] Whose action brought it (p348), as for addStatuses.
  * @returns {Promise<boolean>} Whether it was added.
  */
-export async function addStatusFor(actor, id, rounds, flags = null) {
+export async function addStatusFor(actor, id, rounds, flags = null, { prompter = null } = {}) {
 	const count = rounds ? (await new Roll(String(rounds)).evaluate()).total : 0;
-	return addStatus(actor, id, { ...(count ? { rounds: count } : {}), flags });
+	return addStatus(actor, id, { ...(count ? { rounds: count } : {}), flags, prompter });
 }
 
 /**

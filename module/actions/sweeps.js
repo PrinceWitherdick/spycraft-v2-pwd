@@ -324,7 +324,8 @@ async function rollLectureSaves(message) {
  * @param {{lines: string[]}} context
  */
 async function lectureFixates(actor, consequence, { lines }) {
-	await gainConditionOn(actor, LECTURE_CONDITION, { rounds: Math.max(1, Math.trunc(consequence.rounds) || 1), flags: { source: consequence.source } });
+	// The lecturing Virtuoso prompted it: it runs to their count (p87, p348).
+	await gainConditionOn(actor, LECTURE_CONDITION, { rounds: Math.max(1, Math.trunc(consequence.rounds) || 1), prompter: consequence.source || null, flags: { source: consequence.source } });
 	lines.push(t("spycraft.sweeps.lectureFixated", { name: actor.name, by: consequence.name ?? "", rounds: consequence.rounds }));
 }
 

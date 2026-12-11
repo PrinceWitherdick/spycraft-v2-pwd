@@ -5,6 +5,7 @@ import { registerAttackMarks } from "./module/actions/attack-marks.js";
 import { registerTableEffects } from "./module/actions/table-effects.js";
 import { registerAreas } from "./module/actions/area.js";
 import { registerEffectRegistry } from "./module/actions/effect-registry.js";
+import { registerEffectExpiry } from "./module/actions/effect-expiry.js";
 import { registerAttacks, rollAttack } from "./module/actions/attack.js";
 import { activeCampaign, registerCampaign } from "./module/actions/campaign.js";
 import { registerCampaignPlay } from "./module/actions/campaign-play.js";
@@ -442,6 +443,8 @@ Hooks.once("init", () => {
 	registerDamage();
 	// A deleted scene's timed effects leave Foundry's expiry registry (a core gap).
 	registerEffectRegistry();
+	// Foundry 13 expires no timed effects: the active GM does (M211).
+	registerEffectExpiry();
 	registerAreas();
 	registerHazards();
 	registerInitiative();

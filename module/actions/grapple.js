@@ -640,7 +640,7 @@ async function useGrappleTrick(rule, { winner, loser, winnerName, loserName, wea
 	}) : 0;
 	if (rule.save) {
 		const { rollHitSaves } = await import("./save.js");
-		await rollHitSaves(loser, [rule], dealt);
+		await rollHitSaves(loser, [rule], dealt, winner?.uuid ?? "");
 	}
 	// Tighten the Noose: the held opponent's breath runs short at once, until the hold ends (p181; M90).
 	if (rule.noose) lines.push(...(await startNoose(loser, winner.uuid, loserName)));

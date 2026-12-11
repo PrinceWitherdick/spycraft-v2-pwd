@@ -62,7 +62,8 @@ async function onStatusEnded(effect, options, userId) {
 	if (!validAftermath(after) || actor.statuses.has("dead")) return;
 	const held = heldFor(effect);
 	const rounds = aftermathRounds(after, held);
-	await gainConditionOn(actor, after.status, { rounds });
+	// What follows a character's own status (a rage's exhaustion) is theirs: it runs to their own count (p348).
+	await gainConditionOn(actor, after.status, { rounds, prompter: actor });
 	const ended = [...effect.statuses][0];
 	await postNote(actor, t("spycraft.endurance.aftermath", {
 		name: actor.name, ended: t(`spycraft.conditions.${ended}`), held, status: t(`spycraft.conditions.${after.status}`), rounds
@@ -120,7 +121,7 @@ async function prepareBoost(actor, rule) {
 async function runBoost(actor, rule, attribute) {
 	const value = Math.max(0, Number(rule.value) || 0);
 	await addStatusWithAdds(actor, rule.boost.status, { attributes: { [attribute]: value } }, {
-		rounds: rule.boost.rounds, flags: validAftermath(rule.after) ? { after: rule.after } : null
+		rounds: rule.boost.rounds, prompter: actor, flags: validAftermath(rule.after) ? { after: rule.after } : null
 	});
 	await postNote(actor, t("spycraft.endurance.boosted", {
 		name: actor.name, action: rule.text, attribute: t(`spycraft.attributes.${attribute}`), value, rounds: rule.boost.rounds

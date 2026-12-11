@@ -29,6 +29,7 @@ import {
 	burningDamage,
 	circleRing,
 	clusterLeap,
+	coneReach,
 	coneRing,
 	coneSquares,
 	containedDice,
@@ -161,6 +162,18 @@ describe("blast damage", () => {
 		expect(coneRing({ x: -1, y: 0 }, cone)).toBeNull();
 		const wide = { origin: { x: 0, y: 0 }, direction: -45, increment: 2 };
 		expect([0, 1, 2, 3, 4, 5, 6, 7].map((x) => blastDamage(10, coneRing({ x, y: 0 }, wide) ?? -1))).toEqual([10, 10, 5, 5, 2, 2, 1, 1]);
+	});
+
+	it("reaches to the far edge of a cone's last ring (p345–346)", () => {
+		// A weapon's cone: rings 0–2 of 2 squares each end 6 squares out, the farthest square any of them holds.
+		const weapon = { origin: { x: 0, y: 0 }, direction: 0, increment: 2, rings: 2, fromEdge: true };
+		expect(coneReach(weapon)).toBe(6);
+		expect(Math.max(...coneSquares(weapon).map((square) => square.x))).toBe(6);
+		// A mine's own square is Ground Zero, so the same rings end a square nearer.
+		const mine = { ...weapon, fromEdge: false };
+		expect(coneReach(mine)).toBe(5);
+		expect(Math.max(...coneSquares(mine).map((square) => square.x))).toBe(5);
+		expect(coneReach({ increment: 1, rings: 0 })).toBe(1);
 	});
 
 	it("lists a cone's squares as coneRing rings them, and outlines them whole (p345–347)", () => {

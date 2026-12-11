@@ -616,7 +616,7 @@ export async function boostDefenseWithDice(actor) {
 	const spent = await spendRollerDice(actor, 1);
 	if (spent === false) return false;
 	const roll = await rollRollerDice(actor, 1);
-	await addStatus(actor, "defenseBoost", { rounds: roll.total });
+	await addStatus(actor, "defenseBoost", { rounds: roll.total, prompter: actor });
 	await postNote(actor, t("spycraft.dice.defenseBoostNote", { name: actor.name, bonus: DEFENSE_BOOST, rounds: roll.total }), {
 		rolls: [roll], mode: actor.type === "agent" ? undefined : "gm"
 	});

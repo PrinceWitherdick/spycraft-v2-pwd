@@ -187,7 +187,8 @@ async function onMoveToken(token, movement, operation) {
 		// The GM records it and suppresses the mover until the shooter's next turn.
 		if (game.user === game.users.activeGM) {
 			await message.update({ [`flags.${SYSTEM_ID}.${ZONE_FLAG}.triggered`]: [...zone.triggered, token.id] });
-			if (token.actor) await addStatus(token.actor, "suppressed", { rounds: 1 });
+			// Until the shooter's count comes round again (p348, p358).
+			if (token.actor) await addStatus(token.actor, "suppressed", { rounds: 1, prompter: shooterToken });
 			await postNote(shooter ?? null, t("spycraft.attack.suppressedMove", { name: token.name, shooter: shooterToken.name }));
 		}
 		// The shooter's player is offered the final attack (1 shot, −4, no Aim).

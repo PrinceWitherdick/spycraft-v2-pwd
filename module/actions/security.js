@@ -13,7 +13,9 @@ import {
 } from "../rules/security.js";
 import { deviceCatches } from "../rules/covert-gear.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { createRegion, feetBetween, pickPoint, tokenCenter } from "./area.js";
+import { coneShape, createRegion, feetBetween, measured, pickPoint, tokenCenter } from "./area.js";
+import { CONE_FLAG } from "./area-rings.js";
+import { regionData as coreRegionData } from "../foundry-compat.js";
 import { askNumber, chooseOption, formDialog, previewCheck } from "./check.js";
 import { rollAmount } from "./check-results.js";
 import { addStatus } from "./conditions.js";
@@ -166,14 +168,14 @@ export async function placeDevice({ key = "", pr = 2, dice = 1, perDie = 0 } = {
  * @returns {Promise<string|null>} The Region's uuid.
  */
 function createDeviceRegion(scene, state, point, visibility) {
-	return createRegion(scene, {
+	const { shape, cone } = deviceShape(scene, point, numbersOf(state).area, state.rotation);
+	return createRegion(scene, measured({
 		name: deviceName(state),
 		color: COLOR,
-		shapes: [deviceShape(scene, point, numbersOf(state).area, state.rotation)],
+		shapes: [shape],
 		visibility,
-		displayMeasurements: false,
-		flags: { [SYSTEM_ID]: { securityRegion: true } }
-	});
+		flags: { [SYSTEM_ID]: { securityRegion: true, ...(cone ? { [CONE_FLAG]: cone } : {}) } }
+	}, false));
 }
 
 /** A device's statuses that still work: neither disabled, broken nor open. */
@@ -201,7 +203,8 @@ export async function moveDevice(message, { point, rotation = null, scene: scene
 	const change = { point: at, scene: scene.id, rotation: rotation == null ? state.rotation ?? 0 : Math.trunc(Number(rotation)) || 0 };
 	const region = state.region ? fromUuidSync(state.region) : null;
 	if (region && region.parent === scene) {
-		await region.update({ shapes: [deviceShape(scene, at, numbers.area, change.rotation)] });
+		const { shape, cone } = deviceShape(scene, at, numbers.area, change.rotation);
+		await region.update(coreRegionData({ shapes: [shape], ...(cone ? { flags: { [SYSTEM_ID]: { [CONE_FLAG]: cone } } } : {}) }));
 	} else {
 		// Off to another scene: a new Region there, seen as the old one was.
 		const visibility = region?.visibility ?? (state.placedBy ? CONST.REGION_VISIBILITY.ALWAYS : CONST.REGION_VISIBILITY.GAMEMASTER);
@@ -312,22 +315,35 @@ function nearestActor(tokens, point) {
 /**
  * The Region shape for a device's target area at a point (Table 7.9): a circle
  * for a radius or a range increment, a cone, a line of squares the way it's
- * turned, a block of squares, or the one square it's fitted to.
+ * turned, a block of squares, or the one square it's fitted to. A cone is drawn as the squares it reaches, as the
+ * book's cones are (p345–347; area.js coneShape): the device's own square and every square up to its feet away within
+ * 45 degrees of the way it's turned; its numbers come back to keep in the Region's flags.
  * @param {Scene} scene
  * @param {{x: number, y: number}} point
  * @param {{kind: string, feet?: number, squares?: number}} area
  * @param {number} rotation Degrees, for a cone or a line.
- * @returns {object}
+ * @returns {{shape: object, cone: object|null}}
  */
 function deviceShape(scene, point, area, rotation) {
+	if (area.kind !== "cone") return { shape: deviceOutline(scene, point, area, rotation), cone: null };
+	return coneShape(scene, point, { direction: rotation ?? 0, increment: 1, rings: Math.max(1, Math.round((area.feet ?? 5) / 5)), fromEdge: false });
+}
+
+/**
+ * The Region shape for a device's target area other than a cone (deviceShape).
+ * @param {Scene} scene
+ * @param {{x: number, y: number}} point
+ * @param {{kind: string, feet?: number, squares?: number}} area
+ * @param {number} rotation Degrees, for a line.
+ * @returns {object}
+ */
+function deviceOutline(scene, point, area, rotation) {
 	const size = scene.grid.size;
 	const circle = (squares) => ({ type: "circle", x: point.x, y: point.y, radius: Math.max(0.5, squares) * size });
 	switch (area.kind) {
 		case "radius":
 		case "range":
 			return circle((area.feet ?? 5) / 5);
-		case "cone":
-			return { type: "cone", x: point.x, y: point.y, radius: Math.max(1, (area.feet ?? 5) / 5) * size, angle: 90, rotation, curvature: "round" };
 		case "line":
 		case "squares": {
 			const squares = Math.max(1, area.squares ?? 1);

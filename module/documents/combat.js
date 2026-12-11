@@ -28,7 +28,8 @@ import { fullRoundMarksKept } from "../rules/strikes.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { spycraftDialog, styleCoreDialog } from "../dialogs.js";
 import { systemFields } from "../data-models/fields.js";
-import { deletionEntry } from "../foundry-compat.js";
+import { deletionEntry, optionsChatMode } from "../foundry-compat.js";
+import { expireAtTurnStart } from "../actions/effect-expiry.js";
 
 /** GM query that ends a round for a player whose turn was the last. */
 const ROUND_QUERY = `${SYSTEM_ID}.nextRound`;
@@ -188,10 +189,12 @@ export class SpycraftCombat extends foundry.documents.Combat {
 	}
 
 	/**
-	 * Roll Initiative checks as boostable check cards (module/actions/initiative.js).
+	 * Roll Initiative checks as boostable check cards (module/actions/initiative.js). The chat mode a core asks for (v14's
+	 * `messageMode`, v13's `messageOptions.rollMode`) is read in the code's spelling (M211).
 	 * @override
 	 */
-	async rollInitiative(ids, { updateTurn = true, messageMode } = {}) {
+	async rollInitiative(ids, { updateTurn = true, ...options } = {}) {
+		const messageMode = optionsChatMode(options);
 		const list = typeof ids === "string" ? [ids] : ids;
 		const combatants = list.map((id) => this.combatants.get(id)).filter((combatant) => combatant?.isOwner);
 		const checks = await Promise.all(combatants.map((combatant) => rollInitiativeCheck(combatant)));
@@ -663,6 +666,8 @@ export class SpycraftCombat extends foundry.documents.Combat {
 	 */
 	async _onStartTurn(combatant, context) {
 		await super._onStartTurn(combatant, context);
+		// On Foundry 13, effects that end at this combatant's count end now, as v14's own expiry has them (p348; M211).
+		if (!context.skipped) await expireAtTurnStart(this, combatant, context).catch((error) => console.error(error));
 		const actor = combatant.actor;
 		if (!actor || context.skipped) return;
 		// A turn stepped back to and on again, or a delayed count coming round a second time, already started (M149):

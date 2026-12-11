@@ -1,5 +1,6 @@
 import { blastDamage, blastSquares, groundZero } from "../rules/areas.js";
 import { SYSTEM_ID } from "../system-id.js";
+import { regionShape } from "../foundry-compat.js";
 
 /**
  * A blast's rings on the map, drawn as the book's blast diagrams draw them
@@ -13,6 +14,9 @@ import { SYSTEM_ID } from "../system-id.js";
 
 /** Region flag: a blast's {increment, rings, amount}; amount is null before the damage is rolled. */
 export const RINGS_FLAG = "rings";
+
+/** Region flag: a cone's {origin, direction, increment, rings, fromEdge}, in squares (module/actions/area.js coneShape). */
+export const CONE_FLAG = "cone";
 
 /** The shades from Ground Zero out to the last ring, as on the diagrams. */
 const SHADES = Object.freeze([0xfff4dc, 0xffd27a, 0xffa53a, 0xe8550c]);
@@ -155,7 +159,7 @@ function paint(entry, rings, size) {
 function drawRings(object) {
 	const document = object.document;
 	const rings = document?.flags?.[SYSTEM_ID]?.[RINGS_FLAG];
-	const center = shapeCenter(document?.shapes?.[0]);
+	const center = shapeCenter(regionShape(document));
 	if (!rings || !center) return eraseRings(object);
 	const highlight = highlightOf(object);
 	const parent = highlight?.parent ?? object.layer?._highlights;

@@ -862,7 +862,7 @@ export async function useFeatAction(actor, ref) {
 	}
 	// What follows the status when it ends, however it ends: a rage's exhaustion (p185; module/actions/endurance.js).
 	if (rule.status) {
-		await addStatusFor(actor, rule.status, rule.rounds, rule.after ? { after: rule.after } : null);
+		await addStatusFor(actor, rule.status, rule.rounds, rule.after ? { after: rule.after } : null, { prompter: actor });
 	}
 	// Parts that post cards of their own (a hint, a free pick) stand in for the "used" note, and go first.
 	const posts = ({ part }) => Boolean(part.posts);
@@ -992,7 +992,8 @@ const knockedOut = (target, damage) => target.system.damageKind === "standard" &
  */
 const HIT_PARTS = [
 	// Statuses a hit gives outright, such as a Coup de Grace's knockout (p358).
-	{ applies: (rule) => Boolean(rule.status), run: (target, entry) => addStatusFor(target, entry.status, entry.rounds) },
+	// Its rounds run to the attacker's count (p348).
+	{ applies: (rule) => Boolean(rule.status), run: (target, entry, _damage, attacker) => addStatusFor(target, entry.status, entry.rounds, null, { prompter: attacker || null }) },
 	// A Cheap Shot's weakness (p357).
 	{
 		applies: (rule) => Boolean(rule.cheapShot),
@@ -1005,9 +1006,9 @@ const HIT_PARTS = [
 	// Knock Out: more damage than a standard character's Constitution knocks them out for 1d4 minutes (p187).
 	{
 		applies: (rule) => Boolean(rule.knockOut), once: true,
-		run: async (target, entry, damage) => {
+		run: async (target, entry, damage, attacker) => {
 			if (!knockedOut(target, damage)) return;
-			await addStatusFor(target, "unconscious", KNOCK_OUT_ROUNDS);
+			await addStatusFor(target, "unconscious", KNOCK_OUT_ROUNDS, null, { prompter: attacker || null });
 			await postNote(target, t("spycraft.featRules.knockedOut", { name: target.name }));
 		}
 	},
@@ -1035,7 +1036,7 @@ export async function forceHitSaves(target, onHit, damage, attacker = "") {
 		for (const entry of part.once ? entries.slice(0, 1) : entries) await part.run(target, entry, damage, attacker);
 	}
 	const { rollHitSaves } = await import("./save.js");
-	await rollHitSaves(target, onHit, damage);
+	await rollHitSaves(target, onHit, damage, attacker);
 }
 
 /**
@@ -1066,7 +1067,8 @@ async function adrenalineDie(actor, hit, lost) {
 async function resolveFeatCondition(actor, consequence, { lines }) {
 	if (!consequence.condition) return;
 	const rounds = consequence.rounds ? (await new Roll(String(consequence.rounds)).evaluate()).total : undefined;
-	if (rounds) await addStatus(actor, consequence.condition, { rounds });
+	// Its rounds run to the count of the attacker whose hit forced the save (p348; rollHitSaves names them).
+	if (rounds) await addStatus(actor, consequence.condition, { rounds, prompter: consequence.prompter ?? null });
 	else await gainConditionOn(actor, consequence.condition);
 	lines.push(t("spycraft.damage.nowCondition", { condition: t(`spycraft.conditions.${consequence.condition}`) }));
 }

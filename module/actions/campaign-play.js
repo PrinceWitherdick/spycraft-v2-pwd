@@ -254,7 +254,7 @@ async function onCatchPhrase(message, state) {
 	if (!(await recordCheckChange(message, { type: "catchPhrase" }))) return warn("spycraft.check.changeRefused");
 	await actor.setFlag(SYSTEM_ID, CATCH_PHRASE_FLAG, session);
 	await removeStatuses(actor, ["catchPhrase"]);
-	await addStatus(actor, "catchPhrase", { rounds: state.catchPhrase.rounds });
+	await addStatus(actor, "catchPhrase", { rounds: state.catchPhrase.rounds, prompter: actor });
 	await postNote(actor, t("spycraft.campaign.catchPhraseSaid", {
 		name: actor.name, bonus: signed(state.catchPhrase.bonus), rounds: state.catchPhrase.rounds
 	}));

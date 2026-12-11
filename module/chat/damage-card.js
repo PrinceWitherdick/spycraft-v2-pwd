@@ -191,6 +191,8 @@ function hitFrom(message, state, { half = false, critical = "wounds", amounts = 
 		// (Adrenaline Junkie, p83).
 		dice: formulaDice(state.formula),
 		attack: Boolean(state.attacker),
+		// Whose Initiative Count the rounds of a condition the hit brings run to (p348).
+		prompter: state.attacker || null,
 		// Incorporeal characters affect each other normally (p282).
 		fromIncorporeal: Boolean(cardAttacker(state)?.system?.featEffects?.incorporeal),
 		// The carried items the acid hit, which save every round it lingers (p335; M142).

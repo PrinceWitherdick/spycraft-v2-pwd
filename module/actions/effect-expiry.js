@@ -1,0 +1,88 @@
+import { keyedQueue } from "../queries.js";
+import { effectDue, hasCoreExpiry } from "../foundry-compat.js";
+
+/**
+ * Timed effects running out on Foundry 13 (M211). Foundry 14 expires them itself (`ActiveEffect.registry`,
+ * `CONFIG.ActiveEffect.expiryAction`); Foundry 13 never does, so a condition given for 2 rounds would stay for good.
+ * Here the active GM deletes them at the moments v14 would, by the same rules (module/foundry-compat.js effectDue):
+ *
+ * - As a combatant's turn starts (SpycraftCombat#_onStartTurn), an effect lasting rounds ends when that combatant is
+ *   the one whose count it began at and its rounds have gone by: p348's span runs from the prompting character's
+ *   Initiative Count to the same character's count the rounds later, wherever that count has moved. This looks at every
+ *   actor on the fight's scene, since the prompter's turn ends effects on others.
+ * - As the clock moves, an effect begun outside a fight, or measured in minutes or longer, ends once its time is up.
+ *
+ * Deleted with no options, so the system's "condition ended" handling runs as it does when v14 expires one. Idle on v14.
+ */
+
+/** Each actor's queue of expiries, so a turn start and a clock move at once don't delete one effect twice. */
+const expiryQueue = keyedQueue();
+
+/** Whether this client expires effects: Foundry 13's active GM. */
+const expiresHere = () => !hasCoreExpiry() && Boolean(game.users?.activeGM?.isSelf);
+
+/**
+ * Delete an actor's effects that have run out.
+ * @param {Actor} actor
+ * @param {object} turn As effectDue takes it; empty outside a fight.
+ * @returns {Promise<void>}
+ */
+function expireOn(actor, turn) {
+	return expiryQueue(actor.uuid, async () => {
+		const due = actor.effects.filter((effect) => effectDue(effect, turn)).map((effect) => effect.id);
+		if (due.length) await actor.deleteEmbeddedDocuments("ActiveEffect", due);
+	}).catch((error) => console.error(error));
+}
+
+/**
+ * The actors whose effects a fight's turn can end: every combatant's and every token's on the fight's scene.
+ * @param {Combat} combat
+ * @returns {Actor[]}
+ */
+function fightActors(combat) {
+	const actors = new Map();
+	for (const combatant of combat.combatants) if (combatant.actor) actors.set(combatant.actor.uuid, combatant.actor);
+	const scene = combat.scene ?? game.scenes?.get(combat.combatants.contents?.[0]?.sceneId);
+	for (const token of scene?.tokens ?? []) if (token.actor) actors.set(token.actor.uuid, token.actor);
+	return [...actors.values()];
+}
+
+/**
+ * End the effects due as a combatant's turn starts (p348). Called from SpycraftCombat#_onStartTurn.
+ * @param {Combat} combat
+ * @param {Combatant} combatant Whose turn starts.
+ * @param {{round: number}} context
+ * @returns {Promise<void>}
+ */
+export async function expireAtTurnStart(combat, combatant, { round }) {
+	if (!expiresHere() || !combat?.started) return;
+	const turn = { combatId: combat.id, round, combatantId: combatant.id };
+	await Promise.all(fightActors(combat).map((actor) => {
+		// An effect whose start names no combatant ends at its bearer's count, as v14 has it.
+		const bearer = combat.combatants.find((entry) => entry.actor?.uuid === actor.uuid);
+		return expireOn(actor, { ...turn, bearerId: bearer?.id ?? null });
+	}));
+}
+
+/**
+ * End the effects due by the clock on actors not in a started fight: the world's actors and the viewed scene's unlinked
+ * tokens'. Those in a fight are seen to at their turns.
+ * @returns {Promise<void>}
+ */
+export async function expireByTime() {
+	if (!expiresHere()) return;
+	const fighting = new Set();
+	for (const combat of game.combats ?? []) {
+		if (!combat.started) continue;
+		for (const combatant of combat.combatants) if (combatant.actor) fighting.add(combatant.actor.uuid);
+	}
+	const actors = [...(game.actors ?? []), ...(canvas?.scene?.tokens ?? []).filter((token) => !token.actorLink && token.actor).map((token) => token.actor)];
+	await Promise.all(actors.filter((actor) => !fighting.has(actor.uuid) && actor.effects?.size).map((actor) => expireOn(actor, {})));
+}
+
+/** Called during init. */
+export function registerEffectExpiry() {
+	Hooks.on("updateWorldTime", () => {
+		expireByTime();
+	});
+}

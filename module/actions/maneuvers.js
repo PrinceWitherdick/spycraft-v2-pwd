@@ -429,7 +429,7 @@ async function trickWin(trick, { actor, target, names, source }) {
 	}
 	if (win.save) {
 		const { rollHitSaves } = await import("./save.js");
-		await rollHitSaves(target, [{ name: trick.text, save: win.save }], dealt);
+		await rollHitSaves(target, [{ name: trick.text, save: win.save }], dealt, actor?.uuid ?? "");
 	}
 	if (win.stress) {
 		const stress = Math.max(0, Number(resolveValue(win.stress, {
@@ -490,7 +490,8 @@ async function resolveManeuver(message, state, summary) {
 		// A won Taunt: the loser must attack the taunter with their next available action (p363; M142).
 		if (effect.taunted && other) await tauntBy(who, other);
 		if (effect.status) {
-			await addStatusFor(who, effect.status, effect.rounds);
+			// Whichever side it lands on, the maneuver's maker prompted it (p348, p363).
+			await addStatusFor(who, effect.status, effect.rounds, null, { prompter: actor });
 			lines.push(t("spycraft.maneuvers.status", { name: names[effect.to], status: t(`spycraft.conditions.${effect.status}`) }));
 		}
 		if (effect.damage) {
@@ -531,7 +532,7 @@ async function resolveManeuver(message, state, summary) {
 	// skill checks, 1 round per Style feat (p207).
 	if (state.maneuver === "taunt" && actorWon && actor && target && rider.effects.tauntUndermine) {
 		const hold = undermineHold({ chaMod: actor.system.attributes?.cha?.mod ?? 0, styleFeats: Number(rider.effects.tauntUndermine) || 0 });
-		await addStatusWithAdds(target, "undermined", hold.adds, { rounds: hold.rounds });
+		await addStatusWithAdds(target, "undermined", hold.adds, { rounds: hold.rounds, prompter: actor });
 		lines.push(t("spycraft.hitTriggers.undermined", { target: names.target, rounds: hold.rounds, penalty: -(hold.adds?.skill ?? 0), rule: riderName("tauntUndermine") }));
 	}
 	if (actorWon && trick?.win && actor && target) lines.push(...await trickWin(trick, { actor, target, names, source: message.id }));

@@ -233,6 +233,19 @@ export function coneSquares({ origin, direction, increment, rings, fromEdge = fa
 }
 
 /**
+ * How far a cone reaches from its origin, in squares, to the far edge of its last ring (p345–346): a weapon's cone
+ * (`fromEdge`) starts in front of the weapon, so its last ring ends (rings + 1) increments out; a mine's own square is
+ * Ground Zero, so its last ring ends a square short of that. At least one square.
+ * @param {{increment: number, rings: number, fromEdge?: boolean}} cone
+ * @returns {number}
+ */
+export function coneReach({ increment, rings, fromEdge = false }) {
+	const size = Math.max(1, Math.trunc(increment));
+	const out = (Math.max(0, Math.trunc(rings)) + 1) * size;
+	return Math.max(1, fromEdge ? out : out - 1);
+}
+
+/**
  * Whether a point lies inside a 90-degree cone facing out from another (a Brace's area, p356): within 45 degrees either
  * side of the facing (degrees, 0 to the right, 90 down, as coneRing). The cone's own origin is inside it.
  * @param {{x: number, y: number}} from Where the cone opens from.

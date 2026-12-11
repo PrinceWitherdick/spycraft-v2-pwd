@@ -181,6 +181,9 @@ export function toV13RegionData(data, flagKey) {
 		const { origin: _origin, ...plain } = shape;
 		return plain;
 	});
+	// With no origin to keep, the flags are left as given: an update may set them by dotted keys beside its shapes,
+	// which a `flags` object added after them would overwrite.
+	if (!origins.some((entry) => entry.origin)) return { ...rest, shapes };
 	const flags = { ...rest.flags, [flagKey]: { ...rest.flags?.[flagKey], shapes: origins } };
 	return { ...rest, shapes, flags };
 }

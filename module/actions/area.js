@@ -32,8 +32,10 @@ import {
 	smothered,
 	splashDamage,
 	squaresOutline,
-	stepOutOfRing
+	stepOutOfRing,
+	coneSquares
 } from "../rules/areas.js";
+import { placeRegion, regionData as coreRegionData, regionShape } from "../foundry-compat.js";
 import { squareKey } from "../rules/grapple.js";
 import { placeTokens, squareOf, takenSquares } from "./token-moves.js";
 import { cardOutcome } from "../rules/check-card.js";
@@ -47,7 +49,7 @@ import { weaponKind } from "../rules/animation-preset.js";
 import { blastLookKey, coneLookKey } from "../rules/effect-catalogue.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { refundRollerDice, spendRollerDice } from "./action-dice.js";
-import { RINGS_FLAG, registerAreaRings, shapeCenter } from "./area-rings.js";
+import { CONE_FLAG, RINGS_FLAG, registerAreaRings, shapeCenter } from "./area-rings.js";
 import { TRAIL_FLAG, registerAreaTrails } from "./area-trail.js";
 import { activeCampaign } from "./campaign.js";
 import { askNumber, chooseOption, coverOptions, formDialog, num } from "./check.js";
@@ -144,22 +146,61 @@ export function feetBetween(scene, a, b) {
  * @param {RegionDocument|null} region
  * @returns {{x: number, y: number}|null}
  */
-export const blastOrigin = (region) => shapeCenter(region?.shapes?.[0]);
+export const blastOrigin = (region) => shapeCenter(regionShape(region));
+
+/**
+ * A 90-degree cone's Region shape (p345–347): the squares coneRing puts in its rings, outlined along the grid lines
+ * as blasts are (p346), not core's round cone, which Foundry 13 hasn't got. The polygon's origin is the cone's own
+ * point, so blastOrigin and the Region's moves read it; the cone's numbers, in squares, go in the Region's flags
+ * (CONE_FLAG), which areaShape reads, so the damage takes the very squares drawn.
+ * @param {Scene} scene
+ * @param {{x: number, y: number}} point Where it opens from, in pixels.
+ * @param {object} cone
+ * @param {number} cone.direction Degrees, 0 to the right, 90 down.
+ * @param {number} cone.increment Squares.
+ * @param {number} cone.rings The last ring it reaches.
+ * @param {boolean} [cone.fromEdge=false] A weapon's cone, which starts in front of the weapon.
+ * @returns {{shape: object, cone: object}}
+ */
+export function coneShape(scene, point, { direction, increment, rings, fromEdge = false }) {
+	const size = scene.grid.size;
+	const at = toSquares(scene, point);
+	const cone = { origin: { x: Math.floor(at.x), y: Math.floor(at.y) }, direction, increment: Math.max(1, Math.trunc(increment)), rings: Math.max(0, Math.trunc(rings)), fromEdge };
+	const points = squaresOutline(coneSquares(cone)).map((value) => value * size);
+	return { shape: { type: "polygon", points, origin: { x: point.x, y: point.y } }, cone };
+}
+
+/**
+ * Region data with core's on-map measurements shown or not. The data stays in v14's shape, as every caller builds it;
+ * module/foundry-compat.js regionData drops the field on Foundry 13, which hasn't got it, when the Region is written.
+ * @param {object} data
+ * @param {boolean} show
+ * @returns {object}
+ */
+export const measured = (data, show) => ({ ...data, displayMeasurements: show }); // eslint-disable-line no-restricted-syntax
 
 /**
  * The shape of an area, in squares, from its Region: a circle's Ground Zero
- * or a cone's origin and direction.
+ * or a cone's origin and direction. A cone reads the numbers its Region was drawn from (coneShape); one placed as
+ * core's round cone before M211 is read from that shape.
  * @param {RegionDocument} region
  * @param {number} increment
  * @param {boolean} [fromEdge=false]
  * @returns {{type: "circle", zero: object}|{type: "cone", cone: object}|null}
  */
 export function areaShape(region, increment, fromEdge = false) {
-	const shape = region?.shapes?.[0];
+	const shape = regionShape(region);
 	if (!shape) return null;
 	const scene = region.parent;
+	const drawn = region.flags?.[SYSTEM_ID]?.[CONE_FLAG];
+	// The `type` below is this function's own answer, read by tokenRing, not a Region shape's.
+	if (drawn?.origin) {
+		// eslint-disable-next-line no-restricted-syntax
+		return { type: "cone", cone: { origin: { ...drawn.origin }, direction: drawn.direction ?? 0, increment: drawn.increment ?? increment, fromEdge: drawn.fromEdge ?? fromEdge } };
+	}
 	if (shape.type === "cone") {
 		const origin = toSquares(scene, shape);
+		// eslint-disable-next-line no-restricted-syntax
 		return { type: "cone", cone: { origin: { x: Math.floor(origin.x), y: Math.floor(origin.y) }, direction: shape.rotation ?? 0, increment, fromEdge } };
 	}
 	const center = shapeCenter(shape);
@@ -188,32 +229,32 @@ export function tokenRing(token, shape) {
 export const hurtableTokens = (scene) => scene.tokens.filter((token) => token.actor && targetKind(token.actor));
 
 /**
- * Region data for an area: a circle reaching `extent` squares past Ground
- * Zero's middle, or a cone from an origin.
+ * Region data for an area, in v14's shape (module/foundry-compat.js regionData adapts it as it's written): a circle
+ * reaching `radius` squares past Ground Zero's middle, or a cone of squares from an origin (coneShape, p345–347).
  * @param {object} input
  * @param {Scene} input.scene
  * @param {string} input.name
  * @param {string} input.kind
- * @param {{x: number, y: number}} input.center In pixels.
- * @param {number} input.radius In squares.
- * @param {number} [input.rotation] For a cone.
+ * @param {{x: number, y: number}} input.center In pixels; a cone's origin.
+ * @param {number} [input.radius] In squares, for a circle.
+ * @param {{direction: number, increment: number, rings: number, fromEdge?: boolean}|null} [input.cone] For a cone.
  * @param {object} [input.flags]
  * @param {{x: number, y: number}|null} [input.aimed] Where a deviated shot was aimed, in pixels, for its trail.
  * @returns {object}
  */
-export function regionData({ scene, name, kind, center, radius, rotation = null, flags = {}, aimed = null }) {
+export function regionData({ scene, name, kind, center, radius = 0.5, cone = null, flags = {}, aimed = null }) {
 	const size = scene.grid.size;
-	const shape = rotation === null
-		? { type: "circle", x: center.x, y: center.y, radius: Math.max(0.5, radius) * size }
-		: { type: "cone", x: center.x, y: center.y, radius: Math.max(1, radius) * size, angle: 90, rotation, curvature: "round" };
-	return {
+	const drawn = cone ? coneShape(scene, center, cone) : null;
+	const shape = drawn?.shape ?? { type: "circle", x: center.x, y: center.y, radius: Math.max(0.5, radius) * size };
+	const own = drawn ? { ...flags, [CONE_FLAG]: drawn.cone } : flags;
+	// A cone's measurements along every step of its outline would only clutter it, as a blast's would.
+	return measured({
 		name,
 		color: COLORS[kind] ?? "#ff6a00",
 		shapes: [shape],
-		displayMeasurements: true,
 		visibility: CONST.REGION_VISIBILITY.ALWAYS,
-		flags: { [SYSTEM_ID]: aimed ? { ...flags, [TRAIL_FLAG]: { x: Math.round(aimed.x), y: Math.round(aimed.y) } } : flags }
-	};
+		flags: { [SYSTEM_ID]: aimed ? { ...own, [TRAIL_FLAG]: { x: Math.round(aimed.x), y: Math.round(aimed.y) } } : own }
+	}, !drawn);
 }
 
 /**
@@ -252,18 +293,19 @@ export function blastRegionData({ scene, name, kind = "blast", center, increment
 	const ringsFlag = { increment, rings: Math.max(0, rings), amount, ...(fullRings > 1 ? { fullRings } : {}) };
 	const data = regionData({ scene, name, kind, center, radius: 0.5, flags: { ...flags, [RINGS_FLAG]: ringsFlag }, aimed });
 	// The shades show how far each ring reaches; measurements along every step of the outline would only clutter it.
-	return { ...data, shapes: [blastShape(scene, center, increment, rings)], displayMeasurements: false };
+	return measured({ ...data, shapes: [blastShape(scene, center, increment, rings)] }, false);
 }
 
 /**
- * Create a Region, asking the active GM when this user may not.
+ * Create a Region, asking the active GM when this user may not. The data is in v14's shape; the client that writes it
+ * adapts it to its own core (module/foundry-compat.js regionData), so a player's ask carries v14's shape too.
  * @param {Scene} scene
  * @param {object} data
  * @returns {Promise<string|null>} The Region's uuid.
  */
 export async function createRegion(scene, data) {
 	if (game.user.isGM || game.user.can("REGION_CREATE")) {
-		const [region] = await scene.createEmbeddedDocuments("Region", [data]);
+		const [region] = await scene.createEmbeddedDocuments("Region", [coreRegionData(data)]);
 		return region?.uuid ?? null;
 	}
 	return askActiveGm(REGION_QUERY, { scene: scene.id, data });
@@ -279,14 +321,13 @@ export async function createRegion(scene, data) {
 export function createSquareRegion(scene, point, { name, color, flags }) {
 	const size = scene.grid.size;
 	const corner = scene.grid.getTopLeftPoint(point);
-	return createRegion(scene, {
+	return createRegion(scene, measured({
 		name,
 		color,
 		shapes: [{ type: "rectangle", x: corner.x, y: corner.y, width: size, height: size }],
 		visibility: CONST.REGION_VISIBILITY.GAMEMASTER,
-		displayMeasurements: false,
 		flags
-	});
+	}, false));
 }
 
 /**
@@ -295,7 +336,7 @@ export function createSquareRegion(scene, point, { name, color, flags }) {
  * @returns {{x: number, y: number}|null} Null for a Region with no shape.
  */
 export function squareMiddle(region) {
-	const shape = region.shapes[0];
+	const shape = regionShape(region);
 	return shape ? { x: shape.x + (shape.width ?? 0) / 2, y: shape.y + (shape.height ?? 0) / 2 } : null;
 }
 
@@ -344,7 +385,7 @@ async function onRegionQuery({ scene, data, remove = null }, { user } = {}) {
 	}
 	const clean = safeRegionData(data, { flagKey: SYSTEM_ID, visibilities: Object.values(CONST.REGION_VISIBILITY) });
 	if (!clean) return null;
-	const [region] = await document.createEmbeddedDocuments("Region", [clean]);
+	const [region] = await document.createEmbeddedDocuments("Region", [coreRegionData(clean)]);
 	return region?.uuid ?? null;
 }
 
@@ -359,7 +400,7 @@ async function onRegionQuery({ scene, data, remove = null }, { user } = {}) {
 export async function pickPoint(name, radius, kind = "blast", hint = "spycraft.area.placeHint") {
 	if (!canvas.ready) return null;
 	ui.notifications.info(t(hint));
-	const placed = await canvas.regions.placeRegion(regionData({ scene: canvas.scene, name, kind, center: { x: 0, y: 0 }, radius }), {
+	const placed = await placeRegion(regionData({ scene: canvas.scene, name, kind, center: { x: 0, y: 0 }, radius }), {
 		create: false, allowRotation: false
 	});
 	const shape = placed?.shapes?.[0];
@@ -383,7 +424,7 @@ export async function pickBlast(name, increment, rings, { amount = null, hint = 
 	const scene = canvas.scene;
 	// The outline is only worked out again once the mouse reaches another Ground Zero.
 	let last = null;
-	const placed = await canvas.regions.placeRegion(blastRegionData({ scene, name, center: { x: 0, y: 0 }, increment, rings, amount }), {
+	const placed = await placeRegion(blastRegionData({ scene, name, center: { x: 0, y: 0 }, increment, rings, amount }), {
 		create: false,
 		allowRotation: false,
 		onMove: ({ shape, position }) => {
@@ -673,7 +714,7 @@ function saveResult(part) {
  * @returns {boolean}
  */
 function inCircle(token, region) {
-	const shape = region.shapes?.[0];
+	const shape = regionShape(region);
 	if (shape?.type !== "circle") return false;
 	const size = region.parent.grid.size;
 	return tokenSquares(token).some((square) => Math.hypot((square.x + 0.5) * size - shape.x, (square.y + 0.5) * size - shape.y) <= shape.radius);
@@ -884,8 +925,10 @@ export async function placeArea({
 		const toward = point ?? origin;
 		if (!origin) return null;
 		const rotation = (Math.atan2(toward.y - origin.y, toward.x - origin.x) * 180) / Math.PI;
+		// Drawn as the squares it reaches to its last ring with damage, the very squares areaTargets reads (p345–347).
+		const cone = { direction: rotation, increment, rings: blastRings(full, wholeRings), fromEdge: true };
 		regionUuid = await createRegion(scene, regionData({
-			scene, name, kind: "cone", center: origin, radius: (blastRings(full) + 1) * increment, rotation, flags: { [AREA_FLAG]: true, ...effect(coneLookKey(types)) }
+			scene, name, kind: "cone", center: origin, cone, flags: { [AREA_FLAG]: true, ...effect(coneLookKey(types)) }
 		}));
 	} else if (area.kind === "cluster") {
 		const radius = (area.feet ?? 5) / 5;
@@ -1032,14 +1075,13 @@ async function douse(message) {
 	const scene = canvas.scene;
 	const size = scene.grid.size;
 	const corner = scene.grid.getTopLeftPoint(point);
-	const uuid = await createRegion(scene, {
+	const uuid = await createRegion(scene, measured({
 		name: t("spycraft.area.dousedName", { weapon: state.weapon }),
 		color: COLORS.doused,
 		shapes: [{ type: "rectangle", x: corner.x, y: corner.y, width: size, height: size }],
 		visibility: CONST.REGION_VISIBILITY.ALWAYS,
-		displayMeasurements: false,
 		flags: { [SYSTEM_ID]: { [DOUSED_FLAG]: { weapon: state.weapon, formula: state.fireFormula ?? state.formula, attacker: state.attacker, card: message.id } } }
-	});
+	}, false));
 	if (!uuid) return warn("spycraft.area.noRegion");
 	if (message.isOwner) await message.setFlag(SYSTEM_ID, DOUSED_FLAG, { region: uuid, lit: false });
 	await postNote(state.attacker ? fromUuidSync(state.attacker) : null, t("spycraft.area.doused", { weapon: state.weapon }));
@@ -1057,7 +1099,7 @@ async function ignite(message) {
 	const formula = Roll.validate(fuel.formula ?? "") ? fuel.formula : "1d6";
 	const roll = await new Roll(formula).evaluate();
 	const scene = region.parent;
-	const shape = region.shapes[0];
+	const shape = regionShape(region);
 	const square = { x: Math.floor(shape.x / scene.grid.size), y: Math.floor(shape.y / scene.grid.size) };
 	if (message.isOwner) await message.setFlag(SYSTEM_ID, DOUSED_FLAG, { ...doused, lit: true });
 	await postNote(fuel.attacker ? fromUuidSync(fuel.attacker) : null, t("spycraft.area.ignited", { weapon: fuel.weapon ?? "" }), { rolls: [roll] });
@@ -1173,7 +1215,7 @@ async function rollAreaSaves(message) {
 		});
 		const fortitude = await rollSave(actor, "fortitude", {
 			dc: saves.fortitude.dc, reason, against: "explosive", modifiers: { unnamed: saves.fortitude.bonus },
-			consequence: { type: "blastStun" }, fold: foldPassed
+			consequence: { type: "blastStun", ...(state.attacker ? { prompter: state.attacker } : {}) }, fold: foldPassed
 		});
 		entry.reflex = saves.reflex.autoFail ? { dc: saves.reflex.dc, autoFail: true } : savePart(saves.reflex.dc, reflex);
 		entry.fortitude = savePart(saves.fortitude.dc, fortitude);
@@ -1210,7 +1252,7 @@ async function applyArea(message) {
 		}
 		const hit = {
 			amounts: [entry.amount], types: state.types, ap: state.ap, against: "ranged", blast: true, half,
-			qualities: state.qualities ?? [], reason: state.name, source: `${message.id}-${index}`,
+			qualities: state.qualities ?? [], reason: state.name, source: `${message.id}-${index}`, prompter: state.attacker || null,
 			// The blast increment in feet, for the occupants a vehicle's occupant result reaches (p292; M121).
 			blastFeet: Math.max(0, Number(state.increment) || 0) * SQUARE_FEET,
 			// A critical hit scored on the attack's own target goes with its blast damage (p334's worked example; M150): on a
@@ -1232,7 +1274,8 @@ async function applyArea(message) {
 		// An attack that costs 5 vitality or a wound opens its target to the attacker's Threaten (p363).
 		if (landed && state.attacker) await noteHurt(actor, state.attacker, hurtFrom);
 		if (entry.kind === "standard" && entry.fortitude && entry.fortitude.success === false) {
-			await addStatus(actor, "stunned", { rounds: blastStunRounds(entry.fortitude.margin) });
+			// Its rounds run to the count of whoever set the blast off (p338, p348).
+			await addStatus(actor, "stunned", { rounds: blastStunRounds(entry.fortitude.margin), prompter: state.attacker || null });
 		}
 		if (!entry.evaded) await afterHit(actor, hit, landed);
 		// A made Reflex save puts them in the nearest square of the next increment out (p338; M150).
@@ -1797,7 +1840,7 @@ async function onSaveChange(message) {
  */
 async function resolveBlastStun(actor, consequence, { margin, lines }) {
 	const rounds = blastStunRounds(margin);
-	await addStatus(actor, "stunned", { rounds });
+	await addStatus(actor, "stunned", { rounds, prompter: consequence?.prompter ?? null });
 	lines.push(t("spycraft.area.stunnedFor", { count: rounds }), ...swapLines(actor, ["stunned"]));
 }
 

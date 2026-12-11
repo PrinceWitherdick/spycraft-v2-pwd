@@ -4,7 +4,9 @@ import {
 	BLAST_LOOKS, CONE_LOOKS, HOP_PATH, LINGER_LOOKS, MOTIONS, MUZZLE_FLASH, barrelPoint, blastPlan, blastReach, conePoints, lingerSpots, motionOffset,
 	projectilePath, scatter, squaresBetween
 } from "../rules/effect-catalogue.js";
-import { RINGS_FLAG, shapeCenter } from "./area-rings.js";
+import { CONE_FLAG, RINGS_FLAG, shapeCenter } from "./area-rings.js";
+import { coneReach } from "../rules/areas.js";
+import { regionShape } from "../foundry-compat.js";
 import { TRAIL_FLAG } from "./area-trail.js";
 
 /**
@@ -527,7 +529,7 @@ export async function linger(region) {
 	await endNamed(name);
 	if (!getSetting(SETTINGS.lingeringEffects)) return;
 	const look = LINGER_LOOKS[key];
-	const spots = lingerSpots(region.shapes, region.parent.grid.size, look.perSquare);
+	const spots = lingerSpots(region.shapes.map((_shape, index) => regionShape(region, index)), region.parent.grid.size, look.perSquare);
 	if (!spots.length) return;
 	await run(`${key} on ${region.name}`, (sequence) => {
 		for (const spot of spots) {
@@ -572,9 +574,13 @@ export async function refreshLingering() {
 export function playArea(region) {
 	const flags = region.flags?.[SYSTEM_ID] ?? {};
 	const effect = flags[EFFECT_FLAG];
-	const shape = region.shapes?.[0];
+	const shape = regionShape(region);
 	if (!effect || !shape) return Promise.resolve();
 	const size = region.parent.grid.size;
+	// A cone drawn as its squares (module/actions/area.js coneShape) opens from its polygon's origin as far as its rings.
+	const drawn = flags[CONE_FLAG];
+	if (drawn && shape.origin) return cone({ x: shape.origin.x, y: shape.origin.y }, drawn.direction ?? 0, coneReach(drawn) * size, effect.look);
+	// One placed as core's round cone before M211.
 	if (shape.type === "cone") return cone({ x: shape.x, y: shape.y }, shape.rotation ?? 0, shape.radius, effect.look);
 	const at = shapeCenter(shape);
 	const rings = flags[RINGS_FLAG];
@@ -594,7 +600,7 @@ export function playArea(region) {
  */
 function puff(region) {
 	const hazard = region.getFlag(SYSTEM_ID, HAZARD_FLAG);
-	const shape = region.shapes?.[0];
+	const shape = regionShape(region);
 	if (hazard?.kind !== "gas" || shape?.type !== "circle") return Promise.resolve();
 	return burst({ x: shape.x, y: shape.y }, shape.radius / region.parent.grid.size, hazard.smoke ? "smoke" : "gas");
 }

@@ -167,7 +167,7 @@ export async function useGoalDice(member) {
 	}
 	const roll = await rollRollerDice(member, count);
 	// The boost lasts as boostDefenseWithDice's does: +2 for the rounds it rolled (p64).
-	if (!npc) await addStatus(member, "defenseBoost", { rounds: roll.total });
+	if (!npc) await addStatus(member, "defenseBoost", { rounds: roll.total, prompter: member });
 	const title = npc
 		? t("spycraft.organization.defenseNpc", { ...data, total: roll.total })
 		: t("spycraft.organization.defenseAgent", { ...data, bonus: DEFENSE_BOOST, rounds: roll.total });

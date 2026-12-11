@@ -253,6 +253,19 @@ describe("playArea", () => {
 		expect(targets[3].y).toBeCloseTo(500);
 	});
 
+	it("plays a cone drawn as its squares as far as its last ring (p345–347)", async () => {
+		const { played, scene } = installWorld();
+		await playArea(region(scene, {
+			shapes: [{ type: "polygon", points: [100, 100, 200, 100, 200, 200], origin: { x: 100, y: 100 } }],
+			flags: { [EFFECT_FLAG]: { look: "shrapnel", maximum: 20 }, cone: { origin: { x: 1, y: 1 }, direction: 90, increment: 2, rings: 1, fromEdge: true } }
+		}));
+		const targets = argsOf(effectsOf(played[0]), "stretchTo");
+		expect(targets).toHaveLength(CONE_LOOKS.shrapnel.count);
+		// Two increments of 2 squares, 100 pixels each, straight down from the weapon.
+		expect(targets[3].x).toBeCloseTo(100);
+		expect(targets[3].y).toBeCloseTo(500);
+	});
+
 	it("plays nothing for a Region without the system's effect", async () => {
 		const { played, scene } = installWorld();
 		await playArea(region(scene, { shapes: [{ type: "circle", x: 0, y: 0, radius: 50 }] }));

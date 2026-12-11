@@ -107,6 +107,9 @@ describe("Region shapes", () => {
 		expect(v13.flags.s.shapes).toEqual([{}, { origin: { x: 1, y: 1 } }]);
 		expect(fromV13Shape(v13.shapes[1], v13.flags.s, 1)).toEqual(data.shapes[1]);
 		expect(fromV13Shape(v13.shapes[0], v13.flags.s, 0)).toBe(v13.shapes[0]);
+		// Shapes with no origin to keep leave the flags alone, so an update's dotted flag keys beside them stand.
+		const squares = toV13RegionData({ shapes: [{ type: "rectangle", x: 0, y: 0, width: 1, height: 1 }], "flags.s.fire": 1 }, "s");
+		expect(squares).toEqual({ shapes: [{ type: "rectangle", x: 0, y: 0, width: 1, height: 1 }], "flags.s.fire": 1 });
 		// An update without shapes only loses the measurements.
 		expect(toV13RegionData({ name: "x", displayMeasurements: false }, "s")).toEqual({ name: "x" });
 	});

@@ -30,7 +30,8 @@ const SUPPRESSED_FLAG = "suppressed";
  */
 export async function suppress(target, message) {
 	if (target.isOwner) {
-		await addStatus(target, "suppressed", { rounds: 1 });
+		// Until the attacker's count comes round again (p348, p363).
+		await addStatus(target, "suppressed", { rounds: 1, prompter: cardState(message)?.actor ?? null });
 		await message.setFlag(SYSTEM_ID, SUPPRESSED_FLAG, true);
 		return;
 	}
@@ -56,7 +57,7 @@ export async function onSuppressQuery({ messageId }, { user }) {
 	if (!target) return false;
 	// Marked first, so a second query arriving meanwhile finds it done.
 	await message.setFlag(SYSTEM_ID, SUPPRESSED_FLAG, true);
-	await addStatus(target, "suppressed", { rounds: 1 });
+	await addStatus(target, "suppressed", { rounds: 1, prompter: attacker });
 	return true;
 }
 
