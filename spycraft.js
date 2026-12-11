@@ -266,6 +266,7 @@ import { SpycraftItemSheet } from "./module/sheets/SpycraftItemSheet.js";
 import { t } from "./module/i18n.js";
 import { SYSTEM_ID } from "./module/system-id.js";
 import { registerTestMacros } from "./module/test-macros.js";
+import { registerQueryAskers } from "./module/queries.js";
 
 const ACTOR_MODELS = {
 	agent: AgentModel,
@@ -738,6 +739,9 @@ Hooks.once("init", () => {
 
 // Tokens don't turn to face the way they move unless the GC turns it on (module/documents/actor.js).
 Hooks.once("setup", () => defaultTokenRotation());
+
+// Every system query is told who asked, on Foundry 13 as on 14, once init has registered them all (M211).
+Hooks.once("ready", () => registerQueryAskers());
 
 // The GC's hotbar macros: Game Control in slot 1, Request a Roll in slot 2 and Import Book in slot 0. The
 // macros can be made together, but their slots are filled one after another, since each writes the whole hotbar.

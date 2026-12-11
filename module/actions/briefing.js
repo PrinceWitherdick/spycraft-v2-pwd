@@ -9,6 +9,7 @@ import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { isStoreEntry } from "../world-store.js";
 import { currentBoard, recordTransmission } from "./intel-phase.js";
 import { spycraftDialog } from "../dialogs.js";
+import { askerData } from "../foundry-compat.js";
 
 /**
  * Briefings (M128): the GC writes the mission's briefing as a journal page of the "briefing" type
@@ -239,7 +240,7 @@ async function deliverReceipts(receipts) {
 	const gm = game.users.activeGM;
 	if (!gm) return false;
 	try {
-		const answer = await gm.query(BRIEFING_RECEIPT_QUERY, { receipts }, { timeout: RECEIPT_TIMEOUT });
+		const answer = await gm.query(BRIEFING_RECEIPT_QUERY, askerData({ receipts }), { timeout: RECEIPT_TIMEOUT });
 		return Boolean(answer?.done);
 	} catch {
 		return false;

@@ -1,4 +1,6 @@
+import { askerData, withAsker } from "./foundry-compat.js";
 import { warn } from "./i18n.js";
+import { SYSTEM_ID } from "./system-id.js";
 
 /** How long to wait for a player's answer to a question put to them, or for the active GM's client, in ms. */
 export const ANSWER_TIMEOUT = 5 * 60_000;
@@ -20,7 +22,7 @@ export async function askActiveGm(query, data, warning = "spycraft.check.needsGM
 		return null;
 	}
 	try {
-		return await gm.query(query, data, { timeout });
+		return await gm.query(query, askerData(data), { timeout });
 	} catch (error) {
 		console.warn(error);
 		warn("spycraft.check.gmNoAnswer");
@@ -77,7 +79,7 @@ export async function askAnswerer(actor, query, handler, data, { timeout, waitin
 	try {
 		if (user === game.user) return await handler(data);
 		if (waiting) ui.notifications.info(waiting);
-		return await user.query(query, data, { timeout });
+		return await user.query(query, askerData(data), { timeout });
 	} catch (error) {
 		console.warn(error);
 		return fallback;
@@ -163,4 +165,27 @@ export function noteNoGm() {
 	if (toldNoGm || game.user.isGM || game.users.activeGM) return;
 	toldNoGm = true;
 	warn("spycraft.combat.noGm");
+}
+
+/**
+ * Tell every one of the system's query handlers who asked, on both cores (M211): v14 names the asker in a handler's
+ * context, v13 doesn't, so each handler is wrapped with withAsker, which reads the id senders add (askerData) and
+ * never takes it for a GM's. Called at ready, after every handler is registered in init. A system query registered
+ * later is wrapped as it's set, with a warning, since none is expected.
+ */
+export function registerQueryAskers() {
+	const ours = (key) => typeof key === "string" && key.startsWith(`${SYSTEM_ID}.`);
+	const queries = CONFIG.queries;
+	for (const [key, handler] of Object.entries(queries)) {
+		if (ours(key) && typeof handler === "function" && !handler.withAsker) queries[key] = withAsker(handler);
+	}
+	CONFIG.queries = new Proxy(queries, {
+		set(target, key, handler) {
+			if (ours(key) && typeof handler === "function" && !handler.withAsker) {
+				console.warn(`Spycraft | the query ${key} was registered after ready; it's told who asked all the same.`);
+				target[key] = withAsker(handler);
+			} else target[key] = handler;
+			return true;
+		}
+	});
 }

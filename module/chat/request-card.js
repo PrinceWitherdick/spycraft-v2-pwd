@@ -8,6 +8,7 @@ import { SYSTEM_ID } from "../system-id.js";
 import { appendControls, flagState, ownersAndGms, postCard, renderCard } from "./cards.js";
 import { cardState, commitCheckChange, linkedCheckCards, privateCard, watchLinkedChecks } from "./check-card.js";
 import { spycraftDialog } from "../dialogs.js";
+import { askerData } from "../foundry-compat.js";
 
 /**
  * Rolls the GC asks for (module/rules/roll-requests.js): the GC posts a card
@@ -157,7 +158,7 @@ function sendPopups(message, actors) {
 	for (const actor of actors) {
 		const user = answererFor(actor);
 		if (!user || user.isGM) continue;
-		user.query(POPUP_QUERY, { messageId: message.id, actor: actor.uuid }, { timeout: POPUP_TIMEOUT }).catch(() => null);
+		user.query(POPUP_QUERY, askerData({ messageId: message.id, actor: actor.uuid }), { timeout: POPUP_TIMEOUT }).catch(() => null);
 	}
 }
 
