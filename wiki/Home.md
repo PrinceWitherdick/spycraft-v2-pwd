@@ -1,6 +1,6 @@
 # Spycraft 2.0 for Foundry VTT
 
-An unofficial Foundry VTT system for playing the **Spycraft 2.0** roleplaying game. It isn't affiliated with, endorsed by, or approved by Alderac Entertainment Group or Crafty Games. It needs **Foundry VTT v14**.
+An unofficial Foundry VTT system for playing the **Spycraft 2.0** roleplaying game. It isn't affiliated with, endorsed by, or approved by Alderac Entertainment Group or Crafty Games. It needs **Foundry VTT v13 or v14**.
 
 The system handles the bookkeeping so the table can get on with the mission: agents built step by step from Chapter 1, checks and action dice on chat cards, combat that reads the map, gear with its rules attached, and a toolkit that keeps the GC's dice, missions and NPCs in one place.
 

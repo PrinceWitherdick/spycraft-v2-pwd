@@ -151,6 +151,49 @@ entries aren't saved. Windows that aren't document sheets opt in with
 On `ready` the saved windows render back-most first, and a window whose document is gone or can't be
 seen stays shut. The client setting "Reopen Windows on Reload" turns this off.
 
+## Core versions (M211)
+
+The system runs on Foundry 13 and 14 from one codebase, as Stonetop does (`docs/plans/m211-foundry-13.md`).
+Everything the two cores spell differently goes through **`module/foundry-compat.js`**, gated on the running
+generation (`coreGeneration()`, `game.release.generation`), never on whether a class exists: v13 exposes
+`ForcedDeletion` but doesn't apply a nested one. A method only one core has (`canvas.regions.placeRegion`) is
+feature-checked at call time. The pure translations, with their tests, are in `module/rules/core-compat.js`. ESLint's
+`coreSpellings` (`eslint.config.js`) rejects the raw spellings anywhere else in `module/` and `spycraft.js`.
+
+| # | Difference | v14 | v13 | Through |
+|---|---|---|---|---|
+| A | Delete a key | `[path]: new ForcedDeletion()` | `"…-=leaf": null` | `deletionUpdate`, `deletionEntry` |
+| B | Replace a value whole | `ForcedReplacement.create(v)` | `"…==leaf": v` | `replacementUpdate` |
+| C | Read a deletion back | the key, an operator value | `-=key`, null | `deletedIn`, `touches`, `changedKeys` |
+| D | Deep equality | `foundry.utils.equals` | `objectsEqual` (objects only) | `deepEquals` |
+| E | Who sent a query | handler's context `{user}` | context is `{timeout}` | `askerData` + `withAsker` (`queries.js` `registerQueryAskers`) |
+| F | Chat mode | `applyMode`, `core.messageMode`, `public/gm/blind/self` | `applyRollMode`, `core.rollMode`, `publicroll/…` | `applyChatMode`, `currentChatMode`, `rollMessageOptions` |
+| G | Context-menu entries | `label`/`visible`/`onClick(event, target)` | `name`/`condition`/`callback(target)` | `contextMenuEntry` (both on one entry) |
+| H | Effect durations | `duration {value, units}` + `start` | `duration {seconds, rounds, startTime, startRound…}` | `effectTiming`, `effectDuration`, `effectStart`, `isTimed` |
+| I | Expiry | core's `ActiveEffect.registry` | none | `module/actions/effect-expiry.js` (v13 only) |
+| J | Region shapes | cone, ring…; polygon `origin`; `displayMeasurements` | rectangle, circle, ellipse, polygon; no origin | `regionData` (writes), `regionShape` (reads) |
+| K | Pick a spot for a Region | `canvas.regions.placeRegion` | none | `placeRegion`, v13's `module/apps/region-picker.js` |
+
+- **Queries.** Senders add their user id (`askerData`). At `ready`, `registerQueryAskers` wraps every system handler
+  in `CONFIG.queries` with `withAsker`, which takes core's `{user}` on v14 and the claimed id on v13, never as a GM's
+  (a player could claim one). `CONFIG.queries` becomes a Proxy that wraps, with a warning, a system query set later.
+- **Durations (p348).** A length in rounds runs to the start of the **prompting** character's Initiative Count:
+  `effectTiming(value, units, {prompter})` writes the prompter's combatant, count, round and turn as the effect's start
+  (`promptedStart`), or, with no prompter, the combatant acting now, as v14's `getEffectStart()` does. v14 keeps it in
+  `start`; v13 in `duration.{startTime, startRound, startTurn, combat}` and the whole start in `flags.<id>.start`. The
+  conditions helpers (`addStatuses`, `addStatus`, `addStatusWithAdds`…) take a `prompter`.
+- **v13 expiry.** `effect-expiry.js` deletes, on the active GM's client, the effects `effectDue` says are due: at
+  `SpycraftCombat#_onStartTurn`, those whose start names the combatant starting its turn and whose rounds have gone
+  by (a start naming none counts from the bearer's); on `updateWorldTime`, those whose time has passed on the world's
+  actors and the viewed scene's unlinked tokens that aren't in a started fight. It's idle on v14, whose registry does
+  the same.
+- **Regions.** Callers build v14-shaped data; the client that calls `createEmbeddedDocuments` or `update` passes it
+  through `regionData`, which on v13 moves each polygon's `origin` into `flags.<id>.shapes[i].origin` and drops
+  `displayMeasurements`. A player's ask carries v14's shape; `safeRegionData` is unchanged. Cones (p345–347) are drawn
+  on both cores as the squares they reach (`coneSquares` outlined by `squaresOutline`), with their numbers in
+  `flags.<id>.cone`, which `areaShape` reads, so the damage takes the squares drawn. A v14 `type: "cone"` Region placed
+  before M211 still reads.
+
 ## Documents
 
 **Actors:**
@@ -1056,8 +1099,8 @@ subsonic) come from its name unless chosen on its sheet. What's loaded changes t
   reminder.
 
 **Area effects** (`module/rules/areas.js`, `module/rules/contagions.js`, `module/actions/area.js`,
-`module/actions/hazards.js`). Areas are v14 Regions on the map; the old measured templates are
-gone.
+`module/actions/hazards.js`). Areas are Regions on the map (v13's and v14's, through `module/foundry-compat.js`:
+see "Core versions"); the old measured templates are gone.
 - *Blasts* (p345–347). An attack's damage carries an `area` from its weapon and round: a blast
   increment (the BLS quality's feet in squares, tripled by blockbuster, doubled underwater), the
   kind, and whether its misses deviate. A hit's damage card offers "Place the blast": the Region
@@ -4901,8 +4944,8 @@ manhunt.
   clock moved (`elapsed`). Batteries, needs, planned strikes, contagions and worn air supplies use it. A clock move
   may name those who rested through it (`RESTED_OPTION`, the tick's `rested` uuids): the Rest dialog does, so a
   comfortable vehicle's ride doesn't heal them for the same hours. `effect-registry.js` drops a deleted scene's
-  tokens' timed effects from `ActiveEffect.registry`, which Foundry v14 keeps, so the clock never tries to expire
-  them on a scene that's gone. It also reads
+  tokens' timed effects from `ActiveEffect.registry`, which Foundry v14 keeps (v13 has none, and the system expires
+  effects itself: `effect-expiry.js`, see "Core versions"), so the clock never tries to expire them on a scene that's gone. It also reads
   the user's targets: `currentTargets()` all of them, `targetedActor()` the first one's actor. `initiative.js`: `onRoundStart(listener)` is what `Combat._onStartRound`
   runs: drunks staggering, vehicles' fuel and breached suits' air register there.
 - `battery.js`: `togglePower`, `useCharge`, `rechargeItem`; as the clock moves the active GC's client rolls for
@@ -7440,8 +7483,8 @@ descends.
   `CONFIG.Actor.trackableAttributes.npc.bar` lists `health`. `SpycraftActor._preCreate` gives new agents' and NPCs'
   prototype tokens bars shown to owners (`DEFAULT_BARS`). The world setting `npcHealth` (none, word, bars):
   `shownHealthWord` (always for the GC); `healthToken` wraps `CONFIG.Token.objectClass`, adding the word to
-  `_getTooltipText` and, for "bars", showing a non-owner's bars in `_refreshState` (**Unsure:** v13's names; read v14's
-  Token). The tracker adds `.spycraft-crowd-row` under the name: the word, tough's pips (GC) and `readiedShots`
+  `_getTooltipText` and, for "bars", showing a non-owner's bars in `_refreshState` (the same names on v13 and v14,
+  checked for M211). The tracker adds `.spycraft-crowd-row` under the name: the word, tough's pips (GC) and `readiedShots`
   (owner).
 - **Group attacks.** `attackWithGroup(tokens)` asks the weapon and Burst once, then calls `rollAttack` per token with
   `quick`, `targets` (the user's target, else `nearestOpponent`: opposing, still acting, nearest by `distanceBetween`
@@ -7532,8 +7575,8 @@ descends.
 - **The ruler.** `module/actions/move-ruler.js` sets `CONFIG.Token.rulerClass` to a subclass of v13's `TokenRuler`
   overriding `_getSegmentStyle` and `_getGridHighlightStyle` with `BAND_COLORS`, for an owner's combatant in a started
   fight. A waypoint's feet are its cumulative `measurement.distance` less the last passed waypoint's, added to
-  `travelled`. Squares touching `stoppingSquares` are marked. **Unsure** of v14's names; without `_getSegmentStyle` the
-  class isn't installed.
+  `travelled`. Squares touching `stoppingSquares` are marked. The overrides have the same names on v13 and v14 (checked
+  for M211); without `_getSegmentStyle` the class isn't installed.
 - **Stand offs.** `combatant.system.standOffAsk` (null for the default); `offerStandOff` skips a combatant in a started
   fight that `standOffAsked` says not to ask; the question's tick sets it false. The panel's tick is at the foot of
   `prepare`, or under the weapons while the combatant has no count (M197).

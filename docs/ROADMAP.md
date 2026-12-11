@@ -7166,5 +7166,53 @@ Content but for the Spycraft marks and product names (`docs/LEGAL.md`, `LICENSE-
   described on the pistols that carry it and skipped as a factory upgrade. The *Print* PDFs have more pages than the
   *Full* ones; the importer expects the Full files and asks before reading another.
 
+## M211: Foundry 13 as well as 14 (built 2026-12-11; unit-tested, smoke not run)
+
+Alex asked for the system to run on Foundry VTT 13 as well as 14, from one codebase, the way Stonetop does: everything
+the two cores spell differently goes through one module gated on `game.release.generation`. The brief is
+`docs/plans/m211-foundry-13.md`; the design is in `docs/design/architecture.md` "Core versions (M211)". Two rules
+corrections ride along on both cores: a length in rounds ends at the start of the **prompting** character's Initiative
+Count (p348), and cones are drawn as grid squares (p345–347). Built in a cloud session: steps 1–7 and 10 are done, `npm
+test` (344 files, 19,314 tests), `npm run lint`, `npm run build` and `npm run wiki` are clean; **no smoke test has run
+on either core**, and steps 8–9 (v13 triage, v14 regression) wait for the Foundry machine.
+
+| Piece | Done |
+|---|---|
+| Manifest | `system.json` compatibility minimum 13, verified 14.363. |
+| Compat | `module/foundry-compat.js` (rows A–K: deletions, replacements, read-backs, `deepEquals`, query askers, chat modes, context-menu entries, effect timing and expiry, Region data and shapes, `placeRegion`); the pure half in `module/rules/core-compat.js`; `module/apps/region-picker.js` places a Region on v13. ESLint's `coreSpellings` rejects the raw spellings elsewhere. |
+| Rows A–D | Every `-=`/`ForcedDeletion`, `==`/`ForcedReplacement`, read-back and `utils.equals` in `module/` goes through the module; `world-store.js` `storeChanges` takes the deleting entry. `guarding.js`, `identities.js` and `builder-launch.js` read changes with `touches`, which also sees the system's whole flag scope deleted (missed on v14 before). |
+| Row E | Senders add `askerData`; `registerQueryAskers` (at `ready`) wraps every system handler with `withAsker` and turns `CONFIG.queries` into a Proxy that wraps a system query set later, with a warning. |
+| Rows F–G | `cards.js` `applyChatMode`; `SpycraftCombat#rollInitiative` reads either core's chat-mode option; the tracker's six menu entries are `contextMenuEntry`s. |
+| Rows H–I | `effectTiming`/`effectDuration`/`effectStart`/`isTimed` for every timed effect; `prompter` through `addStatuses`, `addStatus`, `addStatusWithAdds`, `addStatusFor`, `gainConditionOn`, a `Hit`, save consequences and `rollHitSaves`; `module/actions/effect-expiry.js` expires effects on v13's active GM (turn starts, clock moves); `effect-registry.js` idles without a registry. |
+| Rows J–K | `coneSquares` (`module/rules/areas.js`) and `coneShape` draw cones as polygons of squares with `flags.<id>.cone`; `regionData` on every create and update; readers through `regionShape`; `pickPoint`/`pickBlast` through `placeRegion`. |
+| Tests | `tests/foundry-compat.test.js`, `tests/rules/core-compat.test.js`, `tests/query-askers.test.js`, `tests/effect-expiry.test.js`, new cases in `tests/rules/areas.test.js`, `tests/effects.test.js`, `tests/world-store.test.js`; smoke tests read effects through the module, and new ones in `m155-conditions` (p348: the shooter's count, a count passed, moved counts, lengthening, the clock, minutes), `areas` (a cone's Region against `coneSquares`, an old cone, a blast's Ground Zero), `combat` (a real tracker right-click, a blind card whispered to the GCs, agent reset). |
+
+**Whose count a length runs to (p348).**
+
+| Where | Prompter |
+|---|---|
+| `damage-card.js` `hitFrom` → `damage.js` `applyPlan`; `area.js` blast hits | the attacker |
+| `damage.js` `resolveSave` (ouch, knockout, electric nausea, conditions, Cover Fire's suppressed, stun/blind) | the consequence's prompter, else its attacker |
+| `area.js` a standard NPC's blast stun, the blast's Fortitude consequence, `resolveBlastStun` | the attacker |
+| `feat-rules.js` hit-part statuses, Knock Out, feat saves; the feat's own status | the attacker; the feat's user |
+| `grapple.js`, `maneuvers.js` (tricks, maneuver statuses, Undermine) | the winner, actor or maker |
+| `suppression.js` moving through the zone; `lay-down-fire.js` | the shooter |
+| `sweeps.js` lecture; `field-gear.js` flashlight | the Virtuoso; the item's holder |
+| `critical-miss`, `campaign-play` catch phrase, `concentration`, `endurance`, `organization` and `action-dice` Defense boosts | the character themself |
+| The HUD toggle, the tracker's give-condition, the round's shock, a quake, contagion, smoke, surgery | none: the effect starts at whoever is acting (v14's own start) or counts by the clock |
+
+- **Changed on v14 too:** the two rules corrections; cones no longer show core's measurements, since they're polygons;
+  `freshBreath` (`hazards.js`) deletes as nested entries, like `world-store.js`, not the plan's dotted paths.
+- **Not checkable without Foundry:** whether v14's `_preCreate` keeps a `start` given at create (if not, a new status
+  runs from whoever is acting, not the prompter); whether v14's rounds `remaining` counts from a start whose turn has
+  passed this round; whether v13's `updateSource` keeps the timing's `flags.<id>.start` beside the other flags; the
+  v13 picker; a cone polygon's `testPoint`. On v13 a second, non-active GC's queries come with no user and are refused,
+  since a claimed GM is never believed.
+- **To run on the Foundry machine** (commands in the plan's §4): V14 and V13 `--batch boot` (V13 7/7, 0 page errors, 0
+  invalid documents), then V13 `--batch layout`; the new smoke tests on both cores; V13 full (read `docs/testing.md` on
+  `--changed` first, so the v13 run doesn't replace v14's baseline) and triage each failure as step 8 says; V14 full,
+  with no new failures and no deprecation warnings; the bundle boot on both (`npm run smoke -- --bundle --batch boot`,
+  with and without `FOUNDRY_APP`); the API re-check script. Record the counts here.
+
 ## Before going public
 See "Before any public release" in `docs/LEGAL.md`, and M54's rename. The Spycraft name is Product Identity.

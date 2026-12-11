@@ -8,6 +8,8 @@ and drafts the release with that section as its notes.
 
 Nothing has been released yet. This is everything built so far, by roadmap milestone (docs/ROADMAP.md).
 
+- Runs on Foundry VTT v13 as well as v14 (M211).
+
 ### Books
 - The four Bag Full of Guns supplements (Crafty Games, 2006–2008) join the compendiums (M210): 144 weapons, 36 rounds
   and upgrades, 8 pieces of armor and 7 gadgets from *This Is My Rifle*, *Red Heat*, *This Is My Gun* and *Dragon's
@@ -303,6 +305,13 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
   - Interrogation incentives are ticks that stack. Older conflicts keep their one incentive.
 
 ### Combat
+- A condition that lasts some rounds now ends at the start of the Initiative Count of the character whose action
+  brought it, that many rounds on, as p348's "Full-Round Effects" has it: an attacker's trick runs to the attacker's
+  count, not the target's or whoever was acting when Apply was clicked, and still ends there when the counts move. A
+  held condition made longer counts again from the new one's count (M211).
+- Cones (a beehive round's, a directional mine's, a motion sensor's or camera's) are drawn on the map as the squares
+  they reach, outlined along the grid as blasts are (p345–347), and catch exactly the squares their damage reads; a cone
+  placed before still reads (M211).
 - Initiative, attacks, damage, cover, conditions and grapples; rules read from the map: reach, areas, light,
   sight and hearing (M5, M15, M21–M24, M53).
 - Explosives, Disarm, drawn weapons, Size and reach, villain checks and drain (M29, M51).

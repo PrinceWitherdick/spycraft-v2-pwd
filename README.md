@@ -4,7 +4,7 @@ An unofficial game system for playing the **Spycraft 2.0** roleplaying game in F
 Tabletop. It isn't affiliated with, endorsed by, or approved by Alderac Entertainment Group or Crafty
 Games.
 
-**Requires Foundry VTT v14.**
+**Requires Foundry VTT v13 or v14.**
 
 ## Status
 

@@ -1,6 +1,6 @@
 # Spycraft 2.0 for Foundry VTT (unofficial)
 
-A Foundry VTT **v14** game system for Spycraft 2.0. The repo is public (since 2026-12-11); the book-text repo stays private. This folder is the git
+A Foundry VTT **v13 and v14** game system for Spycraft 2.0. The repo is public (since 2026-12-11); the book-text repo stays private. This folder is the git
 checkout, and Foundry loads it from `Data/systems/spycraft-v2-pwd`.
 
 Milestones M1–M53 and M55–M162 of the audits are built (`docs/ROADMAP.md`; briefs in `docs/plans/m137-m147.md`, `m148.md`,
@@ -44,7 +44,8 @@ M203–M207 (the NPC file: the Modern NPC/Animal sheet rebuilt in the agent file
 M208 (a player's build written at once with no GC approval, the GC's client creating it for a player who may not create
 actors, and a whisper telling the GC) is built; its smoke batches aren't run yet.
 M209 (fixes from the Level 20 live test, `PLAN-level-20-fixes.md`) is built, phase 6 included; its smoke tests are
-written but not yet run.
+written but not yet run. M211 (Foundry 13 as well as 14, `docs/plans/m211-foundry-13.md`) is built and unit-tested; its
+smoke runs on both cores are still to do.
 Nothing has been released yet. M54's release tooling is in place, but the rename the Spycraft name needs waits on the
 IP owners, and Alex handles that.
 
@@ -129,6 +130,8 @@ These match `../mythic-bastionland-pwd`.
 - **Naming:** CSS classes use the `spycraft-` prefix, localization keys `spycraft.*`, and every key
   goes in `languages/en.json`. The templates test checks the keys exist.
 - **Formatting:** tabs, double quotes, LF (see `.editorconfig`).
+- **Core versions:** anything Foundry 13 and 14 spell differently goes through `module/foundry-compat.js` (gated on
+  `coreGeneration()`, as in Stonetop); ESLint rejects the raw spellings elsewhere.
 - **Archetypes** (`module/archetypes/`) name their Interests, subplots and contacts by key. The words
   live in `languages/en.json` under `spycraft.archetypes.<key>`.
 - **Git:** the default branch is `main`, and `git init -b` isn't available on this machine's git
@@ -194,6 +197,6 @@ against the next entry in a row. The rules are in `docs/design/classic-style.md`
 - `docs/design/classic-style.md`: the Classic sheets' style guide (tokens and shared pieces in `styles/classic.css`).
 - `docs/design/ops-style.md`: the ops look's style guide, for the Intel Phase window, the mission globe and the
   Toolkit's Intel files (tokens and shared pieces in `styles/ops.css`).
-- `docs/ROADMAP.md`: milestones M0–M209.
+- `docs/ROADMAP.md`: milestones M0–M211.
 - `CHANGELOG.md`: what each release holds.
 - `docs/LEGAL.md`: the OGL and Product Identity rules.

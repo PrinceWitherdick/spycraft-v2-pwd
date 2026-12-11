@@ -1,6 +1,6 @@
 # Installing
 
-The system needs **Foundry VTT v14**.
+The system needs **Foundry VTT v13 or v14**.
 
 ## From Foundry's installer
 

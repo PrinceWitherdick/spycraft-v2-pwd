@@ -67,6 +67,11 @@ which of the system's functions each batch runs, and keeps the system as it was,
 picked. "Changed" is since the last full run, so in a tree other sessions are editing, name your own files. Only the GC's
 page is recorded. Use it while building, and the whole suite before calling a wide change done.
 
+**On Foundry 13** (M211): a full run records itself as the baseline `--changed` compares with, so a v13 run must not
+replace the v14 one. Either save `.smoke/last-full/` before a v13 `smoke:all` and put it back after, or run v13 batch by
+batch with `npm run smoke -- --batch <name>`. The system supports v13 and v14 both; run the batches a change touches on
+each.
+
 `--bundle` loads `dist/spycraft.js` in place of the unbundled entry, as a release does. The tests
 still import the unbundled modules, so module state the bundle keeps isn't the tests'. Use it to
 check that a release boots, not to run the whole suite.
@@ -106,7 +111,9 @@ and `.smoke/final.png`, and deletes the sandbox.
 
 The defaults can be overridden with these environment variables:
 
-- `FOUNDRY_APP`: Foundry's `resources/app` folder.
+- `FOUNDRY_APP`: Foundry's `resources/app` folder. Point it at another install to test on that core: the sandbox world
+  is built for whichever Foundry it names (its `package.json`'s version), so `FOUNDRY_APP="Z:/Foundry/Foundry VTT 13"`
+  runs the suite on Foundry 13 (M211).
 - `FOUNDRY_DATA`: the dataPath that holds `Config/license.json`.
 - `SMOKE_ROOT`: where sandboxes go.
 - `SMOKE_SYSTEM`: a copy of the system to run in place of the checkout (`smoke:all` sets it).

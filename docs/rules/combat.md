@@ -274,6 +274,12 @@ character out, baffled twice is incompetent, enraged twice frenzied, and shaken 
 Otherwise the longer of the two durations applies. Saves against a condition already held get +8
 (baffled, enraged) or +6 (fatigued, exhausted).
 
+A length in rounds runs from the start of the **prompting** character's Initiative Count to the start of that
+character's count the given number of rounds later (p348, "Full-Round Effects"). The prompting character is whoever's
+action brought it (the attacker whose trick sickened the target), not the bearer; since counts move every round, the
+end follows that character, not a place in the order. A held condition lengthened restarts from its new prompter's
+count. The system writes the prompter into each effect's start and ends it there on both cores (M211).
+
 Points that are easy to miss:
 - **Flat-footed** ends when the character acts, or is hit.
 - **Helpless** gives +4 to any attack from within Melee Range (the attacker's Reach). **Pinned**'s +4 and
