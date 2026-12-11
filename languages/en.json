@@ -2257,7 +2257,6 @@
       "noOpponent": "Only the GC, or a player with their own agent assigned, can activate this error.",
       "doubledTag": "Doubled dice",
       "interestBoostTag": "Interests {bonus} a die",
-      "gear": "Gear: {gear}",
       "gearNone": "Without it",
       "gearHave": "Have it (or a Grade I kit)",
       "gearKit": "Grade {grade} kit",
@@ -6172,7 +6171,6 @@
       "attributesHint": "Scores above or below 10 are the superior and inferior attribute qualities: 1 XP per point either way. An animal's Int starts at 2.",
       "qualities": "Qualities",
       "addQuality": "Add quality",
-      "rank": "Rank",
       "choice": "Applies to",
       "ranks": {
         "times": "Times",
@@ -8480,7 +8478,6 @@
     "intel": {
       "anyPrey": "anyone",
       "appTitle": "Intel",
-      "openHint": "What your side has found out, and what lasts beyond a conflict.",
       "gcHint": "Everything any side has found out and who knows it, the log of what was learned, and what outlasts a conflict. An information Advantage waits in the Dramatic Conflicts drawer until you pick what it reveals.",
       "playerHint": "What your agents have found out, and what they've left behind them.",
       "reveal": "Reveal…",
@@ -15335,7 +15332,6 @@
       "reasonFreeSelf": "{name} digs themselves out",
       "rubble": "The rubble",
       "rubbleTitle": "The rubble's Damage save",
-      "rubbleBonus": "Damage save bonus",
       "rubbleHint": "The rubble saves against DC {dc}. Pick what it's made of and how deep it lies (Table 4.8, p226).",
       "dugOut": "{name} is dug out.",
       "rubbleHolds": "The rubble holds, and {name} is still buried.",
@@ -15641,7 +15637,6 @@
       "roundUp": "rounded up",
       "roundDown": "rounded down",
       "blastName": "Explosion building {name}",
-      "blastPlaced": "The work blows up: {formula} explosive damage, blast increment 1, at the builder.",
       "blast": "The work blows up: {name} takes {damage} explosive damage ({formula}). Anyone else near is the GC's to hurt.",
       "blastNothing": "Nothing is finished yet, so the explosion does no damage.",
       "unitOne": {
@@ -16616,7 +16611,6 @@
       "cleaned": "{name} spends {hours} hour cleaning and readjusting {item}. Clean and Polished counts for it again."
     },
     "workbench": {
-      "title": "Workbench",
       "nothingToTest": "{name} has no requested pick to put under test.",
       "testTitle": "Field Test: {name}",
       "testHint": "Attacks and skill checks made with a pick under test have less error range for the rest of the mission.",
@@ -17103,7 +17097,6 @@
       "sceneryInWay": "Something blocks {target}, with {squares} squares of the push left: it makes a Damage save (DC {dc}), or {target} smashes through.",
       "saveButton": "Damage save (DC {dc})",
       "sceneryTitle": "What's in the way",
-      "sceneryBonus": "Its Damage save bonus",
       "sceneryHint": "The obstruction saves against DC {dc}, from the Bull Rush's result. Pick its material and thickness (Table 4.8, p226).",
       "smashesThrough": "The obstruction fails its save ({result} against DC {dc}): {target} smashes through.",
       "sceneryHolds": "The obstruction holds ({result} against DC {dc}).",

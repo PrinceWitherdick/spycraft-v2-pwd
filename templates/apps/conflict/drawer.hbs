@@ -12,15 +12,7 @@
 			<h3 class="spycraft-heading">{{localize "spycraft.conflict.changesTitle"}}</h3>
 			<p class="spycraft-muted">{{localize "spycraft.conflict.changesHint"}}</p>
 			<ul class="spycraft-list">
-				{{#each drawer.changes}}
-				<li>
-					<span>{{text}}</span>
-					<span class="spycraft-conflict__buttons">
-						<button type="button" data-action="settleChange" data-change="{{id}}" data-apply="1"><i class="fa-solid fa-check" inert></i> {{localize "spycraft.conflict.applyChange"}}</button>
-						<button type="button" class="spycraft-icon-button" data-action="settleChange" data-change="{{id}}" data-apply="0" aria-label="{{localize 'spycraft.conflict.dismissChange'}}" data-tooltip="{{localize 'spycraft.conflict.dismissChange'}}"><i class="fa-solid fa-xmark" inert></i></button>
-					</span>
-				</li>
-				{{/each}}
+				{{#each drawer.changes}}{{> spycraft-conflict-change}}{{/each}}
 			</ul>
 		</section>
 		{{/if}}

@@ -151,6 +151,7 @@ const PARTIALS = Object.freeze({
 	"spycraft-conflict-seized": "apps/conflict/seized.hbs",
 	"spycraft-conflict-lead-text": "apps/conflict/lead-text.hbs",
 	"spycraft-conflict-field": "apps/conflict/field.hbs",
+	"spycraft-conflict-change": "apps/conflict/change.hbs",
 	// The search, filters and a row's picture and words, in the catalog browser and the gear picker.
 	"spycraft-catalog-filters": "apps/catalog/filters.hbs",
 	"spycraft-catalog-row-body": "apps/catalog/row-body.hbs"

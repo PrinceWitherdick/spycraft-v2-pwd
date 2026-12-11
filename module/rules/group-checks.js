@@ -64,9 +64,6 @@ export const GROUP_ROLES = Object.freeze(Object.keys(GROUP_ROLE_RULES));
 /** A team check needs one success ("best") or everyone's ("worst") (p93). */
 export const TEAM_NEEDS = Object.freeze(["best", "worst"]);
 
-/** A directed check takes 10 times as long (p94). */
-export const DIRECTED_TIME = 10;
-
 /**
  * Whether an item is big enough for a check that's cooperative only on one of Small Size or larger (Table 2.9 †;
  * p105–107, p118, p128–130, p160): Small or more. An unknown Size doesn't bar it.

@@ -70,13 +70,6 @@ export async function loadWeapon(weapon, load) {
 	});
 }
 
-/**
- * The contagion a weapon carries, if any.
- * @param {Item|null} weapon
- * @returns {{contagion: string, name: string}|null}
- */
-export const loadedContagion = (weapon) => weapon?.getFlag?.(SYSTEM_ID, LOADED_CONTAGION_FLAG) ?? null;
-
 /** Called during init. */
 export function registerWeaponContagions() {
 	onHitLanded(onContaminatedHit);

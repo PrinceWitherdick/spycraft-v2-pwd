@@ -303,9 +303,6 @@ export const UNDERBARREL_LAUNCHERS = Object.freeze([
 	{ match: /^kac masterkey\b/i, hosts: "rifle", recoilCut: 6 }
 ]);
 
-/** Fitting or removing a detachable stock takes 5 minutes (p316). */
-export const LAUNCHER_STOCK_TIME = "5 minutes";
-
 /**
  * The underbarrel launcher a weapon is, from its name; null for any other weapon.
  * @param {string} name
