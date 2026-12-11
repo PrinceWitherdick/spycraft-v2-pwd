@@ -281,7 +281,11 @@ export async function endScene() {
 	}
 	if (worldUpdates.length) tokenUpdates.push(Actor.implementation.updateDocuments(worldUpdates));
 	await Promise.all(tokenUpdates);
-	await Promise.all(bleeding.map((actor) => removeStatuses(actor, ["bleeding"])));
+	// One at a time: an unlinked token's actor shares its world actor's effects, so both may be listed, and side by side
+	// both would delete the one effect. In turn, the second finds it gone.
+	for (const actor of new Set(bleeding)) {
+		if (actor.statuses?.has("bleeding")) await removeStatuses(actor, ["bleeding"]);
+	}
 	// Then what each feature registered (module/actions/mission-steps.js), with the GC's note between.
 	const context = { actors, ended };
 	await runMissionSteps("scene", context, { to: SCENE_END_ORDER.report });

@@ -823,14 +823,18 @@ describe("level mode", () => {
 		const builder = await levelWindowOf(actor);
 		await goTo(builder, "class");
 		await redraw(builder, () => find(builder, ".spycraft-builder__card[data-name=\"Scout\"] [data-action=chooseLevelClass]").click());
-		// Fight On's Level 1 choice is still open in the Soldier, which this level doesn't go to (p51).
-		expect(levelBlocking(builder)).toContain("spycraft.warnings.abilityPicksOpen");
+		// Fight On's Level 1 choice is still open in the Soldier, which this level doesn't go to (p51). It was open before the
+		// level, so the Class step asks for it without holding the level (levelSteps: only a warning the level brings blocks).
+		const classIssue = () => builder.levelStatus().steps.class.issues.find((issue) => issue.key === "spycraft.warnings.abilityPicksOpen");
+		expect(classIssue(), "the open choice on the Class step").toBeTruthy();
+		expect(classIssue().blocking).toBe(false);
 		const block = () => builder.element.querySelector(`[data-ability-picks][data-item-id="${soldier.id}"]`);
 		expect(block(), "the Soldier's choices").toBeTruthy();
 		expectClean(builder.element, "level mode's class step with another class's choices");
 		await redraw(builder, () => change(block().querySelector("select[data-ability-pick]"), "feat"));
 		expect(builder.draft.items.find((item) => item._id === soldier.id).system.picks).toEqual([{ ability: "fight on", option: "feat" }]);
 		expect(block(), "gone once made").toBeNull();
+		expect(classIssue(), "the warning gone once made").toBeFalsy();
 		await builder.close();
 	}, BUILDING);
 
@@ -872,7 +876,8 @@ describe("level mode", () => {
 		// A second base class gives no core ability (p30; M209): Scout 1's line has Stalker but not Trailblazer.
 		const line = await waitFor(() => [...builder.element.querySelectorAll("p")].find((entry) => entry.textContent.includes("Stalker")), { message: "the Scout's abilities line" });
 		expect(line.textContent).not.toContain("Trailblazer");
-		expect(builder.element.querySelector(".spycraft-builder__core"), "no Core block").toBeNull();
+		// The chosen class's panel, not the cards: each card's About fold describes its core ability.
+		expect(builder.element.querySelector(".spycraft-builder__chosen .spycraft-builder__core"), "no Core block").toBeNull();
 		await redraw(builder, () => card("Soldier").querySelector("[data-action=chooseLevelClass]").click());
 		expect(builder.draft.system.advancement.at(-1).class).toBe(soldier.id);
 		expect(builder.draft.items.some((item) => item.name === "Scout")).toBe(false);

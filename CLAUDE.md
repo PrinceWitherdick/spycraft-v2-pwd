@@ -1,6 +1,6 @@
 # Spycraft 2.0 for Foundry VTT (unofficial)
 
-A Foundry VTT **v14** game system for Spycraft 2.0. The repo is private. This folder is the git
+A Foundry VTT **v14** game system for Spycraft 2.0. The repo is public (since 2026-12-11); the book-text repo stays private. This folder is the git
 checkout, and Foundry loads it from `Data/systems/spycraft-v2-pwd`.
 
 Milestones M1–M53 and M55–M162 of the audits are built (`docs/ROADMAP.md`; briefs in `docs/plans/m137-m147.md`, `m148.md`,

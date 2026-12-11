@@ -104,13 +104,15 @@ describe("m147-doppelganger", () => {
 	});
 
 	it("refuses a persona made with no actor, and one of another species (p37)", async () => {
-		const faceman = await classAgent("Faceman", 14);
+		// A player's Faceman: one no player owns is the GC's, and so is its copy (gcRuns).
+		const user = await makePlayer();
+		const faceman = await classAgent("Faceman", 14, { ownership: { [user.id]: CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER } });
 		const doppel = await ruleOf(faceman, "doppelganger");
 		await wearPersona(faceman, "Smoke stranger", null);
-		expect(await useFeatAction(faceman, doppel.ref)).toBe(false);
+		expect(await useFeatAction(faceman, doppel.ref), "no actor").toBe(false);
 		const dog = await makeActor("npc", { system: { category: "animal" } });
 		await wearPersona(faceman, "Smoke dog", dog.uuid);
-		expect(await useFeatAction(faceman, doppel.ref)).toBe(false);
+		expect(await useFeatAction(faceman, doppel.ref), `an animal, category ${dog.system.category}`).toBe(false);
 		expect(copiesOf(faceman).length).toBe(0);
 		// A special NPC is copied, its Threat Level lowered to the class level.
 		const boss = await makeActor("npc", { system: { category: "special", threatLevel: 18 } });
@@ -121,7 +123,7 @@ describe("m147-doppelganger", () => {
 		expect(boss.system.careerLevel).toBe(18);
 		// The Faceman plays it, so its action dice are the Faceman's, never the GC's (p37).
 		expect(diceHolder(copy)).toBe(faceman);
-		expect(gcRuns(copy)).toBe(false);
+		expect(gcRuns(copy), "the GC runs the copy").toBe(false);
 		answerDialog(() => "yes");
 		await endMission();
 		await waitFor(() => !game.actors.has(copy.id), { message: "the NPC's copy gone" });

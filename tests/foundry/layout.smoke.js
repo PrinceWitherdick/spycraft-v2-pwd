@@ -393,7 +393,9 @@ describe("layout", () => {
 		await goTo("class");
 		const block = await waitFor(() => builder.element.querySelector("[data-ability-picks]"), { message: "the Soldier's choices" });
 		const findings = [];
-		expect(measure(findings, "class picks", block).length, "the choices measured").toBeGreaterThan(0);
+		// Fight On's one select beside its name holds nothing the audit measures (a select's words can't be read), so only
+		// its findings count here; the level's five selects below are measured.
+		measure(findings, "class picks", block);
 		await builder.close();
 
 		const actor = await makeActor("agent", { name: "Layout Veteran", system: { proficiencies: ["rifle", "handgun"] } });
@@ -431,7 +433,8 @@ describe("layout", () => {
 		await waitFor(() => !row()?.querySelector("[data-action=addFeat]"), { message: "no Take again at 3 copies" });
 		// Weapon Focus owned, with its proficiency's select in the owned list (M209).
 		await redraw(builder, () => builder.element.querySelector("[data-feat-row][data-name='Weapon Focus'] [data-action=addFeat]").click());
-		const owned = await waitFor(() => builder.element.querySelector(".spycraft-builder__owned [data-feat-pick]")?.closest("li"), { message: "Weapon Focus's pick" });
+		// The list, not the row: the audit measures the rows inside what it's given, never that element's own.
+		const owned = await waitFor(() => builder.element.querySelector(".spycraft-builder__owned [data-feat-pick]")?.closest("ul"), { message: "Weapon Focus's pick" });
 		const ownedFindings = auditLayout(owned).map((finding) => ({ ...finding, path: `feats owned: ${finding.path}` }));
 		expect(ownedFindings, listed(ownedFindings)).toEqual([]);
 		expect(auditLayout(owned, { all: true }).length, "the owned row measured").toBeGreaterThan(0);
@@ -2404,7 +2407,7 @@ describe("layout", () => {
 		const { rollAttack } = await import("../../module/actions/attack.js");
 		const { PISTOL, RIFLE, agentWithGear, pause, releaseTargets, setSetting, tokensDrawn, viewScene } = await import("./helpers.js");
 		const findings = [];
-		const measured = { closed: 0, open: 0, guide: 0 };
+		const measured = { closed: 0, open: 0, guide: 0, note: 0 };
 		let guideTitles = 0;
 		const seen = [];
 		const audit = (where, element, kind) => {
@@ -2434,7 +2437,8 @@ describe("layout", () => {
 				change(action, "disarm");
 				await pause(150);
 				seen.push({ name: "attack note", note: element.querySelector(".spycraft-check-dialog__odds")?.textContent ?? "" });
-				audit(`${name}, another action's note`, element, "open");
+				// Its own count: the guide's is held to at least the open dialogs', which this would lift.
+				audit(`${name}, another action's note`, element, "note");
 				change(action, "standardAttack");
 			}
 			return undefined;
@@ -2471,6 +2475,7 @@ describe("layout", () => {
 		expect(measured.closed, "the pieces measured, closed").toBeGreaterThan(8);
 		expect(measured.open, "the pieces measured, open").toBeGreaterThan(measured.closed + 8);
 		expect(measured.guide, "the pieces measured, the guide open too").toBeGreaterThanOrEqual(measured.open);
+		expect(measured.note, "the pieces measured, another action's note").toBeGreaterThan(0);
 		expect(guideTitles, "each dialog's guide drew its rows").toBe(3);
 	}, BUILDING);
 

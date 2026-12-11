@@ -398,11 +398,16 @@ async function clearUnseen(effect) {
  * @returns {Promise<string[]>} The names of those calmed.
  */
 export async function endSceneConditions(actors) {
-	const ending = actors
-		.map((actor) => ({ actor, held: SCENE_ENDS.filter((id) => actor.statuses?.has(id)) }))
-		.filter(({ held }) => held.length);
-	await Promise.all(ending.map(({ actor, held }) => removeStatuses(actor, held)));
-	return ending.map(({ actor }) => actor.name);
+	// One at a time, as the scene's own statuses are (registerConditionPlay): an unlinked token's actor shares its world
+	// actor's effects, so removing both side by side would delete one effect twice.
+	const calmed = [];
+	for (const actor of new Set(actors)) {
+		const held = SCENE_ENDS.filter((id) => actor.statuses?.has(id));
+		if (!held.length) continue;
+		await removeStatuses(actor, held);
+		calmed.push(actor.name);
+	}
+	return calmed;
 }
 
 /* -------------------------------------------- */
@@ -620,12 +625,13 @@ export function registerConditionPlay() {
 		// Rage, fixation and fear end with the scene (p343–344).
 		const calmed = await endSceneConditions(actors);
 		if (calmed.length) await postNote(null, t("spycraft.conditions.play.sceneEnds", { names: calmed.join(", ") }), { mode: "gm" });
-		// So do the statuses that last a scene, such as a Cheap Shot's weakness (p357). An actor may be listed once per token;
-		// each actor's removals queue on their own (removeStatuses), so the actors go together.
-		await Promise.all([...new Set(actors)].map((actor) => {
+		// So do the statuses that last a scene, such as a Cheap Shot's weakness (p357). An actor may be listed once per token.
+		// One at a time: an unlinked token's actor holds its world actor's effects too, so side by side both would delete
+		// the same effect, and the second fails. In turn, the second finds it gone.
+		for (const actor of new Set(actors)) {
 			const held = SCENE_END_STATUSES.filter((id) => actor.statuses?.has(id));
-			return held.length ? removeStatuses(actor, held) : null;
-		}));
+			if (held.length) await removeStatuses(actor, held);
+		}
 	}, { order: SCENE_END_ORDER.conditions });
 	Hooks.on("createActiveEffect", (effect) => {
 		offerCalming(effect).catch((error) => console.error(error));
