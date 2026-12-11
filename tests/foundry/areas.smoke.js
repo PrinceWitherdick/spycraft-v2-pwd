@@ -4,7 +4,7 @@
  * fires that spread and burn out.
  */
 import { AMMO_FLAG } from "../../module/actions/ammo.js";
-import { blastOrigin, placeArea, snapToZero, tokenCenter } from "../../module/actions/area.js";
+import { areaShape, blastOrigin, placeArea, snapToZero, tokenCenter } from "../../module/actions/area.js";
 import { ringShade, ringsOf, shapeCenter } from "../../module/actions/area-rings.js";
 import { trailOf } from "../../module/actions/area-trail.js";
 import { addStatus } from "../../module/actions/conditions.js";
@@ -13,6 +13,8 @@ import { cardState } from "../../module/chat/check-card.js";
 import { dealDamage } from "../../module/chat/damage-card.js";
 import { cardOutcome } from "../../module/rules/check-card.js";
 import { strafeHits } from "../../module/rules/combat.js";
+import { coneSquares } from "../../module/rules/areas.js";
+import { regionShape } from "../../module/foundry-compat.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, dialogLog, expect, importFromPack, it, messagesSince, stage, waitFor } from "./harness.js";
 import {
@@ -835,5 +837,67 @@ describe("areas", () => {
 		fillNext({ method: "wash", times: 3 });
 		await clickCard(card, `[data-hazard-action=tend][data-uuid="${hitmanToken.actor.uuid}"]`);
 		await waitFor(() => !hazardsOf(hitmanToken.actor).acid.length, { message: "the acid washed off" });
+	});
+
+	// ---- Foundry 13 as well as 14 (M211): run this batch on both cores ----
+
+	it("a cone's Region covers exactly the squares its damage reads, and catches only who's in them (p345–347)", async () => {
+		const agent = await agentWithGear();
+		const inFront = await importFromPack("npcs", "Thug");
+		const below = await importFromPack("npcs", "Thug");
+		const [, frontToken, belowToken] = await battle([
+			{ actor: agent, x: 5, y: 5 }, { actor: inFront, x: 7, y: 5, hostile: true }, { actor: below, x: 5, y: 9, hostile: true }
+		]);
+		const count = game.messages.size;
+		answerDialog(() => undefined);
+		await placeArea({
+			actor: agent, area: { kind: "cone", increment: 1, feet: 5 }, damage: { types: ["lethal"], ap: null, qualities: [] },
+			amount: 10, name: "Smoke cone", point: frontToken.center, fixed: true
+		});
+		const area = await newMessage(count, (message) => flagOf(message, "area"), "the cone's area card");
+		const region = fromUuidSync(flagOf(area, "area").region);
+		const cone = region.flags[SYSTEM_ID]?.cone;
+		expect(cone?.origin, "the cone's numbers kept on its Region").toBeTruthy();
+		expect(regionShape(region)?.type, "drawn as squares, not core's round cone").toBe("polygon");
+		const inside = new Set(coneSquares(cone).map(({ x, y }) => `${x},${y}`));
+		const size = canvas.scene.grid.size;
+		const reach = (cone.rings + 3) * cone.increment;
+		const wrong = [];
+		for (let y = cone.origin.y - reach; y <= cone.origin.y + reach; y++) {
+			for (let x = cone.origin.x - reach; x <= cone.origin.x + reach; x++) {
+				const covered = region.testPoint({ x: (x + 0.5) * size, y: (y + 0.5) * size, elevation: 0 });
+				if (covered !== inside.has(`${x},${y}`)) wrong.push(`${x},${y}`);
+			}
+		}
+		expect(wrong, "squares the Region and coneSquares disagree on").toEqual([]);
+		const caught = flagOf(area, "area").targets.map((entry) => entry.token);
+		expect(caught, "the Thug in front").toContain(frontToken.document.uuid);
+		expect(caught, "not the Thug below").not.toContain(belowToken.document.uuid);
+		// A cone placed as core's round cone before M211 still reads (v14 only: v13 has no cone shape).
+		if (game.release.generation >= 14) {
+			const [old] = await canvas.scene.createEmbeddedDocuments("Region", [{
+				name: "Smoke old cone", shapes: [{ type: "cone", x: frontToken.center.x, y: frontToken.center.y, radius: 3 * size, angle: 90, rotation: 0 }]
+			}]);
+			const read = areaShape(old, 1, true);
+			expect(read?.type, "the old cone read as a cone").toBe("cone");
+			expect(read.cone.direction).toBe(0);
+		}
+	});
+
+	it("a blast's Region keeps Ground Zero, which its rings and saves are read from", async () => {
+		const agent = await agentWithGear();
+		const thug = await importFromPack("npcs", "Thug");
+		const [, thugToken] = await battle([{ actor: agent, x: 5, y: 5 }, { actor: thug, x: 10, y: 5, hostile: true }]);
+		const count = game.messages.size;
+		answerDialog(() => undefined);
+		await placeArea({
+			actor: agent, area: { kind: "blast", increment: 2, feet: 10 }, damage: { types: ["explosive"], ap: null, qualities: [] },
+			amount: 12, name: "Smoke blast", point: thugToken.center, fixed: true, ask: false
+		});
+		const area = await newMessage(count, (message) => flagOf(message, "area"), "the blast's area card");
+		const region = fromUuidSync(flagOf(area, "area").region);
+		expect(blastOrigin(region), "Ground Zero read back from the Region").toEqual(snapToZero(canvas.scene, thugToken.center, 2));
+		expect(flagOf(area, "area").targets.find((entry) => entry.token === thugToken.document.uuid)?.ring, "the Thug at Ground Zero").toBe(0);
+		await waitFor(() => ringsOf(region.object), { message: "the blast's rings drawn" });
 	});
 });

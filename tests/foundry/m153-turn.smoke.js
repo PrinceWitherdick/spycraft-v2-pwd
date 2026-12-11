@@ -351,7 +351,8 @@ describe("m153-turn", () => {
 		const row = document.createElement("li");
 		row.dataset.combatantId = combatant.id;
 		expect(Boolean(entry()?.visible(row)), "in the GC's menu").toBe(true);
-		await entry().onClick(row);
+		// As core calls it: the click, then the row (both cores read the entry, module/foundry-compat.js contextMenuEntry).
+		await entry().onClick(new PointerEvent("click"), row);
 		await waitFor(() => combatant.system.pendingEntries.length === 1, { message: "the modifier" });
 		const [filed] = combatant.system.pendingEntries;
 		expect([filed.event, filed.value], "Table 5.2's").toEqual(["terrain", -2]);

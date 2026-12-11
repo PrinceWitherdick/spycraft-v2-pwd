@@ -18,6 +18,7 @@ import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, expect, it, makeActor, stage, waitFor } from "./harness.js";
 import { change, click, find, loc, named, openGameControl, openWindow, pause, releaseTargets, setSetting, setSides, setting } from "./helpers.js";
 import { expectClean } from "./sheet-checks.js";
+import { deletionUpdate } from "../../module/foundry-compat.js";
 
 /**
  * A PDF written out here so the test needs no file. It's about the smallest a PDF
@@ -139,7 +140,7 @@ describe("gm-toolkit", () => {
 
 	it("becomes a GM's character once, unless they have their own", async () => {
 		const toolkit = theGmToolkit();
-		const forget = { character: null, [`flags.${SYSTEM_ID}.-=${ASSIGNED_FLAG}`]: null };
+		const forget = { character: null, ...deletionUpdate(`flags.${SYSTEM_ID}.${ASSIGNED_FLAG}`) };
 		await game.user.update(forget);
 		expect((await assignGmToolkit())?.id, "the toolkit given").toBe(toolkit.id);
 		expect(game.user.character?.id, "the GM's character").toBe(toolkit.id);

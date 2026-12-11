@@ -23,6 +23,9 @@ import {
 	setDc, setSetting, setting, tokenOf, tokensDrawn, viewScene, withDice, withSetting
 } from "./helpers.js";
 import { checkSheet, expectClean } from "./sheet-checks.js";
+import { effectDuration } from "../../module/foundry-compat.js";
+import { resetAgent } from "../../module/actions/agent-reset.js";
+import { postCard } from "../../module/chat/cards.js";
 
 // ---- Helpers ----
 
@@ -433,9 +436,9 @@ describe("combat", () => {
 		await addStatus(agent, "stunned", { rounds: 4 });
 		expect(stunned(), "one stunned effect").toHaveLength(1);
 		expect(stunned()[0].id, "lengthened in place, not taken off and put back").toBe(first);
-		expect(stunned()[0].duration.value, "the longer one").toBe(4);
+		expect(effectDuration(stunned()[0]).value, "the longer one").toBe(4);
 		await addStatus(agent, "stunned", { rounds: 2 });
-		expect(stunned()[0].duration.value, "a shorter one changes nothing").toBe(4);
+		expect(effectDuration(stunned()[0]).value, "a shorter one changes nothing").toBe(4);
 	});
 
 	it("dying outside a fight still rolls each round", async () => {
@@ -1022,5 +1025,43 @@ describe("combat", () => {
 		expect(seen.far, "the read-out's bonus is the card's").toBe(cardState(card).bonus);
 		expect(seen.note).toBe(game.i18n.localize("spycraft.attack.readoutAction"));
 		expect(seen.back).toContain("%");
+	});
+
+	// ---- Foundry 13 as well as 14 (M211): run this batch on both cores ----
+
+	it("the tracker's row menu, opened with a right click, runs its entry on this core", async () => {
+		const { npcToken, agentToken } = await battlefield();
+		const combat = await fight([agentToken, npcToken], [20, 10]);
+		await ui.combat.render({ force: true });
+		const npc = combatantFor(combat, npcToken);
+		const row = await waitFor(() => ui.combat.element?.querySelector(`li.combatant[data-combatant-id="${npc.id}"]`), { message: "the Thug's row" });
+		const count = game.messages.size;
+		row.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: 2, clientX: 10, clientY: 10 }));
+		const label = loc("spycraft.squad.rollAgain");
+		const item = await waitFor(() => [...document.querySelectorAll("#context-menu .context-item")].find((entry) => entry.textContent.trim() === label), { message: "Roll again in the row's menu" });
+		item.click();
+		await newMessage(count, (message) => cardState(message)?.initiative?.combatant === npc.id, "the Thug's Initiative card from the menu");
+	});
+
+	it("a check posted blind is whispered to the GC and hidden from its roller", async () => {
+		const { agent } = await battlefield();
+		const message = await postCard(agent, "<p>Smoke blind card</p>", { mode: "blind" });
+		expect(message.blind, "blind").toBe(true);
+		const gms = game.users.filter((user) => user.isGM).map((user) => user.id);
+		expect(gms.every((id) => message.whisper.includes(id)), "whispered to every GC").toBe(true);
+		const open = await postCard(agent, "<p>Smoke public card</p>", { mode: "public" });
+		expect([open.blind, open.whisper.length], "public").toEqual([false, 0]);
+	});
+
+	it("an agent reset empties the system's data and its flags", async () => {
+		const agent = await agentWithGear();
+		await agent.setFlag(SYSTEM_ID, "smokeReset", { kept: true });
+		await agent.update({ "system.size": "L" });
+		await resetAgent(agent);
+		const fresh = agent.system.constructor.cleanData();
+		expect(agent.flags[SYSTEM_ID] ?? {}, "the system's flags gone").toEqual({});
+		expect(agent.items.size, "no items").toBe(0);
+		// The data replaced whole, not merged: what was set by hand is a new agent's again.
+		expect(agent._source.system.size, "the size a new agent's").toBe(fresh.size);
 	});
 });

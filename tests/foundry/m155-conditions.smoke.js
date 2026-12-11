@@ -9,7 +9,8 @@ import { HUD_STATUSES } from "../../module/rules/condition-tips.js";
 import { CONDITIONS } from "../../module/rules/conditions.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, expect, importFromPack, it, renderSheet, waitFor } from "./harness.js";
-import { SLOW, agentWithGear, click, fight, loc, pause, tokensDrawn, viewScene } from "./helpers.js";
+import { SLOW, advanceClock, agentWithGear, click, fight, loc, pause, tokensDrawn, viewScene } from "./helpers.js";
+import { effectDuration, effectStart, effectTiming, isTimed } from "../../module/foundry-compat.js";
 
 /** The effect that holds a status alone. */
 const effectOf = (actor, id) => actor.effects.find((effect) => effect.statuses.size === 1 && effect.statuses.has(id));
@@ -31,6 +32,43 @@ async function openHud(token) {
 	canvas.hud.token.bind(token);
 	return waitFor(() => canvas.hud.token.element?.querySelector("[data-status-id]") && canvas.hud.token.element, { message: "the token HUD's statuses" });
 }
+
+// ---- Round durations (p348, M211) ----
+
+/**
+ * An agent and a Thug on the map in a fight under way, at the counts given, each with its combatant and its token's
+ * actor (the Thug's is unlinked).
+ * @param {number} agentCount
+ * @param {number} thugCount
+ */
+async function countedFight(agentCount, thugCount) {
+	const agent = await agentWithGear();
+	const thug = await importFromPack("npcs", "Thug");
+	await viewScene([{ actor: agent, x: 5, y: 5 }, { actor: thug, x: 7, y: 5, disposition: CONST.TOKEN_DISPOSITIONS.HOSTILE }]);
+	const [agentToken, thugToken] = await tokensDrawn(agent, thug);
+	const combat = await fight([agentToken, thugToken], [agentCount, thugCount]);
+	await combat.startCombat();
+	const combatantOf = (token) => combat.combatants.find((combatant) => combatant.tokenId === token.id);
+	return { agent, target: thugToken.actor, combat, shooter: combatantOf(agentToken), bearer: combatantOf(thugToken) };
+}
+
+/** Move the fight on to the next turn, and say whose it is. */
+async function nextTurnOf(combat) {
+	await combat.nextTurn();
+	return combat.combatant?.id;
+}
+
+/**
+ * Whether a status is still held a moment after a turn starts: long enough for the expiry (core's on v14, the
+ * system's on v13) to have taken it, were it due.
+ */
+async function stillHeld(actor, id) {
+	await pause(400);
+	return Boolean(effectOf(actor, id));
+}
+
+/** Wait for a status to go. */
+const gone = (actor, id, message) => waitFor(() => !effectOf(actor, id), { message });
 
 describe("m155-conditions", () => {
 	it("registers the HUD's statuses first, in the book's order, and the marks with hud false", async () => {
@@ -61,14 +99,14 @@ describe("m155-conditions", () => {
 		box.dispatchEvent(new Event("input", { bubbles: true }));
 		hud.querySelector("[data-status-id=dazed]").click();
 		const effect = await waitFor(() => effectOf(agent, "dazed"), { message: "dazed from the HUD" });
-		expect(effect.duration.value, "for 3 rounds").toBe(3);
-		expect(effect.duration.units, "in rounds").toBe("rounds");
+		expect(effectDuration(effect).value, "for 3 rounds").toBe(3);
+		expect(effectDuration(effect).units, "in rounds").toBe("rounds");
 		// With the box empty, one lasts until removed.
 		box.value = "";
 		box.dispatchEvent(new Event("input", { bubbles: true }));
 		hud.querySelector("[data-status-id=prone]").click();
 		const prone = await waitFor(() => effectOf(agent, "prone"), { message: "prone from the HUD" });
-		expect(prone.isTemporary, "prone has no end").toBe(false);
+		expect(isTimed(prone), "prone has no end").toBe(false);
 		await canvas.hud.token.close();
 	}, SLOW);
 
@@ -122,7 +160,7 @@ describe("m155-conditions", () => {
 		box.dispatchEvent(new Event("input", { bubbles: true }));
 		await click(sheet.element, "[data-action=toggleCondition][data-condition=sickened]");
 		const effect = await waitFor(() => effectOf(actor, "sickened"), { message: "sickened from the sheet" });
-		expect(effect.duration.value, "for 2 rounds").toBe(2);
+		expect(effectDuration(effect).value, "for 2 rounds").toBe(2);
 		await waitFor(() => sheet.element.querySelector("input[data-condition-rounds]")?.value === "2", { message: "the box kept across the re-render" });
 		await sheet.close();
 	}, SLOW);
@@ -143,7 +181,7 @@ describe("m155-conditions", () => {
 		});
 		add.click();
 		const effect = await waitFor(() => effectOf(agent, "shaken1"), { message: "shaken I from the picker" });
-		expect(effect.duration.value, "for 4 rounds").toBe(4);
+		expect(effectDuration(effect).value, "for 4 rounds").toBe(4);
 		await sheet.close();
 	}, SLOW);
 
@@ -176,5 +214,87 @@ describe("m155-conditions", () => {
 		const tag = await waitFor(() => app.element?.querySelector(".spycraft-turn__condition [data-tooltip-html]"), { message: "the condition's tooltip" });
 		expect(tag.dataset.tooltipHtml, "entangled's Dex").toContain(loc("spycraft.conditionTips.lines.skillAttributes", { value: "−4", attribute: loc("spycraft.attributesAbbr.dex") }));
 		await app.close({ animate: false });
+	}, SLOW);
+
+	it("a condition a shooter gives lasts to the start of the shooter's count, not the target's (p348)", async () => {
+		// The target acts first each round, so a length counted to the target's turn would end a turn too soon.
+		const { agent, target, combat, shooter, bearer } = await countedFight(10, 20);
+		expect(combat.combatant.id, "the target's turn first").toBe(bearer.id);
+		expect(await nextTurnOf(combat), "the shooter's turn").toBe(shooter.id);
+		await addStatus(target, "dazed", { rounds: 2, prompter: agent });
+		expect(effectStart(effectOf(target, "dazed"))?.combatant, "counted from the shooter").toBe(shooter.id);
+		expect(await nextTurnOf(combat)).toBe(bearer.id);
+		expect(await stillHeld(target, "dazed"), "round 2, the target's turn").toBe(true);
+		expect(await nextTurnOf(combat)).toBe(shooter.id);
+		expect(await stillHeld(target, "dazed"), "round 2, the shooter's turn: one round gone").toBe(true);
+		expect(await nextTurnOf(combat)).toBe(bearer.id);
+		expect(combat.round).toBe(3);
+		expect(await stillHeld(target, "dazed"), "round 3, the target's own turn doesn't end it").toBe(true);
+		expect(await nextTurnOf(combat)).toBe(shooter.id);
+		await gone(target, "dazed", "dazed ended at the start of the shooter's count in round 3");
+	}, SLOW);
+
+	it("one applied after the shooter's turn has passed still ends at the shooter's count (p348)", async () => {
+		const { agent, target, combat, shooter, bearer } = await countedFight(20, 10);
+		expect(await nextTurnOf(combat), "the target's turn: the shooter's has passed").toBe(bearer.id);
+		await addStatus(target, "dazed", { rounds: 2, prompter: agent });
+		expect(await nextTurnOf(combat)).toBe(shooter.id);
+		expect(await stillHeld(target, "dazed"), "round 2, the shooter's turn").toBe(true);
+		expect(await nextTurnOf(combat)).toBe(bearer.id);
+		expect(await stillHeld(target, "dazed"), "round 2, the target's turn").toBe(true);
+		expect(await nextTurnOf(combat)).toBe(shooter.id);
+		expect(combat.round).toBe(3);
+		await gone(target, "dazed", "dazed ended at the shooter's count in round 3, ahead of the target's turn");
+	}, SLOW);
+
+	it("with the counts moved between rounds it still ends at the shooter's turn, wherever that falls (p348)", async () => {
+		const { agent, target, combat, shooter, bearer } = await countedFight(10, 20);
+		expect(await nextTurnOf(combat)).toBe(shooter.id);
+		await addStatus(target, "dazed", { rounds: 2, prompter: agent });
+		expect(await nextTurnOf(combat)).toBe(bearer.id);
+		// Fluid Initiative moves counts every round (p325–327): the shooter now acts first, so its turn index changes.
+		await shooter.update({ initiative: 30 });
+		await waitFor(() => combat.turns[0]?.id === shooter.id, { message: "the shooter first in the order" });
+		expect(await nextTurnOf(combat)).toBe(shooter.id);
+		expect(combat.round).toBe(3);
+		await gone(target, "dazed", "dazed ended at the shooter's turn, first in round 3");
+	}, SLOW);
+
+	it("lengthening a held status restarts it from the new prompter's count (p342, p348)", async () => {
+		const { agent, target, combat, shooter, bearer } = await countedFight(20, 10);
+		await addStatus(agent, "dazed", { rounds: 1 });
+		expect(await nextTurnOf(combat)).toBe(bearer.id);
+		await addStatus(agent, "dazed", { rounds: 3, prompter: target });
+		const effect = effectOf(agent, "dazed");
+		expect(effectStart(effect)?.combatant, "counted from the Thug's count now").toBe(bearer.id);
+		expect(effectDuration(effect).value, "the longer length").toBe(3);
+		for (let turn = 0; turn < 5; turn++) await nextTurnOf(combat);
+		expect(combat.round, "round 4, the agent's turn").toBe(4);
+		expect(combat.combatant.id).toBe(shooter.id);
+		expect(await stillHeld(agent, "dazed"), "not yet: the Thug's count is still to come").toBe(true);
+		expect(await nextTurnOf(combat)).toBe(bearer.id);
+		await gone(agent, "dazed", "dazed ended at the Thug's count in round 4");
+	}, SLOW);
+
+	it("out of a fight, a rounds condition ends as the clock passes its rounds", async () => {
+		const agent = await agentWithGear();
+		await addStatus(agent, "dazed", { rounds: 3 });
+		const roundTime = CONFIG.time.roundTime;
+		await advanceClock(2 * roundTime);
+		expect(await stillHeld(agent, "dazed"), "two rounds' time in").toBe(true);
+		await advanceClock(roundTime);
+		await gone(agent, "dazed", "dazed ended three rounds' time on");
+	}, SLOW);
+
+	it("an effect lasting minutes ends when the clock passes it, as a subplot's compulsion does", async () => {
+		const agent = await agentWithGear();
+		const [effect] = await agent.createEmbeddedDocuments("ActiveEffect", [{ name: "Smoke compulsion", img: "icons/svg/aura.svg", ...effectTiming(2, "minutes") }]);
+		expect(isTimed(effect), "timed").toBe(true);
+		expect(effectDuration(effect).units, "in minutes").toBe("minutes");
+		await advanceClock(60);
+		await pause(400);
+		expect(agent.effects.has(effect.id), "a minute in").toBe(true);
+		await advanceClock(60);
+		await waitFor(() => !agent.effects.has(effect.id), { message: "the effect gone after two minutes" });
 	}, SLOW);
 });

@@ -14,6 +14,7 @@ import { SKILLS } from "../../module/config.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, expect, giveItems, it, makeActor, renderSheet, waitFor } from "./harness.js";
 import { SLOW, advanceClock, fillNext, giveFeats, loc, makePlayer, newMessage, setting } from "./helpers.js";
+import { effectDuration } from "../../module/foundry-compat.js";
 
 /**
  * An agent with levels in one compendium class, options picked for its abilities, and feats.
@@ -35,7 +36,7 @@ async function classAgent({ name = "Soldier", levels = 1, picks = [], feats = []
 const actionKeyed = (agent, key) => waitFor(() => agent.system.rules?.find((rule) => rule.kind === "action" && rule.key === key), { message: `the ${key} action` });
 
 /** The rounds left on an actor's status, as its effect holds them. */
-const roundsOf = (actor, id) => statusEffectsOf(actor, id)[0]?.duration?.value ?? null;
+const roundsOf = (actor, id) => effectDuration(statusEffectsOf(actor, id)[0])?.value ?? null;
 
 describe("M73 rage, fatigue and pushing through", () => {
 	it("calming a berserker rage leaves a minute of exhaustion for each round it lasted (Berserker Basics, p185)", async () => {

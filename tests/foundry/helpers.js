@@ -518,8 +518,9 @@ export async function freshAgent(data = {}) {
 }
 
 /**
- * Advance the game clock. A deleted scene's timed effects leave Foundry's expiry registry as the scene goes
- * (module/actions/effect-registry.js), so the clock never reaches for them.
+ * Advance the game clock. On both cores this ends timed effects whose time has passed: v14's own expiry registry, from
+ * which a deleted scene's effects are dropped as it goes (module/actions/effect-registry.js), and on v13 the system's
+ * (module/actions/effect-expiry.js, M211).
  * @param {number} seconds
  */
 export async function advanceClock(seconds) {
