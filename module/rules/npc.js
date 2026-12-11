@@ -424,6 +424,57 @@ export function npcAbilities(abilities, threatLevel) {
 		numeral: readAbility(choice).numeral || 1, classLevel: threatLevel, gained: 1, cell: readCell(choice), optionCount: {}
 	}));
 }
+/** deriveNpc's skilled quality by skill: its best bonus, which also counts as ranks, and its focuses (p452, p454). */
+function skilledBonuses(skilled, gradeDrop, threatLevel) {
+	const skilledBy = {};
+	for (const entry of skilled) {
+		if (!SKILLS[entry.skill]) continue;
+		const bonus = skillGradeBonus(drainedGrade(entry.grade, gradeDrop), threatLevel);
+		const current = skilledBy[entry.skill];
+		skilledBy[entry.skill] = {
+			bonus: Math.max(current?.bonus ?? 0, bonus),
+			focuses: [...(current?.focuses ?? []), ...(entry.focus ? [entry.focus] : [])]
+		};
+	}
+	return skilledBy;
+}
+
+/** deriveNpc's skills as the sheet lists them: the better of Competence and the skilled quality (p452, p454). */
+function npcSkills({ skilledBy, animal, ranksOf, training, lentTraining, disguised, crowd, insight, grants, appearanceMod, mod, conditions }) {
+	return Object.fromEntries(Object.entries(SKILLS).map(([key, config]) => {
+		const skilled = skilledBy[key];
+		const available = !animal || ANIMAL_SKILLS.includes(key);
+		const ranks = ranksOf(key);
+		const focuses = new Set([...(skilled?.focuses ?? []), ...(key === "drive" ? training.focuses : []), ...(disguised ? [] : lentTraining.focuses[key] ?? [])]);
+		const focus = crowd ? { ranks, untrained: false } : config.focus ? focusRanks(ranks, focuses.size > 0) : { ranks, untrained: ranks === 0 };
+		const skillInsight = insight(key);
+		const threatIncrease = grants.threat[key] ?? 0;
+		const ranges = formatRanges(checkRanges({ threatIncrease, untrained: focus.untrained }));
+		const baseCap = resultCap(ranks);
+		const capIncrease = grants.resultCap[key] ?? 0;
+		const appearance = APPEARANCE_SKILLS.includes(key) ? appearanceMod : 0;
+		const flat = focus.ranks + skillInsight + appearance;
+		return [key, {
+			ranks,
+			misc: 0,
+			focuses,
+			fortes: [],
+			available,
+			// Skills the skilled quality names are the NPC's class skills (p454).
+			classSkill: Boolean(skilled),
+			skilled: skilled?.bonus ?? null,
+			insight: skillInsight,
+			appearance,
+			threatIncrease,
+			bonuses: skillBonuses({ attributes: config.attributes, flat, mod, conditions }),
+			resultCap: capIncrease > 0 ? Math.max(baseCap, Math.min(ORIGIN_RESULT_CAP_LIMIT, baseCap + capIncrease)) : baseCap,
+			threatRange: ranges.threat,
+			untrained: focus.untrained,
+			errorRange: ranges.error
+		}];
+	}));
+}
+
 /**
  * Everything an NPC's sheet and rolls use (p443–454).
  *
@@ -496,16 +547,7 @@ export function deriveNpc(input) {
 	const startingDice = actionDice(threatLevel).count;
 
 	// Skills (p452, p454): the better of Competence and the skilled quality, which also counts as ranks.
-	const skilledBy = {};
-	for (const entry of disguised ? [] : input.skilled ?? []) {
-		if (!SKILLS[entry.skill]) continue;
-		const bonus = skillGradeBonus(drainedGrade(entry.grade, gradeDrop), threatLevel);
-		const current = skilledBy[entry.skill];
-		skilledBy[entry.skill] = {
-			bonus: Math.max(current?.bonus ?? 0, bonus),
-			focuses: [...(current?.focuses ?? []), ...(entry.focus ? [entry.focus] : [])]
-		};
-	}
+	const skilledBy = skilledBonuses(disguised ? [] : input.skilled ?? [], gradeDrop, threatLevel);
 	// A crowd of standard NPCs has one skill bonus for every check, Table 2.7's, held here as its ranks (p103–104).
 	const crowd = category === "standard" ? crowdRow(input.crowd) : null;
 	const ranksOf = (key) => {
@@ -570,38 +612,7 @@ export function deriveNpc(input) {
 	const appearanceMod = wealthGrade > 0 ? lifestyleBenefits(wealthGrade).appearance ?? 0 : 0;
 
 	// Extended training's Drive focuses (p449).
-	const skills = Object.fromEntries(Object.entries(SKILLS).map(([key, config]) => {
-		const skilled = skilledBy[key];
-		const available = !animal || ANIMAL_SKILLS.includes(key);
-		const ranks = ranksOf(key);
-		const focuses = new Set([...(skilled?.focuses ?? []), ...(key === "drive" ? training.focuses : []), ...(disguised ? [] : lentTraining.focuses[key] ?? [])]);
-		const focus = crowd ? { ranks, untrained: false } : config.focus ? focusRanks(ranks, focuses.size > 0) : { ranks, untrained: ranks === 0 };
-		const skillInsight = insight(key);
-		const threatIncrease = grants.threat[key] ?? 0;
-		const ranges = formatRanges(checkRanges({ threatIncrease, untrained: focus.untrained }));
-		const baseCap = resultCap(ranks);
-		const capIncrease = grants.resultCap[key] ?? 0;
-		const appearance = APPEARANCE_SKILLS.includes(key) ? appearanceMod : 0;
-		const flat = focus.ranks + skillInsight + appearance;
-		return [key, {
-			ranks,
-			misc: 0,
-			focuses,
-			fortes: [],
-			available,
-			// Skills the skilled quality names are the NPC's class skills (p454).
-			classSkill: Boolean(skilled),
-			skilled: skilled?.bonus ?? null,
-			insight: skillInsight,
-			appearance,
-			threatIncrease,
-			bonuses: skillBonuses({ attributes: config.attributes, flat, mod, conditions }),
-			resultCap: capIncrease > 0 ? Math.max(baseCap, Math.min(ORIGIN_RESULT_CAP_LIMIT, baseCap + capIncrease)) : baseCap,
-			threatRange: ranges.threat,
-			untrained: focus.untrained,
-			errorRange: ranges.error
-		}];
-	}));
+	const skills = npcSkills({ skilledBy, animal, ranksOf, training, lentTraining, disguised, crowd, insight, grants, appearanceMod, mod, conditions });
 
 	// Check bonuses from qualities; an animal adds its trained qualities to Morale (p447).
 	const checkBonuses = { ...effects.checkBonuses };
