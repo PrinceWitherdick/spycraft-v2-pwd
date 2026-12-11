@@ -20,6 +20,7 @@ import { giveBends, hazardSave, startDrowning, startVacuum } from "./hazards.js"
 import { registerRestPart } from "./rest.js";
 import { onClockTick } from "./scene.js";
 import { HAZARD_AGAINST } from "../rules/known-boxes.js";
+import { deletionUpdate } from "../foundry-compat.js";
 
 /**
  * The environment on the clock (M115), as the needs tracker keeps sleep, food and water: the active GC's client acts
@@ -496,7 +497,7 @@ async function tickShots(actor, now) {
 	if (stimulant) {
 		if (Number.isFinite(stimulant.waking) && stimulant.waking <= now) {
 			// The crash's knockout is the sleep that ends the run.
-			await actor.update({ [`flags.${SYSTEM_ID}.${SHOTS_FLAG}.-=stimulant`]: null });
+			await actor.update(deletionUpdate(`flags.${SYSTEM_ID}.${SHOTS_FLAG}.stimulant`));
 			if (actor.statuses.has("unconscious")) await removeStatuses(actor, ["unconscious"]);
 			lines.push(t("spycraft.environment.shots.woke", { name: actor.name }));
 		} else if (!Number.isFinite(stimulant.waking)) {
@@ -623,7 +624,7 @@ export function registerEnvironment() {
 		rested: (actor, { seconds, slept, choices }) => {
 			if (!shotsOf(actor).stimulant || !(choices.sleptFull || (slept && restfulSleep(seconds)))) return null;
 			return {
-				update: { [`flags.${SYSTEM_ID}.${SHOTS_FLAG}.-=stimulant`]: null },
+				update: deletionUpdate(`flags.${SYSTEM_ID}.${SHOTS_FLAG}.stimulant`),
 				after: async () => {
 					if (actor.statuses.has("stimulated")) await removeStatuses(actor, ["stimulated"]);
 					return [t("spycraft.environment.shots.slept", { name: actor.name })];

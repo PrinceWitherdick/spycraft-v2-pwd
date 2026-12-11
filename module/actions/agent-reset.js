@@ -3,8 +3,7 @@ import { agentSetupUpdate } from "./campaign-setup.js";
 import { startingNetWorth } from "../rules/wealth.js";
 import { SETTINGS, safeSetting } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
-
-const { ForcedDeletion, ForcedReplacement } = foundry.data.operators;
+import { deletionUpdate, replacementUpdate } from "../foundry-compat.js";
 
 /**
  * Start an agent over, as if just created: every item and effect gone, the system's data back to a new agent's and
@@ -30,7 +29,7 @@ export async function resetAgent(actor) {
 	const fresh = { system };
 	for (const [path, value] of Object.entries(agentSetupUpdate(system))) foundry.utils.setProperty(fresh, path, value);
 	await actor.update({
-		system: ForcedReplacement.create(system),
-		[`flags.${SYSTEM_ID}`]: new ForcedDeletion()
+		...replacementUpdate("system", system),
+		...deletionUpdate(`flags.${SYSTEM_ID}`)
 	});
 }

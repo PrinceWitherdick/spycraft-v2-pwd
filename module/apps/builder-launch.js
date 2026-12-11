@@ -1,6 +1,7 @@
 import { SYSTEM_ID } from "../system-id.js";
 import { AgentBuilder, DRAFT_FLAG, newWindowId } from "./AgentBuilder.js";
 import { internals } from "./agent-builder/internals.js";
+import { touches } from "../foundry-compat.js";
 
 /**
  * Keeping an open builder in step with its draft when another user changes it: the GC finishing a build for a
@@ -20,8 +21,7 @@ import { internals } from "./agent-builder/internals.js";
  * @param {string} userId
  */
 function onHolderChanged(holder, change, _options, userId) {
-	const flags = change.flags?.[SYSTEM_ID];
-	if (!flags || !(DRAFT_FLAG in flags || `-=${DRAFT_FLAG}` in flags)) return;
+	if (!touches(change, `flags.${SYSTEM_ID}.${DRAFT_FLAG}`)) return;
 	const app = AgentBuilder.windowFor(holder);
 	if (!app) return;
 	// Only writing the build clears the draft.

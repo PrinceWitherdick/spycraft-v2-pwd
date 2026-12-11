@@ -7,6 +7,7 @@ import { sightGone } from "./map-reading.js";
 import { CONSTRUCT_IMMUNITIES } from "../rules/npc-qualities.js";
 import { sumAdds } from "../rules/hit-triggers.js";
 import { smellsActor } from "./senses.js";
+import { deletionUpdate } from "../foundry-compat.js";
 
 /**
  * Conditions as status effects (p342–344). Each condition in
@@ -280,7 +281,7 @@ export async function addStatusWithAdds(actor, id, adds, { rounds, sum = false, 
 	if (change?.update || addsChanged || Object.keys(flagged).length) {
 		await actor.updateEmbeddedDocuments("ActiveEffect", [{
 			_id: held.id, ...change?.update, ...flagged,
-			...(addsChanged ? { [`flags.${SYSTEM_ID}.adds`]: next ?? new foundry.data.operators.ForcedDeletion() } : {})
+			...(addsChanged ? (next != null ? { [`flags.${SYSTEM_ID}.adds`]: next } : deletionUpdate(`flags.${SYSTEM_ID}.adds`)) : {})
 		}]);
 	}
 	if (change?.remove?.length) await actor.deleteEmbeddedDocuments("ActiveEffect", change.remove, REPLACED_OPTIONS);

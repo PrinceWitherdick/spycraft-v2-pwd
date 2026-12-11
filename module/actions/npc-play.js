@@ -30,6 +30,7 @@ import { actorToken, actorsInPlay, distanceBetween } from "./scene.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { SIZE_ORDER, itemSize } from "../rules/gear-codes.js";
 import { spycraftDialog } from "../dialogs.js";
+import { deletionUpdate } from "../foundry-compat.js";
 
 /**
  * NPC qualities in play (p400, p447–454): the saves captivating, fearsome and
@@ -462,7 +463,7 @@ export async function startMissionNpcs() {
 		if (!source.promoted && !source.reputationCosts?.length && !source.presence?.length && !cheated) continue;
 		updates.push(actor.update({
 			"system.promoted": false, "system.reputationCosts": [], "system.presence": [],
-			...(cheated ? { [`flags.${SYSTEM_ID}.${CHEATED_FATE_FLAG}`]: new foundry.data.operators.ForcedDeletion() } : {})
+			...(cheated ? deletionUpdate(`flags.${SYSTEM_ID}.${CHEATED_FATE_FLAG}`) : {})
 		}));
 	}
 	await Promise.all(updates);

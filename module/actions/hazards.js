@@ -55,6 +55,7 @@ import { HAZARD_FLAG } from "./effects.js";
 import { windFireSave } from "../rules/events.js";
 import { damageCarriedItem } from "./item-damage.js";
 import { HAZARD_AGAINST } from "../rules/known-boxes.js";
+import { deletionEntry, deletionUpdate } from "../foundry-compat.js";
 
 /**
  * Harm that lasts (p335–340, p348, p351, p337): gas and smoke clouds that
@@ -109,14 +110,16 @@ export function hazardsOf(actor) {
 
 /**
  * A held breath started again: no rounds or saves, and no suffocation or noose left over. The flag update merges, so
- * the keys gone are deleted outright.
+ * the keys gone are deleted outright, in the running core's spelling (deletionEntry, inside the breath's object as the
+ * world store's changes are).
  * @param {object} [kept] What stays, such as a noose still tight.
  * @returns {object}
  */
+const gone = (key) => Object.fromEntries([deletionEntry(key)]);
 const freshBreath = (kept = {}) => ({
-	rounds: 0, saves: 0, "-=suffocating": null, ...(kept.noose ? { noose: kept.noose } : { "-=noose": null }),
+	rounds: 0, saves: 0, ...gone("suffocating"), ...(kept.noose ? { noose: kept.noose } : gone("noose")),
 	// Breathtaking Hold's choke, which ends with the pin (p190; M110).
-	...(kept.noose && kept.pin ? { pin: true } : { "-=pin": null })
+	...(kept.noose && kept.pin ? { pin: true } : gone("pin"))
 });
 
 /**
@@ -1424,7 +1427,7 @@ async function resolveVacuum(actor, consequence, { success, lines, patch = null,
  */
 export async function endVacuum(actor) {
 	if (!hazardsOf(actor).vacuum) return;
-	await actor.update({ [`flags.${SYSTEM_ID}.${FLAG}.-=vacuum`]: null });
+	await actor.update(deletionUpdate(`flags.${SYSTEM_ID}.${FLAG}.vacuum`));
 	if (canBreathe(actor) && actor.statuses.has("holdingBreath") && !hazardsOf(actor).breath?.suffocating) await removeStatuses(actor, ["holdingBreath"]);
 }
 
@@ -1456,7 +1459,7 @@ export async function giveBends(actor) {
  */
 export async function endBends(actor) {
 	if (!hazardsOf(actor).bends) return;
-	await actor.update({ [`flags.${SYSTEM_ID}.${FLAG}.-=bends`]: null });
+	await actor.update(deletionUpdate(`flags.${SYSTEM_ID}.${FLAG}.bends`));
 	if (actor.statuses.has("stunned")) await removeStatuses(actor, ["stunned"]);
 }
 

@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { STORE_DEFAULTS, decode, encode, isStoreKey, storeChanges } from "../module/world-store.js";
 
 const REMOVE = Symbol("remove");
-const remove = () => REMOVE;
+/** v14's deletion entry: the operator under the key (module/foundry-compat.js deletionEntry). */
+const remove = (key) => [key, REMOVE];
 
 /** Applies storeChanges' output the way Foundry merges an update. */
 function apply(target, changes) {
@@ -76,6 +77,12 @@ describe("storeChanges", () => {
 		const before = encode({ one: { round: 1 }, two: { round: 4, note: "x" } });
 		const after = encode({ two: { round: 4 } });
 		expect(storeChanges(before, after, remove)).toEqual({ one: REMOVE, two: { note: REMOVE } });
+	});
+
+	it("deletes in v13's spelling when handed its entry", () => {
+		const before = encode({ one: { round: 1 }, two: { round: 4, note: "x" } });
+		const after = encode({ two: { round: 4 } });
+		expect(storeChanges(before, after, (key) => [`-=${key}`, null])).toEqual({ "-=one": null, two: { "-=note": null } });
 	});
 
 	it("appends to an array with just the new element and length", () => {

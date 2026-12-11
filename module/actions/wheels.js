@@ -13,6 +13,7 @@ import { storedTable } from "./dc-tables.js";
 import { familiarPicksOf } from "./drivers.js";
 import { epochs, registerActionPart } from "./feat-rules.js";
 import { vehicleAboard } from "./vehicle-qualities.js";
+import { deletionUpdate } from "../foundry-compat.js";
 
 /**
  * M99: spare keys and long jumps, the Foundry side (module/rules/wheels.js).
@@ -210,7 +211,7 @@ async function runTradeIn(actor, _rule, { item, replacement }) {
  * @returns {object[]} Item updates.
  */
 export const tradedInReturns = (actor) => actor.items.filter((item) => item.getFlag(SYSTEM_ID, TRADED_FLAG))
-	.map((item) => ({ _id: item.id, [`flags.${SYSTEM_ID}.-=${TRADED_FLAG}`]: null, "system.carried": true }));
+	.map((item) => ({ _id: item.id, ...deletionUpdate(`flags.${SYSTEM_ID}.${TRADED_FLAG}`), "system.carried": true }));
 
 /** Called during init. */
 export function registerWheels() {

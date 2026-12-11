@@ -38,6 +38,7 @@ import { isSpecialCharacter } from "../rules/sizing-up.js";
 import { shownName, targetedActor } from "./scene.js";
 import { CARGO_FLAG, cargoOf } from "./guarding.js";
 import { sourceFor } from "../rules/books.js";
+import { touches } from "../foundry-compat.js";
 
 /**
  * M86: covers, identities and looking harmless, the Foundry side (module/rules/identities.js).
@@ -755,8 +756,7 @@ export function registerIdentities() {
 		if (givesCargoCover(item) && (item.parent?.getFlag?.(SYSTEM_ID, CARGO_COPIES_FLAG) ?? []).length) queueCargoSync(item.parent);
 	});
 	Hooks.on("updateActor", (actor, changes) => {
-		const ours = changes?.flags?.[SYSTEM_ID];
-		if (ours && (CARGO_FLAG in ours || `-=${CARGO_FLAG}` in ours)) queueCargoSync(actor);
+		if (touches(changes, `flags.${SYSTEM_ID}.${CARGO_FLAG}`)) queueCargoSync(actor);
 	});
 	// Named with the cargo before the ability reached Level 5, or synced on a player's client: the GM catches up.
 	Hooks.once("ready", () => {

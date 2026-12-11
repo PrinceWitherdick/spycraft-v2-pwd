@@ -14,6 +14,7 @@ import { chooseItem, registerCheckSituation } from "./check.js";
 import { postResult } from "./check-results.js";
 import { sightWalled } from "./map-reading.js";
 import { actorToken } from "./scene.js";
+import { deletionUpdate } from "../foundry-compat.js";
 
 /**
  * Scenery stashes (p163–164; M126). A Sneak/Stash Item (Scenery) card's roller hides an item they carry in a square
@@ -152,7 +153,7 @@ async function runSafeHouse(actor) {
  * @param {Actor} actor
  * @returns {object|null}
  */
-const clearSafeHouses = (actor) => (actor.getFlag(SYSTEM_ID, SAFE_HOUSE_FLAG)?.length ? { [`flags.${SYSTEM_ID}.-=${SAFE_HOUSE_FLAG}`]: null } : null);
+const clearSafeHouses = (actor) => (actor.getFlag(SYSTEM_ID, SAFE_HOUSE_FLAG)?.length ? deletionUpdate(`flags.${SYSTEM_ID}.${SAFE_HOUSE_FLAG}`) : null);
 
 /** Called during init. */
 export function registerSceneryStash() {

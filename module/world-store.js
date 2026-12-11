@@ -1,4 +1,5 @@
 import { SYSTEM_ID } from "./system-id.js";
+import { deletionEntry } from "./foundry-compat.js";
 
 /**
  * The large world state (conflicts, intel, the mission ledger and log, codes and
@@ -72,7 +73,8 @@ export function decode(value) {
  * The update that turns one encoded value into another, touching only what differs.
  * @param {*} before The value stored now.
  * @param {*} after The value wanted.
- * @param {() => *} remove Makes the value that deletes a key (Foundry's ForcedDeletion).
+ * @param {(key: string) => [string, *]} remove Makes the entry that deletes a key (module/foundry-compat.js deletionEntry):
+ *   v14's operator under the key, v13's `-=key` with null.
  * @returns {*} An object of changes ({} when nothing changed), or `after` itself when it isn't an object over an object.
  */
 export function storeChanges(before, after, remove) {
@@ -85,7 +87,11 @@ export function storeChanges(before, after, remove) {
 			if (Object.keys(inner).length) changes[key] = inner;
 		} else if (!Object.is(value, before[key])) changes[key] = value;
 	}
-	for (const key of Object.keys(before)) if (!Object.hasOwn(after, key)) changes[key] = remove();
+	for (const key of Object.keys(before)) {
+		if (Object.hasOwn(after, key)) continue;
+		const [deleting, value] = remove(key);
+		changes[deleting] = value;
+	}
 	return changes;
 }
 
@@ -165,7 +171,7 @@ export function ensureStore() {
 export async function setStored(key, value) {
 	const entry = await ensureStore();
 	const before = entry._source.flags?.[SYSTEM_ID]?.[DATA_FLAG]?.[key];
-	const changes = storeChanges(before, encode(value), () => new foundry.data.operators.ForcedDeletion());
+	const changes = storeChanges(before, encode(value), deletionEntry);
 	if (isObject(changes) && !Object.keys(changes).length) return value;
 	await entry.update({ flags: { [SYSTEM_ID]: { [DATA_FLAG]: { [key]: changes } } } });
 	return value;

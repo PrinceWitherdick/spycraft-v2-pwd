@@ -20,6 +20,7 @@ import { appendControls, flagState, flaggedMessages, postCard, renderCard, toneL
 import { cardState, cardsLinkedTo, watchLinkedChecks } from "./check-card.js";
 import { actingActor, onClockTick } from "../actions/scene.js";
 import { durationLabel } from "../actions/conflict.js";
+import { deepEquals } from "../foundry-compat.js";
 
 /**
  * Complex Tasks (p101–102) as a chat card: the GC posts one for a character,
@@ -420,7 +421,7 @@ async function syncTaskNow(message) {
 	}
 	const content = await renderTaskCard(state, progress);
 	if (content !== message.content) update.content = content;
-	if (!foundry.utils.equals(progress, state.progress)) update[`flags.${SYSTEM_ID}.${FLAG}.progress`] = progress;
+	if (!deepEquals(progress, state.progress)) update[`flags.${SYSTEM_ID}.${FLAG}.progress`] = progress;
 	if (stressed.size !== (state.stressed ?? []).length) update[`flags.${SYSTEM_ID}.${FLAG}.stressed`] = [...stressed];
 	if (!foundry.utils.isEmpty(update)) await message.update(update);
 }

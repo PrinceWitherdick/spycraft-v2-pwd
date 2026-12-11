@@ -42,6 +42,7 @@ import { actorRef, harmTracks, patientOf, postResult, refuse, registerResult, sc
 import { addStatuses, removeStatuses } from "./conditions.js";
 import { applyDamage } from "./damage.js";
 import { actorsInPlay, sceneCharacters } from "./scene.js";
+import { deletionEntry, deletionUpdate } from "../foundry-compat.js";
 
 /**
  * What Athletics and Acrobatics checks of the body do (p109–119): Bind ties
@@ -83,7 +84,7 @@ export const unsleptSubdual = (actor) => Number(actor?.getFlag?.(SYSTEM_ID, UNSL
  */
 async function saveBoosts(actor, boosts, also = {}) {
 	const update = Object.fromEntries(Object.keys(exertionOf(actor)).filter((kind) => !boosts[kind])
-		.map((kind) => [`flags.${SYSTEM_ID}.${EXERTION_FLAG}.${kind}`, new foundry.data.operators.ForcedDeletion()]));
+		.map((kind) => deletionEntry(`flags.${SYSTEM_ID}.${EXERTION_FLAG}.${kind}`)));
 	for (const [kind, boost] of Object.entries(boosts)) update[`flags.${SYSTEM_ID}.${EXERTION_FLAG}.${kind}`] = boost;
 	await actor.update({ ...update, ...also });
 }
@@ -93,7 +94,7 @@ async function saveBoosts(actor, boosts, also = {}) {
  * @param {Actor} actor
  * @returns {object}
  */
-export const sleptUpdate = (actor) => (unsleptSubdual(actor) ? { [`flags.${SYSTEM_ID}.${UNSLEPT_FLAG}`]: new foundry.data.operators.ForcedDeletion() } : {});
+export const sleptUpdate = (actor) => (unsleptSubdual(actor) ? deletionUpdate(`flags.${SYSTEM_ID}.${UNSLEPT_FLAG}`) : {});
 
 /**
  * @param {Actor} actor

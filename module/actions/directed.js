@@ -6,6 +6,7 @@ import { SYSTEM_ID } from "../system-id.js";
 import { ANY_CHECK, registerCheckSituation, skillBonusWith } from "./check.js";
 import { sceneEpoch } from "./check-results.js";
 import { keyOf } from "./hazards.js";
+import { deletionUpdate } from "../foundry-compat.js";
 
 /**
  * What a directed check leaves behind (p94). Its success gives each watcher who benefits +2 synergy (more for a
@@ -91,7 +92,7 @@ async function directedSituation(actor, context, key) {
 		].filter(Boolean).join(" · "),
 		// The synergy is for the next identical check alone.
 		...(bonus ? { commit: async () => {
-			await actor.update({ [`flags.${SYSTEM_ID}.${FLAG}.-=${keyOf(key)}`]: null });
+			await actor.update(deletionUpdate(`flags.${SYSTEM_ID}.${FLAG}.${keyOf(key)}`));
 			return true;
 		} } : {})
 	};

@@ -23,6 +23,7 @@ import { wallCover } from "./map-reading.js";
 import { actorToken } from "./scene.js";
 import { opponentsOf, sideCoverParts } from "./team-rules.js";
 import { aboardCoverOf } from "./vehicle-qualities.js";
+import { deletionUpdate } from "../foundry-compat.js";
 
 /** Where Superior Cover keeps the cover it read and where the token stood (p177). */
 const HUNKER_FLAG = "hunker";
@@ -141,7 +142,7 @@ export async function recheckHunker(actor) {
 	if (hunkerHolds({ read: Number(state.read) || 0, now: coverNow(actor), moved })) return false;
 	await actor.update({
 		"system.marks": (actor.system.marks ?? []).filter((mark) => mark.key !== HUNKER_MARK),
-		[`flags.${SYSTEM_ID}.-=${HUNKER_FLAG}`]: null
+		...deletionUpdate(`flags.${SYSTEM_ID}.${HUNKER_FLAG}`)
 	});
 	await postNote(actor, t("spycraft.coverFeats.hunkerEnds", { name: actor.name }));
 	return true;

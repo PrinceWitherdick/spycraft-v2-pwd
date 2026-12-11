@@ -25,6 +25,7 @@ import { actorRef, patientOf, postResult, refuse, registerResult } from "./check
 import { brokenUpdate, complexityParts } from "./repair.js";
 import { actorsInPlay } from "./scene.js";
 import { vehicleAboard } from "./vehicle-qualities.js";
+import { deepEquals } from "../foundry-compat.js";
 
 /**
  * Checks whose DC comes from what they're aimed at (module/rules/check-dcs.js): Detect Search by the squares or
@@ -196,7 +197,7 @@ async function applyHotwire(message, state, tier) {
 		...(outcome.damaged !== null ? { damaged: outcome.damaged } : {}),
 		...(outcome.barred ? { barred: [...new Set([...record.barred, actor.uuid])] } : {})
 	};
-	if (!foundry.utils.equals(next, record)) await vehicle.setFlag(SYSTEM_ID, HOTWIRE_FLAG, next);
+	if (!deepEquals(next, record)) await vehicle.setFlag(SYSTEM_ID, HOTWIRE_FLAG, next);
 	const lines = [];
 	if (outcome.started) {
 		lines.push(t("spycraft.hotwire.started", { name: actor.name, vehicle: vehicle.name }));

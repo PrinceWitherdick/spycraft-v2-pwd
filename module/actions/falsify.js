@@ -36,6 +36,7 @@ import { actorsInPlay, onClockTick, sceneCharacters } from "./scene.js";
 
 import { actorRef, missionEpoch, patientOf, postResult, refuse, registerResult } from "./check-results.js";
 import { keyOf } from "./hazards.js";
+import { replacementUpdate } from "../foundry-compat.js";
 
 /**
  * Falsify's results that others check against (module/rules/falsify.js, p131–132):
@@ -142,7 +143,7 @@ function forgeriesFor(key, characters = actorsInPlay({ allScenes: true })) {
  */
 async function saveFacade(ref, holder, facade) {
 	// A disguise is replaced whole, so a new one drops the old one's watches.
-	if (ref.kind === "disguise") await holder.update({ [`flags.${SYSTEM_ID}.${DISGUISE_FLAG}`]: foundry.data.operators.ForcedReplacement.create(facade) });
+	if (ref.kind === "disguise") await holder.update(replacementUpdate(`flags.${SYSTEM_ID}.${DISGUISE_FLAG}`, facade));
 	else await holder.update({ [`flags.${SYSTEM_ID}.${FORGERIES_FLAG}.${ref.id}`]: facade });
 }
 

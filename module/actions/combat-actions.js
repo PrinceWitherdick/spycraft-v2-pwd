@@ -55,6 +55,7 @@ import { actorToken, currentTargets } from "./scene.js";
 import { squareOccupied } from "./suppression.js";
 import { sideEffect } from "./team-rules.js";
 import { FORCED_MOVE } from "./token-moves.js";
+import { deletionUpdate } from "../foundry-compat.js";
 
 /**
  * The combat round's actions in play (p325, p354–363): what a character may
@@ -712,7 +713,7 @@ async function answerForfeit({ combatant: uuid, halves }) {
 export async function spendForfeitedHalves(combatant) {
 	const halves = Math.max(0, Number(combatant.getFlag(SYSTEM_ID, FORFEIT_FLAG)) || 0);
 	if (!halves || !combatant.isOwner) return 0;
-	await combatant.update({ "system.spent": combatant.system.spent + halves, [`flags.${SYSTEM_ID}.-=${FORFEIT_FLAG}`]: null });
+	await combatant.update({ "system.spent": combatant.system.spent + halves, ...deletionUpdate(`flags.${SYSTEM_ID}.${FORFEIT_FLAG}`) });
 	await actionNote(combatant.actor, t("spycraft.combat.forfeitedHalves", { name: combatant.name, count: halves }));
 	return halves;
 }

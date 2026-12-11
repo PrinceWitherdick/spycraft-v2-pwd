@@ -18,6 +18,7 @@ import { intelStore } from "./intel.js";
 import { membersOf } from "./membership.js";
 import { rollSave } from "./save.js";
 import { sceneCharacters } from "./scene.js";
+import { deletionUpdate } from "../foundry-compat.js";
 
 /**
  * Conflict leftovers II, on the Foundry side (module/rules/conflict-scenes.js, M50). module/actions/conflict.js runs
@@ -242,7 +243,7 @@ async function onCombatDeleted(combat) {
 async function returnConfrontGear(fighters, combatId) {
 	for (const actor of [...fighters?.predator ?? [], ...fighters?.prey ?? []].map((uuid) => fromUuidSync(uuid)).filter((entry) => entry?.type === "agent")) {
 		const back = actor.items.filter((item) => item.getFlag(SYSTEM_ID, CONFRONT_FLAG) === combatId);
-		if (back.length) await actor.updateEmbeddedDocuments("Item", back.map((item) => ({ _id: item.id, [`flags.${SYSTEM_ID}.-=${CONFRONT_FLAG}`]: null })));
+		if (back.length) await actor.updateEmbeddedDocuments("Item", back.map((item) => ({ _id: item.id, ...deletionUpdate(`flags.${SYSTEM_ID}.${CONFRONT_FLAG}`) })));
 	}
 }
 

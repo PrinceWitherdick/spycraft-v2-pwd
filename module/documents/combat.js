@@ -28,6 +28,7 @@ import { fullRoundMarksKept } from "../rules/strikes.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { spycraftDialog, styleCoreDialog } from "../dialogs.js";
 import { systemFields } from "../data-models/fields.js";
+import { deletionEntry } from "../foundry-compat.js";
 
 /** GM query that ends a round for a player whose turn was the last. */
 const ROUND_QUERY = `${SYSTEM_ID}.nextRound`;
@@ -559,7 +560,7 @@ export class SpycraftCombat extends foundry.documents.Combat {
 			mode
 		});
 		const cleared = Object.fromEntries(Object.keys(system.pending)
-			.map((key) => [`system.pending.${key}`, new foundry.data.operators.ForcedDeletion()]));
+			.map((key) => deletionEntry(`system.pending.${key}`)));
 		// The side's bonus is noted on its own below, but the lines give the count the tracker shows. An opponent's Horde
 		// Supremacy halves a rise while they see the character with a 2-to-1 advantage (p176).
 		const sight = countInSight(combatant, result.count + (bonuses.get(combatant.id)?.value ?? 0));

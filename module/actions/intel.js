@@ -23,6 +23,7 @@ import { chooseMany, chooseOption } from "./check.js";
 import { serialQueue } from "../queries.js";
 import { membersOf, organizationOf } from "./membership.js";
 import { spycraftDialog } from "../dialogs.js";
+import { replacementUpdate } from "../foundry-compat.js";
 
 /**
  * What sides learn in Dramatic Conflicts, and what outlasts them
@@ -431,7 +432,7 @@ export async function shareStatBlocks(organization) {
 		}
 		updates.push({
 			_id: actor.id,
-			ownership: foundry.data.operators.ForcedReplacement.create(ownership),
+			...replacementUpdate("ownership", ownership),
 			[`flags.${SYSTEM_ID}.${READERS_FLAG}`]: access.shared
 		});
 	}

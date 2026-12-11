@@ -13,6 +13,7 @@ import { actionNote, canAct, ownTurn } from "./combat-actions.js";
 import { lateAction } from "./dials.js";
 import { initiativeCount } from "./dramatic.js";
 import { NOTICE_OPTION, QUIET_OPTION, fluidLabel, fluidList, registerInitiativeNotices } from "./initiative-notices.js";
+import { deletionUpdate } from "../foundry-compat.js";
 
 /**
  * Fluid Initiative in play (p325–327, p358–361). A combatant's count is its
@@ -196,7 +197,7 @@ export function fluidUpdate(combatant, source, entries) {
 	const current = combatant.system.pending[key] ?? [];
 	const same = (list) => list.map(({ event, value }) => `${event}|${value}`).join();
 	if (same(current) === same(next)) return null;
-	return { [`system.pending.${key}`]: next.length ? next : new foundry.data.operators.ForcedDeletion() };
+	return next.length ? { [`system.pending.${key}`]: next } : deletionUpdate(`system.pending.${key}`);
 }
 
 /**
@@ -353,8 +354,7 @@ export async function undoTurnChange(combatant) {
  */
 export async function removeFluid(combatant, source, index) {
 	const entries = (combatant.system.pending[source] ?? []).filter((_, other) => other !== index);
-	const value = entries.length ? entries : new foundry.data.operators.ForcedDeletion();
-	await updateCombatant(combatant, { [`system.pending.${source}`]: value });
+	await updateCombatant(combatant, entries.length ? { [`system.pending.${source}`]: entries } : deletionUpdate(`system.pending.${source}`));
 }
 
 /**

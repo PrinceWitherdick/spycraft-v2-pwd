@@ -18,6 +18,7 @@ import { postResult, sceneEpoch } from "./check-results.js";
 import { encryptedRadios, encryptionDc, runningComputers } from "./electronics.js";
 import { giveTeamGear } from "./team-gear.js";
 import { afterOptimizedUse } from "./repair.js";
+import { deepEquals } from "../foundry-compat.js";
 
 /**
  * Codes (module/rules/codes.js, p113, p155–156). A Science (Mathematics) check made outside a code offers to start
@@ -152,7 +153,7 @@ async function syncCode(message) {
 		const id = state.code ?? foundry.utils.randomID();
 		const codes = foundry.utils.deepClone(getSetting(SETTINGS.codes) ?? {});
 		const record = { ...code, name: state.name, maker: state.actor, card: message.id };
-		if (!foundry.utils.equals(codes[id], record)) await setSetting(SETTINGS.codes, { ...codes, [id]: record });
+		if (!deepEquals(codes[id], record)) await setSetting(SETTINGS.codes, { ...codes, [id]: record });
 		if (!state.code) {
 			update[`flags.${SYSTEM_ID}.${FLAG}.code`] = id;
 			await giveCode(fromUuidSync(state.actor), id, record);
@@ -160,7 +161,7 @@ async function syncCode(message) {
 	}
 	const content = await renderCodeCard(state, progress);
 	if (content !== message.content) update.content = content;
-	if (!foundry.utils.equals(progress, state.progress)) update[`flags.${SYSTEM_ID}.${FLAG}.progress`] = progress;
+	if (!deepEquals(progress, state.progress)) update[`flags.${SYSTEM_ID}.${FLAG}.progress`] = progress;
 	if (!foundry.utils.isEmpty(update)) await message.update(update);
 }
 

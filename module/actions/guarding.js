@@ -13,6 +13,7 @@ import { tokensAdjacent } from "./grapple.js";
 import { combatantOf } from "./initiative.js";
 import { actorToken, distanceBetween, sceneCharacters, shownName } from "./scene.js";
 import { spycraftDialog } from "../dialogs.js";
+import { touches } from "../foundry-compat.js";
 
 /**
  * M80: guarding others, Defense and cover, the Foundry side (module/rules/guarding.js).
@@ -115,9 +116,8 @@ function cargoIndex() {
 function registerCargoIndex() {
 	// A flag set or unset; a synthetic actor's restored delta reports its whole data, flags included.
 	Hooks.on("updateActor", (_actor, changed) => {
-		const flags = changed?.flags ?? {};
-		const ours = flags[SYSTEM_ID] ?? {};
-		if (`-=${SYSTEM_ID}` in flags || CARGO_FLAG in ours || `-=${CARGO_FLAG}` in ours) forgetCargo();
+		// Either core's deletion, of the flag or of the whole scope (an agent reset), counts.
+		if (touches(changed, `flags.${SYSTEM_ID}.${CARGO_FLAG}`)) forgetCargo();
 	});
 	for (const hook of ["createActor", "deleteActor"]) Hooks.on(hook, forgetCargo);
 	// An unlinked token's actor is one of its own; a token whose actor or link changes gets a new one.

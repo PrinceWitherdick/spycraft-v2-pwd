@@ -30,6 +30,7 @@ import { tokenCenter } from "./area.js";
 import { inSight, readsMap, sceneWeather } from "./map-reading.js";
 import { disarmable, dropWeapon } from "./readiness.js";
 import { actingActor, actorToken, actorsInPlay, distanceBetween, onClockTick, shownName } from "./scene.js";
+import { deletionEntry, deletionUpdate } from "../foundry-compat.js";
 
 /**
  * Conditions in play, second pass (M46, p342–344; the rules are in module/rules/condition-play.js):
@@ -366,7 +367,7 @@ async function countOutOfSight(combat) {
 				await removeStatuses(actor, rule.ends);
 				for (const id of rule.then) await addStatus(actor, id);
 				await postNote(actor, t(`spycraft.conditions.play.outOfSight.${kind}`, { name: combatant.name, rounds: rule.rounds }));
-				if (kind in counts) update[unseenPath(kind)] = new foundry.data.operators.ForcedDeletion();
+				if (kind in counts) Object.assign(update, deletionUpdate(unseenPath(kind)));
 			} else if (count !== (counts[kind] ?? 0)) update[unseenPath(kind)] = count;
 		}
 		if (!foundry.utils.isEmpty(update)) await actor.update(update);
@@ -389,7 +390,7 @@ async function clearUnseen(effect) {
 	if (!game.user.isActiveGM || !(actor instanceof Actor)) return;
 	const gone = Object.keys(actor.getFlag(SYSTEM_ID, UNSEEN_FLAG) ?? {}).filter((kind) => !hasCondition(actor, kind));
 	if (!gone.length) return;
-	await actor.update(Object.fromEntries(gone.map((kind) => [unseenPath(kind), new foundry.data.operators.ForcedDeletion()])));
+	await actor.update(Object.fromEntries(gone.map((kind) => deletionEntry(unseenPath(kind)))));
 }
 
 /**

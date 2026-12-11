@@ -89,6 +89,7 @@ import { onRoundStart } from "./initiative.js";
 import { actorToken, onClockTick, rederiveActors } from "./scene.js";
 import { windOf, windyScenes } from "./weather.js";
 import { HAZARD_AGAINST } from "../rules/known-boxes.js";
+import { deletionUpdate } from "../foundry-compat.js";
 
 /**
  * GC events in play (p401–406): Game Control's Event button picks one,
@@ -1388,7 +1389,7 @@ function releaseWeather(scene, held) {
  * @param {object} held The scene's WEATHER_FLAG.
  */
 async function clearWeather(scene, held) {
-	await scene.update({ ...releaseWeather(scene, held), [`flags.${SYSTEM_ID}.-=${WEATHER_FLAG}`]: null });
+	await scene.update({ ...releaseWeather(scene, held), ...deletionUpdate(`flags.${SYSTEM_ID}.${WEATHER_FLAG}`) });
 }
 
 /**

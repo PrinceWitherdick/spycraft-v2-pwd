@@ -14,6 +14,7 @@ import { combatantOf, setFluid } from "./initiative.js";
 import { damageCarriedItem } from "./item-damage.js";
 import { actingActor, actorToken, distanceBetween } from "./scene.js";
 import { answererFor } from "./stand-off.js";
+import { deletionUpdate } from "../foundry-compat.js";
 
 /**
  * Hang time (p302). A weapon with hang time fired at a square 2 or more
@@ -107,7 +108,7 @@ async function rollHeld(message) {
 	if (message.isOwner) {
 		await message.update({
 			[`flags.${SYSTEM_ID}.${FLAG}.rolled`]: true,
-			...(fired ? { [`flags.${SYSTEM_ID}.${AMMO_FLAG}`]: new foundry.data.operators.ForcedDeletion() } : {})
+			...(fired ? deletionUpdate(`flags.${SYSTEM_ID}.${AMMO_FLAG}`) : {})
 		});
 	}
 	const roll = await new Roll("1d20").evaluate();
@@ -347,7 +348,7 @@ async function shootDown(message) {
 	await message.update({
 		[`flags.${SYSTEM_ID}.${FLAG}.rolled`]: true,
 		[`flags.${SYSTEM_ID}.${FLAG}.shotDown`]: true,
-		...(flagState(message, AMMO_FLAG) ? { [`flags.${SYSTEM_ID}.${AMMO_FLAG}`]: new foundry.data.operators.ForcedDeletion() } : {})
+		...(flagState(message, AMMO_FLAG) ? deletionUpdate(`flags.${SYSTEM_ID}.${AMMO_FLAG}`) : {})
 	});
 }
 

@@ -24,6 +24,7 @@ import { actingActor, actorsInPlay, targetedActor } from "./scene.js";
 import { vehicleAboard } from "./vehicle-qualities.js";
 import { boardVehicle } from "./vehicles.js";
 import { wholeNumber } from "../rules/modifiers.js";
+import { deletionUpdate } from "../foundry-compat.js";
 
 /**
  * The resource picks M28 left as text, in play (module/rules/resource-picks.js, p283–285), and a vehicle's skeleton
@@ -278,7 +279,7 @@ async function unmark(item) {
 	const previous = actor.items.get(item.getFlag(SYSTEM_ID, UNMARKED_FLAG));
 	const flag = `flags.${SYSTEM_ID}.${UNMARKED_FLAG}`;
 	await actor.updateEmbeddedDocuments("Item", [
-		...(previous && previous !== weapon ? [{ _id: previous.id, [flag]: new foundry.data.operators.ForcedDeletion() }] : []),
+		...(previous && previous !== weapon ? [{ _id: previous.id, ...deletionUpdate(flag) }] : []),
 		{ _id: weapon.id, [flag]: item.uuid },
 		{ _id: item.id, [flag]: weapon.id }
 	]);
