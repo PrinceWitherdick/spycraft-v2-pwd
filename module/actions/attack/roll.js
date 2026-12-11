@@ -252,8 +252,9 @@ async function attackWeapon(state) {
 	const modes = system?.fireModes ?? [];
 	// The round loaded may print its own error/threat and qualities, and has rules of its own (p322–323).
 	const profile = ammoProfile(actor, weapon);
-	// The round's effects, joined after the dialog by the feats' and abilities' (module/actions/feat-rules.js).
-	let effects = profile.effects;
+	// The round's effects. attackRuled joins the feats' and abilities' to them after the dialog (module/actions/feat-rules.js)
+	// and hands the joined effects on in state; this binding keeps the round's alone.
+	const effects = profile.effects;
 	const qualityList = loadedQualities(weapon, profile);
 	const has = (code) => qualityList.some((quality) => quality.code === code);
 	const { sighted, outOfSight, allowed } = fireBasics(actor, weapon, qualityList);

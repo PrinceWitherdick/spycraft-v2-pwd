@@ -445,6 +445,7 @@ function npcSkills({ skilledBy, animal, ranksOf, training, lentTraining, disguis
 		const skilled = skilledBy[key];
 		const available = !animal || ANIMAL_SKILLS.includes(key);
 		const ranks = ranksOf(key);
+		// Extended training's Drive focuses (p449).
 		const focuses = new Set([...(skilled?.focuses ?? []), ...(key === "drive" ? training.focuses : []), ...(disguised ? [] : lentTraining.focuses[key] ?? [])]);
 		const focus = crowd ? { ranks, untrained: false } : config.focus ? focusRanks(ranks, focuses.size > 0) : { ranks, untrained: ranks === 0 };
 		const skillInsight = insight(key);
@@ -611,7 +612,7 @@ export function deriveNpc(input) {
 	const wealthGrade = disguised ? MIN_GRADE : Math.trunc(Number(input.grades?.wealth) || 0) > 0 ? grade("wealth") : 0;
 	const appearanceMod = wealthGrade > 0 ? lifestyleBenefits(wealthGrade).appearance ?? 0 : 0;
 
-	// Extended training's Drive focuses (p449).
+	// Skills as the sheet lists them (p452, p454).
 	const skills = npcSkills({ skilledBy, animal, ranksOf, training, lentTraining, disguised, crowd, insight, grants, appearanceMod, mod, conditions });
 
 	// Check bonuses from qualities; an animal adds its trained qualities to Morale (p447).
