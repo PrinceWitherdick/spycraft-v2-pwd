@@ -63,8 +63,7 @@ describe("screenshots", () => {
 		expect(checkShots(pagesWithoutImages(), readShots())).toEqual([]);
 	});
 
-	const both = (image, alt) => `<p><picture><source media="(prefers-color-scheme: dark)" srcset="images/${image}.dark.webp">`
-		+ `<img src="images/${image}.light.webp" alt="${alt}"></picture></p>`;
+	const both = (image, alt) => `<p><picture><img src="images/${image}.light.webp" alt="${alt}"></picture></p>`;
 
 	it("are placed at the end of their section in a hand-written page", () => {
 		const page = { name: "P", written: true, text: "# P\n\nOpening.\n\n## One\n\nFirst.\n\n## Two\n\nSecond.\n" };
@@ -79,6 +78,12 @@ describe("screenshots", () => {
 		const page = { name: "G", written: false, text: "# G\n\n*From the guide.*\n\n<p>Opening.</p>\n<h2>One</h2>\n<p>First.</p>\n<h2>Two</h2>\n<p>Second.</p>" };
 		expect(placeImage(page, { image: "a", after: "One", alt: "A \"quoted\"" }).text)
 			.toBe(`# G\n\n*From the guide.*\n\n<p>Opening.</p>\n<h2>One</h2>\n<p>First.</p>\n${both("a", "A &quot;quoted&quot;")}\n<h2>Two</h2>\n<p>Second.</p>`);
+	});
+
+	it("show the dark one to a dark browser when both schemes were taken", () => {
+		const page = { name: "P", written: true, text: "# P\n" };
+		expect(placeImage(page, { image: "a", alt: "A" }, ["light", "dark"]).text)
+			.toBe("# P\n\n<p><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"images/a.dark.webp\"><img src=\"images/a.light.webp\" alt=\"A\"></picture></p>\n");
 	});
 
 	it("show one scheme alone when only that one was taken, and nothing when neither was", () => {
@@ -106,7 +111,7 @@ describe("screenshots", () => {
 		const [shot] = readShots();
 		if (!shot) return;
 		const find = (pages) => pages.find((page) => page.name === shot.page).text;
-		const files = [`images/${shot.image}.light.webp`, `images/${shot.image}.dark.webp`];
+		const files = [`images/${shot.image}.light.webp`];
 		expect(find(wikiPages([]))).not.toContain(`images/${shot.image}.`);
 		const placed = wikiPages(files);
 		for (const file of files) expect(find(placed)).toContain(file);

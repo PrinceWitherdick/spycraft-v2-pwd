@@ -170,6 +170,9 @@ const SHOTS = {
 	"token-tools": async () => {
 		await ui.controls.render({ control: "tokens", force: true });
 		await waitFor(() => document.querySelector("#scene-controls [data-tool=spycraftHazards]"), { message: "the Token tools", timeout: WAIT });
+		// The controls are see-through, and the hidden map leaves black behind them: a light backdrop
+		// keeps them as light as they are over a light map. hide() takes it away.
+		document.body.style.setProperty("background", "#e8e4da");
 		return around([...document.querySelectorAll("#scene-controls button")]);
 	},
 	"welcome-card": async () => {
@@ -280,5 +283,6 @@ export async function hide() {
 	}
 	for (const doc of made) await doc.delete();
 	made = [];
+	document.body.style.removeProperty("background");
 	await sleep(200);
 }

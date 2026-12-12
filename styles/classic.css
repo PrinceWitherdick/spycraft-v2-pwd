@@ -365,21 +365,6 @@ line's baseline. */
 	cursor: pointer;
 }
 
-/* A chip that rolls says so at rest, before it's hovered: a small die in its top-right corner, in the chip's padding
-over the capitals, so no label moves or wraps. It's an icon, not words, so it may be smaller than the type floor. */
-.spycraft-classic button.spycraft-chip::after {
-	content: "\f6cf";
-	position: absolute;
-	top: 3px;
-	right: 4px;
-	font-family: var(--font-awesome);
-	font-weight: 900;
-	font-size: 0.55rem;
-	line-height: 1;
-	letter-spacing: 0;
-	text-box: none;
-}
-
 .spycraft-classic button.spycraft-chip:hover {
 	opacity: 0.85;
 }

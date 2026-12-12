@@ -18,8 +18,8 @@
  * dist/wiki/github is the source of truth there: pages removed here are removed there.
  *
  * Screenshots: wiki/shots.json says which picture goes on which page, under which heading, and
- * `npm run wiki:shots` (scripts/wiki-shots.js) takes them into wiki/images/, in Foundry's light and
- * dark schemes, and a page shows whichever matches the reader's browser. A picture not taken
+ * `npm run wiki:shots` (scripts/wiki-shots.js) takes them into wiki/images/, in Foundry's light
+ * scheme (Alex's choice, 2026-12-11: light pictures whichever scheme the reader's browser prefers). A picture not taken
  * yet is left out. wiki/images/ is gitignored, as in the sibling wikis: the pictures are binary
  * churn that the script can always make again, and they reach only this machine and the wiki repo.
  */
@@ -108,8 +108,11 @@ function sectionEnd(text, written, after) {
 	return end === -1 ? text.length : from + end;
 }
 
-/** Foundry's colour schemes, each screenshot taken in both; the first is shown when a reader has no preference. */
-export const SCHEMES = ["light", "dark"];
+/**
+ * Foundry's colour schemes the screenshots are taken in: light alone, shown to every reader. Listing
+ * "dark" as well would take each picture in both and show the dark one to a reader whose browser prefers dark.
+ */
+export const SCHEMES = ["light"];
 
 /**
  * A screenshot's file in wiki/images.
@@ -404,7 +407,7 @@ const THEME_SWITCH = `
 		for (const source of document.querySelectorAll("picture > source")) source.media = media;
 		for (const button of document.querySelectorAll("[data-theme-toggle]")) {
 			button.textContent = dark() ? "Light mode" : "Dark mode";
-			button.title = dark() ? "Show the wiki and its screenshots light" : "Show the wiki and its screenshots dark";
+			button.title = dark() ? "Show the wiki light" : "Show the wiki dark";
 		}
 	};
 	for (const button of document.querySelectorAll("[data-theme-toggle]")) {

@@ -209,9 +209,8 @@ and for a screen reader (`aria-hidden` on the short words, `sr-only` the long on
 - its words trimmed to their capitals and centred both ways;
 - a one-line label stays on one line.
 
-A chip that rolls is a `<button class="spycraft-chip">`. It says so at rest with a small die in its top-right corner
-(`::after`), in the chip's padding over the capitals, so no label moves or wraps; there's no hover on a touch screen. It
-shows a pointer, and fades to 0.85 on hover. A chip that only labels is a `<span>` and has no die.
+A chip that rolls is a `<button class="spycraft-chip">`. It shows a pointer, and fades to 0.85 on hover. A chip that
+only labels is a `<span>`. Never mark a rolling chip with a die or other icon at rest; Alex doesn't want them anywhere.
 
 `.spycraft-chip--compact` is for a long label in a narrow column: xs capitals that wrap.
 

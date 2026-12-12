@@ -44,8 +44,6 @@ const PLAYABLE_REM = 0.75;
  * property. Never a font size under the floor: C4 of docs/plans/ui-style-audit.md raised the last of those.
  */
 const OFF_SCALE = [
-	{ file: "styles/classic.css", selector: ".spycraft-classic button.spycraft-chip::after", property: "font-size", why: "the die marking a chip that rolls is an icon, not words, sized to sit over the capitals" },
-	{ file: "styles/classic.css", selector: ".spycraft-classic button.spycraft-chip::after", property: "font-weight", why: "Font Awesome's solid face is its 900 weight" },
 	{ file: "styles/agent-sheet.css", selector: ".spycraft-agent-classic .spycraft-record__body", property: "gap", why: "the gap beside the weapons widens with the tab, from md at 60rem to 2rem at 70rem" }
 ];
 

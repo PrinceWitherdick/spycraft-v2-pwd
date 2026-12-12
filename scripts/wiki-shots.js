@@ -9,11 +9,12 @@
  * throwaway Foundry with the system and a fresh world, joined as the Gamemaster in Chromium. No
  * book is ever loaded there, so the pictures show only the system's own text and art.
  * tests/foundry/wiki-shots.js sets up each picture in the page and says which part of the screen
- * to take; this script takes it and saves it as webp, once in Foundry's light scheme and once in
- * its dark one, so the wiki can show whichever matches the reader's. Each picture is set up once
- * and taken in both: switching the scheme restyles the open windows in place (core's
- * Game#configureUI swaps the body's theme class, which every window without a theme of its own
- * follows). A full run also deletes pictures that shots.json no longer lists.
+ * to take; this script takes it and saves it as webp, in each of wiki.js's SCHEMES (light alone).
+ * The first scheme is set before any picture, since a dialog keeps the scheme it opened in (its
+ * theme class comes from module/dialogs.js). Each picture is set up once and taken in every
+ * scheme: switching restyles the open windows in place (core's Game#configureUI swaps the body's
+ * theme class, which every window without a theme of its own follows). A full run also deletes
+ * pictures that shots.json no longer lists.
  *
  * Run with the smoke lock held (docs/testing.md), since it starts a sandbox like a smoke run.
  */
@@ -89,6 +90,8 @@ async function main() {
 			globalThis.wikiShots = await import(`/systems/${id}/tests/foundry/wiki-shots.js`);
 			await globalThis.wikiShots.prepare();
 		}, SYSTEM_ID);
+		await page.evaluate((scheme) => globalThis.wikiShots.theme(scheme), SCHEMES[0]);
+		await settle(page);
 		const blank = await browser.newPage();
 		mkdirSync(IMAGES, { recursive: true });
 		const fail = async (image, scheme, error) => {
