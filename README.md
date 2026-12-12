@@ -6,28 +6,46 @@ Games.
 
 **Requires Foundry VTT v13 or v14.**
 
+![One agent in both sheets: the Classic record on the left, laid out like the book's character sheet, and the Modern agent file on the right](docs/images/readme-sheets.webp)
+
+*Every agent has two sheets. The Classic record follows the book's character sheet; the Modern agent
+file, the default, puts what you need in play on one page. Configure Sheet switches between them.*
+
 ## Status
 
-Roadmap milestones M1–M53 and M55 are built, and almost all of them are smoke-tested in a live
-Foundry world. Nothing has been released yet. [CHANGELOG.md](CHANGELOG.md) summarizes what's in the
-system, and [docs/ROADMAP.md](docs/ROADMAP.md) gives the details. The system has:
+Roadmap milestones M1–M211 are built, bar M54 (the release, which waits on the name), half of M154
+and M160 (dropped), and almost all of them are smoke-tested in a live Foundry world. Nothing has
+been released yet.
+[CHANGELOG.md](CHANGELOG.md) summarizes what's in the system, and [docs/ROADMAP.md](docs/ROADMAP.md)
+gives the details. The system has:
 
-- **Agents:** Classic and Modern sheets, a character builder that follows Chapter 1, 14 archetypes
-  that fill it in, Premade Agents, and levelling up with the GC's approval. Feats, class abilities,
-  Talents and Specialties apply themselves.
-- **Checks and conflicts:** skill checks, saves and contests with action dice, what each skill check
-  does, Complex Tasks, Dramatic Conflicts, conditions, Subplots and the Intel Phase.
-- **Combat:** Initiative, attacks, damage, cover, grapples, areas and explosives. The rules read the
-  map for reach, light, sight and hearing.
+- **Agents:** the Classic record and the Modern agent file (in paper or green-terminal looks), a
+  character builder that follows Chapter 1, 14 archetypes that fill it in, Premade Agents, levelling
+  up, and a feat tree. Feats, class abilities, Talents and Specialties apply themselves.
+- **Checks and conflicts:** skill checks, saves and contests with action dice, as quick rolls with
+  the rest folded away; what each skill check does, Complex Tasks, Dramatic Conflicts, conditions and
+  Subplots.
+- **Missions:** the mission ledger, briefings, the Intel Phase with the team's gear picks and the
+  mission bundle, and a mission globe that turns to where the mission is and enhances down to it.
+- **Combat:** Initiative, a turn panel, attacks with their special actions on the target, damage,
+  cover, grapples, areas and explosives, and weapon effects on the map. The rules read the map for
+  reach, light, sight and hearing.
 - **Gear:** gear, weapons, armor, vehicles, gadgets, upgrades and ammunition compendiums, with their
-  rules as data. That includes fit, the loadout, gear in the field, fuel and drone links.
-- **For the GC:** NPCs, organizations and vehicles, each with a Classic sheet after the book's record
-  sheets and a Modern one, Game Control (campaign qualities, the mission ledger, mission
-  tools, disposition, GC action dice), a Guides compendium, and an optional rulebook importer.
+  rules as data, including the *Bag Full of Guns* supplements. That covers fit, the loadout, gear in
+  the field, fuel and drone links.
+- **For the GC:** NPCs, animals, organizations and vehicles, with Classic sheets after the book's
+  record sheets and Modern ones; Game Control (agents, conflicts, the campaign and its qualities,
+  action dice, mission tools, disposition, settings); a Guides compendium; and an optional rulebook
+  importer.
+
+![The mission globe in the Intel Phase, turned to Turkey with the country lit and a target ring over Istanbul](docs/images/readme-globe.webp)
+
+*The mission globe. The GC sets where the mission is; shown to the team, it turns to the place, lights
+its country and enhances down to the city.*
 
 ## Install
 
-The repo is private, so install it by cloning straight into Foundry's systems folder:
+Install it by cloning straight into Foundry's systems folder:
 
 ```sh
 git clone https://github.com/PrinceWitherdick/spycraft-v2-pwd.git "<Foundry data>/Data/systems/spycraft-v2-pwd"
@@ -39,9 +57,8 @@ npm run pack
 `npm run pack` builds the compendiums from `packs/src`. Run it with Foundry closed. Then restart
 Foundry and create a world using **Spycraft 2.0 - by PWD**.
 
-Once releases exist, Foundry can also install the system from its manifest URL:
-`https://github.com/PrinceWitherdick/spycraft-v2-pwd/releases/latest/download/system.json`. While
-the repo is private, Foundry can't download from it, so this works only once the repo is public.
+Once a release exists, Foundry can also install the system from its manifest URL:
+`https://github.com/PrinceWitherdick/spycraft-v2-pwd/releases/latest/download/system.json`.
 
 ## You need the book
 
@@ -78,7 +95,7 @@ npm run extract   # your PDF -> .extract/pages (local only, gitignored)
 
 ## Wiki
 
-The wiki is ready for when the repo goes public. `npm run wiki` builds it from the hand-written
+The wiki is ready to publish. `npm run wiki` builds it from the hand-written
 pages in [wiki/](wiki/) and the Guides compendium's pages, so the wiki and the guides inside
 Foundry say the same thing. Open `dist/wiki/site/index.html` to read it now. `dist/wiki/github/`
 holds the same pages in the GitHub wiki's layout, and `npm run wiki -- --publish` pushes them there
@@ -89,7 +106,8 @@ smoke lock). [wiki/shots.json](wiki/shots.json) says which picture goes on which
 which heading, and [tests/foundry/wiki-shots.js](tests/foundry/wiki-shots.js) sets each one up.
 Each is taken in Foundry's light and dark schemes, and the wiki shows whichever matches the reader's
 browser. The pictures land in `wiki/images/`, which git ignores; a picture not taken yet is left out
-of the wiki.
+of the wiki. The README's two pictures are taken in the same run, into [docs/images/](docs/images/),
+which git keeps.
 
 ## Releasing
 

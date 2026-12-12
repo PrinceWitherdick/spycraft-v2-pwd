@@ -208,6 +208,45 @@ const SHOTS = {
 	"group-check": () => windowOf(() => api().openGroupCheck(), `${ID}-group-check`),
 	"roll-request": () => windowOf(() => api().openRollRequest({ agents: [world.agent, world.spymaster, world.hitman] }), `${ID}-roll-request`),
 	"importer": () => windowOf(() => api().openBookImport(), `${ID}-book-import`),
+	// The README's pictures (scripts/wiki-shots.js README_SHOTS), not the wiki's.
+	"readme-sheets": async () => {
+		// One agent in both sheets, side by side: the Classic record (its sheet here) and the agent file (Modern).
+		const classic = await sheet(world.agent, "front");
+		const Modern = CONFIG.Actor.sheetClasses.agent[`${ID}.ModernAgentSheet`].cls;
+		const modern = new Modern({ document: world.agent });
+		await modern.render({ force: true });
+		await waitFor(() => modern.rendered && modern.element.querySelector(".tab.active"), { message: "the agent file", timeout: WAIT });
+		const left = Math.ceil(document.querySelector("#scene-controls")?.getBoundingClientRect().right ?? 0) + MARGIN;
+		const room = window.innerHeight - 2 * MARGIN;
+		const app = win(classic.id);
+		app.setPosition({ left, top: MARGIN, height: Math.min(app.element.offsetHeight, room) });
+		// The Classic record settles its width once drawn; the agent file goes beside it after that.
+		await sleep(600);
+		const right = Math.ceil(app.element.getBoundingClientRect().right);
+		modern.setPosition({ left: right + MARGIN, top: MARGIN, height: app.element.offsetHeight });
+		await sleep(600);
+		return around([app.element, modern.element], 0);
+	},
+	"readme-globe": async () => {
+		// The globe turned to the place with its country lit, before it enhances down to the city: the show is played
+		// and held there by stopping the page's animation frames, which hide() gives back.
+		await game.settings.set(ID, "briefingMotion", "full");
+		await api().setMissionLocation({ name: "Istanbul", lat: 41.0082, lon: 28.9784 });
+		const frames = window.requestAnimationFrame;
+		made.push({ delete: async () => {
+			window.requestAnimationFrame = frames;
+			await api().setMissionLocation(null);
+			await game.settings.set(ID, "briefingMotion", "auto");
+		} });
+		await api().openLocator({ animate: true });
+		const app = await waitFor(() => {
+			const viewer = win(`${ID}-locator`);
+			return viewer?.rendered && viewer.element.querySelector("[data-stage]")?.dataset.beat === "region" && viewer;
+		}, { message: "the globe turned to the place", timeout: 60_000 });
+		await sleep(900);
+		window.requestAnimationFrame = () => 0;
+		return app.element;
+	},
 	"catalog": async () => {
 		const element = await windowOf(() => api().openCatalog("weapons"), `${ID}-catalog`);
 		await waitFor(() => element.querySelector(".spycraft-catalog__row"), { message: "the catalog's rows", timeout: WAIT });

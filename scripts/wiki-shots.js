@@ -27,6 +27,14 @@ import { withSandbox } from "./sandbox.js";
 import { SCHEMES, WIKI, imageFile, readShots } from "./wiki.js";
 
 const IMAGES = join(WIKI, "images");
+/**
+ * The README's pictures: taken with the wiki's, in its first scheme, into docs/images/ (which git keeps, since
+ * GitHub shows the README from the repo). tests/foundry/wiki-shots.js sets them up like the rest.
+ */
+const README_IMAGES = join(ROOT, "docs", "images");
+const README_SHOTS = ["readme-sheets", "readme-globe"];
+/** A wider screen for a picture that needs it: the Classic record and the agent file side by side are 2160px. */
+const VIEWPORTS = { "readme-sheets": { width: 2600, height: 1200 } };
 const { values: args } = parseArgs({
 	options: {
 		only: { type: "string" },
@@ -77,7 +85,8 @@ async function settle(page, { quiet = 500, timeout = 30_000 } = {}) {
 }
 
 async function main() {
-	const all = readShots();
+	const wiki = readShots();
+	const all = [...wiki, ...README_SHOTS.map((image) => ({ image, readme: true }))];
 	const only = args.only?.split(",");
 	const shots = only ? all.filter((shot) => only.includes(shot.image)) : all;
 	if (only && shots.length !== only.length) throw new Error(`shots.json has no ${only.filter((name) => !shots.some((shot) => shot.image === name)).join(", ")}`);
@@ -94,44 +103,52 @@ async function main() {
 		await settle(page);
 		const blank = await browser.newPage();
 		mkdirSync(IMAGES, { recursive: true });
+		mkdirSync(README_IMAGES, { recursive: true });
+		const fileOf = (image, scheme) => README_SHOTS.includes(image) ? `${image}.webp` : imageFile(image, scheme);
 		const fail = async (image, scheme, error) => {
-			const file = imageFile(image, scheme);
+			const file = fileOf(image, scheme);
 			failed.push(file);
 			console.error(`  FAIL ${file}: ${error.message}`);
 			mkdirSync(join(ROOT, ".smoke"), { recursive: true });
 			await page.screenshot({ path: join(ROOT, ".smoke", `shot-${image}.${scheme}.png`) }).catch(() => {});
 		};
-		for (const { image } of shots) {
+		for (const { image, readme } of shots) {
+			const schemes = readme ? SCHEMES.slice(0, 1) : SCHEMES;
 			let clip;
 			try {
+				if (VIEWPORTS[image]) {
+					await page.setViewportSize(VIEWPORTS[image]);
+					await settle(page);
+				}
 				clip = await page.evaluate((name) => globalThis.wikiShots.show(name), image);
 			} catch (error) {
-				for (const scheme of SCHEMES) await fail(image, scheme, error);
+				for (const scheme of schemes) await fail(image, scheme, error);
 			}
-			for (const scheme of clip ? SCHEMES : []) {
+			for (const scheme of clip ? schemes : []) {
 				try {
 					await page.evaluate((scheme) => globalThis.wikiShots.theme(scheme), scheme);
 					await settle(page);
 					const png = await page.screenshot({ clip });
-					const file = imageFile(image, scheme);
-					writeFileSync(join(IMAGES, file), await toWebp(blank, png));
+					const file = fileOf(image, scheme);
+					writeFileSync(join(readme ? README_IMAGES : IMAGES, file), await toWebp(blank, png));
 					console.log(`  ${file} (${clip.width}×${clip.height})`);
 				} catch (error) {
 					await fail(image, scheme, error);
 				}
 			}
 			await page.evaluate((name) => globalThis.wikiShots.hide(name), image).catch(() => {});
+			if (VIEWPORTS[image]) await page.setViewportSize(options.viewport);
 		}
 		if (errors.length) console.log(`Page errors:\n${errors.join("\n")}`);
 		if (!only) {
-			const listed = new Set(all.flatMap((shot) => SCHEMES.map((scheme) => imageFile(shot.image, scheme))));
+			const listed = new Set(wiki.flatMap((shot) => SCHEMES.map((scheme) => imageFile(shot.image, scheme))));
 			for (const file of readdirSync(IMAGES).filter((file) => !listed.has(file))) {
 				rmSync(join(IMAGES, file));
 				console.log(`  removed ${file}, which shots.json no longer lists`);
 			}
 		}
 	}).catch(() => failed.push("(setup)"));
-	const total = shots.length * SCHEMES.length;
+	const total = shots.reduce((sum, shot) => sum + (shot.readme ? 1 : SCHEMES.length), 0);
 	console.log(`${total - failed.length} of ${total} screenshots taken${failed.length ? `; failed: ${failed.join(", ")}` : ""}.`);
 	process.exit(failed.length ? 1 : 0);
 }
