@@ -81,4 +81,27 @@ describe("expiry by the clock", () => {
 		// One in a started fight is seen to at its turns.
 		expect(fighting.deleteEmbeddedDocuments).not.toHaveBeenCalled();
 	});
+
+	/** An effect in v14's shape: its duration and start as core holds them. */
+	const v14Timed = (id, value, units, start) => ({ id, isTemporary: true, duration: { value, units }, start });
+
+	it("on v14 ends a rounds effect begun outside a fight, which core leaves (F-001)", async () => {
+		const outside = { time: 100, combat: null, combatant: null, round: null, turn: null };
+		const actor = actorWith("Actor.idle", Object.assign([v14Timed("e1", 3, "rounds", outside)], { size: 1 }));
+		stubCore(14, { actors: [actor], worldTime: 117 });
+		await expireByTime();
+		expect(actor.deleteEmbeddedDocuments).not.toHaveBeenCalled();
+		game.time.worldTime = 118;
+		await expireByTime();
+		expect(actor.deleteEmbeddedDocuments).toHaveBeenCalledWith("ActiveEffect", ["e1"]);
+	});
+
+	it("on v14 leaves minutes, and rounds begun in a fight, to core", async () => {
+		const outside = { time: 0, combat: null, combatant: null, round: null, turn: null };
+		const inFight = { time: 0, combat: "f1", combatant: "c", round: 1, turn: 0 };
+		const actor = actorWith("Actor.idle", Object.assign([v14Timed("e1", 1, "minutes", outside), v14Timed("e2", 1, "rounds", inFight)], { size: 2 }));
+		stubCore(14, { actors: [actor], worldTime: 1000 });
+		await expireByTime();
+		expect(actor.deleteEmbeddedDocuments).not.toHaveBeenCalled();
+	});
 });

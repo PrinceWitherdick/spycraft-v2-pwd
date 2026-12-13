@@ -34,6 +34,7 @@ async function openHud(token) {
 }
 
 // ---- Round durations (p348, M211) ----
+// Sickened, not dazed: a dazed combatant can't act, so "Pass over those who can't act" skips its turns (F-001).
 
 /**
  * An agent and a Thug on the map in a fight under way, at the counts given, each with its combatant and its token's
@@ -221,59 +222,59 @@ describe("m155-conditions", () => {
 		const { agent, target, combat, shooter, bearer } = await countedFight(10, 20);
 		expect(combat.combatant.id, "the target's turn first").toBe(bearer.id);
 		expect(await nextTurnOf(combat), "the shooter's turn").toBe(shooter.id);
-		await addStatus(target, "dazed", { rounds: 2, prompter: agent });
-		expect(effectStart(effectOf(target, "dazed"))?.combatant, "counted from the shooter").toBe(shooter.id);
+		await addStatus(target, "sickened", { rounds: 2, prompter: agent });
+		expect(effectStart(effectOf(target, "sickened"))?.combatant, "counted from the shooter").toBe(shooter.id);
 		expect(await nextTurnOf(combat)).toBe(bearer.id);
-		expect(await stillHeld(target, "dazed"), "round 2, the target's turn").toBe(true);
+		expect(await stillHeld(target, "sickened"), "round 2, the target's turn").toBe(true);
 		expect(await nextTurnOf(combat)).toBe(shooter.id);
-		expect(await stillHeld(target, "dazed"), "round 2, the shooter's turn: one round gone").toBe(true);
+		expect(await stillHeld(target, "sickened"), "round 2, the shooter's turn: one round gone").toBe(true);
 		expect(await nextTurnOf(combat)).toBe(bearer.id);
 		expect(combat.round).toBe(3);
-		expect(await stillHeld(target, "dazed"), "round 3, the target's own turn doesn't end it").toBe(true);
+		expect(await stillHeld(target, "sickened"), "round 3, the target's own turn doesn't end it").toBe(true);
 		expect(await nextTurnOf(combat)).toBe(shooter.id);
-		await gone(target, "dazed", "dazed ended at the start of the shooter's count in round 3");
+		await gone(target, "sickened", "sickened ended at the start of the shooter's count in round 3");
 	}, SLOW);
 
 	it("one applied after the shooter's turn has passed still ends at the shooter's count (p348)", async () => {
 		const { agent, target, combat, shooter, bearer } = await countedFight(20, 10);
 		expect(await nextTurnOf(combat), "the target's turn: the shooter's has passed").toBe(bearer.id);
-		await addStatus(target, "dazed", { rounds: 2, prompter: agent });
+		await addStatus(target, "sickened", { rounds: 2, prompter: agent });
 		expect(await nextTurnOf(combat)).toBe(shooter.id);
-		expect(await stillHeld(target, "dazed"), "round 2, the shooter's turn").toBe(true);
+		expect(await stillHeld(target, "sickened"), "round 2, the shooter's turn").toBe(true);
 		expect(await nextTurnOf(combat)).toBe(bearer.id);
-		expect(await stillHeld(target, "dazed"), "round 2, the target's turn").toBe(true);
+		expect(await stillHeld(target, "sickened"), "round 2, the target's turn").toBe(true);
 		expect(await nextTurnOf(combat)).toBe(shooter.id);
 		expect(combat.round).toBe(3);
-		await gone(target, "dazed", "dazed ended at the shooter's count in round 3, ahead of the target's turn");
+		await gone(target, "sickened", "sickened ended at the shooter's count in round 3, ahead of the target's turn");
 	}, SLOW);
 
 	it("with the counts moved between rounds it still ends at the shooter's turn, wherever that falls (p348)", async () => {
 		const { agent, target, combat, shooter, bearer } = await countedFight(10, 20);
 		expect(await nextTurnOf(combat)).toBe(shooter.id);
-		await addStatus(target, "dazed", { rounds: 2, prompter: agent });
+		await addStatus(target, "sickened", { rounds: 2, prompter: agent });
 		expect(await nextTurnOf(combat)).toBe(bearer.id);
 		// Fluid Initiative moves counts every round (p325–327): the shooter now acts first, so its turn index changes.
 		await shooter.update({ initiative: 30 });
 		await waitFor(() => combat.turns[0]?.id === shooter.id, { message: "the shooter first in the order" });
 		expect(await nextTurnOf(combat)).toBe(shooter.id);
 		expect(combat.round).toBe(3);
-		await gone(target, "dazed", "dazed ended at the shooter's turn, first in round 3");
+		await gone(target, "sickened", "sickened ended at the shooter's turn, first in round 3");
 	}, SLOW);
 
 	it("lengthening a held status restarts it from the new prompter's count (p342, p348)", async () => {
 		const { agent, target, combat, shooter, bearer } = await countedFight(20, 10);
-		await addStatus(agent, "dazed", { rounds: 1 });
+		await addStatus(agent, "sickened", { rounds: 1 });
 		expect(await nextTurnOf(combat)).toBe(bearer.id);
-		await addStatus(agent, "dazed", { rounds: 3, prompter: target });
-		const effect = effectOf(agent, "dazed");
+		await addStatus(agent, "sickened", { rounds: 3, prompter: target });
+		const effect = effectOf(agent, "sickened");
 		expect(effectStart(effect)?.combatant, "counted from the Thug's count now").toBe(bearer.id);
 		expect(effectDuration(effect).value, "the longer length").toBe(3);
 		for (let turn = 0; turn < 5; turn++) await nextTurnOf(combat);
 		expect(combat.round, "round 4, the agent's turn").toBe(4);
 		expect(combat.combatant.id).toBe(shooter.id);
-		expect(await stillHeld(agent, "dazed"), "not yet: the Thug's count is still to come").toBe(true);
+		expect(await stillHeld(agent, "sickened"), "not yet: the Thug's count is still to come").toBe(true);
 		expect(await nextTurnOf(combat)).toBe(bearer.id);
-		await gone(agent, "dazed", "dazed ended at the Thug's count in round 4");
+		await gone(agent, "sickened", "sickened ended at the Thug's count in round 4");
 	}, SLOW);
 
 	it("out of a fight, a rounds condition ends as the clock passes its rounds", async () => {

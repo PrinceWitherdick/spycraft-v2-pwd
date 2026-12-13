@@ -520,7 +520,7 @@ export async function freshAgent(data = {}) {
 /**
  * Advance the game clock. On both cores this ends timed effects whose time has passed: v14's own expiry registry, from
  * which a deleted scene's effects are dropped as it goes (module/actions/effect-registry.js), and on v13 the system's
- * (module/actions/effect-expiry.js, M211).
+ * (module/actions/effect-expiry.js, M211), which on v14 also ends rounds effects begun outside a fight (F-001).
  * @param {number} seconds
  */
 export async function advanceClock(seconds) {

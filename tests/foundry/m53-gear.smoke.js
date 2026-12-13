@@ -4,12 +4,14 @@
  */
 import { rollSkillCheck } from "../../module/actions/check.js";
 import { pickUpSignal } from "../../module/actions/electronics.js";
+import { CONE_FLAG } from "../../module/actions/area-rings.js";
 import { startGrapple } from "../../module/actions/grapple.js";
 import { manipulableGear, manipulateGear } from "../../module/actions/grapple-gear.js";
 import { deviceState, moveDevice, placeDevice } from "../../module/actions/security.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { gearPlayContext, runGearPlay } from "../../module/sheets/gear-play.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
+import { regionShape } from "../../module/foundry-compat.js";
 import { answerDialog, createInOrder, describe, expect, giveItems, it, makeActor, messagesSince, stage, waitFor } from "./harness.js";
 import {
 	SLOW, agentWithGear, clickCard, everyDie, fillNext, flagOf, giveFeats, loc, newMessage, releaseTargets, setSetting, tokensDrawn, viewScene, withDice
@@ -199,8 +201,10 @@ describe("m53-gear", () => {
 		}
 		expect(stateOf(sensor).rotation, "turned south").toBe(90);
 		const region = fromUuidSync(stateOf(sensor).region);
-		expect(region.shapes[0].x, "the area moved").toBe(2000);
-		expect(region.shapes[0].rotation).toBe(90);
+		// Since M211 a cone is drawn as the squares it reaches: a polygon with its origin, and the cone it was drawn from in
+		// the Region's flags (F-002).
+		expect(regionShape(region).origin, "the area moved").toEqual({ x: 2000, y: 1200 });
+		expect(region.flags[SYSTEM_ID][CONE_FLAG].direction, "the area turned south").toBe(90);
 	}, SLOW);
 
 	it("an agent moves their own security device from the gear sheet (p285)", async () => {
