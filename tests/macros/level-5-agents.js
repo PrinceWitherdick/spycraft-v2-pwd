@@ -665,7 +665,7 @@ const animatedKind = (weapon) => {
  * weapon by name, else a vehicle weapon.
  * @returns {Promise<{actor: Actor, carried: {kind: string, weapon: string}[], missing: string[]}>}
  */
-async function buildArsenal({ classes, weapons, folder, campaign }) {
+async function buildArsenal({ classes, weapons, gadgets = [], folder, campaign }) {
 	const soldier = classes.find((cls) => cls.name === ARSENAL.class) ?? classes.find((cls) => cls.system.tier === "base");
 	const byKind = new Map();
 	const sorted = [...weapons].sort((a, b) => (a.system.category === "vehicle") - (b.system.category === "vehicle") || a.name.localeCompare(b.name));
@@ -674,12 +674,15 @@ async function buildArsenal({ classes, weapons, folder, campaign }) {
 		if (!kind) continue;
 		if (!byKind.has(kind) || ARSENAL_PICKS[kind] === weapon.name) byKind.set(kind, weapon);
 	}
-	// A gadget's Attack Mechanism fires its damage type (p281; M162). No compendium weapon is one, so he carries one of each,
-	// made as a gadget's attack is (module/actions/gadgets.js).
+	// A gadget's Attack Mechanism fires its damage type (p281; M162). No compendium weapon is one, so he carries an Attack
+	// Mechanism of each in a pen, with the weapon it fires as made as module/actions/gadgets.js makes it (F-084).
+	const attackMechanism = gadgets.find((item) => item.name === "Attack");
+	const mechanisms = [];
 	for (const [kind, type] of [["laser", "laser"], ["electric", "electric"]]) {
-		if (byKind.has(kind)) continue;
-		const data = { name: `Attack Mechanism (${type})`, type: "weapon", system: { category: "gadget", damage: `3d6 ${type}`, range: "20 ft.", carried: true, ready: "drawn" } };
+		if (byKind.has(kind) || !attackMechanism) continue;
+		const data = { name: `Attack Mechanism (${type})`, type: "weapon", system: { category: "gadget", damage: `4d6 ${type}`, range: "20 ft.", caliber: 3, carried: true, sizeHands: "", ready: "drawn" } };
 		byKind.set(kind, { name: data.name, toObject: () => data });
+		mechanisms.push({ weapon: data.name, type });
 	}
 	// Unarmed attacks animate without a weapon in hand, and a round's look (a tracer's) goes with any gun (M159).
 	const kinds = EFFECT_KINDS.filter((kind) => kind !== "unarmed" && !EFFECT_ROWS[kind].round);
@@ -700,6 +703,15 @@ async function buildArsenal({ classes, weapons, folder, campaign }) {
 		},
 		items: [soldier.toObject(), ...carried.map(({ weapon }) => weapon.toObject())]
 	});
+	// Each gadget weapon's Mechanism behind it: Caliber III, Power Rating 4, in a pen he carries (p280–281).
+	for (const { weapon, type } of mechanisms) {
+		const source = attackMechanism.toObject();
+		const [mechanism] = await actor.createEmbeddedDocuments("Item", [{
+			...source, name: `Attack (${type})`,
+			system: { ...source.system, housing: "Pen", choice: type, caliber: 3, powerRating: "4", range: "20 ft./10 ft." }
+		}]);
+		await actor.items.getName(weapon)?.setFlag(game.system.id, "gadget", { mechanism: mechanism.id, mode: "direct" });
+	}
 	const held = actor.items.find((item) => item.type === "class");
 	await actor.update({
 		"system.advancement": Array.from({ length: LEVEL }, (_, index) => ({
@@ -978,7 +990,7 @@ async function main() {
 	ui.notifications.info(`Arming ${ARSENAL.name} with a weapon of every animated kind…`);
 	let arsenalHtml;
 	try {
-		const arsenal = await buildArsenal({ classes, weapons: gearPacks[3].filter((item) => item.type === "weapon"), folder, campaign });
+		const arsenal = await buildArsenal({ classes, weapons: gearPacks[3].filter((item) => item.type === "weapon"), gadgets: gearPacks[1], folder, campaign });
 		const lines = arsenal.carried.map(({ kind, weapon }) => `<li>${EFFECT_ROWS[kind].label}: ${weapon}</li>`);
 		arsenalHtml = `<h3>Animation test agent</h3><p>@UUID[${arsenal.actor.uuid}]{${arsenal.actor.name}} carries ${arsenal.carried.length}`
 			+ ` weapons, one of each kind that animates differently (unarmed needs none). Put the token on a scene with a target.</p>`
