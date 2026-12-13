@@ -56,6 +56,10 @@ describe("gc", () => {
 	it("the campaign window refuses qualities that contradict each other", async () => {
 		await game.system.api.openCampaign();
 		const app = await openWindow(`${SYSTEM_ID}-campaign-qualities`);
+		// A quality worth 1 GC die says so, in the template as in code (F-076).
+		const tags = [...app.element.querySelectorAll(".spycraft-campaign__tag")].map((tag) => tag.textContent.trim());
+		expect(tags.some((text) => /^1 GC dice$/.test(text)), "no \"1 GC dice\"").toBe(false);
+		expect(tags).toContain("1 GC die");
 		change(app.element.querySelector("input[data-quality=bleak]"), true);
 		change(app.element.querySelector("input[data-quality=spirited]"), true);
 		await click(app, "button[type=submit]");

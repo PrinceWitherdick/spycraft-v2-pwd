@@ -48,4 +48,12 @@ describe("settlePlurals", () => {
 			if (Object.keys(data).length && /\{[^}]+\}[^(]*\w\(s\)/.test(text)) expect(settled, text).not.toMatch(/\w\(s\)/);
 		}
 	});
+
+	it("counts 1 die where a number counts dice (F-076)", () => {
+		expect(settlePlurals("{count} GC dice", { count: 1 })).toBe("{count} GC die");
+		expect(settlePlurals("+{count} action dice", { count: 1 })).toBe("+{count} action die");
+		expect(settlePlurals("The GC gains {dice} action dice.", { dice: 2 })).toBe("The GC gains {dice} action dice.");
+		expect(settlePlurals("{count} dice", { count: "1" })).toBe("{count} die");
+		expect(settlePlurals("{name} rolls the dice", { name: "Ana" })).toBe("{name} rolls the dice");
+	});
 });

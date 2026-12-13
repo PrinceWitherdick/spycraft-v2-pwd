@@ -2483,7 +2483,7 @@
       },
       "resting": "resting",
       "active": "active",
-      "time": "{time} pass ({activity}).",
+      "time": "Time passes: {time} ({activity}).",
       "healed": {
         "vitality": "Regains {amount} vitality.",
         "wounds": "Regains {amount} wounds.",
@@ -13796,7 +13796,7 @@
       "repairNoPayer": "No one (the GC's)",
       "repair": "Repair",
       "repairCard": "Repairing {name}",
-      "repaired": "{squares} square(s) of {name} are repaired: {cost} and {hours} hours, with no check.",
+      "repaired": "Repaired with no check: {squares} square(s) of {name}, for {cost} and {hours} hour(s).",
       "repairPaid": "{name} pays {cost}.",
       "repairLedger": "Repairing {name}",
       "destroyed": "Every square of {name} is broken, so it's destroyed. It can't be repaired, only built again."

@@ -15,7 +15,7 @@ import { withoutTables } from "./rules/book-tables.js";
 export const t = (key, data) => {
 	if (!data) return game.i18n.localize(key);
 	const template = game.i18n.localize(key);
-	if (!template.includes("(s)")) return game.i18n.format(key, data);
+	if (!template.includes("(s)") && !template.includes("dice")) return game.i18n.format(key, data);
 	// As core's format fills a string in.
 	return settlePlurals(template, data).replace(/\{[^}]+\}/g, (part) => data[part.slice(1, -1)]);
 };
@@ -177,3 +177,17 @@ export const checkName = (key) => (key ? checkTitle(...key.split(".")) : "");
 
 /** A DC typed into a form (module/rules/modifiers.js), here for the sheets and apps that read one. */
 export { parseDc } from "./rules/modifiers.js";
+
+/**
+ * Settle our strings' plurals in templates too (F-076): `{{localize "spycraft.…" count=1}}` goes through t(), so
+ * "{count} GC dice" reads "1 GC die" there as in code. Core's own strings, and ours with nothing to fill in, keep
+ * core's helper. Called during init.
+ */
+export function registerLocalizeHelper() {
+	const coreLocalize = Handlebars.helpers.localize;
+	Handlebars.registerHelper("localize", function localize(key, options) {
+		const data = options?.hash;
+		if (typeof key === "string" && key.startsWith("spycraft.") && data && Object.keys(data).length) return t(key, data);
+		return coreLocalize.call(this, key, options);
+	});
+}

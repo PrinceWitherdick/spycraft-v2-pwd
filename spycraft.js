@@ -264,7 +264,7 @@ import { NpcModel } from "./module/data-models/npc.js";
 import { OrganizationModel } from "./module/data-models/organization.js";
 import { VehicleModel } from "./module/data-models/vehicle.js";
 import { SpycraftItemSheet } from "./module/sheets/SpycraftItemSheet.js";
-import { t } from "./module/i18n.js";
+import { registerLocalizeHelper, t } from "./module/i18n.js";
 import { SYSTEM_ID } from "./module/system-id.js";
 import { registerTestMacros } from "./module/test-macros.js";
 import { registerQueryAskers } from "./module/queries.js";
@@ -306,6 +306,8 @@ Hooks.once("init", () => {
 	registerItem();
 	// Hover a picture in a Spycraft window to see it larger (module/apps/image-preview.js).
 	registerImagePreview();
+	// Plurals settled in templates as in code (module/i18n.js; F-076).
+	registerLocalizeHelper();
 	// A hover hint shows over its title's words, not a row's or a cell's empty width (module/apps/hint-reach.js).
 	registerHintReach();
 	// No "Close Window" hint on a window's × (module/apps/hint-reach.js).

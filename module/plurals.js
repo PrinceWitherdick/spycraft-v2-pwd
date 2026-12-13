@@ -1,6 +1,7 @@
 /**
  * "(s)" plurals in the localized strings, settled by the number they count (F-046): "{count} round(s)" reads
- * "1 round" or "4 rounds", and a verb straight after it agrees ("1 feat is", "2 feats are"). Pure, with no Foundry
+ * "1 round" or "4 rounds", and a verb straight after it agrees ("1 feat is", "2 feats are"). Dice counted by a
+ * number read "1 action die" (F-076). Pure, with no Foundry
  * globals, so module/i18n.js runs it on a string before filling it in.
  */
 
@@ -33,7 +34,10 @@ function isOne(value) {
  * @returns {string}
  */
 export function settlePlurals(template, data = {}) {
-	if (typeof template !== "string" || !template.includes("(s)")) return template;
+	if (typeof template !== "string") return template;
+	// "{count} action dice", "{count} GC dice": 1 die (F-076).
+	if (template.includes("dice")) template = template.replace(/\{([^}]+)\}( (?:[A-Za-z]+ )?)dice\b/g, (whole, name, between) => (isOne(data?.[name]) ? `{${name}}${between}die` : whole));
+	if (!template.includes("(s)")) return template;
 	return template.replace(/([A-Za-z]+)\(s\)((?: still)? ([a-z']+))?/g, (whole, word, after, verb, offset) => {
 		const before = [...template.slice(0, offset).matchAll(/\{([^}]+)\}/g)].map((match) => isOne(data?.[match[1]])).filter((one) => one !== null);
 		if (!before.length) return whole;
