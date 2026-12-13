@@ -112,6 +112,7 @@ Keep this table up to date as you go, so Alex can run exactly the batches the br
 | F-044 | 29dc911 | m200-using, layout | outside driver asked about; side's own first, outsider a marked choice |
 | F-045 | 6f94a4c | conflict | the dialog's preview counts the conflict's modifier |
 | F-046 | 01336d8 | conflict, m161-start, m50-conflicts, layout | (a)-(d), (f), (h), (j) fixed; (e), (g), (i), (k), (l), (m) left open |
+| F-046 | 318b44d, 8681e9a, 00b4e56, 273a292, 99c6e4e, 2b2a874 | m44-vehicles, m123-endings, m60-closing, m162-record, layout | (e), (g), (i), (k), (l), (m) |
 | F-047 | 3e66fe2 | m159-conflicts | no computer reads 0 (flat side stays unknown); Internal Access with none uses the terminal (system − 2, min 1) |
 | F-048 | 37a7a0b | m162-record, layout | An Intel button on the conflict board (beside the guide's ?) and on Game Control's Intel files page opens the Intel window; the Token tools' Intel button (spycraft.js) already did, for every user |
 | F-049 | 723a5ed | conflict | the GC's Lead nudge to 0 or 10 ends the conflict for that side (p365) |
@@ -185,7 +186,7 @@ The notes in the findings file name it.
 - **F-041**: a quality's source is left empty; uncounted grades go to 1; a special NPC is never a group.
 - **F-043**: the player's own round line is hidden on the GC's client rather than not posted.
 - **F-044**: a side's own characters are its default drivers.
-- **F-046**: plurals are settled in `t()` for every string; items (e), (g), (i), (k), (l) and (m) are still open.
+- **F-046**: plurals are settled in `t()` for every string. (g): a pick taken in several rounds reads "(in each of N rounds)". (k): a seduction's Prey takes the personal shift when every character on it is an agent or a villain. (l): a drone (DRN) is never a default ride.
 - **F-047**: no computer means Power Rating 0.
 - **F-048**: the Intel button was already there.
 - **F-049**: the Lead nudge ends the conflict only once it's under way; before the first reveal, the reveal ends it.

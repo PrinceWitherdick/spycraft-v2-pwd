@@ -909,6 +909,7 @@ before it was written).
 - (m) A parting Crisis card's line reads "Bodyguard: —, Waiting" before the roll and "Bodyguard: —, failed" after.
 - Evidence: `.smoke/live/s/p6-conflicts/out/` (the commands named in the ledger's D- lines)
 - Fixed on claude/zealous-bohr-xgb60d (01336d8): (a)-(d), (f), (h), (j) fixed; (e), (g), (i), (k), (l), (m) left open; smoke: conflict, m161-start, m50-conflicts, layout, not yet run.
+- Fixed on claude/zealous-bohr-xgb60d (318b44d, 8681e9a, 00b4e56, 273a292, 99c6e4e, 2b2a874): (e) the vehicle's focus and a named untrained penalty; (g) each round's picks apart, Keep tabs' reset recorded; (i) the quick version's check called its own, on its own card; (k) a personal shift named for a player character or villain Prey; (l) a drone isn't its pilot's ride, and Strategies open on the agent's vehicle; (m) chase-check lines in words; smoke: m44-vehicles, m123-endings, m60-closing, m162-record, layout, not yet run.
 
 ### F-049 · S3 · bug · Conflicts, the GC's Lead buttons — the Lead set to the goal ends nothing
 - Core and client: v14, GC
