@@ -6,6 +6,7 @@ import {
 	attributeDamage,
 	combineMultipliers,
 	drAgainst,
+	insideMinimumRange,
 	strengthToDamage,
 	unarmedDamage
 } from "../../rules/combat.js";
@@ -120,10 +121,13 @@ export function damageFor(actor, {
 		text = effects.sneakFlat ? `${text} + ${sneakBonus}`
 			: `${text} + ${sneak}d6[sneak]${sneakPerDie ? ` + ${sneakBonus}` : ""}`;
 	}
+	const unarmedRound = insideMinimumRange(feet, qualities.find((quality) => quality.code === "MIN")?.param);
 	const scaled = (part) => {
 		if (!part) return part;
 		// A scale below 1 takes the whole damage down, rounded up; a hit still deals at least 1 (p331).
 		if (multiplier > 0 && multiplier < 1) part = `ceil((${part}) * ${multiplier})`;
+		// A minimum range weapon's rounds haven't armed inside its range: half damage, rounded down, at least 1 (MIN; F-063).
+		if (unarmedRound) part = `max(1, floor((${part}) / 2))`;
 		// A blank hurts only up close: all in the same square, then half, a quarter, nothing (p322).
 		if (effects.blank) {
 			const fraction = blankFraction(feet > 0 ? feet : null);
@@ -133,7 +137,7 @@ export function damageFor(actor, {
 	};
 	// What One-Two's ×2 and Impale's bonus join (combat.js marginDamage): the core before its multiplier, and the rolled
 	// bonuses after it. Only while nothing scales the whole damage.
-	const parts = text && core && multiplier >= 1 && !effects.blank ? { core, scale: Math.max(1, multiplier), after: text.slice(head.length) } : null;
+	const parts = text && core && multiplier >= 1 && !effects.blank && !unarmedRound ? { core, scale: Math.max(1, multiplier), after: text.slice(head.length) } : null;
 	text = scaled(text);
 	plain = scaled(plain);
 	const ap = spec.ap ?? (apQuality ? Number(apQuality.param) || null : null);

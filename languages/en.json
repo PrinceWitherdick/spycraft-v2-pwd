@@ -5160,6 +5160,7 @@
       "reloadHint": "Reload is a half action. A magazine, belt or drum swaps for a full one (or the fullest part-used one) and the one taken out is kept; a single-fed weapon takes up to 3 shots. Loading different ammunition puts what was loaded back in its own stockpile.",
       "reloaded": "{name} reloads {weapon} ({ammo}): {count} shots loaded.",
       "full": "{weapon} is already full.",
+      "punishing": "Recoil from the {weapon} (punishing)",
       "noReloads": "{weapon} has nothing left to reload with.",
       "oneShot": "{weapon} is a one-shot weapon: it can't be reloaded.",
       "notEnough": "{weapon} has {loaded} shots loaded; this attack needs {needed}.",

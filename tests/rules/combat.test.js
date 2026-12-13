@@ -33,10 +33,12 @@ import {
 	squaresApart,
 	standsOpposite,
 	hitsFor,
+	insideMinimumRange,
 	maxIncrements,
 	maxSquares,
 	maxVolleys,
 	parseRange,
+	punishingSubdual,
 	rangePenalty,
 	recoilPenalty,
 	resolveAttack,
@@ -821,5 +823,28 @@ describe("holdsPersonalCover (p347; F-028)", () => {
 	it("an older card with no parts leaves it open", () => {
 		expect(holdsPersonalCover(undefined)).toBe(true);
 		expect(holdsPersonalCover(null)).toBe(true);
+	});
+});
+
+describe("Bag Full of Guns qualities (This Is My Gun p3, Dragon's Fury p3; F-063)", () => {
+	it("a two-round burst spends 1 extra round and lands 2 hits at most (2RB)", () => {
+		expect(shotsUsed({ trick: "burst", twoRound: true })).toBe(2);
+		expect(hitsFor({ margin: 12, trick: "burst", twoRound: true })).toBe(2);
+		expect(hitsFor({ margin: 5, trick: "burst", twoRound: true })).toBe(2);
+		expect(hitsFor({ margin: 4, trick: "burst", twoRound: true })).toBe(1);
+		expect(hitsFor({ margin: 12, trick: "burst" })).toBe(3);
+	});
+	it("a punishing weapon deals 4 less the Strength modifier in subdual a shot, never below 0 (PUN)", () => {
+		expect(punishingSubdual(3, 1)).toBe(1);
+		expect(punishingSubdual(0, 3)).toBe(12);
+		expect(punishingSubdual(5, 2)).toBe(0);
+		expect(punishingSubdual(-1, 1)).toBe(5);
+	});
+	it("a minimum range weapon's target inside the brackets takes half damage; an unknown distance doesn't count (MIN)", () => {
+		expect(insideMinimumRange(5, "10 ft.")).toBe(true);
+		expect(insideMinimumRange(10, "10 ft.")).toBe(false);
+		expect(insideMinimumRange(0, "10 ft.")).toBe(false);
+		expect(insideMinimumRange(null, "10 ft.")).toBe(false);
+		expect(insideMinimumRange(5, "")).toBe(false);
 	});
 });

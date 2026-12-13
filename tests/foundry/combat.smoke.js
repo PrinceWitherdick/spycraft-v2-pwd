@@ -608,6 +608,35 @@ describe("combat", () => {
 		expectClean(await rendered(burst), "the burst card");
 	});
 
+	it("a two-round burst spends 1 extra shot; a punishing weapon's recoil deals its shooter subdual (F-063)", async () => {
+		const { agent } = await battlefield();
+		await agent.update({ "system.attributes.str.base": 16 });
+		const [kriss, m99] = await giveItems(agent, "weapons", ["TDI KRISS XSMG, .45 ACP", "NORINCO M99, 12.7×107mm Russian"]);
+		const loaded = kriss.system.ammoState.loaded;
+		const burst = cardState(await attackFromSheet(agent, kriss, { trick: "burst" })).attack;
+		expect(burst.trick).toBe("burst");
+		expect(burst.twoRound, "the card knows it's a two-round burst").toBe(true);
+		expect(burst.shots, "1 shot and 1 more for the burst").toBe(2);
+		expect(kriss.system.ammoState.loaded).toBe(loaded - 2);
+
+		const before = agent.system.subdual ?? 0;
+		const shot = cardState(await attackFromSheet(agent, m99, {})).attack;
+		// Strength 16 (+3): 4 − 3 = 1 subdual a shot.
+		await waitFor(() => (agent.system.subdual ?? 0) === before + shot.shots, { message: "the recoil's subdual" });
+	});
+
+	it("a minimum range round inside its range deals half damage, at least 1 (MIN; F-063)", async () => {
+		const { agent } = await battlefield();
+		const [shotgun] = await giveItems(agent, "weapons", ["Benelli M1 Practical, 12 gauge (shot)"]);
+		const [frag] = await giveItems(agent, "upgrades", ["Frag-12 High Explosive (HE)"]);
+		await frag.update({ "system.weapon": shotgun.id });
+		await shotgun.update({ "system.loadedAmmo": frag.id });
+		const near = cardState(await attackFromSheet(agent, shotgun, { distance: 5 })).attack;
+		expect(near.damage.formula, "halved at 5 ft.").toContain("max(1, floor(");
+		const far = cardState(await attackFromSheet(agent, shotgun, { distance: 15 })).attack;
+		expect(far.damage.formula, "whole at 15 ft.").not.toContain("max(1, floor(");
+	});
+
 	it("the attack dialog shows only the fields its action and trick use", async () => {
 		const { agent, rifle } = await battlefield();
 		const seen = {};

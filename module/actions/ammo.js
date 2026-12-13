@@ -19,6 +19,7 @@ import {
 import { bottomlessClip } from "../rules/campaign-qualities.js";
 import { hasQuality, parseQualities } from "../rules/gear-codes.js";
 import { hostFits } from "../rules/gear-fit.js";
+import { punishingSubdual } from "../rules/combat.js";
 import { incidentalCharge } from "../rules/readiness.js";
 import { SETTINGS, getSetting } from "../settings.js";
 import { registerAttackStep } from "./attack-steps.js";
@@ -410,6 +411,19 @@ export function registerAmmo() {
 	Hooks.on("deleteChatMessage", onDeleteMessage);
 	// The attack's step (module/actions/attack-steps.js): tracers give the shooter away, so every Notice or Search check
 	// to locate them this round succeeds (p323; M119). After a weapon quirk's record, before a thrown grenade is gone.
+	// A punishing weapon's recoil deals its shooter subdual damage for each shot it fired (PUN; F-063).
+	registerAttackStep("punishing", {
+		order: 45,
+		after: async ({ actor, weapon, purpose, message }) => {
+			if (purpose !== "attack" || !hasQuality(weapon?.system?.qualityList ?? [], "PUN") || !message) return;
+			const { cardState } = await import("../chat/check-card.js");
+			const shots = cardState(message)?.attack?.shots ?? 0;
+			const amount = punishingSubdual(actor.system.attributes?.str?.mod ?? 0, shots);
+			if (!amount) return;
+			const { applyDamage } = await import("./damage.js");
+			await applyDamage(actor, { amounts: [amount], types: ["subdual"], ignoreDr: true, reason: t("spycraft.ammo.punishing", { weapon: weapon.name }) });
+		}
+	});
 	registerAttackStep("tracer", {
 		order: 40,
 		after: async ({ actor, purpose, profile }) => {

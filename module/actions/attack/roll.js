@@ -406,7 +406,7 @@ async function attackOffers(state) {
 	const tricks = fixedAction ? [] : ATTACK_TRICKS.filter((trick) => {
 		if (trick !== "none" && !asAnimal(trick)) return false;
 		// Revolver Basics and Steel Rain let weapons without it fire a Burst (p184).
-		if (trick === "burst") return (modes.includes("B") || Boolean(standardEffects.burstMode)) && loaded >= shotsUsed({ trick });
+		if (trick === "burst") return (modes.includes("B") || Boolean(standardEffects.burstMode)) && loaded >= shotsUsed({ trick, twoRound: hasQuality(system?.qualityList ?? [], "2RB") });
 		// Not a hurled weapon that bursts or explodes on contact (p356; M150): one with a blast.
 		if (trick === "bounce") return (kind === "hurled" && !hasQuality(system?.qualityList ?? [], "BLS")) || Boolean(standardEffects.bounceMode);
 		return true;
@@ -1237,6 +1237,8 @@ async function attackCard(state) {
 			// An improvised weapon's damage boosts may double (Ferocious, p67).
 			improvised: Boolean(form.improvised),
 			gatling: has("GAT"),
+			// A two-round burst lands 2 hits at most (2RB; F-063).
+			...(has("2RB") ? { twoRound: true } : {}),
 			// Safe action: a critical failure can't make it explode, so the chamber explosion row isn't offered (p304; M151).
 			...(has("SAF") ? { safeAction: true } : {}),
 			shots: assembled.shots,

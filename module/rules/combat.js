@@ -712,7 +712,7 @@ export function assembleAttack({
 		error,
 		// Dependable and unreliable change what an error costs the opponent (p303–304).
 		errorCost: Math.max(0, 1 + (has("DEP") ? 1 : 0) - (has("UNR") ? 1 : 0)),
-		shots: shotsUsed({ action, trick, volleys, gatling: has("GAT") })
+		shots: shotsUsed({ action, trick, volleys, gatling: has("GAT"), twoRound: has("2RB") })
 	};
 }
 
@@ -735,11 +735,35 @@ export function coverFireInRange(feet, maxFeet) {
  * @param {object} input
  * @returns {number}
  */
-export function shotsUsed({ action = "standardAttack", trick = "none", volleys = 1, gatling = false }) {
+export function shotsUsed({ action = "standardAttack", trick = "none", volleys = 1, gatling = false, twoRound = false }) {
 	if (action === "autofire") return volleys * (gatling ? AUTOFIRE.gatlingShots : AUTOFIRE.shots);
 	if (action === "strafe") return volleys * ACTIONS.strafe.shots;
 	const base = ACTIONS[action]?.shots ?? 0;
+	// A two-round burst weapon's Burst spends 1 more round, not 2 (2RB, Bag Full of Guns: This Is My Gun p3; F-063).
+	if (trick === "burst" && twoRound) return base + ACTIONS.twoShotBurst.shots;
 	return base + (trick === "burst" || trick === "twoShotBurst" ? ACTIONS[trick].shots : 0);
+}
+
+/**
+ * The subdual damage a punishing weapon deals its shooter (PUN, Bag Full of Guns: This Is My Gun p3, Dragon's Fury p3;
+ * F-063): 4 less their Strength modifier a shot, never below 0. No armor or ability reduces it.
+ * @param {number} strengthModifier
+ * @param {number} shots
+ * @returns {number}
+ */
+export const punishingSubdual = (strengthModifier, shots) => Math.max(0, 4 - strengthModifier) * Math.max(0, shots);
+
+/**
+ * Whether a target stands inside a minimum range weapon's arming distance (MIN, Bag Full of Guns: This Is My Gun p3;
+ * F-063): its rounds arm only past the feet in brackets, so a closer target takes half damage, rounded down, at least 1.
+ * An unknown distance isn't counted.
+ * @param {number|null} feet To the target.
+ * @param {string} param The quality's brackets, e.g. "10 ft.".
+ * @returns {boolean}
+ */
+export function insideMinimumRange(feet, param) {
+	const minimum = Number.parseFloat(String(param ?? ""));
+	return Number.isFinite(minimum) && minimum > 0 && feet > 0 && feet < minimum;
 }
 
 /**
@@ -872,7 +896,7 @@ export function marginDamage(formula, margin, { perMargin = 0, doubleAt = 0, cor
  * @param {string|null} [input.finalFrom] What a final attack comes from.
  * @returns {number}
  */
-export function hitsFor({ margin, action = "standardAttack", trick = "none", volleys = 1, gatling = false, finalFrom = null, autofireStep = null }) {
+export function hitsFor({ margin, action = "standardAttack", trick = "none", volleys = 1, gatling = false, finalFrom = null, autofireStep = null, twoRound = false }) {
 	if (margin < 0) return 0;
 	if (action === "autofire") {
 		// Autofire Supremacy lands 1 more hit per 3 points instead (p182).
@@ -880,6 +904,8 @@ export function hitsFor({ margin, action = "standardAttack", trick = "none", vol
 		return Math.min(Math.max(1, volleys), 1 + Math.floor(margin / step));
 	}
 	if (action === "finalAttack" && finalFrom === "suppressiveFire" && gatling) return 1 + Math.floor(margin / AUTOFIRE.gatlingSpreadStep);
+	// A two-round burst can't land a third hit (2RB, Bag Full of Guns: This Is My Gun p3; F-063).
+	if (trick === "burst" && twoRound) return margin >= 5 ? 2 : 1;
 	if (trick === "burst") return margin >= 10 ? 3 : margin >= 5 ? 2 : 1;
 	if (trick === "twoShotBurst") return margin >= 5 ? 2 : 1;
 	return 1;
