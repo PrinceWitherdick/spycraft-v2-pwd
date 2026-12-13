@@ -122,21 +122,21 @@ export function checkTitle(skill, check) {
 }
 
 /**
- * A skill check's name with its attribute: "Skill / Check (Attr)".
+ * A skill check's name with its attribute: "Skill / Check (Attr)", or without one when none is given (F-051).
  * @param {string} skill
  * @param {string|null} check
- * @param {string} attribute
+ * @param {string} [attribute]
  * @returns {string}
  */
-export const checkLabel = (skill, check, attribute) => `${checkTitle(skill, check)} (${t(`spycraft.attributesAbbr.${attribute}`)})`;
+export const checkLabel = (skill, check, attribute) => (attribute ? `${checkTitle(skill, check)} (${t(`spycraft.attributesAbbr.${attribute}`)})` : checkTitle(skill, check));
 
 /**
- * A skill with its attribute: "Skill (Attr)".
+ * A skill with its attribute: "Skill (Attr)", or the skill alone when none is given (F-051).
  * @param {string} skill
- * @param {string} attribute
+ * @param {string} [attribute]
  * @returns {string}
  */
-export const skillLabel = (skill, attribute) => `${t(`spycraft.skills.${skill}`)} (${t(`spycraft.attributesAbbr.${attribute}`)})`;
+export const skillLabel = (skill, attribute) => (attribute ? `${t(`spycraft.skills.${skill}`)} (${t(`spycraft.attributesAbbr.${attribute}`)})` : t(`spycraft.skills.${skill}`));
 
 /**
  * @param {string} key

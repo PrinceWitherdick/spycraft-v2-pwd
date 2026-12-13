@@ -167,6 +167,10 @@ describe("m60-closing", () => {
 		await conflictAction("singleCheck", { id: chase.id });
 		const card = await newMessage(count, (message) => flagOf(message, "contest")?.kind === "mismatchedChase", "the contest card");
 		expect(flagOf(card, "contest").sides.map((entry) => entry.members[0].uuid)).toEqual([runner.uuid, rider.uuid]);
+		// Each side's check names its attribute, never a raw key (F-051).
+		expect(card.content).not.toContain("spycraft.attributesAbbr");
+		expect(card.content).not.toContain("undefined");
+		expectClean(await rendered(card), "the mismatched chase's card");
 		await conflictAction("quickSettle", { id: chase.id, winner: "a" });
 		expect((await until(chase.id, (entry) => entry.status === "ended", "the chase to end")).winner).toBe("a");
 	}, SLOW);
