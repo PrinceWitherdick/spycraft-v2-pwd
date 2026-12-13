@@ -8,6 +8,7 @@ import { rollSkillCheck } from "../../module/actions/check.js";
 import { raiseOpponentCount } from "../../module/actions/dramatic.js";
 import { cheatFate } from "../../module/actions/npc-play.js";
 import { endScene } from "../../module/actions/scene.js";
+import { newMission } from "../../module/actions/gear.js";
 import { cardOutcome } from "../../module/rules/check-card.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
@@ -200,5 +201,14 @@ describe("gc-dice", () => {
 			expect(Math.abs((icon.top + icon.bottom) / 2 - (text.top + text.bottom) / 2), `${name}'s label beside its icon`).toBeLessThan(1.5);
 		}
 		await closeGameControl(panel);
+	});
+
+	it("a new mission's Intel Phase starts as a standard scene (F-079)", async () => {
+		await setSetting("dramaticScene", true);
+		const caliber = setting("missionCaliber");
+		fillNext({ caliber });
+		await newMission();
+		await waitFor(() => setting("dramaticScene") === false, { message: "the dramatic scene ended" });
+		expect(currentMission().intelPhase, "the new mission's Intel Phase").toBe(true);
 	});
 });

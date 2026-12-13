@@ -8,6 +8,7 @@ import { sceneKindThisRound } from "../rules/team-marks.js";
 import { rollActionDice, rollerDice, spendGcDice } from "./action-dice.js";
 import { chooseOption } from "./check.js";
 import { coolCustomerScene } from "./cool-customer.js";
+import { MISSION_START_ORDER, registerMissionStart } from "./mission-steps.js";
 
 /**
  * Dramatic scenes (p426): the GC's dice explode on a 1 too, opponents'
@@ -191,4 +192,6 @@ async function noteDeath(effect, created) {
 export function registerDramatic() {
 	Hooks.on("createActiveEffect", (effect) => noteDeath(effect, true));
 	Hooks.on("deleteActiveEffect", (effect) => noteDeath(effect, false));
+	// A dramatic scene lasts its scene (p426): the new mission's Intel Phase starts standard (F-079).
+	registerMissionStart(endDramaticScene, { order: MISSION_START_ORDER.resets });
 }
