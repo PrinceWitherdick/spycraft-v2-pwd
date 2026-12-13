@@ -10,6 +10,7 @@
 import { placeArea } from "../../module/actions/area.js";
 import { rollAttack } from "../../module/actions/attack.js";
 import { refreshCombatant } from "../../module/actions/combat-actions.js";
+import { addStatus } from "../../module/actions/conditions.js";
 import { startGrapple } from "../../module/actions/grapple.js";
 import { conflictAction, getConflict, readRoll } from "../../module/actions/conflict.js";
 import { ConflictTracker } from "../../module/apps/ConflictTracker.js";
@@ -728,6 +729,19 @@ describe("queries", () => {
 		expect(cardState(result).attack.target?.uuid).toBe(agent.uuid);
 		expect((await playerLog()).dialogs[0]?.answered, "the player declined").toBe("no");
 		expect(agent.system.actionDice.value, "no die spent").toBe(6);
+		expect(messagesSince(before).some((message) => flagOf(message, "contest")), "no stand off").toBe(false);
+	});
+
+	playerTest("an unconscious agent's player isn't asked for a stand off, and the attack goes straight on (p340, p363; F-034)", async () => {
+		const { agent, npc, agentToken } = await battlefield("Hitman");
+		await addStatus(agent, "unconscious");
+		await waitFor(() => agent.system.conditionEffects?.noActions, { message: "unable to act" });
+		agentToken.setTarget(true, { releaseOthers: true });
+		const before = game.messages.size;
+		fillNext({});
+		const result = await rollAttack(npc, { weapon: null });
+		expect(cardState(result)?.attack, "the attack card").toBeTruthy();
+		expect((await playerLog()).dialogs, "nothing asked of the player").toEqual([]);
 		expect(messagesSince(before).some((message) => flagOf(message, "contest")), "no stand off").toBe(false);
 	});
 
