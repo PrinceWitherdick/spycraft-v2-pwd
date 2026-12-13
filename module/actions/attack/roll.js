@@ -935,7 +935,12 @@ async function attackRuled(state) {
 	const { increment, limit: reachLimit, step } = weaponRange(system, category, { thrown, strMod, effects, load, mph });
 	const incrementsTo = (distance) => (ranged && distance > 0 ? rangePenalty(distance, increment, step) : { penalty: 0, increments: 1 });
 	const reachRange = incrementsTo(feet);
-	if (ranged && outOfRange(reachRange.increments, increment, reachLimit)) warn("spycraft.attack.outOfRange");
+	// Past its maximum range a weapon can't be used effectively (p347): a player's attack is refused, and the GC, warned,
+	// may go ahead, as the map may be wrong (F-039), as with a maneuver out of reach.
+	if (ranged && outOfRange(reachRange.increments, increment, reachLimit)) {
+		warn("spycraft.attack.outOfRange");
+		if (!game.user.isGM) return { result: null };
+	}
 	// A telescopic sight's increments an aimed shot ignores (p321); its rule holds only when the shot is aimed.
 	const scoped = (range) => ({ ...range, penalty: scopedPenalty(range, effects.ignoredIncrements) });
 

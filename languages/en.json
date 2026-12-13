@@ -4837,7 +4837,7 @@
       "sneak": "Sneak attack dice",
       "sneakHint": "Against a flanked, helpless or vulnerable target, in melee or within 30 ft.",
       "trainedOnly": "{weapon} can't be used without its proficiency.",
-      "outOfRange": "The target is beyond the weapon's maximum range.",
+      "outOfRange": "The target is beyond the weapon's maximum range, where it can't be used effectively.",
       "hits": "Hits: {count}",
       "coverHit": "Missed only because of cover: the cover takes the hit",
       "coverTotalHit": "Behind total cover: the attack must get through the cover first, which takes the hit",

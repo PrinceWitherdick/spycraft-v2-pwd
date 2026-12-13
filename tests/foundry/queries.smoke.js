@@ -18,7 +18,7 @@ import { cardState } from "../../module/chat/check-card.js";
 import { postRequestCard } from "../../module/chat/request-card.js";
 import { cardOutcome } from "../../module/rules/check-card.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
-import { answerDialog, describe, dialogLog, expect, importFromPack, it, makeActor, messagesSince, stage, waitFor } from "./harness.js";
+import { answerDialog, describe, dialogLog, expect, giveItems, importFromPack, it, makeActor, messagesSince, stage, waitFor } from "./harness.js";
 import {
 	agentWithGear, clickCard, everyDie, fight, fillNext, flagOf, loc, newMessage, pause, PISTOL, RIFLE, setSetting, setting, SLOW, tokenOf, viewScene,
 	withDice
@@ -743,6 +743,20 @@ describe("queries", () => {
 		expect(cardState(result)?.attack, "the attack card").toBeTruthy();
 		expect((await playerLog()).dialogs, "nothing asked of the player").toEqual([]);
 		expect(messagesSince(before).some((message) => flagOf(message, "contest")), "no stand off").toBe(false);
+	});
+
+	playerTest("the player's attack past the weapon's maximum range is refused (p347; F-039)", async () => {
+		const { agent, npcToken } = await battlefield("Thug");
+		const [knife] = await giveItems(agent, "weapons", "Knife, throwing");
+		// 15 ft. × 4: 60 ft. at most. The Thug stands 75 ft. off.
+		await npcToken.document.update({ x: 2000 });
+		await waitFor(() => asPlayer((id) => canvas.tokens.get(id)?.document.x === 2000, npcToken.id), { message: "the player's canvas to see the move" });
+		expect(await playerTargets(npcToken)).toBe(1);
+		const before = game.messages.size;
+		const posted = await playerAttack(agent, knife);
+		expect(posted, "nothing rolled").toBe(null);
+		expect(messagesSince(before).some((message) => cardState(message)?.attack), "no attack card").toBe(false);
+		expect((await playerLog()).warnings, "told why").toContain(loc("spycraft.attack.outOfRange"));
 	});
 
 	playerTest("the player's Cover Fire makes the NPC save, and the GM applies suppressed", async () => {
