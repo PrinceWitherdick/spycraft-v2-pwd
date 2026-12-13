@@ -152,13 +152,13 @@ export const charactersOf = (side) => (side.actors ?? []).map(actorOf).filter((a
 export const knowersOf = (side) => knowersFrom(charactersOf(side), side.organization);
 
 /**
- * The computer a hack's Prey defends, which a back door is left in (p375):
- * the computer item the side defends with, else its organization's, else its
- * roller's, else one known by the side's name.
+ * The computer a hack's Prey defends, which a back door is left in and opens alone (p371, p375): the computer item the
+ * side defends with, else its roller's, else its organization's (a side with no character), else one known by the side's
+ * name. Each character's system stands apart from their organization's other members' (F-052).
  * @param {object} side
  * @returns {string}
  */
-export const systemKey = (side) => side.computer || legacySystemKey(side);
+export const systemKey = (side) => side.computer || side.roller || side.organization || `label:${side.label}`;
 
 /**
  * The key a hack's system went by before sides named their computer item, which back doors left then still use.

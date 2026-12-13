@@ -181,6 +181,26 @@ describe("intel", () => {
 		expect(setting("intel").effects[0].kind).toBe("backDoor");
 	}, SLOW);
 
+	// F-052: with no computer item named, each character's system is their own, not their organization's (p371, p375).
+	it("a back door opens only the system it was left in, not another of the same organization's (F-052)", async () => {
+		const hacker = await makeActor("agent");
+		const organization = await makeOrganization();
+		const boss = await makeActor("npc", { name: "Smoke boss", system: { organization: { id: organization.id } } });
+		const guard = await makeActor("npc", { name: "Smoke guard", system: { organization: { id: organization.id } } });
+		const hack = (target) => game.system.api.startConflict({ type: "hacking", name: "Smoke hack", sides: { a: { actors: [hacker.uuid] }, b: { actors: [target.uuid] } } });
+		const first = await hack(boss);
+		expect(getConflict(first.id).sides.b.organization, "the Prey's organization").toBe(organization.uuid);
+		await conflictAction("patch", { id: first.id, path: "setup.backDoor", value: 1 });
+		await conflictAction("end", { id: first.id, winner: "none" });
+		const door = await waitFor(() => setting("intel").effects.find((effect) => effect.kind === "backDoor"), { message: "the back door" });
+		expect(door.system, "keyed by the boss's own system").toBe(boss.uuid);
+
+		const other = await hack(guard);
+		expect(getConflict(other.id).setup.priorBackDoor ?? null, "no back door in the guard's system").toBeNull();
+		const again = await hack(boss);
+		expect(getConflict(again.id).setup.priorBackDoor, "the boss's back door still opens theirs").toBe(1);
+	}, SLOW);
+
 	it("Relocate hides a found Site's place, which a Transfer can find again", async () => {
 		const agent = await makeActor("agent");
 		const organization = await makeOrganization();
