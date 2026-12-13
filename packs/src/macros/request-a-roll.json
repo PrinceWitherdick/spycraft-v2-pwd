@@ -5,6 +5,7 @@
 	"type": "script",
 	"img": "icons/svg/dice-target.svg",
 	"scope": "global",
+	"author": "SpycraftMacros01",
 	"command": "game.system.api.openRollRequest();",
 	"folder": null,
 	"sort": 200000,

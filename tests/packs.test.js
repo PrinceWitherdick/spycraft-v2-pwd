@@ -634,6 +634,10 @@ describe("macros", () => {
 		}
 	});
 
+	it("name an author, which Foundry 13's server requires of a macro (F-005)", () => {
+		for (const macro of macros) expect(macro.author, macro.name).toMatch(/^[A-Za-z0-9]{16}$/);
+	});
+
 	it("keep the test macros in their own folder", () => {
 		const folder = documents.macros.find((doc) => doc._key.startsWith("!folders!"));
 		expect(folder).toMatchObject({ name: text("spycraft.testMacros.folder"), type: "Macro" });
