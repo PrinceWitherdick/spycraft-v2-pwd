@@ -1731,12 +1731,13 @@ async function checkOffers(state) {
 	const allowedAttributes = preselected?.attributes ?? untypedAttributes(skill, extraAttribute);
 	const choiceAttribute = allowedAttributes.includes(preselectAttribute) ? preselectAttribute : allowedAttributes[0];
 	// A check an agent aims at a targeted NPC reads its disposition (p459); villains have none.
-	const npc = actor.type === "agent" ? targetedNpc() : null;
+	// A check the GC asked for aims at no one, whoever the player has targeted since (F-075).
+	const npc = actor.type === "agent" && !request ? targetedNpc() : null;
 	const disposed = npc && !npc.system.dispositionImmune ? npc : null;
 	const grade = disposed?.system.dispositionToward(actor.id);
 	// Any character targeted: black and white, shifts a player character or villain took instead (p408, p460). The
 	// roller targeting themself aims the check at no one else.
-	const aimedAt = targetedActor();
+	const aimedAt = request ? null : targetedActor();
 	const other = aimedAt && aimedAt !== actor ? aimedAt : null;
 	// A check asked for by name that's made as another before anything is asked: a construct's healing (p449; M115).
 	if (!standIn && preselected && preselect === preselected.key) {
@@ -2364,7 +2365,7 @@ export async function rollKnowledgeCheck(actor, { request, fixed = null } = {}) 
 	const synergy = form.synergy || null;
 	// A Knowledge check about a targeted character reads their rules too (Plausible Deniability, p76).
 	const featRules = rollRules(actor, "knowledge", { ...ruleContext, synergy: synergy ?? "" },
-		{ ticked: tickedRules(form, featToggles), scope: "knowledge", target: targetedActor() });
+		{ ticked: tickedRules(form, featToggles), scope: "knowledge", target: request ? null : targetedActor() });
 	const interests = interestPlan(actor, form, { knowledge: true });
 	const assembled = assemble(synergy, form.unnamed, {
 		interest: interests.check,

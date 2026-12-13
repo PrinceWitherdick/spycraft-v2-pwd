@@ -9,6 +9,7 @@ import { adjustAgentDice, awardDie, missionThreatLevel, refundRollerDice, rollAc
 import { rollKnowledgeCheck, rollQuickCheck, rollSkillCheck } from "../../module/actions/check.js";
 import { promptSave, rollSave } from "../../module/actions/save.js";
 import { cardOutcome } from "../../module/rules/check-card.js";
+import { postRequestCard, rollRequested } from "../../module/chat/request-card.js";
 import { answerDialog, describe, dialogLog, expect, giveItems, it, lastCard, makeActor, renderSheet, sceneWithTokens, waitFor } from "./harness.js";
 import { RIFLE, agentWithGear, change, click, closeGameControl, fillNext, flagOf, loc, openGameControl, pause, releaseTargets, rendered, setSetting, setting, warnedBy, withDice } from "./helpers.js";
 import { expectClean } from "./sheet-checks.js";
@@ -777,5 +778,25 @@ describe("rolls", () => {
 		expect(game.messages.size).toBe(count);
 		expect(app.rendered, "the window stays open").toBe(true);
 		await app.close({ animate: false });
+	});
+	it("a check the GC asked for aims at no one, whoever the roller has targeted (F-075)", async () => {
+		const agent = await makeActor("agent", { name: "Smoke Requested" });
+		const villain = await makeActor("npc", { name: "Smoke Mastermind", system: { qualities: [{ key: "mastermind", rank: 1, choice: "" }] } });
+		await sceneWithTokens([agent, villain]);
+		const token = await waitFor(() => canvas.tokens.placeables.find((entry) => entry.document.actorId === villain.id), { message: "the villain's token" });
+		token.setTarget(true, { releaseOthers: true });
+		try {
+			const request = await postRequestCard({
+				kind: "skill", skill: "notice", check: null, attribute: "wis", dc: 15, hideDc: false, threat: 0, error: 0, modifier: 0,
+				mode: "", participants: [{ actor: agent.uuid, name: agent.name }]
+			}, { popup: false });
+			fillNext({});
+			const card = await rollRequested(request, agent.uuid);
+			expect(card, "the requested roll").toBeTruthy();
+			expect(card.content).not.toContain(villain.name);
+			expect(flagOf(card, "check")?.villain ?? null, "no mastermind rules").toBeNull();
+		} finally {
+			releaseTargets();
+		}
 	});
 });
