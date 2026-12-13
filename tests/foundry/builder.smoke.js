@@ -732,6 +732,28 @@ async function soldierAt(levels) {
 }
 
 describe("level mode", () => {
+	it("takes a Level 0 agent to Career Level 1 in the level window, with Level 1's choices to make (p29, p100; F-011)", async () => {
+		const { actor, soldier } = await soldierAt(0);
+		expect(actor.system.careerLevel).toBe(0);
+		const sheet = await sheetOn(actor, "career");
+		expect(sheet.element.querySelectorAll("[data-action=gainLevel]"), "no bare Gain a level beside Level up").toHaveLength(0);
+		const button = find(sheet, "[data-action=levelUp]");
+		expect(button.disabled).toBe(false);
+		button.click();
+		const builder = await levelWindowOf(actor);
+		expect(builder.preview.system.careerLevel).toBe(1);
+		expect(builder.draft.system.advancement.map((entry) => entry.class), "the held class taken").toEqual([soldier.id]);
+		// Level 1's vitality is the die's top face, so nothing is rolled (p30), but its skill points (×4), focuses and
+		// feat are the player's to choose before the level is taken.
+		expect(levelBlocking(builder)).not.toContain("spycraft.builder.issues.vitalityMissing");
+		expect(builder.steps).toContain("skills");
+		expect(builder.steps).toContain("feats");
+		const skillsStep = builder.levelStatus().steps.skills;
+		expect(skillsStep.issues.length, "unspent points or focuses named").toBeGreaterThan(0);
+		await builder.close();
+		expect(actor.system.careerLevel, "nothing written until the window finishes").toBe(0);
+	});
+
 	it("levels an agent up from the Career tab, one choice at a time (p15, p29)", async () => {
 		const { actor, soldier } = await soldierAt(1);
 		expect(AgentBuilder.levelRefusal(actor)).toBe(null);

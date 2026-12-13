@@ -3,7 +3,7 @@ import { fillCreation } from "../../actions/archetypes.js";
 import { archetypeByKey } from "../../archetypes/index.js";
 import { rollVitality } from "../../actions/campaign-play.js";
 import { askText } from "../../actions/check.js";
-import { t } from "../../i18n.js";
+import { t, warn } from "../../i18n.js";
 import { namedFeatOption } from "../../rules/agent.js";
 import { toggleChip } from "../../rules/catalog.js";
 import { tierRules } from "../../rules/classes.js";
@@ -202,6 +202,8 @@ export async function onRollLevelVitality() {
 	const count = this.draft.system.advancement.length;
 	const item = this.draft.items.find((entry) => entry._id === this.draft.system.advancement.at(-1)?.class);
 	if (!item) return;
+	// Once for a player (p61; F-014).
+	if (this.draft.system.advancement[count - 1].vitality && !game.user.isGM) return warn("spycraft.agent.vitalityRolledOnce");
 	const vitality = await rollVitality(this.actor, item, count);
 	await kit.change((draft) => {
 		draft.system.advancement[count - 1].vitality = vitality;

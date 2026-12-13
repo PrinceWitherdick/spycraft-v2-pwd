@@ -604,7 +604,7 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 		// The homeland (p100, p125; M126): the region a listener's Communication check reads (module/actions/talk.js), and
 		// a Cultures focus the agent must hold.
 		this.region = homeRegionOf(this.homeRegion, this.skills?.cultures?.focuses);
-		const homeland = homelandWarning(this.homeRegion, this.skills?.cultures?.focuses);
+		const homeland = homelandWarning(this.homeRegion, this.skills?.cultures?.focuses, this.careerLevel);
 		if (homeland) this.warnings.push(homeland);
 		// Secret Weapon's gear feats are for one melee or hurled weapon type (p80; M126).
 		if (this.featEffects?.secretWeapon) {

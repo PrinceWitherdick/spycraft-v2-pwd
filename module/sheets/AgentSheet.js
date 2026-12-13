@@ -389,9 +389,9 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 			hasAbilities: classes.some((cls) => cls.abilities.length),
 			levels,
 			levelUp,
-			// One way to gain a level: the builder's Level up in the Career Levels heading, or, before the first
-			// Career Level or when the builder can't offer one, each class's own Gain a level.
-			gainLevel: !levelUp || !levels.length,
+			// One way to gain a level: the builder's Level up, Level 0's first Career Level included (F-011), or,
+			// when the builder can't offer one, each class's own Gain a level.
+			gainLevel: !levelUp,
 			talent,
 			specialty,
 			origins: [
@@ -1337,7 +1337,10 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 			classOptions: row.missing ? [{ value: row.classId, label: t("spycraft.agent.missingClass") }, ...classOptions] : classOptions,
 			attributeOptions,
 			vitalityLabel: row.vitality === null ? "—" : `+${row.vitality}`,
-			canRoll: !row.first && !row.missing
+			// Each level's vitality is rolled once, as it's gained (p61): a player rolls a level not rolled yet, and only
+			// the GC rolls again or types a number (F-019).
+			canRoll: !row.first && !row.missing && (game.user.isGM || !row.roll),
+			canType: game.user.isGM
 		}));
 	}
 
@@ -1545,12 +1548,13 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 		await this.actor.update(Object.fromEntries(Object.entries(bought).map(([key, perLevel]) => [`system.skills.${key}.bought`, perLevel])));
 	}
 
-	/** Roll (or re-roll) one level's vitality die. */
+	/** Roll one level's vitality die; rolling it again is the GC's (p61; F-019). */
 	static async #onRollVitality(_event, target) {
 		const index = Number(target.dataset.index);
 		const advancement = foundry.utils.deepClone(this.actor.system._source.advancement);
 		const item = this.actor.items.get(advancement[index]?.class);
 		if (!item) return;
+		if (advancement[index].vitality && !game.user.isGM) return warn("spycraft.agent.vitalityRolledOnce");
 		advancement[index].vitality = await rollVitality(this.actor, item, index + 1);
 		await this.#setAdvancement(advancement);
 	}

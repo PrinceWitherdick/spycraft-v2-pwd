@@ -94,12 +94,21 @@ describe("agent", () => {
 		expect(find(sheet, ".spycraft-header__type").innerText).toContain(`${loc("spycraft.agent.careerLevel")} 0`);
 	});
 
+	it("a Level 0 agent with a home region owes no homeland Cultures focus yet (p29, p100; F-010)", async () => {
+		const actor = await agent();
+		await actor.update({ "system.homeRegion": "oceania" });
+		expect(actor.system.careerLevel).toBe(0);
+		const keys = actor.system.warnings.map((warning) => warning.key);
+		expect(keys, "no homeland warning at Level 0").not.toContain("spycraft.warnings.homeland");
+	});
+
 	it("takes a first Career Level from the Career tab", async () => {
 		const actor = await agent();
 		const [soldier] = await giveItems(actor, "classes", "Soldier");
 		const sheet = await renderSheet(actor);
 		await openTab(sheet, "career");
-		await redraw(sheet, () => find(sheet, `[data-item-id="${soldier.id}"] [data-action=gainLevel]`).click());
+		// As the level window commits it (F-011: Level 0's Level up opens the window; builder.smoke.js covers it).
+		await redraw(sheet, () => actor.update({ "system.advancement": [{ class: soldier.id, vitality: 0, attribute: "" }] }));
 		const system = actor.system;
 		expect(system.careerLevel).toBe(1);
 		// Soldier 1 (p51): BAB +1, Fort +1, Ref +0, Will +2, Init +2; maximum vitality d12 + Con.
@@ -119,15 +128,16 @@ describe("agent", () => {
 		await checkSheet(actor);
 	});
 
-	it("offers one way to gain a level: a class's Gain a level first, then Level up in the Career band", async () => {
+	it("offers one way to gain a level: Level up in the Career band, from Level 0 too (F-011)", async () => {
 		const actor = await agent();
 		const [soldier] = await giveItems(actor, "classes", "Soldier");
 		const sheet = await renderSheet(actor);
 		await openTab(sheet, "career");
-		expect(sheet.element.querySelectorAll("[data-action=levelUp]"), "no Level up before the first Career Level").toHaveLength(0);
-		await redraw(sheet, () => find(sheet, `[data-item-id="${soldier.id}"] [data-action=gainLevel]`).click());
+		expect(sheet.element.querySelectorAll("[data-action=levelUp]"), "Level up before the first Career Level").toHaveLength(1);
+		expect(sheet.element.querySelectorAll("[data-action=gainLevel]"), "and no bare Gain a level").toHaveLength(0);
+		await redraw(sheet, () => actor.update({ "system.advancement": [{ class: soldier.id, vitality: 0, attribute: "" }] }));
 		expect(actor.system.careerLevel).toBe(1);
-		expect(sheet.element.querySelectorAll("[data-action=gainLevel]"), "Gain a level gone once Level up stands").toHaveLength(0);
+		expect(sheet.element.querySelectorAll("[data-action=gainLevel]"), "Gain a level gone while Level up stands").toHaveLength(0);
 		expect(sheet.element.querySelectorAll("[data-action=levelUp]")).toHaveLength(1);
 		const levelUp = find(sheet, ".tab[data-tab=career] [data-action=levelUp]");
 		expect(levelUp.closest(".spycraft-file-career__band"), "Level up in the Career band").toBeTruthy();
@@ -142,8 +152,8 @@ describe("agent", () => {
 		await openTab(sheet, "career");
 		const seen = [];
 		for (let level = 1; level <= 4; level++) {
-			// The first from the class's Gain a level; the rest straight onto the record, as the builder's Level up commits them.
-			if (level === 1) await redraw(sheet, () => find(sheet, `[data-item-id="${soldier.id}"] [data-action=gainLevel]`).click());
+			// Each straight onto the record, as the builder's Level up commits them.
+			if (level === 1) await redraw(sheet, () => actor.update({ "system.advancement": [{ class: soldier.id, vitality: 0, attribute: "" }] }));
 			else await redraw(sheet, () => actor.update({ "system.advancement": [...actor.system._source.advancement, { class: soldier.id, vitality: 6, attribute: "" }] }));
 			const system = actor.system;
 			expect(system.careerLevel).toBe(level);
@@ -1558,4 +1568,37 @@ describe("agent", () => {
 		}
 	});
 
+	it("a player rolls a level's vitality once; rolling again or typing it is the GC's (p61; F-019)", async () => {
+		const { asPlayer, givePlayer } = await import("./player.js");
+		const actor = await agent();
+		const [soldier] = await giveItems(actor, "classes", "Soldier");
+		await actor.update({ "system.advancement": [{ class: soldier.id, vitality: 0, attribute: "" }, { class: soldier.id, vitality: 0, attribute: "" }] });
+		await givePlayer(actor);
+		const press = (id) => asPlayer(async (actorId) => {
+			const { renderSheet: render, waitFor: wait } = await import(`/systems/${game.system.id}/tests/foundry/dom.js`);
+			const sheet = await render(game.actors.get(actorId));
+			sheet.changeTab("career", "primary");
+			await wait(() => sheet.element.querySelector(".tab[data-tab=career].active"), { message: "the Career tab" });
+			const seen = {
+				button: Boolean(sheet.element.querySelector("[data-action=rollVitality][data-index='1']")),
+				field: Boolean(sheet.element.querySelector("input[type=number][name='system.advancement.1.vitality']"))
+			};
+			sheet.element.querySelector("[data-action=rollVitality][data-index='1']")?.click();
+			await sheet.close({ animate: false });
+			return seen;
+		}, id);
+		const first = await press(actor.id);
+		expect(first.button, "a roll not made yet is offered").toBe(true);
+		expect(first.field, "no number field for a player").toBe(false);
+		await waitFor(() => actor.system._source.advancement[1].vitality > 0, { message: "Level 2 rolled" });
+		const rolled = actor.system._source.advancement[1].vitality;
+		const again = await press(actor.id);
+		expect(again.button, "no second roll for the player").toBe(false);
+		expect(actor.system._source.advancement[1].vitality, "the roll stands").toBe(rolled);
+		// The GC still may.
+		const sheet = await renderSheet(actor);
+		await openTab(sheet, "career");
+		expect(sheet.element.querySelector("[data-action=rollVitality][data-index='1']"), "the GC's re-roll").toBeTruthy();
+		expect(sheet.element.querySelector("input[type=number][name='system.advancement.1.vitality']"), "the GC's field").toBeTruthy();
+	});
 });
