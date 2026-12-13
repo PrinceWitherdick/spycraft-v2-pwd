@@ -487,6 +487,28 @@ describe("rolls", () => {
 		await app.close({ animate: false });
 	}, { timeout: 30_000 });
 
+	// F-050: the odds hold to the result cap. Untrained, cap 15, against DC 16: only a threat (a natural 20) lifts the cap
+	// to reach it (p90, p98), whatever the bonus; taken 20, the cap still holds (p100).
+	it("the roll dialog's odds hold to the result cap (F-050)", async () => {
+		releaseTargets();
+		const actor = await roller();
+		expect(actor.system.skills.acrobatics.ranks, "untrained").toBe(0);
+		expect(actor.system.skills.acrobatics.resultCap, "the untrained cap").toBe(15);
+		const seen = {};
+		answerDialog((_dialog, element) => {
+			const read = () => element.querySelector(".spycraft-check-dialog__odds")?.textContent ?? "";
+			change(element.querySelector("[name=dc]"), "16");
+			seen.rolled = read();
+			change(element.querySelector("[name=take]"), "20");
+			seen.taken = read();
+			change(element.querySelector("[name=take]"), "0");
+		});
+		// Balance can be taken 20 (p108).
+		await withDice([[11, 20]], () => rollSkillCheck(actor, "acrobatics", { check: "balance" }));
+		expect(seen.rolled).toBe(loc("spycraft.check.readout.odds", { chance: 5, dc: 16 }));
+		expect(seen.taken).toBe(loc("spycraft.check.readout.short", { dc: 16 }));
+	}, { timeout: 30_000 });
+
 	// M184: the dialog as a quick roll. The Advanced fold's count, its opening by itself and as the player left it, and the
 	// read-out's formula and odds as the dialog changes.
 	it("the roll dialog's Advanced fold and read-out (M184)", async () => {

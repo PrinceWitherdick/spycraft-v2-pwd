@@ -993,7 +993,9 @@ function wireCheckDialog(actor, skill, parts, extraTags, { roller, request = nul
 				const made = previewOf();
 				fillReadout(root, {
 					take: Number(field("take")?.value) || 0, bonus: made ? made.bonus + modifier : null,
-					modifiers: [...(made?.modifiers ?? []), ...named], dc: parseDc(field("dc")?.value)
+					modifiers: [...(made?.modifiers ?? []), ...named], dc: parseDc(field("dc")?.value),
+					// The odds hold to the result cap, as the roll does (p90; F-050).
+					cap: made?.cap ?? null, threat: made?.threat ?? 20
 				});
 			}
 			fold.refresh();
@@ -1671,7 +1673,8 @@ export async function rollQuickCheck(actor, {
  *   interestPlan reads them.
  * @param {number} [options.shared=0] The Interests the targeted NPC shares.
  * @param {boolean} [options.quiet=false] Warn of nothing, as a read-out worked out on every change mustn't.
- * @returns {{bonus: number, ranks: number, modifiers: object[]}} The modifiers are the assembled check's.
+ * @returns {{bonus: number, ranks: number, modifiers: object[], cap: number|null, threat: number}} The modifiers, result cap
+ *   and threat range are the assembled check's.
  */
 export function previewCheck(actor, skill, checkKey, attribute, options = {}) {
 	const row = checkKey ? findCheck(skill, checkKey) : null;
@@ -1685,7 +1688,7 @@ export function previewCheck(actor, skill, checkKey, attribute, options = {}) {
 	const interest = interests ? interestPlan(actor, interests, { shared, tags: checkTags, quiet }).check : 0;
 	const typed = interest ? { ...options.typed, interest } : options.typed;
 	const assembled = defaultCheck(actor, skill, row, attribute, { ...options, featRules, modifiers, ...(typed ? { typed } : {}) });
-	return { bonus: assembled.bonus, ranks: actor.system.skills[skill].ranks, modifiers: assembled.modifiers };
+	return { bonus: assembled.bonus, ranks: actor.system.skills[skill].ranks, modifiers: assembled.modifiers, cap: assembled.cap ?? null, threat: assembled.threat ?? 20 };
 }
 
 /**

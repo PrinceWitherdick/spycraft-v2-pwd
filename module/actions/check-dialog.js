@@ -8,8 +8,7 @@
 import { modifierLabel } from "../chat/check-card.js";
 import { screenWidth } from "../dialogs.js";
 import { signed, t } from "../i18n.js";
-import { offStandard, readoutFormula, takeOutcome } from "../rules/check-readout.js";
-import { chanceOfSuccess } from "../rules/core-tables.js";
+import { checkChance, offStandard, readoutFormula, takeOutcome } from "../rules/check-readout.js";
 import { modifierGuide } from "../rules/modifier-guide.js";
 import { SETTINGS, safeSetting, setSetting } from "../settings.js";
 
@@ -244,8 +243,10 @@ export function wireModifierGuide(root, dialog) {
  * @param {number|null} [input.chance] The chance in percent, when the caller works it out (an attack's, hitChance);
  *   else Table 7.1's.
  * @param {string} [input.note=""] Words that stand in for the odds, when they'd mislead (an attack's other action, M209).
+ * @param {number|null} [input.cap=null] A skill check's result cap, which the odds hold to unless a threat lifts it (F-050).
+ * @param {number} [input.threat=20] The lowest natural roll in its threat range.
  */
-export function fillReadout(root, { take = 0, bonus, modifiers = [], dc = null, against = "dc", chance = null, note = "" }) {
+export function fillReadout(root, { take = 0, bonus, modifiers = [], dc = null, against = "dc", chance = null, note = "", cap = null, threat = 20 }) {
 	const formula = root.querySelector(".spycraft-check-dialog__formula");
 	if (formula) formula.textContent = readoutFormula({ take, bonus });
 	const breakdown = root.querySelector(".spycraft-check-dialog__breakdown");
@@ -267,9 +268,9 @@ export function fillReadout(root, { take = 0, bonus, modifiers = [], dc = null, 
 		odds.textContent = "";
 		return;
 	}
-	const taken = takeOutcome({ take, bonus, dc });
+	const taken = takeOutcome({ take, bonus, dc, cap });
 	odds.textContent = taken ? t(`spycraft.check.readout.${taken}`, { dc })
-		: t(against === "defense" ? "spycraft.check.readout.oddsDefense" : "spycraft.check.readout.odds", { chance: chance ?? chanceOfSuccess(dc, bonus), dc });
+		: t(against === "defense" ? "spycraft.check.readout.oddsDefense" : "spycraft.check.readout.odds", { chance: chance ?? checkChance({ dc, bonus, cap, threat }), dc });
 }
 
 /**
