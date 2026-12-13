@@ -7620,7 +7620,8 @@
         "hours": "{count} hour(s)",
         "minutes": "{count} minute(s)",
         "rounds": "{count} round(s)",
-        "seconds": "{count} second(s)"
+        "seconds": "{count} second(s)",
+        "pair": "{first}, {second}"
       },
       "info": {
         "distance": "Distance: {feet} ft. ({per} ft. per point of Lead).",
@@ -8180,6 +8181,7 @@
       },
       "noComputer": "No computer",
       "barred": "The Prey held out last time, so this Predator can't try again this mission. The GC can lift the bar in the Intel window.",
+      "barredPublicity": "This Predator's last manhunt was called off for its publicity, so they can't hunt anyone again this mission (p384). The GC can lift the bar in the Intel window.",
       "throughAccessPoint": "Hacking from an Access Point's terminal: Internal Access for up to {hours} hour(s).",
       "accessPointOver": "The Access Point's hours are up. The hack goes on with External Access, from the hacker's own computer.",
       "turnedOut": "{name} was turned by a Conspiracy this mission and stays out of the chase.",
@@ -8373,7 +8375,8 @@
         "onScene": "on the scene",
         "toldPrey": "{name} learns they're being hunted.",
         "leadNow": "The Lead stands at {lead}.",
-        "nextDue": "Next round due: {time}",
+        "nextDue": "Next round due in {time} on the game clock",
+        "nextDueNow": "Next round due now on the game clock",
         "gcNote": "Note: {note}",
         "quietLine": "The Prey doesn't know yet: you play their side, and only you see the cards.",
         "leadFollows": "The Lead follows the setup until round 1 is revealed.",
@@ -16144,7 +16147,7 @@
     },
     "conflictEndings": {
       "surpriseTitle": "Caught",
-      "surprise": "{names} get a half-action surprise round in the next fight this scene.",
+      "surprise": "A half-action surprise round in the next fight this scene, for {names}.",
       "adjacent": "The leaders come to a halt adjacent to each other. Everyone else starts at Table 5.1's encounter distance (p323).",
       "trapped": "{name} can't move: it's broken, or trapped by the Predator or the terrain.",
       "impactTitle": "A parting Impact",
@@ -16193,15 +16196,15 @@
       "ambushMastermind": "Quick, on the mastermind",
       "ambushSpecial": "Slow, on another special NPC",
       "setAmbush": {
-        "quick": "{names} get a quick ambush on the organization's mastermind. The GC sets where.",
-        "slow": "{names} get a slow ambush on one of the organization's special NPCs. The GC sets who and where."
+        "quick": "A quick ambush on the organization's mastermind, for {names}. The GC sets where.",
+        "slow": "A slow ambush on one of the organization's special NPCs, for {names}. The GC sets who and where."
       },
       "legalAsk": "Does {name} have legal protection, so it may take legal action?",
       "eject": "{name} is thrown out of the organization.",
       "legalAction": "Legal action: {name} loses {cost}.",
       "stringAlong": "{name} strings the infiltrator along. The conflict goes on at Lead {lead}, with +{error} error range on the infiltrator's checks and {dice} more dice for {name}'s defence.",
-      "slowAmbush": "{names} get a slow ambush on the infiltrator, with {dice} free action dice for that encounter. The GC spends them there.",
-      "moveIn": "{names} move in on the Prey, with a slow ambush's edge.",
+      "slowAmbush": "A slow ambush on the infiltrator, for {names}, with {dice} free action dice for that encounter. The GC spends them there.",
+      "moveIn": "Moving in on the Prey, with a slow ambush's edge: {names}.",
       "keepTabs": "{name} keeps tabs on the Prey. The Lead goes back to {lead}, and the hunt goes on the next day.",
       "forget": "{name} loses the memory of 1 event of up to {hours} hours, for good.",
       "compel": "{name} performs 1 act as if persuaded at a penalty of up to {penalty}. It can't be one that would expose them.",

@@ -134,6 +134,9 @@ export const CONFLICT_TYPES = Object.freeze({
 /** The conflict types' keys. */
 export const CONFLICT_KEYS = Object.freeze(Object.keys(CONFLICT_TYPES));
 
+/** The conflicts whose Shred or Fade can touch a cover identity, where the side's cover Power Ratings matter (p372, p379, p387). */
+export const COVER_TYPES = Object.freeze(["brainwashing", "infiltration", "manhunt"]);
+
 /** Every Advantage any conflict offers. */
 export const ADVANTAGES = Object.freeze([...new Set(Object.values(CONFLICT_TYPES).flatMap((type) => type.advantages))].sort());
 
@@ -1020,14 +1023,31 @@ export function involvement(conflict, role, seconds) {
 	return { seconds: Math.min(part, length), whole: part >= length };
 }
 
+/** Each unit splitDuration may give a fraction of, in seconds. */
+const UNIT_SECONDS = Object.freeze({ hours: HOUR, minutes: MINUTE });
+
 /**
- * A length in seconds as a localization key and its data.
+ * A length in seconds as a localization key and its data. One that isn't a whole number of its largest unit reads as
+ * the whole units and the rest, "45 minutes, 48 seconds", never "45.8 minutes" (F-046).
  * @param {number} seconds
- * @returns {{key: string, data: {count: number}}}
+ * @returns {{key: string, data: object}} `data.count`, or `first` and `second` as messages of their own.
  */
 export function durationMessage(seconds) {
-	const { count, unit } = splitDuration(seconds);
-	return { key: `spycraft.conflict.durations.${unit}`, data: { count } };
+	const whole = Math.max(0, Math.round(Number(seconds) || 0));
+	const split = splitDuration(whole);
+	// Past an hour, the hours and then the minutes: "2 hours, 5 minutes", not "125 minutes" (F-046).
+	const { count, unit } = split.unit === "minutes" && whole >= HOUR && whole < DAY ? { count: whole / HOUR, unit: "hours" } : split;
+	const size = UNIT_SECONDS[unit];
+	if (Number.isInteger(count) || !size) return { key: `spycraft.conflict.durations.${unit}`, data: { count } };
+	const units = Math.floor(whole / size);
+	const rest = whole - units * size;
+	return {
+		key: "spycraft.conflict.durations.pair",
+		data: {
+			first: { key: `spycraft.conflict.durations.${unit}`, data: { count: units } },
+			second: rest < MINUTE ? { key: "spycraft.conflict.durations.seconds", data: { count: rest } } : durationMessage(rest)
+		}
+	};
 }
 
 // ---------- Strategies ----------

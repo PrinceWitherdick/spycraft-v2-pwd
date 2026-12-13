@@ -2,15 +2,23 @@
  * Small text helpers shared by the sheets, apps and chat cards.
  */
 
+import { settlePlurals } from "./plurals.js";
 import { withoutTables } from "./rules/book-tables.js";
 
 /**
- * A localized string, formatted when there's data.
+ * A localized string, formatted when there's data. Its "word(s)" plurals are settled by the numbers it's filled with
+ * (module/plurals.js; F-046).
  * @param {string} key  Full key, e.g. "spycraft.check.boost".
  * @param {object} [data]
  * @returns {string}
  */
-export const t = (key, data) => (data ? game.i18n.format(key, data) : game.i18n.localize(key));
+export const t = (key, data) => {
+	if (!data) return game.i18n.localize(key);
+	const template = game.i18n.localize(key);
+	if (!template.includes("(s)")) return game.i18n.format(key, data);
+	// As core's format fills a string in.
+	return settlePlurals(template, data).replace(/\{[^}]+\}/g, (part) => data[part.slice(1, -1)]);
+};
 
 /**
  * Options for a select from a list of keys, each labelled under a localization prefix.

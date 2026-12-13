@@ -280,6 +280,10 @@ describe("round lengths", () => {
 
 	it("words a length as its unit's key", () => {
 		expect(durationMessage(1800)).toEqual({ key: "spycraft.conflict.durations.minutes", data: { count: 30 } });
+		// Never a fraction of a unit: whole units and the rest (F-046).
+		const minutes = (count) => ({ key: "spycraft.conflict.durations.minutes", data: { count } });
+		expect(durationMessage(2748)).toEqual({ key: "spycraft.conflict.durations.pair", data: { first: minutes(45), second: { key: "spycraft.conflict.durations.seconds", data: { count: 48 } } } });
+		expect(durationMessage(125 * 60)).toEqual({ key: "spycraft.conflict.durations.pair", data: { first: { key: "spycraft.conflict.durations.hours", data: { count: 2 } }, second: minutes(5) } });
 	});
 });
 

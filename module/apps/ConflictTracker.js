@@ -55,6 +55,7 @@ import {
 	CHASE_DISTANCE,
 	CHASE_MODES,
 	CONFLICT_TYPES,
+	COVER_TYPES,
 	INTERROGATION_MODIFIERS,
 	incentivesOf,
 	moneyIncentiveBonus,
@@ -74,7 +75,6 @@ import {
 import { activeHand, callToAction, handOrder, involvementFacts, stageActions, stageOf, stepStrip } from "../rules/conflict-view.js";
 import { raidPending } from "../rules/conflict-scenes.js";
 import { CONFLICT_HOOK, SETTINGS, getSetting, safeSetting } from "../settings.js";
-import { clockAt } from "../actions/class-play.js";
 import { documentOf as getActor } from "../actions/vehicle-feats.js";
 import { aboardOf } from "../actions/vehicles.js";
 import { SYSTEM_ID, packId, templatePath } from "../system-id.js";
@@ -101,9 +101,6 @@ const GUIDE_PAGES = Object.freeze({
 
 /** Conflicts whose sides' organizations matter: their Strategies or the Prey's Security ask for Ratings. */
 const ORG_TYPES = Object.freeze(["infiltration", "manhunt", "seduction"]);
-
-/** Conflicts where cover identities can be shredded or faded (p372, p379, p387). */
-const COVER_TYPES = Object.freeze(["brainwashing", "infiltration", "manhunt"]);
 
 /**
  * The combat a chase or hack runs alongside (p367, p373), for the setup.
@@ -744,9 +741,12 @@ export class ConflictTracker extends SingletonApp {
 		const facts = this.#infoLines(conflict);
 		if (conflict.combat) facts.push(t("spycraft.conflict.info.combat"));
 		// A slow conflict's next round on the game clock, and the GC's own note (M161 item 5).
+		// As the time left on the game clock, not a calendar date, which a world with no calendar shows as year 0 (F-046).
 		const due = nextRoundDue(conflict);
-		const clock = due == null ? "" : clockAt(due);
-		if (clock) facts.push(t("spycraft.conflict.starting.nextDue", { time: clock }));
+		if (due != null) {
+			const left = due - (game.time?.worldTime ?? 0);
+			facts.push(left > 0 ? t("spycraft.conflict.starting.nextDue", { time: durationLabel(left) }) : t("spycraft.conflict.starting.nextDueNow"));
+		}
 		if (isGM && conflict.note) facts.push(t("spycraft.conflict.starting.gcNote", { note: conflict.note }));
 		if (isGM && inTheDark(conflict, otherSide(conflict.predator))) facts.push(t("spycraft.conflict.starting.quietLine"));
 		// The Lead follows the setup until the first reveal (M161 item 2).
@@ -1099,7 +1099,8 @@ export class ConflictTracker extends SingletonApp {
 					index, label: skillLabel(skill, attribute)
 				}))
 				: [],
-			covers: (side.covers ?? []).join(", "),
+			// Only where Shred or Fade can touch a cover (F-046), as the drawer's field.
+			covers: COVER_TYPES.includes(conflict.type) ? (side.covers ?? []).join(", ") : "",
 			helpers,
 			splintered: splintered(conflict, key),
 			reserve: side.reserve ? t("spycraft.conflict.reserveLeft", { count: side.reserve }) : "",

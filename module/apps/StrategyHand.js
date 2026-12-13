@@ -1,7 +1,7 @@
 import { buildConflict } from "../actions/conflict.js";
 import { keyOptions, signed, t } from "../i18n.js";
 import { followBookText } from "../importer/book-text.js";
-import { CONFLICT_KEYS } from "../rules/conflicts.js";
+import { CONFLICT_KEYS, COVER_TYPES } from "../rules/conflicts.js";
 import { handOrder } from "../rules/conflict-view.js";
 import { PRACTICE_ROLES, practiceSides } from "../rules/conflict-record.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
@@ -97,7 +97,8 @@ export class StrategyHand extends HandlebarsApplicationMixin(ApplicationV2) {
 			cards: shown,
 			count: t("spycraft.conflict.practice.count", { open: cards.filter((card) => !card.blocked).length, total: cards.length }),
 			computer: conflict.sides[key].computer ? fromUuidSync(conflict.sides[key].computer)?.name ?? "" : "",
-			covers: (conflict.sides[key].covers ?? []).join(", ")
+			// Only where Shred or Fade can touch a cover (F-046).
+			covers: COVER_TYPES.includes(type) ? (conflict.sides[key].covers ?? []).join(", ") : ""
 		});
 		return context;
 	}

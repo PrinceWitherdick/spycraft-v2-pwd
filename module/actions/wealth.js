@@ -72,7 +72,7 @@ export async function liquidateAgentWealth(actor) {
 		return null;
 	}
 	const wealth = actor.system._source.wealth;
-	const form = await formDialog("liquidate", { statOptions, stat: statOptions[0].value, liquidated: wealth.liquidated, financier: cashInBonus(actor) },
+	const form = await formDialog("liquidate", { statOptions, stat: statOptions[0].value, liquidated: wealth.liquidated ? t("spycraft.liquidate.already", { count: wealth.liquidated }) : "", financier: cashInBonus(actor) },
 		t("spycraft.liquidate.title", { name: actor.name }), { label: t("spycraft.liquidate.confirm"), icon: ICON, okIcon: ICON });
 	if (!form) return null;
 	const asset = String(form.stat);

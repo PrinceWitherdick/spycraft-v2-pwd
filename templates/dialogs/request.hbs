@@ -7,7 +7,7 @@
 				{{selectOptions categoryOptions selected=category valueAttr="value" labelAttr="label"}}
 			</select>
 		</div>
-		{{#if bonusPicks}}<p class="hint">{{localize "spycraft.request.bonusPicks" count=bonusPicks}}</p>{{/if}}
+		{{#if bonusPicksLine}}<p class="hint">{{bonusPicksLine}}</p>{{/if}}
 	</div>
 	<div class="form-group">
 		<label for="spycraft-request-caliber">{{localize "spycraft.request.caliber"}}</label>

@@ -336,6 +336,16 @@ describe("m50-conflicts", () => {
 		expect(answer?.warning).toBe("spycraft.conflict.barred");
 	});
 
+	it("a manhunt called off for its publicity bars its hunter from any manhunt, and says so (p384; F-046)", async () => {
+		const hunter = await makeActor("agent", { name: "Smoke loud hunter" });
+		const [first, second] = await Promise.all([makeActor("npc", { name: "Smoke first quarry" }), makeActor("npc", { name: "Smoke second quarry" })]);
+		const store = foundry.utils.deepClone(setting("intel"));
+		store.effects = [...(store.effects ?? []), { id: foundry.utils.randomID(), kind: "barred", conflict: "manhunt", by: [first.uuid], against: [hunter.uuid], any: true }];
+		await setSetting("intel", store);
+		const answer = await game.system.api.startConflict({ type: "manhunt", name: "Smoke loud hunt", sides: { a: side(hunter), b: side(second) } });
+		expect(answer?.warning, "the publicity's bar, against another Prey too").toBe("spycraft.conflict.barredPublicity");
+	});
+
 	it("a Romance plays a round each mission it's active, and its end completes or fails it (p60)", async () => {
 		const agent = await makeActor("agent");
 		const flame = await makeActor("npc", { name: "Smoke flame" });
