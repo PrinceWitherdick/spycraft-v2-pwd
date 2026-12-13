@@ -3,23 +3,24 @@
  * helping, Throw and Escape Hold moving tokens, and holders kept in place.
  */
 import { startGrapple } from "../../module/actions/grapple.js";
+import { cheatFate } from "../../module/actions/npc-play.js";
 import { rollAttack } from "../../module/actions/attack.js";
 import { reloadWeapon } from "../../module/actions/ammo.js";
 import { cycleReady } from "../../module/actions/readiness.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
-import { describe, expect, giveItems, importFromPack, it, messagesSince, sceneWithTokens, stage, waitFor } from "./harness.js";
-import { agentWithGear, clickCard, everyDie, fight, fillNext, flagOf, loc, newMessage, warnedBy, withDice } from "./helpers.js";
+import { answerDialog, describe, expect, giveItems, importFromPack, it, messagesSince, sceneWithTokens, stage, waitFor } from "./harness.js";
+import { agentWithGear, clickCard, everyDie, fight, fillNext, flagOf, loc, newMessage, setSetting, warnedBy, withDice } from "./helpers.js";
 import { asPlayer, givePlayer } from "./player.js";
 
 // ---- Helpers ----
 
-/** Agents and Thugs on squares of a new scene, each entry `{who: "agent"|"thug", x, y}`; agents friendly, Thugs hostile. */
+/** Agents and NPCs on squares of a new scene, each entry `{who: "agent"|"thug"|"hitman", x, y}`; agents friendly, NPCs hostile. */
 async function onSquares(entries) {
 	const actors = [];
 	for (const entry of entries) {
 		stage(`placing a ${entry.who}`);
-		actors.push(entry.who === "agent" ? await agentWithGear([]) : await importFromPack("npcs", "Thug"));
+		actors.push(entry.who === "agent" ? await agentWithGear([]) : await importFromPack("npcs", entry.who === "hitman" ? "Hitman" : "Thug"));
 	}
 	const { FRIENDLY, HOSTILE } = CONST.TOKEN_DISPOSITIONS;
 	const scene = await sceneWithTokens(entries.map((entry, index) => ({
@@ -180,6 +181,18 @@ describe("grapples on the map", () => {
 		await waitFor(() => square(second) !== square(first), { message: "the second agent to leave" });
 		expect(squareOf(first), "the leader of the hold stays").toEqual({ x: 6, y: 5 });
 		expect(square(thug) !== square(first), "the Thug moved off").toBe(true);
+	});
+
+	it("an NPC that cheats fate leaves every hold it was in (p359, p400; F-036)", async () => {
+		const { tokens: [agent, hitman] } = await onSquares([{ who: "agent", x: 5, y: 5 }, { who: "hitman", x: 6, y: 5 }]);
+		await hold(agent, hitman);
+		expect(agent.actor.statuses.has("vulnerable"), "the holder is vulnerable").toBe(true);
+		await setSetting("gcActionDice", 10);
+		answerDialog(() => "yes");
+		expect(await cheatFate(hitman.actor), "cheated fate").toBe(true);
+		await waitFor(() => !hitman.actor.statuses.has("held"), { message: "the Hitman no longer held" });
+		await waitFor(() => !agent.actor.statuses.has("vulnerable"), { message: "the agent no longer vulnerable" });
+		expect(agent.actor.getFlag(SYSTEM_ID, "grapple")?.holding ?? [], "holding no one").toEqual([]);
 	});
 
 	it("a grappling player's token can't be moved", async () => {

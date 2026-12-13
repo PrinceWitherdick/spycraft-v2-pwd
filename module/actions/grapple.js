@@ -1150,13 +1150,40 @@ async function onTokenDeleted(token) {
 	for (const actor of candidates) {
 		// Most characters hold no one: read only the records there are.
 		if (actor.uuid === uuid || !actor.getFlag(SYSTEM_ID, RECORD_FLAG)) continue;
-		const record = storedGrapple(actor);
-		const named = [...record.holding, ...record.heldBy, ...record.garroting, ...record.jointLockedBy, record.muting, record.sleeper?.target];
-		if (!named.includes(uuid)) continue;
+		if (!namedInHolds(storedGrapple(actor)).includes(uuid)) continue;
 		if (self) await release(self, actor);
 		else await releaseGone(actor, uuid);
 	}
 }
+
+/**
+ * End every hold a character is in, on either side, as they leave the scene without their token being deleted: an NPC
+ * that cheats fate slips away hidden (p400; F-036). Each partner is released as a deleted token's would be.
+ * @param {Actor} actor
+ * @returns {Promise<void>}
+ */
+export async function endHoldsOf(actor) {
+	const uuid = actor?.uuid;
+	if (!uuid) return;
+	const tokens = actor.getActiveTokens?.(false, true) ?? [];
+	const scenes = new Set(tokens.map((token) => token.parent).filter(Boolean));
+	const candidates = new Set([...game.actors, ...[...scenes].flatMap((scene) => scene.tokens.map((token) => token.actor))].filter(Boolean));
+	const mine = namedInHolds(storedGrapple(actor));
+	for (const other of candidates) {
+		if (other.uuid === uuid) continue;
+		const theirs = other.getFlag(SYSTEM_ID, RECORD_FLAG) ? namedInHolds(storedGrapple(other)) : [];
+		if (theirs.includes(uuid) || mine.includes(other.uuid)) await release(actor, other);
+	}
+}
+
+/**
+ * Everyone a grapple record names: whom the character holds and is held by, garrotes, is joint-locked by, mutes and
+ * puts to sleep.
+ * @param {ReturnType<typeof grappleRecord>} record
+ * @returns {string[]} Their uuids.
+ */
+const namedInHolds = (record) => [...record.holding, ...record.heldBy, ...record.garroting, ...record.jointLockedBy, record.muting, record.sleeper?.target]
+	.filter(Boolean);
 
 /**
  * One side of release, for a character whose partner in the hold is gone: its record without them, and the statuses
