@@ -526,6 +526,38 @@ describe("npc", () => {
 		}
 	});
 
+	it("at Limited ownership a player sees the NPC's name, picture and looks, never its stat block (F-024)", async () => {
+		const npc = await makeActor("npc", { name: "Smoke Limited NPC", system: { appearance: "Grey suit, mirrored glasses" } });
+		const { LIMITED, OBSERVER } = CONST.DOCUMENT_OWNERSHIP_LEVELS;
+		const look = (id) => asPlayer(async (actorId) => {
+			const { renderSheet: render } = await import(`/systems/${game.system.id}/tests/foundry/dom.js`);
+			const sheet = await render(game.actors.get(actorId));
+			const seen = {
+				limited: Boolean(sheet.element.querySelector(".spycraft-limited-view")),
+				text: sheet.element.querySelector(".window-content")?.innerText ?? "",
+				tabs: sheet.element.querySelectorAll(".tab[data-tab]").length
+			};
+			await sheet.close({ animate: false });
+			return seen;
+		}, id);
+		await npc.update({ [`ownership.${PLAYER_ID}`]: LIMITED });
+		await waitFor(() => asPlayer((id) => game.actors.get(id)?.testUserPermission(game.user, "LIMITED") ?? false, npc.id), { message: "the player to see the NPC" });
+		const limited = await look(npc.id);
+		expect(limited.limited, "the Limited view").toBe(true);
+		expect(limited.tabs, "no tabs").toBe(0);
+		expect(limited.text).toContain("Smoke Limited NPC");
+		expect(limited.text).toContain("Grey suit");
+		expect(limited.text, "no Defense").not.toContain(loc("spycraft.agent.defense"));
+		await npc.update({ [`ownership.${PLAYER_ID}`]: OBSERVER });
+		await waitFor(() => asPlayer((id) => game.actors.get(id)?.testUserPermission(game.user, "OBSERVER") ?? false, npc.id), { message: "the player to observe the NPC" });
+		const observed = await look(npc.id);
+		expect(observed.limited, "Observer sees the whole sheet").toBe(false);
+		expect(observed.tabs).toBeGreaterThan(0);
+		// The GC always does.
+		const sheet = await renderSheet(npc);
+		expect(sheet.element.querySelector(".spycraft-limited-view"), "the GC's sheet").toBeNull();
+	});
+
 	it("NPCs open the Classic sheet, the book's record sheet, in the suite's world, and Configure Sheet offers Modern", async () => {
 		const npc = await makeActor("npc", { name: "Smoke Classic NPC" });
 		const sheet = await expectClassicDefault(npc, ["record", "combat", "build", "disposition", "notes"], { blank: "NPC" });

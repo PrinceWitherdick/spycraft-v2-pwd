@@ -644,6 +644,7 @@
       "spendingCash": "Spending Cash"
     },
     "sheet": {
+      "limitedHint": "You have Limited access: the GC shows you this character's name, picture and looks.",
       "name": "Name",
       "attributes": "Attributes",
       "notes": "Notes",

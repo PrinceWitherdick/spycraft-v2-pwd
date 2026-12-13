@@ -4117,4 +4117,27 @@ describe("layout", () => {
 		expect(auditLayout(content, { all: true }).length, "the card's pieces measured").toBeGreaterThan(0);
 		await message.delete();
 	});
+
+	// What a player with Limited ownership sees of an agent and of an NPC (F-023, F-024): drawn on the player's page,
+	// where it's shown, and audited there.
+	it("the Limited view of an agent and an NPC, on a player's page", async () => {
+		const { PLAYER_ID, asPlayer } = await import("./player.js");
+		const { LIMITED } = CONST.DOCUMENT_OWNERSHIP_LEVELS;
+		const agent = await makeActor("agent", { name: "Layout Limited Agent", system: { details: { hair: "Auburn", eyes: "Green" } } });
+		const npc = await makeActor("npc", { name: "Layout Limited NPC", system: { appearance: "Grey suit, mirrored glasses" } });
+		for (const actor of [agent, npc]) await actor.update({ [`ownership.${PLAYER_ID}`]: LIMITED });
+		for (const actor of [agent, npc]) {
+			await waitFor(() => asPlayer((id) => game.actors.get(id)?.testUserPermission(game.user, "LIMITED") ?? false, actor.id), { message: "the player to see it" });
+			const findings = await asPlayer(async (id) => {
+				const { renderSheet: render } = await import(`/systems/${game.system.id}/tests/foundry/dom.js`);
+				const { auditLayout: audit } = await import(`/systems/${game.system.id}/tests/foundry/layout-audit.js`);
+				const sheet = await render(game.actors.get(id));
+				const view = sheet.element.querySelector(".spycraft-limited-view");
+				const found = view ? audit(sheet.element).map(({ kind, path, text, off }) => `${kind} ${off}px "${text}" (${path})`) : ["no Limited view drawn"];
+				await sheet.close({ animate: false });
+				return found;
+			}, actor.id);
+			expect(findings, `${actor.type}: ${findings.join("\n")}`).toEqual([]);
+		}
+	});
 });

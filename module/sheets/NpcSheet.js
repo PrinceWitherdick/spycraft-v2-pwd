@@ -14,6 +14,7 @@ import { movedThisRound } from "../actions/npc-situation.js";
 import { ATTRIBUTES, CALIBERS, ORIGIN_TYPES, SKILLS } from "../config.js";
 import { CALIBER_KEYS } from "../data-models/npc.js";
 import { signed, t } from "../i18n.js";
+import { LIMITED_PARTS, dropUnusedParts, limitedContext, seesOnlyLimited } from "./limited-view.js";
 import { cheatFateCost } from "../rules/action-dice.js";
 import { DAMAGE_KINDS } from "../rules/damage.js";
 import { DISPOSITIONS, DISPOSITION_ORDER } from "../rules/disposition.js";
@@ -217,9 +218,28 @@ export class NpcSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplication
 	/** Copy stat block only reads, so anyone who sees the sheet keeps it (M189). */
 	static LOOK_ONLY = [...super.LOOK_ONLY, "copyStatBlock"];
 
+	/** Whether the last drawing was a Limited view (module/sheets/limited-view.js). */
+	#limited = false;
+
+	/**
+	 * A player with Limited ownership sees the NPC's name, picture and looks alone, never its stat block (F-024).
+	 * @override
+	 */
+	_configureRenderParts(options) {
+		this.#limited = seesOnlyLimited(this.actor);
+		return this.#limited ? { ...LIMITED_PARTS } : super._configureRenderParts(options);
+	}
+
+	/** @override */
+	_replaceHTML(result, content, options) {
+		super._replaceHTML(result, content, options);
+		dropUnusedParts(content, this.#limited);
+	}
+
 	/** @override */
 	async _prepareContext(options) {
 		const context = await super._prepareContext(options);
+		if (this.#limited) return Object.assign(context, { actor: this.actor, limited: limitedContext(this.actor) });
 		this.#book = (await bookTable("npcQualities")) ?? {};
 		const actor = this.actor;
 		const system = actor.system;

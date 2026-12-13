@@ -109,6 +109,7 @@ export class ClassicNpcSheet extends NpcSheet {
 	/** @override */
 	async _prepareContext(options) {
 		const context = await super._prepareContext(options);
+		if (context.limited) return context;
 		const system = this.actor.system;
 		const grades = new Map(context.grades.map((grade) => [grade.key, grade]));
 		const skillBonus = new Map(context.skills.map((skill) => [skill.key, skill.bonus]));

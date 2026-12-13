@@ -75,6 +75,7 @@ export class ModernNpcSheet extends FileSheetMixin(NpcSheet, { fieldTab: "combat
 	/** @override */
 	async _prepareContext(options) {
 		const context = await super._prepareContext(options);
+		if (context.limited) return context;
 		return Object.assign(context, {
 			file: this.#fileContext(context),
 			field: this.#fieldContext(context)

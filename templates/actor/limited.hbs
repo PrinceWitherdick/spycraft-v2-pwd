@@ -1,0 +1,8 @@
+{{!-- What a player with Limited ownership sees of an agent or NPC (module/sheets/limited-view.js): its name, picture
+and looks, drawn alone in place of the sheet's parts (F-023, F-024). --}}
+<section class="spycraft-limited-view">
+	<img class="spycraft-limited-view__img" src="{{limited.img}}" alt="">
+	<h2 class="spycraft-limited-view__name">{{limited.name}}</h2>
+	{{#if limited.looks}}<p class="spycraft-limited-view__looks">{{limited.looks}}</p>{{/if}}
+	<p class="spycraft-limited-view__hint">{{limited.hint}}</p>
+</section>

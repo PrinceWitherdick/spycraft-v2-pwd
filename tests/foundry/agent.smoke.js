@@ -1601,4 +1601,36 @@ describe("agent", () => {
 		expect(sheet.element.querySelector("[data-action=rollVitality][data-index='1']"), "the GC's re-roll").toBeTruthy();
 		expect(sheet.element.querySelector("input[type=number][name='system.advancement.1.vitality']"), "the GC's field").toBeTruthy();
 	});
+
+	it("at Limited ownership another player sees the agent's name, picture and looks, not the file (F-023)", async () => {
+		const { PLAYER_ID, asPlayer } = await import("./player.js");
+		const actor = await agent();
+		await actor.update({ "system.details.hair": "Auburn" });
+		const { LIMITED, OBSERVER } = CONST.DOCUMENT_OWNERSHIP_LEVELS;
+		const look = (id) => asPlayer(async (actorId) => {
+			const { renderSheet: render } = await import(`/systems/${game.system.id}/tests/foundry/dom.js`);
+			const sheet = await render(game.actors.get(actorId));
+			const seen = {
+				limited: Boolean(sheet.element.querySelector(".spycraft-limited-view")),
+				text: sheet.element.querySelector(".window-content")?.innerText ?? "",
+				tabs: sheet.element.querySelectorAll(".tab[data-tab]").length,
+				warnings: sheet.element.querySelectorAll(".spycraft-warnings li").length
+			};
+			await sheet.close({ animate: false });
+			return seen;
+		}, id);
+		await actor.update({ [`ownership.${PLAYER_ID}`]: LIMITED });
+		await waitFor(() => asPlayer((id) => game.actors.get(id)?.testUserPermission(game.user, "LIMITED") ?? false, actor.id), { message: "the player to see the agent" });
+		const limited = await look(actor.id);
+		expect(limited.limited, "the Limited view").toBe(true);
+		expect(limited.tabs, "no tabs").toBe(0);
+		expect(limited.warnings, "no warnings banner").toBe(0);
+		expect(limited.text).toContain(actor.name);
+		expect(limited.text).toContain("Auburn");
+		await actor.update({ [`ownership.${PLAYER_ID}`]: OBSERVER });
+		await waitFor(() => asPlayer((id) => game.actors.get(id)?.testUserPermission(game.user, "OBSERVER") ?? false, actor.id), { message: "the player to observe the agent" });
+		const observed = await look(actor.id);
+		expect(observed.limited, "Observer sees the file").toBe(false);
+		expect(observed.tabs).toBeGreaterThan(0);
+	});
 });
