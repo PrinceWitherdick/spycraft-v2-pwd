@@ -1514,8 +1514,9 @@ async function updateIfAny(actor, update) {
  * @param {object} [options.featRules] The check's rules, as quickRules gives them.
  * @param {Actor|null} [options.aimedAt] Whom the check is against: their conditions, and how far off they stand.
  * @param {boolean} [options.senseRange=true] Whether that distance counts (rollQuickCheck's).
- * @param {{type?: string, synergy?: string[]}|null} [options.conflict] The Dramatic Conflict it's rolled in: its type, for
- *   an NPC's qualities, and the skills that may lend synergy besides the check's own (p365).
+ * @param {{type?: string, synergy?: string[], modifier?: number}|null} [options.conflict] The Dramatic Conflict it's rolled
+ *   in: its type, for an NPC's qualities, the skills that may lend synergy besides the check's own (p365), and its
+ *   Strategy's and situation's modifier.
  * @param {string|null} [options.forcedMode] The mode the GC or a group forces (p91, p93).
  * @param {number} [options.capBonus=0] More to the result cap, such as a situation's.
  * @param {object[]} [options.modifiers=[]] More modifiers, stacked with the rules' (a situation's, situationModifiers).
@@ -1543,6 +1544,9 @@ export function defaultCheck(actor, skill, row, attribute, {
 		// For Multitasking's penalty.
 		resolveRanks: actor.system.skills.resolve?.ranks ?? 0,
 		synergy: synergy === undefined ? autoSynergy(actor, row, conflict?.synergy ?? []) : synergy,
+		// A conflict's Strategy and situation (p365–390), as the rolled check counts them, so the roll dialog's read-out
+		// shows the whole bonus (F-045).
+		conflict: conflict?.modifier ?? 0,
 		capBonus: base.choices.capBonus + capBonus,
 		featModifiers: [...base.choices.featModifiers, ...modifiers]
 	});
