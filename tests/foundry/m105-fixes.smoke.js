@@ -11,9 +11,9 @@ import { cardState } from "../../module/chat/check-card.js";
 import { actionDice } from "../../module/rules/core-tables.js";
 import { cardOutcome } from "../../module/rules/check-card.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
-import { describe, expect, giveItems, importFromPack, it, makeActor, messagesSince, waitFor } from "./harness.js";
+import { answerDialog, describe, expect, giveItems, importFromPack, it, makeActor, messagesSince, renderSheet, waitFor } from "./harness.js";
 import {
-	agentWithGear, attackFromSheet, clickCard, everyDie, fillNext, giveFeats, linked, newMessage, releaseTargets, tokenOf,
+	agentWithGear, attackFromSheet, click, clickCard, everyDie, fillNext, giveFeats, linked, newMessage, releaseTargets, tokenOf,
 	tokensDrawn, viewScene, withDice
 } from "./helpers.js";
 
@@ -84,6 +84,36 @@ describe("M105 fixes", () => {
 		await waitFor(() => squareOf(npc).x >= 6, { message: `pushed 2 or more squares (at ${JSON.stringify(squareOf(npc))}): ${lines}` });
 		await waitFor(() => squareOf(npc).x - squareOf(agent).x === 1, { message: `the actor beside the target (${JSON.stringify([squareOf(agent), squareOf(npc)])}): ${lines}` });
 		expect(squareOf(agent).y).toBe(5);
+	});
+
+	// F-064: Finesse is the attacker's choice (p303), so its box starts ticked only when Dexterity gives more damage.
+	it("the finesse box starts ticked only when Dexterity beats Strength for damage (F-064)", async () => {
+		releaseTargets();
+		const agent = await agentWithGear(["Sword, broad"]);
+		await agent.update({ "system.proficiencies": [...new Set([...(agent.system.proficiencies ?? []), "edged"])] });
+		await giveFeats(agent, ["Finesse Basics"]);
+		await waitFor(() => agent.system.rules.some((rule) => rule.key === "addQualities"), { message: "Finesse Basics' rules" });
+		const sword = agent.items.find((item) => item.name === "Sword, broad");
+		const ticked = async () => {
+			let seen = null;
+			answerDialog((_dialog, element) => {
+				seen = element.querySelector("[name=finesse]")?.checked ?? null;
+			});
+			const sheet = await renderSheet(agent);
+			sheet.changeTab("main", "primary", { force: true });
+			const count = game.messages.size;
+			await withDice(everyDie(15), async () => {
+				await click(sheet.element, `[data-item-id="${sword.id}"] [data-action="rollAttack"]`);
+				await newMessage(count, (message) => cardState(message)?.attack, "the attack card");
+			});
+			return seen;
+		};
+		// Strength 16 (+3) against Dexterity 14 (+2): Strength's the better.
+		await agent.update({ "system.attributes.str.base": 16, "system.attributes.dex.base": 14 });
+		expect(await ticked(), "unticked when it lowers the damage").toBe(false);
+		// Strength 10 (+0) against Dexterity 16 (+3): Dexterity's the better.
+		await agent.update({ "system.attributes.str.base": 10, "system.attributes.dex.base": 16 });
+		expect(await ticked(), "ticked when it raises it").toBe(true);
 	});
 
 	it("Finesse Basics gives a 1-handed sword the finesse box in the attack dialog (p180)", async () => {

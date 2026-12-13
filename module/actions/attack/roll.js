@@ -47,7 +47,9 @@ import {
 	isCruiseMissile,
 	isLaserGuided,
 	// A target attacked in each strafed square it stands in (p363; M150).
-	strafeSquares
+	strafeSquares,
+	// Finesse's Dexterity or Strength to damage (p303).
+	attributeDamage
 } from "../../rules/combat.js";
 import { doublesDice } from "../../rules/classes.js";
 import { parseDamage } from "../../rules/damage.js";
@@ -526,6 +528,9 @@ async function askAttack(state) {
 		oneHanded: system?.hands === 1,
 		twoHanded: system?.hands === 2,
 		finesse: has("FIN") && sighted.trained,
+		// Finesse is the attacker's choice (p303): it starts ticked only when Dexterity gives more damage than Strength (F-064).
+		finesseBetter: attributeDamage({ strength: actor.system.attributes.str.value, dexMod: actor.system.attributes.dex.mod, finesse: true })
+			> attributeDamage({ strength: actor.system.attributes.str.value, dexMod: actor.system.attributes.dex.mod }),
 		convertible: kind === "unarmed" || kind === "melee" || kind === "hurled",
 		actionOptions: actions.map((action) => ({ value: action, label: t(`spycraft.attack.actions.${action}`) })),
 		trickOptions: [
