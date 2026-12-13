@@ -1056,7 +1056,7 @@ describe("queries", () => {
 		const agent = await playerAgent();
 		await playerDice(15);
 		// The pop-up's Roll, then the check dialog's.
-		await playerAnswers({ action: "yes" }, {});
+		await playerAnswers({ action: "roll0" }, {});
 		const before = game.messages.size;
 		const request = await postRequestCard({
 			kind: "skill", skill: "athletics", check: null, attribute: "str", dc: 10, hideDc: false, threat: 1, error: 0, modifier: 0,
@@ -1066,15 +1066,33 @@ describe("queries", () => {
 		expect(roll.author.id, "rolled on the player's page").toBe(PLAYER_ID);
 		expect(cardState(roll).dc).toBe(10);
 		expect(cardState(roll).threat, "the GC's threat range").toBe(19);
-		expect((await playerLog()).dialogs[0]?.answered, "the player took the pop-up's Roll").toBe("yes");
+		expect((await playerLog()).dialogs[0]?.answered, "the player took the pop-up's Roll").toBe("roll0");
 		await waitFor(() => flagOf(game.messages.get(request.id), "rollRequest").rolled?.includes(agent.uuid), { message: "the request to record the roll" });
 		await waitFor(async () => !(await playerHas(card(request, "[data-request-action=roll]"))), { message: "the player's button to go" });
+	});
+
+	playerTest("a player with two agents in a request gets one pop-up, which asks again for the agent left (F-072)", async () => {
+		const first = await playerAgent();
+		const second = await playerAgent();
+		await playerDice(15);
+		// The pop-up's first Roll, its check dialog, then the pop-up again for the second agent alone: Later.
+		await playerAnswers({ action: "roll0" }, {}, { action: "later" });
+		const before = game.messages.size;
+		const request = await postRequestCard({
+			kind: "skill", skill: "athletics", check: null, attribute: "str", dc: 10, hideDc: false, threat: 0, error: 0, modifier: 0,
+			mode: "", participants: [{ actor: first.uuid, name: first.name }, { actor: second.uuid, name: second.name }]
+		});
+		await newMessage(before, (message) => cardState(message)?.rollRequest?.message === request.id, "the first agent's roll");
+		await waitFor(async () => (await playerLog()).dialogs.length >= 3, { message: "the pop-up asking again" });
+		const popups = (await playerLog()).dialogs.filter((entry) => entry.title === loc("spycraft.rollRequest.cardTitle"));
+		expect(popups.map((entry) => entry.answered), "one pop-up, then one for the agent left").toEqual(["roll0", "later"]);
+		expect(messagesSince(before).filter((message) => cardState(message)?.rollRequest).length, "one roll made").toBe(1);
 	});
 
 	playerTest("the player puts the pop-up off and rolls from the card, which offers only their own agent", async () => {
 		const agent = await playerAgent();
 		const gcAgent = await makeActor("agent", { name: "Smoke GC's agent" });
-		await playerAnswers({ action: "no" });
+		await playerAnswers({ action: "later" });
 		const before = game.messages.size;
 		const request = await postRequestCard({
 			kind: "save", save: "will", dc: 12, hideDc: true, threat: 0, error: 0, modifier: 0,
@@ -1082,7 +1100,7 @@ describe("queries", () => {
 			participants: [{ actor: agent.uuid, name: agent.name }, { actor: gcAgent.uuid, name: gcAgent.name }]
 		});
 		await waitFor(async () => (await playerLog()).dialogs[0]?.answered, { message: "the pop-up on the player's page" });
-		expect((await playerLog()).dialogs[0].answered, "the player chose Later").toBe("no");
+		expect((await playerLog()).dialogs[0].answered, "the player chose Later").toBe("later");
 		expect(messagesSince(before).some((message) => cardState(message)?.rollRequest), "no roll yet").toBe(false);
 		expect(await playerHas(card(request, `[data-request-action=roll][data-actor="${gcAgent.uuid}"]`)), "a button for the GC's agent").toBe(false);
 		await playerClick(card(request, `[data-request-action=roll][data-actor="${agent.uuid}"]`));
