@@ -70,7 +70,7 @@ import { answerTaunt, finalAttackBlock, rageBlock, tauntAllows } from "../condit
 import { convertsToSubdual } from "../../rules/condition-play.js";
 import { sneakCounts } from "../../rules/close-combat.js";
 import { targetKind } from "../damage.js";
-import { actorSize, isGrappling, startClobber, startGrapple } from "../grapple.js";
+import { actorSize, isGrappling, refusedInGrapple, startClobber, startGrapple } from "../grapple.js";
 import { delayAttack, missileInFlight } from "../hang-time.js";
 import { attackBarred } from "../attack-bars.js";
 import { attackStepFields, runAttackSteps } from "../attack-steps.js";
@@ -681,6 +681,9 @@ async function attackChosen(state) {
 	}
 	// A taunted character must attack the taunter (p363; M142).
 	if (!tauntAllows(actor, { attack: true, target: untargeted ? null : target?.actor ?? null })) return { result: null };
+	// In a grapple, holder or held, the only action besides free ones is the grapple's opposed check (p359; F-031), so the
+	// attack is refused before any weapon is drawn. A Coup de Grace a feat grants on the pinned opponent is the hold's own.
+	if (action !== "grapple" && !preset?.coupPinned && refusedInGrapple(actor)) return { result: null };
 	const featTrick = featTricks.find((rule) => rule.key === form.trick && trickActionsOf(rule).includes(action)) ?? null;
 	const trick = (action === "standardAttack" && tricks.includes(form.trick)) || featTrick ? form.trick : "none";
 	const mode = fireMode(action, trick);
@@ -744,8 +747,6 @@ async function attackChosen(state) {
 	if (action === "coupDeGrace" && (!target || !(coupDeGraceAllowed(target.actor) || coupOnSprawled(featTrick, target.actor) || coupOnPinned(actor, preset, target.actor)))) {
 		return { result: warn(coupTricks.length ? "spycraft.styleMoves.coupNeedsSprawled" : "spycraft.attack.coupNeedsHelpless") };
 	}
-	// In a grapple, the only action besides free ones is the grapple check (p359).
-	if (isGrappling(actor)) ui.notifications.info(t("spycraft.grapple.onlyChecks", { name: actor.name }));
 	// Strafe: each target's square along the chain, as the player set them, and squares enough to reach the last.
 	// A target across several of the chain's squares is attacked once in each (p363; M150).
 	const strafed = action === "strafe" ? strafeSquares(chain.map((entry) => ({

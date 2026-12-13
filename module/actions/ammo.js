@@ -23,6 +23,7 @@ import { SETTINGS, getSetting } from "../settings.js";
 import { registerAttackStep } from "./attack-steps.js";
 import { activeCampaign } from "./campaign.js";
 import { formDialog } from "./check.js";
+import { refusedInGrapple } from "./grapple.js";
 import { takeAction } from "./combat-actions.js";
 import { addStatus } from "./conditions.js";
 import { workingFeatNames } from "./feat-rules.js";
@@ -214,6 +215,8 @@ export async function reloadFromStockpiles(actor) {
  */
 export async function reloadWeapon(actor, weapon) {
 	if (!weapon?.isOwner) return warn("spycraft.dice.notOwner", { name: weapon?.name ?? actor.name });
+	// A Reload is no grapple check, the only action a grapple participant takes (p359; F-031).
+	if (refusedInGrapple(actor)) return;
 	if (!tracksAmmo(actor, weapon)) return;
 	// A one-shot weapon is thrown away once fired (p304).
 	if (hasQuality(weapon.system.qualityList, "ONE")) return warn("spycraft.ammo.oneShot", { weapon: weapon.name });

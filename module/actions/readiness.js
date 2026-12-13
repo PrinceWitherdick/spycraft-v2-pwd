@@ -11,7 +11,7 @@ import { SYSTEM_ID } from "../system-id.js";
 import { packDocumentByName } from "../apps/pack-entries.js";
 import { chooseOption } from "./check.js";
 import { postResult } from "./check-results.js";
-import { actorSize } from "./grapple.js";
+import { actorSize, refusedInGrapple } from "./grapple.js";
 import { weaponJammed } from "./critical-miss.js";
 import { combatantOf } from "./initiative.js";
 import { spycraftDialog } from "../dialogs.js";
@@ -193,11 +193,14 @@ async function announce(actor, key, weapon, time) {
  * @param {Item} weapon
  * @param {object} [options]
  * @param {boolean} [options.quiet=false] Leave the chat note out (the attack that drew it says so).
+ * @param {boolean} [options.attack=false] For an attack that may be made (it checked the grapple itself).
  * @returns {Promise<boolean>} Whether it's in hand now.
  */
-export async function drawWeapon(actor, weapon, { quiet = false } = {}) {
+export async function drawWeapon(actor, weapon, { quiet = false, attack = false } = {}) {
 	if (!actor?.isOwner || !handHeld(weapon)) return false;
 	if (weapon.system.ready === "drawn") return true;
+	// In a grapple a weapon is drawn only as a grapple benefit (p359; F-031).
+	if (!attack && refusedInGrapple(actor)) return false;
 	// Stunned and terrified characters hold nothing (p344).
 	if (actor.system.conditionEffects?.noHold) {
 		warn("spycraft.conditions.play.handsEmpty", { name: actor.name });
@@ -228,6 +231,7 @@ export async function drawWeapon(actor, weapon, { quiet = false } = {}) {
  */
 async function holsterWeapon(actor, weapon) {
 	if (!actor?.isOwner || !handHeld(weapon) || weapon.system.ready !== "drawn") return;
+	if (refusedInGrapple(actor)) return;
 	await weapon.update({ "system.ready": "stowed" });
 	await announce(actor, "holstered", weapon, await chargeHandling(actor, weapon));
 }
@@ -358,5 +362,5 @@ export async function readyForAttack(actor, weapon) {
 		return false;
 	}
 	if (readyToUse(weapon) || alwaysReadied(actor, weapon)) return true;
-	return drawWeapon(actor, weapon);
+	return drawWeapon(actor, weapon, { attack: true });
 }

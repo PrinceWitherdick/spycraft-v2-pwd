@@ -1173,6 +1173,18 @@ async function releaseGone(actor, uuid) {
 export const isGrappling = (actor) => inGrapple(grappleOf(actor));
 
 /**
+ * Refuse a non-free action to a grapple participant, holder or held: the only one they may take is the grapple's opposed
+ * check (p359; F-031). Drawing and holstering, reloading and attacking are each refused, with a warning.
+ * @param {Actor} actor
+ * @returns {boolean} Whether it was refused.
+ */
+export function refusedInGrapple(actor) {
+	if (!actor || !isGrappling(actor)) return false;
+	warn("spycraft.grapple.onlyChecks", { name: actor.name });
+	return true;
+}
+
+/**
  * A Join button on a grapple being started, for a controlled token not in it yet (p359).
  * @param {object} state
  * @returns {object[]}
