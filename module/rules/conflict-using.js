@@ -52,7 +52,9 @@ export function firstVehicle(vehicles, characters, taken = []) {
 	const gone = new Set(taken);
 	const members = new Set(characters.map(({ uuid }) => uuid));
 	const free = vehicles.filter(({ uuid }) => !gone.has(uuid));
-	return (free.find(({ driver }) => members.has(driver)) ?? free.find(({ occupants }) => (occupants ?? []).some((uuid) => members.has(uuid))))?.uuid ?? ON_FOOT;
+	// A drone is flown from outside it, so its pilot isn't in it: it's no one's ride by default (F-046).
+	const rides = free.filter(({ drone }) => !drone);
+	return (rides.find(({ driver }) => members.has(driver)) ?? rides.find(({ occupants }) => (occupants ?? []).some((uuid) => members.has(uuid))))?.uuid ?? ON_FOOT;
 }
 
 /**

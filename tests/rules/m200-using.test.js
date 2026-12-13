@@ -42,6 +42,9 @@ describe("the answers", () => {
 		expect(firstVehicle(vehicles, [{ uuid: "a1" }])).toBe("car");
 		expect(firstVehicle(vehicles, [{ uuid: "a1" }], ["car"])).toBe("bus");
 		expect(firstVehicle(vehicles, [{ uuid: "b1" }])).toBe(ON_FOOT);
+		// A drone its pilot flies isn't the vehicle they're in (F-046).
+		expect(firstVehicle([{ uuid: "drone", driver: "a1", occupants: [], drone: true }], [{ uuid: "a1" }])).toBe(ON_FOOT);
+		expect(firstVehicle([{ uuid: "drone", driver: "a1", drone: true }, { uuid: "van", driver: "z", occupants: ["a1"] }], [{ uuid: "a1" }])).toBe("van");
 		expect(firstDriver({ driver: "" }, [{ uuid: "a1" }, { uuid: "a2" }], ["a1"])).toBe("a2");
 		// A driver off the side is offered, but the side's own character comes first (F-044).
 		expect(firstDriver({ driver: "z" }, [{ uuid: "a1" }])).toBe("a1");

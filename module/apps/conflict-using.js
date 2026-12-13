@@ -9,6 +9,7 @@ import { keyOptions, t } from "../i18n.js";
 import { cantGoOn } from "../rules/chase-fleet.js";
 import { ON_FOOT, OTHER_COMPUTER, UNLISTED, USING_NONE, firstDriver, firstVehicle, usingQuestions, withUsing } from "../rules/conflict-using.js";
 import { CHASE_DISTANCE } from "../rules/conflicts.js";
+import { hasQuality } from "../rules/gear-codes.js";
 
 /** Table 6.2's rows a vehicle with no sheet may be. */
 const VEHICLE_CLASSES = Object.freeze(Object.keys(CHASE_DISTANCE).filter((key) => key !== "foot"));
@@ -23,7 +24,11 @@ const nameOf = (uuid) => documentOf(uuid)?.name ?? "?";
  * @param {Actor} vehicle
  * @returns {{uuid: string, name: string, driver: string, occupants: string[]}}
  */
-const vehicleFacts = (vehicle) => ({ uuid: vehicle.uuid, name: vehicle.name, driver: vehicle.system.driver ?? "", occupants: vehicle.system.occupants ?? [] });
+const vehicleFacts = (vehicle) => ({
+	uuid: vehicle.uuid, name: vehicle.name, driver: vehicle.system.driver ?? "", occupants: vehicle.system.occupants ?? [],
+	// A drone (DRN, p291) is flown, not ridden (F-046).
+	drone: hasQuality(vehicle.system.qualityList ?? [], "DRN")
+});
 
 /**
  * A side's facts, for what there is to ask of it (usingQuestions).

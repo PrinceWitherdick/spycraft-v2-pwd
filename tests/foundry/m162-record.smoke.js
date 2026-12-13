@@ -228,4 +228,17 @@ describe("m162-record", () => {
 		await app.close({ animate: false });
 		await sheet.close({ animate: false });
 	});
+
+	it("an agent's Strategies open on the vehicle they drive, not on foot (F-046)", async () => {
+		const { StrategyHand } = await import("../../module/apps/StrategyHand.js");
+		const agent = await makeActor("agent", { name: "Smoke Rider" });
+		const bike = await makeActor("vehicle", { name: "Smoke motorcycle", system: { vehicleType: "personalGround", driver: agent.uuid } });
+		await StrategyHand.show(agent);
+		const hand = await waitFor(() => {
+			const window = foundry.applications.instances.get(`${SYSTEM_ID}-strategies-${agent.id}`);
+			return window?.rendered && window.element.querySelector("select[data-choice=vehicle]") ? window : null;
+		}, { message: "the agent's Strategies" });
+		expect(hand.element.querySelector("select[data-choice=vehicle]").value).toBe(bike.uuid);
+		await hand.close({ animate: false });
+	});
 });

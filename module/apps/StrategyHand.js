@@ -7,6 +7,7 @@ import { PRACTICE_ROLES, practiceSides } from "../rules/conflict-record.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { openEntry } from "./catalog-filters.js";
 import { handOptions, strategyCardContext, strategyTexts, strategyUuids } from "./strategy-card.js";
+import { hasQuality } from "../rules/gear-codes.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -54,6 +55,10 @@ export class StrategyHand extends HandlebarsApplicationMixin(ApplicationV2) {
 	constructor(options = {}) {
 		super(options);
 		this.actor = options.actor;
+		// It opens on the vehicle the agent drives, or rides in, rather than on foot (F-046). A drone is flown, not ridden.
+		const vehicles = this.#vehicles().filter((actor) => !hasQuality(actor.system.qualityList ?? [], "DRN"));
+		const uuid = this.actor?.uuid;
+		this.#choice.vehicle = (vehicles.find((actor) => actor.system.driver === uuid) ?? vehicles.find((actor) => (actor.system.occupants ?? []).includes(uuid)))?.uuid ?? "";
 	}
 
 	/** What the hand is shown for. */
