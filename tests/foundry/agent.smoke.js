@@ -11,6 +11,7 @@ import { bookKey, forgetBookText, setBookTextForTests } from "../../module/impor
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { SKILLS } from "../../module/config.js";
+import { abilityKey } from "../../module/rules/classes.js";
 import { signed } from "../../module/i18n.js";
 import {
 	answerDialog, createInOrder, describe, dialogLog, expect, fromPack, giveItems, importFromPack, it, lastCard, makeActor, renderSheet, sceneWithTokens, stage, waitFor
@@ -192,6 +193,20 @@ describe("agent", () => {
 		expect(actor.system.careerLevel).toBe(3);
 		expect(actor.system._source.skills.athletics.bought).toEqual([4, 1, 0]);
 		expect(actor.system.bab).toBe(3);
+	});
+
+	it("undoing a level drops the choice its class ability made (Crash Course, p53; F-017)", async () => {
+		const actor = await leveledAgent([["Wheelman", 5]]);
+		const wheelman = actor.items.find((item) => item.type === "class");
+		const crash = abilityKey("Crash Course");
+		await wheelman.update({ "system.picks": [{ ability: crash, option: "feat" }, { ability: crash, option: "feat" }] });
+		const sheet = await renderSheet(actor);
+		await openTab(sheet, "career");
+		answerDialog(() => "yes");
+		await redraw(sheet, () => find(sheet, "[data-action=loseLevel]").click());
+		await waitFor(() => actor.system.careerLevel === 4, { message: "Wheelman 4" });
+		await waitFor(() => wheelman.system.picks.length === 1, { message: "Wheelman 5's Crash Course pick gone" });
+		expect(wheelman.system.picks[0]).toEqual({ ability: crash, option: "feat" });
 	});
 
 	it("takes a class's Career Levels away with it", async () => {

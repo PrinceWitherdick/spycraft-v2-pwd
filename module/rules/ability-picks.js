@@ -206,3 +206,47 @@ export function picksFromForm(stored, { abilityPicks, crossPicks, optionPicks, o
 	}
 	return picks;
 }
+
+/**
+ * How many picks each key holds room for at a class level: an ability's options, a cross-class pick's own (p42), a
+ * chosen option's own (p39) and the ability's own (p51, p86).
+ * @param {Parameters<typeof abilityPickParts>[0]} input
+ * @returns {Map<string, number>}
+ */
+function pickRoom(input) {
+	const room = new Map();
+	const add = (key, count) => room.set(key, (room.get(key) ?? 0) + count);
+	const crossKeys = new Map((input.abilities ?? []).map((ability) => [abilityKey(ability.name), (ability.crossClass ?? []).map((entry) => entry.key)]));
+	for (const part of abilityPickParts(input)) {
+		add(part.key, part.picks.length);
+		for (const cross of part.crossPicks) add(crossKeys.get(part.key)?.[cross.crossIndex] ?? "", cross.picks.length);
+		for (const option of part.optionPicks) add(optionPickKey(part.key, option.optionKey), option.picks.length);
+		add(optionPickKey(part.key, OWN_PICKS), part.ownPicks.length);
+	}
+	return room;
+}
+
+/**
+ * A class's picks once a level of it is undone (F-017): each kind of pick the class level held kept to as many as the
+ * level below has room for, the earliest first, so the choice the undone level made goes with it (Crash Course's
+ * second Chase feat, p53). Picks the class doesn't know are kept.
+ * @param {Parameters<typeof abilityPickParts>[0]} input At the class level before the undo.
+ * @param {number} classLevel The class level after it.
+ * @returns {{ability: string, option: string}[]}
+ */
+export function picksAtLevel(input, classLevel) {
+	const known = pickRoom(input);
+	let picks = [...(input.picks ?? [])];
+	// Twice: fewer cross-class picks leave fewer of their own options (Ph.D.'s, p42).
+	for (let pass = 0; pass < 2; pass++) {
+		const room = pickRoom({ ...input, picks, classLevel });
+		const used = new Map();
+		picks = picks.filter((pick) => {
+			if (!known.has(pick.ability)) return true;
+			const count = (used.get(pick.ability) ?? 0) + 1;
+			used.set(pick.ability, count);
+			return count <= (room.get(pick.ability) ?? 0);
+		});
+	}
+	return picks;
+}

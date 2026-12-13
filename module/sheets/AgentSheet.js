@@ -31,6 +31,7 @@ import { extraDice, extraLabel, spendExtraDice } from "../actions/bonus-dice.js"
 import { bookTable, bookTextFor } from "../importer/book-text.js";
 import { abilityLayout } from "../rules/book-text.js";
 import { abilityTitle, canGainLevel } from "../rules/classes.js";
+import { classPickInput, picksAtLevel } from "../rules/ability-picks.js";
 import { pointBuyCost } from "../rules/core-tables.js";
 import { distributeRanks } from "../rules/skills.js";
 import { LOADS, MISSION_SOURCES, liftLimits } from "../rules/gear.js";
@@ -1533,11 +1534,20 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 		// The sheet doesn't record which level gave each feat, focus, proficiency or Interest, so those stay; ask first,
 		// saying so (M209).
 		if (!await confirm(t("spycraft.agent.loseLevel"), t("spycraft.agent.loseLevelConfirm", { level: advancement.length }), { app: this })) return;
-		advancement.pop();
+		const undone = advancement.pop();
 		const ranks = Object.entries(this.actor.system._source.skills)
 			.filter(([, skill]) => skill.bought.length > advancement.length)
 			.map(([key, skill]) => [`system.skills.${key}.bought`, skill.bought.slice(0, advancement.length)]);
 		await this.actor.update({ "system.advancement": advancement, ...Object.fromEntries(ranks) });
+		// The choices the level's class abilities made go with it (F-017): the level below asks again for any it lacks.
+		const cls = this.actor.items.get(undone?.class ?? "");
+		if (cls?.type === "class") {
+			const classLevel = advancement.filter((entry) => entry.class === cls.id).length;
+			const picks = cls.system._source.picks ?? [];
+			const { abilities, rows, classSkills } = cls.system;
+			const kept = picksAtLevel(classPickInput({ abilities, rows, classSkills, picks }, classLevel + 1), classLevel);
+			if (kept.length !== picks.length) await cls.update({ "system.picks": kept });
+		}
 	}
 
 	/**

@@ -33,6 +33,13 @@ describe("test-macros", () => {
 		expect(mcgunz.items.some((item) => item.type === "weapon" && /\(shot\)/.test(item.name)), "McGunz's shotgun firing shot").toBe(true);
 		const bases = (await game.packs.get(`${game.system.id}.classes`).getDocuments()).filter((cls) => cls.system.tier === "base");
 		expect(agents.length, "an agent per base class").toBe(bases.length);
+		// Ready to hand to a tester: no class ability choice, named feat, origin focus or mission pick left for the
+		// sheet to warn of (F-018).
+		const FIXED = ["abilityPicksOpen", "classFeatMissing", "originFeatMissing", "originFocusLimit", "picksOver"];
+		for (const actor of agents) {
+			const keys = actor.system.warnings.map((warning) => warning.key.split(".").at(-1));
+			expect(keys.filter((key) => FIXED.includes(key)), `${actor.name}'s warnings`).toEqual([]);
+		}
 		// Mission picks, Possessions and the Lifestyle's vehicle (p217–221).
 		for (const actor of agents) {
 			const from = (source) => actor.items.filter((item) => item.system.pick?.source === source).length;
