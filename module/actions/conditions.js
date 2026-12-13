@@ -6,7 +6,7 @@ import { onHud, statusOrder } from "../rules/condition-tips.js";
 import { sightGone } from "./map-reading.js";
 import { CONSTRUCT_IMMUNITIES } from "../rules/npc-qualities.js";
 import { sumAdds } from "../rules/hit-triggers.js";
-import { smellsActor } from "./senses.js";
+import { outOfSight, smellsActor } from "./senses.js";
 import { deletionUpdate, effectDuration, effectStart, effectTiming, isTimed } from "../foundry-compat.js";
 
 export { durationOf } from "../rules/core-compat.js";
@@ -408,7 +408,8 @@ export function effectsToward(actor, other) {
 
 /**
  * A character's conditions on a skill check aimed at someone (p343–344): as effectsToward, and blinded as well when
- * the one aimed at is invisible.
+ * the one aimed at is invisible, or out of their sight on the map, since a Vision-tagged check needs the character to
+ * see what they're doing (p101; F-035: Anticipate at an opponent behind a wall).
  * @param {Actor|null} actor
  * @param {Actor|null} other
  * @returns {import("../rules/conditions.js").ConditionModifiers|null}
@@ -416,7 +417,8 @@ export function effectsToward(actor, other) {
 export function effectsAiming(actor, other) {
 	const mods = effectsToward(actor, other);
 	// Blinded already, or toward this one: a fixated character looking past their focus (unfocused) is.
-	if (!mods || !other || !hasCondition(other, "invisible") || mods.active.includes("blinded") || mods !== actor.system.conditionEffects) return mods;
+	if (!mods || !other || mods.active.includes("blinded") || mods !== actor.system.conditionEffects) return mods;
+	if (!hasCondition(other, "invisible") && !outOfSight(actor, other)) return mods;
 	const blind = conditionModifiers(["blinded"]);
 	const add = (own, more) => Object.fromEntries([...new Set([...Object.keys(own), ...Object.keys(more)])]
 		.map((key) => [key, (own[key] ?? 0) + (more[key] ?? 0)]));

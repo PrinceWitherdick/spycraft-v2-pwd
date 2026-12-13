@@ -118,6 +118,20 @@ export function inLineOfSight(holder, token) {
 }
 
 /**
+ * Whether a character can't see someone on the map (F-035): both their tokens stand on the scene the canvas shows, the
+ * sight map reading is on, and walls stand between them. False whenever the map can't tell.
+ * @param {Actor|null} actor
+ * @param {Actor|null} other
+ * @returns {boolean}
+ */
+export function outOfSight(actor, other) {
+	if (!actor || !other || !readsMap("sight") || !canvas?.ready) return false;
+	const [from, to] = [docOf(actorToken(actor)), docOf(actorToken(other))];
+	if (!from || !to || from.parent !== canvas.scene || to.parent !== canvas.scene) return false;
+	return !inSight(from, to);
+}
+
+/**
  * The opponents of a token on the canvas whose own rules give an effect now (team-rules.js holdersOf, with the map's
  * 2-to-1 reading), and who have it in their line of sight.
  * @param {Token|TokenDocument} token
