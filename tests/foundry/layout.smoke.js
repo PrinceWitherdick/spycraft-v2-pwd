@@ -1094,6 +1094,49 @@ describe("layout", () => {
 		expect(measured, "values measured").toBeGreaterThanOrEqual(4 * 21);
 	}, BUILDING);
 
+	// The Career band's XP figures and Level up stand apart at any width, and a disabled Level up's words can be read:
+	// not its fill's colour, nor faded (F-020).
+	it("the Career band's Level up keeps clear of the XP figures, and reads when disabled", async () => {
+		const { onModern, setSetting, linked } = await import("./helpers.js");
+		const { giveItems } = await import("./harness.js");
+		const actor = await makeActor("agent", { ...linked, name: "Layout band" });
+		const [cls] = await giveItems(actor, "classes", "Faceman");
+		await actor.update({ "system.advancement": Array.from({ length: 5 }, () => ({ class: cls.id, vitality: 6, attribute: "" })), "system.xp": 20000 });
+		await waitFor(() => actor.system.careerLevel === 5, { message: "a 5th-level Faceman" });
+		await onModern(actor);
+		const off = [];
+		let measured = 0;
+		try {
+			for (const look of ["paper", "terminal"]) {
+				await setSetting("agentFileTheme", look);
+				const sheet = await renderSheet(actor);
+				const tab = await openTab(sheet, "career");
+				for (const width of [920, 720, 640]) {
+					sheet.setPosition({ width });
+					await frames();
+					const figures = tab.querySelector(".spycraft-file-career__xp > .spycraft-file-fact__value");
+					const button = tab.querySelector("[data-action=levelUp]");
+					if (!figures || !button) continue;
+					measured++;
+					const f = figures.getBoundingClientRect();
+					const b = button.getBoundingClientRect();
+					const overlap = f.right > b.left && b.right > f.left && f.bottom > b.top && b.bottom > f.top;
+					if (overlap) off.push(`${look} ${width}px: Level up over the XP figures`);
+					if (button.disabled) {
+						const style = getComputedStyle(button);
+						if (Number(style.opacity) < 1) off.push(`${look} ${width}px: the disabled Level up is faded (${style.opacity})`);
+						if (style.color === style.backgroundColor) off.push(`${look} ${width}px: the disabled Level up's words are its fill's colour`);
+					}
+				}
+				await sheet.close({ animate: false });
+			}
+		} finally {
+			await setSetting("agentFileTheme", "paper");
+		}
+		expect(off, off.join("\n")).toEqual([]);
+		expect(measured, "widths measured").toBe(6);
+	}, BUILDING);
+
 	// No table's row on the agent file is set bigger than the Career Levels' rows: every word in a table's body, a field's
 	// too, on every tab, in both looks, against a level's cell.
 	it("the agent file's table rows are no bigger than the Career Levels'", async () => {

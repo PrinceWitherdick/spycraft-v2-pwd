@@ -1402,6 +1402,15 @@ rest, and in a window too narrow for both side by side (under 1100px) they stand
 	cursor: default;
 }
 
+/* A filled button that can't be pressed (Level up short of the XP) drops its fill for a hairline, so its dim words stand
+on the panel and can be read, in both looks (F-020). */
+.spycraft-file-sheet.spycraft-ops .spycraft-tab .spycraft-file-button--primary:disabled {
+	border-color: var(--spycraft-ops-edge-dim);
+	background: none;
+	color: var(--spycraft-ops-dim);
+	opacity: 1;
+}
+
 /* A stance's on and off: a track and its thumb, phosphor while pressed. The button is the press; the track is drawn. */
 .spycraft-file-sheet.spycraft-ops .spycraft-tab .spycraft-file-switch {
 	display: inline-flex;
@@ -3488,13 +3497,15 @@ name, from the name's edge across the row. */
 /* ---------- The Career and Notes tabs ---------- */
 
 /* The Career band's XP toward the next level, on one line: its caption, a bar, its figures. */
+/* It never shrinks past its own words: a narrow band wraps it, or Level up, to a line of its own rather than run its
+figures under the button (F-020). */
 .spycraft-file-sheet.spycraft-ops .spycraft-file-career__xp {
 	display: flex;
 	flex: 1 1 14rem;
 	flex-direction: row;
 	align-items: center;
 	gap: 0.625rem;
-	min-width: 0;
+	min-width: max-content;
 }
 
 .spycraft-file-sheet.spycraft-ops .spycraft-file-career__xp > :not(.spycraft-file-career__xp-bar) {
