@@ -7469,6 +7469,7 @@
       "gmOnly": "Only the GC can do that.",
       "gone": "That conflict no longer exists.",
       "notYourSide": "You don't control that side.",
+      "notYourLeader": "{name} leads the side: their player rolls its check. Help them, or sit out.",
       "notNow": "That doesn't fit this step of the round.",
       "badStrategy": "That Strategy isn't open to this side.",
       "noUsesLeft": "No uses of the ability left",

@@ -379,7 +379,8 @@ function sideState(conflict, key) {
 			mine: isGM ? !playedByPlayers(conflict, key) : controls,
 			name: sideName(conflict, key),
 			picked: Boolean(conflict.picked?.[key]),
-			canRoll: rollStep && !roll && (roller ? controls : isGM),
+			// The leader's own player rolls the side's check; a teammate helps or sits out (p93; F-054).
+			canRoll: rollStep && !roll && (roller ? isGM || (controls && roller.isOwner) : isGM),
 			rolled: Boolean(roll),
 			helpers
 		}
@@ -1094,7 +1095,7 @@ export class ConflictTracker extends SingletonApp {
 			criticalFailure: roll?.criticalFailure && !roll.hidden,
 			rollOff: conflict.rollOff[key],
 			canRoll: cta.canRoll,
-			twists: canTwist(conflict, key) && controls && conflict.step === "roll" && roller
+			twists: canTwist(conflict, key) && cta.canRoll && roller
 				? CONFLICT_TYPES[conflict.type].twist.map(([skill, attribute], index) => ({
 					index, label: skillLabel(skill, attribute)
 				}))

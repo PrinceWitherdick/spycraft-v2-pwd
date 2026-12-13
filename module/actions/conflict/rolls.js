@@ -174,6 +174,8 @@ export async function syncHelp(conflict, side) {
 export async function rollForSide(conflict, side, twist = null) {
 	const actor = sideRoller(conflict, side);
 	if (!actor) return conflictAction("flatRoll", { id: conflict.id, side });
+	// Only the leader's own player, or the GC, rolls the side's check: a teammate helps (p93; F-054).
+	if (!game.user.isGM && !actor.isOwner) return warn("spycraft.conflict.notYourLeader", { name: actor.name });
 	const { skill, check, attribute, tags } = sideCheck(conflict, side, twist);
 	// A Twist's Bluff check isn't a Maneuver check, so the fastest vehicle's bonus stays off it (Table 6.1 **; M158).
 	const { modifier, error } = sideModifiers(conflict, side, { twist });

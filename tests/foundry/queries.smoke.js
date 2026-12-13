@@ -370,6 +370,42 @@ describe("queries", () => {
 		expect(undoFor(id).refusal, "the GC's Undo after the player's Advantages").toBe("");
 	});
 
+	// F-054: on a side two players share, the leader's player rolls its check; the other helps or sits out (p93).
+	playerTest("a teammate on the side has no Roll for the leader's check (F-054)", async () => {
+		const helper = await playerAgent();
+		// The leader is the GC's here, standing for another player's agent.
+		const leader = await makeActor("agent", { name: "Smoke leader" });
+		const answer = await game.system.api.startConflict({
+			type: "interrogation", name: "Smoke shared side", sides: { a: { actors: [leader.uuid, helper.uuid] }, b: { actors: [], bonus: 0, label: "Smoke suspect" } }
+		});
+		const id = answer.id;
+		const until = (predicate, message) => waitFor(() => {
+			const conflict = getConflict(id);
+			return conflict && predicate(conflict) ? conflict : null;
+		}, { message });
+		expect(getConflict(id).sides.a.roller, "the leader rolls for the side").toBe(leader.uuid);
+		for (const side of ["a", "b"]) await conflictAction("pick", { id, side, strategy: "waitingGame" });
+		await until((conflict) => conflict.picked.a && conflict.picked.b, "both picks");
+		await conflictAction("reveal", { id });
+		await until((conflict) => conflict.step === "roll", "the reveal");
+		const tracker = `#${TRACKER_ID}`;
+		await waitFor(() => playerHas(`${tracker} .spycraft-conflict__rail`), { message: "the player's tracker" });
+		await pause(300);
+		expect(await playerHas(`${tracker} [data-action=roll][data-side=a]`), "no Roll for the leader's check on the teammate's page").toBe(false);
+		// Pressed anyway (an old window, a macro), it's refused and rolls nothing.
+		const before = game.messages.size;
+		const refused = await asPlayer(async ({ id: conflictId }) => {
+			const { getConflict: read, rollForSide: roll } = await import(`/systems/${game.system.id}/module/actions/conflict.js`);
+			await roll(read(conflictId), "a");
+			return window.smokeQueries?.warnings?.at(-1) ?? "";
+		}, { id });
+		await pause(500);
+		expect(game.messages.size, "no card rolled").toBe(before);
+		expect(readRoll(getConflict(id), "a"), "no roll for the side").toBeFalsy();
+		expect(refused).toBe(loc("spycraft.conflict.notYourLeader", { name: leader.name }));
+		await conflictAction("delete", { id });
+	});
+
 	// F-053: a player's Stress Advantages leave the GC an Undo, as their Lead Advantages do.
 	playerTest("the GC can undo a player's Stress Advantages (F-053)", async () => {
 		await setSetting("conflictAutoAdvance", false);
