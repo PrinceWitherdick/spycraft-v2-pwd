@@ -270,7 +270,12 @@ Object.assign(HANDLERS, {
 			// Before anyone has rolled, the first round's length follows the setup.
 			if (conflict.step === "choose" || conflict.step === "paused") conflict.duration = conflictRoundLength(conflict);
 			if (following && path !== "lead" && path !== "name" && path !== "note") conflict.lead = suggestedLead(conflict).lead;
+			// A Lead the GC moves to 0 or 10 once the conflict is under way ends it there, as a round's would (p365); before
+			// the first reveal, the reveal ends it.
+			const ending = path === "lead" && conflict.startLead != null && conflict.status === "active" ? leadEnding(conflict) : null;
+			if (ending) markEnded(conflict, ending.winner);
 			await save(conflict);
+			if (ending) await postEnding(conflict, ending);
 			return null;
 		}
 	},

@@ -440,6 +440,26 @@ describe("conflict", () => {
 		expectClean(shownCard, "the ending card");
 	}, SLOW);
 
+	it("the GC's Lead buttons at the goal end the conflict for that side (F-049)", async () => {
+		const agent = await makeActor("agent");
+		const npc = await makeActor("npc");
+		const conflict = await start("interrogation", side(npc), side(agent));
+		const app = await tracker(conflict.id);
+		await pickAndReveal(app, conflict.id, { a: "waitingGame", b: "waitingGame" });
+		await conflictAction("patch", { id: conflict.id, path: "lead", value: 1 });
+		await until(conflict.id, (entry) => entry.lead === 1, "the Lead at 1");
+		expect(getConflict(conflict.id).status, "1 is short of the goal").toBe("active");
+		const shown = await tracker(conflict.id);
+		await click(shown, "[data-action=lead][data-change='-1']");
+		const ended = await until(conflict.id, (entry) => entry.status === "ended", "the nudge to end it");
+		expect(ended.lead).toBe(0);
+		expect(ended.winner, "the Predator wins at 0 (p365)").toBe(ended.predator);
+		const card = await cardWith(loc("spycraft.conflict.leadDecides"));
+		expect(card.content).toContain(loc("spycraft.conflict.endings.interrogation.predator"));
+		const after = await tracker(conflict.id);
+		expect(after.element.querySelector("[data-action=nextRound]"), "no Next round once it's over").toBeNull();
+	}, SLOW);
+
 	it("the GM ends a conflict for nobody and deletes it", async () => {
 		const agent = await makeActor("agent");
 		const conflict = await start("seduction", side(agent), flat(0));
