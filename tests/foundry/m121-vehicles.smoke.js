@@ -553,6 +553,16 @@ describe("M121 wind power (p297)", () => {
 		await boat.update({ "system.wind.speed": 0, "system.wind.heading": "with" });
 		expect((await warnedBy(() => accelerateVehicle(boat))).join(" ")).toContain(loc("spycraft.vehicle.wind.becalmed", { name: boat.name }));
 		await boat.update({ "system.wind.speed": 30 });
+		// F-037: only a driver able to act speeds it up (p289–293).
+		expect((await warnedBy(() => accelerateVehicle(boat))).join(" ")).toContain(loc("spycraft.vehicle.speedNoDriver", { name: boat.name }));
+		expect(boat.system.moving, "still stopped").toBe(false);
+		const skipper = await makeActor("agent", { name: "Smoke skipper" });
+		await boat.update({ "system.driver": skipper.uuid });
+		await skipper.toggleStatusEffect("unconscious", { active: true });
+		await waitFor(() => skipper.system.conditionEffects?.noActions, { message: "the skipper out" });
+		expect((await warnedBy(() => accelerateVehicle(boat))).join(" ")).toContain(loc("spycraft.vehicle.driverCantAct", { name: boat.name, driver: skipper.name }));
+		await skipper.toggleStatusEffect("unconscious", { active: false });
+		await waitFor(() => !skipper.system.conditionEffects?.noActions, { message: "the skipper back" });
 		await accelerateVehicle(boat);
 		// Acceleration 2 from a standstill: a fifth of the 30 MPH the wind gives.
 		expect(boat.system.currentMph).toBe(6);

@@ -7148,6 +7148,8 @@
       "crashHint": "The vehicle crashes, as into something immovable: it stops and takes collision damage for its Size at its speed, and everyone aboard makes a Reflex save against half of it (p367).",
       "cantMove": "{name} is immobilized and can't move until it's repaired.",
       "noTopSpeed": "{name} has no top speed to speed up toward.",
+      "speedNoDriver": "No one is driving {name}, so it can't speed up.",
+      "driverCantAct": "{driver} can't act, so {name} can't speed up.",
       "signature": "Signature Defense and DC: {values}.",
       "signatureHint": "What a self-guided missile or torpedo must hit, and the DC for finding the vehicle with sensors (Table 4.75, p293–294). It's set by Size or the signature Size the high- or low-observable quality lists, 5 lower above cruising speed, and in a chase by the Maneuvering Room.",
       "signatureKinds": {
