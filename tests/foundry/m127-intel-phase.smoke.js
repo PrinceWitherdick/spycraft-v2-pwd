@@ -325,6 +325,22 @@ describe("m127-intel-phase", () => {
 		for (const category of given) expect(missionPickState(agents[1]).fitIn(kit, "team", category).reason, `${category} spent`).toBe("noRoom");
 	});
 
+	// F-061: the picker's ground is opaque in either theme, so the Intel Phase window doesn't show through it.
+	it("the gear picker hides what's under it", async () => {
+		await setIntelPhase(true);
+		await intelWindow();
+		const picker = await openMissionPicker(await makeActor("agent"));
+		await waitFor(() => picker.element.querySelector("[data-action=choose]"), { message: "the picker's rows" });
+		const alpha = (color) => {
+			const parts = color.match(/[\d.]+/g)?.map(Number) ?? [];
+			return color.startsWith("rgba") || color.includes("/") ? parts.at(-1) : 1;
+		};
+		const ground = getComputedStyle(picker.element).backgroundColor;
+		expect(alpha(ground), `the picker's ground (${ground})`).toBe(1);
+		expect(getComputedStyle(picker.element).backdropFilter, "no blur standing in for a ground").toMatch(/^(none|)$/);
+		await picker.close({ animate: false });
+	});
+
 	it("a choice that changes nothing gives the picker's button back", async () => {
 		await setIntelPhase(true);
 		const picker = await openMissionPicker(await makeActor("agent"));
