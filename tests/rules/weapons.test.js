@@ -12,6 +12,7 @@ import {
 	camouflagedRules,
 	modularConfigurations,
 	modularName,
+	nonStandardCategory,
 	OPPOSED_WEAPON_QUALITIES,
 	VEHICLE_WEAPON_TYPES,
 	WEAPON_CATEGORIES,
@@ -201,5 +202,16 @@ describe("modular weapons (MOD, This Is My Gun p3; F-063)", () => {
 		const all = [...readPack("weapons").values()].map((doc) => doc.name);
 		const lonely = weapons.filter((doc) => !modularConfigurations(doc.name, all).length).map((doc) => doc.name);
 		expect(lonely).toEqual([]);
+	});
+});
+
+describe("non-standard proficiencies (NSP, This Is My Rifle p4; F-063)", () => {
+	it("handle the weapon as the category its brackets name", () => {
+		expect(nonStandardCategory("assaultRifle", "tactical")).toBe("gpmg");
+		expect(nonStandardCategory("grenadeLauncher", "tactical/indirect"), "already one").toBeNull();
+		expect(nonStandardCategory("assaultRifle", "tactical/indirect")).toBe("grenadeLauncher");
+		expect(nonStandardCategory("assaultRifle", "nonsense")).toBeNull();
+		const basics = attackBasics("assaultRifle", { proficiencies: ["rifle"], qualities: parseQualities("NSP (tactical)") });
+		expect(basics).toMatchObject({ proficiency: "tactical", trained: false, penalty: -8 });
 	});
 });

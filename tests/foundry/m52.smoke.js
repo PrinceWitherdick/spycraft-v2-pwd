@@ -162,4 +162,14 @@ describe("m52", () => {
 		expect(rebuilt.system.range).toBe("125 ft.");
 		expect(rebuilt.system.carried, "still carried").toBe(true);
 	});
+
+	it("a weapon with non-standard proficiencies is handled as the category it names (NSP; F-063)", async () => {
+		const { basicsFor } = await import("../../module/actions/attack/weapons.js");
+		const agent = await makeActor("agent", { system: { proficiencies: ["rifle"] } });
+		const [saw] = await giveItems(agent, "weapons", "H&K XM8 Lightweight Modular Carbine, 5.56×45mm NATO, SAW");
+		// Its NSP (tactical): a rifleman lacks Tactical, so it's untrained at a machine gun's −8.
+		expect(basicsFor(agent, saw)).toMatchObject({ proficiency: "tactical", trained: false, penalty: -8 });
+		await agent.update({ "system.proficiencies": ["rifle", "tactical"] });
+		expect(basicsFor(agent, agent.items.get(saw.id)).trained, "trained with Tactical").toBe(true);
+	});
 });

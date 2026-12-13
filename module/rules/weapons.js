@@ -4,6 +4,7 @@
  * Page numbers are PDF page indexes (printed page + 2).
  */
 
+import { PROFICIENCIES } from "../config.js";
 import { wholeNumber } from "./modifiers.js";
 
 /** Fire modes by the letters the non-standard fire modes quality uses (p301, p304). */
@@ -375,6 +376,28 @@ export function attackAsOf(value, { proficiencies, attributes }) {
 }
 
 
+/** The words a non-standard proficiencies quality may use for a proficiency, by its key (NSP; F-063). */
+const NSP_WORDS = Object.freeze({ indirect: "indirectFire", "indirect fire": "indirectFire", smg: "submachineGun", "submachine gun": "submachineGun" });
+
+/**
+ * The category a weapon with non-standard proficiencies is handled as (NSP, Bag Full of Guns: This Is My Rifle p4;
+ * F-063): the first in Table 4.77 whose proficiency the brackets name, with the second named as its out-of-sight one
+ * when there is one ("tactical/indirect" is a grenade launcher), so its proficiency, attribute and untrained penalty
+ * are that category's. Null when the weapon's own category already is, or the brackets name none.
+ * @param {string} category The weapon's own.
+ * @param {string|null|undefined} param The quality's brackets.
+ * @returns {string|null} A key of WEAPON_CATEGORIES.
+ */
+export function nonStandardCategory(category, param) {
+	const named = String(param ?? "").toLowerCase().split("/").map((word) => word.trim()).filter(Boolean)
+		.map((word) => NSP_WORDS[word] ?? PROFICIENCIES.find((key) => key.toLowerCase() === word.replace(/\s+/g, "")) ?? null);
+	if (!named.length || named.includes(null)) return null;
+	const [sighted, outOfSight = null] = named;
+	const fits = (row) => row.proficiency === sighted && (row.indirect?.proficiency ?? null) === outOfSight;
+	if (WEAPON_CATEGORIES[category] && fits(WEAPON_CATEGORIES[category])) return null;
+	return Object.keys(WEAPON_CATEGORIES).find((key) => fits(WEAPON_CATEGORIES[key])) ?? null;
+}
+
 /**
  * How a character attacks with a weapon of a category (Table 4.77, p301):
  * the attribute, and the penalty if they lack the proficiency. A vehicle
@@ -391,7 +414,9 @@ export function attackAsOf(value, { proficiencies, attributes }) {
  */
 export function attackBasics(category, { proficiencies, qualities = [], subCategory = "", indirect = false, as = null }) {
 	const vehicle = category === "vehicle" ? VEHICLE_WEAPON_TYPES[subCategory] : null;
-	const base = vehicle ?? WEAPON_CATEGORIES[category] ?? WEAPON_CATEGORIES.unarmed;
+	// A weapon with non-standard proficiencies is handled as the category they name (NSP; F-063).
+	const handledAs = vehicle ? null : nonStandardCategory(category, qualities.find((quality) => quality.code === "NSP")?.param);
+	const base = vehicle ?? WEAPON_CATEGORIES[handledAs ?? category] ?? WEAPON_CATEGORIES.unarmed;
 	const sighted = indirect && base.indirect ? { ...base, ...base.indirect } : base;
 	const row = as && !indirect ? { ...sighted, proficiency: as.proficiency, attribute: as.attribute, untrained: as.untrained } : sighted;
 	const trained = row.proficiency === null || proficiencies.includes(row.proficiency);
