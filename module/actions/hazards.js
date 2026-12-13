@@ -55,7 +55,7 @@ import { HAZARD_FLAG } from "./effects.js";
 import { windFireSave } from "../rules/events.js";
 import { damageCarriedItem } from "./item-damage.js";
 import { HAZARD_AGAINST } from "../rules/known-boxes.js";
-import { deletionEntry, deletionUpdate, regionData as coreRegionData, regionShape } from "../foundry-compat.js";
+import { deepEquals, deletionEntry, deletionUpdate, regionData as coreRegionData, regionShape } from "../foundry-compat.js";
 
 /**
  * Harm that lasts (p335–340, p348, p351, p337): gas and smoke clouds that
@@ -635,7 +635,7 @@ async function airborneSpread(scene) {
 				if (line) lines.push(line);
 			}
 			// Only a change in who's near is written.
-			if (foundry.utils.objectsEqual(record.near ?? {}, counts)) continue;
+			if (deepEquals(record.near ?? {}, counts)) continue;
 			record.near = counts;
 			changed = true;
 		}
@@ -1029,7 +1029,7 @@ async function breatheGas(region, { first = false, atCount = () => false } = {})
 		if (gas.smoke && gas.inhale && !first && !atCount(token)) lines.push(...(await inhaleSmoke(actor, gas)));
 	}
 	// A cloud no one new breathed is left as it is.
-	if (!foundry.utils.objectsEqual(gas, region.getFlag(SYSTEM_ID, FLAG))) await region.setFlag(SYSTEM_ID, FLAG, gas);
+	if (!deepEquals(gas, region.getFlag(SYSTEM_ID, FLAG))) await region.setFlag(SYSTEM_ID, FLAG, gas);
 	return lines;
 }
 

@@ -38,7 +38,7 @@ const compat = (fn) => `Use ${fn} from module/foundry-compat.js: Foundry 13 and 
 const coreSpellings = [
 	{ selector: "MemberExpression[property.name='operators']", message: compat("deletionUpdate/replacementUpdate") },
 	{ selector: "MemberExpression[property.name=/^Forced(Deletion|Replacement)$/], ObjectPattern > Property[key.name=/^Forced(Deletion|Replacement)$/]", message: compat("deletionUpdate/replacementUpdate/isForcedDeletion") },
-	{ selector: "MemberExpression[object.property.name='utils'][property.name='equals']", message: compat("deepEquals") },
+	{ selector: "MemberExpression[object.property.name='utils'][property.name=/^(equals|objectsEqual)$/]", message: compat("deepEquals") },
 	{ selector: "MemberExpression[property.name=/^(getEffectStart|getInitialDuration)$/]", message: compat("effectTiming") },
 	{ selector: "MemberExpression[property.name='registry']:matches([object.name='ActiveEffect'], [object.property.name='ActiveEffect'])", message: compat("effectRegistry") },
 	{ selector: "MemberExpression[property.name='placeRegion']", message: compat("placeRegion") },

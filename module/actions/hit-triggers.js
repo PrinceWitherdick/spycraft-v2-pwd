@@ -17,6 +17,7 @@ import { activeMarks, actorRules, armedOf, featFinalAttack, registerReaction } f
 import { combatRound, combatantOf } from "./initiative.js";
 import { currentTargets, shownName } from "./scene.js";
 import { sideOf } from "./team-rules.js";
+import { deepEquals } from "../foundry-compat.js";
 
 /**
  * Hits, threats and drops (M65; the rules are module/rules/hit-triggers.js).
@@ -267,13 +268,13 @@ async function syncHit(message, state) {
 			// Once a round per opponent: a second hit on them this round marks nothing more.
 			const after = hit ? withTeamMark(before, { source: message.id, opponent: attack.target.uuid, value: attack.teamMark, round }) ?? before
 				: before.filter((mark) => mark.source !== message.id);
-			if (!foundry.utils.objectsEqual({ marks: after }, { marks: before })) update["system.teamMarks"] = after;
+			if (!deepEquals({ marks: after }, { marks: before })) update["system.teamMarks"] = after;
 		}
 		let seconds = null;
 		if (attack.countHits) {
 			const before = combatant.system.unarmedHits ?? [];
 			const after = withUnarmedHit(before, { card: message.id, opponent: attack.target.uuid, round }, hit);
-			if (!foundry.utils.objectsEqual({ hits: after }, { hits: before })) update["system.unarmedHits"] = after;
+			if (!deepEquals({ hits: after }, { hits: before })) update["system.unarmedHits"] = after;
 			seconds = [secondHitCard(before, attack.target.uuid, round), secondHitCard(after, attack.target.uuid, round)];
 		}
 		if (Object.keys(update).length) await combatant.update(update, { turnEvents: false });

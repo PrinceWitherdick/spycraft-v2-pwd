@@ -4,6 +4,7 @@ import { LAST_SLOT, placeInSlot } from "../rules/hotbar.js";
 import { SETTINGS, getSetting, setSetting } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { GM_TOOLKIT_IMAGE, OLD_NAMES } from "./gm-toolkit.js";
+import { deepEquals } from "../foundry-compat.js";
 
 /**
  * The GC's own hotbar macros: Game Control (module/actions/gm-toolkit.js)
@@ -69,7 +70,7 @@ async function ensureGcHotbar({ flag, hotbarFlag, slot, kept }) {
 
 	const hotbar = placeInSlot(user.hotbar, macro.id, slot, kept);
 	// Replaced whole, as assignHotbarMacro does, so emptied slots are removed rather than merged back.
-	if (!foundry.utils.objectsEqual(hotbar, user.hotbar ?? {})) {
+	if (!deepEquals(hotbar, user.hotbar ?? {})) {
 		await user.update({ hotbar }, { diff: false, recursive: false, noHook: true });
 	}
 	await user.setFlag(SYSTEM_ID, hotbarFlag, true);

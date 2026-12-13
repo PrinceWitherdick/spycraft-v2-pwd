@@ -20,6 +20,7 @@ import { askOrRun } from "../queries.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { appendControls, flagState, flaggedMessages, postCard, postNote, renderCard, toneLine } from "./cards.js";
 import { cardState, checkCardUpdate, linkedCheckCards, privateCard, watchLinkedChecks } from "./check-card.js";
+import { deepEquals } from "../foundry-compat.js";
 
 /**
  * Group checks (p93–94): a GM posts a card naming who takes part and how;
@@ -352,7 +353,7 @@ async function syncGroup(message, change = {}) {
 	// An Innuendo exchange keeps its takers' results, so later exchanges needn't read its rolls (earlierInnuendos).
 	if (state.mode === "innuendo") {
 		const takers = innuendoTakers(participants);
-		if (!foundry.utils.objectsEqual(takers, state.takers ?? null)) {
+		if (!deepEquals(takers, state.takers ?? null)) {
 			change = { ...change, takers };
 			state = { ...state, takers };
 		}

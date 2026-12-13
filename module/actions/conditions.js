@@ -7,7 +7,7 @@ import { sightGone } from "./map-reading.js";
 import { CONSTRUCT_IMMUNITIES } from "../rules/npc-qualities.js";
 import { sumAdds } from "../rules/hit-triggers.js";
 import { outOfSight, smellsActor } from "./senses.js";
-import { deletionUpdate, effectDuration, effectStart, effectTiming, isTimed } from "../foundry-compat.js";
+import { deepEquals, deletionUpdate, effectDuration, effectStart, effectTiming, isTimed } from "../foundry-compat.js";
 
 export { durationOf } from "../rules/core-compat.js";
 
@@ -280,7 +280,7 @@ export async function addStatusWithAdds(actor, id, adds, { rounds, sum = false, 
 	// A status held already keeps its effect, lengthened if this lasts longer, and its numbers change in place, in one
 	// update. They keep the same fields or gain some, so Foundry's merge of the flag leaves them right.
 	const change = await statusEffectChange(actor, id, rounds, flags, prompter);
-	const addsChanged = !foundry.utils.objectsEqual({ adds: before }, { adds: next });
+	const addsChanged = !deepEquals({ adds: before }, { adds: next });
 	// The flags given (what follows it, such as Mental Leap's exhaustion) go on the held effect even when the length
 	// doesn't change.
 	const flagged = !change?.update && flags ? Object.fromEntries(Object.entries(flags).map(([key, value]) => [`flags.${SYSTEM_ID}.${key}`, value])) : {};

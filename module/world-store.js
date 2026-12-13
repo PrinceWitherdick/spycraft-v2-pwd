@@ -1,5 +1,5 @@
 import { SYSTEM_ID } from "./system-id.js";
-import { deletionEntry } from "./foundry-compat.js";
+import { deepEquals, deletionEntry } from "./foundry-compat.js";
 
 /**
  * The large world state (conflicts, intel, the mission ledger and log, codes and
@@ -152,7 +152,7 @@ export function ensureStore() {
 		});
 		for (const key of Object.keys(STORE_DEFAULTS)) {
 			const setting = game.settings.settings.get(`${SYSTEM_ID}.${key}`);
-			if (setting && !foundry.utils.objectsEqual({ value: legacyValue(key) }, { value: setting.default })) {
+			if (setting && !deepEquals({ value: legacyValue(key) }, { value: setting.default })) {
 				await game.settings.set(SYSTEM_ID, key, foundry.utils.deepClone(setting.default));
 			}
 		}

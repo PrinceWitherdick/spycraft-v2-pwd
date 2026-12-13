@@ -7,6 +7,7 @@ import { rollAttack, weaponSlots } from "./attack.js";
 import { combatantOf } from "./initiative.js";
 import { actingActor, addHudControl } from "./scene.js";
 import { answererFor } from "../queries.js";
+import { deepEquals } from "../foundry-compat.js";
 
 /**
  * Your turn (M153): the turn panel opening itself as a combatant's turn starts, quick attacks from a hotbar macro or
@@ -43,7 +44,7 @@ export async function saveTurnPanel(changes) {
 	const before = turnPanelRecord();
 	const after = { ...before, ...changes };
 	if (changes.folds) after.folds = { ...before.folds, ...changes.folds };
-	if (foundry.utils.objectsEqual(before, after)) return;
+	if (deepEquals(before, after)) return;
 	await game.settings.set(SYSTEM_ID, TURN_PANEL_RECORD, after);
 }
 
