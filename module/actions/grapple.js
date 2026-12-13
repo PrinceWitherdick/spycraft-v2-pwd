@@ -77,6 +77,9 @@ const JOIN_QUERY = `${SYSTEM_ID}.grappleJoin`;
 /** Query opening a Death Grip or Back Breaker Coup de Grace on the winner's player's client (p190–191; M110). */
 const COUP_QUERY = `${SYSTEM_ID}.grappleCoup`;
 
+/** Query asking the winner's player which grapple benefit to take, on their own client (p359–360; F-032). */
+const BENEFIT_QUERY = `${SYSTEM_ID}.grappleBenefit`;
+
 /** Grapple checks being resolved, which end their holds themselves rather than by the held status going. */
 let resolving = 0;
 
@@ -467,13 +470,12 @@ async function release(a, b) {
 }
 
 /**
- * Ask which benefit the winner takes.
- * @param {string[]} options
- * @param {{name: string, count: number, of: number}} labels
- * @param {object[]} [tricks] Grapple trick rules the winner may use instead.
+ * Ask which benefit the winner takes, on whichever client answers for them (BENEFIT_QUERY): the benefits open to
+ * them, and the grapple tricks their feats allow instead (p178).
+ * @param {{options: string[], name: string, count: number, of: number, tricks: {ref: string, text: string, name: string}[]}} data
  * @returns {Promise<string|null>}
  */
-async function askBenefit(options, { name, count, of }, tricks = []) {
+async function chooseBenefit({ options = [], name, count, of, tricks = [] }) {
 	const choice = await chooseOption({
 		title: t("spycraft.grapple.chooseBenefit", { name, count, of }),
 		options: [
@@ -520,7 +522,13 @@ async function takeBenefits({ winner, loser, winnerName, loserName, count, weapo
 		const options = availableBenefits(standing);
 		const met = benefitNeedsMet(standing);
 		const tricks = actorRules(winner).filter((rule) => rule.kind === "trick" && rule.group === "grapple" && (!rule.needs || met[rule.needs]));
-		const key = await askBenefit(options, { name: winnerName, count: index, of: count }, tricks);
+		// The winner chooses (p359–360): their player, on their own page when logged in, or the GC (F-032).
+		const asked = { options, name: winnerName, count: index, of: count, tricks: tricks.map(({ ref, text, name }) => ({ ref, text, name })) };
+		const answer = await askAnswerer(winner, BENEFIT_QUERY, chooseBenefit, asked, {
+			timeout: ANSWER_TIMEOUT, waiting: t("spycraft.grapple.benefitWaiting", { name: winnerName }), fallback: null
+		});
+		// Only a benefit or trick that was offered is taken.
+		const key = typeof answer === "string" && (options.includes(answer) || tricks.some((rule) => `trick:${rule.ref}` === answer)) ? answer : null;
 		if (!key) continue;
 		if (key.startsWith("trick:")) {
 			const rule = tricks.find((entry) => `trick:${entry.ref}` === key);
@@ -1255,6 +1263,7 @@ const GRAPPLE_CHECK = {
 export function registerGrapples() {
 	CONFIG.queries[JOIN_QUERY] = onJoinQuery;
 	CONFIG.queries[COUP_QUERY] = answerCoup;
+	CONFIG.queries[BENEFIT_QUERY] = chooseBenefit;
 	registerContestKind("grapple", {
 		...GRAPPLE_CHECK,
 		tags: (state) => (state.convert ? [t("spycraft.attack.convert")] : []),

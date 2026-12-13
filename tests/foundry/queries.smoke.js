@@ -10,6 +10,7 @@
 import { placeArea } from "../../module/actions/area.js";
 import { rollAttack } from "../../module/actions/attack.js";
 import { refreshCombatant } from "../../module/actions/combat-actions.js";
+import { startGrapple } from "../../module/actions/grapple.js";
 import { conflictAction, getConflict, readRoll } from "../../module/actions/conflict.js";
 import { ConflictTracker } from "../../module/apps/ConflictTracker.js";
 import { cardState } from "../../module/chat/check-card.js";
@@ -610,6 +611,39 @@ describe("queries", () => {
 		const pushed = agent.statuses.has("flatFooted") || agent.statuses.has("sprawled");
 		expect(held || pushed, "the Thug held, or the agent pushed back").toBe(true);
 		await waitFor(() => playerSees(contest.uuid, `flags.${SYSTEM_ID}.contest.over`), { message: "the player's copy to show it over" });
+	});
+
+	playerTest("the winner's player chooses their grapple benefit on their own page (p359–360; F-032)", async () => {
+		const { npc, agentToken, npcToken } = await battlefield("Thug");
+		const contestOf = async () => {
+			const count = game.messages.size;
+			await startGrapple(agentToken.actor, { target: { token: npcToken, actor: npc }, weapon: null, distance: 5 });
+			return newMessage(count, (message) => flagOf(message, "contest")?.kind === "grapple", "the grapple card");
+		};
+		const rollSide = (contest, side, face) => withDice(everyDie(face), async () => {
+			const count = game.messages.size;
+			await clickCard(contest, `[data-contest-action=roll][data-side=${side}]`);
+			await newMessage(count, (message) => cardState(message)?.contest?.message === contest.id && cardState(message).contest.side === side, `side ${side}'s check`);
+		});
+		stage("the hold");
+		const start = await contestOf();
+		await rollSide(start, "a", 20);
+		await rollSide(start, "b", 1);
+		await clickCard(start, "[data-contest-action=resolve]");
+		await waitFor(() => npc.statuses.has("held"), { message: "the hold" });
+		stage("the benefit");
+		const contest = await contestOf();
+		expect(flagOf(contest, "contest").phase).toBe("hold");
+		await rollSide(contest, "a", 20);
+		await rollSide(contest, "b", 1);
+		await playerAnswers({ values: { choice: "pin" } });
+		const asked = dialogLog.length;
+		await clickCard(contest, "[data-contest-action=resolve]");
+		await waitFor(() => npc.statuses.has("pinned"), { message: "pinned, as the player chose" });
+		const { dialogs } = await playerLog();
+		const benefit = (name) => loc("spycraft.grapple.chooseBenefit", { name, count: 1, of: 1 });
+		expect(dialogs.some((entry) => [agentToken.name, agentToken.actor.name].map(benefit).includes(entry.title)), JSON.stringify(dialogs)).toBe(true);
+		expect(dialogLog.slice(asked).some((entry) => [agentToken.name, agentToken.actor.name].map(benefit).includes(entry.title)), "nothing asked on the GC's page").toBe(false);
 	});
 
 	playerTest("the GM's attack offers the player a stand off, which they take, then surrender from the card", async () => {
