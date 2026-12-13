@@ -20,6 +20,7 @@ import { askOrRun, serialQueue } from "../queries.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { playerAgents } from "./action-dice.js";
 import { currentMission, inIntelPhase } from "./campaign.js";
+import { wallClock } from "../wall-clock.js";
 
 /**
  * The Intel Phase as the team plays it (p219–221): the GC offers the mission bundle and the players vote on it, the
@@ -437,7 +438,7 @@ export async function endIntelPhase() {
  */
 export function startPlanningTimer(minutes) {
 	return changeBoard((board) => {
-		board.timer = startTimer(minutes, game.time.serverTime);
+		board.timer = startTimer(minutes, wallClock());
 	});
 }
 

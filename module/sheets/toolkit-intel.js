@@ -1,6 +1,7 @@
 import { briefingHeading, briefingPages, briefingStyleLabel, currentIntelFiles, readTally } from "../actions/briefing.js";
 import { compareText, formatWhen, t } from "../i18n.js";
 import { FILE_FILTERS, UNFILED, fileCabinet, receiptStage } from "../rules/intel-files.js";
+import { isWallStamp } from "../rules/intel-phase.js";
 
 /**
  * Game Control's Intel files page (templates/actor/gm-toolkit/intel.hbs): the briefings the GC has written, kept as
@@ -29,7 +30,7 @@ const STAGE_CHIPS = Object.freeze({
  * @param {number} at ms.
  * @returns {string}
  */
-const when = (at) => (at ? formatWhen(at, "stamp") : "");
+const when = (at) => (isWallStamp(at) ? formatWhen(at, "stamp") : "");
 
 /**
  * One sending as the page shows it: when and to whom, and each player's receipt.

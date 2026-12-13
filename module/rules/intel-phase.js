@@ -297,6 +297,17 @@ export function normalizeTimer(stored) {
 	return { endsAt, minutes: wholeNumber(stored.minutes, { min: 1, max: MAX_PLANNING_MINUTES }) };
 }
 
+/** Stamps from before 2020 were made on core's session clock (F-068), so they name no real time. */
+export const WALL_CLOCK_FROM = Date.UTC(2020, 0, 1);
+
+/**
+ * Whether a stamp is a time of day (module/wall-clock.js) rather than one of the minutes-into-a-session numbers stored
+ * before F-068, which can't be drawn as a date.
+ * @param {number|null|undefined} at ms.
+ * @returns {boolean}
+ */
+export const isWallStamp = (at) => Number(at) >= WALL_CLOCK_FROM;
+
 /**
  * A countdown started now.
  * @param {number} minutes

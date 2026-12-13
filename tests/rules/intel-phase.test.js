@@ -4,6 +4,7 @@ import {
 	LATE_JOIN_WINDOW,
 	MAX_TRANSMISSIONS,
 	addTransmission,
+	isWallStamp,
 	bundleCost,
 	bundleEntryProblems,
 	bundleXpInput,
@@ -339,5 +340,19 @@ describe("a bundle entry's holder", () => {
 		expect(bundleEntryProblems(entry, 1)).toEqual([]);
 		expect(bundleEntryProblems(entry, 1, () => true)).toEqual([]);
 		expect(bundleEntryProblems(entry, 1, () => false)).toEqual(["noHolder"]);
+	});
+});
+
+describe("stamps on the browser's clock (F-068)", () => {
+	it("tells a time of day from a stamp made on core's session clock", () => {
+		expect(isWallStamp(Date.UTC(2026, 11, 12, 16, 10))).toBe(true);
+		// 661,654 ms into a session: drawn as a date, it's Jan 1, 1970.
+		expect(isWallStamp(661_654)).toBe(false);
+		expect(isWallStamp(null)).toBe(false);
+		expect(isWallStamp(undefined)).toBe(false);
+	});
+	it("misses no transmission sent in an earlier session's count", () => {
+		const board = addTransmission({ transmissions: [] }, { id: "a", at: 661_654, to: [] });
+		expect(missedTransmission(board, "u1", false, [], Date.UTC(2026, 11, 12))).toBeNull();
 	});
 });
