@@ -250,6 +250,33 @@ describe("m127-intel-phase", () => {
 		expect(held(), "putting one back leaves the other").toHaveLength(1);
 	});
 
+	// F-056: a gear restriction's pick comes off the total (p439, Table 7.8): once that's spent, nothing more fits as a
+	// mission pick, in the picker or the Signature kit.
+	it("the picks a gear restriction leaves are all the picker and the kit may take (F-056)", async () => {
+		await changeMission((ledger) => {
+			ledger.gearRestrictions = [{ id: "g1", key: "onePickPlayer", ignored: false }];
+		});
+		await setIntelPhase(true);
+		const catalog = (await gearPickerCatalog()).filter((row) => row.type !== "kit" && row.category);
+		const agent = await premadeAgent();
+		const total = () => agent.system.loadout.picks.total;
+		const before = total();
+		expect(agent.system.loadout.picks.restricted.taken, "the restriction takes a pick").toBe(1);
+		for (let left = before.allowed - before.spent; left > 0; left--) {
+			const state = missionPickState(agent);
+			const entry = catalog.find((row) => state.stateOf(row).fits);
+			expect(entry, `a pick with ${left} left`).toBeTruthy();
+			await chooseMissionGear(agent, entry, { source: "mission", itemId: "", pressed: false });
+		}
+		expect(total().spent, "every pick spent").toBe(total().allowed);
+		const state = missionPickState(agent);
+		const fitting = catalog.filter((row) => state.fitFor(row, "mission").fits);
+		expect(fitting.map((row) => row.name), "nothing more fits").toEqual([]);
+		const { applyMissionKit } = await import("../../module/actions/archetypes.js");
+		expect(await applyMissionKit(agent), "the kit takes nothing").toEqual([]);
+		expect(total().spent).toBe(total().allowed);
+	});
+
 	// F-057: a resource's rows, one per Caliber, come in Caliber order, and only the one held reads as held; one above the
 	// mission's Caliber says so rather than "No room".
 	it("a held resource reads as held at its own Caliber alone (F-057)", async () => {

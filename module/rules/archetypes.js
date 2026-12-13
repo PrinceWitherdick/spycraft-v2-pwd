@@ -263,14 +263,16 @@ export function planPossessions({ slots, held, wishlist, owned = [], catalog }) 
  * @param {string[]} input.wishlist
  * @param {string[]} [input.owned] Names already held, which aren't taken again.
  * @param {{name: string, caliber: number, category: string}[]} input.catalog
+ * @param {number} [input.total=Infinity] The picks left in all, which a gear restriction lowers (p439, Table 7.8; F-056).
  * @returns {{entry: object, category: string}[]}
  */
-export function planMissionKit({ open, charisma = { count: 0, categories: [] }, limit, wishlist, owned = [], catalog }) {
+export function planMissionKit({ open, charisma = { count: 0, categories: [] }, limit, wishlist, owned = [], catalog, total = Infinity }) {
 	const left = { ...open };
 	let extra = charisma.count;
 	const chosen = [];
 	const taken = new Set();
 	for (const wanted of wishlist) {
+		if (chosen.length >= total) break;
 		if (holds(owned, wanted)) continue;
 		const candidates = catalog.filter((entry) => !taken.has(entry) && gearMatches(wanted, entry.name));
 		// A kit has no category of its own and may come from any (p217).

@@ -482,7 +482,9 @@ export async function applyMissionKit(actor) {
 		// Possessions and the Lifestyle vehicle count too: a kit or gun the agent owns isn't picked again at a lower grade.
 		// One left at home doesn't: it won't be on the mission.
 		owned: actor.items.filter((item) => item.system.pick?.source !== "possession" || item.system.carried !== false).map((item) => item.name),
-		catalog
+		catalog,
+		// The picks left in all, which a gear restriction lowers below the categories' own (p439; F-056).
+		total: Math.max(0, loadout.picks.total.allowed - loadout.picks.total.spent)
 	});
 	const documents = await Promise.all(plan.map(({ entry }) => fromUuid(entry.uuid)));
 	const items = [];

@@ -291,6 +291,14 @@ describe("what fits an agent's mission picks (p220–221)", () => {
 		expect(pickRoom(penalty, "R").total).toBe(0);
 	});
 
+	// F-056: a gear restriction's pick comes off the total, which no category's room may pass (p439, Table 7.8).
+	it("holds each category's room to the picks left in all", () => {
+		const restricted = { ...picks, total: { allowed: 3, spent: 3 } };
+		expect(pickRoom(restricted, "T")).toEqual({ class: 1, charisma: 1, total: 0 });
+		expect(pickRoom({ ...picks, total: { allowed: 4, spent: 3 } }, "T").total).toBe(1);
+		expect(pickRoom({ ...picks, total: { allowed: 9, spent: 3 } }, "T").total).toBe(2);
+	});
+
 	it("needs the Intel Phase, a pick left, and a Caliber within the mission's and the Tools'", () => {
 		expect(missionPickFit({ caliber: 2, room: 1, caliberLimit: 2 })).toEqual({ fits: true, reason: "" });
 		expect(missionPickFit({ caliber: 2, room: 1, caliberLimit: 2, inPhase: false }).reason).toBe("phaseOver");

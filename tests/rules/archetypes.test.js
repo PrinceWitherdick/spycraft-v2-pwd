@@ -154,6 +154,14 @@ describe("gear from wishlists (p217–221)", () => {
 			["Glock 17, 9mm P", "W"], ["Computer, laptop", "E"], ["Disguise Kit II", "T"]
 		]);
 	});
+
+	// F-056: no more than the picks left in all, which a gear restriction lowers (p439, Table 7.8).
+	it("takes no more than the picks left in all", () => {
+		const input = { open: { W: 1, E: 0, T: 1 }, charisma: { count: 1, categories: ["E"] }, limit: () => 2, catalog,
+			wishlist: ["Glock 17, 9mm P", "Walther PPK, .32 ACP", "Computer, laptop", "Disguise Kit"] };
+		expect(planMissionKit({ ...input, total: 1 }).map(({ entry }) => entry.name)).toEqual(["Glock 17, 9mm P"]);
+		expect(planMissionKit({ ...input, total: 0 })).toEqual([]);
+	});
 });
 
 describe("class ability picks", () => {
