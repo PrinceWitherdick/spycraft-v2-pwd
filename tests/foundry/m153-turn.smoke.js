@@ -8,7 +8,7 @@ import { addStatus } from "../../module/actions/conditions.js";
 import { delayCombatant, pressCombatant, undoTurnChange } from "../../module/actions/initiative.js";
 import { waypointBand } from "../../module/actions/move-ruler.js";
 import { refreshTargeting, targetReadouts } from "../../module/actions/targeting.js";
-import { macroData, quickAttack } from "../../module/actions/turn.js";
+import { macroData, quickAttack, takeTurnsUnderway } from "../../module/actions/turn.js";
 import { FluidInitiativeApp } from "../../module/apps/FluidInitiativeApp.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { MANEUVER_KEYS } from "../../module/rules/maneuvers.js";
@@ -89,6 +89,24 @@ describe("m153-turn", () => {
 			await again.close({ animate: false });
 		} finally {
 			await sheet?.close({ animate: false });
+			await game.settings.set(SYSTEM_ID, "turnPanelOpens", false);
+			release();
+		}
+	}, SLOW);
+
+	it("a page loaded during the turn opens the panel, as the turn's start did (F-030)", async () => {
+		await game.settings.set(SYSTEM_ID, "turnPanelOpens", true);
+		const followId = `${SYSTEM_ID}-fluid-follow`;
+		try {
+			const { combatant } = await agentsTurn();
+			const app = await waitFor(() => foundry.applications.instances.get(followId)?.rendered && foundry.applications.instances.get(followId), { message: "the follow window" });
+			await app.close({ animate: false });
+			// What a reload does: the page's record is new, and the turn under way is taken as it loads.
+			await takeTurnsUnderway();
+			const back = await waitFor(() => foundry.applications.instances.get(followId)?.rendered && foundry.applications.instances.get(followId), { message: "the window back" });
+			expect(back.combatant?.id, "on the turn under way").toBe(combatant.id);
+			await back.close({ animate: false });
+		} finally {
 			await game.settings.set(SYSTEM_ID, "turnPanelOpens", false);
 			release();
 		}
