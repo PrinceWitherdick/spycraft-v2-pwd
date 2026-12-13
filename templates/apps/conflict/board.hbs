@@ -11,6 +11,8 @@
 				</p>
 			</div>
 			{{#if board.undo}}<button type="button" data-action="undo" data-tooltip="{{board.undo.tooltip}}"><i class="fa-solid fa-rotate-left" inert></i> {{localize "spycraft.conflict.undo.button"}}</button>{{/if}}
+			{{!-- What was learned and what lasts, out of the conflict (module/apps/IntelApp.js; F-048). --}}
+			<button type="button" class="spycraft-icon-button" data-action="openIntel" aria-label="{{localize 'spycraft.intel.appTitle'}}" data-tooltip="{{localize 'spycraft.intel.openHint'}}"><i class="fa-solid fa-user-secret" inert></i></button>
 			<button type="button" class="spycraft-icon-button" data-action="conflictHelp" aria-label="{{board.help}}" data-tooltip="{{board.help}}"><i class="fa-solid fa-circle-question" inert></i></button>
 		</div>
 	</div>

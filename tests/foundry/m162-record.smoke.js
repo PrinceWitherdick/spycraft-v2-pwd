@@ -158,7 +158,7 @@ describe("m162-record", () => {
 		await conflictAction("delete", { id });
 	});
 
-	it("Enter takes the step's main action, and the guide's ? opens its page", async () => {
+	it("Enter takes the step's main action, the guide's ? opens its page, and Intel the Intel window", async () => {
 		await setSetting("conflictAutoAdvance", false);
 		const answer = await game.system.api.startConflict({ type: "seduction", name: "M162 keys", sides: { a: { actors: [], label: "M162 keys a" }, b: { actors: [], label: "M162 keys b" } } });
 		const id = answer.id;
@@ -171,6 +171,16 @@ describe("m162-record", () => {
 		stage("the ? opens the GC's Guide on Dramatic Conflicts");
 		await click(app, "[data-action=conflictHelp]");
 		await waitFor(() => [...foundry.applications.instances.values()].find((window) => window.document?.name === "GC's Guide" && window.rendered), { message: "the GC's Guide" });
+
+		stage("the board's Intel button opens the Intel window (F-048)");
+		await click(app, "[data-action=openIntel]");
+		const intel = await waitFor(() => foundry.applications.instances.get(`${SYSTEM_ID}-intel`)?.rendered && foundry.applications.instances.get(`${SYSTEM_ID}-intel`), { message: "the Intel window" });
+		await intel.close({ animate: false });
+		const toolkit = await game.system.api.openGmToolkit("intel");
+		await click(toolkit, ".tab[data-tab=intel] [data-action=openIntel]");
+		await waitFor(() => foundry.applications.instances.get(`${SYSTEM_ID}-intel`)?.rendered, { message: "the Intel window from Game Control" });
+		await foundry.applications.instances.get(`${SYSTEM_ID}-intel`).close({ animate: false });
+		await toolkit.close({ animate: false });
 		await conflictAction("delete", { id });
 	});
 

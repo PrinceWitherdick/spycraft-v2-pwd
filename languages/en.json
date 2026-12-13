@@ -8480,6 +8480,7 @@
     "intel": {
       "anyPrey": "anyone",
       "appTitle": "Intel",
+      "openHint": "What each side has found out, what outlasts a conflict (back doors, silhouettes, access points), a won system's core commands and the log.",
       "gcHint": "Everything any side has found out and who knows it, the log of what was learned, and what outlasts a conflict. An information Advantage waits in the Dramatic Conflicts drawer until you pick what it reveals.",
       "playerHint": "What your agents have found out, and what they've left behind them.",
       "reveal": "Reveal…",

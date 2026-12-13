@@ -90,6 +90,7 @@ import { viewStrategy } from "./StrategyHand.js";
 import { UNDO_HOOK } from "../actions/conflict/undo.js";
 import { asksClock, inTheDark, leadFollows, nextRoundDue, splitEnded } from "../rules/conflict-start.js";
 import { entersMain, historyStrip, lastStep, mainAction } from "../rules/conflict-record.js";
+import { IntelApp } from "./IntelApp.js";
 
 /** The guides' Dramatic Conflicts pages (packs/src/journal), by who reads them (M162 item 4). */
 const GUIDE_PAGES = Object.freeze({
@@ -572,6 +573,8 @@ export class ConflictTracker extends SingletonApp {
 			// The record and teaching (M162).
 			showRecord: ConflictTracker.#onShowRecord,
 			conflictHelp: ConflictTracker.#onHelp,
+			// The Intel window, out of reach of the conflict window since M199 (F-048).
+			openIntel: () => IntelApp.open(),
 			// The GC's (M199): their controls, and the Toolkit, where conflicts start.
 			// (Not "toggleControls", which is core's own action for a window's title-bar menu.)
 			gcControls: ConflictTracker.#onToggleControls,

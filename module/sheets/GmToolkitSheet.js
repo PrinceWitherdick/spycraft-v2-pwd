@@ -4,6 +4,7 @@ import { setCampaignName } from "../actions/campaign-setup.js";
 import { setSeasonYear } from "../actions/campaign.js";
 import { CampaignQualitiesApp } from "../apps/CampaignQualitiesApp.js";
 import { ConflictTracker } from "../apps/ConflictTracker.js";
+import { IntelApp } from "../apps/IntelApp.js";
 import { CrossroadsApp } from "../apps/CrossroadsApp.js";
 import { DropPanelsMixin } from "../apps/drop-panel.js";
 import { RollRequestApp } from "../apps/RollRequestApp.js";
@@ -116,6 +117,8 @@ export class GmToolkitSheet extends RailSheetMixin(SettingsTabMixin(DropPanelsMi
 			toggleDrawer: GmToolkitSheet.#onToggleDrawer,
 			openFile: GmToolkitSheet.#onOpenFile,
 			setIntelFilter: GmToolkitSheet.#onSetIntelFilter,
+			// The Intel window, beside the briefings (F-048).
+			openIntel: () => IntelApp.open(),
 			newBriefing: () => createBriefing(),
 			// Show the GC a briefing as the players will see it; ask who it goes to, then send it; open its page.
 			previewBriefing: onBriefingPage(briefingOf, previewBriefing),
