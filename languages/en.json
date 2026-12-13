@@ -2459,6 +2459,8 @@
       "button": "Rest",
       "hint": "Let time pass outside combat: resting heals vitality and wounds, and stress and subdual wear off.",
       "title": "{name} lets time pass",
+      "teamTitle": "The team lets time pass",
+      "teamHint": "Each of them heals for the time as their own Rest would: {names}. A Treatment check or an Interest is each one's own, from their own Rest.",
       "ok": "Pass the time",
       "duration": "How long",
       "unit": "Unit",

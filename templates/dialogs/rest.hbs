@@ -10,7 +10,7 @@
 	<fieldset class="spycraft-attack-dialog__options">
 		<legend>{{localize "spycraft.rest.options"}}</legend>
 		<label><input type="checkbox" name="resting" checked> <span data-tooltip="{{localize 'spycraft.rest.restingHint'}}">{{localize "spycraft.rest.restingLabel"}}</span></label>
-		{{#unless treatedToday}}<label><input type="checkbox" name="treated"> <span data-tooltip="{{localize 'spycraft.rest.treatedHint'}}">{{localize "spycraft.rest.treated"}}</span></label>{{/unless}}
+		{{#unless team}}{{#unless treatedToday}}<label><input type="checkbox" name="treated"> <span data-tooltip="{{localize 'spycraft.rest.treatedHint'}}">{{localize "spycraft.rest.treated"}}</span></label>{{/unless}}{{/unless}}
 		<label><input type="checkbox" name="slept"> <span data-tooltip="{{localize 'spycraft.rest.sleptHint'}}">{{localize "spycraft.rest.slept"}}</span></label>
 		{{#if agent}}<label><input type="checkbox" name="interest"> <span data-tooltip="{{localize 'spycraft.rest.interestHint'}}">{{localize "spycraft.rest.interest"}}</span></label>{{/if}}
 		{{#each boxes}}<label><input type="checkbox" name="{{name}}"> <span {{#if hint}} data-tooltip="{{hint}}"{{/if}}>{{label}}</span></label>{{/each}}
@@ -19,5 +19,6 @@
 	{{#if fastHealing}}<p class="hint">{{localize "spycraft.rest.fastHealing"}}</p>{{/if}}
 	{{#if treatedToday}}<p class="hint">{{treatedToday}}</p>{{/if}}
 	{{#if unslept}}<p class="hint">{{localize "spycraft.rest.unslept" amount=unslept}}</p>{{/if}}
+	{{#if team}}<p class="hint">{{team}}</p>{{/if}}
 	{{#each hints}}<p class="hint">{{this}}</p>{{/each}}
 </div>

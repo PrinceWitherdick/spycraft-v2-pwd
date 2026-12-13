@@ -107,6 +107,34 @@ export async function rest(actor) {
 }
 
 /**
+ * Rest several characters for the same time with one question (F-073): the fight's wrap-up card's Rest. Each heals as
+ * their own Rest would for the time, resting and sleep the team shares; a Treatment check, an Interest and the rest
+ * parts' boxes are each one's own, from their own Rest. The clock moves on once.
+ * @param {Actor[]} actors Agents and special NPCs.
+ * @returns {Promise<ChatMessage[]>}
+ */
+export async function restTeam(actors) {
+	const team = actors.filter((actor) => actor?.isOwner && targetKind(actor) === "special" && !actor.system.construct && !inCombat(actor));
+	if (team.length < 2) return team.length ? [await rest(team[0])].filter(Boolean) : [];
+	const names = team.map((actor) => actor.name).join(", ");
+	const form = await formDialog("rest", {
+		unitOptions: UNITS.map((value) => ({ value, label: t(`spycraft.rest.units.${value}`) })),
+		agent: false, treatedToday: "", unslept: 0, fastHealing: false, boxes: [], hints: [], gm: game.user.isGM,
+		team: t("spycraft.rest.teamHint", { names })
+	}, t("spycraft.rest.teamTitle"), { label: t("spycraft.rest.ok"), icon: "fa-solid fa-bed", okIcon: "fa-solid fa-bed", width: 420 });
+	if (!form) return [];
+	const unit = UNITS.includes(form.unit) ? form.unit : "hour";
+	const seconds = Math.max(0, num(form.amount)) * HEALING_SECONDS[unit];
+	if (!seconds) return [];
+	const advance = Boolean(form.advance && game.user.isGM);
+	const endsAt = game.time.worldTime + (advance ? seconds : 0);
+	const messages = [];
+	for (const actor of team) messages.push(await passTimeFor(actor, { seconds, resting: Boolean(form.resting), slept: Boolean(form.slept), endsAt }));
+	if (advance) await game.time.advance(seconds, { [RESTED_OPTION]: team.map((actor) => actor.uuid) });
+	return messages;
+}
+
+/**
  * Heal a character for some time passed, and report it.
  * @param {Actor} actor
  * @param {object} input

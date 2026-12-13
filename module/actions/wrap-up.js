@@ -58,16 +58,16 @@ export async function postWrapUp(combat) {
 const actorsOf = (state) => (state?.actors ?? []).map((uuid) => fromUuidSync(uuid)).filter((actor) => actor instanceof Actor);
 
 /**
- * Rest each of the fight's special characters in turn, through each one's own Rest dialog; standard characters lose
+ * Rest the fight's special characters together, with one question for the time (F-073); standard characters lose
  * their damage with the scene instead (p335).
  * @param {Actor[]} actors
  */
 async function restAll(actors) {
 	const { targetKind } = await import("./damage.js");
-	const { rest } = await import("./rest.js");
+	const { restTeam } = await import("./rest.js");
 	const special = actors.filter((actor) => actor.isOwner && targetKind(actor) === "special" && !actor.system.construct && !actor.statuses.has("dead"));
 	if (!special.length) return warn("spycraft.bookends.wrapUp.noneToRest");
-	for (const actor of special) await rest(actor);
+	await restTeam(special);
 }
 
 /**
