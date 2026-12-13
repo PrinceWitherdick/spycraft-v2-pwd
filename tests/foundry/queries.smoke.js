@@ -12,7 +12,7 @@ import { rollAttack } from "../../module/actions/attack.js";
 import { refreshCombatant } from "../../module/actions/combat-actions.js";
 import { addStatus } from "../../module/actions/conditions.js";
 import { startGrapple } from "../../module/actions/grapple.js";
-import { conflictAction, getConflict, readRoll } from "../../module/actions/conflict.js";
+import { conflictAction, getConflict, readRoll, undoFor } from "../../module/actions/conflict.js";
 import { ConflictTracker } from "../../module/apps/ConflictTracker.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { postRequestCard } from "../../module/chat/request-card.js";
@@ -366,6 +366,50 @@ describe("queries", () => {
 		expect(after.applied?.choices).toEqual({ lead: earned });
 		// Lead taken n times moves 1, and 1 more for every 2 beyond the first (p369), within 0–10.
 		expect(after.lead, "the Predator drives the Lead down").toBe(Math.max(0, resolved.lead - (1 + Math.floor((earned - 1) / 2))));
+		// The player's step is one the GC can take back (F-053).
+		expect(undoFor(id).refusal, "the GC's Undo after the player's Advantages").toBe("");
+	});
+
+	// F-053: a player's Stress Advantages leave the GC an Undo, as their Lead Advantages do.
+	playerTest("the GC can undo a player's Stress Advantages (F-053)", async () => {
+		await setSetting("conflictAutoAdvance", false);
+		const agent = await playerAgent();
+		const prisoner = await makeActor("npc", { name: "Smoke prisoner" });
+		const answer = await game.system.api.startConflict({
+			type: "interrogation", name: "Smoke stress undo", sides: { a: { actors: [agent.uuid] }, b: { actors: [prisoner.uuid] } }
+		});
+		const id = answer.id;
+		const until = (predicate, message) => waitFor(() => {
+			const conflict = getConflict(id);
+			return conflict && predicate(conflict) ? conflict : null;
+		}, { message });
+		for (const side of ["a", "b"]) await conflictAction("pick", { id, side, strategy: "waitingGame" });
+		await until((conflict) => conflict.picked.a && conflict.picked.b, "both picks");
+		await conflictAction("reveal", { id });
+		await until((conflict) => conflict.step === "roll", "the reveal");
+		const all = foundry.utils.deepClone(setting("conflicts"));
+		all[id] = { ...all[id], step: "advantages", outcome: { winner: "a", margin: 4, advantages: 2, shift: 0, ruined: [] } };
+		await setSetting("conflicts", all);
+		await until((conflict) => conflict.step === "advantages", "the Advantages step");
+		const before = prisoner.system.stress ?? 0;
+		// The player applies them from their own client, as Riley did.
+		await asPlayer(async ({ id: conflictId }) => {
+			const { conflictAction: act } = await import(`/systems/${game.system.id}/module/actions/conflict.js`);
+			await act("advantages", { id: conflictId, choices: { stress: 2 } });
+			return true;
+		}, { id });
+		await until((conflict) => conflict.step !== "advantages", "the player's Advantages");
+		await waitFor(() => (prisoner.system.stress ?? 0) > before || prisoner.statuses.size, { message: "the stress on the prisoner" });
+		await waitFor(() => undoFor(id).refusal === "" || null, { message: "the GC's Undo" });
+		const app = await (async () => {
+			await ConflictTracker.show(id);
+			return waitFor(() => {
+				const open = foundry.applications.instances.get(TRACKER_ID);
+				return open?.rendered && open.selected === id && open.element?.querySelector("[data-action=undo]") ? open : null;
+			}, { message: "the board's Undo" });
+		})();
+		expect(app.element.querySelector("[data-action=undo]")).toBeTruthy();
+		await conflictAction("delete", { id });
 	});
 
 	playerTest("the player boosts a check the GM rolled for their agent, and one of their own", async () => {

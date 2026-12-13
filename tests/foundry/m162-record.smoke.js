@@ -158,6 +158,36 @@ describe("m162-record", () => {
 		await conflictAction("delete", { id });
 	});
 
+	// F-053: a step that deals stress is one the GC can take back, as a Lead Advantage is.
+	it("Undo last step is offered after Stress Advantages (F-053)", async () => {
+		await setSetting("conflictAutoAdvance", false);
+		const prisoner = await makeActor("npc", { name: "M162 prisoner" });
+		const answer = await game.system.api.startConflict({
+			type: "interrogation", name: "M162 stress undo", sides: { a: { actors: [], label: "M162 cop" }, b: { actors: [prisoner.uuid] } }
+		});
+		const id = answer.id;
+		for (const side of ["a", "b"]) await conflictAction("pick", { id, side, strategy: "waitingGame" });
+		await until(id, (conflict) => conflict.picked.a && conflict.picked.b, "both picks");
+		await conflictAction("reveal", { id });
+		await until(id, (conflict) => conflict.step === "roll", "the reveal");
+		// The round's winner, as a resolve would set it: the cop by 4, with 1 Advantage.
+		const all = foundry.utils.deepClone(game.settings.get(SYSTEM_ID, "conflicts"));
+		all[id] = { ...all[id], step: "advantages", outcome: { winner: "a", margin: 4, advantages: 1, shift: 0, ruined: [] } };
+		await setSetting("conflicts", all);
+		const ready = await until(id, (conflict) => conflict.step === "advantages", "the Advantages step");
+		expect(sideAdvantages(ready, "a"), "Waiting Game's Stress").toContain("stress");
+		const before = prisoner.system.stress ?? 0;
+		await conflictAction("advantages", { id, choices: { stress: 1 } });
+		await until(id, (conflict) => conflict.step !== "advantages", "the Advantages");
+		await waitFor(() => (prisoner.system.stress ?? 0) > before || prisoner.statuses.size, { message: "the stress on the prisoner" });
+		const { entry, refusal } = undoFor(id);
+		expect(refusal, "the Stress Advantages can be taken back").toBe("");
+		expect(entry?.left ?? [], "the stress listed as left").toContain("stress");
+		const app = await tracker(id, "[data-action=undo]");
+		expect(app.element.querySelector("[data-action=undo]"), "the board's Undo").toBeTruthy();
+		await conflictAction("delete", { id });
+	});
+
 	it("Enter takes the step's main action, the guide's ? opens its page, and Intel the Intel window", async () => {
 		await setSetting("conflictAutoAdvance", false);
 		const answer = await game.system.api.startConflict({ type: "seduction", name: "M162 keys", sides: { a: { actors: [], label: "M162 keys a" }, b: { actors: [], label: "M162 keys b" } } });
