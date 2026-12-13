@@ -27,6 +27,21 @@ const COLUMNS = Object.freeze([...GEAR_COLUMNS.vehicle, "complexity"]
 	.map((column) => (typeof column === "string" ? { key: column, number: false } : column)));
 
 /**
+ * A stat line column as the vehicle's upgrades leave it (module/data-models/vehicle.js `printed`): its Acceleration and
+ * Turning Ratings, and its cruising and top MPH. Any other column as typed.
+ * @param {object} system
+ * @param {string} key
+ * @returns {string|number}
+ */
+function upgradedColumn(system, key) {
+	const pair = (a, b) => (Number.isFinite(a) && Number.isFinite(b) ? `${a}/${b}` : system._source[key]);
+	const printed = system.printed ?? {};
+	if (key === "accelerationTurning") return pair(printed.acceleration, printed.turning);
+	if (key === "mph") return pair(printed.cruise, printed.top);
+	return system._source[key];
+}
+
+/**
  * The Modern vehicle sheet. A vehicle on the map (p289): the pick table's columns, the actor driving
  * it and those aboard (drop them on the sheet to get them in), its cargo, its
  * speed and fuel, the Damage saves it has failed, and what vehicle damage
@@ -111,8 +126,11 @@ export class VehicleSheet extends EditModeMixin(HandlebarsApplicationMixin(Actor
 			system,
 			typeOptions: Object.fromEntries(VEHICLE_TYPES.map((type) => [type, `spycraft.vehicleTypes.${type}`])),
 			typeLabel: t(`spycraft.vehicleTypes.${system.vehicleType}`),
-			// As typed, from the source data rather than what the model derives from it.
-			columns: COLUMNS.map(({ key, number }) => ({ key, label: t(`spycraft.gearColumns.${key}`), value: system._source[key], number: Boolean(number) })),
+			// As typed, from the source data rather than what the model derives from it, to edit; read, the speeds and Ratings
+			// as its upgrades leave them, before harm (F-067).
+			columns: COLUMNS.map(({ key, number }) => ({
+				key, label: t(`spycraft.gearColumns.${key}`), value: system._source[key], number: Boolean(number), shown: upgradedColumn(system, key)
+			})),
 			driver: driver?.name ?? "",
 			// Everyone else aboard (p291).
 			occupants: system.occupants.map((uuid) => ({ uuid, name: fromUuidSync(uuid)?.name ?? t("spycraft.vehicle.gone") })),

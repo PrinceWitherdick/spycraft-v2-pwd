@@ -97,6 +97,25 @@ describe("the acceleration boost (p298)", () => {
 	});
 });
 
+// F-067: the sheet's stat line reads the numbers its upgrades leave, and its edit fields the numbers as typed.
+describe("the vehicle sheet's stat line", () => {
+	it("shows the MPH an upgrade leaves, and the typed numbers to edit", async () => {
+		const car = await makeActor("vehicle", { name: "Smoke upgraded car", system: { ...CAR } });
+		const [upgrade] = await giveItems(car, "upgrades", ["Top speed increase (stage I), kit"]);
+		expect(upgrade, "the upgrade").toBeTruthy();
+		await waitFor(() => car.system.printed?.top > 100, { message: "the top speed raised" });
+		const { cruise, top } = car.system.printed;
+		const sheet = await renderSheet(car);
+		const strong = [...sheet.element.querySelectorAll("strong")].map((node) => node.textContent.trim());
+		expect(strong, "the stat line's MPH").toContain(`${cruise}/${top}`);
+		expect(strong, "not the printed MPH").not.toContain("50/100");
+		await setEditMode(sheet, true);
+		await waitFor(() => sheet.element.querySelector("input[name='system.mph']"), { message: "the edit fields" });
+		expect(sheet.element.querySelector("input[name='system.mph']").value, "the typed MPH to edit").toBe("50/100");
+		await sheet.close();
+	});
+});
+
 describe("the driver (Table 4.71, p294–296)", () => {
 	it("an untrained driver takes the category's penalty, and a dependable vehicle's errors cost 2 dice", async () => {
 		const novice = await makeActor("agent");

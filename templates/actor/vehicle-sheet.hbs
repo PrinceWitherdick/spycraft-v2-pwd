@@ -128,7 +128,7 @@
 			{{#if @root.editMode}}
 			<label>{{label}} <input type="{{#if number}}number{{else}}text{{/if}}" name="system.{{key}}" value="{{value}}"{{#if number}} min="0" step="1"{{/if}}></label>
 			{{else}}
-			<span>{{label}} <strong>{{#if value}}{{value}}{{else}}—{{/if}}</strong></span>
+			<span>{{label}} <strong>{{#if shown}}{{shown}}{{else}}—{{/if}}</strong></span>
 			{{/if}}
 			{{/each}}
 			{{#each conversions}}
