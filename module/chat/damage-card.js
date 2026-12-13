@@ -8,7 +8,7 @@ import { closeDrAgainst } from "../actions/style-moves.js";
 import { weaponDrAgainst } from "../rules/guarding.js";
 import { afterHit, spreadByTouch } from "../actions/hazards.js";
 import { t, warn } from "../i18n.js";
-import { COVER_STRUCK, coverStruck, footprintsOverlap, holdsPersonalCover, injuryPrice } from "../rules/combat.js";
+import { COVER_STRUCK, SPLASH, coverStruck, footprintAdjacent, splashDamage, footprintsOverlap, holdsPersonalCover, injuryPrice } from "../rules/combat.js";
 import { actorToken } from "../actions/scene.js";
 import { footprint } from "../actions/attack/situation.js";
 import { DAMAGE_KINDS, damageSaveDc, itemSaveBonus, parseDamage, sneakTaken } from "../rules/damage.js";
@@ -598,6 +598,50 @@ function squareMates(state) {
 }
 
 /**
+ * The characters in the squares next to the target, not hit yet: those a splash weapon's hit may catch (SPL; F-063).
+ * @param {object} state
+ * @returns {Actor[]}
+ */
+function splashMates(state) {
+	const target = cardTarget(state);
+	const token = target ? actorToken(target)?.object ?? actorToken(target) : null;
+	if (!token?.document || !canvas.ready || canvas.scene?.id !== token.document.parent?.id) return [];
+	const own = footprint(token);
+	return canvas.tokens.placeables.filter((other) => other !== token && other.actor && targetKind(other.actor) && footprintAdjacent(own, footprint(other))
+		&& !state.applied.some((entry) => entry.uuid === other.actor.uuid)).map((other) => other.actor);
+}
+
+/**
+ * A splash weapon's catch (SPL; F-063): each character next to the target makes a Reflex save against DC 15, and those
+ * who fail take half the damage dealt, rounded down. Standard characters roll at once; the rest roll their own cards,
+ * read as they land. GC only.
+ * @param {ChatMessage} message
+ */
+async function applySplash(message) {
+	const state = damageState(message);
+	if (!state?.splash || state.splashed || !game.user.isGM) return;
+	await message.update({ [`flags.${SYSTEM_ID}.${FLAG}.splashed`]: true });
+	const reason = t("spycraft.damage.splashReason", { name: state.targetName || cardTarget(state)?.name || "" });
+	const caught = [];
+	for (const actor of splashMates(state)) {
+		const { flatSave, rollSave } = await import("../actions/save.js");
+		const { cardState } = await import("./check-card.js");
+		const { cardOutcome } = await import("../rules/check-card.js");
+		let saved;
+		if (targetKind(actor) === "standard") saved = (await flatSave(actor, "reflex", SPLASH.dc)).success;
+		else {
+			const card = await rollSave(actor, "reflex", { dc: SPLASH.dc, reason });
+			const rolled = card?.folded ?? (card ? cardState(card) : null);
+			saved = Boolean(rolled && cardOutcome(rolled)?.success);
+		}
+		if (!saved) caught.push(actor);
+	}
+	// Half the damage, rounded down, so a 1-point hit splashes nothing.
+	const amounts = state.hits.map((hit) => splashDamage(hit.total, false));
+	if (caught.length && amounts.some((amount) => amount > 0)) await applyTo(message, caught, { amounts });
+}
+
+/**
  * Whether a critical on a card may buy a critical injury on its target instead of wounds (p331), at bulletproof's or
  * gritty's price.
  * @param {object} state
@@ -758,6 +802,8 @@ async function onAction(message, button) {
 			return applyOwnTarget(message, button.dataset.damageAction === "injury" ? "injury" : "wounds");
 		case "square":
 			return applyTo(message, squareMates(state).filter((actor) => !state.applied.some((entry) => entry.uuid === actor.uuid)));
+		case "splash":
+			return applySplash(message);
 		case "cover":
 			return applyThroughCover(message);
 		case "itemSaves":
@@ -833,6 +879,10 @@ function controlsFor(state, message) {
 	// A flamethrower's hit burns everyone else in the target's square too (p315).
 	if (state.square && game.user.isGM && hitAlready(target) && squareMates(state).some((actor) => !hitAlready(actor))) {
 		controls.push({ action: "square", icon: "fa-solid fa-fire", label: t("spycraft.damage.applySquare", { name: state.targetName || target.name }) });
+	}
+	// A splash weapon's hit catches those in the squares next to the target: a Reflex save or half (SPL; F-063).
+	if (state.splash && !state.splashed && game.user.isGM && hitAlready(target) && splashMates(state).length) {
+		controls.push({ action: "splash", icon: "fa-solid fa-burst", label: t("spycraft.damage.applySplash", { name: state.targetName || target.name, dc: SPLASH.dc }) });
 	}
 	// Acid on a threat or critical may hit up to 3 carried items, for the attacker's action dice (p335; M142).
 	if (state.acidThreat && target && !state.applied.length && !state.acidItems?.length && (game.user.isGM || attacker?.isOwner)) {

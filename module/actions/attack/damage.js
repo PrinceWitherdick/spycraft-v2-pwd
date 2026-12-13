@@ -175,6 +175,8 @@ export function damageFor(actor, {
 		// Each die boosting it rolls twice (Trademark Gear's item, p199; M92).
 		...(effects.damageDoubleBoost ? { doubleBoost: true } : {}),
 		sneak: sneak > 0,
+		// A splash weapon's hit catches those next to the target (SPL; F-063): module/chat/damage-card.js.
+		...(has("SPL") ? { splash: true } : {}),
 		// A flamethrower's hit burns everyone in the target's square (p315).
 		...(weapon?.system.category === "flamethrower" ? { square: true } : {}),
 		// Its fuel sprayed unlit: stress damage, and the square doused for lighting later (p315; M146).

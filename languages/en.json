@@ -5767,6 +5767,8 @@
       "boostHit": "Boost hit {hit}",
       "applyTo": "Apply to {name}",
       "applyInjury": "Apply as a critical injury",
+      "applySplash": "Splash: those next to {name} save (Reflex DC {dc}) or take half",
+      "splashReason": "Splashed by the hit on {name}",
       "applySquare": "Burn the others in {name}'s square",
       "applySelected": "Apply to selected",
       "applyHalf": "Half to selected",

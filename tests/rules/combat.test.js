@@ -32,6 +32,7 @@ import {
 	combineMultipliers,
 	squaresApart,
 	standsOpposite,
+	footprintAdjacent,
 	hitsFor,
 	insideMinimumRange,
 	maxIncrements,
@@ -39,6 +40,7 @@ import {
 	maxVolleys,
 	parseRange,
 	punishingSubdual,
+	splashDamage,
 	rangePenalty,
 	recoilPenalty,
 	resolveAttack,
@@ -846,5 +848,16 @@ describe("Bag Full of Guns qualities (This Is My Gun p3, Dragon's Fury p3; F-063
 		expect(insideMinimumRange(0, "10 ft.")).toBe(false);
 		expect(insideMinimumRange(null, "10 ft.")).toBe(false);
 		expect(insideMinimumRange(5, "")).toBe(false);
+	});
+	it("a splash catches the characters next to the target: half the damage, rounded down, unless they save (SPL)", () => {
+		const target = { x: 5, y: 5, w: 1, h: 1 };
+		expect(footprintAdjacent(target, { x: 6, y: 6, w: 1, h: 1 }), "diagonal").toBe(true);
+		expect(footprintAdjacent(target, { x: 4, y: 5, w: 1, h: 1 })).toBe(true);
+		expect(footprintAdjacent(target, { x: 7, y: 5, w: 1, h: 1 }), "two squares off").toBe(false);
+		expect(footprintAdjacent(target, target), "the target's own square").toBe(false);
+		expect(footprintAdjacent({ x: 5, y: 5, w: 2, h: 2 }, { x: 7, y: 6, w: 1, h: 1 }), "beside a Large target").toBe(true);
+		expect(splashDamage(9, false)).toBe(4);
+		expect(splashDamage(9, true)).toBe(0);
+		expect(splashDamage(1, false)).toBe(0);
 	});
 });

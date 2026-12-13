@@ -229,6 +229,29 @@ export function footprintsOverlap(a, b) {
 }
 
 /**
+ * Whether a footprint stands in a square next to another's, sharing none (diagonals count): those a splash weapon's hit
+ * may catch (SPL, Bag Full of Guns: This Is My Gun p3; F-063).
+ * @param {{x: number, y: number, w: number, h: number}} target
+ * @param {{x: number, y: number, w: number, h: number}} other
+ * @returns {boolean}
+ */
+export function footprintAdjacent(target, other) {
+	if (footprintsOverlap(target, other)) return false;
+	return footprintsOverlap({ x: target.x - 1, y: target.y - 1, w: target.w + 2, h: target.h + 2 }, other);
+}
+
+/** A splash weapon's catch (SPL; F-063): a Reflex save at this DC, or half the damage dealt, rounded down. */
+export const SPLASH = Object.freeze({ dc: 15 });
+
+/**
+ * What a splash catches a character for (SPL; F-063): none on a made Reflex save, else half the damage, rounded down.
+ * @param {number} damage The hit's damage.
+ * @param {boolean} saved
+ * @returns {number}
+ */
+export const splashDamage = (damage, saved) => (saved ? 0 : Math.floor(Math.max(0, damage) / 2));
+
+/**
  * Table 5.15: Actions (p354–355). `group`: attack, initiative, movement or
  * trick. `time`: free, half, full or round. `shots`: shots used (per volley
  * or per square where noted). `modes`: the fire modes it takes. `error`:

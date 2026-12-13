@@ -118,6 +118,7 @@ function postHits(state, { formula, rolls, target, criticalDice, source, as = nu
 		saveDcBonus: damage.saveDcBonus ?? 0,
 		takedownDcBonus: damage.takedownDcBonus ?? 0,
 		square: Boolean(damage.square),
+		...(damage.splash && !as ? { splash: true } : {}),
 		// A flamethrower's unlit spray, whose square may be doused and lit later with its own dice (p315; M146).
 		...(damage.unlit && !as ? { unlit: true, fireFormula: damage.fireFormula ?? formula } : {}),
 		// A cruise missile in flight it was fired at (p300; M146; module/actions/hang-time.js).
