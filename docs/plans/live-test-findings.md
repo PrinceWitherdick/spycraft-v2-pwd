@@ -1312,7 +1312,7 @@ before it was written).
   6. "Combat on the map": the lightning bolt "opens your Fluid Initiative window. It shows … your half actions left"; the
      window is the turn panel ("Turn: {name}"), and on the default budget dial it shows no half actions.
 - Evidence: `.smoke/live/s/p9-import/out/*-10-sam-guide.json`, `*-09-gc-guide-sheets.json`, `*-11-gc-tracker.json`.
-- Fixed on claude/zealous-bohr-xgb60d (0bdc328): The agent sheet page rewritten for the agent file; Front/Back directions and five other passages fixed; smoke: none (journal), not yet run.
+- Fixed on claude/zealous-bohr-xgb60d (0bdc328): The agent sheet page rewritten for the agent file; Front/Back directions and five other passages fixed; smoke: none (journal), not yet run. The wiki shots follow (47cb61f); retake them with npm run wiki:shots.
 
 ### F-084 · S4 · bug · Test macros, McGunz — his Attack Mechanisms can't fire
 - Core and client: v14, GC, with Sequencer, socketlib, Automated Animations and the free JB2A

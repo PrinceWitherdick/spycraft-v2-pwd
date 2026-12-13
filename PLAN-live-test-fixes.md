@@ -148,7 +148,7 @@ Keep this table up to date as you go, so Alex can run exactly the batches the br
 | F-080 | 935dc77 | m47-subplots | subplotsLine reads "held" |
 | F-081 | 887c7d8 | none (journal; unit-tested) | four rules corrected plus three smaller points |
 | F-082 | 1168fa1 | none (journal) | eight passages of the GC's Guide rewritten |
-| F-083 | 0bdc328 | none (journal) | The agent sheet page rewritten for the agent file; Front/Back directions and five other passages fixed |
+| F-083 | 0bdc328 | none (journal) | The agent sheet page rewritten for the agent file; Front/Back directions and five other passages fixed; wiki shots moved (47cb61f), retake with npm run wiki:shots |
 | F-084 | 18cabb5 | test-macros | McGunz carries Attack Mechanisms (laser, electric) linked to his gadget weapons; overload warnings left |
 
 ## Questions for Alex
