@@ -23,7 +23,7 @@ import { addEffects } from "../intel.js";
 import { documentOf as actorOf } from "../vehicle-feats.js";
 import { charactersOf, controlsSide, flatBonus, getConflict, levelsOf, sideAdvantages } from "./reading.js";
 import { promptStatus, readRoll } from "./rolls.js";
-import { advantageEntry, postRoundCard, save, sideName } from "./run.js";
+import { advantageEntry, postConflictCard, postRoundCard, save, sideName } from "./run.js";
 import { advantageChanges, conspiracyChange, effectBase, lastingEffects } from "./changes.js";
 import { convertRounds, earmarkDice, leadEnding, markEnded, postEnding } from "./endings.js";
 import { conflictEffects, withRoomEase } from "./setup.js";
@@ -277,7 +277,10 @@ Object.assign(HANDLERS, {
 			const ending = winner ? { winner, reason: decidedBy } : takenOut?.ending ?? leadEnding(conflict);
 			if (ending) markEnded(conflict, ending.winner);
 			await save(conflict);
-			if (lines.length) await postRoundCard(conflict, "checks", { heading: t("spycraft.conflict.promptsTitle"), lines });
+			// A quick version's check posts on its own card, not the round's (F-046).
+			const quick = conflict.prompts.length && conflict.prompts.every((prompt) => prompt.kind === "quick");
+			if (lines.length && quick) await postConflictCard(conflict, { title: t("spycraft.conflictEndings.quickTitle"), lines });
+			else if (lines.length) await postRoundCard(conflict, "checks", { heading: t("spycraft.conflict.promptsTitle"), lines });
 			if (takenOut) {
 				await postTakenOut(conflict, { out: takenOut.out, ending: null });
 				await takeOutElsewhere(conflict, outUuids);

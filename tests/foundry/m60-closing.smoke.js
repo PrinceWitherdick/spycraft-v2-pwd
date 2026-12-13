@@ -144,6 +144,10 @@ describe("m60-closing", () => {
 		expect(ending.content).toContain(game.i18n.localize("spycraft.conflict.checkPassDecides"));
 		expect(ending.content).not.toContain(game.i18n.localize("spycraft.conflict.checkDecides"));
 		expect((await conflictAction("quickVersion", { id: interrogation.id, dc: 10 }))?.warning).toBe("spycraft.conflict.notNow");
+		// The check's result is on the quick version's own card, not the round's "Checks to make" (F-046).
+		const result = messagesSince(count).find((message) => message.content.includes(game.i18n.localize("spycraft.conflictEndings.quickTitle")));
+		expect(result, "the quick version's card").toBeTruthy();
+		expect(messagesSince(count).some((message) => message.content.includes(game.i18n.localize("spycraft.conflict.promptsTitle"))), "no round card's checks").toBe(false);
 	}, SLOW);
 
 	it("a manhunt's quick version is a Complex Task with Bribe and Language, which decides it (p384)", async () => {

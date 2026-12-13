@@ -7319,6 +7319,9 @@
         "makeCheck": "An Advantage calls for a check from you.",
         "settleChecks": "Every check is answered. Settle them.",
         "waitingChecks": "Waiting on the checks the Advantages called for.",
+        "makeQuickCheck": "The quick version's check is yours to make.",
+        "settleQuickCheck": "The quick version's check is made. Settle it.",
+        "waitingQuickCheck": "Waiting on the quick version's check.",
         "nextRound": "Outside actions happen now. Then start the next round.",
         "passPause": "The conflict is paused. Pass the round.",
         "waitingNext": "Outside actions happen now. Waiting for the GC to start the next round.",
@@ -16186,7 +16189,7 @@
       "quickDecides": "The quick version decides it.",
       "quickResult": {
         "pass": "{name} gets the truth out of them.",
-        "fail": "{name} gets nothing."
+        "fail": "{name} gets nothing out of them: the Prey holds out."
       },
       "quickHint": {
         "hacking": "A Challenge for each point of the system's Power Rating, against a known Sys-Op's Computers bonus + 10, or else the Threat Level + 15 (p373).",

@@ -412,6 +412,8 @@ function ctaFacts(conflict, stateOf = sideState) {
 		tied: isGM && conflict.step === "roll" && rollsTied(conflict),
 		prompts: prompts.filter((prompt) => prompt.open && sides[prompt.side]?.mine).length,
 		settled: prompts.every((prompt) => prompt.status),
+		// The checks are a quick version's own (F-046).
+		quick: (conflict.prompts ?? []).length > 0 && conflict.prompts.every((prompt) => prompt.kind === "quick"),
 		fight: conflict.status === "active" && ["pending", "running"].includes(conflict.fight?.status) ? { kind: conflict.fight.kind, status: conflict.fight.status } : null,
 		raid: raidPending(conflict),
 		lasting: conflict.lasting?.kind ?? "",
