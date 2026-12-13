@@ -430,6 +430,19 @@ describe("combat", () => {
 		expect(npc).toBeTruthy();
 	});
 
+	it("a standard NPC saves against a fire hit's stress on its own, after the fire's save (p334–336; F-033)", async () => {
+		const thug = await importFromPack("npcs", "Thug");
+		// 10 fire and its 10 stress: two saves, the fire's against DC 15, then the stress's against the scene's 20.
+		await withDice(everyDie(20), () => applyDamage(thug, { amounts: [10], types: ["fire"], ignoreDr: true, silent: true }));
+		await waitFor(() => thug.system.sceneDamage === 20, { message: `the scene's damage at 20: ${thug.system.sceneDamage}` });
+		expect(thug.statuses.has("dead"), "alive").toBe(false);
+		// The stress's save failed knocks out, not kills.
+		const other = await importFromPack("npcs", "Thug");
+		await withDice([[20, 20], [1, 20]], () => applyDamage(other, { amounts: [10], types: ["fire"], ignoreDr: true, silent: true }));
+		await waitFor(() => other.statuses.has("unconscious") || other.statuses.has("dead"), { message: "the stress's save to fail" });
+		expect(other.statuses.has("dead"), "knocked out, not killed").toBe(false);
+	});
+
 	it("a condition gained again lasts the longer of the two times (p342)", async () => {
 		const { agentToken, npcToken, agent } = await battlefield();
 		const combat = await fight([agentToken, npcToken], [20, 10]);

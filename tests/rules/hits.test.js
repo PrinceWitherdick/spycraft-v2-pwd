@@ -266,6 +266,20 @@ describe("planStandardHit", () => {
 		expect(added(plan)).toEqual(["sprawled"]);
 	});
 
+	it("saves against a hit's stress on its own, after the hit's save (p334–336, p339; F-033)", async () => {
+		// 10 fire brings 10 stress: the fire's save is against DC 15, the stress's then against the scene's 20.
+		const plan = await planStandardHit(standard(), { amounts: [10], types: ["fire"] }, dice(20, 20));
+		expect(plan.lines.map((line) => [line.data.amount, line.data.dc])).toEqual([[10, 15], [10, 20]]);
+		expect(plan.update.sceneDamage).toBe(20);
+		// Failing the stress's save knocks out; it doesn't kill.
+		const out = await planStandardHit(standard(), { amounts: [10], types: ["fire"] }, dice(20, 1));
+		expect(added(out)).toEqual(["unconscious"]);
+		// Failing the fire's own save kills, and there's no stress save after.
+		const dead = await planStandardHit(standard(), { amounts: [10], types: ["fire"] }, dice(1, 20));
+		expect(added(dead)).toEqual(["dead"]);
+		expect(dead.lines).toHaveLength(1);
+	});
+
 	it("knocks out rather than kills with stress or subdual (p334)", async () => {
 		const plan = await planStandardHit(standard({ sceneDamage: 20 }), { amounts: [10], types: ["subdual"] }, dice(1));
 		expect(added(plan)).toEqual(["unconscious"]);
