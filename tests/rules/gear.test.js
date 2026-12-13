@@ -270,6 +270,9 @@ describe("in the field (p221–223)", () => {
 	it("prices picks in Reputation or Net Worth (Table 4.6)", () => {
 		expect(pickPrice(1)).toEqual({ reputation: 2, netWorth: 100000 });
 		expect(pickPrice(5)).toEqual({ reputation: 10, netWorth: 500000 });
+		// At a 1/100 Net Worth scale every Net Worth value falls the same (p442; F-060); Reputation doesn't.
+		expect(pickPrice(1, 1 / 100)).toEqual({ reputation: 2, netWorth: 1000 });
+		expect(pickPrice(3, 1 / 1000)).toEqual({ reputation: 6, netWorth: 300 });
 	});
 
 	it("liquidates Wealth, Reputation and Net Worth", () => {

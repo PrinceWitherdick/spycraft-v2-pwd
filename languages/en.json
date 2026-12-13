@@ -10700,7 +10700,7 @@
         "reputation": "Spend Reputation: {name}",
         "netWorth": "Spend Net Worth: {name}"
       },
-      "intro": "A pick costs 2 Reputation or $100,000 Net Worth per Caliber, paid in full by this agent from what they have ({have}). Spent standing only comes back with missions.",
+      "intro": "A pick costs 2 Reputation or {netWorth} Net Worth per Caliber, paid in full by this agent from what they have ({have}). Spent standing only comes back with missions.",
       "caliberHint": "Up to the mission's Caliber, and a Faction's Tools.",
       "confirm": "Buy",
       "cantAfford": "{name} has {have}, and the cheapest pick costs {cost}.",
