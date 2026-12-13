@@ -761,6 +761,20 @@ describe("level mode", () => {
 		expect(actor.system.careerLevel, "nothing written until the window finishes").toBe(0);
 	});
 
+	it("keeps the agent's conditions in the level window's After, as in its Before (F-070)", async () => {
+		const { addStatus } = await import("../../module/actions/conditions.js");
+		const { actor } = await soldierAt(1);
+		await addStatus(actor, "sickened");
+		const before = actor.system.saves.fortitude.total;
+		AgentBuilder.open(actor, { mode: "level" });
+		const builder = await levelWindowOf(actor);
+		expect(builder.preview.statuses.has("sickened"), "the draft holds the condition").toBe(true);
+		// A Soldier's second level raises Fortitude by 1 at most: the condition's −2 isn't lost.
+		const gain = builder.preview.system.saves.fortitude.total - before;
+		expect(gain >= 0 && gain <= 1, `Fortitude ${before} → ${builder.preview.system.saves.fortitude.total}`).toBe(true);
+		await builder.close();
+	}, BUILDING);
+
 	it("says at Career Level 20 that it's the highest, not what the next level needs (Table 1.3, p29; F-013)", async () => {
 		const actor = await makeActor("agent", { name: "Smoke Veteran" });
 		const [soldier] = await giveItems(actor, "classes", "Soldier");

@@ -469,7 +469,8 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 	}
 
 	/**
-	 * The draft as a temporary Actor, so its derived values are the sheet's own.
+	 * The draft as a temporary Actor, so its derived values are the sheet's own. It holds the agent's effects too, so a
+	 * condition moves its numbers in the level window's After as in its Before and on the sheet (F-070).
 	 * @returns {Actor}
 	 */
 	get preview() {
@@ -478,7 +479,8 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 			type: "agent",
 			img: this.actor.img,
 			system: this.draft.system,
-			items: this.draft.items
+			items: this.draft.items,
+			effects: this.actor.effects.map((effect) => effect.toObject())
 		});
 		return this.#preview;
 	}

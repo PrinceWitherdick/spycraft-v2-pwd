@@ -1137,6 +1137,28 @@ describe("layout", () => {
 		expect(measured, "widths measured").toBe(6);
 	}, BUILDING);
 
+	// The respec window: its level strip, header and skills, with the level shown in ink and its number in paper, not a
+	// blank box (F-078).
+	it("the respec window, its level shown with its number", async () => {
+		const { RespecApp } = await import("../../module/apps/RespecApp.js");
+		const { linked } = await import("./helpers.js");
+		const actor = await makeActor("agent", { ...linked, name: "Layout respec" });
+		const [cls] = await giveItems(actor, "classes", "Soldier");
+		await actor.update({ "system.advancement": Array.from({ length: 6 }, () => ({ class: cls.id, vitality: 6, attribute: "" })) });
+		await waitFor(() => actor.system.careerLevel === 6, { message: "a 6th-level Soldier" });
+		const app = RespecApp.openFor(actor, { level: 5 });
+		await waitFor(() => app.rendered && app.element.querySelector(".spycraft-respec__level.is-current"), { message: "the respec window" });
+		const findings = [];
+		const all = measure(findings, "respec", app.element);
+		const current = app.element.querySelector(".spycraft-respec__level.is-current");
+		const style = getComputedStyle(current);
+		expect(current.textContent.trim(), "the level shown has its number").toBe("6");
+		expect(style.color, "its number stands out from its fill").not.toBe(style.backgroundColor);
+		await app.close({ animate: false });
+		expect(findings, listed(findings)).toEqual([]);
+		expect(all.length, "pieces measured").toBeGreaterThan(5);
+	}, BUILDING);
+
 	// No table's row on the agent file is set bigger than the Career Levels' rows: every word in a table's body, a field's
 	// too, on every tab, in both looks, against a level's cell.
 	it("the agent file's table rows are no bigger than the Career Levels'", async () => {
