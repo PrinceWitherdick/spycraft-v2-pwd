@@ -120,12 +120,15 @@ export function refreshSide(conflict, sideKey) {
 	const shift = side.shift ?? {};
 	const internal = conflict.type === "hacking" && conflict.setup?.access === "internal" && sideKey === conflict.predator;
 	const terminal = internal && Boolean(conflict.setup?.accessPoint);
-	// A hacker the GC sets at one of the system's own terminals works at its Power Rating less 2 (p374; M159).
-	const atTerminal = internal && !terminal && Boolean(conflict.setup?.terminal);
+	// A hacker the GC sets at one of the system's own terminals works at its Power Rating less 2 (p374; M159), as does an
+	// invader with Internal Access and no computer of their own, who must be at one (F-047).
+	const atTerminal = internal && !terminal && (Boolean(conflict.setup?.terminal) || !computer);
 	side.stats ??= {};
 	for (const stat of LIVE_STATS) {
 		if (typed[stat] || (stat === "computer" && (terminal || conflict.type !== "hacking"))) continue;
-		const value = stat === "computer" ? (computer ? computer.system.powerValue ?? 0 : null) : fresh[stat];
+		// A character with no computer hacks with none: Power Rating 0, so Strategies that need one are closed (p373; F-047).
+		// A flat GC side's stays unknown.
+		const value = stat === "computer" ? (computer ? computer.system.powerValue ?? 0 : side.roller ? 0 : null) : fresh[stat];
 		side.stats[stat] = Number.isFinite(value) && Number.isFinite(shift[stat]) ? value + shift[stat] : value;
 	}
 	if (conflict.type === "hacking" && !terminal && !typed.computer) side.computer = computer?.uuid ?? "";
@@ -193,6 +196,8 @@ function buildSide(type, { actors = [], roller = "", label = "", bonus = 0, unli
 		splinter: null
 	};
 	if (computer) side.stats.computer = computer.system.powerValue ?? 0;
+	// A character with no computer hacks with none (p373; F-047).
+	else if (type === "hacking" && rollerActor) side.stats.computer = 0;
 	// A computer with no item, at the Power Rating the GC gave it.
 	if (Number.isFinite(computerPower)) {
 		side.computer = "";
@@ -369,6 +374,8 @@ export function buildConflict({ type, name, sides, group = null, setup = null, c
 	// When this round started on the game clock, for a slow conflict's next round (M161 item 5).
 	conflict.roundStarted = game.time?.worldTime ?? 0;
 	if (type === "hacking") carryIntoHack(conflict);
+	// An invader with Internal Access and no computer of their own works at one of the system's terminals (p374; F-047).
+	if (type === "hacking" && conflict.setup.access === "internal" && !conflict.setup.accessPoint) refreshSide(conflict, conflict.predator);
 	// Table 6.14's large Prey group, each member above 3 (p386; M123); the GC may change it.
 	if (type === "manhunt") {
 		const count = largePreyCount(conflict.sides[sideOf(conflict, "prey")].actors.filter((uuid) => actorOf(uuid)?.system?.isCharacter).length);

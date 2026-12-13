@@ -7,7 +7,7 @@
  *
  * Written in a cloud session with no Foundry: not yet run (docs/ROADMAP.md, M159).
  */
-import { bribeFloor, conflictAction, getConflict } from "../../module/actions/conflict.js";
+import { bribeFloor, conflictAction, getConflict, sideStrategies } from "../../module/actions/conflict.js";
 import { endScene } from "../../module/actions/scene.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { describe, expect, it, makeActor, renderSheet, stage, waitFor } from "./harness.js";
@@ -67,6 +67,23 @@ describe("m159-conflicts", () => {
 			message: "the sheet names who holds it"
 		});
 		await sheet.close();
+	}, SLOW);
+
+	it("a hacker with no computer has Power Rating 0, and with Internal Access works at a terminal (p373–374; F-047)", async () => {
+		const hacker = await makeActor("agent", { name: "M159 bare hacker" });
+		const sysop = await makeActor("agent", { name: "M159 bare sysop" });
+		const { id } = await start("hacking", side(hacker), side(sysop));
+		const bare = await until(id, (conflict) => conflict.sides.a.stats.computer === 0 && conflict.sides.b.stats.computer === 0, "both at Power Rating 0");
+		// 'L337 Moves needs Power Rating 7+ (Table 6.7, p374): closed, not "can't be checked".
+		const leet = sideStrategies(bare, "a").find((entry) => entry.strategy.key === "l337Moves");
+		expect(leet?.met, "'L337 Moves closed").toBe(false);
+
+		stage("Internal Access with no computer of their own: the system's terminal");
+		const desktop = await own(sysop, electronic("Computer, desktop", { powerRating: "6" }));
+		await conflictAction("patch", { id, path: "sides.b.computer", value: desktop.uuid });
+		await until(id, (conflict) => conflict.sides.b.stats.computer === 6, "the defender's computer");
+		await conflictAction("patch", { id, path: "setup.access", value: "internal" });
+		await until(id, (conflict) => conflict.sides.a.stats.computer === 4, "the terminal's 6 − 2");
 	}, SLOW);
 
 	it("a computer's purge waits on the game clock, and the GC may finish it now", async () => {
