@@ -818,8 +818,10 @@ export async function planStandardHit(target, hit, { roll }) {
 		const result = await roll(`1d20 + ${target.damageSave ?? 0}`);
 		const saved = standardDamageOutcome({ failures: failedSaves({ dc, result, blast }), criticalDice, tough: target.tough ?? 0, toughUsed, type });
 		toughUsed = saved.toughUsed;
-		plan.lines.push(message("spycraft.damage.damageSaveLine", {
-			amount: added, total: sceneDamage, result, dc, failures: saved.failures, absorbed: saved.absorbed
+		// A critical's dice fail saves whatever the roll (p334), so the line says how many it took (F-042).
+		const critical = Math.max(0, criticalDice);
+		plan.lines.push(message(critical ? "spycraft.damage.damageSaveCriticalLine" : "spycraft.damage.damageSaveLine", {
+			amount: added, total: sceneDamage, result, dc, failures: saved.failures, absorbed: saved.absorbed, critical
 		}));
 		// How well a lethal save was made, for a contaminated weapon's exposure (p337; M117): the closest margin.
 		if (!saved.failures && type === "lethal") plan.savedBy = Math.min(plan.savedBy ?? Infinity, result - dc);

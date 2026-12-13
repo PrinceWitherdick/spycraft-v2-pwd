@@ -136,7 +136,8 @@ export function installedModifiers(actor, weapon) {
  * @param {string} [input.load="light"] The thrower's load: a medium or heavier one shortens a thrown weapon's or
  *   hurled weapon's increment, to no less than 5 ft. (Table 4.4, p220; thrownIncrement).
  * @param {number|null} [input.mph] The current MPH of the aircraft a bomb drops from, its increment in feet (p299; M119).
- * @returns {{increment: number|null, limit: number, step: number, perMph: boolean}}
+ * @returns {{increment: number|null, unloaded: number|null, limit: number, step: number, perMph: boolean}} `unloaded` is the
+ *   increment before the load shortens it.
  */
 export function weaponRange(system, category, { thrown, strMod, effects, load = "light", mph = null }) {
 	const range = parseRange(system?.range);
@@ -150,7 +151,7 @@ export function weaponRange(system, category, { thrown, strMod, effects, load = 
 	// A weapon whose own rules cap its reach (the ranged stun gun's 4 increments, p252; M137).
 	const most = thrown ? null : system?.attackAs?.maxIncrements ?? null;
 	const limit = (most ?? maxIncrements(category, thrown ? null : range.thrown, strMod)) + (thrown ? 0 : effects.rangeIncrements ?? 0);
-	return { increment, limit, step: rangeStep({ category, subCategory: system?.subCategory ?? "" }), perMph: range.perMph };
+	return { increment, unloaded: scaled, limit, step: rangeStep({ category, subCategory: system?.subCategory ?? "" }), perMph: range.perMph };
 }
 
 /**

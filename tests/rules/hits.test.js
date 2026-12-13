@@ -254,6 +254,15 @@ describe("planStandardHit", () => {
 		expect(keys(plan)).toEqual(["spycraft.damage.saveFailed", "spycraft.damage.stunned", "spycraft.damage.damageSaveLine"]);
 	});
 
+	it("says a critical's dice failed the Damage save, whatever the roll (p334; F-042)", async () => {
+		// 10 damage is DC 15; a roll of 28 makes it, yet the critical's 1 die fails it.
+		const plan = await planStandardHit(standard(), { amounts: [10], criticalDice: 1 }, dice(28));
+		const line = plan.lines.find((entry) => entry.key === "spycraft.damage.damageSaveCriticalLine");
+		expect(line?.data).toMatchObject({ result: 28, dc: 15, failures: 1, critical: 1 });
+		const plain = await planStandardHit(standard(), { amounts: [10] }, dice(28));
+		expect(keys(plain)).toContain("spycraft.damage.damageSaveLine");
+	});
+
 	it("ignores bang while deafened, even from earlier in the same hit", async () => {
 		const deafened = await planStandardHit(standard({ statuses: ["deafened"] }), { amounts: [12], types: ["bang"] }, dice());
 		expect(deafened.lines).toEqual([]);

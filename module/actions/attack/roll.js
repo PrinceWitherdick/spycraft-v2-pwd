@@ -932,7 +932,7 @@ async function attackRuled(state) {
 
 	const strMod = actor.system.attributes.str.mod;
 	const campaign = activeCampaign();
-	const { increment, limit: reachLimit, step } = weaponRange(system, category, { thrown, strMod, effects, load, mph });
+	const { increment, unloaded, limit: reachLimit, step } = weaponRange(system, category, { thrown, strMod, effects, load, mph });
 	const incrementsTo = (distance) => (ranged && distance > 0 ? rangePenalty(distance, increment, step) : { penalty: 0, increments: 1 });
 	const reachRange = incrementsTo(feet);
 	// Past its maximum range a weapon can't be used effectively (p347): a player's attack is refused, and the GC, warned,
@@ -1001,6 +1001,9 @@ async function attackRuled(state) {
 			}, standing),
 			oneHand: Boolean(form.oneHand) && system?.hands === 2,
 			thrown,
+			// A medium or heavier load shortens a throw's increment (Table 4.4, p220), so the range penalty says so (F-042).
+			...(ranged && increment < unloaded && reachRange.penalty < 0
+				? { rangeName: t("spycraft.attack.rangeLoad", { load: t(`spycraft.loads.${load}`), increment }) } : {}),
 			improvised: Boolean(form.improvised),
 			convert: Boolean(form.convert),
 			calledShot: { armor: form.armor ?? "", helmet: Boolean(form.helmet) },

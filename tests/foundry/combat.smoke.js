@@ -15,6 +15,7 @@ import { cardState } from "../../module/chat/check-card.js";
 import { cardOutcome } from "../../module/rules/check-card.js";
 import { AIM_BONUS } from "../../module/rules/combat.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
+import { signed } from "../../module/i18n.js";
 import {
 	answerDialog, describe, dialogLog, expect, fromPack, importFromPack, it, makeActor, messagesSince, renderSheet, stage, waitFor
 } from "./harness.js";
@@ -443,6 +444,16 @@ describe("combat", () => {
 		expect(other.statuses.has("dead"), "knocked out, not killed").toBe(false);
 	});
 
+	it("a standard NPC's Damage save line says the critical failed it, whatever the roll (p334; F-042)", async () => {
+		const thug = await importFromPack("npcs", "Thug");
+		const before = game.messages.size;
+		// A natural 20 makes 10 damage's DC 15 easily, yet the critical's 1 die fails it.
+		await withDice(everyDie(20), () => applyDamage(thug, { amounts: [10], types: ["lethal"], ignoreDr: true, criticalDice: 1 }));
+		await waitFor(() => thug.statuses.has("dead"), { message: "the critical's failed save" });
+		const words = game.i18n.localize("spycraft.damage.damageSaveCriticalLine").split("{critical}")[1].split(")")[0];
+		expect(messagesSince(before).some((message) => message.content.includes(words)), words).toBe(true);
+	});
+
 	it("a condition gained again lasts the longer of the two times (p342)", async () => {
 		const { agentToken, npcToken, agent } = await battlefield();
 		const combat = await fight([agentToken, npcToken], [20, 10]);
@@ -480,6 +491,9 @@ describe("combat", () => {
 		expect(combatant.initiative).toBe(15);
 		// The GM gets the round's summary.
 		expect(game.messages.contents.some((message) => message.content.includes(game.i18n.format("spycraft.combat.roundEnds", { round: 1 })))).toBeTruthy();
+		// Its line gives the round's −10 and reeling's +20, not a net "+10" that reads as a bonus (p326; F-042).
+		const said = game.i18n.format("spycraft.combat.roundReelingChange", { change: signed(-10), low: -5, rise: signed(20) });
+		expect(game.messages.contents.some((message) => message.content.includes(said)), said).toBe(true);
 	});
 
 	it("the static variant ignores fluid modifiers and holds counts to 20 + the bonus", async () => {
@@ -813,6 +827,23 @@ describe("combat", () => {
 		expect(held || pushed, "the target held, or the grappler pushed back").toBeTruthy();
 		if (held) expect(agent.statuses.has("vulnerable"), "the grappler vulnerable").toBe(true);
 		expectClean(await rendered(contest), "the grapple card");
+	});
+
+	it("a throw's range penalty under a heavy load names the load that shortened it (Table 4.4, p220; F-042)", async () => {
+		const { agent, agentToken, npcToken } = await battlefield("Thug");
+		const knife = (await agent.createEmbeddedDocuments("Item", [(await fromPack("weapons", "Knife, throwing")).toObject()]))[0];
+		// A crate that brings the load to heavy: 15 ft. increments become 5 ft.
+		const { capacity, weight } = agent.system.loadout.carrying;
+		await agent.createEmbeddedDocuments("Item", [{ name: "Smoke crate", type: "gear", system: { category: "T", weight: Math.ceil((capacity.medium + capacity.heavy) / 2 - weight) } }]);
+		await waitFor(() => agent.system.loadout.carrying.load === "heavy", { message: `a heavy load (${agent.system.loadout.carrying.load})` });
+		// 10 ft. off: the first increment unloaded, the second under the load.
+		await npcToken.document.update({ x: agentToken.document.x + 2 * canvas.grid.size, y: agentToken.document.y });
+		await waitFor(() => npcToken.document.x === agentToken.document.x + 2 * canvas.grid.size, { message: "the Thug moved" });
+		fillNext({});
+		const message = await withDice(everyDie(10), () => rollAttack(agent, { weapon: knife.id }));
+		const named = loc("spycraft.attack.rangeLoad", { load: loc("spycraft.loads.heavy"), increment: 5 });
+		expect(cardState(message)?.attack, "the attack card").toBeTruthy();
+		expect(message.content, named).toContain(named);
 	});
 
 	it("a special NPC answers an attack from CQB Range with a stand off", async () => {

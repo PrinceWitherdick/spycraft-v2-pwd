@@ -591,7 +591,12 @@ export class SpycraftCombat extends foundry.documents.Combat {
 				result.mustPress ? t("spycraft.combat.roundMustPress") : "",
 				sight.sources.length ? t("spycraft.senses.riseHalved", { names: sight.sources.join(", ") }) : ""
 			].filter(Boolean).join(" ");
-			const data = { name: combatant.name, from: combatant.initiative, to, change: signed(change), notes, round };
+			// A count sent to 0 or below rises by 20 as it reels (p326), so the change says so rather than reading as a bonus (F-042).
+			const low = count + result.change;
+			const shown = result.reeling
+				? t("spycraft.combat.roundReelingChange", { change: signed(result.change), low, rise: signed(result.count - low) })
+				: signed(change);
+			const data = { name: combatant.name, from: combatant.initiative, to, change: shown, notes, round };
 			lines.push(t("spycraft.combat.roundLine", data));
 			countLine = t("spycraft.combat.roundOwnLine", data).trim();
 		}

@@ -642,7 +642,8 @@ export function assembleAttack({
 		{ label: options.npc ? "attack" : "bab", value: base },
 		{ label: "attribute", value: attributeMod },
 		{ label: "untrained", value: basics.trained ? 0 : basics.penalty },
-		{ label: "range", value: ranged ? options.range ?? 0 : 0 },
+		// Named for what shortened it, a heavy load's throw (F-042).
+		{ label: "range", value: ranged ? options.range ?? 0 : 0, ...(options.rangeName ? { name: options.rangeName } : {}) },
 		{ label: "recoil", value: kind === "firearm" ? options.recoil ?? 0 : 0 },
 		{ label: "intoMelee", value: intoMelee ? MELEE_FIRE.penalty : 0 },
 		{ label: "outOfMelee", value: outOfMelee ? MELEE_FIRE.penalty : 0 },
