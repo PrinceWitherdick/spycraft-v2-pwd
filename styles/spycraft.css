@@ -259,6 +259,11 @@ body.theme-dark .spycraft.application:not(.theme-light),
 	display: none !important;
 }
 
+/* A player's own line from the round's end, which a GC's chat leaves out: the round's summary has it (F-043). */
+.chat-message.spycraft-round-own[hidden] {
+	display: none;
+}
+
 /*
  * The light theme paints windows with parchment. Swap it for near-white
  * paper to match the printed character sheet; the dark theme is unchanged.

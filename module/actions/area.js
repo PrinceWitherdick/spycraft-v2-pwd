@@ -228,6 +228,9 @@ export function tokenRing(token, shape) {
  */
 export const hurtableTokens = (scene) => scene.tokens.filter((token) => token.actor && targetKind(token.actor));
 
+/** Whether a character is dead already, so a blast leaves them out: no saves, no damage, no line (F-043). */
+const deadAlready = (actor) => Boolean(actor?.statuses?.has("dead"));
+
 /**
  * Region data for an area, in v14's shape (module/foundry-compat.js regionData adapts it as it's written): a circle
  * reaching `radius` squares past Ground Zero's middle, or a cone of squares from an origin (coneShape, p345–347).
@@ -738,6 +741,7 @@ function areaTargets(region, state) {
 		// A weapon's cone starts in front of it; a thrower caught in their own blast takes it like anyone.
 		if (state.kind === "cone" && token.uuid === attacker) return [];
 		if (state.excluded?.includes(token.uuid)) return [];
+		if (deadAlready(token.actor)) return [];
 		// A cluster's bomblets fall anywhere in its radius; each one's damage is rolled by clusterAttacks.
 		if (cluster && !inCircle(token, region)) return [];
 		const ring = tokenRing(token, shape);
@@ -1172,7 +1176,9 @@ function savePart(dc, rolled) {
 async function rollAreaSaves(message) {
 	const state = areaState(message);
 	if (!state || !state.types.includes("explosive")) return;
-	const pending = state.targets.filter((entry) => !entry.reflex && !entry.applied && entry.amount > 0 && entry.kind !== "item");
+	// One killed since the card went up saves nothing (F-043).
+	const pending = state.targets.filter((entry) => !entry.reflex && !entry.applied && entry.amount > 0 && entry.kind !== "item"
+		&& !deadAlready(fromUuidSync(entry.actor)));
 	if (!pending.length) return;
 	const form = await askSaveOptions(pending, state);
 	if (!form) return;
@@ -1241,7 +1247,8 @@ async function applyArea(message) {
 	for (const [index, entry] of state.targets.entries()) {
 		if (entry.applied || !entry.amount) continue;
 		const actor = fromUuidSync(entry.actor);
-		if (!actor) continue;
+		// One killed since the card went up takes nothing more (F-043).
+		if (!actor || deadAlready(actor)) continue;
 		const saved = entry.reflex ? saveSuccess(entry.reflex) === true : false;
 		// Evasion, unless flat-footed: half on a failed save at its second stage (p39).
 		const evasion = actor.statuses?.has("flatFooted") ? 0 : Math.max(0, actor.system.featEffects?.evasion ?? 0);

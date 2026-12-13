@@ -47,6 +47,8 @@ const STARTED_ROUND_FLAG = "startedRound";
 
 /** Combat flag: the combatants down (dead, dying or unconscious) as the last round ended, or as the fight started (M156). */
 const DOWN_FLAG = "downAtRound";
+/** Marks a player's own line from the round's end, which a GC's chat leaves out: the summary has it (F-043). */
+const ROUND_OWN_FLAG = "roundOwn";
 
 /**
  * The ids of a combat's combatants who are down now.
@@ -495,7 +497,7 @@ export class SpycraftCombat extends foundry.documents.Combat {
 		if (raised.size) await noteRoundInitiative(this, raised);
 		// The GC's summary, then each player's own line, in one go.
 		const messages = await notesData([...own.values()].map(({ line, actor, players }) => ({
-			actor, text: line, options: { mode: "gm", whisper: players.map((user) => user.id) }
+			actor, text: line, options: { mode: "gm", whisper: players.map((user) => user.id), flags: { [ROUND_OWN_FLAG]: true } }
 		})));
 		if (lines.length) {
 			const content = await renderCard("round-summary", { title: t("spycraft.combat.roundEnds", { round }), lines });
@@ -951,6 +953,18 @@ async function onCombatantJoined(combatant, options, userId) {
 	if (!Number.isFinite(combatant.initiative) && combat.combatants.has(combatant.id)) await combat.rollInitiative([combatant.id]);
 }
 
+/**
+ * A GC's chat leaves out each player's own line from the round's end, which repeats the GC's summary (F-043), unless
+ * the GC is among those it was whispered to.
+ * @param {ChatMessage} message
+ * @param {HTMLElement} html
+ */
+function hideOwnRoundLine(message, html) {
+	if (!game.user.isGM || !message.getFlag(SYSTEM_ID, ROUND_OWN_FLAG) || message.whisper.includes(game.user.id)) return;
+	html.hidden = true;
+	html.classList.add("spycraft-round-own");
+}
+
 /** Called during init. */
 export function registerCombat() {
 	CONFIG.Combat.documentClass = SpycraftCombat;
@@ -969,6 +983,7 @@ export function registerCombat() {
 	Hooks.on("combatRound", onCombatRound);
 	Hooks.on("updateCombat", (combat, changed, options, userId) => onRoundOpened(combat, changed, options, userId).catch((error) => console.error(error)));
 	Hooks.on("combatTurnChange", noticeMustPress);
+	Hooks.on("renderChatMessageHTML", hideOwnRoundLine);
 	Hooks.on("deleteCombat", (combat) => onCombatDeleted(combat).catch((error) => console.error(error)));
 	Hooks.on("createCombatant", (combatant, options, userId) => onCombatantJoined(combatant, options, userId).catch((error) => console.error(error)));
 	// A player moving in a fight with no GC logged in hears once that its bookkeeping waits (M149).

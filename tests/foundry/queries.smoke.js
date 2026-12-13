@@ -513,6 +513,14 @@ describe("queries", () => {
 		await told(ownLine, "the player told of their new count");
 		const whisper = await waitFor(() => messagesSince(before).find((message) => message.content.includes(ownLine)), { message: "the player's whisper" });
 		expect(whisper.whisper, "whispered to the player").toEqual([PLAYER_ID]);
+		// The GM's chat leaves it out, since the summary says it already (F-043); the player's shows it.
+		await waitFor(() => ui.chat.element?.querySelector(`[data-message-id="${whisper.id}"]`), { message: "the whisper drawn in the GM's chat" });
+		expect(ui.chat.element.querySelector(`[data-message-id="${whisper.id}"]`).hidden, "hidden from the GM").toBe(true);
+		const shown = await asPlayer((id) => {
+			const row = ui.chat.element?.querySelector(`[data-message-id="${id}"]`);
+			return row ? !row.hidden : null;
+		}, whisper.id);
+		expect(shown, "shown to the player").toBe(true);
 		await waitFor(() => asPlayer((id) => game.combats.get(id).round, combat.id).then((round) => round === 2), { message: "the player's copy in round 2" });
 	});
 

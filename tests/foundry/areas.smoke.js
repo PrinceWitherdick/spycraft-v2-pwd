@@ -803,6 +803,36 @@ describe("areas", () => {
 		await waitFor(() => cardElement(area)?.textContent.includes(secondToken.name), { message: "the card to redraw" });
 	});
 
+	it("a blast leaves out the dead: no line, no saves, no damage (F-043)", async () => {
+		const agent = await agentWithGear([]);
+		const [alive, dead, late] = [await importFromPack("npcs", "Thug"), await importFromPack("npcs", "Thug"), await importFromPack("npcs", "Thug")];
+		const [, aliveToken, deadToken, lateToken] = await battle([
+			{ actor: agent, x: 2, y: 2 }, { actor: alive, x: 8, y: 5, hostile: true }, { actor: dead, x: 8, y: 5, hostile: true }, { actor: late, x: 8, y: 5, hostile: true }
+		]);
+		await addStatus(deadToken.actor, "dead");
+		const count = game.messages.size;
+		answerDialog(() => undefined);
+		await placeArea({
+			actor: agent, area: { kind: "blast", increment: 2, feet: 10 }, damage: { types: ["explosive"], ap: null, qualities: [] },
+			amount: 1, name: "Smoke charge", point: aliveToken.center, fixed: true
+		});
+		const area = await newMessage(count, (message) => flagOf(message, "area"), "the area card");
+		const caught = () => flagOf(game.messages.get(area.id), "area").targets.map((entry) => entry.actor).sort();
+		expect(caught(), "the dead Thug left out").toEqual([aliveToken.actor.uuid, lateToken.actor.uuid].sort());
+		// One killed after the card went up rolls no saves and takes nothing more.
+		await addStatus(lateToken.actor, "dead");
+		answerDialog(() => undefined);
+		await clickCard(area, "[data-area-action=saves]");
+		const entryOf = (token) => flagOf(game.messages.get(area.id), "area").targets.find((entry) => entry.actor === token.actor.uuid);
+		await waitFor(() => entryOf(aliveToken).reflex, { message: "the living Thug's saves" });
+		expect(entryOf(lateToken).reflex, "no saves for the dead").toBeFalsy();
+		await clickCard(area, "[data-area-action=apply]");
+		await waitFor(() => flagOf(game.messages.get(area.id), "area").applied, { message: "the blast to apply" });
+		expect(entryOf(aliveToken).applied, "the living took it").toBe(true);
+		expect(lateToken.actor.system.sceneDamage, "the dead took nothing").toBe(0);
+		expect(entryOf(lateToken).applied, "not marked as hurt").toBeFalsy();
+	});
+
 	it("acid's Reflex saves halve it, and what's left eats again each round until washed off", async () => {
 		await setSetting("threatLevel", 10);
 		const hitman = await importFromPack("npcs", "Hitman");
