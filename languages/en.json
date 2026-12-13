@@ -9139,7 +9139,7 @@
     },
     "mission": {
       "triumphTicked": "{name}'s Triumph earns the team +10% XP this mission, once (p99). It's ticked on the Mission Ledger.",
-      "intelOnly": "The GC adds qualities for dice during the Intel Phase (p400). Tick Intel Phase on Game Control's Mission page, or start a New Mission.",
+      "intelOnly": "The GC adds qualities for dice during the Intel Phase (p400). Press Start in the Intel Phase window, or start a New Mission from Game Control's Mission page.",
       "appTitle": "Mission Ledger",
       "withheld": "A critical objective failed, so no one is paid the Caliber's base Reputation or Net Worth (p441). The Threat Level shift, Accomplishment checks and exposure still count.",
       "design": {
@@ -9260,7 +9260,7 @@
       "exposureHint": "Charge this agent with an exposure infraction.",
       "noAgents": "No player owns an agent yet.",
       "clear": "Clear",
-      "clearConfirm": "Clear the ledger without paying anything out? Bundle gear already handed out comes back from the agents.",
+      "clearConfirm": "Clear the ledger without paying anything out? Bundle gear already handed out comes back from the agents. The Intel Phase stays as it is.",
       "award": "Award",
       "awardConfirm": "Pay this mission out to {count} agents? Their XP and Reputation or Net Worth rise, their awarded dice start again, and the ledger clears.",
       "cardTitle": "Mission complete: {name}",

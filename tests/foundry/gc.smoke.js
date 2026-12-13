@@ -149,10 +149,14 @@ describe("gc", () => {
 			message: "the base XP to rise"
 		});
 		expectClean(app.element, "the ledger with a mission");
-		// Clearing starts it again, after the GM confirms.
+		// Clearing starts it again, after the GM confirms, and leaves the Intel Phase as it was (F-071).
+		await setIntelPhase(true);
 		answerDialog(() => "yes");
 		await click(app, "[data-action=clear]");
 		await waitFor(() => !currentMission().npcs.length && !currentMission().objectives.length, { message: "the ledger to clear" });
+		expect(currentMission().intelPhase, "still in the Intel Phase").toBe(true);
+		expect(loc("spycraft.mission.intelOnly")).not.toContain("Tick Intel Phase");
+		await setIntelPhase(false);
 	}, SLOW);
 
 	it("the open ledger lists an agent made while it's open, and drops one deleted (F-016)", async () => {
