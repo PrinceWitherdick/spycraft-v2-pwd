@@ -1687,7 +1687,10 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 	 * Foundry itself says so when there's no combat to join.
 	 */
 	static async #onRollInitiative() {
-		await this.actor.rollInitiative({ createCombatants: true });
+		// One in the fight already rolls for its combatants; only one not in it joins. Core would add a tokenless second
+		// combatant whenever the scene this client views holds none of the agent's tokens (F-026).
+		const joined = (game.combat?.getCombatantsByActor(this.actor).length ?? 0) > 0;
+		await this.actor.rollInitiative({ createCombatants: !joined });
 	}
 
 	/**

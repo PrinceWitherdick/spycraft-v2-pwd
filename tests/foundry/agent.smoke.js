@@ -700,6 +700,28 @@ describe("agent", () => {
 		expect(element.querySelector("[data-check-action=boost]"), "a Boost button").toBeTruthy();
 	});
 
+	it("rolls Initiative from the sheet once, with no second combatant, while the client views another scene (F-026)", async () => {
+		const actor = await leveledAgent([["Soldier", 2]]);
+		await actor.update({ "prototypeToken.actorLink": true });
+		const scene = await sceneWithTokens([actor]);
+		const token = scene.tokens.find((entry) => entry.actorId === actor.id);
+		// A combat on no scene, so it's the one this client sees wherever it looks.
+		const combat = await CONFIG.Combat.documentClass.create({ scene: null, active: true });
+		await combat.createEmbeddedDocuments("Combatant", [{ tokenId: token.id, sceneId: scene.id, actorId: actor.id }]);
+		await sceneWithTokens([]);
+		expect(actor.getActiveTokens().length, "none of the agent's tokens on the viewed scene").toBe(0);
+		const sheet = await renderSheet(actor);
+		const count = game.messages.size;
+		find(sheet, ".spycraft-file-rail [data-action=rollInitiative]").click();
+		await waitFor(() => Number.isFinite(combat.combatants.find((entry) => entry.actorId === actor.id)?.initiative), { message: "the agent's Initiative" });
+		await waitFor(() => game.messages.size > count, { message: "the Initiative card" });
+		await new Promise((done) => setTimeout(done, 500));
+		expect(combat.combatants.filter((entry) => entry.actorId === actor.id).length, "the agent stays in the fight once").toBe(1);
+		expect(game.messages.size - count, "one Initiative card").toBe(1);
+		await sheet.close();
+		await combat.delete();
+	});
+
 	it("renders every tab of a fully built agent cleanly", async () => {
 		const actor = await leveledAgent([["Soldier", 4]], { str: 12, dex: 15, con: 14, int: 12, wis: 12, cha: 10 });
 		await giveItems(actor, "classes", "Sniper");
