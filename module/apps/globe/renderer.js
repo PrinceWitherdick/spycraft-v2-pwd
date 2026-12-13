@@ -1,5 +1,5 @@
 import { seededRandom } from "../../rules/briefing.js";
-import { EARTH_KM, circleWithin, clampBetween, discLine, discRing, placesNear, toVector, turn, unproject, viewMatrix } from "../../rules/globe.js";
+import { EARTH_KM, circleWithin, clampBetween, discLine, discRing, placesNear, spreadLabels, toVector, turn, unproject, viewMatrix } from "../../rules/globe.js";
 import { CITY_SCALE, GLOBE_FILL } from "../../rules/locator.js";
 
 /**
@@ -342,6 +342,8 @@ export class GlobeRenderer {
 			}
 			context.font = `${Math.max(14, Math.round(15 * Math.max(1, hair / 2)))}px ${colours.font}`;
 			context.textBaseline = "middle";
+			const fontSize = Math.max(14, Math.round(15 * Math.max(1, hair / 2)));
+			const shown = [];
 			for (const [name, lat, lon] of this.near) {
 				const [x, y, z] = turn(m, toVector(lat, lon));
 				if (z <= 0) continue;
@@ -349,13 +351,22 @@ export class GlobeRenderer {
 				const py = cy - y * radius;
 				// The pinned place has its own label.
 				if (pin && Math.hypot(px - pin.x, py - pin.y) < 14) continue;
+				const text = name.toUpperCase();
+				shown.push({ text, x: px, y: py, width: context.measureText(text).width, height: fontSize });
+			}
+			// No label over another: each goes right of its mark, else left, else isn't drawn (F-077).
+			const sides = spreadLabels(shown);
+			// The labels drawn, for the smoke suite to measure.
+			this.canvas.dataset.cityLabels = shown.filter((_entry, index) => sides[index]).map(({ text }) => text).join("|");
+			shown.forEach(({ text, x: px, y: py, width }, index) => {
 				context.globalAlpha = 0.9;
 				context.fillStyle = colours.coast;
 				context.fillRect(px - line(1.5), py - line(1.5), line(3), line(3));
+				if (!sides[index]) return;
 				context.globalAlpha = 0.75;
 				context.fillStyle = colours.text;
-				context.fillText(name.toUpperCase(), px + 7, py);
-			}
+				context.fillText(text, sides[index] === "right" ? px + 7 : px - 7 - width, py);
+			});
 		}
 
 		// The pin: a reticle that closes on the place, and cross-hairs through it.

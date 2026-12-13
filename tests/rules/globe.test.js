@@ -1,30 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import {
-	EARTH_KM,
-	angleBetween,
-	boundingCap,
-	countryAt,
-	countryReach,
-	decodeWorld,
-	discLine,
-	discRing,
-	distanceKm,
-	foldName,
-	formatCoordinates,
-	placesNear,
-	reachFrom,
-	ringArea,
-	searchPlaces,
-	toLatLon,
-	toVector,
-	turn,
-	unproject,
-	viewMatrix,
-	windingAbout,
-	wrapLon
-} from "../../module/rules/globe.js";
+import { angleBetween, boundingCap, countryAt, countryReach, decodeWorld, discLine, discRing, distanceKm, EARTH_KM, foldName, formatCoordinates, placesNear, reachFrom, ringArea, searchPlaces, spreadLabels, toLatLon, toVector, turn, unproject, viewMatrix, windingAbout, wrapLon } from "../../module/rules/globe.js";
 import { seededRandom } from "../../module/rules/briefing.js";
 import { ROOT } from "../../scripts/files.js";
 
@@ -371,5 +348,17 @@ describe("the bundled map (assets/globe)", () => {
 		expect(formatCoordinates(25.2048, 55.2708)).toBe("25.2048° N  55.2708° E");
 		expect(formatCoordinates(-33.87, -70.5, 1)).toBe("33.9° S  70.5° W");
 		expect(formatCoordinates(10, 190, 0)).toBe("10° N  170° W");
+	});
+});
+
+describe("city labels (F-077)", () => {
+	it("keeps a larger city's label and moves or drops one that would cover it", () => {
+		const label = (x, y, width = 80) => ({ x, y, width, height: 14 });
+		// Gibraltar first; Algeciras just west of it, whose label to the right would cover Gibraltar's mark and label.
+		expect(spreadLabels([label(100, 100), label(90, 104)])).toEqual(["right", "left"]);
+		// A third crowded in between, with no room either side, isn't labelled.
+		expect(spreadLabels([label(100, 100), label(90, 104), label(95, 98)])).toEqual(["right", "left", null]);
+		// Far apart, all go right.
+		expect(spreadLabels([label(0, 0), label(0, 100)])).toEqual(["right", "right"]);
 	});
 });
