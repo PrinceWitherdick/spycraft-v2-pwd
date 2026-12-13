@@ -988,7 +988,7 @@
         "campaign": "Campaign"
       },
       "subplotsTitle": "Subplots",
-      "subplotsLine": "{active} of {limit} active, {completed} completed",
+      "subplotsLine": "{active} of {limit} held, {completed} completed",
       "subplot": "Subplot",
       "completed": "Completed",
       "addSubplot": "Add a Subplot",

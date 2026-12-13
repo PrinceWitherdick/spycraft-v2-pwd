@@ -16,8 +16,8 @@ import { endScene } from "../../module/actions/scene.js";
 import { cardState, commitCheckChange } from "../../module/chat/check-card.js";
 import { cardOutcome } from "../../module/rules/check-card.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
-import { answerDialog, describe, expect, giveItems, it, makeActor, waitFor } from "./harness.js";
-import { clickCard, fillNext, flagOf, makePlayer, newMessage, pause, setSetting, setting, withDice, SLOW } from "./helpers.js";
+import { answerDialog, describe, expect, giveItems, it, makeActor, renderSheet, waitFor } from "./harness.js";
+import { clickCard, fillNext, flagOf, loc, makePlayer, newMessage, openTab, pause, setSetting, setting, withDice, SLOW } from "./helpers.js";
 import { effectDuration } from "../../module/foundry-compat.js";
 
 /** An agent a player owns, at Career Level 1 in the Soldier class. */
@@ -205,4 +205,15 @@ describe("m47-subplots", () => {
 		await waitFor(() => made.system.tier === 4, { message: "Tier IV" });
 		await made.sheet.close();
 	}, SLOW);
+
+	it("the Dossier counts the Subplots held, not the GC's activation (F-080)", async () => {
+		const agent = await ownedAgent();
+		await subplotOf(agent, "fear", { system: { details: "heights" } });
+		const sheet = await renderSheet(agent);
+		await openTab(sheet, "dossier");
+		const line = await waitFor(() => [...sheet.element.querySelectorAll(".spycraft-file-head__end, .spycraft-muted")]
+			.map((element) => element.textContent.trim()).find((text) => text.includes(loc("spycraft.agent.subplotsLine", { active: 1, limit: agent.system.allowances.subplots, completed: 0 }))), { message: "the Subplots line" });
+		expect(line).not.toContain("active");
+		await sheet.close();
+	});
 });
