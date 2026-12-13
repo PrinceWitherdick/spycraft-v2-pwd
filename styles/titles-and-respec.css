@@ -135,13 +135,8 @@
 	padding: 0;
 }
 
-/* The level shown is ink with paper words. The respec window isn't a Classic sheet, so its ink pair is set here as
-classic.css sets it: without it the button drew its words in its own fill's colour (F-078). */
-.spycraft-respec {
-	--spycraft-ink: var(--color-text-primary, #191813);
-	--spycraft-on-ink: var(--background, #fcfcfa);
-}
-
+/* The level shown is ink with paper words; classic.css gives the respec window its ink pair, without which the button
+drew its words in its own fill's colour (F-078). */
 .spycraft-respec .spycraft-respec__level.is-current {
 	background: var(--spycraft-ink);
 	color: var(--spycraft-on-ink);
