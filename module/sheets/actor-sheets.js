@@ -292,6 +292,19 @@ export function healthFormData(actor, data) {
 }
 
 /**
+ * Whether a sheet's submit takes vitality or wounds down: more damage on either track than the actor has taken.
+ * @param {Actor} actor
+ * @param {object} submitData
+ * @returns {boolean}
+ */
+export function typedHurt(actor, submitData) {
+	return HEALTH_TRACKS.some((track) => {
+		const damage = foundry.utils.getProperty(submitData, `system.${track}.damage`);
+		return Number.isFinite(damage) && damage > (actor.system[track]?.damage ?? 0);
+	});
+}
+
+/**
  * Form data with list rows, which come back keyed by index, merged into the
  * stored lists so the lists are written whole. For a sheet's _processFormData.
  * @param {Actor|Item} doc

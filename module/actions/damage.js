@@ -14,12 +14,14 @@ import {
 	LIMBS,
 	SUBDUAL_THRESHOLDS,
 	damageSaveDc,
+	healthConditions,
 	itemCondition,
 	itemFailedSaves,
 	itemSaveBonus,
 	knockoutTime,
 	reduceDamage,
-	qualitySaveBonus
+	qualitySaveBonus,
+	woundConditions
 } from "../rules/damage.js";
 import { incorporealHit } from "../rules/gadgets.js";
 import { hasQuality } from "../rules/gear-codes.js";
@@ -128,6 +130,26 @@ function hitTarget(actor) {
 		// Firefighter Training: fire's stress at half (p208).
 		halfStressFrom: system.featEffects?.halfStressFrom ?? []
 	};
+}
+
+/**
+ * The conditions a special character's vitality and wounds now bring, once they've been typed down on a sheet (p333;
+ * F-021): fatigued with no vitality or wounds lost, unconscious at 0 wounds, dying below. Only added, as a hit adds them;
+ * healing back up leaves them for the GC or a rest to end.
+ * @param {Actor} actor
+ * @returns {Promise<string[]>} The statuses added.
+ */
+export async function typedHealthConditions(actor) {
+	const system = actor?.system;
+	if (system?.damageKind !== "special" || !system.wounds || !system.vitality) return [];
+	const due = woundConditions(healthConditions({ vitality: system.vitality.value, wounds: system.wounds.value, woundsMax: system.wounds.max, size: system.size ?? "M" }),
+		{ held: actor.statuses, consciousAtZero: Boolean(system.featEffects?.consciousAtZero) });
+	const added = [];
+	for (const id of due) {
+		if (actor.statuses.has(id)) continue;
+		added.push(...(id === "fatigued" ? await gainConditionOn(actor, id) : (await addStatus(actor, id)) ? [id] : []));
+	}
+	return added;
 }
 
 /**

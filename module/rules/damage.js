@@ -238,6 +238,24 @@ export function applyToHealth({ vitality, wounds, amount, toWounds = false }) {
 }
 
 /**
+ * The damage a health track's typed current value comes to (p333): vitality can't go below 0, so a vitality typed
+ * below it is the damage past it, which goes to wounds; wounds may go below 0. Neither goes above its maximum.
+ * @param {"vitality"|"wounds"} track
+ * @param {number} value The value typed.
+ * @param {object} input
+ * @param {number} input.max The track's maximum.
+ * @param {number|null} [input.woundsDamage] The wounds taken now, for vitality typed below 0; null when there are
+ *   no wounds to take it.
+ * @returns {{vitality?: number, wounds?: number}} The damage to store, by track.
+ */
+export function typedHealth(track, value, { max, woundsDamage = null }) {
+	const typed = Math.trunc(value);
+	if (track === "vitality" && typed < 0 && woundsDamage !== null) return { vitality: max, wounds: woundsDamage - typed };
+	const damage = Math.max(0, max - typed);
+	return { [track]: track === "vitality" ? Math.min(max, damage) : damage };
+}
+
+/**
  * The negative wounds at which a character of some Size dies: −10, scaled
  * down for Small and smaller characters as their wounds are (Table 5.13
  * note, p351: a Small character dies at −7).

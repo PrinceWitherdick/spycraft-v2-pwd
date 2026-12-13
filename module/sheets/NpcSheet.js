@@ -40,7 +40,8 @@ import { TIER_OFFSETS, gradeHealth, gradeNumeral, skillGradeBonus } from "../rul
 import { formatQuality, formatStatBlock } from "../rules/stat-block.js";
 import { REGIONS } from "../rules/talk.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { RailSheetMixin, actorSheetActions, enrichNotes, healthFormData, interestsFormData, languagesContext, listFormData, typedDeltaFormData } from "./actor-sheets.js";
+import { RailSheetMixin, actorSheetActions, enrichNotes, healthFormData, interestsFormData, languagesContext, listFormData, typedDeltaFormData, typedHurt } from "./actor-sheets.js";
+import { typedHealthConditions } from "../actions/damage.js";
 import { bindConditionSearch, combatActions, combatContext, sheetTool } from "./combat-context.js";
 import { EditModeMixin } from "./edit-mode.js";
 import { membershipContext } from "./membership-context.js";
@@ -740,6 +741,16 @@ export class NpcSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplication
 		typedDeltaFormData(this.actor, form, formData);
 		// Interests are typed on one line, separated by commas, as an agent's are.
 		return interestsFormData(listFormData(this.actor, healthFormData(this.actor, super._processFormData(event, form, formData)), ENTRY_LISTS));
+	}
+
+	/**
+	 * Vitality or wounds typed down bring their conditions, as a hit's do (p333; F-021).
+	 * @override
+	 */
+	async _processSubmitData(event, form, submitData, options) {
+		const hurt = typedHurt(this.actor, submitData);
+		await super._processSubmitData(event, form, submitData, options);
+		if (hurt) await typedHealthConditions(this.actor);
 	}
 
 	/**

@@ -1487,6 +1487,20 @@ describe("agent", () => {
 		expect(stamp(), "at 0 wounds").toBe(loc("spycraft.agent.file.stamp.critical"));
 	});
 
+	it("stops the rail's vitality at 0, takes the rest off wounds, and fatigues the agent (p333; F-021)", async () => {
+		const actor = await leveledAgent([["Soldier", 2]]);
+		const sheet = await renderSheet(actor);
+		const max = actor.system.vitality.max;
+		const wounds = actor.system.wounds.max;
+		await redraw(sheet, () => change(find(sheet, ".spycraft-file-rail [name='system.vitality.value']"), `-${max + 4}`));
+		expect(actor.system.vitality.value, "vitality at 0").toBe(0);
+		expect(actor.system.wounds.value, "the 4 past it off wounds").toBe(wounds - 4);
+		await waitFor(() => actor.statuses.has("fatigued"), { message: "fatigued with no vitality left" });
+		await redraw(sheet, () => change(find(sheet, ".spycraft-file-rail [name='system.vitality.value']"), "=-3"));
+		expect(actor.system.vitality.value, "still 0").toBe(0);
+		expect(actor.system.wounds.value, "3 more off wounds").toBe(wounds - 7);
+	});
+
 	it("takes +5 and -7 in the rail's meters, and spends action dice from the tray", async () => {
 		const actor = await leveledAgent([["Soldier", 2]]);
 		const sheet = await renderSheet(actor);

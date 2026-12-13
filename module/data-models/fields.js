@@ -1,6 +1,6 @@
 import { ATTRIBUTES } from "../config.js";
 import { EXPOSURE_TYPES } from "../rules/attribute-damage.js";
-import { LIMBS } from "../rules/damage.js";
+import { LIMBS, typedHealth } from "../rules/damage.js";
 
 const fields = foundry.data.fields;
 
@@ -9,14 +9,17 @@ export const HEALTH_TRACKS = Object.freeze(["vitality", "wounds"]);
 
 /**
  * The update that sets a health track's current value, as damage taken.
- * Neither goes above its maximum; wounds may drop below 0.
+ * Neither goes above its maximum; wounds may drop below 0, and vitality typed below 0 goes on into wounds.
  * @param {{vitality: {max: number}, wounds: {max: number}}} system An agent's or NPC's data, maximums derived.
  * @param {"vitality"|"wounds"} track
  * @param {number} value
  * @returns {object}
  */
 export function healthUpdate(system, track, value) {
-	return { [`system.${track}.damage`]: Math.max(0, system[track].max - Math.trunc(value)) };
+	// Vitality typed below 0 is damage past it, which goes to wounds (p333; F-021).
+	const woundsDamage = Number.isFinite(system.wounds?.damage) ? system.wounds.damage : null;
+	const damage = typedHealth(track, value, { max: system[track].max, woundsDamage });
+	return Object.fromEntries(Object.entries(damage).map(([key, amount]) => [`system.${key}.damage`, amount]));
 }
 
 /**

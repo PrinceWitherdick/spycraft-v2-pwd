@@ -41,7 +41,8 @@ import { HOME_SLOTS, WEALTH_STATS, caliberNumeral, lifestyleBenefits } from "../
 import { SETTINGS, getSetting } from "../settings.js";
 import { featRefusal } from "../rules/agent.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
-import { RailSheetMixin, actorSheetActions, enrichNotes, healthFormData, interestsFormData, languagesContext, typedDeltaFormData } from "./actor-sheets.js";
+import { RailSheetMixin, actorSheetActions, enrichNotes, healthFormData, interestsFormData, languagesContext, typedDeltaFormData, typedHurt } from "./actor-sheets.js";
+import { typedHealthConditions } from "../actions/damage.js";
 import { agentTools, bindConditionSearch, combatActions, readyControl, statusContext, weaponRow } from "./combat-context.js";
 import { armorInfo, carryControl, categoryLabel, isWearable, kitSummary, pickSourceOptions } from "./gear-labels.js";
 import { gearPicksContext } from "./gear-picks-context.js";
@@ -1475,8 +1476,11 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 	 */
 	async _processSubmitData(event, form, submitData, options) {
 		const typed = foundry.utils.getProperty(submitData, "system.actionDice.spent");
+		const hurt = typedHurt(this.actor, submitData);
 		await super._processSubmitData(event, form, submitData, options);
 		if (Number.isFinite(typed) && typed !== this.actor.system.actionDice.spent) this.render();
+		// Vitality or wounds typed down bring their conditions, as a hit's do (p333; F-021).
+		if (hurt) await typedHealthConditions(this.actor);
 	}
 
 	/**

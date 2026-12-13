@@ -27,6 +27,7 @@ import {
 	stressFromDamage,
 	TABLE_OF_OUCH,
 	thresholdSave,
+	typedHealth,
 	thresholdsExceeded,
 	woundConditions
 } from "../../module/rules/damage.js";
@@ -309,5 +310,21 @@ describe("woundConditions (p69, p342)", () => {
 		expect(woundConditions(["fatigued", "unconscious"], { held: ["exhausted"] })).toEqual(["unconscious"]);
 		expect(woundConditions(["fatigued", "unconscious"], { held: ["fatigued"], consciousAtZero: true })).toEqual([]);
 		expect(woundConditions(["fatigued", "dying"], { consciousAtZero: true })).toEqual(["fatigued", "dying"]);
+	});
+});
+
+describe("typedHealth (p333; F-021)", () => {
+	it("stops vitality at 0 and sends the rest to wounds", () => {
+		// 36 vitality, typed down to −4: 36 off vitality, 4 off wounds.
+		expect(typedHealth("vitality", -4, { max: 36, woundsDamage: 0 })).toEqual({ vitality: 36, wounds: 4 });
+		expect(typedHealth("vitality", -3, { max: 36, woundsDamage: 2 })).toEqual({ vitality: 36, wounds: 5 });
+	});
+
+	it("sets vitality and wounds within their maximums otherwise, wounds below 0 too", () => {
+		expect(typedHealth("vitality", 20, { max: 36, woundsDamage: 0 })).toEqual({ vitality: 16 });
+		expect(typedHealth("vitality", 0, { max: 36, woundsDamage: 0 })).toEqual({ vitality: 36 });
+		expect(typedHealth("vitality", 50, { max: 36, woundsDamage: 0 })).toEqual({ vitality: 0 });
+		expect(typedHealth("vitality", -5, { max: 36 }), "no wounds to take it").toEqual({ vitality: 36 });
+		expect(typedHealth("wounds", -2, { max: 10 })).toEqual({ wounds: 12 });
 	});
 });
