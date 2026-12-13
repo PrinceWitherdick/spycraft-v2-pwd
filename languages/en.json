@@ -8411,6 +8411,7 @@
         "driver": "Driver",
         "driverOf": "Who drives {name}",
         "noDriver": "No one",
+        "offSide": "{name} (driving it now, not on this side)",
         "chaseClass": "Kind of vehicle",
         "computer": "Computer",
         "computerOption": "{name}, Power Rating {power} ({owner})",

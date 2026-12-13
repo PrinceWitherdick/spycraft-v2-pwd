@@ -104,6 +104,43 @@ describe("m200-using", () => {
 		expect(getConflict(answer.id).sides.a.roller).toBe(hunter.uuid);
 	}, SLOW);
 
+	it("a vehicle driven by someone off the side asks who drives, the side's own first (F-044)", async () => {
+		const hunter = await makeActor("agent", { name: "M200 hitman" });
+		const quarry = await makeActor("agent", { name: "M200 prey" });
+		const stranger = await makeActor("agent", { name: "M200 stranger" });
+		const car = await makeActor("vehicle", { name: "M200 sedan", system: { ...CAR, driver: stranger.uuid } });
+		const bike = await makeActor("vehicle", { name: "M200 bike", system: { ...CAR, driver: stranger.uuid } });
+
+		stage("a vehicle on the side, its driver off it");
+		newConflict("chase", "M200 outsider chase", { [hunter.name]: "predator", [car.name]: "predator", [quarry.name]: "prey" });
+		answerDialog((_dialog, element) => {
+			const drivers = field(element, "a.drivers.0");
+			expect(drivers, "asked who drives").toBeTruthy();
+			expect(drivers.value, "the side's own character").toBe(hunter.uuid);
+			expect([...drivers.options].map((option) => option.value), "the stranger still a choice").toContain(stranger.uuid);
+			change(field(element, "b.vehicle"), "foot");
+		});
+		await ConflictTracker.startNew();
+		const conflict = await named("M200 outsider chase");
+		expect(conflict.sides.a.drivers).toEqual([hunter.uuid]);
+		expect(conflict.sides.a.actors, "the stranger didn't join").not.toContain(stranger.uuid);
+		expect(conflict.sides.a.roller, "the GC's character rolls").toBe(hunter.uuid);
+		expect(car.system.driver, "at the wheel").toBe(hunter.uuid);
+
+		stage("a vehicle picked, its driver off the side");
+		newConflict("chase", "M200 outsider pick", { [quarry.name]: "predator", [hunter.name]: "prey" });
+		answerDialog((_dialog, element) => {
+			change(field(element, "a.vehicle"), bike.uuid);
+			expect(shown(element, "a.driver"), "the driver asked").toBe(true);
+			expect(field(element, "a.driver").value, "the side's own character").toBe(quarry.uuid);
+			expect([...field(element, "a.driver").options].map((option) => option.value), "the stranger still a choice").toContain(stranger.uuid);
+			change(field(element, "b.vehicle"), "foot");
+		});
+		await ConflictTracker.startNew();
+		expect((await named("M200 outsider pick")).sides.a.actors).not.toContain(stranger.uuid);
+		expect(bike.system.driver).toBe(quarry.uuid);
+	}, SLOW);
+
 	it("a hack asks which computer and keeps to it, and one that's clear asks nothing", async () => {
 		const pc = (name, power) => ({ name, type: "gear", system: { category: "E", caliber: 1, powerRating: String(power) } });
 		const hacker = await makeActor("agent", { name: "M200 hacker" });

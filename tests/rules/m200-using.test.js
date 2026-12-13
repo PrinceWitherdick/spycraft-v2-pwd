@@ -15,6 +15,9 @@ describe("what's asked", () => {
 		const parked = group("b", "prey", { vehicles: [{ uuid: "car", driver: "" }] });
 		expect(asks("chase", [parked])).toEqual([["b", "driver"]]);
 		expect(asks("chase", [{ ...parked, characters: [] }]), "no one to drive it").toEqual([]);
+		// One driven by someone off the side is asked about too, so they don't join it unasked (F-044).
+		const outsider = group("b", "prey", { vehicles: [{ uuid: "car", driver: "z" }] });
+		expect(asks("chase", [outsider])).toEqual([["b", "driver"]]);
 	});
 
 	it("a hack asks unless the roller holds the side's one computer", () => {
@@ -40,7 +43,10 @@ describe("the answers", () => {
 		expect(firstVehicle(vehicles, [{ uuid: "a1" }], ["car"])).toBe("bus");
 		expect(firstVehicle(vehicles, [{ uuid: "b1" }])).toBe(ON_FOOT);
 		expect(firstDriver({ driver: "" }, [{ uuid: "a1" }, { uuid: "a2" }], ["a1"])).toBe("a2");
-		expect(firstDriver({ driver: "z" }, [{ uuid: "a1" }])).toBe("z");
+		// A driver off the side is offered, but the side's own character comes first (F-044).
+		expect(firstDriver({ driver: "z" }, [{ uuid: "a1" }])).toBe("a1");
+		expect(firstDriver({ driver: "a1" }, [{ uuid: "a2" }, { uuid: "a1" }])).toBe("a1");
+		expect(firstDriver({ driver: "z" }, [{ uuid: "a1" }], ["a1"]), "no one of the side free").toBe("z");
 	});
 
 	it("go on the side", () => {

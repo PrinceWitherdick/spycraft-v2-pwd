@@ -25,8 +25,9 @@ export const USING_NONE = "none";
 export const computerUnclear = (computers) => !(computers.length === 1 && computers[0].roller);
 
 /**
- * Who a vehicle's driver is asked to be at first: its driver now, else the first of the side's characters driving
- * nothing, else no one.
+ * Who a vehicle's driver is asked to be at first: its driver now when they're on the side, else the first of the side's
+ * characters driving nothing, else whoever drives it now, else no one. A driver from off the side stays a choice, but
+ * the GC's side comes first (F-044).
  * @param {{driver?: string}} vehicle
  * @param {{uuid: string}[]} characters The side's.
  * @param {Iterable<string>} [busy] Who already drives one of its vehicles.
@@ -34,7 +35,9 @@ export const computerUnclear = (computers) => !(computers.length === 1 && comput
  */
 export function firstDriver(vehicle, characters, busy = []) {
 	const driving = new Set(busy);
-	return vehicle?.driver || (characters.find(({ uuid }) => !driving.has(uuid))?.uuid ?? "");
+	const driver = vehicle?.driver ?? "";
+	if (driver && characters.some(({ uuid }) => uuid === driver)) return driver;
+	return characters.find(({ uuid }) => !driving.has(uuid))?.uuid ?? driver;
 }
 
 /**
@@ -74,9 +77,12 @@ export function usingQuestions(type, groups, { access = "", organizations = [] }
 		let drivers = [];
 		if (type === "chase") {
 			const driving = new Set(group.vehicles.map(({ driver }) => driver).filter(Boolean));
+			const members = new Set(group.characters.map(({ uuid }) => uuid));
 			const free = group.characters.filter(({ uuid }) => !driving.has(uuid));
 			if (!group.vehicles.length) asks.push("vehicle");
-			else drivers = free.length ? group.vehicles.filter(({ driver }) => !driver) : [];
+			// A vehicle with no driver, or driven by someone off the side, is asked about: an outsider doesn't join unasked
+			// (F-044).
+			else drivers = free.length ? group.vehicles.filter(({ driver }) => !driver || !members.has(driver)) : [];
 			if (drivers.length) asks.push("driver");
 		} else if (type === "hacking") {
 			const terminal = group.role === "predator" && access === "internal" && !group.computers.length;
