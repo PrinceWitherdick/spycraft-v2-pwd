@@ -101,6 +101,18 @@ describe("m123-endings", () => {
 		expect(answer?.warning, "only one pick").toBe("spycraft.conflict.notNow");
 	}, SLOW);
 
+	it("a seduction won against a villain names the personal shift, not a disposition (p390, p460; F-046)", async () => {
+		const agent = await makeActor("agent", { name: "Smoke Charmer" });
+		const villain = await makeActor("npc", { name: "Smoke Villain", system: { qualities: [{ key: "mastermind", rank: 1, choice: "" }] } });
+		expect(villain.system.dispositionImmune, "villains have no disposition").toBe(true);
+		const seduction = await start("seduction", side(agent), side(villain));
+		const count = game.messages.size;
+		await conflictAction("end", { id: seduction.id, winner: "a" });
+		const card = await waitFor(() => messagesSince(count).find((message) => message.content.includes(game.i18n.localize("spycraft.conflict.ended"))), { message: "the ending card" });
+		expect(card.content).toContain(foundry.utils.escapeHTML(game.i18n.localize("spycraft.conflict.endings.seduction.predatorPersonal")));
+		expect(card.content).not.toContain("becomes Helpful");
+	}, SLOW);
+
 	it("a spurned seduction keeps the Prey's disposition toward the Predator from rising this mission (p390)", async () => {
 		const agent = await makeActor("agent");
 		const npc = await makeActor("npc", { name: "Smoke Mark" });

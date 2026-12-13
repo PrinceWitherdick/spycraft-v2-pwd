@@ -8188,7 +8188,9 @@
         },
         "seduction": {
           "predator": "The Prey's disposition toward the Predator becomes Helpful.",
-          "prey": "The Prey's disposition toward the Predator becomes Adversarial and can't rise, and this Predator can't try again this mission."
+          "prey": "The Prey's disposition toward the Predator becomes Adversarial and can't rise, and this Predator can't try again this mission.",
+          "predatorPersonal": "The Prey has no disposition to set: they take a positive personal shift toward the Predator for the scene (p460).",
+          "preyPersonal": "The Prey has no disposition to set: they take a negative personal shift toward the Predator for the scene (p460), and this Predator can't try again this mission."
         }
       },
       "noComputer": "No computer",
