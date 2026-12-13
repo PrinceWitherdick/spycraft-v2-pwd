@@ -378,6 +378,9 @@ function attackContext(state, outcome) {
 		hits: hits > 1 || strafed || attack.action === "autofire" || attack.trick === "burst" ? t("spycraft.attack.hits", { count: hits }) : "",
 		reminders: [...(attack.reminders ?? []).map((key) => t(`spycraft.ammo.reminders.${key}`)), ...(attack.notes ?? [])],
 		coverHit: result.coverHit,
+		// Behind total cover even an attack that beat Defense, cover and all, must get through the cover first (p347): not
+		// a miss "only because of cover" (F-029).
+		coverLine: result.coverHit ? t(result.hit === true ? "spycraft.attack.coverTotalHit" : "spycraft.attack.coverHit") : "",
 		damage: damage?.formula ? t("spycraft.attack.damageLine", {
 			formula: damage.formula,
 			types: damage.types.map((type) => t(`spycraft.damageTypes.${type}`)).join(", "),

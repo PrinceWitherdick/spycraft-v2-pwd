@@ -414,6 +414,10 @@ describe("combat", () => {
 		const card = await withDice(everyDie(19), () => attackFromSheet(agent, rifle, { cover: 4 }));
 		const state = cardState(card);
 		expect(state.attack.target.cover).toBe(8);
+		// F-029: a hit through total cover says total cover's rule, not that it missed only because of cover.
+		const words = (await rendered(card)).innerText;
+		expect(words).toContain(loc("spycraft.attack.coverTotalHit"));
+		expect(words).not.toContain(loc("spycraft.attack.coverHit"));
 		const count = game.messages.size;
 		await clickCard(card, "[data-check-action=damage]");
 		const damage = await newMessage(count, (message) => flagOf(message, "damage"), "the damage card");

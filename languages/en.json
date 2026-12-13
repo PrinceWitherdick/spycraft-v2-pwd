@@ -4840,6 +4840,7 @@
       "outOfRange": "The target is beyond the weapon's maximum range.",
       "hits": "Hits: {count}",
       "coverHit": "Missed only because of cover: the cover takes the hit",
+      "coverTotalHit": "Behind total cover: the attack must get through the cover first, which takes the hit",
       "coverTag": "cover {cover}",
       "damageLine": "Damage {formula}, {types}{ap}",
       "shots": "{count} shots",
