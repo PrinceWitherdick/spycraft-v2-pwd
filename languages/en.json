@@ -2143,6 +2143,9 @@
         "gear": "Gear",
         "morale": "Morale",
         "unnamed": "Other",
+        "handsOn": "One hand only",
+        "remote": "Remote",
+        "dcTable": "Table",
         "helpers": "Helpers",
         "helperCriticals": "Helper criticals",
         "kit": "Kit",
@@ -2278,6 +2281,15 @@
         "day": "days",
         "month": "months",
         "varies": "the usual time"
+      },
+      "timeUnitsOne": {
+        "free": "free action",
+        "half": "half action",
+        "full": "full action",
+        "minute": "minute",
+        "hour": "hour",
+        "day": "day",
+        "month": "month"
       },
       "timeLine": "Takes {count} {unit}",
       "timeVaries": "Takes ×{multiplier} the usual time",

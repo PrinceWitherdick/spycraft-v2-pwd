@@ -310,6 +310,7 @@ const R_AND_R_BOX = {
 			refresh: () => {
 				if (label) label.hidden = chosen().check !== "rAndR";
 			},
+			label: "interest",
 			modifier: () => (box?.checked && chosen().check === "rAndR" ? R_AND_R_INTEREST : 0)
 		};
 	}

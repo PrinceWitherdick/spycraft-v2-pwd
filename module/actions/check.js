@@ -342,6 +342,15 @@ const situationModifiers = (situation, { unnamed = false } = {}) => (situation ?
 ] : []);
 
 /**
+ * The roll dialog's parts' modifiers as the read-out lists them: a part's `modifiers()`, or its `modifier()` under its
+ * `label` ("Other" without one). Those of 0 are left out.
+ * @param {object[]} wired The parts as their `render` returned them.
+ * @returns {{label: string, value: number}[]}
+ */
+export const dialogPartModifiers = (wired) => wired.flatMap((part) => part.modifiers?.()
+	?? [{ label: part.label ?? "unnamed", value: part.modifier?.() ?? 0 }]).filter((entry) => entry.value);
+
+/**
  * What the situations registered `preview` do to a check's bonus before it's rolled (previewCheck), at once. One that
  * answers with a promise is passed over.
  * @param {Actor} actor
@@ -394,9 +403,10 @@ function previewModifiers(actor, skill, check, context) {
  *   an organization's facet a check is aimed at (module/actions/organization.js).
  * @property {(input: CheckDialogPartInput) => object} [context] The templates' data.
  * @property {string} [hint] The class of a hint line of its own under the DC.
- * @property {(root: HTMLElement, helpers: CheckDialogHelpers) => {refresh?: () => void, modifier?: () => number}|void}
+ * @property {(root: HTMLElement, helpers: CheckDialogHelpers) => {refresh?: () => void, modifier?: () => number, label?: string, modifiers?: () => {label: string, value: number}[]}|void}
  *   [render] Wire it up each time the dialog renders. It may return what to do as the dialog changes, and the check
- *   modifier it brings, for Table 7.1's odds.
+ *   modifier it brings, for Table 7.1's odds: `modifier()` under its `label` (a spycraft.check.modifiers key), or a
+ *   list of them as `modifiers()`, so the read-out names each.
  */
 
 /** @type {CheckDialogPart[]} */
@@ -977,10 +987,13 @@ function wireCheckDialog(actor, skill, parts, extraTags, { roller, request = nul
 				// Shown and hidden before the read-out and the fold's count, so a control just hidden and reset isn't counted.
 				options.refresh();
 				fillModeNote(root, mode, Boolean(forced));
-				const modifier = wired.reduce((total, part) => total + (part.modifier?.() ?? 0), 0);
+				// The parts' modifiers, each by its name, so the read-out's parts add up to its total (F-025).
+				const named = dialogPartModifiers(wired);
+				const modifier = named.reduce((total, entry) => total + entry.value, 0);
 				const made = previewOf();
 				fillReadout(root, {
-					take: Number(field("take")?.value) || 0, bonus: made ? made.bonus + modifier : null, modifiers: made?.modifiers ?? [], dc: parseDc(field("dc")?.value)
+					take: Number(field("take")?.value) || 0, bonus: made ? made.bonus + modifier : null,
+					modifiers: [...(made?.modifiers ?? []), ...named], dc: parseDc(field("dc")?.value)
 				});
 			}
 			fold.refresh();
