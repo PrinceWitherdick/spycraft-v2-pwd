@@ -102,6 +102,17 @@ describe("combat rules", () => {
 		expect(cardState(card).modifiers.find((modifier) => modifier.label === "conditions")?.value).toBe(-2);
 	});
 
+	it("a carried camouflaged weapon offers +1 to hide it or ambush with it in its terrain (CMF; F-063)", async () => {
+		const { actorRules } = await import("../../module/actions/feat-rules.js");
+		const agent = await agentWithGear();
+		const rifle = agent.items.find((item) => item.name === RIFLE);
+		await rifle.update({ "system.qualities": "CMF (jungle)" });
+		const rule = await waitFor(() => actorRules(agent).find((entry) => entry.ref?.startsWith("camouflaged/")), { message: "the camouflage rule" });
+		expect(rule).toMatchObject({ kind: "modifier", value: 1, when: { check: ["sneak.stashItemScenery", "tactics.ambush"], ask: true } });
+		await rifle.update({ "system.carried": false });
+		expect(actorRules(agent).some((entry) => entry.ref?.startsWith("camouflaged/")), "only while carried").toBe(false);
+	});
+
 	it("a failed held breath knocks a standard character out (p351)", async () => {
 		const npc = await makeActor("npc", { system: { category: "standard" } });
 		await addStatus(npc, "holdingBreath");

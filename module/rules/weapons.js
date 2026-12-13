@@ -399,3 +399,27 @@ export function attackBasics(category, { proficiencies, qualities = [], subCateg
 	const penalty = trained ? 0 : (row.untrained ?? 0) - (has("QKY") ? 4 : 0);
 	return { proficiency: row.proficiency, attribute: row.attribute, trained, penalty, allowed: trained || !has("TRO") };
 }
+
+/** A camouflaged weapon's bonus in its terrain (CMF, Bag Full of Guns: This Is My Gun p3; F-063). */
+export const CAMOUFLAGED_BONUS = 1;
+
+/**
+ * The rules a camouflaged weapon gives its carrier (CMF; F-063): in the terrain its finish matches, +1 to hide it in the
+ * scenery (Sneak/Stash Item) and to set an ambush with it (Tactics/Ambush). The map can't say what terrain the
+ * character is in, so each is a box the roller ticks.
+ * @param {{name: string, qualities: {code: string, param?: string}[]}[]} weapons The carried weapons.
+ * @returns {object[]}
+ */
+export function camouflagedRules(weapons) {
+	return weapons.flatMap(({ name, qualities }, index) => {
+		const quality = (qualities ?? []).find((entry) => entry.code === "CMF");
+		if (!quality) return [];
+		const terrain = String(quality.param ?? "").trim();
+		return [{
+			id: `camouflaged-${index}`, kind: "modifier", roll: "skill", value: CAMOUFLAGED_BONUS,
+			when: { check: ["sneak.stashItemScenery", "tactics.ambush"], ask: true },
+			text: terrain ? `${name}, in its terrain (${terrain})` : `${name}, in its terrain`
+		}];
+	});
+}
+

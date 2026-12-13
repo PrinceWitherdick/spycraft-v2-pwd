@@ -6,6 +6,7 @@ import {
 	VEHICLE_CATEGORIES, aboardCoverStep, aboardRules, jammingGrowth, jammingPower, maneuverErrorCost, openCover, untrainedDriver, untrainedManeuver, visibilityRules
 } from "../rules/vehicle-qualities.js";
 import { BOOST_MANEUVER_ERROR, raceTireTurning } from "../rules/vehicle-upgrades.js";
+import { camouflagedRules } from "../rules/weapons.js";
 import { FAMILIAR_FLAG, familiarWith, halvedPenalty } from "../rules/vehicle-feats.js";
 import { SYSTEM_ID } from "../system-id.js";
 import {
@@ -366,3 +367,18 @@ export function aboardVehicleRules(actor) {
 	if (!rules.length) return [];
 	return sourceRules([{ ref: `vehicle:${vehicle.id}`, name: vehicle.name, source: "gear", grants: [], rules, options: [], context: {} }]);
 }
+
+/**
+ * The rules a character's carried camouflaged weapons give them (CMF; F-063), as a rule source's: a box for +1 to hide
+ * the weapon or ambush with it in its terrain (module/rules/weapons.js camouflagedRules).
+ * @param {Actor} actor
+ * @returns {object[]}
+ */
+export function camouflagedWeaponRules(actor) {
+	const weapons = (actor?.items ?? []).filter((item) => item.type === "weapon" && item.system.carried !== false && hasQuality(item.system.qualityList ?? [], "CMF"))
+		.map((item) => ({ name: item.name, qualities: item.system.qualityList }));
+	const rules = camouflagedRules(weapons);
+	if (!rules.length) return [];
+	return sourceRules([{ ref: "camouflaged", name: t("spycraft.weaponQualities.CMF.name"), source: "gear", grants: [], rules, options: [], context: {} }]);
+}
+

@@ -7,7 +7,9 @@ import { attackKindOf } from "../../module/rules/combat.js";
 import { upgradeEffects } from "../../module/rules/gear-rules.js";
 import { parseQualities } from "../../module/rules/gear-codes.js";
 import {
+	CAMOUFLAGED_BONUS,
 	FIREARM_CATEGORIES,
+	camouflagedRules,
 	OPPOSED_WEAPON_QUALITIES,
 	VEHICLE_WEAPON_TYPES,
 	WEAPON_CATEGORIES,
@@ -173,5 +175,14 @@ describe("weaponTypeKey: what kind of weapon a row says it is (p227, p301)", () 
 	it("knows every sub-category the weapons pack uses", () => {
 		const used = new Set([...readPack("weapons").values()].map((doc) => doc.system?.category === "vehicle" ? "" : doc.system?.subCategory).filter(Boolean));
 		for (const sub of used) expect(WEAPON_SUB_CATEGORIES, sub).toContain(sub);
+	});
+});
+
+describe("camouflaged weapons (CMF, This Is My Gun p3; F-063)", () => {
+	it("offer +1 to hide the weapon in the scenery and to ambush with it, in its terrain", () => {
+		const [rule] = camouflagedRules([{ name: "Smoke rifle", qualities: parseQualities("CMF (jungle), DEP") }, { name: "Plain", qualities: parseQualities("DEP") }]);
+		expect(rule).toMatchObject({ kind: "modifier", roll: "skill", value: CAMOUFLAGED_BONUS, when: { check: ["sneak.stashItemScenery", "tactics.ambush"], ask: true } });
+		expect(rule.text).toContain("jungle");
+		expect(camouflagedRules([{ name: "Plain", qualities: parseQualities("DEP") }])).toEqual([]);
 	});
 });
