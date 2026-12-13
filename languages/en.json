@@ -16252,6 +16252,9 @@
         "skip": "skipped"
       },
       "line": "{name}: {result}, {status}",
+      "lineWaiting": "{name}: still to roll",
+      "lineStatus": "{name}: {status}",
+      "lineNoDriver": "{name}: no one at the controls, so it crashes",
       "settled": "Settled.",
       "waiting": "{name} hasn't rolled yet.",
       "skip": "{name}: slow down instead",

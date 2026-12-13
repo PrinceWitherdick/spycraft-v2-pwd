@@ -97,6 +97,9 @@ describe("m60-closing", () => {
 		expect(state.skip, "a Crisis may be skipped").toBe(true);
 		expect(state.targets.map((target) => [target.actor, target.vehicle])).toEqual([[hunter.uuid, car.uuid]]);
 		expect(state.dc, "Open's Crisis DC").toBe(15);
+		// Before the roll the line reads as words, not "—, Waiting" (F-046).
+		expect(card.content).toContain(foundry.utils.escapeHTML(game.i18n.format("spycraft.chaseChecks.lineWaiting", { name: state.targets[0].name })));
+		expect(card.content).not.toContain("—,");
 		// The GC reads the hunter's check as failed.
 		await card.update({ [`flags.${SYSTEM_ID}.chaseChecks.targets`]: state.targets.map((target) => ({ ...target, status: "fail" })) });
 		await rendered(card);
@@ -105,6 +108,7 @@ describe("m60-closing", () => {
 		await newMessage(before, (message) => message.content.includes(car.name), "the crash");
 		expect(car.system.moving, "the crash stops it").toBe(false);
 		expect(flagOf(game.messages.get(card.id), "chaseChecks").outcome).toBeTruthy();
+		expect(game.messages.get(card.id).content, "the settled line names the status alone").not.toContain("—,");
 	}, SLOW);
 
 	it("a conflict's Stress can't be recovered until it ends (p369, p384)", async () => {
