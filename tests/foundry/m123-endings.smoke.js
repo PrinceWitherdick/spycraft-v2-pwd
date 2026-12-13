@@ -121,6 +121,28 @@ describe("m123-endings", () => {
 		expect(answer?.id, "refused").toBeFalsy();
 	}, SLOW);
 
+	it("a manhunt's record counts each round's Lead pick apart, and keeps Keep tabs' reset (F-046)", async () => {
+		const hunter = await makeActor("agent", { name: "Smoke Tracker" });
+		const fox = await makeActor("agent", { name: "Smoke Quarry" });
+		const manhunt = await start("manhunt", side(hunter), side(fox));
+		// Two rounds the hunter won, each taking the Lead Advantage 5 times, which drove it to 0.
+		await force(manhunt.id, {
+			lead: 0, startLead: 5, round: 2,
+			history: [
+				{ kind: "round", round: 1, winner: "a", from: 5, to: 2, margin: 20, advantages: { lead: 5 }, strategies: {} },
+				{ kind: "round", round: 2, winner: "a", from: 2, to: 0, margin: 20, advantages: { lead: 5 }, strategies: {} }
+			]
+		});
+		const count = game.messages.size;
+		await finish(getConflict(manhunt.id), "a", "spycraft.conflict.leadDecides");
+		const card = await waitFor(() => messagesSince(count).find((message) => message.content.includes(game.i18n.localize("spycraft.conflict.record.turned"))), { message: "the ending card" });
+		expect(card.content, "each round's ×5 on its own").toContain("×5");
+		expect(card.content).not.toContain("×10");
+		await conflictAction("endKeepTabs", { id: manhunt.id });
+		const after = await until(manhunt.id, (entry) => entry.status === "active", "the hunt goes on");
+		expect(after.history.at(-1)).toMatchObject({ kind: "reset", from: 0, to: 1, move: "keepTabs" });
+	}, SLOW);
+
 	it("a failed Trace lets the GC start a manhunt on the one it located (p376)", async () => {
 		const invader = await makeActor("agent");
 		const defender = await makeActor("npc", { name: "Smoke Sys-Op" });

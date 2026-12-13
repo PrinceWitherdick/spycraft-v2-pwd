@@ -8442,13 +8442,16 @@
         "story": "How it went",
         "turned": "What turned it",
         "path": "The Lead: {path}",
+        "reset": "Round {round}: {move}, the Lead back from {from} to {to}.",
+        "inRounds": "{text} (in each of {rounds} rounds)",
         "moved": {
           "predator": "Last moved toward the Predator's end",
           "prey": "Last moved toward the Prey's end"
         },
         "chip": {
           "round": "R{round}",
-          "nudge": "GC"
+          "nudge": "GC",
+          "reset": "R{round} reset"
         },
         "round": "Round {round}: {name} won by {margin}, {strategy} against {other}. {lead}",
         "noContest": "Round {round}: nobody won. {lead}",

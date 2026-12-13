@@ -141,19 +141,31 @@ export function storySections(conflict, winner) {
 	const sections = [{ heading: t("spycraft.conflict.record.story"), lines }];
 	const turning = turningAdvantages(history, winner);
 	if (turning.length) {
-		sections.push({ heading: t("spycraft.conflict.record.turned"), advantages: turning.map(({ key, count }) => advantageEntry(conflict.type, key, count)) });
+		// A pick taken in several rounds says how many, each round's on its own (F-046).
+		sections.push({
+			heading: t("spycraft.conflict.record.turned"),
+			advantages: turning.map(({ key, count, rounds }) => {
+				const entry = advantageEntry(conflict.type, key, count);
+				return rounds > 1 ? { ...entry, text: t("spycraft.conflict.record.inRounds", { text: entry.text, rounds }) } : entry;
+			})
+		});
 	}
 	return sections;
 }
 
 /**
- * One entry of a conflict's history as words: a round's Strategies, winner and Lead, or the GC's nudge.
+ * One entry of a conflict's history as words: a round's Strategies, winner and Lead, the GC's nudge, or an ending
+ * move's reset of the Lead.
  * @param {object} conflict
  * @param {object} entry
  * @returns {string}
  */
 export function recordLine(conflict, entry) {
 	if (entry.kind === "nudge") return t("spycraft.conflict.record.nudge", { round: entry.round, from: entry.from, to: entry.to });
+	// An ending move that set the Lead and played on: Keep tabs (p388; F-046).
+	if (entry.kind === "reset") {
+		return t("spycraft.conflict.record.reset", { round: entry.round, move: t(`spycraft.conflict.endingMoves.${entry.move}`), from: entry.from, to: entry.to });
+	}
 	const lead = entry.from === entry.to ? t("spycraft.conflict.record.leadStayed", { lead: entry.to }) : t("spycraft.conflict.record.leadMoved", { from: entry.from, to: entry.to });
 	if (entry.noContest || !entry.winner) return t("spycraft.conflict.record.noContest", { round: entry.round, lead });
 	const strategy = (side) => (entry.strategies?.[side] ? t(`spycraft.conflict.strategies.${entry.strategies[side]}`) : "—");

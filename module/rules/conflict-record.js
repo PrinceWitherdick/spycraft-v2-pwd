@@ -156,19 +156,36 @@ export function lastMove(history) {
 }
 
 /**
- * The Advantages the winner took across the conflict, most first: what turned it, for the ending card.
+ * The Advantages the winner took across the conflict, most first: what turned it, for the ending card. Each round's
+ * picks stand on their own (F-046): Lead ×5 in two rounds is ×5 twice, each moving the Lead as ×5 does, not ×10.
  * @param {object[]|undefined} history
  * @param {string} winner The winning side, or "none".
- * @returns {{key: string, count: number}[]}
+ * @returns {{key: string, count: number, rounds: number}[]} `count`: taken in one round; `rounds`: how many rounds.
  */
 export function turningAdvantages(history, winner) {
 	if (!SIDES.includes(winner)) return [];
 	const totals = new Map();
 	for (const entry of Array.isArray(history) ? history : []) {
 		if (entry.kind !== "round" || entry.winner !== winner) continue;
-		for (const [key, count] of Object.entries(entry.advantages ?? {})) totals.set(key, (totals.get(key) ?? 0) + (Number(count) || 0));
+		for (const [key, raw] of Object.entries(entry.advantages ?? {})) {
+			const count = Number(raw) || 0;
+			if (count <= 0) continue;
+			const id = `${key}|${count}`;
+			totals.set(id, { key, count, rounds: (totals.get(id)?.rounds ?? 0) + 1 });
+		}
 	}
-	return [...totals].filter(([, count]) => count > 0).map(([key, count]) => ({ key, count })).sort((a, b) => b.count - a.count || a.key.localeCompare(b.key));
+	return [...totals.values()].sort((a, b) => b.count * b.rounds - a.count * a.rounds || a.key.localeCompare(b.key) || b.count - a.count);
+}
+
+/**
+ * The history with an ending move that sets the Lead and plays on (Keep tabs, p388; F-046): kept as an entry of its own,
+ * so the Lead's path and the story show it.
+ * @param {object[]|undefined} history
+ * @param {{round: number, from: number, to: number, move: string}} reset
+ * @returns {object[]}
+ */
+export function withReset(history, { round, from, to, move }) {
+	return [...(Array.isArray(history) ? history : []), { kind: "reset", round, from, to, move }];
 }
 
 /**

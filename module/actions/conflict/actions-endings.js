@@ -18,6 +18,7 @@ import { CHASE_RESERVE, DAILY_MODIFIERS } from "./constants.js";
 import { activeConflicts, charactersOf, conflictRoundLength, controlsSide, getConflict, knowersOf } from "./reading.js";
 import { postBegins, postConflictCard, save, sideName } from "./run.js";
 import { deletedWith } from "../../rules/conflict-start.js";
+import { withReset } from "../../rules/conflict-record.js";
 import { applyChange, barredWarning, conflictBarred, sideNotes, stealChanges } from "./changes.js";
 import { claimEnding, endingMoves } from "./actions-closing.js";
 import { earmarkDice, finish, giveRounds, leadEnding, markEnded, postEnding } from "./endings.js";
@@ -316,6 +317,8 @@ Object.assign(HANDLERS, {
 	endKeepTabs: {
 		gm: true,
 		run: (conflict) => takeEnding(conflict, "keepTabs", (next) => {
+			// The reset goes in the record, so the Lead's path and the story show it (F-046).
+			next.history = withReset(next.history, { round: next.round, from: next.lead, to: KEEP_TABS_LEAD, move: "keepTabs" });
 			reopen(next, { lead: KEEP_TABS_LEAD });
 			for (const key of DAILY_MODIFIERS) delete next.setup.modifiers?.[key];
 			return { lines: [{ text: t("spycraft.conflictEndings.keepTabs", { name: roleName(next, "predator"), lead: KEEP_TABS_LEAD }) }] };

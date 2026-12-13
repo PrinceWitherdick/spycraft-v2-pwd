@@ -19,6 +19,7 @@ import {
 	practiceSides,
 	roundRecord,
 	turningAdvantages,
+	withReset,
 	undoLeftovers,
 	undoRefusal,
 	withNudge,
@@ -127,8 +128,22 @@ describe("the story at the end (item 3)", () => {
 			{ kind: "nudge", from: 3, to: 2 },
 			{ kind: "round", winner: "a", advantages: { lead: 2 } }
 		];
-		expect(turningAdvantages(history, "a")).toEqual([{ key: "lead", count: 3 }, { key: "stress", count: 1 }]);
+		expect(turningAdvantages(history, "a")).toEqual([{ key: "lead", count: 2, rounds: 1 }, { key: "lead", count: 1, rounds: 1 }, { key: "stress", count: 1, rounds: 1 }]);
 		expect(turningAdvantages(history, "none")).toEqual([]);
+	});
+
+	it("keeps each round's picks apart: Lead ×5 twice isn't Lead ×10 (F-046)", () => {
+		const history = [
+			{ kind: "round", winner: "a", advantages: { lead: 5 } },
+			{ kind: "round", winner: "a", advantages: { lead: 5 } }
+		];
+		expect(turningAdvantages(history, "a")).toEqual([{ key: "lead", count: 5, rounds: 2 }]);
+	});
+
+	it("puts Keep tabs' reset of the Lead in the path (F-046)", () => {
+		const history = withReset([{ kind: "round", winner: "a", from: 3, to: 0 }], { round: 4, from: 0, to: 1, move: "keepTabs" });
+		expect(history.at(-1)).toEqual({ kind: "reset", round: 4, from: 0, to: 1, move: "keepTabs" });
+		expect(leadPath(history, 3)).toEqual([3, 0, 1]);
 	});
 });
 
