@@ -6,11 +6,11 @@
 import { previewCheck } from "../../module/actions/check.js";
 import { gadgetOf } from "../../module/actions/gadgets.js";
 import { cardState } from "../../module/chat/check-card.js";
-import { runGearPlay } from "../../module/sheets/gear-play.js";
+import { gearPlayContext, runGearPlay } from "../../module/sheets/gear-play.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
-import { describe, expect, fromPack, it, makeActor, renderSheet, waitFor } from "./harness.js";
+import { answerDialog, describe, expect, fromPack, it, makeActor, renderSheet, waitFor } from "./harness.js";
 import { expectClean } from "./sheet-checks.js";
-import { fillNext, linked, newMessage, viewScene, withDice, SLOW } from "./helpers.js";
+import { fillNext, linked, loc, newMessage, releaseTargets, tokenOf, viewScene, withDice, SLOW } from "./helpers.js";
 
 /** Give an actor an item made from data. */
 async function own(actor, data) {
@@ -111,6 +111,37 @@ describe("gadgets", () => {
 		fillNext({}, "yes");
 		await runGearPlay(destruct, "selfDestruct");
 		await waitFor(() => destruct.system.lost && watch.system.condition === "destroyed", { message: "the gadget destroyed" });
+	}, SLOW);
+
+	it("Healing asks whom it treats rather than taking a leftover target; a lost Mechanism offers nothing to press (F-066)", async () => {
+		const agent = await makeActor("agent", linked);
+		const guard = await makeActor("npc", linked);
+		await viewScene([{ actor: agent, x: 5, y: 5 }, { actor: guard, x: 6, y: 5 }]);
+		await agent.update(agent.system.healthUpdate("vitality", 1));
+		// The guard is still targeted from an earlier attack.
+		await tokenOf(guard).setTarget(true, { releaseOthers: true });
+		const watch = await housing(agent);
+		const healing = await mechanism(agent, "Healing", { housing: watch.id, powerRating: "2" });
+		let offered = [];
+		answerDialog((_dialog, element) => {
+			offered = [...element.querySelectorAll("select[name=choice] option")].map((option) => option.value);
+			// The user is the first choice, and the default.
+			return undefined;
+		});
+		await withDice([[5, 8], [5, 8]], () => runGearPlay(healing, "healGadget"));
+		releaseTargets();
+		expect(offered, "the user, then the guard targeted").toEqual([agent.uuid, guard.uuid]);
+		await waitFor(() => agent.system.vitality.value > 1, { message: "the user healed" });
+
+		// Lost with its gadget, the Mechanism's Use and Recharge are gone, and pressing them anyway says why.
+		await healing.update({ "system.lost": true });
+		const plays = gearPlayContext(healing)?.buttons.map((entry) => entry.play) ?? [];
+		expect(plays).not.toContain("use");
+		expect(plays).not.toContain("recharge");
+		expect(gearPlayContext(healing).lines.join(" ")).toContain(loc("spycraft.battery.brokenLine"));
+		const used = healing.system.power.used;
+		expect(await runGearPlay(healing, "use")).toBe(false);
+		expect(healing.system.power.used, "no use spent").toBe(used);
 	}, SLOW);
 
 	it("an EMP shorts out a device with no Power Rating, and one whose Power Rating the d10 meets (p281)", async () => {

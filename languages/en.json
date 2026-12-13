@@ -4572,6 +4572,8 @@
       "gone": "{item} has no working Mechanism behind it.",
       "blastSpent": "The blast destroys the gadget.",
       "healTime": "Takes 1 minute (Concentration).",
+      "patient": "Treat whom",
+      "patientSelf": "{name} (the user)",
       "healed": {
         "vitality": "{name} recovers {amount} vitality points.",
         "wounds": "{name} recovers {amount} wound points."
@@ -12919,6 +12921,8 @@
       "dry": "{item}'s power has run dry. Recharge it first.",
       "noOverrun": "{item} can't be used past its battery life. Recharge it first.",
       "empty": "{item} has nothing left to use.",
+      "broken": "{item} is out of order: it can't be used or recharged until it's repaired or restored.",
+      "brokenLine": "Out of order, it can't be used or recharged until it's repaired or restored.",
       "ranDry": "{item}'s power runs dry: the GC rolled {roll}, at or below {most} ({uses} uses since its charge ran out). The use fails, and it won't work until it's recharged.",
       "stillGoing": "{item} keeps going on a spent charge: the GC rolled {roll}, above {most} ({uses} uses since its charge ran out).",
       "recharged": "{item} recharged",
