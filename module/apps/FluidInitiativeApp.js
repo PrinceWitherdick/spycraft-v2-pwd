@@ -298,7 +298,9 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 			refreshing: system.refreshRound !== null
 		};
 		const pendingTotal = limitFluid(system.pendingEntries.map((entry) => entry.value));
-		const aimTarget = system.aimTarget ? fromUuidSync(system.aimTarget)?.name ?? "" : "";
+		// An aim at someone dead is over (F-040): it isn't shown, nor reminded of.
+		const aimed = system.aimTarget ? fromUuidSync(system.aimTarget) : null;
+		const aimTarget = aimed && !aimed.statuses?.has("dead") ? aimed.name ?? "" : "";
 		// What the folds' state lines and the turn panel's reminders both read.
 		const held = { readied: system.readyRound !== null, aimTarget, refreshing: values.refreshing, mustPress: fluid && system.mustPress };
 		const statuses = combatant.actor?.statuses ?? new Set();
@@ -562,20 +564,29 @@ export function registerFluidInitiativeApp() {
 	Hooks.on("deleteCombatant", (combatant) => {
 		for (const app of panelsOf(combatant)) app.close();
 	});
-	// Feet moved, shots fired and the round's turn change what the panel shows.
-	Hooks.on("updateItem", (item) => {
+	// Feet moved, shots fired and the round's turn change what the panel shows, and so do weapons given or taken away
+	// while it's open (F-040).
+	const onItem = (item) => {
 		const actor = item.parent;
 		if (!(actor instanceof Actor)) return;
 		for (const app of panelsWhere((panel) => panel.combatant.actor === actor)) app.renderSoon();
-	});
+	};
+	Hooks.on("updateItem", onItem);
+	Hooks.on("createItem", onItem);
+	Hooks.on("deleteItem", onItem);
 	Hooks.on("updateCombat", (combat) => {
 		for (const app of panelsWhere((panel) => panel.combatant.combat === combat)) app.renderSoon();
 	});
-	// Statuses change what the round allows (reeling, nauseated) and what Regroup and Refresh need.
+	// A fight that's gone takes its panels with it (F-040).
+	Hooks.on("deleteCombat", (combat) => {
+		for (const app of panelsWhere((panel) => panel.combatant?.combat === combat || panel.combatant?.parent === combat)) app.close();
+	});
+	// Statuses change what the round allows (reeling, nauseated) and what Regroup and Refresh need; anyone's in the fight
+	// may end an aim at them (F-040).
 	const onEffect = (effect) => {
 		const actor = effect.parent;
 		if (!(actor instanceof Actor)) return;
-		for (const app of panelsWhere((panel) => panel.combatant.combat?.getCombatantsByActor(actor).includes(panel.combatant))) app.renderSoon();
+		for (const app of panelsWhere((panel) => panel.combatant?.combat?.getCombatantsByActor(actor).length > 0)) app.renderSoon();
 	};
 	Hooks.on(BUDGET_HOOK, () => {
 		for (const app of panelsWhere(() => true)) app.render();
