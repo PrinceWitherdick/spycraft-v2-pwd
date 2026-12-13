@@ -2,7 +2,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
-	footprintSquares, includedMatch, installTime, installedCost, locationsOverfilled, parseAvailableFor, parseIncludes,
+	footprintSquares, hostFits, includedMatch, installTime, installedCost, locationsOverfilled, parseAvailableFor, parseIncludes,
 	scaledDamage, scaledWeapon, upgradeBarred, upgradedWeight, weaponFit
 } from "../../module/rules/gear-fit.js";
 
@@ -195,5 +195,31 @@ describe("upgrade costs and install times", () => {
 		expect(installTime({ target: "weapon", time: "30 min." })).toBe("30 min.");
 		expect(installTime({ target: "armor", time: "" })).toBe("1 hour");
 		expect(installTime({ target: "vehicle", time: "", variants: { ground: { time: "2 hours" } } }, "ground")).toBe("2 hours");
+	});
+});
+
+describe("what an item may be tied to (F-065; Tables 4.60, 4.62, p214, p317, p322)", () => {
+	const jhp = { type: "ammunition", availableFor: "any pistol, revolver, rifle, SMG, or machine gun" };
+	it("offers ammunition only weapons its Available For allows", () => {
+		expect(hostFits(jhp, { type: "weapon", ...weapon("servicePistol") })).toBe(true);
+		expect(hostFits(jhp, { type: "weapon", ...weapon("shotgun") })).toBe(false);
+		expect(hostFits(jhp, { type: "armor" })).toBe(false);
+		// An entry the rules don't read leaves every weapon open.
+		expect(hostFits({ type: "ammunition", availableFor: "special" }, { type: "weapon", ...weapon("shotgun") })).toBe(true);
+	});
+	it("offers a weapon upgrade only weapons it fits, never armor or a vehicle", () => {
+		const sight = { type: "upgrade", target: "weapon", availableFor: "any firearm" };
+		expect(hostFits(sight, { type: "weapon", ...weapon("servicePistol") })).toBe(true);
+		expect(hostFits(sight, { type: "armor" })).toBe(false);
+		expect(hostFits(sight, { type: "vehicle" })).toBe(false);
+		expect(hostFits(sight, { type: "weapon", ...weapon("edged") })).toBe(false);
+	});
+	it("offers an armor upgrade armor and a helmet, and a vehicle upgrade vehicles", () => {
+		const armor = { type: "upgrade", target: "armor" };
+		expect(hostFits(armor, { type: "armor" })).toBe(true);
+		expect(hostFits(armor, { type: "upgrade", target: "armor" })).toBe(true);
+		expect(hostFits(armor, { type: "weapon", ...weapon("servicePistol") })).toBe(false);
+		expect(hostFits({ type: "upgrade", target: "vehicle" }, { type: "vehicle" })).toBe(true);
+		expect(hostFits({ type: "upgrade", target: "vehicle" }, { type: "armor" })).toBe(false);
 	});
 });

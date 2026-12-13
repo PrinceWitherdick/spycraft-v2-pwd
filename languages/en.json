@@ -4267,6 +4267,8 @@
       },
       "upgradesSummary": "Upgrades {used}/{allowed}",
       "forWeapon": "For weapon",
+      "noWeapon": "Any weapon it fits",
+      "forWeaponHint": "Reload offers it for every weapon it fits. Picking one keeps it for that weapon alone; loading it ties it too.",
       "notInstalled": "Not installed",
       "installedSlot": "None: installed in another piece",
       "includes": "Comes with",

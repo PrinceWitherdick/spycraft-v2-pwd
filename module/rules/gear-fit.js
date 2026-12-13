@@ -272,6 +272,30 @@ export function upgradeBarred(category, upgrade, qualities = []) {
 	return NO_UPGRADE_CATEGORIES.includes(category) && !upgrade.detonator && Boolean(String(upgrade.availableFor ?? "").trim());
 }
 
+/**
+ * Whether an owned item may be tied to another of its owner's items (F-065): ammunition to a weapon its Available For
+ * allows (Table 4.62, p322), and an upgrade to an item of its target (p214): a weapon upgrade to a weapon its Available
+ * For allows and not an explosive or launcher (Table 4.60, p317), an armor upgrade to armor or protective gear that's
+ * itself an upgrade (a helmet), a vehicle upgrade to a vehicle. An entry the rules can't read doesn't rule a weapon out.
+ * @param {{type: string, target?: string, availableFor?: string, detonator?: boolean}} item
+ * @param {{type: string} & Partial<FitWeapon>} host
+ * @returns {boolean}
+ */
+export function hostFits(item, host) {
+	const fitsWeapon = () => {
+		const fit = weaponFit(item.availableFor ?? "", host);
+		return !fit || fit.fits;
+	};
+	if (item.type === "ammunition") return host.type === "weapon" && fitsWeapon();
+	if (item.type !== "upgrade") return true;
+	switch (item.target ?? "weapon") {
+		case "weapon": return host.type === "weapon" && !upgradeBarred(host.category ?? "", item, host.qualityList ?? []) && fitsWeapon();
+		case "armor": return host.type === "armor" || (host.type === "upgrade" && host.target === "armor");
+		case "vehicle": return host.type === "vehicle";
+		default: return true;
+	}
+}
+
 /* -------------------------------------------- */
 /*  Underbarrel launchers (p272, p312, p316)     */
 /* -------------------------------------------- */

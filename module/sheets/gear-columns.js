@@ -72,7 +72,8 @@ export const GEAR_LINKS = {
 	],
 	// An armor upgrade may go in a helmet or other protective gear that's itself from Table 4.14.
 	upgrade: [{ key: "installedIn", types: ["weapon", "armor", "vehicle", "upgrade"] }],
-	ammunition: [{ key: "weapon", types: ["weapon"], label: "forWeapon" }],
+	// Reload offers ammunition tied to no weapon for any it fits, and loading it ties it (F-065).
+	ammunition: [{ key: "weapon", types: ["weapon"], label: "forWeapon", none: "spycraft.gear.noWeapon", hint: "spycraft.gear.forWeaponHint" }],
 	mechanism: [{ key: "housing", types: GEAR_TYPES.filter((type) => type !== "mechanism"), commonItems: true, hint: "spycraft.gear.housingHint" }]
 };
 

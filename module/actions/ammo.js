@@ -18,6 +18,7 @@ import {
 } from "../rules/ammo.js";
 import { bottomlessClip } from "../rules/campaign-qualities.js";
 import { hasQuality, parseQualities } from "../rules/gear-codes.js";
+import { hostFits } from "../rules/gear-fit.js";
 import { incidentalCharge } from "../rules/readiness.js";
 import { SETTINGS, getSetting } from "../settings.js";
 import { registerAttackStep } from "./attack-steps.js";
@@ -92,19 +93,39 @@ function includedName(actor, weapon) {
 }
 
 /**
+ * Whether ammunition tied to no weapon may be loaded in this one: its Available For allows it (Table 4.62, p322; F-065).
+ * One tied to a weapon that's gone counts as tied to none.
+ * @param {Actor} actor
+ * @param {Item} ammunition
+ * @param {Item} weapon
+ * @returns {boolean}
+ */
+function looseFits(actor, ammunition, weapon) {
+	if (ammunition.type !== "ammunition" || (ammunition.system.weapon && actor.items.has(ammunition.system.weapon))) return false;
+	const system = weapon.system;
+	return hostFits({ type: "ammunition", availableFor: ammunition.system.availableFor }, {
+		type: "weapon", name: weapon.name, category: system.category, subCategory: system.subCategory, qualityList: system.qualityList, hands: system.hands,
+		sizeCategory: system.sizeCategory, fireModes: system.fireModes, ammoOptions: system.ammoOptions, errorRange: system.errorRange
+	});
+}
+
+/**
  * Where a weapon can reload from: the stockpile that came with it, then each
- * ammunition item linked to it.
+ * ammunition item linked to it, and with `loose`, the ammunition tied to no weapon that fits it (F-065).
  * @param {Actor} actor
  * @param {Item} weapon
- * @returns {{id: string, name: string, source: import("../rules/ammo.js").AmmoSource, shots: number}[]}
+ * @param {{loose?: boolean}} [options]
+ * @returns {{id: string, name: string, source: import("../rules/ammo.js").AmmoSource, shots: number, loose?: boolean}[]}
  *   `id` is "" for the first stockpile; `shots` counts loose shots and those in magazines.
  */
-export function reloadSources(actor, weapon) {
+export function reloadSources(actor, weapon, { loose = false } = {}) {
 	const state = weapon.system.ammoState;
 	const entry = (id, name, source) => ({ id, name, source, shots: sourceShots(state, source) });
 	const linked = actor.items.filter((item) => (item.type === "ammunition") && (item.system.weapon === weapon.id))
 		.map((item) => entry(item.id, item.name, ammunitionSource(item, weapon)));
-	return [entry("", includedName(actor, weapon), { reloads: state.reloads, partials: state.partials }), ...linked];
+	const untied = loose ? actor.items.filter((item) => looseFits(actor, item, weapon))
+		.map((item) => ({ ...entry(item.id, item.name, ammunitionSource(item, weapon)), loose: true })) : [];
+	return [entry("", includedName(actor, weapon), { reloads: state.reloads, partials: state.partials }), ...linked, ...untied];
 }
 
 /**
@@ -173,6 +194,8 @@ async function loadFrom(actor, weapon, chosen, all) {
 		if (update) updates.set(update._id, { ...(updates.get(update._id) ?? {}), ...update });
 	};
 	merge(sourceUpdate(actor, weapon, chosen.id, result.from));
+	// Ammunition tied to no weapon is tied to this one as it's loaded (F-065).
+	if (chosen.loose) merge({ _id: chosen.id, "system.weapon": weapon.id });
 	if (result.current) merge(sourceUpdate(actor, weapon, currentId, result.current));
 	await actor.updateEmbeddedDocuments("Item", [...updates.values()]);
 	return result;
@@ -220,7 +243,7 @@ export async function reloadWeapon(actor, weapon) {
 	if (!tracksAmmo(actor, weapon)) return;
 	// A one-shot weapon is thrown away once fired (p304).
 	if (hasQuality(weapon.system.qualityList, "ONE")) return warn("spycraft.ammo.oneShot", { weapon: weapon.name });
-	const all = reloadSources(actor, weapon);
+	const all = reloadSources(actor, weapon, { loose: true });
 	const sources = all.filter((entry) => entry.shots > 0);
 	if (!sources.length) return warn("spycraft.ammo.noReloads", { weapon: weapon.name });
 	const currentId = weapon.system.loadedAmmo;

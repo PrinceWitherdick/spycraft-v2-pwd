@@ -17,11 +17,11 @@ import { AIM_BONUS } from "../../module/rules/combat.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { signed } from "../../module/i18n.js";
 import {
-	answerDialog, describe, dialogLog, expect, fromPack, importFromPack, it, makeActor, messagesSince, renderSheet, stage, waitFor
+	answerDialog, describe, dialogLog, expect, fromPack, giveItems, importFromPack, it, makeActor, messagesSince, renderSheet, stage, waitFor
 } from "./harness.js";
 import {
 	agentWithGear, attackFromSheet, cardElement, change, click, clickCard, everyDie, fight, fillNext, flagOf, loc, newMessage, openWindow, PISTOL, rendered, RIFLE,
-	setDc, setSetting, setting, tokenOf, tokensDrawn, viewScene, withDice, withSetting
+	setDc, setEditMode, setSetting, setting, tokenOf, tokensDrawn, viewScene, withDice, withSetting
 } from "./helpers.js";
 import { checkSheet, expectClean } from "./sheet-checks.js";
 import { effectDuration } from "../../module/foundry-compat.js";
@@ -699,6 +699,37 @@ describe("combat", () => {
 		// Reloading a full weapon says so and changes nothing.
 		await reloadWeapon(agent, rifle);
 		expect(rifle.system.ammoState.reloads).toBe(reloads - 1);
+	});
+
+	it("Reload offers ammunition tied to no weapon that fits, and loading it ties it (F-065)", async () => {
+		const agent = await makeActor("agent");
+		const [pistol, shotgun] = await giveItems(agent, "weapons", ["FN Browning High-Power, 9mm P", "Benelli M1 Practical, 12 gauge (shot)"]);
+		const [jhp] = await giveItems(agent, "upgrades", ["Jacketed hollow point (JHP)"]);
+		expect(jhp.system.weapon, "tied to no weapon").toBe("");
+		// The JHP's form offers the pistol, which it fits, and not the shotgun; untied, it reads as fitting any.
+		const sheet = await renderSheet(jhp);
+		await setEditMode(sheet, true);
+		const choices = [...sheet.element.querySelectorAll("select[name='system.weapon'] option")];
+		expect(choices.map((option) => option.value)).toContain(pistol.id);
+		expect(choices.map((option) => option.value)).not.toContain(shotgun.id);
+		expect(choices[0].textContent.trim()).toBe(loc("spycraft.gear.noWeapon"));
+		await sheet.close();
+
+		// The pistol is full, yet Reload asks, offering the JHP; the shotgun's Reload doesn't offer it.
+		let offered = [];
+		answerDialog((_dialog, element) => {
+			const select = element.querySelector("select[name=source]");
+			offered = [...select.options].map((option) => option.value);
+			change(select, jhp.id);
+		});
+		await reloadWeapon(agent, pistol);
+		expect(offered).toEqual(["", jhp.id]);
+		await waitFor(() => pistol.system.loadedAmmo === jhp.id, { message: "the JHP loaded" });
+		expect(jhp.system.weapon, "and tied to the pistol").toBe(pistol.id);
+		const before = dialogLog.length;
+		await shotgun.update({ "system.shots": 0 });
+		await reloadWeapon(agent, shotgun);
+		expect(dialogLog.length, "the shotgun reloads from its own stockpile without asking").toBe(before);
 	});
 
 	it("an attack needing more shots than are loaded is refused", async () => {
