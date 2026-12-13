@@ -41,10 +41,11 @@ function assetOptions(actor) {
 	const system = actor.system;
 	const wealth = system._source.wealth;
 	const bonus = cashInBonus(actor);
+	// Offered by the statistic's current score, which a point pays on (p222; F-059); only bought points can go.
 	const options = WEALTH_STATS.filter((key) => wealth[key] > WEALTH_STAT_MIN).map((key) => ({
 		value: key,
 		label: t("spycraft.liquidate.statOption", {
-			stat: t(`spycraft.wealth.${key}`), score: wealth[key], cash: LIQUIDATION.wealthPoint(wealth[key]).toLocaleString(game.i18n.lang)
+			stat: t(`spycraft.wealth.${key}`), score: currentWealth(actor, key), cash: LIQUIDATION.wealthPoint(currentWealth(actor, key)).toLocaleString(game.i18n.lang)
 		})
 	}));
 	const key = standingKey(system.allegiance);
@@ -55,6 +56,22 @@ function assetOptions(actor) {
 	if (items > 0 && !system.burned) options.push({ value: "reserveItems", label: t("spycraft.liquidate.itemsOption", { count: items }) });
 	return options;
 }
+
+/**
+ * A Wealth statistic's current score: its bought points with what origins and feats add (module/rules/agent.js).
+ * @param {Actor} actor
+ * @param {string} key A key of WEALTH_STATS.
+ * @returns {number}
+ */
+const currentWealth = (actor, key) => actor.system.wealth?.statTotals?.[key] ?? actor.system._source.wealth[key];
+
+/**
+ * The points origins and feats add to a Wealth statistic, which can't be sold.
+ * @param {Actor} actor
+ * @param {string} key
+ * @returns {number}
+ */
+const grantedWealth = (actor, key) => Math.max(0, currentWealth(actor, key) - actor.system._source.wealth[key]);
 
 /**
  * Cash in an asset (p222): ask which and how much, then lower it and add the money to the agent's cash on hand.
@@ -92,9 +109,8 @@ export async function liquidateAgentWealth(actor) {
  * @returns {Promise<ChatMessage|null>}
  */
 async function cashInWealth(actor, key, points) {
-	const wealth = actor.system._source.wealth;
-	const before = wealth[key];
-	const result = liquidateWealth(before, points);
+	const wealth = { ...actor.system._source.wealth };
+	const result = liquidateWealth(wealth[key], points, grantedWealth(actor, key));
 	if (!result.points) return null;
 	await actor.update({
 		[`system.wealth.${key}`]: result.score,
@@ -106,8 +122,8 @@ async function cashInWealth(actor, key, points) {
 		count: result.points,
 		stat: t(`spycraft.wealth.${key}`),
 		cash: result.cash.toLocaleString(game.i18n.lang),
-		before,
-		after: result.score
+		before: result.before,
+		after: result.after
 	}));
 }
 
@@ -167,7 +183,8 @@ async function cashInItems(actor, count) {
  */
 export async function moveWealth(actor) {
 	if (!controls(actor)) return null;
-	const wealth = actor.system._source.wealth;
+	// A copy: the update below changes the stored data, which the card reads after it (F-058).
+	const wealth = { ...actor.system._source.wealth };
 	const statOptions = WEALTH_STATS.map((key) => ({ value: key, label: `${t(`spycraft.wealth.${key}`)} ${wealth[key]}` }));
 	const form = await formDialog("move-wealth", { statOptions, from: WEALTH_STATS[0], to: WEALTH_STATS[1] },
 		t("spycraft.moveWealth.title", { name: actor.name }), { label: t("spycraft.moveWealth.confirm"), icon: ICON, okIcon: "fa-solid fa-right-left" });

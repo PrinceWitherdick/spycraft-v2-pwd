@@ -13,7 +13,7 @@ import { cardState } from "../../module/chat/check-card.js";
 import { cardOutcome } from "../../module/rules/check-card.js";
 import { answerDialog, createInOrder, describe, expect, giveItems, it, makeActor, stage, waitFor } from "./harness.js";
 import {
-	SLOW, applyResult, boughtAttributes, clickCard, fillNext, flagOf, makePlayer, newMessage, rendered, setDc, setSetting, setting, warningKeys, withDice
+	SLOW, applyResult, boughtAttributes, clickCard, fillNext, flagOf, loc, makePlayer, newMessage, rendered, setDc, setSetting, setting, warningKeys, withDice
 } from "./helpers.js";
 import { expectClean } from "./sheet-checks.js";
 
@@ -106,6 +106,33 @@ describe("wealth", () => {
 		expect(actor.system._source.wealth.possessions).toBe(2);
 		expect(actor.system._source.wealth.spendingCash).toBe(5);
 		expect(actor.system.wealth.liquidated, "the point lost").toBe(1);
+		// The card gives the numbers before and after (F-058).
+		const card = game.messages.contents.at(-1);
+		expect(card.content).toContain(loc("spycraft.moveWealth.card", {
+			name: actor.name, from: loc("spycraft.wealth.possessions"), fromBefore: 4, fromAfter: 2,
+			to: loc("spycraft.wealth.spendingCash"), toBefore: 4, toAfter: 5
+		}));
+	});
+
+	// F-059: a point cashed in pays at the statistic's current score, its granted points included (p222).
+	it("cashes in a Wealth point at its current score, a feat's points included (p222)", async () => {
+		const actor = await agent({ system: { wealth: { lifestyle: 4, possessions: 4, spendingCash: 4 } } });
+		// Silver Spoon: Spending Cash +2, so 6 in all.
+		await giveItems(actor, "feats", "Silver Spoon");
+		await waitFor(() => actor.system.wealth.statTotals?.spendingCash === 6, { message: "Silver Spoon's points" });
+		const start = cashOf(actor).onHand;
+		let offered = "";
+		answerDialog((_dialog, element) => {
+			offered = element.querySelector("[name=stat] option[value=spendingCash]")?.textContent ?? "";
+			element.querySelector("[name=stat]").value = "spendingCash";
+			element.querySelector("[name=points]").value = "1";
+		});
+		await liquidateAgentWealth(actor);
+		expect(offered).toBe(loc("spycraft.liquidate.statOption", { stat: loc("spycraft.wealth.spendingCash"), score: 6, cash: (60000).toLocaleString(game.i18n.lang) }));
+		expect(cashOf(actor).onHand - start, "$10,000 × 6").toBe(60000);
+		expect(actor.system._source.wealth.spendingCash, "a bought point goes").toBe(3);
+		expect(actor.system.wealth.statTotals.spendingCash).toBe(5);
+		expect(game.messages.contents.at(-1).content).toContain(`${loc("spycraft.wealth.spendingCash")}: 6 → 5`);
 	});
 
 	it("sells Possessions and mission gear with a Haggle check (p222–224)", async () => {
