@@ -706,6 +706,15 @@ describe("guides (the journal pack)", () => {
 		}
 	});
 
+	it("state the rules the live test found wrong as the book has them (F-081)", () => {
+		const reference = entries().find((entry) => entry.name === "Rules Quick Reference");
+		const page = (name) => words(reference.pages.find((entry) => entry.name === name).text.content);
+		expect(page("Action dice"), "2 GC dice a step of Caliber (p400)").toContain("2 dice a step");
+		expect(page("Conditions"), "deafened cuts result caps (p342)").toMatch(/Result cap 10 lower on Hearing checks/);
+		expect(page("Chases and Dramatic Conflicts"), "the higher Rating (p377)").toContain("whichever is higher");
+		expect(page("Damage, vitality and wounds"), "permanent, to the highest (p334)").toContain("permanent −2 to the highest of Str, Dex and Con");
+	});
+
 	it("close every tag they open", () => {
 		for (const { entry, page } of pages()) {
 			for (const tag of PAIRED) {
