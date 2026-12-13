@@ -5,6 +5,9 @@ import { SYSTEM_ID } from "../../system-id.js";
 /** GM query that runs a conflict action for another user. */
 export const QUERY = `${SYSTEM_ID}.conflict`;
 
+/** The query that tells a side's other players which Strategy a teammate picked for it (F-055). */
+export const SIDE_PICK_QUERY = `${SYSTEM_ID}.conflictSidePick`;
+
 /** The steps of a round (p365), plus a paused round and a lasting seduction waiting for its next (p60, p379). */
 export const STEPS = Object.freeze(["choose", "roll", "advantages", "prompts", "outside", "paused", "held"]);
 

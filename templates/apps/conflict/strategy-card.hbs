@@ -38,7 +38,7 @@
 	{{#each others}}<p class="spycraft-strategy-card__other{{#if bullet}} spycraft-strategy-card__bullet{{/if}}">{{text}}</p>{{/each}}
 	<footer class="spycraft-strategy-card__foot">
 		<span class="spycraft-muted">{{conflictLabel}} · {{page}}</span>
-		{{#if picked}}<span class="spycraft-strategy-card__ribbon">{{localize "spycraft.strategy.yourPick"}}</span>{{/if}}
+		{{#if picked}}<span class="spycraft-strategy-card__ribbon">{{#if ribbon}}{{ribbon}}{{else}}{{localize "spycraft.strategy.yourPick"}}{{/if}}</span>{{/if}}
 		{{#if best}}<span class="spycraft-strategy-card__ribbon spycraft-strategy-card__ribbon--best">{{localize "spycraft.conflict.table.best"}}</span>{{/if}}
 		{{#if uuid}}<button type="button" class="spycraft-icon-button spycraft-strategy-card__view" data-action="viewStrategy" data-uuid="{{uuid}}" aria-label="{{localize 'spycraft.strategy.view'}}" data-tooltip="{{localize 'spycraft.strategy.view'}}"><i class="fa-solid fa-book-open" inert></i></button>{{/if}}
 	</footer>

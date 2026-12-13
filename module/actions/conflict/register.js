@@ -1,8 +1,8 @@
 import { cardState, registerCardNotes, registerDiceReserve } from "../../chat/check-card.js";
 import { t } from "../../i18n.js";
 import { CONFLICT_HOOK, SETTINGS, getSetting } from "../../settings.js";
-import { QUERY } from "./constants.js";
-import { getConflict } from "./reading.js";
+import { QUERY, SIDE_PICK_QUERY } from "./constants.js";
+import { controlsSide, getConflict, rememberPick } from "./reading.js";
 import { cardSlot, indexMessage, linkKey, linkedCards, slotOpen, syncHelp } from "./rolls.js";
 import { conflictAction, runAction } from "./run.js";
 import { onCombatDelete, onCombatUpdate } from "./combat.js";
@@ -57,9 +57,25 @@ function cardAction(message, action) {
 	runAction(action, { id: link.id, messageId: message.id }, game.user).catch((error) => console.error(error));
 }
 
+/**
+ * A teammate's pick for a side this client's user plays, from the active GC's client (F-055): kept as this client's own
+ * pick, so the window shows the card.
+ * @param {{id: string, round: number, side: string, strategy: string, pick: string}} data
+ * @param {{user: User}} context
+ * @returns {Promise<boolean>}
+ */
+async function rememberTeammatePick(data, { user }) {
+	const conflict = data?.id ? getConflict(data.id) : null;
+	if (!user?.isGM || !conflict || !controlsSide(conflict, data.side)) return false;
+	await rememberPick({ id: data.id, round: data.round }, data.side, data.strategy, data.pick);
+	Hooks.callAll(CONFLICT_HOOK);
+	return true;
+}
+
 /** Called during init. */
 export function registerConflicts() {
 	CONFIG.queries[QUERY] = async (data, { user }) => runAction(data?.action, data ?? {}, user);
+	CONFIG.queries[SIDE_PICK_QUERY] = rememberTeammatePick;
 	const refresh = (message) => {
 		if (!indexMessage(message)) return;
 		scheduleHelp(cardState(message).conflict);

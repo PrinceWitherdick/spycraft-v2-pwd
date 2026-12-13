@@ -42,6 +42,7 @@ import { conflictKind, registerConflictKind } from "./kinds.js";
 import { settleCards } from "./actions-cards.js";
 import { noteLeftover } from "./undo-notes.js";
 import { roundRecord, withNudge, withRecord } from "../../rules/conflict-record.js";
+import { SIDE_PICK_QUERY } from "./constants.js";
 
 /**
  * The role whose capital-scale vehicle loses this chase round's opposed Maneuver check outright (p294; M146): both
@@ -223,6 +224,22 @@ registerConflictKind("interrogation", {
 	}
 });
 
+/**
+ * Tell the side's other players which Strategy a teammate picked, so they can agree on it in the window (F-055). The
+ * world only records that the side picked; each of them keeps the card on their own client, as the picker does. Not
+ * awaited: a player away doesn't hold up the pick.
+ * @param {object} conflict
+ * @param {string} side
+ * @param {{strategy: string, pick: string, by: User}} picked
+ */
+function shareSidePick(conflict, side, { strategy, pick, by }) {
+	const data = { id: conflict.id, round: conflict.round, side, strategy, pick };
+	for (const user of game.users) {
+		if (user.isGM || !user.active || user === by || !controlsSide(conflict, side, user)) continue;
+		user.query(SIDE_PICK_QUERY, data, { timeout: 30_000 }).catch((error) => console.warn(error));
+	}
+}
+
 Object.assign(HANDLERS, {
 	create: {
 		gm: true,
@@ -307,6 +324,7 @@ Object.assign(HANDLERS, {
 			// Who picked, for a side several players play (M160 item 6); never which card.
 			conflict.pickedBy = { ...(conflict.pickedBy ?? {}), [side]: user.id };
 			await save(conflict);
+			shareSidePick(conflict, side, { strategy, pick, by: user });
 			return { picked: pick };
 		}
 	},

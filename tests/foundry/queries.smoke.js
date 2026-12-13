@@ -406,6 +406,33 @@ describe("queries", () => {
 		await conflictAction("delete", { id });
 	});
 
+	// F-055: players on one side see the card a teammate picked, by name, and are asked before picking over it. The GC
+	// stands in for the teammate here: the suite has one player.
+	playerTest("a side's players see the teammate's pick and are asked before changing it (F-055)", async () => {
+		const agent = await playerAgent();
+		const partner = await makeActor("agent", { name: "Smoke partner" });
+		const answer = await game.system.api.startConflict({
+			type: "interrogation", name: "Smoke agreed pick", sides: { a: { actors: [partner.uuid, agent.uuid] }, b: { actors: [], bonus: 0, label: "Smoke suspect" } }
+		});
+		const id = answer.id;
+		const tracker = `#${TRACKER_ID}`;
+		await waitFor(() => playerHas(`${tracker} [data-action=pick][data-side=a][data-strategy=goad]`), { message: "the player's hand" });
+		await conflictAction("pick", { id, side: "a", strategy: "waitingGame" });
+		const picked = `${tracker} .spycraft-strategy-card--picked[data-strategy=waitingGame]`;
+		await waitFor(() => playerHas(picked), { message: "the teammate's pick on the player's page" });
+		const ribbon = await asPlayer((css) => document.querySelector(`${css} .spycraft-strategy-card__ribbon`)?.textContent.trim() ?? "", picked);
+		expect(ribbon, "whose pick it is").toBe(loc("spycraft.conflict.table.pickedBy", { user: game.user.name }));
+
+		// The player picks Goad over it, and is asked first.
+		await playerAnswers({ action: "yes" });
+		await playerClick(`${tracker} [data-action=pick][data-side=a][data-strategy=goad]`);
+		await waitFor(() => (setting("conflictPicks")[id]?.a?.strategy === "goad" ? true : null), { message: "the player's pick on the GC's client" });
+		const { dialogs } = await playerLog();
+		expect(dialogs.at(-1)?.title, "asked before changing it").toBe(loc("spycraft.conflict.table.replacePickTitle"));
+		expect(getConflict(id).pickedBy.a).toBe(PLAYER_ID);
+		await conflictAction("delete", { id });
+	});
+
 	// F-053: a player's Stress Advantages leave the GC an Undo, as their Lead Advantages do.
 	playerTest("the GC can undo a player's Stress Advantages (F-053)", async () => {
 		await setSetting("conflictAutoAdvance", false);

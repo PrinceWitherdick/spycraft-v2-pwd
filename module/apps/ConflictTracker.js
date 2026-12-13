@@ -1112,6 +1112,9 @@ export class ConflictTracker extends SingletonApp {
 		// Only the side's own users (and the GC) see the Strategies it may pick.
 		if (active && conflict.step === "choose" && controls) {
 			const picked = conflict.picked[key] ? rememberedPick(conflict, key) : "";
+			// A teammate's pick says whose it is, so players on one side can agree on a card (F-055).
+			const picker = picked ? game.users.get(conflict.pickedBy?.[key] ?? "") : null;
+			const ribbon = picker && picker !== game.user ? t("spycraft.conflict.table.pickedBy", { user: picker.name }) : "";
 			const options = handOptions(conflict, key);
 			// The GC's NPC hand marks the legal cards with the best modifier this round (M160 item 7).
 			const npc = isGM && context.mine;
@@ -1120,6 +1123,7 @@ export class ConflictTracker extends SingletonApp {
 			context.hand = handOrder(options.map(({ strategy: entry, met, terms, total, rows }) => ({
 				...strategyCardContext(entry, { terms, met, picked: entry.key === picked, pickSide: key, uuid: uuidOf(entry), texts }),
 				roundTotal: signed(total),
+				ribbon: entry.key === picked ? ribbon : "",
 				parts: rows.map((row) => `${t(`spycraft.conflict.modifiers.${row.label}`)} ${signed(row.value)}`).join(" · "),
 				best: best.has(entry.key),
 				advantageKeys: Array.isArray(entry.advantages) ? entry.advantages.join(" ") : "any"
@@ -1445,6 +1449,16 @@ export class ConflictTracker extends SingletonApp {
 	 * @param {string} strategy
 	 */
 	async #pick(conflict, side, strategy) {
+		// A teammate's pick for the side stands until this player says to change it (F-055).
+		const by = conflict.picked?.[side] ? game.users.get(conflict.pickedBy?.[side] ?? "") : null;
+		const theirs = rememberedPick(conflict, side);
+		if (by && by !== game.user && !game.user.isGM && theirs !== strategy) {
+			const choice = t(`spycraft.conflict.strategies.${strategy}`);
+			const text = theirs
+				? t("spycraft.conflict.table.replacePick", { user: by.name, strategy: t(`spycraft.conflict.strategies.${theirs}`), choice })
+				: t("spycraft.conflict.table.replacePickUnknown", { user: by.name, choice });
+			if (!await confirm(t("spycraft.conflict.table.replacePickTitle"), text, { app: this })) return;
+		}
 		const answer = await conflictAction("pick", { id: conflict.id, side, strategy });
 		if (!answer?.picked) return;
 		// The world only records that a side has picked, and the active GC's client which; anyone else keeps their own.
