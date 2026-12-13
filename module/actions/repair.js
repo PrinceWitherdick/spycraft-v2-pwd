@@ -602,7 +602,9 @@ function upgradeComplexity(upgrade, item) {
  * @param {"electronics"|"mechanics"|"chemistry"} skill
  */
 function modifySituation(skill) {
-	return async (actor) => {
+	return async (actor, context) => {
+		// A modular weapon's rebuild brings its own DC and reason (module/actions/modular.js; F-063).
+		if (context?.cardExtra?.reconfigure) return null;
 		const waiting = actor.items.filter((item) => item.type === "upgrade" && !item.system.installedIn && !item.system.slot && item.system.condition === "intact");
 		// One whose materials a critical failure destroyed waits until they're paid for again (p129, p142; M140).
 		const upgrades = waiting.filter((item) => item.system.materialsLost == null);

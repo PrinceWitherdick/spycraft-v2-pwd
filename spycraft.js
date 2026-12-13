@@ -19,6 +19,7 @@ import { registerImpendingDoom } from "./module/actions/impending-doom.js";
 import { registerExposureFlags } from "./module/actions/exposure-flags.js";
 import { placeDevice, registerSecurity } from "./module/actions/security.js";
 import { registerBatteries } from "./module/actions/battery.js";
+import { registerModular } from "./module/actions/modular.js";
 import { registerElectronics } from "./module/actions/electronics.js";
 import { registerCoreCommands } from "./module/actions/core-commands.js";
 import { registerSealed } from "./module/actions/sealed.js";
@@ -539,6 +540,8 @@ Hooks.once("init", () => {
 	// Electronics and the environment (M33): batteries, signals and software, sealed suits, sleep, food and water,
 	// Repair and Sabotage, and resource picks.
 	registerBatteries();
+	// A modular weapon's Reconfigure (MOD; F-063).
+	registerModular();
 	registerElectronics();
 	// M45: a computer's core commands (p376).
 	registerCoreCommands();

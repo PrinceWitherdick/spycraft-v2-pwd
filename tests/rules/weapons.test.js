@@ -10,6 +10,8 @@ import {
 	CAMOUFLAGED_BONUS,
 	FIREARM_CATEGORIES,
 	camouflagedRules,
+	modularConfigurations,
+	modularName,
 	OPPOSED_WEAPON_QUALITIES,
 	VEHICLE_WEAPON_TYPES,
 	WEAPON_CATEGORIES,
@@ -184,5 +186,20 @@ describe("camouflaged weapons (CMF, This Is My Gun p3; F-063)", () => {
 		expect(rule).toMatchObject({ kind: "modifier", roll: "skill", value: CAMOUFLAGED_BONUS, when: { check: ["sneak.stashItemScenery", "tactics.ambush"], ask: true } });
 		expect(rule.text).toContain("jungle");
 		expect(camouflagedRules([{ name: "Plain", qualities: parseQualities("DEP") }])).toEqual([]);
+	});
+});
+
+describe("modular weapons (MOD, This Is My Gun p3; F-063)", () => {
+	const names = ["FN S.C.A.R.-L (Mk. 16), 5.56×45mm NATO, Standard", "FN S.C.A.R.-L (Mk. 16), 5.56×45mm NATO, Sniper", "FN S.C.A.R.-H (Mk. 17), 7.62×51mm NATO, Sniper", "Glock 17"];
+	it("read a configuration from the name, and find the weapon's others", () => {
+		expect(modularName(names[1])).toEqual({ base: "FN S.C.A.R.-L (Mk. 16), 5.56×45mm NATO", configuration: "Sniper" });
+		expect(modularConfigurations(names[0], names)).toEqual([names[1]]);
+		expect(modularConfigurations("Glock 17", names)).toEqual([]);
+	});
+	it("find every configuration of each modular weapon in the pack", () => {
+		const weapons = [...readPack("weapons").values()].filter((doc) => /\bMOD\b/.test(doc.system?.qualities ?? ""));
+		const all = [...readPack("weapons").values()].map((doc) => doc.name);
+		const lonely = weapons.filter((doc) => !modularConfigurations(doc.name, all).length).map((doc) => doc.name);
+		expect(lonely).toEqual([]);
 	});
 });

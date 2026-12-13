@@ -12924,6 +12924,16 @@
       "failedObjective": "The critical objective \"{objective}\" was failed.",
       "interrogation": "{name}, interrogating {target}: {act}."
     },
+    "modular": {
+      "line": "Modular: it can be rebuilt into another configuration without tools, with a Mechanics/Modify check against its Complexity.",
+      "lineTime": "Modular: it can be rebuilt into another configuration without tools in {time}, with a Mechanics/Modify check against its Complexity.",
+      "reconfigure": "Reconfigure",
+      "to": "Rebuild it as",
+      "none": "{item} has no other configuration in the catalog.",
+      "reason": "Rebuilding the {item} as its {configuration} configuration",
+      "reasonTime": "Rebuilding the {item} as its {configuration} configuration ({time})",
+      "done": "{name} rebuilds the {item} as its {configuration} configuration."
+    },
     "battery": {
       "hours": "{count} hr.",
       "minutes": "{count} min.",

@@ -423,3 +423,27 @@ export function camouflagedRules(weapons) {
 	});
 }
 
+/**
+ * A modular weapon's configurations (MOD, Bag Full of Guns: This Is My Gun p3, This Is My Rifle p4; F-063) are the
+ * catalogue's entries named for the weapon and then the configuration: "FN S.C.A.R.-L (Mk. 16), 5.56×45mm NATO, Sniper".
+ * @param {string} name
+ * @returns {{base: string, configuration: string}}
+ */
+export function modularName(name) {
+	const text = String(name ?? "").trim();
+	const cut = text.lastIndexOf(", ");
+	return cut < 0 ? { base: text, configuration: "" } : { base: text.slice(0, cut), configuration: text.slice(cut + 2) };
+}
+
+/**
+ * The other configurations of a modular weapon among the catalogue's names (MOD; F-063).
+ * @param {string} name The weapon's.
+ * @param {string[]} names The catalogue's.
+ * @returns {string[]}
+ */
+export function modularConfigurations(name, names) {
+	const { base, configuration } = modularName(name);
+	if (!configuration) return [];
+	return names.filter((other) => other !== name && modularName(other).base === base && modularName(other).configuration);
+}
+

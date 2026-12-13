@@ -143,4 +143,23 @@ describe("m52", () => {
 		await scope.update({ "system.includedWith": rifle.id });
 		await waitFor(() => !warningKeys(agent).includes("spycraft.warnings.upgradeLimited"), { message: "the rifle's own optic kept" });
 	});
+
+	it("a modular rifle is rebuilt into another configuration with a Modify check (MOD; F-063)", async () => {
+		const { runGearPlay } = await import("../../module/sheets/gear-play.js");
+		const { everyDie, withDice } = await import("./helpers.js");
+		const agent = await makeActor("agent");
+		const [scar] = await giveItems(agent, "weapons", "FN S.C.A.R.-L (Mk. 16), 5.56×45mm NATO, Standard");
+		// Choose the Sniper configuration, then the check's dialog.
+		answerDialog((_dialog, element) => {
+			const select = element.querySelector("select[name=choice]");
+			select.value = [...select.options].find((option) => option.textContent.trim() === "Sniper")?.value ?? select.value;
+		});
+		answerDialog(() => undefined);
+		const card = await withDice(everyDie(20), () => runGearPlay(scar, "reconfigure"));
+		expect(card, "the Modify check").toBeTruthy();
+		await waitFor(() => agent.items.get(scar.id)?.name.endsWith(", Sniper"), { message: "the rifle rebuilt" });
+		const rebuilt = agent.items.get(scar.id);
+		expect(rebuilt.system.range).toBe("125 ft.");
+		expect(rebuilt.system.carried, "still carried").toBe(true);
+	});
 });
