@@ -32,7 +32,7 @@ export default Object.freeze({
 		"Bug sweeper, commercial", "Camera, video (consumer-grade)"],
 	vehicles: ["Van, delivery", "Van, mini", "Car, compact"],
 	commonItems: ["Transparent raincoat", "Headphones", "Spare batteries", "Soldering iron", "Notebook", "Pen", "Cell phone", "Wristwatch",
-		"Wallet", "Keys", "Thermos", "Saxophone reed"],
+		"Wallet", "Keys", "Thermos", "Saxophone reed", "Binocular strap", "Camera bag", "Duct tape", "Flashlight"],
 	// The Snoop's T and G picks, R from Level 4 and E from Level 8 (p220–221).
 	missionKit: ["Tape recorder (commercial-grade)", "Camera, video (commercial-grade)", "Fiberscope", "Field glasses", "Camera, still (consumer-grade)",
 		"Disguise Kit", "Lockpicking Kit", "Tap, physical", "Microphone, laser", "Tap, wireless", "Cellular interceptor", "Skill training"]

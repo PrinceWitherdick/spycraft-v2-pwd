@@ -440,6 +440,13 @@ describe("creationSteps (p14–15)", () => {
 		]);
 	});
 
+	it("doesn't ask about attribute points that buy nothing (F-009)", () => {
+		const agent = held(complete());
+		const stuck = { ...agent, pointBuy: { ...agent.pointBuy, remaining: 1, spendable: false } };
+		const { confirm } = creationSteps({ agent: stuck, name: "Rook", talent: true, specialty: true });
+		expect(confirm.map((issue) => issue.key)).not.toContain("spycraft.builder.issues.pointsUnspent");
+	});
+
 	it("asks for a Debt Subplot under shoe string (p410)", () => {
 		const input = { agent: held(complete()), name: "Rook", talent: true, specialty: true };
 		const missing = creationSteps({ ...input, debt: false });

@@ -10122,6 +10122,8 @@
       "room": "Picks used",
       "vehicleLine": "Personal vehicle: {held} of {allowed}, up to Caliber {caliber}",
       "noRoom": "No room",
+      "noFitPossession": "{name} is Caliber {caliber}, higher than any of the Possession picks.",
+      "noFitVehicle": "{name} is Caliber {caliber}, higher than the Lifestyle's personal vehicle allows.",
       "openSheet": "Open sheet",
       "pickHint": "Click an item to read about it here."
     },

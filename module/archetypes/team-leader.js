@@ -31,7 +31,7 @@ export default Object.freeze({
 		"Mechanics Kit"],
 	vehicles: ["Van, delivery", "Jeep", "SUV, light"],
 	commonItems: ["Cigars", "Lighter", "Leather gloves", "Aviator sunglasses", "Road maps", "Wristwatch", "Notebook", "Pen", "Wallet", "Keys",
-		"Change of clothes", "Flashlight"],
+		"Change of clothes", "Flashlight", "Compass", "Canteen", "Bandages", "Cell phone"],
 	// The Pointman's R and S picks and Charisma's at Level 1, W from Level 4 (p220–221).
 	missionKit: ["Colt M4, 5.56x45mm NATO", "Ruger Mini-14, 5.56×45mm NATO", "Bag full of guns", "Medical gear, liquid skin patch (×3)",
 		"Demolitions Kit", "Cover identity", "Work group"]

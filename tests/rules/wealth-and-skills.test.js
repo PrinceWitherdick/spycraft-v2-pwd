@@ -25,6 +25,16 @@ describe("checkPointBuy (Table 1.1, p17)", () => {
 		expect(result.invalid).toEqual(["con", "cha"]);
 		expect(result.valid).toBe(false);
 	});
+
+	it("knows when what's left buys nothing (F-009)", () => {
+		// 35 spent, every score 12 or more: each raise costs 2 or 3, so the last point can't be spent.
+		const stuck = checkPointBuy({ str: 13, dex: 15, con: 12, int: 12, wis: 13, cha: 12 });
+		expect(stuck.remaining).toBe(1);
+		expect(stuck.spendable).toBe(false);
+		// A score under 12 raises for 1.
+		expect(checkPointBuy({ str: 11, dex: 15, con: 13, int: 12, wis: 13, cha: 12 }).spendable).toBe(true);
+		expect(checkPointBuy({ str: 13, dex: 15, con: 12, int: 12, wis: 13, cha: 13 }).spendable, "none left").toBe(false);
+	});
 });
 
 describe("skill ranks and focuses (p89, p100)", () => {

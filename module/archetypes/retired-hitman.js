@@ -29,7 +29,7 @@ export default Object.freeze({
 		"First Aid Kit"],
 	vehicles: ["Car, muscle (classic)", "Car, muscle (modern)", "Motorcycle, racing"],
 	commonItems: ["Black suit", "Gold coins", "Wristwatch", "Wedding ring", "Dog leash", "Leather gloves", "Cell phone", "Lighter", "Wallet",
-		"Keys", "Spare magazine pouch", "Bandages"],
+		"Keys", "Spare magazine pouch", "Bandages", "Overcoat", "Sunglasses"],
 	// The Soldier's W and S picks, and the Triggerman's R from Level 9 (p220–221).
 	missionKit: ["Benelli M4 Super 90, 12 gauge (shot)", "Glock 17, 9mm P", "Kel-Tec P3AT, .380 ACP", "Bag full of guns",
 		"Lodging, 4-star hotel/ranch house", "Lodging, 3-star hotel/loft", "Medical gear, stimulant shot (×3)"]

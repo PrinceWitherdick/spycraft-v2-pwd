@@ -31,7 +31,7 @@ export default Object.freeze({
 	possessions: ["SiG-Sauer P239, .40 S&W", "Climbing Kit", "Grapple gun, standard", "Lockpicking Kit", "Electronics Kit", "Fiberscope"],
 	vehicles: ["Motorcycle, racing", "Motorcycle, touring", "Car, sports (modern)"],
 	commonItems: ["Climbing chalk", "Sunglasses", "Gloves", "Cell phone", "Lighter", "Earpiece", "Pocketknife", "Flashlight", "Duct tape",
-		"Change of clothes", "Wallet", "Keys"],
+		"Change of clothes", "Wallet", "Keys", "Rope", "Water bottle"],
 	// The Intruder's G picks and Charisma's at Level 1, the Intruder's S from Level 3 and the Stuntman's V (p220–221).
 	missionKit: ["Mechanics Kit", "Fiberscope", "Field glasses", "Grapple gun, winch", "Medical gear, stimulant shot (×3)", "Car, sports (modern)"]
 });

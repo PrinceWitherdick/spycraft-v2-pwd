@@ -30,7 +30,7 @@ export default Object.freeze({
 	possessions: ["Computer, laptop", "Electronics Kit", "Computer software", "Stun gun, melee", "Bug, video (×4)", "Lockpicking Kit"],
 	vehicles: ["Motorcycle, racing", "Motorcycle, classic", "Moped"],
 	commonItems: ["Leather jacket", "Black hoodie", "Energy drinks", "Cigarettes", "Headphones", "Cell phone", "USB drives", "Backpack",
-		"Notebook", "Keys", "Wallet", "Lighter"],
+		"Notebook", "Keys", "Wallet", "Lighter", "Sunglasses", "Spare batteries"],
 	// The Hacker's E picks, R from Level 3 and G from Level 6 (p220–221); the software and taps wait for the Calibers that have them.
 	missionKit: ["Software, Probe", "Software, Virus", "Cellular interceptor", "Tap, wireless", "Tap, physical", "Bug, video (×4)", "Voice modulator",
 		"Skill training", "Lockpicking Kit"]

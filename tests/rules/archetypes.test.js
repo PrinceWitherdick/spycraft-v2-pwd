@@ -17,6 +17,7 @@ import {
 	planRanks,
 	splitWealth
 } from "../../module/rules/archetypes.js";
+import { ATTRIBUTE_INCREASE_LEVELS } from "../../module/rules/core-tables.js";
 import { CLASS_TIER_RULES, abilityKey, abilityLevels } from "../../module/rules/classes.js";
 import { checkPointBuy } from "../../module/rules/creation.js";
 import { defaultPickCategory, isPickable } from "../../module/rules/gear.js";
@@ -123,6 +124,16 @@ describe("gear from wishlists (p217–221)", () => {
 		// A bug already held fills it.
 		const held = planPossessions({ slots, held: [{ caliber: 1, gearKind: "bug" }], wishlist: ["Disguise Kit", "Lockpicking Kit", "Forgery Kit"], catalog: gear });
 		expect(held.map(({ name }) => name)).toEqual(["Disguise Kit I", "Lockpicking Kit I"]);
+	});
+
+	it("fills a feat's Possession of one kind first, so its wish doesn't leave it empty (Superior Documentation, p211; F-009)", () => {
+		const gear = [
+			{ name: "Cover identity", caliber: 1 }, { name: "Cover identity", caliber: 3 }, { name: "Disguise Kit I", caliber: 1 },
+			{ name: "Disguise Kit III", caliber: 3 }, { name: "Lockpicking Kit I", caliber: 1 }
+		];
+		const slots = [{ caliber: 3, count: 1 }, { caliber: 1, count: 1 }, { caliber: 1, count: 1, kind: "coverIdentity" }];
+		const chosen = planPossessions({ slots, held: [], wishlist: ["Cover identity", "Disguise Kit", "Lockpicking Kit"], catalog: gear });
+		expect(chosen.map(({ name, caliber }) => `${name}:${caliber}`)).toEqual(["Cover identity:1", "Disguise Kit III:3", "Lockpicking Kit I:1"]);
 	});
 
 	it("doesn't take again what the agent holds", () => {
@@ -334,7 +345,10 @@ describe("the archetypes' plans", () => {
 		it("has Subplots of kinds the system knows, and enough to fill its lists", () => {
 			for (const subplot of archetype.subplots) expect(Object.keys(SUBPLOT_KINDS)).toContain(subplot.kind);
 			expect(archetype.interests.length).toBeGreaterThanOrEqual(2);
-			expect(archetype.commonItems.length).toBeGreaterThanOrEqual(10);
+			// As many personal Common Items as its Wisdom could allow by its last Career Level (p219): its score, a Talent's
+			// +2 at most, and each raise of Wisdom (F-009). The builder takes only as many as the Wisdom allows.
+			const wisRaises = ATTRIBUTE_INCREASE_LEVELS.filter((level) => level <= ARCHETYPE_LEVELS && archetypeRaiseAt(archetype, level, ATTRIBUTE_INCREASE_LEVELS) === "wis").length;
+			expect(archetype.commonItems.length, "Common Items for its Wisdom").toBeGreaterThanOrEqual(archetype.attributes.wis + 2 + wisRaises);
 			expect(archetype.skills.length).toBeGreaterThanOrEqual(8);
 		});
 

@@ -4,7 +4,7 @@
  * gaining one Career Level at a time from the Career tab.
  */
 import { answerDialog, describe, dialogLog, expect, giveItems, it, makeActor, renderSheet, waitFor } from "./harness.js";
-import { BUILDING, builderWindow, change, click, fillNext, find, frames, loc, redraw, setEditMode, setSetting, setting, sheetOn } from "./helpers.js";
+import { BUILDING, builderWindow, change, click, fillNext, find, frames, loc, redraw, setEditMode, setSetting, setting, sheetOn, warnedBy } from "./helpers.js";
 import { expectClean } from "./sheet-checks.js";
 import { AgentBuilder, BY_HAND_FLAG, DRAFT_FLAG, LEVEL_DRAFT_FLAG, windowId } from "../../module/apps/AgentBuilder.js";
 import { CREATION_STEPS } from "../../module/rules/creation.js";
@@ -593,6 +593,13 @@ describe("builder", () => {
 		expect(builder.preview.system.loadout.possessions.slots.reduce((sum, slot) => sum + slot.used, 0)).toBe(1);
 		const open = builder.creationStatus().steps.gear.issues.find((issue) => issue.key === "spycraft.builder.issues.possessionsOpen");
 		expect(open.data.count).toBe(3);
+		// A Caliber III item is past every pick, so taking it as a Possession is refused where it's chosen (F-007).
+		const tooHigh = (await picker.host.catalog()).find((entry) => entry.caliber === 3 && !entry.vehicle && !entry.nameKind && !entry.qualities?.includes("INJ"));
+		expect(tooHigh, "a Caliber III item").toBeTruthy();
+		const before = builder.draft.items.length;
+		const shown = await warnedBy(() => picker.host.choose(tooHigh, { source: "possession", itemId: "", pressed: false }), "the too-high warning");
+		expect(shown.join(" "), "says why").toContain(loc("spycraft.gearPicker.noFitPossession", { name: tooHigh.name, caliber: "III" }));
+		expect(builder.draft.items.length, "nothing taken").toBe(before);
 
 		// Personal Common Items, up to the Wisdom score (p219): named with the dashed button under the list, as on the sheet.
 		const addItem = "[data-action=addEntry][data-path='system.gear.commonItems']";

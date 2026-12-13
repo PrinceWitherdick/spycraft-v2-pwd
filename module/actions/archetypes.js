@@ -14,6 +14,7 @@ import {
 	splitWealth
 } from "../rules/archetypes.js";
 import { namedFeatOption } from "../rules/agent.js";
+import { contactsAdded, contactsOwed, ruleContactCount, ruleContactData } from "../rules/contacts.js";
 import { mergedContact, originFeatTree } from "../rules/creation.js";
 import { PERSONAL_SOURCES, possessionFit } from "../rules/gear.js";
 import { toolLimit } from "../rules/organizations.js";
@@ -313,6 +314,19 @@ async function fillLevelChoices(archetype, context, notes, { creation }) {
 
 	// A feat may bring focuses of its own (Polyglot's, say).
 	fillFocuses(archetype, context);
+
+	// A Contacts feat's contact (p203–207), added as the feat's own button adds it, so the agent doesn't start with
+	// the sheet asking for it (F-009).
+	agent = context.derive();
+	const held = () => draft.items.filter((item) => item.type === "contact").map((item) => ({ grantedBy: item.flags?.[SYSTEM_ID]?.grantedBy }));
+	for (const rule of contactsOwed(agent.rules ?? [], held())) {
+		for (let open = ruleContactCount(rule) - contactsAdded(rule, held()); open > 0; open--) {
+			draft.items.push({
+				_id: context.newId(), type: "contact", name: t("spycraft.lentFeats.contactName", { source: rule.name }), system: ruleContactData(rule),
+				flags: { [SYSTEM_ID]: { grantedBy: rule.ref, ...(rule.contact.fee ? { hourlyFee: Number(rule.contact.fee) } : {}) } }
+			});
+		}
+	}
 
 	// Wealth (p217, p224), then what it buys.
 	agent = context.derive();

@@ -28,7 +28,7 @@ export default Object.freeze({
 	possessions: ["Bullwhip", "Colt Police Positive, .38 Special", "Climbing Kit", "First Aid Kit", "Field glasses", "Machete"],
 	vehicles: ["Jeep", "Motorcycle, classic", "Car, classic"],
 	commonItems: ["Fedora", "Leather jacket", "Satchel", "Notebook", "Pencil", "Compass", "Canteen", "Matches", "Rope", "Flashlight",
-		"Pocketknife", "Wristwatch", "Wallet"],
+		"Pocketknife", "Wristwatch", "Wallet", "Magnifying glass"],
 	// Charisma's pick at Level 1, the Explorer's S, and the Guide's T and V (p220–221).
 	missionKit: ["Cover identity", "Medical gear, antivenin shot (×3)", "Lodging, 2-star hotel/rectory", "Prop plane, single-engine",
 		"Grapple gun, standard"]
