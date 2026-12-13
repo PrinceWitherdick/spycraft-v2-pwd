@@ -155,6 +155,17 @@ describe("gc", () => {
 		await waitFor(() => !currentMission().npcs.length && !currentMission().objectives.length, { message: "the ledger to clear" });
 	}, SLOW);
 
+	it("the open ledger lists an agent made while it's open, and drops one deleted (F-016)", async () => {
+		const user = await makePlayer();
+		await game.system.api.openLedger();
+		const app = await openWindow(`${SYSTEM_ID}-mission-ledger`);
+		// Made with a player's ownership in one create, as a finished build is.
+		const agent = await makeActor("agent", { name: "Ledger Newcomer", ownership: { [user.id]: CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER } });
+		await waitFor(() => app.element.querySelector(`tr[data-actor-id="${agent.id}"]`), { message: "the new agent's row" });
+		await agent.delete();
+		await waitFor(() => !app.element.querySelector(`tr[data-actor-id="${agent.id}"]`), { message: "the row gone" });
+	}, SLOW);
+
 	it("exposure charged from the ledger costs Reputation at once", async () => {
 		const user = await makePlayer();
 		const agent = await playerAgent(user);

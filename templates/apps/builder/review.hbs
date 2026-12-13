@@ -19,5 +19,5 @@
 			{{/each}}
 		</tbody>
 	</table>
-	<p class="spycraft-hint">{{localize "spycraft.builder.nextLevelXp" xp=nextXp}}</p>
+	<p class="spycraft-hint">{{#if nextXp}}{{localize "spycraft.builder.nextLevelXp" xp=nextXp}}{{else}}{{localize "spycraft.builder.levelRefusals.maxLevel"}}{{/if}}</p>
 </section>

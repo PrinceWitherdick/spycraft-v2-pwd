@@ -431,6 +431,7 @@ export function reviewContext(app) {
 		}),
 		abilities: item ? abilityLine(app, item, item.system.rows[row.classLevel - 1]?.abilities) : "—",
 		className: item ? `${item.name} ${row.classLevel}` : "—",
-		nextXp: system.nextLevel.xp == null ? "—" : system.nextLevel.xp.toLocaleString(game.i18n.lang)
+		// Past Career Level 20 there's no next level: the review says so (F-013).
+		nextXp: system.nextLevel.xp == null ? null : system.nextLevel.xp.toLocaleString(game.i18n.lang)
 	};
 }

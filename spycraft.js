@@ -884,6 +884,9 @@ Hooks.on(`${SYSTEM_ID}.missionCaliber`, () => rederiveActors(game.actors.filter(
 Hooks.on(MISSION_HOOK, () => MissionLedger.refresh());
 // Paying a mission out updates every agent at once, so the ledger redraws once for the lot.
 const refreshLedger = foundry.utils.debounce(() => MissionLedger.refresh(), 100);
-Hooks.on("updateActor", (actor) => {
-	if (actor.type === "agent" || actor.type === "npc") refreshLedger();
-});
+// An agent made or removed while it's open is in its Rewards table at once, as is one changed (F-016).
+for (const hook of ["createActor", "updateActor", "deleteActor"]) {
+	Hooks.on(hook, (actor) => {
+		if (actor.type === "agent" || actor.type === "npc") refreshLedger();
+	});
+}

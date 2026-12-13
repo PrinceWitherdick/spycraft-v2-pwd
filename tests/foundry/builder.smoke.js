@@ -761,6 +761,19 @@ describe("level mode", () => {
 		expect(actor.system.careerLevel, "nothing written until the window finishes").toBe(0);
 	});
 
+	it("says at Career Level 20 that it's the highest, not what the next level needs (Table 1.3, p29; F-013)", async () => {
+		const actor = await makeActor("agent", { name: "Smoke Veteran" });
+		const [soldier] = await giveItems(actor, "classes", "Soldier");
+		await actor.update({ "system.advancement": Array.from({ length: 19 }, () => ({ class: soldier.id, vitality: 6, attribute: "" })), "system.xp": 1_000_000 });
+		AgentBuilder.open(actor, { mode: "level" });
+		const builder = await levelWindowOf(actor);
+		expect(builder.preview.system.careerLevel).toBe(20);
+		await goTo(builder, "review");
+		const hint = [...builder.element.querySelectorAll(".spycraft-hint")].map((entry) => entry.textContent).join(" ");
+		expect(hint).toContain(loc("spycraft.builder.levelRefusals.maxLevel"));
+		await builder.close();
+	}, BUILDING);
+
 	it("levels an agent up from the Career tab, one choice at a time (p15, p29)", async () => {
 		const { actor, soldier } = await soldierAt(1);
 		expect(AgentBuilder.levelRefusal(actor)).toBe(null);
