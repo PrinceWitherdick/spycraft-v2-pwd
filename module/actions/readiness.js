@@ -187,6 +187,13 @@ async function announce(actor, key, weapon, time) {
 }
 
 /**
+ * Whether a character stands on the scene being viewed, so has a square a dropped weapon may lie in (p358).
+ * @param {Actor} actor
+ * @returns {boolean}
+ */
+const onTheMap = (actor) => actor.getActiveTokens?.().length > 0;
+
+/**
  * Draw a stowed weapon, or pick up a dropped one, as the Draw/Holster/Pick Up action (p358). A character's hands
  * hold two weapons at most; a 2-handed weapon takes both only below Medium Size (p349).
  * @param {Actor} actor
@@ -216,8 +223,9 @@ export async function drawWeapon(actor, weapon, { quiet = false, attack = false 
 		return false;
 	}
 	const picking = weapon.system.ready === "dropped";
-	// A weapon must be in the character's square to pick it up (p358); the map doesn't know where it fell.
-	if (picking) ui.notifications.info(t("spycraft.readiness.pickUpHint", { weapon: weapon.name }));
+	// A weapon must be in the character's square to pick it up (p358); the map doesn't know where it fell, so on a map
+	// the player is reminded. Off the map there's no square to stand in, and the pick-up simply goes ahead (F-022).
+	if (picking && onTheMap(actor)) ui.notifications.info(t("spycraft.readiness.pickUpHint", { weapon: weapon.name }));
 	await weapon.update({ "system.ready": "drawn", "system.carried": true });
 	const time = await chargeHandling(actor, weapon, { readying: true, stowed: !picking, picking });
 	if (!quiet) await announce(actor, picking ? "pickedUp" : "drew", weapon, time);

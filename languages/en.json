@@ -11610,6 +11610,7 @@
         "full": "full action"
       },
       "drawFirst": "This weapon isn't in hand: drawing it first takes its own action.",
+      "pickUpFirst": "This weapon is on the ground: picking it up first takes its own action.",
       "drop": "Drop",
       "dropHint": "Drop it in your square (free action)",
       "hints": {

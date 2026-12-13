@@ -11,9 +11,9 @@ import { armedOf, rollerContext, rollRules } from "../../module/actions/feat-rul
 import { drawWeapon } from "../../module/actions/readiness.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
-import { answerDialog, describe, expect, fromPack, giveItems, it, makeActor, waitFor } from "./harness.js";
+import { answerDialog, describe, expect, fromPack, giveItems, it, makeActor, renderSheet, waitFor } from "./harness.js";
 import {
-	SLOW, RIFLE, agentWithGear, everyDie, fight, fillNext, giveFeats, itemForm, newMessage, releaseTargets, tokenOf, tokensDrawn, viewScene, withDice
+	SLOW, PISTOL, RIFLE, agentWithGear, find, loc, redraw, everyDie, fight, fillNext, giveFeats, itemForm, newMessage, releaseTargets, tokenOf, tokensDrawn, viewScene, withDice
 } from "./helpers.js";
 
 const { FRIENDLY, HOSTILE } = CONST.TOKEN_DISPOSITIONS;
@@ -193,6 +193,32 @@ describe("m67-weapons-in-hand", () => {
 		await feat.delete();
 		await waitFor(() => agent.items.get(contact.id).system.grade === "acquaintance", { message: "back to acquaintance without the feat" });
 	});
+
+	it("off the map a dropped weapon is picked up from the sheet, with no square to stand in, its shots still shown (F-022)", async () => {
+		const agent = await agentWithGear([PISTOL]);
+		const pistol = agent.items.find((item) => item.name === PISTOL);
+		await pistol.update({ "system.ready": "dropped", "system.carried": false });
+		expect(agent.getActiveTokens().length, "no token anywhere").toBe(0);
+		const sheet = await renderSheet(agent);
+		const card = `[data-item-id="${pistol.id}"]`;
+		const shots = find(sheet, `${card} [data-item-field="system.shots"]`);
+		expect(shots.value, "the shots field holds the count while it's on the ground").toBe(String(pistol.system.ammoState.loaded));
+		const notes = [];
+		const original = ui.notifications.info;
+		ui.notifications.info = (text, ...rest) => {
+			notes.push(String(text));
+			return original.call(ui.notifications, text, ...rest);
+		};
+		try {
+			await redraw(sheet, () => find(sheet, `${card} .spycraft-ready--dropped`).click());
+			await waitFor(() => pistol.system.ready === "drawn", { message: "picked up from the sheet" });
+		} finally {
+			ui.notifications.info = original;
+		}
+		expect(pistol.system.carried, "carried again").toBe(true);
+		expect(notes, "no square to check off the map").not.toContain(loc("spycraft.readiness.pickUpHint", { weapon: pistol.name }));
+		await sheet.close();
+	}, SLOW);
 });
 
 /**

@@ -597,6 +597,8 @@ async function askAttack(state) {
 		improvisedSelected: isImprovised(weapon),
 		// A weapon not in hand is drawn first, which takes its own action (p358).
 		drawFirst: !untargeted && !readyToUse(weapon),
+		// One on the ground is picked up first, by the same step as the sheet's button (p358; F-022).
+		pickUpFirst: weapon?.system?.ready === "dropped",
 		// A 2-handed weapon held beside another, or in the one hand a broken or maimed arm leaves (Table 5.5, p334), is used
 		// one-handed, at −4 (p349).
 		oneHandSelected: system?.hands === 2 && heldOneHanded({ id: weapon.id, hands: 2 }, drawnWeapons(actor).map((item) => ({ id: item.id, hands: item.system.hands })),

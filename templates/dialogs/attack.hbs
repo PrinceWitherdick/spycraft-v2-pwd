@@ -13,7 +13,7 @@ options split into what the map set and how the player attacks; the modifier gui
 			{{#if ammoName}} · {{ammoName}}{{/if}}
 			{{#if ammoError}} · {{ammoError}}{{/if}}
 		</p>
-		{{#if drawFirst}}<p class="hint"><i class="fa-solid fa-hand" inert></i> {{localize "spycraft.readiness.drawFirst"}}</p>{{/if}}
+		{{#if drawFirst}}<p class="hint"><i class="fa-solid fa-hand" inert></i> {{#if pickUpFirst}}{{localize "spycraft.readiness.pickUpFirst"}}{{else}}{{localize "spycraft.readiness.drawFirst"}}{{/if}}</p>{{/if}}
 		{{#if charge.noKit}}<p class="hint"><i class="fa-solid fa-toolbox" inert></i> {{localize "spycraft.explosives.noKitHint"}}</p>{{/if}}
 
 		{{#if charge}}
