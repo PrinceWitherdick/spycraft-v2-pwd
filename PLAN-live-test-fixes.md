@@ -130,6 +130,7 @@ Keep this table up to date as you go, so Alex can run exactly the batches the br
 | F-061 | db68863 | m127-intel-phase, layout | the picker's ground is opaque in the dark theme, with no backdrop blur |
 | F-062 | fcf3f2a | m142-combat | The reach quality's −5 reads the target in the next square (not anywhere in Reach), and only on a trained attack |
 | F-063 | b45f841 | combat | partial: 2RB (1 extra shot, 2 hits max), PUN (4-Str subdual a shot), MIN (half damage inside range); SPL, SUB, CMF, LUG, MOD, NSP still hints only |
+| F-063 | 64d209d, f8076cf, dee85c1, a77eab2, bd75755, d268d75 | m57-combat, combat-rules, m52 | SPL, SUB, CMF, LUG, MOD, NSP |
 | F-064 | 10bd57f | m105-fixes, layout | Finesse starts ticked only when Dexterity beats Strength for damage |
 | F-065 | 9364053 | combat | Reload offers untied ammunition that fits and ties it on load; link selects filtered by fit (hostFits); "Any weapon it fits" |
 | F-066 | 02cf3d0 | gadgets | Heal asks its patient (user first); lost/destroyed items drop Use/Recharge and warn |
@@ -201,9 +202,14 @@ The notes in the findings file name it.
 - **F-059**: granted points can't be sold, and the cash follows the current score. With the cap at 10 the granted
   count can read low.
 - **F-062**: an untrained wielder takes no reach penalty.
-- **F-063 (partial)**: 2RB, PUN and MIN act; SPL, SUB, CMF, LUG, MOD and NSP still have hints only. The supplements'
-  text isn't in the book repo, so I worked from our hints' wording. PUN deals 4 − Str modifier per shot fired; the
-  finding read it as per attack, which is the same for a single shot.
+- **F-063**: all nine qualities act, read from our hints' wording (the supplements' text isn't in the book repo), so
+  check them against the books. Choices: PUN deals 4 − Str modifier per shot fired. SPL is a GC button once the target is
+  hit; each neighbour's Reflex save is read as its card lands, so a boost after that doesn't change the splash. SUB's
+  depth limit is left to the GC (the map holds no depth). CMF is a box the roller ticks, since the map holds no terrain.
+  MOD swaps in the configuration's stat line on a successful Modify check, read as its card lands, and keeps the
+  weapon's pick, carrying and shots. NSP takes the first Table 4.77 category with the proficiency named (the XM8 SAW's
+  "tactical" is a machine gun, −8 untrained); the category's other special rules (suppressive and the like) don't
+  come with it.
 - **F-064**: Finesse is ticked only when Dexterity gives more damage, compared one-handed.
 - **F-065**: ammunition tied to no weapon is offered on Reload for every weapon it fits, and loading ties it. The
   agent sheet's spares count only tied ammunition, so untied stock isn't counted under each gun it fits.

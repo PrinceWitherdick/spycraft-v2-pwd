@@ -1068,6 +1068,7 @@ before it was written).
   submersible's underwater penalties among them).
 - Evidence: `.smoke/live/c/p7/61-gc-qe.js`
 - Fixed on claude/zealous-bohr-xgb60d (b45f841): partial: 2RB (1 extra shot, 2 hits max), PUN (4-Str subdual a shot), MIN (half damage inside range); SPL, SUB, CMF, LUG, MOD, NSP still hints only; smoke: combat, not yet run.
+- Fixed on claude/zealous-bohr-xgb60d (64d209d, f8076cf, dee85c1, a77eab2, bd75755, d268d75): SPL's Splash on the damage card (Reflex DC 15 or half), SUB underwater (half the penalty, 5 increments, no Autofire/Strafe/Burst), CMF's +1 box, LUG's refused rail/optic/underbarrel upgrades, MOD's Reconfigure, NSP's handled-as category; all nine qualities now act; smoke: m57-combat, combat-rules, m52, not yet run.
 
 ### F-064 · S4 · ux · Attack dialog — the Finesse box is ticked even when it lowers the damage
 - Core and client: v14, GC
