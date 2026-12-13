@@ -19,7 +19,7 @@ import { cardState } from "../../module/chat/check-card.js";
 import { postDamageCard } from "../../module/chat/damage-card.js";
 import { HEALING_SECONDS } from "../../module/rules/healing.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
-import { answerDialog, describe, expect, it, makeActor, messagesSince, stage, waitFor } from "./harness.js";
+import { answerDialog, describe, expect, giveItems, it, makeActor, messagesSince, stage, waitFor } from "./harness.js";
 import {
 	SLOW, agentWithGear, attackFromSheet, cardElement, clickCard, everyDie, fight, fillNext, flagOf, linked, loc, newMessage, releaseTargets, rendered, tokenOf,
 	tokensDrawn, viewScene, warnedBy, withDice, withSetting
@@ -338,6 +338,24 @@ describe("m142-combat", () => {
 		expect((report.content.match(/<li>/g) ?? []).length, "a line each").toBe(3);
 		await waitFor(() => flagOf(game.messages.get(card.id), "damage").applied.length === 1, { message: "the damage to reach the target" });
 	});
+
+	it("a reach weapon's −5 is for a target in the next square only, and only trained (p304; F-062)", async () => {
+		const reachOf = async (proficiencies, squares) => {
+			const attacker = await makeActor("agent", { ...linked, system: { proficiencies } });
+			const [halberd] = await giveItems(attacker, "weapons", "Halberd");
+			await halberd.update({ "system.ready": "drawn" });
+			const target = await makeActor("agent", linked);
+			await viewScene([{ actor: attacker, x: 4, y: 4, disposition: FRIENDLY }, { actor: target, x: 4 + squares, y: 4, disposition: HOSTILE }]);
+			await tokensDrawn(attacker, target);
+			tokenOf(target).setTarget(true, { releaseOthers: true });
+			const card = await withDice(everyDie(10), () => attackFromSheet(attacker, halberd));
+			releaseTargets();
+			return cardState(card).modifiers.find((modifier) => modifier.label === "reach")?.value ?? 0;
+		};
+		expect(await reachOf(["exoticEdged"], 1), "trained, adjacent").toBe(-5);
+		expect(await reachOf(["exoticEdged"], 2), "trained, 10 ft. off in Reach").toBe(0);
+		expect(await reachOf([], 1), "untrained, adjacent: no Reach, no penalty").toBe(0);
+	}, SLOW);
 
 	it("the selected attacker never becomes the cover, and a wall alone has no one in it to take the hit (p347; F-028)", async () => {
 		const attacker = await makeActor("npc", { ...linked, system: { category: "standard" } });

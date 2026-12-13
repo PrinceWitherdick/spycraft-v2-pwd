@@ -650,7 +650,9 @@ export function assembleAttack({
 		{ label: "thrown", value: options.thrown ? THROWN_MELEE_PENALTY[options.thrown] ?? 0 : 0 },
 		{ label: "inaccurate", value: has("INA") ? -Math.abs(qualityValue(qualities, "INA") ?? 0) : 0 },
 		{ label: "massive", value: has("MAS") && (options.strength ?? 10) <= MASSIVE_STRENGTH ? MASSIVE_PENALTY : 0 },
-		{ label: "reach", value: has("RCH") && options.reachAdjacent && !feat.noReachPenalty ? REACH_ADJACENT_PENALTY : 0 },
+		// The reach quality's −5 comes with the Reach it lends, on a trained attack, against an adjacent target (p304;
+		// F-062): `reachAdjacent` is a target in the square next to the attacker, not one anywhere in Reach.
+		{ label: "reach", value: has("RCH") && basics.trained && options.reachAdjacent && !feat.noReachPenalty ? REACH_ADJACENT_PENALTY : 0 },
 		{ label: "improvised", type: "gear", value: options.improvised && !feat.noImprovisedPenalty ? IMPROVISED.attack : 0 },
 		// Aim and Brace are unnamed and stack; Aim helps Standard Attacks, Brace those and Autofire (p356).
 		{ label: "aim", value: options.aim && action === "standardAttack" ? AIM_BONUS + (feat.aimBonus ?? 0) : 0 },

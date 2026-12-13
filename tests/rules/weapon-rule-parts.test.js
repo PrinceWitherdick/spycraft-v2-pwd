@@ -90,3 +90,19 @@ describe("formatRanges (p301)", () => {
 		expect(formatRanges({ error: 0, threat: 20 })).toEqual({ error: "—", threat: "20" });
 	});
 });
+
+describe("the reach quality's penalty (p304; F-062)", () => {
+	const reach = (trained, reachAdjacent) => assembleAttack({
+		base: 5, attributeMod: 0, basics: { trained, penalty: trained ? 0 : -4 }, kind: "melee", qualities: [{ code: "RCH", value: 5 }],
+		options: { reachAdjacent }
+	}).modifiers.find((modifier) => modifier.label === "reach")?.value ?? 0;
+	it("is −5 for a trained attack on an adjacent target", () => {
+		expect(reach(true, true)).toBe(-5);
+	});
+	it("is nothing against a target further off in Reach", () => {
+		expect(reach(true, false)).toBe(0);
+	});
+	it("is nothing untrained, since the untrained attack gains no Reach either", () => {
+		expect(reach(false, true)).toBe(0);
+	});
+});

@@ -121,7 +121,8 @@ export function attackOptions(actor, {
 		recoil: kind === "firearm" ? recoilPenalty({ recoil: Math.max(0, (system?.owned?.recoil ?? system?.recoilValue ?? 0) - (effects.recoilCut ?? 0)), strength, mode, braced: brace, twoHands, strafe }) : 0,
 		intoMelee,
 		outOfMelee,
-		reachAdjacent: adjacent,
+		// Next to the attacker, not merely within the weapon's Reach (p304; F-062).
+		reachAdjacent: nextTo,
 		strength,
 		aim,
 		// A Brace's +1 counts only against a target in its 90° cone (p356).
