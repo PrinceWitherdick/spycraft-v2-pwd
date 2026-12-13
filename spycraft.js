@@ -249,7 +249,7 @@ import { ContactModel, SubplotModel } from "./module/data-models/dossier.js";
 import { StrategyModel } from "./module/data-models/strategy.js";
 import { callContact, registerContacts } from "./module/actions/contacts.js";
 import { migrateDossiers } from "./module/actions/dossier.js";
-import { linkAgentTokens } from "./module/actions/link-agents.js";
+import { linkAgentTokens, sightAgentTokens } from "./module/actions/link-agents.js";
 import {
 	AmmunitionModel,
 	ArmorModel,
@@ -765,7 +765,10 @@ Hooks.once("ready", () => syncRules());
 // NPCs' class ability qualities read the classes compendium's written abilities (module/actions/class-abilities.js).
 Hooks.once("ready", () => loadClassAbilities());
 // Agents from before their tokens were linked by default get linked once (module/actions/link-agents.js).
-Hooks.once("ready", () => linkAgentTokens());
+Hooks.once("ready", async () => {
+	await linkAgentTokens();
+	await sightAgentTokens();
+});
 // This browser's agent sheet style, then the sheets open when the page last unloaded, so agents reopen in that style.
 Hooks.once("ready", async () => {
 	await applyAgentSheetStyle();

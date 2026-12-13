@@ -1195,6 +1195,18 @@ export function coverStruck(roll) {
 }
 
 /**
+ * Whether a hit on a target's cover may land on a person standing in it (p347): personal cover is someone between the
+ * shooter and the target, such as a hostage, so with only scenery there (a wall) the cover is the scenery alone, and a
+ * selected token can't take the hit for it. A card from before the parts were kept doesn't know, and leaves it open.
+ * @param {{personal: number, scenery: number}|null|undefined} parts The cover's parts, in quarters.
+ * @returns {boolean}
+ */
+export function holdsPersonalCover(parts) {
+	if (!parts) return true;
+	return (Number(parts.personal) || 0) > 0;
+}
+
+/**
  * The "unaware of any enemy" choice an attack from hiding offers (p344; M142): an attacker hidden from a target within
  * their Reach has them flanked, and a target who doesn't know any enemy is present is vulnerable for that attack too.
  * Whether the target knows is the GC's call; the box starts ticked when no started combat holds the target, since a

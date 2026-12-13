@@ -339,6 +339,33 @@ describe("m142-combat", () => {
 		await waitFor(() => flagOf(game.messages.get(card.id), "damage").applied.length === 1, { message: "the damage to reach the target" });
 	});
 
+	it("the selected attacker never becomes the cover, and a wall alone has no one in it to take the hit (p347; F-028)", async () => {
+		const attacker = await makeActor("npc", { ...linked, system: { category: "standard" } });
+		const target = await makeActor("agent", linked);
+		await viewScene([{ actor: attacker, x: 2, y: 2, disposition: HOSTILE }, { actor: target, x: 6, y: 2 }]);
+		await tokensDrawn(attacker, target);
+		// The GC acts with the attacker, so it's the token selected.
+		tokenOf(attacker).control({ releaseOthers: true });
+		const vitality = attacker.system.vitality?.value;
+		const card = await postDamageCard(attacker, {
+			attacker: attacker.uuid, attackerName: attacker.name, target: target.uuid, targetName: target.name, formula: "6",
+			hits: [{ total: 6, boosted: false }], cover: { total: true, parts: { personal: 0, scenery: 4 } }
+		});
+		await rendered(card, (element) => element.querySelector("[data-damage-action=cover]"));
+		const count = game.messages.size;
+		// The wall's own save is asked for, with a bonus low enough that the hit gets through.
+		fillNext({ bonus: -50 });
+		await clickCard(card, "[data-damage-action=cover]");
+		await newMessage(count, (message) => message.content.includes(loc("spycraft.damage.coverTitle")), "the cover's report");
+		await waitFor(() => flagOf(game.messages.get(card.id), "damage").applied.length === 1, { message: "the damage to reach the target" });
+		const hurtAsCover = game.messages.contents.slice(count).some((message) => textOf(message).includes(loc("spycraft.damage.asCover", { name: target.name })));
+		expect(hurtAsCover, "no card hurts the attacker as the cover").toBe(false);
+		expect(attacker.system.vitality?.value, "the attacker is untouched").toBe(vitality);
+		expect(attacker.statuses.has("dead"), "and alive").toBe(false);
+		const applied = flagOf(game.messages.get(card.id), "damage").applied.map((entry) => entry.uuid);
+		expect(applied, "the damage went to the target").toContain(target.uuid);
+	});
+
 	it("acid on a threat hits carried items for the attacker's dice, and they save each round it lingers (p335)", async () => {
 		const attacker = await makeActor("agent", { ...linked, system: { actionDice: { value: 3 } } });
 		const target = await makeActor("agent", linked);

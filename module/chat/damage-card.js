@@ -8,7 +8,7 @@ import { closeDrAgainst } from "../actions/style-moves.js";
 import { weaponDrAgainst } from "../rules/guarding.js";
 import { afterHit, spreadByTouch } from "../actions/hazards.js";
 import { t, warn } from "../i18n.js";
-import { COVER_STRUCK, coverStruck, footprintsOverlap, injuryPrice } from "../rules/combat.js";
+import { COVER_STRUCK, coverStruck, footprintsOverlap, holdsPersonalCover, injuryPrice } from "../rules/combat.js";
 import { actorToken } from "../actions/scene.js";
 import { footprint } from "../actions/attack/situation.js";
 import { DAMAGE_KINDS, damageSaveDc, itemSaveBonus, parseDamage, sneakTaken } from "../rules/damage.js";
@@ -408,8 +408,9 @@ async function hitAimedItem(message) {
 /**
  * A hit that lands on the target's cover (p347): the cover makes a Damage
  * save against each shot, as an item does (p224), and only the shots that
- * get through reach the target. A selected token is the cover instead, such
- * as a hostage: they take the damage themselves, saving with their Con
+ * get through reach the target. A selected token other than the target and the
+ * attacker is the personal cover, such as a hostage, where the cover has a personal part:
+ * they take the damage themselves, saving with their Con
  * score if special, their Damage save if standard. With personal and scenery
  * cover both there, a d6 says which the hit struck, or both, the scenery
  * first (coverStruck; M142). GM only.
@@ -419,7 +420,13 @@ async function applyThroughCover(message) {
 	const state = damageState(message);
 	const target = cardTarget(state);
 	if (!state?.cover || !target) return warn("spycraft.damage.noTargets");
-	const shield = canvas.tokens?.controlled.find((token) => token.actor && token.actor !== target)?.actor ?? null;
+	// The shield is someone in the way: never the target, nor the attacker the GC has selected to act with, and only
+	// where the cover has a personal part at all (a wall is scenery alone; F-028).
+	const attacker = state.attacker ? fromUuidSync(state.attacker) : null;
+	const inTheWay = (actor) => actor && actor !== target && actor !== attacker && actor.uuid !== state.attacker;
+	const shield = holdsPersonalCover(state.cover.parts)
+		? canvas.tokens?.controlled.find((token) => inTheWay(token.actor))?.actor ?? null
+		: null;
 	const lines = [];
 	const rolls = [];
 	// Which of stacked cover the hit struck (p347).

@@ -87,6 +87,8 @@ export const SETTINGS = Object.freeze({
 	testMacrosSeeded: "testMacrosSeeded",
 	// Set once the world's agents have had their tokens linked (module/actions/link-agents.js).
 	agentsLinked: "agentsLinked",
+	// Set once the world's agents' tokens have been given sight and Friendly (module/actions/link-agents.js).
+	agentsSighted: "agentsSighted",
 	// Version 1's record of the weapon animations added to Automated Animations' menus: its number. Read once to build
 	// animationEntries below (module/rules/animation-preset.js installedPreset).
 	animationPreset: "animationPreset",
@@ -320,6 +322,7 @@ export function registerSettings() {
 	game.settings.register(SYSTEM_ID, SETTINGS.newAgentMacroSeeded, { scope: "world", config: false, type: Boolean, default: false });
 	game.settings.register(SYSTEM_ID, SETTINGS.testMacrosSeeded, { scope: "world", config: false, type: Array, default: [] });
 	game.settings.register(SYSTEM_ID, SETTINGS.agentsLinked, { scope: "world", config: false, type: Boolean, default: false });
+	game.settings.register(SYSTEM_ID, SETTINGS.agentsSighted, { scope: "world", config: false, type: Boolean, default: false });
 	game.settings.register(SYSTEM_ID, SETTINGS.animationPreset, { scope: "world", config: false, type: Number, default: 0 });
 	game.settings.register(SYSTEM_ID, SETTINGS.animationEntries, { scope: "world", config: false, type: Object, default: {} });
 	game.settings.register(SYSTEM_ID, SETTINGS.animateOn, {

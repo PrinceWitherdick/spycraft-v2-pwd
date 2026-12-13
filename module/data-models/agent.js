@@ -343,7 +343,10 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 
 	/**
 	 * A player character's token is linked to it, so the sheet, the token and its combatant are one
-	 * character: Initiative rolled from the sheet reaches the combatant, and damage to the token the sheet. A new agent's
+	 * character: Initiative rolled from the sheet reaches the combatant, and damage to the token the sheet. Its token sees
+	 * and stands on the players' side, as core gives its own "character" type, which an agent isn't: without sight a
+	 * player sees a black map on a scene with token vision, and a Hostile agent counts Hostile NPCs as its teammates
+	 * (flanking). An explicit choice in the data is kept. A new agent's
 	 * $100,000 starting Net Worth falls with the GC's Net Worth scale, as every Net Worth value does (p442; M125), and so
 	 * does a compendium agent's (the premades, built unscaled) that still holds it; one made with its own Net Worth
 	 * keeps it.
@@ -352,6 +355,10 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 	async _preCreate(data, options, user) {
 		if ((await super._preCreate(data, options, user)) === false) return false;
 		if (data.prototypeToken?.actorLink === undefined) this.parent.updateSource({ "prototypeToken.actorLink": true });
+		if (data.prototypeToken?.sight?.enabled === undefined) this.parent.updateSource({ "prototypeToken.sight.enabled": true });
+		if (data.prototypeToken?.disposition === undefined) {
+			this.parent.updateSource({ "prototypeToken.disposition": CONST.TOKEN_DISPOSITIONS.FRIENDLY });
+		}
 		const scale = Number(safeSetting(SETTINGS.netWorthScale, 1)) || 1;
 		const stored = data.system?.netWorth;
 		const unscaledImport = Boolean(data._stats?.compendiumSource) && Number(stored) === STARTING_NET_WORTH;

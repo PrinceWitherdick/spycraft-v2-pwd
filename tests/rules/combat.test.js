@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { COVER_STRUCK, canSplit, coverStruck, unawareChoice } from "../../module/rules/combat.js";
+import { COVER_STRUCK, canSplit, coverStruck, holdsPersonalCover, unawareChoice } from "../../module/rules/combat.js";
 import {
 	ACTIONS,
 	ATTACK_ACTIONS,
@@ -807,5 +807,19 @@ describe("an attack from hiding on an unaware target (p344; M142)", () => {
 		expect(unawareChoice({ hidden: true, withinReach: true, fighting: true })).toEqual({ shown: true, ticked: false });
 		expect(unawareChoice({ hidden: false, withinReach: true })).toEqual({ shown: false, ticked: false });
 		expect(unawareChoice({ hidden: true, withinReach: false })).toEqual({ shown: false, ticked: false });
+	});
+});
+
+describe("holdsPersonalCover (p347; F-028)", () => {
+	it("a wall alone has no one in it to take the hit", () => {
+		expect(holdsPersonalCover({ personal: 0, scenery: 4 })).toBe(false);
+	});
+	it("a hostage, alone or with scenery, can", () => {
+		expect(holdsPersonalCover({ personal: 2, scenery: 0 })).toBe(true);
+		expect(holdsPersonalCover({ personal: 2, scenery: 2 })).toBe(true);
+	});
+	it("an older card with no parts leaves it open", () => {
+		expect(holdsPersonalCover(undefined)).toBe(true);
+		expect(holdsPersonalCover(null)).toBe(true);
 	});
 });
