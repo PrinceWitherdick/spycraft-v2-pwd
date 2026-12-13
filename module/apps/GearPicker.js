@@ -38,7 +38,8 @@ export async function gearPickerCatalog() {
 			tab: pickerTab(entry.type, entry.system?.category),
 			nameKind: kindFromName(entry.name) ?? ""
 		}))
-		.sort((a, b) => compareText(a.name, b.name));
+		// A name's rows by Caliber, as a resource's are (F-057).
+		.sort((a, b) => compareText(a.name, b.name) || (Number(a.caliber) || 0) - (Number(b.caliber) || 0));
 }
 
 /**
@@ -244,7 +245,9 @@ export class GearPicker extends HandlebarsApplicationMixin(ApplicationV2) {
 	#rowContext(entry, state, hidden) {
 		const { row } = entry;
 		// With every entry showing, one that wouldn't fit says so.
-		const flags = state.fits || state.held ? row.flags : [...row.flags, { label: t("spycraft.gearPicker.noRoom"), mod: "bad" }];
+		// Its badge says why: no room, or above the Caliber or the Tools (F-057).
+		const why = { aboveCaliber: "spycraft.gearPicker.aboveCaliber", aboveTools: "spycraft.gearPicker.aboveTools", phaseOver: "spycraft.gearPicker.phaseOver" }[state.reason];
+		const flags = state.fits || state.held ? row.flags : [...row.flags, { label: t(why ?? "spycraft.gearPicker.noRoom"), mod: "bad" }];
 		return {
 			uuid: entry.uuid,
 			title: row.title,

@@ -250,6 +250,34 @@ describe("m127-intel-phase", () => {
 		expect(held(), "putting one back leaves the other").toHaveLength(1);
 	});
 
+	// F-057: a resource's rows, one per Caliber, come in Caliber order, and only the one held reads as held; one above the
+	// mission's Caliber says so rather than "No room".
+	it("a held resource reads as held at its own Caliber alone (F-057)", async () => {
+		await setIntelPhase(true);
+		const catalog = await gearPickerCatalog();
+		const rows = catalog.filter((row) => row.name === "Smuggling" && Number.isFinite(Number(row.caliber)));
+		expect(rows.length, "a row per Caliber").toBeGreaterThan(2);
+		expect(rows.map((row) => Number(row.caliber)), "in Caliber order").toEqual(rows.map((row) => Number(row.caliber)).sort((a, b) => a - b));
+		let agent = null;
+		for (const { name } of game.packs.get(`${game.system.id}.agents`).index) {
+			agent = await premadeAgent(name);
+			if (missionPickState(agent).stateOf(rows[0]).fits) break;
+			agent = null;
+		}
+		expect(agent, "an agent with a Resource pick").toBeTruthy();
+		// With room left, a row above the mission's Caliber says that's why.
+		const above = rows.find((row) => Number(row.caliber) > agent.system.loadout.missionCaliber);
+		if (above) expect(missionPickState(agent).stateOf(above).reason, "above the mission's Caliber").toBe("aboveCaliber");
+		await chooseMissionGear(agent, rows[0], { source: "mission", itemId: "", pressed: false });
+		const state = missionPickState(agent);
+		expect(state.stateOf(rows[0]).held, "the row taken").toBe(true);
+		for (const row of rows.slice(1)) {
+			const other = state.stateOf(row);
+			expect(other.held, `Caliber ${row.caliber} not held`).toBe(false);
+			expect(other.buttons.some((button) => button.pressed), `Caliber ${row.caliber}'s buttons unpressed`).toBe(false);
+		}
+	});
+
 	it("three agents' picks from different categories buy one team pick from any of them, once a mission (p221)", async () => {
 		await setIntelPhase(true);
 		const agents = [await makeActor("agent"), await makeActor("agent"), await makeActor("agent")];

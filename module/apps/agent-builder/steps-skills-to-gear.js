@@ -4,7 +4,7 @@ import { formatList, signed, t } from "../../i18n.js";
 import { focusKindOrder } from "../../rules/focus-kinds.js";
 import { HEIGHT_WEIGHT, RANDOM_AGE, ageCategory, ageYears, contactMerges, openOriginTrees, originFeatChoices, originFeatTree } from "../../rules/creation.js";
 import { PERSONAL_SOURCES, possessionFit, possessionRoom } from "../../rules/gear.js";
-import { anotherButton, heldByKey, heldKey, pickButton } from "../../rules/gear-picker.js";
+import { anotherButton, heldByKey, heldFor, heldKey, pickButton } from "../../rules/gear-picker.js";
 import { SIZE_ORDER } from "../../rules/gear-codes.js";
 import { grantsToChoose } from "../../rules/grants.js";
 import { standingKey } from "../../rules/mission.js";
@@ -518,7 +518,7 @@ export function gearPickState(app) {
 		},
 		stateOf(entry) {
 			const room = roomOf(entry.nameKind, Boolean(entry.qualities?.includes("INJ")));
-			const item = heldItems.get(heldKey(entry.type, entry.name));
+			const item = heldFor(heldItems, entry);
 			return {
 				fits: entry.caliber <= room || (entry.vehicle && entry.caliber <= vehicleRoom),
 				held: Boolean(item),

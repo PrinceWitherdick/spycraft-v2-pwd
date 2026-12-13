@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { CATALOG_SOURCES } from "../../module/rules/catalog.js";
 import { CATEGORY_LETTERS } from "../../module/config.js";
 import { PICKED_TYPES } from "../../module/rules/gear.js";
-import { GEAR_PICKER_TABS, anotherButton, pickButton, pickerRowShown, pickerTab } from "../../module/rules/gear-picker.js";
+import { GEAR_PICKER_TABS, anotherButton, heldByKey, heldFor, pickButton, pickerRowShown, pickerTab } from "../../module/rules/gear-picker.js";
 
 const tabKeys = GEAR_PICKER_TABS.map((tab) => tab.key);
 
@@ -86,5 +86,24 @@ describe("which rows the gear picker shows", () => {
 
 	it("lets the search hide even what's held", () => {
 		expect(pickerRowShown(row, { fits: false, held: true }, { query: "rifle", fitsOnly: true })).toBe(false);
+	});
+});
+
+// F-057: a resource has a row per Caliber (p232), and only the row at the held item's Caliber reads as held.
+describe("heldFor", () => {
+	const item = (id, name, caliber) => ({ id, type: "gear", name, system: { caliber } });
+	const held = heldByKey([item("a", "Smuggling", 1), item("b", "Rope", undefined), item("c", "Smuggling", 3)]);
+	it("matches a row at the item's Caliber", () => {
+		expect(heldFor(held, { type: "gear", name: "Smuggling", caliber: 1 })?.id).toBe("a");
+		expect(heldFor(held, { type: "gear", name: "smuggling", caliber: 3 })?.id).toBe("c");
+	});
+	it("leaves the other Calibers' rows unheld", () => {
+		expect(heldFor(held, { type: "gear", name: "Smuggling", caliber: 2 })).toBeUndefined();
+		expect(heldFor(held, { type: "gear", name: "Smuggling", caliber: 5 })).toBeUndefined();
+	});
+	it("matches by name when there's no Caliber to go by", () => {
+		expect(heldFor(held, { type: "gear", name: "Rope", caliber: 1 })?.id).toBe("b");
+		expect(heldFor(held, { type: "gear", name: "Smuggling" })?.id).toBe("a");
+		expect(heldFor(held, { type: "weapon", name: "Smuggling", caliber: 1 })).toBeUndefined();
 	});
 });

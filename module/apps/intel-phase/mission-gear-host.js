@@ -5,7 +5,7 @@ import { CATEGORY_LETTERS } from "../../config.js";
 import { t, warn } from "../../i18n.js";
 import { takeTeamPick } from "../../actions/intel-phase.js";
 import { ownedCopy } from "../../actions/pick-items.js";
-import { anotherButton, heldByKey, heldKey, pickButton } from "../../rules/gear-picker.js";
+import { anotherButton, heldByKey, heldFor, pickButton } from "../../rules/gear-picker.js";
 import { missionPickFit, missionPicksHeld, pickRoom, sumUpRoom, teamPickPool } from "../../rules/intel-phase.js";
 import { toolLimit } from "../../rules/organizations.js";
 import { caliberNumeral } from "../../rules/wealth.js";
@@ -86,12 +86,14 @@ export function missionPickState(actor) {
 		: t(`spycraft.intelPhase.fit.${fit.reason}`, { caliber: caliberNumeral(caliberLimit(source)) })));
 	return {
 		stateOf(entry) {
-			const item = held.get(heldKey(entry.type, entry.name));
+			const item = heldFor(held, entry);
 			const mission = fitFor(entry, "mission");
 			const team = fitFor(entry, "team");
 			const button = (source, fit) => pickButton(source, sourceLabels[source], item, (pressed) => (pressed ? putBack : fitTooltip(source, fit)));
 			return {
 				fits: mission.fits || team.fits,
+				// Why it doesn't fit, for the row's badge (F-057).
+				reason: mission.fits || team.fits ? "" : mission.reason,
 				held: Boolean(item),
 				buttons: [
 					button("mission", mission),

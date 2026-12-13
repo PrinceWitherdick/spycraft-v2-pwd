@@ -9,11 +9,32 @@ import { isRowHidden, matchesSearch } from "./catalog.js";
 export const heldKey = (type, name) => `${type}|${String(name).toLowerCase()}`;
 
 /**
- * Held items by their heldKey, the first of each name kept.
+ * Held items by their heldKey, each name's in the order held.
  * @param {{type: string, name: string}[]} items
- * @returns {Map<string, object>}
+ * @returns {Map<string, object[]>}
  */
-export const heldByKey = (items) => new Map(items.map((item) => [heldKey(item.type, item.name), item]).reverse());
+export function heldByKey(items) {
+	const map = new Map();
+	for (const item of items) {
+		const key = heldKey(item.type, item.name);
+		map.set(key, [...(map.get(key) ?? []), item]);
+	}
+	return map;
+}
+
+/**
+ * The item held for a picker's entry (F-057): one of its name at the entry's Caliber, since a resource has a row per
+ * Caliber (p232); else, for an entry or items with no Caliber, the first of its name.
+ * @param {Map<string, object[]>} held heldByKey's.
+ * @param {{type: string, name: string, caliber?: number}} entry
+ * @returns {object|undefined}
+ */
+export function heldFor(held, entry) {
+	const items = held.get(heldKey(entry.type, entry.name)) ?? [];
+	const caliber = Number(entry.caliber);
+	if (!Number.isFinite(caliber)) return items[0];
+	return items.find((item) => Number(item.system?.caliber) === caliber) ?? items.find((item) => !Number.isFinite(Number(item.system?.caliber ?? NaN)));
+}
 
 /**
  * One of a picker row's buttons, for a source a pick can be held under. It's pressed when the item is held there.
