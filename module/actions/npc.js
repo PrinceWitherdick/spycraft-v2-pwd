@@ -3,9 +3,9 @@ import { ATTRIBUTES, ORIGIN_TYPES } from "../config.js";
 import { CALIBER_KEYS } from "../data-models/npc.js";
 import { t } from "../i18n.js";
 import { abilityKey, classAbilityLevels } from "../rules/classes.js";
-import { EQUIPMENT_KINDS, NPC_GRADES, defaultAttributes } from "../rules/npc.js";
+import { EQUIPMENT_KINDS, defaultAttributes } from "../rules/npc.js";
 import { naturalAttack } from "../rules/npc-qualities.js";
-import { parseStatBlock } from "../rules/stat-block.js";
+import { importedGrades, importedXpFit, parseStatBlock } from "../rules/stat-block.js";
 import { packId } from "../system-id.js";
 import { formDialog } from "./check.js";
 import { sourceFor } from "../rules/books.js";
@@ -84,7 +84,7 @@ export async function importStatBlock(actor) {
 		...(parsed.name ? { name: parsed.name } : {}),
 		system: {
 			category: parsed.category,
-			grades: Object.fromEntries(NPC_GRADES.map((key) => [key, parsed.grades[key] ?? (key === "wealth" ? 0 : current.grades[key])])),
+			grades: importedGrades(parsed.category, parsed.grades, current.grades),
 			attributes: Object.fromEntries(ATTRIBUTES.map((key) => [key, { base: parsed.attributes[key] ?? defaults[key] }])),
 			qualities: parsed.qualities,
 			skilled: parsed.skilled,
@@ -99,12 +99,36 @@ export async function importStatBlock(actor) {
 	const replaced = actor.items.filter((item) => item.type === "feat" || ORIGIN_TYPES.includes(item.type)).map((item) => item.id);
 	if (replaced.length) await actor.deleteEmbeddedDocuments("Item", replaced);
 	if (found.length) await actor.createEmbeddedDocuments("Item", found);
+	const xpOff = await fitImportedXp(actor, parsed.xp);
 
 	ui.notifications.info(t("spycraft.npc.imported", { name: actor.name }));
 	const list = (parts) => parts.join("; ");
 	if (parsed.unknown.length) ui.notifications.warn(t("spycraft.npc.importUnknown", { parts: list(parsed.unknown) }), { permanent: true });
 	if (parsed.review.length) ui.notifications.warn(t("spycraft.npc.importReview", { parts: list(parsed.review) }), { permanent: true });
 	if (missing.length) ui.notifications.warn(t("spycraft.npc.importMissing", { names: list(missing) }), { permanent: true });
+	if (xpOff) ui.notifications.warn(t("spycraft.npc.importXpOff", xpOff), { permanent: true });
+}
+
+/**
+ * Set the group setting and XP adjustment that bring the imported NPC's
+ * reward to its stat block's printed XP (p452, p457). A special NPC is never a
+ * group (p445).
+ * @param {Actor} actor
+ * @param {number|null} printed
+ * @returns {Promise<{printed: number, total: number}|null>} The two rewards, when no adjustment brings them together.
+ */
+async function fitImportedXp(actor, printed) {
+	if (printed === null || printed === undefined) return null;
+	const groups = actor.system.category === "special" ? [false] : [true, false];
+	const totals = new Map(groups.map((group) => [group, actor.clone({ system: { group, xpAdjustment: 0 } }).system.xp.total]));
+	const preferred = groups.includes(actor.system._source.group) ? actor.system._source.group : false;
+	const fit = importedXpFit(printed, totals, preferred);
+	if (fit) {
+		await actor.update({ system: { group: fit.group, xpAdjustment: fit.adjustment } });
+		return null;
+	}
+	await actor.update({ system: { ...(groups.length === 1 ? { group: false } : {}), xpAdjustment: 0 } });
+	return { printed, total: actor.system.xp.total };
 }
 
 /**

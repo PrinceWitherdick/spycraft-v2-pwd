@@ -282,7 +282,7 @@ describe("npc", () => {
 		}
 	});
 
-	for (const name of ["Thug", "Giant Brute", "Femme Fatale", "Werewolf", "Special Forces Trooper"]) {
+	for (const name of ["Thug", "Giant Brute", "Femme Fatale", "Werewolf", "Special Forces Trooper", "Hitman"]) {
 		it(`${name}'s stat block reads back into a blank NPC`, async () => {
 			const original = await importFromPack("npcs", name);
 			const source = await sheetOn(original, "build");
@@ -301,17 +301,21 @@ describe("npc", () => {
 			await waitFor(() => copy.items.size === original.items.filter((item) => ["feat", "talent", "specialty"].includes(item.type)).length,
 				{ message: "the feats and origins" });
 			expect(copy.system.category).toBe(original.system.category);
-			// A stat block lists only the grades the NPC's type counts (p445); the rest are left as they were.
+			// A stat block lists only the grades the NPC's type counts (p445); the rest go to the lowest grade, as the pack stores them (F-041).
 			const counted = (actor) => Object.fromEntries(countedGrades(actor.system.category).map((key) => [key, actor.system.grades[key]]));
 			expect(counted(copy)).toEqual(counted(original));
+			expect(copy.system._source.grades, "every grade, the uncounted ones too").toEqual(original.system._source.grades);
 			const entries = (actor) => actor.system.qualities.map(({ key, rank, choice }) => `${key}/${rank}/${choice}`).sort();
 			expect(entries(copy)).toEqual(entries(original));
 			const skilled = (actor) => actor.system.skilled.map(({ skill, grade, focus }) => `${skill}/${grade}/${focus}`).sort();
 			expect(skilled(copy)).toEqual(skilled(original));
 			const names = (actor) => actor.items.map((item) => item.name).sort();
 			expect(names(copy)).toEqual(names(original));
-			// The GC's adjustment isn't in a stat block, so the XP differs by it.
-			expect(copy.system.xp.total + (original.system.xpAdjustment ?? 0)).toBe(original.system.xp.total);
+			// The block prints the XP, so the import sets the group and the GC's adjustment that bring it back (F-041).
+			expect(copy.system.xp.total, "the printed XP").toBe(original.system.xp.total);
+			expect(copy.system.xp.mission, "the mission's XP").toBe(original.system.xp.mission);
+			expect(copy.system.xpAdjustment, "the adjustment").toBe(original.system.xpAdjustment);
+			if (original.system.category === "special") expect(copy.system._source.group, "a special NPC isn't a group").toBe(false);
 			expect(npcStatBlock(copy).trim().length, "the copy's stat block").toBeGreaterThan(0);
 		});
 	}

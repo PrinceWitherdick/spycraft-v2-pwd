@@ -3,6 +3,8 @@ import {
 	camelKey,
 	formatQuality,
 	formatStatBlock,
+	importedGrades,
+	importedXpFit,
 	parseEquipment,
 	parseQualities,
 	parseSkills,
@@ -153,5 +155,38 @@ describe("writing stat blocks", () => {
 			+ "Competence: IV; Skills: Athletics VI, Science (Engineering) III; Wealth: II; Weapons: 1 × Caliber II; "
 			+ "Gear: 2 × Caliber I; Vehicle: None; Qualities: tough (1 save).");
 		expect(parseStatBlock(text).grades).toEqual(parsed.grades);
+	});
+});
+
+describe("importedGrades (p445, p447; F-041)", () => {
+	const current = { initiative: 5, attack: 5, defense: 5, resilience: 5, damageSave: 5, vitality: 5, competence: 5, wealth: 3 };
+	it("sets a special NPC's Damage Save, which its block leaves out, to the lowest grade", () => {
+		const printed = { initiative: 4, attack: 8, defense: 4, resilience: 4, vitality: 4, competence: 7, wealth: 7 };
+		expect(importedGrades("special", printed, current)).toEqual({ ...printed, damageSave: 1 });
+	});
+	it("sets an animal's vitality and Competence to the lowest grade", () => {
+		const grades = importedGrades("animal", { initiative: 6, attack: 6, defense: 6, resilience: 6, damageSave: 6 }, current);
+		expect(grades).toMatchObject({ vitality: 1, competence: 1, wealth: 0, damageSave: 6 });
+	});
+	it("keeps a counted grade the block leaves out, and Wealth at None", () => {
+		const grades = importedGrades("standard", { attack: 7 }, current);
+		expect(grades).toMatchObject({ attack: 7, initiative: 5, damageSave: 5, vitality: 1, wealth: 0 });
+	});
+});
+
+describe("importedXpFit (p452, p457; F-041)", () => {
+	it("finds the GC's adjustment that brings the reward to the printed XP", () => {
+		expect(importedXpFit(75, new Map([[false, 76]]), false)).toEqual({ group: false, adjustment: -1 });
+	});
+	it("takes the group setting that matches, the NPC's own first", () => {
+		const totals = new Map([[true, 40], [false, 42]]);
+		expect(importedXpFit(42, totals, true)).toEqual({ group: false, adjustment: 0 });
+		expect(importedXpFit(41, totals, true)).toEqual({ group: true, adjustment: 1 });
+		expect(importedXpFit(41, totals, false)).toEqual({ group: false, adjustment: -1 });
+	});
+	it("goes no further than ±10, and needs a printed XP", () => {
+		expect(importedXpFit(90, new Map([[false, 79]]), false)).toBeNull();
+		expect(importedXpFit(89, new Map([[false, 79]]), false)).toEqual({ group: false, adjustment: 10 });
+		expect(importedXpFit(null, new Map([[false, 79]]), false)).toBeNull();
 	});
 });

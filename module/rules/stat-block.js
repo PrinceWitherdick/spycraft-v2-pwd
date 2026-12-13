@@ -12,9 +12,9 @@
  */
 
 import { ATTRIBUTES, SKILLS } from "../config.js";
-import { EQUIPMENT_KINDS, NPC_CATEGORIES, countedGrades } from "./npc.js";
+import { EQUIPMENT_KINDS, NPC_CATEGORIES, NPC_GRADES, XP_ADJUSTMENT_LIMIT, countedGrades } from "./npc.js";
 import { NATURAL_ATTACKS, NPC_QUALITIES, RESOLVE_STEP, SEEK_TARGETS, TERRAINS, entryRank, extendedTrainingRank } from "./npc-qualities.js";
-import { gradeNumeral, numeralGrade } from "./npc-tables.js";
+import { MIN_GRADE, gradeNumeral, numeralGrade } from "./npc-tables.js";
 import { DAMAGE_KINDS } from "./damage.js";
 import { SIZES, SIZE_ORDER, splitOutside } from "./gear-codes.js";
 
@@ -342,6 +342,50 @@ export function parseStatBlock(text) {
 function formatEquipment(counts) {
 	const parts = (counts ?? []).map((count, index) => (count ? `${count} × Caliber ${gradeNumeral(index + 1)}` : "")).filter(Boolean);
 	return parts.length ? parts.reverse().join(", ") : "None";
+}
+
+/**
+ * The grades an imported stat block sets: those it prints, those of its
+ * category it leaves out at their old values (Wealth at None), and those its
+ * category doesn't have at the lowest grade, as the compendium's NPCs store
+ * them (a special NPC has no Damage Save, standard NPCs and animals no
+ * vitality, animals no Competence; p445, p447).
+ * @param {"standard"|"special"|"animal"} category
+ * @param {Record<string, number>} printed The grades the block prints.
+ * @param {Record<string, number>} current The NPC's grades before.
+ * @returns {Record<string, number>}
+ */
+export function importedGrades(category, printed, current) {
+	const counted = new Set(countedGrades(category));
+	return Object.fromEntries(NPC_GRADES.map((key) => {
+		if (printed[key] !== undefined) return [key, printed[key]];
+		if (key === "wealth") return [key, 0];
+		return [key, counted.has(key) ? current?.[key] ?? MIN_GRADE : MIN_GRADE];
+	}));
+}
+
+/**
+ * The group setting and XP adjustment that bring an imported NPC's reward to
+ * the XP its stat block prints (p452, p457), so a copied block reads back as
+ * the same NPC. A block doesn't say whether the type comes as a group, so the
+ * one that matches is taken, the NPC's own setting first; a special NPC is
+ * one person, never a group (p445). The rest of the gap is the GC's nudge,
+ * which goes no further than ±10.
+ * @param {number|null} printed       The block's XP, or null when it prints none.
+ * @param {Map<boolean, number>} totals The NPC's reward with no adjustment, by group setting.
+ * @param {boolean} preferred         The group setting tried first.
+ * @returns {{group: boolean, adjustment: number}|null} Null when no setting comes within ±10.
+ */
+export function importedXpFit(printed, totals, preferred) {
+	if (printed === null || printed === undefined || !Number.isFinite(Number(printed))) return null;
+	const order = [preferred, !preferred].filter((group) => totals.has(group));
+	let best = null;
+	for (const group of order) {
+		const adjustment = Math.trunc(Number(printed)) - totals.get(group);
+		if (Math.abs(adjustment) > XP_ADJUSTMENT_LIMIT) continue;
+		if (!best || Math.abs(adjustment) < Math.abs(best.adjustment)) best = { group, adjustment };
+	}
+	return best;
 }
 
 /**
