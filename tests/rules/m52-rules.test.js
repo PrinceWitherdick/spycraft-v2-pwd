@@ -34,6 +34,13 @@ describe("gear fit in the loadout (Tables 4.60, 4.62, 4.80)", () => {
 		expect(keys(deriveLoadout({ ...base, inventory: [rifle(), ammo] }))).toContain("spycraft.warnings.upgradeFit");
 	});
 
+	it("keeps a limited upgrades weapon's rail, optic and underbarrel to what it came with (LUG, This Is My Rifle p4; F-063)", () => {
+		const limited = rifle({ qualityList: [{ code: "LUG", param: "" }] });
+		expect(keys(deriveLoadout({ ...base, inventory: [limited, upgrade("scope", { location: "optics" })] }))).toContain("spycraft.warnings.upgradeLimited");
+		expect(keys(deriveLoadout({ ...base, inventory: [limited, upgrade("scope", { location: "optics", includedWith: "rifle" })] }))).not.toContain("spycraft.warnings.upgradeLimited");
+		expect(keys(deriveLoadout({ ...base, inventory: [limited, upgrade("sling")] }))).not.toContain("spycraft.warnings.upgradeLimited");
+	});
+
 	it("bars weapon upgrades from launchers (p317)", () => {
 		const launcher = rifle({ weaponCategory: "rocketLauncher", locations: null });
 		expect(keys(deriveLoadout({ ...base, inventory: [launcher, upgrade("scope")] }))).toContain("spycraft.warnings.upgradeBarred");

@@ -794,7 +794,7 @@
           "bankedUnspent": "Points unspent.", "subplotRequired": "Subplot needed.", "secretWeaponSplit": "Mixed weapons.", "secretWeaponKind": "Wrong weapon.",
           "homeland": "Homeland focus.", "featContactMissing": "Contact missing.", "originContactsOver": "Too many contacts.", "featChoice": "Choice needed.",
           "featRefused": { "repeated": "Feat repeated.", "tooMany": "Feat at its limit." },
-          "featRepeated": "Feat repeated.", "burned": "Burned.", "restrictedOptions": "Not allowed.", "upgradeQuality": "Missing quality.", "upgradeBarred": "Upgrade barred.",
+          "featRepeated": "Feat repeated.", "burned": "Burned.", "restrictedOptions": "Not allowed.", "upgradeQuality": "Missing quality.", "upgradeBarred": "Upgrade barred.", "upgradeLimited": "No room for it.",
           "upgradeBarredQuality": "Upgrade barred.", "upgradeFit": "Upgrade doesn't fit.", "upgradeLocation": "Location full.", "favoredNotPossession": "Not a Possession.",
           "favoredCaliber": "Over Caliber.", "favoredRepeated": "Item repeated.", "signatureNotFavored": "Not Favored Gear.", "trademarkNotSignature": "Not Signature Gear.",
           "lieutenant": { "level": "Lieutenant limit.", "feats": "Lieutenant limit.", "contacts": "Lieutenant limit.", "subplots": "Lieutenant limit.", "gear": "Lieutenant limit." }
@@ -1907,6 +1907,7 @@
       "upgradeQuality": "{upgrade} needs a weapon with the {qualities} quality, which {weapon} hasn't got (Table 4.60).",
       "drained": "Drained of {levels} Career Level(s): the agent counts as Level {level} until a mission's end recovers them (p343). Feats forfeit with them: {feats}.",
       "upgradeBarred": "{upgrade} can't go on {weapon}: weapon upgrades never go on explosives or grenade, missile or rocket launchers (p317).",
+      "upgradeLimited": "{upgrade} can't go on {weapon}: its limited upgrades leave it no {location} location but for the upgrades it came with.",
       "upgradeBarredQuality": "{upgrade} can't go on a weapon with the {qualities} quality, which {weapon} has (Table 4.60).",
       "upgradeFit": "{upgrade} doesn't fit {weapon}: it's for {availableFor} (Tables 4.60, 4.62).",
       "upgradeLocation": "{weapon} has {used} upgrades in its {location} location, which takes {allowed} (Table 4.80).",

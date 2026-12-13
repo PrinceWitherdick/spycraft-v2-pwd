@@ -131,4 +131,16 @@ describe("m52", () => {
 		expect(owned(agent, "Machete").system.pick.source).toBe("request");
 		await waitFor(() => flagOf(game.messages.get(message.id), "pickItem")?.item, { message: "the card marked done" });
 	});
+
+	it("a limited upgrades rifle takes no optic but the ones it came with (LUG; F-063)", async () => {
+		const agent = await makeActor("agent");
+		const [rifle] = await giveItems(agent, "weapons", RIFLE);
+		await rifle.update({ "system.qualities": "LUG" });
+		const [scope] = await giveItems(agent, "upgrades", "Sight, telescopic (1.5×–4×)");
+		await scope.update({ "system.installedIn": rifle.id });
+		await waitFor(() => warningKeys(agent).includes("spycraft.warnings.upgradeLimited"), { message: "the optic refused" });
+		// One that came with the rifle (its UPG quality's) is its own.
+		await scope.update({ "system.includedWith": rifle.id });
+		await waitFor(() => !warningKeys(agent).includes("spycraft.warnings.upgradeLimited"), { message: "the rifle's own optic kept" });
+	});
 });

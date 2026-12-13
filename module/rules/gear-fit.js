@@ -272,6 +272,21 @@ export function upgradeBarred(category, upgrade, qualities = []) {
 	return NO_UPGRADE_CATEGORIES.includes(category) && !upgrade.detonator && Boolean(String(upgrade.availableFor ?? "").trim());
 }
 
+/** The locations a limited upgrades weapon has no room for (LUG, Bag Full of Guns: This Is My Rifle p4; F-063). */
+export const LIMITED_LOCATIONS = Object.freeze(["optics", "rail", "underbarrel"]);
+
+/**
+ * Whether a limited upgrades weapon refuses an upgrade (LUG; F-063): one that needs a rail, optic or underbarrel location,
+ * unless it came with the weapon (its UPG quality's).
+ * @param {{location?: string, includedWith?: string}} upgrade
+ * @param {{id?: string, qualityList?: {code: string}[]}} weapon
+ * @returns {boolean}
+ */
+export function limitedUpgradeBarred(upgrade, weapon) {
+	if (!(weapon?.qualityList ?? []).some((quality) => quality.code === "LUG")) return false;
+	return LIMITED_LOCATIONS.includes(upgrade?.location ?? "") && !(weapon.id && upgrade.includedWith === weapon.id);
+}
+
 /**
  * Whether an owned item may be tied to another of its owner's items (F-065): ammunition to a weapon its Available For
  * allows (Table 4.62, p322), and an upgrade to an item of its target (p214): a weapon upgrade to a weapon its Available
@@ -289,7 +304,7 @@ export function hostFits(item, host) {
 	if (item.type === "ammunition") return host.type === "weapon" && fitsWeapon();
 	if (item.type !== "upgrade") return true;
 	switch (item.target ?? "weapon") {
-		case "weapon": return host.type === "weapon" && !upgradeBarred(host.category ?? "", item, host.qualityList ?? []) && fitsWeapon();
+		case "weapon": return host.type === "weapon" && !upgradeBarred(host.category ?? "", item, host.qualityList ?? []) && !limitedUpgradeBarred(item, host) && fitsWeapon();
 		case "armor": return host.type === "armor" || (host.type === "upgrade" && host.target === "armor");
 		case "vehicle": return host.type === "vehicle";
 		default: return true;

@@ -2,7 +2,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
-	footprintSquares, hostFits, includedMatch, installTime, installedCost, locationsOverfilled, parseAvailableFor, parseIncludes,
+	footprintSquares, hostFits, includedMatch, limitedUpgradeBarred, installTime, installedCost, locationsOverfilled, parseAvailableFor, parseIncludes,
 	scaledDamage, scaledWeapon, upgradeBarred, upgradedWeight, weaponFit
 } from "../../module/rules/gear-fit.js";
 
@@ -221,5 +221,16 @@ describe("what an item may be tied to (F-065; Tables 4.60, 4.62, p214, p317, p32
 		expect(hostFits(armor, { type: "weapon", ...weapon("servicePistol") })).toBe(false);
 		expect(hostFits({ type: "upgrade", target: "vehicle" }, { type: "vehicle" })).toBe(true);
 		expect(hostFits({ type: "upgrade", target: "vehicle" }, { type: "armor" })).toBe(false);
+	});
+});
+
+describe("limited upgrades (LUG, This Is My Rifle p4; F-063)", () => {
+	it("refuse a rail, optic or underbarrel upgrade but for one the weapon came with", () => {
+		const weapon = { id: "w", qualityList: [{ code: "LUG" }] };
+		expect(limitedUpgradeBarred({ location: "rail" }, weapon)).toBe(true);
+		expect(limitedUpgradeBarred({ location: "rail", includedWith: "w" }, weapon)).toBe(false);
+		expect(limitedUpgradeBarred({ location: "barrel" }, weapon)).toBe(false);
+		expect(limitedUpgradeBarred({ location: "rail" }, { id: "w", qualityList: [] })).toBe(false);
+		expect(hostFits({ type: "upgrade", target: "weapon", availableFor: "any firearm", location: "optics" }, { type: "weapon", ...weapon, category: "servicePistol" })).toBe(false);
 	});
 });

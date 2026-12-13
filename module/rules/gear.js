@@ -15,7 +15,7 @@ import { unbuckledDr } from "./grapple.js";
 import { toolLimit } from "./organizations.js";
 import { vehicleGearProblems } from "./vehicle-upgrades.js";
 import { WEALTH_STAT_MIN, personalVehicles, possessionPicks, raisedStat } from "./wealth.js";
-import { LARGE_SCALE_UPGRADES, installedCost, locationsOverfilled, upgradeBarred, weaponFit } from "./gear-fit.js";
+import { LARGE_SCALE_UPGRADES, installedCost, limitedUpgradeBarred, locationsOverfilled, upgradeBarred, weaponFit } from "./gear-fit.js";
 import { possessionKindOf } from "./requested-gear.js";
 
 /**
@@ -1427,6 +1427,11 @@ function installWarnings(inventory, byId, vehicleProblems, warning) {
 		const data = { upgrade: item.name ?? "", weapon: host.name ?? "" };
 		if (item.type === "upgrade" && upgradeBarred(host.weaponCategory, item, host.qualityList)) {
 			warning("spycraft.warnings.upgradeBarred", data);
+			continue;
+		}
+		// A limited upgrades weapon has no rail, optic or underbarrel location but for what came with it (LUG; F-063).
+		if (item.type === "upgrade" && limitedUpgradeBarred(item, host)) {
+			warning("spycraft.warnings.upgradeLimited", { ...data, location: item.location });
 			continue;
 		}
 		const fit = weaponFit(item.availableFor, fitWeapon(host));

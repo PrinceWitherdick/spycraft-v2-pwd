@@ -29,7 +29,7 @@ import {
 import { movementOf } from "../rules/vehicles.js";
 import { printedDollars, vehicleUpgradeTerms } from "../rules/vehicle-upgrades.js";
 import { LIMITED_SOURCES } from "../rules/gear.js";
-import { installTime, locationsOverfilled, upgradeBarred, weaponFit } from "../rules/gear-fit.js";
+import { installTime, limitedUpgradeBarred, locationsOverfilled, upgradeBarred, weaponFit } from "../rules/gear-fit.js";
 import { PERIOD_HOOK } from "../settings.js";
 import { registerGearPlay } from "../sheets/gear-play.js";
 import { chooseItem, chooseOption, registerCheckSituation } from "./check.js";
@@ -512,6 +512,8 @@ function fitsOn(upgrade, item) {
 	if (item.type !== "weapon") return true;
 	const system = item.system;
 	if (upgradeBarred(system.category, { availableFor: upgrade.system.availableFor, detonator: Boolean(upgrade.system.detonator) })) return false;
+	// A limited upgrades weapon has no rail, optic or underbarrel location to take it (LUG; F-063).
+	if (limitedUpgradeBarred({ location: upgrade.system.location, includedWith: upgrade.system.includedWith }, { id: item.id, qualityList: system.qualityList })) return false;
 	const fit = weaponFit(upgrade.system.availableFor, {
 		name: item.name, category: system.category, subCategory: system.subCategory, qualityList: system.qualityList, hands: system.hands,
 		sizeCategory: system.sizeCategory, fireModes: system.fireModes, ammoOptions: system.ammoOptions, errorRange: system.errorRange
