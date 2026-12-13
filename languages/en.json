@@ -5444,6 +5444,7 @@
       "surpriseRound": "Surprise round",
       "surpriseShort": "Acts in the surprise round",
       "groupInitiative": "One Initiative check for {names}",
+      "dramaticDoubled": "Dramatic scene: an opponent's count is this result doubled, to no more than {most}",
       "groupInitiativeAll": "One Initiative check for every opponent",
       "groupInitiativeKinds": "One Initiative check for each kind of opponent",
       "dyingOutside": "{name} is dying outside a fight, and rolls at the end of each round.",

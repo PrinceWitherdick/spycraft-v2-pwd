@@ -12,7 +12,7 @@ import { cardOutcome } from "../../module/rules/check-card.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, expect, it, makeActor, renderSheet, sceneWithTokens, waitFor } from "./harness.js";
-import { cardElement, change, click, clickCard, closeGameControl, fight, fillNext, loc, makePlayer, newMessage, openGameControl, refusedWith, rendered, setSetting, setting, tokenOf, withDice } from "./helpers.js";
+import { cardElement, change, click, clickCard, closeGameControl, everyDie, fight, fillNext, loc, makePlayer, newMessage, openGameControl, refusedWith, rendered, setSetting, setting, tokenOf, withDice } from "./helpers.js";
 
 const { FRIENDLY, HOSTILE } = CONST.TOKEN_DISPOSITIONS;
 
@@ -159,6 +159,22 @@ describe("gc-dice", () => {
 		await endScene();
 		expect(setting("dramaticScene")).toBe(false);
 		await closeGameControl(panel);
+	});
+
+	it("an opponent's Initiative card in a dramatic scene says its count is doubled (p426; F-074)", async () => {
+		const agent = await makeActor("agent", { prototypeToken: { actorLink: true } });
+		const npc = await makeActor("npc", { name: "Smoke Opponent", prototypeToken: { actorLink: true } });
+		await sceneWithTokens([{ actor: agent, x: 2, y: 2, disposition: FRIENDLY }, { actor: npc, x: 6, y: 2, disposition: HOSTILE }]);
+		await setSetting("dramaticScene", true);
+		const combat = await fight([tokenOf(agent), tokenOf(npc)]);
+		const opponent = combat.combatants.find((combatant) => combatant.actorId === npc.id);
+		const before = game.messages.size;
+		await withDice(everyDie(10), () => combat.rollInitiative([opponent.id]));
+		const card = await newMessage(before, (message) => cardState(message)?.initiative?.combatant === opponent.id, "the Initiative card");
+		const result = cardOutcome(cardState(card)).result;
+		await waitFor(() => opponent.initiative === Math.min(50, result * 2), { message: `the count doubled from ${result}: ${opponent.initiative}` });
+		const said = loc("spycraft.combat.dramaticDoubled", { most: 50 });
+		expect((await rendered(card)).textContent, said).toContain(said);
 	});
 
 	it("every GC tool's button fits Game Control's Mission page on one line, its label centred on its icon", async () => {
