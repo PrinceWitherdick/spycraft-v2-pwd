@@ -135,9 +135,14 @@ describe("m60-closing", () => {
 		expect(quick.prompts.map((prompt) => [prompt.kind, prompt.side, prompt.dc, prompt.skill, prompt.attribute, prompt.modifier, prompt.error]))
 			.toEqual([["quick", "a", 15, "intimidate", "str", 2, 1]]);
 		await conflictAction("promptSet", { id: interrogation.id, prompt: quick.prompts[0].id, status: "pass" });
+		const count = game.messages.size;
 		await conflictAction("resolvePrompts", { id: interrogation.id });
 		const ended = await until(interrogation.id, (entry) => entry.status === "ended", "the interrogation to end");
 		expect(ended.winner, "the Predator cracked them").toBe("a");
+		// The check passed decides it, and the ending says so (F-069).
+		const ending = await waitFor(() => messagesSince(count).find((message) => message.content.includes(game.i18n.localize("spycraft.conflict.ended"))), { message: "the ending card" });
+		expect(ending.content).toContain(game.i18n.localize("spycraft.conflict.checkPassDecides"));
+		expect(ending.content).not.toContain(game.i18n.localize("spycraft.conflict.checkDecides"));
 		expect((await conflictAction("quickVersion", { id: interrogation.id, dc: 10 }))?.warning).toBe("spycraft.conflict.notNow");
 	}, SLOW);
 

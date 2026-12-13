@@ -7558,6 +7558,7 @@
         "extraction": "Extraction: the infiltrator gets out of the organization. Nobody wins: no covers are blown, nothing bars another try, and the Prey may trigger no events because of it."
       },
       "checkDecides": "A failed check decides it.",
+      "checkPassDecides": "A check passed decides it.",
       "greatEscape": "The Great Escape: the Prey won the round by 4 or more and gets away.",
       "conceded": "One side concedes.",
       "gcEnds": "The GC ends it.",
