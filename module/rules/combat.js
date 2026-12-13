@@ -777,6 +777,20 @@ export function shotsUsed({ action = "standardAttack", trick = "none", volleys =
 export const punishingSubdual = (strengthModifier, shots) => Math.max(0, 4 - strengthModifier) * Math.max(0, shots);
 
 /**
+ * A submersible weapon underwater (SUB, Bag Full of Guns: Red Heat p3; F-063): the underwater attack penalty halved,
+ * rounded down; any kind of attack allowed; submerged targets up to 5 range increments away (half increments below
+ * the depth in brackets, which the map doesn't hold); and no Autofire, Strafe or Burst.
+ */
+export const SUBMERSIBLE = Object.freeze({ increments: 5, barredActions: Object.freeze(["autofire", "strafe"]), barredTricks: Object.freeze(["burst"]) });
+
+/**
+ * The underwater attack penalty with a submersible weapon: halved, rounded down (SUB; F-063).
+ * @param {number} penalty underwaterPenalty's, 0 or below.
+ * @returns {number}
+ */
+export const submersiblePenalty = (penalty) => -Math.floor(Math.abs(penalty || 0) / 2);
+
+/**
  * Whether a target stands inside a minimum range weapon's arming distance (MIN, Bag Full of Guns: This Is My Gun p3;
  * F-063): its rounds arm only past the feet in brackets, so a closer target takes half damage, rounded down, at least 1.
  * An unknown distance isn't counted.

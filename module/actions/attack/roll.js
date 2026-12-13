@@ -49,7 +49,9 @@ import {
 	// A target attacked in each strafed square it stands in (p363; M150).
 	strafeSquares,
 	// Finesse's Dexterity or Strength to damage (p303).
-	attributeDamage
+	attributeDamage,
+	// A submersible weapon underwater (SUB; F-063).
+	SUBMERSIBLE
 } from "../../rules/combat.js";
 import { doublesDice } from "../../rules/classes.js";
 import { parseDamage } from "../../rules/damage.js";
@@ -64,7 +66,7 @@ import { aimArea } from "../area.js";
 import { activeCampaign, cqbRangeOf } from "../campaign.js";
 import { catchPhraseOffer, isPlayerOrSpecial } from "../campaign-play.js";
 import { rangeBand } from "../../rules/campaign-qualities.js";
-import { coverOptions, formDialog, naturalD20, num, steadyAttributeMod } from "../check.js";
+import { coverOptions, formDialog, naturalD20, num, steadyAttributeMod, underwaterOf } from "../check.js";
 import { guideRows } from "../check-dialog.js";
 import { CHEAP_SHOT_WEAKNESSES, UNDERWATER, attackBlock, conditionCosts } from "../../rules/conditions.js";
 import { hasCondition, hiddenFrom, removeStatuses } from "../conditions.js";
@@ -380,8 +382,11 @@ async function attackOffers(state) {
 	// A weapon that grapples only by a trick made with the Grapple action, any melee weapon's Clobber (p178; M90), starts
 	// that action with the trick picked.
 	const trickToGrapple = weapon && system.hands !== 1 && !grappleWith ? featTricks.find((rule) => trickActionsOf(rule).includes("grapple")) ?? null : null;
+	// A submersible weapon underwater can't Autofire, Strafe or Burst (SUB; F-063).
+	const submerged = Boolean(underwaterOf(actor)) && has("SUB");
 	const actions = fixedAction ? [fixedAction] : ATTACK_ACTIONS.filter((action) => {
 		if (!asAnimal(action)) return false;
+		if (submerged && SUBMERSIBLE.barredActions.includes(action)) return false;
 		if (action === "autofire") return modes.includes("F") && volleyLimit > 0;
 		// Trick Shot strafes with a hurled weapon (p185), and Steel Rain lays down fire with one (p184).
 		if (action === "strafe") return ((firearm && modes.includes("F")) || Boolean(earlyEffects("strafe").strafeMode)) && squareLimit > 0;
@@ -405,6 +410,7 @@ async function attackOffers(state) {
 	const standardEffects = earlyEffects("standardAttack");
 	const tricks = fixedAction ? [] : ATTACK_TRICKS.filter((trick) => {
 		if (trick !== "none" && !asAnimal(trick)) return false;
+		if (submerged && SUBMERSIBLE.barredTricks.includes(trick)) return false;
 		// Revolver Basics and Steel Rain let weapons without it fire a Burst (p184).
 		if (trick === "burst") return (modes.includes("B") || Boolean(standardEffects.burstMode)) && loaded >= shotsUsed({ trick, twoRound: hasQuality(system?.qualityList ?? [], "2RB") });
 		// Not a hurled weapon that bursts or explodes on contact (p356; M150): one with a blast.
@@ -748,7 +754,7 @@ async function attackChosen(state) {
 	// Underwater, only unarmed, melee and explosive attacks can be made without special gear (p351).
 	const standing = attackerStanding(actor);
 	const { underwater } = standing;
-	if (barredUnderwater(underwater, kind) && !game.user.isGM) return { result: warn("spycraft.attack.underwaterKind") };
+	if (barredUnderwater(underwater, kind, hasQuality(weapon?.system?.qualityList ?? [], "SUB")) && !game.user.isGM) return { result: warn("spycraft.attack.underwaterKind") };
 	// A Coup de Grace needs a helpless target within reach (p358).
 	// Curb Stomp may make it on a target who's only sprawled (p187).
 	if (action === "coupDeGrace" && (!target || !(coupDeGraceAllowed(target.actor) || coupOnSprawled(featTrick, target.actor) || coupOnPinned(actor, preset, target.actor)))) {
@@ -937,7 +943,9 @@ async function attackRuled(state) {
 
 	const strMod = actor.system.attributes.str.mod;
 	const campaign = activeCampaign();
-	const { increment, unloaded, limit: reachLimit, step } = weaponRange(system, category, { thrown, strMod, effects, load, mph });
+	const { increment, unloaded, limit: rangeLimit, step } = weaponRange(system, category, { thrown, strMod, effects, load, mph });
+	// Underwater, a submersible weapon reaches 5 range increments (SUB; F-063).
+	const reachLimit = underwater && has("SUB") ? Math.min(rangeLimit, SUBMERSIBLE.increments) : rangeLimit;
 	const incrementsTo = (distance) => (ranged && distance > 0 ? rangePenalty(distance, increment, step) : { penalty: 0, increments: 1 });
 	const reachRange = incrementsTo(feet);
 	// Past its maximum range a weapon can't be used effectively (p347): a player's attack is refused, and the GC, warned,

@@ -41,6 +41,7 @@ import {
 	parseRange,
 	punishingSubdual,
 	splashDamage,
+	submersiblePenalty,
 	rangePenalty,
 	recoilPenalty,
 	resolveAttack,
@@ -859,5 +860,10 @@ describe("Bag Full of Guns qualities (This Is My Gun p3, Dragon's Fury p3; F-063
 		expect(splashDamage(9, false)).toBe(4);
 		expect(splashDamage(9, true)).toBe(0);
 		expect(splashDamage(1, false)).toBe(0);
+	});
+	it("a submersible weapon halves the underwater penalty, rounded down (SUB)", () => {
+		expect(submersiblePenalty(-4)).toBe(-2);
+		expect(submersiblePenalty(-2)).toBe(-1);
+		expect(submersiblePenalty(0)).toBe(-0);
 	});
 });

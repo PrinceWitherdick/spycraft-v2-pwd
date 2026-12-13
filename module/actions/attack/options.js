@@ -13,8 +13,10 @@ import {
 	LOCK_ON_PENALTY,
 	// Shared with the targeting readout's estimate (module/actions/attack-estimate.js).
 	attackConditionPenalty,
+	submersiblePenalty,
 	targetAttackBonus
 } from "../../rules/combat.js";
+import { hasQuality } from "../../rules/gear-codes.js";
 import { visionRangePenalty } from "../../rules/npc-qualities.js";
 import { activeCampaign } from "../campaign.js";
 import { natureModifier } from "../campaign-play.js";
@@ -43,12 +45,13 @@ export const sightedRange = (actor, penalty) => visionRangePenalty(penalty, {
 
 /**
  * Whether an attack of this kind can't be made underwater without special gear: only unarmed, melee and explosive
- * attacks can (p351).
- * @param {boolean} underwater
+ * attacks can (p351). A submersible weapon is that gear (SUB; F-063).
+ * @param {boolean|number} underwater
  * @param {string} kind attackKind().
+ * @param {boolean} [submersible=false]
  * @returns {boolean}
  */
-export const barredUnderwater = (underwater, kind) => underwater && !UNDERWATER.kinds.includes(kind);
+export const barredUnderwater = (underwater, kind, submersible = false) => Boolean(underwater) && !submersible && !UNDERWATER.kinds.includes(kind);
 
 /**
  * @typedef {object} AttackerStanding
@@ -136,7 +139,8 @@ export function attackOptions(actor, {
 		// Underwater, unarmed attacks take no penalty; melee ones take 2 more error range, explosives 2 to set (p351).
 		// Tunnel Vision leaves stress's shaken numerals out (p82).
 		conditions: attackConditionPenalty((effects.steadyAttack ? steadyModifiers(actor.system.conditionEffects) : actor.system.conditionEffects) ?? {},
-			{ ranged, attribute, kind, underwater: standing.underwater }),
+			// A submersible weapon halves the underwater penalty (SUB; F-063).
+			{ ranged, attribute, kind, underwater: hasQuality(system?.qualityList ?? [], "SUB") ? submersiblePenalty(standing.underwater) : standing.underwater }),
 		size: standing.combat.sizeModifier,
 		// Subtle costs every attack 1 (p410). Black and white adds 2 against the other nature (p408).
 		campaign: standing.campaignAttack + (strafe ? 0 : natureModifier(actor, target)),
