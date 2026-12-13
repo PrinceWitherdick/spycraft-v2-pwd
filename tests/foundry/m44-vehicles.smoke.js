@@ -9,7 +9,8 @@ import { conflictAction, getConflict, readRoll, rollForSide, sideModifiers, side
 import { applyDamage } from "../../module/actions/damage.js";
 import { actorRules, useFeatAction } from "../../module/actions/feat-rules.js";
 import { cardState } from "../../module/chat/check-card.js";
-import { describe, expect, it, makeActor, stage, waitFor } from "./harness.js";
+import { answerDialog, describe, expect, it, makeActor, stage, waitFor } from "./harness.js";
+import { rollSkillCheck } from "../../module/actions/check.js";
 import { SLOW, cardWith, fillNext, loc, operatedFor, rollGcCheck, withDice } from "./helpers.js";
 
 /**
@@ -187,5 +188,20 @@ describe("m44 vehicles", () => {
 		await car.update({ "system.driver": agent.uuid });
 		fillNext({ acceleration: 1, turning: 0, top: 0 });
 		expect(await useFeatAction(agent, soup.ref)).toBe(false);
+	}, SLOW);
+
+	it("a Drive check for the car goes with its focus, and its card names the untrained penalty (F-046)", async () => {
+		// Trained in Drive, but focused on boats, not cars: untrained with the sedan (Table 4.71).
+		const agent = await makeActor("agent", { system: { skills: { drive: { bought: [4], focuses: ["Standard Watercraft"] } } } });
+		const car = await sedan(agent);
+		let focus = null;
+		answerDialog((_dialog, element) => {
+			focus = element.querySelector("select[name=focus]")?.value ?? null;
+		});
+		const count = game.messages.size;
+		await rollSkillCheck(agent, "drive");
+		const card = await waitFor(() => game.messages.contents.slice(count).find((message) => cardState(message)?.skill === "drive"), { message: "the Drive card" });
+		expect(focus, "not the boat focus").not.toBe("Standard Watercraft");
+		expect(card.content).toContain(`${car.name}: untrained`);
 	}, SLOW);
 });

@@ -1724,7 +1724,11 @@ async function checkOffers(state) {
 	const extraAttribute = preselect === UNTYPED && preselectAttribute && !config.attributes.includes(preselectAttribute) ? preselectAttribute : undefined;
 	const focuses = focusesOf(actor, skill);
 	// The focus the dialog starts on: the check's own if the character has it, else their first (Field of Expertise, p86; M98).
-	const focusChoice = focuses.includes(preselected?.focus) ? preselected.focus : (focuses[0] ?? NO_FOCUS);
+	// A driver's Maneuver check goes with their vehicle's focus, or none if they lack it (Table 4.71; F-046).
+	const { drivenFocus } = await import("./vehicle-qualities.js");
+	const vehicleFocus = drivenFocus(actor, skill);
+	const focusChoice = vehicleFocus ? (focuses.includes(vehicleFocus) ? vehicleFocus : NO_FOCUS)
+		: focuses.includes(preselected?.focus) ? preselected.focus : (focuses[0] ?? NO_FOCUS);
 	// Each forte by its focus and the part of it studied (p100); only one counts, so the dialog asks only whether one does.
 	const fortes = [...(data.fortes ?? [])].map((forte) => [forte.focus, forte.detail].filter(Boolean).join(": "));
 	const dice = rollerDice(actor);

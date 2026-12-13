@@ -3,7 +3,7 @@ import { t, warn } from "../i18n.js";
 import { sourceRules } from "../rules/feat-rules.js";
 import { hasQuality } from "../rules/gear-codes.js";
 import {
-	aboardCoverStep, aboardRules, jammingGrowth, jammingPower, maneuverErrorCost, openCover, untrainedDriver, untrainedManeuver, visibilityRules
+	VEHICLE_CATEGORIES, aboardCoverStep, aboardRules, jammingGrowth, jammingPower, maneuverErrorCost, openCover, untrainedDriver, untrainedManeuver, visibilityRules
 } from "../rules/vehicle-qualities.js";
 import { BOOST_MANEUVER_ERROR, raceTireTurning } from "../rules/vehicle-upgrades.js";
 import { FAMILIAR_FLAG, familiarWith, halvedPenalty } from "../rules/vehicle-feats.js";
@@ -274,6 +274,22 @@ export function aboardCoverOf(actor) {
 export function untrainedWith(actor, vehicle) {
 	const system = vehicle.system;
 	return untrainedDriver(maneuverCheck(system.vehicleType, system.qualityList ?? []), system.vehicleType, actor?.system?.skills, { focus: actor?.type === "agent" }) === true;
+}
+
+/**
+ * The Drive focus a driver's Maneuver check is made with: their vehicle's category's (Table 4.71, p291; F-046), so the
+ * check isn't headed with another focus they hold. Null when the actor drives nothing or the skill isn't the vehicle's
+ * Maneuver skill.
+ * @param {Actor} actor
+ * @param {string} skill
+ * @returns {string|null}
+ */
+export function drivenFocus(actor, skill) {
+	const aboard = vehicleAboard(actor);
+	if (!aboard?.driver) return null;
+	const system = aboard.vehicle.system;
+	if (maneuverCheck(system.vehicleType, system.qualityList ?? []).skill !== skill) return null;
+	return VEHICLE_CATEGORIES[system.vehicleType]?.focus ?? null;
 }
 
 /**
