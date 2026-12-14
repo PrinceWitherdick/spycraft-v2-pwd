@@ -3,12 +3,11 @@ import { cardState } from "../chat/check-card.js";
 import { t, warn } from "../i18n.js";
 import { cardOutcome } from "../rules/check-card.js";
 import { hasQuality } from "../rules/gear-codes.js";
-import { complexityOf } from "../rules/repair.js";
 import { modularConfigurations, modularName } from "../rules/weapons.js";
 import { registerGearPlay } from "../sheets/gear-play.js";
 import { packId } from "../system-id.js";
 import { chooseOption, rollSkillCheck } from "./check.js";
-import { currentThreatLevel } from "./threat-level.js";
+import { complexityParts } from "./repair.js";
 
 /**
  * Modular weapons (MOD, Bag Full of Guns: This Is My Gun p3, This Is My Rifle p4; F-063): rebuilt in the field without
@@ -43,12 +42,11 @@ async function reconfigure(weapon) {
 	const id = options.length === 1 ? options[0].value : await chooseOption({ title: weapon.name, label: t("spycraft.modular.to"), options });
 	if (!id) return null;
 	const configuration = await pack.getDocument(id);
-	const complexity = complexityOf(weapon.system.complexity, currentThreatLevel());
 	const time = switchTime(weapon);
 	const reason = t(time ? "spycraft.modular.reasonTime" : "spycraft.modular.reason", { item: weapon.name, configuration: modularName(configuration.name).configuration, time });
 	const card = await rollSkillCheck(actor, "mechanics", {
 		check: "modify",
-		parts: [{ ...(complexity.dc != null ? { dc: complexity.dc } : {}), error: complexity.error, reason }],
+		parts: [{ ...complexityParts(weapon.system.complexity), reason }],
 		cardExtra: { reconfigure: { item: weapon.uuid, to: configuration.uuid } }
 	});
 	if (!card) return null;

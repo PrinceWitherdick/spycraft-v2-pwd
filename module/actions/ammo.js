@@ -18,7 +18,7 @@ import {
 } from "../rules/ammo.js";
 import { bottomlessClip } from "../rules/campaign-qualities.js";
 import { hasQuality, parseQualities } from "../rules/gear-codes.js";
-import { hostFits } from "../rules/gear-fit.js";
+import { fitHost, hostFits } from "../rules/gear-fit.js";
 import { punishingSubdual } from "../rules/combat.js";
 import { incidentalCharge } from "../rules/readiness.js";
 import { SETTINGS, getSetting } from "../settings.js";
@@ -103,11 +103,7 @@ function includedName(actor, weapon) {
  */
 function looseFits(actor, ammunition, weapon) {
 	if (ammunition.type !== "ammunition" || (ammunition.system.weapon && actor.items.has(ammunition.system.weapon))) return false;
-	const system = weapon.system;
-	return hostFits({ type: "ammunition", availableFor: ammunition.system.availableFor }, {
-		type: "weapon", name: weapon.name, category: system.category, subCategory: system.subCategory, qualityList: system.qualityList, hands: system.hands,
-		sizeCategory: system.sizeCategory, fireModes: system.fireModes, ammoOptions: system.ammoOptions, errorRange: system.errorRange
-	});
+	return hostFits({ type: "ammunition", availableFor: ammunition.system.availableFor }, fitHost(weapon));
 }
 
 /**

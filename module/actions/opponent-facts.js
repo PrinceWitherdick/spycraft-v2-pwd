@@ -249,7 +249,7 @@ export async function markSnakeSpent(actor, uuid, spent) {
 	const kept = actor?.getFlag?.(SYSTEM_ID, FEINT_FLAG);
 	if (!Array.isArray(kept) || !uuid) return;
 	const after = withSnakeSpent(kept, uuid, spent);
-	if (!deepEquals({ kept }, { kept: after })) await actor.setFlag(SYSTEM_ID, FEINT_FLAG, after);
+	if (!deepEquals(kept, after)) await actor.setFlag(SYSTEM_ID, FEINT_FLAG, after);
 }
 
 /**

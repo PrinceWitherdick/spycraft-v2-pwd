@@ -152,7 +152,7 @@ export function ensureStore() {
 		});
 		for (const key of Object.keys(STORE_DEFAULTS)) {
 			const setting = game.settings.settings.get(`${SYSTEM_ID}.${key}`);
-			if (setting && !deepEquals({ value: legacyValue(key) }, { value: setting.default })) {
+			if (setting && !deepEquals(legacyValue(key), setting.default)) {
 				await game.settings.set(SYSTEM_ID, key, foundry.utils.deepClone(setting.default));
 			}
 		}

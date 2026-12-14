@@ -22,7 +22,7 @@ import { effectDue, effectDuration, effectStart, hasCoreExpiry } from "../foundr
 const expiryQueue = keyedQueue();
 
 /** Whether this client is the active GM. */
-const activeGM = () => Boolean(game.users?.activeGM?.isSelf);
+const activeGM = () => Boolean(game.user?.isActiveGM);
 
 /** Whether this client expires effects at turn starts: Foundry 13's active GM. */
 const expiresHere = () => !hasCoreExpiry() && activeGM();
@@ -46,8 +46,11 @@ function clockExpires(effect) {
  * @returns {Promise<void>}
  */
 function expireOn(actor, turn, only = () => true) {
+	const dueIds = () => actor.effects.filter((effect) => only(effect) && effectDue(effect, turn)).map((effect) => effect.id);
+	// Queued only when something is due, and looked at again in the queue in case an earlier job deleted it.
+	if (!dueIds().length) return Promise.resolve();
 	return expiryQueue(actor.uuid, async () => {
-		const due = actor.effects.filter((effect) => only(effect) && effectDue(effect, turn)).map((effect) => effect.id);
+		const due = dueIds();
 		if (due.length) await actor.deleteEmbeddedDocuments("ActiveEffect", due);
 	}).catch((error) => console.error(error));
 }
@@ -75,11 +78,10 @@ function fightActors(combat) {
 export async function expireAtTurnStart(combat, combatant, { round }) {
 	if (!expiresHere() || !combat?.started) return;
 	const turn = { combatId: combat.id, round, combatantId: combatant.id };
-	await Promise.all(fightActors(combat).map((actor) => {
-		// An effect whose start names no combatant ends at its bearer's count, as v14 has it.
-		const bearer = combat.combatants.find((entry) => entry.actor?.uuid === actor.uuid);
-		return expireOn(actor, { ...turn, bearerId: bearer?.id ?? null });
-	}));
+	// An effect whose start names no combatant ends at its bearer's count, as v14 has it.
+	const bearers = new Map();
+	for (const entry of combat.combatants) if (entry.actor && !bearers.has(entry.actor.uuid)) bearers.set(entry.actor.uuid, entry.id);
+	await Promise.all(fightActors(combat).map((actor) => expireOn(actor, { ...turn, bearerId: bearers.get(actor.uuid) ?? null })));
 }
 
 /**

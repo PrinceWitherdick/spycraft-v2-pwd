@@ -244,14 +244,6 @@ export function footprintAdjacent(target, other) {
 export const SPLASH = Object.freeze({ dc: 15 });
 
 /**
- * What a splash catches a character for (SPL; F-063): none on a made Reflex save, else half the damage, rounded down.
- * @param {number} damage The hit's damage.
- * @param {boolean} saved
- * @returns {number}
- */
-export const splashDamage = (damage, saved) => (saved ? 0 : Math.floor(Math.max(0, damage) / 2));
-
-/**
  * Table 5.15: Actions (p354–355). `group`: attack, initiative, movement or
  * trick. `time`: free, half, full or round. `shots`: shots used (per volley
  * or per square where noted). `modes`: the fire modes it takes. `error`:

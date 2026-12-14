@@ -3,8 +3,8 @@ import { appendControls, flagState, postNote } from "../chat/cards.js";
 import { CALIBERS, CATEGORY_LETTERS, MAX_CALIBER } from "../config.js";
 import { compareText, t, warn } from "../i18n.js";
 import { GC_GAINS } from "../rules/action-dice.js";
-import { DELIVERY_TIMES, caliberMoved, caliberRecord, pickPrice, scaledNetWorth } from "../rules/gear.js";
-import { standingKey } from "../rules/mission.js";
+import { DELIVERY_TIMES, caliberMoved, caliberRecord, pickPrice } from "../rules/gear.js";
+import { standingKey, standingValue } from "../rules/mission.js";
 import { canAffordPick, caliberNumeral } from "../rules/wealth.js";
 import { pickCatalog } from "../apps/pack-entries.js";
 import { SETTINGS, getSetting, setSetting } from "../settings.js";
@@ -184,6 +184,14 @@ async function swapper() {
 /* -------------------------------------------- */
 
 /**
+ * A pick's price in one currency, Net Worth at the campaign's scale (p442; F-060).
+ * @param {number} caliber
+ * @param {"reputation"|"netWorth"} key
+ * @returns {number}
+ */
+const pickCost = (caliber, key) => standingValue(key, pickPrice(caliber), activeCampaign().money);
+
+/**
  * Buy a gear pick with Reputation or Net Worth (Table 4.6, p223): no Request check and no dice, up to the mission's
  * Caliber (and a Faction's Tools), paid in full by this agent from what they have. It arrives in Table 4.5's time, and
  * the GC may deny it, which refunds the cost. The Caliber list ends with what only Reputation or Net Worth buys, which
@@ -196,13 +204,13 @@ export async function buyPickWithStanding(actor) {
 	const key = standingKey(actor.system.allegiance);
 	const have = actor.system[key];
 	const missionCaliber = getSetting(SETTINGS.missionCaliber);
-	const affordable = CALIBERS.filter((caliber) => caliber <= missionCaliber && canAffordPick(have, pickPrice(caliber, activeCampaign().money)[key]));
+	const affordable = CALIBERS.filter((caliber) => caliber <= missionCaliber && canAffordPick(have, pickCost(caliber, key)));
 	if (!affordable.length) {
-		warn("spycraft.standingPick.cantAfford", { name: actor.name, have: formatStanding(key, have), cost: formatStanding(key, pickPrice(MIN_CALIBER, activeCampaign().money)[key]) });
+		warn("spycraft.standingPick.cantAfford", { name: actor.name, have: formatStanding(key, have), cost: formatStanding(key, pickCost(MIN_CALIBER, key)) });
 		return null;
 	}
 	const form = await formDialog("field-pick", {
-		intro: t("spycraft.standingPick.intro", { have: formatStanding(key, have), netWorth: standingAmount("netWorth", pickPrice(1, activeCampaign().money).netWorth) }),
+		intro: t("spycraft.standingPick.intro", { have: formatStanding(key, have), netWorth: standingAmount("netWorth", pickCost(1, "netWorth")) }),
 		choice: {
 			name: "category",
 			label: t("spycraft.request.category"),
@@ -211,7 +219,7 @@ export async function buyPickWithStanding(actor) {
 		caliberLabel: t("spycraft.request.caliber"),
 		caliberHint: t("spycraft.standingPick.caliberHint"),
 		caliberOptions: [
-			...affordable.map((caliber) => ({ value: caliber, label: `${caliberNumeral(caliber)} (${formatStanding(key, pickPrice(caliber, activeCampaign().money)[key])})` })),
+			...affordable.map((caliber) => ({ value: caliber, label: `${caliberNumeral(caliber)} (${formatStanding(key, pickCost(caliber, key))})` })),
 			// What only Reputation or Net Worth buys, each at a cost of its own (p227).
 			{ value: STANDING_ONLY, label: t(`spycraft.standingItem.option.${key}`) }
 		],
@@ -223,7 +231,7 @@ export async function buyPickWithStanding(actor) {
 	if (form.caliber === STANDING_ONLY) return buyStandingItem(actor, { category, location: form.location });
 	const caliber = Math.clamp(Number(form.caliber) || MIN_CALIBER, MIN_CALIBER, missionCaliber);
 	if (!withinTools(actor, category, caliber)) return null;
-	const cost = pickPrice(caliber, activeCampaign().money)[key];
+	const cost = pickCost(caliber, key);
 	// One agent pays it all, in one currency (p223).
 	if (!canAffordPick(actor.system[key], cost)) {
 		warn("spycraft.standingPick.cantAfford", { name: actor.name, have: formatStanding(key, actor.system[key]), cost: formatStanding(key, cost) });
@@ -256,7 +264,7 @@ export async function buyStandingItem(actor, { category = "", location = "", uui
 	const listed = (await pickCatalog({ world: true, standing: true }))
 		.filter((entry) => !category || entry.category === category)
 		// A Net Worth cost falls with the GC's Net Worth scale, as every Net Worth value does (p442; F-060).
-		.map((entry) => ({ ...entry, cost: key === "netWorth" ? scaledNetWorth(entry.standingCost?.[key] ?? 0, activeCampaign().money) : entry.standingCost?.[key] ?? 0 }))
+		.map((entry) => ({ ...entry, cost: standingValue(key, { reputation: 0, netWorth: 0, ...entry.standingCost }, activeCampaign().money) }))
 		.filter((entry) => entry.cost > 0)
 		.sort((a, b) => a.cost - b.cost || compareText(a.name, b.name));
 	if (!listed.length) {

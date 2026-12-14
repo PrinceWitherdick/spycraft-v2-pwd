@@ -60,7 +60,7 @@ export async function sightAgentTokens() {
 		})));
 	}
 	for (const scene of game.scenes) {
-		const tokens = scene.tokens.filter((token) => token.actor?.type === "agent" && untouched(token));
+		const tokens = scene.tokens.filter((token) => untouched(token) && token.baseActor?.type === "agent");
 		if (tokens.length) await scene.updateEmbeddedDocuments("Token", tokens.map((token) => ({ _id: token.id, ...fix })));
 	}
 	await setSetting(SETTINGS.agentsSighted, true);

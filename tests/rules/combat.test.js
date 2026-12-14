@@ -40,7 +40,6 @@ import {
 	maxVolleys,
 	parseRange,
 	punishingSubdual,
-	splashDamage,
 	submersiblePenalty,
 	rangePenalty,
 	recoilPenalty,
@@ -857,9 +856,6 @@ describe("Bag Full of Guns qualities (This Is My Gun p3, Dragon's Fury p3; F-063
 		expect(footprintAdjacent(target, { x: 7, y: 5, w: 1, h: 1 }), "two squares off").toBe(false);
 		expect(footprintAdjacent(target, target), "the target's own square").toBe(false);
 		expect(footprintAdjacent({ x: 5, y: 5, w: 2, h: 2 }, { x: 7, y: 6, w: 1, h: 1 }), "beside a Large target").toBe(true);
-		expect(splashDamage(9, false)).toBe(4);
-		expect(splashDamage(9, true)).toBe(0);
-		expect(splashDamage(1, false)).toBe(0);
 	});
 	it("a submersible weapon halves the underwater penalty, rounded down (SUB)", () => {
 		expect(submersiblePenalty(-4)).toBe(-2);

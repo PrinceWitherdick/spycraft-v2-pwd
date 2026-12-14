@@ -155,14 +155,9 @@ function renderRequestCard(state, cards) {
  * @param {Actor[]} actors
  */
 function sendPopups(message, actors) {
-	const byUser = new Map();
-	for (const actor of actors) {
-		const user = answererFor(actor);
-		if (!user || user.isGM) continue;
-		byUser.set(user, [...(byUser.get(user) ?? []), actor.uuid]);
-	}
-	for (const [user, uuids] of byUser) {
-		user.query(POPUP_QUERY, askerData({ messageId: message.id, actors: uuids }), { timeout: POPUP_TIMEOUT }).catch(() => null);
+	const byUser = Map.groupBy(actors.map((actor) => ({ actor, user: answererFor(actor) })).filter(({ user }) => user && !user.isGM), ({ user }) => user);
+	for (const [user, entries] of byUser) {
+		user.query(POPUP_QUERY, askerData({ messageId: message.id, actors: entries.map(({ actor }) => actor.uuid) }), { timeout: POPUP_TIMEOUT }).catch(() => null);
 	}
 }
 

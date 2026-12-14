@@ -670,25 +670,13 @@ export const NET_WORTH_PER_REPUTATION = 50000;
 
 /**
  * Table 4.6 (p223): a gear pick of some Caliber costs 2 Reputation or
- * $100,000 Net Worth per Caliber, paid by one agent in one currency. A smaller
- * Net Worth scale (p442) or a historical year's money changes the Net Worth
- * price as it changes every Net Worth value (F-060).
+ * $100,000 Net Worth per Caliber, paid by one agent in one currency. At the
+ * book's scale: rules/mission.js standingValue scales the Net Worth (p442; F-060).
  * @param {number} caliber
- * @param {number} [money=1] The campaign's Net Worth multiplier (campaignEffects' `money`).
  * @returns {{reputation: number, netWorth: number}}
  */
-export function pickPrice(caliber, money = 1) {
-	return { reputation: 2 * caliber, netWorth: scaledNetWorth(2 * caliber * NET_WORTH_PER_REPUTATION, money) };
-}
-
-/**
- * A Net Worth amount at the campaign's money multiplier, rounded to the dollar.
- * @param {number} amount At the book's scale.
- * @param {number} [money=1]
- * @returns {number}
- */
-export function scaledNetWorth(amount, money = 1) {
-	return Math.round((Number(amount) || 0) * (Number(money) || 1));
+export function pickPrice(caliber) {
+	return { reputation: 2 * caliber, netWorth: 2 * caliber * NET_WORTH_PER_REPUTATION };
 }
 
 /**

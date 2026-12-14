@@ -49,14 +49,13 @@ export async function withUndo(action, conflict, run) {
 	// A step that fails after saving the conflict, in what it does outside it (stress rolled on a character, say), is
 	// still kept, so the GC can take back what it saved (F-053); the failure goes on to the caller.
 	const noted = new Set();
-	const failure = { failed: false, error: null };
-	const { answer } = await collectLeftovers(run, noted).catch((error) => {
-		Object.assign(failure, { failed: true, error });
-		return { answer: null };
-	});
-	keepUndo(action, conflict, { before, picks, answer, noted });
-	if (failure.failed) throw failure.error;
-	return answer;
+	let answer = null;
+	try {
+		answer = await collectLeftovers(run, noted);
+		return answer;
+	} finally {
+		keepUndo(action, conflict, { before, picks, answer, noted });
+	}
 }
 
 /**

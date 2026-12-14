@@ -19,7 +19,7 @@ const actorWith = (uuid, effects) => ({ uuid, effects, deleteEmbeddedDocuments: 
 function stubCore(generation, { combats = [], actors = [], worldTime = 0 } = {}) {
 	vi.stubGlobal("game", {
 		release: { generation },
-		users: { activeGM: { isSelf: true } },
+		user: { isActiveGM: true },
 		time: { worldTime },
 		combats: Object.assign(combats, { get: (id) => combats.find((combat) => combat.id === id) }),
 		actors,

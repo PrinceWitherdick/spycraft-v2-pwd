@@ -8,11 +8,11 @@ import { closeDrAgainst } from "../actions/style-moves.js";
 import { weaponDrAgainst } from "../rules/guarding.js";
 import { afterHit, spreadByTouch } from "../actions/hazards.js";
 import { t, warn } from "../i18n.js";
-import { COVER_STRUCK, SPLASH, coverStruck, footprintAdjacent, splashDamage, footprintsOverlap, holdsPersonalCover, injuryPrice } from "../rules/combat.js";
+import { COVER_STRUCK, SPLASH, coverStruck, footprintAdjacent, footprintsOverlap, holdsPersonalCover, injuryPrice } from "../rules/combat.js";
 import { actorToken } from "../actions/scene.js";
 import { footprint } from "../actions/attack/situation.js";
 import { DAMAGE_KINDS, damageSaveDc, itemSaveBonus, parseDamage, sneakTaken } from "../rules/damage.js";
-import { ACID_ITEMS, acidItemCount } from "../rules/areas.js";
+import { ACID_ITEMS, acidItemCount, splashDamage } from "../rules/areas.js";
 import { formulaDice } from "../rules/falling.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { appendControls, flagState, postCard, postNote, renderCard, showDice } from "./cards.js";
@@ -622,11 +622,11 @@ async function applySplash(message) {
 	if (!state?.splash || state.splashed || !game.user.isGM) return;
 	await message.update({ [`flags.${SYSTEM_ID}.${FLAG}.splashed`]: true });
 	const reason = t("spycraft.damage.splashReason", { name: state.targetName || cardTarget(state)?.name || "" });
+	const [{ flatSave, rollSave }, { cardState }, { cardOutcome }] = await Promise.all([
+		import("../actions/save.js"), import("./check-card.js"), import("../rules/check-card.js")
+	]);
 	const caught = [];
 	for (const actor of splashMates(state)) {
-		const { flatSave, rollSave } = await import("../actions/save.js");
-		const { cardState } = await import("./check-card.js");
-		const { cardOutcome } = await import("../rules/check-card.js");
 		let saved;
 		if (targetKind(actor) === "standard") saved = (await flatSave(actor, "reflex", SPLASH.dc)).success;
 		else {
@@ -637,7 +637,7 @@ async function applySplash(message) {
 		if (!saved) caught.push(actor);
 	}
 	// Half the damage, rounded down, so a 1-point hit splashes nothing.
-	const amounts = state.hits.map((hit) => splashDamage(hit.total, false));
+	const amounts = state.hits.map((hit) => splashDamage(hit.total));
 	if (caught.length && amounts.some((amount) => amount > 0)) await applyTo(message, caught, { amounts });
 }
 

@@ -88,7 +88,7 @@ export async function setRoundDodge(actor, source, entry) {
 	if (!combatant?.combat?.started || !combatant.isOwner) return false;
 	const before = combatant.system.dodges ?? [];
 	const next = withDodge(before, source, entry && entry.dodge > 0 ? entry : null);
-	if (!deepEquals({ dodges: next }, { dodges: before })) await combatant.update({ "system.dodges": next }, { turnEvents: false });
+	if (!deepEquals(next, before)) await combatant.update({ "system.dodges": next }, { turnEvents: false });
 	return true;
 }
 

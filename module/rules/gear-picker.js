@@ -14,12 +14,7 @@ export const heldKey = (type, name) => `${type}|${String(name).toLowerCase()}`;
  * @returns {Map<string, object[]>}
  */
 export function heldByKey(items) {
-	const map = new Map();
-	for (const item of items) {
-		const key = heldKey(item.type, item.name);
-		map.set(key, [...(map.get(key) ?? []), item]);
-	}
-	return map;
+	return Map.groupBy(items, (item) => heldKey(item.type, item.name));
 }
 
 /**

@@ -11,7 +11,7 @@
  * Pure: no Foundry globals. Page numbers are PDF page indexes (printed page + 2).
  */
 
-import { SIZE_ORDER } from "./gear-codes.js";
+import { SIZE_ORDER, hasQuality } from "./gear-codes.js";
 import { FIREARM_CATEGORIES, NO_UPGRADE_CATEGORIES } from "./weapons.js";
 
 /* -------------------------------------------- */
@@ -283,7 +283,7 @@ export const LIMITED_LOCATIONS = Object.freeze(["optics", "rail", "underbarrel"]
  * @returns {boolean}
  */
 export function limitedUpgradeBarred(upgrade, weapon) {
-	if (!(weapon?.qualityList ?? []).some((quality) => quality.code === "LUG")) return false;
+	if (!hasQuality(weapon?.qualityList, "LUG")) return false;
 	return LIMITED_LOCATIONS.includes(upgrade?.location ?? "") && !(weapon.id && upgrade.includedWith === weapon.id);
 }
 
@@ -309,6 +309,19 @@ export function hostFits(item, host) {
 		case "vehicle": return host.type === "vehicle";
 		default: return true;
 	}
+}
+
+/**
+ * An owned item as hostFits and weaponFit read it, from its document.
+ * @param {{id?: string, type: string, name: string, system: object}} item
+ * @returns {{type: string} & Partial<FitWeapon>}
+ */
+export function fitHost(item) {
+	const system = item.system;
+	return {
+		id: item.id, type: item.type, target: system.target, name: item.name, category: system.category, subCategory: system.subCategory, qualityList: system.qualityList,
+		hands: system.hands, sizeCategory: system.sizeCategory, fireModes: system.fireModes, ammoOptions: system.ammoOptions, errorRange: system.errorRange
+	};
 }
 
 /* -------------------------------------------- */

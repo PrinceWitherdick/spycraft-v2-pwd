@@ -340,9 +340,9 @@ export class GlobeRenderer {
 				this.nearKey = key;
 				this.near = placesNear(this.places, view.lat, view.lon, Math.min(60, span * 0.9), 14);
 			}
-			context.font = `${Math.max(14, Math.round(15 * Math.max(1, hair / 2)))}px ${colours.font}`;
-			context.textBaseline = "middle";
 			const fontSize = Math.max(14, Math.round(15 * Math.max(1, hair / 2)));
+			context.font = `${fontSize}px ${colours.font}`;
+			context.textBaseline = "middle";
 			const shown = [];
 			for (const [name, lat, lon] of this.near) {
 				const [x, y, z] = turn(m, toVector(lat, lon));
@@ -357,7 +357,8 @@ export class GlobeRenderer {
 			// No label over another: each goes right of its mark, else left, else isn't drawn (F-077).
 			const sides = spreadLabels(shown);
 			// The labels drawn, for the smoke suite to measure.
-			this.canvas.dataset.cityLabels = shown.filter((_entry, index) => sides[index]).map(({ text }) => text).join("|");
+			const labels = shown.filter((_entry, index) => sides[index]).map(({ text }) => text).join("|");
+			if (this.canvas.dataset.cityLabels !== labels) this.canvas.dataset.cityLabels = labels;
 			shown.forEach(({ text, x: px, y: py, width }, index) => {
 				context.globalAlpha = 0.9;
 				context.fillStyle = colours.coast;
