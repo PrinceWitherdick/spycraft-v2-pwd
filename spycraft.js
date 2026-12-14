@@ -19,6 +19,7 @@ import { registerImpendingDoom } from "./module/actions/impending-doom.js";
 import { registerExposureFlags } from "./module/actions/exposure-flags.js";
 import { placeDevice, registerSecurity } from "./module/actions/security.js";
 import { registerBatteries } from "./module/actions/battery.js";
+import { registerModular } from "./module/actions/modular.js";
 import { registerElectronics } from "./module/actions/electronics.js";
 import { registerCoreCommands } from "./module/actions/core-commands.js";
 import { registerSealed } from "./module/actions/sealed.js";
@@ -249,7 +250,7 @@ import { ContactModel, SubplotModel } from "./module/data-models/dossier.js";
 import { StrategyModel } from "./module/data-models/strategy.js";
 import { callContact, registerContacts } from "./module/actions/contacts.js";
 import { migrateDossiers } from "./module/actions/dossier.js";
-import { linkAgentTokens } from "./module/actions/link-agents.js";
+import { linkAgentTokens, sightAgentTokens } from "./module/actions/link-agents.js";
 import {
 	AmmunitionModel,
 	ArmorModel,
@@ -264,7 +265,7 @@ import { NpcModel } from "./module/data-models/npc.js";
 import { OrganizationModel } from "./module/data-models/organization.js";
 import { VehicleModel } from "./module/data-models/vehicle.js";
 import { SpycraftItemSheet } from "./module/sheets/SpycraftItemSheet.js";
-import { t } from "./module/i18n.js";
+import { registerLocalizeHelper, t } from "./module/i18n.js";
 import { SYSTEM_ID } from "./module/system-id.js";
 import { registerTestMacros } from "./module/test-macros.js";
 import { registerQueryAskers } from "./module/queries.js";
@@ -306,6 +307,8 @@ Hooks.once("init", () => {
 	registerItem();
 	// Hover a picture in a Spycraft window to see it larger (module/apps/image-preview.js).
 	registerImagePreview();
+	// Plurals settled in templates as in code (module/i18n.js; F-076).
+	registerLocalizeHelper();
 	// A hover hint shows over its title's words, not a row's or a cell's empty width (module/apps/hint-reach.js).
 	registerHintReach();
 	// No "Close Window" hint on a window's × (module/apps/hint-reach.js).
@@ -537,6 +540,8 @@ Hooks.once("init", () => {
 	// Electronics and the environment (M33): batteries, signals and software, sealed suits, sleep, food and water,
 	// Repair and Sabotage, and resource picks.
 	registerBatteries();
+	// A modular weapon's Reconfigure (MOD; F-063).
+	registerModular();
 	registerElectronics();
 	// M45: a computer's core commands (p376).
 	registerCoreCommands();
@@ -765,7 +770,10 @@ Hooks.once("ready", () => syncRules());
 // NPCs' class ability qualities read the classes compendium's written abilities (module/actions/class-abilities.js).
 Hooks.once("ready", () => loadClassAbilities());
 // Agents from before their tokens were linked by default get linked once (module/actions/link-agents.js).
-Hooks.once("ready", () => linkAgentTokens());
+Hooks.once("ready", async () => {
+	await linkAgentTokens();
+	await sightAgentTokens();
+});
 // This browser's agent sheet style, then the sheets open when the page last unloaded, so agents reopen in that style.
 Hooks.once("ready", async () => {
 	await applyAgentSheetStyle();
@@ -881,6 +889,9 @@ Hooks.on(`${SYSTEM_ID}.missionCaliber`, () => rederiveActors(game.actors.filter(
 Hooks.on(MISSION_HOOK, () => MissionLedger.refresh());
 // Paying a mission out updates every agent at once, so the ledger redraws once for the lot.
 const refreshLedger = foundry.utils.debounce(() => MissionLedger.refresh(), 100);
-Hooks.on("updateActor", (actor) => {
-	if (actor.type === "agent" || actor.type === "npc") refreshLedger();
-});
+// An agent made or removed while it's open is in its Rewards table at once, as is one changed (F-016).
+for (const hook of ["createActor", "updateActor", "deleteActor"]) {
+	Hooks.on(hook, (actor) => {
+		if (actor.type === "agent" || actor.type === "npc") refreshLedger();
+	});
+}

@@ -158,7 +158,7 @@ export async function offerStandOff(attacker, target, { weapon, distance }) {
 	// Showdown makes one with no action die, while a covered weapon is ready (p52; M106).
 	const free = await showdownRule(target.actor);
 	const dice = rollerDice(target.actor).value + (free ? STAND_OFF.dice : 0);
-	if (!canStandOff({ special: true, dice, distance, cqb })) return false;
+	if (!canStandOff({ special: true, dice, distance, cqb, unable: Boolean(target.actor.system.conditionEffects?.noActions) })) return false;
 	// In a fight, a character whose combatant says not to isn't asked: the GC's NPCs by default, and anyone who ticked
 	// "don't ask me this fight" (M153).
 	const asked = combatantOf(target.actor);

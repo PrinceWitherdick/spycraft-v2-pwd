@@ -8,11 +8,11 @@ import { closeDrAgainst } from "../actions/style-moves.js";
 import { weaponDrAgainst } from "../rules/guarding.js";
 import { afterHit, spreadByTouch } from "../actions/hazards.js";
 import { t, warn } from "../i18n.js";
-import { COVER_STRUCK, coverStruck, footprintsOverlap, injuryPrice } from "../rules/combat.js";
+import { COVER_STRUCK, SPLASH, coverStruck, footprintAdjacent, footprintsOverlap, holdsPersonalCover, injuryPrice } from "../rules/combat.js";
 import { actorToken } from "../actions/scene.js";
 import { footprint } from "../actions/attack/situation.js";
 import { DAMAGE_KINDS, damageSaveDc, itemSaveBonus, parseDamage, sneakTaken } from "../rules/damage.js";
-import { ACID_ITEMS, acidItemCount } from "../rules/areas.js";
+import { ACID_ITEMS, acidItemCount, splashDamage } from "../rules/areas.js";
 import { formulaDice } from "../rules/falling.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { appendControls, flagState, postCard, postNote, renderCard, showDice } from "./cards.js";
@@ -408,8 +408,9 @@ async function hitAimedItem(message) {
 /**
  * A hit that lands on the target's cover (p347): the cover makes a Damage
  * save against each shot, as an item does (p224), and only the shots that
- * get through reach the target. A selected token is the cover instead, such
- * as a hostage: they take the damage themselves, saving with their Con
+ * get through reach the target. A selected token other than the target and the
+ * attacker is the personal cover, such as a hostage, where the cover has a personal part:
+ * they take the damage themselves, saving with their Con
  * score if special, their Damage save if standard. With personal and scenery
  * cover both there, a d6 says which the hit struck, or both, the scenery
  * first (coverStruck; M142). GM only.
@@ -419,7 +420,13 @@ async function applyThroughCover(message) {
 	const state = damageState(message);
 	const target = cardTarget(state);
 	if (!state?.cover || !target) return warn("spycraft.damage.noTargets");
-	const shield = canvas.tokens?.controlled.find((token) => token.actor && token.actor !== target)?.actor ?? null;
+	// The shield is someone in the way: never the target, nor the attacker the GC has selected to act with, and only
+	// where the cover has a personal part at all (a wall is scenery alone; F-028).
+	const attacker = state.attacker ? fromUuidSync(state.attacker) : null;
+	const inTheWay = (actor) => actor && actor !== target && actor !== attacker && actor.uuid !== state.attacker;
+	const shield = holdsPersonalCover(state.cover.parts)
+		? canvas.tokens?.controlled.find((token) => inTheWay(token.actor))?.actor ?? null
+		: null;
 	const lines = [];
 	const rolls = [];
 	// Which of stacked cover the hit struck (p347).
@@ -577,17 +584,65 @@ async function dealVengeance(message) {
 }
 
 /**
- * The others who share the target's square on the map (p315): every token whose footprint overlaps the target's.
+ * The characters on the viewed map whose footprint stands in some place against the target's.
  * @param {object} state
+ * @param {(own: object, other: object) => boolean} near footprintsOverlap, footprintAdjacent.
  * @returns {Actor[]}
  */
-function squareMates(state) {
+function tokensNear(state, near) {
 	const target = cardTarget(state);
 	const token = target ? actorToken(target)?.object ?? actorToken(target) : null;
 	if (!token?.document || !canvas.ready || canvas.scene?.id !== token.document.parent?.id) return [];
 	const own = footprint(token);
-	return canvas.tokens.placeables.filter((other) => other !== token && other.actor && targetKind(other.actor) && footprintsOverlap(own, footprint(other)))
+	return canvas.tokens.placeables.filter((other) => other !== token && other.actor && targetKind(other.actor) && near(own, footprint(other)))
 		.map((other) => other.actor);
+}
+
+/**
+ * The others who share the target's square on the map (p315): every token whose footprint overlaps the target's.
+ * @param {object} state
+ * @returns {Actor[]}
+ */
+const squareMates = (state) => tokensNear(state, footprintsOverlap);
+
+/**
+ * The characters in the squares next to the target, not hit yet: those a splash weapon's hit may catch (SPL; F-063).
+ * @param {object} state
+ * @returns {Actor[]}
+ */
+function splashMates(state) {
+	const hit = new Set(state.applied.map((entry) => entry.uuid));
+	return tokensNear(state, footprintAdjacent).filter((actor) => !hit.has(actor.uuid));
+}
+
+/**
+ * A splash weapon's catch (SPL; F-063): each character next to the target makes a Reflex save against DC 15, and those
+ * who fail take half the damage dealt, rounded down. Standard characters roll at once; the rest roll their own cards,
+ * read as they land. GC only.
+ * @param {ChatMessage} message
+ */
+async function applySplash(message) {
+	const state = damageState(message);
+	if (!state?.splash || state.splashed || !game.user.isGM) return;
+	await message.update({ [`flags.${SYSTEM_ID}.${FLAG}.splashed`]: true });
+	const reason = t("spycraft.damage.splashReason", { name: state.targetName || cardTarget(state)?.name || "" });
+	const [{ flatSave, rollSave }, { cardState }, { cardOutcome }] = await Promise.all([
+		import("../actions/save.js"), import("./check-card.js"), import("../rules/check-card.js")
+	]);
+	const caught = [];
+	for (const actor of splashMates(state)) {
+		let saved;
+		if (targetKind(actor) === "standard") saved = (await flatSave(actor, "reflex", SPLASH.dc)).success;
+		else {
+			const card = await rollSave(actor, "reflex", { dc: SPLASH.dc, reason });
+			const rolled = card?.folded ?? (card ? cardState(card) : null);
+			saved = Boolean(rolled && cardOutcome(rolled)?.success);
+		}
+		if (!saved) caught.push(actor);
+	}
+	// Half the damage, rounded down, so a 1-point hit splashes nothing.
+	const amounts = state.hits.map((hit) => splashDamage(hit.total));
+	if (caught.length && amounts.some((amount) => amount > 0)) await applyTo(message, caught, { amounts });
 }
 
 /**
@@ -751,6 +806,8 @@ async function onAction(message, button) {
 			return applyOwnTarget(message, button.dataset.damageAction === "injury" ? "injury" : "wounds");
 		case "square":
 			return applyTo(message, squareMates(state).filter((actor) => !state.applied.some((entry) => entry.uuid === actor.uuid)));
+		case "splash":
+			return applySplash(message);
 		case "cover":
 			return applyThroughCover(message);
 		case "itemSaves":
@@ -826,6 +883,10 @@ function controlsFor(state, message) {
 	// A flamethrower's hit burns everyone else in the target's square too (p315).
 	if (state.square && game.user.isGM && hitAlready(target) && squareMates(state).some((actor) => !hitAlready(actor))) {
 		controls.push({ action: "square", icon: "fa-solid fa-fire", label: t("spycraft.damage.applySquare", { name: state.targetName || target.name }) });
+	}
+	// A splash weapon's hit catches those in the squares next to the target: a Reflex save or half (SPL; F-063).
+	if (state.splash && !state.splashed && game.user.isGM && hitAlready(target) && splashMates(state).length) {
+		controls.push({ action: "splash", icon: "fa-solid fa-burst", label: t("spycraft.damage.applySplash", { name: state.targetName || target.name, dc: SPLASH.dc }) });
 	}
 	// Acid on a threat or critical may hit up to 3 carried items, for the attacker's action dice (p335; M142).
 	if (state.acidThreat && target && !state.applied.length && !state.acidItems?.length && (game.user.isGM || attacker?.isOwner)) {

@@ -1,5 +1,5 @@
 import { postNote } from "../../chat/cards.js";
-import { t } from "../../i18n.js";
+import { signed, t } from "../../i18n.js";
 import {
 	COMPELLED_PENALTY, FORGOTTEN_HOURS, KEEP_TABS_LEAD, LEGAL_ACTION, SLOW_AMBUSH_DICE, STAY_INSIDE_LEAD, STRING_ALONG, stringAlongState
 } from "../../rules/conflict-endings.js";
@@ -18,7 +18,8 @@ import { CHASE_RESERVE, DAILY_MODIFIERS } from "./constants.js";
 import { activeConflicts, charactersOf, conflictRoundLength, controlsSide, getConflict, knowersOf } from "./reading.js";
 import { postBegins, postConflictCard, save, sideName } from "./run.js";
 import { deletedWith } from "../../rules/conflict-start.js";
-import { applyChange, conflictBarred, sideNotes, stealChanges } from "./changes.js";
+import { withReset } from "../../rules/conflict-record.js";
+import { applyChange, barredRefusal, sideNotes, stealChanges } from "./changes.js";
 import { claimEnding, endingMoves } from "./actions-closing.js";
 import { earmarkDice, finish, giveRounds, leadEnding, markEnded, postEnding } from "./endings.js";
 import { buildConflict, freshRound } from "./setup.js";
@@ -316,6 +317,8 @@ Object.assign(HANDLERS, {
 	endKeepTabs: {
 		gm: true,
 		run: (conflict) => takeEnding(conflict, "keepTabs", (next) => {
+			// The reset goes in the record, so the Lead's path and the story show it (F-046).
+			next.history = withReset(next.history, { round: next.round, from: next.lead, to: KEEP_TABS_LEAD, move: "keepTabs" });
 			reopen(next, { lead: KEEP_TABS_LEAD });
 			for (const key of DAILY_MODIFIERS) delete next.setup.modifiers?.[key];
 			return { lines: [{ text: t("spycraft.conflictEndings.keepTabs", { name: roleName(next, "predator"), lead: KEEP_TABS_LEAD }) }] };
@@ -338,7 +341,7 @@ Object.assign(HANDLERS, {
 	endCompel: {
 		gm: true,
 		run: (conflict) => takeEnding(conflict, "compel", (next) => ({
-			lines: [{ text: t("spycraft.conflictEndings.compel", { name: roleName(next, "prey"), penalty: COMPELLED_PENALTY }) }]
+			lines: [{ text: t("spycraft.conflictEndings.compel", { name: roleName(next, "prey"), penalty: signed(COMPELLED_PENALTY) }) }]
 		}))
 	},
 
@@ -359,7 +362,8 @@ Object.assign(HANDLERS, {
 				type: "manhunt", name: t("spycraft.conflictEndings.huntName", { name: conflict.sides[otherSide(traced.hunter)].label }),
 				sides: { a: side(traced.hunter), b: side(otherSide(traced.hunter)) }
 			});
-			if (conflictBarred(manhunt)) return { warning: "spycraft.conflict.barred" };
+			const refused = barredRefusal(manhunt);
+			if (refused) return refused;
 			await save(manhunt);
 			const fresh = getConflict(conflict.id) ?? conflict;
 			fresh.traced = { ...traced, hunt: manhunt.id };
@@ -462,7 +466,8 @@ Object.assign(HANDLERS, {
 			const seduction = buildConflict({
 				type: "seduction", name: t("spycraft.conflictScenes.romanceName", { name: item.name }), sides: { a: { actors: [agent.uuid] }, b: { actors: [npc] } }
 			});
-			if (conflictBarred(seduction)) return { warning: "spycraft.conflict.barred" };
+			const refused = barredRefusal(seduction);
+			if (refused) return refused;
 			seduction.lasting = startLasting("romance", 1, { subplot, granted: missions });
 			await save(seduction);
 			await postConflictCard(seduction, {

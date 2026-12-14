@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { CATALOG_SOURCES } from "../../module/rules/catalog.js";
 import { CATEGORY_LETTERS } from "../../module/config.js";
 import { PICKED_TYPES } from "../../module/rules/gear.js";
-import { GEAR_PICKER_TABS, anotherButton, pickButton, pickerRowShown, pickerTab } from "../../module/rules/gear-picker.js";
+import { GEAR_PICKER_TABS, anotherButton, caliberRowNames, heldByKey, heldFor, pickButton, pickerRowShown, pickerTab } from "../../module/rules/gear-picker.js";
 
 const tabKeys = GEAR_PICKER_TABS.map((tab) => tab.key);
 
@@ -86,5 +86,41 @@ describe("which rows the gear picker shows", () => {
 
 	it("lets the search hide even what's held", () => {
 		expect(pickerRowShown(row, { fits: false, held: true }, { query: "rifle", fitsOnly: true })).toBe(false);
+	});
+});
+
+// F-057: a resource has a row per Caliber (p232), and only the row at the held item's Caliber reads as held.
+describe("heldFor", () => {
+	const item = (id, name, caliber) => ({ id, type: "gear", name, system: { caliber } });
+	const held = heldByKey([item("a", "Smuggling", 1), item("b", "Rope", undefined), item("c", "Smuggling", 3)]);
+	it("matches a row at the item's Caliber", () => {
+		expect(heldFor(held, { type: "gear", name: "Smuggling", caliber: 1, caliberRows: true })?.id).toBe("a");
+		expect(heldFor(held, { type: "gear", name: "smuggling", caliber: 3, caliberRows: true })?.id).toBe("c");
+	});
+	it("leaves the other Calibers' rows of a name listed at several unheld", () => {
+		expect(heldFor(held, { type: "gear", name: "Smuggling", caliber: 2, caliberRows: true })).toBeUndefined();
+		expect(heldFor(held, { type: "gear", name: "Smuggling", caliber: 5, caliberRows: true })).toBeUndefined();
+	});
+	it("matches by name when there's no Caliber to go by", () => {
+		expect(heldFor(held, { type: "gear", name: "Rope", caliber: 1 })?.id).toBe("b");
+		expect(heldFor(held, { type: "gear", name: "Smuggling" })?.id).toBe("a");
+		expect(heldFor(held, { type: "weapon", name: "Smuggling", caliber: 1 })).toBeUndefined();
+	});
+	it("still finds an item whose Caliber has come to differ from its one row's", () => {
+		// The GC edited the kit's Caliber, or the packs changed the entry's since it was taken.
+		const kit = heldByKey([item("k", "Climbing Kit", 2)]);
+		expect(heldFor(kit, { type: "gear", name: "Climbing Kit", caliber: 1 })?.id).toBe("k");
+		expect(heldFor(kit, { type: "gear", name: "Climbing Kit", caliber: 1, caliberRows: true })).toBeUndefined();
+	});
+});
+
+describe("caliberRowNames", () => {
+	it("names what the catalogue lists at more than one Caliber", () => {
+		const entries = [
+			{ type: "gear", name: "Smuggling", caliber: 1 }, { type: "gear", name: "Smuggling", caliber: 3 },
+			{ type: "gear", name: "Rope", caliber: 1 }, { type: "weapon", name: "Smuggling", caliber: 2 },
+			{ type: "gear", name: "Twice", caliber: 2 }, { type: "gear", name: "twice", caliber: 2 }
+		];
+		expect([...caliberRowNames(entries)]).toEqual(["gear|smuggling"]);
 	});
 });

@@ -40,3 +40,28 @@ function holdsChanges(token) {
 		return true;
 	});
 }
+
+/**
+ * Agents made before their tokens saw and stood Friendly by default (module/data-models/agent.js) had core's defaults
+ * for a type that isn't "character": no sight and Hostile, so a player saw a black map on a scene with token vision, and
+ * a Hostile NPC counted as the agent's teammate. Once per world, on the active GM's client, every agent's prototype
+ * token, and every placed agent token, that still holds both of those untouched defaults is given sight and Friendly. A
+ * token with either one changed was set by hand, and is left alone.
+ */
+export async function sightAgentTokens() {
+	if (game.user !== game.users.activeGM || getSetting(SETTINGS.agentsSighted)) return;
+	const { HOSTILE, FRIENDLY } = CONST.TOKEN_DISPOSITIONS;
+	const untouched = (token) => token.disposition === HOSTILE && !token.sight?.enabled;
+	const fix = { "sight.enabled": true, disposition: FRIENDLY };
+	const agents = game.actors.filter((actor) => actor.type === "agent" && untouched(actor.prototypeToken));
+	if (agents.length) {
+		await Actor.implementation.updateDocuments(agents.map((actor) => ({
+			_id: actor.id, "prototypeToken.sight.enabled": true, "prototypeToken.disposition": FRIENDLY
+		})));
+	}
+	for (const scene of game.scenes) {
+		const tokens = scene.tokens.filter((token) => untouched(token) && token.baseActor?.type === "agent");
+		if (tokens.length) await scene.updateEmbeddedDocuments("Token", tokens.map((token) => ({ _id: token.id, ...fix })));
+	}
+	await setSetting(SETTINGS.agentsSighted, true);
+}

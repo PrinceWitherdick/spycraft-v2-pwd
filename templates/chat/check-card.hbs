@@ -63,7 +63,7 @@
 		{{#each attack.strafed}}<li class="{{#if hit}}spycraft-outcome--good{{else}}spycraft-outcome--bad{{/if}}"><span data-spycraft-defense="shown">{{line}}</span><span data-spycraft-defense="veiled" hidden>{{veiled}}</span></li>{{/each}}
 		{{#if attack.hits}}<li class="spycraft-outcome--good"><i class="fa-solid fa-crosshairs" inert></i> {{attack.hits}}</li>{{/if}}
 		{{#each attack.reminders}}<li class="spycraft-muted spycraft-card__option"><i class="fa-solid fa-circle-info" inert></i> {{this}}</li>{{/each}}
-		{{#if attack.coverHit}}<li class="spycraft-outcome--bad"><i class="fa-solid fa-shield-halved" inert></i> {{localize "spycraft.attack.coverHit"}}</li>{{/if}}
+		{{#if attack.coverHit}}<li class="spycraft-outcome--bad"><i class="fa-solid fa-shield-halved" inert></i> {{attack.coverLine}}</li>{{/if}}
 		{{#if critical}}<li class="spycraft-outcome--good"><i class="fa-solid fa-star" inert></i> {{localize "spycraft.check.critical" dice=criticalDice}}</li>{{/if}}
 		{{#if threat}}<li class="spycraft-outcome--good"><i class="fa-regular fa-star" inert></i> {{#if pending}}{{localize "spycraft.check.threatIfSuccess"}}{{else}}{{localize "spycraft.check.threat"}}{{/if}}</li>{{/if}}
 		{{#if criticalFailure}}<li class="spycraft-outcome--bad"><i class="fa-solid fa-skull" inert></i> {{localize "spycraft.check.criticalFailure" dice=errorDice by=errorBy}}</li>{{/if}}

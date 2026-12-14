@@ -398,7 +398,8 @@ the height of one without (CLAUDE.md, "Layout"). */
 	font-size: 0.85rem;
 }
 
-.spycraft-conflicts .spycraft-conflict__record-chip--nudge {
+.spycraft-conflicts .spycraft-conflict__record-chip--nudge,
+.spycraft-conflicts .spycraft-conflict__record-chip--reset {
 	border-style: dashed;
 }
 

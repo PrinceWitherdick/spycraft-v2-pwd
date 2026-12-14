@@ -3,6 +3,9 @@
  * fold's controls stand off their standard values. Taking 10 or 20 puts that number in place of the die (p99–100).
  */
 
+import { resolveCheck } from "./checks.js";
+import { chanceOfSuccess } from "./core-tables.js";
+
 /** The minus sign the system's `signed` helper writes (module/i18n.js). */
 const MINUS = "−";
 
@@ -46,8 +49,29 @@ export function offStandard(fields) {
  * @param {number|null} input.dc
  * @returns {"meets"|"short"|null} Null when the die is rolled or there's no DC or bonus.
  */
-export function takeOutcome({ take = 0, bonus, dc }) {
+export function takeOutcome({ take = 0, bonus, dc, cap = null }) {
 	if (take !== 10 && take !== 20) return null;
 	if (!Number.isFinite(bonus) || !Number.isFinite(dc)) return null;
-	return take + bonus >= dc ? "meets" : "short";
+	// The result cap still holds when a check is taken (p100).
+	const result = Number.isFinite(cap) ? Math.min(cap, take + bonus) : take + bonus;
+	return result >= dc ? "meets" : "short";
+}
+
+/**
+ * The chance in percent a rolled check meets its DC, before action dice: each natural roll worked out as the roll is
+ * (resolveCheck), so a result cap holds unless a threat lifts it (p90, p98; F-050). With no cap it is Table 7.1's.
+ * @param {object} input
+ * @param {number} input.dc
+ * @param {number} input.bonus
+ * @param {number|null} [input.cap=null] The result cap, null with none.
+ * @param {number} [input.threat=20] The lowest natural roll in the threat range; above 20 for none.
+ * @returns {number}
+ */
+export function checkChance({ dc, bonus, cap = null, threat = 20 }) {
+	if (!Number.isFinite(cap)) return chanceOfSuccess(dc, bonus);
+	let hits = 0;
+	for (let natural = 1; natural <= 20; natural++) {
+		if (resolveCheck({ natural, bonus, cap, threat, error: 0, dc }).success) hits++;
+	}
+	return hits * 5;
 }

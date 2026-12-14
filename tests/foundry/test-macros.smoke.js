@@ -31,8 +31,24 @@ describe("test-macros", () => {
 		// A round's look (a tracer's, M159) goes with any gun, so no weapon is of its kind.
 		for (const kind of EFFECT_KINDS.filter((entry) => !["unarmed", "shotgunShot"].includes(entry) && !EFFECT_ROWS[entry].round)) expect(kinds.has(kind), `McGunz's ${kind}`).toBe(true);
 		expect(mcgunz.items.some((item) => item.type === "weapon" && /\(shot\)/.test(item.name)), "McGunz's shotgun firing shot").toBe(true);
+		// His gadget weapons have a working Attack Mechanism behind them, so they fire (F-084).
+		for (const type of ["laser", "electric"]) {
+			const weapon = mcgunz.items.getName(`Attack Mechanism (${type})`);
+			if (!weapon) continue;
+			const mechanism = mcgunz.items.get(weapon.getFlag(game.system.id, "gadget")?.mechanism);
+			expect(mechanism?.type, `the ${type} weapon's Mechanism`).toBe("mechanism");
+			expect(mechanism.system.choice).toBe(type);
+			expect(mechanism.system.condition).toBe("intact");
+		}
 		const bases = (await game.packs.get(`${game.system.id}.classes`).getDocuments()).filter((cls) => cls.system.tier === "base");
 		expect(agents.length, "an agent per base class").toBe(bases.length);
+		// Ready to hand to a tester: no class ability choice, named feat, origin focus or mission pick left for the
+		// sheet to warn of (F-018).
+		const FIXED = ["abilityPicksOpen", "classFeatMissing", "originFeatMissing", "originFocusLimit", "picksOver"];
+		for (const actor of agents) {
+			const keys = actor.system.warnings.map((warning) => warning.key.split(".").at(-1));
+			expect(keys.filter((key) => FIXED.includes(key)), `${actor.name}'s warnings`).toEqual([]);
+		}
 		// Mission picks, Possessions and the Lifestyle's vehicle (p217–221).
 		for (const actor of agents) {
 			const from = (source) => actor.items.filter((item) => item.system.pick?.source === source).length;

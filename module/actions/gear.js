@@ -384,6 +384,8 @@ export async function requestCheck(actor) {
 		categoryOptions: CATEGORY_LETTERS.map((letter) => ({ value: letter, label: `${categoryLabel(letter)} (${reserve.picks[letter]})` })),
 		category: CATEGORY_LETTERS.find((letter) => reserve.picks[letter] > 0) ?? "E",
 		bonusPicks: reserve.bonusPicks,
+		// Through t(), whose "(s)" plurals agree with the count (F-046).
+		bonusPicksLine: reserve.bonusPicks ? t("spycraft.request.bonusPicks", { count: reserve.bonusPicks }) : "",
 		caliberOptions: requestCaliberOptions(calibers),
 		caliber: missionCalibers.at(-1) ?? calibers.at(-1),
 		locationOptions: deliveryLocationOptions(),

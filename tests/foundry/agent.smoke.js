@@ -11,6 +11,7 @@ import { bookKey, forgetBookText, setBookTextForTests } from "../../module/impor
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { SKILLS } from "../../module/config.js";
+import { abilityKey } from "../../module/rules/classes.js";
 import { signed } from "../../module/i18n.js";
 import {
 	answerDialog, createInOrder, describe, dialogLog, expect, fromPack, giveItems, importFromPack, it, lastCard, makeActor, renderSheet, sceneWithTokens, stage, waitFor
@@ -94,12 +95,21 @@ describe("agent", () => {
 		expect(find(sheet, ".spycraft-header__type").innerText).toContain(`${loc("spycraft.agent.careerLevel")} 0`);
 	});
 
+	it("a Level 0 agent with a home region owes no homeland Cultures focus yet (p29, p100; F-010)", async () => {
+		const actor = await agent();
+		await actor.update({ "system.homeRegion": "oceania" });
+		expect(actor.system.careerLevel).toBe(0);
+		const keys = actor.system.warnings.map((warning) => warning.key);
+		expect(keys, "no homeland warning at Level 0").not.toContain("spycraft.warnings.homeland");
+	});
+
 	it("takes a first Career Level from the Career tab", async () => {
 		const actor = await agent();
 		const [soldier] = await giveItems(actor, "classes", "Soldier");
 		const sheet = await renderSheet(actor);
 		await openTab(sheet, "career");
-		await redraw(sheet, () => find(sheet, `[data-item-id="${soldier.id}"] [data-action=gainLevel]`).click());
+		// As the level window commits it (F-011: Level 0's Level up opens the window; builder.smoke.js covers it).
+		await redraw(sheet, () => actor.update({ "system.advancement": [{ class: soldier.id, vitality: 0, attribute: "" }] }));
 		const system = actor.system;
 		expect(system.careerLevel).toBe(1);
 		// Soldier 1 (p51): BAB +1, Fort +1, Ref +0, Will +2, Init +2; maximum vitality d12 + Con.
@@ -119,15 +129,16 @@ describe("agent", () => {
 		await checkSheet(actor);
 	});
 
-	it("offers one way to gain a level: a class's Gain a level first, then Level up in the Career band", async () => {
+	it("offers one way to gain a level: Level up in the Career band, from Level 0 too (F-011)", async () => {
 		const actor = await agent();
 		const [soldier] = await giveItems(actor, "classes", "Soldier");
 		const sheet = await renderSheet(actor);
 		await openTab(sheet, "career");
-		expect(sheet.element.querySelectorAll("[data-action=levelUp]"), "no Level up before the first Career Level").toHaveLength(0);
-		await redraw(sheet, () => find(sheet, `[data-item-id="${soldier.id}"] [data-action=gainLevel]`).click());
+		expect(sheet.element.querySelectorAll("[data-action=levelUp]"), "Level up before the first Career Level").toHaveLength(1);
+		expect(sheet.element.querySelectorAll("[data-action=gainLevel]"), "and no bare Gain a level").toHaveLength(0);
+		await redraw(sheet, () => actor.update({ "system.advancement": [{ class: soldier.id, vitality: 0, attribute: "" }] }));
 		expect(actor.system.careerLevel).toBe(1);
-		expect(sheet.element.querySelectorAll("[data-action=gainLevel]"), "Gain a level gone once Level up stands").toHaveLength(0);
+		expect(sheet.element.querySelectorAll("[data-action=gainLevel]"), "Gain a level gone while Level up stands").toHaveLength(0);
 		expect(sheet.element.querySelectorAll("[data-action=levelUp]")).toHaveLength(1);
 		const levelUp = find(sheet, ".tab[data-tab=career] [data-action=levelUp]");
 		expect(levelUp.closest(".spycraft-file-career__band"), "Level up in the Career band").toBeTruthy();
@@ -142,8 +153,8 @@ describe("agent", () => {
 		await openTab(sheet, "career");
 		const seen = [];
 		for (let level = 1; level <= 4; level++) {
-			// The first from the class's Gain a level; the rest straight onto the record, as the builder's Level up commits them.
-			if (level === 1) await redraw(sheet, () => find(sheet, `[data-item-id="${soldier.id}"] [data-action=gainLevel]`).click());
+			// Each straight onto the record, as the builder's Level up commits them.
+			if (level === 1) await redraw(sheet, () => actor.update({ "system.advancement": [{ class: soldier.id, vitality: 0, attribute: "" }] }));
 			else await redraw(sheet, () => actor.update({ "system.advancement": [...actor.system._source.advancement, { class: soldier.id, vitality: 6, attribute: "" }] }));
 			const system = actor.system;
 			expect(system.careerLevel).toBe(level);
@@ -182,6 +193,20 @@ describe("agent", () => {
 		expect(actor.system.careerLevel).toBe(3);
 		expect(actor.system._source.skills.athletics.bought).toEqual([4, 1, 0]);
 		expect(actor.system.bab).toBe(3);
+	});
+
+	it("undoing a level drops the choice its class ability made (Crash Course, p53; F-017)", async () => {
+		const actor = await leveledAgent([["Wheelman", 5]]);
+		const wheelman = actor.items.find((item) => item.type === "class");
+		const crash = abilityKey("Crash Course");
+		await wheelman.update({ "system.picks": [{ ability: crash, option: "feat" }, { ability: crash, option: "feat" }] });
+		const sheet = await renderSheet(actor);
+		await openTab(sheet, "career");
+		answerDialog(() => "yes");
+		await redraw(sheet, () => find(sheet, "[data-action=loseLevel]").click());
+		await waitFor(() => actor.system.careerLevel === 4, { message: "Wheelman 4" });
+		await waitFor(() => wheelman.system.picks.length === 1, { message: "Wheelman 5's Crash Course pick gone" });
+		expect(wheelman.system.picks[0]).toEqual({ ability: crash, option: "feat" });
 	});
 
 	it("takes a class's Career Levels away with it", async () => {
@@ -673,6 +698,28 @@ describe("agent", () => {
 		expectClean(element, "the Initiative card");
 		// The roller may boost it (p325).
 		expect(element.querySelector("[data-check-action=boost]"), "a Boost button").toBeTruthy();
+	});
+
+	it("rolls Initiative from the sheet once, with no second combatant, while the client views another scene (F-026)", async () => {
+		const actor = await leveledAgent([["Soldier", 2]]);
+		await actor.update({ "prototypeToken.actorLink": true });
+		const scene = await sceneWithTokens([actor]);
+		const token = scene.tokens.find((entry) => entry.actorId === actor.id);
+		// A combat on no scene, so it's the one this client sees wherever it looks.
+		const combat = await CONFIG.Combat.documentClass.create({ scene: null, active: true });
+		await combat.createEmbeddedDocuments("Combatant", [{ tokenId: token.id, sceneId: scene.id, actorId: actor.id }]);
+		await sceneWithTokens([]);
+		expect(actor.getActiveTokens().length, "none of the agent's tokens on the viewed scene").toBe(0);
+		const sheet = await renderSheet(actor);
+		const count = game.messages.size;
+		find(sheet, ".spycraft-file-rail [data-action=rollInitiative]").click();
+		await waitFor(() => Number.isFinite(combat.combatants.find((entry) => entry.actorId === actor.id)?.initiative), { message: "the agent's Initiative" });
+		await waitFor(() => game.messages.size > count, { message: "the Initiative card" });
+		await new Promise((done) => setTimeout(done, 500));
+		expect(combat.combatants.filter((entry) => entry.actorId === actor.id).length, "the agent stays in the fight once").toBe(1);
+		expect(game.messages.size - count, "one Initiative card").toBe(1);
+		await sheet.close();
+		await combat.delete();
 	});
 
 	it("renders every tab of a fully built agent cleanly", async () => {
@@ -1462,6 +1509,20 @@ describe("agent", () => {
 		expect(stamp(), "at 0 wounds").toBe(loc("spycraft.agent.file.stamp.critical"));
 	});
 
+	it("stops the rail's vitality at 0, takes the rest off wounds, and fatigues the agent (p333; F-021)", async () => {
+		const actor = await leveledAgent([["Soldier", 2]]);
+		const sheet = await renderSheet(actor);
+		const max = actor.system.vitality.max;
+		const wounds = actor.system.wounds.max;
+		await redraw(sheet, () => change(find(sheet, ".spycraft-file-rail [name='system.vitality.value']"), `-${max + 4}`));
+		expect(actor.system.vitality.value, "vitality at 0").toBe(0);
+		expect(actor.system.wounds.value, "the 4 past it off wounds").toBe(wounds - 4);
+		await waitFor(() => actor.statuses.has("fatigued"), { message: "fatigued with no vitality left" });
+		await redraw(sheet, () => change(find(sheet, ".spycraft-file-rail [name='system.vitality.value']"), "=-3"));
+		expect(actor.system.vitality.value, "still 0").toBe(0);
+		expect(actor.system.wounds.value, "3 more off wounds").toBe(wounds - 7);
+	});
+
 	it("takes +5 and -7 in the rail's meters, and spends action dice from the tray", async () => {
 		const actor = await leveledAgent([["Soldier", 2]]);
 		const sheet = await renderSheet(actor);
@@ -1558,4 +1619,69 @@ describe("agent", () => {
 		}
 	});
 
+	it("a player rolls a level's vitality once; rolling again or typing it is the GC's (p61; F-019)", async () => {
+		const { asPlayer, givePlayer } = await import("./player.js");
+		const actor = await agent();
+		const [soldier] = await giveItems(actor, "classes", "Soldier");
+		await actor.update({ "system.advancement": [{ class: soldier.id, vitality: 0, attribute: "" }, { class: soldier.id, vitality: 0, attribute: "" }] });
+		await givePlayer(actor);
+		const press = (id) => asPlayer(async (actorId) => {
+			const { renderSheet: render, waitFor: wait } = await import(`/systems/${game.system.id}/tests/foundry/dom.js`);
+			const sheet = await render(game.actors.get(actorId));
+			sheet.changeTab("career", "primary");
+			await wait(() => sheet.element.querySelector(".tab[data-tab=career].active"), { message: "the Career tab" });
+			const seen = {
+				button: Boolean(sheet.element.querySelector("[data-action=rollVitality][data-index='1']")),
+				field: Boolean(sheet.element.querySelector("input[type=number][name='system.advancement.1.vitality']"))
+			};
+			sheet.element.querySelector("[data-action=rollVitality][data-index='1']")?.click();
+			await sheet.close({ animate: false });
+			return seen;
+		}, id);
+		const first = await press(actor.id);
+		expect(first.button, "a roll not made yet is offered").toBe(true);
+		expect(first.field, "no number field for a player").toBe(false);
+		await waitFor(() => actor.system._source.advancement[1].vitality > 0, { message: "Level 2 rolled" });
+		const rolled = actor.system._source.advancement[1].vitality;
+		const again = await press(actor.id);
+		expect(again.button, "no second roll for the player").toBe(false);
+		expect(actor.system._source.advancement[1].vitality, "the roll stands").toBe(rolled);
+		// The GC still may.
+		const sheet = await renderSheet(actor);
+		await openTab(sheet, "career");
+		expect(sheet.element.querySelector("[data-action=rollVitality][data-index='1']"), "the GC's re-roll").toBeTruthy();
+		expect(sheet.element.querySelector("input[type=number][name='system.advancement.1.vitality']"), "the GC's field").toBeTruthy();
+	});
+
+	it("at Limited ownership another player sees the agent's name, picture and looks, not the file (F-023)", async () => {
+		const { PLAYER_ID, asPlayer } = await import("./player.js");
+		const actor = await agent();
+		await actor.update({ "system.details.hair": "Auburn" });
+		const { LIMITED, OBSERVER } = CONST.DOCUMENT_OWNERSHIP_LEVELS;
+		const look = (id) => asPlayer(async (actorId) => {
+			const { renderSheet: render } = await import(`/systems/${game.system.id}/tests/foundry/dom.js`);
+			const sheet = await render(game.actors.get(actorId));
+			const seen = {
+				limited: Boolean(sheet.element.querySelector(".spycraft-limited-view")),
+				text: sheet.element.querySelector(".window-content")?.innerText ?? "",
+				tabs: sheet.element.querySelectorAll(".tab[data-tab]").length,
+				warnings: sheet.element.querySelectorAll(".spycraft-warnings li").length
+			};
+			await sheet.close({ animate: false });
+			return seen;
+		}, id);
+		await actor.update({ [`ownership.${PLAYER_ID}`]: LIMITED });
+		await waitFor(() => asPlayer((id) => game.actors.get(id)?.testUserPermission(game.user, "LIMITED") ?? false, actor.id), { message: "the player to see the agent" });
+		const limited = await look(actor.id);
+		expect(limited.limited, "the Limited view").toBe(true);
+		expect(limited.tabs, "no tabs").toBe(0);
+		expect(limited.warnings, "no warnings banner").toBe(0);
+		expect(limited.text).toContain(actor.name);
+		expect(limited.text).toContain("Auburn");
+		await actor.update({ [`ownership.${PLAYER_ID}`]: OBSERVER });
+		await waitFor(() => asPlayer((id) => game.actors.get(id)?.testUserPermission(game.user, "OBSERVER") ?? false, actor.id), { message: "the player to observe the agent" });
+		const observed = await look(actor.id);
+		expect(observed.limited, "Observer sees the file").toBe(false);
+		expect(observed.tabs).toBeGreaterThan(0);
+	});
 });

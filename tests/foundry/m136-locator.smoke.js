@@ -156,6 +156,20 @@ describe("m136-locator", () => {
 		await tidy();
 	});
 
+	it("names the cities near Tangier with no label over another (F-077)", async () => {
+		await setSetting(SETTINGS.briefingMotion, "off");
+		await setMissionLocation({ name: "Tangier", lat: 35.7595, lon: -5.834 });
+		await openLocator({ animate: true });
+		const app = await viewerDrawn();
+		const canvas = app.element.querySelector("canvas");
+		const names = await waitFor(() => canvas?.dataset.cityLabels, { message: "the cities named" });
+		const labels = names.split("|");
+		expect(new Set(labels).size, "each named once").toBe(labels.length);
+		// Gibraltar, the larger, keeps its label; Algeciras's moves or goes rather than covering it.
+		expect(labels).toContain("GIBRALTAR");
+		await tidy();
+	});
+
 	it("keeps the place from a player's Intel Phase window until the GC shows it", async () => {
 		const { setIntelPhase } = await import("../../module/actions/mission.js");
 		await setIntelPhase(true);

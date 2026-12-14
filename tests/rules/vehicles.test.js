@@ -213,6 +213,11 @@ describe("Maneuver checks (Table 4.71, p291, p294)", () => {
 		expect(rules.find((rule) => rule.id === "vehicle-error")).toMatchObject({ field: "error", value: 4 });
 		expect(maneuverRules({ name: "Jeep" })).toEqual([]);
 	});
+
+	it("name the untrained penalty on the card, not just the vehicle (Table 4.71; F-046)", () => {
+		const untrained = maneuverRules({ name: "Car, mid-size sedan", untrained: { penalty: -4, allowed: true } }).find((rule) => rule.id === "vehicle-untrained");
+		expect(untrained).toMatchObject({ value: -4, cardName: "Car, mid-size sedan: untrained" });
+	});
 });
 
 describe("chase range (p367)", () => {

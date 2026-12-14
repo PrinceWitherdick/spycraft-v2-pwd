@@ -87,7 +87,7 @@ function statusesOf(message, state) {
 		const outcome = card ? cardOutcome(cardState(card)) : null;
 		if (target.status) return [target.key, { status: target.status, result: outcome?.result ?? null }];
 		// No one drives the vehicle: it crashes (p293).
-		if (!target.actor) return [target.key, { status: "fail", result: null }];
+		if (!target.actor) return [target.key, { status: "fail", result: null, noDriver: true }];
 		if (!outcome || outcome.success === null || outcome.success === undefined) return [target.key, { status: "", result: outcome?.result ?? null }];
 		if (state.kind === "leap") {
 			const actor = fromUuidSync(target.actor);
@@ -110,9 +110,13 @@ function renderChaseChecks(message, state) {
 		t(`spycraft.chaseChecks.${state.kind}.rule`, { dc: state.dc, mph: state.mph })
 	];
 	for (const target of state.targets) {
-		const { status, result } = statuses.get(target.key);
-		const shown = status ? t(`spycraft.chaseChecks.status.${status}`) : t("spycraft.group.waiting");
-		lines.push(t("spycraft.chaseChecks.line", { name: target.name, result: result ?? "—", status: shown }));
+		const { status, result, noDriver } = statuses.get(target.key);
+		// A line reads as words, with no "—" for a result not rolled (F-046): waiting on the roll, a vehicle no one
+		// drives, or a status the GC set.
+		if (noDriver) lines.push(t("spycraft.chaseChecks.lineNoDriver", { name: target.name }));
+		else if (!status) lines.push(t("spycraft.chaseChecks.lineWaiting", { name: target.name }));
+		else if (result == null) lines.push(t("spycraft.chaseChecks.lineStatus", { name: target.name, status: t(`spycraft.chaseChecks.status.${status}`) }));
+		else lines.push(t("spycraft.chaseChecks.line", { name: target.name, result, status: t(`spycraft.chaseChecks.status.${status}`) }));
 	}
 	if (settled(state)) lines.push(t("spycraft.chaseChecks.settled"));
 	return renderCard("round-summary", { title: state.title, lines });

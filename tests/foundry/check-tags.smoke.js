@@ -6,8 +6,8 @@
 import { rollSkillCheck } from "../../module/actions/check.js";
 import { endScene } from "../../module/actions/scene.js";
 import { cardState } from "../../module/chat/check-card.js";
-import { describe, expect, it, stage, waitFor } from "./harness.js";
-import { agentWithGear, clickCard, fight, fillNext, freshAgent, linked, loc, rendered, rollGcCheck, viewScene, withDice } from "./helpers.js";
+import { answerDialog, describe, expect, it, stage, waitFor } from "./harness.js";
+import { agentWithGear, change, clickCard, everyDie, fight, fillNext, freshAgent, linked, loc, rendered, rollGcCheck, viewScene, withDice } from "./helpers.js";
 import { expectClean } from "./sheet-checks.js";
 
 describe("check-tags", () => {
@@ -42,6 +42,24 @@ describe("check-tags", () => {
 		const one = await rollGcCheck(agent, "athletics", "climb", { values: { dc: 5, oneHand: true } });
 		expect(cardState(one).bonus - cardState(both).bonus).toBe(-4);
 		expect((await rendered(one)).innerText).toContain(loc("spycraft.checkTags.oneHandLine", { penalty: "−4" }));
+		// F-025: the card's modifiers name the −4, not "Other", and the dialog's read-out lists it, so its parts add up.
+		const modifiers = cardState(one).modifiers;
+		expect(modifiers.find((entry) => entry.label === "handsOn")?.value, JSON.stringify(modifiers)).toBe(-4);
+		expect(modifiers.some((entry) => entry.label === "unnamed" && entry.value), JSON.stringify(modifiers)).toBe(false);
+		let readout = null;
+		answerDialog((_dialog, element) => {
+			change(element.querySelector("[name=dc]"), "5");
+			change(element.querySelector("[name=oneHand]"), true);
+			readout = {
+				formula: element.querySelector(".spycraft-check-dialog__formula").textContent,
+				breakdown: element.querySelector(".spycraft-check-dialog__breakdown").textContent
+			};
+		});
+		await withDice(everyDie(10), () => rollSkillCheck(agent, "athletics", { check: "climb" }));
+		expect(readout.breakdown, readout.breakdown).toContain(`${loc("spycraft.check.modifiers.handsOn")} −4`);
+		const parts = [...readout.breakdown.matchAll(/([+−])(\d+)/g)].reduce((sum, [, sign, size]) => sum + (sign === "−" ? -1 : 1) * Number(size), 0);
+		const [, sign, size] = readout.formula.match(/([+−]) (\d+)$/) ?? ["", "+", "0"];
+		expect(parts, `${readout.formula} = ${readout.breakdown}`).toBe((sign === "−" ? -1 : 1) * Number(size));
 		// Trained, since an untrained check's cap of 15 less 20 bars it (p90).
 		const trained = await agentWithGear([]);
 		await trained.update({ "system.skills.investigation.bought": [4, 1, 1] });

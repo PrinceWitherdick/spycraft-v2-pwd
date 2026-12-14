@@ -18,11 +18,14 @@ import {
 } from "../rules/ammo.js";
 import { bottomlessClip } from "../rules/campaign-qualities.js";
 import { hasQuality, parseQualities } from "../rules/gear-codes.js";
+import { fitHost, hostFits } from "../rules/gear-fit.js";
+import { punishingSubdual } from "../rules/combat.js";
 import { incidentalCharge } from "../rules/readiness.js";
 import { SETTINGS, getSetting } from "../settings.js";
 import { registerAttackStep } from "./attack-steps.js";
 import { activeCampaign } from "./campaign.js";
 import { formDialog } from "./check.js";
+import { refusedInGrapple } from "./grapple.js";
 import { takeAction } from "./combat-actions.js";
 import { addStatus } from "./conditions.js";
 import { workingFeatNames } from "./feat-rules.js";
@@ -91,19 +94,35 @@ function includedName(actor, weapon) {
 }
 
 /**
+ * Whether ammunition tied to no weapon may be loaded in this one: its Available For allows it (Table 4.62, p322; F-065).
+ * One tied to a weapon that's gone counts as tied to none.
+ * @param {Actor} actor
+ * @param {Item} ammunition
+ * @param {Item} weapon
+ * @returns {boolean}
+ */
+function looseFits(actor, ammunition, weapon) {
+	if (ammunition.type !== "ammunition" || (ammunition.system.weapon && actor.items.has(ammunition.system.weapon))) return false;
+	return hostFits({ type: "ammunition", availableFor: ammunition.system.availableFor }, fitHost(weapon));
+}
+
+/**
  * Where a weapon can reload from: the stockpile that came with it, then each
- * ammunition item linked to it.
+ * ammunition item linked to it, and with `loose`, the ammunition tied to no weapon that fits it (F-065).
  * @param {Actor} actor
  * @param {Item} weapon
- * @returns {{id: string, name: string, source: import("../rules/ammo.js").AmmoSource, shots: number}[]}
+ * @param {{loose?: boolean}} [options]
+ * @returns {{id: string, name: string, source: import("../rules/ammo.js").AmmoSource, shots: number, loose?: boolean}[]}
  *   `id` is "" for the first stockpile; `shots` counts loose shots and those in magazines.
  */
-export function reloadSources(actor, weapon) {
+export function reloadSources(actor, weapon, { loose = false } = {}) {
 	const state = weapon.system.ammoState;
 	const entry = (id, name, source) => ({ id, name, source, shots: sourceShots(state, source) });
 	const linked = actor.items.filter((item) => (item.type === "ammunition") && (item.system.weapon === weapon.id))
 		.map((item) => entry(item.id, item.name, ammunitionSource(item, weapon)));
-	return [entry("", includedName(actor, weapon), { reloads: state.reloads, partials: state.partials }), ...linked];
+	const untied = loose ? actor.items.filter((item) => looseFits(actor, item, weapon))
+		.map((item) => ({ ...entry(item.id, item.name, ammunitionSource(item, weapon)), loose: true })) : [];
+	return [entry("", includedName(actor, weapon), { reloads: state.reloads, partials: state.partials }), ...linked, ...untied];
 }
 
 /**
@@ -172,6 +191,8 @@ async function loadFrom(actor, weapon, chosen, all) {
 		if (update) updates.set(update._id, { ...(updates.get(update._id) ?? {}), ...update });
 	};
 	merge(sourceUpdate(actor, weapon, chosen.id, result.from));
+	// Ammunition tied to no weapon is tied to this one as it's loaded (F-065).
+	if (chosen.loose) merge({ _id: chosen.id, "system.weapon": weapon.id });
 	if (result.current) merge(sourceUpdate(actor, weapon, currentId, result.current));
 	await actor.updateEmbeddedDocuments("Item", [...updates.values()]);
 	return result;
@@ -214,10 +235,12 @@ export async function reloadFromStockpiles(actor) {
  */
 export async function reloadWeapon(actor, weapon) {
 	if (!weapon?.isOwner) return warn("spycraft.dice.notOwner", { name: weapon?.name ?? actor.name });
+	// A Reload is no grapple check, the only action a grapple participant takes (p359; F-031).
+	if (refusedInGrapple(actor)) return;
 	if (!tracksAmmo(actor, weapon)) return;
 	// A one-shot weapon is thrown away once fired (p304).
 	if (hasQuality(weapon.system.qualityList, "ONE")) return warn("spycraft.ammo.oneShot", { weapon: weapon.name });
-	const all = reloadSources(actor, weapon);
+	const all = reloadSources(actor, weapon, { loose: true });
 	const sources = all.filter((entry) => entry.shots > 0);
 	if (!sources.length) return warn("spycraft.ammo.noReloads", { weapon: weapon.name });
 	const currentId = weapon.system.loadedAmmo;
@@ -384,6 +407,19 @@ export function registerAmmo() {
 	Hooks.on("deleteChatMessage", onDeleteMessage);
 	// The attack's step (module/actions/attack-steps.js): tracers give the shooter away, so every Notice or Search check
 	// to locate them this round succeeds (p323; M119). After a weapon quirk's record, before a thrown grenade is gone.
+	// A punishing weapon's recoil deals its shooter subdual damage for each shot it fired (PUN; F-063).
+	registerAttackStep("punishing", {
+		order: 45,
+		after: async ({ actor, weapon, purpose, message }) => {
+			if (purpose !== "attack" || !hasQuality(weapon?.system?.qualityList ?? [], "PUN") || !message) return;
+			const { cardState } = await import("../chat/check-card.js");
+			const shots = cardState(message)?.attack?.shots ?? 0;
+			const amount = punishingSubdual(actor.system.attributes?.str?.mod ?? 0, shots);
+			if (!amount) return;
+			const { applyDamage } = await import("./damage.js");
+			await applyDamage(actor, { amounts: [amount], types: ["subdual"], ignoreDr: true, reason: t("spycraft.ammo.punishing", { weapon: weapon.name }) });
+		}
+	});
 	registerAttackStep("tracer", {
 		order: 40,
 		after: async ({ actor, purpose, profile }) => {

@@ -1,12 +1,13 @@
 import { buildConflict } from "../actions/conflict.js";
 import { keyOptions, signed, t } from "../i18n.js";
 import { followBookText } from "../importer/book-text.js";
-import { CONFLICT_KEYS } from "../rules/conflicts.js";
+import { CONFLICT_KEYS, COVER_TYPES } from "../rules/conflicts.js";
 import { handOrder } from "../rules/conflict-view.js";
 import { PRACTICE_ROLES, practiceSides } from "../rules/conflict-record.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { openEntry } from "./catalog-filters.js";
 import { handOptions, strategyCardContext, strategyTexts, strategyUuids } from "./strategy-card.js";
+import { hasQuality } from "../rules/gear-codes.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -54,6 +55,10 @@ export class StrategyHand extends HandlebarsApplicationMixin(ApplicationV2) {
 	constructor(options = {}) {
 		super(options);
 		this.actor = options.actor;
+		// It opens on the vehicle the agent drives, or rides in, rather than on foot (F-046). A drone is flown, not ridden.
+		const vehicles = this.#vehicles().filter((actor) => !hasQuality(actor.system.qualityList ?? [], "DRN"));
+		const uuid = this.actor?.uuid;
+		this.#choice.vehicle = (vehicles.find((actor) => actor.system.driver === uuid) ?? vehicles.find((actor) => (actor.system.occupants ?? []).includes(uuid)))?.uuid ?? "";
 	}
 
 	/** What the hand is shown for. */
@@ -97,7 +102,8 @@ export class StrategyHand extends HandlebarsApplicationMixin(ApplicationV2) {
 			cards: shown,
 			count: t("spycraft.conflict.practice.count", { open: cards.filter((card) => !card.blocked).length, total: cards.length }),
 			computer: conflict.sides[key].computer ? fromUuidSync(conflict.sides[key].computer)?.name ?? "" : "",
-			covers: (conflict.sides[key].covers ?? []).join(", ")
+			// Only where Shred or Fade can touch a cover (F-046).
+			covers: COVER_TYPES.includes(type) ? (conflict.sides[key].covers ?? []).join(", ") : ""
 		});
 		return context;
 	}

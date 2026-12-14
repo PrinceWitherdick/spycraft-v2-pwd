@@ -13,8 +13,10 @@ import {
 	LOCK_ON_PENALTY,
 	// Shared with the targeting readout's estimate (module/actions/attack-estimate.js).
 	attackConditionPenalty,
+	submersiblePenalty,
 	targetAttackBonus
 } from "../../rules/combat.js";
+import { hasQuality } from "../../rules/gear-codes.js";
 import { visionRangePenalty } from "../../rules/npc-qualities.js";
 import { activeCampaign } from "../campaign.js";
 import { natureModifier } from "../campaign-play.js";
@@ -43,12 +45,13 @@ export const sightedRange = (actor, penalty) => visionRangePenalty(penalty, {
 
 /**
  * Whether an attack of this kind can't be made underwater without special gear: only unarmed, melee and explosive
- * attacks can (p351).
- * @param {boolean} underwater
+ * attacks can (p351). A submersible weapon is that gear (SUB; F-063).
+ * @param {boolean|number} underwater
  * @param {string} kind attackKind().
+ * @param {{code: string}[]} [qualities=[]] The weapon's qualities as loaded (loadedQualities), where SUB is read.
  * @returns {boolean}
  */
-export const barredUnderwater = (underwater, kind) => underwater && !UNDERWATER.kinds.includes(kind);
+export const barredUnderwater = (underwater, kind, qualities = []) => Boolean(underwater) && !hasQuality(qualities, "SUB") && !UNDERWATER.kinds.includes(kind);
 
 /**
  * @typedef {object} AttackerStanding
@@ -102,11 +105,13 @@ export const attackerStanding = (actor) => ({
  * @param {boolean} [attack.choices.calculated=false] A calculated shot, for match grade rounds (p323).
  * @param {{modifiers: object[], effects: object}} attack.rules The attacker's attack rollRules().
  * @param {object|null} [attack.chaseEdge] The target situation's chase.edge.
+ * @param {{code: string}[]} [attack.qualities] The weapon's qualities as loaded (loadedQualities); its own by default.
  * @param {AttackerStanding} [standing]
  * @returns {object}
  */
 export function attackOptions(actor, {
-	system, category, kind, attribute, ranged, adjacent, nextTo = adjacent, target, distancePenalty, guide, unlocked, guided, delay, choices, rules, chaseEdge = null
+	system, category, kind, attribute, ranged, adjacent, nextTo = adjacent, target, distancePenalty, guide, unlocked, guided, delay, choices, rules, chaseEdge = null,
+	qualities = system?.qualityList ?? []
 }, standing = attackerStanding(actor)) {
 	const { action = "standardAttack", aim, brace, braceArc = true, intoMelee, outOfMelee, flanking: flanks, mode = "S", twoHands = false, calculated = false } = choices;
 	const effects = rules.effects;
@@ -121,7 +126,8 @@ export function attackOptions(actor, {
 		recoil: kind === "firearm" ? recoilPenalty({ recoil: Math.max(0, (system?.owned?.recoil ?? system?.recoilValue ?? 0) - (effects.recoilCut ?? 0)), strength, mode, braced: brace, twoHands, strafe }) : 0,
 		intoMelee,
 		outOfMelee,
-		reachAdjacent: adjacent,
+		// Next to the attacker, not merely within the weapon's Reach (p304; F-062).
+		reachAdjacent: nextTo,
 		strength,
 		aim,
 		// A Brace's +1 counts only against a target in its 90° cone (p356).
@@ -135,7 +141,8 @@ export function attackOptions(actor, {
 		// Underwater, unarmed attacks take no penalty; melee ones take 2 more error range, explosives 2 to set (p351).
 		// Tunnel Vision leaves stress's shaken numerals out (p82).
 		conditions: attackConditionPenalty((effects.steadyAttack ? steadyModifiers(actor.system.conditionEffects) : actor.system.conditionEffects) ?? {},
-			{ ranged, attribute, kind, underwater: standing.underwater }),
+			// A submersible weapon halves the underwater penalty (SUB; F-063).
+			{ ranged, attribute, kind, underwater: hasQuality(qualities, "SUB") ? submersiblePenalty(standing.underwater) : standing.underwater }),
 		size: standing.combat.sizeModifier,
 		// Subtle costs every attack 1 (p410). Black and white adds 2 against the other nature (p408).
 		campaign: standing.campaignAttack + (strafe ? 0 : natureModifier(actor, target)),

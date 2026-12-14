@@ -61,7 +61,7 @@ import { deployObstacle } from "./defense-system.js";
 import { cureInjury } from "./medicine.js";
 import { brokenUpdate, destroyedUpdate } from "./repair.js";
 import { rollSave } from "./save.js";
-import { actorToken, targetedActor } from "./scene.js";
+import { actorToken, currentTargets, sceneCharacters, targetedActor } from "./scene.js";
 
 /**
  * Gadgets in play (module/rules/gadgets.js, p280–283), from the gear sheet's "In play" part:
@@ -516,18 +516,39 @@ export async function fireGadgetWeapon(actor, weapon, rollAttack) {
 /*  Healing and Regeneration (p282–283)          */
 /* -------------------------------------------- */
 
-/** @param {Actor} actor @returns {Actor} The character targeted, or the user. */
-const patientFor = (actor) => targetedActor() ?? actor;
+/**
+ * Whom a Healing or Regeneration Mechanism treats: 1 person (p281). The user is offered first, then the characters
+ * targeted and the agents on the scene; with more than one, the user picks, so a target left over from an earlier
+ * attack isn't treated by mistake (F-066).
+ * @param {Item} item
+ * @returns {Promise<Actor|null>} Null when the user called it off.
+ */
+async function patientFor(item) {
+	const user = item.parent;
+	const seen = new Set([user.uuid]);
+	const options = [{ value: user.uuid, label: t("spycraft.gadgets.patientSelf", { name: user.name }), actor: user }];
+	const offer = (actor) => {
+		if (!actor || seen.has(actor.uuid)) return;
+		seen.add(actor.uuid);
+		options.push({ value: actor.uuid, label: actor.name, actor });
+	};
+	for (const target of currentTargets()) offer(target.actor);
+	for (const token of sceneCharacters((one) => one.actor?.type === "agent")) offer(token.actor);
+	if (options.length === 1) return user;
+	const uuid = await chooseOption({ title: item.name, label: t("spycraft.gadgets.patient"), options: options.map(({ value, label }) => ({ value, label })) });
+	return options.find((option) => option.value === uuid)?.actor ?? null;
+}
 
 /**
- * Heal the character targeted, or the user (p282): wound points equal to the Power Rating and 1d8 vitality points a
+ * Heal 1 person, the user or someone they pick (p282): wound points equal to the Power Rating and 1d8 vitality points a
  * Power Rating. It takes 1 minute and has the Concentration tag.
  * @param {Item} item
  */
 async function healGadget(item) {
 	const amount = healingAmount(item.system.powerValue);
 	if (!amount) return null;
-	const patient = patientFor(item.parent);
+	const patient = await patientFor(item);
+	if (!patient) return null;
 	if (!(await useCharge(item))) return null;
 	const rolls = [];
 	const vitality = await rollAmount(amount.vitality, rolls);
@@ -537,11 +558,12 @@ async function healGadget(item) {
 }
 
 /**
- * Cure 1 of the targeted character's critical injuries, or the user's (p283). It takes 1 minute and concentration.
+ * Cure 1 of a character's critical injuries, the user's or someone they pick (p283). It takes 1 minute and concentration.
  * @param {Item} item
  */
 async function regenerateGadget(item) {
-	const patient = patientFor(item.parent);
+	const patient = await patientFor(item);
+	if (!patient) return null;
 	const injuries = patient.system.injuries ?? [];
 	if (!injuries.length) return warn("spycraft.gadgets.noInjuries", { name: patient.name });
 	const choice = injuries.length === 1 ? "0" : await chooseOption({

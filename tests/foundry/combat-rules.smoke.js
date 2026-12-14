@@ -4,14 +4,16 @@
  * Situations.
  */
 import { rollAttack } from "../../module/actions/attack.js";
+import { estimateTargets } from "../../module/actions/attack-estimate.js";
+import { weaponRange } from "../../module/actions/attack/weapons.js";
 import { rollSkillCheck } from "../../module/actions/check.js";
 import { terminalSituation, withdrawCombatant } from "../../module/actions/combat-actions.js";
 import { startManeuver } from "../../module/actions/maneuvers.js";
 import { addStatus, removeStatuses } from "../../module/actions/conditions.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
-import { describe, expect, it, makeActor, messagesSince, stage, waitFor } from "./harness.js";
-import { clickCard, everyDie, fight, fillNext, newMessage, tokenOf, tokensDrawn, viewScene, withDice } from "./helpers.js";
+import { answerDialog, describe, expect, it, makeActor, messagesSince, stage, waitFor } from "./harness.js";
+import { RIFLE, agentWithGear, clickCard, everyDie, fight, fillNext, newMessage, tokenOf, tokensDrawn, viewScene, withDice } from "./helpers.js";
 
 /** An agent and a Thug NPC on a scene, in a started fight with the agent acting first. */
 async function battle() {
@@ -75,6 +77,50 @@ describe("combat rules", () => {
 		fillNext({ dc: "10" });
 		const message = await withDice(everyDie(10), () => rollSkillCheck(agent, "athletics", { check: "climb" }));
 		expect(cardState(message).modifiers.find((modifier) => modifier.label === "conditions")?.value).toBe(-4);
+	});
+
+	it("underwater, a submersible rifle fires at half the penalty, to 5 increments, with no Autofire, Strafe or Burst (SUB; F-063)", async () => {
+		const agent = await agentWithGear();
+		const npc = await makeActor("npc", { system: { category: "special" } });
+		await viewScene([{ actor: agent, x: 2, y: 4 }, { actor: npc, x: 4, y: 4 }]);
+		await tokensDrawn(agent, npc);
+		tokenOf(npc).setTarget(true, { releaseOthers: true });
+		const rifle = agent.items.find((item) => item.name === RIFLE);
+		await rifle.update({ "system.qualities": "SUB (50 ft.)" });
+		await addStatus(agent, "underwater");
+		// The targeting readout reads it as the roll does: not barred, and its reach capped at 5 increments.
+		const npcToken = tokenOf(npc);
+		const [read] = estimateTargets(agent, tokenOf(agent), [{ token: npcToken, actor: npcToken.actor }]);
+		const estimate = read.estimates.find((entry) => entry.id === rifle.id);
+		expect(estimate.flags ?? [], "a submersible weapon isn't barred underwater").not.toContain("underwater");
+		const dry = weaponRange(rifle.system, rifle.system.category, { thrown: 0, strMod: agent.system.attributes.str.mod, effects: {} });
+		expect(dry.limit, "the rifle reaches past 5 increments dry").toBeGreaterThan(5);
+		expect(estimate.maxFeet).toBe(dry.increment * 5);
+		let actions = [];
+		let tricks = [];
+		answerDialog((_dialog, element) => {
+			actions = [...element.querySelectorAll("[name=action] option")].map((option) => option.value);
+			tricks = [...element.querySelectorAll("[name=trick] option")].map((option) => option.value);
+		});
+		const count = game.messages.size;
+		await withDice(everyDie(10), () => rollAttack(agent, { weapon: rifle.id }));
+		const card = await newMessage(count, (message) => cardState(message)?.attack, "the attack card");
+		expect(actions).not.toContain("autofire");
+		expect(actions).not.toContain("strafe");
+		expect(tricks).not.toContain("burst");
+		// An agent with no Athletics ranks takes −4 underwater; the submersible rifle halves it.
+		expect(cardState(card).modifiers.find((modifier) => modifier.label === "conditions")?.value).toBe(-2);
+	});
+
+	it("a carried camouflaged weapon offers +1 to hide it or ambush with it in its terrain (CMF; F-063)", async () => {
+		const { actorRules } = await import("../../module/actions/feat-rules.js");
+		const agent = await agentWithGear();
+		const rifle = agent.items.find((item) => item.name === RIFLE);
+		await rifle.update({ "system.qualities": "CMF (jungle)" });
+		const rule = await waitFor(() => actorRules(agent).find((entry) => entry.ref?.startsWith("camouflaged/")), { message: "the camouflage rule" });
+		expect(rule).toMatchObject({ kind: "modifier", value: 1, when: { check: ["sneak.stashItemScenery", "tactics.ambush"], ask: true } });
+		await rifle.update({ "system.carried": false });
+		expect(actorRules(agent).some((entry) => entry.ref?.startsWith("camouflaged/")), "only while carried").toBe(false);
 	});
 
 	it("a failed held breath knocks a standard character out (p351)", async () => {

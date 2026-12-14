@@ -3,7 +3,16 @@
  * (module/rules/gear-codes.js, column key p225–227).
  */
 import { describe, expect, it } from "vitest";
-import { hasQuality, parseAmmo, parseNumber, parseQualities, parseSizeName, parseWeight, qualityParts, unknownQualities } from "../../module/rules/gear-codes.js";
+import { hasQuality, parseAmmo, parseNumber, parseQualities, parseSizeName, parseWeight, qualityParam, qualityParts, unknownQualities } from "../../module/rules/gear-codes.js";
+
+describe("qualityParam", () => {
+	it("reads a quality's brackets trimmed, and \"\" when it's missing or has none", () => {
+		expect(qualityParam([{ code: "MIN", param: " 10 ft. " }], "MIN")).toBe("10 ft.");
+		expect(qualityParam([{ code: "IMP" }], "IMP")).toBe("");
+		expect(qualityParam([{ code: "IMP" }], "MIN")).toBe("");
+		expect(qualityParam(null, "MIN")).toBe("");
+	});
+});
 
 describe("hasQuality", () => {
 	it("finds a quality by code, and none in no list", () => {

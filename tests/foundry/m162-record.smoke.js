@@ -158,7 +158,37 @@ describe("m162-record", () => {
 		await conflictAction("delete", { id });
 	});
 
-	it("Enter takes the step's main action, and the guide's ? opens its page", async () => {
+	// F-053: a step that deals stress is one the GC can take back, as a Lead Advantage is.
+	it("Undo last step is offered after Stress Advantages (F-053)", async () => {
+		await setSetting("conflictAutoAdvance", false);
+		const prisoner = await makeActor("npc", { name: "M162 prisoner" });
+		const answer = await game.system.api.startConflict({
+			type: "interrogation", name: "M162 stress undo", sides: { a: { actors: [], label: "M162 cop" }, b: { actors: [prisoner.uuid] } }
+		});
+		const id = answer.id;
+		for (const side of ["a", "b"]) await conflictAction("pick", { id, side, strategy: "waitingGame" });
+		await until(id, (conflict) => conflict.picked.a && conflict.picked.b, "both picks");
+		await conflictAction("reveal", { id });
+		await until(id, (conflict) => conflict.step === "roll", "the reveal");
+		// The round's winner, as a resolve would set it: the cop by 4, with 1 Advantage.
+		const all = foundry.utils.deepClone(game.settings.get(SYSTEM_ID, "conflicts"));
+		all[id] = { ...all[id], step: "advantages", outcome: { winner: "a", margin: 4, advantages: 1, shift: 0, ruined: [] } };
+		await setSetting("conflicts", all);
+		const ready = await until(id, (conflict) => conflict.step === "advantages", "the Advantages step");
+		expect(sideAdvantages(ready, "a"), "Waiting Game's Stress").toContain("stress");
+		const before = prisoner.system.stress ?? 0;
+		await conflictAction("advantages", { id, choices: { stress: 1 } });
+		await until(id, (conflict) => conflict.step !== "advantages", "the Advantages");
+		await waitFor(() => (prisoner.system.stress ?? 0) > before || prisoner.statuses.size, { message: "the stress on the prisoner" });
+		const { entry, refusal } = undoFor(id);
+		expect(refusal, "the Stress Advantages can be taken back").toBe("");
+		expect(entry?.left ?? [], "the stress listed as left").toContain("stress");
+		const app = await tracker(id, "[data-action=undo]");
+		expect(app.element.querySelector("[data-action=undo]"), "the board's Undo").toBeTruthy();
+		await conflictAction("delete", { id });
+	});
+
+	it("Enter takes the step's main action, the guide's ? opens its page, and Intel the Intel window", async () => {
 		await setSetting("conflictAutoAdvance", false);
 		const answer = await game.system.api.startConflict({ type: "seduction", name: "M162 keys", sides: { a: { actors: [], label: "M162 keys a" }, b: { actors: [], label: "M162 keys b" } } });
 		const id = answer.id;
@@ -171,6 +201,16 @@ describe("m162-record", () => {
 		stage("the ? opens the GC's Guide on Dramatic Conflicts");
 		await click(app, "[data-action=conflictHelp]");
 		await waitFor(() => [...foundry.applications.instances.values()].find((window) => window.document?.name === "GC's Guide" && window.rendered), { message: "the GC's Guide" });
+
+		stage("the board's Intel button opens the Intel window (F-048)");
+		await click(app, "[data-action=openIntel]");
+		const intel = await waitFor(() => foundry.applications.instances.get(`${SYSTEM_ID}-intel`)?.rendered && foundry.applications.instances.get(`${SYSTEM_ID}-intel`), { message: "the Intel window" });
+		await intel.close({ animate: false });
+		const toolkit = await game.system.api.openGmToolkit("intel");
+		await click(toolkit, ".tab[data-tab=intel] [data-action=openIntel]");
+		await waitFor(() => foundry.applications.instances.get(`${SYSTEM_ID}-intel`)?.rendered, { message: "the Intel window from Game Control" });
+		await foundry.applications.instances.get(`${SYSTEM_ID}-intel`).close({ animate: false });
+		await toolkit.close({ animate: false });
 		await conflictAction("delete", { id });
 	});
 
@@ -187,5 +227,18 @@ describe("m162-record", () => {
 		await waitFor(() => app.element.querySelector("[data-choice=type]")?.value === "hacking" && !app.element.querySelector("[data-choice=vehicle]"), { message: "a hack's hand, with no vehicle" });
 		await app.close({ animate: false });
 		await sheet.close({ animate: false });
+	});
+
+	it("an agent's Strategies open on the vehicle they drive, not on foot (F-046)", async () => {
+		const { StrategyHand } = await import("../../module/apps/StrategyHand.js");
+		const agent = await makeActor("agent", { name: "Smoke Rider" });
+		const bike = await makeActor("vehicle", { name: "Smoke motorcycle", system: { vehicleType: "personalGround", driver: agent.uuid } });
+		await StrategyHand.show(agent);
+		const hand = await waitFor(() => {
+			const window = foundry.applications.instances.get(`${SYSTEM_ID}-strategies-${agent.id}`);
+			return window?.rendered && window.element.querySelector("select[data-choice=vehicle]") ? window : null;
+		}, { message: "the agent's Strategies" });
+		expect(hand.element.querySelector("select[data-choice=vehicle]").value).toBe(bike.uuid);
+		await hand.close({ animate: false });
 	});
 });

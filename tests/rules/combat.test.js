@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { COVER_STRUCK, canSplit, coverStruck, unawareChoice } from "../../module/rules/combat.js";
+import { COVER_STRUCK, canSplit, coverStruck, holdsPersonalCover, unawareChoice } from "../../module/rules/combat.js";
 import {
 	ACTIONS,
 	ATTACK_ACTIONS,
@@ -32,11 +32,15 @@ import {
 	combineMultipliers,
 	squaresApart,
 	standsOpposite,
+	footprintAdjacent,
 	hitsFor,
+	insideMinimumRange,
 	maxIncrements,
 	maxSquares,
 	maxVolleys,
 	parseRange,
+	punishingSubdual,
+	submersiblePenalty,
 	rangePenalty,
 	recoilPenalty,
 	resolveAttack,
@@ -807,5 +811,55 @@ describe("an attack from hiding on an unaware target (p344; M142)", () => {
 		expect(unawareChoice({ hidden: true, withinReach: true, fighting: true })).toEqual({ shown: true, ticked: false });
 		expect(unawareChoice({ hidden: false, withinReach: true })).toEqual({ shown: false, ticked: false });
 		expect(unawareChoice({ hidden: true, withinReach: false })).toEqual({ shown: false, ticked: false });
+	});
+});
+
+describe("holdsPersonalCover (p347; F-028)", () => {
+	it("a wall alone has no one in it to take the hit", () => {
+		expect(holdsPersonalCover({ personal: 0, scenery: 4 })).toBe(false);
+	});
+	it("a hostage, alone or with scenery, can", () => {
+		expect(holdsPersonalCover({ personal: 2, scenery: 0 })).toBe(true);
+		expect(holdsPersonalCover({ personal: 2, scenery: 2 })).toBe(true);
+	});
+	it("an older card with no parts leaves it open", () => {
+		expect(holdsPersonalCover(undefined)).toBe(true);
+		expect(holdsPersonalCover(null)).toBe(true);
+	});
+});
+
+describe("Bag Full of Guns qualities (This Is My Gun p3, Dragon's Fury p3; F-063)", () => {
+	it("a two-round burst spends 1 extra round and lands 2 hits at most (2RB)", () => {
+		expect(shotsUsed({ trick: "burst", twoRound: true })).toBe(2);
+		expect(hitsFor({ margin: 12, trick: "burst", twoRound: true })).toBe(2);
+		expect(hitsFor({ margin: 5, trick: "burst", twoRound: true })).toBe(2);
+		expect(hitsFor({ margin: 4, trick: "burst", twoRound: true })).toBe(1);
+		expect(hitsFor({ margin: 12, trick: "burst" })).toBe(3);
+	});
+	it("a punishing weapon deals 4 less the Strength modifier in subdual a shot, never below 0 (PUN)", () => {
+		expect(punishingSubdual(3, 1)).toBe(1);
+		expect(punishingSubdual(0, 3)).toBe(12);
+		expect(punishingSubdual(5, 2)).toBe(0);
+		expect(punishingSubdual(-1, 1)).toBe(5);
+	});
+	it("a minimum range weapon's target inside the brackets takes half damage; an unknown distance doesn't count (MIN)", () => {
+		expect(insideMinimumRange(5, "10 ft.")).toBe(true);
+		expect(insideMinimumRange(10, "10 ft.")).toBe(false);
+		expect(insideMinimumRange(0, "10 ft.")).toBe(false);
+		expect(insideMinimumRange(null, "10 ft.")).toBe(false);
+		expect(insideMinimumRange(5, "")).toBe(false);
+	});
+	it("a splash catches the characters next to the target: half the damage, rounded down, unless they save (SPL)", () => {
+		const target = { x: 5, y: 5, w: 1, h: 1 };
+		expect(footprintAdjacent(target, { x: 6, y: 6, w: 1, h: 1 }), "diagonal").toBe(true);
+		expect(footprintAdjacent(target, { x: 4, y: 5, w: 1, h: 1 })).toBe(true);
+		expect(footprintAdjacent(target, { x: 7, y: 5, w: 1, h: 1 }), "two squares off").toBe(false);
+		expect(footprintAdjacent(target, target), "the target's own square").toBe(false);
+		expect(footprintAdjacent({ x: 5, y: 5, w: 2, h: 2 }, { x: 7, y: 6, w: 1, h: 1 }), "beside a Large target").toBe(true);
+	});
+	it("a submersible weapon halves the underwater penalty, rounded down (SUB)", () => {
+		expect(submersiblePenalty(-4)).toBe(-2);
+		expect(submersiblePenalty(-2)).toBe(-1);
+		expect(submersiblePenalty(0)).toBe(-0);
 	});
 });

@@ -77,6 +77,9 @@ const JOIN_QUERY = `${SYSTEM_ID}.grappleJoin`;
 /** Query opening a Death Grip or Back Breaker Coup de Grace on the winner's player's client (p190–191; M110). */
 const COUP_QUERY = `${SYSTEM_ID}.grappleCoup`;
 
+/** Query asking the winner's player which grapple benefit to take, on their own client (p359–360; F-032). */
+const BENEFIT_QUERY = `${SYSTEM_ID}.grappleBenefit`;
+
 /** Grapple checks being resolved, which end their holds themselves rather than by the held status going. */
 let resolving = 0;
 
@@ -467,13 +470,12 @@ async function release(a, b) {
 }
 
 /**
- * Ask which benefit the winner takes.
- * @param {string[]} options
- * @param {{name: string, count: number, of: number}} labels
- * @param {object[]} [tricks] Grapple trick rules the winner may use instead.
+ * Ask which benefit the winner takes, on whichever client answers for them (BENEFIT_QUERY): the benefits open to
+ * them, and the grapple tricks their feats allow instead (p178).
+ * @param {{options: string[], name: string, count: number, of: number, tricks: {ref: string, text: string, name: string}[]}} data
  * @returns {Promise<string|null>}
  */
-async function askBenefit(options, { name, count, of }, tricks = []) {
+async function chooseBenefit({ options = [], name, count, of, tricks = [] }) {
 	const choice = await chooseOption({
 		title: t("spycraft.grapple.chooseBenefit", { name, count, of }),
 		options: [
@@ -520,7 +522,13 @@ async function takeBenefits({ winner, loser, winnerName, loserName, count, weapo
 		const options = availableBenefits(standing);
 		const met = benefitNeedsMet(standing);
 		const tricks = actorRules(winner).filter((rule) => rule.kind === "trick" && rule.group === "grapple" && (!rule.needs || met[rule.needs]));
-		const key = await askBenefit(options, { name: winnerName, count: index, of: count }, tricks);
+		// The winner chooses (p359–360): their player, on their own page when logged in, or the GC (F-032).
+		const asked = { options, name: winnerName, count: index, of: count, tricks: tricks.map(({ ref, text, name }) => ({ ref, text, name })) };
+		const answer = await askAnswerer(winner, BENEFIT_QUERY, chooseBenefit, asked, {
+			timeout: ANSWER_TIMEOUT, waiting: t("spycraft.grapple.benefitWaiting", { name: winnerName }), fallback: null
+		});
+		// Only a benefit or trick that was offered is taken.
+		const key = typeof answer === "string" && (options.includes(answer) || tricks.some((rule) => `trick:${rule.ref}` === answer)) ? answer : null;
 		if (!key) continue;
 		if (key.startsWith("trick:")) {
 			const rule = tricks.find((entry) => `trick:${entry.ref}` === key);
@@ -1142,13 +1150,40 @@ async function onTokenDeleted(token) {
 	for (const actor of candidates) {
 		// Most characters hold no one: read only the records there are.
 		if (actor.uuid === uuid || !actor.getFlag(SYSTEM_ID, RECORD_FLAG)) continue;
-		const record = storedGrapple(actor);
-		const named = [...record.holding, ...record.heldBy, ...record.garroting, ...record.jointLockedBy, record.muting, record.sleeper?.target];
-		if (!named.includes(uuid)) continue;
+		if (!namedInHolds(storedGrapple(actor)).includes(uuid)) continue;
 		if (self) await release(self, actor);
 		else await releaseGone(actor, uuid);
 	}
 }
+
+/**
+ * End every hold a character is in, on either side, as they leave the scene without their token being deleted: an NPC
+ * that cheats fate slips away hidden (p400; F-036). Each partner is released as a deleted token's would be.
+ * @param {Actor} actor
+ * @returns {Promise<void>}
+ */
+export async function endHoldsOf(actor) {
+	const uuid = actor?.uuid;
+	if (!uuid) return;
+	const tokens = actor.getActiveTokens?.(false, true) ?? [];
+	const scenes = new Set(tokens.map((token) => token.parent).filter(Boolean));
+	const candidates = new Set([...game.actors, ...[...scenes].flatMap((scene) => scene.tokens.map((token) => token.actor))].filter(Boolean));
+	const mine = namedInHolds(storedGrapple(actor));
+	for (const other of candidates) {
+		if (other.uuid === uuid) continue;
+		const theirs = other.getFlag(SYSTEM_ID, RECORD_FLAG) ? namedInHolds(storedGrapple(other)) : [];
+		if (theirs.includes(uuid) || mine.includes(other.uuid)) await release(actor, other);
+	}
+}
+
+/**
+ * Everyone a grapple record names: whom the character holds and is held by, garrotes, is joint-locked by, mutes and
+ * puts to sleep.
+ * @param {ReturnType<typeof grappleRecord>} record
+ * @returns {string[]} Their uuids.
+ */
+const namedInHolds = (record) => [...record.holding, ...record.heldBy, ...record.garroting, ...record.jointLockedBy, record.muting, record.sleeper?.target]
+	.filter(Boolean);
 
 /**
  * One side of release, for a character whose partner in the hold is gone: its record without them, and the statuses
@@ -1171,6 +1206,18 @@ async function releaseGone(actor, uuid) {
  * @returns {boolean}
  */
 export const isGrappling = (actor) => inGrapple(grappleOf(actor));
+
+/**
+ * Refuse a non-free action to a grapple participant, holder or held: the only one they may take is the grapple's opposed
+ * check (p359; F-031). Drawing and holstering, reloading and attacking are each refused, with a warning.
+ * @param {Actor} actor
+ * @returns {boolean} Whether it was refused.
+ */
+export function refusedInGrapple(actor) {
+	if (!actor || !isGrappling(actor)) return false;
+	warn("spycraft.grapple.onlyChecks", { name: actor.name });
+	return true;
+}
 
 /**
  * A Join button on a grapple being started, for a controlled token not in it yet (p359).
@@ -1243,6 +1290,7 @@ const GRAPPLE_CHECK = {
 export function registerGrapples() {
 	CONFIG.queries[JOIN_QUERY] = onJoinQuery;
 	CONFIG.queries[COUP_QUERY] = answerCoup;
+	CONFIG.queries[BENEFIT_QUERY] = chooseBenefit;
 	registerContestKind("grapple", {
 		...GRAPPLE_CHECK,
 		tags: (state) => (state.convert ? [t("spycraft.attack.convert")] : []),

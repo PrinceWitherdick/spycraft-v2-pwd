@@ -29,7 +29,7 @@ import {
 import { movementOf } from "../rules/vehicles.js";
 import { printedDollars, vehicleUpgradeTerms } from "../rules/vehicle-upgrades.js";
 import { LIMITED_SOURCES } from "../rules/gear.js";
-import { installTime, locationsOverfilled, upgradeBarred, weaponFit } from "../rules/gear-fit.js";
+import { fitHost, hostFits, installTime, locationsOverfilled } from "../rules/gear-fit.js";
 import { PERIOD_HOOK } from "../settings.js";
 import { registerGearPlay } from "../sheets/gear-play.js";
 import { chooseItem, chooseOption, registerCheckSituation } from "./check.js";
@@ -511,12 +511,10 @@ function fitsOn(upgrade, item) {
 	if (item.type !== upgrade.system.target || item.id === upgrade.id) return false;
 	if (item.type !== "weapon") return true;
 	const system = item.system;
-	if (upgradeBarred(system.category, { availableFor: upgrade.system.availableFor, detonator: Boolean(upgrade.system.detonator) })) return false;
-	const fit = weaponFit(upgrade.system.availableFor, {
-		name: item.name, category: system.category, subCategory: system.subCategory, qualityList: system.qualityList, hands: system.hands,
-		sizeCategory: system.sizeCategory, fireModes: system.fireModes, ammoOptions: system.ammoOptions, errorRange: system.errorRange
-	});
-	if (fit && !fit.fits) return false;
+	// Its Available For, no explosive or launcher but one whose quality names locations (M119), and no rail, optic or
+	// underbarrel on a limited upgrades weapon (LUG; F-063): the item sheet's test.
+	const { availableFor, detonator, location, includedWith } = upgrade.system;
+	if (!hostFits({ type: "upgrade", target: "weapon", availableFor, detonator: Boolean(detonator), location, includedWith }, fitHost(item))) return false;
 	const placed = item.parent.items.filter((other) => other.type === "upgrade" && other.system.installedIn === item.id).map((other) => other.system.location);
 	const flexibleUnderbarrel = (system.qualityList ?? []).some((quality) => quality.code === "NUL" && /U/i.test(quality.param ?? ""));
 	return !locationsOverfilled(system.locations, [...placed, upgrade.system.location], { flexibleUnderbarrel }).length;
@@ -600,7 +598,9 @@ function upgradeComplexity(upgrade, item) {
  * @param {"electronics"|"mechanics"|"chemistry"} skill
  */
 function modifySituation(skill) {
-	return async (actor) => {
+	return async (actor, context) => {
+		// A modular weapon's rebuild brings its own DC and reason (module/actions/modular.js; F-063).
+		if (context?.cardExtra?.reconfigure) return null;
 		const waiting = actor.items.filter((item) => item.type === "upgrade" && !item.system.installedIn && !item.system.slot && item.system.condition === "intact");
 		// One whose materials a critical failure destroyed waits until they're paid for again (p129, p142; M140).
 		const upgrades = waiting.filter((item) => item.system.materialsLost == null);

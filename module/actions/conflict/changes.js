@@ -273,7 +273,11 @@ export function advantageChanges(conflict, winnerSide, counts, { coverCut = 0 } 
 export function stealChanges(conflict) {
 	const predator = conflict.sides[sideOf(conflict, "predator")];
 	const organization = actorOf(conflict.sides[sideOf(conflict, "prey")].organization);
-	const entries = organization ? [change("site", t("spycraft.conflict.changes.stolen", { name: predator.label, organization: organization.name }), { organization: organization.uuid })] : [];
+	const entries = organization ? [change("site", t("spycraft.conflict.changes.stolen", { name: predator.label, organization: organization.name }), {
+		organization: organization.uuid,
+		// The dialog that asks which Site is named for this ending, not the Raid Advantage (F-046).
+		title: "spycraft.conflict.endingMoves.stealBenefit"
+	})] : [];
 	const current = chosenCover(predator) ?? coverItemsOf(predator).sort((a, b) => b.rating - a.rating)[0];
 	if (current) {
 		entries.push(change("cover", t("spycraft.conflict.changes.coverBlown", { name: actorOf(current.owner)?.name ?? predator.label, from: current.rating }), {
@@ -390,6 +394,24 @@ export function hackParties(conflict) {
  * @returns {object|null} The bar.
  */
 export const conflictBarred = (conflict) => barredBy(intelEffects(), conflict.type, hackParties(conflict), { scene: sceneNow() });
+
+/**
+ * The warning a barred conflict is refused with: a manhunt called off for its publicity bars its hunter against any
+ * Prey (p384), others a Prey who held out (F-046).
+ * @param {object|null} bar conflictBarred's.
+ * @returns {string|null}
+ */
+const barredWarning = (bar) => (!bar ? null : bar.any ? "spycraft.conflict.barredPublicity" : "spycraft.conflict.barred");
+
+/**
+ * A handler's refusal of new conflicts when any is barred (conflictBarred), else null.
+ * @param {...object} conflicts
+ * @returns {{warning: string}|null}
+ */
+export function barredRefusal(...conflicts) {
+	const bar = conflicts.map(conflictBarred).find(Boolean);
+	return bar ? { warning: barredWarning(bar) } : null;
+}
 
 /** @returns {number} The scene now, as the scene count has it, which a manhunt's escape lasts for (p388; M159). */
 const sceneNow = () => Number(getSetting(SETTINGS.sceneCount)) || 1;
@@ -590,7 +612,7 @@ export async function applyChange(entry) {
 				return false;
 			}
 			const choice = await chooseOption({
-				title: t("spycraft.conflict.advantages.raid"),
+				title: t(entry.title ?? "spycraft.conflict.advantages.raid"),
 				label: t("spycraft.conflict.siteToLose"),
 				options: open.map(({ site, index }) => ({ value: index, label: site.name || t(`spycraft.organization.sites.${site.key}`) })),
 				ok: t("spycraft.conflict.applyChange")

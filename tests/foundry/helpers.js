@@ -8,6 +8,7 @@ import { rollSkillCheck } from "../../module/actions/check.js";
 import { AgentBuilder, windowId } from "../../module/apps/AgentBuilder.js";
 import { endScene } from "../../module/actions/scene.js";
 import { cardState } from "../../module/chat/check-card.js";
+import { t } from "../../module/i18n.js";
 import { OPERATED_FLAG, addOperated } from "../../module/rules/drivers.js";
 import { SETTINGS, getSetting, setSetting as setSettingOf } from "../../module/settings.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
@@ -461,7 +462,8 @@ export const cardWith = (text, count = 0) => newMessage(count, (message) => mess
 // ---- World ----
 
 /** Localize a key, formatting it with data if given. */
-export const loc = (key, data) => (data ? game.i18n.format(key, data) : game.i18n.localize(key));
+// Through the system's t(), so its "(s)" plurals settle as the system shows them (F-046).
+export const loc = (key, data) => t(key, data);
 
 /** A system setting's value. */
 export const setting = (key) => getSetting(key);
@@ -520,7 +522,7 @@ export async function freshAgent(data = {}) {
 /**
  * Advance the game clock. On both cores this ends timed effects whose time has passed: v14's own expiry registry, from
  * which a deleted scene's effects are dropped as it goes (module/actions/effect-registry.js), and on v13 the system's
- * (module/actions/effect-expiry.js, M211).
+ * (module/actions/effect-expiry.js, M211), which on v14 also ends rounds effects begun outside a fight (F-001).
  * @param {number} seconds
  */
 export async function advanceClock(seconds) {

@@ -9,12 +9,14 @@
 
 /* ---------- Tokens ---------- */
 
-/* Ink and the paper on it. The builder and the Modern agent sheet draw ticks and add bars in it too, and the Fluid
-window's turn panel takes its type and spacing scales. */
+/* Ink and the paper on it. The builder and the Modern agent sheet draw ticks and add bars in it too, the Fluid
+window's turn panel takes its type and spacing scales, and the respec window's level strip marks the level shown in it
+(F-078). */
 .spycraft-agent,
 .spycraft-builder,
 .spycraft-feat-tree-app,
 .spycraft-fluid-app,
+.spycraft-respec,
 .spycraft-classic {
 	--spycraft-ink: var(--color-text-primary, #191813);
 	--spycraft-on-ink: var(--background, #fcfcfa);

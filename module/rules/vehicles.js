@@ -602,7 +602,7 @@ export const DRONE_MANEUVER_CAP = -10;
  * and error range; the error range Lift damage, a drone and a running acceleration boost add; a drone's result cap
  * 10 lower (p127); an untrained driver's
  * Table 4.71 penalty (or, for a trained-only vehicle, a note that they can't make the check); and the action dice an
- * error costs to activate.
+ * error costs to activate. Each modifier's `cardName` is what the check card calls it, so "untrained" shows (F-046).
  * @param {object} input
  * @param {string} input.name The vehicle's name, for the card.
  * @param {HazardReading|null} [input.hazards]
@@ -616,12 +616,14 @@ export const DRONE_MANEUVER_CAP = -10;
 export function maneuverRules({ name, hazards = null, liftError = 0, drone = false, boostError = 0, untrained = null, errorCost = 0 }) {
 	const rules = [];
 	const when = { check: [...VEHICLE_MANEUVER_CHECKS] };
-	if (hazards?.modifier) rules.push({ id: "vehicle-hazards", kind: "modifier", roll: "skill", value: hazards.modifier, when, text: `${name}: terrain and weather` });
+	// The card names each modifier by its own words.
+	const named = (text) => ({ text, cardName: text });
+	if (hazards?.modifier) rules.push({ id: "vehicle-hazards", kind: "modifier", roll: "skill", value: hazards.modifier, when, ...named(`${name}: terrain and weather`) });
 	const error = (hazards?.error ?? 0) + Math.max(0, liftError) + (drone ? DRONE_MANEUVER_ERROR : 0) + Math.max(0, boostError);
-	if (error) rules.push({ id: "vehicle-error", kind: "modifier", roll: "skill", field: "error", value: error, when, text: `${name}: error range` });
-	if (drone) rules.push({ id: "vehicle-droneCap", kind: "modifier", roll: "skill", field: "cap", value: DRONE_MANEUVER_CAP, when, text: `${name}: drone result cap` });
+	if (error) rules.push({ id: "vehicle-error", kind: "modifier", roll: "skill", field: "error", value: error, when, ...named(`${name}: error range`) });
+	if (drone) rules.push({ id: "vehicle-droneCap", kind: "modifier", roll: "skill", field: "cap", value: DRONE_MANEUVER_CAP, when, ...named(`${name}: drone result cap`) });
 	if (untrained && !untrained.allowed) rules.push({ id: "vehicle-trainedOnly", kind: "note", when, text: `${name} is trained only: an untrained driver can't make this check` });
-	else if (untrained?.penalty) rules.push({ id: "vehicle-untrained", kind: "modifier", roll: "skill", value: untrained.penalty, when, text: `${name}: untrained` });
+	else if (untrained?.penalty) rules.push({ id: "vehicle-untrained", kind: "modifier", roll: "skill", value: untrained.penalty, when, ...named(`${name}: untrained`) });
 	if (errorCost) rules.push({ id: "vehicle-errorCost", kind: "effect", key: "errorCost", value: errorCost, when });
 	return rules;
 }

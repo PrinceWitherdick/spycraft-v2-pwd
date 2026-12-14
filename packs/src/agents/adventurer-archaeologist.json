@@ -377,7 +377,7 @@
 		"lockRotation": false,
 		"rotation": 0,
 		"alpha": 1,
-		"disposition": -1,
+		"disposition": 1,
 		"displayBars": 40,
 		"bar1": {
 			"attribute": "vitality"
@@ -411,7 +411,7 @@
 			}
 		},
 		"sight": {
-			"enabled": false,
+			"enabled": true,
 			"range": 0,
 			"angle": 360,
 			"visionMode": "basic",

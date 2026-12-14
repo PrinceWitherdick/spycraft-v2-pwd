@@ -35,6 +35,22 @@ describe("boot", () => {
 		for (const name of QUERIES) expect(typeof CONFIG.queries[`${SYSTEM_ID}.${name}`], name).toBe("function");
 	});
 
+	it("the GC's macro checks log no deprecation of objectsEqual (F-006)", async () => {
+		const { ensureToolkitHotbar } = await import("../../module/actions/toolkit-macro.js");
+		const seen = [];
+		const original = console.warn;
+		console.warn = (...parts) => {
+			seen.push(parts.map(String).join(" "));
+			return original.apply(console, parts);
+		};
+		try {
+			await ensureToolkitHotbar();
+		} finally {
+			console.warn = original;
+		}
+		expect(seen.filter((line) => line.includes("objectsEqual"))).toEqual([]);
+	});
+
 	it("loads every compendium", () => {
 		expect(game.packs.filter((pack) => pack.metadata.packageName === SYSTEM_ID)).toHaveLength(16);
 	});

@@ -15,12 +15,13 @@ import { cardState } from "../../module/chat/check-card.js";
 import { cardOutcome } from "../../module/rules/check-card.js";
 import { AIM_BONUS } from "../../module/rules/combat.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
+import { signed } from "../../module/i18n.js";
 import {
-	answerDialog, describe, dialogLog, expect, fromPack, importFromPack, it, makeActor, messagesSince, renderSheet, stage, waitFor
+	answerDialog, describe, dialogLog, expect, fromPack, giveItems, importFromPack, it, makeActor, messagesSince, renderSheet, stage, waitFor
 } from "./harness.js";
 import {
 	agentWithGear, attackFromSheet, cardElement, change, click, clickCard, everyDie, fight, fillNext, flagOf, loc, newMessage, openWindow, PISTOL, rendered, RIFLE,
-	setDc, setSetting, setting, tokenOf, tokensDrawn, viewScene, withDice, withSetting
+	setDc, setEditMode, setSetting, setting, tokenOf, tokensDrawn, viewScene, withDice, withSetting
 } from "./helpers.js";
 import { checkSheet, expectClean } from "./sheet-checks.js";
 import { effectDuration } from "../../module/foundry-compat.js";
@@ -414,6 +415,10 @@ describe("combat", () => {
 		const card = await withDice(everyDie(19), () => attackFromSheet(agent, rifle, { cover: 4 }));
 		const state = cardState(card);
 		expect(state.attack.target.cover).toBe(8);
+		// F-029: a hit through total cover says total cover's rule, not that it missed only because of cover.
+		const words = (await rendered(card)).innerText;
+		expect(words).toContain(loc("spycraft.attack.coverTotalHit"));
+		expect(words).not.toContain(loc("spycraft.attack.coverHit"));
 		const count = game.messages.size;
 		await clickCard(card, "[data-check-action=damage]");
 		const damage = await newMessage(count, (message) => flagOf(message, "damage"), "the damage card");
@@ -424,6 +429,29 @@ describe("combat", () => {
 		// With a save bonus that low, every shot gets through.
 		await waitFor(() => flagOf(game.messages.get(damage.id), "damage").applied.length === 1, { message: "the damage to reach the NPC" });
 		expect(npc).toBeTruthy();
+	});
+
+	it("a standard NPC saves against a fire hit's stress on its own, after the fire's save (p334–336; F-033)", async () => {
+		const thug = await importFromPack("npcs", "Thug");
+		// 10 fire and its 10 stress: two saves, the fire's against DC 15, then the stress's against the scene's 20.
+		await withDice(everyDie(20), () => applyDamage(thug, { amounts: [10], types: ["fire"], ignoreDr: true, silent: true }));
+		await waitFor(() => thug.system.sceneDamage === 20, { message: `the scene's damage at 20: ${thug.system.sceneDamage}` });
+		expect(thug.statuses.has("dead"), "alive").toBe(false);
+		// The stress's save failed knocks out, not kills.
+		const other = await importFromPack("npcs", "Thug");
+		await withDice([[20, 20], [1, 20]], () => applyDamage(other, { amounts: [10], types: ["fire"], ignoreDr: true, silent: true }));
+		await waitFor(() => other.statuses.has("unconscious") || other.statuses.has("dead"), { message: "the stress's save to fail" });
+		expect(other.statuses.has("dead"), "knocked out, not killed").toBe(false);
+	});
+
+	it("a standard NPC's Damage save line says the critical failed it, whatever the roll (p334; F-042)", async () => {
+		const thug = await importFromPack("npcs", "Thug");
+		const before = game.messages.size;
+		// A natural 20 makes 10 damage's DC 15 easily, yet the critical's 1 die fails it.
+		await withDice(everyDie(20), () => applyDamage(thug, { amounts: [10], types: ["lethal"], ignoreDr: true, criticalDice: 1 }));
+		await waitFor(() => thug.statuses.has("dead"), { message: "the critical's failed save" });
+		const words = game.i18n.localize("spycraft.damage.damageSaveCriticalLine").split("{critical}")[1].split(")")[0];
+		expect(messagesSince(before).some((message) => message.content.includes(words)), words).toBe(true);
 	});
 
 	it("a condition gained again lasts the longer of the two times (p342)", async () => {
@@ -463,6 +491,9 @@ describe("combat", () => {
 		expect(combatant.initiative).toBe(15);
 		// The GM gets the round's summary.
 		expect(game.messages.contents.some((message) => message.content.includes(game.i18n.format("spycraft.combat.roundEnds", { round: 1 })))).toBeTruthy();
+		// Its line gives the round's −10 and reeling's +20, not a net "+10" that reads as a bonus (p326; F-042).
+		const said = game.i18n.format("spycraft.combat.roundReelingChange", { change: signed(-10), low: -5, rise: signed(20) });
+		expect(game.messages.contents.some((message) => message.content.includes(said)), said).toBe(true);
 	});
 
 	it("the static variant ignores fluid modifiers and holds counts to 20 + the bonus", async () => {
@@ -577,6 +608,35 @@ describe("combat", () => {
 		expectClean(await rendered(burst), "the burst card");
 	});
 
+	it("a two-round burst spends 1 extra shot; a punishing weapon's recoil deals its shooter subdual (F-063)", async () => {
+		const { agent } = await battlefield();
+		await agent.update({ "system.attributes.str.base": 16 });
+		const [kriss, m99] = await giveItems(agent, "weapons", ["TDI KRISS XSMG, .45 ACP", "NORINCO M99, 12.7×107mm Russian"]);
+		const loaded = kriss.system.ammoState.loaded;
+		const burst = cardState(await attackFromSheet(agent, kriss, { trick: "burst" })).attack;
+		expect(burst.trick).toBe("burst");
+		expect(burst.twoRound, "the card knows it's a two-round burst").toBe(true);
+		expect(burst.shots, "1 shot and 1 more for the burst").toBe(2);
+		expect(kriss.system.ammoState.loaded).toBe(loaded - 2);
+
+		const before = agent.system.subdual ?? 0;
+		const shot = cardState(await attackFromSheet(agent, m99, {})).attack;
+		// Strength 16 (+3): 4 − 3 = 1 subdual a shot.
+		await waitFor(() => (agent.system.subdual ?? 0) === before + shot.shots, { message: "the recoil's subdual" });
+	});
+
+	it("a minimum range round inside its range deals half damage, at least 1 (MIN; F-063)", async () => {
+		const { agent } = await battlefield();
+		const [shotgun] = await giveItems(agent, "weapons", ["Benelli M1 Practical, 12 gauge (shot)"]);
+		const [frag] = await giveItems(agent, "upgrades", ["Frag-12 High Explosive (HE)"]);
+		await frag.update({ "system.weapon": shotgun.id });
+		await shotgun.update({ "system.loadedAmmo": frag.id });
+		const near = cardState(await attackFromSheet(agent, shotgun, { distance: 5 })).attack;
+		expect(near.damage.formula, "halved at 5 ft.").toContain("max(1, floor(");
+		const far = cardState(await attackFromSheet(agent, shotgun, { distance: 15 })).attack;
+		expect(far.damage.formula, "whole at 15 ft.").not.toContain("max(1, floor(");
+	});
+
 	it("the attack dialog shows only the fields its action and trick use", async () => {
 		const { agent, rifle } = await battlefield();
 		const seen = {};
@@ -668,6 +728,37 @@ describe("combat", () => {
 		// Reloading a full weapon says so and changes nothing.
 		await reloadWeapon(agent, rifle);
 		expect(rifle.system.ammoState.reloads).toBe(reloads - 1);
+	});
+
+	it("Reload offers ammunition tied to no weapon that fits, and loading it ties it (F-065)", async () => {
+		const agent = await makeActor("agent");
+		const [pistol, shotgun] = await giveItems(agent, "weapons", ["FN Browning High-Power, 9mm P", "Benelli M1 Practical, 12 gauge (shot)"]);
+		const [jhp] = await giveItems(agent, "upgrades", ["Jacketed hollow point (JHP)"]);
+		expect(jhp.system.weapon, "tied to no weapon").toBe("");
+		// The JHP's form offers the pistol, which it fits, and not the shotgun; untied, it reads as fitting any.
+		const sheet = await renderSheet(jhp);
+		await setEditMode(sheet, true);
+		const choices = [...sheet.element.querySelectorAll("select[name='system.weapon'] option")];
+		expect(choices.map((option) => option.value)).toContain(pistol.id);
+		expect(choices.map((option) => option.value)).not.toContain(shotgun.id);
+		expect(choices[0].textContent.trim()).toBe(loc("spycraft.gear.noWeapon"));
+		await sheet.close();
+
+		// The pistol is full, yet Reload asks, offering the JHP; the shotgun's Reload doesn't offer it.
+		let offered = [];
+		answerDialog((_dialog, element) => {
+			const select = element.querySelector("select[name=source]");
+			offered = [...select.options].map((option) => option.value);
+			change(select, jhp.id);
+		});
+		await reloadWeapon(agent, pistol);
+		expect(offered).toEqual(["", jhp.id]);
+		await waitFor(() => pistol.system.loadedAmmo === jhp.id, { message: "the JHP loaded" });
+		expect(jhp.system.weapon, "and tied to the pistol").toBe(pistol.id);
+		const before = dialogLog.length;
+		await shotgun.update({ "system.shots": 0 });
+		await reloadWeapon(agent, shotgun);
+		expect(dialogLog.length, "the shotgun reloads from its own stockpile without asking").toBe(before);
 	});
 
 	it("an attack needing more shots than are loaded is refused", async () => {
@@ -796,6 +887,23 @@ describe("combat", () => {
 		expect(held || pushed, "the target held, or the grappler pushed back").toBeTruthy();
 		if (held) expect(agent.statuses.has("vulnerable"), "the grappler vulnerable").toBe(true);
 		expectClean(await rendered(contest), "the grapple card");
+	});
+
+	it("a throw's range penalty under a heavy load names the load that shortened it (Table 4.4, p220; F-042)", async () => {
+		const { agent, agentToken, npcToken } = await battlefield("Thug");
+		const knife = (await agent.createEmbeddedDocuments("Item", [(await fromPack("weapons", "Knife, throwing")).toObject()]))[0];
+		// A crate that brings the load to heavy: 15 ft. increments become 5 ft.
+		const { capacity, weight } = agent.system.loadout.carrying;
+		await agent.createEmbeddedDocuments("Item", [{ name: "Smoke crate", type: "gear", system: { category: "T", weight: Math.ceil((capacity.medium + capacity.heavy) / 2 - weight) } }]);
+		await waitFor(() => agent.system.loadout.carrying.load === "heavy", { message: `a heavy load (${agent.system.loadout.carrying.load})` });
+		// 10 ft. off: the first increment unloaded, the second under the load.
+		await npcToken.document.update({ x: agentToken.document.x + 2 * canvas.grid.size, y: agentToken.document.y });
+		await waitFor(() => npcToken.document.x === agentToken.document.x + 2 * canvas.grid.size, { message: "the Thug moved" });
+		fillNext({});
+		const message = await withDice(everyDie(10), () => rollAttack(agent, { weapon: knife.id }));
+		const named = loc("spycraft.attack.rangeLoad", { load: loc("spycraft.loads.heavy"), increment: 5 });
+		expect(cardState(message)?.attack, "the attack card").toBeTruthy();
+		expect(message.content, named).toContain(named);
 	});
 
 	it("a special NPC answers an attack from CQB Range with a stand off", async () => {

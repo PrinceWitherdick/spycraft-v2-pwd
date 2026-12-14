@@ -66,9 +66,10 @@ export async function applyAgentSheetStyle() {
 	for (const entry of sheets) entry.default = entry.cls === wanted;
 
 	const followsDefault = (actor) => actor.type === "agent" && !(actor.getFlag("core", "sheetClass") in CONFIG.Actor.sheetClasses.agent);
-	// Open sheets include those of unlinked tokens, which aren't in game.actors.
+	// Open sheets include those of unlinked tokens, which aren't in game.actors. Core keeps a closed sheet's instance,
+	// so only those drawn now are reopened in the other look (F-012).
 	const open = [...foundry.applications.instances.values()]
-		.filter((app) => app.document instanceof Actor && followsDefault(app.document) && !(app instanceof wanted));
+		.filter((app) => app.rendered && app.document instanceof Actor && followsDefault(app.document) && !(app instanceof wanted));
 	for (const actor of game.actors) if (followsDefault(actor) && !(actor._sheet instanceof wanted)) actor._sheet = null;
 	for (const app of open) {
 		await app.close();

@@ -210,7 +210,9 @@ describe("m161-start", () => {
 		await setSetting("conflicts", all);
 		await setSetting("conflictAdvancesTime", true);
 		const app = await tracker(id, "[data-action=nextRound]");
-		expect(app.element.textContent, "the next round's time").toContain(loc("spycraft.conflict.starting.nextDue", { time: "" }).split(":")[0]);
+		// The time left, a day, not a calendar date (F-046).
+		const due = loc("spycraft.conflict.starting.nextDue", { time: loc("spycraft.conflict.durations.days", { count: 1 }) });
+		expect(app.element.textContent, "the next round's time").toContain(due);
 		const before = game.time.worldTime;
 		answerDialog(() => "keep");
 		await click(app, "[data-action=nextRound]");

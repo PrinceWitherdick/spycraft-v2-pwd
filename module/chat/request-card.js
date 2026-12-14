@@ -8,7 +8,7 @@ import { SYSTEM_ID } from "../system-id.js";
 import { appendControls, flagState, ownersAndGms, postCard, renderCard } from "./cards.js";
 import { cardState, commitCheckChange, linkedCheckCards, privateCard, watchLinkedChecks } from "./check-card.js";
 import { spycraftDialog } from "../dialogs.js";
-import { askerData } from "../foundry-compat.js";
+import { queryUser } from "../queries.js";
 
 /**
  * Rolls the GC asks for (module/rules/roll-requests.js): the GC posts a card
@@ -149,16 +149,15 @@ function renderRequestCard(state, cards) {
 
 
 /**
- * Show each agent's player the pop-up, without waiting for them. An agent
- * with no player logged in rolls from the card.
+ * Show each player one pop-up for all their agents in the request, without waiting for them (F-072). An agent with no
+ * player logged in rolls from the card.
  * @param {ChatMessage} message
  * @param {Actor[]} actors
  */
 function sendPopups(message, actors) {
-	for (const actor of actors) {
-		const user = answererFor(actor);
-		if (!user || user.isGM) continue;
-		user.query(POPUP_QUERY, askerData({ messageId: message.id, actor: actor.uuid }), { timeout: POPUP_TIMEOUT }).catch(() => null);
+	const byUser = Map.groupBy(actors.map((actor) => ({ actor, user: answererFor(actor) })).filter(({ user }) => user && !user.isGM), ({ user }) => user);
+	for (const [user, entries] of byUser) {
+		queryUser(user, POPUP_QUERY, { messageId: message.id, actors: entries.map(({ actor }) => actor.uuid) }, { timeout: POPUP_TIMEOUT }).catch(() => null);
 	}
 }
 
@@ -211,27 +210,79 @@ export async function rollRequested(message, actorUuid) {
 	}
 }
 
+/** The pop-up open on this client for each request card: its dialog and the agents it offers (F-072). */
+const OPEN_POPUPS = new Map();
+
 /**
- * The player's side of the pop-up: ask, and roll if they say so.
- * @param {{messageId: string, actor: string}} data
- * @returns {Promise<boolean>} Whether they rolled.
+ * The agents of a pop-up still to roll, and this user's to roll.
+ * @param {ChatMessage} message
+ * @param {RequestState} state
+ * @param {string[]} uuids
+ * @returns {string[]}
  */
-async function answerPopup({ messageId, actor: actorUuid }) {
-	const message = game.messages.get(messageId);
-	const state = requestState(message);
-	const actor = fromUuidSync(actorUuid);
-	if (!state || !actor?.isOwner) return false;
-	const escape = foundry.utils.escapeHTML;
-	const dc = state.hideDc || state.dc == null ? "" : ` ${t("spycraft.rollRequest.popupDc", { dc: state.dc })}`;
-	const accepted = await spycraftDialog.confirm({
-		window: { title: t("spycraft.rollRequest.cardTitle"), icon: "fa-solid fa-bullhorn" },
-		content: `<p>${escape(t("spycraft.rollRequest.popup", { name: actor.name, roll: requestTitle(state) }) + dc)}</p>`,
-		yes: { label: t("spycraft.check.roll"), icon: "fa-solid fa-dice-d20" },
-		no: { label: t("spycraft.rollRequest.later"), icon: "fa-solid fa-clock" },
-		rejectClose: false
-	});
-	if (!accepted) return false;
-	return Boolean(await rollRequested(game.messages.get(messageId), actorUuid));
+function stillToRoll(message, state, uuids) {
+	const { rolled } = rollsFor(message, state);
+	return uuids.filter((uuid) => mayRollRequest(state.participants, rolled, uuid) && fromUuidSync(uuid)?.isOwner);
+}
+
+/**
+ * The player's side of the pop-up: one window for all their agents in the request, with a Roll button for each still
+ * to roll. It asks again for the others after each roll, and closes once every one has rolled, from it or the card
+ * (F-072), or once a roll is called off in its own dialog, as Later does.
+ * @param {{messageId: string, actors?: string[], actor?: string}} data `actor`: a pop-up sent before F-072, for one.
+ * @returns {Promise<boolean>} Whether they rolled any.
+ */
+async function answerPopup({ messageId, actors, actor }) {
+	const uuids = actors ?? (actor ? [actor] : []);
+	let rolledAny = false;
+	for (;;) {
+		const message = game.messages.get(messageId);
+		const state = requestState(message);
+		if (!state) return rolledAny;
+		const left = stillToRoll(message, state, uuids);
+		if (!left.length) return rolledAny;
+		const names = left.map((uuid) => fromUuidSync(uuid).name);
+		const escape = foundry.utils.escapeHTML;
+		const dc = state.hideDc || state.dc == null ? "" : ` ${t("spycraft.rollRequest.popupDc", { dc: state.dc })}`;
+		const entry = { uuids: left, dialog: null, stale: false };
+		const chosen = await spycraftDialog.wait({
+			window: { title: t("spycraft.rollRequest.cardTitle"), icon: "fa-solid fa-bullhorn" },
+			content: `<p>${escape(t("spycraft.rollRequest.popup", { name: names.join(", "), roll: requestTitle(state) }) + dc)}</p>`,
+			buttons: [
+				...left.map((uuid, index) => ({
+					action: `roll${index}`, icon: "fa-solid fa-dice-d20", default: index === 0,
+					label: left.length === 1 ? t("spycraft.check.roll") : t("spycraft.group.rollFor", { name: names[index] })
+				})),
+				{ action: "later", label: t("spycraft.rollRequest.later"), icon: "fa-solid fa-clock" }
+			],
+			rejectClose: false,
+			render: (_event, dialog) => {
+				entry.dialog = dialog;
+				OPEN_POPUPS.set(messageId, entry);
+			}
+		});
+		if (OPEN_POPUPS.get(messageId) === entry) OPEN_POPUPS.delete(messageId);
+		// Closed because one of its agents rolled from the card: ask again for any left.
+		if (entry.stale) continue;
+		const index = typeof chosen === "string" && chosen.startsWith("roll") ? Number(chosen.slice(4)) : -1;
+		if (!left[index]) return rolledAny;
+		// A roll called off in its own dialog is Later for the rest: the card still offers each one's roll.
+		if (!(await rollRequested(game.messages.get(messageId), left[index]))) return rolledAny;
+		rolledAny = true;
+	}
+}
+
+/**
+ * Close this client's pop-up for a request once one of its agents has rolled (F-072): it reopens for those left.
+ * @param {ChatMessage} message
+ * @param {Set<string>} rolled
+ */
+function settlePopup(message, rolled) {
+	const entry = OPEN_POPUPS.get(message.id);
+	if (!entry?.dialog || !entry.uuids.some((uuid) => rolled.has(uuid))) return;
+	entry.stale = true;
+	OPEN_POPUPS.delete(message.id);
+	entry.dialog.close();
 }
 
 /**
@@ -270,6 +321,7 @@ function activateRequestCard(message, html) {
 	const state = requestState(message);
 	if (!state) return;
 	const { rolled } = rollsFor(message, state);
+	settlePopup(message, rolled);
 	const controls = state.participants
 		.filter((entry) => mayRollRequest(state.participants, rolled, entry.actor) && fromUuidSync(entry.actor)?.isOwner)
 		.map((entry) => ({ action: "roll", data: { actor: entry.actor }, icon: "fa-solid fa-dice-d20", label: t("spycraft.group.rollFor", { name: entry.name }) }));

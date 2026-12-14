@@ -6,6 +6,7 @@
  * sleeper cab and trailers (p240); Lifestyle 5's and 10's homes and vehicles (p218); the sample Common Items (p214);
  * a lodging's false name (p285); and Detention (p288). The gear comes from the compendiums.
  */
+import { activeCampaign } from "../../module/actions/campaign.js";
 import { powerStatus, togglePower } from "../../module/actions/battery.js";
 import { rollSkillCheck } from "../../module/actions/check.js";
 import { syncRules } from "../../module/actions/feat-rules.js";
@@ -136,6 +137,26 @@ describe("m120-gear-picks", () => {
 		const carrier = standing.find((entry) => entry.name === "Battleship");
 		await warnedBy(() => buyStandingItem(actor, { uuid: carrier.uuid, location: "city" }));
 		expect(actor.system.reputation, "nothing paid").toBe(20);
+	}, SLOW);
+
+	it("at a 1/100 Net Worth scale a pick and a Net Worth-only item cost 1/100 as much (p223, p442; F-060)", async () => {
+		await setSetting("missionCaliber", 1);
+		await setSetting("netWorthScale", 100);
+		try {
+			await waitFor(() => activeCampaign().money === 0.01, { message: "the campaign's multiplier at 1/100" });
+			const actor = await makeActor("agent", { system: { allegiance: "freelance", netWorth: 50000 } });
+			fillNext({ category: "G", caliber: "1", location: "city" });
+			const pick = await buyPickWithStanding(actor);
+			expect(flagOf(pick, "standingPick").cost, "a Caliber I pick: $1,000").toBe(1000);
+			expect(actor.system.netWorth).toBe(49000);
+			const standing = await pickCatalog({ standing: true });
+			const ship = standing.find((entry) => entry.name === "Battleship");
+			const message = await buyStandingItem(actor, { uuid: ship.uuid, location: "town" });
+			expect(flagOf(message, "standingPick").cost, "the Battleship: $20,000").toBe(20000);
+			expect(actor.system.netWorth).toBe(29000);
+		} finally {
+			await setSetting("netWorthScale", 1);
+		}
 	}, SLOW);
 
 	it("takes Net Worth from a Freelance agent, and warns when such an item came from a pick (p223, p227)", async () => {

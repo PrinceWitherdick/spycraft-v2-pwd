@@ -298,6 +298,7 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 			refreshing: system.refreshRound !== null
 		};
 		const pendingTotal = limitFluid(system.pendingEntries.map((entry) => entry.value));
+		// An aim at someone who died is ended in the data (combat-actions.js onAimTargetDead; F-040).
 		const aimTarget = system.aimTarget ? fromUuidSync(system.aimTarget)?.name ?? "" : "";
 		// What the folds' state lines and the turn panel's reminders both read.
 		const held = { readied: system.readyRound !== null, aimTarget, refreshing: values.refreshing, mustPress: fluid && system.mustPress };
@@ -562,14 +563,22 @@ export function registerFluidInitiativeApp() {
 	Hooks.on("deleteCombatant", (combatant) => {
 		for (const app of panelsOf(combatant)) app.close();
 	});
-	// Feet moved, shots fired and the round's turn change what the panel shows.
-	Hooks.on("updateItem", (item) => {
+	// Feet moved, shots fired and the round's turn change what the panel shows, and so do weapons given or taken away
+	// while it's open (F-040).
+	const onItem = (item) => {
 		const actor = item.parent;
 		if (!(actor instanceof Actor)) return;
 		for (const app of panelsWhere((panel) => panel.combatant.actor === actor)) app.renderSoon();
-	});
+	};
+	Hooks.on("updateItem", onItem);
+	Hooks.on("createItem", onItem);
+	Hooks.on("deleteItem", onItem);
 	Hooks.on("updateCombat", (combat) => {
 		for (const app of panelsWhere((panel) => panel.combatant.combat === combat)) app.renderSoon();
+	});
+	// A fight that's gone takes its panels with it (F-040).
+	Hooks.on("deleteCombat", (combat) => {
+		for (const app of panelsWhere((panel) => panel.combatant?.combat === combat || panel.combatant?.parent === combat)) app.close();
 	});
 	// Statuses change what the round allows (reeling, nauseated) and what Regroup and Refresh need.
 	const onEffect = (effect) => {

@@ -12,6 +12,7 @@ import { ruleEffects } from "../rules/feat-rules.js";
 import { actorToken } from "./scene.js";
 import { meleeHurtBy } from "./standing.js";
 import { currentThreatLevel } from "./threat-level.js";
+import { deepEquals } from "../foundry-compat.js";
 
 /**
  * M111: the Foundry side of module/rules/opponent-facts.js. What a character keeps about others, as flags on the
@@ -248,7 +249,7 @@ export async function markSnakeSpent(actor, uuid, spent) {
 	const kept = actor?.getFlag?.(SYSTEM_ID, FEINT_FLAG);
 	if (!Array.isArray(kept) || !uuid) return;
 	const after = withSnakeSpent(kept, uuid, spent);
-	if (!foundry.utils.objectsEqual({ kept }, { kept: after })) await actor.setFlag(SYSTEM_ID, FEINT_FLAG, after);
+	if (!deepEquals(kept, after)) await actor.setFlag(SYSTEM_ID, FEINT_FLAG, after);
 }
 
 /**

@@ -25,6 +25,10 @@ describe("entering a stand off (p361)", () => {
 		expect(canStandOff({ special: false, dice: 3, distance: 5 })).toBe(false);
 		expect(canStandOff({ special: true, dice: 0, distance: 5 })).toBe(false);
 	});
+
+	it("is a free action, so not open to a character who can take no actions (p340, p363; F-034)", () => {
+		expect(canStandOff({ special: true, dice: 1, distance: 5, unable: true })).toBe(false);
+	});
 });
 
 describe("each round (p362)", () => {

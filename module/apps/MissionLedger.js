@@ -419,7 +419,9 @@ export class MissionLedger extends SingletonApp {
 		}, this);
 		if (!confirmed) return;
 		await reclaimBundle();
-		await saveMission(emptyMission());
+		// Where the mission stands, Intel Phase or field, isn't the ledger's to clear (F-071).
+		const { intelPhase, fieldSince, sumUp } = currentMission();
+		await saveMission({ ...emptyMission(), intelPhase, fieldSince, sumUp });
 	}
 
 	/** Place a ledger row's security device on the map (Table 7.9). */

@@ -3,6 +3,7 @@ import { isSeedingGM, seedMacro, seededMacro } from "../macros.js";
 import { placeInSlot } from "../rules/hotbar.js";
 import { SETTINGS, getSetting, setSetting } from "../settings.js";
 import { SYSTEM_ID, SYSTEM_PATH } from "../system-id.js";
+import { deepEquals } from "../foundry-compat.js";
 
 /**
  * The New Agent macro: a player's way into the builder for an agent not made
@@ -59,7 +60,7 @@ export async function ensureNewAgentHotbar() {
 
 	const hotbar = placeInSlot(user.hotbar, macro.id, NEW_AGENT_SLOT);
 	// Replaced whole, as assignHotbarMacro does, so emptied slots are removed rather than merged back.
-	if (!foundry.utils.objectsEqual(hotbar, user.hotbar ?? {})) {
+	if (!deepEquals(hotbar, user.hotbar ?? {})) {
 		await user.update({ hotbar }, { diff: false, recursive: false, noHook: true });
 	}
 	await user.setFlag(SYSTEM_ID, NEW_AGENT_HOTBAR_FLAG, true);

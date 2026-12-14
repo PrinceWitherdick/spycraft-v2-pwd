@@ -28,7 +28,7 @@ import { byName, formatWhen, money, t } from "../i18n.js";
 import { MISSION_SOURCES, mayDelayDetails } from "../rules/gear.js";
 import { KEPT_SOURCE } from "../rules/long-term-gear.js";
 import { nextUnshown } from "../rules/intel-files.js";
-import { MAX_PLANNING_MINUTES, PLANNING_MINUTES, intelSteps, timerLeft, transmissionsFor } from "../rules/intel-phase.js";
+import { MAX_PLANNING_MINUTES, PLANNING_MINUTES, intelSteps, isWallStamp, timerLeft, transmissionsFor } from "../rules/intel-phase.js";
 import { briefedObjectives } from "../rules/mission.js";
 import { formatCoordinates } from "../rules/globe.js";
 import { locationLine } from "../rules/locator.js";
@@ -44,6 +44,7 @@ import { RedrawIfChanged } from "./redraw-if-changed.js";
 import { bundleContext } from "./intel-phase/bundle-context.js";
 import { missionPickersOpen, openMissionPicker, refreshMissionPickers } from "./intel-phase/mission-gear-host.js";
 import { applyOpsMotion, bootOps, decodeText, flashOps } from "./ops/motion.js";
+import { wallClock } from "../wall-clock.js";
 
 /** How each step's chip is drawn, by where the agent stands with it. */
 const STEP_CHIPS = Object.freeze({
@@ -60,12 +61,12 @@ const STEP_CHIPS = Object.freeze({
  * @returns {(ReturnType<typeof timerLeft> & {label: string})|null} `label`: its digits, or that time's up.
  */
 function countdownNow(timer, inPhase) {
-	const left = inPhase ? timerLeft(timer, game.time.serverTime) : null;
+	const left = inPhase ? timerLeft(timer, wallClock()) : null;
 	return left && { ...left, label: left.over ? t("spycraft.intelPhase.timer.up") : left.text };
 }
 
 /** @param {number} at ms. @returns {string} The time of day, as this browser writes it. */
-const timeOfDay = (at) => formatWhen(at, "clock");
+const timeOfDay = (at) => (isWallStamp(at) ? formatWhen(at, "clock") : "");
 
 /** @param {HTMLElement} target A control on a briefing's row. @returns {Promise<JournalEntryPage|null>} */
 const briefingOf = (target) => fromUuid(target.dataset.uuid);

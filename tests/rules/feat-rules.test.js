@@ -186,6 +186,11 @@ describe("applying rules", () => {
 		expect(rollModifiers(rules, "attack", {}).offered.map((entry) => entry.ref)).toEqual(["c"]);
 	});
 
+	it("name a modifier on the card by its own name where it gives one (F-046)", () => {
+		const named = [{ ref: "v", name: "Sedan", cardName: "Sedan: untrained", kind: "modifier", roll: "skill", value: -4 }];
+		expect(rollModifiers(named, "skill", { skill: "drive" }).modifiers[0].name).toBe("Sedan: untrained");
+	});
+
 	it("leave out a rule whose uses are spent", () => {
 		const spent = rollModifiers(rules, "skill", { skill: "notice" }, { usesLeft: () => 0 });
 		expect(spent.offered).toEqual([]);

@@ -14,7 +14,7 @@ import { PICKED_TYPES } from "../rules/gear.js";
 import { heldKey } from "../rules/gear-picker.js";
 import { checkPrerequisites, parsePrerequisites } from "../rules/prerequisites.js";
 import { featLookups } from "./feat-catalog.js";
-import { startingNetWorth } from "../rules/wealth.js";
+import { caliberNumeral, startingNetWorth } from "../rules/wealth.js";
 import { SETTINGS, getSetting } from "../settings.js";
 import { followBookText } from "../importer/book-text.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
@@ -469,7 +469,8 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 	}
 
 	/**
-	 * The draft as a temporary Actor, so its derived values are the sheet's own.
+	 * The draft as a temporary Actor, so its derived values are the sheet's own. It holds the agent's effects too, so a
+	 * condition moves its numbers in the level window's After as in its Before and on the sheet (F-070).
 	 * @returns {Actor}
 	 */
 	get preview() {
@@ -478,7 +479,8 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 			type: "agent",
 			img: this.actor.img,
 			system: this.draft.system,
-			items: this.draft.items
+			items: this.draft.items,
+			effects: this.actor.effects.map((effect) => effect.toObject())
 		});
 		return this.#preview;
 	}
@@ -626,6 +628,11 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 			choose: (entry, { source, itemId, pressed }) => {
 				// The button clicked stays disabled until a redraw, even if the choice ends up changing nothing.
 				this.#gearPickerDrawn = null;
+				// One too high for any pick is refused here, where it was chosen, not later on the gear step (F-007).
+				if (!pressed && ["possession", "lifestyle"].includes(source) && !gearPickState(this).withinReach(entry, source)) {
+					warn(source === "lifestyle" ? "spycraft.gearPicker.noFitVehicle" : "spycraft.gearPicker.noFitPossession", { name: entry.name, caliber: caliberNumeral(entry.caliber) });
+					return this.#gearPicker?.refresh();
+				}
 				return toggleGear(this, { uuid: entry.uuid, source, itemId, pressed });
 			}
 		});

@@ -297,6 +297,17 @@ export function normalizeTimer(stored) {
 	return { endsAt, minutes: wholeNumber(stored.minutes, { min: 1, max: MAX_PLANNING_MINUTES }) };
 }
 
+/** Stamps from before 2020 were made on core's session clock (F-068), so they name no real time. */
+export const WALL_CLOCK_FROM = Date.UTC(2020, 0, 1);
+
+/**
+ * Whether a stamp is a time of day (module/wall-clock.js) rather than one of the minutes-into-a-session numbers stored
+ * before F-068, which can't be drawn as a date.
+ * @param {number|null|undefined} at ms.
+ * @returns {boolean}
+ */
+export const isWallStamp = (at) => Number(at) >= WALL_CLOCK_FROM;
+
 /**
  * A countdown started now.
  * @param {number} minutes
@@ -428,8 +439,9 @@ export function missedTransmission(board, userId, isGM, seen, now, window = LATE
 
 /**
  * The mission picks an agent has left for a category (p220–221): its class picks not yet spent, plus the Charisma
- * bonus picks left when the category is one Charisma may draw on.
- * @param {{categories: {key: string, class: number, spent: number}[], charisma: {bonus: number, used: number, categories: readonly string[]}}} picks
+ * bonus picks left when the category is one Charisma may draw on, and never more than the picks left in all, which a
+ * Charisma penalty or a gear restriction lowers from whichever categories the player likes (p220, p439; F-056).
+ * @param {{categories: {key: string, class: number, spent: number}[], charisma: {bonus: number, used: number, categories: readonly string[]}, total?: {allowed: number, spent: number}}} picks
  *   module/rules/gear.js missionPicks' output.
  * @param {string} category A category letter.
  * @returns {{class: number, charisma: number, total: number}}
@@ -438,7 +450,8 @@ export function pickRoom(picks, category) {
 	const entry = picks.categories.find((row) => row.key === category);
 	const own = entry ? Math.max(0, entry.class - entry.spent) : 0;
 	const charisma = picks.charisma.categories.includes(category) ? Math.max(0, picks.charisma.bonus - picks.charisma.used) : 0;
-	return { class: own, charisma, total: own + charisma };
+	const left = picks.total ? Math.max(0, picks.total.allowed - picks.total.spent) : Infinity;
+	return { class: own, charisma, total: Math.min(own + charisma, left) };
 }
 
 /**

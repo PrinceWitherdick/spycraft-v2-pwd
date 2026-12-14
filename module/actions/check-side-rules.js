@@ -44,6 +44,7 @@ const POSE_BOX = {
 	section: "dialogs/profession-pose.hbs",
 	render(_root, { actor, skill, field, chosen }) {
 		return {
+			label: "profession",
 			modifier: () => {
 				if (!field("professionPose")?.checked) return 0;
 				const { check, attribute } = chosen();
@@ -59,7 +60,7 @@ const SURPRISE_BOX = {
 	section: "dialogs/surprise-check.hbs",
 	context: ({ actor }) => ({ bonus: surpriseBonus(actor), paranoid: Boolean(activeCampaign().paranoid.surprise) }),
 	// Paranoid's +4 is a campaign modifier the roll adds (checkCampaignModifiers), which the odds don't read.
-	render: (_root, { actor, field }) => ({ modifier: () => (field("surprise")?.checked ? surpriseBonus(actor) : 0) })
+	render: (_root, { actor, field }) => ({ label: "surprise", modifier: () => (field("surprise")?.checked ? surpriseBonus(actor) : 0) })
 };
 
 /** Called during init. */

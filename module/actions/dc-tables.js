@@ -262,6 +262,7 @@ const TABLE_BUTTON = {
 			refresh: () => {
 				if (button) button.hidden = !tableFor(skill, chosen().check);
 			},
+			label: "dcTable",
 			// The odds read the DC typed, so what the roll does to it (the feats' shift, or a table that only modifies
 			// one) counts here as a modifier the other way.
 			modifier: () => {

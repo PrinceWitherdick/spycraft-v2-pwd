@@ -56,6 +56,10 @@ describe("gc", () => {
 	it("the campaign window refuses qualities that contradict each other", async () => {
 		await game.system.api.openCampaign();
 		const app = await openWindow(`${SYSTEM_ID}-campaign-qualities`);
+		// A quality worth 1 GC die says so, in the template as in code (F-076).
+		const tags = [...app.element.querySelectorAll(".spycraft-campaign__tag")].map((tag) => tag.textContent.trim());
+		expect(tags.some((text) => /^1 GC dice$/.test(text)), "no \"1 GC dice\"").toBe(false);
+		expect(tags).toContain("1 GC die");
 		change(app.element.querySelector("input[data-quality=bleak]"), true);
 		change(app.element.querySelector("input[data-quality=spirited]"), true);
 		await click(app, "button[type=submit]");
@@ -149,10 +153,25 @@ describe("gc", () => {
 			message: "the base XP to rise"
 		});
 		expectClean(app.element, "the ledger with a mission");
-		// Clearing starts it again, after the GM confirms.
+		// Clearing starts it again, after the GM confirms, and leaves the Intel Phase as it was (F-071).
+		await setIntelPhase(true);
 		answerDialog(() => "yes");
 		await click(app, "[data-action=clear]");
 		await waitFor(() => !currentMission().npcs.length && !currentMission().objectives.length, { message: "the ledger to clear" });
+		expect(currentMission().intelPhase, "still in the Intel Phase").toBe(true);
+		expect(loc("spycraft.mission.intelOnly")).not.toContain("Tick Intel Phase");
+		await setIntelPhase(false);
+	}, SLOW);
+
+	it("the open ledger lists an agent made while it's open, and drops one deleted (F-016)", async () => {
+		const user = await makePlayer();
+		await game.system.api.openLedger();
+		const app = await openWindow(`${SYSTEM_ID}-mission-ledger`);
+		// Made with a player's ownership in one create, as a finished build is.
+		const agent = await makeActor("agent", { name: "Ledger Newcomer", ownership: { [user.id]: CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER } });
+		await waitFor(() => app.element.querySelector(`tr[data-actor-id="${agent.id}"]`), { message: "the new agent's row" });
+		await agent.delete();
+		await waitFor(() => !app.element.querySelector(`tr[data-actor-id="${agent.id}"]`), { message: "the row gone" });
 	}, SLOW);
 
 	it("exposure charged from the ledger costs Reputation at once", async () => {

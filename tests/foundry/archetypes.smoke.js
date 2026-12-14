@@ -122,6 +122,17 @@ describe("archetypes", () => {
 		expect(find(builder, "[data-action=chooseArchetype][data-archetype=gentlemanSpy]").getAttribute("aria-pressed")).toBe("false");
 	}, BUILDING);
 
+	it("each fill every step with nothing left to ask about or warn of (F-009)", async () => {
+		for (const { key } of ARCHETYPES) {
+			const { builder } = await buildFrom(key);
+			const status = builder.status();
+			expect(blocking(status), `${key}: nothing blocks`).toEqual([]);
+			expect(status.confirm.map((issue) => issue.key), `${key}: nothing to confirm`).toEqual([]);
+			expect(builder.preview.system.warnings.map((warning) => warning.key), `${key}: no warnings`).not.toContain("spycraft.warnings.featContactMissing");
+			await builder.close();
+		}
+	}, { timeout: BUILDING.timeout * 4 });
+
 	it("take an agent's signature mission gear with the picks left (p220–221)", async () => {
 		const before = setting(SETTINGS.startingLevel);
 		await setSetting(SETTINGS.startingLevel, 1);

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { offStandard, readoutFormula, takeOutcome } from "../../module/rules/check-readout.js";
+import { checkChance, offStandard, readoutFormula, takeOutcome } from "../../module/rules/check-readout.js";
+import { chanceOfSuccess } from "../../module/rules/core-tables.js";
 
 const MINUS = "−";
 
@@ -67,4 +68,25 @@ describe("takeOutcome", () => {
 		expect(takeOutcome({ take: 10, bonus: 5, dc: null })).toBe(null);
 		expect(takeOutcome({ take: 10, bonus: null, dc: 15 })).toBe(null);
 	});
+	// The result cap holds when a check is taken (p100).
+	it("holds a taken result to the cap", () => {
+		expect(takeOutcome({ take: 20, bonus: 5, dc: 20, cap: 15 })).toBe("short");
+		expect(takeOutcome({ take: 10, bonus: 5, dc: 15, cap: 15 })).toBe("meets");
+	});
+});
+
+// F-050: the odds hold to the result cap, which only a threat lifts (p90, p98).
+describe("checkChance", () => {
+	it("is Table 7.1's with no cap", () => {
+		for (const [dc, bonus] of [[15, 3], [21, 1], [10, 12], [30, 2]]) expect(checkChance({ dc, bonus })).toBe(chanceOfSuccess(dc, bonus));
+	});
+	it("is Table 7.1's when the cap is out of reach", () => expect(checkChance({ dc: 16, bonus: 10, cap: 40 })).toBe(75));
+	it("counts only the threats past the cap", () => {
+		// Untrained, cap 15, +10 against DC 16: every roll short of 20 is held to 15.
+		expect(checkChance({ dc: 16, bonus: 10, cap: 15 })).toBe(5);
+		// A wider threat range lifts the cap more often.
+		expect(checkChance({ dc: 16, bonus: 10, cap: 15, threat: 18 })).toBe(15);
+	});
+	it("is 0 when no roll reaches it, the threat range gone", () => expect(checkChance({ dc: 21, bonus: 1, cap: 15, threat: 21 })).toBe(0));
+	it("is 0 when even a threat falls short", () => expect(checkChance({ dc: 25, bonus: 1, cap: 15 })).toBe(0));
 });

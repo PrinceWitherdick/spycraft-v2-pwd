@@ -3,9 +3,10 @@ import { t, warn } from "../i18n.js";
 import { sourceRules } from "../rules/feat-rules.js";
 import { hasQuality } from "../rules/gear-codes.js";
 import {
-	aboardCoverStep, aboardRules, jammingGrowth, jammingPower, maneuverErrorCost, openCover, untrainedDriver, untrainedManeuver, visibilityRules
+	VEHICLE_CATEGORIES, aboardCoverStep, aboardRules, jammingGrowth, jammingPower, maneuverErrorCost, openCover, untrainedDriver, untrainedManeuver, visibilityRules
 } from "../rules/vehicle-qualities.js";
 import { BOOST_MANEUVER_ERROR, raceTireTurning } from "../rules/vehicle-upgrades.js";
+import { camouflagedRules } from "../rules/weapons.js";
 import { FAMILIAR_FLAG, familiarWith, halvedPenalty } from "../rules/vehicle-feats.js";
 import { SYSTEM_ID } from "../system-id.js";
 import {
@@ -277,6 +278,22 @@ export function untrainedWith(actor, vehicle) {
 }
 
 /**
+ * The Drive focus a driver's Maneuver check is made with: their vehicle's category's (Table 4.71, p291; F-046), so the
+ * check isn't headed with another focus they hold. Null when the actor drives nothing or the skill isn't the vehicle's
+ * Maneuver skill.
+ * @param {Actor} actor
+ * @param {string} skill
+ * @returns {string|null}
+ */
+export function drivenFocus(actor, skill) {
+	const aboard = vehicleAboard(actor);
+	if (!aboard?.driver) return null;
+	const system = aboard.vehicle.system;
+	if (maneuverCheck(system.vehicleType, system.qualityList ?? []).skill !== skill) return null;
+	return VEHICLE_CATEGORIES[system.vehicleType]?.focus ?? null;
+}
+
+/**
  * Table 4.71's untrained penalty, halved for a character who got the feel of the vehicle this mission (It's All
  * Relative, p83; module/actions/vehicle-feats.js).
  * @param {Actor} actor
@@ -350,3 +367,18 @@ export function aboardVehicleRules(actor) {
 	if (!rules.length) return [];
 	return sourceRules([{ ref: `vehicle:${vehicle.id}`, name: vehicle.name, source: "gear", grants: [], rules, options: [], context: {} }]);
 }
+
+/**
+ * The rules a character's carried camouflaged weapons give them (CMF; F-063), as a rule source's: a box for +1 to hide
+ * the weapon or ambush with it in its terrain (module/rules/weapons.js camouflagedRules).
+ * @param {Actor} actor
+ * @returns {object[]}
+ */
+export function camouflagedWeaponRules(actor) {
+	const weapons = (actor?.items ?? []).filter((item) => item.type === "weapon" && item.system.carried !== false && hasQuality(item.system.qualityList ?? [], "CMF"))
+		.map((item) => ({ name: item.name, qualities: item.system.qualityList }));
+	const rules = camouflagedRules(weapons);
+	if (!rules.length) return [];
+	return sourceRules([{ ref: "camouflaged", name: t("spycraft.weaponQualities.CMF.name"), source: "gear", grants: [], rules, options: [], context: {} }]);
+}
+

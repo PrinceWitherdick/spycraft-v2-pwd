@@ -12,7 +12,7 @@ import { cardOutcome } from "../../module/rules/check-card.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { describe, expect, giveItems, it, makeActor, messagesSince, stage, waitFor } from "./harness.js";
 import {
-	agentWithGear, attackFromSheet, cardElement, clickCard, everyDie, fillNext, loc, newMessage, pause, releaseTargets, rollGcCheck, tokenOf, tokensDrawn,
+	agentWithGear, attackFromSheet, PISTOL, cardElement, clickCard, everyDie, fillNext, loc, newMessage, pause, releaseTargets, rollGcCheck, tokenOf, tokensDrawn,
 	viewScene, withDice
 } from "./helpers.js";
 
@@ -109,6 +109,33 @@ describe("M57 combat follow-ups", () => {
 		await waitFor(() => burned.system.vitality.value < vitality, { message: "the other burned" });
 		// The card re-renders after the state lands.
 		await waitFor(() => !cardElement(game.messages.get(damage.id))?.querySelector("[data-damage-action=square]"), { message: "the square button gone" });
+	});
+
+	it("a splash weapon's hit catches the characters next to its target: Reflex DC 15 or half (SPL; F-063)", async () => {
+		releaseTargets();
+		const agent = await agentWithGear();
+		const target = await makeActor("npc", { system: { category: "special" } });
+		const beside = await makeActor("npc", { system: { category: "special" } });
+		await viewScene([{ actor: agent, x: 2, y: 5 }, { actor: target, x: 5, y: 5, disposition: HOSTILE }, { actor: beside, x: 6, y: 5, disposition: HOSTILE }]);
+		await tokensDrawn(agent, target, beside);
+		tokenOf(target).setTarget(true, { releaseOthers: true });
+		const weapon = agent.items.find((item) => item.name === PISTOL);
+		await weapon.update({ "system.qualities": "SPL" });
+		const card = await withDice(everyDie(19), () => attackFromSheet(agent, weapon, {}));
+		const before = game.messages.size;
+		await withDice(everyDie(6, 6), () => clickCard(card, "[data-check-action=damage]"));
+		const damage = await newMessage(before, damageFlag, "the damage card");
+		expect(damageFlag(damage).splash).toBe(true);
+		await clickCard(damage, "[data-damage-action=apply]");
+		await waitFor(() => damageFlag(game.messages.get(damage.id)).applied.length === 1, { message: "the target hit" });
+		const caught = tokenOf(beside).actor;
+		const vitality = caught.system.vitality.value;
+		// The one beside fails the save on a natural 1.
+		await withDice(everyDie(1), () => clickCard(game.messages.get(damage.id), "[data-damage-action=splash]"));
+		await waitFor(() => caught.system.vitality.value < vitality, { message: "the one beside splashed" });
+		const total = damageFlag(game.messages.get(damage.id)).hits.reduce((sum, hit) => sum + hit.total, 0);
+		expect(vitality - caught.system.vitality.value, "half, rounded down").toBeLessThanOrEqual(Math.floor(total / 2));
+		await waitFor(() => !cardElement(game.messages.get(damage.id))?.querySelector("[data-damage-action=splash]"), { message: "the splash button gone" });
 	});
 
 	it("Wolf Pack Mastery flanks an adjacent opponent a teammate is adjacent to; Equilibrium Supremacy one alone in its square (p178, p196)", async () => {

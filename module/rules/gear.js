@@ -14,8 +14,8 @@ import { housingMax } from "./gear-feats.js";
 import { unbuckledDr } from "./grapple.js";
 import { toolLimit } from "./organizations.js";
 import { vehicleGearProblems } from "./vehicle-upgrades.js";
-import { WEALTH_STAT_MIN, personalVehicles, possessionPicks } from "./wealth.js";
-import { LARGE_SCALE_UPGRADES, installedCost, locationsOverfilled, upgradeBarred, weaponFit } from "./gear-fit.js";
+import { WEALTH_STAT_MIN, personalVehicles, possessionPicks, raisedStat } from "./wealth.js";
+import { LARGE_SCALE_UPGRADES, installedCost, limitedUpgradeBarred, locationsOverfilled, upgradeBarred, weaponFit } from "./gear-fit.js";
 import { possessionKindOf } from "./requested-gear.js";
 
 /**
@@ -670,7 +670,8 @@ export const NET_WORTH_PER_REPUTATION = 50000;
 
 /**
  * Table 4.6 (p223): a gear pick of some Caliber costs 2 Reputation or
- * $100,000 Net Worth per Caliber, paid by one agent in one currency.
+ * $100,000 Net Worth per Caliber, paid by one agent in one currency. At the
+ * book's scale: rules/mission.js standingValue scales the Net Worth (p442; F-060).
  * @param {number} caliber
  * @returns {{reputation: number, netWorth: number}}
  */
@@ -692,17 +693,22 @@ export const LIQUIDATION = Object.freeze({
 
 /**
  * Liquidating points of one Wealth statistic (p222). They go one at a time,
- * each raising $10,000 × the statistic's score as it stands, and no statistic
- * drops below 1 (p224). The points stay lost until levels earn them back.
- * @param {number} score  The statistic's score now.
+ * each raising $10,000 × the statistic's current score as it stands, granted
+ * points included (an origin's or a feat's, which raise the statistic itself,
+ * p20–28, p199; F-059), and no statistic drops below 1 (p224). The points come
+ * off those bought, and stay lost until levels earn them back.
+ * @param {number} score  The statistic's bought score now.
  * @param {number} points How many points to liquidate.
- * @returns {{points: number, cash: number, score: number}} The points actually taken, the money and the new score.
+ * @param {number} [granted=0] The points origins and feats add to it, which can't be sold.
+ * @returns {{points: number, cash: number, score: number, before: number, after: number}} The points actually taken, the
+ *   money, the new bought score, and the current score before and after.
  */
-export function liquidateWealth(score, points) {
+export function liquidateWealth(score, points, granted = 0) {
 	const taken = Math.max(0, Math.min(Math.trunc(points) || 0, score - WEALTH_STAT_MIN));
+	const current = (bought) => raisedStat(bought + (Math.trunc(granted) || 0));
 	let cash = 0;
-	for (let index = 0; index < taken; index++) cash += LIQUIDATION.wealthPoint(score - index);
-	return { points: taken, cash, score: score - taken };
+	for (let index = 0; index < taken; index++) cash += LIQUIDATION.wealthPoint(current(score - index));
+	return { points: taken, cash, score: score - taken, before: current(score), after: current(score - taken) };
 }
 
 /**
@@ -1409,6 +1415,11 @@ function installWarnings(inventory, byId, vehicleProblems, warning) {
 		const data = { upgrade: item.name ?? "", weapon: host.name ?? "" };
 		if (item.type === "upgrade" && upgradeBarred(host.weaponCategory, item, host.qualityList)) {
 			warning("spycraft.warnings.upgradeBarred", data);
+			continue;
+		}
+		// A limited upgrades weapon has no rail, optic or underbarrel location but for what came with it (LUG; F-063).
+		if (item.type === "upgrade" && limitedUpgradeBarred(item, host)) {
+			warning("spycraft.warnings.upgradeLimited", { ...data, location: item.location });
 			continue;
 		}
 		const fit = weaponFit(item.availableFor, fitWeapon(host));

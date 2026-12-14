@@ -3,20 +3,24 @@
  * helping, Throw and Escape Hold moving tokens, and holders kept in place.
  */
 import { startGrapple } from "../../module/actions/grapple.js";
+import { cheatFate } from "../../module/actions/npc-play.js";
+import { rollAttack } from "../../module/actions/attack.js";
+import { reloadWeapon } from "../../module/actions/ammo.js";
+import { cycleReady } from "../../module/actions/readiness.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
-import { describe, expect, importFromPack, it, messagesSince, sceneWithTokens, stage, waitFor } from "./harness.js";
-import { agentWithGear, clickCard, everyDie, fight, fillNext, flagOf, loc, newMessage, withDice } from "./helpers.js";
+import { answerDialog, describe, expect, giveItems, importFromPack, it, messagesSince, sceneWithTokens, stage, waitFor } from "./harness.js";
+import { agentWithGear, clickCard, everyDie, fight, fillNext, flagOf, loc, newMessage, setSetting, warnedBy, withDice } from "./helpers.js";
 import { asPlayer, givePlayer } from "./player.js";
 
 // ---- Helpers ----
 
-/** Agents and Thugs on squares of a new scene, each entry `{who: "agent"|"thug", x, y}`; agents friendly, Thugs hostile. */
+/** Agents and NPCs on squares of a new scene, each entry `{who: "agent"|"thug"|"hitman", x, y}`; agents friendly, NPCs hostile. */
 async function onSquares(entries) {
 	const actors = [];
 	for (const entry of entries) {
 		stage(`placing a ${entry.who}`);
-		actors.push(entry.who === "agent" ? await agentWithGear([]) : await importFromPack("npcs", "Thug"));
+		actors.push(entry.who === "agent" ? await agentWithGear([]) : await importFromPack("npcs", entry.who === "hitman" ? "Hitman" : "Thug"));
 	}
 	const { FRIENDLY, HOSTILE } = CONST.TOKEN_DISPOSITIONS;
 	const scene = await sceneWithTokens(entries.map((entry, index) => ({
@@ -102,6 +106,24 @@ describe("grapples on the map", () => {
 		expect(loser.actor.statuses.has("flatFooted") || loser.actor.statuses.has("sprawled"), "pushed back").toBe(true);
 	});
 
+	it("the holder can't draw, reload or fire a gun: a grapple check is their only action (p359; F-031)", async () => {
+		const { tokens: [agent, thug, other] } = await onSquares([{ who: "agent", x: 5, y: 5 }, { who: "thug", x: 6, y: 5 }, { who: "thug", x: 9, y: 5 }]);
+		const [pistol] = await giveItems(agent.actor, "weapons", "Beretta 92, 9mm P");
+		await pistol.update({ "system.ready": "stowed" });
+		await hold(agent, thug);
+		const onlyCheck = loc("spycraft.grapple.onlyChecks", { name: agent.actor.name });
+		other.setTarget(true, { releaseOthers: true });
+		const count = game.messages.size;
+		const attack = await warnedBy(() => rollAttack(agent.actor, { weapon: pistol.id }), "the attack refused");
+		expect(attack, "the attack refused").toContain(onlyCheck);
+		expect(game.messages.size, "no attack card").toBe(count);
+		expect(pistol.system.ready, "the pistol not drawn for it").toBe("stowed");
+		expect(await warnedBy(() => cycleReady(agent.actor, pistol), "the draw refused"), "the draw refused").toContain(onlyCheck);
+		expect(pistol.system.ready).toBe("stowed");
+		expect(await warnedBy(() => reloadWeapon(agent.actor, pistol), "the reload refused"), "the reload refused").toContain(onlyCheck);
+		other.setTarget(false);
+	});
+
 	it("a second grappler joins from the card and helps, and both hold the target (p93, p359)", async () => {
 		const { tokens: [first, second, thug] } = await onSquares([{ who: "agent", x: 5, y: 5 }, { who: "agent", x: 6, y: 4 }, { who: "thug", x: 6, y: 5 }]);
 		second.control({ releaseOthers: true });
@@ -159,6 +181,18 @@ describe("grapples on the map", () => {
 		await waitFor(() => square(second) !== square(first), { message: "the second agent to leave" });
 		expect(squareOf(first), "the leader of the hold stays").toEqual({ x: 6, y: 5 });
 		expect(square(thug) !== square(first), "the Thug moved off").toBe(true);
+	});
+
+	it("an NPC that cheats fate leaves every hold it was in (p359, p400; F-036)", async () => {
+		const { tokens: [agent, hitman] } = await onSquares([{ who: "agent", x: 5, y: 5 }, { who: "hitman", x: 6, y: 5 }]);
+		await hold(agent, hitman);
+		expect(agent.actor.statuses.has("vulnerable"), "the holder is vulnerable").toBe(true);
+		await setSetting("gcActionDice", 10);
+		answerDialog(() => "yes");
+		expect(await cheatFate(hitman.actor), "cheated fate").toBe(true);
+		await waitFor(() => !hitman.actor.statuses.has("held"), { message: "the Hitman no longer held" });
+		await waitFor(() => !agent.actor.statuses.has("vulnerable"), { message: "the agent no longer vulnerable" });
+		expect(agent.actor.getFlag(SYSTEM_ID, "grapple")?.holding ?? [], "holding no one").toEqual([]);
 	});
 
 	it("a grappling player's token can't be moved", async () => {

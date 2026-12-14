@@ -7165,6 +7165,13 @@ Content but for the Spycraft marks and product names (`docs/LEGAL.md`, `LICENSE-
   less the Strength bonus); the hint follows the later book. Dragon's Fury's Chylevsky device has no upgrade row, so it's
   described on the pistols that carry it and skipped as a factory upgrade. The *Print* PDFs have more pages than the
   *Full* ones; the importer expects the Full files and asks before reading another.
+- **The qualities in play (F-063, live test fixes):** all nine act. 2RB, PUN and MIN in `module/rules/combat.js`
+  (`shotsUsed`/`hitsFor`, `punishingSubdual`, `insideMinimumRange`); SPL as the damage card's Splash button
+  (`footprintAdjacent`, `splashDamage`); SUB underwater (`submersiblePenalty`, `SUBMERSIBLE`); CMF as a box on Sneak/Stash
+  Item (Scenery) and Tactics/Ambush (`camouflagedRules`); LUG in fitting and the loadout's warnings
+  (`limitedUpgradeBarred`); MOD as a weapon's Reconfigure (`module/actions/modular.js`); NSP in `attackBasics`
+  (`nonStandardCategory`). Read from our hints: the supplements' text isn't in the book repo, so check them against the
+  books on the PDF machine.
 
 ## M211: Foundry 13 as well as 14 (built 2026-12-11; unit-tested, smoke not run)
 

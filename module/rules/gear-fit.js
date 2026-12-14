@@ -11,7 +11,7 @@
  * Pure: no Foundry globals. Page numbers are PDF page indexes (printed page + 2).
  */
 
-import { SIZE_ORDER } from "./gear-codes.js";
+import { SIZE_ORDER, hasQuality } from "./gear-codes.js";
 import { FIREARM_CATEGORIES, NO_UPGRADE_CATEGORIES } from "./weapons.js";
 
 /* -------------------------------------------- */
@@ -270,6 +270,58 @@ export function weaponFit(availableFor, weapon) {
 export function upgradeBarred(category, upgrade, qualities = []) {
 	if ((qualities ?? []).some((quality) => quality.code === "NUL")) return false;
 	return NO_UPGRADE_CATEGORIES.includes(category) && !upgrade.detonator && Boolean(String(upgrade.availableFor ?? "").trim());
+}
+
+/** The locations a limited upgrades weapon has no room for (LUG, Bag Full of Guns: This Is My Rifle p4; F-063). */
+export const LIMITED_LOCATIONS = Object.freeze(["optics", "rail", "underbarrel"]);
+
+/**
+ * Whether a limited upgrades weapon refuses an upgrade (LUG; F-063): one that needs a rail, optic or underbarrel location,
+ * unless it came with the weapon (its UPG quality's).
+ * @param {{location?: string, includedWith?: string}} upgrade
+ * @param {{id?: string, qualityList?: {code: string}[]}} weapon
+ * @returns {boolean}
+ */
+export function limitedUpgradeBarred(upgrade, weapon) {
+	if (!hasQuality(weapon?.qualityList, "LUG")) return false;
+	return LIMITED_LOCATIONS.includes(upgrade?.location ?? "") && !(weapon.id && upgrade.includedWith === weapon.id);
+}
+
+/**
+ * Whether an owned item may be tied to another of its owner's items (F-065): ammunition to a weapon its Available For
+ * allows (Table 4.62, p322), and an upgrade to an item of its target (p214): a weapon upgrade to a weapon its Available
+ * For allows and not an explosive or launcher (Table 4.60, p317), an armor upgrade to armor or protective gear that's
+ * itself an upgrade (a helmet), a vehicle upgrade to a vehicle. An entry the rules can't read doesn't rule a weapon out.
+ * @param {{type: string, target?: string, availableFor?: string, detonator?: boolean}} item
+ * @param {{type: string} & Partial<FitWeapon>} host
+ * @returns {boolean}
+ */
+export function hostFits(item, host) {
+	const fitsWeapon = () => {
+		const fit = weaponFit(item.availableFor ?? "", host);
+		return !fit || fit.fits;
+	};
+	if (item.type === "ammunition") return host.type === "weapon" && fitsWeapon();
+	if (item.type !== "upgrade") return true;
+	switch (item.target ?? "weapon") {
+		case "weapon": return host.type === "weapon" && !upgradeBarred(host.category ?? "", item, host.qualityList ?? []) && !limitedUpgradeBarred(item, host) && fitsWeapon();
+		case "armor": return host.type === "armor" || (host.type === "upgrade" && host.target === "armor");
+		case "vehicle": return host.type === "vehicle";
+		default: return true;
+	}
+}
+
+/**
+ * An owned item as hostFits and weaponFit read it, from its document.
+ * @param {{id?: string, type: string, name: string, system: object}} item
+ * @returns {{type: string} & Partial<FitWeapon>}
+ */
+export function fitHost(item) {
+	const system = item.system;
+	return {
+		id: item.id, type: item.type, target: system.target, name: item.name, category: system.category, subCategory: system.subCategory, qualityList: system.qualityList,
+		hands: system.hands, sizeCategory: system.sizeCategory, fireModes: system.fireModes, ammoOptions: system.ammoOptions, errorRange: system.errorRange
+	};
 }
 
 /* -------------------------------------------- */

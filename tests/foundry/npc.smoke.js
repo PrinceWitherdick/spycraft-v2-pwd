@@ -282,7 +282,7 @@ describe("npc", () => {
 		}
 	});
 
-	for (const name of ["Thug", "Giant Brute", "Femme Fatale", "Werewolf", "Special Forces Trooper"]) {
+	for (const name of ["Thug", "Giant Brute", "Femme Fatale", "Werewolf", "Special Forces Trooper", "Hitman"]) {
 		it(`${name}'s stat block reads back into a blank NPC`, async () => {
 			const original = await importFromPack("npcs", name);
 			const source = await sheetOn(original, "build");
@@ -301,17 +301,21 @@ describe("npc", () => {
 			await waitFor(() => copy.items.size === original.items.filter((item) => ["feat", "talent", "specialty"].includes(item.type)).length,
 				{ message: "the feats and origins" });
 			expect(copy.system.category).toBe(original.system.category);
-			// A stat block lists only the grades the NPC's type counts (p445); the rest are left as they were.
+			// A stat block lists only the grades the NPC's type counts (p445); the rest go to the lowest grade, as the pack stores them (F-041).
 			const counted = (actor) => Object.fromEntries(countedGrades(actor.system.category).map((key) => [key, actor.system.grades[key]]));
 			expect(counted(copy)).toEqual(counted(original));
+			expect(copy.system._source.grades, "every grade, the uncounted ones too").toEqual(original.system._source.grades);
 			const entries = (actor) => actor.system.qualities.map(({ key, rank, choice }) => `${key}/${rank}/${choice}`).sort();
 			expect(entries(copy)).toEqual(entries(original));
 			const skilled = (actor) => actor.system.skilled.map(({ skill, grade, focus }) => `${skill}/${grade}/${focus}`).sort();
 			expect(skilled(copy)).toEqual(skilled(original));
 			const names = (actor) => actor.items.map((item) => item.name).sort();
 			expect(names(copy)).toEqual(names(original));
-			// The GC's adjustment isn't in a stat block, so the XP differs by it.
-			expect(copy.system.xp.total + (original.system.xpAdjustment ?? 0)).toBe(original.system.xp.total);
+			// The block prints the XP, so the import sets the group and the GC's adjustment that bring it back (F-041).
+			expect(copy.system.xp.total, "the printed XP").toBe(original.system.xp.total);
+			expect(copy.system.xp.mission, "the mission's XP").toBe(original.system.xp.mission);
+			expect(copy.system.xpAdjustment, "the adjustment").toBe(original.system.xpAdjustment);
+			if (original.system.category === "special") expect(copy.system._source.group, "a special NPC isn't a group").toBe(false);
 			expect(npcStatBlock(copy).trim().length, "the copy's stat block").toBeGreaterThan(0);
 		});
 	}
@@ -524,6 +528,38 @@ describe("npc", () => {
 			expect(seen.copyEnabled, `level ${level}: Copy stat block works`).toBe(true);
 			expect(seen.menu.filter((action) => ["healVitality", "boostDefense", "findImprovised", "copyStatBlock"].includes(action)), `level ${level}: the menu`).toEqual([]);
 		}
+	});
+
+	it("at Limited ownership a player sees the NPC's name, picture and looks, never its stat block (F-024)", async () => {
+		const npc = await makeActor("npc", { name: "Smoke Limited NPC", system: { appearance: "Grey suit, mirrored glasses" } });
+		const { LIMITED, OBSERVER } = CONST.DOCUMENT_OWNERSHIP_LEVELS;
+		const look = (id) => asPlayer(async (actorId) => {
+			const { renderSheet: render } = await import(`/systems/${game.system.id}/tests/foundry/dom.js`);
+			const sheet = await render(game.actors.get(actorId));
+			const seen = {
+				limited: Boolean(sheet.element.querySelector(".spycraft-limited-view")),
+				text: sheet.element.querySelector(".window-content")?.innerText ?? "",
+				tabs: sheet.element.querySelectorAll(".tab[data-tab]").length
+			};
+			await sheet.close({ animate: false });
+			return seen;
+		}, id);
+		await npc.update({ [`ownership.${PLAYER_ID}`]: LIMITED });
+		await waitFor(() => asPlayer((id) => game.actors.get(id)?.testUserPermission(game.user, "LIMITED") ?? false, npc.id), { message: "the player to see the NPC" });
+		const limited = await look(npc.id);
+		expect(limited.limited, "the Limited view").toBe(true);
+		expect(limited.tabs, "no tabs").toBe(0);
+		expect(limited.text).toContain("Smoke Limited NPC");
+		expect(limited.text).toContain("Grey suit");
+		expect(limited.text, "no Defense").not.toContain(loc("spycraft.agent.defense"));
+		await npc.update({ [`ownership.${PLAYER_ID}`]: OBSERVER });
+		await waitFor(() => asPlayer((id) => game.actors.get(id)?.testUserPermission(game.user, "OBSERVER") ?? false, npc.id), { message: "the player to observe the NPC" });
+		const observed = await look(npc.id);
+		expect(observed.limited, "Observer sees the whole sheet").toBe(false);
+		expect(observed.tabs).toBeGreaterThan(0);
+		// The GC always does.
+		const sheet = await renderSheet(npc);
+		expect(sheet.element.querySelector(".spycraft-limited-view"), "the GC's sheet").toBeNull();
 	});
 
 	it("NPCs open the Classic sheet, the book's record sheet, in the suite's world, and Configure Sheet offers Modern", async () => {

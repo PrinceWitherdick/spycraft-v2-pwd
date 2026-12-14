@@ -65,6 +65,33 @@ function hasFastHealing(actor) {
 }
 
 /**
+ * Whether a character may rest now (p335, p341–342, p449): one this user owns, special, not a construct, not fighting.
+ * rest() says which of these stops it; restTeam and the wrap-up card's Rest leave such characters out.
+ * @param {Actor} actor
+ * @returns {boolean}
+ */
+export const restable = (actor) => Boolean(actor?.isOwner) && targetKind(actor) === "special" && !actor.system.construct && !inCombat(actor);
+
+/** The Rest dialog's units. */
+const unitOptions = () => UNITS.map((value) => ({ value, label: t(`spycraft.rest.units.${value}`) }));
+
+/** The Rest dialog's buttons and width. */
+const restButtons = () => ({ label: t("spycraft.rest.ok"), icon: "fa-solid fa-bed", okIcon: "fa-solid fa-bed", width: 420 });
+
+/**
+ * The time a Rest dialog's answer passes, whether the GM moves the clock on for it, and when it ends: when the clock
+ * does, if it's moved on.
+ * @param {object} form
+ * @returns {{seconds: number, advance: boolean, endsAt: number}}
+ */
+function restTime(form) {
+	const unit = UNITS.includes(form.unit) ? form.unit : "hour";
+	const seconds = Math.max(0, num(form.amount)) * HEALING_SECONDS[unit];
+	const advance = Boolean(form.advance && game.user.isGM);
+	return { seconds, advance, endsAt: game.time.worldTime + (advance ? seconds : 0) };
+}
+
+/**
  * Ask how long passes and how it's spent, then heal the character.
  * @param {Actor} actor An agent or special NPC.
  * @returns {Promise<ChatMessage|null>}
@@ -81,7 +108,7 @@ export async function rest(actor) {
 	const parts = REST_PARTS.map((part) => part.dialog?.(actor)).filter(Boolean);
 	const boxes = parts.flatMap((part) => part.boxes ?? []);
 	const form = await formDialog("rest", {
-		unitOptions: UNITS.map((value) => ({ value, label: t(`spycraft.rest.units.${value}`) })),
+		unitOptions: unitOptions(),
 		agent: actor.type === "agent",
 		treatedToday: rate === null ? "" : t(rate ? "spycraft.rest.treatedToday" : "spycraft.rest.untreatableToday", { rate }),
 		unslept: unsleptSubdual(actor),
@@ -89,21 +116,43 @@ export async function rest(actor) {
 		boxes,
 		hints: parts.map((part) => part.hint).filter(Boolean),
 		gm: game.user.isGM
-	}, t("spycraft.rest.title", { name: actor.name }), { label: t("spycraft.rest.ok"), icon: "fa-solid fa-bed", okIcon: "fa-solid fa-bed", width: 420 });
+	}, t("spycraft.rest.title", { name: actor.name }), restButtons());
 	if (!form) return null;
-	const unit = UNITS.includes(form.unit) ? form.unit : "hour";
-	const seconds = Math.max(0, num(form.amount)) * HEALING_SECONDS[unit];
+	const { seconds, advance, endsAt } = restTime(form);
 	if (!seconds) return null;
-	const advance = Boolean(form.advance && game.user.isGM);
 	const message = await passTimeFor(actor, {
 		seconds, resting: Boolean(form.resting), treated: Boolean(form.treated), interest: Boolean(form.interest), slept: Boolean(form.slept),
 		choices: Object.fromEntries(boxes.map((box) => [box.name, Boolean(form[box.name])])),
-		// A rest the clock moves on for ends when the clock does.
-		endsAt: game.time.worldTime + (advance ? seconds : 0)
+		endsAt
 	});
 	// The rest healed them for the time, so a comfortable vehicle they ride doesn't heal them for it again (p294, p335).
 	if (advance) await game.time.advance(seconds, { [RESTED_OPTION]: [actor.uuid] });
 	return message;
+}
+
+/**
+ * Rest several characters for the same time with one question (F-073): the fight's wrap-up card's Rest. Each heals as
+ * their own Rest would for the time, resting and sleep the team shares; a Treatment check, an Interest and the rest
+ * parts' boxes are each one's own, from their own Rest. The clock moves on once.
+ * @param {Actor[]} actors Agents and special NPCs.
+ * @returns {Promise<ChatMessage[]>}
+ */
+export async function restTeam(actors) {
+	const team = actors.filter(restable);
+	if (team.length < 2) return team.length ? [await rest(team[0])].filter(Boolean) : [];
+	const names = team.map((actor) => actor.name).join(", ");
+	const form = await formDialog("rest", {
+		unitOptions: unitOptions(),
+		agent: false, treatedToday: "", unslept: 0, fastHealing: false, boxes: [], hints: [], gm: game.user.isGM,
+		team: t("spycraft.rest.teamHint", { names })
+	}, t("spycraft.rest.teamTitle"), restButtons());
+	if (!form) return [];
+	const { seconds, advance, endsAt } = restTime(form);
+	if (!seconds) return [];
+	const messages = [];
+	for (const actor of team) messages.push(await passTimeFor(actor, { seconds, resting: Boolean(form.resting), slept: Boolean(form.slept), endsAt }));
+	if (advance) await game.time.advance(seconds, { [RESTED_OPTION]: team.map((actor) => actor.uuid) });
+	return messages;
 }
 
 /**

@@ -4,7 +4,7 @@ import { formatList, signed, t } from "../../i18n.js";
 import { focusKindOrder } from "../../rules/focus-kinds.js";
 import { HEIGHT_WEIGHT, RANDOM_AGE, ageCategory, ageYears, contactMerges, openOriginTrees, originFeatChoices, originFeatTree } from "../../rules/creation.js";
 import { PERSONAL_SOURCES, possessionFit, possessionRoom } from "../../rules/gear.js";
-import { anotherButton, heldByKey, heldKey, pickButton } from "../../rules/gear-picker.js";
+import { anotherButton, heldByKey, heldFor, heldKey, pickButton } from "../../rules/gear-picker.js";
 import { SIZE_ORDER } from "../../rules/gear-codes.js";
 import { grantsToChoose } from "../../rules/grants.js";
 import { standingKey } from "../../rules/mission.js";
@@ -478,7 +478,8 @@ export function gearPickSignature(app) {
  * What the draft holds of the gear picks at creation, and what the gear picker (module/apps/GearPicker.js) shows
  * against each entry: whether it still fits a Possession left open (Table 4.2, p219) or the Lifestyle's personal
  * vehicle (Table 4.1, p218), and its buttons for where it's held.
- * @returns {{personal: Item[], slots: object[], vehicles: object, stateOf: (entry: object) => {fits: boolean, held: boolean,
+ * @returns {{personal: Item[], slots: object[], vehicles: object, withinReach: (entry: object, source: string) => boolean,
+ *   stateOf: (entry: object) => {fits: boolean, held: boolean,
  *   buttons: {source: string, label: string, pressed: boolean, tooltip: string, itemId: string}[]}, status: () => object[]}}
  */
 export function gearPickState(app) {
@@ -506,9 +507,18 @@ export function gearPickState(app) {
 		personal,
 		slots,
 		vehicles,
+		/**
+		 * Whether an entry could ever be held as the source given, whatever else is held: its Caliber is no higher than
+		 * the best Possession pick of its kind (Table 4.2, p219) or the Lifestyle's personal vehicle (Table 4.1, p218). A
+		 * pick that's only full is taken, and the gear step says so (F-007).
+		 */
+		withinReach(entry, source) {
+			if (source === "lifestyle") return Boolean(entry.vehicle) && entry.caliber <= vehicles.caliber;
+			return entry.caliber <= possessionRoom(slots, [], entry.nameKind, entry.qualities?.includes("INJ") ? ["INJ"] : []);
+		},
 		stateOf(entry) {
 			const room = roomOf(entry.nameKind, Boolean(entry.qualities?.includes("INJ")));
-			const item = heldItems.get(heldKey(entry.type, entry.name));
+			const item = heldFor(heldItems, entry);
 			return {
 				fits: entry.caliber <= room || (entry.vehicle && entry.caliber <= vehicleRoom),
 				held: Boolean(item),

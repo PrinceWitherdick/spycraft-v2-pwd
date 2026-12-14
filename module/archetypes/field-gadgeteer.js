@@ -29,7 +29,7 @@ export default Object.freeze({
 	possessions: ["Mechanics Kit", "Chemistry Kit", "Electronics Kit", "Climbing Kit", "First Aid Kit", "Construction Kit", "Demolitions Kit"],
 	vehicles: ["Jeep", "Pickup truck, light", "Car, classic"],
 	commonItems: ["Swiss army knife", "Duct tape", "Paper clips", "Chewing gum", "Matches", "Flashlight", "Rope", "Rubber bands", "Pocket mirror",
-		"Wristwatch", "Wallet", "Keys", "Notebook"],
+		"Wristwatch", "Wallet", "Keys", "Notebook", "Pliers", "Electrical tape", "Spare batteries"],
 	// The Scientist's E pick before its G picks, which take kits (p220–221).
 	missionKit: ["Radio, tactical or headset", "Lockpicking Kit", "Grapple gun, standard", "Forensics Kit", "Goggles"]
 });

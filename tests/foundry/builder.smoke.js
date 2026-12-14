@@ -4,7 +4,7 @@
  * gaining one Career Level at a time from the Career tab.
  */
 import { answerDialog, describe, dialogLog, expect, giveItems, it, makeActor, renderSheet, waitFor } from "./harness.js";
-import { BUILDING, builderWindow, change, click, fillNext, find, frames, loc, redraw, setEditMode, setSetting, setting, sheetOn } from "./helpers.js";
+import { BUILDING, builderWindow, change, click, fillNext, find, frames, loc, redraw, setEditMode, setSetting, setting, sheetOn, warnedBy } from "./helpers.js";
 import { expectClean } from "./sheet-checks.js";
 import { AgentBuilder, BY_HAND_FLAG, DRAFT_FLAG, LEVEL_DRAFT_FLAG, windowId } from "../../module/apps/AgentBuilder.js";
 import { CREATION_STEPS } from "../../module/rules/creation.js";
@@ -593,6 +593,13 @@ describe("builder", () => {
 		expect(builder.preview.system.loadout.possessions.slots.reduce((sum, slot) => sum + slot.used, 0)).toBe(1);
 		const open = builder.creationStatus().steps.gear.issues.find((issue) => issue.key === "spycraft.builder.issues.possessionsOpen");
 		expect(open.data.count).toBe(3);
+		// A Caliber III item is past every pick, so taking it as a Possession is refused where it's chosen (F-007).
+		const tooHigh = (await picker.host.catalog()).find((entry) => entry.caliber === 3 && !entry.vehicle && !entry.nameKind && !entry.qualities?.includes("INJ"));
+		expect(tooHigh, "a Caliber III item").toBeTruthy();
+		const before = builder.draft.items.length;
+		const shown = await warnedBy(() => picker.host.choose(tooHigh, { source: "possession", itemId: "", pressed: false }), "the too-high warning");
+		expect(shown.join(" "), "says why").toContain(loc("spycraft.gearPicker.noFitPossession", { name: tooHigh.name, caliber: "III" }));
+		expect(builder.draft.items.length, "nothing taken").toBe(before);
 
 		// Personal Common Items, up to the Wisdom score (p219): named with the dashed button under the list, as on the sheet.
 		const addItem = "[data-action=addEntry][data-path='system.gear.commonItems']";
@@ -732,6 +739,55 @@ async function soldierAt(levels) {
 }
 
 describe("level mode", () => {
+	it("takes a Level 0 agent to Career Level 1 in the level window, with Level 1's choices to make (p29, p100; F-011)", async () => {
+		const { actor, soldier } = await soldierAt(0);
+		expect(actor.system.careerLevel).toBe(0);
+		const sheet = await sheetOn(actor, "career");
+		expect(sheet.element.querySelectorAll("[data-action=gainLevel]"), "no bare Gain a level beside Level up").toHaveLength(0);
+		const button = find(sheet, "[data-action=levelUp]");
+		expect(button.disabled).toBe(false);
+		button.click();
+		const builder = await levelWindowOf(actor);
+		expect(builder.preview.system.careerLevel).toBe(1);
+		expect(builder.draft.system.advancement.map((entry) => entry.class), "the held class taken").toEqual([soldier.id]);
+		// Level 1's vitality is the die's top face, so nothing is rolled (p30), but its skill points (×4), focuses and
+		// feat are the player's to choose before the level is taken.
+		expect(levelBlocking(builder)).not.toContain("spycraft.builder.issues.vitalityMissing");
+		expect(builder.steps).toContain("skills");
+		expect(builder.steps).toContain("feats");
+		const skillsStep = builder.levelStatus().steps.skills;
+		expect(skillsStep.issues.length, "unspent points or focuses named").toBeGreaterThan(0);
+		await builder.close();
+		expect(actor.system.careerLevel, "nothing written until the window finishes").toBe(0);
+	});
+
+	it("keeps the agent's conditions in the level window's After, as in its Before (F-070)", async () => {
+		const { addStatus } = await import("../../module/actions/conditions.js");
+		const { actor } = await soldierAt(1);
+		await addStatus(actor, "sickened");
+		const before = actor.system.saves.fortitude.total;
+		AgentBuilder.open(actor, { mode: "level" });
+		const builder = await levelWindowOf(actor);
+		expect(builder.preview.statuses.has("sickened"), "the draft holds the condition").toBe(true);
+		// A Soldier's second level raises Fortitude by 1 at most: the condition's −2 isn't lost.
+		const gain = builder.preview.system.saves.fortitude.total - before;
+		expect(gain >= 0 && gain <= 1, `Fortitude ${before} → ${builder.preview.system.saves.fortitude.total}`).toBe(true);
+		await builder.close();
+	}, BUILDING);
+
+	it("says at Career Level 20 that it's the highest, not what the next level needs (Table 1.3, p29; F-013)", async () => {
+		const actor = await makeActor("agent", { name: "Smoke Veteran" });
+		const [soldier] = await giveItems(actor, "classes", "Soldier");
+		await actor.update({ "system.advancement": Array.from({ length: 19 }, () => ({ class: soldier.id, vitality: 6, attribute: "" })), "system.xp": 1_000_000 });
+		AgentBuilder.open(actor, { mode: "level" });
+		const builder = await levelWindowOf(actor);
+		expect(builder.preview.system.careerLevel).toBe(20);
+		await goTo(builder, "review");
+		const hint = [...builder.element.querySelectorAll(".spycraft-hint")].map((entry) => entry.textContent).join(" ");
+		expect(hint).toContain(loc("spycraft.builder.levelRefusals.maxLevel"));
+		await builder.close();
+	}, BUILDING);
+
 	it("levels an agent up from the Career tab, one choice at a time (p15, p29)", async () => {
 		const { actor, soldier } = await soldierAt(1);
 		expect(AgentBuilder.levelRefusal(actor)).toBe(null);

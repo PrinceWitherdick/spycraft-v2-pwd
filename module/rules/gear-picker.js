@@ -9,11 +9,42 @@ import { isRowHidden, matchesSearch } from "./catalog.js";
 export const heldKey = (type, name) => `${type}|${String(name).toLowerCase()}`;
 
 /**
- * Held items by their heldKey, the first of each name kept.
+ * Held items by their heldKey, each name's in the order held.
  * @param {{type: string, name: string}[]} items
- * @returns {Map<string, object>}
+ * @returns {Map<string, object[]>}
  */
-export const heldByKey = (items) => new Map(items.map((item) => [heldKey(item.type, item.name), item]).reverse());
+export function heldByKey(items) {
+	return Map.groupBy(items, (item) => heldKey(item.type, item.name));
+}
+
+/**
+ * The names the catalogue lists at more than one Caliber, as a resource is, a row per Caliber (p232; F-057).
+ * @param {{type: string, name: string, caliber?: number}[]} entries
+ * @returns {Set<string>} Their heldKeys.
+ */
+export function caliberRowNames(entries) {
+	const calibers = new Map();
+	for (const entry of entries) {
+		const key = heldKey(entry.type, entry.name);
+		calibers.set(key, (calibers.get(key) ?? new Set()).add(Number(entry.caliber)));
+	}
+	return new Set([...calibers].filter(([, seen]) => seen.size > 1).map(([key]) => key));
+}
+
+/**
+ * The item held for a picker's entry (F-057). A name the catalogue lists at several Calibers (`caliberRows`, from
+ * caliberRowNames) is held only at the entry's own; any other is held whatever Caliber the item has come to, as an
+ * item whose Caliber was edited, or whose entry the packs changed since, is still the one taken.
+ * @param {Map<string, object[]>} held heldByKey's.
+ * @param {{type: string, name: string, caliber?: number, caliberRows?: boolean}} entry
+ * @returns {object|undefined}
+ */
+export function heldFor(held, entry) {
+	const items = held.get(heldKey(entry.type, entry.name)) ?? [];
+	const caliber = Number(entry.caliber);
+	if (!Number.isFinite(caliber)) return items[0];
+	return items.find((item) => Number(item.system?.caliber) === caliber) ?? (entry.caliberRows ? undefined : items[0]);
+}
 
 /**
  * One of a picker row's buttons, for a source a pick can be held under. It's pressed when the item is held there.

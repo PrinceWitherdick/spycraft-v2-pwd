@@ -1094,6 +1094,71 @@ describe("layout", () => {
 		expect(measured, "values measured").toBeGreaterThanOrEqual(4 * 21);
 	}, BUILDING);
 
+	// The Career band's XP figures and Level up stand apart at any width, and a disabled Level up's words can be read:
+	// not its fill's colour, nor faded (F-020).
+	it("the Career band's Level up keeps clear of the XP figures, and reads when disabled", async () => {
+		const { onModern, setSetting, linked } = await import("./helpers.js");
+		const { giveItems } = await import("./harness.js");
+		const actor = await makeActor("agent", { ...linked, name: "Layout band" });
+		const [cls] = await giveItems(actor, "classes", "Faceman");
+		await actor.update({ "system.advancement": Array.from({ length: 5 }, () => ({ class: cls.id, vitality: 6, attribute: "" })), "system.xp": 20000 });
+		await waitFor(() => actor.system.careerLevel === 5, { message: "a 5th-level Faceman" });
+		await onModern(actor);
+		const off = [];
+		let measured = 0;
+		try {
+			for (const look of ["paper", "terminal"]) {
+				await setSetting("agentFileTheme", look);
+				const sheet = await renderSheet(actor);
+				const tab = await openTab(sheet, "career");
+				for (const width of [920, 720, 640]) {
+					sheet.setPosition({ width });
+					await frames();
+					const figures = tab.querySelector(".spycraft-file-career__xp > .spycraft-file-fact__value");
+					const button = tab.querySelector("[data-action=levelUp]");
+					if (!figures || !button) continue;
+					measured++;
+					const f = figures.getBoundingClientRect();
+					const b = button.getBoundingClientRect();
+					const overlap = f.right > b.left && b.right > f.left && f.bottom > b.top && b.bottom > f.top;
+					if (overlap) off.push(`${look} ${width}px: Level up over the XP figures`);
+					if (button.disabled) {
+						const style = getComputedStyle(button);
+						if (Number(style.opacity) < 1) off.push(`${look} ${width}px: the disabled Level up is faded (${style.opacity})`);
+						if (style.color === style.backgroundColor) off.push(`${look} ${width}px: the disabled Level up's words are its fill's colour`);
+					}
+				}
+				await sheet.close({ animate: false });
+			}
+		} finally {
+			await setSetting("agentFileTheme", "paper");
+		}
+		expect(off, off.join("\n")).toEqual([]);
+		expect(measured, "widths measured").toBe(6);
+	}, BUILDING);
+
+	// The respec window: its level strip, header and skills, with the level shown in ink and its number in paper, not a
+	// blank box (F-078).
+	it("the respec window, its level shown with its number", async () => {
+		const { RespecApp } = await import("../../module/apps/RespecApp.js");
+		const { linked } = await import("./helpers.js");
+		const actor = await makeActor("agent", { ...linked, name: "Layout respec" });
+		const [cls] = await giveItems(actor, "classes", "Soldier");
+		await actor.update({ "system.advancement": Array.from({ length: 6 }, () => ({ class: cls.id, vitality: 6, attribute: "" })) });
+		await waitFor(() => actor.system.careerLevel === 6, { message: "a 6th-level Soldier" });
+		const app = RespecApp.openFor(actor, { level: 5 });
+		await waitFor(() => app.rendered && app.element.querySelector(".spycraft-respec__level.is-current"), { message: "the respec window" });
+		const findings = [];
+		const all = measure(findings, "respec", app.element);
+		const current = app.element.querySelector(".spycraft-respec__level.is-current");
+		const style = getComputedStyle(current);
+		expect(current.textContent.trim(), "the level shown has its number").toBe("6");
+		expect(style.color, "its number stands out from its fill").not.toBe(style.backgroundColor);
+		await app.close({ animate: false });
+		expect(findings, listed(findings)).toEqual([]);
+		expect(all.length, "pieces measured").toBeGreaterThan(5);
+	}, BUILDING);
+
 	// No table's row on the agent file is set bigger than the Career Levels' rows: every word in a table's body, a field's
 	// too, on every tab, in both looks, against a level's cell.
 	it("the agent file's table rows are no bigger than the Career Levels'", async () => {
@@ -4116,5 +4181,28 @@ describe("layout", () => {
 		expect(findings, listed(findings)).toEqual([]);
 		expect(auditLayout(content, { all: true }).length, "the card's pieces measured").toBeGreaterThan(0);
 		await message.delete();
+	});
+
+	// What a player with Limited ownership sees of an agent and of an NPC (F-023, F-024): drawn on the player's page,
+	// where it's shown, and audited there.
+	it("the Limited view of an agent and an NPC, on a player's page", async () => {
+		const { PLAYER_ID, asPlayer } = await import("./player.js");
+		const { LIMITED } = CONST.DOCUMENT_OWNERSHIP_LEVELS;
+		const agent = await makeActor("agent", { name: "Layout Limited Agent", system: { details: { hair: "Auburn", eyes: "Green" } } });
+		const npc = await makeActor("npc", { name: "Layout Limited NPC", system: { appearance: "Grey suit, mirrored glasses" } });
+		for (const actor of [agent, npc]) await actor.update({ [`ownership.${PLAYER_ID}`]: LIMITED });
+		for (const actor of [agent, npc]) {
+			await waitFor(() => asPlayer((id) => game.actors.get(id)?.testUserPermission(game.user, "LIMITED") ?? false, actor.id), { message: "the player to see it" });
+			const findings = await asPlayer(async (id) => {
+				const { renderSheet: render } = await import(`/systems/${game.system.id}/tests/foundry/dom.js`);
+				const { auditLayout: audit } = await import(`/systems/${game.system.id}/tests/foundry/layout-audit.js`);
+				const sheet = await render(game.actors.get(id));
+				const view = sheet.element.querySelector(".spycraft-limited-view");
+				const found = view ? audit(sheet.element).map(({ kind, path, text, off }) => `${kind} ${off}px "${text}" (${path})`) : ["no Limited view drawn"];
+				await sheet.close({ animate: false });
+				return found;
+			}, actor.id);
+			expect(findings, `${actor.type}: ${findings.join("\n")}`).toEqual([]);
+		}
 	});
 });

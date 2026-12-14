@@ -10,7 +10,7 @@ import { CHEAP_SHOT, CONDITIONS } from "./conditions.js";
 import { TRIUMPH_RESULT, attributeModifier } from "./core-tables.js";
 import { DAMAGE_KINDS, itemCriticalCost } from "./damage.js";
 import { resolveCheck } from "./checks.js";
-import { qualityValue } from "./gear-codes.js";
+import { qualityParam, qualityValue } from "./gear-codes.js";
 import { stackModifiers } from "./modifiers.js";
 import { BASE_ERROR, BASE_THREAT, UNTRAINED_ERROR } from "./skills.js";
 import { WEAPON_CATEGORIES } from "./weapons.js";
@@ -227,6 +227,21 @@ export function sizeReach(size = "M", square = 5) {
 export function footprintsOverlap(a, b) {
 	return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 }
+
+/**
+ * Whether a footprint stands in a square next to another's, sharing none (diagonals count): those a splash weapon's hit
+ * may catch (SPL, Bag Full of Guns: This Is My Gun p3; F-063).
+ * @param {{x: number, y: number, w: number, h: number}} target
+ * @param {{x: number, y: number, w: number, h: number}} other
+ * @returns {boolean}
+ */
+export function footprintAdjacent(target, other) {
+	if (footprintsOverlap(target, other)) return false;
+	return footprintsOverlap({ x: target.x - 1, y: target.y - 1, w: target.w + 2, h: target.h + 2 }, other);
+}
+
+/** A splash weapon's catch (SPL; F-063): a Reflex save at this DC, or half the damage dealt, rounded down. */
+export const SPLASH = Object.freeze({ dc: 15 });
 
 /**
  * Table 5.15: Actions (p354–355). `group`: attack, initiative, movement or
@@ -642,7 +657,8 @@ export function assembleAttack({
 		{ label: options.npc ? "attack" : "bab", value: base },
 		{ label: "attribute", value: attributeMod },
 		{ label: "untrained", value: basics.trained ? 0 : basics.penalty },
-		{ label: "range", value: ranged ? options.range ?? 0 : 0 },
+		// Named for what shortened it, a heavy load's throw (F-042).
+		{ label: "range", value: ranged ? options.range ?? 0 : 0, ...(options.rangeName ? { name: options.rangeName } : {}) },
 		{ label: "recoil", value: kind === "firearm" ? options.recoil ?? 0 : 0 },
 		{ label: "intoMelee", value: intoMelee ? MELEE_FIRE.penalty : 0 },
 		{ label: "outOfMelee", value: outOfMelee ? MELEE_FIRE.penalty : 0 },
@@ -650,7 +666,9 @@ export function assembleAttack({
 		{ label: "thrown", value: options.thrown ? THROWN_MELEE_PENALTY[options.thrown] ?? 0 : 0 },
 		{ label: "inaccurate", value: has("INA") ? -Math.abs(qualityValue(qualities, "INA") ?? 0) : 0 },
 		{ label: "massive", value: has("MAS") && (options.strength ?? 10) <= MASSIVE_STRENGTH ? MASSIVE_PENALTY : 0 },
-		{ label: "reach", value: has("RCH") && options.reachAdjacent && !feat.noReachPenalty ? REACH_ADJACENT_PENALTY : 0 },
+		// The reach quality's −5 comes with the Reach it lends, on a trained attack, against an adjacent target (p304;
+		// F-062): `reachAdjacent` is a target in the square next to the attacker, not one anywhere in Reach.
+		{ label: "reach", value: has("RCH") && basics.trained && options.reachAdjacent && !feat.noReachPenalty ? REACH_ADJACENT_PENALTY : 0 },
 		{ label: "improvised", type: "gear", value: options.improvised && !feat.noImprovisedPenalty ? IMPROVISED.attack : 0 },
 		// Aim and Brace are unnamed and stack; Aim helps Standard Attacks, Brace those and Autofire (p356).
 		{ label: "aim", value: options.aim && action === "standardAttack" ? AIM_BONUS + (feat.aimBonus ?? 0) : 0 },
@@ -709,7 +727,7 @@ export function assembleAttack({
 		error,
 		// Dependable and unreliable change what an error costs the opponent (p303–304).
 		errorCost: Math.max(0, 1 + (has("DEP") ? 1 : 0) - (has("UNR") ? 1 : 0)),
-		shots: shotsUsed({ action, trick, volleys, gatling: has("GAT") })
+		shots: shotsUsed({ action, trick, volleys, gatling: has("GAT"), twoRound: has("2RB") })
 	};
 }
 
@@ -732,11 +750,49 @@ export function coverFireInRange(feet, maxFeet) {
  * @param {object} input
  * @returns {number}
  */
-export function shotsUsed({ action = "standardAttack", trick = "none", volleys = 1, gatling = false }) {
+export function shotsUsed({ action = "standardAttack", trick = "none", volleys = 1, gatling = false, twoRound = false }) {
 	if (action === "autofire") return volleys * (gatling ? AUTOFIRE.gatlingShots : AUTOFIRE.shots);
 	if (action === "strafe") return volleys * ACTIONS.strafe.shots;
 	const base = ACTIONS[action]?.shots ?? 0;
+	// A two-round burst weapon's Burst spends 1 more round, not 2 (2RB, Bag Full of Guns: This Is My Gun p3; F-063).
+	if (trick === "burst" && twoRound) return base + ACTIONS.twoShotBurst.shots;
 	return base + (trick === "burst" || trick === "twoShotBurst" ? ACTIONS[trick].shots : 0);
+}
+
+/**
+ * The subdual damage a punishing weapon deals its shooter (PUN, Bag Full of Guns: This Is My Gun p3, Dragon's Fury p3;
+ * F-063): 4 less their Strength modifier a shot, never below 0. No armor or ability reduces it.
+ * @param {number} strengthModifier
+ * @param {number} shots
+ * @returns {number}
+ */
+export const punishingSubdual = (strengthModifier, shots) => Math.max(0, 4 - strengthModifier) * Math.max(0, shots);
+
+/**
+ * A submersible weapon underwater (SUB, Bag Full of Guns: Red Heat p3; F-063): the underwater attack penalty halved,
+ * rounded down; any kind of attack allowed; submerged targets up to 5 range increments away (half increments below
+ * the depth in brackets, which the map doesn't hold); and no Autofire, Strafe or Burst.
+ */
+export const SUBMERSIBLE = Object.freeze({ increments: 5, barredActions: Object.freeze(["autofire", "strafe"]), barredTricks: Object.freeze(["burst"]) });
+
+/**
+ * The underwater attack penalty with a submersible weapon: halved, rounded down (SUB; F-063).
+ * @param {number} penalty underwaterPenalty's, 0 or below.
+ * @returns {number}
+ */
+export const submersiblePenalty = (penalty) => -Math.floor(Math.abs(penalty || 0) / 2);
+
+/**
+ * Whether a target stands inside a minimum range weapon's arming distance (MIN, Bag Full of Guns: This Is My Gun p3;
+ * F-063): its rounds arm only past the feet in brackets, so a closer target takes half damage, rounded down, at least 1.
+ * An unknown distance isn't counted.
+ * @param {number|null} feet To the target.
+ * @param {string} param The quality's brackets, e.g. "10 ft.".
+ * @returns {boolean}
+ */
+export function insideMinimumRange(feet, param) {
+	const minimum = Number.parseFloat(String(param ?? ""));
+	return Number.isFinite(minimum) && minimum > 0 && feet > 0 && feet < minimum;
 }
 
 /**
@@ -869,7 +925,7 @@ export function marginDamage(formula, margin, { perMargin = 0, doubleAt = 0, cor
  * @param {string|null} [input.finalFrom] What a final attack comes from.
  * @returns {number}
  */
-export function hitsFor({ margin, action = "standardAttack", trick = "none", volleys = 1, gatling = false, finalFrom = null, autofireStep = null }) {
+export function hitsFor({ margin, action = "standardAttack", trick = "none", volleys = 1, gatling = false, finalFrom = null, autofireStep = null, twoRound = false }) {
 	if (margin < 0) return 0;
 	if (action === "autofire") {
 		// Autofire Supremacy lands 1 more hit per 3 points instead (p182).
@@ -877,6 +933,8 @@ export function hitsFor({ margin, action = "standardAttack", trick = "none", vol
 		return Math.min(Math.max(1, volleys), 1 + Math.floor(margin / step));
 	}
 	if (action === "finalAttack" && finalFrom === "suppressiveFire" && gatling) return 1 + Math.floor(margin / AUTOFIRE.gatlingSpreadStep);
+	// A two-round burst can't land a third hit (2RB, Bag Full of Guns: This Is My Gun p3; F-063).
+	if (trick === "burst" && twoRound) return margin >= 5 ? 2 : 1;
 	if (trick === "burst") return margin >= 10 ? 3 : margin >= 5 ? 2 : 1;
 	if (trick === "twoShotBurst") return margin >= 5 ? 2 : 1;
 	return 1;
@@ -1195,6 +1253,18 @@ export function coverStruck(roll) {
 }
 
 /**
+ * Whether a hit on a target's cover may land on a person standing in it (p347): personal cover is someone between the
+ * shooter and the target, such as a hostage, so with only scenery there (a wall) the cover is the scenery alone, and a
+ * selected token can't take the hit for it. A card from before the parts were kept doesn't know, and leaves it open.
+ * @param {{personal: number, scenery: number}|null|undefined} parts The cover's parts, in quarters.
+ * @returns {boolean}
+ */
+export function holdsPersonalCover(parts) {
+	if (!parts) return true;
+	return (Number(parts.personal) || 0) > 0;
+}
+
+/**
  * The "unaware of any enemy" choice an attack from hiding offers (p344; M142): an attacker hidden from a target within
  * their Reach has them flanked, and a target who doesn't know any enemy is present is vulnerable for that attack too.
  * Whether the target knows is the GC's call; the box starts ticked when no started combat holds the target, since a
@@ -1438,7 +1508,7 @@ export const SELF_GUIDED_MIN_SIZE = "L";
  * @returns {string|null} A SELF_GUIDANCE key.
  */
 export function selfGuidance(qualities) {
-	const guidance = String(qualities.find((quality) => quality.code === "GUI")?.param ?? "").toLowerCase();
+	const guidance = qualityParam(qualities, "GUI").toLowerCase();
 	if (/\bgps\b|global positioning/.test(guidance)) return "gps";
 	// The weapon tables write infrared as "IR".
 	if (/\bir\b|infrared/.test(guidance)) return "infrared";
@@ -1469,7 +1539,7 @@ export const GUIDANCE_PENALTY = -20;
  * @returns {boolean}
  */
 export function isTerminalGuided(qualities) {
-	const guidance = String(qualities.find((quality) => quality.code === "GUI")?.param ?? "").toLowerCase();
+	const guidance = qualityParam(qualities, "GUI").toLowerCase();
 	return TERMINAL_GUIDANCE.some((kind) => guidance.includes(kind));
 }
 
@@ -1497,7 +1567,7 @@ export function guidanceModifier({ aimed, aims = 0, rounds = 0, range = 0 }) {
  * @returns {boolean}
  */
 export function isLaserGuided(qualities) {
-	return String(qualities.find((quality) => quality.code === "GUI")?.param ?? "").toLowerCase().includes("laser");
+	return qualityParam(qualities, "GUI").toLowerCase().includes("laser");
 }
 
 /** A laser designator paints a target this far away (p279; the designator's Range, 3,000 ft.). */

@@ -37,16 +37,18 @@ export function standOffDc(attackerBab) {
 /**
  * Whether a target may answer an attack with a stand off (p361): a special
  * character, with an action die to spend, attacked from within melee or CQB
- * Range, before the attack check.
+ * Range, before the attack check. It's a free action (p363), so one who can take no actions (unconscious, stunned,
+ * dazed: p340, p344) can't (F-034).
  * @param {object} input
  * @param {boolean} input.special   The target is a special character.
  * @param {number} input.dice       Action dice the target may spend.
  * @param {number|null} input.distance Feet between them; null when unknown.
  * @param {number} [input.cqb=30]   CQB Range's far edge.
+ * @param {boolean} [input.unable=false] The target can take no actions.
  * @returns {boolean}
  */
-export function canStandOff({ special, dice, distance, cqb = CQB_RANGE }) {
-	if (!special || !(dice >= STAND_OFF.dice)) return false;
+export function canStandOff({ special, dice, distance, cqb = CQB_RANGE, unable = false }) {
+	if (!special || unable || !(dice >= STAND_OFF.dice)) return false;
 	return distance == null || distance <= cqb;
 }
 

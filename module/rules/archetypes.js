@@ -14,7 +14,7 @@ import { ATTRIBUTES, CATEGORY_LETTERS, FEAT_TREES, PROFICIENCIES, SKILLS } from 
 import { abilityKey, abilityLevels, optionSlots, optionsDiffer } from "./classes.js";
 import { checkPrerequisites } from "./prerequisites.js";
 import { boostedFacts } from "./feat-picks.js";
-import { possessionRoom } from "./gear.js";
+import { fitPossessions, possessionRoom } from "./gear.js";
 import { kindFromName } from "./gear-kinds.js";
 import { WEALTH_STATS, WEALTH_STAT_MAX, WEALTH_STAT_MIN } from "./wealth.js";
 
@@ -198,23 +198,58 @@ export function planPossessions({ slots, held, wishlist, owned = [], catalog }) 
 	const placed = [...held];
 	const chosen = [];
 	const taken = new Set();
+	const done = new Set();
+	const kindOf = (wanted) => kindFromName(wanted) ?? "";
+	const isInjector = (wanted) => catalog.some((entry) => gearMatches(wanted, entry.name) && entry.qualities?.includes("INJ"));
+	const take = (wanted, room) => {
+		const entry = bestGear(wanted, catalog, room, taken);
+		if (!entry) return false;
+		taken.add(entry);
+		chosen.push(entry);
+		done.add(wanted);
+		placed.push({ caliber: entry.caliber, gearKind: kindOf(wanted), qualities: entry.qualities ?? [] });
+		return true;
+	};
+	// A feat's Possession of one kind first, at its own Caliber, so a wish of that kind doesn't take a plain slot and
+	// leave the feat's empty (F-009: Superior Documentation's cover identity, p211).
+	for (const slot of slots.filter((entry) => entry.kind)) {
+		let left = slot.count;
+		for (const wanted of wishlist) {
+			if (left <= 0) break;
+			if (done.has(wanted) || holds(owned, wanted)) continue;
+			const injector = isInjector(wanted);
+			if (slot.kind === "injector" ? !injector : kindOf(wanted) !== slot.kind) continue;
+			const before = fitPossessions(slots, placed);
+			const room = Math.min(slot.caliber, possessionRoom(slots, placed, kindOf(wanted), injector ? ["INJ"] : []));
+			if (!room) break;
+			// Taken only if it goes in the feat's slot, not a plain one.
+			const kindSlot = (fit) => fit.slots.find((entry) => entry.kind === slot.kind && entry.caliber === slot.caliber)?.used ?? 0;
+			if (!take(wanted, room)) continue;
+			if (kindSlot(fitPossessions(slots, placed)) <= kindSlot(before)) {
+				// Given back whole, so the plain pass may still choose it.
+				taken.delete(chosen.pop());
+				placed.pop();
+				done.delete(wanted);
+				break;
+			}
+			left--;
+		}
+	}
 	for (const wanted of wishlist) {
-		if (holds(owned, wanted)) continue;
-		const gearKind = kindFromName(wanted) ?? "";
-		const injector = catalog.some((entry) => gearMatches(wanted, entry.name) && entry.qualities?.includes("INJ"));
+		if (done.has(wanted) || holds(owned, wanted)) continue;
+		const gearKind = kindOf(wanted);
+		const injector = isInjector(wanted);
 		const room = possessionRoom(slots, placed, gearKind, injector ? ["INJ"] : []);
 		if (!room) {
 			// Full up, unless a slot of one kind is left for a later wish of that kind.
 			if (!slots.some((slot) => slot.kind)) break;
 			continue;
 		}
-		const entry = bestGear(wanted, catalog, room, taken);
-		if (!entry) continue;
-		taken.add(entry);
-		chosen.push(entry);
-		placed.push({ caliber: entry.caliber, gearKind, qualities: entry.qualities ?? [] });
+		take(wanted, room);
 	}
-	return chosen;
+	// In the wishlist's order, whichever pass took them.
+	const order = (entry) => wishlist.findIndex((wanted) => done.has(wanted) && gearMatches(wanted, entry.name));
+	return chosen.sort((a, b) => order(a) - order(b));
 }
 
 /**
@@ -229,14 +264,16 @@ export function planPossessions({ slots, held, wishlist, owned = [], catalog }) 
  * @param {string[]} input.wishlist
  * @param {string[]} [input.owned] Names already held, which aren't taken again.
  * @param {{name: string, caliber: number, category: string}[]} input.catalog
+ * @param {number} [input.total=Infinity] The picks left in all, which a gear restriction lowers (p439, Table 7.8; F-056).
  * @returns {{entry: object, category: string}[]}
  */
-export function planMissionKit({ open, charisma = { count: 0, categories: [] }, limit, wishlist, owned = [], catalog }) {
+export function planMissionKit({ open, charisma = { count: 0, categories: [] }, limit, wishlist, owned = [], catalog, total = Infinity }) {
 	const left = { ...open };
 	let extra = charisma.count;
 	const chosen = [];
 	const taken = new Set();
 	for (const wanted of wishlist) {
+		if (chosen.length >= total) break;
 		if (holds(owned, wanted)) continue;
 		const candidates = catalog.filter((entry) => !taken.has(entry) && gearMatches(wanted, entry.name));
 		// A kit has no category of its own and may come from any (p217).

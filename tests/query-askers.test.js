@@ -1,9 +1,9 @@
 /**
- * module/queries.js registerQueryAskers (M211): every system query handler is told who asked on both cores, and a
- * claimed GM id is never believed. Core-version glue, no book page.
+ * module/queries.js registerQueryAskers and queryUser (M211): every system query handler is told who asked on both
+ * cores, and a claimed GM id is never believed. Core-version glue, no book page.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { registerQueryAskers } from "../module/queries.js";
+import { queryUser, registerQueryAskers } from "../module/queries.js";
 import { SYSTEM_ID } from "../module/system-id.js";
 
 afterEach(() => vi.unstubAllGlobals());
@@ -31,5 +31,22 @@ describe("registerQueryAskers", () => {
 		CONFIG.queries.other = core;
 		expect(CONFIG.queries.other).toBe(core);
 		warn.mockRestore();
+	});
+
+	it("leaves a handler that reads its own sender as it is", () => {
+		vi.stubGlobal("game", { users: new Map() });
+		const own = Object.assign(vi.fn(() => "own"), { withAsker: true });
+		vi.stubGlobal("CONFIG", { queries: { [`${SYSTEM_ID}.own`]: own } });
+		registerQueryAskers();
+		expect(CONFIG.queries[`${SYSTEM_ID}.own`]).toBe(own);
+	});
+});
+
+describe("queryUser", () => {
+	it("sends the query with the sender's id, which v13's handlers read (F-055)", async () => {
+		vi.stubGlobal("game", { user: { id: "g1" } });
+		const user = { query: vi.fn(async () => "answer") };
+		await expect(queryUser(user, `${SYSTEM_ID}.ask`, { side: "a" }, { timeout: 5 })).resolves.toBe("answer");
+		expect(user.query).toHaveBeenCalledWith(`${SYSTEM_ID}.ask`, { side: "a", userId: "g1" }, { timeout: 5 });
 	});
 });

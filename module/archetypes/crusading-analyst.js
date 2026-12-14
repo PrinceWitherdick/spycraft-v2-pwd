@@ -30,7 +30,7 @@ export default Object.freeze({
 	possessions: ["Computer, laptop", "SiG-Sauer P229, 9mm P", "First Aid Kit", "Authentication Kit", "Tape recorder (consumer-grade)"],
 	vehicles: ["Car, full-size sedan", "Car, mid-size sedan", "SUV, light"],
 	commonItems: ["Briefcase", "Reading glasses", "Government ID", "Wedding ring", "Cell phone", "Legal pad", "Pen", "Raincoat", "Wristwatch",
-		"Wallet", "Keys", "Family photo"],
+		"Wallet", "Keys", "Family photo", "Laptop bag", "Umbrella"],
 	// Charisma's picks at Level 1, then the Advocate's and Politico's R and T, and the Politico's V (p220–221; Work group, p232).
 	missionKit: ["Dossier", "Legal help, immunity", "Work group", "Reconnaissance, broad", "Legal help, warrant", "SUV, light"]
 });

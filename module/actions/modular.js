@@ -1,0 +1,78 @@
+import { postNote } from "../chat/cards.js";
+import { cardState } from "../chat/check-card.js";
+import { t, warn } from "../i18n.js";
+import { cardOutcome } from "../rules/check-card.js";
+import { hasQuality, qualityParam } from "../rules/gear-codes.js";
+import { modularConfigurations, modularName, modularStatLine } from "../rules/weapons.js";
+import { registerGearPlay } from "../sheets/gear-play.js";
+import { packEntries } from "../apps/pack-entries.js";
+import { chooseOption, rollSkillCheck } from "./check.js";
+import { complexityParts } from "./repair.js";
+
+/**
+ * Modular weapons (MOD, Bag Full of Guns: This Is My Gun p3, This Is My Rifle p4; F-063): rebuilt in the field without
+ * tools into another configuration, each with a stat line of its own. Switching takes the time in brackets and a
+ * Mechanics/Modify check against the weapon's Complexity, as fitting an upgrade does; on a success the weapon takes the
+ * configuration's stat line, keeping what's its own (its pick, where it is, its rounds, whether it's in hand and its harm;
+ * module/rules/weapons.js MODULAR_KEPT_FIELDS).
+ */
+
+/**
+ * The time the quality's brackets give a switch, or "".
+ * @param {Item} weapon
+ * @returns {string}
+ */
+const switchTime = (weapon) => qualityParam(weapon.system.qualityList, "MOD");
+
+/**
+ * Rebuild a modular weapon into another configuration: choose it, then make the Modify check.
+ * @param {Item} weapon
+ * @returns {Promise<ChatMessage|null>}
+ */
+async function reconfigure(weapon) {
+	const actor = weapon.parent;
+	if (!actor?.isOwner) return null;
+	const entries = await packEntries("weapons", [], ["weapon"]);
+	const names = modularConfigurations(weapon.name, entries.map((entry) => entry.name));
+	if (!names.length) return warn("spycraft.modular.none", { item: weapon.name });
+	const options = names.map((name) => ({ value: entries.find((entry) => entry.name === name).uuid, label: modularName(name).configuration }));
+	const uuid = options.length === 1 ? options[0].value : await chooseOption({ title: weapon.name, label: t("spycraft.modular.to"), options });
+	if (!uuid) return null;
+	const configuration = await fromUuid(uuid);
+	if (!configuration) return null;
+	const time = switchTime(weapon);
+	const reason = t(time ? "spycraft.modular.reasonTime" : "spycraft.modular.reason", { item: weapon.name, configuration: modularName(configuration.name).configuration, time });
+	const card = await rollSkillCheck(actor, "mechanics", {
+		check: "modify",
+		parts: [{ ...complexityParts(weapon.system.complexity), reason }],
+		cardExtra: { reconfigure: { item: weapon.uuid, to: configuration.uuid } }
+	});
+	if (!card) return null;
+	const outcome = cardOutcome(cardState(card) ?? {});
+	if (!outcome?.success) return card;
+	const source = configuration.toObject();
+	const stats = modularStatLine(source.system);
+	const from = weapon.name;
+	await weapon.update({ name: source.name, img: source.img, system: stats });
+	await postNote(actor, t("spycraft.modular.done", { name: actor.name, item: from, configuration: modularName(source.name).configuration }));
+	return card;
+}
+
+/**
+ * The gear sheet's line and button for a modular weapon.
+ * @param {Item} item
+ * @param {import("../sheets/gear-play.js").GearPlayHelpers} helpers
+ */
+function modularPlay(item, { editable, button }) {
+	if (item.type !== "weapon" || !hasQuality(item.system.qualityList ?? [], "MOD")) return null;
+	const time = switchTime(item);
+	return {
+		lines: [t(time ? "spycraft.modular.lineTime" : "spycraft.modular.line", { time })],
+		buttons: editable ? [button("reconfigure", "spycraft.modular.reconfigure", "fa-solid fa-screwdriver-wrench")] : []
+	};
+}
+
+/** Called during init. */
+export function registerModular() {
+	registerGearPlay("modular", { order: 40, context: modularPlay, actions: { reconfigure } });
+}

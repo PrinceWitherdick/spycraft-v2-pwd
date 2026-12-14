@@ -10,7 +10,7 @@ import { AgentBuilder, windowId } from "../../module/apps/AgentBuilder.js";
 import { IMPORT_MACRO_IMG } from "../../module/importer/macro.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, expect, giveItems, importFromPack, it, makeActor, renderSheet, stage, waitFor, withDefaultSheet } from "./harness.js";
-import { BUY, boughtAttributes, change, click, fillNext, find, openTab, redraw, setSetting } from "./helpers.js";
+import { BUY, boughtAttributes, change, click, fillNext, find, openTab, pause, redraw, setSetting } from "./helpers.js";
 import { expectClean } from "./sheet-checks.js";
 
 /** Whether an element takes up room on the page, which a hidden tab's contents don't. */
@@ -563,6 +563,24 @@ describe("classic-sheet", () => {
 			stage("an agent's own sheet wins");
 			const own = await makeActor("agent", { flags: { core: { sheetClass: `${SYSTEM_ID}.ClassicAgentSheet` } } });
 			expect((await renderSheet(own)).constructor.name, "the agent's own pick").toBe("ClassicAgentSheet");
+		} finally {
+			await setSetting("agentSheet", "modern");
+		}
+	});
+
+	it("switching the style reopens only the sheets open now, not those closed earlier (F-012)", async () => {
+		const closed = await makeActor("agent", { name: "Smoke Closed Earlier" });
+		const open = await makeActor("agent", { name: "Smoke Open Now" });
+		try {
+			await setSetting("agentSheet", "modern");
+			await (await renderSheet(closed)).close();
+			await renderSheet(open);
+			await setSetting("agentSheet", "classic");
+			await waitFor(() => open.sheet?.rendered && open.sheet.constructor.name === "ClassicAgentSheet", { message: "the open sheet in Classic" });
+			await pause(300);
+			const drawn = [...foundry.applications.instances.values()].filter((app) => app.rendered && app.document === closed);
+			expect(drawn, "the sheet closed earlier stays closed").toEqual([]);
+			await open.sheet.close();
 		} finally {
 			await setSetting("agentSheet", "modern");
 		}

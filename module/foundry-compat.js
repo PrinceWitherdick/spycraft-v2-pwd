@@ -181,7 +181,8 @@ export function deepEquals(a, b) {
  * Who asked, for a query a client sends another. v14 names the asker in the handler's context; v13 hands it only
  * `{timeout}`, so the id the sender put in the data (askerData) is read instead. That id is the sender's own word, so
  * it is never taken for a GM's: a player claiming to be one would be handed a GM's authority. `allowGm` takes a
- * claimed GM all the same, only for an ask a person still answers yes or no before anything happens.
+ * claimed GM all the same, only for an ask a person still answers yes or no before anything happens, or one that
+ * only shows something on the receiving client (a teammate's conflict pick, F-055).
  * @param {object} data The query's data, carrying `userId` from askerData.
  * @param {{user?: User}} [context] Core's context.
  * @param {object} [users=game.users]
@@ -322,12 +323,12 @@ const elementOf = (target) => (target && !(target instanceof (globalThis.HTMLEle
 const effectClass = () => globalThis.foundry?.documents?.ActiveEffect?.implementation ?? globalThis.CONFIG?.ActiveEffect?.documentClass;
 
 /**
- * The combatant an Actor, token or uuid stands as in a fight, or null.
+ * The combatant an Actor, token or uuid stands as in a fight, or null: core's lookups, a synthetic actor by its token.
  * @param {Combat} combat
  * @param {Actor|TokenDocument|Token|string|null} who
  * @returns {Combatant|null}
  */
-function combatantOf(combat, who) {
+function combatantIn(combat, who) {
 	if (!combat || !who) return null;
 	let doc = who;
 	if (typeof who === "string") {
@@ -339,13 +340,9 @@ function combatantOf(combat, who) {
 	}
 	if (!doc) return null;
 	if (doc.document) doc = doc.document;
-	const combatants = [...(combat.combatants ?? [])];
-	if (doc.documentName === "Combatant") return combatants.find((entry) => entry.id === doc.id) ?? null;
-	if (doc.documentName === "Token") return combatants.find((entry) => entry.tokenId === doc.id && entry.sceneId === doc.parent?.id) ?? null;
-	if (doc.documentName === "Actor") {
-		if (doc.isToken && doc.token) return combatants.find((entry) => entry.tokenId === doc.token.id) ?? null;
-		return combatants.find((entry) => entry.actorId === doc.id) ?? null;
-	}
+	if (doc.documentName === "Combatant") return combat.combatants.get(doc.id) ?? null;
+	if (doc.documentName === "Token") return combat.getCombatantsByToken(doc)[0] ?? null;
+	if (doc.documentName === "Actor") return combat.getCombatantsByActor(doc)[0] ?? null;
 	return null;
 }
 
@@ -373,7 +370,7 @@ export function currentStart() {
  */
 export function promptedStart(prompter) {
 	const combat = globalThis.game?.combat;
-	const combatant = combat?.started ? combatantOf(combat, prompter) : null;
+	const combatant = combat?.started ? combatantIn(combat, prompter) : null;
 	if (!combatant) return currentStart();
 	const turn = (combat.turns ?? []).findIndex((entry) => entry.id === combatant.id);
 	return {
@@ -399,16 +396,18 @@ export function promptedStart(prompter) {
  * @param {object} [options]
  * @param {Actor|TokenDocument|Token|string|null} [options.prompter]
  * @param {boolean} [options.start=true] Whether to give the start when there's no prompter.
+ * @param {object|null} [options.flags] The system's own flags for the effect, given with v13's start.
  * @returns {object}
  */
-export function effectTiming(value, units = "rounds", { prompter = null, start = true } = {}) {
+export function effectTiming(value, units = "rounds", { prompter = null, start = true, flags = null } = {}) {
 	const duration = durationOf(value, units);
+	const withFlags = (timing, own) => (own && Object.keys(own).length ? { ...timing, flags: { [SYSTEM_ID]: own } } : timing);
 	if (isV14()) {
-		if (prompter) return { duration, start: promptedStart(prompter) };
-		return start ? { duration, start: currentStart() } : { duration };
+		if (prompter) return withFlags({ duration, start: promptedStart(prompter) }, flags);
+		return withFlags(start ? { duration, start: currentStart() } : { duration }, flags);
 	}
 	const begin = prompter ? promptedStart(prompter) : currentStart();
-	return { duration: toV13Duration(duration, begin), flags: { [SYSTEM_ID]: { start: begin } } };
+	return withFlags({ duration: toV13Duration(duration, begin) }, { start: begin, ...flags });
 }
 
 /**
@@ -500,6 +499,15 @@ export function effectDue(effect, { combatId = null, round = null, combatantId =
  * @returns {object}
  */
 export const regionData = (data) => (isV14() ? data : toV13RegionData(data, SYSTEM_ID));
+
+/**
+ * Region data with core's on-map measurements shown or not, a field v14 has and v13 hasn't. The data stays in v14's
+ * shape, as every caller builds it; regionData drops the field on Foundry 13 when the Region is written.
+ * @param {object} data
+ * @param {boolean} show
+ * @returns {object}
+ */
+export const measured = (data, show) => ({ ...data, displayMeasurements: show });
 
 /**
  * A Region's shape as v14 holds it: on v13, a polygon's origin merged back from the flags.

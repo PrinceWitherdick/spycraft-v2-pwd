@@ -16,11 +16,16 @@
 		{{else if chosen.vitality.fixed}}
 		<span class="spycraft-muted">{{localize "spycraft.builder.vitalityFixed"}}</span>
 		{{else}}
+		{{!-- A player rolls once, on the chat log where the GC sees it; the GC may type the number (p61; F-014). --}}
+		{{#if chosen.vitality.canType}}
 		<input type="number" name="system.advancement.{{chosen.vitality.index}}.vitality" value="{{chosen.vitality.roll}}" min="0" max="{{chosen.vitality.die}}" step="1"
 			aria-label="{{localize 'spycraft.agent.vitalityRollColumn'}}">
+		{{/if}}
+		{{#if chosen.vitality.canRoll}}
 		<button type="button" class="spycraft-button" data-action="rollLevelVitality">
 			<i class="fa-solid fa-dice" inert></i> {{localize "spycraft.agent.rollVitality" die=chosen.vitality.die}}
 		</button>
+		{{/if}}
 		{{/if}}
 		<span>{{localize "spycraft.builder.vitalityGained" value=chosen.vitality.gained}}</span>
 	</div>

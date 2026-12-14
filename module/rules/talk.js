@@ -53,13 +53,15 @@ export function homeRegionOf(homeRegion, focuses = []) {
 }
 
 /**
- * The homeland warning (p100; M126): a home region chosen that the agent holds no Cultures focus for.
+ * The homeland warning (p100; M126): a home region chosen that the agent holds no Cultures focus for. The homeland
+ * focus is one of the focuses Career Level 1 gives, so a Level 0 agent (p29) owes none yet (F-010).
  * @param {string} homeRegion
  * @param {Iterable<string>} [focuses]
+ * @param {number} [careerLevel] The agent's Career Level; below 1 nothing is owed.
  * @returns {{key: string, data: object}|null}
  */
-export function homelandWarning(homeRegion, focuses = []) {
-	if (!REGIONS.includes(homeRegion)) return null;
+export function homelandWarning(homeRegion, focuses = [], careerLevel = 1) {
+	if (!REGIONS.includes(homeRegion) || !(Number(careerLevel) >= 1)) return null;
 	const held = new Set([...(focuses ?? [])].map(regionKey).filter(Boolean));
 	return held.has(homeRegion) ? null : { key: "spycraft.warnings.homeland", data: { region: homeRegion } };
 }

@@ -2,6 +2,16 @@
    rows, and the chosen row's details at the right. Its rows, chips and search line are the catalog browser's
    (styles/catalog.css styles them for both windows). system.json loads this after catalog.css. */
 
+/* Core's dark theme draws a window on a see-through ground, and the picker opens over the Intel Phase window, whose
+   heading and rows showed through it (F-061): its ground is opaque. The light theme's paper is already. */
+:where(body.theme-dark .spycraft-gear-picker.application:not(.theme-light), .spycraft-gear-picker.application.theme-dark) {
+	--background: var(--color-cool-5, #1d1c26);
+}
+
+:where(.spycraft-gear-picker.application) {
+	backdrop-filter: none;
+}
+
 .spycraft-gear-picker .window-content {
 	display: grid;
 	grid-template-columns: 11.5rem minmax(0, 1fr) minmax(14rem, 19rem);

@@ -13,9 +13,9 @@ import {
 } from "../rules/security.js";
 import { deviceCatches } from "../rules/covert-gear.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { coneShape, createRegion, feetBetween, measured, pickPoint, tokenCenter } from "./area.js";
+import { coneShape, createRegion, feetBetween, pickPoint, tokenCenter } from "./area.js";
 import { CONE_FLAG } from "./area-rings.js";
-import { regionData as coreRegionData } from "../foundry-compat.js";
+import { measured, regionData as coreRegionData } from "../foundry-compat.js";
 import { askNumber, chooseOption, formDialog, previewCheck } from "./check.js";
 import { rollAmount } from "./check-results.js";
 import { addStatus } from "./conditions.js";

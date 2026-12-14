@@ -126,8 +126,9 @@ async function rollThrough(start) {
 /** Each picture: set the screen up and return the element to take. */
 const SHOTS = {
 	"home-agent-sheet": () => sheet(world.spymaster, "front"),
-	"agent-sheet-front": () => sheet(world.agent, "front"),
-	"agent-sheet-back": () => sheet(world.agent, "back"),
+	// The agent file, the sheet agents open on (M207); the image names are kept from the Classic sheet's shots.
+	"agent-sheet-front": () => sheet(world.agent, "main"),
+	"agent-sheet-back": () => sheet(world.agent, "dossier"),
 	"agent-builder": async () => {
 		const actor = await Actor.implementation.create({ name: "New Agent", type: "agent" });
 		made.push(actor);

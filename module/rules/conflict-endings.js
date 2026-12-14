@@ -177,6 +177,13 @@ export const QUICK_VERSIONS = Object.freeze({
 export const quickOpen = (conflict) => conflict.status === "active" && !conflict.group && !conflict.quick && conflict.round === 1 && conflict.step === "choose";
 
 /**
+ * Whether a conflict's checks are a quick version's own (F-046): it has some, and every one is quick.
+ * @param {{prompts?: {kind?: string}[]}} conflict
+ * @returns {boolean}
+ */
+export const quickChecks = (conflict) => (conflict.prompts ?? []).length > 0 && conflict.prompts.every((prompt) => prompt.kind === "quick");
+
+/**
  * Whether a quick version may be taken back (M157): a task's or contest's, whose card may have been deleted, or a
  * streamlined interrogation's check not yet rolled or settled. The conflict goes back to its first round's picks.
  * @param {object} conflict

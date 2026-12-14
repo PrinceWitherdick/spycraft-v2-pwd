@@ -254,6 +254,15 @@ describe("planStandardHit", () => {
 		expect(keys(plan)).toEqual(["spycraft.damage.saveFailed", "spycraft.damage.stunned", "spycraft.damage.damageSaveLine"]);
 	});
 
+	it("says a critical's dice failed the Damage save, whatever the roll (p334; F-042)", async () => {
+		// 10 damage is DC 15; a roll of 28 makes it, yet the critical's 1 die fails it.
+		const plan = await planStandardHit(standard(), { amounts: [10], criticalDice: 1 }, dice(28));
+		const line = plan.lines.find((entry) => entry.key === "spycraft.damage.damageSaveCriticalLine");
+		expect(line?.data).toMatchObject({ result: 28, dc: 15, failures: 1, critical: 1 });
+		const plain = await planStandardHit(standard(), { amounts: [10] }, dice(28));
+		expect(keys(plain)).toContain("spycraft.damage.damageSaveLine");
+	});
+
 	it("ignores bang while deafened, even from earlier in the same hit", async () => {
 		const deafened = await planStandardHit(standard({ statuses: ["deafened"] }), { amounts: [12], types: ["bang"] }, dice());
 		expect(deafened.lines).toEqual([]);
@@ -264,6 +273,20 @@ describe("planStandardHit", () => {
 	it("is knocked down by more than 20 bang damage (p336)", async () => {
 		const plan = await planStandardHit(standard(), { amounts: [BLAST_TAKEDOWN + 1], types: ["bang"] }, dice(30, 1));
 		expect(added(plan)).toEqual(["sprawled"]);
+	});
+
+	it("saves against a hit's stress on its own, after the hit's save (p334–336, p339; F-033)", async () => {
+		// 10 fire brings 10 stress: the fire's save is against DC 15, the stress's then against the scene's 20.
+		const plan = await planStandardHit(standard(), { amounts: [10], types: ["fire"] }, dice(20, 20));
+		expect(plan.lines.map((line) => [line.data.amount, line.data.dc])).toEqual([[10, 15], [10, 20]]);
+		expect(plan.update.sceneDamage).toBe(20);
+		// Failing the stress's save knocks out; it doesn't kill.
+		const out = await planStandardHit(standard(), { amounts: [10], types: ["fire"] }, dice(20, 1));
+		expect(added(out)).toEqual(["unconscious"]);
+		// Failing the fire's own save kills, and there's no stress save after.
+		const dead = await planStandardHit(standard(), { amounts: [10], types: ["fire"] }, dice(1, 20));
+		expect(added(dead)).toEqual(["dead"]);
+		expect(dead.lines).toHaveLength(1);
 	});
 
 	it("knocks out rather than kills with stress or subdual (p334)", async () => {

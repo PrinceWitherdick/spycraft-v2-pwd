@@ -7,7 +7,14 @@ import { attackKindOf } from "../../module/rules/combat.js";
 import { upgradeEffects } from "../../module/rules/gear-rules.js";
 import { parseQualities } from "../../module/rules/gear-codes.js";
 import {
+	CAMOUFLAGED_BONUS,
 	FIREARM_CATEGORIES,
+	camouflagedRules,
+	MODULAR_KEPT_FIELDS,
+	modularConfigurations,
+	modularName,
+	modularStatLine,
+	nonStandardCategory,
 	OPPOSED_WEAPON_QUALITIES,
 	VEHICLE_WEAPON_TYPES,
 	WEAPON_CATEGORIES,
@@ -173,5 +180,52 @@ describe("weaponTypeKey: what kind of weapon a row says it is (p227, p301)", () 
 	it("knows every sub-category the weapons pack uses", () => {
 		const used = new Set([...readPack("weapons").values()].map((doc) => doc.system?.category === "vehicle" ? "" : doc.system?.subCategory).filter(Boolean));
 		for (const sub of used) expect(WEAPON_SUB_CATEGORIES, sub).toContain(sub);
+	});
+});
+
+describe("camouflaged weapons (CMF, This Is My Gun p3; F-063)", () => {
+	it("offer +1 to hide the weapon in the scenery and to ambush with it, in its terrain", () => {
+		const [rule] = camouflagedRules([{ name: "Smoke rifle", qualities: parseQualities("CMF (jungle), DEP") }, { name: "Plain", qualities: parseQualities("DEP") }]);
+		expect(rule).toMatchObject({ kind: "modifier", roll: "skill", value: CAMOUFLAGED_BONUS, when: { check: ["sneak.stashItemScenery", "tactics.ambush"], ask: true } });
+		expect(rule.text).toContain("jungle");
+		expect(camouflagedRules([{ name: "Plain", qualities: parseQualities("DEP") }])).toEqual([]);
+	});
+});
+
+describe("modular weapons (MOD, This Is My Gun p3; F-063)", () => {
+	const names = ["FN S.C.A.R.-L (Mk. 16), 5.56×45mm NATO, Standard", "FN S.C.A.R.-L (Mk. 16), 5.56×45mm NATO, Sniper", "FN S.C.A.R.-H (Mk. 17), 7.62×51mm NATO, Sniper", "Glock 17"];
+	it("read a configuration from the name, and find the weapon's others", () => {
+		expect(modularName(names[1])).toEqual({ base: "FN S.C.A.R.-L (Mk. 16), 5.56×45mm NATO", configuration: "Sniper" });
+		expect(modularConfigurations(names[0], names)).toEqual([names[1]]);
+		expect(modularConfigurations("Glock 17", names)).toEqual([]);
+	});
+	it("find every configuration of each modular weapon in the pack", () => {
+		const weapons = [...readPack("weapons").values()].filter((doc) => /\bMOD\b/.test(doc.system?.qualities ?? ""));
+		const all = [...readPack("weapons").values()].map((doc) => doc.name);
+		const lonely = weapons.filter((doc) => !modularConfigurations(doc.name, all).length).map((doc) => doc.name);
+		expect(lonely).toEqual([]);
+	});
+	it("take the configuration's stat line and keep the weapon's own rounds, readiness and harm", () => {
+		const line = modularStatLine({
+			damage: "2d8", range: "80 ft.", qualities: "MOD (1 min.)", shots: null, reloads: null, loadedAmmo: "", ready: "stowed",
+			failedSaves: 0, pick: { source: "" }, carried: true, heat: null
+		});
+		expect(line).toEqual({ damage: "2d8", range: "80 ft.", qualities: "MOD (1 min.)" });
+	});
+	it("keep only fields the item data models have", () => {
+		const schema = readFileSync(join(import.meta.dirname, "../../module/data-models/gear.js"), "utf8");
+		const missing = MODULAR_KEPT_FIELDS.filter((key) => !new RegExp(`\\b${key}: `).test(schema));
+		expect(missing).toEqual([]);
+	});
+});
+
+describe("non-standard proficiencies (NSP, This Is My Rifle p4; F-063)", () => {
+	it("handle the weapon as the category its brackets name", () => {
+		expect(nonStandardCategory("assaultRifle", "tactical")).toBe("gpmg");
+		expect(nonStandardCategory("grenadeLauncher", "tactical/indirect"), "already one").toBeNull();
+		expect(nonStandardCategory("assaultRifle", "tactical/indirect")).toBe("grenadeLauncher");
+		expect(nonStandardCategory("assaultRifle", "nonsense")).toBeNull();
+		const basics = attackBasics("assaultRifle", { proficiencies: ["rifle"], qualities: parseQualities("NSP (tactical)") });
+		expect(basics).toMatchObject({ proficiency: "tactical", trained: false, penalty: -8 });
 	});
 });

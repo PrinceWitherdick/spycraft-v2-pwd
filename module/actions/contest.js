@@ -1,8 +1,9 @@
 import { appendControls, cardData, flagState, flaggedMessages, renderCard } from "../chat/cards.js";
 import { cardState, checkCardUpdate } from "../chat/check-card.js";
-import { skillLabel, t, warn } from "../i18n.js";
+import { checkLabel, skillLabel, t, warn } from "../i18n.js";
 import { askActiveGm, noteNoGm } from "../queries.js";
 import { cardOutcome } from "../rules/check-card.js";
+import { findCheck } from "../rules/checks-table.js";
 import { sideHelp } from "../rules/conflict-play.js";
 import { synergyBoost } from "../chat/group-card.js";
 import { contestWinner } from "../rules/grapple.js";
@@ -214,13 +215,24 @@ async function renderContest(message, state) {
 				members: side.members.length > 1 || active.length !== side.members.length
 					? side.members.map((member) => (member.out ? `(${member.name})` : member.name)).join(", ")
 					: "",
-				check: check ? check.label ?? skillLabel(check.skill, check.attribute) : "",
+				check: check ? check.label ?? contestCheckLabel(check) : "",
 				result: state.over ? "" : side.outcome ? (side.hidden ? t("spycraft.group.rolledHidden") : side.outcome.result) : t("spycraft.group.waiting"),
 				rollOff: state.rollOffs?.[side.key]
 			};
 		}),
 		lines
 	});
+}
+
+/**
+ * A side's check on the contest card: its skill, check and attribute. A kind that names a check and no attribute, such as a
+ * mismatched chase's Maneuver check (p366), shows the attribute the roll starts on, its row's first (F-051).
+ * @param {{skill: string, check?: string, attribute?: string}} check
+ * @returns {string}
+ */
+function contestCheckLabel({ skill, check, attribute }) {
+	const shown = attribute || (check ? findCheck(skill, check)?.attributes?.[0] : null);
+	return check ? checkLabel(skill, check, shown) : skillLabel(skill, shown);
 }
 
 /**

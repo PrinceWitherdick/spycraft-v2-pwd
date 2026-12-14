@@ -1,5 +1,5 @@
 import { keyedQueue } from "../queries.js";
-import { effectDue, hasCoreExpiry } from "../foundry-compat.js";
+import { effectDue, effectDuration, effectStart, hasCoreExpiry } from "../foundry-compat.js";
 
 /**
  * Timed effects running out on Foundry 13 (M211). Foundry 14 expires them itself (`ActiveEffect.registry`,
@@ -12,24 +12,45 @@ import { effectDue, hasCoreExpiry } from "../foundry-compat.js";
  *   actor on the fight's scene, since the prompter's turn ends effects on others.
  * - As the clock moves, an effect begun outside a fight, or measured in minutes or longer, ends once its time is up.
  *
- * Deleted with no options, so the system's "condition ended" handling runs as it does when v14 expires one. Idle on v14.
+ * Deleted with no options, so the system's "condition ended" handling runs as it does when v14 expires one.
+ *
+ * On v14 the turn starts and the minutes are core's, but a rounds effect begun outside a fight isn't ended by core as
+ * the clock passes its rounds (live test, F-001), so the clock half runs there too, for those effects alone.
  */
 
 /** Each actor's queue of expiries, so a turn start and a clock move at once don't delete one effect twice. */
 const expiryQueue = keyedQueue();
 
-/** Whether this client expires effects: Foundry 13's active GM. */
-const expiresHere = () => !hasCoreExpiry() && Boolean(game.users?.activeGM?.isSelf);
+/** Whether this client is the active GM. */
+const activeGM = () => Boolean(game.user?.isActiveGM);
+
+/** Whether this client expires effects at turn starts: Foundry 13's active GM. */
+const expiresHere = () => !hasCoreExpiry() && activeGM();
+
+/**
+ * Whether the clock expiry looks at an effect: every effect on v13; on v14 only a rounds effect begun outside a fight,
+ * which core leaves.
+ * @param {ActiveEffect} effect
+ * @returns {boolean}
+ */
+function clockExpires(effect) {
+	if (!hasCoreExpiry()) return true;
+	return effectDuration(effect)?.units === "rounds" && !effectStart(effect)?.combat;
+}
 
 /**
  * Delete an actor's effects that have run out.
  * @param {Actor} actor
  * @param {object} turn As effectDue takes it; empty outside a fight.
+ * @param {(effect: ActiveEffect) => boolean} [only] Which effects to look at.
  * @returns {Promise<void>}
  */
-function expireOn(actor, turn) {
+function expireOn(actor, turn, only = () => true) {
+	const dueIds = () => actor.effects.filter((effect) => only(effect) && effectDue(effect, turn)).map((effect) => effect.id);
+	// Queued only when something is due, and looked at again in the queue in case an earlier job deleted it.
+	if (!dueIds().length) return Promise.resolve();
 	return expiryQueue(actor.uuid, async () => {
-		const due = actor.effects.filter((effect) => effectDue(effect, turn)).map((effect) => effect.id);
+		const due = dueIds();
 		if (due.length) await actor.deleteEmbeddedDocuments("ActiveEffect", due);
 	}).catch((error) => console.error(error));
 }
@@ -57,11 +78,10 @@ function fightActors(combat) {
 export async function expireAtTurnStart(combat, combatant, { round }) {
 	if (!expiresHere() || !combat?.started) return;
 	const turn = { combatId: combat.id, round, combatantId: combatant.id };
-	await Promise.all(fightActors(combat).map((actor) => {
-		// An effect whose start names no combatant ends at its bearer's count, as v14 has it.
-		const bearer = combat.combatants.find((entry) => entry.actor?.uuid === actor.uuid);
-		return expireOn(actor, { ...turn, bearerId: bearer?.id ?? null });
-	}));
+	// An effect whose start names no combatant ends at its bearer's count, as v14 has it.
+	const bearers = new Map();
+	for (const entry of combat.combatants) if (entry.actor && !bearers.has(entry.actor.uuid)) bearers.set(entry.actor.uuid, entry.id);
+	await Promise.all(fightActors(combat).map((actor) => expireOn(actor, { ...turn, bearerId: bearers.get(actor.uuid) ?? null })));
 }
 
 /**
@@ -70,14 +90,14 @@ export async function expireAtTurnStart(combat, combatant, { round }) {
  * @returns {Promise<void>}
  */
 export async function expireByTime() {
-	if (!expiresHere()) return;
+	if (!activeGM()) return;
 	const fighting = new Set();
 	for (const combat of game.combats ?? []) {
 		if (!combat.started) continue;
 		for (const combatant of combat.combatants) if (combatant.actor) fighting.add(combatant.actor.uuid);
 	}
 	const actors = [...(game.actors ?? []), ...(canvas?.scene?.tokens ?? []).filter((token) => !token.actorLink && token.actor).map((token) => token.actor)];
-	await Promise.all(actors.filter((actor) => !fighting.has(actor.uuid) && actor.effects?.size).map((actor) => expireOn(actor, {})));
+	await Promise.all(actors.filter((actor) => !fighting.has(actor.uuid) && actor.effects?.size).map((actor) => expireOn(actor, {}, clockExpires)));
 }
 
 /** Called during init. */

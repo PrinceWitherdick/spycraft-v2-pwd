@@ -11,7 +11,7 @@ import { SYSTEM_ID } from "../system-id.js";
 import { packDocumentByName } from "../apps/pack-entries.js";
 import { chooseOption } from "./check.js";
 import { postResult } from "./check-results.js";
-import { actorSize } from "./grapple.js";
+import { actorSize, refusedInGrapple } from "./grapple.js";
 import { weaponJammed } from "./critical-miss.js";
 import { combatantOf } from "./initiative.js";
 import { spycraftDialog } from "../dialogs.js";
@@ -187,17 +187,27 @@ async function announce(actor, key, weapon, time) {
 }
 
 /**
+ * Whether a character stands on the scene being viewed, so has a square a dropped weapon may lie in (p358).
+ * @param {Actor} actor
+ * @returns {boolean}
+ */
+const onTheMap = (actor) => actor.getActiveTokens?.().length > 0;
+
+/**
  * Draw a stowed weapon, or pick up a dropped one, as the Draw/Holster/Pick Up action (p358). A character's hands
  * hold two weapons at most; a 2-handed weapon takes both only below Medium Size (p349).
  * @param {Actor} actor
  * @param {Item} weapon
  * @param {object} [options]
  * @param {boolean} [options.quiet=false] Leave the chat note out (the attack that drew it says so).
+ * @param {boolean} [options.attack=false] For an attack that may be made (it checked the grapple itself).
  * @returns {Promise<boolean>} Whether it's in hand now.
  */
-export async function drawWeapon(actor, weapon, { quiet = false } = {}) {
+export async function drawWeapon(actor, weapon, { quiet = false, attack = false } = {}) {
 	if (!actor?.isOwner || !handHeld(weapon)) return false;
 	if (weapon.system.ready === "drawn") return true;
+	// In a grapple a weapon is drawn only as a grapple benefit (p359; F-031).
+	if (!attack && refusedInGrapple(actor)) return false;
 	// Stunned and terrified characters hold nothing (p344).
 	if (actor.system.conditionEffects?.noHold) {
 		warn("spycraft.conditions.play.handsEmpty", { name: actor.name });
@@ -213,8 +223,9 @@ export async function drawWeapon(actor, weapon, { quiet = false } = {}) {
 		return false;
 	}
 	const picking = weapon.system.ready === "dropped";
-	// A weapon must be in the character's square to pick it up (p358); the map doesn't know where it fell.
-	if (picking) ui.notifications.info(t("spycraft.readiness.pickUpHint", { weapon: weapon.name }));
+	// A weapon must be in the character's square to pick it up (p358); the map doesn't know where it fell, so on a map
+	// the player is reminded. Off the map there's no square to stand in, and the pick-up simply goes ahead (F-022).
+	if (picking && onTheMap(actor)) ui.notifications.info(t("spycraft.readiness.pickUpHint", { weapon: weapon.name }));
 	await weapon.update({ "system.ready": "drawn", "system.carried": true });
 	const time = await chargeHandling(actor, weapon, { readying: true, stowed: !picking, picking });
 	if (!quiet) await announce(actor, picking ? "pickedUp" : "drew", weapon, time);
@@ -228,6 +239,7 @@ export async function drawWeapon(actor, weapon, { quiet = false } = {}) {
  */
 async function holsterWeapon(actor, weapon) {
 	if (!actor?.isOwner || !handHeld(weapon) || weapon.system.ready !== "drawn") return;
+	if (refusedInGrapple(actor)) return;
 	await weapon.update({ "system.ready": "stowed" });
 	await announce(actor, "holstered", weapon, await chargeHandling(actor, weapon));
 }
@@ -358,5 +370,5 @@ export async function readyForAttack(actor, weapon) {
 		return false;
 	}
 	if (readyToUse(weapon) || alwaysReadied(actor, weapon)) return true;
-	return drawWeapon(actor, weapon);
+	return drawWeapon(actor, weapon, { attack: true });
 }

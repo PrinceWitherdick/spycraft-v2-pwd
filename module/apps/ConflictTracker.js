@@ -7,7 +7,7 @@ import { HANDLERS } from "../actions/conflict/handlers.js";
 import { conflictKind } from "../actions/conflict/kinds.js";
 import "../actions/conflict/info.js";
 import { currentThreatLevel } from "../actions/threat-level.js";
-import { QUICK_VERSIONS, quickCancellable, quickHack, quickInterrogation, quickManhunt, quickOpen } from "../rules/conflict-endings.js";
+import { QUICK_VERSIONS, quickCancellable, quickChecks, quickHack, quickInterrogation, quickManhunt, quickOpen } from "../rules/conflict-endings.js";
 import { RATINGS } from "../rules/organizations.js";
 import {
 	AUTO_HOOK,
@@ -55,6 +55,7 @@ import {
 	CHASE_DISTANCE,
 	CHASE_MODES,
 	CONFLICT_TYPES,
+	COVER_TYPES,
 	INTERROGATION_MODIFIERS,
 	incentivesOf,
 	moneyIncentiveBonus,
@@ -74,7 +75,6 @@ import {
 import { activeHand, callToAction, handOrder, involvementFacts, stageActions, stageOf, stepStrip } from "../rules/conflict-view.js";
 import { raidPending } from "../rules/conflict-scenes.js";
 import { CONFLICT_HOOK, SETTINGS, getSetting, safeSetting } from "../settings.js";
-import { clockAt } from "../actions/class-play.js";
 import { documentOf as getActor } from "../actions/vehicle-feats.js";
 import { aboardOf } from "../actions/vehicles.js";
 import { SYSTEM_ID, packId, templatePath } from "../system-id.js";
@@ -90,6 +90,7 @@ import { viewStrategy } from "./StrategyHand.js";
 import { UNDO_HOOK } from "../actions/conflict/undo.js";
 import { asksClock, inTheDark, leadFollows, nextRoundDue, splitEnded } from "../rules/conflict-start.js";
 import { entersMain, historyStrip, lastStep, mainAction } from "../rules/conflict-record.js";
+import { IntelApp } from "./IntelApp.js";
 
 /** The guides' Dramatic Conflicts pages (packs/src/journal), by who reads them (M162 item 4). */
 const GUIDE_PAGES = Object.freeze({
@@ -100,9 +101,6 @@ const GUIDE_PAGES = Object.freeze({
 
 /** Conflicts whose sides' organizations matter: their Strategies or the Prey's Security ask for Ratings. */
 const ORG_TYPES = Object.freeze(["infiltration", "manhunt", "seduction"]);
-
-/** Conflicts where cover identities can be shredded or faded (p372, p379, p387). */
-const COVER_TYPES = Object.freeze(["brainwashing", "infiltration", "manhunt"]);
 
 /**
  * The combat a chase or hack runs alongside (p367, p373), for the setup.
@@ -381,7 +379,8 @@ function sideState(conflict, key) {
 			mine: isGM ? !playedByPlayers(conflict, key) : controls,
 			name: sideName(conflict, key),
 			picked: Boolean(conflict.picked?.[key]),
-			canRoll: rollStep && !roll && (roller ? controls : isGM),
+			// The leader's own player rolls the side's check; a teammate helps or sits out (p93; F-054).
+			canRoll: rollStep && !roll && (roller ? isGM || (controls && roller.isOwner) : isGM),
 			rolled: Boolean(roll),
 			helpers
 		}
@@ -413,6 +412,7 @@ function ctaFacts(conflict, stateOf = sideState) {
 		tied: isGM && conflict.step === "roll" && rollsTied(conflict),
 		prompts: prompts.filter((prompt) => prompt.open && sides[prompt.side]?.mine).length,
 		settled: prompts.every((prompt) => prompt.status),
+		quick: quickChecks(conflict),
 		fight: conflict.status === "active" && ["pending", "running"].includes(conflict.fight?.status) ? { kind: conflict.fight.kind, status: conflict.fight.status } : null,
 		raid: raidPending(conflict),
 		lasting: conflict.lasting?.kind ?? "",
@@ -572,6 +572,8 @@ export class ConflictTracker extends SingletonApp {
 			// The record and teaching (M162).
 			showRecord: ConflictTracker.#onShowRecord,
 			conflictHelp: ConflictTracker.#onHelp,
+			// The Intel window, out of reach of the conflict window since M199 (F-048).
+			openIntel: () => IntelApp.open(),
 			// The GC's (M199): their controls, and the Toolkit, where conflicts start.
 			// (Not "toggleControls", which is core's own action for a window's title-bar menu.)
 			gcControls: ConflictTracker.#onToggleControls,
@@ -741,9 +743,12 @@ export class ConflictTracker extends SingletonApp {
 		const facts = this.#infoLines(conflict);
 		if (conflict.combat) facts.push(t("spycraft.conflict.info.combat"));
 		// A slow conflict's next round on the game clock, and the GC's own note (M161 item 5).
+		// As the time left on the game clock, not a calendar date, which a world with no calendar shows as year 0 (F-046).
 		const due = nextRoundDue(conflict);
-		const clock = due == null ? "" : clockAt(due);
-		if (clock) facts.push(t("spycraft.conflict.starting.nextDue", { time: clock }));
+		if (due != null) {
+			const left = due - (game.time?.worldTime ?? 0);
+			facts.push(left > 0 ? t("spycraft.conflict.starting.nextDue", { time: durationLabel(left) }) : t("spycraft.conflict.starting.nextDueNow"));
+		}
 		if (isGM && conflict.note) facts.push(t("spycraft.conflict.starting.gcNote", { note: conflict.note }));
 		if (isGM && inTheDark(conflict, otherSide(conflict.predator))) facts.push(t("spycraft.conflict.starting.quietLine"));
 		// The Lead follows the setup until the first reveal (M161 item 2).
@@ -1091,12 +1096,13 @@ export class ConflictTracker extends SingletonApp {
 			criticalFailure: roll?.criticalFailure && !roll.hidden,
 			rollOff: conflict.rollOff[key],
 			canRoll: cta.canRoll,
-			twists: canTwist(conflict, key) && controls && conflict.step === "roll" && roller
+			twists: canTwist(conflict, key) && cta.canRoll && roller
 				? CONFLICT_TYPES[conflict.type].twist.map(([skill, attribute], index) => ({
 					index, label: skillLabel(skill, attribute)
 				}))
 				: [],
-			covers: (side.covers ?? []).join(", "),
+			// Only where Shred or Fade can touch a cover (F-046), as the drawer's field.
+			covers: COVER_TYPES.includes(conflict.type) ? (side.covers ?? []).join(", ") : "",
 			helpers,
 			splintered: splintered(conflict, key),
 			reserve: side.reserve ? t("spycraft.conflict.reserveLeft", { count: side.reserve }) : "",
@@ -1107,6 +1113,9 @@ export class ConflictTracker extends SingletonApp {
 		// Only the side's own users (and the GC) see the Strategies it may pick.
 		if (active && conflict.step === "choose" && controls) {
 			const picked = conflict.picked[key] ? rememberedPick(conflict, key) : "";
+			// A teammate's pick says whose it is, so players on one side can agree on a card (F-055).
+			const picker = picked ? game.users.get(conflict.pickedBy?.[key] ?? "") : null;
+			const ribbon = picker && picker !== game.user ? t("spycraft.conflict.table.pickedBy", { user: picker.name }) : "";
 			const options = handOptions(conflict, key);
 			// The GC's NPC hand marks the legal cards with the best modifier this round (M160 item 7).
 			const npc = isGM && context.mine;
@@ -1115,6 +1124,7 @@ export class ConflictTracker extends SingletonApp {
 			context.hand = handOrder(options.map(({ strategy: entry, met, terms, total, rows }) => ({
 				...strategyCardContext(entry, { terms, met, picked: entry.key === picked, pickSide: key, uuid: uuidOf(entry), texts }),
 				roundTotal: signed(total),
+				ribbon: entry.key === picked ? ribbon : "",
 				parts: rows.map((row) => `${t(`spycraft.conflict.modifiers.${row.label}`)} ${signed(row.value)}`).join(" · "),
 				best: best.has(entry.key),
 				advantageKeys: Array.isArray(entry.advantages) ? entry.advantages.join(" ") : "any"
@@ -1440,6 +1450,16 @@ export class ConflictTracker extends SingletonApp {
 	 * @param {string} strategy
 	 */
 	async #pick(conflict, side, strategy) {
+		// A teammate's pick for the side stands until this player says to change it (F-055).
+		const by = conflict.picked?.[side] ? game.users.get(conflict.pickedBy?.[side] ?? "") : null;
+		const theirs = rememberedPick(conflict, side);
+		if (by && by !== game.user && !game.user.isGM && theirs !== strategy) {
+			const choice = t(`spycraft.conflict.strategies.${strategy}`);
+			const text = theirs
+				? t("spycraft.conflict.table.replacePick", { user: by.name, strategy: t(`spycraft.conflict.strategies.${theirs}`), choice })
+				: t("spycraft.conflict.table.replacePickUnknown", { user: by.name, choice });
+			if (!await confirm(t("spycraft.conflict.table.replacePickTitle"), text, { app: this })) return;
+		}
 		const answer = await conflictAction("pick", { id: conflict.id, side, strategy });
 		if (!answer?.picked) return;
 		// The world only records that a side has picked, and the active GC's client which; anyone else keeps their own.

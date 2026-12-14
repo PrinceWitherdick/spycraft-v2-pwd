@@ -47,7 +47,11 @@ import {
 	isCruiseMissile,
 	isLaserGuided,
 	// A target attacked in each strafed square it stands in (p363; M150).
-	strafeSquares
+	strafeSquares,
+	// Finesse's Dexterity or Strength to damage (p303).
+	attributeDamage,
+	// A submersible weapon underwater (SUB; F-063).
+	SUBMERSIBLE
 } from "../../rules/combat.js";
 import { doublesDice } from "../../rules/classes.js";
 import { parseDamage } from "../../rules/damage.js";
@@ -62,7 +66,7 @@ import { aimArea } from "../area.js";
 import { activeCampaign, cqbRangeOf } from "../campaign.js";
 import { catchPhraseOffer, isPlayerOrSpecial } from "../campaign-play.js";
 import { rangeBand } from "../../rules/campaign-qualities.js";
-import { coverOptions, formDialog, naturalD20, num, steadyAttributeMod } from "../check.js";
+import { coverOptions, formDialog, naturalD20, num, steadyAttributeMod, underwaterOf } from "../check.js";
 import { guideRows } from "../check-dialog.js";
 import { CHEAP_SHOT_WEAKNESSES, UNDERWATER, attackBlock, conditionCosts } from "../../rules/conditions.js";
 import { hasCondition, hiddenFrom, removeStatuses } from "../conditions.js";
@@ -70,7 +74,7 @@ import { answerTaunt, finalAttackBlock, rageBlock, tauntAllows } from "../condit
 import { convertsToSubdual } from "../../rules/condition-play.js";
 import { sneakCounts } from "../../rules/close-combat.js";
 import { targetKind } from "../damage.js";
-import { actorSize, isGrappling, startClobber, startGrapple } from "../grapple.js";
+import { actorSize, isGrappling, refusedInGrapple, startClobber, startGrapple } from "../grapple.js";
 import { delayAttack, missileInFlight } from "../hang-time.js";
 import { attackBarred } from "../attack-bars.js";
 import { attackStepFields, runAttackSteps } from "../attack-steps.js";
@@ -378,8 +382,11 @@ async function attackOffers(state) {
 	// A weapon that grapples only by a trick made with the Grapple action, any melee weapon's Clobber (p178; M90), starts
 	// that action with the trick picked.
 	const trickToGrapple = weapon && system.hands !== 1 && !grappleWith ? featTricks.find((rule) => trickActionsOf(rule).includes("grapple")) ?? null : null;
+	// A submersible weapon underwater can't Autofire, Strafe or Burst (SUB; F-063).
+	const submerged = Boolean(underwaterOf(actor)) && has("SUB");
 	const actions = fixedAction ? [fixedAction] : ATTACK_ACTIONS.filter((action) => {
 		if (!asAnimal(action)) return false;
+		if (submerged && SUBMERSIBLE.barredActions.includes(action)) return false;
 		if (action === "autofire") return modes.includes("F") && volleyLimit > 0;
 		// Trick Shot strafes with a hurled weapon (p185), and Steel Rain lays down fire with one (p184).
 		if (action === "strafe") return ((firearm && modes.includes("F")) || Boolean(earlyEffects("strafe").strafeMode)) && squareLimit > 0;
@@ -403,8 +410,9 @@ async function attackOffers(state) {
 	const standardEffects = earlyEffects("standardAttack");
 	const tricks = fixedAction ? [] : ATTACK_TRICKS.filter((trick) => {
 		if (trick !== "none" && !asAnimal(trick)) return false;
+		if (submerged && SUBMERSIBLE.barredTricks.includes(trick)) return false;
 		// Revolver Basics and Steel Rain let weapons without it fire a Burst (p184).
-		if (trick === "burst") return (modes.includes("B") || Boolean(standardEffects.burstMode)) && loaded >= shotsUsed({ trick });
+		if (trick === "burst") return (modes.includes("B") || Boolean(standardEffects.burstMode)) && loaded >= shotsUsed({ trick, twoRound: hasQuality(system?.qualityList ?? [], "2RB") });
 		// Not a hurled weapon that bursts or explodes on contact (p356; M150): one with a blast.
 		if (trick === "bounce") return (kind === "hurled" && !hasQuality(system?.qualityList ?? [], "BLS")) || Boolean(standardEffects.bounceMode);
 		return true;
@@ -526,6 +534,9 @@ async function askAttack(state) {
 		oneHanded: system?.hands === 1,
 		twoHanded: system?.hands === 2,
 		finesse: has("FIN") && sighted.trained,
+		// Finesse is the attacker's choice (p303): it starts ticked only when Dexterity gives more damage than Strength (F-064).
+		finesseBetter: attributeDamage({ strength: actor.system.attributes.str.value, dexMod: actor.system.attributes.dex.mod, finesse: true })
+			> attributeDamage({ strength: actor.system.attributes.str.value, dexMod: actor.system.attributes.dex.mod }),
 		convertible: kind === "unarmed" || kind === "melee" || kind === "hurled",
 		actionOptions: actions.map((action) => ({ value: action, label: t(`spycraft.attack.actions.${action}`) })),
 		trickOptions: [
@@ -597,6 +608,8 @@ async function askAttack(state) {
 		improvisedSelected: isImprovised(weapon),
 		// A weapon not in hand is drawn first, which takes its own action (p358).
 		drawFirst: !untargeted && !readyToUse(weapon),
+		// One on the ground is picked up first, by the same step as the sheet's button (p358; F-022).
+		pickUpFirst: weapon?.system?.ready === "dropped",
 		// A 2-handed weapon held beside another, or in the one hand a broken or maimed arm leaves (Table 5.5, p334), is used
 		// one-handed, at −4 (p349).
 		oneHandSelected: system?.hands === 2 && heldOneHanded({ id: weapon.id, hands: 2 }, drawnWeapons(actor).map((item) => ({ id: item.id, hands: item.system.hands })),
@@ -649,7 +662,7 @@ async function attackChosen(state) {
 	const { indirectOnly, indirectCapable, form, outOfSight, sighted, weapon, guidance, target, actions, actor, cornered,
 		untargeted, command, profile, system, tradeoffs, featTricks, tricks, stepContext, targets, from, situationOf, reach,
 		melee, earlyEffects, distance, situation, category, effects, ammo, grappleWith, kind, preset, coupTricks, chain,
-		squareLimit, volleyLimit } = state;
+		squareLimit, volleyLimit, qualityList } = state;
 	let { opposed } = state;
 	// An indirect fire attack targets a square; relayed by a forward observer, it's capped at their Tactics result (p302).
 	const indirect = indirectOnly || (indirectCapable && Boolean(form.indirect));
@@ -681,6 +694,9 @@ async function attackChosen(state) {
 	}
 	// A taunted character must attack the taunter (p363; M142).
 	if (!tauntAllows(actor, { attack: true, target: untargeted ? null : target?.actor ?? null })) return { result: null };
+	// In a grapple, holder or held, the only action besides free ones is the grapple's opposed check (p359; F-031), so the
+	// attack is refused before any weapon is drawn. A Coup de Grace a feat grants on the pinned opponent is the hold's own.
+	if (action !== "grapple" && !preset?.coupPinned && refusedInGrapple(actor)) return { result: null };
 	const featTrick = featTricks.find((rule) => rule.key === form.trick && trickActionsOf(rule).includes(action)) ?? null;
 	const trick = (action === "standardAttack" && tricks.includes(form.trick)) || featTrick ? form.trick : "none";
 	const mode = fireMode(action, trick);
@@ -738,14 +754,12 @@ async function attackChosen(state) {
 	// Underwater, only unarmed, melee and explosive attacks can be made without special gear (p351).
 	const standing = attackerStanding(actor);
 	const { underwater } = standing;
-	if (barredUnderwater(underwater, kind) && !game.user.isGM) return { result: warn("spycraft.attack.underwaterKind") };
+	if (barredUnderwater(underwater, kind, qualityList) && !game.user.isGM) return { result: warn("spycraft.attack.underwaterKind") };
 	// A Coup de Grace needs a helpless target within reach (p358).
 	// Curb Stomp may make it on a target who's only sprawled (p187).
 	if (action === "coupDeGrace" && (!target || !(coupDeGraceAllowed(target.actor) || coupOnSprawled(featTrick, target.actor) || coupOnPinned(actor, preset, target.actor)))) {
 		return { result: warn(coupTricks.length ? "spycraft.styleMoves.coupNeedsSprawled" : "spycraft.attack.coupNeedsHelpless") };
 	}
-	// In a grapple, the only action besides free ones is the grapple check (p359).
-	if (isGrappling(actor)) ui.notifications.info(t("spycraft.grapple.onlyChecks", { name: actor.name }));
 	// Strafe: each target's square along the chain, as the player set them, and squares enough to reach the last.
 	// A target across several of the chain's squares is attacked once in each (p363; M150).
 	const strafed = action === "strafe" ? strafeSquares(chain.map((entry) => ({
@@ -929,10 +943,17 @@ async function attackRuled(state) {
 
 	const strMod = actor.system.attributes.str.mod;
 	const campaign = activeCampaign();
-	const { increment, limit: reachLimit, step } = weaponRange(system, category, { thrown, strMod, effects, load, mph });
+	// Underwater, a submersible weapon reaches 5 range increments (SUB; F-063).
+	const submerged = Boolean(underwater) && has("SUB");
+	const { increment, unloaded, limit: reachLimit, step } = weaponRange(system, category, { thrown, strMod, effects, load, mph, submerged });
 	const incrementsTo = (distance) => (ranged && distance > 0 ? rangePenalty(distance, increment, step) : { penalty: 0, increments: 1 });
 	const reachRange = incrementsTo(feet);
-	if (ranged && outOfRange(reachRange.increments, increment, reachLimit)) warn("spycraft.attack.outOfRange");
+	// Past its maximum range a weapon can't be used effectively (p347): a player's attack is refused, and the GC, warned,
+	// may go ahead, as the map may be wrong (F-039), as with a maneuver out of reach.
+	if (ranged && outOfRange(reachRange.increments, increment, reachLimit)) {
+		warn("spycraft.attack.outOfRange");
+		if (!game.user.isGM) return { result: null };
+	}
 	// A telescopic sight's increments an aimed shot ignores (p321); its rule holds only when the shot is aimed.
 	const scoped = (range) => ({ ...range, penalty: scopedPenalty(range, effects.ignoredIncrements) });
 
@@ -984,7 +1005,7 @@ async function attackRuled(state) {
 			// What the targeting readout's estimate adds up too (module/actions/attack-estimate.js).
 			...attackOptions(actor, {
 				system, category, kind, attribute: basics.attribute, ranged, adjacent, nextTo, target: target?.actor, distancePenalty: scoped(reachRange).penalty,
-				guide, unlocked: Boolean(guidance && !lockCheck && !lock), guided, delay, rules: attackRules, chaseEdge: chase?.edge,
+				guide, unlocked: Boolean(guidance && !lockCheck && !lock), guided, delay, rules: attackRules, chaseEdge: chase?.edge, qualities: qualityList,
 				choices: {
 					action, aim, brace: Boolean(form.brace), braceArc: braceCovers(actor, target?.token),
 					intoMelee: Boolean(form.intoMelee), outOfMelee: Boolean(form.outOfMelee),
@@ -993,6 +1014,9 @@ async function attackRuled(state) {
 			}, standing),
 			oneHand: Boolean(form.oneHand) && system?.hands === 2,
 			thrown,
+			// A medium or heavier load shortens a throw's increment (Table 4.4, p220), so the range penalty says so (F-042).
+			...(ranged && increment < unloaded && reachRange.penalty < 0
+				? { rangeName: t("spycraft.attack.rangeLoad", { load: t(`spycraft.loads.${load}`), increment }) } : {}),
 			improvised: Boolean(form.improvised),
 			convert: Boolean(form.convert),
 			calledShot: { armor: form.armor ?? "", helmet: Boolean(form.helmet) },
@@ -1221,6 +1245,8 @@ async function attackCard(state) {
 			// An improvised weapon's damage boosts may double (Ferocious, p67).
 			improvised: Boolean(form.improvised),
 			gatling: has("GAT"),
+			// A two-round burst lands 2 hits at most (2RB; F-063).
+			...(has("2RB") ? { twoRound: true } : {}),
 			// Safe action: a critical failure can't make it explode, so the chamber explosion row isn't offered (p304; M151).
 			...(has("SAF") ? { safeAction: true } : {}),
 			shots: assembled.shots,

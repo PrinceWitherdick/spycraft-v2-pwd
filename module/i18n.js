@@ -2,15 +2,23 @@
  * Small text helpers shared by the sheets, apps and chat cards.
  */
 
+import { settlePlurals } from "./plurals.js";
 import { withoutTables } from "./rules/book-tables.js";
 
 /**
- * A localized string, formatted when there's data.
+ * A localized string, formatted when there's data. Its "word(s)" plurals are settled by the numbers it's filled with
+ * (module/plurals.js; F-046).
  * @param {string} key  Full key, e.g. "spycraft.check.boost".
  * @param {object} [data]
  * @returns {string}
  */
-export const t = (key, data) => (data ? game.i18n.format(key, data) : game.i18n.localize(key));
+export const t = (key, data) => {
+	if (!data) return game.i18n.localize(key);
+	const template = game.i18n.localize(key);
+	if (!template.includes("(s)") && !template.includes("dice")) return game.i18n.format(key, data);
+	// As core's format fills a string in.
+	return settlePlurals(template, data).replace(/\{[^}]+\}/g, (part) => data[part.slice(1, -1)]);
+};
 
 /**
  * Options for a select from a list of keys, each labelled under a localization prefix.
@@ -114,21 +122,21 @@ export function checkTitle(skill, check) {
 }
 
 /**
- * A skill check's name with its attribute: "Skill / Check (Attr)".
+ * A skill check's name with its attribute: "Skill / Check (Attr)", or without one when none is given (F-051).
  * @param {string} skill
  * @param {string|null} check
- * @param {string} attribute
+ * @param {string} [attribute]
  * @returns {string}
  */
-export const checkLabel = (skill, check, attribute) => `${checkTitle(skill, check)} (${t(`spycraft.attributesAbbr.${attribute}`)})`;
+export const checkLabel = (skill, check, attribute) => (attribute ? `${checkTitle(skill, check)} (${t(`spycraft.attributesAbbr.${attribute}`)})` : checkTitle(skill, check));
 
 /**
- * A skill with its attribute: "Skill (Attr)".
+ * A skill with its attribute: "Skill (Attr)", or the skill alone when none is given (F-051).
  * @param {string} skill
- * @param {string} attribute
+ * @param {string} [attribute]
  * @returns {string}
  */
-export const skillLabel = (skill, attribute) => `${t(`spycraft.skills.${skill}`)} (${t(`spycraft.attributesAbbr.${attribute}`)})`;
+export const skillLabel = (skill, attribute) => (attribute ? `${t(`spycraft.skills.${skill}`)} (${t(`spycraft.attributesAbbr.${attribute}`)})` : t(`spycraft.skills.${skill}`));
 
 /**
  * @param {string} key
@@ -169,3 +177,17 @@ export const checkName = (key) => (key ? checkTitle(...key.split(".")) : "");
 
 /** A DC typed into a form (module/rules/modifiers.js), here for the sheets and apps that read one. */
 export { parseDc } from "./rules/modifiers.js";
+
+/**
+ * Settle our strings' plurals in templates too (F-076): `{{localize "spycraft.…" count=1}}` goes through t(), so
+ * "{count} GC dice" reads "1 GC die" there as in code. Core's own strings, and ours with nothing to fill in, keep
+ * core's helper. Called during init.
+ */
+export function registerLocalizeHelper() {
+	const coreLocalize = Handlebars.helpers.localize;
+	Handlebars.registerHelper("localize", function localize(key, options) {
+		const data = options?.hash;
+		if (typeof key === "string" && key.startsWith("spycraft.") && data && Object.keys(data).length) return t(key, data);
+		return coreLocalize.call(this, key, options);
+	});
+}

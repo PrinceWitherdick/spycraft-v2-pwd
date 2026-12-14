@@ -2013,7 +2013,8 @@ export const boxRef = (rule) => (rule.box ? `${ruleSourceRef(rule)}/box:${rule.b
  * @returns {{modifiers: object[], offered: OfferedRule[], applied: object[]}}
  */
 const modifierPart = ({ applied, offered }) => ({
-	modifiers: applied.map((rule) => ({ label: "feat", name: rule.name, ...(rule.type ? { type: rule.type } : {}), value: rule.value, ref: rule.ref })),
+	// A rule may name itself on the card in place of its source (a vehicle's untrained penalty, F-046).
+	modifiers: applied.map((rule) => ({ label: "feat", name: rule.cardName ?? rule.name, ...(rule.type ? { type: rule.type } : {}), value: rule.value, ref: rule.ref })),
 	offered: offered.map((entry) => ({ ...entry, value: entry.rule.value })),
 	applied
 });

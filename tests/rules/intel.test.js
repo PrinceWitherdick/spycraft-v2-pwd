@@ -201,6 +201,20 @@ describe("effects that outlast a conflict", () => {
 		expect(hackSettled(effects, { priorBackDoorWiped: true }, sides).map((effect) => effect.id)).toEqual(["elsewhere", "other"]);
 	});
 
+	it("wipes out a back door left under the computer's older key when the hack started from it", () => {
+		// Left when the computer went by its organization; the defender's roller is its key now (F-052).
+		const effects = [
+			{ id: "old", kind: "backDoor", by: ["Actor.hacker"], system: "Actor.corp", lead: 2 },
+			{ id: "elsewhere", kind: "backDoor", by: ["Actor.hacker"], system: "Actor.bank", lead: 2 }
+		];
+		const renamed = { ...sides, system: "Actor.sysop", legacy: "Actor.corp" };
+		expect(hackSettled(effects, { priorBackDoorWiped: true }, renamed).map((effect) => effect.id)).toEqual(["elsewhere"]);
+		// One under the key it goes by now is the one the hack started from, and the older one stays.
+		const both = [...effects, { id: "new", kind: "backDoor", by: ["Actor.hacker"], system: "Actor.sysop", lead: 1 }];
+		expect(hackSettled(both, { priorBackDoorWiped: true }, renamed).map((effect) => effect.id)).toEqual(["old", "elsewhere"]);
+		expect(hackSettled(effects, {}, renamed).map((effect) => effect.id)).toEqual(["old", "elsewhere"]);
+	});
+
 	it("keeps an invader's lowest back door in a computer", () => {
 		let effects = addEffect([], { id: "1", kind: "backDoor", by: ["Actor.hacker"], system: "Actor.corp", lead: 3 });
 		effects = addEffect(effects, { id: "2", kind: "backDoor", by: ["Actor.hacker"], system: "Actor.corp", lead: 5 });

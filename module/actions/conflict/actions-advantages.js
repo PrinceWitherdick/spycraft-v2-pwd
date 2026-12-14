@@ -2,7 +2,7 @@ import { postNote } from "../../chat/cards.js";
 import { postDamageCard } from "../../chat/damage-card.js";
 import { signed, t } from "../../i18n.js";
 import { impactDamage } from "../../rules/conflict-play.js";
-import { holdStress, quickWinner } from "../../rules/conflict-endings.js";
+import { holdStress, quickChecks, quickWinner } from "../../rules/conflict-endings.js";
 import { FIGHTS, chaseEdge } from "../../rules/conflict-scenes.js";
 import {
 	SOFTWARE_SKIP,
@@ -23,7 +23,7 @@ import { addEffects } from "../intel.js";
 import { documentOf as actorOf } from "../vehicle-feats.js";
 import { charactersOf, controlsSide, flatBonus, getConflict, levelsOf, sideAdvantages } from "./reading.js";
 import { promptStatus, readRoll } from "./rolls.js";
-import { advantageEntry, postRoundCard, save, sideName } from "./run.js";
+import { advantageEntry, postConflictCard, postRoundCard, save, sideName } from "./run.js";
 import { advantageChanges, conspiracyChange, effectBase, lastingEffects } from "./changes.js";
 import { convertRounds, earmarkDice, leadEnding, markEnded, postEnding } from "./endings.js";
 import { conflictEffects, withRoomEase } from "./setup.js";
@@ -187,6 +187,8 @@ Object.assign(HANDLERS, {
 			const lines = [];
 			const effects = [];
 			let winner = null;
+			// Why a check ended it: a failed one, unless a quick version's check passed.
+			let decidedBy = "spycraft.conflict.checkDecides";
 			let crashed = [];
 			const snapped = [];
 			const crisis = conflict.prompts.filter((prompt) => prompt.kind === "crisis");
@@ -259,6 +261,8 @@ Object.assign(HANDLERS, {
 					// A streamlined interrogation's check decides it (p382).
 					case "quick":
 						winner = sideOf(conflict, quickWinner(status === "pass"));
+						// The check decides it either way: passed, as much as failed (p382; F-069).
+						if (status === "pass") decidedBy = "spycraft.conflict.checkPassDecides";
 						lines.push({ text: t(`spycraft.conflictEndings.quickResult.${status === "pass" ? "pass" : "fail"}`, { name }) });
 						break;
 				}
@@ -270,10 +274,12 @@ Object.assign(HANDLERS, {
 			const mph = chaseSpeedOf(conflict);
 			const outUuids = crashes.flatMap(({ targets }) => crashedOut(targets));
 			const takenOut = crashes.length ? takeOutOfChase(conflict, outUuids) : null;
-			const ending = winner ? { winner, reason: "spycraft.conflict.checkDecides" } : takenOut?.ending ?? leadEnding(conflict);
+			const ending = winner ? { winner, reason: decidedBy } : takenOut?.ending ?? leadEnding(conflict);
 			if (ending) markEnded(conflict, ending.winner);
 			await save(conflict);
-			if (lines.length) await postRoundCard(conflict, "checks", { heading: t("spycraft.conflict.promptsTitle"), lines });
+			// A quick version's check posts on its own card, not the round's (F-046).
+			if (lines.length && quickChecks(conflict)) await postConflictCard(conflict, { title: t("spycraft.conflictEndings.quickTitle"), lines });
+			else if (lines.length) await postRoundCard(conflict, "checks", { heading: t("spycraft.conflict.promptsTitle"), lines });
 			if (takenOut) {
 				await postTakenOut(conflict, { out: takenOut.out, ending: null });
 				await takeOutElsewhere(conflict, outUuids);

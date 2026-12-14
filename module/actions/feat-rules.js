@@ -22,7 +22,7 @@ import { GEAR_TYPES, ORIGIN_TYPES } from "../config.js";
 const RULE_PACKS = Object.freeze(["feats", "classes", "talents", "specialties", "weapons", "armor", "gear", "gadgets", "upgrades", "vehicles"]);
 import { mapContext, rulesReadMap } from "./map-reading.js";
 import { actorsInPlay, rederiveActors, targetedActor } from "./scene.js";
-import { aboardVehicleRules } from "./vehicle-qualities.js";
+import { aboardVehicleRules, camouflagedWeaponRules } from "./vehicle-qualities.js";
 import { drivingOf } from "./vehicle-feats.js";
 import { ambushRules } from "./ambush.js";
 import { teamworkRules } from "./teamwork.js";
@@ -91,7 +91,8 @@ export function actorRules(actor) {
 	const read = memo.get(actor);
 	if (read?.own === own) return read.rules;
 	// M94: what teammates bring, their Horde feats' and a Synchronized backing (p39, p176).
-	const situational = [...aboardVehicleRules(actor), ...ambushRules(actor), ...teamworkRules(actor)];
+	// A carried camouflaged weapon's terrain bonus (CMF; F-063).
+	const situational = [...aboardVehicleRules(actor), ...camouflagedWeaponRules(actor), ...ambushRules(actor), ...teamworkRules(actor)];
 	const rules = situational.length ? [...own, ...situational] : own;
 	memo.set(actor, { own, rules });
 	return rules;

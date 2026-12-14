@@ -55,7 +55,7 @@ import { HAZARD_FLAG } from "./effects.js";
 import { windFireSave } from "../rules/events.js";
 import { damageCarriedItem } from "./item-damage.js";
 import { HAZARD_AGAINST } from "../rules/known-boxes.js";
-import { deletionEntry, deletionUpdate, regionData as coreRegionData, regionShape } from "../foundry-compat.js";
+import { deepEquals, deletionUpdate, regionData as coreRegionData, regionShape } from "../foundry-compat.js";
 
 /**
  * Harm that lasts (p335–340, p348, p351, p337): gas and smoke clouds that
@@ -110,16 +110,15 @@ export function hazardsOf(actor) {
 
 /**
  * A held breath started again: no rounds or saves, and no suffocation or noose left over. The flag update merges, so
- * the keys gone are deleted outright, in the running core's spelling (deletionEntry, inside the breath's object as the
+ * the keys gone are deleted outright, in the running core's spelling (deletionUpdate, inside the breath's object as the
  * world store's changes are).
  * @param {object} [kept] What stays, such as a noose still tight.
  * @returns {object}
  */
-const gone = (key) => Object.fromEntries([deletionEntry(key)]);
 const freshBreath = (kept = {}) => ({
-	rounds: 0, saves: 0, ...gone("suffocating"), ...(kept.noose ? { noose: kept.noose } : gone("noose")),
+	rounds: 0, saves: 0, ...deletionUpdate("suffocating"), ...(kept.noose ? { noose: kept.noose } : deletionUpdate("noose")),
 	// Breathtaking Hold's choke, which ends with the pin (p190; M110).
-	...(kept.noose && kept.pin ? { pin: true } : gone("pin"))
+	...(kept.noose && kept.pin ? { pin: true } : deletionUpdate("pin"))
 });
 
 /**
@@ -635,7 +634,7 @@ async function airborneSpread(scene) {
 				if (line) lines.push(line);
 			}
 			// Only a change in who's near is written.
-			if (foundry.utils.objectsEqual(record.near ?? {}, counts)) continue;
+			if (deepEquals(record.near ?? {}, counts)) continue;
 			record.near = counts;
 			changed = true;
 		}
@@ -1029,7 +1028,7 @@ async function breatheGas(region, { first = false, atCount = () => false } = {})
 		if (gas.smoke && gas.inhale && !first && !atCount(token)) lines.push(...(await inhaleSmoke(actor, gas)));
 	}
 	// A cloud no one new breathed is left as it is.
-	if (!foundry.utils.objectsEqual(gas, region.getFlag(SYSTEM_ID, FLAG))) await region.setFlag(SYSTEM_ID, FLAG, gas);
+	if (!deepEquals(gas, region.getFlag(SYSTEM_ID, FLAG))) await region.setFlag(SYSTEM_ID, FLAG, gas);
 	return lines;
 }
 

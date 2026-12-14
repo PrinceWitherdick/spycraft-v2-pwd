@@ -188,6 +188,14 @@ export function qualityParts(text) {
 export const hasQuality = (qualities, code) => (qualities ?? []).some((quality) => quality.code === code);
 
 /**
+ * A quality's brackets as written, trimmed, e.g. "10 ft." for MIN (10 ft.); "" if the list lacks it or it has none.
+ * @param {{code: string, param?: string}[]|null|undefined} qualities
+ * @param {string} code
+ * @returns {string}
+ */
+export const qualityParam = (qualities, code) => String((qualities ?? []).find((quality) => quality.code === code)?.param ?? "").trim();
+
+/**
  * A quality's numeric parameter, e.g. 3 for AP (3) or -2 for INA (–2).
  * @param {{code: string, param?: string}[]} qualities
  * @param {string} code

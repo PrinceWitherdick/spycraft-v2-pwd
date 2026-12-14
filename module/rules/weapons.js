@@ -4,7 +4,9 @@
  * Page numbers are PDF page indexes (printed page + 2).
  */
 
+import { PROFICIENCIES } from "../config.js";
 import { wholeNumber } from "./modifiers.js";
+import { qualityParam } from "./gear-codes.js";
 
 /** Fire modes by the letters the non-standard fire modes quality uses (p301, p304). */
 export const FIRE_MODES = Object.freeze({ S: "single", B: "burst", F: "fullAuto" });
@@ -375,6 +377,28 @@ export function attackAsOf(value, { proficiencies, attributes }) {
 }
 
 
+/** The words a non-standard proficiencies quality may use for a proficiency, by its key (NSP; F-063). */
+const NSP_WORDS = Object.freeze({ indirect: "indirectFire", "indirect fire": "indirectFire", smg: "submachineGun", "submachine gun": "submachineGun" });
+
+/**
+ * The category a weapon with non-standard proficiencies is handled as (NSP, Bag Full of Guns: This Is My Rifle p4;
+ * F-063): the first in Table 4.77 whose proficiency the brackets name, with the second named as its out-of-sight one
+ * when there is one ("tactical/indirect" is a grenade launcher), so its proficiency, attribute and untrained penalty
+ * are that category's. Null when the weapon's own category already is, or the brackets name none.
+ * @param {string} category The weapon's own.
+ * @param {string|null|undefined} param The quality's brackets.
+ * @returns {string|null} A key of WEAPON_CATEGORIES.
+ */
+export function nonStandardCategory(category, param) {
+	const named = String(param ?? "").toLowerCase().split("/").map((word) => word.trim()).filter(Boolean)
+		.map((word) => NSP_WORDS[word] ?? PROFICIENCIES.find((key) => key.toLowerCase() === word.replace(/\s+/g, "")) ?? null);
+	if (!named.length || named.includes(null)) return null;
+	const [sighted, outOfSight = null] = named;
+	const fits = (row) => row.proficiency === sighted && (row.indirect?.proficiency ?? null) === outOfSight;
+	if (WEAPON_CATEGORIES[category] && fits(WEAPON_CATEGORIES[category])) return null;
+	return Object.keys(WEAPON_CATEGORIES).find((key) => fits(WEAPON_CATEGORIES[key])) ?? null;
+}
+
 /**
  * How a character attacks with a weapon of a category (Table 4.77, p301):
  * the attribute, and the penalty if they lack the proficiency. A vehicle
@@ -391,11 +415,83 @@ export function attackAsOf(value, { proficiencies, attributes }) {
  */
 export function attackBasics(category, { proficiencies, qualities = [], subCategory = "", indirect = false, as = null }) {
 	const vehicle = category === "vehicle" ? VEHICLE_WEAPON_TYPES[subCategory] : null;
-	const base = vehicle ?? WEAPON_CATEGORIES[category] ?? WEAPON_CATEGORIES.unarmed;
+	// A weapon with non-standard proficiencies is handled as the category they name (NSP; F-063).
+	const handledAs = vehicle ? null : nonStandardCategory(category, qualityParam(qualities, "NSP"));
+	const base = vehicle ?? WEAPON_CATEGORIES[handledAs ?? category] ?? WEAPON_CATEGORIES.unarmed;
 	const sighted = indirect && base.indirect ? { ...base, ...base.indirect } : base;
 	const row = as && !indirect ? { ...sighted, proficiency: as.proficiency, attribute: as.attribute, untrained: as.untrained } : sighted;
 	const trained = row.proficiency === null || proficiencies.includes(row.proficiency);
 	const has = (code) => qualities.some((quality) => quality.code === code);
 	const penalty = trained ? 0 : (row.untrained ?? 0) - (has("QKY") ? 4 : 0);
 	return { proficiency: row.proficiency, attribute: row.attribute, trained, penalty, allowed: trained || !has("TRO") };
+}
+
+/** A camouflaged weapon's bonus in its terrain (CMF, Bag Full of Guns: This Is My Gun p3; F-063). */
+export const CAMOUFLAGED_BONUS = 1;
+
+/**
+ * The rules a camouflaged weapon gives its carrier (CMF; F-063): in the terrain its finish matches, +1 to hide it in the
+ * scenery (Sneak/Stash Item) and to set an ambush with it (Tactics/Ambush). The map can't say what terrain the
+ * character is in, so each is a box the roller ticks.
+ * @param {{name: string, qualities: {code: string, param?: string}[]}[]} weapons The carried weapons.
+ * @returns {object[]}
+ */
+export function camouflagedRules(weapons) {
+	return weapons.flatMap(({ name, qualities }, index) => {
+		const quality = (qualities ?? []).find((entry) => entry.code === "CMF");
+		if (!quality) return [];
+		const terrain = String(quality.param ?? "").trim();
+		return [{
+			id: `camouflaged-${index}`, kind: "modifier", roll: "skill", value: CAMOUFLAGED_BONUS,
+			when: { check: ["sneak.stashItemScenery", "tactics.ambush"], ask: true },
+			text: terrain ? `${name}, in its terrain (${terrain})` : `${name}, in its terrain`
+		}];
+	});
+}
+
+/**
+ * A modular weapon's configurations (MOD, Bag Full of Guns: This Is My Gun p3, This Is My Rifle p4; F-063) are the
+ * catalogue's entries named for the weapon and then the configuration: "FN S.C.A.R.-L (Mk. 16), 5.56×45mm NATO, Sniper".
+ * @param {string} name
+ * @returns {{base: string, configuration: string}}
+ */
+export function modularName(name) {
+	const text = String(name ?? "").trim();
+	const cut = text.lastIndexOf(", ");
+	return cut < 0 ? { base: text, configuration: "" } : { base: text.slice(0, cut), configuration: text.slice(cut + 2) };
+}
+
+/**
+ * The other configurations of a modular weapon among the catalogue's names (MOD; F-063).
+ * @param {string} name The weapon's.
+ * @param {string[]} names The catalogue's.
+ * @returns {string[]}
+ */
+export function modularConfigurations(name, names) {
+	const { base, configuration } = modularName(name);
+	if (!configuration) return [];
+	return names.filter((other) => other !== name && modularName(other).base === base && modularName(other).configuration);
+}
+
+/**
+ * The fields of an owned modular weapon that are its own rather than its configuration's (MOD; code review): its pick
+ * and where it is, its rounds and magazines, whether it's in hand, its harm and repairs, and what was done to it. A
+ * rebuild keeps them, so it neither reloads nor repairs the weapon, nor puts it away (module/actions/modular.js).
+ */
+export const MODULAR_KEPT_FIELDS = Object.freeze([
+	"carried", "installedIn", "pick", "quantity", "includedWith", "awaySince", "power",
+	"failedSaves", "shoddy", "sabotage", "repairBarred", "disabled", "optimized", "fault", "criticalsTaken",
+	"ammoChoice", "shots", "reloads", "partials", "loadedAmmo", "magazine", "secondShots", "secondAmmo", "secondMagazine",
+	"chambers", "stockpileAmmo", "hardpointReloads", "heat",
+	"ready", "apart", "assemblySpent", "switched", "unwound", "windSpent", "mountedOn", "standalone", "mount", "scale"
+]);
+
+/**
+ * A configuration's stat line, as a modular weapon rebuilt into it takes it: the catalogue entry's system data without
+ * the fields that stay the weapon's own (MODULAR_KEPT_FIELDS; MOD, F-063).
+ * @param {object} system The configuration's system data.
+ * @returns {object}
+ */
+export function modularStatLine(system) {
+	return Object.fromEntries(Object.entries(system ?? {}).filter(([key]) => !MODULAR_KEPT_FIELDS.includes(key)));
 }

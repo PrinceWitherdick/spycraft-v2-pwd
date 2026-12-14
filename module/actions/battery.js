@@ -58,6 +58,24 @@ async function rollDrain(item, power, now) {
 }
 
 /**
+ * Whether an item is out of order: destroyed, or a Mechanism lost with its gadget (p281). It can't be used, switched or
+ * recharged until it's repaired or restored (F-066).
+ * @param {Item} item
+ * @returns {boolean}
+ */
+export const outOfOrder = (item) => Boolean(item.system?.lost) || item.system?.condition === "destroyed";
+
+/**
+ * Say an item is out of order.
+ * @param {Item} item
+ * @returns {false}
+ */
+function refuseBroken(item) {
+	warn("spycraft.battery.broken", { item: item.name });
+	return false;
+}
+
+/**
  * Switch a timed item on or off. A depleted item rolls the d20 as it's turned
  * on, and a dry one won't turn on until it's recharged (p225).
  * @param {Item} item
@@ -68,6 +86,7 @@ async function rollDrain(item, power, now) {
 export async function togglePower(item, { free = false } = {}) {
 	const battery = batteryOf(item);
 	if (battery?.kind !== "time" || !item.isOwner) return false;
+	if (outOfOrder(item)) return refuseBroken(item);
 	// A gadget Mechanism takes a half action to switch on or off (p280).
 	if (!free && item.type === "mechanism" && item.system.mechanism?.activation && item.parent) await takeAction(item.parent, "half");
 	const now = game.time.worldTime;
@@ -96,6 +115,7 @@ export async function togglePower(item, { free = false } = {}) {
 export async function useCharge(item) {
 	const battery = batteryOf(item);
 	if (!battery || battery.kind === "time" || !item.isOwner) return false;
+	if (outOfOrder(item)) return refuseBroken(item);
 	const spent = spendUse(battery, item.system.power);
 	if (spent.empty) {
 		// An EMP's charge, once spent, waits on a recharge (p231; M137).
@@ -182,6 +202,7 @@ async function payRecharge(item, cost) {
 export async function rechargeItem(item) {
 	const battery = batteryOf(item);
 	if (!battery || !item.isOwner) return;
+	if (outOfOrder(item)) return void refuseBroken(item);
 	const cost = rechargeCost({ price: item.system.price, caliber: item.system.caliber });
 	const line = battery.kind === "doses" ? costLine(cost) : await payRecharge(item, cost);
 	if (!line) return;
@@ -197,6 +218,7 @@ export async function rechargeItem(item) {
 export async function togglePlug(item) {
 	const battery = batteryOf(item);
 	if (!battery?.rechargePlug || !item.isOwner) return;
+	if (outOfOrder(item)) return void refuseBroken(item);
 	const now = game.time.worldTime;
 	const power = item.system.power.plugged ? unplug(battery, item.system.power, now) : plugIn(item.system.power, now);
 	await item.update({ "system.power": power, ...(item.system.optimized && !item.system.power.plugged ? { "system.optimized": null } : {}) });
@@ -250,6 +272,8 @@ function batteryPlay(item, { editable, button }) {
 	const battery = batteryOf(item);
 	if (!battery) return null;
 	const buttons = [];
+	// A destroyed item, or a lost Mechanism, offers nothing to press (F-066).
+	if (outOfOrder(item)) return { lines: [batteryLine(item), t("spycraft.battery.brokenLine")], buttons };
 	if (editable && battery.kind === "time") buttons.push(button("power", item.system.power.on ? "spycraft.battery.switchOff" : "spycraft.battery.switchOn", "fa-solid fa-power-off"));
 	if (editable && battery.kind !== "time") buttons.push(button("use", "spycraft.battery.use", "fa-solid fa-hand-pointer"));
 	if (editable) buttons.push(button("recharge", battery.kind === "doses" ? "spycraft.battery.refill" : "spycraft.battery.recharge", "fa-solid fa-battery-full"));

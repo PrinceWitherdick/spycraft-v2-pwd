@@ -30,7 +30,7 @@ export default Object.freeze({
 	possessions: ["SiG-Sauer P239, .40 S&W", "Raid jacket", "Mechanics Kit", "First Aid Kit", "Lockpicking Kit", "GPS unit, commercial"],
 	vehicles: ["Car, sports (luxury)", "Car, sports (compact)", "Car, sports (modern)"],
 	commonItems: ["Dark suit", "Driving gloves", "Spare shirts", "Sunglasses", "Road maps", "Toolkit", "Cell phone", "Wristwatch", "Water bottle",
-		"Wallet", "Keys", "Flashlight"],
+		"Wallet", "Keys", "Flashlight", "Tire gauge", "Jumper cables", "Chewing gum"],
 	// The Wheelman's V picks, W from Level 3, and the Transporter's T (p220–221).
 	missionKit: ["Car, sports (exotic)", "Car, sports (modern)", "Glock 17, 9mm P", "Kel-Tec P3AT, .380 ACP", "Cover identity", "Field glasses"]
 });

@@ -1,7 +1,7 @@
 import { compareText, t } from "../i18n.js";
 import { buildFacetGroups, sourceForType, toggleChip } from "../rules/catalog.js";
 import { kindFromName } from "../rules/gear-kinds.js";
-import { GEAR_PICKER_TABS, pickerRowShown, pickerTab } from "../rules/gear-picker.js";
+import { GEAR_PICKER_TABS, caliberRowNames, heldKey, pickerRowShown, pickerTab } from "../rules/gear-picker.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { clearCatalogSearch, listenToCatalogControls, markFilters, openEntry, updateCatalogCount } from "./catalog-filters.js";
 import { SOURCE_ROWS, catalogRow } from "./catalog-sources.js";
@@ -31,14 +31,18 @@ const CONTROLS = Object.freeze({
  */
 export async function gearPickerCatalog() {
 	const catalog = await pickCatalog({ world: true, fields: GEAR_ROW_FIELDS });
+	// A name listed at several Calibers is held only at the row's own (heldFor).
+	const caliberRows = caliberRowNames(catalog);
 	return catalog
 		.map((entry) => ({
 			...entry,
+			caliberRows: caliberRows.has(heldKey(entry.type, entry.name)),
 			row: catalogRow(sourceForType("Item", entry.type).key, entry),
 			tab: pickerTab(entry.type, entry.system?.category),
 			nameKind: kindFromName(entry.name) ?? ""
 		}))
-		.sort((a, b) => compareText(a.name, b.name));
+		// A name's rows by Caliber, as a resource's are (F-057).
+		.sort((a, b) => compareText(a.name, b.name) || (Number(a.caliber) || 0) - (Number(b.caliber) || 0));
 }
 
 /**
@@ -60,6 +64,7 @@ export async function gearPickerCatalog() {
  * @property {object} row Its catalog row (module/apps/catalog-sources.js catalogRow).
  * @property {string} tab Its tab (module/rules/gear-picker.js pickerTab).
  * @property {string} nameKind The gear kind its name says it is (module/rules/gear-kinds.js kindFromName), or "".
+ * @property {boolean} caliberRows Whether the catalogue lists its name at several Calibers (caliberRowNames).
  */
 
 /**
@@ -244,7 +249,9 @@ export class GearPicker extends HandlebarsApplicationMixin(ApplicationV2) {
 	#rowContext(entry, state, hidden) {
 		const { row } = entry;
 		// With every entry showing, one that wouldn't fit says so.
-		const flags = state.fits || state.held ? row.flags : [...row.flags, { label: t("spycraft.gearPicker.noRoom"), mod: "bad" }];
+		// Its badge says why: no room, or above the Caliber or the Tools (F-057).
+		const why = { aboveCaliber: "spycraft.gearPicker.aboveCaliber", aboveTools: "spycraft.gearPicker.aboveTools", phaseOver: "spycraft.gearPicker.phaseOver" }[state.reason];
+		const flags = state.fits || state.held ? row.flags : [...row.flags, { label: t(why ?? "spycraft.gearPicker.noRoom"), mod: "bad" }];
 		return {
 			uuid: entry.uuid,
 			title: row.title,

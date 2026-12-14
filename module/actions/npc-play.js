@@ -417,6 +417,9 @@ export async function cheatFate(npc) {
 				leaving.map((combatant) => ({ _id: combatant.id, defeated: true, hidden: true })), { turnEvents: false }));
 		}
 	}
+	// Its token is hidden, not deleted, so the holds it was in end here, as a deleted token's would (p359; F-036).
+	const { endHoldsOf } = await import("./grapple.js");
+	await endHoldsOf(npc);
 	await markNpcDefeated(npc);
 	await postNote(npc, t("spycraft.npc.cheatFate.note", { name: npc.name, cost: cheatFateCost(npc.system.villain) }), { mode: "gm" });
 	return true;

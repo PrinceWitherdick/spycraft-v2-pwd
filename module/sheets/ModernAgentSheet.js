@@ -144,7 +144,7 @@ export class ModernAgentSheet extends FileSheetMixin(AgentSheet, { fieldTab: "ma
 	/** @override */
 	async _prepareContext(options) {
 		const context = await super._prepareContext(options);
-		if (context.start) return context;
+		if (context.start || context.limited) return context;
 		const field = this.#fieldContext(context);
 		const kit = this.#gearTabContext(context);
 		return Object.assign(context, {

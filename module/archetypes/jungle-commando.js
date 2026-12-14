@@ -30,7 +30,7 @@ export default Object.freeze({
 		"Field glasses"],
 	vehicles: ["Motorcycle, dirt (×2)", "Pickup truck, light"],
 	commonItems: ["Headband", "Army jacket", "Canteen", "Rope", "Fishing line", "Matches", "Compass", "Poncho", "Needle and thread", "Dog tags",
-		"Water purification tablets", "Camouflage paint"],
+		"Water purification tablets", "Camouflage paint", "Mosquito net", "Insect repellent", "Bandana", "Wristwatch"],
 	// The Scout's S picks from Level 2, W from 4 and V from 9 (p220–221).
 	missionKit: ["Colt M16A1, 5.56x45mm NATO", "Ruger Mini-14, 5.56×45mm NATO", "Knife, throwing", "Medical gear, antivenin shot (×3)",
 		"Demolitions Kit", "Grapple gun, standard", "Helicopter, light transport"]

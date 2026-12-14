@@ -1,7 +1,7 @@
 import { signed } from "../../i18n.js";
 import { scaledIncrement } from "../../rules/ammo.js";
 import { combatProfile } from "../../rules/character.js";
-import { assembleAttack, attackKind, attackKindOf, bombIncrement, canFireIndirect, maxIncrements, parseRange } from "../../rules/combat.js";
+import { SUBMERSIBLE, assembleAttack, attackKind, attackKindOf, bombIncrement, canFireIndirect, maxIncrements, parseRange } from "../../rules/combat.js";
 import { WEAPON_CATEGORIES, attackBasics } from "../../rules/weapons.js";
 import { activeCampaign } from "../campaign.js";
 import { gearEntryOf } from "../../rules/gear-rules.js";
@@ -136,9 +136,12 @@ export function installedModifiers(actor, weapon) {
  * @param {string} [input.load="light"] The thrower's load: a medium or heavier one shortens a thrown weapon's or
  *   hurled weapon's increment, to no less than 5 ft. (Table 4.4, p220; thrownIncrement).
  * @param {number|null} [input.mph] The current MPH of the aircraft a bomb drops from, its increment in feet (p299; M119).
- * @returns {{increment: number|null, limit: number, step: number, perMph: boolean}}
+ * @param {boolean} [input.submerged=false] Fired underwater by a submersible weapon, which reaches 5 increments at most
+ *   (SUB; F-063).
+ * @returns {{increment: number|null, unloaded: number|null, limit: number, step: number, perMph: boolean}} `unloaded` is the
+ *   increment before the load shortens it.
  */
-export function weaponRange(system, category, { thrown, strMod, effects, load = "light", mph = null }) {
+export function weaponRange(system, category, { thrown, strMod, effects, load = "light", mph = null, submerged = false }) {
 	const range = parseRange(system?.range);
 	// The increment as the weapon's upgrades leave it (a heavy or extended barrel, a sawed-off shotgun, p317–320); a
 	// bomb's is the aircraft's speed.
@@ -149,8 +152,9 @@ export function weaponRange(system, category, { thrown, strMod, effects, load = 
 	const increment = thrown || attackKind(category) === "hurled" ? thrownIncrement(scaled, load) ?? scaled : scaled;
 	// A weapon whose own rules cap its reach (the ranged stun gun's 4 increments, p252; M137).
 	const most = thrown ? null : system?.attackAs?.maxIncrements ?? null;
-	const limit = (most ?? maxIncrements(category, thrown ? null : range.thrown, strMod)) + (thrown ? 0 : effects.rangeIncrements ?? 0);
-	return { increment, limit, step: rangeStep({ category, subCategory: system?.subCategory ?? "" }), perMph: range.perMph };
+	const reach = (most ?? maxIncrements(category, thrown ? null : range.thrown, strMod)) + (thrown ? 0 : effects.rangeIncrements ?? 0);
+	const limit = submerged ? Math.min(reach, SUBMERSIBLE.increments) : reach;
+	return { increment, unloaded: scaled, limit, step: rangeStep({ category, subCategory: system?.subCategory ?? "" }), perMph: range.perMph };
 }
 
 /**

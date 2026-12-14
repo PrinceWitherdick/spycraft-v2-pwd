@@ -23,6 +23,7 @@ import { giveUpInterest } from "../actions/interests.js";
 import { revealSubplot } from "../actions/subplot-play.js";
 import { AGENT_LOOKS, ATTRIBUTES, FOCUS_KINDS, FOCUS_NOTES, FOCUS_OPTIONS, GEAR_TYPES, PROFICIENCIES, SAVES, SKILLS } from "../config.js";
 import { money, qualityName, signed, t, warn } from "../i18n.js";
+import { LimitedViewMixin, dropUnusedParts } from "./limited-view.js";
 import { attackConditionPenalty } from "../rules/combat.js";
 import { focusKindOrder } from "../rules/focus-kinds.js";
 import { postNote } from "../chat/cards.js";
@@ -30,6 +31,7 @@ import { extraDice, extraLabel, spendExtraDice } from "../actions/bonus-dice.js"
 import { bookTable, bookTextFor } from "../importer/book-text.js";
 import { abilityLayout } from "../rules/book-text.js";
 import { abilityTitle, canGainLevel } from "../rules/classes.js";
+import { classPickInput, picksAtLevel } from "../rules/ability-picks.js";
 import { pointBuyCost } from "../rules/core-tables.js";
 import { distributeRanks } from "../rules/skills.js";
 import { LOADS, MISSION_SOURCES, liftLimits } from "../rules/gear.js";
@@ -39,7 +41,8 @@ import { HOME_SLOTS, WEALTH_STATS, caliberNumeral, lifestyleBenefits } from "../
 import { SETTINGS, getSetting } from "../settings.js";
 import { featRefusal } from "../rules/agent.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
-import { RailSheetMixin, actorSheetActions, enrichNotes, healthFormData, interestsFormData, languagesContext, typedDeltaFormData } from "./actor-sheets.js";
+import { RailSheetMixin, actorSheetActions, enrichNotes, healthFormData, interestsFormData, languagesContext, typedDeltaFormData, typedHurt } from "./actor-sheets.js";
+import { typedHealthConditions } from "../actions/damage.js";
 import { agentTools, bindConditionSearch, combatActions, readyControl, statusContext, weaponRow } from "./combat-context.js";
 import { armorInfo, carryControl, categoryLabel, isWearable, kitSummary, pickSourceOptions } from "./gear-labels.js";
 import { gearPicksContext } from "./gear-picks-context.js";
@@ -199,7 +202,7 @@ const addFocusLabel = (skill) => t(skill === "profession" ? "spycraft.agent.addP
  * shows but doesn't let the player type comes from `deriveAgent` via the
  * AgentModel.
  */
-export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicationMixin(ActorSheetV2))) {
+export class AgentSheet extends LimitedViewMixin(RailSheetMixin(EditModeMixin(HandlebarsApplicationMixin(ActorSheetV2)))) {
 	/** The edit switch shows the point buy and the skill-point spending, by CSS (`.spycraft-edit-only`). */
 	static EDIT_MODE_HINT = "spycraft.sheet.editMode";
 	static EDIT_MODE_REDRAWS = false;
@@ -295,8 +298,10 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 	 * @override
 	 */
 	_configureRenderParts(options) {
-		this.#onStartPage = this.#offersStart;
-		return this.#onStartPage ? { start: { template: templatePath("actor/agent/start.hbs") } } : super._configureRenderParts(options);
+		// A player with Limited ownership sees the Limited view alone (LimitedViewMixin; F-023).
+		const parts = super._configureRenderParts(options);
+		this.#onStartPage = !this.limitedView && this.#offersStart;
+		return this.#onStartPage ? { start: { template: templatePath("actor/agent/start.hbs") } } : parts;
 	}
 
 	/**
@@ -305,9 +310,7 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 	 */
 	_replaceHTML(result, content, options) {
 		super._replaceHTML(result, content, options);
-		for (const part of content.querySelectorAll(":scope > [data-application-part]")) {
-			if ((part.dataset.applicationPart === "start") !== this.#onStartPage) part.remove();
-		}
+		dropUnusedParts(content, "start", this.#onStartPage);
 	}
 
 	/**
@@ -343,7 +346,8 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 		const actor = this.actor;
 		this.#gearBook = await bookTable("gearQualities");
 		this.#attacks = { rules: null, byId: new Map() };
-		// The first page reads only the agent's name and picture.
+		// The first page reads only the agent's name and picture, and so does a Limited view.
+		if (context.limited) return context;
 		if (this.#onStartPage) return Object.assign(context, { actor, start: this.#startContext() });
 		const system = actor.system;
 		const itemsOf = (type) => this.#itemsOf(type).map((item) => ({ id: item.id, name: item.name, img: item.img, type: item.type, system: item.system }));
@@ -389,9 +393,9 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 			hasAbilities: classes.some((cls) => cls.abilities.length),
 			levels,
 			levelUp,
-			// One way to gain a level: the builder's Level up in the Career Levels heading, or, before the first
-			// Career Level or when the builder can't offer one, each class's own Gain a level.
-			gainLevel: !levelUp || !levels.length,
+			// One way to gain a level: the builder's Level up, Level 0's first Career Level included (F-011), or,
+			// when the builder can't offer one, each class's own Gain a level.
+			gainLevel: !levelUp,
 			talent,
 			specialty,
 			origins: [
@@ -1337,7 +1341,10 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 			classOptions: row.missing ? [{ value: row.classId, label: t("spycraft.agent.missingClass") }, ...classOptions] : classOptions,
 			attributeOptions,
 			vitalityLabel: row.vitality === null ? "—" : `+${row.vitality}`,
-			canRoll: !row.first && !row.missing
+			// Each level's vitality is rolled once, as it's gained (p61): a player rolls a level not rolled yet, and only
+			// the GC rolls again or types a number (F-019).
+			canRoll: !row.first && !row.missing && (game.user.isGM || !row.roll),
+			canType: game.user.isGM
 		}));
 	}
 
@@ -1459,8 +1466,11 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 	 */
 	async _processSubmitData(event, form, submitData, options) {
 		const typed = foundry.utils.getProperty(submitData, "system.actionDice.spent");
+		const hurt = typedHurt(this.actor, submitData);
 		await super._processSubmitData(event, form, submitData, options);
 		if (Number.isFinite(typed) && typed !== this.actor.system.actionDice.spent) this.render();
+		// Vitality or wounds typed down bring their conditions, as a hit's do (p333; F-021).
+		if (hurt) await typedHealthConditions(this.actor);
 	}
 
 	/**
@@ -1518,11 +1528,20 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 		// The sheet doesn't record which level gave each feat, focus, proficiency or Interest, so those stay; ask first,
 		// saying so (M209).
 		if (!await confirm(t("spycraft.agent.loseLevel"), t("spycraft.agent.loseLevelConfirm", { level: advancement.length }), { app: this })) return;
-		advancement.pop();
+		const undone = advancement.pop();
 		const ranks = Object.entries(this.actor.system._source.skills)
 			.filter(([, skill]) => skill.bought.length > advancement.length)
 			.map(([key, skill]) => [`system.skills.${key}.bought`, skill.bought.slice(0, advancement.length)]);
 		await this.actor.update({ "system.advancement": advancement, ...Object.fromEntries(ranks) });
+		// The choices the level's class abilities made go with it (F-017): the level below asks again for any it lacks.
+		const cls = this.actor.items.get(undone?.class ?? "");
+		if (cls?.type === "class") {
+			const classLevel = advancement.filter((entry) => entry.class === cls.id).length;
+			const picks = cls.system._source.picks ?? [];
+			const { abilities, rows, classSkills } = cls.system;
+			const kept = picksAtLevel(classPickInput({ abilities, rows, classSkills, picks }, classLevel + 1), classLevel);
+			if (kept.length !== picks.length) await cls.update({ "system.picks": kept });
+		}
 	}
 
 	/**
@@ -1545,12 +1564,13 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 		await this.actor.update(Object.fromEntries(Object.entries(bought).map(([key, perLevel]) => [`system.skills.${key}.bought`, perLevel])));
 	}
 
-	/** Roll (or re-roll) one level's vitality die. */
+	/** Roll one level's vitality die; rolling it again is the GC's (p61; F-019). */
 	static async #onRollVitality(_event, target) {
 		const index = Number(target.dataset.index);
 		const advancement = foundry.utils.deepClone(this.actor.system._source.advancement);
 		const item = this.actor.items.get(advancement[index]?.class);
 		if (!item) return;
+		if (advancement[index].vitality && !game.user.isGM) return warn("spycraft.agent.vitalityRolledOnce");
 		advancement[index].vitality = await rollVitality(this.actor, item, index + 1);
 		await this.#setAdvancement(advancement);
 	}
@@ -1657,7 +1677,10 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 	 * Foundry itself says so when there's no combat to join.
 	 */
 	static async #onRollInitiative() {
-		await this.actor.rollInitiative({ createCombatants: true });
+		// One in the fight already rolls for its combatants; only one not in it joins. Core would add a tokenless second
+		// combatant whenever the scene this client views holds none of the agent's tokens (F-026).
+		const joined = (game.combat?.getCombatantsByActor(this.actor).length ?? 0) > 0;
+		await this.actor.rollInitiative({ createCombatants: !joined });
 	}
 
 	/**

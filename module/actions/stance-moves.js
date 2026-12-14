@@ -8,6 +8,7 @@ import { currentStance, epochs, leaveStance, registerActionPart, registerReactio
 import { combatantOf, setFluid } from "./initiative.js";
 import { actorToken, currentTargets, shownName } from "./scene.js";
 import { blockedAround, placeTokens, squareOf, takenSquares } from "./token-moves.js";
+import { deepEquals } from "../foundry-compat.js";
 
 /**
  * Stances and tricks, second pass (M62, p178–191): pushes, shifts after an attack, the dodge bonuses a hit gives for
@@ -87,7 +88,7 @@ export async function setRoundDodge(actor, source, entry) {
 	if (!combatant?.combat?.started || !combatant.isOwner) return false;
 	const before = combatant.system.dodges ?? [];
 	const next = withDodge(before, source, entry && entry.dodge > 0 ? entry : null);
-	if (!foundry.utils.objectsEqual({ dodges: next }, { dodges: before })) await combatant.update({ "system.dodges": next }, { turnEvents: false });
+	if (!deepEquals(next, before)) await combatant.update({ "system.dodges": next }, { turnEvents: false });
 	return true;
 }
 

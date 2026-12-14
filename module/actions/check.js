@@ -342,6 +342,15 @@ const situationModifiers = (situation, { unnamed = false } = {}) => (situation ?
 ] : []);
 
 /**
+ * The roll dialog's parts' modifiers as the read-out lists them: a part's `modifiers()`, or its `modifier()` under its
+ * `label` ("Other" without one). Those of 0 are left out.
+ * @param {object[]} wired The parts as their `render` returned them.
+ * @returns {{label: string, value: number}[]}
+ */
+export const dialogPartModifiers = (wired) => wired.flatMap((part) => part.modifiers?.()
+	?? [{ label: part.label ?? "unnamed", value: part.modifier?.() ?? 0 }]).filter((entry) => entry.value);
+
+/**
  * What the situations registered `preview` do to a check's bonus before it's rolled (previewCheck), at once. One that
  * answers with a promise is passed over.
  * @param {Actor} actor
@@ -394,9 +403,10 @@ function previewModifiers(actor, skill, check, context) {
  *   an organization's facet a check is aimed at (module/actions/organization.js).
  * @property {(input: CheckDialogPartInput) => object} [context] The templates' data.
  * @property {string} [hint] The class of a hint line of its own under the DC.
- * @property {(root: HTMLElement, helpers: CheckDialogHelpers) => {refresh?: () => void, modifier?: () => number}|void}
+ * @property {(root: HTMLElement, helpers: CheckDialogHelpers) => {refresh?: () => void, modifier?: () => number, label?: string, modifiers?: () => {label: string, value: number}[]}|void}
  *   [render] Wire it up each time the dialog renders. It may return what to do as the dialog changes, and the check
- *   modifier it brings, for Table 7.1's odds.
+ *   modifier it brings, for Table 7.1's odds: `modifier()` under its `label` (a spycraft.check.modifiers key), or a
+ *   list of them as `modifiers()`, so the read-out names each.
  */
 
 /** @type {CheckDialogPart[]} */
@@ -977,10 +987,15 @@ function wireCheckDialog(actor, skill, parts, extraTags, { roller, request = nul
 				// Shown and hidden before the read-out and the fold's count, so a control just hidden and reset isn't counted.
 				options.refresh();
 				fillModeNote(root, mode, Boolean(forced));
-				const modifier = wired.reduce((total, part) => total + (part.modifier?.() ?? 0), 0);
+				// The parts' modifiers, each by its name, so the read-out's parts add up to its total (F-025).
+				const named = dialogPartModifiers(wired);
+				const modifier = named.reduce((total, entry) => total + entry.value, 0);
 				const made = previewOf();
 				fillReadout(root, {
-					take: Number(field("take")?.value) || 0, bonus: made ? made.bonus + modifier : null, modifiers: made?.modifiers ?? [], dc: parseDc(field("dc")?.value)
+					take: Number(field("take")?.value) || 0, bonus: made ? made.bonus + modifier : null,
+					modifiers: [...(made?.modifiers ?? []), ...named], dc: parseDc(field("dc")?.value),
+					// The odds hold to the result cap, as the roll does (p90; F-050).
+					cap: made?.cap ?? null, threat: made?.threat ?? 20
 				});
 			}
 			fold.refresh();
@@ -1501,8 +1516,9 @@ async function updateIfAny(actor, update) {
  * @param {object} [options.featRules] The check's rules, as quickRules gives them.
  * @param {Actor|null} [options.aimedAt] Whom the check is against: their conditions, and how far off they stand.
  * @param {boolean} [options.senseRange=true] Whether that distance counts (rollQuickCheck's).
- * @param {{type?: string, synergy?: string[]}|null} [options.conflict] The Dramatic Conflict it's rolled in: its type, for
- *   an NPC's qualities, and the skills that may lend synergy besides the check's own (p365).
+ * @param {{type?: string, synergy?: string[], modifier?: number}|null} [options.conflict] The Dramatic Conflict it's rolled
+ *   in: its type, for an NPC's qualities, the skills that may lend synergy besides the check's own (p365), and its
+ *   Strategy's and situation's modifier.
  * @param {string|null} [options.forcedMode] The mode the GC or a group forces (p91, p93).
  * @param {number} [options.capBonus=0] More to the result cap, such as a situation's.
  * @param {object[]} [options.modifiers=[]] More modifiers, stacked with the rules' (a situation's, situationModifiers).
@@ -1530,6 +1546,9 @@ export function defaultCheck(actor, skill, row, attribute, {
 		// For Multitasking's penalty.
 		resolveRanks: actor.system.skills.resolve?.ranks ?? 0,
 		synergy: synergy === undefined ? autoSynergy(actor, row, conflict?.synergy ?? []) : synergy,
+		// A conflict's Strategy and situation (p365–390), as the rolled check counts them, so the roll dialog's read-out
+		// shows the whole bonus (F-045).
+		conflict: conflict?.modifier ?? 0,
 		capBonus: base.choices.capBonus + capBonus,
 		featModifiers: [...base.choices.featModifiers, ...modifiers]
 	});
@@ -1654,7 +1673,8 @@ export async function rollQuickCheck(actor, {
  *   interestPlan reads them.
  * @param {number} [options.shared=0] The Interests the targeted NPC shares.
  * @param {boolean} [options.quiet=false] Warn of nothing, as a read-out worked out on every change mustn't.
- * @returns {{bonus: number, ranks: number, modifiers: object[]}} The modifiers are the assembled check's.
+ * @returns {{bonus: number, ranks: number, modifiers: object[], cap: number|null, threat: number}} The modifiers, result cap
+ *   and threat range are the assembled check's.
  */
 export function previewCheck(actor, skill, checkKey, attribute, options = {}) {
 	const row = checkKey ? findCheck(skill, checkKey) : null;
@@ -1668,7 +1688,7 @@ export function previewCheck(actor, skill, checkKey, attribute, options = {}) {
 	const interest = interests ? interestPlan(actor, interests, { shared, tags: checkTags, quiet }).check : 0;
 	const typed = interest ? { ...options.typed, interest } : options.typed;
 	const assembled = defaultCheck(actor, skill, row, attribute, { ...options, featRules, modifiers, ...(typed ? { typed } : {}) });
-	return { bonus: assembled.bonus, ranks: actor.system.skills[skill].ranks, modifiers: assembled.modifiers };
+	return { bonus: assembled.bonus, ranks: actor.system.skills[skill].ranks, modifiers: assembled.modifiers, cap: assembled.cap ?? null, threat: assembled.threat ?? 20 };
 }
 
 /**
@@ -1704,19 +1724,24 @@ async function checkOffers(state) {
 	const extraAttribute = preselect === UNTYPED && preselectAttribute && !config.attributes.includes(preselectAttribute) ? preselectAttribute : undefined;
 	const focuses = focusesOf(actor, skill);
 	// The focus the dialog starts on: the check's own if the character has it, else their first (Field of Expertise, p86; M98).
-	const focusChoice = focuses.includes(preselected?.focus) ? preselected.focus : (focuses[0] ?? NO_FOCUS);
+	// A driver's Maneuver check goes with their vehicle's focus, or none if they lack it (Table 4.71; F-046).
+	const { drivenFocus } = await import("./vehicle-qualities.js");
+	const vehicleFocus = drivenFocus(actor, skill);
+	const focusChoice = vehicleFocus ? (focuses.includes(vehicleFocus) ? vehicleFocus : NO_FOCUS)
+		: focuses.includes(preselected?.focus) ? preselected.focus : (focuses[0] ?? NO_FOCUS);
 	// Each forte by its focus and the part of it studied (p100); only one counts, so the dialog asks only whether one does.
 	const fortes = [...(data.fortes ?? [])].map((forte) => [forte.focus, forte.detail].filter(Boolean).join(": "));
 	const dice = rollerDice(actor);
 	const allowedAttributes = preselected?.attributes ?? untypedAttributes(skill, extraAttribute);
 	const choiceAttribute = allowedAttributes.includes(preselectAttribute) ? preselectAttribute : allowedAttributes[0];
 	// A check an agent aims at a targeted NPC reads its disposition (p459); villains have none.
-	const npc = actor.type === "agent" ? targetedNpc() : null;
+	// A check the GC asked for aims at no one, whoever the player has targeted since (F-075).
+	const npc = actor.type === "agent" && !request ? targetedNpc() : null;
 	const disposed = npc && !npc.system.dispositionImmune ? npc : null;
 	const grade = disposed?.system.dispositionToward(actor.id);
 	// Any character targeted: black and white, shifts a player character or villain took instead (p408, p460). The
 	// roller targeting themself aims the check at no one else.
-	const aimedAt = targetedActor();
+	const aimedAt = request ? null : targetedActor();
 	const other = aimedAt && aimedAt !== actor ? aimedAt : null;
 	// A check asked for by name that's made as another before anything is asked: a construct's healing (p449; M115).
 	if (!standIn && preselected && preselect === preselected.key) {
@@ -2344,7 +2369,7 @@ export async function rollKnowledgeCheck(actor, { request, fixed = null } = {}) 
 	const synergy = form.synergy || null;
 	// A Knowledge check about a targeted character reads their rules too (Plausible Deniability, p76).
 	const featRules = rollRules(actor, "knowledge", { ...ruleContext, synergy: synergy ?? "" },
-		{ ticked: tickedRules(form, featToggles), scope: "knowledge", target: targetedActor() });
+		{ ticked: tickedRules(form, featToggles), scope: "knowledge", target: request ? null : targetedActor() });
 	const interests = interestPlan(actor, form, { knowledge: true });
 	const assembled = assemble(synergy, form.unnamed, {
 		interest: interests.check,

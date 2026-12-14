@@ -17,15 +17,14 @@ export function noteLeftover(key) {
  * so one collector is enough.
  * @template T
  * @param {() => Promise<T>} run
- * @returns {Promise<{answer: T, noted: Set<string>}>}
+ * @param {Set<string>} noted Where the leftovers go: the caller's own, kept if the step fails partway.
+ * @returns {Promise<T>}
  */
-export async function collectLeftovers(run) {
-	const noted = new Set();
+export async function collectLeftovers(run, noted) {
 	const outer = collecting;
 	collecting = noted;
 	try {
-		const answer = await run();
-		return { answer, noted };
+		return await run();
 	} finally {
 		collecting = outer;
 	}

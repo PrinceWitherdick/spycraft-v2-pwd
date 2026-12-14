@@ -6,10 +6,8 @@ import { onHud, statusOrder } from "../rules/condition-tips.js";
 import { sightGone } from "./map-reading.js";
 import { CONSTRUCT_IMMUNITIES } from "../rules/npc-qualities.js";
 import { sumAdds } from "../rules/hit-triggers.js";
-import { smellsActor } from "./senses.js";
-import { deletionUpdate, effectDuration, effectStart, effectTiming, isTimed } from "../foundry-compat.js";
-
-export { durationOf } from "../rules/core-compat.js";
+import { outOfSight, smellsActor } from "./senses.js";
+import { deepEquals, deletionUpdate, effectDuration, effectStart, effectTiming, isTimed } from "../foundry-compat.js";
 
 /**
  * Conditions as status effects (p342–344). Each condition in
@@ -172,21 +170,15 @@ async function statusEffectChange(actor, id, rounds, flags = null, prompter = nu
 		const began = ownFlags.began ?? heldSince(kept);
 		// The longer length restarts from the new prompter's count (p342, p348). v13 keeps the start in the system's
 		// flags, which go in with the rest of them.
-		const { flags: timingFlags, ...timing } = effectTiming(rounds, "rounds", { prompter });
-		const about = { [`flags.${SYSTEM_ID}`]: { ...timingFlags?.[SYSTEM_ID], ...flags, ...(after ? { after } : {}), began } };
-		return { update: { _id: kept.id, ...timing, ...about }, remove: rest.map((effect) => effect.id) };
+		const timing = effectTiming(rounds, "rounds", { prompter, flags: { ...flags, ...(after ? { after } : {}), began } });
+		return { update: { _id: kept.id, ...timing }, remove: rest.map((effect) => effect.id) };
 	}
 	const effect = await ActiveEffect.fromStatusEffect(id, { parent: actor });
-	let own = flags;
-	if (rounds > 0) {
-		// Core starts a new effect itself (v14), unless a prompter's count starts it (p348).
-		const { flags: timingFlags, ...timing } = effectTiming(rounds, "rounds", { prompter, start: false });
-		effect.updateSource(timing);
-		if (timingFlags?.[SYSTEM_ID]) own = { ...timingFlags[SYSTEM_ID], ...flags };
-	}
+	// Whom a status is about (the one a fixated character can't look away from, those a hidden one is hidden from) goes
+	// in with its length. Core starts a new effect itself (v14), unless a prompter's count starts it (p348).
+	if (rounds > 0) effect.updateSource(effectTiming(rounds, "rounds", { prompter, start: false, flags }));
+	else if (flags) effect.updateSource({ [`flags.${SYSTEM_ID}`]: flags });
 	if (CONDITIONS[id]?.overlay) effect.updateSource({ "flags.core.overlay": true });
-	// Whom a status is about: the one a fixated character can't look away from, those a hidden one is hidden from.
-	if (own) effect.updateSource({ [`flags.${SYSTEM_ID}`]: own });
 	return { create: effect.toObject() };
 }
 
@@ -280,7 +272,7 @@ export async function addStatusWithAdds(actor, id, adds, { rounds, sum = false, 
 	// A status held already keeps its effect, lengthened if this lasts longer, and its numbers change in place, in one
 	// update. They keep the same fields or gain some, so Foundry's merge of the flag leaves them right.
 	const change = await statusEffectChange(actor, id, rounds, flags, prompter);
-	const addsChanged = !foundry.utils.objectsEqual({ adds: before }, { adds: next });
+	const addsChanged = !deepEquals(before, next);
 	// The flags given (what follows it, such as Mental Leap's exhaustion) go on the held effect even when the length
 	// doesn't change.
 	const flagged = !change?.update && flags ? Object.fromEntries(Object.entries(flags).map(([key, value]) => [`flags.${SYSTEM_ID}.${key}`, value])) : {};
@@ -408,7 +400,8 @@ export function effectsToward(actor, other) {
 
 /**
  * A character's conditions on a skill check aimed at someone (p343–344): as effectsToward, and blinded as well when
- * the one aimed at is invisible.
+ * the one aimed at is invisible, or out of their sight on the map, since a Vision-tagged check needs the character to
+ * see what they're doing (p101; F-035: Anticipate at an opponent behind a wall).
  * @param {Actor|null} actor
  * @param {Actor|null} other
  * @returns {import("../rules/conditions.js").ConditionModifiers|null}
@@ -416,7 +409,8 @@ export function effectsToward(actor, other) {
 export function effectsAiming(actor, other) {
 	const mods = effectsToward(actor, other);
 	// Blinded already, or toward this one: a fixated character looking past their focus (unfocused) is.
-	if (!mods || !other || !hasCondition(other, "invisible") || mods.active.includes("blinded") || mods !== actor.system.conditionEffects) return mods;
+	if (!mods || !other || mods.active.includes("blinded") || mods !== actor.system.conditionEffects) return mods;
+	if (!hasCondition(other, "invisible") && !outOfSight(actor, other)) return mods;
 	const blind = conditionModifiers(["blinded"]);
 	const add = (own, more) => Object.fromEntries([...new Set([...Object.keys(own), ...Object.keys(more)])]
 		.map((key) => [key, (own[key] ?? 0) + (more[key] ?? 0)]));

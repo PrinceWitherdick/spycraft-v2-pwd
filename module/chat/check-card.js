@@ -378,6 +378,9 @@ function attackContext(state, outcome) {
 		hits: hits > 1 || strafed || attack.action === "autofire" || attack.trick === "burst" ? t("spycraft.attack.hits", { count: hits }) : "",
 		reminders: [...(attack.reminders ?? []).map((key) => t(`spycraft.ammo.reminders.${key}`)), ...(attack.notes ?? [])],
 		coverHit: result.coverHit,
+		// Behind total cover even an attack that beat Defense, cover and all, must get through the cover first (p347): not
+		// a miss "only because of cover" (F-029).
+		coverLine: result.coverHit ? t(result.hit === true ? "spycraft.attack.coverTotalHit" : "spycraft.attack.coverHit") : "",
 		damage: damage?.formula ? t("spycraft.attack.damageLine", {
 			formula: damage.formula,
 			types: damage.types.map((type) => t(`spycraft.damageTypes.${type}`)).join(", "),
@@ -408,14 +411,16 @@ function campaignNotes(state, outcome) {
 		notes.push(t("spycraft.campaign.cardDcShift", { change: signed(state.dcShift.change), typed: state.dcTyped ?? "—" }));
 	}
 	if (state.time) {
-		const unit = t(`spycraft.check.timeUnits.${state.time.unit}`);
+		// One of a unit is said as one ("Takes 1 minute"), not "1 minutes" (F-025).
+		const unitWord = (count, key) => t(`spycraft.check.${count === 1 && game.i18n.has(`spycraft.check.timeUnitsOne.${key}`) ? "timeUnitsOne" : "timeUnits"}.${key}`);
+		const unit = unitWord(state.time.count, state.time.unit);
 		// A cut time that varies keeps the shortest a rule lets it become (Bookworm's 5 minutes, p35).
 		const atLeast = state.time.atLeast ? wholeTime(state.time.atLeast) : null;
 		// A check made as a free action (Quick Change, p36; M106).
 		if (state.time.free) notes.push(t("spycraft.check.timeFree"));
 		else notes.push(state.time.count == null
 			? (atLeast
-				? t("spycraft.check.timeVariesMin", { multiplier: state.time.multiplier, count: atLeast.count, unit: t(`spycraft.check.timeUnits.${atLeast.unit}`) })
+				? t("spycraft.check.timeVariesMin", { multiplier: state.time.multiplier, count: atLeast.count, unit: unitWord(atLeast.count, atLeast.unit) })
 				: t("spycraft.check.timeVaries", { multiplier: state.time.multiplier }))
 			: t("spycraft.check.timeLine", { count: state.time.count, unit }));
 		// Over 8 hours: one 8-hour increment a day, more in a day costing sleep (p104; M126).

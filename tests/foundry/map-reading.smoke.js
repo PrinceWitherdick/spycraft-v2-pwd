@@ -6,9 +6,12 @@
 import { addStatus } from "../../module/actions/conditions.js";
 import { tokenCenter } from "../../module/actions/area.js";
 import { blastCover, blastMoves, isCornered, lightAtPoint, mapContext, shieldedFrom, wallCover } from "../../module/actions/map-reading.js";
+import { rollQuickCheck } from "../../module/actions/check.js";
+import { outOfSight } from "../../module/actions/senses.js";
+import { cardState } from "../../module/chat/check-card.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { describe, expect, it, makeActor, sceneWithTokens, stage, waitFor } from "./harness.js";
-import { fight, loc, newMessage, setSetting, tokenOf } from "./helpers.js";
+import { everyDie, fight, loc, newMessage, setSetting, tokenOf, withDice } from "./helpers.js";
 
 /** A wall that blocks movement, sight, light and sound, from one point to another (in pixels). */
 const wall = (c) => ({
@@ -49,6 +52,19 @@ describe("reading the map", () => {
 		} finally {
 			await setSetting("mapReadingCover", true);
 		}
+	});
+
+	it("a Vision-tagged check aimed at someone behind a wall is made as if blinded, as Anticipate's is (p101, p356; F-035)", async () => {
+		const agent = await linkedAgent();
+		const foe = await makeActor("npc", { system: { category: "special" }, prototypeToken: { actorLink: true } });
+		await sceneWithTokens([{ actor: agent, x: 2, y: 2 }, { actor: foe, x: 6, y: 2 }]);
+		const anticipate = () => withDice(everyDie(10), () => rollQuickCheck(agent, { skill: "senseMotive", attribute: "wis", tags: ["VIS"], dc: 10, aimedAt: foe }));
+		expect(outOfSight(agent, foe), "in sight").toBe(false);
+		const seen = cardState(await anticipate());
+		await canvas.scene.createEmbeddedDocuments("Wall", [wall([450, 0, 450, 1000])]);
+		await waitFor(() => outOfSight(agent, foe), { message: "out of sight behind the wall" });
+		const unseen = cardState(await anticipate());
+		expect(unseen.cap, `cap ${seen.cap} in sight, ${unseen.cap} behind the wall`).toBe(Math.max(0, seen.cap - 20));
 	});
 
 	it("rolls read the scene's terrain, its light and the odds (p174, p208, p353)", async () => {

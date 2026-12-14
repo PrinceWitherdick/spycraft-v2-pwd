@@ -9,6 +9,7 @@ import { adjustAgentDice, awardDie, missionThreatLevel, refundRollerDice, rollAc
 import { rollKnowledgeCheck, rollQuickCheck, rollSkillCheck } from "../../module/actions/check.js";
 import { promptSave, rollSave } from "../../module/actions/save.js";
 import { cardOutcome } from "../../module/rules/check-card.js";
+import { postRequestCard, rollRequested } from "../../module/chat/request-card.js";
 import { answerDialog, describe, dialogLog, expect, giveItems, it, lastCard, makeActor, renderSheet, sceneWithTokens, waitFor } from "./harness.js";
 import { RIFLE, agentWithGear, change, click, closeGameControl, fillNext, flagOf, loc, openGameControl, pause, releaseTargets, rendered, setSetting, setting, warnedBy, withDice } from "./helpers.js";
 import { expectClean } from "./sheet-checks.js";
@@ -487,6 +488,28 @@ describe("rolls", () => {
 		await app.close({ animate: false });
 	}, { timeout: 30_000 });
 
+	// F-050: the odds hold to the result cap. Untrained, cap 15, against DC 16: only a threat (a natural 20) lifts the cap
+	// to reach it (p90, p98), whatever the bonus; taken 20, the cap still holds (p100).
+	it("the roll dialog's odds hold to the result cap (F-050)", async () => {
+		releaseTargets();
+		const actor = await roller();
+		expect(actor.system.skills.acrobatics.ranks, "untrained").toBe(0);
+		expect(actor.system.skills.acrobatics.resultCap, "the untrained cap").toBe(15);
+		const seen = {};
+		answerDialog((_dialog, element) => {
+			const read = () => element.querySelector(".spycraft-check-dialog__odds")?.textContent ?? "";
+			change(element.querySelector("[name=dc]"), "16");
+			seen.rolled = read();
+			change(element.querySelector("[name=take]"), "20");
+			seen.taken = read();
+			change(element.querySelector("[name=take]"), "0");
+		});
+		// Balance can be taken 20 (p108).
+		await withDice([[11, 20]], () => rollSkillCheck(actor, "acrobatics", { check: "balance" }));
+		expect(seen.rolled).toBe(loc("spycraft.check.readout.odds", { chance: 5, dc: 16 }));
+		expect(seen.taken).toBe(loc("spycraft.check.readout.short", { dc: 16 }));
+	}, { timeout: 30_000 });
+
 	// M184: the dialog as a quick roll. The Advanced fold's count, its opening by itself and as the player left it, and the
 	// read-out's formula and odds as the dialog changes.
 	it("the roll dialog's Advanced fold and read-out (M184)", async () => {
@@ -755,5 +778,25 @@ describe("rolls", () => {
 		expect(game.messages.size).toBe(count);
 		expect(app.rendered, "the window stays open").toBe(true);
 		await app.close({ animate: false });
+	});
+	it("a check the GC asked for aims at no one, whoever the roller has targeted (F-075)", async () => {
+		const agent = await makeActor("agent", { name: "Smoke Requested" });
+		const villain = await makeActor("npc", { name: "Smoke Mastermind", system: { qualities: [{ key: "mastermind", rank: 1, choice: "" }] } });
+		await sceneWithTokens([agent, villain]);
+		const token = await waitFor(() => canvas.tokens.placeables.find((entry) => entry.document.actorId === villain.id), { message: "the villain's token" });
+		token.setTarget(true, { releaseOthers: true });
+		try {
+			const request = await postRequestCard({
+				kind: "skill", skill: "notice", check: null, attribute: "wis", dc: 15, hideDc: false, threat: 0, error: 0, modifier: 0,
+				mode: "", participants: [{ actor: agent.uuid, name: agent.name }]
+			}, { popup: false });
+			fillNext({});
+			const card = await rollRequested(request, agent.uuid);
+			expect(card, "the requested roll").toBeTruthy();
+			expect(card.content).not.toContain(villain.name);
+			expect(flagOf(card, "check")?.villain ?? null, "no mastermind rules").toBeNull();
+		} finally {
+			releaseTargets();
+		}
 	});
 });

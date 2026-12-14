@@ -8,11 +8,12 @@ import { rollSkillCheck } from "../../module/actions/check.js";
 import { raiseOpponentCount } from "../../module/actions/dramatic.js";
 import { cheatFate } from "../../module/actions/npc-play.js";
 import { endScene } from "../../module/actions/scene.js";
+import { newMission } from "../../module/actions/gear.js";
 import { cardOutcome } from "../../module/rules/check-card.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, expect, it, makeActor, renderSheet, sceneWithTokens, waitFor } from "./harness.js";
-import { cardElement, change, click, clickCard, closeGameControl, fight, fillNext, loc, makePlayer, newMessage, openGameControl, refusedWith, rendered, setSetting, setting, tokenOf, withDice } from "./helpers.js";
+import { cardElement, change, click, clickCard, closeGameControl, everyDie, fight, fillNext, loc, makePlayer, newMessage, openGameControl, refusedWith, rendered, setSetting, setting, tokenOf, withDice } from "./helpers.js";
 
 const { FRIENDLY, HOSTILE } = CONST.TOKEN_DISPOSITIONS;
 
@@ -161,6 +162,22 @@ describe("gc-dice", () => {
 		await closeGameControl(panel);
 	});
 
+	it("an opponent's Initiative card in a dramatic scene says its count is doubled (p426; F-074)", async () => {
+		const agent = await makeActor("agent", { prototypeToken: { actorLink: true } });
+		const npc = await makeActor("npc", { name: "Smoke Opponent", prototypeToken: { actorLink: true } });
+		await sceneWithTokens([{ actor: agent, x: 2, y: 2, disposition: FRIENDLY }, { actor: npc, x: 6, y: 2, disposition: HOSTILE }]);
+		await setSetting("dramaticScene", true);
+		const combat = await fight([tokenOf(agent), tokenOf(npc)]);
+		const opponent = combat.combatants.find((combatant) => combatant.actorId === npc.id);
+		const before = game.messages.size;
+		await withDice(everyDie(10), () => combat.rollInitiative([opponent.id]));
+		const card = await newMessage(before, (message) => cardState(message)?.initiative?.combatant === opponent.id, "the Initiative card");
+		const result = cardOutcome(cardState(card)).result;
+		await waitFor(() => opponent.initiative === Math.min(50, result * 2), { message: `the count doubled from ${result}: ${opponent.initiative}` });
+		const said = loc("spycraft.combat.dramaticDoubled", { most: 50 });
+		expect((await rendered(card)).textContent, said).toContain(said);
+	});
+
 	it("every GC tool's button fits Game Control's Mission page on one line, its label centred on its icon", async () => {
 		const panel = await openGameControl("mission");
 		// The page, not the window: the tab rail hangs outside the window's edge.
@@ -184,5 +201,14 @@ describe("gc-dice", () => {
 			expect(Math.abs((icon.top + icon.bottom) / 2 - (text.top + text.bottom) / 2), `${name}'s label beside its icon`).toBeLessThan(1.5);
 		}
 		await closeGameControl(panel);
+	});
+
+	it("a new mission's Intel Phase starts as a standard scene (F-079)", async () => {
+		await setSetting("dramaticScene", true);
+		const caliber = setting("missionCaliber");
+		fillNext({ caliber });
+		await newMission();
+		await waitFor(() => setting("dramaticScene") === false, { message: "the dramatic scene ended" });
+		expect(currentMission().intelPhase, "the new mission's Intel Phase").toBe(true);
 	});
 });

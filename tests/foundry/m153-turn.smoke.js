@@ -8,13 +8,13 @@ import { addStatus } from "../../module/actions/conditions.js";
 import { delayCombatant, pressCombatant, undoTurnChange } from "../../module/actions/initiative.js";
 import { waypointBand } from "../../module/actions/move-ruler.js";
 import { refreshTargeting, targetReadouts } from "../../module/actions/targeting.js";
-import { macroData, quickAttack } from "../../module/actions/turn.js";
+import { macroData, quickAttack, takeTurnsUnderway } from "../../module/actions/turn.js";
 import { FluidInitiativeApp } from "../../module/apps/FluidInitiativeApp.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { MANEUVER_KEYS } from "../../module/rules/maneuvers.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
-import { answerDialog, describe, dialogLog, expect, importFromPack, it, waitFor } from "./harness.js";
-import { PISTOL, RIFLE, SLOW, agentWithGear, everyDie, fight, frames, newMessage, pause, tokensDrawn, viewScene, warnedBy, withDice, withSetting } from "./helpers.js";
+import { answerDialog, describe, dialogLog, expect, giveItems, importFromPack, it, waitFor } from "./harness.js";
+import { PISTOL, RIFLE, SLOW, agentWithGear, everyDie, fight, frames, loc, newMessage, pause, tokensDrawn, viewScene, warnedBy, withDice, withSetting } from "./helpers.js";
 import { asPlayer, givePlayer } from "./player.js";
 
 /** The agent with a rifle and pistol, and a Thug 10 ft. away, targeted, in a started fight with the agent's turn first. */
@@ -92,6 +92,41 @@ describe("m153-turn", () => {
 			await game.settings.set(SYSTEM_ID, "turnPanelOpens", false);
 			release();
 		}
+	}, SLOW);
+
+	it("a page loaded during the turn opens the panel, as the turn's start did (F-030)", async () => {
+		await game.settings.set(SYSTEM_ID, "turnPanelOpens", true);
+		const followId = `${SYSTEM_ID}-fluid-follow`;
+		try {
+			const { combatant } = await agentsTurn();
+			const app = await waitFor(() => foundry.applications.instances.get(followId)?.rendered && foundry.applications.instances.get(followId), { message: "the follow window" });
+			await app.close({ animate: false });
+			// What a reload does: the page's record is new, and the turn under way is taken as it loads.
+			await takeTurnsUnderway();
+			const back = await waitFor(() => foundry.applications.instances.get(followId)?.rendered && foundry.applications.instances.get(followId), { message: "the window back" });
+			expect(back.combatant?.id, "on the turn under way").toBe(combatant.id);
+			await back.close({ animate: false });
+		} finally {
+			await game.settings.set(SYSTEM_ID, "turnPanelOpens", false);
+			release();
+		}
+	}, SLOW);
+
+	it("the panel keeps up: a weapon given, an aim at the dead, and the fight deleted (F-040)", async () => {
+		const { agent, npc, combat, combatant } = await agentsTurn();
+		const app = await FluidInitiativeApp.open(combatant);
+		await waitFor(() => app.rendered, { message: "the panel" });
+		const [knife] = await giveItems(agent, "weapons", "Knife, throwing");
+		await waitFor(() => app.element.querySelector(`[data-action=attackWith][data-weapon="${knife.id}"]`), { message: "the new weapon listed" });
+		const aiming = loc("spycraft.turnPanel.foldState.aiming", { name: npc.name });
+		await combatant.update({ "system.aimTarget": npc.uuid });
+		await waitFor(() => app.element.textContent.includes(aiming), { message: "aiming shown" });
+		await npc.toggleStatusEffect("dead", { active: true });
+		await waitFor(() => !combatant.system.aimTarget, { message: "the aim at the dead ended in the data" });
+		await waitFor(() => !app.element.textContent.includes(aiming), { message: "no aim at the dead" });
+		await combat.delete();
+		await waitFor(() => !app.rendered, { message: "the panel closed with its fight" });
+		release();
 	}, SLOW);
 
 	it("the panel's folds keep what they hold (M186)", async () => {

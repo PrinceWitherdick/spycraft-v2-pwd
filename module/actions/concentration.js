@@ -6,7 +6,7 @@ import {
 	CONCENTRATION_ERROR_GROWTH, CONCENTRATION_SITUATION_KINDS, concentrationDc, concentrationRounds, interrupts, multitaskLong, recentDamage,
 	weatherDistraction
 } from "../rules/concentration.js";
-import { succeeded } from "../rules/check-card.js";
+import { cardOutcome, succeeded } from "../rules/check-card.js";
 import { CONCENTRATION_TAG } from "../rules/checks.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { ANY_CHECK, askFields, confirm, registerCheckSituation, rollSkillCheck } from "./check.js";
@@ -87,7 +87,20 @@ async function onCheckPosted(message) {
 	const rounds = concentrationRounds(row.time);
 	if (rounds === 0) return;
 	if (concentrationOf(actor)) await removeStatuses(actor, [STATUS]);
+	// A check that failed leaves no work to keep at (F-038); one with no DC yet, the GC's to set, may still succeed.
+	if (cardOutcome(state).success === false) return;
 	await addStatus(actor, STATUS, { rounds: rounds ?? undefined, prompter: actor, flags: { concentration: { message: message.id, hits: [] } } });
+}
+
+/**
+ * A condition that leaves the character unable to act ends their work however it came (F-038): a hit's, onHurt's, or
+ * a sleep gas's or a stun's with no damage. Active GM only.
+ * @param {ActiveEffect} effect
+ */
+async function onCannotAct(effect) {
+	const actor = effect.parent;
+	if (!game.user.isActiveGM || !(actor instanceof Actor) || !actor.system.conditionEffects?.noActions || !concentrationOf(actor)) return;
+	await removeStatuses(actor, [STATUS]);
 }
 
 /**
@@ -99,6 +112,8 @@ async function onCheckPosted(message) {
 async function onHurt(actor, lost) {
 	const effect = concentrationOf(actor);
 	if (!effect) return;
+	// Knocked out, dying or otherwise unable to act, the character's work simply ends (p340; F-038): no check is offered.
+	if (actor.system.conditionEffects?.noActions) return removeStatuses(actor, [STATUS]);
 	const record = recordOf(effect);
 	const now = game.time.worldTime;
 	record.hits = [...record.hits, { time: now, amount: lost.vitality + lost.wounds }].filter((hit) => now - hit.time <= 60);
@@ -284,4 +299,5 @@ export function registerConcentration() {
 	Hooks.on("createChatMessage", (message) => onCheckPosted(message).catch((error) => console.error(error)));
 	Hooks.on("renderChatMessageHTML", activatePrompt);
 	Hooks.on("deleteCombat", (combat) => onCombatEnds(combat).catch((error) => console.error(error)));
+	Hooks.on("createActiveEffect", (effect) => onCannotAct(effect).catch((error) => console.error(error)));
 }

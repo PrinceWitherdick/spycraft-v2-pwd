@@ -590,6 +590,29 @@ export function placesNear(places, lat, lon, degrees, limit = 12) {
 }
 
 /**
+ * Where each city's label goes so none overlaps another (F-077): to the right of its mark, else to the left, else left
+ * out. The cities come larger first, so a larger one keeps its place. Boxes are in canvas pixels.
+ * @param {{x: number, y: number, width: number, height: number}[]} labels Each mark's point and its label's size.
+ * @param {number} [gap=7] Between a mark and its label.
+ * @returns {("right"|"left"|null)[]}
+ */
+export function spreadLabels(labels, gap = 7) {
+	const placed = [];
+	const clear = (box) => placed.every((other) => box.right <= other.left || box.left >= other.right || box.bottom <= other.top || box.top >= other.bottom);
+	return labels.map(({ x, y, width, height }) => {
+		const top = y - height / 2;
+		const bottom = y + height / 2;
+		for (const [side, left] of [["right", x + gap], ["left", x - gap - width]]) {
+			const box = { left, right: left + width, top, bottom };
+			if (!clear(box)) continue;
+			placed.push(box);
+			return side;
+		}
+		return null;
+	});
+}
+
+/**
  * A place's coordinates as a readout shows them: "25.2048° N  55.2708° E".
  * @param {number} lat
  * @param {number} lon

@@ -103,10 +103,11 @@ export function callToAction(facts) {
 			return wait("waitingAdvantages", { name: winner?.name ?? "" });
 		}
 		case "checks":
-			if (facts.prompts > 0) return act("makeCheck", "fa-solid fa-dice-d20");
+			// A quick version's check is its own, not an Advantage's (F-046).
+			if (facts.prompts > 0) return act(facts.quick ? "makeQuickCheck" : "makeCheck", "fa-solid fa-dice-d20");
 			if (facts.fight) return fight();
-			if (gm) return facts.settled ? act("settleChecks", "fa-solid fa-gavel") : wait("waitingChecks");
-			return wait("waitingChecks");
+			if (gm && facts.settled) return act(facts.quick ? "settleQuickCheck" : "settleChecks", "fa-solid fa-gavel");
+			return wait(facts.quick ? "waitingQuickCheck" : "waitingChecks");
 		default:
 			if (facts.fight) return fight();
 			// A Raid's escape, which the GC settles (p380; M143).

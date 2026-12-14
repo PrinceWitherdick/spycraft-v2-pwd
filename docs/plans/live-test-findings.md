@@ -263,6 +263,7 @@ before it was written).
   never made. In play (phase 5, F-02) p348 holds: Sickened for 1 round, given on Ember's turn (count 22) to Thug 3
   (count 13), lasted through Thug 3's own turn and ended as Ember's turn began in round 2, which points at the first
   three tests rather than the expiry.
+- Fixed on claude/zealous-bohr-xgb60d (704deae): turn tests use sickened (dazed is passed over); v14 clock-expires out-of-fight rounds effects; smoke: m155-conditions, not yet run.
 
 ### F-002 · S2 · smoke · Security devices — `m53-gear`'s sensor Move test reads the moved area's `x` and finds none
 - Core and client: v14, the smoke suite (full run, its retry, and `npm run smoke -- --batch m53-gear --grep "moves a lock"` alone)
@@ -273,6 +274,7 @@ before it was written).
 - Suspect: the motion sensor is turned 90°, so its area is a cone, and since M211 step 6 ("cones as squares", `fb3804e4`)
   a cone is drawn as squares (`deviceShape` in `module/actions/security.js:171,206`), a shape with points and no `x`. The
   test probably still reads the old shape. Whether the area really moves to the new point is checked in play in phase 7.
+- Fixed on claude/zealous-bohr-xgb60d (704deae): sensor test reads the square cone's origin and flag; smoke: m53-gear, not yet run.
 
 ### F-003 · S3 · bug · Premades — the premade agents pack is stale; 7 premades' armor isn't worn
 - Core and client: v14, `npm run premades -- --check`
@@ -291,6 +293,7 @@ before it was written).
 - Confirmed in play (C-09): all 14 premades imported from the compendium open with no warnings on both sheets, and the
   armor of Luka Moravec (Raid jacket), Marcus Delane (Tactical vest), Anton Varek (Tuxedo liner) and the rest reads
   `worn=false`.
+- Not fixed on claude/zealous-bohr-xgb60d: local: npm run premades with Foundry.
 
 ### F-004 · S3 · compat · Packs, v13 — 21 core icons the packs use don't exist on Foundry 13
 - Core and client: v13 (`Z:/Foundry/Foundry VTT 13`), GC; the `boot` smoke batch
@@ -308,6 +311,7 @@ before it was written).
   their `img`: upgrades, vehicles, gear, weapons, gadgets, feats, armor, NPCs. `module/actions/conflict/changes.js` names one too.
 - Evidence: `.smoke/foundry.log` and the batch output of 2026-12-11 16:11.
 - Suspect: pictures picked on v14 when the packs were made. Phase 12 looks at them in play.
+- Not fixed on claude/zealous-bohr-xgb60d: local: needs the v13 core icon list; the 21 come from scripts/parse/gear.js ICONS and documents.js (chase).
 
 ### F-005 · S3 · compat · Macros, v13 — Foundry 13's server rejects the Macros compendium's 5 macros
 - Core and client: v13, server log; the `boot` smoke batch
@@ -319,6 +323,7 @@ before it was written).
 - Evidence: `.smoke/foundry.log` lines 4677–4736.
 - Suspect: the macro sources carry no `author`. The world's own New Agent and Game Control macros are made at run time
   (`module/apps/new-agent-macro.js`), so phase 12 checks whether a v13 world still gets them.
+- Fixed on claude/zealous-bohr-xgb60d (853da07): script macros carry author SpycraftMacros01; needs npm run pack locally; smoke: boot (v13), not yet run.
 
 ### F-006 · S4 · compat · Core API, v14 — `foundry.utils.objectsEqual` logs v14's deprecation warning on every load
 - Core and client: v14, GC and player pages
@@ -333,6 +338,7 @@ before it was written).
   `chat/group-card.js:355`, `world-store.js:155`. Each logs as it runs in play too.
 - Evidence: `.smoke/live/s/p1-driver/out/*-01-gc.json`, `*-02-player.json`.
 - Suspect: ESLint's raw-spelling rule for the compat module doesn't list `objectsEqual`.
+- Fixed on claude/zealous-bohr-xgb60d (7b7595d): all objectsEqual calls use deepEquals; ESLint rejects objectsEqual; smoke: boot, not yet run.
 
 ### F-007 · S4 · ux · Builder, Gear Picker — a Possession too high for the picks is taken without a word
 - Core and client: v14, player (building an agent; Possessions 2: picks 1 at Caliber II, 3 at Caliber I)
@@ -343,6 +349,7 @@ before it was written).
   step does "1 Possession(s) don't fit the personal gear picks." appear, as a block on Finish. So it can't get through,
   but a player browsing with the filter off learns of it late and far from the cause.
 - Evidence: `.smoke/live/s/p2-create/out/*-18-picker.json`, `*-19-gear-issues.json`; `.smoke/live/c/p2/18-picker.js`.
+- Fixed on claude/zealous-bohr-xgb60d (1f9edd9): picker refuses a pick above every Possession/vehicle Caliber with a warning; smoke: builder, not yet run.
 
 ### F-008 · S4 · compat · Builder, archetypes — three archetypes log core's `flags.exportSource` deprecation
 - Core and client: v14, GC (the same as a player would get)
@@ -365,6 +372,7 @@ before it was written).
 - Also (phase 8): the same 3 warnings, 8 times each, when the "(TEST ONLY) Level 5 Agents" macro runs, and 3 each time
   the Intel Phase hands out a bundle entry dropped from a compendium (Lockpicking Kit II, Medical assistance). Evidence:
   `.smoke/live/s/p8-session/out/*-00-stage.json`, `*-30-gc-issue.json`, `*-31-gc-fill-pick.json`.
+- Not fixed on claude/zealous-bohr-xgb60d: not traced: needs a stack trace on Foundry; includedData/ownedCopy and fromCompendium pass plain data.
 
 ### F-009 · S3 · bug · Archetypes — 6 of 14 finish with steps open; one starts with a warning
 - Core and client: v14, GC
@@ -382,6 +390,7 @@ before it was written).
     finished agent as a sheet warning, so the archetype hands the player a warning on day one.
   Each of those Finish presses asks "Finish the agent with these left as they are?".
 - Evidence: `.smoke/live/s/p2-create/out/*-60-archetypes.json` and `*-01.json`…`*-14.json`; `.smoke/live/c/p2/60-archetypes.js`.
+- Fixed on claude/zealous-bohr-xgb60d (1f9edd9): unbuyable points not asked; Common Items cover Wisdom; feat kind slots first; Contacts feats' contacts added (premades need npm run premades); smoke: archetypes, not yet run.
 
 ### F-010 · S2 · rules · Builder, Level 0 — a Level 0 agent with a home region can't be finished
 - Core and client: v14, player (New Agent macro); world setting "Starting Career Level" 0
@@ -399,6 +408,7 @@ before it was written).
   every feat needs ranks can't be finished at Level 0: Hunter's Terrain feat (all 16 need 3 ranks or more). The book gives
   Level 0 the Specialty's feat (p29) and no skill points, so this is the rules as written; only the GC's "finish anyway"
   gets past it.
+- Fixed on claude/zealous-bohr-xgb60d (b100600): The homeland Cultures warning waits for Career Level 1 (p29, p100); smoke: agent, not yet run.
 
 ### F-011 · S2 · bug · Career, Level 0 → 1 — a bare "Gain level" with no level window and no warnings
 - Core and client: v14, player
@@ -417,6 +427,7 @@ before it was written).
   `*-80-after-gain.json`, `*-83-level0-repro.json`.
 - Suspect: `templates/actor/agent/modern/career.hbs:24–31,112`: "Level up stands only beside Career Levels; before the
   first, a class's Gain a level takes it", and Gain level adds a level directly.
+- Fixed on claude/zealous-bohr-xgb60d (b100600): The Modern Career tab offers Level up from Level 0, opening the level window for Level 1's choices; the class's bare Gain a level only shows where Level up can't; smoke: agent, builder, layout, not yet run.
 
 ### F-012 · S3 · bug · Sheets — changing "Agent Sheet" reopens every agent sheet closed earlier, with errors
 - Core and client: v14, GC (any client: it's a client setting)
@@ -433,6 +444,7 @@ before it was written).
 - Suspect: `applyAgentSheetStyle` (`module/sheets/agent-sheet-style.js:70–76`) takes "open" sheets from
   `foundry.applications.instances` with no `rendered` check, then closes each and renders the new sheet with `force`, so
   instances still registered but closed come back too.
+- Fixed on claude/zealous-bohr-xgb60d (13ece58): only rendered sheets are reopened on a style switch; smoke: classic-sheet, not yet run.
 
 ### F-013 · S4 · text · Level window, Level 20 — the Review ends "The next level needs — XP."
 - Core and client: v14, player
@@ -442,6 +454,7 @@ before it was written).
 - Got: the Before/After table ends "The next level needs — XP." Afterwards the sheet hides Level up altogether
   (`module/sheets/AgentSheet.js:1760`), which is fine, so the max-level words never show anywhere.
 - Evidence: `.smoke/live/s/p3-levels/b1-16-20.txt` (Level 20's "review").
+- Fixed on claude/zealous-bohr-xgb60d (d25ee56): Review shows levelRefusals.maxLevel at 20; smoke: builder, not yet run.
 
 ### F-014 · S3 · rules · Level window, vitality — a player may type the level's vitality instead of rolling
 - Core and client: v14, player
@@ -452,6 +465,7 @@ before it was written).
   (99 is cut to 8), nothing marks it as typed, and no roll card is posted. The Roll button's card is the only record a
   roll was made.
 - Evidence: `.smoke/live/s/p3-levels/out/*-21-vit-field.json`; `.smoke/live/c/p3/21-vit-field.js`.
+- Fixed on claude/zealous-bohr-xgb60d (b100600): In the level window a player only rolls (once, on the chat log); the number field is the GC's; smoke: builder, layout, not yet run.
 
 ### F-016 · S4 · ux · Mission Ledger — an agent made while it's open isn't listed
 - Core and client: v14, GC
@@ -462,6 +476,7 @@ before it was written).
   something else or closed and reopened. A GC paying out right after a new player joins would leave them out without
   noticing.
 - Evidence: `.smoke/live/s/p3-levels/out/*-61-ledger-who.json`, `*-63-ledger-stale.json`; `.smoke/live/c/p3/63-ledger-stale.js`.
+- Fixed on claude/zealous-bohr-xgb60d (d25ee56): ledger redraws on createActor/deleteActor; smoke: gc, not yet run.
 
 ### F-017 · S3 · bug · Career, Undo this level — the level's class ability choice stays
 - Core and client: v14, player
@@ -476,6 +491,7 @@ before it was written).
   Wealth flagged). Seen on two undos.
 - Evidence: `.smoke/live/s/p3-levels/out/*-70-undo.json`, `*-71-undo-feats.json`, `*-73-undo-again.json`;
   `.smoke/live/c/p3/73-undo-again.js`.
+- Fixed on claude/zealous-bohr-xgb60d (6367cd8): Undo trims the class's picks to the level below (picksAtLevel); smoke: agent, not yet run.
 
 ### F-018 · S4 · bug · Test macros — the Level 5 test agents all start with warnings
 - Core and client: v14, GC
@@ -488,6 +504,7 @@ before it was written).
   "Overencumbered!" with more weapon proficiencies than allowed (his arsenal is the point of him). The macro also logs
   F-008's deprecation 15 times.
 - Evidence: `.smoke/live/s/p4-sheets/out/*-00-stage.json`.
+- Fixed on claude/zealous-bohr-xgb60d (6367cd8): macro fills ability picks, named feats, origin focuses, leaves the restricted pick; McGunz's load and proficiencies left as his point; smoke: test-macros, not yet run.
 
 ### F-019 · S2 · rules · Career tab — a player can re-roll a past level's vitality at will
 - Core and client: v14, player (owner), sheet not in edit mode
@@ -499,6 +516,7 @@ before it was written).
   card ("Vitality for Explorer, Career Level 2": 10), so the GC can see it happen but not stop it; a player can roll
   until they like the result.
 - Evidence: `.smoke/live/s/p4-sheets/out/*-12-revit.json`, `*-13-revit2.json`; `.smoke/live/c/p4/13-revit2.js`.
+- Fixed on claude/zealous-bohr-xgb60d (b100600): On the Career tab a player rolls a level's vitality once and sees no number field; the GC may roll again or type; smoke: agent, layout, not yet run.
 
 ### F-020 · S4 · ux · Agent file, Career tab — at 720 px Level up covers the XP figures
 - Core and client: v14, player; Modern agent sheet, both looks
@@ -508,6 +526,7 @@ before it was written).
   terminal alike. Disabled, its words are light blue on light blue (paper) or green on green (terminal), hard to read
   at any width.
 - Evidence: `.smoke/live/s/p4-sheets/shots/s-career-paper-720.png`, `s-career-terminal-720.png`, `s-career-paper.png`.
+- Fixed on claude/zealous-bohr-xgb60d (9308400): XP line min-width max-content; disabled primary button outlined, not faded; smoke: layout, not yet run.
 
 ### F-021 · S3 · rules · Agent file rail — the vitality meter goes below 0 and applies nothing
 - Core and client: v14, player (owner)
@@ -519,6 +538,7 @@ before it was written).
   Apply does better is phase 5's.)
 - Evidence: `.smoke/live/s/p4-sheets/out/*-21-rail.json`, `*-22-meter-over.json`, `*-24-meter-zero2.json`;
   `shots/s01-meter-negative.png`.
+- Fixed on claude/zealous-bohr-xgb60d (cacc173): typedHealth: vitality floors at 0, overflow to wounds; typedHealthConditions after a sheet submit; smoke: agent, not yet run.
 
 ### F-022 · S3 · bug · Weapons — off the map a dropped weapon can't be picked up, yet it attacks
 - Core and client: v14, player (owner); the agent has no token on any scene
@@ -534,6 +554,7 @@ before it was written).
   Castillo's Rugers.
 - Evidence: `.smoke/live/s/p4-sheets/out/*-41-dropped.json`, `*-42-dropped-attack.json`, `*-43-drop-repro.json`;
   `.smoke/live/c/p4/43-drop-repro.js`.
+- Fixed on claude/zealous-bohr-xgb60d (9c8d7c4): pick-up note only on the map; attack dialog says it's picked up first; the shots field holds its count (innerText misses an input's value); smoke: m67-weapons-in-hand, not yet run.
 
 ### F-023 · S3 · bug · Agent file — Limited ownership shows the whole file
 - Core and client: v14, player who doesn't own the agent
@@ -546,6 +567,7 @@ before it was written).
   identical to what Observer shows. Nothing can be rolled, edited or pinned at either level (right), and no error.
 - Evidence: `.smoke/live/s/p4-sheets/shots/s09-nonowner-1.png` (Limited), `s09-nonowner-2.png` (Observer);
   `out/*-51-nonowner.json`.
+- Fixed on claude/zealous-bohr-xgb60d (5af0dd9): At Limited ownership both agent sheets draw the same Limited view (name, picture, looks); smoke: agent, layout, not yet run.
 
 ### F-024 · S2 · bug · NPC file — Limited ownership shows a player the NPC's whole stat block
 - Core and client: v14, player
@@ -558,6 +580,7 @@ before it was written).
   Observer. Nothing can be rolled or changed (right), no error.
 - Evidence: `.smoke/live/s/p4-sheets/shots/s11-npc-player-1.png`; `out/*-71-npc-player.json`.
 - Related: F-023 (the same for agents).
+- Fixed on claude/zealous-bohr-xgb60d (5af0dd9): At Limited ownership both NPC sheets draw a Limited view (name, picture, appearance) in place of the stat block; smoke: npc, layout, not yet run.
 
 ### F-025 · S4 · text · Check dialog and card — an unnamed −4, and "Takes 1 minutes"
 - Core and client: v14, player
@@ -570,6 +593,7 @@ before it was written).
   "Takes 1 half actions", "Takes 1 free actions", "Takes 1 full actions" (plural with 1). Everything else in 23 skills'
   cards added up exactly (total = die + named modifiers).
 - Evidence: `.smoke/live/s/p4-sheets/out/*-80-check-look.json`, `*-82-medcard.json`, `*-83-all-skills.json`.
+- Fixed on claude/zealous-bohr-xgb60d (1e53fda): dialog parts' modifiers named in the read-out, Hands-On/Remote named on the card, singular time units; smoke: check-tags, not yet run.
 
 ### F-026 · S3 · bug · Initiative — a player's sheet button can add the agent to the fight twice
 - Core and client: v14, player (owner), combat created, not started
@@ -586,6 +610,7 @@ before it was written).
   `*-06-init-gc.json`, `*-07b.json`.
 - Suspect: the sheet calls `actor.rollInitiative({ createCombatants: true })` (`module/sheets/AgentSheet.js:1660`): on a
   client whose viewed scene holds none of the actor's tokens, core makes a new tokenless combatant and rolls both.
+- Fixed on claude/zealous-bohr-xgb60d (dbc1ed0): createCombatants only when the actor has no combatant in game.combat; smoke: agent, not yet run.
 
 ### F-027 · S1 · bug · Agent tokens — no vision and Hostile by default, so players see a black map
 - Core and client: v14, players; any agent, from the builder (B1's prototype token) or the test macro
@@ -602,6 +627,7 @@ before it was written).
   McGunz's token was set Friendly (`.smoke/live/c/p7/51-gc-bleed.js`, first run in `s/p7-gear/out`).
 - Evidence: `.smoke/live/s/p5-combat/shots/f01-sam-view.png`; `out/*-10-vision.json`; `.smoke/live/builds/B1-snoop.json`
   (`prototypeToken`).
+- Fixed on claude/zealous-bohr-xgb60d (aea5b05): New agents' tokens see and stand Friendly; premades pack edited; a once-per-world migration for old agents' untouched tokens; smoke: migrations, not yet run.
 ### F-028 · S1 · bug · Damage, cover — the selected attacker becomes the cover and takes its own shot
 - Core and client: v14, GC; a fight on a scene with walls
 - Steps: 1. Select an NPC's token (as the GC does to act with it: here Thug 1, a standard NPC). 2. Target an agent
@@ -619,6 +645,7 @@ before it was written).
 - Suspect: `applyThroughCover` (`module/chat/damage-card.js:422`) takes any controlled token other than the target as the
   shield ("A selected token is the cover instead, such as a hostage"), with no check that it isn't the attacker, and
   uses it even when the cover is scenery only.
+- Fixed on claude/zealous-bohr-xgb60d (aea5b05): Through the cover never takes the attacker or target as the shield, nor any token when the cover is scenery alone; smoke: m142-combat, not yet run.
 
 ### F-029 · S3 · text · Attack card — against total cover it says "Hit" and "Missed" at once
 - Core and client: v14, GC
@@ -629,6 +656,7 @@ before it was written).
   22 beat Defense 19, which already counts the cover's +8 (11 flat-footed + 8), so "missed only because of cover"
   reads as false; what happens is total cover's own rule. The damage card's "Through total cover" is right.
 - Evidence: `.smoke/live/s/p5-combat/out/*-15-hitman-attack.json`, `*-16-card.json`, `*-19-readout.json`.
+- Fixed on claude/zealous-bohr-xgb60d (ee650ea): total cover's own line on a hit, the miss-by-cover line only for a miss; smoke: combat, not yet run.
 ### F-030 · S4 · ux · Turn panel — not reopened after a reload mid-turn
 - Core and client: v14, player; real defaults ("Turn panel opens" on)
 - Steps: 1. On the player's turn the panel opens by itself ("Copperhead: your turn."). 2. Take a stance (Crouch).
@@ -641,6 +669,7 @@ before it was written).
   only as a turn starts (`turnPanelStep`, `module/rules/turn-panel.js:225`), so a turn that began before the page
   joined never opens it. Riley joined on Flint's turn: no panel until Alt+T.
   Evidence: `.smoke/live/s/p5b-combat/out/*-03-riley-turn.json`, `*-04-riley-altt.json`.
+- Fixed on claude/zealous-bohr-xgb60d (c0b6c9e): turns under way taken at ready (takeTurnsUnderway), notice without sound; smoke: m153-turn, not yet run.
 
 ### F-031 · S2 · rules · Grapple — a character holding someone can still draw and fire a gun
 - Core and client: v14, player (Riley, Flint holding the pinned Hitman)
@@ -654,6 +683,7 @@ before it was written).
   return.
 - Evidence: `.smoke/live/s/p5b-combat/out/*-84-riley-alta.json`, `*-85-riley-grap-attack2.json` ·
   `.smoke/live/c/p5b/84-riley-alta.js`
+- Fixed on claude/zealous-bohr-xgb60d (ea7369d): Attacks (but the grapple and a feat's pinned Coup de Grace), draws, holsters and reloads are refused to a grapple participant before anything is drawn or spent; smoke: grapples, not yet run.
 
 ### F-032 · S3 · ux · Grapple — the GC, not the winning player, picks the grapple benefit
 - Core and client: v14, player (Riley) and GC
@@ -666,6 +696,7 @@ before it was written).
   sees only the result ("Hitman is pinned."). Resolving runs on the GC's client (`module/actions/grapple.js:958`,
   `askBenefit`). Twice: once taken as "No benefit", once Pin.
 - Evidence: `.smoke/live/s/p5b-combat/out/*-45-gc-grapple2.json`, `*-46-gc-grapple-pin.json`
+- Fixed on claude/zealous-bohr-xgb60d (6fc5fbd): benefit asked through askAnswerer (BENEFIT_QUERY); only an offered answer is taken; smoke: queries, grapples, not yet run.
 
 ### F-033 · S3 · rules · Damage, standard NPCs — a hit's stress joins the same Damage save, so the DC counts it twice
 - Core and client: v14, GC
@@ -680,6 +711,7 @@ before it was written).
 - Also seen (basicCombat): a sneak attack's 1 stress (p341) is folded into the damage card's hurt line: "+14" for 13
   rolled, "+17" for 16, with no word of stress (the covert tree saw it on five knife hits; `.smoke/live/c/p10-basic/`,
   see its ledger).
+- Fixed on claude/zealous-bohr-xgb60d (6c95082): stress saved separately after the hit's own Damage save; smoke: combat, not yet run.
 ### F-034 · S3 · bug · Stand off — offered to an unconscious agent's player
 - Core and client: v14, player (Casey, Tumbler unconscious) and GC
 - Steps: 1. An agent is unconscious (0 wounds, or the status). 2. An NPC adjacent to them attacks them.
@@ -690,6 +722,7 @@ before it was written).
   to decide on a stand off."). Twice: at 0 wounds (fatigued, unconscious) and with the status set by hand.
 - Evidence: `.smoke/live/s/p5b-combat/shots/f01b-standoff-unconscious.png`, `out/*-71-casey-look.json`,
   `*-150-casey-standoff.json`
+- Fixed on claude/zealous-bohr-xgb60d (56513e9): canStandOff takes unable (conditionEffects.noActions); smoke: queries, not yet run.
 
 ### F-035 · S3 · rules · Anticipate — rolled against an opponent the character can't see
 - Core and client: v14, player
@@ -700,6 +733,7 @@ before it was written).
 - Got: Anticipate rolls with no penalty and "Succeeds against DC 14"; Diversion against the same target is refused ("A
   Diversion needs you and Thug 8 to see each other."). Twice (Flint at the Hitman, Tumbler at Thug 8).
 - Evidence: `.smoke/live/s/p5b-combat/out/*-05-riley-prepare.json`, `*-146-casey-repros.json`
+- Fixed on claude/zealous-bohr-xgb60d (9f3dd54): effectsAiming blinds an aimed check at someone outOfSight on the map; Anticipate passes aimedAt; smoke: map-reading, not yet run.
 
 ### F-036 · S3 · bug · Cheat fate — the NPC escapes but stays in the grapple
 - Core and client: v14, GC
@@ -710,6 +744,7 @@ before it was written).
   act). Cheat fate hides the token, so the hold's clean-up on token deletion (`module/actions/grapple.js` onTokenDeleted)
   never runs. Seen once (it needs 4 of the GC's dice); the cause is plain in the state.
 - Evidence: `.smoke/live/s/p5b-combat/out/*-132-gc-npc-play.json`, `*-133-after-cheat.json`, `*-142-gc-endscene.json`
+- Fixed on claude/zealous-bohr-xgb60d (fadef12): endHoldsOf on Cheat fate; smoke: grapples, not yet run.
 
 ### F-037 · S3 · rules · Vehicles — Speed up works with no driver, or a dying one
 - Core and client: v14, GC
@@ -719,6 +754,7 @@ before it was written).
 - Got: "Car, mid-size sedan speeds up by 22 MPH, to 49 MPH" with no driver, and by 27 MPH with its driver dying.
   `accelerateVehicle` (`module/actions/vehicles.js:359`) never reads the driver.
 - Evidence: `.smoke/live/s/p5b-combat/out/*-129-gc-drive.json`, `*-130-gc-drive2.json`
+- Fixed on claude/zealous-bohr-xgb60d (01d8fed): accelerateVehicle refuses with no driver or one who can't act; smoke: m121-vehicles, not yet run.
 
 ### F-038 · S3 · bug · Medicine — a failed First Aid leaves the medic Concentrating for the fight
 - Core and client: v14, GC
@@ -729,6 +765,7 @@ before it was written).
   is dying and unconscious.
 - Evidence: `.smoke/live/s/p5b-combat/out/*-100-gc-apply-sel.json`, `*-101-crit-inj.json`, `*-102-conc-src.json`,
   `*-105-apply9.json`
+- Fixed on claude/zealous-bohr-xgb60d (7fe6124): no concentrating status on a failed check; noActions ends it with no prompt; smoke: m141-checks, not yet run.
 
 ### F-039 · S3 · rules · Attacks — beyond a weapon's maximum range the attack still rolls
 - Core and client: v14, player and GC
@@ -740,6 +777,7 @@ before it was written).
   (−14, −10) and can hit; a grenade that misses deviates as usual. Three times. `module/actions/attack/roll.js:935`
   warns and carries on.
 - Evidence: `.smoke/live/s/p5b-combat/out/*-50-casey-bounce.json`, `*-52-casey-move-throw.json`, `*-61-gc-grenade.json`
+- Fixed on claude/zealous-bohr-xgb60d (298a5dc): out of max range: player refused, GC warned and may go on; smoke: queries, not yet run.
 
 ### F-040 · S4 · ux · Turn panel — stale after changes: new weapons missing, a dead target still aimed at, open after the combat is deleted
 - Core and client: v14, player and GC
@@ -749,6 +787,7 @@ before it was written).
   GC's page, one on each player's), still showing the gone fight's count; its buttons do nothing, silently.
 - Evidence: `.smoke/live/s/p5b-combat/out/*-17-riley-m4.json`, `*-18-riley-panel-weapons.json`, `*-148-casey-panel-items.json`,
   `*-83-riley-r2.json`, `*-139-gc-delete-combat.json`, `*-141-riley-stale-panel.json`, `shots/f05-stale-panel.png`
+- Fixed on claude/zealous-bohr-xgb60d (2238961): panel re-renders on create/deleteItem and any effect in its fight; aim at the dead hidden; closes on deleteCombat; smoke: m153-turn, not yet run.
 
 ### F-041 · S4 · bug · NPC stat block — the round trip changes the NPC
 - Core and client: v14, GC
@@ -758,6 +797,7 @@ before it was written).
   may take group qualities"), its XP adjustment is 0 not −1 (76 XP and 304 a mission instead of 75 and 300), its
   Damage save grade is the default 5 (the special NPC's stat block has none), and its source is empty.
 - Evidence: `.smoke/live/s/p5b-combat/out/*-134-gc-promote-statblock.json`, `*-135-diff-import.json`, `*-136-statblock-text.json`
+- Fixed on claude/zealous-bohr-xgb60d (656cab7): group/adjustment fitted to printed XP; uncounted grades to 1; source left empty (block has none); smoke: npc, not yet run.
 
 ### F-042 · S4 · text · Cards — three lines that don't say why
 - Core and client: v14, GC
@@ -767,6 +807,7 @@ before it was written).
   bonus. (c) A thrown weapon's "Range −10" under a heavy load gives no hint that the load shortened the increment
   (Table 4.4, p220).
 - Evidence: `.smoke/live/s/p5b-combat/out/*-90-gc-half.json`, `*-96-gc-advance2.json`, `*-62-gc-gren-dist.json`
+- Fixed on claude/zealous-bohr-xgb60d (86157db): critical's failed saves named; reeling's fall and +20 rise; load named on the throw's range penalty; smoke: combat, not yet run.
 
 ### F-043 · S4 · ux · Chat — the round's end said twice, and the dead in a blast
 - Core and client: v14, all pages
@@ -775,6 +816,7 @@ before it was written).
   ("Thug 3: +19 (19 this scene): Damage save 17 against DC 19, 1 failed"); their earlier damage shows as cleared, since a
   failed save clears it (p334).
 - Evidence: `.smoke/live/s/p5b-combat/out/*-81-gc-alte.json`, `*-65-gc-blast-apply.json`
+- Fixed on claude/zealous-bohr-xgb60d (513b64c): GC's chat hides players' own round lines; dead left out of blasts; smoke: queries, areas, not yet run.
 
 ### F-044 · S3 · bug · Conflicts, new chase — a vehicle's stored driver joins the conflict unasked, and rolls for it
 - Core and client: v14, GC (and the driver's player)
@@ -792,6 +834,7 @@ before it was written).
   helper, and the mismatched-chase card read "Roll for Hugo Lindqvist", so Sam rolled Jordan's chase.
 - Evidence: `.smoke/live/c/p6/03-gc-chase-start.js`, `.smoke/live/s/p6-conflicts/out/*-06-sides.json`, `*-07-sam-look.json`,
   `*-131-gc-chase-quick2.json`, `*-132-sides.json`
+- Fixed on claude/zealous-bohr-xgb60d (29dc911): outside driver asked about; side's own first, outsider a marked choice; smoke: m200-using, layout, not yet run.
 
 ### F-045 · S3 · bug · Conflicts, check dialog — the read-out leaves out the conflict's modifier that the card adds
 - Core and client: v14, GC and player
@@ -803,6 +846,7 @@ before it was written).
   shows the conflict part only ("Strategy +2, Fastest vehicle +6, Total +8"), so no one place shows the whole bonus
   before the roll. Every conflict roll with a Strategy or situation modifier does this.
 - Evidence: `.smoke/live/s/p6-conflicts/shots/d01-gc-rolldialog.png`, `out/*-16-gc-roll.json`, `*-17-sam-roll.json`
+- Fixed on claude/zealous-bohr-xgb60d (6f94a4c): the dialog's preview counts the conflict's modifier; smoke: conflict, not yet run.
 
 ### F-047 · S3 · rules · Conflicts, new hack — "No computer" leaves the computer-gated Strategies open
 - Core and client: v14, GC
@@ -819,6 +863,7 @@ before it was written).
   Internal, 1 minute, came out 3 minutes (×3, "Prey +3") against Ingrid's rating 3; a terminal at 1 gives ×2.
 - Evidence: `.smoke/live/c/p6/43-gc-hack.js`, `.smoke/live/s/p6-conflicts/out/*-44-gc-hack-using.json`, `*-45-raw-sides.json`,
   `*-150-gc-hack-quick.json`, `*-151-gc-quickdlg.json`
+- Fixed on claude/zealous-bohr-xgb60d (3e66fe2): no computer reads 0 (flat side stays unknown); Internal Access with none uses the terminal (system − 2, min 1); smoke: m159-conflicts, not yet run.
 
 ### F-048 · S2 · bug · Conflicts, Intel — nothing opens the Intel window any more
 - Core and client: v14, GC and players
@@ -834,6 +879,7 @@ before it was written).
   Intel window." (D-09, D-13b), and a Slip the GC writes down goes to the window's log.
 - Evidence: `git show e5d12696 -- module/apps/ConflictTracker.js` (the removed import and action);
   `.smoke/live/s/p6-conflicts/out/*-77-gc-intel.json`
+- Fixed on claude/zealous-bohr-xgb60d (37a7a0b): An Intel button on the conflict board (beside the guide's ?) and on Game Control's Intel files page opens the Intel window; the Token tools' Intel button (spycraft.js) already did, for every user; smoke: m162-record, layout, not yet run.
 
 ### F-046 · S4 · text · Conflicts — words across the conflict window and its cards
 - Core and client: v14, GC and players; seen in D-01 to D-16
@@ -862,6 +908,8 @@ before it was written).
   Strategies window opens on "On foot" for Hugo, who was driving the motorcycle.
 - (m) A parting Crisis card's line reads "Bodyguard: —, Waiting" before the roll and "Bodyguard: —, failed" after.
 - Evidence: `.smoke/live/s/p6-conflicts/out/` (the commands named in the ledger's D- lines)
+- Fixed on claude/zealous-bohr-xgb60d (01336d8): (a)-(d), (f), (h), (j) fixed; (e), (g), (i), (k), (l), (m) left open; smoke: conflict, m161-start, m50-conflicts, layout, not yet run.
+- Fixed on claude/zealous-bohr-xgb60d (318b44d, 8681e9a, 00b4e56, 273a292, 99c6e4e, 2b2a874): (e) the vehicle's focus and a named untrained penalty; (g) each round's picks apart, Keep tabs' reset recorded; (i) the quick version's check called its own, on its own card; (k) a personal shift named for a player character or villain Prey; (l) a drone isn't its pilot's ride, and Strategies open on the agent's vehicle; (m) chase-check lines in words; smoke: m44-vehicles, m123-endings, m60-closing, m162-record, layout, not yet run.
 
 ### F-049 · S3 · bug · Conflicts, the GC's Lead buttons — the Lead set to the goal ends nothing
 - Core and client: v14, GC
@@ -870,6 +918,7 @@ before it was written).
 - Got: the board shows Lead 0 and still offers Next round; pressing it starts round 4 at Lead 0, with hands to pick
   from. Only the drawer's End finishes it. The same holds for the seduction nudged to 1 and 9.
 - Evidence: `.smoke/live/s/p6-conflicts/out/*-96-gc-nudge.json`, `*-41-gc-ending.json`, `*-35-gc-next.json` (D-05)
+- Fixed on claude/zealous-bohr-xgb60d (723a5ed): the GC's Lead nudge to 0 or 10 ends the conflict for that side (p365); smoke: conflict, not yet run.
 
 ### F-050 · S4 · bug · Check dialog — the odds ignore the result cap
 - Core and client: v14, player
@@ -878,6 +927,7 @@ before it was written).
   the cap holds). It failed at 15, capped.
 - Got: "Roll 1d20 + 1 Attribute +1 5% against DC 21".
 - Evidence: `.smoke/live/s/p6-conflicts/out/*-102-riley-prompt.json`
+- Fixed on claude/zealous-bohr-xgb60d (63f268e): the dialog's odds and a taken result hold to the result cap; a threat still lifts it, so Nadia's natural 20 reads 5% (see Questions); smoke: rolls, not yet run.
 
 ### F-051 · S3 · text · Conflicts, mismatched chase — the card shows a raw localization key
 - Core and client: v14, GC and players
@@ -885,6 +935,7 @@ before it was written).
 - Got: the card's lines read "Athletics (spycraft.attributesAbbr.undefined)" and "Drive
   (spycraft.attributesAbbr.undefined)" until it's resolved.
 - Evidence: `.smoke/live/s/p6-conflicts/out/*-131-gc-chase-quick2.json`, `shots/card-I8CA-Gam.png`
+- Fixed on claude/zealous-bohr-xgb60d (532cb4c): the contest card names the check's attribute (its row's first); labels with no attribute drop the brackets; smoke: m60-closing, not yet run.
 
 ### F-052 · S3 · rules · Conflicts, hacking — a back door follows the hacker to another system of the same organization
 - Core and client: v14, player
@@ -896,6 +947,7 @@ before it was written).
   system is keyed by the Prey's organization (`systemKey`, `module/actions/conflict/reading.js:161`), and both NPCs
   belong to the Isolated Cell, so every item-less system of that organization counts as one.
 - Evidence: `.smoke/live/s/p6-conflicts/out/*-156-casey-concede.json` (its board facts), `*-57-gc-hack-end.json`
+- Fixed on claude/zealous-bohr-xgb60d (13f635c): with no computer item, a hack's system is keyed by the Prey's roller before the organization; smoke: intel, not yet run.
 
 ### F-053 · S3 · bug · Conflicts, Undo — no Undo after a player's Advantages deal stress
 - Core and client: v14, GC (after a player's step)
@@ -905,6 +957,7 @@ before it was written).
   leftovers the Undo dialog says it won't take back (`LEFTOVERS`, `module/rules/conflict-record.js`).
 - Got: the board offers no Undo; the GC's Undo command finds none ("no undo").
 - Evidence: `.smoke/live/s/p6-conflicts/out/*-18-gc-state.json` (after `86-riley-adv-stress`), `*-200-gc-undo.json`
+- Fixed on claude/zealous-bohr-xgb60d (b703e75): Undo kept even when a step fails after saving the conflict; cause not confirmed without Foundry, the smoke tests (GC and player Stress Advantages) will show if more is wrong; smoke: m162-record, queries, not yet run.
 
 ### F-054 · S3 · bug · Conflicts, two players on a side — one player rolls the other's agent's check
 - Core and client: v14, player
@@ -914,6 +967,7 @@ before it was written).
 - Got: Jordan's page shows Roll for the side; pressing it rolls Gideon's Intimidate (Gideon's Wis +2, the card is
   Gideon's) and counts as the side's roll. Jordan is then told "Your helpers can roll to help the leader."
 - Evidence: `.smoke/live/s/p6-conflicts/out/*-196-jordan-help.json` (round 1 buttons), `*-202-jordan-leader-roll.json`
+- Fixed on claude/zealous-bohr-xgb60d (0198428): the side's Roll and Twists only for the GC and the leader's owner; rollForSide refuses others; smoke: queries, not yet run.
 
 ### F-055 · S4 · ux · Conflicts, two players on a side — teammates can't see the side's pick
 - Core and client: v14, players
@@ -921,6 +975,7 @@ before it was written).
 - Got: Jordan sees only "Picked by Sam (test)", not which card; his pick replaces Sam's without a word, and Sam's mark
   disappears when Jordan picks. Players on one side can't agree a Strategy in the window.
 - Evidence: `.smoke/live/s/p6-conflicts/out/*-191-sam-pick16.json`, `*-192-jordan-pick16.json`, `*-193-jordan-look16.json`
+- Fixed on claude/zealous-bohr-xgb60d (d6ea088): teammates are sent the side's pick, marked 'Picked by {user}'; picking over it asks first; smoke: queries, layout, not yet run.
 
 ### F-056 · S3 · rules · Gear picks — the gear restriction's pick isn't held to by the picker or the Signature kit
 - Core and client: v14, player
@@ -936,6 +991,7 @@ before it was written).
 - Evidence: `.smoke/live/c/p7/07-sam-picks.js`, `11-riley-kit.js`; `.smoke/live/s/p7-gear/shots/11-kit.png`
 - Suspect: `module/apps/intel-phase/mission-gear-host.js` `roomIn` uses `pickRoom(picks, category)`, which counts each
   category's own room, not the total the restriction lowers; `applyMissionKit` (`module/actions/archetypes.js`) the same.
+- Fixed on claude/zealous-bohr-xgb60d (c172430): pickRoom capped by the picks left in all; planMissionKit takes no more than that total; smoke: m127-intel-phase, not yet run.
 
 ### F-057 · S4 · ux · Gear picker — a held resource shows as held at every Caliber
 - Core and client: v14, player
@@ -947,6 +1003,7 @@ before it was written).
   their tooltip says "It's above Caliber I".
 - Evidence: `.smoke/live/s/p7-gear/shots/47-rows.png` · `.smoke/live/c/p7/47-sam-rows.js`, `06-sam-resources.js`
 - Suspect: `module/rules/gear-picker.js` `heldKey(type, name)` keys a held item by type and name, not Caliber.
+- Fixed on claude/zealous-bohr-xgb60d (ce556f5): held items matched by name and Caliber; rows in Caliber order; the badge names the reason; smoke: m127-intel-phase, builder, layout, not yet run.
 
 ### F-058 · S4 · text · Wealth — the Move Wealth card prints the new numbers on both sides
 - Core and client: v14, player
@@ -957,6 +1014,7 @@ before it was written).
 - Evidence: `.smoke/live/c/p7/34-riley-move-repro.js`, `33-riley-move2.js`
 - Suspect: `module/actions/wealth.js` `moveWealth` keeps `actor.system._source.wealth` and reads it for the card after
   `actor.update` has changed it.
+- Fixed on claude/zealous-bohr-xgb60d (de2db81): Move Wealth's card reads a copy of the scores taken before the update; smoke: wealth, not yet run.
 
 ### F-059 · S3 · rules · Wealth — Cash in pays the bought score, not the statistic's current score
 - Core and client: v14, player
@@ -968,6 +1026,7 @@ before it was written).
 - Evidence: `.smoke/live/c/p7/35-riley-cashin.js`, `36-riley-cashin2.js`
 - Suspect: `module/actions/wealth.js` `liquidateAgentWealth` reads `system._source.wealth`, leaving out the granted
   points that `module/rules/agent.js` `wealthStat` adds.
+- Fixed on claude/zealous-bohr-xgb60d (de2db81): Cash in offers and pays on the current score (granted points included), taking a bought point; smoke: wealth, not yet run.
 
 ### F-060 · S2 · rules · Wealth — the Net Worth scale doesn't reach the price of a pick
 - Core and client: v14, GC
@@ -978,6 +1037,7 @@ before it was written).
 - Got: "A pick costs 2 Reputation or $100,000 Net Worth per Caliber"; "Caliber I ($100,000 Net Worth)".
 - Evidence: `.smoke/live/c/p7/45-gc-networth.js`
 - Suspect: `module/rules/gear.js` `pickPrice` uses `NET_WORTH_PER_REPUTATION` unscaled.
+- Fixed on claude/zealous-bohr-xgb60d (8c79d46): pickPrice and the standing-only items' Net Worth costs go by the campaign's money multiplier (scale and historical year); the dialog's intro names the scaled price; smoke: m120-gear-picks, not yet run.
 
 ### F-061 · S4 · ux · Gear picker — see-through over the Intel Phase window
 - Core and client: v14, player
@@ -985,6 +1045,7 @@ before it was written).
 - Got: the Intel Phase's heading ("OPERATION GLASS HARBOR", "CALIBER I", "0 OF 13 READY") and its rows show through
   the picker's title bar and empty list area.
 - Evidence: `.smoke/live/s/p7-gear/shots/04-picker.png`, `47-rows.png`
+- Fixed on claude/zealous-bohr-xgb60d (db68863): the picker's ground is opaque in the dark theme, with no backdrop blur; smoke: m127-intel-phase, layout, not yet run.
 
 ### F-062 · S2 · rules · Weapons — a reach weapon's −5 against an adjacent target applies at any distance
 - Core and client: v14, GC
@@ -994,6 +1055,7 @@ before it was written).
 - Got: "Reach, adjacent target −5" in the read-out and on the card at 10 ft., as at 5 ft. An untrained wielder (Farid,
   long spear) also takes it, though untrained he gets no extra Reach.
 - Evidence: `.smoke/live/c/p7/57-gc-qd.js`, `58-gc-reach-dbg.js`, `56-gc-qc.js`
+- Fixed on claude/zealous-bohr-xgb60d (fcf3f2a): The reach quality's −5 reads the target in the next square (not anywhere in Reach), and only on a trained attack; smoke: m142-combat, not yet run.
 
 ### F-063 · S3 · rules · Weapons — the Bag Full of Guns qualities are named but have no rules
 - Core and client: v14, GC
@@ -1005,6 +1067,8 @@ before it was written).
   SUB and 2RB as codes and hints only: none of the nine acts (splash's adjacent saves, minimum range's half damage,
   submersible's underwater penalties among them).
 - Evidence: `.smoke/live/c/p7/61-gc-qe.js`
+- Fixed on claude/zealous-bohr-xgb60d (b45f841): partial: 2RB (1 extra shot, 2 hits max), PUN (4-Str subdual a shot), MIN (half damage inside range); SPL, SUB, CMF, LUG, MOD, NSP still hints only; smoke: combat, not yet run.
+- Fixed on claude/zealous-bohr-xgb60d (64d209d, f8076cf, dee85c1, a77eab2, bd75755, d268d75): SPL's Splash on the damage card (Reflex DC 15 or half), SUB underwater (half the penalty, 5 increments, no Autofire/Strafe/Burst), CMF's +1 box, LUG's refused rail/optic/underbarrel upgrades, MOD's Reconfigure, NSP's handled-as category; all nine qualities now act; smoke: m57-combat, combat-rules, m52, not yet run.
 
 ### F-064 · S4 · ux · Attack dialog — the Finesse box is ticked even when it lowers the damage
 - Core and client: v14, GC
@@ -1014,6 +1078,7 @@ before it was written).
 - Got: the box starts ticked: damage 1d10 + 2 (Dexterity); unticked, 1d10 + 3.
 - Evidence: `.smoke/live/c/p7/55-gc-qb.js`, `56-gc-qc.js`
 - Suspect: `templates/dialogs/attack.hbs` line 181 (`checked` always).
+- Fixed on claude/zealous-bohr-xgb60d (10bd57f): Finesse starts ticked only when Dexterity beats Strength for damage; smoke: m105-fixes, layout, not yet run.
 
 ### F-065 · S3 · ux · Ammunition — new ammunition isn't offered for any weapon until it's tied to one in its edit form
 - Core and client: v14, GC (as a player would with their own agent)
@@ -1026,6 +1091,7 @@ before it was written).
   shots left"); then +1d4 and DR doubled work (p276). The tie is worded "Not installed", as for an upgrade. An
   upgrade's "installed in" list offers armor, a helmet and the SUV for a laser sight that fits "any firearm".
 - Evidence: `.smoke/live/c/p7/62-gc-ammo.js`, `63-gc-ammo2.js`, `64-gc-ammo3.js`, `71-gc-upgrade.js`
+- Fixed on claude/zealous-bohr-xgb60d (9364053): Reload offers untied ammunition that fits and ties it on load; link selects filtered by fit (hostFits); "Any weapon it fits"; smoke: combat, not yet run.
 
 ### F-066 · S4 · ux · Gadgets — Heal goes to whoever the GC last targeted; a destroyed Mechanism's buttons do nothing
 - Core and client: v14, GC
@@ -1036,6 +1102,7 @@ before it was written).
   and the use is spent. The destroyed Healing still offers Use and Recharge; Use posts nothing, says nothing and leaves
   "2 of 3 uses left".
 - Evidence: `.smoke/live/c/p7/73-gc-gadget-use.js`, `76-gc-invent.js`
+- Fixed on claude/zealous-bohr-xgb60d (02cf3d0): Heal asks its patient (user first); lost/destroyed items drop Use/Recharge and warn; smoke: gadgets, not yet run.
 
 ### F-067 · S4 · ux · Vehicle sheet — the stat line keeps the printed numbers after upgrades
 - Core and client: v14, GC
@@ -1044,6 +1111,7 @@ before it was written).
 - Got: the moving line reads "Going 65 MPH (cruising 65, top 121 here)" and the Boost card "Acceleration +3", but the
   header's stat line still reads 5/3 and 65/110.
 - Evidence: `.smoke/live/c/p7/79-gc-vupgrades.js`, `82-gc-topspeed.js`; `.smoke/live/s/p7-gear/shots/78-sedan.png`
+- Fixed on claude/zealous-bohr-xgb60d (0e083a6): the read stat line shows the upgraded Acc/Turn and MPH (before harm and boost); edit keeps the typed text; smoke: vehicle-upgrades, layout, not yet run.
 
 ### F-068 · S3 · bug · Intel files, briefings — times are "milliseconds since the world launched", shown as dates
 - Core and client: v14, GC (the cause is the same on v13)
@@ -1058,6 +1126,7 @@ before it was written).
 - Evidence: `.smoke/live/s/p8-session/out/*-24-gc-transmit3.json`, `*-25-gc-clock.json`
 - Suspect: `module/actions/briefing.js:211`, `:226`, `:354`, `:517`; `module/actions/intel-phase.js:440`;
   `module/apps/IntelPhaseApp.js:63` all use `game.time.serverTime` as a wall clock.
+- Fixed on claude/zealous-bohr-xgb60d (a862bbf): stamps and countdown on the browser clock (wallClock); old session-clock stamps shown without a date; smoke: m128-briefings, not yet run.
 
 ### F-069 · S3 · text · Conflicts, quick version — a check passed is announced as "A failed check decides it"
 - Core and client: v14, GC and player
@@ -1068,6 +1137,7 @@ before it was written).
 - Evidence: `.smoke/live/s/p8-session/out/*-67-sam-quick-roll.json`, `*-70-gc-settle-checks.json`
 - Suspect: `module/actions/conflict/actions-advantages.js:273` sets the reason `spycraft.conflict.checkDecides` for every
   quick result, pass or fail.
+- Fixed on claude/zealous-bohr-xgb60d (d11c448): a passed quick check ends it with 'A check passed decides it'; smoke: m60-closing, not yet run.
 
 ### F-070 · S3 · bug · Level window, Review — Before keeps the agent's conditions, After drops them
 - Core and client: v14, player (Sam)
@@ -1078,6 +1148,7 @@ before it was written).
 - Evidence: `.smoke/live/s/p8-session/out/*-86-sam-finish.json`, `*-87-gc-defense.json`
 - Suspect: `module/apps/agent-builder/steps-concept-to-class.js:418` (`reviewContext`): Before is read from the actor,
   After from `app.preview`, which carries no conditions. Any number a condition moves is off the same way.
+- Fixed on claude/zealous-bohr-xgb60d (f5a6b3f): preview actor carries the agent's effects; smoke: builder, not yet run.
 
 ### F-071 · S4 · bug · Mission Ledger, Intel Phase — Clear ends the Intel Phase silently; the warning names a tick that's gone
 - Core and client: v14, GC
@@ -1089,6 +1160,7 @@ before it was written).
   M202 the Mission page has no such tick: the phase is started in the Intel Phase window.
 - Evidence: `.smoke/live/s/p8-session/out/*-10-gc-ledger-clear.json`, `*-12-gc-ledger-build2.json`
 - Suspect: `languages/en.json` `intelOnly` (line 9104); the ledger's Clear writes a fresh ledger with `intelPhase` off.
+- Fixed on claude/zealous-bohr-xgb60d (5da09a3): Clear keeps intelPhase/fieldSince/sumUp; intelOnly points to the Intel Phase window; smoke: gc, not yet run.
 
 ### F-072 · S4 · ux · Request a Roll — a popup per agent, and one that stays after its roll
 - Core and client: v14, player (Sam, three agents)
@@ -1098,6 +1170,7 @@ before it was written).
 - Got: three stacked "The GC asks for a roll" dialogs (Delia, Gideon, Ingrid), and Gideon's still offers Roll and Later
   after his card says "Rolled". On Jordan's page the three popups were still open minutes later.
 - Evidence: `.smoke/live/s/p8-session/out/*-38-sam-roll.json`, `*-40-sam-popups.json`; `shots/40-sam-popups.png`
+- Fixed on claude/zealous-bohr-xgb60d (7e510c0): one pop-up per player with a Roll per agent; closes/reopens as agents roll from the card; smoke: queries, not yet run.
 
 ### F-073 · S4 · ux · Fight wrap-up, Rest — a dialog for every combatant, one after another
 - Core and client: v14, GC
@@ -1107,6 +1180,7 @@ before it was written).
   how long, how it's spent and whether to "Move the game clock on", so answering each with the tick moves the clock
   several times.
 - Evidence: `.smoke/live/s/p8-session/out/*-63-gc-wrapup.json`, `*-64-gc-rest-gideon.json`
+- Fixed on claude/zealous-bohr-xgb60d (711c44c): one team Rest dialog (restTeam); clock advanced once; smoke: m156-bookends, layout, not yet run.
 
 ### F-074 · S4 · text · Initiative, dramatic scene — the doubled count isn't on the card
 - Core and client: v14, GC
@@ -1115,6 +1189,7 @@ before it was written).
 - Got: cards "Initiative check 10 +1 = 11", "10 +7 = 17", "10 +5 = 15"; the tracker 22, 34, 30, with no line saying why.
 - Evidence: `.smoke/live/s/p8-session/out/*-54-gc-npc-init.json`
 - Suspect: `module/actions/combat-actions.js` `rollGroupInitiativeCheck` doubles in `initiativeCount`; the card isn't told.
+- Fixed on claude/zealous-bohr-xgb60d (2d45360): the card's reason line says the count is doubled, max 50; smoke: gc-dice, not yet run.
 
 ### F-075 · S4 · rules · Request a Roll — a requested Notice check takes the player's leftover target
 - Core and client: v14, player (Jordan)
@@ -1125,6 +1200,7 @@ before it was written).
 - Got: both cards say "Aimed at Crime Lord … Aimed at a Mastermind: threat range 0 narrower, and 2 more action dice to
   activate a critical success (p449–450)".
 - Evidence: `.smoke/live/s/p8-session/out/*-59-jordan-attack.json`
+- Fixed on claude/zealous-bohr-xgb60d (1f5dc39): requested skill/Knowledge checks ignore the current target; smoke: rolls, not yet run.
 
 ### F-076 · S4 · text · Game Control and its cards — "1 GC dice", "1 square(s)" and the like
 - Core and client: v14, GC
@@ -1134,18 +1210,21 @@ before it was written).
   free actions" (F-025's kind).
 - Evidence: `.smoke/live/s/p8-session/out/*-02-gc-campaign-set.json`, `*-89-gc-crossroads2.json`,
   `*-95-gc-subplot-activate.json`, `*-47-gc-repair-pay.json`, `*-63-gc-wrapup.json`
+- Fixed on claude/zealous-bohr-xgb60d (c74c6a6): 1 die for a counted 1; template localize with values goes through t(); Repair/Rest lines reworded; smoke: gc, boot, not yet run.
 
 ### F-077 · S4 · ux · Mission location globe — city labels overlap
 - Core and client: v14, player (Sam)
 - Steps: 1. Set the location to Tangier; "Show the team".
 - Got: on the found view "ALGECIRAS" is drawn over "GIBRALTAR".
 - Evidence: `.smoke/live/s/p8-session/shots/19-sam-globe.png`
+- Fixed on claude/zealous-bohr-xgb60d (b597a24): city labels right, else left, else dropped (spreadLabels); smoke: m136-locator, not yet run.
 
 ### F-078 · S4 · ux · Respec — the current level's button shows no number
 - Core and client: v14, GC
 - Steps: 1. Gideon (Level 6), Career tab, "Respec ranks".
 - Got: the level strip reads 1 2 3 4 5 and a blank pale box for 6, the level shown.
 - Evidence: `.smoke/live/s/p8-session/shots/101-respec.png`
+- Fixed on claude/zealous-bohr-xgb60d (bde956a): respec window sets --spycraft-ink/on-ink; smoke: layout, not yet run.
 
 ### F-079 · S4 · ux · New mission — a dramatic scene carries into the next mission
 - Core and client: v14, GC
@@ -1155,6 +1234,7 @@ before it was written).
 - Got: `dramaticScene` is still on and the Mission page's Dramatic scene tick still ticked in the new Intel Phase; the
   scene count carries on at 2.
 - Evidence: `.smoke/live/s/p8-session/out/*-68-gc-resolve-endscene.json`, `*-90-gc-end-new.json`
+- Fixed on claude/zealous-bohr-xgb60d (a3af266): New Mission ends a dramatic scene (mission-start step); scene count left running; smoke: gc-dice, not yet run.
 
 ### F-080 · S4 · text · Agent file, Dossier — "1 of 1 active" for a Subplot that isn't
 - Core and client: v14, player (Sam)
@@ -1162,6 +1242,7 @@ before it was written).
 - Got: the panel reads "Subplots 1 of 1 active, 0 completed" while the Subplot's own page says "Not active this mission"
   and the GC's row "Inactive". "Active" is the word for the GC's activation (p55); the count is of Subplots held.
 - Evidence: `.smoke/live/s/p8-session/out/*-94-sam-subplot-set.json`, `*-95-gc-subplot-activate.json`
+- Fixed on claude/zealous-bohr-xgb60d (935dc77): subplotsLine reads "held"; smoke: m47-subplots, not yet run.
 
 ### F-081 · S3 · docs · Guides, Rules Quick Reference — four rules stated wrongly
 - Core and client: any (the Guides compendium's "Rules Quick Reference" journal, `packs/src/journal/rules-quick-reference.json`)
@@ -1180,6 +1261,7 @@ before it was written).
   disagrees with itself); Refresh's heal is lost to any attack that round, a miss included (p64); a Lead point's distance
   is the shortest any vehicle involved gives (p366), not the slowest vehicle's.
 - Evidence: the journal's pages named above; desk check against `.extract/pages/` 400, 342, 377, 334 (2026-12-12).
+- Fixed on claude/zealous-bohr-xgb60d (887c7d8): four rules corrected plus three smaller points; smoke: none (journal; unit-tested), not yet run.
 
 ### F-082 · S3 · docs · Guides, GC's Guide — instructions that no longer match the system
 - Core and client: v14, GC
@@ -1209,6 +1291,7 @@ before it was written).
      which every user has; "Missions…" later sends the GC to it.
 - Evidence: `.smoke/live/s/p9-import/out/*-00-fresh.json`, `*-01-gc-tour.json`, `*-09-gc-guide-sheets.json`,
   `*-11-gc-tracker.json`; `shots/01-*.png`, `09-*.png`.
+- Fixed on claude/zealous-bohr-xgb60d (1168fa1): eight passages of the GC's Guide rewritten; smoke: none (journal), not yet run.
 
 ### F-083 · S3 · docs · Guides, Player's Guide — written for the Classic sheet and an older builder
 - Core and client: v14, player (Sam (test))
@@ -1231,6 +1314,7 @@ before it was written).
   6. "Combat on the map": the lightning bolt "opens your Fluid Initiative window. It shows … your half actions left"; the
      window is the turn panel ("Turn: {name}"), and on the default budget dial it shows no half actions.
 - Evidence: `.smoke/live/s/p9-import/out/*-10-sam-guide.json`, `*-09-gc-guide-sheets.json`, `*-11-gc-tracker.json`.
+- Fixed on claude/zealous-bohr-xgb60d (0bdc328): The agent sheet page rewritten for the agent file; Front/Back directions and five other passages fixed; smoke: none (journal), not yet run. The wiki shots follow (47cb61f); retake them with npm run wiki:shots.
 
 ### F-084 · S4 · bug · Test macros, McGunz — his Attack Mechanisms can't fire
 - Core and client: v14, GC, with Sequencer, socketlib, Automated Animations and the free JB2A
@@ -1241,6 +1325,7 @@ before it was written).
   with no gadget behind them (`tests/macros/level-5-agents.js:612–618`). Twice, in two batches. (McGunz is also
   overloaded, so each of his 14 thrown weapons warns "can't throw anything"; a GC may go on, a player can't.)
 - Evidence: `.smoke/live/s/p9-anim/out/*-31-anim-fire.json` (both batches); `.smoke/live/c/p9/31-anim-fire.js`.
+- Fixed on claude/zealous-bohr-xgb60d (18cabb5): McGunz carries Attack Mechanisms (laser, electric) linked to his gadget weapons; overload warnings left; smoke: test-macros, not yet run.
 
 ### F-085 · S3 · ux · Driving Instincts — the call is cut off by the 5-second auto-reveal
 - Core and client: v14, player (Pat) with the GC online, default "Conflicts reveal and resolve by themselves" on

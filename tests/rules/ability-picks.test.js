@@ -4,7 +4,8 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { abilityPickParts, classPickInput, heldPickGroups, openAbilityPicks, picksFromForm } from "../../module/rules/ability-picks.js";
+import { abilityPickParts, classPickInput, heldPickGroups, openAbilityPicks, picksAtLevel, picksFromForm } from "../../module/rules/ability-picks.js";
+import { abilityKey } from "../../module/rules/classes.js";
 
 const CLASSES = fileURLToPath(new URL("../../packs/src/classes/", import.meta.url));
 const classDoc = (file) => JSON.parse(readFileSync(`${CLASSES}${file}.json`, "utf8")).system;
@@ -128,5 +129,21 @@ describe("picksFromForm", () => {
 		const stored = classDoc("soldier").abilities;
 		const index = stored.findIndex((ability) => ability.name === "Fight On");
 		expect(picksFromForm(stored, { abilityPicks: { [index]: { 0: "", 1: "feat" } } })).toEqual([{ ability: "fight on", option: "feat" }]);
+	});
+});
+
+describe("picksAtLevel: a class's picks once a level is undone (F-017)", () => {
+	const crash = abilityKey("Crash Course");
+	const wheelman = (picks, classLevel) => classPickInput({ ...classDoc("wheelman"), picks }, classLevel);
+
+	it("drops the choice the undone level made (Crash Course at Wheelman 3 and 5, p53)", () => {
+		const picks = [{ ability: crash, option: "feat" }, { ability: crash, option: "focuses" }];
+		expect(picksAtLevel(wheelman(picks, 5), 4)).toEqual([{ ability: crash, option: "feat" }]);
+		expect(picksAtLevel(wheelman(picks, 5), 2)).toEqual([]);
+	});
+
+	it("keeps what the level below still has room for, and picks the class doesn't know", () => {
+		const picks = [{ ability: crash, option: "feat" }, { ability: "someoneElse", option: "x" }];
+		expect(picksAtLevel(wheelman(picks, 4), 3)).toEqual(picks);
 	});
 });

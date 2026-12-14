@@ -13,7 +13,7 @@ options split into what the map set and how the player attacks; the modifier gui
 			{{#if ammoName}} · {{ammoName}}{{/if}}
 			{{#if ammoError}} · {{ammoError}}{{/if}}
 		</p>
-		{{#if drawFirst}}<p class="hint"><i class="fa-solid fa-hand" inert></i> {{localize "spycraft.readiness.drawFirst"}}</p>{{/if}}
+		{{#if drawFirst}}<p class="hint"><i class="fa-solid fa-hand" inert></i> {{#if pickUpFirst}}{{localize "spycraft.readiness.pickUpFirst"}}{{else}}{{localize "spycraft.readiness.drawFirst"}}{{/if}}</p>{{/if}}
 		{{#if charge.noKit}}<p class="hint"><i class="fa-solid fa-toolbox" inert></i> {{localize "spycraft.explosives.noKitHint"}}</p>{{/if}}
 
 		{{#if charge}}
@@ -177,8 +177,8 @@ options split into what the map set and how the player attacks; the modifier gui
 			{{#if twoHanded}}<label><input type="checkbox" name="oneHand" {{checked oneHandSelected}}> <span data-tooltip="{{localize 'spycraft.attack.oneHandHint'}}">{{localize "spycraft.attack.oneHand"}}</span></label>{{/if}}
 			{{#unless limited}}
 			{{#if melee}}<label><input type="checkbox" name="thrown"> <span data-tooltip="{{localize 'spycraft.attack.thrownHint'}}">{{localize "spycraft.attack.thrown"}}</span></label>{{/if}}
-			{{!-- Finesse starts ticked, so ticked is its standard (module/actions/check-dialog.js). --}}
-			{{#if finesse}}<label><input type="checkbox" name="finesse" checked data-standard="on"> <span data-tooltip="{{localize 'spycraft.weaponQualities.FIN.hint'}}">{{localize "spycraft.weaponQualities.FIN.name"}}</span></label>{{/if}}
+			{{!-- Finesse starts ticked when it gives more damage, so ticked is then its standard (module/actions/check-dialog.js). --}}
+			{{#if finesse}}<label><input type="checkbox" name="finesse"{{#if finesseBetter}} checked data-standard="on"{{/if}}> <span data-tooltip="{{localize 'spycraft.weaponQualities.FIN.hint'}}">{{localize "spycraft.weaponQualities.FIN.name"}}</span></label>{{/if}}
 			{{#if convertible}}<label><input type="checkbox" name="convert"> <span data-tooltip="{{localize 'spycraft.attack.convertHint'}}">{{localize "spycraft.attack.convert"}}</span></label>{{/if}}
 			<label><input type="checkbox" name="improvised" {{checked improvisedSelected}}> <span data-tooltip="{{localize 'spycraft.attack.improvisedHint'}}">{{localize "spycraft.attack.improvised"}}</span></label>
 			<label><span data-tooltip="{{localize 'spycraft.attack.sneakHint'}}">{{localize "spycraft.attack.sneak"}}</span> <input type="number" name="sneak" value="{{sneak}}" min="0" step="1"></label>

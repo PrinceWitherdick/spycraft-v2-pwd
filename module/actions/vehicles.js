@@ -368,6 +368,11 @@ export async function accelerateVehicle(vehicle) {
 	if (sail && !(sail.mph > 0)) return warn("spycraft.vehicle.wind.becalmed", { name: vehicle.name });
 	const top = sail ? sail.mph : speedsOf(vehicle, hazards).top;
 	if (!(top > 0)) return warn("spycraft.vehicle.noTopSpeed", { name: vehicle.name });
+	// Only its driver's actions change a vehicle's speed (p289–293): none, or one who can take no actions, and it can't
+	// speed up (F-037).
+	const driver = driverOf(vehicle);
+	if (!driver) return warn("spycraft.vehicle.speedNoDriver", { name: vehicle.name });
+	if (driver.system?.conditionEffects?.noActions) return warn("spycraft.vehicle.driverCantAct", { name: vehicle.name, driver: driver.name });
 	const result = accelerate({ speed: system.moving ? system.currentMph : 0, top, rating: system.acceleration ?? 0, drawn: (system.draftAnimals ?? 0) > 0 });
 	await vehicle.update({ "system.moving": true, "system.speed": result.speed });
 	await postNote(vehicle, t("spycraft.vehicle.accelerated", { name: vehicle.name, gain: result.gain, speed: result.speed, top }));

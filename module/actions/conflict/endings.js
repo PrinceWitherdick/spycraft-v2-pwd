@@ -87,6 +87,21 @@ function fledFromAgents(conflict) {
 }
 
 /**
+ * The ending card's line for the winner's role. A seduction's Prey who is a player character or villain has no
+ * disposition to set: the card names the personal shift for the scene they take instead (p390, p460; F-046).
+ * @param {object} conflict
+ * @param {string} role
+ * @returns {string} A localization key.
+ */
+function endingLineKey(conflict, role) {
+	const base = `spycraft.conflict.endings.${conflict.type}.${role}`;
+	if (conflict.type !== "seduction") return base;
+	const prey = charactersOf(conflict.sides[sideOf(conflict, "prey")]);
+	const personal = prey.length > 0 && prey.every((actor) => actor?.type === "agent" || (actor?.type === "npc" && Boolean(actor.system.dispositionImmune)));
+	return personal ? `${base}Personal` : base;
+}
+
+/**
  * Post the card that ends a conflict. A chase a manhunt's Chase started
  * decides the manhunt too (p387).
  * @param {object} conflict
@@ -101,7 +116,7 @@ export async function postEnding(conflict, { winner, reason }) {
 	else {
 		const role = roleOf(conflict, winner);
 		lines.push({ text: t("spycraft.conflict.won", { name: sideName(conflict, winner) }), tone: "good" });
-		lines.push({ text: t(`spycraft.conflict.endings.${conflict.type}.${role}`) });
+		lines.push({ text: t(endingLineKey(conflict, role)) });
 	}
 	await postConflictCard(conflict, { title: t("spycraft.conflict.ended"), lines, sections: storySections(conflict, winner) });
 	// A chase that ends this round still ends it for a Prey who chose Long Gone through Bail Out! (p193).
@@ -141,19 +156,31 @@ export function storySections(conflict, winner) {
 	const sections = [{ heading: t("spycraft.conflict.record.story"), lines }];
 	const turning = turningAdvantages(history, winner);
 	if (turning.length) {
-		sections.push({ heading: t("spycraft.conflict.record.turned"), advantages: turning.map(({ key, count }) => advantageEntry(conflict.type, key, count)) });
+		// A pick taken in several rounds says how many, each round's on its own (F-046).
+		sections.push({
+			heading: t("spycraft.conflict.record.turned"),
+			advantages: turning.map(({ key, count, rounds }) => {
+				const entry = advantageEntry(conflict.type, key, count);
+				return rounds > 1 ? { ...entry, text: t("spycraft.conflict.record.inRounds", { text: entry.text, rounds }) } : entry;
+			})
+		});
 	}
 	return sections;
 }
 
 /**
- * One entry of a conflict's history as words: a round's Strategies, winner and Lead, or the GC's nudge.
+ * One entry of a conflict's history as words: a round's Strategies, winner and Lead, the GC's nudge, or an ending
+ * move's reset of the Lead.
  * @param {object} conflict
  * @param {object} entry
  * @returns {string}
  */
 export function recordLine(conflict, entry) {
 	if (entry.kind === "nudge") return t("spycraft.conflict.record.nudge", { round: entry.round, from: entry.from, to: entry.to });
+	// An ending move that set the Lead and played on: Keep tabs (p388; F-046).
+	if (entry.kind === "reset") {
+		return t("spycraft.conflict.record.reset", { round: entry.round, move: t(`spycraft.conflict.endingMoves.${entry.move}`), from: entry.from, to: entry.to });
+	}
 	const lead = entry.from === entry.to ? t("spycraft.conflict.record.leadStayed", { lead: entry.to }) : t("spycraft.conflict.record.leadMoved", { from: entry.from, to: entry.to });
 	if (entry.noContest || !entry.winner) return t("spycraft.conflict.record.noContest", { round: entry.round, lead });
 	const strategy = (side) => (entry.strategies?.[side] ? t(`spycraft.conflict.strategies.${entry.strategies[side]}`) : "—");

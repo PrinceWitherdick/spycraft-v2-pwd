@@ -29,7 +29,7 @@ export default Object.freeze({
 	possessions: ["SiG-Sauer P229, 9mm P", "Knife, survival (dagger)", "Lockpicking Kit", "Climbing Kit", "First Aid Kit", "Glock 26, 9mm P"],
 	vehicles: ["Car, compact", "Motorcycle, touring", "Car, sub-compact"],
 	commonItems: ["Go-bag", "Several passports", "Cash in four currencies", "Hooded jacket", "Cheap cell phone", "Pen", "Road map", "Wristwatch",
-		"Water bottle", "Change of clothes", "Duct tape", "Lighter", "Keys"],
+		"Water bottle", "Change of clothes", "Duct tape", "Lighter", "Keys", "Sunglasses", "Bandages", "Notebook"],
 	// The Soldier's and Brawler's W and S picks (p220–221).
 	missionKit: ["H&K MP5K, 9mm P", "Makarov PB, 9×18mm Makarov", "Tactical vest", "Corrections vest", "Medical gear, stimulant shot (×3)",
 		"Grapple gun, standard"]

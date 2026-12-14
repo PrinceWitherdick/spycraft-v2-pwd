@@ -8,10 +8,11 @@
 import { addStatus } from "../../module/actions/conditions.js";
 import { actionRefusal, takeAction } from "../../module/actions/combat-actions.js";
 import { postWrapUp } from "../../module/actions/wrap-up.js";
+import { restTeam } from "../../module/actions/rest.js";
 import { FluidInitiativeApp } from "../../module/apps/FluidInitiativeApp.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
-import { describe, expect, importFromPack, it, makeActor, stage, waitFor } from "./harness.js";
-import { PISTOL, SLOW, agentWithGear, attackFromSheet, cardElement, fight, flagOf, linked, makePlayer, newMessage, pause, tokensDrawn, viewScene, warnedBy, withSetting } from "./helpers.js";
+import { describe, dialogLog, expect, importFromPack, it, makeActor, stage, waitFor } from "./harness.js";
+import { PISTOL, SLOW, agentWithGear, attackFromSheet, cardElement, fight, fillNext, flagOf, linked, loc, makePlayer, newMessage, pause, tokensDrawn, viewScene, warnedBy, withSetting } from "./helpers.js";
 
 /** The agent and a Thug on a scene, the Thug hostile and targeted, in a started fight at counts 20 and 10. */
 async function startedFight() {
@@ -69,6 +70,20 @@ describe("m156-bookends", () => {
 		expect(element.querySelector("[data-wrap-up-action=rest]"), "Rest").toBeTruthy();
 		element.querySelector("[data-wrap-up-action=reload]").click();
 		await waitFor(() => agent.items.get(pistol.id).system.ammoState.loaded === pistol.system.ammoState.capacity, { message: "the pistol full" });
+	}, SLOW);
+
+	it("the wrap-up's Rest asks once for the team and moves the clock once (F-073)", async () => {
+		const first = await makeActor("agent", { name: "Smoke Rester A" });
+		const second = await makeActor("agent", { name: "Smoke Rester B" });
+		for (const actor of [first, second]) await actor.update(actor.system.healthUpdate("vitality", 1));
+		const asked = dialogLog.length;
+		const start = game.time.worldTime;
+		fillNext({ amount: 1, unit: "hour", advance: true });
+		await restTeam([first, second]);
+		expect(dialogLog.length - asked, "one question").toBe(1);
+		expect(dialogLog.at(-1).title).toBe(loc("spycraft.rest.teamTitle"));
+		await waitFor(() => game.time.worldTime === start + 3600, { message: "the clock on by 1 hour, once" });
+		await waitFor(() => first.system.vitality.value > 1 && second.system.vitality.value > 1, { message: "both healed" });
 	}, SLOW);
 
 	it("names a fire still burning, and posts nothing for a fight that never started", async () => {

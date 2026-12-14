@@ -5,13 +5,13 @@
  * A side with no characters is a flat GC side rolling d20 + its bonus, so a bonus of ±100 decides
  * who wins a round without leaning on the dice.
  */
-import { conflictAction, getConflict, helperRolls, readRoll } from "../../module/actions/conflict.js";
+import { conflictAction, getConflict, helperRolls, readRoll, rollForSide, sideModifiers, sideStrategies } from "../../module/actions/conflict.js";
 import { ConflictTracker } from "../../module/apps/ConflictTracker.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { CONFLICT_KEYS, publicityLimit } from "../../module/rules/conflicts.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, dialogLog, expect, it, makeActor, messagesSince, waitFor } from "./harness.js";
-import { cardWith, change, click, fill, loc, named, rendered, setSides, setting, SLOW } from "./helpers.js";
+import { cardWith, change, click, everyDie, fill, loc, named, rendered, setSides, setting, SLOW, withDice } from "./helpers.js";
 import { expectClean } from "./sheet-checks.js";
 
 const TRACKER_ID = `${SYSTEM_ID}-conflicts`;
@@ -440,6 +440,26 @@ describe("conflict", () => {
 		expectClean(shownCard, "the ending card");
 	}, SLOW);
 
+	it("the GC's Lead buttons at the goal end the conflict for that side (F-049)", async () => {
+		const agent = await makeActor("agent");
+		const npc = await makeActor("npc");
+		const conflict = await start("interrogation", side(npc), side(agent));
+		const app = await tracker(conflict.id);
+		await pickAndReveal(app, conflict.id, { a: "waitingGame", b: "waitingGame" });
+		await conflictAction("patch", { id: conflict.id, path: "lead", value: 1 });
+		await until(conflict.id, (entry) => entry.lead === 1, "the Lead at 1");
+		expect(getConflict(conflict.id).status, "1 is short of the goal").toBe("active");
+		const shown = await tracker(conflict.id);
+		await click(shown, "[data-action=lead][data-change='-1']");
+		const ended = await until(conflict.id, (entry) => entry.status === "ended", "the nudge to end it");
+		expect(ended.lead).toBe(0);
+		expect(ended.winner, "the Predator wins at 0 (p365)").toBe(ended.predator);
+		const card = await cardWith(loc("spycraft.conflict.leadDecides"));
+		expect(card.content).toContain(loc("spycraft.conflict.endings.interrogation.predator"));
+		const after = await tracker(conflict.id);
+		expect(after.element.querySelector("[data-action=nextRound]"), "no Next round once it's over").toBeNull();
+	}, SLOW);
+
 	it("the GM ends a conflict for nobody and deletes it", async () => {
 		const agent = await makeActor("agent");
 		const conflict = await start("seduction", side(agent), flat(0));
@@ -579,5 +599,33 @@ describe("conflict", () => {
 		expect((await conflictAction("reveal", { id: conflict.id }))?.warning).toBe("spycraft.conflict.useGroup");
 		await click(app, "[data-action=groupReveal]");
 		for (const pair of pairs) await until(pair.id, (entry) => entry.step === "roll", `${pair.name} to reveal`);
+	}, SLOW);
+
+	it("the roll dialog's read-out counts the conflict's Strategy and situation, as the card does (F-045)", async () => {
+		const agent = await makeActor("agent", { name: "F-045 runner" });
+		const conflict = await start("chase", side(agent), flat(0, "F-045 pursuers"));
+		// A Strategy with a modifier of its own that the side may take, and anything for the flat side.
+		const pick = sideStrategies(conflict, "a").find((entry) => entry.met !== false && entry.strategy.modifier);
+		expect(pick, "a Strategy with a modifier").toBeTruthy();
+		const other = sideStrategies(conflict, "b").find((entry) => entry.met !== false);
+		await conflictAction("pick", { id: conflict.id, side: "a", strategy: pick.strategy.key });
+		await conflictAction("pick", { id: conflict.id, side: "b", strategy: other.strategy.key });
+		await conflictAction("reveal", { id: conflict.id });
+		await waitFor(() => getConflict(conflict.id)?.step === "roll", { message: "the reveal" });
+		const { modifier } = sideModifiers(getConflict(conflict.id), "a");
+		expect(modifier, "the side's modifier").not.toBe(0);
+		let readout = null;
+		answerDialog((_dialog, element) => {
+			readout = {
+				formula: element.querySelector(".spycraft-check-dialog__formula").textContent,
+				breakdown: element.querySelector(".spycraft-check-dialog__breakdown").textContent
+			};
+		});
+		const card = await withDice(everyDie(10), () => rollForSide(getConflict(conflict.id), "a"));
+		const state = cardState(card);
+		expect(state.modifiers.some((entry) => entry.label === "conflict" && entry.value === modifier), JSON.stringify(state.modifiers)).toBe(true);
+		expect(readout.breakdown, readout.breakdown).toContain(loc("spycraft.check.modifiers.conflict"));
+		const [, sign, size] = readout.formula.match(/([+−]) (\d+)$/) ?? ["", "+", "0"];
+		expect((sign === "−" ? -1 : 1) * Number(size), `${readout.formula} against the card's ${state.bonus}`).toBe(state.bonus);
 	}, SLOW);
 });

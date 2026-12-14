@@ -82,7 +82,14 @@ export function pickRegion(data, { onMove = null } = {}) {
 			graphics.destroy();
 			resolve(result);
 		};
-		const onPointerMove = (event) => move(pointOf(event));
+		// The snapped centre changes once a grid square, not with every pointer event.
+		let last = null;
+		const onPointerMove = (event) => {
+			const position = pointOf(event);
+			if (position.x === last?.x && position.y === last?.y) return;
+			last = position;
+			move(position);
+		};
 		const onPointerDown = (event) => {
 			stop(event);
 			if (event.button === 2) return finish(null);

@@ -9,6 +9,7 @@ import { keyOptions, t } from "../i18n.js";
 import { cantGoOn } from "../rules/chase-fleet.js";
 import { ON_FOOT, OTHER_COMPUTER, UNLISTED, USING_NONE, firstDriver, firstVehicle, usingQuestions, withUsing } from "../rules/conflict-using.js";
 import { CHASE_DISTANCE } from "../rules/conflicts.js";
+import { hasQuality } from "../rules/gear-codes.js";
 
 /** Table 6.2's rows a vehicle with no sheet may be. */
 const VEHICLE_CLASSES = Object.freeze(Object.keys(CHASE_DISTANCE).filter((key) => key !== "foot"));
@@ -23,7 +24,11 @@ const nameOf = (uuid) => documentOf(uuid)?.name ?? "?";
  * @param {Actor} vehicle
  * @returns {{uuid: string, name: string, driver: string, occupants: string[]}}
  */
-const vehicleFacts = (vehicle) => ({ uuid: vehicle.uuid, name: vehicle.name, driver: vehicle.system.driver ?? "", occupants: vehicle.system.occupants ?? [] });
+const vehicleFacts = (vehicle) => ({
+	uuid: vehicle.uuid, name: vehicle.name, driver: vehicle.system.driver ?? "", occupants: vehicle.system.occupants ?? [],
+	// A drone (DRN, p291) is flown, not ridden (F-046).
+	drone: hasQuality(vehicle.system.qualityList ?? [], "DRN")
+});
 
 /**
  * A side's facts, for what there is to ask of it (usingQuestions).
@@ -101,7 +106,11 @@ function rowsFor(question, group, { vehicles, taken, organizations }) {
 			for (const vehicle of question.drivers) {
 				const first = firstDriver(vehicle, group.characters, busy);
 				busy.add(first);
-				row(`drivers.${group.vehicles.indexOf(vehicle)}`, people, first, t("spycraft.conflict.using.driverOf", { name: vehicle.name }));
+				// Someone off the side at its wheel stays a choice, after the side's own (F-044).
+				const outsider = vehicle.driver && !group.characters.some(({ uuid }) => uuid === vehicle.driver)
+					? [{ value: vehicle.driver, label: t("spycraft.conflict.using.offSide", { name: nameOf(vehicle.driver) }) }] : [];
+				const options = [...people.slice(0, -1), ...outsider, people.at(-1)];
+				row(`drivers.${group.vehicles.indexOf(vehicle)}`, options, first, t("spycraft.conflict.using.driverOf", { name: vehicle.name }));
 			}
 		} else if (ask === "computer") {
 			row("computer", [
@@ -146,9 +155,10 @@ function wireUsing(root, groups, vehicles, dialog) {
 		if (!select || !vehicle) return;
 		// Someone not on the side at its wheel: they may stay there, or hand it over.
 		if (vehicle.driver && !drives(group, vehicle)) {
-			const option = new Option(nameOf(vehicle.driver), vehicle.driver);
+			const option = new Option(t("spycraft.conflict.using.offSide", { name: nameOf(vehicle.driver) }), vehicle.driver);
 			option.dataset.outsider = "";
-			select.prepend(option);
+			// After the side's own, who come first (F-044); before "No one".
+			select.insertBefore(option, select.querySelector("option[value='']"));
 		}
 		select.value = firstDriver(vehicle, group.characters);
 	};

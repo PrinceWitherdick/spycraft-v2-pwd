@@ -119,6 +119,9 @@ describe("m128-briefings", () => {
 		const page = await makeBriefing({ style: "typewriter", stamps: ["topSecret", "urgent"] });
 		const record = await transmitBriefing(page);
 		expect(record?.page).toBe(page.uuid);
+		// Stamped with the time of day, not core's minutes into the session (F-068).
+		expect(Math.abs(record.at - Date.now()), "a stamp of today").toBeLessThan(60_000);
+		expect(new Date(record.at).getFullYear()).toBeGreaterThan(2020);
 		expect(page.testUserPermission(game.users.get(PLAYER_ID), "OBSERVER"), "shared with the player").toBe(true);
 		const seen = await playerViewer(record.id);
 		expect(seen.style).toBe("spycraft-briefing--typewriter");

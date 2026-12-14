@@ -7,6 +7,7 @@ import { rollAttack, weaponSlots } from "./attack.js";
 import { combatantOf } from "./initiative.js";
 import { actingActor, addHudControl } from "./scene.js";
 import { answererFor } from "../queries.js";
+import { deepEquals } from "../foundry-compat.js";
 
 /**
  * Your turn (M153): the turn panel opening itself as a combatant's turn starts, quick attacks from a hotbar macro or
@@ -43,7 +44,7 @@ export async function saveTurnPanel(changes) {
 	const before = turnPanelRecord();
 	const after = { ...before, ...changes };
 	if (changes.folds) after.folds = { ...before.folds, ...changes.folds };
-	if (foundry.utils.objectsEqual(before, after)) return;
+	if (deepEquals(before, after)) return;
 	await game.settings.set(SYSTEM_ID, TURN_PANEL_RECORD, after);
 }
 
@@ -138,8 +139,11 @@ function turnIsMine(combatant) {
  * up while it's open, never coming forward; the GC's one window follows the NPCs' turns. A player's every turn brings
  * a notice and a sound, whether the panel opens or not.
  * @param {Combat} combat
+ * @param {object} [options]
+ * @param {boolean} [options.joined=false] The page has just loaded during the turn (a reload, a late login; F-030): the
+ *   turn began before it, so it makes no sound.
  */
-async function onTurnChange(combat) {
+async function onTurnChange(combat, { joined = false } = {}) {
 	const combatant = combat?.combatant;
 	if (!combat?.started || !combatant) return;
 	const mine = turnIsMine(combatant);
@@ -155,8 +159,20 @@ async function onTurnChange(combat) {
 	} else if (step.action === "follow" && game.user.isGM) App.follow(combatant);
 	if (step.cue && !game.user.isGM) {
 		ui.notifications.info(t("spycraft.turnPanel.yourTurn", { name: combatant.name }));
-		if (safeSetting(TURN_PANEL_SOUND, true)) playNotice();
+		// A page that joins mid-turn gets the notice, not a sound for a turn that began before it.
+		if (!joined && safeSetting(TURN_PANEL_SOUND, true)) playNotice();
 	}
+}
+
+/**
+ * As the page loads: the turns under way, taken as if they had just started, so a page reloaded or logged into during
+ * the user's own turn opens the panel as the turn's start would have (F-030). The page's record starts empty, as it
+ * does on a load.
+ * @returns {Promise<void>}
+ */
+export async function takeTurnsUnderway() {
+	auto = { opened: [] };
+	for (const combat of game.combats.filter((entry) => entry.started && entry.combatant)) await onTurnChange(combat, { joined: true });
 }
 
 /* -------------------------------------------- */
@@ -286,6 +302,8 @@ export function registerTurn() {
 	// A fight's start is a turn change too: core's start update moves the round from 0 to 1, which fires
 	// combatTurnChange on every client.
 	Hooks.on("combatTurnChange", (combat) => onTurnChange(combat).catch((error) => console.error(error)));
+	// A page loaded during the user's own turn (a reload, a late login) missed its start, so it takes it now (F-030).
+	Hooks.once("ready", () => takeTurnsUnderway().catch((error) => console.error(error)));
 	// A fight that's over leaves the record.
 	Hooks.on("deleteCombat", (combat) => { auto = { opened: auto.opened.filter((id) => id !== combat.id) }; });
 }

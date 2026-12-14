@@ -18,6 +18,7 @@ import {
 	quickHack,
 	quickInterrogation,
 	quickManhunt,
+	quickChecks,
 	quickWinner
 } from "../../module/rules/conflict-endings.js";
 
@@ -152,5 +153,14 @@ describe("a vehicle defense system's obstacle (p283)", () => {
 		expect(defenseSystemCatches({ role: "prey", lead: 3, rating: 3 })).toBe(true);
 		expect(defenseSystemCatches({ role: "prey", lead: 4, rating: 3 })).toBe(false);
 		expect(defenseSystemCatches({ role: "predator", lead: 1, rating: 3 })).toBe(false);
+	});
+});
+
+describe("quickChecks (F-046)", () => {
+	it("reads a conflict's checks as a quick version's only when it has some and every one is quick", () => {
+		expect(quickChecks({ prompts: [{ kind: "quick" }, { kind: "quick" }] })).toBe(true);
+		expect(quickChecks({ prompts: [{ kind: "quick" }, { kind: "round" }] })).toBe(false);
+		expect(quickChecks({ prompts: [] })).toBe(false);
+		expect(quickChecks({})).toBe(false);
 	});
 });

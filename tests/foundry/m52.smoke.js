@@ -131,4 +131,45 @@ describe("m52", () => {
 		expect(owned(agent, "Machete").system.pick.source).toBe("request");
 		await waitFor(() => flagOf(game.messages.get(message.id), "pickItem")?.item, { message: "the card marked done" });
 	});
+
+	it("a limited upgrades rifle takes no optic but the ones it came with (LUG; F-063)", async () => {
+		const agent = await makeActor("agent");
+		const [rifle] = await giveItems(agent, "weapons", RIFLE);
+		await rifle.update({ "system.qualities": "LUG" });
+		const [scope] = await giveItems(agent, "upgrades", "Sight, telescopic (1.5×–4×)");
+		await scope.update({ "system.installedIn": rifle.id });
+		await waitFor(() => warningKeys(agent).includes("spycraft.warnings.upgradeLimited"), { message: "the optic refused" });
+		// One that came with the rifle (its UPG quality's) is its own.
+		await scope.update({ "system.includedWith": rifle.id });
+		await waitFor(() => !warningKeys(agent).includes("spycraft.warnings.upgradeLimited"), { message: "the rifle's own optic kept" });
+	});
+
+	it("a modular rifle is rebuilt into another configuration with a Modify check (MOD; F-063)", async () => {
+		const { runGearPlay } = await import("../../module/sheets/gear-play.js");
+		const { everyDie, withDice } = await import("./helpers.js");
+		const agent = await makeActor("agent");
+		const [scar] = await giveItems(agent, "weapons", "FN S.C.A.R.-L (Mk. 16), 5.56×45mm NATO, Standard");
+		// Choose the Sniper configuration, then the check's dialog.
+		answerDialog((_dialog, element) => {
+			const select = element.querySelector("select[name=choice]");
+			select.value = [...select.options].find((option) => option.textContent.trim() === "Sniper")?.value ?? select.value;
+		});
+		answerDialog(() => undefined);
+		const card = await withDice(everyDie(20), () => runGearPlay(scar, "reconfigure"));
+		expect(card, "the Modify check").toBeTruthy();
+		await waitFor(() => agent.items.get(scar.id)?.name.endsWith(", Sniper"), { message: "the rifle rebuilt" });
+		const rebuilt = agent.items.get(scar.id);
+		expect(rebuilt.system.range).toBe("125 ft.");
+		expect(rebuilt.system.carried, "still carried").toBe(true);
+	});
+
+	it("a weapon with non-standard proficiencies is handled as the category it names (NSP; F-063)", async () => {
+		const { basicsFor } = await import("../../module/actions/attack/weapons.js");
+		const agent = await makeActor("agent", { system: { proficiencies: ["rifle"] } });
+		const [saw] = await giveItems(agent, "weapons", "H&K XM8 Lightweight Modular Carbine, 5.56×45mm NATO, SAW");
+		// Its NSP (tactical): a rifleman lacks Tactical, so it's untrained at a machine gun's −8.
+		expect(basicsFor(agent, saw)).toMatchObject({ proficiency: "tactical", trained: false, penalty: -8 });
+		await agent.update({ "system.proficiencies": ["rifle", "tactical"] });
+		expect(basicsFor(agent, agent.items.get(saw.id)).trained, "trained with Tactical").toBe(true);
+	});
 });

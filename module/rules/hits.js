@@ -818,8 +818,10 @@ export async function planStandardHit(target, hit, { roll }) {
 		const result = await roll(`1d20 + ${target.damageSave ?? 0}`);
 		const saved = standardDamageOutcome({ failures: failedSaves({ dc, result, blast }), criticalDice, tough: target.tough ?? 0, toughUsed, type });
 		toughUsed = saved.toughUsed;
-		plan.lines.push(message("spycraft.damage.damageSaveLine", {
-			amount: added, total: sceneDamage, result, dc, failures: saved.failures, absorbed: saved.absorbed
+		// A critical's dice fail saves whatever the roll (p334), so the line says how many it took (F-042).
+		const critical = Math.max(0, criticalDice);
+		plan.lines.push(message(critical ? "spycraft.damage.damageSaveCriticalLine" : "spycraft.damage.damageSaveLine", {
+			amount: added, total: sceneDamage, result, dc, failures: saved.failures, absorbed: saved.absorbed, critical
 		}));
 		// How well a lethal save was made, for a contaminated weapon's exposure (p337; M117): the closest margin.
 		if (!saved.failures && type === "lethal") plan.savedBy = Math.min(plan.savedBy ?? Infinity, result - dc);
@@ -877,14 +879,19 @@ export async function planStandardHit(target, hit, { roll }) {
 			const damage = kind.track === "stress" ? scaleStress(target, reduction.amount) : reduction.amount;
 			// A construct ignores subdual, so bruising too (p449).
 			const bruise = target.construct || bruiseSpared(target.bruiseSpared, hit, type) ? 0 : reduction.bruise;
-			const added = damage + bruise + stress;
+			const added = damage + bruise;
 			const criticalDice = index === 0 ? hit.criticalDice ?? 0 : 0;
 			// When DR stops it all, the injury is bruising's subdual, which knocks out rather than kills (p334).
 			const injuryType = !damage && bruise ? "subdual" : type;
 			// A Damage save follows only damage that gets through: one resisted to 0 drops the critical that came with it
 			// (p333, p335; M149).
 			if (added > 0) await damageSave(added, injuryType, { criticalDice, blast: hit.blast });
-			else plan.lines.push(message("spycraft.damage.noEffect", { raw: amount }));
+			else if (!stress) plan.lines.push(message("spycraft.damage.noEffect", { raw: amount }));
+			// The stress that comes with it is a damage total of its own, saved against after the hit's own save (p335:
+			// "each damage total and its effects are applied separately"; p336, a standard character takes it each time
+			// they save against the type; p341, a sneak attack's): it lingers with the rest, and failing knocks out
+			// (p334). Folded into the hit's save, it raised that DC and killed (F-033).
+			if (stress > 0 && !finished()) await damageSave(stress, "stress");
 			if (!reduction.negated) for (const request of qualitySaves(qualities, amount, false, hit.takedownDcBonus ?? 0)) await settle(request);
 			if (type === "explosive" && amount > BLAST_TAKEDOWN) await settle(takedownSave(amount));
 		}

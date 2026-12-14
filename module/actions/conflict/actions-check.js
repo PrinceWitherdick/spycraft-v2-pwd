@@ -32,7 +32,7 @@ import {
 import { helperRolls, readRoll, syncHelp } from "./rolls.js";
 import { durationLabel, postBegins, postConflictCard, postRoundCard, save, saveAndBegin, sideName } from "./run.js";
 import { leadFollows } from "../../rules/conflict-start.js";
-import { conflictBarred } from "./changes.js";
+import { barredRefusal } from "./changes.js";
 import { leadEnding, markEnded, postEnding } from "./endings.js";
 import { buildPairs, conflictEffects, refreshSide, suggestedLead } from "./setup.js";
 import { recordCash } from "../cash.js";
@@ -42,6 +42,8 @@ import { conflictKind, registerConflictKind } from "./kinds.js";
 import { settleCards } from "./actions-cards.js";
 import { noteLeftover } from "./undo-notes.js";
 import { roundRecord, withNudge, withRecord } from "../../rules/conflict-record.js";
+import { SIDE_PICK_QUERY } from "./constants.js";
+import { queryUser } from "../../queries.js";
 
 /**
  * The role whose capital-scale vehicle loses this chase round's opposed Maneuver check outright (p294; M146): both
@@ -223,6 +225,22 @@ registerConflictKind("interrogation", {
 	}
 });
 
+/**
+ * Tell the side's other players which Strategy a teammate picked, so they can agree on it in the window (F-055). The
+ * world only records that the side picked; each of them keeps the card on their own client, as the picker does. Not
+ * awaited: a player away doesn't hold up the pick.
+ * @param {object} conflict
+ * @param {string} side
+ * @param {{strategy: string, pick: string, by: User}} picked
+ */
+function shareSidePick(conflict, side, { strategy, pick, by }) {
+	const data = { id: conflict.id, round: conflict.round, side, strategy, pick };
+	for (const user of game.users) {
+		if (user.isGM || !user.active || user === by || !controlsSide(conflict, side, user)) continue;
+		queryUser(user, SIDE_PICK_QUERY, data, { timeout: 30_000 }).catch((error) => console.warn(error));
+	}
+}
+
 Object.assign(HANDLERS, {
 	create: {
 		gm: true,
@@ -231,7 +249,8 @@ Object.assign(HANDLERS, {
 			if (!CONFLICT_TYPES[data.type]) return null;
 			const pairs = buildPairs(data);
 			// A Prey who held out bars the Predator from trying again this mission; the GC can lift it in the Intel window.
-			if (pairs.some(conflictBarred)) return { warning: "spycraft.conflict.barred" };
+			const refused = barredRefusal(...pairs);
+			if (refused) return refused;
 			for (const conflict of pairs) await save(conflict);
 			// A conflict from the dialog posts its "begins" card with its first reveal, its setup settled (M161 item 2).
 			for (const conflict of pairs) if (conflict.announced !== false) await postBegins(conflict);
@@ -269,7 +288,12 @@ Object.assign(HANDLERS, {
 			// Before anyone has rolled, the first round's length follows the setup.
 			if (conflict.step === "choose" || conflict.step === "paused") conflict.duration = conflictRoundLength(conflict);
 			if (following && path !== "lead" && path !== "name" && path !== "note") conflict.lead = suggestedLead(conflict).lead;
+			// A Lead the GC moves to 0 or 10 once the conflict is under way ends it there, as a round's would (p365); before
+			// the first reveal, the reveal ends it.
+			const ending = path === "lead" && conflict.startLead != null && conflict.status === "active" ? leadEnding(conflict) : null;
+			if (ending) markEnded(conflict, ending.winner);
 			await save(conflict);
+			if (ending) await postEnding(conflict, ending);
 			return null;
 		}
 	},
@@ -301,6 +325,7 @@ Object.assign(HANDLERS, {
 			// Who picked, for a side several players play (M160 item 6); never which card.
 			conflict.pickedBy = { ...(conflict.pickedBy ?? {}), [side]: user.id };
 			await save(conflict);
+			shareSidePick(conflict, side, { strategy, pick, by: user });
 			return { picked: pick };
 		}
 	},

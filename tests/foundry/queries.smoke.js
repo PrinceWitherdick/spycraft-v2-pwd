@@ -10,13 +10,15 @@
 import { placeArea } from "../../module/actions/area.js";
 import { rollAttack } from "../../module/actions/attack.js";
 import { refreshCombatant } from "../../module/actions/combat-actions.js";
-import { conflictAction, getConflict, readRoll } from "../../module/actions/conflict.js";
+import { addStatus } from "../../module/actions/conditions.js";
+import { startGrapple } from "../../module/actions/grapple.js";
+import { conflictAction, getConflict, readRoll, undoFor } from "../../module/actions/conflict.js";
 import { ConflictTracker } from "../../module/apps/ConflictTracker.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { postRequestCard } from "../../module/chat/request-card.js";
 import { cardOutcome } from "../../module/rules/check-card.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
-import { answerDialog, describe, dialogLog, expect, importFromPack, it, makeActor, messagesSince, stage, waitFor } from "./harness.js";
+import { answerDialog, describe, dialogLog, expect, giveItems, importFromPack, it, makeActor, messagesSince, stage, waitFor } from "./harness.js";
 import {
 	agentWithGear, clickCard, everyDie, fight, fillNext, flagOf, loc, newMessage, pause, PISTOL, RIFLE, setSetting, setting, SLOW, tokenOf, viewScene,
 	withDice
@@ -364,6 +366,113 @@ describe("queries", () => {
 		expect(after.applied?.choices).toEqual({ lead: earned });
 		// Lead taken n times moves 1, and 1 more for every 2 beyond the first (p369), within 0–10.
 		expect(after.lead, "the Predator drives the Lead down").toBe(Math.max(0, resolved.lead - (1 + Math.floor((earned - 1) / 2))));
+		// The player's step is one the GC can take back (F-053).
+		expect(undoFor(id).refusal, "the GC's Undo after the player's Advantages").toBe("");
+	});
+
+	// F-054: on a side two players share, the leader's player rolls its check; the other helps or sits out (p93).
+	playerTest("a teammate on the side has no Roll for the leader's check (F-054)", async () => {
+		const helper = await playerAgent();
+		// The leader is the GC's here, standing for another player's agent.
+		const leader = await makeActor("agent", { name: "Smoke leader" });
+		const answer = await game.system.api.startConflict({
+			type: "interrogation", name: "Smoke shared side", sides: { a: { actors: [leader.uuid, helper.uuid] }, b: { actors: [], bonus: 0, label: "Smoke suspect" } }
+		});
+		const id = answer.id;
+		const until = (predicate, message) => waitFor(() => {
+			const conflict = getConflict(id);
+			return conflict && predicate(conflict) ? conflict : null;
+		}, { message });
+		expect(getConflict(id).sides.a.roller, "the leader rolls for the side").toBe(leader.uuid);
+		for (const side of ["a", "b"]) await conflictAction("pick", { id, side, strategy: "waitingGame" });
+		await until((conflict) => conflict.picked.a && conflict.picked.b, "both picks");
+		await conflictAction("reveal", { id });
+		await until((conflict) => conflict.step === "roll", "the reveal");
+		const tracker = `#${TRACKER_ID}`;
+		await waitFor(() => playerHas(`${tracker} .spycraft-conflict__rail`), { message: "the player's tracker" });
+		await pause(300);
+		expect(await playerHas(`${tracker} [data-action=roll][data-side=a]`), "no Roll for the leader's check on the teammate's page").toBe(false);
+		// Pressed anyway (an old window, a macro), it's refused and rolls nothing.
+		const before = game.messages.size;
+		const refused = await asPlayer(async ({ id: conflictId }) => {
+			const { getConflict: read, rollForSide: roll } = await import(`/systems/${game.system.id}/module/actions/conflict.js`);
+			await roll(read(conflictId), "a");
+			return window.smokeQueries?.warnings?.at(-1) ?? "";
+		}, { id });
+		await pause(500);
+		expect(game.messages.size, "no card rolled").toBe(before);
+		expect(readRoll(getConflict(id), "a"), "no roll for the side").toBeFalsy();
+		expect(refused).toBe(loc("spycraft.conflict.notYourLeader", { name: leader.name }));
+		await conflictAction("delete", { id });
+	});
+
+	// F-055: players on one side see the card a teammate picked, by name, and are asked before picking over it. The GC
+	// stands in for the teammate here: the suite has one player.
+	playerTest("a side's players see the teammate's pick and are asked before changing it (F-055)", async () => {
+		const agent = await playerAgent();
+		const partner = await makeActor("agent", { name: "Smoke partner" });
+		const answer = await game.system.api.startConflict({
+			type: "interrogation", name: "Smoke agreed pick", sides: { a: { actors: [partner.uuid, agent.uuid] }, b: { actors: [], bonus: 0, label: "Smoke suspect" } }
+		});
+		const id = answer.id;
+		const tracker = `#${TRACKER_ID}`;
+		await waitFor(() => playerHas(`${tracker} [data-action=pick][data-side=a][data-strategy=goad]`), { message: "the player's hand" });
+		await conflictAction("pick", { id, side: "a", strategy: "waitingGame" });
+		const picked = `${tracker} .spycraft-strategy-card--picked[data-strategy=waitingGame]`;
+		await waitFor(() => playerHas(picked), { message: "the teammate's pick on the player's page" });
+		const ribbon = await asPlayer((css) => document.querySelector(`${css} .spycraft-strategy-card__ribbon`)?.textContent.trim() ?? "", picked);
+		expect(ribbon, "whose pick it is").toBe(loc("spycraft.conflict.table.pickedBy", { user: game.user.name }));
+
+		// The player picks Goad over it, and is asked first.
+		await playerAnswers({ action: "yes" });
+		await playerClick(`${tracker} [data-action=pick][data-side=a][data-strategy=goad]`);
+		await waitFor(() => (setting("conflictPicks")[id]?.a?.strategy === "goad" ? true : null), { message: "the player's pick on the GC's client" });
+		const { dialogs } = await playerLog();
+		expect(dialogs.at(-1)?.title, "asked before changing it").toBe(loc("spycraft.conflict.table.replacePickTitle"));
+		expect(getConflict(id).pickedBy.a).toBe(PLAYER_ID);
+		await conflictAction("delete", { id });
+	});
+
+	// F-053: a player's Stress Advantages leave the GC an Undo, as their Lead Advantages do.
+	playerTest("the GC can undo a player's Stress Advantages (F-053)", async () => {
+		await setSetting("conflictAutoAdvance", false);
+		const agent = await playerAgent();
+		const prisoner = await makeActor("npc", { name: "Smoke prisoner" });
+		const answer = await game.system.api.startConflict({
+			type: "interrogation", name: "Smoke stress undo", sides: { a: { actors: [agent.uuid] }, b: { actors: [prisoner.uuid] } }
+		});
+		const id = answer.id;
+		const until = (predicate, message) => waitFor(() => {
+			const conflict = getConflict(id);
+			return conflict && predicate(conflict) ? conflict : null;
+		}, { message });
+		for (const side of ["a", "b"]) await conflictAction("pick", { id, side, strategy: "waitingGame" });
+		await until((conflict) => conflict.picked.a && conflict.picked.b, "both picks");
+		await conflictAction("reveal", { id });
+		await until((conflict) => conflict.step === "roll", "the reveal");
+		const all = foundry.utils.deepClone(setting("conflicts"));
+		all[id] = { ...all[id], step: "advantages", outcome: { winner: "a", margin: 4, advantages: 2, shift: 0, ruined: [] } };
+		await setSetting("conflicts", all);
+		await until((conflict) => conflict.step === "advantages", "the Advantages step");
+		const before = prisoner.system.stress ?? 0;
+		// The player applies them from their own client, as Riley did.
+		await asPlayer(async ({ id: conflictId }) => {
+			const { conflictAction: act } = await import(`/systems/${game.system.id}/module/actions/conflict.js`);
+			await act("advantages", { id: conflictId, choices: { stress: 2 } });
+			return true;
+		}, { id });
+		await until((conflict) => conflict.step !== "advantages", "the player's Advantages");
+		await waitFor(() => (prisoner.system.stress ?? 0) > before || prisoner.statuses.size, { message: "the stress on the prisoner" });
+		await waitFor(() => undoFor(id).refusal === "" || null, { message: "the GC's Undo" });
+		const app = await (async () => {
+			await ConflictTracker.show(id);
+			return waitFor(() => {
+				const open = foundry.applications.instances.get(TRACKER_ID);
+				return open?.rendered && open.selected === id && open.element?.querySelector("[data-action=undo]") ? open : null;
+			}, { message: "the board's Undo" });
+		})();
+		expect(app.element.querySelector("[data-action=undo]")).toBeTruthy();
+		await conflictAction("delete", { id });
 	});
 
 	playerTest("the player boosts a check the GM rolled for their agent, and one of their own", async () => {
@@ -511,6 +620,14 @@ describe("queries", () => {
 		await told(ownLine, "the player told of their new count");
 		const whisper = await waitFor(() => messagesSince(before).find((message) => message.content.includes(ownLine)), { message: "the player's whisper" });
 		expect(whisper.whisper, "whispered to the player").toEqual([PLAYER_ID]);
+		// The GM's chat leaves it out, since the summary says it already (F-043); the player's shows it.
+		await waitFor(() => ui.chat.element?.querySelector(`[data-message-id="${whisper.id}"]`), { message: "the whisper drawn in the GM's chat" });
+		expect(ui.chat.element.querySelector(`[data-message-id="${whisper.id}"]`).hidden, "hidden from the GM").toBe(true);
+		const shown = await asPlayer((id) => {
+			const row = ui.chat.element?.querySelector(`[data-message-id="${id}"]`);
+			return row ? !row.hidden : null;
+		}, whisper.id);
+		expect(shown, "shown to the player").toBe(true);
 		await waitFor(() => asPlayer((id) => game.combats.get(id).round, combat.id).then((round) => round === 2), { message: "the player's copy in round 2" });
 	});
 
@@ -612,6 +729,39 @@ describe("queries", () => {
 		await waitFor(() => playerSees(contest.uuid, `flags.${SYSTEM_ID}.contest.over`), { message: "the player's copy to show it over" });
 	});
 
+	playerTest("the winner's player chooses their grapple benefit on their own page (p359–360; F-032)", async () => {
+		const { npc, agentToken, npcToken } = await battlefield("Thug");
+		const contestOf = async () => {
+			const count = game.messages.size;
+			await startGrapple(agentToken.actor, { target: { token: npcToken, actor: npc }, weapon: null, distance: 5 });
+			return newMessage(count, (message) => flagOf(message, "contest")?.kind === "grapple", "the grapple card");
+		};
+		const rollSide = (contest, side, face) => withDice(everyDie(face), async () => {
+			const count = game.messages.size;
+			await clickCard(contest, `[data-contest-action=roll][data-side=${side}]`);
+			await newMessage(count, (message) => cardState(message)?.contest?.message === contest.id && cardState(message).contest.side === side, `side ${side}'s check`);
+		});
+		stage("the hold");
+		const start = await contestOf();
+		await rollSide(start, "a", 20);
+		await rollSide(start, "b", 1);
+		await clickCard(start, "[data-contest-action=resolve]");
+		await waitFor(() => npc.statuses.has("held"), { message: "the hold" });
+		stage("the benefit");
+		const contest = await contestOf();
+		expect(flagOf(contest, "contest").phase).toBe("hold");
+		await rollSide(contest, "a", 20);
+		await rollSide(contest, "b", 1);
+		await playerAnswers({ values: { choice: "pin" } });
+		const asked = dialogLog.length;
+		await clickCard(contest, "[data-contest-action=resolve]");
+		await waitFor(() => npc.statuses.has("pinned"), { message: "pinned, as the player chose" });
+		const { dialogs } = await playerLog();
+		const benefit = (name) => loc("spycraft.grapple.chooseBenefit", { name, count: 1, of: 1 });
+		expect(dialogs.some((entry) => [agentToken.name, agentToken.actor.name].map(benefit).includes(entry.title)), JSON.stringify(dialogs)).toBe(true);
+		expect(dialogLog.slice(asked).some((entry) => [agentToken.name, agentToken.actor.name].map(benefit).includes(entry.title)), "nothing asked on the GC's page").toBe(false);
+	});
+
 	playerTest("the GM's attack offers the player a stand off, which they take, then surrender from the card", async () => {
 		const { agent, npc, agentToken } = await battlefield("Hitman");
 		agentToken.setTarget(true, { releaseOthers: true });
@@ -695,6 +845,33 @@ describe("queries", () => {
 		expect((await playerLog()).dialogs[0]?.answered, "the player declined").toBe("no");
 		expect(agent.system.actionDice.value, "no die spent").toBe(6);
 		expect(messagesSince(before).some((message) => flagOf(message, "contest")), "no stand off").toBe(false);
+	});
+
+	playerTest("an unconscious agent's player isn't asked for a stand off, and the attack goes straight on (p340, p363; F-034)", async () => {
+		const { agent, npc, agentToken } = await battlefield("Hitman");
+		await addStatus(agent, "unconscious");
+		await waitFor(() => agent.system.conditionEffects?.noActions, { message: "unable to act" });
+		agentToken.setTarget(true, { releaseOthers: true });
+		const before = game.messages.size;
+		fillNext({});
+		const result = await rollAttack(npc, { weapon: null });
+		expect(cardState(result)?.attack, "the attack card").toBeTruthy();
+		expect((await playerLog()).dialogs, "nothing asked of the player").toEqual([]);
+		expect(messagesSince(before).some((message) => flagOf(message, "contest")), "no stand off").toBe(false);
+	});
+
+	playerTest("the player's attack past the weapon's maximum range is refused (p347; F-039)", async () => {
+		const { agent, npcToken } = await battlefield("Thug");
+		const [knife] = await giveItems(agent, "weapons", "Knife, throwing");
+		// 15 ft. × 4: 60 ft. at most. The Thug stands 75 ft. off.
+		await npcToken.document.update({ x: 2000 });
+		await waitFor(() => asPlayer((id) => canvas.tokens.get(id)?.document.x === 2000, npcToken.id), { message: "the player's canvas to see the move" });
+		expect(await playerTargets(npcToken)).toBe(1);
+		const before = game.messages.size;
+		const posted = await playerAttack(agent, knife);
+		expect(posted, "nothing rolled").toBe(null);
+		expect(messagesSince(before).some((message) => cardState(message)?.attack), "no attack card").toBe(false);
+		expect((await playerLog()).warnings, "told why").toContain(loc("spycraft.attack.outOfRange"));
 	});
 
 	playerTest("the player's Cover Fire makes the NPC save, and the GM applies suppressed", async () => {
@@ -879,7 +1056,7 @@ describe("queries", () => {
 		const agent = await playerAgent();
 		await playerDice(15);
 		// The pop-up's Roll, then the check dialog's.
-		await playerAnswers({ action: "yes" }, {});
+		await playerAnswers({ action: "roll0" }, {});
 		const before = game.messages.size;
 		const request = await postRequestCard({
 			kind: "skill", skill: "athletics", check: null, attribute: "str", dc: 10, hideDc: false, threat: 1, error: 0, modifier: 0,
@@ -889,15 +1066,33 @@ describe("queries", () => {
 		expect(roll.author.id, "rolled on the player's page").toBe(PLAYER_ID);
 		expect(cardState(roll).dc).toBe(10);
 		expect(cardState(roll).threat, "the GC's threat range").toBe(19);
-		expect((await playerLog()).dialogs[0]?.answered, "the player took the pop-up's Roll").toBe("yes");
+		expect((await playerLog()).dialogs[0]?.answered, "the player took the pop-up's Roll").toBe("roll0");
 		await waitFor(() => flagOf(game.messages.get(request.id), "rollRequest").rolled?.includes(agent.uuid), { message: "the request to record the roll" });
 		await waitFor(async () => !(await playerHas(card(request, "[data-request-action=roll]"))), { message: "the player's button to go" });
+	});
+
+	playerTest("a player with two agents in a request gets one pop-up, which asks again for the agent left (F-072)", async () => {
+		const first = await playerAgent();
+		const second = await playerAgent();
+		await playerDice(15);
+		// The pop-up's first Roll, its check dialog, then the pop-up again for the second agent alone: Later.
+		await playerAnswers({ action: "roll0" }, {}, { action: "later" });
+		const before = game.messages.size;
+		const request = await postRequestCard({
+			kind: "skill", skill: "athletics", check: null, attribute: "str", dc: 10, hideDc: false, threat: 0, error: 0, modifier: 0,
+			mode: "", participants: [{ actor: first.uuid, name: first.name }, { actor: second.uuid, name: second.name }]
+		});
+		await newMessage(before, (message) => cardState(message)?.rollRequest?.message === request.id, "the first agent's roll");
+		await waitFor(async () => (await playerLog()).dialogs.length >= 3, { message: "the pop-up asking again" });
+		const popups = (await playerLog()).dialogs.filter((entry) => entry.title === loc("spycraft.rollRequest.cardTitle"));
+		expect(popups.map((entry) => entry.answered), "one pop-up, then one for the agent left").toEqual(["roll0", "later"]);
+		expect(messagesSince(before).filter((message) => cardState(message)?.rollRequest).length, "one roll made").toBe(1);
 	});
 
 	playerTest("the player puts the pop-up off and rolls from the card, which offers only their own agent", async () => {
 		const agent = await playerAgent();
 		const gcAgent = await makeActor("agent", { name: "Smoke GC's agent" });
-		await playerAnswers({ action: "no" });
+		await playerAnswers({ action: "later" });
 		const before = game.messages.size;
 		const request = await postRequestCard({
 			kind: "save", save: "will", dc: 12, hideDc: true, threat: 0, error: 0, modifier: 0,
@@ -905,7 +1100,7 @@ describe("queries", () => {
 			participants: [{ actor: agent.uuid, name: agent.name }, { actor: gcAgent.uuid, name: gcAgent.name }]
 		});
 		await waitFor(async () => (await playerLog()).dialogs[0]?.answered, { message: "the pop-up on the player's page" });
-		expect((await playerLog()).dialogs[0].answered, "the player chose Later").toBe("no");
+		expect((await playerLog()).dialogs[0].answered, "the player chose Later").toBe("later");
 		expect(messagesSince(before).some((message) => cardState(message)?.rollRequest), "no roll yet").toBe(false);
 		expect(await playerHas(card(request, `[data-request-action=roll][data-actor="${gcAgent.uuid}"]`)), "a button for the GC's agent").toBe(false);
 		await playerClick(card(request, `[data-request-action=roll][data-actor="${agent.uuid}"]`));

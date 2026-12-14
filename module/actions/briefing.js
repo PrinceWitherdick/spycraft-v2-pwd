@@ -1,6 +1,6 @@
 import { bootOps } from "../apps/ops/motion.js";
 import { compareText, t, warn } from "../i18n.js";
-import { serialQueue } from "../queries.js";
+import { queryUser, serialQueue } from "../queries.js";
 import { BRIEFING_STYLES, REDACT_PATTERN, briefingStyle, redactable, redactionFiller } from "../rules/briefing.js";
 import { RECEIPT_STAGES, addReceipt, addSending, markShown, normalizeIntelFiles, pruneFiles, receiptTally } from "../rules/intel-files.js";
 import { missedTransmission, sentTo, transmissionsFor } from "../rules/intel-phase.js";
@@ -9,7 +9,7 @@ import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { isStoreEntry } from "../world-store.js";
 import { currentBoard, recordTransmission } from "./intel-phase.js";
 import { spycraftDialog } from "../dialogs.js";
-import { askerData } from "../foundry-compat.js";
+import { wallClock } from "../wall-clock.js";
 
 /**
  * Briefings (M128): the GC writes the mission's briefing as a journal page of the "briefing" type
@@ -208,7 +208,7 @@ export function changeIntelFiles(change) {
  */
 export function setBriefingShown(page, on) {
 	if (!game.user.isGM || !isBriefing(page)) return Promise.resolve();
-	return changeIntelFiles((state) => markShown(state, page.uuid, on, { at: game.time.serverTime, mission: getSetting(SETTINGS.missionCount) ?? 1 }));
+	return changeIntelFiles((state) => markShown(state, page.uuid, on, { at: wallClock(), mission: getSetting(SETTINGS.missionCount) ?? 1 }));
 }
 
 /**
@@ -223,7 +223,7 @@ async function answerReceipts(data, { user }) {
 	const receipts = data.receipts.filter((entry) => entry?.id && RECEIPT_STAGES.includes(entry.stage));
 	// A transmission the files don't know (one from before they were kept, or sent to others) has nowhere to go.
 	if (receipts.length) {
-		await changeIntelFiles((state) => receipts.reduce((files, { id, stage }) => addReceipt(files, String(id), user.id, stage, game.time.serverTime), state));
+		await changeIntelFiles((state) => receipts.reduce((files, { id, stage }) => addReceipt(files, String(id), user.id, stage, wallClock()), state));
 	}
 	return { done: true };
 }
@@ -240,7 +240,7 @@ async function deliverReceipts(receipts) {
 	const gm = game.users.activeGM;
 	if (!gm) return false;
 	try {
-		const answer = await gm.query(BRIEFING_RECEIPT_QUERY, askerData({ receipts }), { timeout: RECEIPT_TIMEOUT });
+		const answer = await queryUser(gm, BRIEFING_RECEIPT_QUERY, { receipts }, { timeout: RECEIPT_TIMEOUT });
 		return Boolean(answer?.done);
 	} catch {
 		return false;
@@ -351,7 +351,7 @@ export async function transmitBriefing(page, { to = [], reader = "", style, quie
 		style: briefingStyle(style ?? page.system.style),
 		to: audience,
 		reader: reader || "",
-		at: game.time.serverTime,
+		at: wallClock(),
 		by: game.user.id,
 		quiet: Boolean(quiet)
 	};
@@ -514,7 +514,7 @@ async function onBoardChange() {
 export async function openMissedBriefing() {
 	const board = currentBoard();
 	for (const record of board.transmissions) known.add(record.id);
-	const missed = missedTransmission(board, game.user.id, game.user.isGM, seenHere(), game.time.serverTime);
+	const missed = missedTransmission(board, game.user.id, game.user.isGM, seenHere(), wallClock());
 	return missed ? playTransmission(missed, { animate: false }) : null;
 }
 

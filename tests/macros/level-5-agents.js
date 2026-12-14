@@ -55,14 +55,16 @@ const [
 	{ boostedFacts },
 	{ BRIEFING_TYPE, changeIntelFiles, setBriefingShown, transmitBriefing }, { addReceipt }, { bundleEntryFor, changeBoard },
 	{ addNpc, saveMission }, { emptyMission }, { normalizeEntry }, { normalizeLocation }, { SETTINGS, getSetting },
-	{ weaponKind }, { EFFECT_KINDS, EFFECT_ROWS }
+	{ weaponKind }, { EFFECT_KINDS, EFFECT_ROWS },
+	{ classPickInput, heldPickGroups, openAbilityPicks, picksFromForm }, { focusLimitMatches }, { namedFeatOption }
 ] = await Promise.all([
 	load("config.js"), load("rules/core-tables.js"), load("actions/campaign.js"), load("rules/grants.js"),
 	load("sheets/grant-labels.js"), load("rules/creation.js"), load("rules/prerequisites.js"), load("rules/gear.js"),
 	load("rules/weapons.js"), load("rules/organizations.js"), load("rules/feat-picks.js"),
 	load("actions/briefing.js"), load("rules/intel-files.js"), load("actions/intel-phase.js"),
 	load("actions/mission.js"), load("rules/mission.js"), load("rules/intel-phase.js"), load("rules/locator.js"), load("settings.js"),
-	load("rules/animation-preset.js"), load("rules/effect-catalogue.js")
+	load("rules/animation-preset.js"), load("rules/effect-catalogue.js"),
+	load("rules/ability-picks.js"), load("rules/grants.js"), load("rules/agent.js")
 ]);
 
 /** Marks the actors a run makes, so the next run can replace them. */
@@ -334,9 +336,53 @@ async function takeFeat(actor, feat, choiceTree = "") {
 	await actor.createEmbeddedDocuments("Item", [data]);
 }
 
-/** The Specialty's feats first, then free choices until the allowance is used (p22–28, p29). */
+/**
+ * Every class ability choice still open (Fight On, Crash Course, Versatility, Networks…; M209), made at random, in
+ * each class held, as the class sheet's form saves them, so the sheet doesn't ask for them (F-018). A choice may open
+ * another (a cross-class pick's own options), so it goes round until none is left.
+ */
+async function choosePicks(actor) {
+	for (let pass = 0; pass < 4; pass++) {
+		let changed = false;
+		for (const cls of actor.system.classes ?? []) {
+			if (!(cls.level > 0) || cls.lapsed) continue;
+			const item = actor.items.get(cls.id);
+			const { abilities, rows, classSkills } = item.system;
+			const picks = item.system._source.picks ?? [];
+			const input = classPickInput({ abilities, rows, classSkills, picks }, cls.level, actor.system.proficiencies ?? null);
+			if (!openAbilityPicks(heldPickGroups(input, cls.abilities.map((ability) => ability.key))).open) continue;
+			// Every slot of the class, as its form holds them, the empty ones filled.
+			const fill = (slots) => {
+				const chosen = new Set(slots.map((slot) => slot.selected).filter(Boolean));
+				return Object.fromEntries(slots.map((slot) => {
+					if (slot.selected) return [slot.slot, slot.selected];
+					const value = pick(slot.options.map((option) => option.value).filter((option) => !chosen.has(option))) ?? "";
+					if (value) chosen.add(value);
+					return [slot.slot, value];
+				}));
+			};
+			const values = { abilityPicks: {}, crossPicks: {}, optionPicks: {}, ownPicks: {} };
+			for (const group of heldPickGroups(input)) {
+				values.abilityPicks[group.index] = fill(group.picks);
+				for (const cross of group.crossPicks) values.crossPicks[cross.crossIndex] = fill(cross.picks);
+				for (const option of group.optionPicks) (values.optionPicks[group.index] ??= {})[option.optionKey] = fill(option.picks);
+				if (group.ownPicks.length) values.ownPicks[group.index] = fill(group.ownPicks);
+			}
+			const next = picksFromForm(abilities, values);
+			if (JSON.stringify(next) === JSON.stringify(picks)) continue;
+			await item.update({ "system.picks": next });
+			changed = true;
+		}
+		if (!changed) return;
+	}
+}
+
+/**
+ * The Specialty's feats first, then those the class abilities name (Flawless Identity, Daredevil; p31), then free
+ * choices until the allowance is used (p22–28, p29).
+ */
 async function chooseFeats(actor, feats, notes) {
-	for (const text of actor.system.origin.feats) {
+	for (const text of [...actor.system.origin.feats, ...(actor.system.allowances.feats.named ?? [])]) {
 		const tree = originFeatTree(text);
 		if (tree) {
 			const choices = eligibleFeats(actor, feats, tree);
@@ -345,8 +391,14 @@ async function chooseFeats(actor, feats, notes) {
 			continue;
 		}
 		const named = feats.find((feat) => feat.name.toLowerCase() === text.toLowerCase());
-		if (!named) notes.push(`origin feat "${text}" not in the compendium`);
-		else if (!actor.items.some((item) => item.type === "feat" && item.name === named.name)) await takeFeat(actor, named);
+		if (!named) notes.push(`feat "${text}" not in the compendium`);
+		else if (!actor.items.some((item) => item.type === "feat" && item.name === named.name)) {
+			// A feat a class ability names for an option takes it, as the builder does (p31).
+			const data = named.toObject();
+			const option = namedFeatOption(actor.system.allowances.feats.options, data);
+			if (option) Object.assign(data.system, { choice: option, waived: true });
+			await actor.createEmbeddedDocuments("Item", [data]);
+		}
 	}
 	while (actor.system.allowances.feats.taken < actor.system.allowances.feats.allowed) {
 		const choices = eligibleFeats(actor, feats, "", openBonusFeat(actor));
@@ -478,6 +530,9 @@ async function equip(actor, catalog, notes) {
 	const { categories, charisma } = loadout.picks;
 	const picks = categories.flatMap((category) => Array(Math.max(0, category.class - category.spent)).fill(category.key));
 	for (let index = 0; index < charisma.penalty && picks.length; index++) picks.splice(Math.floor(Math.random() * picks.length), 1);
+	// The test mission's gear restriction takes a pick from each agent (stageMission's onePickPlayer, Table 7.8), so
+	// one is left unspent (F-018).
+	if (picks.length) picks.splice(Math.floor(Math.random() * picks.length), 1);
 	for (let index = 0; index < charisma.bonus - charisma.used; index++) picks.push(pick(charisma.categories));
 	for (const key of picks) {
 		const limit = Math.min(loadout.missionCaliber, toolLimit(toolLimits, key));
@@ -531,6 +586,15 @@ async function buildAgent(cls, { bases, talents, specialties, feats, gear, folde
 		skillUpdate[`system.skills.${key}.bought`] = perLevel;
 		if (SKILLS[key].focus) skillUpdate[`system.skills.${key}.focuses`] = [pick(FOCUS_OPTIONS[key]?.length ? FOCUS_OPTIONS[key] : PROFESSIONS)];
 	}
+	// A focus the origin names, or the kind it must be (Financier's Science (Economy), Pilot's air vehicles, p24–28), is
+	// the one taken, so the sheet doesn't ask for it (F-018).
+	for (const origin of actor.items.filter((item) => ["talent", "specialty"].includes(item.type))) {
+		for (const grant of origin.system.grants ?? []) {
+			if (grant.type !== "focus" || !grant.text || !(grant.key in FOCUS_OPTIONS)) continue;
+			const focus = FOCUS_OPTIONS[grant.key].find((option) => focusLimitMatches(grant.text, option));
+			if (focus) skillUpdate[`system.skills.${grant.key}.focuses`] = [focus];
+		}
+	}
 	await actor.update(skillUpdate);
 
 	// Proficiencies and Interests up to their allowances (Table 1.3, p29).
@@ -542,6 +606,7 @@ async function buildAgent(cls, { bases, talents, specialties, feats, gear, folde
 		"system.wealth": splitWealth(actor.system.wealth.total)
 	});
 
+	await choosePicks(actor);
 	await chooseFeats(actor, feats, notes);
 
 	// Personal Common Items, as many as the Wisdom score (p219), then the picked gear.
@@ -600,7 +665,7 @@ const animatedKind = (weapon) => {
  * weapon by name, else a vehicle weapon.
  * @returns {Promise<{actor: Actor, carried: {kind: string, weapon: string}[], missing: string[]}>}
  */
-async function buildArsenal({ classes, weapons, folder, campaign }) {
+async function buildArsenal({ classes, weapons, gadgets = [], folder, campaign }) {
 	const soldier = classes.find((cls) => cls.name === ARSENAL.class) ?? classes.find((cls) => cls.system.tier === "base");
 	const byKind = new Map();
 	const sorted = [...weapons].sort((a, b) => (a.system.category === "vehicle") - (b.system.category === "vehicle") || a.name.localeCompare(b.name));
@@ -609,12 +674,15 @@ async function buildArsenal({ classes, weapons, folder, campaign }) {
 		if (!kind) continue;
 		if (!byKind.has(kind) || ARSENAL_PICKS[kind] === weapon.name) byKind.set(kind, weapon);
 	}
-	// A gadget's Attack Mechanism fires its damage type (p281; M162). No compendium weapon is one, so he carries one of each,
-	// made as a gadget's attack is (module/actions/gadgets.js).
+	// A gadget's Attack Mechanism fires its damage type (p281; M162). No compendium weapon is one, so he carries an Attack
+	// Mechanism of each in a pen, with the weapon it fires as made as module/actions/gadgets.js makes it (F-084).
+	const attackMechanism = gadgets.find((item) => item.name === "Attack");
+	const mechanisms = [];
 	for (const [kind, type] of [["laser", "laser"], ["electric", "electric"]]) {
-		if (byKind.has(kind)) continue;
-		const data = { name: `Attack Mechanism (${type})`, type: "weapon", system: { category: "gadget", damage: `3d6 ${type}`, range: "20 ft.", carried: true, ready: "drawn" } };
+		if (byKind.has(kind) || !attackMechanism) continue;
+		const data = { name: `Attack Mechanism (${type})`, type: "weapon", system: { category: "gadget", damage: `4d6 ${type}`, range: "20 ft.", caliber: 3, carried: true, sizeHands: "", ready: "drawn" } };
 		byKind.set(kind, { name: data.name, toObject: () => data });
+		mechanisms.push({ weapon: data.name, type });
 	}
 	// Unarmed attacks animate without a weapon in hand, and a round's look (a tracer's) goes with any gun (M159).
 	const kinds = EFFECT_KINDS.filter((kind) => kind !== "unarmed" && !EFFECT_ROWS[kind].round);
@@ -635,6 +703,15 @@ async function buildArsenal({ classes, weapons, folder, campaign }) {
 		},
 		items: [soldier.toObject(), ...carried.map(({ weapon }) => weapon.toObject())]
 	});
+	// Each gadget weapon's Mechanism behind it: Caliber III, Power Rating 4, in a pen he carries (p280–281).
+	for (const { weapon, type } of mechanisms) {
+		const source = attackMechanism.toObject();
+		const [mechanism] = await actor.createEmbeddedDocuments("Item", [{
+			...source, name: `Attack (${type})`,
+			system: { ...source.system, housing: "Pen", choice: type, caliber: 3, powerRating: "4", range: "20 ft./10 ft." }
+		}]);
+		await actor.items.getName(weapon)?.setFlag(game.system.id, "gadget", { mechanism: mechanism.id, mode: "direct" });
+	}
 	const held = actor.items.find((item) => item.type === "class");
 	await actor.update({
 		"system.advancement": Array.from({ length: LEVEL }, (_, index) => ({
@@ -913,7 +990,7 @@ async function main() {
 	ui.notifications.info(`Arming ${ARSENAL.name} with a weapon of every animated kind…`);
 	let arsenalHtml;
 	try {
-		const arsenal = await buildArsenal({ classes, weapons: gearPacks[3].filter((item) => item.type === "weapon"), folder, campaign });
+		const arsenal = await buildArsenal({ classes, weapons: gearPacks[3].filter((item) => item.type === "weapon"), gadgets: gearPacks[1], folder, campaign });
 		const lines = arsenal.carried.map(({ kind, weapon }) => `<li>${EFFECT_ROWS[kind].label}: ${weapon}</li>`);
 		arsenalHtml = `<h3>Animation test agent</h3><p>@UUID[${arsenal.actor.uuid}]{${arsenal.actor.name}} carries ${arsenal.carried.length}`
 			+ ` weapons, one of each kind that animates differently (unarmed needs none). Put the token on a scene with a target.</p>`

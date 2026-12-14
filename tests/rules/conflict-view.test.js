@@ -93,6 +93,12 @@ describe("callToAction", () => {
 		expect(callToAction({ stage: "checks", isGM: true, prompts: 0, settled: true, sides: sides() }).key).toBe("spycraft.conflict.cta.settleChecks");
 	});
 
+	it("calls a quick version's check its own, not an Advantage's (F-046)", () => {
+		expect(callToAction({ stage: "checks", isGM: false, prompts: 1, quick: true, sides: sides() }).key).toBe("spycraft.conflict.cta.makeQuickCheck");
+		expect(callToAction({ stage: "checks", isGM: false, prompts: 0, quick: true, sides: sides() }).key).toBe("spycraft.conflict.cta.waitingQuickCheck");
+		expect(callToAction({ stage: "checks", isGM: true, prompts: 0, settled: true, quick: true, sides: sides() }).key).toBe("spycraft.conflict.cta.settleQuickCheck");
+	});
+
 	it("leaves the next round to the GC", () => {
 		expect(callToAction({ stage: "next", isGM: true, sides: sides() }).key).toBe("spycraft.conflict.cta.nextRound");
 		expect(callToAction({ stage: "next", isGM: true, paused: true, sides: sides() }).key).toBe("spycraft.conflict.cta.passPause");

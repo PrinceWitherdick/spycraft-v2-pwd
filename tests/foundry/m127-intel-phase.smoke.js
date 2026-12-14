@@ -250,6 +250,61 @@ describe("m127-intel-phase", () => {
 		expect(held(), "putting one back leaves the other").toHaveLength(1);
 	});
 
+	// F-056: a gear restriction's pick comes off the total (p439, Table 7.8): once that's spent, nothing more fits as a
+	// mission pick, in the picker or the Signature kit.
+	it("the picks a gear restriction leaves are all the picker and the kit may take (F-056)", async () => {
+		await changeMission((ledger) => {
+			ledger.gearRestrictions = [{ id: "g1", key: "onePickPlayer", ignored: false }];
+		});
+		await setIntelPhase(true);
+		const catalog = (await gearPickerCatalog()).filter((row) => row.type !== "kit" && row.category);
+		const agent = await premadeAgent();
+		const total = () => agent.system.loadout.picks.total;
+		const before = total();
+		expect(agent.system.loadout.picks.restricted.taken, "the restriction takes a pick").toBe(1);
+		for (let left = before.allowed - before.spent; left > 0; left--) {
+			const state = missionPickState(agent);
+			const entry = catalog.find((row) => state.stateOf(row).fits);
+			expect(entry, `a pick with ${left} left`).toBeTruthy();
+			await chooseMissionGear(agent, entry, { source: "mission", itemId: "", pressed: false });
+		}
+		expect(total().spent, "every pick spent").toBe(total().allowed);
+		const state = missionPickState(agent);
+		const fitting = catalog.filter((row) => state.fitFor(row, "mission").fits);
+		expect(fitting.map((row) => row.name), "nothing more fits").toEqual([]);
+		const { applyMissionKit } = await import("../../module/actions/archetypes.js");
+		expect(await applyMissionKit(agent), "the kit takes nothing").toEqual([]);
+		expect(total().spent).toBe(total().allowed);
+	});
+
+	// F-057: a resource's rows, one per Caliber, come in Caliber order, and only the one held reads as held; one above the
+	// mission's Caliber says so rather than "No room".
+	it("a held resource reads as held at its own Caliber alone (F-057)", async () => {
+		await setIntelPhase(true);
+		const catalog = await gearPickerCatalog();
+		const rows = catalog.filter((row) => row.name === "Smuggling" && Number.isFinite(Number(row.caliber)));
+		expect(rows.length, "a row per Caliber").toBeGreaterThan(2);
+		expect(rows.map((row) => Number(row.caliber)), "in Caliber order").toEqual(rows.map((row) => Number(row.caliber)).sort((a, b) => a - b));
+		let agent = null;
+		for (const { name } of game.packs.get(`${game.system.id}.agents`).index) {
+			agent = await premadeAgent(name);
+			if (missionPickState(agent).stateOf(rows[0]).fits) break;
+			agent = null;
+		}
+		expect(agent, "an agent with a Resource pick").toBeTruthy();
+		// With room left, a row above the mission's Caliber says that's why.
+		const above = rows.find((row) => Number(row.caliber) > agent.system.loadout.missionCaliber);
+		if (above) expect(missionPickState(agent).stateOf(above).reason, "above the mission's Caliber").toBe("aboveCaliber");
+		await chooseMissionGear(agent, rows[0], { source: "mission", itemId: "", pressed: false });
+		const state = missionPickState(agent);
+		expect(state.stateOf(rows[0]).held, "the row taken").toBe(true);
+		for (const row of rows.slice(1)) {
+			const other = state.stateOf(row);
+			expect(other.held, `Caliber ${row.caliber} not held`).toBe(false);
+			expect(other.buttons.some((button) => button.pressed), `Caliber ${row.caliber}'s buttons unpressed`).toBe(false);
+		}
+	});
+
 	it("three agents' picks from different categories buy one team pick from any of them, once a mission (p221)", async () => {
 		await setIntelPhase(true);
 		const agents = [await makeActor("agent"), await makeActor("agent"), await makeActor("agent")];
@@ -268,6 +323,22 @@ describe("m127-intel-phase", () => {
 		const item = agents[0].items.find((entry) => entry.system.pick?.source === "team");
 		expect(item?.system.pickCategory).toBe("W");
 		for (const category of given) expect(missionPickState(agents[1]).fitIn(kit, "team", category).reason, `${category} spent`).toBe("noRoom");
+	});
+
+	// F-061: the picker's ground is opaque in either theme, so the Intel Phase window doesn't show through it.
+	it("the gear picker hides what's under it", async () => {
+		await setIntelPhase(true);
+		await intelWindow();
+		const picker = await openMissionPicker(await makeActor("agent"));
+		await waitFor(() => picker.element.querySelector("[data-action=choose]"), { message: "the picker's rows" });
+		const alpha = (color) => {
+			const parts = color.match(/[\d.]+/g)?.map(Number) ?? [];
+			return color.startsWith("rgba") || color.includes("/") ? parts.at(-1) : 1;
+		};
+		const ground = getComputedStyle(picker.element).backgroundColor;
+		expect(alpha(ground), `the picker's ground (${ground})`).toBe(1);
+		expect(getComputedStyle(picker.element).backdropFilter, "no blur standing in for a ground").toMatch(/^(none|)$/);
+		await picker.close({ animate: false });
 	});
 
 	it("a choice that changes nothing gives the picker's button back", async () => {

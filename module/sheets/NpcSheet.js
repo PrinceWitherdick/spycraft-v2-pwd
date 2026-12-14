@@ -14,6 +14,7 @@ import { movedThisRound } from "../actions/npc-situation.js";
 import { ATTRIBUTES, CALIBERS, ORIGIN_TYPES, SKILLS } from "../config.js";
 import { CALIBER_KEYS } from "../data-models/npc.js";
 import { signed, t } from "../i18n.js";
+import { LimitedViewMixin } from "./limited-view.js";
 import { cheatFateCost } from "../rules/action-dice.js";
 import { DAMAGE_KINDS } from "../rules/damage.js";
 import { DISPOSITIONS, DISPOSITION_ORDER } from "../rules/disposition.js";
@@ -39,7 +40,8 @@ import { TIER_OFFSETS, gradeHealth, gradeNumeral, skillGradeBonus } from "../rul
 import { formatQuality, formatStatBlock } from "../rules/stat-block.js";
 import { REGIONS } from "../rules/talk.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { RailSheetMixin, actorSheetActions, enrichNotes, healthFormData, interestsFormData, languagesContext, listFormData, typedDeltaFormData } from "./actor-sheets.js";
+import { RailSheetMixin, actorSheetActions, enrichNotes, healthFormData, interestsFormData, languagesContext, listFormData, typedDeltaFormData, typedHurt } from "./actor-sheets.js";
+import { typedHealthConditions } from "../actions/damage.js";
 import { bindConditionSearch, combatActions, combatContext, sheetTool } from "./combat-context.js";
 import { EditModeMixin } from "./edit-mode.js";
 import { membershipContext } from "./membership-context.js";
@@ -153,7 +155,7 @@ export function npcStatBlock(actor) {
  * lays the context out in the agent file's look; the Classic sheet (ClassicNpcSheet.js) as the book's NPC/Animal
  * Record Sheet. Each declares its own parts and tabs.
  */
-export class NpcSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicationMixin(ActorSheetV2))) {
+export class NpcSheet extends LimitedViewMixin(RailSheetMixin(EditModeMixin(HandlebarsApplicationMixin(ActorSheetV2)))) {
 	static DEFAULT_OPTIONS = {
 		classes: [SYSTEM_ID, "spycraft", "spycraft-actor-window", "spycraft-rail-sheet", "spycraft-npc"],
 		position: { width: 720, height: 800 },
@@ -220,6 +222,8 @@ export class NpcSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplication
 	/** @override */
 	async _prepareContext(options) {
 		const context = await super._prepareContext(options);
+		// A player with Limited ownership sees the NPC's name, picture and looks alone, never its stat block (F-024).
+		if (context.limited) return context;
 		this.#book = (await bookTable("npcQualities")) ?? {};
 		const actor = this.actor;
 		const system = actor.system;
@@ -720,6 +724,16 @@ export class NpcSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplication
 		typedDeltaFormData(this.actor, form, formData);
 		// Interests are typed on one line, separated by commas, as an agent's are.
 		return interestsFormData(listFormData(this.actor, healthFormData(this.actor, super._processFormData(event, form, formData)), ENTRY_LISTS));
+	}
+
+	/**
+	 * Vitality or wounds typed down bring their conditions, as a hit's do (p333; F-021).
+	 * @override
+	 */
+	async _processSubmitData(event, form, submitData, options) {
+		const hurt = typedHurt(this.actor, submitData);
+		await super._processSubmitData(event, form, submitData, options);
+		if (hurt) await typedHealthConditions(this.actor);
 	}
 
 	/**

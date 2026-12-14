@@ -3,6 +3,7 @@ import { postNote } from "../chat/cards.js";
 import { cardState, postCheckCard, staleInitiative } from "../chat/check-card.js";
 import { t, warn } from "../i18n.js";
 import { PLAIN_CHECK, cardFluid, cardOutcome } from "../rules/check-card.js";
+import { DRAMATIC_INITIATIVE_MAX } from "../rules/action-dice.js";
 import { SHAKEN, costsInitiative } from "../rules/conditions.js";
 import { FLUID_EVENTS, delay, press, staleFight } from "../rules/initiative.js";
 import { turnUndoRecord, turnUndoRefusal, turnUndoUpdate } from "../rules/turn-panel.js";
@@ -11,7 +12,7 @@ import { SETTINGS, getSetting } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { actionNote, canAct, ownTurn } from "./combat-actions.js";
 import { lateAction } from "./dials.js";
-import { initiativeCount } from "./dramatic.js";
+import { doublesInitiative, initiativeCount } from "./dramatic.js";
 import { NOTICE_OPTION, QUIET_OPTION, fluidLabel, fluidList, registerInitiativeNotices } from "./initiative-notices.js";
 import { deletionUpdate } from "../foundry-compat.js";
 
@@ -398,6 +399,11 @@ export async function postInitiativeCheck({ combatant, roll, stacked, group }, {
 	const combat = combatant.parent;
 	const grouped = group?.length > 1;
 	const names = grouped ? group.map((id) => combat.combatants.get(id)?.name).filter(Boolean).join(", ") : "";
+	// An opponent's count in a dramatic scene is the result doubled (p426), which the card says (F-074).
+	const reason = [
+		names ? t("spycraft.combat.groupInitiative", { names }) : "",
+		doublesInitiative(combatant) ? t("spycraft.combat.dramaticDoubled", { most: DRAMATIC_INITIATIVE_MAX }) : ""
+	].filter(Boolean).join(". ");
 	return postCheckCard(actor, {
 		actor: actor.uuid,
 		natural: roll.total,
@@ -405,7 +411,7 @@ export async function postInitiativeCheck({ combatant, roll, stacked, group }, {
 		modifiers: stacked.modifiers,
 		...PLAIN_CHECK,
 		dc: null,
-		...(names ? { reason: t("spycraft.combat.groupInitiative", { names }) } : {}),
+		...(reason ? { reason } : {}),
 		initiative: { combat: combat.id, combatant: combatant.id, round: combat.round, ...(grouped ? { group } : {}) }
 	}, roll, { messageMode: messageMode ?? (combatant.hidden ? "gm" : undefined) });
 }

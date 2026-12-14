@@ -361,6 +361,9 @@ export async function levelClassContext(app) {
 				fixed: !row.first && fragile,
 				die: row.die,
 				roll: entry.vitality || "",
+				// A player rolls the die once; the GC may roll again or type the number (p61; F-014).
+				canRoll: game.user.isGM || !entry.vitality,
+				canType: game.user.isGM,
 				gained: row.vitality ?? "—"
 			}
 		}
@@ -428,6 +431,7 @@ export function reviewContext(app) {
 		}),
 		abilities: item ? abilityLine(app, item, item.system.rows[row.classLevel - 1]?.abilities) : "—",
 		className: item ? `${item.name} ${row.classLevel}` : "—",
-		nextXp: system.nextLevel.xp == null ? "—" : system.nextLevel.xp.toLocaleString(game.i18n.lang)
+		// Past Career Level 20 there's no next level: the review says so (F-013).
+		nextXp: system.nextLevel.xp == null ? null : system.nextLevel.xp.toLocaleString(game.i18n.lang)
 	};
 }

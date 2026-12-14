@@ -17,6 +17,7 @@ import { STARTING_NET_WORTH, STARTING_REPUTATION } from "./wealth.js";
  * @property {number} spent       Points the bought scores cost.
  * @property {number} budget      Points available (36).
  * @property {number} remaining   May go negative when overspent.
+ * @property {boolean} spendable  Whether the points remaining raise any score (some can't be spent to the last point).
  * @property {string[]} invalid   Attributes whose score can't be bought (below 8 or above 18).
  * @property {boolean} valid
  */
@@ -39,7 +40,14 @@ export function checkPointBuy(scores, budget = POINT_BUY_BUDGET) {
 		else spent += cost;
 	}
 	const remaining = budget - spent;
-	return { spent, budget, remaining, invalid, valid: invalid.length === 0 && remaining >= 0 };
+	// Whether what's left buys anything: one attribute raised a point within it (Table 1.1, p17). A 1 left over with
+	// every score at 12 or more buys nothing, since each raise from there costs 2 or more.
+	const spendable = remaining > 0 && Object.values(scores).some((score) => {
+		const now = pointBuyCost(score);
+		const next = pointBuyCost(score + 1);
+		return now !== null && next !== null && next - now <= remaining;
+	});
+	return { spent, budget, remaining, spendable, invalid, valid: invalid.length === 0 && remaining >= 0 };
 }
 
 /** The Career Levels a game may start at: 1 as a rule, 0 for a game about initial training (p29). */
@@ -562,7 +570,8 @@ export function creationSteps({ agent, name, talent, specialty, startingLevel = 
 	if (!specialty) block("origin", "spycraft.builder.issues.specialtyMissing");
 	if (agent.careerLevel < startingLevel) block("class", "spycraft.builder.issues.classMissing", { level: startingLevel });
 
-	const unspentPoints = agent.pointBuy?.remaining ?? 0;
+	// Points that buy nothing aren't asked about (F-009): an archetype's spread may leave 1 no raise costs.
+	const unspentPoints = agent.pointBuy?.spendable === false ? 0 : agent.pointBuy?.remaining ?? 0;
 	if (unspentPoints > 0) confirm("attributes", "spycraft.builder.issues.pointsUnspent", { count: unspentPoints });
 	// I Can Swim's points may wait for a check (p202).
 	const unspentSkillPoints = agent.skillPoints?.banked != null ? 0 : agent.skillPoints?.remaining ?? 0;

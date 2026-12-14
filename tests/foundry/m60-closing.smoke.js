@@ -97,6 +97,9 @@ describe("m60-closing", () => {
 		expect(state.skip, "a Crisis may be skipped").toBe(true);
 		expect(state.targets.map((target) => [target.actor, target.vehicle])).toEqual([[hunter.uuid, car.uuid]]);
 		expect(state.dc, "Open's Crisis DC").toBe(15);
+		// Before the roll the line reads as words, not "—, Waiting" (F-046).
+		expect(card.content).toContain(foundry.utils.escapeHTML(game.i18n.format("spycraft.chaseChecks.lineWaiting", { name: state.targets[0].name })));
+		expect(card.content).not.toContain("—,");
 		// The GC reads the hunter's check as failed.
 		await card.update({ [`flags.${SYSTEM_ID}.chaseChecks.targets`]: state.targets.map((target) => ({ ...target, status: "fail" })) });
 		await rendered(card);
@@ -105,6 +108,7 @@ describe("m60-closing", () => {
 		await newMessage(before, (message) => message.content.includes(car.name), "the crash");
 		expect(car.system.moving, "the crash stops it").toBe(false);
 		expect(flagOf(game.messages.get(card.id), "chaseChecks").outcome).toBeTruthy();
+		expect(game.messages.get(card.id).content, "the settled line names the status alone").not.toContain("—,");
 	}, SLOW);
 
 	it("a conflict's Stress can't be recovered until it ends (p369, p384)", async () => {
@@ -135,10 +139,19 @@ describe("m60-closing", () => {
 		expect(quick.prompts.map((prompt) => [prompt.kind, prompt.side, prompt.dc, prompt.skill, prompt.attribute, prompt.modifier, prompt.error]))
 			.toEqual([["quick", "a", 15, "intimidate", "str", 2, 1]]);
 		await conflictAction("promptSet", { id: interrogation.id, prompt: quick.prompts[0].id, status: "pass" });
+		const count = game.messages.size;
 		await conflictAction("resolvePrompts", { id: interrogation.id });
 		const ended = await until(interrogation.id, (entry) => entry.status === "ended", "the interrogation to end");
 		expect(ended.winner, "the Predator cracked them").toBe("a");
+		// The check passed decides it, and the ending says so (F-069).
+		const ending = await waitFor(() => messagesSince(count).find((message) => message.content.includes(game.i18n.localize("spycraft.conflict.ended"))), { message: "the ending card" });
+		expect(ending.content).toContain(game.i18n.localize("spycraft.conflict.checkPassDecides"));
+		expect(ending.content).not.toContain(game.i18n.localize("spycraft.conflict.checkDecides"));
 		expect((await conflictAction("quickVersion", { id: interrogation.id, dc: 10 }))?.warning).toBe("spycraft.conflict.notNow");
+		// The check's result is on the quick version's own card, not the round's "Checks to make" (F-046).
+		const result = messagesSince(count).find((message) => message.content.includes(game.i18n.localize("spycraft.conflictEndings.quickTitle")));
+		expect(result, "the quick version's card").toBeTruthy();
+		expect(messagesSince(count).some((message) => message.content.includes(game.i18n.localize("spycraft.conflict.promptsTitle"))), "no round card's checks").toBe(false);
 	}, SLOW);
 
 	it("a manhunt's quick version is a Complex Task with Bribe and Language, which decides it (p384)", async () => {
@@ -167,6 +180,10 @@ describe("m60-closing", () => {
 		await conflictAction("singleCheck", { id: chase.id });
 		const card = await newMessage(count, (message) => flagOf(message, "contest")?.kind === "mismatchedChase", "the contest card");
 		expect(flagOf(card, "contest").sides.map((entry) => entry.members[0].uuid)).toEqual([runner.uuid, rider.uuid]);
+		// Each side's check names its attribute, never a raw key (F-051).
+		expect(card.content).not.toContain("spycraft.attributesAbbr");
+		expect(card.content).not.toContain("undefined");
+		expectClean(await rendered(card), "the mismatched chase's card");
 		await conflictAction("quickSettle", { id: chase.id, winner: "a" });
 		expect((await until(chase.id, (entry) => entry.status === "ended", "the chase to end")).winner).toBe("a");
 	}, SLOW);

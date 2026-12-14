@@ -304,8 +304,11 @@ const TAG_BOXES = {
 			refresh: () => {
 				for (const box of boxes) box.hidden = !tags().includes(box.dataset.checkTag);
 			},
-			modifier: () => (tags().includes("HDO") && oneHand?.checked ? handsOnPenalty(actor) : 0)
-				+ (tags().includes("RMT") && remote?.checked ? remotePenalty(effects?.().remotePenalty) : 0)
+			// Each named, so the read-out lists it (F-025).
+			modifiers: () => [
+				...(tags().includes("HDO") && oneHand?.checked ? [{ label: "handsOn", value: handsOnPenalty(actor) }] : []),
+				...(tags().includes("RMT") && remote?.checked ? [{ label: "remote", value: remotePenalty(effects?.().remotePenalty) }] : [])
+			]
 		};
 	}
 };
@@ -336,14 +339,16 @@ export function registerCheckTags() {
 	for (const key of taggedKeys("HDO")) {
 		// No penalty when the roller's rules take the tag's away (Spider Basics' Climb, p198).
 		registerCheckSituation(key, async (actor, { form, tags }) => (form?.oneHand && (!tags || tags.includes("HDO"))
-			? { modifier: handsOnPenalty(actor), reason: t("spycraft.checkTags.oneHandLine", { penalty: signed(handsOnPenalty(actor)) }) } : null), { everyRoll: true });
+			// Named, so the card's modifiers say what it is rather than "Other" (F-025).
+			? { modifiers: [{ label: "handsOn", value: handsOnPenalty(actor) }], reason: t("spycraft.checkTags.oneHandLine", { penalty: signed(handsOnPenalty(actor)) }) }
+			: null), { everyRoll: true });
 	}
 	for (const key of taggedKeys("RMT")) {
 		// Made from afar, through media or go-betweens: −6, or a rule's smaller penalty (Media Personality's −4, p33, p103).
 		registerCheckSituation(key, async (actor, { form, tags, ruleEffects }) => {
 			if (!form?.remote || (tags && !tags.includes("RMT"))) return null;
 			const penalty = remotePenalty(ruleEffects?.remotePenalty);
-			return { modifier: penalty, reason: t("spycraft.checkTimes.remoteLine", { penalty: signed(penalty) }) };
+			return { modifiers: [{ label: "remote", value: penalty }], reason: t("spycraft.checkTimes.remoteLine", { penalty: signed(penalty) }) };
 		}, { everyRoll: true });
 	}
 	for (const key of taggedKeys("LNG")) {

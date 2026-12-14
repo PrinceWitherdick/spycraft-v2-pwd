@@ -644,6 +644,7 @@
       "spendingCash": "Spending Cash"
     },
     "sheet": {
+      "limitedHint": "You have Limited access: the GC shows you this character's name, picture and looks.",
       "name": "Name",
       "attributes": "Attributes",
       "notes": "Notes",
@@ -793,7 +794,7 @@
           "bankedUnspent": "Points unspent.", "subplotRequired": "Subplot needed.", "secretWeaponSplit": "Mixed weapons.", "secretWeaponKind": "Wrong weapon.",
           "homeland": "Homeland focus.", "featContactMissing": "Contact missing.", "originContactsOver": "Too many contacts.", "featChoice": "Choice needed.",
           "featRefused": { "repeated": "Feat repeated.", "tooMany": "Feat at its limit." },
-          "featRepeated": "Feat repeated.", "burned": "Burned.", "restrictedOptions": "Not allowed.", "upgradeQuality": "Missing quality.", "upgradeBarred": "Upgrade barred.",
+          "featRepeated": "Feat repeated.", "burned": "Burned.", "restrictedOptions": "Not allowed.", "upgradeQuality": "Missing quality.", "upgradeBarred": "Upgrade barred.", "upgradeLimited": "No room for it.",
           "upgradeBarredQuality": "Upgrade barred.", "upgradeFit": "Upgrade doesn't fit.", "upgradeLocation": "Location full.", "favoredNotPossession": "Not a Possession.",
           "favoredCaliber": "Over Caliber.", "favoredRepeated": "Item repeated.", "signatureNotFavored": "Not Favored Gear.", "trademarkNotSignature": "Not Signature Gear.",
           "lieutenant": { "level": "Lieutenant limit.", "feats": "Lieutenant limit.", "contacts": "Lieutenant limit.", "subplots": "Lieutenant limit.", "gear": "Lieutenant limit." }
@@ -944,13 +945,14 @@
       "gainLevel": "Gain level",
       "edit": "Edit",
       "delete": "Delete",
-      "dropClass": "Drag a class here, then gain a level in it.",
+      "dropClass": "Drag a class here, or choose one in Level up.",
       "levels": "Career Levels",
       "vitalityRollColumn": "Roll",
       "vitalityRollHint": "The vitality die's roll. Career Level 1 takes the maximum.",
       "increase": "Attribute +1",
       "maximum": "Maximum",
       "rollVitality": "Roll d{die}",
+      "vitalityRolledOnce": "Each level's vitality is rolled once, as the level is gained (p61). Only the GC may change it now.",
       "loseLevel": "Undo this level",
       "loseLevelConfirm": "Undo Career Level {level}? Its vitality roll, attribute point and ranks go. Feats, focuses, proficiencies and Interests it gave stay on the sheet: remove the ones the warnings name.",
       "classAbilities": "Class abilities",
@@ -986,7 +988,7 @@
         "campaign": "Campaign"
       },
       "subplotsTitle": "Subplots",
-      "subplotsLine": "{active} of {limit} active, {completed} completed",
+      "subplotsLine": "{active} of {limit} held, {completed} completed",
       "subplot": "Subplot",
       "completed": "Completed",
       "addSubplot": "Add a Subplot",
@@ -1905,6 +1907,7 @@
       "upgradeQuality": "{upgrade} needs a weapon with the {qualities} quality, which {weapon} hasn't got (Table 4.60).",
       "drained": "Drained of {levels} Career Level(s): the agent counts as Level {level} until a mission's end recovers them (p343). Feats forfeit with them: {feats}.",
       "upgradeBarred": "{upgrade} can't go on {weapon}: weapon upgrades never go on explosives or grenade, missile or rocket launchers (p317).",
+      "upgradeLimited": "{upgrade} can't go on {weapon}: its limited upgrades leave it no {location} location but for the upgrades it came with.",
       "upgradeBarredQuality": "{upgrade} can't go on a weapon with the {qualities} quality, which {weapon} has (Table 4.60).",
       "upgradeFit": "{upgrade} doesn't fit {weapon}: it's for {availableFor} (Tables 4.60, 4.62).",
       "upgradeLocation": "{weapon} has {used} upgrades in its {location} location, which takes {allowed} (Table 4.80).",
@@ -2141,6 +2144,9 @@
         "gear": "Gear",
         "morale": "Morale",
         "unnamed": "Other",
+        "handsOn": "One hand only",
+        "remote": "Remote",
+        "dcTable": "Table",
         "helpers": "Helpers",
         "helperCriticals": "Helper criticals",
         "kit": "Kit",
@@ -2276,6 +2282,15 @@
         "day": "days",
         "month": "months",
         "varies": "the usual time"
+      },
+      "timeUnitsOne": {
+        "free": "free action",
+        "half": "half action",
+        "full": "full action",
+        "minute": "minute",
+        "hour": "hour",
+        "day": "day",
+        "month": "month"
       },
       "timeLine": "Takes {count} {unit}",
       "timeVaries": "Takes ×{multiplier} the usual time",
@@ -2445,6 +2460,8 @@
       "button": "Rest",
       "hint": "Let time pass outside combat: resting heals vitality and wounds, and stress and subdual wear off.",
       "title": "{name} lets time pass",
+      "teamTitle": "The team lets time pass",
+      "teamHint": "Each of them heals for the time as their own Rest would: {names}. A Treatment check or an Interest is each one's own, from their own Rest.",
       "ok": "Pass the time",
       "duration": "How long",
       "unit": "Unit",
@@ -2467,7 +2484,7 @@
       },
       "resting": "resting",
       "active": "active",
-      "time": "{time} pass ({activity}).",
+      "time": "Time passes: {time} ({activity}).",
       "healed": {
         "vitality": "Regains {amount} vitality.",
         "wounds": "Regains {amount} wounds.",
@@ -4253,6 +4270,8 @@
       },
       "upgradesSummary": "Upgrades {used}/{allowed}",
       "forWeapon": "For weapon",
+      "noWeapon": "Any weapon it fits",
+      "forWeaponHint": "Reload offers it for every weapon it fits. Picking one keeps it for that weapon alone; loading it ties it too.",
       "notInstalled": "Not installed",
       "installedSlot": "None: installed in another piece",
       "includes": "Comes with",
@@ -4558,6 +4577,8 @@
       "gone": "{item} has no working Mechanism behind it.",
       "blastSpent": "The blast destroys the gadget.",
       "healTime": "Takes 1 minute (Concentration).",
+      "patient": "Treat whom",
+      "patientSelf": "{name} (the user)",
       "healed": {
         "vitality": "{name} recovers {amount} vitality points.",
         "wounds": "{name} recovers {amount} wound points."
@@ -4823,9 +4844,11 @@
       "sneak": "Sneak attack dice",
       "sneakHint": "Against a flanked, helpless or vulnerable target, in melee or within 30 ft.",
       "trainedOnly": "{weapon} can't be used without its proficiency.",
-      "outOfRange": "The target is beyond the weapon's maximum range.",
+      "outOfRange": "The target is beyond the weapon's maximum range, where it can't be used effectively.",
+      "rangeLoad": "Range ({load} load: {increment} ft. increments)",
       "hits": "Hits: {count}",
       "coverHit": "Missed only because of cover: the cover takes the hit",
+      "coverTotalHit": "Behind total cover: the attack must get through the cover first, which takes the hit",
       "coverTag": "cover {cover}",
       "damageLine": "Damage {formula}, {types}{ap}",
       "shots": "{count} shots",
@@ -5006,6 +5029,7 @@
       "noBenefit": "No benefit",
       "chooseBenefit": "{name}: grapple benefit {count} of {of}",
       "benefitHint": "Only the benefits open to the winner right now are listed.",
+      "benefitWaiting": "Waiting for {name}'s player to choose a grapple benefit.",
       "noWeapon": "{target} holds no 1-handed weapon to use.",
       "benefits": {
         "breakPin": "Break pin",
@@ -5139,6 +5163,7 @@
       "reloadHint": "Reload is a half action. A magazine, belt or drum swaps for a full one (or the fullest part-used one) and the one taken out is kept; a single-fed weapon takes up to 3 shots. Loading different ammunition puts what was loaded back in its own stockpile.",
       "reloaded": "{name} reloads {weapon} ({ammo}): {count} shots loaded.",
       "full": "{weapon} is already full.",
+      "punishing": "Recoil from the {weapon} (punishing)",
       "noReloads": "{weapon} has nothing left to reload with.",
       "oneShot": "{weapon} is a one-shot weapon: it can't be reloaded.",
       "notEnough": "{weapon} has {loaded} shots loaded; this attack needs {needed}.",
@@ -5307,6 +5332,7 @@
       "noticeMoved": "{name}'s Initiative Count: {from} → {to}.",
       "noticeReady": "{name}'s Initiative Count drops to {count} at round end (Ready trigger).",
       "roundReeling": "Reeling and flat-footed.",
+      "roundReelingChange": "{change} to {low}, then {rise} as they reel",
       "roundMustPress": "Must Press.",
       "stabilized": "{name} stabilizes (d% {roll}, Con {con}).",
       "stillDying": "{name} is still dying (d% {roll}, Con {con}) and loses a wound.",
@@ -5426,6 +5452,7 @@
       "surpriseRound": "Surprise round",
       "surpriseShort": "Acts in the surprise round",
       "groupInitiative": "One Initiative check for {names}",
+      "dramaticDoubled": "Dramatic scene: an opponent's count is this result doubled, to no more than {most}",
       "groupInitiativeAll": "One Initiative check for every opponent",
       "groupInitiativeKinds": "One Initiative check for each kind of opponent",
       "dyingOutside": "{name} is dying outside a fight, and rolls at the end of each round.",
@@ -5706,6 +5733,7 @@
       "nowCondition": "Now {condition}",
       "noEffect": "{raw} damage, all of it stopped",
       "damageSaveLine": "+{amount} ({total} this scene): Damage save {result} against DC {dc}, {failures} failed, {absorbed} shrugged off",
+      "damageSaveCriticalLine": "+{amount} ({total} this scene): Damage save {result} against DC {dc}, {failures} failed ({critical} by the critical hit, whatever the roll), {absorbed} shrugged off",
       "saveFailed": "{save} {result} against DC {dc} ({reason}): failed",
       "saveSaved": "{save} {result} against DC {dc} ({reason}): saved",
       "itemSaveLine": "{amount} damage: Damage save {result} against DC {dc}, {failures} failed",
@@ -5740,6 +5768,8 @@
       "boostHit": "Boost hit {hit}",
       "applyTo": "Apply to {name}",
       "applyInjury": "Apply as a critical injury",
+      "applySplash": "Splash: those next to {name} save (Reflex DC {dc}) or take half",
+      "splashReason": "Splashed by the hit on {name}",
       "applySquare": "Burn the others in {name}'s square",
       "applySelected": "Apply to selected",
       "applyHalf": "Half to selected",
@@ -6230,12 +6260,13 @@
       "copyStatBlock": "Copy stat block",
       "copied": "Stat block copied.",
       "import": "Import stat block",
-      "importHint": "Paste a stat block written the book's way. Grades, skills, equipment and qualities replace this NPC's; named feats, Specialties and Talents are looked up in the compendiums.",
+      "importHint": "Paste a stat block written the book's way. Grades, skills, equipment and qualities replace this NPC's; named feats, Specialties and Talents are looked up in the compendiums. The XP adjustment is set so the NPC's XP matches the block's.",
       "importTitle": "Import a stat block",
       "imported": "Imported {name}.",
       "importUnknown": "Not understood, so left out: {parts}",
       "importReview": "Check these, which were read with a guess: {parts}",
       "importMissing": "Not found in the compendiums: {names}",
+      "importXpOff": "The stat block prints {printed} XP but this NPC comes to {total} XP, more than the GC's ±10 adjustment can make up. Check its grades, gear and qualities.",
       "warnings": {
         "title": "Things to check",
         "unknownQuality": "Unknown quality \"{quality}\".",
@@ -7132,6 +7163,8 @@
       "crashHint": "The vehicle crashes, as into something immovable: it stops and takes collision damage for its Size at its speed, and everyone aboard makes a Reflex save against half of it (p367).",
       "cantMove": "{name} is immobilized and can't move until it's repaired.",
       "noTopSpeed": "{name} has no top speed to speed up toward.",
+      "speedNoDriver": "No one is driving {name}, so it can't speed up.",
+      "driverCantAct": "{driver} can't act, so {name} can't speed up.",
       "signature": "Signature Defense and DC: {values}.",
       "signatureHint": "What a self-guided missile or torpedo must hit, and the DC for finding the vehicle with sensors (Table 4.75, p293–294). It's set by Size or the signature Size the high- or low-observable quality lists, 5 lower above cruising speed, and in a chase by the Maneuvering Room.",
       "signatureKinds": {
@@ -7289,6 +7322,9 @@
         "makeCheck": "An Advantage calls for a check from you.",
         "settleChecks": "Every check is answered. Settle them.",
         "waitingChecks": "Waiting on the checks the Advantages called for.",
+        "makeQuickCheck": "The quick version's check is yours to make.",
+        "settleQuickCheck": "The quick version's check is made. Settle it.",
+        "waitingQuickCheck": "Waiting on the quick version's check.",
         "nextRound": "Outside actions happen now. Then start the next round.",
         "passPause": "The conflict is paused. Pass the round.",
         "waitingNext": "Outside actions happen now. Waiting for the GC to start the next round.",
@@ -7446,6 +7482,7 @@
       "gmOnly": "Only the GC can do that.",
       "gone": "That conflict no longer exists.",
       "notYourSide": "You don't control that side.",
+      "notYourLeader": "{name} leads the side: their player rolls its check. Help them, or sit out.",
       "notNow": "That doesn't fit this step of the round.",
       "badStrategy": "That Strategy isn't open to this side.",
       "noUsesLeft": "No uses of the ability left",
@@ -7534,6 +7571,7 @@
         "extraction": "Extraction: the infiltrator gets out of the organization. Nobody wins: no covers are blown, nothing bars another try, and the Prey may trigger no events because of it."
       },
       "checkDecides": "A failed check decides it.",
+      "checkPassDecides": "A check passed decides it.",
       "greatEscape": "The Great Escape: the Prey won the round by 4 or more and gets away.",
       "conceded": "One side concedes.",
       "gcEnds": "The GC ends it.",
@@ -7597,7 +7635,8 @@
         "hours": "{count} hour(s)",
         "minutes": "{count} minute(s)",
         "rounds": "{count} round(s)",
-        "seconds": "{count} second(s)"
+        "seconds": "{count} second(s)",
+        "pair": "{first}, {second}"
       },
       "info": {
         "distance": "Distance: {feet} ft. ({per} ft. per point of Lead).",
@@ -8152,11 +8191,14 @@
         },
         "seduction": {
           "predator": "The Prey's disposition toward the Predator becomes Helpful.",
-          "prey": "The Prey's disposition toward the Predator becomes Adversarial and can't rise, and this Predator can't try again this mission."
+          "prey": "The Prey's disposition toward the Predator becomes Adversarial and can't rise, and this Predator can't try again this mission.",
+          "predatorPersonal": "The Prey has no disposition to set: they take a positive personal shift toward the Predator for the scene (p460).",
+          "preyPersonal": "The Prey has no disposition to set: they take a negative personal shift toward the Predator for the scene (p460), and this Predator can't try again this mission."
         }
       },
       "noComputer": "No computer",
       "barred": "The Prey held out last time, so this Predator can't try again this mission. The GC can lift the bar in the Intel window.",
+      "barredPublicity": "This Predator's last manhunt was called off for its publicity, so they can't hunt anyone again this mission (p384). The GC can lift the bar in the Intel window.",
       "throughAccessPoint": "Hacking from an Access Point's terminal: Internal Access for up to {hours} hour(s).",
       "accessPointOver": "The Access Point's hours are up. The hack goes on with External Access, from the hacker's own computer.",
       "turnedOut": "{name} was turned by a Conspiracy this mission and stays out of the chase.",
@@ -8316,6 +8358,9 @@
         "best": "Best modifier",
         "roundTotal": "{total} this round: {parts}",
         "pickedBy": "Picked by {user}",
+        "replacePickTitle": "Change the side's pick",
+        "replacePick": "{user} picked {strategy} for the side. Pick {choice} instead?",
+        "replacePickUnknown": "{user} has picked for the side. Pick {choice} instead?",
         "sittingOut": "Sitting this round out",
         "backIn": "Back in",
         "sitOut": "Sit out",
@@ -8350,7 +8395,8 @@
         "onScene": "on the scene",
         "toldPrey": "{name} learns they're being hunted.",
         "leadNow": "The Lead stands at {lead}.",
-        "nextDue": "Next round due: {time}",
+        "nextDue": "Next round due in {time} on the game clock",
+        "nextDueNow": "Next round due now on the game clock",
         "gcNote": "Note: {note}",
         "quietLine": "The Prey doesn't know yet: you play their side, and only you see the cards.",
         "leadFollows": "The Lead follows the setup until round 1 is revealed.",
@@ -8388,6 +8434,7 @@
         "driver": "Driver",
         "driverOf": "Who drives {name}",
         "noDriver": "No one",
+        "offSide": "{name} (driving it now, not on this side)",
         "chaseClass": "Kind of vehicle",
         "computer": "Computer",
         "computerOption": "{name}, Power Rating {power} ({owner})",
@@ -8403,13 +8450,16 @@
         "story": "How it went",
         "turned": "What turned it",
         "path": "The Lead: {path}",
+        "reset": "Round {round}: {move}, the Lead back from {from} to {to}.",
+        "inRounds": "{text} (in each of {rounds} rounds)",
         "moved": {
           "predator": "Last moved toward the Predator's end",
           "prey": "Last moved toward the Prey's end"
         },
         "chip": {
           "round": "R{round}",
-          "nudge": "GC"
+          "nudge": "GC",
+          "reset": "R{round} reset"
         },
         "round": "Round {round}: {name} won by {margin}, {strategy} against {other}. {lead}",
         "noContest": "Round {round}: nobody won. {lead}",
@@ -8478,6 +8528,7 @@
     "intel": {
       "anyPrey": "anyone",
       "appTitle": "Intel",
+      "openHint": "What each side has found out, what outlasts a conflict (back doors, silhouettes, access points), a won system's core commands and the log.",
       "gcHint": "Everything any side has found out and who knows it, the log of what was learned, and what outlasts a conflict. An information Advantage waits in the Dramatic Conflicts drawer until you pick what it reveals.",
       "playerHint": "What your agents have found out, and what they've left behind them.",
       "reveal": "Reveal…",
@@ -9101,7 +9152,7 @@
     },
     "mission": {
       "triumphTicked": "{name}'s Triumph earns the team +10% XP this mission, once (p99). It's ticked on the Mission Ledger.",
-      "intelOnly": "The GC adds qualities for dice during the Intel Phase (p400). Tick Intel Phase on Game Control's Mission page, or start a New Mission.",
+      "intelOnly": "The GC adds qualities for dice during the Intel Phase (p400). Press Start in the Intel Phase window, or start a New Mission from Game Control's Mission page.",
       "appTitle": "Mission Ledger",
       "withheld": "A critical objective failed, so no one is paid the Caliber's base Reputation or Net Worth (p441). The Threat Level shift, Accomplishment checks and exposure still count.",
       "design": {
@@ -9222,7 +9273,7 @@
       "exposureHint": "Charge this agent with an exposure infraction.",
       "noAgents": "No player owns an agent yet.",
       "clear": "Clear",
-      "clearConfirm": "Clear the ledger without paying anything out? Bundle gear already handed out comes back from the agents.",
+      "clearConfirm": "Clear the ledger without paying anything out? Bundle gear already handed out comes back from the agents. The Intel Phase stays as it is.",
       "award": "Award",
       "awardConfirm": "Pay this mission out to {count} agents? Their XP and Reputation or Net Worth rise, their awarded dice start again, and the ledger clears.",
       "cardTitle": "Mission complete: {name}",
@@ -10119,6 +10170,11 @@
       "room": "Picks used",
       "vehicleLine": "Personal vehicle: {held} of {allowed}, up to Caliber {caliber}",
       "noRoom": "No room",
+      "aboveCaliber": "Above Caliber",
+      "aboveTools": "Above Tools",
+      "phaseOver": "Picks closed",
+      "noFitPossession": "{name} is Caliber {caliber}, higher than any of the Possession picks.",
+      "noFitVehicle": "{name} is Caliber {caliber}, higher than the Lifestyle's personal vehicle allows.",
       "openSheet": "Open sheet",
       "pickHint": "Click an item to read about it here."
     },
@@ -10697,7 +10753,7 @@
         "reputation": "Spend Reputation: {name}",
         "netWorth": "Spend Net Worth: {name}"
       },
-      "intro": "A pick costs 2 Reputation or $100,000 Net Worth per Caliber, paid in full by this agent from what they have ({have}). Spent standing only comes back with missions.",
+      "intro": "A pick costs 2 Reputation or {netWorth} Net Worth per Caliber, paid in full by this agent from what they have ({have}). Spent standing only comes back with missions.",
       "caliberHint": "Up to the mission's Caliber, and a Faction's Tools.",
       "confirm": "Buy",
       "cantAfford": "{name} has {have}, and the cheapest pick costs {cost}.",
@@ -11605,6 +11661,7 @@
         "full": "full action"
       },
       "drawFirst": "This weapon isn't in hand: drawing it first takes its own action.",
+      "pickUpFirst": "This weapon is on the ground: picking it up first takes its own action.",
       "drop": "Drop",
       "dropHint": "Drop it in your square (free action)",
       "hints": {
@@ -12867,6 +12924,16 @@
       "failedObjective": "The critical objective \"{objective}\" was failed.",
       "interrogation": "{name}, interrogating {target}: {act}."
     },
+    "modular": {
+      "line": "Modular: it can be rebuilt into another configuration without tools, with a Mechanics/Modify check against its Complexity.",
+      "lineTime": "Modular: it can be rebuilt into another configuration without tools in {time}, with a Mechanics/Modify check against its Complexity.",
+      "reconfigure": "Reconfigure",
+      "to": "Rebuild it as",
+      "none": "{item} has no other configuration in the catalog.",
+      "reason": "Rebuilding the {item} as its {configuration} configuration",
+      "reasonTime": "Rebuilding the {item} as its {configuration} configuration ({time})",
+      "done": "{name} rebuilds the {item} as its {configuration} configuration."
+    },
     "battery": {
       "hours": "{count} hr.",
       "minutes": "{count} min.",
@@ -12880,6 +12947,8 @@
       "dry": "{item}'s power has run dry. Recharge it first.",
       "noOverrun": "{item} can't be used past its battery life. Recharge it first.",
       "empty": "{item} has nothing left to use.",
+      "broken": "{item} is out of order: it can't be used or recharged until it's repaired or restored.",
+      "brokenLine": "Out of order, it can't be used or recharged until it's repaired or restored.",
       "ranDry": "{item}'s power runs dry: the GC rolled {roll}, at or below {most} ({uses} uses since its charge ran out). The use fails, and it won't work until it's recharged.",
       "stillGoing": "{item} keeps going on a spent charge: the GC rolled {roll}, above {most} ({uses} uses since its charge ran out).",
       "recharged": "{item} recharged",
@@ -13748,7 +13817,7 @@
       "repairNoPayer": "No one (the GC's)",
       "repair": "Repair",
       "repairCard": "Repairing {name}",
-      "repaired": "{squares} square(s) of {name} are repaired: {cost} and {hours} hours, with no check.",
+      "repaired": "Repaired with no check: {squares} square(s) of {name}, for {cost} and {hours} hour(s).",
       "repairPaid": "{name} pays {cost}.",
       "repairLedger": "Repairing {name}",
       "destroyed": "Every square of {name} is broken, so it's destroyed. It can't be repaired, only built again."
@@ -16116,7 +16185,7 @@
     },
     "conflictEndings": {
       "surpriseTitle": "Caught",
-      "surprise": "{names} get a half-action surprise round in the next fight this scene.",
+      "surprise": "A half-action surprise round in the next fight this scene, for {names}.",
       "adjacent": "The leaders come to a halt adjacent to each other. Everyone else starts at Table 5.1's encounter distance (p323).",
       "trapped": "{name} can't move: it's broken, or trapped by the Predator or the terrain.",
       "impactTitle": "A parting Impact",
@@ -16135,7 +16204,7 @@
       "quickDecides": "The quick version decides it.",
       "quickResult": {
         "pass": "{name} gets the truth out of them.",
-        "fail": "{name} gets nothing."
+        "fail": "{name} gets nothing out of them: the Prey holds out."
       },
       "quickHint": {
         "hacking": "A Challenge for each point of the system's Power Rating, against a known Sys-Op's Computers bonus + 10, or else the Threat Level + 15 (p373).",
@@ -16165,15 +16234,15 @@
       "ambushMastermind": "Quick, on the mastermind",
       "ambushSpecial": "Slow, on another special NPC",
       "setAmbush": {
-        "quick": "{names} get a quick ambush on the organization's mastermind. The GC sets where.",
-        "slow": "{names} get a slow ambush on one of the organization's special NPCs. The GC sets who and where."
+        "quick": "A quick ambush on the organization's mastermind, for {names}. The GC sets where.",
+        "slow": "A slow ambush on one of the organization's special NPCs, for {names}. The GC sets who and where."
       },
       "legalAsk": "Does {name} have legal protection, so it may take legal action?",
       "eject": "{name} is thrown out of the organization.",
       "legalAction": "Legal action: {name} loses {cost}.",
       "stringAlong": "{name} strings the infiltrator along. The conflict goes on at Lead {lead}, with +{error} error range on the infiltrator's checks and {dice} more dice for {name}'s defence.",
-      "slowAmbush": "{names} get a slow ambush on the infiltrator, with {dice} free action dice for that encounter. The GC spends them there.",
-      "moveIn": "{names} move in on the Prey, with a slow ambush's edge.",
+      "slowAmbush": "A slow ambush on the infiltrator, for {names}, with {dice} free action dice for that encounter. The GC spends them there.",
+      "moveIn": "Moving in on the Prey, with a slow ambush's edge: {names}.",
       "keepTabs": "{name} keeps tabs on the Prey. The Lead goes back to {lead}, and the hunt goes on the next day.",
       "forget": "{name} loses the memory of 1 event of up to {hours} hours, for good.",
       "compel": "{name} performs 1 act as if persuaded at a penalty of up to {penalty}. It can't be one that would expose them.",
@@ -16196,6 +16265,9 @@
         "skip": "skipped"
       },
       "line": "{name}: {result}, {status}",
+      "lineWaiting": "{name}: still to roll",
+      "lineStatus": "{name}: {status}",
+      "lineNoDriver": "{name}: no one at the controls, so it crashes",
       "settled": "Settled.",
       "waiting": "{name} hasn't rolled yet.",
       "skip": "{name}: slow down instead",

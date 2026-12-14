@@ -14,6 +14,8 @@ import {
 	splitWealth
 } from "../rules/archetypes.js";
 import { namedFeatOption } from "../rules/agent.js";
+import { contactsAdded, contactsOwed, ruleContactCount } from "../rules/contacts.js";
+import { ruleContactItem } from "./lent-feats.js";
 import { mergedContact, originFeatTree } from "../rules/creation.js";
 import { PERSONAL_SOURCES, possessionFit } from "../rules/gear.js";
 import { toolLimit } from "../rules/organizations.js";
@@ -314,6 +316,16 @@ async function fillLevelChoices(archetype, context, notes, { creation }) {
 	// A feat may bring focuses of its own (Polyglot's, say).
 	fillFocuses(archetype, context);
 
+	// A Contacts feat's contact (p203–207), added as the feat's own button adds it, so the agent doesn't start with
+	// the sheet asking for it (F-009).
+	agent = context.derive();
+	const held = () => draft.items.filter((item) => item.type === "contact").map((item) => ({ grantedBy: item.flags?.[SYSTEM_ID]?.grantedBy }));
+	for (const rule of contactsOwed(agent.rules ?? [], held())) {
+		for (let open = ruleContactCount(rule) - contactsAdded(rule, held()); open > 0; open--) {
+			draft.items.push({ _id: context.newId(), ...ruleContactItem(rule) });
+		}
+	}
+
 	// Wealth (p217, p224), then what it buys.
 	agent = context.derive();
 	if (agent.wealth.unspent > 0) Object.assign(system.wealth, splitWealth({ current: system.wealth, unspent: agent.wealth.unspent, weights: archetype.wealth }));
@@ -468,7 +480,9 @@ export async function applyMissionKit(actor) {
 		// Possessions and the Lifestyle vehicle count too: a kit or gun the agent owns isn't picked again at a lower grade.
 		// One left at home doesn't: it won't be on the mission.
 		owned: actor.items.filter((item) => item.system.pick?.source !== "possession" || item.system.carried !== false).map((item) => item.name),
-		catalog
+		catalog,
+		// The picks left in all, which a gear restriction lowers below the categories' own (p439; F-056).
+		total: Math.max(0, loadout.picks.total.allowed - loadout.picks.total.spent)
 	});
 	const documents = await Promise.all(plan.map(({ entry }) => fromUuid(entry.uuid)));
 	const items = [];

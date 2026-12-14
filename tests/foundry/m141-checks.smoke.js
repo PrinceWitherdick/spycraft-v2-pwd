@@ -16,12 +16,13 @@ import { concentrationDc } from "../../module/rules/concentration.js";
 import { keyOf } from "../../module/actions/hazards.js";
 import { endScene } from "../../module/actions/scene.js";
 import { cardState } from "../../module/chat/check-card.js";
+import { cardOutcome } from "../../module/rules/check-card.js";
 import { liftOnClimb, swimFeet } from "../../module/rules/athletics.js";
 import { spendAction } from "../../module/rules/initiative.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
-import { answerDialog, describe, expect, it, makeActor, sceneWithTokens, stage, waitFor } from "./harness.js";
+import { answerDialog, describe, expect, it, makeActor, messagesSince, sceneWithTokens, stage, waitFor } from "./harness.js";
 import {
-	FUNDED, SLOW, advanceClock, agentWithGear, everyDie, flagOf, applyResult, clickCard, fight, fillNext, linked, loc, newMessage, releaseTargets, rendered, rollGcCheck,
+	FUNDED, SLOW, advanceClock, agentWithGear, everyDie, flagOf, applyResult, clickCard, fight, fillNext, linked, loc, newMessage, pause, releaseTargets, rendered, rollGcCheck,
 	setSetting, tokenOf, tokensDrawn, viewScene, warnedBy, withDice
 } from "./helpers.js";
 
@@ -357,6 +358,39 @@ describe("m141-checks", () => {
 		const expected = concentrationDc({ damage: 5, statuses: healer.statuses, situations: ["violent", "crowdShouting", "minorBlast"] });
 		expect(cardState(loud).dc, "each kind adds its row").toBe(expected.dc);
 		expect(expected.dc - concentrationDc({ damage: 5, statuses: healer.statuses }).dc).toBe(35);
+	}, SLOW);
+
+	it("a failed First Aid leaves nothing to concentrate on, and a knocked-out medic's work just ends (p103, p340; F-038)", async () => {
+		releaseTargets();
+		await endScene();
+		const healer = await makeActor("agent", linked);
+		const patient = await makeActor("npc", { system: { category: "special" }, ...linked });
+		await sceneWithTokens([{ actor: healer, x: 2, y: 2 }, { actor: patient, x: 3, y: 2 }]);
+		const combat = await fight([tokenOf(healer), tokenOf(patient)], [20, 10]);
+		await combat.startCombat();
+		await patient.update(patient.system.healthUpdate("vitality", patient.system.vitality.max - 4));
+		await tokensDrawn(healer, patient);
+		tokenOf(patient).setTarget(true, { releaseOthers: true });
+		stage("a failure");
+		const failed = await rollGcCheck(healer, "medicine", "firstAid", { values: { gearGrade: "1" }, natural: 2 });
+		expect(cardOutcome(cardState(failed)).success, "the check failed").toBe(false);
+		await pause(300);
+		expect(healer.statuses.has("concentrating"), "not concentrating after a failure").toBe(false);
+		stage("a success, then knocked out");
+		await rollGcCheck(healer, "medicine", "firstAid", { values: { gearGrade: "1" }, natural: 18 });
+		await waitFor(() => healer.statuses.has("concentrating"), { message: "concentrating on First Aid" });
+		releaseTargets();
+		await healer.toggleStatusEffect("unconscious", { active: true });
+		const count = game.messages.size;
+		await applyDamage(healer, { amounts: [5], types: ["lethal"], ignoreDr: true, reason: "smoke" });
+		await waitFor(() => !healer.statuses.has("concentrating"), { message: "the work ended" });
+		expect(messagesSince(count).some((message) => flagOf(message, "concentrationPrompt")), "no Concentration check offered").toBe(false);
+		stage("stunned, with no damage");
+		await healer.toggleStatusEffect("unconscious", { active: false });
+		await healer.toggleStatusEffect("concentrating", { active: true });
+		await healer.toggleStatusEffect("stunned", { active: true });
+		await waitFor(() => !healer.statuses.has("concentrating"), { message: "the work ended when stunned" });
+		await combat.delete();
 	}, SLOW);
 
 	it("a hacking side's optimized computer saves after each round check made with it (p129, p373)", async () => {

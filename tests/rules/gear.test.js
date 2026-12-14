@@ -69,6 +69,7 @@ describe("pick sources (p219–224)", () => {
 	});
 });
 import { possessionPicks } from "../../module/rules/wealth.js";
+import { standingValue } from "../../module/rules/mission.js";
 
 describe("mission picks (p220–221)", () => {
 	const classPicks = { R: 2, T: 2 };
@@ -270,6 +271,10 @@ describe("in the field (p221–223)", () => {
 	it("prices picks in Reputation or Net Worth (Table 4.6)", () => {
 		expect(pickPrice(1)).toEqual({ reputation: 2, netWorth: 100000 });
 		expect(pickPrice(5)).toEqual({ reputation: 10, netWorth: 500000 });
+		// At a 1/100 Net Worth scale every Net Worth value falls the same (p442; F-060); Reputation doesn't.
+		expect(standingValue("netWorth", pickPrice(1), 1 / 100)).toBe(1000);
+		expect(standingValue("netWorth", pickPrice(3), 1 / 1000)).toBe(300);
+		expect(standingValue("reputation", pickPrice(3), 1 / 1000)).toBe(6);
 	});
 
 	it("liquidates Wealth, Reputation and Net Worth", () => {
@@ -280,12 +285,22 @@ describe("in the field (p221–223)", () => {
 
 	it("liquidates Wealth points one at a time, at the score each stands at (p222)", () => {
 		// 3 then 2: $30,000 + $20,000.
-		expect(liquidateWealth(3, 2)).toEqual({ points: 2, cash: 50000, score: 1 });
+		expect(liquidateWealth(3, 2)).toEqual({ points: 2, cash: 50000, score: 1, before: 3, after: 1 });
 		// No statistic goes below 1 (p224).
-		expect(liquidateWealth(3, 5)).toEqual({ points: 2, cash: 50000, score: 1 });
-		expect(liquidateWealth(1, 1)).toEqual({ points: 0, cash: 0, score: 1 });
-		expect(liquidateWealth(4, 0)).toEqual({ points: 0, cash: 0, score: 4 });
-		expect(liquidateWealth(4, -2)).toEqual({ points: 0, cash: 0, score: 4 });
+		expect(liquidateWealth(3, 5)).toEqual({ points: 2, cash: 50000, score: 1, before: 3, after: 1 });
+		expect(liquidateWealth(1, 1)).toEqual({ points: 0, cash: 0, score: 1, before: 1, after: 1 });
+		expect(liquidateWealth(4, 0)).toEqual({ points: 0, cash: 0, score: 4, before: 4, after: 4 });
+		expect(liquidateWealth(4, -2)).toEqual({ points: 0, cash: 0, score: 4, before: 4, after: 4 });
+	});
+
+	// F-059: a point pays at the statistic's current score, its granted points included; only bought points go.
+	it("liquidates at the current score, granted points included (p222)", () => {
+		// Lifestyle 4 bought, +1 granted: 5 in all, so the first point pays $50,000 and leaves 4.
+		expect(liquidateWealth(4, 1, 1)).toEqual({ points: 1, cash: 50000, score: 3, before: 5, after: 4 });
+		// The granted point can't be sold: bought 1 stays 1.
+		expect(liquidateWealth(1, 1, 2)).toEqual({ points: 0, cash: 0, score: 1, before: 3, after: 3 });
+		// Raised to 10 at most (p199): bought 10 and 1 granted stands at 10, and still 10 after a point goes.
+		expect(liquidateWealth(10, 1, 1)).toEqual({ points: 1, cash: 100000, score: 9, before: 10, after: 10 });
 	});
 
 	it("charges standing for selling mission gear (p224)", () => {

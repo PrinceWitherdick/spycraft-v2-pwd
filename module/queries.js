@@ -2,6 +2,20 @@ import { askerData, withAsker } from "./foundry-compat.js";
 import { warn } from "./i18n.js";
 import { SYSTEM_ID } from "./system-id.js";
 
+/**
+ * Send one of the system's queries to another user's client, with the sender's id in its data (askerData): v14 names
+ * the asker in a handler's context, v13 doesn't, so registerQueryAskers reads the id instead. Every system query is
+ * sent through this, so none can leave the id out; ESLint rejects a bare \`.query(\` elsewhere.
+ * @param {User} user Whose client runs the query.
+ * @param {string} query A key of CONFIG.queries.
+ * @param {object} data
+ * @param {{timeout?: number}} [options]
+ * @returns {Promise<unknown>} The handler's answer.
+ */
+export function queryUser(user, query, data, options) {
+	return user.query(query, askerData(data), options);
+}
+
 /** How long to wait for a player's answer to a question put to them, or for the active GM's client, in ms. */
 export const ANSWER_TIMEOUT = 5 * 60_000;
 
@@ -22,7 +36,7 @@ export async function askActiveGm(query, data, warning = "spycraft.check.needsGM
 		return null;
 	}
 	try {
-		return await gm.query(query, askerData(data), { timeout });
+		return await queryUser(gm, query, data, { timeout });
 	} catch (error) {
 		console.warn(error);
 		warn("spycraft.check.gmNoAnswer");
@@ -79,7 +93,7 @@ export async function askAnswerer(actor, query, handler, data, { timeout, waitin
 	try {
 		if (user === game.user) return await handler(data);
 		if (waiting) ui.notifications.info(waiting);
-		return await user.query(query, askerData(data), { timeout });
+		return await queryUser(user, query, data, { timeout });
 	} catch (error) {
 		console.warn(error);
 		return fallback;
@@ -174,17 +188,13 @@ export function noteNoGm() {
  * later is wrapped as it's set, with a warning, since none is expected.
  */
 export function registerQueryAskers() {
-	const ours = (key) => typeof key === "string" && key.startsWith(`${SYSTEM_ID}.`);
+	const wraps = (key, handler) => typeof key === "string" && key.startsWith(`${SYSTEM_ID}.`) && typeof handler === "function" && !handler.withAsker;
 	const queries = CONFIG.queries;
-	for (const [key, handler] of Object.entries(queries)) {
-		if (ours(key) && typeof handler === "function" && !handler.withAsker) queries[key] = withAsker(handler);
-	}
+	for (const [key, handler] of Object.entries(queries)) if (wraps(key, handler)) queries[key] = withAsker(handler);
 	CONFIG.queries = new Proxy(queries, {
 		set(target, key, handler) {
-			if (ours(key) && typeof handler === "function" && !handler.withAsker) {
-				console.warn(`Spycraft | the query ${key} was registered after ready; it's told who asked all the same.`);
-				target[key] = withAsker(handler);
-			} else target[key] = handler;
+			if (wraps(key, handler)) console.warn(`Spycraft | the query ${key} was registered after ready; it's told who asked all the same.`);
+			target[key] = wraps(key, handler) ? withAsker(handler) : handler;
 			return true;
 		}
 	});

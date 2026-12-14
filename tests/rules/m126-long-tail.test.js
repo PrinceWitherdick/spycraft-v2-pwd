@@ -88,6 +88,11 @@ describe("an agent's home region (p100, p125)", () => {
 		expect(homelandWarning("westernEurope", ["Western Europe"])).toBeNull();
 		expect(homelandWarning("", ["Western Europe"])).toBeNull();
 	});
+
+	it("waits for Career Level 1, whose focuses hold the homeland's (p29, p100; F-010)", () => {
+		expect(homelandWarning("oceania", [], 0)).toBeNull();
+		expect(homelandWarning("oceania", [], 1)?.key).toBe("spycraft.warnings.homeland");
+	});
 });
 describe("checks longer than 8 hours (p104)", () => {
 	it("are done in 8-hour days", () => {
