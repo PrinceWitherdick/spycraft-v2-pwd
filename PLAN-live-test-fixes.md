@@ -159,6 +159,9 @@ Where the book is silent and a fix is a design choice (for example who picks the
 choice that matches the book's wording and nearby system behaviour, note it here, and carry on rather than stopping.
 
 
+What still needs checking against the PDF (the Bag Full of Guns qualities above all) is listed in
+`docs/plans/book-checks.md`.
+
 The branch is `claude/zealous-bohr-xgb60d`, not `live-test-fixes`: the cloud session may push only to its own branch.
 The notes in the findings file name it.
 
