@@ -63,9 +63,8 @@ const actorsOf = (state) => (state?.actors ?? []).map((uuid) => fromUuidSync(uui
  * @param {Actor[]} actors
  */
 async function restAll(actors) {
-	const { targetKind } = await import("./damage.js");
-	const { restTeam } = await import("./rest.js");
-	const special = actors.filter((actor) => actor.isOwner && targetKind(actor) === "special" && !actor.system.construct && !actor.statuses.has("dead"));
+	const { restTeam, restable } = await import("./rest.js");
+	const special = actors.filter((actor) => restable(actor) && !actor.statuses.has("dead"));
 	if (!special.length) return warn("spycraft.bookends.wrapUp.noneToRest");
 	await restTeam(special);
 }

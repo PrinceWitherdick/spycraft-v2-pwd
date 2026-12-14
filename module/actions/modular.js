@@ -2,10 +2,10 @@ import { postNote } from "../chat/cards.js";
 import { cardState } from "../chat/check-card.js";
 import { t, warn } from "../i18n.js";
 import { cardOutcome } from "../rules/check-card.js";
-import { hasQuality } from "../rules/gear-codes.js";
+import { hasQuality, qualityParam } from "../rules/gear-codes.js";
 import { modularConfigurations, modularName } from "../rules/weapons.js";
 import { registerGearPlay } from "../sheets/gear-play.js";
-import { packId } from "../system-id.js";
+import { packEntries } from "../apps/pack-entries.js";
 import { chooseOption, rollSkillCheck } from "./check.js";
 import { complexityParts } from "./repair.js";
 
@@ -24,7 +24,7 @@ const OWN_FIELDS = Object.freeze(["carried", "installedIn", "pick", "quantity"])
  * @param {Item} weapon
  * @returns {string}
  */
-const switchTime = (weapon) => String((weapon.system.qualityList ?? []).find((quality) => quality.code === "MOD")?.param ?? "").trim();
+const switchTime = (weapon) => qualityParam(weapon.system.qualityList, "MOD");
 
 /**
  * Rebuild a modular weapon into another configuration: choose it, then make the Modify check.
@@ -34,14 +34,14 @@ const switchTime = (weapon) => String((weapon.system.qualityList ?? []).find((qu
 async function reconfigure(weapon) {
 	const actor = weapon.parent;
 	if (!actor?.isOwner) return null;
-	const pack = game.packs.get(packId("weapons"));
-	const index = pack ? await pack.getIndex() : [];
-	const names = modularConfigurations(weapon.name, [...index].map((entry) => entry.name));
+	const entries = await packEntries("weapons", [], ["weapon"]);
+	const names = modularConfigurations(weapon.name, entries.map((entry) => entry.name));
 	if (!names.length) return warn("spycraft.modular.none", { item: weapon.name });
-	const options = names.map((name) => ({ value: index.find((entry) => entry.name === name)._id, label: modularName(name).configuration }));
-	const id = options.length === 1 ? options[0].value : await chooseOption({ title: weapon.name, label: t("spycraft.modular.to"), options });
-	if (!id) return null;
-	const configuration = await pack.getDocument(id);
+	const options = names.map((name) => ({ value: entries.find((entry) => entry.name === name).uuid, label: modularName(name).configuration }));
+	const uuid = options.length === 1 ? options[0].value : await chooseOption({ title: weapon.name, label: t("spycraft.modular.to"), options });
+	if (!uuid) return null;
+	const configuration = await fromUuid(uuid);
+	if (!configuration) return null;
 	const time = switchTime(weapon);
 	const reason = t(time ? "spycraft.modular.reasonTime" : "spycraft.modular.reason", { item: weapon.name, configuration: modularName(configuration.name).configuration, time });
 	const card = await rollSkillCheck(actor, "mechanics", {

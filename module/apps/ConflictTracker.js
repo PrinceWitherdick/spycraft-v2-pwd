@@ -7,7 +7,7 @@ import { HANDLERS } from "../actions/conflict/handlers.js";
 import { conflictKind } from "../actions/conflict/kinds.js";
 import "../actions/conflict/info.js";
 import { currentThreatLevel } from "../actions/threat-level.js";
-import { QUICK_VERSIONS, quickCancellable, quickHack, quickInterrogation, quickManhunt, quickOpen } from "../rules/conflict-endings.js";
+import { QUICK_VERSIONS, quickCancellable, quickChecks, quickHack, quickInterrogation, quickManhunt, quickOpen } from "../rules/conflict-endings.js";
 import { RATINGS } from "../rules/organizations.js";
 import {
 	AUTO_HOOK,
@@ -412,8 +412,7 @@ function ctaFacts(conflict, stateOf = sideState) {
 		tied: isGM && conflict.step === "roll" && rollsTied(conflict),
 		prompts: prompts.filter((prompt) => prompt.open && sides[prompt.side]?.mine).length,
 		settled: prompts.every((prompt) => prompt.status),
-		// The checks are a quick version's own (F-046).
-		quick: (conflict.prompts ?? []).length > 0 && conflict.prompts.every((prompt) => prompt.kind === "quick"),
+		quick: quickChecks(conflict),
 		fight: conflict.status === "active" && ["pending", "running"].includes(conflict.fight?.status) ? { kind: conflict.fight.kind, status: conflict.fight.status } : null,
 		raid: raidPending(conflict),
 		lasting: conflict.lasting?.kind ?? "",

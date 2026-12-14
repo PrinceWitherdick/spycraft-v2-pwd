@@ -10,7 +10,7 @@ import { CHEAP_SHOT, CONDITIONS } from "./conditions.js";
 import { TRIUMPH_RESULT, attributeModifier } from "./core-tables.js";
 import { DAMAGE_KINDS, itemCriticalCost } from "./damage.js";
 import { resolveCheck } from "./checks.js";
-import { qualityValue } from "./gear-codes.js";
+import { qualityParam, qualityValue } from "./gear-codes.js";
 import { stackModifiers } from "./modifiers.js";
 import { BASE_ERROR, BASE_THREAT, UNTRAINED_ERROR } from "./skills.js";
 import { WEAPON_CATEGORIES } from "./weapons.js";
@@ -1508,7 +1508,7 @@ export const SELF_GUIDED_MIN_SIZE = "L";
  * @returns {string|null} A SELF_GUIDANCE key.
  */
 export function selfGuidance(qualities) {
-	const guidance = String(qualities.find((quality) => quality.code === "GUI")?.param ?? "").toLowerCase();
+	const guidance = qualityParam(qualities, "GUI").toLowerCase();
 	if (/\bgps\b|global positioning/.test(guidance)) return "gps";
 	// The weapon tables write infrared as "IR".
 	if (/\bir\b|infrared/.test(guidance)) return "infrared";
@@ -1539,7 +1539,7 @@ export const GUIDANCE_PENALTY = -20;
  * @returns {boolean}
  */
 export function isTerminalGuided(qualities) {
-	const guidance = String(qualities.find((quality) => quality.code === "GUI")?.param ?? "").toLowerCase();
+	const guidance = qualityParam(qualities, "GUI").toLowerCase();
 	return TERMINAL_GUIDANCE.some((kind) => guidance.includes(kind));
 }
 
@@ -1567,7 +1567,7 @@ export function guidanceModifier({ aimed, aims = 0, rounds = 0, range = 0 }) {
  * @returns {boolean}
  */
 export function isLaserGuided(qualities) {
-	return String(qualities.find((quality) => quality.code === "GUI")?.param ?? "").toLowerCase().includes("laser");
+	return qualityParam(qualities, "GUI").toLowerCase().includes("laser");
 }
 
 /** A laser designator paints a target this far away (p279; the designator's Range, 3,000 ft.). */

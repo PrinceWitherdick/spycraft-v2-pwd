@@ -554,7 +554,9 @@ export class SpycraftItemSheet extends EditModeMixin(HandlebarsApplicationMixin(
 			type: this.item.type, target: this.item.system.target, availableFor: this.item.system.availableFor, detonator: Boolean(this.item.system.detonator),
 			location: this.item.system.location ?? "", includedWith: this.item.system.includedWith ?? ""
 		};
-		const owned = actor.items.filter((other) => other.id !== this.item.id && types.includes(other.type) && hostFits(item, fitHost(other)))
+		// Only ammunition and upgrades are held to a host (hostFits); the rest may point at any item of the types.
+		const fits = ["ammunition", "upgrade"].includes(item.type) ? (other) => hostFits(item, fitHost(other)) : () => true;
+		const owned = actor.items.filter((other) => other.id !== this.item.id && types.includes(other.type) && fits(other))
 			.map((other) => ({ value: other.id, label: other.name }));
 		const common = commonItems ? (actor.system.gear?.carriedCommonItems ?? []).map((name) => ({ value: name, label: name })) : [];
 		const choices = [{ value: "", label: t(none) }, ...owned, ...common];

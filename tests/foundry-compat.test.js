@@ -228,7 +228,10 @@ describe("effect durations (rows H–I, p348)", () => {
 	const combatant = (id, initiative, actorId) => ({ id, initiative, actorId, tokenId: null });
 	const shooter = combatant("cS", 18, "aS");
 	const target = combatant("cT", 12, "aT");
-	const fight = { id: "f1", started: true, round: 3, turn: 1, combatant: target, turns: [shooter, target], combatants: [shooter, target] };
+	const fight = {
+		id: "f1", started: true, round: 3, turn: 1, combatant: target, turns: [shooter, target], combatants: [shooter, target],
+		getCombatantsByActor: (actor) => [shooter, target].filter((entry) => entry.actorId === actor.id)
+	};
 	const actor = (id) => ({ documentName: "Actor", id, isToken: false });
 
 	beforeEach(() => vi.stubGlobal("CONFIG", { time: { roundTime: 6 } }));
@@ -248,6 +251,9 @@ describe("effect durations (rows H–I, p348)", () => {
 		expect(effectTiming(2).start.combatant).toBe("cT");
 		expect(effectTiming(2, "rounds", { prompter: actor("aS") }).start).toEqual({ time: 100, combat: "f1", combatant: "cS", initiative: 18, round: 3, turn: 0 });
 		expect(effectTiming(null).duration).toEqual({ value: null, units: "seconds", expiry: null, expired: false });
+		// The system's own flags come along, with no start of v13's in them.
+		expect(effectTiming(2, "rounds", { start: false, flags: { about: "x" } }).flags).toEqual({ [SYSTEM_ID]: { about: "x" } });
+		expect(effectTiming(2, "rounds", { start: false, flags: {} })).not.toHaveProperty("flags");
 	});
 
 	it("writes v13's duration with its start, and the whole start in the system's flag", () => {
@@ -255,6 +261,7 @@ describe("effect durations (rows H–I, p348)", () => {
 		const timing = effectTiming(2, "rounds", { prompter: actor("aS") });
 		expect(timing.duration).toEqual({ seconds: null, rounds: 2, turns: null, startTime: 100, combat: "f1", startRound: 3, startTurn: 0 });
 		expect(timing.flags[SYSTEM_ID].start.combatant).toBe("cS");
+		expect(effectTiming(2, "rounds", { flags: { about: "x" } }).flags[SYSTEM_ID]).toMatchObject({ about: "x", start: { combatant: "cT" } });
 		expect(effectTiming(10, "minutes").duration.seconds).toBe(600);
 	});
 

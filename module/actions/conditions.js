@@ -170,21 +170,15 @@ async function statusEffectChange(actor, id, rounds, flags = null, prompter = nu
 		const began = ownFlags.began ?? heldSince(kept);
 		// The longer length restarts from the new prompter's count (p342, p348). v13 keeps the start in the system's
 		// flags, which go in with the rest of them.
-		const { flags: timingFlags, ...timing } = effectTiming(rounds, "rounds", { prompter });
-		const about = { [`flags.${SYSTEM_ID}`]: { ...timingFlags?.[SYSTEM_ID], ...flags, ...(after ? { after } : {}), began } };
-		return { update: { _id: kept.id, ...timing, ...about }, remove: rest.map((effect) => effect.id) };
+		const timing = effectTiming(rounds, "rounds", { prompter, flags: { ...flags, ...(after ? { after } : {}), began } });
+		return { update: { _id: kept.id, ...timing }, remove: rest.map((effect) => effect.id) };
 	}
 	const effect = await ActiveEffect.fromStatusEffect(id, { parent: actor });
-	let own = flags;
-	if (rounds > 0) {
-		// Core starts a new effect itself (v14), unless a prompter's count starts it (p348).
-		const { flags: timingFlags, ...timing } = effectTiming(rounds, "rounds", { prompter, start: false });
-		effect.updateSource(timing);
-		if (timingFlags?.[SYSTEM_ID]) own = { ...timingFlags[SYSTEM_ID], ...flags };
-	}
+	// Whom a status is about (the one a fixated character can't look away from, those a hidden one is hidden from) goes
+	// in with its length. Core starts a new effect itself (v14), unless a prompter's count starts it (p348).
+	if (rounds > 0) effect.updateSource(effectTiming(rounds, "rounds", { prompter, start: false, flags }));
+	else if (flags) effect.updateSource({ [`flags.${SYSTEM_ID}`]: flags });
 	if (CONDITIONS[id]?.overlay) effect.updateSource({ "flags.core.overlay": true });
-	// Whom a status is about: the one a fixated character can't look away from, those a hidden one is hidden from.
-	if (own) effect.updateSource({ [`flags.${SYSTEM_ID}`]: own });
 	return { create: effect.toObject() };
 }
 

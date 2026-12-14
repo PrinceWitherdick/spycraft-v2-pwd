@@ -122,6 +122,7 @@ describe("m153-turn", () => {
 		await combatant.update({ "system.aimTarget": npc.uuid });
 		await waitFor(() => app.element.textContent.includes(aiming), { message: "aiming shown" });
 		await npc.toggleStatusEffect("dead", { active: true });
+		await waitFor(() => !combatant.system.aimTarget, { message: "the aim at the dead ended in the data" });
 		await waitFor(() => !app.element.textContent.includes(aiming), { message: "no aim at the dead" });
 		await combat.delete();
 		await waitFor(() => !app.rendered, { message: "the panel closed with its fight" });

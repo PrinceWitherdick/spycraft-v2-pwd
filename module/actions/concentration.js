@@ -93,6 +93,17 @@ async function onCheckPosted(message) {
 }
 
 /**
+ * A condition that leaves the character unable to act ends their work however it came (F-038): a hit's, onHurt's, or
+ * a sleep gas's or a stun's with no damage. Active GM only.
+ * @param {ActiveEffect} effect
+ */
+async function onCannotAct(effect) {
+	const actor = effect.parent;
+	if (!game.user.isActiveGM || !(actor instanceof Actor) || !actor.system.conditionEffects?.noActions || !concentrationOf(actor)) return;
+	await removeStatuses(actor, [STATUS]);
+}
+
+/**
  * Damage that interrupts the work (p103): note the hit and the interruption, and ask the owner for a Concentration
  * check. Runs where the damage was applied.
  * @param {Actor} actor
@@ -288,4 +299,5 @@ export function registerConcentration() {
 	Hooks.on("createChatMessage", (message) => onCheckPosted(message).catch((error) => console.error(error)));
 	Hooks.on("renderChatMessageHTML", activatePrompt);
 	Hooks.on("deleteCombat", (combat) => onCombatEnds(combat).catch((error) => console.error(error)));
+	Hooks.on("createActiveEffect", (effect) => onCannotAct(effect).catch((error) => console.error(error)));
 }

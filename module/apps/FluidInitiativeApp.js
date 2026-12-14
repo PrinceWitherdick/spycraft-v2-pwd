@@ -298,9 +298,8 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 			refreshing: system.refreshRound !== null
 		};
 		const pendingTotal = limitFluid(system.pendingEntries.map((entry) => entry.value));
-		// An aim at someone dead is over (F-040): it isn't shown, nor reminded of.
-		const aimed = system.aimTarget ? fromUuidSync(system.aimTarget) : null;
-		const aimTarget = aimed && !aimed.statuses?.has("dead") ? aimed.name ?? "" : "";
+		// An aim at someone who died is ended in the data (combat-actions.js onAimTargetDead; F-040).
+		const aimTarget = system.aimTarget ? fromUuidSync(system.aimTarget)?.name ?? "" : "";
 		// What the folds' state lines and the turn panel's reminders both read.
 		const held = { readied: system.readyRound !== null, aimTarget, refreshing: values.refreshing, mustPress: fluid && system.mustPress };
 		const statuses = combatant.actor?.statuses ?? new Set();
@@ -581,12 +580,11 @@ export function registerFluidInitiativeApp() {
 	Hooks.on("deleteCombat", (combat) => {
 		for (const app of panelsWhere((panel) => panel.combatant?.combat === combat || panel.combatant?.parent === combat)) app.close();
 	});
-	// Statuses change what the round allows (reeling, nauseated) and what Regroup and Refresh need; anyone's in the fight
-	// may end an aim at them (F-040).
+	// Statuses change what the round allows (reeling, nauseated) and what Regroup and Refresh need.
 	const onEffect = (effect) => {
 		const actor = effect.parent;
 		if (!(actor instanceof Actor)) return;
-		for (const app of panelsWhere((panel) => panel.combatant?.combat?.getCombatantsByActor(actor).length > 0)) app.renderSoon();
+		for (const app of panelsWhere((panel) => panel.combatant.combat?.getCombatantsByActor(actor).includes(panel.combatant))) app.renderSoon();
 	};
 	Hooks.on(BUDGET_HOOK, () => {
 		for (const app of panelsWhere(() => true)) app.render();

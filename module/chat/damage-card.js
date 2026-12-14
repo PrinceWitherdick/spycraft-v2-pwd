@@ -584,18 +584,26 @@ async function dealVengeance(message) {
 }
 
 /**
- * The others who share the target's square on the map (p315): every token whose footprint overlaps the target's.
+ * The characters on the viewed map whose footprint stands in some place against the target's.
  * @param {object} state
+ * @param {(own: object, other: object) => boolean} near footprintsOverlap, footprintAdjacent.
  * @returns {Actor[]}
  */
-function squareMates(state) {
+function tokensNear(state, near) {
 	const target = cardTarget(state);
 	const token = target ? actorToken(target)?.object ?? actorToken(target) : null;
 	if (!token?.document || !canvas.ready || canvas.scene?.id !== token.document.parent?.id) return [];
 	const own = footprint(token);
-	return canvas.tokens.placeables.filter((other) => other !== token && other.actor && targetKind(other.actor) && footprintsOverlap(own, footprint(other)))
+	return canvas.tokens.placeables.filter((other) => other !== token && other.actor && targetKind(other.actor) && near(own, footprint(other)))
 		.map((other) => other.actor);
 }
+
+/**
+ * The others who share the target's square on the map (p315): every token whose footprint overlaps the target's.
+ * @param {object} state
+ * @returns {Actor[]}
+ */
+const squareMates = (state) => tokensNear(state, footprintsOverlap);
 
 /**
  * The characters in the squares next to the target, not hit yet: those a splash weapon's hit may catch (SPL; F-063).
@@ -603,12 +611,8 @@ function squareMates(state) {
  * @returns {Actor[]}
  */
 function splashMates(state) {
-	const target = cardTarget(state);
-	const token = target ? actorToken(target)?.object ?? actorToken(target) : null;
-	if (!token?.document || !canvas.ready || canvas.scene?.id !== token.document.parent?.id) return [];
-	const own = footprint(token);
-	return canvas.tokens.placeables.filter((other) => other !== token && other.actor && targetKind(other.actor) && footprintAdjacent(own, footprint(other))
-		&& !state.applied.some((entry) => entry.uuid === other.actor.uuid)).map((other) => other.actor);
+	const hit = new Set(state.applied.map((entry) => entry.uuid));
+	return tokensNear(state, footprintAdjacent).filter((actor) => !hit.has(actor.uuid));
 }
 
 /**

@@ -18,6 +18,7 @@ import { sceneEpoch } from "./check-results.js";
 import { actorSize } from "./grapple.js";
 import { actorsInPlay, rederiveActors, regionHolds, shownName } from "./scene.js";
 import { combatantOf, inCombat } from "./initiative.js";
+import { measured } from "../foundry-compat.js";
 
 /**
  * Weapons handled beyond their columns, in play (module/rules/weapon-handling.js):
@@ -232,7 +233,7 @@ export async function dropCaltrops({ actor, point, name: weapon, message = "" })
 		await postNote(actor, t("spycraft.weaponHandling.caltropsAgain", { weapon: name }));
 		return null;
 	}
-	const { createRegion, measured } = await import("./area.js");
+	const { createRegion } = await import("./area.js");
 	const uuid = await createRegion(scene, measured({
 		name: t("spycraft.weaponHandling.caltropsRegion", { weapon: name }),
 		color: "#8d6e63",

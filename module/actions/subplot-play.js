@@ -194,13 +194,11 @@ async function resolveSubplotSave(actor, consequence, { margin, message, lines }
  */
 async function compel(actor, consequence, { count, unit }) {
 	// The character's own Compulsion: no one else's action brought it, so it runs from now.
-	const timing = effectTiming(count, `${unit}s`);
 	await actor.createEmbeddedDocuments("ActiveEffect", [{
 		name: t("spycraft.subplot.compelledEffect", { focus: consequence.focus }),
 		img: COMPELLED_ICON,
 		description: t("spycraft.subplot.compelledText", { focus: consequence.focus }),
-		...timing,
-		flags: { [SYSTEM_ID]: { ...timing.flags?.[SYSTEM_ID], [SUBPLOT_FLAG]: { subplot: consequence.subplot } } }
+		...effectTiming(count, `${unit}s`, { flags: { [SUBPLOT_FLAG]: { subplot: consequence.subplot } } })
 	}]);
 }
 

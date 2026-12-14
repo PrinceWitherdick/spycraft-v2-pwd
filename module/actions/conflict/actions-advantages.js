@@ -2,7 +2,7 @@ import { postNote } from "../../chat/cards.js";
 import { postDamageCard } from "../../chat/damage-card.js";
 import { signed, t } from "../../i18n.js";
 import { impactDamage } from "../../rules/conflict-play.js";
-import { holdStress, quickWinner } from "../../rules/conflict-endings.js";
+import { holdStress, quickChecks, quickWinner } from "../../rules/conflict-endings.js";
 import { FIGHTS, chaseEdge } from "../../rules/conflict-scenes.js";
 import {
 	SOFTWARE_SKIP,
@@ -278,8 +278,7 @@ Object.assign(HANDLERS, {
 			if (ending) markEnded(conflict, ending.winner);
 			await save(conflict);
 			// A quick version's check posts on its own card, not the round's (F-046).
-			const quick = conflict.prompts.length && conflict.prompts.every((prompt) => prompt.kind === "quick");
-			if (lines.length && quick) await postConflictCard(conflict, { title: t("spycraft.conflictEndings.quickTitle"), lines });
+			if (lines.length && quickChecks(conflict)) await postConflictCard(conflict, { title: t("spycraft.conflictEndings.quickTitle"), lines });
 			else if (lines.length) await postRoundCard(conflict, "checks", { heading: t("spycraft.conflict.promptsTitle"), lines });
 			if (takenOut) {
 				await postTakenOut(conflict, { out: takenOut.out, ending: null });

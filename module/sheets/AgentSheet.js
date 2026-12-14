@@ -23,7 +23,7 @@ import { giveUpInterest } from "../actions/interests.js";
 import { revealSubplot } from "../actions/subplot-play.js";
 import { AGENT_LOOKS, ATTRIBUTES, FOCUS_KINDS, FOCUS_NOTES, FOCUS_OPTIONS, GEAR_TYPES, PROFICIENCIES, SAVES, SKILLS } from "../config.js";
 import { money, qualityName, signed, t, warn } from "../i18n.js";
-import { LIMITED_PARTS, dropUnusedParts, limitedContext, seesOnlyLimited } from "./limited-view.js";
+import { LimitedViewMixin, dropUnusedParts } from "./limited-view.js";
 import { attackConditionPenalty } from "../rules/combat.js";
 import { focusKindOrder } from "../rules/focus-kinds.js";
 import { postNote } from "../chat/cards.js";
@@ -202,7 +202,7 @@ const addFocusLabel = (skill) => t(skill === "profession" ? "spycraft.agent.addP
  * shows but doesn't let the player type comes from `deriveAgent` via the
  * AgentModel.
  */
-export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicationMixin(ActorSheetV2))) {
+export class AgentSheet extends LimitedViewMixin(RailSheetMixin(EditModeMixin(HandlebarsApplicationMixin(ActorSheetV2)))) {
 	/** The edit switch shows the point buy and the skill-point spending, by CSS (`.spycraft-edit-only`). */
 	static EDIT_MODE_HINT = "spycraft.sheet.editMode";
 	static EDIT_MODE_REDRAWS = false;
@@ -268,9 +268,6 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 	/** Whether the last drawing was a new agent's first page (#startContext). */
 	#onStartPage = false;
 
-	/** Whether the last drawing was a Limited view (module/sheets/limited-view.js). */
-	#limited = false;
-
 	/** @returns {boolean} Whether a new agent's first page stands in for the sheet. */
 	get #offersStart() {
 		return this.isEditable && AgentBuilder.offersStart(this.actor);
@@ -301,14 +298,10 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 	 * @override
 	 */
 	_configureRenderParts(options) {
-		// A player with Limited ownership sees the name, picture and looks alone (F-023).
-		this.#limited = seesOnlyLimited(this.actor);
-		if (this.#limited) {
-			this.#onStartPage = false;
-			return { ...LIMITED_PARTS };
-		}
-		this.#onStartPage = this.#offersStart;
-		return this.#onStartPage ? { start: { template: templatePath("actor/agent/start.hbs") } } : super._configureRenderParts(options);
+		// A player with Limited ownership sees the Limited view alone (LimitedViewMixin; F-023).
+		const parts = super._configureRenderParts(options);
+		this.#onStartPage = !this.limitedView && this.#offersStart;
+		return this.#onStartPage ? { start: { template: templatePath("actor/agent/start.hbs") } } : parts;
 	}
 
 	/**
@@ -317,10 +310,7 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 	 */
 	_replaceHTML(result, content, options) {
 		super._replaceHTML(result, content, options);
-		for (const part of content.querySelectorAll(":scope > [data-application-part]")) {
-			if ((part.dataset.applicationPart === "start") !== this.#onStartPage) part.remove();
-		}
-		dropUnusedParts(content, this.#limited);
+		dropUnusedParts(content, "start", this.#onStartPage);
 	}
 
 	/**
@@ -357,7 +347,7 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 		this.#gearBook = await bookTable("gearQualities");
 		this.#attacks = { rules: null, byId: new Map() };
 		// The first page reads only the agent's name and picture, and so does a Limited view.
-		if (this.#limited) return Object.assign(context, { actor, start: null, limited: limitedContext(actor) });
+		if (context.limited) return context;
 		if (this.#onStartPage) return Object.assign(context, { actor, start: this.#startContext() });
 		const system = actor.system;
 		const itemsOf = (type) => this.#itemsOf(type).map((item) => ({ id: item.id, name: item.name, img: item.img, type: item.type, system: item.system }));

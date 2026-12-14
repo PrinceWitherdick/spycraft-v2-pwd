@@ -32,7 +32,7 @@ import {
 import { helperRolls, readRoll, syncHelp } from "./rolls.js";
 import { durationLabel, postBegins, postConflictCard, postRoundCard, save, saveAndBegin, sideName } from "./run.js";
 import { leadFollows } from "../../rules/conflict-start.js";
-import { barredWarning, conflictBarred } from "./changes.js";
+import { barredRefusal } from "./changes.js";
 import { leadEnding, markEnded, postEnding } from "./endings.js";
 import { buildPairs, conflictEffects, refreshSide, suggestedLead } from "./setup.js";
 import { recordCash } from "../cash.js";
@@ -248,8 +248,8 @@ Object.assign(HANDLERS, {
 			if (!CONFLICT_TYPES[data.type]) return null;
 			const pairs = buildPairs(data);
 			// A Prey who held out bars the Predator from trying again this mission; the GC can lift it in the Intel window.
-			const bar = pairs.map(conflictBarred).find(Boolean);
-			if (bar) return { warning: barredWarning(bar) };
+			const refused = barredRefusal(...pairs);
+			if (refused) return refused;
 			for (const conflict of pairs) await save(conflict);
 			// A conflict from the dialog posts its "begins" card with its first reveal, its setup settled (M161 item 2).
 			for (const conflict of pairs) if (conflict.announced !== false) await postBegins(conflict);

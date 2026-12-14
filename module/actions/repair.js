@@ -29,7 +29,7 @@ import {
 import { movementOf } from "../rules/vehicles.js";
 import { printedDollars, vehicleUpgradeTerms } from "../rules/vehicle-upgrades.js";
 import { LIMITED_SOURCES } from "../rules/gear.js";
-import { fitHost, installTime, limitedUpgradeBarred, locationsOverfilled, upgradeBarred, weaponFit } from "../rules/gear-fit.js";
+import { fitHost, hostFits, installTime, locationsOverfilled } from "../rules/gear-fit.js";
 import { PERIOD_HOOK } from "../settings.js";
 import { registerGearPlay } from "../sheets/gear-play.js";
 import { chooseItem, chooseOption, registerCheckSituation } from "./check.js";
@@ -511,12 +511,10 @@ function fitsOn(upgrade, item) {
 	if (item.type !== upgrade.system.target || item.id === upgrade.id) return false;
 	if (item.type !== "weapon") return true;
 	const system = item.system;
-	if (upgradeBarred(system.category, { availableFor: upgrade.system.availableFor, detonator: Boolean(upgrade.system.detonator) })) return false;
-	// A limited upgrades weapon has no rail, optic or underbarrel location to take it (LUG; F-063).
-	const host = fitHost(item);
-	if (limitedUpgradeBarred({ location: upgrade.system.location, includedWith: upgrade.system.includedWith }, host)) return false;
-	const fit = weaponFit(upgrade.system.availableFor, host);
-	if (fit && !fit.fits) return false;
+	// Its Available For, no explosive or launcher but one whose quality names locations (M119), and no rail, optic or
+	// underbarrel on a limited upgrades weapon (LUG; F-063): the item sheet's test.
+	const { availableFor, detonator, location, includedWith } = upgrade.system;
+	if (!hostFits({ type: "upgrade", target: "weapon", availableFor, detonator: Boolean(detonator), location, includedWith }, fitHost(item))) return false;
 	const placed = item.parent.items.filter((other) => other.type === "upgrade" && other.system.installedIn === item.id).map((other) => other.system.location);
 	const flexibleUnderbarrel = (system.qualityList ?? []).some((quality) => quality.code === "NUL" && /U/i.test(quality.param ?? ""));
 	return !locationsOverfilled(system.locations, [...placed, upgrade.system.location], { flexibleUnderbarrel }).length;

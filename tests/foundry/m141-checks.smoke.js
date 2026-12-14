@@ -385,6 +385,11 @@ describe("m141-checks", () => {
 		await applyDamage(healer, { amounts: [5], types: ["lethal"], ignoreDr: true, reason: "smoke" });
 		await waitFor(() => !healer.statuses.has("concentrating"), { message: "the work ended" });
 		expect(messagesSince(count).some((message) => flagOf(message, "concentrationPrompt")), "no Concentration check offered").toBe(false);
+		stage("stunned, with no damage");
+		await healer.toggleStatusEffect("unconscious", { active: false });
+		await healer.toggleStatusEffect("concentrating", { active: true });
+		await healer.toggleStatusEffect("stunned", { active: true });
+		await waitFor(() => !healer.statuses.has("concentrating"), { message: "the work ended when stunned" });
 		await combat.delete();
 	}, SLOW);
 

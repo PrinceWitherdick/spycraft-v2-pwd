@@ -284,6 +284,21 @@ async function takeTemporaryFeat(actor, rule, state) {
 }
 
 /**
+ * The contact item an action rule brings (p146, p203–207), as its button and the archetype builder add it.
+ * @param {object} rule
+ * @returns {object}
+ */
+export function ruleContactItem(rule) {
+	return {
+		name: t("spycraft.lentFeats.contactName", { source: rule.name }),
+		type: "contact",
+		system: ruleContactData(rule),
+		// Connected's contact is paid by the hour of help (p34; M138; module/actions/contacts.js).
+		flags: { [SYSTEM_ID]: { grantedBy: rule.ref, ...(rule.contact.fee ? { hourlyFee: Number(rule.contact.fee) } : {}) } }
+	};
+}
+
+/**
  * Add the contact an action rule brings to the Dossier (p146, p203–207), and say how long finding one took
  * (Connected's 1d6 hours, p33).
  * @param {Actor} actor
@@ -291,13 +306,7 @@ async function takeTemporaryFeat(actor, rule, state) {
  * @returns {Promise<Item|null>}
  */
 async function addRuleContact(actor, rule) {
-	const [contact] = await actor.createEmbeddedDocuments("Item", [{
-		name: t("spycraft.lentFeats.contactName", { source: rule.name }),
-		type: "contact",
-		system: ruleContactData(rule),
-		// Connected's contact is paid by the hour of help (p34; M138; module/actions/contacts.js).
-		flags: { [SYSTEM_ID]: { grantedBy: rule.ref, ...(rule.contact.fee ? { hourlyFee: Number(rule.contact.fee) } : {}) } }
-	}]);
+	const [contact] = await actor.createEmbeddedDocuments("Item", [ruleContactItem(rule)]);
 	if (rule.contact.hours) {
 		const roll = await new Roll(String(rule.contact.hours)).evaluate();
 		await postNote(actor, t("spycraft.lentFeats.contactHours", { name: actor.name, hours: roll.total, source: rule.name }));

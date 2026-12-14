@@ -1457,6 +1457,21 @@ async function onDying(effect) {
 }
 
 /**
+ * An aim at someone who dies is over (F-040): every combatant aiming at them stops, as one whose target moves away
+ * does (onMoveToken). Active GM only.
+ * @param {ActiveEffect} effect
+ */
+async function onAimTargetDead(effect) {
+	const actor = effect.parent;
+	if (!game.user.isActiveGM || !(actor instanceof Actor) || !effect.statuses.has("dead")) return;
+	for (const combat of game.combats) {
+		const updates = combat.combatants.filter((combatant) => combatant.system.aimTarget === actor.uuid)
+			.map((combatant) => ({ _id: combatant.id, "system.aimTarget": "", "system.aimMoved": 0 }));
+		if (updates.length) await combat.updateEmbeddedDocuments("Combatant", updates, { turnEvents: false });
+	}
+}
+
+/**
  * The dying card's button: roll the round, while the character is still dying and out of a fight.
  * @param {ChatMessage} message
  * @param {HTMLElement} html
@@ -1675,6 +1690,7 @@ export function registerCombatActions() {
 	Hooks.on("createActiveEffect", (effect) => {
 		onDying(effect).catch((error) => console.error(error));
 		onFear(effect).catch((error) => console.error(error));
+		onAimTargetDead(effect).catch((error) => console.error(error));
 	});
 }
 

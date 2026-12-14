@@ -14,7 +14,8 @@ import {
 	splitWealth
 } from "../rules/archetypes.js";
 import { namedFeatOption } from "../rules/agent.js";
-import { contactsAdded, contactsOwed, ruleContactCount, ruleContactData } from "../rules/contacts.js";
+import { contactsAdded, contactsOwed, ruleContactCount } from "../rules/contacts.js";
+import { ruleContactItem } from "./lent-feats.js";
 import { mergedContact, originFeatTree } from "../rules/creation.js";
 import { PERSONAL_SOURCES, possessionFit } from "../rules/gear.js";
 import { toolLimit } from "../rules/organizations.js";
@@ -321,10 +322,7 @@ async function fillLevelChoices(archetype, context, notes, { creation }) {
 	const held = () => draft.items.filter((item) => item.type === "contact").map((item) => ({ grantedBy: item.flags?.[SYSTEM_ID]?.grantedBy }));
 	for (const rule of contactsOwed(agent.rules ?? [], held())) {
 		for (let open = ruleContactCount(rule) - contactsAdded(rule, held()); open > 0; open--) {
-			draft.items.push({
-				_id: context.newId(), type: "contact", name: t("spycraft.lentFeats.contactName", { source: rule.name }), system: ruleContactData(rule),
-				flags: { [SYSTEM_ID]: { grantedBy: rule.ref, ...(rule.contact.fee ? { hourlyFee: Number(rule.contact.fee) } : {}) } }
-			});
+			draft.items.push({ _id: context.newId(), ...ruleContactItem(rule) });
 		}
 	}
 

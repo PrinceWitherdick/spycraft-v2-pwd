@@ -14,18 +14,56 @@ export function seesOnlyLimited(actor) {
 }
 
 /** The one part a Limited view draws, in place of the sheet's own. */
-export const LIMITED_PARTS = Object.freeze({ limited: { template: templatePath("actor/limited.hbs") } });
+const LIMITED_PARTS = Object.freeze({ limited: { template: templatePath("actor/limited.hbs") } });
 
 /**
- * Take away the parts that went out of use: Foundry replaces only the parts it draws, so the sheet's parts stay after
- * a Limited view is drawn over them, and the Limited part after the whole sheet is.
+ * Take away the parts that went out of use when one part stands alone in the sheet's place (a Limited view, a new
+ * agent's first page): Foundry replaces only the parts it draws, so the sheet's parts stay after the lone part is drawn
+ * over them, and the lone part after the whole sheet is.
  * @param {HTMLElement} content
- * @param {boolean} limited Whether the Limited view was drawn.
+ * @param {string} lone The lone part's name.
+ * @param {boolean} drawn Whether the lone part was drawn.
  */
-export function dropUnusedParts(content, limited) {
+export function dropUnusedParts(content, lone, drawn) {
 	for (const part of content.querySelectorAll(":scope > [data-application-part]")) {
-		if ((part.dataset.applicationPart === "limited") !== limited) part.remove();
+		if ((part.dataset.applicationPart === lone) !== drawn) part.remove();
 	}
+}
+
+/**
+ * An actor sheet that shows a player with Limited ownership the Limited view alone (F-023, F-024). Its context then
+ * holds `limited` (limitedContext), and a subclass's _prepareContext returns as soon as it sees it.
+ * @param {typeof foundry.applications.api.DocumentSheetV2} Base
+ * @returns {typeof foundry.applications.api.DocumentSheetV2}
+ */
+export function LimitedViewMixin(Base) {
+	return class LimitedViewSheet extends Base {
+		/** Whether the last drawing was a Limited view. */
+		#limited = false;
+
+		/** @returns {boolean} Whether the sheet is drawn as a Limited view. */
+		get limitedView() {
+			return this.#limited;
+		}
+
+		/** @override */
+		_configureRenderParts(options) {
+			this.#limited = seesOnlyLimited(this.actor);
+			return this.#limited ? { ...LIMITED_PARTS } : super._configureRenderParts(options);
+		}
+
+		/** @override */
+		_replaceHTML(result, content, options) {
+			super._replaceHTML(result, content, options);
+			dropUnusedParts(content, "limited", this.#limited);
+		}
+
+		/** @override */
+		async _prepareContext(options) {
+			const context = await super._prepareContext(options);
+			return this.#limited ? Object.assign(context, { actor: this.actor, limited: limitedContext(this.actor) }) : context;
+		}
+	};
 }
 
 /**

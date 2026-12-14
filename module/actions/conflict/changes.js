@@ -401,7 +401,17 @@ export const conflictBarred = (conflict) => barredBy(intelEffects(), conflict.ty
  * @param {object|null} bar conflictBarred's.
  * @returns {string|null}
  */
-export const barredWarning = (bar) => (!bar ? null : bar.any ? "spycraft.conflict.barredPublicity" : "spycraft.conflict.barred");
+const barredWarning = (bar) => (!bar ? null : bar.any ? "spycraft.conflict.barredPublicity" : "spycraft.conflict.barred");
+
+/**
+ * A handler's refusal of new conflicts when any is barred (conflictBarred), else null.
+ * @param {...object} conflicts
+ * @returns {{warning: string}|null}
+ */
+export function barredRefusal(...conflicts) {
+	const bar = conflicts.map(conflictBarred).find(Boolean);
+	return bar ? { warning: barredWarning(bar) } : null;
+}
 
 /** @returns {number} The scene now, as the scene count has it, which a manhunt's escape lasts for (p388; M159). */
 const sceneNow = () => Number(getSetting(SETTINGS.sceneCount)) || 1;

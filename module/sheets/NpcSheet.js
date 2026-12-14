@@ -14,7 +14,7 @@ import { movedThisRound } from "../actions/npc-situation.js";
 import { ATTRIBUTES, CALIBERS, ORIGIN_TYPES, SKILLS } from "../config.js";
 import { CALIBER_KEYS } from "../data-models/npc.js";
 import { signed, t } from "../i18n.js";
-import { LIMITED_PARTS, dropUnusedParts, limitedContext, seesOnlyLimited } from "./limited-view.js";
+import { LimitedViewMixin } from "./limited-view.js";
 import { cheatFateCost } from "../rules/action-dice.js";
 import { DAMAGE_KINDS } from "../rules/damage.js";
 import { DISPOSITIONS, DISPOSITION_ORDER } from "../rules/disposition.js";
@@ -155,7 +155,7 @@ export function npcStatBlock(actor) {
  * lays the context out in the agent file's look; the Classic sheet (ClassicNpcSheet.js) as the book's NPC/Animal
  * Record Sheet. Each declares its own parts and tabs.
  */
-export class NpcSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicationMixin(ActorSheetV2))) {
+export class NpcSheet extends LimitedViewMixin(RailSheetMixin(EditModeMixin(HandlebarsApplicationMixin(ActorSheetV2)))) {
 	static DEFAULT_OPTIONS = {
 		classes: [SYSTEM_ID, "spycraft", "spycraft-actor-window", "spycraft-rail-sheet", "spycraft-npc"],
 		position: { width: 720, height: 800 },
@@ -219,28 +219,11 @@ export class NpcSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplication
 	/** Copy stat block only reads, so anyone who sees the sheet keeps it (M189). */
 	static LOOK_ONLY = [...super.LOOK_ONLY, "copyStatBlock"];
 
-	/** Whether the last drawing was a Limited view (module/sheets/limited-view.js). */
-	#limited = false;
-
-	/**
-	 * A player with Limited ownership sees the NPC's name, picture and looks alone, never its stat block (F-024).
-	 * @override
-	 */
-	_configureRenderParts(options) {
-		this.#limited = seesOnlyLimited(this.actor);
-		return this.#limited ? { ...LIMITED_PARTS } : super._configureRenderParts(options);
-	}
-
-	/** @override */
-	_replaceHTML(result, content, options) {
-		super._replaceHTML(result, content, options);
-		dropUnusedParts(content, this.#limited);
-	}
-
 	/** @override */
 	async _prepareContext(options) {
 		const context = await super._prepareContext(options);
-		if (this.#limited) return Object.assign(context, { actor: this.actor, limited: limitedContext(this.actor) });
+		// A player with Limited ownership sees the NPC's name, picture and looks alone, never its stat block (F-024).
+		if (context.limited) return context;
 		this.#book = (await bookTable("npcQualities")) ?? {};
 		const actor = this.actor;
 		const system = actor.system;

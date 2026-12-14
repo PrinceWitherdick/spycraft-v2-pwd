@@ -6,6 +6,7 @@
 
 import { PROFICIENCIES } from "../config.js";
 import { wholeNumber } from "./modifiers.js";
+import { qualityParam } from "./gear-codes.js";
 
 /** Fire modes by the letters the non-standard fire modes quality uses (p301, p304). */
 export const FIRE_MODES = Object.freeze({ S: "single", B: "burst", F: "fullAuto" });
@@ -415,7 +416,7 @@ export function nonStandardCategory(category, param) {
 export function attackBasics(category, { proficiencies, qualities = [], subCategory = "", indirect = false, as = null }) {
 	const vehicle = category === "vehicle" ? VEHICLE_WEAPON_TYPES[subCategory] : null;
 	// A weapon with non-standard proficiencies is handled as the category they name (NSP; F-063).
-	const handledAs = vehicle ? null : nonStandardCategory(category, qualities.find((quality) => quality.code === "NSP")?.param);
+	const handledAs = vehicle ? null : nonStandardCategory(category, qualityParam(qualities, "NSP"));
 	const base = vehicle ?? WEAPON_CATEGORIES[handledAs ?? category] ?? WEAPON_CATEGORIES.unarmed;
 	const sighted = indirect && base.indirect ? { ...base, ...base.indirect } : base;
 	const row = as && !indirect ? { ...sighted, proficiency: as.proficiency, attribute: as.attribute, untrained: as.untrained } : sighted;

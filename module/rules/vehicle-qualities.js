@@ -8,7 +8,7 @@
 
 import { advantageCount } from "./conflicts.js";
 import { MILE, jammingCut, signalReception } from "./electronics.js";
-import { hasQuality, plain } from "./gear-codes.js";
+import { hasQuality, plain, qualityParam } from "./gear-codes.js";
 
 /** Chaff and flares widen thermal- and radar-guided missiles' error range until the round ends (p294). */
 export const COUNTERMEASURES_ERROR = 2;
@@ -125,7 +125,7 @@ export function flammableFire(qualities, type) {
 export function aboardRules(qualities, { driver, name }) {
 	const rules = [];
 	const add = (code, rule) => rules.push({ id: `vehicle-${code}`, ...rule });
-	const terrain = (qualities ?? []).find((quality) => quality.code === "CMF")?.param ?? "";
+	const terrain = qualityParam(qualities, "CMF");
 	if (driver && hasQuality(qualities, "CMF")) {
 		add("CMF", {
 			kind: "modifier", roll: "skill", value: 2, when: { check: ["blend.stealth", "sneak.hide"], ask: true },

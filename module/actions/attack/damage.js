@@ -11,7 +11,7 @@ import {
 	unarmedDamage
 } from "../../rules/combat.js";
 import { DAMAGE_KINDS, maximizeDice, parseDamage, perDieDamage } from "../../rules/damage.js";
-import { qualityValue } from "../../rules/gear-codes.js";
+import { qualityParam, qualityValue } from "../../rules/gear-codes.js";
 import { ammoProfile, loadedQualities } from "../ammo.js";
 import { attackArea } from "../area.js";
 import { cqbRangeOf } from "../campaign.js";
@@ -121,7 +121,7 @@ export function damageFor(actor, {
 		text = effects.sneakFlat ? `${text} + ${sneakBonus}`
 			: `${text} + ${sneak}d6[sneak]${sneakPerDie ? ` + ${sneakBonus}` : ""}`;
 	}
-	const unarmedRound = insideMinimumRange(feet, qualities.find((quality) => quality.code === "MIN")?.param);
+	const unarmedRound = insideMinimumRange(feet, qualityParam(qualities, "MIN"));
 	const scaled = (part) => {
 		if (!part) return part;
 		// A scale below 1 takes the whole damage down, rounded up; a hit still deals at least 1 (p331).

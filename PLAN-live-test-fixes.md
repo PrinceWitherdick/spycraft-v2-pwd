@@ -103,7 +103,7 @@ Keep this table up to date as you go, so Alex can run exactly the batches the br
 | F-035 | 9f3dd54 | map-reading | effectsAiming blinds an aimed check at someone outOfSight on the map; Anticipate passes aimedAt |
 | F-036 | fadef12 | grapples | endHoldsOf on Cheat fate |
 | F-037 | 01d8fed | m121-vehicles | accelerateVehicle refuses with no driver or one who can't act |
-| F-038 | 7fe6124 | m141-checks | no concentrating status on a failed check; noActions ends it with no prompt |
+| F-038 | 7fe6124 | m141-checks | no concentrating status on a failed check; noActions ends it with no prompt, by a hit or any condition |
 | F-039 | 298a5dc | queries | out of max range: player refused, GC warned and may go on |
 | F-040 | 2238961 | m153-turn | panel re-renders on create/deleteItem and any effect in its fight; aim at the dead hidden; closes on deleteCombat |
 | F-041 | 656cab7 | npc | group/adjustment fitted to printed XP; uncounted grades to 1; source left empty (block has none) |
@@ -186,7 +186,7 @@ The notes in the findings file name it.
 - **F-035**: generalized: any Vision check at a token out of sight is made as if blinded.
 - **F-036**: holds end on Cheat fate.
 - **F-039**: the GC may still attack past maximum range, with a warning; a player can't.
-- **F-040**: the aim is only hidden, not removed.
+- **F-040**: the aim at someone who dies is ended in the data (combat-actions.js onAimTargetDead), not only hidden.
 - **F-041**: a quality's source is left empty; uncounted grades go to 1; a special NPC is never a group.
 - **F-043**: the player's own round line is hidden on the GC's client rather than not posted.
 - **F-044**: a side's own characters are its default drivers.

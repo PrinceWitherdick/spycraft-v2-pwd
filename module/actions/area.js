@@ -35,7 +35,7 @@ import {
 	stepOutOfRing,
 	coneSquares
 } from "../rules/areas.js";
-import { placeRegion, regionData as coreRegionData, regionShape } from "../foundry-compat.js";
+import { measured, placeRegion, regionData as coreRegionData, regionShape } from "../foundry-compat.js";
 import { squareKey } from "../rules/grapple.js";
 import { placeTokens, squareOf, takenSquares } from "./token-moves.js";
 import { cardOutcome } from "../rules/check-card.js";
@@ -169,15 +169,6 @@ export function coneShape(scene, point, { direction, increment, rings, fromEdge 
 	const points = squaresOutline(coneSquares(cone)).map((value) => value * size);
 	return { shape: { type: "polygon", points, origin: { x: point.x, y: point.y } }, cone };
 }
-
-/**
- * Region data with core's on-map measurements shown or not. The data stays in v14's shape, as every caller builds it;
- * module/foundry-compat.js regionData drops the field on Foundry 13, which hasn't got it, when the Region is written.
- * @param {object} data
- * @param {boolean} show
- * @returns {object}
- */
-export const measured = (data, show) => ({ ...data, displayMeasurements: show }); // eslint-disable-line no-restricted-syntax
 
 /**
  * The shape of an area, in squares, from its Region: a circle's Ground Zero

@@ -174,17 +174,13 @@ export function noteNoGm() {
  * later is wrapped as it's set, with a warning, since none is expected.
  */
 export function registerQueryAskers() {
-	const ours = (key) => typeof key === "string" && key.startsWith(`${SYSTEM_ID}.`);
+	const wraps = (key, handler) => typeof key === "string" && key.startsWith(`${SYSTEM_ID}.`) && typeof handler === "function" && !handler.withAsker;
 	const queries = CONFIG.queries;
-	for (const [key, handler] of Object.entries(queries)) {
-		if (ours(key) && typeof handler === "function" && !handler.withAsker) queries[key] = withAsker(handler);
-	}
+	for (const [key, handler] of Object.entries(queries)) if (wraps(key, handler)) queries[key] = withAsker(handler);
 	CONFIG.queries = new Proxy(queries, {
 		set(target, key, handler) {
-			if (ours(key) && typeof handler === "function" && !handler.withAsker) {
-				console.warn(`Spycraft | the query ${key} was registered after ready; it's told who asked all the same.`);
-				target[key] = withAsker(handler);
-			} else target[key] = handler;
+			if (wraps(key, handler)) console.warn(`Spycraft | the query ${key} was registered after ready; it's told who asked all the same.`);
+			target[key] = wraps(key, handler) ? withAsker(handler) : handler;
 			return true;
 		}
 	});

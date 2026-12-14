@@ -19,7 +19,7 @@ import { activeConflicts, charactersOf, conflictRoundLength, controlsSide, getCo
 import { postBegins, postConflictCard, save, sideName } from "./run.js";
 import { deletedWith } from "../../rules/conflict-start.js";
 import { withReset } from "../../rules/conflict-record.js";
-import { applyChange, barredWarning, conflictBarred, sideNotes, stealChanges } from "./changes.js";
+import { applyChange, barredRefusal, sideNotes, stealChanges } from "./changes.js";
 import { claimEnding, endingMoves } from "./actions-closing.js";
 import { earmarkDice, finish, giveRounds, leadEnding, markEnded, postEnding } from "./endings.js";
 import { buildConflict, freshRound } from "./setup.js";
@@ -362,8 +362,8 @@ Object.assign(HANDLERS, {
 				type: "manhunt", name: t("spycraft.conflictEndings.huntName", { name: conflict.sides[otherSide(traced.hunter)].label }),
 				sides: { a: side(traced.hunter), b: side(otherSide(traced.hunter)) }
 			});
-			const bar = conflictBarred(manhunt);
-			if (bar) return { warning: barredWarning(bar) };
+			const refused = barredRefusal(manhunt);
+			if (refused) return refused;
 			await save(manhunt);
 			const fresh = getConflict(conflict.id) ?? conflict;
 			fresh.traced = { ...traced, hunt: manhunt.id };
@@ -466,8 +466,8 @@ Object.assign(HANDLERS, {
 			const seduction = buildConflict({
 				type: "seduction", name: t("spycraft.conflictScenes.romanceName", { name: item.name }), sides: { a: { actors: [agent.uuid] }, b: { actors: [npc] } }
 			});
-			const bar = conflictBarred(seduction);
-			if (bar) return { warning: barredWarning(bar) };
+			const refused = barredRefusal(seduction);
+			if (refused) return refused;
 			seduction.lasting = startLasting("romance", 1, { subplot, granted: missions });
 			await save(seduction);
 			await postConflictCard(seduction, {
