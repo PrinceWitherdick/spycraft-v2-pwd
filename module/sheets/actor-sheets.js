@@ -4,6 +4,7 @@ import { languagesNow, linguisticsInPlay } from "../actions/talk.js";
 import { HEALTH_TRACKS } from "../data-models/fields.js";
 import { dialogClasses } from "../dialogs.js";
 import { t } from "../i18n.js";
+import { changedHealthTracks } from "../rules/damage.js";
 import { startingLanguages } from "../rules/talk.js";
 import { applyDelta } from "../rules/typed-delta.js";
 import { templatePath } from "../system-id.js";
@@ -282,12 +283,15 @@ export function typedDeltaFormData(doc, form, formData) {
  * @returns {object} The same data.
  */
 export function healthFormData(actor, data) {
+	const typed = {};
 	for (const track of HEALTH_TRACKS) {
 		const value = data.system?.[track]?.value;
 		if (value === undefined) continue;
 		delete data.system[track].value;
-		if (Number.isFinite(value)) foundry.utils.mergeObject(data, actor.system.healthUpdate(track, value));
+		typed[track] = value;
 	}
+	// Only a track typed to something new: the other, sent as it stands, would undo a vitality spilt into wounds (F-021).
+	for (const track of changedHealthTracks(typed, actor.system)) foundry.utils.mergeObject(data, actor.system.healthUpdate(track, typed[track]));
 	return data;
 }
 

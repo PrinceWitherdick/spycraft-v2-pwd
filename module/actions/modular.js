@@ -3,7 +3,7 @@ import { cardState } from "../chat/check-card.js";
 import { t, warn } from "../i18n.js";
 import { cardOutcome } from "../rules/check-card.js";
 import { hasQuality, qualityParam } from "../rules/gear-codes.js";
-import { modularConfigurations, modularName } from "../rules/weapons.js";
+import { modularConfigurations, modularName, modularStatLine } from "../rules/weapons.js";
 import { registerGearPlay } from "../sheets/gear-play.js";
 import { packEntries } from "../apps/pack-entries.js";
 import { chooseOption, rollSkillCheck } from "./check.js";
@@ -13,11 +13,9 @@ import { complexityParts } from "./repair.js";
  * Modular weapons (MOD, Bag Full of Guns: This Is My Gun p3, This Is My Rifle p4; F-063): rebuilt in the field without
  * tools into another configuration, each with a stat line of its own. Switching takes the time in brackets and a
  * Mechanics/Modify check against the weapon's Complexity, as fitting an upgrade does; on a success the weapon takes the
- * configuration's stat line, keeping what's its own (its pick, whether it's carried, its shots and where it's fitted).
+ * configuration's stat line, keeping what's its own (its pick, where it is, its rounds, whether it's in hand and its harm;
+ * module/rules/weapons.js MODULAR_KEPT_FIELDS).
  */
-
-/** The fields of a configuration's catalogue entry that are the owned weapon's own, kept as it's rebuilt. */
-const OWN_FIELDS = Object.freeze(["carried", "installedIn", "pick", "quantity"]);
 
 /**
  * The time the quality's brackets give a switch, or "".
@@ -53,7 +51,7 @@ async function reconfigure(weapon) {
 	const outcome = cardOutcome(cardState(card) ?? {});
 	if (!outcome?.success) return card;
 	const source = configuration.toObject();
-	const stats = Object.fromEntries(Object.entries(source.system).filter(([key]) => !OWN_FIELDS.includes(key)));
+	const stats = modularStatLine(source.system);
 	const from = weapon.name;
 	await weapon.update({ name: source.name, img: source.img, system: stats });
 	await postNote(actor, t("spycraft.modular.done", { name: actor.name, item: from, configuration: modularName(source.name).configuration }));

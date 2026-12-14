@@ -728,14 +728,20 @@ export function hackCarryOvers(setup, { predator, prey, system }) {
  * which started from them and may have been wiped out, and an earlier back
  * door the defender wiped out is gone.
  * @param {object[]} effects
+ * The back door wiped out is the one the hack started from: the invader's in the defender's computer, or, with none
+ * there, theirs under the key the computer went by before (`legacy`; module/actions/conflict/setup.js carryIntoHack).
  * @param {object} setup The hack's setup.
  * @param {object} sides As for hackCarryOvers.
+ * @param {string} [sides.legacy] The key the defender's computer went by before (legacySystemKey).
  * @returns {object[]}
  */
-export function hackSettled(effects, setup, { predator, prey, system }) {
-	return (effects ?? []).filter((entry) => {
+export function hackSettled(effects, setup, { predator, prey, system, legacy = "" }) {
+	const list = effects ?? [];
+	const doorIn = (key) => (entry) => entry.kind === "backDoor" && entry.system === key && overlaps(entry.by, predator);
+	const wiped = !setup?.priorBackDoorWiped ? null : !legacy || list.some(doorIn(system)) ? system : legacy;
+	return list.filter((entry) => {
 		if (entry.kind === "silhouette") return !(overlaps(entry.by, prey) && overlaps(entry.against, predator));
-		if (entry.kind === "backDoor" && setup?.priorBackDoorWiped) return !(entry.system === system && overlaps(entry.by, predator));
+		if (wiped && doorIn(wiped)(entry)) return false;
 		return true;
 	});
 }

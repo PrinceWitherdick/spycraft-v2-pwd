@@ -18,17 +18,32 @@ export function heldByKey(items) {
 }
 
 /**
- * The item held for a picker's entry (F-057): one of its name at the entry's Caliber, since a resource has a row per
- * Caliber (p232); else, for an entry or items with no Caliber, the first of its name.
+ * The names the catalogue lists at more than one Caliber, as a resource is, a row per Caliber (p232; F-057).
+ * @param {{type: string, name: string, caliber?: number}[]} entries
+ * @returns {Set<string>} Their heldKeys.
+ */
+export function caliberRowNames(entries) {
+	const calibers = new Map();
+	for (const entry of entries) {
+		const key = heldKey(entry.type, entry.name);
+		calibers.set(key, (calibers.get(key) ?? new Set()).add(Number(entry.caliber)));
+	}
+	return new Set([...calibers].filter(([, seen]) => seen.size > 1).map(([key]) => key));
+}
+
+/**
+ * The item held for a picker's entry (F-057). A name the catalogue lists at several Calibers (`caliberRows`, from
+ * caliberRowNames) is held only at the entry's own; any other is held whatever Caliber the item has come to, as an
+ * item whose Caliber was edited, or whose entry the packs changed since, is still the one taken.
  * @param {Map<string, object[]>} held heldByKey's.
- * @param {{type: string, name: string, caliber?: number}} entry
+ * @param {{type: string, name: string, caliber?: number, caliberRows?: boolean}} entry
  * @returns {object|undefined}
  */
 export function heldFor(held, entry) {
 	const items = held.get(heldKey(entry.type, entry.name)) ?? [];
 	const caliber = Number(entry.caliber);
 	if (!Number.isFinite(caliber)) return items[0];
-	return items.find((item) => Number(item.system?.caliber) === caliber) ?? items.find((item) => !Number.isFinite(Number(item.system?.caliber ?? NaN)));
+	return items.find((item) => Number(item.system?.caliber) === caliber) ?? (entry.caliberRows ? undefined : items[0]);
 }
 
 /**

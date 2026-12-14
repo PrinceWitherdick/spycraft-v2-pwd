@@ -27,6 +27,7 @@ import {
 	stressFromDamage,
 	TABLE_OF_OUCH,
 	thresholdSave,
+	changedHealthTracks,
 	typedHealth,
 	thresholdsExceeded,
 	woundConditions
@@ -326,5 +327,19 @@ describe("typedHealth (p333; F-021)", () => {
 		expect(typedHealth("vitality", 50, { max: 36, woundsDamage: 0 })).toEqual({ vitality: 0 });
 		expect(typedHealth("vitality", -5, { max: 36 }), "no wounds to take it").toEqual({ vitality: 36 });
 		expect(typedHealth("wounds", -2, { max: 10 })).toEqual({ wounds: 12 });
+	});
+});
+
+describe("changedHealthTracks (F-021)", () => {
+	const current = { vitality: { value: 5 }, wounds: { value: 10 } };
+	it("passes over a track sent as it stands, so it can't write back what a vitality below 0 spilt into wounds", () => {
+		expect(changedHealthTracks({ vitality: -4, wounds: 10 }, current)).toEqual(["vitality"]);
+		expect(changedHealthTracks({ vitality: 5, wounds: 7 }, current)).toEqual(["wounds"]);
+		expect(changedHealthTracks({ vitality: 5, wounds: 10 }, current)).toEqual([]);
+	});
+	it("takes vitality first, and leaves out what isn't a number or a track the character hasn't got", () => {
+		expect(changedHealthTracks({ wounds: 3, vitality: 1 }, current)).toEqual(["vitality", "wounds"]);
+		expect(changedHealthTracks({ vitality: Number.NaN, wounds: "4" }, current)).toEqual([]);
+		expect(changedHealthTracks({ vitality: 2, wounds: 3 }, { wounds: { value: 10 } })).toEqual(["wounds"]);
 	});
 });

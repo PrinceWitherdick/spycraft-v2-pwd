@@ -256,6 +256,19 @@ export function typedHealth(track, value, { max, woundsDamage = null }) {
 }
 
 /**
+ * The health tracks a sheet's submit really changes: those typed as a whole number other than what they hold now. A
+ * sheet sends both fields whenever either changes, so a track left as it stands is passed over, or it would write back
+ * the wounds a vitality typed below 0 has just spilt into (typedHealth; p333, F-021).
+ * @param {{vitality?: unknown, wounds?: unknown}} typed The values typed, by track.
+ * @param {{vitality?: {value: number}, wounds?: {value: number}}} current The tracks as they stand.
+ * @returns {("vitality"|"wounds")[]} Vitality first.
+ */
+export function changedHealthTracks(typed, current) {
+	return ["vitality", "wounds"].filter((track) => Number.isFinite(typed?.[track]) && current?.[track]
+		&& Math.trunc(typed[track]) !== current[track].value);
+}
+
+/**
  * The negative wounds at which a character of some Size dies: −10, scaled
  * down for Small and smaller characters as their wounds are (Table 5.13
  * note, p351: a Small character dies at −7).

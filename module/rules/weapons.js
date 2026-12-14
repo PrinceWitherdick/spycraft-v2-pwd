@@ -473,3 +473,25 @@ export function modularConfigurations(name, names) {
 	return names.filter((other) => other !== name && modularName(other).base === base && modularName(other).configuration);
 }
 
+/**
+ * The fields of an owned modular weapon that are its own rather than its configuration's (MOD; code review): its pick
+ * and where it is, its rounds and magazines, whether it's in hand, its harm and repairs, and what was done to it. A
+ * rebuild keeps them, so it neither reloads nor repairs the weapon, nor puts it away (module/actions/modular.js).
+ */
+export const MODULAR_KEPT_FIELDS = Object.freeze([
+	"carried", "installedIn", "pick", "quantity", "includedWith", "awaySince", "power",
+	"failedSaves", "shoddy", "sabotage", "repairBarred", "disabled", "optimized", "fault", "criticalsTaken",
+	"ammoChoice", "shots", "reloads", "partials", "loadedAmmo", "magazine", "secondShots", "secondAmmo", "secondMagazine",
+	"chambers", "stockpileAmmo", "hardpointReloads", "heat",
+	"ready", "apart", "assemblySpent", "switched", "unwound", "windSpent", "mountedOn", "standalone", "mount", "scale"
+]);
+
+/**
+ * A configuration's stat line, as a modular weapon rebuilt into it takes it: the catalogue entry's system data without
+ * the fields that stay the weapon's own (MODULAR_KEPT_FIELDS; MOD, F-063).
+ * @param {object} system The configuration's system data.
+ * @returns {object}
+ */
+export function modularStatLine(system) {
+	return Object.fromEntries(Object.entries(system ?? {}).filter(([key]) => !MODULAR_KEPT_FIELDS.includes(key)));
+}

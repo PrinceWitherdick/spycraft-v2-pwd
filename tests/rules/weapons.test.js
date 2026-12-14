@@ -10,8 +10,10 @@ import {
 	CAMOUFLAGED_BONUS,
 	FIREARM_CATEGORIES,
 	camouflagedRules,
+	MODULAR_KEPT_FIELDS,
 	modularConfigurations,
 	modularName,
+	modularStatLine,
 	nonStandardCategory,
 	OPPOSED_WEAPON_QUALITIES,
 	VEHICLE_WEAPON_TYPES,
@@ -202,6 +204,18 @@ describe("modular weapons (MOD, This Is My Gun p3; F-063)", () => {
 		const all = [...readPack("weapons").values()].map((doc) => doc.name);
 		const lonely = weapons.filter((doc) => !modularConfigurations(doc.name, all).length).map((doc) => doc.name);
 		expect(lonely).toEqual([]);
+	});
+	it("take the configuration's stat line and keep the weapon's own rounds, readiness and harm", () => {
+		const line = modularStatLine({
+			damage: "2d8", range: "80 ft.", qualities: "MOD (1 min.)", shots: null, reloads: null, loadedAmmo: "", ready: "stowed",
+			failedSaves: 0, pick: { source: "" }, carried: true, heat: null
+		});
+		expect(line).toEqual({ damage: "2d8", range: "80 ft.", qualities: "MOD (1 min.)" });
+	});
+	it("keep only fields the item data models have", () => {
+		const schema = readFileSync(join(import.meta.dirname, "../../module/data-models/gear.js"), "utf8");
+		const missing = MODULAR_KEPT_FIELDS.filter((key) => !new RegExp(`\\b${key}: `).test(schema));
+		expect(missing).toEqual([]);
 	});
 });
 
