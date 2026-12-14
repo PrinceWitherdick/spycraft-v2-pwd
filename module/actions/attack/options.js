@@ -48,10 +48,10 @@ export const sightedRange = (actor, penalty) => visionRangePenalty(penalty, {
  * attacks can (p351). A submersible weapon is that gear (SUB; F-063).
  * @param {boolean|number} underwater
  * @param {string} kind attackKind().
- * @param {boolean} [submersible=false]
+ * @param {{code: string}[]} [qualities=[]] The weapon's qualities as loaded (loadedQualities), where SUB is read.
  * @returns {boolean}
  */
-export const barredUnderwater = (underwater, kind, submersible = false) => Boolean(underwater) && !submersible && !UNDERWATER.kinds.includes(kind);
+export const barredUnderwater = (underwater, kind, qualities = []) => Boolean(underwater) && !hasQuality(qualities, "SUB") && !UNDERWATER.kinds.includes(kind);
 
 /**
  * @typedef {object} AttackerStanding
@@ -105,11 +105,13 @@ export const attackerStanding = (actor) => ({
  * @param {boolean} [attack.choices.calculated=false] A calculated shot, for match grade rounds (p323).
  * @param {{modifiers: object[], effects: object}} attack.rules The attacker's attack rollRules().
  * @param {object|null} [attack.chaseEdge] The target situation's chase.edge.
+ * @param {{code: string}[]} [attack.qualities] The weapon's qualities as loaded (loadedQualities); its own by default.
  * @param {AttackerStanding} [standing]
  * @returns {object}
  */
 export function attackOptions(actor, {
-	system, category, kind, attribute, ranged, adjacent, nextTo = adjacent, target, distancePenalty, guide, unlocked, guided, delay, choices, rules, chaseEdge = null
+	system, category, kind, attribute, ranged, adjacent, nextTo = adjacent, target, distancePenalty, guide, unlocked, guided, delay, choices, rules, chaseEdge = null,
+	qualities = system?.qualityList ?? []
 }, standing = attackerStanding(actor)) {
 	const { action = "standardAttack", aim, brace, braceArc = true, intoMelee, outOfMelee, flanking: flanks, mode = "S", twoHands = false, calculated = false } = choices;
 	const effects = rules.effects;
@@ -140,7 +142,7 @@ export function attackOptions(actor, {
 		// Tunnel Vision leaves stress's shaken numerals out (p82).
 		conditions: attackConditionPenalty((effects.steadyAttack ? steadyModifiers(actor.system.conditionEffects) : actor.system.conditionEffects) ?? {},
 			// A submersible weapon halves the underwater penalty (SUB; F-063).
-			{ ranged, attribute, kind, underwater: hasQuality(system?.qualityList ?? [], "SUB") ? submersiblePenalty(standing.underwater) : standing.underwater }),
+			{ ranged, attribute, kind, underwater: hasQuality(qualities, "SUB") ? submersiblePenalty(standing.underwater) : standing.underwater }),
 		size: standing.combat.sizeModifier,
 		// Subtle costs every attack 1 (p410). Black and white adds 2 against the other nature (p408).
 		campaign: standing.campaignAttack + (strafe ? 0 : natureModifier(actor, target)),

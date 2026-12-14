@@ -13,7 +13,7 @@ import { spycraftDialog } from "../../dialogs.js";
 import { AGENT_IMAGE } from "../../documents/actor.js";
 import { withoutVersion } from "../../rulebook/store.js";
 import { firstClassArt } from "./class-art.js";
-import { askerData } from "../../foundry-compat.js";
+import { queryUser } from "../../queries.js";
 
 /**
  * Finishing a build or level in the character builder
@@ -249,7 +249,7 @@ async function createAgent(app) {
 	}
 	let id;
 	try {
-		id = await gm.query(CREATE_QUERY, askerData({ data, token: createToken(app) }), { timeout: CREATE_TIMEOUT });
+		id = await queryUser(gm, CREATE_QUERY, { data, token: createToken(app) }, { timeout: CREATE_TIMEOUT });
 	} catch (error) {
 		console.error(error);
 		warn("spycraft.builder.createFailed");

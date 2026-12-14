@@ -181,7 +181,8 @@ export function deepEquals(a, b) {
  * Who asked, for a query a client sends another. v14 names the asker in the handler's context; v13 hands it only
  * `{timeout}`, so the id the sender put in the data (askerData) is read instead. That id is the sender's own word, so
  * it is never taken for a GM's: a player claiming to be one would be handed a GM's authority. `allowGm` takes a
- * claimed GM all the same, only for an ask a person still answers yes or no before anything happens.
+ * claimed GM all the same, only for an ask a person still answers yes or no before anything happens, or one that
+ * only shows something on the receiving client (a teammate's conflict pick, F-055).
  * @param {object} data The query's data, carrying `userId` from askerData.
  * @param {{user?: User}} [context] Core's context.
  * @param {object} [users=game.users]

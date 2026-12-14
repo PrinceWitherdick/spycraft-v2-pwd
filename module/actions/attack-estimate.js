@@ -140,7 +140,7 @@ function estimateAttack(actor, weapon, target, { situation, roller, standing, si
 	const flags = [];
 	// Attacks rollAttack refuses: underwater, all but unarmed, melee and explosive ones (p351); a self-guided weapon
 	// against anything smaller than Large (p302).
-	if (barredUnderwater(standing.underwater, kind)) flags.push("underwater");
+	if (barredUnderwater(standing.underwater, kind, qualityList)) flags.push("underwater");
 	// Read before a feat adds qualities, as rollAttack reads it.
 	const guidance = weapon ? selfGuidance(qualityList) : null;
 	if (tooSmallToGuide(guidance, target.actor)) flags.push("tooSmall");
@@ -190,7 +190,9 @@ function estimateAttack(actor, weapon, target, { situation, roller, standing, si
 	// Qualities a feat gives the weapon, such as Axe Basics' armor-piercing (p178).
 	if (effects.addQualities?.length) qualityList.push(...parseQualities(effects.addQualities.join(", ")).filter((quality) => !has(quality.code)));
 
-	const { increment, limit, step } = weaponRange(system, category, { thrown: 0, strMod, effects, load });
+	// Underwater, a submersible weapon reaches 5 range increments, as rollAttack reads it (SUB; F-063).
+	const submerged = Boolean(standing.underwater) && has("SUB");
+	const { increment, limit, step } = weaponRange(system, category, { thrown: 0, strMod, effects, load, submerged });
 	const reached = ranged && feet > 0 ? rangePenalty(feet, increment, step) : { penalty: 0, increments: 1 };
 	// A telescopic sight's increments an aimed shot ignores (p321).
 	const range = { ...reached, penalty: scopedPenalty(reached, effects.ignoredIncrements) };
@@ -212,7 +214,7 @@ function estimateAttack(actor, weapon, target, { situation, roller, standing, si
 		options: {
 			...attackOptions(actor, {
 				system, category, kind, attribute: sighted.attribute, ranged, adjacent, nextTo, target: target.actor, distancePenalty: range.penalty,
-				guide: guidance ? SELF_GUIDANCE[guidance] : null, unlocked: Boolean(guidance && !lock), guided, delay, rules: attackRules, chaseEdge: situation.chase?.edge,
+				guide: guidance ? SELF_GUIDANCE[guidance] : null, unlocked: Boolean(guidance && !lock), guided, delay, rules: attackRules, chaseEdge: situation.chase?.edge, qualities: qualityList,
 				choices: {
 					action, mode: fireMode(action, trick), aim: aimed, brace: braced, braceArc: braceCovers(actor, target.token),
 					intoMelee: choices.intoMelee ?? situation.intoMelee, outOfMelee: choices.outOfMelee ?? situation.outOfMelee,

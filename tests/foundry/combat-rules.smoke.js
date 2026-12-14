@@ -4,6 +4,8 @@
  * Situations.
  */
 import { rollAttack } from "../../module/actions/attack.js";
+import { estimateTargets } from "../../module/actions/attack-estimate.js";
+import { weaponRange } from "../../module/actions/attack/weapons.js";
 import { rollSkillCheck } from "../../module/actions/check.js";
 import { terminalSituation, withdrawCombatant } from "../../module/actions/combat-actions.js";
 import { startManeuver } from "../../module/actions/maneuvers.js";
@@ -77,7 +79,7 @@ describe("combat rules", () => {
 		expect(cardState(message).modifiers.find((modifier) => modifier.label === "conditions")?.value).toBe(-4);
 	});
 
-	it("underwater, a submersible rifle fires at half the penalty, with no Autofire, Strafe or Burst (SUB; F-063)", async () => {
+	it("underwater, a submersible rifle fires at half the penalty, to 5 increments, with no Autofire, Strafe or Burst (SUB; F-063)", async () => {
 		const agent = await agentWithGear();
 		const npc = await makeActor("npc", { system: { category: "special" } });
 		await viewScene([{ actor: agent, x: 2, y: 4 }, { actor: npc, x: 4, y: 4 }]);
@@ -86,6 +88,14 @@ describe("combat rules", () => {
 		const rifle = agent.items.find((item) => item.name === RIFLE);
 		await rifle.update({ "system.qualities": "SUB (50 ft.)" });
 		await addStatus(agent, "underwater");
+		// The targeting readout reads it as the roll does: not barred, and its reach capped at 5 increments.
+		const npcToken = tokenOf(npc);
+		const [read] = estimateTargets(agent, tokenOf(agent), [{ token: npcToken, actor: npcToken.actor }]);
+		const estimate = read.estimates.find((entry) => entry.id === rifle.id);
+		expect(estimate.flags ?? [], "a submersible weapon isn't barred underwater").not.toContain("underwater");
+		const dry = weaponRange(rifle.system, rifle.system.category, { thrown: 0, strMod: agent.system.attributes.str.mod, effects: {} });
+		expect(dry.limit, "the rifle reaches past 5 increments dry").toBeGreaterThan(5);
+		expect(estimate.maxFeet).toBe(dry.increment * 5);
 		let actions = [];
 		let tricks = [];
 		answerDialog((_dialog, element) => {

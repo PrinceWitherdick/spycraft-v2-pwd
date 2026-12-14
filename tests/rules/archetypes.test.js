@@ -136,6 +136,15 @@ describe("gear from wishlists (p217–221)", () => {
 		expect(chosen.map(({ name, caliber }) => `${name}:${caliber}`)).toEqual(["Cover identity:1", "Disguise Kit III:3", "Lockpicking Kit I:1"]);
 	});
 
+	it("still offers a wish the feat's slot gave back to the plain slots (F-009)", () => {
+		// The feat's cover identity slot is full, so the one taken for it lands in the plain slot and is given back; the
+		// plain pass may still choose it, the only match.
+		const gear = [{ name: "Cover identity", caliber: 1 }];
+		const slots = [{ caliber: 3, count: 1 }, { caliber: 1, count: 1, kind: "coverIdentity" }];
+		const chosen = planPossessions({ slots, held: [{ caliber: 1, gearKind: "coverIdentity" }], wishlist: ["Cover identity"], catalog: gear });
+		expect(chosen).toEqual([gear[0]]);
+	});
+
 	it("doesn't take again what the agent holds", () => {
 		const chosen = planPossessions({ slots: [{ caliber: 1, count: 2 }], held: [1], wishlist: ["Walther PPK, .32 ACP", "Disguise Kit"],
 			owned: ["Walther PPK, .32 ACP"], catalog });

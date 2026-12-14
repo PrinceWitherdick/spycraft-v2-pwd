@@ -662,7 +662,7 @@ async function attackChosen(state) {
 	const { indirectOnly, indirectCapable, form, outOfSight, sighted, weapon, guidance, target, actions, actor, cornered,
 		untargeted, command, profile, system, tradeoffs, featTricks, tricks, stepContext, targets, from, situationOf, reach,
 		melee, earlyEffects, distance, situation, category, effects, ammo, grappleWith, kind, preset, coupTricks, chain,
-		squareLimit, volleyLimit } = state;
+		squareLimit, volleyLimit, qualityList } = state;
 	let { opposed } = state;
 	// An indirect fire attack targets a square; relayed by a forward observer, it's capped at their Tactics result (p302).
 	const indirect = indirectOnly || (indirectCapable && Boolean(form.indirect));
@@ -754,7 +754,7 @@ async function attackChosen(state) {
 	// Underwater, only unarmed, melee and explosive attacks can be made without special gear (p351).
 	const standing = attackerStanding(actor);
 	const { underwater } = standing;
-	if (barredUnderwater(underwater, kind, hasQuality(weapon?.system?.qualityList ?? [], "SUB")) && !game.user.isGM) return { result: warn("spycraft.attack.underwaterKind") };
+	if (barredUnderwater(underwater, kind, qualityList) && !game.user.isGM) return { result: warn("spycraft.attack.underwaterKind") };
 	// A Coup de Grace needs a helpless target within reach (p358).
 	// Curb Stomp may make it on a target who's only sprawled (p187).
 	if (action === "coupDeGrace" && (!target || !(coupDeGraceAllowed(target.actor) || coupOnSprawled(featTrick, target.actor) || coupOnPinned(actor, preset, target.actor)))) {
@@ -943,9 +943,9 @@ async function attackRuled(state) {
 
 	const strMod = actor.system.attributes.str.mod;
 	const campaign = activeCampaign();
-	const { increment, unloaded, limit: rangeLimit, step } = weaponRange(system, category, { thrown, strMod, effects, load, mph });
 	// Underwater, a submersible weapon reaches 5 range increments (SUB; F-063).
-	const reachLimit = underwater && has("SUB") ? Math.min(rangeLimit, SUBMERSIBLE.increments) : rangeLimit;
+	const submerged = Boolean(underwater) && has("SUB");
+	const { increment, unloaded, limit: reachLimit, step } = weaponRange(system, category, { thrown, strMod, effects, load, mph, submerged });
 	const incrementsTo = (distance) => (ranged && distance > 0 ? rangePenalty(distance, increment, step) : { penalty: 0, increments: 1 });
 	const reachRange = incrementsTo(feet);
 	// Past its maximum range a weapon can't be used effectively (p347): a player's attack is refused, and the GC, warned,
@@ -1005,7 +1005,7 @@ async function attackRuled(state) {
 			// What the targeting readout's estimate adds up too (module/actions/attack-estimate.js).
 			...attackOptions(actor, {
 				system, category, kind, attribute: basics.attribute, ranged, adjacent, nextTo, target: target?.actor, distancePenalty: scoped(reachRange).penalty,
-				guide, unlocked: Boolean(guidance && !lockCheck && !lock), guided, delay, rules: attackRules, chaseEdge: chase?.edge,
+				guide, unlocked: Boolean(guidance && !lockCheck && !lock), guided, delay, rules: attackRules, chaseEdge: chase?.edge, qualities: qualityList,
 				choices: {
 					action, aim, brace: Boolean(form.brace), braceArc: braceCovers(actor, target?.token),
 					intoMelee: Boolean(form.intoMelee), outOfMelee: Boolean(form.outOfMelee),

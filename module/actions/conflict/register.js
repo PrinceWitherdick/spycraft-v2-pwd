@@ -3,6 +3,7 @@ import { t } from "../../i18n.js";
 import { CONFLICT_HOOK, SETTINGS, getSetting } from "../../settings.js";
 import { QUERY, SIDE_PICK_QUERY } from "./constants.js";
 import { controlsSide, getConflict, rememberPick } from "./reading.js";
+import { queryAsker } from "../../foundry-compat.js";
 import { cardSlot, indexMessage, linkKey, linkedCards, slotOpen, syncHelp } from "./rolls.js";
 import { conflictAction, runAction } from "./run.js";
 import { onCombatDelete, onCombatUpdate } from "./combat.js";
@@ -59,18 +60,22 @@ function cardAction(message, action) {
 
 /**
  * A teammate's pick for a side this client's user plays, from the active GC's client (F-055): kept as this client's own
- * pick, so the window shows the card.
- * @param {{id: string, round: number, side: string, strategy: string, pick: string}} data
- * @param {{user: User}} context
+ * pick, so the window shows the card. Told who sent it on its own: on v13 the GC's id is the sender's word, which
+ * queryAsker takes here (allowGm) because the pick only shows a card on this client and changes nothing in the world.
+ * @param {{id: string, round: number, side: string, strategy: string, pick: string, userId?: string}} data
+ * @param {{user?: User}} [context] Core's context.
  * @returns {Promise<boolean>}
  */
-async function rememberTeammatePick(data, { user }) {
+async function rememberTeammatePick(data, context = {}) {
+	const sender = queryAsker(data, context, game.users, { allowGm: true });
 	const conflict = data?.id ? getConflict(data.id) : null;
-	if (!user?.isGM || !conflict || !controlsSide(conflict, data.side)) return false;
+	if (!sender?.isGM || !conflict || !controlsSide(conflict, data.side)) return false;
 	await rememberPick({ id: data.id, round: data.round }, data.side, data.strategy, data.pick);
 	Hooks.callAll(CONFLICT_HOOK);
 	return true;
 }
+// registerQueryAskers leaves it as it is: it reads its sender itself.
+rememberTeammatePick.withAsker = true;
 
 /** Called during init. */
 export function registerConflicts() {

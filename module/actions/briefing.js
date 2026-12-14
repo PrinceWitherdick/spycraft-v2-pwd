@@ -1,6 +1,6 @@
 import { bootOps } from "../apps/ops/motion.js";
 import { compareText, t, warn } from "../i18n.js";
-import { serialQueue } from "../queries.js";
+import { queryUser, serialQueue } from "../queries.js";
 import { BRIEFING_STYLES, REDACT_PATTERN, briefingStyle, redactable, redactionFiller } from "../rules/briefing.js";
 import { RECEIPT_STAGES, addReceipt, addSending, markShown, normalizeIntelFiles, pruneFiles, receiptTally } from "../rules/intel-files.js";
 import { missedTransmission, sentTo, transmissionsFor } from "../rules/intel-phase.js";
@@ -9,7 +9,6 @@ import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { isStoreEntry } from "../world-store.js";
 import { currentBoard, recordTransmission } from "./intel-phase.js";
 import { spycraftDialog } from "../dialogs.js";
-import { askerData } from "../foundry-compat.js";
 import { wallClock } from "../wall-clock.js";
 
 /**
@@ -241,7 +240,7 @@ async function deliverReceipts(receipts) {
 	const gm = game.users.activeGM;
 	if (!gm) return false;
 	try {
-		const answer = await gm.query(BRIEFING_RECEIPT_QUERY, askerData({ receipts }), { timeout: RECEIPT_TIMEOUT });
+		const answer = await queryUser(gm, BRIEFING_RECEIPT_QUERY, { receipts }, { timeout: RECEIPT_TIMEOUT });
 		return Boolean(answer?.done);
 	} catch {
 		return false;

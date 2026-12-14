@@ -33,6 +33,12 @@ const bareDialog = {
 	message: "Ask with spycraftDialog from module/dialogs.js, so the dialog has the system's look."
 };
 
+// A query to another client goes through queryUser (module/queries.js), which adds the sender's id for v13 (M211).
+const bareQuery = {
+	selector: "CallExpression > MemberExpression.callee[property.name='query']",
+	message: "Send a query with queryUser from module/queries.js, so its handler is told who asked on Foundry 13."
+};
+
 // Anything Foundry 13 and 14 spell differently goes through module/foundry-compat.js (M211).
 const compat = (fn) => `Use ${fn} from module/foundry-compat.js: Foundry 13 and 14 spell this differently.`;
 const coreSpellings = [
@@ -69,12 +75,16 @@ export default [
 	},
 	{
 		files: ["module/**/*.js", "spycraft.js"],
-		ignores: ["module/dialogs.js", "module/foundry-compat.js", "module/rules/core-compat.js", "module/actions/effect-expiry.js"],
+		ignores: ["module/dialogs.js", "module/queries.js", "module/foundry-compat.js", "module/rules/core-compat.js", "module/actions/effect-expiry.js"],
+		rules: { "no-restricted-syntax": ["error", systemIdLiteral, bareDialog, bareQuery, ...coreSpellings] }
+	},
+	{
+		files: ["module/queries.js"],
 		rules: { "no-restricted-syntax": ["error", systemIdLiteral, bareDialog, ...coreSpellings] }
 	},
 	{
 		files: ["module/dialogs.js"],
-		rules: { "no-restricted-syntax": ["error", systemIdLiteral, ...coreSpellings] }
+		rules: { "no-restricted-syntax": ["error", systemIdLiteral, bareQuery, ...coreSpellings] }
 	},
 	{
 		files: ["module/foundry-compat.js", "module/rules/core-compat.js", "module/actions/effect-expiry.js"],

@@ -226,7 +226,8 @@ export function planPossessions({ slots, held, wishlist, owned = [], catalog }) 
 			const kindSlot = (fit) => fit.slots.find((entry) => entry.kind === slot.kind && entry.caliber === slot.caliber)?.used ?? 0;
 			if (!take(wanted, room)) continue;
 			if (kindSlot(fitPossessions(slots, placed)) <= kindSlot(before)) {
-				chosen.pop();
+				// Given back whole, so the plain pass may still choose it.
+				taken.delete(chosen.pop());
 				placed.pop();
 				done.delete(wanted);
 				break;

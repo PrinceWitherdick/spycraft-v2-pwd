@@ -43,6 +43,7 @@ import { settleCards } from "./actions-cards.js";
 import { noteLeftover } from "./undo-notes.js";
 import { roundRecord, withNudge, withRecord } from "../../rules/conflict-record.js";
 import { SIDE_PICK_QUERY } from "./constants.js";
+import { queryUser } from "../../queries.js";
 
 /**
  * The role whose capital-scale vehicle loses this chase round's opposed Maneuver check outright (p294; M146): both
@@ -236,7 +237,7 @@ function shareSidePick(conflict, side, { strategy, pick, by }) {
 	const data = { id: conflict.id, round: conflict.round, side, strategy, pick };
 	for (const user of game.users) {
 		if (user.isGM || !user.active || user === by || !controlsSide(conflict, side, user)) continue;
-		user.query(SIDE_PICK_QUERY, data, { timeout: 30_000 }).catch((error) => console.warn(error));
+		queryUser(user, SIDE_PICK_QUERY, data, { timeout: 30_000 }).catch((error) => console.warn(error));
 	}
 }
 
